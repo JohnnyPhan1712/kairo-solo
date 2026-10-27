@@ -1,6 +1,6 @@
 # Rà soát thiết kế cơ sở dữ liệu
 
-Cập nhật: 2026-10-27 · Trạng thái: **đề xuất, chờ duyệt** · Nguồn: `docs/reports/assets/chapter_02/erd.mmd`, mục 2.2 chương 2, `docs/decision.md`.
+Cập nhật: 2026-10-27 · Trạng thái: **đã duyệt hết 2026-10-27** · Nguồn: `docs/reports/assets/chapter_02/erd.mmd`, mục 2.2 chương 2, `docs/decision.md`.
 
 ## 1. Kết luận ngắn
 

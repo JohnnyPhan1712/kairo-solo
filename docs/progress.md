@@ -3,10 +3,10 @@
 Cập nhật lần cuối: 2026-10-27
 
 ## Đang làm
-- [ ] Giai đoạn 1b gần xong: bạn điền `DB_PASSWORD` trong `.env` (hiện còn trống) rồi chạy `database/setup-mysql.ps1` (tạo DB + tài khoản, cuối script chạy migrate)
-- [ ] Chờ duyệt `docs/notes/ra-soat-csdl.md` (3 câu); duyệt xong cập nhật ERD + mục 2.2 ở giai đoạn 3
+- [ ] Giai đoạn 1b gần xong: `.env` đã có mật khẩu nhưng tài khoản MySQL chưa tồn tại → bạn chạy `database/setup-mysql.ps1` (cần mật khẩu root)
 
 ## Tồn đọng
+- [ ] Phần yêu cầu chương 2 (US/FR/BR) chưa sửa theo quyết định mới: BR03 "Chờ nhận", thông báo (US27, FR32, BR28–29), View (BR11, FR12), link mời (US13, FR18), audit trail, Import/Export CSV, mẫu dự án, bỏ Schedule Tháng → giai đoạn 3 bước 2
 - [ ] Chờ bạn hướng dẫn cách vẽ lại sơ đồ hoạt động (Hình 2.5) và tuần tự (Hình 2.7)
 - [ ] Các file `.md` phần đầu và chương 4–6 mới là khung (`[...]`), điền dần theo giai đoạn
 
@@ -25,3 +25,4 @@ Cập nhật lần cuối: 2026-10-27
 - 2026-10-27: giai đoạn 1b: chép code (robocopy, trừ .git/vendor/node_modules/docs/.env), gỡ cờ chỉ đọc thư mục, git init (bỏ `docs/` khỏi .gitignore), composer + npm, `.env` MySQL + `SESSION_COOKIE=kairo_solo_session`, cổng 8001/5174, build ok, 26/26 test đạt (sửa ExampleTest: `/` chuyển hướng `/mockup`), 18 màn mockup trả 200
 - 2026-10-27: commit đầu tiên `1346f79` (danh tính git giữ JohnnyPhan1712 theo ý người dùng); skill second-brain-setup bản mới đã tải lên claude.ai
 - 2026-10-27: rà soát CSDL (`notes/ra-soat-csdl.md`), tạo `database/setup-mysql.ps1`
+- 2026-10-27: duyệt hết rà soát CSDL; cập nhật `erd.mmd` + xuất lại `erd.png` (19 bảng), sửa mục 2.2 chương 2, đổi `tasks.start_at` → `start_date`
