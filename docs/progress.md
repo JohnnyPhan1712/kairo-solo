@@ -3,7 +3,7 @@
 Cập nhật lần cuối: 2026-10-28
 
 ## Đang làm
-- [ ] Commit phần sơ đồ và dọn tài liệu (archived, sequence, Hình 2.1, xóa `erd.mmd`, `erd.png`)
+- [ ] Giai đoạn 3 bước 3: mockup màn hình (từng màn, duyệt rồi mới sang màn sau)
 - Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
@@ -13,11 +13,13 @@ Cập nhật lần cuối: 2026-10-28
 - [ ] Các file `.md` phần đầu và chương 4–6 mới là khung (`[...]`), điền dần theo giai đoạn
 
 ## Việc tiếp theo
-1. Commit phần sơ đồ
-2. Bước 3 mockup màn hình (đã gộp chuyển động tối thiểu), rồi rà soát cuối thiết kế (bước "Hiệu ứng" riêng đã bỏ)
+1. Bước 3 mockup màn hình (đã gộp chuyển động tối thiểu)
+2. Bước 4 rà soát cuối thiết kế (bước "Hiệu ứng" riêng đã bỏ)
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-28: tạo 2 subagent rà soát độc lập `.claude/agents/kairo-design-reviewer.md` (sau thiết kế + mockup) và `kairo-code-reviewer.md` (sau code)
+- 2026-10-28: commit `fe84131` phần sơ đồ và dọn tài liệu (archived, sequence, Hình 2.1, xóa `erd.mmd`, `erd.png`)
 - 2026-10-28: xong 2e (17 activity trên Lucid), 2f (11 sequence, bạn đã duyệt); bỏ activity khỏi kế hoạch
 - 2026-10-28: `docs/archived/` cho tài liệu không dùng (khảo sát, mẫu sơ đồ); sửa đường dẫn ở chương 2, đặc tả, kế hoạch, CLAUDE.md
 - 2026-10-28: ERD chỉ giữ `erd.dbml` (xóa `erd.mmd`, `erd.dbdiagram`); Phụ lục E (`14_phu_luc.md`) ghi đường dẫn đặc tả và sơ đồ; vẽ lại Hình 2.1 bằng `use_case_uml.py` (44 UC)

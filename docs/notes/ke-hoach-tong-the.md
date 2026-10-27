@@ -1,6 +1,6 @@
 # Kế hoạch tổng thể — Kairo bản tự phát triển
 
-Cập nhật: 2026-10-28 (bản 4) · Trạng thái: **đã chốt; giai đoạn 1a, 1b, 2 xong; đang ở giai đoạn 3 bước 2e**
+Cập nhật: 2026-10-28 (bản 4) · Trạng thái: **đã chốt; giai đoạn 1a, 1b, 2 xong; giai đoạn 3 bước 1–2 xong; đang ở bước 3 (mockup)**
 
 Thay đổi bản 4 (2026-10-28): bỏ bước "Hiệu ứng" khỏi giai đoạn 3 (chuyển động tối thiểu làm cùng mockup); bước 2e, 2f vẽ **một sơ đồ mẫu cho bạn duyệt trước** rồi mới vẽ tiếp.
 
@@ -94,10 +94,10 @@ Làm theo thứ tự, mỗi bước bạn duyệt rồi mới sang bước sau:
 3. **Màn hình (mockup):**
    - Bỏ chế độ Tháng của Schedule; bỏ các nút con thừa của View, gọn phần cài đặt thông báo (mục 4.3 rà soát); thêm cảnh báo "đang sửa" cho Page; sửa việc "Chờ nhận" trên bảng dự án, hộp mời có link mời, hướng dẫn lần đầu 3 bước; thêm màn Import CSV (xem trước, ghép cột, báo lỗi), nút Export CSV, chọn mẫu khi tạo dự án (mục 4.5 rà soát).
    - Thêm màn audit trail: toast hoàn tác, tab Lịch sử trong panel việc, Hoạt động của dự án, Thùng rác, Đóng góp trong Dashboard dự án, chỉnh nhật ký admin.
-   - Responsive cho mọi màn (kéo thả thay bằng nút/form trên mobile), chăm chút 3 màn: Hôm nay, Inbox, chi tiết việc.
+   - Desktop là chính, chăm chút 3 màn: Hôm nay, Inbox, chi tiết việc. Mobile chưa cần hoàn chỉnh, chỉ cần bố cục không chặn đường làm sau (kéo thả thay được bằng nút/form) — đổi 2026-10-28.
    - Trạng thái rỗng / đang tải / lỗi cho từng màn mới.
    - Chuyển động tối thiểu cho thành phần mới (mở/đóng panel, toast hoàn tác, skeleton): `x-transition` của Alpine, không thêm thư viện, tôn trọng `prefers-reduced-motion`, 150–300ms.
-4. **Rà soát cuối thiết kế:** kiểm tra khả năng truy cập (tương phản, bàn phím, nhãn form), nhất quán giữa các màn.
+4. **Rà soát cuối thiết kế:** kiểm tra khả năng truy cập (tương phản, bàn phím, nhãn form), nhất quán giữa các màn. Chạy subagent `kairo-design-reviewer` (sau code dùng `kairo-code-reviewer`).
 
 ~~Bước "Hiệu ứng" riêng~~ — **đã bỏ 2026-10-28** (xem `decision.md`). Nếu cuối giai đoạn 4 còn thời gian thì chạy `impeccable` (`animate`, `polish`) một lượt; tùy chọn, không phải điều kiện qua giai đoạn.
 
@@ -112,7 +112,7 @@ Chuyển mockup sang trang thật theo hướng dẫn README nhóm (`<x-shell>` 
 3. **Module lõi theo luồng chính:** tài khoản → việc + Inbox → My tasks → dự án + thành viên + bình luận → nguồn lịch `.ics` → Schedule + khối giờ → xuất `.ics`.
 4. **Phần còn lại:** Documents + Page, Timeline, Dashboard + Đóng góp, thông báo (nhắc hạn + email buổi sáng), Import/Export CSV, Mẫu dự án, Email-to-Task, admin, responsive.
 
-Mỗi module: Policy ở server + Form Request + test (hợp lệ / không hợp lệ / không đủ quyền / biên); xong thì chụp màn hình vào `docs/reports/assets/` và ghi vào chương 3.
+Mỗi module: Policy ở server + Form Request + test (hợp lệ / không hợp lệ / không đủ quyền / biên); xong thì chụp màn hình vào `docs/reports/assets/` và ghi vào chương 3. Xong giai đoạn 4 thì chạy subagent `kairo-code-reviewer`.
 
 ## Giai đoạn 5 — Triển khai và người dùng thật
 
