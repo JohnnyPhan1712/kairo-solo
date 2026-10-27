@@ -1,0 +1,397 @@
+// ERD Kairo (19 bảng) — cùng nội dung với erd.mmd và mục 2.2 chương 2.
+// Render: dán vào https://dbdiagram.io hoặc dùng dbml-renderer.
+
+Project kairo {
+  database_type: 'MySQL'
+  Note: 'IS207 Kairo — quản lý công việc và lập kế hoạch theo khung giờ'
+}
+
+// ---------- Tài khoản ----------
+
+Table users {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  email varchar(255) [not null, unique]
+  password varchar(255) [not null]
+  role varchar(10) [not null, default: 'user', note: 'user | admin']
+  is_locked boolean [not null, default: false]
+  timezone varchar(64) [not null]
+  remind_day_before boolean [not null, default: true]
+  remind_hour_before boolean [not null, default: true]
+  remind_at_due boolean [not null, default: true]
+  remind_overdue boolean [not null, default: true]
+  daily_digest boolean [not null, default: true, note: 'email buổi sáng "Your day"']
+  daily_digest_sent_on date [note: 'chống gửi hai lần trong ngày']
+  inbox_digest_sent_at timestamp [note: 'gom @mention, tối đa 2 giờ một lần']
+  onboarded_at timestamp [note: 'đã xong hướng dẫn lần đầu']
+  inbox_token varchar(64) [not null, unique, note: 'địa chỉ nhận email']
+  calendar_token varchar(64) [not null, unique, note: 'link xuất lịch']
+  created_at timestamp
+  updated_at timestamp
+  Note: 'Tài khoản không bị xóa, chỉ bị khóa (BR31)'
+}
+
+Table working_hours {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  weekday tinyint [not null, note: '0 là Chủ nhật']
+  start_time time [not null]
+  end_time time [not null, note: 'CHECK end_time > start_time']
+  Indexes {
+    (user_id, weekday) [unique]
+  }
+}
+
+Table reminder_logs {
+  id bigint [pk, increment]
+  task_id bigint [not null]
+  user_id bigint [not null]
+  stage varchar(20) [not null, note: 'day_before | hour_before | at_due | overdue']
+  due_at datetime [not null]
+  sent_at timestamp [not null]
+  Indexes {
+    (task_id, user_id, stage, due_at) [unique]
+  }
+}
+
+// ---------- Dự án ----------
+
+Table projects {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  color varchar(20)
+  archived_at timestamp
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  Note: 'Chủ dự án chỉ lưu ở project_members.role (BR12)'
+}
+
+Table project_members {
+  id bigint [pk, increment]
+  project_id bigint [not null]
+  user_id bigint [not null]
+  role varchar(10) [not null, note: 'owner | editor | viewer']
+  owner_flag tinyint [note: 'cột sinh: 1 khi owner, ngược lại NULL']
+  starred boolean [not null, default: false]
+  Indexes {
+    (project_id, user_id) [unique]
+    (project_id, owner_flag) [unique, note: 'tối đa một chủ']
+  }
+}
+
+Table project_invitations {
+  id bigint [pk, increment]
+  project_id bigint [not null]
+  email varchar(255) [note: 'NULL với invite link']
+  role varchar(10) [not null, note: 'editor | viewer']
+  token varchar(64) [not null, unique]
+  invited_by bigint [not null]
+  expires_at timestamp [note: 'lời mời theo email; NULL với invite link']
+  accepted_at timestamp
+  created_at timestamp
+}
+
+Table messages {
+  id bigint [pk, increment]
+  project_id bigint [not null]
+  author_id bigint [not null]
+  title varchar(255) [not null]
+  body text [not null]
+  mentions json [note: 'mảng user_id được nhắc']
+  edited_at timestamp
+  last_activity_at timestamp [note: 'message hoặc trả lời mới nhất']
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  Indexes {
+    (project_id, created_at)
+  }
+}
+
+Table comments {
+  id bigint [pk, increment]
+  task_id bigint [note: 'đúng một trong task_id, message_id']
+  message_id bigint
+  author_id bigint [not null]
+  body text [not null]
+  mentions json
+  edited_at timestamp
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  Indexes {
+    (task_id, created_at)
+    (message_id, created_at)
+  }
+}
+
+// ---------- Việc ----------
+
+Table tasks {
+  id bigint [pk, increment]
+  project_id bigint [note: 'NULL = việc cá nhân']
+  parent_id bigint [note: 'việc con một cấp']
+  creator_id bigint [not null]
+  assignee_id bigint
+  title varchar(255) [not null]
+  description text
+  status varchar(10) [not null, note: 'inbox | todo | done']
+  start_date date [note: 'không sau ngày của due_at; mốc thì NULL']
+  due_at datetime
+  is_milestone boolean [not null, default: false]
+  source varchar(10) [not null, default: 'manual', note: 'manual | ics | email']
+  source_ref varchar(255)
+  field_values json [note: 'khóa là id của field, gồm Section và Story points']
+  completed_at timestamp
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  Indexes {
+    (assignee_id, status)
+    (project_id, status)
+    (project_id, completed_at)
+    due_at
+  }
+}
+
+Table task_dependencies {
+  task_id bigint [pk, note: 'việc phải chờ']
+  blocked_by_id bigint [pk, note: 'việc phải xong trước; CHECK khác task_id']
+  Indexes {
+    blocked_by_id
+  }
+}
+
+Table time_blocks {
+  id bigint [pk, increment]
+  task_id bigint [not null]
+  user_id bigint [not null]
+  start_at datetime [not null]
+  end_at datetime [not null, note: 'CHECK end_at > start_at']
+  Indexes {
+    (user_id, start_at)
+  }
+}
+
+// ---------- Tổ chức việc ----------
+
+Table fields {
+  id bigint [pk, increment]
+  user_id bigint [note: 'field cá nhân; đúng một trong user_id, project_id']
+  project_id bigint [note: 'field dự án']
+  name varchar(255) [not null]
+  type varchar(20) [not null, note: 'single_select | multi_select | number | text | date']
+  options json [note: '[{id, name, color}]']
+  system_key varchar(20) [note: 'section | points | NULL']
+  position int [not null]
+}
+
+Table views {
+  id bigint [pk, increment]
+  user_id bigint [note: 'tab My tasks; đúng một trong user_id, project_id']
+  project_id bigint [note: 'tab dự án']
+  name varchar(255) [not null]
+  type varchar(20) [not null, note: 'list | board | calendar | timeline | dashboard | documents | page | messages | activity']
+  config json [note: 'lọc, sắp xếp, nhóm, cột, việc con, zoom, page']
+  position int [not null]
+  is_default boolean [not null, default: false]
+}
+
+// ---------- Tài liệu ----------
+
+Table pages {
+  id bigint [pk, increment]
+  user_id bigint [note: 'page cá nhân; đúng một trong user_id, project_id']
+  project_id bigint [note: 'page dự án']
+  title varchar(255) [not null]
+  icon varchar(32)
+  content json [note: 'tài liệu của editor']
+  content_text text [note: 'văn bản thuần để tìm']
+  field_values json
+  position int [not null]
+  creator_id bigint [not null]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  Indexes {
+    project_id
+    user_id
+  }
+}
+
+Table attachments {
+  id bigint [pk, increment]
+  attachable_type varchar(20) [not null, note: 'morph: task | page | project | user']
+  attachable_id bigint [not null]
+  kind varchar(10) [not null, note: 'file | link']
+  name varchar(255) [not null]
+  path varchar(500) [note: 'tệp']
+  url varchar(2048) [note: 'link http, https']
+  size int
+  mime_type varchar(100)
+  field_values json
+  creator_id bigint [not null]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  Indexes {
+    (attachable_type, attachable_id)
+  }
+  Note: 'Morph nên không có khóa ngoại tới chủ; ứng dụng kiểm tra chủ tồn tại'
+}
+
+// ---------- Tích hợp lịch và email ----------
+
+Table calendar_sources {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  name varchar(255) [not null]
+  url text [not null, note: 'mã hóa khi lưu']
+  color varchar(20)
+  send_to_inbox boolean [not null, default: true]
+  last_synced_at timestamp
+  last_error varchar(255) [note: 'chỉ ghi tên máy chủ, không ghi link']
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+}
+
+Table calendar_events {
+  id bigint [pk, increment]
+  source_id bigint [not null]
+  uid varchar(255) [not null]
+  recurrence_id varchar(64) [not null, default: '', note: 'chuỗi rỗng nếu không lặp']
+  title varchar(255)
+  start_at datetime [not null]
+  end_at datetime
+  all_day boolean [not null, default: false]
+  description text
+  task_id bigint [unique, note: 'việc đã chuyển từ sự kiện']
+  Indexes {
+    (source_id, uid, recurrence_id) [unique]
+    (source_id, start_at)
+  }
+}
+
+Table inbound_emails {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  message_id varchar(255) [not null]
+  subject varchar(255)
+  sender varchar(255)
+  received_at timestamp [not null]
+  task_id bigint
+  Indexes {
+    (user_id, message_id) [unique]
+  }
+}
+
+// ---------- Lịch sử và khôi phục ----------
+
+Table audit_logs {
+  id bigint [pk, increment]
+  user_id bigint [note: 'NULL = hệ thống']
+  project_id bigint [note: 'NULL = không thuộc dự án']
+  action varchar(50) [not null]
+  auditable_type varchar(30) [not null]
+  auditable_id bigint [not null]
+  old_values json
+  new_values json
+  batch_id char(36) [note: 'uuid gộp một lô thao tác']
+  ip varchar(45)
+  user_agent varchar(255)
+  created_at timestamp [not null, note: 'chỉ thêm, không sửa']
+  Indexes {
+    (project_id, created_at)
+    (auditable_type, auditable_id)
+    (user_id, created_at)
+    batch_id
+  }
+}
+
+// ---------- Quan hệ ----------
+
+Ref: working_hours.user_id > users.id [delete: cascade]
+Ref: reminder_logs.task_id > tasks.id [delete: cascade]
+Ref: reminder_logs.user_id > users.id [delete: cascade]
+
+Ref: project_members.project_id > projects.id [delete: cascade]
+Ref: project_members.user_id > users.id [delete: cascade]
+Ref: project_invitations.project_id > projects.id [delete: cascade]
+Ref: project_invitations.invited_by > users.id [delete: restrict]
+Ref: messages.project_id > projects.id [delete: cascade]
+Ref: messages.author_id > users.id [delete: restrict]
+Ref: comments.task_id > tasks.id [delete: cascade]
+Ref: comments.message_id > messages.id [delete: cascade]
+Ref: comments.author_id > users.id [delete: restrict]
+
+Ref: tasks.project_id > projects.id [delete: cascade]
+Ref: tasks.parent_id > tasks.id [delete: cascade]
+Ref: tasks.creator_id > users.id [delete: restrict]
+Ref: tasks.assignee_id > users.id [delete: set null]
+Ref: task_dependencies.task_id > tasks.id [delete: cascade]
+Ref: task_dependencies.blocked_by_id > tasks.id [delete: cascade]
+Ref: time_blocks.task_id > tasks.id [delete: cascade]
+Ref: time_blocks.user_id > users.id [delete: cascade]
+
+Ref: fields.user_id > users.id [delete: cascade]
+Ref: fields.project_id > projects.id [delete: cascade]
+Ref: views.user_id > users.id [delete: cascade]
+Ref: views.project_id > projects.id [delete: cascade]
+
+Ref: pages.user_id > users.id [delete: cascade]
+Ref: pages.project_id > projects.id [delete: cascade]
+Ref: pages.creator_id > users.id [delete: restrict]
+Ref: attachments.creator_id > users.id [delete: restrict]
+
+Ref: calendar_sources.user_id > users.id [delete: cascade]
+Ref: calendar_events.source_id > calendar_sources.id [delete: cascade]
+Ref: calendar_events.task_id - tasks.id [delete: set null]
+Ref: inbound_emails.user_id > users.id [delete: cascade]
+Ref: inbound_emails.task_id > tasks.id [delete: set null]
+
+Ref: audit_logs.user_id > users.id [delete: set null]
+Ref: audit_logs.project_id > projects.id [delete: set null]
+
+// ---------- Nhóm bảng (tô màu khi render) ----------
+
+TableGroup tai_khoan [color: #6E8BBF] {
+  users
+  working_hours
+  reminder_logs
+}
+
+TableGroup du_an [color: #5FA37A] {
+  projects
+  project_members
+  project_invitations
+  messages
+  comments
+}
+
+TableGroup viec [color: #C9863D] {
+  tasks
+  task_dependencies
+  time_blocks
+}
+
+TableGroup to_chuc_viec [color: #9A7BC4] {
+  fields
+  views
+}
+
+TableGroup tai_lieu [color: #B8695E] {
+  pages
+  attachments
+}
+
+TableGroup lich_va_email [color: #4E9FB0] {
+  calendar_sources
+  calendar_events
+  inbound_emails
+}
+
+TableGroup lich_su [color: #7F7F7F] {
+  audit_logs
+}
