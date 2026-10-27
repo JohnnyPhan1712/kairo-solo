@@ -401,7 +401,7 @@ Thuộc tính thêm của việc là field (bảng `fields`); giá trị lưu �
 | `calendar_events` | Sự kiện đã đồng bộ | Duy nhất theo (`source_id`, `uid`, `recurrence_id`); `task_id` duy nhất khi đã chuyển | [SP] |
 | `inbound_emails` | Email đã xử lý | Duy nhất theo (`user_id`, `message_id`) để chống trùng | [K] không có bảng này |
 | `audit_logs` | Nhật ký thao tác (audit trail) | Chỉ thêm, không sửa, không xóa. `user_id` (rỗng khi hệ thống làm: đồng bộ `.ics`, webhook email), `project_id` (rỗng khi không thuộc dự án), `action`, `auditable_type`, `auditable_id`, `old_values` và `new_values` JSON (chỉ các trường thay đổi, dùng để khôi phục giá trị), `batch_id` (gộp một lô: Import CSV, các lần sửa liên tiếp trong 5 phút), `ip`, `user_agent`, `created_at`. Nguồn cho tab Lịch sử, Hoạt động, Thùng rác và báo cáo Đóng góp | Hướng dẫn đồ án; thiết kế mới |
-| `project_invitations` | Lời mời vào dự án | `project_id`, `email` (có thể chưa có tài khoản), `role` (`editor`, `viewer`), `token` duy nhất cho link mời, `invited_by`, `expires_at`, `accepted_at` | Thiết kế mới |
+| `project_invitations` | Lời mời vào dự án | `project_id`, `email` (có thể chưa có tài khoản; rỗng với invite link), `role` (`editor`, `viewer`), `token` duy nhất, `invited_by`, `expires_at` (lời mời theo email; rỗng với invite link), `accepted_at` (lời mời theo email); thu hồi hoặc tắt link là xóa dòng (đã ghi nhật ký) (BR32) | Thiết kế mới |
 
 ### 2.2.4. Quan hệ và ràng buộc
 
@@ -606,7 +606,7 @@ Chuẩn lỗi: 401/403 cho quyền, 404 không có, 419 hết hạn CSRF, 422 d�
 | Danh sách dự án | Ô tìm; lọc Owner, Your role, Status, Starred; sắp xếp Name, Due soonest, Progress; biểu tượng sao ở cuối dòng |
 | Chi tiết dự án (tab List, Board, Timeline, Calendar, Dashboard, Documents, Messages, Page ghim) | Như My tasks, thêm Save view khi có thay đổi; avatar thành viên và nút Share mở hộp mời, quản lý thành viên |
 | Chi tiết việc (panel bên phải, không rời trang) | Mark complete; menu "…" Convert to milestone / task; nhãn "◇ Milestone"; dòng báo ai thấy việc; người phụ trách (kèm ô chọn section trong My tasks), ngày bắt đầu, hạn (bộ chọn ngày, giờ), dự án kèm ô chọn section trong dự án, phụ thuộc, các field (Story points và field dự án trước, field cá nhân có biểu tượng khóa), mô tả, việc con, tệp và link, bình luận (việc dự án); tự lưu |
-| Panel Options của view (bên phải, thay chỗ panel chi tiết) | Icon, tên view, Show/hide columns (công tắc, kéo đổi thứ tự, "+ Add" thêm field), Filters, Sorts, Groups, Subtasks; Save view ở đáy khi view dự án có thay đổi |
+| Panel Options của view (bên phải, thay chỗ panel chi tiết) | Tên view, Show/hide columns (công tắc, kéo đổi thứ tự, "+ Add" thêm field), Filters, Sorts, Groups, Subtasks; Save view và Revert to last save ở đáy khi view dự án có thay đổi |
 | Hộp Add field / Edit field | Tên, kiểu, danh sách option kèm màu cho kiểu select; Delete field có bước xác nhận |
 | Documents (tab) | Tệp, link, page của một nơi, dạng thẻ hoặc danh sách; nút Add, Filter, Sort, Group, Options; menu "…" của page: Pin to tab, Delete page |
 | Page (trong Documents hoặc tab Page) | Editor toàn khung: thanh định dạng, khung Outline bên trái (thu gọn được), tiêu đề, icon, nội dung, mẫu trang khi trống; trong Documents có nút quay lại và Pin to tab |
