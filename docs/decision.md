@@ -42,3 +42,4 @@ Mỗi dòng là một quyết định. Chỉ thêm khi đã chốt, không ghi �
 | 2026-10-27 | Sequence viết PlantUML theo mẫu, xuất ảnh bằng `tools/plantuml.jar` (tải từ GitHub releases chính thức, không commit) | Chạy trên máy, không gửi nội dung ra ngoài; giữ đủ `skinparam` của mẫu | Để Lucid vẽ từ PlantUML | |
 | 2026-10-27 | Giữ nguyên mã UC/US/FR/BR cũ; mục mới đánh số tiếp (UC36+, US30+, FR36+, BR32+) và đặt vào đúng nhóm | Chương 3, README, đầu file code đang dẫn mã cũ; mã là định danh, không phải số thứ tự | Đánh số lại toàn bộ | |
 | 2026-10-27 | Thêm nhóm "Lịch sử và khôi phục" (audit trail) vào UC, US, FR, BR, module | Điểm khác biệt thứ hai của sản phẩm, đủ lớn để thành nhóm riêng | Rải vào nhóm Dự án và Quản trị | |
+| 2026-10-27 | Không vẽ ERD kiểu Chen; Hình 2.2 giữ ERD Mermaid 19 bảng | Người dùng quyết định | ERD Chen trên Lucid | Thay quyết định "ERD kiểu Chen thay Hình 2.2" cùng ngày |

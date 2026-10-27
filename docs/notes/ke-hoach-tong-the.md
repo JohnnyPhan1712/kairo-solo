@@ -85,7 +85,7 @@ Làm theo thứ tự, mỗi bước bạn duyệt rồi mới sang bước sau:
    - **2a.** Cập nhật US/UC/FR/BR chương 2 theo phạm vi mới; thêm UC/US/FR/BR cho audit trail (hoàn tác, Lịch sử, Hoạt động, Thùng rác, Đóng góp), Import/Export CSV, mẫu dự án, link mời, hướng dẫn lần đầu.
    - **2b.** Đặc tả từng UC vào `notes/dac-ta-use-case.md` (mã, tên, tác nhân, mô tả, tiền điều kiện, luồng chính, luồng thay thế/ngoại lệ, hậu điều kiện, BR, FR, màn hình, loại sơ đồ).
    - **2c.** Bảng UC → Activity / Sequence / Cả hai / Không, kèm lý do; bạn duyệt. Tiêu chí: Activity khi UC có quy trình nghiệp vụ (rẽ nhánh theo BR, vòng lặp, chuyển giao giữa người và hệ thống); Sequence khi điểm chính là thứ tự gọi giữa các lớp hoặc dịch vụ ngoài (quyền ở server, giao dịch, chống trùng, chữ ký, token); cả hai khi UC vừa nhiều quy tắc vừa nhiều bước kỹ thuật; không vẽ với CRUD đơn giản hoặc chỉ xem.
-   - **2d.** ERD kiểu Chen trên Lucid (file Lucid mới cho Kairo, chỉ đọc file IS201 làm mẫu) → thay Hình 2.2; sơ đồ Mermaid 19 bảng chuyển sang Phụ lục C.
+   - ~~**2d.** ERD kiểu Chen trên Lucid~~ — **bỏ** (2026-10-27, người dùng quyết định); Hình 2.2 giữ ERD Mermaid 19 bảng.
    - **2e.** Activity trên Lucid theo mẫu 3 làn (`assets/diagram_templates/activity`), xuất PNG về `assets/chapter_02/activity/`.
    - **2f.** Sequence bằng PlantUML theo mẫu (`assets/diagram_templates/sequence`), mỗi UC một `.puml` trong `assets/chapter_02/sequence/`; xuất PNG bằng `tools/plantuml.jar` (tải từ GitHub releases chính thức, không commit).
    - **2g.** Hình 2.5, 2.7 cho luồng chính; sơ đồ các UC khác vào **Phụ lục E. Đặc tả và sơ đồ use case**; vẽ lại Hình 2.1 (use case tổng quát) theo danh sách UC mới.
