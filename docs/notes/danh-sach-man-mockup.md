@@ -1,0 +1,54 @@
+# Danh sách màn mockup — giai đoạn 3 bước 3
+
+Cập nhật: 2026-10-28 · Trạng thái: **chưa làm màn nào**
+
+Cách làm: mỗi lần một màn, người dùng duyệt rồi mới sang màn sau. Màn 1 là **mẫu** (chốt phong cách panel, tab, toast, chuyển động, trạng thái) → duyệt xong mới làm hàng loạt.
+
+Ràng buộc chung (xem `docs/decision.md`):
+- Desktop là chính; mobile chỉ cần bố cục không chặn đường làm sau (kéo thả thay được bằng nút/form).
+- Mỗi màn mới có trạng thái rỗng / đang tải / lỗi (gom thêm vào `states.blade.php` hoặc trong màn).
+- Chuyển động: `x-transition` của Alpine, 150–300ms, tắt khi `prefers-reduced-motion`, không thêm thư viện.
+- Giao diện tiếng Anh, dùng lại component có sẵn (`<x-shell>`, `<x-page-head>`, `<x-settings-tabs>`...) và dữ liệu giả ở `app/Support/MockData.php`. Route mockup: `/mockup/{screen}` qua `MockupController`.
+- Nghiệp vụ lấy từ đặc tả UC (`dac-ta-use-case.md`), BR ở chương 2; audit trail xem `ra-soat-san-pham.md` mục 5.3–5.4.
+
+## Thứ tự làm
+
+| # | Màn | UC / BR | Sửa hay thêm | File mockup dự kiến | Ghi chú |
+|---|-----|---------|--------------|---------------------|---------|
+| 1 | **Chi tiết việc + tab History** (màn mẫu) | UC41, BR36, BR37 | Sửa | `task.blade.php`, `_task-view.blade.php` | Tab History cạnh Comments: ai, lúc nào, `cũ → mới`, "View previous version", nút Restore this value + cảnh báo đã bị sửa tiếp. Chăm chút (1 trong 3 màn chính) |
+| 2 | Toast hoàn tác | UC40, BR37 (Ctrl+Z) | Thêm (component dùng chung) | component mới trong `resources/views/components/` | "Task 'X' deleted · Undo", tự ẩn ~6 giây; gắn thử vào xóa việc ở My tasks |
+| 3 | Trash | UC43 | Thêm | màn mới `trash` (dự án và My tasks) | Ai xóa, khi nào, Restore; tự xóa hẳn sau 30 ngày; quyền theo mục 5.4 |
+| 4 | Activity của dự án | UC42 | Thêm (tab dự án) | `project.blade.php` + partial mới | Dòng thời gian toàn dự án, lọc người / hành động / ngày, phân trang |
+| 5 | Dashboard dự án + Contribution | UC44 | Sửa | `_dashboard.blade.php` | Bảng Members: giao, xong, Story points, cập nhật, bình luận; Export evidence (in/PDF) + Export CSV |
+| 6 | Nhật ký admin | UC35 | Sửa | `audit.blade.php` | Chỉ siêu dữ liệu (ai, hành động, loại đối tượng, lúc, IP), không nội dung việc |
+| 7 | Việc "Pending" trên bảng dự án | BR03 | Sửa | `project.blade.php`, `_view-parts.blade.php` | Việc vẫn hiện kèm nhãn Pending; người nhận Accept/Decline trong Inbox |
+| 8 | Hộp mời có link + trang nhận lời mời | UC39 | Sửa + thêm | hộp Share trong `_project-head.blade.php`; màn mới `invite` | Mời email bất kỳ, tạo/tắt link mời; trang nhận lời mời cho người đã/chưa có tài khoản |
+| 9 | Tạo dự án chọn mẫu | (mẫu dự án) | Sửa | `projects.blade.php` | Blank / Course project (section, mốc, Story points) |
+| 10 | Import CSV | UC38 | Thêm | màn mới `import` | 3 bước: tải/dán → ghép cột + xem trước, báo dòng lỗi → xác nhận; xong có toast Undo cả lô |
+| 11 | Nút Export CSV | UC37 | Sửa | menu "…" ở My tasks và dự án (`_view-parts.blade.php`) | Theo bộ lọc đang xem; UTF-8 BOM |
+| 12 | Hướng dẫn lần đầu 3 bước | UC36 | Thêm | màn mới `onboarding` | Giờ làm việc → dán link `.ics` → xếp việc đầu tiên; bỏ qua được |
+| 13 | Page: cảnh báo "đang sửa" | UC21, BR41 | Sửa | `_project-page.blade.php`, `_editor-bar.blade.php` | "X is editing this page" / "X and n others", vẫn sửa được |
+| 14 | Schedule bỏ chế độ Tháng | quyết định 2026-10-27 | Sửa | `_planner.blade.php` (dòng 3, 136, 145) | Chỉ Day / Week |
+| 15 | View bỏ nút thừa | `ra-soat-san-pham.md` 4.3 | Sửa | `_task-view.blade.php`, `_view-parts.blade.php` | Bỏ Make a copy, Save as a new tab, đổi icon tab; giữ Save view, Revert |
+| 16 | Cài đặt thông báo gọn | 4.3 | Sửa | `reminders.blade.php` | Bỏ Pause/Resume, bỏ chọn nhịp; 4 mốc nhắc, email buổi sáng, email @mention, gửi thử |
+| 17 | Chăm chút Hôm nay (Schedule ngày) và Inbox | — | Sửa | `schedule.blade.php`, `inbox.blade.php` | Hai màn chính còn lại; Inbox thêm Accept/Decline cho việc Pending |
+
+Sau màn 17: bổ sung **Bảng 2.16** (route) và **Bảng 2.17** (màn hình) chương 2 theo các màn đã duyệt, rồi sang bước 4 (chạy subagent `kairo-design-reviewer`).
+
+## Route đề xuất cho Bảng 2.16 (chốt khi duyệt từng màn)
+
+| Phương thức | Đường dẫn | Màn |
+|---|---|---|
+| GET | `/tasks/{task}/history`, `/pages/{page}/history` | 1 |
+| POST | `/audit-logs/{log}/restore` | 1 |
+| POST | `/undo/{batch}` | 2, 10 |
+| GET | `/trash?project=` | 3 |
+| POST | `/trash/{type}/{id}/restore` | 3 |
+| GET | `/projects/{project}/activity?user=&action=&from=&to=` | 4 |
+| GET | `/projects/{project}/contribution/export?format=pdf\|csv` | 5 |
+| POST, DELETE | `/projects/{project}/invitations`, `/projects/{project}/invite-link` | 8 |
+| GET, POST | `/invitations/{token}` | 8 |
+| GET, POST | `/projects/{project}/import` (xem trước), `/projects/{project}/import/confirm` | 10 |
+| GET | `/tasks/export?project=&view=` | 11 |
+| GET, POST | `/onboarding` | 12 |
+| POST | `/pages/{page}/editing` | 13 |

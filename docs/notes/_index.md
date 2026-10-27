@@ -8,3 +8,4 @@ Mỗi chủ đề một file trong thư mục này. Thêm một dòng vào bản
 | [ra-soat-san-pham.md](ra-soat-san-pham.md) | Rà soát sản phẩm: người dùng, định vị, kinh doanh, giữ/bỏ/làm gọn/sửa từng tính năng (bản 2: giả định làm đủ phạm vi), thiết kế audit trail, mâu thuẫn tài liệu | 2026-10-27 |
 | [ra-soat-csdl.md](ra-soat-csdl.md) | Rà soát thiết kế CSDL: thay đổi theo quyết định mới, 5 lỗi cần sửa, script tạo database | 2026-10-27 |
 | [dac-ta-use-case.md](dac-ta-use-case.md) | Đặc tả 44 use case (tác nhân, luồng chính, thay thế, ngoại lệ, hậu điều kiện, mã liên quan), điểm cần chốt, bảng chọn sơ đồ | 2026-10-27 |
+| [danh-sach-man-mockup.md](danh-sach-man-mockup.md) | Giai đoạn 3 bước 3: 17 màn mockup theo thứ tự làm (UC, file mockup, ghi chú), route đề xuất cho Bảng 2.16 | 2026-10-28 |

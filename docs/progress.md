@@ -3,7 +3,7 @@
 Cập nhật lần cuối: 2026-10-28
 
 ## Đang làm
-- [ ] Giai đoạn 3 bước 3: mockup màn hình (từng màn, duyệt rồi mới sang màn sau)
+- [ ] Giai đoạn 3 bước 3: mockup màn hình theo `notes/danh-sach-man-mockup.md` (17 màn; chưa làm màn nào; kế tiếp: màn 1 mẫu "Chi tiết việc + tab History")
 - Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
@@ -18,6 +18,7 @@ Cập nhật lần cuối: 2026-10-28
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-28: lập danh sách 17 màn mockup + route đề xuất (`notes/danh-sach-man-mockup.md`)
 - 2026-10-28: tạo 2 subagent rà soát độc lập `.claude/agents/kairo-design-reviewer.md` (sau thiết kế + mockup) và `kairo-code-reviewer.md` (sau code)
 - 2026-10-28: commit `fe84131` phần sơ đồ và dọn tài liệu (archived, sequence, Hình 2.1, xóa `erd.mmd`, `erd.png`)
 - 2026-10-28: xong 2e (17 activity trên Lucid), 2f (11 sequence, bạn đã duyệt); bỏ activity khỏi kế hoạch
