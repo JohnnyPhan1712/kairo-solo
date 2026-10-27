@@ -3,7 +3,7 @@
 Cập nhật lần cuối: 2026-10-27
 
 ## Đang làm
-- [ ] Giai đoạn 1b gần xong: `.env` đã có mật khẩu nhưng tài khoản MySQL chưa tồn tại → bạn chạy `database/setup-mysql.ps1` (cần mật khẩu root)
+- [ ] Giai đoạn 2: cập nhật PRODUCT.md, README, chương 1 theo quyết định đã chốt
 
 ## Tồn đọng
 - [ ] Phần yêu cầu chương 2 (US/FR/BR) chưa sửa theo quyết định mới: BR03 "Chờ nhận", thông báo (US27, FR32, BR28–29), View (BR11, FR12), link mời (US13, FR18), audit trail, Import/Export CSV, mẫu dự án, bỏ Schedule Tháng → giai đoạn 3 bước 2
@@ -11,8 +11,7 @@ Cập nhật lần cuối: 2026-10-27
 - [ ] Các file `.md` phần đầu và chương 4–6 mới là khung (`[...]`), điền dần theo giai đoạn
 
 ## Việc tiếp theo
-1. Giai đoạn 2: cập nhật PRODUCT.md, README, chương 1 theo quyết định đã chốt
-2. Giai đoạn 3: thiết kế hoàn chỉnh gồm audit trail; duyệt xong mới code
+1. Giai đoạn 3: thiết kế hoàn chỉnh gồm audit trail; duyệt xong mới code
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
@@ -26,3 +25,4 @@ Cập nhật lần cuối: 2026-10-27
 - 2026-10-27: commit đầu tiên `1346f79` (danh tính git giữ JohnnyPhan1712 theo ý người dùng); skill second-brain-setup bản mới đã tải lên claude.ai
 - 2026-10-27: rà soát CSDL (`notes/ra-soat-csdl.md`), tạo `database/setup-mysql.ps1`
 - 2026-10-27: duyệt hết rà soát CSDL; cập nhật `erd.mmd` + xuất lại `erd.png` (19 bảng), sửa mục 2.2 chương 2, đổi `tasks.start_at` → `start_date`
+- 2026-10-27: xong giai đoạn 1b: bạn chạy `setup-mysql.ps1` thành công; MySQL `kairo_solo` có 9 bảng mặc định, seed tài khoản mẫu, đăng nhập thử trên cổng 8001 vào được dashboard

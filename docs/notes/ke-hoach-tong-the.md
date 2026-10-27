@@ -1,6 +1,6 @@
 # Kế hoạch tổng thể — Kairo bản tự phát triển
 
-Cập nhật: 2026-10-27 (bản 3) · Trạng thái: **đã chốt; giai đoạn 1a xong 2026-10-27**
+Cập nhật: 2026-10-27 (bản 3) · Trạng thái: **đã chốt; giai đoạn 1a, 1b xong 2026-10-27**
 
 Thay đổi bản 3: giai đoạn 1 tách đôi (**1a dựng `docs/` → 1b chép code**); phần sản phẩm đã chốt (xem `docs/decision.md`).
 
