@@ -3,9 +3,18 @@
 > Đồ án môn **Phát triển ứng dụng Web (IS207)** — Trường Đại học Công nghệ Thông tin, ĐHQG TP.HCM.
 > Tên **Kairo** là tên tạm, chưa chốt.
 
-Ứng dụng Web gom việc từ nhiều nguồn (nhập tay, lịch `.ics`, email chuyển tiếp) về một **Inbox**, cho người dùng phân loại, gắn vào dự án, theo dõi trạng thái và kéo vào đúng khung giờ trong ngày (time-blocking).
+> Đây là **bản tự phát triển** (chạy độc lập, git local). Mục 1, 2, bảng phân công ở mục 10 và mục 14 giữ nguyên theo nhóm.
 
-Luồng nghiệp vụ chính: **Nguồn ngoài → Inbox → trạng thái (`todo → in_progress → review → done`) → khối giờ trong ngày.**
+**Kairo giúp sinh viên không sót deadline và giúp nhóm đồ án minh bạch ai làm gì.**
+
+Ứng dụng Web gom việc từ nhiều nguồn (nhập tay, lịch `.ics` như lịch Moodle, email chuyển tiếp) về một **Inbox**, cho người dùng phân loại, gắn vào dự án, theo dõi và kéo vào đúng khung giờ trong ngày (time-blocking).
+
+Luồng nghiệp vụ chính: **Nguồn ngoài → Inbox → phân loại (`inbox → todo`) → khối giờ trong ngày → `done`.** Trạng thái chỉ có `inbox`, `todo`, `done`; bảng dự án chia cột theo section.
+
+Hai điểm khác biệt:
+
+1. **Lịch Moodle `.ics` / email → Inbox → xếp giờ:** dán một link là có hết deadline cả học kỳ.
+2. **Nhóm minh bạch nhờ audit trail:** hoàn tác ngay, tab Lịch sử, Hoạt động của dự án, Thùng rác 30 ngày, báo cáo Đóng góp xuất được làm minh chứng.
 
 ---
 
@@ -70,17 +79,18 @@ Luồng nghiệp vụ chính: **Nguồn ngoài → Inbox → trạng thái (`tod
 | View | Blade, Tailwind CSS 4, Alpine.js |
 | Soạn thảo / lịch | Tiptap (editor), FullCalendar 6.x (lưới giờ) |
 | Build frontend | Vite 7 (Node.js chỉ dùng làm toolchain, không thay backend PHP) |
-| CSDL | MySQL/MariaDB (đích); hiện `.env.example` mặc định SQLite cho local |
+| CSDL | MySQL 8 (dùng ngay từ khi phát triển); test tự động dùng SQLite trong bộ nhớ |
 | Công cụ | Composer, npm, PHPUnit, Laravel Pint |
 
 ## 4. Trạng thái hiện tại
 
 | Hạng mục | Trạng thái |
 | --- | --- |
-| Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trên Drive chung của nhóm (mục 15) |
+| Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trong `docs/reports/` (mục 15) |
 | UI mockup (Blade tĩnh, dữ liệu giả lập) tại `/mockup` | Có |
-| Đăng ký / đăng nhập / hồ sơ (Breeze) | Có (khung mặc định) |
-| Migration + seed cho nghiệp vụ (task, project, time block, calendar source…) | _TODO_ |
+| Đăng ký / đăng nhập / hồ sơ (Breeze) | Có (khung mặc định), chạy với MySQL |
+| Migration + seed cho nghiệp vụ (task, project, time block, calendar source…) | _TODO_ — ERD đã duyệt (19 bảng), hiện mới có bảng mặc định của Laravel |
+| Audit trail (hoàn tác, Lịch sử, Thùng rác, Đóng góp) | _TODO_ — đang thiết kế |
 | Luồng nghiệp vụ chính chạy với CSDL | _TODO_ |
 | Phân quyền theo vai trò ở server | _TODO_ |
 | Tìm kiếm / lọc / phân trang | _TODO_ |
@@ -90,49 +100,39 @@ Luồng nghiệp vụ chính: **Nguồn ngoài → Inbox → trạng thái (`tod
 
 ## 5. Yêu cầu môi trường
 
-- PHP **8.3+** với các extension: `pdo_mysql` (hoặc `pdo_sqlite`), `mbstring`, `openssl`, `fileinfo`, `xml`, `curl`
+- PHP **8.3+** với các extension: `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `xml`, `curl` (`pdo_sqlite` chỉ cần khi chạy test, bật bằng cờ `-d`, mục 12)
 - Composer 2.x
 - Node.js **20+** và npm
-- MySQL 8 / MariaDB 10.6+ (hoặc SQLite cho chạy nhanh)
+- MySQL 8.4
 
 ## 6. Cài đặt và chạy
 
-```bash
-git clone https://github.com/JohnnyPhan1712/task-management-website.git
+1. Tạo `.env` từ `.env.example`, điền `DB_*` theo mục 7–8.
+2. Tạo database và tài khoản MySQL (hỏi mật khẩu root, không lưu lại):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File database\setup-mysql.ps1
 ```
 
-```bash
-cd task-management-website
-```
-
-Cài đặt một lệnh (cài Composer + npm, tạo `.env`, sinh `APP_KEY`, migrate, build asset):
+3. Cài đặt (Composer + npm, sinh `APP_KEY`, migrate, build asset):
 
 ```bash
 composer run setup
 ```
 
-Chạy môi trường dev (server PHP, queue, log, Vite cùng lúc):
+4. Seed tài khoản mẫu:
+
+```bash
+php artisan db:seed
+```
+
+5. Chạy môi trường dev (server PHP cổng 8001, queue, log, Vite cổng 5174 cùng lúc):
 
 ```bash
 composer run dev
 ```
 
-Mở http://localhost:8000 — trang gốc chuyển tới `/mockup` (danh sách các màn hình mockup).
-
-<details>
-<summary>Cài đặt thủ công từng bước</summary>
-
-```bash
-composer install
-cp .env.example .env
-php artisan key:generate
-php artisan migrate --seed
-npm install
-npm run build
-php artisan serve
-```
-
-</details>
+Mở http://127.0.0.1:8001 — trang gốc chuyển tới `/mockup` (danh sách các màn hình mockup). Cổng 8001/5174 và cookie riêng để chạy song song được với bản của nhóm (8000/5173).
 
 ## 7. Cấu hình môi trường
 
@@ -141,33 +141,30 @@ Sao chép `.env.example` thành `.env` rồi chỉnh. **Không commit `.env`** h
 | Biến | Ý nghĩa | Giá trị mẫu |
 | --- | --- | --- |
 | `APP_NAME` | Tên ứng dụng | `Kairo` |
-| `APP_URL` | URL gốc | `http://localhost:8000` |
+| `APP_URL` | URL gốc | `http://127.0.0.1:8001` |
 | `APP_DEBUG` | Bật debug (tắt khi triển khai) | `true` (local) / `false` (prod) |
-| `DB_CONNECTION` | Loại CSDL | `sqlite` hoặc `mysql` |
+| `DB_CONNECTION` | Loại CSDL | `mysql` |
 | `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Kết nối MySQL | xem mục 8 |
+| `SESSION_COOKIE` | Tên cookie phiên, tránh đè phiên của bản nhóm | `kairo_solo_session` |
 | `MAIL_*` | Gửi mail (reset mật khẩu, nhắc việc) | _TODO_ |
 | _Biến nhận email / đồng bộ `.ics`_ | _TODO_ | _TODO_ |
 
 ## 8. Cơ sở dữ liệu
 
-**Dùng MySQL/MariaDB:**
-
-```sql
-CREATE DATABASE kairo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-Trong `.env`:
+Trong `.env` (tài khoản riêng, không dùng `root`):
 
 ```dotenv
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=kairo
-DB_USERNAME=root
+DB_DATABASE=kairo_solo
+DB_USERNAME=kairo_solo
 DB_PASSWORD=
 ```
 
-Tạo bảng và dữ liệu mẫu:
+`database/setup-mysql.ps1` đọc các giá trị này, tạo database `utf8mb4` và tài khoản; chạy lại nhiều lần vẫn an toàn.
+
+Tạo lại bảng và dữ liệu mẫu:
 
 ```bash
 php artisan migrate:fresh --seed
@@ -175,7 +172,7 @@ php artisan migrate:fresh --seed
 
 - Migration: `database/migrations/`
 - Seeder: `database/seeders/`
-- ERD: file "Thông tin ERD" trên Drive chung của nhóm (mục 2.2 của báo cáo)
+- ERD: `docs/reports/assets/chapter_02/erd.mmd` (ảnh `erd.png`), mô tả ở mục 2.2 chương 2
 - File SQL dump nộp kèm: _TODO_
 
 ## 9. Tài khoản demo
@@ -265,20 +262,22 @@ GET /inbox
 | Vai trò | Quyền chính |
 | --- | --- |
 | Người dùng | Quản lý việc cá nhân, Inbox, khối giờ, nguồn lịch của mình |
-| Owner (chủ dự án) | Tạo/giao việc, mời và phân quyền thành viên; mỗi dự án một owner |
-| Editor | Tạo, sửa, chuyển trạng thái việc trong dự án |
-| Viewer | Chỉ xem dự án |
+| Owner (chủ dự án) | Tạo/giao việc, mời (email bất kỳ hoặc link mời) và phân quyền thành viên, khôi phục từ Thùng rác; mỗi dự án một owner |
+| Editor | Tạo, sửa, hoàn thành việc trong dự án; hoàn tác thao tác của mình |
+| Viewer | Chỉ xem dự án, Lịch sử, Hoạt động; xuất minh chứng đóng góp |
 | Admin | Quản lý tài khoản, xem audit log; **không** đọc nội dung việc của người khác |
 
-Quy tắc nghiệp vụ: việc dự án phải qua `review` trước `done`; việc cá nhân có thể bỏ qua. Sự kiện `.ics` chỉ đọc, mỗi sự kiện chuyển thành tối đa một việc.
+Quy tắc nghiệp vụ: việc chỉ có `inbox`, `todo`, `done`; tiến độ trong dự án thể hiện bằng section. Việc được giao vẫn hiện trên bảng dự án với nhãn "Chờ nhận" tới khi người nhận xác nhận trong Inbox. Sự kiện `.ics` chỉ đọc, mỗi sự kiện chuyển thành tối đa một việc.
 
 Cách kiểm tra quyền ở server (Policy / Gate / Middleware): _TODO_
 
 ## 12. Kiểm thử
 
 ```bash
-composer run test
+php -d extension=pdo_sqlite vendor/bin/phpunit
 ```
+
+Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không phải sửa `php.ini` chung của máy.
 
 | Hạng mục | Trạng thái / Minh chứng |
 | --- | --- |
@@ -301,7 +300,7 @@ composer run test
 | Kiểm tra đầu vào | Form Request phía server |
 | Phân quyền server | _TODO_ |
 | Xử lý lỗi an toàn | `APP_DEBUG=false` khi triển khai; trang lỗi riêng: _TODO_ |
-| Audit log | _TODO_ |
+| Audit log | _TODO_ — bảng `audit_logs` chỉ thêm, ghi qua sự kiện model (trait `Auditable`) |
 | Secret | `.env` nằm trong `.gitignore`; link `.ics` được coi là secret |
 
 ## 14. Quy trình Git
@@ -315,14 +314,14 @@ composer run test
 
 ## 15. Tài liệu
 
-Báo cáo đồ án (yêu cầu đồ án, chương 1–6, hình ảnh) không nằm trong repo mà để trên Drive chung của nhóm, thư mục `IS207_LucVuong`:
-
 | Tài liệu | Nội dung |
 | --- | --- |
-| Tổng hợp / Tài liệu cần đọc khi làm phân tích thiết kế | Thông tin đã chốt, cấu trúc dự án và file của từng người (mục 1.5), yêu cầu hệ thống, thiết kế giao diện |
-| Tổng hợp / Thông tin ERD | Thiết kế cơ sở dữ liệu |
-| Tổng hợp / Phân công | Task, người làm, ngày, story points |
-| Định hướng sản phẩm / UI | [PRODUCT.md](PRODUCT.md) (trong repo) |
+| [docs/project_requrement.md](docs/project_requrement.md) | Đề bài |
+| `docs/reports/` | Báo cáo: file Word (bản làm việc thật) và mỗi phần một file `.md` có tiền tố số |
+| [docs/decision.md](docs/decision.md) | Quyết định đã chốt, được ưu tiên khi tài liệu mâu thuẫn |
+| [docs/progress.md](docs/progress.md) | Việc đang làm, tồn đọng |
+| `docs/notes/` | Kế hoạch, rà soát sản phẩm, rà soát CSDL |
+| [PRODUCT.md](PRODUCT.md) | Định hướng sản phẩm / UI |
 
 ## 16. AI Development Log
 
