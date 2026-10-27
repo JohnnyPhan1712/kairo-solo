@@ -1,0 +1,337 @@
+# Kairo — Quản lý công việc và lập kế hoạch theo khung giờ
+
+> Đồ án môn **Phát triển ứng dụng Web (IS207)** — Trường Đại học Công nghệ Thông tin, ĐHQG TP.HCM.
+> Tên **Kairo** là tên tạm, chưa chốt.
+
+Ứng dụng Web gom việc từ nhiều nguồn (nhập tay, lịch `.ics`, email chuyển tiếp) về một **Inbox**, cho người dùng phân loại, gắn vào dự án, theo dõi trạng thái và kéo vào đúng khung giờ trong ngày (time-blocking).
+
+Luồng nghiệp vụ chính: **Nguồn ngoài → Inbox → trạng thái (`todo → in_progress → review → done`) → khối giờ trong ngày.**
+
+---
+
+## Mục lục
+
+1. [Thông tin nhóm](#1-thông-tin-nhóm)
+2. [Liên kết](#2-liên-kết)
+3. [Công nghệ](#3-công-nghệ)
+4. [Trạng thái hiện tại](#4-trạng-thái-hiện-tại)
+5. [Yêu cầu môi trường](#5-yêu-cầu-môi-trường)
+6. [Cài đặt và chạy](#6-cài-đặt-và-chạy)
+7. [Cấu hình môi trường](#7-cấu-hình-môi-trường)
+8. [Cơ sở dữ liệu](#8-cơ-sở-dữ-liệu)
+9. [Tài khoản demo](#9-tài-khoản-demo)
+10. [Cấu trúc project](#10-cấu-trúc-project)
+11. [Vai trò và phân quyền](#11-vai-trò-và-phân-quyền)
+12. [Kiểm thử](#12-kiểm-thử)
+13. [Bảo mật](#13-bảo-mật)
+14. [Quy trình Git](#14-quy-trình-git)
+15. [Tài liệu](#15-tài-liệu)
+16. [AI Development Log](#16-ai-development-log)
+
+---
+
+## 1. Thông tin nhóm
+
+| | |
+| --- | --- |
+| **Tên nhóm** | _TODO_ |
+| **Giảng viên** | _TODO_ |
+| **Lớp** | _TODO_ |
+| **Thời gian thực hiện** | _TODO_ → _TODO_ |
+
+| STT | Họ và tên | MSSV | Vai trò | GitHub |
+| --- | --- | --- | --- | --- |
+| 1 | _TODO_ | _TODO_ | Nhóm trưởng | _TODO_ |
+| 2 | _TODO_ | _TODO_ | _TODO_ | _TODO_ |
+| 3 | _TODO_ | _TODO_ | _TODO_ | _TODO_ |
+| 4 | _TODO_ | _TODO_ | _TODO_ | _TODO_ |
+| 5 | _TODO_ | _TODO_ | _TODO_ | _TODO_ |
+| 6 | _TODO_ | _TODO_ | _TODO_ | _TODO_ |
+| 7 | _TODO_ | _TODO_ | _TODO_ | _TODO_ |
+| 8 | _TODO_ | _TODO_ | _TODO_ | _TODO_ |
+
+## 2. Liên kết
+
+| | |
+| --- | --- |
+| **Repository** | https://github.com/JohnnyPhan1712/task-management-website |
+| **Project Hub** | _TODO_ |
+| **Backlog / Board** | _TODO_ |
+| **URL triển khai** | _TODO — chưa triển khai, hiện chạy local_ |
+| **Video demo** | _TODO_ |
+| **Báo cáo PDF / Slide** | _TODO_ |
+
+## 3. Công nghệ
+
+| Lớp | Công nghệ |
+| --- | --- |
+| Backend | PHP 8.3+ (khuyến nghị 8.4), Laravel 13 (MVC) |
+| Xác thực | Laravel Breeze (session + CSRF) |
+| View | Blade, Tailwind CSS 4, Alpine.js |
+| Soạn thảo / lịch | Tiptap (editor), FullCalendar 6.x (lưới giờ) |
+| Build frontend | Vite 7 (Node.js chỉ dùng làm toolchain, không thay backend PHP) |
+| CSDL | MySQL/MariaDB (đích); hiện `.env.example` mặc định SQLite cho local |
+| Công cụ | Composer, npm, PHPUnit, Laravel Pint |
+
+## 4. Trạng thái hiện tại
+
+| Hạng mục | Trạng thái |
+| --- | --- |
+| Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trên Drive chung của nhóm (mục 15) |
+| UI mockup (Blade tĩnh, dữ liệu giả lập) tại `/mockup` | Có |
+| Đăng ký / đăng nhập / hồ sơ (Breeze) | Có (khung mặc định) |
+| Migration + seed cho nghiệp vụ (task, project, time block, calendar source…) | _TODO_ |
+| Luồng nghiệp vụ chính chạy với CSDL | _TODO_ |
+| Phân quyền theo vai trò ở server | _TODO_ |
+| Tìm kiếm / lọc / phân trang | _TODO_ |
+| Dashboard / báo cáo | _TODO (đã có mockup)_ |
+| Đồng bộ `.ics`, nhận email | _TODO_ |
+| Triển khai online | _TODO_ |
+
+## 5. Yêu cầu môi trường
+
+- PHP **8.3+** với các extension: `pdo_mysql` (hoặc `pdo_sqlite`), `mbstring`, `openssl`, `fileinfo`, `xml`, `curl`
+- Composer 2.x
+- Node.js **20+** và npm
+- MySQL 8 / MariaDB 10.6+ (hoặc SQLite cho chạy nhanh)
+
+## 6. Cài đặt và chạy
+
+```bash
+git clone https://github.com/JohnnyPhan1712/task-management-website.git
+```
+
+```bash
+cd task-management-website
+```
+
+Cài đặt một lệnh (cài Composer + npm, tạo `.env`, sinh `APP_KEY`, migrate, build asset):
+
+```bash
+composer run setup
+```
+
+Chạy môi trường dev (server PHP, queue, log, Vite cùng lúc):
+
+```bash
+composer run dev
+```
+
+Mở http://localhost:8000 — trang gốc chuyển tới `/mockup` (danh sách các màn hình mockup).
+
+<details>
+<summary>Cài đặt thủ công từng bước</summary>
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+npm install
+npm run build
+php artisan serve
+```
+
+</details>
+
+## 7. Cấu hình môi trường
+
+Sao chép `.env.example` thành `.env` rồi chỉnh. **Không commit `.env`** hay bất kỳ secret nào.
+
+| Biến | Ý nghĩa | Giá trị mẫu |
+| --- | --- | --- |
+| `APP_NAME` | Tên ứng dụng | `Kairo` |
+| `APP_URL` | URL gốc | `http://localhost:8000` |
+| `APP_DEBUG` | Bật debug (tắt khi triển khai) | `true` (local) / `false` (prod) |
+| `DB_CONNECTION` | Loại CSDL | `sqlite` hoặc `mysql` |
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Kết nối MySQL | xem mục 8 |
+| `MAIL_*` | Gửi mail (reset mật khẩu, nhắc việc) | _TODO_ |
+| _Biến nhận email / đồng bộ `.ics`_ | _TODO_ | _TODO_ |
+
+## 8. Cơ sở dữ liệu
+
+**Dùng MySQL/MariaDB:**
+
+```sql
+CREATE DATABASE kairo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+Trong `.env`:
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=kairo
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Tạo bảng và dữ liệu mẫu:
+
+```bash
+php artisan migrate:fresh --seed
+```
+
+- Migration: `database/migrations/`
+- Seeder: `database/seeders/`
+- ERD: file "Thông tin ERD" trên Drive chung của nhóm (mục 2.2 của báo cáo)
+- File SQL dump nộp kèm: _TODO_
+
+## 9. Tài khoản demo
+
+> Dữ liệu demo là dữ liệu **giả lập**. Tài khoản bên dưới chỉ dùng cho môi trường local/demo.
+
+| Vai trò | Email | Mật khẩu |
+| --- | --- | --- |
+| Quản trị viên (admin) | _TODO_ | _TODO_ |
+| Chủ dự án (owner) | _TODO_ | _TODO_ |
+| Thành viên sửa (editor) | _TODO_ | _TODO_ |
+| Thành viên xem (viewer) | _TODO_ | _TODO_ |
+
+Seeder hiện tại chỉ tạo một user mẫu `test@example.com` (mật khẩu mặc định của `UserFactory`).
+
+## 10. Cấu trúc project
+
+```
+app/
+  Http/Controllers/     Controller của các module (Admin/, Auth/ của Breeze), MockupController
+  Http/Middleware/      Chặn tài khoản bị khóa, chỉ cho quản trị viên
+  Http/Requests/        Form Request — kiểm tra dữ liệu phía server
+  Models/               Model Eloquent (Phát)
+  Policies/             Ai được xem, sửa, xóa
+  Services/             Logic nghiệp vụ, module khác gọi vào đây
+  Jobs/, Console/       Đồng bộ lịch, gửi thông báo theo lịch chạy
+  Support/MockData.php  Dữ liệu giả lập cho mockup
+  View/Components/      Blade component dạng class
+database/
+  migrations/           Cấu trúc bảng (Phát)
+  seeders/, factories/  Dữ liệu mẫu (Phát)
+resources/
+  views/                View Blade: <module>/ của từng module, components/ (app-shell là shell thật), mockup/
+  js/                   kairo.js + modules/<module>.js + common/ cho trang thật; app.js, tasks.js, planner.js, editor.js cho mockup
+  css/app.css           Tailwind
+  svg/icons/            Icon SVG
+routes/
+  web.php, auth.php     Mockup, Breeze, nạp mọi file trong modules/
+  modules/<module>.php  Route của từng module
+tests/                  PHPUnit (Feature/<Module>/, Unit)
+```
+
+### Module và người phụ trách
+
+Mỗi file chỉ có một người phụ trách, ghi ở đầu file. Chỉ sửa file có tên mình; cần đổi file của người khác thì nhắn người đó.
+
+| Module (tên trong file) | Use case | Phụ trách | File |
+| --- | --- | --- | --- |
+| `account` | UC01–03 | Phát | `ProfileController` (Breeze), `routes/auth.php`, `Middleware/EnsureAccountActive` |
+| `tasks` | UC04–10 | Quân | `InboxController`, `TaskController`, `TaskDependencyController`; `TaskService`; `TaskPolicy` |
+| `organize` | UC11–14 | Chiến | `MyTasksController`, `ViewController`, `FieldController`; `MyTasksService`, `FieldService`; `FieldPolicy`, `ViewPolicy` |
+| `projects` | UC15–19 | Chiến | `ProjectController`, `ProjectMemberController`, `CommentController`, `MessageController`; `ProjectService`, `MembershipService`, `CommentService`; `ProjectPolicy`, `CommentPolicy`, `MessagePolicy` |
+| `documents` | UC20–21 | Thế Anh | `AttachmentController`, `DocumentController`, `PageController`; `DocumentService`; `AttachmentPolicy`, `PagePolicy` |
+| `planner` | UC22–24 | Khang | `PlannerController`, `TimeBlockController`; `PlannerService`; `TimeBlockPolicy` |
+| `calendars` | UC25–27 | Khang | `CalendarSourceController`, `CalendarEventController`; `IcsSyncService`; `CalendarSourcePolicy`; `Jobs/SyncCalendarSource`, lệnh `calendars:sync` |
+| `email` | UC28–30 | Phát | `InboundEmailController`, `InboxAddressController`, `CalendarExportController`; `EmailToTaskService`, `IcsExportService` |
+| `notifications` | UC31–33 | Thế Anh | `NotificationSettingsController`, `DashboardController`; `ReminderService`, `DigestService`, `DashboardService`; lệnh `notifications:send` |
+| `admin` | UC34–35 | Phát | `Admin\UserController`, `Admin\AuditLogController`; `AuditService`; `Middleware/EnsureUserIsAdmin` |
+
+Ngoài các class trên, mỗi module có: `routes/modules/<module>.php`, `resources/views/<module>/`, `resources/js/modules/<module>.js`, `tests/Feature/<Module>/`. Model, migration, seeder (`app/Models/`, `database/`) chỉ Phát sửa.
+
+**File dùng chung, chỉ Phát sửa:** model, migration, seeder, `routes/web.php`, `components/app-shell.blade.php`, `resources/css/app.css`, `resources/js/kairo.js`, `resources/js/common/`, `vite.config.js`, `bootstrap/app.php`.
+
+### Một request đi qua những file nào
+
+```text
+GET /inbox
+ → routes/modules/tasks.php              /inbox gọi InboxController
+ → InboxController                       kiểm tra quyền (TaskPolicy), gọi Service, trả về view
+ → TaskService                           logic nghiệp vụ (BR); module khác cần việc thì gọi Service này
+ → app/Models/Task.php (Phát)            đọc, ghi bảng tasks
+ → resources/views/tasks/inbox.blade.php HTML, đặt trong <x-app-shell>
+ → resources/js/modules/tasks.js         tương tác bằng Alpine; lưu bằng fetch() tới route của module
+```
+
+### Lấy giao diện từ mockup
+
+- Mockup (`resources/views/mockup`, `MockData`, `app.js`, `tasks.js`, `planner.js`, `editor.js`) giữ nguyên làm bản tham khảo, chỉ nhóm trưởng sửa. Trang thật nạp `resources/js/kairo.js`, không nạp `app.js`.
+- **Trang:** chép file mockup sang `resources/views/<module>/`, đổi `<x-shell>` thành `<x-app-shell>`, thay `MockData` bằng dữ liệu Controller truyền vào.
+- **Shell:** `components/app-shell.blade.php` `@include` các phần của module: `tasks/partials/inbox-count` (Quân), `projects/partials/starred` (Chiến), `planner/partials/now-bar`, `calendars/partials/top-bar`, `calendars/partials/drawer` (Khang). Sửa file partial của mình, không sửa shell.
+- **Component Blade dùng thẳng:** `btn`, `chip`, `icon`, `popover`, `modal`, `empty`, `date-picker`, `page-head`, `status`, `settings-tabs`. Component gắn `MockData` hoặc store của mockup thì chép sang `components/<module>/`: `detail-panel`, `task-check`, `dep-chips` (Quân); `comment-thread`, `share-dialog`, `field-value` (Chiến); `calendar-drawer` (Khang); `avatar-js` (Phát).
+- **JS:** chép đoạn của mình trong `tasks.js` (ghi chú `// ---- tên phần`) sang `resources/js/modules/<module>.js`, mỗi component một `Alpine.data(...)` trong hàm `register`. `kairo.js` tự nạp mọi file trong `modules/`. Hàm ngày, `webUrl`, `planOf` và component `popover`, `datePicker` đã có trong `resources/js/common/` (kiểm tra: `node resources/js/common/utils.check.mjs`).
+- **Tab của My tasks và dự án:** khung tab là của Chiến (`organize.js`); mỗi tab là component con của người phụ trách, đặt trong khung, ví dụ `<div x-data="documentsTab">`. Component con đọc được dữ liệu của khung nên không phải sửa file của Chiến.
+
+## 11. Vai trò và phân quyền
+
+| Vai trò | Quyền chính |
+| --- | --- |
+| Người dùng | Quản lý việc cá nhân, Inbox, khối giờ, nguồn lịch của mình |
+| Owner (chủ dự án) | Tạo/giao việc, mời và phân quyền thành viên; mỗi dự án một owner |
+| Editor | Tạo, sửa, chuyển trạng thái việc trong dự án |
+| Viewer | Chỉ xem dự án |
+| Admin | Quản lý tài khoản, xem audit log; **không** đọc nội dung việc của người khác |
+
+Quy tắc nghiệp vụ: việc dự án phải qua `review` trước `done`; việc cá nhân có thể bỏ qua. Sự kiện `.ics` chỉ đọc, mỗi sự kiện chuyển thành tối đa một việc.
+
+Cách kiểm tra quyền ở server (Policy / Gate / Middleware): _TODO_
+
+## 12. Kiểm thử
+
+```bash
+composer run test
+```
+
+| Hạng mục | Trạng thái / Minh chứng |
+| --- | --- |
+| Test Breeze có sẵn (đăng ký, đăng nhập, hồ sơ) | Có — `tests/Feature/` |
+| Test case luồng nghiệp vụ chính (hợp lệ / không hợp lệ / biên) | _TODO_ |
+| Kiểm thử phân quyền | _TODO_ |
+| Kiểm thử responsive | _TODO_ |
+| Format code (`./vendor/bin/pint`) | _TODO_ |
+| Nhật ký lỗi đã xử lý | _TODO — link issue_ |
+
+## 13. Bảo mật
+
+| Kiểm soát | Cách làm |
+| --- | --- |
+| Băm mật khẩu | `Hash::make` (bcrypt) qua Breeze |
+| Session / đăng xuất | Session Laravel, invalidate + regenerate token khi đăng xuất |
+| CSRF | Middleware CSRF mặc định, `@csrf` trong form |
+| SQL Injection | Eloquent / Query Builder (parameter binding) |
+| XSS | Blade `{{ }}` escape mặc định |
+| Kiểm tra đầu vào | Form Request phía server |
+| Phân quyền server | _TODO_ |
+| Xử lý lỗi an toàn | `APP_DEBUG=false` khi triển khai; trang lỗi riêng: _TODO_ |
+| Audit log | _TODO_ |
+| Secret | `.env` nằm trong `.gitignore`; link `.ics` được coi là secret |
+
+## 14. Quy trình Git
+
+- Nhánh chính: `main`, không commit thẳng vào đây.
+- Mỗi người một nhánh: `feature/phat`, `feature/quan`, `feature/chien`, `feature/the-anh`, `feature/khang`. Trước khi code: `git checkout feature/<tên>`.
+- Merge: Phát merge các nhánh vào `main` vào thứ Sáu 06/11, 13/11, 20/11 và lần cuối 23/11; mọi người push trước 17:00 hôm đó. Sau mỗi lần merge, cập nhật nhánh của mình: `git checkout feature/<tên>` rồi `git merge main`.
+- Commit: mỗi commit một việc, ghi ngắn việc đã làm kèm mã UC, ví dụ `UC23 lưu khối giờ khi kéo vào lịch`.
+- Review: mỗi Pull Request cần ít nhất 1 thành viên khác duyệt khi khả thi
+- Mỗi thành viên commit bằng tài khoản riêng
+
+## 15. Tài liệu
+
+Báo cáo đồ án (yêu cầu đồ án, chương 1–6, hình ảnh) không nằm trong repo mà để trên Drive chung của nhóm, thư mục `IS207_LucVuong`:
+
+| Tài liệu | Nội dung |
+| --- | --- |
+| Tổng hợp / Tài liệu cần đọc khi làm phân tích thiết kế | Thông tin đã chốt, cấu trúc dự án và file của từng người (mục 1.5), yêu cầu hệ thống, thiết kế giao diện |
+| Tổng hợp / Thông tin ERD | Thiết kế cơ sở dữ liệu |
+| Tổng hợp / Phân công | Task, người làm, ngày, story points |
+| Định hướng sản phẩm / UI | [PRODUCT.md](PRODUCT.md) (trong repo) |
+
+## 16. AI Development Log
+
+Nhóm có dùng AI hỗ trợ. Log chi tiết: _TODO — link file/trang_
+
+| Nhiệm vụ | Công cụ AI | Đầu vào / Ngữ cảnh | Kết quả AI | Quyết định của nhóm | Kiểm tra / Xác minh |
+| --- | --- | --- | --- | --- | --- |
+| _TODO_ | | | | | |
+
+---
+
+_Tài liệu tham khảo, ghi nguồn template/thư viện: TODO_

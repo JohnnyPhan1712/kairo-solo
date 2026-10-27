@@ -1,0 +1,55 @@
+@props(['field' => 'f', 'task' => 't', 'variant' => 'cell'])
+{{-- Shows and edits one field value of a task. Values live in task.values, keyed by field id (field_values, plan D1).
+     `field` and `task` are Alpine expressions; variant cell = a List cell, panel = a row of the task details. --}}
+@php
+    $f = $field;
+    $v = "{$task}.values[{$field}.id]";
+    $cell = $variant === 'cell';
+    $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
+    $trig = $cell ? 'flex h-8 w-full min-w-0 items-center gap-1 overflow-hidden rounded px-1.5 text-left hover:bg-hover' : '-ml-1.5 flex min-h-8 min-w-0 flex-wrap items-center gap-1 rounded-md px-1.5 py-1 text-left hover:bg-hover';
+    $empty = $cell ? 'text-fg-3 opacity-0 group-hover/row:opacity-100' : 'text-fg-3';
+    $input = $cell ? 'h-8 w-full min-w-0 rounded border-0 bg-transparent px-1.5 text-[13px] hover:bg-hover focus:bg-bg focus:ring-1 focus:ring-accent' : 'input h-8';
+@endphp
+<div class="w-full min-w-0">
+    <template x-if="{{ $f }}.type === 'single_select' || {{ $f }}.type === 'multi_select'">
+        <x-popover class="w-full min-w-0" panel-class="w-60 p-1">
+            <x-slot:trigger>
+                <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="{{ $f }}.name">
+                    <template x-for="o in $store.tasks.options({{ $f }}, [].concat({{ $v }} || []))" :key="o.id"><span class="opt" :data-route="o.color" x-text="o.name"></span></template>
+                    <span x-show="!$store.tasks.options({{ $f }}, [].concat({{ $v }} || [])).length" class="{{ $empty }}">@if ($cell)<x-icon name="chevron-down" :size="14" />@else—@endif</span>
+                </button>
+            </x-slot:trigger>
+            <ul role="listbox" :aria-label="{{ $f }}.name" :aria-multiselectable="{{ $f }}.type === 'multi_select'">
+                <template x-for="o in {{ $f }}.options" :key="o.id">
+                    <li><button type="button" role="option" :aria-selected="[].concat({{ $v }} || []).includes(o.id)" class="{{ $item }}"
+                                @click="{{ $f }}.type === 'multi_select' ? $store.tasks.toggleValue({{ $task }}, {{ $f }}, o.id) : ($store.tasks.setValue({{ $task }}, {{ $f }}, o.id), close())">
+                        <span class="opt" :data-route="o.color" x-text="o.name"></span><span class="ml-auto text-accent" x-show="[].concat({{ $v }} || []).includes(o.id)"><x-icon name="check" :size="14" /></span></button></li>
+                </template>
+                <li x-show="!{{ $f }}.options.length" class="px-2 py-1.5 text-[12px] text-fg-3">No options yet. Edit the field to add some.</li>
+                <li x-show="!{{ $f }}.system && [].concat({{ $v }} || []).length" class="mt-1 border-t border-line pt-1"><button type="button" class="{{ $item }} text-fg-3" @click="$store.tasks.setValue({{ $task }}, {{ $f }}, {{ $f }}.type === 'multi_select' ? [] : ''); close()"><x-icon name="x" :size="14" />Clear</button></li>
+            </ul>
+        </x-popover>
+    </template>
+
+    <template x-if="{{ $f }}.type === 'number'">
+        {{-- Story points are never below 0 --}}
+        <input type="number" class="{{ $input }} num" :value="{{ $v }} ?? ''" :min="{{ $f }}.system === 'points' ? 0 : null"
+               @change="$store.tasks.setValue({{ $task }}, {{ $f }}, $event.target.value === '' ? '' : {{ $f }}.system === 'points' ? Math.max(0, +$event.target.value) : +$event.target.value); $event.target.value = {{ $v }}"
+               :aria-label="{{ $f }}.name" placeholder="{{ $cell ? '' : '—' }}">
+    </template>
+
+    <template x-if="{{ $f }}.type === 'text'">
+        <input class="{{ $input }}" :value="{{ $v }} ?? ''" @change="$store.tasks.setValue({{ $task }}, {{ $f }}, $event.target.value.trim())" :aria-label="{{ $f }}.name" placeholder="{{ $cell ? '' : '—' }}">
+    </template>
+
+    <template x-if="{{ $f }}.type === 'date'">
+        <x-date-picker x-model="{{ $v }}" :time="false" confirm="Set date" class="w-full">
+            <x-slot:trigger>
+                <button type="button" class="{{ $trig }} num" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" :aria-label="{{ $f }}.name">
+                    <span x-show="value" class="truncate" x-text="short"></span>
+                    <span x-show="!value" class="{{ $empty }}">@if ($cell)<x-icon name="calendar" :size="14" />@else—@endif</span>
+                </button>
+            </x-slot:trigger>
+        </x-date-picker>
+    </template>
+</div>

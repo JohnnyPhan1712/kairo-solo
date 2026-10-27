@@ -1,0 +1,47 @@
+// Small pure helpers every module may import (shared file, owner: Phát). Copied from the mockup's tasks.js,
+// which stays untouched; `now` is a parameter here because the real app has no fixed "now".
+export const pad = (n) => String(n).padStart(2, '0');
+export const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const stamp = (d) => `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export const DAY = 864e5;
+// 'YYYY-MM-DD' <-> a whole day number (UTC, so the gap between two dates is always a whole number of days).
+export const dayNum = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DAY;
+export const dayIso = (n) => new Date(n * DAY).toISOString().slice(0, 10);
+export const mondayOf = (d) => {
+    const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+    return m;
+};
+// "Oct 24, 17:00" (the year only when it is not this year), the style of the Due date column.
+export const fmtDue = (due, now = new Date()) => {
+    if (!due) return '';
+    const [d, time] = due.split('T');
+    const [y, m, day] = d.split('-').map(Number);
+    return `${MONTHS[m - 1].slice(0, 3)} ${day}${y === now.getFullYear() ? '' : ' ' + y}${time ? ', ' + time : ''}`;
+};
+
+// A web address someone typed, as an absolute http(s) URL, or '' when it is not one. Links are only ever made from this,
+// so an href can never run javascript:.
+export const webUrl = (s) => {
+    s = (s || '').trim();
+    try {
+        const u = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(s) ? s : 'https://' + s);
+        return s && /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : '';
+    } catch {
+        return '';
+    }
+};
+// What an attachment is, for its icon and the Documents filters: image, pdf, file (any other file) or link.
+export const fileKind = (a) => (a.kind === 'link' ? 'link' : /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(a.name) ? 'image' : /\.pdf$/i.test(a.name) ? 'pdf' : 'file');
+export const fmtSize = (n) => (n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+
+// Where an open task stands in the plan, from its time blocks ({ start, end } as Dates). Schedule, My tasks and the
+// Dashboard share this one rule (BR21): `ahead` is the next block that has not ended yet (it may be under way); a task
+// is `missed` when every block has ended, and the miss is the last one.
+export const planOf = (blocks, now) => {
+    const ahead = blocks.filter((b) => b.end > now).sort((a, b) => a.start - b.start)[0] || null;
+    const ended = blocks.filter((b) => b.end <= now).sort((a, b) => b.end - a.end)[0] || null;
+    return { ahead, missed: ahead ? null : ended };
+};

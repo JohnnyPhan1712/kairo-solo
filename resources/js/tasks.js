@@ -1,0 +1,1862 @@
+// Shared task state and the components that edit it. The "tasks" store is filled from MockData::clientState()
+// (window.taskState, written by the shell), so the detail panel, My tasks and the project views all read
+// the same tasks and an edit made in one place shows up in the others.
+const pad = (n) => String(n).padStart(2, '0');
+export const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const stamp = (d) => `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const flip = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY = 864e5;
+// 'YYYY-MM-DD' <-> a whole day number (UTC, so the gap between two dates is always a whole number of days).
+const dayNum = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DAY;
+const dayIso = (n) => new Date(n * DAY).toISOString().slice(0, 10);
+// Timeline: pixels per day for each zoom, and how many days it draws (from 8 weeks before today).
+// ponytail: a fixed 40-week window; widen it, or grow it while scrolling, if projects run longer than a semester.
+const TL_DAY_PX = { day: 40, week: 18, month: 5 };
+const TL_DAYS = 280;
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// A web address someone typed, as an absolute http(s) URL, or '' when it is not one. Links are only ever made from this,
+// so an href can never run javascript:.
+export const webUrl = (s) => {
+    s = (s || '').trim();
+    try {
+        const u = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(s) ? s : 'https://' + s);
+        return s && /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : '';
+    } catch {
+        return '';
+    }
+};
+// What an attachment is (plan 2.7), for its icon and the Files filters: image, pdf, file (any other file) or link.
+export const fileKind = (a) => (a.kind === 'link' ? 'link' : /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(a.name) ? 'image' : /\.pdf$/i.test(a.name) ? 'pdf' : 'file');
+const FILE_ICONS = { image: 'image', pdf: 'file-text', file: 'file', link: 'link' };
+const fmtSize = (n) => (n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+
+// Where an open task stands in the plan, from its time blocks ({ start, end } as Dates). Schedule and My tasks share
+// this one rule: `ahead` is the next block that has not ended yet (it may be under way); a task is `missed` when every
+// block has ended, and the miss is the last one. A task with blocks still ahead is not missed, even if an earlier
+// session of it ended (big tasks are worked on over several sessions).
+export const planOf = (blocks, now) => {
+    const ahead = blocks.filter((b) => b.end > now).sort((a, b) => a.start - b.start)[0] || null;
+    const ended = blocks.filter((b) => b.end <= now).sort((a, b) => b.end - a.end)[0] || null;
+    return { ahead, missed: ahead ? null : ended };
+};
+const mondayOf = (d) => {
+    const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+    return m;
+};
+
+// The five field types a person can add (plan 2.1). Section is a single-select field the system makes (D2).
+const FIELD_TYPES = {
+    single_select: { label: 'Single-select', icon: 'circle-chevron-down' },
+    multi_select: { label: 'Multi-select', icon: 'square-check' },
+    number: { label: 'Number', icon: 'hash' },
+    text: { label: 'Text', icon: 'type' },
+    date: { label: 'Date', icon: 'calendar' },
+};
+
+// Tab types (D12). `many`: can be added again and again; the others show fixed content, so one of each at most.
+// A Page tab is one page pinned to the tab bar (config.page, like an Asana Page tab): adding one makes a new page,
+// removing it only unpins the page. Removing a Documents or the Dashboard tab deletes nothing either.
+const VIEW_TYPES = {
+    list: { label: 'List', icon: 'list', hint: 'Organize tasks in a table', many: true },
+    board: { label: 'Board', icon: 'columns-3', hint: 'Track work in a Kanban view', many: true },
+    timeline: { label: 'Timeline', icon: 'chart-gantt', hint: 'Plan dates and dependencies', project: true, many: true },
+    calendar: { label: 'Calendar', icon: 'calendar', hint: 'Plan weekly or monthly work', many: true },
+    page: { label: 'Page', icon: 'file-text', hint: 'Write notes, a brief or meeting minutes', many: true, single: true },
+    documents: { label: 'Documents', icon: 'paperclip', hint: 'Every file, link and page in one place', many: true },
+    dashboard: { label: 'Dashboard', icon: 'layout-dashboard', hint: 'Charts made from your tasks' },
+    messages: { label: 'Messages', icon: 'message-square', hint: 'Talk with the team about the project', project: true },
+};
+const DEFAULT_TABS = {
+    my: ['list', 'board', 'calendar', 'dashboard', 'documents'],
+    project: ['list', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages'],
+};
+// Tabs saved before Documents and Page tabs: Files became Documents; the Pages list and Overview are gone. A config key
+// the saved tab lacks takes its default.
+const migrateTab = (v) => {
+    if (['pages', 'overview'].includes(v.type)) return null;
+    const docs = v.type === 'files' ? { type: 'documents', name: v.name === 'Files' ? 'Documents' : v.name } : {};
+    return { ...v, ...docs, config: { ...newConfig(), ...v.config } };
+};
+
+// Columns that are real task columns (plan 2.1); custom fields come after them. only: My tasks or a project.
+// on: shown in a new view.
+const COLUMNS = {
+    assignee: { label: 'Assignee', icon: 'user', w: '12rem', only: 'project', on: true },
+    due: { label: 'Due date', icon: 'calendar', w: '9.5rem', on: true },
+    plan: { label: 'Planned', icon: 'calendar-clock', w: '9.5rem', only: 'my', on: true },
+    visibility: { label: 'Task visibility', icon: 'eye', w: '14rem', only: 'my', on: true },
+    createdBy: { label: 'Created by', icon: 'user', w: '10rem' },
+    created: { label: 'Created on', icon: 'clock', w: '8.5rem' },
+    modified: { label: 'Last modified on', icon: 'pencil', w: '10rem' },
+    completed: { label: 'Completed on', icon: 'circle-check', w: '9rem' },
+    blockedBy: { label: 'Blocked by', icon: 'hourglass', w: '12rem', only: 'project' },
+    blocking: { label: 'Blocking', icon: 'circle-minus', w: '12rem', only: 'project' },
+    files: { label: 'Attachments', icon: 'paperclip', w: '8rem' },
+};
+// Columns of the Documents list (Asana's Files list: Attached by, File type, Attached to, Last modified); then fields.
+const DOC_COLUMNS = {
+    by: { label: 'Attached by', icon: 'user', w: '11rem', on: true },
+    kind: { label: 'File type', icon: 'file', w: '8rem', on: true },
+    from: { label: 'Attached to', icon: 'link', w: '14rem', on: true },
+    modified: { label: 'Last modified', icon: 'pencil', w: '8rem', on: true },
+};
+const KIND_NAMES = { image: 'Image', pdf: 'PDF', file: 'File', link: 'Link', page: 'Page' };
+
+// One tab = one row of `views` (D12). config (plan 2.2): quick filters, field filters (key -> chosen values), sort,
+// group, columns (null = the defaults until someone changes them) and whether subtasks start open.
+const newConfig = () => ({ quick: [], filters: {}, sort: 'custom', group: 'section', columns: null, subtasks: 'collapsed' });
+const newView = (type, name) => ({ id: 'v' + Math.random().toString(36).slice(2, 8), type, name: name || VIEW_TYPES[type].label, icon: VIEW_TYPES[type].icon, config: newConfig() });
+// A Page tab keeps the whole config too: the hidden toolbar still reads it.
+const pageView = (page) => ({ ...newView('page'), config: { ...newConfig(), page } });
+
+// The mockup has no backend, so tabs live in localStorage. My tasks keeps every change; a project only what
+// "Save view" saved (its other changes stay in the page until then).
+const viewsKey = (scope) => 'kairo.views.v1.' + scope;
+const loadViews = (scope) => {
+    try {
+        return JSON.parse(localStorage.getItem(viewsKey(scope)));
+    } catch {
+        return null;
+    }
+};
+const saveViews = (scope, data) => {
+    try {
+        localStorage.setItem(viewsKey(scope), JSON.stringify(data));
+    } catch {}
+};
+
+export default function register(Alpine) {
+    const cfg = window.taskState || { me: '', now: new Date().toISOString(), tasks: [], blocks: [], projects: [], fields: [], library: [], pages: [], myFiles: [] };
+
+    Alpine.store('tasks', {
+        me: cfg.me,
+        now: new Date(cfg.now),
+        items: cfg.tasks,
+        blocks: cfg.blocks || [], // time blocks as placed in Schedule: { task, start, end }
+        projects: cfg.projects,
+        fields: cfg.fields || [], // field definitions; a task keeps its values in t.values (field_values, D1)
+        library: cfg.library || [], // ready-made fields for "Choose from library"
+        pages: cfg.pages || [], // pages (plan 2.8): scope 'my' (mine) or a project code
+        messages: cfg.messages || [], // Messages tab of a project: { id, project, by, at, title, body, replies }
+        mine: { files: cfg.myFiles || [] }, // files added in Documents of My tasks: they belong to me
+        seq: 5000,
+
+        get(id) {
+            return this.items.find((t) => t.id === id);
+        },
+        project(code) {
+            return this.projects.find((p) => p.code === code);
+        },
+        pname(code) {
+            return code ? (this.project(code) || {}).name || code : 'Only me';
+        },
+        route(code) {
+            return (this.project(code) || {}).route || 3;
+        },
+        // People who can be given a task: the project's members, or only me for a personal task.
+        members(code) {
+            return (this.project(code) || { members: [this.me] }).members;
+        },
+        initials(name) {
+            return (name || '').split(' ').map((p) => p[0]).slice(0, 2).join('');
+        },
+
+        // ---- fields. scope 'my' = my personal fields, otherwise a project code.
+        field(id) {
+            return this.fields.find((f) => f.id === id);
+        },
+        scopeFields(scope) {
+            return this.fields.filter((f) => f.scope === scope);
+        },
+        sectionField(scope) {
+            return this.fields.find((f) => f.scope === scope && f.system === 'section');
+        },
+        // Story points: the other system field, one per project (a number, how big a task is next to the others). Its
+        // column is hidden until a view shows it; the project Dashboard adds the points up per member.
+        pointsField(code) {
+            return this.fields.find((f) => f.scope === code && f.system === 'points');
+        },
+        // Fields in a task's details: the project's (every member sees them; Story points first, not on a milestone) and,
+        // on a task assigned to me, my personal ones (only I see them).
+        taskFields(t) {
+            const custom = (scope) => this.fields.filter((f) => !f.system && f.scope === scope);
+            const project = t.project ? [...(t.milestone ? [] : [this.pointsField(t.project)].filter(Boolean)), ...custom(t.project)] : [];
+            return [...project, ...(t.assignee === this.me ? custom('my') : [])];
+        },
+        option(f, id) {
+            return f.options.find((o) => o.id === id);
+        },
+        options(f, ids) {
+            return f.options.filter((o) => (ids || []).includes(o.id));
+        },
+        setValue(t, f, v) {
+            t.values[f.id] = v;
+            this.touch(t);
+        },
+        toggleValue(t, f, id) {
+            this.setValue(t, f, flip(t.values[f.id] || [], id));
+        },
+        // A task always sits in a section: in My tasks when it is mine, and in its project (D2). A missing or deleted
+        // section falls back to the first one.
+        fillSections(t) {
+            for (const scope of [t.assignee === this.me && 'my', t.project].filter(Boolean)) {
+                const f = this.sectionField(scope);
+                if (f && !f.options.some((o) => o.id === t.values[f.id])) t.values[f.id] = (f.options[0] || {}).id || '';
+            }
+        },
+        addField(scope, def) {
+            const f = { id: 'f' + ++this.seq, scope, lib: def.lib || '', name: def.name, type: def.type, options: clone(def.options || []) };
+            this.fields.push(f);
+            return f;
+        },
+        deleteField(f) {
+            this.fields = this.fields.filter((x) => x.id !== f.id);
+            this.valued().forEach((t) => delete t.values[f.id]);
+        },
+        // Everything that holds field values: tasks, pages and every file (documents have fields like tasks).
+        valued() {
+            const owners = [...this.items, ...this.pages, ...this.projects, this.mine];
+            return [...this.items, ...this.pages, ...owners.flatMap((o) => o.files || [])];
+        },
+
+        // ---- attachments (plan 2.7). A task, a page, a project or me (owner(scope)) keeps its own in owner.files:
+        // { id, kind: file | link, name, url, size, by, at }.
+        owner(scope) {
+            return scope === 'my' ? this.mine : this.project(scope);
+        },
+        fileKind,
+        fileIcon(a) {
+            return FILE_ICONS[fileKind(a)];
+        },
+        fmtSize,
+        host(url) {
+            return new URL(url, location.href).hostname;
+        },
+        attach(owner, a) {
+            owner.files.push({ id: 'a' + ++this.seq, size: 0, by: this.me, at: stamp(this.now), values: {}, ...a });
+            if ('updatedAt' in owner) this.touch(owner);
+            return owner.files[owner.files.length - 1];
+        },
+        // The mockup has no server: an upload stays in this browser tab (an object URL) until the page reloads.
+        upload(owner, files) {
+            return [...files].map((f) => this.attach(owner, { kind: 'file', name: f.name, url: URL.createObjectURL(f), size: f.size }));
+        },
+        // null when the address is not a web address. Without a title the link shows its address.
+        addLink(owner, url, name) {
+            const href = webUrl(url);
+            return href ? this.attach(owner, { kind: 'link', name: (name || '').trim() || href, url: href }) : null;
+        },
+        detach(owner, a) {
+            owner.files = owner.files.filter((x) => x.id !== a.id);
+            if ('updatedAt' in owner) this.touch(owner);
+        },
+
+        // ---- pages (plan 2.8). A page has the custom fields of its scope (D11), with values in p.values like a task;
+        // they are set in the Documents list, not inside the page.
+        // The page's files that its text still shows: an image deleted from the text leaves Documents too (and comes
+        // back with Undo).
+        pageFiles(p) {
+            const text = JSON.stringify(p.content);
+            return p.files.filter((a) => text.includes(a.url));
+        },
+        addPage(scope) {
+            const at = stamp(this.now);
+            this.pages.push({ id: ++this.seq, scope, title: '', icon: 'file-text', content: '', contentText: '', values: {}, files: [], createdBy: this.me, createdAt: at, updatedAt: at });
+            return this.pages[this.pages.length - 1];
+        },
+        // Its images and files go with it (they are attachments of the page).
+        removePage(p) {
+            this.pages = this.pages.filter((x) => x.id !== p.id);
+        },
+
+        // ---- comments and messages. A comment is { id, by, at, body, mentions, edited } in a task's t.comments or a
+        // message's m.replies; only project tasks have them. The project owner and editors write; viewers only read.
+        canTalk(code) {
+            const p = this.project(code);
+            return !!p && p.role !== 'viewer';
+        },
+        mentionsIn(body, code) {
+            return this.members(code).filter((n) => body.includes('@' + n));
+        },
+        // The text cut into plain runs, @mentions of members and web links, so the template can draw each one.
+        textParts(body, code) {
+            const names = this.members(code).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            const re = new RegExp(`(https?:\\/\\/[^\\s]*[^\\s.,;:!?)]${names.length ? '|@(?:' + names.join('|') + ')' : ''})`);
+            return body.split(re).filter(Boolean).map((text) => (text[0] === '@' && this.members(code).includes(text.slice(1)) ? { text, at: true } : /^https?:/.test(text) && webUrl(text) ? { text, href: webUrl(text) } : { text }));
+        },
+        // Members to offer while the text ends in "@" plus the start of a name.
+        mentionPicks(text, code) {
+            const m = /(?:^|\s)@([^@\n]{0,20})$/.exec(text);
+            return m ? this.members(code).filter((n) => n !== this.me && n.toLowerCase().startsWith(m[1].toLowerCase())) : [];
+        },
+        pickMention(text, name) {
+            return text.replace(/@([^@\n]{0,20})$/, '@' + name + ' ');
+        },
+        addComment(list, body, code) {
+            const text = body.trim();
+            if (text) list.push({ id: 'c' + ++this.seq, by: this.me, at: stamp(this.now), body: text, mentions: this.mentionsIn(text, code) });
+            return !!text;
+        },
+        editComment(c, body, code) {
+            const text = body.trim();
+            if (text) Object.assign(c, { body: text, mentions: this.mentionsIn(text, code), edited: true });
+            return !!text;
+        },
+        removeComment(list, c) {
+            list.splice(list.indexOf(c), 1);
+        },
+        addMessage(code, title, body) {
+            const [t, text] = [title.trim(), body.trim()];
+            if (!t || !text) return null;
+            this.messages.unshift({ id: 'm' + ++this.seq, project: code, by: this.me, at: stamp(this.now), title: t, body: text, mentions: this.mentionsIn(text, code), replies: [] });
+            return this.messages[0];
+        },
+        // A project's messages, the one with the latest post (the message or a reply) first, like Asana's.
+        projectMessages(code) {
+            const last = (m) => (m.replies.length ? m.replies[m.replies.length - 1].at : m.at);
+            return this.messages.filter((m) => m.project === code).sort((a, b) => last(b).localeCompare(last(a)));
+        },
+        // Its replies go with it.
+        removeMessage(m) {
+            this.messages = this.messages.filter((x) => x.id !== m.id);
+        },
+
+        // due is '' | 'YYYY-MM-DD' | 'YYYY-MM-DDTHH:MM'; a date without a time counts until the end of that day.
+        dueDate(due) {
+            return due ? new Date(due.length > 10 ? due : due + 'T23:59') : null;
+        },
+        fmtDue(due) {
+            if (!due) return '';
+            const [d, time] = due.split('T');
+            const [y, m, day] = d.split('-').map(Number);
+            return `${MONTHS[m - 1].slice(0, 3)} ${day}${y === this.now.getFullYear() ? '' : ' ' + y}${time ? ', ' + time : ''}`;
+        },
+        isOverdue(t) {
+            const d = this.dueDate(t.due);
+            return !!d && t.status !== 'done' && d < this.now;
+        },
+        // The days a task covers, as 'YYYY-MM-DD': from its start date (or its due date) to its due date; null without a due date.
+        span(t) {
+            if (!t.due) return null;
+            const to = t.due.slice(0, 10);
+            return { from: t.start || to, to };
+        },
+        // "Oct 19 – 24, 17:00", "Oct 30 – Nov 2", or the due date alone when there is no start date.
+        fmtSpan(t) {
+            if (!t.start || !t.due) return this.fmtDue(t.due);
+            const [a, b] = [t.start, t.due.slice(0, 10)];
+            const mon = (s) => MONTHS[+s.slice(5, 7) - 1].slice(0, 3);
+            const end = a.slice(0, 7) === b.slice(0, 7) ? +b.slice(8) : `${mon(b)} ${+b.slice(8)}`;
+            const year = +b.slice(0, 4) === this.now.getFullYear() ? '' : ' ' + b.slice(0, 4);
+            return `${mon(a)} ${+a.slice(8)} – ${end}${year}${t.due.length > 10 ? ', ' + t.due.slice(11) : ''}`;
+        },
+        // Move both dates by n days; a due time stays.
+        shiftDates(t, n) {
+            if (t.due) t.due = dayIso(dayNum(t.due) + n) + t.due.slice(10);
+            if (t.start) t.start = dayIso(dayNum(t.start) + n);
+        },
+
+        // ---- milestones (D9) and dependencies (D7). blockedBy = ids of the tasks this one waits for (finish to start).
+        setMilestone(t, on) {
+            t.milestone = on;
+            if (on) t.start = '';
+            this.touch(t);
+        },
+        blockers(t) {
+            return t.blockedBy.map((id) => this.get(id)).filter(Boolean);
+        },
+        blocking(t) {
+            return this.items.filter((o) => o.blockedBy.includes(t.id));
+        },
+        // The tasks t waits for that are still open.
+        waitingFor(t) {
+            return this.blockers(t).filter((b) => b.status !== 'done');
+        },
+        // Blocked: a task it waits for is still open. Its check turns into an hourglass (it can still be completed).
+        isBlocked(t) {
+            return t.status !== 'done' && this.waitingFor(t).length > 0;
+        },
+        // t waits for b but starts on or before the day b is due (and b is still open): the Timeline arrow turns red.
+        // Nothing moves by itself.
+        conflict(t, b) {
+            const [s, e] = [this.span(t), this.span(b)];
+            return !!(s && e && b.status !== 'done' && s.from <= e.to);
+        },
+        // a waits for b, directly or through other tasks. Checked before a new link so links never make a loop.
+        waitsOn(a, b, seen = new Set()) {
+            return a.blockedBy.some((id) => id === b.id || (!seen.has(id) && seen.add(id) && this.waitsOn(this.get(id) || { blockedBy: [] }, b, seen)));
+        },
+        // Make t wait for b. Returns why not, or '' when linked.
+        addDep(t, b) {
+            if (t.id === b.id) return 'A task cannot wait for itself';
+            if (!t.project || t.project !== b.project) return 'Only tasks of the same project can depend on each other';
+            if (t.blockedBy.includes(b.id) || b.blockedBy.includes(t.id)) return 'These two tasks are already linked';
+            if (this.waitsOn(b, t)) return `That would make a loop: “${b.title}” already waits for “${t.title}”`;
+            t.blockedBy.push(b.id);
+            this.touch(t);
+            return '';
+        },
+        removeDep(t, b) {
+            t.blockedBy = t.blockedBy.filter((id) => id !== b.id);
+            this.touch(t);
+        },
+        // Tasks that can be linked to t in the detail panel ("Blocked by" or "Blocking"), matching the search.
+        depOptions(t, dir, q) {
+            q = (q || '').trim().toLowerCase();
+            return this.items.filter(
+                (o) =>
+                    o.project === t.project &&
+                    o.id !== t.id &&
+                    !t.blockedBy.includes(o.id) &&
+                    !o.blockedBy.includes(t.id) &&
+                    o.title.toLowerCase().includes(q) &&
+                    !(dir === 'blocking' ? this.waitsOn(t, o) : this.waitsOn(o, t)),
+            );
+        },
+        // The round check of a task (sprite icon name): a diamond for a milestone, an hourglass while it is blocked.
+        checkIcon(t) {
+            if (t.status === 'done') return t.milestone ? 'diamond' : 'circle-check';
+            return this.isBlocked(t) ? 'hourglass' : t.milestone ? 'diamond' : 'circle';
+        },
+        checkHint(t) {
+            if (this.isBlocked(t)) return 'Waiting for ' + this.waitingFor(t).map((b) => '“' + b.title + '”').join(', ') + '. Mark complete anyway';
+            return (t.status === 'done' ? 'Mark as not done' : 'Mark complete') + (t.milestone ? ' (milestone)' : '');
+        },
+        // "Today 10:30", "Tomorrow 12:00", "Wed 13:00", "Oct 28 09:00"
+        fmtWhen(d) {
+            const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(this.now.getFullYear(), this.now.getMonth(), this.now.getDate())) / DAY);
+            const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days > 1 && days < 7 ? WEEKDAYS[d.getDay()] : `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
+            return `${day} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        },
+        // The Planned column: the next block, or "Missed" (hint says which); date opens Schedule on that day.
+        plan(t) {
+            const none = { label: '', hint: '', missed: false, date: '' };
+            if (t.status === 'done') return none;
+            const { ahead, missed } = planOf(this.blocks.filter((b) => b.task === t.id).map((b) => ({ start: new Date(b.start), end: new Date(b.end) })), this.now);
+            const at = ahead || missed;
+            if (!at) return none;
+            return { label: missed ? 'Missed' : this.fmtWhen(at.start), hint: missed ? `Missed: planned ${this.fmtWhen(at.start)}, not completed` : `Planned ${this.fmtWhen(at.start)}`, missed: !!missed, date: iso(at.start) };
+        },
+
+        touch(t) {
+            t.updatedAt = stamp(this.now);
+        },
+        create(over) {
+            const at = stamp(this.now);
+            const t = { id: ++this.seq, title: '', project: '', status: 'todo', start: '', due: '', assignee: this.me, milestone: false, blockedBy: [], subtasks: [], description: '', files: [], comments: [], createdBy: this.me, createdAt: at, updatedAt: at, completedAt: '', ...over, values: { ...over.values } };
+            this.fillSections(t);
+            this.items.push(t);
+            return t;
+        },
+        // Its links go with it (task_dependencies cascade).
+        remove(t) {
+            this.items = this.items.filter((x) => x.id !== t.id);
+            this.items.forEach((o) => o.blockedBy.includes(t.id) && (o.blockedBy = o.blockedBy.filter((id) => id !== t.id)));
+        },
+        toggleDone(t) {
+            t.status = t.status === 'done' ? 'todo' : 'done';
+            t.completedAt = t.status === 'done' ? stamp(this.now) : '';
+            this.touch(t);
+        },
+        // Moving a task to another project (or to "Only me"): the old project's field values and its links to the old
+        // project's tasks stay behind, the assignee and subtask people must be members, the task lands in the new project's
+        // first section. A milestone stays one (a personal task can be a milestone too).
+        setProject(t, code) {
+            if (code === t.project) return;
+            this.scopeFields(t.project).forEach((f) => delete t.values[f.id]);
+            t.blockedBy = [];
+            this.items.forEach((o) => o.blockedBy.includes(t.id) && (o.blockedBy = o.blockedBy.filter((id) => id !== t.id)));
+            t.project = code;
+            const members = this.members(code);
+            if (!members.includes(t.assignee)) t.assignee = this.me;
+            t.subtasks.forEach((s) => {
+                if (s.assignee && !members.includes(s.assignee)) s.assignee = '';
+            });
+            this.fillSections(t);
+            this.touch(t);
+        },
+        setAssignee(t, name) {
+            t.assignee = name;
+            this.fillSections(t);
+            this.touch(t);
+        },
+        addSubtask(t, title) {
+            title = title.trim();
+            if (title) t.subtasks.push({ id: ++this.seq, title, done: false, due: '', assignee: '' });
+        },
+    });
+
+    // The rule a CHECK constraint keeps on tasks: a start date needs a due date on or after it, and a milestone has none.
+    // Whatever breaks it (a due date moved before the start, cleared, a task made a milestone) drops the start date.
+    Alpine.effect(() => {
+        for (const t of Alpine.store('tasks').items) if (t.start && (t.milestone || !t.due || t.start > t.due.slice(0, 10))) t.start = '';
+    });
+
+    // The "now" bar in the top bar: the time block of an open task under way, counting down to its end. Green while
+    // more than a quarter of the planned time is left, yellow after. Nothing under way: the next block. A missed block
+    // only shows in Schedule. The mockup clock starts at the fixed "now" and runs from there.
+    Alpine.data('nowBar', () => ({
+        clock: +Alpine.store('tasks').now,
+        init() {
+            const from = Date.now() - this.clock;
+            const id = setInterval(() => (this.clock = Date.now() - from), 1000);
+            this.destroy = () => clearInterval(id);
+        },
+        get plan() {
+            const st = Alpine.store('tasks');
+            return st.blocks
+                .map((b) => ({ t: st.get(b.task), start: +new Date(b.start), end: +new Date(b.end) }))
+                .filter((b) => b.t && b.t.status !== 'done' && b.end > this.clock);
+        },
+        get active() {
+            return this.plan.filter((b) => b.start <= this.clock).sort((a, b) => a.end - b.end);
+        },
+        get next() {
+            return this.plan.filter((b) => b.start > this.clock).sort((a, b) => a.start - b.start)[0] || null;
+        },
+        get cur() {
+            return this.active[0] || null;
+        },
+        get share() {
+            const b = this.cur;
+            return b ? (b.end - this.clock) / (b.end - b.start) : 0;
+        },
+        get left() {
+            const s = Math.max(0, Math.floor((this.cur.end - this.clock) / 1000));
+            const p = (n) => String(n).padStart(2, '0');
+            return `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+        },
+        get nextAt() {
+            const d = new Date(this.next.start);
+            const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+            return d.toDateString() === new Date(this.clock).toDateString() ? time : `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}, ${time}`;
+        },
+    }));
+
+    // A small floating panel next to its trigger: closes on outside click and Escape, and opens upwards when
+    // there is no room below (rows near the bottom of a list).
+    // The panel is position: fixed so no scrolling parent (a list, the details panel) can clip it. It opens below the
+    // trigger on its left edge (or its right edge for `right`), flips above when there is no room below, and is kept
+    // inside the window. Scrolling or resizing closes it (see the popover and date picker templates).
+    const place = (c, tries = 0) => {
+        const p = c.$refs.pop;
+        if (!p) return;
+        // x-show only displays the panel on the next animation frame: measure it once it is there.
+        if (!p.offsetWidth) return tries < 3 && requestAnimationFrame(() => c.open && place(c, tries + 1));
+        const a = c.$root.getBoundingClientRect();
+        const w = p.offsetWidth;
+        const h = p.offsetHeight;
+        const left = Math.max(8, Math.min(c.right ? a.right - w : a.left, innerWidth - w - 8));
+        const top = a.bottom + h + 14 > innerHeight && a.top - h - 6 > 8 ? a.top - h - 6 : a.bottom + 6;
+        c.pos = `top:${top}px;left:${left}px`;
+    };
+
+    Alpine.data('popover', (opts = {}) => ({
+        open: false,
+        pos: '',
+        right: opts.right === true,
+        toggle() {
+            this.open ? this.close() : this.show();
+        },
+        show() {
+            this.open = true;
+            this.$nextTick(() => place(this));
+        },
+        close() {
+            this.open = false;
+        },
+    }));
+
+    // Date (and optional time) picker. The value is one string, '' | 'YYYY-MM-DD' | 'YYYY-MM-DDTHH:MM', bound with
+    // x-model; edits happen on a draft and only reach the value on the confirm button, so Cancel throws them away.
+    Alpine.data('datePicker', (opts = {}) => ({
+        value: '',
+        open: false,
+        pos: '',
+        right: opts.right === true,
+        withTime: opts.time !== false,
+        allowPast: opts.past !== false,
+        max: opts.max || null, // () => 'YYYY-MM-DD', the last day that can be picked (a start date stops at the due date)
+        draft: { date: '', time: '' },
+        year: 0,
+        month: 0,
+
+        nowDate() {
+            return new Date(Alpine.store('tasks').now);
+        },
+        addDays(n) {
+            const d = this.nowDate();
+            d.setDate(d.getDate() + n);
+            return iso(d);
+        },
+        get today() {
+            return this.addDays(0);
+        },
+        get tomorrow() {
+            return this.addDays(1);
+        },
+        get monthLabel() {
+            return `${MONTHS[this.month]} ${this.year}`;
+        },
+        // 6 weeks, Monday first; days outside the shown month are null (blank cells).
+        get grid() {
+            const lead = (new Date(this.year, this.month, 1).getDay() + 6) % 7;
+            const days = new Date(this.year, this.month + 1, 0).getDate();
+            return Array.from({ length: 42 }, (_, i) => {
+                const day = i - lead + 1;
+                return day < 1 || day > days ? null : { day, iso: `${this.year}-${pad(this.month + 1)}-${pad(day)}` };
+            });
+        },
+        // A date field that was never set has no value yet, so read it as ''.
+        get parts() {
+            const v = this.value || '';
+            return { date: v.slice(0, 10), time: v.length > 10 ? v.slice(11, 16) : '' };
+        },
+        // "Today", "Tomorrow 09:00", "Oct 25"
+        get label() {
+            const { date, time } = this.parts;
+            if (!date) return '';
+            const [y, m, d] = date.split('-').map(Number);
+            const day = date === this.today ? 'Today' : date === this.tomorrow ? 'Tomorrow' : `${MONTHS[m - 1].slice(0, 3)} ${d}${y === this.nowDate().getFullYear() ? '' : ' ' + y}`;
+            return time ? `${day} ${time}` : day;
+        },
+        // "Oct 24, 17:00", the same style as the Due date column
+        get short() {
+            return Alpine.store('tasks').fmtDue(this.value);
+        },
+
+        show(date) {
+            const d = date ? new Date(`${date}T00:00`) : this.nowDate();
+            this.year = d.getFullYear();
+            this.month = d.getMonth();
+        },
+        toggle() {
+            if (this.open) return (this.open = false);
+            this.draft = { ...this.parts };
+            this.show(this.draft.date);
+            this.open = true;
+            this.$nextTick(() => place(this));
+        },
+        pick(date) {
+            this.draft.date = date;
+            this.show(date);
+        },
+        pickNextWeek() {
+            const dow = this.nowDate().getDay(); // 0 = Sunday; next Monday is always 1 to 7 days away
+            this.pick(this.addDays(((8 - dow) % 7) || 7));
+        },
+        pickNextMonth() {
+            const t = this.nowDate();
+            const last = new Date(t.getFullYear(), t.getMonth() + 2, 0).getDate();
+            this.pick(iso(new Date(t.getFullYear(), t.getMonth() + 1, Math.min(t.getDate(), last))));
+        },
+        step(d) {
+            const m = new Date(this.year, this.month + d, 1);
+            this.year = m.getFullYear();
+            this.month = m.getMonth();
+        },
+        off(c) {
+            return !!c && ((!this.allowPast && c.iso < this.today) || (!!this.max && c.iso > this.max()));
+        },
+        commit() {
+            const { time } = this.draft;
+            let date = this.draft.date || (time ? this.today : '');
+            if (this.max && date > this.max()) date = this.max(); // a quick button (Next week...) can go past it
+            this.value = date ? (this.withTime && time ? `${date}T${time}` : date) : '';
+            this.open = false;
+        },
+        clear() {
+            this.value = '';
+            this.open = false;
+        },
+    }));
+
+    // My tasks and a project share this component: the tabs (views), and for List and Board the sections, filter, sort,
+    // group, columns, quick edit of a field in a row, add task and section, drag between groups, subtasks, fields.
+    // mode 'my': my tasks (assignee is me), My tasks sections and my personal fields; mode 'project': one project.
+    Alpine.data('taskView', (conf) => {
+        const scope = conf.mode === 'my' ? 'my' : conf.code;
+        const stored = loadViews(scope);
+        const here = (cfg.pages || []).filter((p) => p.scope === scope);
+        // A new place gets the default tabs, plus a Page tab for each page the mock data pins (the project's background).
+        const fresh = () => [
+            ...DEFAULT_TABS[conf.mode].map((type) => ({ ...newView(type), id: type })),
+            ...here.filter((p) => p.pinned).map((p) => ({ ...pageView(p.id), id: 'page' + p.id })),
+        ];
+        // Page tabs of pages that no longer exist go (the mockup's pages come back from the mock data on every load).
+        const kept = stored && stored.tabs ? stored.tabs.map(migrateTab).filter((v) => v && (v.type !== 'page' || here.some((p) => p.id === v.config.page))) : [];
+        const views = kept.some((v) => v.type === 'list') ? kept : fresh();
+        const def = views.some((v) => v.id === (stored || {}).def) ? stored.def : views.find((v) => v.type === 'list').id;
+        const params = new URLSearchParams(location.search);
+        const want = params.get('view');
+        const first = views.find((v) => v.id === want) || views.find((v) => v.type === want) || views.find((v) => v.id === def);
+        // This component's element. A method called from inside a popover gets the popover's $root, so keep our own.
+        let root;
+
+        return {
+            mode: conf.mode,
+            code: conf.code || '',
+            types: VIEW_TYPES,
+            fieldTypes: FIELD_TYPES,
+            views, // the tabs, as saved
+            def, // the tab that opens first ("Set as default", project only)
+            activeId: first.id,
+            drafts: {}, // tab id -> the config on screen: My tasks edits the saved one, a project a copy until "Save view"
+            tabMenu: null,
+            tabRename: null,
+            tabDrag: null,
+            opts: null, // Options panel page: null (closed), main, columns, filters, sorts, groups
+            fieldForm: null, // Add or Edit field dialog: { id, name, type, options }
+            askDelete: false,
+            q: '',
+            searching: false,
+            menu: null, // which toolbar popover is open
+            adding: null, // group key whose "Add task" row is being typed in ('_top': the row above the list)
+            addMs: false, // that row makes a milestone (Add task menu > Milestone, project only)
+            draft: '',
+            newSection: null, // { after: sectionId } while the "new section" row is open
+            renaming: null,
+            editing: null, // id of the task whose title is being edited in the list
+            collapsed: [],
+            subFlip: [], // tasks whose subtasks show the other way round from the view's setting (not saved)
+            drag: null,
+            over: null,
+            colDrag: null,
+            calAt: iso(new Date(window.taskState ? window.taskState.now : Date.now())), // a day inside the week or month the Calendar shows
+            tray: false, // the "No date" tray of the Calendar and the Timeline
+            grab: null, // the day a Calendar task was picked up by
+            tlNarrow: false, // the Timeline table shows only the names
+            tlDrag: null, // id of the task whose bar is being dragged
+            tlLink: null, // { x1, y1, x2, y2 } while a link is drawn from a bar
+            tlSkip: false, // a bar was just dragged: the click that ends the drag does not open it
+            pageId: null, // a page opened from Documents (a Page tab shows its own page instead)
+            linkDraft: { url: '', name: '' }, // "Add a link" in Documents
+            drill: null, // Dashboard: the tasks behind a number, a bar or a cell, { title, ids } (Asana's "Chart data")
+
+            init() {
+                root = this.$root;
+                this.openView(this.activeId);
+                // ?view=documents&page=3 opens that page from Documents (a document card links to its page this way)
+                const p = this.pages.find((x) => x.id === +params.get('page'));
+                if (p) this.openPage(p);
+                this.$watch('views', () => saveViews(this.scope, { tabs: this.views, def: this.def }));
+                this.$watch('def', () => saveViews(this.scope, { tabs: this.views, def: this.def }));
+                // The task details and the Options panel take the same place on the right.
+                this.$watch('panel', (id) => id !== null && (this.opts = null));
+            },
+
+            // ---- tabs (D12)
+            get st() {
+                return this.$store.tasks;
+            },
+            get scope() {
+                return this.mode === 'my' ? 'my' : this.code;
+            },
+            get active() {
+                return this.views.find((v) => v.id === this.activeId) || this.views[0];
+            },
+            get type() {
+                return this.active.type;
+            },
+            get cfg() {
+                return this.drafts[this.activeId] || this.active.config;
+            },
+            // A project view has unsaved changes: show "Save view".
+            get dirty() {
+                return this.mode === 'project' && JSON.stringify(this.cfg) !== JSON.stringify(this.active.config);
+            },
+            openView(id) {
+                const v = this.views.find((x) => x.id === id) || this.views[0];
+                this.activeId = v.id;
+                if (!this.drafts[v.id]) this.drafts[v.id] = this.mode === 'my' ? v.config : clone(v.config);
+                this.tabMenu = this.menu = this.pageId = this.drill = null;
+                this.subFlip = [];
+                if (!this.tooled) this.opts = null;
+                if (v.type === 'timeline') this.$nextTick(() => this.navToday(false));
+                history.replaceState(null, '', v.id === this.def ? location.pathname : '?view=' + v.id);
+            },
+            // Click a tab to open it; click the open tab for its menu (like Asana).
+            tabClick(v) {
+                if (v.id !== this.activeId) return this.openView(v.id);
+                this.tabMenu = this.tabMenu === v.id ? null : v.id;
+            },
+            // The + menu: List, Board, Calendar, Timeline any number of times; the others only when they were removed.
+            // A one-of-a-kind view (Dashboard, Messages) stays in the menu when it is already a tab: `tab` is that
+            // tab's id and picking it opens it, so people always know where to get it back after removing it.
+            get addTypes() {
+                return Object.entries(this.types)
+                    .filter(([k, t]) => !t.project || this.mode === 'project')
+                    .map(([k, t]) => ({ type: k, ...t, tab: t.many ? null : (this.views.find((v) => v.type === k) || {}).id || null }));
+            },
+            // A Page tab is a new page of this place, pinned: its title is the tab's name (typed in the editor).
+            addView(type) {
+                const v = type === 'page' ? pageView(this.st.addPage(this.scope).id) : newView(type);
+                this.views.push(v);
+                this.menu = null;
+                this.openView(v.id);
+                if (type === 'page') this.focusIn('[data-page-title]');
+                else if (this.types[type].many) this.startTabRename(v);
+            },
+            // The page a Page tab shows; its title and icon are the tab's.
+            pageOf(v) {
+                return v.type === 'page' ? this.st.pages.find((p) => p.id === v.config.page) || null : null;
+            },
+            tabName(v) {
+                const p = this.pageOf(v);
+                return p ? p.title || 'Untitled page' : v.name;
+            },
+            tabIcon(v) {
+                const p = this.pageOf(v);
+                return p ? p.icon : v.icon;
+            },
+            // Pin a page to the tab bar (or open its tab), right after the open tab.
+            pinPage(p) {
+                const had = this.views.find((v) => v.type === 'page' && v.config.page === p.id);
+                if (had) return this.openView(had.id);
+                const v = pageView(p.id);
+                this.views.splice(this.views.findIndex((x) => x.id === this.activeId) + 1, 0, v);
+                this.openView(v.id);
+                this.$dispatch('app-toast', '“' + (p.title || 'Untitled page') + '” pinned to the tabs');
+            },
+            pinnedTab(p) {
+                return this.views.some((v) => v.type === 'page' && v.config.page === p.id);
+            },
+            copyView(v) {
+                const c = { ...newView(v.type, v.name + ' copy'), icon: v.icon, config: clone(v.config) };
+                this.views.splice(this.views.findIndex((x) => x.id === v.id) + 1, 0, c);
+                this.openView(c.id);
+                this.startTabRename(c);
+            },
+            lastList(v) {
+                return v.type === 'list' && this.views.filter((x) => x.type === 'list').length < 2;
+            },
+            removeView(v) {
+                this.tabMenu = null;
+                if (this.lastList(v)) return this.$dispatch('app-toast', 'Keep at least one List view');
+                this.views = this.views.filter((x) => x.id !== v.id);
+                delete this.drafts[v.id];
+                if (this.def === v.id) this.def = this.views.find((x) => x.type === 'list').id;
+                if (this.activeId === v.id) this.openView(this.def);
+                this.$dispatch('app-toast', v.type === 'page' ? '“' + this.tabName(v) + '” unpinned. It stays in Documents' : '“' + v.name + '” removed. Nothing in it was deleted: add it back with +');
+            },
+            setDefault(v) {
+                this.def = v.id;
+                this.tabMenu = null;
+                this.$dispatch('app-toast', '“' + this.tabName(v) + '” now opens first for everyone in the project');
+            },
+            startTabRename(v) {
+                this.stopEditing();
+                this.tabMenu = null;
+                this.tabRename = v.id;
+                this.draft = this.tabName(v);
+                this.focusIn('[data-tab-input]', true);
+            },
+            commitTabRename() {
+                const v = this.views.find((x) => x.id === this.tabRename);
+                const p = v && this.pageOf(v);
+                if (p) {
+                    p.title = this.draft.trim();
+                    this.st.touch(p);
+                } else if (v && this.draft.trim()) v.name = this.draft.trim();
+                this.tabRename = null;
+                this.draft = '';
+            },
+            dropTab(id) {
+                const list = [...this.views];
+                const from = list.findIndex((v) => v.id === this.tabDrag);
+                const to = list.findIndex((v) => v.id === id);
+                this.tabDrag = null;
+                if (from < 0 || to < 0 || from === to) return;
+                list.splice(to, 0, list.splice(from, 1)[0]);
+                this.views = list;
+            },
+            // "Save view" (project): the changes become the view everyone sees. My tasks never needs it.
+            saveView() {
+                this.active.config = clone(this.cfg);
+                this.menu = null;
+                this.$dispatch('app-toast', 'View saved for everyone in the project');
+            },
+            revertView() {
+                this.drafts[this.activeId] = clone(this.active.config);
+                this.menu = null;
+                this.subFlip = [];
+            },
+            saveAsTab() {
+                const v = { ...newView(this.type), config: clone(this.cfg) };
+                this.revertView();
+                this.views.splice(this.views.findIndex((x) => x.id === this.activeId) + 1, 0, v);
+                this.openView(v.id);
+                this.startTabRename(v);
+            },
+
+            // ---- what is shown
+            // The views of tasks. Files and Pages show other things but share the toolbar's Filter, Sort, Group and Options
+            // (the getters below answer for the view on screen); an open page has the editor's toolbar instead.
+            get forTasks() {
+                return ['list', 'board', 'calendar', 'timeline'].includes(this.type);
+            },
+            // Documents has the toolbar too, but not while one of its pages is open in the editor.
+            get tooled() {
+                return this.forTasks || (this.type === 'documents' && !this.page);
+            },
+            // Calendar and Timeline place tasks by date: no Sort or Group, a zoom, a "No date" tray.
+            get dated() {
+                return this.type === 'calendar' || this.type === 'timeline';
+            },
+            get project() {
+                return this.st.project(this.code) || {};
+            },
+            get tasks() {
+                const { items, me } = this.st;
+                return items.filter((t) => (this.mode === 'my' ? t.assignee === me : t.project === this.code));
+            },
+            get sectionField() {
+                return this.st.sectionField(this.scope);
+            },
+            get skey() {
+                return this.sectionField.id;
+            },
+            get sections() {
+                return this.sectionField.options;
+            },
+            get customFields() {
+                return this.st.scopeFields(this.scope).filter((f) => !f.system);
+            },
+            // Link from the Planned cell to Schedule: that day when the task has a block, else the week.
+            planHref(t) {
+                const d = this.st.plan(t).date;
+                return `${conf.schedule}?view=${d ? 'day&date=' + d : 'week'}`;
+            },
+            toggleMenu(m) {
+                this.menu = this.menu === m ? null : m;
+            },
+            toggle(list, v) {
+                this[list] = flip(this[list], v);
+            },
+
+            // ---- filters: quick filters, then any select field (and Project or Assignee) with the values to keep.
+            // Files: the kind, the source and the fields of the file's task or page; Pages: their fields.
+            get quickFilters() {
+                if (this.type === 'documents') return [['image', 'Images', 'image'], ['pdf', 'PDFs', 'file-text'], ['file', 'Other files', 'file'], ['link', 'Links', 'link'], ['page', 'Pages', 'notebook-pen']];
+                const q = [['incomplete', 'Incomplete tasks', 'circle'], ['completed', 'Completed tasks', 'circle-check']];
+                if (this.mode === 'project') q.push(['mine', 'Just my tasks', 'user']);
+                return [...q, ['week', 'Due this week', 'calendar'], ['nextweek', 'Due next week', 'calendar-range']];
+            },
+            get filterDefs() {
+                const defs = (fields) => fields.filter((f) => f.type.endsWith('select')).map((f) => ({ key: f.id, label: f.name, icon: FIELD_TYPES[f.type].icon, options: f.options }));
+                if (this.type === 'documents') return [{ key: 'source', label: 'File source', icon: 'folder', options: this.sources }, ...defs(this.customFields)];
+                const base =
+                    this.mode === 'my'
+                        ? { key: 'project', label: 'Project', icon: 'folder-kanban', options: [{ id: '', name: 'Only me' }, ...this.st.projects.map((p) => ({ id: p.code, name: p.name, color: p.route }))] }
+                        : { key: 'assignee', label: 'Assignee', icon: 'user', options: [...this.st.members(this.code).map((n) => ({ id: n, name: n })), { id: '', name: 'Unassigned' }] };
+                return [base, ...defs(this.st.scopeFields(this.scope))];
+            },
+            get filterRows() {
+                return this.filterDefs.filter((d) => d.key in this.cfg.filters);
+            },
+            get activeFilters() {
+                return this.cfg.quick.length + this.filterRows.reduce((n, d) => n + this.cfg.filters[d.key].length, 0);
+            },
+            toggleQuick(k) {
+                this.cfg.quick = flip(this.cfg.quick, k);
+            },
+            addFilter(key) {
+                this.cfg.filters[key] = [];
+            },
+            removeFilter(key) {
+                delete this.cfg.filters[key];
+            },
+            toggleFilter(key, id) {
+                this.cfg.filters[key] = flip(this.cfg.filters[key], id);
+            },
+            clearFilters() {
+                this.cfg.quick = [];
+                this.cfg.filters = {};
+                this.q = '';
+            },
+            match(t) {
+                if (this.q && !t.title.toLowerCase().includes(this.q.toLowerCase())) return false;
+                const quick = this.cfg.quick;
+                const inc = quick.includes('incomplete');
+                const comp = quick.includes('completed');
+                if (inc && !comp && t.status === 'done') return false;
+                if (comp && !inc && t.status !== 'done') return false;
+                if (quick.includes('mine') && t.assignee !== this.st.me) return false;
+                const ranges = [];
+                const mon = mondayOf(this.st.now);
+                const week = (n) => [new Date(mon.getTime() + n * 7 * DAY), new Date(mon.getTime() + (n + 1) * 7 * DAY)];
+                if (quick.includes('week')) ranges.push(week(0));
+                if (quick.includes('nextweek')) ranges.push(week(1));
+                if (ranges.length) {
+                    const d = this.st.dueDate(t.due);
+                    if (!d || !ranges.some(([a, b]) => d >= a && d < b)) return false;
+                }
+                return this.rowsMatch((k) => (k === 'project' ? t.project : k === 'assignee' ? t.assignee : t.values[k]));
+            },
+            // The "is any of" rows: an item stays when it has one of the chosen values in every row. get(key) reads its value.
+            rowsMatch(get) {
+                return this.filterRows.every((d) => {
+                    const want = this.cfg.filters[d.key];
+                    const v = get(d.key);
+                    const have = Array.isArray(v) ? v : [v || ''];
+                    return !want.length || want.some((x) => have.includes(x));
+                });
+            },
+
+            // ---- sort: the built-in columns, then fields (by option order for a single-select). The first one is the default.
+            get sorts() {
+                if (this.type === 'documents') return { new: 'Newest first', old: 'Oldest first', name: 'Name' };
+                const s = { custom: 'Custom order', due: 'Due date', alpha: 'Alphabetical', ...(this.mode === 'my' ? { project: 'Project' } : { assignee: 'Assignee' }), created: 'Created on', modified: 'Last modified on', completed: 'Completed on' };
+                [this.pointsField, ...this.customFields].filter((f) => f && f.type !== 'multi_select').forEach((f) => (s[f.id] = f.name));
+                return s;
+            },
+            get sortKey() {
+                return this.sorts[this.cfg.sort] ? this.cfg.sort : Object.keys(this.sorts)[0];
+            },
+            // Sorted some other way than the default: the toolbar says so.
+            get sortSet() {
+                return this.sortKey !== Object.keys(this.sorts)[0];
+            },
+            sorted(list) {
+                const f = this.st.field(this.sortKey);
+                const last = '￿'; // empty values sort last
+                const key =
+                    {
+                        due: (t) => {
+                            const d = this.st.dueDate(t.due);
+                            return d ? +d : Infinity;
+                        },
+                        alpha: (t) => t.title.toLowerCase(),
+                        project: (t) => (t.project ? this.st.pname(t.project).toLowerCase() : '~'),
+                        assignee: (t) => (t.assignee || '~').toLowerCase(),
+                        created: (t) => t.createdAt,
+                        modified: (t) => t.updatedAt,
+                        completed: (t) => t.completedAt || last,
+                    }[this.sortKey] ||
+                    (f &&
+                        ((t) => {
+                            const v = t.values[f.id];
+                            if (f.type === 'single_select') return f.options.findIndex((o) => o.id === v) + 1 || Infinity;
+                            if (f.type === 'number') return v === '' || v == null ? Infinity : +v;
+                            return v ? String(v).toLowerCase() : last;
+                        }));
+                return key ? [...list].sort((a, b) => (key(a) > key(b)) - (key(a) < key(b))) : list;
+            },
+
+            // ---- group: Sections or another single-select field (Board only groups by these), due date, project or assignee.
+            // Files: the source or a field; Pages: a field. The first one is the default.
+            get groupOptions() {
+                const fields = Object.fromEntries(this.customFields.filter((f) => f.type === 'single_select').map((f) => [f.id, f.name]));
+                if (this.type === 'documents') return { none: 'None', kind: 'File type', source: 'File source', ...fields };
+                if (this.type === 'board') return { section: 'Sections', ...fields };
+                return this.mode === 'my' ? { section: 'Sections', due: 'Due date', project: 'Project', ...fields, none: 'None' } : { section: 'Sections', assignee: 'Assignee', due: 'Due date', ...fields, none: 'None' };
+            },
+            get groupKey() {
+                return this.groupOptions[this.cfg.group] ? this.cfg.group : Object.keys(this.groupOptions)[0];
+            },
+            get groupSet() {
+                return this.groupKey !== Object.keys(this.groupOptions)[0];
+            },
+            get bySection() {
+                return this.groupKey === 'section';
+            },
+            // The single-select field the tasks are grouped by (Sections is one): dragging or adding a task sets it.
+            get groupField() {
+                return this.bySection ? this.sectionField : this.st.field(this.groupKey) || null;
+            },
+            bucket(t) {
+                const d = this.st.dueDate(t.due);
+                if (!d) return 'none';
+                if (t.status !== 'done' && d < this.st.now) return 'overdue';
+                const mon = mondayOf(this.st.now);
+                if (d < new Date(mon.getTime() + 7 * DAY)) return d.toDateString() === this.st.now.toDateString() ? 'today' : 'week';
+                return d < new Date(mon.getTime() + 14 * DAY) ? 'nextweek' : 'later';
+            },
+            get groups() {
+                const all = this.tasks.filter((t) => this.match(t));
+                const make = (defs, of) => defs.map(([key, label, color]) => ({ key, label, color, tasks: this.sorted(all.filter((t) => of(t) === key)) }));
+                const f = this.groupField;
+                if (f) {
+                    // Every option is a group, even an empty one (something can be dragged into it), plus "No <field>".
+                    const defs = f.options.map((o) => [o.id, o.name, o.color]);
+                    return make(f.system ? defs : [...defs, ['_none', 'No ' + f.name]], (t) => (f.options.some((o) => o.id === t.values[f.id]) ? t.values[f.id] : '_none'));
+                }
+                let g;
+                switch (this.groupKey) {
+                    case 'due':
+                        g = make([['overdue', 'Overdue'], ['today', 'Today'], ['week', 'This week'], ['nextweek', 'Next week'], ['later', 'Later'], ['none', 'No due date']], (t) => this.bucket(t));
+                        break;
+                    case 'project':
+                        g = make([...this.st.projects.map((p) => [p.code, p.name]), ['_me', 'Only me']], (t) => t.project || '_me');
+                        break;
+                    case 'assignee':
+                        g = make([...this.st.members(this.code).map((n) => [n, n]), ['_none', 'Unassigned']], (t) => t.assignee || '_none');
+                        break;
+                    default:
+                        return [{ key: 'all', label: 'All tasks', tasks: this.sorted(all) }];
+                }
+                return g.filter((x) => x.tasks.length);
+            },
+            get total() {
+                return this.groups.reduce((n, g) => n + g.tasks.length, 0);
+            },
+            subCount(t) {
+                return `${t.subtasks.filter((s) => s.done).length}/${t.subtasks.length}`;
+            },
+
+            // ---- columns (List): the view's order and switches; a column the view never saw takes its default.
+            // Section is a field like the others (D2): hidden at first since the List is grouped by it. Story points
+            // (project) is hidden at first too: a team that does not size its tasks never sees it.
+            // Documents uses the same custom fields as the tasks of this place (a Course groups tasks, files and pages), but
+            // not Section or Story points, which only tasks have.
+            get columnDefs() {
+                const custom = this.customFields.map((f) => ({ key: f.id, label: f.name, icon: FIELD_TYPES[f.type].icon, w: f.type === 'multi_select' ? '12rem' : '10rem', on: f.type === 'single_select', field: f }));
+                if (this.type === 'documents') return [...Object.entries(DOC_COLUMNS).map(([key, c]) => ({ key, ...c })), ...custom];
+                const built = Object.entries(COLUMNS).filter(([, c]) => !c.only || c.only === this.mode).map(([key, c]) => ({ key, ...c }));
+                const [sec, pts] = [this.sectionField, this.pointsField];
+                const points = pts ? [{ key: pts.id, label: pts.name, icon: FIELD_TYPES.number.icon, w: '8rem', field: pts }] : [];
+                return [...built, { key: sec.id, label: sec.name, icon: FIELD_TYPES.single_select.icon, w: '11rem', field: sec }, ...points, ...custom];
+            },
+            get colList() {
+                const defs = this.columnDefs;
+                const saved = (this.cfg.columns || []).filter((c) => defs.some((d) => d.key === c.key));
+                const rest = defs.filter((d) => !saved.some((c) => c.key === d.key)).map((d) => ({ key: d.key, show: !!d.on }));
+                return [...saved, ...rest].map((c) => ({ ...defs.find((d) => d.key === c.key), show: c.show }));
+            },
+            get visibleCols() {
+                return this.colList.filter((c) => c.show);
+            },
+            get hiddenCount() {
+                return this.colList.length - this.visibleCols.length;
+            },
+            // Name, the visible columns, then the + (add field) column.
+            get gridStyle() {
+                return `grid-template-columns: minmax(16rem, 1fr) ${this.visibleCols.map((c) => c.w).join(' ')} 2.75rem`;
+            },
+            setCols(list) {
+                this.cfg.columns = list.map((c) => ({ key: c.key, show: c.show }));
+            },
+            toggleCol(key, show) {
+                this.setCols(this.colList.map((c) => (c.key === key ? { ...c, show: show ?? !c.show } : c)));
+            },
+            dropCol(key) {
+                const list = this.colList;
+                const from = list.findIndex((c) => c.key === this.colDrag);
+                const to = list.findIndex((c) => c.key === key);
+                this.colDrag = null;
+                if (from < 0 || to < 0 || from === to) return;
+                list.splice(to, 0, list.splice(from, 1)[0]);
+                this.setCols(list);
+            },
+
+            // ---- subtasks in the List (plan 2.3): the view says collapsed or expanded, the arrow on a row flips it for now
+            get hasSubtasks() {
+                return this.tasks.some((t) => t.subtasks.length);
+            },
+            subsOpen(t) {
+                return (this.cfg.subtasks === 'expanded') !== this.subFlip.includes(t.id);
+            },
+            setSubtasks(v) {
+                this.cfg.subtasks = v;
+                this.subFlip = [];
+            },
+
+            // ---- fields: Add (a new field or one from the library), edit, delete. My tasks makes personal fields,
+            // a project makes fields every member sees.
+            openField(f) {
+                this.menu = null;
+                this.askDelete = false;
+                this.fieldForm = typeof f === 'string' ? { id: '', name: '', type: f, options: [] } : { id: f.id, system: f.system, name: f.name, type: f.type, options: clone(f.options) };
+                if (this.fieldForm.type.endsWith('select') && !this.fieldForm.options.length) this.addOption(false);
+                this.focusIn('[data-field-name]');
+            },
+            addOption(focus = true) {
+                const n = this.fieldForm.options.length;
+                this.fieldForm.options.push({ id: 'o' + Math.random().toString(36).slice(2, 7), name: '', color: (n % 6) + 1 });
+                if (focus) this.$nextTick(() => [...root.querySelectorAll('[data-option-input]')].pop()?.focus());
+            },
+            saveField() {
+                const form = this.fieldForm;
+                const name = form.name.trim();
+                if (!name) return this.focusIn('[data-field-name]');
+                const options = form.type.endsWith('select') ? form.options.filter((o) => o.name.trim()).map((o) => ({ ...o, name: o.name.trim() })) : [];
+                if (form.system === 'section' && !options.length) return this.$dispatch('app-toast', 'Keep at least one section');
+                if (form.id) {
+                    const f = this.st.field(form.id);
+                    f.name = name;
+                    f.options = options;
+                    // A value whose option was removed is cleared (on tasks and pages); a task always has a section, so it
+                    // goes to the first.
+                    const ok = (id) => options.some((o) => o.id === id);
+                    this.st.valued().forEach((t) => {
+                        const v = t.values[f.id];
+                        if (Array.isArray(v)) t.values[f.id] = v.filter(ok);
+                        else if (f.type === 'single_select' && v && !ok(v)) t.values[f.id] = f.system ? options[0].id : '';
+                    });
+                    this.$dispatch('app-toast', 'Field saved');
+                } else {
+                    const f = this.st.addField(this.scope, { name, type: form.type, options });
+                    this.toggleCol(f.id, true);
+                    this.$dispatch('app-toast', this.mode === 'my' ? '“' + name + '” added. Only you see it.' : '“' + name + '” added for everyone in the project');
+                }
+                this.fieldForm = null;
+            },
+            deleteField() {
+                const f = this.st.field(this.fieldForm.id);
+                this.st.deleteField(f);
+                this.fieldForm = null;
+                this.$dispatch('app-toast', '“' + f.name + '” deleted from every task');
+            },
+            get libraryLeft() {
+                return this.st.library.filter((l) => !this.customFields.some((f) => f.lib === l.lib));
+            },
+            addFromLibrary(l) {
+                const f = this.st.addField(this.scope, l);
+                this.menu = null;
+                this.toggleCol(f.id, true);
+                this.$dispatch('app-toast', '“' + l.name + '” added' + (l.options.length ? '' : '. Click its column name to add options'));
+            },
+
+            // ---- inline editors (one open at a time)
+            // List and Board each have their own inputs; focus the one that is on screen.
+            focusIn(selector, select = false) {
+                this.$nextTick(() => {
+                    const el = [...root.querySelectorAll(selector)].find((e) => e.offsetParent);
+                    if (el) select ? el.select() : el.focus();
+                });
+            },
+            stopEditing() {
+                this.adding = this.newSection = this.renaming = this.editing = this.tabRename = null;
+                this.draft = '';
+            },
+
+            // ---- tasks
+            // The toolbar "Add task": into the first group when the tasks are grouped by a field, else a row above the list.
+            addTop(milestone = false) {
+                if (this.type === 'calendar') {
+                    this.navToday();
+                    this.startAdd('d:' + this.calAt);
+                } else this.startAdd(this.groupField ? this.groups[0].key : '_top');
+                this.addMs = milestone;
+            },
+            startAdd(key) {
+                this.stopEditing();
+                this.addMs = false;
+                this.menu = null;
+                this.collapsed = this.collapsed.filter((k) => k !== key);
+                this.adding = key;
+                this.focusIn('[data-add-input]');
+            },
+            // Where a new task goes: the open project, or mine in My tasks. A milestone in a project starts unassigned; in
+            // My tasks it stays mine (a personal milestone), or it would leave the list it was added to.
+            get newWhere() {
+                const ms = this.addMs ? { milestone: true } : {};
+                return this.mode === 'project' ? { project: this.code, ...ms, ...(this.addMs ? { assignee: '' } : {}) } : ms;
+            },
+            addTask() {
+                const key = this.adding;
+                const title = this.draft.trim();
+                this.adding = null;
+                this.draft = '';
+                if (!title || key === null) return;
+                const f = key === '_top' ? null : this.groupField;
+                const t = this.st.create({ title, values: f && key !== '_none' ? { [f.id]: key } : {}, ...this.newWhere });
+                const where = f ? (f.options.find((o) => o.id === key) || { name: 'No ' + f.name }).name : this.sections[0].name;
+                this.$dispatch('app-toast', 'Added ' + (t.milestone ? 'milestone ' : '') + '“' + title + '” to ' + where + (t.milestone ? '. Give it a due date' : ''));
+                // A new milestone has no date yet: open it so the due date is the next thing to set (as from the Overview).
+                if (t.milestone) this.panel = t.id;
+            },
+            startEdit(t) {
+                this.stopEditing();
+                this.editing = t.id;
+                this.draft = t.title;
+                this.focusIn('[data-title-input]', true);
+            },
+            commitEdit(t) {
+                if (this.editing !== t.id) return;
+                const title = this.draft.trim();
+                if (title) t.title = title;
+                this.editing = null;
+                this.draft = '';
+            },
+            move(to) {
+                const t = this.st.get(this.drag);
+                this.drag = this.over = null;
+                if (t && this.groupField) this.st.setValue(t, this.groupField, to === '_none' ? '' : to);
+            },
+
+            // ---- Calendar (plan 2.4): tasks on their due date, a week or a month at a time, Monday first like Schedule.
+            // The zoom is part of the view's config; the shown week or month is not.
+            get zoom() {
+                return this.cfg.zoom || 'week';
+            },
+            get calDays() {
+                const a = new Date(this.calAt + 'T00:00');
+                const first = this.zoom === 'week' ? mondayOf(a) : mondayOf(new Date(a.getFullYear(), a.getMonth(), 1));
+                const last = this.zoom === 'week' ? 7 : Math.ceil((Math.round((new Date(a.getFullYear(), a.getMonth() + 1, 0) - first) / DAY) + 1) / 7) * 7;
+                const today = iso(this.st.now);
+                return Array.from({ length: last }, (_, i) => {
+                    const d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+                    return { iso: iso(d), day: d.getDate(), wd: WEEKDAYS[d.getDay()], today: iso(d) === today, out: this.zoom === 'month' && d.getMonth() !== a.getMonth() };
+                });
+            },
+            // Weekends get narrower columns, like Asana.
+            get calCols() {
+                return 'grid-template-columns: repeat(5, minmax(8.5rem, 1fr)) repeat(2, minmax(7rem, 0.7fr))';
+            },
+            get calTitle() {
+                const days = this.calDays;
+                const [a, b] = this.zoom === 'week' ? [days[0].iso, days[6].iso] : [this.calAt, this.calAt];
+                const name = (s) => MONTHS[+s.slice(5, 7) - 1];
+                return a.slice(0, 7) === b.slice(0, 7) ? `${name(a)} ${a.slice(0, 4)}` : `${name(a)} – ${name(b)} ${b.slice(0, 4)}`;
+            },
+            get zooms() {
+                return this.type === 'timeline' ? { day: 'Days', week: 'Weeks', month: 'Months' } : { week: 'Week', month: 'Month' };
+            },
+            // Timeline: the day in the middle stays in the middle.
+            setZoom(z) {
+                const el = this.type === 'timeline' && this.$refs.tl;
+                const mid = el && (el.scrollLeft + (el.clientWidth - this.tlLeft) / 2) / this.dayW;
+                this.cfg.zoom = z;
+                if (el) this.$nextTick(() => (el.scrollLeft = mid * this.dayW - (el.clientWidth - this.tlLeft) / 2));
+            },
+            // Calendar: the week or month before or after. Timeline: scroll a week, four weeks or a quarter.
+            navStep(n) {
+                if (this.type === 'timeline') return this.$refs.tl.scrollBy({ left: n * { day: 7, week: 28, month: 91 }[this.zoom] * this.dayW, behavior: reduceMotion() ? 'auto' : 'smooth' });
+                const a = new Date(this.calAt + 'T00:00');
+                this.calAt = iso(this.zoom === 'week' ? new Date(a.getFullYear(), a.getMonth(), a.getDate() + 7 * n) : new Date(a.getFullYear(), a.getMonth() + n, 1));
+            },
+            // Timeline: now a quarter of the way into the chart.
+            navToday(smooth = true) {
+                if (this.type !== 'timeline') return (this.calAt = iso(this.st.now));
+                const el = this.$refs.tl;
+                el.scrollTo({ left: this.tlNowX - (el.clientWidth - this.tlLeft) / 4, behavior: smooth && !reduceMotion() ? 'smooth' : 'auto' });
+            },
+            // The weeks shown, each with its tasks placed in lanes: a task covers the columns from its start date (or its due
+            // date) to its due date, cut at the week's edges, and takes the first lane free on all of them. Earlier and longer
+            // tasks first, then by due time (a date without a time after the timed ones).
+            get calWeeks() {
+                const days = this.calDays;
+                const spans = this.tasks
+                    .filter((t) => t.due && this.match(t))
+                    .map((t) => ({ t, ...this.st.span(t) }))
+                    .sort((x, y) => x.from.localeCompare(y.from) || y.to.localeCompare(x.to) || this.st.dueDate(x.t.due) - this.st.dueDate(y.t.due));
+                const weeks = [];
+                for (let i = 0; i < days.length; i += 7) {
+                    const wk = days.slice(i, i + 7);
+                    const [a, b] = [wk[0].iso, wk[6].iso];
+                    const lanes = []; // the last column used in each lane
+                    const items = spans
+                        .filter((s) => s.from <= b && s.to >= a)
+                        .map((s) => {
+                            const col = s.from < a ? 0 : wk.findIndex((d) => d.iso === s.from);
+                            const end = s.to > b ? 6 : wk.findIndex((d) => d.iso === s.to);
+                            let lane = lanes.findIndex((last) => last < col);
+                            if (lane < 0) lane = lanes.length;
+                            lanes[lane] = end;
+                            return { t: s.t, col, span: end - col + 1, lane, cutL: s.from < a, cutR: s.to > b };
+                        });
+                    weeks.push({ days: wk, items, lanes: lanes.length });
+                }
+                return weeks;
+            },
+            // Grid rows of a week: the day number (month) or a little space, one row per lane, then room for "Add task".
+            calRows(w) {
+                return `${this.calCols}; grid-template-rows: ${this.zoom === 'month' ? '2.25rem' : '0.375rem'} ${'auto '.repeat(w.lanes)}minmax(2.5rem, 1fr); min-height: ${this.zoom === 'month' ? '7.5rem' : '20rem'}`;
+            },
+            // The day under the pointer (tasks lie over the days, so look through them).
+            dayAt(e) {
+                const el = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.dataset && x.dataset.day);
+                return el ? el.dataset.day : null;
+            },
+            get noDate() {
+                return this.tasks.filter((t) => !t.due && this.match(t));
+            },
+            // Drop on a day. A task from the "No date" tray gets that due date; a task on the calendar moves so that the day it
+            // was picked up by lands there (start and due date move together; a due time stays).
+            dropDay(day) {
+                const t = this.st.get(this.drag);
+                const n = t && t.due && day ? dayNum(day) - dayNum(this.grab || t.due) : 0;
+                this.drag = this.over = this.grab = null;
+                if (!t || !day || (t.due && !n)) return;
+                if (t.due) this.st.shiftDates(t, n);
+                else t.due = day;
+                this.st.touch(t);
+                this.$dispatch('app-toast', '“' + t.title + (t.start ? '” now runs ' + this.st.fmtSpan(t) : '” is due ' + this.st.fmtDue(t.due)));
+            },
+            addOnDay(day) {
+                const title = this.draft.trim();
+                this.adding = null;
+                this.draft = '';
+                if (!title) return;
+                const t = this.st.create({ title, due: day, ...this.newWhere });
+                this.$dispatch('app-toast', 'Added ' + (t.milestone ? 'milestone ' : '') + '“' + title + '”, due ' + this.st.fmtDue(day));
+            },
+
+            // ---- Timeline (plan 2.5). x is in pixels from the first day drawn (tlStart, a Monday 8 weeks before this week).
+            get dayW() {
+                return TL_DAY_PX[this.zoom] || TL_DAY_PX.week;
+            },
+            get tlStart() {
+                return dayNum(iso(mondayOf(this.st.now))) - 56;
+            },
+            get tlLeft() {
+                return this.tlNarrow ? 260 : 600;
+            },
+            get tlWidth() {
+                return TL_DAYS * this.dayW;
+            },
+            tlX(day) {
+                return (dayNum(day) - this.tlStart) * this.dayW;
+            },
+            get tlNowX() {
+                const n = this.st.now;
+                return this.tlX(iso(n)) + ((n.getHours() * 60 + n.getMinutes()) / 1440) * this.dayW;
+            },
+            // Header: months over days or weeks; years over months when zoomed out. off = a weekend day.
+            get tlHead() {
+                const day = (i) => dayIso(this.tlStart + i);
+                const mon = (i, long) => MONTHS[+day(i).slice(5, 7) - 1].slice(0, long ? 99 : 3);
+                const runs = (key, label) => {
+                    const out = [];
+                    for (let i = 0; i < TL_DAYS; i++) {
+                        const k = key(i);
+                        const last = out[out.length - 1];
+                        if (last && last.k === k) last.w += this.dayW;
+                        else out.push({ k, x: i * this.dayW, w: this.dayW, label: label(i), off: this.zoom === 'day' && i % 7 > 4 });
+                    }
+                    return out;
+                };
+                const month = (i) => day(i).slice(0, 7);
+                if (this.zoom === 'month') return { top: runs((i) => day(i).slice(0, 4), (i) => day(i).slice(0, 4)), bottom: runs(month, (i) => mon(i)) };
+                const top = runs(month, (i) => mon(i, true) + ' ' + day(i).slice(0, 4));
+                if (this.zoom === 'day') return { top, bottom: runs((i) => i, (i) => +day(i).slice(8)) };
+                return { top, bottom: runs((i) => Math.floor(i / 7), (i) => `${+day(i).slice(8)} – ${+day(i + 6).slice(8)}`) };
+            },
+            // x of each Saturday (weekends are shaded when the days are wide enough to see).
+            get tlWeekends() {
+                return this.zoom === 'month' ? [] : Array.from({ length: Math.floor(TL_DAYS / 7) }, (_, w) => (w * 7 + 5) * this.dayW);
+            },
+            // Rows top to bottom with their y: a group (section by default, or what Group picks), its tasks, and its
+            // "Add task" row when the group is a section or a single-select option (heights match h-10 and h-9).
+            get tlRows() {
+                const rows = [];
+                let y = 0;
+                for (const g of this.groups) {
+                    rows.push({ key: 'g' + g.key, kind: 'group', g, y });
+                    y += 40;
+                    if (this.collapsed.includes(g.key)) continue; // folded: no task rows, so no bars or arrows for them
+                    for (const t of g.tasks) {
+                        rows.push({ key: t.id, kind: 'task', t, y });
+                        y += 36;
+                    }
+                    if (!this.groupField) continue;
+                    rows.push({ key: 'a' + g.key, kind: 'add', g, y });
+                    y += 36;
+                }
+                return rows;
+            },
+            // A bar from the first to the last day, or the centre of a milestone's diamond (ms); null without a due date.
+            tlBar(t) {
+                const s = this.st.span(t);
+                if (!s) return null;
+                if (t.milestone) return { ms: true, x: this.tlX(s.to) + this.dayW / 2 };
+                const x = this.tlX(s.from);
+                return { x, w: Math.max(this.tlX(s.to) + this.dayW - x, 6) };
+            },
+            // One arrow per link, from the end of the task waited for to the start of the one that waits. With room it turns
+            // down right after the first task, otherwise it loops back along the row border. bad: red (conflict).
+            get tlArrows() {
+                const rows = new Map(this.tlRows.filter((r) => r.kind === 'task').map((r) => [r.t.id, r]));
+                const ends = (r) => {
+                    const b = this.tlBar(r.t);
+                    return b && (b.ms ? { out: b.x + 9, in: b.x - 9, y: r.y + 18 } : { out: b.x + b.w, in: b.x, y: r.y + 18 });
+                };
+                const out = [];
+                for (const r of rows.values()) {
+                    const to = ends(r);
+                    for (const id of r.t.blockedBy) {
+                        const from = to && rows.has(id) && ends(rows.get(id));
+                        if (!from) continue;
+                        const [x1, y1, x2, y2, g] = [from.out, from.y, to.in, to.y, 8];
+                        const room = x2 - x1 >= 2 * g;
+                        const my = y1 + (y2 > y1 ? 18 : -18);
+                        out.push({
+                            key: id + '-' + r.t.id,
+                            t: r.t,
+                            b: rows.get(id).t,
+                            d: room ? `M${x1} ${y1}H${x1 + g}V${y2}H${x2}` : `M${x1} ${y1}H${x1 + g}V${my}H${x2 - g}V${y2}H${x2}`,
+                            head: `M${x2 - 6} ${y2 - 4}L${x2} ${y2}L${x2 - 6} ${y2 + 4}Z`,
+                            bad: this.st.conflict(r.t, rows.get(id).t),
+                        });
+                    }
+                }
+                return out;
+            },
+            // Drag a bar to move it, its ends to change the start or the due date (a milestone only moves). Dates follow the
+            // pointer in whole days and never cross; a due time stays.
+            tlDown(e, t, edge) {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                const s = this.st.span(t);
+                const [from0, to0, time, x0] = [dayNum(s.from), dayNum(s.to), t.due.slice(10), e.clientX];
+                let n = 0;
+                const move = (ev) => {
+                    const k = Math.round((ev.clientX - x0) / this.dayW);
+                    if (k === n) return;
+                    n = k;
+                    const from = edge === 'end' ? from0 : edge === 'start' ? Math.min(from0 + n, to0) : from0 + n;
+                    const to = edge === 'start' ? to0 : edge === 'end' ? Math.max(to0 + n, from0) : to0 + n;
+                    t.start = from < to ? dayIso(from) : '';
+                    t.due = dayIso(to) + time;
+                };
+                const up = () => {
+                    removeEventListener('pointermove', move);
+                    removeEventListener('pointerup', up);
+                    this.tlDrag = null;
+                    if (!n) return;
+                    this.tlSkip = true;
+                    setTimeout(() => (this.tlSkip = false));
+                    this.st.touch(t);
+                    this.$dispatch('app-toast', '“' + t.title + '”: ' + this.st.fmtSpan(t));
+                };
+                this.tlDrag = t.id;
+                addEventListener('pointermove', move);
+                addEventListener('pointerup', up);
+            },
+            tlOpen(t) {
+                if (!this.tlSkip) this.panel = t.id;
+            },
+            // Drag from the dot after a bar onto another task: that task now waits for this one.
+            tlLinkDown(e, t) {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                const at = (ev) => {
+                    const r = this.$refs.tlChart.getBoundingClientRect();
+                    return [ev.clientX - r.left, ev.clientY - r.top];
+                };
+                const [x1, y1] = at(e);
+                this.tlLink = { x1, y1, x2: x1, y2: y1 };
+                const move = (ev) => ([this.tlLink.x2, this.tlLink.y2] = at(ev));
+                const up = (ev) => {
+                    removeEventListener('pointermove', move);
+                    removeEventListener('pointerup', up);
+                    this.tlLink = null;
+                    const hit = document.elementsFromPoint(ev.clientX, ev.clientY).find((x) => x.dataset && x.dataset.bar);
+                    const other = hit && this.st.get(+hit.dataset.bar);
+                    if (!other || other === t) return;
+                    this.$dispatch('app-toast', this.st.addDep(other, t) || '“' + other.title + '” now waits for “' + t.title + '”');
+                };
+                addEventListener('pointermove', move);
+                addEventListener('pointerup', up);
+            },
+            // A task from the "No date" tray dropped on the chart: due that day.
+            tlDrop(e) {
+                const t = this.st.get(this.drag);
+                this.drag = this.over = null;
+                const x = e.clientX - this.$refs.tlChart.getBoundingClientRect().left;
+                if (!t || t.due || x < 0 || e.target.closest('[data-tl-left]')) return;
+                t.due = dayIso(this.tlStart + Math.floor(x / this.dayW));
+                this.st.touch(t);
+                this.$dispatch('app-toast', '“' + t.title + '” is due ' + this.st.fmtDue(t.due));
+            },
+
+            // ---- Documents: grouped by file type, file source or a single-select field ("No <field>" last; empty groups
+            // left out), or one group without a heading. Every item has its own field values (D1).
+            groupItems(list) {
+                const k = this.groupKey;
+                if (k === 'none') return list.length ? [{ key: 'all', label: '', items: list }] : [];
+                const f = this.st.field(k);
+                const defs = f ? [...f.options.map((o) => [o.id, o.name, o.color]), ['_none', 'No ' + f.name]] : k === 'kind' ? Object.entries(KIND_NAMES) : this.sources.map((s) => [s.id, s.name]);
+                const of = f ? (x) => (f.options.some((o) => o.id === x.values[f.id]) ? x.values[f.id] : '_none') : (x) => x[k === 'kind' ? 'kind' : 'src'];
+                return defs.map(([key, label, color]) => ({ key, label, color, items: list.filter((x) => of(x) === key) })).filter((g) => g.items.length);
+            },
+
+            // ---- Documents (plan 2.7): the files and links of this place (the project, or mine in My tasks), of its tasks
+            // and its pages, and the pages themselves (like Asana's Files). Add puts a file, a link or a new page here.
+            get sources() {
+                return [{ id: 'space', name: this.mode === 'my' ? 'My files' : 'Project files' }, { id: 'task', name: 'Task attachments' }, { id: 'page', name: 'Pages' }];
+            },
+            kindName(x) {
+                return KIND_NAMES[x.kind];
+            },
+            get layout() {
+                return this.cfg.layout || 'grid';
+            },
+            // x.a holds the field values (a file or the page itself), x.of is where a file sits (its task or page).
+            get fileItems() {
+                const file = (a, src, of) => ({ key: a.id, kind: this.st.fileKind(a), name: a.name, url: a.url, size: a.size, by: a.by, at: a.updatedAt || a.at, src, of, a, values: a.values });
+                return [
+                    ...this.st.owner(this.scope).files.map((a) => file(a, 'space', null)),
+                    ...this.tasks.flatMap((t) => t.files.map((a) => file(a, 'task', t))),
+                    ...this.pages.flatMap((p) => [{ key: 'p' + p.id, kind: 'page', name: p.title || 'Untitled page', by: p.createdBy, at: p.updatedAt, src: 'page', of: null, page: p, a: p, values: p.values }, ...this.st.pageFiles(p).map((a) => file(a, 'page', p))]),
+                ];
+            },
+            get fileGroups() {
+                const q = this.q.toLowerCase();
+                const quick = this.cfg.quick;
+                const list = this.fileItems.filter((x) => x.name.toLowerCase().includes(q) && (!quick.length || quick.includes(x.kind)) && this.rowsMatch((k) => (k === 'source' ? x.src : x.values[k])));
+                const by = { new: (a, b) => b.at.localeCompare(a.at), old: (a, b) => a.at.localeCompare(b.at), name: (a, b) => a.name.localeCompare(b.name) }[this.sortKey];
+                return this.groupItems(list.sort(by));
+            },
+            // Open a file or link in a new tab; a page opens in the editor. href also works in a new tab.
+            fileHref(x) {
+                return x.page ? '?view=documents&page=' + x.page.id : x.url;
+            },
+            fileClick(e, x) {
+                if (!x.page) return;
+                e.preventDefault();
+                this.openPage(x.page);
+            },
+            // The task (details) or the page a file belongs to.
+            openFrom(x) {
+                if (x.src === 'task') this.panel = x.of.id;
+                else this.openPage(x.of);
+            },
+            uploadHere(files) {
+                if (!files.length) return;
+                const added = this.st.upload(this.st.owner(this.scope), files);
+                this.$dispatch('app-toast', (added.length === 1 ? '“' + added[0].name + '”' : added.length + ' files') + ' added to ' + this.sources[0].name);
+            },
+            addLinkHere() {
+                const a = this.st.addLink(this.st.owner(this.scope), this.linkDraft.url, this.linkDraft.name);
+                if (!a) return this.$dispatch('app-toast', 'Enter a web address, such as https://example.com');
+                this.menu = null;
+                this.linkDraft = { url: '', name: '' };
+                this.$dispatch('app-toast', 'Link “' + a.name + '” added to ' + this.sources[0].name);
+            },
+            removeFile(x) {
+                this.st.detach(x.of || this.st.owner(this.scope), x.a);
+                this.$dispatch('app-toast', '“' + x.name + '” removed');
+            },
+
+            // ---- Pages (plan 2.8): a page opens full width in the editor, in its own Page tab or inside Documents
+            get pages() {
+                return this.st.pages.filter((p) => p.scope === this.scope);
+            },
+            get page() {
+                if (this.type === 'page') return this.pageOf(this.active);
+                return (this.type === 'documents' && this.pageId !== null && this.pages.find((p) => p.id === this.pageId)) || null;
+            },
+            // In its pinned tab when it has one, else in Documents (the open Documents tab, or the first one).
+            openPage(p) {
+                const pin = this.views.find((v) => v.type === 'page' && v.config.page === p.id);
+                if (pin) return this.openView(pin.id);
+                let docs = this.type === 'documents' ? this.active : this.views.find((v) => v.type === 'documents');
+                if (!docs) this.views.push((docs = newView('documents')));
+                this.openView(docs.id);
+                this.pageId = p.id;
+                this.opts = null;
+                history.replaceState(null, '', '?view=' + this.activeId + '&page=' + p.id);
+            },
+            // Back from a page to the Documents list.
+            closePage() {
+                this.openView(this.activeId);
+            },
+            newPage() {
+                this.menu = null;
+                this.openPage(this.st.addPage(this.scope));
+                this.focusIn('[data-page-title]');
+            },
+            // Deleting a page also unpins it from the tabs.
+            deletePage(p) {
+                const n = this.st.pageFiles(p).length;
+                this.st.removePage(p);
+                const pinned = this.views.filter((v) => v.type === 'page' && v.config.page === p.id).map((v) => v.id);
+                this.views = this.views.filter((v) => !pinned.includes(v.id));
+                if (pinned.includes(this.def)) this.def = this.views.find((v) => v.type === 'list').id;
+                if (pinned.includes(this.activeId)) this.openView((this.views.find((v) => v.type === 'documents') || {}).id || this.def);
+                else this.closePage();
+                this.$dispatch('app-toast', '“' + (p.title || 'Untitled page') + '” deleted' + (n ? ' with its ' + n + (n === 1 ? ' file' : ' files') : ''));
+            },
+
+            // ---- Dashboard (plan 2.6): ready-made, worked out from the tasks on every change (nothing is stored), as the queries
+            // of a server would. Only tasks count: a milestone is a date to reach, not work, so it has its own list (project)
+            // and no part in the numbers. Subtasks do not count either.
+            get work() {
+                return this.tasks.filter((t) => !t.milestone);
+            },
+            get pointsField() {
+                return (this.mode === 'project' && this.st.pointsField(this.code)) || null;
+            },
+            // A task's story points, 0 when it has none.
+            pts(t) {
+                const v = this.pointsField ? +t.values[this.pointsField.id] : 0;
+                return v > 0 ? v : 0;
+            },
+            // Once a task here has story points the work is weighed by them; until then the Dashboard counts tasks.
+            get usesPoints() {
+                return this.work.some((t) => this.pts(t));
+            },
+            // 'YYYY-MM-DD' n days from today.
+            dayFrom(n) {
+                return dayIso(dayNum(iso(this.st.now)) + n);
+            },
+            // Open, not overdue yet, and due from today to 7 days ahead.
+            dueSoon(t) {
+                return t.status !== 'done' && !!t.due && !this.st.isOverdue(t) && t.due.slice(0, 10) <= this.dayFrom(7);
+            },
+            // The four numbers on top; bad: red while not 0. "Completed" in My tasks counts today and the 6 days before, so it
+            // does not drop to 0 every Monday.
+            get dashCards() {
+                const w = this.work;
+                const open = w.filter((t) => t.status !== 'done');
+                const late = open.filter((t) => this.st.isOverdue(t));
+                if (this.mode === 'project')
+                    return [
+                        { label: 'Completed tasks', hint: 'Marked complete', list: w.filter((t) => t.status === 'done') },
+                        { label: 'Incomplete tasks', hint: 'Still to do', list: open },
+                        { label: 'Overdue tasks', hint: 'Incomplete, past the due date', list: late, bad: true },
+                        { label: 'Total tasks', hint: 'Milestones are not counted', list: w },
+                    ];
+                const from = this.dayFrom(-6);
+                return [
+                    { label: 'Overdue', hint: 'Incomplete, past the due date', list: late, bad: true },
+                    { label: 'Due in 7 days', hint: 'From today to ' + this.st.fmtDue(this.dayFrom(7)), list: open.filter((t) => this.dueSoon(t)) },
+                    { label: 'Missed blocks', hint: 'Planned in Schedule, not completed', list: open.filter((t) => this.st.plan(t).missed), bad: true },
+                    { label: 'Completed in 7 days', hint: 'From ' + this.st.fmtDue(from) + ' to today', list: w.filter((t) => t.completedAt.slice(0, 10) >= from) },
+                ];
+            },
+            // My tasks: incomplete tasks per project ("Only me" for personal ones) and per section of My tasks. Both are
+            // built in (the Dashboard cannot be set up, so it never counts by a field people add); a section people add is
+            // one more bar. defs: [key, label, color, lock]; w = bar length against the longest.
+            barRows(defs, of) {
+                const open = this.work.filter((t) => t.status !== 'done');
+                const rows = defs.map(([key, label, color, lock]) => ({ key, label, color, lock, list: open.filter((t) => of(t) === key) }));
+                const most = Math.max(1, ...rows.map((r) => r.list.length));
+                return rows.map((r) => ({ ...r, w: (r.list.length / most) * 100 }));
+            },
+            get byProject() {
+                return this.barRows([...this.st.projects.map((p) => [p.code, p.name, p.route]), ['', 'Only me', 0, true]], (t) => t.project);
+            },
+            get sectionBars() {
+                return this.barRows(this.sections.map((o) => [o.id, o.name]), (t) => t.values[this.skey]);
+            },
+            // My tasks: tasks completed on each of the last 14 days, today last; h = bar height against the busiest day.
+            get daily() {
+                const days = Array.from({ length: 14 }, (_, i) => {
+                    const day = this.dayFrom(i - 13);
+                    return { day, list: this.work.filter((t) => t.completedAt.slice(0, 10) === day) };
+                });
+                const most = Math.max(1, ...days.map((d) => d.list.length));
+                return days.map((d) => ({ ...d, h: (d.list.length / most) * 100, wd: WEEKDAYS[new Date(d.day + 'T00:00').getDay()], n: +d.day.slice(8) }));
+            },
+            // Project: task completion over the last 28 days (a burn-up). Each day: the tasks there were (created by then) and
+            // how many of them were completed; the gap between the two is the work still open. For an SVG whose x is the day
+            // (0 to n - 1) and y the distance from the top of the scale (top - count).
+            get burn() {
+                const n = 28;
+                const days = Array.from({ length: n }, (_, i) => {
+                    const day = this.dayFrom(i - n + 1);
+                    return { day, total: this.work.filter((t) => t.createdAt.slice(0, 10) <= day).length, done: this.work.filter((t) => t.completedAt && t.completedAt.slice(0, 10) <= day).length };
+                });
+                const most = Math.max(...days.map((d) => d.total));
+                const top = [2, 4, 6, 8, 10, 20, 30, 40, 50, 100, 200, 500].find((s) => s >= most) || Math.ceil(most / 1000) * 1000;
+                const line = (k) => days.map((d, i) => `${i ? 'L' : 'M'}${i} ${top - d[k]}`).join('');
+                const area = (k) => `${line(k)}L${n - 1} ${top}L0 ${top}Z`;
+                return { n, days, top, totalLine: line('total'), totalArea: area('total'), doneLine: line('done'), doneArea: area('done') };
+            },
+            // Project: what each member was given and has done (tasks and story points), what is overdue or due soon, and their
+            // share of the work: of the story points, or of the tasks while nobody uses points. Someone who left keeps a row
+            // while a task still names them; "Unassigned" shows while a task has nobody. w = story points bar against the most.
+            get team() {
+                const w = this.work;
+                const sum = (list) => list.reduce((s, t) => s + this.pts(t), 0);
+                const whole = this.usesPoints ? sum(w) : w.length;
+                const row = (name, list) => {
+                    const done = list.filter((t) => t.status === 'done');
+                    const points = sum(list);
+                    const share = whole ? Math.round(((this.usesPoints ? points : list.length) / whole) * 100) : 0;
+                    return { name, list, done, points, donePts: sum(done), share, late: list.filter((t) => this.st.isOverdue(t)), soon: list.filter((t) => this.dueSoon(t)) };
+                };
+                const names = [...new Set([...this.st.members(this.code), ...w.map((t) => t.assignee).filter(Boolean)])];
+                const rows = [...names.map((n) => row(n, w.filter((t) => t.assignee === n))), row('', w.filter((t) => !t.assignee))].filter((r) => r.name || r.list.length);
+                const most = Math.max(1, ...rows.map((r) => r.points));
+                return { rows: rows.map((r) => ({ ...r, w: (r.points / most) * 100 })), total: row('Total', w), unsized: w.filter((t) => !this.pts(t)) };
+            },
+            // Project: open milestones, soonest first, with the tasks they still wait for. At risk: it waits for an open task
+            // and is due within 7 days, or a task it waits for is overdue or due on or after its day (the Timeline's red arrow).
+            // why: the reason, shown under it.
+            get milestoneRows() {
+                const days = (due) => dayNum(due) - dayNum(iso(this.st.now));
+                return this.tasks
+                    .filter((t) => t.milestone && t.status !== 'done')
+                    .sort((a, b) => (a.due || '~').localeCompare(b.due || '~'))
+                    .map((m) => {
+                        const wait = this.st.waitingFor(m);
+                        const late = wait.find((b) => this.st.isOverdue(b));
+                        const after = wait.find((b) => this.st.conflict(m, b));
+                        const near = !!m.due && days(m.due) <= 7;
+                        const n = wait.length + (wait.length === 1 ? ' task' : ' tasks');
+                        const why = !wait.length
+                            ? 'Nothing left to wait for'
+                            : late
+                              ? '“' + late.title + '” is overdue'
+                              : after
+                                ? '“' + after.title + '” is due ' + (after.due.slice(0, 10) === m.due.slice(0, 10) ? 'the same day' : 'after it')
+                                : near && days(m.due) >= 0
+                                  ? (days(m.due) ? 'Due in ' + days(m.due) + (days(m.due) === 1 ? ' day' : ' days') : 'Due today') + ', waiting for ' + n
+                                  : 'Waiting for ' + n;
+                        const state = this.st.isOverdue(m) ? 'overdue' : wait.length && (late || after || near) ? 'risk' : '';
+                        return { m, n: wait.length, why, state };
+                    });
+            },
+            // A number, a bar or a cell opens the tasks behind it, like Asana's "Chart data".
+            openDrill(title, list) {
+                this.drill = { title, ids: list.map((t) => t.id) };
+            },
+            // The list keeps the tasks it was opened with, so completing one here does not make it vanish. Open ones first by
+            // due date (no date last), then the completed ones, latest first.
+            get drillTasks() {
+                const due = (t) => (t.due ? +this.st.dueDate(t.due) : Infinity);
+                const done = (t) => t.status === 'done';
+                const list = this.drill ? this.drill.ids.map((id) => this.st.get(id)).filter(Boolean) : [];
+                return list.sort((a, b) => done(a) - done(b) || (done(a) ? b.completedAt.localeCompare(a.completedAt) : due(a) - due(b) || 0));
+            },
+
+            // ---- sections: the options of the Section field (D2)
+            startSection(after) {
+                this.stopEditing();
+                this.menu = null;
+                this.newSection = { after };
+                this.focusIn('[data-section-input]');
+            },
+            addSection() {
+                const name = this.draft.trim();
+                if (name && this.newSection) {
+                    const i = this.sections.findIndex((s) => s.id === this.newSection.after);
+                    this.sections.splice(i < 0 ? this.sections.length : i + 1, 0, { id: 's' + ++this.st.seq, name, color: 3 });
+                }
+                this.newSection = null;
+                this.draft = '';
+            },
+            startRename(s) {
+                this.stopEditing();
+                this.menu = null;
+                this.renaming = s.id;
+                this.draft = s.name;
+                this.focusIn('[data-rename-input]', true);
+            },
+            rename() {
+                const s = this.sections.find((x) => x.id === this.renaming);
+                if (s && this.draft.trim()) s.name = this.draft.trim();
+                this.renaming = null;
+                this.draft = '';
+            },
+            // The field has no foreign key, so the app moves the section's tasks to the first section left (BR09).
+            removeSection(s) {
+                this.menu = null;
+                if (this.sections.length < 2) return this.$dispatch('app-toast', 'Keep at least one section');
+                const rest = this.sections.filter((x) => x.id !== s.id);
+                this.st.items.filter((t) => t.values[this.skey] === s.id).forEach((t) => (t.values[this.skey] = rest[0].id));
+                this.sectionField.options = rest;
+                this.$dispatch('app-toast', '“' + s.name + '” deleted. Its tasks moved to ' + rest[0].name);
+            },
+        };
+    });
+}

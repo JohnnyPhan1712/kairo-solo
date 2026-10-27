@@ -1,0 +1,95 @@
+{{-- The editor's toolbar (plan D10, like Asana's page toolbar), its "/" menu and its file chooser. Sits inside
+     x-data="editor(...)" (resources/js/editor.js). Buttons keep the focus in the text (mousedown does not take it). --}}
+@php
+    $b = 'tb-btn';
+    $sep = '<span class="mx-1 h-5 w-px shrink-0 bg-line" aria-hidden="true"></span>';
+    $item = 'flex w-full items-center gap-2.5 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
+    $marks = [
+        ['bold', 'Bold', 'Ctrl+B', 'c.toggleBold()'],
+        ['italic', 'Italic', 'Ctrl+I', 'c.toggleItalic()'],
+        ['strike', 'Strikethrough', 'Ctrl+Shift+S', 'c.toggleStrike()'],
+        ['underline', 'Underline', 'Ctrl+U', 'c.toggleUnderline()'],
+        ['highlight', 'Highlight', 'Ctrl+Shift+H', 'c.toggleHighlight()'],
+        ['code', 'Inline code', 'Ctrl+E', 'c.toggleCode()'],
+        ['blockquote', 'Quote', 'Ctrl+Shift+B', 'c.toggleBlockquote()'],
+    ];
+    $icons = ['bold' => 'bold', 'italic' => 'italic', 'strike' => 'strikethrough', 'underline' => 'underline', 'highlight' => 'highlighter', 'code' => 'code', 'blockquote' => 'text-quote'];
+@endphp
+<div class="flex min-w-0 items-center gap-0.5" role="toolbar" aria-label="Formatting" @mousedown="$event.target.closest('button') && $event.preventDefault()">
+    {{-- Insert: the blocks of the "/" menu --}}
+    <x-popover panel-class="max-h-96 w-56 overflow-y-auto p-1">
+        <x-slot:trigger>
+            <button type="button" class="{{ $b }}" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Insert a block" title="Insert a block (or type /)" :disabled="!ready"><x-icon name="plus" :size="17" /></button>
+        </x-slot:trigger>
+        <ul role="menu" aria-label="Insert a block">
+            <template x-for="it in blocks" :key="it.key">
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="close(); insert(it)"><x-icon-js expr="it.icon" :size="16" class="text-fg-3" /><span x-text="it.label"></span></button></li>
+            </template>
+        </ul>
+    </x-popover>
+    {!! $sep !!}
+    <button type="button" class="{{ $b }}" @click="run((c) => c.undo())" :disabled="!can('undo')" aria-label="Undo" title="Undo (Ctrl+Z)"><x-icon name="undo-2" :size="16" /></button>
+    <button type="button" class="{{ $b }}" @click="run((c) => c.redo())" :disabled="!can('redo')" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><x-icon name="redo-2" :size="16" /></button>
+    {!! $sep !!}
+    {{-- Text style --}}
+    <x-popover panel-class="w-48 p-1">
+        <x-slot:trigger>
+            <button type="button" class="flex h-8 w-[8.5rem] items-center gap-1.5 rounded-md px-2 text-[13px] text-fg-2 hover:bg-hover hover:text-fg" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Text style" :disabled="!ready">
+                <x-icon name="pilcrow" :size="15" class="text-fg-3" /><span class="truncate" x-text="style"></span><x-icon name="chevron-down" :size="14" class="ml-auto text-fg-3" />
+            </button>
+        </x-slot:trigger>
+        <ul role="listbox" aria-label="Text style">
+            <li><button type="button" role="option" :aria-selected="style === 'Normal text'" class="{{ $item }}" @click="run((c) => c.setParagraph()); close()">Normal text</button></li>
+            @foreach ([1 => 'text-[19px] font-bold', 2 => 'text-[16px] font-semibold', 3 => 'text-[14px] font-semibold'] as $level => $cls)
+                <li><button type="button" role="option" :aria-selected="style === 'Heading {{ $level }}'" class="{{ $item }} {{ $cls }}" @click="run((c) => c.setHeading({ level: {{ $level }} })); close()">Heading {{ $level }}</button></li>
+            @endforeach
+        </ul>
+    </x-popover>
+    {!! $sep !!}
+    @foreach ($marks as [$mark, $label, $keys, $cmd])
+        <button type="button" class="{{ $b }}" @click="run((c) => {{ $cmd }})" :aria-pressed="is('{{ $mark }}')" aria-label="{{ $label }}" title="{{ $label }} ({{ $keys }})" :disabled="!ready"><x-icon :name="$icons[$mark]" :size="16" /></button>
+    @endforeach
+    {{-- Link: http(s) only; with nothing selected the address becomes the text --}}
+    <x-popover panel-class="w-80 p-3">
+        <x-slot:trigger>
+            <button type="button" class="{{ $b }}" @click="openLink(); toggle(); $nextTick(() => $refs.linkInput && $refs.linkInput.focus())" :aria-pressed="is('link')" :aria-expanded="open" aria-haspopup="dialog" aria-label="Link" title="Link" :disabled="!ready"><x-icon name="link" :size="16" /></button>
+        </x-slot:trigger>
+        <form class="flex flex-col gap-2" @submit.prevent="applyLink() && close()">
+            <label class="flex flex-col gap-2 text-[12px] font-semibold text-fg-3">Link address
+                <input x-ref="linkInput" class="input font-normal" x-model="link" placeholder="https://…" autocomplete="off">
+            </label>
+            <div class="flex items-center gap-2">
+                <x-btn size="sm" variant="danger" x-show="is('link')" @click="unlink(); close()">Remove link</x-btn>
+                <x-btn size="sm" class="ml-auto" @click="close()">Cancel</x-btn>
+                <x-btn size="sm" variant="primary" type="submit">Apply</x-btn>
+            </div>
+        </form>
+    </x-popover>
+    {{-- Table tools, while the cursor is in a table --}}
+    <template x-if="is('table')">
+        <x-popover panel-class="w-52 p-1">
+            <x-slot:trigger>
+                <button type="button" class="ml-1 flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-fg-2 hover:bg-hover hover:text-fg" @click="toggle()" :aria-expanded="open" aria-haspopup="menu"><x-icon name="table" :size="15" />Table<x-icon name="chevron-down" :size="14" class="text-fg-3" /></button>
+            </x-slot:trigger>
+            <ul role="menu" aria-label="Table">
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.addRowAfter()); close()">Add row below</button></li>
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.addColumnAfter()); close()">Add column right</button></li>
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.deleteRow()); close()">Delete row</button></li>
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.deleteColumn()); close()">Delete column</button></li>
+                <li class="my-1 border-t border-line"></li>
+                <li><button type="button" role="menuitem" class="{{ $item }} text-danger" @click="run((c) => c.deleteTable()); close()"><x-icon name="trash-2" :size="15" />Delete table</button></li>
+            </ul>
+        </x-popover>
+    </template>
+</div>
+
+{{-- The "/" menu (the same blocks, filtered by what follows the slash; arrows and Enter pick one) --}}
+<ul x-cloak x-show="slash" role="listbox" aria-label="Insert a block" class="fixed z-50 max-h-80 w-60 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="slash && slash.pos">
+    <template x-for="(it, i) in (slash ? slash.items : [])" :key="it.key">
+        <li role="option" :aria-selected="slash.i === i" x-effect="slash && slash.i === i && $el.scrollIntoView({ block: 'nearest' })">
+            <button type="button" tabindex="-1" class="{{ $item }}" :class="slash.i === i && 'bg-hover'" @mousedown.prevent="slashPick(i)" @mouseenter="slash.i = i"><x-icon-js expr="it.icon" :size="16" class="text-fg-3" /><span x-text="it.label"></span></button>
+        </li>
+    </template>
+    <li x-show="slash && !slash.items.length" class="px-2 py-1.5 text-[12px] text-fg-3">No block matches. Esc closes this menu.</li>
+</ul>
+<input type="file" data-editor-pick multiple class="hidden" tabindex="-1" aria-hidden="true" @change="insertFiles([...$event.target.files]); $event.target.value = ''">

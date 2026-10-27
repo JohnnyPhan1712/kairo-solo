@@ -1,0 +1,203 @@
+@php
+    use App\Support\MockData;
+    $view = in_array($view ?? 'day', ['day', 'week', 'month'], true) ? $view : 'day';
+    $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('date')) ? request('date') : MockData::DATE;
+    $cfg = [
+        'view' => $view,
+        'date' => $date,
+        'now' => MockData::NOW,
+        'hours' => MockData::hours(), // working hours per weekday (Settings > Profile and hours)
+        'events' => MockData::events(),
+    ];
+    $waiting = MockData::waiting();
+@endphp
+<div data-planner="{{ json_encode($cfg) }}" class="h-full flex min-h-0"
+     x-data="{ busy: null, converted: false, missed: null, filter: { projects: [], calendars: [] }, sort: 'due', menu: null,
+               flip(key, v) { const l = this.filter[key]; this.filter[key] = l.includes(v) ? l.filter((x) => x !== v) : [...l, v] },
+               get filters() { return this.filter.projects.length + this.filter.calendars.length } }"
+     @busy-click.window="busy = $event.detail; converted = false; missed = null"
+     @block-click.window="if ($event.detail.missed) { missed = $event.detail; busy = null } else if ($event.detail.taskId) { panel = $event.detail.taskId; drawer = false }"
+>
+
+    {{-- Waiting: every open task of mine. Tasks that still need a slot are on top (missed ones first, then nearest due
+         date); tasks with a block ahead move to "Scheduled". planner.js sorts the rows into the two lists. --}}
+    <section class="w-[340px] shrink-0 border-r border-line flex flex-col min-h-0" aria-label="Tasks to schedule">
+        <div class="px-4 pt-5 pb-3 flex flex-col gap-3">
+            <div class="flex items-center gap-2">
+                <h2 class="text-[15px] font-semibold">Waiting</h2>
+                <span class="badge num" data-queue-count>0</span>
+                <p class="ml-auto text-[12px] text-fg-3">Drag into the grid</p>
+            </div>
+            {{-- Filter and Sort, styled like the ones of My tasks and projects. Waiting is not a view people set up, so only
+                 built-in properties: the project (or Only me) and the .ics calendar the task came from, no custom field.
+                 planner.js reads `filter` and `sort` when it orders the rows; missed tasks stay on top whatever the sort. --}}
+            @php
+                $chip = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line-strong text-[13px] text-fg-2 hover:bg-hover';
+                $pop = 'panel-slide absolute top-full left-0 z-40 mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
+                $sorts = ['due' => 'Due date', 'alpha' => 'Alphabetical', 'project' => 'Project'];
+                $calendars = collect(MockData::sources());
+            @endphp
+            {{-- Under "Waiting", on the left: both menus open to the right, over the grid, never towards the sidebar --}}
+            <div class="-mt-1 -ml-2.5 flex items-center gap-1">
+                {{-- A popover (position: fixed), so the column edge cannot clip it --}}
+                <x-popover panel-class="w-80 p-4">
+                    <x-slot:trigger>
+                        <button type="button" class="qa-btn" :data-set="filters ? '' : null" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog">
+                            <x-icon name="filter" :size="15" />Filter<span x-show="filters" x-cloak class="badge badge-accent" x-text="filters"></span>
+                        </button>
+                    </x-slot:trigger>
+                    <div role="dialog" aria-label="Filters">
+                        <div class="flex items-center">
+                            <h2 class="text-[15px] font-semibold">Filters</h2>
+                            <button type="button" class="btn btn-quiet btn-sm ml-auto" :disabled="!filters" @click="filter = { projects: [], calendars: [] }">Clear</button>
+                        </div>
+                        <p class="mt-3 mb-2 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="folder-kanban" :size="14" /><span class="font-semibold">Project</span>is any of</p>
+                        <div class="flex flex-wrap gap-2">
+                            <template x-for="o in [...$store.tasks.projects.map((p) => ({ id: p.code, name: p.name, color: p.route })), { id: '', name: 'Only me' }]" :key="o.id || '_'">
+                                <button type="button" class="{{ $chip }}" :aria-pressed="filter.projects.includes(o.id)" :class="filter.projects.includes(o.id) && 'bg-accent-soft !border-accent !text-fg'" @click="flip('projects', o.id)">
+                                    <span x-show="o.color" class="dot-route" :data-route="o.color"></span><span x-text="o.name"></span>
+                                </button>
+                            </template>
+                        </div>
+                        <p class="mt-4 mb-2 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="calendar" :size="14" /><span class="font-semibold">Calendar</span>is any of</p>
+                        <div class="flex flex-wrap gap-2">
+                            @foreach ($calendars as $c)
+                                <button type="button" class="{{ $chip }}" :aria-pressed="filter.calendars.includes('{{ $c['code'] }}')" :class="filter.calendars.includes('{{ $c['code'] }}') && 'bg-accent-soft !border-accent !text-fg'" @click="flip('calendars', '{{ $c['code'] }}')">
+                                    <span class="dot-route" data-route="{{ $c['route'] }}"></span>{{ $c['name'] }}
+                                </button>
+                            @endforeach
+                        </div>
+                        <p class="mt-3 text-[12px] text-fg-3">Tasks made from an event of that .ics calendar.</p>
+                    </div>
+                </x-popover>
+                <div class="relative" @click.outside="menu === 'sort' && (menu = null)" @keydown.escape.stop="menu = null">
+                    <button type="button" class="qa-btn" :data-set="sort !== 'due' ? '' : null" @click="menu = menu === 'sort' ? null : 'sort'" :aria-expanded="menu === 'sort'" aria-haspopup="listbox">
+                        <x-icon name="arrow-up-down" :size="15" />Sort<span x-show="sort !== 'due'" x-cloak class="font-normal text-fg-3">: <span x-text="{{ json_encode($sorts) }}[sort]"></span></span>
+                    </button>
+                    <ul x-cloak x-show="menu === 'sort'" role="listbox" aria-label="Sort by" class="{{ $pop }} min-w-52 p-1">
+                        @foreach ($sorts as $k => $label)
+                            <li><button type="button" role="option" :aria-selected="sort === '{{ $k }}'" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" :class="sort === '{{ $k }}' && 'font-semibold'" @click="sort = '{{ $k }}'; menu = null">{{ $label }}<span class="ml-auto text-accent" x-show="sort === '{{ $k }}'"><x-icon name="check" :size="14" /></span></button></li>
+                        @endforeach
+                        <li class="mt-1 border-t border-line px-2 pt-2 pb-1.5 text-[12px] text-fg-3">Missed tasks stay on top.</li>
+                    </ul>
+                </div>
+            </div>
+            <div data-miss-bar hidden class="flex items-center gap-2 rounded-md border border-danger/40 bg-danger/10 py-1.5 pl-2.5 pr-1.5 text-[12px]" role="status">
+                <x-icon name="calendar-x" :size="14" class="shrink-0 text-danger" />
+                <span data-miss-bar-text class="min-w-0"></span>
+                <button type="button" data-reschedule-all class="btn btn-sm ml-auto shrink-0">Reschedule all</button>
+            </div>
+        </div>
+        <div data-waiting class="flex-1 overflow-y-auto px-2 pb-4">
+            <p data-queue-empty hidden class="px-2 py-3 text-[13px] text-fg-3"></p>
+            <ul data-queue class="flex flex-col gap-1.5">
+                @foreach ($waiting as $t)
+                    <li hidden data-task="{{ $t['id'] }}" data-title="{{ $t['title'] }}" data-minutes="{{ $t['mins'] }}" data-code="{{ $t['project'] }}" data-route="{{ MockData::route($t['project']) }}"
+                        @click="if (!$event.target.closest('button')) panel = {{ $t['id'] }}"
+                        class="group row-hover cursor-grab active:cursor-grabbing select-none flex items-start gap-2 rounded-md border border-line bg-panel px-2.5 py-2 data-[missed=1]:border-danger/50">
+                        <x-icon name="grip-vertical" :size="15" class="mt-0.5 text-fg-3" />
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold text-[13px] truncate">{{ $t['title'] }}</p>
+                            <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-fg-3">
+                                @if ($t['project'])<x-chip :code="$t['project']" />@else<span class="flex items-center gap-1"><x-icon name="lock" :size="12" />Only me</span>@endif
+                                <span class="num">{{ $t['mins'] >= 60 ? intdiv($t['mins'], 60) . 'h' : '' }}{{ $t['mins'] % 60 ? ' ' . $t['mins'] % 60 . 'm' : '' }}</span>
+                                @if ($t['due'])
+                                    @php $hours = (strtotime(MockData::dueAt($t['due'])) - strtotime(MockData::NOW)) / 3600; @endphp
+                                    <span class="flex items-center gap-1 num {{ $hours < 0 ? 'text-danger font-semibold' : ($hours <= 96 ? 'text-warn' : '') }}" title="Due {{ $t['due'] }}"><x-icon name="flag" :size="12" />{{ $t['due'] }}</span>
+                                @endif
+                                <span data-missed-badge hidden class="badge badge-danger"><x-icon name="calendar-x" :size="12" />Missed</span>
+                                <span data-next class="num w-full empty:hidden"></span>
+                            </div>
+                        </div>
+                        <button type="button" data-add class="btn btn-quiet btn-icon btn-sm opacity-60 group-hover:opacity-100 focus-visible:opacity-100" aria-label="Schedule “{{ $t['title'] }}” in the first free slot" title="Schedule in the first free slot"><x-icon name="calendar-plus" :size="15" /></button>
+                    </li>
+                @endforeach
+            </ul>
+            <details data-scheduled-group hidden class="group/sch mt-3">
+                <summary class="flex cursor-pointer list-none select-none items-center gap-2 px-2 py-1.5 text-[13px] font-semibold text-fg-2 hover:text-fg [&::-webkit-details-marker]:hidden">
+                    <x-icon name="chevron-down" :size="14" class="-rotate-90 text-fg-3 transition-transform group-open/sch:rotate-0" />Scheduled<span class="badge num" data-scheduled-count>0</span>
+                </summary>
+                <ul data-scheduled class="mt-1.5 flex flex-col gap-1.5"></ul>
+            </details>
+        </div>
+    </section>
+
+    {{-- Grid --}}
+    <section class="flex-1 min-w-0 flex flex-col min-h-0" aria-label="Schedule">
+        <div class="px-5 pt-4 pb-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line">
+            <div class="shrink-0 flex flex-col gap-1.5">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" data-nav="prev" class="btn btn-quiet btn-icon btn-sm" aria-label="Previous"><x-icon name="chevron-left" :size="16" /></button>
+                    <button type="button" data-nav="next" class="btn btn-quiet btn-icon btn-sm" aria-label="Next"><x-icon name="chevron-right" :size="16" /></button>
+                    <h2 data-range-title class="text-[15px] font-semibold leading-tight min-w-[150px]"></h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1 rounded-md bg-raised p-0.5 text-[12px] w-fit" role="group" aria-label="View">
+                        @foreach (['day' => 'Day', 'week' => 'Week', 'month' => 'Month'] as $k => $label)
+                            <button type="button" data-view="{{ $k }}" aria-pressed="{{ $view === $k ? 'true' : 'false' }}" class="px-2.5 py-0.5 rounded {{ $view === $k ? 'bg-hover font-semibold' : 'text-fg-2 hover:text-fg' }}">{{ $label }}</button>
+                        @endforeach
+                    </div>
+                    <button type="button" data-nav="today" class="btn btn-sm">Today</button>
+                </div>
+            </div>
+
+            <div class="min-w-[220px]">
+                <p class="text-[12px] text-fg-3">Planned / Available <span data-month-hint hidden>(this month)</span></p>
+                <p class="text-[15px] font-semibold num"><span data-planned>0h</span> <span class="text-fg-3 font-normal">/</span> <span data-available>9h</span></p>
+                <div class="mt-1.5 h-1.5 w-full rounded-full bg-raised overflow-hidden"><div data-bar class="h-full rounded-full bg-accent transition-[width] duration-200 data-[state=tight]:bg-warn data-[state=over]:bg-danger" style="width:0%"></div></div>
+            </div>
+
+            <span data-overlap-badge hidden class="badge badge-warn"><x-icon name="triangle-alert" :size="13" /><span data-overlap-text></span></span>
+            <span data-late-badge hidden class="badge badge-danger"><x-icon name="calendar-x" :size="13" /><span data-late-text></span></span>
+            <span data-miss-badge hidden class="badge badge-danger"><x-icon name="calendar-x" :size="13" /><span data-miss-badge-text></span></span>
+            <span data-over-badge hidden class="badge badge-danger"><x-icon name="circle-alert" :size="13" />Over capacity</span>
+
+            <div class="ml-auto flex items-center gap-3">
+                <div class="flex items-center gap-1.5" role="group" aria-label="Highlight a route">
+                    <span class="text-[12px] text-fg-3 mr-0.5">Highlight</span>
+                    @foreach (['WDG' => 1, 'DBL' => 6, 'TT' => 4, 'EXM' => 5] as $code => $r)
+                        <button type="button" data-focus-btn="{{ $r }}" aria-pressed="false" class="chip-route" data-route="{{ $r }}">{{ $code }}</button>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+        {{-- Busy event detail: inline, not a modal --}}
+        <div x-cloak x-show="busy" class="px-5 py-3 border-b border-line bg-panel flex items-center gap-3 panel-slide" :data-route="busy && busy.route">
+            <span class="chip-route" x-text="busy && busy.code"></span>
+            <div class="min-w-0">
+                <p class="font-semibold truncate" x-text="busy && busy.title"></p>
+                <p class="text-[12px] text-fg-3"><span x-text="busy && busy.source"></span> · <span class="num" x-text="busy && busy.when"></span> · Read-only calendar event</p>
+            </div>
+            <div class="ml-auto flex items-center gap-2">
+                {{-- The event becomes a task of mine right away (My tasks, first section), due when the event starts. --}}
+                <template x-if="!converted">
+                    <x-btn size="sm" variant="primary" icon="arrow-up-right" @click="converted = $store.tasks.create({ title: busy.title, due: busy.due, calendar: busy.calendar }).id; $dispatch('app-toast', 'Task added to My tasks')">Convert to task</x-btn>
+                </template>
+                <template x-if="converted">
+                    <button type="button" class="flex items-center gap-1.5 text-ok text-[13px] font-semibold hover:underline underline-offset-2" @click="panel = converted"><x-icon name="circle-check" :size="15" />Added to My tasks. Open it</button>
+                </template>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="busy = null" aria-label="Dismiss"><x-icon name="x" :size="15" /></button>
+            </div>
+        </div>
+
+        {{-- Missed block: what to do with it. Inline, not a modal. Nothing is moved on its own. --}}
+        <div x-cloak x-show="missed" class="px-5 py-3 border-b border-danger/40 bg-danger/10 flex items-center gap-3 panel-slide" :data-route="missed && missed.route" role="status">
+            <span class="chip-route" x-show="missed && missed.code" x-text="missed && missed.code"></span>
+            <div class="min-w-0">
+                <p class="font-semibold truncate" x-text="missed && missed.title"></p>
+                <p class="text-[12px] text-fg-2"><span class="font-semibold text-danger">Missed</span> · planned <span class="num" x-text="missed && missed.when"></span> · not completed</p>
+            </div>
+            <div class="ml-auto flex items-center gap-2">
+                <x-btn size="sm" variant="primary" icon="check" @click="$dispatch('missed-act', { act: 'done', id: missed.taskId }); missed = null">Mark complete</x-btn>
+                <x-btn size="sm" icon="calendar-plus" @click="$dispatch('missed-act', { act: 'again', id: missed.taskId }); missed = null">Reschedule</x-btn>
+                <x-btn size="sm" icon="trash-2" @click="$dispatch('missed-act', { act: 'remove', id: missed.taskId }); missed = null">Remove block</x-btn>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="panel = missed.taskId; missed = null" aria-label="Open details" title="Open details"><x-icon name="panel-right" :size="15" /></button>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="missed = null" aria-label="Dismiss"><x-icon name="x" :size="15" /></button>
+            </div>
+        </div>
+
+        <div data-grid class="flex-1 min-h-0 px-3 pb-3 pt-1"></div>
+    </section>
+
+</div>

@@ -1,0 +1,24 @@
+flowchart TD
+    L["Đăng nhập / Đăng ký"] --> H["Schedule (Ngày | Tuần | Tháng, hàng Due)"]
+    H --> I["Inbox: lọc, sắp xếp"]
+    H --> MT["My tasks: tab List | Board | Calendar | Dashboard | Documents | Page ghim | +, Options"]
+    H --> P["Dự án"]
+    H --> AV["Menu avatar"]
+    AV --> S["Cài đặt"]
+    AV --> S1
+    AV --> LO["Đăng xuất"]
+    P --> P1["Danh sách dự án: tìm, lọc, sắp xếp, gắn sao"]
+    P1 --> P2["Chi tiết dự án: tab List | Board | Timeline | Calendar | Dashboard | Documents | Messages | Page ghim | +, Options, Save view, nút Share"]
+    MT --> PG["Page: editor, Pin to tab"]
+    P2 --> PG
+    S --> S1["Hồ sơ và giờ làm việc"]
+    S --> S2["Nguồn lịch .ics"]
+    S --> S3["Địa chỉ nhận email"]
+    S --> S4["Link xuất lịch"]
+    S --> S5["Notifications: tạm dừng, nhắc theo hạn, email tổng hợp"]
+    H -. Quản trị viên .-> A["Quản trị: Người dùng, Nhật ký"]
+    MT --> DB["Dashboard: bấm số, cột, ô Members → danh sách việc"]
+    P2 --> DB
+    P2 --> MS["Messages: gửi message, trả lời, @mention"]
+    MT --> TD["Panel chi tiết việc (bình luận ở việc dự án)"]
+    P2 --> TD

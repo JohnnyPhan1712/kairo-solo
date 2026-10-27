@@ -1,0 +1,17 @@
+flowchart LR
+    B["Trình duyệt<br/>Blade + Tailwind + Alpine.js<br/>FullCalendar (lưới giờ)"]
+    subgraph SV["Máy chủ ứng dụng"]
+        W["Web server<br/>Nginx/Apache + PHP"] --> L["Ứng dụng Laravel<br/>Route → Controller → Service → Model"]
+        L --> D[("MySQL/MariaDB")]
+        L --> F[["Kho tệp đính kèm<br/>(ổ riêng tư)"]]
+        S["Bộ lập lịch<br/>php artisan schedule:run"] --> L
+    end
+    subgraph EX["Hệ thống ngoài"]
+        ICS["Máy chủ nguồn .ics<br/>(trường, Coursera...)"]
+        M["Dịch vụ email đến<br/>(Mailgun/SendGrid)"]
+        G["Google Calendar<br/>(đăng ký link xuất)"]
+    end
+    B -->|HTTPS| W
+    L -->|"HTTP GET (đồng bộ .ics)"| ICS
+    M -->|"Webhook POST + chữ ký"| L
+    G -->|"HTTP GET /calendar/token.ics"| L

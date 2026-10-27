@@ -1,0 +1,144 @@
+{{-- TIMELINE (plan 2.5, D6, D7): the project's tasks by section. On the left a table (Name, Assignee, Dates, Blocked by)
+     that folds down to the names; on the right a bar from the start date to the due date (a diamond on the due day of a
+     milestone) and an arrow from each task to the ones that wait for it, red when one starts before it is due. Drag a bar
+     to move it, its ends to change a date, the dot after it onto a task that should wait for it; hover an arrow to remove
+     it. One scroll box: the table sticks to the left, the dates to the top. Sits inside taskView (tasks.js, "Timeline"). --}}
+<div x-show="type === 'timeline'" x-ref="tl" class="relative min-h-0 min-w-0 flex-1 overflow-auto select-none" :data-route="$store.tasks.route(code)"
+     @dragover.prevent @drop.prevent="tlDrop($event)">
+    <div class="relative" :style="'width:' + (tlLeft + tlWidth) + 'px'">
+        {{-- Header: the column names; months over days or weeks (years over months when zoomed out) --}}
+        <div class="sticky top-0 z-30 flex h-[3.25rem] border-b border-line bg-bg">
+            <div data-tl-left class="sticky left-0 z-10 flex shrink-0 items-end border-r border-line bg-bg pb-1.5 text-[12px] text-fg-3" :style="'width:' + tlLeft + 'px'">
+                <span class="min-w-0 flex-1 pl-6">Name</span>
+                <span x-show="!tlNarrow" class="flex shrink-0">
+                    <span class="grid w-10 place-items-center" title="Assignee"><x-icon name="user" :size="14" /><span class="sr-only">Assignee</span></span>
+                    <span class="w-32 px-2">Dates</span>
+                    <span class="w-40 px-2">Blocked by</span>
+                </span>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm absolute top-1 right-1" @click="tlNarrow = !tlNarrow" :aria-pressed="tlNarrow" :aria-label="tlNarrow ? 'Show every column' : 'Show only the names'" :title="tlNarrow ? 'Show every column' : 'Show only the names'">
+                    <span x-show="!tlNarrow"><x-icon name="panel-left-close" :size="15" /></span><span x-show="tlNarrow" x-cloak><x-icon name="panel-left-open" :size="15" /></span>
+                </button>
+            </div>
+            <div class="relative shrink-0 text-[12px]" :style="'width:' + tlWidth + 'px'" aria-hidden="true">
+                {{-- The month (or year) name sticks to the left edge while any of it is in view --}}
+                <template x-for="r in tlHead.top" :key="'t' + r.k">
+                    <div class="absolute top-0 h-6 border-l border-line pt-1 font-semibold text-fg-2" :style="'left:' + r.x + 'px; width:' + r.w + 'px'">
+                        <span class="sticky px-2 whitespace-nowrap" :style="'left:' + tlLeft + 'px'" x-text="r.label"></span>
+                    </div>
+                </template>
+                <template x-for="r in tlHead.bottom" :key="'b' + r.k">
+                    <div class="absolute bottom-0 h-7 truncate border-l border-line px-1.5 pt-1.5 num" :class="r.off ? 'text-fg-3/60' : 'text-fg-3'" :style="'left:' + r.x + 'px; width:' + r.w + 'px'" x-text="r.label"></div>
+                </template>
+                <span class="absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent" :style="'left:' + tlNowX + 'px'"></span>
+            </div>
+        </div>
+
+        <div class="relative" x-ref="tlBody">
+            {{-- Chart background: weekends, a line per day, week or month, and now --}}
+            <div class="pointer-events-none absolute inset-y-0" :style="'left:' + tlLeft + 'px; width:' + tlWidth + 'px'" aria-hidden="true">
+                <template x-for="x in tlWeekends" :key="x">
+                    <div class="absolute inset-y-0 bg-raised/35" :style="'left:' + x + 'px; width:' + 2 * dayW + 'px'"></div>
+                </template>
+                <template x-for="r in tlHead.bottom" :key="'l' + r.k">
+                    <div class="absolute inset-y-0 w-px bg-line/50" :style="'left:' + r.x + 'px'"></div>
+                </template>
+                <div class="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-accent/70" :style="'left:' + tlNowX + 'px'"></div>
+            </div>
+
+            {{-- Arrows, under the bars: one svg each (x-for cannot sit inside an svg). The arrow under the pointer thickens;
+                 a click removes that link (plan 2.5). --}}
+            <div x-ref="tlChart" class="pointer-events-none absolute inset-y-0" :style="'left:' + tlLeft + 'px; width:' + tlWidth + 'px'">
+                <template x-for="a in tlArrows" :key="a.key">
+                    <svg class="tl-dep absolute inset-0 size-full overflow-visible" :class="a.bad && 'is-bad'" aria-hidden="true">
+                        <path class="tl-line" :d="a.d"></path>
+                        <path class="tl-head" :d="a.head"></path>
+                        <path class="tl-hit" :d="a.d" @click="$store.tasks.removeDep(a.t, a.b); $dispatch('app-toast', '“' + a.t.title + '” no longer waits for “' + a.b.title + '”')">
+                            <title x-text="'“' + a.t.title + '” waits for “' + a.b.title + '”' + (a.bad ? ' but starts before it is due' : '') + '. Click to remove'"></title>
+                        </path>
+                    </svg>
+                </template>
+            </div>
+
+            <template x-for="r in tlRows" :key="r.key">
+                <div class="flex" :class="r.kind === 'group' ? 'h-10' : 'h-9'">
+                    <div data-tl-left class="sticky left-0 z-20 flex shrink-0 items-center border-r border-line bg-bg text-[13px]" :class="r.kind !== 'group' && 'border-b'" :style="'width:' + tlLeft + 'px'">
+                        {{-- Group (a section by default): the arrow folds its tasks away, a section's name renames in place, like the List --}}
+                        <template x-if="r.kind === 'group'">
+                            <div class="flex min-w-0 flex-1 items-center gap-1 pl-2 pr-3 pt-1">
+                                <button type="button" class="grid size-6 shrink-0 place-items-center rounded hover:bg-hover" @click="toggle('collapsed', r.g.key)" :aria-expanded="!collapsed.includes(r.g.key)" :aria-label="'Toggle ' + r.g.label">
+                                    <x-icon name="chevron-down" :size="14" class="text-fg-3 transition-transform" x-bind:class="collapsed.includes(r.g.key) && '-rotate-90'" />
+                                </button>
+                                <span x-show="r.g.color && !bySection" class="dot-route" :data-route="r.g.color"></span>
+                                <span x-show="renaming !== r.g.key" class="truncate rounded px-1 text-[14px] font-semibold" :class="bySection && 'cursor-text hover:bg-hover'" x-text="r.g.label" @click="bySection ? startRename(sections.find(s => s.id === r.g.key)) : toggle('collapsed', r.g.key)" :title="bySection ? 'Click to rename' : null"></span>
+                                <input data-rename-input x-show="renaming === r.g.key" x-cloak x-model="draft" @keydown.enter.prevent="rename()" @keydown.escape.stop="renaming = null; draft = ''" @blur="rename()" class="input h-7 min-w-0 flex-1" aria-label="Section name">
+                                <span class="text-[12px] text-fg-3 num" x-text="r.g.tasks.length"></span>
+                            </div>
+                        </template>
+                        {{-- Task: name (opens the details), assignee, dates, what it waits for --}}
+                        <template x-if="r.kind === 'task'">
+                            <div class="flex h-full min-w-0 flex-1 items-center">
+                                <div class="flex min-w-0 flex-1 items-center gap-2 pl-6 pr-2">
+                                    <x-task-check task="r.t" />
+                                    <button type="button" class="min-w-0 truncate text-left hover:underline" :class="r.t.status === 'done' && 'text-fg-3 line-through'" @click="panel = r.t.id" x-text="r.t.title"></button>
+                                </div>
+                                <template x-if="!tlNarrow">
+                                    <div class="flex h-full shrink-0 items-center">
+                                        <span class="grid w-10 place-items-center"><x-avatar-js expr="r.t.assignee" :size="22" x-show="r.t.assignee" /></span>
+                                        <button type="button" class="h-full w-32 truncate px-2 text-left text-[12px] num hover:bg-hover" :class="$store.tasks.isOverdue(r.t) ? 'text-danger' : 'text-fg-2'" @click="panel = r.t.id" :aria-label="'Dates of ' + r.t.title + ': ' + ($store.tasks.fmtSpan(r.t) || 'none')" x-text="$store.tasks.fmtSpan(r.t)"></button>
+                                        <x-dep-chips list="$store.tasks.blockers(r.t)" bad="$store.tasks.conflict(r.t, b)" class="w-40 px-1.5" />
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                        {{-- "Add task" at the end of each section --}}
+                        <template x-if="r.kind === 'add'">
+                            <div class="flex min-w-0 flex-1 items-center pl-12">
+                                <button type="button" x-show="adding !== r.g.key" class="h-9 w-full text-left text-fg-3 hover:text-fg-2" @click="startAdd(r.g.key)">Add task</button>
+                                <input x-show="adding === r.g.key" x-cloak data-add-input x-model="draft" @keydown.enter.prevent="addTask()" @keydown.escape.stop="adding = null; draft = ''" @blur="addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="pointer-events-none relative shrink-0" :style="'width:' + tlWidth + 'px'">
+                        {{-- A bar: drag it to move both dates, its ends to change one; the dot after it links a task that waits for it --}}
+                        <template x-if="r.kind === 'task' && !r.t.milestone && tlBar(r.t)">
+                            <button type="button" :data-bar="r.t.id" class="tl-bar group/bar pointer-events-auto absolute top-1.5 flex h-6 items-center rounded-md px-2 text-left text-[12px] font-medium"
+                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging']"
+                                    :style="'left:' + tlBar(r.t).x + 'px; width:' + tlBar(r.t).w + 'px'"
+                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen(r.t)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + '. Open details'">
+                                <span x-show="tlBar(r.t).w >= 72" class="pointer-events-none truncate" x-text="r.t.title"></span>
+                                <span class="tl-edge left-0" @pointerdown.stop="tlDown($event, r.t, 'start')" title="Drag to change the start date"></span>
+                                <span class="tl-edge right-0" @pointerdown.stop="tlDown($event, r.t, 'end')" title="Drag to change the due date"></span>
+                                <span class="tl-dot -right-4 opacity-0 group-hover/bar:opacity-100" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this one"></span>
+                            </button>
+                        </template>
+                        {{-- A milestone: a diamond on its due day; it only moves --}}
+                        <template x-if="r.kind === 'task' && r.t.milestone && tlBar(r.t)">
+                            <button type="button" :data-bar="r.t.id" class="tl-ms group/bar pointer-events-auto absolute top-[9px] size-[18px]"
+                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging']"
+                                    :style="'left:' + (tlBar(r.t).x - 9) + 'px'"
+                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen(r.t)" :aria-label="'Milestone ' + r.t.title + ', ' + $store.tasks.fmtDue(r.t.due) + '. Open details'">
+                                <span class="tl-ms-shape"></span>
+                                <span class="tl-dot left-[22px] opacity-0 group-hover/bar:opacity-100" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this milestone"></span>
+                                <span class="pointer-events-none absolute top-1/2 left-9 -translate-y-1/2 whitespace-nowrap text-[12px] font-medium" :class="r.t.status === 'done' && 'text-fg-3 line-through'" x-text="r.t.title"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </template>
+
+            {{-- "Add section" under the last group, like Asana (only when grouped by section); the new one goes last --}}
+            <div x-show="bySection" class="flex h-12">
+                <div data-tl-left class="sticky left-0 z-20 flex shrink-0 items-center border-r border-line bg-bg pl-3" :style="'width:' + tlLeft + 'px'">
+                    <button type="button" x-show="!newSection" class="flex items-center gap-2 text-[14px] font-semibold text-fg-3 hover:text-fg-2" @click="startSection(sections[sections.length - 1].id)"><x-icon name="plus" :size="15" />Add section</button>
+                    <input x-show="newSection" x-cloak data-section-input x-model="draft" @keydown.enter.prevent="addSection()" @keydown.escape.stop="newSection = null; draft = ''" @blur="addSection()" placeholder="Section name, press Enter" aria-label="New section name" class="input mr-3">
+                </div>
+            </div>
+
+            {{-- The link being drawn, over the bars --}}
+            <svg x-show="tlLink" class="pointer-events-none absolute inset-y-0 z-10 h-full overflow-visible" :style="'left:' + tlLeft + 'px; width:' + tlWidth + 'px'" aria-hidden="true">
+                <line class="tl-temp" :x1="tlLink && tlLink.x1" :y1="tlLink && tlLink.y1" :x2="tlLink && tlLink.x2" :y2="tlLink && tlLink.y2"></line>
+            </svg>
+        </div>
+    </div>
+</div>

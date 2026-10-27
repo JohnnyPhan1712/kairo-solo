@@ -1,0 +1,8 @@
+# Mục lục ghi chú
+
+Mỗi chủ đề một file trong thư mục này. Thêm một dòng vào bảng khi tạo ghi chú mới.
+
+| File | Chủ đề | Cập nhật |
+|------|--------|----------|
+| [ke-hoach-tong-the.md](ke-hoach-tong-the.md) | Kế hoạch 7 giai đoạn (bản 2): sao chép, chốt sản phẩm, thiết kế gồm audit, code, triển khai, AI, báo cáo; cách dùng subagent/session | 2026-10-27 |
+| [ra-soat-san-pham.md](ra-soat-san-pham.md) | Rà soát sản phẩm: người dùng, định vị, kinh doanh, giữ/bỏ/làm gọn/sửa từng tính năng (bản 2: giả định làm đủ phạm vi), thiết kế audit trail, mâu thuẫn tài liệu | 2026-10-27 |

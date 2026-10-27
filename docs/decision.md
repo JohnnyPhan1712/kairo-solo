@@ -1,0 +1,31 @@
+# Quyết định đã chốt
+
+Mỗi dòng là một quyết định. Chỉ thêm khi đã chốt, không ghi ý định chưa chắc. Quyết định bị thay thế thì giữ lại và ghi "Thay bởi" ở cột cuối.
+
+| Ngày | Quyết định | Lý do | Phương án đã loại | Ghi chú |
+|------|------------|-------|-------------------|---------|
+| 2026-10-27 | Làm đủ phạm vi thiết kế của nhóm, chỉ cắt cái thật sự không cần hoặc chưa hay | Mục tiêu là sản phẩm có người dùng thật; giả định 4 tuần làm kịp | Rút gọn mạnh thành MVP (bỏ Documents, Timeline, Messages...) | `notes/ra-soat-san-pham.md` |
+| 2026-10-27 | Giữ tab Messages của dự án | Trên Zalo tin chủ đề bị trôi giữa chat đùa; Messages giữ chủ đề riêng, trả lời bên dưới, truy vết được nhờ audit trail | Bỏ Messages, dùng Zalo + ghim Page | Người dùng góp ý |
+| 2026-10-27 | Giữ kéo chấm nối phụ thuộc trên Timeline, ô Blocked by trong panel làm cách thay thế | Kéo nối là cách người dùng thật dùng; đề bài cần cách thay thế cho kéo thả | Chỉ thêm phụ thuộc trong panel | |
+| 2026-10-27 | Page không sửa đồng thời theo thời gian thực; chỉ cảnh báo "X đang sửa" + khôi phục bằng audit trail | Realtime khó và không cần | Sửa đồng thời kiểu Google Docs | |
+| 2026-10-27 | Việc được giao vẫn hiện trên bảng dự án với nhãn "Chờ nhận" (sửa BR03) | Tránh việc "biến mất" với trưởng nhóm, việc treo không ai thấy | Ẩn việc tới khi người nhận xác nhận | |
+| 2026-10-27 | Mời thành viên bằng email bất kỳ hoặc link mời (bảng `project_invitations`) | Bạn cùng nhóm chưa có tài khoản vẫn vào được; đường lan truyền chính | Chỉ mời tài khoản đã có | |
+| 2026-10-27 | Thêm hướng dẫn lần đầu 3 bước: giờ làm việc → link `.ics` → xếp việc đầu tiên | Người mới không thấy app trống, kích hoạt nhanh | Không có hướng dẫn | |
+| 2026-10-27 | Bỏ chế độ Tháng của Schedule | Trùng mục đích với tab Calendar (tháng) | Giữ Ngày/Tuần/Tháng | |
+| 2026-10-27 | View: bỏ Make a copy, Save as a new tab, đổi icon tab; giữ Save view, Revert | Nhóm nhỏ không quản lý nhiều phiên bản view; Revert cần để bỏ thay đổi tạm | Giữ đủ menu view | |
+| 2026-10-27 | Thông báo: giữ 4 mốc nhắc + chỉ gửi trong giờ làm việc; email buổi sáng "Hôm nay của bạn"; @mention/trả lời gom tối đa 2 giờ một lần; bỏ Pause và ô chọn nhịp | Ít cài đặt mà vẫn đủ báo, khớp câu hỏi "hôm nay có gì" | Digest chọn nhịp 1/2/4 giờ/ngày + Pause | |
+| 2026-10-27 | Giao diện tiếng Anh | Giữ như PRODUCT.md của nhóm | Tiếng Việt | |
+| 2026-10-27 | Trạng thái việc theo chương 2: `inbox`, `todo`, `done` + section | Chương 2 chi tiết và mới hơn; sửa README, PRODUCT.md cho khớp | 5 trạng thái `todo → in_progress → review → done` | |
+| 2026-10-27 | Nguồn `.ics` từ Moodle là cửa vào chính của người dùng | Đã kiểm tra: Moodle của trường xuất được link `.ics` | — | |
+| 2026-10-27 | Không phỏng vấn người dùng trước khi chốt thiết kế | Người dùng quyết định | Phỏng vấn 5–10 bạn | Kiểm chứng bằng dùng thật ở giai đoạn 5 |
+| 2026-10-27 | Giai đoạn 1 tách đôi: dựng xong `docs/` trước, rồi mới chép code | Tài liệu là nền để đối chiếu khi chép và thiết kế | Chép code và docs cùng lúc | |
+| 2026-10-27 | Thêm Import CSV (có xem trước, hoàn tác cả lô), Export CSV (theo bộ lọc, có bảng Đóng góp), Mẫu dự án "Đồ án môn học" | Giúp chuyển từ Google Sheet sang nhanh, dữ liệu lấy ra được, người mới có khung sẵn | Việc lặp lại, import Trello/Asana, tự tạo mẫu | `notes/ra-soat-san-pham.md` mục 4.5 |
+| 2026-10-27 | Dùng MySQL ngay từ đầu (database `kairo_solo`) | Đúng CSDL đích của đề bài và bản online; tránh lệch hành vi SQLite/MySQL (JSON, CHECK, chỉ mục) | SQLite khi phát triển | |
+| 2026-10-27 | Chỉ git local trước, chưa tạo repo GitHub | Người dùng chọn phương án mặc định | Tạo repo GitHub private ngay | Tạo repo khi người dùng yêu cầu |
+| 2026-10-27 | Không chép `docs/giao-viec/` của nhóm | Là phân công nội bộ của nhóm, không dùng cho bản này | Chép sang | |
+| 2026-10-27 | Thiết kế (gồm audit trail) phải duyệt xong mới code; báo cáo viết `.md` dần, Word làm cuối | Tránh làm lại khi đã code | Code song song với thiết kế | `notes/ke-hoach-tong-the.md` |
+| 2026-10-27 | `docs/reports/`: file Word là bản làm việc thật (sửa thẳng vào), mỗi phần trong Word một file `.md` tiền tố số; không dùng `_mapping.md`, `template/` | Tên file đã thể hiện thứ tự, mapping thừa | Word làm khung tham khảo + file mapping | Người dùng góp ý |
+| 2026-10-27 | Đề bài để ở `docs/project_requrement.md` (ngoài `reports/`) | Không phải một phần của Word | Để trong `reports/` | Người dùng tự chuyển |
+| 2026-10-27 | Bỏ sơ đồ activity và sequence của nhóm (Hình 2.5, 2.7) | Vẽ sai yêu cầu; người dùng sẽ hướng dẫn vẽ lại | Giữ sơ đồ cũ | |
+| 2026-10-27 | Chú thích bảng/hình trong `.md` đánh số theo thứ tự xuất hiện | Word tự đánh số; bảng bổ sung (ngoài khung) làm lệch số so với danh mục mẫu | Ép theo số của danh mục mẫu | Hình khớp đúng danh mục Word |
+| 2026-10-27 | Chạy test bằng `php -d extension=pdo_sqlite vendor/bin/phpunit` | Test dùng SQLite trong bộ nhớ nhưng `C:\php\php.ini` chưa bật `pdo_sqlite`; không sửa php.ini chung của máy khi chưa hỏi | Sửa php.ini; đổi test sang MySQL | |

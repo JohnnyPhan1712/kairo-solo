@@ -1,0 +1,125 @@
+@props(['title' => 'Kairo', 'active' => null, 'panel' => null])
+{{-- The real app's frame (sidebar, top bar), copied from the mockup's components/shell.blade.php without MockData.
+     Shared file, owner: Phát. The parts that belong to a module are @include'd from that module's views folder, so
+     their owners edit their own file and never this one. Use: <x-app-shell title="Inbox" active="inbox">...</x-app-shell> --}}
+@php
+    $u = auth()->user();
+    $cur = fn (string $key) => $active === $key ? 'page' : 'false';
+@endphp
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" class="h-full">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ $title }} · {{ config('app.name', 'Kairo') }}</title>
+    {{-- Sidebar collapsed to icons (remembered per browser); set before the first paint so it does not jump. --}}
+    <script>try { if (localStorage.getItem('kairo.mini') === '1') document.documentElement.dataset.mini = '' } catch {}</script>
+    @vite(['resources/css/app.css', 'resources/js/kairo.js'])
+</head>
+<body class="h-full overflow-hidden bg-bg text-fg" x-data="{ panel: null, drawer: false, toast: null, timer: null }"
+      @keydown.escape.window="panel = null; drawer = false"
+      @app-toast.window="toast = $event.detail; clearTimeout(timer); timer = setTimeout(() => toast = null, 2600)">
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">Skip to content</a>
+{{-- Icons picked from Alpine state (tab icons, field types, columns) for <x-icon-js>. --}}
+<svg xmlns="http://www.w3.org/2000/svg" style="position: absolute; width: 0; height: 0; overflow: hidden" aria-hidden="true">
+    @foreach (['list', 'columns-3', 'calendar', 'chart-gantt', 'info', 'layout-dashboard', 'message-square', 'paperclip', 'file-text', 'star', 'flag', 'target', 'book-open', 'graduation-cap',
+        'circle-chevron-down', 'square-check', 'hash', 'type', 'user', 'calendar-clock', 'eye', 'clock', 'pencil', 'circle-check', 'circle', 'calendar-range', 'folder-kanban',
+        'diamond', 'hourglass', 'circle-minus', 'image', 'file', 'link', 'notebook-pen', 'folder', 'users', 'heading-1', 'heading-2', 'heading-3', 'list-ordered',
+        'list-todo', 'table', 'separator-horizontal', 'text-quote', 'square-code'] as $i)
+        <symbol id="i-{{ $i }}" viewBox="0 0 24 24">{!! preg_match('/<svg[^>]*>(.*)<\/svg>/s', file_get_contents(resource_path("svg/icons/$i.svg")), $m) ? $m[1] : '' !!}</symbol>
+    @endforeach
+</svg>
+<div class="flex h-full">
+    <aside class="rail shrink-0 bg-rail border-r border-line flex flex-col" aria-label="Primary">
+        <div class="flex items-center h-12 px-2 border-b border-line">
+            <a href="{{ url('/schedule') }}" class="mini-hide flex items-center gap-2.5 px-2">
+                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="13" height="5" rx="1.5" fill="var(--r1)"/><rect x="2" y="10" width="20" height="5" rx="1.5" fill="var(--accent)"/><rect x="8" y="17" width="14" height="4" rx="1.5" fill="var(--r4)"/></svg>
+                <span class="font-bold tracking-tight text-[15px]">{{ config('app.name', 'Kairo') }}</span>
+            </a>
+            <button type="button" class="rail-toggle btn btn-quiet btn-icon ml-auto" x-data="{ mini: document.documentElement.hasAttribute('data-mini') }"
+                    @click="mini = !mini; document.documentElement.toggleAttribute('data-mini', mini); try { localStorage.setItem('kairo.mini', mini ? '1' : '0') } catch {}"
+                    :aria-label="mini ? 'Expand sidebar' : 'Collapse sidebar'" :title="mini ? 'Expand sidebar' : 'Collapse sidebar'" :aria-expanded="!mini">
+                <x-icon name="panel-left-close" :size="18" class="mini-hide" /><x-icon name="panel-left-open" :size="18" class="mini-only" />
+            </button>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto overflow-x-hidden px-2 py-3 flex flex-col gap-5">
+            <ul class="flex flex-col gap-0.5">
+                <li><a class="nav-item" href="{{ url('/inbox') }}" aria-current="{{ $cur('inbox') }}" title="Inbox"><x-icon name="inbox" :size="17" /><span class="nav-label">Inbox</span>@include('tasks.partials.inbox-count')</a></li>
+                <li><a class="nav-item" href="{{ url('/my-tasks') }}" aria-current="{{ $cur('my-tasks') }}" title="My tasks"><x-icon name="list-checks" :size="17" /><span class="nav-label">My tasks</span></a></li>
+                <li><a class="nav-item" href="{{ url('/schedule') }}" aria-current="{{ $cur('schedule') }}" title="Schedule"><x-icon name="calendar-days" :size="17" /><span class="nav-label">Schedule</span></a></li>
+                <li><a class="nav-item" href="{{ url('/projects') }}" aria-current="{{ $cur('projects') }}" title="Projects"><x-icon name="folder-kanban" :size="17" /><span class="nav-label">Projects</span></a></li>
+            </ul>
+
+            @include('projects.partials.starred')
+
+            {{-- Phát: show this only to administrators once users have that flag (UC34). --}}
+            @if ($u?->is_admin)
+                <div>
+                    <p class="mini-hide px-2.5 pb-1.5 text-[11px] font-bold tracking-wider uppercase text-fg-3">Admin</p>
+                    <ul class="flex flex-col gap-0.5">
+                        <li><a class="nav-item" href="{{ url('/admin/users') }}" aria-current="{{ $cur('admin-users') }}" title="Users"><x-icon name="shield" :size="17" /><span class="nav-label">Users</span></a></li>
+                        <li><a class="nav-item" href="{{ url('/admin/audit-logs') }}" aria-current="{{ $cur('audit') }}" title="Audit log"><x-icon name="history" :size="17" /><span class="nav-label">Audit log</span></a></li>
+                    </ul>
+                </div>
+            @endif
+        </nav>
+
+        {{-- Account menu like Asana's: the avatar opens Profile, Settings and Log out. --}}
+        <x-popover class="border-t border-line p-2" panel-class="w-64 p-1">
+            <x-slot:trigger>
+                <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-1.5 h-11 text-left hover:bg-hover" :class="'{{ $active }}' === 'settings' && 'bg-hover'"
+                        @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Account menu" title="{{ $u?->name }}">
+                    <x-avatar :name="$u?->name ?? ''" :size="28" />
+                    <span class="mini-hide min-w-0 leading-tight">
+                        <span class="block truncate font-semibold text-[13px]">{{ $u?->name }}</span>
+                        <span class="block truncate text-[12px] text-fg-3">{{ $u?->email }}</span>
+                    </span>
+                    <x-icon name="chevron-down" :size="15" class="mini-hide ml-auto shrink-0 text-fg-3" />
+                </button>
+            </x-slot:trigger>
+            <div class="flex items-center gap-3 px-2.5 py-3 border-b border-line mb-1">
+                <x-avatar :name="$u?->name ?? ''" :size="40" />
+                <div class="min-w-0 leading-tight">
+                    <p class="truncate font-semibold">{{ $u?->name }}</p>
+                    <p class="truncate text-[12px] text-fg-3">{{ $u?->email }}</p>
+                </div>
+            </div>
+            <ul role="menu" aria-label="Account">
+                <li><a role="menuitem" class="nav-item" href="{{ url('/profile') }}"><x-icon name="user" :size="17" />Profile</a></li>
+                <li><a role="menuitem" class="nav-item" href="{{ url('/calendar-sources') }}"><x-icon name="settings" :size="17" />Settings</a></li>
+                <li class="mt-1 pt-1 border-t border-line">
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" role="menuitem" class="nav-item w-full"><x-icon name="log-out" :size="17" />Log out</button>
+                    </form>
+                </li>
+            </ul>
+        </x-popover>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+        <header class="h-12 shrink-0 flex items-center gap-3 px-6 border-b border-line bg-bg">
+            <button type="button" class="flex items-center gap-2 h-8 w-[340px] max-w-full px-2.5 rounded-md border border-line bg-panel text-fg-3 text-[13px] hover:border-line-strong">
+                <x-icon name="search" :size="15" /><span>Search tasks, projects, events</span><span class="ml-auto badge">Ctrl K</span>
+            </button>
+            <div class="ml-auto flex items-center gap-1" role="toolbar" aria-label="Quick actions">
+                @include('planner.partials.now-bar')
+                @include('calendars.partials.top-bar')
+            </div>
+        </header>
+        <main id="main" class="flex-1 min-h-0 overflow-auto">
+            {{ $slot }}
+        </main>
+    </div>
+
+    {{-- The task detail panel of the page (Quân), passed as <x-slot:panel>. --}}
+    {{ $panel }}
+    @include('calendars.partials.drawer')
+</div>
+<div x-cloak x-show="toast" x-transition.opacity.duration.200ms class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2 rounded-md border border-line-strong bg-raised px-3.5 py-2 text-[13px] shadow-[0_10px_28px_-8px_oklch(0_0_0/0.7)]" role="status">
+    <x-icon name="circle-check" :size="15" class="text-ok" /><span x-text="toast"></span>
+</div>
+</body>
+</html>

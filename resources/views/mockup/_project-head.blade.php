@@ -1,0 +1,14 @@
+{{-- Project header. Sits inside x-data="taskView(...)" (see _project-page); the tabs come next, from _task-view. --}}
+<div data-route="1" class="shrink-0" x-data="{ share: false }" @keydown.escape.window="share = false" @open-share.window="share = true">
+    <div class="flex items-end justify-between gap-4 px-6 pt-5">
+        <div class="min-w-0">
+            <p class="text-[12px] text-fg-3"><a href="{{ url('/mockup/projects') }}" class="hover:text-fg-2 hover:underline underline-offset-2">Projects</a> / Web Dev Group Project</p>
+            <h1 class="mt-1 flex items-center gap-2.5 text-xl font-semibold tracking-tight"><x-chip code="WDG" />Web Dev Group Project</h1>
+        </div>
+        <div class="flex items-center gap-2">
+            <div class="flex -space-x-1.5">@foreach (collect(\App\Support\MockData::members())->pluck('name') as $m)<x-avatar :name="$m" :size="26" class="ring-2 ring-bg" />@endforeach</div>
+            <button type="button" class="btn btn-primary" @click="share = true"><x-icon name="user-plus" :size="16" />Share</button>
+        </div>
+    </div>
+    <x-share-dialog name="Web Dev Group Project" />
+</div>
