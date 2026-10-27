@@ -1,6 +1,6 @@
 # Đặc tả use case
 
-Cập nhật: 2026-10-27 · Trạng thái: **bản nháp, chờ duyệt** (giai đoạn 3 bước 2b)
+Cập nhật: 2026-10-27 · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) chờ duyệt
 
 Nguồn: chương 2 (`docs/reports/08_chuong_2_yeu_cau_thiet_ke.md`) gồm Bảng 2.3 (quyền), 2.4 (US), 2.5 (UC), 2.7 (FR), 2.9 (BR), 2.16 (route), 2.17 (màn hình). Khi đặc tả và chương 2 lệch nhau, **chương 2 đúng**; sửa đặc tả cho khớp.
 
@@ -374,13 +374,13 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 1a. Invite link: Chủ dự án bật link cho một vai trò, bấm Copy link; tắt link hoặc tạo lại link thì link cũ ngừng hoạt động.
   - 3a. Thu hồi: bấm Revoke ở một lời mời đang chờ; link trong email không dùng được nữa.
   - 1b. Đổi vai trò của một thành viên giữa Biên tập và Chỉ xem.
-  - 1c. Gỡ thành viên: xác nhận; người đó mất quyền vào dự án ngay (việc đang giao cho họ xử lý theo điểm cần chốt số 1).
+  - 1c. Gỡ thành viên: xác nhận; người đó mất quyền vào dự án ngay; việc đang giao cho họ về chưa giao, khối giờ chưa bắt đầu của họ cho các việc đó bị xóa (BR12).
 - **Ngoại lệ:**
   - 2a. Email sai định dạng: báo lỗi ở email đó, các email khác vẫn mời.
   - 1d. Gỡ hoặc hạ vai trò Chủ dự án duy nhất: không cho (BR12).
   - 2b. Gửi email lỗi: lời mời vẫn được tạo, báo không gửi được và gợi ý gửi link trực tiếp.
 - **Hậu điều kiện:** Có lời mời chờ, link đang bật, hoặc thành viên đã đổi vai trò, đã bị gỡ.
-- **Liên quan:** US13; FR18; BR12, BR32. **Màn hình:** Hộp Share (thêm invite link, Pending invitations).
+- **Liên quan:** US13; FR18; BR12, BR32, BR39. **Màn hình:** Hộp Share (thêm invite link, Pending invitations).
 
 ### UC17. Tìm, lọc, sắp xếp danh sách dự án; gắn sao
 
@@ -560,13 +560,13 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   4. Hệ thống trả về khối kèm cảnh báo nếu chồng sự kiện bận hoặc khối khác (BR18), hoặc kết thúc sau hạn (BR19); khối vẫn được lưu.
   5. Việc chuyển sang nhóm Scheduled của Waiting; "đã xếp" cập nhật (BR20).
 - **Luồng thay thế:**
-  - 1a. Không dùng chuột: bấm "Xếp vào ô trống đầu tiên" ở dòng Waiting; hệ thống tìm ô trống 60 phút đầu tiên từ bây giờ, trong giờ làm việc, bỏ ngày nghỉ, không chồng sự kiện hay khối khác (FR25).
+  - 1a. Không dùng chuột: bấm "Xếp vào ô trống đầu tiên" ở dòng Waiting; hệ thống tìm ô trống 60 phút đầu tiên theo BR17 (từ bây giờ, trong giờ làm việc, không chồng sự kiện hay khối khác, tối đa 14 ngày tới).
   - 1b. Kéo chip ở hàng Due vào lưới: tạo khối như trên, chip ở lại ngày cũ; chip của mốc không tạo khối (BR07).
   - 1c. Thả việc từ Waiting vào hàng Due: đặt hạn là ngày đó, không tạo khối (US18).
   - 1d. Việc đã có khối: thêm một khối nữa (một việc nhiều khối, BR17).
 - **Ngoại lệ:**
   - 2a. Việc đã `done`, giờ không hợp lệ, không đủ quyền: từ chối, khối bị trả về chỗ cũ, báo lỗi.
-  - 1e. Không còn ô trống trong 14 ngày tới (nút "Xếp vào ô trống đầu tiên"): báo không tìm được ô, gợi ý kéo tay.
+  - 1e. Không còn ô trống trong 14 ngày tới (nút "Xếp vào ô trống đầu tiên"): báo không tìm được ô, gợi ý kéo tay (BR17).
 - **Hậu điều kiện:** Việc có thêm một khối giờ.
 - **Liên quan:** US18, US19; FR24, FR25, FR26; BR07, BR17, BR18, BR19, BR20. **Màn hình:** Schedule.
 
@@ -870,7 +870,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng thay thế:**
   - 2a. Unlock: tài khoản đăng nhập lại được.
 - **Ngoại lệ:**
-  - 2b. Tự khóa chính mình: không cho (điểm cần chốt số 3).
+  - 2b. Tự khóa chính mình hoặc khóa quản trị viên cuối cùng còn hoạt động: không cho (BR31).
   - 1a. Người không phải quản trị viên mở trang: 403 (middleware quản trị).
 - **Hậu điều kiện:** Tài khoản bị khóa không đăng nhập được, không nhận email, webhook email không tạo việc, link xuất lịch trả 404 (BR31).
 - **Liên quan:** US29; FR34; BR31, BR36. **Màn hình:** Quản trị: Người dùng.
@@ -891,9 +891,9 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 
 ---
 
-## Điểm cần chốt
+## Điểm đã chốt khi đặc tả
 
-Đặc tả lộ ra vài chỗ chương 2 chưa nói. Đề xuất dưới đây đã ghi vào đặc tả; bạn đồng ý thì mình đưa vào BR của chương 2.
+Đặc tả lộ ra vài chỗ chương 2 chưa nói. Đã duyệt theo đề xuất (2026-10-27) và đưa vào BR12, BR17, BR31, BR37 của chương 2.
 
 | # | Chỗ thiếu | Đề xuất | UC |
 |---|---|---|---|
@@ -904,4 +904,80 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 
 ## Chọn sơ đồ (bước 2c)
 
-Điền ở bước 2c.
+### Tiêu chí
+
+| Vẽ | Khi nào | Câu hỏi sơ đồ trả lời |
+|---|---|---|
+| **Activity** | UC có quy trình nghiệp vụ: rẽ nhánh theo BR, vòng lặp, chuyển giao giữa người và hệ thống hoặc giữa nhiều người | Chuyện gì xảy ra, theo điều kiện nào |
+| **Sequence** | Điểm chính nằm ở thứ tự gọi giữa các lớp hoặc dịch vụ ngoài: quyền ở máy chủ, giao dịch, chống trùng, chữ ký, token, cache | Ai gọi ai, theo thứ tự nào |
+| **Cả hai** | UC vừa nhiều quy tắc nghiệp vụ vừa nhiều bước kỹ thuật, thường thuộc luồng chính hoặc điểm khác biệt | Cả hai câu trên |
+| **Không** | CRUD đơn giản (một form, kiểm tra dữ liệu, lưu) hoặc chỉ xem, lọc; bảng đặc tả đã đủ | — |
+
+Một UC "nhiều nhánh" nhưng các nhánh chỉ là lỗi dữ liệu chung (422, 403) vẫn tính là CRUD đơn giản.
+
+### Bảng chọn
+
+| UC | Tên | Vẽ | Lý do |
+|---|---|---|---|
+| UC01 | Đăng ký | Không | Một form; tạo dữ liệu mặc định là các bước tuần tự, không rẽ nhánh nghiệp vụ |
+| UC02 | Đăng nhập, đăng xuất | Sequence | Thứ tự kiểm tra bảo mật: băm mật khẩu, khóa tài khoản, giới hạn số lần thử, tạo lại session |
+| UC03 | Hồ sơ, giờ làm việc | Không | Form sửa, kiểm tra theo trường |
+| UC36 | Hướng dẫn lần đầu | Activity | Ba bước, mỗi bước có Skip, tự đánh dấu xong, nhánh người vào từ link mời |
+| UC04 | Thêm việc hoặc mốc | Không | Tạo một bản ghi; các biến thể (mốc, ngày, nhóm) chỉ đổi giá trị mặc định |
+| UC05 | Xem, sửa chi tiết việc | Activity | Đổi người phụ trách sinh Pending và xóa khối giờ; đổi dự án kéo theo chuỗi BR05; dời hạn bỏ ngày bắt đầu |
+| UC06 | Hoàn thành, mở lại | Activity | BR22 rẽ theo từng khối (chưa bắt đầu, đang chạy, đã qua), hủy nhắc; là bước cuối của luồng chính |
+| UC07 | Việc con | Không | Tạo, sửa bản ghi con, ràng buộc đơn giản |
+| UC08 | Phụ thuộc | Activity | Hai cách vào (panel, Timeline), kiểm tra cùng dự án, trùng, vòng lặp, cảnh báo xung đột ngày |
+| UC09 | Xóa việc | Không | Phần khó (lô, Undo, Trash) đã vẽ ở UC40, UC43 |
+| UC10 | Phân loại Inbox | **Cả hai** | Bước giữa của luồng chính; bốn nhánh (Convert, gán dự án, Accept, Decline) và kiểm tra quyền theo dự án |
+| UC11 | Xem view, lọc, kéo thả | Không | Chủ yếu xem; kéo thả chỉ là sửa một trường |
+| UC12 | Tab view, Save view | Activity | Rẽ theo nơi (My tasks lưu ngay, dự án tạm) và vai trò (Chỉ xem chỉ tạm), Save hay Revert |
+| UC13 | Section | Không | CRUD option; xóa section chỉ thêm một bước chuyển việc |
+| UC14 | Field | Không | CRUD field |
+| UC37 | Export CSV | Không | Một truy vấn rồi ghi file |
+| UC15 | Dự án | Không | Form tạo kèm chọn mẫu; lưu trữ, xóa là đổi một trường |
+| UC16 | Mời, quản lý thành viên | Activity | Hai cách mời (email, link), bỏ trùng, thu hồi, bảo vệ Chủ dự án, xử lý việc khi gỡ thành viên (BR12) |
+| UC17 | Danh sách dự án, sao | Không | Xem, lọc |
+| UC18 | Bình luận | Không | Tạo bản ghi kèm `mentions`; báo người liên quan đã vẽ ở UC32 |
+| UC19 | Message | Không | Như UC18 |
+| UC38 | Import CSV | **Cả hai** | Quy trình xem trước, ghép cột, lỗi từng dòng (Activity); một giao dịch, `batch_id`, Undo cả lô (Sequence) |
+| UC39 | Tham gia qua lời mời | **Cả hai** | Rẽ theo đăng nhập, đăng ký, loại lời mời, đã là thành viên (Activity); kiểm tra token, chuyển hướng rồi quay lại (Sequence) |
+| UC20 | Tệp và link | Không | Tải lên, lưu bản ghi |
+| UC21 | Page | Sequence | Cảnh báo "đang sửa" là trao đổi giữa hai trình duyệt và máy chủ qua cache theo thời gian (BR41) |
+| UC22 | Xem Schedule | Không | Chỉ xem |
+| UC23 | Xếp việc vào khung giờ | **Cả hai** | Luồng chính; kéo thả hoặc tìm ô trống (BR17), cảnh báo không chặn (BR18, BR19) |
+| UC24 | Sửa, xếp lại khối lỡ | Activity | Ba lựa chọn cho khối lỡ, Reschedule all, không tự dời |
+| UC25 | Nguồn lịch | Không | Form; phần tải và đồng bộ dẫn về UC26 |
+| UC26 | Đồng bộ nguồn lịch | **Cả hai** | Cửa vào chính; nhiều nhánh lỗi giữ dữ liệu cũ (Activity); tải an toàn, phân tích, giao dịch cập nhật, tạo việc Inbox (Sequence) |
+| UC27 | Chuyển sự kiện thành việc | **Cả hai** | Luồng chính; rẽ theo sự kiện đã có việc ở Inbox, đã chuyển, đã xóa (BR25) |
+| UC28 | Nhận email thành việc | **Cả hai** | Cửa vào thứ hai; chữ ký, chống phát lại, idempotent, trả 200 khi bỏ qua |
+| UC29 | Địa chỉ email, link xuất | Không | Xem, tạo lại token |
+| UC30 | Tải lịch xuất | Sequence | Endpoint không session: tra token, dựng iCalendar, trả 404 khi token sai |
+| UC31 | Cài đặt thông báo | Không | Bật tắt công tắc |
+| UC32 | Gửi email | Activity | Bộ lập lịch rẽ theo ba loại email, giờ làm việc, mốc trước hạn gửi sớm, gom, không gửi lại |
+| UC33 | Dashboard | Không | Chỉ xem số liệu |
+| UC40 | Undo | Sequence | Khôi phục cả lô trong một giao dịch từ `deleted_at` và `old_values` |
+| UC41 | History, khôi phục giá trị | Activity | Rẽ theo giá trị đã bị sửa tiếp (hỏi xác nhận), không còn hợp lệ (từ chối), quyền |
+| UC42 | Activity của dự án | Không | Chỉ xem, lọc |
+| UC43 | Trash | Activity | Khôi phục kèm mục cùng lô, kiểm tra quyền và nơi chứa còn hay không; Bộ lập lịch xóa hẳn sau 30 ngày |
+| UC44 | Contribution | Không | Xem số liệu, xuất bản in |
+| UC34 | Khóa tài khoản | Không | Đổi một trường; ràng buộc (BR31) ghi trong đặc tả |
+| UC35 | Nhật ký admin | Không | Chỉ xem, lọc |
+
+**Tổng:** Activity 17 sơ đồ (10 UC chỉ Activity + 7 UC cả hai), Sequence 11 sơ đồ (4 + 7), 23 UC không vẽ.
+
+### Sơ đồ luồng chính (chương 2)
+
+Ngoài sơ đồ của từng UC, chương 2 cần hai sơ đồ ghép cho luồng "nguồn ngoài → Inbox → phân loại → xếp giờ → hoàn thành":
+
+| Hình | Cách vẽ |
+|---|---|
+| Hình 2.5. Sơ đồ hoạt động luồng nghiệp vụ chính | Một activity ghép UC26/UC28 → UC10 → UC23 → UC06; các bước chi tiết ghi "Kích hoạt use case ..." như mẫu |
+| Hình 2.7. Sơ đồ tuần tự luồng nghiệp vụ chính | Một sequence tổng dùng `ref over` gọi các sơ đồ con Seq_DongBoNguonLich / Seq_NhanEmail → Seq_PhanLoaiInbox → Seq_XepViec, như mẫu `QuanLyNhaCungCap.puml` |
+
+Sơ đồ của từng UC vào Phụ lục E.
+
+### Cách vẽ theo mẫu
+
+- **Activity** (Lucid, mẫu `assets/diagram_templates/activity`): ba làn tác nhân | Hệ thống | Cơ sở dữ liệu. Làn đầu là tác nhân chính của UC (Người dùng, Chủ dự án, Khách, Bộ lập lịch, Dịch vụ email). UC26 thêm làn Máy chủ nguồn `.ics`. Bảng dữ liệu là hình chữ nhật trong làn CSDL, tên bảng viết thường như ERD (`tasks`, `time_blocks`).
+- **Sequence** (PlantUML, mẫu `assets/diagram_templates/sequence`): `actor` tác nhân, `boundary` màn hình (tên theo Bảng 2.17, ví dụ `GUI_Schedule`), `control` Controller, thêm `control` Service khi logic nằm ở đó (`TaskService`, `IcsSyncService`), `entity` là bảng. Tên file `NN_TenUseCase.puml` (NN là số UC), khung `sd Seq_TenUseCase`.

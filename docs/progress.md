@@ -3,7 +3,7 @@
 Cập nhật lần cuối: 2026-10-27
 
 ## Đang làm
-- [ ] Chờ bạn duyệt đặc tả 44 UC (`docs/notes/dac-ta-use-case.md`) và 4 điểm cần chốt cuối file
+- [ ] Chờ bạn duyệt bảng chọn sơ đồ (bước 2c, cuối `docs/notes/dac-ta-use-case.md`)
 
 ## Tồn đọng
 - [ ] Hình 2.1 (use case tổng quát) còn là ảnh cũ của nhóm, chưa có UC36–UC44 → vẽ lại ở bước 2g
@@ -12,9 +12,7 @@ Cập nhật lần cuối: 2026-10-27
 - [ ] Các file `.md` phần đầu và chương 4–6 mới là khung (`[...]`), điền dần theo giai đoạn
 
 ## Việc tiếp theo
-1. Đưa 4 điểm cần chốt (khi đã duyệt) vào BR chương 2
-2. Bước 2c: bảng UC → Activity / Sequence / cả hai / không, bạn duyệt
-3. Bước 2d–2g: ERD Chen, activity (Lucid), sequence (PlantUML), đưa vào báo cáo và Phụ lục E
+1. Bước 2d–2g: ERD Chen, activity (Lucid), sequence (PlantUML), đưa vào báo cáo và Phụ lục E
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
@@ -32,3 +30,4 @@ Cập nhật lần cuối: 2026-10-27
 - 2026-10-27: xong giai đoạn 2: PRODUCT.md (định vị, 2 điểm khác biệt, 3 trạng thái, responsive), README (trạng thái, cài đặt MySQL/cổng 8001, test, tài liệu trong `docs/`), chương 1 (định vị, audit trail, CSV, mẫu dự án, thông báo mới, mục tiêu 9 audit trail → 10 mục tiêu, phạm vi ngoài)
 - 2026-10-27: duyệt kế hoạch sơ đồ (giai đoạn 3 bước 2a–2g, 7 quyết định mới); xong bước 2a: chương 2 thêm nhóm "Lịch sử và khôi phục", UC36–UC44, US30–US38, FR36–FR45, BR32–BR41; sửa BR03 (Pending, Accept/Decline), BR11, BR29, FR12, FR24, FR32, US05, US10, US13, US27, ma trận quyền, Bảng 2.1, module, luồng, route/màn hình cũ; thêm kiểu view `activity` vào ERD
 - 2026-10-27: xong bước 2b (bản nháp): đặc tả 44 UC vào `notes/dac-ta-use-case.md`, kiểm tra chéo mã với chương 2 khớp; 4 điểm cần chốt; sửa thêm chương 2 (panel Options bỏ Icon, cột `project_invitations`)
+- 2026-10-27: duyệt đặc tả 44 UC và 4 điểm chốt → BR12 (gỡ thành viên), BR17 (ô trống đầu tiên, tối đa 14 ngày), BR31 (khóa tài khoản), BR37 (Ctrl+Z); xong bước 2c (chờ duyệt): 17 activity, 11 sequence, 23 UC không vẽ, thêm 2 sơ đồ ghép luồng chính
