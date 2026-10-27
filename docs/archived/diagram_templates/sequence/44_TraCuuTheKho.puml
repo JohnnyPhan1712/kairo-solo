@@ -1,0 +1,105 @@
+@startuml TraCuuTheKho
+mainframe sd Seq_TraCuuTheKho
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Thủ kho" as TK #White
+boundary "GUI_TheKho" as UI #White
+control "Controller_TheKho" as SYS #White
+entity ": NGUYENLIEU" as DB_NL #White
+entity ": PHIEUNHAPKHO" as DB_PNK #White
+entity ": CTPHIEUNHAP" as DB_CTPN #White
+entity ": PHIEUXUATKHO" as DB_PXK #White
+entity ": CTPHIEUXUAT_NL" as DB_CTPX #White
+
+TK -> UI: Chọn chức năng tra cứu thẻ kho
+activate UI
+
+UI -> SYS: Yêu cầu mở màn hình thẻ kho (xemTheKho)
+deactivate UI
+activate SYS
+
+SYS -> DB_NL: Truy vấn danh sách nguyên liệu
+activate DB_NL
+DB_NL -->> SYS: Trả về danh sách
+deactivate DB_NL
+
+SYS -->> UI: Trả về dữ liệu
+deactivate SYS
+
+activate UI
+UI -> UI: Hiển thị giao diện thẻ kho và danh sách nguyên liệu
+
+
+TK -> UI: Điền thông tin nguyên liệu
+
+deactivate UI
+
+group opt Nhập thời gian
+    autonumber stop
+    TK -[hidden]-> DB_CTPX
+    autonumber resume "<b>##."
+    TK -> UI: Nhập thời gian cụ thể (từ ngày, đến ngày)
+    activate UI
+    deactivate UI
+end
+
+TK -> UI: Nhấn nút Tìm kiếm (onTimKiem)
+activate UI
+
+UI -> SYS: Gửi yêu cầu tìm kiếm
+deactivate UI
+activate SYS
+
+SYS -> DB_PNK: Lấy thông tin phiếu nhập kho
+activate DB_PNK
+DB_PNK -->> SYS: Trả về dữ liệu
+deactivate DB_PNK
+
+SYS -> DB_CTPN: Lấy chi tiết nhập kho
+activate DB_CTPN
+DB_CTPN -->> SYS: Trả về dữ liệu
+deactivate DB_CTPN
+
+SYS -> DB_PXK: Lấy thông tin phiếu xuất kho
+activate DB_PXK
+DB_PXK -->> SYS: Trả về dữ liệu
+deactivate DB_PXK
+
+SYS -> DB_CTPX: Lấy chi tiết xuất kho
+activate DB_CTPX
+DB_CTPX -->> SYS: Trả về dữ liệu
+deactivate DB_CTPX
+
+SYS -> SYS: Tổng hợp biến động thẻ kho
+deactivate SYS
+
+group alt Tải dữ liệu thành công
+    note over of TK: [Kết nối ổn định]
+    autonumber stop
+    TK -[hidden]-> DB_CTPX
+    autonumber resume "<b>##."
+    SYS -->> UI: Trả về lịch sử thẻ kho
+    
+    activate UI
+    UI -> UI: Cập nhật bảng dữ liệu
+    deactivate UI
+else 
+    note over of TK: [Lỗi kết nối]
+    autonumber stop
+    TK -[hidden]-> DB_CTPX
+    autonumber resume "<b>##."
+    SYS -->> UI: Trả về lỗi
+    
+    activate UI
+    UI -> UI: Hiển thị thông báo lỗi
+    deactivate UI
+end
+
+
+
+@enduml

@@ -1,0 +1,129 @@
+@startuml HoanTac
+mainframe sd Seq_HoanTac
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as ND #White
+boundary "GUI_ThongBaoUndo" as UI #White
+control "AuditController" as CTRL #White
+control "AuditService" as SVC #White
+entity ": audit_logs" as DB_L #White
+entity ": projects" as DB_P #White
+entity ": bảng của mục\n(tasks, fields, pages, ...)" as DB_X #White
+
+activate UI
+UI -> UI: Sau khi xóa hoặc Import CSV, hiện thông báo ở góc dưới, ví dụ "Task 'X' deleted · Undo", tự ẩn sau khoảng 6 giây (FR41)
+deactivate UI
+
+group alt Người dùng có bấm Undo
+    note over of ND: [Không bấm, thông báo tự ẩn]
+    autonumber stop
+    ND -[hidden]-> DB_X
+    autonumber resume "<b>##."
+    activate UI
+    UI -> UI: Ẩn thông báo; mục xóa mềm còn lấy lại ở Trash (UC43), section và field thì không (BR38)
+    deactivate UI
+else
+    note over of ND: [Bấm Undo, hoặc Ctrl+Z khi con trỏ không ở ô nhập liệu]
+    autonumber stop
+    ND -[hidden]-> DB_X
+    autonumber resume "<b>##."
+    ND -> UI: Bấm Undo
+    activate UI
+
+    UI -> CTRL: Yêu cầu hoàn tác lô (batch_id)
+    deactivate UI
+    activate CTRL
+
+    CTRL -> SVC: Hoàn tác lô
+    deactivate CTRL
+    activate SVC
+
+    SVC -> DB_L: Lấy các dòng nhật ký của lô
+    activate DB_L
+    DB_L -->> SVC: Trả về các dòng
+    deactivate DB_L
+
+    SVC -> SVC: Kiểm tra lô là thao tác của chính người dùng và còn khôi phục được
+
+    SVC -> DB_P: Kiểm tra nơi chứa còn tồn tại, chưa lưu trữ
+    activate DB_P
+    DB_P -->> SVC: Trả về kết quả
+    deactivate DB_P
+    deactivate SVC
+
+    group alt Kiểm tra
+        note over of ND: [Nơi chứa đã bị xóa hoặc lưu trữ]
+        autonumber stop
+        ND -[hidden]-> DB_X
+        autonumber resume "<b>##."
+        SVC -->> UI: Trả về lỗi kèm lý do
+        activate UI
+        UI -> UI: Báo không hoàn tác được và lý do
+        deactivate UI
+    else
+        note over of ND: [Khôi phục được]
+        autonumber stop
+        ND -[hidden]-> DB_X
+        autonumber resume "<b>##."
+        activate SVC
+        SVC -> SVC: Mở giao dịch
+        deactivate SVC
+
+        group alt Loại thao tác (BR37)
+            note over of ND: [Xóa mềm]
+            autonumber stop
+            ND -[hidden]-> DB_X
+            autonumber resume "<b>##."
+            SVC -> DB_X: Bỏ deleted_at cho cả lô
+            activate SVC
+            activate DB_X
+            DB_X -->> SVC: Xác nhận
+            deactivate DB_X
+            deactivate SVC
+        else
+            note over of ND: [Import CSV]
+            autonumber stop
+            ND -[hidden]-> DB_X
+            autonumber resume "<b>##."
+            SVC -> DB_X: Xóa mềm cả lô theo batch_id
+            activate SVC
+            activate DB_X
+            DB_X -->> SVC: Xác nhận
+            deactivate DB_X
+            deactivate SVC
+        else
+            note over of ND: [Xóa section hoặc field]
+            autonumber stop
+            ND -[hidden]-> DB_X
+            autonumber resume "<b>##."
+            SVC -> DB_X: Tạo lại section hoặc field kèm giá trị trên các việc từ old_values
+            activate SVC
+            activate DB_X
+            DB_X -->> SVC: Xác nhận
+            deactivate DB_X
+            deactivate SVC
+        end
+
+        SVC -> DB_L: Ghi một dòng nhật ký khôi phục
+        activate SVC
+        activate DB_L
+        DB_L -->> SVC: Xác nhận
+        deactivate DB_L
+
+        SVC -> SVC: Xác nhận giao dịch
+
+        SVC -->> UI: Trả về thành công
+        deactivate SVC
+
+        activate UI
+        UI -> UI: Hiện "Restored"; mục hiện lại đúng chỗ cũ
+        deactivate UI
+    end
+end
+
+@enduml

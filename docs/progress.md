@@ -1,21 +1,27 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-10-27
+Cập nhật lần cuối: 2026-10-28
 
 ## Đang làm
-- [ ] Bước 2e: vẽ sơ đồ activity trên Lucid (file "IS207 Kairo – Sơ đồ")
+- [ ] Commit phần sơ đồ và dọn tài liệu (archived, sequence, Hình 2.1, xóa `erd.mmd`, `erd.png`)
+- Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
-- [ ] Hình 2.1 (use case tổng quát) còn là ảnh cũ của nhóm, chưa có UC36–UC44 → vẽ lại ở bước 2g
 - [ ] Route (2.5) và màn hình (2.6) chưa có mục cho audit trail, lời mời, CSV, hướng dẫn lần đầu → thêm ở bước 3 (mockup); đã sửa các chỗ cũ (Tháng, tạm dừng, đổi icon/nhân bản view)
 - [ ] Chương 3 còn mô tả cũ: `ViewController` đổi icon/nhân bản (dòng 172), Schedule tháng (dòng 196), email tổng hợp/`DigestService` (dòng 21, 69, 234) → sửa khi viết lại chương 3 ở giai đoạn 4
+- [ ] Word chưa sửa: chương 2 `.md` đã bỏ Hình 2.5, 2.7 và đánh lại số hình, Hình 2.2 (ERD) để trống → cập nhật khi dựng Word (giai đoạn 7)
 - [ ] Các file `.md` phần đầu và chương 4–6 mới là khung (`[...]`), điền dần theo giai đoạn
 
 ## Việc tiếp theo
-1. Bước 2e–2g: activity (Lucid), sequence (PlantUML), đưa vào báo cáo và Phụ lục E
+1. Commit phần sơ đồ
+2. Bước 3 mockup màn hình (đã gộp chuyển động tối thiểu), rồi rà soát cuối thiết kế (bước "Hiệu ứng" riêng đã bỏ)
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-28: xong 2e (17 activity trên Lucid), 2f (11 sequence, bạn đã duyệt); bỏ activity khỏi kế hoạch
+- 2026-10-28: `docs/archived/` cho tài liệu không dùng (khảo sát, mẫu sơ đồ); sửa đường dẫn ở chương 2, đặc tả, kế hoạch, CLAUDE.md
+- 2026-10-28: ERD chỉ giữ `erd.dbml` (xóa `erd.mmd`, `erd.dbdiagram`); Phụ lục E (`14_phu_luc.md`) ghi đường dẫn đặc tả và sơ đồ; vẽ lại Hình 2.1 bằng `use_case_uml.py` (44 UC)
+- 2026-10-28: bỏ hẳn Hình 2.5, 2.7 và `erd.png`; chương 2 đánh lại số hình, 2.4.1 giờ là Mô tả luồng nghiệp vụ
 - 2026-10-27: khảo sát dự án nhóm (chỉ đọc), lập kế hoạch tổng thể
 - 2026-10-27: rà soát sản phẩm (chương 1–2, đề bài), kế hoạch bản 2 có subagent
 - 2026-10-27: chốt 7 câu sản phẩm + 3 sửa thiết kế (decision.md); kế hoạch bản 3 tách giai đoạn 1a/1b
@@ -32,3 +38,7 @@ Cập nhật lần cuối: 2026-10-27
 - 2026-10-27: xong bước 2b (bản nháp): đặc tả 44 UC vào `notes/dac-ta-use-case.md`, kiểm tra chéo mã với chương 2 khớp; 4 điểm cần chốt; sửa thêm chương 2 (panel Options bỏ Icon, cột `project_invitations`)
 - 2026-10-27: duyệt đặc tả 44 UC và 4 điểm chốt → BR12 (gỡ thành viên), BR17 (ô trống đầu tiên, tối đa 14 ngày), BR31 (khóa tài khoản), BR37 (Ctrl+Z); xong bước 2c (chờ duyệt): 17 activity, 11 sequence, 23 UC không vẽ, thêm 2 sơ đồ ghép luồng chính
 - 2026-10-27: duyệt bảng chọn sơ đồ; tạo file Lucid "IS207 Kairo – Sơ đồ" cho activity
+- 2026-10-27/28: bỏ bước ERD Chen, giữ ERD Mermaid (Hình 2.2); thêm `erd.dbml` (19 bảng) và `erd.dbdiagram` (chưa commit)
+- 2026-10-28: sửa kế hoạch bản 4: bỏ bước Hiệu ứng, 2e/2f vẽ một sơ đồ mẫu cho bạn duyệt trước
+- 2026-10-28: bước 2e: vẽ 17 activity trên Lucid bằng hàm vẽ chung (3 làn + dải tiêu đề, lane rộng theo số cột; UC26 thêm làn Máy chủ nguồn .ics; UC32 dùng fork/join cho 3 loại email)
+- 2026-10-28: rà soát kế hoạch 2e/2f; Hình 2.5 không cần làm mẫu nên chọn UC38 (đủ rẽ nhánh, vòng lặp, fork/join, bảng CSDL, kích hoạt UC40); vẽ xong mẫu trên Lucid (hình hành động là ProcessBlock bo góc 14, chữ 13, 3 làn + dải tiêu đề)

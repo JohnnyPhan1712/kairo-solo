@@ -1,0 +1,193 @@
+@startuml LapPhieuXuatKho
+mainframe sd Seq_LapPhieuXuatKho
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Thợ bếp" as TB #White
+boundary "Form_XuatKho" as FRM #White
+boundary "GUI_XuatKho" as UI #White
+control "Controller_XuatKho" as SYS #White
+entity ": SANPHAM" as DB_SP #White
+entity ": NGUYENLIEU" as DB_NL #White
+entity ": CONGTHUC" as DB_CT #White
+entity ": PHIEUXUATKHO" as DB_PXK #White
+entity ": CTPHIEUXUAT_NL" as DB_CTPXK #White
+
+TB -> UI: Nhấn nút "Xuất kho"
+activate UI
+
+UI -->> FRM: Yêu cầu chọn lý do xuất kho (moDialogChonLyDo)
+deactivate UI
+activate FRM
+
+FRM -> FRM: Hiển thị tùy chọn lý do lập phiếu
+deactivate FRM
+
+group opt Hủy thao tác
+    autonumber stop
+    TB -[hidden]-> DB_CTPXK
+    autonumber resume "<b>##."
+    TB -> FRM: Nhấn nút "Hủy"
+    activate FRM
+    
+    FRM -> FRM: Đóng biểu mẫu
+    
+    FRM -> UI: Đóng form, hủy thao tác
+    deactivate FRM
+end
+
+group alt Chọn lý do xuất kho
+    note over of TB: [Làm bánh]
+    autonumber stop
+    TB -[hidden]-> DB_CTPXK
+    autonumber resume "<b>##."
+    TB -> FRM: Chọn "Làm bánh"
+    activate FRM
+    
+    FRM -> SYS: Mở form xuất kho làm bánh (moDialogLamBanh)
+    deactivate FRM
+    activate SYS
+    
+    SYS -> DB_SP: Truy vấn danh sách sản phẩm
+    activate DB_SP
+    DB_SP -->> SYS: Trả về danh sách
+    deactivate DB_SP
+    
+    SYS -->> FRM: Trả về danh sách
+    deactivate SYS
+    
+    activate FRM
+    FRM -> FRM: Hiển thị form chọn sản phẩm
+    deactivate FRM
+
+    TB -> FRM: Chọn sản phẩm và điền số lượng
+    activate FRM
+
+    FRM -> SYS: Gửi thông tin sản phẩm
+    deactivate FRM
+    activate SYS
+
+    SYS -> DB_CT: Lấy dữ liệu công thức theo mã sản phẩm
+    activate DB_CT
+    DB_CT -->> SYS: Trả về công thức
+    deactivate DB_CT
+    
+    SYS -> DB_NL: Truy vấn nguyên liệu của công thức
+    activate DB_NL
+    DB_NL -->> SYS: Trả về danh sách nguyên liệu
+    deactivate DB_NL
+
+    SYS -->> FRM: Trả về chi tiết
+    deactivate SYS
+    
+    activate FRM
+    FRM -> FRM: Cập nhật chi tiết nguyên liệu cần xuất
+    deactivate FRM
+else
+    note over of TB: [Nguyên liệu hỏng]
+    autonumber stop
+    TB -[hidden]-> DB_CTPXK
+    autonumber resume "<b>##."
+    TB -> FRM: Chọn "Nguyên liệu hỏng"
+    activate FRM
+
+    FRM -> SYS: Mở form xuất nguyên liệu hỏng (moDialogNguyenLieuHong)
+    deactivate FRM
+    activate SYS
+
+    SYS -> DB_NL: Truy vấn danh sách nguyên liệu
+    activate DB_NL
+    DB_NL -->> SYS: Trả về danh sách nguyên liệu
+    deactivate DB_NL
+
+    SYS -->> FRM: Trả về danh sách
+    deactivate SYS
+    
+    activate FRM
+    FRM -> FRM: Hiển thị form chọn nguyên liệu
+
+    TB -> FRM: Chọn nguyên liệu và điền số lượng
+
+    FRM -> FRM: Thêm nguyên liệu vào danh sách tạm
+    FRM -> FRM: Cập nhật chi tiết nguyên liệu xuất
+    deactivate FRM
+end
+
+TB -> FRM: Nhấn xác nhận lưu phiếu xuất
+activate FRM
+
+FRM -> SYS: Gửi dữ liệu phiếu xuất kho
+deactivate FRM
+activate SYS
+
+SYS -> SYS: Kiểm tra tính hợp lệ
+deactivate SYS
+
+group alt Kiểm tra dữ liệu
+    note over of TB: [Dữ liệu không hợp lệ]
+    autonumber stop
+    TB -[hidden]-> DB_CTPXK
+    autonumber resume "<b>##."
+    SYS -->> FRM: Trả về lỗi định dạng
+    deactivate SYS
+    
+    activate FRM
+    FRM -> FRM: Hiển thị thông báo lỗi
+    deactivate FRM
+else 
+    note over of TB: [Dữ liệu hợp lệ]
+    autonumber stop
+    TB -[hidden]-> DB_CTPXK
+    autonumber resume "<b>##."
+    
+    SYS -> DB_PXK: Lưu thông tin phiếu xuất kho
+    activate SYS
+    activate DB_PXK
+    DB_PXK -->> SYS: Trả về ID phiếu
+    deactivate DB_PXK
+    
+    SYS -> DB_CTPXK: Lưu chi tiết các nguyên liệu xuất
+    activate DB_CTPXK
+    DB_CTPXK -->> SYS: Trả về kết quả
+    deactivate DB_CTPXK
+
+    SYS -> DB_NL: Trừ số lượng tồn kho
+    activate DB_NL
+    DB_NL -->> SYS: Trả về kết quả
+    deactivate DB_NL
+    deactivate SYS
+    
+    group alt Kết quả lưu
+        note over of TB: [Lưu thất bại]
+        autonumber stop
+        TB -[hidden]-> DB_CTPXK
+        autonumber resume "<b>##."
+        SYS -->> FRM: Trả về lỗi lưu dữ liệu
+        
+        activate FRM
+        FRM -> FRM: Hiển thị thông báo lỗi
+        deactivate FRM
+    else 
+        note over of TB: [Lưu thành công]
+        autonumber stop
+        TB -[hidden]-> DB_CTPXK
+        autonumber resume "<b>##."
+        SYS -->> FRM: Trả về thành công
+        
+        activate FRM
+        FRM -> FRM: Đóng form
+        
+        FRM -> UI: Thông báo thành công và trả về kết quả
+        deactivate FRM
+        
+        activate UI
+        UI -> UI: Cập nhật danh sách hiển thị
+        deactivate UI
+    end
+end
+
+@enduml

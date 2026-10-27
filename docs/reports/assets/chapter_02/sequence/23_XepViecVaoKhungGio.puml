@@ -1,0 +1,163 @@
+@startuml XepViecVaoKhungGio
+mainframe sd Seq_XepViec
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as ND #White
+boundary "GUI_Schedule" as UI #White
+control "TimeBlockController" as CTRL #White
+control "TaskController" as TC #White
+control "PlannerService" as SVC #White
+entity ": tasks" as DB_T #White
+entity ": time_blocks" as DB_TB #White
+entity ": calendar_events" as DB_E #White
+entity ": working_hours" as DB_WH #White
+
+group alt Nơi thả việc
+    note over of ND: [Thả việc từ Waiting vào hàng Due]
+    autonumber stop
+    ND -[hidden]-> DB_WH
+    autonumber resume "<b>##."
+    ND -> UI: Thả việc vào hàng Due của một ngày
+    activate UI
+
+    UI -> TC: Yêu cầu đặt hạn là ngày đó (PATCH /tasks/{task})
+    deactivate UI
+    activate TC
+
+    TC -> DB_T: Cập nhật hạn, không tạo khối (US18)
+    activate DB_T
+    DB_T -->> TC: Trả về kết quả
+    deactivate DB_T
+
+    TC -->> UI: Trả về việc đã cập nhật
+    deactivate TC
+
+    activate UI
+    UI -> UI: Hiển thị việc ở hàng Due
+    deactivate UI
+else
+    note over of ND: [Tạo khối giờ trên lưới]
+    autonumber stop
+    ND -[hidden]-> DB_WH
+    autonumber resume "<b>##."
+    group alt Cách xếp
+        note over of ND: [Kéo việc từ Waiting, hoặc chip ở hàng Due, thả vào lưới giờ]
+        autonumber stop
+        ND -[hidden]-> DB_WH
+        autonumber resume "<b>##."
+        ND -> UI: Thả việc vào một ô của lưới giờ
+        activate UI
+
+        UI -> CTRL: Yêu cầu tạo khối bắt đầu tại ô thả (POST /time-blocks)
+        deactivate UI
+    else
+        note over of ND: [Xếp vào ô trống đầu tiên]
+        autonumber stop
+        ND -[hidden]-> DB_WH
+        autonumber resume "<b>##."
+        ND -> UI: Bấm "Xếp vào ô trống đầu tiên" ở dòng Waiting
+        activate UI
+
+        UI -> CTRL: Yêu cầu tạo khối ở ô trống đầu tiên (POST /time-blocks)
+        deactivate UI
+        activate CTRL
+
+        CTRL -> SVC: Tìm ô trống 60 phút
+        deactivate CTRL
+        activate SVC
+
+        SVC -> DB_WH: Lấy giờ làm việc
+        activate DB_WH
+        DB_WH -->> SVC: Trả về giờ làm việc
+        deactivate DB_WH
+
+        SVC -> DB_E: Lấy sự kiện bận trong 14 ngày tới
+        activate DB_E
+        DB_E -->> SVC: Trả về sự kiện
+        deactivate DB_E
+
+        SVC -> DB_TB: Lấy khối giờ trong 14 ngày tới
+        activate DB_TB
+        DB_TB -->> SVC: Trả về khối giờ
+        deactivate DB_TB
+
+        SVC -> SVC: Tìm ô từ bây giờ (làm tròn lên 15 phút), trong giờ làm việc, không chồng (BR17)
+        deactivate SVC
+
+        group alt Kết quả tìm ô
+            note over of ND: [Không còn ô trống trong 14 ngày]
+            autonumber stop
+            ND -[hidden]-> DB_WH
+            autonumber resume "<b>##."
+            SVC -->> UI: Báo không tìm được ô, không lưu gì
+            activate UI
+            UI -> UI: Gợi ý kéo tay
+            deactivate UI
+        else
+            note over of ND: [Tìm được ô]
+            autonumber stop
+            ND -[hidden]-> DB_WH
+            autonumber resume "<b>##."
+            SVC -->> CTRL: Trả về giờ bắt đầu của ô
+        end
+    end
+
+    activate CTRL
+    CTRL -> CTRL: Kiểm tra quyền sửa việc (TaskPolicy), giờ kết thúc sau giờ bắt đầu
+
+    CTRL -> DB_T: Lấy việc
+    activate DB_T
+    DB_T -->> CTRL: Trả về việc
+    deactivate DB_T
+    deactivate CTRL
+
+    group alt Kiểm tra
+        note over of ND: [Việc đã done, là mốc, giờ không hợp lệ hoặc không đủ quyền]
+        autonumber stop
+        ND -[hidden]-> DB_WH
+        autonumber resume "<b>##."
+        CTRL -->> UI: Trả về lỗi
+
+        activate UI
+        UI -> UI: Trả khối về chỗ cũ, báo lỗi
+        deactivate UI
+    else
+        note over of ND: [Hợp lệ]
+        autonumber stop
+        ND -[hidden]-> DB_WH
+        autonumber resume "<b>##."
+        CTRL -> SVC: Tạo khối giờ
+        activate SVC
+
+        SVC -> DB_TB: Lưu khối 60 phút của người dùng; việc đã có khối thì thêm khối mới (FR25)
+        activate DB_TB
+        DB_TB -->> SVC: Trả về khối
+        deactivate DB_TB
+
+        SVC -> DB_E: Kiểm tra chồng sự kiện bận
+        activate DB_E
+        DB_E -->> SVC: Trả về kết quả
+        deactivate DB_E
+
+        SVC -> DB_TB: Kiểm tra chồng khối khác
+        activate DB_TB
+        DB_TB -->> SVC: Trả về kết quả
+        deactivate DB_TB
+
+        SVC -> SVC: Lập cảnh báo nếu chồng (BR18) hoặc kết thúc sau hạn (BR19), không chặn
+
+        SVC -->> UI: Trả về khối kèm cảnh báo
+        deactivate SVC
+
+        activate UI
+        UI -> UI: Hiện khối và cảnh báo; việc sang nhóm Scheduled; cập nhật "đã xếp" (BR20)
+        deactivate UI
+    end
+end
+
+@enduml

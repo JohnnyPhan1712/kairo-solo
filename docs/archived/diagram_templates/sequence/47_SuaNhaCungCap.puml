@@ -1,0 +1,115 @@
+@startuml SuaNhaCungCap
+mainframe sd Seq_SuaNhaCungCap
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Thủ kho" as TK #White
+boundary "Form_NhaCungCap" as FRM #White
+boundary "GUI_NhaCungCap" as UI #White
+control "Controller_NhaCungCap" as SYS #White
+entity ": NHACUNGCAP" as DB_NCC #White
+
+TK -> UI: Chọn sửa một nhà cung cấp
+activate UI
+
+UI -->> FRM: Yêu cầu mở form sửa nhà cung cấp (moDialog)
+deactivate UI
+activate FRM
+
+FRM -> SYS: Truy vấn dữ liệu nhà cung cấp
+deactivate FRM
+activate SYS
+
+SYS -> DB_NCC: Truy vấn dữ liệu nhà cung cấp theo ID
+activate DB_NCC
+DB_NCC -->> SYS: Trả về dữ liệu
+deactivate DB_NCC
+
+SYS -->> FRM: Trả về dữ liệu
+deactivate SYS
+
+activate FRM
+FRM -> FRM: Hiển thị biểu mẫu với thông tin hiện tại
+deactivate FRM
+
+group opt Hủy thao tác
+    autonumber stop
+    TK -[hidden]-> DB_NCC
+    autonumber resume "<b>##."
+    TK -> FRM: Nhấn nút "Hủy"
+    activate FRM
+    
+    FRM -> FRM: Đóng biểu mẫu
+    
+    FRM -> UI: Đóng form, không lưu dữ liệu
+    deactivate FRM
+end
+
+
+TK -> FRM: Chỉnh sửa thông tin và nhấn "Lưu"
+activate FRM
+
+FRM -> SYS: Yêu cầu cập nhật thông tin (onLuu)
+deactivate FRM
+activate SYS
+
+SYS -> SYS: Kiểm tra tính hợp lệ
+deactivate SYS
+
+group alt Kiểm tra dữ liệu
+    note over of TK: [Thông tin không hợp lệ hoặc trùng tên]
+    autonumber stop
+    TK -[hidden]-> DB_NCC
+    autonumber resume "<b>##."
+    SYS -->> FRM: Trả về lỗi định dạng hoặc trùng lặp
+    
+    activate FRM
+    FRM -> FRM: Hiển thị thông báo lỗi
+    deactivate FRM
+else 
+    note over of TK: [Thông tin hợp lệ]
+    autonumber stop
+    TK -[hidden]-> DB_NCC
+    autonumber resume "<b>##."
+    
+    SYS -> DB_NCC: Cập nhật thông tin nhà cung cấp
+    activate SYS
+    activate DB_NCC
+    DB_NCC -->> SYS: Trả về kết quả
+    deactivate DB_NCC
+    deactivate SYS
+    
+    group alt Kết quả cập nhật
+        note over of TK: [Lưu thất bại]
+        autonumber stop
+        TK -[hidden]-> DB_NCC
+        autonumber resume "<b>##."
+        SYS -->> FRM: Trả về lỗi lưu dữ liệu
+        
+        activate FRM
+        FRM -> FRM: Hiển thị thông báo lỗi
+        deactivate FRM
+    else 
+        note over of TK: [Lưu thành công (kể cả không có thay đổi)]
+        autonumber stop
+        TK -[hidden]-> DB_NCC
+        autonumber resume "<b>##."
+        SYS -->> FRM: Trả về thành công
+        
+        activate FRM
+        FRM -> FRM: Đóng form
+        
+        FRM -> UI: Thông báo thành công và trả về kết quả
+        deactivate FRM
+        
+        activate UI
+        UI -> UI: Cập nhật danh sách hiển thị
+        deactivate UI
+    end
+end
+
+@enduml

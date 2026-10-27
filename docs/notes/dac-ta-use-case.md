@@ -1,6 +1,6 @@
 # Đặc tả use case
 
-Cập nhật: 2026-10-27 · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) chờ duyệt
+Cập nhật: 2026-10-27 · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
 
 Nguồn: chương 2 (`docs/reports/08_chuong_2_yeu_cau_thiet_ke.md`) gồm Bảng 2.3 (quyền), 2.4 (US), 2.5 (UC), 2.7 (FR), 2.9 (BR), 2.16 (route), 2.17 (màn hình). Khi đặc tả và chương 2 lệch nhau, **chương 2 đúng**; sửa đặc tả cho khớp.
 
@@ -966,7 +966,9 @@ Một UC "nhiều nhánh" nhưng các nhánh chỉ là lỗi dữ liệu chung (
 
 **Tổng:** Activity 17 sơ đồ (10 UC chỉ Activity + 7 UC cả hai), Sequence 11 sơ đồ (4 + 7), 23 UC không vẽ.
 
-### Sơ đồ luồng chính (chương 2)
+### Sơ đồ luồng chính (chương 2) — đã bỏ 2026-10-28
+
+*Không vẽ; Hình 2.5, 2.7 đã bỏ khỏi chương 2. Giữ bảng dưới để tham khảo.*
 
 Ngoài sơ đồ của từng UC, chương 2 cần hai sơ đồ ghép cho luồng "nguồn ngoài → Inbox → phân loại → xếp giờ → hoàn thành":
 
@@ -979,5 +981,5 @@ Sơ đồ của từng UC vào Phụ lục E.
 
 ### Cách vẽ theo mẫu
 
-- **Activity** (Lucid, mẫu `assets/diagram_templates/activity`): ba làn tác nhân | Hệ thống | Cơ sở dữ liệu. Làn đầu là tác nhân chính của UC (Người dùng, Chủ dự án, Khách, Bộ lập lịch, Dịch vụ email). UC26 thêm làn Máy chủ nguồn `.ics`. Bảng dữ liệu là hình chữ nhật trong làn CSDL, tên bảng viết thường như ERD (`tasks`, `time_blocks`).
-- **Sequence** (PlantUML, mẫu `assets/diagram_templates/sequence`): `actor` tác nhân, `boundary` màn hình (tên theo Bảng 2.17, ví dụ `GUI_Schedule`), `control` Controller, thêm `control` Service khi logic nằm ở đó (`TaskService`, `IcsSyncService`), `entity` là bảng. Tên file `NN_TenUseCase.puml` (NN là số UC), khung `sd Seq_TenUseCase`.
+- **Activity** (Lucid, mẫu `docs/archived/diagram_templates/activity`): ba làn tác nhân | Hệ thống | Cơ sở dữ liệu. Làn đầu là tác nhân chính của UC (Người dùng, Chủ dự án, Khách, Bộ lập lịch, Dịch vụ email). UC26 thêm làn Máy chủ nguồn `.ics`. Bảng dữ liệu là hình chữ nhật trong làn CSDL, tên bảng viết thường như ERD (`tasks`, `time_blocks`).
+- **Sequence** (PlantUML, mẫu `docs/archived/diagram_templates/sequence`): `actor` tác nhân, `boundary` màn hình (tên theo Bảng 2.17, ví dụ `GUI_Schedule`), `control` Controller, thêm `control` Service khi logic nằm ở đó (`TaskService`, `IcsSyncService`), `entity` là bảng. Tên file `NN_TenUseCase.puml` (NN là số UC), khung `sd Seq_TenUseCase`.

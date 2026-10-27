@@ -1,0 +1,151 @@
+@startuml LapPhieuNhapKho
+mainframe sd Seq_LapPhieuNhapKho
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Thủ kho" as TK #White
+boundary "Form_NhapKho" as FRM #White
+boundary "GUI_NhapKho" as UI #White
+control "Controller_NhapKho" as SYS #White
+entity ": NHACUNGCAP" as DB_NCC #White
+entity ": NGUYENLIEU" as DB_NL #White
+entity ": PHIEUNHAPKHO" as DB_PNK #White
+entity ": CTPHIEUNHAP" as DB_CTPNK #White
+
+TK -> UI: Chọn chức năng lập phiếu nhập kho
+activate UI
+
+UI -->> FRM: Yêu cầu mở form lập phiếu (moDialogTaoPhieu)
+deactivate UI
+activate FRM
+
+FRM -> SYS: Lấy dữ liệu khởi tạo
+deactivate FRM
+activate SYS
+
+SYS -> DB_NCC: Truy vấn danh sách nhà cung cấp
+activate DB_NCC
+DB_NCC -->> SYS: Trả về danh sách
+deactivate DB_NCC
+
+SYS -> DB_NL: Truy vấn danh sách nguyên liệu
+activate DB_NL
+DB_NL -->> SYS: Trả về danh sách
+deactivate DB_NL
+
+SYS -->> FRM: Trả về dữ liệu khởi tạo
+deactivate SYS
+
+activate FRM
+FRM -> FRM: Hiển thị biểu mẫu lập phiếu mới
+deactivate FRM
+
+group opt Hủy thao tác
+    autonumber stop
+    TK -[hidden]-> DB_CTPNK
+    autonumber resume "<b>##."
+    TK -> FRM: Nhấn nút "Hủy"
+    activate FRM
+    
+    FRM -> FRM: Đóng biểu mẫu
+    
+    FRM -> UI: Đóng form, không lưu dữ liệu
+    deactivate FRM
+end
+
+TK -> FRM: Chọn nhà cung cấp và\nđiền chi tiết lô hàng
+activate FRM
+deactivate FRM
+
+group loop Thêm nguyên liệu vào phiếu
+    autonumber stop
+    TK -[hidden]-> DB_CTPNK
+    autonumber resume "<b>##."
+    TK -> FRM: Chọn nguyên liệu, nhập số lượng,\nđơn giá và thêm vào phiếu
+    activate FRM
+    
+    FRM -> FRM: Thêm nguyên liệu vào danh sách tạm
+    FRM -> FRM: Tính toán lại tổng tiền
+    deactivate FRM
+end
+
+TK -> FRM: Nhấn xác nhận lưu phiếu nhập
+activate FRM
+
+FRM -> SYS: Gửi dữ liệu phiếu nhập kho (xuLyLuuPhieuNhap)
+deactivate FRM
+activate SYS
+
+SYS -> SYS: Kiểm tra tính hợp lệ
+deactivate SYS
+
+group alt Kiểm tra dữ liệu
+    note over of TK: [Dữ liệu không hợp lệ]
+    autonumber stop
+    TK -[hidden]-> DB_CTPNK
+    autonumber resume "<b>##."
+    SYS -->> FRM: Trả về lỗi định dạng
+    deactivate SYS
+    
+    activate FRM
+    FRM -> FRM: Hiển thị thông báo lỗi
+    deactivate FRM
+else 
+    note over of TK: [Dữ liệu hợp lệ]
+    autonumber stop
+    TK -[hidden]-> DB_CTPNK
+    autonumber resume "<b>##."
+    
+    SYS -> DB_PNK: Lưu thông tin phiếu nhập kho
+    activate SYS
+    activate DB_PNK
+    DB_PNK -->> SYS: Trả về ID phiếu
+    deactivate DB_PNK
+    
+    SYS -> DB_CTPNK: Lưu chi tiết các nguyên liệu nhập
+    activate DB_CTPNK
+    DB_CTPNK -->> SYS: Trả về kết quả
+    deactivate DB_CTPNK
+
+    SYS -> DB_NL: Cập nhật số lượng tồn kho
+    activate DB_NL
+    DB_NL -->> SYS: Trả về kết quả
+    deactivate DB_NL
+    deactivate SYS
+    
+    group alt Kết quả lưu
+        note over of TK: [Lưu thất bại]
+        autonumber stop
+        TK -[hidden]-> DB_CTPNK
+        autonumber resume "<b>##."
+        SYS -->> FRM: Trả về lỗi lưu dữ liệu
+        
+        activate FRM
+        FRM -> FRM: Hiển thị thông báo lỗi
+        deactivate FRM
+    else 
+        note over of TK: [Lưu thành công]
+        autonumber stop
+        TK -[hidden]-> DB_CTPNK
+        autonumber resume "<b>##."
+        SYS -->> FRM: Trả về thành công
+        
+        activate FRM
+        FRM -> FRM: Đóng form
+        
+        FRM -> UI: Thông báo thành công và trả về kết quả
+        deactivate FRM
+        
+        activate UI
+        UI -> UI: Cập nhật danh sách hiển thị
+        deactivate UI
+    end
+end
+
+
+
+@enduml

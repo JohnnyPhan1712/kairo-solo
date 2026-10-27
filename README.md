@@ -172,7 +172,7 @@ php artisan migrate:fresh --seed
 
 - Migration: `database/migrations/`
 - Seeder: `database/seeders/`
-- ERD: `docs/reports/assets/chapter_02/erd.mmd` (ảnh `erd.png`), mô tả ở mục 2.2 chương 2
+- ERD: `docs/reports/assets/chapter_02/erd.dbml`, mô tả ở mục 2.2 chương 2
 - File SQL dump nộp kèm: _TODO_
 
 ## 9. Tài khoản demo

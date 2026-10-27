@@ -19,6 +19,7 @@
 - Ghi chú theo chủ đề: `docs/notes/_index.md`
 - Báo cáo đồ án: file Word + mỗi phần một file `.md` (tiền tố số theo thứ tự Word) trong `docs/reports/`; sửa thẳng vào file Word
 - Assets (ảnh, logo, sơ đồ) cho báo cáo và artifacts: `docs/reports/assets/`
+- Lưu trữ (không dùng nữa, giữ để tra lại; không đọc trừ khi cần): `docs/archived/`
 
 ## Cách vận hành bộ nhớ
 - Đầu phiên: đọc `CLAUDE.md`, rồi `docs/progress.md`.

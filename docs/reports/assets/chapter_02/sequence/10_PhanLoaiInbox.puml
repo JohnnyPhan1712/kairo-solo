@@ -1,0 +1,303 @@
+@startuml PhanLoaiInbox
+mainframe sd Seq_PhanLoaiInbox
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as ND #White
+boundary "GUI_Inbox" as UI #White
+boundary "GUI_ChiTietViec" as DET #White
+control "InboxController" as INB #White
+control "TaskController" as CTRL #White
+control "TaskService" as SVC #White
+entity ": tasks" as DB_T #White
+entity ": fields" as DB_F #White
+entity ": projects" as DB_P #White
+entity ": project_members" as DB_PM #White
+
+ND -> UI: Mở Inbox, tùy chọn Filter theo nguồn và Sort
+activate UI
+
+UI -> INB: Yêu cầu danh sách việc chờ phân loại (GET /inbox?source=&sort=)
+deactivate UI
+activate INB
+
+INB -> DB_T: Truy vấn việc trạng thái inbox của người dùng
+activate DB_T
+DB_T -->> INB: Trả về danh sách
+deactivate DB_T
+
+INB -->> UI: Trả về danh sách và số mục
+deactivate INB
+
+activate UI
+UI -> UI: Hiển thị danh sách, số mục trên thanh bên
+deactivate UI
+
+ND -> UI: Chọn một mục
+activate UI
+
+UI -->> DET: Mở panel chi tiết việc
+deactivate UI
+activate DET
+
+DET -> DET: Hiển thị tiêu đề, hạn, mô tả
+deactivate DET
+
+group opt Sửa tiêu đề, hạn, mô tả
+    autonumber stop
+    ND -[hidden]-> DB_PM
+    autonumber resume "<b>##."
+    ND -> DET: Sửa tiêu đề, hạn hoặc mô tả
+    activate DET
+
+    DET -> CTRL: Yêu cầu lưu thay đổi (PATCH /tasks/{task})
+    deactivate DET
+    activate CTRL
+
+    CTRL -> DB_T: Cập nhật việc
+    activate DB_T
+    DB_T -->> CTRL: Trả về kết quả
+    deactivate DB_T
+
+    CTRL -->> DET: Trả về việc đã lưu
+    deactivate CTRL
+
+    activate DET
+    DET -> DET: Hiển thị giá trị mới (tự lưu)
+    deactivate DET
+end
+
+group alt Cách phân loại
+    note over of ND: [Convert to task]
+    autonumber stop
+    ND -[hidden]-> DB_PM
+    autonumber resume "<b>##."
+    ND -> UI: Bấm Convert to task
+    activate UI
+
+    UI -> CTRL: Yêu cầu đổi trạng thái sang todo (PATCH /tasks/{task}/status)
+    deactivate UI
+    activate CTRL
+
+    CTRL -> CTRL: Kiểm tra quyền (TaskPolicy)
+
+    CTRL -> SVC: Chuyển việc khỏi Inbox
+    deactivate CTRL
+    activate SVC
+
+    SVC -> DB_F: Lấy section đầu của My tasks
+    activate DB_F
+    DB_F -->> SVC: Trả về section
+    deactivate DB_F
+
+    SVC -> DB_T: Đổi inbox → todo, đặt section đầu của My tasks (BR02)
+    activate DB_T
+    DB_T -->> SVC: Trả về kết quả
+    deactivate DB_T
+
+    SVC -->> UI: Trả về thành công
+    deactivate SVC
+
+    activate UI
+    UI -> UI: Bỏ mục khỏi Inbox, giảm số đếm
+    deactivate UI
+else
+    note over of ND: [Gán dự án]
+    autonumber stop
+    ND -[hidden]-> DB_PM
+    autonumber resume "<b>##."
+    ND -> DET: Mở ô chọn dự án
+    activate DET
+
+    DET -> CTRL: Yêu cầu danh sách dự án được gán
+    deactivate DET
+    activate CTRL
+
+    CTRL -> DB_PM: Lấy dự án mình là Biên tập trở lên, chưa lưu trữ
+    activate DB_PM
+    DB_PM -->> CTRL: Trả về danh sách
+    deactivate DB_PM
+
+    CTRL -->> DET: Trả về danh sách dự án
+    deactivate CTRL
+
+    activate DET
+    DET -> DET: Hiển thị danh sách dự án
+    deactivate DET
+
+    ND -> DET: Chọn dự án
+    activate DET
+
+    DET -> CTRL: Yêu cầu gán dự án (PATCH /tasks/{task})
+    deactivate DET
+    activate CTRL
+
+    CTRL -> DB_P: Kiểm tra dự án chưa lưu trữ
+    activate DB_P
+    DB_P -->> CTRL: Trả về dự án
+    deactivate DB_P
+
+    CTRL -> DB_PM: Kiểm tra vai trò của người dùng trong dự án
+    activate DB_PM
+    DB_PM -->> CTRL: Trả về vai trò
+    deactivate DB_PM
+
+    group alt Kiểm tra quyền
+        note over of ND: [Dự án đã lưu trữ hoặc không đủ quyền]
+        autonumber stop
+        ND -[hidden]-> DB_PM
+        autonumber resume "<b>##."
+        CTRL -->> DET: Trả về lỗi 403
+        deactivate CTRL
+
+        activate DET
+        DET -> DET: Hiển thị thông báo lỗi, việc giữ nguyên ở Inbox
+        deactivate DET
+    else
+        note over of ND: [Biên tập trở lên, dự án chưa lưu trữ]
+        autonumber stop
+        ND -[hidden]-> DB_PM
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -> SVC: Gán dự án cho việc
+        deactivate CTRL
+        activate SVC
+
+        SVC -> DB_F: Lấy section đầu của dự án và của My tasks
+        activate DB_F
+        DB_F -->> SVC: Trả về hai section
+        deactivate DB_F
+
+        SVC -> DB_T: Gán dự án, đổi inbox → todo, đặt hai section đầu (BR02, BR09)
+        activate DB_T
+        DB_T -->> SVC: Trả về kết quả
+        deactivate DB_T
+
+        SVC -->> UI: Trả về thành công
+        deactivate SVC
+
+        activate UI
+        UI -> UI: Bỏ mục khỏi Inbox, giảm số đếm
+        deactivate UI
+    end
+else
+    note over of ND: [Việc được giao: Accept]
+    autonumber stop
+    ND -[hidden]-> DB_PM
+    autonumber resume "<b>##."
+    ND -> UI: Bấm Accept ở việc có nhãn Pending
+    activate UI
+
+    UI -> CTRL: Yêu cầu nhận việc (PATCH /tasks/{task}/status)
+    deactivate UI
+    activate CTRL
+
+    CTRL -> CTRL: Kiểm tra quyền (TaskPolicy)
+
+    CTRL -> SVC: Nhận việc được giao
+    deactivate CTRL
+    activate SVC
+
+    SVC -> DB_F: Lấy section đầu của My tasks
+    activate DB_F
+    DB_F -->> SVC: Trả về section
+    deactivate DB_F
+
+    SVC -> DB_T: Đổi inbox → todo (nhãn Pending tự mất), đặt section đầu của My tasks (BR03)
+    activate DB_T
+    DB_T -->> SVC: Trả về kết quả
+    deactivate DB_T
+
+    SVC -->> UI: Trả về thành công
+    deactivate SVC
+
+    activate UI
+    UI -> UI: Bỏ mục khỏi Inbox; việc hiện ở My tasks và Waiting của Schedule
+    deactivate UI
+else
+    note over of ND: [Việc được giao: Decline]
+    autonumber stop
+    ND -[hidden]-> DB_PM
+    autonumber resume "<b>##."
+    ND -> UI: Bấm Decline ở việc có nhãn Pending
+    activate UI
+
+    UI -> CTRL: Yêu cầu từ chối việc
+    deactivate UI
+    activate CTRL
+
+    CTRL -> CTRL: Kiểm tra quyền (TaskPolicy)
+
+    CTRL -> SVC: Từ chối việc được giao
+    deactivate CTRL
+    activate SVC
+
+    SVC -> DB_T: Bỏ người phụ trách, đổi inbox → todo, việc ở lại dự án (BR03)
+    activate DB_T
+    DB_T -->> SVC: Trả về kết quả
+    deactivate DB_T
+
+    SVC -->> UI: Trả về thành công
+    deactivate SVC
+
+    activate UI
+    UI -> UI: Bỏ mục khỏi Inbox, giảm số đếm
+    deactivate UI
+else
+    note over of ND: [Mục không phải việc: Delete (việc được giao không có nút này)]
+    autonumber stop
+    ND -[hidden]-> DB_PM
+    autonumber resume "<b>##."
+    ND -> UI: Bấm Delete
+    activate UI
+
+    UI -> UI: Hiển thị hộp xác nhận xóa
+    deactivate UI
+
+    group alt Xác nhận xóa
+        note over of ND: [Hủy]
+        autonumber stop
+        ND -[hidden]-> DB_PM
+        autonumber resume "<b>##."
+        ND -> UI: Bấm Hủy
+        activate UI
+
+        UI -> UI: Đóng hộp xác nhận, mục giữ nguyên
+        deactivate UI
+    else
+        note over of ND: [Đồng ý]
+        autonumber stop
+        ND -[hidden]-> DB_PM
+        autonumber resume "<b>##."
+        ND -> UI: Xác nhận xóa
+        activate UI
+
+        UI -> CTRL: Yêu cầu xóa việc (DELETE /tasks/{task})
+        deactivate UI
+        activate CTRL
+
+        CTRL -> CTRL: Kiểm tra quyền (TaskPolicy)
+
+        CTRL -> SVC: Xóa mềm việc
+        deactivate CTRL
+        activate SVC
+
+        SVC -> DB_T: Ghi deleted_at, mục vào Trash (BR38)
+        activate DB_T
+        DB_T -->> SVC: Trả về kết quả
+        deactivate DB_T
+
+        SVC -->> UI: Trả về thành công
+        deactivate SVC
+
+        activate UI
+        UI -> UI: Bỏ mục khỏi Inbox, giảm số đếm
+        deactivate UI
+    end
+end
+
+@enduml

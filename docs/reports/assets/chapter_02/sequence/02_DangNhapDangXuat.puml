@@ -1,0 +1,122 @@
+@startuml DangNhapDangXuat
+mainframe sd Seq_DangNhapDangXuat
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Khách / Người dùng" as ND #White
+boundary "GUI_DangNhap" as UI #White
+boundary "GUI_ThanhBen" as BAR #White
+control "AuthenticatedSessionController" as CTRL #White
+control "PasswordResetLinkController" as PR #White
+entity ": users" as DB_U #White
+
+group opt Quên mật khẩu
+    autonumber stop
+    ND -[hidden]-> DB_U
+    autonumber resume "<b>##."
+    ND -> UI: Chọn quên mật khẩu, nhập email
+    activate UI
+
+    UI -> PR: Yêu cầu link đặt lại mật khẩu (POST /forgot-password)
+    deactivate UI
+    activate PR
+
+    PR -> DB_U: Tìm tài khoản theo email
+    activate DB_U
+    DB_U -->> PR: Trả về kết quả
+    deactivate DB_U
+
+    PR -> PR: Có tài khoản thì gửi email chứa link đặt lại (có hạn dùng)
+
+    PR -->> UI: Trả về cùng một thông báo dù email có tồn tại hay không
+    deactivate PR
+
+    activate UI
+    UI -> UI: Hiển thị thông báo đã gửi link
+    deactivate UI
+end
+
+ND -> UI: Nhập email, mật khẩu, tùy chọn Remember me
+activate UI
+
+UI -> CTRL: Yêu cầu đăng nhập (POST /login)
+deactivate UI
+activate CTRL
+
+CTRL -> CTRL: Kiểm tra số lần thử sai gần đây
+deactivate CTRL
+
+group alt Giới hạn số lần thử
+    note over of ND: [Sai nhiều lần liên tiếp]
+    autonumber stop
+    ND -[hidden]-> DB_U
+    autonumber resume "<b>##."
+    CTRL -->> UI: Trả về lỗi tạm chặn thử lại
+
+    activate UI
+    UI -> UI: Hiển thị thời gian phải chờ
+    deactivate UI
+else
+    note over of ND: [Chưa vượt giới hạn]
+    autonumber stop
+    ND -[hidden]-> DB_U
+    autonumber resume "<b>##."
+    CTRL -> DB_U: Tìm tài khoản theo email
+    activate CTRL
+    activate DB_U
+    DB_U -->> CTRL: Trả về tài khoản
+    deactivate DB_U
+
+    CTRL -> CTRL: Đối chiếu mật khẩu băm, kiểm tra tài khoản không bị khóa (BR31)
+    deactivate CTRL
+
+    group alt Kết quả xác thực
+        note over of ND: [Sai email hoặc mật khẩu]
+        autonumber stop
+        ND -[hidden]-> DB_U
+        autonumber resume "<b>##."
+        CTRL -->> UI: Trả về lỗi chung "email hoặc mật khẩu không đúng", tăng số lần thử sai
+
+        activate UI
+        UI -> UI: Hiển thị lỗi, không nói sai phần nào
+        deactivate UI
+    else
+        note over of ND: [Tài khoản bị khóa]
+        autonumber stop
+        ND -[hidden]-> DB_U
+        autonumber resume "<b>##."
+        CTRL -->> UI: Từ chối đăng nhập
+
+        activate UI
+        UI -> UI: Hiển thị tài khoản đã bị khóa
+        deactivate UI
+    else
+        note over of ND: [Hợp lệ]
+        autonumber stop
+        ND -[hidden]-> DB_U
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -> CTRL: Tạo lại session (chống session fixation)
+
+        CTRL -->> UI: Chuyển hướng tới trang định vào, mặc định Schedule
+        deactivate CTRL
+    end
+end
+
+ND -> BAR: Chọn Log out ở menu avatar
+activate BAR
+
+BAR -> CTRL: Yêu cầu đăng xuất (POST /logout)
+deactivate BAR
+activate CTRL
+
+CTRL -> CTRL: Hủy session, tạo lại CSRF token (NFR01)
+
+CTRL -->> UI: Chuyển về trang đăng nhập
+deactivate CTRL
+
+@enduml

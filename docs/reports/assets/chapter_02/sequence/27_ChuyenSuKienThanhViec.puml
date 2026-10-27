@@ -1,0 +1,113 @@
+@startuml ChuyenSuKienThanhViec
+mainframe sd Seq_ChuyenSuKienThanhViec
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as ND #White
+boundary "GUI_Schedule" as UI #White
+control "CalendarEventController" as CTRL #White
+control "TaskService" as SVC #White
+entity ": calendar_events" as DB_E #White
+entity ": tasks" as DB_T #White
+entity ": fields" as DB_F #White
+
+ND -> UI: Chọn sự kiện trên Schedule hoặc ngăn Lịch, bấm Convert to task
+activate UI
+
+UI -> CTRL: Yêu cầu chuyển sự kiện thành việc (POST /calendar-events/{event}/convert)
+deactivate UI
+activate CTRL
+
+CTRL -> CTRL: Kiểm tra quyền chủ nguồn
+
+CTRL -> SVC: Chuyển sự kiện thành việc
+deactivate CTRL
+activate SVC
+
+SVC -> DB_E: Lấy sự kiện và việc đã gắn (task_id)
+activate DB_E
+DB_E -->> SVC: Trả về sự kiện
+deactivate DB_E
+
+SVC -> DB_T: Lấy việc đã gắn, nếu có
+activate DB_T
+DB_T -->> SVC: Trả về việc hoặc không có
+deactivate DB_T
+deactivate SVC
+
+group alt Sự kiện đã có việc chưa (BR25)
+    note over of ND: [Đã chuyển thành việc]
+    autonumber stop
+    ND -[hidden]-> DB_F
+    autonumber resume "<b>##."
+    SVC -->> UI: Trả về việc cũ, không tạo thêm
+
+    activate UI
+    UI -> UI: Mở việc cũ
+    deactivate UI
+else
+    note over of ND: [Đã có việc còn ở Inbox (tạo khi đồng bộ)]
+    autonumber stop
+    ND -[hidden]-> DB_F
+    autonumber resume "<b>##."
+    SVC -> DB_F: Lấy section đầu của My tasks
+    activate SVC
+    activate DB_F
+    DB_F -->> SVC: Trả về section
+    deactivate DB_F
+
+    SVC -> DB_T: Đổi việc đó inbox → todo, đặt section đầu của My tasks (BR02)
+    activate DB_T
+    DB_T -->> SVC: Trả về việc
+    deactivate DB_T
+
+    SVC -->> UI: Trả về việc
+    deactivate SVC
+
+    activate UI
+    UI -> UI: Hiện "Added to My tasks. Open it"
+    deactivate UI
+else
+    note over of ND: [Chưa có việc, hoặc việc cũ đã bị xóa]
+    autonumber stop
+    ND -[hidden]-> DB_F
+    autonumber resume "<b>##."
+    SVC -> DB_F: Lấy section đầu của My tasks
+    activate SVC
+    activate DB_F
+    DB_F -->> SVC: Trả về section
+    deactivate DB_F
+
+    SVC -> DB_T: Tạo việc todo (source = ics) mang tiêu đề, mô tả, hạn; sự kiện cả ngày thì hạn 23:59 ngày đó
+    activate DB_T
+    DB_T -->> SVC: Trả về việc mới
+    deactivate DB_T
+
+    SVC -> DB_E: Gắn việc mới với sự kiện (task_id)
+    activate DB_E
+    DB_E -->> SVC: Xác nhận
+    deactivate DB_E
+
+    SVC -->> UI: Trả về việc mới
+    deactivate SVC
+
+    activate UI
+    UI -> UI: Hiện "Added to My tasks. Open it"
+    deactivate UI
+end
+
+group opt Mở việc vừa tạo
+    autonumber stop
+    ND -[hidden]-> DB_F
+    autonumber resume "<b>##."
+    ND -> UI: Bấm Open it
+    activate UI
+    UI -> UI: Mở panel chi tiết việc
+    deactivate UI
+end
+
+@enduml

@@ -1,0 +1,118 @@
+@startuml NhanEmailThanhViec
+mainframe sd Seq_NhanEmail
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Dịch vụ email đến" as MAIL #White
+control "InboundEmailController" as CTRL #White
+control "EmailToTaskService" as SVC #White
+entity ": users" as DB_U #White
+entity ": inbound_emails" as DB_IE #White
+entity ": tasks" as DB_T #White
+entity ": attachments" as DB_A #White
+
+MAIL -> CTRL: Gọi webhook (POST /webhooks/inbound-email, không session, không CSRF)
+activate CTRL
+
+CTRL -> CTRL: Xác thực chữ ký, độ mới của timestamp, token chưa dùng (NFR05)
+deactivate CTRL
+
+group alt Xác thực webhook
+    note over of MAIL: [Sai chữ ký, timestamp quá cũ hoặc token đã dùng]
+    autonumber stop
+    MAIL -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    CTRL -->> MAIL: Trả 401
+else
+    note over of MAIL: [Hợp lệ]
+    autonumber stop
+    MAIL -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    CTRL -> SVC: Xử lý email
+    activate CTRL
+    activate SVC
+
+    SVC -> DB_U: Tìm người dùng theo token trong địa chỉ nhận
+    activate DB_U
+    DB_U -->> SVC: Trả về người dùng hoặc không có
+    deactivate DB_U
+    deactivate SVC
+
+    group alt Người nhận
+        note over of MAIL: [Địa chỉ lạ hoặc tài khoản bị khóa]
+        autonumber stop
+        MAIL -[hidden]-> DB_A
+        autonumber resume "<b>##."
+        SVC -->> CTRL: Bỏ qua (BR26, BR31)
+        CTRL -->> MAIL: Trả 200
+    else
+        note over of MAIL: [Tìm thấy, chưa bị khóa]
+        autonumber stop
+        MAIL -[hidden]-> DB_A
+        autonumber resume "<b>##."
+        SVC -> DB_IE: Kiểm tra cặp (người dùng, Message-ID) đã xử lý chưa
+        activate SVC
+        activate DB_IE
+        DB_IE -->> SVC: Trả về kết quả
+        deactivate DB_IE
+        deactivate SVC
+
+        group alt Chống trùng (BR26)
+            note over of MAIL: [Message-ID đã xử lý]
+            autonumber stop
+            MAIL -[hidden]-> DB_A
+            autonumber resume "<b>##."
+            SVC -->> CTRL: Bỏ qua (idempotent, NFR08)
+            CTRL -->> MAIL: Trả 200
+        else
+            note over of MAIL: [Email mới]
+            autonumber stop
+            MAIL -[hidden]-> DB_A
+            autonumber resume "<b>##."
+            SVC -> DB_T: Tạo việc inbox (source = email): tiêu đề → tên (rỗng thì "Không có tiêu đề"), nội dung → mô tả
+            activate SVC
+            activate DB_T
+            DB_T -->> SVC: Trả về việc
+            deactivate DB_T
+
+            group loop Mỗi tệp đính kèm
+                autonumber stop
+                MAIL -[hidden]-> DB_A
+                autonumber resume "<b>##."
+                group alt Kiểm tra tệp
+                    note over of MAIL: [Sai loại hoặc quá lớn]
+                    autonumber stop
+                    MAIL -[hidden]-> DB_A
+                    autonumber resume "<b>##."
+                    SVC -> SVC: Bỏ tệp đó, vẫn giữ việc
+                else
+                    note over of MAIL: [Hợp lệ]
+                    autonumber stop
+                    MAIL -[hidden]-> DB_A
+                    autonumber resume "<b>##."
+                    SVC -> DB_A: Lưu tệp thành tệp của việc
+                    activate DB_A
+                    DB_A -->> SVC: Xác nhận
+                    deactivate DB_A
+                end
+            end
+
+            SVC -> DB_IE: Ghi bản ghi email để chống trùng
+            activate DB_IE
+            DB_IE -->> SVC: Xác nhận
+            deactivate DB_IE
+
+            SVC -->> CTRL: Trả về đã tạo việc
+            deactivate SVC
+
+            CTRL -->> MAIL: Trả 200
+            deactivate CTRL
+        end
+    end
+end
+
+@enduml

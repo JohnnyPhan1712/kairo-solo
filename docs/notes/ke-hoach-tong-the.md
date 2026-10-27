@@ -1,6 +1,8 @@
 # Kế hoạch tổng thể — Kairo bản tự phát triển
 
-Cập nhật: 2026-10-27 (bản 3) · Trạng thái: **đã chốt; giai đoạn 1a, 1b xong 2026-10-27**
+Cập nhật: 2026-10-28 (bản 4) · Trạng thái: **đã chốt; giai đoạn 1a, 1b, 2 xong; đang ở giai đoạn 3 bước 2e**
+
+Thay đổi bản 4 (2026-10-28): bỏ bước "Hiệu ứng" khỏi giai đoạn 3 (chuyển động tối thiểu làm cùng mockup); bước 2e, 2f vẽ **một sơ đồ mẫu cho bạn duyệt trước** rồi mới vẽ tiếp.
 
 Thay đổi bản 3: giai đoạn 1 tách đôi (**1a dựng `docs/` → 1b chép code**); phần sản phẩm đã chốt (xem `docs/decision.md`).
 
@@ -20,7 +22,7 @@ Thay đổi so với bản 1: chèn giai đoạn **chốt sản phẩm** trướ
 | 1a | Dựng hoàn chỉnh thư mục `docs/` (reports, assets, mapping, sửa skill) | Cấu trúc `docs/` xong, `CLAUDE.md` trỏ đúng chỗ |
 | 1b | Sao chép code, chạy độc lập | `/mockup` giống bản nhóm, bản nhóm vẫn chạy song song |
 | 2 | **Chốt sản phẩm**: người dùng, định vị, phạm vi | Bạn duyệt [ra-soat-san-pham.md](ra-soat-san-pham.md); `PRODUCT.md`, chương 1 cập nhật |
-| 3 | **Thiết kế hoàn chỉnh**: dữ liệu, màn hình (kể cả audit trail, mobile), hiệu ứng | Bạn duyệt từng màn; chương 2 cập nhật. **Chưa duyệt xong thì chưa code** |
+| 3 | **Thiết kế hoàn chỉnh**: dữ liệu, sơ đồ, màn hình (kể cả audit trail, mobile) | Bạn duyệt từng màn; chương 2 cập nhật. **Chưa duyệt xong thì chưa code** |
 | 4 | Code: dữ liệu → audit trail → module lõi → phần còn lại | Test pass, luồng chính chạy từ đầu đến cuối |
 | 5 | Triển khai online + cho người dùng thật dùng thử | Có ít nhất nhóm mình + 2 nhóm khác dùng |
 | 6 | Tính năng AI (chốt ý tưởng sau) | — |
@@ -44,11 +46,12 @@ docs/
     00_bia.md … 06_tu_viet_tat.md  phần đầu: bìa, đề cương, lời cảm ơn, nhận xét GV, phân công, abstract, từ viết tắt
     07_chuong_1 … 12_chuong_6      sáu chương, đề mục và chú thích hình/bảng khớp Word
     13_tai_lieu_tham_khao.md, 14_phu_luc.md
-    assets/                     chỉ giữ ảnh và sơ đồ đang được .md dùng (+ file nguồn .mmd)
+    assets/                     chỉ giữ ảnh và sơ đồ đang được .md dùng (+ file nguồn: .dbml, .mmd, .puml, .py)
+  archived/                     tài liệu không dùng nữa nhưng giữ để tra lại: ảnh, ghi chú khảo sát, mẫu sơ đồ của nhóm
 ```
 
 - Mỗi phần trong Word là một file `.md`, tiền tố số theo thứ tự → không cần file mapping. Mục lục, danh mục hình, danh mục bảng do Word tự sinh nên không có `.md`.
-- Đã bỏ sơ đồ activity và sequence ở chương 2 (vẽ sai yêu cầu); chỗ đó để `[CHÈN HÌNH TẠI ĐÂY]`, chờ bạn hướng dẫn cách vẽ lại.
+- Sơ đồ activity và sequence vẽ lại ở giai đoạn 3 bước 2e, 2f (xong 2026-10-28).
 - Skill `second-brain-setup` đã sửa theo cấu trúc này, đóng gói chờ bạn tải lên claude.ai.
 
 ## Giai đoạn 1b — Sao chép code, chạy độc lập
@@ -80,21 +83,23 @@ Nội dung đầy đủ ở [ra-soat-san-pham.md](ra-soat-san-pham.md). Việc c
 
 Làm theo thứ tự, mỗi bước bạn duyệt rồi mới sang bước sau:
 
-1. **Dữ liệu:** cập nhật ERD (`erd.mmd`) và mục 2.2 chương 2: thêm `audit_logs` đầy đủ cột, `project_invitations`, xóa mềm cho `attachments`, `calendar_sources`.
+1. **Dữ liệu:** cập nhật ERD (`erd.dbml`; `erd.mmd` đã bỏ 2026-10-28) và mục 2.2 chương 2: thêm `audit_logs` đầy đủ cột, `project_invitations`, xóa mềm cho `attachments`, `calendar_sources`.
 2. **Yêu cầu, đặc tả và sơ đồ** (duyệt 2026-10-27):
    - **2a.** Cập nhật US/UC/FR/BR chương 2 theo phạm vi mới; thêm UC/US/FR/BR cho audit trail (hoàn tác, Lịch sử, Hoạt động, Thùng rác, Đóng góp), Import/Export CSV, mẫu dự án, link mời, hướng dẫn lần đầu.
    - **2b.** Đặc tả từng UC vào `notes/dac-ta-use-case.md` (mã, tên, tác nhân, mô tả, tiền điều kiện, luồng chính, luồng thay thế/ngoại lệ, hậu điều kiện, BR, FR, màn hình, loại sơ đồ).
    - **2c.** Bảng UC → Activity / Sequence / Cả hai / Không, kèm lý do; bạn duyệt. Tiêu chí: Activity khi UC có quy trình nghiệp vụ (rẽ nhánh theo BR, vòng lặp, chuyển giao giữa người và hệ thống); Sequence khi điểm chính là thứ tự gọi giữa các lớp hoặc dịch vụ ngoài (quyền ở server, giao dịch, chống trùng, chữ ký, token); cả hai khi UC vừa nhiều quy tắc vừa nhiều bước kỹ thuật; không vẽ với CRUD đơn giản hoặc chỉ xem.
-   - **2e.** Activity trên Lucid theo mẫu 3 làn (`assets/diagram_templates/activity`), xuất PNG về `assets/chapter_02/activity/`.
-   - **2f.** Sequence bằng PlantUML theo mẫu (`assets/diagram_templates/sequence`), mỗi UC một `.puml` trong `assets/chapter_02/sequence/`; xuất PNG bằng `tools/plantuml.jar` (tải từ GitHub releases chính thức, không commit).
-   - **2g.** Hình 2.5, 2.7 cho luồng chính; sơ đồ các UC khác vào **Phụ lục E. Đặc tả và sơ đồ use case**; vẽ lại Hình 2.1 (use case tổng quát) theo danh sách UC mới.
+   - **2e.** ~~Activity~~ — **xong 2026-10-28**: 17 sơ đồ trên Lucid ("IS207 Kairo – Sơ đồ"). Không cần cho các bước sau; đưa vào báo cáo là việc của bạn (hoặc nhờ sau), không nằm trong kế hoạch.
+   - **2f.** Sequence PlantUML — **xong, đã duyệt 2026-10-28**: 11 `.puml` + PNG trong `assets/chapter_02/sequence/` (mẫu ở `docs/archived/diagram_templates/sequence`).
+   - **2g.** Ghi đường dẫn đặc tả và sơ đồ vào **Phụ lục E** (`14_phu_luc.md`, chưa đưa vào Word); vẽ lại Hình 2.1 — **xong 2026-10-28**. Bỏ hẳn Hình 2.5, 2.7 (sơ đồ ghép luồng chính) và ảnh ERD `erd.png`.
 3. **Màn hình (mockup):**
    - Bỏ chế độ Tháng của Schedule; bỏ các nút con thừa của View, gọn phần cài đặt thông báo (mục 4.3 rà soát); thêm cảnh báo "đang sửa" cho Page; sửa việc "Chờ nhận" trên bảng dự án, hộp mời có link mời, hướng dẫn lần đầu 3 bước; thêm màn Import CSV (xem trước, ghép cột, báo lỗi), nút Export CSV, chọn mẫu khi tạo dự án (mục 4.5 rà soát).
    - Thêm màn audit trail: toast hoàn tác, tab Lịch sử trong panel việc, Hoạt động của dự án, Thùng rác, Đóng góp trong Dashboard dự án, chỉnh nhật ký admin.
    - Responsive cho mọi màn (kéo thả thay bằng nút/form trên mobile), chăm chút 3 màn: Hôm nay, Inbox, chi tiết việc.
    - Trạng thái rỗng / đang tải / lỗi cho từng màn mới.
-4. **Hiệu ứng:** đi từng màn, giữ bố cục, thêm chuyển động có mục đích (mở/đóng panel, kéo thả, đổi trạng thái, toast, skeleton, hover/focus). CSS transition + `x-transition` của Alpine, không thêm thư viện; tôn trọng `prefers-reduced-motion`; 150–300ms. **Không cần cài thêm skill**: đã có `impeccable` (lệnh `animate`, `delight`, `polish`) và `taste-skill`. Bạn góp ý bằng lời thường ("nhanh quá", "nảy hơn chút"), mình chỉnh.
-5. **Rà soát cuối thiết kế:** kiểm tra khả năng truy cập (tương phản, bàn phím, nhãn form), nhất quán giữa các màn.
+   - Chuyển động tối thiểu cho thành phần mới (mở/đóng panel, toast hoàn tác, skeleton): `x-transition` của Alpine, không thêm thư viện, tôn trọng `prefers-reduced-motion`, 150–300ms.
+4. **Rà soát cuối thiết kế:** kiểm tra khả năng truy cập (tương phản, bàn phím, nhãn form), nhất quán giữa các màn.
+
+~~Bước "Hiệu ứng" riêng~~ — **đã bỏ 2026-10-28** (xem `decision.md`). Nếu cuối giai đoạn 4 còn thời gian thì chạy `impeccable` (`animate`, `polish`) một lượt; tùy chọn, không phải điều kiện qua giai đoạn.
 
 **Xong khi:** mọi màn trong phạm vi đã duyệt, chương 2 khớp với mockup.
 
@@ -151,7 +156,7 @@ Phương án đã nêu ở bản 1 (giữ để bàn sau): A. email → bản nh
 |---|---|---|---|
 | 1b | So sánh từng màn `/mockup` bản sao với bản nhóm bằng trình duyệt, báo màn nào lệch | Subagent | Chép, cài đặt, cấu hình |
 | 2 | Tìm hiểu Moodle/LMS xuất `.ics` thế nào; khảo sát app quản lý đồ án nhóm cho sinh viên đang có | Subagent (nghiên cứu web) | Tổng hợp, cập nhật tài liệu |
-| 3 | Rà soát thiết kế độc lập: truy cập, nhất quán, đúng phạm vi (`impeccable-finish-reviewer`) | Subagent | Thiết kế, hiệu ứng (cần bạn duyệt) |
+| 3 | Rà soát thiết kế độc lập: truy cập, nhất quán, đúng phạm vi (`impeccable-finish-reviewer`) | Subagent | Thiết kế (cần bạn duyệt) |
 | 4 | Sau khi xong dữ liệu + audit + việc/Inbox: chia **song song** các module không đụng file nhau: (A) nguồn lịch `.ics` + xuất `.ics`, (B) dự án + thành viên + bình luận, (C) admin | **Session riêng**, mỗi cái một worktree/nhánh | Schedule (phụ thuộc nhiều module), merge các nhánh, test tích hợp |
 | 4 | Sau mỗi module: viết thêm test biên theo BR/US; rà soát lỗi (`/code-review`), rà soát thừa (`ponytail-review`), rà soát bảo mật | Subagent | Sửa theo kết quả rà soát |
 | 5 | Kiểm thử luồng chính trên bản online bằng trình duyệt, chụp ảnh minh chứng | Subagent | Triển khai |

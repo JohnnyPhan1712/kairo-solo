@@ -1,12 +1,12 @@
 # Chương 2. Yêu cầu và thiết kế hệ thống
 
-Chương này phân tích yêu cầu và thiết kế hệ thống dựa trên hai nguồn: **khảo sát** các ứng dụng liên quan (mục 1.3) và **hướng dẫn thực hiện đồ án** (kiến trúc, MVC, bảo mật, luồng nghiệp vụ chính). Các ứng dụng tham khảo đã được khảo sát thực tế; ghi chú và ảnh chụp nằm trong `assets/<tên ứng dụng>/`. Trong chương, nguồn được ghi tắt:
+Chương này phân tích yêu cầu và thiết kế hệ thống dựa trên hai nguồn: **khảo sát** các ứng dụng liên quan (mục 1.3) và **hướng dẫn thực hiện đồ án** (kiến trúc, MVC, bảo mật, luồng nghiệp vụ chính). Các ứng dụng tham khảo đã được khảo sát thực tế; ghi chú và ảnh chụp lưu ở `docs/archived/<tên ứng dụng>/` (không chèn vào báo cáo). Trong chương, nguồn được ghi tắt:
 
-- **[V]** Vikunja: [ghi chú](assets/vikunja/ghi_chu_khao_sat.md)
-- **[SP]** Super Productivity: [ghi chú giao diện](assets/super_productivity/ghi_chu_khao_sat.md), [ghi chú đọc mã](assets/super_productivity/ghi_chu_doc_ma_nguon.md)
-- **[FC]** FullCalendar và Schedule-X: [ghi chú](assets/fullcalendar/ghi_chu_khao_sat.md)
-- **[K]** Kanboard: [ghi chú](assets/kanboard/ghi_chu_khao_sat.md)
-- **[A]** Asana: [ghi chú](assets/asana/ghi_chu_khao_sat.md)
+- **[V]** Vikunja: [ghi chú](../archived/vikunja/ghi_chu_khao_sat.md)
+- **[SP]** Super Productivity: [ghi chú giao diện](../archived/super_productivity/ghi_chu_khao_sat.md), [ghi chú đọc mã](../archived/super_productivity/ghi_chu_doc_ma_nguon.md)
+- **[FC]** FullCalendar và Schedule-X: [ghi chú](../archived/fullcalendar/ghi_chu_khao_sat.md)
+- **[K]** Kanboard: [ghi chú](../archived/kanboard/ghi_chu_khao_sat.md)
+- **[A]** Asana: [ghi chú](../archived/asana/ghi_chu_khao_sat.md)
 
 Mỗi nội dung chỉ được mô tả đầy đủ ở một chỗ, các chỗ khác dẫn mã: ràng buộc và cách tính ở quy tắc nghiệp vụ (BR, mục 2.1.6), hành vi kiểm thử được ở tiêu chí chấp nhận (US, mục 2.1.2), chức năng ở yêu cầu chức năng (FR, mục 2.1.4), bố cục và lý do giao diện ở mục 2.6. Use case, user story, yêu cầu chức năng, quy tắc nghiệp vụ và module đều xếp theo cùng chín nhóm: Tài khoản, Việc, Tổ chức việc, Dự án, Tài liệu, Lập kế hoạch, Tích hợp lịch và email, Thông báo và báo cáo, Lịch sử và khôi phục, cùng nhóm Quản trị. Mã là định danh cố định: mục bổ sung sau được đánh số tiếp (từ UC36, US30, FR36, BR32) và đặt vào đúng nhóm, nên trong một nhóm mã có thể không liền nhau.
 
@@ -188,6 +188,8 @@ Cột "Vai trò dự án" ghi vai trò tối thiểu khi use case tác động l
 
 *Hình 2.1. Sơ đồ use case tổng quát*
 
+*Mã nguồn sơ đồ: `assets/chapter_02/use_case_uml.py` (sinh `use_case_uml.svg`, chụp PNG bằng Edge headless).*
+
 *Nguồn: Nhóm tự vẽ.*
 
 Mô tả chi tiết ba use case thuộc luồng chính:
@@ -292,7 +294,7 @@ Mô tả chi tiết ba use case thuộc luồng chính:
 | BR40 | Hướng dẫn lần đầu hiện khi `users.onboarded_at` rỗng. Bước đã có dữ liệu thì tự đánh dấu xong (đã lưu giờ làm việc, đã có nguồn lịch, đã có khối giờ); bước 3 khi chưa có việc nào thì cho gõ tên việc ngay trong bước, không tạo việc mẫu. Xong bước 3 hoặc bấm Skip all thì ghi `onboarded_at`; mở lại từ menu tài khoản không xóa giá trị này. |
 | | **Việc** |
 | BR01 | Việc mới từ `.ics`, email hoặc do người khác giao (BR03) ở trạng thái `inbox` cho đến khi người dùng phân loại. Việc người dùng tự thêm bằng nút Add task hoặc dòng Add task (My tasks hoặc dự án) là `todo` ngay và nằm đúng nhóm đó (BR09). |
-| BR02 | Trạng thái chỉ có ba giá trị `inbox`, `todo`, `done`. Việc rời `inbox` khi được gán dự án hoặc bấm Convert to task; cả hai đều đưa việc về `todo`. Việc tạo từ sự kiện bằng Convert to task trên Schedule bắt đầu ở `todo` (BR25). Hoàn thành bằng Mark complete (`todo` → `done`, ghi `completed_at`); bấm lại thì mở lại về `todo` và xóa `completed_at`. Việc không quay lại `inbox`. Quy tắc giống nhau cho việc cá nhân và việc dự án; tiến độ giữa chừng của việc dự án thể hiện bằng section (BR09), không phải trạng thái (Hình 2.6). |
+| BR02 | Trạng thái chỉ có ba giá trị `inbox`, `todo`, `done`. Việc rời `inbox` khi được gán dự án hoặc bấm Convert to task; cả hai đều đưa việc về `todo`. Việc tạo từ sự kiện bằng Convert to task trên Schedule bắt đầu ở `todo` (BR25). Hoàn thành bằng Mark complete (`todo` → `done`, ghi `completed_at`); bấm lại thì mở lại về `todo` và xóa `completed_at`. Việc không quay lại `inbox`. Quy tắc giống nhau cho việc cá nhân và việc dự án; tiến độ giữa chừng của việc dự án thể hiện bằng section (BR09), không phải trạng thái (Hình 2.5). |
 | BR03 | Việc cấp trên (không phải việc con) mà người khác đặt tôi làm người phụ trách trong dự án ở trạng thái `inbox` cho tới khi tôi nhận, dù đã có dự án (ngoại lệ của BR02, vốn cho rời `inbox` khi gán dự án). Trong lúc đó việc nằm ở hai nơi: Inbox của tôi (kèm dự án và người giao) và mọi view của dự án, ngay trong section đã chọn hoặc section đầu, với nhãn **Pending**; việc không vào My tasks, Waiting hay Schedule của ai. **Accept**: việc sang `todo`, mất nhãn, vào section đầu của My tasks của tôi. **Decline**: việc bỏ người phụ trách và sang `todo`, vẫn ở dự án; việc dự án không xóa được từ Inbox. Tự đặt mình làm người phụ trách thì việc là `todo` ngay. Giao lại cho người khác thì việc trở về Pending với người mới và các khối giờ chưa bắt đầu của người cũ bị xóa. Người giao là người đặt người phụ trách gần nhất (theo `audit_logs`); việc Pending quá 2 ngày được nhắc trong email buổi sáng của người giao (BR29). Việc nhập từ CSV là ngoại lệ, vào `todo` ngay (BR33). |
 | BR04 | Việc con thuộc cùng dự án với việc cha; chỉ một cấp lồng nhau. Mỗi việc con có hạn riêng và có thể giao cho một thành viên của dự án, không bắt buộc cùng người phụ trách với việc cha; việc cá nhân thì việc con chỉ giao cho chính mình. Việc con là một mục nằm trong việc cha: không tự vào Inbox hay My tasks của người được giao (BR03 chỉ áp dụng cho việc cấp trên). Chuyển việc cha sang dự án khác thì việc con giao cho người không thuộc dự án mới bị bỏ người được giao. |
 | BR05 | Task visibility: việc cá nhân (không có dự án) chỉ người phụ trách thấy và hiện "Only me"; việc dự án mọi thành viên thấy và hiện tên dự án. Không có cộng tác viên: người cùng làm là thành viên dự án. Chuyển việc sang dự án khác thì người phụ trách trở về người đang thao tác nếu không thuộc dự án mới, việc con giao cho người ngoài dự án mới bị bỏ người được giao (BR04), giá trị field của dự án cũ bị bỏ (BR10), việc vào section đầu tiên của dự án mới (BR09), các liên kết phụ thuộc bị gỡ (BR08); việc là mốc thì vẫn là mốc, kể cả khi chuyển về "Only me" (BR07). |
@@ -369,13 +371,13 @@ Thuộc tính thêm của việc là field (bảng `fields`); giá trị lưu �
 
 ### 2.2.2. Sơ đồ ERD
 
-![Hình 2.2. Sơ đồ ERD](assets/chapter_02/erd.png)
+[CHÈN HÌNH TẠI ĐÂY – ERD dựng từ `assets/chapter_02/erd.dbml`]
 
 *Hình 2.2. Sơ đồ ERD*
 
 *Nguồn: Nhóm tự vẽ.*
 
-*Sơ đồ bỏ cột thời điểm tạo và sửa (`created_at`, `updated_at`); mã nguồn sơ đồ: `assets/chapter_02/erd.mmd`.*
+*Sơ đồ bỏ cột thời điểm tạo và sửa (`created_at`, `updated_at`); mã nguồn sơ đồ: `assets/chapter_02/erd.dbml` (DBML).*
 
 ### 2.2.3. Mô tả các bảng dữ liệu
 
@@ -477,15 +479,7 @@ Module chia theo đúng các nhóm use case ở mục 2.1.3.
 
 Luồng chính là **"từ nguồn ngoài đến khung giờ"**: một việc đi từ lịch hoặc email, qua Inbox và phân loại, được xếp giờ, thực hiện rồi hoàn thành. Luồng có nhiều bước (`inbox → todo → xếp giờ → done`, kèm section để tự sắp xếp) và nhiều quy tắc (BR01–BR03, BR09, BR17–BR22, BR24–BR26), không chỉ là CRUD độc lập.
 
-### 2.4.1. Sơ đồ hoạt động
-
-[CHÈN HÌNH TẠI ĐÂY – Activity diagram có swimlane theo vai trò; vẽ lại theo hướng dẫn của nhóm]
-
-*Hình 2.5. Sơ đồ hoạt động luồng nghiệp vụ chính*
-
-*Nguồn: Nhóm tự vẽ.*
-
-### 2.4.2. Mô tả luồng nghiệp vụ
+### 2.4.1. Mô tả luồng nghiệp vụ
 
 **Bảng 2.14. Các bước của luồng nghiệp vụ chính**
 
@@ -499,9 +493,9 @@ Luồng chính là **"từ nguồn ngoài đến khung giờ"**: một việc đ
 | 6 | Xong thì bấm Mark complete, đổi sang `done`, ghi `completed_at`; khối chưa bắt đầu bị xóa, khối đang chạy bị cắt về bây giờ | BR02, BR22; ghi `audit_logs` |
 | 7 | Tổng "đã xếp / có sẵn" và Dashboard cập nhật (việc xong trong 7 ngày, biểu đồ hoàn thành, phần đã làm của từng thành viên) | BR20, BR30 |
 
-![Hình 2.6. Sơ đồ trạng thái của việc](assets/chapter_02/state_task_status.png)
+![Hình 2.5. Sơ đồ trạng thái của việc](assets/chapter_02/state_task_status.png)
 
-*Hình 2.6. Sơ đồ trạng thái của việc*
+*Hình 2.5. Sơ đồ trạng thái của việc*
 
 *Nguồn: Nhóm tự vẽ.*
 
@@ -516,20 +510,12 @@ Luồng chính là **"từ nguồn ngoài đến khung giờ"**: một việc đ
 | `todo` | Mark complete | Người phụ trách, Biên tập | `done` | BR02, BR22; ghi `audit_logs` |
 | `done` | Bấm lại vòng tròn (mở lại) | Người phụ trách, Biên tập | `todo` | BR02; không khôi phục khối giờ đã xóa |
 
-Hai luồng phụ đáng chú ý:
+Ba luồng phụ đáng chú ý:
 
 - **Đồng bộ nguồn `.ics` (UC26).** Tải link, kiểm tra nội dung là iCalendar, phân tích, mở rộng sự kiện lặp trong khoảng đồng bộ, loại bản trùng `UID`, rồi cập nhật theo (nguồn, `UID`, `recurrence_id`) trong một giao dịch và xóa sự kiện không còn. Khi lỗi, giữ nguyên dữ liệu cũ, chỉ ghi `last_error` (kèm tên máy chủ, không kèm link) (BR24, NFR05, NFR08).
 - **Đổi section của thẻ trên Board của dự án (UC11).** Kiểm tra vai trò Biên tập trở lên, ghi section mới vào giá trị field Section của dự án trong `tasks.field_values`; trạng thái của việc không đổi (BR09).
 
-### 2.4.3. Sơ đồ tuần tự
-
-[CHÈN HÌNH TẠI ĐÂY – Sequence diagram: User → View → Controller → Service → Model → DB; vẽ lại theo hướng dẫn của nhóm]
-
-*Hình 2.7. Sơ đồ tuần tự luồng nghiệp vụ chính*
-
-*Nguồn: Nhóm tự vẽ.*
-
-Khác với hai plugin Kanboard [K], luồng này kiểm tra chữ ký và độ mới của `timestamp`, tra người dùng theo token trong địa chỉ nhận thay vì theo email người gửi, và kiểm tra Message-ID để thao tác nhận email idempotent. Ở Kanboard, gửi lại cùng một request sẽ tạo việc mới. Webhook trả 200 cho mọi trường hợp bỏ qua để dịch vụ email không gửi lại liên tục; sai chữ ký thì trả 401.
+- **Nhận email thành việc (UC28).** Khác với hai plugin Kanboard [K], luồng này kiểm tra chữ ký và độ mới của `timestamp`, tra người dùng theo token trong địa chỉ nhận thay vì theo email người gửi, và kiểm tra Message-ID để thao tác nhận email idempotent. Ở Kanboard, gửi lại cùng một request sẽ tạo việc mới. Webhook trả 200 cho mọi trường hợp bỏ qua để dịch vụ email không gửi lại liên tục; sai chữ ký thì trả 401.
 
 ## 2.5. Thiết kế route và endpoint
 
@@ -587,9 +573,9 @@ Chuẩn lỗi: 401/403 cho quyền, 404 không có, 419 hết hạn CSRF, 422 d�
 
 ### 2.6.1. Sơ đồ điều hướng và danh sách màn hình
 
-![Hình 2.8. Sơ đồ điều hướng (sitemap)](assets/chapter_02/navigation.png)
+![Hình 2.6. Sơ đồ điều hướng (sitemap)](assets/chapter_02/navigation.png)
 
-*Hình 2.8. Sơ đồ điều hướng (sitemap)*
+*Hình 2.6. Sơ đồ điều hướng (sitemap)*
 
 *Nguồn: Nhóm tự vẽ.*
 
@@ -637,7 +623,7 @@ Wireframe màn hình Schedule (chế độ Ngày). Ngày trong ví dụ có 2 gi
 └───────────┴───────────────────────┴──────────────────────────────┘
 ```
 
-*Hình 2.9. Wireframe màn hình chính (Schedule, chế độ Ngày)*
+*Hình 2.7. Wireframe màn hình chính (Schedule, chế độ Ngày)*
 
 *Nguồn: Nhóm tự vẽ.*
 

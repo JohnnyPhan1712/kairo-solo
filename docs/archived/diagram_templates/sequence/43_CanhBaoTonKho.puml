@@ -1,0 +1,66 @@
+@startuml CanhBaoTonKho
+mainframe sd Seq_CanhBaoTonKho
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Hệ thống" as HT #White
+actor "Thủ kho" as TK #White
+boundary "GUI_NguyenLieu" as UI #White
+control "Controller_NguyenLieu" as SYS #White
+entity ": NGUYENLIEU" as DB_NL #White
+
+HT -> SYS: Định kỳ gọi hàm kiểm tra tồn kho
+activate SYS
+
+SYS -> DB_NL: Lấy danh sách nguyên liệu và mức an toàn
+activate DB_NL
+DB_NL -->> SYS: Trả về dữ liệu
+deactivate DB_NL
+
+SYS -> SYS: So sánh tồn kho với mức an toàn
+deactivate SYS
+
+group alt So sánh mức tồn kho
+    note over of TK: [Có nguyên liệu dưới hoặc bằng mức an toàn]
+    autonumber stop
+    HT -[hidden]-> DB_NL
+    autonumber resume "<b>##."
+    activate SYS
+    SYS -> UI: Cập nhật danh sách cảnh báo
+    deactivate SYS
+    
+    activate UI
+    UI -> UI: Hiển thị thông báo cảnh báo
+    
+    group opt Xem chi tiết
+        autonumber stop
+        HT -[hidden]-> DB_NL
+        autonumber resume "<b>##."
+        TK -> UI: Nhấn "Xem chi tiết"
+        
+        UI -> SYS: Yêu cầu lấy thông tin chi tiết
+        deactivate UI
+        activate SYS
+        
+        SYS -->> UI: Trả về danh sách chi tiết
+        deactivate SYS
+        
+        activate UI
+        UI -> UI: Hiển thị bảng chi tiết số lượng tồn kho
+        deactivate UI
+    end
+else 
+    note over of TK: [Không có nguyên liệu nào dưới mức an toàn]
+    autonumber stop
+    HT -[hidden]-> DB_NL
+    autonumber resume "<b>##."
+    activate SYS
+    SYS -> SYS: Kết thúc kiểm tra, không gửi cảnh báo
+    deactivate SYS
+end
+
+@enduml

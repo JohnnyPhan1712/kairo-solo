@@ -1,0 +1,105 @@
+@startuml ThemNguyenLieu
+mainframe sd Seq_ThemNguyenLieu
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Thủ kho" as TK #White
+boundary "Form_NguyenLieu" as FRM #White
+boundary "GUI_NguyenLieu" as UI #White
+control "Controller_NguyenLieu" as SYS #White
+entity ": NGUYENLIEU" as DB_NL #White
+
+TK -> UI: Nhấn nút "Thêm" nguyên liệu
+activate UI
+
+UI -->> FRM: Yêu cầu mở form thêm nguyên liệu
+deactivate UI
+activate FRM
+
+FRM -> FRM: Hiển thị biểu mẫu nhập thông tin
+deactivate FRM
+
+group opt Hủy thao tác
+    autonumber stop
+    TK -[hidden]-> DB_NL
+    autonumber resume "<b>##."
+    TK -> FRM: Nhấn nút "Hủy"
+    activate FRM
+    
+    FRM -> FRM: Đóng biểu mẫu
+    
+    FRM -> UI: Đóng form, không lưu dữ liệu \n quay về màn hình chính
+    deactivate FRM
+    
+end
+
+TK -> FRM: Nhập thông tin nguyên liệu và nhấn "Lưu"
+activate FRM
+
+FRM -> SYS: Yêu cầu thêm nguyên liệu (themNguyenLieuVaNhapKho)
+deactivate FRM
+activate SYS
+
+SYS -> SYS: Kiểm tra tính hợp lệ
+deactivate SYS
+
+group alt Kiểm tra dữ liệu
+    note over of TK: [Thông tin không hợp lệ]
+    autonumber stop
+    TK -[hidden]-> DB_NL
+    autonumber resume "<b>##."
+    SYS -->> FRM: Trả về lỗi định dạng
+    deactivate SYS
+    
+    activate FRM
+    FRM -> FRM: Hiển thị thông báo lỗi
+    deactivate FRM
+else 
+    note over of TK: [Thông tin hợp lệ]
+    autonumber stop
+    TK -[hidden]-> DB_NL
+    autonumber resume "<b>##."
+    
+    SYS -> DB_NL: Lưu thông tin nguyên liệu mới
+    activate SYS
+    activate DB_NL
+    DB_NL -->> SYS: Trả về kết quả
+    deactivate DB_NL
+    deactivate SYS
+    
+    group alt Kết quả lưu
+        note over of TK: [Lưu thất bại]
+        autonumber stop
+        TK -[hidden]-> DB_NL
+        autonumber resume "<b>##."
+        SYS -->> FRM: Trả về lỗi lưu dữ liệu
+        
+        activate FRM
+        FRM -> FRM: Hiển thị thông báo lỗi
+        deactivate FRM
+    else 
+        note over of TK: [Lưu thành công]
+        autonumber stop
+        TK -[hidden]-> DB_NL
+        autonumber resume "<b>##."
+        SYS -->> FRM: Trả về thành công
+        
+        activate FRM
+        FRM -> FRM: Đóng form
+        
+        FRM -> UI: Thông báo thành công và trả về kết quả
+        deactivate FRM
+        
+        activate UI
+        UI -> UI: Cập nhật danh sách hiển thị
+        deactivate UI
+    end
+end
+
+
+
+@enduml
