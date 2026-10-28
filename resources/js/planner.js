@@ -200,7 +200,9 @@ export default function initPlanner(root) {
         eventChange: () => refresh(),
         eventRemove: () => refresh(),
         datesSet: (info) => {
-            root.querySelectorAll('[data-range-title]').forEach((n) => (n.textContent = info.view.title));
+            // The day of the mock's now reads "Today · Monday, October 19, 2026"
+            const today = info.view.type === 'timeGridDay' && dayKey(info.view.currentStart) === dayKey(tasks().now);
+            root.querySelectorAll('[data-range-title]').forEach((n) => (n.textContent = (today ? 'Today · ' : '') + info.view.title));
             syncViewButtons();
             setTimeout(refresh, 0);
         },

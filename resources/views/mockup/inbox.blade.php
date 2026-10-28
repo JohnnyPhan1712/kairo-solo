@@ -1,6 +1,6 @@
 @php use App\Support\MockData; $items = collect(MockData::inbox())->sortByDesc('at')->values()->all(); @endphp
 <x-shell title="Inbox" active="inbox">
-    <x-page-head title="Inbox" sub="{{ count($items) }} items from calendars, emails and projects. Convert an item to a task, or accept a task someone gave you, and it leaves the Inbox.">
+    <x-page-head title="Inbox" sub="Items from calendars, emails and projects. Convert an item to a task, or accept a task someone gave you, and it leaves the Inbox.">
         <x-slot:actions>
             <x-btn icon="mail" href="{{ url('/mockup/email') }}">Inbox address</x-btn>
         </x-slot:actions>
@@ -15,7 +15,14 @@
         $on = 'bg-accent-soft !border-accent !text-fg';
         $pop = 'panel-slide absolute z-40 left-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
     @endphp
-    <div class="px-6 pb-8" x-data="{ sel: [], sort: 'new', gone: [], fOpen: false, sOpen: false,
+    <div class="px-6 pb-8" @inbox-reload.window="load()" @inbox-empty.window="gone = rows.map((r) => r.id)" x-data="{ sel: [], sort: 'new', gone: [], fOpen: false, sOpen: false, state: 'ready',
+        // Mockup: load the list again as it would come from the server (slow, failing or fine)
+        load() { this.state = 'loading'; const m = this.$store.inboxMock.load; if (m !== 'slow') setTimeout(() => (this.state = m === 'fail' ? 'error' : 'ready'), 500) },
+        // An item leaves the Inbox with a toast; deleting it can be undone (BR37), converting it opens the task in My tasks
+        leave(id, text, undo) {
+            this.gone = [...this.gone, id];
+            this.$dispatch('app-toast', undo ? { text, undo: () => (this.gone = this.gone.filter((x) => x !== id)), done: 'Back in your Inbox' } : text);
+        },
         sorts: { new: 'Newest', old: 'Oldest', due: 'Due soonest' },
         rows: @js(collect($items)->map(fn ($i) => ['id' => $i['id'], 'key' => $key($i)])->all()),
         live() { return this.rows.filter(r => !this.gone.includes(r.id)) },
@@ -28,7 +35,7 @@
             const key = { new: r => -t(r, 'at'), old: r => t(r, 'at'), due: r => t(r, 'due') }[this.sort];
             [...body.children].sort((a, b) => (key(a) > key(b)) - (key(a) < key(b))).forEach(r => body.append(r));
         } }">
-        <div class="flex items-center gap-1 pb-3" role="toolbar" aria-label="Filter and sort the Inbox">
+        <div class="flex items-center gap-1 pb-3" role="toolbar" aria-label="Filter and sort the Inbox" x-show="state === 'ready' && live().length">
             <div class="relative" @keydown.escape.stop="fOpen = false" @click.outside="fOpen = false">
                 <button type="button" class="qa-btn" :data-set="sel.length ? '' : null" :aria-expanded="fOpen" aria-haspopup="dialog" @click="fOpen = !fOpen; sOpen = false">
                     <x-icon name="filter" :size="16" />Filter<span x-show="sel.length" x-cloak class="badge badge-accent" x-text="sel.length"></span>
@@ -71,10 +78,20 @@
                 </ul>
             </div>
 
-            <span class="ml-auto text-[12px] text-fg-3" x-show="sel.length" x-cloak aria-live="polite" x-text="'Showing ' + shown() + ' of ' + live().length"></span>
+            <span class="ml-auto text-[12px] text-fg-3 num" aria-live="polite" x-text="sel.length ? 'Showing ' + shown() + ' of ' + live().length : live().length + (live().length === 1 ? ' item' : ' items')"></span>
         </div>
 
-        <table class="tbl">
+        {{-- Loading: skeleton rows; error: what failed and Try again --}}
+        <div x-show="state === 'loading'" x-cloak class="flex flex-col gap-3 py-2" aria-busy="true" aria-label="Loading the Inbox">
+            @foreach ([55, 40, 62, 35] as $w)<div class="flex items-center gap-3 border-b border-line pb-3"><div class="skeleton size-4 rounded"></div><div class="flex flex-1 flex-col gap-1.5"><div class="skeleton h-3" style="width: {{ $w }}%"></div><div class="skeleton h-3 w-1/4"></div></div><div class="skeleton h-8 w-36"></div></div>@endforeach
+        </div>
+        <div x-show="state === 'error'" x-cloak role="alert" class="flex max-w-[640px] items-start gap-3 rounded-lg border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3.5">
+            <x-icon name="triangle-alert" :size="16" class="mt-0.5 text-warn" />
+            <div class="text-[13px]"><p class="font-semibold">The Inbox could not be loaded</p><p class="mt-0.5 text-fg-2">Nothing was lost: calendars and emails keep arriving. Check your connection.</p>
+                <x-btn size="sm" icon="refresh-cw" class="mt-2.5" @click="load()">Try again</x-btn></div>
+        </div>
+
+        <table class="tbl" x-show="state === 'ready' && live().length">
             <thead>
                 <tr>
                     <th class="w-[34%]">Item</th>
@@ -86,7 +103,7 @@
             </thead>
             <tbody x-ref="body">
                 @foreach ($items as $i)
-                    <tr x-data="{ ask: false }" x-show="!gone.includes({{ $i['id'] }}) && match('{{ $key($i) }}')" data-at="{{ $i['at'] }}" data-due="{{ $i['dueAt'] }}">
+                    <tr x-show="!gone.includes({{ $i['id'] }}) && match('{{ $key($i) }}')" data-at="{{ $i['at'] }}" data-due="{{ $i['dueAt'] }}">
                         <td>
                             <div class="flex items-start gap-2.5">
                                 <x-icon :name="['ics' => 'calendar-days', 'email' => 'mail', 'assigned' => 'user'][$i['from']]" :size="16" class="mt-0.5 text-fg-3" />
@@ -116,18 +133,14 @@
                         <td class="text-right">
                             @if ($i['from'] === 'assigned')
                                 <div class="flex items-center justify-end gap-2">
-                                    <x-btn size="sm" @click="gone = [...gone, {{ $i['id'] }}]; $store.tasks.toast('“{{ $i['title'] }}” declined. It stays in the project with no one on it')">Decline</x-btn>
-                                    <x-btn size="sm" variant="primary" icon="check" @click="gone = [...gone, {{ $i['id'] }}]; $store.tasks.toast('“{{ $i['title'] }}” is in My tasks')">Accept</x-btn>
+                                    <x-btn size="sm" @click="leave({{ $i['id'] }}, '“{{ $i['title'] }}” declined. It stays in the project with no one on it')">Decline</x-btn>
+                                    <x-btn size="sm" variant="primary" icon="check" @click="leave({{ $i['id'] }}, '“{{ $i['title'] }}” is in My tasks')">Accept</x-btn>
                                 </div>
                             @else
-                            <div class="flex items-center justify-end gap-2" x-show="!ask">
-                                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="ask = true" aria-label="Delete “{{ $i['title'] }}”" title="Delete, not a task"><x-icon name="trash-2" :size="16" /></button>
-                                <x-btn size="sm" variant="primary" icon="arrow-up-right">Convert to task</x-btn>
-                            </div>
-                            <div class="flex items-center justify-end gap-2" x-show="ask" x-cloak>
-                                <span class="text-[12px] text-fg-2">Delete this item?</span>
-                                <x-btn size="sm" variant="danger" @click="gone = [...gone, {{ $i['id'] }}]; $dispatch('app-toast', 'Deleted “{{ $i['title'] }}”')">Delete</x-btn>
-                                <x-btn size="sm" @click="ask = false">Cancel</x-btn>
+                            {{-- Delete at once with Undo in the toast (like tasks, BR37); Convert files it under the project picked --}}
+                            <div class="flex items-center justify-end gap-2">
+                                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="leave({{ $i['id'] }}, 'Deleted “{{ $i['title'] }}”', true)" aria-label="Delete “{{ $i['title'] }}”" title="Delete, not a task"><x-icon name="trash-2" :size="16" /></button>
+                                <x-btn size="sm" variant="primary" icon="arrow-up-right" @click="leave({{ $i['id'] }}, '“{{ $i['title'] }}” is a task in ' + ($el.closest('tr').querySelector('select').value === 'Only me' ? 'My tasks' : $el.closest('tr').querySelector('select').value))">Convert to task</x-btn>
                             </div>
                             @endif
                         </td>
@@ -135,11 +148,22 @@
                 @endforeach
             </tbody>
         </table>
-        <x-empty x-show="shown() === 0" x-cloak icon="filter" title="No items match these filters" text="Clear the filters to see everything in your Inbox."><x-btn size="sm" @click="sel = []">Clear filters</x-btn></x-empty>
+        <x-empty x-show="state === 'ready' && live().length && shown() === 0" x-cloak icon="filter" title="No items match these filters" text="Clear the filters to see everything in your Inbox."><x-btn size="sm" @click="sel = []">Clear filters</x-btn></x-empty>
+        <x-empty x-show="state === 'ready' && !live().length" x-cloak icon="inbox" title="You are all caught up" text="New calendar events, emails you forward and tasks someone gives you land here." />
 
         <div class="mt-8 flex items-start gap-3 rounded-lg border border-line bg-panel px-4 py-3 max-w-[760px]">
             <x-icon name="info" :size="16" class="mt-0.5 text-accent-text" />
             <p class="text-fg-2 text-[13px]">Forward a deadline email to your Inbox address and it shows up here with its subject as the title, the body as the description and the attachments kept. <a class="text-accent-text underline underline-offset-2" href="{{ url('/mockup/email') }}">See your address</a></p>
         </div>
+    </div>
+    {{-- Mockup only, not part of the design: load the Inbox slowly, fail, or empty it. --}}
+    <script>
+        document.addEventListener('alpine:init', () => Alpine.store('inboxMock', { load: 'ok' }));
+    </script>
+    <div class="fixed bottom-5 left-5 z-[55] flex items-center gap-2 rounded-lg border border-dashed border-line-strong bg-raised/95 px-3 py-2 text-[12px] text-fg-3" aria-label="Mockup controls" x-data>
+        <span class="font-semibold uppercase tracking-wide">Mockup</span>
+        <label class="flex items-center gap-1.5">Load
+            <select class="input h-7 w-24 py-0 text-[12px]" x-model="$store.inboxMock.load" @change="$dispatch('inbox-reload')"><option value="ok">Works</option><option value="slow">Slow</option><option value="fail">Fails</option></select></label>
+        <button type="button" class="btn btn-sm" @click="$dispatch('inbox-empty')">Empty it</button>
     </div>
 </x-shell>

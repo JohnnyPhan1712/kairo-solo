@@ -3,7 +3,7 @@
 Cập nhật lần cuối: 2026-10-28
 
 ## Đang làm
-- [ ] Giai đoạn 3 bước 3: mockup màn hình theo `notes/danh-sach-man-mockup.md` (17 màn; xong màn 1–8; kế tiếp: màn 18 (Due date một bộ chọn), màn 19 (kéo đổi thứ tự) rồi màn 9–17)
+- [ ] Giai đoạn 3 bước 3: mockup màn hình theo `notes/danh-sach-man-mockup.md` (17 màn; xong màn 1–8; xong cả 19 màn; kế tiếp: bạn trả lời "Điểm tự quyết", rồi Bảng 2.16, 2.17 chương 2, rồi bước 4 rà soát)
 - Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
@@ -19,6 +19,7 @@ Cập nhật lần cuối: 2026-10-28
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-28: xong màn 17 mockup: chăm chút Inbox (Convert, Undo, tải/lỗi/rỗng) và tiêu đề Today của Schedule
 - 2026-10-28: xong màn 16 mockup: Notifications gọn: 4 mốc nhắc, Your day, mentions, gửi thử
 - 2026-10-28: xong màn 15 mockup: View bỏ Make a copy, Save as a new tab, đổi icon tab
 - 2026-10-28: xong màn 14 mockup: Schedule chỉ còn Day / Week
