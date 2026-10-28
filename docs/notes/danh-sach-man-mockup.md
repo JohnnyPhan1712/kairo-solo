@@ -41,7 +41,7 @@ Sau màn 17: bổ sung **Bảng 2.16** (route) và **Bảng 2.17** (màn hình) 
 
 Đã chốt 2026-10-28 (đã sửa tài liệu): Timeline vẫn kéo đổi thứ tự; Viewer không nhận việc qua Import; mục Inbox bị xóa vào Trash của người xóa; Trash của từng người, Activity thành panel, Import/Export trong Options.
 
-Còn chờ bạn duyệt (chưa sửa BR/UC):
+Đã duyệt 2026-10-28, CHƯA sửa UC/BR/decision.md tương ứng (việc đầu của phiên sau):
 
 - Màn 18: ngày bắt đầu trùng ngày hạn thì bỏ ngày bắt đầu (một ngày = không có dải). Bộ chọn bỏ hàng Today/Tomorrow/Next week/Next month khi là Due date của việc (giữ nút Today cạnh tháng); việc con và field ngày vẫn một ngày.
 - Màn 9: tạo xong ở mockup thì thêm dòng "New" đầu bảng + toast thay vì mở trang dự án (UC15 bước 4) vì trang dự án giả chỉ có WDG. Tên dự án tối đa 100 ký tự (BR chưa ghi giới hạn) → đề xuất ghi vào UC15 1d.
