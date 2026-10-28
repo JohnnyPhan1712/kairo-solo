@@ -1,6 +1,6 @@
 # Danh sách màn mockup — giai đoạn 3 bước 3
 
-Cập nhật: 2026-10-28 · Trạng thái: **xong 5/17** (màn 1–5 duyệt 2026-10-28)
+Cập nhật: 2026-10-28 · Trạng thái: **xong 6/17** (màn 1–6 duyệt 2026-10-28)
 
 Cách làm: mỗi lần một màn, người dùng duyệt rồi mới sang màn sau. Màn 1 là **mẫu** (chốt phong cách panel, tab, toast, chuyển động, trạng thái) → duyệt xong mới làm hàng loạt.
 
@@ -20,7 +20,7 @@ Ràng buộc chung (xem `docs/decision.md`):
 | 3 | ✅ Trash | UC43 | Thêm | màn mới `trash` (dự án và My tasks) | Ai xóa, khi nào, Restore; tự xóa hẳn sau 30 ngày; quyền theo mục 5.4. **Đã làm:** `trash.blade.php` (`?project=WDG` hoặc My tasks), bảng + tìm theo tên, Restore (từ chối việc con khi việc cha còn trong Trash), panel chỉ đọc (dải Deleted by + Restore, tab Comments/History không có Restore this value), nút thùng rác ở đầu trang dự án và My tasks; thanh Mockup Trash/Role/Load |
 | 4 | ✅ Activity của dự án | UC42 | Thêm (tab dự án) | `project.blade.php` + partial mới | Dòng thời gian toàn dự án, lọc người / hành động / ngày, phân trang. **Đã làm:** `_activity.blade.php` (kiểu tab `activity` trong `VIEW_TYPES`, mở bằng `?view=activity`), nhóm theo ngày, bấm tên mở việc/page/message/Trash, nhãn In Trash / Permanently deleted, Undo import có hỏi xác nhận + toast Undo, Show older changes; thanh Mockup Role/Load |
 | 5 | ✅ Dashboard dự án + Contribution | UC44 | Sửa | `_dashboard.blade.php` | Bảng Members: giao, xong, Story points, cập nhật, bình luận; Export evidence (in/PDF) + Export CSV. **Đã làm:** bảng Members → Contribution (thêm Updates, Comments, Former member, Total), bấm tên mở việc + nút "Activity of X" sang Activity đã lọc (`showActivity`, `actWho`), Export CSV (toast, nút thật ở màn 11), Export evidence mở `evidence.blade.php` (giấy trắng, in/PDF); số giả `former`, `counts` trong `MockData::clientState()` |
-| 6 | Nhật ký admin | UC35 | Sửa | `audit.blade.php` | Chỉ siêu dữ liệu (ai, hành động, loại đối tượng, lúc, IP), không nội dung việc |
+| 6 | ✅ Nhật ký admin | UC35 | Sửa | `audit.blade.php` | Chỉ siêu dữ liệu (ai, hành động, loại đối tượng, lúc, IP), không nội dung việc. **Đã làm:** bảng When / User (hoặc System) / Action / Object (loại + mã) / IP, bỏ cột tiêu đề việc và nút Export; lọc người, hành động, ngày; phân trang 10 dòng; trạng thái tải, lỗi, rỗng, 403 cho người không phải admin; `MockData::audit()` chỉ dùng hành động có trong BR36; thanh Mockup Signed in as / Load |
 | 7 | Việc "Pending" trên bảng dự án | BR03 | Sửa | `project.blade.php`, `_view-parts.blade.php` | Việc vẫn hiện kèm nhãn Pending; người nhận Accept/Decline trong Inbox |
 | 8 | Hộp mời có link + trang nhận lời mời | UC39 | Sửa + thêm | hộp Share trong `_project-head.blade.php`; màn mới `invite` | Mời email bất kỳ, tạo/tắt link mời; trang nhận lời mời cho người đã/chưa có tài khoản |
 | 9 | Tạo dự án chọn mẫu | (mẫu dự án) | Sửa | `projects.blade.php` | Blank / Course project (section, mốc, Story points) |

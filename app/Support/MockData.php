@@ -564,18 +564,45 @@ class MockData
         ];
     }
 
+    /**
+     * Audit log for the administrator (UC35, FR35, BR36): audit_logs rows as GET /admin/audit-logs returns them, newest
+     * first. Metadata only: who (null = the system), action, type and id of the object, when, IP. The titles and the old
+     * and new values stay in the table but never leave the server for this page. Times follow the mockup's fake "now".
+     */
     public static function audit(): array
     {
-        return [
-            ['at' => 'Oct 19, 10:31', 'user' => 'Minh Tran', 'action' => 'time_block.created', 'subject' => 'Write chapter 2 draft, 10:30-12:30'],
-            ['at' => 'Oct 19, 10:12', 'user' => 'Minh Tran', 'action' => 'task.completed', 'subject' => 'Renew the library card'],
-            ['at' => 'Oct 19, 09:12', 'user' => 'System', 'action' => 'email.received', 'subject' => 'Project proposal feedback'],
-            ['at' => 'Oct 19, 09:05', 'user' => 'Minh Tran', 'action' => 'calendar_source.synced', 'subject' => 'University Timetable (38 events)'],
-            ['at' => 'Oct 18, 17:40', 'user' => 'Lan Pham', 'action' => 'member.role_changed', 'subject' => 'Huy Le: viewer to editor'],
-            ['at' => 'Oct 18, 16:02', 'user' => 'Lan Pham', 'action' => 'task.created', 'subject' => 'Login page mockup'],
-            ['at' => 'Oct 17, 11:20', 'user' => 'Admin Ops', 'action' => 'user.locked', 'subject' => 'An Vo'],
-            ['at' => 'Oct 17, 09:00', 'user' => 'Minh Tran', 'action' => 'calendar_source.created', 'subject' => 'Coursera'],
+        $rows = [
+            ['2026-10-19T10:31', 'Minh Tran', 'task.completed', 'task', 1042, '203.0.113.24'],
+            ['2026-10-19T10:12', 'Minh Tran', 'task.updated', 'task', 1042, '203.0.113.24'],
+            ['2026-10-19T09:12', null, 'task.created', 'task', 1051, null],
+            ['2026-10-19T09:05', 'Minh Tran', 'time_block.deleted', 'time_block', 388, '203.0.113.24'],
+            ['2026-10-19T08:40', 'Lan Pham', 'task.deleted', 'task', 1030, '198.51.100.7'],
+            ['2026-10-18T21:10', 'Minh Tran', 'import.csv', 'project', 12, '203.0.113.24'],
+            ['2026-10-18T20:30', 'Lan Pham', 'task.created', 'task', 1049, '198.51.100.7'],
+            ['2026-10-18T17:40', 'Lan Pham', 'member.role_changed', 'project_member', 57, '198.51.100.7'],
+            ['2026-10-18T11:05', 'Huy Le', 'page.updated', 'page', 204, '192.0.2.88'],
+            ['2026-10-17T16:05', 'Huy Le', 'task.deleted', 'task', 1021, '192.0.2.88'],
+            ['2026-10-17T11:20', 'Admin Ops', 'user.locked', 'user', 4, '203.0.113.9'],
+            ['2026-10-17T09:00', 'Minh Tran', 'calendar_source.created', 'calendar_source', 9, '203.0.113.24'],
+            ['2026-10-16T21:05', 'Huy Le', 'task.completed', 'task', 1017, '192.0.2.88'],
+            ['2026-10-16T14:22', 'Lan Pham', 'comment.deleted', 'comment', 662, '198.51.100.7'],
+            ['2026-10-15T19:00', 'Minh Tran', 'member.role_changed', 'project_member', 58, '203.0.113.24'],
+            ['2026-10-15T08:30', 'Minh Tran', 'task.updated', 'task', 1001, '203.0.113.24'],
+            ['2026-10-14T16:00', 'Minh Tran', 'message.created', 'message', 77, '203.0.113.24'],
+            ['2026-10-14T09:47', 'Admin Ops', 'user.unlocked', 'user', 6, '203.0.113.9'],
+            ['2026-10-13T11:20', 'Huy Le', 'attachment.created', 'attachment', 310, '192.0.2.88'],
+            ['2026-10-13T09:10', 'Minh Tran', 'member.removed', 'project_member', 52, '203.0.113.24'],
+            ['2026-10-13T08:02', null, 'task.created', 'task', 998, null],
+            ['2026-10-12T22:15', 'Lan Pham', 'task.restored', 'task', 990, '198.51.100.7'],
+            ['2026-10-12T15:30', 'Lan Pham', 'project.created', 'project', 13, '198.51.100.7'],
+            ['2026-10-12T10:44', 'Huy Le', 'calendar_source.deleted', 'calendar_source', 7, '192.0.2.88'],
+            ['2026-10-11T18:30', 'Huy Le', 'page.deleted', 'page', 198, '192.0.2.88'],
+            ['2026-10-10T12:00', 'Minh Tran', 'member.invited', 'project_member', 61, '203.0.113.24'],
+            ['2026-10-09T20:18', 'An Vo', 'task.updated', 'task', 973, '198.51.100.31'],
+            ['2026-10-08T07:50', 'Admin Ops', 'user.locked', 'user', 3, '203.0.113.9'],
         ];
+
+        return array_map(fn ($r) => ['id' => 'l'.$r[4].substr($r[0], -5, 2).substr($r[0], -2), 'at' => $r[0], 'user' => $r[1], 'action' => $r[2], 'type' => $r[3], 'oid' => $r[4], 'ip' => $r[5]], $rows);
     }
 
     public static function emailAddress(): string
