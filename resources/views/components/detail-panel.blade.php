@@ -3,7 +3,7 @@
 @php
     $row = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
 @endphp
-<aside x-cloak x-show="panel !== null" class="panel-slide fixed top-12 right-0 bottom-0 z-30 w-[440px] border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="Task details">
+<aside x-cloak x-show="$store.tasks.items.some((t) => t.id === panel)" class="panel-slide fixed top-12 right-0 bottom-0 z-30 w-[440px] border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="Task details">
     <template x-for="t in $store.tasks.items" :key="t.id">
         <section x-show="panel === t.id" x-data="{ sub: '', ask: false, dep: '', dq: '', lnk: false, lurl: '', lname: '' }" class="flex flex-col min-h-0 h-full" :data-route="$store.tasks.route(t.project)">
             <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">

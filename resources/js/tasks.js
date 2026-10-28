@@ -348,8 +348,9 @@ export default function register(Alpine) {
             if (f && f.options && f.options.length && [].concat(v).some((id) => id && !this.option(f, id))) return 'That option was deleted from the field.';
             return '';
         },
+        // A task in Trash shows its History but changes nothing until it is restored (UC43).
         canRestore(t) {
-            return !t.project || this.canTalk(t.project);
+            return !t.deleted && (!t.project || this.canTalk(t.project));
         },
         // Sets the old value back and logs it as a new row; no row is ever removed (BR37).
         restore(t, row) {

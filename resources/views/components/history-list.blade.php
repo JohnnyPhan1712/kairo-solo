@@ -40,7 +40,7 @@
     </div>
 
     <div x-show="state === 'ready'" x-cloak x-transition:enter="transition-opacity duration-150" x-transition:enter-start="opacity-0">
-        <p x-show="!$store.tasks.canRestore(t)" class="mb-3 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="eye" :size="13" />You can see every change. Only the owner and editors can restore a value.</p>
+        <p x-show="!$store.tasks.canRestore(t)" class="mb-3 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="eye" :size="13" /><span x-text="t.deleted ? 'This task is in Trash. Restore it to change any value.' : 'You can see every change. Only the owner and editors can restore a value.'"></span></p>
         <ol class="flex flex-col" aria-label="Changes, newest first">
             <template x-for="(r, i) in $store.tasks.histOf(t)" :key="r.id">
                 <li class="group/h relative flex gap-2.5 pb-4" :class="r.fresh && 'hist-new'">
@@ -50,7 +50,7 @@
                     <div class="min-w-0 flex-1">
                         <p class="flex min-h-[26px] items-baseline gap-1.5 pt-[3px] text-[13px]">
                             <span class="min-w-0"><span class="font-semibold" x-text="r.by || 'Kairo'"></span>
-                                <span class="text-fg-2" x-text="{ created: 'created this task', completed: 'marked it complete', reopened: 'marked it incomplete', restored: 'restored ' + $store.tasks.histLabel(r.key), updated: 'changed ' + $store.tasks.histLabel(r.key) }[r.action]"></span></span>
+                                <span class="text-fg-2" x-text="{ created: 'created this task', deleted: 'deleted this task', completed: 'marked it complete', reopened: 'marked it incomplete', restored: 'restored ' + $store.tasks.histLabel(r.key), updated: 'changed ' + $store.tasks.histLabel(r.key) }[r.action]"></span></span>
                             <time class="ml-auto shrink-0 text-[12px] text-fg-3 num" :datetime="r.at" x-text="$store.tasks.fmtWhen(new Date(r.at))"></time>
                         </p>
 

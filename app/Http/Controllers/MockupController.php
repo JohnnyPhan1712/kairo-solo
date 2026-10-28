@@ -13,7 +13,7 @@ class MockupController extends Controller
     public const SCREENS = [
         'login', 'register', 'schedule', 'reminders', 'inbox', 'my-tasks', 'task', 'projects', 'project',
         'sources', 'email', 'export', 'profile', 'admin-users', 'audit',
-        'errors', 'states',
+        'errors', 'states', 'trash',
     ];
 
     public function index(): View

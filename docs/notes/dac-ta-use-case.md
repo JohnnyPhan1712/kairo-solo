@@ -824,7 +824,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Mô tả:** Tìm lại thứ bị xóa mà phát hiện muộn, trong vòng 30 ngày.
 - **Tiền điều kiện:** Có mục bị xóa mềm chưa quá 30 ngày.
 - **Luồng chính:**
-  1. Người dùng mở Trash ở menu dự án (hoặc ở My tasks).
+  1. Người dùng mở Trash ở đầu trang dự án (hoặc ở My tasks; dự án bị xóa nằm trong Trash của My tasks của Chủ dự án).
   2. Hệ thống liệt kê mục đã xóa: tên, loại, người xóa, lúc xóa, số ngày còn lại; tìm theo tên (FR44).
   3. Người dùng bấm Restore ở một mục (hoặc bấm một việc để mở panel chỉ đọc: dải "Deleted by X · n days left" + Restore, tab History chỉ xem, không có Restore this value).
   4. Hệ thống kiểm tra quyền, khôi phục mục cùng các mục bị xóa kèm theo trong cùng lô (việc con, bình luận, tệp; việc và message của dự án; trả lời của message) (BR38).

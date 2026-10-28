@@ -7,6 +7,7 @@
         </div>
         <div class="flex items-center gap-2">
             <div class="flex -space-x-1.5">@foreach (collect(\App\Support\MockData::members())->pluck('name') as $m)<x-avatar :name="$m" :size="26" class="ring-2 ring-bg" />@endforeach</div>
+            <a href="{{ url('/mockup/trash?project=WDG') }}" class="btn btn-quiet btn-icon" aria-label="Trash" title="Trash: deleted in the last 30 days"><x-icon name="trash-2" :size="16" /></a>
             <button type="button" class="btn btn-primary" @click="share = true"><x-icon name="user-plus" :size="16" />Share</button>
         </div>
     </div>
