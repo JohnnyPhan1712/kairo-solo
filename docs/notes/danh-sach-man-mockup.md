@@ -1,6 +1,6 @@
 # Danh sách màn mockup — giai đoạn 3 bước 3
 
-Cập nhật: 2026-10-28 · Trạng thái: **xong 3/17** (màn 1–3 duyệt 2026-10-28)
+Cập nhật: 2026-10-28 · Trạng thái: **xong 4/17** (màn 1–4 duyệt 2026-10-28)
 
 Cách làm: mỗi lần một màn, người dùng duyệt rồi mới sang màn sau. Màn 1 là **mẫu** (chốt phong cách panel, tab, toast, chuyển động, trạng thái) → duyệt xong mới làm hàng loạt.
 
@@ -18,7 +18,7 @@ Ràng buộc chung (xem `docs/decision.md`):
 | 1 | ✅ **Chi tiết việc + tab History** (màn mẫu) | UC41, BR36, BR37 | Sửa | `task.blade.php`, `_task-view.blade.php` | Tab History cạnh Comments: ai, lúc nào, `cũ → mới`, "View previous version", nút Restore this value + cảnh báo đã bị sửa tiếp. Chăm chút (1 trong 3 màn chính). **Đã làm:** component `history-list.blade.php` (page History ở màn 13 dùng lại), tab trong `detail-panel.blade.php`, store History trong `tasks.js`, `MockData::history()`, thanh Mockup (Role, kiểu tải) ở `task.blade.php` |
 | 2 | ✅ Toast hoàn tác | UC40, BR37 (Ctrl+Z) | Thêm (component dùng chung) | component mới trong `resources/views/components/` | "Task 'X' deleted · Undo", tự ẩn ~6 giây; gắn thử vào xóa việc ở My tasks. **Đã làm:** `toast.blade.php` (`$dispatch('app-toast', { text, undo, done })`, 6 giây, dừng khi rê chuột/focus, Ctrl+Z ngoài ô nhập), Undo cho xóa việc, bình luận; thanh Mockup Undo Works/Fails ở `my-tasks.blade.php` |
 | 3 | ✅ Trash | UC43 | Thêm | màn mới `trash` (dự án và My tasks) | Ai xóa, khi nào, Restore; tự xóa hẳn sau 30 ngày; quyền theo mục 5.4. **Đã làm:** `trash.blade.php` (`?project=WDG` hoặc My tasks), bảng + tìm theo tên, Restore (từ chối việc con khi việc cha còn trong Trash), panel chỉ đọc (dải Deleted by + Restore, tab Comments/History không có Restore this value), nút thùng rác ở đầu trang dự án và My tasks; thanh Mockup Trash/Role/Load |
-| 4 | Activity của dự án | UC42 | Thêm (tab dự án) | `project.blade.php` + partial mới | Dòng thời gian toàn dự án, lọc người / hành động / ngày, phân trang |
+| 4 | ✅ Activity của dự án | UC42 | Thêm (tab dự án) | `project.blade.php` + partial mới | Dòng thời gian toàn dự án, lọc người / hành động / ngày, phân trang. **Đã làm:** `_activity.blade.php` (kiểu tab `activity` trong `VIEW_TYPES`, mở bằng `?view=activity`), nhóm theo ngày, bấm tên mở việc/page/message/Trash, nhãn In Trash / Permanently deleted, Undo import có hỏi xác nhận + toast Undo, Show older changes; thanh Mockup Role/Load |
 | 5 | Dashboard dự án + Contribution | UC44 | Sửa | `_dashboard.blade.php` | Bảng Members: giao, xong, Story points, cập nhật, bình luận; Export evidence (in/PDF) + Export CSV |
 | 6 | Nhật ký admin | UC35 | Sửa | `audit.blade.php` | Chỉ siêu dữ liệu (ai, hành động, loại đối tượng, lúc, IP), không nội dung việc |
 | 7 | Việc "Pending" trên bảng dự án | BR03 | Sửa | `project.blade.php`, `_view-parts.blade.php` | Việc vẫn hiện kèm nhãn Pending; người nhận Accept/Decline trong Inbox |

@@ -70,6 +70,7 @@ const VIEW_TYPES = {
     documents: { label: 'Documents', icon: 'paperclip', hint: 'Every file, link and page in one place', many: true },
     dashboard: { label: 'Dashboard', icon: 'layout-dashboard', hint: 'Charts made from your tasks' },
     messages: { label: 'Messages', icon: 'message-square', hint: 'Talk with the team about the project', project: true },
+    activity: { label: 'Activity', icon: 'history', hint: 'Every change in the project, newest first', project: true },
 };
 const DEFAULT_TABS = {
     my: ['list', 'board', 'calendar', 'dashboard', 'documents'],
@@ -753,6 +754,8 @@ export default function register(Alpine) {
         const def = views.some((v) => v.id === (stored || {}).def) ? stored.def : views.find((v) => v.type === 'list').id;
         const params = new URLSearchParams(location.search);
         const want = params.get('view');
+        // ?view=activity and the like open a one-of-a-kind tab the place has not added yet (it is not saved until it is).
+        if (VIEW_TYPES[want] && !VIEW_TYPES[want].many && (!VIEW_TYPES[want].project || conf.mode === 'project') && !views.some((v) => v.type === want)) views.push({ ...newView(want), id: want });
         const first = views.find((v) => v.id === want) || views.find((v) => v.type === want) || views.find((v) => v.id === def);
         // This component's element. A method called from inside a popover gets the popover's $root, so keep our own.
         let root;

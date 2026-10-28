@@ -676,6 +676,7 @@
 
 @include('mockup._dashboard')
 @include('mockup._messages')
+@include('mockup._activity')
 
 {{-- Options (plan 2.2): a side panel like Asana's, in the place of the task details --}}
 <aside id="view-options" x-cloak x-show="opts" class="panel-slide fixed top-12 right-0 bottom-0 z-30 flex w-[400px] min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="View options" @keydown.escape.window="opts = null">
