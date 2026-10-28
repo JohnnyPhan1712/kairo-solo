@@ -61,7 +61,12 @@
 
             <template x-for="r in tlRows" :key="r.key">
                 <div class="flex" :class="r.kind === 'group' ? 'h-10' : 'h-9'">
-                    <div data-tl-left class="sticky left-0 z-20 flex shrink-0 items-center border-r border-line bg-bg text-[13px]" :class="r.kind !== 'group' && 'border-b'" :style="'width:' + tlLeft + 'px'">
+                    {{-- Custom order (BR42): a task's cell on the left drags up or down, like a List row; the chart on the right keeps
+                         its own drags (bar, ends, link dot), so the two never meet --}}
+                    <div data-tl-left class="group/tlrow sticky left-0 z-20 flex shrink-0 items-center border-r border-line bg-bg text-[13px]" :style="'width:' + tlLeft + 'px'"
+                         :draggable="r.kind === 'task' && canOrder" @dragstart="r.kind === 'task' && (drag = r.t.id)" @dragend="drag = over = rowOver = null"
+                         @dragover.prevent="r.kind === 'task' && drag && rowAt($event, r.t)" @drop.prevent.stop="r.kind === 'task' && dropRow(r.t, r.g)"
+                         :class="[r.kind !== 'group' && 'border-b', r.kind === 'task' && drag === r.t.id && 'opacity-50', r.kind === 'task' && rowOver && rowOver.id === r.t.id && drag !== r.t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]">
                         {{-- Group (a section by default): the arrow folds its tasks away, a section's name renames in place, like the List --}}
                         <template x-if="r.kind === 'group'">
                             <div class="flex min-w-0 flex-1 items-center gap-1 pl-2 pr-3 pt-1">
@@ -77,7 +82,15 @@
                         {{-- Task: name (opens the details), assignee, dates, what it waits for --}}
                         <template x-if="r.kind === 'task'">
                             <div class="flex h-full min-w-0 flex-1 items-center">
-                                <div class="flex min-w-0 flex-1 items-center gap-2 pl-6 pr-2">
+                                <div class="flex min-w-0 flex-1 items-center gap-2 pl-1.5 pr-2">
+                                    <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
+                                        <x-slot:trigger>
+                                            <button type="button" x-bind:data-grip="r.t.id" class="grid h-6 w-4 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/tlrow:opacity-100" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder ' + r.t.title" title="Drag to reorder, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
+                                        </x-slot:trigger>
+                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(r.t, r.g, -1); close()"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button>
+                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(r.t, r.g, 1); close()"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button>
+                                    </x-popover>
+                                    <span x-show="!canOrder" class="w-4 shrink-0"></span>
                                     <x-task-check task="r.t" />
                                     <button type="button" class="min-w-0 truncate text-left hover:underline" :class="r.t.status === 'done' && 'text-fg-3 line-through'" @click="panel = r.t.id" x-text="r.t.title"></button>
                                 </div>

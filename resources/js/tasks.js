@@ -1684,7 +1684,7 @@ export default function register(Alpine) {
                     y += 40;
                     if (this.collapsed.includes(g.key)) continue; // folded: no task rows, so no bars or arrows for them
                     for (const t of g.tasks) {
-                        rows.push({ key: t.id, kind: 'task', t, y });
+                        rows.push({ key: t.id, kind: 'task', t, g, y }); // g: the group, for reordering (BR42)
                         y += 36;
                     }
                     if (!this.groupField) continue;
