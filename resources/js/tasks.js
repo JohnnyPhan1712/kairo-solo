@@ -763,6 +763,8 @@ export default function register(Alpine) {
         return {
             mode: conf.mode,
             code: conf.code || '',
+            evidenceUrl: conf.evidence || '',
+            actWho: '', // the person Activity opens filtered to (from a Contribution row)
             types: VIEW_TYPES,
             fieldTypes: FIELD_TYPES,
             views, // the tabs, as saved
@@ -1824,22 +1826,40 @@ export default function register(Alpine) {
                 return { n, days, top, totalLine: line('total'), totalArea: area('total'), doneLine: line('done'), doneArea: area('done') };
             },
             // Project: what each member was given and has done (tasks and story points), what is overdue or due soon, and their
-            // share of the work: of the story points, or of the tasks while nobody uses points. Someone who left keeps a row
-            // while a task still names them; "Unassigned" shows while a task has nobody. w = story points bar against the most.
+            // share of the work: of the story points, or of the tasks while nobody uses points. With Updates and Comments it is
+            // the Contribution table (BR39): someone who left keeps a row as a former member; "Unassigned" shows while a task
+            // has nobody. w = story points bar against the most.
             get team() {
                 const w = this.work;
+                const p = this.st.project(this.code) || {};
+                const counts = p.counts || {};
                 const sum = (list) => list.reduce((s, t) => s + this.pts(t), 0);
                 const whole = this.usesPoints ? sum(w) : w.length;
                 const row = (name, list) => {
                     const done = list.filter((t) => t.status === 'done');
                     const points = sum(list);
                     const share = whole ? Math.round(((this.usesPoints ? points : list.length) / whole) * 100) : 0;
-                    return { name, list, done, points, donePts: sum(done), share, late: list.filter((t) => this.st.isOverdue(t)), soon: list.filter((t) => this.dueSoon(t)) };
+                    const [updates, comments] = counts[name] || [0, 0];
+                    return { name, list, done, points, donePts: sum(done), share, updates, comments, former: (p.former || []).includes(name), late: list.filter((t) => this.st.isOverdue(t)), soon: list.filter((t) => this.dueSoon(t)) };
                 };
-                const names = [...new Set([...this.st.members(this.code), ...w.map((t) => t.assignee).filter(Boolean)])];
+                const names = [...new Set([...this.st.members(this.code), ...(p.former || []), ...w.map((t) => t.assignee).filter(Boolean)])];
                 const rows = [...names.map((n) => row(n, w.filter((t) => t.assignee === n))), row('', w.filter((t) => !t.assignee))].filter((r) => r.name || r.list.length);
                 const most = Math.max(1, ...rows.map((r) => r.points));
-                return { rows: rows.map((r) => ({ ...r, w: (r.points / most) * 100 })), total: row('Total', w), unsized: w.filter((t) => !this.pts(t)) };
+                const total = { ...row('Total', w), updates: rows.reduce((s, r) => s + r.updates, 0), comments: rows.reduce((s, r) => s + r.comments, 0) };
+                return { rows: rows.map((r) => ({ ...r, w: (r.points / most) * 100 })), total, unsized: w.filter((t) => !this.pts(t)) };
+            },
+            // Export evidence (UC44): the real app renders a printable page on the server; the mockup hands it the table.
+            exportEvidence() {
+                const rows = this.team.rows.filter((r) => r.name).map((r) => ({ name: r.name, former: r.former, assigned: r.list.length, done: r.done.length, points: r.donePts, updates: r.updates, comments: r.comments }));
+                try { localStorage.setItem('kairo.evidence', JSON.stringify({ project: this.st.pname(this.code), by: this.st.me, at: this.st.now.toISOString(), points: this.usesPoints, rows })) } catch {}
+                window.open(this.evidenceUrl, '_blank');
+            },
+            // A member's name opens their tasks and a way to their lines in Activity (UC44 step 3).
+            showActivity(name) {
+                let tab = this.views.find((v) => v.type === 'activity');
+                if (!tab) this.views.push((tab = newView('activity')));
+                this.actWho = name;
+                this.openView(tab.id);
             },
             // Project: open milestones, soonest first, with the tasks they still wait for. At risk: it waits for an open task
             // and is due within 7 days, or a task it waits for is overdue or due on or after its day (the Timeline's red arrow).
@@ -1869,8 +1889,8 @@ export default function register(Alpine) {
                     });
             },
             // A number, a bar or a cell opens the tasks behind it, like Asana's "Chart data".
-            openDrill(title, list) {
-                this.drill = { title, ids: list.map((t) => t.id) };
+            openDrill(title, list, person) {
+                this.drill = { title, ids: list.map((t) => t.id), person };
             },
             // The list keeps the tasks it was opened with, so completing one here does not make it vanish. Open ones first by
             // due date (no date last), then the completed ones, latest first.

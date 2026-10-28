@@ -385,6 +385,12 @@ class MockData
                 'route' => self::route($p['code']),
                 'role' => $p['role'],
                 'members' => $p['code'] === 'WDG' ? array_column(self::members(), 'name') : [$me],
+                // Contribution (BR39): who left the project, and per person the log rows they made on its tasks and pages
+                // (updates) and their comments, messages and replies; the real app counts these from audit_logs.
+                'former' => $p['code'] === 'WDG' ? ['Bao Nguyen'] : [],
+                'counts' => $p['code'] === 'WDG'
+                    ? ['Minh Tran' => [64, 23], 'Lan Pham' => [71, 31], 'Huy Le' => [38, 9], 'An Vo' => [12, 4], 'Bao Nguyen' => [17, 6]]
+                    : [$me => [9, 0]],
                 'files' => self::spaceFiles($p['code']),
             ])->values()->all(),
             'myFiles' => self::spaceFiles('me'),

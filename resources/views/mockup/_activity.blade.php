@@ -28,7 +28,7 @@
     $groups = ['tasks' => 'Tasks created or completed', 'changes' => 'Changes to tasks', 'deleted' => 'Deleted or restored', 'members' => 'Members', 'docs' => 'Pages, files, messages', 'imports' => 'Imports'];
 @endphp
 <template x-if="type === 'activity'">
-    <div class="min-h-0 flex-1 overflow-auto" x-data="{ rows: @js($rows), who: '', what: '', from: '', to: '', shown: 10, state: 'loading', mock: 'ok', ask: null, timer: null,
+    <div class="min-h-0 flex-1 overflow-auto" x-data="{ rows: @js($rows), who: actWho, what: '', from: '', to: '', shown: 10, state: 'loading', mock: 'ok', ask: null, timer: null,
             load() {
                 this.state = 'loading'; clearTimeout(this.timer);
                 if (this.mock !== 'slow') this.timer = setTimeout(() => this.state = this.mock === 'fail' ? 'error' : 'ready', 450);
@@ -75,7 +75,7 @@
                 this.rows.unshift(row);
                 this.$dispatch('app-toast', { text: r.n + ' imported tasks moved to Trash', done: 'Import is back', undo: () => { r.undone = false; this.rows = this.rows.filter((x) => x.id !== row.id) } });
             } }"
-         x-init="load()">
+         x-init="load(); actWho = ''">
         <div class="mx-auto flex max-w-[880px] flex-col px-6 pb-24 pt-5">
             <div class="flex flex-wrap items-end gap-2" role="group" aria-label="Filter activity">
                 <label class="flex flex-col gap-1 text-[12px] text-fg-3">Person

@@ -29,21 +29,32 @@
                 {{-- PROJECT: Members, then completion over time and the milestones --}}
                 <template x-if="mode === 'project'">
                     <div class="flex flex-col gap-4">
-                        {{-- Members: what each one was given and has done, and their share. The bar is as long as the story
-                             points they were given (against the most), the filled part what they have done. --}}
+                        {{-- Contribution (UC44, BR39): what each member was given and has done, their share, and what the activity
+                             log counts for them, over the whole project; no score, no ranking. The bar is as long as the story
+                             points they were given (against the most), the filled part what they have done. A name opens their
+                             tasks and their Activity. Export evidence is a printable page (PDF); Export CSV the table. --}}
                         <section class="{{ $card }}" aria-labelledby="dash-team">
-                            <div class="px-5 pt-4 pb-3">
-                                <h2 id="dash-team" class="{{ $head }}">Members</h2>
-                                <p class="{{ $sub }}" x-text="usesPoints ? 'What each member was given and has done, weighed by story points.' : 'What each member was given and has done, counted in tasks. Give tasks story points to weigh them by size.'"></p>
+                            <div class="flex flex-wrap items-start gap-3 px-5 pt-4 pb-3">
+                                <div class="min-w-0 flex-1">
+                                    <h2 id="dash-team" class="{{ $head }}">Contribution</h2>
+                                    <p class="{{ $sub }}" x-text="(usesPoints ? 'What each member was given and has done, weighed by story points' : 'What each member was given and has done, counted in tasks') + ', and their updates and comments since the project began. Counted from the activity log.'"></p>
+                                </div>
+                                <div class="flex shrink-0 gap-2">
+                                    <x-btn size="sm" icon="download" x-bind:disabled="!team.total.list.length" @click="$dispatch('app-toast', 'Downloaded contribution-web-dev-group-project-' + $store.tasks.now.toISOString().slice(0, 10) + '.csv')">Export CSV</x-btn>
+                                    <x-btn size="sm" icon="printer" x-bind:disabled="!team.total.list.length" @click="exportEvidence()">Export evidence</x-btn>
+                                </div>
                             </div>
-                            <div class="overflow-x-auto">
-                                <table class="w-full min-w-[46rem] text-[13px]">
+                            <p x-show="!team.total.list.length" class="border-t border-line px-5 py-8 text-center text-[13px] text-fg-3">No tasks in this project yet. Contribution fills in as tasks are given and done.</p>
+                            <div x-show="team.total.list.length" class="overflow-x-auto">
+                                <table class="w-full min-w-[58rem] text-[13px]">
                                     <thead class="text-[12px] text-fg-3">
                                         <tr class="border-y border-line">
                                             <th scope="col" class="{{ $th }} pl-5 text-left">Member</th>
                                             <th scope="col" class="{{ $th }} w-28 text-right">Tasks done</th>
                                             <th scope="col" x-show="usesPoints" class="{{ $th }} w-80 pl-6 text-left">Story points done</th>
                                             <th scope="col" class="{{ $th }} w-24 text-right" :title="usesPoints ? 'Their story points out of all the story points of the project' : 'Their tasks out of all the tasks of the project'">Share</th>
+                                            <th scope="col" class="{{ $th }} w-24 text-right" title="Changes they made to the project's tasks and pages, as the activity log counts them">Updates</th>
+                                            <th scope="col" class="{{ $th }} w-24 text-right" title="Comments, messages and replies they wrote that are still there">Comments</th>
                                             <th scope="col" class="{{ $th }} w-24 text-right">Overdue</th>
                                             <th scope="col" class="{{ $th }} w-32 pr-5 text-right">Due in 7 days</th>
                                         </tr>
@@ -55,7 +66,9 @@
                                                     <span class="flex min-w-0 items-center gap-2">
                                                         <x-avatar-js expr="r.name" :size="24" x-show="r.name" />
                                                         <span x-show="!r.name" class="inline-grid size-6 shrink-0 place-items-center rounded-full border border-dashed border-line-strong text-fg-3"><x-icon name="user" :size="12" /></span>
-                                                        <span class="truncate" :class="!r.name && 'text-fg-3'" x-text="r.name || 'Unassigned'"></span>
+                                                        <span x-show="!r.name" class="truncate text-fg-3">Unassigned</span>
+                                                        <button type="button" x-show="r.name" class="truncate {{ $link }} -mx-1" @click="openDrill(r.name + ': tasks', r.list, r.name)" x-text="r.name" :aria-label="'Show the tasks and activity of ' + r.name"></button>
+                                                        <span x-show="r.former" class="badge shrink-0" title="Left the project. Their tasks went back to unassigned; what they did still counts here">Former member</span>
                                                     </span>
                                                 </th>
                                                 <td class="px-3 text-right num">
@@ -74,6 +87,8 @@
                                                     </button>
                                                 </td>
                                                 <td class="px-3 text-right num" x-text="r.share + '%'"></td>
+                                                <td class="px-3 text-right num" :class="!r.name && 'text-fg-3'" x-text="r.name ? r.updates : ''"></td>
+                                                <td class="px-3 text-right num" :class="!r.name && 'text-fg-3'" x-text="r.name ? r.comments : ''"></td>
                                                 <td class="px-3 text-right num">
                                                     <button type="button" x-show="r.late.length" class="{{ $link }} text-danger" @click="openDrill((r.name || 'Unassigned') + ': overdue', r.late)" x-text="r.late.length" :aria-label="(r.name || 'Unassigned') + ': ' + r.late.length + ' overdue. Show them'"></button>
                                                     <span x-show="!r.late.length" class="px-1 text-fg-3">0</span>
@@ -91,6 +106,8 @@
                                             <td class="px-3 text-right num"><span class="px-1"><span x-text="team.total.done.length"></span><span class="font-normal text-fg-3"> / <span x-text="team.total.list.length"></span></span></span></td>
                                             <td x-show="usesPoints" class="px-3 pl-6 text-right num"><span x-text="team.total.donePts"></span><span class="font-normal text-fg-3"> / <span x-text="team.total.points"></span></span></td>
                                             <td class="px-3 text-right num" x-text="team.total.list.length ? '100%' : ''"></td>
+                                            <td class="px-3 text-right num" x-text="team.total.updates"></td>
+                                            <td class="px-3 text-right num" x-text="team.total.comments"></td>
                                             <td class="px-3 text-right num"><span class="px-1" :class="team.total.late.length && 'text-danger'" x-text="team.total.late.length"></span></td>
                                             <td class="px-3 pr-5 text-right num"><span class="px-1" x-text="team.total.soon.length"></span></td>
                                         </tr>
@@ -259,6 +276,7 @@
                 <span class="mx-1 h-5 w-px bg-line" aria-hidden="true"></span>
                 <h2 class="truncate text-[15px] font-semibold" x-text="drill ? drill.title : ''"></h2>
                 <span class="badge badge-accent num" x-text="drillTasks.length + (drillTasks.length === 1 ? ' task' : ' tasks')"></span>
+                <x-btn size="sm" icon="history" class="ml-auto" x-show="drill && drill.person" @click="showActivity(drill.person)"><span x-text="'Activity of ' + (drill && drill.person === $store.tasks.me ? 'you' : drill && drill.person)"></span></x-btn>
             </div>
             @php $cols = 'grid-template-columns: minmax(16rem, 1fr) 13rem 10rem 9rem 9rem'; @endphp
             <div class="min-h-0 flex-1 overflow-auto px-6 pb-24">

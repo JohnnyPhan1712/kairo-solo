@@ -3,7 +3,7 @@
 Cập nhật lần cuối: 2026-10-28
 
 ## Đang làm
-- [ ] Giai đoạn 3 bước 3: mockup màn hình theo `notes/danh-sach-man-mockup.md` (17 màn; xong màn 1; xong màn 1–4; kế tiếp: màn 5 "Dashboard dự án + Contribution")
+- [ ] Giai đoạn 3 bước 3: mockup màn hình theo `notes/danh-sach-man-mockup.md` (17 màn; xong màn 1; xong màn 1–5; kế tiếp: màn 6 "Nhật ký admin")
 - Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
@@ -19,6 +19,7 @@ Cập nhật lần cuối: 2026-10-28
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-28: xong màn 5 mockup Dashboard dự án + Contribution, bạn đã duyệt; dừng phiên, chuyển giao sang phiên mới (Sonnet)
 - 2026-10-28: xong màn 4 mockup Activity của dự án, bạn đã duyệt
 - 2026-10-28: xong màn 3 mockup Trash, bạn đã duyệt; chốt dự án bị xóa nằm trong Trash của My tasks của Chủ dự án (BR38, UC43)
 - 2026-10-28: chốt 2 điểm audit trail (Trash mở panel chỉ đọc; log xóa lưu tiêu đề, người phụ trách vào `old_values`) → sửa BR36, BR38, UC42, UC43, decision.md
