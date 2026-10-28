@@ -1,6 +1,6 @@
 @php
     use App\Support\MockData;
-    $view = in_array($view ?? 'day', ['day', 'week', 'month'], true) ? $view : 'day';
+    $view = in_array($view ?? 'day', ['day', 'week'], true) ? $view : 'day';
     $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('date')) ? request('date') : MockData::DATE;
     $cfg = [
         'view' => $view,
@@ -133,7 +133,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <div class="flex items-center gap-1 rounded-md bg-raised p-0.5 text-[12px] w-fit" role="group" aria-label="View">
-                        @foreach (['day' => 'Day', 'week' => 'Week', 'month' => 'Month'] as $k => $label)
+                        @foreach (['day' => 'Day', 'week' => 'Week'] as $k => $label)
                             <button type="button" data-view="{{ $k }}" aria-pressed="{{ $view === $k ? 'true' : 'false' }}" class="px-2.5 py-0.5 rounded {{ $view === $k ? 'bg-hover font-semibold' : 'text-fg-2 hover:text-fg' }}">{{ $label }}</button>
                         @endforeach
                     </div>
@@ -142,7 +142,7 @@
             </div>
 
             <div class="min-w-[220px]">
-                <p class="text-[12px] text-fg-3">Planned / Available <span data-month-hint hidden>(this month)</span></p>
+                <p class="text-[12px] text-fg-3">Planned / Available</p>
                 <p class="text-[15px] font-semibold num"><span data-planned>0h</span> <span class="text-fg-3 font-normal">/</span> <span data-available>9h</span></p>
                 <div class="mt-1.5 h-1.5 w-full rounded-full bg-raised overflow-hidden"><div data-bar class="h-full rounded-full bg-accent transition-[width] duration-200 data-[state=tight]:bg-warn data-[state=over]:bg-danger" style="width:0%"></div></div>
             </div>

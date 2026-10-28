@@ -18,8 +18,9 @@ const minutesBetween = (a, b) => Math.round((b - a) / 60000);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const human = (m) => `${Math.floor(m / 60)}h${m % 60 ? ` ${pad(m % 60)}m` : ''}`;
 
-const VIEWS = { day: 'timeGridDay', week: 'timeGridWeek', month: 'dayGridMonth' };
-const NAMES = { timeGridDay: 'day', timeGridWeek: 'week', dayGridMonth: 'month' };
+// Day and Week only: no Month (decision 2026-10-27)
+const VIEWS = { day: 'timeGridDay', week: 'timeGridWeek' };
+const NAMES = { timeGridDay: 'day', timeGridWeek: 'week' };
 
 const ICON_WARN =
     '<svg class="warn" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
@@ -73,7 +74,6 @@ export default function initPlanner(root) {
 
     const renderEvent = (arg) => {
         const p = arg.event.extendedProps;
-        const month = arg.view.type === 'dayGridMonth';
         const node = document.createElement('div');
         // A due date in the Due row: flag (a diamond for a milestone), title, and the time when the due date has one.
         if (p.kind === 'due') {
@@ -82,17 +82,17 @@ export default function initPlanner(root) {
             node.innerHTML = `<div class="fc-ev-top">${p.milestone ? ICON_DIAMOND : ICON_FLAG}<span class="fc-ev-title">${esc(arg.event.title)}</span>${p.due.length > 10 ? `<span class="num fc-ev-due">${p.due.slice(11)}</span>` : ''}</div>`;
             return node;
         }
-        node.className = month ? 'fc-ev fc-ev-compact' : 'fc-ev';
+        node.className = 'fc-ev';
         const due = p.kind === 'block' ? dueOf(arg.event) : null;
         if (p.late && due) node.title = `Scheduled after its due date (${due.label})`;
         if (p.missed) node.title = 'Missed: this time has passed and the task is not completed';
         const time = arg.event.allDay ? 'All day' : `${hhmm(arg.event.start)} to ${hhmm(arg.event.end)}`;
         const state = p.missed ? ' · missed' : p.done ? ' · done' : '';
-        const remove = p.kind === 'block' && !month ? `<button type="button" class="remove" aria-label="Remove block" style="margin-left:auto">${ICON_X}</button>` : '';
+        const remove = p.kind === 'block' ? `<button type="button" class="remove" aria-label="Remove block" style="margin-left:auto">${ICON_X}</button>` : '';
         node.innerHTML =
             `<div class="fc-ev-top">${p.code ? `<span class="chip-route">${esc(p.code)}</span>` : ''}` +
             `<span class="fc-ev-title">${esc(arg.event.title)}</span>${p.kind === 'block' ? ICON_WARN + (p.missed ? ICON_MISS : '') + (p.done ? ICON_TICK : '') : ''}${remove}</div>` +
-            (month ? '' : `<div class="fc-ev-time num">${p.kind === 'busy' ? `${time} · busy, read-only` : time + state}</div>`);
+            `<div class="fc-ev-time num">${p.kind === 'busy' ? `${time} · busy, read-only` : time + state}</div>`;
         const rm = node.querySelector('.remove');
         if (rm) {
             rm.addEventListener('click', (e) => {
@@ -106,7 +106,6 @@ export default function initPlanner(root) {
 
     const dayHeader = (arg) => {
         const wd = arg.date.toLocaleDateString('en-US', { weekday: 'short' });
-        if (arg.view.type === 'dayGridMonth') return { html: `<span>${wd}</span>` };
         return { html: `<span>${wd} <span class="num">${arg.date.getDate()}</span></span><span class="dh-planned num block text-[11px] font-normal text-fg-3" data-d="${dayKey(arg.date)}"></span>` };
     };
 
@@ -122,7 +121,6 @@ export default function initPlanner(root) {
         views: {
             timeGridDay: { dayHeaders: false, titleFormat: { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' } },
             timeGridWeek: { dayHeaders: true },
-            dayGridMonth: { dayHeaders: true, dayMaxEvents: 3, fixedWeekCount: false },
         },
         allDaySlot: true,
         allDayText: 'Due', // the all-day row holds due dates (plan 2.4) and the rare all-day calendar event
@@ -143,7 +141,7 @@ export default function initPlanner(root) {
         eventDurationEditable: true,
         eventOverlap: true,
         eventInteractive: true,
-        droppable: cfg.view !== 'month',
+        droppable: true,
         forceEventDuration: true,
         events: cfg.events,
         eventClassNames: (arg) => {
@@ -157,9 +155,6 @@ export default function initPlanner(root) {
             return c;
         },
         eventContent: (arg) => ({ domNodes: [renderEvent(arg)] }),
-        dateClick: (info) => {
-            if (cal.view.type === 'dayGridMonth') switchView('day', info.date);
-        },
         eventClick: (info) => {
             const e = info.event;
             const p = e.extendedProps;
@@ -245,7 +240,6 @@ export default function initPlanner(root) {
             b.classList.toggle('font-semibold', on);
             b.classList.toggle('text-fg-2', !on);
         });
-        cal.setOption('droppable', v !== 'month');
         const url = new URL(location.href);
         url.searchParams.set('view', v);
         url.searchParams.delete('convert');
@@ -337,7 +331,6 @@ export default function initPlanner(root) {
             if (t) t.textContent = `${missed} missed`;
         });
         set('[data-over-badge]', (n) => (n.hidden = planned <= available));
-        set('[data-month-hint]', (n) => (n.hidden = viewName() !== 'month'));
 
         root.querySelectorAll('.dh-planned').forEach((n) => {
             const m = perDay[n.dataset.d] || 0;

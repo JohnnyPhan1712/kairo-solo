@@ -19,6 +19,7 @@ Cập nhật lần cuối: 2026-10-28
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-28: xong màn 14 mockup: Schedule chỉ còn Day / Week
 - 2026-10-28: xong màn 13 mockup: Page: dải "X is editing this page" + History của Page
 - 2026-10-28: xong màn 12 mockup: hướng dẫn lần đầu 3 bước
 - 2026-10-28: xong màn 11 mockup: Export CSV ở List và bảng Contribution

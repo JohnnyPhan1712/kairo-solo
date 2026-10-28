@@ -1,6 +1,6 @@
 # Danh sách màn mockup — giai đoạn 3 bước 3
 
-Cập nhật: 2026-10-28 · Trạng thái: **xong 15/19** (màn 1–8 duyệt 2026-10-28; thêm màn 18, 19 ngày 2026-10-28, **làm 18, 19 trước rồi mới 9 → 17**)
+Cập nhật: 2026-10-28 · Trạng thái: **xong 16/19** (màn 1–8 duyệt 2026-10-28; thêm màn 18, 19 ngày 2026-10-28, **làm 18, 19 trước rồi mới 9 → 17**)
 
 Cách làm: mỗi lần một màn, người dùng duyệt rồi mới sang màn sau. Màn 1 là **mẫu** (chốt phong cách panel, tab, toast, chuyển động, trạng thái) → duyệt xong mới làm hàng loạt.
 
@@ -28,7 +28,7 @@ Ràng buộc chung (xem `docs/decision.md`):
 | 11 | ✅ Nút Export CSV | UC37 | Sửa | menu "…" ở My tasks và dự án (`_view-parts.blade.php`) | Theo bộ lọc đang xem; UTF-8 BOM. **Đã làm:** hàm dùng chung `$store.tasks.csv(place, rows)` (UTF-8 BOM, ô bắt đầu bằng = + - @ thêm dấu nháy, tên file `<nơi>-<ngày>.csv`, tải thật bằng Blob); nút "…" cạnh Options chỉ ở List với Export CSV (mọi việc khớp bộ lọc, đúng thứ tự và cột đang hiện, ngày ISO; rỗng thì chỉ dòng tên cột, toast báo); Export CSV của bảng Contribution (`exportTeam`) thay toast giả ở màn 5 |
 | 12 | ✅ Hướng dẫn lần đầu 3 bước | UC36 | Thêm | màn mới `onboarding` | Giờ làm việc → dán link `.ics` → xếp việc đầu tiên; bỏ qua được. **Đã làm:** màn mới `onboarding.blade.php` (`/mockup/onboarding`, mục "Getting started" trong menu tài khoản): hộp 3 bước có thanh tiến độ 1/3 (bước xong tô xanh), Skip từng bước, Skip all, Back; bước 1 ngày làm + giờ (báo lỗi không có ngày nào, giờ kết thúc trước giờ bắt đầu); bước 2 dán link .ics + tên, hướng dẫn lấy link Moodle, lỗi chỉ hiện tên máy chủ; bước 3 việc đang chờ + "Put in first free slot", chưa có việc thì gõ tên rồi "Add and plan"; đóng xong có toast, mở lại được; thanh Mockup Tasks/.ics link |
 | 13 | ✅ Page: cảnh báo "đang sửa" | UC21, BR41 | Sửa | `_project-page.blade.php`, `_editor-bar.blade.php` | "X is editing this page" / "X and n others", vẫn sửa được. **Đã làm:** dải `role=status` dưới thanh công cụ của Page dự án: avatar + "Lan Pham is editing this page." / "Lan Pham and 2 others are editing…" + giải thích vẫn sửa được, lưu sau ghi đè, bản cũ ở History (BR41); nút History mở bảng bên phải: mỗi lần lưu một dòng (ai, khi nào, current version), View this version, Restore this version hỏi xác nhận → thêm dòng "Restored the version of X" + toast; Viewer không có Restore; store `editing`, `pageHist`; thanh Mockup Also editing |
-| 14 | Schedule bỏ chế độ Tháng | quyết định 2026-10-27 | Sửa | `_planner.blade.php` (dòng 3, 136, 145) | Chỉ Day / Week |
+| 14 | ✅ Schedule bỏ chế độ Tháng | quyết định 2026-10-27 | Sửa | `_planner.blade.php` (dòng 3, 136, 145) | Chỉ Day / Week. **Đã làm:** bỏ nút Month và `dayGridMonth` khỏi `planner.js` (view, ô ngày gọn, bấm ngày mở Day, nhãn "(this month)"), `?view=month` quay về Day; bỏ mục Schedule: Month ở trang danh sách mockup |
 | 15 | View bỏ nút thừa | `ra-soat-san-pham.md` 4.3 | Sửa | `_task-view.blade.php`, `_view-parts.blade.php` | Bỏ Make a copy, Save as a new tab, đổi icon tab; giữ Save view, Revert |
 | 16 | Cài đặt thông báo gọn | 4.3 | Sửa | `reminders.blade.php` | Bỏ Pause/Resume, bỏ chọn nhịp; 4 mốc nhắc, email buổi sáng, email @mention, gửi thử |
 | 17 | Chăm chút Hôm nay (Schedule ngày) và Inbox | — | Sửa | `schedule.blade.php`, `inbox.blade.php` | Hai màn chính còn lại; Accept/Decline trong Inbox đã làm ở màn 7 |

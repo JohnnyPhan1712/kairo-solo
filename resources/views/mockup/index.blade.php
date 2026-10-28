@@ -4,7 +4,6 @@
         'Planning' => [
             ['schedule', 'Schedule: Day', 'Waiting list plus hour grid, Planned / Available, busy classes, overlap warning, drag and drop'],
             ['schedule?view=week', 'Schedule: Week', 'Seven days, per-day totals, all-day row'],
-            ['schedule?view=month', 'Schedule: Month', 'Month grid, daily load, click a day to open it'],
             ['schedule?convert', 'Convert an event to a task', 'Schedule with a busy event selected'],
             ['schedule', 'Top bar: Calendars drawer', 'On every screen: calendars drawer with one tab per source and a switch to send its new events to the Inbox'],
             ['inbox', 'Inbox', 'Filter by calendar, email or assigned to me; sort; delete what is not a task'],
@@ -61,7 +60,7 @@
         ['US17', 'Files, links and pages in one place', 'Documents tab, Page tab'],
         ['US18', 'Drag a task into a time slot', 'Schedule (Day, Week), Due row'],
         ['US19', 'Move or resize a block', 'Schedule (Day, Week); first free slot button'],
-        ['US20', 'Planned / Available hours', 'Schedule (Day, Week, Month), Profile and working hours'],
+        ['US20', 'Planned / Available hours', 'Schedule (Day, Week), Profile and working hours'],
         ['US21', 'Missed blocks', 'Schedule (missed bar, Reschedule all), My tasks Planned column'],
         ['US22', 'What I planned for right now', 'Top bar on every screen: countdown of the block under way, or the next one'],
         ['US23', 'Add an .ics link', 'Calendar sources (form, error), calendar drawer'],
