@@ -137,6 +137,15 @@
         {{-- Options: the side panel with icon, name, columns, filters, sorts, groups, subtasks --}}
         <button type="button" class="qa-btn" @click="opts = opts ? null : 'main'; menu = null; panel = null" :aria-expanded="!!opts" aria-controls="view-options"><x-icon name="settings" :size="15" />Options</button>
 
+        {{-- List menu: Export CSV of what the List shows (UC37); viewers can export too --}}
+        <div class="relative" x-show="type === 'list'" @click.outside="menu === 'more' && (menu = null)" @keydown.escape.stop="menu = null">
+            <button type="button" class="qa-btn px-2" @click="toggleMenu('more')" :aria-expanded="menu === 'more'" aria-haspopup="menu" aria-label="More list actions" title="More list actions"><x-icon name="ellipsis" :size="15" /></button>
+            <ul x-cloak x-show="menu === 'more'" role="menu" aria-label="List actions" class="panel-slide absolute right-0 top-full z-40 mt-1.5 min-w-60 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+                <li><button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="exportList()"><x-icon name="download" :size="15" class="text-fg-3" />Export CSV</button></li>
+                <li class="px-2 pt-1 pb-1.5 text-[12px] text-fg-3">The tasks, columns and order shown now, with the filters applied. Opens in Excel and Google Sheets.</li>
+            </ul>
+        </div>
+
         {{-- Search --}}
         <div class="flex items-center">
             <input x-show="searching" x-cloak x-ref="search" x-model="q" @keydown.escape.stop="q = ''; searching = false" class="input h-8 w-44" placeholder="Search by name" aria-label="Search by name">

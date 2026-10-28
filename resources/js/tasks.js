@@ -333,6 +333,21 @@ export default function register(Alpine) {
             if (f && f.options && f.options.length) return this.options(f, [].concat(v)).map((o) => o.name).join(', ') || 'A deleted option';
             return String(v);
         },
+        // Export CSV (UC37, BR34): UTF-8 with a BOM so Excel reads the accents; a cell that starts like a formula gets a
+        // leading apostrophe. rows: arrays of cells, the first one the column names. Returns the file name.
+        csv(place, rows) {
+            const esc = (v) => {
+                let s = v == null ? '' : String(v);
+                if (/^[=+\-@]/.test(s)) s = "'" + s;
+                return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+            };
+            const name = `${place.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${iso(this.now)}.csv`;
+            const blob = new Blob(['\uFEFF' + rows.map((r) => r.map(esc).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+            const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            return name;
+        },
         histNow(t, key) {
             return key in t ? t[key] : t.values[key];
         },
@@ -1288,6 +1303,34 @@ export default function register(Alpine) {
             get visibleCols() {
                 return this.colList.filter((c) => c.show);
             },
+            // Export CSV of the List (UC37): every task that matches, in the order and with the columns on screen (not only
+            // the open groups); dates in ISO 8601. Subtasks stay out, like in the rows.
+            exportList() {
+                const st = this.st;
+                const ts = (v) => (v ? v.slice(0, 16) : '');
+                const text = (t, c) => {
+                    if (c.field) return t.values[c.key] == null || t.values[c.key] === '' ? '' : st.histValue(c.key, t.values[c.key]);
+                    return {
+                        assignee: () => t.assignee + (t.pending ? ' (pending)' : ''),
+                        due: () => (t.start ? t.start + '/' : '') + t.due,
+                        plan: () => '',
+                        visibility: () => (t.project ? st.pname(t.project) : 'Only me'),
+                        createdBy: () => t.createdBy,
+                        created: () => ts(t.createdAt),
+                        modified: () => ts(t.updatedAt),
+                        completed: () => ts(t.completedAt),
+                        blockedBy: () => t.blockedBy.map((id) => (st.get(id) || {}).title).join('; '),
+                        blocking: () => st.items.filter((o) => o.blockedBy.includes(t.id)).map((o) => o.title).join('; '),
+                        files: () => t.files.length || '',
+                    }[c.key]?.() ?? '';
+                };
+                const cols = this.visibleCols.filter((c) => c.key !== 'plan');
+                const rows = this.groups.flatMap((g) => g.tasks);
+                const place = this.mode === 'my' ? 'My tasks' : st.pname(this.code);
+                const file = st.csv(place, [['Name', ...cols.map((c) => c.label)], ...rows.map((t) => [t.title, ...cols.map((c) => text(t, c))])]);
+                this.menu = null;
+                this.$dispatch('app-toast', rows.length ? `Exported ${rows.length} task${rows.length === 1 ? '' : 's'} to ${file}` : `Exported ${file} with the column names only: no task matches the filters`);
+            },
             get hiddenCount() {
                 return this.colList.length - this.visibleCols.length;
             },
@@ -1979,6 +2022,13 @@ export default function register(Alpine) {
                 const most = Math.max(1, ...rows.map((r) => r.points));
                 const total = { ...row('Total', w), updates: rows.reduce((s, r) => s + r.updates, 0), comments: rows.reduce((s, r) => s + r.comments, 0) };
                 return { rows: rows.map((r) => ({ ...r, w: (r.points / most) * 100 })), total, unsized: w.filter((t) => !this.pts(t)) };
+            },
+            // Export CSV of the table (UC44, BR34): the same numbers as on screen, one row per person, then Total.
+            exportTeam() {
+                const head = ['Member', 'Former member', 'Assigned', 'Done', ...(this.usesPoints ? ['Story points done'] : []), 'Updates', 'Comments'];
+                const line = (r) => [r.name || 'Unassigned', r.former ? 'yes' : '', r.list.length, r.done.length, ...(this.usesPoints ? [r.donePts] : []), r.updates, r.comments];
+                const file = this.st.csv('contribution ' + this.st.pname(this.code), [head, ...this.team.rows.map(line), line(this.team.total)]);
+                this.$dispatch('app-toast', 'Downloaded ' + file);
             },
             // Export evidence (UC44): the real app renders a printable page on the server; the mockup hands it the table.
             exportEvidence() {

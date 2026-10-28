@@ -40,7 +40,7 @@
                                     <p class="{{ $sub }}" x-text="(usesPoints ? 'What each member was given and has done, weighed by story points' : 'What each member was given and has done, counted in tasks') + ', and their updates and comments since the project began. Counted from the activity log.'"></p>
                                 </div>
                                 <div class="flex shrink-0 gap-2">
-                                    <x-btn size="sm" icon="download" x-bind:disabled="!team.total.list.length" @click="$dispatch('app-toast', 'Downloaded contribution-web-dev-group-project-' + $store.tasks.now.toISOString().slice(0, 10) + '.csv')">Export CSV</x-btn>
+                                    <x-btn size="sm" icon="download" x-bind:disabled="!team.total.list.length" @click="exportTeam()">Export CSV</x-btn>
                                     <x-btn size="sm" icon="printer" x-bind:disabled="!team.total.list.length" @click="exportEvidence()">Export evidence</x-btn>
                                 </div>
                             </div>
