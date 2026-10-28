@@ -63,13 +63,10 @@
 
 @if ($part === 'save')
     {{-- Project views: changes stay in this page until saved (plan 2.2), like Asana's Save view. --}}
-    <div class="relative inline-flex" @click.outside="menu === 'save-{{ $where }}' && (menu = null)" @keydown.escape.stop="menu = null">
-        <button type="button" class="btn btn-sm rounded-r-none" @click="saveView()"><x-icon name="check" :size="14" />Save view</button>
-        <button type="button" class="btn btn-sm rounded-l-none border-l-0 px-1.5" @click="toggleMenu('save-{{ $where }}')" :aria-expanded="menu === 'save-{{ $where }}'" aria-haspopup="menu" aria-label="More ways to save" title="More ways to save"><x-icon name="chevron-down" :size="14" /></button>
-        <ul x-cloak x-show="menu === 'save-{{ $where }}'" role="menu" aria-label="Save view" class="{{ $pop }} {{ $up ? '!top-auto bottom-full mb-1.5' : '' }} min-w-52 p-1">
-            <li><button type="button" role="menuitem" class="{{ $item }}" @click="saveAsTab()"><x-icon name="plus" :size="15" class="text-fg-3" />Save as a new tab</button></li>
-            <li><button type="button" role="menuitem" class="{{ $item }}" @click="revertView()"><x-icon name="rotate-ccw" :size="15" class="text-fg-3" />Revert to last save</button></li>
-        </ul>
+    {{-- No "Save as a new tab" or copies of a view (ra-soat-san-pham 4.3): Save view for everyone, or Revert. --}}
+    <div class="inline-flex gap-1.5">
+        <button type="button" class="btn btn-quiet btn-sm" @click="revertView()"><x-icon name="rotate-ccw" :size="14" />Revert to last save</button>
+        <button type="button" class="btn btn-sm" @click="saveView()"><x-icon name="check" :size="14" />Save view</button>
     </div>
 @endif
 

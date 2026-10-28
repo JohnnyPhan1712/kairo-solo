@@ -999,12 +999,6 @@ export default function register(Alpine) {
             pinnedTab(p) {
                 return this.views.some((v) => v.type === 'page' && v.config.page === p.id);
             },
-            copyView(v) {
-                const c = { ...newView(v.type, v.name + ' copy'), icon: v.icon, config: clone(v.config) };
-                this.views.splice(this.views.findIndex((x) => x.id === v.id) + 1, 0, c);
-                this.openView(c.id);
-                this.startTabRename(c);
-            },
             lastList(v) {
                 return v.type === 'list' && this.views.filter((x) => x.type === 'list').length < 2;
             },
@@ -1058,13 +1052,6 @@ export default function register(Alpine) {
                 this.drafts[this.activeId] = clone(this.active.config);
                 this.menu = null;
                 this.subFlip = [];
-            },
-            saveAsTab() {
-                const v = { ...newView(this.type), config: clone(this.cfg) };
-                this.revertView();
-                this.views.splice(this.views.findIndex((x) => x.id === this.activeId) + 1, 0, v);
-                this.openView(v.id);
-                this.startTabRename(v);
             },
 
             // ---- what is shown

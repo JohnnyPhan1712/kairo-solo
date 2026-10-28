@@ -26,7 +26,6 @@
                    class="input my-0.5 h-8 w-36" aria-label="Tab name">
             <ul x-cloak x-show="tabMenu === v.id" role="menu" :aria-label="tabName(v) + ' tab'" class="{{ $popLeft }} min-w-48 p-1">
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="startTabRename(v)"><x-icon name="pencil" :size="15" class="text-fg-3" />Rename</button></li>
-                <li x-show="types[v.type].many && !types[v.type].single"><button type="button" role="menuitem" class="{{ $item }}" @click="copyView(v)"><x-icon name="copy" :size="15" class="text-fg-3" />Make a copy</button></li>
                 <li x-show="mode === 'project'"><button type="button" role="menuitem" class="{{ $item }} disabled:cursor-default disabled:text-fg-3 disabled:hover:bg-transparent" :disabled="def === v.id" @click="setDefault(v)"><x-icon name="star" :size="15" class="text-fg-3" /><span x-text="def === v.id ? 'Default view: opens first' : 'Set as default'"></span></button></li>
                 <li class="my-1 border-t border-line"></li>
                 <li><button type="button" role="menuitem" class="{{ $item }} text-danger disabled:cursor-not-allowed disabled:text-fg-3 disabled:hover:bg-transparent" :disabled="lastList(v)" @click="removeView(v)"><x-icon name="trash-2" :size="15" /><span x-text="v.type === 'page' ? 'Remove from tabs' : 'Remove'"></span></button></li>
@@ -767,19 +766,6 @@
     <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         <div x-show="opts === 'main'">
             <div class="flex items-end gap-3">
-                <div>
-                    <p class="mb-1.5 text-[12px] font-semibold text-fg-3">Icon</p>
-                    <x-popover panel-class="w-52 p-2">
-                        <x-slot:trigger>
-                            <button type="button" class="btn btn-icon h-9 w-9" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Choose an icon for this view"><x-icon-js expr="active.icon" :size="17" /></button>
-                        </x-slot:trigger>
-                        <div class="grid grid-cols-6 gap-1" role="listbox" aria-label="View icon">
-                            @foreach (['list', 'columns-3', 'calendar', 'chart-gantt', 'layout-dashboard', 'message-square', 'paperclip', 'file-text', 'star', 'flag', 'target', 'book-open', 'graduation-cap'] as $icon)
-                                <button type="button" role="option" class="grid size-7 place-items-center rounded hover:bg-hover" :class="active.icon === '{{ $icon }}' && 'bg-accent-soft text-accent-text'" :aria-selected="active.icon === '{{ $icon }}'" aria-label="{{ $icon }}" @click="active.icon = '{{ $icon }}'; close()"><x-icon :name="$icon" :size="16" /></button>
-                            @endforeach
-                        </div>
-                    </x-popover>
-                </div>
                 <label class="min-w-0 flex-1"><span class="mb-1.5 block text-[12px] font-semibold text-fg-3">View name</span><input class="input h-9" x-model="active.name" aria-label="View name"></label>
             </div>
 
