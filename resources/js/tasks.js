@@ -502,6 +502,7 @@ export default function register(Alpine) {
             const at = stamp(this.now);
             const t = { id: ++this.seq, title: '', project: '', status: 'todo', start: '', due: '', assignee: this.me, milestone: false, blockedBy: [], subtasks: [], description: '', files: [], comments: [], createdBy: this.me, createdAt: at, updatedAt: at, completedAt: '', ...over, values: { ...over.values } };
             this.fillSections(t);
+            t.pos = t.myPos = Math.max(0, ...this.items.map((x) => Math.max(x.pos, x.myPos))) + 1; // a new task goes last
             this.items.push(t);
             return t;
         },
@@ -581,6 +582,13 @@ export default function register(Alpine) {
             title = title.trim();
             if (title) t.subtasks.push({ id: ++this.seq, title, done: false, due: '', assignee: '' });
         },
+    });
+
+    // Custom order (BR42): pos is the order in the project (shared), myPos the order in the assignee's My tasks (own).
+    // The mock starts both from the order of the data.
+    Alpine.store('tasks').items.forEach((t, i) => {
+        t.pos ??= i;
+        t.myPos ??= i;
     });
 
     // The rule a CHECK constraint keeps on tasks: a start date needs a due date on or after it, and a milestone has none.
@@ -878,6 +886,7 @@ export default function register(Alpine) {
             tray: false, // the "No date" tray of the Calendar and the Timeline
             grab: null, // the day a Calendar task was picked up by
             tlNarrow: false, // the Timeline table shows only the names
+            rowOver: null, // { id, after }: the row or card a dragged task would be dropped above or below (BR42)
             tlDrag: null, // id of the task whose bar is being dragged
             tlLink: null, // { x1, y1, x2, y2 } while a link is drawn from a bar
             tlSkip: false, // a bar was just dragged: the click that ends the drag does not open it
@@ -1184,6 +1193,7 @@ export default function register(Alpine) {
                         created: (t) => t.createdAt,
                         modified: (t) => t.updatedAt,
                         completed: (t) => t.completedAt || last,
+                        custom: (t) => (this.mode === 'my' ? t.myPos : t.pos),
                     }[this.sortKey] ||
                     (f &&
                         ((t) => {
@@ -1433,8 +1443,47 @@ export default function register(Alpine) {
             },
             move(to) {
                 const t = this.st.get(this.drag);
-                this.drag = this.over = null;
+                this.drag = this.over = this.rowOver = null;
                 if (t && this.groupField) this.st.setValue(t, this.groupField, to === '_none' ? '' : to);
+            },
+
+            // ---- custom order (BR42): drag a row or card onto another one, or Move up / Move down from the grip menu.
+            // The project order is shared, so only owners and editors change it; My tasks is mine.
+            get canOrder() {
+                return this.mode === 'my' || this.st.canTalk(this.code);
+            },
+            orderHint() {
+                this.$dispatch('app-toast', `Sorted by ${this.sorts[this.sortKey]}. Switch to Custom order to reorder.`);
+            },
+            // Above or below the middle of the row or card under the pointer
+            rowAt(e, t) {
+                const r = e.currentTarget.getBoundingClientRect();
+                this.rowOver = { id: t.id, after: e.clientY > r.top + r.height / 2 };
+            },
+            // Put t into list (the tasks of one group, in view order) at index i of the list without t.
+            place(t, list, i) {
+                const rest = list.filter((x) => x.id !== t.id);
+                const k = this.mode === 'my' ? 'myPos' : 'pos';
+                const a = rest[i - 1], b = rest[i];
+                t[k] = a && b ? (a[k] + b[k]) / 2 : a ? a[k] + 1 : b ? b[k] - 1 : 0;
+            },
+            dropRow(target, g) {
+                const t = this.st.get(this.drag);
+                const after = this.rowOver && this.rowOver.after;
+                this.drag = this.over = this.rowOver = null;
+                if (!t || t.id === target.id) return;
+                const other = !g.tasks.some((x) => x.id === t.id);
+                if (other && this.groupField) this.st.setValue(t, this.groupField, g.key === '_none' ? '' : g.key);
+                if (this.sortKey !== 'custom') return other || this.orderHint();
+                const rest = g.tasks.filter((x) => x.id !== t.id);
+                this.place(t, g.tasks, rest.findIndex((x) => x.id === target.id) + (after ? 1 : 0));
+            },
+            moveBy(t, g, d) {
+                if (this.sortKey !== 'custom') return this.orderHint();
+                const i = g.tasks.findIndex((x) => x.id === t.id) + d;
+                if (i < 0 || i >= g.tasks.length) return;
+                this.place(t, g.tasks, i);
+                this.$nextTick(() => document.querySelector(`[data-grip="${t.id}"]`)?.focus());
             },
 
             // ---- Calendar (plan 2.4): tasks on their due date, a week or a month at a time, Monday first like Schedule.

@@ -206,10 +206,20 @@
                 <div x-show="!collapsed.includes(g.key) || groupKey === 'none'">
                     <template x-for="t in g.tasks" :key="t.id">
                         <div>
-                            <div class="group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" :draggable="!!groupField && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = null"
-                                 :class="drag === t.id && 'opacity-50'" @click="if (!$event.target.closest('[data-edit], button, input, select, textarea, a')) panel = t.id">
+                            {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR42) --}}
+                            <div class="group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
+                                 @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropRow(t, g)"
+                                 :class="[drag === t.id && 'opacity-50', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @click="if (!$event.target.closest('[data-edit], button, input, select, textarea, a')) panel = t.id">
                                 {{-- Name: the arrow opens the subtasks, the circle completes the task, the text renames it, the icon (or the empty space) opens the details --}}
-                                <div class="flex min-w-0 items-center gap-1.5 pr-2">
+                                <div class="-ml-4 flex min-w-0 items-center gap-1.5 pr-2">
+                                    <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
+                                        <x-slot:trigger>
+                                            <button type="button" data-grip x-bind:data-grip="t.id" class="grid h-6 w-4 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/row:opacity-100 active:cursor-grabbing" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder ' + t.title" title="Drag to reorder, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
+                                        </x-slot:trigger>
+                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(t, g, -1); close()"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button>
+                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(t, g, 1); close()"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button>
+                                    </x-popover>
+                                    <span x-show="!canOrder" class="w-4 shrink-0"></span>
                                     <span class="grid w-5 shrink-0 place-items-center">
                                         <button type="button" x-show="t.subtasks.length" class="grid size-5 place-items-center rounded text-fg-3 hover:bg-hover hover:text-fg" @click="toggle('subFlip', t.id)" :aria-expanded="subsOpen(t)" :aria-label="(subsOpen(t) ? 'Hide' : 'Show') + ' subtasks'">
                                             <x-icon name="chevron-right" :size="14" class="transition-transform" x-bind:class="subsOpen(t) && 'rotate-90'" />
@@ -395,11 +405,19 @@
                 </header>
                 <div class="mt-2 flex min-h-12 flex-col gap-2 overflow-y-auto">
                     <template x-for="t in g.tasks" :key="t.id">
-                        <article class="row-hover flex cursor-pointer flex-col gap-2.5 rounded-lg border border-line bg-panel px-3 py-2.5 text-[13px]" tabindex="0" draggable="true" @dragstart="drag = t.id" @dragend="drag = over = null"
-                                 :class="drag === t.id && 'opacity-50'" @click="if (!$event.target.closest('button')) panel = t.id" @keydown.enter="panel = t.id">
+                        <article class="group/card row-hover flex cursor-pointer flex-col gap-2.5 rounded-lg border border-line bg-panel px-3 py-2.5 text-[13px]" tabindex="0" :draggable="canOrder" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
+                                 @dragover.prevent="drag && (over = g.key, rowAt($event, t))" @drop.prevent.stop="dropRow(t, g)"
+                                 :class="[drag === t.id && 'opacity-50', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[0_2px_0_var(--accent)]' : 'shadow-[0_-2px_0_var(--accent)]')]" @click="if (!$event.target.closest('button')) panel = t.id" @keydown.enter="panel = t.id">
                             <div class="flex items-start gap-2">
                                 <x-task-check class="mt-px" />
-                                <p class="font-medium leading-snug" :class="t.status === 'done' && 'text-fg-3 line-through'" x-text="t.title"></p>
+                                <p class="font-medium leading-snug" :class="t.status === 'done' && 'text-fg-3 line-through'" x-text="t.title"></p>
+                                <x-popover panel-class="w-44 p-1" align="right" class="-mr-1.5 ml-auto shrink-0" x-show="canOrder">
+                                    <x-slot:trigger>
+                                        <button type="button" data-grip x-bind:data-grip="t.id" class="grid h-6 w-5 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/card:opacity-100" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder ' + t.title" title="Drag to reorder, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
+                                    </x-slot:trigger>
+                                    <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(t, g, -1); close()"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button>
+                                    <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(t, g, 1); close()"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button>
+                                </x-popover>
                             </div>
                             <div class="flex items-center gap-2 text-[12px]">
                                 <span x-show="mode === 'my' && t.project" class="inline-flex h-6 min-w-0 items-center gap-2 rounded-md bg-raised px-2" :data-route="$store.tasks.route(t.project)"><span class="dot-route shrink-0"></span><span class="truncate" x-text="$store.tasks.pname(t.project)"></span></span>
