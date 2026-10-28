@@ -244,10 +244,26 @@
                     <p class="text-fg-3 text-[13px]" x-show="!t.files.length && !lnk">No files.</p>
                 </div>
 
-                {{-- Comments (Asana's comment box): project tasks only, since a personal task has nobody else to talk to --}}
-                <div x-show="t.project" class="border-t border-line pt-4">
-                    <h3 class="mb-3 text-[13px] font-semibold text-fg-2">Comments <span class="ml-1 font-normal text-fg-3 num" x-show="t.comments.length" x-text="t.comments.length"></span></h3>
-                    <x-comment-thread list="t.comments" code="t.project" />
+                {{-- Comments and History (UC41) as two tabs. Comments are for project tasks only, since a personal task has
+                     nobody else to talk to: there History is the only tab. --}}
+                <div class="-mx-5 border-t border-line px-5" x-data="{ tab: (($store.mockup || {}).tab) || (t.project ? 'comments' : 'history'),
+                        flip() { if (t.project) { this.tab = this.tab === 'comments' ? 'history' : 'comments'; this.$nextTick(() => this.$root.querySelector('[role=tab][aria-selected=true]').focus()) } } }"
+                     x-effect="!t.project && (tab = 'history')">
+                    <div role="tablist" aria-label="Comments and history" class="mb-4 flex gap-1 border-b border-line" @keydown.right.prevent="flip()" @keydown.left.prevent="flip()">
+                        @foreach (['comments' => 'Comments', 'history' => 'History'] as $key => $label)
+                            <button type="button" role="tab" :id="'tab-{{ $key }}-' + t.id" :aria-controls="'pane-{{ $key }}-' + t.id" :aria-selected="tab === '{{ $key }}'" :tabindex="tab === '{{ $key }}' ? 0 : -1" @click="tab = '{{ $key }}'"
+                                    @if ($key === 'comments') x-show="t.project" @endif
+                                    class="-mb-px flex h-10 items-center gap-1.5 border-b-2 border-transparent px-2.5 text-[13px] font-semibold text-fg-3 transition-colors duration-150 hover:text-fg-2 aria-selected:border-accent aria-selected:text-fg">
+                                {{ $label }}@if ($key === 'comments')<span class="font-normal text-fg-3 num" x-show="t.comments.length" x-text="t.comments.length"></span>@endif
+                            </button>
+                        @endforeach
+                    </div>
+                    <div role="tabpanel" :id="'pane-comments-' + t.id" :aria-labelledby="'tab-comments-' + t.id" x-show="tab === 'comments'" x-transition:enter="transition-opacity duration-150" x-transition:enter-start="opacity-0">
+                        <x-comment-thread list="t.comments" code="t.project" />
+                    </div>
+                    <div role="tabpanel" :id="'pane-history-' + t.id" :aria-labelledby="'tab-history-' + t.id" x-show="tab === 'history'" x-cloak x-transition:enter="transition-opacity duration-150" x-transition:enter-start="opacity-0">
+                        <x-history-list />
+                    </div>
                 </div>
             </div>
 

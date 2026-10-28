@@ -219,6 +219,32 @@ class MockData
         ];
     }
 
+    /**
+     * History tab of a task (UC41): its audit_logs rows, newest first, as GET /tasks/{task}/history returns them (edits of
+     * one field by one person within 5 minutes already merged, BR36). key = title, description, start, due, assignee or a
+     * field id. A task without rows here only shows "created" (and "completed"), made up in the tasks store.
+     */
+    public static function history(): array
+    {
+        $before = "Cover the use cases and the ERD. Check the survey notes before writing the flow section.\n\nAsk Lan for the activity diagrams and put them after 2.3. Keep the old login flow as a note for chapter 3.";
+
+        return [
+            1 => [
+                ['id' => 'h10', 'by' => 'Lan Pham', 'at' => '2026-10-19T09:02', 'action' => 'updated', 'key' => 'f-sprint', 'old' => 's1', 'new' => 's2'],
+                ['id' => 'h9', 'by' => 'Minh Tran', 'at' => '2026-10-19T08:15', 'action' => 'updated', 'key' => 'title', 'old' => 'Chapter 2 draft', 'new' => 'Write chapter 2 draft'],
+                ['id' => 'h8', 'by' => 'Huy Le', 'at' => '2026-10-18T20:30', 'action' => 'updated', 'key' => 'description', 'old' => $before, 'new' => 'Cover the use cases and the ERD. Check the survey notes before writing the flow section.'],
+                ['id' => 'h7', 'by' => 'Lan Pham', 'at' => '2026-10-17T14:12', 'action' => 'updated', 'key' => 'pts-WDG', 'old' => 3, 'new' => 5],
+                ['id' => 'h6', 'by' => 'Minh Tran', 'at' => '2026-10-16T21:40', 'action' => 'reopened'],
+                ['id' => 'h5', 'by' => 'Huy Le', 'at' => '2026-10-16T21:05', 'action' => 'completed'],
+                ['id' => 'h4', 'by' => 'Minh Tran', 'at' => '2026-10-15T08:30', 'action' => 'updated', 'key' => 'due', 'old' => '2026-10-20T17:00', 'new' => '2026-10-24T17:00'],
+                ['id' => 'h3', 'by' => 'Lan Pham', 'at' => '2026-10-14T16:20', 'action' => 'updated', 'key' => 'due', 'old' => '2026-10-22T17:00', 'new' => '2026-10-20T17:00'],
+                // Bao Nguyen has left the project: this old value can no longer be restored (BR37)
+                ['id' => 'h2', 'by' => 'Lan Pham', 'at' => '2026-10-13T09:10', 'action' => 'updated', 'key' => 'assignee', 'old' => 'Bao Nguyen', 'new' => 'Minh Tran'],
+                ['id' => 'h1', 'by' => 'Minh Tran', 'at' => '2026-10-12T10:00', 'action' => 'created'],
+            ],
+        ];
+    }
+
     /** Messages tab of a project: topics that belong to no task. Replies are comments, like a task's. */
     public static function messages(): array
     {
@@ -364,6 +390,7 @@ class MockData
             'myFiles' => self::spaceFiles('me'),
             'pages' => self::pages(),
             'messages' => self::messages(),
+            'history' => self::history(),
             'fields' => self::fields(),
             'library' => self::fieldLibrary(),
         ];

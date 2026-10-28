@@ -3,10 +3,12 @@
 Cập nhật lần cuối: 2026-10-28
 
 ## Đang làm
-- [ ] Giai đoạn 3 bước 3: mockup màn hình theo `notes/danh-sach-man-mockup.md` (17 màn; chưa làm màn nào; kế tiếp: màn 1 mẫu "Chi tiết việc + tab History")
+- [ ] Giai đoạn 3 bước 3: mockup màn hình theo `notes/danh-sach-man-mockup.md` (17 màn; xong màn 1; kế tiếp: màn 2 "Toast hoàn tác")
 - Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
+- [ ] 2 đề xuất audit trail **chưa chốt** (bạn đang cân nhắc): (1) trong Trash bấm việc mở panel chỉ đọc có tab History + dải "Deleted by … · n days left" + Restore; (2) dòng log của thao tác xóa lưu tiêu đề, người phụ trách vào `old_values` để Activity/Contribution vẫn đọc được sau khi xóa hẳn 30 ngày → chốt trước màn 3 (Trash), 4 (Activity); chốt thì sửa BR36, BR38, đặc tả UC42, UC43
+- [ ] `php artisan test` lỗi 23/26 do PHP thiếu `pdo_sqlite` (bật `extension=pdo_sqlite` trong php.ini); không do code
 - [ ] Route (2.5) và màn hình (2.6) chưa có mục cho audit trail, lời mời, CSV, hướng dẫn lần đầu → thêm ở bước 3 (mockup); đã sửa các chỗ cũ (Tháng, tạm dừng, đổi icon/nhân bản view)
 - [ ] Chương 3 còn mô tả cũ: `ViewController` đổi icon/nhân bản (dòng 172), Schedule tháng (dòng 196), email tổng hợp/`DigestService` (dòng 21, 69, 234) → sửa khi viết lại chương 3 ở giai đoạn 4
 - [ ] Word chưa sửa: chương 2 `.md` đã bỏ Hình 2.5, 2.7 và đánh lại số hình, Hình 2.2 (ERD) để trống → cập nhật khi dựng Word (giai đoạn 7)
@@ -18,6 +20,7 @@ Cập nhật lần cuối: 2026-10-28
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-28: xong màn 1 mockup (màn mẫu) "Chi tiết việc + tab History", bạn đã duyệt: tab Comments | History, `cũ → mới`, View previous version, Restore this value (hỏi xác nhận khi bị sửa tiếp, từ chối kèm lý do), trạng thái tải/lỗi/rỗng, Viewer chỉ đọc; chuyển động 150–240ms, luật chung tắt transition khi `prefers-reduced-motion` trong `app.css`
 - 2026-10-28: lập danh sách 17 màn mockup + route đề xuất (`notes/danh-sach-man-mockup.md`)
 - 2026-10-28: tạo 2 subagent rà soát độc lập `.claude/agents/kairo-design-reviewer.md` (sau thiết kế + mockup) và `kairo-code-reviewer.md` (sau code)
 - 2026-10-28: commit `fe84131` phần sơ đồ và dọn tài liệu (archived, sequence, Hình 2.1, xóa `erd.mmd`, `erd.png`)

@@ -310,6 +310,54 @@ export default function register(Alpine) {
         removeComment(list, c) {
             list.splice(list.indexOf(c), 1);
         },
+
+        // ---- History (UC41): a task's audit_logs, newest first: { id, by, at, action, key, old, new }. action is created,
+        // updated, completed, reopened or restored; key is title, description, start, due, assignee or a field id.
+        history: cfg.history || {},
+        histOf(t) {
+            return (this.history[t.id] ||= [
+                ...(t.completedAt ? [{ id: 'hd' + t.id, by: t.assignee, at: t.completedAt, action: 'completed' }] : []),
+                { id: 'hc' + t.id, by: t.createdBy, at: t.createdAt, action: 'created' },
+            ]);
+        },
+        histLabel(key) {
+            return { title: 'Title', description: 'Description', start: 'Start date', due: 'Due date', assignee: 'Assignee' }[key] || (this.field(key) || {}).name || 'A field';
+        },
+        histValue(key, v) {
+            if (v === '' || v == null || (Array.isArray(v) && !v.length)) return { start: 'No start date', due: 'No due date', assignee: 'Unassigned' }[key] || 'Empty';
+            if (key === 'start' || key === 'due') return this.fmtDue(v);
+            const f = this.field(key);
+            if (f && f.options && f.options.length) return this.options(f, [].concat(v)).map((o) => o.name).join(', ') || 'A deleted option';
+            return String(v);
+        },
+        histNow(t, key) {
+            return key in t ? t[key] : t.values[key];
+        },
+        // The newest change of the same field when it came after this row: restoring then overwrites it (UC41 3a).
+        histLater(t, row) {
+            const last = this.histOf(t).find((r) => r.key === row.key);
+            return last === row ? null : last;
+        },
+        // Why the old value can no longer be set (UC41 4a), or ''.
+        histInvalid(t, row) {
+            const v = row.old;
+            if (row.key === 'assignee' && v && !this.members(t.project).includes(v)) return `${v} is no longer a member of this project.`;
+            const f = this.field(row.key);
+            if (f && f.options && f.options.length && [].concat(v).some((id) => id && !this.option(f, id))) return 'That option was deleted from the field.';
+            return '';
+        },
+        canRestore(t) {
+            return !t.project || this.canTalk(t.project);
+        },
+        // Sets the old value back and logs it as a new row; no row is ever removed (BR37).
+        restore(t, row) {
+            const was = clone(this.histNow(t, row.key) ?? '');
+            const v = clone(row.old ?? '');
+            if (row.key === 'assignee') this.setAssignee(t, v);
+            else if (row.key in t) (t[row.key] = v), this.touch(t);
+            else this.setValue(t, this.field(row.key), v);
+            this.histOf(t).unshift({ id: 'h' + ++this.seq, by: this.me, at: stamp(this.now), action: 'restored', key: row.key, old: was, new: v, fresh: true });
+        },
         addMessage(code, title, body) {
             const [t, text] = [title.trim(), body.trim()];
             if (!t || !text) return null;
@@ -459,9 +507,11 @@ export default function register(Alpine) {
             this.items.forEach((o) => o.blockedBy.includes(t.id) && (o.blockedBy = o.blockedBy.filter((id) => id !== t.id)));
         },
         toggleDone(t) {
+            const log = this.histOf(t); // before the change, or the made-up history would already hold it
             t.status = t.status === 'done' ? 'todo' : 'done';
             t.completedAt = t.status === 'done' ? stamp(this.now) : '';
             this.touch(t);
+            log.unshift({ id: 'h' + ++this.seq, by: this.me, at: stamp(this.now), action: t.status === 'done' ? 'completed' : 'reopened', fresh: true });
         },
         // Moving a task to another project (or to "Only me"): the old project's field values and its links to the old
         // project's tasks stay behind, the assignee and subtask people must be members, the task lands in the new project's

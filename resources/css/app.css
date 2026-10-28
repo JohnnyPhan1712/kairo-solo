@@ -503,10 +503,28 @@
         }
     }
 
+    /* A row just added to History (a restore, a completion) eases in at the top. */
+    .hist-new {
+        animation: hist-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes hist-in {
+        from {
+            transform: translateY(-4px);
+            opacity: 0;
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         .panel-slide,
-        .skeleton {
+        .skeleton,
+        .hist-new {
             animation: none;
+        }
+        /* x-transition sets its durations inline; !important wins over those */
+        *,
+        ::before,
+        ::after {
+            transition-duration: 0.01ms !important;
         }
     }
 
