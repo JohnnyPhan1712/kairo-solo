@@ -246,7 +246,7 @@
                                             </x-popover>
                                         </template>
                                         <template x-if="c.key === 'due'">
-                                            <x-date-picker x-model="t.due" confirm="Set due date" class="w-full">
+                                            <x-date-picker x-model="t.due" task="t" confirm="Set due date" class="w-full">
                                                 <x-slot:trigger>
                                                     <button type="button" class="flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.isOverdue(t) ? 'text-danger' : 'text-fg-2'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Due date">
                                                         <span x-show="value" class="truncate" x-text="$store.tasks.fmtSpan(t)"></span>

@@ -398,14 +398,14 @@ export default function register(Alpine) {
             const to = t.due.slice(0, 10);
             return { from: t.start || to, to };
         },
-        // "Oct 19 – 24, 17:00", "Oct 30 – Nov 2", or the due date alone when there is no start date.
+        // "Oct 19 → 24, 17:00", "Oct 30 → Nov 2", or the due date alone when there is no start date.
         fmtSpan(t) {
             if (!t.start || !t.due) return this.fmtDue(t.due);
             const [a, b] = [t.start, t.due.slice(0, 10)];
             const mon = (s) => MONTHS[+s.slice(5, 7) - 1].slice(0, 3);
             const end = a.slice(0, 7) === b.slice(0, 7) ? +b.slice(8) : `${mon(b)} ${+b.slice(8)}`;
             const year = +b.slice(0, 4) === this.now.getFullYear() ? '' : ' ' + b.slice(0, 4);
-            return `${mon(a)} ${+a.slice(8)} – ${end}${year}${t.due.length > 10 ? ', ' + t.due.slice(11) : ''}`;
+            return `${mon(a)} ${+a.slice(8)} → ${end}${year}${t.due.length > 10 ? ', ' + t.due.slice(11) : ''}`;
         },
         // Move both dates by n days; a due time stays.
         shiftDates(t, n) {
@@ -666,6 +666,8 @@ export default function register(Alpine) {
 
     // Date (and optional time) picker. The value is one string, '' | 'YYYY-MM-DD' | 'YYYY-MM-DDTHH:MM', bound with
     // x-model; edits happen on a draft and only reach the value on the confirm button, so Cancel throws them away.
+    // With `task` (the due date of a task) it is the one Due date property (decision 2026-10-28): a Start date switch
+    // adds the start date (date only, BR06; none for a milestone) and the calendar shows the range, Notion-style.
     Alpine.data('datePicker', (opts = {}) => ({
         value: '',
         open: false,
@@ -673,8 +675,9 @@ export default function register(Alpine) {
         right: opts.right === true,
         withTime: opts.time !== false,
         allowPast: opts.past !== false,
-        max: opts.max || null, // () => 'YYYY-MM-DD', the last day that can be picked (a start date stops at the due date)
-        draft: { date: '', time: '' },
+        max: opts.max || null, // () => 'YYYY-MM-DD', the last day that can be picked
+        task: opts.task || null, // () => the task whose start date this picker also edits
+        draft: { date: '', time: '', timeOn: false, start: '', hasStart: false, edge: 'due' },
         year: 0,
         month: 0,
 
@@ -729,14 +732,54 @@ export default function register(Alpine) {
         },
         toggle() {
             if (this.open) return (this.open = false);
-            this.draft = { ...this.parts };
+            const t = this.task && this.task();
+            const start = (t && t.start) || '';
+            this.draft = { ...this.parts, timeOn: !!this.parts.time, start, hasStart: !!start, edge: 'due' };
             this.show(this.draft.date);
             this.open = true;
             this.$nextTick(() => place(this));
         },
+        // The start box is focused: the day becomes the start date (the due date moves up to it if earlier), then
+        // the due box takes focus. Otherwise the day is the due date (a later start date comes down to it).
         pick(date) {
-            this.draft.date = date;
+            const d = this.draft;
+            if (d.hasStart && d.edge === 'start') {
+                d.start = date;
+                if (!d.date || d.date < date) d.date = date;
+                d.edge = 'due';
+            } else {
+                d.date = date;
+                if (d.hasStart && d.start > date) d.start = date;
+            }
             this.show(date);
+        },
+        get canStart() {
+            const t = this.task && this.task();
+            return !!t && !t.milestone;
+        },
+        flipStart(on) {
+            const d = this.draft;
+            d.hasStart = on;
+            d.start = on ? d.date || this.today : '';
+            if (on && !d.date) d.date = d.start;
+            d.edge = on ? 'start' : 'due';
+        },
+        flipTime(on) {
+            this.draft.timeOn = on;
+            this.draft.time = on ? this.draft.time || '09:00' : '';
+        },
+        // A day between the two ends of the range, and the ends themselves
+        inRange(c) {
+            const d = this.draft;
+            return !!c && d.hasStart && c.iso > d.start && c.iso < d.date;
+        },
+        isEnd(c) {
+            const d = this.draft;
+            return !!c && (c.iso === d.date || (d.hasStart && c.iso === d.start));
+        },
+        // "Oct 24" for a box at the top of the picker
+        boxLabel(date) {
+            return date ? Alpine.store('tasks').fmtDue(date) : 'Pick a day';
         },
         pickNextWeek() {
             const dow = this.nowDate().getDay(); // 0 = Sunday; next Monday is always 1 to 7 days away
@@ -760,10 +803,18 @@ export default function register(Alpine) {
             let date = this.draft.date || (time ? this.today : '');
             if (this.max && date > this.max()) date = this.max(); // a quick button (Next week...) can go past it
             this.value = date ? (this.withTime && time ? `${date}T${time}` : date) : '';
+            // Write the task directly too, so the start date never meets the old due date (the BR06 check clears it).
+            const t = this.task && this.task();
+            if (t) {
+                t.due = this.value;
+                t.start = date && this.draft.hasStart && this.draft.start < date ? this.draft.start : '';
+            }
             this.open = false;
         },
         clear() {
             this.value = '';
+            const t = this.task && this.task();
+            if (t) (t.due = ''), (t.start = '');
             this.open = false;
         },
     }));

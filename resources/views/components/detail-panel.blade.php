@@ -80,33 +80,16 @@
                         </template>
                     </dd>
 
-                    {{-- Start date (start_at): a date before the due date, so the task covers several days in Calendar and
-                         Timeline. A milestone has none. --}}
-                    <div class="contents" x-show="!t.milestone">
-                        <dt class="text-fg-3">Start date</dt>
-                        <dd>
-                            <x-date-picker x-model="t.start" :time="false" max="t.due.slice(0, 10)" confirm="Set start date" class="inline-block">
-                                <x-slot:trigger>
-                                    <div class="flex items-center gap-1">
-                                        <button type="button" class="flex h-8 items-center gap-2 rounded-md border border-line-strong bg-bg px-2.5 num enabled:hover:border-fg-3 disabled:cursor-not-allowed disabled:border-line" :disabled="!t.due" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Start date">
-                                            <x-icon name="calendar" :size="14" class="text-fg-3" />
-                                            <span x-text="value ? short : t.due ? 'No start date' : 'Set a due date first'" :class="!value && 'text-fg-3'"></span>
-                                        </button>
-                                        <button type="button" x-show="value" x-cloak class="p-1 text-fg-3 hover:text-fg" @click="clear()" aria-label="Clear start date"><x-icon name="x" :size="14" /></button>
-                                    </div>
-                                </x-slot:trigger>
-                            </x-date-picker>
-                        </dd>
-                    </div>
-
+                    {{-- Due date: one property with one picker (decision 2026-10-28). Its Start date switch adds the start
+                         date (BR06), so the task covers several days in Calendar and Timeline; a milestone has none. --}}
                     <dt class="text-fg-3">Due date</dt>
                     <dd>
-                        <x-date-picker x-model="t.due" confirm="Set due date" class="inline-block">
+                        <x-date-picker x-model="t.due" task="t" confirm="Set due date" class="inline-block">
                             <x-slot:trigger>
                                 <div class="flex items-center gap-1">
                                     <button type="button" class="flex h-8 items-center gap-2 rounded-md border border-line-strong bg-bg px-2.5 num hover:border-fg-3" :class="$store.tasks.isOverdue(t) && 'text-danger'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Due date">
                                         <x-icon name="calendar" :size="14" class="text-fg-3" />
-                                        <span x-text="value ? short : 'No due date'" :class="!value && 'text-fg-3'"></span>
+                                        <span x-text="value ? $store.tasks.fmtSpan(t) : 'No due date'" :class="!value && 'text-fg-3'"></span>
                                     </button>
                                     <button type="button" x-show="value" x-cloak class="p-1 text-fg-3 hover:text-fg" @click="clear()" aria-label="Clear due date"><x-icon name="x" :size="14" /></button>
                                 </div>
