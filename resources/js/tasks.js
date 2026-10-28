@@ -139,6 +139,8 @@ export default function register(Alpine) {
         now: new Date(cfg.now),
         items: cfg.tasks,
         blocks: cfg.blocks || [], // time blocks as placed in Schedule: { task, start, end }
+        editing: 'one', // mock of BR41: who else has the open page in edit mode ('none', 'one', 'many')
+        pageHist: false, // the History drawer of the open page
         projects: cfg.projects,
         fields: cfg.fields || [], // field definitions; a task keeps its values in t.values (field_values, D1)
         library: cfg.library || [], // ready-made fields for "Choose from library"

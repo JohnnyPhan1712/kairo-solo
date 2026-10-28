@@ -635,7 +635,7 @@
      toolbar, then the title, the page's fields and the text. --}}
 @php $pageIcons = ['file-text', 'notebook-pen', 'book-open', 'graduation-cap', 'users', 'target', 'flag', 'star', 'list-todo', 'calendar', 'link', 'image']; @endphp
 <template x-for="p in (page ? [page] : [])" :key="p.id">
-    <div class="flex min-h-0 flex-1 flex-col" x-data="editor(p, { field: 'content', text: 'contentText', label: 'Page text' })">
+    <div class="relative flex min-h-0 flex-1 flex-col" x-data="editor(p, { field: 'content', text: 'contentText', label: 'Page text' })">
         <div class="flex h-12 shrink-0 items-center gap-1 border-b border-line px-4">
             <template x-if="type === 'documents'">
                 <div class="flex shrink-0 items-center gap-1">
@@ -646,6 +646,7 @@
             @include('mockup._editor-bar')
             <div class="ml-auto flex shrink-0 items-center gap-1 pl-2">
                 <span class="text-[12px] text-fg-3 num" x-text="'Saved, edited ' + $store.tasks.fmtWhen(new Date(p.updatedAt))"></span>
+                <button type="button" class="btn btn-quiet btn-sm" @click="$store.tasks.pageHist = !$store.tasks.pageHist" :aria-expanded="$store.tasks.pageHist" aria-controls="page-history"><x-icon name="history" :size="15" />History</button>
                 <button type="button" x-show="type === 'documents'" class="btn btn-sm" @click="pinPage(p)"><x-icon name="star" :size="14" /><span x-text="pinnedTab(p) ? 'Open its tab' : 'Pin to tab'"></span></button>
                 <x-popover align="right" panel-class="w-64 p-1">
                     <x-slot:trigger>
@@ -660,6 +661,14 @@
                     </div>
                 </x-popover>
             </div>
+        </div>
+        {{-- BR41: no live co-editing. Someone else with the page open in edit mode shows here; you can still edit, the
+             last save wins and the earlier one stays in History. Project pages only (a My tasks page is yours alone). --}}
+        <div x-show="p.scope !== 'my' && $store.tasks.editing !== 'none'" x-cloak x-transition:enter.duration.150ms role="status"
+             class="flex shrink-0 items-center gap-2.5 border-b border-line bg-raised px-4 py-2 text-[13px]">
+            <div class="flex -space-x-1.5"><x-avatar name="Lan Pham" :size="22" class="ring-2 ring-raised" /><template x-if="$store.tasks.editing === 'many'"><x-avatar name="Huy Le" :size="22" class="ring-2 ring-raised" /></template></div>
+            <span><span class="font-semibold" x-text="$store.tasks.editing === 'many' ? 'Lan Pham and 2 others are' : 'Lan Pham is'"></span> editing this page.</span>
+            <span class="text-fg-3">You can still edit. Whoever saves last replaces the text; the earlier version stays in History.</span>
         </div>
         <div class="flex min-h-0 flex-1 overflow-y-auto">
             {{-- Outline (Asana's): the page's headings, a click jumps to one. Folds to a button; the browser remembers which. --}}
@@ -699,6 +708,46 @@
                     </template>
                 </div>
             </article>
+        </div>
+        {{-- Page History (UC41): one row per save (saves within 5 minutes count as one), newest first. View shows that
+             version read-only; Restore this version puts it back as a new save, so nothing is lost (BR37). --}}
+        <aside id="page-history" x-show="$store.tasks.pageHist" x-cloak x-transition:enter.duration.150ms aria-label="Page history"
+               class="absolute inset-y-0 right-0 z-30 flex w-[380px] max-w-full flex-col border-l border-line-strong bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.8)]"
+               x-data="{ view: null, ask: null, rows: [
+                    { id: 'v4', by: 'Lan Pham', at: '2026-10-19T10:31', what: 'Edited the text', text: 'Goal: a planner for students: catch work from calendars and email, plan it into the week, share group projects. Hand-in: report, chapters 1 to 6; a working demo; the slides.' },
+                    { id: 'v3', by: 'Minh Tran', at: '2026-10-19T10:29', what: 'Edited the text', text: 'Goal: a planner for students: catch work from calendars and email, plan it into the week. Hand-in: report, chapters 1 to 5; a working demo.' },
+                    { id: 'v2', by: 'Huy Le', at: '2026-10-12T21:05', what: 'Edited the title and the text', text: 'Goal: a task manager for the course. Scope to be agreed in week 6.' },
+                    { id: 'v1', by: 'Minh Tran', at: '2026-10-01T09:00', what: 'Created the page', text: '' } ] }">
+            <header class="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
+                <h2 class="text-[14px] font-semibold">History</h2>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="$store.tasks.pageHist = false" aria-label="Close history"><x-icon name="x" :size="16" /></button>
+            </header>
+            <ol class="flex-1 overflow-y-auto p-3">
+                <template x-for="(r, i) in rows" :key="r.id">
+                    <li class="border-b border-line py-3 last:border-b-0" :class="r.fresh && 'hist-new'">
+                        <p class="text-[13px]"><span class="font-semibold" x-text="r.by"></span> <span class="text-fg-2" x-text="r.what.charAt(0).toLowerCase() + r.what.slice(1)"></span></p>
+                        <p class="text-[12px] text-fg-3 num" x-text="$store.tasks.fmtWhen(new Date(r.at)) + (i === 0 ? ' · current version' : '')"></p>
+                        <div x-show="r.text" class="mt-1.5 flex gap-2">
+                            <button type="button" class="btn btn-quiet btn-sm -ml-2" @click="view = view === r.id ? null : r.id" :aria-expanded="view === r.id" x-text="view === r.id ? 'Hide this version' : 'View this version'"></button>
+                            <button type="button" x-show="i > 0 && $store.tasks.canTalk('WDG')" class="btn btn-quiet btn-sm" @click="ask = r.id">Restore this version</button>
+                        </div>
+                        <p x-show="view === r.id" x-transition:enter.duration.150ms class="mt-1.5 rounded-md border border-line bg-bg p-2.5 text-[13px] text-fg-2" x-text="r.text"></p>
+                        <div x-show="ask === r.id" x-cloak class="mt-2 flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3 text-[13px]">
+                            <x-icon name="triangle-alert" :size="15" class="mt-0.5 text-warn" />
+                            <div><p>This replaces the current text with the version from <span x-text="r.by"></span>. The current one stays here in History.</p>
+                                <div class="mt-2 flex gap-2"><button type="button" class="btn btn-primary btn-sm" @click="rows.unshift({ id: 'v' + Date.now(), by: $store.tasks.me, at: $store.tasks.now.toISOString(), what: 'Restored the version of ' + r.by, text: r.text, fresh: true }); ask = null; $dispatch('app-toast', 'Page restored to the version of ' + r.by)">Restore anyway</button>
+                                    <button type="button" class="btn btn-sm" @click="ask = null">Cancel</button></div></div>
+                        </div>
+                    </li>
+                </template>
+            </ol>
+        </aside>
+
+        {{-- Mockup only, not part of the design: who else has this page open in edit mode. --}}
+        <div x-show="p.scope !== 'my'" class="fixed bottom-5 left-5 z-[55] flex items-center gap-2 rounded-lg border border-dashed border-line-strong bg-raised/95 px-3 py-2 text-[12px] text-fg-3" aria-label="Mockup controls">
+            <span class="font-semibold uppercase tracking-wide">Mockup</span>
+            <label class="flex items-center gap-1.5">Also editing
+                <select class="input h-7 w-36 py-0 text-[12px]" x-model="$store.tasks.editing"><option value="none">Nobody</option><option value="one">Lan Pham</option><option value="many">Lan Pham + 2 others</option></select></label>
         </div>
     </div>
 </template>
