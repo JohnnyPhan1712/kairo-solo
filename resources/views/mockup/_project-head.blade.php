@@ -14,6 +14,8 @@
                 </x-slot:trigger>
                 <a href="{{ url('/mockup/import') }}" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover"><x-icon name="file-up" :size="15" class="text-fg-3" />Import CSV</a>
             </x-popover>
+            {{-- Activity (UC42): a panel on the right, like Options; not a tab --}}
+            <button type="button" class="btn btn-quiet btn-icon" @click="act ? (act = false) : showActivity('')" :aria-expanded="act" aria-controls="project-activity" aria-label="Activity" title="Activity: every change in the project"><x-icon name="history" :size="16" /></button>
             <button type="button" class="btn btn-primary" @click="share = true"><x-icon name="user-plus" :size="16" />Share</button>
         </div>
     </div>

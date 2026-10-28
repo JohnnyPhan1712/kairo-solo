@@ -134,7 +134,7 @@
         </div>
 
         {{-- Options: the side panel with icon, name, columns, filters, sorts, groups, subtasks --}}
-        <button type="button" class="qa-btn" @click="opts = opts ? null : 'main'; menu = null; panel = null" :aria-expanded="!!opts" aria-controls="view-options"><x-icon name="settings" :size="15" />Options</button>
+        <button type="button" class="qa-btn" @click="opts = opts ? null : 'main'; menu = null; panel = null; act = false" :aria-expanded="!!opts" aria-controls="view-options"><x-icon name="settings" :size="15" />Options</button>
 
         {{-- List menu: Export CSV of what the List shows (UC37); viewers can export too --}}
         <div class="relative" x-show="type === 'list'" @click.outside="menu === 'more' && (menu = null)" @keydown.escape.stop="menu = null">

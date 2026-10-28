@@ -70,7 +70,6 @@ const VIEW_TYPES = {
     documents: { label: 'Documents', icon: 'paperclip', hint: 'Every file, link and page in one place', many: true },
     dashboard: { label: 'Dashboard', icon: 'layout-dashboard', hint: 'Charts made from your tasks' },
     messages: { label: 'Messages', icon: 'message-square', hint: 'Talk with the team about the project', project: true },
-    activity: { label: 'Activity', icon: 'history', hint: 'Every change in the project, newest first', project: true },
 };
 const DEFAULT_TABS = {
     my: ['list', 'board', 'calendar', 'dashboard', 'documents'],
@@ -79,7 +78,7 @@ const DEFAULT_TABS = {
 // Tabs saved before Documents and Page tabs: Files became Documents; the Pages list and Overview are gone. A config key
 // the saved tab lacks takes its default.
 const migrateTab = (v) => {
-    if (['pages', 'overview'].includes(v.type)) return null;
+    if (['pages', 'overview', 'activity'].includes(v.type)) return null; // Activity is a panel now (decision 2026-10-28)
     const docs = v.type === 'files' ? { type: 'documents', name: v.name === 'Files' ? 'Documents' : v.name } : {};
     return { ...v, ...docs, config: { ...newConfig(), ...v.config } };
 };
@@ -872,6 +871,7 @@ export default function register(Alpine) {
             mode: conf.mode,
             code: conf.code || '',
             evidenceUrl: conf.evidence || '',
+            act: false, // the Activity panel of the project is open (UC42)
             actWho: '', // the person Activity opens filtered to (from a Contribution row)
             types: VIEW_TYPES,
             fieldTypes: FIELD_TYPES,
@@ -2027,10 +2027,9 @@ export default function register(Alpine) {
             },
             // A member's name opens their tasks and a way to their lines in Activity (UC44 step 3).
             showActivity(name) {
-                let tab = this.views.find((v) => v.type === 'activity');
-                if (!tab) this.views.push((tab = newView('activity')));
-                this.actWho = name;
-                this.openView(tab.id);
+                this.actWho = name || '';
+                this.opts = this.panel = null;
+                this.act = true;
             },
             // Project: open milestones, soonest first, with the tasks they still wait for. At risk: it waits for an open task
             // and is due within 7 days, or a task it waits for is overdue or due on or after its day (the Timeline's red arrow).

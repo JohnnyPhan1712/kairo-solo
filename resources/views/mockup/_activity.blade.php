@@ -1,8 +1,9 @@
-{{-- ACTIVITY (UC42, FR43): the project's audit_logs, newest first, grouped by day, as GET /projects/{project}/activity
-     returns them. Filters (person, kind of action, dates) are not saved (BR11). A row names what it touched: a live task
-     opens in the panel, a page in Documents, a message in Messages; one in Trash opens Trash; one deleted for good keeps
-     the title it had (old_values) but opens nothing (BR36). An import can be undone by whoever imported it or the owner
-     (BR33). Project tabs only, one at most. Sits inside taskView. --}}
+{{-- ACTIVITY (UC42, FR43): a panel on the right opened from the project header (not a tab, decision 2026-10-28): the
+     project's audit_logs, newest first, grouped by day, as GET /projects/{project}/activity returns them. Only the person
+     filter, not saved. A row names what it touched: a live task opens in the details panel, a page in Documents, a message
+     in Messages; one deleted for good keeps the title it had (old_values) but opens nothing (BR36). Something in a
+     teammate's Trash: the owner restores it here (BR38). An import can be undone by whoever imported it or the owner
+     (BR33). Sits inside taskView. --}}
 @php
     $rows = [
         ['id' => 'a1', 'by' => 'Lan Pham', 'at' => '2026-10-19T09:02', 'act' => 'updated', 'kind' => 'task', 'ref' => 1, 'name' => 'Write chapter 2 draft', 'key' => 'f-sprint', 'old' => 's1', 'new' => 's2'],
@@ -25,23 +26,19 @@
         ['id' => 'a17', 'by' => 'Lan Pham', 'at' => '2026-09-12T15:30', 'act' => 'deleted', 'kind' => 'task', 'name' => 'Old survey draft', 'state' => 'gone'],
         ['id' => 'a18', 'by' => 'Minh Tran', 'at' => '2026-09-02T08:00', 'act' => 'created', 'kind' => 'project', 'name' => 'Web Dev Group Project'],
     ];
-    $groups = ['tasks' => 'Tasks created or completed', 'changes' => 'Changes to tasks', 'deleted' => 'Deleted or restored', 'members' => 'Members', 'docs' => 'Pages, files, messages', 'imports' => 'Imports'];
 @endphp
-<template x-if="type === 'activity'">
-    <div class="min-h-0 flex-1 overflow-auto" x-data="{ rows: @js($rows), who: actWho, what: '', from: '', to: '', shown: 10, state: 'loading', mock: 'ok', ask: null, timer: null,
+<template x-if="act">
+    <aside id="project-activity" aria-label="Project activity" @keydown.escape.window="act = false" x-transition:enter.duration.150ms
+           class="panel-slide fixed top-12 right-0 bottom-0 z-30 flex w-[440px] max-w-full min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]"
+           x-data="{ rows: @js($rows), who: actWho, shown: 10, state: 'loading', mock: 'ok', ask: null, timer: null,
             load() {
                 this.state = 'loading'; clearTimeout(this.timer);
                 if (this.mock !== 'slow') this.timer = setTimeout(() => this.state = this.mock === 'fail' ? 'error' : 'ready', 450);
             },
-            group(r) {
-                return { created: 'tasks', completed: 'tasks', reopened: 'tasks', updated: 'changes', attached: 'docs', edited: 'docs', sent: 'docs', deleted: 'deleted', restored: 'deleted',
-                    invited: 'members', joined: 'members', role: 'members', removed: 'members', imported: 'imports', undid: 'imports' }[r.act];
-            },
             get people() { return [...new Set(this.rows.map((r) => r.by))].sort() },
             get filtered() {
                 if (this.mock === 'empty') return [];
-                return this.rows.filter((r) => (!this.who || r.by === this.who) && (!this.what || this.group(r) === this.what)
-                    && (!this.from || r.at.slice(0, 10) >= this.from) && (!this.to || r.at.slice(0, 10) <= this.to));
+                return this.rows.filter((r) => !this.who || r.by === this.who);
             },
             get days() {
                 const out = [];
@@ -51,19 +48,25 @@
                 });
                 return out;
             },
-            get filtering() { return !!(this.who || this.what || this.from || this.to) },
-            clear() { this.who = this.what = this.from = this.to = '' },
+            get filtering() { return !!this.who },
+            clear() { this.who = '' },
             dayLabel(d) {
                 const s = this.st, days = Math.round((new Date(s.now.getFullYear(), s.now.getMonth(), s.now.getDate()) - new Date(d + 'T00:00')) / 864e5);
                 return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : new Date(d + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
             },
             // What the row's name opens, if anything (UC42 step 4, 4a, 4c).
-            canOpen(r) { return r.state !== 'gone' && ['task', 'subtask', 'page', 'message'].includes(r.kind) },
+            canOpen(r) { return !r.state && ['task', 'subtask', 'page', 'message'].includes(r.kind) },
             open(r) {
-                if (r.state === 'trash') return location.href = @js(url('/mockup/trash?project=WDG'));
-                if (r.kind === 'task') return this.panel = r.ref;
+                if (r.kind === 'task') return (this.act = false), (this.panel = r.ref);
                 if (r.kind === 'page') return this.openPage(this.st.pages.find((p) => p.id === r.ref));
                 if (r.kind === 'message') this.openView(this.views.find((v) => v.type === 'messages').id);
+            },
+            // The way out when a teammate deleted something by mistake: it sits in their Trash, the owner restores it here.
+            canRestore(r) { return r.state === 'trash' && (this.st.project(this.code) || {}).role === 'owner' },
+            restore(r) {
+                r.state = 'restored';
+                this.rows.unshift({ id: 'a' + Date.now(), by: this.st.me, at: new Date(this.st.now - this.st.now.getTimezoneOffset() * 6e4).toISOString().slice(0, 16), act: 'restored', kind: r.kind, name: r.name, fresh: true });
+                this.$dispatch('app-toast', '“' + r.name + '” restored to the project. It left ' + r.by + '’s Trash');
             },
             canUndo(r) {
                 const role = (this.st.project(this.code) || {}).role;
@@ -76,16 +79,13 @@
                 this.$dispatch('app-toast', { text: r.n + ' imported tasks moved to Trash', done: 'Import is back', undo: () => { r.undone = false; this.rows = this.rows.filter((x) => x.id !== row.id) } });
             } }"
          x-init="load(); actWho = ''">
-        <div class="mx-auto flex max-w-[880px] flex-col px-6 pb-24 pt-5">
-            <div class="flex flex-wrap items-end gap-2" role="group" aria-label="Filter activity">
-                <label class="flex flex-col gap-1 text-[12px] text-fg-3">Person
-                    <select class="input w-40" x-model="who"><option value="">Everyone</option><template x-for="p in people" :key="p"><option :value="p" x-text="p === st.me ? p + ' (you)' : p"></option></template></select></label>
-                <label class="flex flex-col gap-1 text-[12px] text-fg-3">Action
-                    <select class="input w-52" x-model="what"><option value="">All actions</option>@foreach ($groups as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach</select></label>
-                <label class="flex flex-col gap-1 text-[12px] text-fg-3">From<input type="date" class="input w-40" x-model="from" :max="to || null"></label>
-                <label class="flex flex-col gap-1 text-[12px] text-fg-3">To<input type="date" class="input w-40" x-model="to" :min="from || null"></label>
-                <x-btn variant="quiet" x-show="filtering" x-cloak @click="clear()">Clear filters</x-btn>
-            </div>
+        <div class="flex h-12 shrink-0 items-center gap-2 border-b border-line px-5">
+            <h2 class="text-[15px] font-semibold">Activity</h2>
+            <label class="sr-only" for="act-who">Person</label>
+            <select id="act-who" class="input ml-auto h-8 w-40" x-model="who"><option value="">Everyone</option><template x-for="p in people" :key="p"><option :value="p" x-text="p === st.me ? p + ' (you)' : p"></option></template></select>
+            <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="act = false" aria-label="Close activity"><x-icon name="x" :size="16" /></button>
+        </div>
+        <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-24 pt-1">
 
             <div x-show="state === 'loading'" class="mt-6 flex flex-col gap-4" aria-busy="true" aria-label="Loading activity">
                 <div class="skeleton h-3 w-24"></div>
@@ -102,11 +102,11 @@
 
             <div x-show="state === 'ready'" x-cloak x-transition:enter="transition-opacity duration-150" x-transition:enter-start="opacity-0">
                 <p x-show="!filtered.length && !filtering" class="py-12 text-center text-[13px] text-fg-3">Nothing has happened in this project yet. Changes to tasks, members and documents show up here.</p>
-                <p x-show="!filtered.length && filtering" class="py-12 text-center text-[13px] text-fg-3">No changes match these filters. <button type="button" class="text-accent-text hover:underline" @click="clear()">Clear filters</button></p>
+                <p x-show="!filtered.length && filtering" class="py-12 text-center text-[13px] text-fg-3"><span x-text="who"></span> has made no changes here. <button type="button" class="text-accent-text hover:underline" @click="clear()">Show everyone</button></p>
 
                 <template x-for="g in days" :key="g.d">
                     <section class="mt-6" :aria-label="dayLabel(g.d)">
-                        <h2 class="sticky top-0 z-[1] -mx-2 mb-2 bg-bg/95 px-2 py-1 text-[12px] font-semibold text-fg-3" x-text="dayLabel(g.d)"></h2>
+                        <h3 class="sticky top-0 z-[1] -mx-2 mb-2 bg-panel/95 px-2 py-1 text-[12px] font-semibold text-fg-3" x-text="dayLabel(g.d)"></h3>
                         <ol class="flex flex-col">
                             <template x-for="r in g.rows" :key="r.id">
                                 <li class="flex gap-2.5 rounded-md px-2 py-2 -mx-2 row-hover" :class="r.fresh && 'hist-new'">
@@ -122,8 +122,9 @@
                                                 <template x-if="canOpen(r)">
                                                     <button type="button" class="font-medium text-fg hover:underline underline-offset-2" @click="open(r)" x-text="r.name" :aria-label="'Open ' + r.name + (r.state === 'trash' ? ' in Trash' : '')"></button>
                                                 </template>
-                                                <template x-if="r.state === 'gone'"><span class="font-medium text-fg-2" x-text="r.name"></span></template>
-                                                <span x-show="r.state === 'trash'" class="badge ml-1 align-middle">In Trash</span>
+                                                <template x-if="!canOpen(r)"><span class="font-medium text-fg-2" x-text="r.name"></span></template>
+                                                <span x-show="r.state === 'trash'" class="badge ml-1 align-middle" :title="'In ' + r.by + '’s Trash for 30 days'">In Trash</span>
+                                                <span x-show="r.state === 'restored'" class="badge badge-ok ml-1 align-middle">Restored</span>
                                                 <span x-show="r.state === 'gone'" class="badge ml-1 align-middle" title="Deleted for good after 30 days in Trash">Permanently deleted</span>
                                                 <span x-show="r.undone" class="badge ml-1 align-middle">Undone</span>
                                             </span>
@@ -138,6 +139,9 @@
                                         </template>
                                         <p x-show="r.act === 'updated' && r.key === 'description'" class="mt-1 text-fg-3">The earlier text is in the task's History.</p>
 
+                                        {{-- BR38: the owner gets back what a teammate deleted; others see who has it in their Trash --}}
+                                        <x-btn size="sm" icon="rotate-ccw" class="mt-2" x-show="canRestore(r)" @click="restore(r)">Restore</x-btn>
+                                        <p x-show="r.state === 'trash' && !canRestore(r)" class="mt-1 text-[12px] text-fg-3" x-text="'In ' + (r.by === st.me ? 'your' : r.by + '’s') + ' Trash. ' + (r.by === st.me ? 'Restore it from Trash in the sidebar.' : 'Ask them or the project owner to restore it.')"></p>
                                         {{-- BR33: undo a whole import --}}
                                         <x-btn size="sm" icon="undo-2" class="mt-2" x-show="canUndo(r) && ask !== r.id" @click="ask = r.id">Undo import</x-btn>
                                         <div x-show="ask === r.id" x-cloak x-transition:enter="transition duration-150" x-transition:enter-start="opacity-0 -translate-y-1" role="group" aria-label="Confirm undoing the import" @keydown.escape.stop="ask = null"
@@ -176,5 +180,5 @@
                 </select>
             </label>
         </div>
-    </div>
+    </aside>
 </template>
