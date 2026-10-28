@@ -3,7 +3,7 @@
 Cập nhật lần cuối: 2026-10-28
 
 ## Đang làm
-- [ ] Giai đoạn 3 bước 3: mockup màn hình theo `notes/danh-sach-man-mockup.md` (17 màn; xong màn 1–8; xong cả 19 màn + đợt sửa theo góp ý; kế tiếp: bạn duyệt đợt sửa và 5 điểm tự quyết còn lại, rồi Bảng 2.16, 2.17 chương 2, rồi bước 4 rà soát)
+- [ ] Giai đoạn 3 bước 3: mockup màn hình theo `notes/danh-sach-man-mockup.md` (19 màn; xong cả 19 màn + đợt sửa theo góp ý; kế tiếp: bạn duyệt đợt sửa và 5 điểm tự quyết còn lại, rồi Bảng 2.16, 2.17 chương 2, rồi bước 4 rà soát)
 - Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
