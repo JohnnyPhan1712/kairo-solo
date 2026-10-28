@@ -13,7 +13,7 @@
                         <span class="num" x-text="$store.tasks.fmtWhen(new Date(c.at))"></span><span x-show="c.edited">(edited)</span>
                         <span x-show="c.by === $store.tasks.me && edit !== c.id && $store.tasks.canTalk({{ $code }})" class="ml-auto flex opacity-0 group-hover/cm:opacity-100 focus-within:opacity-100">
                             <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="edit = c.id; draft = c.body" aria-label="Edit comment" title="Edit"><x-icon name="pencil" :size="13" /></button>
-                            <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="$store.tasks.removeComment({{ $list }}, c); $dispatch('app-toast', 'Comment deleted')" aria-label="Delete comment" title="Delete"><x-icon name="trash-2" :size="13" /></button>
+                            <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="$dispatch('app-toast', { text: 'Comment deleted', undo: $store.tasks.removeComment({{ $list }}, c), done: 'Comment restored' })" aria-label="Delete comment" title="Delete"><x-icon name="trash-2" :size="13" /></button>
                         </span>
                     </p>
                     <p x-show="edit !== c.id" class="whitespace-pre-wrap break-words text-[13px] text-fg-2"><template x-for="(p, i) in $store.tasks.textParts(c.body, {{ $code }})" :key="i"><span><template x-if="p.href"><a :href="p.href" target="_blank" rel="noopener noreferrer" class="text-accent-text underline underline-offset-2" x-text="p.text"></a></template><template x-if="!p.href"><span :class="p.at && 'font-semibold text-accent-text'" x-text="p.text"></span></template></span></template></p>

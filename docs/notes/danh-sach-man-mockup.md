@@ -1,6 +1,6 @@
 # Danh sách màn mockup — giai đoạn 3 bước 3
 
-Cập nhật: 2026-10-28 · Trạng thái: **xong 1/17** (màn 1 duyệt 2026-10-28)
+Cập nhật: 2026-10-28 · Trạng thái: **xong 2/17** (màn 1, 2 duyệt 2026-10-28)
 
 Cách làm: mỗi lần một màn, người dùng duyệt rồi mới sang màn sau. Màn 1 là **mẫu** (chốt phong cách panel, tab, toast, chuyển động, trạng thái) → duyệt xong mới làm hàng loạt.
 
@@ -16,7 +16,7 @@ Ràng buộc chung (xem `docs/decision.md`):
 | # | Màn | UC / BR | Sửa hay thêm | File mockup dự kiến | Ghi chú |
 |---|-----|---------|--------------|---------------------|---------|
 | 1 | ✅ **Chi tiết việc + tab History** (màn mẫu) | UC41, BR36, BR37 | Sửa | `task.blade.php`, `_task-view.blade.php` | Tab History cạnh Comments: ai, lúc nào, `cũ → mới`, "View previous version", nút Restore this value + cảnh báo đã bị sửa tiếp. Chăm chút (1 trong 3 màn chính). **Đã làm:** component `history-list.blade.php` (page History ở màn 13 dùng lại), tab trong `detail-panel.blade.php`, store History trong `tasks.js`, `MockData::history()`, thanh Mockup (Role, kiểu tải) ở `task.blade.php` |
-| 2 | Toast hoàn tác | UC40, BR37 (Ctrl+Z) | Thêm (component dùng chung) | component mới trong `resources/views/components/` | "Task 'X' deleted · Undo", tự ẩn ~6 giây; gắn thử vào xóa việc ở My tasks |
+| 2 | ✅ Toast hoàn tác | UC40, BR37 (Ctrl+Z) | Thêm (component dùng chung) | component mới trong `resources/views/components/` | "Task 'X' deleted · Undo", tự ẩn ~6 giây; gắn thử vào xóa việc ở My tasks. **Đã làm:** `toast.blade.php` (`$dispatch('app-toast', { text, undo, done })`, 6 giây, dừng khi rê chuột/focus, Ctrl+Z ngoài ô nhập), Undo cho xóa việc, bình luận; thanh Mockup Undo Works/Fails ở `my-tasks.blade.php` |
 | 3 | Trash | UC43 | Thêm | màn mới `trash` (dự án và My tasks) | Ai xóa, khi nào, Restore; tự xóa hẳn sau 30 ngày; quyền theo mục 5.4 |
 | 4 | Activity của dự án | UC42 | Thêm (tab dự án) | `project.blade.php` + partial mới | Dòng thời gian toàn dự án, lọc người / hành động / ngày, phân trang |
 | 5 | Dashboard dự án + Contribution | UC44 | Sửa | `_dashboard.blade.php` | Bảng Members: giao, xong, Story points, cập nhật, bình luận; Export evidence (in/PDF) + Export CSV |

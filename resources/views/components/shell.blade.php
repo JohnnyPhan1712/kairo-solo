@@ -16,9 +16,8 @@
     <script>window.taskState = @js(MockData::clientState());</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="h-full overflow-hidden bg-bg text-fg" x-data="{ panel: null, drawer: false, toast: null, timer: null, syncing: false }"
-      @keydown.escape.window="panel = null; drawer = false"
-      @app-toast.window="toast = $event.detail; clearTimeout(timer); timer = setTimeout(() => toast = null, 2600)">
+<body class="h-full overflow-hidden bg-bg text-fg" x-data="{ panel: null, drawer: false, syncing: false }"
+      @keydown.escape.window="panel = null; drawer = false">
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">Skip to content</a>
 {{-- Icons picked from Alpine state (tab icons, field types, columns) for <x-icon-js>. --}}
 <svg xmlns="http://www.w3.org/2000/svg" style="position: absolute; width: 0; height: 0; overflow: hidden" aria-hidden="true">
@@ -147,8 +146,6 @@
     @if ($panel) {{ $panel }} @else <x-detail-panel /> @endif
     <x-calendar-drawer />
 </div>
-<div x-cloak x-show="toast" x-transition.opacity.duration.200ms class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2 rounded-md border border-line-strong bg-raised px-3.5 py-2 text-[13px] shadow-[0_10px_28px_-8px_oklch(0_0_0/0.7)]" role="status">
-    <x-icon name="circle-check" :size="15" class="text-ok" /><span x-text="toast"></span>
-</div>
+<x-toast />
 </body>
 </html>

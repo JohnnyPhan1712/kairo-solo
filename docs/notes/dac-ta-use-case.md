@@ -813,6 +813,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   4. Người dùng bấm một dòng; hệ thống mở việc hoặc page đó.
 - **Luồng thay thế:**
   - 4a. Đối tượng đã bị xóa: mở mục đó trong Trash (UC43).
+  - 4c. Đối tượng đã bị xóa hẳn (quá 30 ngày): dòng vẫn ghi tiêu đề, người phụ trách lấy từ `old_values` kèm "Permanently deleted", không bấm mở được (BR36).
   - 4b. Dòng Import CSV: người nhập hoặc Chủ dự án bấm Undo import (UC38).
 - **Hậu điều kiện:** Không đổi dữ liệu.
 - **Liên quan:** US36; FR43; BR36. **Màn hình:** Activity (tab dự án, mới).
@@ -825,7 +826,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng chính:**
   1. Người dùng mở Trash ở menu dự án (hoặc ở My tasks).
   2. Hệ thống liệt kê mục đã xóa: tên, loại, người xóa, lúc xóa, số ngày còn lại; tìm theo tên (FR44).
-  3. Người dùng bấm Restore ở một mục.
+  3. Người dùng bấm Restore ở một mục (hoặc bấm một việc để mở panel chỉ đọc: dải "Deleted by X · n days left" + Restore, tab History chỉ xem, không có Restore this value).
   4. Hệ thống kiểm tra quyền, khôi phục mục cùng các mục bị xóa kèm theo trong cùng lô (việc con, bình luận, tệp; việc và message của dự án; trả lời của message) (BR38).
   5. Mục trở về chỗ cũ; việc về section cũ, section không còn thì về section đầu; nguồn lịch khôi phục thì đồng bộ lại.
 - **Luồng thay thế:**

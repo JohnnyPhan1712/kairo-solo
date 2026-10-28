@@ -271,7 +271,7 @@
                 <template x-if="!ask"><x-btn variant="danger" icon="trash-2" @click="ask = true">Delete</x-btn></template>
                 <template x-if="ask">
                     <span class="flex items-center gap-2 text-[13px] text-fg-2">Delete this task?
-                        <x-btn variant="danger" size="sm" @click="$store.tasks.remove(t); panel = null; $dispatch('app-toast', 'Task deleted')">Delete</x-btn>
+                        <x-btn variant="danger" size="sm" @click="$dispatch('app-toast', { text: '“' + t.title + '” deleted', undo: $store.tasks.remove(t), done: '“' + t.title + '” restored' }); panel = null">Delete</x-btn>
                         <x-btn size="sm" @click="ask = false">Cancel</x-btn></span>
                 </template>
                 <span class="ml-auto text-[12px] text-fg-3">Changes save automatically</span>

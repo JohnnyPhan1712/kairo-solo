@@ -308,7 +308,9 @@ export default function register(Alpine) {
             return !!text;
         },
         removeComment(list, c) {
-            list.splice(list.indexOf(c), 1);
+            const at = list.indexOf(c);
+            list.splice(at, 1);
+            return () => list.splice(at, 0, c);
         },
 
         // ---- History (UC41): a task's audit_logs, newest first: { id, by, at, action, key, old, new }. action is created,
@@ -501,10 +503,16 @@ export default function register(Alpine) {
             this.items.push(t);
             return t;
         },
-        // Its links go with it (task_dependencies cascade).
+        // Its links go with it (task_dependencies cascade). Returns the Undo (UC40): the task and its links come back
+        // where they were.
         remove(t) {
+            const at = this.items.indexOf(t), waiting = this.items.filter((o) => o.blockedBy.includes(t.id));
             this.items = this.items.filter((x) => x.id !== t.id);
-            this.items.forEach((o) => o.blockedBy.includes(t.id) && (o.blockedBy = o.blockedBy.filter((id) => id !== t.id)));
+            waiting.forEach((o) => (o.blockedBy = o.blockedBy.filter((id) => id !== t.id)));
+            return () => {
+                this.items.splice(at, 0, t);
+                waiting.forEach((o) => o.blockedBy.push(t.id));
+            };
         },
         toggleDone(t) {
             const log = this.histOf(t); // before the change, or the made-up history would already hold it
