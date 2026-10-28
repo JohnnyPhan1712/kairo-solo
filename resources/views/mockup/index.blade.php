@@ -33,6 +33,7 @@
         'Entry and states' => [
             ['login', 'Sign in', ''],
             ['register', 'Create account', 'With a field error'],
+            ['invite', 'Project invitation', 'Join page of an email invitation or invite link; eight outcomes'],
             ['errors', 'Error pages', '403, 404, 419, 500'],
             ['states', 'Empty, loading, error states', 'Empty Inbox, no sources, skeleton, sync failure, overlap'],
         ],

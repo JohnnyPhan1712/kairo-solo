@@ -1,6 +1,6 @@
 # Danh sách màn mockup — giai đoạn 3 bước 3
 
-Cập nhật: 2026-10-28 · Trạng thái: **xong 7/17** (màn 1–7 duyệt 2026-10-28)
+Cập nhật: 2026-10-28 · Trạng thái: **xong 8/17** (màn 1–8 duyệt 2026-10-28)
 
 Cách làm: mỗi lần một màn, người dùng duyệt rồi mới sang màn sau. Màn 1 là **mẫu** (chốt phong cách panel, tab, toast, chuyển động, trạng thái) → duyệt xong mới làm hàng loạt.
 
@@ -22,7 +22,7 @@ Ràng buộc chung (xem `docs/decision.md`):
 | 5 | ✅ Dashboard dự án + Contribution | UC44 | Sửa | `_dashboard.blade.php` | Bảng Members: giao, xong, Story points, cập nhật, bình luận; Export evidence (in/PDF) + Export CSV. **Đã làm:** bảng Members → Contribution (thêm Updates, Comments, Former member, Total), bấm tên mở việc + nút "Activity of X" sang Activity đã lọc (`showActivity`, `actWho`), Export CSV (toast, nút thật ở màn 11), Export evidence mở `evidence.blade.php` (giấy trắng, in/PDF); số giả `former`, `counts` trong `MockData::clientState()` |
 | 6 | ✅ Nhật ký admin | UC35 | Sửa | `audit.blade.php` | Chỉ siêu dữ liệu (ai, hành động, loại đối tượng, lúc, IP), không nội dung việc. **Đã làm:** bảng When / User (hoặc System) / Action / Object (loại + mã) / IP, bỏ cột tiêu đề việc và nút Export; lọc người, hành động, ngày; phân trang 10 dòng; trạng thái tải, lỗi, rỗng, 403 cho người không phải admin; `MockData::audit()` chỉ dùng hành động có trong BR36; thanh Mockup Signed in as / Load |
 | 7 | ✅ Việc "Pending" trên bảng dự án | BR03 | Sửa | `project.blade.php`, `_view-parts.blade.php` | Việc vẫn hiện kèm nhãn Pending; người nhận Accept/Decline trong Inbox. **Đã làm:** component `pending-badge.blade.php` (List cột Assignee, Board), thanh Timeline và thẻ Calendar viền nét đứt, dải Pending trong panel chi tiết (Accept/Decline cho người nhận, cảnh báo sau 2 ngày), Inbox: việc "assigned" có Decline/Accept (bỏ chọn project và Convert); store `setAssignee` (giao người khác → Pending), `accept`, `decline`, `pendingNote`; My tasks và Schedule không hiện việc Pending; `MockData` thêm việc 37, 38 và `pending`, `assignedBy`, `assignedAt`. Màn 17 chỉ còn chăm chút bố cục Inbox |
-| 8 | Hộp mời có link + trang nhận lời mời | UC39 | Sửa + thêm | hộp Share trong `_project-head.blade.php`; màn mới `invite` | Mời email bất kỳ, tạo/tắt link mời; trang nhận lời mời cho người đã/chưa có tài khoản |
+| 8 | ✅ Hộp mời có link + trang nhận lời mời | UC39 | Sửa + thêm | hộp Share trong `_project-head.blade.php`; màn mới `invite` | Mời email bất kỳ, tạo/tắt link mời; trang nhận lời mời cho người đã/chưa có tài khoản. **Đã làm:** viết lại `share-dialog.blade.php` (UC16): mời nhiều email, kiểm tra từng địa chỉ, công tắc invite link theo vai trò + "New link" hỏi xác nhận, Pending invitations + Revoke, Editor/Viewer chỉ xem danh sách, thanh Mockup Role/Invitation email; `invite.blade.php` (UC39) 8 kết quả chọn bằng thanh Mockup; người mời giả Lan Pham, dự án giả UX Research Team (Minh Tran là chủ WDG) |
 | 9 | Tạo dự án chọn mẫu | (mẫu dự án) | Sửa | `projects.blade.php` | Blank / Course project (section, mốc, Story points) |
 | 10 | Import CSV | UC38 | Thêm | màn mới `import` | 3 bước: tải/dán → ghép cột + xem trước, báo dòng lỗi → xác nhận; xong có toast Undo cả lô |
 | 11 | Nút Export CSV | UC37 | Sửa | menu "…" ở My tasks và dự án (`_view-parts.blade.php`) | Theo bộ lọc đang xem; UTF-8 BOM |
