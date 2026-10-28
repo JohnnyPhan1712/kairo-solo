@@ -19,6 +19,7 @@ Cập nhật lần cuối: 2026-10-28
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-28: xong màn 9 mockup: hộp New project chọn mẫu Blank / Course project
 - 2026-10-28: xong màn 19 mockup: kéo đổi thứ tự (Custom order) ở List, Board, Move up/Move down
 - 2026-10-28: xong màn 18 mockup: Due date một bộ chọn kiểu Notion (Start date, Include time, dải ngày)
 - 2026-10-28: chốt 2 việc bổ sung: Due date một bộ chọn kiểu Notion (màn 18), Custom order lưu `position`/`my_position` + BR42 (màn 19); đã sửa FR04, FR11, FR15, bảng `tasks`, route, bảng màn hình, UC11, ERD
