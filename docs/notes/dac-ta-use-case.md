@@ -272,7 +272,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Mô tả:** Thêm, đổi tên, xóa, sắp xếp tab; chỉnh Options của một view; ở dự án thì lưu cho cả nhóm hoặc bỏ thay đổi tạm.
 - **Tiền điều kiện:** Đang mở My tasks hoặc một dự án.
 - **Luồng chính:**
-  1. Người dùng bấm "+" và chọn kiểu view (List, Board, Calendar, Documents, Page, Timeline của dự án; Dashboard, Messages, Activity tối đa một tab).
+  1. Người dùng bấm "+" và chọn kiểu view (List, Board, Calendar, Documents, Page, Timeline của dự án; Dashboard, Messages tối đa một tab).
   2. Hệ thống tạo tab và mở ngay ô đổi tên; người dùng gõ tên, Enter.
   3. Người dùng mở Options, chỉnh Show/hide columns, Filters, Sorts, Groups, Subtasks.
   4. My tasks: hệ thống lưu ngay. Dự án: cuối panel hiện Save view và Revert to last save; người dùng bấm Save view.
@@ -280,7 +280,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng thay thế:**
   - 1a. Bấm tab đang mở: Rename, Remove, (dự án) Set as default; kéo tab để đổi thứ tự.
   - 4a. Bấm Revert to last save: bỏ thay đổi tạm, trở về bản đã lưu.
-  - 1b. Chọn Dashboard, Messages hoặc Activity khi đã là tab: menu ghi "Already a tab", bấm vào mở tab đó.
+  - 1b. Chọn Dashboard hoặc Messages khi đã là tab: menu ghi "Already a tab", bấm vào mở tab đó.
 - **Ngoại lệ:**
   - 1c. Remove tab List cuối cùng: không cho, 422.
   - 4b. Người Chỉ xem: không có Save view; thay đổi chỉ là tạm trên trình duyệt của mình.
@@ -329,7 +329,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Mô tả:** Xuất đúng danh sách đang xem ra file CSV mở được bằng Excel.
 - **Tiền điều kiện:** Đang mở một view List.
 - **Luồng chính:**
-  1. Người dùng chọn Export CSV ở menu của List.
+  1. Người dùng mở Options của view List, chọn Export CSV; hộp nhỏ hỏi Rows (Current view / All tasks), Columns (Shown / All), Include subtasks; bấm Export.
   2. Hệ thống lấy toàn bộ việc khớp bộ lọc, sắp xếp hiện tại (kể cả thay đổi tạm ở dự án), không chỉ trang đang xem, theo các cột đang hiện (BR34).
   3. Hệ thống ghi file UTF-8 có BOM, ngày giờ ISO 8601 theo múi giờ người dùng; ô bắt đầu bằng `=`, `+`, `-`, `@` thêm dấu nháy đơn ở đầu.
   4. Trình duyệt tải file tên gồm tên nơi xuất và ngày.
@@ -443,7 +443,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Mô tả:** Chuyển bảng phân công từ Google Sheet sang dự án: xem trước, ghép cột, báo lỗi rồi mới nhập; cả lần nhập hoàn tác được.
 - **Tiền điều kiện:** Dự án chưa lưu trữ; có file CSV (tối đa 1 MB, 500 dòng).
 - **Luồng chính:**
-  1. Người dùng chọn Import CSV ở menu dự án, tải file lên hoặc dán nội dung.
+  1. Người dùng mở Options của một view dự án, chọn Import CSV; hộp thoại mở, người dùng tải file lên hoặc dán nội dung, bấm Map CSV headers.
   2. Hệ thống đọc file (UTF-8, dấu phẩy hoặc chấm phẩy, dòng đầu là tên cột) và tự ghép cột với Title, Assignee, Due date, Section, Description, Story points theo tên cột.
   3. Hệ thống hiện màn xem trước: bảng ghép cột (đổi được), từng dòng kèm lỗi nếu có, danh sách section sẽ được tạo mới, số dòng hợp lệ.
   4. Người dùng chỉnh ghép cột nếu cần, bấm Import.
@@ -454,7 +454,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 4a. Đổi ghép cột: hệ thống kiểm tra lại các dòng ngay.
 - **Ngoại lệ:**
   - 2a. File quá lớn, quá 500 dòng, không đọc được, thiếu cột Title: báo lỗi, không sang màn xem trước.
-  - 3a. Dòng lỗi (thiếu tiêu đề, tiêu đề quá 255 ký tự, ngày sai định dạng, email không phải thành viên, Story points âm): đánh dấu và bỏ qua khi nhập.
+  - 3a. Dòng lỗi (thiếu tiêu đề, tiêu đề quá 255 ký tự, ngày sai định dạng, email không phải thành viên hoặc là thành viên Chỉ xem, Story points âm): đánh dấu và bỏ qua khi nhập.
   - 4b. Không có dòng hợp lệ nào: nút Import bị tắt.
 - **Hậu điều kiện:** Các việc mới thuộc dự án; nhật ký có một dòng Import CSV kèm `batch_id`.
 - **Liên quan:** US32; FR38; BR33, BR37. **Màn hình:** Import CSV (mới: tải file, xem trước).
@@ -804,39 +804,41 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 
 ### UC42. Xem Activity của dự án
 
-- **Tác nhân:** Chỉ xem trở lên.
-- **Mô tả:** Xem mọi thay đổi của dự án trên một dòng thời gian để trưởng nhóm nắm ai đang làm gì.
-- **Tiền điều kiện:** Là thành viên dự án; dự án có tab Activity (thêm từ menu "+", UC12).
+- **Tác nhân:** Chỉ xem trở lên; Chủ dự án (Restore mục người khác xóa).
+- **Mô tả:** Xem mọi thay đổi của dự án trên một dòng thời gian để trưởng nhóm nắm ai đang làm gì; Chủ dự án lấy lại mục người khác xóa nhầm.
+- **Tiền điều kiện:** Là thành viên dự án.
 - **Luồng chính:**
-  1. Người dùng mở tab Activity.
-  2. Hệ thống liệt kê dòng nhật ký có `project_id` của dự án, mới nhất trước, phân trang: tạo, sửa, hoàn thành, xóa, khôi phục việc; mời, tham gia, đổi vai trò, gỡ thành viên; thêm, xóa tài liệu, page, message; Import CSV (FR43).
-  3. Người dùng lọc theo người, loại hành động, khoảng ngày (không lưu, BR11).
+  1. Người dùng bấm nút Activity ở đầu trang dự án; panel mở bên phải.
+  2. Hệ thống liệt kê dòng nhật ký có `project_id` của dự án, mới nhất trước, nhóm theo ngày: tạo, sửa, hoàn thành, xóa, khôi phục việc; mời, tham gia, đổi vai trò, gỡ thành viên; thêm, xóa tài liệu, page, message; Import CSV (FR43).
+  3. Người dùng lọc theo người (không lưu) hoặc bấm Show older để xem thêm.
   4. Người dùng bấm một dòng; hệ thống mở việc hoặc page đó.
 - **Luồng thay thế:**
-  - 4a. Đối tượng đã bị xóa: mở mục đó trong Trash (UC43).
-  - 4c. Đối tượng đã bị xóa hẳn (quá 30 ngày): dòng vẫn ghi tiêu đề, người phụ trách lấy từ `old_values` kèm "Permanently deleted", không bấm mở được (BR36).
+  - 4a. Đối tượng đã bị xóa: dòng ghi "In Trash"; Chủ dự án bấm Restore để khôi phục (vào chỗ cũ như UC43), người khác thấy tên người đã xóa để nhờ người đó.
   - 4b. Dòng Import CSV: người nhập hoặc Chủ dự án bấm Undo import (UC38).
-- **Hậu điều kiện:** Không đổi dữ liệu.
-- **Liên quan:** US36; FR43; BR36. **Màn hình:** Activity (tab dự án, mới).
+  - 4c. Đối tượng đã bị xóa hẳn (quá 30 ngày): dòng vẫn ghi tiêu đề, người phụ trách lấy từ `old_values` kèm "Permanently deleted", không bấm mở được (BR36).
+  - 1a. Từ bảng Contribution, "Activity of X" mở panel đã lọc theo X (UC44).
+- **Hậu điều kiện:** Xem: không đổi dữ liệu; Restore: mục hoạt động lại, nhật ký có dòng khôi phục.
+- **Liên quan:** US36; FR43; BR36, BR38. **Màn hình:** Chi tiết dự án (panel Activity, mới).
 
 ### UC43. Xem Trash, khôi phục mục đã xóa
 
-- **Tác nhân:** Biên tập (mục mình xóa), Chủ dự án (mọi mục của dự án), Người dùng (Trash của My tasks); Bộ lập lịch (xóa hẳn).
-- **Mô tả:** Tìm lại thứ bị xóa mà phát hiện muộn, trong vòng 30 ngày.
-- **Tiền điều kiện:** Có mục bị xóa mềm chưa quá 30 ngày.
+- **Tác nhân:** Người dùng (mục mình đã xóa); Bộ lập lịch (xóa hẳn).
+- **Mô tả:** Tìm lại thứ mình xóa mà phát hiện muộn, trong vòng 30 ngày.
+- **Tiền điều kiện:** Có mục người dùng đã xóa mềm chưa quá 30 ngày.
 - **Luồng chính:**
-  1. Người dùng mở Trash ở đầu trang dự án (hoặc ở My tasks; dự án bị xóa nằm trong Trash của My tasks của Chủ dự án).
-  2. Hệ thống liệt kê mục đã xóa: tên, loại, người xóa, lúc xóa, số ngày còn lại; tìm theo tên (FR44).
-  3. Người dùng bấm Restore ở một mục (hoặc bấm một việc để mở panel chỉ đọc: dải "Deleted by X · n days left" + Restore, tab History chỉ xem, không có Restore this value).
+  1. Người dùng bấm Trash ở thanh bên.
+  2. Hệ thống liệt kê mục người dùng đã xóa ở My tasks và ở mọi dự án: tên, loại, nơi, lúc xóa, số ngày còn lại; tìm theo tên, lọc theo nơi (FR44).
+  3. Người dùng bấm Restore ở một mục (hoặc bấm một việc để mở panel chỉ đọc: dải "Deleted by you · n days left" + Restore, tab History chỉ xem, không có Restore this value).
   4. Hệ thống kiểm tra quyền, khôi phục mục cùng các mục bị xóa kèm theo trong cùng lô (việc con, bình luận, tệp; việc và message của dự án; trả lời của message) (BR38).
   5. Mục trở về chỗ cũ; việc về section cũ, section không còn thì về section đầu; nguồn lịch khôi phục thì đồng bộ lại.
 - **Luồng thay thế:**
   - 1a. Bộ lập lịch chạy mỗi ngày: xóa hẳn mục nằm trong Trash quá 30 ngày cùng tệp trên đĩa; dòng nhật ký vẫn giữ.
+  - 1b. Mục do người khác xóa: không nằm trong Trash của mình; Chủ dự án khôi phục từ Activity (UC42).
 - **Ngoại lệ:**
-  - 3a. Biên tập khôi phục mục người khác xóa: không có nút Restore; gọi thẳng thì 403.
+  - 3a. Người dùng không còn quyền Biên tập ở dự án của mục (bị gỡ hoặc hạ xuống Chỉ xem): Restore bị tắt kèm lý do; gọi thẳng thì 403.
   - 4a. Nơi chứa không còn (việc của một dự án đang nằm trong Trash): báo cần khôi phục dự án trước.
 - **Hậu điều kiện:** Mục hoạt động lại như trước khi xóa; nhật ký có dòng khôi phục.
-- **Liên quan:** US37; FR44; BR13, BR38. **Màn hình:** Trash (mới) của dự án và My tasks.
+- **Liên quan:** US37; FR44; BR13, BR38. **Màn hình:** Trash (mới, mục thanh bên).
 
 ### UC44. Xem bảng Contribution, xuất minh chứng đóng góp
 
