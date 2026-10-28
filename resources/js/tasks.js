@@ -872,6 +872,8 @@ export default function register(Alpine) {
             code: conf.code || '',
             evidenceUrl: conf.evidence || '',
             act: false, // the Activity panel of the project is open (UC42)
+            imp: false, // the Import CSV dialog is open (UC38)
+            exp: null, // the Export CSV dialog: { rows: 'view' | 'all', cols: 'shown' | 'all', subs } (UC37)
             actWho: '', // the person Activity opens filtered to (from a Contribution row)
             types: VIEW_TYPES,
             fieldTypes: FIELD_TYPES,
@@ -1292,9 +1294,9 @@ export default function register(Alpine) {
             get visibleCols() {
                 return this.colList.filter((c) => c.show);
             },
-            // Export CSV of the List (UC37): every task that matches, in the order and with the columns on screen (not only
-            // the open groups); dates in ISO 8601. Subtasks stay out, like in the rows.
-            exportList() {
+            // Export CSV of the List (UC37, FR37): the tasks that match (or all of them), in the order on screen, with the
+            // columns shown (or all); dates in ISO 8601; subtasks on their own rows after their task when asked for.
+            exportList(o = { rows: 'view', cols: 'shown', subs: false }) {
                 const st = this.st;
                 const ts = (v) => (v ? v.slice(0, 16) : '');
                 const text = (t, c) => {
@@ -1313,10 +1315,12 @@ export default function register(Alpine) {
                         files: () => t.files.length || '',
                     }[c.key]?.() ?? '';
                 };
-                const cols = this.visibleCols.filter((c) => c.key !== 'plan');
-                const rows = this.groups.flatMap((g) => g.tasks);
+                const cols = (o.cols === 'all' ? this.colList : this.visibleCols).filter((c) => c.key !== 'plan');
+                const rows = o.rows === 'all' ? this.sorted(this.tasks) : this.groups.flatMap((g) => g.tasks);
                 const place = this.mode === 'my' ? 'My tasks' : st.pname(this.code);
-                const file = st.csv(place, [['Name', ...cols.map((c) => c.label)], ...rows.map((t) => [t.title, ...cols.map((c) => text(t, c))])]);
+                const sub = (s, t) => [s.title, ...cols.map((c) => ({ assignee: s.assignee, due: s.due, completed: s.done ? 'done' : '' })[c.key] || ''), t.title];
+                const lines = rows.flatMap((t) => [[t.title, ...cols.map((c) => text(t, c)), ...(o.subs ? [''] : [])], ...(o.subs ? t.subtasks.map((s) => sub(s, t)) : [])]);
+                const file = st.csv(place, [['Name', ...cols.map((c) => c.label), ...(o.subs ? ['Parent task'] : [])], ...lines]);
                 this.menu = null;
                 this.$dispatch('app-toast', rows.length ? `Exported ${rows.length} task${rows.length === 1 ? '' : 's'} to ${file}` : `Exported ${file} with the column names only: no task matches the filters`);
             },

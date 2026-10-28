@@ -136,15 +136,6 @@
         {{-- Options: the side panel with icon, name, columns, filters, sorts, groups, subtasks --}}
         <button type="button" class="qa-btn" @click="opts = opts ? null : 'main'; menu = null; panel = null; act = false" :aria-expanded="!!opts" aria-controls="view-options"><x-icon name="settings" :size="15" />Options</button>
 
-        {{-- List menu: Export CSV of what the List shows (UC37); viewers can export too --}}
-        <div class="relative" x-show="type === 'list'" @click.outside="menu === 'more' && (menu = null)" @keydown.escape.stop="menu = null">
-            <button type="button" class="qa-btn px-2" @click="toggleMenu('more')" :aria-expanded="menu === 'more'" aria-haspopup="menu" aria-label="More list actions" title="More list actions"><x-icon name="ellipsis" :size="15" /></button>
-            <ul x-cloak x-show="menu === 'more'" role="menu" aria-label="List actions" class="panel-slide absolute right-0 top-full z-40 mt-1.5 min-w-60 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
-                <li><button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="exportList()"><x-icon name="download" :size="15" class="text-fg-3" />Export CSV</button></li>
-                <li class="px-2 pt-1 pb-1.5 text-[12px] text-fg-3">The tasks, columns and order shown now, with the filters applied. Opens in Excel and Google Sheets.</li>
-            </ul>
-        </div>
-
         {{-- Search --}}
         <div class="flex items-center">
             <input x-show="searching" x-cloak x-ref="search" x-model="q" @keydown.escape.stop="q = ''; searching = false" class="input h-8 w-44" placeholder="Search by name" aria-label="Search by name">
@@ -754,6 +745,7 @@
 @include('mockup._dashboard')
 @include('mockup._messages')
 @include('mockup._activity')
+@include('mockup._import-dialog')
 
 {{-- Options (plan 2.2): a side panel like Asana's, in the place of the task details --}}
 <aside id="view-options" x-cloak x-show="opts" class="panel-slide fixed top-12 right-0 bottom-0 z-30 flex w-[400px] min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="View options" @keydown.escape.window="opts = null">
@@ -781,6 +773,11 @@
                         <option value="expanded" :selected="cfg.subtasks === 'expanded'">Expanded</option>
                     </select>
                 </label>
+            </div>
+            {{-- Data in and out (decision 2026-10-28): Import into the project (owners, editors), Export what the List shows --}}
+            <div x-show="type === 'list' || (mode === 'project' && forTasks && st.canTalk(code))" class="mt-3 flex flex-col border-t border-line pt-3">
+                <button type="button" x-show="mode === 'project' && forTasks && st.canTalk(code)" class="{{ $optRow }}" @click="opts = null; imp = true"><x-icon name="file-up" :size="17" class="text-fg-3" />Import CSV<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
+                <button type="button" x-show="type === 'list'" class="{{ $optRow }}" @click="exp = { rows: 'view', cols: 'shown', subs: false }"><x-icon name="download" :size="17" class="text-fg-3" />Export CSV<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
             </div>
             <p class="mt-4 text-[12px] text-fg-3" x-text="mode === 'my' ? 'Changes to this view are saved as you make them.' : 'Changes stay yours until you press Save view. Then every project member sees them.'"></p>
         </div>
