@@ -37,6 +37,17 @@ Ràng buộc chung (xem `docs/decision.md`):
 
 Sau màn 17: bổ sung **Bảng 2.16** (route) và **Bảng 2.17** (màn hình) chương 2 theo các màn đã duyệt, rồi sang bước 4 (chạy subagent `kairo-design-reviewer`).
 
+## Điểm tự quyết khi làm màn 9–19 (chờ bạn duyệt, chưa sửa BR/UC)
+
+- Màn 18: ngày bắt đầu trùng ngày hạn thì bỏ ngày bắt đầu (một ngày = không có dải). Bộ chọn bỏ hàng Today/Tomorrow/Next week/Next month khi là Due date của việc (giữ nút Today cạnh tháng); việc con và field ngày vẫn một ngày.
+- Màn 19: Timeline không kéo đổi thứ tự ở bảng trái (kéo ở đó dễ lẫn với kéo thanh, nối phụ thuộc); Timeline chỉ theo thứ tự của List. Đề xuất sửa FR15/BR42 bỏ "bảng trái Timeline". Move up/Move down nằm trong menu của tay nắm ⋮⋮ (không có menu "…" riêng của dòng).
+- Màn 9: tạo xong ở mockup thì thêm dòng "New" đầu bảng + toast thay vì mở trang dự án (UC15 bước 4) vì trang dự án giả chỉ có WDG. Tên dự án tối đa 100 ký tự (BR chưa ghi giới hạn) → đề xuất ghi vào UC15 1d.
+- Màn 10: Import CSV vào bằng menu "…" mới ở đầu trang dự án (chưa có menu dự án trước đó). Bước 3 ở mockup giữ trang để thấy Undo, app thật mở List (UC38 bước 6). Sau Undo, trang ghi "Import undone". Assignee là Viewer vẫn được nhập (BR33 chỉ yêu cầu là thành viên) → hỏi: có cấm giao cho Viewer không?
+- Màn 11: cột Planned không xuất (là thông tin của Schedule, đổi liên tục); Due date có ngày bắt đầu xuất dạng ISO khoảng `2026-10-19/2026-10-24T17:00`; việc Pending ghi "(pending)" sau tên người phụ trách; không xuất việc con. Export chỉ có ở List (Board/Calendar không có), như FR37.
+- Màn 12: bước 1 dùng một khung giờ chung cho các ngày làm (sửa từng ngày ở Profile) cho gọn; bước 3 chỉ có nút "Put in first free slot" (không kéo thả trong hộp), kéo thả là ở Schedule. Mở lại bằng mục "Getting started" mới trong menu tài khoản.
+- Màn 13: thêm luôn bảng History của Page (UC41 ghi "Page (History, mới)" mà danh sách màn chưa có): mỗi lần lưu một dòng, View this version, Restore this version (hỏi xác nhận, thêm dòng mới, không mất bản hiện tại). Mockup chỉ thêm dòng, không thay nội dung editor. Dải "đang sửa" chỉ ở Page của dự án, không ở Page của My tasks; không có nút "tải lại bản mới nhất".
+- Màn 17: xóa mục Inbox đổi từ hỏi xác nhận sang xóa ngay + Undo trong toast (cùng kiểu xóa việc, BR37) → đề xuất ghi UC/BR: mục Inbox bị xóa có hoàn tác không, có vào Trash không (Trash BR38 hiện chưa liệt kê mục Inbox). Schedule ngày chỉ thêm "Today · " ở tiêu đề; không đổi bố cục vì đã duyệt từ trước.
+
 ## Route đề xuất cho Bảng 2.16 (chốt khi duyệt từng màn)
 
 | Phương thức | Đường dẫn | Màn |
