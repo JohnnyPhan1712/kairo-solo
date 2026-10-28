@@ -33,6 +33,7 @@
         ],
         'Entry and states' => [
             ['login', 'Sign in', ''],
+            ['onboarding', 'Getting started', 'First sign-in guide: working hours, .ics link, first task planned; Skip and Skip all'],
             ['register', 'Create account', 'With a field error'],
             ['invite', 'Project invitation', 'Join page of an email invitation or invite link; eight outcomes'],
             ['errors', 'Error pages', '403, 404, 419, 500'],

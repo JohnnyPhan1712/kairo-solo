@@ -97,6 +97,7 @@
             <ul role="menu" aria-label="Account">
                 <li><a role="menuitem" class="nav-item" href="{{ $nav('profile') }}"><x-icon name="user" :size="17" />Profile</a></li>
                 <li><a role="menuitem" class="nav-item" href="{{ $nav('sources') }}"><x-icon name="settings" :size="17" />Settings</a></li>
+                <li><a role="menuitem" class="nav-item" href="{{ $nav('onboarding') }}"><x-icon name="compass" :size="17" />Getting started</a></li>
                 <li class="mt-1 pt-1 border-t border-line"><a role="menuitem" class="nav-item" href="{{ $nav('login') }}"><x-icon name="log-out" :size="17" />Log out</a></li>
             </ul>
         </x-popover>
