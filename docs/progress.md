@@ -3,7 +3,7 @@
 Cập nhật lần cuối: 2026-10-28
 
 ## Đang làm
-- [ ] Giai đoạn 3 bước 3: mockup màn hình theo `notes/danh-sach-man-mockup.md` (17 màn; xong màn 1–8; kế tiếp: chốt 2 việc bổ sung (thuộc tính Date kiểu Notion, kéo đổi thứ tự việc) rồi màn 9–17)
+- [ ] Giai đoạn 3 bước 3: mockup màn hình theo `notes/danh-sach-man-mockup.md` (17 màn; xong màn 1–8; kế tiếp: màn 18 (Due date một bộ chọn), màn 19 (kéo đổi thứ tự) rồi màn 9–17)
 - Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
@@ -19,6 +19,7 @@ Cập nhật lần cuối: 2026-10-28
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-28: chốt 2 việc bổ sung: Due date một bộ chọn kiểu Notion (màn 18), Custom order lưu `position`/`my_position` + BR42 (màn 19); đã sửa FR04, FR11, FR15, bảng `tasks`, route, bảng màn hình, UC11, ERD
 - 2026-10-28: xong màn 8 mockup hộp Share (UC16) + trang nhận lời mời (UC39), bạn đã duyệt
 - 2026-10-28: xong màn 7 mockup việc Pending, bạn đã duyệt: nhãn ở List, Board, Timeline, Calendar, dải trong panel, Accept/Decline ở panel và Inbox; Pending không vào My tasks, Schedule
 - 2026-10-28: xong màn 6 mockup Nhật ký admin, bạn đã duyệt: chỉ siêu dữ liệu (người hoặc System, hành động, loại + mã đối tượng, giờ, IP), lọc, phân trang, 403, bỏ Export

@@ -140,6 +140,8 @@ Table tasks {
   start_date date [note: 'không sau ngày của due_at; mốc thì NULL']
   due_at datetime
   is_milestone boolean [not null, default: false]
+  position int [note: 'thứ tự tự xếp trong dự án (BR42)']
+  my_position int [note: 'thứ tự trong My tasks của người phụ trách (BR42)']
   source varchar(10) [not null, default: 'manual', note: 'manual | ics | email']
   source_ref varchar(255)
   field_values json [note: 'khóa là id của field, gồm Section và Story points']

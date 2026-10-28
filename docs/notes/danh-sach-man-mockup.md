@@ -1,6 +1,6 @@
 # Danh sách màn mockup — giai đoạn 3 bước 3
 
-Cập nhật: 2026-10-28 · Trạng thái: **xong 8/17** (màn 1–8 duyệt 2026-10-28)
+Cập nhật: 2026-10-28 · Trạng thái: **xong 8/19** (màn 1–8 duyệt 2026-10-28; thêm màn 18, 19 ngày 2026-10-28, **làm 18, 19 trước rồi mới 9 → 17**)
 
 Cách làm: mỗi lần một màn, người dùng duyệt rồi mới sang màn sau. Màn 1 là **mẫu** (chốt phong cách panel, tab, toast, chuyển động, trạng thái) → duyệt xong mới làm hàng loạt.
 
@@ -32,6 +32,8 @@ Ràng buộc chung (xem `docs/decision.md`):
 | 15 | View bỏ nút thừa | `ra-soat-san-pham.md` 4.3 | Sửa | `_task-view.blade.php`, `_view-parts.blade.php` | Bỏ Make a copy, Save as a new tab, đổi icon tab; giữ Save view, Revert |
 | 16 | Cài đặt thông báo gọn | 4.3 | Sửa | `reminders.blade.php` | Bỏ Pause/Resume, bỏ chọn nhịp; 4 mốc nhắc, email buổi sáng, email @mention, gửi thử |
 | 17 | Chăm chút Hôm nay (Schedule ngày) và Inbox | — | Sửa | `schedule.blade.php`, `inbox.blade.php` | Hai màn chính còn lại; Accept/Decline trong Inbox đã làm ở màn 7 |
+| 18 | Thuộc tính Due date một bộ chọn (kiểu Notion) | FR04, BR06 | Sửa | `x-date-picker`, `detail-panel.blade.php`, cột Due ở `_task-view.blade.php`, `tasks.js` | Gộp Start date + Due date thành một dòng Due date: một bộ chọn, công tắc **Start date** (thêm ô ngày bắt đầu, chỉ ngày) và **Include time** (giờ của hạn), Clear; mốc không có công tắc Start date. Cột List và panel hiện cùng dạng `Oct 19 → Oct 24, 17:00`. Không có Date format, Timezone, Remind. Làm trước màn 9 |
+| 19 | Kéo đổi thứ tự việc (Custom order) | FR11, FR15, BR42 | Sửa | `_task-view.blade.php` (List, Board, bảng trái Timeline), `tasks.js` | Tay nắm ⋮⋮ khi rê dòng, vạch báo chỗ thả, kéo được sang nhóm khác; chỉ khi Sort = Custom order, sort khác thì báo "Sorted by … Switch to Custom order to reorder."; Board đổi thứ tự thẻ trong cột; Calendar không có; menu "…" của dòng có Move up / Move down; người Chỉ xem không kéo được. Làm sau màn 18, trước màn 9 |
 
 Sau màn 17: bổ sung **Bảng 2.16** (route) và **Bảng 2.17** (màn hình) chương 2 theo các màn đã duyệt, rồi sang bước 4 (chạy subagent `kairo-design-reviewer`).
 
@@ -52,3 +54,4 @@ Sau màn 17: bổ sung **Bảng 2.16** (route) và **Bảng 2.17** (màn hình) 
 | GET | `/tasks/export?project=&view=` | 11 |
 | GET, POST | `/onboarding` | 12 |
 | POST | `/pages/{page}/editing` | 13 |
+| PATCH | `/tasks/reorder` (JSON: việc, nơi `project` hoặc `my`, việc đứng trước) | 19 |

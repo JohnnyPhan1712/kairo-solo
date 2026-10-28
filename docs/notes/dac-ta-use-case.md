@@ -257,13 +257,14 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 3b. Calendar: kéo việc sang ngày khác thì dời ngày bắt đầu và hạn cùng số ngày, giữ giờ hạn; thả từ khay "No date" thì đặt hạn (BR06, FR13).
   - 3c. Timeline: kéo thân thanh dời cả hai ngày, kéo hai đầu đổi từng ngày (FR14).
   - 3d. List khi nhóm theo section hoặc field: kéo dòng giữa nhóm đổi giá trị đó (FR15).
-  - 3e. Không dùng kéo thả: đổi section bằng ô chọn section, đổi ngày bằng bộ chọn ngày trong panel (NFR09).
+  - 3e. Không dùng kéo thả: đổi section bằng ô chọn section, đổi ngày bằng bộ chọn ngày trong panel, đổi thứ tự bằng Move up / Move down (NFR09).
+  - 3g. Sort là Custom order: kéo dòng (List, bảng trái Timeline) hoặc thẻ (Board) lên xuống thì đổi thứ tự, ở dự án cả nhóm thấy, ở My tasks chỉ mình thấy; sort khác thì báo cần chuyển sang Custom order (BR42).
   - 2a. View nhắc tới field đã bị xóa: bỏ cột và bộ lọc đó, sắp xếp và nhóm về mặc định (BR11).
 - **Ngoại lệ:**
   - 3f. Người Chỉ xem: không kéo được; gọi thẳng thì 403 (US07).
   - 4a. Không có việc phù hợp: hiện trạng thái rỗng kèm nút xóa bộ lọc.
-- **Hậu điều kiện:** Xem: không đổi dữ liệu. Kéo thả: việc mang section, field hoặc ngày mới.
-- **Liên quan:** US06, US07, US08, US11, US12; FR09, FR10, FR11, FR13, FR14, FR15; BR05, BR06, BR09, BR11. **Màn hình:** My tasks, Chi tiết dự án (tab List, Board, Calendar, Timeline).
+- **Hậu điều kiện:** Xem: không đổi dữ liệu. Kéo thả: việc mang section, field, ngày hoặc thứ tự mới.
+- **Liên quan:** US06, US07, US08, US11, US12; FR09, FR10, FR11, FR13, FR14, FR15; BR05, BR06, BR09, BR11, BR42. **Màn hình:** My tasks, Chi tiết dự án (tab List, Board, Calendar, Timeline).
 
 ### UC12. Quản lý tab view, Options, Save view
 
