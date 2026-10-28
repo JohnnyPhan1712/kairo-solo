@@ -18,6 +18,7 @@
             ['project', 'Project: List', 'Sections, assignee, due date, Sprint field; changes stay yours until Save view'],
             ['project?view=board', 'Project: Board', 'Sections as columns (one to start, add your own), or group by Sprint; drag cards between columns'],
             ['project', 'Project: Share', 'Share button next to the avatars: invite by email, roles, remove'],
+            ['import', 'Project: Import CSV', 'Paste or upload, match columns, rows with problems skipped, Undo the whole batch'],
         ],
         'Settings (one sidebar item, four tabs)' => [
             ['profile', 'Profile and working hours', 'Time zone, days you work and hours per day'],

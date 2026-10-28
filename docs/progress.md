@@ -19,6 +19,7 @@ Cập nhật lần cuối: 2026-10-28
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-28: xong màn 10 mockup: Import CSV 3 bước, xem trước lỗi từng dòng, Undo cả lô
 - 2026-10-28: xong màn 9 mockup: hộp New project chọn mẫu Blank / Course project
 - 2026-10-28: xong màn 19 mockup: kéo đổi thứ tự (Custom order) ở List, Board, Move up/Move down
 - 2026-10-28: xong màn 18 mockup: Due date một bộ chọn kiểu Notion (Start date, Include time, dải ngày)
