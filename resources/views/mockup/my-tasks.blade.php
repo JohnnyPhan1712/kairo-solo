@@ -7,7 +7,6 @@
     <div class="flex items-center gap-3 px-6 pt-5 shrink-0">
         <x-avatar :name="$u['name']" :size="32" />
         <h1 class="text-xl font-semibold tracking-tight">My tasks</h1>
-        <a href="{{ url('/mockup/trash') }}" class="btn btn-quiet btn-icon ml-auto" aria-label="Trash" title="Trash: deleted in the last 30 days"><x-icon name="trash-2" :size="16" /></a>
     </div>
 
     @include('mockup._task-view')
