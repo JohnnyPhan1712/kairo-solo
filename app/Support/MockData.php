@@ -29,7 +29,7 @@ class MockData
     /** Notification defaults (Settings > Notifications): due date stages, the Inbox summary, a pause. */
     public static function reminders(): array
     {
-        return ['due' => ['day' => true, 'hour' => true, 'at' => true, 'overdue' => true], 'inbox' => true, 'every' => 120, 'paused' => null];
+        return ['due' => ['day' => true, 'hour' => true, 'at' => true, 'overdue' => true], 'daily' => true, 'mentions' => true];
     }
 
     /** Route ink per source or project: code, name, ink number (1-6). */

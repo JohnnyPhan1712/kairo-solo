@@ -24,7 +24,7 @@
             ['sources', 'Calendar sources', 'Add, color, sync, failure state'],
             ['email', 'Inbox address', 'Private address, regenerate, recent emails'],
             ['export', 'Calendar export', 'Private .ics link for Google Calendar'],
-            ['reminders', 'Notifications', 'Due date reminders in stages, Inbox summary email, pause; only during working hours'],
+            ['reminders', 'Notifications', 'Four due date reminders, Your day email, mentions and replies, test email; only during working hours'],
         ],
         'Account and admin' => [
             ['admin-users', 'Admin: Users', 'Lock and unlock accounts'],
@@ -67,7 +67,7 @@
         ['US24', 'Convert an event to a task', 'Schedule (Convert to task), Inbox (calendar events arrive there)'],
         ['US25', 'Email becomes a task', 'Inbox address, Inbox'],
         ['US26', 'Plan in Google Calendar', 'Calendar export'],
-        ['US27', 'Reminders and the summary email', 'Settings: Notifications, Profile and working hours'],
+        ['US27', 'Reminders, Your day and mention emails', 'Settings: Notifications, Profile and working hours'],
         ['US28', 'Dashboards', 'My tasks / project: Dashboard'],
         ['US29', 'Lock accounts, read the log', 'Admin: Users, Admin: Audit log'],
         ['NFR09', 'Non-drag alternative', 'Waiting list schedule button, Task details form'],
