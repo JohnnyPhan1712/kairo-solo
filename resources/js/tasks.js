@@ -540,10 +540,42 @@ export default function register(Alpine) {
             this.fillSections(t);
             this.touch(t);
         },
+        // BR03: a task given to someone else waits for them (Pending); giving it to myself or to no one needs no answer.
         setAssignee(t, name) {
+            const toOther = !!(name && name !== this.me && t.project);
+            if (toOther && name !== t.assignee) {
+                Object.assign(t, { pending: true, assignedBy: this.me, assignedAt: stamp(this.now) });
+                this.toast(name + ' gets this in their Inbox. It stays Pending until they accept it.');
+            } else if (!toOther) Object.assign(t, { pending: false, assignedBy: '', assignedAt: '' });
             t.assignee = name;
             this.fillSections(t);
             this.touch(t);
+        },
+        // The person it was given to answers: Accept puts it in their My tasks, Decline leaves it in the project with no one on it.
+        accept(t) {
+            Object.assign(t, { pending: false, assignedBy: '', assignedAt: '' });
+            this.fillSections(t);
+            this.touch(t);
+            this.toast('“' + t.title + '” is in My tasks');
+        },
+        decline(t) {
+            Object.assign(t, { pending: false, assignedBy: '', assignedAt: '', assignee: '' });
+            this.touch(t);
+            this.toast('“' + t.title + '” declined. It stays in the project with no one on it');
+        },
+        toast(text) {
+            window.dispatchEvent(new CustomEvent('app-toast', { detail: text }));
+        },
+        pendingDays(t) {
+            // whole calendar days, like "yesterday" in the rest of the app
+            const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            return t.pending ? Math.round((day(this.now) - day(new Date(t.assignedAt))) / 864e5) : 0;
+        },
+        // Who it waits for and since when; past 2 days the person who gave it gets it in the morning email (BR03, BR29).
+        pendingNote(t) {
+            const d = this.pendingDays(t), ago = d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago', by = t.assignedBy === this.me ? 'you' : t.assignedBy;
+            if (t.assignee === this.me) return 'Given to you by ' + by + ' ' + ago + '. It stays out of My tasks and Schedule until you accept it.';
+            return 'Waiting for ' + t.assignee + ' to accept. Given by ' + by + ' ' + ago + '.' + (d > 2 && t.assignedBy === this.me ? ' It is in your morning email.' : '');
         },
         addSubtask(t, title) {
             title = title.trim();
@@ -977,7 +1009,7 @@ export default function register(Alpine) {
             },
             get tasks() {
                 const { items, me } = this.st;
-                return items.filter((t) => (this.mode === 'my' ? t.assignee === me : t.project === this.code));
+                return items.filter((t) => (this.mode === 'my' ? t.assignee === me && !t.pending : t.project === this.code));
             },
             get sectionField() {
                 return this.st.sectionField(this.scope);

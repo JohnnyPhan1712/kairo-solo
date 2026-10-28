@@ -107,6 +107,7 @@ class MockData
      * values = custom field values keyed by field id (see fields()); by = who created the task (default: the owner).
      * start = start date (start_at, a date without time, before the due date); milestone = is_milestone (a project or a personal task,
      * a due date and no start); blockedBy = ids of the tasks it waits for (task_dependencies, finish to start).
+     * pending = given to someone else who has not accepted yet (BR03; assignedBy, assignedAt say who and when).
      * calendar = the .ics source the task came from (a calendar_events row points at it), '' when typed or from email.
      * created = created_at (default: 9 days before the due date); done = completed_at of a done task, some before the due
      * date and some after, so the Dashboard's history has a real shape. Story points of a project task: values['pts-<code>'].
@@ -126,7 +127,7 @@ class MockData
             ['id' => 11, 'title' => 'Set up CI pipeline', 'project' => 'WDG', 'status' => 'todo', 'start' => 'Oct 26', 'due' => 'Oct 27', 'blockedBy' => [8], 'est' => 90, 'assignee' => 'Huy Le', 'by' => 'Lan Pham', 'created' => 'Oct 15, 16:00', 'values' => ['f-sprint' => 's3', 'pts-WDG' => 3]],
             ['id' => 12, 'title' => 'Write API routes', 'project' => 'WDG', 'status' => 'todo', 'start' => 'Oct 20', 'due' => 'Oct 25', 'blockedBy' => [8], 'est' => 180, 'assignee' => 'Lan Pham', 'by' => 'Lan Pham', 'created' => 'Oct 12, 09:50', 'values' => ['f-sprint' => 's2', 'pts-WDG' => 8]],
             ['id' => 13, 'title' => 'Draft user stories', 'project' => 'WDG', 'status' => 'done', 'start' => 'Oct 6', 'due' => 'Oct 10', 'est' => 120, 'assignee' => 'Minh Tran', 'created' => 'Sep 21, 14:15', 'done' => 'Oct 9, 15:30', 'values' => ['f-course' => 'wdv', 'f-labels' => ['report'], 'f-sprint' => 's1', 'pts-WDG' => 3]],
-            ['id' => 14, 'title' => 'Usability test plan', 'project' => 'WDG', 'status' => 'todo', 'start' => 'Oct 28', 'due' => 'Oct 30', 'blockedBy' => [7], 'est' => 60, 'assignee' => 'An Vo', 'by' => 'Lan Pham', 'created' => 'Oct 15, 16:10', 'values' => ['f-sprint' => 's3', 'pts-WDG' => 2]],
+            ['id' => 14, 'title' => 'Usability test plan', 'project' => 'WDG', 'status' => 'todo', 'start' => 'Oct 28', 'due' => 'Oct 30', 'blockedBy' => [7], 'est' => 60, 'assignee' => 'An Vo', 'by' => 'Lan Pham', 'created' => 'Oct 15, 16:10', 'pending' => true, 'assignedBy' => 'Lan Pham', 'assignedAt' => '2026-10-16T09:00', 'values' => ['f-sprint' => 's3', 'pts-WDG' => 2]],
             // The rest of the web project, so its Dashboard has a history: sprint 1 done (some late), sprint 2 under way
             // with two tasks overdue, one task nobody has taken yet (and no story points).
             ['id' => 20, 'title' => 'Write the project proposal', 'project' => 'WDG', 'status' => 'done', 'start' => 'Sep 7', 'due' => 'Sep 11', 'est' => 120, 'assignee' => 'Minh Tran', 'created' => 'Sep 3, 10:00', 'done' => 'Sep 11, 17:40', 'values' => ['f-course' => 'wdv', 'f-labels' => ['report'], 'f-sprint' => 's1', 'pts-WDG' => 3]],
@@ -138,6 +139,9 @@ class MockData
             ['id' => 28, 'title' => 'Summarize the survey answers', 'project' => 'WDG', 'status' => 'todo', 'start' => 'Oct 13', 'due' => 'Oct 16', 'est' => 60, 'assignee' => 'An Vo', 'created' => 'Oct 12, 10:05', 'values' => ['f-sprint' => 's2', 'pts-WDG' => 2]],
             ['id' => 29, 'title' => 'Fix the navbar on small screens', 'project' => 'WDG', 'status' => 'todo', 'start' => 'Oct 15', 'due' => 'Oct 17', 'est' => 45, 'assignee' => 'Huy Le', 'by' => 'Lan Pham', 'created' => 'Oct 15, 11:20', 'values' => ['f-sprint' => 's2', 'pts-WDG' => 1]],
             ['id' => 30, 'title' => 'Seed the demo data', 'project' => 'WDG', 'status' => 'todo', 'due' => 'Nov 6', 'est' => 60, 'assignee' => '', 'by' => 'Lan Pham', 'created' => 'Oct 18, 20:30', 'values' => ['f-sprint' => 's3']],
+            // Assigned to me by someone else and not accepted yet (BR03): in my Inbox and on the project's views as Pending, not in My tasks.
+            ['id' => 37, 'title' => 'Review the ERD draft', 'project' => 'WDG', 'status' => 'todo', 'due' => 'Oct 22, 18:00', 'est' => 60, 'assignee' => 'Minh Tran', 'by' => 'An Vo', 'created' => 'Oct 19, 08:40', 'pending' => true, 'assignedBy' => 'An Vo', 'assignedAt' => '2026-10-19T08:40', 'description' => 'Check the relations and the cardinality before Thursday.', 'values' => ['f-sprint' => 's3', 'pts-WDG' => 2]],
+            ['id' => 38, 'title' => 'Write the sprint 2 report', 'project' => 'WDG', 'status' => 'todo', 'due' => null, 'est' => 90, 'assignee' => 'Minh Tran', 'by' => 'An Vo', 'created' => 'Oct 18, 16:30', 'pending' => true, 'assignedBy' => 'An Vo', 'assignedAt' => '2026-10-18T16:30', 'values' => ['f-sprint' => 's3']],
             // Milestones of the web project: a date to reach, no start date, waiting for the tasks that lead to it.
             ['id' => 19, 'title' => 'Sprint 1 review', 'project' => 'WDG', 'status' => 'done', 'due' => 'Oct 12', 'est' => 0, 'assignee' => '', 'milestone' => true, 'blockedBy' => [13], 'created' => 'Sep 3, 10:10', 'done' => 'Oct 12, 16:00', 'values' => ['f-sprint' => 's1']],
             ['id' => 17, 'title' => 'Sprint 2 review', 'project' => 'WDG', 'status' => 'todo', 'due' => 'Oct 28, 15:00', 'est' => 0, 'assignee' => 'Minh Tran', 'milestone' => true, 'blockedBy' => [12, 7, 29], 'created' => 'Oct 12, 09:20', 'values' => ['f-sprint' => 's2']],
@@ -363,10 +367,13 @@ class MockData
                     'start' => self::dueIso($t['start'] ?? null),
                     'due' => self::dueIso($t['due']),
                     'assignee' => $t['assignee'],
+                    'pending' => $t['pending'] ?? false,
+                    'assignedBy' => $t['assignedBy'] ?? '',
+                    'assignedAt' => $t['assignedAt'] ?? '',
                     'milestone' => $t['milestone'] ?? false,
                     'blockedBy' => $t['blockedBy'] ?? [],
                     // field_values (D1): custom values (Story points too) plus the two system Section fields (the project's and My tasks')
-                    'values' => ($t['values'] ?? []) + ($t['project'] ? ['sec-'.$t['project'] => 'untitled'] : []) + ($t['assignee'] === $me ? ['sec-my' => 'recent'] : []),
+                    'values' => ($t['values'] ?? []) + ($t['project'] ? ['sec-'.$t['project'] => 'untitled'] : []) + ($t['assignee'] === $me && empty($t['pending']) ? ['sec-my' => 'recent'] : []),
                     'subtasks' => $t['subtasks'],
                     'description' => $t['description'],
                     'files' => $t['files'],
@@ -446,7 +453,7 @@ class MockData
     public static function waiting(): array
     {
         $me = self::user()['name'];
-        $rows = array_values(array_filter(array_merge(self::tasks(), self::extraTasks()), fn ($t) => $t['status'] === 'todo' && $t['assignee'] === $me && empty($t['milestone'])));
+        $rows = array_values(array_filter(array_merge(self::tasks(), self::extraTasks()), fn ($t) => $t['status'] === 'todo' && $t['assignee'] === $me && empty($t['milestone']) && empty($t['pending'])));
         usort($rows, fn ($a, $b) => strcmp(self::dueAt($a['due']) ?? '9999', self::dueAt($b['due']) ?? '9999'));
 
         return array_map(fn ($t) => $t + ['mins' => min($t['est'] ?: 60, 120)], $rows);

@@ -1,6 +1,6 @@
 # Danh sách màn mockup — giai đoạn 3 bước 3
 
-Cập nhật: 2026-10-28 · Trạng thái: **xong 6/17** (màn 1–6 duyệt 2026-10-28)
+Cập nhật: 2026-10-28 · Trạng thái: **xong 7/17** (màn 1–7 duyệt 2026-10-28)
 
 Cách làm: mỗi lần một màn, người dùng duyệt rồi mới sang màn sau. Màn 1 là **mẫu** (chốt phong cách panel, tab, toast, chuyển động, trạng thái) → duyệt xong mới làm hàng loạt.
 
@@ -21,7 +21,7 @@ Ràng buộc chung (xem `docs/decision.md`):
 | 4 | ✅ Activity của dự án | UC42 | Thêm (tab dự án) | `project.blade.php` + partial mới | Dòng thời gian toàn dự án, lọc người / hành động / ngày, phân trang. **Đã làm:** `_activity.blade.php` (kiểu tab `activity` trong `VIEW_TYPES`, mở bằng `?view=activity`), nhóm theo ngày, bấm tên mở việc/page/message/Trash, nhãn In Trash / Permanently deleted, Undo import có hỏi xác nhận + toast Undo, Show older changes; thanh Mockup Role/Load |
 | 5 | ✅ Dashboard dự án + Contribution | UC44 | Sửa | `_dashboard.blade.php` | Bảng Members: giao, xong, Story points, cập nhật, bình luận; Export evidence (in/PDF) + Export CSV. **Đã làm:** bảng Members → Contribution (thêm Updates, Comments, Former member, Total), bấm tên mở việc + nút "Activity of X" sang Activity đã lọc (`showActivity`, `actWho`), Export CSV (toast, nút thật ở màn 11), Export evidence mở `evidence.blade.php` (giấy trắng, in/PDF); số giả `former`, `counts` trong `MockData::clientState()` |
 | 6 | ✅ Nhật ký admin | UC35 | Sửa | `audit.blade.php` | Chỉ siêu dữ liệu (ai, hành động, loại đối tượng, lúc, IP), không nội dung việc. **Đã làm:** bảng When / User (hoặc System) / Action / Object (loại + mã) / IP, bỏ cột tiêu đề việc và nút Export; lọc người, hành động, ngày; phân trang 10 dòng; trạng thái tải, lỗi, rỗng, 403 cho người không phải admin; `MockData::audit()` chỉ dùng hành động có trong BR36; thanh Mockup Signed in as / Load |
-| 7 | Việc "Pending" trên bảng dự án | BR03 | Sửa | `project.blade.php`, `_view-parts.blade.php` | Việc vẫn hiện kèm nhãn Pending; người nhận Accept/Decline trong Inbox |
+| 7 | ✅ Việc "Pending" trên bảng dự án | BR03 | Sửa | `project.blade.php`, `_view-parts.blade.php` | Việc vẫn hiện kèm nhãn Pending; người nhận Accept/Decline trong Inbox. **Đã làm:** component `pending-badge.blade.php` (List cột Assignee, Board), thanh Timeline và thẻ Calendar viền nét đứt, dải Pending trong panel chi tiết (Accept/Decline cho người nhận, cảnh báo sau 2 ngày), Inbox: việc "assigned" có Decline/Accept (bỏ chọn project và Convert); store `setAssignee` (giao người khác → Pending), `accept`, `decline`, `pendingNote`; My tasks và Schedule không hiện việc Pending; `MockData` thêm việc 37, 38 và `pending`, `assignedBy`, `assignedAt`. Màn 17 chỉ còn chăm chút bố cục Inbox |
 | 8 | Hộp mời có link + trang nhận lời mời | UC39 | Sửa + thêm | hộp Share trong `_project-head.blade.php`; màn mới `invite` | Mời email bất kỳ, tạo/tắt link mời; trang nhận lời mời cho người đã/chưa có tài khoản |
 | 9 | Tạo dự án chọn mẫu | (mẫu dự án) | Sửa | `projects.blade.php` | Blank / Course project (section, mốc, Story points) |
 | 10 | Import CSV | UC38 | Thêm | màn mới `import` | 3 bước: tải/dán → ghép cột + xem trước, báo dòng lỗi → xác nhận; xong có toast Undo cả lô |
@@ -31,7 +31,7 @@ Ràng buộc chung (xem `docs/decision.md`):
 | 14 | Schedule bỏ chế độ Tháng | quyết định 2026-10-27 | Sửa | `_planner.blade.php` (dòng 3, 136, 145) | Chỉ Day / Week |
 | 15 | View bỏ nút thừa | `ra-soat-san-pham.md` 4.3 | Sửa | `_task-view.blade.php`, `_view-parts.blade.php` | Bỏ Make a copy, Save as a new tab, đổi icon tab; giữ Save view, Revert |
 | 16 | Cài đặt thông báo gọn | 4.3 | Sửa | `reminders.blade.php` | Bỏ Pause/Resume, bỏ chọn nhịp; 4 mốc nhắc, email buổi sáng, email @mention, gửi thử |
-| 17 | Chăm chút Hôm nay (Schedule ngày) và Inbox | — | Sửa | `schedule.blade.php`, `inbox.blade.php` | Hai màn chính còn lại; Inbox thêm Accept/Decline cho việc Pending |
+| 17 | Chăm chút Hôm nay (Schedule ngày) và Inbox | — | Sửa | `schedule.blade.php`, `inbox.blade.php` | Hai màn chính còn lại; Accept/Decline trong Inbox đã làm ở màn 7 |
 
 Sau màn 17: bổ sung **Bảng 2.16** (route) và **Bảng 2.17** (màn hình) chương 2 theo các màn đã duyệt, rồi sang bước 4 (chạy subagent `kairo-design-reviewer`).
 

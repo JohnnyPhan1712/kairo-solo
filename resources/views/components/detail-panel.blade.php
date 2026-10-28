@@ -29,6 +29,20 @@
                 <span x-text="t.project ? 'Visible to the members of ' + $store.tasks.pname(t.project) + '.' : 'Only you can see this task.'"></span>
             </div>
 
+            {{-- BR03: given to someone who has not accepted it. The person it was given to can answer here or in the Inbox. --}}
+            <div x-show="t.pending" x-cloak role="status" class="flex items-start gap-2 border-b px-5 py-2.5 text-[13px]"
+                 :class="$store.tasks.pendingDays(t) > 2 ? 'border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))]' : 'border-line bg-raised/50'">
+                <x-icon name="hourglass" :size="15" class="mt-0.5 shrink-0" x-bind:class="$store.tasks.pendingDays(t) > 2 ? 'text-warn' : 'text-fg-3'" />
+                <div class="min-w-0 flex-1">
+                    <p class="font-semibold">Pending</p>
+                    <p class="mt-0.5 text-fg-2" x-text="$store.tasks.pendingNote(t)"></p>
+                    <div class="mt-2.5 flex gap-2" x-show="t.assignee === $store.tasks.me">
+                        <x-btn variant="primary" size="sm" icon="check" @click="$store.tasks.accept(t)">Accept</x-btn>
+                        <x-btn size="sm" @click="$store.tasks.decline(t)">Decline</x-btn>
+                    </div>
+                </div>
+            </div>
+
             <div class="flex-1 overflow-y-auto overflow-x-hidden px-5 py-4 flex flex-col gap-5">
                 <div>
                     <p x-show="t.milestone" class="mb-1 flex items-center gap-1.5 text-[13px] text-fg-3"><x-icon name="diamond" :size="14" />Milestone</p>

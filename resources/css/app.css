@@ -545,6 +545,13 @@
     .tl-bar.is-overdue {
         box-shadow: inset 0 0 0 1px var(--danger);
     }
+    /* Pending (BR03): given to someone who has not accepted yet, a dashed outline instead of a solid one. */
+    .tl-bar.is-pending {
+        background: color-mix(in oklab, var(--ink, var(--accent)) 14%, var(--panel));
+        box-shadow: none;
+        outline: 1px dashed color-mix(in oklab, var(--ink, var(--accent)) 70%, transparent);
+        outline-offset: -1px;
+    }
     .tl-bar.is-dragging,
     .tl-ms.is-dragging {
         cursor: grabbing;

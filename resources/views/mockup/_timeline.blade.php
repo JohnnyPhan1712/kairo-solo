@@ -103,9 +103,9 @@
                         {{-- A bar: drag it to move both dates, its ends to change one; the dot after it links a task that waits for it --}}
                         <template x-if="r.kind === 'task' && !r.t.milestone && tlBar(r.t)">
                             <button type="button" :data-bar="r.t.id" class="tl-bar group/bar pointer-events-auto absolute top-1.5 flex h-6 items-center rounded-md px-2 text-left text-[12px] font-medium"
-                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging']"
+                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', r.t.pending && 'is-pending', tlDrag === r.t.id && 'is-dragging']"
                                     :style="'left:' + tlBar(r.t).x + 'px; width:' + tlBar(r.t).w + 'px'"
-                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen(r.t)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + '. Open details'">
+                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen(r.t)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + (r.t.pending ? ', pending' : '') + '. Open details'" :title="r.t.pending ? $store.tasks.pendingNote(r.t) : null">
                                 <span x-show="tlBar(r.t).w >= 72" class="pointer-events-none truncate" x-text="r.t.title"></span>
                                 <span class="tl-edge left-0" @pointerdown.stop="tlDown($event, r.t, 'start')" title="Drag to change the start date"></span>
                                 <span class="tl-edge right-0" @pointerdown.stop="tlDown($event, r.t, 'end')" title="Drag to change the due date"></span>

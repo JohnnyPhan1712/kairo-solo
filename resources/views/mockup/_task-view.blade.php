@@ -232,6 +232,7 @@
                                                     <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assignee">
                                                         <x-avatar-js expr="t.assignee" :size="22" x-show="t.assignee" />
                                                         <span x-show="t.assignee" class="truncate" x-text="t.assignee"></span>
+                                                        <x-pending-badge />
                                                         <span x-show="!t.assignee" class="inline-grid size-[22px] place-items-center rounded-full border border-dashed border-line-strong text-fg-3"><x-icon name="user" :size="12" /></span>
                                                     </button>
                                                 </x-slot:trigger>
@@ -406,6 +407,7 @@
                                 <span x-show="t.due" class="shrink-0 whitespace-nowrap num" :class="$store.tasks.isOverdue(t) ? 'text-danger' : 'text-fg-2'" x-text="$store.tasks.fmtSpan(t)"></span>
                                 <span class="ml-auto flex shrink-0 items-center gap-2">
                                     <span x-show="t.subtasks.length" class="flex items-center gap-1 text-fg-3 num" :title="subCount(t) + ' subtasks done'"><span x-text="subCount(t)"></span><x-icon name="list-checks" :size="13" /></span>
+                                    <x-pending-badge show="mode === 'project' && t.pending" />
                                     <x-avatar-js expr="t.assignee" :size="22" class="ring-2 ring-panel" x-show="mode === 'project' && t.assignee" />
                                 </span>
                             </div>
@@ -466,7 +468,7 @@
                         <div class="mx-1 my-0.5 flex min-w-0 cursor-grab items-center gap-1.5 rounded-md border bg-panel px-1.5 py-1 text-[12px] active:cursor-grabbing" draggable="true"
                              @dragstart="drag = it.t.id; grab = dayAt($event)" @dragend="drag = over = grab = null"
                              :style="'grid-column: ' + (it.col + 1) + ' / span ' + it.span + '; grid-row: ' + (it.lane + 2)"
-                             :class="[$store.tasks.isOverdue(it.t) ? 'border-danger/50' : 'border-line hover:border-line-strong', drag === it.t.id && 'opacity-50', it.cutL && 'ml-0 rounded-l-none border-l-0', it.cutR && 'mr-0 rounded-r-none border-r-0']">
+                             :class="[$store.tasks.isOverdue(it.t) ? 'border-danger/50' : 'border-line hover:border-line-strong', it.t.pending && 'border-dashed', drag === it.t.id && 'opacity-50', it.cutL && 'ml-0 rounded-l-none border-l-0', it.cutR && 'mr-0 rounded-r-none border-r-0']">
                             <x-task-check task="it.t" :size="14" />
                             <button type="button" class="min-w-0 flex-1 truncate text-left font-medium" :class="[it.t.status === 'done' && 'text-fg-3 line-through', $store.tasks.isOverdue(it.t) && 'text-danger']" @click="panel = it.t.id" :title="it.t.title + ', ' + $store.tasks.fmtSpan(it.t)" x-text="it.t.title"></button>
                             <span x-show="it.t.due.length > 10 && !it.cutR" class="shrink-0 text-[11px] text-fg-3 num" x-text="it.t.due.slice(11)"></span>

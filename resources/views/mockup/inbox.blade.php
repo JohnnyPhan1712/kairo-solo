@@ -1,6 +1,6 @@
 @php use App\Support\MockData; $items = collect(MockData::inbox())->sortByDesc('at')->values()->all(); @endphp
 <x-shell title="Inbox" active="inbox">
-    <x-page-head title="Inbox" sub="{{ count($items) }} items from calendars, emails and projects. Pick a project or convert an item to a task and it leaves the Inbox.">
+    <x-page-head title="Inbox" sub="{{ count($items) }} items from calendars, emails and projects. Convert an item to a task, or accept a task someone gave you, and it leaves the Inbox.">
         <x-slot:actions>
             <x-btn icon="mail" href="{{ url('/mockup/email') }}">Inbox address</x-btn>
         </x-slot:actions>
@@ -103,13 +103,23 @@
                         </td>
                         <td class="num text-fg-2">{{ $i['due'] ?? 'None' }}</td>
                         <td>
-                            <select class="input" aria-label="Project for {{ $i['title'] }}">
-                                @php $mine = $i['from'] === 'assigned' ? MockData::routes()[$i['source']]['name'] : null; @endphp
-                                <option>Only me</option>
-                                @foreach (collect(MockData::projects())->where('archived', false) as $p)<option @selected($p['name'] === $mine)>{{ $p['name'] }}</option>@endforeach
-                            </select>
+                            @if ($i['from'] === 'assigned')
+                                {{-- BR03: the task already belongs to the project; it is only waiting for an answer --}}
+                                <span class="inline-flex items-center gap-2" data-route="{{ MockData::route($i['source']) }}"><span class="dot-route"></span>{{ MockData::routes()[$i['source']]['name'] }}</span>
+                            @else
+                                <select class="input" aria-label="Project for {{ $i['title'] }}">
+                                    <option>Only me</option>
+                                    @foreach (collect(MockData::projects())->where('archived', false) as $p)<option>{{ $p['name'] }}</option>@endforeach
+                                </select>
+                            @endif
                         </td>
                         <td class="text-right">
+                            @if ($i['from'] === 'assigned')
+                                <div class="flex items-center justify-end gap-2">
+                                    <x-btn size="sm" @click="gone = [...gone, {{ $i['id'] }}]; $store.tasks.toast('“{{ $i['title'] }}” declined. It stays in the project with no one on it')">Decline</x-btn>
+                                    <x-btn size="sm" variant="primary" icon="check" @click="gone = [...gone, {{ $i['id'] }}]; $store.tasks.toast('“{{ $i['title'] }}” is in My tasks')">Accept</x-btn>
+                                </div>
+                            @else
                             <div class="flex items-center justify-end gap-2" x-show="!ask">
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="ask = true" aria-label="Delete “{{ $i['title'] }}”" title="Delete, not a task"><x-icon name="trash-2" :size="16" /></button>
                                 <x-btn size="sm" variant="primary" icon="arrow-up-right">Convert to task</x-btn>
@@ -119,6 +129,7 @@
                                 <x-btn size="sm" variant="danger" @click="gone = [...gone, {{ $i['id'] }}]; $dispatch('app-toast', 'Deleted “{{ $i['title'] }}”')">Delete</x-btn>
                                 <x-btn size="sm" @click="ask = false">Cancel</x-btn>
                             </div>
+                            @endif
                         </td>
                     </tr>
                 @endforeach
