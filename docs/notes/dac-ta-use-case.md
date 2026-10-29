@@ -80,9 +80,9 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Tiền điều kiện:** Đã đăng nhập, `onboarded_at` rỗng; hoặc người dùng tự mở lại từ menu tài khoản.
 - **Luồng chính:**
   1. Hệ thống hiện hướng dẫn với thanh tiến độ "1/3"; bước đã có dữ liệu (đã lưu giờ làm việc, đã có nguồn lịch, đã có khối giờ) được đánh dấu xong (BR40).
-  2. Bước 1: người dùng xác nhận hoặc sửa giờ làm việc (sẵn thứ Hai đến thứ Sáu 08:00–17:00), như UC03.
+  2. Bước 1: người dùng chọn ngày làm và một khung giờ chung cho mọi ngày làm (sẵn thứ Hai đến thứ Sáu 08:00–17:00; sửa từng ngày ở Profile), như UC03.
   3. Bước 2: người dùng dán link `.ics` (gợi ý cách lấy link lịch Moodle), đặt tên; hệ thống thêm nguồn và đồng bộ lần đầu như UC25, UC26.
-  4. Bước 3: hệ thống mở Schedule, người dùng kéo một việc từ Waiting vào lưới giờ hoặc bấm "Xếp vào ô trống đầu tiên", như UC23.
+  4. Bước 3: hệ thống liệt kê việc đang chờ; người dùng bấm Put in first free slot ở một việc, như UC23 (kéo thả vào lưới giờ là ở Schedule, không có trong hướng dẫn).
   5. Hệ thống ghi `onboarded_at` và đóng hướng dẫn.
 - **Luồng thay thế:**
   - 2a–4a. Người dùng bấm Skip ở một bước: sang bước sau.
@@ -330,7 +330,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Tiền điều kiện:** Đang mở một view List.
 - **Luồng chính:**
   1. Người dùng mở Options của view List, chọn Export CSV; hộp nhỏ hỏi Rows (Current view / All tasks), Columns (Shown / All), Include subtasks; bấm Export.
-  2. Hệ thống lấy toàn bộ việc khớp bộ lọc, sắp xếp hiện tại (kể cả thay đổi tạm ở dự án), không chỉ trang đang xem, theo các cột đang hiện (BR34).
+  2. Hệ thống lấy toàn bộ việc khớp bộ lọc, sắp xếp hiện tại (kể cả thay đổi tạm ở dự án), không chỉ trang đang xem, theo các cột đang hiện (BR34); không xuất cột Planned; việc Pending ghi "(pending)" sau tên người phụ trách.
   3. Hệ thống ghi file UTF-8 có BOM, ngày giờ ISO 8601 theo múi giờ người dùng; ô bắt đầu bằng `=`, `+`, `-`, `@` thêm dấu nháy đơn ở đầu.
   4. Trình duyệt tải file tên gồm tên nơi xuất và ngày.
 - **Ngoại lệ:**
@@ -357,7 +357,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 1b. Lưu trữ: dự án thành chỉ đọc, xếp cuối danh sách, bỏ khỏi mục Starred (BR14); bỏ lưu trữ thì trở lại như cũ.
   - 1c. Xóa: xác nhận; hệ thống xóa mềm dự án cùng việc, message trong một lô, hiện Undo; dự án vào Trash 30 ngày (BR13, BR38).
 - **Ngoại lệ:**
-  - 1d. Tên rỗng hoặc quá dài: báo lỗi.
+  - 1d. Tên rỗng hoặc quá 100 ký tự: báo lỗi.
   - 1e. Không phải Chủ dự án: không có lựa chọn sửa, lưu trữ, xóa; gọi thẳng thì 403.
 - **Hậu điều kiện:** Dự án mới có đúng một Chủ dự án (BR12); hoặc dự án đã đổi tên, lưu trữ, nằm trong Trash.
 - **Liên quan:** US13; FR17; BR09, BR11, BR12, BR13, BR14, BR35, BR38. **Màn hình:** Danh sách dự án, hộp New project (mới: chọn mẫu), Chi tiết dự án.
@@ -795,6 +795,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   5. History hiện dòng khôi phục ở đầu; panel hoặc page hiện giá trị đã khôi phục.
 - **Luồng thay thế:**
   - 3a. Trường đã bị sửa tiếp sau mốc được chọn: hệ thống hỏi xác nhận vì sẽ ghi đè giá trị hiện tại.
+  - 2a. Page: History có mỗi lần lưu một dòng (người, giờ, dòng đầu là bản hiện tại), View this version để xem bản đó; Restore this version hỏi xác nhận, rồi thêm một dòng mới "Restored the version of X", không mất bản hiện tại.
   - 3b. Khôi phục mô tả hoặc page: thay cả nội dung bằng bản đã chọn.
 - **Ngoại lệ:**
   - 4a. Giá trị không còn hợp lệ (người phụ trách không còn là thành viên, section hay option đã xóa): từ chối kèm lý do.
