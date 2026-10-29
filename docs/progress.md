@@ -1,6 +1,6 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-10-29
+Cập nhật lần cuối: 2026-10-29 (cuối phiên)
 
 ## Đang ở đâu
 - Giai đoạn 1–3 xong (tài liệu, thiết kế, mockup 19 màn đã duyệt). **Đang ở giai đoạn 4 (code).**
@@ -28,6 +28,7 @@ Cập nhật lần cuối: 2026-10-29
 2. Sau mỗi nhóm UC: chạy test, đối chiếu `notes/dac-ta-use-case.md`, `/ponytail-review`. Xong giai đoạn 4: agent `kairo-code-reviewer`
 
 ## Tồn đọng
+- [ ] `/ponytail-review` UC22–UC30, UC36 (chưa áp dụng, cắt được khoảng 15 dòng): (1) `PlannerService::warnings` và trường `warnings` của `/time-blocks` không ai đọc vì `planner.js` tự tính chồng giờ, sau hạn; (2) `GET /time-blocks` không có giao diện gọi. Cả hai có trong đặc tả UC23 bước 4 và bảng route chương 2 nên giữ hay bỏ là quyết định của người dùng; (3) `calendars.js`: bỏ `export` ở `ago`
 - [ ] Còn giả lập trên trang thật: tab Documents, Dashboard; tệp trong panel; giờ hiển thị theo múi giờ trình duyệt thay vì múi giờ trong Profile
 - [ ] Các module sau phải xóa qua `AuditService::batch()`; Import ghi dòng `imported` của dự án trong lô; khôi phục nguồn lịch: sự kiện cũ hiện lại ngay, lần đồng bộ 15 phút kế tiếp cập nhật (BR38)
 - [ ] Undo xóa field cá nhân không trả lại giá trị trên việc dự án (BR10 không ghi nhật ký); khi có Documents: giá trị field trên page, tệp chưa được dời/xóa khi bỏ option hay xóa field; dọn Trash bỏ sót tệp của page dự án khi dự án bị xóa hẳn
@@ -52,6 +53,7 @@ Cập nhật lần cuối: 2026-10-29
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; chi tiết nằm ở git log và decision.md -->
+- 2026-10-29 (phiên chiều tối): UC18, UC19, UC42, UC43, UC25–UC27, UC22–UC24, UC36, UC29–UC30; hai lượt ponytail-review đã áp dụng; lịch Moodle thật của người dùng đã đồng bộ được trên máy dev (đã đặt `curl.cainfo`)
 - 2026-10-29: giai đoạn 4 bước 1 → 3n (3g: bình luận UC18, 3h: Messages UC19, 3i: Activity UC42, 3j: Trash UC43, 3k: nguồn lịch UC25–UC27, 3l: Schedule UC22–UC24, 3m: hướng dẫn lần đầu UC36, 3n: xuất lịch UC29–UC30) (xem "Đang ở đâu"); quyết định kỹ thuật ghi ở `decision.md` các dòng 2026-10-29
 - 2026-10-29: chốt ponytail `full` cho giai đoạn 4; test chuyển sang MySQL `kairo_solo_test`
 - 2026-10-28/29: xong giai đoạn 3 (mockup 19 màn, rà soát thiết kế 37 lỗi, đối chiếu sequence)
