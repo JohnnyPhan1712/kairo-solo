@@ -92,6 +92,7 @@
             <ul role="menu" aria-label="Account">
                 <li><a role="menuitem" class="nav-item" href="{{ url('/profile') }}"><x-icon name="user" :size="17" />Profile</a></li>
                 <li><a role="menuitem" class="nav-item" href="{{ url('/calendar-sources') }}"><x-icon name="settings" :size="17" />Settings</a></li>
+                <li><a role="menuitem" class="nav-item" href="{{ url('/onboarding') }}"><x-icon name="compass" :size="17" />Getting started</a></li>
                 <li class="mt-1 pt-1 border-t border-line">
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

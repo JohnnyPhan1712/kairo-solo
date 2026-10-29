@@ -15,6 +15,9 @@ class PlannerController extends Controller
     {
         $data = $request->validate(['view' => ['nullable', 'in:day,week'], 'date' => ['nullable', 'date_format:Y-m-d']]);
         $user = $request->user();
+        if (! $user->onboarded_at) {
+            return redirect()->route('onboarding'); // UC36: lần đầu đăng nhập (Schedule là màn mở mặc định)
+        }
 
         return view('planner.schedule', $planner->schedule($user, $data['view'] ?? 'day', $data['date'] ?? now($user->timezone)->toDateString())
             + ['state' => $state->state($user)]); // store "tasks": panel chi tiết, hàng Due, thanh đang làm

@@ -1,6 +1,6 @@
 # Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
 
-Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (91/91 đạt lúc viết)
+Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (95/95 đạt lúc viết)
 
 ## 1. Cách trang thật dùng lại mockup
 
@@ -22,6 +22,7 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
 - Luật nghiệp vụ của việc chỉ ở `TaskService` (BR03–BR08, BR22); Restore value của việc cũng đi qua đây. Field: `FieldService`. Thành viên, lời mời: `MembershipService`.
 - Quyền: Policy (`TaskPolicy`, `ProjectPolicy`, `FieldPolicy`); `Project::roleOf($user)`, `isEditableBy($user)`. Controller gốc có `AuthorizesRequests` (Laravel 13 bỏ sẵn).
 - JS: gọi API bằng `api(method, url, body)` trong `resources/js/common/utils.js` (CSRF, ném lỗi kèm message máy chủ). Thông báo: `$dispatch('app-toast', 'text')` hoặc `{ text, undo: async () => ..., done }` (`<x-toast>`, 6 giây, Ctrl+Z) hoặc `{ kind: 'error', text }`.
+- `UserFactory` mặc định đã qua hướng dẫn lần đầu (`onboarded_at` = now); test người mới tự đặt `null`. Người mới mở `/schedule` sẽ bị chuyển tới `/onboarding`.
 - Lỗi nghiệp vụ trả `ValidationException` (422, message tiếng Anh cho giao diện). Comment code tiếng Việt, giao diện tiếng Anh.
 
 ## 3. Bản đồ file theo module
@@ -30,7 +31,7 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
 |---|---|---|---|
 | Dữ liệu | `database/migrations/2026_10_29_000000_create_kairo_tables.php`, `app/Models/*`, seeder | | `DataLayerTest` |
 | Audit trail | `Concerns/Auditable`, `AuditService`, `AuditController`, `routes/modules/history.php`, lệnh `trash:purge` (`routes/console.php`) | `components/history-list`, `components/toast`, panel Activity `mockup/_activity`, trang `history/trash` + `modules/history.js` (nạp `taskState` của My tasks để có store `tasks` cho History chỉ đọc) | `AuditTrailTest`, `AuditAdversarialTest` |
-| Tài khoản | `ProfileController`, `ProfileUpdateRequest`, `Middleware/EnsureAccountActive`, `Auth/*` | `auth/*`, `account/profile`, `components/guest` | `Account/AccountTest` |
+| Tài khoản | `ProfileController`, `ProfileUpdateRequest`, `Middleware/EnsureAccountActive`, `Auth/*`, `OnboardingController` (UC36) | `auth/*`, `account/profile`, `account/onboarding`, `modules/account.js`, `components/guest` | `Account/AccountTest`, `Account/OnboardingTest` |
 | Việc + Inbox | `TaskService`, `TaskPolicy`, `TaskRequest`, `TaskController`, `TaskDependencyController`, `InboxController` | `tasks/inbox`, `tasks/partials/inbox-count`, `modules/tasks.js` | `Tasks/TaskTest` |
 | My tasks, tab, field | `MyTasksService`, `MyTasksController`, `ViewController` (`PUT /views`), `FieldService`, `FieldController`, `FieldPolicy` | `organize/my-tasks`, `modules/organize.js`, móc trong `tasks.js` | `Organize/MyTasksTest`, `Organize/FieldTest` |
 | Dự án | `ProjectService`, `ProjectPolicy`, `ProjectController`, `MembershipService`, `ProjectMemberController`, `InvitationController`, `Mail/ProjectInvitationMail` | `projects/index`, `projects/show`, `projects/partials/share`, `projects/partials/starred`, `invitations/show`, `modules/projects.js` | `Projects/ProjectTest`, `Projects/MembershipTest` |
