@@ -9,4 +9,5 @@ Mỗi chủ đề một file trong thư mục này. Thêm một dòng vào bản
 | [ra-soat-csdl.md](ra-soat-csdl.md) | Rà soát thiết kế CSDL: thay đổi theo quyết định mới, 5 lỗi cần sửa, script tạo database | 2026-10-27 |
 | [dac-ta-use-case.md](dac-ta-use-case.md) | Đặc tả 44 use case (tác nhân, luồng chính, thay thế, ngoại lệ, hậu điều kiện, mã liên quan), điểm cần chốt, bảng chọn sơ đồ | 2026-10-27 |
 | [kien-truc-code.md](kien-truc-code.md) | Giai đoạn 4: trang thật dùng lại view mockup (`window.taskState`, `organize.js`), quy ước audit/hạn/API, bản đồ file theo module, cách kiểm tra, lỗi đã gặp | 2026-10-29 |
+| [thong-tin-co-so-du-lieu.md](thong-tin-co-so-du-lieu.md) | Phân tích thiết kế CSDL (để bàn giao): tổng quan, quan hệ và khóa ngoại, từ điển dữ liệu 19 bảng, ràng buộc/quy tắc BR, quyết định thiết kế | 2026-10-29 |
 | [danh-sach-man-mockup.md](danh-sach-man-mockup.md) | Giai đoạn 3 bước 3: 17 màn mockup theo thứ tự làm (UC, file mockup, ghi chú), route đề xuất cho Bảng 2.16 | 2026-10-28 |

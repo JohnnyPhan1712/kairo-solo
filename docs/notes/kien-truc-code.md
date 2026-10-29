@@ -1,6 +1,6 @@
 # Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
 
-Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (97/97 đạt lúc viết)
+Cập nhật: 2026-10-30 · Commit cuối: xem `git log -1` · Test: `php artisan test` (105/105 đạt lúc viết)
 
 ## 1. Cách trang thật dùng lại mockup
 
@@ -13,7 +13,7 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
 - **Schedule cũng dùng lại mockup**: `mockup/_planner` nhận `$cfg`, `$waiting`, `$calendars` (không truyền thì tự dựng từ MockData); `resources/js/planner.js` nhận tham số `sync` (add, move, remove) và chỉ gửi thay đổi giờ của khối có id; thay đổi chỉ phản chiếu máy chủ (BR22) bọc trong `quiet`.
 - Trang khác (Inbox, Projects, Share, Profile, đăng nhập...) là Blade riêng trong `resources/views/<module>/`, chép từ mockup, logic Alpine trong `modules/<module>.js`.
 - Bình luận không nằm trong `toStore` (nạp riêng khi mở panel), nên lấy lại việc từ máy chủ không xóa bình luận đang hiện. `detail-panel` dựng một khối cho **mỗi** việc: hiệu ứng nào chỉ dành cho việc đang mở phải kiểm `panel === t.id`.
-- Panel Activity (`mockup/_activity`) dùng dữ liệu thật qua `taskSync.activity/restoreItem`; dòng nhật ký đổi sang dạng dòng mockup ở `activityRows` (`modules/organize.js`), câu hiển thị nằm ở `verb`. Tab Documents, Dashboard vẫn giả hoặc rỗng.
+- Panel Activity (`mockup/_activity`) dùng dữ liệu thật qua `taskSync.activity/restoreItem`; dòng nhật ký đổi sang dạng dòng mockup ở `activityRows` (`modules/organize.js`), câu hiển thị nằm ở `verb`. Tab Documents, Page và tệp trong panel dùng dữ liệu thật qua `DocumentService` + `taskSync`; tab Dashboard dùng số liệu đóng góp thật (`former`, `counts`) từ `MyTasksService::state` và xuất PDF/CSV qua `ProjectController::exportContribution`.
 
 ## 2. Quy ước bắt buộc
 
@@ -22,7 +22,6 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
 - Luật nghiệp vụ của việc chỉ ở `TaskService` (BR03–BR08, BR22); Restore value của việc cũng đi qua đây. Field: `FieldService`. Thành viên, lời mời: `MembershipService`.
 - Quyền: Policy (`TaskPolicy`, `ProjectPolicy`, `FieldPolicy`); `Project::roleOf($user)`, `isEditableBy($user)`. Controller gốc có `AuthorizesRequests` (Laravel 13 bỏ sẵn).
 - JS: gọi API bằng `api(method, url, body)` trong `resources/js/common/utils.js` (CSRF, ném lỗi kèm message máy chủ). Thông báo: `$dispatch('app-toast', 'text')` hoặc `{ text, undo: async () => ..., done }` (`<x-toast>`, 6 giây, Ctrl+Z) hoặc `{ kind: 'error', text }`.
-- `UserFactory` mặc định đã qua hướng dẫn lần đầu (`onboarded_at` = now); test người mới tự đặt `null`. Người mới mở `/schedule` sẽ bị chuyển tới `/onboarding`.
 - Lỗi nghiệp vụ trả `ValidationException` (422, message tiếng Anh cho giao diện). Comment code tiếng Việt, giao diện tiếng Anh.
 
 ## 3. Bản đồ file theo module
@@ -31,14 +30,15 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
 |---|---|---|---|
 | Dữ liệu | `database/migrations/2026_10_29_000000_create_kairo_tables.php`, `app/Models/*`, seeder | | `DataLayerTest` |
 | Audit trail | `Concerns/Auditable`, `AuditService`, `AuditController`, `routes/modules/history.php`, lệnh `trash:purge` (`routes/console.php`) | `components/history-list`, `components/toast`, panel Activity `mockup/_activity`, trang `history/trash` + `modules/history.js` (nạp `taskState` của My tasks để có store `tasks` cho History chỉ đọc) | `AuditTrailTest`, `AuditAdversarialTest` |
-| Tài khoản | `ProfileController`, `ProfileUpdateRequest`, `Middleware/EnsureAccountActive`, `Auth/*`, `OnboardingController` (UC36) | `auth/*`, `account/profile`, `account/onboarding`, `modules/account.js`, `components/guest` | `Account/AccountTest`, `Account/OnboardingTest` |
+| Tài khoản | `ProfileController`, `ProfileUpdateRequest`, `Middleware/EnsureAccountActive`, `Auth/*` | `auth/*`, `account/profile`, `components/guest` | `Account/AccountTest` |
 | Việc + Inbox | `TaskService`, `TaskPolicy`, `TaskRequest`, `TaskController`, `TaskDependencyController`, `InboxController` | `tasks/inbox`, `tasks/partials/inbox-count`, `modules/tasks.js` | `Tasks/TaskTest` |
-| My tasks, tab, field | `MyTasksService`, `MyTasksController`, `ViewController` (`PUT /views`), `FieldService`, `FieldController`, `FieldPolicy` | `organize/my-tasks`, `modules/organize.js`, móc trong `tasks.js` | `Organize/MyTasksTest`, `Organize/FieldTest` |
+| My tasks, tab, field, Timeline, Dashboard | `MyTasksService` (state, dashboard, contribution, contributionTable), `MyTasksController` (`index`, `dashboard`), `ViewController` (`PUT /views`), `FieldService`, `FieldController`, `FieldPolicy`, `ProjectController::exportContribution` | `organize/my-tasks`, `mockup/_timeline`, `mockup/_dashboard`, `mockup/evidence`, `modules/organize.js`, móc trong `tasks.js` | `Organize/MyTasksTest`, `Organize/FieldTest`, `DashboardAndContributionTest` |
 | Dự án | `ProjectService`, `ProjectPolicy`, `ProjectController`, `MembershipService`, `ProjectMemberController`, `InvitationController`, `Mail/ProjectInvitationMail` | `projects/index`, `projects/show`, `projects/partials/share`, `projects/partials/starred`, `invitations/show`, `modules/projects.js` | `Projects/ProjectTest`, `Projects/MembershipTest` |
 | Bình luận, Messages | `CommentService` (bình luận, message, trả lời), `CommentPolicy`, `MessagePolicy`, `CommentController` (kể cả `reply`), `MessageController`, route trong `routes/modules/projects.php`; `MyTasksService::state` gửi kèm `messages` của dự án | `components/comment-thread` (prop `url`), tab Comments của `detail-panel` (`x-effect` nạp khi mở việc), `mockup/_messages`, `taskSync.comments/addComment/editComment/addMessage/remove` trong `modules/organize.js` | `Projects/CommentTest`, `Projects/MessageTest` |
 | Xuất lịch | `IcsExportService`, `CalendarExportController`, `routes/modules/email.php` (route `.ics` gỡ nhóm `web`) | `email/calendar-export` | `Email/CalendarExportTest` |
 | Nguồn lịch | `IcsSyncService` (fetch, parse, sync, convert), `CalendarSourceController`, `CalendarEventController`, `CalendarSourcePolicy`, `routes/modules/calendars.php`, lệnh `calendars:sync` (`routes/console.php`) | `calendars/sources`, `calendars/partials/drawer`, `calendars/partials/top-bar`, `modules/calendars.js` | `Calendars/CalendarSourceTest` |
 | Lập kế hoạch | `PlannerService` (dữ liệu lưới, luật khối giờ BR17–BR19), `PlannerController`, `TimeBlockController`, `TimeBlockPolicy`, `routes/modules/planner.php` | `planner/schedule` (dùng lại `mockup/_planner`), `planner.js` của mockup nhận `sync`, `modules/planner.js` (tải FullCalendar động, `window.plannerSync`), `planner/partials/now-bar` | `Planner/ScheduleTest` |
+| Tài liệu, Page | `DocumentService` (tải tệp ≤10 MB, chặn đuôi thực thi/kịch bản, liên kết http/https, tạo/sửa/xóa Page, BR41 presence trong Cache), `DocumentController`, `PagePolicy`, `AttachmentPolicy`, `routes/modules/documents.php` | `mockup/_task-view` (tab Documents, trình soạn Page, Page History), `editor.js` (Tiptap + tải ảnh/tệp + khôi phục phiên bản), `modules/organize.js` (`pqueue`, `fqueue`, `taskSync.upload/addLink/createPage/pingEditing/pageHistory/restorePage`) | `DocumentTest` |
 
 ## 4. Kiểm tra
 

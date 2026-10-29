@@ -26,7 +26,7 @@
 
 ## Cách vận hành bộ nhớ
 - Đầu phiên: đọc `AGENTS.md`, rồi `docs/progress.md`.
-- Cuối phiên: cập nhật `docs/progress.md`; có quyết định mới thì thêm vào `docs/decision.md`.
+- Cuối phiên (hoặc ngay khi người dùng báo dừng / nghỉ / chốt phiên): tự động cập nhật `docs/progress.md`, thêm quyết định mới vào `docs/decision.md` (nếu có), cập nhật `docs/notes/` liên quan, rồi xuất tóm tắt bàn giao phiên (đã làm gì, trạng thái test/git, việc tiếp theo kèm model + effort đề xuất) mà không cần nhắc từng bước.
 - Kiến thức theo chủ đề: lưu vào `docs/notes/`, mỗi chủ đề một file, rồi thêm vào `docs/notes/_index.md`.
 - Khi mình nhắc lại một điều từ lần thứ 2 trở đi: đề xuất 1 dòng để thêm vào `AGENTS.md`, chỉ thêm khi mình đồng ý.
 - Giữ `AGENTS.md` dưới 50 dòng; nếu dài hơn, đề xuất tách chi tiết sang `docs/notes/`.
