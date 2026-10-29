@@ -27,7 +27,6 @@ return new class extends Migration
             $table->boolean('daily_digest')->default(true);
             $table->date('daily_digest_sent_on')->nullable();
             $table->timestamp('inbox_digest_sent_at')->nullable();
-            $table->timestamp('onboarded_at')->nullable();
             $table->string('inbox_token', 64)->unique();
             $table->string('calendar_token', 64)->unique();
             $table->rememberToken();

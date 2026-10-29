@@ -23,7 +23,6 @@ Table users {
   daily_digest boolean [not null, default: true, note: 'email buổi sáng "Your day"']
   daily_digest_sent_on date [note: 'chống gửi hai lần trong ngày']
   inbox_digest_sent_at timestamp [note: 'gom @mention, tối đa 2 giờ một lần']
-  onboarded_at timestamp [note: 'đã xong hướng dẫn lần đầu']
   inbox_token varchar(64) [not null, unique, note: 'địa chỉ nhận email']
   calendar_token varchar(64) [not null, unique, note: 'link xuất lịch']
   created_at timestamp

@@ -27,14 +27,14 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   1. Khách mở trang Đăng ký, nhập tên, email, mật khẩu và nhập lại mật khẩu.
   2. Hệ thống kiểm tra: đủ trường, email đúng định dạng và chưa được dùng, mật khẩu đủ độ dài và khớp ô nhập lại.
   3. Hệ thống băm mật khẩu (NFR01) và tạo tài khoản kèm dữ liệu mặc định: field Section của My tasks với một section Recently assigned (BR09); các tab List, Board, Calendar, Dashboard, Documents (BR11); giờ làm việc thứ Hai đến thứ Sáu 08:00–17:00 (FR02); token địa chỉ nhận email và token link xuất lịch (NFR05, NFR12); bốn mốc nhắc, email buổi sáng, email @mention đều bật.
-  4. Hệ thống đăng nhập luôn và mở hướng dẫn lần đầu (UC36).
+  4. Hệ thống đăng nhập luôn và mở trang Schedule.
 - **Luồng thay thế:**
-  - 4a. Khách đến từ link mời (UC39): sau khi đăng ký, hệ thống quay lại trang lời mời để tham gia dự án trước; hướng dẫn lần đầu chạy sau.
+  - 4a. Khách đến từ link mời (UC39): sau khi đăng ký, hệ thống quay lại trang lời mời để tham gia dự án.
 - **Ngoại lệ:**
   - 2a. Email đã có tài khoản: báo "email đã được dùng", gợi ý đăng nhập hoặc quên mật khẩu.
   - 2b. Thiếu trường, mật khẩu ngắn hoặc không khớp: báo lỗi theo trường, giữ dữ liệu đã nhập (trừ mật khẩu).
-- **Hậu điều kiện:** Có tài khoản mới đang đăng nhập, `onboarded_at` rỗng.
-- **Liên quan:** FR01, FR02; BR09, BR11, BR40; NFR01. **Màn hình:** Đăng ký.
+- **Hậu điều kiện:** Có tài khoản mới đang đăng nhập.
+- **Liên quan:** FR01, FR02; BR09, BR11; NFR01. **Màn hình:** Đăng ký.
 
 ### UC02. Đăng nhập, đăng xuất
 
@@ -44,7 +44,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng chính (đăng nhập):**
   1. Khách nhập email, mật khẩu, tùy chọn Remember me.
   2. Hệ thống đối chiếu mật khẩu băm và kiểm tra tài khoản không bị khóa (BR31).
-  3. Hệ thống tạo lại session (chống session fixation) và mở trang Khách định vào, mặc định là Schedule; `onboarded_at` rỗng thì mở hướng dẫn lần đầu trên Schedule (UC36).
+  3. Hệ thống tạo lại session (chống session fixation) và mở trang Khách định vào, mặc định là Schedule.
 - **Luồng chính (đăng xuất):**
   1. Người dùng chọn Log out ở menu avatar.
   2. Hệ thống hủy session, tạo lại CSRF token và về trang đăng nhập (NFR01).
@@ -73,27 +73,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Hậu điều kiện:** Giờ "có sẵn" (BR20), "Put in first free slot" (FR25), giờ gửi email (BR28, BR29) tính theo giờ làm việc mới; thời gian hiển thị theo múi giờ mới (NFR06).
 - **Liên quan:** US20; FR02; BR20, BR28, BR29. **Màn hình:** Cài đặt (tab hồ sơ và giờ làm việc).
 
-### UC36. Làm hướng dẫn lần đầu ba bước
-
-- **Tác nhân:** Người dùng.
-- **Mô tả:** Dẫn người mới qua ba bước để app không trống: giờ làm việc, nguồn lịch, xếp việc đầu tiên.
-- **Tiền điều kiện:** Đã đăng nhập, `onboarded_at` rỗng; hoặc người dùng tự mở lại từ menu tài khoản.
-- **Luồng chính:**
-  1. Hệ thống hiện hướng dẫn với thanh tiến độ "1/3"; bước đã có dữ liệu (đã lưu giờ làm việc, đã có nguồn lịch, đã có khối giờ) được đánh dấu xong (BR40).
-  2. Bước 1: người dùng chọn ngày làm và một khung giờ chung cho mọi ngày làm (sẵn thứ Hai đến thứ Sáu 08:00–17:00; sửa từng ngày ở Profile), như UC03.
-  3. Bước 2: người dùng dán link `.ics` (gợi ý cách lấy link lịch Moodle), đặt tên; hệ thống thêm nguồn và đồng bộ lần đầu như UC25, UC26.
-  4. Bước 3: hệ thống liệt kê việc đang chờ; người dùng bấm Put in first free slot ở một việc, như UC23 (kéo thả vào lưới giờ là ở Schedule, không có trong hướng dẫn).
-  5. Hệ thống ghi `onboarded_at` và đóng hướng dẫn.
-- **Luồng thay thế:**
-  - 2a–4a. Người dùng bấm Skip ở một bước: sang bước sau.
-  - 1a. Người dùng bấm Skip all: hệ thống ghi `onboarded_at` và đóng ngay.
-  - 4b. Chưa có việc nào: bước 3 cho gõ tên việc ngay trong bước (tạo việc `todo` như UC04) rồi xếp; hệ thống không tạo việc mẫu.
-  - 1b. Người dùng vào từ link mời: hướng dẫn chạy sau khi đã vào dự án (UC39).
-  - 1c. Mở lại từ menu tài khoản: chạy lại các bước, không xóa `onboarded_at`.
-- **Ngoại lệ:**
-  - 3a. Link `.ics` sai hoặc tải lỗi: báo lỗi như UC25 (không hiện nguyên link), cho sửa hoặc Skip.
-- **Hậu điều kiện:** `onboarded_at` có giá trị; hướng dẫn không tự hiện lại.
-- **Liên quan:** US30; FR36; BR40. **Màn hình:** Getting started (hộp hướng dẫn lần đầu), Schedule.
+*(UC36 — Hướng dẫn lần đầu ba bước: đã bỏ theo quyết định ngày 2026-10-29).*
 
 ---
 
@@ -473,7 +453,6 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng thay thế:**
   - 1a. Khách chưa đăng nhập: hệ thống chuyển tới đăng nhập hoặc đăng ký (UC01, UC02; email điền sẵn nếu là lời mời theo email), xong thì quay lại bước 2.
   - 2a. Đã là thành viên: mở thẳng dự án, vai trò không đổi.
-  - 5a. Người dùng mới (`onboarded_at` rỗng): sau khi vào dự án thì chạy hướng dẫn lần đầu (UC36).
 - **Ngoại lệ:**
   - 2b. Token không tồn tại, đã bị thu hồi, hết hạn hoặc đã dùng: báo rõ lý do, gợi ý xin link mới từ người mời.
   - 2c. Email của tài khoản khác email được mời: báo lời mời gửi cho địa chỉ nào, gợi ý đăng nhập đúng tài khoản hoặc xin invite link.
@@ -828,7 +807,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Mô tả:** Tìm lại thứ mình xóa mà phát hiện muộn, trong vòng 30 ngày.
 - **Tiền điều kiện:** Có mục người dùng đã xóa mềm chưa quá 30 ngày.
 - **Luồng chính:**
-  1. Người dùng bấm Trash ở thanh bên.
+  1. Người dùng bấm nút icon Trash ở bên phải thanh tìm kiếm (thanh trên).
   2. Hệ thống liệt kê mục người dùng đã xóa ở My tasks và ở mọi dự án: tên, loại, nơi, lúc xóa, số ngày còn lại; tìm theo tên, lọc theo nơi (FR44).
   3. Người dùng bấm Restore ở một mục (hoặc bấm một việc để mở panel chỉ đọc: dải "Deleted by you · n days left" + Restore, tab History chỉ xem, không có Restore this value).
   4. Hệ thống kiểm tra quyền, khôi phục mục cùng các mục bị xóa kèm theo trong cùng lô (việc con, bình luận, tệp; việc và message của dự án; trả lời của message) (BR38).
@@ -840,7 +819,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 3a. Người dùng không còn quyền Biên tập ở dự án của mục (bị gỡ hoặc hạ xuống Chỉ xem): Restore bị tắt kèm lý do; gọi thẳng thì 403.
   - 4a. Nơi chứa không còn (việc của một dự án đang nằm trong Trash): báo cần khôi phục dự án trước.
 - **Hậu điều kiện:** Mục hoạt động lại như trước khi xóa; nhật ký có dòng khôi phục.
-- **Liên quan:** US37; FR44; BR13, BR38. **Màn hình:** Trash (mục thanh bên).
+- **Liên quan:** US37; FR44; BR13, BR38. **Màn hình:** Trash (nút trên thanh trên).
 
 ### UC44. Xem bảng Contribution, xuất minh chứng đóng góp
 

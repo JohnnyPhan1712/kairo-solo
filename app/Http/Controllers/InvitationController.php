@@ -29,9 +29,6 @@ class InvitationController extends Controller
 
     public function join(Request $request, string $token)
     {
-        $project = route('projects.show', $this->members->accept($token, $request->user()), absolute: false);
-
-        // UC39 5a: người mới chạy hướng dẫn lần đầu sau khi đã vào dự án, xong thì về dự án
-        return redirect($request->user()->onboarded_at ? $project : route('onboarding', ['next' => $project], absolute: false));
+        return redirect()->route('projects.show', $this->members->accept($token, $request->user()));
     }
 }

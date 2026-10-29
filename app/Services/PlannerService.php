@@ -127,40 +127,6 @@ class PlannerService
         return $block;
     }
 
-    /**
-     * BR17: ô trống đầu tiên dài $minutes, từ bây giờ làm tròn lên 15 phút, nằm trọn trong giờ làm việc, không chồng khối
-     * hay sự kiện bận nào, tìm tối đa 14 ngày tới; null nếu không có. Lưới Schedule tự tính trên dữ liệu đang hiện
-     * (planner.js); hàm này cho nơi không có lưới (hướng dẫn lần đầu, UC36).
-     */
-    public function firstFree(User $user, int $minutes = 60): ?Carbon
-    {
-        $tz = $user->timezone;
-        $from = now()->ceilMinutes(15);
-        $until = now()->addDays(14);
-        $hours = $user->workingHours()->get()->keyBy('weekday');
-        $busy = $user->timeBlocks()->where('end_at', '>', $from)->where('start_at', '<', $until)->get(['start_at', 'end_at'])
-            ->concat(CalendarEvent::whereIn('source_id', $user->calendarSources()->pluck('id'))->where('all_day', false)
-                ->where('end_at', '>', $from)->where('start_at', '<', $until)->get(['start_at', 'end_at']));
-
-        for ($day = $from->copy()->tz($tz)->startOfDay(); $day->lt($until); $day->addDay()) {
-            if (! $h = $hours[$day->dayOfWeek] ?? null) {
-                continue; // ngày nghỉ
-            }
-            $close = $day->copy()->setTimeFromTimeString($h->end_time);
-            $t = $day->copy()->setTimeFromTimeString($h->start_time)->max($from);
-            while ($t->copy()->addMinutes($minutes)->lte($close)) {
-                $end = $t->copy()->addMinutes($minutes);
-                $clash = $busy->first(fn ($b) => $b->start_at->lt($end) && $b->end_at->gt($t));
-                if (! $clash) {
-                    return $t->utc();
-                }
-                $t = $clash->end_at->copy()->tz($tz)->ceilMinutes(15);
-            }
-        }
-
-        return null;
-    }
-
     /** BR18, BR19: cảnh báo kèm theo khối, không chặn. */
     public function warnings(TimeBlock $block): array
     {

@@ -64,11 +64,6 @@
             @endif
         </nav>
 
-        {{-- Trash sits at the bottom like Notion: it is a place you rarely visit, not a daily destination. --}}
-        <ul class="px-2 pb-2">
-            <li><a class="nav-item" href="{{ url('/trash') }}" aria-current="{{ $cur('trash') }}" title="Trash: what you deleted in the last 30 days"><x-icon name="trash-2" :size="17" /><span class="nav-label">Trash</span></a></li>
-        </ul>
-
         {{-- Account menu like Asana's: the avatar opens Profile, Settings and Log out. --}}
         <x-popover class="border-t border-line p-2" panel-class="w-64 p-1">
             <x-slot:trigger>
@@ -92,7 +87,6 @@
             <ul role="menu" aria-label="Account">
                 <li><a role="menuitem" class="nav-item" href="{{ url('/profile') }}"><x-icon name="user" :size="17" />Profile</a></li>
                 <li><a role="menuitem" class="nav-item" href="{{ url('/calendar-sources') }}"><x-icon name="settings" :size="17" />Settings</a></li>
-                <li><a role="menuitem" class="nav-item" href="{{ url('/onboarding') }}"><x-icon name="compass" :size="17" />Getting started</a></li>
                 <li class="mt-1 pt-1 border-t border-line">
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
@@ -104,10 +98,15 @@
     </aside>
 
     <div class="flex-1 min-w-0 flex flex-col">
-        <header class="h-12 shrink-0 flex items-center gap-3 px-6 border-b border-line bg-bg">
+        <header class="h-12 shrink-0 flex items-center gap-2 px-6 border-b border-line bg-bg">
             <button type="button" class="flex items-center gap-2 h-8 w-[340px] max-w-full px-2.5 rounded-md border border-line bg-panel text-fg-3 text-[13px] hover:border-line-strong">
                 <x-icon name="search" :size="15" /><span>Search tasks, projects, events</span><span class="ml-auto badge">Ctrl K</span>
             </button>
+            <a href="{{ url('/trash') }}" aria-current="{{ $cur('trash') }}"
+               class="btn btn-quiet btn-icon {{ $active === 'trash' ? 'bg-hover text-fg' : '' }}"
+               aria-label="Trash" title="Trash: what you deleted in the last 30 days">
+                <x-icon name="trash-2" :size="18" />
+            </a>
             <div class="ml-auto flex items-center gap-1" role="toolbar" aria-label="Quick actions">
                 @include('planner.partials.now-bar')
                 @include('calendars.partials.top-bar')

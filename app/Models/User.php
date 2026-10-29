@@ -74,7 +74,6 @@ class User extends Authenticatable
             'daily_digest' => 'boolean',
             'daily_digest_sent_on' => 'date',
             'inbox_digest_sent_at' => 'datetime',
-            'onboarded_at' => 'datetime',
         ];
     }
 

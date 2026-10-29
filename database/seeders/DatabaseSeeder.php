@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $make = fn (string $name, string $email, array $extra = []) => User::factory()->create(
-            ['name' => $name, 'email' => $email, 'onboarded_at' => now()] + $extra
+            ['name' => $name, 'email' => $email] + $extra
         );
         $make('Kairo Admin', 'admin@kairo.test', ['role' => 'admin']);
         $owner = $make('Lan Nguyen', 'owner@kairo.test');

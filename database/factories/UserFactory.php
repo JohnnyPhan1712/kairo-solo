@@ -30,7 +30,6 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
-            'onboarded_at' => now(), // người dùng đã qua hướng dẫn lần đầu; test UC36 đặt null
         ];
     }
 
