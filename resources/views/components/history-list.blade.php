@@ -9,6 +9,7 @@
 <div x-data="{ state: 'idle', open: null, ask: null, why: null, timer: null,
         load() {
             this.state = 'loading'; this.open = this.ask = this.why = null; clearTimeout(this.timer);
+            if (window.taskSync) return window.taskSync.history(t).then(() => this.state = 'ready', () => this.state = 'error');
             const mode = (this.$store.mockup || {}).load || 'ok';
             if (mode !== 'slow') this.timer = setTimeout(() => this.state = mode === 'fail' ? 'error' : 'ready', 450);
         },
@@ -18,10 +19,10 @@
             if (this.$store.tasks.histLater(t, r)) return this.ask = r.id;
             this.restore(r);
         },
-        restore(r) {
+        async restore(r) {
             const s = this.$store.tasks;
-            s.restore(t, r);
             this.ask = null;
+            try { await s.restore(t, r) } catch (e) { return this.$dispatch('app-toast', { kind: 'error', text: e.message }) }
             this.$dispatch('app-toast', r.key === 'description' ? 'Description restored to the earlier version' : s.histLabel(r.key) + ' restored to ' + s.histValue(r.key, r.old));
             this.$nextTick(() => this.$root.querySelector('li')?.scrollIntoView({ block: 'nearest' }));
         } }"

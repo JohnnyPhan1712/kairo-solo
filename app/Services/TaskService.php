@@ -67,6 +67,13 @@ class TaskService
     {
         return DB::transaction(function () use ($task, $user, $data) {
             $task->fill(array_intersect_key($data, array_flip(['title', 'description'])));
+            // BR42: position chung của dự án (Biên tập trở lên, đã qua Policy); my_position riêng của người phụ trách
+            if (array_key_exists('position', $data) && $task->project_id) {
+                $task->position = $data['position'];
+            }
+            if (array_key_exists('my_position', $data) && $task->assignee_id === $user->id) {
+                $task->my_position = $data['my_position'];
+            }
 
             if (array_key_exists('project_id', $data) && $data['project_id'] != $task->project_id) {
                 $this->move($task, $user, $data['project_id']);
@@ -384,6 +391,10 @@ class TaskService
             ])->all(),
             'completed_at' => $task->completed_at?->toIso8601String(),
             'created_at' => $task->created_at?->toIso8601String(),
+            'updated_at' => $task->updated_at?->toIso8601String(),
+            'position' => $task->position,
+            'my_position' => $task->assignee_id === $viewer->id ? $task->my_position : null,
+            'assigned_at' => $task->isPending() ? $this->assignerLog($task)?->created_at->toIso8601String() : null,
             'can' => [
                 'update' => $viewer->can('update', $task),
                 'delete' => $viewer->can('delete', $task),
@@ -395,8 +406,13 @@ class TaskService
     /** BR03: người giao là người đặt người phụ trách gần nhất (theo audit_logs). */
     private function assigner(Task $task): ?User
     {
+        return $this->assignerLog($task)?->user;
+    }
+
+    private function assignerLog(Task $task): ?AuditLog
+    {
         return AuditLog::where(['auditable_type' => 'task', 'auditable_id' => $task->id])
-            ->whereNotNull('new_values->assignee_id')->latest('id')->first()?->user;
+            ->whereNotNull('new_values->assignee_id')->latest('id')->first();
     }
 
     // ---------- Tiện ích ----------

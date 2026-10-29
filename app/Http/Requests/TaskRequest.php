@@ -22,6 +22,9 @@ class TaskRequest extends FormRequest
             'due' => ['sometimes', 'nullable', 'regex:/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/', 'date'],
             'start_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'field_values' => ['sometimes', 'array'],
+            // BR42: thứ tự trong dự án, trong My tasks
+            'position' => ['sometimes', 'numeric'],
+            'my_position' => ['sometimes', 'numeric'],
         ];
     }
 }

@@ -116,8 +116,10 @@ const pageView = (page) => ({ ...newView('page'), config: { ...newConfig(), page
 
 // The mockup has no backend, so tabs live in localStorage. My tasks keeps every change; a project only what
 // "Save view" saved (its other changes stay in the page until then).
+// The real app (window.taskSync, modules/organize.js) keeps tabs on the server: window.taskState.views holds them.
 const viewsKey = (scope) => 'kairo.views.v1.' + scope;
 const loadViews = (scope) => {
+    if (window.taskState?.views) return window.taskState.views[scope] || null;
     try {
         return JSON.parse(localStorage.getItem(viewsKey(scope)));
     } catch {
@@ -125,6 +127,7 @@ const loadViews = (scope) => {
     }
 };
 const saveViews = (scope, data) => {
+    if (window.taskSync) return window.taskSync.saveViews(scope, data);
     try {
         localStorage.setItem(viewsKey(scope), JSON.stringify(data));
     } catch {}
@@ -328,17 +331,20 @@ export default function register(Alpine) {
         // updated, completed, reopened or restored; key is title, description, start, due, assignee or a field id.
         history: cfg.history || {},
         histOf(t) {
+            if (window.taskSync) return this.history[t.id] || []; // the real app fills it from GET /tasks/{task}/history
             return (this.history[t.id] ||= [
                 ...(t.completedAt ? [{ id: 'hd' + t.id, by: t.assignee, at: t.completedAt, action: 'completed' }] : []),
                 { id: 'hc' + t.id, by: t.createdBy, at: t.createdAt, action: 'created' },
             ]);
         },
         histLabel(key) {
-            return { title: 'Title', description: 'Description', start: 'Start date', due: 'Due date', assignee: 'Assignee' }[key] || (this.field(key) || {}).name || 'A field';
+            return { title: 'Title', description: 'Description', start: 'Start date', due: 'Due date', assignee: 'Assignee', project: 'Project', milestone: 'Milestone' }[key] || (this.field(key) || {}).name || 'A field';
         },
         histValue(key, v) {
             if (v === '' || v == null || (Array.isArray(v) && !v.length)) return { start: 'No start date', due: 'No due date', assignee: 'Unassigned' }[key] || 'Empty';
             if (key === 'start' || key === 'due') return this.fmtDue(v);
+            if (key === 'project') return this.pname(v);
+            if (key === 'milestone') return v ? 'Milestone' : 'Task';
             const f = this.field(key);
             if (f && f.options && f.options.length) return this.options(f, [].concat(v)).map((o) => o.name).join(', ') || 'A deleted option';
             return String(v);
@@ -380,6 +386,7 @@ export default function register(Alpine) {
         },
         // Sets the old value back and logs it as a new row; no row is ever removed (BR37).
         restore(t, row) {
+            if (window.taskSync) return window.taskSync.restore(t, row); // POST /audit-logs/{log}/restore (a promise)
             const was = clone(this.histNow(t, row.key) ?? '');
             const v = clone(row.old ?? '');
             if (row.key === 'assignee') this.setAssignee(t, v);
@@ -537,10 +544,12 @@ export default function register(Alpine) {
             const at = this.items.indexOf(t), waiting = this.items.filter((o) => o.blockedBy.includes(t.id));
             this.items = this.items.filter((x) => x.id !== t.id);
             waiting.forEach((o) => (o.blockedBy = o.blockedBy.filter((id) => id !== t.id)));
-            return () => {
+            const back = () => {
                 this.items.splice(at, 0, t);
                 waiting.forEach((o) => o.blockedBy.push(t.id));
             };
+            // The real app deletes on the server and its Undo calls POST /undo/{batch} before putting it back
+            return window.taskSync ? window.taskSync.remove(t, back) : back;
         },
         toggleDone(t) {
             const log = this.histOf(t); // before the change, or the made-up history would already hold it

@@ -81,8 +81,8 @@ return new class extends Migration
             $table->date('start_date')->nullable();
             $table->dateTime('due_at')->nullable();
             $table->boolean('is_milestone')->default(false);
-            $table->integer('position')->nullable();
-            $table->integer('my_position')->nullable();
+            $table->double('position')->nullable(); // BR42: kéo thả đặt giữa hai việc nên cần số lẻ
+            $table->double('my_position')->nullable();
             $table->string('source', 10)->default('manual');
             $table->string('source_ref')->nullable();
             $table->json('field_values')->nullable();

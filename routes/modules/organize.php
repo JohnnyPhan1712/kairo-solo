@@ -1,13 +1,16 @@
 <?php
 
 // Module Tổ chức việc (UC11–UC14). Phụ trách: Chiến.
-// Đường dẫn của module (bảng 2.5, chương 2):
+// Đường dẫn của module (bảng 2.16, chương 2):
 //   GET          /my-tasks?view={view}
-//   POST, PATCH, DELETE  /views, /views/{view}
+//   PUT          /views                  (lưu cả danh sách tab của một nơi, xem ViewController)
 //   POST, PATCH, DELETE  /fields, /fields/{field}
 
+use App\Http\Controllers\MyTasksController;
+use App\Http\Controllers\ViewController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
-    //
+    Route::get('/my-tasks', [MyTasksController::class, 'index'])->name('my-tasks');
+    Route::put('/views', [ViewController::class, 'sync']);
 });
