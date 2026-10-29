@@ -22,13 +22,9 @@ class CommentPolicy
         return (bool) $task->project?->isEditableBy($user);
     }
 
+    /** Sửa và xóa cùng một luật. */
     public function update(User $user, Comment $comment): bool
     {
         return $comment->author_id === $user->id && (bool) $comment->auditContainer()?->project?->isEditableBy($user);
-    }
-
-    public function delete(User $user, Comment $comment): bool
-    {
-        return $this->update($user, $comment);
     }
 }

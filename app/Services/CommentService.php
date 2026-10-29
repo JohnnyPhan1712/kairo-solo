@@ -52,7 +52,7 @@ class CommentService
     /** Message của dự án, bài mới nhất (message hoặc trả lời) trước. */
     public function messages(Project $project): array
     {
-        return $project->messages()->with(['author:id,name', 'comments' => fn ($q) => $q->with('author:id,name')->orderBy('id')])
+        return $project->messages()->with(['author:id,name', 'comments.author:id,name'])
             ->latest('last_activity_at')->latest('id')->get()->map($this->presentMessage(...))->all();
     }
 

@@ -50,7 +50,7 @@ class CommentController extends Controller
 
     public function destroy(Comment $comment)
     {
-        $this->authorize('delete', $comment);
+        $this->authorize('update', $comment);
 
         return response()->json(['batch_id' => $this->comments->delete($comment)]);
     }

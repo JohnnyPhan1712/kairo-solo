@@ -41,15 +41,13 @@ export default function register(Alpine) {
     });
     // Bình luận nạp riêng khi mở panel (taskSync.comments), nên toStore không ghi đè t.comments
     state.tasks = state.tasks.map((j) => ({ ...toStore(j), comments: [] }));
-    const toComment = (j) => ({
-        id: j.id, by: label(j.author), at: local(j.created_at), body: j.body, edited: j.edited,
-        mentions: j.mentions.map((id) => state.people[id]).filter(Boolean),
-    });
+    // mentions không lấy từ máy chủ: store tính lại bằng mentionsIn mỗi lần thêm, sửa rồi mới gửi (commentBody)
+    const toComment = (j) => ({ id: j.id, by: label(j.author), at: local(j.created_at), body: j.body, edited: j.edited });
     const commentBody = (c) => ({ body: c.body, mentions: c.mentions.map((n) => idOf[n]).filter(Boolean) });
-    // Message của tab Messages (UC19) ở dạng store: { id, project, by, at, title, body, mentions, replies }
+    // Message của tab Messages (UC19) ở dạng store: { id, project, by, at, title, body, replies }
     const toMessage = (j) => ({
         id: j.id, project: String(j.project_id), by: label(j.author), at: local(j.created_at), title: j.title, body: j.body,
-        mentions: j.mentions.map((id) => state.people[id]).filter(Boolean), replies: j.replies.map(toComment),
+        replies: j.replies.map(toComment),
     });
     state.messages = state.messages.map(toMessage);
 
@@ -210,6 +208,10 @@ export default function register(Alpine) {
         if (queue.size || fieldsDirty()) timer = setTimeout(flush, 300);
     }
 
+    // Bình luận, message đã hiện ngay; máy chủ từ chối thì gỡ đi
+    const post = (list, item, url, body, to) =>
+        api('POST', url, body).then((j) => Object.assign(item, to(j)), (e) => (list.splice(list.indexOf(item), 1), fail(e)));
+
     let saveTimer;
     window.taskSync = {
         // UC12: lưu cả danh sách tab (My tasks mỗi khi đổi; dự án khi Save view)
@@ -236,19 +238,8 @@ export default function register(Alpine) {
             const rows = await api('GET', `/tasks/${id}/comments`).catch(() => []);
             if (t.id === id) t.comments = rows.map(toComment);
         },
-        // Bình luận đã hiện ngay; máy chủ từ chối thì gỡ đi
-        addComment(list, c, url) {
-            api('POST', url, commentBody(c)).then((j) => Object.assign(c, toComment(j)), (e) => {
-                list.splice(list.indexOf(c), 1);
-                fail(e);
-            });
-        },
-        addMessage(list, m) {
-            api('POST', `/projects/${m.project}/messages`, { title: m.title, ...commentBody(m) }).then((j) => Object.assign(m, toMessage(j)), (e) => {
-                list.splice(list.indexOf(m), 1);
-                fail(e);
-            });
-        },
+        addComment: (list, c, url) => post(list, c, url, commentBody(c), toComment),
+        addMessage: (list, m) => post(list, m, `/projects/${m.project}/messages`, { title: m.title, ...commentBody(m) }, toMessage),
         editComment(c) {
             api('PATCH', `/comments/${c.id}`, commentBody(c)).then((j) => Object.assign(c, toComment(j)), fail);
         },
