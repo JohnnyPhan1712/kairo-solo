@@ -125,6 +125,8 @@
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="$store.stars.toggle('{{ $p['code'] }}'); $dispatch('app-toast', $store.stars.has('{{ $p['code'] }}') ? '{{ $p['name'] }} is now in your sidebar' : '{{ $p['name'] }} removed from your sidebar')"
                                         :aria-pressed="$store.stars.has('{{ $p['code'] }}')" :aria-label="($store.stars.has('{{ $p['code'] }}') ? 'Unstar ' : 'Star ') + '{{ $p['name'] }}'" :title="$store.stars.has('{{ $p['code'] }}') ? 'Starred: shown in the sidebar' : 'Star to show in the sidebar'"
                                         :class="$store.stars.has('{{ $p['code'] }}') ? 'text-warn' : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100'"><x-icon name="star" :size="16" x-bind:class="$store.stars.has('{{ $p['code'] }}') && 'fill-current'" /></button>
+                            @else
+                                <span class="btn btn-icon btn-sm invisible" aria-hidden="true"></span>
                             @endunless
                             <button type="button" class="btn btn-quiet btn-icon btn-sm" aria-label="Project options"><x-icon name="ellipsis" :size="16" /></button></td>
                     </tr>

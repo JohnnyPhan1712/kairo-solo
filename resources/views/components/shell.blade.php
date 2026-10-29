@@ -48,7 +48,6 @@
                 <li><a class="nav-item" href="{{ $nav('my-tasks') }}" aria-current="{{ $cur('my-tasks') }}" title="My tasks"><x-icon name="list-checks" :size="17" /><span class="nav-label">My tasks</span></a></li>
                 <li><a class="nav-item" href="{{ $nav('schedule') }}" aria-current="{{ $cur('schedule') }}" title="Schedule"><x-icon name="calendar-days" :size="17" /><span class="nav-label">Schedule</span></a></li>
                 <li><a class="nav-item" href="{{ $nav('projects') }}" aria-current="{{ $cur('projects') }}" title="Projects"><x-icon name="folder-kanban" :size="17" /><span class="nav-label">Projects</span></a></li>
-                <li><a class="nav-item" href="{{ $nav('trash') }}" aria-current="{{ $cur('trash') }}" title="Trash: what you deleted in the last 30 days"><x-icon name="trash-2" :size="17" /><span class="nav-label">Trash</span></a></li>
             </ul>
 
             {{-- Only starred projects show here; star them in Projects. The collapsed state is remembered across pages. --}}
@@ -74,6 +73,11 @@
                 </ul>
             </div>
         </nav>
+
+        {{-- Trash sits at the bottom like Notion: it is a place you rarely visit, not a daily destination. --}}
+        <div class="px-2 pb-2">
+            <li><a class="nav-item" href="{{ $nav('trash') }}" aria-current="{{ $cur('trash') }}" title="Trash: what you deleted in the last 30 days"><x-icon name="trash-2" :size="17" /><span class="nav-label">Trash</span></a></li>
+        </div>
 
         {{-- Account menu like Asana's: the avatar opens Profile, Settings and Log out. --}}
         <x-popover class="border-t border-line p-2" panel-class="w-64 p-1">
