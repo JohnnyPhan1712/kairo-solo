@@ -42,10 +42,12 @@ else
 end
 
 activate SVC
-SVC -> DB_S: Lấy nguồn
+SVC -> DB_S: Lấy nguồn kèm chủ nguồn
 activate DB_S
 DB_S -->> SVC: Trả về nguồn
 deactivate DB_S
+
+SVC -> SVC: Nguồn đã xóa hoặc chủ nguồn bị khóa thì dừng, không tải (tiền điều kiện)
 
 SVC -> SVC: Giải mã link; chỉ nhận http, https, chặn địa chỉ nội bộ (NFR04)
 

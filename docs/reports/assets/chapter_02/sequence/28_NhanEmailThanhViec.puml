@@ -54,26 +54,26 @@ else
         autonumber stop
         MAIL -[hidden]-> DB_A
         autonumber resume "<b>##."
-        SVC -> DB_IE: Kiểm tra cặp (người dùng, Message-ID) đã xử lý chưa
+        SVC -> DB_IE: Mở giao dịch, ghi bản ghi email (khóa duy nhất người dùng, Message-ID) trước để chống trùng
         activate SVC
         activate DB_IE
-        DB_IE -->> SVC: Trả về kết quả
+        DB_IE -->> SVC: Trả về ghi được, hoặc trùng khóa
         deactivate DB_IE
         deactivate SVC
 
         group alt Chống trùng (BR26)
-            note over of MAIL: [Message-ID đã xử lý]
+            note over of MAIL: [Trùng khóa: Message-ID đã xử lý, kể cả lần gọi lại cùng lúc]
             autonumber stop
             MAIL -[hidden]-> DB_A
             autonumber resume "<b>##."
-            SVC -->> CTRL: Bỏ qua (idempotent, NFR08)
+            SVC -->> CTRL: Hoàn tác giao dịch, bỏ qua (idempotent, NFR08)
             CTRL -->> MAIL: Trả 200
         else
             note over of MAIL: [Email mới]
             autonumber stop
             MAIL -[hidden]-> DB_A
             autonumber resume "<b>##."
-            SVC -> DB_T: Tạo việc inbox (source = email): tiêu đề → tên (rỗng thì "Không có tiêu đề"), nội dung → mô tả
+            SVC -> DB_T: Tạo việc inbox (source = email): tiêu đề bỏ Re:, Fw:, Fwd: → tên (rỗng thì "No subject"), nội dung → mô tả
             activate SVC
             activate DB_T
             DB_T -->> SVC: Trả về việc
@@ -101,10 +101,7 @@ else
                 end
             end
 
-            SVC -> DB_IE: Ghi bản ghi email để chống trùng
-            activate DB_IE
-            DB_IE -->> SVC: Xác nhận
-            deactivate DB_IE
+            SVC -> SVC: Kết thúc giao dịch
 
             SVC -->> CTRL: Trả về đã tạo việc
             deactivate SVC

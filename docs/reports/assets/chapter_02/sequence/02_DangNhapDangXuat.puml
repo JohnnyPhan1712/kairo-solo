@@ -102,7 +102,7 @@ else
         activate CTRL
         CTRL -> CTRL: Tạo lại session (chống session fixation)
 
-        CTRL -->> UI: Chuyển hướng tới trang định vào, mặc định Schedule
+        CTRL -->> UI: Chuyển hướng tới trang định vào, mặc định Schedule; onboarded_at rỗng thì mở hướng dẫn lần đầu (UC36)
         deactivate CTRL
     end
 end

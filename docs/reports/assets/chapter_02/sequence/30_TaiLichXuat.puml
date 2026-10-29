@@ -38,17 +38,17 @@ else
     activate CTRL
     activate SVC
 
-    SVC -> DB_TB: Lấy khối giờ kèm tên việc
+    SVC -> DB_TB: Lấy khối giờ của người dùng kèm tên việc, bỏ khối của việc trong Trash
     activate DB_TB
     DB_TB -->> SVC: Trả về khối giờ
     deactivate DB_TB
 
-    SVC -> DB_T: Lấy việc chưa done có hạn
+    SVC -> DB_T: Lấy việc todo có hạn mà người dùng phụ trách, chưa xóa mềm
     activate DB_T
     DB_T -->> SVC: Trả về việc
     deactivate DB_T
 
-    SVC -> SVC: Mỗi khối giờ là một sự kiện; mỗi hạn là một sự kiện ngắn; không gồm sự kiện nhập từ ngoài, việc đã xong, mô tả, tệp (BR27)
+    SVC -> SVC: Mỗi khối giờ là một sự kiện; mỗi hạn là một sự kiện ngắn; không gồm việc ở inbox (kể cả Pending), việc đã xong, việc trong Trash, sự kiện nhập từ ngoài, mô tả, tệp (BR27)
 
     SVC -->> CTRL: Trả về nội dung iCalendar
     deactivate SVC

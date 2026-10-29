@@ -29,6 +29,8 @@ group alt Nơi thả việc
     deactivate UI
     activate TC
 
+    TC -> TC: Kiểm tra quyền sửa việc (TaskPolicy)
+
     TC -> DB_T: Cập nhật hạn, không tạo khối (US18)
     activate DB_T
     DB_T -->> TC: Trả về kết quả
@@ -60,7 +62,7 @@ else
         autonumber stop
         ND -[hidden]-> DB_WH
         autonumber resume "<b>##."
-        ND -> UI: Bấm "Xếp vào ô trống đầu tiên" ở dòng Waiting
+        ND -> UI: Bấm "Put in first free slot" ở dòng Waiting
         activate UI
 
         UI -> CTRL: Yêu cầu tạo khối ở ô trống đầu tiên (POST /time-blocks)
@@ -117,7 +119,7 @@ else
     deactivate CTRL
 
     group alt Kiểm tra
-        note over of ND: [Việc đã done, là mốc, giờ không hợp lệ hoặc không đủ quyền]
+        note over of ND: [Việc không ở todo (done, inbox, Pending), là mốc, giờ không hợp lệ hoặc không đủ quyền]
         autonumber stop
         ND -[hidden]-> DB_WH
         autonumber resume "<b>##."

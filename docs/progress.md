@@ -4,7 +4,7 @@ Cập nhật lần cuối: 2026-10-29
 
 ## Đang làm
 - [x] Giai đoạn 3 bước 3 (mockup 19 màn) và bước 4 (rà soát thiết kế, 37 lỗi đã sửa hết)
-- [ ] Còn của giai đoạn 3: đối chiếu từng bước 6 sequence chưa rà (02, 23, 26, 27, 28, 30) với đặc tả UC; xong thì sang giai đoạn 4 (code)
+- [x] Đối chiếu 6 sequence còn lại (02, 23, 26, 27, 28, 30) với đặc tả UC: 9 chỗ lệch đã sửa. Giai đoạn 3 xong; kế tiếp giai đoạn 4 (code)
 - Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
@@ -14,11 +14,11 @@ Cập nhật lần cuối: 2026-10-29
 - [ ] Các file `.md` phần đầu và chương 4–6 mới là khung (`[...]`), điền dần theo giai đoạn
 
 ## Việc tiếp theo
-1. Đối chiếu 6 sequence còn lại với đặc tả UC
-2. Giai đoạn 4: code (đọc `notes/ke-hoach-tong-the.md` giai đoạn 4)
+1. Giai đoạn 4: code (đọc `notes/ke-hoach-tong-the.md` giai đoạn 4)
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-29: đối chiếu 6 sequence còn lại: sửa BR17 (khối giờ chỉ cho việc `todo`), BR26/UC28/sequence 28 ("No subject", bỏ Re:/Fw:, chống trùng ghi trước trong giao dịch), BR27/FR31/UC30/sequence 30 (lịch xuất chỉ việc `todo` mình phụ trách, bỏ Trash), UC02/sequence 02 (mở Getting started), UC26/sequence 26 (nguồn đã xóa, chủ bị khóa), UC23/sequence 23 (kiểm tra quyền ở hàng Due, tên nút "Put in first free slot"); xuất lại 5 PNG
 - 2026-10-29: bước 4 rà soát thiết kế (`kairo-design-reviewer`): 37 lỗi (Nặng 2, Vừa 10, Nhẹ 25), bạn duyệt hết, đã sửa: xóa mục Inbox không hỏi xác nhận (UC09, UC10, FR08, US04, sequence 10), Undo import từ Activity là ngoại lệ BR37, ma trận quyền Trash/Activity, BR34/UC37/US31 theo Export 3 tùy chọn, US32/UC38/sequence 38 theo hộp Import, `batch_id`, bỏ Pause/Resume và email tổng hợp ở 2.6.2, Hình 2.6 sitemap và Hình 2.5 trạng thái vẽ lại (mermaid-cli dùng Edge), README thêm module UC36–UC44, ERD (`views.type`, `projects.name` 100, note BR32); mockup: focus và Tab trong hộp Import/Export, History của Page có tải/lỗi/rỗng + Esc, Trash có mục Inbox, onboarding có mẫu bước đã xong và hết ô trống, trang mục lục mockup có US30–US38
 - 2026-10-29: ghi 5 điểm tự quyết của mockup vào BR06, FR37, UC15, UC36, UC37, UC41, decision.md; bổ sung Bảng 2.16 (14 route mới: History, Restore, Undo, Trash, Activity, Contribution export, lời mời, Import, Export, onboarding, page editing, lọc audit log) và Bảng 2.17 (Trash, panel Activity, hộp Import/Export CSV, New project, Getting started, History của Page, trang nhận lời mời); `/projects/{project}/members` bỏ POST (mời đi qua `/invitations`)
 - 2026-10-28: sửa mockup theo góp ý: Trash một trang của mỗi người trên sidebar; Activity thành panel (lọc người, Restore cho Chủ dự án); Import (hộp thoại hai cột) và Export (3 tùy chỉnh) trong Options; Timeline kéo đổi thứ tự; Viewer không nhận việc qua Import; đã sửa BR11, BR33, BR38, US10, US36, US37, FR37, FR38, FR43, FR44, UC12, UC37, UC38, UC42, UC43, decision.md

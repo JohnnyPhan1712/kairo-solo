@@ -44,7 +44,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng chính (đăng nhập):**
   1. Khách nhập email, mật khẩu, tùy chọn Remember me.
   2. Hệ thống đối chiếu mật khẩu băm và kiểm tra tài khoản không bị khóa (BR31).
-  3. Hệ thống tạo lại session (chống session fixation) và mở trang Khách định vào, mặc định là Schedule.
+  3. Hệ thống tạo lại session (chống session fixation) và mở trang Khách định vào, mặc định là Schedule; `onboarded_at` rỗng thì mở hướng dẫn lần đầu trên Schedule (UC36).
 - **Luồng chính (đăng xuất):**
   1. Người dùng chọn Log out ở menu avatar.
   2. Hệ thống hủy session, tạo lại CSRF token và về trang đăng nhập (NFR01).
@@ -70,7 +70,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Ngoại lệ:**
   - 4a. Giờ kết thúc không sau giờ bắt đầu, hoặc không theo bước 15 phút: báo lỗi ở ngày đó.
   - 4b. Mật khẩu cũ sai khi đổi mật khẩu: báo lỗi, không đổi gì.
-- **Hậu điều kiện:** Giờ "có sẵn" (BR20), "Xếp vào ô trống đầu tiên" (FR25), giờ gửi email (BR28, BR29) tính theo giờ làm việc mới; thời gian hiển thị theo múi giờ mới (NFR06).
+- **Hậu điều kiện:** Giờ "có sẵn" (BR20), "Put in first free slot" (FR25), giờ gửi email (BR28, BR29) tính theo giờ làm việc mới; thời gian hiển thị theo múi giờ mới (NFR06).
 - **Liên quan:** US20; FR02; BR20, BR28, BR29. **Màn hình:** Cài đặt (tab hồ sơ và giờ làm việc).
 
 ### UC36. Làm hướng dẫn lần đầu ba bước
@@ -553,7 +553,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 
 - **Tác nhân:** Người dùng.
 - **Mô tả:** Kéo một việc vào lưới giờ để tạo khối giờ làm việc đó (time-blocking).
-- **Tiền điều kiện:** Việc tồn tại, chưa `done`, không phải mốc; người dùng có quyền sửa việc.
+- **Tiền điều kiện:** Việc tồn tại, ở `todo` (không phải `inbox` hay Pending, chưa `done`), không phải mốc; người dùng có quyền sửa việc.
 - **Luồng chính:**
   1. Người dùng kéo việc từ Waiting thả vào một ô của lưới giờ.
   2. Máy chủ kiểm tra quyền, việc chưa `done`, giờ kết thúc sau giờ bắt đầu (BR17).
@@ -561,13 +561,13 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   4. Hệ thống trả về khối kèm cảnh báo nếu chồng sự kiện bận hoặc khối khác (BR18), hoặc kết thúc sau hạn (BR19); khối vẫn được lưu.
   5. Việc chuyển sang nhóm Scheduled của Waiting; "đã xếp" cập nhật (BR20).
 - **Luồng thay thế:**
-  - 1a. Không dùng chuột: bấm "Xếp vào ô trống đầu tiên" ở dòng Waiting; hệ thống tìm ô trống 60 phút đầu tiên theo BR17 (từ bây giờ, trong giờ làm việc, không chồng sự kiện hay khối khác, tối đa 14 ngày tới).
+  - 1a. Không dùng chuột: bấm "Put in first free slot" ở dòng Waiting; hệ thống tìm ô trống 60 phút đầu tiên theo BR17 (từ bây giờ, trong giờ làm việc, không chồng sự kiện hay khối khác, tối đa 14 ngày tới).
   - 1b. Kéo chip ở hàng Due vào lưới: tạo khối như trên, chip ở lại ngày cũ; chip của mốc không tạo khối (BR07).
   - 1c. Thả việc từ Waiting vào hàng Due: đặt hạn là ngày đó, không tạo khối (US18).
   - 1d. Việc đã có khối: thêm một khối nữa (một việc nhiều khối, BR17).
 - **Ngoại lệ:**
-  - 2a. Việc đã `done`, giờ không hợp lệ, không đủ quyền: từ chối, khối bị trả về chỗ cũ, báo lỗi.
-  - 1e. Không còn ô trống trong 14 ngày tới (nút "Xếp vào ô trống đầu tiên"): báo không tìm được ô, gợi ý kéo tay (BR17).
+  - 2a. Việc không ở `todo` (đã `done`, còn ở `inbox` hoặc Pending), là mốc, giờ không hợp lệ, không đủ quyền: từ chối, khối bị trả về chỗ cũ, báo lỗi.
+  - 1e. Không còn ô trống trong 14 ngày tới (nút "Put in first free slot"): báo không tìm được ô, gợi ý kéo tay (BR17).
 - **Hậu điều kiện:** Việc có thêm một khối giờ.
 - **Liên quan:** US18, US19; FR24, FR25, FR26; BR07, BR17, BR18, BR19, BR20. **Màn hình:** Schedule.
 
@@ -630,7 +630,8 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   7. Hệ thống ghi lần đồng bộ cuối, xóa lỗi cũ.
 - **Ngoại lệ:**
   - 2a–3a. Tải lỗi, quá thời gian, quá lớn, không phải iCalendar, phân tích lỗi: giữ nguyên sự kiện cũ, chỉ ghi `last_error` kèm tên máy chủ, không ghi link vào log (BR24, NFR05, NFR08); ngăn Lịch hiện lỗi.
-  - 5a. Lỗi giữa giao dịch: hoàn tác cả giao dịch, giữ dữ liệu cũ.
+  - 5a. Lỗi giữa giao dịch: hoàn tác cả giao dịch, giữ dữ liệu cũ, ghi `last_error`.
+  - 1a. Nguồn đã bị xóa hoặc chủ nguồn bị khóa khi tới lượt: bỏ qua, không tải.
 - **Hậu điều kiện:** Sự kiện khớp nguồn trong khoảng đồng bộ; sự kiện mới tương lai có việc trong Inbox.
 - **Liên quan:** US23; FR28, FR29; BR24, BR25; NFR04–NFR06, NFR08. **Màn hình:** Thanh trên (ngăn Lịch), Cài đặt (Nguồn lịch).
 
@@ -663,13 +664,13 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   2. Hệ thống xác thực chữ ký và độ mới của `timestamp`, từ chối `token` đã dùng (NFR05).
   3. Hệ thống tìm người dùng theo token trong địa chỉ nhận.
   4. Hệ thống kiểm tra cặp (người dùng, Message-ID) chưa xử lý (BR26).
-  5. Hệ thống tạo việc `inbox`: tiêu đề → tên (rỗng thì "Không có tiêu đề"), nội dung → mô tả, lưu tệp hợp lệ thành tệp của việc.
-  6. Hệ thống ghi bản ghi email để chống trùng.
+  5. Trong một giao dịch, hệ thống ghi bản ghi email (khóa duy nhất người dùng, Message-ID) trước để chống trùng, rồi tạo việc `inbox`: tiêu đề bỏ tiền tố Re:, Fw:, Fwd: → tên (rỗng thì "No subject"), nội dung → mô tả, lưu tệp hợp lệ thành tệp của việc.
+  6. Hệ thống kết thúc giao dịch.
   7. Hệ thống trả 200.
 - **Ngoại lệ:**
-  - 2a. Sai chữ ký hoặc `timestamp` quá cũ: trả 401.
+  - 2a. Sai chữ ký, `timestamp` quá cũ hoặc `token` đã dùng: trả 401.
   - 3a. Địa chỉ lạ, tài khoản bị khóa: bỏ qua, trả 200 (BR26, BR31).
-  - 4a. Message-ID đã xử lý: bỏ qua, trả 200 (idempotent, NFR08).
+  - 4a. Message-ID đã xử lý (kể cả khi hai lần gọi tới cùng lúc: lần sau vướng khóa duy nhất ở bước 5): bỏ qua, trả 200 (idempotent, NFR08).
   - 5a. Tệp sai loại hoặc quá lớn: bỏ tệp đó, vẫn tạo việc.
 - **Hậu điều kiện:** Một việc mới trong Inbox của người dùng.
 - **Liên quan:** US25; FR30; BR26, BR31; NFR05, NFR08. **Màn hình:** Inbox (kết quả).
@@ -696,7 +697,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng chính:**
   1. Ứng dụng lịch gửi `GET /calendar/{token}.ics` (không dùng session).
   2. Hệ thống tìm người dùng theo token.
-  3. Hệ thống dựng tệp iCalendar gồm mỗi khối giờ là một sự kiện (tiêu đề là tên việc) và mỗi việc chưa `done` có hạn là một sự kiện ngắn tại thời điểm hạn; không gồm sự kiện nhập từ ngoài, việc đã xong, mô tả, tệp (BR27).
+  3. Hệ thống dựng tệp iCalendar gồm mỗi khối giờ là một sự kiện (tiêu đề là tên việc) và mỗi việc `todo` có hạn mà người dùng phụ trách là một sự kiện ngắn tại thời điểm hạn; không gồm việc ở `inbox` (kể cả Pending), việc đã xong, việc trong Trash và khối giờ của nó, sự kiện nhập từ ngoài, mô tả, tệp (BR27).
   4. Hệ thống trả tệp với kiểu `text/calendar`.
 - **Ngoại lệ:**
   - 2a. Token không tồn tại (đã tạo lại) hoặc tài khoản bị khóa: trả 404.
@@ -903,7 +904,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 | # | Chỗ thiếu | Đề xuất | UC |
 |---|---|---|---|
 | 1 | Gỡ thành viên thì việc đang giao cho họ ra sao | Việc bỏ người phụ trách (về chưa giao, vẫn ở dự án), khối giờ chưa bắt đầu của họ bị xóa; bình luận giữ nguyên; Contribution ghi Former member | UC16, UC44 |
-| 2 | "Xếp vào ô trống đầu tiên" tìm xa tới đâu | Tối đa 14 ngày tới; không có ô thì báo, gợi ý kéo tay | UC23, UC24 |
+| 2 | "Put in first free slot" tìm xa tới đâu | Tối đa 14 ngày tới; không có ô thì báo, gợi ý kéo tay | UC23, UC24 |
 | 3 | Quản trị viên tự khóa mình | Không cho tự khóa, không khóa quản trị viên cuối cùng | UC34 |
 | 4 | Ctrl+Z để Undo trùng phím hoàn tác khi đang gõ | Chỉ nhận Ctrl+Z khi con trỏ không ở ô nhập liệu | UC40 |
 
