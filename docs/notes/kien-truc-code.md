@@ -1,6 +1,6 @@
 # Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
 
-Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (87/87 đạt lúc viết)
+Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (91/91 đạt lúc viết)
 
 ## 1. Cách trang thật dùng lại mockup
 
@@ -10,6 +10,7 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
   - `resources/js/modules/organize.js`: đổi việc sang dạng store (`toStore`), rồi `Alpine.effect` so từng việc và từng field với bản đã lưu; khác thì gọi route (tạo, PATCH, status, dependencies, việc con, fields), sau đó lấy lại bản của máy chủ. Mockup sửa thẳng `t.title`... nên không phải sửa template.
   - Trong `tasks.js` có móc chỉ bật khi có `window.taskSync`: `loadViews/saveViews` (tab lưu bằng `PUT /views`), `remove()` (xóa + Undo qua `/undo/{batch}`), `histOf/restore` (History thật), `canTalk` (dự án lưu trữ chỉ đọc). Mockup vẫn chạy như cũ.
   - Người được nhận diện bằng **nhãn** (`state.people`: id → tên, trùng tên thì thêm email). Field gửi xuống với **id dạng chuỗi**. Id tạm (`seq` 5000+, `s5001`, `f5001`) đổi sang id thật sau khi tạo (`remap`).
+- **Schedule cũng dùng lại mockup**: `mockup/_planner` nhận `$cfg`, `$waiting`, `$calendars` (không truyền thì tự dựng từ MockData); `resources/js/planner.js` nhận tham số `sync` (add, move, remove) và chỉ gửi thay đổi giờ của khối có id; thay đổi chỉ phản chiếu máy chủ (BR22) bọc trong `quiet`.
 - Trang khác (Inbox, Projects, Share, Profile, đăng nhập...) là Blade riêng trong `resources/views/<module>/`, chép từ mockup, logic Alpine trong `modules/<module>.js`.
 - Bình luận không nằm trong `toStore` (nạp riêng khi mở panel), nên lấy lại việc từ máy chủ không xóa bình luận đang hiện. `detail-panel` dựng một khối cho **mỗi** việc: hiệu ứng nào chỉ dành cho việc đang mở phải kiểm `panel === t.id`.
 - Panel Activity (`mockup/_activity`) dùng dữ liệu thật qua `taskSync.activity/restoreItem`; dòng nhật ký đổi sang dạng dòng mockup ở `activityRows` (`modules/organize.js`), câu hiển thị nằm ở `verb`. Tab Documents, Dashboard vẫn giả hoặc rỗng.
@@ -35,7 +36,7 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
 | Dự án | `ProjectService`, `ProjectPolicy`, `ProjectController`, `MembershipService`, `ProjectMemberController`, `InvitationController`, `Mail/ProjectInvitationMail` | `projects/index`, `projects/show`, `projects/partials/share`, `projects/partials/starred`, `invitations/show`, `modules/projects.js` | `Projects/ProjectTest`, `Projects/MembershipTest` |
 | Bình luận, Messages | `CommentService` (bình luận, message, trả lời), `CommentPolicy`, `MessagePolicy`, `CommentController` (kể cả `reply`), `MessageController`, route trong `routes/modules/projects.php`; `MyTasksService::state` gửi kèm `messages` của dự án | `components/comment-thread` (prop `url`), tab Comments của `detail-panel` (`x-effect` nạp khi mở việc), `mockup/_messages`, `taskSync.comments/addComment/editComment/addMessage/remove` trong `modules/organize.js` | `Projects/CommentTest`, `Projects/MessageTest` |
 | Nguồn lịch | `IcsSyncService` (fetch, parse, sync, convert), `CalendarSourceController`, `CalendarEventController`, `CalendarSourcePolicy`, `routes/modules/calendars.php`, lệnh `calendars:sync` (`routes/console.php`) | `calendars/sources`, `calendars/partials/drawer`, `calendars/partials/top-bar`, `modules/calendars.js` | `Calendars/CalendarSourceTest` |
-| Lập kế hoạch | chưa làm: `/schedule` là khung tạm (`planner/schedule`) | | |
+| Lập kế hoạch | `PlannerService` (dữ liệu lưới, luật khối giờ BR17–BR19), `PlannerController`, `TimeBlockController`, `TimeBlockPolicy`, `routes/modules/planner.php` | `planner/schedule` (dùng lại `mockup/_planner`), `planner.js` của mockup nhận `sync`, `modules/planner.js` (tải FullCalendar động, `window.plannerSync`), `planner/partials/now-bar` | `Planner/ScheduleTest` |
 
 ## 4. Kiểm tra
 

@@ -11,7 +11,7 @@ const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDa
 // came from, and its start as the task's due date (date only for an all-day event).
 const busyDetail = (e) => {
     const p = e.extendedProps;
-    return { id: e.id, title: e.title, code: p.code, route: p.route, source: p.source, calendar: p.sourceCode || '', allDay: e.allDay,
+    return { id: e.id, eventId: p.eventId, title: e.title, code: p.code, route: p.route, source: p.source, calendar: p.sourceCode || '', allDay: e.allDay,
         when: e.allDay ? 'All day' : `${hhmm(e.start)} to ${hhmm(e.end)}`, due: dayKey(e.start) + (e.allDay ? '' : 'T' + hhmm(e.start)) };
 };
 const minutesBetween = (a, b) => Math.round((b - a) / 60000);
@@ -35,7 +35,9 @@ const ICON_DIAMOND =
 const ICON_TICK =
     '<svg class="tick" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
 
-export default function initPlanner(root) {
+// sync (the real app, modules/planner.js): add(event), move(event, revert), remove(event) save blocks on the server.
+// The mockup passes nothing and keeps everything in the page.
+export default function initPlanner(root, sync = null) {
     const cfg = JSON.parse(root.dataset.planner);
     const gridEl = root.querySelector('[data-grid]');
     const listEl = root.querySelector('[data-waiting]');
@@ -46,6 +48,7 @@ export default function initPlanner(root) {
     const toast = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));
     const set = (sel, fn) => root.querySelectorAll(sel).forEach(fn);
     let guard = false;
+    let quiet = false; // changes that only mirror the server (BR22 after a task is completed): not sent back
     // Working hours of a day (null = day off) and how many minutes they give. `k` may be a 'YYYY-MM-DD' key.
     const hoursOf = (d) => cfg.hours[(typeof d === 'string' ? new Date(d + 'T00:00') : d).getDay()] || null;
     const mins = (s) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
@@ -60,7 +63,7 @@ export default function initPlanner(root) {
             eventData: (el) => ({
                 title: el.dataset.title,
                 duration: { minutes: Number(el.dataset.minutes) || 60 },
-                extendedProps: { kind: 'block', code: el.dataset.code, route: Number(el.dataset.route), taskId: Number(el.dataset.task) },
+                extendedProps: { kind: 'block', code: el.dataset.chip, route: Number(el.dataset.route), taskId: Number(el.dataset.task) },
             }),
         });
     }
@@ -128,8 +131,9 @@ export default function initPlanner(root) {
         businessHours: Object.entries(cfg.hours)
             .filter(([, h]) => h)
             .map(([d, h]) => ({ daysOfWeek: [+d], startTime: h[0], endTime: h[1] })),
-        slotMinTime: '07:00:00',
-        slotMaxTime: '19:00:00',
+        // The real app widens the hours to its blocks and events (cfg.slots, PlannerService)
+        slotMinTime: cfg.slots?.[0] ?? '07:00:00',
+        slotMaxTime: cfg.slots?.[1] ?? '19:00:00',
         slotDuration: '00:15:00',
         snapDuration: '00:15:00',
         slotLabelInterval: '01:00',
@@ -179,8 +183,9 @@ export default function initPlanner(root) {
             const start = info.event.start;
             info.revert();
             if (t.milestone) return toast(`“${t.title}” is a milestone: a date to reach, it needs no time`);
-            const dur = Number(listEl.querySelector(`[data-task="${t.id}"]`)?.dataset.minutes) || 60;
-            cal.addEvent({ title: t.title, start, end: new Date(+start + dur * 60000), extendedProps: { kind: 'block', code: t.project, route: tasks().route(t.project), taskId: t.id } });
+            const row = listEl.querySelector(`[data-task="${t.id}"]`);
+            const dur = Number(row?.dataset.minutes) || 60;
+            cal.addEvent({ title: t.title, start, end: new Date(+start + dur * 60000), extendedProps: { kind: 'block', code: row ? row.dataset.chip : t.project, route: tasks().route(t.project), taskId: t.id } });
             toast(`Scheduled “${t.title}” ${tasks().fmtWhen(start)}`);
         },
         // A drop from the Waiting list fires eventReceive but not eventAdd, so refresh here (the row moves to Scheduled).
@@ -194,11 +199,26 @@ export default function initPlanner(root) {
                 return toast(`“${t.title}” is due ${tasks().fmtDue(t.due)}`);
             }
             toast(`Scheduled “${info.event.title}” ${tasks().fmtWhen(info.event.start)}`);
+            sync?.add(info.event);
             setTimeout(refresh, 0);
         },
-        eventAdd: () => refresh(),
-        eventChange: () => refresh(),
-        eventRemove: () => refresh(),
+        eventAdd: (info) => {
+            sync?.add(info.event);
+            refresh();
+        },
+        // refresh() flags blocks with setExtendedProp, which fires this too: only a new start or end is saved
+        eventChange: (info) => {
+            const e = info.event;
+            if (sync && !quiet && e.extendedProps.kind === 'block' && e.id && (+e.start !== +info.oldEvent.start || +e.end !== +info.oldEvent.end)) {
+                sync.move(e, () => ((quiet = true), info.revert(), (quiet = false)));
+            }
+            refresh();
+        },
+        // A block without an id never reached the server (a drop that became a due date, or one it refused)
+        eventRemove: (info) => {
+            if (sync && !quiet && info.event.extendedProps.kind === 'block' && info.event.id) sync.remove(info.event);
+            refresh();
+        },
         datesSet: (info) => {
             // The day of the mock's now reads "Today · Monday, October 19, 2026"
             const today = info.view.type === 'timeGridDay' && dayKey(info.view.currentStart) === dayKey(tasks().now);
@@ -445,7 +465,7 @@ export default function initPlanner(root) {
                 title: row.dataset.title,
                 start,
                 end: new Date(+start + dur * 60000),
-                extendedProps: { kind: 'block', code: row.dataset.code, route: Number(row.dataset.route), taskId: Number(row.dataset.task) },
+                extendedProps: { kind: 'block', code: row.dataset.chip, route: Number(row.dataset.route), taskId: Number(row.dataset.task) },
             });
         }
         return start;
@@ -502,12 +522,14 @@ export default function initPlanner(root) {
     // plan state is re-checked whenever a task changes, because Alpine tracks what refresh() reads from the store.
     window.Alpine.effect(() => {
         const cut = new Date(Math.ceil(+now / 900000) * 900000);
+        quiet = true; // the server does the same when the task is completed (TaskService, BR22)
         cal.getEvents().forEach((e) => {
             const t = e.extendedProps.kind === 'block' && tasks().get(e.extendedProps.taskId);
             if (!t || t.status !== 'done') return;
             if (e.start >= now) e.remove();
             else if (e.end > cut) e.setEnd(cut);
         });
+        quiet = false;
         buildDue();
         refresh();
     });

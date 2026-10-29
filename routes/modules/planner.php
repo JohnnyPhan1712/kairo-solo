@@ -2,13 +2,18 @@
 
 // Module Lập kế hoạch (UC22–UC24). Phụ trách: Khang.
 // Đường dẫn của module (bảng 2.5, chương 2):
-//   GET          /schedule?view=day|week|month&date=
+//   GET          /schedule?view=day|week&date=
 //   GET          /time-blocks?from=&to=
 //   POST, PATCH, DELETE  /time-blocks, /time-blocks/{block}
 
+use App\Http\Controllers\PlannerController;
+use App\Http\Controllers\TimeBlockController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
-    // ponytail: khung rỗng để đăng nhập có chỗ về (UC02); module planner thay bằng PlannerController
-    Route::view('/schedule', 'planner.schedule')->name('schedule');
+    Route::get('/schedule', [PlannerController::class, 'show'])->name('schedule');
+    Route::get('/time-blocks', [TimeBlockController::class, 'index']);
+    Route::post('/time-blocks', [TimeBlockController::class, 'store']);
+    Route::patch('/time-blocks/{block}', [TimeBlockController::class, 'update']);
+    Route::delete('/time-blocks/{block}', [TimeBlockController::class, 'destroy']);
 });

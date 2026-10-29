@@ -19,7 +19,7 @@ export default function register(Alpine) {
         title: j.title,
         description: j.description || '',
         project: j.project ? String(j.project.id) : '',
-        calendar: '',
+        calendar: j.calendar_source_id ? String(j.calendar_source_id) : '', // lọc Waiting theo nguồn lịch (FR24)
         status: j.status === 'done' ? 'done' : 'todo', // Pending là inbox ở máy chủ, todo + pending ở store
         pending: j.pending,
         assignedBy: j.pending ? j.from || '' : '',
@@ -256,11 +256,14 @@ export default function register(Alpine) {
                 const list = (await api('GET', `/projects/${code}/messages`)).map(toMessage);
                 st.messages.splice(0, st.messages.length, ...st.messages.filter((m) => m.project !== code), ...list);
             } else if (r.ref && ['task', 'subtask'].includes(r.kind)) {
-                const j = await api('GET', `/tasks/${r.ref}`);
-                const t = st.get(j.id);
-                t ? Object.assign(t, toStore(j)) : st.items.push({ ...toStore(j), comments: [] });
-                remember(st.get(j.id));
+                this.adopt(await api('GET', `/tasks/${r.ref}`));
             }
+        },
+        // Việc máy chủ vừa tạo hoặc trả lại (khôi phục, Convert to task) vào store như việc đã lưu
+        adopt(j) {
+            const t = st.get(j.id);
+            t ? Object.assign(t, toStore(j)) : st.items.push({ ...toStore(j), comments: [] });
+            remember(st.get(j.id));
         },
         // UC41: History từ audit_logs, mỗi trường một dòng như store của mockup đọc
         async history(t) {

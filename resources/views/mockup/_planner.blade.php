@@ -1,15 +1,24 @@
 @php
     use App\Support\MockData;
-    $view = in_array($view ?? 'day', ['day', 'week'], true) ? $view : 'day';
-    $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('date')) ? request('date') : MockData::DATE;
-    $cfg = [
-        'view' => $view,
-        'date' => $date,
-        'now' => MockData::NOW,
-        'hours' => MockData::hours(), // working hours per weekday (Settings > Profile and hours)
-        'events' => MockData::events(),
-    ];
-    $waiting = MockData::waiting();
+    // The real Schedule (planner/schedule) passes $cfg, $waiting and $calendars from PlannerService::schedule; the mockup
+    // builds the same shapes from MockData. A Waiting row: id, title, mins, code (project, '' = Only me), chip, route,
+    // due (label) and hoursLeft (to colour it, BR19).
+    $mock = ! isset($cfg);
+    if ($mock) {
+        $view = in_array($view ?? 'day', ['day', 'week'], true) ? $view : 'day';
+        $cfg = [
+            'view' => $view,
+            'date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('date')) ? request('date') : MockData::DATE,
+            'now' => MockData::NOW,
+            'hours' => MockData::hours(), // working hours per weekday (Settings > Profile and hours)
+            'events' => MockData::events(),
+        ];
+        $waiting = array_map(fn ($t) => ['id' => $t['id'], 'title' => $t['title'], 'mins' => $t['mins'], 'code' => $t['project'], 'chip' => $t['project'] ?: null,
+            'route' => MockData::route($t['project']), 'due' => $t['due'] ?: null,
+            'hoursLeft' => $t['due'] ? (strtotime(MockData::dueAt($t['due'])) - strtotime(MockData::NOW)) / 3600 : null], MockData::waiting());
+        $calendars = MockData::sources();
+    }
+    $view = $cfg['view'];
 @endphp
 <div data-planner="{{ json_encode($cfg) }}" class="h-full flex min-h-0"
      x-data="{ busy: null, converted: false, missed: null, filter: { projects: [], calendars: [] }, sort: 'due', menu: null,
@@ -35,7 +44,6 @@
                 $chip = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line-strong text-[13px] text-fg-2 hover:bg-hover';
                 $pop = 'panel-slide absolute top-full left-0 z-40 mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
                 $sorts = ['due' => 'Due date', 'alpha' => 'Alphabetical', 'project' => 'Project'];
-                $calendars = collect(MockData::sources());
             @endphp
             {{-- Under "Waiting", on the left: both menus open to the right, over the grid, never towards the sidebar --}}
             <div class="-mt-1 -ml-2.5 flex items-center gap-1">
@@ -92,18 +100,17 @@
             <p data-queue-empty hidden class="px-2 py-3 text-[13px] text-fg-3"></p>
             <ul data-queue class="flex flex-col gap-1.5">
                 @foreach ($waiting as $t)
-                    <li hidden data-task="{{ $t['id'] }}" data-title="{{ $t['title'] }}" data-minutes="{{ $t['mins'] }}" data-code="{{ $t['project'] }}" data-route="{{ MockData::route($t['project']) }}"
+                    <li hidden data-task="{{ $t['id'] }}" data-title="{{ $t['title'] }}" data-minutes="{{ $t['mins'] }}" data-code="{{ $t['code'] }}" data-chip="{{ $t['chip'] }}" data-route="{{ $t['route'] }}"
                         @click="if (!$event.target.closest('button')) panel = {{ $t['id'] }}"
                         class="group row-hover cursor-grab active:cursor-grabbing select-none flex items-start gap-2 rounded-md border border-line bg-panel px-2.5 py-2 data-[missed=1]:border-danger/50">
                         <x-icon name="grip-vertical" :size="15" class="mt-0.5 text-fg-3" />
                         <div class="min-w-0 flex-1">
                             <p class="font-semibold text-[13px] truncate">{{ $t['title'] }}</p>
                             <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-fg-3">
-                                @if ($t['project'])<x-chip :code="$t['project']" />@else<span class="flex items-center gap-1"><x-icon name="lock" :size="12" />Only me</span>@endif
+                                @if ($t['chip'])<x-chip :code="$t['chip']" :route="$t['route']" />@else<span class="flex items-center gap-1"><x-icon name="lock" :size="12" />Only me</span>@endif
                                 <span class="num">{{ $t['mins'] >= 60 ? intdiv($t['mins'], 60) . 'h' : '' }}{{ $t['mins'] % 60 ? ' ' . $t['mins'] % 60 . 'm' : '' }}</span>
                                 @if ($t['due'])
-                                    @php $hours = (strtotime(MockData::dueAt($t['due'])) - strtotime(MockData::NOW)) / 3600; @endphp
-                                    <span class="flex items-center gap-1 num {{ $hours < 0 ? 'text-danger font-semibold' : ($hours <= 96 ? 'text-warn' : '') }}" title="Due {{ $t['due'] }}"><x-icon name="flag" :size="12" />{{ $t['due'] }}</span>
+                                    <span class="flex items-center gap-1 num {{ $t['hoursLeft'] < 0 ? 'text-danger font-semibold' : ($t['hoursLeft'] <= 96 ? 'text-warn' : '') }}" title="Due {{ $t['due'] }}"><x-icon name="flag" :size="12" />{{ $t['due'] }}</span>
                                 @endif
                                 <span data-missed-badge hidden class="badge badge-danger"><x-icon name="calendar-x" :size="12" />Missed</span>
                                 <span data-next class="num w-full empty:hidden"></span>
@@ -152,6 +159,7 @@
             <span data-miss-badge hidden class="badge badge-danger"><x-icon name="calendar-x" :size="13" /><span data-miss-badge-text></span></span>
             <span data-over-badge hidden class="badge badge-danger"><x-icon name="circle-alert" :size="13" />Over capacity</span>
 
+            @if ($mock)
             <div class="ml-auto flex items-center gap-3">
                 <div class="flex items-center gap-1.5" role="group" aria-label="Highlight a route">
                     <span class="text-[12px] text-fg-3 mr-0.5">Highlight</span>
@@ -160,6 +168,7 @@
                     @endforeach
                 </div>
             </div>
+            @endif
         </div>
 
         {{-- Busy event detail: inline, not a modal --}}
@@ -170,9 +179,10 @@
                 <p class="text-[12px] text-fg-3"><span x-text="busy && busy.source"></span> · <span class="num" x-text="busy && busy.when"></span> · Read-only calendar event</p>
             </div>
             <div class="ml-auto flex items-center gap-2">
-                {{-- The event becomes a task of mine right away (My tasks, first section), due when the event starts. --}}
+                {{-- The event becomes a task of mine right away (My tasks, first section), due when the event starts.
+                     The real app: POST /calendar-events/{event}/convert (one task per event at most, UC27). --}}
                 <template x-if="!converted">
-                    <x-btn size="sm" variant="primary" icon="arrow-up-right" @click="converted = $store.tasks.create({ title: busy.title, due: busy.due, calendar: busy.calendar }).id; $dispatch('app-toast', 'Task added to My tasks')">Convert to task</x-btn>
+                    <x-btn size="sm" variant="primary" icon="arrow-up-right" @click="converted = window.plannerSync ? await plannerSync.convert(busy) : $store.tasks.create({ title: busy.title, due: busy.due, calendar: busy.calendar }).id; converted && $dispatch('app-toast', 'Task added to My tasks')">Convert to task</x-btn>
                 </template>
                 <template x-if="converted">
                     <button type="button" class="flex items-center gap-1.5 text-ok text-[13px] font-semibold hover:underline underline-offset-2" @click="panel = converted"><x-icon name="circle-check" :size="15" />Added to My tasks. Open it</button>
