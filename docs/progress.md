@@ -8,15 +8,21 @@ Cập nhật lần cuối: 2026-10-29
 - Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
+- [ ] Breeze còn chức năng xóa tài khoản (`ProfileController::destroy`, test "user can delete their account") trái BR31 (chỉ khóa) → bỏ khi làm module tài khoản; đăng ký chưa nhận múi giờ (mặc định `Asia/Ho_Chi_Minh`), chưa chuyển về Schedule + hướng dẫn lần đầu
 - [ ] Chương 3 còn mô tả cũ: `ViewController` đổi icon/nhân bản (dòng 172), Schedule tháng (dòng 196), email tổng hợp/`DigestService` (dòng 21, 69, 234) → sửa khi viết lại chương 3 ở giai đoạn 4
 - [ ] Word chưa sửa: chương 2 `.md` đã bỏ Hình 2.5, 2.7 và đánh lại số hình, Hình 2.2 (ERD) để trống → cập nhật khi dựng Word (giai đoạn 7)
 - [ ] Các file `.md` phần đầu và chương 4–6 mới là khung (`[...]`), điền dần theo giai đoạn
 
+- [x] Giai đoạn 4 bước 1 (tầng dữ liệu): migration 19 bảng, 18 model + quan hệ, morph map, seeder demo, `DataLayerTest`; 29/29 test đạt
+
 ## Việc tiếp theo
-1. Giai đoạn 4: code (đọc `notes/ke-hoach-tong-the.md` giai đoạn 4). Bắt đầu bằng khung + migration theo `erd.dbml` (effort `high`), rồi các UC theo nhóm; dùng ponytail `full` (xem decision.md 2026-10-29)
+1. **Bạn chạy** `php artisan migrate:fresh --seed` để dựng lại DB dev `kairo_solo` (Claude bị chặn lệnh xóa DB)
+2. Giai đoạn 4 bước 2: audit trail (trait `Auditable`, `audit_logs`, gộp 5 phút, `batch_id`, Undo, History, Trash, Restore this value) — làm trước module vì gắn vào mọi model; effort `high`, nên cân nhắc kiểm tra đối nghịch
+3. Sau đó module lõi theo luồng chính (`notes/ke-hoach-tong-the.md` giai đoạn 4); dùng ponytail `full` (decision.md 2026-10-29)
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-29: tầng dữ liệu giai đoạn 4: migration 18 bảng + sửa `users` theo `erd.dbml` (CHECK, cột sinh `owner_flag`, mã hóa link `.ics`), model + quan hệ, `ProjectService::create` (mẫu Blank/Course), dữ liệu mặc định tài khoản trong `User::created`, seeder 4 tài khoản demo, README mục 9
 - 2026-10-29: test chuyển sang MySQL (`kairo_solo_test`, tạo bằng `setup-mysql.ps1`), 26/26 đạt, không cần `pdo_sqlite`
 - 2026-10-29: chốt dùng ponytail `full` cho giai đoạn 4 với điều kiện thiết kế là bắt buộc (decision.md); viết lời nhắn bàn giao sang phiên mới
 - 2026-10-29: chỉnh mockup theo góp ý: nút Trash chuyển xuống đáy sidebar (trên menu tài khoản, giống Notion); ở Projects, dự án Archived có chỗ trống thay ngôi sao để nút 3 chấm thẳng cột

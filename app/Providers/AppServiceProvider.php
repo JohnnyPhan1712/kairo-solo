@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,21 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // attachments.attachable_type, audit_logs.auditable_type lưu tên ngắn
+        Relation::enforceMorphMap([
+            'user' => Models\User::class,
+            'project' => Models\Project::class,
+            'project_member' => Models\ProjectMember::class,
+            'project_invitation' => Models\ProjectInvitation::class,
+            'message' => Models\Message::class,
+            'comment' => Models\Comment::class,
+            'task' => Models\Task::class,
+            'time_block' => Models\TimeBlock::class,
+            'field' => Models\Field::class,
+            'view' => Models\View::class,
+            'page' => Models\Page::class,
+            'attachment' => Models\Attachment::class,
+            'calendar_source' => Models\CalendarSource::class,
+        ]);
     }
 }

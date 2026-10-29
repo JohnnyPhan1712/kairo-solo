@@ -2,24 +2,114 @@
 
 namespace Database\Seeders;
 
+use App\Models\ProjectMember;
+use App\Models\Task;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Services\ProjectService;
 use Illuminate\Database\Seeder;
 
+/**
+ * Dữ liệu demo (giả lập): 4 tài khoản admin/owner/editor/viewer, mật khẩu "password".
+ * Không dùng WithoutModelEvents vì User::created tạo dữ liệu mặc định (UC01).
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
+    private const TZ = 'Asia/Ho_Chi_Minh';
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $make = fn (string $name, string $email, array $extra = []) => User::factory()->create(
+            ['name' => $name, 'email' => $email, 'onboarded_at' => now()] + $extra
+        );
+        $make('Kairo Admin', 'admin@kairo.test', ['role' => 'admin']);
+        $owner = $make('Lan Nguyen', 'owner@kairo.test');
+        $editor = $make('Quan Tran', 'editor@kairo.test');
+        $viewer = $make('Phat Le', 'viewer@kairo.test');
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        // Giờ theo múi giờ người dùng, lưu UTC
+        $at = fn (int $days, string $time = '23:59') => now(self::TZ)->addDays($days)->setTimeFromTimeString($time)->utc();
+
+        // ---------- Dự án từ mẫu Course project ----------
+        $project = app(ProjectService::class)->create($owner, 'IS207 Course project', 'course');
+        $project->members()->createMany([
+            ['user_id' => $editor->id, 'role' => ProjectMember::EDITOR],
+            ['user_id' => $viewer->id, 'role' => ProjectMember::VIEWER],
+        ]);
+        $project->members()->where('user_id', $owner->id)->update(['starred' => true]);
+
+        $section = $project->fields()->where('system_key', 'section')->first();
+        [$todo, $doing, $review, $done] = array_column($section->options, 'id');
+        $mySection = fn (User $u) => $u->fields()->where('system_key', 'section')->first();
+        $ownerSec = $mySection($owner);
+        $editorSec = $mySection($editor);
+
+        $project->tasks()->where('is_milestone', true)->orderBy('position')->take(2)->get()
+            ->each(fn (Task $m, $i) => $m->update(['due_at' => $at(7 + 21 * $i, '08:00')]));
+
+        $pos = 4;
+        $projectTask = function (array $attrs, ?string $sectionId) use ($project, $owner, $section, $ownerSec, $editorSec, &$pos) {
+            $values = [$section->id => $sectionId];
+            if (($attrs['status'] ?? null) !== Task::INBOX && isset($attrs['assignee_id'])) {
+                $mine = $attrs['assignee_id'] === $owner->id ? $ownerSec : $editorSec;
+                $values[$mine->id] = $mine->options[0]['id'];
+            }
+
+            return $project->tasks()->create($attrs + [
+                'creator_id' => $owner->id,
+                'status' => Task::TODO,
+                'position' => ++$pos,
+                'field_values' => $values,
+            ]);
+        };
+
+        $erd = $projectTask(['title' => 'Draw the ERD', 'assignee_id' => $owner->id, 'status' => Task::DONE,
+            'completed_at' => now()->subDays(2), 'due_at' => $at(-2)], $done);
+        $api = $projectTask(['title' => 'Build task API', 'assignee_id' => $editor->id,
+            'description' => 'CRUD for tasks with policies and form requests.',
+            'start_date' => now(self::TZ)->toDateString(), 'due_at' => $at(4, '17:00')], $doing);
+        $projectTask(['title' => 'Write migration tests', 'assignee_id' => $editor->id, 'parent_id' => $api->id], $doing);
+        $ui = $projectTask(['title' => 'Implement Schedule view', 'assignee_id' => $owner->id, 'due_at' => $at(1)], $todo);
+        $projectTask(['title' => 'Review report chapter 2', 'assignee_id' => $owner->id, 'due_at' => $at(0, '17:00')], $review);
+        // BR03: việc được giao chưa nhận (Pending)
+        $projectTask(['title' => 'Prepare demo data', 'assignee_id' => $editor->id, 'status' => Task::INBOX, 'due_at' => $at(3)], $todo);
+        $projectTask(['title' => 'Collect feedback from testers'], $todo);
+        $ui->blockedBy()->attach($api->id);
+
+        $api->comments()->create(['author_id' => $owner->id, 'body' => "Please follow BR42 for ordering, @{$editor->name}.",
+            'mentions' => [$editor->id]]);
+        $project->messages()->create(['author_id' => $owner->id, 'title' => 'Kickoff',
+            'body' => 'Welcome! Midterm demo is in three weeks.', 'last_activity_at' => now()]);
+
+        // ---------- Việc cá nhân của owner ----------
+        $personal = fn (array $attrs) => Task::create($attrs + [
+            'creator_id' => $owner->id,
+            'assignee_id' => $owner->id,
+            'status' => Task::TODO,
+        ]);
+        $personal(['title' => 'Email the lecturer about topic', 'status' => Task::INBOX]);
+        $personal(['title' => 'Read chapter 5 of the textbook', 'status' => Task::INBOX, 'source' => 'email']);
+        $quiz = $personal(['title' => 'Database quiz', 'due_at' => $at(2, '09:00'), 'my_position' => 1,
+            'field_values' => [$ownerSec->id => $ownerSec->options[0]['id']]]);
+        $personal(['title' => 'Pay tuition fee', 'status' => Task::DONE, 'completed_at' => now()->subDay(),
+            'my_position' => 2, 'field_values' => [$ownerSec->id => $ownerSec->options[0]['id']]]);
+
+        // ---------- Khối giờ (chỉ việc todo, BR17) ----------
+        $owner->timeBlocks()->createMany([
+            ['task_id' => $quiz->id, 'start_at' => $at(0, '09:00'), 'end_at' => $at(0, '10:30')],
+            ['task_id' => $ui->id, 'start_at' => $at(0, '14:00'), 'end_at' => $at(0, '16:00')],
+            ['task_id' => $ui->id, 'start_at' => $at(1, '08:30'), 'end_at' => $at(1, '11:00')],
+        ]);
+
+        // ---------- Nguồn lịch mẫu ----------
+        $source = $owner->calendarSources()->create([
+            'name' => 'UIT Courses',
+            'url' => 'https://courses.example.edu/calendar/export.ics?token=demo',
+            'color' => '#4E9FB0',
+            'last_synced_at' => now(),
+        ]);
+        $source->events()->createMany([
+            ['uid' => 'demo-lecture-1@courses', 'title' => 'IS207 Lecture', 'start_at' => $at(1, '07:30'), 'end_at' => $at(1, '11:00')],
+            ['uid' => 'demo-assignment-1@courses', 'title' => 'Assignment 3 due', 'start_at' => $at(5, '23:00'), 'end_at' => $at(5, '23:59')],
         ]);
     }
 }

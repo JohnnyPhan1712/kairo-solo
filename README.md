@@ -89,7 +89,7 @@ Hai điểm khác biệt:
 | Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trong `docs/reports/` (mục 15) |
 | UI mockup (Blade tĩnh, dữ liệu giả lập) tại `/mockup` | Có |
 | Đăng ký / đăng nhập / hồ sơ (Breeze) | Có (khung mặc định), chạy với MySQL |
-| Migration + seed cho nghiệp vụ (task, project, time block, calendar source…) | _TODO_ — ERD đã duyệt (19 bảng), hiện mới có bảng mặc định của Laravel |
+| Migration + seed cho nghiệp vụ (task, project, time block, calendar source…) | Có: 19 bảng theo ERD (khóa ngoại, CHECK, cột sinh `owner_flag`), model + quan hệ, seeder demo |
 | Audit trail (hoàn tác, Lịch sử, Thùng rác, Đóng góp) | _TODO_ — đang thiết kế |
 | Luồng nghiệp vụ chính chạy với CSDL | _TODO_ |
 | Phân quyền theo vai trò ở server | _TODO_ |
@@ -181,12 +181,12 @@ php artisan migrate:fresh --seed
 
 | Vai trò | Email | Mật khẩu |
 | --- | --- | --- |
-| Quản trị viên (admin) | _TODO_ | _TODO_ |
-| Chủ dự án (owner) | _TODO_ | _TODO_ |
-| Thành viên sửa (editor) | _TODO_ | _TODO_ |
-| Thành viên xem (viewer) | _TODO_ | _TODO_ |
+| Quản trị viên (admin) | `admin@kairo.test` | `password` |
+| Chủ dự án (owner) | `owner@kairo.test` | `password` |
+| Thành viên sửa (editor) | `editor@kairo.test` | `password` |
+| Thành viên xem (viewer) | `viewer@kairo.test` | `password` |
 
-Seeder hiện tại chỉ tạo một user mẫu `test@example.com` (mật khẩu mặc định của `UserFactory`).
+Seeder tạo thêm dự án "IS207 Course project" (mẫu Course project, owner là Chủ dự án, editor và viewer là thành viên), việc đủ trạng thái (Inbox, Pending, todo, done, việc con, phụ thuộc, mốc), khối giờ hôm nay, một nguồn lịch mẫu.
 
 ## 10. Cấu trúc project
 
