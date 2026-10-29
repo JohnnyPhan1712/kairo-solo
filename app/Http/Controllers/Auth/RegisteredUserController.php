@@ -35,19 +35,21 @@ class RegisteredUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+            'timezone' => ['nullable', 'timezone:all'],
+        ], ['email.unique' => 'This email is already registered. Sign in instead?']);
 
         // Tài khoản và dữ liệu mặc định (User::created) cùng thành hoặc cùng hỏng
-        $user = DB::transaction(fn () => User::create([
+        $user = DB::transaction(fn () => User::create(array_filter([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-        ]));
+            'timezone' => $request->timezone, // rỗng thì giữ mặc định của model
+        ])));
 
         event(new Registered($user));
 
         Auth::login($user);
 
-        return redirect(route('dashboard', absolute: false));
+        return redirect(route('schedule', absolute: false));
     }
 }

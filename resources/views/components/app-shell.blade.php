@@ -54,8 +54,7 @@
 
             @include('projects.partials.starred')
 
-            {{-- Phát: show this only to administrators once users have that flag (UC34). --}}
-            @if ($u?->is_admin)
+            @if ($u?->isAdmin())
                 <div>
                     <p class="mini-hide px-2.5 pb-1.5 text-[11px] font-bold tracking-wider uppercase text-fg-3">Admin</p>
                     <ul class="flex flex-col gap-0.5">

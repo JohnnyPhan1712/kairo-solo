@@ -1,47 +1,23 @@
-<x-guest-layout>
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
-
-    <form method="POST" action="{{ route('login') }}">
+{{-- UC02. Lỗi chung "email hoặc mật khẩu không đúng" và chặn thử lại do LoginRequest. --}}
+<x-guest title="Sign in">
+    <h1 class="text-2xl font-semibold tracking-tight">Sign in</h1>
+    <p class="mt-1.5 text-fg-3 text-[13px]">Plan the day around the time you actually have.</p>
+    @if (session('status'))
+        <p class="mt-6 text-[13px] text-ok" role="status">{{ session('status') }}</p>
+    @endif
+    <form method="POST" action="{{ route('login') }}" class="mt-8 flex flex-col gap-4 max-w-[360px]">
         @csrf
-
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+        <x-field label="Email" for="l-email" :error="$errors->first('email')">
+            <input id="l-email" name="email" class="input" type="email" value="{{ old('email') }}" required autofocus autocomplete="username" @error('email') aria-invalid="true" @enderror>
+        </x-field>
+        <x-field label="Password" for="l-pass" :error="$errors->first('password')">
+            <input id="l-pass" name="password" class="input" type="password" required autocomplete="current-password">
+        </x-field>
+        <div class="flex items-center justify-between text-[13px]">
+            <label class="flex items-center gap-2 text-fg-2"><input type="checkbox" name="remember" class="check" @checked(old('remember'))>Keep me signed in</label>
+            <a href="{{ route('password.request') }}" class="text-accent-text hover:underline underline-offset-2">Forgot password?</a>
         </div>
-
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <!-- Remember Me -->
-        <div class="block mt-4">
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
-            </label>
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
-                    {{ __('Forgot your password?') }}
-                </a>
-            @endif
-
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
-            </x-primary-button>
-        </div>
+        <x-btn variant="primary" type="submit" class="!h-10">Sign in</x-btn>
+        <p class="text-[13px] text-fg-3">New here? <a href="{{ route('register') }}" class="text-accent-text hover:underline underline-offset-2">Create an account</a></p>
     </form>
-</x-guest-layout>
+</x-guest>

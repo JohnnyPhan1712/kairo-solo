@@ -1,0 +1,94 @@
+<?php
+
+namespace Tests\Feature\Account;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+/** Module tài khoản: UC01–UC03, BR31. */
+class AccountTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function hours(array $days = [1 => ['08:00', '17:00']]): array
+    {
+        return array_map(fn ($h) => ['start' => $h[0], 'end' => $h[1]], $days);
+    }
+
+    private function profile(User $user, array $data = [])
+    {
+        return $this->actingAs($user)->patch('/profile', $data + [
+            'name' => $user->name, 'email' => $user->email, 'timezone' => $user->timezone, 'hours' => $this->hours(),
+        ]);
+    }
+
+    public function test_register_uses_browser_timezone_and_lands_on_schedule(): void
+    {
+        $this->post('/register', ['name' => 'Lan', 'email' => 'lan@example.edu', 'password' => 'password',
+            'password_confirmation' => 'password', 'timezone' => 'Europe/London'])->assertRedirect('/schedule');
+
+        $this->assertSame('Europe/London', User::firstWhere('email', 'lan@example.edu')->timezone);
+        $this->post('/logout');
+        $this->post('/register', ['name' => 'X', 'email' => 'lan@example.edu', 'password' => 'password', 'password_confirmation' => 'password'])
+            ->assertSessionHasErrors(['email' => 'This email is already registered. Sign in instead?']);
+    }
+
+    public function test_locked_account_cannot_sign_in_and_open_sessions_end(): void
+    {
+        $user = User::factory()->create(['is_locked' => true]);
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->actingAs($user)->get('/profile')->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_forgot_password_does_not_reveal_who_has_an_account(): void
+    {
+        User::factory()->create(['email' => 'known@example.edu']);
+        $known = $this->post('/forgot-password', ['email' => 'known@example.edu'])->getSession()->get('status');
+        $unknown = $this->post('/forgot-password', ['email' => 'nobody@example.edu'])->getSession()->get('status');
+        $this->assertSame($known, $unknown);
+    }
+
+    public function test_profile_saves_details_timezone_and_working_hours(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->get('/profile')->assertOk()->assertSee('Monday');
+
+        $this->profile($user, ['name' => 'New', 'timezone' => 'Asia/Bangkok', 'hours' => $this->hours([1 => ['09:00', '12:15'], 6 => ['13:00', '15:00']])])
+            ->assertRedirect('/profile')->assertSessionHasNoErrors();
+
+        $user->refresh();
+        $this->assertSame(['New', 'Asia/Bangkok'], [$user->name, $user->timezone]);
+        $this->assertSame([1 => '09:00:00', 6 => '13:00:00'], $user->workingHours()->pluck('start_time', 'weekday')->all());
+    }
+
+    public function test_working_hours_must_use_15_minute_steps_and_end_after_start(): void
+    {
+        $user = User::factory()->create();
+        $this->profile($user, ['hours' => $this->hours([1 => ['09:10', '12:00'], 2 => ['12:00', '11:00']])])
+            ->assertSessionHasErrors(['hours.1.start', 'hours.2.end']);
+        $this->assertCount(5, $user->workingHours); // không đổi gì
+    }
+
+    public function test_password_change_needs_current_password(): void
+    {
+        $user = User::factory()->create();
+        $this->profile($user, ['password' => 'new-password', 'password_confirmation' => 'new-password'])
+            ->assertSessionHasErrors('current_password');
+        $this->profile($user, ['current_password' => 'wrong', 'password' => 'new-password', 'password_confirmation' => 'new-password'])
+            ->assertSessionHasErrors('current_password');
+        $this->profile($user, ['current_password' => 'password', 'password' => 'new-password', 'password_confirmation' => 'new-password'])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('new-password', $user->fresh()->password));
+    }
+
+    public function test_accounts_cannot_be_deleted(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->delete('/profile')->assertStatus(405); // BR31: chỉ khóa
+    }
+}

@@ -9,5 +9,6 @@
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
-    //
+    // ponytail: khung rỗng để đăng nhập có chỗ về (UC02); module planner thay bằng PlannerController
+    Route::view('/schedule', 'planner.schedule')->name('schedule');
 });

@@ -1,39 +1,17 @@
-<x-guest-layout>
-    <form method="POST" action="{{ route('password.store') }}">
+<x-guest title="Choose a new password">
+    <h1 class="text-2xl font-semibold tracking-tight">Choose a new password</h1>
+    <form method="POST" action="{{ route('password.store') }}" class="mt-8 flex flex-col gap-4 max-w-[360px]">
         @csrf
-
-        <!-- Password Reset Token -->
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
-
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email', $request->email)" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
-
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-            <x-text-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                                type="password"
-                                name="password_confirmation" required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
-                {{ __('Reset Password') }}
-            </x-primary-button>
-        </div>
+        <x-field label="Email" for="n-email" :error="$errors->first('email')">
+            <input id="n-email" name="email" class="input" type="email" value="{{ old('email', $request->email) }}" required autocomplete="username">
+        </x-field>
+        <x-field label="New password" for="n-pass" hint="At least 8 characters." :error="$errors->first('password')">
+            <input id="n-pass" name="password" class="input" type="password" required autofocus autocomplete="new-password">
+        </x-field>
+        <x-field label="Confirm password" for="n-pass2">
+            <input id="n-pass2" name="password_confirmation" class="input" type="password" required autocomplete="new-password">
+        </x-field>
+        <x-btn variant="primary" type="submit" class="!h-10">Reset password</x-btn>
     </form>
-</x-guest-layout>
+</x-guest>

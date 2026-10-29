@@ -1,16 +1,18 @@
 @props(['title' => 'Kairo'])
+@php $mockup = request()->is('mockup*'); @endphp
+{{-- Khung trang đăng nhập, đăng ký: dùng chung cho mockup (app.js) và trang thật (kairo.js). --}}
 <!DOCTYPE html>
 <html lang="en" data-theme="dark" class="h-full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} · {{ config('app.name', 'Kairo') }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', $mockup ? 'resources/js/app.js' : 'resources/js/kairo.js'])
 </head>
 <body class="min-h-full bg-bg text-fg">
 <div class="min-h-screen grid grid-cols-[minmax(420px,520px)_1fr]">
     <main class="flex flex-col justify-center px-14 py-12 bg-rail border-r border-line">
-        <a href="{{ url('/mockup') }}" class="flex items-center gap-2.5 mb-10">
+        <a href="{{ url($mockup ? '/mockup' : '/') }}" class="flex items-center gap-2.5 mb-10">
             <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="13" height="5" rx="1.5" fill="var(--r1)"/><rect x="2" y="10" width="20" height="5" rx="1.5" fill="var(--accent)"/><rect x="8" y="17" width="14" height="4" rx="1.5" fill="var(--r4)"/></svg>
             <span class="font-bold tracking-tight text-lg">{{ config('app.name', 'Kairo') }}</span>
         </a>

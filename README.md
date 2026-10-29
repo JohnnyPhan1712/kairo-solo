@@ -233,8 +233,8 @@ Mỗi file chỉ có một người phụ trách, ghi ở đầu file. Chỉ s�
 | `onboarding` | UC36 | Phát | `OnboardingController`; `OnboardingService` |
 | `csv` | UC37–38 | Quân | `TaskExportController`, `TaskImportController`; `CsvExportService`, `CsvImportService` |
 | `invitations` | UC39 | Chiến | `InvitationController`, `InviteLinkController`; `InvitationService` |
-| `history` | UC40–44 | Chiến | `HistoryController`, `UndoController`, `TrashController`, `ActivityController`, `ContributionController`; trait `Auditable`, `AuditTrailService`, `TrashService`, `ContributionService`; lệnh `trash:purge` |
-| `admin` | UC34–35 | Phát | `Admin\UserController`, `Admin\AuditLogController`; `AuditService`; `Middleware/EnsureUserIsAdmin` |
+| `history` | UC40–44 | Chiến | `AuditController` (Undo, History, Activity, Trash), `ContributionController`; trait `Models/Concerns/Auditable`, `AuditService`, `ContributionService`; lệnh `trash:purge` |
+| `admin` | UC34–35 | Phát | `Admin\UserController`, `Admin\AuditLogController` (chỉ siêu dữ liệu của `audit_logs`); `Middleware/EnsureUserIsAdmin` |
 
 Ngoài các class trên, mỗi module có: `routes/modules/<module>.php`, `resources/views/<module>/`, `resources/js/modules/<module>.js`, `tests/Feature/<Module>/`. Model, migration, seeder (`app/Models/`, `database/`) chỉ Phát sửa.
 
