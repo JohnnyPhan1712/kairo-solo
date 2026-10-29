@@ -255,8 +255,10 @@
                             </button>
                         @endforeach
                     </div>
-                    <div role="tabpanel" :id="'pane-comments-' + t.id" :aria-labelledby="'tab-comments-' + t.id" x-show="tab === 'comments'" x-transition:enter="transition-opacity duration-150" x-transition:enter-start="opacity-0">
-                        <x-comment-thread list="t.comments" code="t.project" />
+                    {{-- The real app loads the comments from GET /tasks/{task}/comments each time this task opens or moves project --}}
+                    <div role="tabpanel" :id="'pane-comments-' + t.id" :aria-labelledby="'tab-comments-' + t.id" x-show="tab === 'comments'" x-transition:enter="transition-opacity duration-150" x-transition:enter-start="opacity-0"
+                         x-effect="panel === t.id && window.taskSync?.comments(t)">
+                        <x-comment-thread list="t.comments" code="t.project" url="'/tasks/' + t.id + '/comments'" />
                     </div>
                     <div role="tabpanel" :id="'pane-history-' + t.id" :aria-labelledby="'tab-history-' + t.id" x-show="tab === 'history'" x-cloak x-transition:enter="transition-opacity duration-150" x-transition:enter-start="opacity-0">
                         <x-history-list />

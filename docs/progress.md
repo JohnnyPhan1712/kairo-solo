@@ -5,7 +5,7 @@ Cập nhật lần cuối: 2026-10-29
 ## Đang ở đâu
 - Giai đoạn 1–3 xong (tài liệu, thiết kế, mockup 19 màn đã duyệt). **Đang ở giai đoạn 4 (code).**
 - **Trước khi code tiếp: đọc `docs/notes/kien-truc-code.md`** (cách trang thật dùng lại mockup, quy ước audit/hạn/API, bản đồ file, cách kiểm tra, lỗi đã gặp).
-- Đã xong ở giai đoạn 4 (mỗi bước một commit, 70/70 test đạt):
+- Đã xong ở giai đoạn 4 (mỗi bước một commit, 75/75 test đạt):
   1. Tầng dữ liệu: migration 19 bảng theo `erd.dbml` (CHECK, cột sinh `owner_flag`), model, seeder 4 tài khoản demo
   2. Audit trail phía máy chủ + kiểm tra đối nghịch: ghi nhật ký, gộp 5 phút, lô, Undo, Restore value, History, Activity (JSON), Trash (JSON), dọn Trash 30 ngày
   3. Tài khoản UC01–UC03 (BR31): đăng nhập, đăng ký, quên mật khẩu, Profile
@@ -14,17 +14,17 @@ Cập nhật lần cuối: 2026-10-29
   6. Section, field UC13–UC14, có Undo
   7. Dự án UC15, UC17: danh sách Projects, trang dự án, lưu trữ, xóa, gắn sao
   8. Thành viên, lời mời UC16, UC39: hộp Share, invite link, trang `/invitations/{token}`
+  9. Bình luận việc UC18: `CommentService`/`CommentPolicy`, panel nạp bình luận khi mở việc, sửa, xóa có Undo, `mentions` là id thành viên
 
 ## Việc tiếp theo (theo thứ tự; effort đề xuất `high`; ponytail `full`, thiết kế là bắt buộc)
-1. **Bình luận việc (UC18)**: route `/tasks/{task}/comments`, `/comments/{comment}`, `CommentService`/`CommentPolicy`; nối `components/comment-thread` và tab Comments trong `detail-panel` (store `tasks.js`: `addComment`, `editComment`, `removeComment`); xóa bình luận qua `AuditService::batch()` kèm Undo; @mention lưu `mentions`
-2. **Messages (UC19)**: `/projects/{project}/messages`, `/messages/{message}`, trả lời; tab Messages (`mockup/_messages`, store `messages`)
-3. **Panel Activity thật (UC42)** thay `mockup/_activity` (dữ liệu giả) bằng `GET /projects/{project}/activity`, Restore cho Chủ dự án, Undo import; hiện nút Activity ở `projects/show`
-4. **Trang Trash thật (UC43)**: Blade từ `mockup/trash`, dữ liệu `AuditService::trash()`; thêm mục Trash ở đáy thanh bên `components/app-shell`
-5. Module lõi còn lại theo `notes/ke-hoach-tong-the.md` giai đoạn 4: nguồn lịch `.ics` (UC25–UC27) → Schedule + khối giờ (UC22–UC24, thay khung tạm `planner/schedule`) + hướng dẫn lần đầu UC36 → xuất `.ics` (UC29–UC30) → Documents + Page → Timeline, Dashboard, Contribution → thông báo → Import/Export CSV → Email-to-Task → admin
-6. Sau mỗi nhóm UC: chạy test, đối chiếu `notes/dac-ta-use-case.md`, `/ponytail-review`. Xong giai đoạn 4: agent `kairo-code-reviewer`
+1. **Messages (UC19)**: `/projects/{project}/messages`, `/messages/{message}`, trả lời `POST /messages/{message}/comments` dùng lại `CommentService::add` (nhận cả Message) và `comment-thread` (truyền `url`); tab Messages (`mockup/_messages`, store `messages`)
+2. **Panel Activity thật (UC42)** thay `mockup/_activity` (dữ liệu giả) bằng `GET /projects/{project}/activity`, Restore cho Chủ dự án, Undo import; hiện nút Activity ở `projects/show`
+3. **Trang Trash thật (UC43)**: Blade từ `mockup/trash`, dữ liệu `AuditService::trash()`; thêm mục Trash ở đáy thanh bên `components/app-shell`
+4. Module lõi còn lại theo `notes/ke-hoach-tong-the.md` giai đoạn 4: nguồn lịch `.ics` (UC25–UC27) → Schedule + khối giờ (UC22–UC24, thay khung tạm `planner/schedule`) + hướng dẫn lần đầu UC36 → xuất `.ics` (UC29–UC30) → Documents + Page → Timeline, Dashboard, Contribution → thông báo → Import/Export CSV → Email-to-Task → admin
+5. Sau mỗi nhóm UC: chạy test, đối chiếu `notes/dac-ta-use-case.md`, `/ponytail-review`. Xong giai đoạn 4: agent `kairo-code-reviewer`
 
 ## Tồn đọng
-- [ ] Còn giả lập trên trang thật: tab Documents, Dashboard, Messages; bình luận và tệp trong panel; panel Activity (nút đang ẩn); giờ hiển thị theo múi giờ trình duyệt thay vì múi giờ trong Profile
+- [ ] Còn giả lập trên trang thật: tab Documents, Dashboard, Messages; tệp trong panel; panel Activity (nút đang ẩn); giờ hiển thị theo múi giờ trình duyệt thay vì múi giờ trong Profile
 - [ ] Các module sau phải xóa qua `AuditService::batch()`; Import ghi dòng `imported` của dự án trong lô; khôi phục nguồn lịch phải đồng bộ lại (BR38)
 - [ ] Undo xóa field cá nhân không trả lại giá trị trên việc dự án (BR10 không ghi nhật ký); khi có Documents: giá trị field trên page, tệp chưa được dời/xóa khi bỏ option hay xóa field; dọn Trash bỏ sót tệp của page dự án khi dự án bị xóa hẳn
 - [ ] `MAIL_MAILER=log` ghi link mời (token) vào `laravel.log` ở máy dev, trái BR32 → bản online dùng SMTP
@@ -41,6 +41,6 @@ Cập nhật lần cuối: 2026-10-29
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; chi tiết nằm ở git log và decision.md -->
-- 2026-10-29: giai đoạn 4 bước 1 → 3f (xem "Đang ở đâu"); quyết định kỹ thuật ghi ở `decision.md` các dòng 2026-10-29
+- 2026-10-29: giai đoạn 4 bước 1 → 3g (3g: bình luận UC18) (xem "Đang ở đâu"); quyết định kỹ thuật ghi ở `decision.md` các dòng 2026-10-29
 - 2026-10-29: chốt ponytail `full` cho giai đoạn 4; test chuyển sang MySQL `kairo_solo_test`
 - 2026-10-28/29: xong giai đoạn 3 (mockup 19 màn, rà soát thiết kế 37 lỗi, đối chiếu sequence)

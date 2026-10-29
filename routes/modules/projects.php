@@ -5,8 +5,10 @@
 //   GET, POST    /projects
 //   GET, PATCH, DELETE  /projects/{project}?view={view}
 //   PATCH        /projects/{project}/star
-//   Còn làm: /projects/{project}/members, /invitations (UC16, UC39), bình luận (UC18), Messages (UC19)
+//   GET, POST    /tasks/{task}/comments; PATCH, DELETE /comments/{comment} (UC18)
+//   Còn làm: Messages (UC19)
 
+use App\Http\Controllers\CommentController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMemberController;
@@ -29,6 +31,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project}/invite-link', [ProjectMemberController::class, 'link']);
 
     Route::post('/invitations/{token}', [InvitationController::class, 'join']);
+
+    // Bình luận của việc (UC18)
+    Route::get('/tasks/{task}/comments', [CommentController::class, 'index']);
+    Route::post('/tasks/{task}/comments', [CommentController::class, 'store']);
+    Route::patch('/comments/{comment}', [CommentController::class, 'update']);
+    Route::delete('/comments/{comment}', [CommentController::class, 'destroy']);
 });
 
 // UC39: khách mở được trang lời mời (Join thì cần đăng nhập)

@@ -1,7 +1,8 @@
-@props(['list', 'code', 'label' => 'Comment', 'placeholder' => 'Add a comment or @mention a teammate'])
+@props(['list', 'code', 'url' => 'null', 'label' => 'Comment', 'placeholder' => 'Add a comment or @mention a teammate'])
 {{-- Comments of a task (t.comments) or replies to a message (m.replies): a flat list, oldest first, then the box to write.
      Plain text; links and @mentions of the project's members are picked out when drawn. Only the writer edits or
-     deletes a comment; a viewer of the project only reads. $list and $code are Alpine expressions. --}}
+     deletes a comment; a viewer of the project only reads. $list, $code and $url (where the real app POSTs a new
+     comment) are Alpine expressions. --}}
 <div x-data="{ text: '', edit: null, draft: '' }" class="flex flex-col gap-3">
     <ul x-show="{{ $list }}.length" class="flex flex-col gap-3">
         <template x-for="c in {{ $list }}" :key="c.id">
@@ -27,10 +28,10 @@
     </ul>
 
     <template x-if="$store.tasks.canTalk({{ $code }})">
-        <form class="flex gap-2.5" @submit.prevent="$store.tasks.addComment({{ $list }}, text, {{ $code }}) && (text = '')">
+        <form class="flex gap-2.5" @submit.prevent="$store.tasks.addComment({{ $list }}, text, {{ $code }}, {{ $url }}) && (text = '')">
             <x-avatar-js expr="$store.tasks.me" :size="26" class="mt-1" />
             <div class="relative min-w-0 flex-1">
-                <textarea class="input" rows="2" x-model="text" :placeholder="@js($placeholder)" aria-label="{{ $label }}" @keydown.ctrl.enter.prevent="$store.tasks.addComment({{ $list }}, text, {{ $code }}) && (text = '')"></textarea>
+                <textarea class="input" rows="2" x-model="text" :placeholder="@js($placeholder)" aria-label="{{ $label }}" @keydown.ctrl.enter.prevent="$store.tasks.addComment({{ $list }}, text, {{ $code }}, {{ $url }}) && (text = '')"></textarea>
                 {{-- "@" plus the start of a name offers the project's members, like Asana's --}}
                 <ul x-show="$store.tasks.mentionPicks(text, {{ $code }}).length" x-cloak class="absolute left-0 bottom-full z-10 mb-1 w-56 rounded-lg border border-line-strong bg-raised p-1 shadow-lg" role="listbox" aria-label="Mention a member">
                     <template x-for="n in $store.tasks.mentionPicks(text, {{ $code }})" :key="n">

@@ -32,7 +32,6 @@ export default function register(Alpine) {
         values: { ...j.field_values },
         subtasks: j.subtasks.map((s) => ({ id: s.id, title: s.title, done: s.status === 'done', due: s.due, assignee: label(s.assignee) })),
         files: [],
-        comments: [],
         createdBy: label(j.creator),
         createdAt: local(j.created_at),
         updatedAt: local(j.updated_at),
@@ -40,7 +39,13 @@ export default function register(Alpine) {
         pos: j.position ?? 0,
         myPos: j.my_position ?? 0,
     });
-    state.tasks = state.tasks.map(toStore);
+    // Bình luận nạp riêng khi mở panel (taskSync.comments), nên toStore không ghi đè t.comments
+    state.tasks = state.tasks.map((j) => ({ ...toStore(j), comments: [] }));
+    const toComment = (j) => ({
+        id: j.id, by: label(j.author), at: local(j.created_at), body: j.body, edited: j.edited,
+        mentions: j.mentions.map((id) => state.people[id]).filter(Boolean),
+    });
+    const commentBody = (c) => ({ body: c.body, mentions: c.mentions.map((n) => idOf[n]).filter(Boolean) });
 
     // Những gì đồng bộ về máy chủ; so chuỗi JSON để biết việc đã đổi
     const shape = (t) => ({
@@ -208,15 +213,32 @@ export default function register(Alpine) {
                 scope, def: data.def, tabs: data.tabs.map(({ id, type, name, config }) => ({ id, type, name, config })),
             }).catch(fail), 600);
         },
-        // UC09: xóa trên máy chủ; Undo gọi POST /undo/{batch} rồi trả việc về chỗ cũ (UC40)
-        remove(t, back) {
-            const done = api('DELETE', `/tasks/${t.id}`);
+        // UC09, UC18 3b: xóa trên máy chủ; Undo gọi POST /undo/{batch} rồi trả về chỗ cũ (UC40)
+        remove(t, back, url = `/tasks/${t.id}`) {
+            const done = api('DELETE', url);
             done.catch((e) => { back(); fail(e) });
             return async () => {
                 const { batch_id } = await done;
                 await api('POST', `/undo/${batch_id}`);
                 back();
             };
+        },
+        // UC18: chỉ đọc t.id, t.project trước await để x-effect của panel chỉ nạp lại khi đổi việc hoặc đổi dự án
+        async comments(t) {
+            const id = t.id;
+            if (!t.project || !synced.has(id)) return void (t.comments = []); // việc cá nhân: bình luận ẩn (BR15)
+            const rows = await api('GET', `/tasks/${id}/comments`).catch(() => []);
+            if (t.id === id) t.comments = rows.map(toComment);
+        },
+        // Bình luận đã hiện ngay; máy chủ từ chối thì gỡ đi
+        addComment(list, c, url) {
+            api('POST', url, commentBody(c)).then((j) => Object.assign(c, toComment(j)), (e) => {
+                list.splice(list.indexOf(c), 1);
+                fail(e);
+            });
+        },
+        editComment(c) {
+            api('PATCH', `/comments/${c.id}`, commentBody(c)).then((j) => Object.assign(c, toComment(j)), fail);
         },
         // UC41: History từ audit_logs, mỗi trường một dòng như store của mockup đọc
         async history(t) {

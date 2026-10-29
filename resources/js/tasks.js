@@ -311,20 +311,26 @@ export default function register(Alpine) {
         pickMention(text, name) {
             return text.replace(/@([^@\n]{0,20})$/, '@' + name + ' ');
         },
-        addComment(list, body, code) {
+        // The real app (window.taskSync) also saves to url (POST), PATCH /comments/{id} and DELETE /comments/{id}.
+        addComment(list, body, code, url) {
             const text = body.trim();
             if (text) list.push({ id: 'c' + ++this.seq, by: this.me, at: stamp(this.now), body: text, mentions: this.mentionsIn(text, code) });
+            if (text && url && window.taskSync) window.taskSync.addComment(list, list[list.length - 1], url);
             return !!text;
         },
         editComment(c, body, code) {
             const text = body.trim();
-            if (text) Object.assign(c, { body: text, mentions: this.mentionsIn(text, code), edited: true });
+            if (text && text !== c.body) {
+                Object.assign(c, { body: text, mentions: this.mentionsIn(text, code), edited: true });
+                window.taskSync?.editComment(c);
+            }
             return !!text;
         },
         removeComment(list, c) {
             const at = list.indexOf(c);
             list.splice(at, 1);
-            return () => list.splice(at, 0, c);
+            const back = () => list.splice(at, 0, c);
+            return window.taskSync ? window.taskSync.remove(c, back, `/comments/${c.id}`) : back;
         },
 
         // ---- History (UC41): a task's audit_logs, newest first: { id, by, at, action, key, old, new }. action is created,
