@@ -52,8 +52,8 @@ class AuditController extends Controller
     /** UC43: trang Trash (lọc, tìm ở trình duyệt); JSON để trang lấy lại sau khi khôi phục. */
     public function trash(Request $request, MyTasksService $state)
     {
-        $data = $request->validate(['place' => ['nullable', 'string', 'max:20'], 'q' => ['nullable', 'string', 'max:255']]);
-        $items = $this->audit->trash($request->user(), $data['place'] ?? null, $data['q'] ?? null);
+        $data = $request->validate(['place' => ['nullable', 'string', 'max:20']]);
+        $items = $this->audit->trash($request->user(), $data['place'] ?? null);
 
         return $request->wantsJson() ? response()->json($items) : view('history.trash', [
             'items' => $items,

@@ -3,8 +3,8 @@
      chỉ đọc: History chỉ xem (t.deleted nên không có Restore this value). --}}
 @php
     $types = ['task' => ['Task', 'square-check'], 'subtask' => ['Subtask', 'corner-down-right'], 'page' => ['Page', 'file-text'], 'comment' => ['Comment', 'message-square'],
-        'message' => ['Message', 'message-square'], 'file' => ['File', 'paperclip'], 'link' => ['Link', 'link'], 'project' => ['Project', 'folder-kanban'], 'source' => ['Calendar', 'calendar'], 'inbox' => ['Inbox item', 'inbox']];
-    $wherePrefix = ['task' => 'in', 'subtask' => 'of', 'page' => 'in', 'comment' => 'on', 'message' => 'in', 'file' => 'on', 'link' => 'on', 'project' => 'in', 'source' => 'in', 'inbox' => 'in'];
+        'message' => ['Message', 'message-square'], 'file' => ['File', 'paperclip'], 'link' => ['Link', 'link'], 'project' => ['Project', 'folder-kanban'], 'calendar_source' => ['Calendar', 'calendar'], 'inbox' => ['Inbox item', 'inbox']];
+    $wherePrefix = ['task' => 'in', 'subtask' => 'of', 'page' => 'in', 'comment' => 'on', 'message' => 'in', 'file' => 'on', 'link' => 'on', 'project' => 'in', 'calendar_source' => 'in', 'inbox' => 'in'];
 @endphp
 <x-app-shell title="Trash" active="trash">
     <script>window.taskState = @js($state);</script>
@@ -53,7 +53,7 @@
                         <td class="num text-fg-2"><time :datetime="i.at" x-text="$store.tasks.fmtWhen(new Date(i.at))"></time></td>
                         <td class="num" :class="i.left <= 3 ? 'text-warn' : 'text-fg-2'" x-text="i.left <= 1 ? 'Tomorrow' : 'In ' + i.left + ' days'"></td>
                         <td class="text-right">
-                            <x-btn size="sm" icon="rotate-ccw" x-bind:disabled="!i.can_restore" @click="restore(i)" x-bind:aria-label="'Restore ' + i.name" x-bind:title="i.reason">Restore</x-btn>
+                            <x-btn size="sm" icon="rotate-ccw" x-bind:disabled="!i.can_restore" @click="restore(i)" x-bind:aria-label="'Restore ' + i.name">Restore</x-btn>
                         </td>
                     </tr>
                     {{-- UC43 3a: lý do không khôi phục được (hết quyền Biên tập, dự án lưu trữ) --}}

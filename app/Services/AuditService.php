@@ -324,10 +324,8 @@ class AuditService
     {
         $v = ($l->old_values ?? []) + ($l->new_values ?? []);
         $on = $m instanceof Comment ? $m->auditContainer() : $m; // ponytail: mỗi dòng bình luận, thành viên một truy vấn; 50 dòng/trang
-        $name = match (true) {
-            $m instanceof ProjectMember, $l->auditable_type === 'project_member' => User::find($m->user_id ?? $v['user_id'] ?? null)?->name,
-            default => $on?->title ?? $on?->name ?? $on?->email ?? $v['title'] ?? $v['name'] ?? $v['email'] ?? null,
-        };
+        $name = $l->auditable_type === 'project_member' ? User::find($m->user_id ?? $v['user_id'] ?? null)?->name
+            : $on?->title ?? $on?->name ?? $on?->email ?? $v['title'] ?? $v['name'] ?? $v['email'] ?? null;
         $task = $on instanceof Task ? $on : null;
 
         return [
@@ -358,7 +356,7 @@ class AuditService
      * Mục người dùng đã xóa, còn trong Trash, chưa quá 30 ngày. Mục xóa kèm (nơi chứa cũng trong Trash)
      * không hiện riêng vì khôi phục nơi chứa sẽ khôi phục chúng (BR38).
      */
-    public function trash(User $user, ?string $place = null, ?string $search = null): Collection
+    public function trash(User $user, ?string $place = null): Collection
     {
         $logs = AuditLog::where('user_id', $user->id)
             ->where('action', 'deleted')
@@ -391,7 +389,6 @@ class AuditService
             ] + $this->trashDetail($log, $model, $user);
         })->filter()
             ->when($place, fn ($c) => $c->where('project_id', $place === 'my' ? null : (int) $place))
-            ->when($search, fn ($c) => $c->filter(fn ($i) => Str::contains($i['name'], $search, true)))
             ->values();
     }
 
@@ -404,7 +401,7 @@ class AuditService
         $kind = match (true) {
             $model instanceof Task => $model->parent_id ? 'subtask' : ($model->status === Task::INBOX ? 'inbox' : 'task'),
             $model instanceof Attachment => $model->kind,
-            default => ['calendar_source' => 'source'][$log->auditable_type] ?? $log->auditable_type,
+            default => $log->auditable_type,
         };
         $on = $model->auditContainer();
         $where = match (true) {
