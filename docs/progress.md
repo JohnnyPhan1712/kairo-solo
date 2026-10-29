@@ -8,7 +8,6 @@ Cập nhật lần cuối: 2026-10-29
 - Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
-- [ ] `php artisan test` lỗi 23/26 do PHP thiếu `pdo_sqlite` (bật `extension=pdo_sqlite` trong php.ini); không do code
 - [ ] Chương 3 còn mô tả cũ: `ViewController` đổi icon/nhân bản (dòng 172), Schedule tháng (dòng 196), email tổng hợp/`DigestService` (dòng 21, 69, 234) → sửa khi viết lại chương 3 ở giai đoạn 4
 - [ ] Word chưa sửa: chương 2 `.md` đã bỏ Hình 2.5, 2.7 và đánh lại số hình, Hình 2.2 (ERD) để trống → cập nhật khi dựng Word (giai đoạn 7)
 - [ ] Các file `.md` phần đầu và chương 4–6 mới là khung (`[...]`), điền dần theo giai đoạn
@@ -18,6 +17,7 @@ Cập nhật lần cuối: 2026-10-29
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-29: test chuyển sang MySQL (`kairo_solo_test`, tạo bằng `setup-mysql.ps1`), 26/26 đạt, không cần `pdo_sqlite`
 - 2026-10-29: chốt dùng ponytail `full` cho giai đoạn 4 với điều kiện thiết kế là bắt buộc (decision.md); viết lời nhắn bàn giao sang phiên mới
 - 2026-10-29: chỉnh mockup theo góp ý: nút Trash chuyển xuống đáy sidebar (trên menu tài khoản, giống Notion); ở Projects, dự án Archived có chỗ trống thay ngôi sao để nút 3 chấm thẳng cột
 - 2026-10-29: đối chiếu 6 sequence còn lại: sửa BR17 (khối giờ chỉ cho việc `todo`), BR26/UC28/sequence 28 ("No subject", bỏ Re:/Fw:, chống trùng ghi trước trong giao dịch), BR27/FR31/UC30/sequence 30 (lịch xuất chỉ việc `todo` mình phụ trách, bỏ Trash), UC02/sequence 02 (mở Getting started), UC26/sequence 26 (nguồn đã xóa, chủ bị khóa), UC23/sequence 23 (kiểm tra quyền ở hàng Due, tên nút "Put in first free slot"); xuất lại 5 PNG

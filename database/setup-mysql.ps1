@@ -1,4 +1,4 @@
-﻿# Tạo database và tài khoản MySQL cho Kairo theo thông tin trong .env.
+﻿# Tạo database (kèm <tên>_test cho phpunit) và tài khoản MySQL cho Kairo theo thông tin trong .env.
 # Chạy từ thư mục gốc dự án:
 #   powershell -ExecutionPolicy Bypass -File database\setup-mysql.ps1
 # Mật khẩu root do bạn gõ khi mysql hỏi; script không lưu lại.
@@ -30,9 +30,11 @@ if (-not (Test-Path $mysql)) { throw 'Không tìm thấy mysql.exe; thêm thư m
 # Chạy lại nhiều lần vẫn an toàn: mật khẩu tài khoản luôn được đồng bộ theo .env
 $sql = @"
 CREATE DATABASE IF NOT EXISTS ``$db`` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS ``${db}_test`` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '$user'@'localhost' IDENTIFIED BY '$pass';
 ALTER USER '$user'@'localhost' IDENTIFIED BY '$pass';
 GRANT ALL PRIVILEGES ON ``$db``.* TO '$user'@'localhost';
+GRANT ALL PRIVILEGES ON ``${db}_test``.* TO '$user'@'localhost';
 FLUSH PRIVILEGES;
 "@
 
