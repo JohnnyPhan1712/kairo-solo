@@ -15,6 +15,7 @@
 
 ## Mục lục (chỉ đọc khi cần)
 - Việc đang làm, tồn đọng: `docs/progress.md`
+- Cách code giai đoạn 4 (đọc trước khi code): `docs/notes/kien-truc-code.md`
 - Quyết định đã chốt và lý do: `docs/decision.md`
 - Ghi chú theo chủ đề: `docs/notes/_index.md`
 - Báo cáo đồ án: file Word + mỗi phần một file `.md` (tiền tố số theo thứ tự Word) trong `docs/reports/`; sửa thẳng vào file Word

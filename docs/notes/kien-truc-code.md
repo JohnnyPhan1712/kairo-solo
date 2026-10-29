@@ -1,0 +1,51 @@
+# Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
+
+Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (70/70 đạt lúc viết)
+
+## 1. Cách trang thật dùng lại mockup
+
+- Trang thật đặt trong `<x-app-shell>`, nạp `resources/js/kairo.js` (tự nạp mọi file `resources/js/modules/*.js`). Mockup (`/mockup`, `app.js`) giữ nguyên làm tham khảo.
+- **My tasks và trang dự án dùng lại thẳng view của mockup**: `@include('mockup._task-view')` + `<x-detail-panel />`, store `tasks` trong `resources/js/tasks.js` (không chép sang module).
+  - Máy chủ dựng `window.taskState` đúng dạng store: `App\Services\MyTasksService::state($user, ?$project)` (việc ở dạng `TaskService::present`, fields, projects, people, views).
+  - `resources/js/modules/organize.js`: đổi việc sang dạng store (`toStore`), rồi `Alpine.effect` so từng việc và từng field với bản đã lưu; khác thì gọi route (tạo, PATCH, status, dependencies, việc con, fields), sau đó lấy lại bản của máy chủ. Mockup sửa thẳng `t.title`... nên không phải sửa template.
+  - Trong `tasks.js` có móc chỉ bật khi có `window.taskSync`: `loadViews/saveViews` (tab lưu bằng `PUT /views`), `remove()` (xóa + Undo qua `/undo/{batch}`), `histOf/restore` (History thật), `canTalk` (dự án lưu trữ chỉ đọc). Mockup vẫn chạy như cũ.
+  - Người được nhận diện bằng **nhãn** (`state.people`: id → tên, trùng tên thì thêm email). Field gửi xuống với **id dạng chuỗi**. Id tạm (`seq` 5000+, `s5001`, `f5001`) đổi sang id thật sau khi tạo (`remap`).
+- Trang khác (Inbox, Projects, Share, Profile, đăng nhập...) là Blade riêng trong `resources/views/<module>/`, chép từ mockup, logic Alpine trong `modules/<module>.js`.
+- Panel Activity (`mockup/_activity`) và một số tab (Documents, Dashboard, Messages) vẫn dữ liệu giả hoặc rỗng; nút Activity chưa hiện ở trang dự án.
+
+## 2. Quy ước bắt buộc
+
+- **Audit trail** (`app/Models/Concerns/Auditable.php`, `app/Services/AuditService.php` singleton): model khai báo `protected array $audit = ['events' => [...], 'fields' => [...], 'cascade' => [...], 'except' => [...]]`. **Mọi lần xóa phải chạy trong `AuditService::batch(fn () => ...)`** (không thì LogicException); `batch()` trả `batch_id` cho nút Undo. Ghi tay: `AuditService::record($model, 'action', $old, $new)`. Lô Import phải có dòng `imported` của dự án.
+- **Hạn**: giao diện `''` | `YYYY-MM-DD` | `YYYY-MM-DDTHH:MM` theo múi giờ người dùng; `due_at` lưu UTC; hạn cả ngày lưu 23:59:59 giờ địa phương (**giây 59** = không có giờ). Xem `TaskService::parseDue/formatDue`.
+- Luật nghiệp vụ của việc chỉ ở `TaskService` (BR03–BR08, BR22); Restore value của việc cũng đi qua đây. Field: `FieldService`. Thành viên, lời mời: `MembershipService`.
+- Quyền: Policy (`TaskPolicy`, `ProjectPolicy`, `FieldPolicy`); `Project::roleOf($user)`, `isEditableBy($user)`. Controller gốc có `AuthorizesRequests` (Laravel 13 bỏ sẵn).
+- JS: gọi API bằng `api(method, url, body)` trong `resources/js/common/utils.js` (CSRF, ném lỗi kèm message máy chủ). Thông báo: `$dispatch('app-toast', 'text')` hoặc `{ text, undo: async () => ..., done }` (`<x-toast>`, 6 giây, Ctrl+Z) hoặc `{ kind: 'error', text }`.
+- Lỗi nghiệp vụ trả `ValidationException` (422, message tiếng Anh cho giao diện). Comment code tiếng Việt, giao diện tiếng Anh.
+
+## 3. Bản đồ file theo module
+
+| Module | Máy chủ | Giao diện | Test |
+|---|---|---|---|
+| Dữ liệu | `database/migrations/2026_10_29_000000_create_kairo_tables.php`, `app/Models/*`, seeder | | `DataLayerTest` |
+| Audit trail | `Concerns/Auditable`, `AuditService`, `AuditController`, `routes/modules/history.php`, lệnh `trash:purge` (`routes/console.php`) | `components/history-list`, `components/toast` | `AuditTrailTest`, `AuditAdversarialTest` |
+| Tài khoản | `ProfileController`, `ProfileUpdateRequest`, `Middleware/EnsureAccountActive`, `Auth/*` | `auth/*`, `account/profile`, `components/guest` | `Account/AccountTest` |
+| Việc + Inbox | `TaskService`, `TaskPolicy`, `TaskRequest`, `TaskController`, `TaskDependencyController`, `InboxController` | `tasks/inbox`, `tasks/partials/inbox-count`, `modules/tasks.js` | `Tasks/TaskTest` |
+| My tasks, tab, field | `MyTasksService`, `MyTasksController`, `ViewController` (`PUT /views`), `FieldService`, `FieldController`, `FieldPolicy` | `organize/my-tasks`, `modules/organize.js`, móc trong `tasks.js` | `Organize/MyTasksTest`, `Organize/FieldTest` |
+| Dự án | `ProjectService`, `ProjectPolicy`, `ProjectController`, `MembershipService`, `ProjectMemberController`, `InvitationController`, `Mail/ProjectInvitationMail` | `projects/index`, `projects/show`, `projects/partials/share`, `projects/partials/starred`, `invitations/show`, `modules/projects.js` | `Projects/ProjectTest`, `Projects/MembershipTest` |
+| Lập kế hoạch | chưa làm: `/schedule` là khung tạm (`planner/schedule`) | | |
+
+## 4. Kiểm tra
+
+- Test: `php artisan test` (MySQL `kairo_solo_test`, RefreshDatabase). Seed thử trên DB test: `DB_DATABASE=kairo_solo_test php artisan migrate:fresh --seed`.
+- Giao diện: `npm run build`, rồi `preview_start` tên `kairo` (cổng 8001 thường bận vì người dùng chạy server riêng, sẽ tự sang 8003). Đăng nhập `owner@kairo.test` / `password` (4 tài khoản demo, README mục 9).
+- Khung trình duyệt hay không vẽ được (screenshot timeout): điều khiển bằng `javascript_tool`, ví dụ `Alpine.$data(document.querySelector('[x-data^="shareDialog"]'))`, `Alpine.store('tasks')`. Lỗi mạng xem bằng `read_network_requests`.
+- `migrate:fresh` trên DB dev `kairo_solo` bị chặn với Claude: nhờ người dùng chạy.
+
+## 5. Lỗi đã gặp, tránh lặp lại
+
+- Laravel 13 `Model::isSoftDeletable()` là static có sẵn: không tự định nghĩa lại.
+- `sed` xóa theo mẫu dễ xóa nhầm dòng khác (đã xóa nhầm `use ...PasswordController`): sửa file PHP bằng Edit.
+- Python với chuỗi chứa `\U` (namespace `App\Users`) lỗi unicode escape: dùng Edit.
+- Heredoc bash rất dài (nhiều file một lệnh) bị lỗi phân tích: ghi từng file bằng Write.
+- Test gộp 5 phút (BR36): hai lần sửa cùng trường trong 5 phút thành một dòng; muốn hai dòng thì `travel(6)->minutes()`.
+- `Builder::each()` khi vừa đọc vừa xóa bỏ sót dòng: dùng `->get()->each`.
