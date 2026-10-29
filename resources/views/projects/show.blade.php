@@ -2,7 +2,7 @@
      (panel Activity UC42 là mockup/_activity, dữ liệu qua taskSync.activity). --}}
 <x-app-shell :title="$project->name" active="projects">
     <script>window.taskState = @js($state);</script>
-    <div class="h-full flex flex-col" x-data="taskView({ mode: 'project', code: '{{ $project->id }}' })">
+    <div class="h-full flex flex-col" x-data="taskView({ mode: 'project', code: '{{ $project->id }}', evidence: '{{ route('projects.contribution.export', ['project' => $project, 'format' => 'pdf']) }}' })">
         <div data-route="{{ $state['projects']->firstWhere('code', (string) $project->id)['route'] ?? 3 }}" class="shrink-0" x-data="projectHead({{ $project->id }}, @js($project->name))">
             <div class="flex items-end justify-between gap-4 px-6 pt-5">
                 <div class="min-w-0">

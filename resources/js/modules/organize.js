@@ -4,9 +4,16 @@
 // rồi theo dõi store: việc nào khác bản đã lưu thì gọi đúng route (tạo, sửa, trạng thái, phụ thuộc, việc con) và lấy lại
 // bản của máy chủ. Nhờ vậy các ô x-model của mockup không phải sửa. Người được nhận diện bằng nhãn (state.people).
 import registerTasks from '../tasks.js';
+import registerEditor from '../editor.js';
 import { api, iso, stamp } from '../common/utils.js';
 
 const local = (when) => (when ? stamp(new Date(when)) : '');
+const docText = (n) => {
+    if (!n) return '';
+    if (typeof n === 'string') return n.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const walk = (x) => (x.text || '') + (x.content || []).map(walk).join('') + (['paragraph', 'heading', 'blockquote', 'codeBlock', 'tableRow'].includes(x.type) ? '\n' : '');
+    return walk(n).replace(/\n\s*\n+/g, '\n').trim();
+};
 
 export default function register(Alpine) {
     const state = window.taskState;
@@ -14,6 +21,17 @@ export default function register(Alpine) {
 
     const label = (p) => (p ? state.people[p.id] ?? p.name : '');
     const idOf = Object.fromEntries(Object.entries(state.people).map(([id, name]) => [name, +id]));
+    const toFile = (a) => ({
+        id: a.id, kind: a.kind, name: a.name, url: a.url, size: a.size || 0,
+        by: state.people[a.creator_id] || a.by || '', at: local(a.at) || a.at, values: { ...a.values },
+    });
+    const toPage = (p) => ({
+        id: p.id, scope: p.scope, title: p.title || '', icon: p.icon || 'file-text',
+        values: { ...p.values }, content: p.content || '', contentText: p.contentText || '',
+        files: (p.files || []).map(toFile), createdBy: state.people[p.creator_id] || p.createdBy || '',
+        createdAt: local(p.createdAt) || p.createdAt, updatedAt: local(p.updatedAt) || p.updatedAt,
+        editors: [],
+    });
     const toStore = (j) => ({
         id: j.id,
         title: j.title,
@@ -31,7 +49,7 @@ export default function register(Alpine) {
         blockedBy: j.blocked_by.map((b) => b.id),
         values: { ...j.field_values },
         subtasks: j.subtasks.map((s) => ({ id: s.id, title: s.title, done: s.status === 'done', due: s.due, assignee: label(s.assignee) })),
-        files: [],
+        files: (j.files || []).map(toFile),
         createdBy: label(j.creator),
         createdAt: local(j.created_at),
         updatedAt: local(j.updated_at),
@@ -41,6 +59,9 @@ export default function register(Alpine) {
     });
     // Bình luận nạp riêng khi mở panel (taskSync.comments), nên toStore không ghi đè t.comments
     state.tasks = state.tasks.map((j) => ({ ...toStore(j), comments: [] }));
+    state.projects = (state.projects || []).map((p) => ({ ...p, files: (p.files || []).map(toFile) }));
+    state.myFiles = (state.myFiles || []).map(toFile);
+    state.pages = (state.pages || []).map(toPage);
     // mentions không lấy từ máy chủ: store tính lại bằng mentionsIn mỗi lần thêm, sửa rồi mới gửi (commentBody)
     const toComment = (j) => ({ id: j.id, by: label(j.author), at: local(j.created_at), body: j.body, edited: j.edited });
     const commentBody = (c) => ({ body: c.body, mentions: c.mentions.map((n) => idOf[n]).filter(Boolean) });
@@ -120,15 +141,59 @@ export default function register(Alpine) {
         apply(t, await api('GET', url), sent);
     }
 
+    // ---- Page và tệp (UC20, UC21): đồng bộ nội dung page và giá trị field trên page/tệp
+    const pshape = (p) => JSON.stringify({ title: p.title, icon: p.icon, content: p.content, contentText: p.contentText, values: p.values });
+    const psynced = new Map();
+    const rememberPage = (p) => psynced.set(p.id, pshape(p));
+
+    const ashape = (a) => JSON.stringify({ name: a.name, values: a.values });
+    const asynced = new Map();
+    const rememberFile = (a) => asynced.set(a.id, ashape(a));
+    const allFiles = () => [
+        ...st.mine.files,
+        ...st.projects.flatMap((p) => p.files || []),
+        ...st.items.flatMap((t) => t.files || []),
+        ...st.pages.flatMap((p) => p.files || []),
+    ];
+    const diffValues = (before, now) => {
+        const out = {};
+        for (const k of new Set([...Object.keys(before), ...Object.keys(now)]))
+            if (JSON.stringify(before[k]) !== JSON.stringify(now[k])) out[k] = now[k] ?? null;
+        return out;
+    };
+    async function pushPage(p) {
+        const sent = pshape(p);
+        const now = JSON.parse(sent);
+        const before = psynced.has(p.id) ? JSON.parse(psynced.get(p.id)) : {};
+        const patch = {};
+        for (const [k, name] of [['title', 'title'], ['icon', 'icon'], ['content', 'content'], ['contentText', 'content_text']])
+            if (JSON.stringify(now[k]) !== JSON.stringify(before[k])) patch[name] = now[k];
+        const values = diffValues(before.values || {}, now.values || {});
+        if (Object.keys(values).length) patch.field_values = values;
+        if (Object.keys(patch).length) await api('PATCH', `/pages/${p.id}`, patch);
+        psynced.set(p.id, sent);
+    }
+    async function pushFile(a) {
+        const sent = ashape(a);
+        const now = JSON.parse(sent);
+        const before = asynced.has(a.id) ? JSON.parse(asynced.get(a.id)) : {};
+        const patch = {};
+        if (now.name !== before.name) patch.name = now.name;
+        const values = diffValues(before.values || {}, now.values || {});
+        if (Object.keys(values).length) patch.field_values = values;
+        if (Object.keys(patch).length) await api('PATCH', `/attachments/${a.id}`, patch);
+        asynced.set(a.id, sent);
+    }
+
     // ---- Section và field (UC13, UC14): store.fields so với bản đã lưu; đổi cả field lẫn việc thì gửi field trước
     const fshape = (f) => JSON.stringify({ name: f.name, options: (f.options || []).map(({ id, name, color }) => ({ id, name, color })) });
     const fsynced = new Map();
     const rememberField = (f) => fsynced.set(f.id, fshape(f));
     const fieldsDirty = () => st.fields.length !== fsynced.size || st.fields.some((f) => fsynced.get(f.id) !== fshape(f));
-    // Field mới: id tạm đổi sang id thật, đổi luôn khóa trong giá trị việc và trong cấu hình tab (sửa tại chỗ để
+    // Field mới: id tạm đổi sang id thật, đổi luôn khóa trong giá trị việc/page/tệp và trong cấu hình tab (sửa tại chỗ để
     // My tasks vẫn sửa đúng object cấu hình đã lưu)
     const remap = (from, to) => {
-        for (const t of st.items) if (from in t.values) (t.values[to] = t.values[from]), delete t.values[from];
+        for (const t of st.valued()) if (from in t.values) (t.values[to] = t.values[from]), delete t.values[from];
         const swap = (o) => {
             if (!o || typeof o !== 'object') return;
             for (const k of Object.keys(o)) {
@@ -140,7 +205,7 @@ export default function register(Alpine) {
         const tabs = [...document.querySelectorAll('[x-data]')].map((el) => Alpine.$data(el)).find((d) => d && 'drafts' in d && 'views' in d);
         if (tabs) tabs.views.forEach((v) => swap(v.config)), swap(tabs.drafts);
     };
-    // Sau Undo (hoặc khi máy chủ từ chối): lấy lại field và việc của trang
+    // Sau Undo (hoặc khi máy chủ từ chối): lấy lại field, việc, page và tệp của trang
     async function reload() {
         const s = await api('GET', location.pathname + location.search);
         st.fields.splice(0, st.fields.length, ...s.fields);
@@ -149,6 +214,20 @@ export default function register(Alpine) {
             const t = st.get(j.id);
             if (t) Object.assign(t, toStore(j)), remember(t);
         }
+        for (const j of s.pages || []) {
+            const p = st.pages.find((x) => x.id === j.id);
+            if (p) Object.assign(p, toPage(j)), rememberPage(p);
+        }
+        if (s.myFiles) st.mine.files = s.myFiles.map(toFile);
+        for (const pj of s.projects || []) {
+            const p = st.project(pj.code);
+            if (p) {
+                if (pj.files) p.files = pj.files.map(toFile);
+                p.former = pj.former || [];
+                p.counts = pj.counts || {};
+            }
+        }
+        allFiles().forEach(rememberFile);
     }
     const undoToast = (text, batch) => toast({ text, undo: async () => { await api('POST', `/undo/${batch}`); await reload() }, done: 'Restored' });
 
@@ -176,6 +255,8 @@ export default function register(Alpine) {
     }
 
     const queue = new Set();
+    const pqueue = new Set();
+    const fqueue = new Set();
     const busy = new Set();
     let timer;
     let fieldsBusy = false;
@@ -205,12 +286,40 @@ export default function register(Alpine) {
                 busy.delete(t);
             }
         }
-        if (queue.size || fieldsDirty()) timer = setTimeout(flush, 300);
+        for (const p of [...pqueue]) {
+            if (busy.has(p)) continue;
+            pqueue.delete(p);
+            busy.add(p);
+            try {
+                await pushPage(p);
+            } catch (e) {
+                fail(e);
+                if (psynced.has(p.id)) await api('GET', `/pages/${p.id}`).then(({ page }) => Object.assign(p, toPage(page)) && rememberPage(p), () => {});
+            } finally {
+                busy.delete(p);
+            }
+        }
+        for (const a of [...fqueue]) {
+            if (busy.has(a)) continue;
+            fqueue.delete(a);
+            busy.add(a);
+            try {
+                await pushFile(a);
+            } catch (e) {
+                fail(e);
+                await reload().catch(() => {});
+            } finally {
+                busy.delete(a);
+            }
+        }
+        if (queue.size || pqueue.size || fqueue.size || fieldsDirty()) timer = setTimeout(flush, 300);
     }
 
     // Bình luận, message đã hiện ngay; máy chủ từ chối thì gỡ đi
     const post = (list, item, url, body, to) =>
         api('POST', url, body).then((j) => Object.assign(item, to(j)), (e) => (list.splice(list.indexOf(item), 1), fail(e)));
+    const ownerUrl = (owner) =>
+        'status' in owner ? `/tasks/${owner.id}/attachments` : 'content' in owner ? `/pages/${owner.id}/attachments` : '/documents';
 
     let saveTimer;
     window.taskSync = {
@@ -221,7 +330,7 @@ export default function register(Alpine) {
                 scope, def: data.def, tabs: data.tabs.map(({ id, type, name, config }) => ({ id, type, name, config })),
             }).catch(fail), 600);
         },
-        // UC09, UC18 3b: xóa trên máy chủ; Undo gọi POST /undo/{batch} rồi trả về chỗ cũ (UC40)
+        // UC09, UC18 3b, UC20, UC21: xóa trên máy chủ; Undo gọi POST /undo/{batch} rồi trả về chỗ cũ (UC40)
         remove(t, back, url = `/tasks/${t.id}`) {
             const done = api('DELETE', url);
             done.catch((e) => { back(); fail(e) });
@@ -230,6 +339,79 @@ export default function register(Alpine) {
                 await api('POST', `/undo/${batch_id}`);
                 back();
             };
+        },
+        // UC20: tải tệp hoặc gắn liên kết vào việc, page, dự án hoặc My files
+        async upload(owner, files, where) {
+            const added = [];
+            for (const f of files) {
+                const fd = new FormData();
+                fd.append('file', f);
+                if (owner.code) fd.append('project_id', owner.code);
+                try {
+                    const { attachment } = await api('POST', ownerUrl(owner), fd);
+                    const a = toFile(attachment);
+                    owner.files.push(a);
+                    rememberFile(a);
+                    added.push(a);
+                } catch (e) {
+                    fail(e);
+                }
+            }
+            if (added.length && where) {
+                const label = added.length === 1 ? '“' + added[0].name + '”' : added.length + ' files';
+                toast(where === 'task' ? label + ' attached' : label + ' added to ' + where);
+            }
+            return added;
+        },
+        addLink(owner, a) {
+            const body = { url: a.url, name: a.name, ...(owner.code ? { project_id: +owner.code } : {}) };
+            api('POST', ownerUrl(owner), body).then(
+                ({ attachment }) => Object.assign(a, toFile(attachment)) && rememberFile(a),
+                (e) => (owner.files.splice(owner.files.indexOf(a), 1), fail(e)),
+            );
+        },
+        // UC21, BR41: tạo page, báo đang mở sửa, lịch sử phiên bản và khôi phục
+        async createPage(scope) {
+            try {
+                const { page } = await api('POST', '/pages', { project_id: scope === 'my' ? null : +scope });
+                const p = toPage(page);
+                st.pages.push(p);
+                rememberPage(p);
+                return p;
+            } catch (e) {
+                fail(e);
+                return null;
+            }
+        },
+        pingEditing(p, stop = false) {
+            if (!st.canTalk(p.scope)) return;
+            api('POST', `/pages/${p.id}/editing`, stop ? { stop: true } : {}).then((r) => (p.editors = r.editors || []), () => {});
+        },
+        async pageHistory(p) {
+            const rows = await api('GET', `/pages/${p.id}/history`);
+            return rows.map((r) => {
+                const title = 'title' in (r.old || {});
+                const body = 'content' in (r.old || {});
+                const what = r.action === 'created' ? 'Created the page'
+                    : r.action === 'restored' ? 'Restored an earlier version'
+                    : title && body ? 'Edited the title and the text'
+                    : title ? 'Edited the title' : 'Edited the text';
+                return { id: r.id, by: label(r.user) || 'System', at: local(r.at) || r.at, what, text: docText(r.new?.content) };
+            });
+        },
+        async restorePage(p, r) {
+            try {
+                await api('POST', `/audit-logs/${r.id}/restore`, { confirm: true });
+                const { page } = await api('GET', `/pages/${p.id}`);
+                Object.assign(p, toPage(page));
+                rememberPage(p);
+                window.dispatchEvent(new CustomEvent('page-restored', { detail: p.id }));
+                toast('Page restored to the version of ' + r.by);
+                return await this.pageHistory(p);
+            } catch (e) {
+                fail(e);
+                return null;
+            }
         },
         // UC18: chỉ đọc t.id, t.project trước await để x-effect của panel chỉ nạp lại khi đổi việc hoặc đổi dự án
         async comments(t) {
@@ -249,14 +431,25 @@ export default function register(Alpine) {
             const res = await api('GET', `/projects/${code}/activity?${q}`);
             return { rows: res.data.flatMap(activityRows), next: res.next_page_url ? page + 1 : null };
         },
-        // BR38: Chủ dự án khôi phục mục người khác xóa, rồi lấy lại việc hoặc message vào trang
+        // BR38: Chủ dự án khôi phục mục người khác xóa, rồi lấy lại việc, message, page hoặc tệp vào trang
         async restoreItem(r, code) {
             await api('POST', `/trash/${r.type}/${r.obj}/restore`);
             if (r.kind === 'message') {
                 const list = (await api('GET', `/projects/${code}/messages`)).map(toMessage);
                 st.messages.splice(0, st.messages.length, ...st.messages.filter((m) => m.project !== code), ...list);
+            } else if (r.type === 'page' || r.kind === 'page') {
+                const { page } = await api('GET', `/pages/${r.type === 'page' ? r.obj : r.ref}`);
+                const p = toPage(page);
+                const cur = st.pages.find((x) => x.id === p.id);
+                cur ? Object.assign(cur, p) : st.pages.push(p);
+                rememberPage(cur || p);
+                (cur || p).files.forEach(rememberFile);
             } else if (r.ref && ['task', 'subtask'].includes(r.kind)) {
                 this.adopt(await api('GET', `/tasks/${r.ref}`));
+            } else if (r.type === 'attachment') {
+                const d = await api('GET', `/documents?project=${code}`);
+                const proj = st.project(code);
+                if (proj) proj.files = d.files.map(toFile), proj.files.forEach(rememberFile);
             }
         },
         // Việc máy chủ vừa tạo hoặc trả lại (khôi phục, Convert to task) vào store như việc đã lưu
@@ -264,6 +457,7 @@ export default function register(Alpine) {
             const t = st.get(j.id);
             t ? Object.assign(t, toStore(j)) : st.items.push({ ...toStore(j), comments: [] });
             remember(st.get(j.id));
+            st.get(j.id).files.forEach(rememberFile);
         },
         // UC41: History từ audit_logs, mỗi trường một dòng như store của mockup đọc
         async history(t) {
@@ -313,6 +507,11 @@ export default function register(Alpine) {
             case 'project_invitation.deleted': return r.name ? said('revoked the invitation for') : said('turned off an invite link', { name: '' });
             case 'comment.updated': return said('edited a comment on');
             case 'comment.deleted': return said('deleted a comment on');
+            case 'page.created': return said('created the page');
+            case 'page.updated': return said('edited the page');
+            case 'page.deleted': return said('deleted the page');
+            case 'attachment.created': return r.kind === 'attachment' ? said('added') : said(`attached ${r.new?.name || 'a file'} to`);
+            case 'attachment.deleted': return r.kind === 'attachment' ? said('removed') : said(`removed ${r.old?.name || 'a file'} from`);
         }
         return r.type === 'task' ? said() : said(`${r.action.replace('_', ' ')} the ${r.type.replace('_', ' ')}`);
     }
@@ -326,12 +525,17 @@ export default function register(Alpine) {
     };
 
     registerTasks(Alpine);
+    registerEditor(Alpine);
     st = Alpine.store('tasks');
     st.items.forEach(remember);
+    st.pages.forEach(rememberPage);
+    allFiles().forEach(rememberFile);
     st.fields.forEach(rememberField);
     Alpine.effect(() => {
         for (const t of st.items) if (synced.get(t.id) !== JSON.stringify(shape(t))) queue.add(t);
-        if (queue.size || fieldsDirty()) {
+        for (const p of st.pages) if (psynced.has(p.id) && psynced.get(p.id) !== pshape(p)) pqueue.add(p);
+        for (const a of allFiles()) if (asynced.has(a.id) && asynced.get(a.id) !== ashape(a)) fqueue.add(a);
+        if (queue.size || pqueue.size || fqueue.size || fieldsDirty()) {
             clearTimeout(timer);
             timer = setTimeout(flush, 500);
         }

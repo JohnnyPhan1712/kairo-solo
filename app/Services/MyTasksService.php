@@ -2,7 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
+use App\Models\Comment;
 use App\Models\Field;
+use App\Models\Message;
+use App\Models\Page;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -21,7 +25,7 @@ class MyTasksService
     const ICONS = ['list' => 'list', 'board' => 'columns-3', 'timeline' => 'chart-gantt', 'calendar' => 'calendar', 'page' => 'file-text',
         'documents' => 'paperclip', 'dashboard' => 'layout-dashboard', 'messages' => 'message-square'];
 
-    public function __construct(private TaskService $tasks, private CommentService $comments) {}
+    public function __construct(private TaskService $tasks, private CommentService $comments, private DocumentService $docs) {}
 
     /** My tasks, hoặc trang của một dự án ($project: mọi việc cấp trên của dự án, kể cả Pending, FR10). */
     public function state(User $user, ?Project $project = null): array
@@ -36,10 +40,14 @@ class MyTasksService
         $tasks = Task::whereIn('id', $mine->merge($linked)->unique())->get()
             ->filter(fn ($t) => $user->can('view', $t))
             ->load(['project:id,name', 'assignee:id,name', 'creator:id,name', 'calendarEvent.source:id,name',
-                'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status']);
+                'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status', 'attachments.creator:id,name']);
 
-        $projects = $user->projects()->with('users:id,name,email')->orderBy('name')->get();
-        $people = $this->labels($projects->flatMap->users->push($user));
+        $projects = $user->projects()->with(['users:id,name,email', 'attachments.creator:id,name'])->orderBy('name')->get();
+        $pages = Page::where('user_id', $user->id)->orWhereIn('project_id', $projects->pluck('id'))
+            ->with(['creator:id,name', 'attachments.creator:id,name'])->orderBy('id')->get();
+        $myFiles = $user->attachments()->with('creator:id,name')->orderBy('id')->get();
+        $contrib = $project ? $this->contribution($project) : ['users' => collect(), 'updates' => [], 'comments' => []];
+        $people = $this->labels($projects->flatMap->users->merge($contrib['users'])->push($user));
 
         return [
             'me' => $people[$user->id],
@@ -55,16 +63,18 @@ class MyTasksService
                 'role' => $p->pivot->role,
                 'archived' => (bool) $p->archived_at,
                 'members' => $p->users->map(fn ($u) => $people[$u->id])->values(),
-                'former' => [],
-                'counts' => (object) [],
-                'files' => [],
+                'former' => $p->id === $project?->id ? $contrib['users']->map(fn ($u) => $people[$u->id])->values()->all() : [],
+                'counts' => $p->id === $project?->id ? (object) $p->users->merge($contrib['users'])->mapWithKeys(fn ($u) => [
+                    $people[$u->id] => [(int) ($contrib['updates'][$u->id] ?? 0), (int) ($contrib['comments'][$u->id] ?? 0)],
+                ])->all() : (object) [],
+                'files' => $p->attachments->map(fn ($a) => $this->docs->presentAttachment($a, $user))->values(),
             ]),
             'fields' => Field::where('user_id', $user->id)->orWhereIn('project_id', $projects->pluck('id'))->orderBy('position')->get()
                 ->map(fn ($f) => $this->field($f)),
             'library' => MockData::fieldLibrary(), // FR16: thư viện field cố định (Course, Task type, Labels)
-            'pages' => [],
+            'pages' => $pages->map(fn ($p) => $this->docs->presentPage($p, $user))->values(),
             'messages' => $project ? $this->comments->messages($project) : [],
-            'myFiles' => [],
+            'myFiles' => $myFiles->map(fn ($a) => $this->docs->presentAttachment($a, $user))->values(),
             'history' => (object) [],
             'views' => $project
                 ? [(string) $project->id => $this->tabs($project->views()->orderBy('position')->get())]
@@ -107,5 +117,152 @@ class MyTasksService
         ])->values();
 
         return ['tabs' => $tabs, 'def' => $tabs[$views->search(fn ($v) => $v->is_default) ?: 0]['id'] ?? null];
+    }
+
+    /** BR39: số lần cập nhật (việc, page), số bình luận/message/trả lời còn hiện và người đã rời dự án (Former member). */
+    public function contribution(Project $project): array
+    {
+        $updates = AuditLog::where('project_id', $project->id)
+            ->whereIn('auditable_type', ['task', 'page'])
+            ->whereNotNull('user_id')
+            ->selectRaw('user_id, count(*) as c')
+            ->groupBy('user_id')
+            ->pluck('c', 'user_id')
+            ->all();
+
+        $comments = Comment::where(fn ($q) => $q
+            ->whereHas('task', fn ($t) => $t->where('project_id', $project->id))
+            ->orWhereHas('message', fn ($m) => $m->where('project_id', $project->id))
+        )->selectRaw('author_id, count(*) as c')->groupBy('author_id')->pluck('c', 'author_id')->all();
+
+        foreach (Message::where('project_id', $project->id)->selectRaw('author_id, count(*) as c')->groupBy('author_id')->pluck('c', 'author_id') as $uid => $c) {
+            $comments[$uid] = ($comments[$uid] ?? 0) + $c;
+        }
+
+        $removed = AuditLog::where('project_id', $project->id)
+            ->where('auditable_type', 'project_member')
+            ->where('action', 'deleted')
+            ->get()
+            ->map(fn ($l) => $l->old_values['user_id'] ?? null)
+            ->filter()
+            ->all();
+
+        $currentIds = $project->users()->pluck('users.id')->all();
+        $formerIds = array_values(array_diff(
+            array_unique(array_merge($removed, array_keys($updates), array_keys($comments))),
+            $currentIds
+        ));
+
+        return [
+            'users' => $formerIds ? User::whereIn('id', $formerIds)->orderBy('name')->get(['id', 'name', 'email']) : collect(),
+            'updates' => $updates,
+            'comments' => $comments,
+        ];
+    }
+
+    /** UC44, BR39: bảng Contribution đầy đủ của dự án (dùng cho trang in Evidence, xuất CSV và JSON Dashboard). */
+    public function contributionTable(Project $project): array
+    {
+        $members = $project->users()->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
+        $contrib = $this->contribution($project);
+        $people = $this->labels($members->merge($contrib['users']));
+
+        $work = $project->tasks()->whereNull('parent_id')->where('is_milestone', false)->get();
+        $ptsField = $project->fields()->where('system_key', Field::POINTS)->first();
+        $pts = fn (Task $t) => $ptsField ? max(0, (int) ($t->field_values[$ptsField->id] ?? 0)) : 0;
+        $usesPoints = $work->contains(fn ($t) => $pts($t) > 0);
+        $whole = $usesPoints ? $work->sum($pts) : $work->count();
+
+        $makeRow = function (?User $u, $list, bool $former = false) use ($people, $contrib, $pts, $usesPoints, $whole) {
+            $done = $list->where('status', Task::DONE);
+            $points = $list->sum($pts);
+
+            return [
+                'name' => $u ? $people[$u->id] : '',
+                'former' => $former,
+                'assigned' => $list->count(),
+                'done' => $done->count(),
+                'points' => $done->sum($pts),
+                'total_points' => $points,
+                'share' => $whole ? (int) round((($usesPoints ? $points : $list->count()) / $whole) * 100) : 0,
+                'updates' => $u ? (int) ($contrib['updates'][$u->id] ?? 0) : 0,
+                'comments' => $u ? (int) ($contrib['comments'][$u->id] ?? 0) : 0,
+                'task_ids' => $list->pluck('id')->values()->all(),
+            ];
+        };
+
+        $rows = $members->map(fn ($u) => $makeRow($u, $work->where('assignee_id', $u->id), false))
+            ->concat($contrib['users']->map(fn ($u) => $makeRow($u, $work->where('assignee_id', $u->id), true)))
+            ->values();
+
+        $unassigned = $work->whereNull('assignee_id');
+        if ($unassigned->isNotEmpty()) {
+            $rows->push($makeRow(null, $unassigned, false));
+        }
+
+        return [
+            'points' => $usesPoints,
+            'rows' => $rows->all(),
+            'total' => [
+                'name' => 'Total',
+                'former' => false,
+                'assigned' => $work->count(),
+                'done' => $work->where('status', Task::DONE)->count(),
+                'points' => $work->where('status', Task::DONE)->sum($pts),
+                'total_points' => $work->sum($pts),
+                'share' => $work->isNotEmpty() ? 100 : 0,
+                'updates' => $rows->sum('updates'),
+                'comments' => $rows->sum('comments'),
+                'task_ids' => $work->pluck('id')->values()->all(),
+            ],
+        ];
+    }
+
+    /** UC33, BR30: số liệu Dashboard của My tasks hoặc của dự án (JSON), mỗi số kèm danh sách id việc đứng sau nó. */
+    public function dashboard(User $user, ?Project $project = null): array
+    {
+        $now = now();
+        $today = $now->copy()->timezone($user->timezone)->toDateString();
+        $in7d = $now->copy()->timezone($user->timezone)->addDays(7)->toDateString();
+        $from6d = $now->copy()->timezone($user->timezone)->subDays(6)->toDateString();
+        $dueDate = fn (Task $t) => $t->due_at?->copy()->timezone($user->timezone)->toDateString();
+        $isOverdue = fn (Task $t) => $t->status !== Task::DONE && $t->due_at && $t->due_at->lt($now);
+
+        if ($project) {
+            $work = $project->tasks()->whereNull('parent_id')->where('is_milestone', false)->get();
+            $open = $work->where('status', '!=', Task::DONE);
+
+            return [
+                'cards' => [
+                    'completed' => $work->where('status', Task::DONE)->pluck('id')->values()->all(),
+                    'incomplete' => $open->pluck('id')->values()->all(),
+                    'overdue' => $open->filter($isOverdue)->pluck('id')->values()->all(),
+                    'total' => $work->pluck('id')->values()->all(),
+                ],
+                'contribution' => $this->contributionTable($project),
+            ];
+        }
+
+        $work = Task::where('assignee_id', $user->id)
+            ->whereNull('parent_id')
+            ->where('status', '!=', Task::INBOX)
+            ->where('is_milestone', false)
+            ->with('timeBlocks')
+            ->get();
+        $open = $work->where('status', '!=', Task::DONE);
+        $missed = $open->filter(function (Task $t) use ($user, $now) {
+            $blocks = $t->timeBlocks->where('user_id', $user->id);
+
+            return $blocks->isNotEmpty() && $blocks->every(fn ($b) => $b->end_at->lte($now));
+        });
+
+        return [
+            'cards' => [
+                'overdue' => $open->filter($isOverdue)->pluck('id')->values()->all(),
+                'due_soon' => $open->filter(fn (Task $t) => $t->due_at && ! $isOverdue($t) && $dueDate($t) >= $today && $dueDate($t) <= $in7d)->pluck('id')->values()->all(),
+                'missed_blocks' => $missed->pluck('id')->values()->all(),
+                'completed_7d' => $work->filter(fn (Task $t) => $t->status === Task::DONE && $t->completed_at && $t->completed_at->copy()->timezone($user->timezone)->toDateString() >= $from6d)->pluck('id')->values()->all(),
+            ],
+        ];
     }
 }

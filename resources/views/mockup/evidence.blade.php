@@ -7,7 +7,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Contribution evidence · {{ config('app.name', 'Kairo') }}</title>
+    <title>Contribution evidence{{ isset($evidence) ? ', '.$evidence['project'] : ' · '.config('app.name', 'Kairo') }}</title>
     @vite(['resources/css/app.css'])
     <style>
         body { background: #fff; color: #16181d; }
@@ -22,10 +22,10 @@
     </div>
 
     <p class="text-[12px] font-semibold uppercase tracking-wide text-[#6b7080]">Kairo · Contribution evidence</p>
-    <h1 class="mt-1 text-[24px] font-semibold tracking-tight" data-f="project">Web Dev Group Project</h1>
+    <h1 class="mt-1 text-[24px] font-semibold tracking-tight" data-f="project">{{ $evidence['project'] ?? 'Web Dev Group Project' }}</h1>
     <dl class="mt-3 grid grid-cols-[9rem_1fr] gap-y-1 text-[#4b5060]">
-        <dt>Exported</dt><dd class="text-[#16181d]" data-f="at"></dd>
-        <dt>Exported by</dt><dd class="text-[#16181d]" data-f="by">Minh Tran</dd>
+        <dt>Exported</dt><dd class="text-[#16181d]" data-f="at">{{ $evidence['at'] ?? '' }}</dd>
+        <dt>Exported by</dt><dd class="text-[#16181d]" data-f="by">{{ $evidence['by'] ?? 'Minh Tran' }}</dd>
         <dt>Period</dt><dd class="text-[#16181d]">The whole project, from its start to the moment of export</dd>
     </dl>
 
@@ -35,18 +35,31 @@
                 <th class="py-2 pr-3 font-semibold">Member</th>
                 <th class="px-3 py-2 text-right font-semibold">Assigned</th>
                 <th class="px-3 py-2 text-right font-semibold">Done</th>
-                <th class="px-3 py-2 text-right font-semibold" data-f="pts-head">Story points done</th>
+                <th class="px-3 py-2 text-right font-semibold" data-f="pts-head">{{ isset($evidence) && ! $evidence['points'] ? 'Story points done (not used)' : 'Story points done' }}</th>
                 <th class="px-3 py-2 text-right font-semibold">Updates</th>
                 <th class="py-2 pl-3 text-right font-semibold">Comments</th>
             </tr>
         </thead>
-        <tbody data-f="rows"></tbody>
+        <tbody data-f="rows">
+            @foreach ($evidence['rows'] ?? [] as $r)
+                @php $td = 'border-b border-[#d9dce3] px-3 py-2 text-right tabular-nums'; @endphp
+                <tr>
+                    <td class="border-b border-[#d9dce3] py-2 pr-3">{{ $r['name'] }}@if ($r['former']) <span class="text-[#6b7080]">(former member)</span>@endif</td>
+                    <td class="{{ $td }}">{{ $r['assigned'] }}</td>
+                    <td class="{{ $td }}">{{ $r['done'] }}</td>
+                    <td class="{{ $td }}">{{ $evidence['points'] ? $r['points'] : '–' }}</td>
+                    <td class="{{ $td }}">{{ $r['updates'] }}</td>
+                    <td class="{{ $td }} pr-0">{{ $r['comments'] }}</td>
+                </tr>
+            @endforeach
+        </tbody>
     </table>
 
     <div class="mt-6 border-t border-[#d9dce3] pt-3 text-[12px] leading-relaxed text-[#4b5060]">
         <p><strong class="text-[#16181d]">Figures are calculated from the system's activity log.</strong> Assigned counts the tasks given to the person now (a reassigned task counts for its current assignee); Done, the ones of those that are complete; Updates, the changes they made to the project's tasks and pages (edits within 5 minutes count once); Comments, their comments, messages and replies still there. Kairo gives no score and no ranking.</p>
     </div>
 </main>
+@empty($evidence)
 <script>
     (() => {
         let d = null;
@@ -66,5 +79,6 @@
         document.title = 'Contribution evidence, ' + d.project;
     })();
 </script>
+@endempty
 </body>
 </html>

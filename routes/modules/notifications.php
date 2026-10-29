@@ -5,8 +5,9 @@
 //   GET, PATCH, POST  /settings/notifications, /settings/notifications/test
 //   GET          /dashboard?project={project}   (Breeze đang dùng /dashboard, xem routes/modules/account.php)
 
+use App\Http\Controllers\MyTasksController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
-    //
+    Route::get('/dashboard', [MyTasksController::class, 'dashboard'])->name('dashboard');
 });

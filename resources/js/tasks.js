@@ -249,17 +249,24 @@ export default function register(Alpine) {
             return owner.files[owner.files.length - 1];
         },
         // The mockup has no server: an upload stays in this browser tab (an object URL) until the page reloads.
-        upload(owner, files) {
+        upload(owner, files, where = 'task') {
+            if (window.taskSync) return window.taskSync.upload(owner, files, where);
             return [...files].map((f) => this.attach(owner, { kind: 'file', name: f.name, url: URL.createObjectURL(f), size: f.size }));
         },
         // null when the address is not a web address. Without a title the link shows its address.
         addLink(owner, url, name) {
             const href = webUrl(url);
-            return href ? this.attach(owner, { kind: 'link', name: (name || '').trim() || href, url: href }) : null;
+            if (!href) return null;
+            const a = this.attach(owner, { kind: 'link', name: (name || '').trim() || href, url: href });
+            window.taskSync?.addLink(owner, a);
+            return a;
         },
         detach(owner, a) {
+            const at = owner.files.indexOf(a);
             owner.files = owner.files.filter((x) => x.id !== a.id);
             if ('updatedAt' in owner) this.touch(owner);
+            const back = () => owner.files.splice(at, 0, a);
+            return window.taskSync ? window.taskSync.remove(a, back, 'status' in owner ? `/tasks/${owner.id}/attachments/${a.id}` : `/attachments/${a.id}`) : back;
         },
 
         // ---- pages (plan 2.8). A page has the custom fields of its scope (D11), with values in p.values like a task;
@@ -270,14 +277,24 @@ export default function register(Alpine) {
             const text = JSON.stringify(p.content);
             return p.files.filter((a) => text.includes(a.url));
         },
+        editorsOf(p) {
+            if (window.taskSync) return p.editors || [];
+            return this.editing === 'many' ? ['Lan Pham', 'Huy Le', 'An Vo'] : this.editing === 'one' ? ['Lan Pham'] : [];
+        },
         addPage(scope) {
             const at = stamp(this.now);
             this.pages.push({ id: ++this.seq, scope, title: '', icon: 'file-text', content: '', contentText: '', values: {}, files: [], createdBy: this.me, createdAt: at, updatedAt: at });
             return this.pages[this.pages.length - 1];
         },
         // Its images and files go with it (they are attachments of the page).
-        removePage(p) {
+        removePage(p, backExtra) {
+            const at = this.pages.indexOf(p);
             this.pages = this.pages.filter((x) => x.id !== p.id);
+            const back = () => {
+                this.pages.splice(at, 0, p);
+                backExtra?.();
+            };
+            return window.taskSync ? window.taskSync.remove(p, back, `/pages/${p.id}`) : back;
         },
 
         // ---- comments and messages. A comment is { id, by, at, body, mentions, edited } in a task's t.comments or a
@@ -997,7 +1014,16 @@ export default function register(Alpine) {
                     .map(([k, t]) => ({ type: k, ...t, tab: t.many ? null : (this.views.find((v) => v.type === k) || {}).id || null }));
             },
             // A Page tab is a new page of this place, pinned: its title is the tab's name (typed in the editor).
-            addView(type) {
+            async addView(type) {
+                if (type === 'page' && window.taskSync) {
+                    const p = await window.taskSync.createPage(this.scope);
+                    if (!p) return;
+                    const v = pageView(p.id);
+                    this.views.push(v);
+                    this.menu = null;
+                    this.openView(v.id);
+                    return this.focusIn('[data-page-title]');
+                }
                 const v = type === 'page' ? pageView(this.st.addPage(this.scope).id) : newView(type);
                 this.views.push(v);
                 this.menu = null;
@@ -1761,7 +1787,7 @@ export default function register(Alpine) {
             // Drag a bar to move it, its ends to change the start or the due date (a milestone only moves). Dates follow the
             // pointer in whole days and never cross; a due time stays.
             tlDown(e, t, edge) {
-                if (e.button !== 0) return;
+                if (!this.canOrder || e.button !== 0) return;
                 e.preventDefault();
                 const s = this.st.span(t);
                 const [from0, to0, time, x0] = [dayNum(s.from), dayNum(s.to), t.due.slice(10), e.clientX];
@@ -1794,7 +1820,7 @@ export default function register(Alpine) {
             },
             // Drag from the dot after a bar onto another task: that task now waits for this one.
             tlLinkDown(e, t) {
-                if (e.button !== 0) return;
+                if (!this.canOrder || e.button !== 0) return;
                 e.preventDefault();
                 const at = (ev) => {
                     const r = this.$refs.tlChart.getBoundingClientRect();
@@ -1820,7 +1846,7 @@ export default function register(Alpine) {
                 const t = this.st.get(this.drag);
                 this.drag = this.over = null;
                 const x = e.clientX - this.$refs.tlChart.getBoundingClientRect().left;
-                if (!t || t.due || x < 0 || e.target.closest('[data-tl-left]')) return;
+                if (!this.canOrder || !t || t.due || x < 0 || e.target.closest('[data-tl-left]')) return;
                 t.due = dayIso(this.tlStart + Math.floor(x / this.dayW));
                 this.st.touch(t);
                 this.$dispatch('app-toast', '“' + t.title + '” is due ' + this.st.fmtDue(t.due));
@@ -1880,6 +1906,7 @@ export default function register(Alpine) {
             },
             uploadHere(files) {
                 if (!files.length) return;
+                if (window.taskSync) return window.taskSync.upload(this.st.owner(this.scope), files, this.sources[0].name);
                 const added = this.st.upload(this.st.owner(this.scope), files);
                 this.$dispatch('app-toast', (added.length === 1 ? '“' + added[0].name + '”' : added.length + ' files') + ' added to ' + this.sources[0].name);
             },
@@ -1891,8 +1918,8 @@ export default function register(Alpine) {
                 this.$dispatch('app-toast', 'Link “' + a.name + '” added to ' + this.sources[0].name);
             },
             removeFile(x) {
-                this.st.detach(x.of || this.st.owner(this.scope), x.a);
-                this.$dispatch('app-toast', '“' + x.name + '” removed');
+                const undo = this.st.detach(x.of || this.st.owner(this.scope), x.a);
+                this.$dispatch('app-toast', { text: '“' + x.name + '” removed', undo });
             },
 
             // ---- Pages (plan 2.8): a page opens full width in the editor, in its own Page tab or inside Documents
@@ -1918,21 +1945,32 @@ export default function register(Alpine) {
             closePage() {
                 this.openView(this.activeId);
             },
-            newPage() {
+            async newPage() {
                 this.menu = null;
-                this.openPage(this.st.addPage(this.scope));
+                const p = window.taskSync ? await window.taskSync.createPage(this.scope) : this.st.addPage(this.scope);
+                if (!p) return;
+                this.openPage(p);
                 this.focusIn('[data-page-title]');
             },
             // Deleting a page also unpins it from the tabs.
             deletePage(p) {
                 const n = this.st.pageFiles(p).length;
-                this.st.removePage(p);
+                const oldViews = [...this.views], oldDef = this.def, oldActive = this.activeId, oldPage = this.pageId;
                 const pinned = this.views.filter((v) => v.type === 'page' && v.config.page === p.id).map((v) => v.id);
                 this.views = this.views.filter((v) => !pinned.includes(v.id));
                 if (pinned.includes(this.def)) this.def = this.views.find((v) => v.type === 'list').id;
                 if (pinned.includes(this.activeId)) this.openView((this.views.find((v) => v.type === 'documents') || {}).id || this.def);
                 else this.closePage();
-                this.$dispatch('app-toast', '“' + (p.title || 'Untitled page') + '” deleted' + (n ? ' with its ' + n + (n === 1 ? ' file' : ' files') : ''));
+                const undo = this.st.removePage(p, () => {
+                    this.views = oldViews;
+                    this.def = oldDef;
+                    this.openView(oldActive);
+                    if (oldPage) this.pageId = oldPage;
+                });
+                this.$dispatch('app-toast', {
+                    text: '“' + (p.title || 'Untitled page') + '” deleted' + (n ? ' with its ' + n + (n === 1 ? ' file' : ' files') : ''),
+                    undo,
+                });
             },
 
             // ---- Dashboard (plan 2.6): ready-made, worked out from the tasks on every change (nothing is stored), as the queries

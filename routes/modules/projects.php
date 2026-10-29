@@ -22,6 +22,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/projects/{project}', [ProjectController::class, 'update']);
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
     Route::patch('/projects/{project}/star', [ProjectController::class, 'star']);
+    Route::get('/projects/{project}/contribution/export', [ProjectController::class, 'exportContribution'])->name('projects.contribution.export');
 
     // Hộp Share (UC16)
     Route::get('/projects/{project}/members', [ProjectMemberController::class, 'index']);

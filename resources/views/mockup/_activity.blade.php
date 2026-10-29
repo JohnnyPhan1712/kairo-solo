@@ -37,7 +37,7 @@
                 if (window.taskSync) return window.taskSync.activity(this.code, this.who).then((p) => { this.rows = p.rows; this.more = p.next; this.shown = 1e9; this.state = 'ready' }, () => this.state = 'error');
                 if (this.mock !== 'slow') this.timer = setTimeout(() => this.state = this.mock === 'fail' ? 'error' : 'ready', 450);
             },
-            get people() { return [...new Set([...this.rows.map((r) => r.by), ...this.st.members(this.code)])].sort() },
+            get people() { return [...new Set([...this.rows.map((r) => r.by), ...this.st.members(this.code), ...((this.st.project(this.code) || {}).former || [])])].sort() },
             get filtered() {
                 if (this.mock === 'empty') return [];
                 return this.rows.filter((r) => !this.who || r.by === this.who);
@@ -57,15 +57,23 @@
                 return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : new Date(d + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
             },
             // What the row's name opens, if anything (UC42 step 4, 4a, 4c).
-            canOpen(r) { return !r.state && ['task', 'subtask', 'page', 'message'].includes(r.kind) && (!window.taskSync || !!this.st.get(r.ref)) },
+            canOpen(r) {
+                if (r.state || !['task', 'subtask', 'page', 'message'].includes(r.kind)) return false;
+                if (!window.taskSync) return true;
+                return r.kind === 'page' ? this.st.pages.some((p) => p.id === r.ref) : r.kind === 'message' ? this.st.messages.some((m) => m.id === r.ref) : !!this.st.get(r.ref);
+            },
             older() {
                 if (!this.more) return this.shown += 10;
                 window.taskSync.activity(this.code, this.who, this.more).then((p) => { this.rows.push(...p.rows); this.more = p.next }, (e) => this.$dispatch('app-toast', { kind: 'error', text: e.message }));
             },
             open(r) {
-                if (r.kind === 'task') return (this.act = false), (this.panel = r.ref);
+                this.act = false;
+                if (r.kind === 'task' || r.kind === 'subtask') return (this.panel = r.ref);
                 if (r.kind === 'page') return this.openPage(this.st.pages.find((p) => p.id === r.ref));
-                if (r.kind === 'message') this.openView(this.views.find((v) => v.type === 'messages').id);
+                if (r.kind === 'message') {
+                    const m = this.views.find((v) => v.type === 'messages');
+                    if (m) this.openView(m.id);
+                }
             },
             // The way out when a teammate deleted something by mistake: it sits in their Trash, the owner restores it here.
             canRestore(r) { return r.state === 'trash' && (this.st.project(this.code) || {}).role === 'owner' },
@@ -85,7 +93,7 @@
                 this.rows.unshift(row);
                 this.$dispatch('app-toast', { text: r.n + ' imported tasks moved to Trash', done: 'Import is back', undo: () => { r.undone = false; this.rows = this.rows.filter((x) => x.id !== row.id) } });
             } }"
-         x-init="load(); actWho = ''; $watch('who', () => window.taskSync && load())">
+         x-init="load(); actWho = ''; $watch('who', () => window.taskSync && load()); $watch('actWho', (v) => { if (v) { who = v; actWho = ''; } })">
         <div class="flex h-12 shrink-0 items-center gap-2 border-b border-line px-5">
             <h2 class="text-[15px] font-semibold">Activity</h2>
             <label class="sr-only" for="act-who">Person</label>

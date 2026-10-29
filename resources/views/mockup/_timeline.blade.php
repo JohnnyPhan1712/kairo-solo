@@ -52,7 +52,7 @@
                     <svg class="tl-dep absolute inset-0 size-full overflow-visible" :class="a.bad && 'is-bad'" aria-hidden="true">
                         <path class="tl-line" :d="a.d"></path>
                         <path class="tl-head" :d="a.head"></path>
-                        <path class="tl-hit" :d="a.d" @click="$store.tasks.removeDep(a.t, a.b); $dispatch('app-toast', '“' + a.t.title + '” no longer waits for “' + a.b.title + '”')">
+                        <path class="tl-hit" :d="a.d" @click="canOrder && ($store.tasks.removeDep(a.t, a.b), $dispatch('app-toast', '“' + a.t.title + '” no longer waits for “' + a.b.title + '”'))">
                             <title x-text="'“' + a.t.title + '” waits for “' + a.b.title + '”' + (a.bad ? ' but starts before it is due' : '') + '. Click to remove'"></title>
                         </path>
                     </svg>
@@ -74,7 +74,7 @@
                                     <x-icon name="chevron-down" :size="14" class="text-fg-3 transition-transform" x-bind:class="collapsed.includes(r.g.key) && '-rotate-90'" />
                                 </button>
                                 <span x-show="r.g.color && !bySection" class="dot-route" :data-route="r.g.color"></span>
-                                <span x-show="renaming !== r.g.key" class="truncate rounded px-1 text-[14px] font-semibold" :class="bySection && 'cursor-text hover:bg-hover'" x-text="r.g.label" @click="bySection ? startRename(sections.find(s => s.id === r.g.key)) : toggle('collapsed', r.g.key)" :title="bySection ? 'Click to rename' : null"></span>
+                                <span x-show="renaming !== r.g.key" class="truncate rounded px-1 text-[14px] font-semibold" :class="bySection && canOrder && 'cursor-text hover:bg-hover'" x-text="r.g.label" @click="bySection && canOrder ? startRename(sections.find(s => s.id === r.g.key)) : toggle('collapsed', r.g.key)" :title="bySection && canOrder ? 'Click to rename' : null"></span>
                                 <input data-rename-input x-show="renaming === r.g.key" x-cloak x-model="draft" @keydown.enter.prevent="rename()" @keydown.escape.stop="renaming = null; draft = ''" @blur="rename()" class="input h-7 min-w-0 flex-1" aria-label="Section name">
                                 <span class="text-[12px] text-fg-3 num" x-text="r.g.tasks.length"></span>
                             </div>
@@ -104,7 +104,7 @@
                             </div>
                         </template>
                         {{-- "Add task" at the end of each section --}}
-                        <template x-if="r.kind === 'add'">
+                        <template x-if="r.kind === 'add' && canOrder">
                             <div class="flex min-w-0 flex-1 items-center pl-12">
                                 <button type="button" x-show="adding !== r.g.key" class="h-9 w-full text-left text-fg-3 hover:text-fg-2" @click="startAdd(r.g.key)">Add task</button>
                                 <input x-show="adding === r.g.key" x-cloak data-add-input x-model="draft" @keydown.enter.prevent="addTask()" @keydown.escape.stop="adding = null; draft = ''" @blur="addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
@@ -120,9 +120,9 @@
                                     :style="'left:' + tlBar(r.t).x + 'px; width:' + tlBar(r.t).w + 'px'"
                                     @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen(r.t)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + (r.t.pending ? ', pending' : '') + '. Open details'" :title="r.t.pending ? $store.tasks.pendingNote(r.t) : null">
                                 <span x-show="tlBar(r.t).w >= 72" class="pointer-events-none truncate" x-text="r.t.title"></span>
-                                <span class="tl-edge left-0" @pointerdown.stop="tlDown($event, r.t, 'start')" title="Drag to change the start date"></span>
-                                <span class="tl-edge right-0" @pointerdown.stop="tlDown($event, r.t, 'end')" title="Drag to change the due date"></span>
-                                <span class="tl-dot -right-4 opacity-0 group-hover/bar:opacity-100" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this one"></span>
+                                <span x-show="canOrder" class="tl-edge left-0" @pointerdown.stop="tlDown($event, r.t, 'start')" title="Drag to change the start date"></span>
+                                <span x-show="canOrder" class="tl-edge right-0" @pointerdown.stop="tlDown($event, r.t, 'end')" title="Drag to change the due date"></span>
+                                <span x-show="canOrder" class="tl-dot -right-4 opacity-0 group-hover/bar:opacity-100" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this one"></span>
                             </button>
                         </template>
                         {{-- A milestone: a diamond on its due day; it only moves --}}
@@ -132,7 +132,7 @@
                                     :style="'left:' + (tlBar(r.t).x - 9) + 'px'"
                                     @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen(r.t)" :aria-label="'Milestone ' + r.t.title + ', ' + $store.tasks.fmtDue(r.t.due) + '. Open details'">
                                 <span class="tl-ms-shape"></span>
-                                <span class="tl-dot left-[22px] opacity-0 group-hover/bar:opacity-100" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this milestone"></span>
+                                <span x-show="canOrder" class="tl-dot left-[22px] opacity-0 group-hover/bar:opacity-100" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this milestone"></span>
                                 <span class="pointer-events-none absolute top-1/2 left-9 -translate-y-1/2 whitespace-nowrap text-[12px] font-medium" :class="r.t.status === 'done' && 'text-fg-3 line-through'" x-text="r.t.title"></span>
                             </button>
                         </template>
@@ -141,7 +141,7 @@
             </template>
 
             {{-- "Add section" under the last group, like Asana (only when grouped by section); the new one goes last --}}
-            <div x-show="bySection" class="flex h-12">
+            <div x-show="bySection && canOrder" class="flex h-12">
                 <div data-tl-left class="sticky left-0 z-20 flex shrink-0 items-center border-r border-line bg-bg pl-3" :style="'width:' + tlLeft + 'px'">
                     <button type="button" x-show="!newSection" class="flex items-center gap-2 text-[14px] font-semibold text-fg-3 hover:text-fg-2" @click="startSection(sections[sections.length - 1].id)"><x-icon name="plus" :size="15" />Add section</button>
                     <input x-show="newSection" x-cloak data-section-input x-model="draft" @keydown.enter.prevent="addSection()" @keydown.escape.stop="newSection = null; draft = ''" @blur="addSection()" placeholder="Section name, press Enter" aria-label="New section name" class="input mr-3">
