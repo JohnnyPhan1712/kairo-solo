@@ -1,6 +1,6 @@
 # Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
 
-Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (81/81 đạt lúc viết)
+Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (82/82 đạt lúc viết)
 
 ## 1. Cách trang thật dùng lại mockup
 
@@ -28,7 +28,7 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
 | Module | Máy chủ | Giao diện | Test |
 |---|---|---|---|
 | Dữ liệu | `database/migrations/2026_10_29_000000_create_kairo_tables.php`, `app/Models/*`, seeder | | `DataLayerTest` |
-| Audit trail | `Concerns/Auditable`, `AuditService`, `AuditController`, `routes/modules/history.php`, lệnh `trash:purge` (`routes/console.php`) | `components/history-list`, `components/toast`, panel Activity `mockup/_activity` | `AuditTrailTest`, `AuditAdversarialTest` |
+| Audit trail | `Concerns/Auditable`, `AuditService`, `AuditController`, `routes/modules/history.php`, lệnh `trash:purge` (`routes/console.php`) | `components/history-list`, `components/toast`, panel Activity `mockup/_activity`, trang `history/trash` + `modules/history.js` (nạp `taskState` của My tasks để có store `tasks` cho History chỉ đọc) | `AuditTrailTest`, `AuditAdversarialTest` |
 | Tài khoản | `ProfileController`, `ProfileUpdateRequest`, `Middleware/EnsureAccountActive`, `Auth/*` | `auth/*`, `account/profile`, `components/guest` | `Account/AccountTest` |
 | Việc + Inbox | `TaskService`, `TaskPolicy`, `TaskRequest`, `TaskController`, `TaskDependencyController`, `InboxController` | `tasks/inbox`, `tasks/partials/inbox-count`, `modules/tasks.js` | `Tasks/TaskTest` |
 | My tasks, tab, field | `MyTasksService`, `MyTasksController`, `ViewController` (`PUT /views`), `FieldService`, `FieldController`, `FieldPolicy` | `organize/my-tasks`, `modules/organize.js`, móc trong `tasks.js` | `Organize/MyTasksTest`, `Organize/FieldTest` |

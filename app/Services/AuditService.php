@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Attachment;
 use App\Models\AuditLog;
 use App\Models\Comment;
 use App\Models\Field;
@@ -387,11 +388,61 @@ class AuditService
                 'days_left' => max(0, self::TRASH_DAYS - (int) $log->created_at->diffInDays(now())),
                 'can_restore' => ! $reason,
                 'reason' => $reason,
-            ];
+            ] + $this->trashDetail($log, $model, $user);
         })->filter()
             ->when($place, fn ($c) => $c->where('project_id', $place === 'my' ? null : (int) $place))
             ->when($search, fn ($c) => $c->filter(fn ($i) => Str::contains($i['name'], $search, true)))
             ->values();
+    }
+
+    /**
+     * Trang Trash (UC43 bước 2, 3): loại để chọn biểu tượng, mục nằm ở đâu (section của việc, việc cha, việc của bình
+     * luận), những gì xóa kèm trong cùng lô, và chi tiết việc cho panel chỉ đọc.
+     */
+    private function trashDetail(AuditLog $log, Model $model, User $user): array
+    {
+        $kind = match (true) {
+            $model instanceof Task => $model->parent_id ? 'subtask' : ($model->status === Task::INBOX ? 'inbox' : 'task'),
+            $model instanceof Attachment => $model->kind,
+            default => ['calendar_source' => 'source'][$log->auditable_type] ?? $log->auditable_type,
+        };
+        $on = $model->auditContainer();
+        $where = match (true) {
+            $kind === 'task' => $this->sectionOf($model),
+            $model instanceof Message => 'Messages',
+            $model instanceof Page => 'Documents',
+            default => $on?->title ?? $on?->name,
+        };
+        // ponytail: hai truy vấn mỗi mục; Trash của một người ít mục nên chưa gom
+        $names = ['task' => $model instanceof Task ? 'subtask' : 'task', 'comment' => $model instanceof Message ? 'reply' : 'comment',
+            'message' => 'message', 'attachment' => 'file', 'page' => 'page'];
+        $with = AuditLog::where('batch_id', $log->batch_id)->where('action', 'deleted')->whereKeyNot($log->id)
+            ->whereIn('auditable_type', array_keys($names))->get()->countBy('auditable_type')
+            ->map(fn ($n, $type) => $n.' '.Str::plural($names[$type], $n))->implode(', ');
+
+        $task = null;
+        if ($model instanceof Task && ! $model->parent_id) {
+            $task = [
+                'assignee' => $model->assignee()->value('name') ?? '',
+                'due' => app(TaskService::class)->formatDue($model->due_at, $user->timezone),
+                'description' => $model->description ?? '',
+                'subtasks' => $model->subtasks()->withTrashed()->orderBy('position')->pluck('title')->all(),
+                'comments' => $model->comments()->withTrashed()->with('author:id,name')->orderBy('id')->get()
+                    ->map(fn ($c) => ['by' => $c->author->name, 'at' => $c->created_at->toIso8601String(), 'body' => $c->body])->all(),
+            ];
+        }
+
+        return ['kind' => $kind, 'where' => $where ?? '', 'with' => $with, 'task' => $task];
+    }
+
+    /** Tên section của việc: section dự án nếu là việc dự án, không thì section của My tasks. */
+    private function sectionOf(Task $task): ?string
+    {
+        $values = $task->field_values ?? [];
+        $field = Field::where('system_key', Field::SECTION)->whereIn('id', array_keys($values))
+            ->orderByRaw('project_id is null')->first();
+
+        return $field ? collect($field->options)->firstWhere('id', $values[$field->id])['name'] ?? null : null;
     }
 
     /** Khôi phục mục cùng các mục bị xóa kèm (chung lô); từ Trash của người xóa hoặc từ Activity của Chủ dự án. */

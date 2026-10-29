@@ -5,7 +5,7 @@ Cập nhật lần cuối: 2026-10-29
 ## Đang ở đâu
 - Giai đoạn 1–3 xong (tài liệu, thiết kế, mockup 19 màn đã duyệt). **Đang ở giai đoạn 4 (code).**
 - **Trước khi code tiếp: đọc `docs/notes/kien-truc-code.md`** (cách trang thật dùng lại mockup, quy ước audit/hạn/API, bản đồ file, cách kiểm tra, lỗi đã gặp).
-- Đã xong ở giai đoạn 4 (mỗi bước một commit, 81/81 test đạt):
+- Đã xong ở giai đoạn 4 (mỗi bước một commit, 82/82 test đạt):
   1. Tầng dữ liệu: migration 19 bảng theo `erd.dbml` (CHECK, cột sinh `owner_flag`), model, seeder 4 tài khoản demo
   2. Audit trail phía máy chủ + kiểm tra đối nghịch: ghi nhật ký, gộp 5 phút, lô, Undo, Restore value, History, Activity (JSON), Trash (JSON), dọn Trash 30 ngày
   3. Tài khoản UC01–UC03 (BR31): đăng nhập, đăng ký, quên mật khẩu, Profile
@@ -17,11 +17,11 @@ Cập nhật lần cuối: 2026-10-29
   9. Bình luận việc UC18: `CommentService`/`CommentPolicy`, panel nạp bình luận khi mở việc, sửa, xóa có Undo, `mentions` là id thành viên
   10. Messages UC19: tab Messages thật (message nằm trong `taskState.messages` của trang dự án), gửi, trả lời (là bình luận của message), xóa kèm trả lời có Undo
   11. Panel Activity UC42: nút Activity ở trang dự án, `mockup/_activity` nạp `GET /projects/{project}/activity` (tên, loại, việc mở do `AuditService::subject`), lọc theo người ở máy chủ, Show older theo trang 50 dòng, Chủ dự án Restore mục trong Trash
+  12. Trang Trash UC43: `/trash` (HTML, JSON khi `wantsJson`), mục Trash ở đáy thanh bên, lọc theo nơi, tìm theo tên, panel chỉ đọc của việc (History chỉ xem), Restore cả lô; `AuditService::trashDetail` cho loại, nơi, mục xóa kèm
 
 ## Việc tiếp theo (theo thứ tự; effort đề xuất `high`; ponytail `full`, thiết kế là bắt buộc)
-1. **Trang Trash thật (UC43)**: Blade từ `mockup/trash`, dữ liệu `AuditService::trash()`; thêm mục Trash ở đáy thanh bên `components/app-shell`
-2. Module lõi còn lại theo `notes/ke-hoach-tong-the.md` giai đoạn 4: nguồn lịch `.ics` (UC25–UC27) → Schedule + khối giờ (UC22–UC24, thay khung tạm `planner/schedule`) + hướng dẫn lần đầu UC36 → xuất `.ics` (UC29–UC30) → Documents + Page → Timeline, Dashboard, Contribution → thông báo → Import/Export CSV → Email-to-Task → admin
-3. Sau mỗi nhóm UC: chạy test, đối chiếu `notes/dac-ta-use-case.md`, `/ponytail-review`. Xong giai đoạn 4: agent `kairo-code-reviewer`
+1. Module lõi còn lại theo `notes/ke-hoach-tong-the.md` giai đoạn 4: nguồn lịch `.ics` (UC25–UC27) → Schedule + khối giờ (UC22–UC24, thay khung tạm `planner/schedule`) + hướng dẫn lần đầu UC36 → xuất `.ics` (UC29–UC30) → Documents + Page → Timeline, Dashboard, Contribution → thông báo → Import/Export CSV → Email-to-Task → admin
+2. Sau mỗi nhóm UC: chạy test, đối chiếu `notes/dac-ta-use-case.md`, `/ponytail-review`. Xong giai đoạn 4: agent `kairo-code-reviewer`
 
 ## Tồn đọng
 - [ ] Còn giả lập trên trang thật: tab Documents, Dashboard; tệp trong panel; giờ hiển thị theo múi giờ trình duyệt thay vì múi giờ trong Profile
@@ -30,6 +30,7 @@ Cập nhật lần cuối: 2026-10-29
 - [ ] `MAIL_MAILER=log` ghi link mời (token) vào `laravel.log` ở máy dev, trái BR32 → bản online dùng SMTP
 - [ ] Chưa có sửa message (`PATCH /messages/{message}` ở bảng route chương 2; mockup không có nút sửa, UC19 không nêu). Người được báo qua email (BR15) làm cùng module thông báo
 - [ ] Activity: Undo import (UC42 4b) làm cùng Import CSV (UC38); dòng message, page mở được khi bấm (giờ chỉ mở việc); Contribution "Activity of X" nối khi làm Dashboard
+- [ ] Trash: mục con có nơi chứa cũng trong Trash bị ẩn tới khi khôi phục nơi chứa (mockup hiện kèm thông báo "Restore the task first")
 - [ ] Hướng dẫn lần đầu UC36 (`/onboarding`), kể cả người mới vào từ link mời (UC39 5a): làm cùng module planner
 - [ ] Trang verify-email, confirm-password của Breeze còn giao diện cũ (không nằm trong luồng)
 - [ ] Chương 3 còn mô tả cũ (`ViewController` đổi icon/nhân bản, Schedule tháng, `DigestService`) → viết lại chương 3 theo `notes/kien-truc-code.md`
@@ -43,6 +44,6 @@ Cập nhật lần cuối: 2026-10-29
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; chi tiết nằm ở git log và decision.md -->
-- 2026-10-29: giai đoạn 4 bước 1 → 3i (3g: bình luận UC18, 3h: Messages UC19, 3i: Activity UC42) (xem "Đang ở đâu"); quyết định kỹ thuật ghi ở `decision.md` các dòng 2026-10-29
+- 2026-10-29: giai đoạn 4 bước 1 → 3j (3g: bình luận UC18, 3h: Messages UC19, 3i: Activity UC42, 3j: Trash UC43) (xem "Đang ở đâu"); quyết định kỹ thuật ghi ở `decision.md` các dòng 2026-10-29
 - 2026-10-29: chốt ponytail `full` cho giai đoạn 4; test chuyển sang MySQL `kairo_solo_test`
 - 2026-10-28/29: xong giai đoạn 3 (mockup 19 màn, rà soát thiết kế 37 lỗi, đối chiếu sequence)

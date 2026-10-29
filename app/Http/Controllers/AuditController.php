@@ -7,6 +7,7 @@ use App\Models\Page;
 use App\Models\Project;
 use App\Models\Task;
 use App\Services\AuditService;
+use App\Services\MyTasksService;
 use Illuminate\Http\Request;
 
 /**
@@ -48,12 +49,16 @@ class AuditController extends Controller
         return response()->json($this->audit->activity($project, $request->user(), $data['user'] ?? null));
     }
 
-    // ponytail: JSON tạm; trang Trash (mockup màn 3) dựng khi chuyển <x-shell> sang <x-app-shell>
-    public function trash(Request $request)
+    /** UC43: trang Trash (lọc, tìm ở trình duyệt); JSON để trang lấy lại sau khi khôi phục. */
+    public function trash(Request $request, MyTasksService $state)
     {
         $data = $request->validate(['place' => ['nullable', 'string', 'max:20'], 'q' => ['nullable', 'string', 'max:255']]);
+        $items = $this->audit->trash($request->user(), $data['place'] ?? null, $data['q'] ?? null);
 
-        return response()->json($this->audit->trash($request->user(), $data['place'] ?? null, $data['q'] ?? null));
+        return $request->wantsJson() ? response()->json($items) : view('history.trash', [
+            'items' => $items,
+            'state' => $state->state($request->user()), // store "tasks" cho panel chỉ đọc (History, ngày giờ, field)
+        ]);
     }
 
     public function restoreFromTrash(Request $request, string $type, int $id)

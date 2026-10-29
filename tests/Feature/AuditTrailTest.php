@@ -199,6 +199,23 @@ class AuditTrailTest extends TestCase
         $this->getJson("/projects/{$this->project->id}/activity?user={$this->owner->id}")->assertJsonCount(0, 'data');
     }
 
+    public function test_trash_page_says_what_each_item_is_where_and_what_comes_back_with_it(): void
+    {
+        $this->actingAs($this->editor);
+        $section = $this->project->fields()->where('system_key', Field::SECTION)->sole();
+        $task = $this->task(['title' => 'Report', 'description' => 'Draft', 'assignee_id' => $this->editor->id,
+            'field_values' => [$section->id => $section->options[0]['id']]]);
+        $this->task(['title' => 'Outline', 'parent_id' => $task->id]);
+        $this->postJson("/tasks/$task->id/comments", ['body' => 'hi'])->assertCreated();
+        $this->audit->batch(fn () => $task->delete());
+
+        $this->getJson('/trash')->assertOk()->assertJsonCount(1)->assertJson([[
+            'kind' => 'task', 'where' => $section->options[0]['name'], 'with' => '1 subtask, 1 comment',
+            'task' => ['assignee' => $this->editor->name, 'description' => 'Draft', 'subtasks' => ['Outline'], 'comments' => [['body' => 'hi']]],
+        ]]);
+        $this->get('/trash')->assertOk()->assertSee('trashPage', false)->assertSee('Report');
+    }
+
     public function test_deleting_a_project_puts_only_the_project_in_trash(): void
     {
         $this->actingAs($this->owner);
