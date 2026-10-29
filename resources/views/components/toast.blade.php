@@ -12,12 +12,19 @@
         start(ms) { clearTimeout(this.timer); this.left = ms; this.since = Date.now(); this.timer = setTimeout(() => this.cur = null, ms) },
         hold() { if (this.cur && this.cur.kind !== 'ok') { clearTimeout(this.timer); this.left -= Date.now() - this.since } },
         go() { if (this.cur && this.cur.kind !== 'ok') this.start(Math.max(this.left, 1500)) },
-        undo() {
-            if (!this.cur || this.cur.kind !== 'undo') return;
+        // undo may return a promise (the real app calls POST /undo/{batch}); a rejection shows its reason (UC40 3a)
+        async undo() {
+            const c = this.cur;
+            if (!c || c.kind !== 'undo') return;
             if ((this.$store.mockup || {}).undo === 'fail')
                 return this.show({ kind: 'error', text: 'Could not undo: its project was archived a moment ago. Ask the project owner to restore it.' });
-            this.cur.undo();
-            this.show(this.cur.done || 'Restored');
+            clearTimeout(this.timer);
+            try {
+                await c.undo();
+                this.show(c.done || 'Restored');
+            } catch (e) {
+                this.show({ kind: 'error', text: e.message });
+            }
         },
         key(e) {
             if (!this.cur || this.cur.kind !== 'undo' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;

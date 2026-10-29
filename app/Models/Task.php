@@ -45,6 +45,18 @@ class Task extends Model
         });
     }
 
+    /** Inbox của một người (FR08): việc cấp trên ở inbox mà người đó phụ trách (từ .ics, email, được giao). */
+    public function scopeInboxOf($query, User $user)
+    {
+        return $query->where('assignee_id', $user->id)->where('status', self::INBOX)->whereNull('parent_id');
+    }
+
+    /** BR03: việc dự án được giao, chờ người nhận Accept/Decline. */
+    public function isPending(): bool
+    {
+        return $this->project_id && $this->status === self::INBOX;
+    }
+
     /** Việc cá nhân chỉ người phụ trách thấy. */
     public function auditOwnerId(): ?int
     {

@@ -45,3 +45,16 @@ export const planOf = (blocks, now) => {
     const ended = blocks.filter((b) => b.end <= now).sort((a, b) => b.end - a.end)[0] || null;
     return { ahead, missed: ahead ? null : ended };
 };
+
+// fetch() to a route of the app: JSON in and out, CSRF token from the page; a failed request throws with the
+// server's message (a 422 names what is wrong, a 403 why it is not allowed) so callers can show it in a toast.
+export async function api(method, url, body) {
+    const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content },
+        body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || 'Something went wrong. Check your connection and try again.');
+    return data;
+}

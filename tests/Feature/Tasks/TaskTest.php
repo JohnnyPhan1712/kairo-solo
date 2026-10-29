@@ -1,0 +1,210 @@
+<?php
+
+namespace Tests\Feature\Tasks;
+
+use App\Models\Field;
+use App\Models\Project;
+use App\Models\ProjectMember;
+use App\Models\Task;
+use App\Models\User;
+use App\Services\ProjectService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Module việc và Inbox: UC04–UC10, BR01–BR08, BR22. */
+class TaskTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $owner;
+    private User $editor;
+    private User $viewer;
+    private Project $project;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        [$this->owner, $this->editor, $this->viewer] = User::factory()->count(3)->create()->all();
+        $this->project = app(ProjectService::class)->create($this->owner, 'Demo', 'course');
+        $this->project->members()->createMany([
+            ['user_id' => $this->editor->id, 'role' => ProjectMember::EDITOR],
+            ['user_id' => $this->viewer->id, 'role' => ProjectMember::VIEWER],
+        ]);
+    }
+
+    private function section(Project|User $owner): Field
+    {
+        return $owner->fields()->where('system_key', Field::SECTION)->sole();
+    }
+
+    private function projectTask(array $attrs = []): Task
+    {
+        $this->actingAs($this->editor)->postJson('/tasks', $attrs + ['title' => 'T', 'project_id' => $this->project->id])->assertCreated();
+
+        return Task::latest('id')->first();
+    }
+
+    public function test_add_task_puts_it_in_todo_in_the_right_place(): void
+    {
+        $this->actingAs($this->editor)->postJson('/tasks', ['title' => 'Mine'])->assertCreated()
+            ->assertJson(['status' => 'todo', 'project' => null, 'assignee' => ['id' => $this->editor->id]]);
+        $mine = Task::latest('id')->first();
+        $this->assertSame($this->section($this->editor)->options[0]['id'], $mine->field_values[$this->section($this->editor)->id]);
+
+        $review = $this->section($this->project)->options[2]['id'];
+        $task = $this->projectTask(['field_values' => [$this->section($this->project)->id => $review]]);
+        $this->assertSame([null, Task::TODO, $review], [$task->assignee_id, $task->status, $task->field_values[$this->section($this->project)->id]]);
+
+        $this->actingAs($this->viewer)->postJson('/tasks', ['title' => 'x', 'project_id' => $this->project->id])->assertForbidden();
+        $this->actingAs($this->editor)->postJson('/tasks', ['title' => str_repeat('a', 256)])->assertJsonValidationErrors('title');
+    }
+
+    public function test_subtasks_are_one_level_and_assigned_to_members_only(): void
+    {
+        $task = $this->projectTask();
+        $this->postJson('/tasks', ['title' => 's', 'parent_id' => $task->id, 'assignee_id' => User::factory()->create()->id])
+            ->assertJsonValidationErrors('assignee_id');
+        $this->postJson('/tasks', ['title' => 's', 'parent_id' => $task->id, 'assignee_id' => $this->viewer->id])->assertCreated();
+        $sub = Task::latest('id')->first();
+        $this->assertSame([$this->project->id, Task::TODO], [$sub->project_id, $sub->status]); // không qua Pending (BR04)
+        $this->postJson('/tasks', ['title' => 's2', 'parent_id' => $sub->id])->assertJsonValidationErrors('parent_id');
+    }
+
+    public function test_start_date_rules_follow_the_users_timezone(): void
+    {
+        $this->editor->update(['timezone' => 'Asia/Ho_Chi_Minh']);
+        $task = $this->projectTask();
+        $url = "/tasks/$task->id";
+
+        $this->patchJson($url, ['start_date' => '2026-11-01'])->assertJsonValidationErrors('start_date');
+        $this->patchJson($url, ['due' => '2026-11-01'])->assertJson(['due' => '2026-11-01']);
+        $this->assertSame('2026-11-01 16:59:59', $task->fresh()->due_at->toDateTimeString()); // 23:59:59 giờ VN
+        $this->patchJson($url, ['start_date' => '2026-11-02'])->assertJsonValidationErrors('start_date');
+        $this->patchJson($url, ['start_date' => '2026-11-01'])->assertJson(['start' => '']); // trùng ngày hạn: tự bỏ
+
+        $this->patchJson($url, ['due' => '2026-11-03T06:00', 'start_date' => '2026-10-30'])->assertJson(['due' => '2026-11-03T06:00', 'start' => '2026-10-30']);
+        $this->patchJson($url, ['due' => '2026-10-29'])->assertJson(['start' => '']); // hạn dời lên trước ngày bắt đầu
+        $this->patchJson($url, ['due' => '2026-11-03', 'start_date' => '2026-11-01'])->assertOk();
+        $this->patchJson($url, ['is_milestone' => true])->assertJson(['start' => '', 'is_milestone' => true]); // BR07
+    }
+
+    public function test_assigning_someone_else_makes_it_pending_until_they_respond(): void
+    {
+        $task = $this->projectTask();
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertJson(['status' => 'inbox', 'pending' => true]);
+
+        $this->actingAs($this->owner)->getJson('/inbox')->assertJsonPath('0.id', $task->id)->assertJsonPath('0.from', $this->editor->name);
+        $this->patchJson("/tasks/$task->id/status", ['action' => 'accept'])->assertJson(['status' => 'todo', 'pending' => false]);
+        $ownerSection = $this->section($this->owner);
+        $this->assertArrayHasKey($ownerSection->id, $task->fresh()->field_values);
+
+        // Giao lại: khối giờ chưa bắt đầu và section riêng của người cũ bị bỏ, việc về Pending với người mới
+        $this->owner->timeBlocks()->createMany([
+            ['task_id' => $task->id, 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHour()],
+            ['task_id' => $task->id, 'start_at' => now()->subDay(), 'end_at' => now()->subDay()->addHour()],
+        ]);
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->editor->id])->assertJson(['pending' => true]);
+        $this->assertCount(1, $task->timeBlocks()->get());
+        $this->assertArrayNotHasKey($ownerSection->id, $task->fresh()->field_values);
+
+        $this->actingAs($this->owner)->patchJson("/tasks/$task->id/status", ['action' => 'decline'])->assertForbidden();
+        $this->actingAs($this->editor)->patchJson("/tasks/$task->id/status", ['action' => 'decline'])
+            ->assertJson(['status' => 'todo', 'assignee' => null]);
+
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->editor->id])->assertJson(['status' => 'todo']); // tự nhận
+    }
+
+    public function test_moving_to_another_project_resets_what_no_longer_fits(): void
+    {
+        $other = app(ProjectService::class)->create($this->editor, 'Other');
+        $task = $this->projectTask(['field_values' => [$this->project->fields()->where('system_key', Field::POINTS)->sole()->id => 3]]);
+        $blocker = $this->projectTask();
+        $this->postJson("/tasks/$task->id/dependencies", ['blocked_by_id' => $blocker->id])->assertCreated();
+        $this->postJson('/tasks', ['title' => 's', 'parent_id' => $task->id, 'assignee_id' => $this->viewer->id]);
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->viewer->id]);
+
+        $this->patchJson("/tasks/$task->id", ['project_id' => $other->id])->assertOk()
+            ->assertJson(['project' => ['id' => $other->id], 'assignee' => ['id' => $this->editor->id], 'status' => 'todo', 'blocked_by' => []]);
+        $task->refresh();
+        $this->assertSame([$this->section($other)->id], array_values(array_diff(array_keys($task->field_values), [$this->section($this->editor)->id])));
+        $this->assertNull($task->subtasks()->first()->assignee_id);
+        $this->assertSame($other->id, $task->subtasks()->first()->project_id);
+
+        $this->actingAs($this->viewer)->patchJson("/tasks/$task->id", ['project_id' => $this->project->id])->assertForbidden();
+    }
+
+    public function test_completing_gives_back_unused_time(): void
+    {
+        $this->travelTo(now()->setTime(10, 7));
+        $task = $this->projectTask(['title' => 'T']);
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->editor->id]);
+        $blocks = $this->editor->timeBlocks();
+        $running = $blocks->create(['task_id' => $task->id, 'start_at' => now()->setTime(9, 0), 'end_at' => now()->setTime(12, 0)]);
+        $blocks->create(['task_id' => $task->id, 'start_at' => now()->setTime(14, 0), 'end_at' => now()->setTime(15, 0)]);
+
+        $this->patchJson("/tasks/$task->id/status", ['action' => 'complete'])->assertJson(['status' => 'done']);
+        $this->assertSame(['10:15'], $task->timeBlocks()->get()->map(fn ($b) => $b->end_at->format('H:i'))->all());
+        $this->assertNotNull($task->fresh()->completed_at);
+        $this->patchJson("/tasks/$task->id/status", ['action' => 'reopen'])->assertJson(['status' => 'todo', 'completed_at' => null]);
+    }
+
+    public function test_sorting_the_inbox(): void
+    {
+        $item = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'From email', 'status' => Task::INBOX, 'source' => 'email']);
+        $this->actingAs($this->editor)->patchJson("/tasks/$item->id/status", ['action' => 'complete'])->assertJsonValidationErrors('status');
+        $this->getJson('/inbox?source=email')->assertJsonCount(1);
+        $this->get('/inbox')->assertOk()->assertSee('From email');
+
+        $this->patchJson("/tasks/$item->id/status", ['action' => 'convert'])->assertJson(['status' => 'todo']);
+        $this->assertArrayHasKey($this->section($this->editor)->id, $item->fresh()->field_values);
+
+        // Gán dự án cho mục Inbox: sang todo, vào section đầu của dự án và của My tasks (UC10 3a)
+        $other = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'ics', 'status' => Task::INBOX]);
+        $this->patchJson("/tasks/$other->id", ['project_id' => $this->project->id])->assertJson(['status' => 'todo']);
+        $this->assertEqualsCanonicalizing([$this->section($this->project)->id, $this->section($this->editor)->id], array_keys($other->fresh()->field_values));
+        $this->getJson('/inbox')->assertJsonCount(0);
+    }
+
+    public function test_delete_rules_and_undo(): void
+    {
+        $task = $this->projectTask();
+        $this->actingAs($this->owner);
+        $own = $this->postJson('/tasks', ['title' => 'Owner task', 'project_id' => $this->project->id])->json('id');
+        $this->actingAs($this->editor)->deleteJson("/tasks/$own")->assertForbidden(); // BR13: Biên tập chỉ xóa việc mình tạo
+
+        $batch = $this->deleteJson("/tasks/$task->id")->assertOk()->json('batch_id');
+        $this->assertSoftDeleted($task);
+        $this->postJson("/undo/$batch")->assertOk();
+        $this->assertNotSoftDeleted($task);
+    }
+
+    public function test_dependencies_reject_loops_duplicates_and_other_projects(): void
+    {
+        [$a, $b, $c] = [$this->projectTask(), $this->projectTask(), $this->projectTask()];
+        $link = fn ($t, $by) => $this->postJson("/tasks/$t->id/dependencies", ['blocked_by_id' => $by->id]);
+        $link($a, $b)->assertCreated()->assertJson(['blocked' => true]);
+        $link($b, $c)->assertCreated();
+        $link($c, $a)->assertJsonValidationErrors('blocked_by_id'); // vòng gián tiếp
+        $link($b, $a)->assertJsonValidationErrors('blocked_by_id'); // nối ngược
+        $link($a, $a)->assertJsonValidationErrors('blocked_by_id');
+        $mine = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'p', 'status' => Task::TODO]);
+        $link($a, $mine)->assertJsonValidationErrors('blocked_by_id');
+
+        $this->deleteJson("/tasks/$a->id/dependencies/$b->id")->assertJson(['blocked_by' => []]);
+    }
+
+    public function test_personal_tasks_and_private_fields_stay_private(): void
+    {
+        $mine = Task::create(['creator_id' => $this->owner->id, 'assignee_id' => $this->owner->id, 'title' => 'p', 'status' => Task::TODO]);
+        $this->actingAs($this->editor)->getJson("/tasks/$mine->id")->assertForbidden();
+
+        $task = $this->projectTask();
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->editor->id]);
+        $this->actingAs($this->viewer)->getJson("/tasks/$task->id")->assertOk()
+            ->assertJsonMissingPath('field_values.'.$this->section($this->editor)->id)
+            ->assertJsonPath('can.update', false);
+        // Không ghi được vào field cá nhân của người khác
+        $this->actingAs($this->owner)->patchJson("/tasks/$task->id", ['field_values' => [$this->section($this->editor)->id => 'x']])
+            ->assertJsonValidationErrors('field_values.'.$this->section($this->editor)->id);
+    }
+}

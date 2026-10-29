@@ -26,8 +26,8 @@ class DatabaseSeeder extends Seeder
         $editor = $make('Quan Tran', 'editor@kairo.test');
         $viewer = $make('Phat Le', 'viewer@kairo.test');
 
-        // Giờ theo múi giờ người dùng, lưu UTC
-        $at = fn (int $days, string $time = '23:59') => now(self::TZ)->addDays($days)->setTimeFromTimeString($time)->utc();
+        // Giờ theo múi giờ người dùng, lưu UTC; không ghi giờ là hạn cả ngày (23:59:59, xem TaskService)
+        $at = fn (int $days, string $time = '23:59:59') => now(self::TZ)->addDays($days)->setTimeFromTimeString($time)->utc();
 
         // ---------- Dự án từ mẫu Course project ----------
         $project = app(ProjectService::class)->create($owner, 'IS207 Course project', 'course');
@@ -86,7 +86,6 @@ class DatabaseSeeder extends Seeder
             'assignee_id' => $owner->id,
             'status' => Task::TODO,
         ]);
-        $personal(['title' => 'Email the lecturer about topic', 'status' => Task::INBOX]);
         $personal(['title' => 'Read chapter 5 of the textbook', 'status' => Task::INBOX, 'source' => 'email']);
         $quiz = $personal(['title' => 'Database quiz', 'due_at' => $at(2, '09:00'), 'my_position' => 1,
             'field_values' => [$ownerSec->id => $ownerSec->options[0]['id']]]);
@@ -107,9 +106,9 @@ class DatabaseSeeder extends Seeder
             'color' => '#4E9FB0',
             'last_synced_at' => now(),
         ]);
-        $source->events()->createMany([
-            ['uid' => 'demo-lecture-1@courses', 'title' => 'IS207 Lecture', 'start_at' => $at(1, '07:30'), 'end_at' => $at(1, '11:00')],
-            ['uid' => 'demo-assignment-1@courses', 'title' => 'Assignment 3 due', 'start_at' => $at(5, '23:00'), 'end_at' => $at(5, '23:59')],
-        ]);
+        $source->events()->create(['uid' => 'demo-lecture-1@courses', 'title' => 'IS207 Lecture', 'start_at' => $at(1, '07:30'), 'end_at' => $at(1, '11:00')]);
+        // BR25: sự kiện từ nguồn bật "Gửi vào Inbox" thành mục Inbox gắn với sự kiện
+        $source->events()->create(['uid' => 'demo-assignment-1@courses', 'title' => 'Assignment 3 due', 'start_at' => $at(5, '23:00'), 'end_at' => $at(5, '23:59'),
+            'task_id' => $personal(['title' => 'Assignment 3 due', 'status' => Task::INBOX, 'source' => 'ics', 'due_at' => $at(5, '23:00')])->id]);
     }
 }

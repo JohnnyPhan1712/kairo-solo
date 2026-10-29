@@ -259,9 +259,6 @@ class AuditService
             : (array_key_exists((string) $key, $log->old_values ?? []) ? [$key => $log->old_values[$key]] : []);
         abort_if(! $values, 404);
         $this->abortIfBlocked($log, $model, $user);
-        if ($reason = $this->invalidValue($model, $values, $user)) {
-            abort(422, $reason);
-        }
 
         $changedLater = $model->auditLogs()->where('id', '>', $log->id)->get()
             ->contains(fn ($l) => array_intersect_key($l->new_values ?? [], $values));
@@ -272,50 +269,17 @@ class AuditService
             ], 409));
         }
 
-        try {
-            $this->batch(fn () => $this->apply($model, $values)); // trong lô để không gộp vào dòng cũ: luôn là dòng mới
-        } catch (QueryException) {
-            abort(422, 'This value is no longer valid.'); // CHECK của CSDL (BR06, BR07)
-        }
+        // Trong lô để không gộp vào dòng cũ: luôn là dòng mới. Việc đi qua TaskService như sửa thường,
+        // nên giá trị không còn hợp lệ bị từ chối kèm lý do (422, BR37)
+        $this->batch(fn () => $model instanceof Task
+            ? app(TaskService::class)->restoreValue($model, $user, $key, $values[$key])
+            : $this->apply($model, $values));
     }
 
     /** Page: mỗi lần lưu (kể cả bản đầu) là một phiên bản; việc: dòng sửa có giá trị cũ. */
     private function restorableActions(Model $model): array
     {
         return $model instanceof Page ? ['created', 'updated'] : ['updated', 'completed', 'reopened'];
-    }
-
-    /** BR37: giá trị không còn hợp lệ thì từ chối kèm lý do. */
-    private function invalidValue(Model $model, array $values, User $user): ?string
-    {
-        foreach ($values as $key => $value) {
-            if ($key === 'status' && $value === Task::INBOX) {
-                return 'Tasks cannot go back to Inbox.'; // BR02
-            }
-            if ($key === 'assignee_id' && $value && ($model->project_id
-                ? ! $model->project->roleOf(User::find($value))
-                : $value !== $model->auditOwnerId())) { // việc cá nhân không giao cho người khác
-                return 'This person is no longer a member of the project.';
-            }
-            if ($key === 'project_id' && ($value
-                ? ! $this->project($value)?->isEditableBy($user)
-                : $user->id !== $model->auditOwnerId())) { // đưa về việc cá nhân: chỉ người phụ trách
-                return 'You cannot move the task back there.';
-            }
-            if (str_starts_with($key, 'field_values.') && $value !== null) {
-                $field = Field::find((int) substr($key, 13));
-                $options = array_column($field?->options ?? [], 'id');
-                // Field phải thuộc nơi hiện tại của việc (việc có thể đã chuyển dự án)
-                $missing = ! $field
-                    || ($model->project_id ? $field->project_id !== $model->project_id : $field->user_id !== $model->auditOwnerId())
-                    || (in_array($field->type, ['single_select', 'multi_select']) && array_diff((array) $value, $options));
-                if ($missing) {
-                    return 'This section, field or option no longer exists.';
-                }
-            }
-        }
-
-        return null;
     }
 
     // ---------- Xem (UC41, UC42) ----------

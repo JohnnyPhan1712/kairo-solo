@@ -2,10 +2,67 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TaskRequest;
+use App\Models\Project;
+use App\Models\Task;
+use App\Services\TaskService;
+use Illuminate\Http\Request;
+
 /**
- * Module Việc và Inbox (UC04–UC10). Phụ trách: Quân.
+ * Module Việc và Inbox (UC04–UC10). Phụ trách: Quân. JSON cho panel việc, dòng List, Inbox.
  */
 class TaskController extends Controller
 {
-    //
+    public function __construct(private TaskService $tasks) {}
+
+    /** UC04, UC07: Add task, Milestone, Add subtask. */
+    public function store(TaskRequest $request)
+    {
+        $data = $request->validated();
+        $user = $request->user();
+        if ($data['parent_id'] ?? null) {
+            $this->authorize('update', Task::findOrFail($data['parent_id']));
+        } elseif ($data['project_id'] ?? null) {
+            abort_unless(Project::find($data['project_id'])?->isEditableBy($user), 403);
+        }
+
+        return response()->json($this->tasks->present($this->tasks->create($user, $data), $user), 201);
+    }
+
+    public function show(Request $request, Task $task)
+    {
+        $this->authorize('view', $task);
+
+        return response()->json($this->tasks->present($task, $request->user()));
+    }
+
+    /** UC05: tự lưu từng thay đổi từ panel hoặc ô của dòng. */
+    public function update(TaskRequest $request, Task $task)
+    {
+        $this->authorize('update', $task);
+        $this->tasks->update($task, $request->user(), $request->validated());
+
+        return response()->json($this->tasks->present($task->fresh(), $request->user()));
+    }
+
+    /** UC09: trả batch_id cho thông báo Undo (UC40). */
+    public function destroy(Task $task)
+    {
+        $this->authorize('delete', $task);
+
+        return response()->json([
+            'message' => "Task '".str($task->title)->limit(40)."' deleted",
+            'batch_id' => $this->tasks->delete($task),
+        ]);
+    }
+
+    /** UC06, UC10: complete, reopen, convert, accept, decline. */
+    public function status(Request $request, Task $task)
+    {
+        $action = $request->validate(['action' => ['required', 'in:complete,reopen,convert,accept,decline']])['action'];
+        $this->authorize(in_array($action, ['accept', 'decline']) ? 'respond' : 'update', $task);
+        $this->tasks->setStatus($task, $request->user(), $action);
+
+        return response()->json($this->tasks->present($task->fresh(), $request->user()));
+    }
 }

@@ -1,15 +1,25 @@
 <?php
 
 // Module Việc và Inbox (UC04–UC10). Phụ trách: Quân.
-// Đường dẫn của module (bảng 2.5, chương 2):
+// Đường dẫn của module (bảng 2.16, chương 2):
 //   GET          /inbox?source=&sort=
-//   GET, POST    /tasks
+//   POST         /tasks
 //   GET, PATCH, DELETE  /tasks/{task}
 //   PATCH        /tasks/{task}/status
 //   POST, DELETE /tasks/{task}/dependencies, /tasks/{task}/dependencies/{blocker}
 
+use App\Http\Controllers\InboxController;
+use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskDependencyController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
-    //
+    Route::get('/inbox', [InboxController::class, 'index'])->name('inbox');
+    Route::post('/tasks', [TaskController::class, 'store']);
+    Route::get('/tasks/{task}', [TaskController::class, 'show'])->whereNumber('task');
+    Route::patch('/tasks/{task}', [TaskController::class, 'update'])->whereNumber('task');
+    Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->whereNumber('task');
+    Route::patch('/tasks/{task}/status', [TaskController::class, 'status']);
+    Route::post('/tasks/{task}/dependencies', [TaskDependencyController::class, 'store']);
+    Route::delete('/tasks/{task}/dependencies/{blocker}', [TaskDependencyController::class, 'destroy']);
 });

@@ -2,10 +2,468 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
+use App\Models\Field;
+use App\Models\Project;
+use App\Models\Task;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
 /**
  * Module Việc và Inbox (UC04–UC10). Phụ trách: Quân.
+ * Hạn: giao diện dùng '' | 'YYYY-MM-DD' | 'YYYY-MM-DDTHH:MM' theo múi giờ người dùng; lưu due_at theo UTC,
+ * hạn không có giờ lưu 23:59:59 giờ địa phương (giây 59 là dấu "không có giờ").
  */
 class TaskService
 {
-    //
+    public function __construct(private AuditService $audit) {}
+
+    // ---------- Tạo (UC04, UC07) ----------
+
+    public function create(User $user, array $data): Task
+    {
+        $parent = isset($data['parent_id']) ? Task::findOrFail($data['parent_id']) : null;
+        if ($parent?->parent_id) {
+            $this->fail('parent_id', 'Subtasks cannot have their own subtasks.'); // BR04: một cấp
+        }
+        $project = ($projectId = $parent ? $parent->project_id : ($data['project_id'] ?? null)) ? Project::findOrFail($projectId) : null;
+
+        $task = new Task([
+            'title' => $data['title'],
+            'description' => $data['description'] ?? null,
+            'creator_id' => $user->id,
+            'project_id' => $project?->id,
+            'parent_id' => $parent?->id,
+            'status' => Task::TODO, // BR01: tự thêm thì todo ngay
+            'is_milestone' => (bool) ($data['is_milestone'] ?? false),
+        ]);
+        // Dự án: việc cấp trên chưa giao ai, việc con giao được cho thành viên; việc cá nhân: người tạo (BR04, BR09)
+        $task->assignee_id = ! $project ? $user->id : ($parent ? ($data['assignee_id'] ?? null) : null);
+        if ($project && $task->assignee_id) {
+            $this->requireMember($project, $task->assignee_id);
+        }
+        $this->setDates($task, $user, $data);
+
+        return DB::transaction(function () use ($task, $user, $project, $parent, $data) {
+            $values = $data['field_values'] ?? [];
+            if (! $parent) {
+                $section = $this->sectionField($project ?? $user); // vào section được chọn hoặc section đầu (BR09)
+                $values[$section->id] ??= $section->options[0]['id'];
+                $project ? $task->position = $this->nextPosition('project_id', $project->id, 'position')
+                    : $task->my_position = $this->nextPosition('assignee_id', $user->id, 'my_position');
+            }
+            $task->field_values = $this->checkFieldValues($task, $user, $values) ?: null;
+            $task->save();
+
+            return $task;
+        });
+    }
+
+    // ---------- Sửa (UC05) ----------
+
+    public function update(Task $task, User $user, array $data): Task
+    {
+        return DB::transaction(function () use ($task, $user, $data) {
+            $task->fill(array_intersect_key($data, array_flip(['title', 'description'])));
+
+            if (array_key_exists('project_id', $data) && $data['project_id'] != $task->project_id) {
+                $this->move($task, $user, $data['project_id']);
+            }
+            if (array_key_exists('assignee_id', $data) && $data['assignee_id'] != $task->assignee_id) {
+                $this->assign($task, $user, $data['assignee_id']);
+            }
+            if (array_key_exists('is_milestone', $data)) {
+                $task->is_milestone = (bool) $data['is_milestone'];
+                if ($task->is_milestone && $task->isDirty('is_milestone')) {
+                    $this->dropBlocks($task); // BR07: mốc không có khối giờ
+                }
+            }
+            $this->setDates($task, $user, $data);
+            if (array_key_exists('field_values', $data)) {
+                $set = array_filter($data['field_values'], fn ($v) => $v !== null && $v !== []);
+                $this->checkFieldValues($task, $user, $set);
+                $values = array_diff_key(array_replace($task->field_values ?? [], $set), array_diff_key($data['field_values'], $set));
+                $task->field_values = $values ?: null; // null hoặc [] là bỏ giá trị
+            }
+            $task->save();
+
+            return $task;
+        });
+    }
+
+    /** BR06, BR07: ngày bắt đầu chỉ khi có hạn, không sau ngày hạn; tự bỏ khi hạn đổi làm nó vô nghĩa. */
+    private function setDates(Task $task, User $user, array $data): void
+    {
+        if (array_key_exists('due', $data)) {
+            $task->due_at = $this->parseDue($data['due'], $user->timezone);
+        }
+        $setStart = array_key_exists('start_date', $data) && $data['start_date'];
+        if (array_key_exists('start_date', $data)) {
+            $task->start_date = $data['start_date'] ?: null;
+        }
+        if (! $task->start_date) {
+            return;
+        }
+
+        $dueDay = $task->due_at?->copy()->tz($user->timezone)->toDateString();
+        $start = $task->start_date->toDateString();
+        $problem = match (true) {
+            $task->is_milestone => 'Milestones have no start date.',
+            ! $dueDay => 'Set a due date before a start date.',
+            $start > $dueDay => 'The start date must not be after the due date.',
+            default => null,
+        };
+        if ($problem && $setStart) {
+            $this->fail('start_date', $problem);
+        }
+        if ($problem || $start === $dueDay) {
+            $task->start_date = null; // hạn bị dời, bị xóa, thành mốc hoặc trùng ngày hạn
+        }
+    }
+
+    public function parseDue(?string $due, string $tz): ?Carbon
+    {
+        if (! $due) {
+            return null;
+        }
+        $local = strlen($due) === 10 ? Carbon::parse("$due 23:59:59", $tz) : Carbon::parse($due, $tz)->second(0);
+
+        return $local->utc();
+    }
+
+    public function formatDue(?Carbon $dueAt, string $tz): string
+    {
+        $local = $dueAt?->copy()->tz($tz);
+
+        return ! $local ? '' : ($local->second === 59 ? $local->toDateString() : $local->format('Y-m-d\TH:i'));
+    }
+
+    /** BR05: đổi dự án hoặc chuyển về "Only me". */
+    private function move(Task $task, User $user, ?int $projectId): void
+    {
+        if ($task->parent_id) {
+            $this->fail('project_id', 'Move the parent task instead.'); // BR04: việc con theo việc cha
+        }
+        $new = $projectId ? Project::find($projectId) : null;
+        if ($projectId && ! $new?->isEditableBy($user)) {
+            $this->fail('project_id', 'You cannot move tasks into that project.');
+        }
+
+        $oldFields = $task->project_id ? Field::where('project_id', $task->project_id)->pluck('id')->all() : [];
+        $values = array_diff_key($task->field_values ?? [], array_flip($oldFields)); // BR10: bỏ field của dự án cũ
+        $wasInbox = $task->status === Task::INBOX;
+        $task->project_id = $new?->id;
+
+        // Người phụ trách không thuộc dự án mới (hoặc về Only me) thì về người đang thao tác
+        if (! $new || ($task->assignee_id && ! $new->roleOf(User::find($task->assignee_id)))) {
+            $task->field_values = $values;
+            $this->assign($task, $user, $user->id, force: true);
+            $values = $task->field_values ?? [];
+        }
+        if ($new) {
+            $section = $this->sectionField($new);
+            $values[$section->id] = $section->options[0]['id']; // BR09: section đầu của dự án mới
+            $task->position = $this->nextPosition('project_id', $new->id, 'position');
+        }
+        $task->field_values = $values ?: null;
+
+        // Mục Inbox của mình được gán dự án thì sang todo, vào section đầu của dự án và của My tasks (BR02, UC10 3a)
+        if ($wasInbox && $task->assignee_id === $user->id) {
+            $task->status = Task::TODO;
+            $this->putInMyTasks($task, $user);
+        }
+
+        foreach ($task->blockedBy()->get() as $blocker) {
+            $this->removeDependency($task, $blocker); // BR08: gỡ mọi liên kết
+        }
+        foreach ($task->blocking()->get() as $waiting) {
+            $this->removeDependency($waiting, $task);
+        }
+
+        foreach ($task->subtasks as $sub) {
+            $sub->project_id = $new?->id;
+            $sub->field_values = array_diff_key($sub->field_values ?? [], array_flip($oldFields)) ?: null;
+            if (! $new) {
+                $sub->assignee_id = $user->id; // việc cá nhân: việc con chỉ giao cho chính mình (BR04)
+            } elseif ($sub->assignee_id && ! $new->roleOf(User::find($sub->assignee_id))) {
+                $sub->assignee_id = null;
+            }
+            $sub->save();
+        }
+    }
+
+    /** BR03, BR04: đặt người phụ trách. force: do BR05 đặt lại khi đổi dự án. */
+    private function assign(Task $task, User $user, ?int $assigneeId, bool $force = false): void
+    {
+        if (! $task->project_id && $assigneeId !== $user->id && ! $force) {
+            $this->fail('assignee_id', 'Personal tasks belong to you only.');
+        }
+        if ($task->project_id && $assigneeId) {
+            $this->requireMember(Project::find($task->project_id), $assigneeId);
+        }
+
+        $old = $task->assignee_id;
+        $task->assignee_id = $assigneeId;
+        if ($old) {
+            // Field cá nhân và khối giờ chưa bắt đầu của người cũ (BR03, BR10)
+            $mine = Field::where('user_id', $old)->pluck('id')->all();
+            $task->field_values = array_diff_key($task->field_values ?? [], array_flip($mine)) ?: null;
+            $this->dropBlocks($task, $old);
+        }
+        if ($task->parent_id || ! $task->project_id || $task->status === Task::DONE) {
+            if (! $task->project_id && $assigneeId) {
+                $this->putInMyTasks($task, User::find($assigneeId));
+            }
+
+            return; // việc con không qua Pending (BR04); việc xong giữ nguyên trạng thái
+        }
+
+        if ($assigneeId && $assigneeId !== $user->id) {
+            $task->status = Task::INBOX; // Pending với người được giao
+        } else {
+            $task->status = Task::TODO; // chưa giao, hoặc tự nhận
+            if ($assigneeId) {
+                $this->putInMyTasks($task, $user);
+            }
+        }
+    }
+
+    /** UC41 Restore this value: đặt lại một trường như khi sửa thường, nên giữ đủ BR03, BR05, BR06, BR10. */
+    public function restoreValue(Task $task, User $user, string $key, mixed $value): void
+    {
+        match (true) {
+            $key === 'status' => $value === Task::INBOX
+                ? $this->fail('status', 'Tasks cannot go back to Inbox.') // BR02
+                : $this->setStatus($task, $user, $value === Task::DONE ? 'complete' : 'reopen'),
+            $key === 'due_at' => $this->update($task, $user, ['due' => $this->formatDue($value ? Carbon::parse($value, 'UTC') : null, $user->timezone)]),
+            str_starts_with($key, 'field_values.') => $this->update($task, $user, ['field_values' => [substr($key, 13) => $value]]),
+            default => $this->update($task, $user, [$key => $value]),
+        };
+    }
+
+    // ---------- Trạng thái (UC06, UC10) ----------
+
+    /** complete, reopen (UC06); convert, accept, decline (UC10). */
+    public function setStatus(Task $task, User $user, string $action): Task
+    {
+        $ok = match ($action) {
+            'complete' => $task->status === Task::TODO,
+            'reopen' => $task->status === Task::DONE,
+            'convert' => $task->status === Task::INBOX && ! $task->project_id,
+            'accept', 'decline' => $task->isPending() && $task->assignee_id === $user->id,
+        };
+        if (! $ok) {
+            $this->fail('status', $task->status === Task::INBOX ? 'Sort this task out of your Inbox first.' : 'This task cannot do that now.');
+        }
+
+        return DB::transaction(function () use ($task, $user, $action) {
+            match ($action) {
+                'complete' => $this->complete($task),
+                'reopen' => $task->fill(['status' => Task::TODO, 'completed_at' => null]),
+                'convert', 'accept' => $this->putInMyTasks($task->fill(['status' => Task::TODO]), $user),
+                'decline' => $task->fill(['status' => Task::TODO, 'assignee_id' => null]),
+            };
+            $task->save();
+
+            return $task;
+        });
+    }
+
+    /** BR22: hoàn thành trả lại giờ. */
+    private function complete(Task $task): void
+    {
+        $task->fill(['status' => Task::DONE, 'completed_at' => now()]);
+        $this->dropBlocks($task);
+        $now = now();
+        foreach ($task->timeBlocks()->where('start_at', '<=', $now)->where('end_at', '>', $now)->get() as $running) {
+            $running->update(['end_at' => max($now->copy()->ceilMinutes(15), $running->start_at->copy()->addMinutes(15))]);
+        }
+    }
+
+    // ---------- Xóa (UC09) ----------
+
+    /** Xóa mềm cùng việc con, bình luận, tệp trong một lô; trả batch_id cho nút Undo. */
+    public function delete(Task $task): string
+    {
+        // Liên kết phụ thuộc giữ lại để Undo khôi phục nguyên trạng; việc trong Trash không còn chặn ai (BR08)
+        return $this->audit->batch(fn () => $task->delete());
+    }
+
+    // ---------- Phụ thuộc (UC08) ----------
+
+    public function addDependency(Task $task, Task $blocker): void
+    {
+        $problem = match (true) {
+            ! $task->project_id || $task->project_id !== $blocker->project_id => 'Only tasks in the same project can depend on each other.',
+            $task->id === $blocker->id => 'A task cannot wait for itself.',
+            DB::table('task_dependencies')->where(fn ($q) => $q->where(['task_id' => $task->id, 'blocked_by_id' => $blocker->id])
+                ->orWhere(fn ($q) => $q->where(['task_id' => $blocker->id, 'blocked_by_id' => $task->id])))->exists() => 'These tasks are already linked.',
+            $this->waitsFor($blocker->id, $task->id) => 'This would create a loop of tasks waiting for each other.',
+            default => null,
+        };
+        if ($problem) {
+            $this->fail('blocked_by_id', $problem);
+        }
+        $task->blockedBy()->attach($blocker->id);
+        $this->audit->record($task, 'dependency_added', null, ['blocked_by_id' => $blocker->id]);
+    }
+
+    public function removeDependency(Task $task, Task $blocker): void
+    {
+        if ($task->blockedBy()->detach($blocker->id)) {
+            $this->audit->record($task, 'dependency_removed', ['blocked_by_id' => $blocker->id]);
+        }
+    }
+
+    /** $from có (trực tiếp hoặc gián tiếp) chờ $target không (BR08). */
+    private function waitsFor(int $from, int $target): bool
+    {
+        $seen = [];
+        for ($frontier = [$from]; $frontier; ) {
+            $next = DB::table('task_dependencies')->whereIn('task_id', $frontier)->pluck('blocked_by_id')->all();
+            if (in_array($target, $next)) {
+                return true;
+            }
+            $seen = array_merge($seen, $frontier);
+            $frontier = array_diff(array_unique($next), $seen);
+        }
+
+        return false;
+    }
+
+    // ---------- Inbox (UC10) ----------
+
+    /** source: assigned | email | <id nguồn lịch>; sort: newest | oldest | due. */
+    public function inbox(User $user, ?string $source = null, string $sort = 'newest')
+    {
+        return Task::with(['project:id,name', 'calendarEvent.source:id,name'])->inboxOf($user)
+            ->when($source === 'assigned', fn ($q) => $q->whereNotNull('project_id'))
+            ->when($source === 'email', fn ($q) => $q->whereNull('project_id')->where('source', 'email'))
+            ->when(is_numeric($source), fn ($q) => $q->whereHas('calendarEvent', fn ($e) => $e->where('source_id', $source)))
+            ->when($sort === 'due', fn ($q) => $q->orderByRaw('due_at IS NULL')->orderBy('due_at'))
+            ->orderBy('created_at', $sort === 'oldest' ? 'asc' : 'desc')->orderBy('id', $sort === 'oldest' ? 'asc' : 'desc')
+            ->get();
+    }
+
+    // ---------- Dữ liệu cho giao diện ----------
+
+    public function present(Task $task, User $viewer): array
+    {
+        $task->loadMissing(['project:id,name', 'assignee:id,name', 'creator:id,name', 'calendarEvent.source:id,name',
+            'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status']);
+        $tz = $viewer->timezone;
+        // BR10: field cá nhân của người khác không gửi xuống
+        $visible = Field::whereIn('id', array_keys($task->field_values ?? []))
+            ->where(fn ($q) => $q->whereNotNull('project_id')->orWhere('user_id', $viewer->id))->pluck('id')->all();
+
+        return [
+            'id' => $task->id,
+            'title' => $task->title,
+            'description' => $task->description,
+            'status' => $task->status,
+            'pending' => $task->isPending(),
+            'is_milestone' => $task->is_milestone,
+            'start' => $task->start_date?->toDateString() ?? '',
+            'due' => $this->formatDue($task->due_at, $tz),
+            'project' => $task->project?->only('id', 'name'),
+            'parent_id' => $task->parent_id,
+            'assignee' => $task->assignee?->only('id', 'name'),
+            'creator' => $task->creator?->only('id', 'name'),
+            'source' => $task->source,
+            'calendar_source_id' => $task->calendarEvent?->source_id,
+            'from' => $task->isPending() ? $this->assigner($task)?->name : $task->calendarEvent?->source?->name,
+            'field_values' => (object) array_intersect_key($task->field_values ?? [], array_flip($visible)),
+            'blocked' => $task->blockedBy->contains(fn ($b) => $b->status !== Task::DONE),
+            'blocked_by' => $task->blockedBy->map(fn ($b) => $b->only('id', 'title', 'status'))->all(),
+            'blocking' => $task->blocking->map(fn ($b) => $b->only('id', 'title', 'status'))->all(),
+            'subtasks' => $task->subtasks->map(fn ($s) => [
+                'id' => $s->id, 'title' => $s->title, 'status' => $s->status,
+                'due' => $this->formatDue($s->due_at, $tz), 'assignee' => $s->assignee?->only('id', 'name'),
+            ])->all(),
+            'completed_at' => $task->completed_at?->toIso8601String(),
+            'created_at' => $task->created_at?->toIso8601String(),
+            'can' => [
+                'update' => $viewer->can('update', $task),
+                'delete' => $viewer->can('delete', $task),
+                'respond' => $viewer->can('respond', $task),
+            ],
+        ];
+    }
+
+    /** BR03: người giao là người đặt người phụ trách gần nhất (theo audit_logs). */
+    private function assigner(Task $task): ?User
+    {
+        return AuditLog::where(['auditable_type' => 'task', 'auditable_id' => $task->id])
+            ->whereNotNull('new_values->assignee_id')->latest('id')->first()?->user;
+    }
+
+    // ---------- Tiện ích ----------
+
+    /** Vào section đầu và cuối thứ tự My tasks của người phụ trách (BR09, BR42). */
+    private function putInMyTasks(Task $task, User $owner): void
+    {
+        $section = $this->sectionField($owner);
+        $values = $task->field_values ?? [];
+        $values[$section->id] ??= $section->options[0]['id'];
+        $task->field_values = $values;
+        $task->my_position ??= $this->nextPosition('assignee_id', $owner->id, 'my_position');
+    }
+
+    private function sectionField(Project|User $owner): Field
+    {
+        return $owner->fields()->where('system_key', Field::SECTION)->firstOrFail();
+    }
+
+    private function nextPosition(string $column, int $id, string $order): int
+    {
+        return (int) Task::where($column, $id)->max($order) + 1;
+    }
+
+    /** Khối giờ chưa bắt đầu của việc (của một người, hoặc mọi người). */
+    private function dropBlocks(Task $task, ?int $userId = null): void
+    {
+        $blocks = $task->timeBlocks()->where('start_at', '>', now())->when($userId, fn ($q) => $q->where('user_id', $userId))->get();
+        if ($blocks->isNotEmpty()) {
+            $this->audit->batch(fn () => $blocks->each->delete()); // BR36: xóa khối giờ được ghi
+        }
+    }
+
+    private function requireMember(Project $project, int $userId): void
+    {
+        if (! $project->roleOf(User::find($userId))) {
+            $this->fail('assignee_id', 'This person is not a member of the project.');
+        }
+    }
+
+    /** BR10: field của dự án (việc dự án), hoặc field cá nhân của chính mình trên việc mình phụ trách; giá trị đúng kiểu. */
+    private function checkFieldValues(Task $task, User $user, array $values): array
+    {
+        $fields = Field::whereIn('id', array_keys($values))->get()->keyBy('id');
+        foreach ($values as $id => $value) {
+            $field = $fields[$id] ?? null;
+            $allowed = $field && (($task->project_id && $field->project_id === $task->project_id)
+                || ($field->user_id === $user->id && $task->assignee_id === $user->id));
+            $options = array_column($field?->options ?? [], 'id');
+            $valid = match ($field?->type) {
+                'single_select' => is_string($value) && in_array($value, $options),
+                'multi_select' => is_array($value) && ! array_diff($value, $options),
+                'number' => is_numeric($value) && ($field->system_key !== Field::POINTS || $value >= 0),
+                'text' => is_string($value) && mb_strlen($value) <= 1000,
+                'date' => is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value),
+                default => false,
+            };
+            if (! $allowed || ! $valid) {
+                $this->fail("field_values.$id", 'This section, field or option no longer exists, or the value is not valid.');
+            }
+        }
+
+        return $values;
+    }
+
+    private function fail(string $key, string $message): never
+    {
+        throw ValidationException::withMessages([$key => $message]);
+    }
 }

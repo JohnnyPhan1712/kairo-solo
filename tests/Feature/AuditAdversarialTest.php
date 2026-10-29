@@ -51,15 +51,17 @@ class AuditAdversarialTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson("/projects/{$this->project->id}/activity")->assertForbidden();
     }
 
-    public function test_restore_cannot_pull_a_task_out_of_the_project_or_use_another_projects_field(): void
+    public function test_restoring_project_follows_br05_and_never_uses_another_projects_field(): void
     {
-        // Việc cá nhân của owner được đưa vào dự án; editor không được "khôi phục" nó về việc cá nhân
+        // Đưa việc về "Only me" bằng Restore làm đúng như sửa thường (BR05): thành việc cá nhân của người thao tác,
+        // không thành việc cá nhân của người khác (người khác không thấy được nữa)
         $this->actingAs($this->owner);
         $task = Task::create(['creator_id' => $this->owner->id, 'assignee_id' => $this->owner->id, 'title' => 'A', 'status' => Task::TODO]);
         $task->update(['project_id' => $this->project->id]);
         $this->actingAs($this->editor)->postJson("/audit-logs/{$this->lastUpdate($task)->id}/restore", ['key' => 'project_id', 'confirm' => true])
-            ->assertStatus(422);
-        $this->assertSame($this->project->id, $task->fresh()->project_id);
+            ->assertOk();
+        $this->assertSame([null, $this->editor->id], [$task->fresh()->project_id, $task->fresh()->assignee_id]);
+        $task->update(['project_id' => $this->project->id, 'assignee_id' => $this->owner->id]);
 
         // Việc chuyển sang dự án khác: không đặt lại section của dự án cũ
         $other = app(ProjectService::class)->create($this->editor, 'Other');

@@ -155,7 +155,7 @@ class AuditTrailTest extends TestCase
         $this->audit->batch(fn () => $this->project->members()->where('user_id', $this->editor->id)->first()->delete());
         $log = $task->auditLogs()->latest('id')->where('action', 'updated')->first();
         $this->postJson("/audit-logs/$log->id/restore", ['key' => 'assignee_id', 'confirm' => true])
-            ->assertStatus(422)->assertJson(['message' => 'This person is no longer a member of the project.']);
+            ->assertStatus(422)->assertJson(['message' => 'This person is not a member of the project.']);
     }
 
     public function test_trash_shows_what_i_deleted_and_respects_project_rules(): void
