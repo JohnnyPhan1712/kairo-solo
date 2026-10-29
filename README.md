@@ -229,7 +229,11 @@ Mỗi file chỉ có một người phụ trách, ghi ở đầu file. Chỉ s�
 | `planner` | UC22–24 | Khang | `PlannerController`, `TimeBlockController`; `PlannerService`; `TimeBlockPolicy` |
 | `calendars` | UC25–27 | Khang | `CalendarSourceController`, `CalendarEventController`; `IcsSyncService`; `CalendarSourcePolicy`; `Jobs/SyncCalendarSource`, lệnh `calendars:sync` |
 | `email` | UC28–30 | Phát | `InboundEmailController`, `InboxAddressController`, `CalendarExportController`; `EmailToTaskService`, `IcsExportService` |
-| `notifications` | UC31–33 | Thế Anh | `NotificationSettingsController`, `DashboardController`; `ReminderService`, `DigestService`, `DashboardService`; lệnh `notifications:send` |
+| `notifications` | UC31–33 | Thế Anh | `NotificationSettingsController`, `DashboardController`; `ReminderService`, `MorningEmailService`, `MentionEmailService`, `DashboardService`; lệnh `notifications:send` |
+| `onboarding` | UC36 | Phát | `OnboardingController`; `OnboardingService` |
+| `csv` | UC37–38 | Quân | `TaskExportController`, `TaskImportController`; `CsvExportService`, `CsvImportService` |
+| `invitations` | UC39 | Chiến | `InvitationController`, `InviteLinkController`; `InvitationService` |
+| `history` | UC40–44 | Chiến | `HistoryController`, `UndoController`, `TrashController`, `ActivityController`, `ContributionController`; trait `Auditable`, `AuditTrailService`, `TrashService`, `ContributionService`; lệnh `trash:purge` |
 | `admin` | UC34–35 | Phát | `Admin\UserController`, `Admin\AuditLogController`; `AuditService`; `Middleware/EnsureUserIsAdmin` |
 
 Ngoài các class trên, mỗi module có: `routes/modules/<module>.php`, `resources/views/<module>/`, `resources/js/modules/<module>.js`, `tests/Feature/<Module>/`. Model, migration, seeder (`app/Models/`, `database/`) chỉ Phát sửa.
@@ -262,9 +266,9 @@ GET /inbox
 | Vai trò | Quyền chính |
 | --- | --- |
 | Người dùng | Quản lý việc cá nhân, Inbox, khối giờ, nguồn lịch của mình |
-| Owner (chủ dự án) | Tạo/giao việc, mời (email bất kỳ hoặc link mời) và phân quyền thành viên, khôi phục từ Thùng rác; mỗi dự án một owner |
+| Owner (chủ dự án) | Tạo/giao việc, mời (email bất kỳ hoặc link mời) và phân quyền thành viên, khôi phục mục bị xóa nhầm từ Activity; mỗi dự án một owner |
 | Editor | Tạo, sửa, hoàn thành việc trong dự án; hoàn tác thao tác của mình |
-| Viewer | Chỉ xem dự án, Lịch sử, Hoạt động; xuất minh chứng đóng góp |
+| Viewer | Chỉ xem dự án, History, Activity; xuất minh chứng đóng góp |
 | Admin | Quản lý tài khoản, xem audit log; **không** đọc nội dung việc của người khác |
 
 Quy tắc nghiệp vụ: việc chỉ có `inbox`, `todo`, `done`; tiến độ trong dự án thể hiện bằng section. Việc được giao vẫn hiện trên bảng dự án với nhãn "Chờ nhận" tới khi người nhận xác nhận trong Inbox. Sự kiện `.ics` chỉ đọc, mỗi sự kiện chuyển thành tối đa một việc.

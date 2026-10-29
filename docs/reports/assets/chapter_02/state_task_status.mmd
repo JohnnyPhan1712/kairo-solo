@@ -1,6 +1,8 @@
 stateDiagram-v2
-    [*] --> inbox : .ics, email, được giao
-    inbox --> todo : Convert to task (hoặc gán dự án)
-    [*] --> todo : thêm trong một section
+    [*] --> inbox : .ics, email, được giao (Pending)
+    inbox --> todo : Convert, gán dự án
+    inbox --> todo : Accept
+    inbox --> todo : Decline
+    [*] --> todo : thêm trong một section, Import CSV
     todo --> done : Mark complete
     done --> todo : mở lại

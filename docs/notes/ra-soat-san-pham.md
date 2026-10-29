@@ -163,6 +163,8 @@ Tiêu chí: chỉ thêm thứ giúp người dùng **chuyển sang Kairo** hoặ
 | **Đóng góp** | Gộp vào Dashboard dự án (bảng Members) | Mỗi thành viên: việc được giao, việc xong, Story points xong, số lần cập nhật, bình luận; bấm vào ra danh sách việc và dòng thời gian của người đó; nút **Xuất minh chứng** (in/PDF) |
 | Nhật ký admin | Đã có mockup `audit.blade.php` | Ẩn nội dung việc; chỉ hiện ai, hành động, loại đối tượng, thời điểm, IP |
 
+> Bảng 5.3–5.4 là bản đề xuất ban đầu. Đã thay bởi `docs/decision.md` ngày 28/10: Activity là panel (không phải tab), Trash là của từng người (mục thanh bên), Chủ dự án khôi phục mục người khác xóa từ Activity, bảng Members đổi thành Contribution.
+
 ### 5.4. Quyền
 
 | | Owner | Editor | Viewer | Admin |

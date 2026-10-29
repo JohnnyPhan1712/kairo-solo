@@ -703,7 +703,16 @@
              version read-only; Restore this version puts it back as a new save, so nothing is lost (BR37). --}}
         <aside id="page-history" x-show="$store.tasks.pageHist" x-cloak x-transition:enter.duration.150ms aria-label="Page history"
                class="absolute inset-y-0 right-0 z-30 flex w-[380px] max-w-full flex-col border-l border-line-strong bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.8)]"
-               x-data="{ view: null, ask: null, rows: [
+               @keydown.escape.window="$store.tasks.pageHist && ($store.tasks.pageHist = false)"
+               x-effect="$store.tasks.pageHist ? (state === 'idle' && load()) : (state = 'idle')"
+               x-data="{ view: null, ask: null, state: 'idle', timer: null,
+                    load() {
+                        this.state = 'loading'; this.view = this.ask = null; clearTimeout(this.timer);
+                        const mode = this.$store.tasks.pageHistLoad;
+                        if (mode !== 'slow') this.timer = setTimeout(() => this.state = mode === 'fail' ? 'error' : 'ready', 450);
+                    },
+                    get shown() { return this.$store.tasks.pageHistLoad === 'empty' ? this.rows.slice(-1) : this.rows },
+                    rows: [
                     { id: 'v4', by: 'Lan Pham', at: '2026-10-19T10:31', what: 'Edited the text', text: 'Goal: a planner for students: catch work from calendars and email, plan it into the week, share group projects. Hand-in: report, chapters 1 to 6; a working demo; the slides.' },
                     { id: 'v3', by: 'Minh Tran', at: '2026-10-19T10:29', what: 'Edited the text', text: 'Goal: a planner for students: catch work from calendars and email, plan it into the week. Hand-in: report, chapters 1 to 5; a working demo.' },
                     { id: 'v2', by: 'Huy Le', at: '2026-10-12T21:05', what: 'Edited the title and the text', text: 'Goal: a task manager for the course. Scope to be agreed in week 6.' },
@@ -712,14 +721,24 @@
                 <h2 class="text-[14px] font-semibold">History</h2>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="$store.tasks.pageHist = false" aria-label="Close history"><x-icon name="x" :size="16" /></button>
             </header>
-            <ol class="flex-1 overflow-y-auto p-3">
-                <template x-for="(r, i) in rows" :key="r.id">
+            <div x-show="state === 'loading' || state === 'idle'" class="flex flex-col gap-4 p-4" aria-busy="true" aria-label="Loading history">
+                @foreach ([62, 48, 70] as $w)
+                    <div class="flex flex-col gap-2"><div class="skeleton h-3" style="width: {{ $w }}%"></div><div class="skeleton h-3 w-1/3"></div></div>
+                @endforeach
+            </div>
+            <div x-show="state === 'error'" x-cloak role="alert" class="m-3 flex items-start gap-3 rounded-lg border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3.5">
+                <x-icon name="triangle-alert" :size="16" class="mt-0.5 text-warn" />
+                <div class="text-[13px]"><p class="font-semibold">The history could not be loaded</p><p class="mt-0.5 text-fg-2">Check your connection. The page itself is up to date.</p>
+                    <x-btn size="sm" icon="refresh-cw" class="mt-2.5" @click="load()">Try again</x-btn></div>
+            </div>
+            <ol x-show="state === 'ready'" x-cloak class="flex-1 overflow-y-auto p-3">
+                <template x-for="(r, i) in shown" :key="r.id">
                     <li class="border-b border-line py-3 last:border-b-0" :class="r.fresh && 'hist-new'">
                         <p class="text-[13px]"><span class="font-semibold" x-text="r.by"></span> <span class="text-fg-2" x-text="r.what.charAt(0).toLowerCase() + r.what.slice(1)"></span></p>
                         <p class="text-[12px] text-fg-3 num" x-text="$store.tasks.fmtWhen(new Date(r.at)) + (i === 0 ? ' · current version' : '')"></p>
                         <div x-show="r.text" class="mt-1.5 flex gap-2">
                             <button type="button" class="btn btn-quiet btn-sm -ml-2" @click="view = view === r.id ? null : r.id" :aria-expanded="view === r.id" x-text="view === r.id ? 'Hide this version' : 'View this version'"></button>
-                            <button type="button" x-show="i > 0 && $store.tasks.canTalk('WDG')" class="btn btn-quiet btn-sm" @click="ask = r.id">Restore this version</button>
+                            <button type="button" x-show="i > 0 && (p.scope === 'my' || $store.tasks.canTalk(code))" class="btn btn-quiet btn-sm" @click="ask = r.id">Restore this version</button>
                         </div>
                         <p x-show="view === r.id" x-transition:enter.duration.150ms class="mt-1.5 rounded-md border border-line bg-bg p-2.5 text-[13px] text-fg-2" x-text="r.text"></p>
                         <div x-show="ask === r.id" x-cloak class="mt-2 flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3 text-[13px]">
@@ -730,6 +749,7 @@
                         </div>
                     </li>
                 </template>
+                <li x-show="shown.length < 2" class="pt-3 text-[13px] text-fg-3">No earlier versions yet. Each save adds a row here.</li>
             </ol>
         </aside>
 
@@ -738,6 +758,8 @@
             <span class="font-semibold uppercase tracking-wide">Mockup</span>
             <label class="flex items-center gap-1.5">Also editing
                 <select class="input h-7 w-36 py-0 text-[12px]" x-model="$store.tasks.editing"><option value="none">Nobody</option><option value="one">Lan Pham</option><option value="many">Lan Pham + 2 others</option></select></label>
+            <label class="flex items-center gap-1.5">History
+                <select class="input h-7 w-24 py-0 text-[12px]" @change="$store.tasks.pageHistLoad = $event.target.value; $store.tasks.pageHist && ($store.tasks.pageHist = false, $nextTick(() => $store.tasks.pageHist = true))"><option value="ok">Works</option><option value="slow">Slow</option><option value="fail">Fails</option><option value="empty">Empty</option></select></label>
         </div>
     </div>
 </template>

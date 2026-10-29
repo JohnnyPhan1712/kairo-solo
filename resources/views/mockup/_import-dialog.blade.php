@@ -17,7 +17,8 @@
     $targets = ['' => "Don't import", 'title' => 'Title', 'assignee' => 'Assignee', 'due' => 'Due date', 'section' => 'Section', 'description' => 'Description', 'points' => 'Story points'];
 @endphp
 <template x-if="imp">
-<div class="fixed inset-0 z-50 bg-black/55" @click.self="imp = false" @keydown.escape.stop="imp = false" x-transition.opacity.duration.150ms
+<div class="fixed inset-0 z-50 bg-black/55" @click.self="imp = false" @keydown.escape.window="imp = false" @keydown.tab="$store.tasks.trapTab($event, $el)"
+     x-init="$nextTick(() => $el.querySelector('section button')?.focus())" x-transition.opacity.duration.150ms
      x-data="{ step: 1, text: '', fileName: '', err: '', head: [], rows: [], map: [], busy: false, failed: false, fileMock: 'ok', saveMock: 'ok',
         people: @js($people), targets: @js($targets), sample: @js($sample),
         get sections() { return ((this.st.sectionField(this.code) || {}).options || []).map((o) => o.name.toLowerCase()) },
@@ -177,7 +178,7 @@
         </div>
 
         {{-- Right: what will be imported --}}
-        <div class="hidden min-h-0 flex-col bg-bg p-6 md:flex">
+        <div class="flex min-h-[320px] flex-col border-t border-line bg-bg p-6 md:min-h-0 md:border-t-0">
             <div class="flex items-center gap-2.5 border-b border-line pb-3">
                 <x-icon name="table" :size="20" class="text-fg-3" />
                 <p class="text-[17px] font-semibold" x-text="step === 2 ? 'Preview · ' + rows.length + ' rows' : raw.length ? 'Your rows' : 'New tasks'"></p>
@@ -223,7 +224,8 @@
 
 {{-- EXPORT CSV (UC37, FR37): a small dialog, like Notion's export, then the file downloads --}}
 <template x-if="exp">
-<div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="exp = null" @keydown.escape.stop="exp = null" x-transition.opacity.duration.150ms>
+<div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="exp = null" @keydown.escape.window="exp = null" @keydown.tab="$store.tasks.trapTab($event, $el)"
+     x-init="$nextTick(() => $el.querySelector('select, input, button')?.focus())" x-transition.opacity.duration.150ms>
     <section role="dialog" aria-modal="true" aria-labelledby="exp-title" class="panel-slide w-[440px] max-w-full rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">
         <h2 id="exp-title" class="text-[15px] font-semibold">Export CSV</h2>
         <div class="mt-4 flex flex-col gap-3 text-[13px]">

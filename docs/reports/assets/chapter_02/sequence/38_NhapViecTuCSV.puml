@@ -17,7 +17,7 @@ entity ": fields" as DB_F #White
 entity ": tasks" as DB_T #White
 entity ": audit_logs" as DB_L #White
 
-ND -> UI: Chọn Import CSV ở menu dự án, tải file lên hoặc dán nội dung
+ND -> UI: Chọn Import CSV trong panel Options, hộp thoại hai cột mở; tải file lên hoặc dán nội dung
 activate UI
 
 UI -> CTRL: Gửi nội dung để xem trước
@@ -46,7 +46,7 @@ group alt Kiểm tra file
     SVC -->> UI: Trả về lỗi
 
     activate UI
-    UI -> UI: Báo lỗi, không sang màn xem trước
+    UI -> UI: Báo lỗi ở cột trái, không sang bước ghép cột
     deactivate UI
 else
     note over of ND: [File đọc được]
@@ -56,7 +56,7 @@ else
     SVC -> SVC: Tự ghép cột với Title, Assignee, Due date, Section, Description, Story points theo tên cột
     activate SVC
 
-    SVC -> DB_PM: Lấy email thành viên hiện tại
+    SVC -> DB_PM: Lấy email và vai trò thành viên hiện tại
     activate DB_PM
     DB_PM -->> SVC: Trả về danh sách
     deactivate DB_PM
@@ -66,13 +66,13 @@ else
     DB_F -->> SVC: Trả về section
     deactivate DB_F
 
-    SVC -> SVC: Kiểm tra từng dòng, đánh dấu dòng lỗi; chưa ghi gì
+    SVC -> SVC: Kiểm tra từng dòng, đánh dấu dòng lỗi (gồm Assignee là thành viên Chỉ xem); chưa ghi gì
 
     SVC -->> UI: Trả về bảng ghép cột, dòng lỗi, section sẽ tạo, số dòng hợp lệ
     deactivate SVC
 
     activate UI
-    UI -> UI: Hiện màn xem trước; tắt nút Import nếu không có dòng hợp lệ
+    UI -> UI: Cột trái hiện ghép cột, cột phải hiện bảng xem trước kèm cột Check; tắt nút Import nếu không có dòng hợp lệ
     deactivate UI
 
     group loop Mỗi lần đổi ghép cột
@@ -94,7 +94,7 @@ else
         deactivate SVC
 
         activate UI
-        UI -> UI: Cập nhật màn xem trước
+        UI -> UI: Cập nhật bảng xem trước
         deactivate UI
     end
 

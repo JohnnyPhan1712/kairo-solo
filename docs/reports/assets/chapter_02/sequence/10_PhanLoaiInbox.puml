@@ -226,7 +226,7 @@ else
     ND -> UI: Bấm Decline ở việc có nhãn Pending
     activate UI
 
-    UI -> CTRL: Yêu cầu từ chối việc
+    UI -> CTRL: Yêu cầu từ chối việc (PATCH /tasks/{task}/status, decline)
     deactivate UI
     activate CTRL
 
@@ -255,49 +255,27 @@ else
     ND -> UI: Bấm Delete
     activate UI
 
-    UI -> UI: Hiển thị hộp xác nhận xóa
+    UI -> CTRL: Yêu cầu xóa việc (DELETE /tasks/{task})
     deactivate UI
+    activate CTRL
 
-    group alt Xác nhận xóa
-        note over of ND: [Hủy]
-        autonumber stop
-        ND -[hidden]-> DB_PM
-        autonumber resume "<b>##."
-        ND -> UI: Bấm Hủy
-        activate UI
+    CTRL -> CTRL: Kiểm tra quyền (TaskPolicy)
 
-        UI -> UI: Đóng hộp xác nhận, mục giữ nguyên
-        deactivate UI
-    else
-        note over of ND: [Đồng ý]
-        autonumber stop
-        ND -[hidden]-> DB_PM
-        autonumber resume "<b>##."
-        ND -> UI: Xác nhận xóa
-        activate UI
+    CTRL -> SVC: Xóa mềm việc
+    deactivate CTRL
+    activate SVC
 
-        UI -> CTRL: Yêu cầu xóa việc (DELETE /tasks/{task})
-        deactivate UI
-        activate CTRL
+    SVC -> DB_T: Ghi deleted_at, mục vào Trash của người xóa (BR38)
+    activate DB_T
+    DB_T -->> SVC: Trả về kết quả
+    deactivate DB_T
 
-        CTRL -> CTRL: Kiểm tra quyền (TaskPolicy)
+    SVC -->> UI: Trả về thành công
+    deactivate SVC
 
-        CTRL -> SVC: Xóa mềm việc
-        deactivate CTRL
-        activate SVC
-
-        SVC -> DB_T: Ghi deleted_at, mục vào Trash (BR38)
-        activate DB_T
-        DB_T -->> SVC: Trả về kết quả
-        deactivate DB_T
-
-        SVC -->> UI: Trả về thành công
-        deactivate SVC
-
-        activate UI
-        UI -> UI: Bỏ mục khỏi Inbox, giảm số đếm
-        deactivate UI
-    end
+    activate UI
+    UI -> UI: Bỏ mục khỏi Inbox, giảm số đếm, hiện thông báo kèm Undo (UC40)
+    deactivate UI
 end
 
 @enduml

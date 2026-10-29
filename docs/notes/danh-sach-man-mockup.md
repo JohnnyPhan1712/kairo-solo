@@ -45,7 +45,7 @@ Sau màn 17: bổ sung **Bảng 2.16** (route) và **Bảng 2.17** (màn hình) 
 
 - Màn 18: ngày bắt đầu trùng ngày hạn thì bỏ ngày bắt đầu (một ngày = không có dải). Bộ chọn bỏ hàng Today/Tomorrow/Next week/Next month khi là Due date của việc (giữ nút Today cạnh tháng); việc con và field ngày vẫn một ngày.
 - Màn 9: tạo xong ở mockup thì thêm dòng "New" đầu bảng + toast thay vì mở trang dự án (UC15 bước 4) vì trang dự án giả chỉ có WDG. Tên dự án tối đa 100 ký tự (BR chưa ghi giới hạn) → đề xuất ghi vào UC15 1d.
-- Màn 11: cột Planned không xuất (là thông tin của Schedule, đổi liên tục); Due date có ngày bắt đầu xuất dạng ISO khoảng `2026-10-19/2026-10-24T17:00`; việc Pending ghi "(pending)" sau tên người phụ trách; không xuất việc con. Export chỉ có ở List (Board/Calendar không có), như FR37.
+- Màn 11: cột Planned không xuất (là thông tin của Schedule, đổi liên tục); Due date có ngày bắt đầu xuất dạng ISO khoảng `2026-10-19/2026-10-24T17:00`; việc Pending ghi "(pending)" sau tên người phụ trách; việc con chỉ xuất khi bật Include subtasks (dòng riêng, cột Parent task). Export chỉ có ở List (Board/Calendar không có), như FR37.
 - Màn 12: bước 1 dùng một khung giờ chung cho các ngày làm (sửa từng ngày ở Profile) cho gọn; bước 3 chỉ có nút "Put in first free slot" (không kéo thả trong hộp), kéo thả là ở Schedule. Mở lại bằng mục "Getting started" mới trong menu tài khoản.
 - Màn 13: thêm luôn bảng History của Page (UC41 ghi "Page (History, mới)" mà danh sách màn chưa có): mỗi lần lưu một dòng, View this version, Restore this version (hỏi xác nhận, thêm dòng mới, không mất bản hiện tại). Mockup chỉ thêm dòng, không thay nội dung editor. Dải "đang sửa" chỉ ở Page của dự án, không ở Page của My tasks; không có nút "tải lại bản mới nhất".
 

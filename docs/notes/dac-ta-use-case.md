@@ -1,6 +1,6 @@
 # Đặc tả use case
 
-Cập nhật: 2026-10-27 · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
+Cập nhật: 2026-10-29 · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
 
 Nguồn: chương 2 (`docs/reports/08_chuong_2_yeu_cau_thiet_ke.md`) gồm Bảng 2.3 (quyền), 2.4 (US), 2.5 (UC), 2.7 (FR), 2.9 (BR), 2.16 (route), 2.17 (màn hình). Khi đặc tả và chương 2 lệch nhau, **chương 2 đúng**; sửa đặc tả cho khớp.
 
@@ -9,7 +9,7 @@ Cách đọc:
 - Mỗi UC gồm tác nhân, mô tả, tiền điều kiện, luồng chính, luồng thay thế (A), ngoại lệ (E), hậu điều kiện và mã liên quan. Số bước của luồng thay thế, ngoại lệ dẫn về bước của luồng chính (ví dụ "3a" rẽ ở bước 3).
 - "Hệ thống" gồm cả kiểm tra ở máy chủ. Mọi thao tác thay đổi dữ liệu đều kiểm tra quyền bằng Policy (NFR02), dữ liệu bằng Form Request (NFR03) và ghi nhật ký theo BR36; các ý này không nhắc lại ở từng UC trừ khi có điểm riêng.
 - Lỗi chung không nhắc lại: chưa đăng nhập → chuyển tới đăng nhập; không đủ quyền → 403; dữ liệu sai → 422 kèm lỗi theo trường; hết hạn CSRF → 419; dự án đã lưu trữ → chỉ đọc (BR14).
-- Màn hình ghi "(mới)" là màn chưa có trong Bảng 2.17, sẽ thiết kế ở bước 3.
+- Màn hình ghi ở mỗi UC khớp tên trong Bảng 2.17 (đã thiết kế ở bước 3, mockup).
 - Loại sơ đồ của từng UC chọn ở bước 2c (bảng cuối file).
 
 Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức việc](#tổ-chức-việc) · [Dự án](#dự-án) · [Tài liệu](#tài-liệu) · [Lập kế hoạch](#lập-kế-hoạch) · [Tích hợp lịch và email](#tích-hợp-lịch-và-email) · [Thông báo và báo cáo](#thông-báo-và-báo-cáo) · [Lịch sử và khôi phục](#lịch-sử-và-khôi-phục) · [Quản trị](#quản-trị)
@@ -93,7 +93,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Ngoại lệ:**
   - 3a. Link `.ics` sai hoặc tải lỗi: báo lỗi như UC25 (không hiện nguyên link), cho sửa hoặc Skip.
 - **Hậu điều kiện:** `onboarded_at` có giá trị; hướng dẫn không tự hiện lại.
-- **Liên quan:** US30; FR36; BR40. **Màn hình:** Hộp hướng dẫn lần đầu (mới), Schedule.
+- **Liên quan:** US30; FR36; BR40. **Màn hình:** Getting started (hộp hướng dẫn lần đầu), Schedule.
 
 ---
 
@@ -133,7 +133,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 2a. Sửa nhanh tên, hạn, dự án, giá trị field ngay trong ô của dòng (FR04).
   - 2b. Đặt người khác làm người phụ trách: việc thành Pending với người đó (BR03, UC10); các khối giờ chưa bắt đầu của người cũ bị xóa.
   - 2c. Đổi dự án hoặc chuyển về "Only me": áp dụng BR05 (người phụ trách, việc con, field, section, phụ thuộc, bình luận).
-  - 2d. Dời hạn lên trước ngày bắt đầu hoặc xóa hạn: ngày bắt đầu tự bỏ (BR06); các mốc nhắc tính lại (BR28).
+  - 2d. Dời hạn lên trước ngày bắt đầu, xóa hạn, hoặc ngày bắt đầu trùng ngày hạn: ngày bắt đầu tự bỏ (BR06); các mốc nhắc tính lại (BR28).
   - 2e. Menu "…" → Convert to milestone / Convert to task (BR07).
 - **Ngoại lệ:**
   - 3a. Ngày bắt đầu sau hạn, người phụ trách không phải thành viên dự án, dữ liệu sai: 422, panel hiện lỗi tại trường và giữ giá trị cũ.
@@ -211,11 +211,11 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng thay thế:**
   - 3a. Bấm Undo khi thông báo còn hiện: việc và các mục cùng lô trở lại như cũ (UC40).
   - 3b. Phát hiện muộn: khôi phục từ Trash trong 30 ngày (UC43).
-  - 1a. Mục trong Inbox không phải việc: xóa có bước xác nhận (UC10).
+  - 1a. Mục trong Inbox không phải việc: xóa ngay như bước 2–3, không hỏi xác nhận; mục vào Trash của người xóa (UC10).
 - **Ngoại lệ:**
   - 1b. Biên tập xóa việc người khác tạo: không có lựa chọn Delete; gọi thẳng thì 403.
 - **Hậu điều kiện:** Việc nằm trong Trash; sự kiện `.ics` đã chuyển thành việc này chuyển lại được (BR25).
-- **Liên quan:** US04; FR04, FR41, FR44; BR08, BR13, BR25, BR38. **Màn hình:** Chi tiết việc, My tasks, Chi tiết dự án.
+- **Liên quan:** US34, US04; FR04, FR41, FR44; BR08, BR13, BR25, BR38. **Màn hình:** Chi tiết việc, My tasks, Chi tiết dự án.
 
 ### UC10. Phân loại việc trong Inbox
 
@@ -229,7 +229,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   4. Hệ thống đổi `inbox` → `todo` (BR02), đưa việc vào section đầu của My tasks; việc rời Inbox, số đếm giảm.
 - **Luồng thay thế:**
   - 3a. Gán dự án thay cho bước 3 (cần Biên tập trở lên ở dự án đó): việc thuộc dự án, sang `todo` ngay, vào section đầu của dự án và của My tasks (BR02, BR09).
-  - 3b. Mục không phải việc: bấm Delete, xác nhận; hệ thống xóa mềm, mục vào Trash (BR38).
+  - 3b. Mục không phải việc: bấm Delete; hệ thống xóa mềm ngay (không hỏi xác nhận), mục vào Trash của người xóa (BR38) và hiện thông báo kèm Undo (UC40).
   - 3c. Việc được giao (nhãn Pending): bấm **Accept** → `todo`, mất nhãn, vào section đầu My tasks và Waiting của Schedule.
   - 3d. Việc được giao: bấm **Decline** → việc bỏ người phụ trách, sang `todo` và ở lại dự án; mục rời Inbox (BR03).
 - **Ngoại lệ:**
@@ -274,7 +274,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng chính:**
   1. Người dùng bấm "+" và chọn kiểu view (List, Board, Calendar, Documents, Page, Timeline của dự án; Dashboard, Messages tối đa một tab).
   2. Hệ thống tạo tab và mở ngay ô đổi tên; người dùng gõ tên, Enter.
-  3. Người dùng mở Options, chỉnh Show/hide columns, Filters, Sorts, Groups, Subtasks.
+  3. Người dùng mở Options, chỉnh Show/hide columns, Filters, Sorts, Groups, Subtasks (Options còn có Import CSV ở dự án, UC38, và Export CSV ở List, UC37).
   4. My tasks: hệ thống lưu ngay. Dự án: cuối panel hiện Save view và Revert to last save; người dùng bấm Save view.
   5. Hệ thống lưu `views.config`; mọi thành viên thấy cấu hình mới (BR11).
 - **Luồng thay thế:**
@@ -330,7 +330,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Tiền điều kiện:** Đang mở một view List.
 - **Luồng chính:**
   1. Người dùng mở Options của view List, chọn Export CSV; hộp nhỏ hỏi Rows (Current view / All tasks), Columns (Shown / All), Include subtasks; bấm Export.
-  2. Hệ thống lấy toàn bộ việc khớp bộ lọc, sắp xếp hiện tại (kể cả thay đổi tạm ở dự án), không chỉ trang đang xem, theo các cột đang hiện (BR34); không xuất cột Planned; việc Pending ghi "(pending)" sau tên người phụ trách.
+  2. Hệ thống lấy việc theo Rows (Current view: khớp bộ lọc, kể cả thay đổi tạm ở dự án; All tasks: mọi việc của nơi đó), theo sắp xếp hiện tại, không chỉ trang đang xem; cột theo Columns (Shown: cột đang hiện; All: mọi cột); Include subtasks thì việc con thành dòng riêng kèm cột Parent task (BR34); không xuất cột Planned; việc Pending ghi "(pending)" sau tên người phụ trách.
   3. Hệ thống ghi file UTF-8 có BOM, ngày giờ ISO 8601 theo múi giờ người dùng; ô bắt đầu bằng `=`, `+`, `-`, `@` thêm dấu nháy đơn ở đầu.
   4. Trình duyệt tải file tên gồm tên nơi xuất và ngày.
 - **Ngoại lệ:**
@@ -360,7 +360,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 1d. Tên rỗng hoặc quá 100 ký tự: báo lỗi.
   - 1e. Không phải Chủ dự án: không có lựa chọn sửa, lưu trữ, xóa; gọi thẳng thì 403.
 - **Hậu điều kiện:** Dự án mới có đúng một Chủ dự án (BR12); hoặc dự án đã đổi tên, lưu trữ, nằm trong Trash.
-- **Liên quan:** US13; FR17; BR09, BR11, BR12, BR13, BR14, BR35, BR38. **Màn hình:** Danh sách dự án, hộp New project (mới: chọn mẫu), Chi tiết dự án.
+- **Liên quan:** US13; FR17; BR09, BR11, BR12, BR13, BR14, BR35, BR38. **Màn hình:** Danh sách dự án, hộp New project, Chi tiết dự án.
 
 ### UC16. Mời, thu hồi lời mời, đổi vai trò, gỡ thành viên
 
@@ -445,7 +445,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng chính:**
   1. Người dùng mở Options của một view dự án, chọn Import CSV; hộp thoại mở, người dùng tải file lên hoặc dán nội dung, bấm Map CSV headers.
   2. Hệ thống đọc file (UTF-8, dấu phẩy hoặc chấm phẩy, dòng đầu là tên cột) và tự ghép cột với Title, Assignee, Due date, Section, Description, Story points theo tên cột.
-  3. Hệ thống hiện màn xem trước: bảng ghép cột (đổi được), từng dòng kèm lỗi nếu có, danh sách section sẽ được tạo mới, số dòng hợp lệ.
+  3. Hệ thống hiện xem trước trong hộp thoại: cột trái là bảng ghép cột (đổi được), cột phải là bảng xem trước từng dòng kèm lỗi nếu có, danh sách section sẽ được tạo mới, số dòng hợp lệ.
   4. Người dùng chỉnh ghép cột nếu cần, bấm Import.
   5. Hệ thống kiểm tra lại, trong một giao dịch tạo việc `todo` cho mọi dòng hợp lệ (không qua Inbox, Pending) với chung một `batch_id`, tạo section mới nếu cần (BR33).
   6. Hệ thống hiện "n tasks imported · Undo" và mở List của dự án.
@@ -453,11 +453,11 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 6a. Bấm Undo khi thông báo còn hiện, hoặc Undo import ở dòng Activity của lần nhập (người nhập hoặc Chủ dự án): xóa mềm cả lô vào Trash (BR37).
   - 4a. Đổi ghép cột: hệ thống kiểm tra lại các dòng ngay.
 - **Ngoại lệ:**
-  - 2a. File quá lớn, quá 500 dòng, không đọc được, thiếu cột Title: báo lỗi, không sang màn xem trước.
+  - 2a. File quá lớn, quá 500 dòng, không đọc được, thiếu cột Title: báo lỗi, không sang bước ghép cột.
   - 3a. Dòng lỗi (thiếu tiêu đề, tiêu đề quá 255 ký tự, ngày sai định dạng, email không phải thành viên hoặc là thành viên Chỉ xem, Story points âm): đánh dấu và bỏ qua khi nhập.
   - 4b. Không có dòng hợp lệ nào: nút Import bị tắt.
 - **Hậu điều kiện:** Các việc mới thuộc dự án; nhật ký có một dòng Import CSV kèm `batch_id`.
-- **Liên quan:** US32; FR38; BR33, BR37. **Màn hình:** Import CSV (mới: tải file, xem trước).
+- **Liên quan:** US32; FR38; BR33, BR37. **Màn hình:** Hộp Import CSV (từ panel Options).
 
 ### UC39. Tham gia dự án qua lời mời
 
@@ -479,7 +479,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 2c. Email của tài khoản khác email được mời: báo lời mời gửi cho địa chỉ nào, gợi ý đăng nhập đúng tài khoản hoặc xin invite link.
   - 2d. Dự án đã lưu trữ hoặc đã xóa: báo không tham gia được.
 - **Hậu điều kiện:** Người dùng là thành viên dự án với vai trò của lời mời.
-- **Liên quan:** US33; FR39; BR32. **Màn hình:** Trang lời mời (mới), Đăng nhập, Đăng ký.
+- **Liên quan:** US33; FR39; BR32. **Màn hình:** Trang lời mời, Đăng nhập, Đăng ký.
 
 ---
 
@@ -609,7 +609,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   3. Tải được: hệ thống lưu nguồn với link đã mã hóa (NFR05), lưu sự kiện, hiện thông báo thành công.
 - **Luồng thay thế:**
   - 1a. Sửa tên, màu hoặc công tắc "Gửi vào Inbox"; tắt thì sự kiện mới chỉ hiện trên lịch (BR25).
-  - 1b. Xóa nguồn: xóa mềm, sự kiện của nguồn không còn hiện; việc đã chuyển từ sự kiện vẫn giữ; hiện Undo; nguồn vào Trash của My tasks (BR38).
+  - 1b. Xóa nguồn: xóa mềm, sự kiện của nguồn không còn hiện; việc đã chuyển từ sự kiện vẫn giữ; hiện Undo; nguồn vào Trash của người xóa (BR38).
 - **Ngoại lệ:**
   - 2a. Link sai, không phải iCalendar, quá lớn, tải quá thời gian, trỏ vào địa chỉ nội bộ: báo lỗi rõ ràng chỉ kèm tên máy chủ, không lưu nguồn và sự kiện (NFR04, US23).
 - **Hậu điều kiện:** Có nguồn lịch mới, Bộ lập lịch đồng bộ mỗi 15 phút.
@@ -752,7 +752,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   1. Người dùng mở tab Dashboard.
   2. Hệ thống tính số liệu khi xem theo BR30, chỉ đếm việc cấp trên, không đếm mốc và việc con.
   3. My tasks: bốn số Overdue, Due in 7 days, Missed blocks, Completed in 7 days; việc chưa xong theo dự án và theo section; việc xong mỗi ngày trong 14 ngày.
-  4. Dự án: bốn số Completed, Incomplete, Overdue, Total tasks; bảng Members (mở rộng thành Contribution, UC44); Task completion over time 28 ngày; Upcoming milestones kèm At risk, Overdue.
+  4. Dự án: bốn số Completed, Incomplete, Overdue, Total tasks; bảng Contribution (UC44); Task completion over time 28 ngày; Upcoming milestones kèm At risk, Overdue.
   5. Người dùng bấm một số, thanh, cột hoặc ô; hệ thống mở danh sách đúng các việc đó trong tab, có nút quay lại.
 - **Luồng thay thế:**
   - 5a. Bấm một việc trong danh sách: mở panel chi tiết; đánh dấu xong không làm dòng biến mất.
@@ -766,7 +766,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 
 ### UC40. Hoàn tác thao tác vừa làm (Undo)
 
-- **Tác nhân:** Người dùng (thao tác của chính mình).
+- **Tác nhân:** Người dùng (thao tác của chính mình); người nhập hoặc Chủ dự án (Undo import từ Activity, BR33).
 - **Mô tả:** Lấy lại ngay thứ vừa lỡ tay xóa hoặc lần Import CSV vừa nhập sai.
 - **Tiền điều kiện:** Vừa xóa (việc, việc con, section, field, bình luận, message, tệp, link, page, nguồn lịch, dự án) hoặc vừa Import CSV; thông báo Undo còn hiện.
 - **Luồng chính:**
@@ -780,7 +780,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Ngoại lệ:**
   - 3a. Nơi chứa đã bị xóa hoặc lưu trữ trong lúc đó (ví dụ dự án): báo không hoàn tác được và lý do.
 - **Hậu điều kiện:** Dữ liệu như trước thao tác; nhật ký giữ cả dòng xóa và dòng khôi phục.
-- **Liên quan:** US34; FR41; BR37, BR38. **Màn hình:** Thông báo Undo (mới) trên mọi màn có xóa.
+- **Liên quan:** US34; FR41; BR37, BR38. **Màn hình:** Thông báo Undo trên mọi màn có xóa.
 
 ### UC41. Xem History của việc, page; khôi phục giá trị cũ
 
@@ -801,7 +801,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 4a. Giá trị không còn hợp lệ (người phụ trách không còn là thành viên, section hay option đã xóa): từ chối kèm lý do.
   - 3c. Người Chỉ xem, dự án đã lưu trữ: không có nút Restore.
 - **Hậu điều kiện:** Trường mang giá trị cũ; không dòng nhật ký nào bị xóa.
-- **Liên quan:** US35; FR40, FR42; BR36, BR37. **Màn hình:** Chi tiết việc (tab History, mới), Page (History, mới).
+- **Liên quan:** US35; FR40, FR42; BR36, BR37. **Màn hình:** Chi tiết việc (tab History), History của Page.
 
 ### UC42. Xem Activity của dự án
 
@@ -839,7 +839,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 3a. Người dùng không còn quyền Biên tập ở dự án của mục (bị gỡ hoặc hạ xuống Chỉ xem): Restore bị tắt kèm lý do; gọi thẳng thì 403.
   - 4a. Nơi chứa không còn (việc của một dự án đang nằm trong Trash): báo cần khôi phục dự án trước.
 - **Hậu điều kiện:** Mục hoạt động lại như trước khi xóa; nhật ký có dòng khôi phục.
-- **Liên quan:** US37; FR44; BR13, BR38. **Màn hình:** Trash (mới, mục thanh bên).
+- **Liên quan:** US37; FR44; BR13, BR38. **Màn hình:** Trash (mục thanh bên).
 
 ### UC44. Xem bảng Contribution, xuất minh chứng đóng góp
 

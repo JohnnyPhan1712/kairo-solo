@@ -6,10 +6,11 @@
 @endphp
 <x-shell title="Getting started" active="schedule">
     <div class="relative flex min-h-full items-start justify-center px-4 pt-[6vh] pb-24"
+         x-effect="done = { none: [], hours: [1], both: [1, 2] }[$store.onb.had].slice(); step = 1; closed = false"
          x-data="{ step: 1, done: [], closed: false,
             days: @js(collect($days)->map(fn ($n, $d) => ['d' => $d, 'n' => $n, 'on' => $d >= 1 && $d <= 5])->values()), s: '08:00', e: '17:00',
             url: '', srcName: 'Moodle', srcErr: '', syncing: false, synced: null,
-            newTitle: '', placed: null, booking: null,
+            newTitle: '', placed: null, booking: null, slotErr: '',
             get mins() { const m = (x) => { const [h, mm] = x.split(':').map(Number); return h * 60 + mm }; return m(this.e) - m(this.s) },
             get hoursErr() { return !this.days.some((d) => d.on) ? 'Pick at least one working day.' : this.mins <= 0 ? 'The end must be after the start.' : '' },
             get waiting() { return this.$store.onb.tasks === 'none' ? [] : [{ id: 1, title: 'Write chapter 2 draft', due: 'Due Oct 24' }, { id: 2, title: 'Prepare demo slides', due: 'Due Oct 26' }, { id: 3, title: 'Read the grading rubric', due: 'No due date' }] },
@@ -28,7 +29,9 @@
                 }, 900);
             },
             // UC36 step 3 (UC23): the first free slot within working hours, at most 14 days ahead (BR17)
-            place(t) { this.booking = t.id; setTimeout(() => { this.booking = null; this.placed = { title: t.title, when: 'Mon Oct 19, 13:00 to 14:00' } }, 600) },
+            place(t) { this.booking = t.id; this.slotErr = ''; setTimeout(() => { this.booking = null;
+                if (this.$store.onb.slot === 'full') return (this.slotErr = 'No free hour in your working hours in the next 14 days. Plan it by hand in Schedule, or skip this step.');
+                this.placed = { title: t.title, when: 'Mon Oct 19, 13:00 to 14:00' } }, 600) },
             addAndPlace() { const title = this.newTitle.trim(); if (title) this.place({ id: 'new', title }) } }">
 
         <section x-show="!closed" x-transition.opacity.duration.150ms role="dialog" aria-modal="true" aria-labelledby="onb-title"
@@ -100,11 +103,13 @@
                         <p x-show="!waiting.length" class="text-[12px] text-fg-3">You have no tasks yet. Name one and it goes to My tasks and into your Schedule.</p>
                     </div>
                 </template>
+                <p x-show="slotErr" x-cloak role="alert" class="flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3 text-[13px]"><x-icon name="triangle-alert" :size="15" class="mt-0.5 text-warn" /><span x-text="slotErr"></span></p>
                 <template x-if="placed">
                     <p class="hist-new flex items-center gap-2 rounded-md border border-line bg-raised p-3 text-[13px]"><x-icon name="calendar-clock" :size="16" class="text-ok" /><span><span class="font-semibold" x-text="placed.title"></span> is planned for <span class="num" x-text="placed.when"></span>.</span></p>
                 </template>
             </div>
 
+            <p x-show="done.includes(step)" x-cloak class="mx-5 mb-3 flex items-center gap-2 rounded-md bg-raised px-3 py-2 text-[12px] text-fg-2"><x-icon name="check" :size="14" class="text-ok" /><span x-text="step === 1 ? 'Your working hours are already saved. Change them here, or go on.' : step === 2 ? 'You already have a calendar source. Add another, or go on.' : 'You already have a block in Schedule.'"></span></p>
             <footer class="flex items-center gap-2 border-t border-line px-5 py-3">
                 <button type="button" class="btn btn-quiet" x-show="step > 1" @click="step--"><x-icon name="chevron-left" :size="15" />Back</button>
                 <button type="button" class="btn btn-quiet ml-auto" @click="next(false)" x-show="!(step === 2 && synced) && !(step === 3 && placed)">Skip</button>
@@ -118,9 +123,9 @@
             <button type="button" class="btn btn-sm ml-2" @click="closed = false; step = 1">Open it again</button></div>
     </div>
 
-    {{-- Mockup only, not part of the design: no tasks yet, the .ics link failing. --}}
+    {{-- Mockup only, not part of the design: steps already done (BR40), no tasks yet, the .ics link failing, no free slot (BR17). --}}
     <script>
-        document.addEventListener('alpine:init', () => Alpine.store('onb', { tasks: 'some', ics: 'ok' }));
+        document.addEventListener('alpine:init', () => Alpine.store('onb', { tasks: 'some', ics: 'ok', had: 'none', slot: 'free' }));
     </script>
     <div class="fixed bottom-5 left-5 z-[55] flex items-center gap-2 rounded-lg border border-dashed border-line-strong bg-raised/95 px-3 py-2 text-[12px] text-fg-3" aria-label="Mockup controls" x-data>
         <span class="font-semibold uppercase tracking-wide">Mockup</span>
@@ -128,5 +133,9 @@
             <select class="input h-7 w-28 py-0 text-[12px]" x-model="$store.onb.tasks"><option value="some">Has some</option><option value="none">None yet</option></select></label>
         <label class="flex items-center gap-1.5">.ics link
             <select class="input h-7 w-24 py-0 text-[12px]" x-model="$store.onb.ics"><option value="ok">Loads</option><option value="fail">Fails</option></select></label>
+        <label class="flex items-center gap-1.5">Done before
+            <select class="input h-7 w-32 py-0 text-[12px]" x-model="$store.onb.had"><option value="none">Nothing</option><option value="hours">Hours</option><option value="both">Hours + calendar</option></select></label>
+        <label class="flex items-center gap-1.5">Free slot
+            <select class="input h-7 w-28 py-0 text-[12px]" x-model="$store.onb.slot"><option value="free">Found</option><option value="full">None in 14 days</option></select></label>
     </div>
 </x-shell>

@@ -35,11 +35,13 @@
     $items = collect($wdg)->map(fn ($i) => ['place' => 'WDG'] + $i)
         ->merge($mine)->map(fn ($i) => array_merge(['place' => '', 'noEdit' => false], $i, ['by' => $me]))
         // UC43 3a: deleted while an editor; now a viewer there, so it cannot come back from here
+        // BR38: an Inbox item that was not a task, deleted without asking (Undo was in the toast)
+        ->push(['id' => 'tr22', 'type' => 'inbox', 'name' => 'Fwd: Room change for the Thursday lab', 'place' => 'inbox', 'by' => $me, 'at' => '2026-10-16T08:12', 'left' => 27, 'where' => 'Inbox', 'with' => '', 'noEdit' => false])
         ->push(['id' => 'tr21', 'type' => 'page', 'name' => 'Lab 3 notes', 'place' => 'NET', 'by' => $me, 'at' => '2026-10-02T16:20', 'left' => 13, 'where' => 'Documents', 'with' => '', 'noEdit' => true])
         ->sortByDesc('at')->values()->all();
     $types = ['task' => ['Task', 'square-check'], 'subtask' => ['Subtask', 'corner-down-right'], 'page' => ['Page', 'file-text'], 'comment' => ['Comment', 'message-square'],
-        'message' => ['Message', 'message-square'], 'file' => ['File', 'paperclip'], 'link' => ['Link', 'link'], 'project' => ['Project', 'folder-kanban'], 'source' => ['Calendar', 'calendar']];
-    $wherePrefix = ['task' => 'in', 'subtask' => 'of', 'page' => 'in', 'comment' => 'on', 'message' => 'in', 'file' => 'on', 'link' => 'on', 'project' => 'in', 'source' => 'in'];
+        'message' => ['Message', 'message-square'], 'file' => ['File', 'paperclip'], 'link' => ['Link', 'link'], 'project' => ['Project', 'folder-kanban'], 'source' => ['Calendar', 'calendar'], 'inbox' => ['Inbox item', 'inbox']];
+    $wherePrefix = ['task' => 'in', 'subtask' => 'of', 'page' => 'in', 'comment' => 'on', 'message' => 'in', 'file' => 'on', 'link' => 'on', 'project' => 'in', 'source' => 'in', 'inbox' => 'in'];
 @endphp
 <x-shell title="Trash" active="trash">
 <div class="flex h-full flex-col" x-data="{ items: @js($items), q: '', place: 'all', state: 'loading', refused: null, timer: null, names: @js($names),
@@ -54,7 +56,7 @@
         },
         // UC43 3a: no longer an editor in that project, so Restore is off and says why
         can(i) { return !i.noEdit },
-        placeName(i) { return i.type === 'project' ? 'Projects' : i.place ? this.names[i.place] : 'My tasks' },
+        placeName(i) { return i.type === 'project' ? 'Projects' : i.place === 'inbox' ? 'Inbox' : i.place ? this.names[i.place] : 'My tasks' },
         parent(i) { return i.needs && this.items.find((x) => x.id === i.needs) },
         restore(i) {
             if (this.parent(i)) return this.refused = i.id;
@@ -73,7 +75,7 @@
         </div>
         <label class="sr-only" for="trash-place">Where</label>
         <select id="trash-place" x-model="place" class="input w-56 shrink-0">
-            <option value="all">Everywhere</option><option value="">My tasks</option>
+            <option value="all">Everywhere</option><option value="inbox">Inbox</option><option value="">My tasks</option>
             @foreach ($names as $c => $n)<option value="{{ $c }}">{{ $n }}</option>@endforeach
         </select>
         <label class="relative shrink-0">
@@ -119,7 +121,7 @@
                                     </div>
                                 </div>
                             </td>
-                            <td><span class="flex items-center gap-2 text-fg-2"><span x-show="i.place" class="badge num" x-text="i.place"></span><x-icon name="list-checks" :size="15" class="text-fg-3" x-show="!i.place" /><span class="truncate" x-text="placeName(i)"></span></span></td>
+                            <td><span class="flex items-center gap-2 text-fg-2"><span x-show="i.place && i.place !== 'inbox'" class="badge num" x-text="i.place"></span><x-icon name="list-checks" :size="15" class="text-fg-3" x-show="!i.place" /><x-icon name="inbox" :size="15" class="text-fg-3" x-show="i.place === 'inbox'" /><span class="truncate" x-text="placeName(i)"></span></span></td>
                             <td class="num text-fg-2"><time :datetime="i.at" x-text="$store.tasks.fmtWhen(new Date(i.at))"></time></td>
                             <td class="num" :class="i.left <= 3 ? 'text-warn' : 'text-fg-2'" x-text="i.left === 1 ? 'Tomorrow' : 'In ' + i.left + ' days'"></td>
                             <td class="text-right">

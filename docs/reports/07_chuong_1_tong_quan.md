@@ -179,7 +179,7 @@ Xây dựng ứng dụng Web giúp người dùng gom việc từ nhiều nguồ
 | Vai trò | Mô tả | Quyền chính |
 | --- | --- | --- |
 | Người dùng (cá nhân) | Sinh viên, người đi làm tự quản lý việc | Quản lý việc cá nhân, Inbox, khối giờ, nguồn lịch, địa chỉ nhận email và link xuất lịch của mình |
-| Chủ dự án | Người tạo dự án | Tạo và giao việc, mời (email hoặc link) và phân quyền thành viên, sửa, lưu trữ, xóa dự án, khôi phục từ Thùng rác; theo dõi tiến độ và đóng góp qua Dashboard |
+| Chủ dự án | Người tạo dự án | Tạo và giao việc, mời (email hoặc link) và phân quyền thành viên, sửa, lưu trữ, xóa dự án, khôi phục mục bị xóa nhầm từ Activity; theo dõi tiến độ và đóng góp qua Dashboard |
 | Thành viên dự án | Vai trò Biên tập hoặc Chỉ xem | Biên tập: tạo, sửa, hoàn thành việc, bình luận, hoàn tác thao tác của mình; Chỉ xem: chỉ đọc, xem Lịch sử và xuất minh chứng đóng góp |
 | Quản trị viên | Người vận hành | Quản lý, khóa tài khoản, xem nhật ký thao tác; không đọc nội dung việc của người khác |
 

@@ -1,4 +1,4 @@
-// ERD Kairo (19 bảng) — cùng nội dung với erd.mmd và mục 2.2 chương 2.
+// ERD Kairo (19 bảng) — cùng nội dung với mục 2.2 chương 2.
 // Render: dán vào https://dbdiagram.io hoặc dùng dbml-renderer.
 
 Project kairo {
@@ -58,7 +58,7 @@ Table reminder_logs {
 
 Table projects {
   id bigint [pk, increment]
-  name varchar(255) [not null]
+  name varchar(100) [not null, note: 'tối đa 100 ký tự (UC15)']
   color varchar(20)
   archived_at timestamp
   created_at timestamp
@@ -90,6 +90,8 @@ Table project_invitations {
   expires_at timestamp [note: 'lời mời theo email; NULL với invite link']
   accepted_at timestamp
   created_at timestamp
+
+  Note: 'BR32: mỗi email một lời mời đang chờ trong một dự án; mỗi dự án tối đa một invite link đang bật cho mỗi vai trò. Kiểm tra trong InvitationService (MySQL không có chỉ mục duy nhất có điều kiện)'
 }
 
 Table messages {
@@ -194,7 +196,7 @@ Table views {
   user_id bigint [note: 'tab My tasks; đúng một trong user_id, project_id']
   project_id bigint [note: 'tab dự án']
   name varchar(255) [not null]
-  type varchar(20) [not null, note: 'list | board | calendar | timeline | dashboard | documents | page | messages | activity']
+  type varchar(20) [not null, note: 'list | board | calendar | timeline | dashboard | documents | page | messages']
   config json [note: 'lọc, sắp xếp, nhóm, cột, việc con, zoom, page']
   position int [not null]
   is_default boolean [not null, default: false]
@@ -300,7 +302,7 @@ Table audit_logs {
   auditable_id bigint [not null]
   old_values json
   new_values json
-  batch_id char(36) [note: 'uuid gộp một lô thao tác']
+  batch_id char(36) [note: 'uuid một lô: mỗi thao tác xóa (gồm mục xóa kèm) và mỗi lần Import CSV; Undo theo lô']
   ip varchar(45)
   user_agent varchar(255)
   created_at timestamp [not null, note: 'chỉ thêm, không sửa']

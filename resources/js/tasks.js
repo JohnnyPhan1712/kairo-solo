@@ -140,6 +140,7 @@ export default function register(Alpine) {
         blocks: cfg.blocks || [], // time blocks as placed in Schedule: { task, start, end }
         editing: 'one', // mock of BR41: who else has the open page in edit mode ('none', 'one', 'many')
         pageHist: false, // the History drawer of the open page
+        pageHistLoad: 'ok', // mockup: how that drawer loads ('ok', 'slow', 'fail', 'empty')
         projects: cfg.projects,
         fields: cfg.fields || [], // field definitions; a task keeps its values in t.values (field_values, D1)
         library: cfg.library || [], // ready-made fields for "Choose from library"
@@ -278,6 +279,14 @@ export default function register(Alpine) {
 
         // ---- comments and messages. A comment is { id, by, at, body, mentions, edited } in a task's t.comments or a
         // message's m.replies; only project tasks have them. The project owner and editors write; viewers only read.
+        // Keep Tab inside a dialog (aria-modal): wrap from the last focusable to the first and back.
+        trapTab(e, root) {
+            const f = [...root.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((el) => !el.disabled && el.offsetParent !== null);
+            if (!f.length) return;
+            const first = f[0], last = f[f.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        },
         canTalk(code) {
             const p = this.project(code);
             return !!p && p.role !== 'viewer';
