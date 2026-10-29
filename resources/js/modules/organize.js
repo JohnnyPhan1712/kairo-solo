@@ -111,10 +111,77 @@ export default function register(Alpine) {
         apply(t, await api('GET', url), sent);
     }
 
+    // ---- Section và field (UC13, UC14): store.fields so với bản đã lưu; đổi cả field lẫn việc thì gửi field trước
+    const fshape = (f) => JSON.stringify({ name: f.name, options: (f.options || []).map(({ id, name, color }) => ({ id, name, color })) });
+    const fsynced = new Map();
+    const rememberField = (f) => fsynced.set(f.id, fshape(f));
+    const fieldsDirty = () => st.fields.length !== fsynced.size || st.fields.some((f) => fsynced.get(f.id) !== fshape(f));
+    // Field mới: id tạm đổi sang id thật, đổi luôn khóa trong giá trị việc và trong cấu hình tab (sửa tại chỗ để
+    // My tasks vẫn sửa đúng object cấu hình đã lưu)
+    const remap = (from, to) => {
+        for (const t of st.items) if (from in t.values) (t.values[to] = t.values[from]), delete t.values[from];
+        const swap = (o) => {
+            if (!o || typeof o !== 'object') return;
+            for (const k of Object.keys(o)) {
+                if (o[k] === from) o[k] = to;
+                else swap(o[k]);
+                if (k === from) (o[to] = o[k]), delete o[k];
+            }
+        };
+        const tabs = [...document.querySelectorAll('[x-data]')].map((el) => Alpine.$data(el)).find((d) => d && 'drafts' in d && 'views' in d);
+        if (tabs) tabs.views.forEach((v) => swap(v.config)), swap(tabs.drafts);
+    };
+    // Sau Undo (hoặc khi máy chủ từ chối): lấy lại field và việc của trang
+    async function reload() {
+        const s = await api('GET', location.pathname + location.search);
+        st.fields.splice(0, st.fields.length, ...s.fields);
+        st.fields.forEach(rememberField);
+        for (const j of s.tasks) {
+            const t = st.get(j.id);
+            if (t) Object.assign(t, toStore(j)), remember(t);
+        }
+    }
+    const undoToast = (text, batch) => toast({ text, undo: async () => { await api('POST', `/undo/${batch}`); await reload() }, done: 'Restored' });
+
+    async function pushFields() {
+        const here = new Set(st.fields.map((f) => f.id));
+        for (const id of [...fsynced.keys()].filter((id) => !here.has(id))) {
+            fsynced.delete(id);
+            undoToast('Field deleted from every task', (await api('DELETE', `/fields/${id}`)).batch_id); // UC14 1b
+        }
+        for (const f of st.fields) {
+            const body = JSON.parse(fshape(f));
+            if (!fsynced.has(f.id)) {
+                const j = await api('POST', '/fields', { ...body, type: f.type, project_id: f.scope === 'my' ? null : +f.scope });
+                const from = f.id;
+                f.id = j.id;
+                remap(from, j.id);
+                rememberField(f);
+            } else if (fsynced.get(f.id) !== fshape(f)) {
+                const r = await api('PATCH', `/fields/${f.id}`, f.system ? { options: body.options } : body);
+                rememberField(f);
+                // UC13 3a: section bị xóa, việc đã về section đầu; option bị bỏ thì giá trị thành trống (BR09, BR10, BR37)
+                if (r.batch_id) undoToast(f.system === 'section' ? 'Section deleted. Its tasks moved to the first section' : 'Options removed from tasks', r.batch_id);
+            }
+        }
+    }
+
     const queue = new Set();
     const busy = new Set();
     let timer;
+    let fieldsBusy = false;
     async function flush() {
+        if (fieldsDirty() && !fieldsBusy) {
+            fieldsBusy = true;
+            try {
+                await pushFields();
+            } catch (e) {
+                fail(e);
+                await reload().catch(() => {});
+            } finally {
+                fieldsBusy = false;
+            }
+        }
         for (const t of [...queue]) {
             if (busy.has(t)) continue; // đang gửi: lần chạy sau lấy tiếp
             queue.delete(t);
@@ -129,7 +196,7 @@ export default function register(Alpine) {
                 busy.delete(t);
             }
         }
-        if (queue.size) timer = setTimeout(flush, 300);
+        if (queue.size || fieldsDirty()) timer = setTimeout(flush, 300);
     }
 
     let saveTimer;
@@ -182,9 +249,10 @@ export default function register(Alpine) {
     registerTasks(Alpine);
     st = Alpine.store('tasks');
     st.items.forEach(remember);
+    st.fields.forEach(rememberField);
     Alpine.effect(() => {
         for (const t of st.items) if (synced.get(t.id) !== JSON.stringify(shape(t))) queue.add(t);
-        if (queue.size) {
+        if (queue.size || fieldsDirty()) {
             clearTimeout(timer);
             timer = setTimeout(flush, 500);
         }

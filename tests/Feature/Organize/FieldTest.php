@@ -1,0 +1,76 @@
+<?php
+
+namespace Tests\Feature\Organize;
+
+use App\Models\Field;
+use App\Models\ProjectMember;
+use App\Models\Task;
+use App\Models\User;
+use App\Services\ProjectService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Section và field (UC13, UC14; BR09, BR10, BR37). */
+class FieldTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_fields_have_unique_names_and_follow_roles(): void
+    {
+        $me = User::factory()->create();
+        $this->actingAs($me)->postJson('/fields', ['name' => 'Course', 'type' => 'single_select', 'options' => [['name' => 'DBS'], ['name' => 'Web']]])
+            ->assertCreated()->assertJsonPath('scope', 'my')->assertJsonCount(2, 'options');
+        $this->postJson('/fields', ['name' => 'course', 'type' => 'text'])->assertJsonValidationErrors('name');
+        $this->postJson('/fields', ['name' => 'Two', 'type' => 'single_select', 'options' => [['name' => 'a'], ['name' => 'A']]])->assertJsonValidationErrors('options');
+
+        $project = app(ProjectService::class)->create(User::factory()->create(), 'Team');
+        $project->members()->create(['user_id' => $me->id, 'role' => ProjectMember::VIEWER]);
+        $this->postJson('/fields', ['name' => 'Sprint', 'type' => 'text', 'project_id' => $project->id])->assertForbidden();
+        $theirs = $project->fields()->where('system_key', Field::POINTS)->sole();
+        $this->patchJson("/fields/$theirs->id", ['name' => 'Size'])->assertForbidden();
+    }
+
+    public function test_system_fields_cannot_be_renamed_or_deleted_and_keep_one_section(): void
+    {
+        $me = User::factory()->create();
+        $section = $me->fields()->sole();
+        $this->actingAs($me)->patchJson("/fields/$section->id", ['name' => 'Columns'])->assertJsonValidationErrors('name');
+        $this->deleteJson("/fields/$section->id")->assertJsonValidationErrors('field');
+        $this->patchJson("/fields/$section->id", ['options' => []])->assertJsonValidationErrors('options');
+    }
+
+    public function test_deleting_a_section_moves_its_tasks_and_undo_puts_them_back(): void
+    {
+        $me = User::factory()->create();
+        $section = $me->fields()->sole();
+        $first = $section->options[0];
+        $this->actingAs($me)->patchJson("/fields/$section->id", ['options' => [$first, ['id' => 'later', 'name' => 'Later']]])
+            ->assertJson(['batch_id' => null]); // thêm section: không có gì để hoàn tác
+        $task = Task::create(['creator_id' => $me->id, 'assignee_id' => $me->id, 'title' => 'T', 'status' => Task::TODO,
+            'field_values' => [$section->id => 'later']]);
+
+        $batch = $this->patchJson("/fields/$section->id", ['options' => [$first]])->json('batch_id');
+        $this->assertSame($first['id'], $task->fresh()->field_values[$section->id]);
+
+        $this->postJson("/undo/$batch")->assertOk();
+        $this->assertSame(['Recently assigned', 'Later'], array_column($section->fresh()->options, 'name'));
+        $this->assertSame('later', $task->fresh()->field_values[$section->id]);
+    }
+
+    public function test_deleting_a_field_clears_values_and_undo_brings_both_back(): void
+    {
+        $me = User::factory()->create();
+        $this->actingAs($me);
+        $id = $this->postJson('/fields', ['name' => 'Labels', 'type' => 'multi_select', 'options' => [['id' => 'x', 'name' => 'exam'], ['id' => 'y', 'name' => 'lab']]])->json('id');
+        $task = Task::create(['creator_id' => $me->id, 'assignee_id' => $me->id, 'title' => 'T', 'status' => Task::TODO, 'field_values' => [$id => ['x', 'y']]]);
+
+        $this->patchJson("/fields/$id", ['options' => [['id' => 'x', 'name' => 'exam']]]); // bỏ option: việc chỉ còn x
+        $this->assertSame(['x'], $task->fresh()->field_values[$id]);
+
+        $batch = $this->deleteJson("/fields/$id")->json('batch_id');
+        $this->assertNull($task->fresh()->field_values);
+        $this->postJson("/undo/$batch")->assertOk();
+        $this->assertSame('Labels', Field::find($id)?->name);
+        $this->assertSame(['x'], $task->fresh()->field_values[$id]);
+    }
+}

@@ -2,10 +2,132 @@
 
 namespace App\Services;
 
+use App\Models\Field;
+use App\Models\Project;
+use App\Models\Task;
+use App\Models\User;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
 /**
- * Module Tổ chức việc (UC11–UC14). Phụ trách: Chiến.
+ * Module Tổ chức việc (UC13, UC14; BR09, BR10). Section là option của field Section.
+ * Bỏ option hay xóa field chạy trong một lô (dời hoặc xóa giá trị trên việc) để Undo trả lại nguyên trạng (BR37).
  */
 class FieldService
 {
-    //
+    const TYPES = ['single_select', 'multi_select', 'number', 'text', 'date'];
+
+    public function __construct(private AuditService $audit) {}
+
+    public function create(Project|User $owner, array $data): Field
+    {
+        $this->checkName($owner, $data['name']);
+        $select = str_ends_with($data['type'], 'select');
+
+        return $owner->fields()->create([
+            'name' => trim($data['name']),
+            'type' => $data['type'],
+            'options' => $select ? $this->options($data['options'] ?? []) : null,
+            'position' => (int) $owner->fields()->max('position') + 1,
+        ]);
+    }
+
+    /** Trả batch_id khi có option bị bỏ (việc đã được dời hoặc xóa giá trị), để hiện Undo. */
+    public function update(Field $field, array $data): ?string
+    {
+        $changes = [];
+        if (array_key_exists('name', $data) && trim($data['name']) !== $field->name) {
+            if ($field->system_key) {
+                $this->fail('name', 'Section and Story points cannot be renamed.');
+            }
+            $this->checkName($field->project ?? $field->user, $data['name'], $field->id);
+            $changes['name'] = trim($data['name']);
+        }
+        $removed = [];
+        if (array_key_exists('options', $data)) {
+            if (! str_ends_with($field->type, 'select')) {
+                $this->fail('options', 'Only select fields have options.');
+            }
+            $changes['options'] = $this->options($data['options']);
+            if ($field->system_key === Field::SECTION && ! $changes['options']) {
+                $this->fail('options', 'Keep at least one section.'); // BR09
+            }
+            $removed = array_diff(array_column($field->options ?? [], 'id'), array_column($changes['options'], 'id'));
+        }
+        if (! $removed) {
+            $field->update($changes);
+
+            return null;
+        }
+
+        return $this->audit->batch(function () use ($field, $changes, $removed) {
+            $field->update($changes);
+            $first = $field->options[0]['id'];
+            foreach ($this->tasksWith($field) as $task) {
+                $values = $task->field_values;
+                $v = $values[$field->id];
+                if ($field->system_key === Field::SECTION) {
+                    $values[$field->id] = in_array($v, $removed) ? $first : $v; // BR09: về section đầu
+                } elseif (is_array($v)) {
+                    $values[$field->id] = array_values(array_diff($v, $removed));
+                } elseif (in_array($v, $removed)) {
+                    $values[$field->id] = null; // BR10: option bị bỏ thì thành trống
+                }
+                $task->update(['field_values' => array_filter($values, fn ($x) => $x !== null && $x !== []) ?: null]);
+            }
+        });
+    }
+
+    /**
+     * UC14 1b: xóa field cùng giá trị trên mọi việc. ponytail: giá trị của field cá nhân trên việc dự án không ghi nhật ký
+     * (BR10), nên Undo không trả lại chúng; thêm bản lưu riêng nếu người dùng cần.
+     */
+    public function delete(Field $field): string
+    {
+        if ($field->system_key) {
+            $this->fail('field', 'Section and Story points cannot be deleted.');
+        }
+
+        return $this->audit->batch(function () use ($field) {
+            foreach ($this->tasksWith($field) as $task) {
+                $task->update(['field_values' => array_diff_key($task->field_values, [$field->id => 1]) ?: null]);
+            }
+            $field->delete();
+        });
+    }
+
+    private function tasksWith(Field $field)
+    {
+        return Task::withTrashed()->whereNotNull("field_values->{$field->id}")->get();
+    }
+
+    /** Tên không trùng trong cùng chủ (BR10). */
+    private function checkName(Project|User $owner, string $name, ?int $except = null): void
+    {
+        $taken = $owner->fields()->where('id', '!=', $except)->get()
+            ->contains(fn ($f) => Str::lower($f->name) === Str::lower(trim($name)));
+        if ($taken) {
+            $this->fail('name', 'A field with this name already exists.');
+        }
+    }
+
+    /** Option: tên bắt buộc, không trùng; id do trình duyệt đặt được giữ (việc đã chọn option theo id). */
+    private function options(array $options): array
+    {
+        $names = array_map(fn ($o) => Str::lower(trim($o['name'])), $options);
+        if (count($names) !== count(array_unique($names))) {
+            $this->fail('options', 'Two options have the same name.');
+        }
+
+        return array_map(fn ($o) => [
+            'id' => $o['id'] ?? Str::random(8),
+            'name' => trim($o['name']),
+            'color' => $o['color'] ?? 3,
+        ], array_values($options));
+    }
+
+    private function fail(string $key, string $message): never
+    {
+        throw ValidationException::withMessages([$key => $message]);
+    }
 }

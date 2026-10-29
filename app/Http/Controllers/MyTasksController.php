@@ -12,6 +12,9 @@ class MyTasksController extends Controller
 {
     public function index(Request $request, MyTasksService $myTasks)
     {
-        return view('organize.my-tasks', ['state' => $myTasks->state($request->user())]);
+        $state = $myTasks->state($request->user());
+
+        // JSON: modules/organize.js tải lại field và việc sau Undo
+        return $request->wantsJson() ? response()->json($state) : view('organize.my-tasks', ['state' => $state]);
     }
 }

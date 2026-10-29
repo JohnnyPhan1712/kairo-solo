@@ -78,10 +78,11 @@ class MyTasksService
     public function field(Field $f): array
     {
         return [
-            'id' => $f->id,
+            'id' => (string) $f->id, // chuỗi: khóa trong field_values và trong cấu hình cột của tab đều là chuỗi
             'scope' => $f->project_id ? (string) $f->project_id : 'my',
             'system' => $f->system_key ?? '',
-            'lib' => '',
+            // field lấy từ thư viện không hiện lại trong thư viện (UC14); nhận ra theo tên
+            'lib' => collect(MockData::fieldLibrary())->firstWhere('name', $f->name)['lib'] ?? '',
             'name' => $f->name,
             'type' => $f->type,
             'options' => array_map(fn ($o) => array_merge($o, ['color' => $o['color'] ?? 3]), $f->options ?? []),
