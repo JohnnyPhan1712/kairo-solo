@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
@@ -11,9 +12,17 @@ use Illuminate\Database\Eloquent\Model;
 #[WithoutTimestamps]
 class ProjectMember extends Model
 {
+    use Auditable;
+
     const OWNER = 'owner';
     const EDITOR = 'editor';
     const VIEWER = 'viewer';
+
+    protected array $audit = [
+        'events' => ['created', 'updated', 'deleted'],
+        'fields' => ['user_id', 'role'],
+        'except' => ['owner_flag'],
+    ];
 
     protected function casts(): array
     {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
@@ -12,8 +13,16 @@ use Illuminate\Support\Str;
 #[WithoutTimestamps]
 class Field extends Model
 {
+    use Auditable;
+
     const SECTION = 'section';
     const POINTS = 'points';
+
+    // Thêm, đổi tên, xóa section/option là sửa options (BR36); xóa hẳn, Undo tạo lại từ old_values (BR37)
+    protected array $audit = [
+        'events' => ['created', 'updated', 'deleted'],
+        'fields' => ['name', 'options'],
+    ];
 
     protected function casts(): array
     {

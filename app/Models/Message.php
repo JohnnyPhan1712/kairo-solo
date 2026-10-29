@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -9,7 +10,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Unguarded]
 class Message extends Model
 {
-    use SoftDeletes;
+    use Auditable, SoftDeletes;
+
+    protected array $audit = [
+        'events' => ['updated', 'deleted'],
+        'fields' => ['title', 'body'],
+        'cascade' => ['comments'],
+    ];
+
+    public function auditOwnerId(): ?int
+    {
+        return $this->author_id;
+    }
 
     protected function casts(): array
     {

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models;
+use App\Services\AuditService;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
@@ -13,7 +14,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(AuditService::class); // giữ lô đang mở trong một request
     }
 
     /**

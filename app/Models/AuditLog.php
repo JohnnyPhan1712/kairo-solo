@@ -4,12 +4,20 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
+use LogicException;
 
 /** BR36: chỉ thêm, không sửa, không xóa. */
 #[Unguarded]
 class AuditLog extends Model
 {
     const UPDATED_AT = null;
+
+    protected static function booted(): void
+    {
+        // Ngoại lệ duy nhất là gộp 5 phút trong AuditService (ghi thẳng bằng query builder)
+        static::updating(fn () => throw new LogicException('audit_logs chỉ thêm, không sửa (BR36).'));
+        static::deleting(fn () => throw new LogicException('audit_logs chỉ thêm, không xóa (BR36).'));
+    }
 
     protected function casts(): array
     {

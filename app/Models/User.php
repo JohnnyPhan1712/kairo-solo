@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Concerns\Auditable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -19,9 +20,17 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use Auditable, HasFactory, Notifiable;
 
     protected $attributes = ['timezone' => 'Asia/Ho_Chi_Minh'];
+
+    // BR36: khóa, mở khóa tài khoản
+    protected array $audit = ['events' => ['updated'], 'fields' => ['is_locked']];
+
+    public function auditOwnerId(): ?int
+    {
+        return $this->id;
+    }
 
     protected static function booted(): void
     {

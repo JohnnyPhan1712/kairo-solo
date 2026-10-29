@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +11,15 @@ use Illuminate\Database\Eloquent\Model;
 #[WithoutTimestamps]
 class TimeBlock extends Model
 {
+    use Auditable;
+
+    // BR36: chỉ ghi xóa (dời, đổi độ dài không ghi); Undo tạo lại
+    protected array $audit = ['events' => ['deleted']];
+
+    public function auditProjectId(): ?int
+    {
+        return Task::withTrashed()->find($this->task_id)?->project_id;
+    }
     protected function casts(): array
     {
         return ['start_at' => 'datetime', 'end_at' => 'datetime'];

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,7 +11,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Unguarded]
 class Page extends Model
 {
-    use SoftDeletes;
+    use Auditable, SoftDeletes;
+
+    // Mỗi lần lưu một phiên bản (BR41); tệp của page xóa kèm (BR16)
+    protected array $audit = [
+        'events' => ['created', 'updated', 'deleted'],
+        'fields' => ['title', 'content'],
+        'cascade' => ['attachments'],
+    ];
 
     protected function casts(): array
     {

@@ -5,24 +5,27 @@ Cập nhật lần cuối: 2026-10-29
 ## Đang làm
 - [x] Giai đoạn 3 bước 3 (mockup 19 màn) và bước 4 (rà soát thiết kế, 37 lỗi đã sửa hết)
 - [x] Đối chiếu 6 sequence còn lại (02, 23, 26, 27, 28, 30) với đặc tả UC: 9 chỗ lệch đã sửa. Giai đoạn 3 xong; kế tiếp giai đoạn 4 (code)
+- [x] Giai đoạn 4 bước 1 (tầng dữ liệu): migration 19 bảng, 18 model + quan hệ, morph map, seeder demo, `DataLayerTest`; 29/29 test đạt
+- [x] Giai đoạn 4 bước 2 (audit trail, phần máy chủ): trait `Auditable`, `AuditService`, route JSON `/undo/{batch}`, `/audit-logs/{log}/restore`, `/tasks|pages/{id}/history`, `/projects/{id}/activity`, `/trash`, `/trash/{type}/{id}/restore`, lệnh `trash:purge` chạy hằng ngày; kiểm tra đối nghịch xong (sửa 5 lỗi); 46/46 test đạt
 - Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
+- [ ] Giao diện audit trail gắn khi có màn thật: toast `<x-toast>` gọi `/undo/{batch}` (6 giây, Ctrl+Z), tab History trong panel việc, History của Page, panel Activity, trang Trash (hiện `/trash` trả JSON)
+- [ ] Module việc phải gọi xóa qua `AuditService::batch()`; Restore value của `assignee_id`/`project_id` hiện gán thẳng, khi có `TaskService` phải đi qua đó để giữ BR03 (Pending, xóa khối giờ của người cũ) và BR10 (bỏ field dự án cũ); nối, gỡ phụ thuộc ghi tay bằng `AuditService::record()`; Import ghi dòng `imported` của dự án trong lô; khôi phục nguồn lịch phải đồng bộ lại (BR38)
+- [ ] Dọn Trash: tệp của page dự án còn trên đĩa khi dự án bị xóa hẳn (page bị xóa theo khóa ngoại, không qua Eloquent)
 - [ ] Breeze còn chức năng xóa tài khoản (`ProfileController::destroy`, test "user can delete their account") trái BR31 (chỉ khóa) → bỏ khi làm module tài khoản; đăng ký chưa nhận múi giờ (mặc định `Asia/Ho_Chi_Minh`), chưa chuyển về Schedule + hướng dẫn lần đầu
 - [ ] Chương 3 còn mô tả cũ: `ViewController` đổi icon/nhân bản (dòng 172), Schedule tháng (dòng 196), email tổng hợp/`DigestService` (dòng 21, 69, 234) → sửa khi viết lại chương 3 ở giai đoạn 4
 - [ ] Word chưa sửa: chương 2 `.md` đã bỏ Hình 2.5, 2.7 và đánh lại số hình, Hình 2.2 (ERD) để trống → cập nhật khi dựng Word (giai đoạn 7)
 - [ ] Các file `.md` phần đầu và chương 4–6 mới là khung (`[...]`), điền dần theo giai đoạn
 
-- [x] Giai đoạn 4 bước 1 (tầng dữ liệu): migration 19 bảng, 18 model + quan hệ, morph map, seeder demo, `DataLayerTest`; 29/29 test đạt
-
 ## Việc tiếp theo
-1. **Bạn chạy** `php artisan migrate:fresh --seed` để dựng lại DB dev `kairo_solo` (Claude bị chặn lệnh xóa DB)
-2. Giai đoạn 4 bước 2: audit trail (trait `Auditable`, `audit_logs`, gộp 5 phút, `batch_id`, Undo, History, Trash, Restore this value) — làm trước module vì gắn vào mọi model; effort `high`, nên cân nhắc kiểm tra đối nghịch
-3. Sau đó module lõi theo luồng chính (`notes/ke-hoach-tong-the.md` giai đoạn 4); dùng ponytail `full` (decision.md 2026-10-29)
+1. Module lõi theo luồng chính (`notes/ke-hoach-tong-the.md` giai đoạn 4); dùng ponytail `full` (decision.md 2026-10-29)
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
-- 2026-10-29: tầng dữ liệu giai đoạn 4: migration 18 bảng + sửa `users` theo `erd.dbml` (CHECK, cột sinh `owner_flag`, mã hóa link `.ics`), model + quan hệ, `ProjectService::create` (mẫu Blank/Course), dữ liệu mặc định tài khoản trong `User::created`, seeder 4 tài khoản demo, README mục 9
+- 2026-10-29: kiểm tra đối nghịch audit trail (`AuditAdversarialTest`, 7 kịch bản): sửa nhận diện lô Import, 3 đường Restore value vượt quyền, khôi phục việc khi người phụ trách đã rời, lỗi thứ tự khi khôi phục dự án, Undo gặp dữ liệu đã đổi trả 422
+- 2026-10-29: audit trail phần máy chủ: ghi nhật ký qua sự kiện model, gộp 5 phút, lô xóa kèm, Undo, Restore this value/version, History, Activity, Trash, dọn Trash 30 ngày; `/ponytail-review` rút gọn 3 chỗ
+- 2026-10-29: tầng dữ liệu giai đoạn 4: migration 18 bảng + sửa `users` theo `erd.dbml` (CHECK, cột sinh `owner_flag`, mã hóa link `.ics`), model + quan hệ, `ProjectService::create` (mẫu Blank/Course), dữ liệu mặc định tài khoản trong `User::created`, seeder 4 tài khoản demo, README mục 9; DB dev `kairo_solo` đã dựng lại (4 tài khoản, 1 dự án, 15 việc)
 - 2026-10-29: test chuyển sang MySQL (`kairo_solo_test`, tạo bằng `setup-mysql.ps1`), 26/26 đạt, không cần `pdo_sqlite`
 - 2026-10-29: chốt dùng ponytail `full` cho giai đoạn 4 với điều kiện thiết kế là bắt buộc (decision.md); viết lời nhắn bàn giao sang phiên mới
 - 2026-10-29: chỉnh mockup theo góp ý: nút Trash chuyển xuống đáy sidebar (trên menu tài khoản, giống Notion); ở Projects, dự án Archived có chỗ trống thay ngôi sao để nút 3 chấm thẳng cột

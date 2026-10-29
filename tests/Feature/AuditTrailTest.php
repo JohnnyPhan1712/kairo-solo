@@ -1,0 +1,206 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AuditLog;
+use App\Models\Field;
+use App\Models\Project;
+use App\Models\ProjectMember;
+use App\Models\Task;
+use App\Models\User;
+use App\Services\AuditService;
+use App\Services\ProjectService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use LogicException;
+use Tests\TestCase;
+
+/** Lịch sử và khôi phục (UC40–UC43, BR36–BR38). */
+class AuditTrailTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $owner;
+    private User $editor;
+    private User $viewer;
+    private Project $project;
+    private AuditService $audit;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->audit = app(AuditService::class);
+        [$this->owner, $this->editor, $this->viewer] = User::factory()->count(3)->create()->all();
+        $this->project = app(ProjectService::class)->create($this->owner, 'Demo');
+        $this->project->members()->createMany([
+            ['user_id' => $this->editor->id, 'role' => ProjectMember::EDITOR],
+            ['user_id' => $this->viewer->id, 'role' => ProjectMember::VIEWER],
+        ]);
+    }
+
+    private function task(array $attrs = []): Task
+    {
+        return $this->project->tasks()->create($attrs + ['creator_id' => $this->editor->id, 'title' => 'A', 'status' => Task::TODO]);
+    }
+
+    private function logs(Task $task, string $action = 'updated')
+    {
+        return $task->auditLogs()->where('action', $action)->orderBy('id')->get();
+    }
+
+    public function test_edits_by_same_person_on_same_field_merge_within_five_minutes(): void
+    {
+        $this->actingAs($this->editor);
+        $task = $this->task();
+        $task->update(['title' => 'B']);
+        $task->update(['title' => 'C']);
+        $this->assertCount(1, $this->logs($task));
+        $this->assertSame([['title' => 'A'], ['title' => 'C']], [$this->logs($task)[0]->old_values, $this->logs($task)[0]->new_values]);
+
+        $task->update(['description' => 'x']); // khác trường: dòng mới
+        $this->travel(6)->minutes();
+        $task->update(['description' => 'y']); // quá 5 phút: dòng mới
+        $this->assertCount(3, $this->logs($task));
+    }
+
+    public function test_completion_is_its_own_action_and_personal_fields_stay_private(): void
+    {
+        $this->actingAs($this->editor);
+        $task = $this->task(['assignee_id' => $this->editor->id]);
+        $task->update(['status' => Task::DONE, 'completed_at' => now()]);
+        $this->assertCount(1, $this->logs($task, 'completed'));
+
+        $personal = $this->editor->fields()->sole();
+        $task->update(['field_values' => [$personal->id => $personal->options[0]['id']]]);
+        $this->assertCount(0, $this->logs($task)); // BR10
+    }
+
+    public function test_delete_outside_a_batch_is_refused(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->task()->delete();
+    }
+
+    public function test_undo_restores_the_whole_batch_but_not_items_deleted_earlier(): void
+    {
+        $this->actingAs($this->editor);
+        $task = $this->task();
+        $sub = $this->task(['parent_id' => $task->id]);
+        $earlier = $this->task(['parent_id' => $task->id]);
+        $comment = $task->comments()->create(['author_id' => $this->editor->id, 'body' => 'hi']);
+        $this->audit->batch(fn () => $earlier->delete());
+
+        $batch = $this->audit->batch(fn () => $task->delete());
+        $this->assertSoftDeleted($sub);
+        $this->assertSoftDeleted($comment);
+
+        $this->postJson("/undo/$batch")->assertOk();
+        $this->assertNotSoftDeleted($task);
+        $this->assertNotSoftDeleted($sub);
+        $this->assertNotSoftDeleted($comment);
+        $this->assertSoftDeleted($earlier);
+    }
+
+    public function test_undo_is_only_for_own_recent_batch(): void
+    {
+        $this->actingAs($this->editor);
+        $batch = $this->audit->batch(fn () => $this->task()->delete());
+
+        $this->actingAs($this->owner)->postJson("/undo/$batch")->assertForbidden();
+        $this->travel(61)->seconds();
+        $this->actingAs($this->editor)->postJson("/undo/$batch")->assertForbidden();
+    }
+
+    public function test_undo_section_and_field_deletion_brings_back_options_and_values(): void
+    {
+        $this->actingAs($this->editor);
+        $section = $this->project->fields()->where('system_key', Field::SECTION)->sole();
+        $section->update(['options' => [...$section->options, Field::option('Review')]]);
+        [$first, $review] = array_column($section->options, 'id');
+        $custom = $this->project->fields()->create(['name' => 'Size', 'type' => 'text', 'position' => 2]);
+        $task = $this->task(['field_values' => [$section->id => $review, $custom->id => 'L']]);
+
+        // Xóa section Review: việc về section đầu; xóa field Size: giá trị bị bỏ (BR09, BR10)
+        $batch = $this->audit->batch(function () use ($section, $custom, $task, $first) {
+            $section->update(['options' => array_slice($section->options, 0, 1)]);
+            $custom->delete();
+            $task->update(['field_values' => [$section->id => $first]]);
+        });
+        $this->assertModelMissing($custom);
+
+        $this->postJson("/undo/$batch")->assertOk();
+        $this->assertSame(['Untitled section', 'Review'], array_column($section->fresh()->options, 'name'));
+        $this->assertSame('Size', Field::find($custom->id)?->name);
+        $this->assertEquals([$section->id => $review, $custom->id => 'L'], $task->fresh()->field_values);
+    }
+
+    public function test_restore_value_asks_when_changed_later_and_rejects_invalid_values(): void
+    {
+        $this->actingAs($this->editor);
+        $task = $this->task(['assignee_id' => $this->editor->id]);
+        $task->update(['title' => 'B']);
+        $this->travel(6)->minutes();
+        $task->update(['title' => 'C']);
+        $first = $this->logs($task)->first();
+
+        $this->postJson("/audit-logs/$first->id/restore", ['key' => 'title'])->assertStatus(409);
+        $this->postJson("/audit-logs/$first->id/restore", ['key' => 'title', 'confirm' => true])->assertOk();
+        $this->assertSame('A', $task->fresh()->title);
+        $this->assertSame(['title' => 'A'], $this->logs($task)->last()->new_values); // dòng mới, không gộp
+
+        $this->actingAs($this->viewer)->postJson("/audit-logs/$first->id/restore", ['key' => 'title', 'confirm' => true])->assertForbidden();
+
+        // Người phụ trách cũ đã rời dự án (BR37)
+        $this->actingAs($this->owner);
+        $task->update(['assignee_id' => $this->owner->id]);
+        $this->audit->batch(fn () => $this->project->members()->where('user_id', $this->editor->id)->first()->delete());
+        $log = $task->auditLogs()->latest('id')->where('action', 'updated')->first();
+        $this->postJson("/audit-logs/$log->id/restore", ['key' => 'assignee_id', 'confirm' => true])
+            ->assertStatus(422)->assertJson(['message' => 'This person is no longer a member of the project.']);
+    }
+
+    public function test_trash_shows_what_i_deleted_and_respects_project_rules(): void
+    {
+        $this->actingAs($this->editor);
+        $task = $this->task();
+        $this->audit->batch(fn () => $task->delete());
+        $this->getJson('/trash')->assertOk()->assertJsonPath('0.id', $task->id)->assertJsonPath('0.can_restore', true);
+        $this->actingAs($this->owner)->getJson('/trash')->assertExactJson([]); // Trash của từng người
+
+        // Bị hạ xuống Chỉ xem: Restore bị tắt kèm lý do, gọi thẳng thì 403
+        $this->project->members()->where('user_id', $this->editor->id)->update(['role' => ProjectMember::VIEWER]);
+        $this->actingAs($this->editor)->getJson('/trash')->assertJsonPath('0.can_restore', false);
+        $this->postJson("/trash/task/$task->id/restore")->assertForbidden();
+
+        // Chủ dự án khôi phục mục người khác xóa (từ Activity)
+        $this->getJson("/projects/{$this->project->id}/activity")->assertJsonPath('data.0.state', 'in_trash');
+        $this->actingAs($this->owner)->postJson("/trash/task/$task->id/restore")->assertOk();
+        $this->assertNotSoftDeleted($task);
+    }
+
+    public function test_deleting_a_project_puts_only_the_project_in_trash(): void
+    {
+        $this->actingAs($this->owner);
+        $task = $this->task();
+        $this->audit->batch(fn () => $this->project->delete());
+        $this->assertSoftDeleted($task);
+
+        $this->getJson('/trash')->assertJsonCount(1)->assertJsonPath('0.type', 'project');
+        $this->postJson("/trash/task/$task->id/restore")->assertForbidden()->assertJson(['message' => 'Restore the project first.']);
+        $this->postJson("/trash/project/{$this->project->id}/restore")->assertOk();
+        $this->assertNotSoftDeleted($task);
+    }
+
+    public function test_purge_removes_items_older_than_30_days_but_keeps_logs(): void
+    {
+        $this->actingAs($this->editor);
+        $task = $this->task();
+        $this->audit->batch(fn () => $task->delete());
+        $this->travel(31)->days();
+
+        $this->artisan('trash:purge')->assertSuccessful();
+        $this->assertModelMissing($task);
+        $this->assertTrue(AuditLog::where('auditable_id', $task->id)->where('action', 'deleted')->exists());
+        $this->actingAs($this->owner)->getJson("/projects/{$this->project->id}/activity")
+            ->assertJsonPath('data.0.state', 'permanently_deleted');
+    }
+}

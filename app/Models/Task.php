@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -9,12 +10,51 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Unguarded]
 class Task extends Model
 {
-    use SoftDeletes;
+    use Auditable, SoftDeletes;
 
     // BR02: chỉ ba trạng thái
     const INBOX = 'inbox';
     const TODO = 'todo';
     const DONE = 'done';
+
+    protected array $audit = [
+        'events' => ['created', 'updated', 'deleted'],
+        'fields' => ['title', 'description', 'status', 'start_date', 'due_at', 'assignee_id', 'project_id', 'is_milestone', 'field_values'],
+        'cascade' => ['subtasks', 'comments', 'attachments'],
+    ];
+
+    protected static function booted(): void
+    {
+        // BR38: khôi phục về section cũ, section không còn thì về section đầu
+        static::restoring(function (Task $task) {
+            $values = $task->field_values ?? [];
+            $sections = Field::whereIn('id', array_keys($values))->where('system_key', Field::SECTION)->get();
+            foreach ($sections as $section) {
+                if (! in_array($values[$section->id], array_column($section->options, 'id'))) {
+                    $values[$section->id] = $section->options[0]['id'];
+                }
+            }
+            $task->field_values = $values ?: null;
+
+            // BR12: người phụ trách đã rời dự án trong lúc việc nằm trong Trash thì về chưa giao
+            // (dự án có thể còn trong Trash: khôi phục dự án thì các việc được khôi phục trước)
+            if ($task->project_id && $task->assignee_id
+                && ! Project::withTrashed()->find($task->project_id)->roleOf($task->assignee)) {
+                $task->assignee_id = null;
+            }
+        });
+    }
+
+    /** Việc cá nhân chỉ người phụ trách thấy. */
+    public function auditOwnerId(): ?int
+    {
+        return $this->assignee_id ?? $this->creator_id;
+    }
+
+    public function auditContainer(): ?Model
+    {
+        return $this->parent_id ? Task::withTrashed()->find($this->parent_id) : null;
+    }
 
     protected function casts(): array
     {

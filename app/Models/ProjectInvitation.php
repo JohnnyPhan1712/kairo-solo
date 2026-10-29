@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,15 @@ use Illuminate\Database\Eloquent\Model;
 #[Hidden(['token'])]
 class ProjectInvitation extends Model
 {
+    use Auditable;
+
     const UPDATED_AT = null;
+
+    protected array $audit = [
+        'events' => ['created', 'deleted'],
+        'fields' => ['email', 'role'],
+        'except' => ['token'],
+    ];
 
     protected function casts(): array
     {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,11 +11,34 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Unguarded]
 class Project extends Model
 {
-    use SoftDeletes;
+    use Auditable, SoftDeletes;
+
+    protected array $audit = [
+        'events' => ['created', 'updated', 'deleted'],
+        'fields' => ['name', 'archived_at'],
+        'cascade' => ['tasks', 'messages'], // BR13
+    ];
 
     protected function casts(): array
     {
         return ['archived_at' => 'datetime'];
+    }
+
+    public function auditProjectId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function roleOf(?User $user): ?string
+    {
+        return $user ? $this->members()->where('user_id', $user->id)->value('role') : null;
+    }
+
+    /** Biên tập trở lên, dự án chưa lưu trữ, chưa xóa (Bảng 2.3, BR14). */
+    public function isEditableBy(?User $user): bool
+    {
+        return ! $this->archived_at && ! $this->trashed()
+            && in_array($this->roleOf($user), [ProjectMember::OWNER, ProjectMember::EDITOR]);
     }
 
     public function members()

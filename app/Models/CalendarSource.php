@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Hidden(['url'])]
 class CalendarSource extends Model
 {
-    use SoftDeletes;
+    use Auditable, SoftDeletes;
+
+    // Không ghi url (NFR05)
+    protected array $audit = [
+        'events' => ['created', 'deleted'],
+        'fields' => ['name', 'color'],
+    ];
 
     protected function casts(): array
     {
