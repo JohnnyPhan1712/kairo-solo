@@ -30,12 +30,14 @@
 <template x-if="act">
     <aside id="project-activity" aria-label="Project activity" @keydown.escape.window="act = false" x-transition:enter.duration.150ms
            class="panel-slide fixed top-12 right-0 bottom-0 z-30 flex w-[440px] max-w-full min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]"
-           x-data="{ rows: @js($rows), who: actWho, shown: 10, state: 'loading', mock: 'ok', ask: null, timer: null,
+           x-data="{ rows: window.taskSync ? [] : @js($rows), more: null, who: actWho, shown: 10, state: 'loading', mock: 'ok', ask: null, timer: null,
             load() {
                 this.state = 'loading'; clearTimeout(this.timer);
+                // The real app: GET /projects/{project}/activity, filtered by the person on the server, 50 rows a page
+                if (window.taskSync) return window.taskSync.activity(this.code, this.who).then((p) => { this.rows = p.rows; this.more = p.next; this.shown = 1e9; this.state = 'ready' }, () => this.state = 'error');
                 if (this.mock !== 'slow') this.timer = setTimeout(() => this.state = this.mock === 'fail' ? 'error' : 'ready', 450);
             },
-            get people() { return [...new Set(this.rows.map((r) => r.by))].sort() },
+            get people() { return [...new Set([...this.rows.map((r) => r.by), ...this.st.members(this.code)])].sort() },
             get filtered() {
                 if (this.mock === 'empty') return [];
                 return this.rows.filter((r) => !this.who || r.by === this.who);
@@ -55,7 +57,11 @@
                 return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : new Date(d + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
             },
             // What the row's name opens, if anything (UC42 step 4, 4a, 4c).
-            canOpen(r) { return !r.state && ['task', 'subtask', 'page', 'message'].includes(r.kind) },
+            canOpen(r) { return !r.state && ['task', 'subtask', 'page', 'message'].includes(r.kind) && (!window.taskSync || !!this.st.get(r.ref)) },
+            older() {
+                if (!this.more) return this.shown += 10;
+                window.taskSync.activity(this.code, this.who, this.more).then((p) => { this.rows.push(...p.rows); this.more = p.next }, (e) => this.$dispatch('app-toast', { kind: 'error', text: e.message }));
+            },
             open(r) {
                 if (r.kind === 'task') return (this.act = false), (this.panel = r.ref);
                 if (r.kind === 'page') return this.openPage(this.st.pages.find((p) => p.id === r.ref));
@@ -64,6 +70,7 @@
             // The way out when a teammate deleted something by mistake: it sits in their Trash, the owner restores it here.
             canRestore(r) { return r.state === 'trash' && (this.st.project(this.code) || {}).role === 'owner' },
             restore(r) {
+                if (window.taskSync) return window.taskSync.restoreItem(r, this.code).then(() => { this.$dispatch('app-toast', '“' + r.name + '” restored to the project'); this.load() }, (e) => this.$dispatch('app-toast', { kind: 'error', text: e.message }));
                 r.state = 'restored';
                 this.rows.unshift({ id: 'a' + Date.now(), by: this.st.me, at: new Date(this.st.now - this.st.now.getTimezoneOffset() * 6e4).toISOString().slice(0, 16), act: 'restored', kind: r.kind, name: r.name, fresh: true });
                 this.$dispatch('app-toast', '“' + r.name + '” restored to the project. It left ' + r.by + '’s Trash');
@@ -78,7 +85,7 @@
                 this.rows.unshift(row);
                 this.$dispatch('app-toast', { text: r.n + ' imported tasks moved to Trash', done: 'Import is back', undo: () => { r.undone = false; this.rows = this.rows.filter((x) => x.id !== row.id) } });
             } }"
-         x-init="load(); actWho = ''">
+         x-init="load(); actWho = ''; $watch('who', () => window.taskSync && load())">
         <div class="flex h-12 shrink-0 items-center gap-2 border-b border-line px-5">
             <h2 class="text-[15px] font-semibold">Activity</h2>
             <label class="sr-only" for="act-who">Person</label>
@@ -115,7 +122,7 @@
                                         <p class="flex min-h-[26px] items-baseline gap-1.5 pt-[3px]">
                                             <span class="min-w-0">
                                                 <span class="font-semibold" x-text="r.by === st.me ? 'You' : r.by"></span>
-                                                <span class="text-fg-2" x-text="{ created: r.kind === 'project' ? 'created the project' : 'created', completed: 'completed', reopened: 'reopened', updated: 'changed ' + st.histLabel(r.key) + ' on',
+                                                <span class="text-fg-2" x-text="r.verb ?? { created: r.kind === 'project' ? 'created the project' : 'created', completed: 'completed', reopened: 'reopened', updated: 'changed ' + st.histLabel(r.key) + ' on',
                                                     deleted: 'deleted ' + (r.kind === 'subtask' ? 'the subtask' : 'the task'), restored: 'restored', edited: 'edited the page', sent: 'sent the message', attached: 'attached ' + r.file + ' to',
                                                     invited: 'invited ' + r.name + ' as ' + r.new, joined: 'joined the project with the invite link', role: 'changed the role of ' + r.name, removed: 'removed ' + r.name + ' from the project',
                                                     imported: 'imported ' + r.n + ' tasks from ' + r.name, undid: 'undid the import of ' + r.n + ' tasks from ' + r.name }[r.act]"></span>
@@ -131,10 +138,10 @@
                                             <time class="ml-auto shrink-0 pl-3 text-[12px] text-fg-3 num" :datetime="r.at" x-text="r.at.slice(11, 16)"></time>
                                         </p>
                                         {{-- old → new for one field, or a role --}}
-                                        <template x-if="(r.act === 'updated' && r.key !== 'description') || r.act === 'role'">
+                                        <template x-if="(r.act === 'updated' && r.key !== 'description') || r.act === 'role' || r.plain">
                                             <p class="mt-1 flex flex-wrap items-center gap-1.5">
-                                                <span class="text-fg-3" x-text="r.act === 'role' ? r.old : st.histValue(r.key, r.old)"></span><x-icon name="arrow-right" :size="13" class="text-fg-3" />
-                                                <span x-text="r.act === 'role' ? r.new : st.histValue(r.key, r.new)"></span>
+                                                <span class="text-fg-3" x-text="r.act === 'role' || r.plain ? r.old : st.histValue(r.key, r.old)"></span><x-icon name="arrow-right" :size="13" class="text-fg-3" />
+                                                <span x-text="r.act === 'role' || r.plain ? r.new : st.histValue(r.key, r.new)"></span>
                                             </p>
                                         </template>
                                         <p x-show="r.act === 'updated' && r.key === 'description'" class="mt-1 text-fg-3">The earlier text is in the task's History.</p>
@@ -160,14 +167,14 @@
                 </template>
 
                 <div x-show="filtered.length" class="mt-4 flex items-center justify-between text-[12px] text-fg-3">
-                    <span x-text="'Showing ' + Math.min(shown, filtered.length) + ' of ' + filtered.length + ' changes'"></span>
-                    <x-btn size="sm" x-show="shown < filtered.length" @click="shown += 10">Show older changes</x-btn>
+                    <span x-text="'Showing ' + Math.min(shown, filtered.length) + (more ? '' : ' of ' + filtered.length) + ' changes'"></span>
+                    <x-btn size="sm" x-show="shown < filtered.length || more" @click="older()">Show older changes</x-btn>
                 </div>
             </div>
         </div>
 
         {{-- Mockup only, not part of the design: look at it as an editor or a viewer, make it slow, fail or empty. --}}
-        <div class="fixed bottom-5 left-5 z-[55] flex items-center gap-2 rounded-lg border border-dashed border-line-strong bg-raised/95 px-3 py-2 text-[12px] text-fg-3" aria-label="Mockup controls">
+        <div x-show="!window.taskSync" class="fixed bottom-5 left-5 z-[55] flex items-center gap-2 rounded-lg border border-dashed border-line-strong bg-raised/95 px-3 py-2 text-[12px] text-fg-3" aria-label="Mockup controls">
             <span class="font-semibold uppercase tracking-wide">Mockup</span>
             <label class="flex items-center gap-1.5">Role
                 <select class="input h-7 w-24 py-0 text-[12px]" @change="st.project(code).role = $event.target.value">

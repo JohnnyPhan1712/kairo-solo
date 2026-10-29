@@ -1,6 +1,6 @@
 # Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
 
-Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (80/80 đạt lúc viết)
+Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (81/81 đạt lúc viết)
 
 ## 1. Cách trang thật dùng lại mockup
 
@@ -12,7 +12,7 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
   - Người được nhận diện bằng **nhãn** (`state.people`: id → tên, trùng tên thì thêm email). Field gửi xuống với **id dạng chuỗi**. Id tạm (`seq` 5000+, `s5001`, `f5001`) đổi sang id thật sau khi tạo (`remap`).
 - Trang khác (Inbox, Projects, Share, Profile, đăng nhập...) là Blade riêng trong `resources/views/<module>/`, chép từ mockup, logic Alpine trong `modules/<module>.js`.
 - Bình luận không nằm trong `toStore` (nạp riêng khi mở panel), nên lấy lại việc từ máy chủ không xóa bình luận đang hiện. `detail-panel` dựng một khối cho **mỗi** việc: hiệu ứng nào chỉ dành cho việc đang mở phải kiểm `panel === t.id`.
-- Panel Activity (`mockup/_activity`) và một số tab (Documents, Dashboard) vẫn dữ liệu giả hoặc rỗng; nút Activity chưa hiện ở trang dự án.
+- Panel Activity (`mockup/_activity`) dùng dữ liệu thật qua `taskSync.activity/restoreItem`; dòng nhật ký đổi sang dạng dòng mockup ở `activityRows` (`modules/organize.js`), câu hiển thị nằm ở `verb`. Tab Documents, Dashboard vẫn giả hoặc rỗng.
 
 ## 2. Quy ước bắt buộc
 
@@ -28,7 +28,7 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
 | Module | Máy chủ | Giao diện | Test |
 |---|---|---|---|
 | Dữ liệu | `database/migrations/2026_10_29_000000_create_kairo_tables.php`, `app/Models/*`, seeder | | `DataLayerTest` |
-| Audit trail | `Concerns/Auditable`, `AuditService`, `AuditController`, `routes/modules/history.php`, lệnh `trash:purge` (`routes/console.php`) | `components/history-list`, `components/toast` | `AuditTrailTest`, `AuditAdversarialTest` |
+| Audit trail | `Concerns/Auditable`, `AuditService`, `AuditController`, `routes/modules/history.php`, lệnh `trash:purge` (`routes/console.php`) | `components/history-list`, `components/toast`, panel Activity `mockup/_activity` | `AuditTrailTest`, `AuditAdversarialTest` |
 | Tài khoản | `ProfileController`, `ProfileUpdateRequest`, `Middleware/EnsureAccountActive`, `Auth/*` | `auth/*`, `account/profile`, `components/guest` | `Account/AccountTest` |
 | Việc + Inbox | `TaskService`, `TaskPolicy`, `TaskRequest`, `TaskController`, `TaskDependencyController`, `InboxController` | `tasks/inbox`, `tasks/partials/inbox-count`, `modules/tasks.js` | `Tasks/TaskTest` |
 | My tasks, tab, field | `MyTasksService`, `MyTasksController`, `ViewController` (`PUT /views`), `FieldService`, `FieldController`, `FieldPolicy` | `organize/my-tasks`, `modules/organize.js`, móc trong `tasks.js` | `Organize/MyTasksTest`, `Organize/FieldTest` |
@@ -40,6 +40,7 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
 
 - Test: `php artisan test` (MySQL `kairo_solo_test`, RefreshDatabase). Seed thử trên DB test: `DB_DATABASE=kairo_solo_test php artisan migrate:fresh --seed`.
 - Giao diện: `npm run build`, rồi `preview_start` tên `kairo` (cổng 8001 thường bận vì người dùng chạy server riêng, sẽ tự sang 8003). Đăng nhập `owner@kairo.test` / `password` (4 tài khoản demo, README mục 9).
+- Khung trình duyệt bị ẩn thì `requestAnimationFrame` không chạy: Alpine treo bước ẩn của `x-show` (thấy cả khung loading lẫn dữ liệu). Không phải lỗi code; kiểm bằng dữ liệu (`Alpine.$data`) thay vì ảnh chụp.
 - Khung trình duyệt hay không vẽ được (screenshot timeout): điều khiển bằng `javascript_tool`, ví dụ `Alpine.$data(document.querySelector('[x-data^="shareDialog"]'))`, `Alpine.store('tasks')`. Lỗi mạng xem bằng `read_network_requests`.
 - `migrate:fresh` trên DB dev `kairo_solo` bị chặn với Claude: nhờ người dùng chạy.
 

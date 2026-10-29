@@ -243,6 +243,25 @@ export default function register(Alpine) {
         editComment(c) {
             api('PATCH', `/comments/${c.id}`, commentBody(c)).then((j) => Object.assign(c, toComment(j)), fail);
         },
+        // UC42: một trang Activity (50 dòng) ở dạng dòng của mockup/_activity; next là trang kế tiếp (Show older)
+        async activity(code, who, page = 1) {
+            const q = new URLSearchParams({ page, ...(idOf[who] ? { user: idOf[who] } : {}) });
+            const res = await api('GET', `/projects/${code}/activity?${q}`);
+            return { rows: res.data.flatMap(activityRows), next: res.next_page_url ? page + 1 : null };
+        },
+        // BR38: Chủ dự án khôi phục mục người khác xóa, rồi lấy lại việc hoặc message vào trang
+        async restoreItem(r, code) {
+            await api('POST', `/trash/${r.type}/${r.obj}/restore`);
+            if (r.kind === 'message') {
+                const list = (await api('GET', `/projects/${code}/messages`)).map(toMessage);
+                st.messages.splice(0, st.messages.length, ...st.messages.filter((m) => m.project !== code), ...list);
+            } else if (r.ref && ['task', 'subtask'].includes(r.kind)) {
+                const j = await api('GET', `/tasks/${r.ref}`);
+                const t = st.get(j.id);
+                t ? Object.assign(t, toStore(j)) : st.items.push({ ...toStore(j), comments: [] });
+                remember(st.get(j.id));
+            }
+        },
         // UC41: History từ audit_logs, mỗi trường một dòng như store của mockup đọc
         async history(t) {
             const rows = await api('GET', `/tasks/${t.id}/history`);
@@ -262,6 +281,38 @@ export default function register(Alpine) {
             await this.history(t);
         },
     };
+    // Dòng Activity (UC42): verb là câu đứng giữa người làm và tên đối tượng; không có verb thì mockup tự đặt câu theo act
+    // (việc: created, completed, reopened, restored, updated). Việc sửa nhiều trường tách mỗi trường một dòng như History.
+    const STATE = { in_trash: 'trash', permanently_deleted: 'gone', restored: 'restored' };
+    const ROLE = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' };
+    function activityRows(r) {
+        // act của mockup chỉ dành cho việc (updated vẽ dòng cũ → mới); loại khác dùng act riêng để không vẽ nhầm
+        const row = { id: 'a' + r.id, by: label(r.user) || 'System', at: local(r.at), act: r.type === 'task' ? r.action : `${r.type}.${r.action}`, kind: r.kind, ref: r.ref,
+            name: r.name, type: r.type, obj: r.object_id, state: STATE[r.state] || null };
+        const said = (verb, more) => [{ ...row, verb, ...more }];
+        const self = r.user && (r.new?.user_id ?? r.old?.user_id) === r.user.id; // thành viên tự vào, tự rời
+        switch (`${r.type}.${r.action}`) {
+            case 'task.updated':
+                return Object.keys(r.new || r.old || {}).filter((k) => k !== 'status').map((k) => ({
+                    ...row, id: `a${r.id}:${k}`, key: histKey(k), old: histVal(k, r.old?.[k]), new: histVal(k, r.new?.[k]),
+                }));
+            case 'task.deleted': return said(r.kind === 'subtask' ? 'deleted the subtask' : 'deleted the task');
+            case 'task.dependency_added': return said('linked a blocker to');
+            case 'task.dependency_removed': return said('unlinked a blocker from');
+            case 'project.created': return said('created the project');
+            case 'project.updated':
+                return r.new && 'name' in r.new ? said('renamed the project', { name: '', plain: true, old: r.old.name, new: r.new.name })
+                    : said(r.new?.archived_at ? 'archived the project' : 'unarchived the project');
+            case 'project_member.created': return self ? said('joined the project', { name: '' }) : said('added');
+            case 'project_member.updated': return said('changed the role of', { act: 'role', old: ROLE[r.old?.role], new: ROLE[r.new?.role] });
+            case 'project_member.deleted': return self ? said('left the project', { name: '' }) : said('removed');
+            case 'project_invitation.created': return r.name ? said('invited') : said('turned on an invite link', { name: '' });
+            case 'project_invitation.deleted': return r.name ? said('revoked the invitation for') : said('turned off an invite link', { name: '' });
+            case 'comment.updated': return said('edited a comment on');
+            case 'comment.deleted': return said('deleted a comment on');
+        }
+        return r.type === 'task' ? said() : said(`${r.action.replace('_', ' ')} the ${r.type.replace('_', ' ')}`);
+    }
     const histKey = (k) => ({ start_date: 'start', due_at: 'due', assignee_id: 'assignee', project_id: 'project', is_milestone: 'milestone' })[k] || k.replace('field_values.', '');
     const histVal = (k, v) => {
         if (v == null) return '';

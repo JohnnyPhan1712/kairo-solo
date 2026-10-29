@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\Comment;
 use App\Models\Field;
+use App\Models\Message;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\ProjectMember;
@@ -303,15 +305,35 @@ class AuditService
             ->with('user:id,name')->latest('id')->simplePaginate(50);
 
         // Dòng xóa: In Trash (Chủ dự án Restore được) hoặc Permanently deleted (BR36)
-        $deleted = $page->getCollection()->where('action', 'deleted');
-        $alive = $this->findMany($deleted);
-        $page->setCollection($page->getCollection()->map(fn ($l) => $this->row($l) + [
-            'state' => $l->action !== 'deleted' ? null
-                : (! ($m = $alive->get("$l->auditable_type:$l->auditable_id")) ? 'permanently_deleted'
-                    : ($m->isSoftDeletable() && $m->trashed() ? 'in_trash' : 'restored')),
-        ]));
+        $alive = $this->findMany($page->getCollection());
+        $page->setCollection($page->getCollection()->map(fn ($l) => $this->row($l)
+            + $this->subject($l, $m = $alive->get("$l->auditable_type:$l->auditable_id")) + [
+                'state' => $l->action !== 'deleted' || ! in_array($l->auditable_type, self::TRASHABLE) ? null
+                    : (! $m ? 'permanently_deleted' : ($m->isSoftDeletable() && $m->trashed() ? 'in_trash' : 'restored')),
+            ]));
 
         return $page;
+    }
+
+    /**
+     * Activity (UC42 bước 4): tên đối tượng (đã xóa hẳn thì lấy từ nhật ký, BR36), loại và việc mở khi bấm (việc con,
+     * bình luận mở việc chứa nó).
+     */
+    private function subject(AuditLog $l, ?Model $m): array
+    {
+        $v = ($l->old_values ?? []) + ($l->new_values ?? []);
+        $on = $m instanceof Comment ? $m->auditContainer() : $m; // ponytail: mỗi dòng bình luận, thành viên một truy vấn; 50 dòng/trang
+        $name = match (true) {
+            $m instanceof ProjectMember, $l->auditable_type === 'project_member' => User::find($m->user_id ?? $v['user_id'] ?? null)?->name,
+            default => $on?->title ?? $on?->name ?? $on?->email ?? $v['title'] ?? $v['name'] ?? $v['email'] ?? null,
+        };
+        $task = $on instanceof Task ? $on : null;
+
+        return [
+            'kind' => $task ? ($task->parent_id ? 'subtask' : 'task') : ($on instanceof Message ? 'message' : $l->auditable_type),
+            'ref' => $task ? ($task->parent_id ?: $task->id) : $on?->getKey(),
+            'name' => $name ?? '',
+        ];
     }
 
     private function row(AuditLog $l): array

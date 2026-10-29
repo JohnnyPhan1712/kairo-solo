@@ -1,5 +1,5 @@
-{{-- Trang dự án (UC11 ở dự án, FR10). Chép từ mockup/_project-page và _project-head; dùng lại thẳng mockup/_task-view.
-     Activity (UC42) chưa nối API nên chưa hiện. --}}
+{{-- Trang dự án (UC11 ở dự án, FR10). Chép từ mockup/_project-page và _project-head; dùng lại thẳng mockup/_task-view
+     (panel Activity UC42 là mockup/_activity, dữ liệu qua taskSync.activity). --}}
 <x-app-shell :title="$project->name" active="projects">
     <script>window.taskState = @js($state);</script>
     <div class="h-full flex flex-col" x-data="taskView({ mode: 'project', code: '{{ $project->id }}' })">
@@ -24,6 +24,7 @@
                     <div class="flex -space-x-1.5" aria-label="Members">
                         @foreach ($members as $m)<x-avatar :name="$m->name" :size="26" class="ring-2 ring-bg" />@endforeach
                     </div>
+                    <button type="button" class="btn btn-quiet btn-icon" @click="act ? (act = false) : showActivity('')" :aria-expanded="act" aria-controls="project-activity" aria-label="Activity" title="Activity: every change in the project"><x-icon name="history" :size="16" /></button>
                     <button type="button" class="btn btn-primary" @click="share = true"><x-icon name="user-plus" :size="16" />Share</button>
                     @include('projects.partials.share', ['project' => $project])
                 </div>

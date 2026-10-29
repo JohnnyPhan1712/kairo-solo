@@ -177,6 +177,28 @@ class AuditTrailTest extends TestCase
         $this->assertNotSoftDeleted($task);
     }
 
+    public function test_activity_rows_name_what_they_touched_and_what_to_open(): void
+    {
+        $this->actingAs($this->editor);
+        $task = $this->task(['title' => 'Report']);
+        $sub = $this->task(['title' => 'Draft', 'parent_id' => $task->id]);
+        $id = $this->postJson("/tasks/$task->id/comments", ['body' => 'hi'])->json('id');
+        $this->deleteJson("/comments/$id");
+        $gone = $this->task(['title' => 'Old survey']);
+        $this->audit->batch(fn () => $gone->delete());
+        $gone->forceDelete(); // đã dọn khỏi Trash: tên lấy từ old_values (BR36)
+        $this->project->members()->where('user_id', $this->viewer->id)->first()->update(['role' => ProjectMember::EDITOR]);
+
+        $rows = collect($this->getJson("/projects/{$this->project->id}/activity")->assertOk()->json('data'))
+            ->map(fn ($r) => [$r['type'], $r['action'], $r['kind'], $r['ref'], $r['name']]);
+        $this->assertContains(['task', 'created', 'subtask', $task->id, 'Draft'], $rows);
+        $this->assertContains(['comment', 'deleted', 'task', $task->id, 'Report'], $rows);
+        $this->assertContains(['task', 'deleted', 'task', null, 'Old survey'], $rows);
+        $this->assertContains(['project_member', 'updated', 'project_member', $this->project->members()->where('user_id', $this->viewer->id)->value('id'), $this->viewer->name], $rows);
+        // Lọc theo người (UC42 bước 3)
+        $this->getJson("/projects/{$this->project->id}/activity?user={$this->owner->id}")->assertJsonCount(0, 'data');
+    }
+
     public function test_deleting_a_project_puts_only_the_project_in_trash(): void
     {
         $this->actingAs($this->owner);
