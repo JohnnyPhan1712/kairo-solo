@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Field;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\View;
@@ -22,11 +23,14 @@ class MyTasksService
 
     public function __construct(private TaskService $tasks) {}
 
-    public function state(User $user): array
+    /** My tasks, hoặc trang của một dự án ($project: mọi việc cấp trên của dự án, kể cả Pending, FR10). */
+    public function state(User $user, ?Project $project = null): array
     {
         // FR09: việc cấp trên tôi phụ trách ở mọi dự án và việc cá nhân, trừ inbox; kèm các việc chúng chờ hoặc đang chặn
         // (để tính "bị chặn"; My tasks chỉ hiện việc của tôi)
-        $mine = Task::where('assignee_id', $user->id)->whereNull('parent_id')->where('status', '!=', Task::INBOX)->pluck('id');
+        $mine = $project
+            ? $project->tasks()->whereNull('parent_id')->pluck('id')
+            : Task::where('assignee_id', $user->id)->whereNull('parent_id')->where('status', '!=', Task::INBOX)->pluck('id');
         $linked = DB::table('task_dependencies')->whereIn('task_id', $mine)->pluck('blocked_by_id')
             ->merge(DB::table('task_dependencies')->whereIn('blocked_by_id', $mine)->pluck('task_id'));
         $tasks = Task::whereIn('id', $mine->merge($linked)->unique())->get()
@@ -62,7 +66,9 @@ class MyTasksService
             'messages' => [],
             'myFiles' => [],
             'history' => (object) [],
-            'views' => ['my' => $this->tabs($user->views()->orderBy('position')->get())],
+            'views' => $project
+                ? [(string) $project->id => $this->tabs($project->views()->orderBy('position')->get())]
+                : ['my' => $this->tabs($user->views()->orderBy('position')->get())],
         ];
     }
 

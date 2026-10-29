@@ -1,0 +1,31 @@
+{{-- Trang dự án (UC11 ở dự án, FR10). Chép từ mockup/_project-page và _project-head; dùng lại thẳng mockup/_task-view.
+     Share (UC16) và Activity (UC42) chưa nối API nên chưa hiện. --}}
+<x-app-shell :title="$project->name" active="projects">
+    <script>window.taskState = @js($state);</script>
+    <div class="h-full flex flex-col" x-data="taskView({ mode: 'project', code: '{{ $project->id }}' })">
+        <div data-route="{{ $state['projects']->firstWhere('code', (string) $project->id)['route'] ?? 3 }}" class="shrink-0" x-data="projectHead({{ $project->id }}, @js($project->name))">
+            <div class="flex items-end justify-between gap-4 px-6 pt-5">
+                <div class="min-w-0">
+                    <p class="text-[12px] text-fg-3"><a href="{{ route('projects.index') }}" class="hover:text-fg-2 hover:underline underline-offset-2">Projects</a> / <span x-text="name"></span></p>
+                    <h1 class="mt-1 flex items-center gap-2.5 text-xl font-semibold tracking-tight">
+                        <span class="dot-route"></span>
+                        @if ($role === 'owner')
+                            {{-- UC15 1a: Chủ dự án đổi tên tại chỗ --}}
+                            <button type="button" x-show="!editing" class="rounded px-1 -mx-1 hover:bg-hover" @click="start()" title="Rename the project" x-text="name"></button>
+                            <input x-show="editing" x-cloak x-ref="name" x-model="draft" maxlength="100" class="input h-9 w-80 text-xl font-semibold" aria-label="Project name"
+                                   @keydown.enter.prevent="save()" @keydown.escape.stop="editing = false" @blur="save()">
+                        @else
+                            <span x-text="name"></span>
+                        @endif
+                        @if ($project->archived_at)<span class="badge"><x-icon name="lock" :size="11" />Archived · read-only</span>@endif
+                    </h1>
+                </div>
+                <div class="flex -space-x-1.5" aria-label="Members">
+                    @foreach ($members as $m)<x-avatar :name="$m->name" :size="26" class="ring-2 ring-bg" />@endforeach
+                </div>
+            </div>
+        </div>
+        @include('mockup._task-view', ['project' => true])
+    </div>
+    <x-slot:panel><x-detail-panel /></x-slot:panel>
+</x-app-shell>

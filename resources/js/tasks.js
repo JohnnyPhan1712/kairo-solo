@@ -292,7 +292,7 @@ export default function register(Alpine) {
         },
         canTalk(code) {
             const p = this.project(code);
-            return !!p && p.role !== 'viewer';
+            return !!p && p.role !== 'viewer' && !p.archived; // an archived project is read-only (BR14)
         },
         mentionsIn(body, code) {
             return this.members(code).filter((n) => body.includes('@' + n));

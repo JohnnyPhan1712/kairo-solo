@@ -11,12 +11,14 @@ Cập nhật lần cuối: 2026-10-29
 - [x] Giai đoạn 4 bước 3b (module việc + Inbox UC04–UC10): `TaskService` (tạo, sửa, BR03 Pending/Accept/Decline, BR04 việc con, BR05 đổi dự án, BR06 ngày bắt đầu theo múi giờ, BR07 mốc, BR08 phụ thuộc chống vòng, BR22 trả lại giờ, xóa theo lô), `TaskPolicy`, route JSON `/tasks…`, trang Inbox thật (lọc, sắp xếp, Convert, gán dự án, Delete + Undo, Accept/Decline), số đếm Inbox thật, shell thật dùng `<x-toast>`; 56/56 test đạt
 - [x] Giai đoạn 4 bước 3c (My tasks UC11, phần việc): trang `/my-tasks` dùng lại `mockup/_task-view` + `detail-panel` với dữ liệu thật (`MyTasksService` dựng `window.taskState`), `modules/organize.js` đồng bộ mọi thay đổi việc về API (tạo, sửa, hoàn thành, Accept/Decline, phụ thuộc, việc con, thứ tự, xóa + Undo/Ctrl+Z), History đọc `audit_logs` và Restore thật, tab lưu bằng `PUT /views` (BR11); 58/58 test đạt, đã thử trên trình duyệt
 - [x] Giai đoạn 4 bước 3d (section và field UC13, UC14): `FieldService`, `FieldController`, `FieldPolicy`, route `/fields`; tên không trùng, field hệ thống không đổi tên/xóa, luôn còn một section; xóa section dời việc về section đầu, bỏ option xóa giá trị, xóa field xóa giá trị, đều trong một lô kèm Undo (mockup chưa có Undo nên lớp đồng bộ tự hiện); `organize.js` đồng bộ `store.fields`, đổi id tạm sang id thật trong giá trị việc và cấu hình tab; 62/62 test đạt, đã thử trên trình duyệt
+- [x] Giai đoạn 4 bước 3e (dự án UC15, UC17): danh sách Projects thật (lọc, sắp xếp, sao, New project với mẫu Blank/Course, lưu trữ, xóa + Undo cho Chủ dự án), trang dự án dùng `taskView` mode project với dữ liệu thật, đổi tên tại chỗ, mục Starred thật trên thanh bên, dự án lưu trữ chỉ đọc (BR14); `ProjectPolicy`, `ProjectController`; 66/66 test đạt, đã thử trên trình duyệt
 - Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
 - [ ] Giao diện audit trail gắn khi có màn thật: toast `<x-toast>` gọi `/undo/{batch}` (6 giây, Ctrl+Z), tab History trong panel việc, History của Page, panel Activity, trang Trash (hiện `/trash` trả JSON)
 - [ ] Các module khác xóa qua `AuditService::batch()`; Import ghi dòng `imported` của dự án trong lô; khôi phục nguồn lịch phải đồng bộ lại (BR38)
 - [ ] Dọn Trash: tệp của page dự án còn trên đĩa khi dự án bị xóa hẳn (page bị xóa theo khóa ngoại, không qua Eloquent)
+- [ ] Trang dự án chưa hiện nút Share và Activity (mockup dùng dữ liệu giả viết cứng; chờ UC16, UC42); thanh bên thật chưa có mục Trash (trang Trash chưa dựng)
 - [ ] My tasks còn giả lập: tab Documents, Dashboard (dữ liệu tệp, page rỗng), bình luận và tệp trong panel (làm ở module dự án, tài liệu); thời gian hiển thị theo múi giờ trình duyệt thay vì múi giờ trong Profile
 - [ ] Undo xóa field cá nhân không trả lại giá trị của nó trên việc dự án (giá trị đó không ghi nhật ký theo BR10); Documents chưa có nên giá trị field trên page, tệp chưa được dời/xóa khi bỏ option hay xóa field
 - [ ] Tài khoản còn lại: hướng dẫn lần đầu UC36 (`/onboarding`, cần nguồn lịch + Schedule, làm cùng module planner); đăng ký từ link mời quay lại trang lời mời (UC01 4a, làm cùng UC39); trang verify-email, confirm-password của Breeze còn giao diện cũ (không nằm trong luồng)
@@ -25,10 +27,12 @@ Cập nhật lần cuối: 2026-10-29
 - [ ] Các file `.md` phần đầu và chương 4–6 mới là khung (`[...]`), điền dần theo giai đoạn
 
 ## Việc tiếp theo
-1. Trang dự án (danh sách Projects, trang dự án dùng `taskView` mode project), rồi các module lõi còn lại theo luồng chính (`notes/ke-hoach-tong-the.md` giai đoạn 4); dùng ponytail `full` (decision.md 2026-10-29)
+1. Thành viên và lời mời (UC16 hộp Share, UC39 trang nhận lời mời, BR12, BR32), rồi bình luận (UC18), Messages (UC19), panel Activity thật (UC42), trang Trash thật (UC43)
+2. Các module lõi còn lại theo luồng chính: nguồn lịch `.ics` → Schedule + khối giờ → xuất `.ics` (`notes/ke-hoach-tong-the.md` giai đoạn 4); dùng ponytail `full` (decision.md 2026-10-29)
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-29: module dự án phần UC15, UC17: `ProjectService::listFor/update/delete/toggleStar`, `MyTasksService::state` dùng cho cả trang dự án, `modules/projects.js`; mockup đổi `canTalk` để dự án lưu trữ chỉ đọc
 - 2026-10-29: section và field lưu về máy chủ; `/my-tasks` trả JSON khi tải lại sau Undo; id field gửi xuống dạng chuỗi
 - 2026-10-29: My tasks thật: `MyTasksService`, `MyTasksController`, `ViewController` (`PUT /views`), `modules/organize.js` (lớp đồng bộ), móc nhỏ trong `tasks.js` và `history-list` (chỉ chạy khi có `window.taskSync`); `tasks.position`, `my_position` sang double
 - 2026-10-29: module việc + Inbox phía máy chủ và trang Inbox; Restore value của việc đi qua `TaskService`; controller gốc thêm `AuthorizesRequests` (Laravel 13 bỏ sẵn); seeder: hạn cả ngày lưu giây 59, mục Inbox `.ics` gắn sự kiện. DB dev nên chạy lại `php artisan migrate:fresh --seed` để có dữ liệu seed mới
