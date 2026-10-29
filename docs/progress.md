@@ -1,14 +1,13 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-10-28
+Cập nhật lần cuối: 2026-10-29
 
 ## Đang làm
-- [ ] Giai đoạn 3 bước 3: mockup màn hình theo `notes/danh-sach-man-mockup.md` (19 màn; xong cả 19 màn + đợt sửa theo góp ý; 5 điểm tự quyết còn lại đã duyệt; kế tiếp: ghi 5 điểm đó vào UC/BR/decision.md, rồi Bảng 2.16, 2.17 chương 2, rồi bước 4 rà soát)
+- [ ] Giai đoạn 3 bước 3: mockup màn hình theo `notes/danh-sach-man-mockup.md` (19 màn; xong cả 19 màn + đợt sửa theo góp ý; 5 điểm tự quyết đã ghi vào tài liệu; Bảng 2.16, 2.17 đã bổ sung; kế tiếp: bước 4 rà soát bằng subagent `kairo-design-reviewer`)
 - Công cụ PlantUML: `tools/plantuml.jar` v1.2026.9 (gitignore), chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH vẫn là 8)
 
 ## Tồn đọng
 - [ ] `php artisan test` lỗi 23/26 do PHP thiếu `pdo_sqlite` (bật `extension=pdo_sqlite` trong php.ini); không do code
-- [ ] Route (2.5) và màn hình (2.6) chưa có mục cho audit trail, lời mời, CSV, hướng dẫn lần đầu → thêm ở bước 3 (mockup); đã sửa các chỗ cũ (Tháng, tạm dừng, đổi icon/nhân bản view)
 - [ ] Chương 3 còn mô tả cũ: `ViewController` đổi icon/nhân bản (dòng 172), Schedule tháng (dòng 196), email tổng hợp/`DigestService` (dòng 21, 69, 234) → sửa khi viết lại chương 3 ở giai đoạn 4
 - [ ] Word chưa sửa: chương 2 `.md` đã bỏ Hình 2.5, 2.7 và đánh lại số hình, Hình 2.2 (ERD) để trống → cập nhật khi dựng Word (giai đoạn 7)
 - [ ] Các file `.md` phần đầu và chương 4–6 mới là khung (`[...]`), điền dần theo giai đoạn
@@ -19,6 +18,7 @@ Cập nhật lần cuối: 2026-10-28
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; việc quan trọng thì đã nằm ở decision.md -->
+- 2026-10-29: ghi 5 điểm tự quyết của mockup vào BR06, FR37, UC15, UC36, UC37, UC41, decision.md; bổ sung Bảng 2.16 (14 route mới: History, Restore, Undo, Trash, Activity, Contribution export, lời mời, Import, Export, onboarding, page editing, lọc audit log) và Bảng 2.17 (Trash, panel Activity, hộp Import/Export CSV, New project, Getting started, History của Page, trang nhận lời mời); `/projects/{project}/members` bỏ POST (mời đi qua `/invitations`)
 - 2026-10-28: sửa mockup theo góp ý: Trash một trang của mỗi người trên sidebar; Activity thành panel (lọc người, Restore cho Chủ dự án); Import (hộp thoại hai cột) và Export (3 tùy chỉnh) trong Options; Timeline kéo đổi thứ tự; Viewer không nhận việc qua Import; đã sửa BR11, BR33, BR38, US10, US36, US37, FR37, FR38, FR43, FR44, UC12, UC37, UC38, UC42, UC43, decision.md
 - 2026-10-28: xong màn 17 mockup: chăm chút Inbox (Convert, Undo, tải/lỗi/rỗng) và tiêu đề Today của Schedule
 - 2026-10-28: xong màn 16 mockup: Notifications gọn: 4 mốc nhắc, Your day, mentions, gửi thử

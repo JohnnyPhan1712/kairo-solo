@@ -38,7 +38,7 @@ Mỗi nội dung chỉ được mô tả đầy đủ ở một chỗ, các ch�
 | 22 | Giờ làm việc và Do not disturb | [A] Do not disturb: tạm dừng, khung giờ không nhận thông báo, ngày nghỉ Mon…Sun (`asana/64-do-not-disturb.png`) | Đổi: không có cài đặt Do not disturb riêng; giờ làm việc từng ngày (đã cần cho Schedule) quyết định lúc gửi thông báo. Bỏ tạm dừng, Resume và ô chọn nhịp email tổng hợp: đã chỉ gửi trong giờ làm việc, có một email buổi sáng và @mention gom tối đa 2 giờ một lần, nên không bị dội email; muốn im hẳn thì tắt công tắc. | BR29 |
 | 23 | Dashboard | [A] Dashboard dự án và My tasks, trang "Chart data" khi bấm một số (`asana/05-dashboard.png`, `61-mytasks-dashboard.png`, `62-project-dashboard.png`, `63-dashboard-chart-data.png`) | Giữ: tab dựng sẵn, bốn số, Task completion over time, bấm số ra danh sách việc. Đổi: mỗi dashboard trả lời một câu hỏi (dự án: tiến độ, chia việc có đều, mốc nào có nguy cơ trễ; My tasks: mình đang chậm ở đâu); bảng Members thay Upcoming by assignee; bỏ Add widget, donut; chỉ dùng thuộc tính có sẵn. | US28, BR30 |
 | 24 | Trao đổi | [A] bình luận trong việc (Comments / All activity, reply một cấp, ghim, reaction, @mention), tab Messages của dự án, status update, Inbox gom thông báo (`asana/07-messages.png`, `10-task-detail.png`, `16-inbox.png`); [V] `task_comments` | Giữ: bình luận trong việc dự án, tab Messages (chủ đề không thuộc việc nào, gửi mọi thành viên, trả lời bên dưới), @mention thành viên. Đổi: thông báo đi theo email tổng hợp đã có chứ không vào Inbox, vì Inbox ở đây chứa việc chờ phân loại chứ không phải thông báo. Bỏ reply lồng, reaction, ghim, rich text và tệp trong bình luận, tin nhắn riêng, chat thời gian thực, status update, join/leave luồng. All activity không trộn vào luồng bình luận mà thành tab History riêng (dòng 25). | US15, US16, BR15 |
-| 25 | Lịch sử, khôi phục, đóng góp | Nhu cầu của nhóm đồ án (lỡ tay xóa, phát hiện muộn nội dung bị ghi đè, cuối kỳ phải chứng minh ai làm gì); [A] All activity trong panel việc (`asana/10-task-detail.png`) | Thêm: mỗi thay đổi quan trọng ghi một dòng `audit_logs` kèm giá trị cũ và mới. Từ đó có thông báo Undo ngay sau khi xóa, tab History của việc và page (khôi phục một giá trị cũ), tab Activity của dự án, Trash giữ 30 ngày, bảng Contribution trong Dashboard dự án kèm xuất minh chứng. Không ghi thao tác chỉ xem, đổi bộ lọc, dời khối giờ; gộp các lần sửa liên tiếp trong 5 phút. | BR36–BR39 |
+| 25 | Lịch sử, khôi phục, đóng góp | Nhu cầu của nhóm đồ án (lỡ tay xóa, phát hiện muộn nội dung bị ghi đè, cuối kỳ phải chứng minh ai làm gì); [A] All activity trong panel việc (`asana/10-task-detail.png`) | Thêm: mỗi thay đổi quan trọng ghi một dòng `audit_logs` kèm giá trị cũ và mới. Từ đó có thông báo Undo ngay sau khi xóa, tab History của việc và page (khôi phục một giá trị cũ), panel Activity của dự án, Trash giữ 30 ngày, bảng Contribution trong Dashboard dự án kèm xuất minh chứng. Không ghi thao tác chỉ xem, đổi bộ lọc, dời khối giờ; gộp các lần sửa liên tiếp trong 5 phút. | BR36–BR39 |
 | 26 | Chuyển sang dễ | Nhu cầu của trưởng nhóm (đang phân công bằng Google Sheet) | Thêm: Import CSV vào dự án có màn xem trước, ghép cột, báo dòng lỗi, cả lần nhập là một lô hoàn tác được; Export CSV theo bộ lọc đang xem; mẫu dự án "Course project" cố định trong mã. Không nhập từ Trello/Asana, không cho người dùng tự tạo mẫu. | BR33–BR35 |
 
 ## 2.1. Yêu cầu hệ thống
@@ -529,18 +529,25 @@ Ba luồng phụ đáng chú ý:
 | GET | `/register`, `/login` | Form đăng ký, đăng nhập | Khách |
 | POST | `/register`, `/login`, `/logout` | Xử lý xác thực | Khách / Người dùng |
 | GET, PATCH | `/profile` | Hồ sơ, múi giờ, giờ làm việc từng ngày (`working_hours`) | Người dùng |
+| GET, POST | `/onboarding` | Hướng dẫn lần đầu ba bước (giờ làm việc, link `.ics`, xếp việc đầu tiên); `POST` lưu từng bước, Skip all ghi `onboarded_at` (UC36) | Người dùng |
 | GET | `/inbox?source=&sort=` | Danh sách việc chờ phân loại (lọc theo nguồn, sắp xếp) | Người dùng |
 | GET, POST | `/tasks` | Danh sách (lọc, tìm, phân trang), tạo việc (kèm `field_values` để vào đúng section hoặc nhóm, `is_milestone` khi tạo mốc) | Người dùng |
 | GET, PATCH, DELETE | `/tasks/{task}` | Xem, sửa, xóa; sửa gồm cả `field_values`, `start_date`, `due_at`, `is_milestone`, `assignee_id`, dùng khi kéo thả giữa section hoặc nhóm và khi kéo thanh trên Timeline (JSON) | Policy việc |
 | PATCH | `/tasks/{task}/status` | Mark complete và mở lại: đổi giữa `todo` và `done`; phân loại từ Inbox: `inbox` → `todo` (JSON) | Policy việc |
 | PATCH | `/tasks/reorder` | Đổi thứ tự tự xếp: việc, nơi (`project` hoặc `my`), việc đứng trước; kèm giá trị nhóm mới khi kéo sang nhóm khác (JSON, BR42) | Policy việc |
+| GET | `/tasks/export?project=&view=&rows=view\|all&columns=shown\|all&subtasks=0\|1` | Export CSV của view List (My tasks khi không có `project`), UTF-8 có BOM (UC37, BR34) | Người dùng; Chỉ xem trở lên (dự án) |
 | POST, DELETE | `/tasks/{task}/dependencies`, `/tasks/{task}/dependencies/{blocker}` | Nối việc với việc nó chờ (`blocked_by_id`), gỡ liên kết (JSON); 422 khi khác dự án, trùng hoặc gây vòng lặp (BR08) | Biên tập trở lên |
 | GET | `/my-tasks?view={view}` | My tasks: mở tab `view` (mặc định tab List đầu tiên); bộ lọc, sắp xếp, nhóm, cột lấy từ `views.config` | Người dùng |
 | POST, PATCH, DELETE | `/views`, `/views/{view}` | Thêm, đổi tên, xóa, sắp xếp tab; lưu `config` (My tasks gọi mỗi khi đổi, dự án gọi khi bấm Save view); đặt làm mặc định (dự án). Xóa List cuối cùng trả 422 | Chủ view (My tasks); Biên tập trở lên (dự án) |
 | POST, PATCH, DELETE | `/fields`, `/fields/{field}` | Thêm field (mới hoặc từ thư viện), sửa tên và option, xóa field của tôi hoặc của dự án (JSON; field dự án kèm `project_id`). Section là option của field Section nên thêm, đổi tên, xóa, sắp xếp section cũng đi qua `PATCH`; field hệ thống không xóa được | Chủ field (cá nhân); Biên tập trở lên (dự án) |
 | GET, POST | `/projects` | Danh sách (`?q=&owner=&role=&status=&starred=&sort=`), tạo dự án | Người dùng |
 | GET, PATCH, DELETE | `/projects/{project}?view={view}` | Xem (tab view), sửa, lưu trữ, xóa | Policy dự án |
-| POST, PATCH, DELETE | `/projects/{project}/members` | Mời, đổi vai trò, gỡ | Chủ dự án |
+| PATCH, DELETE | `/projects/{project}/members` | Đổi vai trò, gỡ thành viên (BR12) | Chủ dự án |
+| POST, DELETE | `/projects/{project}/invitations`, `/projects/{project}/invite-link` | Mời nhiều email, thu hồi lời mời; bật, tắt, tạo lại link mời theo vai trò (UC16) | Chủ dự án |
+| GET, POST | `/invitations/{token}` | Trang nhận lời mời: xem dự án, vai trò; chấp nhận (chưa đăng nhập thì qua đăng nhập, đăng ký rồi quay lại); link hết hạn, bị thu hồi báo lỗi (UC39) | Khách, Người dùng |
+| POST | `/projects/{project}/import`, `/projects/{project}/import/confirm` | Import CSV: đọc file, ghép cột, trả xem trước kèm lỗi từng dòng (JSON cho hộp thoại); xác nhận tạo việc trong một lô (UC38, BR33) | Biên tập trở lên |
+| GET | `/projects/{project}/activity?user=&page=` | Activity của dự án cho panel bên phải, mới nhất trước, lọc theo người, Show older (JSON, UC42) | Chỉ xem trở lên |
+| GET | `/projects/{project}/contribution/export?format=pdf\|csv` | Minh chứng đóng góp: `pdf` mở trang Evidence in được (lưu PDF bằng trình duyệt), `csv` tải bảng Contribution (UC44) | Chỉ xem trở lên |
 | PATCH | `/projects/{project}/star` | Gắn hoặc gỡ dấu sao của tôi cho dự án (không áp dụng cho dự án đã lưu trữ) | Thành viên dự án |
 | GET, POST | `/tasks/{task}/comments` | Bình luận của việc dự án; thêm bình luận kèm `mentions` (JSON) | Thành viên dự án (thêm: Biên tập trở lên) |
 | PATCH, DELETE | `/comments/{comment}` | Sửa, xóa bình luận hoặc trả lời | Người viết (còn là Biên tập trở lên) |
@@ -553,6 +560,7 @@ Ba luồng phụ đáng chú ý:
 | POST | `/pages` | Tạo page cho tôi hoặc cho dự án (kèm `project_id`) | Người dùng; Biên tập trở lên (dự án) |
 | GET, PATCH, DELETE | `/pages/{page}` | Mở page; tự lưu tiêu đề, icon, `content`, `field_values`; xóa page (kèm tệp và các tab ghim nó) | Chủ page hoặc thành viên dự án (sửa: Biên tập) |
 | POST | `/pages/{page}/attachments` | Tải ảnh, tệp chèn vào page | Như `/pages/{page}` |
+| POST | `/pages/{page}/editing` | Báo đang sửa page; trả danh sách người đang sửa cho dải "X is editing this page" (JSON, BR41) | Biên tập trở lên |
 | GET | `/schedule?view=day\|week&date=` | Schedule (ngày, tuần) | Người dùng |
 | GET | `/time-blocks?from=&to=` | Khối giờ, sự kiện bận và hạn của việc trong khoảng (JSON) | Người dùng |
 | POST, PATCH, DELETE | `/time-blocks`, `/time-blocks/{block}` | Tạo, dời/đổi độ dài, xóa khối giờ (JSON); Reschedule khối lỡ là `PATCH` | Chủ khối |
@@ -566,8 +574,13 @@ Ba luồng phụ đáng chú ý:
 | GET | `/calendar/{token}.ics` | Lịch xuất (không dùng session, xác thực bằng token) | Ứng dụng lịch ngoài |
 | GET, PATCH, POST | `/settings/notifications`, `/settings/notifications/test` | Mốc nhắc theo hạn, email buổi sáng, email @mention; gửi email thử | Người dùng |
 | GET | `/dashboard?project={project}` | Số liệu Dashboard của My tasks (không có `project`) hoặc của dự án (JSON), mỗi số kèm danh sách id việc đứng sau nó; tab Dashboard mở bằng `/my-tasks?view=` hoặc `/projects/{project}?view=` | Người dùng; Thành viên dự án |
+| GET | `/tasks/{task}/history`, `/pages/{page}/history` | History của việc, page: người, giờ, `cũ → mới`; bản cũ của nội dung dài (JSON, UC41) | Thấy được việc, page |
+| POST | `/audit-logs/{log}/restore` | Restore this value (việc) hoặc Restore this version (page), ghi thành dòng nhật ký mới; 422 khi giá trị không còn hợp lệ (BR37) | Biên tập trở lên |
+| POST | `/undo/{batch}` | Hoàn tác cả lô thao tác vừa làm: xóa, Import (UC40) | Người tạo lô |
+| GET | `/trash?place=` | Trash của người đang đăng nhập: mục mình đã xóa ở mọi nơi, lọc theo nơi (UC43) | Người dùng |
+| POST | `/trash/{type}/{id}/restore` | Khôi phục việc, page, message, mục Inbox, dự án (dự án kèm cả lô); từ chối việc con khi việc cha còn trong Trash (BR38) | Người đã xóa; Chủ dự án (từ Activity) |
 | GET, PATCH | `/admin/users`, `/admin/users/{user}` | Quản lý, khóa/mở khóa | Quản trị viên |
-| GET | `/admin/audit-logs` | Nhật ký thao tác | Quản trị viên |
+| GET | `/admin/audit-logs?user=&action=&from=&to=&page=` | Nhật ký thao tác, chỉ siêu dữ liệu; lọc người, hành động, khoảng ngày; phân trang (UC35) | Quản trị viên |
 
 Chuẩn lỗi: 401/403 cho quyền, 404 không có, 419 hết hạn CSRF, 422 dữ liệu sai kèm danh sách lỗi theo trường. Hệ thống không cung cấp API công khai cho ứng dụng bên thứ ba.
 
@@ -586,22 +599,30 @@ Chuẩn lỗi: 401/403 cho quyền, 404 không có, 419 hết hạn CSRF, 422 d�
 | Màn hình | Mục đích |
 | --- | --- |
 | Đăng nhập, Đăng ký | Vào hệ thống |
-| Thanh bên (mọi màn hình) | Inbox (kèm số việc), My tasks, Schedule, Projects; mục Starred liệt kê dự án đã gắn sao (thu gập được, nhớ trạng thái; chưa có thì gợi ý vào Projects); Admin (Users, Audit log) với quản trị viên. Cuối thanh là avatar, tên, email: bấm mở menu Profile, Settings, Log out. Nút ở đầu thanh thu gọn thanh thành cột icon (rê chuột hiện tên, Inbox giữ số đếm ở góc icon, dự án gắn sao còn chấm màu); trình duyệt nhớ trạng thái |
+| Thanh bên (mọi màn hình) | Inbox (kèm số việc), My tasks, Schedule, Projects, Trash; mục Starred liệt kê dự án đã gắn sao (thu gập được, nhớ trạng thái; chưa có thì gợi ý vào Projects); Admin (Users, Audit log) với quản trị viên. Cuối thanh là avatar, tên, email: bấm mở menu Profile, Settings, Getting started, Log out. Nút ở đầu thanh thu gọn thanh thành cột icon (rê chuột hiện tên, Inbox giữ số đếm ở góc icon, dự án gắn sao còn chấm màu); trình duyệt nhớ trạng thái |
 | Thanh trên (mọi màn hình) | Tìm kiếm; nút Lịch mở ngăn bên phải, mỗi nguồn `.ics` một tab liệt kê sự kiện sắp tới, có công tắc "Send new events to my Inbox" và nút đồng bộ; thanh việc đang làm (FR27). Không có nút Add task |
 | Inbox | Phân loại việc mới: Filter theo nguồn, Sort, Convert to task, xóa |
 | My tasks (tab List, Board, Calendar, Dashboard, Documents, Page ghim, thêm bằng "+") | Xem việc của tôi, tự thêm section; Filter, Sort, Group, Options; cột Planned, cột field cá nhân; việc con mở ngay trong List; sửa nhanh trong dòng; nút Add task tách đôi, dòng Add task trong nhóm, Add section |
 | Schedule | Màn hình mở mặc định; chuyển Ngày / Tuần trong trang. Ngày và Tuần: Waiting bên trái (việc cần xếp, việc lỡ, nhóm Scheduled thu gập; Filter, Sort), lưới giờ bên phải, thanh xử lý khối lỡ phía trên lưới, hàng Due ngay trên lưới |
 | Danh sách dự án | Ô tìm; lọc Owner, Your role, Status, Starred; sắp xếp Name, Due soonest, Progress; biểu tượng sao ở cuối dòng |
-| Chi tiết dự án (tab List, Board, Timeline, Calendar, Dashboard, Documents, Messages, Page ghim) | Như My tasks, thêm Save view khi có thay đổi; avatar thành viên và nút Share mở hộp mời, quản lý thành viên |
-| Chi tiết việc (panel bên phải, không rời trang) | Mark complete; menu "…" Convert to milestone / task; nhãn "◇ Milestone"; dòng báo ai thấy việc; người phụ trách (kèm ô chọn section trong My tasks), Due date (một bộ chọn: công tắc Start date, Include time, Clear), dự án kèm ô chọn section trong dự án, phụ thuộc, các field (Story points và field dự án trước, field cá nhân có biểu tượng khóa), mô tả, việc con, tệp và link, bình luận (việc dự án); tự lưu |
-| Panel Options của view (bên phải, thay chỗ panel chi tiết) | Tên view, Show/hide columns (công tắc, kéo đổi thứ tự, "+ Add" thêm field), Filters, Sorts, Groups, Subtasks; Save view và Revert to last save ở đáy khi view dự án có thay đổi |
+| Hộp New project | Tên (tối đa 100 ký tự), chọn mẫu Blank hoặc Course project (xem trước section, mốc) |
+| Chi tiết dự án (tab List, Board, Timeline, Calendar, Dashboard, Documents, Messages, Page ghim) | Như My tasks, thêm Save view khi có thay đổi; avatar thành viên và nút Share mở hộp mời (email, link mời), quản lý thành viên; nút đồng hồ mở panel Activity |
+| Chi tiết việc (panel bên phải, không rời trang) | Mark complete; menu "…" Convert to milestone / task; nhãn "◇ Milestone"; dòng báo ai thấy việc; người phụ trách (kèm ô chọn section trong My tasks), Due date (một bộ chọn: công tắc Start date, Include time, Clear), dự án kèm ô chọn section trong dự án, phụ thuộc, các field (Story points và field dự án trước, field cá nhân có biểu tượng khóa), mô tả, việc con, tệp và link, tab Comments | History (Restore this value); dải Pending kèm Accept / Decline cho người nhận; tự lưu |
+| Panel Options của view (bên phải, thay chỗ panel chi tiết) | Tên view, Show/hide columns (công tắc, kéo đổi thứ tự, "+ Add" thêm field), Filters, Sorts, Groups, Subtasks; Import CSV, Export CSV; Save view và Revert to last save ở đáy khi view dự án có thay đổi |
+| Panel Activity (bên phải, mở từ đầu trang dự án) | Dòng thời gian của dự án nhóm theo ngày, lọc theo người, Show older changes; dòng xóa ghi mục nằm trong Trash của ai, Chủ dự án có Restore |
+| Hộp Import CSV (từ panel Options, Biên tập trở lên) | Hai cột: trái là tải hoặc dán CSV, ghép cột, đếm dòng sẵn sàng / bỏ qua, Import; phải là bảng xem trước kèm cột Check báo lỗi từng dòng; xong có toast Undo cả lô |
+| Hộp Export CSV (từ panel Options của List) | Rows (Current view / All tasks), Columns (Shown / All), Include subtasks, Export |
 | Hộp Add field / Edit field | Tên, kiểu, danh sách option kèm màu cho kiểu select; Delete field có bước xác nhận |
 | Documents (tab) | Tệp, link, page của một nơi, dạng thẻ hoặc danh sách; nút Add, Filter, Sort, Group, Options; menu "…" của page: Pin to tab, Delete page |
-| Page (trong Documents hoặc tab Page) | Editor toàn khung: thanh định dạng, khung Outline bên trái (thu gọn được), tiêu đề, icon, nội dung, mẫu trang khi trống; trong Documents có nút quay lại và Pin to tab |
-| Dashboard (tab) | Thẻ số, biểu đồ, bảng Members (dự án), mốc có nguy cơ trễ; bấm một số mở danh sách việc trong tab, có nút quay lại |
+| Page (trong Documents hoặc tab Page) | Editor toàn khung: thanh định dạng, khung Outline bên trái (thu gọn được), tiêu đề, icon, nội dung, mẫu trang khi trống; trong Documents có nút quay lại và Pin to tab; dải "X is editing this page" ở page dự án; nút History |
+| History của Page (bảng bên phải) | Mỗi lần lưu một dòng (người, giờ, bản hiện tại ở đầu); View this version; Restore this version hỏi xác nhận rồi thêm dòng mới; người Chỉ xem không có Restore |
+| Dashboard (tab) | Thẻ số, biểu đồ, bảng Contribution (dự án: giao, xong, Story points, cập nhật, bình luận; Activity of X, Export CSV, Export evidence), mốc có nguy cơ trễ; bấm một số mở danh sách việc trong tab, có nút quay lại |
 | Messages (tab của dự án) | Ô "Send message to members" mở form Subject và nội dung; các message dạng thẻ (ai đọc được, tiêu đề, người bắt đầu, nội dung, trả lời, ô trả lời có @mention) |
+| Trash (mục thanh bên) | Mục mình đã xóa ở mọi nơi: tên, Where, ngày xóa, số ngày còn lại; tìm, lọc theo nơi; Restore; bấm mở panel chỉ đọc |
+| Getting started (hộp hướng dẫn lần đầu) | Ba bước có thanh tiến độ: ngày và giờ làm việc, dán link `.ics`, Put in first free slot; Skip từng bước, Skip all; mở lại từ menu tài khoản |
+| Trang nhận lời mời | Dự án, người mời, vai trò; Accept (chưa có tài khoản thì đăng ký); link hết hạn, bị thu hồi, đã là thành viên |
 | Cài đặt (mở từ menu avatar, năm tab như Global Settings của SP) | Hồ sơ và giờ làm việc; Nguồn lịch; Địa chỉ nhận email; Link xuất lịch; Notifications (bốn mốc nhắc, email buổi sáng, email @mention, gửi email thử) |
-| Quản trị: Người dùng, Nhật ký | Vận hành |
+| Quản trị: Người dùng, Nhật ký | Vận hành; Nhật ký chỉ siêu dữ liệu (người hoặc System, hành động, loại + mã đối tượng, giờ, IP), lọc người, hành động, ngày, phân trang |
 | Trang lỗi 403, 404, 419, 500 | Lỗi thân thiện |
 
 ### 2.6.2. Wireframe/mockup và giải thích quyết định thiết kế
