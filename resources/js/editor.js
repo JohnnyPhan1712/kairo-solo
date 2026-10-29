@@ -46,7 +46,15 @@ export default function register(Alpine) {
         let gone = false;
         let suggest = null; // the "/" suggestion while its menu is open
         let root = null; // this component's element ($root is a popover's own when a method is called from one)
+        let editTimer = null;
         const st = () => Alpine.store('tasks');
+        const onRestore = (e) => {
+            if (ed && e.detail === target.id) {
+                ed.commands.setContent(JSON.parse(JSON.stringify(target[o.field] || '')), false);
+                if (o.text) target[o.text] = ed.getText({ blockSeparator: '\n' }).replace(/\n\s*\n/g, '\n').trim();
+                ed.view.updateState(ed.state);
+            }
+        };
 
         return {
             tick: 0, // bumped on every change, so the toolbar reads again what is active
@@ -59,6 +67,11 @@ export default function register(Alpine) {
 
             async init() {
                 root = this.$el;
+                window.addEventListener('page-restored', onRestore);
+                if (window.taskSync && target.scope && target.scope !== 'my') {
+                    window.taskSync.pingEditing(target);
+                    editTimer = setInterval(() => window.taskSync.pingEditing(target), 30000);
+                }
                 const { createEditor } = await import('./tiptap.js');
                 if (gone) return;
                 ed = createEditor({
@@ -84,6 +97,11 @@ export default function register(Alpine) {
             },
             destroy() {
                 gone = true;
+                window.removeEventListener('page-restored', onRestore);
+                if (editTimer) {
+                    clearInterval(editTimer);
+                    window.taskSync?.pingEditing(target, true);
+                }
                 if (ed) ed.destroy();
             },
             save() {
@@ -159,15 +177,15 @@ export default function register(Alpine) {
             },
             // Files from the chooser, pasted or dropped (at pos): attachments of the page (or project), then an image or a
             // link to the file in the text.
-            insertFiles(list, pos) {
+            async insertFiles(list, pos) {
                 if (!ed || !list.length) return;
-                const nodes = st()
-                    .upload(target, list)
-                    .flatMap((a) =>
-                        st().fileKind(a) === 'image'
-                            ? [{ type: 'image', attrs: { src: a.url, alt: a.name } }]
-                            : [{ type: 'text', text: a.name, marks: [{ type: 'link', attrs: { href: a.url } }] }, { type: 'text', text: ' ' }],
-                    );
+                const added = window.taskSync ? await window.taskSync.upload(target, list) : st().upload(target, list);
+                if (!added.length) return;
+                const nodes = added.flatMap((a) =>
+                    st().fileKind(a) === 'image'
+                        ? [{ type: 'image', attrs: { src: a.url, alt: a.name } }]
+                        : [{ type: 'text', text: a.name, marks: [{ type: 'link', attrs: { href: a.url } }] }, { type: 'text', text: ' ' }],
+                );
                 const c = ed.chain().focus();
                 (pos == null ? c.insertContent(nodes) : c.insertContentAt(pos, nodes)).run();
             },

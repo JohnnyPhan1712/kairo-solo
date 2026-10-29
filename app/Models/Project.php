@@ -16,7 +16,7 @@ class Project extends Model
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
         'fields' => ['name', 'archived_at'],
-        'cascade' => ['tasks', 'messages'], // BR13
+        'cascade' => ['tasks', 'messages', 'pages', 'attachments'], // BR13, BR38
     ];
 
     protected function casts(): array

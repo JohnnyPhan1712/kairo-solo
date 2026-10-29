@@ -226,7 +226,7 @@
                                 <x-icon-js expr="$store.tasks.fileIcon(a)" :size="15" class="text-fg-3" />
                                 <a :href="a.url" target="_blank" rel="noopener noreferrer" class="min-w-0 truncate hover:underline" x-text="a.name" :title="a.name"></a>
                                 <span class="ml-auto shrink-0 text-fg-3 text-[12px] num" x-text="a.kind === 'link' ? $store.tasks.host(a.url) : $store.tasks.fmtSize(a.size)"></span>
-                                <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0 opacity-0 group-hover/att:opacity-100 focus-visible:opacity-100" @click="$store.tasks.detach(t, a)" :aria-label="'Remove ' + a.name" title="Remove"><x-icon name="x" :size="14" /></button>
+                                <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0 opacity-0 group-hover/att:opacity-100 focus-visible:opacity-100" @click="$dispatch('app-toast', { text: '“' + a.name + '” removed', undo: $store.tasks.detach(t, a) })" :aria-label="'Remove ' + a.name" title="Remove"><x-icon name="x" :size="14" /></button>
                             </li>
                         </template>
                     </ul>

@@ -2,10 +2,22 @@
 
 namespace App\Policies;
 
+use App\Models\Page;
+use App\Models\User;
+
 /**
- * Module Tài liệu (UC20–UC21). Phụ trách: Thế Anh.
+ * Module Tài liệu (UC21). Bảng 2.3, BR14, BR16.
  */
 class PagePolicy
 {
-    //
+    public function view(User $user, Page $page): bool
+    {
+        return $page->project_id ? (bool) $page->project?->roleOf($user) : $page->user_id === $user->id;
+    }
+
+    /** Biên tập trở lên ở dự án chưa lưu trữ; page cá nhân: chủ page. */
+    public function update(User $user, Page $page): bool
+    {
+        return $page->project_id ? (bool) $page->project?->isEditableBy($user) : $page->user_id === $user->id;
+    }
 }

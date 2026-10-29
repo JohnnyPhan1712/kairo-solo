@@ -49,10 +49,11 @@ export const planOf = (blocks, now) => {
 // fetch() to a route of the app: JSON in and out, CSRF token from the page; a failed request throws with the
 // server's message (a 422 names what is wrong, a 403 why it is not allowed) so callers can show it in a toast.
 export async function api(method, url, body) {
+    const form = body instanceof FormData;
     const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        headers: { ...(form ? {} : { 'Content-Type': 'application/json' }), Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content },
+        body: body === undefined ? undefined : form ? body : JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
     // errors: lỗi theo từng ô của ValidationException (422), để form hiện lỗi tại ô

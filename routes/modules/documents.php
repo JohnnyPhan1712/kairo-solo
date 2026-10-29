@@ -1,16 +1,23 @@
 <?php
 
-// Module Tài liệu (UC20–UC21). Phụ trách: Thế Anh.
-// Đường dẫn của module (bảng 2.5, chương 2):
-//   POST, DELETE /tasks/{task}/attachments
-//   GET, POST    /documents?project={project}
-//   PATCH, DELETE  /attachments/{attachment}
-//   POST         /pages
-//   GET, PATCH, DELETE  /pages/{page}
-//   POST         /pages/{page}/attachments
-
+use App\Http\Controllers\DocumentController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth')->group(function () {
-    //
-});
+// Module Tài liệu và Page (UC20, UC21; BR16, BR41) — Phụ trách: Ân
+
+Route::get('/documents', [DocumentController::class, 'index']);
+Route::post('/documents', [DocumentController::class, 'store']);
+
+Route::post('/tasks/{task}/attachments', [DocumentController::class, 'storeForTask']);
+Route::delete('/tasks/{task}/attachments/{attachment}', [DocumentController::class, 'destroyForTask']);
+Route::post('/pages/{page}/attachments', [DocumentController::class, 'storeForPage']);
+
+Route::get('/attachments/{attachment}', [DocumentController::class, 'showAttachment'])->name('attachments.show');
+Route::patch('/attachments/{attachment}', [DocumentController::class, 'updateAttachment']);
+Route::delete('/attachments/{attachment}', [DocumentController::class, 'destroyAttachment']);
+
+Route::post('/pages', [DocumentController::class, 'storePage']);
+Route::get('/pages/{page}', [DocumentController::class, 'showPage']);
+Route::patch('/pages/{page}', [DocumentController::class, 'updatePage']);
+Route::delete('/pages/{page}', [DocumentController::class, 'destroyPage']);
+Route::post('/pages/{page}/editing', [DocumentController::class, 'editingPage']);

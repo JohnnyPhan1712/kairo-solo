@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\Attachment;
 use App\Models\Field;
+use App\Models\Page;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -63,8 +65,8 @@ class FieldService
         return $this->audit->batch(function () use ($field, $changes, $removed) {
             $field->update($changes);
             $first = $field->options[0]['id'];
-            foreach ($this->tasksWith($field) as $task) {
-                $values = $task->field_values;
+            foreach ($this->itemsWith($field) as $item) {
+                $values = $item->field_values;
                 $v = $values[$field->id];
                 if ($field->system_key === Field::SECTION) {
                     $values[$field->id] = in_array($v, $removed) ? $first : $v; // BR09: về section đầu
@@ -73,14 +75,14 @@ class FieldService
                 } elseif (in_array($v, $removed)) {
                     $values[$field->id] = null; // BR10: option bị bỏ thì thành trống
                 }
-                $task->update(['field_values' => array_filter($values, fn ($x) => $x !== null && $x !== []) ?: null]);
+                $item->update(['field_values' => array_filter($values, fn ($x) => $x !== null && $x !== []) ?: null]);
             }
         });
     }
 
     /**
-     * UC14 1b: xóa field cùng giá trị trên mọi việc. ponytail: giá trị của field cá nhân trên việc dự án không ghi nhật ký
-     * (BR10), nên Undo không trả lại chúng; thêm bản lưu riêng nếu người dùng cần.
+     * UC14 1b: xóa field cùng giá trị trên mọi việc, page, tệp. ponytail: giá trị của field cá nhân trên việc dự án
+     * và giá trị field trên page/tệp không ghi nhật ký, nên Undo không trả lại chúng; thêm bản lưu riêng nếu cần.
      */
     public function delete(Field $field): string
     {
@@ -89,16 +91,17 @@ class FieldService
         }
 
         return $this->audit->batch(function () use ($field) {
-            foreach ($this->tasksWith($field) as $task) {
-                $task->update(['field_values' => array_diff_key($task->field_values, [$field->id => 1]) ?: null]);
+            foreach ($this->itemsWith($field) as $item) {
+                $item->update(['field_values' => array_diff_key($item->field_values, [$field->id => 1]) ?: null]);
             }
             $field->delete();
         });
     }
 
-    private function tasksWith(Field $field)
+    private function itemsWith(Field $field)
     {
-        return Task::withTrashed()->whereNotNull("field_values->{$field->id}")->get();
+        return collect([Task::class, Page::class, Attachment::class])
+            ->flatMap(fn ($c) => $c::withTrashed()->whereNotNull("field_values->{$field->id}")->get());
     }
 
     /** Tên không trùng trong cùng chủ (BR10). */

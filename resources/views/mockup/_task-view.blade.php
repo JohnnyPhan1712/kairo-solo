@@ -654,10 +654,10 @@
         </div>
         {{-- BR41: no live co-editing. Someone else with the page open in edit mode shows here; you can still edit, the
              last save wins and the earlier one stays in History. Project pages only (a My tasks page is yours alone). --}}
-        <div x-show="p.scope !== 'my' && $store.tasks.editing !== 'none'" x-cloak x-transition:enter.duration.150ms role="status"
+        <div x-show="p.scope !== 'my' && $store.tasks.editorsOf(p).length" x-cloak x-transition:enter.duration.150ms role="status"
              class="flex shrink-0 items-center gap-2.5 border-b border-line bg-raised px-4 py-2 text-[13px]">
-            <div class="flex -space-x-1.5"><x-avatar name="Lan Pham" :size="22" class="ring-2 ring-raised" /><template x-if="$store.tasks.editing === 'many'"><x-avatar name="Huy Le" :size="22" class="ring-2 ring-raised" /></template></div>
-            <span><span class="font-semibold" x-text="$store.tasks.editing === 'many' ? 'Lan Pham and 2 others are' : 'Lan Pham is'"></span> editing this page.</span>
+            <div class="flex -space-x-1.5"><template x-for="who in $store.tasks.editorsOf(p).slice(0, 2)" :key="who"><x-avatar-js expr="who" :size="22" class="ring-2 ring-raised" /></template></div>
+            <span><span class="font-semibold" x-text="$store.tasks.editorsOf(p).length > 1 ? $store.tasks.editorsOf(p)[0] + ' and ' + ($store.tasks.editorsOf(p).length - 1) + ($store.tasks.editorsOf(p).length > 2 ? ' others are' : ' other are') : $store.tasks.editorsOf(p)[0] + ' is'"></span> editing this page.</span>
             <span class="text-fg-3">You can still edit. Whoever saves last replaces the text; the earlier version stays in History.</span>
         </div>
         <div class="flex min-h-0 flex-1 overflow-y-auto">
@@ -708,10 +708,21 @@
                x-data="{ view: null, ask: null, state: 'idle', timer: null,
                     load() {
                         this.state = 'loading'; this.view = this.ask = null; clearTimeout(this.timer);
+                        if (window.taskSync) return window.taskSync.pageHistory(p).then((r) => { this.rows = r; this.state = 'ready' }, () => this.state = 'error');
                         const mode = this.$store.tasks.pageHistLoad;
                         if (mode !== 'slow') this.timer = setTimeout(() => this.state = mode === 'fail' ? 'error' : 'ready', 450);
                     },
-                    get shown() { return this.$store.tasks.pageHistLoad === 'empty' ? this.rows.slice(-1) : this.rows },
+                    async restore(r) {
+                        if (window.taskSync) {
+                            const rows = await window.taskSync.restorePage(p, r);
+                            if (rows) { this.rows = rows; this.ask = null; }
+                            return;
+                        }
+                        this.rows.unshift({ id: 'v' + Date.now(), by: this.$store.tasks.me, at: this.$store.tasks.now.toISOString(), what: 'Restored the version of ' + r.by, text: r.text, fresh: true });
+                        this.ask = null;
+                        this.$dispatch('app-toast', 'Page restored to the version of ' + r.by);
+                    },
+                    get shown() { return !window.taskSync && this.$store.tasks.pageHistLoad === 'empty' ? this.rows.slice(-1) : this.rows },
                     rows: [
                     { id: 'v4', by: 'Lan Pham', at: '2026-10-19T10:31', what: 'Edited the text', text: 'Goal: a planner for students: catch work from calendars and email, plan it into the week, share group projects. Hand-in: report, chapters 1 to 6; a working demo; the slides.' },
                     { id: 'v3', by: 'Minh Tran', at: '2026-10-19T10:29', what: 'Edited the text', text: 'Goal: a planner for students: catch work from calendars and email, plan it into the week. Hand-in: report, chapters 1 to 5; a working demo.' },
@@ -744,7 +755,7 @@
                         <div x-show="ask === r.id" x-cloak class="mt-2 flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3 text-[13px]">
                             <x-icon name="triangle-alert" :size="15" class="mt-0.5 text-warn" />
                             <div><p>This replaces the current text with the version from <span x-text="r.by"></span>. The current one stays here in History.</p>
-                                <div class="mt-2 flex gap-2"><button type="button" class="btn btn-primary btn-sm" @click="rows.unshift({ id: 'v' + Date.now(), by: $store.tasks.me, at: $store.tasks.now.toISOString(), what: 'Restored the version of ' + r.by, text: r.text, fresh: true }); ask = null; $dispatch('app-toast', 'Page restored to the version of ' + r.by)">Restore anyway</button>
+                                <div class="mt-2 flex gap-2"><button type="button" class="btn btn-primary btn-sm" @click="restore(r)">Restore anyway</button>
                                     <button type="button" class="btn btn-sm" @click="ask = null">Cancel</button></div></div>
                         </div>
                     </li>
@@ -754,7 +765,7 @@
         </aside>
 
         {{-- Mockup only, not part of the design: who else has this page open in edit mode. --}}
-        <div x-show="p.scope !== 'my'" class="fixed bottom-5 left-5 z-[55] flex items-center gap-2 rounded-lg border border-dashed border-line-strong bg-raised/95 px-3 py-2 text-[12px] text-fg-3" aria-label="Mockup controls">
+        <div x-show="p.scope !== 'my' && !window.taskSync" class="fixed bottom-5 left-5 z-[55] flex items-center gap-2 rounded-lg border border-dashed border-line-strong bg-raised/95 px-3 py-2 text-[12px] text-fg-3" aria-label="Mockup controls">
             <span class="font-semibold uppercase tracking-wide">Mockup</span>
             <label class="flex items-center gap-1.5">Also editing
                 <select class="input h-7 w-36 py-0 text-[12px]" x-model="$store.tasks.editing"><option value="none">Nobody</option><option value="one">Lan Pham</option><option value="many">Lan Pham + 2 others</option></select></label>

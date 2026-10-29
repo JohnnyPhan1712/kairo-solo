@@ -359,8 +359,9 @@ class TaskService
     public function present(Task $task, User $viewer): array
     {
         $task->loadMissing(['project:id,name', 'assignee:id,name', 'creator:id,name', 'calendarEvent.source:id,name',
-            'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status']);
+            'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status', 'attachments.creator:id,name']);
         $tz = $viewer->timezone;
+        $docs = app(DocumentService::class);
         // BR10: field cá nhân của người khác không gửi xuống
         $visible = Field::whereIn('id', array_keys($task->field_values ?? []))
             ->where(fn ($q) => $q->whereNotNull('project_id')->orWhere('user_id', $viewer->id))->pluck('id')->all();
@@ -389,6 +390,7 @@ class TaskService
                 'id' => $s->id, 'title' => $s->title, 'status' => $s->status,
                 'due' => $this->formatDue($s->due_at, $tz), 'assignee' => $s->assignee?->only('id', 'name'),
             ])->all(),
+            'files' => $task->attachments->map(fn ($a) => $docs->presentAttachment($a, $viewer))->values()->all(),
             'completed_at' => $task->completed_at?->toIso8601String(),
             'created_at' => $task->created_at?->toIso8601String(),
             'updated_at' => $task->updated_at?->toIso8601String(),

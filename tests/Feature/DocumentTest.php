@@ -1,0 +1,279 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Attachment;
+use App\Models\Field;
+use App\Models\Page;
+use App\Models\Project;
+use App\Models\ProjectMember;
+use App\Models\Task;
+use App\Models\User;
+use App\Services\AuditService;
+use App\Services\FieldService;
+use App\Services\MyTasksService;
+use App\Services\ProjectService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/** Tài liệu, tệp đính kèm và Page (UC20, UC21, UC41; BR16, BR38, BR41). */
+class DocumentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $owner;
+    private User $editor;
+    private User $viewer;
+    private User $outsider;
+    private Project $project;
+    private AuditService $audit;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+        $this->audit = app(AuditService::class);
+        [$this->owner, $this->editor, $this->viewer, $this->outsider] = User::factory()->count(4)->create()->all();
+        $this->project = app(ProjectService::class)->create($this->owner, 'Demo');
+        $this->project->members()->createMany([
+            ['user_id' => $this->editor->id, 'role' => ProjectMember::EDITOR],
+            ['user_id' => $this->viewer->id, 'role' => ProjectMember::VIEWER],
+        ]);
+    }
+
+    private function task(array $attrs = []): Task
+    {
+        return $this->project->tasks()->create($attrs + ['creator_id' => $this->editor->id, 'title' => 'Write report', 'status' => Task::TODO]);
+    }
+
+    public function test_upload_file_and_add_link_to_task_project_and_personal_documents(): void
+    {
+        $this->actingAs($this->editor);
+        $task = $this->task();
+
+        // Tải PDF vào việc
+        $pdf = UploadedFile::fake()->create('spec.pdf', 120, 'application/pdf');
+        $res = $this->postJson("/tasks/{$task->id}/attachments", ['file' => $pdf])->assertCreated();
+        $attId = $res->json('attachment.id');
+        $att = Attachment::findOrFail($attId);
+        Storage::assertExists($att->path);
+
+        // Tải tệp ZIP vào dự án và liên kết vào My files
+        $zip = UploadedFile::fake()->create('archive.zip', 200, 'application/zip');
+        $projAtt = $this->postJson('/documents', ['project_id' => $this->project->id, 'file' => $zip])->assertCreated()->json('attachment.id');
+        $linkId = $this->postJson('/documents', ['url' => 'https://laravel.com/docs', 'name' => 'Laravel Docs'])
+            ->assertCreated()->assertJsonPath('attachment.kind', 'link')->json('attachment.id');
+
+        // Xem/tải tệp qua route kiểm quyền (BR16)
+        $this->actingAs($this->viewer)->get("/attachments/$attId")
+            ->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->actingAs($this->viewer)->get("/attachments/$projAtt")
+            ->assertOk()->assertDownload('archive.zip');
+        $this->actingAs($this->editor)->get("/attachments/$linkId")
+            ->assertRedirect('https://laravel.com/docs');
+
+        // Dữ liệu state của trang dự án và My tasks có đủ tệp
+        $state = app(MyTasksService::class)->state($this->editor, $this->project);
+        $this->assertCount(1, $state['tasks'][0]['files']);
+        $this->assertCount(1, $state['projects'][0]['files']);
+        $this->assertCount(1, $state['myFiles']);
+    }
+
+    public function test_rejects_oversized_files_executable_scripts_and_non_http_links(): void
+    {
+        $this->actingAs($this->editor);
+        $task = $this->task();
+
+        // Quá 10 MB
+        $tooBig = UploadedFile::fake()->create('video.mp4', 10245, 'video/mp4');
+        $this->postJson("/tasks/{$task->id}/attachments", ['file' => $tooBig])
+            ->assertUnprocessable()->assertJsonValidationErrors('file');
+
+        // Định dạng thực thi / kịch bản bị chặn (BR16)
+        foreach (['shell.php', 'app.exe', 'script.js', 'page.html', 'xss.svg'] as $bad) {
+            $file = UploadedFile::fake()->create($bad, 10);
+            $this->postJson('/documents', ['file' => $file])
+                ->assertUnprocessable()->assertJsonValidationErrors('file');
+        }
+
+        // Liên kết không phải http/https bị chặn
+        $this->postJson('/documents', ['url' => 'javascript:alert(1)'])
+            ->assertUnprocessable()->assertJsonValidationErrors('url');
+    }
+
+    public function test_permissions_for_viewer_outsider_and_archived_project(): void
+    {
+        $this->actingAs($this->editor);
+        $page = $this->project->pages()->create(['creator_id' => $this->editor->id, 'title' => 'Notes']);
+        $file = UploadedFile::fake()->create('notes.txt', 10, 'text/plain');
+        $attId = $this->postJson("/pages/{$page->id}/attachments", ['file' => $file])->assertCreated()->json('attachment.id');
+
+        // Viewer được xem nhưng không được thêm, sửa, xóa
+        $this->actingAs($this->viewer);
+        $this->getJson("/documents?project={$this->project->id}")->assertOk()->assertJsonCount(1, 'pages');
+        $this->getJson("/pages/{$page->id}")->assertOk();
+        $this->get("/attachments/$attId")->assertOk();
+        $this->postJson('/pages', ['project_id' => $this->project->id, 'title' => 'New'])->assertForbidden();
+        $this->patchJson("/pages/{$page->id}", ['title' => 'Hack'])->assertForbidden();
+        $this->deleteJson("/pages/{$page->id}")->assertForbidden();
+        $this->deleteJson("/attachments/$attId")->assertForbidden();
+
+        // Người ngoài dự án bị chặn cả xem lẫn tải
+        $this->actingAs($this->outsider);
+        $this->getJson("/pages/{$page->id}")->assertForbidden();
+        $this->get("/attachments/$attId")->assertForbidden();
+
+        // Dự án đã lưu trữ chỉ đọc (BR14)
+        $this->project->update(['archived_at' => now()]);
+        $this->actingAs($this->owner);
+        $this->postJson('/pages', ['project_id' => $this->project->id])->assertForbidden();
+        $this->patchJson("/pages/{$page->id}", ['title' => 'Archived'])->assertForbidden();
+    }
+
+    public function test_delete_attachment_and_cascade_purge_trash_removes_disk_files(): void
+    {
+        $this->actingAs($this->editor);
+        $task = $this->task();
+        $attId = $this->postJson("/tasks/{$task->id}/attachments", [
+            'file' => UploadedFile::fake()->create('doc.pdf', 50, 'application/pdf'),
+        ])->assertCreated()->json('attachment.id');
+        $att = Attachment::findOrFail($attId);
+
+        // Xóa mềm giữ tệp trên đĩa và trả batch_id để Undo (BR16, UC40)
+        $batch = $this->deleteJson("/tasks/{$task->id}/attachments/$attId")->assertOk()->json('batch_id');
+        $this->assertSoftDeleted($att);
+        Storage::assertExists($att->path);
+
+        $this->postJson("/undo/$batch")->assertOk();
+        $this->assertNotSoftDeleted($att);
+
+        // Xóa dự án kéo theo page và tệp của page; dọn Trash sau 30 ngày xóa hẳn tệp trên đĩa (BR38)
+        $page = $this->project->pages()->create(['creator_id' => $this->editor->id, 'title' => 'Spec']);
+        $pageAttId = $this->postJson("/pages/{$page->id}/attachments", [
+            'file' => UploadedFile::fake()->create('diagram.png', 40, 'image/png'),
+        ])->assertCreated()->json('attachment.id');
+        $pageAtt = Attachment::findOrFail($pageAttId);
+
+        $this->actingAs($this->owner);
+        $this->audit->batch(fn () => $this->project->delete());
+        $this->assertSoftDeleted($page);
+        $this->assertSoftDeleted($pageAtt);
+
+        $this->travel(31)->days();
+        $this->artisan('trash:purge')->assertSuccessful();
+        Storage::assertMissing($att->path);
+        Storage::assertMissing($pageAtt->path);
+    }
+
+    public function test_page_lifecycle_extracts_text_unpins_view_and_supports_undo(): void
+    {
+        $this->actingAs($this->editor);
+        $pageId = $this->postJson('/pages', [
+            'project_id' => $this->project->id,
+            'title' => 'Sprint 1 Notes',
+            'content' => [
+                'type' => 'doc',
+                'content' => [
+                    ['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => 'Goals']]],
+                    ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Ship documents and pages.']]],
+                ],
+            ],
+        ])->assertCreated()->json('page.id');
+
+        $page = Page::findOrFail($pageId);
+        $this->assertSame("Goals\nShip documents and pages.", $page->content_text);
+
+        // Ghim page thành tab của dự án và đính kèm ảnh
+        $view = $this->project->views()->create(['name' => 'Sprint 1 Notes', 'type' => 'page', 'config' => ['key' => 'v-p1', 'page' => $pageId], 'position' => 9]);
+        $imgId = $this->postJson("/pages/$pageId/attachments", [
+            'file' => UploadedFile::fake()->create('board.png', 30, 'image/png'),
+        ])->assertCreated()->json('attachment.id');
+
+        // Xóa page gỡ luôn tab ghim và xóa mềm tệp của page; Undo khôi phục page và tệp
+        $batch = $this->deleteJson("/pages/$pageId")->assertOk()->json('batch_id');
+        $this->assertSoftDeleted($page);
+        $this->assertSoftDeleted('attachments', ['id' => $imgId]);
+        $this->assertDatabaseMissing('views', ['id' => $view->id]);
+
+        $this->postJson("/undo/$batch")->assertOk();
+        $this->assertNotSoftDeleted($page);
+        $this->assertNotSoftDeleted('attachments', ['id' => $imgId]);
+    }
+
+    public function test_page_history_merges_within_five_minutes_and_restores_versions(): void
+    {
+        $this->actingAs($this->editor);
+        $pageId = $this->postJson('/pages', ['project_id' => $this->project->id, 'title' => 'Draft'])->assertCreated()->json('page.id');
+
+        // Hai lần tự lưu trong 5 phút của cùng người gộp làm 1 dòng (BR36, BR41)
+        $v1 = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'First draft']]]]];
+        $v2 = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Refined first draft']]]]];
+        $this->patchJson("/pages/$pageId", ['content' => $v1])->assertOk();
+        $this->patchJson("/pages/$pageId", ['content' => $v2])->assertOk();
+
+        // Sau 6 phút sửa tiếp thành phiên bản mới
+        $this->travel(6)->minutes();
+        $v3 = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Second version']]]]];
+        $this->patchJson("/pages/$pageId", ['title' => 'Final', 'content' => $v3])->assertOk();
+
+        $history = $this->getJson("/pages/$pageId/history")->assertOk()->json();
+        $this->assertCount(3, $history); // [v3 (updated), v2 (updated), created]
+
+        // Khôi phục về bản v2: tạo dòng mới, không xóa lịch sử cũ (UC41, BR37)
+        $this->postJson("/audit-logs/{$history[1]['id']}/restore", ['confirm' => true])->assertOk();
+        $page = Page::findOrFail($pageId);
+        $this->assertSame('Draft', $page->title);
+        $this->assertSame('Refined first draft', $page->content_text);
+
+        // Khôi phục về bản gốc lúc mới tạo (created)
+        $this->postJson("/audit-logs/{$history[2]['id']}/restore", ['confirm' => true])->assertOk();
+        $this->assertSame('', $page->fresh()->content_text);
+    }
+
+    public function test_page_editing_presence_returns_other_active_editors(): void
+    {
+        $this->actingAs($this->editor);
+        $page = $this->project->pages()->create(['creator_id' => $this->editor->id, 'title' => 'Shared']);
+
+        $this->postJson("/pages/{$page->id}/editing")->assertOk()->assertExactJson(['editors' => []]);
+
+        $this->actingAs($this->owner)->postJson("/pages/{$page->id}/editing")
+            ->assertOk()->assertExactJson(['editors' => [$this->editor->name]]);
+
+        $this->actingAs($this->editor)->postJson("/pages/{$page->id}/editing", ['stop' => true])->assertOk();
+        $this->actingAs($this->owner)->postJson("/pages/{$page->id}/editing")
+            ->assertOk()->assertExactJson(['editors' => []]);
+    }
+
+    public function test_custom_fields_on_pages_and_attachments_and_cleanup_on_field_change(): void
+    {
+        $this->actingAs($this->editor);
+        $page = $this->project->pages()->create(['creator_id' => $this->editor->id, 'title' => 'Doc']);
+        $att = $this->project->attachments()->create(['creator_id' => $this->editor->id, 'kind' => 'link', 'name' => 'Ref', 'url' => 'https://example.com']);
+
+        // BR16: Section và Story points không áp dụng cho tài liệu
+        $section = $this->project->fields()->where('system_key', Field::SECTION)->sole();
+        $this->patchJson("/pages/{$page->id}", ['field_values' => [$section->id => $section->options[0]['id']]])
+            ->assertUnprocessable();
+
+        // Tạo field tùy biến trên dự án, gán cho cả page và attachment
+        $field = app(FieldService::class)->create($this->project, [
+            'name' => 'Topic',
+            'type' => 'single_select',
+            'options' => [['id' => 'opt1', 'name' => 'Backend', 'color' => 1], ['id' => 'opt2', 'name' => 'Frontend', 'color' => 2]],
+        ]);
+        $this->patchJson("/pages/{$page->id}", ['field_values' => [$field->id => 'opt1']])->assertOk();
+        $this->patchJson("/attachments/{$att->id}", ['field_values' => [$field->id => 'opt2']])->assertOk();
+
+        // Bỏ option opt1: giá trị trên page bị xóa, trên attachment còn nguyên
+        app(FieldService::class)->update($field, ['options' => [['id' => 'opt2', 'name' => 'Frontend', 'color' => 2]]]);
+        $this->assertNull($page->fresh()->field_values);
+        $this->assertSame([$field->id => 'opt2'], $att->fresh()->field_values);
+
+        // Xóa hẳn field: giá trị trên attachment cũng được dọn sạch
+        app(FieldService::class)->delete($field);
+        $this->assertNull($att->fresh()->field_values);
+    }
+}

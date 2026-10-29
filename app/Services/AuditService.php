@@ -101,7 +101,10 @@ class AuditService
 
         // BR36: sửa liên tiếp cùng người, cùng trường trong 5 phút gộp một dòng (giữ cũ đầu tiên, mới cuối cùng)
         if ($action === 'updated' && ! $this->batch && $target = $this->mergeTarget($model, array_keys($new))) {
-            DB::table('audit_logs')->where('id', $target->id)->update(['new_values' => json_encode($new)]);
+            DB::table('audit_logs')->where('id', $target->id)->update([
+                'old_values' => json_encode(($target->old_values ?? []) + $old),
+                'new_values' => json_encode($new),
+            ]);
 
             return;
         }
@@ -137,6 +140,11 @@ class AuditService
             foreach (Field::whereIn('id', $ids)->whereNotNull('user_id')->pluck('id') as $id) {
                 unset($old["field_values.$id"], $new["field_values.$id"]);
             }
+        }
+
+        // BR41: mỗi lần lưu page ghi cả nội dung phiên bản đó để xem lại và khôi phục nguyên bản
+        if ($model instanceof Page && ($old || $new)) {
+            $new = ['title' => $model->title, 'content' => $model->content];
         }
 
         return [$old, $new];
@@ -323,15 +331,16 @@ class AuditService
     private function subject(AuditLog $l, ?Model $m): array
     {
         $v = ($l->old_values ?? []) + ($l->new_values ?? []);
-        $on = $m instanceof Comment ? $m->auditContainer() : $m; // ponytail: mỗi dòng bình luận, thành viên một truy vấn; 50 dòng/trang
+        $c = $m instanceof Comment || $m instanceof Attachment ? $m->auditContainer() : null;
+        $on = $c && ! ($c instanceof Project) ? $c : $m; // ponytail: mỗi dòng bình luận, tệp, thành viên một truy vấn; 50 dòng/trang
         $name = $l->auditable_type === 'project_member' ? User::find($m->user_id ?? $v['user_id'] ?? null)?->name
             : $on?->title ?? $on?->name ?? $on?->email ?? $v['title'] ?? $v['name'] ?? $v['email'] ?? null;
         $task = $on instanceof Task ? $on : null;
 
         return [
-            'kind' => $task ? ($task->parent_id ? 'subtask' : 'task') : ($on instanceof Message ? 'message' : $l->auditable_type),
+            'kind' => $task ? ($task->parent_id ? 'subtask' : 'task') : ($on instanceof Message ? 'message' : ($on instanceof Page ? 'page' : $l->auditable_type)),
             'ref' => $task ? ($task->parent_id ?: $task->id) : $on?->getKey(),
-            'name' => $name ?? '',
+            'name' => ($name ?: null) ?? ($l->auditable_type === 'page' || $on instanceof Page ? 'Untitled page' : ''),
         ];
     }
 
