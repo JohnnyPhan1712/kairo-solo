@@ -1,6 +1,6 @@
 # Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
 
-Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (82/82 đạt lúc viết)
+Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (87/87 đạt lúc viết)
 
 ## 1. Cách trang thật dùng lại mockup
 
@@ -34,6 +34,7 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
 | My tasks, tab, field | `MyTasksService`, `MyTasksController`, `ViewController` (`PUT /views`), `FieldService`, `FieldController`, `FieldPolicy` | `organize/my-tasks`, `modules/organize.js`, móc trong `tasks.js` | `Organize/MyTasksTest`, `Organize/FieldTest` |
 | Dự án | `ProjectService`, `ProjectPolicy`, `ProjectController`, `MembershipService`, `ProjectMemberController`, `InvitationController`, `Mail/ProjectInvitationMail` | `projects/index`, `projects/show`, `projects/partials/share`, `projects/partials/starred`, `invitations/show`, `modules/projects.js` | `Projects/ProjectTest`, `Projects/MembershipTest` |
 | Bình luận, Messages | `CommentService` (bình luận, message, trả lời), `CommentPolicy`, `MessagePolicy`, `CommentController` (kể cả `reply`), `MessageController`, route trong `routes/modules/projects.php`; `MyTasksService::state` gửi kèm `messages` của dự án | `components/comment-thread` (prop `url`), tab Comments của `detail-panel` (`x-effect` nạp khi mở việc), `mockup/_messages`, `taskSync.comments/addComment/editComment/addMessage/remove` trong `modules/organize.js` | `Projects/CommentTest`, `Projects/MessageTest` |
+| Nguồn lịch | `IcsSyncService` (fetch, parse, sync, convert), `CalendarSourceController`, `CalendarEventController`, `CalendarSourcePolicy`, `routes/modules/calendars.php`, lệnh `calendars:sync` (`routes/console.php`) | `calendars/sources`, `calendars/partials/drawer`, `calendars/partials/top-bar`, `modules/calendars.js` | `Calendars/CalendarSourceTest` |
 | Lập kế hoạch | chưa làm: `/schedule` là khung tạm (`planner/schedule`) | | |
 
 ## 4. Kiểm tra
@@ -52,3 +53,6 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
 - Heredoc bash rất dài (nhiều file một lệnh) bị lỗi phân tích: ghi từng file bằng Write.
 - Test gộp 5 phút (BR36): hai lần sửa cùng trường trong 5 phút thành một dòng; muốn hai dòng thì `travel(6)->minutes()`.
 - `Builder::each()` khi vừa đọc vừa xóa bỏ sót dòng: dùng `->get()->each`.
+- `composer require` xóa `bootstrap/cache/packages.php`, `services.php`; thư mục có thuộc tính Read-only của Windows thì PHP coi là không ghi được và `php artisan` hỏng hẳn: `attrib -R bootstrap\cache` rồi `php artisan package:discover`.
+- Guzzle chỉ nhận một số tùy chọn `curl` (có `CURLOPT_RESOLVE`, không có `CURLOPT_MAXFILESIZE`) và không cho dùng `curl` khi bật `stream`: giới hạn dung lượng bằng tùy chọn `progress` (trả `true` là dừng).
+- `Http::fake` gọi lần hai trong cùng test không thay stub cũ (stub đầu khớp trước): dùng một `Http::sequence()`. Mẫu URL không khớp query string: thêm `*` cuối. Luôn `Http::preventStrayRequests()` để test không gọi mạng thật.

@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\CalendarSource;
 use App\Services\AuditService;
+use App\Services\IcsSyncService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -15,3 +17,12 @@ Artisan::command('trash:purge', function (AuditService $audit) {
 })->purpose('Permanently delete items in Trash older than 30 days');
 
 Schedule::command('trash:purge')->daily();
+
+// UC26: đồng bộ mọi nguồn lịch còn hoạt động (chủ nguồn không bị khóa) mỗi 15 phút
+// ponytail: chạy tuần tự trong lệnh, chưa qua hàng đợi; tách thành job khi nhiều người dùng
+Artisan::command('calendars:sync', function (IcsSyncService $ics) {
+    $sources = CalendarSource::whereHas('user', fn ($q) => $q->where('is_locked', false))->get();
+    $this->info('Synced '.$sources->filter(fn ($s) => $ics->sync($s))->count().' of '.$sources->count().' calendars.');
+})->purpose('Sync every calendar source from its .ics link');
+
+Schedule::command('calendars:sync')->everyFifteenMinutes()->withoutOverlapping();

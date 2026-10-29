@@ -2,10 +2,232 @@
 
 namespace App\Services;
 
+use App\Models\CalendarEvent;
+use App\Models\CalendarSource;
+use App\Models\Task;
+use App\Models\User;
+use DateTimeZone;
+use GuzzleHttp\Exception\TransferException;
+use GuzzleHttp\Psr7\Uri;
+use GuzzleHttp\Psr7\UriResolver;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Sabre\VObject\Reader;
+use Throwable;
+
 /**
- * Module Nguồn lịch .ics (UC25–UC27). Phụ trách: Khang.
+ * Module Nguồn lịch .ics (UC25–UC27). Phụ trách: Khang. Tải link .ics an toàn (NFR04), phân tích bằng sabre/vobject,
+ * đồng bộ sự kiện trong một giao dịch (BR24), tạo việc Inbox cho sự kiện mới (BR25), chuyển sự kiện thành việc (UC27).
+ * Lỗi chỉ nêu tên máy chủ, không bao giờ nêu hay ghi log link (NFR05).
  */
 class IcsSyncService
 {
-    //
+    const TIMEOUT = 10;              // giây (NFR04)
+    const MAX_BYTES = 5 * 1024 * 1024;
+    const MAX_REDIRECTS = 3;
+    const DAYS_BACK = 7;             // BR24
+    const DAYS_AHEAD = 90;
+
+    public function __construct(private TaskService $tasks) {}
+
+    // ---------- Thêm nguồn, đồng bộ (UC25, UC26) ----------
+
+    /** UC25: tải thử trước; lỗi thì ném RuntimeException (thông báo chỉ có tên máy chủ), không lưu gì. */
+    public function add(User $user, array $data): CalendarSource
+    {
+        $events = $this->parse($this->fetch($data['url']), $user->timezone);
+
+        return DB::transaction(function () use ($user, $data, $events) {
+            $source = $user->calendarSources()->create($data);
+            $this->store($source, $events);
+
+            return $source;
+        });
+    }
+
+    /** UC26: lỗi thì giữ nguyên sự kiện cũ, chỉ ghi last_error (BR24, NFR08). */
+    public function sync(CalendarSource $source): bool
+    {
+        try {
+            $this->store($source, $this->parse($this->fetch($source->url), $source->user->timezone));
+
+            return true;
+        } catch (RuntimeException $e) {
+            $source->update(['last_error' => $e->getMessage().' Your earlier events are kept.']); // UC26 2a–3a
+        } catch (Throwable) {
+            // Không report(): thông báo của thư viện có thể chứa link (NFR05)
+            $source->update(['last_error' => 'Syncing '.$this->host($source->url).' failed. Your earlier events are kept.']);
+        }
+
+        return false;
+    }
+
+    public function host(string $url): string
+    {
+        return (string) parse_url($url, PHP_URL_HOST);
+    }
+
+    /**
+     * NFR04: chỉ http, https; chặn địa chỉ nội bộ, loopback kể cả sau chuyển hướng (tự theo từng bước và kiểm lại);
+     * ghim IP đã kiểm tra để DNS không đổi giữa lúc kiểm và lúc tải.
+     */
+    public function fetch(string $url): string
+    {
+        for ($hop = 0; $hop <= self::MAX_REDIRECTS; $hop++) {
+            $parts = parse_url($url);
+            $host = trim($parts['host'] ?? '', '[]');
+            if (! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https']) || $host === '') {
+                throw new RuntimeException('Use an http or https link to an .ics file.');
+            }
+            // ponytail: chỉ IPv4 (gethostbynamel); máy chủ chỉ có IPv6 thì báo không tìm thấy
+            $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+            if (! $ips) {
+                throw new RuntimeException("Kairo could not find $host. Check the link.");
+            }
+            foreach ($ips as $ip) {
+                if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                    throw new RuntimeException("$host points to a private network address, so Kairo will not load it.");
+                }
+            }
+            $port = $parts['port'] ?? (strtolower($parts['scheme']) === 'https' ? 443 : 80);
+
+            $tooBig = false;
+            try {
+                // progress trả true thì Guzzle dừng tải: chặn file quá 5 MB kể cả khi máy chủ không báo Content-Length
+                $res = Http::timeout(self::TIMEOUT)->connectTimeout(self::TIMEOUT)->withoutRedirecting()->withOptions([
+                    'curl' => [CURLOPT_RESOLVE => ["$host:$port:{$ips[0]}"]],
+                    'progress' => function ($total, $done) use (&$tooBig) { return $tooBig = $done > self::MAX_BYTES; },
+                ])->get($url);
+            } catch (ConnectionException|TransferException) {
+                throw new RuntimeException($tooBig ? "The calendar from $host is larger than 5 MB." : "Kairo could not connect to $host. Check the link, or try again later.");
+            }
+            if ($res->redirect() && $res->header('Location')) {
+                $url = (string) UriResolver::resolve(new Uri($url), new Uri($res->header('Location')));
+
+                continue;
+            }
+            if (! $res->successful()) {
+                throw new RuntimeException("$host answered with error {$res->status()}.");
+            }
+
+            $data = $res->body();
+            if (strlen($data) > self::MAX_BYTES) {
+                throw new RuntimeException("The calendar from $host is larger than 5 MB.");
+            }
+            if (! str_starts_with(ltrim($data, "\xEF\xBB\xBF \t\r\n"), 'BEGIN:VCALENDAR')) {
+                throw new RuntimeException("The response from $host is not an iCalendar file.");
+            }
+
+            return $data;
+        }
+
+        throw new RuntimeException("$host redirects too many times.");
+    }
+
+    /**
+     * BR24, NFR06: mở rộng sự kiện lặp trong 7 ngày trước đến 90 ngày sau, bỏ EXDATE, STATUS:CANCELLED; trùng
+     * (UID, RECURRENCE-ID) thì giữ bản có mô tả. Trả về [khóa => thuộc tính calendar_events].
+     */
+    public function parse(string $ics, string $tz): array
+    {
+        $zone = new DateTimeZone($tz);
+        $today = now($tz)->startOfDay();
+        try {
+            $cal = Reader::read($ics, Reader::OPTION_FORGIVING)
+                ->expand($today->copy()->subDays(self::DAYS_BACK), $today->copy()->addDays(self::DAYS_AHEAD + 1), $zone);
+        } catch (Throwable) {
+            throw new RuntimeException('This iCalendar file could not be read.');
+        }
+
+        $events = [];
+        foreach ($cal->VEVENT ?? [] as $ev) {
+            if (! isset($ev->DTSTART, $ev->UID) || strtoupper((string) $ev->STATUS) === 'CANCELLED') {
+                continue;
+            }
+            $start = Carbon::instance($ev->DTSTART->getDateTime($zone));
+            $end = isset($ev->DTEND) ? Carbon::instance($ev->DTEND->getDateTime($zone))
+                : (isset($ev->DURATION) ? $start->copy()->add($ev->DURATION->getDateInterval()) : null);
+            $rid = isset($ev->{'RECURRENCE-ID'}) ? $ev->{'RECURRENCE-ID'}->getDateTime()->setTimezone(new DateTimeZone('UTC'))->format('Ymd\THis\Z') : '';
+            $row = [
+                'uid' => Str::limit((string) $ev->UID, 255, ''),
+                'recurrence_id' => $rid,
+                'title' => Str::limit(trim((string) $ev->SUMMARY), 255, '') ?: null,
+                'start_at' => $start->utc(),
+                'end_at' => $end?->utc(),
+                // BR25: DTSTART kiểu DATE hoặc dài từ 24 giờ trở lên là sự kiện cả ngày
+                'all_day' => ! $ev->DTSTART->hasTime() || ($end && $start->diffInHours($end) >= 24),
+                'description' => trim((string) $ev->DESCRIPTION) ?: null,
+            ];
+            $key = $row['uid']."\n".$rid;
+            if (! isset($events[$key]) || (! $events[$key]['description'] && $row['description'])) {
+                $events[$key] = $row;
+            }
+        }
+
+        return $events;
+    }
+
+    /** UC26 bước 5–7: cập nhật theo (nguồn, UID, recurrence_id), thêm mới, xóa sự kiện không còn; việc đã chuyển vẫn giữ. */
+    private function store(CalendarSource $source, array $events): void
+    {
+        $user = $source->user;
+        DB::transaction(function () use ($source, $events, $user) {
+            $old = $source->events()->get()->keyBy(fn ($e) => $e->uid."\n".$e->recurrence_id);
+            $today = now($user->timezone)->startOfDay();
+            foreach ($events as $key => $row) {
+                if ($event = $old->pull($key)) {
+                    $event->update($row);
+
+                    continue;
+                }
+                $event = $source->events()->create($row);
+                // BR25: sự kiện mới từ hôm nay trở đi vào Inbox
+                if ($source->send_to_inbox && $event->start_at->gte($today)) {
+                    $task = Task::create(['creator_id' => $user->id, 'assignee_id' => $user->id, 'status' => Task::INBOX] + $this->taskFields($event, $user));
+                    $event->update(['task_id' => $task->id]);
+                }
+            }
+            CalendarEvent::whereKey($old->pluck('id'))->delete();
+            $source->update(['last_synced_at' => now(), 'last_error' => null]);
+        });
+    }
+
+    // ---------- Chuyển sự kiện thành việc (UC27) ----------
+
+    /** Trả [việc, có tạo mới không]. Đã có việc: mở việc đó (3a), còn ở Inbox thì chuyển sang todo (3b); đã xóa thì tạo mới (3c). */
+    public function convert(CalendarEvent $event, User $user): array
+    {
+        $task = $event->task; // việc trong Trash không được tính
+        if ($task) {
+            return [$task->status === Task::INBOX ? $this->tasks->setStatus($task, $user, 'convert') : $task, false];
+        }
+
+        return DB::transaction(function () use ($event, $user) {
+            $fields = $this->taskFields($event, $user);
+            $task = $this->tasks->create($user, ['title' => $fields['title'], 'description' => $fields['description'],
+                'due' => $this->tasks->formatDue($fields['due_at'], $user->timezone)]);
+            $task->forceFill(['source' => 'ics', 'source_ref' => $fields['source_ref']])->save();
+            $event->update(['task_id' => $task->id]);
+
+            return [$task, true];
+        });
+    }
+
+    /** BR25: tiêu đề, mô tả, hạn là lúc bắt đầu (cả ngày: 23:59 ngày đó theo múi giờ người dùng); bản sao độc lập. */
+    private function taskFields(CalendarEvent $event, User $user): array
+    {
+        $local = $event->start_at->copy()->tz($user->timezone);
+
+        return [
+            'title' => $event->title ?? 'Untitled event',
+            'description' => $event->description,
+            'due_at' => $this->tasks->parseDue($event->all_day ? $local->toDateString() : $local->format('Y-m-d\TH:i'), $user->timezone),
+            'source' => 'ics',
+            'source_ref' => "$event->source_id:$event->uid:$event->recurrence_id",
+        ];
+    }
 }

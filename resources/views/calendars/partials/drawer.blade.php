@@ -1,3 +1,75 @@
 {{-- Phụ trách: Khang. Ngăn Lịch bên phải, mở bằng nút Lịch (biến drawer của <body>).
      Shell thật (components/app-shell.blade.php) đã @include file này; chỉ sửa ở đây, không sửa shell.
-     Mockup: components/calendar-drawer.blade.php. --}}
+     Mockup: components/calendar-drawer.blade.php. Dữ liệu GET /calendar-sources, nạp mỗi lần mở; logic calendarDrawer
+     ở modules/calendars.js. Mỗi sự kiện có Convert to task (UC27). --}}
+<aside x-cloak x-show="drawer" x-data="calendarDrawer" x-effect="drawer && load()"
+       class="panel-slide fixed top-12 right-0 bottom-0 z-30 w-[440px] border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="Calendars">
+    <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
+        <h2 class="text-[15px] font-semibold">Calendars</h2>
+        <a href="{{ url('/calendar-sources') }}" class="btn btn-quiet btn-icon btn-sm ml-auto" aria-label="Manage calendar sources" title="Manage calendar sources"><x-icon name="settings" :size="16" /></a>
+        <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="drawer = false" aria-label="Close calendars"><x-icon name="x" :size="16" /></button>
+    </div>
+
+    <div x-show="sources && !sources.length" class="p-5">
+        <x-empty icon="calendar-x" title="No calendars yet" text="Add the .ics link of your timetable, for example the one Moodle gives you, and its events show up here." />
+        <x-btn variant="primary" icon="plus" href="{{ url('/calendar-sources') }}" class="mt-3">Add a calendar</x-btn>
+    </div>
+
+    <div x-show="sources?.length" class="flex border-b border-line shrink-0 px-2 overflow-x-auto" role="tablist" aria-label="Calendar sources">
+        <template x-for="s in sources || []" :key="s.id">
+            <button type="button" role="tab" :data-route="s.color" :aria-selected="tab === s.id" @click="tab = s.id"
+                    class="relative flex flex-col items-center gap-0.5 px-4 pt-2.5 pb-2 text-[12px] font-semibold text-fg-3 hover:text-fg aria-selected:text-fg after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent aria-selected:after:bg-accent">
+                <span class="relative"><x-icon name="calendar" :size="20" style="color: var(--ink)" />
+                    <span x-show="s.error" class="absolute -top-0.5 -right-1 size-2 rounded-full bg-warn ring-2 ring-panel" aria-hidden="true"></span></span>
+                <span class="max-w-[7rem] truncate" x-text="s.name"></span>
+            </button>
+        </template>
+    </div>
+
+    <template x-for="s in sources || []" :key="s.id">
+        <section x-show="tab === s.id" role="tabpanel" class="flex-1 min-h-0 flex flex-col" :data-route="s.color">
+            <div class="px-5 pt-4 pb-3 flex items-center gap-2">
+                <div class="min-w-0">
+                    <p class="font-semibold truncate" x-text="s.name"></p>
+                    <p class="text-[12px] text-fg-3 truncate" x-text="s.host + ' · Synced ' + ago(s.synced_at)"></p>
+                </div>
+                <button type="button" class="btn btn-sm ml-auto" :disabled="syncing" @click="sync(s)"><x-icon name="refresh-cw" :size="14" x-bind:class="syncing && 'animate-spin'" />Sync</button>
+            </div>
+
+            {{-- New events from this calendar arrive in the Inbox; turn off for calendars that are only for looking at. --}}
+            <label class="mx-5 mb-3 flex items-center gap-2.5 text-[13px] text-fg-2">
+                <input type="checkbox" role="switch" class="size-4 accent-[var(--accent)]" x-model="s.send_to_inbox" @change="setInbox(s)">
+                Send new events to my Inbox
+            </label>
+
+            <div x-show="s.error" class="mx-5 mb-3 flex items-start gap-2 rounded-md border border-line bg-raised px-3 py-2 text-[12px] text-fg-2">
+                <x-icon name="triangle-alert" :size="15" class="text-warn mt-0.5" /><p x-text="s.error"></p>
+            </div>
+
+            <div class="flex-1 overflow-y-auto px-3 pb-5">
+                <template x-for="d in days(s)" :key="d.date">
+                    <div>
+                        <h3 class="px-2 pt-3 pb-1.5 text-[12px] font-bold tracking-wider uppercase text-fg-3" x-text="d.date"></h3>
+                        <ul class="flex flex-col">
+                            <template x-for="e in d.items" :key="e.id">
+                                <li class="group flex items-start gap-2 rounded-md px-2 py-2 border-t border-line first:border-t-0 row-hover">
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-[13px] font-semibold" x-text="e.title"></p>
+                                        <p class="text-[12px] text-fg-3 num" x-text="e.time"></p>
+                                    </div>
+                                    {{-- UC27: một sự kiện tối đa một việc (BR25) --}}
+                                    <span x-show="e.task" class="badge shrink-0" title="This event is already a task">Task</span>
+                                    <button type="button" x-show="!e.task" class="btn btn-quiet btn-sm shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" @click="convert(e)" :aria-label="'Convert ' + e.title + ' to a task'">
+                                        <x-icon name="calendar-plus" :size="14" />Convert to task</button>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+                <div x-show="!s.events.length">
+                    <x-empty icon="calendar-x" title="No events to show" text="Earlier events stay in your Schedule. Try syncing again, or check the link in Calendar sources." />
+                </div>
+            </div>
+        </section>
+    </template>
+</aside>

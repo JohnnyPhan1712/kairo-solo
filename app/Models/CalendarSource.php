@@ -21,6 +21,9 @@ class CalendarSource extends Model
         'fields' => ['name', 'color'],
     ];
 
+    // BR25: "Gửi vào Inbox" mặc định bật (có sẵn trên model vừa tạo, không chỉ trong CSDL)
+    protected $attributes = ['send_to_inbox' => true];
+
     protected function casts(): array
     {
         return ['url' => 'encrypted', 'send_to_inbox' => 'boolean', 'last_synced_at' => 'datetime'];

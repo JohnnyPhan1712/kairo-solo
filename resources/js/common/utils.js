@@ -55,6 +55,7 @@ export async function api(method, url, body) {
         body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.message || 'Something went wrong. Check your connection and try again.');
+    // errors: lỗi theo từng ô của ValidationException (422), để form hiện lỗi tại ô
+    if (!res.ok) throw Object.assign(new Error(data.message || 'Something went wrong. Check your connection and try again.'), { errors: data.errors });
     return data;
 }
