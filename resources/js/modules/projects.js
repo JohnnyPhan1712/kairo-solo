@@ -93,6 +93,88 @@ export default function register(Alpine) {
         },
     }));
 
+    // Hộp Share (UC16, BR12, BR32): mở thì tải thành viên, lời mời chờ, invite link; người không phải Chủ dự án chỉ xem
+    // danh sách thành viên. Mỗi email kiểm tra riêng, email sai không chặn email khác.
+    Alpine.data('shareDialog', (id) => ({
+        loaded: false,
+        owner: false,
+        members: [],
+        pending: [],
+        links: { editor: null, viewer: null },
+        text: '',
+        role: 'editor',
+        problems: [],
+        skipped: [],
+        resetting: null,
+        ask: null,
+        base: `/projects/${id}`,
+        get emails() { return this.text.split(/[\s,;]+/).filter(Boolean) },
+        async load() {
+            try {
+                const d = await api('GET', this.base + '/members');
+                Object.assign(this, { owner: d.owner, members: d.members, pending: d.pending, links: { editor: null, viewer: null, ...d.links }, loaded: true });
+            } catch (e) {
+                this.fail(e);
+            }
+        },
+        fail(e) { this.$dispatch('app-toast', { kind: 'error', text: e.message }) },
+        async invite() {
+            try {
+                const r = await api('POST', this.base + '/invitations', { emails: this.emails, role: this.role });
+                this.pending.unshift(...r.invited.map((p) => ({ ...p, fresh: true })));
+                Object.assign(this, { problems: r.invalid, skipped: r.skipped, text: r.invalid.join(' ') });
+                const n = r.invited.length;
+                if (n) this.$dispatch('app-toast', n === 1 ? `Invited ${r.invited[0].email} as ${this.label(this.role)}` : `Invited ${n} people as ${this.label(this.role)}`);
+            } catch (e) {
+                this.fail(e);
+            }
+        },
+        async revoke(p) {
+            try {
+                await api('DELETE', `${this.base}/invitations/${p.id}`);
+                this.pending = this.pending.filter((x) => x.id !== p.id);
+                this.$dispatch('app-toast', `Invitation to ${p.email} revoked. Its link no longer works`);
+            } catch (e) {
+                this.fail(e);
+            }
+        },
+        async setLink(role, action) {
+            try {
+                this.links[role] = (await api('POST', this.base + '/invite-link', { role, action })).url;
+                this.resetting = null;
+                this.$dispatch('app-toast', { on: `${this.label(role)} link is on`, off: `${this.label(role)} link turned off. It no longer works`, reset: `New ${this.label(role)} link created. The old one no longer works` }[action]);
+            } catch (e) {
+                this.fail(e);
+            }
+        },
+        async copy(url, what) {
+            try { await navigator.clipboard.writeText(url) } catch {}
+            this.$dispatch('app-toast', what + ' copied');
+        },
+        async setRole(m, role) {
+            const was = m.role;
+            m.role = role;
+            try {
+                await api('PATCH', `${this.base}/members/${m.id}`, { role });
+                this.$dispatch('app-toast', `${m.name} is now ${role === 'editor' ? 'an Editor' : 'a Viewer'}`);
+            } catch (e) {
+                m.role = was;
+                this.fail(e);
+            }
+        },
+        async remove(m) {
+            try {
+                await api('DELETE', `${this.base}/members/${m.id}`);
+                this.members = this.members.filter((x) => x.id !== m.id);
+                this.ask = null;
+                this.$dispatch('app-toast', `${m.name} removed from the project. Their tasks are unassigned`);
+            } catch (e) {
+                this.fail(e);
+            }
+        },
+        label(role) { return role === 'editor' ? 'Editor' : 'Viewer' },
+    }));
+
     // Đầu trang dự án: Chủ dự án đổi tên tại chỗ (UC15 1a)
     Alpine.data('projectHead', (id, name) => ({
         name,

@@ -7,7 +7,9 @@
 //   PATCH        /projects/{project}/star
 //   Còn làm: /projects/{project}/members, /invitations (UC16, UC39), bình luận (UC18), Messages (UC19)
 
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectMemberController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
@@ -17,4 +19,17 @@ Route::middleware('auth')->group(function () {
     Route::patch('/projects/{project}', [ProjectController::class, 'update']);
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
     Route::patch('/projects/{project}/star', [ProjectController::class, 'star']);
+
+    // Hộp Share (UC16)
+    Route::get('/projects/{project}/members', [ProjectMemberController::class, 'index']);
+    Route::patch('/projects/{project}/members/{user}', [ProjectMemberController::class, 'update']);
+    Route::delete('/projects/{project}/members/{user}', [ProjectMemberController::class, 'destroy']);
+    Route::post('/projects/{project}/invitations', [ProjectMemberController::class, 'store']);
+    Route::delete('/projects/{project}/invitations/{invitation}', [ProjectMemberController::class, 'revoke']);
+    Route::post('/projects/{project}/invite-link', [ProjectMemberController::class, 'link']);
+
+    Route::post('/invitations/{token}', [InvitationController::class, 'join']);
 });
+
+// UC39: khách mở được trang lời mời (Join thì cần đăng nhập)
+Route::get('/invitations/{token}', [InvitationController::class, 'show'])->name('invitations.show');

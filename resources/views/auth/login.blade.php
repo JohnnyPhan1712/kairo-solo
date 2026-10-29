@@ -8,7 +8,7 @@
     <form method="POST" action="{{ route('login') }}" class="mt-8 flex flex-col gap-4 max-w-[360px]">
         @csrf
         <x-field label="Email" for="l-email" :error="$errors->first('email')">
-            <input id="l-email" name="email" class="input" type="email" value="{{ old('email') }}" required autofocus autocomplete="username" @error('email') aria-invalid="true" @enderror>
+            <input id="l-email" name="email" class="input" type="email" value="{{ old('email', request('email')) }}" required autofocus autocomplete="username" @error('email') aria-invalid="true" @enderror>
         </x-field>
         <x-field label="Password" for="l-pass" :error="$errors->first('password')">
             <input id="l-pass" name="password" class="input" type="password" required autocomplete="current-password">

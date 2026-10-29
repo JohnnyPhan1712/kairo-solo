@@ -9,7 +9,7 @@
             <input id="r-name" name="name" class="input" value="{{ old('name') }}" required autofocus autocomplete="name" @error('name') aria-invalid="true" @enderror>
         </x-field>
         <x-field label="Email" for="r-email" :error="$errors->first('email')">
-            <input id="r-email" name="email" class="input" type="email" value="{{ old('email') }}" required autocomplete="username" @error('email') aria-invalid="true" @enderror>
+            <input id="r-email" name="email" class="input" type="email" value="{{ old('email', request('email')) }}" required autocomplete="username" @error('email') aria-invalid="true" @enderror>
         </x-field>
         <x-field label="Password" for="r-pass" hint="At least 8 characters." :error="$errors->first('password')">
             <input id="r-pass" name="password" class="input" type="password" required autocomplete="new-password" @error('password') aria-invalid="true" @enderror>

@@ -1,0 +1,112 @@
+<?php
+
+namespace Tests\Feature\Projects;
+
+use App\Mail\ProjectInvitationMail;
+use App\Models\Project;
+use App\Models\ProjectInvitation;
+use App\Models\ProjectMember;
+use App\Models\Task;
+use App\Models\User;
+use App\Services\ProjectService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Tests\TestCase;
+
+/** Thành viên và lời mời: UC16, UC39 (BR12, BR32). */
+class MembershipTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $owner;
+    private User $editor;
+    private Project $project;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        [$this->owner, $this->editor] = User::factory()->count(2)->create()->all();
+        $this->project = app(ProjectService::class)->create($this->owner, 'Team');
+        $this->project->members()->create(['user_id' => $this->editor->id, 'role' => ProjectMember::EDITOR]);
+    }
+
+    private function url(string $path = ''): string
+    {
+        return "/projects/{$this->project->id}$path";
+    }
+
+    public function test_owner_invites_by_email_each_address_checked_on_its_own(): void
+    {
+        Mail::fake();
+        $this->actingAs($this->owner)->postJson($this->url('/invitations'), [
+            'emails' => ['new@example.edu', 'bad-address', strtoupper($this->editor->email)], 'role' => 'viewer',
+        ])->assertOk()->assertJsonCount(1, 'invited')->assertJson(['invalid' => ['bad-address'], 'skipped' => [strtolower($this->editor->email)]]);
+        Mail::assertSent(ProjectInvitationMail::class, fn ($m) => $m->hasTo('new@example.edu'));
+
+        $this->postJson($this->url('/invitations'), ['emails' => ['new@example.edu'], 'role' => 'editor'])->assertJson(['skipped' => ['new@example.edu']]); // đang chờ
+        $this->getJson($this->url('/members'))->assertJsonPath('pending.0.email', 'new@example.edu')->assertJsonPath('owner', true);
+
+        $this->actingAs($this->editor)->postJson($this->url('/invitations'), ['emails' => ['x@example.edu'], 'role' => 'editor'])->assertForbidden();
+        $this->getJson($this->url('/members'))->assertJsonPath('owner', false)->assertJsonMissingPath('pending.0');
+    }
+
+    public function test_email_invitation_works_once_and_only_for_that_address(): void
+    {
+        Mail::fake();
+        $this->actingAs($this->owner)->postJson($this->url('/invitations'), ['emails' => ['lan@example.edu'], 'role' => 'editor']);
+        $token = ProjectInvitation::where('email', 'lan@example.edu')->value('token');
+        auth()->logout();
+
+        $this->get("/invitations/$token")->assertOk()->assertSee('Sign in to join'); // khách
+        $this->actingAs(User::factory()->create(['email' => 'other@example.edu']))->get("/invitations/$token")->assertSee('This invitation is for another email');
+        $this->post("/invitations/$token")->assertForbidden();
+
+        $lan = User::factory()->create(['email' => 'lan@example.edu']);
+        $this->actingAs($lan)->post("/invitations/$token")->assertRedirect(route('projects.show', $this->project));
+        $this->assertSame(ProjectMember::EDITOR, $this->project->roleOf($lan));
+        $this->actingAs(User::factory()->create(['email' => 'lan2@example.edu']))->get("/invitations/$token")->assertSee('already used');
+
+        $this->travel(8)->days();
+        $this->actingAs($this->owner)->postJson($this->url('/invitations'), ['emails' => ['late@example.edu'], 'role' => 'editor']);
+        $late = ProjectInvitation::where('email', 'late@example.edu')->value('token');
+        $this->travel(8)->days();
+        $this->actingAs(User::factory()->create(['email' => 'late@example.edu']))->get("/invitations/$late")->assertSee('has expired');
+    }
+
+    public function test_invite_link_per_role_can_be_reset_and_turned_off(): void
+    {
+        $this->actingAs($this->owner);
+        $first = $this->postJson($this->url('/invite-link'), ['role' => 'viewer', 'action' => 'on'])->json('url');
+        $this->assertSame($first, $this->postJson($this->url('/invite-link'), ['role' => 'viewer', 'action' => 'on'])->json('url'));
+        $second = $this->postJson($this->url('/invite-link'), ['role' => 'viewer', 'action' => 'reset'])->json('url');
+        $this->assertNotSame($first, $second);
+
+        $joiner = User::factory()->create();
+        $this->actingAs($joiner)->get($first)->assertSee('does not work');
+        $this->post($second)->assertRedirect(); // link dùng nhiều lần
+        $this->assertSame(ProjectMember::VIEWER, $this->project->roleOf($joiner));
+        $this->get($second)->assertRedirect(route('projects.show', $this->project)); // đã là thành viên
+
+        $this->actingAs($this->owner)->postJson($this->url('/invite-link'), ['role' => 'viewer', 'action' => 'off'])->assertJson(['url' => null]);
+        $this->actingAs(User::factory()->create())->get($second)->assertSee('does not work');
+    }
+
+    public function test_removing_a_member_unassigns_their_tasks_and_keeps_one_owner(): void
+    {
+        $task = Task::create(['project_id' => $this->project->id, 'creator_id' => $this->owner->id, 'assignee_id' => $this->editor->id, 'title' => 'P', 'status' => Task::INBOX]);
+        $this->editor->timeBlocks()->createMany([
+            ['task_id' => $task->id, 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHour()],
+            ['task_id' => $task->id, 'start_at' => now()->subDay(), 'end_at' => now()->subDay()->addHour()],
+        ]);
+
+        $this->actingAs($this->owner)->patchJson($this->url("/members/{$this->owner->id}"), ['role' => 'viewer'])->assertJsonValidationErrors('role');
+        $this->deleteJson($this->url("/members/{$this->owner->id}"))->assertJsonValidationErrors('member');
+        $this->patchJson($this->url("/members/{$this->editor->id}"), ['role' => 'viewer'])->assertNoContent();
+
+        $this->deleteJson($this->url("/members/{$this->editor->id}"))->assertOk();
+        $this->assertNull($this->project->roleOf($this->editor));
+        $this->assertSame([null, Task::TODO], [$task->fresh()->assignee_id, $task->fresh()->status]); // kể cả Pending (BR12)
+        $this->assertCount(1, $task->timeBlocks()->get()); // khối đã qua giữ lại
+        $this->actingAs($this->editor)->get($this->url())->assertForbidden(); // mất quyền ngay
+    }
+}

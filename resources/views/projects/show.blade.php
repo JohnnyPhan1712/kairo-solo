@@ -1,5 +1,5 @@
 {{-- Trang dự án (UC11 ở dự án, FR10). Chép từ mockup/_project-page và _project-head; dùng lại thẳng mockup/_task-view.
-     Share (UC16) và Activity (UC42) chưa nối API nên chưa hiện. --}}
+     Activity (UC42) chưa nối API nên chưa hiện. --}}
 <x-app-shell :title="$project->name" active="projects">
     <script>window.taskState = @js($state);</script>
     <div class="h-full flex flex-col" x-data="taskView({ mode: 'project', code: '{{ $project->id }}' })">
@@ -20,8 +20,12 @@
                         @if ($project->archived_at)<span class="badge"><x-icon name="lock" :size="11" />Archived · read-only</span>@endif
                     </h1>
                 </div>
-                <div class="flex -space-x-1.5" aria-label="Members">
-                    @foreach ($members as $m)<x-avatar :name="$m->name" :size="26" class="ring-2 ring-bg" />@endforeach
+                <div class="flex items-center gap-2" x-data="{ share: false }" @keydown.escape.window="share = false">
+                    <div class="flex -space-x-1.5" aria-label="Members">
+                        @foreach ($members as $m)<x-avatar :name="$m->name" :size="26" class="ring-2 ring-bg" />@endforeach
+                    </div>
+                    <button type="button" class="btn btn-primary" @click="share = true"><x-icon name="user-plus" :size="16" />Share</button>
+                    @include('projects.partials.share', ['project' => $project])
                 </div>
             </div>
         </div>
