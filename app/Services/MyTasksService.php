@@ -21,7 +21,7 @@ class MyTasksService
     const ICONS = ['list' => 'list', 'board' => 'columns-3', 'timeline' => 'chart-gantt', 'calendar' => 'calendar', 'page' => 'file-text',
         'documents' => 'paperclip', 'dashboard' => 'layout-dashboard', 'messages' => 'message-square'];
 
-    public function __construct(private TaskService $tasks) {}
+    public function __construct(private TaskService $tasks, private CommentService $comments) {}
 
     /** My tasks, hoặc trang của một dự án ($project: mọi việc cấp trên của dự án, kể cả Pending, FR10). */
     public function state(User $user, ?Project $project = null): array
@@ -63,7 +63,7 @@ class MyTasksService
                 ->map(fn ($f) => $this->field($f)),
             'library' => MockData::fieldLibrary(), // FR16: thư viện field cố định (Course, Task type, Labels)
             'pages' => [],
-            'messages' => [],
+            'messages' => $project ? $this->comments->messages($project) : [],
             'myFiles' => [],
             'history' => (object) [],
             'views' => $project

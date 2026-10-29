@@ -33,7 +33,7 @@
                             <span class="ml-auto flex items-center gap-2">
                                 <button type="button" x-show="ask !== m.id" class="btn btn-quiet btn-icon btn-sm" @click="ask = m.id" :aria-label="'Delete message ' + m.title" title="Delete message"><x-icon name="trash-2" :size="14" /></button>
                                 <span x-show="ask === m.id" class="flex items-center gap-2 text-fg-2">Delete it and its replies?
-                                    <x-btn variant="danger" size="sm" @click="st.removeMessage(m); ask = null; $dispatch('app-toast', 'Message deleted')">Delete</x-btn><x-btn size="sm" @click="ask = null">Cancel</x-btn></span>
+                                    <x-btn variant="danger" size="sm" @click="ask = null; $dispatch('app-toast', { text: 'Message deleted', undo: st.removeMessage(m), done: 'Message restored' })">Delete</x-btn><x-btn size="sm" @click="ask = null">Cancel</x-btn></span>
                             </span>
                         </template>
                     </header>
@@ -44,7 +44,7 @@
                             <p class="mt-3 whitespace-pre-wrap break-words text-[14px] text-fg-2"><template x-for="(p, i) in st.textParts(m.body, code)" :key="i"><span><template x-if="p.href"><a :href="p.href" target="_blank" rel="noopener noreferrer" class="text-accent-text underline underline-offset-2" x-text="p.text"></a></template><template x-if="!p.href"><span :class="p.at && 'font-semibold text-accent-text'" x-text="p.text"></span></template></span></template></p>
                         </div>
                         <div class="border-t border-line pt-4">
-                            <x-comment-thread list="m.replies" code="code" label="Reply" placeholder="Reply or @mention a teammate" />
+                            <x-comment-thread list="m.replies" code="code" url="'/messages/' + m.id + '/comments'" label="Reply" placeholder="Reply or @mention a teammate" />
                         </div>
                     </div>
                 </article>

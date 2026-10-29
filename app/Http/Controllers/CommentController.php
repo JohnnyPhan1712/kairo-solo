@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Comment;
+use App\Models\Message;
 use App\Models\Task;
 use App\Services\CommentService;
 use Illuminate\Http\Request;
 
 /**
- * Module Dự án, bình luận, Messages (UC15–UC19). Phụ trách: Chiến. Bình luận của việc dự án (UC18, BR15).
+ * Module Dự án, bình luận, Messages (UC15–UC19). Phụ trách: Chiến. Bình luận của việc dự án (UC18) và trả lời message
+ * (UC19), BR15.
  */
 class CommentController extends Controller
 {
@@ -27,6 +29,15 @@ class CommentController extends Controller
         $data = $this->validated($request);
 
         return response()->json($this->comments->present($this->comments->add($task, $request->user(), $data['body'], $data['mentions'] ?? [])), 201);
+    }
+
+    /** UC19 1a: trả lời message là một bình luận của message (một cấp, BR15). */
+    public function reply(Request $request, Message $message)
+    {
+        $this->authorize('reply', $message);
+        $data = $this->validated($request);
+
+        return response()->json($this->comments->present($this->comments->add($message, $request->user(), $data['body'], $data['mentions'] ?? [])), 201);
     }
 
     public function update(Request $request, Comment $comment)

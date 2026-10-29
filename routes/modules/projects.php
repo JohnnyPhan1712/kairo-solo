@@ -6,10 +6,11 @@
 //   GET, PATCH, DELETE  /projects/{project}?view={view}
 //   PATCH        /projects/{project}/star
 //   GET, POST    /tasks/{task}/comments; PATCH, DELETE /comments/{comment} (UC18)
-//   Còn làm: Messages (UC19)
+//   GET, POST    /projects/{project}/messages; DELETE /messages/{message}; POST /messages/{message}/comments (UC19)
 
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMemberController;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/tasks/{task}/comments', [CommentController::class, 'store']);
     Route::patch('/comments/{comment}', [CommentController::class, 'update']);
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy']);
+
+    // Tab Messages (UC19)
+    Route::get('/projects/{project}/messages', [MessageController::class, 'index']);
+    Route::post('/projects/{project}/messages', [MessageController::class, 'store']);
+    Route::delete('/messages/{message}', [MessageController::class, 'destroy']);
+    Route::post('/messages/{message}/comments', [CommentController::class, 'reply']);
 });
 
 // UC39: khách mở được trang lời mời (Join thì cần đăng nhập)

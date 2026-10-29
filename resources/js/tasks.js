@@ -404,6 +404,7 @@ export default function register(Alpine) {
             const [t, text] = [title.trim(), body.trim()];
             if (!t || !text) return null;
             this.messages.unshift({ id: 'm' + ++this.seq, project: code, by: this.me, at: stamp(this.now), title: t, body: text, mentions: this.mentionsIn(text, code), replies: [] });
+            window.taskSync?.addMessage(this.messages, this.messages[0]); // the real app: POST /projects/{project}/messages
             return this.messages[0];
         },
         // A project's messages, the one with the latest post (the message or a reply) first, like Asana's.
@@ -411,9 +412,12 @@ export default function register(Alpine) {
             const last = (m) => (m.replies.length ? m.replies[m.replies.length - 1].at : m.at);
             return this.messages.filter((m) => m.project === code).sort((a, b) => last(b).localeCompare(last(a)));
         },
-        // Its replies go with it.
+        // Its replies go with it. Returns the Undo (the real app: DELETE /messages/{id}, then POST /undo/{batch}).
         removeMessage(m) {
-            this.messages = this.messages.filter((x) => x.id !== m.id);
+            const at = this.messages.indexOf(m);
+            this.messages.splice(at, 1);
+            const back = () => this.messages.splice(at, 0, m);
+            return window.taskSync ? window.taskSync.remove(m, back, `/messages/${m.id}`) : back;
         },
 
         // due is '' | 'YYYY-MM-DD' | 'YYYY-MM-DDTHH:MM'; a date without a time counts until the end of that day.

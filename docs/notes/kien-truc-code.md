@@ -1,6 +1,6 @@
 # Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
 
-Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (75/75 đạt lúc viết)
+Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (80/80 đạt lúc viết)
 
 ## 1. Cách trang thật dùng lại mockup
 
@@ -12,7 +12,7 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
   - Người được nhận diện bằng **nhãn** (`state.people`: id → tên, trùng tên thì thêm email). Field gửi xuống với **id dạng chuỗi**. Id tạm (`seq` 5000+, `s5001`, `f5001`) đổi sang id thật sau khi tạo (`remap`).
 - Trang khác (Inbox, Projects, Share, Profile, đăng nhập...) là Blade riêng trong `resources/views/<module>/`, chép từ mockup, logic Alpine trong `modules/<module>.js`.
 - Bình luận không nằm trong `toStore` (nạp riêng khi mở panel), nên lấy lại việc từ máy chủ không xóa bình luận đang hiện. `detail-panel` dựng một khối cho **mỗi** việc: hiệu ứng nào chỉ dành cho việc đang mở phải kiểm `panel === t.id`.
-- Panel Activity (`mockup/_activity`) và một số tab (Documents, Dashboard, Messages) vẫn dữ liệu giả hoặc rỗng; nút Activity chưa hiện ở trang dự án.
+- Panel Activity (`mockup/_activity`) và một số tab (Documents, Dashboard) vẫn dữ liệu giả hoặc rỗng; nút Activity chưa hiện ở trang dự án.
 
 ## 2. Quy ước bắt buộc
 
@@ -33,7 +33,7 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
 | Việc + Inbox | `TaskService`, `TaskPolicy`, `TaskRequest`, `TaskController`, `TaskDependencyController`, `InboxController` | `tasks/inbox`, `tasks/partials/inbox-count`, `modules/tasks.js` | `Tasks/TaskTest` |
 | My tasks, tab, field | `MyTasksService`, `MyTasksController`, `ViewController` (`PUT /views`), `FieldService`, `FieldController`, `FieldPolicy` | `organize/my-tasks`, `modules/organize.js`, móc trong `tasks.js` | `Organize/MyTasksTest`, `Organize/FieldTest` |
 | Dự án | `ProjectService`, `ProjectPolicy`, `ProjectController`, `MembershipService`, `ProjectMemberController`, `InvitationController`, `Mail/ProjectInvitationMail` | `projects/index`, `projects/show`, `projects/partials/share`, `projects/partials/starred`, `invitations/show`, `modules/projects.js` | `Projects/ProjectTest`, `Projects/MembershipTest` |
-| Bình luận | `CommentService` (nhận Task hoặc Message), `CommentPolicy`, `CommentController`, route trong `routes/modules/projects.php` | `components/comment-thread` (prop `url`), tab Comments của `detail-panel` (`x-effect` nạp khi mở việc), `taskSync.comments/addComment/editComment/remove` trong `modules/organize.js` | `Projects/CommentTest` |
+| Bình luận, Messages | `CommentService` (bình luận, message, trả lời), `CommentPolicy`, `MessagePolicy`, `CommentController` (kể cả `reply`), `MessageController`, route trong `routes/modules/projects.php`; `MyTasksService::state` gửi kèm `messages` của dự án | `components/comment-thread` (prop `url`), tab Comments của `detail-panel` (`x-effect` nạp khi mở việc), `mockup/_messages`, `taskSync.comments/addComment/editComment/addMessage/remove` trong `modules/organize.js` | `Projects/CommentTest`, `Projects/MessageTest` |
 | Lập kế hoạch | chưa làm: `/schedule` là khung tạm (`planner/schedule`) | | |
 
 ## 4. Kiểm tra

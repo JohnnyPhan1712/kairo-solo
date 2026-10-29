@@ -46,6 +46,12 @@ export default function register(Alpine) {
         mentions: j.mentions.map((id) => state.people[id]).filter(Boolean),
     });
     const commentBody = (c) => ({ body: c.body, mentions: c.mentions.map((n) => idOf[n]).filter(Boolean) });
+    // Message của tab Messages (UC19) ở dạng store: { id, project, by, at, title, body, mentions, replies }
+    const toMessage = (j) => ({
+        id: j.id, project: String(j.project_id), by: label(j.author), at: local(j.created_at), title: j.title, body: j.body,
+        mentions: j.mentions.map((id) => state.people[id]).filter(Boolean), replies: j.replies.map(toComment),
+    });
+    state.messages = state.messages.map(toMessage);
 
     // Những gì đồng bộ về máy chủ; so chuỗi JSON để biết việc đã đổi
     const shape = (t) => ({
@@ -234,6 +240,12 @@ export default function register(Alpine) {
         addComment(list, c, url) {
             api('POST', url, commentBody(c)).then((j) => Object.assign(c, toComment(j)), (e) => {
                 list.splice(list.indexOf(c), 1);
+                fail(e);
+            });
+        },
+        addMessage(list, m) {
+            api('POST', `/projects/${m.project}/messages`, { title: m.title, ...commentBody(m) }).then((j) => Object.assign(m, toMessage(j)), (e) => {
+                list.splice(list.indexOf(m), 1);
                 fail(e);
             });
         },
