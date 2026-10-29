@@ -4,6 +4,7 @@ Cập nhật lần cuối: 2026-10-29 (cuối phiên)
 
 ## Đang ở đâu
 - Giai đoạn 1–3 xong (tài liệu, thiết kế, mockup 19 màn đã duyệt). **Đang ở giai đoạn 4 (code).**
+- Bộ nhớ dùng chung Claude Code và Antigravity: quy tắc ở `AGENTS.md`, `CLAUDE.md` chỉ là cầu nối (2026-10-29). Lần đầu mở bằng Antigravity: hỏi thử quy tắc dự án để chắc nó đã nạp `AGENTS.md`.
 - **Trước khi code tiếp: đọc `docs/notes/kien-truc-code.md`** (cách trang thật dùng lại mockup, quy ước audit/hạn/API, bản đồ file, cách kiểm tra, lỗi đã gặp).
 - Đã xong ở giai đoạn 4 (mỗi bước một commit, 97/97 test đạt):
   1. Tầng dữ liệu: migration 19 bảng theo `erd.dbml` (CHECK, cột sinh `owner_flag`), model, seeder 4 tài khoản demo
