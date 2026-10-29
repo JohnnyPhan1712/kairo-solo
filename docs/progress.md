@@ -5,7 +5,7 @@ Cập nhật lần cuối: 2026-10-29
 ## Đang ở đâu
 - Giai đoạn 1–3 xong (tài liệu, thiết kế, mockup 19 màn đã duyệt). **Đang ở giai đoạn 4 (code).**
 - **Trước khi code tiếp: đọc `docs/notes/kien-truc-code.md`** (cách trang thật dùng lại mockup, quy ước audit/hạn/API, bản đồ file, cách kiểm tra, lỗi đã gặp).
-- Đã xong ở giai đoạn 4 (mỗi bước một commit, 95/95 test đạt):
+- Đã xong ở giai đoạn 4 (mỗi bước một commit, 97/97 test đạt):
   1. Tầng dữ liệu: migration 19 bảng theo `erd.dbml` (CHECK, cột sinh `owner_flag`), model, seeder 4 tài khoản demo
   2. Audit trail phía máy chủ + kiểm tra đối nghịch: ghi nhật ký, gộp 5 phút, lô, Undo, Restore value, History, Activity (JSON), Trash (JSON), dọn Trash 30 ngày
   3. Tài khoản UC01–UC03 (BR31): đăng nhập, đăng ký, quên mật khẩu, Profile
@@ -21,9 +21,10 @@ Cập nhật lần cuối: 2026-10-29
   13. Nguồn lịch `.ics` UC25–UC27: `IcsSyncService` (tải an toàn NFR04, sabre/vobject, đồng bộ trong giao dịch, việc Inbox BR25, Convert to task), trang Settings → Calendar sources, ngăn Lịch có Convert to task, nút Sync trên thanh trên, lệnh `calendars:sync` mỗi 15 phút
   14. Schedule UC22–UC24: trang `/schedule` dùng lại `mockup/_planner` + `planner.js` (FullCalendar) với dữ liệu `PlannerService::schedule`, khối giờ lưu qua `/time-blocks` (tạo, dời, đổi độ dài, xóa, ô trống đầu tiên, khối lỡ), Convert to task từ khối bận, thanh đang làm trên thanh trên
   15. Hướng dẫn lần đầu UC36: `/onboarding` (giờ làm việc, link `.ics` qua `/calendar-sources`, xếp việc đầu tiên bằng `PlannerService::firstFree`), người mới được chuyển tới từ Schedule và sau khi vào dự án qua lời mời (UC39 5a), mục Getting started ở menu tài khoản
+  16. Xuất lịch UC29 (phần Calendar export), UC30: `/settings/calendar-export` (chép, tạo lại link), `GET /calendar/{token}.ics` ngoài nhóm `web` (không session, cookie), `IcsExportService` dựng bằng sabre/vobject theo BR27
 
 ## Việc tiếp theo (theo thứ tự; effort đề xuất `high`; ponytail `full`, thiết kế là bắt buộc)
-1. Module lõi còn lại theo `notes/ke-hoach-tong-the.md` giai đoạn 4: xuất `.ics` (UC29–UC30) → Documents + Page → Timeline, Dashboard, Contribution → thông báo → Import/Export CSV → Email-to-Task → admin
+1. Module lõi còn lại theo `notes/ke-hoach-tong-the.md` giai đoạn 4: Documents + Page → Timeline, Dashboard, Contribution → thông báo → Import/Export CSV → Email-to-Task → admin
 2. Sau mỗi nhóm UC: chạy test, đối chiếu `notes/dac-ta-use-case.md`, `/ponytail-review`. Xong giai đoạn 4: agent `kairo-code-reviewer`
 
 ## Tồn đọng
@@ -37,6 +38,7 @@ Cập nhật lần cuối: 2026-10-29
 - [ ] Máy dev: PHP chưa có bộ chứng chỉ gốc (`curl.cainfo` trong `php.ini`) nên mọi link `.ics` https báo "could not connect"; cần đặt `curl.cainfo` trỏ tới `cacert.pem` (hoặc dùng SMTP/hosting thật) để thử với lịch thật
 - [ ] Nguồn lịch: chỉ IPv4 khi tải (`gethostbynamel`); đồng bộ chạy tuần tự trong lệnh, chưa qua hàng đợi
 - [ ] Hướng dẫn lần đầu: bước 1 chỉ tính là xong khi đã qua hướng dẫn một lần (tài khoản mới luôn có giờ mặc định), xem `decision.md`
+- [ ] Trang Inbox address (nửa còn lại của UC29) làm cùng Email-to-Task UC28 (cần tên miền nhận thư); link xuất lịch dựng từ `APP_URL` nên Google Calendar chỉ tải được khi app chạy ở địa chỉ công khai
 - [ ] Schedule: nạp sẵn khối giờ 30 ngày trước đến 90 ngày sau (xem xa hơn thì trống); thanh đang làm chỉ có ở trang có store `tasks` (Schedule, My tasks, dự án, Trash); Waiting dựng lúc tải trang (việc mới thêm ở trang khác cần tải lại); hạn Moodle lúc 00:00 làm lưới mở rộng cả ngày
 - [ ] Trang verify-email, confirm-password của Breeze còn giao diện cũ (không nằm trong luồng)
 - [ ] Chương 3 còn mô tả cũ (`ViewController` đổi icon/nhân bản, Schedule tháng, `DigestService`) → viết lại chương 3 theo `notes/kien-truc-code.md`
@@ -50,6 +52,6 @@ Cập nhật lần cuối: 2026-10-29
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; chi tiết nằm ở git log và decision.md -->
-- 2026-10-29: giai đoạn 4 bước 1 → 3m (3g: bình luận UC18, 3h: Messages UC19, 3i: Activity UC42, 3j: Trash UC43, 3k: nguồn lịch UC25–UC27, 3l: Schedule UC22–UC24, 3m: hướng dẫn lần đầu UC36) (xem "Đang ở đâu"); quyết định kỹ thuật ghi ở `decision.md` các dòng 2026-10-29
+- 2026-10-29: giai đoạn 4 bước 1 → 3n (3g: bình luận UC18, 3h: Messages UC19, 3i: Activity UC42, 3j: Trash UC43, 3k: nguồn lịch UC25–UC27, 3l: Schedule UC22–UC24, 3m: hướng dẫn lần đầu UC36, 3n: xuất lịch UC29–UC30) (xem "Đang ở đâu"); quyết định kỹ thuật ghi ở `decision.md` các dòng 2026-10-29
 - 2026-10-29: chốt ponytail `full` cho giai đoạn 4; test chuyển sang MySQL `kairo_solo_test`
 - 2026-10-28/29: xong giai đoạn 3 (mockup 19 màn, rà soát thiết kế 37 lỗi, đối chiếu sequence)

@@ -1,6 +1,6 @@
 # Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
 
-Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (95/95 đạt lúc viết)
+Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisan test` (97/97 đạt lúc viết)
 
 ## 1. Cách trang thật dùng lại mockup
 
@@ -36,6 +36,7 @@ Cập nhật: 2026-10-29 · Commit cuối: xem `git log -1` · Test: `php artisa
 | My tasks, tab, field | `MyTasksService`, `MyTasksController`, `ViewController` (`PUT /views`), `FieldService`, `FieldController`, `FieldPolicy` | `organize/my-tasks`, `modules/organize.js`, móc trong `tasks.js` | `Organize/MyTasksTest`, `Organize/FieldTest` |
 | Dự án | `ProjectService`, `ProjectPolicy`, `ProjectController`, `MembershipService`, `ProjectMemberController`, `InvitationController`, `Mail/ProjectInvitationMail` | `projects/index`, `projects/show`, `projects/partials/share`, `projects/partials/starred`, `invitations/show`, `modules/projects.js` | `Projects/ProjectTest`, `Projects/MembershipTest` |
 | Bình luận, Messages | `CommentService` (bình luận, message, trả lời), `CommentPolicy`, `MessagePolicy`, `CommentController` (kể cả `reply`), `MessageController`, route trong `routes/modules/projects.php`; `MyTasksService::state` gửi kèm `messages` của dự án | `components/comment-thread` (prop `url`), tab Comments của `detail-panel` (`x-effect` nạp khi mở việc), `mockup/_messages`, `taskSync.comments/addComment/editComment/addMessage/remove` trong `modules/organize.js` | `Projects/CommentTest`, `Projects/MessageTest` |
+| Xuất lịch | `IcsExportService`, `CalendarExportController`, `routes/modules/email.php` (route `.ics` gỡ nhóm `web`) | `email/calendar-export` | `Email/CalendarExportTest` |
 | Nguồn lịch | `IcsSyncService` (fetch, parse, sync, convert), `CalendarSourceController`, `CalendarEventController`, `CalendarSourcePolicy`, `routes/modules/calendars.php`, lệnh `calendars:sync` (`routes/console.php`) | `calendars/sources`, `calendars/partials/drawer`, `calendars/partials/top-bar`, `modules/calendars.js` | `Calendars/CalendarSourceTest` |
 | Lập kế hoạch | `PlannerService` (dữ liệu lưới, luật khối giờ BR17–BR19), `PlannerController`, `TimeBlockController`, `TimeBlockPolicy`, `routes/modules/planner.php` | `planner/schedule` (dùng lại `mockup/_planner`), `planner.js` của mockup nhận `sync`, `modules/planner.js` (tải FullCalendar động, `window.plannerSync`), `planner/partials/now-bar` | `Planner/ScheduleTest` |
 
