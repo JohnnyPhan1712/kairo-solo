@@ -44,7 +44,8 @@ Cập nhật lần cuối: 2026-10-30 (cuối phiên)
 - [ ] Trang Inbox address (nửa còn lại của UC29) làm cùng Email-to-Task UC28 (cần tên miền nhận thư); link xuất lịch dựng từ `APP_URL` nên Google Calendar chỉ tải được khi app chạy ở địa chỉ công khai
 - [ ] Schedule: nạp sẵn khối giờ 30 ngày trước đến 90 ngày sau (xem xa hơn thì trống); thanh đang làm chỉ có ở trang có store `tasks` (Schedule, My tasks, dự án, Trash); Waiting dựng lúc tải trang (việc mới thêm ở trang khác cần tải lại); hạn Moodle lúc 00:00 làm lưới mở rộng cả ngày
 - [ ] Trang verify-email, confirm-password của Breeze còn giao diện cũ (không nằm trong luồng)
-- [ ] Chương 3 còn mô tả cũ (`ViewController` đổi icon/nhân bản, Schedule tháng, `DigestService`) → viết lại chương 3 theo `notes/kien-truc-code.md`
+- [x] Chương 3 đã đồng bộ lại theo kiến trúc code giai đoạn 4 (`notes/kien-truc-code.md`): thay `ViewController` đổi icon/nhân bản bằng `PUT /views`, bỏ Schedule tháng (dồn cho tab Calendar), tinh gọn hệ thống thông báo, bổ sung cơ chế tái sử dụng view mockup qua store `tasks` và trụ cột Audit Trail
+<!-- Đã hoàn thành ngày 2026-10-30 -->
 - [ ] Word chưa sửa: chương 2 `.md` đã bỏ Hình 2.5, 2.7 và đánh lại số hình, Hình 2.2 (ERD) để trống → giai đoạn 7
 - [ ] Các file `.md` phần đầu và chương 4–6 mới là khung (`[...]`)
 
@@ -55,6 +56,7 @@ Cập nhật lần cuối: 2026-10-30 (cuối phiên)
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; chi tiết nằm ở git log và decision.md -->
+- 2026-10-30: hoàn thành viết lại và đồng bộ Chương 3 báo cáo (`docs/reports/09_chuong_3_cai_dat.md`) theo đúng kiến trúc code giai đoạn 4 (`docs/notes/kien-truc-code.md`), khớp quyết định `PUT /views`, Schedule Ngày/Tuần, tinh gọn thông báo và kiến trúc Audit Trail
 - 2026-10-30 (phiên đêm): chỉnh vị trí nút Trash lên thanh tìm kiếm + bỏ hẳn `/onboarding` (UC36); hoàn thành module Tài liệu, tệp đính kèm & Page (UC20, UC21, UC41; BR16, BR38, BR41) và cụm Timeline, Dashboard & Đóng góp thành viên (UC08, UC11, UC33, UC44; BR06–BR08, BR30, BR34, BR39); 105/105 test đạt (693 assertions)
 - 2026-10-29 (phiên chiều tối): UC18, UC19, UC42, UC43, UC25–UC27, UC22–UC24, UC36, UC29–UC30; hai lượt ponytail-review đã áp dụng; lịch Moodle thật của người dùng đã đồng bộ được trên máy dev (đã đặt `curl.cainfo`)
 - 2026-10-29: giai đoạn 4 bước 1 → 3n (3g: bình luận UC18, 3h: Messages UC19, 3i: Activity UC42, 3j: Trash UC43, 3k: nguồn lịch UC25–UC27, 3l: Schedule UC22–UC24, 3m: hướng dẫn lần đầu UC36, 3n: xuất lịch UC29–UC30) (xem "Đang ở đâu"); quyết định kỹ thuật ghi ở `decision.md` các dòng 2026-10-29

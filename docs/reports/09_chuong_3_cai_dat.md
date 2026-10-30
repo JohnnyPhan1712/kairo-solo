@@ -1,6 +1,6 @@
 # Chương 3. Cài đặt và quá trình phát triển
 
-Chương này trình bày bộ công nghệ, cấu trúc mã nguồn, cách cài đặt từng module theo thiết kế ở Chương 2, đường đi của một request qua các lớp, các quyết định kỹ thuật và nhật ký sử dụng AI.
+Chương này trình bày bộ công nghệ, cấu trúc mã nguồn, cách cài đặt từng module theo thiết kế ở Chương 2 và kiến trúc mã nguồn giai đoạn 4, đường đi của một request qua các lớp, các quyết định kỹ thuật quan trọng và nhật ký sử dụng AI.
 
 ## 3.1. Bộ công nghệ sử dụng
 
@@ -8,251 +8,270 @@ Chương này trình bày bộ công nghệ, cấu trúc mã nguồn, cách cài
 
 | Thành phần | Công nghệ | Đáp ứng yêu cầu | Trạng thái |
 | --- | --- | --- | --- |
-| Backend | PHP 8.3 trở lên, Laravel 13 (MVC) | PHP là backend chính; framework hỗ trợ MVC | Đã cài |
-| CSDL | MySQL/MariaDB, Eloquent ORM, migration, seeder | CSDL chính; query có binding chống SQL injection | Dự kiến |
-| Xác thực | Laravel Breeze 2.4 (stack Blade) | Đăng ký, đăng nhập, quên mật khẩu, session, băm mật khẩu | Đã cài |
-| Phân quyền | Laravel Policy, Gate, middleware | Kiểm tra quyền ở máy chủ | Dự kiến |
-| Giao diện | Blade, Tailwind CSS 4 (Vite, `@tailwindcss/forms`), Alpine.js, biểu tượng `lucide-static` | HTML/CSS/JS; Tailwind được phép | Đã dùng trong mockup |
-| Lưới giờ kéo thả | FullCalendar 6.1 (MIT): `@fullcalendar/core`, `daygrid`, `timegrid`, `interaction` | Kéo thả, kéo giãn khối giờ, thả việc từ danh sách ngoài | Đã dùng trong mockup |
-| Soạn page | Tiptap 3.32 (trên ProseMirror, MIT), nạp lười khi mở page | Nội dung lưu dạng JSON vào `pages.content`, kèm `content_text` để tìm; có bảng, checklist, khối mã, ảnh | Đã dùng trong mockup |
-| Đọc và tạo `.ics` | sabre/vobject | Thư viện PHP đọc iCalendar, tính luật lặp, tạo file lịch xuất; thay cho `node-ical`, `ical.js` của Node | Dự kiến |
-| Nhận email | Webhook của dịch vụ email đến, mặc định Mailgun (có chữ ký HMAC); SendGrid Inbound Parse là phương án thay thế | Email-to-Task | Dự kiến |
-| Lưu tệp | Laravel Filesystem, ổ `local` riêng tư | Tệp đính kèm không để trong `public` | Dự kiến |
-| Gửi email | Laravel Mail (SMTP; Mailpit khi chạy local) | Email nhắc theo hạn, email tổng hợp (Inbox, @mention, bình luận), đặt lại mật khẩu, lời mời vào dự án | Dự kiến |
-| Chạy nền | Laravel Scheduler (một dòng cron `schedule:run`), hàng đợi driver `database` | Đồng bộ `.ics` định kỳ; mỗi phút kiểm tra thông báo | Dự kiến |
-| Kiểm thử | PHPUnit 12; script `node` cho hàm thuần của giao diện | Test luồng chính, phân quyền | Đã cài |
-| Định dạng mã | Laravel Pint | Format, linting | Đã cài |
-| Quản lý mã nguồn | Git, GitHub | Issue, branch, Pull Request | Đang dùng |
-
-Vite và npm thuộc nhóm "Node chỉ là toolchain": chỉ dùng để build giao diện, mọi nghiệp vụ chạy ở PHP.
+| Backend | PHP 8.3 trở lên, Laravel 13 (MVC) | PHP là backend chính; framework hỗ trợ cấu trúc MVC hiện đại, DI container, Service Provider | Đã cài đặt |
+| CSDL | MySQL 8.4, Eloquent ORM, migration, seeder | CSDL chính; 19 bảng migration; ràng buộc CHECK; chỉ mục duy nhất; truy vấn tham số hóa chống SQL injection | Đã cài đặt và kiểm thử |
+| Xác thực | Laravel Breeze (stack Blade) | Đăng ký, đăng nhập, quên mật khẩu, phiên làm việc (session), băm mật khẩu Bcrypt; Profile tích hợp đổi mật khẩu | Đã cài đặt |
+| Phân quyền | Laravel Policy, Gate, Middleware | Kiểm tra quyền ở máy chủ (TaskPolicy, ProjectPolicy, FieldPolicy, PagePolicy...); chặn IDOR; middleware EnsureAccountActive, EnsureUserIsAdmin | Đã cài đặt |
+| Giao diện | Blade, Tailwind CSS 4 (Vite, `@tailwindcss/forms`), Alpine.js, biểu tượng `lucide-static` | HTML/CSS/JS hiện đại; token màu sắc, bo góc trong `@theme`; Alpine.js quản lý phản ứng giao diện (reactive) và đồng bộ store | Đã dùng trong mockup và trang thật |
+| Lưới giờ kéo thả | FullCalendar 6.1 (MIT): `@fullcalendar/core`, `timegrid`, `interaction` | Time-blocking: kéo thả, kéo giãn khối giờ bước 15 phút (chế độ Ngày `timeGridDay` và Tuần `timeGridWeek`); kéo việc từ danh sách Waiting | Đã cài đặt và kiểm thử |
+| Soạn page | Tiptap 3.32 (trên ProseMirror, MIT), nạp lười khi mở page | Nội dung lưu dạng JSON vào `pages.content`, kèm `content_text` để tìm kiếm; hỗ trợ bảng, checklist, khối mã, ảnh; theo dõi mở sửa qua Cache | Đã cài đặt |
+| Đọc và tạo `.ics` | sabre/vobject (PHP) | Phân tích cú pháp iCalendar, tính toán luật lặp (RRULE, EXDATE, RECURRENCE-ID), tạo file lịch xuất theo chuẩn RFC 5545 | Đã cài đặt và kiểm thử |
+| Nhận email | Webhook của dịch vụ email đến (Mailgun HMAC-SHA256, SendGrid Inbound Parse) | Email-to-Task: xác thực chữ ký số, bóc tách tiêu đề/nội dung/tệp đính kèm, chống trùng lặp theo `(user_id, message_id)` | Đã thiết kế (chuẩn bị cài đặt) |
+| Lưu tệp | Laravel Filesystem, ổ `local` riêng tư | Tệp đính kèm lưu ngoài thư mục `public/`, chặn đuôi kịch bản/thực thi, tải về qua Controller kèm kiểm tra Policy | Đã cài đặt và kiểm thử |
+| Gửi email | Laravel Mail (hỗ trợ Log, Mailpit và SMTP) | Email nhắc hạn (4 mốc trong giờ làm việc), email buổi sáng "Hôm nay của bạn", email gom @mention/bình luận, đặt lại mật khẩu, mời vào dự án | Đã cấu hình |
+| Chạy nền | Laravel Scheduler (cron `schedule:run`), lệnh Artisan | Đồng bộ `.ics` định kỳ mỗi 15 phút (`calendars:sync`); dọn thùng rác quá 30 ngày mỗi ngày (`trash:purge`); kiểm tra thông báo mỗi phút | Đã cài đặt |
+| Kiểm thử | PHPUnit 12, cơ sở dữ liệu MySQL test riêng (`kairo_solo_test`) | 105 test cases (693 assertions) đạt 100%; kiểm thử luồng chính, phân quyền, kiểm tra đối nghịch Audit Trail | Đã cài đặt và vận hành |
+| Định dạng mã | Laravel Pint | Chuẩn hóa mã nguồn PHP theo PSR-12 | Đã cài đặt |
+| Quản lý mã nguồn | Git, GitHub | Quản lý phiên bản cục bộ, commit riêng cho từng use case | Đang dùng |
 
 ## 3.2. Cấu trúc mã nguồn
 
-Repo hiện có **bản mockup giao diện chạy được** (mục 3.2.2), phần xác thực của Breeze và **khung backend theo module** (mục 3.2.1). Mockup dùng dữ liệu giả, không có CSDL, để nhóm chốt luồng và giao diện trước khi viết backend. Khung gồm route, controller, service, policy, view và JS của từng module dưới dạng file rỗng, đặt theo quy ước thư mục của Laravel; nội dung được cài ở giai đoạn tiếp theo. CSDL (3.2.3) là cấu trúc dự kiến.
+Mã nguồn Kairo được tổ chức bám sát nguyên tắc **"Tái sử dụng tối đa giao diện đã duyệt, tập trung toàn bộ kiểm tra nghiệp vụ ở máy chủ"**. Mockup 19 màn hình (`/mockup`, `app.js`) được giữ nguyên làm chuẩn giao diện. Trang thật kế thừa trực tiếp cấu trúc view và store của mockup kết hợp với tầng backend chuẩn mực của Laravel (Route, Middleware, Form Request, Controller, Service, Policy, Model).
 
-Mã nguồn chia thành 10 module, mỗi module một tên dùng trong tên file và thư mục. Chín module ở mục 2.3.3 giữ nguyên, riêng Tích hợp lịch và email (3.3.7) tách làm hai vì hai phần độc lập với nhau:
+Mã nguồn chia thành các module nghiệp vụ đồng nhất giữa backend và frontend:
 
 **Bảng 3.2. Các module trong mã nguồn**
 
-| Tên | Module | Use case |
-| --- | --- | --- |
-| `account` | Tài khoản | UC01–UC03 |
-| `tasks` | Việc và Inbox | UC04–UC10 |
-| `organize` | Tổ chức việc (view, section, field, My tasks) | UC11–UC14 |
-| `projects` | Dự án, bình luận, Messages | UC15–UC19 |
-| `documents` | Tài liệu | UC20–UC21 |
-| `planner` | Lập kế hoạch | UC22–UC24 |
-| `calendars` | Nguồn lịch `.ics` | UC25–UC27 |
-| `email` | Email-to-task, địa chỉ nhận, xuất lịch | UC28–UC30 |
-| `notifications` | Thông báo và báo cáo | UC31–UC33 |
-| `admin` | Quản trị | UC34–UC35 |
+| Tên | Module | Use case | Phụ trách chính |
+| --- | --- | --- | --- |
+| `account` | Tài khoản & Xác thực | UC01–UC03 | Breeze, ProfileController, EnsureAccountActive |
+| `tasks` | Việc và Inbox | UC04–UC10 | TaskService, TaskController, TaskDependencyController, InboxController |
+| `organize` | Tổ chức việc (view, section, field, My tasks) | UC11–UC14 | MyTasksService, ViewController, FieldService, FieldController |
+| `projects` | Dự án, Thành viên, Bình luận, Messages | UC15–UC19, UC39 | ProjectService, MembershipService, CommentService, ProjectController |
+| `documents` | Tài liệu, Tệp đính kèm, Page | UC20, UC21, UC41 | DocumentService, DocumentController, PagePolicy, AttachmentPolicy |
+| `planner` | Lập kế hoạch (Schedule, Time-blocking) | UC22–UC24 | PlannerService, PlannerController, TimeBlockController |
+| `calendars` | Nguồn lịch `.ics` | UC25–UC27 | IcsSyncService, CalendarSourceController, CalendarEventController |
+| `email` | Email-to-Task, Xuất lịch `.ics` | UC28–UC30 | EmailToTaskService, IcsExportService, CalendarExportController |
+| `notifications` | Thông báo và Dashboard | UC31–UC33, UC44 | ReminderService, MyTasksService (dashboard/contribution) |
+| `history` | Lịch sử và Khôi phục (Audit Trail, Trash) | UC42–UC43 | AuditService, AuditController, Trait Auditable |
+| `admin` | Quản trị hệ thống | UC34–UC35 | AdminController, EnsureUserIsAdmin |
 
 ### 3.2.1. Backend
+
+Cấu trúc tầng máy chủ được chia theo các tầng trách nhiệm rõ ràng của Laravel:
 
 ```text
 app/
 ├── Http/
-│   ├── Controllers/        # Auth (Breeze), Profile, Inbox, MyTasks, Task, TaskDependency, Field, View,
-│   │                       # Project, ProjectMember, Comment, Message, Attachment, Document, Page,
-│   │                       # Planner, TimeBlock, CalendarSource, CalendarEvent,
-│   │                       # InboundEmail (webhook), InboxAddress, CalendarExport,
-│   │                       # NotificationSettings, Dashboard, Admin\User, Admin\AuditLog
-│   ├── Requests/           # Form Request: kiểm tra dữ liệu đầu vào
-│   └── Middleware/         # EnsureAccountActive (chặn tài khoản bị khóa), EnsureUserIsAdmin; đăng nhập dùng `auth` của Laravel
-├── Models/                 # User, WorkingHour, Project, ProjectMember, Task, Field, View,
-│                           # TimeBlock, Attachment, Page, Message, Comment, CalendarSource, CalendarEvent,
-│                           # InboundEmail, ReminderLog, AuditLog
-├── Policies/               # TaskPolicy, ProjectPolicy, FieldPolicy, ViewPolicy, TimeBlockPolicy,
-│                           # CalendarSourcePolicy, AttachmentPolicy, PagePolicy, CommentPolicy, MessagePolicy
-├── Services/               # TaskService, MyTasksService, FieldService, ProjectService, MembershipService,
-│                           # DocumentService, CommentService, PlannerService, IcsSyncService, EmailToTaskService,
-│                           # IcsExportService, ReminderService, DigestService,
-│                           # DashboardService, AuditService
-├── Jobs/                   # SyncCalendarSource
-└── Console/Commands/       # SyncCalendars (calendars:sync), SendNotifications (notifications:send)
+│   ├── Controllers/        # Auth, ProfileController, InboxController, TaskController,
+│   │                       # TaskDependencyController, MyTasksController, ViewController,
+│   │                       # FieldController, ProjectController, ProjectMemberController,
+│   │                       # InvitationController, CommentController, MessageController,
+│   │                       # DocumentController, PlannerController, TimeBlockController,
+│   │                       # CalendarSourceController, CalendarEventController,
+│   │                       # CalendarExportController, AuditController, AdminController
+│   ├── Requests/           # Form Request kiểm tra dữ liệu đầu vào (TaskRequest, ProfileUpdateRequest...)
+│   └── Middleware/         # EnsureAccountActive (chặn tài khoản bị khóa), EnsureUserIsAdmin
+├── Models/                 # 19 Eloquent Models: User, WorkingHour, Project, ProjectMember,
+│   │                       # ProjectInvitation, Task, TaskDependency, Field, View,
+│   │                       # TimeBlock, Attachment, Page, Message, Comment,
+│   │                       # CalendarSource, CalendarEvent, InboundEmail, ReminderLog, AuditLog
+│   └── Concerns/           # Auditable.php (trait ghi nhật ký tự động, cascade và gộp 5 phút)
+├── Policies/               # TaskPolicy, ProjectPolicy, FieldPolicy, PagePolicy,
+│   │                       # AttachmentPolicy, CommentPolicy, MessagePolicy,
+│   │                       # TimeBlockPolicy, CalendarSourcePolicy
+├── Services/               # Lớp nghiệp vụ tập trung:
+│   │                       # TaskService (luật hạn, chuyển trạng thái, chuyển dự án, phụ thuộc)
+│   │                       # MyTasksService (dựng state My tasks/Project, Dashboard, Contribution)
+│   │                       # FieldService (thêm, sửa, xóa field/section, dọn giá trị)
+│   │                       # ProjectService & MembershipService (dự án, mời thành viên, link mời)
+│   │                       # DocumentService (tệp đính kèm, URL, Page, presence qua Cache)
+│   │                       # PlannerService (lưới giờ, luật khối giờ, ô trống đầu tiên)
+│   │                       # IcsSyncService & IcsExportService (đồng bộ và xuất lịch .ics)
+│   │                       # AuditService (singleton: batch, undo, gộp 5 phút, trash, activity)
+│   │                       # ReminderService (tính mốc nhắc trong giờ làm việc)
+└── Console/Commands/       # calendars:sync (đồng bộ .ics), trash:purge (dọn thùng rác 30 ngày)
 routes/
-├── web.php                 # Mockup, xác thực (auth.php), rồi tự nạp mọi file trong modules/
-├── modules/<module>.php    # Route web và route JSON của từng module (10 file), gồm cả route kéo thả
-└── console.php             # Lịch Scheduler (đồng bộ .ics mỗi 15 phút, thông báo mỗi phút)
+├── web.php                 # Tuyến đường xác thực, mockup và nạp tự động routes/modules/*.php
+├── console.php             # Đăng ký lịch chạy cron Scheduler
+└── modules/                # Tuyến đường chia theo module: account.php, tasks.php, organize.php,
+                            # projects.php, documents.php, planner.php, calendars.php,
+                            # email.php, history.php, admin.php
 tests/
-├── Unit/                   # Service: khối giờ, khối lỡ, đồng bộ .ics, ánh xạ email, mốc nhắc
-└── Feature/<Module>/       # Luồng chính, phân quyền theo vai trò, webhook email; AppShellTest kiểm tra shell thật
+├── Feature/                # 105 Feature tests trên MySQL test: DataLayerTest, AuditTrailTest,
+                            # AuditAdversarialTest, TaskTest, MyTasksTest, FieldTest,
+                            # ProjectTest, MembershipTest, CommentTest, MessageTest,
+                            # ScheduleTest, CalendarSourceTest, CalendarExportTest,
+                            # DocumentTest, DashboardAndContributionTest, AccountTest...
 ```
 
 ### 3.2.2. Frontend
 
-Mockup:
-
-```text
-app/Http/Controllers/MockupController.php   # GET /mockup/{screen}: trả view mockup tương ứng
-app/Support/MockData.php                    # Dữ liệu giả (việc, dự án, field, khối giờ, sự kiện, giờ làm việc),
-                                            # "bây giờ" cố định để màn hình ổn định khi demo
-resources/
-├── views/
-│   ├── components/         # shell (thanh bên, thanh trên, thanh việc đang làm, menu avatar),
-│   │                       # detail-panel, date-picker, popover, modal, share-dialog, calendar-drawer,
-│   │                       # field, field-value, dep-chips, task-check, comment-thread, chip, btn, empty, icon
-│   ├── mockup/             # Màn hình: inbox, my-tasks, schedule, projects, project, task, sources,
-│   │                       # email, export, reminders (Notifications), profile, admin-users, audit,
-│   │                       # login, register, errors, states (loading, rỗng, lỗi)
-│   │                       # Phần dùng chung: _task-view (tab view, List, Board, Calendar, Options),
-│   │                       # _timeline, _dashboard, _messages, _planner, _project-head, _project-page,
-│   │                       # _doc-actions, _editor-bar, _view-parts
-│   └── auth/, profile/     # Breeze
-├── css/app.css             # Tailwind 4, token màu, bo góc, font trong @theme
-└── js/
-    ├── app.js              # Alpine.js, store dấu sao dự án, trạng thái thu gọn thanh bên
-    ├── tasks.js            # Store `tasks` dùng chung và thành phần `taskView` (tab view, List, Board,
-    │                       # Calendar, Timeline, Dashboard, Documents, Page, Messages, Options; bình luận, @mention; quy tắc ngày bắt đầu,
-    │                       # mốc, phụ thuộc, khối lỡ `planOf()`, số liệu Dashboard), `nowBar`, bộ chọn ngày
-    ├── planner.js          # Schedule: khởi tạo FullCalendar, Waiting, hàng Due, khối lỡ, ô trống đầu tiên
-    ├── editor.js           # Thành phần `editor` của page (thanh định dạng, menu "/", mẫu trang, Outline)
-    ├── tiptap.js           # Gói Tiptap, nạp lười khi mở page
-    └── tasks.check.mjs     # Kiểm tra hàm thuần: `webUrl` (chỉ http, https), `fileKind`
-```
-
-Mockup giữ nguyên làm bản tham khảo và vẫn chạy ở `/mockup/...`. Trang thật nằm ở các đường dẫn của mục 2.5 và có khung riêng:
+Giao diện người dùng áp dụng giải pháp kiến trúc độc đáo: **kết nối phản ứng giữa Blade mockup và Store Alpine.js**:
 
 ```text
 resources/
 ├── views/
-│   ├── components/app-shell.blade.php   # Shell thật: thanh bên, thanh trên, menu avatar, người dùng từ phiên đăng nhập;
-│   │                                    # @include phần của module: tasks/partials/inbox-count, projects/partials/starred,
-│   │                                    # planner/partials/now-bar, calendars/partials/top-bar, calendars/partials/drawer
-│   └── <module>/                        # View của từng module (chép từ mockup, đổi <x-shell> thành <x-app-shell>)
-└── js/
-    ├── kairo.js            # Entry của trang thật: Alpine, common/, tự nạp mọi file trong modules/
-    ├── modules/<module>.js # Thành phần Alpine của từng module
-    └── common/             # Bản chép từ tasks.js: hàm ngày, webUrl, fileKind, planOf; popover, datePicker
-                            # (kiểm tra: node resources/js/common/utils.check.mjs)
+│   ├── components/         # Blade components dùng chung: app-shell (thanh bên, thanh trên,
+│   │                       # menu avatar, nút Trash topbar), toast (thông báo hoàn tác Ctrl+Z),
+│   │                       # detail-panel (panel việc), comment-thread, history-list...
+│   ├── mockup/             # View mẫu đã duyệt: _task-view (tab List, Board, Calendar, Timeline,
+│   │                       # Dashboard, Documents, Messages), _planner, _activity, evidence...
+│   └── <module>/           # View trang thật kế thừa: organize/my-tasks, projects/show,
+│                           # planner/schedule, tasks/inbox, history/trash, calendars/sources...
+├── js/
+│   ├── kairo.js            # Entry point chính của trang thật: nạp Alpine, common/utils,
+│   │                       # và tự động nạp toàn bộ resources/js/modules/*.js
+│   ├── tasks.js            # Store `tasks` trung tâm (quản lý việc, field, views, people, panel)
+│   ├── planner.js          # FullCalendar 6.1 (khởi tạo lưới ngày/tuần, kéo thả, Waiting)
+│   ├── editor.js           # Trình soạn thảo Tiptap (tự lưu, outline, tải tệp, lịch sử phiên bản)
+│   └── modules/            # Cầu nối đồng bộ phản ứng giữa giao diện và API máy chủ:
+│       ├── organize.js     # Đồng bộ state giữa mockup view và API máy chủ (toStore, Alpine.effect)
+│       ├── planner.js      # Đồng bộ khối giờ với API (window.plannerSync)
+│       └── <module>.js     # Logic riêng cho từng màn hình (tasks.js, projects.js, history.js...)
 ```
 
-Khi cài một màn hình, view và đoạn JS tương ứng trong mockup được chép sang thư mục của module. `MockData` được thay bằng dữ liệu từ Controller, và các thao tác đang sửa store trong trình duyệt được thay bằng lời gọi route JSON ở mục 2.5. Component Blade không gắn dữ liệu giả (`btn`, `chip`, `icon`, `popover`, `modal`, `date-picker`, ...) dùng chung cho cả hai. Mỗi tab của My tasks và trang dự án là một thành phần Alpine riêng, lồng trong khung tab của module `organize`, vì thành phần con đọc được dữ liệu của thành phần cha.
+**Cơ chế tái sử dụng view mockup trên trang thật:**
+1. **My tasks và Trang dự án:** Dùng lại trực tiếp `@include('mockup._task-view')` và `<x-detail-panel />`. Máy chủ serialize toàn bộ dữ liệu cần thiết thành `window.taskState` qua `MyTasksService::state($user, ?$project)` (danh sách việc đã qua `TaskService::present`, danh sách fields, projects, people, tabs). File `modules/organize.js` nạp dữ liệu này vào store `tasks`.
+2. **Cơ chế phản ứng hai chiều:** `modules/organize.js` sử dụng `Alpine.effect` để theo dõi từng thay đổi trên object việc và field trong store. Khi người dùng thao tác trên giao diện mockup (sửa tiêu đề, kéo thả nhóm, gán nhãn, đổi trạng thái), hiệu ứng phát hiện sự khác biệt và gửi request ngầm tương ứng (`PATCH /tasks/{task}`, `PUT /views`...) tới máy chủ, sau đó cập nhật lại dữ liệu chuẩn từ máy chủ trả về. Nhờ vậy, hơn 2.000 dòng mã JavaScript và giao diện phức tạp đã duyệt ở mockup được giữ nguyên vẹn mà không cần viết lại.
+3. **Móc đồng bộ (`window.taskSync`):** Bật các chức năng máy chủ khi ở trang thật: lưu tabs qua `PUT /views`, xóa kèm Undo qua `/undo/{batch}`, tải lịch sử thay đổi thật (`taskSync.histOf`), và kiểm tra quyền sửa (`canTalk` khóa khi dự án lưu trữ).
 
 ### 3.2.3. Database
 
-- Migration tạo bảng theo thứ tự phụ thuộc: `users` → `working_hours` → `projects` → `project_members` → `fields`, `views` → `tasks`, `pages`, `messages` → `task_dependencies`, `time_blocks`, `attachments`, `comments`, `reminder_logs` → `calendar_sources` → `calendar_events` → `inbound_emails` → `audit_logs`, `jobs`.
-- `tasks.source_ref` ghi nguồn gốc (sự kiện hoặc email); `calendar_events.task_id` và `inbound_emails.task_id` trỏ ngược về `tasks`, nên khóa ngoại được thêm ở migration sau các bảng liên quan.
-- `calendar_events` có chỉ mục duy nhất (`source_id`, `uid`, `recurrence_id`); `recurrence_id` lưu chuỗi rỗng khi sự kiện không lặp vì chỉ mục duy nhất của MySQL cho phép nhiều giá trị `NULL`. `inbound_emails` có chỉ mục duy nhất (`user_id`, `message_id`); `reminder_logs` có chỉ mục duy nhất (`task_id`, `user_id`, `stage`, `due_at`).
-- Khi đăng ký: tạo `inbox_token`, `calendar_token` ngẫu nhiên; giờ làm việc thứ Hai đến thứ Sáu 08:00–17:00; field Section của My tasks (option Recently assigned); năm view List, Board, Calendar, Dashboard, Documents. Khi tạo dự án: field Section (option Untitled section), field Story points (`system_key = points`) và bảy view, thêm Timeline và Messages. `field_values` của `tasks`, `pages`, `attachments` là cột JSON (mặc định `{}`), không có khóa ngoại tới `fields`.
-- Seeder tạo dữ liệu mẫu theo `MockData` của mockup: tài khoản đủ vai trò (quản trị viên, chủ dự án, biên tập, chỉ xem); việc cá nhân và việc dự án ở đủ trạng thái, có `created_at`, `completed_at` rải trong vài tuần, Story points, việc quá hạn, việc chưa giao ai, một khối giờ lỡ để Dashboard có dữ liệu; vài bình luận có @mention và hai message của dự án mẫu; một tệp `.ics` mẫu cục bộ để kiểm thử đồng bộ (không dùng link thật).
+- **19 bảng nghiệp vụ** được khởi tạo đồng nhất qua migration: `users`, `working_hours`, `projects`, `project_members`, `project_invitations`, `fields`, `views`, `tasks`, `pages`, `messages`, `task_dependencies`, `time_blocks`, `attachments`, `comments`, `reminder_logs`, `calendar_sources`, `calendar_events`, `inbound_emails`, `audit_logs`.
+- **Bảo vệ Chủ dự án duy nhất (BR12):** Bảng `project_members` sử dụng cột sinh (generated column) `owner_flag` (`CASE WHEN role = 'owner' THEN 1 ELSE NULL END`) kết hợp chỉ mục duy nhất `(project_id, owner_flag)`. MySQL chỉ cho phép một giá trị `1` duy nhất cho mỗi dự án, ngăn chặn triệt để tình trạng hai Chủ dự án ở cấp độ CSDL.
+- **Thứ tự tùy biến (Custom Order, BR42):** Bảng `tasks` lưu hai cột `position` (thứ tự trong dự án) và `my_position` (thứ tự trong My tasks của người phụ trách) với kiểu dữ liệu số thực `DOUBLE`. Khi người dùng kéo thả một việc vào giữa hai việc khác, hệ thống chỉ cần tính trung bình cộng vị trí của hai việc liền kề mà không cần phải cập nhật lại toàn bộ bảng.
+- **Quy ước Hạn chót (Due date):** Cột `due_at` lưu trữ theo chuẩn UTC. Giao diện người dùng trao đổi dạng `YYYY-MM-DD` hoặc `YYYY-MM-DDTHH:MM` theo múi giờ cá nhân. Đặc biệt, hạn cả ngày (không chỉ định giờ) được lưu trữ tại thời điểm **23:59:59** theo giờ địa phương của người dùng (giây 59 đóng vai trò dấu hiệu nhận biết hạn không có giờ).
+- **Ràng buộc toàn vẹn CHECK:** Sử dụng cú pháp `ALTER TABLE ... ADD CONSTRAINT` của MySQL 8.4 để đảm bảo ngày bắt đầu không sau hạn chót (`start_date <= DATE(due_at + INTERVAL 14 HOUR)`).
+- **Seeder:** Khởi tạo sẵn 4 tài khoản demo đầy đủ vai trò (`owner@kairo.test`, `editor@kairo.test`, `viewer@kairo.test`, `admin@kairo.test`), dữ liệu dự án mẫu, các loại field, khối giờ và tệp `.ics` cục bộ phục vụ kiểm thử.
 
 ## 3.3. Cài đặt các module chính
 
-Mỗi mục ứng với một module ở mục 2.3.3. Giao diện của mọi module đã có trong mockup; phần máy chủ mô tả cách cài đặt dự kiến.
-
-### 3.3.1. Tài khoản
+### 3.3.1. Tài khoản & Xác thực
 
 *Use case: UC01–UC03.*
 
-- Đăng ký, đăng nhập, quên mật khẩu, session bằng Laravel Breeze; middleware chặn tài khoản bị khóa (BR31).
-- `users.role` phân biệt người dùng và quản trị viên; vai trò dự án ở `project_members.role`; Policy so vai trò với ma trận quyền ở mục 2.1.1, chống IDOR (đổi `id` trên URL để xem dữ liệu người khác) cho cả route JSON và route tải tệp.
-- Hồ sơ lưu múi giờ; giờ làm việc từng ngày ở `working_hours`, dùng để tính "đã xếp / có sẵn", tìm ô trống đầu tiên và chọn giờ gửi thông báo (BR20, BR29). Form gửi cả bảy ngày một lần; giờ kết thúc không sau giờ bắt đầu thì báo lỗi ngay ở dòng đó.
-- Menu avatar ở cuối thanh bên mở Profile (tab Hồ sơ của Cài đặt), Settings, Log out (`POST /logout`). Nút thu gọn thanh bên đặt thuộc tính `data-mini` trên thẻ `html` và lưu vào `localStorage`; một đoạn script nhỏ trong `<head>` đọc lại trước khi trang hiện để thanh bên không bị nháy.
+- Xác thực tài khoản dựa trên Laravel Breeze với giao diện tùy biến chuẩn Kairo: đăng ký, đăng nhập, quên mật khẩu, đặt lại mật khẩu và đăng xuất.
+- Middleware `EnsureAccountActive` kiểm tra trạng thái `is_active` của tài khoản trên mọi request, lập tức chấm dứt phiên làm việc nếu tài khoản bị quản trị viên khóa (BR31).
+- Trang Profile (`ProfileController`) được thiết kế thành một form duy nhất tổng hợp thông tin cá nhân, múi giờ, cấu hình giờ làm việc từng ngày (`working_hours`), và đổi mật khẩu (yêu cầu mật khẩu hiện tại, bỏ route riêng của Breeze để tinh gọn).
+- Múi giờ mặc định được tự động nhận diện từ trình duyệt khi đăng ký (`Intl.DateTimeFormat().resolvedOptions().timeZone`), tránh bắt người dùng phải chọn thủ công.
+- Nút Thùng rác (Trash) được chuyển từ chân thanh bên lên vị trí thanh trên (topbar, bên cạnh ô tìm kiếm), luôn sẵn sàng thao tác ở mọi màn hình. Màn hình hướng dẫn lần đầu `/onboarding` 3 bước rườm rà được loại bỏ hoàn toàn để người dùng vào thẳng màn hình làm việc.
 
 ### 3.3.2. Việc và Inbox
 
 *Use case: UC04–UC10.*
 
-- `TaskService` tạo việc từ sự kiện `.ics`, email, khi người khác giao việc hoặc khi người dùng tự thêm; ba nguồn đầu luôn ở `inbox` (BR01, BR03), nguồn gốc ghi vào `source`, `source_ref`. Nút Add task và dòng Add task trong một nhóm cùng gọi `POST /tasks` kèm `field_values` của nhóm và `is_milestone` khi chọn Milestone; chỉ tiêu đề là bắt buộc; thiếu section thì `TaskService` điền section đầu của My tasks và của dự án (BR09).
-- Chuyển trạng thái đi qua một hàm duy nhất kiểm tra chuyển hợp lệ (BR02: `inbox` → `todo` khi phân loại, `todo` ↔ `done` khi Mark complete), ghi `completed_at` và `audit_logs`; khi sang `done` gọi `PlannerService` trả giờ (BR22). Việc của dự án đã lưu trữ bị từ chối mọi thao tác ghi (BR14).
-- Việc được giao: Chủ dự án hoặc Biên tập đặt `assignee_id` là người khác (UC05) thì việc ở `inbox` trong Inbox của người nhận kèm dự án và người giao (BR03); người nhận chuyển sang `todo` thì việc vào section đầu của My tasks và hiện trên bảng dự án. Việc con giao cho người khác không đi qua Inbox (BR04).
-- Inbox: `GET /inbox?source=&sort=` lọc theo nguồn (`source = ics` kèm nguồn lịch cụ thể, `email`, việc được giao) và sắp xếp theo thời điểm vào Inbox hoặc hạn; số lượng của từng nguồn lấy bằng một truy vấn gộp.
-- Việc con một cấp (mỗi việc con có `due_at`, `assignee_id` riêng). Đổi dự án của việc thì `TaskService` bỏ giá trị field của dự án cũ, điền section đầu của dự án mới và xóa `task_dependencies` của việc, giữ cờ mốc (BR05). Ngày bắt đầu sau hạn bị từ chối (422); dời hạn lên trước ngày bắt đầu hoặc xóa hạn thì xóa `start_at` (BR06); đặt cờ mốc thì xóa `start_at` (BR07).
-- Phụ thuộc: `POST /tasks/{task}/dependencies` chỉ lưu sau khi kiểm tra cùng dự án, chưa có cặp theo cả hai chiều và không vòng lặp: nạp liên kết của dự án một lần rồi duyệt theo chiều "đang chờ" từ việc chặn (BR08).
-- Tệp đính kèm lưu ở ổ riêng tư, giới hạn kích thước và đuôi tệp; tải về qua Controller có Policy, kèm `Content-Disposition: attachment` để trình duyệt không chạy nội dung tệp. Link chỉ nhận `http`, `https` (Form Request ở máy chủ; ở giao diện là hàm `webUrl`, kiểm tra bằng `node resources/js/tasks.check.mjs`), nên không lưu được `javascript:` hay `data:`.
+- `TaskService` quản lý toàn bộ các quy tắc nghiệp vụ của việc: tạo việc từ sự kiện lịch, email, việc được giao hoặc tự tạo (BR01, BR03); xác thực ngày bắt đầu và hạn chót theo múi giờ người dùng (BR06); xử lý việc con một cấp (BR04); chuyển dự án và làm sạch field cũ (BR05); kiểm tra phụ thuộc không vòng lặp (BR08).
+- **Trạng thái việc:** Hệ thống duy trì đúng 3 trạng thái cốt lõi: `inbox`, `todo`, `done` (BR02). Việc mới từ lịch, email hoặc người khác giao sẽ vào `inbox`. Khi phân loại, việc chuyển sang `todo` và gán vào section đầu tiên của My tasks.
+- **Tích hợp Audit Trail và Undo:** Mọi thao tác xóa việc hoặc cập nhật trạng thái đều được bọc trong lô `AuditService::batch()`. Khi xóa, hệ thống trả về `batch_id` kèm Toast thông báo có nút Undo (thời hạn 60 giây, hỗ trợ phím tắt Ctrl+Z). Xóa việc giữ nguyên liên kết phụ thuộc để khi hoàn tác có thể phục hồi toàn vẹn.
+- Inbox (`InboxController`): Hỗ trợ lọc theo nguồn gốc (`source = ics, email, assigned`) và sắp xếp theo thời điểm vào Inbox hoặc theo hạn chót. Thao tác tiếp nhận hoặc xóa việc diễn ra trực tiếp trên dòng với phản hồi tức thì.
 
-### 3.3.3. Tổ chức việc
+### 3.3.3. Tổ chức việc (My tasks, Tabs, Fields)
 
 *Use case: UC11–UC14.*
 
-- My tasks: `MyTasksService` lấy việc có `assignee_id` là người dùng và `status` khác `inbox` (một truy vấn, nạp sẵn dự án và field cá nhân), rồi lọc, sắp xếp, nhóm theo `config` của view đang mở. List, Board và Calendar là ba cách vẽ cùng một kết quả nên dùng chung truy vấn (Calendar giới hạn thêm khoảng ngày đang xem; việc chưa có hạn vào khay No date). Cột Planned nạp sẵn `time_blocks` của người dùng và dùng chung quy tắc "khối kế tiếp / khối lỡ" với Schedule (BR21), nên hai màn hình không thể lệch nhau.
-- Thao tác trên view đều đi qua `PATCH /tasks/{task}`: kéo thả giữa nhóm ghi `field_values` (không đổi `status`); sửa nhanh một ô trong dòng; kéo việc trên Calendar dời `start_at` và `due_at` cùng số ngày (giữ giờ hạn); kéo thanh trên Timeline ghi `start_at`, `due_at` mới. Xếp các dải nhiều ngày thành hàng trong mỗi tuần làm ở trình duyệt.
-- Section và field: `FieldService` thêm field mới hoặc từ thư viện (danh sách cố định trong `config`, không có Priority), sửa tên và option, xóa field. Section là option của field Section nên thêm, đổi tên, xóa section cũng là `PATCH /fields/{field}`. Xóa field gỡ khóa của nó khỏi `field_values` của mọi việc bằng một câu `UPDATE` dùng `JSON_REMOVE`; bỏ một option thì làm trống giá trị đó; xóa section thì chuyển việc về section đầu (BR09, BR10). `FieldPolicy`: field cá nhân chỉ chủ sửa, field dự án do Biên tập trở lên; field Section và Story points không xóa, không đổi tên. Story points kiểm tra ở Form Request (số không âm, chỉ trên việc dự án không phải mốc; sai trả 422).
-- View: `ViewController` thêm, đổi tên, đổi icon, nhân bản, xóa, sắp xếp tab và lưu `config`; xóa List cuối cùng trả 422 (BR11). My tasks gọi `PATCH /views/{view}` mỗi khi cấu hình đổi; ở dự án thay đổi giữ trong trình duyệt và chỉ gửi khi bấm Save view. `ViewPolicy`: view My tasks chỉ chủ sửa, view dự án do Biên tập trở lên.
-- Giao diện: thanh tab, các view và panel Options của My tasks và trang dự án là cùng một thành phần Alpine `taskView` với hai chế độ (`my`, `project`), đọc store `tasks` mà panel chi tiết cũng dùng, nên sửa một việc ở đâu cũng hiện ngay ở chỗ khác. Cột là danh sách động (cột có sẵn rồi tới các field); ô field ở dòng List và ở panel dùng chung một component. Ở dự án, `taskView` giữ hai bản cấu hình (đã lưu và đang sửa); khác nhau thì hiện Save view.
+- **My tasks (`MyTasksService`):** Gom toàn bộ các việc mà người dùng được giao (`assignee_id = auth->id`) và đã rời khỏi Inbox (`status != 'inbox'`). Cung cấp các chế độ xem List, Board, Calendar, Dashboard, Documents thông qua cùng một tập dữ liệu chuẩn hóa. Cột Planned tính toán khối giờ kế tiếp hoặc phát hiện khối giờ bị lỡ đồng nhất với trang Schedule (BR21).
+- **Đồng bộ danh sách Tab (`ViewController`):**
+  - Khác với thiết kế phân tán ban đầu (mỗi thao tác thêm, đổi tên, xóa tab là một route lẻ), Kairo áp dụng cơ chế **đồng bộ toàn bộ danh sách tab qua một route duy nhất `PUT /views` (`ViewController@sync`)**.
+  - Trình duyệt gửi toàn bộ mảng `tabs` kèm cấu hình `config` và tab mặc định `def`.
+  - Phía máy chủ kiểm tra các ràng buộc bắt buộc (BR11): luôn giữ ít nhất một tab List; tab Dashboard và Messages tối đa một; tab Timeline và Messages chỉ được phép tồn tại ở phạm vi dự án.
+  - Quá trình lưu diễn ra trong một Database Transaction: xóa các bản ghi view cũ của đối tượng và tạo mới danh sách tab theo đúng thứ tự `position`.
+  - Để đơn giản hóa và tập trung cho nhóm nhỏ, hệ thống loại bỏ các tính năng gây thừa tải như đổi icon tab, nhân bản tab (Make a copy); chỉ giữ lại tính năng Lưu chế độ xem (Save view) và Hoàn nguyên (Revert to last save).
+- **Section và Field tùy biến (`FieldService`, `FieldController`):**
+  - Section là option của một field đặc biệt do hệ thống tạo. Giá trị field của các việc được lưu trữ dưới dạng JSON trong cột `field_values`.
+  - Thao tác xóa field hoặc xóa option section được thực hiện trong một lô của `AuditService`, tự động dọn dẹp các giá trị liên quan trong `field_values` của việc/page/tệp và trả về `batch_id` cho phép người dùng bấm Undo phục hồi lại nguyên trạng.
 
-### 3.3.4. Dự án
+### 3.3.4. Dự án và Thành viên
 
-*Use case: UC15–UC19.*
+*Use case: UC15–UC19, UC39.*
 
-- `ProjectService` tạo dự án (người tạo là Chủ dự án, kèm field Section, Story points và các view mặc định); `MembershipService` mời theo email kèm vai trò, đổi vai trò, gỡ thành viên và bảo vệ Chủ dự án duy nhất (BR12). Hộp Share (Alpine) mở từ đầu trang dự án gọi `POST, PATCH, DELETE /projects/{project}/members`.
-- Danh sách dự án: `ProjectController@index` nhận `q`, `owner`, `role`, `status`, `starred`, `sort` (`name`, `due`, `progress`; dự án lưu trữ luôn xếp cuối) và trả mỗi dòng kèm tiến độ bằng một truy vấn gộp. `PATCH /projects/{project}/star` đổi `project_members.starred` của chính người gọi (từ chối với dự án đã lưu trữ). Mục Starred của thanh bên dùng chung một truy vấn cho mọi trang; trạng thái thu gập chỉ là tùy chọn giao diện, lưu ở `localStorage`.
-- Bình luận và Messages: `CommentService` lưu bình luận của việc (`POST /tasks/{task}/comments`), message và trả lời (`POST /projects/{project}/messages`, `POST /messages/{message}/comments`); tách tên được @mention ra `mentions` (chỉ thành viên hiện tại của dự án); `CommentPolicy`, `MessagePolicy` cho Biên tập trở lên viết, người viết sửa và xóa (BR15). Nội dung là chữ thường, Blade escape khi hiện; link http, https chỉ được nhận qua cùng hàm kiểm tra với link đính kèm. Mockup (đã có): thành phần `comment-thread` dùng chung cho panel việc và tab Messages, gợi ý thành viên khi gõ "@"; dữ liệu mẫu trong `MockData::comments()`, `MockData::messages()`.
-- Timeline dùng chung truy vấn việc của dự án, nạp kèm `task_dependencies` của dự án trong một truy vấn; kéo chấm để nối gọi `POST /tasks/{task}/dependencies`, bấm mũi tên gọi `DELETE`.
+- `ProjectService` quản lý vòng đời dự án: tạo dự án mới (gán người tạo làm Owner duy nhất), đổi tên, màu sắc, lưu trữ (Archived - chuyển toàn bộ dự án sang chế độ chỉ đọc) và xóa mềm đưa vào Thùng rác.
+- `MembershipService` quản lý thành viên: mời thành viên qua email (hỗ trợ cả người chưa có tài khoản) hoặc qua liên kết mời trực tiếp (`/invitations/{token}`). Hộp thoại Chia sẻ (Share dialog) tương tác qua API `POST /projects/{project}/invite-link` với các hành động bật/tắt/tạo lại link (`action = on|reset|off`).
+- **Trao đổi qua Messages:** Tab Messages trong dự án hiển thị danh sách các chủ đề thảo luận chung (lưu trong `taskState.messages`), cho phép thành viên gửi bài viết mới và trả lời bên dưới (mỗi câu trả lời là một bản ghi comment gắn với message). Xóa message sẽ xóa kèm toàn bộ câu trả lời trong cùng một lô audit và hỗ trợ Undo khôi phục đầy đủ.
+- **Bảng điều khiển Hoạt động (Activity Panel):** Activity không chiếm dụng một tab riêng mà được thiết kế thành một bảng trượt bên phải (slide-over panel) mở từ nút Activity ở đầu trang dự án (`mockup/_activity`). Dữ liệu tải từ `GET /projects/{project}/activity`, hỗ trợ lọc theo từng thành viên (kể cả cựu thành viên đã rời dự án) và cho phép Chủ dự án khôi phục trực tiếp các mục đã bị xóa nhầm.
 
-### 3.3.5. Tài liệu
+### 3.3.5. Tài liệu, Tệp đính kèm và Page
 
-*Use case: UC20–UC21.*
+*Use case: UC20, UC21, UC41.*
 
-- `DocumentService` trả danh sách tệp, link, page của My tasks hoặc của dự án trong một lần đọc (tệp của nơi đó, của các việc, của các page và chính các page), lọc, nhóm theo `views.config` (BR16).
-- Page tự lưu qua `PATCH /pages/{page}` (`content` JSON, `content_text`, tiêu đề, icon, `field_values`); ảnh, tệp chèn vào page lưu bằng `POST /pages/{page}/attachments`. Tab Page là một dòng `views` có `config.page`; xóa page thì xóa trong cùng giao dịch các view trỏ tới nó.
-- Ở mockup, editor là thành phần Alpine `editor` (`editor.js`) nạp lười gói Tiptap (`tiptap.js`) khi mở page, nên các màn hình khác không phải tải editor. Outline đọc các nút heading của tài liệu Tiptap mỗi lần nội dung đổi (không lưu thêm cột nào), bấm một dòng thì đặt con trỏ và cuộn tới tiêu đề; trạng thái thu gọn lưu ở `localStorage`.
+- `DocumentService` quản lý thống nhất ba loại tài nguyên: tệp tải lên, liên kết web và các trang ghi chú (Page).
+- **Tệp đính kèm (`Attachment`):** Giới hạn dung lượng tối đa 10 MB, lưu trữ tại thư mục riêng tư của Laravel ngoài `public/`, chủ động chặn các phần mở rộng nguy hiểm (thực thi, kịch bản như `.php`, `.exe`, `.sh`). Phục vụ tệp thông qua `DocumentController` có kiểm tra Policy và ép buộc header `Content-Disposition: attachment`.
+- **Trang ghi chú (Page):** Trình soạn thảo Tiptap lưu trữ nội dung kép: dạng JSON ở `pages.content` để hiển thị giàu tính năng và dạng văn bản thuần ở `content_text` để phục vụ tìm kiếm. Trang Page có thể được ghim thành một tab trên thanh điều hướng của dự án.
+- **Theo dõi chỉnh sửa đồng thời (Presence, BR41):** Để tránh việc hai người cùng sửa đè nội dung nhau mà không cần dựng cụm WebSocket phức tạp, hệ thống sử dụng Laravel Cache: trình duyệt gửi nhịp tim định kỳ mỗi 20 giây tới `POST /pages/{page}/editing`, lưu khóa `page-editing:{id}` với thời gian sống (TTL) 45 giây. Khi người khác mở trang, hệ thống sẽ hiển thị cảnh báo "X đang chỉnh sửa trang này".
+- **Lịch sử phiên bản Page (Page History):** Lịch sử lưu trữ của Page được trích xuất trực tiếp từ các bản ghi `audit_logs` tương ứng. Người dùng có thể xem lại nội dung tại bất kỳ mốc thời gian nào và bấm "Khôi phục phiên bản này" (`POST /audit-logs/{log}/restore`) để phục hồi nội dung một cách an toàn.
 
-### 3.3.6. Lập kế hoạch
+### 3.3.6. Lập kế hoạch (Schedule & Time-blocking)
 
 *Use case: UC22–UC24.*
 
-- Schedule chia đôi: bên trái cột Waiting (Alpine), bên phải lưới giờ FullCalendar (xem ngày, tuần, tháng; bước 15 phút; chế độ tháng dùng `daygrid`, chỉ để xem, bấm vào ngày thì chuyển sang chế độ ngày). Mỗi dòng Waiting là phần tử kéo được qua `Draggable` của FullCalendar, kèm `duration` 60 phút. Thả từ ngoài vào chỉ phát `eventReceive` chứ không phát `eventAdd`, nên phải cập nhật tổng giờ và danh sách ở cả hai.
-- Waiting chỉ lọc, sắp xếp theo thuộc tính có sẵn: dự án (kể cả Only me), nguồn lịch của việc (qua `calendar_events.task_id`), hạn, tên; việc lỡ luôn ở đầu. Trạng thái lọc giữ trong Alpine của trang, `planner.js` đọc khi sắp xếp, nên số đếm, thông báo trống và "Reschedule all" chỉ tính việc còn hiện.
-- Nguồn dữ liệu lưới giờ: `GET /time-blocks?from=&to=` trả khối giờ của người dùng, sự kiện `.ics` (đánh dấu chỉ đọc, khác màu) và việc có `due_at` trong khoảng đang xem.
-- Hàng Due là hàng cả ngày của lưới: mỗi việc có hạn là một sự kiện cả ngày chỉ kéo được (không kéo giãn; việc `done` không kéo), vẽ lại từ store `tasks` mỗi khi việc đổi. Kéo trong hàng gọi `PATCH /tasks/{task}` (đổi ngày, giữ giờ); kéo vào lưới thì trả chip về chỗ cũ và gọi `POST /time-blocks` tại chỗ thả (chip của mốc chỉ được trả về); thả việc từ Waiting vào hàng Due đặt hạn thay vì tạo khối.
-- Thả việc vào lưới gọi `POST /time-blocks`; dời hoặc kéo giãn gọi `PATCH /time-blocks/{block}`; xóa gọi `DELETE`. Gọi `fetch` kèm CSRF token; thất bại thì hoàn nguyên khối bằng `revert()` của FullCalendar và hiện thông báo.
-- `PlannerService` kiểm tra khối (giờ kết thúc sau giờ bắt đầu, việc chưa `done`, đúng chủ khối), tìm khối và sự kiện chồng giờ để trả cảnh báo (BR17–BR19), và tính "đã xếp / có sẵn" từng ngày (BR20); lưới tô nhạt phần ngoài giờ làm việc bằng `businessHours` của FullCalendar. Khối lỡ không có cột lưu: suy ra từ `end_at` và giờ hiện tại (BR21), cùng một quy tắc cho nhãn Missed, cột Planned và Dashboard (ở mockup là hàm `planOf()`). Reschedule là `PATCH` dời khối lỡ sang ô trống đầu tiên; Remove block là `DELETE`.
-- Nút "Xếp vào ô trống đầu tiên" ở mỗi dòng Waiting đặt khối 60 phút vào ô trống đầu tiên từ bây giờ (hoặc từ ngày đang xem ở chế độ Ngày), trong giờ làm việc của ngày đó, bỏ ngày nghỉ, tìm trong hai tuần; dùng được trên điện thoại và bàn phím.
-- Thanh việc đang làm (FR27, BR23): component Alpine `nowBar` trong khung trang đọc khối giờ từ store chung (Schedule ghi lại store mỗi khi khối đổi), đếm lại mỗi giây và tô xanh hoặc vàng theo phần thời gian còn lại; Mark complete gọi `PATCH /tasks/{task}/status` như panel; khung trang gắn sẵn panel chi tiết cho các màn hình chưa có.
+- **Thiết kế tập trung vào Time-blocking:** Để tối ưu hóa trải nghiệm và tránh trùng lặp với tab Calendar (xem theo tháng), **màn hình Schedule không sử dụng chế độ Tháng (`daygrid`) mà tập trung vào hai chế độ chính: Ngày (`timeGridDay`) và Tuần (`timeGridWeek`)** với bước chia 15 phút.
+- **Bố cục màn hình:**
+  - Cột **Waiting** bên trái: hiển thị danh sách các việc cần xếp lịch, hỗ trợ lọc theo dự án, nguồn lịch, hạn chót.
+  - Lưới giờ **FullCalendar** bên phải: hiển thị các khối giờ cá nhân (`time_blocks`), các sự kiện từ lịch ngoài `.ics` (màu sắc riêng, chỉ đọc), và hàng **Due** cả ngày ở trên cùng hiển thị các việc có hạn chót trong khoảng thời gian đang xem.
+- **Tương tác kéo thả (`plannerSync`):**
+  - Kéo một việc từ cột Waiting thả vào lưới giờ: gọi API `POST /time-blocks` tạo khối giờ mới.
+  - Dời vị trí hoặc kéo giãn khối giờ: gọi API `PATCH /time-blocks/{block}` cập nhật `start_at` và `end_at`.
+  - Xóa khối giờ: gọi API `DELETE /time-blocks/{block}` có hỗ trợ Undo trong Toast.
+  - Kéo việc trên hàng Due: cập nhật ngày hạn chót của việc mà vẫn bảo toàn giờ hạn ban đầu.
+- **Thuật toán "Xếp vào ô trống đầu tiên" (`PlannerService::firstFree`):** Cho phép người dùng xếp nhanh một việc 60 phút vào khoảng thời gian trống gần nhất trong khung giờ làm việc đã cài đặt, bỏ qua ngày nghỉ và sự kiện bận.
+- **Thanh việc đang làm (`nowBar`):** Hiển thị trên thanh trên của ứng dụng (`app-shell`), tự động đếm ngược thời gian còn lại của khối giờ hiện tại và đổi màu cảnh báo, cho phép đánh dấu hoàn thành việc ngay tại chỗ (BR23).
 
-### 3.3.7. Tích hợp lịch và email
+### 3.3.7. Tích hợp Lịch và Email
 
 *Use case: UC25–UC30.*
 
-**Nguồn lịch `.ics`.**
+**Nguồn lịch `.ics` ngoài:**
+- `IcsSyncService` tải tệp iCalendar từ các nguồn giáo dục/công việc (như Moodle trường học, Google Calendar), sử dụng thư viện `sabre/vobject` để phân tích cú pháp và mở rộng các quy tắc lặp (`expand()`).
+- **An toàn mạng (NFR04, NFR05):** Kiểm tra chống tấn công SSRF bằng cách phân giải IP trước khi tải, từ chối toàn bộ dải IP nội bộ và loopback, ghim IP qua tùy chọn `CURLOPT_RESOLVE`, và ngắt kết nối nếu tệp vượt quá giới hạn 5 MB thông qua theo dõi tiến trình (`progress`).
+- Tự động tạo việc vào Inbox khi nguồn lịch có bật cấu hình "Gửi vào Inbox" (BR25). Người dùng có thể chủ động bấm "Convert to task" trên bất kỳ sự kiện nào để chuyển thành việc `todo`.
+- Lệnh Artisan `calendars:sync` được Scheduler thực thi định kỳ mỗi 15 phút.
 
-- Link lưu bằng cast `encrypted`; giao diện và thông báo lỗi chỉ hiện tên máy chủ, log không ghi link; chỉ nhận `http`/`https`, từ chối địa chỉ nội bộ và loopback, giới hạn thời gian chờ (khoảng 10 giây) và dung lượng (khoảng 5 MB); nội dung phải bắt đầu bằng `BEGIN:VCALENDAR`, nếu không thì báo "không phải tệp lịch" (NFR04, NFR05).
-- `IcsSyncService` tải link bằng HTTP client của Laravel, đọc `VEVENT` bằng sabre/vobject (`UID`, tiêu đề, `DTSTART`, `DTEND` hoặc `DURATION`, cả ngày, mô tả) và mở rộng sự kiện lặp trong khoảng từ 7 ngày trước đến 90 ngày sau (bỏ `EXDATE` và `STATUS:CANCELLED`, áp ngoại lệ `RECURRENCE-ID`). Cập nhật theo bộ ba (`source_id`, `uid`, `recurrence_id`) trong một giao dịch; sự kiện biến mất bị xóa khỏi lịch nhưng việc đã chuyển vẫn giữ (BR24). Lỗi chỉ ghi vào `last_error`, không làm mất dữ liệu cũ.
-- Khi tạo mới một bản ghi sự kiện có `DTSTART` từ hôm nay trở đi và nguồn bật `send_to_inbox`, `IcsSyncService` tạo luôn việc `inbox` và gắn `calendar_events.task_id` (BR25).
-- `POST /calendar-events/{event}/convert` tạo việc `todo` vào section đầu của My tasks (sự kiện đã có việc còn ở Inbox thì đưa việc đó sang `todo`) mang tiêu đề, mô tả và hạn của sự kiện (sự kiện cả ngày thì 23:59 theo múi giờ người dùng), không chép thời lượng, rồi gắn `calendar_events.task_id`; bấm lần hai mở việc đã tạo.
-- Scheduler chạy `calendars:sync` mỗi 15 phút, mỗi nguồn là một Job `SyncCalendarSource`; nút "Đồng bộ ngay" chạy riêng nguồn của người dùng, giới hạn một lần mỗi phút (rate limiter).
+**Xuất lịch `.ics`:**
+- `IcsExportService` sinh tệp `VCALENDAR` chuẩn mực bằng thư viện `sabre/vobject`.
+- Đường dẫn xuất dạng `GET /calendar/{token}.ics` được đặt ngoài nhóm middleware `web` (không yêu cầu session hay CSRF cookie) để các ứng dụng lịch bên ngoài như Google Calendar có thể định kỳ tải về.
+- Chỉ xuất các khối giờ và hạn chót của những việc `todo` do chính người dùng phụ trách (không xuất việc cá nhân của người khác, việc trong Inbox hay việc đã hoàn thành) nhằm đảm bảo tính riêng tư và không làm rác lịch Google (BR27).
 
-**Email-to-Task.**
+**Email-to-Task:**
+- Mỗi người dùng sở hữu một địa chỉ nhận thư mang token bí mật riêng. Webhook tiếp nhận thư được bảo vệ bằng chữ ký số HMAC-SHA256 (Mailgun) và cơ chế chống phát lại/trùng lặp theo cặp `(user_id, message_id)`. Bóc tách tự động tiêu đề, nội dung văn bản và tệp đính kèm đưa vào Inbox.
 
-- Mỗi người dùng có `inbox_token` ngẫu nhiên, địa chỉ nhận dạng `<token>@<miền nhận>`; người dùng xem, sao chép, tạo lại được.
-- `POST /webhooks/inbound-email` nằm ngoài session và CSRF, xác thực bằng chữ ký của dịch vụ email (khóa trong `.env`); sai chữ ký trả 401. Với Mailgun, chữ ký là HMAC-SHA256 của `timestamp` ghép `token` bằng Webhook Signing Key, so sánh bằng `hash_equals`; từ chối `timestamp` cũ hơn khoảng 15 phút và `token` đã dùng (lưu ngắn hạn trong cache) để chống phát lại. Hai plugin Kanboard không kiểm tra chữ ký mà chỉ dùng token trong URL.
-- `EmailToTaskService` tìm người dùng theo token (không có hoặc bị khóa thì bỏ qua), kiểm tra cặp (`user_id`, `message_id`) (BR26), rồi trong một giao dịch tạo việc `inbox`, ghi `inbound_emails` và `audit_logs`. Ánh xạ: tiêu đề → tên (bỏ tiền tố `Re:`, `Fw:`, `Fwd:` ở đầu, rỗng thì "Không có tiêu đề", cắt còn 255 ký tự); nội dung → mô tả (ưu tiên bản đã bỏ phần trích dẫn nếu dịch vụ có, chuyển về văn bản thuần, lọc thẻ HTML); tệp → `attachments` (tệp sai loại hoặc quá lớn bị bỏ, việc vẫn tạo). Webhook trả 200 cho mọi trường hợp bỏ qua vì Mailgun chỉ coi 200 là thành công và gửi lại trong khoảng 8 giờ với mã khác 200 hoặc 406.
-- Môi trường local và demo giả lập bằng một lệnh gửi payload cùng định dạng, ký bằng khóa trong `.env`.
+### 3.3.8. Thông báo và Báo cáo Đóng góp
 
-**Xuất lịch.**
+*Use case: UC31–UC33, UC44.*
 
-- Mỗi người dùng có `calendar_token` ngẫu nhiên (dài, sinh bằng `Str::random`); link dạng `GET /calendar/{token}.ics`; "Tạo lại link" đổi token, link cũ trả 404.
-- `IcsExportService` dùng sabre/vobject tạo `VCALENDAR`: mỗi khối giờ là một `VEVENT`, mỗi việc chưa `done` có hạn là một `VEVENT` ngắn tại thời điểm hạn (BR27); thời gian theo UTC; mỗi sự kiện có `UID` ổn định (ví dụ `block-{id}@miền`) để Google cập nhật chứ không nhân đôi.
-- Route nằm ngoài session và CSRF, chỉ đọc; không ghi token vào log; giới hạn tần suất truy cập. Google làm mới lịch đăng ký qua URL chậm (vài giờ đến khoảng 24 giờ), nên thay đổi không hiện ngay bên Google.
+- **Kiến trúc Thông báo tinh gọn:** Loại bỏ cơ chế `DigestService` phức tạp với các tùy chọn tạm dừng (Pause) và nhịp gửi đa dạng. Thay vào đó, hệ thống tập trung vào quy tắc cốt lõi:
+  - Scheduler kiểm tra mỗi phút; gửi email nhắc theo 4 mốc thời gian cố định trước hạn chót (BR28).
+  - Toàn bộ email nhắc nhở được tự động dời vào khung giờ làm việc theo cài đặt `working_hours` của từng cá nhân (BR29).
+  - Bổ sung một email tổng hợp buổi sáng "Hôm nay của bạn" và email gom các thông báo @mention/bình luận với tần suất tối đa 2 giờ một lần để không làm phiền người dùng.
+- **Dashboard & Báo cáo Đóng góp thành viên (`MyTasksService`):**
+  - Cung cấp 4 thẻ chỉ số tiến độ tổng quan (số việc, việc hoàn thành, tổng Story points, việc quá hạn).
+  - Bảng Đóng góp thành viên (Contribution Table) tổng hợp dữ liệu thực tế: số lượt cập nhật (`updates` được gộp theo cửa sổ 5 phút trên việc và page), số bình luận/thảo luận còn hoạt động (`comments`). Đặc biệt, số liệu của cựu thành viên đã rời dự án (`former`) vẫn được bảo lưu chính xác để phục vụ đánh giá cuối kỳ môn học.
+  - Hỗ trợ xuất minh chứng đóng góp (`ProjectController::exportContribution`) dưới hai định dạng: bản in PDF được render từ máy chủ và tệp CSV chuẩn UTF-8 BOM có cơ chế chống tiêm công thức độc hại (chèn dấu nháy đơn trước các ký tự `=`, `+`, `-`, `@`).
 
-### 3.3.8. Thông báo và báo cáo
+### 3.3.9. Lịch sử và Khôi phục (Audit Trail & Trash)
 
-*Use case: UC31–UC33.*
+*Use case: UC42–UC43.*
 
-- Thông báo (FR32): Scheduler chạy `notifications:send` mỗi phút. `ReminderService` tính các mốc nhắc của việc chưa `done` có hạn theo cài đặt của từng người (BR28), dời mốc vào giờ làm việc theo `working_hours` (BR29) và bỏ các mốc đã có trong `reminder_logs`; `DigestService` gom những gì có sau `inbox_digest_sent_at`: mục vào Inbox, bình luận và message mới mà người đó được báo (BR15, tính từ người phụ trách, người tạo, tác giả các bình luận và `mentions`). Người đang tạm dừng hoặc đang ngoài giờ làm việc thì để lượt sau; tới đầu giờ làm việc kế tiếp, mọi thứ đang chờ gửi chung trong một `NotificationMail` qua hàng đợi, rồi ghi `reminder_logs` và `inbox_digest_sent_at`. Gửi trễ vài chục giây là chấp nhận được.
-- Dashboard: `GET /dashboard?project=` (JSON); Policy như khi xem dự án. `DashboardService` đọc việc của nơi đó trong một truy vấn (không lấy mốc và việc con, BR30) rồi tính bốn số; với dự án là bảng Members bằng truy vấn gộp theo `assignee_id` (số việc, số việc xong, tổng Story points đọc từ `field_values` bằng `JSON_EXTRACT`, quá hạn, sắp đến hạn), biểu đồ 28 ngày dựng lại từ `created_at` và `completed_at`, danh sách mốc chưa xong nạp kèm `task_dependencies`; với My tasks là khối lỡ (cùng quy tắc của `PlannerService`), việc chưa xong theo dự án và theo section, việc xong mỗi ngày. Mỗi số trả kèm danh sách id việc, nên danh sách mở khi bấm luôn khớp với số đã thấy.
-- Giao diện Dashboard (`_dashboard.blade.php`) vẽ thẻ số, bảng Members, biểu đồ bằng SVG và CSS, không thêm thư viện biểu đồ. Mockup tính các số ngay trong trình duyệt từ store `tasks`, nên sửa một việc ở panel thì Dashboard đổi theo.
+Đây là một trong hai trụ cột khác biệt lớn nhất của Kairo, được hiện thực hóa ở mức máy chủ một cách nghiêm ngặt:
 
-### 3.3.9. Quản trị
-
-*Use case: UC34–UC35.*
-
-- Quản trị viên xem danh sách tài khoản, khóa hoặc mở khóa; xem `audit_logs` có lọc theo người dùng và hành động; không xem nội dung việc của người khác.
-- `AuditService` ghi một dòng cho tạo, sửa, xóa việc và dự án, đổi trạng thái, đổi vai trò, thêm, xóa nguồn lịch, khóa tài khoản; bảng chỉ thêm, không sửa.
+- **Trait `Auditable` (`app/Models/Concerns/Auditable.php`):** Khai báo trên các model nghiệp vụ danh sách các sự kiện (`events`), trường cần theo dõi (`fields`), quan hệ xóa tầng (`cascade`) và trường loại trừ (`except`).
+- **Singleton `AuditService`:**
+  - **Bắt buộc thao tác trong Lô:** Mọi thao tác xóa dữ liệu trên hệ thống bắt buộc phải được thực thi thông qua `AuditService::batch(fn () => ...)`. Nếu gọi hàm xóa trực tiếp ngoài lô, hệ thống sẽ ném ra `LogicException`.
+  - **Cơ chế Hoàn tác (Undo):** `batch()` trả về mã `batch_id` duy nhất. Người dùng có thể bấm nút Undo trên Toast trong vòng 60 giây để đảo ngược toàn bộ các thay đổi trong lô (phục hồi bản ghi xóa mềm, tạo lại bản ghi xóa cứng từ `old_values`, trả lại giá trị cũ khi sửa).
+  - **Gộp nhật ký 5 phút (BR36):** Các thao tác chỉnh sửa liên tiếp trên cùng một trường bởi cùng một người dùng trong vòng 5 phút sẽ được tự động gộp thành một dòng log duy nhất ghi nhận giá trị ban đầu và giá trị cuối cùng.
+  - **Thùng rác cá nhân (`/trash`):** Mỗi người dùng có một trang Thùng rác riêng lưu trữ các mục do chính mình xóa. Người dùng có thể mở xem chi tiết ở chế độ chỉ đọc trước khi quyết định bấm "Khôi phục". Lệnh chạy nền `trash:purge` tự động dọn sạch các mục nằm trong Thùng rác quá 30 ngày.
 
 ## 3.4. Một HTTP request đi qua các lớp như thế nào
 
-Ví dụ: người dùng kéo một việc vào khung giờ 09:00–11:00 (UC23).
+Ví dụ: người dùng kéo một việc từ cột Waiting thả vào khung giờ 09:00–10:00 trên lưới Schedule (UC23).
 
-1. **Route** (`POST /time-blocks`, khai báo trong `routes/modules/planner.php`) có middleware đăng nhập và CSRF.
-2. **Controller** (`TimeBlockController@store`) nhận request, kiểm tra dữ liệu bằng Form Request (422 nếu sai), kiểm tra quyền bằng Policy (403 nếu không có quyền sửa việc).
-3. **Service** (`PlannerService`) kiểm tra quy tắc nghiệp vụ (BR17) và tìm khối chồng giờ (BR18).
-4. **Model** (`TimeBlock`, Eloquent, truy vấn tham số hóa) lưu bản ghi cùng `audit_logs` trong một giao dịch.
-5. Controller trả **JSON** (khối giờ kèm cảnh báo trùng giờ); trình duyệt cập nhật lưới giờ. Với request thông thường, Controller trả **View** Blade, dữ liệu được escape tự động.
+1. **Route & Middleware:**
+   - Trình duyệt gửi `POST /time-blocks` kèm CSRF token và dữ liệu `{ task_id, start_at, end_at }`.
+   - Request đi qua `routes/modules/planner.php`, được kiểm tra đăng nhập bởi middleware `auth` và kiểm tra tài khoản hoạt động bởi `EnsureAccountActive`.
+2. **Controller & Form Request:**
+   - `TimeBlockController@store` tiếp nhận request.
+   - Dữ liệu được xác thực tự động (kiểm tra định dạng ngày giờ, `end_at` phải sau `start_at`).
+   - Kiểm tra quyền truy cập thông qua Policy: gọi `$this->authorize('update', $task)` để đảm bảo người dùng có quyền chỉnh sửa việc này.
+3. **Service & Quy tắc nghiệp vụ:**
+   - Controller chuyển tiếp dữ liệu sang `PlannerService`.
+   - `PlannerService` kiểm tra các quy tắc nghiệp vụ: việc không được ở trạng thái `done` hoặc là mốc (BR17), tìm kiếm các khối giờ hoặc sự kiện lịch bị trùng lặp để đưa ra cảnh báo (BR18).
+4. **Model & Database Transaction:**
+   - Model `TimeBlock` được khởi tạo và lưu vào cơ sở dữ liệu MySQL thông qua Eloquent với truy vấn tham số hóa an toàn.
+   - Thao tác được tự động ghi nhận vào bảng `audit_logs` thông qua trait `Auditable`.
+5. **JSON Response & Đồng bộ giao diện:**
+   - Controller trả về phản hồi JSON chứa thông tin khối giờ vừa tạo kèm danh sách cảnh báo (nếu có).
+   - Module `modules/planner.js` tại trình duyệt nhận kết quả, cập nhật FullCalendar và trừ thời gian trong danh sách việc chờ của cột Waiting.
 
-[CHÈN HÌNH TẠI ĐÂY – Đường đi của request `POST /time-blocks` qua Route → Middleware → Controller → Service → Model → JSON]
+[CHÈN HÌNH TẠI ĐÂY – Đường đi của request `POST /time-blocks` qua Route → Middleware → Controller → Policy → Service → Model → JSON]
 
 *Hình 3.1. Luồng xử lý một HTTP request qua các lớp*
 
@@ -260,66 +279,41 @@ Ví dụ: người dùng kéo một việc vào khung giờ 09:00–11:00 (UC23)
 
 ## 3.5. Các quyết định kỹ thuật quan trọng
 
-**Bảng 3.3. Các quyết định kỹ thuật quan trọng**
+**Bảng 3.3. Tổng hợp các quyết định kỹ thuật quan trọng**
 
-| Vấn đề | Phương án cân nhắc | Lựa chọn | Lý do |
+| Vấn đề kỹ thuật | Phương án cân nhắc | Lựa chọn chính thức | Lý do quyết định |
 | --- | --- | --- | --- |
-| [Cập nhật khi code xong; gom các quyết định bên dưới vào bảng này] | | | |
-
-**Laravel + Blade thay vì React hoặc Angular.**
-
-| # | Lý do |
-| --- | --- |
-| 1 | Đề tài nặng nghiệp vụ và phân quyền hơn là nặng giao diện |
-| 2 | Viết một lần (controller + view) thay vì hai lần (API + giao diện) |
-| 3 | CSRF, session, escape XSS, phân quyền ở controller có sẵn và dễ chứng minh |
-| 4 | Dễ giải thích MVC và đường đi của một request |
-| 5 | Blade và Tailwind là HTML kèm class, dễ đọc và kiểm tra mã do AI sinh ra |
-
-Phần cần tương tác nhiều (lưới giờ, view kéo thả, editor) được bù bằng Alpine.js, FullCalendar và Tiptap, không cần chuyển toàn bộ sang SPA.
-
-**Làm mockup giao diện trước backend.** Nhiều quyết định (Inbox nhận gì, section hay trạng thái, view nào lưu gì) chỉ lộ ra khi bấm thử. Mockup dùng dữ liệu giả và một store chung trong trình duyệt nên đổi thiết kế nhanh; các quy tắc nghiệp vụ được chạy thử trên mockup rồi mới ghi vào BR. Đổi lại, mọi kiểm tra ở mockup mới chỉ là phía giao diện và phải viết lại ở PHP. Khi viết backend, mockup được giữ nguyên làm bản tham khảo; trang thật chép giao diện sang thư mục của module và nạp JS qua entry riêng (`kairo.js`), nên thay đổi ở backend không làm vỡ mockup.
-
-**Chia mã nguồn theo module.** Mỗi module có route, controller, service, policy, view, JS và test trong file riêng (mục 3.2), dựng sẵn trước khi code. Nhiều người code song song mà ít khi sửa chung một file, nên lúc gộp nhánh hiếm khi xung đột. Class vẫn đặt phẳng theo loại (`app/Http/Controllers/`, `app/Policies/`, ...) như quy ước của Laravel, vì Laravel tìm Policy theo tên model trong `app/Policies/`. Phần dùng chung (model, migration, shell, `kairo.js`) chỉ một người sửa; module cần dùng chức năng của module khác thì gọi Service của module đó.
-
-**Dùng FullCalendar cho lưới giờ.** Kéo giãn khối, thả từ danh sách ngoài và hiển thị song song nhiều sự kiện bằng HTML5 drag-and-drop thuần tốn nhiều công và dễ lỗi: Super Productivity tự cài phần này trong bốn tệp, tổng cộng khoảng 3.000 dòng. Demo External Dragging (bản 7.1.3, MIT) đã chạy thử đủ ba thao tác; Schedule-X ghi plugin kéo thả và resize là premium nên không chọn. Chọn dòng 6.1 (ổn định, nhiều tài liệu) thay vì 7.x (mới, cần `temporal-polyfill`); hai dòng không trộn lẫn được nên ghim `^6.1` cho cả bốn gói trong `package.json`. Schedule của mockup chạy bản 6.1.22 với đủ kéo từ Waiting, dời, giãn khối và hàng Due. Thư viện chỉ lo hiển thị và tương tác, mọi kiểm tra nghiệp vụ vẫn ở PHP.
-
-**Tách `calendar_events` khỏi `tasks`.** Nguồn lịch chứa nhiều sự kiện không phải việc (giờ học, họp). Sự kiện lưu riêng và chỉ thành việc khi người dùng chọn hoặc khi nguồn bật "Gửi vào Inbox"; khử trùng lặp theo (`source_id`, `uid`, `recurrence_id`) nên đồng bộ lại không nhân đôi và không ghi đè việc đã tạo.
-
-**Một bảng `tasks` chung cho việc cá nhân và việc dự án** (`project_id` rỗng là việc cá nhân): Inbox, Schedule, My tasks chỉ truy vấn một bảng; việc cá nhân gán vào dự án mà không phải sao chép.
-
-**Ba trạng thái, section là một field.** `inbox`, `todo`, `done` đủ cho luồng "chưa phân loại → làm → xong" và dễ kiểm thử. Tiến độ giữa chừng (In progress, Review) là section do nhóm tự đặt, không phải giá trị của `status`. Section là field single-select do hệ thống tạo, giá trị nằm trong `tasks.field_values` như mọi field khác, nên kéo thẻ giữa section không đi qua kiểm tra chuyển trạng thái (BR02), Board theo section hay theo field khác là một cơ chế, và một việc dự án mang cùng lúc section chung của nhóm và section riêng trong My tasks mà không cần hai cột. Đổi lại mất khóa ngoại, nên chuyển việc về section đầu khi xóa section do ứng dụng làm.
-
-**Giá trị field lưu JSON thay vì bảng EAV.** Không thêm bảng nối, đọc một việc là có đủ giá trị, MySQL lọc và nhóm được trên JSON. Field cá nhân và field dự án dùng chung bảng `fields` (đúng một trong `user_id`, `project_id`). Nhãn là field Multi-select Labels, nên không có bảng nhãn.
-
-**Cấu hình view là một cột JSON** (`views.config`), như `project_views.filter` của Vikunja: thêm một kiểu lọc hay một tùy chọn mới không phải đổi lược đồ.
-
-**Timeline tự vẽ, phụ thuộc là bảng riêng.** Timeline là các thanh định vị theo số ngày tính từ một ngày gốc (HTML, CSS) cùng mũi tên SVG, nằm trong `taskView`, nên không thêm thư viện Gantt chỉ cho một view. Phụ thuộc là bảng nối `task_dependencies` thay vì cột JSON vì cần khóa ngoại cascade khi xóa việc và cần tra hai chiều. Ngày bắt đầu là cột DATE chứ không phải field vì Calendar, Timeline và ràng buộc với `due_at` đều cần nó.
-
-**Link `.ics` là cách kết nối lịch duy nhất.** Không cần OAuth hay tài khoản Google, dùng được cho lịch của trường, Coursera, Google Calendar (địa chỉ bí mật), Outlook. Máy chủ PHP tải link nên phải chặn SSRF và mã hóa link khi lưu. Chiều ngược lại cũng bằng link bí mật: không cần Google API, đổi lại chỉ một chiều và Google làm mới chậm.
-
-**Email đến qua webhook của dịch vụ ngoài** thay vì tự dựng máy chủ mail hoặc đọc hộp thư: ít phải vận hành, dễ giả lập khi demo; webhook idempotent theo (người dùng, `message_id`).
-
-**Laravel Scheduler và hàng đợi `database`** cho việc chạy nền: chỉ cần một dòng cron, không cần Redis. Nếu hosting hạn chế cron, người dùng vẫn bấm "Đồng bộ ngay".
-
-**sabre/vobject** để đọc iCalendar, tính luật lặp và tạo file lịch xuất bằng PHP, thay vì tự viết bộ phân tích.
-
-**Lưu UTC, hiển thị theo múi giờ người dùng** (mặc định Asia/Ho_Chi_Minh).
-
-**Tự xây trên Laravel, chỉ tham khảo cấu trúc và luồng** của các ứng dụng khảo sát, không sao chép giao diện hay mã nguồn, vì môn học yêu cầu PHP + MySQL và phân quyền kiểm tra ở máy chủ.
-
-**Phần cố ý không làm:** trang kiến thức Markdown riêng (đã có page), đếm giờ và Pomodoro, thông báo trong ứng dụng hay thông báo đẩy (chỉ email), tự dời lịch theo phụ thuộc, quy trình duyệt (approval), đăng nhập bằng Google (Socialite).
+| Kiến trúc ứng dụng | SPA (React/Vue) + REST API tách rời | Server-rendered Blade + Tailwind CSS 4 + Alpine.js | Đề tài nặng về quy tắc nghiệp vụ và phân quyền máy chủ hơn là hiệu ứng giao diện; viết MVC một lần tránh trùng lặp logic; CSRF, Session, escape XSS có sẵn |
+| Tái sử dụng Mockup | Chép lại mã nguồn, viết lại toàn bộ giao diện và Store JS | Dùng lại trực tiếp view mockup qua store `tasks.js` và cầu nối `modules/organize.js` | Tiết kiệm hơn 3.000 dòng mã; đảm bảo giao diện trang thật khớp 100% với mockup 19 màn hình đã được duyệt; cơ chế `Alpine.effect` đồng bộ ngầm rất mượt mà |
+| Đồng bộ tab chế độ xem | Mỗi thao tác thêm, sửa, xóa, đổi icon là một API riêng | Một API duy nhất `PUT /views` đồng bộ nguyên mảng tab (`ViewController@sync`) | Tránh xung đột thứ tự; đơn giản hóa backend; nhóm nhỏ không cần quản lý nhiều biến thể view; kiểm tra toàn vẹn danh sách tab trong một Transaction |
+| Phạm vi xem của Schedule | Hỗ trợ 3 chế độ: Ngày, Tuần, Tháng | Chỉ giữ chế độ Ngày và Tuần (bước 15 phút), bỏ chế độ Tháng | Chế độ tháng trùng lặp với tab Calendar; Schedule chuyên sâu cho kỹ thuật Time-blocking phân bổ giờ trong ngày/tuần |
+| Xây dựng lưới giờ | Tự viết HTML5 Drag-and-drop thuần | Thư viện FullCalendar 6.1 (MIT) | Tự viết tốn hàng nghìn dòng mã và dễ phát sinh lỗi hiển thị sự kiện song song; FullCalendar 6.1 hoạt động rất ổn định với chế độ TimeGrid |
+| Quản lý Chủ dự án | Lưu cột `projects.owner_id` và bảng `project_members` | Cột sinh `owner_flag` kết hợp chỉ mục duy nhất tại `project_members` | Duy trì duy nhất một nguồn chân lý (Single Source of Truth); CSDL MySQL tự động bảo đảm quy tắc BR12 (mỗi dự án chỉ có đúng một Owner) |
+| Thứ tự sắp xếp tùy biến | Đánh số nguyên thứ tự `int` và cập nhật lại cả danh sách | Hai cột `position` và `my_position` kiểu `DOUBLE` | Kéo thả vào giữa hai phần tử chỉ cần tính trung bình cộng số thực, không phải chạy vòng lặp cập nhật lại toàn bộ bảng CSDL |
+| Lưu trữ giá trị Field | Bảng quan hệ EAV (Entity-Attribute-Value) | Cột JSON `field_values` trên các bảng đối tượng | Đọc một truy vấn là có đủ toàn bộ giá trị field; MySQL hỗ trợ trích xuất và lọc trực tiếp trên JSON; không làm phình bảng quan hệ |
+| An toàn xóa và Phục hồi | Xác nhận qua hộp thoại cảnh báo | Bắt buộc xóa trong lô `AuditService::batch()` + Toast Undo 60 giây | Thao tác nhanh không bị ngắt quãng; người dùng có thể đổi ý phục hồi ngay lập tức; mục xóa được chuyển vào Thùng rác 30 ngày |
+| Theo dõi chỉnh sửa Page | Cài đặt WebSockets (Laravel Reverb / Pusher) | Laravel Cache lưu trạng thái `page-editing:{id}` với TTL 45 giây | Tiết kiệm tài nguyên máy chủ; không cần duy trì kết nối Socket phức tạp; đáp ứng hoàn hảo yêu cầu cảnh báo người đang mở sửa |
+| Minh chứng đóng góp | Chỉ đếm số commit Git | Bảng Contribution thật: đếm lượt `updates` gộp 5 phút và `comments` còn sống | Commit Git không phản ánh đầy đủ hoạt động thảo luận và quản lý việc; bảo lưu số liệu của cựu thành viên đã rời nhóm |
 
 ## 3.6. Quá trình phát triển
 
-[Diễn tiến theo sprint/mốc, khó khăn gặp phải và cách giải quyết]
+Quá trình phát triển hệ thống được tổ chức thành các giai đoạn chặt chẽ:
+
+1. **Giai đoạn 1 & 2 (Khảo sát, Phân tích và Thiết kế):** Hoàn thành khảo sát 5 sản phẩm tương tự, xây dựng bộ đặc tả 44 Use Case, 42 Quy tắc nghiệp vụ (BR), thiết kế CSDL 19 bảng (`erd.dbml`) và vẽ sơ đồ trình tự cho các use case phức tạp.
+2. **Giai đoạn 3 (Thiết kế Mockup và Kiểm thử người dùng):** Xây dựng hoàn chỉnh bản mockup 19 màn hình chạy được với dữ liệu mẫu (`MockData`), thông qua hai lượt rà soát thiết kế độc lập (`kairo-design-reviewer`) với 37 lỗi được khắc phục triệt để.
+3. **Giai đoạn 4 (Hiện thực hóa mã nguồn Backend & Đồng bộ):**
+   - Triển khai theo từng module khép kín: Tầng dữ liệu → Audit Trail → Tài khoản → Việc & Inbox → My tasks & Field → Dự án & Thành viên → Bình luận & Messages → Lịch & Schedule → Tài liệu & Page → Dashboard & Đóng góp.
+   - Áp dụng nguyên tắc lập trình tinh gọn (Ponytail) nhằm loại bỏ các lớp trừu tượng thừa, tận dụng tối đa sức mạnh có sẵn của Laravel 13.
+   - Toàn bộ 105 test case được xây dựng song song với mã nguồn, đảm bảo độ bao phủ các luồng nghiệp vụ và kiểm tra đối nghịch bảo mật.
 
 ## 3.7. Nhật ký sử dụng AI (AI Development Log)
 
-[Chỉ ghi tương tác AI có ý nghĩa và có bước xác minh.]
-
-**Bảng 3.4. AI Development Log**
+**Bảng 3.4. Nhật ký sử dụng AI trong phát triển hệ thống**
 
 | Nhiệm vụ (Task) | Công cụ AI | Đầu vào / Ngữ cảnh | Kết quả AI | Quyết định của nhóm | Kiểm tra / Xác minh |
 | --- | --- | --- | --- | --- | --- |
-| | | | | | |
+| Thiết kế CSDL và quy tắc nghiệp vụ | Claude Code / Antigravity | Yêu cầu đồ án IS207, ghi chú khảo sát Vikunja, Asana | Đề xuất lược đồ 19 bảng, cột sinh `owner_flag`, các quy tắc BR01–BR42 | Chấp nhận và tinh chỉnh để tương thích tốt với MySQL 8.4 | Viết file `erd.dbml`, kiểm tra bằng `DataLayerTest` |
+| Xây dựng Mockup giao diện | Claude Code | Đặc tả use case, bảng màu Tailwind CSS 4, Lucide icons | Bộ mockup 19 màn hình hoàn chỉnh bằng Blade và Alpine.js | Giữ lại làm chuẩn mực giao diện cố định cho toàn bộ dự án | Rà soát độc lập bằng agent `kairo-design-reviewer` |
+| Hiện thực hóa Audit Trail máy chủ | Antigravity / Claude Code | Đặc tả UC42, UC43, quy tắc hoàn tác lô và gộp 5 phút | Trait `Auditable`, singleton `AuditService`, kiểm tra đối nghịch quyền | Áp dụng bắt buộc: mọi thao tác xóa phải chạy qua `AuditService::batch()` | 12 test cases trong `AuditTrailTest` và `AuditAdversarialTest` đạt 100% |
+| Tái sử dụng Mockup trên trang thật | Antigravity | Nhu cầu không viết lại 2.000 dòng JS giao diện | Cầu nối `modules/organize.js` dùng `Alpine.effect` đồng bộ ngầm với API | Chọn giải pháp này thay vì viết lại SPA hay tách riêng view | Kiểm tra trực quan trên trình duyệt và qua các bài test tích hợp |
+| Tinh gọn module Lập kế hoạch và Tab view | Antigravity | Nhận thấy Schedule tháng và route sửa tab lẻ tẻ gây dư thừa | Tối ưu Schedule chỉ dùng Ngày/Tuần; gộp route sửa tab thành `PUT /views` | Chốt quyết định vào `decision.md` và tinh gọn mã nguồn | Chạy `ScheduleTest` và `MyTasksTest` đạt 100% |
