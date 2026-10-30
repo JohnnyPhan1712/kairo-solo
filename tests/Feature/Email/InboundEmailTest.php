@@ -1,0 +1,307 @@
+<?php
+
+namespace Tests\Feature\Email;
+
+use App\Models\Attachment;
+use App\Models\InboundEmail;
+use App\Models\Task;
+use App\Models\User;
+use App\Services\DocumentService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+use Tests\TestCase;
+
+/** Email thành việc qua webhook Mailgun: UC28 (BR26, BR31, NFR05, NFR08). */
+class InboundEmailTest extends TestCase
+{
+    use RefreshDatabase;
+
+    const KEY = 'test-signing-key';
+
+    private User $me;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.inbound_email.signing_key' => self::KEY, 'services.inbound_email.domain' => 'in.kairo.test']);
+        Storage::fake('local');
+        $this->me = User::factory()->create();
+    }
+
+    private function address(?User $user = null): string
+    {
+        return ($user ?? $this->me)->inbox_token.'@in.kairo.test';
+    }
+
+    /** Một lần gọi webhook đã ký đúng kiểu Mailgun; $over ghi đè trường, $files là tệp attachment-N. */
+    private function mail(array $over = [], array $files = []): TestResponse
+    {
+        $ts = $over['timestamp'] ?? (string) now()->timestamp;
+        $token = $over['token'] ?? Str::random(50);
+        $fields = $over + [
+            'recipient' => $this->address(), 'sender' => 'dr.nguyen@example.edu', 'subject' => 'Project proposal feedback',
+            'Message-Id' => '<'.Str::random(12).'@mail.example.edu>', 'body-plain' => 'Please revise section 3.',
+            'timestamp' => $ts, 'token' => $token,
+            'signature' => hash_hmac('sha256', (is_array($ts) ? '' : $ts).(is_array($token) ? '' : $token), self::KEY),
+        ];
+
+        return $this->call('POST', '/webhooks/inbound-email', $fields, [], $files);
+    }
+
+    private function tasksOf(User $user)
+    {
+        return Task::where('assignee_id', $user->id);
+    }
+
+    public function test_email_becomes_an_inbox_task_with_its_subject_body_and_sender(): void
+    {
+        $res = $this->mail(['stripped-text' => 'Revise section 3 by Friday.', 'body-plain' => "Revise section 3 by Friday.\n> quoted reply"]);
+
+        $res->assertOk()->assertCookieMissing(config('session.cookie'));
+        $task = $this->tasksOf($this->me)->sole();
+        $this->assertSame(Task::INBOX, $task->status);
+        $this->assertSame('email', $task->source);
+        $this->assertSame('Project proposal feedback', $task->title);
+        $this->assertSame('Revise section 3 by Friday.', $task->description);   // bỏ phần trích dẫn khi nhà cung cấp tách sẵn
+        $this->assertSame($this->me->id, $task->creator_id);
+        $this->assertNull($task->project_id);
+        $log = InboundEmail::sole();
+        $this->assertSame([$this->me->id, $task->id, 'dr.nguyen@example.edu'], [$log->user_id, $log->task_id, $log->sender]);
+
+        $this->actingAs($this->me)->get('/inbox')->assertOk()->assertSee('Project proposal feedback');
+    }
+
+    public function test_body_falls_back_to_plain_text_and_is_cut_to_fit_the_column(): void
+    {
+        $this->mail(['body-plain' => str_repeat('é', 40000)])->assertOk();   // 80.000 byte, hơn cột text
+
+        $this->assertLessThanOrEqual(65535, strlen($this->tasksOf($this->me)->sole()->description));
+    }
+
+    #[DataProvider('subjects')]
+    public function test_subject_loses_reply_and_forward_prefixes(string $subject, string $title): void
+    {
+        $this->mail(['subject' => $subject])->assertOk();
+
+        $this->assertSame($title, $this->tasksOf($this->me)->sole()->title);
+    }
+
+    public static function subjects(): array
+    {
+        return [
+            'one prefix' => ['Re: Scholarship form', 'Scholarship form'],
+            'stacked, any case' => ['RE: Fwd: fw:  Scholarship form', 'Scholarship form'],
+            'no space' => ['Fwd:Scholarship form', 'Scholarship form'],
+            'only a prefix' => ['Re:', 'No subject'],
+            'empty' => ['', 'No subject'],
+            'blank' => ["  \n ", 'No subject'],
+            'word that starts with re' => ['Refund policy', 'Refund policy'],
+            'prefix in the middle stays' => ['Plan Re: budget', 'Plan Re: budget'],
+            'header line breaks' => ["Exam\r\n schedule", 'Exam schedule'],
+        ];
+    }
+
+    public function test_long_subject_is_cut_to_the_title_limit(): void
+    {
+        $this->mail(['subject' => str_repeat('a', 400)])->assertOk();
+
+        $this->assertSame(255, mb_strlen($this->tasksOf($this->me)->sole()->title));
+    }
+
+    // ---------- BR26 chống trùng ----------
+
+    public function test_same_message_id_twice_makes_one_task(): void
+    {
+        $id = '<same@mail.example.edu>';
+        $this->mail(['Message-Id' => $id])->assertOk();
+        $this->mail(['Message-Id' => $id])->assertOk();   // Mailgun gửi lại bằng token mới
+
+        $this->assertSame(1, $this->tasksOf($this->me)->count());
+        $this->assertSame(1, InboundEmail::count());
+    }
+
+    public function test_same_message_id_to_two_people_makes_a_task_for_each(): void
+    {
+        $other = User::factory()->create();
+        $id = '<both@mail.example.edu>';
+        $this->mail(['Message-Id' => $id])->assertOk();
+        $this->mail(['Message-Id' => $id, 'recipient' => $this->address($other)])->assertOk();
+
+        $this->assertSame(1, $this->tasksOf($this->me)->count());
+        $this->assertSame(1, $this->tasksOf($other)->count());
+    }
+
+    public function test_a_request_that_loses_the_race_hits_the_unique_key_and_is_skipped(): void
+    {
+        // Yêu cầu kia đã ghi bản ghi email nhưng chưa tạo việc: yêu cầu này vướng khóa duy nhất
+        InboundEmail::create(['user_id' => $this->me->id, 'message_id' => '<race@x>', 'received_at' => now()]);
+
+        $this->mail(['Message-Id' => '<race@x>'])->assertOk();
+
+        $this->assertSame(0, Task::count());
+        $this->assertSame(1, InboundEmail::count());
+    }
+
+    public function test_the_email_record_is_written_first_without_a_check_before_it(): void
+    {
+        $queries = [];
+        DB::listen(function ($q) use (&$queries) {
+            $queries[] = $q->sql;
+        });
+
+        $this->mail()->assertOk();
+
+        $mine = array_values(array_filter($queries, fn ($sql) => str_contains($sql, 'inbound_emails') || str_starts_with($sql, 'insert into `tasks`')));
+        $this->assertStringStartsWith('insert into `inbound_emails`', $mine[0]);   // không có select kiểm trước (chống chạy đua)
+        $this->assertStringStartsWith('insert into `tasks`', $mine[1]);
+        $this->assertStringContainsString('update `inbound_emails`', $mine[2]);
+    }
+
+    public function test_message_id_that_is_too_long_or_missing_still_dedupes(): void
+    {
+        $long = '<'.str_repeat('x', 400).'@mail.example.edu>';
+        $this->mail(['Message-Id' => $long])->assertOk();
+        $this->mail(['Message-Id' => $long])->assertOk();
+        $same = ['Message-Id' => '', 'subject' => 'No id', 'body-plain' => 'same body'];
+        $this->mail($same)->assertOk();
+        $this->mail($same)->assertOk();
+
+        $this->assertSame(2, $this->tasksOf($this->me)->count());
+    }
+
+    public function test_a_failure_rolls_everything_back_and_a_retry_still_works(): void
+    {
+        $this->mock(DocumentService::class, fn ($m) => $m->shouldReceive('upload')->andThrow(new RuntimeException('disk full')));
+        $fields = ['token' => 'retry-token', 'timestamp' => (string) now()->timestamp, 'Message-Id' => '<retry@x>', 'attachment-count' => '1'];
+        $files = ['attachment-1' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')];
+
+        $this->mail($fields, $files)->assertStatus(500);
+        $this->assertSame([0, 0], [Task::count(), InboundEmail::count()]);
+
+        // Mailgun gửi lại đúng yêu cầu cũ (cùng token): token không bị đốt bởi lần lỗi
+        $this->mail(['attachment-count' => '0'] + $fields)->assertOk();
+        $this->assertSame(1, $this->tasksOf($this->me)->count());
+    }
+
+    // ---------- BR31 và người nhận ----------
+
+    public function test_locked_account_is_skipped_with_200(): void
+    {
+        $this->me->forceFill(['is_locked' => true])->save();
+
+        $this->mail()->assertOk();
+
+        $this->assertSame([0, 0], [Task::count(), InboundEmail::count()]);
+    }
+
+    public function test_unknown_or_malformed_address_is_skipped_with_200(): void
+    {
+        foreach (['', 'nobody@in.kairo.test', 'garbage', str_repeat('a', 40).'@in.kairo.test'] as $recipient) {
+            $this->mail(['recipient' => $recipient])->assertOk();
+        }
+        $this->mail(['recipient' => strtoupper($this->address())])->assertOk();   // người gửi hay viết hoa địa chỉ
+
+        $this->assertSame(1, Task::count());
+    }
+
+    // ---------- NFR05 xác thực ----------
+
+    public function test_bad_signature_is_rejected_with_401(): void
+    {
+        $this->mail(['signature' => str_repeat('0', 64)])->assertUnauthorized();
+        $this->mail(['signature' => ''])->assertUnauthorized();
+        $this->mail(['token' => 'other'] + ['signature' => hash_hmac('sha256', now()->timestamp.'x', self::KEY)])->assertUnauthorized();
+
+        $this->assertSame([0, 0], [Task::count(), InboundEmail::count()]);
+    }
+
+    public function test_odd_field_shapes_never_cause_a_500(): void
+    {
+        $this->mail(['signature' => ['x'], 'token' => ['y']])->assertUnauthorized();
+        $this->mail(['timestamp' => ['1']])->assertUnauthorized();
+
+        $this->mail(['subject' => ['a'], 'recipient' => ['b']])->assertOk();            // đã ký đúng nhưng trường lạ: bỏ qua
+        $this->mail(['subject' => "Caf\xE9 \xFF broken", 'sender' => "a\xC3@x"])->assertOk();   // UTF-8 hỏng
+
+        $this->assertSame(1, Task::count());
+        $this->assertStringStartsWith('Caf', Task::sole()->title);
+    }
+
+    public function test_old_or_future_timestamp_is_rejected_with_401(): void
+    {
+        $this->mail(['timestamp' => (string) now()->subSeconds(301)->timestamp])->assertUnauthorized();
+        $this->mail(['timestamp' => (string) now()->addSeconds(301)->timestamp])->assertUnauthorized();
+        $this->mail(['timestamp' => 'yesterday'])->assertUnauthorized();
+        $this->mail(['timestamp' => (string) now()->subSeconds(200)->timestamp])->assertOk();   // còn trong cửa sổ
+
+        $this->assertSame(1, Task::count());
+    }
+
+    public function test_a_token_already_used_is_rejected_with_401(): void
+    {
+        $this->mail(['token' => 'one-time'])->assertOk();
+        $this->mail(['token' => 'one-time'])->assertUnauthorized();   // cùng token, chữ ký vẫn đúng: bị chặn vì phát lại
+
+        $this->assertSame(1, Task::count());
+    }
+
+    public function test_without_a_signing_key_nothing_is_accepted(): void
+    {
+        config(['services.inbound_email.signing_key' => null]);
+
+        $this->mail()->assertUnauthorized();
+        $this->mail(['signature' => hash_hmac('sha256', now()->timestamp.'tok', ''), 'token' => 'tok'])->assertUnauthorized();
+
+        $this->assertSame(0, Task::count());
+    }
+
+    public function test_the_route_has_no_session_csrf_or_account_middleware(): void
+    {
+        $stack = function (string $uri, string $method) {
+            $route = app('router')->getRoutes()->match(app('request')->create($uri, $method));
+
+            return array_diff($route->gatherMiddleware(), $route->excludedMiddleware());
+        };
+
+        // Nhóm web mang session, CSRF và EnsureAccountActive: trang thường có, webhook không có gì
+        $this->assertContains('web', $stack('/inbox', 'GET'));
+        $this->assertSame([], $stack('/webhooks/inbound-email', 'POST'));
+    }
+
+    // ---------- Tệp đính kèm ----------
+
+    public function test_valid_files_are_kept_and_bad_ones_are_dropped_but_the_task_is_still_made(): void
+    {
+        $res = $this->mail(['attachment-count' => '4'], [
+            'attachment-1' => UploadedFile::fake()->create('form.pdf', 120, 'application/pdf'),
+            'attachment-2' => UploadedFile::fake()->create('setup.exe', 10),                       // sai loại
+            'attachment-3' => UploadedFile::fake()->create('video.mp4', 10245, 'video/mp4'),       // hơn 10 MB
+            'attachment-4' => UploadedFile::fake()->create('guide.docx', 30),
+        ]);
+
+        $res->assertOk();
+        $task = $this->tasksOf($this->me)->sole();
+        $files = Attachment::where('attachable_id', $task->id)->where('attachable_type', 'task')->orderBy('id')->get();
+        $this->assertSame(['form.pdf', 'guide.docx'], $files->pluck('name')->all());
+        $this->assertSame($this->me->id, $files[0]->creator_id);
+        Storage::disk('local')->assertExists($files[0]->path);
+    }
+
+    public function test_only_the_first_ten_attachments_are_read(): void
+    {
+        $files = [];
+        for ($i = 1; $i <= 12; $i++) {
+            $files["attachment-$i"] = UploadedFile::fake()->create("f$i.pdf", 5, 'application/pdf');
+        }
+
+        $this->mail(['attachment-count' => '12'], $files)->assertOk();
+
+        $this->assertSame(10, Attachment::count());
+    }
+}

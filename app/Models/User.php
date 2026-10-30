@@ -131,4 +131,9 @@ class User extends Authenticatable
     {
         return $this->morphMany(Attachment::class, 'attachable');
     }
+
+    public function inboundEmails()
+    {
+        return $this->hasMany(InboundEmail::class);
+    }
 }
