@@ -6,8 +6,14 @@
 //   GET          /dashboard?project={project}   (Breeze đang dùng /dashboard, xem routes/modules/account.php)
 
 use App\Http\Controllers\MyTasksController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [MyTasksController::class, 'dashboard'])->name('dashboard');
+
+    Route::get('/settings/notifications', [NotificationController::class, 'show'])->name('notifications');
+    Route::patch('/settings/notifications', [NotificationController::class, 'update']);
+    // gửi email nên giới hạn: 5 lần mỗi phút
+    Route::post('/settings/notifications/test', [NotificationController::class, 'test'])->middleware('throttle:5,1');
 });

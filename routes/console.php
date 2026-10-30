@@ -26,3 +26,6 @@ Artisan::command('calendars:sync', function (IcsSyncService $ics) {
 })->purpose('Sync every calendar source from its .ics link');
 
 Schedule::command('calendars:sync')->everyFifteenMinutes()->withoutOverlapping();
+
+// UC32: kiểm tra mỗi phút; chỉ gửi trong giờ làm việc từng người (BR29)
+Schedule::command('notifications:send')->everyMinute()->withoutOverlapping();

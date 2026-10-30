@@ -1,12 +1,12 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-10-30 (phiên Email-to-Task)
+Cập nhật lần cuối: 2026-10-30 (phiên Thông báo)
 
 ## Đang ở đâu
 - Giai đoạn 1–3 xong (tài liệu, thiết kế, mockup 19 màn đã duyệt). **Đang ở giai đoạn 4 (code).**
 - Bộ nhớ dùng chung Claude Code và Antigravity: quy tắc ở `AGENTS.md`, `CLAUDE.md` chỉ là cầu nối (2026-10-29). Lần đầu mở bằng Antigravity: hỏi thử quy tắc dự án để chắc nó đã nạp `AGENTS.md`.
 - **Trước khi code tiếp: đọc `docs/notes/kien-truc-code.md`** (cách trang thật dùng lại mockup, quy ước audit/hạn/API, bản đồ file, cách kiểm tra, lỗi đã gặp).
-- Đã xong ở giai đoạn 4 (mỗi bước một commit, 159/159 test đạt):
+- Đã xong ở giai đoạn 4 (mỗi bước một commit, 195/195 test đạt):
   1. Tầng dữ liệu: migration 19 bảng theo `erd.dbml` (CHECK, cột sinh `owner_flag`), model, seeder 4 tài khoản demo
   2. Audit trail phía máy chủ + kiểm tra đối nghịch: ghi nhật ký, gộp 5 phút, lô, Undo, Restore value, History, Activity (JSON), Trash (JSON), dọn Trash 30 ngày
   3. Tài khoản UC01–UC03 (BR31): đăng nhập, đăng ký, quên mật khẩu, Profile
@@ -26,10 +26,11 @@ Cập nhật lần cuối: 2026-10-30 (phiên Email-to-Task)
   17. Timeline, Dashboard và Đóng góp thành viên UC08, UC11, UC33, UC44 (BR06, BR07, BR08, BR30, BR34, BR39): Timeline khóa chỉ đọc với Viewer/dự án lưu trữ (`canOrder`); `MyTasksService::contribution`, `contributionTable`, `dashboard` tính số liệu đóng góp thật (`updates` gộp 5 phút trên task/page, `comments` từ bình luận/message/reply còn sống, cựu thành viên `former` giữ nguyên số liệu); nối nút "Activity of X" sang lọc Activity của cả thành viên cũ; `GET /dashboard` trả thẻ đếm kèm danh sách id việc; `GET /projects/{project}/contribution/export?format=pdf|csv` xuất bản in HTML server-rendered và file CSV UTF-8 BOM thoát công thức
   18. Quản trị UC34, UC35 (BR31, BR36, FR34, FR35): middleware `admin` (`EnsureUserIsAdmin`), `AdminUserService::setLocked` (không tự khóa, không khóa admin hoạt động cuối cùng trong giao dịch `lockForUpdate`, xóa dòng `sessions` của người bị khóa), dòng nhật ký `locked`/`unlocked` (`AuditService::recordUpdate`), `/admin/users` (tìm, lọc vai trò/trạng thái, 25 dòng/trang, Lock có hỏi xác nhận, Unlock), `/admin/audit-logs` (chỉ `select` siêu dữ liệu; lọc người/System, hành động, từ–đến theo múi giờ admin; 25 dòng/trang), cả hai là Blade server-render + form GET; 125/125 test đạt
   19. Email-to-Task UC28, UC29 (BR26, BR31; NFR05, NFR08): webhook Mailgun `POST /webhooks/inbound-email` ngoài nhóm `web` (`InboundEmailController` xác thực HMAC-SHA256 trên `timestamp`+`token`, timestamp lệch quá 300 giây, token dùng một lần lưu Cache, nhả token khi lỗi để Mailgun gửi lại), `EmailToTaskService::receive` (ghi `inbound_emails` trước trong giao dịch, vướng khóa duy nhất thì bỏ qua, tạo việc `inbox` nguồn `email`, tối đa 10 tệp qua `DocumentService::upload`, tệp xấu bị bỏ), trang `/settings/inbox-address` (xem, chép, tạo lại, 10 email gần đây); 159/159 test đạt (942 assertions)
+  20. Thông báo UC31, UC32 (BR15, BR28, BR29, BR31; NFR06): `notifications:send` mỗi phút (`routes/console.php`, `withoutOverlapping`), ba bước độc lập mỗi người, từng bước bọc `try/catch`: `ReminderService` (bốn mốc nhắc, giờ làm việc từng người `window`/`snap`/`sendTimes`, `reminder_logs` ghi trước bằng `insertOrIgnore` trong giao dịch), `DigestService` (`yourDay`, `mentions`, `mentionLines` theo BR15), `NotificationMail` (một Mailable cho 4 loại, view `resources/views/mail/{reminders,your-day,mentions,test}`), trang `/settings/notifications` (`NotificationController`, `notifications/settings.blade.php`, `modules/notifications.js`, công tắc lưu ngay, email thử giới hạn 5 lần/phút), cột mới `users.mention_digest` (migration cộng thêm, đã chạy `migrate` trên DB dev); 195/195 test đạt (1180 assertions)
   *(Hướng dẫn lần đầu UC36 `/onboarding` đã bỏ theo quyết định ngày 2026-10-29).*
 
 ## Việc tiếp theo (theo thứ tự; effort đề xuất `high`; ponytail `full`, thiết kế là bắt buộc)
-1. Module lõi còn lại theo `notes/ke-hoach-tong-the.md` giai đoạn 4: thông báo (UC31–UC32) → Import/Export CSV (UC37–UC38). Mỗi module gửi email phải bỏ qua tài khoản `is_locked` (BR31)
+1. Module lõi còn lại theo `notes/ke-hoach-tong-the.md` giai đoạn 4: Import/Export CSV (UC37–UC38, kèm Undo import ở Activity UC42 4b). Mọi email phải bỏ qua tài khoản `is_locked` (BR31); Import không gửi email
 2. Sau mỗi nhóm UC: chạy test, đối chiếu `notes/dac-ta-use-case.md`, `/ponytail-review`. Xong giai đoạn 4: agent `kairo-code-reviewer`
 
 ## Tồn đọng
@@ -38,7 +39,7 @@ Cập nhật lần cuối: 2026-10-30 (phiên Email-to-Task)
 - [ ] Các module sau phải xóa qua `AuditService::batch()`; Import ghi dòng `imported` của dự án trong lô; khôi phục nguồn lịch: sự kiện cũ hiện lại ngay, lần đồng bộ 15 phút kế tiếp cập nhật (BR38)
 - [ ] Undo xóa field cá nhân không trả lại giá trị trên việc dự án (BR10 không ghi nhật ký) và Undo xóa field chưa trả lại giá trị trên page/tệp (nhưng bỏ option hoặc xóa field đã tự dọn giá trị trên cả việc, page và tệp; dọn Trash dự án đã xóa kèm cả page và tệp của page)
 - [ ] `MAIL_MAILER=log` ghi link mời (token) vào `laravel.log` ở máy dev, trái BR32 → bản online dùng SMTP
-- [ ] Chưa có sửa message (`PATCH /messages/{message}` ở bảng route chương 2; mockup không có nút sửa, UC19 không nêu). Người được báo qua email (BR15) làm cùng module thông báo
+- [ ] Chưa có sửa message (`PATCH /messages/{message}` ở bảng route chương 2; mockup không có nút sửa, UC19 không nêu). Email báo người liên quan (BR15) đã làm ở phiên Thông báo
 - [ ] Activity: Undo import (UC42 4b) làm cùng Import CSV (UC38)
 - [ ] Trash: mục con có nơi chứa cũng trong Trash bị ẩn tới khi khôi phục nơi chứa (mockup hiện kèm thông báo "Restore the task first")
 - [ ] Máy dev: PHP chưa có bộ chứng chỉ gốc (`curl.cainfo` trong `php.ini`) nên mọi link `.ics` https báo "could not connect"; cần đặt `curl.cainfo` trỏ tới `cacert.pem` (hoặc dùng SMTP/hosting thật) để thử với lịch thật
@@ -47,7 +48,9 @@ Cập nhật lần cuối: 2026-10-30 (phiên Email-to-Task)
 - [ ] Email-to-Task chạy thật cần: tên miền nhận thư có MX về Mailgun, Route của Mailgun (`match_recipient(".*@INBOUND_EMAIL_DOMAIN")` → `forward("https://<app>/webhooks/inbound-email")`), `.env` đặt `INBOUND_EMAIL_DOMAIN`, `MAILGUN_WEBHOOK_SIGNING_KEY` (không đặt khóa thì webhook trả 401 mọi yêu cầu); PHP `post_max_size`, `upload_max_filesize` ≥ 25M (Mailgun gửi tới 25 MB, vượt giới hạn thì thân yêu cầu bị bỏ, webhook thấy thiếu chữ ký và trả 401, email mất); `CACHE_STORE` phải là loại dùng chung nhiều tiến trình (file, database, redis) để chặn token phát lại. Chưa thử với Mailgun thật, chỉ thử bằng test ký tay
 - [ ] Schedule: nạp sẵn khối giờ 30 ngày trước đến 90 ngày sau (xem xa hơn thì trống); thanh đang làm chỉ có ở trang có store `tasks` (Schedule, My tasks, dự án, Trash); Waiting dựng lúc tải trang (việc mới thêm ở trang khác cần tải lại); hạn Moodle lúc 00:00 làm lưới mở rộng cả ngày
 - [ ] Trang verify-email, confirm-password của Breeze còn giao diện cũ (không nằm trong luồng)
-- [ ] BR31 còn lại cho các module chưa làm: email nhắc việc, digest (`ReminderService`, `DigestService`) hiện chỉ là khung rỗng, khi cài phải lọc `is_locked` và có test (link xuất lịch có `CalendarExportTest`, webhook email có `InboundEmailTest`)
+- [ ] Thông báo chạy thật cần: `MAIL_MAILER` là SMTP (máy dev đang `log` nên email ghi vào `laravel.log`), cron hệ thống gọi `php artisan schedule:run` mỗi phút (không có cron thì không có email nhắc), `CACHE_STORE` không bắt buộc. Chưa thử với SMTP thật
+- [ ] Thông báo, giới hạn đã biết: gửi tuần tự trong lệnh (chưa qua hàng đợi); mỗi phút mỗi người trong giờ làm chạy khoảng 5–8 truy vấn; chỉ xét việc có hạn trong ±9 ngày quanh giờ chạy; "Pending quá 2 ngày" lấy người tạo và `updated_at` (xấp xỉ người giao); mục mới ở Inbox lấy từ đầu ngày của lần gửi trước (mục còn ở Inbox có thể xuất hiện lại); nhắc hạn và "Your day" là hai email riêng (BR29 chỉ nói gom các nhắc hạn); log test Thông báo ghi stack trace giả (`SMTP down`) vào `storage/logs/laravel.log`
+- [ ] Settings → Notifications bỏ nút "Save changes" của mockup vì UC31 bước 3 yêu cầu lưu ngay (đã ghi `decision.md`)
 - [ ] Email-to-Task: việc tạo ra ghi nhật ký `created` với `user_id` rỗng (không có người đăng nhập, như việc từ `.ics`); tệp đã lưu ra đĩa không được dọn nếu giao dịch hoàn tác ở bước sau (bước tệp là bước cuối nên hiếm); email có Message-ID trùng không để lại dòng nào (chỉ email đã tạo việc có trong "Recent emails"), mockup có dòng "Duplicate, skipped" nhưng thiết kế hoàn tác bản ghi trùng
 - [ ] Khóa tài khoản: `SESSION_DRIVER=file` (máy dev) thì không xóa được session ở đĩa, người bị khóa bị đăng xuất ở request kế tiếp nhờ `EnsureAccountActive`; bản online nên dùng `SESSION_DRIVER=database` để session bị xóa ngay. Quên mật khẩu vẫn gửi email cho tài khoản khóa (đăng nhập vẫn bị chặn)
 - [ ] Chưa có trang lỗi thật `resources/views/errors/{403,404,419,500}` (mockup `errors` đã duyệt); 403 của Admin hiện là trang mặc định của Laravel, mockup Audit log còn khung "You can't open the audit log"
@@ -64,6 +67,7 @@ Cập nhật lần cuối: 2026-10-30 (phiên Email-to-Task)
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; chi tiết nằm ở git log và decision.md -->
+- 2026-10-30 (phiên Thông báo): UC31, UC32 xong, chưa commit; 195/195 test đạt (1180 assertions; 36 test mới ở `tests/Feature/Notifications`); đã mở thử `/settings/notifications` trên máy dev (công tắc lưu, email thử ghi vào `laravel.log`), chạy `notifications:send` thật trên DB dev không lỗi; tự rà soát theo `kairo-code-reviewer`, sửa người tham gia bình luận sau nhận ngược phần cũ
 - 2026-10-30 (phiên Email-to-Task): UC28, UC29 (trang Inbox address) xong, chưa commit; 159/159 test đạt (942 assertions); đã mở thử `/settings/inbox-address` trên máy dev (chưa có Mailgun thật); tự rà soát theo `kairo-code-reviewer`, sửa trường dạng mảng làm webhook trả 500 thay vì 401 và UTF-8 hỏng làm INSERT lỗi
 - 2026-10-30 (phiên Admin): UC34, UC35 xong, đã commit `e7f110b`; 125/125 test đạt (815 assertions), đã xem thử `/admin/users`, `/admin/audit-logs` trên máy dev
 - 2026-10-30: hoàn thành viết lại và đồng bộ Chương 3 báo cáo (`docs/reports/09_chuong_3_cai_dat.md`) theo đúng kiến trúc code giai đoạn 4 (`docs/notes/kien-truc-code.md`), khớp quyết định `PUT /views`, Schedule Ngày/Tuần, tinh gọn thông báo và kiến trúc Audit Trail
