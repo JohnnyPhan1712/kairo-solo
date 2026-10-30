@@ -6,7 +6,7 @@ Cập nhật lần cuối: 2026-10-30 (cuối phiên)
 - Giai đoạn 1–3 xong (tài liệu, thiết kế, mockup 19 màn đã duyệt). **Đang ở giai đoạn 4 (code).**
 - Bộ nhớ dùng chung Claude Code và Antigravity: quy tắc ở `AGENTS.md`, `CLAUDE.md` chỉ là cầu nối (2026-10-29). Lần đầu mở bằng Antigravity: hỏi thử quy tắc dự án để chắc nó đã nạp `AGENTS.md`.
 - **Trước khi code tiếp: đọc `docs/notes/kien-truc-code.md`** (cách trang thật dùng lại mockup, quy ước audit/hạn/API, bản đồ file, cách kiểm tra, lỗi đã gặp).
-- Đã xong ở giai đoạn 4 (mỗi bước một commit, 105/105 test đạt):
+- Đã xong ở giai đoạn 4 (mỗi bước một commit, 125/125 test đạt):
   1. Tầng dữ liệu: migration 19 bảng theo `erd.dbml` (CHECK, cột sinh `owner_flag`), model, seeder 4 tài khoản demo
   2. Audit trail phía máy chủ + kiểm tra đối nghịch: ghi nhật ký, gộp 5 phút, lô, Undo, Restore value, History, Activity (JSON), Trash (JSON), dọn Trash 30 ngày
   3. Tài khoản UC01–UC03 (BR31): đăng nhập, đăng ký, quên mật khẩu, Profile
@@ -24,10 +24,11 @@ Cập nhật lần cuối: 2026-10-30 (cuối phiên)
   15. Xuất lịch UC29 (phần Calendar export), UC30: `/settings/calendar-export` (chép, tạo lại link), `GET /calendar/{token}.ics` ngoài nhóm `web` (không session, cookie), `IcsExportService` dựng bằng sabre/vobject theo BR27
   16. Tài liệu, tệp đính kèm và Page UC20, UC21, UC41 (BR16, BR38, BR41): `DocumentService`, `DocumentController`, `PagePolicy`, `AttachmentPolicy`; tải tệp ≤10 MB ngoài `public/` (chặn đuôi thực thi/kịch bản), liên kết http/https, xóa mềm + Undo + dọn tệp trên đĩa khi xóa hẳn; trình soạn Tiptap cho Page cá nhân/dự án, ghim tab, Page History + Restore this version, báo thành viên đang mở sửa qua Cache (`/pages/{page}/editing`), đồng bộ giá trị field tùy biến trên Page/tệp
   17. Timeline, Dashboard và Đóng góp thành viên UC08, UC11, UC33, UC44 (BR06, BR07, BR08, BR30, BR34, BR39): Timeline khóa chỉ đọc với Viewer/dự án lưu trữ (`canOrder`); `MyTasksService::contribution`, `contributionTable`, `dashboard` tính số liệu đóng góp thật (`updates` gộp 5 phút trên task/page, `comments` từ bình luận/message/reply còn sống, cựu thành viên `former` giữ nguyên số liệu); nối nút "Activity of X" sang lọc Activity của cả thành viên cũ; `GET /dashboard` trả thẻ đếm kèm danh sách id việc; `GET /projects/{project}/contribution/export?format=pdf|csv` xuất bản in HTML server-rendered và file CSV UTF-8 BOM thoát công thức
+  18. Quản trị UC34, UC35 (BR31, BR36, FR34, FR35): middleware `admin` (`EnsureUserIsAdmin`), `AdminUserService::setLocked` (không tự khóa, không khóa admin hoạt động cuối cùng trong giao dịch `lockForUpdate`, xóa dòng `sessions` của người bị khóa), dòng nhật ký `locked`/`unlocked` (`AuditService::recordUpdate`), `/admin/users` (tìm, lọc vai trò/trạng thái, 25 dòng/trang, Lock có hỏi xác nhận, Unlock), `/admin/audit-logs` (chỉ `select` siêu dữ liệu; lọc người/System, hành động, từ–đến theo múi giờ admin; 25 dòng/trang), cả hai là Blade server-render + form GET; 125/125 test đạt
   *(Hướng dẫn lần đầu UC36 `/onboarding` đã bỏ theo quyết định ngày 2026-10-29).*
 
 ## Việc tiếp theo (theo thứ tự; effort đề xuất `high`; ponytail `full`, thiết kế là bắt buộc)
-1. Module lõi còn lại theo `notes/ke-hoach-tong-the.md` giai đoạn 4: thông báo (UC31–UC32) → Import/Export CSV (UC37–UC38) → Email-to-Task (UC28, phần còn lại UC29) → admin (UC34–UC35)
+1. Module lõi còn lại theo `notes/ke-hoach-tong-the.md` giai đoạn 4: Email-to-Task (UC28, phần còn lại UC29: trang Inbox address) → thông báo (UC31–UC32) → Import/Export CSV (UC37–UC38). Mỗi module gửi email hoặc nhận webhook phải bỏ qua tài khoản `is_locked` (BR31)
 2. Sau mỗi nhóm UC: chạy test, đối chiếu `notes/dac-ta-use-case.md`, `/ponytail-review`. Xong giai đoạn 4: agent `kairo-code-reviewer`
 
 ## Tồn đọng
@@ -44,6 +45,10 @@ Cập nhật lần cuối: 2026-10-30 (cuối phiên)
 - [ ] Trang Inbox address (nửa còn lại của UC29) làm cùng Email-to-Task UC28 (cần tên miền nhận thư); link xuất lịch dựng từ `APP_URL` nên Google Calendar chỉ tải được khi app chạy ở địa chỉ công khai
 - [ ] Schedule: nạp sẵn khối giờ 30 ngày trước đến 90 ngày sau (xem xa hơn thì trống); thanh đang làm chỉ có ở trang có store `tasks` (Schedule, My tasks, dự án, Trash); Waiting dựng lúc tải trang (việc mới thêm ở trang khác cần tải lại); hạn Moodle lúc 00:00 làm lưới mở rộng cả ngày
 - [ ] Trang verify-email, confirm-password của Breeze còn giao diện cũ (không nằm trong luồng)
+- [ ] BR31 còn lại cho các module chưa làm: email nhắc việc, digest (`ReminderService`, `DigestService`) và webhook email (`InboundEmailController`) hiện chỉ là khung rỗng, khi cài phải lọc `is_locked` và có test (link xuất lịch đã có, `CalendarExportTest`)
+- [ ] Khóa tài khoản: `SESSION_DRIVER=file` (máy dev) thì không xóa được session ở đĩa, người bị khóa bị đăng xuất ở request kế tiếp nhờ `EnsureAccountActive`; bản online nên dùng `SESSION_DRIVER=database` để session bị xóa ngay. Quên mật khẩu vẫn gửi email cho tài khoản khóa (đăng nhập vẫn bị chặn)
+- [ ] Chưa có trang lỗi thật `resources/views/errors/{403,404,419,500}` (mockup `errors` đã duyệt); 403 của Admin hiện là trang mặc định của Laravel, mockup Audit log còn khung "You can't open the audit log"
+- [ ] Admin → Audit log: danh sách hành động lấy bằng `DISTINCT` toàn bảng (thêm chỉ mục `action` khi nhật ký lớn); trang render ở máy chủ nên không có khung loading/lỗi như mockup
 - [x] Chương 3 đã đồng bộ lại theo kiến trúc code giai đoạn 4 (`notes/kien-truc-code.md`): thay `ViewController` đổi icon/nhân bản bằng `PUT /views`, bỏ Schedule tháng (dồn cho tab Calendar), tinh gọn hệ thống thông báo, bổ sung cơ chế tái sử dụng view mockup qua store `tasks` và trụ cột Audit Trail
 <!-- Đã hoàn thành ngày 2026-10-30 -->
 - [ ] Word chưa sửa: chương 2 `.md` đã bỏ Hình 2.5, 2.7 và đánh lại số hình, Hình 2.2 (ERD) để trống → giai đoạn 7
@@ -56,6 +61,7 @@ Cập nhật lần cuối: 2026-10-30 (cuối phiên)
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; chi tiết nằm ở git log và decision.md -->
+- 2026-10-30 (phiên Admin): UC34, UC35 xong, chưa commit; 125/125 test đạt (815 assertions), đã xem thử `/admin/users`, `/admin/audit-logs` trên máy dev
 - 2026-10-30: hoàn thành viết lại và đồng bộ Chương 3 báo cáo (`docs/reports/09_chuong_3_cai_dat.md`) theo đúng kiến trúc code giai đoạn 4 (`docs/notes/kien-truc-code.md`), khớp quyết định `PUT /views`, Schedule Ngày/Tuần, tinh gọn thông báo và kiến trúc Audit Trail
 - 2026-10-30 (phiên đêm): chỉnh vị trí nút Trash lên thanh tìm kiếm + bỏ hẳn `/onboarding` (UC36); hoàn thành module Tài liệu, tệp đính kèm & Page (UC20, UC21, UC41; BR16, BR38, BR41) và cụm Timeline, Dashboard & Đóng góp thành viên (UC08, UC11, UC33, UC44; BR06–BR08, BR30, BR34, BR39); 105/105 test đạt (693 assertions)
 - 2026-10-29 (phiên chiều tối): UC18, UC19, UC42, UC43, UC25–UC27, UC22–UC24, UC36, UC29–UC30; hai lượt ponytail-review đã áp dụng; lịch Moodle thật của người dùng đã đồng bộ được trên máy dev (đã đặt `curl.cainfo`)

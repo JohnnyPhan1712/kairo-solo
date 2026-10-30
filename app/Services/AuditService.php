@@ -99,6 +99,10 @@ class AuditService
             }
         }
 
+        if ($model instanceof User && array_key_exists('is_locked', $new)) {
+            $action = $new['is_locked'] ? 'locked' : 'unlocked'; // UC34, lọc được ở Admin → Audit log (UC35)
+        }
+
         // BR36: sửa liên tiếp cùng người, cùng trường trong 5 phút gộp một dòng (giữ cũ đầu tiên, mới cuối cùng)
         if ($action === 'updated' && ! $this->batch && $target = $this->mergeTarget($model, array_keys($new))) {
             DB::table('audit_logs')->where('id', $target->id)->update([

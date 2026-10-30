@@ -1,6 +1,6 @@
 # Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
 
-Cập nhật: 2026-10-30 · Commit cuối: xem `git log -1` · Test: `php artisan test` (105/105 đạt lúc viết)
+Cập nhật: 2026-10-30 · Commit cuối: xem `git log -1` · Test: `php artisan test` (125/125 đạt lúc viết)
 
 ## 1. Cách trang thật dùng lại mockup
 
@@ -38,6 +38,7 @@ Cập nhật: 2026-10-30 · Commit cuối: xem `git log -1` · Test: `php artisa
 | Xuất lịch | `IcsExportService`, `CalendarExportController`, `routes/modules/email.php` (route `.ics` gỡ nhóm `web`) | `email/calendar-export` | `Email/CalendarExportTest` |
 | Nguồn lịch | `IcsSyncService` (fetch, parse, sync, convert), `CalendarSourceController`, `CalendarEventController`, `CalendarSourcePolicy`, `routes/modules/calendars.php`, lệnh `calendars:sync` (`routes/console.php`) | `calendars/sources`, `calendars/partials/drawer`, `calendars/partials/top-bar`, `modules/calendars.js` | `Calendars/CalendarSourceTest` |
 | Lập kế hoạch | `PlannerService` (dữ liệu lưới, luật khối giờ BR17–BR19), `PlannerController`, `TimeBlockController`, `TimeBlockPolicy`, `routes/modules/planner.php` | `planner/schedule` (dùng lại `mockup/_planner`), `planner.js` của mockup nhận `sync`, `modules/planner.js` (tải FullCalendar động, `window.plannerSync`), `planner/partials/now-bar` | `Planner/ScheduleTest` |
+| Quản trị | `AdminUserService` (BR31: không tự khóa, không khóa admin cuối, xóa `sessions`), `Middleware/EnsureUserIsAdmin` (bí danh `admin`), `Admin/UserController`, `Admin/AuditLogController` (chỉ `select` siêu dữ liệu), `routes/modules/admin.php`; `AuditService::recordUpdate` đặt action `locked`/`unlocked` cho User | `admin/users`, `admin/audit`, `admin/partials/pager` (Blade server-render, form GET, không có JS riêng) | `Admin/AdminUsersTest`, `Admin/AdminAuditLogTest` |
 | Tài liệu, Page | `DocumentService` (tải tệp ≤10 MB, chặn đuôi thực thi/kịch bản, liên kết http/https, tạo/sửa/xóa Page, BR41 presence trong Cache), `DocumentController`, `PagePolicy`, `AttachmentPolicy`, `routes/modules/documents.php` | `mockup/_task-view` (tab Documents, trình soạn Page, Page History), `editor.js` (Tiptap + tải ảnh/tệp + khôi phục phiên bản), `modules/organize.js` (`pqueue`, `fqueue`, `taskSync.upload/addLink/createPage/pingEditing/pageHistory/restorePage`) | `DocumentTest` |
 
 ## 4. Kiểm tra
@@ -54,6 +55,8 @@ Cập nhật: 2026-10-30 · Commit cuối: xem `git log -1` · Test: `php artisa
 - `sed` xóa theo mẫu dễ xóa nhầm dòng khác (đã xóa nhầm `use ...PasswordController`): sửa file PHP bằng Edit.
 - Python với chuỗi chứa `\U` (namespace `App\Users`) lỗi unicode escape: dùng Edit.
 - Heredoc bash rất dài (nhiều file một lệnh) bị lỗi phân tích: ghi từng file bằng Write.
+- Tạo `User` (kể cả `User::factory()->create()`) ghi nhật ký `created` của field, view mặc định: test đếm hay liệt kê `audit_logs` phải lọc theo `auditable_type` hoặc `DB::table('audit_logs')->delete()` sau khi tạo người dùng (model chặn xóa).
+- `x-btn` render `\nLabel</button>` (có xuống dòng): test tìm nút bằng `preg_match`, không `substr_count('>Label</button>')`. `php artisan tinker` treo trong Bash tool (tương tác), không dùng.
 - Test gộp 5 phút (BR36): hai lần sửa cùng trường trong 5 phút thành một dòng; muốn hai dòng thì `travel(6)->minutes()`.
 - `Builder::each()` khi vừa đọc vừa xóa bỏ sót dòng: dùng `->get()->each`.
 - `composer require` xóa `bootstrap/cache/packages.php`, `services.php`; thư mục có thuộc tính Read-only của Windows thì PHP coi là không ghi được và `php artisan` hỏng hẳn: `attrib -R bootstrap\cache` rồi `php artisan package:discover`.
