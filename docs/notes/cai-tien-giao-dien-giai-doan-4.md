@@ -38,6 +38,7 @@
 20. [Đánh giá nhận xét của Gemini về view Inbox](#20-đánh-giá-nhận-xét-của-gemini-về-view-inbox)
 21. [Danh sách cải tiến Inbox đã chốt](#21-danh-sách-cải-tiến-inbox-đã-chốt)
 22. [Thứ tự làm đề xuất và câu hỏi còn mở](#22-thứ-tự-làm-đề-xuất-và-câu-hỏi-còn-mở)
+23. [Đăng nhập bằng Google](#23-đăng-nhập-bằng-google) *(Nhóm 1, người dùng muốn làm nếu dễ)*
 
 ---
 
@@ -713,7 +714,7 @@ Trên thanh Toolbar:                     Trong Panel Options (Góc dưới):
    - Bước 2: hiện thêm ô `Password`, "Keep me signed in", đổi nút thành `Sign in` (nút submit), có liên kết `Use a different email` để quay lại bước 1. Dữ liệu vẫn gửi bằng một `POST /login` như cũ.
    - Khi máy chủ trả lỗi (`$errors->any()`), trang nạp lại **ở bước 2** với email đã điền (`old('email')`) và thông báo lỗi chung. Khi có `request('email')` (link từ lời mời) thì điền sẵn email, vẫn bắt đầu ở bước 1.
    - Không có JavaScript thì vẫn phải đăng nhập được: ô Password và nút Sign in có sẵn trong HTML, chỉ ẩn bằng `x-cloak`/`x-show`.
-4. **Không làm nút Google, Microsoft** của Asana: hệ thống chỉ đăng nhập email và mật khẩu (UC01–UC03, BR31), đăng nhập một chạm cần OAuth, ngoài phạm vi đồ án. Vì vậy cũng không cần dòng phân cách `or`.
+4. **Nút `Google` có (xem mục 23), không làm nút Microsoft** (người dùng chỉ muốn Google). Bố cục theo Asana: hàng nút `Google` phía trên, dòng phân cách `or`, rồi ô email. Nếu mục 23 chưa làm kịp thì làm trang đăng nhập trước, không có nút và không có dòng `or`, nhưng chừa chỗ (một khối Blade riêng) để thêm sau.
 5. Chân trang chữ nhỏ ở đáy: `Forgot password?`, `Create an account`. Bỏ các liên kết Terms, Privacy, Pricing... của Asana (Kairo không có các trang đó). Có thể thêm một dòng chữ nhỏ xám cho tên đồ án nếu muốn, không bắt buộc.
 6. Giữ nguyên: tên trường (`email`, `password`, `remember`), `id`, `autocomplete`, `autofocus` ở ô email, `@csrf`, thông báo `session('status')`, lỗi chung, cơ chế chặn thử lại của `LoginRequest`.
 
@@ -748,7 +749,7 @@ Trên thanh Toolbar:                     Trong Panel Options (Góc dưới):
 - Hoặc khai báo `cascade` mới trong `CalendarSource::$audit` qua một quan hệ `inboxTasks()` (`hasManyThrough` qua `calendar_events`) lọc `status = inbox`. Cách này dùng sẵn cơ chế cascade của `Auditable` (BR38), nhưng quan hệ phải lọc đúng chỉ mục Inbox; cân nhắc khi lập kế hoạch.
 - Test cần có (`Calendars/CalendarSourceTest`): xóa nguồn thì Inbox hết mục của nguồn nhưng việc đã Convert còn; Undo trả đủ; đồng bộ khi sự kiện biến mất xóa mục Inbox, không xóa việc đã Convert; truy vấn Inbox không trả việc mồ côi.
 
-**Quan sát thêm từ ảnh, cần người dùng chốt (mục 22):** các dòng `Busy` là lịch chia sẻ kiểu "chỉ hiện bận" (Google Calendar đặt tiêu đề `Busy`), lặp hàng tuần, mỗi lần xuất hiện sẽ thành một mục Inbox. Chúng không có thông tin để phân loại thành việc, và khối bận đã hiện trên lưới Schedule (`busy-hatch`). Đề xuất: sự kiện có tiêu đề đúng `Busy` thì vẫn lưu vào `calendar_events` (để hiện kín giờ trên Schedule) nhưng **không tạo việc Inbox**. Sửa một chỗ trong `store()` (điều kiện `send_to_inbox`). Đây là đổi BR25 nên phải ghi `decision.md` nếu đồng ý.
+**Nguồn gốc dòng `Busy` trong ảnh (người dùng xác nhận 2026-10-31):** người dùng đã thêm nguồn bằng link `.ics` kiểu "chỉ hiện bận" (Google đặt tiêu đề `Busy`, không có tên sự kiện), sau đó thêm lại bằng link đầy đủ và xóa nguồn cũ. Các việc Inbox của nguồn cũ ở lại, đúng như lỗi trên. Vì vậy **không cần luật riêng cho sự kiện `Busy`** (đã bỏ đề xuất bỏ qua Inbox); chỉ cần sửa lỗi xóa nguồn và dọn dữ liệu cũ (điểm 3 phía trên).
 
 ---
 
@@ -759,8 +760,8 @@ Trên thanh Toolbar:                     Trong Panel Options (Góc dưới):
 | # | Ý của Gemini | Kết luận | Lý do và hành động |
 |---|---|---|---|
 | 1.1 | Chấm tròn mồ côi mất tên nguồn | **Đúng, nhưng là triệu chứng của lỗi dữ liệu** | Nguồn đã xóa mềm nên `calendarEvent.source` là `null`. Sửa gốc ở mục 19, không vá ở Blade. Thêm dự phòng: nếu không có tên nguồn thì không vẽ chấm (xem 21.1) |
-| 1.2 | Số `0` gạch chéo dễ tưởng deadline bị hủy | **Đúng một phần** | Ảnh người dùng cũng thấy `13:00` với số 0 gạch chéo. Font thân trang là Atkinson Hyperlegible Next, thiết kế chủ ý để phân biệt 0 và chữ O. Ảnh hưởng toàn ứng dụng chứ không riêng Inbox. Xem 21.7 (cần kiểm font có kiểu số 0 thường không) |
-| 1.3 | Tiêu đề thừa "is due" | **Đúng, mức thấp** | Chuỗi do Moodle sinh trong `SUMMARY`. Cắt khi nhập sự kiện mới là được nhưng chạm vào dữ liệu gốc (BR25 sao chép tiêu đề). Xem 21.8, cần chốt |
+| 1.2 | Số `0` gạch chéo dễ tưởng deadline bị hủy | **Đúng một phần** | Ảnh người dùng cũng thấy `13:00` với số 0 gạch chéo. Font thân trang là Atkinson Hyperlegible Next, thiết kế chủ ý để phân biệt 0 và chữ O. Ảnh hưởng toàn ứng dụng chứ không riêng Inbox. **Người dùng chốt bỏ qua**, giữ nguyên font (không làm) |
+| 1.3 | Tiêu đề thừa "is due" | **Đúng, mức thấp** | Chuỗi do Moodle sinh trong `SUMMARY`. Cắt khi nhập sự kiện mới là được nhưng chạm vào dữ liệu gốc (BR25 sao chép tiêu đề). **Người dùng chốt không cắt**, giữ nguyên tiêu đề (không làm) |
 | 1.4 | Chiều cao hàng nhấp nhô, cột lệch | **Đúng** | Đúng như code: cột Item `w-[34%]`, hai cột cuối `w-60`, mô tả `line-clamp-2`. Xem 21.4 |
 | 2.1 | Không xem trước, nên mở panel chi tiết | **Đúng nhu cầu, sai cách** | `decision.md` (2026-10-29): "Trang Inbox theo mockup: thao tác ngay trên dòng, không mở panel". Mở panel cần store `tasks` và `window.taskState` (cả hạ tầng My tasks) nên nặng. Chọn **mở rộng ngay dòng** (xem 21.3) |
 | 2.2 | Dropdown Project ô `select` lộ thiên, 2 trạm | **Đúng** | Mỗi dòng một `<select>`; Convert vẫn phải chọn rồi bấm. Chọn nút kép (xem 21.2) |
@@ -801,9 +802,9 @@ Mọi mục dưới đây chỉ nói về trang Inbox (`resources/views/tasks/in
 
 **21.6. Gỡ banner chỉ dẫn email cố định (Nhóm 2).** Xóa khối "Forward a deadline email..." ở đáy trang. Nội dung đó chuyển vào **trạng thái rỗng** ("You are all caught up", thêm một dòng hướng dẫn kèm nút `Inbox address`). Nút `Inbox address` trên đầu trang giữ nguyên.
 
-**21.7. Số `0` gạch chéo (Nhóm 2, cần kiểm trước khi làm).** Gốc là font Atkinson Hyperlegible Next ở `--font-sans`. Việc cần làm ở phiên lập kế hoạch: (a) kiểm trong file font (`@fontsource-variable/atkinson-hyperlegible-next`) có tính năng OpenType đổi sang số 0 thường không (ví dụ `font-feature-settings`); nếu có thì áp cho `.num` hoặc cột Due; (b) nếu không có, hoặc chấp nhận đây là đặc điểm chủ ý của font dễ đọc, thì giữ nguyên toàn ứng dụng và ghi vào `decision.md`; không thêm font khác chỉ để sửa số 0. Ảnh hưởng toàn ứng dụng nên cần người dùng chốt (mục 22).
+**21.7. Số `0` gạch chéo: không làm** (người dùng chốt 2026-10-31, giữ font hiện tại; ghi vào `decision.md` là đặc điểm chủ ý của Atkinson Hyperlegible Next để không ai "sửa" lại).
 
-**21.8. Tiêu đề Moodle thừa "is due" (Nhóm 1 nhẹ, cần chốt).** Khi nhập sự kiện mới (`IcsSyncService::taskFields`) bỏ hậu tố ` is due` / ` due` cuối tiêu đề (không phân biệt hoa thường) nếu có. Chỉ áp dụng cho việc Inbox mới; sự kiện trên lịch giữ nguyên tiêu đề gốc. Là đổi BR25 (tiêu đề sao chép nguyên) nên phải ghi `decision.md` nếu đồng ý.
+**21.8. Cắt hậu tố `is due` ở tiêu đề Moodle: không làm** (người dùng chốt 2026-10-31, giữ tiêu đề nguyên bản của nguồn lịch, đúng BR25).
 
 **21.9. Ô tìm kiếm (Nhóm 2).** Ô `Search inbox` ở thanh công cụ (trước nút Filter), lọc theo tiêu đề và mô tả ở trình duyệt, kết hợp được với bộ lọc nguồn; dòng đếm "Showing x of y" đã có sẵn cập nhật theo. Cần thêm trường tìm vào `rows` mà Blade truyền vào Alpine (hiện chỉ `id`, `key`, `title`).
 
@@ -816,19 +817,48 @@ Mọi mục dưới đây chỉ nói về trang Inbox (`resources/views/tasks/in
 
 ## 22. Thứ tự làm đề xuất và câu hỏi còn mở
 
+Giai đoạn 4 (code) đã xong và đã qua rà soát cuối (xem `docs/progress.md`), nên **các mục Nhóm 1 làm được ngay**, không phải chờ.
+
 **Thứ tự đề xuất cho phiên kế hoạch** (mỗi bước một commit, chạy test sau mỗi bước):
 1. Mục 19: sửa lỗi Inbox mồ côi + lệnh dọn dữ liệu cũ + test. Làm đầu tiên vì đang sai dữ liệu của người dùng.
 2. Mục 18: trang đăng nhập (độc lập, nhỏ).
 3. Mục 21.1, 21.2, 21.4, 21.6, 21.3 cùng một lượt (cùng sửa Blade và `tasks.js` của Inbox nên làm chung để khỏi sửa hai lần).
 4. Mục 21.9, 21.10 (tìm kiếm, lọc và nhóm theo hạn).
-5. Mục 21.5 (hàng loạt) khi đã xong 100% Giai đoạn 4, cùng các mục Nhóm 1 khác; làm riêng vì có route mới.
-6. Mục 21.7, 21.8 sau khi người dùng chốt.
+5. Mục 21.5 (thao tác hàng loạt, có route mới), làm sau bước 3 vì dùng chung ô chọn và thanh thao tác.
+6. Mục 23 (đăng nhập Google), làm cuối vì cần cấu hình bên ngoài (Google Cloud) và đổi thiết kế.
 
-**Câu hỏi cần người dùng trả lời trước khi làm** (chưa chốt, mặc định ghi ở cuối mỗi dòng):
-1. Sự kiện lịch tiêu đề đúng `Busy` có nên **không** tạo mục Inbox (vẫn hiện trên lịch)? *Mặc định đề xuất: có, bỏ qua Inbox.*
-2. Có cắt hậu tố `is due` / `due` ở tiêu đề Moodle khi nhập không? *Mặc định đề xuất: có, chỉ cho mục Inbox mới.*
-3. Số 0 gạch chéo: giữ theo font hay đổi (21.7)? *Mặc định đề xuất: kiểm font trước, nếu có tính năng thì đổi cho `.num`, không thì giữ.*
-4. Thao tác hàng loạt (21.5): làm cùng đợt Inbox hay để sau Giai đoạn 4? *Mặc định đề xuất: sau Giai đoạn 4 vì cần route mới.*
-5. Trang đăng nhập: chấp nhận bỏ nút Google, Microsoft và hai bước email rồi mật khẩu như mục 18? *Mặc định đề xuất: có.*
+**Đã chốt (người dùng, 2026-10-31):**
+- Sự kiện `Busy`: không cần luật riêng, chỉ sửa lỗi mục 19.
+- Không cắt `is due`; không đổi số 0 gạch chéo.
+- Thao tác hàng loạt làm trong đợt này (Giai đoạn 4 đã xong).
+- Đăng nhập bằng Google: muốn làm nếu dễ (mục 23). Chỉ Google, không Microsoft.
+
+**Còn mở:** hai bước email rồi mật khẩu ở trang đăng nhập (mục 18 điểm 3): chấp nhận hay giữ một form như hiện nay? *Mặc định đề xuất: hai bước, giống Asana.* Các quyết định ở mục 23.
 
 **Cần cập nhật khi làm xong:** `docs/decision.md` (BR25 nếu đổi Busy hoặc tiêu đề), UC25 bước 1b và UC26 bước 5–7 (việc Inbox đi theo nguồn, theo sự kiện), `docs/notes/kien-truc-code.md` (bản đồ file Inbox, Nguồn lịch), mockup `mockup/inbox` và `mockup/login` nếu muốn khớp trang thật, Word chương 2 (mô tả UC10, UC25, UC26).
+
+---
+
+## 23. Đăng nhập bằng Google
+
+**Nhóm 1** (đổi CSDL, thêm route và dịch vụ, đổi đặc tả UC01, UC02 và `decision.md`). Người dùng muốn làm **nếu dễ**. Đánh giá: **vừa phải, khoảng một phiên**; phần code ngắn nhờ thư viện, khó ở cấu hình bên ngoài và các luật tài khoản.
+
+**Việc cần làm:**
+1. **Thư viện:** `composer require laravel/socialite` (hiện chưa có trong `composer.json`). Lưu ý ghi chú cũ: máy ảo Linux có PHP 8.3 trong khi `composer.lock` khóa Symfony 8 (cần PHP 8.4): cài ở máy dev của người dùng, hoặc làm theo cách trong `kien-truc-code.md` mục 5 khi chạy test ở máy ảo, không commit lock tạm.
+2. **Cấu hình bên ngoài (người dùng tự làm, Claude không làm được):** tạo OAuth client ở Google Cloud Console (loại Web application), điền `Authorized redirect URI`: `http://localhost:8001/auth/google/callback` cho máy dev và địa chỉ thật khi triển khai (giai đoạn 5); đặt `.env`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`; thêm khóa `google` vào `config/services.php`. Thiếu khóa thì ẩn nút Google (không báo lỗi).
+3. **Route** (nhóm `guest`): `GET /auth/google` (chuyển sang Google) và `GET /auth/google/callback`. Controller mới, ví dụ `Auth/GoogleController`.
+4. **CSDL:** migration cộng thêm (không `migrate:fresh`, như ghi chú vận hành): cột `users.google_id` (duy nhất, cho phép null). Kiểm `users.password` có cho null không; tài khoản chỉ đăng nhập Google không có mật khẩu (nếu cột bắt buộc thì đặt mật khẩu ngẫu nhiên đã băm, và `Forgot password` vẫn cho đặt mật khẩu sau).
+5. **Luật tài khoản (cần chốt, mặc định ở cuối mỗi ý):**
+   - Google trả email đã có tài khoản: **liên kết** vào tài khoản đó (gán `google_id`) chỉ khi Google báo `email_verified`; không thì từ chối. *Mặc định: liên kết khi email đã xác minh.*
+   - Chưa có tài khoản: **tạo mới** bằng đúng luồng UC01 bước 3 (dữ liệu mặc định: field Section, tab view, giờ làm việc, token nhận email và xuất lịch, mốc nhắc...). Phải dùng chung một chỗ với đăng ký thường (tách ra service nếu hiện nằm trong `RegisteredUserController`), không chép tay. Tên lấy từ Google, múi giờ mặc định như đăng ký thường.
+   - Email từ Google coi như đã xác minh (`email_verified_at`).
+   - Tài khoản đang khóa (BR31): chặn đăng nhập như đường thường (`EnsureAccountActive`), báo cùng thông báo.
+   - Đăng nhập Google có tính chặn thử lại như `LoginRequest` không? *Mặc định: không cần, Google đã xác thực.*
+   - Link lời mời (UC39): đi từ trang lời mời sang Google rồi phải quay lại trang lời mời. Giữ `intended` URL trong session qua lượt chuyển hướng. Mục UC39 2c (email tài khoản khác email được mời) vẫn áp dụng.
+6. **Giao diện:** nút `Google` trên đăng nhập (mục 18) và trang Đăng ký, kèm biểu tượng Google; trên Profile có thể hiện "Signed in with Google" và cho đặt mật khẩu (phần phụ, có thể bỏ ở lượt đầu).
+7. **Tài liệu và test:** ghi `decision.md` (đăng nhập Google, luật liên kết); sửa UC01, UC02, BR31 trong đặc tả và Word chương 2; sequence 01, 02 nếu vẽ lại; test dùng `Socialite::shouldReceive` (không gọi mạng): tạo mới có đủ dữ liệu mặc định, liên kết tài khoản cũ, từ chối email chưa xác minh, tài khoản khóa bị chặn, chuyển về link lời mời.
+
+**Rủi ro và giới hạn:**
+- Google chỉ chấp nhận redirect URI đã khai báo; chạy sai cổng (8001 hay 8003, ghi chú vận hành) thì lỗi `redirect_uri_mismatch`. Khi thử nên cố định cổng.
+- Ứng dụng ở chế độ "Testing" của Google chỉ cho tài khoản được thêm vào danh sách người thử; đưa sang "In production" nếu muốn ai cũng đăng nhập được (đồ án demo thì danh sách người thử là đủ).
+- Không thử được hết luồng trong môi trường tự động (cần trình duyệt thật và tài khoản Google): kiểm tay một lần sau khi test tự động đạt.

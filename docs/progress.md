@@ -38,7 +38,7 @@ Cập nhật lần cuối: 2026-10-31 (phiên gom yêu cầu giao diện đăng 
 3. Mời nhóm mình và 2–3 nhóm dùng thật; ghi lỗi vào chương 4, phản hồi vào chương 6
 
 ## Tồn đọng
-- [ ] **Lỗi Inbox (ưu tiên cao):** xóa nguồn lịch hoặc sự kiện biến mất khỏi `.ics` mà việc Inbox sinh từ nó vẫn còn (dòng "Busy" mất tên nguồn). Cách sửa, đề xuất cải tiến Inbox, trang đăng nhập kiểu Asana và 5 câu hỏi cần chốt: `docs/notes/cai-tien-giao-dien-giai-doan-4.md` Phần III (mục 18–22). Mở phiên khác để lập kế hoạch rồi làm
+- [ ] **Lỗi Inbox (ưu tiên cao):** xóa nguồn lịch hoặc sự kiện biến mất khỏi `.ics` mà việc Inbox sinh từ nó vẫn còn (dòng "Busy" mất tên nguồn). Cách sửa, cải tiến Inbox, trang đăng nhập kiểu Asana, đăng nhập Google (mục 23); các câu hỏi đã chốt ngày 2026-10-31: `docs/notes/cai-tien-giao-dien-giai-doan-4.md` Phần III (mục 18–22). Mở phiên khác để lập kế hoạch rồi làm
 - [x] `/ponytail-review` mọi nhóm UC còn lại; giữ `warnings`, `GET /time-blocks`, `GET /dashboard` (decision 2026-10-31)
 <!-- Đã hoàn thành ngày 2026-10-31 -->
 - [ ] Rà soát cuối, lỗi Thấp chưa sửa: N+1 ở `MyTasksService::state` → `TaskService::present` (khoảng 5 truy vấn mỗi việc: field, `assignerLog`, 3 lần `can()`; 25 việc khoảng 150 truy vấn); đổi tên được dự án đã lưu trữ (BR14 chưa nói rõ có áp cho tên); Bảng 2.16 chương 2 lệch `route:list` (còn `/onboarding`, `/views/{view}`, `PATCH /tasks/reorder`, `GET /tasks`; thiếu `GET /projects/{project}/members`, `GET /attachments/{attachment}`, `{user}` ở `/projects/{project}/members`); Inbox, Trash render ở máy chủ nên không có khung loading/lỗi như mockup (lỗi tải lại chỉ hiện toast)
