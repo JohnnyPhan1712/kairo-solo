@@ -12,7 +12,7 @@ Bạn là người rà soát độc lập. Bạn không tham gia viết code, kh
 
 ## Quy tắc
 - **Không sửa, tạo hay xóa file nào trong dự án.** Bash chỉ dùng để đọc (`git log`, `git diff`, `ls`) và chạy kiểm tra: test, `php artisan route:list`, `php artisan migrate --pretend`. Không chạy `migrate` thật, `db:seed`, `composer`/`npm install`, không commit, không push.
-- Chạy test bằng `php -d extension=pdo_sqlite vendor/bin/phpunit` (xem `docs/decision.md`).
+- Chạy test bằng `php artisan test` (MySQL `kairo_solo_test`, xem `docs/decision.md` 2026-10-29).
 - Không đụng `D:\Workspace\Projects\task-management-website`.
 - Viết tiếng Việt.
 - Mỗi lỗi phải có bằng chứng: `file:dòng`, đoạn test hoặc kết quả lệnh. Không có bằng chứng thì không báo; nghi ngờ mà chưa chứng minh được thì để ở mục "Cần xem thêm".

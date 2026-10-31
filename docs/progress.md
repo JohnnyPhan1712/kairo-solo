@@ -1,12 +1,12 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-10-31 (phiên Import/Export CSV)
+Cập nhật lần cuối: 2026-10-31 (phiên ponytail-review và rà soát cuối giai đoạn 4)
 
 ## Đang ở đâu
-- Giai đoạn 1–3 xong (tài liệu, thiết kế, mockup 19 màn đã duyệt). **Đang ở giai đoạn 4 (code).**
+- Giai đoạn 1–3 xong (tài liệu, thiết kế, mockup 19 màn đã duyệt). **Giai đoạn 4 (code) đã xong phần code và rà soát cuối; tiếp theo là giai đoạn 5 (triển khai).**
 - Bộ nhớ dùng chung Claude Code và Antigravity: quy tắc ở `AGENTS.md`, `CLAUDE.md` chỉ là cầu nối (2026-10-29). Lần đầu mở bằng Antigravity: hỏi thử quy tắc dự án để chắc nó đã nạp `AGENTS.md`.
 - **Trước khi code tiếp: đọc `docs/notes/kien-truc-code.md`** (cách trang thật dùng lại mockup, quy ước audit/hạn/API, bản đồ file, cách kiểm tra, lỗi đã gặp).
-- Đã xong ở giai đoạn 4 (mỗi bước một commit, 213/213 test đạt):
+- Đã xong ở giai đoạn 4 (mỗi bước một commit, 224/224 test đạt):
   1. Tầng dữ liệu: migration 19 bảng theo `erd.dbml` (CHECK, cột sinh `owner_flag`), model, seeder 4 tài khoản demo
   2. Audit trail phía máy chủ + kiểm tra đối nghịch: ghi nhật ký, gộp 5 phút, lô, Undo, Restore value, History, Activity (JSON), Trash (JSON), dọn Trash 30 ngày
   3. Tài khoản UC01–UC03 (BR31): đăng nhập, đăng ký, quên mật khẩu, Profile
@@ -28,14 +28,22 @@ Cập nhật lần cuối: 2026-10-31 (phiên Import/Export CSV)
   19. Email-to-Task UC28, UC29 (BR26, BR31; NFR05, NFR08): webhook Mailgun `POST /webhooks/inbound-email` ngoài nhóm `web` (`InboundEmailController` xác thực HMAC-SHA256 trên `timestamp`+`token`, timestamp lệch quá 300 giây, token dùng một lần lưu Cache, nhả token khi lỗi để Mailgun gửi lại), `EmailToTaskService::receive` (ghi `inbound_emails` trước trong giao dịch, vướng khóa duy nhất thì bỏ qua, tạo việc `inbox` nguồn `email`, tối đa 10 tệp qua `DocumentService::upload`, tệp xấu bị bỏ), trang `/settings/inbox-address` (xem, chép, tạo lại, 10 email gần đây); 159/159 test đạt (942 assertions)
   20. Thông báo UC31, UC32 (BR15, BR28, BR29, BR31; NFR06): `notifications:send` mỗi phút (`routes/console.php`, `withoutOverlapping`), ba bước độc lập mỗi người, từng bước bọc `try/catch`: `ReminderService` (bốn mốc nhắc, giờ làm việc từng người `window`/`snap`/`sendTimes`, `reminder_logs` ghi trước bằng `insertOrIgnore` trong giao dịch), `DigestService` (`yourDay`, `mentions`, `mentionLines` theo BR15), `NotificationMail` (một Mailable cho 4 loại, view `resources/views/mail/{reminders,your-day,mentions,test}`), trang `/settings/notifications` (`NotificationController`, `notifications/settings.blade.php`, `modules/notifications.js`, công tắc lưu ngay, email thử giới hạn 5 lần/phút), cột mới `users.mention_digest` (migration cộng thêm, đã chạy `migrate` trên DB dev); 195/195 test đạt (1180 assertions)
   21. Import/Export CSV UC37, UC38, Undo import UC42 4b (BR33, BR34, BR37; ngoại lệ BR37 ở UC40): `CsvService` (đọc bằng `fgetcsv`, tối đa 1 MB/500 dòng, UTF-8 có/không BOM, `,` hoặc `;`, ô trong ngoặc kép; tự ghép cột, kiểm từng dòng: thiếu/dài tiêu đề, email không phải thành viên hoặc là Chỉ xem, ngày sai, Story points âm; section mới), `POST /projects/{project}/import` (xem trước, không ghi gì) và `/import/confirm` (kiểm lại, một lô có dòng `imported`, việc `todo` không qua Pending, `source = csv`, hạn theo múi giờ người nhập), `GET /tasks/export` (trình duyệt gửi `ids` theo thứ tự đang hiện và `cols`; máy chủ kiểm quyền, dựng CSV BOM, "(pending)", chống công thức, việc con + Parent task, không có Planned), `AuditService::undoImport` (người nhập còn quyền Biên tập hoặc Chủ dự án, lúc nào cũng được; xóa mềm việc còn ở dự án kể cả đã sửa, gỡ section lô tạo nếu không còn việc ngoài lô; ghi `import_undone`, chặn gỡ hai lần), Activity có `changed`, `undone` và nút Undo import thật; hộp Import, Export của mockup nối máy chủ qua `taskSync`; 213/213 test đạt (1321 assertions)
+  22. Lượt `/ponytail-review` cuối mọi nhóm UC (UC22–UC30, Tài liệu/Page, Timeline/Dashboard/Đóng góp, Quản trị, Email-to-Task, Thông báo, Import/Export CSV): gọn `calendars.js`, `organize.js` (`drain`, `diffValues`), xóa 8 lớp khung rỗng; giữ `warnings`, `GET /time-blocks`, `GET /dashboard` theo đặc tả (người dùng chốt)
+  23. Rà soát cuối bằng `kairo-code-reviewer` (2 Nghiêm trọng, 4 Cao, 6 Thấp) và sửa: `auth` cho route Tài liệu (+ `RouteAccessTest` kiểm mọi route), MIME theo nội dung + CSP sandbox (stored XSS qua SVG), snapshot việc dự án bỏ field cá nhân (BR10), lần chuyển việc ghi nhật ký vào dự án cũ, chỉ người tạo/Chủ dự án đưa việc ra khỏi dự án, không giao việc cho Viewer, test BR42/BR02, tên tệp có `/` `\`, CSV injection Tab/CR
   *(Hướng dẫn lần đầu UC36 `/onboarding` đã bỏ theo quyết định ngày 2026-10-29).*
 
-## Việc tiếp theo (theo thứ tự; effort đề xuất `high`; ponytail `full`, thiết kế là bắt buộc)
-1. `/ponytail-review` các nhóm UC chưa áp dụng (xem Tồn đọng: UC22–UC30, UC36; các nhóm từ Tài liệu, Page trở đi gồm Import/Export CSV chưa chạy lượt nào)
-2. Rà soát cuối giai đoạn 4 bằng agent `kairo-code-reviewer`, sửa lỗi tìm được
+## Việc tiếp theo (theo thứ tự; giai đoạn 5 theo `notes/ke-hoach-tong-the.md`)
+1. Giai đoạn 5, triển khai: chọn hosting, tên miền, HTTPS; `.env` thật (SMTP, `SESSION_DRIVER=database`, `CACHE_STORE` dùng chung, Mailgun), cron `schedule:run` mỗi phút; xem các mục "chạy thật cần" trong Tồn đọng
+2. Kiểm thử luồng chính trên bản online bằng trình duyệt, chụp ảnh minh chứng vào `docs/reports/assets/`
+3. Mời nhóm mình và 2–3 nhóm dùng thật; ghi lỗi vào chương 4, phản hồi vào chương 6
 
 ## Tồn đọng
-- [ ] `/ponytail-review` UC22–UC30, UC36 (chưa áp dụng, cắt được khoảng 15 dòng): (1) `PlannerService::warnings` và trường `warnings` của `/time-blocks` không ai đọc vì `planner.js` tự tính chồng giờ, sau hạn; (2) `GET /time-blocks` không có giao diện gọi. Cả hai có trong đặc tả UC23 bước 4 và bảng route chương 2 nên giữ hay bỏ là quyết định của người dùng; (3) `calendars.js`: bỏ `export` ở `ago`
+- [x] `/ponytail-review` mọi nhóm UC còn lại; giữ `warnings`, `GET /time-blocks`, `GET /dashboard` (decision 2026-10-31)
+<!-- Đã hoàn thành ngày 2026-10-31 -->
+- [ ] Rà soát cuối, lỗi Thấp chưa sửa: N+1 ở `MyTasksService::state` → `TaskService::present` (khoảng 5 truy vấn mỗi việc: field, `assignerLog`, 3 lần `can()`; 25 việc khoảng 150 truy vấn); đổi tên được dự án đã lưu trữ (BR14 chưa nói rõ có áp cho tên); Bảng 2.16 chương 2 lệch `route:list` (còn `/onboarding`, `/views/{view}`, `PATCH /tasks/reorder`, `GET /tasks`; thiếu `GET /projects/{project}/members`, `GET /attachments/{attachment}`, `{user}` ở `/projects/{project}/members`); Inbox, Trash render ở máy chủ nên không có khung loading/lỗi như mockup (lỗi tải lại chỉ hiện toast)
+- [ ] Rà soát cuối, "Cần xem thêm" (chưa chứng minh): SSRF nguồn lịch với IPv6 dạng IPv4-mapped `[::ffff:127.0.0.1]`, dải CGNAT 100.64/10; Convert to task đồng thời có thể tạo 2 việc (không `lockForUpdate`); Join lời mời đồng thời có thể ra 500; History cũ của việc cá nhân có field cá nhân lộ khi chuyển việc vào dự án; Decline không dọn field cá nhân người từ chối đã đặt; Undo lô reset invite link hoặc thu hồi lời mời luôn 422 (snapshot bỏ `token`, giao diện không có nút Undo); `href` `javascript:` trong JSON nội dung Page gửi thẳng qua API; Contribution Updates tính cả dòng `created` của việc nhập CSV
+- [ ] Rà soát cuối chưa kiểm được (agent hết lượt): đối chiếu từng sequence `.puml`, từng luồng ngoại lệ của mọi UC, code `ReminderService`/`DigestService`, so view thật với mockup và mobile, JS phía client (BR20, BR21, BR23, ô trống đầu tiên BR17)
+- [ ] Giao diện chưa ẩn ô chọn dự án với Biên tập không phải người tạo (máy chủ từ chối, toast báo lỗi, việc về chỗ cũ)
 - [ ] Giờ hiển thị ở trình duyệt đang theo múi giờ trình duyệt thay vì múi giờ trong Profile
 - [ ] Các module sau phải xóa qua `AuditService::batch()`; Import ghi dòng `imported` của dự án trong lô; khôi phục nguồn lịch: sự kiện cũ hiện lại ngay, lần đồng bộ 15 phút kế tiếp cập nhật (BR38)
 - [ ] Undo xóa field cá nhân không trả lại giá trị trên việc dự án (BR10 không ghi nhật ký) và Undo xóa field chưa trả lại giá trị trên page/tệp (nhưng bỏ option hoặc xóa field đã tự dọn giá trị trên cả việc, page và tệp; dọn Trash dự án đã xóa kèm cả page và tệp của page)
@@ -70,6 +78,7 @@ Cập nhật lần cuối: 2026-10-31 (phiên Import/Export CSV)
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; chi tiết nằm ở git log và decision.md -->
+- 2026-10-31 (phiên ponytail + rà soát cuối, máy ảo cloud): ponytail mọi nhóm còn lại, `kairo-code-reviewer` rà soát toàn bộ giai đoạn 4, sửa 2 Nghiêm trọng, 4 Cao, 3 Thấp (mỗi lỗi có test viết trước); người dùng chốt 5 điểm (giữ 3 phần theo đặc tả, luật chuyển việc, không giao Viewer); 224/224 test đạt (1391 assertions); đã thử bằng Playwright: lưu việc, page, lần lưu bị từ chối, danh sách chọn người bỏ Viewer
 - 2026-10-31 (phiên Import/Export CSV, máy ảo cloud): UC37, UC38, Undo import UC42 4b xong; 213/213 test đạt (1321 assertions; 18 test mới ở `Projects/CsvImportTest`, `Organize/CsvExportTest`); đã thử bằng Playwright trên server máy ảo: nhập, Undo trong toast, Undo import ở Activity, tệp Latin-1 báo lỗi, Viewer không thấy Import, Export tải tệp đúng; tự rà soát theo `kairo-code-reviewer`, chặn Undo lại lần gỡ import
 - 2026-10-30 (phiên Thông báo): UC31, UC32 xong, chưa commit; 195/195 test đạt (1180 assertions; 36 test mới ở `tests/Feature/Notifications`); đã mở thử `/settings/notifications` trên máy dev (công tắc lưu, email thử ghi vào `laravel.log`), chạy `notifications:send` thật trên DB dev không lỗi; tự rà soát theo `kairo-code-reviewer`, sửa người tham gia bình luận sau nhận ngược phần cũ
 - 2026-10-30 (phiên Email-to-Task): UC28, UC29 (trang Inbox address) xong, chưa commit; 159/159 test đạt (942 assertions); đã mở thử `/settings/inbox-address` trên máy dev (chưa có Mailgun thật); tự rà soát theo `kairo-code-reviewer`, sửa trường dạng mảng làm webhook trả 500 thay vì 401 và UTF-8 hỏng làm INSERT lỗi

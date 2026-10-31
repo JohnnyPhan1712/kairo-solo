@@ -105,7 +105,7 @@ Làm theo thứ tự, mỗi bước bạn duyệt rồi mới sang bước sau:
 
 ## Giai đoạn 4 — Code
 
-**Tiến độ (2026-10-29):** xong bước 1, 2 và một phần bước 3 (tài khoản, việc + Inbox, My tasks, section/field, dự án, thành viên/lời mời); còn bình luận, Messages, Activity/Trash UI, rồi nguồn lịch → Schedule → xuất `.ics` và bước 4. Chi tiết ở `docs/progress.md`; cách code ở [kien-truc-code.md](kien-truc-code.md) (My tasks, dự án dùng lại thẳng view mockup thay vì chép).
+**Tiến độ (2026-10-31):** xong cả 4 bước, lượt ponytail cuối và rà soát `kairo-code-reviewer` (đã sửa lỗi Nghiêm trọng, Cao); lỗi Thấp còn lại ở Tồn đọng của `progress.md`. **Trước đó (2026-10-29):** xong bước 1, 2 và một phần bước 3 (tài khoản, việc + Inbox, My tasks, section/field, dự án, thành viên/lời mời); còn bình luận, Messages, Activity/Trash UI, rồi nguồn lịch → Schedule → xuất `.ics` và bước 4. Chi tiết ở `docs/progress.md`; cách code ở [kien-truc-code.md](kien-truc-code.md) (My tasks, dự án dùng lại thẳng view mockup thay vì chép).
 
 Chuyển mockup sang trang thật theo hướng dẫn README nhóm (`<x-shell>` → `<x-app-shell>`, thay `MockData` bằng dữ liệu thật). Thứ tự:
 

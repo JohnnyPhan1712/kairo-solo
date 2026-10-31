@@ -1,6 +1,6 @@
 # Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
 
-Cập nhật: 2026-10-31 · Commit cuối: xem `git log -1` · Test: `php artisan test` (213/213 đạt lúc viết)
+Cập nhật: 2026-10-31 · Commit cuối: xem `git log -1` · Test: `php artisan test` (224/224 đạt lúc viết)
 
 ## 1. Cách trang thật dùng lại mockup
 
@@ -20,7 +20,8 @@ Cập nhật: 2026-10-31 · Commit cuối: xem `git log -1` · Test: `php artisa
 - **Audit trail** (`app/Models/Concerns/Auditable.php`, `app/Services/AuditService.php` singleton): model khai báo `protected array $audit = ['events' => [...], 'fields' => [...], 'cascade' => [...], 'except' => [...]]`. **Mọi lần xóa phải chạy trong `AuditService::batch(fn () => ...)`** (không thì LogicException); `batch()` trả `batch_id` cho nút Undo. Ghi tay: `AuditService::record($model, 'action', $old, $new)`. Lô Import có dòng `imported` của dự án (`CsvService::import`); `AuditService::undo` thấy dòng này thì sang `undoImport` (người nhập hoặc Chủ dự án, không giới hạn 60 giây, ghi `import_undone` kèm `batch_id` của lần nhập).
 - **Hạn**: giao diện `''` | `YYYY-MM-DD` | `YYYY-MM-DDTHH:MM` theo múi giờ người dùng; `due_at` lưu UTC; hạn cả ngày lưu 23:59:59 giờ địa phương (**giây 59** = không có giờ). Xem `TaskService::parseDue/formatDue`.
 - Luật nghiệp vụ của việc chỉ ở `TaskService` (BR03–BR08, BR22); Restore value của việc cũng đi qua đây. Field: `FieldService`. Thành viên, lời mời: `MembershipService`.
-- Quyền: Policy (`TaskPolicy`, `ProjectPolicy`, `FieldPolicy`); `Project::roleOf($user)`, `isEditableBy($user)`. Controller gốc có `AuthorizesRequests` (Laravel 13 bỏ sẵn).
+- Quyền: Policy (`TaskPolicy`, `ProjectPolicy`, `FieldPolicy`); `Project::roleOf($user)`, `isEditableBy($user)`. Controller gốc có `AuthorizesRequests` (Laravel 13 bỏ sẵn). Mỗi `routes/modules/*.php` bọc route trong `Route::middleware('auth')`; route công khai mới phải thêm vào `RouteAccessTest::PUBLIC` kèm lý do. Đưa việc ra khỏi dự án: người tạo hoặc Chủ dự án (`TaskService::move`); người phụ trách không là Viewer (`requireMember`, giao diện dùng `store.assignable`).
+- Tệp tải lên: kiểu MIME theo nội dung (`getMimeType`, finfo), chặn `DocumentService::BLOCKED_MIME`; chỉ `INLINE_MIME` mở trong trình duyệt, kèm `CSP: sandbox` (trừ PDF).
 - JS: gọi API bằng `api(method, url, body)` trong `resources/js/common/utils.js` (CSRF, ném lỗi kèm message máy chủ). Thông báo: `$dispatch('app-toast', 'text')` hoặc `{ text, undo: async () => ..., done }` (`<x-toast>`, 6 giây, Ctrl+Z) hoặc `{ kind: 'error', text }`.
 - Lỗi nghiệp vụ trả `ValidationException` (422, message tiếng Anh cho giao diện). Comment code tiếng Việt, giao diện tiếng Anh.
 
@@ -53,6 +54,8 @@ Cập nhật: 2026-10-31 · Commit cuối: xem `git log -1` · Test: `php artisa
 - `migrate:fresh` trên DB dev `kairo_solo` bị chặn với Claude: nhờ người dùng chạy.
 
 ## 5. Lỗi đã gặp, tránh lặp lại
+
+- File route module quên `Route::middleware('auth')` (Tài liệu): khách nhận 500 thay vì 401; `RouteAccessTest` giờ bắt lỗi này. Snapshot `created`/`deleted` lấy cả `field_values`: model có dữ liệu riêng tư phải tự lọc trong `auditSnapshot` (như `Task`, `Page`). `Content-Security-Policy: sandbox` làm Chrome không hiển thị PDF. Cột `position`, `my_position` là số thực: test so bằng `assertEquals`. Máy ảo cloud: cài `mariadb-server` (`service mariadb start`), `composer update "symfony/*" -W` tạm rồi `git checkout composer.lock`, `npm ci && npm run build` (thiếu `public/build/manifest.json` thì 31 test đỏ).
 
 - Laravel 13 `Model::isSoftDeletable()` là static có sẵn: không tự định nghĩa lại.
 - `sed` xóa theo mẫu dễ xóa nhầm dòng khác (đã xóa nhầm `use ...PasswordController`): sửa file PHP bằng Edit.
