@@ -207,4 +207,34 @@ class TaskTest extends TestCase
         $this->actingAs($this->owner)->patchJson("/tasks/$task->id", ['field_values' => [$this->section($this->editor)->id => 'x']])
             ->assertJsonValidationErrors('field_values.'.$this->section($this->editor)->id);
     }
+    /** BR42: position chung của dự án (Biên tập trở lên), my_position riêng người phụ trách; không ghi nhật ký (BR36). */
+    public function test_custom_order_positions_follow_br42(): void
+    {
+        $task = $this->projectTask();
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertOk();
+        $this->actingAs($this->owner)->patchJson("/tasks/$task->id/status", ['action' => 'accept'])->assertOk();
+        $mine = $task->fresh()->my_position;
+        $before = $task->auditLogs()->count();
+
+        $this->actingAs($this->editor)->patchJson("/tasks/$task->id", ['position' => 7, 'my_position' => 9])->assertOk();
+        $this->assertEquals([7, $mine], [$task->fresh()->position, $task->fresh()->my_position]); // my_position chỉ của người phụ trách
+        $this->actingAs($this->owner)->patchJson("/tasks/$task->id", ['my_position' => 3])->assertOk();
+        $this->assertEquals(3, $task->fresh()->my_position);
+        $this->actingAs($this->viewer)->patchJson("/tasks/$task->id", ['position' => 1])->assertForbidden();
+
+        $this->assertEquals([7, $before], [$task->fresh()->position, $task->auditLogs()->count()]);
+    }
+
+    /** BR02: việc không quay lại inbox, kể cả qua Restore value của History. */
+    public function test_restore_value_cannot_send_a_task_back_to_inbox(): void
+    {
+        $task = $this->projectTask();
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertOk(); // giao người khác: Pending (inbox)
+        $this->actingAs($this->owner)->patchJson("/tasks/$task->id/status", ['action' => 'accept'])->assertOk();
+        $log = $task->auditLogs()->where('action', 'updated')->latest('id')->get()->first(fn ($l) => ($l->old_values['status'] ?? null) === Task::INBOX);
+        $this->assertNotNull($log);
+
+        $this->postJson("/audit-logs/$log->id/restore", ['key' => 'status', 'confirm' => true])->assertUnprocessable();
+        $this->assertSame(Task::TODO, $task->fresh()->status);
+    }
 }
