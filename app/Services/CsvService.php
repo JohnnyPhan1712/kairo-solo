@@ -186,7 +186,7 @@ class CsvService
     {
         $c = trim((string) $c);
 
-        return preg_match("/^'[=+\-@]/", $c) ? substr($c, 1) : $c;
+        return preg_match("/^'[=+\-@\t\r]/", $c) ? substr($c, 1) : $c;
     }
 
     /** Mỗi đích chỉ ghép một cột (cột đầu tiên khớp). */
@@ -287,12 +287,12 @@ class CsvService
         };
     }
 
-    /** BR34: UTF-8 có BOM, dấu phẩy, dòng CRLF; ô bắt đầu bằng = + - @ thêm dấu ' (chống CSV injection). */
+    /** BR34: UTF-8 có BOM, dấu phẩy, dòng CRLF; ô bắt đầu bằng = + - @ Tab CR thêm dấu ' (chống CSV injection). */
     public function csv(array $rows): string
     {
         $esc = function ($v) {
             $s = (string) ($v ?? '');
-            if (preg_match('/^[=+\-@]/', $s)) {
+            if (preg_match('/^[=+\-@\t\r]/', $s)) {
                 $s = "'".$s;
             }
 

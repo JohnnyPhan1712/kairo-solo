@@ -87,7 +87,7 @@ class DocumentController extends Controller
     {
         $this->authorize('update', $attachment);
         $data = $request->validate([
-            'name' => ['sometimes', 'string', 'max:255'],
+            'name' => ['sometimes', 'string', 'max:255', 'not_regex:#[/\\\\]#'], // / \ làm hỏng header tải tệp
             'field_values' => ['sometimes', 'nullable', 'array'],
         ]);
 

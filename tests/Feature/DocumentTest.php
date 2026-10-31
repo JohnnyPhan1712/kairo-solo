@@ -128,6 +128,16 @@ class DocumentTest extends TestCase
         $this->get("/attachments/$old->id")->assertOk()->assertDownload('old.png')->assertHeader('Content-Security-Policy', 'sandbox');
     }
 
+    public function test_renaming_a_file_rejects_slashes_so_downloads_keep_working(): void
+    {
+        $this->actingAs($this->editor);
+        $id = $this->postJson('/documents', ['file' => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')])->json('attachment.id');
+        $this->patchJson("/attachments/$id", ['name' => 'Week 1/2 notes.pdf'])->assertJsonValidationErrors('name');
+        $this->patchJson("/attachments/$id", ['name' => 'Week 1\\2 notes.pdf'])->assertJsonValidationErrors('name');
+        $this->patchJson("/attachments/$id", ['name' => 'Week 1-2 notes.pdf'])->assertOk();
+        $this->get("/attachments/$id")->assertOk();
+    }
+
     public function test_permissions_for_viewer_outsider_and_archived_project(): void
     {
         $this->actingAs($this->editor);

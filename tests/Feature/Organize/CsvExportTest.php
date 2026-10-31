@@ -155,4 +155,11 @@ class CsvExportTest extends TestCase
         auth()->logout();
         $this->getJson('/tasks/export?'.$this->q([]))->assertUnauthorized();
     }
+
+    public function test_cells_starting_with_tab_or_carriage_return_are_escaped_too(): void
+    {
+        // OWASP: = + - @ Tab CR đều mở đầu công thức trong Excel
+        $csv = app(\App\Services\CsvService::class)->csv([["\t=1+1", "\r=1+1", 'ok']]);
+        $this->assertSame("\xEF\xBB\xBF'\t=1+1,\"'\r=1+1\",ok", $csv);
+    }
 }
