@@ -1,6 +1,6 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-10-31 (phiên gom yêu cầu giao diện đăng nhập và Inbox, sau phiên ponytail-review và rà soát cuối giai đoạn 4)
+Cập nhật lần cuối: 2026-10-31 (phiên so sánh Asana; trước đó phiên gom yêu cầu giao diện đăng nhập và Inbox, sau phiên ponytail-review và rà soát cuối giai đoạn 4)
 
 ## Đang ở đâu
 - Giai đoạn 1–3 xong (tài liệu, thiết kế, mockup 19 màn đã duyệt). **Giai đoạn 4 (code) đã xong phần code và rà soát cuối; tiếp theo là giai đoạn 5 (triển khai).**
@@ -79,6 +79,7 @@ Cập nhật lần cuối: 2026-10-31 (phiên gom yêu cầu giao diện đăng 
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; chi tiết nằm ở git log và decision.md -->
+- 2026-10-31 (phiên so sánh Asana, máy ảo cloud): viết `docs/notes/so-sanh-asana.md` từ báo cáo Word về Asana của người dùng (Khác / Giống kèm cắt giảm / Chưa làm); không đổi code, không chạy test. Phát hiện 2 mâu thuẫn tài liệu đáng chốt nếu muốn mở lại: việc lặp lại (`ra-soat-san-pham.md` 4.5 đã chốt không làm, nhưng `cai-tien-giao-dien-giai-doan-4.md` mục 14 đặc tả) và Save as a new tab (`decision.md` 2026-10-27 đã bỏ, mục 17 đặc tả lại)
 - 2026-10-31 (phiên gom yêu cầu, không code): thêm Phần III vào `notes/cai-tien-giao-dien-giai-doan-4.md` (đăng nhập kiểu Asana, lỗi mục lịch mồ côi, đánh giá Gemini, cải tiến Inbox, 5 câu hỏi mở); phiên kế hoạch kế tiếp dùng file đó
 - 2026-10-31 (phiên ponytail + rà soát cuối, máy ảo cloud): ponytail mọi nhóm còn lại, `kairo-code-reviewer` rà soát toàn bộ giai đoạn 4, sửa 2 Nghiêm trọng, 4 Cao, 3 Thấp (mỗi lỗi có test viết trước); người dùng chốt 5 điểm (giữ 3 phần theo đặc tả, luật chuyển việc, không giao Viewer); 224/224 test đạt (1391 assertions); đã thử bằng Playwright: lưu việc, page, lần lưu bị từ chối, danh sách chọn người bỏ Viewer
 - 2026-10-31 (phiên Import/Export CSV, máy ảo cloud): UC37, UC38, Undo import UC42 4b xong; 213/213 test đạt (1321 assertions; 18 test mới ở `Projects/CsvImportTest`, `Organize/CsvExportTest`); đã thử bằng Playwright trên server máy ảo: nhập, Undo trong toast, Undo import ở Activity, tệp Latin-1 báo lỗi, Viewer không thấy Import, Export tải tệp đúng; tự rà soát theo `kairo-code-reviewer`, chặn Undo lại lần gỡ import
