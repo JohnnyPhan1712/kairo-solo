@@ -1,6 +1,6 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-10-31 (phiên ponytail-review và rà soát cuối giai đoạn 4)
+Cập nhật lần cuối: 2026-10-31 (phiên gom yêu cầu giao diện đăng nhập và Inbox, sau phiên ponytail-review và rà soát cuối giai đoạn 4)
 
 ## Đang ở đâu
 - Giai đoạn 1–3 xong (tài liệu, thiết kế, mockup 19 màn đã duyệt). **Giai đoạn 4 (code) đã xong phần code và rà soát cuối; tiếp theo là giai đoạn 5 (triển khai).**
@@ -38,6 +38,7 @@ Cập nhật lần cuối: 2026-10-31 (phiên ponytail-review và rà soát cu�
 3. Mời nhóm mình và 2–3 nhóm dùng thật; ghi lỗi vào chương 4, phản hồi vào chương 6
 
 ## Tồn đọng
+- [ ] **Lỗi Inbox (ưu tiên cao):** xóa nguồn lịch hoặc sự kiện biến mất khỏi `.ics` mà việc Inbox sinh từ nó vẫn còn (dòng "Busy" mất tên nguồn). Cách sửa, đề xuất cải tiến Inbox, trang đăng nhập kiểu Asana và 5 câu hỏi cần chốt: `docs/notes/cai-tien-giao-dien-giai-doan-4.md` Phần III (mục 18–22). Mở phiên khác để lập kế hoạch rồi làm
 - [x] `/ponytail-review` mọi nhóm UC còn lại; giữ `warnings`, `GET /time-blocks`, `GET /dashboard` (decision 2026-10-31)
 <!-- Đã hoàn thành ngày 2026-10-31 -->
 - [ ] Rà soát cuối, lỗi Thấp chưa sửa: N+1 ở `MyTasksService::state` → `TaskService::present` (khoảng 5 truy vấn mỗi việc: field, `assignerLog`, 3 lần `can()`; 25 việc khoảng 150 truy vấn); đổi tên được dự án đã lưu trữ (BR14 chưa nói rõ có áp cho tên); Bảng 2.16 chương 2 lệch `route:list` (còn `/onboarding`, `/views/{view}`, `PATCH /tasks/reorder`, `GET /tasks`; thiếu `GET /projects/{project}/members`, `GET /attachments/{attachment}`, `{user}` ở `/projects/{project}/members`); Inbox, Trash render ở máy chủ nên không có khung loading/lỗi như mockup (lỗi tải lại chỉ hiện toast)
@@ -78,6 +79,7 @@ Cập nhật lần cuối: 2026-10-31 (phiên ponytail-review và rà soát cu�
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; chi tiết nằm ở git log và decision.md -->
+- 2026-10-31 (phiên gom yêu cầu, không code): thêm Phần III vào `notes/cai-tien-giao-dien-giai-doan-4.md` (đăng nhập kiểu Asana, lỗi mục lịch mồ côi, đánh giá Gemini, cải tiến Inbox, 5 câu hỏi mở); phiên kế hoạch kế tiếp dùng file đó
 - 2026-10-31 (phiên ponytail + rà soát cuối, máy ảo cloud): ponytail mọi nhóm còn lại, `kairo-code-reviewer` rà soát toàn bộ giai đoạn 4, sửa 2 Nghiêm trọng, 4 Cao, 3 Thấp (mỗi lỗi có test viết trước); người dùng chốt 5 điểm (giữ 3 phần theo đặc tả, luật chuyển việc, không giao Viewer); 224/224 test đạt (1391 assertions); đã thử bằng Playwright: lưu việc, page, lần lưu bị từ chối, danh sách chọn người bỏ Viewer
 - 2026-10-31 (phiên Import/Export CSV, máy ảo cloud): UC37, UC38, Undo import UC42 4b xong; 213/213 test đạt (1321 assertions; 18 test mới ở `Projects/CsvImportTest`, `Organize/CsvExportTest`); đã thử bằng Playwright trên server máy ảo: nhập, Undo trong toast, Undo import ở Activity, tệp Latin-1 báo lỗi, Viewer không thấy Import, Export tải tệp đúng; tự rà soát theo `kairo-code-reviewer`, chặn Undo lại lần gỡ import
 - 2026-10-30 (phiên Thông báo): UC31, UC32 xong, chưa commit; 195/195 test đạt (1180 assertions; 36 test mới ở `tests/Feature/Notifications`); đã mở thử `/settings/notifications` trên máy dev (công tắc lưu, email thử ghi vào `laravel.log`), chạy `notifications:send` thật trên DB dev không lỗi; tự rà soát theo `kairo-code-reviewer`, sửa người tham gia bình luận sau nhận ngược phần cũ

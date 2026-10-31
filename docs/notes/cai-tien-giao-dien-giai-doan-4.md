@@ -4,6 +4,7 @@
 >
 > **Phân nhóm triển khai theo tiến độ Giai đoạn 4:**
 > - **PHẦN I — NHÓM 2 (Thay đổi thường / Giao diện thuần túy):** Chỉ sửa tầng giao diện (Blade, CSS, `tasks.js`) hoặc lưu trong cột JSON `views.config` sẵn có qua `PUT /views`. Không đụng CSDL, Backend hay báo cáo Chương 2–3. Có thể làm ngay trong Giai đoạn 4.
+> - **PHẦN III (mục 18–22, thêm 2026-10-31):** trang đăng nhập kiểu Asana, lỗi mục lịch mồ côi trong Inbox, đánh giá nhận xét của Gemini và danh sách cải tiến view Inbox.
 > - **PHẦN II — NHÓM 1 (Thay đổi lớn / Mở rộng nghiệp vụ & kiến trúc):** Đụng vào CSDL (migration/ERD), thêm logic/policy ở máy chủ hoặc mở rộng ngoài phạm vi thiết kế đã chốt ở `decision.md`. Thực hiện **sau khi hoàn tất 100% Giai đoạn 4**.
 
 ---
@@ -30,6 +31,13 @@
 15. [Phân quyền & Khóa trường tùy biến (`Field access and permissions`)](#15-phân-quyền--khóa-trường-tùy-biến-field-access-and-permissions)
 16. [Cài đặt phụ thuộc nâng cao trên Timeline (`Dependency settings`: Auto-schedule, Critical path, Baseline)](#16-cài-đặt-phụ-thuộc-nâng-cao-trên-timeline-dependency-settings)
 17. [Cơ chế Lưu View thành Tab mới (`Save as a new tab` trên Split Button)](#17-cơ-chế-lưu-view-thành-tab-mới-save-as-a-new-tab-trên-split-button)
+
+### PHẦN III — ĐỢT BỔ SUNG 2026-10-31: TRANG ĐĂNG NHẬP VÀ INBOX
+18. [Thiết kế lại trang đăng nhập theo kiểu Asana](#18-thiết-kế-lại-trang-đăng-nhập-theo-kiểu-asana) *(Nhóm 2)*
+19. [LỖI: mục lịch còn trong Inbox sau khi xóa nguồn lịch](#19-lỗi-mục-lịch-còn-trong-inbox-sau-khi-xóa-nguồn-lịch) *(sửa lỗi, ưu tiên cao)*
+20. [Đánh giá nhận xét của Gemini về view Inbox](#20-đánh-giá-nhận-xét-của-gemini-về-view-inbox)
+21. [Danh sách cải tiến Inbox đã chốt](#21-danh-sách-cải-tiến-inbox-đã-chốt)
+22. [Thứ tự làm đề xuất và câu hỏi còn mở](#22-thứ-tự-làm-đề-xuất-và-câu-hỏi-còn-mở)
 
 ---
 
@@ -667,3 +675,160 @@ Trên thanh Toolbar:                     Trong Panel Options (Góc dưới):
   2. **Mũi tên mở rộng (`▼`):** Nằm bên phải với đường viền phân cách mờ. Khi click vào mũi tên: Mở một menu thả xuống gồm 2 tác vụ:
      * **`＋ Save as a new tab` (Lưu thành tab mới):** Tạo một bản sao độc lập của view với toàn bộ cấu hình đang có thành một tab mới trên thanh tab (ví dụ: *Gantt (Copy)*), giữ nguyên tab gốc. *(Lưu ý: Tính năng này đã chốt lược bỏ trong `decision.md` dòng 15 và Chương 3 báo cáo nên xếp vào Nhóm 1 để làm sau nếu muốn mở rộng).*
      * **`↺ Revert to last save` (Khôi phục lần lưu gần nhất):** Hủy bỏ toàn bộ các thay đổi chưa lưu (bộ lọc tạm, sắp xếp tạm, zoom...), khôi phục view về đúng trạng thái đã được lưu trong CSDL gần nhất.
+
+---
+
+# PHẦN III — ĐỢT BỔ SUNG 2026-10-31: TRANG ĐĂNG NHẬP VÀ INBOX
+
+> Gom từ phiên 2026-10-31 (chưa code gì). Phiên lập kế hoạch sau đọc phần này, `docs/progress.md` và `docs/notes/kien-truc-code.md` rồi chia bước. Phân nhóm giữ theo quy ước đầu file: **Nhóm 2** = chỉ giao diện; **Nhóm 1** = cần route, service hoặc CSDL mới; **Lỗi** = sửa sai so với thiết kế đã chốt, làm trước.
+
+## 18. Thiết kế lại trang đăng nhập theo kiểu Asana
+
+**Nhóm 2 (chỉ Blade, CSS, một đoạn Alpine; không đổi route hay `LoginRequest`).**
+
+**Hiện trạng** (`resources/views/components/guest.blade.php`, `resources/views/auth/login.blade.php`): khung hai cột, trái là cột `bg-rail` rộng 420–520px chứa logo và form, phải là ô xem trước lịch trang trí (4 khối giờ giả). Form có Email, Password, "Keep me signed in", "Forgot password?", nút Sign in, liên kết Create an account.
+
+**Mẫu cần theo** (ảnh Asana người dùng gửi): một cột giữa trang, nền phẳng, rất ít thứ.
+
+```
+ [logo Kairo]  (góc trên trái)
+
+                 Welcome to Kairo
+            To get started, please sign in
+
+               Email address
+               [__________________________]
+               [        Continue          ]
+
+               New here? Create an account
+
+ (chân trang, chữ nhỏ: Forgot password?)
+```
+
+**Yêu cầu:**
+1. Bỏ cột phải (ô xem trước lịch) và bỏ lưới hai cột; một cột căn giữa, rộng tối đa khoảng 460px, logo Kairo ở góc trên trái (như logo Asana), nền dùng màu nền sẵn của giao diện (`bg-bg`), không dùng `bg-rail` và đường kẻ dọc.
+2. Tiêu đề lớn `Welcome to Kairo`, dòng phụ `To get started, please sign in` (màu `text-fg-3`). Bỏ câu "Plan the day around the time you actually have." khỏi trang này.
+3. **Hai bước trên cùng một trang, không gọi máy chủ ở bước 1:**
+   - Bước 1: ô `Email address` + nút `Continue` (nút chính, full width). Bấm Continue chỉ hiện ô Password (Alpine `x-show`), không kiểm email có tồn tại. Giữ UC02 "lỗi chung, không cho biết email có tài khoản hay chưa".
+   - Bước 2: hiện thêm ô `Password`, "Keep me signed in", đổi nút thành `Sign in` (nút submit), có liên kết `Use a different email` để quay lại bước 1. Dữ liệu vẫn gửi bằng một `POST /login` như cũ.
+   - Khi máy chủ trả lỗi (`$errors->any()`), trang nạp lại **ở bước 2** với email đã điền (`old('email')`) và thông báo lỗi chung. Khi có `request('email')` (link từ lời mời) thì điền sẵn email, vẫn bắt đầu ở bước 1.
+   - Không có JavaScript thì vẫn phải đăng nhập được: ô Password và nút Sign in có sẵn trong HTML, chỉ ẩn bằng `x-cloak`/`x-show`.
+4. **Không làm nút Google, Microsoft** của Asana: hệ thống chỉ đăng nhập email và mật khẩu (UC01–UC03, BR31), đăng nhập một chạm cần OAuth, ngoài phạm vi đồ án. Vì vậy cũng không cần dòng phân cách `or`.
+5. Chân trang chữ nhỏ ở đáy: `Forgot password?`, `Create an account`. Bỏ các liên kết Terms, Privacy, Pricing... của Asana (Kairo không có các trang đó). Có thể thêm một dòng chữ nhỏ xám cho tên đồ án nếu muốn, không bắt buộc.
+6. Giữ nguyên: tên trường (`email`, `password`, `remember`), `id`, `autocomplete`, `autofocus` ở ô email, `@csrf`, thông báo `session('status')`, lỗi chung, cơ chế chặn thử lại của `LoginRequest`.
+
+**Phạm vi ảnh hưởng:**
+- `x-guest` còn dùng cho Register, Forgot password, Reset password và các màn đăng nhập của mockup (`/mockup`, nhận biết bằng `request()->is('mockup*')`). Đề xuất sửa luôn khung dùng chung để cả nhóm trang xác thực cùng một kiểu (một cột giữa), và bước hai bước chỉ áp dụng cho Login. Mockup đổi theo; mockup chỉ để tham khảo nên chấp nhận được. Nếu báo cáo Word dùng ảnh chụp màn đăng nhập thì chụp lại sau khi sửa.
+- Test `Account/AccountTest` dò theo tên trường và thông báo; chạy lại sau khi sửa, thêm một test kiểm trang lỗi mở ở bước 2 (có `autofocus` ở ô mật khẩu).
+- Ô `autofocus`: bước 1 focus email, khi sang bước 2 focus Password bằng `$nextTick`.
+
+---
+
+## 19. LỖI: mục lịch còn trong Inbox sau khi xóa nguồn lịch
+
+**Loại: sửa lỗi, ưu tiên cao, làm trước các cải tiến Inbox.**
+
+**Triệu chứng** (ảnh người dùng gửi): thêm nguồn lịch thì sự kiện tự vào Inbox (đúng, BR25). Xóa nguồn lịch thì các dòng vẫn nằm trong Inbox. Trong ảnh, hàng loạt dòng tên `Busy`, "Added Oct 31, 13:05" (cùng một lần đồng bộ), hạn là các ngày thứ Sáu lặp lại, nguồn hiển thị chỉ còn chấm xanh không có tên.
+
+**Nguyên nhân (đã đối chiếu code):**
+- `IcsSyncService::store` tạo mỗi sự kiện mới một `Task` độc lập (`status = inbox`, `source = ics`) rồi gắn `calendar_events.task_id`.
+- `CalendarSourceController::destroy` chỉ chạy `$source->delete()` (xóa mềm). `CalendarSource::$audit` không có `cascade`, và quan hệ `events()` cũng không xóa theo. Hậu quả: **việc ở Inbox không bị đụng tới**, vẫn đúng điều kiện của `Task::inboxOf` (assignee là mình, `status = inbox`, không có `parent_id`).
+- Hậu quả phụ chính là lỗi "chấm tròn mồ côi" mà Gemini nêu (mục 20, nhóm 1 điểm 1): `TaskService::inbox` nạp `calendarEvent.source`, nhưng nguồn đã xóa mềm nên là `null`, `from` rỗng, còn trang Blade tra `$sources` (chỉ gồm nguồn chưa xóa) thì ra màu mặc định. Đây không phải lỗi Blade riêng mà là dữ liệu mồ côi.
+- Cùng gốc ở đường thứ hai: khi đồng bộ, sự kiện **biến mất khỏi file `.ics`** (người dùng xóa sự kiện ở Google/Moodle) bị xóa bằng `CalendarEvent::whereKey($old->pluck('id'))->delete()` mà việc Inbox gắn với nó vẫn còn. Cũng là "xóa lịch nhưng còn trong Inbox".
+
+**Hành vi đúng cần có** (bám UC25 bước 1b, UC26 bước 5–7, BR25, BR38, decision 2026-10-28 "xóa mục Inbox kèm Undo"):
+1. **Xóa nguồn lịch:** các việc **còn ở Inbox** sinh từ sự kiện của nguồn đó (`status = inbox`, `source = ics`, gắn qua `calendar_events.task_id`) được xóa mềm **trong cùng lô `AuditService::batch`** với nguồn, nên Undo ở toast hoặc Restore ở Trash đưa lại cả nguồn lẫn các mục Inbox. Việc **đã chuyển** sang `todo` hoặc `done` vẫn giữ nguyên (đúng UC25 1b "việc đã chuyển từ sự kiện vẫn giữ").
+2. **Đồng bộ phát hiện sự kiện đã bị xóa ở nguồn:** nếu việc gắn với nó **vẫn ở Inbox** thì xóa mềm việc đó (một bản ghi `deleted` do hệ thống, không người dùng, như các việc `.ics` đã ghi `user_id` rỗng). Việc đã `todo` hoặc `done` giữ nguyên (người dùng đã làm việc với nó).
+3. **Dữ liệu hiện có đã bị mồ côi** (như ảnh): cần một lần dọn: xóa mềm các việc `inbox`, `source = ics` mà `calendar_events` của chúng thuộc nguồn đã xóa mềm. Làm bằng lệnh Artisan một lần hoặc migration dữ liệu; việc bị dọn nằm trong Trash 30 ngày nên không mất hẳn.
+4. **Phòng thủ ở truy vấn:** `TaskService::inbox` bỏ qua việc `ics` có sự kiện thuộc nguồn đã xóa (`whereDoesntHave` hoặc `whereHas('calendarEvent.source')` cho nhánh `source = ics`), để không bao giờ hiện lại dòng không có tên nguồn, kể cả khi lỡ có dữ liệu mồ côi mới.
+5. **Khôi phục nguồn từ Trash** (đang ghi ở Tồn đọng "khôi phục nguồn lịch: sự kiện cũ hiện lại ngay..."): lô Undo/Restore đã kéo theo các việc Inbox bị xóa chung lô nên hiện lại cùng nguồn. Cần kiểm lại `AuditService::undo` và Restore ở Trash xử lý đúng khi lô có việc con kiểu này.
+
+**Gợi ý cài đặt:**
+- Thêm hàm ở `IcsSyncService` (ví dụ `inboxTasksOf(CalendarSource|Collection $events)`) lấy các `Task` đang `inbox` gắn với sự kiện; gọi ở `CalendarSourceController::destroy` bên trong `batch()` và ở `store()` cho các sự kiện bị bỏ.
+- Hoặc khai báo `cascade` mới trong `CalendarSource::$audit` qua một quan hệ `inboxTasks()` (`hasManyThrough` qua `calendar_events`) lọc `status = inbox`. Cách này dùng sẵn cơ chế cascade của `Auditable` (BR38), nhưng quan hệ phải lọc đúng chỉ mục Inbox; cân nhắc khi lập kế hoạch.
+- Test cần có (`Calendars/CalendarSourceTest`): xóa nguồn thì Inbox hết mục của nguồn nhưng việc đã Convert còn; Undo trả đủ; đồng bộ khi sự kiện biến mất xóa mục Inbox, không xóa việc đã Convert; truy vấn Inbox không trả việc mồ côi.
+
+**Quan sát thêm từ ảnh, cần người dùng chốt (mục 22):** các dòng `Busy` là lịch chia sẻ kiểu "chỉ hiện bận" (Google Calendar đặt tiêu đề `Busy`), lặp hàng tuần, mỗi lần xuất hiện sẽ thành một mục Inbox. Chúng không có thông tin để phân loại thành việc, và khối bận đã hiện trên lưới Schedule (`busy-hatch`). Đề xuất: sự kiện có tiêu đề đúng `Busy` thì vẫn lưu vào `calendar_events` (để hiện kín giờ trên Schedule) nhưng **không tạo việc Inbox**. Sửa một chỗ trong `store()` (điều kiện `send_to_inbox`). Đây là đổi BR25 nên phải ghi `decision.md` nếu đồng ý.
+
+---
+
+## 20. Đánh giá nhận xét của Gemini về view Inbox
+
+Đã đối chiếu từng ý với `resources/views/tasks/inbox.blade.php`, `resources/js/modules/tasks.js`, `app/Http/Controllers/InboxController.php`, `app/Services/TaskService::inbox`, `decision.md`. Kết luận: **đa số đúng về hiện tượng**, nhưng có một ý sai sự thật, một ý trái quyết định đã chốt, và vài ý nặng hơn thực tế.
+
+| # | Ý của Gemini | Kết luận | Lý do và hành động |
+|---|---|---|---|
+| 1.1 | Chấm tròn mồ côi mất tên nguồn | **Đúng, nhưng là triệu chứng của lỗi dữ liệu** | Nguồn đã xóa mềm nên `calendarEvent.source` là `null`. Sửa gốc ở mục 19, không vá ở Blade. Thêm dự phòng: nếu không có tên nguồn thì không vẽ chấm (xem 21.1) |
+| 1.2 | Số `0` gạch chéo dễ tưởng deadline bị hủy | **Đúng một phần** | Ảnh người dùng cũng thấy `13:00` với số 0 gạch chéo. Font thân trang là Atkinson Hyperlegible Next, thiết kế chủ ý để phân biệt 0 và chữ O. Ảnh hưởng toàn ứng dụng chứ không riêng Inbox. Xem 21.7 (cần kiểm font có kiểu số 0 thường không) |
+| 1.3 | Tiêu đề thừa "is due" | **Đúng, mức thấp** | Chuỗi do Moodle sinh trong `SUMMARY`. Cắt khi nhập sự kiện mới là được nhưng chạm vào dữ liệu gốc (BR25 sao chép tiêu đề). Xem 21.8, cần chốt |
+| 1.4 | Chiều cao hàng nhấp nhô, cột lệch | **Đúng** | Đúng như code: cột Item `w-[34%]`, hai cột cuối `w-60`, mô tả `line-clamp-2`. Xem 21.4 |
+| 2.1 | Không xem trước, nên mở panel chi tiết | **Đúng nhu cầu, sai cách** | `decision.md` (2026-10-29): "Trang Inbox theo mockup: thao tác ngay trên dòng, không mở panel". Mở panel cần store `tasks` và `window.taskState` (cả hạ tầng My tasks) nên nặng. Chọn **mở rộng ngay dòng** (xem 21.3) |
+| 2.2 | Dropdown Project ô `select` lộ thiên, 2 trạm | **Đúng** | Mỗi dòng một `<select>`; Convert vẫn phải chọn rồi bấm. Chọn nút kép (xem 21.2) |
+| 2.3 | Thiếu thao tác hàng loạt | **Đúng, giá trị cao** | Đồng bộ Moodle đầu kỳ vào hàng chục mục; hiện phải bấm từng cái. Xem 21.5 |
+| 2.4 | Nút xóa sát nút Convert, dễ bấm nhầm | **Đúng nhưng nhẹ** | Gemini bỏ sót là xóa có Undo 6 giây và Ctrl+Z (decision 2026-10-28). Chỉ cần tách khoảng cách, không cần hộp xác nhận. Xem 21.2 |
+| 2.5 | Banner "Forward a deadline email" lặp với nút Inbox address | **Đúng** | Banner cố định, không đóng được (dòng 132 của Blade). Xem 21.6 |
+| 3.1 | Bộ lọc quá đơn giản (hạn, đính kèm) | **Một nửa đúng** | Lọc theo hạn hợp lý. Lọc theo đính kèm ít giá trị (mục `.ics` không có tệp) nên **bỏ** |
+| 3.2 | Thiếu ô tìm kiếm | **Đúng** | Thêm tìm theo tiêu đề và mô tả, xử lý ở trình duyệt. Xem 21.9 |
+| 3.3 | Danh sách phẳng, chỉ xếp theo thứ tự thêm | **Một phần sai** | Gemini bỏ sót ô `Sort` đã có (Newest, Oldest, Due soonest). Gom nhóm theo nguồn **trùng** bộ lọc chip. Chỉ giữ tiêu đề nhóm theo hạn khi đang xếp "Due soonest" (21.10) |
+
+---
+
+## 21. Danh sách cải tiến Inbox đã chốt
+
+Mọi mục dưới đây chỉ nói về trang Inbox (`resources/views/tasks/inbox.blade.php`, `resources/js/modules/tasks.js`, `InboxController`, `TaskService::inbox`). Phân nhóm cho từng mục để phiên kế hoạch xếp lịch.
+
+**21.1. Cột "Arrived from" không bao giờ trống (Nhóm 2).** Hàng nguồn lịch luôn có chấm màu **và** tên nguồn; nếu vì lý do nào đó không có tên nguồn thì không vẽ chấm, hiện chữ `Calendar`. Sau khi sửa mục 19 trường hợp này không xảy ra, chỉ là lớp dự phòng.
+
+**21.2. Cột Project và nút thao tác gọn hơn (Nhóm 2).**
+- Bỏ cột Project có `<select>` ở mọi dòng. Thay bằng **nút kép** ở cột thao tác: `Convert to task` (bấm một lần đưa vào My tasks, như "Only me" hiện nay) và mũi tên `▾` bên cạnh mở danh sách dự án mình là Biên tập hoặc Chủ (cùng điều kiện UC10 3a, chưa lưu trữ) để chọn `Convert to <tên dự án>`. Một thao tác cho cả hai trường hợp.
+- Dòng Pending (việc dự án giao cho mình, BR03) giữ nguyên Decline, Accept; tên dự án hiển thị ngay dưới tiêu đề thay cho cột riêng.
+- Nút xóa (thùng rác) đặt tách xa nút Convert (khoảng cách rõ hoặc nhóm riêng ở đầu hàng hoặc chỉ hiện khi rê chuột/focus; trên màn hình cảm ứng luôn hiện). Giữ nguyên hành vi xóa ngay kèm Undo (decision 2026-10-28), **không** thêm hộp xác nhận.
+- Hệ quả: chỉ còn 4 cột (Item, Arrived from, Due, Actions); sửa `convert(r, select)` trong `tasks.js` nhận tham số dự án thay cho phần tử `select`.
+
+**21.3. Xem trước nội dung ngay trên dòng (Nhóm 2).**
+- Bấm vào dòng (hoặc nút `▸` đầu dòng, có `aria-expanded`) mở rộng dòng tại chỗ: mô tả đầy đủ (không `line-clamp`), tên tệp đính kèm nếu có (từ email), liên kết `Open source`, sự kiện lịch thì thêm giờ bắt đầu, kết thúc. Mặc định thu gọn, mô tả một dòng.
+- **Không mở panel chi tiết** (ngược decision 2026-10-29). Lý do và ghi chú để lập kế hoạch: panel chi tiết cần store `tasks` và `window.taskState`; mục Inbox chưa phải việc của My tasks. Nếu sau này vẫn muốn panel thì xếp vào Nhóm 1.
+- Dữ liệu đã có trong `present()` (mô tả, `attachments`); không cần route mới.
+
+**21.4. Nhịp hàng đều, bố cục cột (Nhóm 2).** Cột Item rộng linh hoạt (bỏ `w-[34%]`, cho chiếm phần còn lại), các cột còn lại theo nội dung; tiêu đề một dòng cắt bằng `truncate` (đầy đủ khi mở rộng ở 21.3 và qua `title`); mô tả dòng thu gọn cắt một dòng. Chiều cao mọi hàng bằng nhau khi thu gọn.
+
+**21.5. Thao tác hàng loạt (Nhóm 1 nhẹ: thêm route, không đổi CSDL).**
+- Ô chọn đầu mỗi dòng + ô "chọn tất cả" ở tiêu đề (chọn tất cả theo bộ lọc đang hiện).
+- Có mục được chọn thì hiện thanh nổi ở đáy: `N selected`, `Convert to My tasks`, `Convert to ▾` (dự án), `Delete`, `Clear`.
+- Backend: một route nhận danh sách id và hành động, chạy **một giao dịch và một `AuditService::batch`**, để Delete hàng loạt chỉ cần **một Undo** (không phải N toast). Kiểm quyền từng việc như lẻ (`TaskPolicy`), mục Pending không nằm trong lô Convert/Delete (chỉ Accept/Decline theo BR03). Trả về số mục đã xử lý và các mục bỏ qua kèm lý do.
+- Phương án dự phòng chỉ giao diện (Nhóm 2): vòng lặp gọi route lẻ, gộp một toast; Undo chỉ trả lại được lô cuối. Không khuyến nghị.
+- Phím tắt: `Ctrl+A` trong vùng danh sách chọn tất cả; `Esc` bỏ chọn.
+
+**21.6. Gỡ banner chỉ dẫn email cố định (Nhóm 2).** Xóa khối "Forward a deadline email..." ở đáy trang. Nội dung đó chuyển vào **trạng thái rỗng** ("You are all caught up", thêm một dòng hướng dẫn kèm nút `Inbox address`). Nút `Inbox address` trên đầu trang giữ nguyên.
+
+**21.7. Số `0` gạch chéo (Nhóm 2, cần kiểm trước khi làm).** Gốc là font Atkinson Hyperlegible Next ở `--font-sans`. Việc cần làm ở phiên lập kế hoạch: (a) kiểm trong file font (`@fontsource-variable/atkinson-hyperlegible-next`) có tính năng OpenType đổi sang số 0 thường không (ví dụ `font-feature-settings`); nếu có thì áp cho `.num` hoặc cột Due; (b) nếu không có, hoặc chấp nhận đây là đặc điểm chủ ý của font dễ đọc, thì giữ nguyên toàn ứng dụng và ghi vào `decision.md`; không thêm font khác chỉ để sửa số 0. Ảnh hưởng toàn ứng dụng nên cần người dùng chốt (mục 22).
+
+**21.8. Tiêu đề Moodle thừa "is due" (Nhóm 1 nhẹ, cần chốt).** Khi nhập sự kiện mới (`IcsSyncService::taskFields`) bỏ hậu tố ` is due` / ` due` cuối tiêu đề (không phân biệt hoa thường) nếu có. Chỉ áp dụng cho việc Inbox mới; sự kiện trên lịch giữ nguyên tiêu đề gốc. Là đổi BR25 (tiêu đề sao chép nguyên) nên phải ghi `decision.md` nếu đồng ý.
+
+**21.9. Ô tìm kiếm (Nhóm 2).** Ô `Search inbox` ở thanh công cụ (trước nút Filter), lọc theo tiêu đề và mô tả ở trình duyệt, kết hợp được với bộ lọc nguồn; dòng đếm "Showing x of y" đã có sẵn cập nhật theo. Cần thêm trường tìm vào `rows` mà Blade truyền vào Alpine (hiện chỉ `id`, `key`, `title`).
+
+**21.10. Lọc theo hạn, tiêu đề nhóm theo hạn (Nhóm 2).**
+- Thêm nhóm chip `Due` trong hộp Filters: `Overdue`, `Today`, `This week`, `No due date`. Dùng thêm dữ liệu `data-due` có sẵn trên dòng. Hạn tính theo múi giờ người dùng (đã có ở Blade `$tz`; ghi nhận Tồn đọng: giờ hiển thị ở trình duyệt đang theo múi giờ trình duyệt, nên truyền mốc "hôm nay" từ máy chủ thay vì dùng `Date`).
+- Khi đang xếp `Due soonest`: chèn dòng tiêu đề nhóm `Overdue` / `Today` / `This week` / `Later` / `No due date`. Các cách xếp khác không có tiêu đề nhóm.
+- **Không làm**: lọc theo đính kèm; gom nhóm theo nguồn (đã có chip nguồn).
+
+---
+
+## 22. Thứ tự làm đề xuất và câu hỏi còn mở
+
+**Thứ tự đề xuất cho phiên kế hoạch** (mỗi bước một commit, chạy test sau mỗi bước):
+1. Mục 19: sửa lỗi Inbox mồ côi + lệnh dọn dữ liệu cũ + test. Làm đầu tiên vì đang sai dữ liệu của người dùng.
+2. Mục 18: trang đăng nhập (độc lập, nhỏ).
+3. Mục 21.1, 21.2, 21.4, 21.6, 21.3 cùng một lượt (cùng sửa Blade và `tasks.js` của Inbox nên làm chung để khỏi sửa hai lần).
+4. Mục 21.9, 21.10 (tìm kiếm, lọc và nhóm theo hạn).
+5. Mục 21.5 (hàng loạt) khi đã xong 100% Giai đoạn 4, cùng các mục Nhóm 1 khác; làm riêng vì có route mới.
+6. Mục 21.7, 21.8 sau khi người dùng chốt.
+
+**Câu hỏi cần người dùng trả lời trước khi làm** (chưa chốt, mặc định ghi ở cuối mỗi dòng):
+1. Sự kiện lịch tiêu đề đúng `Busy` có nên **không** tạo mục Inbox (vẫn hiện trên lịch)? *Mặc định đề xuất: có, bỏ qua Inbox.*
+2. Có cắt hậu tố `is due` / `due` ở tiêu đề Moodle khi nhập không? *Mặc định đề xuất: có, chỉ cho mục Inbox mới.*
+3. Số 0 gạch chéo: giữ theo font hay đổi (21.7)? *Mặc định đề xuất: kiểm font trước, nếu có tính năng thì đổi cho `.num`, không thì giữ.*
+4. Thao tác hàng loạt (21.5): làm cùng đợt Inbox hay để sau Giai đoạn 4? *Mặc định đề xuất: sau Giai đoạn 4 vì cần route mới.*
+5. Trang đăng nhập: chấp nhận bỏ nút Google, Microsoft và hai bước email rồi mật khẩu như mục 18? *Mặc định đề xuất: có.*
+
+**Cần cập nhật khi làm xong:** `docs/decision.md` (BR25 nếu đổi Busy hoặc tiêu đề), UC25 bước 1b và UC26 bước 5–7 (việc Inbox đi theo nguồn, theo sự kiện), `docs/notes/kien-truc-code.md` (bản đồ file Inbox, Nguồn lịch), mockup `mockup/inbox` và `mockup/login` nếu muốn khớp trang thật, Word chương 2 (mô tả UC10, UC25, UC26).
