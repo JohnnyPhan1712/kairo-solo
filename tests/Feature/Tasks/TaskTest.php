@@ -64,7 +64,7 @@ class TaskTest extends TestCase
         $task = $this->projectTask();
         $this->postJson('/tasks', ['title' => 's', 'parent_id' => $task->id, 'assignee_id' => User::factory()->create()->id])
             ->assertJsonValidationErrors('assignee_id');
-        $this->postJson('/tasks', ['title' => 's', 'parent_id' => $task->id, 'assignee_id' => $this->viewer->id])->assertCreated();
+        $this->postJson('/tasks', ['title' => 's', 'parent_id' => $task->id, 'assignee_id' => $this->owner->id])->assertCreated();
         $sub = Task::latest('id')->first();
         $this->assertSame([$this->project->id, Task::TODO], [$sub->project_id, $sub->status]); // không qua Pending (BR04)
         $this->postJson('/tasks', ['title' => 's2', 'parent_id' => $sub->id])->assertJsonValidationErrors('parent_id');
@@ -120,8 +120,8 @@ class TaskTest extends TestCase
         $task = $this->projectTask(['field_values' => [$this->project->fields()->where('system_key', Field::POINTS)->sole()->id => 3]]);
         $blocker = $this->projectTask();
         $this->postJson("/tasks/$task->id/dependencies", ['blocked_by_id' => $blocker->id])->assertCreated();
-        $this->postJson('/tasks', ['title' => 's', 'parent_id' => $task->id, 'assignee_id' => $this->viewer->id]);
-        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->viewer->id]);
+        $this->postJson('/tasks', ['title' => 's', 'parent_id' => $task->id, 'assignee_id' => $this->owner->id]);
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id]); // Chủ dự án này không thuộc dự án Other
 
         $this->patchJson("/tasks/$task->id", ['project_id' => $other->id])->assertOk()
             ->assertJson(['project' => ['id' => $other->id], 'assignee' => ['id' => $this->editor->id], 'status' => 'todo', 'blocked_by' => []]);
@@ -236,5 +236,36 @@ class TaskTest extends TestCase
 
         $this->postJson("/audit-logs/$log->id/restore", ['key' => 'status', 'confirm' => true])->assertUnprocessable();
         $this->assertSame(Task::TODO, $task->fresh()->status);
+    }
+
+    /** Chốt 2026-10-31: đưa việc ra khỏi dự án (về Only me, sang dự án khác) như quyền xóa (BR13): người tạo hoặc Chủ dự án. */
+    public function test_only_the_creator_or_the_owner_can_move_a_task_out_of_the_project(): void
+    {
+        $byOwner = Task::create(['creator_id' => $this->owner->id, 'project_id' => $this->project->id, 'title' => 'Owner made', 'status' => Task::TODO]);
+        $other = app(ProjectService::class)->create($this->editor, 'Other');
+
+        foreach ([null, $other->id] as $to) {
+            $this->actingAs($this->editor)->patchJson("/tasks/$byOwner->id", ['project_id' => $to])->assertJsonValidationErrors('project_id');
+        }
+        $this->assertSame($this->project->id, $byOwner->fresh()->project_id);
+        $this->patchJson("/tasks/$byOwner->id", ['title' => 'Still editable'])->assertOk(); // sửa khác vẫn được
+
+        $mine = $this->projectTask(); // Biên tập tạo: chuyển được
+        $this->actingAs($this->editor)->patchJson("/tasks/$mine->id", ['project_id' => $other->id])->assertOk();
+        $this->actingAs($this->owner)->patchJson("/tasks/$byOwner->id", ['project_id' => null])->assertOk();
+    }
+
+    /** Chốt 2026-10-31: không giao việc cho thành viên Chỉ xem (khớp BR33 của Import). */
+    public function test_viewers_cannot_be_given_tasks_or_subtasks(): void
+    {
+        $task = $this->projectTask();
+        $this->actingAs($this->editor)->patchJson("/tasks/$task->id", ['assignee_id' => $this->viewer->id])->assertJsonValidationErrors('assignee_id');
+        $this->postJson('/tasks', ['title' => 'Sub', 'parent_id' => $task->id, 'assignee_id' => $this->viewer->id])->assertJsonValidationErrors('assignee_id');
+        $this->assertNull($task->fresh()->assignee_id);
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertOk();
+
+        // Giao diện bỏ Viewer khỏi danh sách chọn người (store.assignable đọc viewers)
+        $state = app(\App\Services\MyTasksService::class)->state($this->editor, $this->project);
+        $this->assertEquals([$this->viewer->name], collect($state['projects'])->firstWhere('code', (string) $this->project->id)['viewers']->all());
     }
 }

@@ -168,6 +168,11 @@ export default function register(Alpine) {
         members(code) {
             return (this.project(code) || { members: [this.me] }).members;
         },
+        // Viewers can't be given tasks (decided 2026-10-31, like BR33 of Import)
+        assignable(code) {
+            const viewers = (this.project(code) || {}).viewers || [];
+            return this.members(code).filter((n) => !viewers.includes(n));
+        },
         initials(name) {
             return (name || '').split(' ').map((p) => p[0]).slice(0, 2).join('');
         },
@@ -594,7 +599,7 @@ export default function register(Alpine) {
             t.blockedBy = [];
             this.items.forEach((o) => o.blockedBy.includes(t.id) && (o.blockedBy = o.blockedBy.filter((id) => id !== t.id)));
             t.project = code;
-            const members = this.members(code);
+            const members = this.assignable(code);
             if (!members.includes(t.assignee)) t.assignee = this.me;
             t.subtasks.forEach((s) => {
                 if (s.assignee && !members.includes(s.assignee)) s.assignee = '';

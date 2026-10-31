@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\Field;
 use App\Models\Project;
+use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use Carbon\Carbon;
@@ -180,6 +181,11 @@ class TaskService
     {
         if ($task->parent_id) {
             $this->fail('project_id', 'Move the parent task instead.'); // BR04: việc con theo việc cha
+        }
+        // Chốt 2026-10-31: đưa việc ra khỏi dự án như quyền xóa (BR13), Biên tập không lách xóa qua "Only me"
+        $old = $task->project_id ? Project::find($task->project_id) : null;
+        if ($old && $task->creator_id !== $user->id && $old->roleOf($user) !== ProjectMember::OWNER) {
+            $this->fail('project_id', 'Only the person who created this task or the project owner can move it out of the project.');
         }
         $new = $projectId ? Project::find($projectId) : null;
         if ($projectId && ! $new?->isEditableBy($user)) {
@@ -478,8 +484,12 @@ class TaskService
 
     private function requireMember(Project $project, int $userId): void
     {
-        if (! $project->roleOf(User::find($userId))) {
+        $role = $project->roleOf(User::find($userId));
+        if (! $role) {
             $this->fail('assignee_id', 'This person is not a member of the project.');
+        }
+        if ($role === ProjectMember::VIEWER) {
+            $this->fail('assignee_id', 'Viewers can’t be given tasks. Make them an editor first.'); // chốt 2026-10-31, như BR33
         }
     }
 
