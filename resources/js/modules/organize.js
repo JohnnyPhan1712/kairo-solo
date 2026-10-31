@@ -83,6 +83,13 @@ export default function register(Alpine) {
     const toast = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));
     const fail = (e) => toast({ kind: 'error', text: e.message });
     let st;
+    // Giá trị field đã đổi (bỏ giá trị thì gửi null), dùng chung cho việc, page và tệp
+    const diffValues = (before, now) => {
+        const out = {};
+        for (const k of new Set([...Object.keys(before), ...Object.keys(now)]))
+            if (JSON.stringify(before[k]) !== JSON.stringify(now[k])) out[k] = now[k] ?? null;
+        return out;
+    };
 
     // Lấy bản của máy chủ; người dùng gõ tiếp trong lúc chờ thì giữ chữ đang gõ (lần sau gửi lại)
     const apply = (t, j, sent) => {
@@ -115,9 +122,7 @@ export default function register(Alpine) {
         if (now.project !== before.project) patch.project_id = now.project ? +now.project : null;
         const responded = before.pending && !now.pending;
         if (now.assignee !== before.assignee && !responded) patch.assignee_id = person(now.assignee);
-        const values = {};
-        for (const k of new Set([...Object.keys(before.values), ...Object.keys(now.values)]))
-            if (JSON.stringify(before.values[k]) !== JSON.stringify(now.values[k])) values[k] = now.values[k] ?? null;
+        const values = diffValues(before.values, now.values);
         if (Object.keys(values).length) patch.field_values = values;
 
         const url = `/tasks/${t.id}`;
@@ -155,12 +160,6 @@ export default function register(Alpine) {
         ...st.items.flatMap((t) => t.files || []),
         ...st.pages.flatMap((p) => p.files || []),
     ];
-    const diffValues = (before, now) => {
-        const out = {};
-        for (const k of new Set([...Object.keys(before), ...Object.keys(now)]))
-            if (JSON.stringify(before[k]) !== JSON.stringify(now[k])) out[k] = now[k] ?? null;
-        return out;
-    };
     async function pushPage(p) {
         const sent = pshape(p);
         const now = JSON.parse(sent);
@@ -264,6 +263,21 @@ export default function register(Alpine) {
     const busy = new Set();
     let timer;
     let fieldsBusy = false;
+    async function drain(set, send, recover) {
+        for (const x of [...set]) {
+            if (busy.has(x)) continue; // đang gửi: lần chạy sau lấy tiếp
+            set.delete(x);
+            busy.add(x);
+            try {
+                await send(x);
+            } catch (e) {
+                fail(e);
+                await recover(x);
+            } finally {
+                busy.delete(x);
+            }
+        }
+    }
     async function flush() {
         if (fieldsDirty() && !fieldsBusy) {
             fieldsBusy = true;
@@ -276,46 +290,14 @@ export default function register(Alpine) {
                 fieldsBusy = false;
             }
         }
-        for (const t of [...queue]) {
-            if (busy.has(t)) continue; // đang gửi: lần chạy sau lấy tiếp
-            queue.delete(t);
-            busy.add(t);
-            try {
-                await push(t);
-            } catch (e) {
-                fail(e);
-                // Máy chủ từ chối: về đúng bản của máy chủ
-                if (synced.has(t.id)) await api('GET', `/tasks/${t.id}`).then((j) => Object.assign(t, toStore(j)) && remember(t), () => {});
-            } finally {
-                busy.delete(t);
-            }
-        }
-        for (const p of [...pqueue]) {
-            if (busy.has(p)) continue;
-            pqueue.delete(p);
-            busy.add(p);
-            try {
-                await pushPage(p);
-            } catch (e) {
-                fail(e);
-                if (psynced.has(p.id)) await api('GET', `/pages/${p.id}`).then(({ page }) => Object.assign(p, toPage(page)) && rememberPage(p), () => {});
-            } finally {
-                busy.delete(p);
-            }
-        }
-        for (const a of [...fqueue]) {
-            if (busy.has(a)) continue;
-            fqueue.delete(a);
-            busy.add(a);
-            try {
-                await pushFile(a);
-            } catch (e) {
-                fail(e);
-                await reload().catch(() => {});
-            } finally {
-                busy.delete(a);
-            }
-        }
+        // Máy chủ từ chối: về đúng bản của máy chủ
+        await drain(queue, push, async (t) => {
+            if (synced.has(t.id)) await api('GET', `/tasks/${t.id}`).then((j) => Object.assign(t, toStore(j)) && remember(t), () => {});
+        });
+        await drain(pqueue, pushPage, async (p) => {
+            if (psynced.has(p.id)) await api('GET', `/pages/${p.id}`).then(({ page }) => Object.assign(p, toPage(page)) && rememberPage(p), () => {});
+        });
+        await drain(fqueue, pushFile, () => reload().catch(() => {}));
         if (queue.size || pqueue.size || fqueue.size || fieldsDirty()) timer = setTimeout(flush, 300);
     }
 
