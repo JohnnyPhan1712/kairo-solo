@@ -61,6 +61,34 @@ class TaskService
         });
     }
 
+    /**
+     * UC38, BR33: việc nhập từ CSV vào todo ngay với người phụ trách trong tệp (người nhập chủ động phân công nên không
+     * qua Inbox, Pending: ngoại lệ BR03); CsvService đã kiểm dữ liệu và chạy trong lô Import.
+     */
+    public function import(User $user, Project $project, array $data): Task
+    {
+        $task = new Task([
+            'title' => $data['title'],
+            'description' => $data['description'],
+            'creator_id' => $user->id,
+            'project_id' => $project->id,
+            'assignee_id' => $data['assignee_id'],
+            'status' => Task::TODO,
+            'source' => 'csv',
+            'position' => $this->nextPosition('project_id', $project->id, 'position'),
+            'field_values' => $data['field_values'],
+        ]);
+        $task->due_at = $this->parseDue($data['due'], $user->timezone);
+        $task->save();
+        if ($task->assignee_id) {
+            // Lưu lần hai để section My tasks của người phụ trách (field cá nhân) không vào nhật ký của dự án (BR10)
+            $this->putInMyTasks($task, $task->assignee);
+            $task->save();
+        }
+
+        return $task;
+    }
+
     // ---------- Sửa (UC05) ----------
 
     public function update(Task $task, User $user, array $data): Task

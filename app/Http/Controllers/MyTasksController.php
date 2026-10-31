@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Services\CsvService;
 use App\Services\MyTasksService;
 use Illuminate\Http\Request;
 
 /**
- * Module My tasks & Dashboard (UC11, UC33). Trang dùng lại view của mockup (_task-view, detail-panel) với dữ liệu thật.
+ * Module My tasks & Dashboard (UC11, UC33), Export CSV của List (UC37). Trang dùng lại view của mockup (_task-view, detail-panel) với dữ liệu thật.
  */
 class MyTasksController extends Controller
 {
@@ -29,5 +30,32 @@ class MyTasksController extends Controller
         }
 
         return response()->json($myTasks->dashboard($request->user(), $project));
+    }
+
+    /**
+     * UC37, BR34: trình duyệt gửi id việc theo thứ tự đang hiện (ids) và khóa cột theo thứ tự (cols); máy chủ kiểm quyền,
+     * lấy lại việc từ CSDL và dựng tệp (My tasks khi không có project).
+     */
+    public function export(Request $request, CsvService $csv)
+    {
+        $data = $request->validate([
+            'project' => ['nullable', 'integer'],
+            'rows' => ['required', 'in:view,all'],
+            'columns' => ['required', 'in:shown,all'],
+            'subtasks' => ['nullable', 'boolean'],
+            'ids' => ['nullable', 'string', 'regex:/^[\d,]*$/'],
+            'cols' => ['nullable', 'string', 'max:5000'],
+        ]);
+        $project = null;
+        if (! empty($data['project'])) {
+            $project = Project::findOrFail($data['project']);
+            $this->authorize('view', $project);
+        }
+        $split = fn ($s) => array_values(array_filter(explode(',', $s ?? ''), 'strlen'));
+
+        [$file, $body] = $csv->export($request->user(), $project, array_map('intval', $split($data['ids'] ?? null)),
+            $split($data['cols'] ?? null), $data['rows'] === 'all', $data['columns'] === 'all', (bool) ($data['subtasks'] ?? false));
+
+        return response($body, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"$file\""]);
     }
 }

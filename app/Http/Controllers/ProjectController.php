@@ -3,12 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Services\CsvService;
 use App\Services\MyTasksService;
 use App\Services\ProjectService;
 use Illuminate\Http\Request;
 
 /**
- * Module Dự án (UC15, UC17). Phụ trách: Chiến.
+ * Module Dự án (UC15, UC17, UC38). Phụ trách: Chiến.
  */
 class ProjectController extends Controller
 {
@@ -84,16 +85,7 @@ class ProjectController extends Controller
             $pts = $table['points'];
             $head = ['Member', 'Former member', 'Assigned', 'Done', ...($pts ? ['Story points done'] : []), 'Updates', 'Comments'];
             $line = fn (array $r) => [$r['name'] ?: 'Unassigned', $r['former'] ? 'yes' : '', $r['assigned'], $r['done'], ...($pts ? [$r['points']] : []), $r['updates'], $r['comments']];
-            $esc = function ($v) {
-                $s = (string) ($v ?? '');
-                if (preg_match('/^[=+\-@]/', $s)) {
-                    $s = "'".$s;
-                }
-
-                return preg_match('/[",\n\r]/', $s) ? '"'.str_replace('"', '""', $s).'"' : $s;
-            };
-            $rows = array_merge([$head], array_map($line, $table['rows']), [$line($table['total'])]);
-            $csv = "\xEF\xBB\xBF".implode("\r\n", array_map(fn ($r) => implode(',', array_map($esc, $r)), $rows));
+            $csv = app(CsvService::class)->csv(array_merge([$head], array_map($line, $table['rows']), [$line($table['total'])]));
             $file = 'contribution-'.str($project->name)->slug().'-'.now()->timezone($request->user()->timezone)->toDateString().'.csv';
 
             return response($csv, 200, [
@@ -111,5 +103,42 @@ class ProjectController extends Controller
                 'rows' => array_values(array_filter($table['rows'], fn ($r) => $r['name'] !== '')),
             ],
         ]);
+    }
+
+    /** UC38 2–3, 4a: đọc tệp hoặc nội dung dán, trả bảng ghép cột, lỗi từng dòng, section sẽ tạo; chưa ghi gì. */
+    public function import(Request $request, Project $project, CsvService $csv)
+    {
+        $this->authorize('import', $project);
+        [$text, $map] = $this->csvInput($request);
+
+        return response()->json($csv->preview($project, $text, $map));
+    }
+
+    /** UC38 5–6: nhập các dòng hợp lệ trong một lô; trả batch_id cho Undo. */
+    public function confirmImport(Request $request, Project $project, CsvService $csv)
+    {
+        $this->authorize('import', $project);
+        [$text, $map, $name] = $this->csvInput($request);
+
+        return response()->json($csv->import($project, $request->user(), $text, $map, $name), 201);
+    }
+
+    /** Tệp tải lên (kiểm dung lượng, đuôi) hoặc nội dung dán; map là đích của từng cột (BR33). */
+    private function csvInput(Request $request): array
+    {
+        $data = $request->validate([
+            'file' => ['required_without:text', 'nullable', 'file', 'max:1024', 'extensions:csv,txt'],
+            'text' => ['required_without:file', 'nullable', 'string'],
+            'map' => ['nullable', 'array', 'max:200'],
+            'map.*' => ['nullable', 'in:'.implode(',', CsvService::TARGETS)],
+            'name' => ['nullable', 'string', 'max:255'],
+        ], [
+            'file.required_without' => 'There is nothing to import. Choose a file or paste the rows.',
+            'file.max' => 'The file is larger than 1 MB. Split it and import the parts one by one.',
+            'file.extensions' => 'Choose a .csv file. Excel files (.xlsx) need to be saved as CSV first.',
+        ]);
+        $file = $request->file('file');
+
+        return [$file ? $file->get() : $data['text'], $data['map'] ?? null, $data['name'] ?? $file?->getClientOriginalName() ?? 'pasted rows'];
     }
 }

@@ -205,14 +205,18 @@ export default function register(Alpine) {
         const tabs = [...document.querySelectorAll('[x-data]')].map((el) => Alpine.$data(el)).find((d) => d && 'drafts' in d && 'views' in d);
         if (tabs) tabs.views.forEach((v) => swap(v.config)), swap(tabs.drafts);
     };
-    // Sau Undo (hoặc khi máy chủ từ chối): lấy lại field, việc, page và tệp của trang
+    // Sau Undo, Import (hoặc khi máy chủ từ chối): lấy lại field, việc, page và tệp của trang; việc đã lưu mà máy chủ
+    // không còn trả (vào Trash) thì bỏ, việc máy chủ mới tạo thì thêm
     async function reload() {
         const s = await api('GET', location.pathname + location.search);
         st.fields.splice(0, st.fields.length, ...s.fields);
         st.fields.forEach(rememberField);
+        const alive = new Set(s.tasks.map((j) => j.id));
+        st.items.splice(0, st.items.length, ...st.items.filter((t) => alive.has(t.id) || !synced.has(t.id)));
         for (const j of s.tasks) {
             const t = st.get(j.id);
             if (t) Object.assign(t, toStore(j)), remember(t);
+            else st.items.push({ ...toStore(j), comments: [] }), remember(st.get(j.id));
         }
         for (const j of s.pages || []) {
             const p = st.pages.find((x) => x.id === j.id);
@@ -329,6 +333,21 @@ export default function register(Alpine) {
             saveTimer = setTimeout(() => api('PUT', '/views', {
                 scope, def: data.def, tabs: data.tabs.map(({ id, type, name, config }) => ({ id, type, name, config })),
             }).catch(fail), 600);
+        },
+        // UC38: xem trước (máy chủ đọc, ghép cột, báo lỗi từng dòng) hoặc nhập; nhập xong lấy lại việc của trang
+        async importCsv(code, body, confirm) {
+            const res = await api('POST', `/projects/${code}/import${confirm ? '/confirm' : ''}`, body);
+            if (confirm) await reload();
+            return res;
+        },
+        // UC40, UC42 4b: Undo cả lô (toast của Import, hoặc Undo import ở Activity), rồi lấy lại việc của trang
+        async undoBatch(batch) {
+            await api('POST', `/undo/${batch}`);
+            await reload();
+        },
+        // UC37, BR34: máy chủ dựng tệp từ id việc theo thứ tự đang hiện và khóa cột; trình duyệt chỉ tải về
+        exportCsv(params) {
+            Object.assign(document.createElement('a'), { href: '/tasks/export?' + new URLSearchParams(params) }).click();
         },
         // UC09, UC18 3b, UC20, UC21: xóa trên máy chủ; Undo gọi POST /undo/{batch} rồi trả về chỗ cũ (UC40)
         remove(t, back, url = `/tasks/${t.id}`) {
@@ -481,6 +500,7 @@ export default function register(Alpine) {
     // Dòng Activity (UC42): verb là câu đứng giữa người làm và tên đối tượng; không có verb thì mockup tự đặt câu theo act
     // (việc: created, completed, reopened, restored, updated). Việc sửa nhiều trường tách mỗi trường một dòng như History.
     const STATE = { in_trash: 'trash', permanently_deleted: 'gone', restored: 'restored' };
+    const tasksN = (n) => `${n} task${n === 1 ? '' : 's'}`;
     const ROLE = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' };
     function activityRows(r) {
         // act của mockup chỉ dành cho việc (updated vẽ dòng cũ → mới); loại khác dùng act riêng để không vẽ nhầm
@@ -497,6 +517,9 @@ export default function register(Alpine) {
             case 'task.dependency_added': return said('linked a blocker to');
             case 'task.dependency_removed': return said('unlinked a blocker from');
             case 'project.created': return said('created the project');
+            // UC42 4b: act imported để mockup hiện Undo import (canUndo); tên tệp đứng sau câu nên câu không lặp lại tên
+            case 'project.imported': return said(`imported ${tasksN(r.new?.count)} from`, { act: 'imported', kind: 'import', name: r.new?.file, n: r.new?.count, changed: r.changed, undone: r.undone, batch: r.batch_id });
+            case 'project.import_undone': return said(`undid the import of ${tasksN(r.new?.count)} from`, { act: 'undid', kind: 'import', name: r.new?.file, n: r.new?.count });
             case 'project.updated':
                 return r.new && 'name' in r.new ? said('renamed the project', { name: '', plain: true, old: r.old.name, new: r.new.name })
                     : said(r.new?.archived_at ? 'archived the project' : 'unarchived the project');

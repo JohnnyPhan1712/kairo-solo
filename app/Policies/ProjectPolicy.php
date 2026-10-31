@@ -22,6 +22,12 @@ class ProjectPolicy
         return $project->roleOf($user) === ProjectMember::OWNER;
     }
 
+    /** Import CSV: Biên tập trở lên, dự án chưa lưu trữ (BR33, BR14). */
+    public function import(User $user, Project $project): bool
+    {
+        return $project->isEditableBy($user);
+    }
+
     /** Dự án đã lưu trữ không gắn sao (UC17 3b). */
     public function star(User $user, Project $project): bool
     {

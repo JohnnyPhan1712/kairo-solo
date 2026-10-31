@@ -1371,6 +1371,13 @@ export default function register(Alpine) {
                 };
                 const cols = (o.cols === 'all' ? this.colList : this.visibleCols).filter((c) => c.key !== 'plan');
                 const rows = o.rows === 'all' ? this.sorted(this.tasks) : this.groups.flatMap((g) => g.tasks);
+                if (window.taskSync) {
+                    // The app: the server builds the file from the tasks in this order and these columns (BR34)
+                    window.taskSync.exportCsv({ project: this.mode === 'my' ? '' : this.code, rows: o.rows, columns: o.cols, subtasks: o.subs ? 1 : 0,
+                        ids: rows.map((t) => t.id).join(','), cols: cols.map((c) => c.key).join(',') });
+                    this.menu = null;
+                    return this.$dispatch('app-toast', rows.length ? `Exported ${rows.length} task${rows.length === 1 ? '' : 's'} to CSV` : 'Exported the column names only: no task matches the filters');
+                }
                 const place = this.mode === 'my' ? 'My tasks' : st.pname(this.code);
                 const sub = (s, t) => [s.title, ...cols.map((c) => ({ assignee: s.assignee, due: s.due, completed: s.done ? 'done' : '' })[c.key] || ''), t.title];
                 const lines = rows.flatMap((t) => [[t.title, ...cols.map((c) => text(t, c)), ...(o.subs ? [''] : [])], ...(o.subs ? t.subtasks.map((s) => sub(s, t)) : [])]);

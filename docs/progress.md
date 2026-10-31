@@ -1,12 +1,12 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-10-30 (phiên Thông báo)
+Cập nhật lần cuối: 2026-10-31 (phiên Import/Export CSV)
 
 ## Đang ở đâu
 - Giai đoạn 1–3 xong (tài liệu, thiết kế, mockup 19 màn đã duyệt). **Đang ở giai đoạn 4 (code).**
 - Bộ nhớ dùng chung Claude Code và Antigravity: quy tắc ở `AGENTS.md`, `CLAUDE.md` chỉ là cầu nối (2026-10-29). Lần đầu mở bằng Antigravity: hỏi thử quy tắc dự án để chắc nó đã nạp `AGENTS.md`.
 - **Trước khi code tiếp: đọc `docs/notes/kien-truc-code.md`** (cách trang thật dùng lại mockup, quy ước audit/hạn/API, bản đồ file, cách kiểm tra, lỗi đã gặp).
-- Đã xong ở giai đoạn 4 (mỗi bước một commit, 195/195 test đạt):
+- Đã xong ở giai đoạn 4 (mỗi bước một commit, 213/213 test đạt):
   1. Tầng dữ liệu: migration 19 bảng theo `erd.dbml` (CHECK, cột sinh `owner_flag`), model, seeder 4 tài khoản demo
   2. Audit trail phía máy chủ + kiểm tra đối nghịch: ghi nhật ký, gộp 5 phút, lô, Undo, Restore value, History, Activity (JSON), Trash (JSON), dọn Trash 30 ngày
   3. Tài khoản UC01–UC03 (BR31): đăng nhập, đăng ký, quên mật khẩu, Profile
@@ -27,11 +27,12 @@ Cập nhật lần cuối: 2026-10-30 (phiên Thông báo)
   18. Quản trị UC34, UC35 (BR31, BR36, FR34, FR35): middleware `admin` (`EnsureUserIsAdmin`), `AdminUserService::setLocked` (không tự khóa, không khóa admin hoạt động cuối cùng trong giao dịch `lockForUpdate`, xóa dòng `sessions` của người bị khóa), dòng nhật ký `locked`/`unlocked` (`AuditService::recordUpdate`), `/admin/users` (tìm, lọc vai trò/trạng thái, 25 dòng/trang, Lock có hỏi xác nhận, Unlock), `/admin/audit-logs` (chỉ `select` siêu dữ liệu; lọc người/System, hành động, từ–đến theo múi giờ admin; 25 dòng/trang), cả hai là Blade server-render + form GET; 125/125 test đạt
   19. Email-to-Task UC28, UC29 (BR26, BR31; NFR05, NFR08): webhook Mailgun `POST /webhooks/inbound-email` ngoài nhóm `web` (`InboundEmailController` xác thực HMAC-SHA256 trên `timestamp`+`token`, timestamp lệch quá 300 giây, token dùng một lần lưu Cache, nhả token khi lỗi để Mailgun gửi lại), `EmailToTaskService::receive` (ghi `inbound_emails` trước trong giao dịch, vướng khóa duy nhất thì bỏ qua, tạo việc `inbox` nguồn `email`, tối đa 10 tệp qua `DocumentService::upload`, tệp xấu bị bỏ), trang `/settings/inbox-address` (xem, chép, tạo lại, 10 email gần đây); 159/159 test đạt (942 assertions)
   20. Thông báo UC31, UC32 (BR15, BR28, BR29, BR31; NFR06): `notifications:send` mỗi phút (`routes/console.php`, `withoutOverlapping`), ba bước độc lập mỗi người, từng bước bọc `try/catch`: `ReminderService` (bốn mốc nhắc, giờ làm việc từng người `window`/`snap`/`sendTimes`, `reminder_logs` ghi trước bằng `insertOrIgnore` trong giao dịch), `DigestService` (`yourDay`, `mentions`, `mentionLines` theo BR15), `NotificationMail` (một Mailable cho 4 loại, view `resources/views/mail/{reminders,your-day,mentions,test}`), trang `/settings/notifications` (`NotificationController`, `notifications/settings.blade.php`, `modules/notifications.js`, công tắc lưu ngay, email thử giới hạn 5 lần/phút), cột mới `users.mention_digest` (migration cộng thêm, đã chạy `migrate` trên DB dev); 195/195 test đạt (1180 assertions)
+  21. Import/Export CSV UC37, UC38, Undo import UC42 4b (BR33, BR34, BR37; ngoại lệ BR37 ở UC40): `CsvService` (đọc bằng `fgetcsv`, tối đa 1 MB/500 dòng, UTF-8 có/không BOM, `,` hoặc `;`, ô trong ngoặc kép; tự ghép cột, kiểm từng dòng: thiếu/dài tiêu đề, email không phải thành viên hoặc là Chỉ xem, ngày sai, Story points âm; section mới), `POST /projects/{project}/import` (xem trước, không ghi gì) và `/import/confirm` (kiểm lại, một lô có dòng `imported`, việc `todo` không qua Pending, `source = csv`, hạn theo múi giờ người nhập), `GET /tasks/export` (trình duyệt gửi `ids` theo thứ tự đang hiện và `cols`; máy chủ kiểm quyền, dựng CSV BOM, "(pending)", chống công thức, việc con + Parent task, không có Planned), `AuditService::undoImport` (người nhập còn quyền Biên tập hoặc Chủ dự án, lúc nào cũng được; xóa mềm việc còn ở dự án kể cả đã sửa, gỡ section lô tạo nếu không còn việc ngoài lô; ghi `import_undone`, chặn gỡ hai lần), Activity có `changed`, `undone` và nút Undo import thật; hộp Import, Export của mockup nối máy chủ qua `taskSync`; 213/213 test đạt (1321 assertions)
   *(Hướng dẫn lần đầu UC36 `/onboarding` đã bỏ theo quyết định ngày 2026-10-29).*
 
 ## Việc tiếp theo (theo thứ tự; effort đề xuất `high`; ponytail `full`, thiết kế là bắt buộc)
-1. Module lõi còn lại theo `notes/ke-hoach-tong-the.md` giai đoạn 4: Import/Export CSV (UC37–UC38, kèm Undo import ở Activity UC42 4b). Mọi email phải bỏ qua tài khoản `is_locked` (BR31); Import không gửi email
-2. Sau mỗi nhóm UC: chạy test, đối chiếu `notes/dac-ta-use-case.md`, `/ponytail-review`. Xong giai đoạn 4: agent `kairo-code-reviewer`
+1. `/ponytail-review` các nhóm UC chưa áp dụng (xem Tồn đọng: UC22–UC30, UC36; các nhóm từ Tài liệu, Page trở đi gồm Import/Export CSV chưa chạy lượt nào)
+2. Rà soát cuối giai đoạn 4 bằng agent `kairo-code-reviewer`, sửa lỗi tìm được
 
 ## Tồn đọng
 - [ ] `/ponytail-review` UC22–UC30, UC36 (chưa áp dụng, cắt được khoảng 15 dòng): (1) `PlannerService::warnings` và trường `warnings` của `/time-blocks` không ai đọc vì `planner.js` tự tính chồng giờ, sau hạn; (2) `GET /time-blocks` không có giao diện gọi. Cả hai có trong đặc tả UC23 bước 4 và bảng route chương 2 nên giữ hay bỏ là quyết định của người dùng; (3) `calendars.js`: bỏ `export` ở `ago`
@@ -40,7 +41,9 @@ Cập nhật lần cuối: 2026-10-30 (phiên Thông báo)
 - [ ] Undo xóa field cá nhân không trả lại giá trị trên việc dự án (BR10 không ghi nhật ký) và Undo xóa field chưa trả lại giá trị trên page/tệp (nhưng bỏ option hoặc xóa field đã tự dọn giá trị trên cả việc, page và tệp; dọn Trash dự án đã xóa kèm cả page và tệp của page)
 - [ ] `MAIL_MAILER=log` ghi link mời (token) vào `laravel.log` ở máy dev, trái BR32 → bản online dùng SMTP
 - [ ] Chưa có sửa message (`PATCH /messages/{message}` ở bảng route chương 2; mockup không có nút sửa, UC19 không nêu). Email báo người liên quan (BR15) đã làm ở phiên Thông báo
-- [ ] Activity: Undo import (UC42 4b) làm cùng Import CSV (UC38)
+- [x] Activity: Undo import (UC42 4b) làm cùng Import CSV (UC38)
+<!-- Đã hoàn thành ngày 2026-10-31 -->
+- [ ] Import/Export CSV, giới hạn đã biết: Export gửi `ids` trong query string của `GET` (khoảng 1.500 việc thì URL tới cỡ 8 KB, máy chủ web có thể từ chối); hộp Import gửi lại cả tệp mỗi lần đổi ghép cột; xem trước tìm lỗi của dòng bằng `indexOf` (500 dòng vẫn nhanh); mockup gốc `_activity` lặp tên tệp ở dòng Import (trang thật đã sửa bằng `verb` riêng); Word chương 2 chưa sửa dòng route `/tasks/export` (file `.md` đã sửa)
 - [ ] Trash: mục con có nơi chứa cũng trong Trash bị ẩn tới khi khôi phục nơi chứa (mockup hiện kèm thông báo "Restore the task first")
 - [ ] Máy dev: PHP chưa có bộ chứng chỉ gốc (`curl.cainfo` trong `php.ini`) nên mọi link `.ics` https báo "could not connect"; cần đặt `curl.cainfo` trỏ tới `cacert.pem` (hoặc dùng SMTP/hosting thật) để thử với lịch thật
 - [ ] Nguồn lịch: chỉ IPv4 khi tải (`gethostbynamel`); đồng bộ chạy tuần tự trong lệnh, chưa qua hàng đợi
@@ -67,6 +70,7 @@ Cập nhật lần cuối: 2026-10-30 (phiên Thông báo)
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; chi tiết nằm ở git log và decision.md -->
+- 2026-10-31 (phiên Import/Export CSV, máy ảo cloud): UC37, UC38, Undo import UC42 4b xong; 213/213 test đạt (1321 assertions; 18 test mới ở `Projects/CsvImportTest`, `Organize/CsvExportTest`); đã thử bằng Playwright trên server máy ảo: nhập, Undo trong toast, Undo import ở Activity, tệp Latin-1 báo lỗi, Viewer không thấy Import, Export tải tệp đúng; tự rà soát theo `kairo-code-reviewer`, chặn Undo lại lần gỡ import
 - 2026-10-30 (phiên Thông báo): UC31, UC32 xong, chưa commit; 195/195 test đạt (1180 assertions; 36 test mới ở `tests/Feature/Notifications`); đã mở thử `/settings/notifications` trên máy dev (công tắc lưu, email thử ghi vào `laravel.log`), chạy `notifications:send` thật trên DB dev không lỗi; tự rà soát theo `kairo-code-reviewer`, sửa người tham gia bình luận sau nhận ngược phần cũ
 - 2026-10-30 (phiên Email-to-Task): UC28, UC29 (trang Inbox address) xong, chưa commit; 159/159 test đạt (942 assertions); đã mở thử `/settings/inbox-address` trên máy dev (chưa có Mailgun thật); tự rà soát theo `kairo-code-reviewer`, sửa trường dạng mảng làm webhook trả 500 thay vì 401 và UTF-8 hỏng làm INSERT lỗi
 - 2026-10-30 (phiên Admin): UC34, UC35 xong, đã commit `e7f110b`; 125/125 test đạt (815 assertions), đã xem thử `/admin/users`, `/admin/audit-logs` trên máy dev

@@ -88,6 +88,7 @@
                 return r.act === 'imported' && !r.undone && role !== 'viewer' && (r.by === this.st.me || role === 'owner');
             },
             undoImport(r) {
+                if (window.taskSync) return window.taskSync.undoBatch(r.batch).then(() => { this.ask = null; this.$dispatch('app-toast', 'The imported tasks moved to Trash'); this.load() }, (e) => this.$dispatch('app-toast', { kind: 'error', text: e.message }));
                 const row = { id: 'a' + Date.now(), by: this.st.me, at: new Date(this.st.now - this.st.now.getTimezoneOffset() * 6e4).toISOString().slice(0, 16), act: 'undid', kind: 'import', name: r.name, n: r.n, fresh: true };
                 r.undone = true; this.ask = null;
                 this.rows.unshift(row);
@@ -163,7 +164,7 @@
                                              class="mt-2 flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3">
                                             <x-icon name="triangle-alert" :size="15" class="mt-0.5 text-warn" />
                                             <div class="min-w-0">
-                                                <p class="text-fg-2">This moves the <span x-text="r.n"></span> imported tasks to Trash. <span class="font-semibold text-fg" x-text="r.changed + ' of them were changed after the import'"></span>; those changes go to Trash with them.</p>
+                                                <p class="text-fg-2">This moves the <span x-text="r.n"></span> imported tasks to Trash. <span x-show="r.changed"><span class="font-semibold text-fg" x-text="r.changed + ' of them ' + (r.changed === 1 ? 'was' : 'were') + ' changed after the import'"></span>; those changes go to Trash with them.</span></p>
                                                 <div class="mt-2.5 flex gap-2"><x-btn variant="primary" size="sm" @click="undoImport(r)">Undo import anyway</x-btn><x-btn size="sm" @click="ask = null">Cancel</x-btn></div>
                                             </div>
                                         </div>
