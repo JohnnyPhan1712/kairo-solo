@@ -103,6 +103,31 @@ class DocumentTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('url');
     }
 
+    public function test_type_comes_from_the_file_content_and_only_safe_types_open_in_the_browser(): void
+    {
+        $this->actingAs($this->editor);
+        $write = fn (string $body) => tap(tempnam(sys_get_temp_dir(), 'kairo'), fn ($p) => file_put_contents($p, $body));
+
+        // SVG có script đội tên .png và kiểu image/png do trình duyệt khai: nội dung là SVG nên bị chặn (BR16)
+        $svg = new UploadedFile($write('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(document.domain)</script></svg>'), 'cat.png', 'image/png', null, true);
+        $this->postJson('/documents', ['file' => $svg])->assertUnprocessable()->assertJsonValidationErrors('file');
+        $html = new UploadedFile($write('<!DOCTYPE html><html><body><script>alert(1)</script></body></html>'), 'notes.pdf', 'application/pdf', null, true);
+        $this->postJson('/documents', ['file' => $html])->assertUnprocessable()->assertJsonValidationErrors('file');
+
+        // Ảnh thật mở ngay trong trình duyệt, kiểu lấy theo nội dung chứ không theo kiểu trình duyệt khai
+        $png = UploadedFile::fake()->image('board.png');
+        $id = $this->postJson('/documents', ['file' => new UploadedFile($png->getPathname(), 'board.png', 'text/html', null, true)])
+            ->assertCreated()->json('attachment.id');
+        $this->assertSame('image/png', Attachment::find($id)->mime_type);
+        $this->get("/attachments/$id")->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('Content-Security-Policy', 'sandbox');
+
+        // Bản ghi cũ lưu kiểu nguy hiểm vẫn chỉ được tải về, không mở trong trình duyệt
+        Storage::put('attachments/old.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+        $old = $this->editor->attachments()->create(['creator_id' => $this->editor->id, 'kind' => 'file', 'name' => 'old.png',
+            'path' => 'attachments/old.svg', 'mime_type' => 'image/svg+xml', 'size' => 80]);
+        $this->get("/attachments/$old->id")->assertOk()->assertDownload('old.png')->assertHeader('Content-Security-Policy', 'sandbox');
+    }
+
     public function test_permissions_for_viewer_outsider_and_archived_project(): void
     {
         $this->actingAs($this->editor);

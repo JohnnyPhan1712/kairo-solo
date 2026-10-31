@@ -10,7 +10,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Unguarded]
 class Task extends Model
 {
-    use Auditable, SoftDeletes;
+    use Auditable, SoftDeletes {
+        Auditable::auditSnapshot as baseAuditSnapshot;
+    }
 
     // BR02: chỉ ba trạng thái
     const INBOX = 'inbox';
@@ -22,6 +24,18 @@ class Task extends Model
         'fields' => ['title', 'description', 'status', 'start_date', 'due_at', 'assignee_id', 'project_id', 'is_milestone', 'field_values'],
         'cascade' => ['subtasks', 'comments', 'attachments'],
     ];
+
+    /** BR10: ảnh chụp lúc tạo, xóa việc dự án bỏ field cá nhân (chỉ chủ thấy), như dòng sửa ở AuditService::diff. */
+    public function auditSnapshot(bool $full): array
+    {
+        $values = $this->baseAuditSnapshot($full); // việc luôn xóa mềm nên $full không xảy ra, field_values đã giải mã
+        if ($this->project_id && ! empty($values['field_values'])) {
+            $personal = Field::whereIn('id', array_keys($values['field_values']))->whereNotNull('user_id')->pluck('id')->all();
+            $values['field_values'] = array_diff_key($values['field_values'], array_flip($personal));
+        }
+
+        return $values;
+    }
 
     protected static function booted(): void
     {

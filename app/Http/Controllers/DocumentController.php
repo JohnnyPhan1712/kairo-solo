@@ -74,8 +74,9 @@ class DocumentController extends Controller
         }
         abort_unless($attachment->path && Storage::exists($attachment->path), 404);
 
-        $headers = ['X-Content-Type-Options' => 'nosniff'];
-        if (str_starts_with((string) $attachment->mime_type, 'image/') || $attachment->mime_type === 'application/pdf') {
+        // sandbox: tệp mở thẳng cũng không chạy được script cùng origin (PDF bỏ vì Chrome không mở PDF trong sandbox)
+        $headers = ['X-Content-Type-Options' => 'nosniff'] + ($attachment->mime_type === 'application/pdf' ? [] : ['Content-Security-Policy' => 'sandbox']);
+        if (in_array($attachment->mime_type, DocumentService::INLINE_MIME, true)) {
             return Storage::response($attachment->path, $attachment->name, $headers + ['Content-Type' => $attachment->mime_type]);
         }
 
