@@ -65,13 +65,13 @@ class AuditService
         }
     }
 
-    public function record(Model $model, string $action, ?array $old = null, ?array $new = null): AuditLog
+    public function record(Model $model, string $action, ?array $old = null, ?array $new = null, ?int $projectId = null): AuditLog
     {
         $ua = request()->userAgent();
 
         return AuditLog::create([
             'user_id' => Auth::id(), // rỗng khi hệ thống làm (đồng bộ, webhook)
-            'project_id' => $model->auditProjectId(),
+            'project_id' => $projectId ?? $model->auditProjectId(),
             'action' => $action,
             'auditable_type' => $model->getMorphClass(),
             'auditable_id' => $model->getKey(),
@@ -113,7 +113,8 @@ class AuditService
             return;
         }
 
-        $this->record($model, $action, $old, $new);
+        // BR36: việc chuyển khỏi dự án thì dòng thuộc dự án cũ, để Activity của dự án mất việc thấy ai chuyển đi đâu
+        $this->record($model, $action, $old, $new, $model instanceof Task ? ($old['project_id'] ?? null) : null);
     }
 
     /** Chỉ trường thay đổi trong danh sách theo dõi; field_values tách theo từng field (field_values.<id>). */

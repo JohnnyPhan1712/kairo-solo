@@ -95,6 +95,21 @@ class AuditTrailTest extends TestCase
         $this->assertSame([(string) $personal->id => $personal->options[0]['id']], $this->logs($mine, 'created')[0]->new_values['field_values']);
     }
 
+    public function test_moving_a_task_out_leaves_a_row_in_the_activity_of_the_project_it_left(): void
+    {
+        $other = app(ProjectService::class)->create($this->editor, 'Other');
+        $toOther = $this->task(['assignee_id' => $this->editor->id]);
+        $toMe = $this->task(['assignee_id' => $this->editor->id]);
+        $this->actingAs($this->editor);
+        $this->patchJson("/tasks/$toOther->id", ['project_id' => $other->id])->assertOk();
+        $this->patchJson("/tasks/$toMe->id", ['project_id' => null])->assertOk();
+
+        // BR36: dự án mất việc thấy ai chuyển đi đâu
+        $rows = collect($this->actingAs($this->owner)->getJson("/projects/{$this->project->id}/activity")->assertOk()->json('data'))
+            ->where('action', 'updated')->pluck('object_id')->all();
+        $this->assertEqualsCanonicalizing([$toOther->id, $toMe->id], $rows);
+    }
+
     public function test_delete_outside_a_batch_is_refused(): void
     {
         $this->expectException(LogicException::class);
