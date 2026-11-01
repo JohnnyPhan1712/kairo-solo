@@ -99,9 +99,34 @@
 
     <div class="flex-1 min-w-0 flex flex-col">
         <header class="h-12 shrink-0 flex items-center gap-2 px-6 border-b border-line bg-bg">
-            <button type="button" class="flex items-center gap-2 h-8 w-[340px] max-w-full px-2.5 rounded-md border border-line bg-panel text-fg-3 text-[13px] hover:border-line-strong">
-                <x-icon name="search" :size="15" /><span>Search tasks, projects, events</span><span class="ml-auto badge">Ctrl K</span>
-            </button>
+            {{-- Tìm việc và dự án của mình (GET /search, modules/search.js): gõ từ 2 ký tự, ↑ ↓ Enter hoặc chuột, Esc đóng --}}
+            <div class="relative w-[340px] max-w-full" x-data="topbarSearch" @click.outside="open = false">
+                <x-icon name="search" :size="15" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
+                <input type="text" class="input pl-8" placeholder="Search tasks and projects" maxlength="100" autocomplete="off" aria-label="Search tasks and projects"
+                       role="combobox" aria-autocomplete="list" aria-controls="topbar-search-list" :aria-expanded="box" :aria-activedescendant="active >= 0 && box ? flat[active]?.dom : null"
+                       x-model="q" @input="type()" @focus="term.length >= 2 && (open = true)"
+                       @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)" @keydown.enter.prevent="go()" @keydown.escape="box && ($event.stopPropagation(), open = false)">
+                <div x-cloak x-show="box" class="absolute left-0 right-0 top-full z-40 mt-1 max-h-[60vh] overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+                    <div id="topbar-search-list" role="listbox" aria-label="Search results" x-show="flat.length">
+                        <template x-for="g in groups" :key="g.label">
+                            <div role="group" :aria-label="g.label">
+                                <p class="px-2.5 pt-2 pb-1 text-[11px] font-bold tracking-wider uppercase text-fg-3" aria-hidden="true" x-text="g.label"></p>
+                                <template x-for="r in g.rows" :key="r.dom">
+                                    <a role="option" :id="r.dom" :href="r.url" :aria-selected="active === r.i" class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] hover:bg-hover" :class="active === r.i && 'bg-hover'" @mousemove="active = r.i">
+                                        <span class="min-w-0 flex-1 leading-tight">
+                                            <span class="block truncate" :class="r.done && 'text-fg-3 line-through'" x-text="r.title"></span>
+                                            <span class="block truncate text-[12px] text-fg-3" x-text="sub(r)"></span>
+                                        </span>
+                                        <span class="badge shrink-0" x-show="r.done">Done</span>
+                                        <span class="badge shrink-0" x-show="r.archived">Archived</span>
+                                    </a>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                    <p role="status" class="px-2.5 py-2 text-[13px] text-fg-3" :class="error && 'text-danger'" x-show="msg" x-text="msg"></p>
+                </div>
+            </div>
             <a href="{{ url('/trash') }}" aria-current="{{ $cur('trash') }}"
                class="btn btn-quiet btn-icon {{ $active === 'trash' ? 'bg-hover text-fg' : '' }}"
                aria-label="Trash" title="Trash: what you deleted in the last 30 days">
