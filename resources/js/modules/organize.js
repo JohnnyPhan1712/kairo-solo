@@ -536,6 +536,9 @@ export default function register(Alpine) {
     st.pages.forEach(rememberPage);
     allFiles().forEach(rememberFile);
     st.fields.forEach(rememberField);
+    // Liên kết ?task=<id> (từ ô tìm kiếm trên thanh trên): mở sẵn panel chi tiết của việc đó
+    const wanted = +new URLSearchParams(location.search).get('task');
+    if (wanted) document.addEventListener('alpine:initialized', () => st.items.some((t) => t.id === wanted) && (Alpine.$data(document.body).panel = wanted));
     Alpine.effect(() => {
         for (const t of st.items) if (synced.get(t.id) !== JSON.stringify(shape(t))) queue.add(t);
         for (const p of st.pages) if (psynced.has(p.id) && psynced.get(p.id) !== pshape(p)) pqueue.add(p);

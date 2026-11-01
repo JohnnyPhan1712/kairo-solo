@@ -104,9 +104,11 @@
 
     <div class="flex-1 min-w-0 flex flex-col">
         <header class="h-12 shrink-0 flex items-center gap-2 px-6 border-b border-line bg-bg">
-            <button type="button" class="flex items-center gap-2 h-8 w-[340px] max-w-full px-2.5 rounded-md border border-line bg-panel text-fg-3 text-[13px] hover:border-line-strong">
-                <x-icon name="search" :size="15" /><span>Search tasks, projects, events</span><span class="ml-auto badge">Ctrl K</span>
-            </button>
+            {{-- Mockup: ô nhập tĩnh, không có dữ liệu thật để tìm (bản thật ở components/app-shell) --}}
+            <div class="relative w-[340px] max-w-full">
+                <x-icon name="search" :size="15" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
+                <input type="text" class="input pl-8" placeholder="Search tasks and projects" maxlength="100" autocomplete="off" aria-label="Search tasks and projects">
+            </div>
             <a href="{{ $nav('trash') }}" aria-current="{{ $cur('trash') }}"
                class="btn btn-quiet btn-icon {{ $active === 'trash' ? 'bg-hover text-fg' : '' }}"
                aria-label="Trash" title="Trash: what you deleted in the last 30 days">
