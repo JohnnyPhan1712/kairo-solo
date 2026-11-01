@@ -10,6 +10,8 @@
     $on = 'bg-accent-soft !border-accent !text-fg';
     $pop = 'panel-slide absolute z-40 left-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
     $rows = collect($items)->map(fn ($t) => ['id' => $t['id'], 'key' => $key($t), 'title' => $t['title']])->all();
+    // Mục 21.2: nút xóa chỉ hiện khi rê chuột hoặc focus vào dòng; màn hình cảm ứng (không rê được) luôn hiện
+    $reveal = 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100';
 @endphp
 <x-app-shell title="Inbox" active="inbox">
     <x-page-head title="Inbox" sub="Items from calendars, emails and projects. Convert an item to a task, or accept a task someone gave you, and it leaves the Inbox.">
@@ -68,57 +70,94 @@
         <table class="tbl" x-show="live().length" @if (! $items) x-cloak @endif>
             <thead>
                 <tr>
-                    <th class="w-[34%]">Item</th>
-                    <th>Arrived from</th>
-                    <th>Due</th>
-                    <th class="w-60">Project</th>
-                    <th class="w-60"><span class="sr-only">Actions</span></th>
+                    <th>Item</th>
+                    <th class="w-px whitespace-nowrap">Arrived from</th>
+                    <th class="w-px whitespace-nowrap">Due</th>
+                    <th class="w-px"><span class="sr-only">Actions</span></th>
                 </tr>
             </thead>
             <tbody x-ref="body">
                 @foreach ($items as $i => $t)
-                    @php $r = "rows[$i]"; @endphp
-                    <tr x-show="!gone.includes({{ $t['id'] }}) && match('{{ $key($t) }}')" data-at="{{ $t['created_at'] }}" data-due="{{ $t['due'] ? (strlen($t['due']) > 10 ? $t['due'] : $t['due'] . 'T23:59') : '' }}">
-                        <td>
-                            <div class="flex items-start gap-2.5">
-                                <x-icon :name="$t['pending'] ? 'user' : ($t['source'] === 'email' ? 'mail' : 'calendar-days')" :size="16" class="mt-0.5 text-fg-3" />
-                                <div class="min-w-0">
-                                    <p class="font-semibold text-fg">{{ $t['title'] }}</p>
-                                    <p class="text-[12px] text-fg-3">Added {{ Carbon::parse($t['created_at'])->tz($tz)->format('M j, H:i') }}</p>
-                                    @if ($t['description'])<p class="mt-1 text-[12px] text-fg-2 max-w-[44ch] line-clamp-2">{{ $t['description'] }}</p>@endif
+                    @php
+                        $r = "rows[$i]";
+                        $added = 'Added ' . Carbon::parse($t['created_at'])->tz($tz)->format('M j, H:i');
+                        $ev = $t['event'];
+                        $evAt = fn ($at, $f) => Carbon::parse($at)->tz($tz)->format($f);
+                    @endphp
+                    {{-- Mục 21.3: bấm vào dòng (trừ nút) mở rộng tại chỗ, không mở panel --}}
+                    <tr class="group" x-data="{ open: false }" x-show="!gone.includes({{ $t['id'] }}) && match('{{ $key($t) }}')" data-at="{{ $t['created_at'] }}" data-due="{{ $t['due'] ? (strlen($t['due']) > 10 ? $t['due'] : $t['due'] . 'T23:59') : '' }}"
+                        @click="$event.target.closest('button, a, input') || (open = !open)">
+                        <td class="w-full max-w-0">
+                            <div class="flex items-start gap-1.5">
+                                <button type="button" class="btn btn-quiet btn-icon btn-sm -ml-1.5 shrink-0" :aria-expanded="open" aria-label="Details of “{{ $t['title'] }}”" @click="open = !open">
+                                    <x-icon name="chevron-right" :size="15" class="transition-transform" ::class="open && 'rotate-90'" />
+                                </button>
+                                <x-icon :name="$t['pending'] ? 'user' : ($t['source'] === 'email' ? 'mail' : 'calendar-days')" :size="16" class="mt-1.5 text-fg-3" />
+                                <div class="min-w-0 flex-1 pt-0.5">
+                                    <p class="font-semibold text-fg" :class="!open && 'truncate'" title="{{ $t['title'] }}">{{ $t['title'] }}</p>
+                                    {{-- Thu gọn: một dòng phụ (dự án của việc Pending, lúc thêm, mô tả) để mọi hàng cao bằng nhau (21.4) --}}
+                                    <p class="truncate text-[12px] text-fg-3" x-show="!open">
+                                        @if ($t['pending'])<span class="text-fg-2">{{ $t['project']['name'] }}</span> · @endif{{ $added }}@if ($t['description']) · <span class="text-fg-2">{{ $t['description'] }}</span>@endif
+                                    </p>
+                                    <div x-show="open" x-cloak class="mt-1 space-y-2 text-[12px]">
+                                        <p class="text-fg-3">@if ($t['pending'])<span class="text-fg-2">{{ $t['project']['name'] }}</span> · @endif{{ $added }}</p>
+                                        @if ($ev)
+                                            <p class="text-fg-2 num"><x-icon name="clock" :size="13" class="inline -mt-0.5 mr-1 text-fg-3" />{{ $ev['all_day'] ? $evAt($ev['start'], 'D, M j') . ', all day' : $evAt($ev['start'], 'D, M j, H:i') . ($ev['end'] ? ' – ' . $evAt($ev['end'], 'H:i') : '') }}</p>
+                                        @endif
+                                        @if ($t['description'])<p class="text-fg-2 whitespace-pre-line break-words max-w-[72ch]">{{ $t['description'] }}</p>@endif
+                                        @if ($t['files'])
+                                            <ul class="flex flex-wrap gap-2">
+                                                @foreach ($t['files'] as $f)
+                                                    <li><a class="badge hover:bg-hover" href="{{ $f['url'] }}" target="_blank" rel="noopener"><x-icon name="paperclip" :size="12" />{{ $f['name'] }}</a></li>
+                                                @endforeach
+                                            </ul>
+                                        @endif
+                                        @php
+                                            [$srcText, $srcUrl] = match (true) {
+                                                $t['pending'] => ['Open project', url('/projects/' . $t['project']['id'])],
+                                                $t['source'] === 'email' => ['Open Inbox address', url('/settings/inbox-address')],
+                                                default => ['Open calendar sources', url('/calendar-sources')],
+                                            };
+                                        @endphp
+                                        <a class="inline-flex items-center gap-1 text-accent-text underline underline-offset-2" href="{{ $srcUrl }}">{{ $srcText }}<x-icon name="external-link" :size="12" /></a>
+                                    </div>
                                 </div>
                             </div>
                         </td>
-                        <td>
+                        <td class="whitespace-nowrap">
                             @if ($t['pending'])
                                 <span class="text-[12px] text-fg-3">assigned by {{ $t['from'] ?? 'someone' }}</span>
-                            @elseif ($t['calendar_source_id'])
+                            @elseif ($t['source'] === 'email')
+                                <span class="badge"><x-icon name="mail" :size="12" />Email</span>
+                            @elseif ($t['from'])
                                 <span class="inline-flex items-center gap-2 text-[12px] text-fg-2"><span class="size-2 rounded-full" style="background: {{ $sources[$t['calendar_source_id']]->color ?? 'var(--accent)' }}"></span>{{ $t['from'] }}</span>
                             @else
-                                <span class="badge"><x-icon name="mail" :size="12" />Email</span>
+                                {{-- 21.1: không có tên nguồn thì không vẽ chấm --}}
+                                <span class="text-[12px] text-fg-2">Calendar</span>
                             @endif
                         </td>
-                        <td class="num text-fg-2">{{ $t['due'] ? $fmt($t['due']) : 'None' }}</td>
-                        <td>
-                            @if ($t['pending'])
-                                {{-- BR03: việc đã thuộc dự án, chỉ chờ trả lời --}}
-                                <span class="inline-flex items-center gap-2"><x-icon name="folder-kanban" :size="15" class="text-fg-3" />{{ $t['project']['name'] }}</span>
-                            @else
-                                <select class="input" x-ref="p{{ $t['id'] }}" aria-label="Project for {{ $t['title'] }}">
-                                    <option value="">Only me</option>
-                                    @foreach ($projects as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach
-                                </select>
-                            @endif
-                        </td>
-                        <td class="text-right">
+                        <td class="num text-fg-2 whitespace-nowrap">{{ $t['due'] ? $fmt($t['due']) : 'None' }}</td>
+                        <td class="text-right whitespace-nowrap">
                             <div class="flex items-center justify-end gap-2">
                                 @if ($t['pending'])
+                                    {{-- BR03: việc đã thuộc dự án, chỉ chờ trả lời --}}
                                     <x-btn size="sm" @click="respond({{ $r }}, 'decline')">Decline</x-btn>
                                     <x-btn size="sm" variant="primary" icon="check" @click="respond({{ $r }}, 'accept')">Accept</x-btn>
                                 @else
-                                    {{-- Xóa ngay kèm Undo trong thông báo (BR37); Convert đưa vào dự án đã chọn --}}
-                                    <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="remove({{ $r }})" aria-label="Delete “{{ $t['title'] }}”" title="Delete, not a task"><x-icon name="trash-2" :size="16" /></button>
-                                    <x-btn size="sm" variant="primary" icon="arrow-up-right" @click="convert({{ $r }}, $refs.p{{ $t['id'] }})">Convert to task</x-btn>
+                                    {{-- Xóa ngay kèm Undo (BR37), tách xa nút Convert (21.2) --}}
+                                    <button type="button" class="btn btn-quiet btn-icon btn-sm mr-4 {{ $reveal }}" @click="remove({{ $r }})" aria-label="Delete “{{ $t['title'] }}”" title="Delete, not a task"><x-icon name="trash-2" :size="16" /></button>
+                                    <div class="relative flex" x-data="{ menu: false }" @keydown.escape.stop="menu = false" @click.outside="menu = false">
+                                        <x-btn size="sm" variant="primary" icon="arrow-up-right" @click="convert({{ $r }})" :class="$projects->isNotEmpty() ? 'rounded-r-none' : ''">Convert to task</x-btn>
+                                        @if ($projects->isNotEmpty())
+                                            {{-- UC10 3a: dự án mình Biên tập trở lên, chưa lưu trữ --}}
+                                            <button type="button" class="btn btn-primary btn-sm btn-icon rounded-l-none border-l border-l-[color-mix(in_oklch,var(--bg)_35%,transparent)]" :aria-expanded="menu" aria-haspopup="menu" aria-label="Convert “{{ $t['title'] }}” into a project" @click="menu = !menu"><x-icon name="chevron-down" :size="15" /></button>
+                                            <ul x-cloak x-show="menu" role="menu" class="{{ $pop }} !left-auto right-0 min-w-56 max-h-72 overflow-auto p-1 text-left">
+                                                @foreach ($projects as $p)
+                                                    <li><button type="button" role="menuitem" class="flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] hover:bg-hover" @click="menu = false; convert({{ $r }}, @js($p->only('id', 'name')))"><x-icon name="folder-kanban" :size="15" class="text-fg-3" /><span class="truncate">Convert to {{ $p->name }}</span></button></li>
+                                                @endforeach
+                                            </ul>
+                                        @endif
+                                    </div>
                                 @endif
                             </div>
                         </td>
@@ -127,11 +166,9 @@
             </tbody>
         </table>
         <x-empty x-show="live().length && shown() === 0" x-cloak icon="filter" title="No items match these filters" text="Clear the filters to see everything in your Inbox."><x-btn size="sm" @click="sel = []">Clear filters</x-btn></x-empty>
-        <x-empty x-show="!live().length" :x-cloak="(bool) $items" icon="inbox" title="You are all caught up" text="New calendar events, emails you forward and tasks someone gives you land here." />
-
-        <div class="mt-8 flex items-start gap-3 rounded-lg border border-line bg-panel px-4 py-3 max-w-[760px]">
-            <x-icon name="info" :size="16" class="mt-0.5 text-accent-text" />
-            <p class="text-fg-2 text-[13px]">Forward a deadline email to your Inbox address and it shows up here with its subject as the title, the body as the description and the attachments kept. <a class="text-accent-text underline underline-offset-2" href="{{ url('/settings/inbox-address') }}">See your address</a></p>
-        </div>
+        {{-- 21.6: chỉ dẫn email nằm ở trạng thái rỗng thay vì banner cố định --}}
+        <x-empty x-show="!live().length" :x-cloak="(bool) $items" icon="inbox" title="You are all caught up" text="New calendar events, emails you forward to your Inbox address and tasks someone gives you land here.">
+            <x-btn size="sm" icon="mail" href="{{ url('/settings/inbox-address') }}">Inbox address</x-btn>
+        </x-empty>
     </div>
 </x-app-shell>

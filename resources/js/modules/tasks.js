@@ -33,13 +33,11 @@ export default function register(Alpine) {
                 this.$dispatch('app-toast', { kind: 'error', text: e.message });
             }
         },
-        // Only me: Convert to task; một dự án: gán dự án, cũng rời Inbox sang todo (BR02)
-        convert(r, select) {
-            const project = select.value;
-            const where = project ? select.selectedOptions[0].text : 'My tasks';
-            this.run(project ? api('PATCH', `/tasks/${r.id}`, { project_id: +project }) : api('PATCH', `/tasks/${r.id}/status`, { action: 'convert' }), () => {
+        // Không có dự án: Convert to task vào My tasks; một dự án { id, name }: gán dự án, cũng rời Inbox sang todo (BR02)
+        convert(r, project = null) {
+            this.run(project ? api('PATCH', `/tasks/${r.id}`, { project_id: project.id }) : api('PATCH', `/tasks/${r.id}/status`, { action: 'convert' }), () => {
                 this.leave(r.id);
-                this.$dispatch('app-toast', `“${r.title}” is a task in ${where}`);
+                this.$dispatch('app-toast', `“${r.title}” is a task in ${project ? project.name : 'My tasks'}`);
             });
         },
         // Xóa ngay, không hỏi; Undo trong thông báo (UC09 1a, UC40)

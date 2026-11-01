@@ -165,6 +165,19 @@ class TaskTest extends TestCase
         $this->getJson('/inbox')->assertJsonCount(0);
     }
 
+    /** Mục 21.1–21.4, 21.6: bốn cột, nút kép Convert theo dự án, dự phòng "Calendar", trạng thái rỗng có Inbox address. */
+    public function test_inbox_page_layout(): void
+    {
+        $this->actingAs($this->editor)->get('/inbox')->assertOk()
+            ->assertSee('You are all caught up')->assertSee('/settings/inbox-address')->assertDontSee('Forward a deadline email');
+
+        Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Mail item', 'status' => Task::INBOX, 'source' => 'email', 'description' => 'Body']);
+        $this->projectTask(['assignee_id' => $this->owner->id]); // Pending của người khác: không hiện ở Inbox của mình
+        $html = $this->get('/inbox')->assertOk()->assertSee('Convert to Demo')->assertSee('aria-expanded', false)->getContent();
+        $this->assertStringNotContainsString('<select', $html);
+        $this->assertSame(4, preg_match_all('/<th[\s>]/', $html));
+    }
+
     public function test_delete_rules_and_undo(): void
     {
         $task = $this->projectTask();

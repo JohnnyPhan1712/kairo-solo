@@ -15,7 +15,10 @@ class InboxController extends Controller
         $data = $request->validate(['source' => ['nullable', 'string', 'max:20'], 'sort' => ['nullable', 'in:newest,oldest,due']]);
         $user = $request->user();
         $items = $tasks->inbox($user, $data['source'] ?? null, $data['sort'] ?? 'newest')
-            ->map(fn ($task) => $tasks->present($task, $user))->all();
+            // Mục 21.3: giờ của sự kiện lịch cho phần mở rộng của dòng
+            ->map(fn ($task) => $tasks->present($task, $user) + ['event' => ($e = $task->calendarEvent) ? [
+                'start' => $e->start_at->toIso8601String(), 'end' => $e->end_at?->toIso8601String(), 'all_day' => $e->all_day,
+            ] : null])->all();
 
         return $request->wantsJson() ? response()->json($items) : view('tasks.inbox', [
             'items' => $items,
