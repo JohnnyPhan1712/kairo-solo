@@ -5,24 +5,36 @@ import { api } from '../common/utils.js';
 
 export default function register(Alpine) {
     // Inbox (UC10, mockup/inbox): lọc theo nguồn và sắp xếp ngay trên trình duyệt; mỗi thao tác gọi route thật,
-    // xong thì mục rời danh sách và số đếm trên thanh bên giảm. rows: [{ id, key, title }], key là nguồn của mục.
+    // xong thì mục rời danh sách và số đếm trên thanh bên giảm. rows: [{ id, key, title, text, group }], key là nguồn,
+    // text là tiêu đề + mô tả viết thường, group là nhóm hạn (0 Overdue, 1 Today, 2 This week, 3 Later, 4 No due date).
     Alpine.data('inbox', (rows) => ({
         rows,
-        sel: [],
+        sel: [], // chip đang bật: nguồn ('cal:3', 'email', 'assigned') và hạn ('due:0'...)
+        q: '',
         sort: 'new',
         gone: [],
         fOpen: false,
         sOpen: false,
         sorts: { new: 'Newest', old: 'Oldest', due: 'Due soonest' },
         live() { return this.rows.filter((r) => !this.gone.includes(r.id)) },
-        match(k) { return !this.sel.length || this.sel.includes(k) },
-        n(k) { return this.live().filter((r) => r.key === k).length },
-        shown() { return this.live().filter((r) => this.match(r.key)).length },
+        // Chip "This week" gồm cả hôm nay
+        has(r, k) { return k.startsWith('due:') ? +k.slice(4) === r.group || (k === 'due:2' && r.group === 1) : r.key === k },
+        // Trong một nhóm chip là "hoặc", giữa nguồn, hạn và ô tìm là "và"
+        show(r) {
+            const q = this.q.trim().toLowerCase();
+            return [this.sel.filter((k) => !k.startsWith('due:')), this.sel.filter((k) => k.startsWith('due:'))]
+                .every((ks) => !ks.length || ks.some((k) => this.has(r, k))) && (!q || r.text.includes(q));
+        },
+        n(k) { return this.live().filter((r) => this.has(r, k)).length },
+        shown() { return this.live().filter((r) => this.show(r)).length },
+        groupShown(g) { return this.live().some((r) => r.group === g && this.show(r)) },
         toggle(k) { this.sel = this.sel.includes(k) ? this.sel.filter((x) => x !== k) : [...this.sel, k] },
         order(body) {
             const t = (r, k) => (r.dataset[k] ? Date.parse(r.dataset[k]) : Infinity); // không có hạn thì xếp cuối
-            const key = { new: (r) => -t(r, 'at'), old: (r) => t(r, 'at'), due: (r) => t(r, 'due') }[this.sort];
-            [...body.children].sort((a, b) => (key(a) > key(b)) - (key(a) < key(b))).forEach((r) => body.append(r));
+            // Due soonest: theo nhóm hạn, tiêu đề nhóm đứng đầu nhóm, rồi theo hạn
+            const key = { new: (r) => [-t(r, 'at')], old: (r) => [t(r, 'at')], due: (r) => [+r.dataset.group, 'head' in r.dataset ? 0 : 1, t(r, 'due')] }[this.sort];
+            const cmp = (a, b) => { const i = a.findIndex((x, j) => x !== b[j]); return i < 0 ? 0 : a[i] < b[i] ? -1 : 1 };
+            [...body.children].sort((a, b) => cmp(key(a), key(b))).forEach((r) => body.append(r));
         },
         leave(id) { this.gone = [...this.gone, id]; this.$dispatch('inbox-count', -1) },
         back(id) { this.gone = this.gone.filter((x) => x !== id); this.$dispatch('inbox-count', 1) },

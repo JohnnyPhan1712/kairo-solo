@@ -8,6 +8,7 @@ use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\ProjectService;
+use App\Services\TaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -176,6 +177,21 @@ class TaskTest extends TestCase
         $html = $this->get('/inbox')->assertOk()->assertSee('Convert to Demo')->assertSee('aria-expanded', false)->getContent();
         $this->assertStringNotContainsString('<select', $html);
         $this->assertSame(4, preg_match_all('/<th[\s>]/', $html));
+    }
+
+    /** Mục 21.10: nhóm hạn theo múi giờ trong Profile; mỗi nhóm một tiêu đề (data-group) cộng các dòng của nhóm. */
+    public function test_inbox_due_groups_follow_the_profile_timezone(): void
+    {
+        $tz = 'Pacific/Kiritimati'; // UTC+14: "hôm nay" khác ngày UTC phần lớn thời gian
+        $this->editor->update(['timezone' => $tz]);
+        $ts = app(TaskService::class);
+        foreach (['Late' => now()->subHour(), 'Today' => $ts->parseDue(now($tz)->toDateString(), $tz), 'None' => null] as $title => $due) {
+            Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => $title, 'status' => Task::INBOX, 'source' => 'email', 'due_at' => $due]);
+        }
+        $html = $this->actingAs($this->editor)->get('/inbox')->assertOk()->assertSee('Search inbox')->getContent();
+        foreach ([0 => 2, 1 => 2, 2 => 1, 3 => 1, 4 => 2] as $group => $count) {
+            $this->assertSame($count, substr_count($html, "data-group=\"$group\""), "group $group");
+        }
     }
 
     public function test_delete_rules_and_undo(): void

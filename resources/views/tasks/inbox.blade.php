@@ -9,7 +9,20 @@
     $chip = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line-strong text-[13px] text-fg-2 hover:bg-hover';
     $on = 'bg-accent-soft !border-accent !text-fg';
     $pop = 'panel-slide absolute z-40 left-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
-    $rows = collect($items)->map(fn ($t) => ['id' => $t['id'], 'key' => $key($t), 'title' => $t['title']])->all();
+    // Mục 21.10: nhóm hạn tính theo múi giờ trong Profile (không theo đồng hồ trình duyệt); tuần kết thúc Chủ nhật
+    $now = now($tz);
+    $groups = ['Overdue', 'Today', 'This week', 'Later', 'No due date'];
+    $group = function ($t) use ($now, $tz) {
+        if (! $t['due']) {
+            return 4;
+        }
+        $due = strlen($t['due']) > 10 ? Carbon::parse($t['due'], $tz) : Carbon::parse($t['due'], $tz)->endOfDay();
+
+        return match (true) { $due->lt($now) => 0, $due->isSameDay($now) => 1, $due->lte($now->copy()->endOfWeek()) => 2, default => 3 };
+    };
+    // text: tiêu đề + mô tả để ô tìm lọc ở trình duyệt (21.9)
+    $rows = collect($items)->map(fn ($t) => ['id' => $t['id'], 'key' => $key($t), 'title' => $t['title'],
+        'text' => mb_strtolower($t['title'] . ' ' . $t['description']), 'group' => $group($t)])->all();
     // Mục 21.2: nút xóa chỉ hiện khi rê chuột hoặc focus vào dòng; màn hình cảm ứng (không rê được) luôn hiện
     $reveal = 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100';
 @endphp
@@ -22,6 +35,11 @@
 
     <div class="px-6 pb-8" x-data="inbox(@js($rows))">
         <div class="flex items-center gap-1 pb-3" role="toolbar" aria-label="Filter and sort the Inbox" x-show="live().length">
+            <label class="relative mr-1 w-60">
+                <span class="sr-only">Search inbox</span>
+                <x-icon name="search" :size="15" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3 pointer-events-none" />
+                <input type="search" class="input !pl-8" placeholder="Search inbox" x-model="q" @keydown.escape="q = ''" maxlength="100">
+            </label>
             <div class="relative" @keydown.escape.stop="fOpen = false" @click.outside="fOpen = false">
                 <button type="button" class="qa-btn" :data-set="sel.length ? '' : null" :aria-expanded="fOpen" aria-haspopup="dialog" @click="fOpen = !fOpen; sOpen = false">
                     <x-icon name="filter" :size="16" />Filter<span x-show="sel.length" x-cloak class="badge badge-accent" x-text="sel.length"></span>
@@ -49,6 +67,14 @@
                             </button>
                         @endforeach
                     </div>
+                    <p class="mt-4 mb-2 text-[12px] font-semibold text-fg-3">Due</p>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ([0, 1, 2, 4] as $g)
+                            <button type="button" class="{{ $chip }}" :aria-pressed="sel.includes('due:{{ $g }}')" :class="sel.includes('due:{{ $g }}') && '{{ $on }}'" @click="toggle('due:{{ $g }}')">
+                                {{ $groups[$g] }}<span class="num text-[12px] text-fg-3" x-text="n('due:{{ $g }}')"></span>
+                            </button>
+                        @endforeach
+                    </div>
                 </div>
             </div>
 
@@ -64,7 +90,7 @@
                 </ul>
             </div>
 
-            <span class="ml-auto text-[12px] text-fg-3 num" aria-live="polite" x-text="sel.length ? 'Showing ' + shown() + ' of ' + live().length : live().length + (live().length === 1 ? ' item' : ' items')"></span>
+            <span class="ml-auto text-[12px] text-fg-3 num" aria-live="polite" x-text="sel.length || q.trim() ? 'Showing ' + shown() + ' of ' + live().length : live().length + (live().length === 1 ? ' item' : ' items')"></span>
         </div>
 
         <table class="tbl" x-show="live().length" @if (! $items) x-cloak @endif>
@@ -85,7 +111,7 @@
                         $evAt = fn ($at, $f) => Carbon::parse($at)->tz($tz)->format($f);
                     @endphp
                     {{-- Mục 21.3: bấm vào dòng (trừ nút) mở rộng tại chỗ, không mở panel --}}
-                    <tr class="group" x-data="{ open: false }" x-show="!gone.includes({{ $t['id'] }}) && match('{{ $key($t) }}')" data-at="{{ $t['created_at'] }}" data-due="{{ $t['due'] ? (strlen($t['due']) > 10 ? $t['due'] : $t['due'] . 'T23:59') : '' }}"
+                    <tr class="group" x-data="{ open: false }" x-show="!gone.includes({{ $t['id'] }}) && show({{ $r }})" data-group="{{ $rows[$i]['group'] }}" data-at="{{ $t['created_at'] }}" data-due="{{ $t['due'] ? (strlen($t['due']) > 10 ? $t['due'] : $t['due'] . 'T23:59') : '' }}"
                         @click="$event.target.closest('button, a, input') || (open = !open)">
                         <td class="w-full max-w-0">
                             <div class="flex items-start gap-1.5">
@@ -163,9 +189,15 @@
                         </td>
                     </tr>
                 @endforeach
+                {{-- 21.10: tiêu đề nhóm theo hạn, chỉ khi xếp "Due soonest"; order() đặt mỗi tiêu đề trước nhóm của nó --}}
+                @foreach ($groups as $g => $label)
+                    <tr data-group="{{ $g }}" data-head x-cloak x-show="sort === 'due' && groupShown({{ $g }})">
+                        <td colspan="4" class="!pt-4 text-[12px] font-semibold text-fg-3">{{ $label }}</td>
+                    </tr>
+                @endforeach
             </tbody>
         </table>
-        <x-empty x-show="live().length && shown() === 0" x-cloak icon="filter" title="No items match these filters" text="Clear the filters to see everything in your Inbox."><x-btn size="sm" @click="sel = []">Clear filters</x-btn></x-empty>
+        <x-empty x-show="live().length && shown() === 0" x-cloak icon="filter" title="No items match these filters" text="Clear the search and filters to see everything in your Inbox."><x-btn size="sm" @click="sel = []; q = ''">Clear filters</x-btn></x-empty>
         {{-- 21.6: chỉ dẫn email nằm ở trạng thái rỗng thay vì banner cố định --}}
         <x-empty x-show="!live().length" :x-cloak="(bool) $items" icon="inbox" title="You are all caught up" text="New calendar events, emails you forward to your Inbox address and tasks someone gives you land here.">
             <x-btn size="sm" icon="mail" href="{{ url('/settings/inbox-address') }}">Inbox address</x-btn>
