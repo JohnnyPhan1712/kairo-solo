@@ -65,7 +65,7 @@ export default function register(Alpine) {
             try {
                 const { batch_id } = await api('DELETE', `/calendar-sources/${s.id}`);
                 this.rows = this.rows.filter((r) => r.id !== s.id);
-                toast(this.$el, { text: s.name + ' deleted. Tasks made from its events stay', done: 'Restored',
+                toast(this.$el, { text: s.name + ' deleted with its Inbox items. Converted tasks stay', done: 'Restored',
                     undo: async () => { await api('POST', `/undo/${batch_id}`); this.rows = await api('GET', '/calendar-sources') } });
             } catch (e) {
                 toast(this.$el, { kind: 'error', text: e.message });
