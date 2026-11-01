@@ -74,10 +74,12 @@ class SearchTest extends TestCase
     {
         $this->task('Quokka mine');
         $this->task('Quokka theirs', ['creator_id' => $this->other->id, 'assignee_id' => $this->other->id]);
+        // Chủ việc cá nhân là người phụ trách (Task::auditOwnerId, TaskPolicy::view), không phải người tạo
+        $this->task('Quokka created by me, theirs now', ['assignee_id' => $this->other->id]);
         $this->task('Quokka given to me', ['creator_id' => $this->other->id]);
 
-        $this->assertSame(['Quokka mine'], $this->titles('quokka'));
-        $hit = $this->search('quokka')['tasks'][0];
+        $this->assertSame(['Quokka given to me', 'Quokka mine'], $this->titles('quokka'));
+        $hit = collect($this->search('quokka')['tasks'])->firstWhere('title', 'Quokka mine');
         $this->assertSame(['My tasks', route('my-tasks', ['task' => $hit['id']])], [$hit['place'], $hit['url']]);
     }
 
