@@ -3,6 +3,7 @@
 // Module Việc và Inbox (UC04–UC10). Phụ trách: Quân.
 // Đường dẫn của module (bảng 2.16, chương 2):
 //   GET          /inbox?source=&sort=
+//   POST         /inbox/bulk (mục 21.5)
 //   POST         /tasks
 //   GET, PATCH, DELETE  /tasks/{task}
 //   PATCH        /tasks/{task}/status
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
     Route::get('/inbox', [InboxController::class, 'index'])->name('inbox');
+    Route::post('/inbox/bulk', [InboxController::class, 'bulk']);
     Route::post('/tasks', [TaskController::class, 'store']);
     Route::get('/tasks/{task}', [TaskController::class, 'show'])->whereNumber('task');
     Route::patch('/tasks/{task}', [TaskController::class, 'update'])->whereNumber('task');

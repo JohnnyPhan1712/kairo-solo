@@ -11,6 +11,7 @@ export default function register(Alpine) {
         rows,
         sel: [], // chip đang bật: nguồn ('cal:3', 'email', 'assigned') và hạn ('due:0'...)
         q: '',
+        picked: [], // id mục đang chọn để thao tác hàng loạt (21.5)
         sort: 'new',
         gone: [],
         fOpen: false,
@@ -36,8 +37,30 @@ export default function register(Alpine) {
             const cmp = (a, b) => { const i = a.findIndex((x, j) => x !== b[j]); return i < 0 ? 0 : a[i] < b[i] ? -1 : 1 };
             [...body.children].sort((a, b) => cmp(key(a), key(b))).forEach((r) => body.append(r));
         },
-        leave(id) { this.gone = [...this.gone, id]; this.$dispatch('inbox-count', -1) },
+        leave(id) { this.gone = [...this.gone, id]; this.picked = this.picked.filter((x) => x !== id); this.$dispatch('inbox-count', -1) },
         back(id) { this.gone = this.gone.filter((x) => x !== id); this.$dispatch('inbox-count', 1) },
+        // Chọn tất cả theo bộ lọc đang hiện; Pending không chọn được (BR03)
+        pickable() { return this.live().filter((r) => !r.pending && this.show(r)).map((r) => r.id) },
+        pick(id) { this.picked = this.picked.includes(id) ? this.picked.filter((x) => x !== id) : [...this.picked, id] },
+        pickAll(on) { this.picked = on ? this.pickable() : [] },
+        allPicked() { const ids = this.pickable(); return ids.length > 0 && ids.every((id) => this.picked.includes(id)) },
+        // Một lần gọi, một lô: Delete có một Undo cho cả lô; mục bị bỏ qua báo kèm lý do đầu tiên
+        bulk(action, project = null) {
+            const byId = Object.fromEntries(this.rows.map((r) => [r.id, r]));
+            this.run(api('POST', '/inbox/bulk', { ids: this.picked, action, project_id: project?.id ?? null }), (res) => {
+                res.done.forEach((id) => this.leave(id));
+                const n = res.done.length;
+                const what = n === 1 ? `“${byId[res.done[0]].title}”` : `${n} items`;
+                // Một thông báo duy nhất (toast mới thay toast cũ), nên mục bị bỏ qua ghi kèm lý do đầu tiên
+                const note = res.skipped.length ? ` ${res.skipped.length} skipped: ${res.skipped[0].reason}` : '';
+                if (!n) return this.$dispatch('app-toast', { kind: 'error', text: note.trim() });
+                this.$dispatch('app-toast', action === 'delete' ? {
+                    text: `Deleted ${what}.${note}`,
+                    undo: async () => { await api('POST', `/undo/${res.batch_id}`); res.done.forEach((id) => this.back(id)) },
+                    done: 'Back in your Inbox',
+                } : `${what} ${n === 1 ? 'is a task' : 'are tasks'} in ${project ? project.name : 'My tasks'}.${note}`);
+            });
+        },
         async run(request, ok) {
             try {
                 ok(await request);

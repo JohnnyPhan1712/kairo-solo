@@ -388,6 +388,36 @@ class TaskService
             ->get();
     }
 
+    /**
+     * Mục 21.5: một giao dịch, một lô nhật ký (một Undo). Quyền xét từng mục như thao tác lẻ; Pending chỉ Accept,
+     * Decline (BR03). Dự án đích không cho thì cả lô bị từ chối (move báo lỗi).
+     */
+    public function bulkInbox(User $user, array $ids, string $action, ?int $projectId): array
+    {
+        $tasks = Task::inboxOf($user)->whereIn('id', $ids)->get()->keyBy('id');
+        $skipped = [];
+        foreach ($ids as $id) {
+            $task = $tasks->get($id);
+            $reason = match (true) {
+                ! $task => 'It is no longer in your Inbox.',
+                $task->isPending() => 'Accept or decline tasks someone gave you.',
+                ! $user->can($action === 'delete' ? 'delete' : 'update', $task) => 'You cannot change this item.',
+                default => null,
+            };
+            if ($reason) {
+                $skipped[] = ['id' => $id, 'reason' => $reason];
+                $tasks->forget($id);
+            }
+        }
+        $batch = $this->audit->batch(fn () => $tasks->each(fn (Task $t) => match (true) {
+            $action === 'delete' => $t->delete(),
+            (bool) $projectId => $this->update($t, $user, ['project_id' => $projectId]),
+            default => $this->setStatus($t, $user, 'convert'),
+        }));
+
+        return ['done' => $tasks->keys()->all(), 'skipped' => $skipped, 'batch_id' => $batch];
+    }
+
     // ---------- Dữ liệu cho giao diện ----------
 
     public function present(Task $task, User $viewer): array

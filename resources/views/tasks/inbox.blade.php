@@ -22,7 +22,7 @@
     };
     // text: tiêu đề + mô tả để ô tìm lọc ở trình duyệt (21.9)
     $rows = collect($items)->map(fn ($t) => ['id' => $t['id'], 'key' => $key($t), 'title' => $t['title'],
-        'text' => mb_strtolower($t['title'] . ' ' . $t['description']), 'group' => $group($t)])->all();
+        'text' => mb_strtolower($t['title'] . ' ' . $t['description']), 'group' => $group($t), 'pending' => $t['pending']])->all();
     // Mục 21.2: nút xóa chỉ hiện khi rê chuột hoặc focus vào dòng; màn hình cảm ứng (không rê được) luôn hiện
     $reveal = 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100';
 @endphp
@@ -33,7 +33,8 @@
         </x-slot:actions>
     </x-page-head>
 
-    <div class="px-6 pb-8" x-data="inbox(@js($rows))">
+    <div class="px-6 pb-24" x-data="inbox(@js($rows))" @keydown.escape="picked = []"
+         @keydown.ctrl.a="$event.target.matches('input[type=search]') || ($event.preventDefault(), pickAll(true))" @keydown.meta.a="$event.target.matches('input[type=search]') || ($event.preventDefault(), pickAll(true))">
         <div class="flex items-center gap-1 pb-3" role="toolbar" aria-label="Filter and sort the Inbox" x-show="live().length">
             <label class="relative mr-1 w-60">
                 <span class="sr-only">Search inbox</span>
@@ -96,6 +97,7 @@
         <table class="tbl" x-show="live().length" @if (! $items) x-cloak @endif>
             <thead>
                 <tr>
+                    <th class="w-px !pr-0"><input type="checkbox" class="size-4 accent-[var(--accent)] align-middle" aria-label="Select all shown items" :checked="allPicked()" :indeterminate="picked.length && !allPicked()" @change="pickAll($event.target.checked)"></th>
                     <th>Item</th>
                     <th class="w-px whitespace-nowrap">Arrived from</th>
                     <th class="w-px whitespace-nowrap">Due</th>
@@ -113,6 +115,10 @@
                     {{-- Mục 21.3: bấm vào dòng (trừ nút) mở rộng tại chỗ, không mở panel --}}
                     <tr class="group" x-data="{ open: false }" x-show="!gone.includes({{ $t['id'] }}) && show({{ $r }})" data-group="{{ $rows[$i]['group'] }}" data-at="{{ $t['created_at'] }}" data-due="{{ $t['due'] ? (strlen($t['due']) > 10 ? $t['due'] : $t['due'] . 'T23:59') : '' }}"
                         @click="$event.target.closest('button, a, input') || (open = !open)">
+                        <td class="!pr-0">
+                            {{-- BR03: việc Pending chỉ Accept/Decline nên không chọn hàng loạt --}}
+                            @unless ($t['pending'])<input type="checkbox" class="size-4 accent-[var(--accent)] align-middle" aria-label="Select “{{ $t['title'] }}”" :checked="picked.includes({{ $t['id'] }})" @change="pick({{ $t['id'] }})">@endunless
+                        </td>
                         <td class="w-full max-w-0">
                             <div class="flex items-start gap-1.5">
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm -ml-1.5 shrink-0" :aria-expanded="open" aria-label="Details of “{{ $t['title'] }}”" @click="open = !open">
@@ -192,12 +198,31 @@
                 {{-- 21.10: tiêu đề nhóm theo hạn, chỉ khi xếp "Due soonest"; order() đặt mỗi tiêu đề trước nhóm của nó --}}
                 @foreach ($groups as $g => $label)
                     <tr data-group="{{ $g }}" data-head x-cloak x-show="sort === 'due' && groupShown({{ $g }})">
-                        <td colspan="4" class="!pt-4 text-[12px] font-semibold text-fg-3">{{ $label }}</td>
+                        <td colspan="5" class="!pt-4 text-[12px] font-semibold text-fg-3">{{ $label }}</td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
         <x-empty x-show="live().length && shown() === 0" x-cloak icon="filter" title="No items match these filters" text="Clear the search and filters to see everything in your Inbox."><x-btn size="sm" @click="sel = []; q = ''">Clear filters</x-btn></x-empty>
+        {{-- 21.5: thanh thao tác hàng loạt, một lần gọi máy chủ, một Undo --}}
+        <div x-cloak x-show="picked.length" role="toolbar" aria-label="Selected items"
+             class="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 flex items-center gap-2 rounded-lg border border-line-strong bg-raised px-3 py-2 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+            <span class="num text-[13px] font-semibold pr-2" x-text="picked.length + ' selected'"></span>
+            <x-btn size="sm" variant="primary" icon="arrow-up-right" @click="bulk('convert')">Convert to My tasks</x-btn>
+            @if ($projects->isNotEmpty())
+                <div class="relative" x-data="{ menu: false }" @keydown.escape.stop="menu = false" @click.outside="menu = false">
+                    <x-btn size="sm" @click="menu = !menu" ::aria-expanded="menu" aria-haspopup="menu">Convert to<x-icon name="chevron-down" :size="15" /></x-btn>
+                    <ul x-cloak x-show="menu" role="menu" class="panel-slide absolute z-50 left-0 bottom-full mb-1.5 min-w-56 max-h-72 overflow-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+                        @foreach ($projects as $p)
+                            <li><button type="button" role="menuitem" class="flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] hover:bg-hover" @click="menu = false; bulk('convert', @js($p->only('id', 'name')))"><x-icon name="folder-kanban" :size="15" class="text-fg-3" /><span class="truncate">{{ $p->name }}</span></button></li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+            <x-btn size="sm" icon="trash-2" @click="bulk('delete')">Delete</x-btn>
+            <x-btn size="sm" variant="quiet" @click="picked = []">Clear</x-btn>
+        </div>
+
         {{-- 21.6: chỉ dẫn email nằm ở trạng thái rỗng thay vì banner cố định --}}
         <x-empty x-show="!live().length" :x-cloak="(bool) $items" icon="inbox" title="You are all caught up" text="New calendar events, emails you forward to your Inbox address and tasks someone gives you land here.">
             <x-btn size="sm" icon="mail" href="{{ url('/settings/inbox-address') }}">Inbox address</x-btn>

@@ -28,4 +28,17 @@ class InboxController extends Controller
                 ->wherePivotIn('role', ['owner', 'editor'])->orderBy('name')->get(['projects.id', 'projects.name']),
         ]);
     }
+
+    /** Mục 21.5: Convert hoặc Delete nhiều mục; trả mục đã làm, mục bỏ qua kèm lý do và batch_id cho một Undo. */
+    public function bulk(Request $request, TaskService $tasks)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'max:500'],
+            'ids.*' => ['integer', 'distinct'],
+            'action' => ['required', 'in:convert,delete'],
+            'project_id' => ['nullable', 'integer'],
+        ]);
+
+        return response()->json($tasks->bulkInbox($request->user(), $data['ids'], $data['action'], $data['project_id'] ?? null));
+    }
 }

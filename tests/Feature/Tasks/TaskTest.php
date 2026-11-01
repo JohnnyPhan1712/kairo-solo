@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Tasks;
 
+use App\Models\AuditLog;
 use App\Models\Field;
 use App\Models\Project;
 use App\Models\ProjectMember;
@@ -176,7 +177,7 @@ class TaskTest extends TestCase
         $this->projectTask(['assignee_id' => $this->owner->id]); // Pending của người khác: không hiện ở Inbox của mình
         $html = $this->get('/inbox')->assertOk()->assertSee('Convert to Demo')->assertSee('aria-expanded', false)->getContent();
         $this->assertStringNotContainsString('<select', $html);
-        $this->assertSame(4, preg_match_all('/<th[\s>]/', $html));
+        $this->assertSame(5, preg_match_all('/<th[\s>]/', $html));
     }
 
     /** Mục 21.10: nhóm hạn theo múi giờ trong Profile; mỗi nhóm một tiêu đề (data-group) cộng các dòng của nhóm. */
@@ -192,6 +193,43 @@ class TaskTest extends TestCase
         foreach ([0 => 2, 1 => 2, 2 => 1, 3 => 1, 4 => 2] as $group => $count) {
             $this->assertSame($count, substr_count($html, "data-group=\"$group\""), "group $group");
         }
+    }
+
+    /** Mục 21.5: một giao dịch, một lô, một Undo; Pending và mục không phải của mình bị bỏ qua kèm lý do. */
+    public function test_inbox_bulk_actions(): void
+    {
+        $mk = fn ($title, $user = null) => Task::create(['creator_id' => ($user ?? $this->editor)->id, 'assignee_id' => ($user ?? $this->editor)->id, 'title' => $title, 'status' => Task::INBOX, 'source' => 'email'])->id;
+        [$a, $b, $c] = [$mk('A'), $mk('B'), $mk('C')];
+        $theirs = $mk('Theirs', $this->owner);
+        $this->actingAs($this->owner);
+        $pending = $this->postJson('/tasks', ['title' => 'Given', 'project_id' => $this->project->id])->json('id');
+        $this->patchJson("/tasks/$pending", ['assignee_id' => $this->editor->id])->assertJson(['pending' => true]);
+
+        $this->actingAs($this->editor)->postJson('/inbox/bulk', ['ids' => [$a, $b, $pending, $theirs], 'action' => 'delete'])->assertOk()
+            ->assertJson(['done' => [$a, $b], 'skipped' => [['id' => $pending], ['id' => $theirs]]]);
+        $this->postJson('/inbox/bulk', ['ids' => [$a], 'action' => 'delete'])->assertOk()->assertJson(['done' => [], 'skipped' => [['id' => $a]]]);
+        $this->assertSoftDeleted(Task::withTrashed()->find($b));
+        $this->assertSame(Task::INBOX, Task::find($theirs)->status);
+        $this->assertSame(Task::INBOX, Task::find($pending)->status); // BR03: chỉ Accept/Decline
+
+        // Một Undo trả lại cả hai
+        $batch = AuditLog::where('auditable_type', 'task')->where('auditable_id', $a)->where('action', 'deleted')->value('batch_id');
+        $this->assertSame($batch, AuditLog::where('auditable_id', $b)->where('action', 'deleted')->value('batch_id'));
+        $this->postJson("/undo/$batch")->assertOk();
+        $this->assertSame(['A', 'B', 'C', 'Given'], collect($this->getJson('/inbox')->json())->pluck('title')->sort()->values()->all());
+
+        // Convert: vào My tasks hoặc một dự án mình Biên tập; dự án chỉ xem thì cả lô bị từ chối, không đổi gì
+        $this->postJson('/inbox/bulk', ['ids' => [$a], 'action' => 'convert'])->assertOk()->assertJson(['done' => [$a]]);
+        $this->assertSame(Task::TODO, Task::find($a)->status);
+        $this->postJson('/inbox/bulk', ['ids' => [$b, $c], 'action' => 'convert', 'project_id' => $this->project->id])->assertOk();
+        $this->assertSame([$this->project->id, $this->project->id], [Task::find($b)->project_id, Task::find($c)->project_id]);
+
+        $readonly = app(ProjectService::class)->create($this->owner, 'Read only', 'course');
+        $readonly->members()->create(['user_id' => $this->editor->id, 'role' => ProjectMember::VIEWER]);
+        [$d, $e] = [$mk('D'), $mk('E')];
+        $this->postJson('/inbox/bulk', ['ids' => [$d, $e], 'action' => 'convert', 'project_id' => $readonly->id])->assertJsonValidationErrors('project_id');
+        $this->assertSame([Task::INBOX, Task::INBOX], [Task::find($d)->status, Task::find($e)->status]);
+        $this->postJson('/inbox/bulk', ['ids' => [], 'action' => 'delete'])->assertJsonValidationErrors('ids');
     }
 
     public function test_delete_rules_and_undo(): void
