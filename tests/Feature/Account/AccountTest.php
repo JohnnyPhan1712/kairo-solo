@@ -48,7 +48,7 @@ class AccountTest extends TestCase
     public function test_failed_login_reopens_page_at_password_step(): void
     {
         $user = User::factory()->create();
-        $html = $this->followingRedirects()->post('/login', ['email' => $user->email, 'password' => 'sai'])->assertOk()->getContent();
+        $html = $this->followingRedirects()->from('/login')->post('/login', ['email' => $user->email, 'password' => 'sai'])->assertOk()->getContent();
 
         $this->assertStringContainsString('step: 2', $html);
         $this->assertMatchesRegularExpression('/id="l-pass"[^>]*\bautofocus\b/', $html);

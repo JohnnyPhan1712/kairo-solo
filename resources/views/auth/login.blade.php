@@ -8,7 +8,6 @@
     @if (session('status'))
         <p class="mt-6 text-[13px] text-ok" role="status">{{ session('status') }}</p>
     @endif
-    {{-- Chừa chỗ cho nút đăng nhập bên thứ ba (nếu làm sau) --}}
     <form method="POST" action="{{ route('login') }}" class="mt-8 flex flex-col gap-4"
           x-data="{ step: {{ $errors->any() ? 2 : 1 }}, next() { if (this.$refs.email.reportValidity()) { this.step = 2; this.$nextTick(() => this.$refs.pass.focus()); } } }">
         @csrf
