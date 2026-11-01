@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Calendars;
 
+use App\Models\AuditLog;
 use App\Models\CalendarEvent;
 use App\Models\CalendarSource;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -123,7 +125,9 @@ class CalendarSourceTest extends TestCase
 
         $this->assertSame('Quiz 4 (moved)', $quiz->fresh()->title);
         $this->assertEqualsCanonicalizing(['a', 'g'], CalendarEvent::pluck('uid')->all());
-        $this->assertTrue(Task::where('title', 'Assignment due')->exists()); // BR24: việc đã chuyển vẫn giữ
+        // b biến mất: việc của b còn ở Inbox nên bị xóa mềm (hệ thống, không người dùng) (UC26 bước 7)
+        $this->assertTrue(Task::onlyTrashed()->where('title', 'Assignment due')->exists());
+        $this->assertNull(AuditLog::where('auditable_type', 'task')->where('action', 'deleted')->value('user_id'));
         $this->assertSame(1, Task::where('title', 'New lab')->count());
         $this->assertSame(1, Task::where('title', 'Quiz 4')->count());
 
@@ -161,8 +165,84 @@ class CalendarSourceTest extends TestCase
 
         $batch = $this->actingAs($this->me)->deleteJson("/calendar-sources/$source->id")->assertOk()->json('batch_id');
         $this->getJson('/calendar-sources')->assertJsonCount(0);
-        $this->assertTrue(Task::where('title', 'Quiz 4')->exists()); // việc đã chuyển vẫn giữ
+        $this->assertFalse(Task::where('title', 'Quiz 4')->exists()); // mục Inbox đi theo nguồn (UC25 1b)
         $this->postJson("/undo/$batch")->assertOk();
         $this->getJson('/calendar-sources')->assertJsonCount(1)->assertJsonPath('0.events.0.title', 'Quiz 4');
+        $this->assertTrue(Task::where('title', 'Quiz 4')->where('status', Task::INBOX)->exists());
+    }
+
+    /** Inbox (JSON) của mình: tiêu đề và tên nguồn. */
+    private function inbox(): array
+    {
+        return collect($this->getJson('/inbox')->assertOk()->json())->map(fn ($t) => $t['title'].'|'.$t['from'])->sort()->values()->all();
+    }
+
+    public function test_deleting_a_source_takes_its_inbox_items_in_the_same_batch_and_restore_brings_them_back(): void
+    {
+        Http::fake(['*' => Http::response($this->calendar())]);
+        $source = $this->add();
+        // Quiz 4 đã chuyển sang todo: giữ lại; các mục khác của nguồn còn ở Inbox
+        $quiz = CalendarEvent::where('uid', 'a')->sole();
+        $this->postJson("/calendar-events/$quiz->id/convert")->assertOk();
+        $this->assertSame(['Assignment due|Moodle', 'Lecture|Moodle', 'Lecture|Moodle'], $this->inbox());
+
+        $batch = $this->deleteJson("/calendar-sources/$source->id")->assertOk()->json('batch_id');
+        $this->assertSame([], $this->inbox());
+        $this->assertSame(0, Task::inboxOf($this->me)->count());
+        $this->assertSame(3, AuditLog::where('batch_id', $batch)->where('auditable_type', 'task')->where('action', 'deleted')->count());
+        $this->assertSame(Task::TODO, Task::where('title', 'Quiz 4')->sole()->status); // việc đã chuyển vẫn giữ
+
+        // Trash chỉ hiện nguồn (mục Inbox là mục xóa kèm, BR38); một mục Inbox lẻ phải khôi phục nguồn trước
+        $trash = $this->getJson('/trash')->assertOk()->json();
+        $this->assertSame(['calendar_source'], array_column($trash, 'type'));
+        $this->assertSame('3 tasks', $trash[0]['with']);
+        $lecture = Task::onlyTrashed()->where('title', 'Lecture')->first();
+        $this->postJson("/trash/task/$lecture->id/restore")->assertForbidden();
+
+        // Undo trả đủ nguồn và mục Inbox
+        $this->postJson("/undo/$batch")->assertOk();
+        $this->assertSame(['Assignment due|Moodle', 'Lecture|Moodle', 'Lecture|Moodle'], $this->inbox());
+
+        // Restore ở Trash (quá hạn Undo) cũng trả đủ
+        $this->deleteJson("/calendar-sources/$source->id")->assertOk();
+        $this->travel(2)->minutes();
+        $this->postJson("/trash/calendar_source/$source->id/restore")->assertOk();
+        $this->assertSame(['Assignment due|Moodle', 'Lecture|Moodle', 'Lecture|Moodle'], $this->inbox());
+    }
+
+    public function test_sync_keeps_a_converted_task_when_its_event_disappears(): void
+    {
+        Http::fake(['*' => Http::sequence()->push($this->calendar())->push($this->ics([$this->event('g', $this->at(4), 'New lab')]))]);
+        $source = $this->add();
+        $quiz = CalendarEvent::where('uid', 'a')->sole();
+        $this->postJson("/calendar-events/$quiz->id/convert")->assertOk();
+        $this->postJson("/calendar-sources/$source->id/sync")->assertOk()->assertJson(['error' => null]);
+
+        $this->assertSame(Task::TODO, Task::where('title', 'Quiz 4')->sole()->status);
+        $this->assertSame(['New lab|Moodle'], $this->inbox());
+    }
+
+    public function test_orphaned_inbox_items_never_show_and_the_cleanup_command_trashes_them(): void
+    {
+        Http::fake(['*' => Http::response($this->calendar())]);
+        $source = $this->add();
+        $quiz = CalendarEvent::where('uid', 'a')->sole();
+        $this->postJson("/calendar-events/$quiz->id/convert")->assertOk();
+        // Dữ liệu mồ côi từ trước bản sửa: nguồn xóa mềm mà mục Inbox ở lại; một sự kiện bị xóa mà việc Inbox ở lại
+        $other = CalendarSource::create(['user_id' => $this->me->id, 'name' => 'Old', 'url' => self::URL]);
+        $kept = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::INBOX, 'title' => 'Kept', 'source' => 'ics']);
+        $other->events()->create(['uid' => 'k', 'recurrence_id' => '', 'title' => 'Kept', 'start_at' => now()->addDay(), 'all_day' => false, 'task_id' => $kept->id]);
+        DB::table('calendar_sources')->where('id', $source->id)->update(['deleted_at' => now()]);
+        CalendarEvent::where('uid', 'k')->delete();
+        $email = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::INBOX, 'title' => 'From email', 'source' => 'email']);
+
+        // Phòng thủ: Inbox và số đếm không hiện mục mồ côi
+        $this->assertSame(['From email|'], $this->inbox());
+        $this->assertSame(1, Task::inboxOf($this->me)->count());
+
+        $this->artisan('calendars:clean-orphans')->expectsOutput('Moved 4 orphaned Inbox items to Trash.')->assertSuccessful();
+        $this->assertSame(['From email', 'Quiz 4'], Task::orderBy('title')->pluck('title')->all());
+        $this->assertSame(4, Task::onlyTrashed()->count());
+        $this->artisan('calendars:clean-orphans')->expectsOutput('Moved 0 orphaned Inbox items to Trash.');
     }
 }

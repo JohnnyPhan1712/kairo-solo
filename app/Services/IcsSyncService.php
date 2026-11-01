@@ -32,7 +32,7 @@ class IcsSyncService
     const DAYS_BACK = 7;             // BR24
     const DAYS_AHEAD = 90;
 
-    public function __construct(private TaskService $tasks) {}
+    public function __construct(private TaskService $tasks, private AuditService $audit) {}
 
     // ---------- Thêm nguồn, đồng bộ (UC25, UC26) ----------
 
@@ -171,7 +171,10 @@ class IcsSyncService
         return $events;
     }
 
-    /** UC26 bước 5–7: cập nhật theo (nguồn, UID, recurrence_id), thêm mới, xóa sự kiện không còn; việc đã chuyển vẫn giữ. */
+    /**
+     * UC26 bước 5–7: cập nhật theo (nguồn, UID, recurrence_id), thêm mới, xóa sự kiện không còn kèm mục Inbox của nó
+     * (hệ thống xóa, Trash 30 ngày); việc đã chuyển vẫn giữ.
+     */
     private function store(CalendarSource $source, array $events): void
     {
         $user = $source->user;
@@ -190,6 +193,13 @@ class IcsSyncService
                     $task = Task::create(['creator_id' => $user->id, 'assignee_id' => $user->id, 'status' => Task::INBOX] + $this->taskFields($event, $user));
                     $event->update(['task_id' => $task->id]);
                 }
+            }
+            $gone = Task::where('status', Task::INBOX)->whereIn('id', $old->pluck('task_id')->filter())->get();
+            $this->audit->system = true;
+            try {
+                $this->audit->batch(fn () => $gone->each->delete());
+            } finally {
+                $this->audit->system = false;
             }
             CalendarEvent::whereKey($old->pluck('id'))->delete();
             $source->update(['last_synced_at' => now(), 'last_error' => null]);

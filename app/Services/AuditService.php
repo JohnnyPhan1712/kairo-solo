@@ -35,6 +35,9 @@ class AuditService
     /** Đang tạo lại mục xóa hẳn khi Undo: sự kiện created ghi thành restored. */
     public bool $recreating = false;
 
+    /** Hệ thống làm (đồng bộ lịch): dòng nhật ký không có người nên không vào Trash của ai. */
+    public bool $system = false;
+
     private ?string $batch = null;
 
     // ---------- Ghi (FR40) ----------
@@ -70,7 +73,7 @@ class AuditService
         $ua = request()->userAgent();
 
         return AuditLog::create([
-            'user_id' => Auth::id(), // rỗng khi hệ thống làm (đồng bộ, webhook)
+            'user_id' => $this->system ? null : Auth::id(), // rỗng khi hệ thống làm (đồng bộ, webhook)
             'project_id' => $projectId ?? $model->auditProjectId(),
             'action' => $action,
             'auditable_type' => $model->getMorphClass(),

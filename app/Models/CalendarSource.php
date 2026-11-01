@@ -19,6 +19,7 @@ class CalendarSource extends Model
     protected array $audit = [
         'events' => ['created', 'deleted'],
         'fields' => ['name', 'color'],
+        'cascade' => ['inboxTasks'], // UC25 1b: mục Inbox đi theo nguồn, chung lô Undo (BR38)
     ];
 
     // BR25: "Gửi vào Inbox" mặc định bật (có sẵn trên model vừa tạo, không chỉ trong CSDL)
@@ -37,5 +38,12 @@ class CalendarSource extends Model
     public function events()
     {
         return $this->hasMany(CalendarEvent::class, 'source_id');
+    }
+
+    /** Việc sinh từ sự kiện của nguồn còn ở Inbox (việc đã chuyển sang todo, done không tính). */
+    public function inboxTasks()
+    {
+        return $this->hasManyThrough(Task::class, CalendarEvent::class, 'source_id', 'id', 'id', 'task_id')
+            ->where('tasks.status', Task::INBOX);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\CalendarSource;
+use App\Models\Task;
 use App\Services\AuditService;
 use App\Services\IcsSyncService;
 use Illuminate\Foundation\Inspiring;
@@ -26,6 +27,13 @@ Artisan::command('calendars:sync', function (IcsSyncService $ics) {
 })->purpose('Sync every calendar source from its .ics link');
 
 Schedule::command('calendars:sync')->everyFifteenMinutes()->withoutOverlapping();
+
+// Chạy một lần sau bản sửa mục 19: việc Inbox .ics có nguồn đã xóa hoặc sự kiện không còn vào Trash (hệ thống, 30 ngày)
+Artisan::command('calendars:clean-orphans', function (AuditService $audit) {
+    $tasks = Task::where('status', Task::INBOX)->where('source', 'ics')->whereDoesntHave('calendarEvent.source')->get();
+    $audit->batch(fn () => $tasks->each->delete());
+    $this->info("Moved {$tasks->count()} orphaned Inbox items to Trash.");
+})->purpose('Move Inbox items whose calendar source or event is gone to Trash');
 
 // UC32: kiểm tra mỗi phút; chỉ gửi trong giờ làm việc từng người (BR29)
 Schedule::command('notifications:send')->everyMinute()->withoutOverlapping();

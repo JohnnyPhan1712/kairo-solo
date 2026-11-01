@@ -62,7 +62,9 @@ class Task extends Model
     /** Inbox của một người (FR08): việc cấp trên ở inbox mà người đó phụ trách (từ .ics, email, được giao). */
     public function scopeInboxOf($query, User $user)
     {
-        return $query->where('assignee_id', $user->id)->where('status', self::INBOX)->whereNull('parent_id');
+        return $query->where('assignee_id', $user->id)->where('status', self::INBOX)->whereNull('parent_id')
+            // Mục từ lịch mà sự kiện hoặc nguồn không còn thì không hiện (dữ liệu mồ côi, mục 19)
+            ->where(fn ($q) => $q->where('source', '<>', 'ics')->orWhereHas('calendarEvent.source'));
     }
 
     /** BR03: việc dự án được giao, chờ người nhận Accept/Decline. */
@@ -79,7 +81,13 @@ class Task extends Model
 
     public function auditContainer(): ?Model
     {
-        return $this->parent_id ? Task::withTrashed()->find($this->parent_id) : null;
+        if ($this->parent_id) {
+            return Task::withTrashed()->find($this->parent_id);
+        }
+
+        // Mục Inbox từ lịch nằm trong nguồn: nguồn trong Trash thì khôi phục nguồn trước (BR38)
+        return $this->status === self::INBOX && $this->source === 'ics'
+            ? $this->calendarEvent?->source()->withTrashed()->first() : null;
     }
 
     protected function casts(): array
