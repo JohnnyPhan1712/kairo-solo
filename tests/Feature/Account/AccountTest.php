@@ -45,6 +45,26 @@ class AccountTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_failed_login_reopens_page_at_password_step(): void
+    {
+        $user = User::factory()->create();
+        $html = $this->followingRedirects()->from('/login')->post('/login', ['email' => $user->email, 'password' => 'sai'])->assertOk()->getContent();
+
+        $this->assertStringContainsString('step: 2', $html);
+        $this->assertMatchesRegularExpression('/id="l-pass"[^>]*\bautofocus\b/', $html);
+        $this->assertDoesNotMatchRegularExpression('/id="l-email"[^>]*\bautofocus\b/', $html);
+        $this->assertStringContainsString('value="' . $user->email . '"', $html);
+        $this->assertMatchesRegularExpression('/Sign in\s*<\/button>/', $html);
+    }
+
+    public function test_login_page_starts_at_email_step_with_prefilled_invite_email(): void
+    {
+        $html = $this->get('/login?email=moi@example.edu')->assertOk()->getContent();
+        $this->assertStringContainsString('step: 1', $html);
+        $this->assertStringContainsString('value="moi@example.edu"', $html);
+        $this->assertMatchesRegularExpression('/id="l-email"[^>]*\bautofocus\b/', $html);
+    }
+
     public function test_forgot_password_does_not_reveal_who_has_an_account(): void
     {
         User::factory()->create(['email' => 'known@example.edu']);
