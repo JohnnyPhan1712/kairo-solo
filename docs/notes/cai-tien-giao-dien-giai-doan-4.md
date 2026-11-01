@@ -23,7 +23,8 @@
 9. [Tùy chọn Bố cục & Hiển thị Thẻ Kanban (Board Options & Layout)](#9-tùy-chọn-bố-cục--hiển-thị-thẻ-kanban-board-options--layout)
 10. [Tùy chọn hiển thị Timeline / Gantt Options Panel (Phần cơ bản)](#10-tùy-chọn-hiển-thị-timeline--gantt-options-panel-phần-cơ-bản)
 11. [Tùy chọn hiển thị Calendar Options Panel](#11-tùy-chọn-hiển-thị-calendar-options-panel)
-12. [Chuẩn hóa thanh tìm kiếm Topbar (Loại bỏ badge phím tắt Ctrl K)](#12-chuẩn-hóa-thanh-tìm-kiếm-topbar-loại-bỏ-badge-phím-tắt-ctrl-k)
+12. [Thanh tìm kiếm Topbar: bỏ badge Ctrl K và làm tìm kiếm chạy thật](#12-thanh-tìm-kiếm-topbar-bỏ-badge-ctrl-k-và-làm-cho-tìm-kiếm-chạy-thật) *(Nhóm 1 nhẹ, đã chốt 2026-11-01)*
+    - Phụ lục Phần I: bản đồ file dự kiến, nghiệm thu, thứ tự làm
 
 ### PHẦN II — NHÓM 1: THAY ĐỔI LỚN (Làm sau khi xong Giai đoạn 4)
 13. [Nhân bản công việc (`Duplicate task` trong Menu Panel Chi tiết)](#13-nhân-bản-công-việc-duplicate-task-trong-menu-panel-chi-tiết)
@@ -38,7 +39,6 @@
 20. [Đánh giá nhận xét của Gemini về view Inbox](#20-đánh-giá-nhận-xét-của-gemini-về-view-inbox)
 21. [Danh sách cải tiến Inbox đã chốt](#21-danh-sách-cải-tiến-inbox-đã-chốt)
 22. [Thứ tự làm đề xuất và câu hỏi còn mở](#22-thứ-tự-làm-đề-xuất-và-câu-hỏi-còn-mở)
-23. [Đăng nhập bằng Google](#23-đăng-nhập-bằng-google) *(Nhóm 1, người dùng muốn làm nếu dễ)*
 
 ---
 
@@ -526,20 +526,63 @@ Phần này đặc tả bảng Options của **Calendar View** (Lịch tháng v�
 
 ---
 
-## 12. Chuẩn hóa thanh tìm kiếm Topbar (Loại bỏ badge phím tắt Ctrl K)
+## 12. Thanh tìm kiếm Topbar: bỏ badge Ctrl K và làm cho tìm kiếm chạy thật
 
-* **Vị trí:** Thanh điều hướng trên cùng của hệ thống (Topbar / Shell).
-* **Quy chuẩn mới:**
-  * **Loại bỏ hoàn toàn** badge hiển thị phím tắt `Ctrl K` nằm ở mép phải của thanh tìm kiếm.
-  * Thanh tìm kiếm chỉ gồm:
-    * Icon kính lúp `search` ở đầu bên trái.
-    * Văn bản giữ chỗ (Placeholder): `Search tasks, projects, events`.
-  * **Mục đích:** Giao diện tối giản, sạch sẽ, không tạo cảm giác phụ thuộc vào phím tắt, thân thiện với thao tác chuột và màn hình cảm ứng.
+> **Cập nhật 2026-11-01 (người dùng chốt phương án A):** hiện thanh tìm kiếm chỉ là một `<button>` trống (`shell.blade.php` dòng 107–109, `app-shell.blade.php` dòng 102–104), bấm không có gì xảy ra và không thuộc use case nào. Nút giả làm người dùng mất tin vào sản phẩm, nên **làm tìm kiếm tối thiểu chạy thật** thay vì chỉ bỏ badge. Mục này vì vậy là **Nhóm 1 nhẹ** (thêm một route và test, **không đổi CSDL**), không còn là Nhóm 2 thuần giao diện.
+
+**Giao diện:**
+* **Vị trí:** thanh trên cùng (`shell.blade.php` và `app-shell.blade.php`, sửa cả hai cho khớp).
+* **Loại bỏ hoàn toàn** badge `Ctrl K`. Không làm phím tắt ở đợt này.
+* Thanh gồm icon kính lúp `search` ở đầu trái và ô nhập thật (thay `<button>`), placeholder **`Search tasks and projects`** (bỏ chữ "events" vì chưa tìm sự kiện lịch, tránh hứa suông).
+* Gõ từ 2 ký tự trở lên (trễ khoảng 250 ms) thì hiện hộp kết quả ngay dưới ô, hai nhóm **Tasks** và **Projects**, tối đa 8 mục mỗi nhóm. Mỗi dòng: tên (cắt một dòng), phụ đề (tên dự án hoặc "My tasks", và trạng thái hoàn thành nếu có).
+* Chọn bằng chuột, hoặc `↑` `↓` rồi `Enter`; `Esc` hoặc bấm ra ngoài thì đóng. Không có kết quả thì hiện `No results for "<từ khóa>"`. Lỗi mạng hoặc lỗi máy chủ thì hiện một dòng báo lỗi trong hộp (không để hộp trống).
+* Chọn một **việc**: mở trang chứa việc đó và bật panel chi tiết (việc dự án mở trang dự án, việc cá nhân mở My tasks). Chọn một **dự án**: mở `/projects/{project}`.
+
+**Máy chủ:**
+* Route mới `GET /search?q=` trong nhóm `auth` (tên gợi ý `search`, controller `SearchController`, hàm tìm đặt ở `TaskService` hoặc service riêng nhỏ), trả JSON `{ tasks: [...], projects: [...] }`.
+* Tìm theo **tiêu đề** bằng `LIKE %q%`, thoát ký tự `%` `_` `\` của từ khóa. Chưa dùng FULLTEXT.
+* Chỉ trả những gì người dùng được xem: việc cá nhân của chính mình; việc dự án khi mình là thành viên (mọi vai trò kể cả Viewer); dự án mình là thành viên. Bỏ việc đã xóa mềm. **Việc ở dự án đã lưu trữ vẫn tìm được** (chỉ đọc), có nhãn `Archived`. Việc con (có `parent_id`) vẫn tìm được, phụ đề ghi tên việc cha. Việc `inbox` cũng tìm được (chọn thì mở Inbox).
+* Giới hạn độ dài `q` (tối đa 100 ký tự) và số kết quả; kiểm quyền theo `TaskPolicy`/thành viên, không tin dữ liệu từ trình duyệt.
+
+**Nghiệm thu:**
+1. Gõ tên một việc của dự án mình tham gia thì thấy và mở được; việc của dự án mình **không** là thành viên thì không bao giờ hiện (test).
+2. Việc cá nhân của người khác không hiện (test, BR10).
+3. Từ khóa chứa `%`, `_` không khớp tràn lan (test).
+4. Khách chưa đăng nhập gọi `/search` bị chuyển về đăng nhập (đã có `RouteAccessTest` kiểm mọi route, chạy lại).
+5. Không còn chữ `Ctrl K` trong `resources/views`.
+
+**Không làm ở đợt này:** tìm sự kiện lịch, tìm trong mô tả, bình luận, Page; phím tắt `Ctrl K`; trang kết quả đầy đủ; lưu lịch sử tìm. Ghi vào Tồn đọng nếu cần sau.
+
+---
+
+## Phụ lục Phần I: bản đồ file dự kiến và thứ tự làm
+
+> Dự kiến để phiên kế hoạch xác nhận lại bằng cách đọc code (chưa đọc kỹ từng file). Quy ước chung: giao diện của việc, danh sách, view dùng chung các partial `mockup/_*` qua store `tasks` (xem `docs/notes/kien-truc-code.md`), nên sửa ở `mockup/_*` và `components/` rồi mới tới `modules/*.js`; cấu hình view lưu trong `views.config` qua `PUT /views` (`ViewController`, có sẵn).
+
+| Mục | File chính dự kiến | Gộp lượt với | Nghiệm thu tối thiểu |
+|---|---|---|---|
+| 12 Tìm kiếm | `components/shell`, `components/app-shell`, route + controller mới, `resources/js` (móc Alpine) | (độc lập) | Năm điều ở mục 12 |
+| 1 Panel chi tiết | `components/detail-panel`, `components/dep-chips`, `components/field` | 4, 8 | Không còn footer "Changes save automatically" và nút Delete lẻ; Delete nằm trong menu `...`; tiêu đề dài không cuộn ngang |
+| 4 Kéo giãn panel | `components/detail-panel`, `tasks.js` | 1, 8 | Kéo trong khoảng 440px đến 50vw, tải lại giữ độ rộng (lưu `localStorage`, cho phép hỏng) |
+| 8 Toàn màn hình | `components/detail-panel` | 1, 4 | Chuyển qua lại không mất chữ đang gõ ở mô tả, bình luận |
+| 2 Date picker | `components/date-picker`, `tasks.js` | (độc lập) | Chọn Start/Due, giờ hạn, Clear; hết Start date thì quay về nút `+ Start date`; ngày lưu đúng múi giờ |
+| 3 Cột, 6 Sort, 7 Subgroup | `mockup/_task-view`, `mockup/_view-parts`, `tasks.js`, `modules/organize.js`, `ViewController` (kiểm schema `config` nếu có) | làm **chung một lượt** vì cùng ghi `cfg` | Kéo cột, đổi độ rộng (min 60px), sort 3 lần bấm, Sorts nhiều cấp, nhóm 2 tầng; tải lại giữ nguyên sau Save view |
+| 5 Timeline | `mockup/_timeline` | 10 | Hàng chọn tô suốt chiều ngang; thanh bar không chữ |
+| 9 Board, 10 Timeline, 11 Calendar options | `mockup/_view-parts`, `mockup/_task-view`, `mockup/_timeline`, `mockup/_planner` | làm chung khung panel Options | Mỗi panel mở được, đổi và Save view thì bền; chỉ đưa vào `cfg` những khóa ghi ở mục 9.4 |
+
+**Thứ tự đề xuất cho Phần I:** 12, rồi cụm 1–4–8, rồi cụm 3–6–7, rồi 2, rồi cụm 9–10–11–5. Mỗi cụm một commit, chạy test sau mỗi cụm. Phần I bị Phần III (lỗi Inbox, đăng nhập) chen trước, xem mục 22.
+
+**Đã chốt (2026-11-01):**
+* Mục 9: view Board **đã có sẵn** (`mockup/_task-view.blade.php`, khối `type === 'board'`). Mục 9 chỉ mở rộng panel Options (Layout options, Show/hide fields, Subtasks), không dựng Board mới.
+* Mục 5, 9, 10, 11: **Viewer đổi được zoom, ẩn/hiện cột và trường ở panel Options nhưng không lưu** (chỉ phía trình duyệt của họ, không gọi `PUT /views`). Với Viewer ẩn nút Save view và các mục ghi vào `cfg`; Timeline vẫn khóa kéo thả theo `canOrder`. Thêm test: Viewer không gọi được `PUT /views` đổi cấu hình dùng chung (đã bị chặn ở máy chủ thì chỉ cần giữ nguyên).
+* Mục 3.3: **dùng lại hộp field sẵn có** (`openField(c.field)`, hộp Add/Edit/Delete field có Undo ở `_task-view.blade.php`). Menu `∨` chỉ gọi hộp đó; không viết hộp mới.
 
 ---
 
 # PHẦN II — NHÓM 1: THAY ĐỔI LỚN (LÀM SAU KHI XONG GIAI ĐOẠN 4)
 
+> **Trạng thái 2026-11-01: mục 14 (Start time, Repeats) và mục 17 (Save as a new tab) KHÔNG LÀM.** Mục 14 trái `ra-soat-san-pham.md` 4.5 (đã chốt không làm việc lặp lại), mục 17 trái `decision.md` 2026-10-27 (đã bỏ). Chỉ mở lại khi người dùng đổi quyết định và ghi vào `decision.md`. Mục 13, 15, 16 để sau, không nằm trong đợt này. Phần Start time "một mình" của mục 14 vẫn phải bỏ vì cột `tasks.start_date` là `DATE`.
+>
 > **Lưu ý kiến trúc:** Các mục dưới đây đụng tới cấu trúc CSDL (migration/ERD), thêm logic hoặc phân quyền ở Backend (`TaskService`, `FieldPolicy`, `TaskPolicy`), hoặc mở rộng các tính năng đã chốt lược bỏ trong `docs/decision.md`. Chỉ triển khai sau khi hoàn thành toàn bộ các Use Case của Giai đoạn 4.
 
 ---
@@ -714,7 +757,7 @@ Trên thanh Toolbar:                     Trong Panel Options (Góc dưới):
    - Bước 2: hiện thêm ô `Password`, "Keep me signed in", đổi nút thành `Sign in` (nút submit), có liên kết `Use a different email` để quay lại bước 1. Dữ liệu vẫn gửi bằng một `POST /login` như cũ.
    - Khi máy chủ trả lỗi (`$errors->any()`), trang nạp lại **ở bước 2** với email đã điền (`old('email')`) và thông báo lỗi chung. Khi có `request('email')` (link từ lời mời) thì điền sẵn email, vẫn bắt đầu ở bước 1.
    - Không có JavaScript thì vẫn phải đăng nhập được: ô Password và nút Sign in có sẵn trong HTML, chỉ ẩn bằng `x-cloak`/`x-show`.
-4. **Nút `Google` có (xem mục 23), không làm nút Microsoft** (người dùng chỉ muốn Google). Bố cục theo Asana: hàng nút `Google` phía trên, dòng phân cách `or`, rồi ô email. Nếu mục 23 chưa làm kịp thì làm trang đăng nhập trước, không có nút và không có dòng `or`, nhưng chừa chỗ (một khối Blade riêng) để thêm sau.
+4. **Không có nút đăng nhập bằng Google hay Microsoft** (người dùng chốt bỏ đăng nhập Google 2026-11-01). Chỉ có form email và mật khẩu.
 5. Chân trang chữ nhỏ ở đáy: `Forgot password?`, `Create an account`. Bỏ các liên kết Terms, Privacy, Pricing... của Asana (Kairo không có các trang đó). Có thể thêm một dòng chữ nhỏ xám cho tên đồ án nếu muốn, không bắt buộc.
 6. Giữ nguyên: tên trường (`email`, `password`, `remember`), `id`, `autocomplete`, `autofocus` ở ô email, `@csrf`, thông báo `session('status')`, lỗi chung, cơ chế chặn thử lại của `LoginRequest`.
 
@@ -817,7 +860,7 @@ Mọi mục dưới đây chỉ nói về trang Inbox (`resources/views/tasks/in
 
 ## 22. Thứ tự làm đề xuất và câu hỏi còn mở
 
-Giai đoạn 4 (code) đã xong và đã qua rà soát cuối (xem `docs/progress.md`), nên **các mục Nhóm 1 làm được ngay**, không phải chờ.
+Giai đoạn 4 (code) đã xong và đã qua rà soát cuối (xem `docs/progress.md`), nên **các mục Nhóm 1 làm được ngay**, không phải chờ. *(Phần I mục 1–12 chưa làm gì; xếp sau 6 bước dưới đây, thứ tự ở "Phụ lục Phần I". Mục 12 tìm kiếm có thể làm sớm vì độc lập. Mục 14, 17 không làm.)*
 
 **Thứ tự đề xuất cho phiên kế hoạch** (mỗi bước một commit, chạy test sau mỗi bước):
 1. Mục 19: sửa lỗi Inbox mồ côi + lệnh dọn dữ liệu cũ + test. Làm đầu tiên vì đang sai dữ liệu của người dùng.
@@ -825,40 +868,13 @@ Giai đoạn 4 (code) đã xong và đã qua rà soát cuối (xem `docs/progres
 3. Mục 21.1, 21.2, 21.4, 21.6, 21.3 cùng một lượt (cùng sửa Blade và `tasks.js` của Inbox nên làm chung để khỏi sửa hai lần).
 4. Mục 21.9, 21.10 (tìm kiếm, lọc và nhóm theo hạn).
 5. Mục 21.5 (thao tác hàng loạt, có route mới), làm sau bước 3 vì dùng chung ô chọn và thanh thao tác.
-6. Mục 23 (đăng nhập Google), làm cuối vì cần cấu hình bên ngoài (Google Cloud) và đổi thiết kế.
 
 **Đã chốt (người dùng, 2026-10-31):**
 - Sự kiện `Busy`: không cần luật riêng, chỉ sửa lỗi mục 19.
 - Không cắt `is due`; không đổi số 0 gạch chéo.
 - Thao tác hàng loạt làm trong đợt này (Giai đoạn 4 đã xong).
-- Đăng nhập bằng Google: muốn làm nếu dễ (mục 23). Chỉ Google, không Microsoft.
+- Đăng nhập bằng Google: **bỏ, không làm** (người dùng chốt 2026-11-01; đã xóa mục 23).
 
-**Còn mở:** hai bước email rồi mật khẩu ở trang đăng nhập (mục 18 điểm 3): chấp nhận hay giữ một form như hiện nay? *Mặc định đề xuất: hai bước, giống Asana.* Các quyết định ở mục 23.
+**Còn mở:** hai bước email rồi mật khẩu ở trang đăng nhập (mục 18 điểm 3): chấp nhận hay giữ một form như hiện nay? *Mặc định đề xuất: hai bước, giống Asana.*
 
 **Cần cập nhật khi làm xong:** `docs/decision.md` (BR25 nếu đổi Busy hoặc tiêu đề), UC25 bước 1b và UC26 bước 5–7 (việc Inbox đi theo nguồn, theo sự kiện), `docs/notes/kien-truc-code.md` (bản đồ file Inbox, Nguồn lịch), mockup `mockup/inbox` và `mockup/login` nếu muốn khớp trang thật, Word chương 2 (mô tả UC10, UC25, UC26).
-
----
-
-## 23. Đăng nhập bằng Google
-
-**Nhóm 1** (đổi CSDL, thêm route và dịch vụ, đổi đặc tả UC01, UC02 và `decision.md`). Người dùng muốn làm **nếu dễ**. Đánh giá: **vừa phải, khoảng một phiên**; phần code ngắn nhờ thư viện, khó ở cấu hình bên ngoài và các luật tài khoản.
-
-**Việc cần làm:**
-1. **Thư viện:** `composer require laravel/socialite` (hiện chưa có trong `composer.json`). Lưu ý ghi chú cũ: máy ảo Linux có PHP 8.3 trong khi `composer.lock` khóa Symfony 8 (cần PHP 8.4): cài ở máy dev của người dùng, hoặc làm theo cách trong `kien-truc-code.md` mục 5 khi chạy test ở máy ảo, không commit lock tạm.
-2. **Cấu hình bên ngoài (người dùng tự làm, Claude không làm được):** tạo OAuth client ở Google Cloud Console (loại Web application), điền `Authorized redirect URI`: `http://localhost:8001/auth/google/callback` cho máy dev và địa chỉ thật khi triển khai (giai đoạn 5); đặt `.env`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`; thêm khóa `google` vào `config/services.php`. Thiếu khóa thì ẩn nút Google (không báo lỗi).
-3. **Route** (nhóm `guest`): `GET /auth/google` (chuyển sang Google) và `GET /auth/google/callback`. Controller mới, ví dụ `Auth/GoogleController`.
-4. **CSDL:** migration cộng thêm (không `migrate:fresh`, như ghi chú vận hành): cột `users.google_id` (duy nhất, cho phép null). Kiểm `users.password` có cho null không; tài khoản chỉ đăng nhập Google không có mật khẩu (nếu cột bắt buộc thì đặt mật khẩu ngẫu nhiên đã băm, và `Forgot password` vẫn cho đặt mật khẩu sau).
-5. **Luật tài khoản (cần chốt, mặc định ở cuối mỗi ý):**
-   - Google trả email đã có tài khoản: **liên kết** vào tài khoản đó (gán `google_id`) chỉ khi Google báo `email_verified`; không thì từ chối. *Mặc định: liên kết khi email đã xác minh.*
-   - Chưa có tài khoản: **tạo mới** bằng đúng luồng UC01 bước 3 (dữ liệu mặc định: field Section, tab view, giờ làm việc, token nhận email và xuất lịch, mốc nhắc...). Phải dùng chung một chỗ với đăng ký thường (tách ra service nếu hiện nằm trong `RegisteredUserController`), không chép tay. Tên lấy từ Google, múi giờ mặc định như đăng ký thường.
-   - Email từ Google coi như đã xác minh (`email_verified_at`).
-   - Tài khoản đang khóa (BR31): chặn đăng nhập như đường thường (`EnsureAccountActive`), báo cùng thông báo.
-   - Đăng nhập Google có tính chặn thử lại như `LoginRequest` không? *Mặc định: không cần, Google đã xác thực.*
-   - Link lời mời (UC39): đi từ trang lời mời sang Google rồi phải quay lại trang lời mời. Giữ `intended` URL trong session qua lượt chuyển hướng. Mục UC39 2c (email tài khoản khác email được mời) vẫn áp dụng.
-6. **Giao diện:** nút `Google` trên đăng nhập (mục 18) và trang Đăng ký, kèm biểu tượng Google; trên Profile có thể hiện "Signed in with Google" và cho đặt mật khẩu (phần phụ, có thể bỏ ở lượt đầu).
-7. **Tài liệu và test:** ghi `decision.md` (đăng nhập Google, luật liên kết); sửa UC01, UC02, BR31 trong đặc tả và Word chương 2; sequence 01, 02 nếu vẽ lại; test dùng `Socialite::shouldReceive` (không gọi mạng): tạo mới có đủ dữ liệu mặc định, liên kết tài khoản cũ, từ chối email chưa xác minh, tài khoản khóa bị chặn, chuyển về link lời mời.
-
-**Rủi ro và giới hạn:**
-- Google chỉ chấp nhận redirect URI đã khai báo; chạy sai cổng (8001 hay 8003, ghi chú vận hành) thì lỗi `redirect_uri_mismatch`. Khi thử nên cố định cổng.
-- Ứng dụng ở chế độ "Testing" của Google chỉ cho tài khoản được thêm vào danh sách người thử; đưa sang "In production" nếu muốn ai cũng đăng nhập được (đồ án demo thì danh sách người thử là đủ).
-- Không thử được hết luồng trong môi trường tự động (cần trình duyệt thật và tài khoản Google): kiểm tay một lần sau khi test tự động đạt.

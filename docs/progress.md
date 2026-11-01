@@ -38,7 +38,7 @@ Cập nhật lần cuối: 2026-10-31 (phiên so sánh Asana; trước đó phi�
 3. Mời nhóm mình và 2–3 nhóm dùng thật; ghi lỗi vào chương 4, phản hồi vào chương 6
 
 ## Tồn đọng
-- [ ] **Lỗi Inbox (ưu tiên cao):** xóa nguồn lịch hoặc sự kiện biến mất khỏi `.ics` mà việc Inbox sinh từ nó vẫn còn (dòng "Busy" mất tên nguồn). Cách sửa, cải tiến Inbox, trang đăng nhập kiểu Asana, đăng nhập Google (mục 23); các câu hỏi đã chốt ngày 2026-10-31: `docs/notes/cai-tien-giao-dien-giai-doan-4.md` Phần III (mục 18–22). Mở phiên khác để lập kế hoạch rồi làm
+- [ ] **Lỗi Inbox (ưu tiên cao):** xóa nguồn lịch hoặc sự kiện biến mất khỏi `.ics` mà việc Inbox sinh từ nó vẫn còn (dòng "Busy" mất tên nguồn). Cách sửa, cải tiến Inbox, trang đăng nhập kiểu Asana (không có đăng nhập Google, bỏ 2026-11-01); các câu hỏi đã chốt ngày 2026-10-31: `docs/notes/cai-tien-giao-dien-giai-doan-4.md` Phần III (mục 18–22). Mở phiên khác để lập kế hoạch rồi làm
 - [x] `/ponytail-review` mọi nhóm UC còn lại; giữ `warnings`, `GET /time-blocks`, `GET /dashboard` (decision 2026-10-31)
 <!-- Đã hoàn thành ngày 2026-10-31 -->
 - [ ] Rà soát cuối, lỗi Thấp chưa sửa: N+1 ở `MyTasksService::state` → `TaskService::present` (khoảng 5 truy vấn mỗi việc: field, `assignerLog`, 3 lần `can()`; 25 việc khoảng 150 truy vấn); đổi tên được dự án đã lưu trữ (BR14 chưa nói rõ có áp cho tên); Bảng 2.16 chương 2 lệch `route:list` (còn `/onboarding`, `/views/{view}`, `PATCH /tasks/reorder`, `GET /tasks`; thiếu `GET /projects/{project}/members`, `GET /attachments/{attachment}`, `{user}` ở `/projects/{project}/members`); Inbox, Trash render ở máy chủ nên không có khung loading/lỗi như mockup (lỗi tải lại chỉ hiện toast)
@@ -79,6 +79,7 @@ Cập nhật lần cuối: 2026-10-31 (phiên so sánh Asana; trước đó phi�
 
 ## Đã xong gần đây
 <!-- Giữ khoảng 1 tuần rồi xóa; chi tiết nằm ở git log và decision.md -->
+- 2026-11-01 (phiên làm rõ đặc tả, không code): sửa `notes/cai-tien-giao-dien-giai-doan-4.md`: mục 12 thành tìm kiếm topbar chạy thật (Nhóm 1 nhẹ), phụ lục Phần I (bản đồ file dự kiến, nghiệm thu, thứ tự), mục 14 và 17 không làm, chốt Viewer không lưu và dùng lại hộp field. Tiếp theo: phiên code theo mục 22 (mục 19 trước)
 - 2026-10-31 (phiên so sánh Asana, máy ảo cloud): viết `docs/notes/so-sanh-asana.md` từ báo cáo Word về Asana của người dùng (Khác / Giống kèm cắt giảm / Chưa làm); không đổi code, không chạy test. Phát hiện 2 mâu thuẫn tài liệu đáng chốt nếu muốn mở lại: việc lặp lại (`ra-soat-san-pham.md` 4.5 đã chốt không làm, nhưng `cai-tien-giao-dien-giai-doan-4.md` mục 14 đặc tả) và Save as a new tab (`decision.md` 2026-10-27 đã bỏ, mục 17 đặc tả lại)
 - 2026-10-31 (phiên gom yêu cầu, không code): thêm Phần III vào `notes/cai-tien-giao-dien-giai-doan-4.md` (đăng nhập kiểu Asana, lỗi mục lịch mồ côi, đánh giá Gemini, cải tiến Inbox, 5 câu hỏi mở); phiên kế hoạch kế tiếp dùng file đó
 - 2026-10-31 (phiên ponytail + rà soát cuối, máy ảo cloud): ponytail mọi nhóm còn lại, `kairo-code-reviewer` rà soát toàn bộ giai đoạn 4, sửa 2 Nghiêm trọng, 4 Cao, 3 Thấp (mỗi lỗi có test viết trước); người dùng chốt 5 điểm (giữ 3 phần theo đặc tả, luật chuyển việc, không giao Viewer); 224/224 test đạt (1391 assertions); đã thử bằng Playwright: lưu việc, page, lần lưu bị từ chối, danh sách chọn người bỏ Viewer

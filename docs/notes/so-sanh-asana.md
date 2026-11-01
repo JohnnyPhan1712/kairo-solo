@@ -104,13 +104,13 @@ Cột **Cắt giảm gì** để trống khi Kairo làm tương đương. Thứ 
 |---|---|---|---|---|
 | G31 | Phân quyền cấp dự án | Chủ dự án (một người), Biên tập, Chỉ xem; Policy kiểm quyền ở máy chủ; việc cá nhân riêng tư | Asana 4 vai trò dự án (thêm Commenter); không có vai trò cấp không gian làm việc (Super Admin, Admin, Member, Guest) ngoài quản trị viên hệ thống; không RBAC tùy biến | Cắt giảm |
 | G32 | Admin Console | Danh sách người dùng (tìm, lọc, khóa/mở khóa, không tự khóa, không khóa admin cuối), xóa phiên của người bị khóa; Audit log siêu dữ liệu (lọc theo người, hành động, ngày) | Không SCIM, giới hạn phiên, đồng bộ danh bạ; không Audit Log API | Cắt giảm |
-| G33 | Xác thực | Đăng ký, đăng nhập, quên mật khẩu, mật khẩu băm, CSRF, session | Chưa có SSO (đăng nhập Google đã đặc tả, C14), không 2FA/MFA | Cắt giảm |
+| G33 | Xác thực | Đăng ký, đăng nhập, quên mật khẩu, mật khẩu băm, CSRF, session | Chưa có SSO (đăng nhập Google đã chốt không làm, 2026-11-01), không 2FA/MFA | Cắt giảm |
 
 ## 4. Chưa làm
 
 ### 4.1. Đã có đặc tả hoặc đã nêu hướng, chờ làm
 
-Nguồn: `notes/cai-tien-giao-dien-giai-doan-4.md` (Phần I–II viết 2026-10-30, Phần III mục 18–23 viết 2026-10-31; kiểm bằng tìm từ khóa trong code, chưa thấy hạng mục nào của Phần I–II) và `notes/ke-hoach-tong-the.md`.
+Nguồn: `notes/cai-tien-giao-dien-giai-doan-4.md` (Phần I–II viết 2026-10-30, Phần III mục 18–22 viết 2026-10-31; kiểm bằng tìm từ khóa trong code, chưa thấy hạng mục nào của Phần I–II) và `notes/ke-hoach-tong-the.md`.
 
 | # | Hạng mục | Tương ứng Asana | Ghi chú |
 |---|---|---|---|
@@ -127,7 +127,6 @@ Nguồn: `notes/cai-tien-giao-dien-giai-doan-4.md` (Phần I–II viết 2026-10
 | C11 | Save as a new tab (nút kép Save view) | Save view as new tab | Phần II, mục 17; **mâu thuẫn** quyết định 2026-10-27 (đã bỏ) |
 | C12 | Trang đăng nhập đổi sang kiểu Asana (một cột giữa trang) | Trang đăng nhập Asana | Phần III, mục 18: chỉ Blade, CSS |
 | C13 | Cải tiến Inbox: sửa lỗi mục lịch mồ côi sau khi xóa nguồn lịch, nút kép Convert to task, xem trước nội dung ngay trên dòng, **chọn nhiều mục và thao tác hàng loạt** (một lô audit, một Undo) | Multi-select (một phần, chỉ trong Inbox) | Phần III, mục 19, 21; thao tác hàng loạt cần thêm route |
-| C14 | Đăng nhập bằng Google (Socialite, cột `users.google_id`, liên kết tài khoản theo email đã xác minh) | Google SSO (gói Starter) | Phần III, mục 23; đổi UC01, UC02, BR31; cần cấu hình OAuth ngoài Google Cloud, người dùng tự làm |
 | C15 | Tính năng AI: email thành bản nháp việc, thêm nhanh bằng câu tự nhiên, gợi ý xếp lịch, chia nhỏ việc, tóm tắt hoạt động dự án | Smart fields, Smart summaries, Smart editor, Smart rule creator, Asana Dash | Giai đoạn 6, **chưa chốt** (chốt sau giai đoạn 4). Nguyên tắc: AI chỉ đề xuất, người dùng xác nhận; không có khóa API thì tự tắt |
 
 ### 4.2. Đã chốt không làm
@@ -154,7 +153,7 @@ Nguồn: `notes/cai-tien-giao-dien-giai-doan-4.md` (Phần I–II viết 2026-10
 | Chiến lược và báo cáo | Goals (mục tiêu phân cấp, tiến độ tự tính), Portfolios, Status updates (Đúng tiến độ, Có rủi ro, Trễ hạn), Universal Reporting, kết nối Power BI/Tableau, xuất PowerPoint |
 | Sản phẩm chuyên biệt | Service Management (hàng đợi ticket, SLA, cơ sở tri thức), Client Management, Command (backlog, sprint, release), StackAI |
 | Tích hợp | 400+ tích hợp, Slack/Teams/Zoom/Jira (đồng bộ hai chiều), Salesforce, Zapier, API công khai, MCP |
-| Bảo mật doanh nghiệp | SAML SSO (đăng nhập Google đã có đặc tả, C14), 2FA/MFA, SCIM, vai trò RBAC tùy biến, Divisions, IP Allowlist, EKM, SOC 2/HIPAA/GDPR, SIEM/DLP/CASB, Sandboxes, Multi-Org, Intune, trung tâm dữ liệu theo vùng |
+| Bảo mật doanh nghiệp | SAML SSO (đăng nhập Google đã chốt không làm), 2FA/MFA, SCIM, vai trò RBAC tùy biến, Divisions, IP Allowlist, EKM, SOC 2/HIPAA/GDPR, SIEM/DLP/CASB, Sandboxes, Multi-Org, Intune, trung tâm dữ liệu theo vùng |
 | Nền tảng | App gốc macOS, Windows, iOS, Android; giao diện sáng (chưa quyết định); tiếng Việt; thu phí và phân gói |
 
 ## 5. Nhận xét dùng cho báo cáo
