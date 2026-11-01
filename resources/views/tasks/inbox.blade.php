@@ -39,7 +39,7 @@
             <label class="relative mr-1 w-60">
                 <span class="sr-only">Search inbox</span>
                 <x-icon name="search" :size="15" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3 pointer-events-none" />
-                <input type="search" class="input !pl-8" placeholder="Search inbox" x-model="q" @keydown.escape="q = ''" maxlength="100">
+                <input type="search" class="input !pl-8" placeholder="Search inbox" x-model="q" @keydown.escape.stop="q = ''" maxlength="100">
             </label>
             <div class="relative" @keydown.escape.stop="fOpen = false" @click.outside="fOpen = false">
                 <button type="button" class="qa-btn" :data-set="sel.length ? '' : null" :aria-expanded="fOpen" aria-haspopup="dialog" @click="fOpen = !fOpen; sOpen = false">
@@ -55,7 +55,7 @@
                         <div class="flex flex-wrap gap-2">
                             @foreach ($cals as $c)
                                 <button type="button" class="{{ $chip }}" :aria-pressed="sel.includes('cal:{{ $c->id }}')" :class="sel.includes('cal:{{ $c->id }}') && '{{ $on }}'" @click="toggle('cal:{{ $c->id }}')">
-                                    <span class="size-2 rounded-full" style="background: {{ $c->color ?: 'var(--accent)' }}"></span>{{ $c->name }}<span class="num text-[12px] text-fg-3" x-text="n('cal:{{ $c->id }}')"></span>
+                                    <span class="size-2 rounded-full bg-[var(--ink)]" data-route="{{ $c->color ?: 4 }}"></span>{{ $c->name }}<span class="num text-[12px] text-fg-3" x-text="n('cal:{{ $c->id }}')"></span>
                                 </button>
                             @endforeach
                         </div>
@@ -97,7 +97,7 @@
         <table class="tbl" x-show="live().length" @if (! $items) x-cloak @endif>
             <thead>
                 <tr>
-                    <th class="w-px !pr-0"><input type="checkbox" class="size-4 accent-[var(--accent)] align-middle" aria-label="Select all shown items" :checked="allPicked()" :indeterminate="picked.length && !allPicked()" @change="pickAll($event.target.checked)"></th>
+                    <th class="w-px !pr-0"><input type="checkbox" class="size-4 accent-[var(--accent)] align-middle" aria-label="Select all shown items" :checked="allPicked()" :indeterminate="chosen().length && !allPicked()" @change="pickAll($event.target.checked)"></th>
                     <th>Item</th>
                     <th class="w-px whitespace-nowrap">Arrived from</th>
                     <th class="w-px whitespace-nowrap">Due</th>
@@ -162,7 +162,7 @@
                             @elseif ($t['source'] === 'email')
                                 <span class="badge"><x-icon name="mail" :size="12" />Email</span>
                             @elseif ($t['from'])
-                                <span class="inline-flex items-center gap-2 text-[12px] text-fg-2"><span class="size-2 rounded-full" style="background: {{ $sources[$t['calendar_source_id']]->color ?? 'var(--accent)' }}"></span>{{ $t['from'] }}</span>
+                                <span class="inline-flex items-center gap-2 text-[12px] text-fg-2"><span class="size-2 rounded-full bg-[var(--ink)]" data-route="{{ $sources[$t['calendar_source_id']]->color ?? 4 }}"></span>{{ $t['from'] }}</span>
                             @else
                                 {{-- 21.1: không có tên nguồn thì không vẽ chấm --}}
                                 <span class="text-[12px] text-fg-2">Calendar</span>
@@ -205,9 +205,9 @@
         </table>
         <x-empty x-show="live().length && shown() === 0" x-cloak icon="filter" title="No items match these filters" text="Clear the search and filters to see everything in your Inbox."><x-btn size="sm" @click="sel = []; q = ''">Clear filters</x-btn></x-empty>
         {{-- 21.5: thanh thao tác hàng loạt, một lần gọi máy chủ, một Undo --}}
-        <div x-cloak x-show="picked.length" role="toolbar" aria-label="Selected items"
+        <div x-cloak x-show="chosen().length" role="toolbar" aria-label="Selected items"
              class="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 flex items-center gap-2 rounded-lg border border-line-strong bg-raised px-3 py-2 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
-            <span class="num text-[13px] font-semibold pr-2" x-text="picked.length + ' selected'"></span>
+            <span class="num text-[13px] font-semibold pr-2" x-text="chosen().length + ' selected'"></span>
             <x-btn size="sm" variant="primary" icon="arrow-up-right" @click="bulk('convert')">Convert to My tasks</x-btn>
             @if ($projects->isNotEmpty())
                 <div class="relative" x-data="{ menu: false }" @keydown.escape.stop="menu = false" @click.outside="menu = false">

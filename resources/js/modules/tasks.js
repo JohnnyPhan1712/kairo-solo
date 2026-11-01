@@ -44,10 +44,12 @@ export default function register(Alpine) {
         pick(id) { this.picked = this.picked.includes(id) ? this.picked.filter((x) => x !== id) : [...this.picked, id] },
         pickAll(on) { this.picked = on ? this.pickable() : [] },
         allPicked() { const ids = this.pickable(); return ids.length > 0 && ids.every((id) => this.picked.includes(id)) },
+        // Mục đã chọn mà bộ lọc hay ô tìm đang ẩn thì không đếm, không gửi (người dùng không thấy chúng)
+        chosen() { const ids = this.pickable(); return this.picked.filter((id) => ids.includes(id)) },
         // Một lần gọi, một lô: Delete có một Undo cho cả lô; mục bị bỏ qua báo kèm lý do đầu tiên
         bulk(action, project = null) {
             const byId = Object.fromEntries(this.rows.map((r) => [r.id, r]));
-            this.run(api('POST', '/inbox/bulk', { ids: this.picked, action, project_id: project?.id ?? null }), (res) => {
+            this.run(api('POST', '/inbox/bulk', { ids: this.chosen(), action, project_id: project?.id ?? null }), (res) => {
                 res.done.forEach((id) => this.leave(id));
                 const n = res.done.length;
                 const what = n === 1 ? `“${byId[res.done[0]].title}”` : `${n} items`;

@@ -63,6 +63,9 @@ class AccountTest extends TestCase
         $this->assertStringContainsString('step: 1', $html);
         $this->assertStringContainsString('value="moi@example.edu"', $html);
         $this->assertMatchesRegularExpression('/id="l-email"[^>]*\bautofocus\b/', $html);
+        // Không JS: luật hiện form nằm trong @layer base (cùng layer với [x-cloak] của app.css), nút chỉ chạy bằng JS bị ẩn
+        $this->assertStringContainsString('<noscript><style>@layer base {', $html);
+        $this->assertMatchesRegularExpression('/class="btn btn-primary js-only[^"]*"[^>]*>\s*Continue/', $html);
     }
 
     public function test_forgot_password_does_not_reveal_who_has_an_account(): void

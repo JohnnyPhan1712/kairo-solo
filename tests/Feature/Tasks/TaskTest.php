@@ -186,7 +186,7 @@ class TaskTest extends TestCase
         $tz = 'Pacific/Kiritimati'; // UTC+14: "hôm nay" khác ngày UTC phần lớn thời gian
         $this->editor->update(['timezone' => $tz]);
         $ts = app(TaskService::class);
-        foreach (['Late' => now()->subHour(), 'Today' => $ts->parseDue(now($tz)->toDateString(), $tz), 'None' => null] as $title => $due) {
+        foreach (['Late' => now()->subHour()->second(0), 'Today' => $ts->parseDue(now($tz)->toDateString(), $tz), 'None' => null] as $title => $due) {
             Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => $title, 'status' => Task::INBOX, 'source' => 'email', 'due_at' => $due]);
         }
         $html = $this->actingAs($this->editor)->get('/inbox')->assertOk()->assertSee('Search inbox')->getContent();
@@ -230,6 +230,9 @@ class TaskTest extends TestCase
         $this->postJson('/inbox/bulk', ['ids' => [$d, $e], 'action' => 'convert', 'project_id' => $readonly->id])->assertJsonValidationErrors('project_id');
         $this->assertSame([Task::INBOX, Task::INBOX], [Task::find($d)->status, Task::find($e)->status]);
         $this->postJson('/inbox/bulk', ['ids' => [], 'action' => 'delete'])->assertJsonValidationErrors('ids');
+        $this->postJson('/inbox/bulk', ['ids' => range(1, 501), 'action' => 'delete'])->assertJsonValidationErrors('ids');
+        $this->postJson('/inbox/bulk', ['ids' => [$d, $d], 'action' => 'delete'])->assertJsonValidationErrors('ids.0');
+        $this->postJson('/inbox/bulk', ['ids' => [$d], 'action' => 'archive'])->assertJsonValidationErrors('action');
     }
 
     public function test_delete_rules_and_undo(): void

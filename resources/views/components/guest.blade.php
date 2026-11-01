@@ -1,4 +1,4 @@
-@props(['title' => 'Kairo'])
+@props(['title' => 'Kairo', 'footer' => null])
 @php $mockup = request()->is('mockup*'); @endphp
 {{-- Khung một cột giữa cho đăng nhập, đăng ký, quên mật khẩu: dùng chung cho mockup (app.js) và trang thật (kairo.js). --}}
 <!DOCTYPE html>
@@ -18,6 +18,9 @@
     <main class="flex-1 flex flex-col justify-center w-full max-w-[460px] mx-auto py-10">
         {{ $slot }}
     </main>
+    @if ($footer)
+        <footer class="flex justify-center gap-5 text-[12px] text-fg-3">{{ $footer }}</footer>
+    @endif
 </div>
 </body>
 </html>

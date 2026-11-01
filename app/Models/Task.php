@@ -63,8 +63,8 @@ class Task extends Model
     public function scopeInboxOf($query, User $user)
     {
         return $query->where('assignee_id', $user->id)->where('status', self::INBOX)->whereNull('parent_id')
-            // Mục từ lịch mà sự kiện hoặc nguồn không còn thì không hiện (dữ liệu mồ côi, mục 19)
-            ->where(fn ($q) => $q->where('source', '<>', 'ics')->orWhereHas('calendarEvent.source'));
+            // Mục từ lịch có nguồn đã xóa thì không hiện (dữ liệu mồ côi, mục 19); sự kiện đã trôi khỏi khoảng đồng bộ thì vẫn hiện
+            ->whereDoesntHave('calendarEvent.source', fn ($s) => $s->onlyTrashed());
     }
 
     /** BR03: việc dự án được giao, chờ người nhận Accept/Decline. */

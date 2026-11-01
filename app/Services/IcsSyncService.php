@@ -173,7 +173,7 @@ class IcsSyncService
 
     /**
      * UC26 bước 5–7: cập nhật theo (nguồn, UID, recurrence_id), thêm mới, xóa sự kiện không còn kèm mục Inbox của nó
-     * (hệ thống xóa, Trash 30 ngày); việc đã chuyển vẫn giữ.
+     * (hệ thống xóa: không vào Trash của ai, bị dọn sau 30 ngày); việc đã chuyển vẫn giữ.
      */
     private function store(CalendarSource $source, array $events): void
     {
@@ -194,7 +194,10 @@ class IcsSyncService
                     $event->update(['task_id' => $task->id]);
                 }
             }
-            $gone = Task::where('status', Task::INBOX)->whereIn('id', $old->pluck('task_id')->filter())->get();
+            // Sự kiện còn trong khoảng mà không có trong file là đã bị xóa ở nguồn; sự kiện trôi qua 7 ngày trước thì mục Inbox ở lại
+            $from = $today->copy()->subDays(self::DAYS_BACK);
+            $gone = Task::where('status', Task::INBOX)
+                ->whereIn('id', $old->filter(fn ($e) => $e->start_at->gte($from))->pluck('task_id')->filter())->get();
             $this->audit->system = true;
             try {
                 $this->audit->batch(fn () => $gone->each->delete());
