@@ -26,6 +26,13 @@ class DocumentService
         'php', 'phtml', 'phar', 'exe', 'bat', 'cmd', 'sh', 'com', 'msi', 'vbs', 'js', 'html', 'htm', 'svg',
     ];
 
+    // Kiểu theo nội dung tệp (finfo): đổi đuôi không lách được (BR16)
+    const BLOCKED_MIME = ['image/svg+xml', 'text/html', 'application/xhtml+xml', 'text/javascript', 'application/javascript',
+        'text/x-php', 'application/x-php', 'application/x-dosexec', 'application/x-executable', 'text/x-shellscript'];
+
+    // Chỉ các kiểu này mở thẳng trong trình duyệt; kiểu khác luôn tải về
+    const INLINE_MIME = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf'];
+
     public function __construct(private AuditService $audit) {}
 
     // ---------- Tệp và liên kết (UC20) ----------
@@ -39,13 +46,17 @@ class DocumentService
         if ($file->getSize() > self::MAX_BYTES) {
             $this->fail('file', 'Each file can be up to 10 MB.');
         }
+        $mime = $file->getMimeType() ?: 'application/octet-stream'; // không tin kiểu do trình duyệt, email khai
+        if (in_array($mime, self::BLOCKED_MIME, true)) {
+            $this->fail('file', 'Executable and script files (.php, .exe, .js, .html, .svg...) are not allowed.');
+        }
 
         return $owner->attachments()->create([
             'creator_id' => $actor->id,
             'kind' => 'file',
             'name' => mb_substr($file->getClientOriginalName(), 0, 255),
             'path' => $file->store('attachments'),
-            'mime_type' => $file->getClientMimeType() ?: $file->getMimeType() ?: 'application/octet-stream',
+            'mime_type' => $mime,
             'size' => $file->getSize(),
         ]);
     }

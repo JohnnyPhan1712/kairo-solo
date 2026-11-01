@@ -74,6 +74,42 @@ class AuditTrailTest extends TestCase
         $this->assertCount(0, $this->logs($task)); // BR10
     }
 
+    public function test_created_and_deleted_snapshots_leave_out_personal_field_values(): void
+    {
+        $this->actingAs($this->editor);
+        $personal = $this->editor->fields()->sole();
+        $section = $this->project->fields()->where('system_key', Field::SECTION)->sole();
+        $values = [$personal->id => $personal->options[0]['id'], $section->id => $section->options[0]['id']];
+        $task = $this->task(['assignee_id' => $this->editor->id, 'field_values' => $values]);
+        $this->audit->batch(fn () => $task->delete());
+
+        // BR10: Activity, History của cả nhóm không thấy field cá nhân; field dự án vẫn ghi
+        foreach (['created' => 'new_values', 'deleted' => 'old_values'] as $action => $column) {
+            $this->assertSame([(string) $section->id => $section->options[0]['id']], $this->logs($task, $action)[0]->$column['field_values']);
+        }
+        $this->actingAs($this->viewer)->getJson("/projects/{$this->project->id}/activity")->assertOk()->assertDontSee($personal->options[0]['id']);
+
+        // Việc cá nhân chỉ chủ thấy nên snapshot giữ nguyên
+        $mine = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Mine', 'status' => Task::TODO,
+            'field_values' => [$personal->id => $personal->options[0]['id']]]);
+        $this->assertSame([(string) $personal->id => $personal->options[0]['id']], $this->logs($mine, 'created')[0]->new_values['field_values']);
+    }
+
+    public function test_moving_a_task_out_leaves_a_row_in_the_activity_of_the_project_it_left(): void
+    {
+        $other = app(ProjectService::class)->create($this->editor, 'Other');
+        $toOther = $this->task(['assignee_id' => $this->editor->id]);
+        $toMe = $this->task(['assignee_id' => $this->editor->id]);
+        $this->actingAs($this->editor);
+        $this->patchJson("/tasks/$toOther->id", ['project_id' => $other->id])->assertOk();
+        $this->patchJson("/tasks/$toMe->id", ['project_id' => null])->assertOk();
+
+        // BR36: dự án mất việc thấy ai chuyển đi đâu
+        $rows = collect($this->actingAs($this->owner)->getJson("/projects/{$this->project->id}/activity")->assertOk()->json('data'))
+            ->where('action', 'updated')->pluck('object_id')->all();
+        $this->assertEqualsCanonicalizing([$toOther->id, $toMe->id], $rows);
+    }
+
     public function test_delete_outside_a_batch_is_refused(): void
     {
         $this->expectException(LogicException::class);

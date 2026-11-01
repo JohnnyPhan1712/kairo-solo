@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\Field;
 use App\Models\Project;
+use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use Carbon\Carbon;
@@ -59,6 +60,34 @@ class TaskService
 
             return $task;
         });
+    }
+
+    /**
+     * UC38, BR33: việc nhập từ CSV vào todo ngay với người phụ trách trong tệp (người nhập chủ động phân công nên không
+     * qua Inbox, Pending: ngoại lệ BR03); CsvService đã kiểm dữ liệu và chạy trong lô Import.
+     */
+    public function import(User $user, Project $project, array $data): Task
+    {
+        $task = new Task([
+            'title' => $data['title'],
+            'description' => $data['description'],
+            'creator_id' => $user->id,
+            'project_id' => $project->id,
+            'assignee_id' => $data['assignee_id'],
+            'status' => Task::TODO,
+            'source' => 'csv',
+            'position' => $this->nextPosition('project_id', $project->id, 'position'),
+            'field_values' => $data['field_values'],
+        ]);
+        $task->due_at = $this->parseDue($data['due'], $user->timezone);
+        $task->save();
+        if ($task->assignee_id) {
+            // Lưu lần hai để section My tasks của người phụ trách (field cá nhân) không vào nhật ký của dự án (BR10)
+            $this->putInMyTasks($task, $task->assignee);
+            $task->save();
+        }
+
+        return $task;
     }
 
     // ---------- Sửa (UC05) ----------
@@ -152,6 +181,11 @@ class TaskService
     {
         if ($task->parent_id) {
             $this->fail('project_id', 'Move the parent task instead.'); // BR04: việc con theo việc cha
+        }
+        // Chốt 2026-10-31: đưa việc ra khỏi dự án như quyền xóa (BR13), Biên tập không lách xóa qua "Only me"
+        $old = $task->project_id ? Project::find($task->project_id) : null;
+        if ($old && $task->creator_id !== $user->id && $old->roleOf($user) !== ProjectMember::OWNER) {
+            $this->fail('project_id', 'Only the person who created this task or the project owner can move it out of the project.');
         }
         $new = $projectId ? Project::find($projectId) : null;
         if ($projectId && ! $new?->isEditableBy($user)) {
@@ -450,8 +484,12 @@ class TaskService
 
     private function requireMember(Project $project, int $userId): void
     {
-        if (! $project->roleOf(User::find($userId))) {
+        $role = $project->roleOf(User::find($userId));
+        if (! $role) {
             $this->fail('assignee_id', 'This person is not a member of the project.');
+        }
+        if ($role === ProjectMember::VIEWER) {
+            $this->fail('assignee_id', 'Viewers can’t be given tasks. Make them an editor first.'); // chốt 2026-10-31, như BR33
         }
     }
 

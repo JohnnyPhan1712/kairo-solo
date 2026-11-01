@@ -1,7 +1,8 @@
 {{-- IMPORT CSV (UC38, FR38, BR33): a dialog opened from Options of a project view (decision 2026-10-28), like Notion's:
      the steps on the left, the rows on the right. POST /projects/{project}/import returns the preview (nothing written),
      POST .../import/confirm writes the valid rows as one batch. The mock parses the CSV in the browser so every check can
-     be tried; the app does the same checks again on the server. Sits inside taskView (project). --}}
+     be tried; the app (window.taskSync) sends the file or the pasted rows to the server, which reads them and checks every
+     row, so the preview shows the server's answer. Sits inside taskView (project). --}}
 @php
     use App\Support\MockData;
     $people = collect(MockData::members())->map(fn ($m) => ['name' => $m['name'], 'email' => $m['email'], 'viewer' => $m['role'] === 'viewer'])->values();
@@ -19,7 +20,7 @@
 <template x-if="imp">
 <div class="fixed inset-0 z-50 bg-black/55" @click.self="imp = false" @keydown.escape.window="imp = false" @keydown.tab="$store.tasks.trapTab($event, $el)"
      x-init="$nextTick(() => $el.querySelector('section button')?.focus())" x-transition.opacity.duration.150ms
-     x-data="{ step: 1, text: '', fileName: '', err: '', head: [], rows: [], map: [], busy: false, failed: false, fileMock: 'ok', saveMock: 'ok',
+     x-data="{ step: 1, text: '', fileName: '', file: null, srv: null, err: '', head: [], rows: [], map: [], busy: false, failed: false, fileMock: 'ok', saveMock: 'ok',
         people: @js($people), targets: @js($targets), sample: @js($sample),
         get sections() { return ((this.st.sectionField(this.code) || {}).options || []).map((o) => o.name.toLowerCase()) },
         // RFC 4180-ish: quoted cells, doubled quotes, comma or semicolon (whichever the first row has more of)
@@ -47,9 +48,31 @@
             const hit = by.find(([, re]) => re.test(h));
             return hit ? hit[0] : '';
         },
+        get server() { return !!window.taskSync },
+        // The file as it was chosen (the server checks its size and UTF-8 itself), or the pasted rows; map: one target a column
+        form(map) {
+            const f = new FormData();
+            this.file ? f.append('file', this.file) : f.append('text', this.text);
+            (map || []).forEach((m) => f.append('map[]', m || ''));
+            f.append('name', this.fileName || 'pasted rows');
+            return f;
+        },
+        // The app: the server reads the rows and checks each one (UC38 2–4a); without a map it guesses the columns
+        check(map) {
+            this.busy = true;
+            return window.taskSync.importCsv(this.code, this.form(map)).then((p) => {
+                this.srv = p; this.head = p.head; this.rows = p.rows; this.map = p.map.map((m) => m || '');
+                return true;
+            }, (e) => {
+                const msg = (e.errors && Object.values(e.errors)[0][0]) || e.message;
+                this.step === 1 ? (this.err = msg) : this.$dispatch('app-toast', { kind: 'error', text: msg });
+                return false;
+            }).finally(() => (this.busy = false));
+        },
         // Map CSV headers (UC38 2, 2a)
         read() {
             this.err = '';
+            if (this.server) return this.check(null).then((ok) => ok && ((this.step = 2), (this.failed = false)));
             if (this.fileMock === 'big') return (this.err = 'The file is larger than 1 MB. Split it and import the parts one by one.');
             if (this.fileMock === 'bad') return (this.err = 'Kairo could not read this file. Save it from Google Sheets as File › Download › Comma-separated values (.csv).');
             const all = this.raw;
@@ -64,7 +87,7 @@
         pickFile(e) {
             const f = e.target.files[0];
             if (!f) return;
-            this.fileName = f.name; this.err = '';
+            this.fileName = f.name; this.file = f; this.err = '';
             if (!/\.csv$/i.test(f.name)) return (this.err = 'Choose a .csv file. Excel files (.xlsx) need to be saved as CSV first.');
             if (f.size > 1048576) return (this.err = 'The file is larger than 1 MB. Split it and import the parts one by one.');
             f.text().then((t) => (this.text = t));
@@ -73,6 +96,7 @@
         person(email) { return this.people.find((p) => p.email === email.toLowerCase()) },
         // UC38 3a: what is wrong with a row, or '' when it can be imported
         problem(r) {
+            if (this.srv) return this.srv.problems[this.rows.indexOf(r)] || '';
             const t = this.cell(r, 'title'), a = this.cell(r, 'assignee'), d = this.cell(r, 'due'), p = this.cell(r, 'points');
             if (!t) return 'Title is empty';
             if (t.length > 255) return 'Title is longer than 255 characters';
@@ -94,14 +118,29 @@
             const ymd = d.includes('/') ? `${m[3]}-${m[2]}-${m[1]}` : `${m[1]}-${m[2]}-${m[3]}`;
             return m[4] ? ymd + 'T' + m[4] : ymd;
         },
-        get good() { return this.rows.filter((r) => !this.problem(r)) },
+        get good() { return this.srv ? this.rows.filter((r, i) => !this.srv.problems[i]) : this.rows.filter((r) => !this.problem(r)) },
         get bad() { return this.rows.length - this.good.length },
-        get newSections() { return [...new Set(this.good.map((r) => this.cell(r, 'section')).filter((s) => s && !this.sections.includes(s.toLowerCase())))] },
-        setMap(i, v) { this.map = this.map.map((m, k) => (k === i ? v : m === v && v ? '' : m)) },
+        get newSections() { return this.srv ? this.srv.new_sections : [...new Set(this.good.map((r) => this.cell(r, 'section')).filter((s) => s && !this.sections.includes(s.toLowerCase())))] },
+        setMap(i, v) {
+            this.map = this.map.map((m, k) => (k === i ? v : m === v && v ? '' : m));
+            if (this.srv) this.check(this.map); // UC38 4a: the server checks the rows again
+        },
         // UC38 5, 6: one batch; the toast's Undo takes the whole batch away again
         doImport() {
             if (!this.good.length || !this.map.includes('title')) return;
             this.busy = true; this.failed = false;
+            if (this.server) {
+                return window.taskSync.importCsv(this.code, this.form(this.map), true).then((res) => {
+                    this.imp = false;
+                    const list = this.views.find((v) => v.type === 'list');
+                    if (list) this.openView(list.id);
+                    this.$dispatch('app-toast', { text: res.count + ' task' + (res.count === 1 ? '' : 's') + ' imported' + (res.skipped ? ', ' + res.skipped + ' rows skipped' : ''),
+                        undo: () => window.taskSync.undoBatch(res.batch_id), done: 'Import undone. The ' + res.count + ' tasks are in Trash' });
+                }, (e) => {
+                    this.failed = true;
+                    this.$dispatch('app-toast', { kind: 'error', text: e.message });
+                }).finally(() => (this.busy = false));
+            }
             setTimeout(() => {
                 this.busy = false;
                 if (this.saveMock === 'fail') return (this.failed = true);
@@ -133,12 +172,12 @@
                     </div>
                     <div>
                         <label for="imp-text" class="mb-2 flex items-center text-[13px] font-semibold text-fg-2">Or paste the rows
-                            <button type="button" class="btn btn-quiet btn-sm ml-auto" @click="text = sample; fileName = ''; err = ''">Paste an example</button></label>
-                        <textarea id="imp-text" x-model="text" @input="err = ''" rows="7" class="input h-auto w-full py-2 font-mono text-[12px]" placeholder="Title,Assignee,Due date,Section&#10;Write chapter 3,lan.pham@example.edu,2026-11-10,Writing" :aria-invalid="err ? 'true' : null" aria-describedby="imp-err"></textarea>
+                            <button type="button" class="btn btn-quiet btn-sm ml-auto" @click="text = sample; fileName = ''; file = null; err = ''">Paste an example</button></label>
+                        <textarea id="imp-text" x-model="text" @input="err = ''; file = null" rows="7" class="input h-auto w-full py-2 font-mono text-[12px]" placeholder="Title,Assignee,Due date,Section&#10;Write chapter 3,lan.pham@example.edu,2026-11-10,Writing" :aria-invalid="err ? 'true' : null" aria-describedby="imp-err"></textarea>
                         <p class="mt-1.5 text-[12px] text-fg-3">From Google Sheets: select the cells, copy, paste here.</p>
                     </div>
                     <p id="imp-err" x-show="err" class="flex items-start gap-1.5 text-[13px] text-danger" aria-live="polite"><x-icon name="circle-alert" :size="15" class="mt-0.5 shrink-0" /><span x-text="err"></span></p>
-                    <button type="button" class="btn btn-primary w-full justify-center" :disabled="!text.trim()" @click="read()">Map CSV headers</button>
+                    <button type="button" class="btn btn-primary w-full justify-center" :disabled="!text.trim() || busy" @click="read()" x-text="busy ? 'Reading…' : 'Map CSV headers'"></button>
                 </div>
             </template>
 
@@ -212,7 +251,7 @@
     </section>
 
     {{-- Mockup only, not part of the design: a file the checks refuse, the import failing. --}}
-    <div class="fixed bottom-5 left-5 z-[55] flex items-center gap-2 rounded-lg border border-dashed border-line-strong bg-raised/95 px-3 py-2 text-[12px] text-fg-3" aria-label="Mockup controls">
+    <div x-show="!server" class="fixed bottom-5 left-5 z-[55] flex items-center gap-2 rounded-lg border border-dashed border-line-strong bg-raised/95 px-3 py-2 text-[12px] text-fg-3" aria-label="Mockup controls">
         <span class="font-semibold uppercase tracking-wide">Mockup</span>
         <label class="flex items-center gap-1.5">File
             <select class="input h-7 w-32 py-0 text-[12px]" x-model="fileMock"><option value="ok">Readable</option><option value="big">Over 1 MB</option><option value="bad">Not readable</option></select></label>

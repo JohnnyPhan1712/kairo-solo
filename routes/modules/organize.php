@@ -5,6 +5,7 @@
 //   GET          /my-tasks?view={view}
 //   PUT          /views                  (lưu cả danh sách tab của một nơi, xem ViewController)
 //   POST, PATCH, DELETE  /fields, /fields/{field}
+//   GET          /tasks/export?project=&rows=view|all&columns=shown|all&subtasks=0|1&ids=&cols=  (UC37)
 
 use App\Http\Controllers\FieldController;
 use App\Http\Controllers\MyTasksController;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(function () {
     Route::get('/my-tasks', [MyTasksController::class, 'index'])->name('my-tasks');
     Route::put('/views', [ViewController::class, 'sync']);
+    Route::get('/tasks/export', [MyTasksController::class, 'export']);
     Route::post('/fields', [FieldController::class, 'store']);
     Route::patch('/fields/{field}', [FieldController::class, 'update']);
     Route::delete('/fields/{field}', [FieldController::class, 'destroy']);

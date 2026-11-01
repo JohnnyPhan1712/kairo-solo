@@ -1,0 +1,40 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\Route;
+use Tests\TestCase;
+
+/**
+ * Mọi route cần đăng nhập phải có middleware auth (rà soát cuối giai đoạn 4: routes/modules/documents.php từng thiếu).
+ * Route công khai phải nằm trong danh sách dưới, kèm lý do.
+ */
+class RouteAccessTest extends TestCase
+{
+    const PUBLIC = [
+        '/',                       // chuyển sang /schedule, khách bị chuyển tiếp sang đăng nhập
+        'mockup', 'mockup/{screen}', // mockup tĩnh, dữ liệu giả
+        'login', 'register', 'forgot-password', 'reset-password', 'reset-password/{token}', // middleware guest
+        'invitations/{token}',     // UC39: khách xem lời mời rồi đăng nhập hoặc đăng ký
+        'calendar/{token}.ics',    // UC30: xác thực bằng token
+        'webhooks/inbound-email',  // UC28: xác thực chữ ký Mailgun
+        'up', 'storage/{path}',    // của Laravel
+    ];
+
+    public function test_every_route_outside_the_public_list_requires_login(): void
+    {
+        $open = collect(Route::getRoutes()->getRoutes())
+            ->reject(fn ($r) => in_array($r->uri(), self::PUBLIC, true))
+            ->reject(fn ($r) => in_array('auth', $r->gatherMiddleware(), true))
+            ->map(fn ($r) => implode('|', $r->methods()).' '.$r->uri())->values()->all();
+
+        $this->assertSame([], $open);
+    }
+
+    public function test_guests_get_401_from_document_routes(): void
+    {
+        $this->getJson('/documents')->assertUnauthorized();
+        $this->postJson('/pages', ['title' => 'x'])->assertUnauthorized();
+        $this->get('/attachments/1')->assertRedirect('/login');
+    }
+}

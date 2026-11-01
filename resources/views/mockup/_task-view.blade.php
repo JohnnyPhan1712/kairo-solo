@@ -246,7 +246,7 @@
                                                     </button>
                                                 </x-slot:trigger>
                                                 <ul role="listbox" aria-label="Assignee">
-                                                    <template x-for="n in $store.tasks.members(t.project)" :key="n">
+                                                    <template x-for="n in $store.tasks.assignable(t.project)" :key="n">
                                                         <li><button type="button" role="option" :aria-selected="t.assignee === n" class="{{ $item }}" @click="$store.tasks.setAssignee(t, n); close()">
                                                             <x-avatar-js expr="n" :size="20" /><span x-text="n"></span><span class="ml-auto text-accent" x-show="t.assignee === n"><x-icon name="check" :size="14" /></span></button></li>
                                                     </template>
@@ -339,7 +339,7 @@
                                                                 </button>
                                                             </x-slot:trigger>
                                                             <ul role="listbox" aria-label="Subtask assignee">
-                                                                <template x-for="n in $store.tasks.members(t.project)" :key="n">
+                                                                <template x-for="n in $store.tasks.assignable(t.project)" :key="n">
                                                                     <li><button type="button" role="option" :aria-selected="s.assignee === n" class="{{ $item }}" @click="s.assignee = n; close()"><x-avatar-js expr="n" :size="20" /><span x-text="n"></span><span class="ml-auto text-accent" x-show="s.assignee === n"><x-icon name="check" :size="14" /></span></button></li>
                                                                 </template>
                                                                 <li><button type="button" role="option" class="{{ $item }} text-fg-3" @click="s.assignee = ''; close()"><x-icon name="user" :size="16" />Unassigned</button></li>
@@ -409,7 +409,8 @@
                                  :class="[drag === t.id && 'opacity-50', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[0_2px_0_var(--accent)]' : 'shadow-[0_-2px_0_var(--accent)]')]" @click="if (!$event.target.closest('button')) panel = t.id" @keydown.enter="panel = t.id">
                             <div class="flex items-start gap-2">
                                 <x-task-check class="mt-px" />
-                                <p class="font-medium leading-snug" :class="t.status === 'done' && 'text-fg-3 line-through'" x-text="t.title"></p>
+                                <p class="font-medium leading-snug" :class="t.status === 'done' && 'text-fg-3 line-through'" x-text="t.title"></p>
+
                                 <x-popover panel-class="w-44 p-1" align="right" class="-mr-1.5 ml-auto shrink-0" x-show="canOrder">
                                     <x-slot:trigger>
                                         <button type="button" data-grip x-bind:data-grip="t.id" class="grid h-6 w-5 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/card:opacity-100" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder ' + t.title" title="Drag to reorder, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>

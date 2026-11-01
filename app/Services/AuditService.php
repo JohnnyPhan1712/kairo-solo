@@ -65,13 +65,13 @@ class AuditService
         }
     }
 
-    public function record(Model $model, string $action, ?array $old = null, ?array $new = null): AuditLog
+    public function record(Model $model, string $action, ?array $old = null, ?array $new = null, ?int $projectId = null): AuditLog
     {
         $ua = request()->userAgent();
 
         return AuditLog::create([
             'user_id' => Auth::id(), // rỗng khi hệ thống làm (đồng bộ, webhook)
-            'project_id' => $model->auditProjectId(),
+            'project_id' => $projectId ?? $model->auditProjectId(),
             'action' => $action,
             'auditable_type' => $model->getMorphClass(),
             'auditable_id' => $model->getKey(),
@@ -113,7 +113,8 @@ class AuditService
             return;
         }
 
-        $this->record($model, $action, $old, $new);
+        // BR36: việc chuyển khỏi dự án thì dòng thuộc dự án cũ, để Activity của dự án mất việc thấy ai chuyển đi đâu
+        $this->record($model, $action, $old, $new, $model instanceof Task ? ($old['project_id'] ?? null) : null);
     }
 
     /** Chỉ trường thay đổi trong danh sách theo dõi; field_values tách theo từng field (field_values.<id>). */
@@ -176,18 +177,61 @@ class AuditService
     {
         $logs = AuditLog::where('batch_id', $batch)->orderBy('id')->get();
         abort_if($logs->isEmpty(), 404);
-        $root = $logs->first();
-
-        // BR33, BR37: lô Import (có dòng "imported" của dự án, UC38) thì người nhập hoặc Chủ dự án, bất cứ lúc nào
-        if ($logs->contains('action', 'imported')) {
-            $allowed = $root->user_id === $user->id || $this->project($root->project_id)?->roleOf($user) === ProjectMember::OWNER;
-        } else {
-            $allowed = $root->user_id === $user->id && $root->created_at->gt(now()->subSeconds(self::UNDO_SECONDS));
+        if ($import = $logs->firstWhere('action', 'imported')) {
+            return $this->undoImport($import, $logs, $user);
         }
-        abort_unless($allowed, 403);
+        // Gỡ import không hoàn tác lại được (dòng Import đã ghi Undone); việc lấy lại từng cái ở Trash
+        abort_if($logs->contains('action', 'import_undone'), 422, 'An undone import cannot be brought back. Restore the tasks from Trash.');
+        $root = $logs->first();
+        abort_unless($root->user_id === $user->id && $root->created_at->gt(now()->subSeconds(self::UNDO_SECONDS)), 403);
         $this->abortIfBlocked($root, $this->find($root->auditable_type, $root->auditable_id), $user);
 
         return $this->safely(fn () => $this->batch(fn () => $logs->reverse()->each(fn ($log) => $this->reverse($log))));
+    }
+
+    /**
+     * BR33, BR37: lô Import (nhận diện bằng dòng "imported" của dự án, UC38) do người nhập hoặc Chủ dự án gỡ, bất cứ lúc
+     * nào, khi còn quyền Biên tập. Xóa mềm mọi việc của lô còn ở dự án (kể cả đã sửa sau đó; việc con, bình luận đi kèm),
+     * việc đã vào Trash để nguyên; gỡ section lô đã tạo trừ khi còn việc ngoài lô nằm trong đó; section thêm sau không đụng.
+     */
+    private function undoImport(AuditLog $import, Collection $logs, User $user): string
+    {
+        $project = $this->project($import->project_id);
+        abort_unless($import->user_id === $user->id || $project->roleOf($user) === ProjectMember::OWNER, 403);
+        $reason = match (true) {
+            $project->trashed() => 'Restore the project first.',
+            (bool) $project->archived_at => 'Archived projects are read-only.',
+            ! $project->isEditableBy($user) => 'You no longer have edit access to this project.',
+            default => null,
+        };
+        abort_if((bool) $reason, 403, (string) $reason);
+        abort_if($this->importUndone($import), 422, 'This import was already undone.');
+
+        return $this->safely(fn () => $this->batch(function () use ($import, $logs, $project) {
+            $tasks = Task::whereIn('id', $logs->where('auditable_type', 'task')->where('action', 'created')->pluck('auditable_id'))
+                ->where('project_id', $project->id)->get();
+            $tasks->each->delete();
+
+            foreach ($logs->where('auditable_type', 'field')->where('action', 'updated') as $log) {
+                if (! $field = Field::find($log->auditable_id)) {
+                    continue;
+                }
+                $added = array_diff(array_column($log->new_values['options'] ?? [], 'id'), array_column($log->old_values['options'] ?? [], 'id'));
+                $keep = array_values(array_filter($field->options ?? [], fn ($o) => ! in_array($o['id'], $added)
+                    || Task::where('project_id', $project->id)->where("field_values->$field->id", $o['id'])->exists()));
+                if (count($keep) < count($field->options ?? [])) {
+                    $field->update(['options' => $keep]);
+                }
+            }
+
+            $this->record($project, 'import_undone', null, ['batch_id' => $import->batch_id, 'count' => $tasks->count(), 'file' => $import->new_values['file'] ?? null]);
+        }));
+    }
+
+    private function importUndone(AuditLog $import): bool
+    {
+        return AuditLog::where('project_id', $import->project_id)->where('action', 'import_undone')
+            ->where('new_values->batch_id', $import->batch_id)->exists();
     }
 
     /** Dữ liệu đã đổi khiến không tạo lại được (ví dụ thành viên đã được thêm lại): báo lỗi thay vì 500. */
@@ -323,9 +367,22 @@ class AuditService
             + $this->subject($l, $m = $alive->get("$l->auditable_type:$l->auditable_id")) + [
                 'state' => $l->action !== 'deleted' || ! in_array($l->auditable_type, self::TRASHABLE) ? null
                     : (! $m ? 'permanently_deleted' : ($m->isSoftDeletable() && $m->trashed() ? 'in_trash' : 'restored')),
-            ]));
+            ] + ($l->action === 'imported' ? $this->importState($l) : [])));
 
         return $page;
+    }
+
+    /** UC42 4b: dòng Import CSV kèm số việc đã sửa sau khi nhập (hộp xác nhận Undo import) và đã gỡ chưa. */
+    private function importState(AuditLog $import): array
+    {
+        $batch = AuditLog::where('batch_id', $import->batch_id);
+        $ids = (clone $batch)->where('auditable_type', 'task')->where('action', 'created')->pluck('auditable_id');
+
+        return [
+            'changed' => AuditLog::where('auditable_type', 'task')->whereIn('auditable_id', $ids)->where('id', '>', $batch->max('id'))
+                ->whereIn('action', ['updated', 'completed', 'reopened'])->distinct()->count('auditable_id'),
+            'undone' => $this->importUndone($import),
+        ];
     }
 
     /**

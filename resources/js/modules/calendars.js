@@ -6,7 +6,7 @@ import { api } from '../common/utils.js';
 const toast = (el, detail) => el.dispatchEvent(new CustomEvent('app-toast', { detail, bubbles: true }));
 
 // "12 minutes ago" cho lần đồng bộ cuối
-export const ago = (at) => {
+const ago = (at) => {
     if (!at) return 'never';
     const m = Math.round((Date.now() - new Date(at)) / 6e4);
     if (m < 1) return 'just now';

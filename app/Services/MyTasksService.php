@@ -8,6 +8,7 @@ use App\Models\Field;
 use App\Models\Message;
 use App\Models\Page;
 use App\Models\Project;
+use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\View;
@@ -63,6 +64,7 @@ class MyTasksService
                 'role' => $p->pivot->role,
                 'archived' => (bool) $p->archived_at,
                 'members' => $p->users->map(fn ($u) => $people[$u->id])->values(),
+                'viewers' => $p->users->where('pivot.role', ProjectMember::VIEWER)->map(fn ($u) => $people[$u->id])->values(), // không giao việc được
                 'former' => $p->id === $project?->id ? $contrib['users']->map(fn ($u) => $people[$u->id])->values()->all() : [],
                 'counts' => $p->id === $project?->id ? (object) $p->users->merge($contrib['users'])->mapWithKeys(fn ($u) => [
                     $people[$u->id] => [(int) ($contrib['updates'][$u->id] ?? 0), (int) ($contrib['comments'][$u->id] ?? 0)],

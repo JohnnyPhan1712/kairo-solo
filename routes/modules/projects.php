@@ -7,6 +7,7 @@
 //   PATCH        /projects/{project}/star
 //   GET, POST    /tasks/{task}/comments; PATCH, DELETE /comments/{comment} (UC18)
 //   GET, POST    /projects/{project}/messages; DELETE /messages/{message}; POST /messages/{message}/comments (UC19)
+//   POST         /projects/{project}/import, /projects/{project}/import/confirm (UC38)
 
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\InvitationController;
@@ -23,6 +24,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
     Route::patch('/projects/{project}/star', [ProjectController::class, 'star']);
     Route::get('/projects/{project}/contribution/export', [ProjectController::class, 'exportContribution'])->name('projects.contribution.export');
+    Route::post('/projects/{project}/import', [ProjectController::class, 'import']);
+    Route::post('/projects/{project}/import/confirm', [ProjectController::class, 'confirmImport']);
 
     // Hộp Share (UC16)
     Route::get('/projects/{project}/members', [ProjectMemberController::class, 'index']);

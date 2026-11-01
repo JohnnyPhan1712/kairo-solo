@@ -54,9 +54,10 @@ class AuditAdversarialTest extends TestCase
     public function test_restoring_project_follows_br05_and_never_uses_another_projects_field(): void
     {
         // Đưa việc về "Only me" bằng Restore làm đúng như sửa thường (BR05): thành việc cá nhân của người thao tác,
-        // không thành việc cá nhân của người khác (người khác không thấy được nữa)
+        // không thành việc cá nhân của người khác (người khác không thấy được nữa). Người thao tác là người tạo việc vì chỉ
+        // người tạo hoặc Chủ dự án được đưa việc ra khỏi dự án (chốt 2026-10-31)
         $this->actingAs($this->owner);
-        $task = Task::create(['creator_id' => $this->owner->id, 'assignee_id' => $this->owner->id, 'title' => 'A', 'status' => Task::TODO]);
+        $task = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->owner->id, 'title' => 'A', 'status' => Task::TODO]);
         $task->update(['project_id' => $this->project->id]);
         $this->actingAs($this->editor)->postJson("/audit-logs/{$this->lastUpdate($task)->id}/restore", ['key' => 'project_id', 'confirm' => true])
             ->assertOk();

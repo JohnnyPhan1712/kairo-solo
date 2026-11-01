@@ -168,6 +168,11 @@ export default function register(Alpine) {
         members(code) {
             return (this.project(code) || { members: [this.me] }).members;
         },
+        // Viewers can't be given tasks (decided 2026-10-31, like BR33 of Import)
+        assignable(code) {
+            const viewers = (this.project(code) || {}).viewers || [];
+            return this.members(code).filter((n) => !viewers.includes(n));
+        },
         initials(name) {
             return (name || '').split(' ').map((p) => p[0]).slice(0, 2).join('');
         },
@@ -594,7 +599,7 @@ export default function register(Alpine) {
             t.blockedBy = [];
             this.items.forEach((o) => o.blockedBy.includes(t.id) && (o.blockedBy = o.blockedBy.filter((id) => id !== t.id)));
             t.project = code;
-            const members = this.members(code);
+            const members = this.assignable(code);
             if (!members.includes(t.assignee)) t.assignee = this.me;
             t.subtasks.forEach((s) => {
                 if (s.assignee && !members.includes(s.assignee)) s.assignee = '';
@@ -1371,6 +1376,13 @@ export default function register(Alpine) {
                 };
                 const cols = (o.cols === 'all' ? this.colList : this.visibleCols).filter((c) => c.key !== 'plan');
                 const rows = o.rows === 'all' ? this.sorted(this.tasks) : this.groups.flatMap((g) => g.tasks);
+                if (window.taskSync) {
+                    // The app: the server builds the file from the tasks in this order and these columns (BR34)
+                    window.taskSync.exportCsv({ project: this.mode === 'my' ? '' : this.code, rows: o.rows, columns: o.cols, subtasks: o.subs ? 1 : 0,
+                        ids: rows.map((t) => t.id).join(','), cols: cols.map((c) => c.key).join(',') });
+                    this.menu = null;
+                    return this.$dispatch('app-toast', rows.length ? `Exported ${rows.length} task${rows.length === 1 ? '' : 's'} to CSV` : 'Exported the column names only: no task matches the filters');
+                }
                 const place = this.mode === 'my' ? 'My tasks' : st.pname(this.code);
                 const sub = (s, t) => [s.title, ...cols.map((c) => ({ assignee: s.assignee, due: s.due, completed: s.done ? 'done' : '' })[c.key] || ''), t.title];
                 const lines = rows.flatMap((t) => [[t.title, ...cols.map((c) => text(t, c)), ...(o.subs ? [''] : [])], ...(o.subs ? t.subtasks.map((s) => sub(s, t)) : [])]);

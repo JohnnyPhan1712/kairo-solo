@@ -61,7 +61,7 @@
                                     </button>
                                 </x-slot:trigger>
                                 <ul role="listbox" aria-label="Assignee">
-                                    <template x-for="n in $store.tasks.members(t.project)" :key="n">
+                                    <template x-for="n in $store.tasks.assignable(t.project)" :key="n">
                                         <li><button type="button" role="option" :aria-selected="t.assignee === n" class="{{ $row }}" @click="$store.tasks.setAssignee(t, n); close()">
                                             <x-avatar-js expr="n" :size="20" /><span x-text="n"></span><span class="ml-auto text-accent" x-show="t.assignee === n"><x-icon name="check" :size="14" /></span></button></li>
                                     </template>
@@ -186,7 +186,7 @@
                                             </button>
                                         </x-slot:trigger>
                                         <ul role="listbox" aria-label="Subtask assignee">
-                                            <template x-for="n in $store.tasks.members(t.project)" :key="n">
+                                            <template x-for="n in $store.tasks.assignable(t.project)" :key="n">
                                                 <li><button type="button" role="option" :aria-selected="s.assignee === n" class="{{ $row }}" @click="s.assignee = n; close()">
                                                     <x-avatar-js expr="n" :size="20" /><span x-text="n"></span><span class="ml-auto text-accent" x-show="s.assignee === n"><x-icon name="check" :size="14" /></span></button></li>
                                             </template>
