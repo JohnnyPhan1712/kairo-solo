@@ -588,7 +588,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   3. Tải được: hệ thống lưu nguồn với link đã mã hóa (NFR05), lưu sự kiện, hiện thông báo thành công.
 - **Luồng thay thế:**
   - 1a. Sửa tên, màu hoặc công tắc "Gửi vào Inbox"; tắt thì sự kiện mới chỉ hiện trên lịch (BR25).
-  - 1b. Xóa nguồn: xóa mềm, sự kiện của nguồn không còn hiện; việc đã chuyển từ sự kiện vẫn giữ; hiện Undo; nguồn vào Trash của người xóa (BR38).
+  - 1b. Xóa nguồn: xóa mềm, sự kiện của nguồn không còn hiện; các mục **còn ở Inbox** sinh từ sự kiện của nguồn bị xóa mềm cùng lô; việc đã chuyển từ sự kiện (todo, done) vẫn giữ; hiện Undo (trả lại cả nguồn lẫn mục Inbox); nguồn vào Trash của người xóa, mục Inbox đi kèm không hiện riêng mà khôi phục cùng nguồn (BR38).
 - **Ngoại lệ:**
   - 2a. Link sai, không phải iCalendar, quá lớn, tải quá thời gian, trỏ vào địa chỉ nội bộ: báo lỗi rõ ràng chỉ kèm tên máy chủ, không lưu nguồn và sự kiện (NFR04, US23).
 - **Hậu điều kiện:** Có nguồn lịch mới, Bộ lập lịch đồng bộ mỗi 15 phút.
@@ -604,7 +604,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   2. Hệ thống giải mã link, tải từ Máy chủ nguồn với giới hạn thời gian chờ khoảng 10 giây, dung lượng khoảng 5 MB, chặn địa chỉ nội bộ kể cả khi bị chuyển hướng (NFR04).
   3. Hệ thống kiểm tra nội dung bắt đầu bằng `BEGIN:VCALENDAR`, phân tích bằng sabre/vobject.
   4. Hệ thống mở rộng sự kiện lặp trong khoảng 7 ngày trước đến 90 ngày sau, bỏ lần lặp `EXDATE`, `STATUS:CANCELLED`, chỉ giữ một bản khi trùng `UID` (BR24, NFR06).
-  5. Trong một giao dịch, hệ thống cập nhật sự kiện theo (nguồn, `UID`, `recurrence_id`), thêm sự kiện mới, xóa sự kiện không còn trong nguồn hoặc ra ngoài khoảng; việc đã chuyển từ sự kiện vẫn giữ (BR24).
+  5. Trong một giao dịch, hệ thống cập nhật sự kiện theo (nguồn, `UID`, `recurrence_id`), thêm sự kiện mới, xóa sự kiện không còn trong nguồn hoặc ra ngoài khoảng; việc đã chuyển từ sự kiện vẫn giữ (BR24). Sự kiện còn trong khoảng mà không có trong file (đã bị xóa ở nguồn) và việc gắn với nó **còn ở Inbox** thì việc đó bị xóa mềm do hệ thống (không người xóa, dọn sau 30 ngày); sự kiện trôi ra trước khoảng thì mục Inbox ở lại.
   6. Nguồn bật "Gửi vào Inbox": mỗi sự kiện vừa tạo trong lần đồng bộ này, bắt đầu từ hôm nay trở đi, tạo một việc `inbox` gắn với sự kiện (BR25).
   7. Hệ thống ghi lần đồng bộ cuối, xóa lỗi cũ.
 - **Ngoại lệ:**

@@ -515,7 +515,7 @@ Luồng chính là **"từ nguồn ngoài đến khung giờ"**: một việc đ
 
 Ba luồng phụ đáng chú ý:
 
-- **Đồng bộ nguồn `.ics` (UC26).** Tải link, kiểm tra nội dung là iCalendar, phân tích, mở rộng sự kiện lặp trong khoảng đồng bộ, loại bản trùng `UID`, rồi cập nhật theo (nguồn, `UID`, `recurrence_id`) trong một giao dịch và xóa sự kiện không còn. Khi lỗi, giữ nguyên dữ liệu cũ, chỉ ghi `last_error` (kèm tên máy chủ, không kèm link) (BR24, NFR05, NFR08).
+- **Đồng bộ nguồn `.ics` (UC26).** Tải link, kiểm tra nội dung là iCalendar, phân tích, mở rộng sự kiện lặp trong khoảng đồng bộ, loại bản trùng `UID`, rồi cập nhật theo (nguồn, `UID`, `recurrence_id`) trong một giao dịch và xóa sự kiện không còn; mục còn ở Inbox của sự kiện bị xóa ở nguồn cũng bị xóa mềm (xóa nguồn thì các mục Inbox đó đi cùng lô Undo). Khi lỗi, giữ nguyên dữ liệu cũ, chỉ ghi `last_error` (kèm tên máy chủ, không kèm link) (BR24, NFR05, NFR08).
 - **Đổi section của thẻ trên Board của dự án (UC11).** Kiểm tra vai trò Biên tập trở lên, ghi section mới vào giá trị field Section của dự án trong `tasks.field_values`; trạng thái của việc không đổi (BR09).
 
 - **Nhận email thành việc (UC28).** Khác với hai plugin Kanboard [K], luồng này kiểm tra chữ ký và độ mới của `timestamp`, tra người dùng theo token trong địa chỉ nhận thay vì theo email người gửi, và kiểm tra Message-ID để thao tác nhận email idempotent. Ở Kanboard, gửi lại cùng một request sẽ tạo việc mới. Webhook trả 200 cho mọi trường hợp bỏ qua để dịch vụ email không gửi lại liên tục; sai chữ ký thì trả 401.
@@ -533,6 +533,8 @@ Ba luồng phụ đáng chú ý:
 | GET, PATCH | `/profile` | Hồ sơ, múi giờ, giờ làm việc từng ngày (`working_hours`) | Người dùng |
 | GET, POST | `/onboarding` | Hướng dẫn lần đầu ba bước (giờ làm việc, link `.ics`, xếp việc đầu tiên); `POST` lưu từng bước, Skip all ghi `onboarded_at` (UC36) | Người dùng |
 | GET | `/inbox?source=&sort=` | Danh sách việc chờ phân loại (lọc theo nguồn, sắp xếp) | Người dùng |
+| POST | `/inbox/bulk` | Chuyển thành việc (My tasks hoặc một dự án) hoặc xóa nhiều mục Inbox trong một lô, một Undo; bỏ qua việc Pending | Người dùng |
+| GET | `/search?q=` | Tìm việc và dự án theo tiêu đề (2–100 ký tự, tối đa 8 mục mỗi nhóm), chỉ những gì người dùng được xem | Người dùng |
 | GET, POST | `/tasks` | Danh sách (lọc, tìm, phân trang), tạo việc (kèm `field_values` để vào đúng section hoặc nhóm, `is_milestone` khi tạo mốc) | Người dùng |
 | GET, PATCH, DELETE | `/tasks/{task}` | Xem, sửa, xóa; sửa gồm cả `field_values`, `start_date`, `due_at`, `is_milestone`, `assignee_id`, dùng khi kéo thả giữa section hoặc nhóm và khi kéo thanh trên Timeline (JSON) | Policy việc |
 | PATCH | `/tasks/{task}/status` | Mark complete và mở lại: đổi giữa `todo` và `done`; phân loại từ Inbox: `inbox` → `todo`; Accept (`inbox` → `todo`) và Decline (`decline`: bỏ người phụ trách, `inbox` → `todo`) việc được giao (JSON, BR03) | Policy việc; Accept, Decline: người phụ trách |
