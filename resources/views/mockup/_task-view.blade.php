@@ -119,16 +119,19 @@
         </div>
 
         {{-- Sort --}}
-        <div x-show="type !== 'calendar'" class="relative" @click.outside="menu === 'sort' && (menu = null)" @keydown.escape.stop="menu = null">
-            <button type="button" class="qa-btn" :data-set="sortSet ? '' : null" @click="toggleMenu('sort')" :aria-expanded="menu === 'sort'" aria-haspopup="listbox"><x-icon name="arrow-up-down" :size="15" />Sort<span x-show="sortSet" x-cloak class="font-normal text-fg-3">: <span x-text="sorts[sortKey]"></span></span></button>
-            <div x-cloak x-show="menu === 'sort'" class="{{ $pop }} min-w-52 p-1">@include('mockup._view-parts', ['part' => 'sorts', 'where' => 'tb'] + $parts)</div>
+        {{-- Sort (plan 6): "Sorts: n" with an ✕ that goes back to Custom order --}}
+        <div x-show="type !== 'calendar'" class="relative flex items-center" @click.outside="menu === 'sort' && (menu = null)" @keydown.escape.stop="menu = null">
+            <button type="button" class="qa-btn" :class="sortSet && type !== 'documents' && 'rounded-r-none pr-1.5'" :data-set="sortSet ? '' : null" @click="toggleMenu('sort')" :aria-expanded="menu === 'sort'" aria-haspopup="dialog">
+                <x-icon name="arrow-up-down" :size="15" /><span x-text="type === 'documents' ? 'Sort' : sortSet ? 'Sorts: ' + sortRules.length : 'Sort'"></span><span x-show="type === 'documents' && sortSet" x-cloak class="font-normal text-fg-3">: <span x-text="sorts[sortKey]"></span></span></button>
+            <button type="button" x-show="sortSet && type !== 'documents'" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="setSort([]); menu = null" aria-label="Clear sorts" title="Clear sorts"><x-icon name="x" :size="13" /></button>
+            <div x-cloak x-show="menu === 'sort'" class="{{ $pop }}" :class="type === 'documents' ? 'min-w-52 p-1' : 'w-[30rem] p-4'">@include('mockup._view-parts', ['part' => 'sorts', 'where' => 'tb'] + $parts)</div>
         </div>
 
         {{-- Group --}}
         <div x-show="type !== 'calendar'" class="relative" @click.outside="menu === 'group' && (menu = null)" @keydown.escape.stop="menu = null">
-            <button type="button" class="qa-btn" :data-set="groupSet ? '' : null" @click="toggleMenu('group')" :aria-expanded="menu === 'group'" aria-haspopup="dialog"><x-icon name="layers" :size="15" />Group<span x-show="groupSet" x-cloak class="font-normal text-fg-3">: <span x-text="groupOptions[groupKey]"></span></span></button>
-            <div x-cloak x-show="menu === 'group'" role="dialog" aria-label="Groups" class="{{ $pop }} w-72 p-4">
-                <div class="mb-3 flex items-center"><h2 class="text-[15px] font-semibold">Groups</h2><button type="button" class="btn btn-quiet btn-sm ml-auto" :disabled="!groupSet" @click="cfg.group = Object.keys(groupOptions)[0]">Clear</button></div>
+            <button type="button" class="qa-btn" :data-set="groupSet ? '' : null" @click="toggleMenu('group')" :aria-expanded="menu === 'group'" aria-haspopup="dialog"><x-icon name="layers" :size="15" />Group<span x-show="groupSet" x-cloak class="font-normal text-fg-3">: <span x-text="groupOptions[groupKey] + (subKey ? ', ' + subgroupOptions[subKey] : '')"></span></span></button>
+            <div x-cloak x-show="menu === 'group'" role="dialog" aria-label="Groups" class="{{ $pop }} w-[30rem] p-4">
+                <div class="mb-3 flex items-center"><h2 class="text-[15px] font-semibold">Groups</h2><button type="button" class="btn btn-quiet btn-sm ml-auto" :disabled="!groupSet" @click="cfg.group = groupList[0][0]; cfg.subgroup = ''">Clear</button></div>
                 @include('mockup._view-parts', ['part' => 'groups', 'where' => 'tb'] + $parts)
             </div>
         </div>
@@ -150,17 +153,11 @@
 <div x-show="type === 'list'" class="min-h-0 flex-1 overflow-auto pb-24">
     <div class="px-6" :style="'min-width: calc(3rem + 16rem + 2.75rem + ' + (visibleCols.map((c) => c.w).join(' + ') || '0rem') + ')'">
         <div class="sticky top-0 z-10 grid h-9 items-center border-b border-line bg-bg text-[12px] text-fg-3" :style="gridStyle" role="row">
-            <div class="pl-1.5" role="columnheader">Name</div>
-            <template x-for="c in visibleCols" :key="c.key">
-                <div class="flex h-full min-w-0 items-center border-l border-line px-2" role="columnheader">
-                    <template x-if="c.field">
-                        <button type="button" class="-mx-1 flex h-7 min-w-0 items-center gap-1.5 rounded px-1 hover:bg-hover hover:text-fg-2" @click="openField(c.field)" :title="'Edit the ' + c.label + ' field'">
-                            <span class="truncate" x-text="c.label"></span><x-icon name="lock" :size="11" class="shrink-0" x-show="mode === 'my'" />
-                        </button>
-                    </template>
-                    <template x-if="!c.field"><span class="truncate" x-text="c.label"></span></template>
-                </div>
-            </template>
+            <div class="pl-1.5" role="columnheader" :aria-sort="{ asc: 'ascending', desc: 'descending' }[sortDir('alpha')] || null">
+                <button type="button" class="-mx-1 flex h-7 items-center gap-1 rounded px-1 hover:bg-hover hover:text-fg-2" @click="cycleSort('alpha')" title="Sort by name">Name
+                    <span x-show="sortDir('alpha') === 'asc'" class="text-accent-text"><x-icon name="arrow-up" :size="12" /></span><span x-show="sortDir('alpha') === 'desc'" x-cloak class="text-accent-text"><x-icon name="arrow-down" :size="12" /></span></button>
+            </div>
+            <template x-for="c in visibleCols" :key="c.key">@include('mockup._col-head', $parts)</template>
             <div class="relative flex h-full items-center justify-center border-l border-line" @click.outside="menu === 'addField' && (menu = null)" @keydown.escape.stop="menu = null">
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggleMenu('addField')" :aria-expanded="menu === 'addField'" aria-haspopup="menu" aria-label="Add a field" title="Add a field"><x-icon name="plus" :size="15" /></button>
                 <div x-cloak x-show="menu === 'addField'" class="{{ $pop }} w-72 p-1">@include('mockup._view-parts', ['part' => 'addField'] + $parts)</div>
@@ -203,11 +200,22 @@
                 </div>
 
                 <div x-show="!collapsed.includes(g.key) || groupKey === 'none'">
-                    <template x-for="t in g.tasks" :key="t.id">
+                    {{-- Subgroup (plan 7): a smaller heading inside the group; dropping a task here sets both fields --}}
+                    <template x-for="sg in (g.subs || [null])" :key="sg ? sg.key : '_'">
+                    <div @dragover.prevent="sg && subField && (over = g.key)" @drop.prevent.stop="sg ? move(g.key, sg.key) : move(g.key)">
+                    <div x-show="sg" class="flex h-9 items-center gap-1 border-b border-line pl-5">
+                        <button type="button" class="grid size-5 place-items-center rounded hover:bg-hover" @click="toggle('collapsed', g.key + '/' + (sg && sg.key))" :aria-expanded="!collapsed.includes(g.key + '/' + (sg && sg.key))" :aria-label="'Toggle ' + (sg && sg.label)">
+                            <x-icon name="chevron-down" :size="13" class="text-fg-3 transition-transform" x-bind:class="collapsed.includes(g.key + '/' + (sg && sg.key)) ? '-rotate-90' : ''" />
+                        </button>
+                        <span x-show="sg && sg.color" class="dot-route ml-1" :data-route="sg && sg.color"></span>
+                        <h3 class="ml-1 text-[13px] font-semibold text-fg-2" x-text="sg && sg.label"></h3>
+                        <span class="ml-1.5 text-[12px] text-fg-3 num" x-text="sg && sg.tasks.length"></span>
+                    </div>
+                    <template x-for="t in (sg ? (collapsed.includes(g.key + '/' + sg.key) ? [] : sg.tasks) : g.tasks)" :key="t.id">
                         <div>
                             {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR42) --}}
                             <div class="group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
-                                 @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropRow(t, g)"
+                                 @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropRow(t, g, sg)"
                                  :class="[drag === t.id && 'opacity-50', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @click="if (!$event.target.closest('[data-edit], button, input, select, textarea, a')) panel = t.id">
                                 {{-- Name: the arrow opens the subtasks, the circle completes the task, the text renames it, the icon (or the empty space) opens the details --}}
                                 <div class="-ml-4 flex min-w-0 items-center gap-1.5 pr-2">
@@ -215,8 +223,8 @@
                                         <x-slot:trigger>
                                             <button type="button" data-grip x-bind:data-grip="t.id" class="grid h-6 w-4 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/row:opacity-100 active:cursor-grabbing" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder ' + t.title" title="Drag to reorder, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
                                         </x-slot:trigger>
-                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(t, g, -1); close()"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button>
-                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(t, g, 1); close()"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button>
+                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(t, sg || g, -1); close()"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button>
+                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(t, sg || g, 1); close()"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button>
                                     </x-popover>
                                     <span x-show="!canOrder" class="w-4 shrink-0"></span>
                                     <span class="grid w-5 shrink-0 place-items-center">
@@ -356,6 +364,8 @@
                                 </div>
                             </template>
                         </div>
+                    </template>
+                    </div>
                     </template>
 
                     <template x-if="groupField">
@@ -545,16 +555,7 @@
     <div x-show="layout === 'list'" class="sticky top-0 z-10 -mx-6 bg-bg px-6" :style="{ minWidth: 'calc(3rem + 16rem + 2.75rem + ' + (visibleCols.map((c) => c.w).join(' + ') || '0rem') + ')' }">
         <div class="grid h-9 items-center border-b border-line text-[12px] text-fg-3" :style="gridStyle" role="row">
             <div class="pl-1.5" role="columnheader">File name</div>
-            <template x-for="c in visibleCols" :key="c.key">
-                <div class="flex h-full min-w-0 items-center border-l border-line px-2" role="columnheader">
-                    <template x-if="c.field">
-                        <button type="button" class="-mx-1 flex h-7 min-w-0 items-center gap-1.5 rounded px-1 hover:bg-hover hover:text-fg-2" @click="openField(c.field)" :title="'Edit the ' + c.label + ' field'">
-                            <span class="truncate" x-text="c.label"></span><x-icon name="lock" :size="11" class="shrink-0" x-show="mode === 'my'" />
-                        </button>
-                    </template>
-                    <template x-if="!c.field"><span class="truncate" x-text="c.label"></span></template>
-                </div>
-            </template>
+            <template x-for="c in visibleCols" :key="c.key">@include('mockup._col-head', $parts)</template>
             <div class="relative flex h-full items-center justify-center border-l border-line" @click.outside="menu === 'addField' && (menu = null)" @keydown.escape.stop="menu = null">
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggleMenu('addField')" :aria-expanded="menu === 'addField'" aria-haspopup="menu" aria-label="Add a field" title="Add a field"><x-icon name="plus" :size="15" /></button>
                 <div x-cloak x-show="menu === 'addField'" class="{{ $pop }} w-72 p-1">@include('mockup._view-parts', ['part' => 'addField'] + $parts)</div>
@@ -798,7 +799,7 @@
             <div class="mt-5 flex flex-col border-t border-line pt-3">
                 <button type="button" x-show="type === 'list' || type === 'documents'" class="{{ $optRow }}" @click="opts = 'columns'"><x-icon name="columns-3" :size="17" class="text-fg-3" />Show/hide columns<span class="ml-auto text-[13px] text-fg-3" x-text="hiddenCount + ' hidden'"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
                 <button type="button" class="{{ $optRow }}" @click="opts = 'filters'"><x-icon name="filter" :size="17" class="text-fg-3" />Filters<span class="ml-auto text-[13px] text-fg-3" x-text="activeFilters || ''"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
-                <button type="button" x-show="type !== 'calendar'" class="{{ $optRow }}" @click="opts = 'sorts'"><x-icon name="arrow-up-down" :size="17" class="text-fg-3" />Sorts<span class="ml-auto text-[13px] text-fg-3" x-text="sortSet ? sorts[sortKey] : ''"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
+                <button type="button" x-show="type !== 'calendar'" class="{{ $optRow }}" @click="opts = 'sorts'"><x-icon name="arrow-up-down" :size="17" class="text-fg-3" />Sorts<span class="ml-auto text-[13px] text-fg-3" x-text="!sortSet ? '' : type === 'documents' ? sorts[sortKey] : sortRules.length + (sortRules.length === 1 ? ' sort' : ' sorts')"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
                 <button type="button" x-show="type !== 'calendar'" class="{{ $optRow }}" @click="opts = 'groups'"><x-icon name="layers" :size="17" class="text-fg-3" />Groups<span class="ml-auto text-[13px] text-fg-3" x-text="groupOptions[groupKey]"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
                 {{-- Only when some task has subtasks, like Asana --}}
                 <label x-show="type === 'list' && hasSubtasks" class="{{ $optRow }} cursor-pointer"><x-icon name="list-checks" :size="17" class="text-fg-3" />Subtasks
@@ -841,7 +842,7 @@
         </div>
 
         <div x-show="opts === 'filters'">@include('mockup._view-parts', ['part' => 'filters', 'where' => 'op'] + $parts)</div>
-        <div x-show="opts === 'sorts'" class="-mx-2">@include('mockup._view-parts', ['part' => 'sorts', 'where' => 'op'] + $parts)</div>
+        <div x-show="opts === 'sorts'" :class="type === 'documents' && '-mx-2'">@include('mockup._view-parts', ['part' => 'sorts', 'where' => 'op'] + $parts)</div>
         <div x-show="opts === 'groups'">@include('mockup._view-parts', ['part' => 'groups', 'where' => 'op'] + $parts)</div>
     </div>
 

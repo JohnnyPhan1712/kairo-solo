@@ -45,18 +45,55 @@
 @endif
 
 @if ($part === 'sorts')
-    <ul role="listbox" aria-label="Sort by">
-        <template x-for="(label, k) in sorts" :key="k">
-            <li><button type="button" role="option" :aria-selected="sortKey === k" class="{{ $item }}" :class="sortKey === k && 'font-semibold'" @click="cfg.sort = k; menu = null"><span x-text="label"></span><span class="ml-auto text-accent" x-show="sortKey === k"><x-icon name="check" :size="14" /></span></button></li>
-        </template>
-    </ul>
+    {{-- Documents: one of three. Tasks (plan 6): rules in order of priority, drag :: to reorder; none = Custom order. --}}
+    <template x-if="type === 'documents'">
+        <ul role="listbox" aria-label="Sort by">
+            <template x-for="[k, label] in sortList" :key="k">
+                <li><button type="button" role="option" :aria-selected="sortKey === k" class="{{ $item }}" :class="sortKey === k && 'font-semibold'" @click="setSort(k === 'new' ? [] : [{ key: k, dir: 'asc' }]); menu = null"><span x-text="label"></span><span class="ml-auto text-accent" x-show="sortKey === k"><x-icon name="check" :size="14" /></span></button></li>
+            </template>
+        </ul>
+    </template>
+    <template x-if="type !== 'documents'">
+        <div role="group" aria-label="Sorts">
+            <div class="flex items-center">
+                <h2 x-show="{{ $up ? 'false' : 'true' }}" class="text-[15px] font-semibold">Sorts</h2>
+                <button type="button" class="btn btn-quiet btn-sm ml-auto" :disabled="!sortRules.length" @click="setSort([])">Clear</button>
+            </div>
+            <p x-show="!sortRules.length" class="mt-1 text-[12px] text-fg-3">Custom order: drag tasks to put them in your own order.</p>
+            <ul class="mt-2 flex flex-col gap-1.5">
+                <template x-for="(r, i) in sortRules" :key="r.key">
+                    <li class="flex items-center gap-1.5" draggable="true" @dragstart="sortDrag = i" @dragend="sortDrag = null" @dragover.prevent @drop.prevent="dropSort(i)" :class="sortDrag === i && 'opacity-50'">
+                        <span class="grid h-8 w-4 shrink-0 cursor-grab place-items-center text-fg-3" title="Drag to change the priority"><x-icon name="grip-vertical" :size="14" /></span>
+                        <select class="input h-8 min-w-0 flex-1" :aria-label="'Sort ' + (i + 1) + ': field'" @change="changeSort(i, { key: $event.target.value })">
+                            <template x-for="[k, label] in sortChoices(r)" :key="k"><option :value="k" x-text="label" :selected="r.key === k"></option></template>
+                        </select>
+                        <select class="input h-8 w-32 shrink-0" :aria-label="'Sort ' + (i + 1) + ': direction'" @change="changeSort(i, { dir: $event.target.value })">
+                            <option value="asc" :selected="r.dir !== 'desc'">Ascending</option><option value="desc" :selected="r.dir === 'desc'">Descending</option>
+                        </select>
+                        <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="setSort(sortRules.filter((x) => x.key !== r.key))" :aria-label="'Remove the sort by ' + sorts[r.key]" title="Remove"><x-icon name="x" :size="14" /></button>
+                    </li>
+                </template>
+            </ul>
+            <button type="button" class="btn btn-quiet btn-sm mt-2 -ml-2" :disabled="!sortChoices({}).length" @click="addSort()"><x-icon name="plus" :size="14" />Add sort</button>
+        </div>
+    </template>
 @endif
 
 @if ($part === 'groups')
-    <label class="block text-[12px] font-semibold text-fg-3" for="group-{{ $where }}">Group by</label>
-    <select id="group-{{ $where }}" class="input mt-1.5" @change="cfg.group = $event.target.value">
-        <template x-for="(label, k) in groupOptions" :key="k"><option :value="k" x-text="label" :selected="groupKey === k"></option></template>
-    </select>
+    {{-- Group, then (List) a subgroup inside each group (plan 7); each in its own order --}}
+    @foreach (['' => 'group', 'sub' => 'subgroup'] as $pre => $k)
+        <div class="flex items-center gap-1.5 {{ $pre ? 'mt-2' : '' }}" @if ($pre) x-show="subKey" x-cloak @endif>
+            <label class="sr-only" for="{{ $k }}-{{ $where }}">{{ $pre ? 'Subgroup by' : 'Group by' }}</label>
+            <select id="{{ $k }}-{{ $where }}" class="input h-8 min-w-0 flex-1" @change="cfg.{{ $k }} = $event.target.value; {{ $pre ? '' : "cfg.subgroup === cfg.group && (cfg.subgroup = '')" }}">
+                <template x-for="[k, label] in {{ $pre ? 'subgroupList' : 'groupList' }}" :key="k"><option :value="k" x-text="label" :selected="{{ $pre ? 'subKey' : 'groupKey' }} === k"></option></template>
+            </select>
+            <select class="input h-8 w-36 shrink-0" aria-label="{{ $pre ? 'Order of the subgroups' : 'Order of the groups' }}" @change="cfg.{{ $k }}Dir = $event.target.value" x-show="type !== 'documents'">
+                @foreach (['custom' => 'Custom order', 'asc' => 'Ascending', 'desc' => 'Descending'] as $v => $l)<option value="{{ $v }}" :selected="(cfg.{{ $k }}Dir || 'custom') === '{{ $v }}'">{{ $l }}</option>@endforeach
+            </select>
+            <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="clearGroup({{ $pre ? 'true' : 'false' }})" aria-label="{{ $pre ? 'Remove the subgroup' : 'Remove the group' }}" title="Remove"><x-icon name="x" :size="14" /></button>
+        </div>
+    @endforeach
+    <button type="button" x-show="!subKey && subgroupList.length" class="btn btn-quiet btn-sm mt-2 -ml-2" @click="cfg.subgroup = subgroupList[0][0]"><x-icon name="plus" :size="14" />Add subgroup</button>
     <p class="mt-2 text-[12px] text-fg-3" x-show="forTasks && !bySection"
        x-text="groupField ? 'Drag a task to another group to change its ' + groupField.name + '. Sections can be added when grouped by Sections.' : 'Group by Sections or a single-select field to drag tasks between groups.'"></p>
 @endif

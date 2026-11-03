@@ -65,4 +65,23 @@ class MyTasksTest extends TestCase
         $this->assertStringContainsString('Resize task details', $html);
         $this->assertStringContainsString('<textarea rows="1"', $html); // tiêu đề tự xuống dòng
     }
+
+    /** Mục 3, 6, 7: cột (thứ tự, ẩn hiện, độ rộng), sort nhiều cấp và nhóm 2 tầng lưu trong config của tab, tải lại vẫn nguyên. */
+    public function test_view_config_keeps_columns_sorts_and_subgroups(): void
+    {
+        $owner = User::factory()->create();
+        $project = app(ProjectService::class)->create($owner, 'Team');
+        $config = [
+            'columns' => [['key' => 'due', 'show' => true, 'w' => 180], ['key' => 'assignee', 'show' => false, 'w' => 60]],
+            'sort' => [['key' => 'due', 'dir' => 'desc'], ['key' => 'alpha', 'dir' => 'asc']],
+            'group' => 'section', 'groupDir' => 'desc', 'subgroup' => 'assignee', 'subgroupDir' => 'asc',
+        ];
+        $tabs = [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => $config]];
+
+        $this->actingAs($owner)->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs])->assertNoContent();
+
+        $saved = app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]['tabs'][0]['config'];
+        $this->assertEquals($config, $saved);
+    }
 }
+

@@ -107,9 +107,11 @@ const DOC_COLUMNS = {
 };
 const KIND_NAMES = { image: 'Image', pdf: 'PDF', file: 'File', link: 'Link', page: 'Page' };
 
-// One tab = one row of `views` (D12). config (plan 2.2): quick filters, field filters (key -> chosen values), sort,
-// group, columns (null = the defaults until someone changes them) and whether subtasks start open.
-const newConfig = () => ({ quick: [], filters: {}, sort: 'custom', group: 'section', columns: null, subtasks: 'collapsed' });
+// One tab = one row of `views` (D12). config (plan 2.2): quick filters, field filters (key -> chosen values), sort rules
+// ([{ key, dir }], [] = Custom order), group and subgroup ('' = none) with their order (groupDir, subgroupDir: custom,
+// asc, desc; missing = custom), columns ([{ key, show, w }], null = the defaults until someone changes them; w in px) and
+// whether subtasks start open.
+const newConfig = () => ({ quick: [], filters: {}, sort: [], group: 'section', subgroup: '', columns: null, subtasks: 'collapsed' });
 const newView = (type, name) => ({ id: 'v' + Math.random().toString(36).slice(2, 8), type, name: name || VIEW_TYPES[type].label, icon: VIEW_TYPES[type].icon, config: newConfig() });
 // A Page tab keeps the whole config too: the hidden toolbar still reads it.
 const pageView = (page) => ({ ...newView('page'), config: { ...newConfig(), page } });
@@ -993,6 +995,9 @@ export default function register(Alpine) {
             drag: null,
             over: null,
             colDrag: null,
+            colOver: null, // { key, after }: where a dragged column heading would land
+            colSizing: false, // a heading's edge is being dragged
+            sortDrag: null, // index of the Sorts row being dragged
             calAt: iso(new Date(window.taskState ? window.taskState.now : Date.now())), // a day inside the week or month the Calendar shows
             tray: false, // the "No date" tray of the Calendar and the Timeline
             grab: null, // the day a Calendar task was picked up by
@@ -1271,67 +1276,148 @@ export default function register(Alpine) {
                 });
             },
 
-            // ---- sort: the built-in columns, then fields (by option order for a single-select). The first one is the default.
+            // ---- sort (plan 6): rules { key, dir }, the first decides and the next ones break ties; none = Custom order
+            // (the drag order). The built-in columns, then fields (by option order for a single-select). Documents keeps one
+            // choice of its own three (its first is the default).
+            // [key, label] in menu order (see groupList)
+            get sortList() {
+                if (this.type === 'documents') return [['new', 'Newest first'], ['old', 'Oldest first'], ['name', 'Name']];
+                const built = [['start', 'Start date'], ['due', 'Due date'], ['alpha', 'Alphabetical'], this.mode === 'my' ? ['project', 'Project'] : ['assignee', 'Assignee'], ['created', 'Created on'], ['modified', 'Last modified on'], ['completed', 'Completed on']];
+                return [...built, ...[this.pointsField, ...this.customFields].filter((f) => f && f.type !== 'multi_select').map((f) => [f.id, f.name])];
+            },
             get sorts() {
-                if (this.type === 'documents') return { new: 'Newest first', old: 'Oldest first', name: 'Name' };
-                const s = { custom: 'Custom order', due: 'Due date', alpha: 'Alphabetical', ...(this.mode === 'my' ? { project: 'Project' } : { assignee: 'Assignee' }), created: 'Created on', modified: 'Last modified on', completed: 'Completed on' };
-                [this.pointsField, ...this.customFields].filter((f) => f && f.type !== 'multi_select').forEach((f) => (s[f.id] = f.name));
-                return s;
+                return Object.fromEntries(this.sortList);
+            },
+            // A tab saved before multi-level sort holds one key ('custom' = none).
+            get sortRules() {
+                const v = this.cfg.sort;
+                const list = Array.isArray(v) ? v : v && v !== 'custom' ? [{ key: v, dir: 'asc' }] : [];
+                return list.filter((r) => this.sorts[r.key]);
+            },
+            setSort(list) {
+                this.cfg.sort = list.map(({ key, dir }) => ({ key, dir }));
             },
             get sortKey() {
-                return this.sorts[this.cfg.sort] ? this.cfg.sort : Object.keys(this.sorts)[0];
+                return (this.sortRules[0] || {}).key || (this.type === 'documents' ? 'new' : 'custom');
             },
             // Sorted some other way than the default: the toolbar says so.
             get sortSet() {
-                return this.sortKey !== Object.keys(this.sorts)[0];
+                return this.type === 'documents' ? this.sortKey !== 'new' : this.sortRules.length > 0;
             },
+            // The sort a column heading stands for (Name is Alphabetical), or null.
+            colSort(c) {
+                if (this.type === 'documents') return null;
+                const k = { name: 'alpha', visibility: 'project' }[c.key] || c.key;
+                return this.sorts[k] ? k : null;
+            },
+            sortDir(k) {
+                return (this.sortRules.find((r) => r.key === k) || {}).dir || '';
+            },
+            // A click on a heading (plan 3.2): ascending (it becomes the only sort), descending, then off.
+            cycleSort(k) {
+                const d = this.sortDir(k);
+                if (!d) this.setSort([{ key: k, dir: 'asc' }]);
+                else if (d === 'asc') this.setSort(this.sortRules.map((r) => (r.key === k ? { ...r, dir: 'desc' } : r)));
+                else this.setSort(this.sortRules.filter((r) => r.key !== k));
+            },
+            // Sorts popover: + Add sort takes the first field not used yet; a row's field can be any field not used by another.
+            sortChoices(r) {
+                return this.sortList.filter(([k]) => k === r.key || !this.sortRules.some((x) => x.key === k));
+            },
+            addSort() {
+                const k = this.sortChoices({}).map(([k]) => k)[0];
+                if (k) this.setSort([...this.sortRules, { key: k, dir: 'asc' }]);
+            },
+            changeSort(i, patch) {
+                this.setSort(this.sortRules.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+            },
+            dropSort(i) {
+                const list = [...this.sortRules];
+                const from = this.sortDrag;
+                this.sortDrag = null;
+                if (from === null || from === i) return;
+                list.splice(i, 0, list.splice(from, 1)[0]);
+                this.setSort(list);
+            },
+            // Empty values go last whichever way; ties keep the custom order.
             sorted(list) {
-                const f = this.st.field(this.sortKey);
-                const last = '￿'; // empty values sort last
-                const key =
-                    {
-                        due: (t) => {
-                            const d = this.st.dueDate(t.due);
-                            return d ? +d : Infinity;
-                        },
+                const st = this.st;
+                const get = (k) => {
+                    const f = st.field(k);
+                    const by = {
+                        start: (t) => t.start || null,
+                        due: (t) => (t.due ? +st.dueDate(t.due) : null),
                         alpha: (t) => t.title.toLowerCase(),
-                        project: (t) => (t.project ? this.st.pname(t.project).toLowerCase() : '~'),
-                        assignee: (t) => (t.assignee || '~').toLowerCase(),
+                        project: (t) => (t.project ? st.pname(t.project).toLowerCase() : null),
+                        assignee: (t) => (t.assignee ? t.assignee.toLowerCase() : null),
                         created: (t) => t.createdAt,
                         modified: (t) => t.updatedAt,
-                        completed: (t) => t.completedAt || last,
-                        custom: (t) => (this.mode === 'my' ? t.myPos : t.pos),
-                    }[this.sortKey] ||
-                    (f &&
-                        ((t) => {
-                            const v = t.values[f.id];
-                            if (f.type === 'single_select') return f.options.findIndex((o) => o.id === v) + 1 || Infinity;
-                            if (f.type === 'number') return v === '' || v == null ? Infinity : +v;
-                            return v ? String(v).toLowerCase() : last;
-                        }));
-                return key ? [...list].sort((a, b) => (key(a) > key(b)) - (key(a) < key(b))) : list;
+                        completed: (t) => t.completedAt || null,
+                    }[k];
+                    if (by || !f) return by;
+                    return (t) => {
+                        const v = t.values[f.id];
+                        if (f.type === 'single_select') return f.options.findIndex((o) => o.id === v) + 1 || null;
+                        if (f.type === 'number') return v === '' || v == null ? null : +v;
+                        return v ? String(v).toLowerCase() : null;
+                    };
+                };
+                const rules = this.sortRules.map((r) => ({ get: get(r.key), d: r.dir === 'desc' ? -1 : 1 })).filter((r) => r.get);
+                const pos = (t) => (this.mode === 'my' ? t.myPos : t.pos);
+                return [...list].sort((a, b) => {
+                    for (const r of rules) {
+                        const [x, y] = [r.get(a), r.get(b)];
+                        if (x === y) continue;
+                        if (x === null) return 1;
+                        if (y === null) return -1;
+                        return (x < y ? -1 : 1) * r.d;
+                    }
+                    return pos(a) - pos(b);
+                });
             },
 
             // ---- group: Sections or another single-select field (Board only groups by these), due date, project or assignee.
             // Files: the source or a field; Pages: a field. The first one is the default.
+            // [key, label] in menu order: field ids are numbers, which an object would list first.
+            get groupList() {
+                const fields = this.customFields.filter((f) => f.type === 'single_select').map((f) => [f.id, f.name]);
+                if (this.type === 'documents') return [['none', 'None'], ['kind', 'File type'], ['source', 'File source'], ...fields];
+                if (this.type === 'board') return [['section', 'Sections'], ...fields];
+                const built = this.mode === 'my' ? [['due', 'Due date'], ['project', 'Project']] : [['assignee', 'Assignee'], ['due', 'Due date']];
+                return [['section', 'Sections'], ...built, ...fields, ['none', 'None']];
+            },
             get groupOptions() {
-                const fields = Object.fromEntries(this.customFields.filter((f) => f.type === 'single_select').map((f) => [f.id, f.name]));
-                if (this.type === 'documents') return { none: 'None', kind: 'File type', source: 'File source', ...fields };
-                if (this.type === 'board') return { section: 'Sections', ...fields };
-                return this.mode === 'my' ? { section: 'Sections', due: 'Due date', project: 'Project', ...fields, none: 'None' } : { section: 'Sections', assignee: 'Assignee', due: 'Due date', ...fields, none: 'None' };
+                return Object.fromEntries(this.groupList);
             },
             get groupKey() {
-                return this.groupOptions[this.cfg.group] ? this.cfg.group : Object.keys(this.groupOptions)[0];
+                return this.groupOptions[this.cfg.group] ? this.cfg.group : this.groupList[0][0];
             },
             get groupSet() {
-                return this.groupKey !== Object.keys(this.groupOptions)[0];
+                return this.groupKey !== this.groupList[0][0] || !!this.subKey;
             },
             get bySection() {
                 return this.groupKey === 'section';
             },
-            // The single-select field the tasks are grouped by (Sections is one): dragging or adding a task sets it.
+            // Subgroup (plan 7, List only): any other way of grouping, inside each group.
+            get subgroupList() {
+                if (this.type !== 'list' || this.groupKey === 'none') return [];
+                return this.groupList.filter(([k]) => k !== 'none' && k !== this.groupKey);
+            },
+            get subgroupOptions() {
+                return Object.fromEntries(this.subgroupList);
+            },
+            get subKey() {
+                return this.subgroupOptions[this.cfg.subgroup] ? this.cfg.subgroup : '';
+            },
+            // The single-select field a key groups by (Sections is one): dragging or adding a task sets it.
+            fieldOf(key) {
+                return key === 'section' ? this.sectionField : this.st.field(key) || null;
+            },
             get groupField() {
-                return this.bySection ? this.sectionField : this.st.field(this.groupKey) || null;
+                return this.fieldOf(this.groupKey);
+            },
+            get subField() {
+                return this.subKey ? this.fieldOf(this.subKey) : null;
             },
             bucket(t) {
                 const d = this.st.dueDate(t.due);
@@ -1341,30 +1427,37 @@ export default function register(Alpine) {
                 if (d < new Date(mon.getTime() + 7 * DAY)) return d.toDateString() === this.st.now.toDateString() ? 'today' : 'week';
                 return d < new Date(mon.getTime() + 14 * DAY) ? 'nextweek' : 'later';
             },
-            get groups() {
-                const all = this.tasks.filter((t) => this.match(t));
-                const make = (defs, of) => defs.map(([key, label, color]) => ({ key, label, color, tasks: this.sorted(all.filter((t) => of(t) === key)) }));
-                const f = this.groupField;
-                if (f) {
-                    // Every option is a group, even an empty one (something can be dragged into it), plus "No <field>".
-                    const defs = f.options.map((o) => [o.id, o.name, o.color]);
-                    return make(f.system ? defs : [...defs, ['_none', 'No ' + f.name]], (t) => (f.options.some((o) => o.id === t.values[f.id]) ? t.values[f.id] : '_none'));
-                }
+            // The groups of one kind over tasks already sorted: every option of a field (even an empty one, something can be
+            // dragged into it) plus "No <field>", else only the groups that have tasks. dir: custom (their own order), asc, desc.
+            bucketsOf(key, all, dir) {
+                const make = (defs, of) => defs.map(([key, label, color]) => ({ key, label, color, tasks: all.filter((t) => of(t) === key) }));
+                const f = this.fieldOf(key);
                 let g;
-                switch (this.groupKey) {
-                    case 'due':
-                        g = make([['overdue', 'Overdue'], ['today', 'Today'], ['week', 'This week'], ['nextweek', 'Next week'], ['later', 'Later'], ['none', 'No due date']], (t) => this.bucket(t));
-                        break;
-                    case 'project':
-                        g = make([...this.st.projects.map((p) => [p.code, p.name]), ['_me', 'Only me']], (t) => t.project || '_me');
-                        break;
-                    case 'assignee':
-                        g = make([...this.st.members(this.code).map((n) => [n, n]), ['_none', 'Unassigned']], (t) => t.assignee || '_none');
-                        break;
-                    default:
-                        return [{ key: 'all', label: 'All tasks', tasks: this.sorted(all) }];
-                }
-                return g.filter((x) => x.tasks.length);
+                if (f) {
+                    const defs = f.options.map((o) => [o.id, o.name, o.color]);
+                    g = make(f.system ? defs : [...defs, ['_none', 'No ' + f.name]], (t) => (f.options.some((o) => o.id === t.values[f.id]) ? t.values[f.id] : '_none'));
+                } else if (key === 'due') g = make([['overdue', 'Overdue'], ['today', 'Today'], ['week', 'This week'], ['nextweek', 'Next week'], ['later', 'Later'], ['none', 'No due date']], (t) => this.bucket(t));
+                else if (key === 'project') g = make([...this.st.projects.map((p) => [p.code, p.name]), ['_me', 'Only me']], (t) => t.project || '_me');
+                else if (key === 'assignee') g = make([...this.st.members(this.code).map((n) => [n, n]), ['_none', 'Unassigned']], (t) => t.assignee || '_none');
+                else return [{ key: 'all', label: 'All tasks', tasks: all }];
+                if (!f) g = g.filter((x) => x.tasks.length);
+                return dir === 'asc' || dir === 'desc' ? [...g].sort((a, b) => a.label.localeCompare(b.label) * (dir === 'desc' ? -1 : 1)) : g;
+            },
+            // With a subgroup a group also has `subs` (only the ones with tasks); its tasks are theirs, in that order.
+            get groups() {
+                const all = this.sorted(this.tasks.filter((t) => this.match(t)));
+                const groups = this.bucketsOf(this.groupKey, all, this.cfg.groupDir);
+                if (!this.subKey) return groups;
+                return groups.map((g) => {
+                    const subs = this.bucketsOf(this.subKey, g.tasks, this.cfg.subgroupDir).filter((x) => x.tasks.length);
+                    return { ...g, subs, tasks: subs.flatMap((x) => x.tasks) };
+                });
+            },
+            // Groups popover: the ✕ of a row (the group falls back to None, or the default where there is no None).
+            clearGroup(sub) {
+                if (sub) return (this.cfg.subgroup = '');
+                this.cfg.group = 'none' in this.groupOptions ? 'none' : this.groupList[0][0];
+                this.cfg.subgroup = '';
             },
             get total() {
                 return this.groups.reduce((n, g) => n + g.tasks.length, 0);
@@ -1390,7 +1483,8 @@ export default function register(Alpine) {
                 const defs = this.columnDefs;
                 const saved = (this.cfg.columns || []).filter((c) => defs.some((d) => d.key === c.key));
                 const rest = defs.filter((d) => !saved.some((c) => c.key === d.key)).map((d) => ({ key: d.key, show: !!d.on }));
-                return [...saved, ...rest].map((c) => ({ ...defs.find((d) => d.key === c.key), show: c.show }));
+                // px: a width set by dragging the heading's edge (plan 3.4)
+                return [...saved, ...rest].map((c) => ({ ...defs.find((d) => d.key === c.key), show: c.show, ...(c.w ? { w: c.w + 'px', px: c.w } : {}) }));
             },
             get visibleCols() {
                 return this.colList.filter((c) => c.show);
@@ -1440,19 +1534,66 @@ export default function register(Alpine) {
                 return `grid-template-columns: minmax(16rem, 1fr) ${this.visibleCols.map((c) => c.w).join(' ')} 2.75rem`;
             },
             setCols(list) {
-                this.cfg.columns = list.map((c) => ({ key: c.key, show: c.show }));
+                this.cfg.columns = list.map((c) => ({ key: c.key, show: c.show, ...(c.px ? { w: c.px } : {}) }));
             },
             toggleCol(key, show) {
                 this.setCols(this.colList.map((c) => (c.key === key ? { ...c, show: show ?? !c.show } : c)));
             },
-            dropCol(key) {
+            // Drop a column on another one: before it, or after it when `after` (the heading's right half).
+            dropCol(key, after = false) {
                 const list = this.colList;
-                const from = list.findIndex((c) => c.key === this.colDrag);
-                const to = list.findIndex((c) => c.key === key);
-                this.colDrag = null;
-                if (from < 0 || to < 0 || from === to) return;
-                list.splice(to, 0, list.splice(from, 1)[0]);
-                this.setCols(list);
+                const moved = list.find((c) => c.key === this.colDrag);
+                this.colDrag = this.colOver = null;
+                if (!moved || moved.key === key) return;
+                const rest = list.filter((c) => c !== moved);
+                const to = rest.findIndex((c) => c.key === key);
+                if (to < 0) return;
+                rest.splice(to + (after ? 1 : 0), 0, moved);
+                this.setCols(rest);
+            },
+            // Move column (heading menu): one place left or right among the shown columns.
+            shiftCol(key, d) {
+                const shown = this.visibleCols;
+                const i = shown.findIndex((c) => c.key === key);
+                const other = shown[i + d];
+                if (!other) return;
+                this.colDrag = key;
+                this.dropCol(other.key, d > 0);
+            },
+            // Drag the right edge of a heading: at least 60px (plan 3.4).
+            colResize(e, c) {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                const [x0, w0] = [e.clientX, e.currentTarget.parentElement.getBoundingClientRect().width];
+                this.colSizing = true;
+                const move = (ev) => this.setCols(this.colList.map((x) => (x.key === c.key ? { ...x, px: Math.max(60, Math.round(w0 + ev.clientX - x0)) } : x)));
+                const up = () => {
+                    removeEventListener('pointermove', move);
+                    removeEventListener('pointerup', up);
+                    document.body.style.cursor = '';
+                    setTimeout(() => (this.colSizing = false)); // the click that ends the drag does not sort
+                };
+                document.body.style.cursor = 'col-resize';
+                addEventListener('pointermove', move);
+                addEventListener('pointerup', up);
+            },
+            // Heading menu (plan 3.3): a quick filter on this column, or group by it.
+            colFilter(c) {
+                const k = c.key === 'visibility' ? 'project' : c.key;
+                return this.filterDefs.some((d) => d.key === k) ? k : null;
+            },
+            colGroup(c) {
+                const k = c.field && c.field.system === 'section' ? 'section' : c.key === 'visibility' ? 'project' : c.key;
+                return this.groupOptions[k] ? k : null;
+            },
+            filterBy(k) {
+                if (!(k in this.cfg.filters)) this.addFilter(k);
+                this.menu = 'filter';
+            },
+            // Delete field from the heading menu: the field dialog, already asking (Undo is in its toast)
+            askDeleteField(f) {
+                this.openField(f);
+                this.askDelete = true;
             },
 
             // ---- subtasks in the List (plan 2.3): the view says collapsed or expanded, the arrow on a row flips it for now
@@ -1585,10 +1726,12 @@ export default function register(Alpine) {
                 this.editing = null;
                 this.draft = '';
             },
-            move(to) {
+            // Dropped on a group (or a subgroup in it): the task takes its value of each field the list is grouped by.
+            move(to, sub = null) {
                 const t = this.st.get(this.drag);
                 this.drag = this.over = this.rowOver = null;
                 if (t && this.groupField) this.st.setValue(t, this.groupField, to === '_none' ? '' : to);
+                if (t && sub && this.subField) this.st.setValue(t, this.subField, sub === '_none' ? '' : sub);
             },
 
             // ---- custom order (BR42): drag a row or card onto another one, or Move up / Move down from the grip menu.
@@ -1597,7 +1740,7 @@ export default function register(Alpine) {
                 return this.mode === 'my' || this.st.canTalk(this.code);
             },
             orderHint() {
-                this.$dispatch('app-toast', `Sorted by ${this.sorts[this.sortKey]}. Switch to Custom order to reorder.`);
+                this.$dispatch('app-toast', `Sorted by ${this.sorts[this.sortKey]}. Clear the sort to drag tasks into your own order.`);
             },
             // Above or below the middle of the row or card under the pointer
             rowAt(e, t) {
@@ -1611,16 +1754,20 @@ export default function register(Alpine) {
                 const a = rest[i - 1], b = rest[i];
                 t[k] = a && b ? (a[k] + b[k]) / 2 : a ? a[k] + 1 : b ? b[k] - 1 : 0;
             },
-            dropRow(target, g) {
+            // s: the subgroup the target row is in (List with a subgroup)
+            dropRow(target, g, s = null) {
                 const t = this.st.get(this.drag);
                 const after = this.rowOver && this.rowOver.after;
                 this.drag = this.over = this.rowOver = null;
                 if (!t || t.id === target.id) return;
                 const other = !g.tasks.some((x) => x.id === t.id);
+                const otherSub = !!s && !s.tasks.some((x) => x.id === t.id);
                 if (other && this.groupField) this.st.setValue(t, this.groupField, g.key === '_none' ? '' : g.key);
-                if (this.sortKey !== 'custom') return other || this.orderHint();
-                const rest = g.tasks.filter((x) => x.id !== t.id);
-                this.place(t, g.tasks, rest.findIndex((x) => x.id === target.id) + (after ? 1 : 0));
+                if (otherSub && this.subField) this.st.setValue(t, this.subField, s.key === '_none' ? '' : s.key);
+                if (this.sortKey !== 'custom') return other || otherSub || this.orderHint();
+                const list = (s || g).tasks;
+                const rest = list.filter((x) => x.id !== t.id);
+                this.place(t, list, rest.findIndex((x) => x.id === target.id) + (after ? 1 : 0));
             },
             moveBy(t, g, d) {
                 if (this.sortKey !== 'custom') return this.orderHint();
