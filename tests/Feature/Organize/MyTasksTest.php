@@ -130,5 +130,38 @@ class MyTasksTest extends TestCase
 
         $this->assertEquals($before, app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]);
     }
+
+    /** Rà soát: thẻ Board có hai `:class` thì trình duyệt bỏ cái sau, mất vạch báo chỗ thả (BR42). Mỗi thẻ chỉ một thuộc tính. */
+    public function test_rendered_views_have_no_duplicate_attributes(): void
+    {
+        $me = User::factory()->create();
+        $project = app(ProjectService::class)->create($me, 'Team');
+
+        foreach (['/my-tasks', '/projects/'.$project->id] as $url) {
+            $html = $this->actingAs($me)->get($url)->assertOk()->getContent();
+            $dupes = [];
+            $html = preg_replace('#<(script|style)\b.*?</\1>#s', '', $html);
+            preg_match_all('/<[a-zA-Z][\w-]*((?:\s+[^\s=>"\']+(?:="[^"]*"|=\'[^\']*\')?)*)\s*\/?>/', $html, $tags);
+            foreach ($tags[1] as $attrs) {
+                preg_match_all('/\s+([^\s=>"\']+)(?:="[^"]*"|=\'[^\']*\')?/', $attrs, $names);
+                $names = array_map(fn ($n) => preg_replace('/^:/', 'x-bind:', $n), preg_grep('/^[@:a-zA-Z][\w:.@-]*$/', $names[1]));
+                array_push($dupes, ...array_keys(array_filter(array_count_values($names), fn ($n) => $n > 1)));
+            }
+            $this->assertSame([], array_values(array_unique($dupes)), $url);
+        }
+    }
+
+    /** Rà soát: sort phải là các luật { key, dir } (một luật null làm hỏng List của cả dự án); độ rộng cột tối đa 2000px. */
+    public function test_sort_rules_must_have_a_key_and_a_direction(): void
+    {
+        $me = User::factory()->create();
+        $tab = fn (array $config) => ['scope' => 'my', 'tabs' => [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => $config]]];
+
+        $this->actingAs($me)->putJson('/views', $tab(['sort' => [null]]))->assertJsonValidationErrors('tabs.0.config.sort.0.key');
+        $this->putJson('/views', $tab(['sort' => [['key' => 'due', 'dir' => 'up']]]))->assertJsonValidationErrors('tabs.0.config.sort.0.dir');
+        $this->putJson('/views', $tab(['sort' => 'due']))->assertNoContent(); // tab cũ
+        $this->putJson('/views', $tab(['sort' => [['key' => 'due', 'dir' => 'desc', 'x' => 1]]]))->assertNoContent();
+        $this->assertEquals([['key' => 'due', 'dir' => 'desc']], app(MyTasksService::class)->state($me)['views']['my']['tabs'][0]['config']['sort']);
+    }
 }
 

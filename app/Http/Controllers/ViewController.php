@@ -41,7 +41,9 @@ class ViewController extends Controller
             // validated() chỉ trả khóa có luật: mọi khóa trong KEYS phải có một dòng ở đây
             'tabs.*.config.quick' => ['nullable', 'array'],
             'tabs.*.config.filters' => ['nullable', 'array'],
-            'tabs.*.config.sort' => ['nullable'],
+            'tabs.*.config.sort' => ['nullable'], // mảng { key, dir }; tab cũ là chuỗi
+            'tabs.*.config.sort.*.key' => ['required', 'string', 'max:40'],
+            'tabs.*.config.sort.*.dir' => ['required', 'in:asc,desc'],
             'tabs.*.config.group' => ['nullable', 'string', 'max:40'],
             'tabs.*.config.subgroup' => ['nullable', 'string', 'max:40'],
             'tabs.*.config.layout' => ['nullable', 'in:grid,list'],
@@ -50,7 +52,7 @@ class ViewController extends Controller
             'tabs.*.config.subtasks' => ['nullable', 'in:collapsed,expanded'],
             'tabs.*.config.groupDir' => ['nullable', 'in:custom,asc,desc'],
             'tabs.*.config.subgroupDir' => ['nullable', 'in:custom,asc,desc'],
-            'tabs.*.config.columns' => ['nullable', 'array', 'max:60'],
+            'tabs.*.config.columns' => ['nullable', 'array', 'max:300'],
             'tabs.*.config.columns.*.key' => ['required', 'string', 'max:40'],
             'tabs.*.config.columns.*.show' => ['boolean'],
             'tabs.*.config.columns.*.w' => ['nullable', 'integer', 'min:60', 'max:2000'], // mục 3.4: tối thiểu 60px
@@ -59,7 +61,7 @@ class ViewController extends Controller
             'tabs.*.config.board.colorColumns' => ['boolean'],
             'tabs.*.config.board.wrapTaskName' => ['boolean'],
             'tabs.*.config.board.subtasks' => ['nullable', 'in:collapsed,expanded'],
-            'tabs.*.config.board.fields' => ['nullable', 'array', 'max:60'],
+            'tabs.*.config.board.fields' => ['nullable', 'array', 'max:300'],
             'tabs.*.config.board.fields.*.key' => ['required', 'string', 'max:40'],
             'tabs.*.config.board.fields.*.show' => ['boolean'],
             'tabs.*.config.timeline' => ['nullable', 'array'],
@@ -103,7 +105,7 @@ class ViewController extends Controller
         return response()->noContent();
     }
 
-    /** Chỉ giữ các khóa đã định (KEYS, NESTED); cột chỉ giữ key, show, w. */
+    /** Chỉ giữ các khóa đã định (KEYS, NESTED); cột chỉ giữ key, show, w; luật sort chỉ giữ key, dir. */
     private function config(array $config): array
     {
         $config = Arr::only($config, self::KEYS);
@@ -111,6 +113,9 @@ class ViewController extends Controller
             if (is_array($config[$key] ?? null)) {
                 $config[$key] = Arr::only($config[$key], $keys);
             }
+        }
+        if (is_array($config['sort'] ?? null)) {
+            $config['sort'] = array_map(fn ($r) => Arr::only($r, ['key', 'dir']), $config['sort']);
         }
         if (is_array($config['columns'] ?? null)) {
             $config['columns'] = array_map(fn ($c) => Arr::only($c, ['key', 'show', 'w']), $config['columns']);

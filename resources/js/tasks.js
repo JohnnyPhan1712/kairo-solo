@@ -114,6 +114,16 @@ const TL_COLUMNS = [
     { key: 'blockedBy', label: 'Blocked by', icon: 'hourglass', w: 160, on: true },
     { key: 'blocking', label: 'Blocking', icon: 'circle-minus', w: 160 },
 ];
+// Move the item with key `from` next to the one with key `to`: after it when `after`, else before it. Without `after` it
+// lands where `to` was (after it when dragged down, before it when dragged up). Returns a new list.
+export const moveKey = (list, from, to, after) => {
+    const keys = list.map((c) => c.key);
+    const [a, b] = [keys.indexOf(from), keys.indexOf(to)];
+    if (a < 0 || b < 0 || a === b) return list;
+    const rest = list.filter((c) => c.key !== from);
+    rest.splice(rest.findIndex((c) => c.key === to) + ((after ?? a < b) ? 1 : 0), 0, list[a]);
+    return rest;
+};
 // A view's saved { key, show } list over what exists now: the saved order first, then the rest with their default.
 const merged = (defs, saved) => {
     const kept = (saved || []).filter((c) => defs.some((d) => d.key === c.key));
@@ -770,8 +780,9 @@ export default function register(Alpine) {
         fit(w) {
             return Math.round(Math.max(440, Math.min(w, innerWidth / 2)));
         },
+        vw: innerWidth, // so the 50vw limit follows a resized window
         get style() {
-            return this.full ? '' : `width:${this.fit(this.w)}px`;
+            return this.full ? '' : `width:${Math.round(Math.max(440, Math.min(this.w, this.vw / 2)))}px`;
         },
         keep() {
             try {
@@ -789,12 +800,14 @@ export default function register(Alpine) {
             const up = () => {
                 removeEventListener('pointermove', move);
                 removeEventListener('pointerup', up);
+                removeEventListener('pointercancel', up);
                 document.body.style.cursor = '';
                 this.keep();
             };
             document.body.style.cursor = 'col-resize';
             addEventListener('pointermove', move);
             addEventListener('pointerup', up);
+            addEventListener('pointercancel', up);
         },
     }));
 
@@ -823,7 +836,8 @@ export default function register(Alpine) {
             const n = new Date(st.now);
             if (!st.tz) return n;
             try {
-                return new Date(n.toLocaleString('en-US', { timeZone: st.tz }));
+                const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: st.tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(n).map((x) => [x.type, +x.value]));
+                return new Date(p.year, p.month - 1, p.day, p.hour, p.minute);
             } catch {
                 return n;
             }
@@ -1328,7 +1342,7 @@ export default function register(Alpine) {
             get sortRules() {
                 const v = this.cfg.sort;
                 const list = Array.isArray(v) ? v : v && v !== 'custom' ? [{ key: v, dir: 'asc' }] : [];
-                return list.filter((r) => this.sorts[r.key]);
+                return list.filter((r) => r && this.sorts[r.key]);
             },
             setSort(list) {
                 this.cfg.sort = list.map(({ key, dir }) => ({ key, dir }));
@@ -1575,17 +1589,11 @@ export default function register(Alpine) {
             toggleCol(key, show) {
                 this.setCols(this.colList.map((c) => (c.key === key ? { ...c, show: show ?? !c.show } : c)));
             },
-            // Drop a column on another one: before it, or after it when `after` (the heading's right half).
-            dropCol(key, after = false) {
-                const list = this.colList;
-                const moved = list.find((c) => c.key === this.colDrag);
+            // Drop a column on another one: the heading says before or after (its half); the Options list leaves it to moveKey.
+            dropCol(key, after) {
+                const from = this.colDrag;
                 this.colDrag = this.colOver = null;
-                if (!moved || moved.key === key) return;
-                const rest = list.filter((c) => c !== moved);
-                const to = rest.findIndex((c) => c.key === key);
-                if (to < 0) return;
-                rest.splice(to + (after ? 1 : 0), 0, moved);
-                this.setCols(rest);
+                this.setCols(moveKey(this.colList, from, key, after));
             },
             // Move column (heading menu): one place left or right among the shown columns.
             shiftCol(key, d) {
@@ -1602,16 +1610,18 @@ export default function register(Alpine) {
                 e.preventDefault();
                 const [x0, w0] = [e.clientX, e.currentTarget.parentElement.getBoundingClientRect().width];
                 this.colSizing = true;
-                const move = (ev) => this.setCols(this.colList.map((x) => (x.key === c.key ? { ...x, px: Math.max(60, Math.round(w0 + ev.clientX - x0)) } : x)));
+                const move = (ev) => this.setCols(this.colList.map((x) => (x.key === c.key ? { ...x, px: Math.min(2000, Math.max(60, Math.round(w0 + ev.clientX - x0))) } : x)));
                 const up = () => {
                     removeEventListener('pointermove', move);
                     removeEventListener('pointerup', up);
+                    removeEventListener('pointercancel', up);
                     document.body.style.cursor = '';
                     setTimeout(() => (this.colSizing = false)); // the click that ends the drag does not sort
                 };
                 document.body.style.cursor = 'col-resize';
                 addEventListener('pointermove', move);
                 addEventListener('pointerup', up);
+                addEventListener('pointercancel', up);
             },
             // Heading menu (plan 3.3): a quick filter on this column, or group by it.
             colFilter(c) {
@@ -1706,13 +1716,9 @@ export default function register(Alpine) {
                 this.setList(kind, this.listOf(kind).map((c) => (c.key === key ? { ...c, show: !c.show } : c)));
             },
             dropIn(kind, key) {
-                const list = this.listOf(kind);
-                const from = list.findIndex((c) => c.key === this.listDrag);
-                const to = list.findIndex((c) => c.key === key);
+                const from = this.listDrag;
                 this.listDrag = null;
-                if (from < 0 || to < 0 || from === to) return;
-                list.splice(to, 0, list.splice(from, 1)[0]);
-                this.setList(kind, list);
+                this.setList(kind, moveKey(this.listOf(kind), from, key));
             },
 
             // ---- subtasks in the List (plan 2.3): the view says collapsed or expanded, the arrow on a row flips it for now
