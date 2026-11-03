@@ -106,6 +106,21 @@ const DOC_COLUMNS = {
     modified: { label: 'Last modified', icon: 'pencil', w: '8rem', on: true },
 };
 const KIND_NAMES = { image: 'Image', pdf: 'PDF', file: 'File', link: 'Link', page: 'Page' };
+// Columns of the Timeline's table (plan 10), w in px; on: shown in a new view.
+const TL_COLUMNS = [
+    { key: 'assignee', label: 'Assignee', icon: 'user', w: 40, on: true },
+    { key: 'dates', label: 'Dates', icon: 'calendar', w: 128, on: true },
+    { key: 'duration', label: 'Duration', icon: 'clock', w: 80 },
+    { key: 'blockedBy', label: 'Blocked by', icon: 'hourglass', w: 160, on: true },
+    { key: 'blocking', label: 'Blocking', icon: 'circle-minus', w: 160 },
+];
+// A view's saved { key, show } list over what exists now: the saved order first, then the rest with their default.
+const merged = (defs, saved) => {
+    const kept = (saved || []).filter((c) => defs.some((d) => d.key === c.key));
+    const rest = defs.filter((d) => !kept.some((c) => c.key === d.key)).map((d) => ({ key: d.key, show: !!d.on }));
+    return [...kept, ...rest].map((c) => ({ ...defs.find((d) => d.key === c.key), show: !!c.show }));
+};
+const CARD_SIZES = { small: 'gap-1.5 px-2 py-1.5 text-[12px]', medium: 'gap-2 px-2.5 py-2 text-[13px]', large: 'gap-2.5 px-3 py-2.5 text-[13px]' };
 
 // One tab = one row of `views` (D12). config (plan 2.2): quick filters, field filters (key -> chosen values), sort rules
 // ([{ key, dir }], [] = Custom order), group and subgroup ('' = none) with their order (groupDir, subgroupDir: custom,
@@ -1013,6 +1028,7 @@ export default function register(Alpine) {
             colOver: null, // { key, after }: where a dragged column heading would land
             colSizing: false, // a heading's edge is being dragged
             sortDrag: null, // index of the Sorts row being dragged
+            listDrag: null, // key of the Board field or Timeline column being dragged in Options
             calAt: iso(new Date(window.taskState ? window.taskState.now : Date.now())), // a day inside the week or month the Calendar shows
             tray: false, // the "No date" tray of the Calendar and the Timeline
             grab: null, // the day a Calendar task was picked up by
@@ -1031,8 +1047,9 @@ export default function register(Alpine) {
                 // ?view=documents&page=3 opens that page from Documents (a document card links to its page this way)
                 const p = this.pages.find((x) => x.id === +params.get('page'));
                 if (p) this.openPage(p);
-                this.$watch('views', () => saveViews(this.scope, { tabs: this.views, def: this.def }));
-                this.$watch('def', () => saveViews(this.scope, { tabs: this.views, def: this.def }));
+                // A Viewer (or anyone in an archived project) can change a view on screen but never saves it (PUT /views)
+                this.$watch('views', () => this.canSave && saveViews(this.scope, { tabs: this.views, def: this.def }));
+                this.$watch('def', () => this.canSave && saveViews(this.scope, { tabs: this.views, def: this.def }));
                 // The task details and the Options panel take the same place on the right.
                 this.$watch('panel', (id) => id !== null && (this.opts = null));
             },
@@ -1052,6 +1069,10 @@ export default function register(Alpine) {
             },
             get cfg() {
                 return this.drafts[this.activeId] || this.active.config;
+            },
+            // Who can save the tabs: me in My tasks, owners and editors of a project that is not archived.
+            get canSave() {
+                return this.mode === 'my' || this.st.canTalk(this.code);
             },
             // A project view has unsaved changes: show "Save view".
             get dirty() {
@@ -1611,6 +1632,89 @@ export default function register(Alpine) {
                 this.askDelete = true;
             },
 
+            // ---- Board options (plan 9): cfg.board holds only the keys of 9.4
+            get board() {
+                return { cardSize: 'large', colorColumns: true, wrapTaskName: true, subtasks: 'collapsed', fields: [], ...this.cfg.board };
+            },
+            setBoard(patch) {
+                this.cfg.board = { ...this.board, ...patch };
+            },
+            get cardClass() {
+                return CARD_SIZES[this.board.cardSize] || CARD_SIZES.large;
+            },
+            // What a card shows under its name, in order: the built-in ones, then the fields (hidden at first).
+            get cardFieldDefs() {
+                const built = this.mode === 'my' ? [{ key: 'project', label: 'Project', icon: 'folder-kanban', on: true }] : [{ key: 'assignee', label: 'Assignee', icon: 'user', on: true }];
+                const fields = [this.pointsField, ...this.customFields].filter(Boolean).map((f) => ({ key: f.id, label: f.name, icon: FIELD_TYPES[f.type].icon, field: f }));
+                return [{ key: 'due', label: 'Due date', icon: 'calendar', on: true }, ...built, ...fields];
+            },
+            get cardFields() {
+                return merged(this.cardFieldDefs, this.board.fields);
+            },
+            // A field's value on a card: option pills, or the text
+            cardValue(t, f) {
+                const v = t.values[f.id];
+                if (v == null || v === '' || (Array.isArray(v) && !v.length) || (t.milestone && f.system === 'points')) return [];
+                if (f.type.endsWith('select')) return this.st.options(f, [].concat(v)).map((o) => ({ name: o.name, color: o.color }));
+                return [{ name: f.type === 'date' ? this.st.fmtDue(v) : String(v), color: 0 }];
+            },
+            boardSubsOpen(t) {
+                return (this.board.subtasks === 'expanded') !== this.subFlip.includes(t.id);
+            },
+
+            // ---- Timeline options (plan 10): its table's columns, in cfg.timeline
+            get tlCols() {
+                return merged(TL_COLUMNS, (this.cfg.timeline || {}).columns);
+            },
+            get tlShown() {
+                return this.tlCols.filter((c) => c.show);
+            },
+            // Days from the start date (or the due date) to the due date
+            duration(t) {
+                const s = this.st.span(t);
+                if (!s || t.milestone) return '';
+                const n = dayNum(s.to) - dayNum(s.from) + 1;
+                return n + (n === 1 ? ' day' : ' days');
+            },
+
+            // ---- Calendar options (plan 11): color tasks by a field with colors, narrow weekends; in cfg.calendar
+            get calOpts() {
+                return { colorBy: '', narrowWeekends: true, ...this.cfg.calendar };
+            },
+            setCal(patch) {
+                this.cfg.calendar = { ...this.calOpts, ...patch };
+            },
+            get colorFields() {
+                return [['section', this.sectionField.name], ...this.customFields.filter((f) => f.type === 'single_select').map((f) => [f.id, f.name])];
+            },
+            calColor(t) {
+                const f = this.calOpts.colorBy && this.fieldOf(this.calOpts.colorBy);
+                const o = f && f.options.find((x) => x.id === t.values[f.id]);
+                return o ? o.color : null;
+            },
+
+            // Show/hide lists of Options (Board fields, Timeline columns): flip a switch, drag to reorder.
+            listOf(kind) {
+                return kind === 'card' ? this.cardFields : this.tlCols;
+            },
+            setList(kind, list) {
+                const v = list.map(({ key, show }) => ({ key, show }));
+                if (kind === 'card') this.setBoard({ fields: v });
+                else this.cfg.timeline = { ...this.cfg.timeline, columns: v };
+            },
+            flipIn(kind, key) {
+                this.setList(kind, this.listOf(kind).map((c) => (c.key === key ? { ...c, show: !c.show } : c)));
+            },
+            dropIn(kind, key) {
+                const list = this.listOf(kind);
+                const from = list.findIndex((c) => c.key === this.listDrag);
+                const to = list.findIndex((c) => c.key === key);
+                this.listDrag = null;
+                if (from < 0 || to < 0 || from === to) return;
+                list.splice(to, 0, list.splice(from, 1)[0]);
+                this.setList(kind, list);
+            },
+
             // ---- subtasks in the List (plan 2.3): the view says collapsed or expanded, the arrow on a row flips it for now
             get hasSubtasks() {
                 return this.tasks.some((t) => t.subtasks.length);
@@ -1807,9 +1911,9 @@ export default function register(Alpine) {
                     return { iso: iso(d), day: d.getDate(), wd: WEEKDAYS[d.getDay()], today: iso(d) === today, out: this.zoom === 'month' && d.getMonth() !== a.getMonth() };
                 });
             },
-            // Weekends get narrower columns, like Asana.
+            // Weekends get narrower columns, like Asana (Options > Layout options can turn it off).
             get calCols() {
-                return 'grid-template-columns: repeat(5, minmax(8.5rem, 1fr)) repeat(2, minmax(7rem, 0.7fr))';
+                return this.calOpts.narrowWeekends ? 'grid-template-columns: repeat(5, minmax(8.5rem, 1fr)) repeat(2, minmax(7rem, 0.7fr))' : 'grid-template-columns: repeat(7, minmax(8.5rem, 1fr))';
             },
             get calTitle() {
                 const days = this.calDays;
@@ -1907,8 +2011,9 @@ export default function register(Alpine) {
             get tlStart() {
                 return dayNum(iso(mondayOf(this.st.now))) - 56;
             },
+            // The table: the name (272px) and the columns shown; folded, the names only.
             get tlLeft() {
-                return this.tlNarrow ? 260 : 600;
+                return this.tlNarrow ? 260 : 272 + this.tlShown.reduce((w, c) => w + c.w, 0);
             },
             get tlWidth() {
                 return TL_DAYS * this.dayW;
@@ -1956,6 +2061,11 @@ export default function register(Alpine) {
                     for (const t of g.tasks) {
                         rows.push({ key: t.id, kind: 'task', t, g, y }); // g: the group, for reordering (BR42)
                         y += 36;
+                        if (!this.subsOpen(t)) continue; // Options > Subtasks: Expanded, a row and a one-day bar each
+                        for (const s of t.subtasks) {
+                            rows.push({ key: 's' + s.id, kind: 'sub', t, s, g, y });
+                            y += 36;
+                        }
                     }
                     if (!this.groupField) continue;
                     rows.push({ key: 'a' + g.key, kind: 'add', g, y });

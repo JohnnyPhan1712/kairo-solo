@@ -145,7 +145,7 @@
             <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="searching = !searching; if (searching) $nextTick(() => $refs.search.focus()); else q = ''" :aria-expanded="searching" aria-label="Search" title="Search"><x-icon name="search" :size="16" /></button>
         </div>
 
-        <template x-if="dirty"><div class="ml-1">@include('mockup._view-parts', ['part' => 'save', 'where' => 'tb'] + $parts)</div></template>
+        <template x-if="dirty && canSave"><div class="ml-1">@include('mockup._view-parts', ['part' => 'save', 'where' => 'tb'] + $parts)</div></template>
     </div>
 </div>
 
@@ -394,7 +394,9 @@
         <template x-for="g in groups" :key="g.key">
             <section class="flex max-h-full w-[300px] shrink-0 flex-col rounded-lg" :class="over === g.key && drag ? 'bg-accent-soft/30' : ''"
                      @dragover.prevent="over = g.key" @dragleave.self="over = null" @drop.prevent="move(g.key)" :aria-label="g.label">
-                <header class="group flex h-10 shrink-0 items-center gap-2 rounded-md bg-panel px-3" @click.outside="menu === 'bsec:' + g.key && (menu = null)">
+                {{-- Options > Layout options > Color board columns: a band in the color of the option the column stands for --}}
+                <header class="group flex h-10 shrink-0 items-center gap-2 rounded-md border-t-[3px] bg-panel px-3" :data-route="board.colorColumns && g.color ? g.color : null"
+                        :class="board.colorColumns && g.color ? '![border-top-color:var(--ink)]' : 'border-t-line'" @click.outside="menu === 'bsec:' + g.key && (menu = null)">
                     <span x-show="g.color && !bySection" class="dot-route" :data-route="g.color"></span>
                     <h2 x-show="renaming !== g.key" class="-mx-1 truncate rounded px-1 text-[14px] font-semibold" :class="bySection && 'cursor-text hover:bg-hover'" x-text="g.label" @click="bySection && startRename(sections.find(s => s.id === g.key))" :title="bySection ? 'Click to rename' : null"></h2>
                     <input data-rename-input x-show="renaming === g.key" x-cloak x-model="draft" @keydown.enter.prevent="rename()" @keydown.escape.stop="renaming = null; draft = ''" @blur="rename()" class="input h-7 w-40" aria-label="Section name">
@@ -414,12 +416,12 @@
                 </header>
                 <div class="mt-2 flex min-h-12 flex-col gap-2 overflow-y-auto">
                     <template x-for="t in g.tasks" :key="t.id">
-                        <article class="group/card row-hover flex cursor-pointer flex-col gap-2.5 rounded-lg border border-line bg-panel px-3 py-2.5 text-[13px]" tabindex="0" :draggable="canOrder" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
+                        <article class="group/card row-hover flex cursor-pointer flex-col rounded-lg border border-line bg-panel" :class="cardClass" tabindex="0" :draggable="canOrder" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
                                  @dragover.prevent="drag && (over = g.key, rowAt($event, t))" @drop.prevent.stop="dropRow(t, g)"
                                  :class="[drag === t.id && 'opacity-50', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[0_2px_0_var(--accent)]' : 'shadow-[0_-2px_0_var(--accent)]')]" @click="if (!$event.target.closest('button')) panel = t.id" @keydown.enter="panel = t.id">
                             <div class="flex items-start gap-2">
                                 <x-task-check class="mt-px" />
-                                <p class="font-medium leading-snug" :class="t.status === 'done' && 'text-fg-3 line-through'" x-text="t.title"></p>
+                                <p class="min-w-0 font-medium leading-snug" :class="[t.status === 'done' && 'text-fg-3 line-through', board.wrapTaskName ? '[overflow-wrap:anywhere]' : 'truncate']" x-text="t.title" :title="board.wrapTaskName ? null : t.title"></p>
 
                                 <x-popover panel-class="w-44 p-1" align="right" class="-mr-1.5 ml-auto shrink-0" x-show="canOrder">
                                     <x-slot:trigger>
@@ -429,16 +431,32 @@
                                     <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(t, g, 1); close()"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button>
                                 </x-popover>
                             </div>
-                            <div class="flex items-center gap-2 text-[12px]">
-                                <span x-show="mode === 'my' && t.project" class="inline-flex h-6 min-w-0 items-center gap-2 rounded-md bg-raised px-2" :data-route="$store.tasks.route(t.project)"><span class="dot-route shrink-0"></span><span class="truncate" x-text="$store.tasks.pname(t.project)"></span></span>
-                                <span x-show="mode === 'my' && !t.project" class="inline-flex items-center gap-1.5 text-fg-2"><x-icon name="lock" :size="13" class="text-fg-3" />Only me</span>
-                                <span x-show="t.due" class="shrink-0 whitespace-nowrap num" :class="$store.tasks.isOverdue(t) ? 'text-danger' : 'text-fg-2'" x-text="$store.tasks.fmtSpan(t)"></span>
-                                <span class="ml-auto flex shrink-0 items-center gap-2">
-                                    <span x-show="t.subtasks.length" class="flex items-center gap-1 text-fg-3 num" :title="subCount(t) + ' subtasks done'"><span x-text="subCount(t)"></span><x-icon name="list-checks" :size="13" /></span>
-                                    <x-pending-badge show="mode === 'project' && t.pending" />
-                                    <x-avatar-js expr="t.assignee" :size="22" class="ring-2 ring-panel" x-show="mode === 'project' && t.assignee" />
-                                </span>
+                            {{-- The fields Options > Show/hide fields keeps (cfg.board.fields), in its order; then the subtasks --}}
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px]">
+                                <template x-for="c in cardFields.filter((c) => c.show)" :key="c.key">
+                                    <span class="contents">
+                                        <span x-show="c.key === 'project' && t.project" class="inline-flex h-6 min-w-0 items-center gap-2 rounded-md bg-raised px-2" :data-route="$store.tasks.route(t.project)"><span class="dot-route shrink-0"></span><span class="truncate" x-text="$store.tasks.pname(t.project)"></span></span>
+                                        <span x-show="c.key === 'project' && !t.project" class="inline-flex items-center gap-1.5 text-fg-2"><x-icon name="lock" :size="13" class="text-fg-3" />Only me</span>
+                                        <span x-show="c.key === 'due' && t.due" class="shrink-0 whitespace-nowrap num" :class="$store.tasks.isOverdue(t) ? 'text-danger' : 'text-fg-2'" x-text="$store.tasks.fmtSpan(t)"></span>
+                                        <span x-show="c.key === 'assignee' && (t.assignee || t.pending)" class="inline-flex items-center gap-1.5"><x-avatar-js expr="t.assignee" :size="20" class="ring-2 ring-panel" x-show="t.assignee" /><x-pending-badge show="t.pending" /></span>
+                                        <template x-for="v in (c.field ? cardValue(t, c.field) : [])" :key="v.name">
+                                            <span :class="v.color ? 'opt' : 'text-fg-2 num'" :data-route="v.color || null" x-text="v.name" :title="c.label"></span>
+                                        </template>
+                                    </span>
+                                </template>
+                                <button type="button" x-show="t.subtasks.length" class="ml-auto flex shrink-0 items-center gap-1 rounded px-1 text-fg-3 num hover:bg-hover hover:text-fg-2" @click="toggle('subFlip', t.id)" :aria-expanded="boardSubsOpen(t)" :title="subCount(t) + ' subtasks done'"><span x-text="subCount(t)"></span><x-icon name="list-checks" :size="13" /></button>
                             </div>
+                            {{-- Subtasks: Expanded lists them on the card, each with its own check --}}
+                            <ul x-show="t.subtasks.length && boardSubsOpen(t)" x-cloak class="-mx-1 flex flex-col border-t border-line pt-1" :aria-label="'Subtasks of ' + t.title">
+                                <template x-for="s in t.subtasks" :key="s.id">
+                                    <li class="flex min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-[12px]">
+                                        <button type="button" class="shrink-0 hover:text-ok" :class="s.done ? 'text-ok' : 'text-fg-3'" @click="s.done = !s.done" :aria-label="(s.done ? 'Mark as not done: ' : 'Mark complete: ') + s.title">
+                                            <span x-show="!s.done"><x-icon name="circle" :size="13" /></span><span x-show="s.done" x-cloak><x-icon name="circle-check" :size="13" /></span>
+                                        </button>
+                                        <span class="truncate" :class="s.done && 'text-fg-3 line-through'" x-text="s.title"></span>
+                                    </li>
+                                </template>
+                            </ul>
                         </article>
                     </template>
                     <div>
@@ -496,7 +514,8 @@
                         <div class="mx-1 my-0.5 flex min-w-0 cursor-grab items-center gap-1.5 rounded-md border bg-panel px-1.5 py-1 text-[12px] active:cursor-grabbing" draggable="true"
                              @dragstart="drag = it.t.id; grab = dayAt($event)" @dragend="drag = over = grab = null"
                              :style="'grid-column: ' + (it.col + 1) + ' / span ' + it.span + '; grid-row: ' + (it.lane + 2)"
-                             :class="[$store.tasks.isOverdue(it.t) ? 'border-danger/50' : 'border-line hover:border-line-strong', it.t.pending && 'border-dashed', drag === it.t.id && 'opacity-50', it.cutL && 'ml-0 rounded-l-none border-l-0', it.cutR && 'mr-0 rounded-r-none border-r-0']">
+                             :data-route="calColor(it.t)"
+                             :class="[calColor(it.t) && 'border-l-[3px] ![border-left-color:var(--ink)]', $store.tasks.isOverdue(it.t) ? 'border-danger/50' : 'border-line hover:border-line-strong', it.t.pending && 'border-dashed', drag === it.t.id && 'opacity-50', it.cutL && 'ml-0 rounded-l-none border-l-0', it.cutR && 'mr-0 rounded-r-none border-r-0']">
                             <x-task-check task="it.t" :size="14" />
                             <button type="button" class="min-w-0 flex-1 truncate text-left font-medium" :class="[it.t.status === 'done' && 'text-fg-3 line-through', $store.tasks.isOverdue(it.t) && 'text-danger']" @click="panel = it.t.id" :title="it.t.title + ', ' + $store.tasks.fmtSpan(it.t)" x-text="it.t.title"></button>
                             <span x-show="it.t.due.length > 10 && !it.cutR" class="shrink-0 text-[11px] text-fg-3 num" x-text="it.t.due.slice(11)"></span>
@@ -786,8 +805,8 @@
 <aside id="view-options" x-cloak x-show="opts" class="panel-slide fixed top-12 right-0 bottom-0 z-30 flex w-[400px] min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="View options" @keydown.escape.window="opts = null">
     <div class="flex h-12 shrink-0 items-center gap-2 border-b border-line px-5">
         <button type="button" x-show="opts !== 'main'" class="btn btn-quiet btn-icon btn-sm -ml-1.5" @click="opts = 'main'; menu = null" aria-label="Back to options"><x-icon name="arrow-left" :size="16" /></button>
-        <h2 class="truncate text-[15px] font-semibold" x-text="{ main: active.name, columns: 'Show/hide columns', filters: 'Filters', sorts: 'Sorts', groups: 'Groups' }[opts]"></h2>
-        <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="opts = null" aria-label="Close options"><x-icon name="x" :size="16" /></button>
+        <h2 class="truncate text-[15px] font-semibold" x-text="{ main: active.name, columns: 'Show/hide columns', tlColumns: 'Show/hide columns', cardFields: 'Show/hide fields', layout: 'Layout options', filters: 'Filters', sorts: 'Sorts', groups: 'Groups' }[opts]"></h2>
+        <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="opts = null" aria-label="Close options" title="Close options"><x-icon name="arrow-right-to-line" :size="16" /></button>
     </div>
 
     <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
@@ -796,16 +815,27 @@
                 <label class="min-w-0 flex-1"><span class="mb-1.5 block text-[12px] font-semibold text-fg-3">View name</span><input class="input h-9" x-model="active.name" aria-label="View name"></label>
             </div>
 
-            <div class="mt-5 flex flex-col border-t border-line pt-3">
+            {{-- Board and Calendar: Layout options; Calendar and Timeline: the zoom (plans 9, 10, 11) --}}
+            <div x-show="type === 'board' || dated" class="mt-4 flex flex-col">
+                <button type="button" x-show="type === 'board' || type === 'calendar'" class="{{ $optRow }}" @click="opts = 'layout'"><x-icon name="palette" :size="17" class="text-fg-3" />Layout options<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
+                <label x-show="dated" class="{{ $optRow }} cursor-pointer"><x-icon name="zoom-in" :size="17" class="text-fg-3" />Zoom
+                    <select class="input ml-auto h-8 w-32" aria-label="Zoom" @change="setZoom($event.target.value)">
+                        <template x-for="(label, z) in zooms" :key="z"><option :value="z" x-text="label" :selected="zoom === z"></option></template>
+                    </select>
+                </label>
+            </div>
+            <div class="mt-3 flex flex-col border-t border-line pt-3">
                 <button type="button" x-show="type === 'list' || type === 'documents'" class="{{ $optRow }}" @click="opts = 'columns'"><x-icon name="columns-3" :size="17" class="text-fg-3" />Show/hide columns<span class="ml-auto text-[13px] text-fg-3" x-text="hiddenCount + ' hidden'"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
+                <button type="button" x-show="type === 'timeline'" class="{{ $optRow }}" @click="opts = 'tlColumns'"><x-icon name="columns-3" :size="17" class="text-fg-3" />Show/hide columns<span class="ml-auto text-[13px] text-fg-3" x-text="(tlCols.length - tlShown.length) + ' hidden'"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
+                <button type="button" x-show="type === 'board'" class="{{ $optRow }}" @click="opts = 'cardFields'"><x-icon name="layout-grid" :size="17" class="text-fg-3" />Show/hide fields<span class="ml-auto text-[13px] text-fg-3" x-text="cardFields.filter((c) => !c.show).length + ' hidden'"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
                 <button type="button" class="{{ $optRow }}" @click="opts = 'filters'"><x-icon name="filter" :size="17" class="text-fg-3" />Filters<span class="ml-auto text-[13px] text-fg-3" x-text="activeFilters || ''"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
-                <button type="button" x-show="type !== 'calendar'" class="{{ $optRow }}" @click="opts = 'sorts'"><x-icon name="arrow-up-down" :size="17" class="text-fg-3" />Sorts<span class="ml-auto text-[13px] text-fg-3" x-text="!sortSet ? '' : type === 'documents' ? sorts[sortKey] : sortRules.length + (sortRules.length === 1 ? ' sort' : ' sorts')"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
+                <button type="button" x-show="type !== 'calendar'" class="{{ $optRow }}" @click="opts = 'sorts'"><x-icon name="arrow-up-down" :size="17" class="text-fg-3" />Sorts<span class="ml-auto text-[13px] text-fg-3" x-text="!sortSet ? 'None' : type === 'documents' ? sorts[sortKey] : sortRules.length + (sortRules.length === 1 ? ' sort' : ' sorts')"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
                 <button type="button" x-show="type !== 'calendar'" class="{{ $optRow }}" @click="opts = 'groups'"><x-icon name="layers" :size="17" class="text-fg-3" />Groups<span class="ml-auto text-[13px] text-fg-3" x-text="groupOptions[groupKey]"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
-                {{-- Only when some task has subtasks, like Asana --}}
-                <label x-show="type === 'list' && hasSubtasks" class="{{ $optRow }} cursor-pointer"><x-icon name="list-checks" :size="17" class="text-fg-3" />Subtasks
-                    <select class="input ml-auto h-8 w-32" aria-label="Subtasks" @change="setSubtasks($event.target.value)">
-                        <option value="collapsed" :selected="cfg.subtasks !== 'expanded'">Collapsed</option>
-                        <option value="expanded" :selected="cfg.subtasks === 'expanded'">Expanded</option>
+                {{-- Only when some task has subtasks, like Asana. Board keeps it in cfg.board (9.4), List and Timeline in cfg.subtasks. --}}
+                <label x-show="['list', 'board', 'timeline'].includes(type) && hasSubtasks" class="{{ $optRow }} cursor-pointer"><x-icon name="list-checks" :size="17" class="text-fg-3" />Subtasks
+                    <select class="input ml-auto h-8 w-32" aria-label="Subtasks" @change="type === 'board' ? (setBoard({ subtasks: $event.target.value }), subFlip = []) : setSubtasks($event.target.value)">
+                        <option value="collapsed" :selected="(type === 'board' ? board.subtasks : cfg.subtasks) !== 'expanded'">Collapsed</option>
+                        <option value="expanded" :selected="(type === 'board' ? board.subtasks : cfg.subtasks) === 'expanded'">Expanded</option>
                     </select>
                 </label>
             </div>
@@ -814,8 +844,60 @@
                 <button type="button" x-show="mode === 'project' && forTasks && st.canTalk(code)" class="{{ $optRow }}" @click="opts = null; imp = true"><x-icon name="file-up" :size="17" class="text-fg-3" />Import CSV<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
                 <button type="button" x-show="type === 'list'" class="{{ $optRow }}" @click="exp = { rows: 'view', cols: 'shown', subs: false }"><x-icon name="download" :size="17" class="text-fg-3" />Export CSV<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
             </div>
-            <p class="mt-4 text-[12px] text-fg-3" x-text="mode === 'my' ? 'Changes to this view are saved as you make them.' : 'Changes stay yours until you press Save view. Then every project member sees them.'"></p>
+            <p class="mt-4 text-[12px] text-fg-3" x-text="mode === 'my' ? 'Changes to this view are saved as you make them.' : canSave ? 'Changes stay yours until you press Save view. Then every project member sees them.' : 'You can change this view for yourself; it goes back when you reload. Only owners and editors can save it.'"></p>
         </div>
+
+        {{-- Layout options: Board (card size, color board columns, wrap task name; no card images) or Calendar (color, weekends) --}}
+        <div x-show="opts === 'layout'" class="flex flex-col gap-5">
+            <template x-if="type === 'board'">
+                <div class="flex flex-col gap-5">
+                    <label class="block"><span class="mb-1.5 block text-[12px] font-semibold text-fg-3">Card size</span>
+                        <select class="input h-9" @change="setBoard({ cardSize: $event.target.value })">
+                            @foreach (['small' => 'Small', 'medium' => 'Medium', 'large' => 'Large'] as $v => $l)<option value="{{ $v }}" :selected="board.cardSize === '{{ $v }}'">{{ $l }}</option>@endforeach
+                        </select></label>
+                    <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Color board columns</span><span class="block text-[12px] text-fg-3">Column color will match the field option. Only supported for fields with color.</span></span>
+                        <input type="checkbox" role="switch" class="switch mt-1" :checked="board.colorColumns" @change="setBoard({ colorColumns: $event.target.checked })"></label>
+                    <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Wrap task name</span><span class="block text-[12px] text-fg-3">Long names go on to more lines instead of being cut.</span></span>
+                        <input type="checkbox" role="switch" class="switch mt-1" :checked="board.wrapTaskName" @change="setBoard({ wrapTaskName: $event.target.checked })"></label>
+                </div>
+            </template>
+            <template x-if="type === 'calendar'">
+                <div class="flex flex-col gap-5">
+                    <label class="block"><span class="mb-1.5 block text-[12px] font-semibold text-fg-3">Color tasks by</span>
+                        <select class="input h-9" @change="setCal({ colorBy: $event.target.value })">
+                            <option value="" :selected="!calOpts.colorBy">None</option>
+                            <template x-for="[k, label] in colorFields" :key="k"><option :value="k" x-text="label" :selected="calOpts.colorBy === k"></option></template>
+                        </select></label>
+                    <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Narrow weekends</span><span class="block text-[12px] text-fg-3">Saturday and Sunday take less room, the weekdays more.</span></span>
+                        <input type="checkbox" role="switch" class="switch mt-1" :checked="calOpts.narrowWeekends" @change="setCal({ narrowWeekends: $event.target.checked })"></label>
+                </div>
+            </template>
+        </div>
+
+        {{-- Board: Show/hide fields on the cards; Timeline: Show/hide columns of its table. Switch, drag :: to reorder. --}}
+        @foreach (['cardFields' => ['card', 'Show, hide, and reorder card fields in this view', 'Fields'], 'tlColumns' => ['tl', 'Show, hide, and reorder columns in this view', 'Columns']] as $page => [$kind, $hint, $aria])
+            <div x-show="opts === '{{ $page }}'">
+                <div class="flex items-center gap-2">
+                    <p class="text-[12px] text-fg-3">{{ $hint }}</p>
+                    @if ($kind === 'card')
+                        <div class="relative ml-auto" @click.outside="menu === 'addField3' && (menu = null)" @keydown.escape.stop="menu = null">
+                            <button type="button" class="btn btn-sm" @click="toggleMenu('addField3')" :aria-expanded="menu === 'addField3'" aria-haspopup="menu"><x-icon name="plus" :size="14" />Add</button>
+                            <div x-cloak x-show="menu === 'addField3'" class="{{ $pop }} w-72 p-1">@include('mockup._view-parts', ['part' => 'addField'] + $parts)</div>
+                        </div>
+                    @endif
+                </div>
+                <ul class="mt-3 flex flex-col" aria-label="{{ $aria }}">
+                    <template x-for="c in listOf('{{ $kind }}')" :key="c.key">
+                        <li class="flex h-11 items-center gap-2.5 border-b border-line text-[13px]" draggable="true" @dragstart="listDrag = c.key" @dragend="listDrag = null" @dragover.prevent @drop.prevent="dropIn('{{ $kind }}', c.key)" :class="listDrag === c.key && 'opacity-50'">
+                            <x-icon name="grip-vertical" :size="14" class="cursor-grab text-fg-3" />
+                            <x-icon-js expr="c.icon" :size="15" class="text-fg-3" />
+                            <span class="truncate font-medium" x-text="c.label"></span>
+                            <input type="checkbox" role="switch" class="switch ml-auto" :checked="c.show" @change="flipIn('{{ $kind }}', c.key)" :aria-label="'Show ' + c.label">
+                        </li>
+                    </template>
+                </ul>
+            </div>
+        @endforeach
 
         {{-- Show/hide columns: switches, drag to reorder, + Add for a new field or one from the library --}}
         <div x-show="opts === 'columns'">
@@ -846,7 +928,7 @@
         <div x-show="opts === 'groups'">@include('mockup._view-parts', ['part' => 'groups', 'where' => 'op'] + $parts)</div>
     </div>
 
-    <div x-show="dirty" x-cloak class="flex h-14 shrink-0 items-center justify-end border-t border-line px-5">@include('mockup._view-parts', ['part' => 'save', 'where' => 'op'] + $parts)</div>
+    <div x-show="dirty && canSave" x-cloak class="flex h-14 shrink-0 items-center justify-end border-t border-line px-5">@include('mockup._view-parts', ['part' => 'save', 'where' => 'op'] + $parts)</div>
 </aside>
 
 {{-- Add or edit a field (five types; select types have colored options) --}}

@@ -91,5 +91,44 @@ class MyTasksTest extends TestCase
 
         $this->assertSame('America/New_York', app(MyTasksService::class)->state($me)['tz']);
     }
+
+    /** Mục 9–11: config chỉ giữ các khóa đã định (cfg.board theo 9.4, cfg.timeline, cfg.calendar), giá trị sai bị từ chối. */
+    public function test_view_config_keeps_only_known_keys(): void
+    {
+        $me = User::factory()->create();
+        $board = ['cardSize' => 'small', 'colorColumns' => false, 'wrapTaskName' => false, 'subtasks' => 'expanded', 'fields' => [['key' => 'due', 'show' => false]]];
+        $tabs = [
+            ['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => ['sort' => [], 'evil' => '<script>', 'board' => $board + ['extra' => 1]]],
+            ['id' => 'board', 'type' => 'board', 'name' => 'Board', 'config' => ['board' => $board]],
+            ['id' => 'cal', 'type' => 'calendar', 'name' => 'Calendar', 'config' => ['zoom' => 'month', 'calendar' => ['colorBy' => 'section', 'narrowWeekends' => false, 'x' => 1]]],
+        ];
+
+        $this->actingAs($me)->putJson('/views', ['scope' => 'my', 'tabs' => $tabs])->assertNoContent();
+
+        $saved = app(MyTasksService::class)->state($me)['views']['my']['tabs'];
+        $this->assertEquals(['sort' => [], 'board' => $board], $saved[0]['config']);
+        $this->assertEquals(['board' => $board], $saved[1]['config']);
+        $this->assertEquals(['zoom' => 'month', 'calendar' => ['colorBy' => 'section', 'narrowWeekends' => false]], $saved[2]['config']);
+
+        $bad = fn (array $config) => [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => $config]];
+        $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['board' => ['cardSize' => 'huge']])])->assertJsonValidationErrors('tabs.0.config.board.cardSize');
+        $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['zoom' => 'year'])])->assertJsonValidationErrors('tabs.0.config.zoom');
+        $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['columns' => [['key' => 'due', 'show' => true, 'w' => 20]]])])->assertJsonValidationErrors('tabs.0.config.columns.0.w'); // tối thiểu 60px
+    }
+
+    /** Mục 5, 9–11: Viewer đổi được panel Options ở trình duyệt nhưng không lưu được cấu hình dùng chung. */
+    public function test_viewers_cannot_save_the_shared_view_config(): void
+    {
+        $owner = User::factory()->create();
+        $viewer = User::factory()->create();
+        $project = app(ProjectService::class)->create($owner, 'Team');
+        $project->members()->create(['user_id' => $viewer->id, 'role' => ProjectMember::VIEWER]);
+        $before = app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id];
+        $tabs = [['id' => 'list', 'type' => 'list', 'name' => 'Mine', 'config' => ['zoom' => 'month', 'board' => ['cardSize' => 'small']]]];
+
+        $this->actingAs($viewer)->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs])->assertForbidden();
+
+        $this->assertEquals($before, app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]);
+    }
 }
 

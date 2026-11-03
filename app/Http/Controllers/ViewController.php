@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -12,6 +13,18 @@ use Illuminate\Validation\ValidationException;
  */
 class ViewController extends Controller
 {
+    /**
+     * Khóa được lưu trong config của tab (khóa khác bị bỏ): lọc, sort nhiều cấp, nhóm 2 tầng, cột, việc con, zoom, bố cục
+     * Documents, Page ghim; board theo mục 9.4, timeline (cột bảng trái), calendar (tô màu, thu hẹp cuối tuần).
+     */
+    private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'columns', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar'];
+
+    private const NESTED = [
+        'board' => ['cardSize', 'colorColumns', 'wrapTaskName', 'subtasks', 'fields'],
+        'timeline' => ['columns'],
+        'calendar' => ['colorBy', 'narrowWeekends'],
+    ];
+
     /**
      * Lưu cả danh sách tab của một nơi: My tasks gọi mỗi khi đổi, dự án gọi khi Biên tập trở lên bấm Save view.
      * ponytail: thay cả danh sách, người lưu sau thắng; đổi sang sửa từng tab nếu nhiều người cùng sửa tab của một dự án.
@@ -25,6 +38,37 @@ class ViewController extends Controller
             'tabs.*.type' => ['required', 'in:list,board,timeline,calendar,page,documents,dashboard,messages'],
             'tabs.*.name' => ['required', 'string', 'max:255'],
             'tabs.*.config' => ['nullable', 'array'],
+            // validated() chỉ trả khóa có luật: mọi khóa trong KEYS phải có một dòng ở đây
+            'tabs.*.config.quick' => ['nullable', 'array'],
+            'tabs.*.config.filters' => ['nullable', 'array'],
+            'tabs.*.config.sort' => ['nullable'],
+            'tabs.*.config.group' => ['nullable', 'string', 'max:40'],
+            'tabs.*.config.subgroup' => ['nullable', 'string', 'max:40'],
+            'tabs.*.config.layout' => ['nullable', 'in:grid,list'],
+            'tabs.*.config.page' => ['nullable', 'integer'],
+            'tabs.*.config.zoom' => ['nullable', 'in:day,week,month'],
+            'tabs.*.config.subtasks' => ['nullable', 'in:collapsed,expanded'],
+            'tabs.*.config.groupDir' => ['nullable', 'in:custom,asc,desc'],
+            'tabs.*.config.subgroupDir' => ['nullable', 'in:custom,asc,desc'],
+            'tabs.*.config.columns' => ['nullable', 'array', 'max:60'],
+            'tabs.*.config.columns.*.key' => ['required', 'string', 'max:40'],
+            'tabs.*.config.columns.*.show' => ['boolean'],
+            'tabs.*.config.columns.*.w' => ['nullable', 'integer', 'min:60', 'max:2000'], // mục 3.4: tối thiểu 60px
+            'tabs.*.config.board' => ['nullable', 'array'],
+            'tabs.*.config.board.cardSize' => ['nullable', 'in:small,medium,large'],
+            'tabs.*.config.board.colorColumns' => ['boolean'],
+            'tabs.*.config.board.wrapTaskName' => ['boolean'],
+            'tabs.*.config.board.subtasks' => ['nullable', 'in:collapsed,expanded'],
+            'tabs.*.config.board.fields' => ['nullable', 'array', 'max:60'],
+            'tabs.*.config.board.fields.*.key' => ['required', 'string', 'max:40'],
+            'tabs.*.config.board.fields.*.show' => ['boolean'],
+            'tabs.*.config.timeline' => ['nullable', 'array'],
+            'tabs.*.config.timeline.columns' => ['nullable', 'array', 'max:10'],
+            'tabs.*.config.timeline.columns.*.key' => ['required', 'string', 'max:40'],
+            'tabs.*.config.timeline.columns.*.show' => ['boolean'],
+            'tabs.*.config.calendar' => ['nullable', 'array'],
+            'tabs.*.config.calendar.colorBy' => ['nullable', 'string', 'max:40'],
+            'tabs.*.config.calendar.narrowWeekends' => ['boolean'],
             'def' => ['nullable', 'string', 'max:40'],
         ]);
         $project = $data['scope'] === 'my' ? null : Project::findOrFail($data['scope']);
@@ -49,7 +93,7 @@ class ViewController extends Controller
                 $owner->views()->create([
                     'name' => $tab['name'],
                     'type' => $tab['type'],
-                    'config' => ['key' => $tab['id']] + ($tab['config'] ?? []),
+                    'config' => ['key' => $tab['id']] + $this->config($tab['config'] ?? []),
                     'position' => $i,
                     'is_default' => $tab['id'] === ($data['def'] ?? null),
                 ]);
@@ -57,5 +101,21 @@ class ViewController extends Controller
         });
 
         return response()->noContent();
+    }
+
+    /** Chỉ giữ các khóa đã định (KEYS, NESTED); cột chỉ giữ key, show, w. */
+    private function config(array $config): array
+    {
+        $config = Arr::only($config, self::KEYS);
+        foreach (self::NESTED as $key => $keys) {
+            if (is_array($config[$key] ?? null)) {
+                $config[$key] = Arr::only($config[$key], $keys);
+            }
+        }
+        if (is_array($config['columns'] ?? null)) {
+            $config['columns'] = array_map(fn ($c) => Arr::only($c, ['key', 'show', 'w']), $config['columns']);
+        }
+
+        return $config;
     }
 }
