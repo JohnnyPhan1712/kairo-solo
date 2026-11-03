@@ -1,6 +1,6 @@
 # Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
 
-Cập nhật: 2026-11-03 · Commit cuối: xem `git log -1` · Test: `php artisan test` (246 đạt lúc viết; `DocumentTest` cần extension GD)
+Cập nhật: 2026-11-03 · Commit cuối: xem `git log -1` · Test: `php artisan test` (248 đạt lúc viết; `DocumentTest` cần extension GD)
 
 ## 1. Cách trang thật dùng lại mockup
 
@@ -61,6 +61,7 @@ Cập nhật: 2026-11-03 · Commit cuối: xem `git log -1` · Test: `php artisa
 ## 5. Lỗi đã gặp, tránh lặp lại
 
 - Máy ảo cloud (2026-11-03): `apt-get install mariadb-server` rồi `service mariadb start` (khởi động lại worker thì phải start lại), tạo DB `kairo_solo_test` và user `kairo_solo`, `.env` cục bộ `DB_CONNECTION=mysql`. `php artisan test` làm rỗng `kairo_solo_test` (RefreshDatabase): seed lại (`DB_DATABASE=kairo_solo_test php artisan migrate:fresh --seed`) trước mỗi lần thử bằng Playwright. Playwright chạy bằng script Node `require('playwright')` (đăng nhập hai bước: `#l-email`, Continue, `#l-pass`, Sign in); `timezoneId` của context để thử múi giờ trình duyệt khác Profile.
+- Blade có hai thuộc tính cùng tên trên một thẻ (hai `:class`) thì trình duyệt bỏ cái sau, không báo lỗi: `MyTasksTest::test_rendered_views_have_no_duplicate_attributes` bắt lỗi này. Hàm thuần của `tasks.js` (`moveKey`, `webUrl`, `fileKind`) kiểm bằng `node resources/js/tasks.check.mjs`.
 - `$request->validate()` có luật cho khóa con (`tabs.*.config.zoom`) thì `validated()` chỉ còn các khóa con có luật: mọi khóa muốn giữ phải có ít nhất `nullable`.
 
 - File route module quên `Route::middleware('auth')` (Tài liệu): khách nhận 500 thay vì 401; `RouteAccessTest` giờ bắt lỗi này. Snapshot `created`/`deleted` lấy cả `field_values`: model có dữ liệu riêng tư phải tự lọc trong `auditSnapshot` (như `Task`, `Page`). `Content-Security-Policy: sandbox` làm Chrome không hiển thị PDF. Cột `position`, `my_position` là số thực: test so bằng `assertEquals`. Máy ảo cloud: cài `mariadb-server` (`service mariadb start`), `composer update "symfony/*" -W` tạm rồi `git checkout composer.lock`, `npm ci && npm run build` (thiếu `public/build/manifest.json` thì 31 test đỏ).
