@@ -51,4 +51,18 @@ class MyTasksTest extends TestCase
         $project->members()->create(['user_id' => $me->id, 'role' => ProjectMember::VIEWER]);
         $this->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs])->assertForbidden(); // Chỉ xem không Save view
     }
+
+    /** Mục 1, 4, 8 (cải tiến giai đoạn 4): Delete nằm trong menu `...`, không còn chân panel; kéo giãn và toàn màn hình có trên trang. */
+    public function test_detail_panel_has_delete_in_its_menu_and_no_footer(): void
+    {
+        $html = $this->actingAs(User::factory()->create())->get('/my-tasks')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('Changes save automatically', $html);
+        $this->assertStringNotContainsString('Delete this task?', $html);
+        $this->assertMatchesRegularExpression('/role="menuitem"[^>]*text-danger[^>]*@click="close\(\); \$dispatch\(\'app-toast\'.*?\$store\.tasks\.remove\(t\)/s', $html);
+        $this->assertStringContainsString('Delete task', $html);
+        $this->assertStringContainsString('x-data="panelSize"', $html);
+        $this->assertStringContainsString('Resize task details', $html);
+        $this->assertStringContainsString('<textarea rows="1"', $html); // tiêu đề tự xuống dòng
+    }
 }

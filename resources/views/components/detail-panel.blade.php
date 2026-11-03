@@ -3,9 +3,16 @@
 @php
     $row = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
 @endphp
-<aside x-cloak x-show="$store.tasks.items.some((t) => t.id === panel)" class="panel-slide fixed top-12 right-0 bottom-0 z-30 w-[440px] border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="Task details">
+{{-- Width: drag the left edge (440px to half the window, kept in this browser); ⤢ makes it full screen in two columns.
+     Both only change classes on the same elements, so text being typed (title, description, a comment) stays. --}}
+<aside x-cloak x-show="$store.tasks.items.some((t) => t.id === panel)" x-data="panelSize" :style="style" @keydown.escape="full && (full = false)"
+       class="panel-slide fixed right-0 bottom-0 max-w-full border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]"
+       :class="full ? 'top-0 left-0 z-40' : 'top-12 z-30'" aria-label="Task details">
+    <div x-show="!full" role="separator" aria-orientation="vertical" aria-label="Resize task details" tabindex="0" :aria-valuenow="w" aria-valuemin="440"
+         class="absolute inset-y-0 -left-[3px] z-10 w-1.5 cursor-col-resize hover:bg-accent/40 focus-visible:bg-accent/60 focus-visible:outline-none"
+         @pointerdown="grab($event)" @keydown.left.prevent="nudge(40)" @keydown.right.prevent="nudge(-40)" title="Drag to resize"></div>
     <template x-for="t in $store.tasks.items" :key="t.id">
-        <section x-show="panel === t.id" x-data="{ sub: '', ask: false, dep: '', dq: '', lnk: false, lurl: '', lname: '' }" class="flex flex-col min-h-0 h-full" :data-route="$store.tasks.route(t.project)">
+        <section x-show="panel === t.id" x-data="{ sub: '', dep: '', dq: '', lnk: false, lurl: '', lname: '', fold: false }" class="flex flex-col min-h-0 h-full" :data-route="$store.tasks.route(t.project)">
             <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
                 <button type="button" class="btn" :class="t.status === 'done' && 'btn-primary'" :aria-pressed="t.status === 'done'" @click="$store.tasks.toggleDone(t)">
                     <x-icon name="check" :size="15" /><span x-text="t.status === 'done' ? 'Completed' : 'Mark complete'"></span>
@@ -18,9 +25,16 @@
                     <ul role="menu" aria-label="Task actions">
                         <li><button type="button" role="menuitem" class="{{ $row }}" @click="$store.tasks.setMilestone(t, !t.milestone); close(); $dispatch('app-toast', t.milestone ? '“' + t.title + '” is now a milestone' : '“' + t.title + '” is a task again')">
                             <x-icon-js expr="t.milestone ? 'circle-check' : 'diamond'" :size="15" class="text-fg-3" /><span x-text="t.milestone ? 'Convert to task' : 'Convert to milestone'"></span></button></li>
+                        <li class="my-1 border-t border-line"></li>
+                        {{-- Goes to Trash; the toast has Undo (UC40), so no confirm step --}}
+                        <li><button type="button" role="menuitem" class="{{ $row }} text-danger" @click="close(); $dispatch('app-toast', { text: '“' + t.title + '” deleted', undo: $store.tasks.remove(t), done: '“' + t.title + '” restored' }); panel = null; full = false">
+                            <x-icon name="trash-2" :size="15" />Delete task</button></li>
                     </ul>
                 </x-popover>
-                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="panel = null" aria-label="Close details"><x-icon name="x" :size="16" /></button>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="full = !full" :aria-pressed="full" :aria-label="full ? 'Exit full screen' : 'Full screen'" :title="full ? 'Exit full screen' : 'Full screen'">
+                    <span x-show="!full"><x-icon name="maximize-2" :size="15" /></span><span x-show="full" x-cloak><x-icon name="minimize-2" :size="15" /></span>
+                </button>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="panel = null; full = false" aria-label="Close details"><x-icon name="x" :size="16" /></button>
             </div>
 
             <div class="flex items-center gap-2 px-5 py-2 border-b border-line bg-raised/50 text-[12px] text-fg-2">
@@ -43,10 +57,16 @@
                 </div>
             </div>
 
-            <div class="flex-1 overflow-y-auto overflow-x-hidden px-5 py-4 flex flex-col gap-5">
+            <div class="min-h-0 flex-1" :class="full ? 'grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : 'overflow-y-auto overflow-x-hidden'">
+            <div class="px-5 py-4 flex flex-col gap-5" :class="full && 'overflow-y-auto overflow-x-hidden'">
+                {{-- Personal part: title, assignee with my section, due date, my personal fields --}}
                 <div>
                     <p x-show="t.milestone" class="mb-1 flex items-center gap-1.5 text-[13px] text-fg-3"><x-icon name="diamond" :size="14" />Milestone</p>
-                    <input class="w-full bg-transparent text-lg font-semibold tracking-tight border-0 p-0 focus:ring-0 focus:outline-none" x-model="t.title" :aria-label="t.milestone ? 'Milestone title' : 'Task title'">
+                    {{-- A long title (even one long word) wraps and the box grows; Enter leaves it, pasted line breaks become spaces --}}
+                    <textarea rows="1" class="block w-full resize-none overflow-hidden bg-transparent text-lg font-semibold tracking-tight border-0 p-0 [overflow-wrap:anywhere] [field-sizing:content] focus:ring-0 focus:outline-none" x-model="t.title"
+                              @input="/[\r\n]/.test($el.value) && (t.title = $el.value.replace(/\s*[\r\n]+\s*/g, ' '))" @keydown.enter.prevent="$el.blur()"
+                              x-effect="t.title; w; full; panel === t.id && $nextTick(() => { $el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px' })"
+                              :aria-label="t.milestone ? 'Milestone title' : 'Task title'"></textarea>
                 </div>
 
                 <dl class="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-y-2.5 items-center text-[13px]">
@@ -96,67 +116,81 @@
                             </x-slot:trigger>
                         </x-date-picker>
                     </dd>
-
-                    <dt class="text-fg-3">Project</dt>
-                    <dd class="flex items-center gap-2">
-                        <select class="input h-8 min-w-0 flex-1" aria-label="Project" @change="$store.tasks.setProject(t, $event.target.value)">
-                            <option value="" :selected="!t.project">Only me (no project)</option>
-                            <template x-for="p in $store.tasks.projects" :key="p.code"><option :value="p.code" x-text="p.name" :selected="t.project === p.code"></option></template>
-                        </select>
-                        {{-- and this one its section in the project, a dropdown under the project like Asana's --}}
-                        <template x-if="t.project">
-                            <select class="input h-8 w-28 shrink-0" aria-label="Section in the project" @change="$store.tasks.setValue(t, $store.tasks.sectionField(t.project), $event.target.value)">
-                                <template x-for="s in $store.tasks.sectionField(t.project).options" :key="s.id"><option :value="s.id" x-text="s.name" :selected="t.values['sec-' + t.project] === s.id"></option></template>
-                            </select>
-                        </template>
-                    </dd>
-
-                    {{-- Dependencies (D7), like Asana's: what this task waits for and what waits for it, between tasks of one
-                         project. "Add dependencies" picks the direction, then a task. Red: it starts before the task it waits for is due. --}}
-                    <div class="contents" x-show="t.project">
-                        <dt class="self-start pt-1.5 text-fg-3">Dependencies</dt>
-                        <dd class="flex min-w-0 flex-col">
-                            <template x-for="[kind, list] in [['by', $store.tasks.blockers(t)], ['of', $store.tasks.blocking(t)]]" :key="kind">
-                                <div x-show="list.length" class="mb-1 flex min-w-0 flex-col">
-                                    <p class="flex h-7 items-center gap-1.5 text-[12px] text-fg-3"><x-icon-js expr="kind === 'by' ? 'hourglass' : 'circle-minus'" :size="13" /><span x-text="kind === 'by' ? 'Blocked by' : 'Blocking'"></span></p>
-                                    <template x-for="b in list" :key="b.id">
-                                        <div class="group/dep flex min-w-0 items-center gap-1">
-                                            <button type="button" class="-ml-1 flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded px-1 text-left hover:bg-hover" @click="panel = b.id" :title="'Open ' + b.title">
-                                                <x-icon-js expr="$store.tasks.checkIcon(b)" :size="14" x-bind:class="b.status !== 'done' ? 'text-fg-3' : b.milestone ? 'text-ok fill-current' : 'text-ok'" />
-                                                <span class="truncate" :class="b.status === 'done' && 'text-fg-3 line-through'" x-text="b.title"></span>
-                                                <span class="ml-auto shrink-0 text-[12px] num" :class="(kind === 'by' ? $store.tasks.conflict(t, b) : $store.tasks.conflict(b, t)) ? 'text-danger' : 'text-fg-3'"
-                                                      :title="(kind === 'by' ? $store.tasks.conflict(t, b) : $store.tasks.conflict(b, t)) ? 'The dates overlap: the task that waits starts before this one is due' : ''" x-text="$store.tasks.fmtSpan(b)"></span>
-                                            </button>
-                                            <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0 opacity-0 focus-visible:opacity-100 group-hover/dep:opacity-100" @click="kind === 'by' ? $store.tasks.removeDep(t, b) : $store.tasks.removeDep(b, t)" :aria-label="'Remove the link with ' + b.title" title="Remove dependency"><x-icon name="x" :size="14" /></button>
-                                        </div>
-                                    </template>
-                                </div>
-                            </template>
-                            <button type="button" x-show="!dep" class="btn btn-quiet btn-sm -ml-2 self-start text-fg-3" @click="dep = 'blockedBy'; dq = ''; $nextTick(() => $refs.dq.focus())">Add dependencies</button>
-                            <div x-show="dep" x-cloak class="flex flex-col gap-1" @keydown.escape.stop="dep = ''" @click.outside="dep = ''">
-                                <div class="flex items-center gap-1.5">
-                                    <select class="input h-8 w-[7.5rem] shrink-0" x-model="dep" aria-label="Direction"><option value="blockedBy">Blocked by</option><option value="blocking">Blocking</option></select>
-                                    <input x-ref="dq" x-model="dq" class="input h-8" placeholder="Find a task" aria-label="Find a task">
-                                </div>
-                                <ul class="max-h-48 overflow-y-auto rounded-md border border-line bg-raised p-1" role="listbox" :aria-label="dep === 'blocking' ? 'Tasks this one blocks' : 'Tasks this one waits for'">
-                                    <template x-for="o in $store.tasks.depOptions(t, dep, dq)" :key="o.id">
-                                        <li><button type="button" role="option" aria-selected="false" class="{{ $row }}" @click="dep === 'blocking' ? $store.tasks.addDep(o, t) : $store.tasks.addDep(t, o); dep = ''">
-                                            <x-icon-js expr="$store.tasks.checkIcon(o)" :size="14" class="text-fg-3" /><span class="truncate" x-text="o.title"></span><span class="ml-auto shrink-0 text-[12px] text-fg-3 num" x-text="$store.tasks.fmtSpan(o)"></span></button></li>
-                                    </template>
-                                    <li x-show="!$store.tasks.depOptions(t, dep, dq).length" class="px-2 py-1.5 text-[12px] text-fg-3" x-text="dq ? 'No task of this project matches.' : 'No task left to link. A link that would make a loop is not offered.'"></li>
-                                </ul>
-                            </div>
-                        </dd>
-                    </div>
-
-                    {{-- Custom fields: the project's (every member sees them), then my personal ones (lock: only I see them) --}}
-                    <template x-for="f in $store.tasks.taskFields(t)" :key="f.id">
+                    {{-- My personal fields (lock: only I see them), on a task assigned to me --}}
+                    <template x-for="f in $store.tasks.taskFields(t).filter((f) => f.scope === 'my')" :key="f.id">
                         <div class="contents">
-                            <dt class="flex min-w-0 items-center gap-1 text-fg-3"><span class="truncate" x-text="f.name"></span><span x-show="f.scope === 'my'" title="Only you see this field"><x-icon name="lock" :size="11" /></span></dt>
+                            <dt class="flex min-w-0 items-center gap-1 text-fg-3"><span class="truncate" x-text="f.name"></span><span title="Only you see this field"><x-icon name="lock" :size="11" /></span></dt>
                             <dd class="min-w-0"><x-field-value field="f" task="t" variant="panel" /></dd>
                         </div>
                     </template>
                 </dl>
+
+                {{-- Project part: a task sits in one project or none, so no "add project". The arrow folds the project's fields. --}}
+                <div class="flex flex-col gap-2 border-t border-line pt-4 text-[13px]">
+                    <h3 class="font-semibold text-fg-2">Projects</h3>
+                    <div class="flex min-w-0 items-center gap-2">
+                        <button type="button" x-show="t.project" class="grid size-6 shrink-0 place-items-center rounded text-fg-3 hover:bg-hover" @click="fold = !fold" :aria-expanded="!fold" aria-label="Project fields">
+                            <x-icon name="chevron-down" :size="14" class="transition-transform" x-bind:class="fold && '-rotate-90'" />
+                        </button>
+                        <span x-show="t.project" class="dot-route shrink-0" :data-route="$store.tasks.route(t.project)"></span>
+                        <x-icon name="lock" :size="14" class="ml-1 shrink-0 text-fg-3" x-show="!t.project" />
+                        <select class="input h-8 min-w-0 flex-1" aria-label="Project" @change="$store.tasks.setProject(t, $event.target.value)">
+                            <option value="" :selected="!t.project">Only me (no project)</option>
+                            <template x-for="p in $store.tasks.projects" :key="p.code"><option :value="p.code" x-text="p.name" :selected="t.project === p.code"></option></template>
+                        </select>
+                        {{-- and its section in the project, next to the project like Asana's --}}
+                        <template x-if="t.project">
+                            <select class="input h-8 w-32 shrink-0" aria-label="Section in the project" @change="$store.tasks.setValue(t, $store.tasks.sectionField(t.project), $event.target.value)">
+                                <template x-for="s in $store.tasks.sectionField(t.project).options" :key="s.id"><option :value="s.id" x-text="s.name" :selected="t.values['sec-' + t.project] === s.id"></option></template>
+                            </select>
+                        </template>
+                    </div>
+                    {{-- The project's fields (every member sees them): Story points first, not on a milestone --}}
+                    <dl x-show="t.project && !fold && $store.tasks.taskFields(t).some((f) => f.scope !== 'my')" class="ml-3 grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-y-2 border-l border-line pl-4">
+                        <template x-for="f in $store.tasks.taskFields(t).filter((f) => f.scope !== 'my')" :key="f.id">
+                            <div class="contents">
+                                <dt class="truncate text-fg-3" x-text="f.name"></dt>
+                                <dd class="min-w-0"><x-field-value field="f" task="t" variant="panel" /></dd>
+                            </div>
+                        </template>
+                    </dl>
+                </div>
+
+                {{-- Dependencies (D7), under Projects like Asana's: Blocked by in amber (it waits), Blocking in red (others wait
+                     for it). The dates turn red when the waiting task starts before the other is due. Tasks of one project. --}}
+                <div x-show="t.project" class="flex min-w-0 flex-col text-[13px]">
+                    <h3 class="mb-1 font-semibold text-fg-2">Dependencies</h3>
+                    <template x-for="[kind, list] in [['by', $store.tasks.blockers(t)], ['of', $store.tasks.blocking(t)]]" :key="kind">
+                        <div x-show="list.length" class="mb-1 flex min-w-0 flex-col">
+                            <p class="flex h-7 items-center gap-1.5 text-[12px] font-semibold" :class="kind === 'by' ? 'text-warn' : 'text-danger'"><x-icon-js expr="kind === 'by' ? 'hourglass' : 'circle-minus'" :size="13" /><span x-text="kind === 'by' ? 'Blocked by' : 'Blocking'"></span></p>
+                            <template x-for="b in list" :key="b.id">
+                                <div class="group/dep flex min-w-0 items-center gap-1">
+                                    <button type="button" class="-ml-1 flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded px-1 text-left hover:bg-hover" @click="panel = b.id" :title="'Open ' + b.title">
+                                        <x-icon-js expr="$store.tasks.checkIcon(b)" :size="14" x-bind:class="b.status !== 'done' ? 'text-fg-3' : b.milestone ? 'text-ok fill-current' : 'text-ok'" />
+                                        <span class="truncate" :class="b.status === 'done' && 'text-fg-3 line-through'" x-text="b.title"></span>
+                                        <span class="ml-auto shrink-0 text-[12px] num" :class="(kind === 'by' ? $store.tasks.conflict(t, b) : $store.tasks.conflict(b, t)) ? 'text-danger' : 'text-fg-3'"
+                                              :title="(kind === 'by' ? $store.tasks.conflict(t, b) : $store.tasks.conflict(b, t)) ? 'The dates overlap: the task that waits starts before this one is due' : ''" x-text="$store.tasks.fmtSpan(b)"></span>
+                                    </button>
+                                    <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0 opacity-0 focus-visible:opacity-100 group-hover/dep:opacity-100" @click="kind === 'by' ? $store.tasks.removeDep(t, b) : $store.tasks.removeDep(b, t)" :aria-label="'Remove the link with ' + b.title" title="Remove dependency"><x-icon name="x" :size="14" /></button>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                    <button type="button" x-show="!dep" class="btn btn-quiet btn-sm -ml-2 self-start text-fg-3" @click="dep = 'blockedBy'; dq = ''; $nextTick(() => $refs.dq.focus())"><x-icon name="plus" :size="14" />Add dependencies</button>
+                    <div x-show="dep" x-cloak class="flex flex-col gap-1" @keydown.escape.stop="dep = ''" @click.outside="dep = ''">
+                        <div class="flex items-center gap-1.5">
+                            <select class="input h-8 w-[7.5rem] shrink-0" x-model="dep" aria-label="Direction"><option value="blockedBy">Blocked by</option><option value="blocking">Blocking</option></select>
+                            <input x-ref="dq" x-model="dq" class="input h-8" placeholder="Find a task" aria-label="Find a task">
+                        </div>
+                        <ul class="max-h-48 overflow-y-auto rounded-md border border-line bg-raised p-1" role="listbox" :aria-label="dep === 'blocking' ? 'Tasks this one blocks' : 'Tasks this one waits for'">
+                            <template x-for="o in $store.tasks.depOptions(t, dep, dq)" :key="o.id">
+                                <li><button type="button" role="option" aria-selected="false" class="{{ $row }}" @click="dep === 'blocking' ? $store.tasks.addDep(o, t) : $store.tasks.addDep(t, o); dep = ''">
+                                    <x-icon-js expr="$store.tasks.checkIcon(o)" :size="14" class="text-fg-3" /><span class="truncate" x-text="o.title"></span><span class="ml-auto shrink-0 text-[12px] text-fg-3 num" x-text="$store.tasks.fmtSpan(o)"></span></button></li>
+                            </template>
+                            <li x-show="!$store.tasks.depOptions(t, dep, dq).length" class="px-2 py-1.5 text-[12px] text-fg-3" x-text="dq ? 'No task of this project matches.' : 'No task left to link. A link that would make a loop is not offered.'"></li>
+                        </ul>
+                    </div>
+                </div>
 
                 <div>
                     <h3 class="text-[13px] font-semibold text-fg-2 mb-1.5">Description</h3>
@@ -240,10 +274,11 @@
                     </form>
                     <p class="text-fg-3 text-[13px]" x-show="!t.files.length && !lnk">No files.</p>
                 </div>
+            </div>
 
                 {{-- Comments and History (UC41) as two tabs. Comments are for project tasks only, since a personal task has
                      nobody else to talk to: there History is the only tab. --}}
-                <div class="-mx-5 border-t border-line px-5" x-data="{ tab: (($store.mockup || {}).tab) || (t.project ? 'comments' : 'history'),
+                <div class="border-line px-5 pb-6" :class="full ? 'overflow-y-auto border-l pt-2' : 'border-t'" x-data="{ tab: (($store.mockup || {}).tab) || (t.project ? 'comments' : 'history'),
                         flip() { if (t.project) { this.tab = this.tab === 'comments' ? 'history' : 'comments'; this.$nextTick(() => this.$root.querySelector('[role=tab][aria-selected=true]').focus()) } } }"
                      x-effect="!t.project && (tab = 'history')">
                     <div role="tablist" aria-label="Comments and history" class="mb-4 flex gap-1 border-b border-line" @keydown.right.prevent="flip()" @keydown.left.prevent="flip()">
@@ -264,16 +299,6 @@
                         <x-history-list />
                     </div>
                 </div>
-            </div>
-
-            <div class="flex items-center gap-2 px-5 h-14 border-t border-line shrink-0">
-                <template x-if="!ask"><x-btn variant="danger" icon="trash-2" @click="ask = true">Delete</x-btn></template>
-                <template x-if="ask">
-                    <span class="flex items-center gap-2 text-[13px] text-fg-2">Delete this task?
-                        <x-btn variant="danger" size="sm" @click="$dispatch('app-toast', { text: '“' + t.title + '” deleted', undo: $store.tasks.remove(t), done: '“' + t.title + '” restored' }); panel = null">Delete</x-btn>
-                        <x-btn size="sm" @click="ask = false">Cancel</x-btn></span>
-                </template>
-                <span class="ml-auto text-[12px] text-fg-3">Changes save automatically</span>
             </div>
         </section>
     </template>

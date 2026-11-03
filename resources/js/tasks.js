@@ -738,6 +738,48 @@ export default function register(Alpine) {
         },
     }));
 
+    // Task details width (plan 4): drag the left edge from 440px to half the window; this browser keeps it (storage may
+    // be off, then 440px). `full`: full screen in two columns (plan 8).
+    const PANEL_KEY = 'kairo.panel.w';
+    Alpine.data('panelSize', () => ({
+        w: 440,
+        full: false,
+        init() {
+            try {
+                this.w = this.fit(+localStorage.getItem(PANEL_KEY) || 440);
+            } catch {}
+        },
+        fit(w) {
+            return Math.round(Math.max(440, Math.min(w, innerWidth / 2)));
+        },
+        get style() {
+            return this.full ? '' : `width:${this.fit(this.w)}px`;
+        },
+        keep() {
+            try {
+                localStorage.setItem(PANEL_KEY, this.w);
+            } catch {}
+        },
+        nudge(d) {
+            this.w = this.fit(this.w + d);
+            this.keep();
+        },
+        grab(e) {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            const move = (ev) => (this.w = this.fit(innerWidth - ev.clientX));
+            const up = () => {
+                removeEventListener('pointermove', move);
+                removeEventListener('pointerup', up);
+                document.body.style.cursor = '';
+                this.keep();
+            };
+            document.body.style.cursor = 'col-resize';
+            addEventListener('pointermove', move);
+            addEventListener('pointerup', up);
+        },
+    }));
+
     // Date (and optional time) picker. The value is one string, '' | 'YYYY-MM-DD' | 'YYYY-MM-DDTHH:MM', bound with
     // x-model; edits happen on a draft and only reach the value on the confirm button, so Cancel throws them away.
     // With `task` (the due date of a task) it is the one Due date property (decision 2026-10-28): a Start date switch
