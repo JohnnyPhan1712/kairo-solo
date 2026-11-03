@@ -104,7 +104,7 @@
                          date (BR06), so the task covers several days in Calendar and Timeline; a milestone has none. --}}
                     <dt class="text-fg-3">Due date</dt>
                     <dd>
-                        <x-date-picker x-model="t.due" task="t" confirm="Set due date" class="inline-block">
+                        <x-date-picker x-model="t.due" task="t" class="inline-block">
                             <x-slot:trigger>
                                 <div class="flex items-center gap-1">
                                     <button type="button" class="flex h-8 items-center gap-2 rounded-md border border-line-strong bg-bg px-2.5 num hover:border-fg-3" :class="$store.tasks.isOverdue(t) && 'text-danger'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Due date">
@@ -204,7 +204,7 @@
                             <li class="group/sub flex items-center gap-2 h-9 border-b border-line">
                                 <input type="checkbox" class="check" x-model="s.done" :aria-label="'Done: ' + s.title">
                                 <input class="min-w-0 flex-1 bg-transparent border-0 p-0 text-[13px] focus:outline-none focus:ring-0" :class="s.done && 'text-fg-3 line-through'" x-model="s.title" aria-label="Subtask title">
-                                <x-date-picker x-model="s.due" confirm="Set due date" align="right">
+                                <x-date-picker x-model="s.due" align="right">
                                     <x-slot:trigger>
                                         <button type="button" class="flex h-7 items-center gap-1 rounded px-1.5 text-[12px] num hover:bg-hover" :class="value ? 'text-fg-2' : 'text-fg-3 opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Subtask due date">
                                             <x-icon name="calendar" :size="13" /><span x-show="value" x-text="short"></span>

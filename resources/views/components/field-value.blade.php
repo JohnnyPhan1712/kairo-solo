@@ -43,7 +43,7 @@
     </template>
 
     <template x-if="{{ $f }}.type === 'date'">
-        <x-date-picker x-model="{{ $v }}" :time="false" confirm="Set date" class="w-full">
+        <x-date-picker x-model="{{ $v }}" :time="false" placeholder="Date" class="w-full">
             <x-slot:trigger>
                 <button type="button" class="{{ $trig }} num" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" :aria-label="{{ $f }}.name">
                     <span x-show="value" class="truncate" x-text="short"></span>

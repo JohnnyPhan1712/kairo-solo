@@ -83,5 +83,13 @@ class MyTasksTest extends TestCase
         $saved = app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]['tabs'][0]['config'];
         $this->assertEquals($config, $saved);
     }
+
+    /** Mục 2: bộ chọn ngày tính "hôm nay" theo múi giờ trong Profile, không theo trình duyệt. */
+    public function test_task_state_carries_the_profile_timezone_for_the_date_picker(): void
+    {
+        $me = User::factory()->create(['timezone' => 'America/New_York']);
+
+        $this->assertSame('America/New_York', app(MyTasksService::class)->state($me)['tz']);
+    }
 }
 

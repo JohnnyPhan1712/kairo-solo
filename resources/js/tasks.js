@@ -146,6 +146,7 @@ export default function register(Alpine) {
         editing: 'one', // mock of BR41: who else has the open page in edit mode ('none', 'one', 'many')
         pageHist: false, // the History drawer of the open page
         pageHistLoad: 'ok', // mockup: how that drawer loads ('ok', 'slow', 'fail', 'empty')
+        tz: cfg.tz || '', // the Profile's time zone (the real app); the date picker's "today" follows it
         projects: cfg.projects,
         fields: cfg.fields || [], // field definitions; a task keeps its values in t.values (field_values, D1)
         library: cfg.library || [], // ready-made fields for "Choose from library"
@@ -782,10 +783,11 @@ export default function register(Alpine) {
         },
     }));
 
-    // Date (and optional time) picker. The value is one string, '' | 'YYYY-MM-DD' | 'YYYY-MM-DDTHH:MM', bound with
-    // x-model; edits happen on a draft and only reach the value on the confirm button, so Cancel throws them away.
-    // With `task` (the due date of a task) it is the one Due date property (decision 2026-10-28): a Start date switch
-    // adds the start date (date only, BR06; none for a milestone) and the calendar shows the range, Notion-style.
+    // Date (and optional time) picker (plan 2, like Asana's). The value is one string, '' | 'YYYY-MM-DD' |
+    // 'YYYY-MM-DDTHH:MM', bound with x-model; every pick applies at once. With `task` (the due date of a task) it also
+    // sets the start date (date only, BR06; none for a milestone) and shows the range (decision 2026-10-28). The box in
+    // focus (edge) takes the next day picked. "Today" is today in the Profile's time zone (taskState.tz).
+    const SLOTS = Array.from({ length: 48 }, (_, i) => `${pad(Math.floor(i / 2))}:${i % 2 ? '30' : '00'}`);
     Alpine.data('datePicker', (opts = {}) => ({
         value: '',
         open: false,
@@ -795,12 +797,21 @@ export default function register(Alpine) {
         allowPast: opts.past !== false,
         max: opts.max || null, // () => 'YYYY-MM-DD', the last day that can be picked
         task: opts.task || null, // () => the task whose start date this picker also edits
+        slots: SLOTS,
         draft: { date: '', time: '', timeOn: false, start: '', hasStart: false, edge: 'due' },
         year: 0,
         month: 0,
 
+        // Now as the wall clock of the Profile's time zone (the browser's when it has none)
         nowDate() {
-            return new Date(Alpine.store('tasks').now);
+            const st = Alpine.store('tasks');
+            const n = new Date(st.now);
+            if (!st.tz) return n;
+            try {
+                return new Date(n.toLocaleString('en-US', { timeZone: st.tz }));
+            } catch {
+                return n;
+            }
         },
         addDays(n) {
             const d = this.nowDate();
@@ -816,13 +827,12 @@ export default function register(Alpine) {
         get monthLabel() {
             return `${MONTHS[this.month]} ${this.year}`;
         },
-        // 6 weeks, Monday first; days outside the shown month are null (blank cells).
+        // 6 weeks, Monday first; out: a day of the month before or after.
         get grid() {
             const lead = (new Date(this.year, this.month, 1).getDay() + 6) % 7;
-            const days = new Date(this.year, this.month + 1, 0).getDate();
             return Array.from({ length: 42 }, (_, i) => {
-                const day = i - lead + 1;
-                return day < 1 || day > days ? null : { day, iso: `${this.year}-${pad(this.month + 1)}-${pad(day)}` };
+                const d = new Date(this.year, this.month, i - lead + 1);
+                return { day: d.getDate(), iso: iso(d), out: d.getMonth() !== this.month };
             });
         },
         // A date field that was never set has no value yet, so read it as ''.
@@ -842,6 +852,10 @@ export default function register(Alpine) {
         get short() {
             return Alpine.store('tasks').fmtDue(this.value);
         },
+        get canStart() {
+            const t = this.task && this.task();
+            return !!t && !t.milestone;
+        },
 
         show(date) {
             const d = date ? new Date(`${date}T00:00`) : this.nowDate();
@@ -857,11 +871,22 @@ export default function register(Alpine) {
             this.open = true;
             this.$nextTick(() => place(this));
         },
-        // The start box is focused: the day becomes the start date (the due date moves up to it if earlier), then
-        // the due box takes focus. Otherwise the day is the due date (a later start date comes down to it).
-        pick(date) {
+        // The draft becomes the value (and the task's start date) at once. A start date on or after the due date is dropped.
+        apply() {
             const d = this.draft;
-            if (d.hasStart && d.edge === 'start') {
+            if (this.max && d.date > this.max()) d.date = this.max();
+            this.value = d.date ? (this.withTime && d.time ? `${d.date}T${d.time}` : d.date) : '';
+            const t = this.task && this.task();
+            if (t) {
+                t.due = this.value; // directly too, so the start date never meets the old due date (the BR06 check clears it)
+                t.start = d.date && d.hasStart && d.start && d.start < d.date ? d.start : '';
+            }
+        },
+        // The start box in focus: the day is the start date (the due date moves up to it if earlier), then the due box
+        // takes focus. Otherwise the day is the due date (a later start date comes down to it).
+        pick(date, edge = this.draft.edge) {
+            const d = this.draft;
+            if (d.hasStart && edge === 'start') {
                 d.start = date;
                 if (!d.date || d.date < date) d.date = date;
                 d.edge = 'due';
@@ -870,70 +895,60 @@ export default function register(Alpine) {
                 if (d.hasStart && d.start > date) d.start = date;
             }
             this.show(date);
+            this.apply();
         },
-        get canStart() {
-            const t = this.task && this.task();
-            return !!t && !t.milestone;
+        // "30/10/26" in a box
+        dmy(date) {
+            return date ? `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(2, 4)}` : '';
         },
-        flipStart(on) {
-            const d = this.draft;
-            d.hasStart = on;
-            d.start = on ? d.date || this.today : '';
-            if (on && !d.date) d.date = d.start;
-            d.edge = on ? 'start' : 'due';
+        // A date typed in a box: DD/MM/YY or DD/MM/YYYY. Empty removes it; anything else puts the box back.
+        typed(edge, el) {
+            const text = el.value.trim();
+            if (!text) return edge === 'start' ? this.removeStart() : this.clear(false);
+            const m = text.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/);
+            const date = m && `${m[3].length === 2 ? '20' + m[3] : m[3]}-${pad(+m[2])}-${pad(+m[1])}`;
+            if (!date || iso(new Date(date + 'T00:00')) !== date || this.off({ iso: date })) return (el.value = this.dmy(edge === 'start' ? this.draft.start : this.draft.date));
+            this.pick(date, edge);
         },
-        flipTime(on) {
-            this.draft.timeOn = on;
-            this.draft.time = on ? this.draft.time || '09:00' : '';
+        addStart() {
+            Object.assign(this.draft, { hasStart: true, start: '', edge: 'start' });
+            this.$nextTick(() => this.$refs.pop.querySelector('[aria-label^="Start date"]')?.focus());
+        },
+        removeStart() {
+            Object.assign(this.draft, { hasStart: false, start: '', edge: 'due' });
+            this.apply();
+        },
+        toggleTime() {
+            this.draft.timeOn = !this.draft.timeOn;
+            if (!this.draft.timeOn && this.draft.time) this.setTime('');
+        },
+        setTime(time) {
+            this.draft.time = time;
+            if (time && !this.draft.date) this.draft.date = this.today;
+            this.apply();
         },
         // A day between the two ends of the range, and the ends themselves
         inRange(c) {
             const d = this.draft;
-            return !!c && d.hasStart && c.iso > d.start && c.iso < d.date;
+            return d.hasStart && !!d.start && c.iso > d.start && c.iso < d.date;
         },
         isEnd(c) {
             const d = this.draft;
-            return !!c && (c.iso === d.date || (d.hasStart && c.iso === d.start));
+            return c.iso === d.date || (d.hasStart && c.iso === d.start);
         },
-        // "Oct 24" for a box at the top of the picker
-        boxLabel(date) {
-            return date ? Alpine.store('tasks').fmtDue(date) : 'Pick a day';
-        },
-        pickNextWeek() {
-            const dow = this.nowDate().getDay(); // 0 = Sunday; next Monday is always 1 to 7 days away
-            this.pick(this.addDays(((8 - dow) % 7) || 7));
-        },
-        pickNextMonth() {
-            const t = this.nowDate();
-            const last = new Date(t.getFullYear(), t.getMonth() + 2, 0).getDate();
-            this.pick(iso(new Date(t.getFullYear(), t.getMonth() + 1, Math.min(t.getDate(), last))));
-        },
-        step(d) {
-            const m = new Date(this.year, this.month + d, 1);
+        step(n) {
+            const m = new Date(this.year, this.month + n, 1);
             this.year = m.getFullYear();
             this.month = m.getMonth();
         },
         off(c) {
-            return !!c && ((!this.allowPast && c.iso < this.today) || (!!this.max && c.iso > this.max()));
+            return (!this.allowPast && c.iso < this.today) || (!!this.max && c.iso > this.max());
         },
-        commit() {
-            const { time } = this.draft;
-            let date = this.draft.date || (time ? this.today : '');
-            if (this.max && date > this.max()) date = this.max(); // a quick button (Next week...) can go past it
-            this.value = date ? (this.withTime && time ? `${date}T${time}` : date) : '';
-            // Write the task directly too, so the start date never meets the old due date (the BR06 check clears it).
-            const t = this.task && this.task();
-            if (t) {
-                t.due = this.value;
-                t.start = date && this.draft.hasStart && this.draft.start < date ? this.draft.start : '';
-            }
-            this.open = false;
-        },
-        clear() {
-            this.value = '';
-            const t = this.task && this.task();
-            if (t) (t.due = ''), (t.start = '');
-            this.open = false;
+        // Clear: no start date, due date or time (the ✕ of the due box keeps the picker open).
+        clear(close = true) {
+            Object.assign(this.draft, { date: '', time: '', start: '', hasStart: false, edge: 'due', timeOn: close ? false : this.draft.timeOn });
+            this.apply();
+            if (close) this.open = false;
         },
     }));
 

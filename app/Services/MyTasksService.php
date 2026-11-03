@@ -53,6 +53,7 @@ class MyTasksService
         return [
             'me' => $people[$user->id],
             'now' => now()->toIso8601String(),
+            'tz' => $user->timezone, // bộ chọn ngày tính "hôm nay" theo Profile
             'people' => $people,
             'tasks' => $tasks->map(fn ($t) => $this->tasks->present($t, $user))->values(),
             'blocks' => $user->timeBlocks()->where('end_at', '>', now()->subDays(14))->get()
