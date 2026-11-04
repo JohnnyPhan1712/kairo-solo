@@ -29,7 +29,7 @@ One line: **Kairo helps students never miss a deadline and helps project groups 
 
 Two differentiators:
 
-1. **Moodle `.ics` / email -> Inbox -> time slot.** Paste one Moodle calendar link and the whole term's deadlines arrive; forward an email and it becomes a task; then drag it into an hour. Surveyed products cover parts of the chain (Asana: projects and email-to-task; Super Productivity: time slots and `.ics`; Vikunja: clean project model; ClickUp: everything but heavy). None connects the whole chain. A deadline (when it must be done) is kept separate from time blocks (when I will work on it, possibly several per task), and read-only busy time from external calendars is always visible while planning.
+1. **Moodle `.ics` / email -> Inbox -> time slot.** Paste one Moodle calendar link and the whole term's deadlines arrive; forward an email and it becomes a task in My tasks, or straight in a project through that project's address; then drag it into an hour. Surveyed products cover parts of the chain (Asana: projects and email-to-task; Super Productivity: time slots and `.ics`; Vikunja: clean project model; ClickUp: everything but heavy). None connects the whole chain. A deadline (when it must be done) is kept separate from time blocks (when I will work on it, possibly several per task), and read-only busy time from external calendars is always visible while planning.
 2. **Transparent groups through the audit trail.** Undo right after a mistake, a History tab per task and page, project Activity, a Trash that keeps items for 30 days, and a Contribution report in the project dashboard that can be exported as evidence.
 
 Project Messages stay: in a Zalo group, a leader's announcement scrolls away under chatter; here each topic is its own thread with replies below, traceable through the audit trail.
@@ -37,7 +37,7 @@ Project Messages stay: in a Zalo group, a leader's announcement scrolls away und
 ## Operating Context
 
 - The school's Moodle exports its calendar as an `.ics` subscription link (checked); this is the main entry point. Other calendars (exam schedule, Coursera) arrive the same way. The link itself is a secret.
-- Deadline emails are forwarded to a personal receiving address that belongs to the user.
+- Deadline emails are forwarded to a personal receiving address that belongs to the user; each project the user can edit also has its own address (`token+p<id>`).
 - The user's plan can be exported one-way as a secret `.ics` link that Google Calendar subscribes to (the cheapest way to get reminders on a phone).
 - Weekly rhythm: Inbox triage, planning the day or week, doing the work, marking done. Project work moves across sections on the board.
 - Built as a university course project (PHP backend required; MVC; server-side permission checks), and deployed online so real groups can use it.

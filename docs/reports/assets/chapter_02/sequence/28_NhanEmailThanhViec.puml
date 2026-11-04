@@ -11,6 +11,7 @@ actor "Dịch vụ email đến" as MAIL #White
 control "InboundEmailController" as CTRL #White
 control "EmailToTaskService" as SVC #White
 entity ": users" as DB_U #White
+entity ": projects" as DB_P #White
 entity ": inbound_emails" as DB_IE #White
 entity ": tasks" as DB_T #White
 entity ": attachments" as DB_A #White
@@ -54,6 +55,13 @@ else
         autonumber stop
         MAIL -[hidden]-> DB_A
         autonumber resume "<b>##."
+        SVC -> DB_P: Có mã dự án sau dấu + thì tìm dự án, kiểm tra quyền Biên tập, chưa lưu trữ, chưa xóa
+        activate SVC
+        activate DB_P
+        DB_P -->> SVC: Trả về dự án dùng được, hoặc không (việc sẽ về Inbox)
+        deactivate DB_P
+        deactivate SVC
+
         SVC -> DB_IE: Mở giao dịch, ghi bản ghi email (khóa duy nhất người dùng, Message-ID) trước để chống trùng
         activate SVC
         activate DB_IE
@@ -73,7 +81,7 @@ else
             autonumber stop
             MAIL -[hidden]-> DB_A
             autonumber resume "<b>##."
-            SVC -> DB_T: Tạo việc inbox (source = email): tiêu đề bỏ Re:, Fw:, Fwd: → tên (rỗng thì "No subject"), nội dung → mô tả
+            SVC -> DB_T: Tạo việc todo giao cho người nhận, section đầu của My tasks (và của dự án nếu có); địa chỉ dự án không dùng được thì việc inbox. source = email; tiêu đề bỏ Re:, Fw:, Fwd: → tên (rỗng thì "No subject"), nội dung → mô tả
             activate SVC
             activate DB_T
             DB_T -->> SVC: Trả về việc

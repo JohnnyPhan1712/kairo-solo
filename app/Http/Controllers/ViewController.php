@@ -17,7 +17,7 @@ class ViewController extends Controller
      * Khóa được lưu trong config của tab (khóa khác bị bỏ): lọc, sort nhiều cấp, nhóm 2 tầng, cột, việc con, zoom, bố cục
      * Documents, Page ghim; board theo mục 9.4, timeline (cột bảng trái), calendar (tô màu, thu hẹp cuối tuần).
      */
-    private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'columns', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar'];
+    private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'columns', 'nameW', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar'];
 
     private const NESTED = [
         'board' => ['cardSize', 'colorColumns', 'wrapTaskName', 'subtasks', 'fields'],
@@ -56,6 +56,7 @@ class ViewController extends Controller
             'tabs.*.config.columns.*.key' => ['required', 'string', 'max:40'],
             'tabs.*.config.columns.*.show' => ['boolean'],
             'tabs.*.config.columns.*.w' => ['nullable', 'integer', 'min:60', 'max:2000'], // mục 3.4: tối thiểu 60px
+            'tabs.*.config.nameW' => ['nullable', 'integer', 'min:240', 'max:800'], // cột Name kiểu Asana (NAME_MIN, NAME_MAX của tasks.js)
             'tabs.*.config.board' => ['nullable', 'array'],
             'tabs.*.config.board.cardSize' => ['nullable', 'in:small,medium,large'],
             'tabs.*.config.board.colorColumns' => ['boolean'],

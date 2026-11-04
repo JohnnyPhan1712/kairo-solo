@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ProjectMember;
 use App\Models\User;
+use App\Services\EmailToTaskService;
 use Illuminate\Http\Request;
 
 /**
- * Module Email-to-task, xuất lịch (UC29). Phụ trách: Phát. Settings → Inbox address: xem, chép, tạo lại địa chỉ nhận email.
+ * Module Email-to-task, xuất lịch (UC29). Phụ trách: Phát. Settings → Inbox address: xem, chép, tạo lại địa chỉ nhận email;
+ * địa chỉ của từng dự án mình Biên tập được (chốt 2026-11-04).
  */
 class InboxAddressController extends Controller
 {
@@ -15,8 +18,11 @@ class InboxAddressController extends Controller
         $user = $request->user();
 
         return view('email.inbox-address', [
-            'address' => $user->inbox_token.'@'.config('services.inbound_email.domain'),
-            'emails' => $user->inboundEmails()->latest('received_at')->latest('id')->limit(10)->get(),
+            'address' => EmailToTaskService::address($user),
+            'projects' => $user->projects()->whereNull('archived_at')
+                ->wherePivotIn('role', [ProjectMember::OWNER, ProjectMember::EDITOR])->orderBy('name')->get()
+                ->map(fn ($p) => ['name' => $p->name, 'address' => EmailToTaskService::address($user, $p)]),
+            'emails' => $user->inboundEmails()->with('task.project')->latest('received_at')->latest('id')->limit(10)->get(),
             'tz' => $user->timezone,
         ]);
     }

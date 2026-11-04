@@ -1,6 +1,6 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-11-04 (phiên panel chi tiết kiểu Asana, máy dev)
+Cập nhật lần cuối: 2026-11-04 (phiên Email-to-Task vào My tasks/dự án, cột Name, máy cloud)
 
 ## Đang ở đâu
 - Giai đoạn 1–3 xong (tài liệu, thiết kế, mockup 19 màn đã duyệt). **Giai đoạn 4 (code) đã xong phần code và rà soát cuối; tiếp theo là giai đoạn 5 (triển khai).**
@@ -33,6 +33,8 @@ Cập nhật lần cuối: 2026-11-04 (phiên panel chi tiết kiểu Asana, má
   24. Đợt cải tiến 2026-11-01 (`notes/cai-tien-giao-dien-giai-doan-4.md`): mục 19 lỗi Inbox mồ côi (mục Inbox đi theo nguồn và sự kiện, lệnh `calendars:clean-orphans`), mục 21.1–21.6, 21.9, 21.10 (Inbox 4 cột, nút kép Convert ▾, mở rộng dòng, tìm, lọc và nhóm theo hạn, thao tác hàng loạt `POST /inbox/bulk` một Undo), mục 18 (đăng nhập hai bước, chạy được khi tắt JS), mục 12 (tìm kiếm thanh trên `GET /search`, mở panel qua `?task=`); rà soát `kairo-code-reviewer` (3 Nghiêm trọng, 2 Cao đã sửa kèm test); 240 test đạt, `DocumentTest` đỏ vì máy thiếu extension GD
   25. Phần I giao diện 2026-11-03 (`notes/cai-tien-giao-dien-giai-doan-4.md` mục 1–11): panel chi tiết (Delete trong menu `...`, không còn chân panel, tiêu đề tự xuống dòng, vùng Projects/Dependencies, kéo giãn 440px–50vw, toàn màn hình 2 cột); cột kéo đổi thứ tự, đổi rộng (≥60px), menu `∨`, sort 3 lần bấm, Sorts nhiều cấp, nhóm 2 tầng; bộ chọn ngày kiểu Asana áp dụng ngay, hôm nay theo múi giờ Profile; panel Options của Board, Timeline, Calendar (`cfg.board`, `cfg.timeline`, `cfg.calendar`, `ViewController` lọc khóa); Timeline tô hàng chọn, thanh không chữ; Viewer đổi view trên trang nhưng không lưu. Rà soát `kairo-code-reviewer` (0 Nghiêm trọng, 2 Cao, 5 Thấp; đã sửa cả 7, có test); 248 test đạt (cloud có GD nên `DocumentTest` cũng đạt)
   26. Panel chi tiết kiểu Asana 2026-11-04 (decision cùng ngày): vùng Projects một dòng + section chữ xám + bảng field hai cột 40/60, field không viền "—"; bố cục kết hợp (ô bình luận dính đáy panel; toàn màn hình 2/3 + 1/3 với ô viết ở đáy cột phải); `x-comment-box` mới (nút `@`, gửi, Ctrl+Enter; popup @mention `fixed`, tự lật, phím ↑ ↓ Enter/Tab Esc, lọc); sửa ô section luôn hiện section đầu ở trang thật; Calendar giữ là view (chỉ tư vấn). 247 test đạt, `DocumentTest` đỏ vì máy thiếu GD
+  27. Email-to-Task vào thẳng My tasks + địa chỉ dự án `{token}+p{id}@...` 2026-11-04 (decision cùng ngày, người dùng chốt chống rác phương án a): `TaskService::fromEmail`, `EmailToTaskService::receive`/`address` (mất quyền, lưu trữ, Trash, mã sai thì về Inbox), Settings → Inbox address có bảng địa chỉ dự án và cột kết quả "Added to …"; sửa UC28 (3b), UC29, US25, FR30, BR26, sequence 28 `.puml`, `state_task_status.mmd`, `PRODUCT.md`
+  28. Cột Name của List đổi độ rộng kiểu Asana 240–800px (`cfg.nameW`, nhấp đúp về tự giãn) 2026-11-04
   *(Hướng dẫn lần đầu UC36 `/onboarding` đã bỏ theo quyết định ngày 2026-10-29).*
 
 ## Việc tiếp theo (theo thứ tự; giai đoạn 5 theo `notes/ke-hoach-tong-the.md`)
@@ -42,6 +44,7 @@ Cập nhật lần cuối: 2026-11-04 (phiên panel chi tiết kiểu Asana, má
 3. Mời nhóm mình và 2–3 nhóm dùng thật; ghi lỗi vào chương 4, phản hồi vào chương 6
 
 ## Tồn đọng
+- [ ] Vẽ lại `docs/reports/assets/chapter_02/sequence/28_NhanEmailThanhViec.png` và `state_task_status.png` từ nguồn đã sửa (máy cloud không có PlantUML/Mermaid CLI)
 - [ ] Đợt 2026-11-01, chưa làm hoặc cần xem thêm: chạy `calendars:clean-orphans` trên DB dev; sự kiện bị dời ra ngoài 90 ngày tới bị coi là bị xóa ở nguồn (mục Inbox bị hệ thống xóa, không vào Trash); mục mồ côi có nguồn đã bị purge trước khi chạy lệnh dọn hiện lại với nhãn "Calendar"; `/search` có thể trả mục Inbox mồ côi chưa dọn; N+1 ở `InboxController::index` (`present()` từng mục); `SearchController` chép luật xem việc thành SQL (trùng `TaskPolicy::view`, nên gom thành scope khi sửa quyền); mockup `mockup/login`, `mockup/inbox` còn bản cũ; Word chương 2 chưa có UC25 1b, UC26 bước 5 mới và 2 route `/inbox/bulk`, `/search` (file `.md` đã sửa); người đã đăng nhập mở `/login` bị chuyển tới `/dashboard` trả JSON thô (có từ trước); PHP máy dev thiếu extension GD (`DocumentTest` đỏ); DB `kairo_solo_test_b`, `_c` chưa tạo (user `kairo_solo` không có quyền tạo DB)
 - [x] `/ponytail-review` mọi nhóm UC còn lại; giữ `warnings`, `GET /time-blocks`, `GET /dashboard` (decision 2026-10-31)
 <!-- Đã hoàn thành ngày 2026-10-31 -->

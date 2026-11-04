@@ -3,10 +3,16 @@
 namespace Tests\Feature\Email;
 
 use App\Models\Attachment;
+use App\Models\AuditLog;
+use App\Models\Field;
 use App\Models\InboundEmail;
+use App\Models\Project;
+use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\AuditService;
 use App\Services\DocumentService;
+use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -59,13 +65,13 @@ class InboundEmailTest extends TestCase
         return Task::where('assignee_id', $user->id);
     }
 
-    public function test_email_becomes_an_inbox_task_with_its_subject_body_and_sender(): void
+    public function test_email_becomes_a_task_in_my_tasks_with_its_subject_body_and_sender(): void
     {
         $res = $this->mail(['stripped-text' => 'Revise section 3 by Friday.', 'body-plain' => "Revise section 3 by Friday.\n> quoted reply"]);
 
         $res->assertOk()->assertCookieMissing(config('session.cookie'));
         $task = $this->tasksOf($this->me)->sole();
-        $this->assertSame(Task::INBOX, $task->status);
+        $this->assertSame(Task::TODO, $task->status);   // chốt 2026-11-04: tự chuyển tiếp là đã phân loại, không qua Inbox
         $this->assertSame('email', $task->source);
         $this->assertSame('Project proposal feedback', $task->title);
         $this->assertSame('Revise section 3 by Friday.', $task->description);   // bỏ phần trích dẫn khi nhà cung cấp tách sẵn
@@ -74,7 +80,88 @@ class InboundEmailTest extends TestCase
         $log = InboundEmail::sole();
         $this->assertSame([$this->me->id, $task->id, 'dr.nguyen@example.edu'], [$log->user_id, $log->task_id, $log->sender]);
 
-        $this->actingAs($this->me)->get('/inbox')->assertOk()->assertSee('Project proposal feedback');
+        $this->assertNotNull($task->my_position);
+        $section = $this->me->fields()->where('system_key', Field::SECTION)->sole();
+        $this->assertSame($section->options[0]['id'], $task->field_values[$section->id]);   // section đầu của My tasks
+        $this->assertSame($this->me->id, AuditLog::where(['auditable_type' => 'task', 'action' => 'created'])->sole()->user_id);
+
+        $this->actingAs($this->me)->get('/my-tasks')->assertOk()->assertSee('Project proposal feedback');
+        $this->get('/inbox')->assertOk()->assertDontSee('Project proposal feedback');
+    }
+
+    // ---------- Địa chỉ dự án (chốt 2026-11-04) ----------
+
+    private function project(string $role = ProjectMember::OWNER): Project
+    {
+        $owner = $role === ProjectMember::OWNER ? $this->me : User::factory()->create();
+        $project = app(ProjectService::class)->create($owner, 'Thesis');
+        if ($role !== ProjectMember::OWNER) {
+            ProjectMember::create(['project_id' => $project->id, 'user_id' => $this->me->id, 'role' => $role]);
+        }
+
+        return $project;
+    }
+
+    private function projectAddress(Project|string $project): string
+    {
+        return $this->me->inbox_token.'+'.(is_string($project) ? $project : 'p'.$project->id).'@in.kairo.test';
+    }
+
+    #[DataProvider('editors')]
+    public function test_project_address_adds_the_task_to_that_project_assigned_to_me(string $role): void
+    {
+        $project = $this->project($role);
+        Task::create(['title' => 'Earlier', 'creator_id' => $this->me->id, 'project_id' => $project->id, 'status' => Task::TODO, 'position' => 7]);
+
+        $this->mail(['recipient' => strtoupper($this->projectAddress($project))])->assertOk();
+
+        $task = Task::where('source', 'email')->sole();
+        $this->assertSame([Task::TODO, $project->id, $this->me->id, $this->me->id], [$task->status, $task->project_id, $task->assignee_id, $task->creator_id]);
+        $this->assertEquals(8, $task->position);
+        $this->assertNotNull($task->my_position);
+        $projectSection = $project->fields()->where('system_key', Field::SECTION)->sole();
+        $mySection = $this->me->fields()->where('system_key', Field::SECTION)->sole();
+        $this->assertSame($projectSection->options[0]['id'], $task->field_values[$projectSection->id]);
+        $this->assertSame($mySection->options[0]['id'], $task->field_values[$mySection->id]);
+        // BR10: nhật ký của dự án không có field cá nhân
+        $created = AuditLog::where(['auditable_type' => 'task', 'auditable_id' => $task->id, 'action' => 'created'])->sole();
+        $this->assertSame($this->me->id, $created->user_id);
+        $this->assertArrayNotHasKey((string) $mySection->id, $created->new_values['field_values'] ?? []);
+    }
+
+    public static function editors(): array
+    {
+        return ['owner' => [ProjectMember::OWNER], 'editor' => [ProjectMember::EDITOR]];
+    }
+
+    public function test_a_project_address_i_cannot_use_puts_the_task_in_my_inbox(): void
+    {
+        $viewer = $this->project(ProjectMember::VIEWER);
+        $archived = $this->project();
+        $archived->forceFill(['archived_at' => now()])->save();
+        $trashed = $this->project();
+        app(AuditService::class)->batch(fn () => $trashed->delete());
+        $stranger = app(ProjectService::class)->create(User::factory()->create(), 'Not mine');
+
+        foreach ([$viewer, $archived, $trashed, $stranger, 'p999999', 'thesis', ''] as $to) {
+            $this->mail(['recipient' => $this->projectAddress($to)])->assertOk();
+        }
+
+        $tasks = Task::where('source', 'email')->get();
+        $this->assertCount(7, $tasks);   // email không bao giờ mất
+        foreach ($tasks as $task) {
+            $this->assertSame([Task::INBOX, null, $this->me->id], [$task->status, $task->project_id, $task->assignee_id]);
+        }
+        $this->assertSame(0, $stranger->tasks()->count());
+    }
+
+    public function test_project_address_of_someone_else_token_is_still_skipped(): void
+    {
+        $project = $this->project();
+
+        $this->mail(['recipient' => 'nobody+p'.$project->id.'@in.kairo.test'])->assertOk();
+
+        $this->assertSame([0, 0], [Task::count(), InboundEmail::count()]);
     }
 
     public function test_body_falls_back_to_plain_text_and_is_cut_to_fit_the_column(): void

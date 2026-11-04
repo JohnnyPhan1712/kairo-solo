@@ -90,6 +90,34 @@ class TaskService
         return $task;
     }
 
+    /**
+     * UC28 (chốt 2026-11-04): email người dùng tự chuyển tiếp là việc đã phân loại nên vào todo ngay, giao cho chính họ.
+     * Có dự án thì vào section đầu, cuối danh sách của dự án và cả My tasks; $inbox = true khi địa chỉ dự án không dùng được.
+     */
+    public function fromEmail(User $user, ?Project $project, bool $inbox, array $data): Task
+    {
+        $task = new Task($data + [
+            'creator_id' => $user->id, 'assignee_id' => $user->id, 'source' => 'email',
+            'status' => $inbox ? Task::INBOX : Task::TODO,
+        ]);
+        if ($inbox) {
+            $task->save();
+
+            return $task;
+        }
+        if ($project) {
+            $section = $this->sectionField($project);
+            $task->project_id = $project->id;
+            $task->position = $this->nextPosition('project_id', $project->id, 'position');
+            $task->field_values = [$section->id => $section->options[0]['id']];
+            $task->save(); // lưu lần hai để section My tasks (field cá nhân) không vào nhật ký dự án (BR10), như import
+        }
+        $this->putInMyTasks($task, $user);
+        $task->save();
+
+        return $task;
+    }
+
     // ---------- Sửa (UC05) ----------
 
     public function update(Task $task, User $user, array $data): Task

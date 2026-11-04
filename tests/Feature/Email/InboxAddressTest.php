@@ -3,8 +3,10 @@
 namespace Tests\Feature\Email;
 
 use App\Models\InboundEmail;
+use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -50,7 +52,7 @@ class InboxAddressTest extends TestCase
 
         $this->actingAs($this->me)->get('/settings/inbox-address')->assertOk()
             ->assertSee($this->me->inbox_token.'@in.kairo.test')
-            ->assertSee('Scholarship form deadline')->assertSee('office@example.edu')->assertSee('Task created')
+            ->assertSee('Scholarship form deadline')->assertSee('office@example.edu')->assertSee('Added to My tasks')
             ->assertDontSee($other->inbox_token)->assertDontSee('Someone else secret');
     }
 
@@ -97,5 +99,25 @@ class InboxAddressTest extends TestCase
         $this->actingAs($this->me)->post('/settings/inbox-address');
 
         $this->assertSame($before, $other->fresh()->inbox_token);
+    }
+
+    public function test_page_lists_an_address_for_each_project_i_can_edit_and_where_each_email_went(): void
+    {
+        $projects = app(ProjectService::class);
+        $mine = $projects->create($this->me, 'Thesis');
+        $editor = $projects->create(User::factory()->create(), 'Group lab');
+        ProjectMember::create(['project_id' => $editor->id, 'user_id' => $this->me->id, 'role' => ProjectMember::EDITOR]);
+        $viewer = $projects->create(User::factory()->create(), 'Read only club');
+        ProjectMember::create(['project_id' => $viewer->id, 'user_id' => $this->me->id, 'role' => ProjectMember::VIEWER]);
+        $archived = $projects->create($this->me, 'Old term');
+        $archived->forceFill(['archived_at' => now()])->save();
+        $token = $this->me->inbox_token;
+        $this->deliver("$token+p{$mine->id}@in.kairo.test", 'Into the thesis');
+        $this->deliver("$token+p{$viewer->id}@in.kairo.test", 'Back to inbox');
+
+        $this->actingAs($this->me)->get('/settings/inbox-address')->assertOk()
+            ->assertSee("$token+p{$mine->id}@in.kairo.test")->assertSee("$token+p{$editor->id}@in.kairo.test")
+            ->assertDontSee("+p{$viewer->id}@")->assertDontSee("+p{$archived->id}@")
+            ->assertSee('Added to Thesis')->assertSee('Added to Inbox');
     }
 }

@@ -153,6 +153,10 @@ const loadViews = (scope) => {
         return null;
     }
 };
+// Name column of the list (cfg.nameW), like Asana: a fixed width once resized, never narrower or wider than this.
+export const NAME_MIN = 240;
+export const NAME_MAX = 800;
+
 const saveViews = (scope, data) => {
     if (window.taskSync) return window.taskSync.saveViews(scope, data);
     try {
@@ -1582,9 +1586,17 @@ export default function register(Alpine) {
             get hiddenCount() {
                 return this.colList.length - this.visibleCols.length;
             },
-            // Name, the visible columns, then the + (add field) column.
+            // Name, the visible columns, then the + (add field) column. Name fills the free space until it is resized
+            // (cfg.nameW, NAME_MIN–NAME_MAX px like Asana); double-click its edge to let it fill again.
+            get nameCol() {
+                return this.cfg.nameW ? `${this.cfg.nameW}px` : `minmax(${NAME_MIN}px, 1fr)`;
+            },
             get gridStyle() {
-                return `grid-template-columns: minmax(16rem, 1fr) ${this.visibleCols.map((c) => c.w).join(' ')} 2.75rem`;
+                return `grid-template-columns: ${this.nameCol} ${this.visibleCols.map((c) => c.w).join(' ')} 2.75rem`;
+            },
+            // An object, not a string: a string :style would wipe x-show's display: none.
+            get listMinWidth() {
+                return { minWidth: `calc(3rem + ${this.cfg.nameW || NAME_MIN}px + 2.75rem + ${this.visibleCols.map((c) => c.w).join(' + ') || '0rem'})` };
             },
             setCols(list) {
                 this.cfg.columns = list.map((c) => ({ key: c.key, show: c.show, ...(c.px ? { w: c.px } : {}) }));
@@ -1607,13 +1619,16 @@ export default function register(Alpine) {
                 this.colDrag = key;
                 this.dropCol(other.key, d > 0);
             },
-            // Drag the right edge of a heading: at least 60px (plan 3.4).
+            // Drag the right edge of a heading: at least 60px (plan 3.4); c = null is the Name column (NAME_MIN–NAME_MAX).
             colResize(e, c) {
                 if (e.button !== 0) return;
                 e.preventDefault();
                 const [x0, w0] = [e.clientX, e.currentTarget.parentElement.getBoundingClientRect().width];
                 this.colSizing = true;
-                const move = (ev) => this.setCols(this.colList.map((x) => (x.key === c.key ? { ...x, px: Math.min(2000, Math.max(60, Math.round(w0 + ev.clientX - x0))) } : x)));
+                const width = (ev, lo, hi) => Math.min(hi, Math.max(lo, Math.round(w0 + ev.clientX - x0)));
+                const move = c
+                    ? (ev) => this.setCols(this.colList.map((x) => (x.key === c.key ? { ...x, px: width(ev, 60, 2000) } : x)))
+                    : (ev) => (this.cfg.nameW = width(ev, NAME_MIN, NAME_MAX));
                 const up = () => {
                     removeEventListener('pointermove', move);
                     removeEventListener('pointerup', up);

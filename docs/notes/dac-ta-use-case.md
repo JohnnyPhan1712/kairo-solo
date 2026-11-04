@@ -636,23 +636,24 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 ### UC28. Nhận email thành việc
 
 - **Tác nhân:** Dịch vụ email đến.
-- **Mô tả:** Email người dùng chuyển tiếp tới địa chỉ riêng trở thành một việc trong Inbox.
+- **Mô tả:** Email người dùng chuyển tiếp tới địa chỉ riêng trở thành một việc trong My tasks; gửi tới địa chỉ của một dự án (`{token}+p{mã dự án}@...`) thì việc vào thẳng dự án đó.
 - **Tiền điều kiện:** Người dùng có địa chỉ nhận việc; tài khoản không bị khóa.
 - **Luồng chính:**
   1. Dịch vụ email gọi webhook `/webhooks/inbound-email` (không dùng session, CSRF).
   2. Hệ thống xác thực chữ ký và độ mới của `timestamp`, từ chối `token` đã dùng (NFR05).
-  3. Hệ thống tìm người dùng theo token trong địa chỉ nhận.
+  3. Hệ thống tìm người dùng theo token trong địa chỉ nhận; địa chỉ có phần sau dấu `+` thì tìm dự án theo mã đó.
   4. Hệ thống kiểm tra cặp (người dùng, Message-ID) chưa xử lý (BR26).
-  5. Trong một giao dịch, hệ thống ghi bản ghi email (khóa duy nhất người dùng, Message-ID) trước để chống trùng, rồi tạo việc `inbox`: tiêu đề bỏ tiền tố Re:, Fw:, Fwd: → tên (rỗng thì "No subject"), nội dung → mô tả, lưu tệp hợp lệ thành tệp của việc.
+  5. Trong một giao dịch, hệ thống ghi bản ghi email (khóa duy nhất người dùng, Message-ID) trước để chống trùng, rồi tạo việc `todo` giao cho người dùng, ở section đầu và cuối danh sách My tasks; có dự án thì việc thuộc dự án, ở section đầu và cuối danh sách dự án (BR26). Tiêu đề bỏ tiền tố Re:, Fw:, Fwd: → tên (rỗng thì "No subject"), nội dung → mô tả, lưu tệp hợp lệ thành tệp của việc.
   6. Hệ thống kết thúc giao dịch.
   7. Hệ thống trả 200.
 - **Ngoại lệ:**
   - 2a. Sai chữ ký, `timestamp` quá cũ hoặc `token` đã dùng: trả 401.
   - 3a. Địa chỉ lạ, tài khoản bị khóa: bỏ qua, trả 200 (BR26, BR31).
+  - 3b. Mã dự án sai, người dùng không còn là Chủ dự án hoặc Biên tập, dự án đã lưu trữ hoặc trong Trash: việc vào Inbox của người dùng (`inbox`, không thuộc dự án), email không bị mất.
   - 4a. Message-ID đã xử lý (kể cả khi hai lần gọi tới cùng lúc: lần sau vướng khóa duy nhất ở bước 5): bỏ qua, trả 200 (idempotent, NFR08).
   - 5a. Tệp sai loại hoặc quá lớn: bỏ tệp đó, vẫn tạo việc.
-- **Hậu điều kiện:** Một việc mới trong Inbox của người dùng.
-- **Liên quan:** US25; FR30; BR26, BR31; NFR05, NFR08. **Màn hình:** Inbox (kết quả).
+- **Hậu điều kiện:** Một việc mới trong My tasks của người dùng (và trong dự án nếu có), hoặc trong Inbox ở 3b.
+- **Liên quan:** US25; FR30; BR26, BR31; NFR05, NFR08. **Màn hình:** My tasks, trang dự án, Inbox (kết quả).
 
 ### UC29. Xem, sao chép, tạo lại địa chỉ nhận email và link xuất lịch
 
@@ -661,10 +662,10 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Tiền điều kiện:** Đã đăng nhập.
 - **Luồng chính:**
   1. Người dùng mở Settings → Địa chỉ nhận email (hoặc Link xuất lịch).
-  2. Hệ thống hiện địa chỉ (hoặc link) dựng từ token của người dùng, kèm nút Copy và hướng dẫn ngắn.
+  2. Hệ thống hiện địa chỉ (hoặc link) dựng từ token của người dùng, kèm nút Copy và hướng dẫn ngắn; bên dưới là địa chỉ của từng dự án người dùng là Chủ dự án hoặc Biên tập (chưa lưu trữ), mỗi địa chỉ có nút Copy. Danh sách email gần đây ghi việc đã vào đâu (My tasks, tên dự án, Inbox).
   3. Người dùng bấm Copy.
 - **Luồng thay thế:**
-  - 3a. Bấm tạo lại, xác nhận: hệ thống sinh token mới ngẫu nhiên; địa chỉ cũ ngừng nhận việc, link cũ trả 404 (FR30, FR31, NFR12).
+  - 3a. Bấm tạo lại, xác nhận: hệ thống sinh token mới ngẫu nhiên; địa chỉ cũ (cả địa chỉ dự án) ngừng nhận việc, link cũ trả 404 (FR30, FR31, NFR12).
 - **Hậu điều kiện:** Token còn hiệu lực là token mới nhất.
 - **Liên quan:** US25, US26; FR30, FR31; NFR05, NFR12. **Màn hình:** Cài đặt (tab Địa chỉ nhận email, Link xuất lịch).
 

@@ -151,11 +151,13 @@
 
 {{-- LIST --}}
 <div x-show="type === 'list'" class="min-h-0 flex-1 overflow-auto pb-24">
-    <div class="px-6" :style="'min-width: calc(3rem + 16rem + 2.75rem + ' + (visibleCols.map((c) => c.w).join(' + ') || '0rem') + ')'">
+    <div class="px-6" :style="listMinWidth">
         <div class="sticky top-0 z-10 grid h-9 items-center border-b border-line bg-bg text-[12px] text-fg-3" :style="gridStyle" role="row">
-            <div class="pl-1.5" role="columnheader" :aria-sort="{ asc: 'ascending', desc: 'descending' }[sortDir('alpha')] || null">
+            <div class="relative flex h-full items-center pl-1.5" role="columnheader" :aria-sort="{ asc: 'ascending', desc: 'descending' }[sortDir('alpha')] || null">
                 <button type="button" class="-mx-1 flex h-7 items-center gap-1 rounded px-1 hover:bg-hover hover:text-fg-2" @click="cycleSort('alpha')" title="Sort by name">Name
                     <span x-show="sortDir('alpha') === 'asc'" class="text-accent-text"><x-icon name="arrow-up" :size="12" /></span><span x-show="sortDir('alpha') === 'desc'" x-cloak class="text-accent-text"><x-icon name="arrow-down" :size="12" /></span></button>
+                {{-- Name: drag to resize (240–800px), double-click to fill the free space again --}}
+                <span class="absolute inset-y-0 -right-[3px] z-10 w-1.5 cursor-col-resize hover:bg-accent/40" @pointerdown.stop="colResize($event, null)" @dblclick.stop="delete cfg.nameW" @click.stop @dragstart.prevent aria-hidden="true" title="Drag to resize, double-click to fit"></span>
             </div>
             <template x-for="c in visibleCols" :key="c.key">@include('mockup._col-head', $parts)</template>
             <div class="relative flex h-full items-center justify-center border-l border-line" @click.outside="menu === 'addField' && (menu = null)" @keydown.escape.stop="menu = null">
@@ -571,7 +573,7 @@
     <input type="file" multiple class="hidden" x-ref="upload" tabindex="-1" aria-hidden="true" @change="uploadHere([...$event.target.files]); $event.target.value = ''">
 
     {{-- Rows: the column heads once, then the groups. :style is an object: a string would wipe x-show's display: none --}}
-    <div x-show="layout === 'list'" class="sticky top-0 z-10 -mx-6 bg-bg px-6" :style="{ minWidth: 'calc(3rem + 16rem + 2.75rem + ' + (visibleCols.map((c) => c.w).join(' + ') || '0rem') + ')' }">
+    <div x-show="layout === 'list'" class="sticky top-0 z-10 -mx-6 bg-bg px-6" :style="listMinWidth">
         <div class="grid h-9 items-center border-b border-line text-[12px] text-fg-3" :style="gridStyle" role="row">
             <div class="pl-1.5" role="columnheader">File name</div>
             <template x-for="c in visibleCols" :key="c.key">@include('mockup._col-head', $parts)</template>
@@ -583,7 +585,7 @@
     </div>
 
     <template x-for="g in fileGroups" :key="g.key">
-        <section class="pt-5" :aria-label="g.label || 'Documents'" :style="{ minWidth: layout === 'list' ? 'calc(3rem + 16rem + 2.75rem + ' + (visibleCols.map((c) => c.w).join(' + ') || '0rem') + ')' : '' }">
+        <section class="pt-5" :aria-label="g.label || 'Documents'" :style="layout === 'list' ? listMinWidth : {}">
             <div x-show="g.label" class="mb-3 flex items-center gap-2">
                 <span x-show="g.color" class="dot-route" :data-route="g.color"></span>
                 <h2 class="text-[15px] font-semibold" x-text="g.label"></h2><span class="text-[12px] text-fg-3 num" x-text="g.items.length"></span>

@@ -3,43 +3,55 @@
 namespace App\Services;
 
 use App\Models\InboundEmail;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Email-to-task, xuất lịch (UC28). Phụ trách: Phát. Email tới địa chỉ riêng thành một việc ở Inbox (BR01, BR26, BR31).
+ * Module Email-to-task, xuất lịch (UC28). Phụ trách: Phát. Email tới địa chỉ riêng thành một việc trong My tasks, hoặc
+ * trong một dự án khi gửi tới `{token}+p{id}@...` (chốt 2026-11-04; BR26, BR31).
  */
 class EmailToTaskService
 {
     const MAX_FILES = 10;
 
-    public function __construct(private DocumentService $documents) {}
+    public function __construct(private DocumentService $documents, private TaskService $tasks) {}
+
+    /** Địa chỉ nhận của một người, hoặc của một dự án của họ (dấu cộng, Mailgun Route `.*@domain` vẫn bắt). */
+    public static function address(User $user, ?Project $project = null): string
+    {
+        return $user->inbox_token.($project ? '+p'.$project->id : '').'@'.config('services.inbound_email.domain');
+    }
 
     /**
      * Trả việc mới, hoặc null khi bỏ qua (địa chỉ lạ, tài khoản khóa, email đã xử lý). Bản ghi email được ghi trước, không kiểm
      * tra trước: hai lần gọi cùng lúc thì lần sau vướng khóa duy nhất (user_id, message_id) và hoàn tác (BR26, NFR08).
+     * Địa chỉ dự án mà không còn quyền Biên tập, dự án lưu trữ, trong Trash hay mã sai thì việc về Inbox, email không mất.
      *
      * @param  array<int, \Illuminate\Http\UploadedFile>  $files
      */
     public function receive(string $recipient, string $messageId, string $subject, string $sender, string $body, array $files): ?Task
     {
-        $token = strtolower(strstr($recipient, '@', true) ?: '');
+        [$token, $tag] = explode('+', strtolower(strstr($recipient, '@', true) ?: ''), 2) + [1 => null];
         $user = $token === '' ? null : User::where('inbox_token', $token)->where('is_locked', false)->first();
         if (! $user) {
             return null;
         }
+        $project = $tag !== null && preg_match('/^p(\d{1,18})$/', $tag, $m) ? Project::find($m[1]) : null;
+        $inbox = $tag !== null && ! $project?->isEditableBy($user);
 
+        Auth::setUser($user); // nhật ký ghi đúng người (Activity của dự án); webhook không có session nên không lưu đăng nhập
         try {
-            return DB::transaction(function () use ($user, $messageId, $subject, $sender, $body, $files) {
+            return DB::transaction(function () use ($user, $project, $inbox, $messageId, $subject, $sender, $body, $files) {
                 $email = InboundEmail::create([
                     'user_id' => $user->id, 'message_id' => $messageId, 'subject' => mb_substr($subject, 0, 255),
                     'sender' => mb_substr($sender, 0, 255), 'received_at' => now(),
                 ]);
-                $task = Task::create([
-                    'creator_id' => $user->id, 'assignee_id' => $user->id, 'status' => Task::INBOX, 'source' => 'email',
+                $task = $this->tasks->fromEmail($user, $inbox ? null : $project, $inbox, [
                     'source_ref' => $messageId, 'title' => $this->title($subject),
                     'description' => $body === '' ? null : mb_strcut($body, 0, 60000), // cột text 65.535 byte
                 ]);
@@ -60,6 +72,8 @@ class EmailToTaskService
             });
         } catch (UniqueConstraintViolationException) {
             return null;
+        } finally {
+            Auth::forgetUser();
         }
     }
 
