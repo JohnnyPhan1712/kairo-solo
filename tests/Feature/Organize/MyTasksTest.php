@@ -114,7 +114,7 @@ class MyTasksTest extends TestCase
         $bad = fn (array $config) => [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => $config]];
         $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['board' => ['cardSize' => 'huge']])])->assertJsonValidationErrors('tabs.0.config.board.cardSize');
         $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['zoom' => 'year'])])->assertJsonValidationErrors('tabs.0.config.zoom');
-        $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['columns' => [['key' => 'due', 'show' => true, 'w' => 20]]])])->assertJsonValidationErrors('tabs.0.config.columns.0.w'); // tối thiểu 60px
+        $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['columns' => [['key' => 'due', 'show' => true, 'w' => 'wide']]])])->assertJsonValidationErrors('tabs.0.config.columns.0.w'); // ngoài khoảng thì được đưa về khoảng, chỉ từ chối khi không phải số
     }
 
     /** Mục 5, 9–11: Viewer đổi được panel Options ở trình duyệt nhưng không lưu được cấu hình dùng chung. */

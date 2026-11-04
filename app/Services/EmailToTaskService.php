@@ -44,6 +44,7 @@ class EmailToTaskService
         $project = $tag !== null && preg_match('/^p(\d{1,18})$/', $tag, $m) ? Project::find($m[1]) : null;
         $inbox = $tag !== null && ! $project?->isEditableBy($user);
 
+        $before = Auth::user();
         Auth::setUser($user); // nhật ký ghi đúng người (Activity của dự án); webhook không có session nên không lưu đăng nhập
         try {
             return DB::transaction(function () use ($user, $project, $inbox, $messageId, $subject, $sender, $body, $files) {
@@ -73,7 +74,7 @@ class EmailToTaskService
         } catch (UniqueConstraintViolationException) {
             return null;
         } finally {
-            Auth::forgetUser();
+            $before ? Auth::setUser($before) : Auth::forgetUser(); // trả lại người đăng nhập trước đó (test, gọi trong cùng tiến trình)
         }
     }
 

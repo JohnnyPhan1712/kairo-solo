@@ -66,6 +66,7 @@ Cập nhật: 2026-11-03 · Commit cuối: xem `git log -1` · Test: `php artisa
 
 - File route module quên `Route::middleware('auth')` (Tài liệu): khách nhận 500 thay vì 401; `RouteAccessTest` giờ bắt lỗi này. Snapshot `created`/`deleted` lấy cả `field_values`: model có dữ liệu riêng tư phải tự lọc trong `auditSnapshot` (như `Task`, `Page`). `Content-Security-Policy: sandbox` làm Chrome không hiển thị PDF. Cột `position`, `my_position` là số thực: test so bằng `assertEquals`. Máy ảo cloud: cài `mariadb-server` (`service mariadb start`), `composer update "symfony/*" -W` tạm rồi `git checkout composer.lock`, `npm ci && npm run build` (thiếu `public/build/manifest.json` thì 31 test đỏ).
 
+- `@js(...)` trong thuộc tính của component Blade (`<x-btn @click="...@js($x)...">`) không được biên dịch, ra nguyên chữ và làm hỏng Alpine: dùng `{{ \Illuminate\Support\Js::from($x) }}`. Webhook đặt `Auth::setUser` phải trả lại người đăng nhập cũ (test gọi webhook rồi `get` trong cùng tiến trình).
 - Laravel 13 `Model::isSoftDeletable()` là static có sẵn: không tự định nghĩa lại.
 - `sed` xóa theo mẫu dễ xóa nhầm dòng khác (đã xóa nhầm `use ...PasswordController`): sửa file PHP bằng Edit.
 - Python với chuỗi chứa `\U` (namespace `App\Users`) lỗi unicode escape: dùng Edit.

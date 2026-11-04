@@ -39,7 +39,7 @@
                                 <td>{{ $p['name'] }}</td>
                                 <td class="num text-fg-2 break-all">{{ $p['address'] }}</td>
                                 <td class="text-right">
-                                    <x-btn size="sm" variant="quiet" icon="copy" aria-label="Copy address of {{ $p['name'] }}" @click="navigator.clipboard.writeText(@js($p['address'])).then(() => { copied = {{ $i }}; setTimeout(() => copied = null, 1800) })"><span x-text="copied === {{ $i }} ? 'Copied' : 'Copy'"></span></x-btn>
+                                    <x-btn size="sm" variant="quiet" icon="copy" aria-label="Copy address of {{ $p['name'] }}" @click="navigator.clipboard.writeText({{ \Illuminate\Support\Js::from($p['address']) }}).then(() => { copied = {{ $i }}; setTimeout(() => copied = null, 1800) })"><span x-text="copied === {{ $i }} ? 'Copied' : 'Copy'"></span></x-btn>
                                 </td>
                             </tr>
                         @endforeach
