@@ -6,9 +6,10 @@
     $v = "{$task}.values[{$field}.id]";
     $cell = $variant === 'cell';
     $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
-    $trig = $cell ? 'flex h-8 w-full min-w-0 items-center gap-1 overflow-hidden rounded px-1.5 text-left hover:bg-hover' : '-ml-1.5 flex min-h-8 min-w-0 flex-wrap items-center gap-1 rounded-md px-1.5 py-1 text-left hover:bg-hover';
+    // panel: no border like Asana's field table, "—" when empty, the box only shows on hover and focus
+    $trig = $cell ? 'flex h-8 w-full min-w-0 items-center gap-1 overflow-hidden rounded px-1.5 text-left hover:bg-hover' : 'flex min-h-8 w-full min-w-0 flex-wrap items-center gap-1 rounded-md px-1.5 py-1 text-left hover:bg-hover';
     $empty = $cell ? 'text-fg-3 opacity-0 group-hover/row:opacity-100' : 'text-fg-3';
-    $input = $cell ? 'h-8 w-full min-w-0 rounded border-0 bg-transparent px-1.5 text-[13px] hover:bg-hover focus:bg-bg focus:ring-1 focus:ring-accent' : 'input h-8';
+    $input = 'h-8 w-full min-w-0 rounded border-0 bg-transparent px-1.5 text-[13px] hover:bg-hover focus:bg-bg focus:ring-1 focus:ring-accent' . ($cell ? '' : ' rounded-md placeholder:text-fg-3');
 @endphp
 <div class="w-full min-w-0">
     <template x-if="{{ $f }}.type === 'single_select' || {{ $f }}.type === 'multi_select'">

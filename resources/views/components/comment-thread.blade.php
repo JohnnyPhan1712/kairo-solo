@@ -1,9 +1,9 @@
-@props(['list', 'code', 'url' => 'null', 'label' => 'Comment', 'placeholder' => 'Add a comment or @mention a teammate'])
+@props(['list', 'code', 'url' => 'null', 'label' => 'Comment', 'placeholder' => 'Add a comment or @mention a teammate', 'box' => true])
 {{-- Comments of a task (t.comments) or replies to a message (m.replies): a flat list, oldest first, then the box to write.
      Plain text; links and @mentions of the project's members are picked out when drawn. Only the writer edits or
      deletes a comment; a viewer of the project only reads. $list, $code and $url (where the real app POSTs a new
      comment) are Alpine expressions. --}}
-<div x-data="{ text: '', edit: null, draft: '' }" class="flex flex-col gap-3">
+<div x-data="{ edit: null, draft: '' }" class="flex flex-col gap-3">
     <ul x-show="{{ $list }}.length" class="flex flex-col gap-3">
         <template x-for="c in {{ $list }}" :key="c.id">
             <li class="group/cm flex gap-2.5">
@@ -27,24 +27,8 @@
         </template>
     </ul>
 
-    <template x-if="$store.tasks.canTalk({{ $code }})">
-        <form class="flex gap-2.5" @submit.prevent="$store.tasks.addComment({{ $list }}, text, {{ $code }}, {{ $url }}) && (text = '')">
-            <x-avatar-js expr="$store.tasks.me" :size="26" class="mt-1" />
-            <div class="relative min-w-0 flex-1">
-                <textarea class="input" rows="2" x-model="text" :placeholder="@js($placeholder)" aria-label="{{ $label }}" @keydown.ctrl.enter.prevent="$store.tasks.addComment({{ $list }}, text, {{ $code }}, {{ $url }}) && (text = '')"></textarea>
-                {{-- "@" plus the start of a name offers the project's members, like Asana's --}}
-                <ul x-show="$store.tasks.mentionPicks(text, {{ $code }}).length" x-cloak class="absolute left-0 bottom-full z-10 mb-1 w-56 rounded-lg border border-line-strong bg-raised p-1 shadow-lg" role="listbox" aria-label="Mention a member">
-                    <template x-for="n in $store.tasks.mentionPicks(text, {{ $code }})" :key="n">
-                        <li><button type="button" role="option" aria-selected="false" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="text = $store.tasks.pickMention(text, n); $el.closest('form').querySelector('textarea').focus()">
-                            <x-avatar-js expr="n" :size="20" /><span x-text="n"></span></button></li>
-                    </template>
-                </ul>
-                <div x-show="text.trim()" x-cloak class="mt-2 flex items-center gap-2">
-                    <span class="text-[12px] text-fg-3">Ctrl+Enter to send</span>
-                    <x-btn variant="primary" size="sm" type="submit" class="ml-auto">{{ $label }}</x-btn>
-                </div>
-            </div>
-        </form>
-    </template>
-    <p x-show="!$store.tasks.canTalk({{ $code }})" class="text-[12px] text-fg-3">Only the project owner and editors can write here.</p>
+    {{-- box = false: the task details put the box at the bottom of the panel instead (always in view, like Asana's) --}}
+    @if ($box)
+        <x-comment-box :list="$list" :code="$code" :url="$url" :label="$label" :placeholder="$placeholder" />
+    @endif
 </div>

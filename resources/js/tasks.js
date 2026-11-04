@@ -358,6 +358,9 @@ export default function register(Alpine) {
             const m = /(?:^|\s)@([^@\n]{0,20})$/.exec(text);
             return m ? this.members(code).filter((n) => n !== this.me && n.toLowerCase().startsWith(m[1].toLowerCase())) : [];
         },
+        fieldIcon(f) {
+            return FIELD_TYPES[f.type]?.icon || 'type';
+        },
         pickMention(text, name) {
             return text.replace(/@([^@\n]{0,20})$/, '@' + name + ' ');
         },
