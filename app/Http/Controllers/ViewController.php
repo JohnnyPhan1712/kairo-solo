@@ -19,6 +19,9 @@ class ViewController extends Controller
      */
     private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'columns', 'nameW', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar'];
 
+    /** Độ rộng cột kiểu Asana (px), khớp COL_MIN/COL_MAX, NAME_MIN/NAME_MAX của `tasks.js`. */
+    private const WIDTHS = ['col' => [80, 600], 'name' => [240, 800]];
+
     private const NESTED = [
         'board' => ['cardSize', 'colorColumns', 'wrapTaskName', 'subtasks', 'fields'],
         'timeline' => ['columns'],
@@ -55,8 +58,9 @@ class ViewController extends Controller
             'tabs.*.config.columns' => ['nullable', 'array', 'max:300'],
             'tabs.*.config.columns.*.key' => ['required', 'string', 'max:40'],
             'tabs.*.config.columns.*.show' => ['boolean'],
-            'tabs.*.config.columns.*.w' => ['nullable', 'integer', 'min:60', 'max:2000'], // mục 3.4: tối thiểu 60px
-            'tabs.*.config.nameW' => ['nullable', 'integer', 'min:240', 'max:800'], // cột Name kiểu Asana (NAME_MIN, NAME_MAX của tasks.js)
+            // Độ rộng cột: số nguyên, đưa về trong khoảng WIDTHS ở config() (tab cũ lưu 60–2000px vẫn lưu lại được)
+            'tabs.*.config.columns.*.w' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'tabs.*.config.nameW' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'tabs.*.config.board' => ['nullable', 'array'],
             'tabs.*.config.board.cardSize' => ['nullable', 'in:small,medium,large'],
             'tabs.*.config.board.colorColumns' => ['boolean'],
@@ -118,8 +122,19 @@ class ViewController extends Controller
         if (is_array($config['sort'] ?? null)) {
             $config['sort'] = array_map(fn ($r) => Arr::only($r, ['key', 'dir']), $config['sort']);
         }
+        $clamp = fn (int $w, string $kind) => min(self::WIDTHS[$kind][1], max(self::WIDTHS[$kind][0], $w));
         if (is_array($config['columns'] ?? null)) {
-            $config['columns'] = array_map(fn ($c) => Arr::only($c, ['key', 'show', 'w']), $config['columns']);
+            $config['columns'] = array_map(function ($c) use ($clamp) {
+                $c = Arr::only($c, ['key', 'show', 'w']);
+                if (isset($c['w'])) {
+                    $c['w'] = $clamp($c['w'], 'col');
+                }
+
+                return $c;
+            }, $config['columns']);
+        }
+        if (isset($config['nameW'])) {
+            $config['nameW'] = $clamp($config['nameW'], 'name');
         }
 
         return $config;

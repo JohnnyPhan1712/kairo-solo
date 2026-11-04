@@ -248,7 +248,7 @@ Trạng thái bình thường:          Khi Hover vào cột:             Khi đ
 * Nhấn giữ và kéo để tăng/giảm độ rộng cột thời gian thực.
 * **Độ rộng tối thiểu:** Giới hạn nhỏ nhất là **60px** (không cho phép kéo thu nhỏ biến mất hoàn toàn).
 * Độ rộng được lưu vào `cfg.columns = [{ key, show, w }, ...]`.
-* **Cột Name (chốt 2026-11-04, như Asana):** kéo mép phải tiêu đề Name; giới hạn **240–800px** (`NAME_MIN`, `NAME_MAX` trong `tasks.js`, luật `nameW` ở `ViewController`). Chưa kéo thì Name tự giãn lấp chỗ trống (`minmax(240px, 1fr)`); đã kéo thì cố định, lưu ở `cfg.nameW`; nhấp đúp vào mép để về tự giãn.
+* **Min/max mọi cột (chốt 2026-11-04, như Asana):** cột thường **80–600px** (`COL_MIN`, `COL_MAX`), cột Name **240–800px** (`NAME_MIN`, `NAME_MAX`) trong `tasks.js`; máy chủ đưa giá trị ngoài khoảng về khoảng (`ViewController::WIDTHS`), nên tab cũ lưu 60–2000px vẫn lưu được. Cột Name: kéo mép phải tiêu đề Name. Chưa kéo thì Name tự giãn lấp chỗ trống (`minmax(240px, 1fr)`); đã kéo thì cố định, lưu ở `cfg.nameW`; nhấp đúp vào mép để về tự giãn.
 
 ---
 

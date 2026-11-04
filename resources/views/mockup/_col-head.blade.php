@@ -1,5 +1,5 @@
 {{-- One column heading of List and Documents (plan 3). Drag it to move the column (an accent line shows where it lands),
-     drag its right edge to resize it (60px at least), click the name to sort (ascending, descending, off), ∨ for the
+     drag its right edge to resize it (80–600px), click the name to sort (ascending, descending, off), ∨ for the
      column menu. Edit and Delete field open the field dialog that already exists. Sits in taskView, in x-for="c in visibleCols". --}}
 <div class="group/col relative flex h-full min-w-0 items-center border-l border-line pl-2 pr-0.5" role="columnheader"
      :aria-sort="{ asc: 'ascending', desc: 'descending' }[sortDir(colSort(c))] || null"

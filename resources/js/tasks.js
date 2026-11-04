@@ -153,9 +153,13 @@ const loadViews = (scope) => {
         return null;
     }
 };
-// Name column of the list (cfg.nameW), like Asana: a fixed width once resized, never narrower or wider than this.
+// Column widths of the list, like Asana: every column has a floor and a ceiling (ViewController::WIDTHS keeps the same).
+// Name (cfg.nameW) fills the free space until it is resized; the other columns keep their px in cfg.columns.
 export const NAME_MIN = 240;
 export const NAME_MAX = 800;
+export const COL_MIN = 80;
+export const COL_MAX = 600;
+export const clampW = (w, lo, hi) => Math.min(hi, Math.max(lo, Math.round(w)));
 
 const saveViews = (scope, data) => {
     if (window.taskSync) return window.taskSync.saveViews(scope, data);
@@ -1541,7 +1545,10 @@ export default function register(Alpine) {
                 const saved = (this.cfg.columns || []).filter((c) => defs.some((d) => d.key === c.key));
                 const rest = defs.filter((d) => !saved.some((c) => c.key === d.key)).map((d) => ({ key: d.key, show: !!d.on }));
                 // px: a width set by dragging the heading's edge (plan 3.4)
-                return [...saved, ...rest].map((c) => ({ ...defs.find((d) => d.key === c.key), show: c.show, ...(c.w ? { w: c.w + 'px', px: c.w } : {}) }));
+                return [...saved, ...rest].map((c) => {
+                    const px = c.w && clampW(c.w, COL_MIN, COL_MAX); // a width saved before the limits came in
+                    return { ...defs.find((d) => d.key === c.key), show: c.show, ...(px ? { w: px + 'px', px } : {}) };
+                });
             },
             get visibleCols() {
                 return this.colList.filter((c) => c.show);
@@ -1589,14 +1596,14 @@ export default function register(Alpine) {
             // Name, the visible columns, then the + (add field) column. Name fills the free space until it is resized
             // (cfg.nameW, NAME_MIN–NAME_MAX px like Asana); double-click its edge to let it fill again.
             get nameCol() {
-                return this.cfg.nameW ? `${this.cfg.nameW}px` : `minmax(${NAME_MIN}px, 1fr)`;
+                return this.cfg.nameW ? `${clampW(this.cfg.nameW, NAME_MIN, NAME_MAX)}px` : `minmax(${NAME_MIN}px, 1fr)`;
             },
             get gridStyle() {
                 return `grid-template-columns: ${this.nameCol} ${this.visibleCols.map((c) => c.w).join(' ')} 2.75rem`;
             },
             // An object, not a string: a string :style would wipe x-show's display: none.
             get listMinWidth() {
-                return { minWidth: `calc(3rem + ${this.cfg.nameW || NAME_MIN}px + 2.75rem + ${this.visibleCols.map((c) => c.w).join(' + ') || '0rem'})` };
+                return { minWidth: `calc(3rem + ${this.cfg.nameW ? clampW(this.cfg.nameW, NAME_MIN, NAME_MAX) : NAME_MIN}px + 2.75rem + ${this.visibleCols.map((c) => c.w).join(' + ') || '0rem'})` };
             },
             setCols(list) {
                 this.cfg.columns = list.map((c) => ({ key: c.key, show: c.show, ...(c.px ? { w: c.px } : {}) }));
@@ -1619,16 +1626,15 @@ export default function register(Alpine) {
                 this.colDrag = key;
                 this.dropCol(other.key, d > 0);
             },
-            // Drag the right edge of a heading: at least 60px (plan 3.4); c = null is the Name column (NAME_MIN–NAME_MAX).
+            // Drag the right edge of a heading (plan 3.4): COL_MIN–COL_MAX, or NAME_MIN–NAME_MAX for Name (c = null).
             colResize(e, c) {
                 if (e.button !== 0) return;
                 e.preventDefault();
                 const [x0, w0] = [e.clientX, e.currentTarget.parentElement.getBoundingClientRect().width];
                 this.colSizing = true;
-                const width = (ev, lo, hi) => Math.min(hi, Math.max(lo, Math.round(w0 + ev.clientX - x0)));
                 const move = c
-                    ? (ev) => this.setCols(this.colList.map((x) => (x.key === c.key ? { ...x, px: width(ev, 60, 2000) } : x)))
-                    : (ev) => (this.cfg.nameW = width(ev, NAME_MIN, NAME_MAX));
+                    ? (ev) => this.setCols(this.colList.map((x) => (x.key === c.key ? { ...x, px: clampW(w0 + ev.clientX - x0, COL_MIN, COL_MAX) } : x)))
+                    : (ev) => (this.cfg.nameW = clampW(w0 + ev.clientX - x0, NAME_MIN, NAME_MAX));
                 const up = () => {
                     removeEventListener('pointermove', move);
                     removeEventListener('pointerup', up);

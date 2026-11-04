@@ -72,7 +72,8 @@ class MyTasksTest extends TestCase
         $owner = User::factory()->create();
         $project = app(ProjectService::class)->create($owner, 'Team');
         $config = [
-            'columns' => [['key' => 'due', 'show' => true, 'w' => 180], ['key' => 'assignee', 'show' => false, 'w' => 60]],
+            'columns' => [['key' => 'due', 'show' => true, 'w' => 180], ['key' => 'assignee', 'show' => false, 'w' => 90]],
+            'nameW' => 420,
             'sort' => [['key' => 'due', 'dir' => 'desc'], ['key' => 'alpha', 'dir' => 'asc']],
             'group' => 'section', 'groupDir' => 'desc', 'subgroup' => 'assignee', 'subgroupDir' => 'asc',
         ];
@@ -151,7 +152,7 @@ class MyTasksTest extends TestCase
         }
     }
 
-    /** Rà soát: sort phải là các luật { key, dir } (một luật null làm hỏng List của cả dự án); độ rộng cột tối đa 2000px. */
+    /** Rà soát: sort phải là các luật { key, dir } (một luật null làm hỏng List của cả dự án); độ rộng cột trong khoảng ở test bên dưới. */
     public function test_sort_rules_must_have_a_key_and_a_direction(): void
     {
         $me = User::factory()->create();
@@ -162,6 +163,22 @@ class MyTasksTest extends TestCase
         $this->putJson('/views', $tab(['sort' => 'due']))->assertNoContent(); // tab cũ
         $this->putJson('/views', $tab(['sort' => [['key' => 'due', 'dir' => 'desc', 'x' => 1]]]))->assertNoContent();
         $this->assertEquals([['key' => 'due', 'dir' => 'desc']], app(MyTasksService::class)->state($me)['views']['my']['tabs'][0]['config']['sort']);
+    }
+
+    /** Độ rộng cột kiểu Asana (chốt 2026-11-04): cột 80–600px, Name 240–800px; giá trị ngoài khoảng (tab cũ) được đưa về khoảng. */
+    public function test_column_widths_are_kept_between_their_limits(): void
+    {
+        $me = User::factory()->create();
+        $save = fn (array $config) => $this->actingAs($me)->putJson('/views', ['scope' => 'my', 'tabs' => [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => $config]]])->assertNoContent();
+        $saved = fn () => app(MyTasksService::class)->state($me)['views']['my']['tabs'][0]['config'];
+
+        $save(['columns' => [['key' => 'due', 'show' => true, 'w' => 60], ['key' => 'plan', 'show' => true, 'w' => 2000]], 'nameW' => 100]);
+        $this->assertSame([80, 600, 240], [$saved()['columns'][0]['w'], $saved()['columns'][1]['w'], $saved()['nameW']]);
+
+        $save(['columns' => [['key' => 'due', 'show' => true, 'w' => 250]], 'nameW' => 5000]);
+        $this->assertSame([250, 800], [$saved()['columns'][0]['w'], $saved()['nameW']]);
+        $this->putJson('/views', ['scope' => 'my', 'tabs' => [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => ['nameW' => 'wide']]]])
+            ->assertJsonValidationErrors('tabs.0.config.nameW');
     }
 }
 
