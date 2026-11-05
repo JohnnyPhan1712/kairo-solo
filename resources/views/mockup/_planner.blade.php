@@ -177,6 +177,12 @@
             <div class="min-w-0">
                 <p class="font-semibold truncate" x-text="busy && busy.title"></p>
                 <p class="text-[12px] text-fg-3"><span x-text="busy && busy.source"></span> · <span class="num" x-text="busy && busy.when"></span> · Read-only calendar event</p>
+                {{-- Phần F: tên môn, địa điểm, link của sự kiện (link chỉ http/https, máy chủ đã lọc) --}}
+                <p x-show="busy && (busy.course || busy.location || busy.url)" class="flex min-w-0 flex-wrap items-center gap-x-3 text-[12px] text-fg-2">
+                    <span x-show="busy && busy.course" class="inline-flex items-center gap-1"><x-icon name="graduation-cap" :size="13" class="text-fg-3" /><span x-text="busy && busy.course"></span></span>
+                    <span x-show="busy && busy.location" class="inline-flex items-center gap-1"><x-icon name="map-pin" :size="13" class="text-fg-3" /><span x-text="busy && busy.location"></span></span>
+                    <a x-show="busy && busy.url" :href="busy && /^https?:\/\//i.test(busy.url) ? busy.url : null" target="_blank" rel="noopener noreferrer" class="inline-flex min-w-0 items-center gap-1 text-accent-text underline underline-offset-2"><x-icon name="link" :size="13" class="shrink-0 text-fg-3" /><span class="truncate max-w-[40ch]" x-text="busy && busy.url"></span></a>
+                </p>
             </div>
             <div class="ml-auto flex items-center gap-2">
                 {{-- The event becomes a task of mine right away (My tasks, first section), due when the event starts.

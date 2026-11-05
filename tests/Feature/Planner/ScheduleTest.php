@@ -50,6 +50,38 @@ class ScheduleTest extends TestCase
         $this->assertEqualsCanonicalizing([['block', 'Essay'], ['busy', 'Lecture']], $kinds);
     }
 
+    /**
+     * Phần F (2026-11-05): hạn kiểu Moodle (DTEND = DTSTART hoặc không có DTEND) nằm ở hàng Due kèm giờ, không thành khối 1 giờ,
+     * không nới lưới tới 00:00, không làm khối giờ báo chồng lấn; sự kiện có độ dài gửi kèm địa điểm, tên môn, link an toàn.
+     */
+    public function test_calendar_deadlines_go_to_the_due_row_with_their_details(): void
+    {
+        $this->me->update(['timezone' => 'Asia/Ho_Chi_Minh']);
+        $source = CalendarSource::create(['user_id' => $this->me->id, 'name' => 'UIT Courses', 'url' => 'https://x.test/a.ics']);
+        $midnight = now('Asia/Ho_Chi_Minh')->addDays(2)->startOfDay()->utc();
+        $source->events()->create(['uid' => 'sap', 'title' => 'SAP is due', 'start_at' => $midnight, 'end_at' => $midnight, 'categories' => 'IS254.Q12']);
+        $source->events()->create(['uid' => 'data', 'title' => 'Dataset is due', 'start_at' => $midnight, 'end_at' => null]);
+        $lab = now('Asia/Ho_Chi_Minh')->addDays(3)->setTime(9, 0)->utc();
+        $source->events()->create(['uid' => 'lab', 'title' => 'Lab', 'start_at' => $lab, 'end_at' => $lab->copy()->addHours(2),
+            'location' => 'Room B1.10', 'categories' => 'IS207', 'url' => 'javascript:alert(1)']);
+
+        $events = collect($this->get('/schedule?view=week')->assertOk()->viewData('cfg')['events'])->keyBy('title');
+        foreach (['SAP is due', 'Dataset is due'] as $title) {
+            $this->assertSame([true, $midnight->copy()->tz('Asia/Ho_Chi_Minh')->toDateString(), null, '00:00'],
+                [$events[$title]['allDay'], $events[$title]['start'], $events[$title]['end'], $events[$title]['extendedProps']['at']]);
+        }
+        $this->assertSame('IS254.Q12', $events['SAP is due']['extendedProps']['course']);
+        $this->assertSame([false, null, 'Room B1.10', 'IS207', null], [$events['Lab']['allDay'], $events['Lab']['extendedProps']['at'],
+            $events['Lab']['extendedProps']['location'], $events['Lab']['extendedProps']['course'], $events['Lab']['extendedProps']['url']]);
+        $this->assertSame('07:00:00', $this->get('/schedule')->viewData('cfg')['slots'][0]); // hạn 00:00 không nới lưới
+
+        // Khối giờ phủ lúc 00:00 không báo chồng với một mốc hạn
+        $essay = $this->task(['due_at' => now()->addDays(5)]);
+        $this->me->update(['timezone' => 'UTC']);
+        $this->block($essay, $midnight->copy()->subMinutes(30)->toIso8601String(), $midnight->copy()->addMinutes(30)->toIso8601String())
+            ->assertCreated()->assertJsonMissingPath('warnings.0');
+    }
+
     public function test_only_open_non_milestone_tasks_get_blocks_and_warnings_do_not_block(): void
     {
         $essay = $this->task(['due_at' => now()->addHours(3)]);

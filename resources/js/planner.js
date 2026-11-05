@@ -9,10 +9,19 @@ const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 // What the read-only event bar above the grid shows, and what "Convert to task" copies: the title, the calendar it
 // came from, and its start as the task's due date (date only for an all-day event).
+// A calendar event with no length (`at`: a Moodle "… is due") sits in the Due row with its time.
+const busyWhen = (e) => (e.extendedProps.at ? `Due ${e.extendedProps.at}` : e.allDay ? 'All day' : `${hhmm(e.start)} to ${hhmm(e.end)}`);
 const busyDetail = (e) => {
     const p = e.extendedProps;
     return { id: e.id, eventId: p.eventId, title: e.title, code: p.code, route: p.route, source: p.source, calendar: p.sourceCode || '', allDay: e.allDay,
-        when: e.allDay ? 'All day' : `${hhmm(e.start)} to ${hhmm(e.end)}`, due: dayKey(e.start) + (e.allDay ? '' : 'T' + hhmm(e.start)) };
+        when: busyWhen(e), due: dayKey(e.start) + (p.at ? 'T' + p.at : e.allDay ? '' : 'T' + hhmm(e.start)),
+        location: p.location || '', course: p.course || '', url: p.url || '' };
+};
+// Phần F (2026-11-05): everything about a calendar event on hover, without clicking (the bar above the grid has it too)
+const busyTip = (e) => {
+    const p = e.extendedProps;
+    return [e.title, `${p.source} · ${busyWhen(e)}`, p.course && `Course: ${p.course}`, p.location && `Location: ${p.location}`, p.url && `Link: ${p.url}`,
+        'Read-only calendar event. Click it to convert it to a task.'].filter(Boolean).join('\n');
 };
 const minutesBetween = (a, b) => Math.round((b - a) / 60000);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -85,7 +94,17 @@ export default function initPlanner(root, sync = null) {
             node.innerHTML = `<div class="fc-ev-top">${p.milestone ? ICON_DIAMOND : ICON_FLAG}<span class="fc-ev-title">${esc(arg.event.title)}</span>${p.due.length > 10 ? `<span class="num fc-ev-due">${p.due.slice(11)}</span>` : ''}</div>`;
             return node;
         }
+        // A calendar event in the Due row (a deadline with its time, or an all-day event): its whole name on up to two
+        // lines, then the time and the course, so two on the same day can both be read
+        if (p.kind === 'busy' && arg.event.allDay) {
+            node.className = 'fc-ev fc-ev-cal';
+            node.title = busyTip(arg.event);
+            node.innerHTML = `<div class="fc-ev-top"><span class="fc-ev-title">${esc(arg.event.title)}</span></div>` +
+                `<div class="fc-ev-time num">${esc([p.at || 'All day', p.course].filter(Boolean).join(' · '))}</div>`;
+            return node;
+        }
         node.className = 'fc-ev';
+        if (p.kind === 'busy') node.title = busyTip(arg.event);
         const due = p.kind === 'block' ? dueOf(arg.event) : null;
         if (p.late && due) node.title = `Scheduled after its due date (${due.label})`;
         if (p.missed) node.title = 'Missed: this time has passed and the task is not completed';
@@ -95,7 +114,7 @@ export default function initPlanner(root, sync = null) {
         node.innerHTML =
             `<div class="fc-ev-top">${p.code ? `<span class="chip-route">${esc(p.code)}</span>` : ''}` +
             `<span class="fc-ev-title">${esc(arg.event.title)}</span>${p.kind === 'block' ? ICON_WARN + (p.missed ? ICON_MISS : '') + (p.done ? ICON_TICK : '') : ''}${remove}</div>` +
-            `<div class="fc-ev-time num">${p.kind === 'busy' ? `${time} · busy, read-only` : time + state}</div>`;
+            `<div class="fc-ev-time num">${p.kind === 'busy' ? esc([time, p.location, p.course].filter(Boolean).join(' · ') + (p.location || p.course ? '' : ' · busy, read-only')) : time + state}</div>`;
         const rm = node.querySelector('.remove');
         if (rm) {
             rm.addEventListener('click', (e) => {
@@ -327,8 +346,9 @@ export default function initPlanner(root, sync = null) {
             flag(e, 'missed', miss);
         });
 
+        // Planned = time blocks only; read-only calendar events are not time planned for tasks (Phần F, 2026-11-05)
         const perDay = {};
-        timed.forEach((e) => {
+        blocks.forEach((e) => {
             const k = dayKey(e.start);
             perDay[k] = (perDay[k] || 0) + minutesBetween(e.start, e.end);
         });

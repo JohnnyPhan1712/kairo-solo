@@ -90,17 +90,27 @@ class PlannerService
         ];
     }
 
+    /**
+     * Phần F (2026-11-05): sự kiện không có độ dài (DTEND = DTSTART hoặc không có DTEND, như hạn nộp của Moodle) là một mốc
+     * hạn chứ không phải giờ bận: nằm ở hàng Due kèm giờ (`at`), không chiếm khối 1 giờ trên lưới, không nới khung giờ.
+     * Gửi kèm địa điểm, tên môn, link (chỉ http/https) để hiện ngay trên lịch.
+     */
     private function busy(CalendarEvent $e, CalendarSource $s, User $user): array
     {
+        $instant = ! $e->all_day && (! $e->end_at || $e->end_at->lte($e->start_at));
+        $local = $e->start_at->copy()->tz($user->timezone);
+
         return [
             'id' => 'ev'.$e->id,
             'title' => $e->title ?? 'Untitled event',
-            'start' => $e->all_day ? $e->start_at->copy()->tz($user->timezone)->toDateString() : $e->start_at->toIso8601String(),
-            'end' => $e->all_day ? null : ($e->end_at ?? $e->start_at->copy()->addHour())->toIso8601String(),
-            'allDay' => $e->all_day,
+            'start' => $e->all_day || $instant ? $local->toDateString() : $e->start_at->toIso8601String(),
+            'end' => $e->all_day || $instant ? null : $e->end_at->toIso8601String(),
+            'allDay' => $e->all_day || $instant,
             'editable' => false,
             'extendedProps' => ['kind' => 'busy', 'eventId' => $e->id, 'converted' => (bool) $e->task,
-                'code' => $this->short($s->name), 'route' => $this->color($s->color), 'source' => $s->name, 'sourceCode' => (string) $s->id],
+                'code' => $this->short($s->name), 'route' => $this->color($s->color), 'source' => $s->name, 'sourceCode' => (string) $s->id,
+                'at' => $instant ? $local->format('H:i') : null, 'location' => $e->location, 'course' => $e->categories,
+                'url' => $e->url && preg_match('#^https?://#i', $e->url) ? $e->url : null],
         ];
     }
 
@@ -133,6 +143,7 @@ class PlannerService
         $overlap = TimeBlock::where('user_id', $block->user_id)->whereKeyNot($block->id)
             ->where('start_at', '<', $block->end_at)->where('end_at', '>', $block->start_at)->exists()
             || CalendarEvent::whereHas('source', fn ($q) => $q->where('user_id', $block->user_id))->where('all_day', false)
+                ->whereColumn('end_at', '>', 'start_at') // mốc hạn (không có độ dài) không phải giờ bận
                 ->where('start_at', '<', $block->end_at)->where('end_at', '>', $block->start_at)->exists();
         $due = $block->task->due_at;
 
