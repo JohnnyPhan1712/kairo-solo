@@ -271,6 +271,11 @@ Table calendar_events {
   end_at datetime
   all_day boolean [not null, default: false]
   description text
+  location varchar(255)
+  url varchar(2048) [note: 'chỉ http/https']
+  categories varchar(255) [note: 'Moodle ghi tên môn']
+  organizer varchar(255)
+  attendees varchar(1000) [note: 'tên hoặc email, nối bằng dấu phẩy']
   task_id bigint [unique, note: 'việc đã chuyển từ sự kiện']
   Indexes {
     (source_id, uid, recurrence_id) [unique]
@@ -288,6 +293,33 @@ Table inbound_emails {
   task_id bigint
   Indexes {
     (user_id, message_id) [unique]
+  }
+}
+
+// ---------- Mẫu do người dùng tự lưu (2026-11-05, BR35, FR16) ----------
+
+Table project_templates {
+  id bigint [pk, increment]
+  user_id bigint [not null, note: 'chỉ người lưu thấy, dùng, xóa']
+  name varchar(100) [not null]
+  content json [not null, note: 'section, field dự án, tên mốc, tab kèm config']
+  created_at timestamp
+  updated_at timestamp
+  Indexes {
+    (user_id, name) [unique, note: 'lưu lại cùng tên là cập nhật']
+  }
+}
+
+Table field_templates {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  name varchar(100) [not null]
+  type varchar(20) [not null]
+  options json
+  created_at timestamp
+  updated_at timestamp
+  Indexes {
+    (user_id, name) [unique]
   }
 }
 
@@ -357,6 +389,8 @@ Ref: inbound_emails.task_id > tasks.id [delete: set null]
 
 Ref: audit_logs.user_id > users.id [delete: set null]
 Ref: audit_logs.project_id > projects.id [delete: set null]
+Ref: project_templates.user_id > users.id [delete: cascade]
+Ref: field_templates.user_id > users.id [delete: cascade]
 
 // ---------- Nhóm bảng (tô màu khi render) ----------
 
@@ -383,6 +417,8 @@ TableGroup viec [color: #C9863D] {
 TableGroup to_chuc_viec [color: #9A7BC4] {
   fields
   views
+  project_templates
+  field_templates
 }
 
 TableGroup tai_lieu [color: #B8695E] {

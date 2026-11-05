@@ -9,7 +9,7 @@ Chương này trình bày bộ công nghệ, cấu trúc mã nguồn, cách cài
 | Thành phần | Công nghệ | Đáp ứng yêu cầu | Trạng thái |
 | --- | --- | --- | --- |
 | Backend | PHP 8.3 trở lên, Laravel 13 (MVC) | PHP là backend chính; framework hỗ trợ cấu trúc MVC hiện đại, DI container, Service Provider | Đã cài đặt |
-| CSDL | MySQL 8.4, Eloquent ORM, migration, seeder | CSDL chính; 19 bảng migration; ràng buộc CHECK; chỉ mục duy nhất; truy vấn tham số hóa chống SQL injection | Đã cài đặt và kiểm thử |
+| CSDL | MySQL 8.4, Eloquent ORM, migration, seeder | CSDL chính; 21 bảng migration; ràng buộc CHECK; chỉ mục duy nhất; truy vấn tham số hóa chống SQL injection | Đã cài đặt và kiểm thử |
 | Xác thực | Laravel Breeze (stack Blade) | Đăng ký, đăng nhập, quên mật khẩu, phiên làm việc (session), băm mật khẩu Bcrypt; Profile tích hợp đổi mật khẩu | Đã cài đặt |
 | Phân quyền | Laravel Policy, Gate, Middleware | Kiểm tra quyền ở máy chủ (TaskPolicy, ProjectPolicy, FieldPolicy, PagePolicy...); chặn IDOR; middleware EnsureAccountActive, EnsureUserIsAdmin | Đã cài đặt |
 | Giao diện | Blade, Tailwind CSS 4 (Vite, `@tailwindcss/forms`), Alpine.js, biểu tượng `lucide-static` | HTML/CSS/JS hiện đại; token màu sắc, bo góc trong `@theme`; Alpine.js quản lý phản ứng giao diện (reactive) và đồng bộ store | Đã dùng trong mockup và trang thật |
@@ -128,7 +128,7 @@ resources/
 
 ### 3.2.3. Database
 
-- **19 bảng nghiệp vụ** được khởi tạo đồng nhất qua migration: `users`, `working_hours`, `projects`, `project_members`, `project_invitations`, `fields`, `views`, `tasks`, `pages`, `messages`, `task_dependencies`, `time_blocks`, `attachments`, `comments`, `reminder_logs`, `calendar_sources`, `calendar_events`, `inbound_emails`, `audit_logs`.
+- **21 bảng nghiệp vụ** được khởi tạo qua migration (19 bảng ban đầu, 2 bảng mẫu cộng thêm ngày 2026-11-05): `users`, `working_hours`, `projects`, `project_members`, `project_invitations`, `fields`, `views`, `tasks`, `pages`, `messages`, `task_dependencies`, `time_blocks`, `attachments`, `comments`, `reminder_logs`, `calendar_sources`, `calendar_events`, `inbound_emails`, `audit_logs`, `project_templates`, `field_templates`.
 - **Bảo vệ Chủ dự án duy nhất (BR12):** Bảng `project_members` sử dụng cột sinh (generated column) `owner_flag` (`CASE WHEN role = 'owner' THEN 1 ELSE NULL END`) kết hợp chỉ mục duy nhất `(project_id, owner_flag)`. MySQL chỉ cho phép một giá trị `1` duy nhất cho mỗi dự án, ngăn chặn triệt để tình trạng hai Chủ dự án ở cấp độ CSDL.
 - **Thứ tự tùy biến (Custom Order, BR42):** Bảng `tasks` lưu hai cột `position` (thứ tự trong dự án) và `my_position` (thứ tự trong My tasks của người phụ trách) với kiểu dữ liệu số thực `DOUBLE`. Khi người dùng kéo thả một việc vào giữa hai việc khác, hệ thống chỉ cần tính trung bình cộng vị trí của hai việc liền kề mà không cần phải cập nhật lại toàn bộ bảng.
 - **Quy ước Hạn chót (Due date):** Cột `due_at` lưu trữ theo chuẩn UTC. Giao diện người dùng trao đổi dạng `YYYY-MM-DD` hoặc `YYYY-MM-DDTHH:MM` theo múi giờ cá nhân. Đặc biệt, hạn cả ngày (không chỉ định giờ) được lưu trữ tại thời điểm **23:59:59** theo giờ địa phương của người dùng (giây 59 đóng vai trò dấu hiệu nhận biết hạn không có giờ).

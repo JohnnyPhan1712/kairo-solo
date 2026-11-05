@@ -50,7 +50,7 @@ Project Messages stay: in a Zalo group, a leader's announcement scrolls away und
 - First run: a 3-step onboarding (working hours -> paste an `.ics` link -> schedule the first task).
 - Schedule has Day and Week modes only; the month view lives in the Calendar tab.
 - Views: add, remove, rename, reorder; options (filter, sort, group, columns). In a project, view changes are temporary and personal until **Save view**; **Revert** drops them.
-- Import CSV into a project (preview, column mapping, row errors; the whole import is one batch that can be undone). Export CSV of the current filtered list and of the Contribution table (UTF-8 with BOM). One built-in project template, "Course project" (sections, milestones, Story points).
+- Import CSV into a project (preview, column mapping, row errors; the whole import is one batch that can be undone). Export CSV of the current filtered list and of the Contribution table (UTF-8 with BOM). No built-in templates: people save a project they have set up as their own template (sections, fields, saved views, milestones) and a field as a saved field, then reuse them.
 - Notifications: four deadline reminders, sent only within working hours; a morning email "Your day"; @mentions and replies batched at most every 2 hours. No pause, no frequency picker.
 - Pages: no real-time co-editing; show "X is editing" and recover older versions through the audit trail.
 - Dependencies: drag to connect on the Timeline; a "Blocked by" field in the task panel is the non-drag alternative.

@@ -204,9 +204,9 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Tiền điều kiện:** Có mục ở trạng thái `inbox` của người dùng (từ `.ics`, email hoặc được giao).
 - **Luồng chính:**
   1. Người dùng mở Inbox (số mục hiện trên thanh bên); tùy chọn Filter theo nguồn (từng nguồn lịch, email, việc được giao) và Sort (mới nhất, cũ nhất, hạn gần nhất).
-  2. Người dùng chọn một mục, tùy chọn sửa tiêu đề, hạn, mô tả trong panel.
+  2. Người dùng bấm vào dòng để mở rộng tại chỗ (thu lại bằng nút mũi tên đầu dòng; bấm, bôi đen chữ trong phần mở rộng không làm dòng thu lại): giờ sự kiện, tên môn, địa điểm, link (chỉ `http`/`https`, mở tab mới), người tổ chức, người tham dự của mục lịch; người gửi của mục email (cũng hiện ở cột Arrived from); mô tả, tệp.
   3. Người dùng bấm Convert to task.
-  4. Hệ thống đổi `inbox` → `todo` (BR02), đưa việc vào section đầu của My tasks; việc rời Inbox, số đếm giảm.
+  4. Hệ thống đổi `inbox` → `todo` (BR02), đưa việc vào section đầu của My tasks; mục từ lịch được chép thêm các dòng "Location: …", "Link: …", "Course: …" vào cuối mô tả (một lần) để không mất khi sự kiện đổi hay bị xóa ở nguồn; việc rời Inbox, số đếm giảm.
 - **Luồng thay thế:**
   - 3a. Gán dự án thay cho bước 3 (cần Biên tập trở lên ở dự án đó): việc thuộc dự án, sang `todo` ngay, vào section đầu của dự án và của My tasks (BR02, BR09).
   - 3b. Mục không phải việc: bấm Delete; hệ thống xóa mềm ngay (không hỏi xác nhận), mục vào Trash của người xóa (BR38) và hiện thông báo kèm Undo (UC40).
@@ -290,16 +290,18 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Mô tả:** Tạo trường tùy chỉnh để phân loại việc (ví dụ Course), sửa tên và option, xóa field.
 - **Tiền điều kiện:** Đang ở My tasks (field cá nhân) hoặc dự án (field dự án).
 - **Luồng chính:**
-  1. Người dùng bấm "+" cuối hàng tiêu đề của List, chọn một trong năm kiểu hoặc "Choose from library" (Course, Task type, Labels; field đã có không hiện lại).
+  1. Người dùng bấm "+" cuối hàng tiêu đề của List, chọn một trong năm kiểu hoặc một mục trong **Saved fields** (mẫu thuộc tính chính mình đã lưu; field cùng tên đã có ở nơi này không hiện lại). Web không có thư viện field dựng sẵn (2026-11-05).
   2. Người dùng nhập tên và, với kiểu select, các option kèm màu.
   3. Hệ thống kiểm tra tên không trùng trong cùng chủ và tạo field; field thành một cột (FR16).
 - **Luồng thay thế:**
   - 1a. Bấm tên cột → Edit field: đổi tên, thêm, sửa, bỏ option; việc đang chọn option bị bỏ thành trống (BR10).
   - 1b. Delete field: xác nhận; hệ thống xóa field cùng giá trị trên mọi việc, hiện Undo (BR37).
+  - 1e. Save to my fields (menu `∨` của cột): hệ thống lưu tên, kiểu, các option kèm màu thành mẫu thuộc tính của người dùng (`field_templates`); trùng tên (không phân biệt hoa thường) thì cập nhật mẫu đó. Mẫu chỉ người lưu thấy, dùng được ở My tasks và mọi dự án; nút ✕ trong Saved fields xóa hẳn mẫu (field đã tạo từ mẫu không đổi).
 - **Ngoại lệ:**
   - 3a. Tên trùng: báo lỗi.
   - 1c. Field hệ thống Section, Story points: không đổi tên, không xóa.
   - 1d. Đổi kiểu field: không có lựa chọn này (kiểu cố định sau khi tạo).
+  - 1f. Lưu mẫu tên Section hoặc Story points: báo lỗi (đã có ở mọi dự án); quá 50 mẫu: báo lỗi, mời xóa bớt.
 - **Hậu điều kiện:** Field cá nhân chỉ chủ thấy; field dự án mọi thành viên thấy (BR10).
 - **Liên quan:** US09; FR16; BR10, BR37. **Màn hình:** Hộp Add field / Edit field, List.
 
@@ -325,22 +327,25 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 ### UC15. Tạo, sửa, lưu trữ, xóa dự án
 
 - **Tác nhân:** Người dùng (tạo); Chủ dự án (sửa, lưu trữ, xóa).
-- **Mô tả:** Tạo dự án trống hoặc từ mẫu Course project; đổi tên; lưu trữ để chỉ đọc; xóa.
+- **Mô tả:** Tạo dự án trống hoặc từ một mẫu dự án người dùng đã tự lưu; lưu một dự án thành mẫu; đổi tên; lưu trữ để chỉ đọc; xóa.
 - **Tiền điều kiện:** Đã đăng nhập; sửa, lưu trữ, xóa: là Chủ dự án.
 - **Luồng chính (tạo):**
-  1. Người dùng bấm New project, nhập tên, chọn Blank hoặc Course project.
+  1. Người dùng bấm New project, nhập tên, ở Start from chọn Blank hoặc một mẫu của mình (thẻ mẫu hiện section, field, mốc).
   2. Hệ thống tạo dự án, đặt người tạo là Chủ dự án (`project_members.role = owner`), tạo field Section, field Story points và các tab List, Board, Timeline, Calendar, Dashboard, Documents, Messages (BR09, BR11, BR30).
-  3. Blank: một section Untitled section. Course project: section To do, In progress, Review, Done và bốn mốc chưa có hạn (BR35).
+  3. Blank: một section Untitled section và các tab mặc định. Từ mẫu: section (giữ màu), field dự án, tab đã lưu kèm cấu hình (id field đổi sang field mới) và các mốc chưa có hạn của mẫu (BR35).
   4. Hệ thống mở trang dự án.
 - **Luồng thay thế:**
   - 1a. Đổi tên: Chủ dự án sửa tên ở đầu trang dự án.
   - 1b. Lưu trữ: dự án thành chỉ đọc, xếp cuối danh sách, bỏ khỏi mục Starred (BR14); bỏ lưu trữ thì trở lại như cũ.
   - 1c. Xóa: xác nhận; hệ thống xóa mềm dự án cùng việc, message trong một lô, hiện Undo; dự án vào Trash 30 ngày (BR13, BR38).
+  - 1f. Save as template (nút ở đầu trang dự án, mọi thành viên): người dùng đặt tên; hệ thống lưu section, field dự án, tab đã lưu, tên các mốc thành mẫu của người đó (`project_templates`), không chép việc, thành viên, tệp, Page ghim; trùng tên thì cập nhật mẫu đó.
+  - 1g. Xóa mẫu: nút thùng rác trên thẻ mẫu ở Start from, hỏi xác nhận, xóa hẳn (dự án đã tạo từ mẫu không đổi).
 - **Ngoại lệ:**
   - 1d. Tên rỗng hoặc quá 100 ký tự: báo lỗi.
   - 1e. Không phải Chủ dự án: không có lựa chọn sửa, lưu trữ, xóa; gọi thẳng thì 403.
+  - 1h. Mẫu không phải của mình (hoặc giá trị `course` cũ): báo lỗi "Start from Blank or one of your templates."; người không là thành viên lưu mẫu từ dự án: 403.
 - **Hậu điều kiện:** Dự án mới có đúng một Chủ dự án (BR12); hoặc dự án đã đổi tên, lưu trữ, nằm trong Trash.
-- **Liên quan:** US13; FR17; BR09, BR11, BR12, BR13, BR14, BR35, BR38. **Màn hình:** Danh sách dự án, hộp New project, Chi tiết dự án.
+- **Liên quan:** US13; FR17; BR09, BR11, BR12, BR13, BR14, BR35, BR38. **Màn hình:** Danh sách dự án, hộp New project, Chi tiết dự án (Save as template).
 
 ### UC16. Mời, thu hồi lời mời, đổi vai trò, gỡ thành viên
 
@@ -603,7 +608,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   1. Bộ lập lịch đưa việc đồng bộ của nguồn vào hàng đợi (hoặc người dùng bấm nút đồng bộ ở ngăn Lịch).
   2. Hệ thống giải mã link, tải từ Máy chủ nguồn với giới hạn thời gian chờ khoảng 10 giây, dung lượng khoảng 5 MB, chặn địa chỉ nội bộ kể cả khi bị chuyển hướng (NFR04).
   3. Hệ thống kiểm tra nội dung bắt đầu bằng `BEGIN:VCALENDAR`, phân tích bằng sabre/vobject.
-  4. Hệ thống mở rộng sự kiện lặp trong khoảng 7 ngày trước đến 90 ngày sau, bỏ lần lặp `EXDATE`, `STATUS:CANCELLED`, chỉ giữ một bản khi trùng `UID` (BR24, NFR06).
+  4. Hệ thống mở rộng sự kiện lặp trong khoảng 7 ngày trước đến 90 ngày sau, bỏ lần lặp `EXDATE`, `STATUS:CANCELLED`, chỉ giữ một bản khi trùng `UID` (BR24, NFR06). Mỗi sự kiện giữ tiêu đề, giờ, mô tả và (2026-11-05) `LOCATION`, `URL` (chỉ `http`/`https`, dài quá 2048 ký tự thì bỏ), `CATEGORIES` (Moodle ghi tên môn), `ORGANIZER`, `ATTENDEE` (tên hoặc email); chữ được giải mã thực thể HTML một lần (Moodle để `&amp;` trong link). `VALARM` không lưu: Kairo nhắc theo BR28, BR29.
   5. Trong một giao dịch, hệ thống cập nhật sự kiện theo (nguồn, `UID`, `recurrence_id`), thêm sự kiện mới, xóa sự kiện không còn trong nguồn hoặc ra ngoài khoảng; việc đã chuyển từ sự kiện vẫn giữ (BR24). Sự kiện còn trong khoảng mà không có trong file (đã bị xóa ở nguồn) và việc gắn với nó **còn ở Inbox** thì việc đó bị xóa mềm do hệ thống (không người xóa, dọn sau 30 ngày); sự kiện trôi ra trước khoảng thì mục Inbox ở lại.
   6. Nguồn bật "Gửi vào Inbox": mỗi sự kiện vừa tạo trong lần đồng bộ này, bắt đầu từ hôm nay trở đi, tạo một việc `inbox` gắn với sự kiện (BR25).
   7. Hệ thống ghi lần đồng bộ cuối, xóa lỗi cũ.
@@ -622,7 +627,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng chính:**
   1. Người dùng chọn sự kiện trên Schedule hoặc ngăn Lịch.
   2. Người dùng bấm Convert to task.
-  3. Hệ thống tạo việc `todo` vào section đầu của My tasks, mang tiêu đề, mô tả, hạn của sự kiện (sự kiện cả ngày: 23:59 ngày đó), gắn với sự kiện (`source = ics`, BR25).
+  3. Hệ thống tạo việc `todo` vào section đầu của My tasks, mang tiêu đề, mô tả (kèm dòng Location, Link, Course nếu có), hạn của sự kiện (sự kiện cả ngày: 23:59 ngày đó), gắn với sự kiện (`source = ics`, BR25).
   4. Hệ thống hiện "Added to My tasks. Open it" để mở việc vừa tạo.
 - **Luồng thay thế:**
   - 3a. Sự kiện đã chuyển thành việc: mở việc cũ, không tạo thêm.

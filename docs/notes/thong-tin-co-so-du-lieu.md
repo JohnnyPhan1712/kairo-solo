@@ -39,6 +39,7 @@ Nguồn: `docs/reports/assets/chapter_02/erd.dbml` (sơ đồ), mục 2.2 chươ
 | `inbound_emails.user_id` | `users` | N-1 | cascade |
 | `inbound_emails.task_id` | `tasks` | N-1, tùy chọn | set null |
 | `audit_logs.user_id`, `.project_id` | `users`, `projects` | N-1, tùy chọn | set null (giữ nhật ký) |
+| `project_templates.user_id`, `field_templates.user_id` | `users` | N-1 | cascade (mẫu của riêng người lưu, 2026-11-05) |
 
 ## 3. Từ điển dữ liệu
 
@@ -113,9 +114,11 @@ Chỉ mục: `(assignee_id, status)`, `(project_id, status)`, `(project_id, comp
 
 **`calendar_sources`**: nguồn lịch `.ics` của người dùng. `url` mã hóa khi lưu; `send_to_inbox` (sự kiện mới có vào Inbox không); `last_error` chỉ ghi tên máy chủ, không ghi link.
 
-**`calendar_events`**: sự kiện đồng bộ về. Duy nhất `(source_id, uid, recurrence_id)` chống trùng khi đồng bộ lại (`recurrence_id` rỗng nếu không lặp); `task_id` duy nhất (một sự kiện chuyển thành tối đa một việc).
+**`calendar_events`**: sự kiện đồng bộ về. Duy nhất `(source_id, uid, recurrence_id)` chống trùng khi đồng bộ lại (`recurrence_id` rỗng nếu không lặp); `task_id` duy nhất (một sự kiện chuyển thành tối đa một việc). Từ 2026-11-05 thêm `location`, `url` (chỉ http/https), `categories` (tên môn của Moodle), `organizer`, `attendees` để Inbox và Schedule hiện ngay.
 
-**`inbound_emails`**: email gửi tới địa chỉ nhận việc. Duy nhất `(user_id, message_id)` chống nhập trùng khi webhook gửi lại.
+**`inbound_emails`**: email gửi tới địa chỉ nhận việc. Duy nhất `(user_id, message_id)` chống nhập trùng khi webhook gửi lại. `sender` hiện ở cột Arrived from của Inbox.
+
+**`project_templates`, `field_templates`** (2026-11-05): mẫu dự án (`content` JSON: section, field, tên mốc, tab kèm config) và mẫu thuộc tính (`name`, `type`, `options`) do người dùng tự lưu, duy nhất `(user_id, name)`; thay mẫu Course project và thư viện field cố định trong mã (BR35, FR16).
 
 ### 3.7 Lịch sử
 

@@ -314,12 +314,15 @@ BẢNG VIỆC (BÊN TRÁI)                      LƯỚI TIMELINE GANTT (BÊN PH�
    * Tiêu đề **Groups**, nút **Clear** bên phải (bỏ nhóm).
    * Hàng Nhóm chính: Dropdown chọn trường (*Sections, Assignee, Due date, Project, Single-select*) + Dropdown chiều (*Custom order, Ascending, Descending*) + Nút `✕`.
    * Nút `+ Add subgroup`: Thêm một trường thứ 2 làm nhóm con.
+   * Áp dụng cho **List, Board, Timeline** (mở thêm Board và Timeline ngày 2026-11-05; trước đó chỉ List). Lựa chọn nhóm con giống List (Sections, Assignee, Due date, Project, field single-select; trừ field đang là nhóm chính; ẩn khi nhóm chính là None). Riêng Board: nhóm chính chỉ gồm Sections và field single-select, nhóm con lấy từ cùng danh sách đó. Lưu ở `cfg.subgroup`, `cfg.subgroupDir`, giữ khi Save view và tải lại.
 2. **Hiển thị trên List View:**
    * Hiển thị cây phân cấp 2 tầng rõ ràng:
      * **Tầng 1 (Nhóm chính):** Tiêu đề lớn (Heading 1) kèm nút gấp/mở và tổng số việc.
      * **Tầng 2 (Nhóm con - Subgroup):** Tiêu đề nhỏ hơn nằm thụt lề bên trong nhóm chính kèm số lượng việc của nhóm con đó.
      * **Danh sách việc:** Xếp gọn gàng bên dưới nhóm con.
    * Kéo thả việc giữa các nhóm con sẽ tự động cập nhật cả 2 giá trị trường tương ứng.
+3. **Hiển thị trên Timeline (2026-11-05):** trong mỗi nhóm chính có tiêu đề nhóm con nhỏ hơn, thụt vào, kèm số việc, gấp/mở riêng. Bảng trái và vùng thanh bên phải dùng **một danh sách hàng** (`tlRows`, hàng nhóm con cao bằng hàng việc) nên luôn thẳng hàng kể cả khi gấp/mở. Kéo đổi thứ tự trong nhóm con, kéo sang nhóm con khác (đổi cả hai field), thả lên tiêu đề nhóm con, nối phụ thuộc vẫn chạy.
+4. **Hiển thị trên Board (2026-11-05), kiểu swimlane:** cột vẫn là nhóm chính; mỗi nhóm con là một hàng ngang (swimlane) cắt qua mọi cột, có tiêu đề hàng (chấm màu, tên, số việc) gấp/mở được; tiêu đề cột dính trên cùng khi cuộn. Mọi option của field nhóm con đều có hàng (kể cả hàng trống) và mọi ô (cột × hàng) đều nhận thẻ kéo vào, kể cả ô trống; kéo thẻ sang ô khác đổi cả hai field. Mỗi ô có "Add task" (thêm việc mang cả hai giá trị).
 
 ---
 
@@ -339,7 +342,7 @@ BẢNG VIỆC (BÊN TRÁI)                      LƯỚI TIMELINE GANTT (BÊN PH�
 
 ## 9. Tùy chọn Bố cục & Hiển thị Thẻ Kanban (Board Options & Layout)
 
-Phần này đặc tả toàn bộ bảng cài đặt Options bên phải của **Board View** (chế độ xem dạng thẻ Kanban), cho phép tùy biến giao diện thẻ và thông tin hiển thị trên từng cột.
+Phần này đặc tả toàn bộ bảng cài đặt Options bên phải của **Board View** (chế độ xem dạng thẻ Kanban), cho phép tùy biến giao diện thẻ và thông tin hiển thị trên từng cột. *(2026-11-05: Groups của Board có thêm nhóm con, hiện thành swimlane, xem mục 7.)*
 
 ```
 Panel Options chính của Board:            Menu con "Layout options":
@@ -451,7 +454,9 @@ Khi người dùng bấm vào `Show/hide fields`, panel chuyển sang màn hình
 
 ## 10. Tùy chọn hiển thị Timeline / Gantt Options Panel (Phần cơ bản)
 
-Phần này đặc tả bảng Options của **Timeline / Gantt View** cho các tùy chọn hiển thị cột, mức thu phóng và việc con. *(Mục `Dependency settings` tách sang Phần II — Mục 16; không có mục Layout options theo yêu cầu người dùng).*
+Phần này đặc tả bảng Options của **Timeline / Gantt View** cho các tùy chọn hiển thị cột, mức thu phóng và việc con. *(Mục `Dependency settings` tách sang Phần II — Mục 16.)*
+
+**Cập nhật 2026-11-05 (người dùng yêu cầu, thay câu "không có mục Layout options" trước đây):** Timeline có dòng **`🎨 Layout options >`** ngay dưới ô View name, mở trang con có nút quay lại. Trang con chỉ có **một** ô **Color tasks by**, là danh sách thả kiểu Asana: **Theme color** (mặc định, màu của dự án như trước), các field single-select (Section, Effort, Category...) với dấu ✓ ở mục đang chọn, và sau dấu phân cách là **Add single-select field** (mở hộp Add field của List; field vừa tạo được chọn luôn; chỉ Biên tập trở lên thấy mục này). Lưu ở `cfg.timeline.colorBy` (`''`/rỗng = Theme color), giữ khi Save view và tải lại. Thanh (và hình thoi mốc) tô theo màu option của field đã chọn; việc không có giá trị (hoặc option không màu) giữ màu dự án. Không thêm tùy chọn nào khác vào Layout options của Timeline, chưa làm Dependency settings.
 
 ```
 Panel Options chính của Timeline/Gantt:    Menu con "Show/hide columns":

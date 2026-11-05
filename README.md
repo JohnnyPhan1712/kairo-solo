@@ -186,7 +186,7 @@ php artisan migrate:fresh --seed
 | Thành viên sửa (editor) | `editor@kairo.test` | `password` |
 | Thành viên xem (viewer) | `viewer@kairo.test` | `password` |
 
-Seeder tạo thêm dự án "IS207 Course project" (mẫu Course project, owner là Chủ dự án, editor và viewer là thành viên), việc đủ trạng thái (Inbox, Pending, todo, done, việc con, phụ thuộc, mốc), khối giờ hôm nay, một nguồn lịch mẫu.
+Seeder tạo thêm dự án "IS207 Course project" (từ mẫu dự án "Course project" mà owner đã tự lưu; owner là Chủ dự án, editor và viewer là thành viên; field Effort, Category), việc đủ trạng thái (Inbox, Pending, todo, done, việc con, phụ thuộc, mốc), khối giờ hôm nay, một nguồn lịch mẫu (có hai hạn Moodle trùng 00:00), mẫu thuộc tính Effort của owner.
 
 ## 10. Cấu trúc project
 
