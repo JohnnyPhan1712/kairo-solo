@@ -1460,9 +1460,10 @@ export default function register(Alpine) {
             get bySection() {
                 return this.groupKey === 'section';
             },
-            // Subgroup (plan 7, List only): any other way of grouping, inside each group.
+            // Subgroup (plan 7; List, Board, Timeline since 2026-11-05): any other way of grouping, inside each group. Board
+            // takes it from its own groupList (Sections and single-select fields), so its subgroups are swimlanes.
             get subgroupList() {
-                if (this.type !== 'list' || this.groupKey === 'none') return [];
+                if (!['list', 'board', 'timeline'].includes(this.type) || this.groupKey === 'none') return [];
                 return this.groupList.filter(([k]) => k !== 'none' && k !== this.groupKey);
             },
             get subgroupOptions() {
@@ -1514,6 +1515,15 @@ export default function register(Alpine) {
                     const subs = this.bucketsOf(this.subKey, g.tasks, this.cfg.subgroupDir).filter((x) => x.tasks.length);
                     return { ...g, subs, tasks: subs.flatMap((x) => x.tasks) };
                 });
+            },
+            // Board with a subgroup: swimlanes, one per option of the subgroup field (even empty, a card can be dropped in),
+            // across every column. cellOf: the tasks of one column in one lane, in view order.
+            get boardLanes() {
+                if (this.type !== 'board' || !this.subKey) return [];
+                return this.bucketsOf(this.subKey, this.groups.flatMap((g) => g.tasks), this.cfg.subgroupDir);
+            },
+            cellOf(g, lane) {
+                return { key: lane.key, tasks: (g.subs || []).find((x) => x.key === lane.key)?.tasks || [] };
             },
             // Groups popover: the ✕ of a row (the group falls back to None, or the default where there is no None).
             clearGroup(sub) {
@@ -1861,7 +1871,9 @@ export default function register(Alpine) {
                 this.stopEditing();
                 this.addMs = false;
                 this.menu = null;
-                this.collapsed = this.collapsed.filter((k) => k !== key);
+                // key: a group, or `group|lane` for a cell of a Board with swimlanes
+                const lane = String(key).includes('|') ? 'lane:' + String(key).split('|')[1] : null;
+                this.collapsed = this.collapsed.filter((k) => k !== key && k !== lane);
                 this.adding = key;
                 this.focusIn('[data-add-input]');
             },
@@ -1877,9 +1889,12 @@ export default function register(Alpine) {
                 this.adding = null;
                 this.draft = '';
                 if (!title || key === null) return;
+                const [gk, sk] = String(key).split('|'); // sk: the swimlane of a Board cell
                 const f = key === '_top' ? null : this.groupField;
-                const t = this.st.create({ title, values: f && key !== '_none' ? { [f.id]: key } : {}, ...this.newWhere });
-                const where = f ? (f.options.find((o) => o.id === key) || { name: 'No ' + f.name }).name : this.sections[0].name;
+                const values = f && gk !== '_none' ? { [f.id]: gk } : {};
+                if (sk !== undefined && this.subField && sk !== '_none') values[this.subField.id] = sk;
+                const t = this.st.create({ title, values, ...this.newWhere });
+                const where = f ? (f.options.find((o) => o.id === gk) || { name: 'No ' + f.name }).name : this.sections[0].name;
                 this.$dispatch('app-toast', 'Added ' + (t.milestone ? 'milestone ' : '') + '“' + title + '” to ' + where + (t.milestone ? '. Give it a due date' : ''));
                 // A new milestone has no date yet: open it so the due date is the next thing to set (as from the Overview).
                 if (t.milestone) this.panel = t.id;
@@ -2110,13 +2125,21 @@ export default function register(Alpine) {
                     rows.push({ key: 'g' + g.key, kind: 'group', g, y });
                     y += 40;
                     if (this.collapsed.includes(g.key)) continue; // folded: no task rows, so no bars or arrows for them
-                    for (const t of g.tasks) {
-                        rows.push({ key: t.id, kind: 'task', t, g, y }); // g: the group, for reordering (BR42)
-                        y += 36;
-                        if (!this.subsOpen(t)) continue; // Options > Subtasks: Expanded, a row and a one-day bar each
-                        for (const s of t.subtasks) {
-                            rows.push({ key: 's' + s.id, kind: 'sub', t, s, g, y });
+                    // With a subgroup: a smaller heading per subgroup (same list feeds the table and the chart, so they stay in line)
+                    for (const sg of g.subs || [null]) {
+                        if (sg) {
+                            rows.push({ key: 'h' + g.key + '/' + sg.key, kind: 'subgroup', g, sg, y });
                             y += 36;
+                            if (this.collapsed.includes(g.key + '/' + sg.key)) continue;
+                        }
+                        for (const t of sg ? sg.tasks : g.tasks) {
+                            rows.push({ key: t.id, kind: 'task', t, g, sg, y }); // g, sg: the group and subgroup, for reordering (BR42)
+                            y += 36;
+                            if (!this.subsOpen(t)) continue; // Options > Subtasks: Expanded, a row and a one-day bar each
+                            for (const s of t.subtasks) {
+                                rows.push({ key: 's' + s.id, kind: 'sub', t, s, g, y });
+                                y += 36;
+                            }
                         }
                     }
                     if (!this.groupField) continue;

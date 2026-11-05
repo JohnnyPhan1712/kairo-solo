@@ -69,7 +69,7 @@
                          its own drags (bar, ends, link dot), so the two never meet --}}
                     <div data-tl-left class="group/tlrow sticky left-0 z-20 flex shrink-0 items-center border-r border-line text-[13px]" :style="'width:' + tlLeft + 'px'"
                          :draggable="r.kind === 'task' && canOrder" @dragstart="r.kind === 'task' && (drag = r.t.id)" @dragend="drag = over = rowOver = null"
-                         @dragover.prevent="r.kind === 'task' && drag && rowAt($event, r.t)" @drop.prevent.stop="r.kind === 'task' && dropRow(r.t, r.g)"
+                         @dragover.prevent="r.kind === 'task' && drag && rowAt($event, r.t)" @drop.prevent.stop="r.kind === 'task' ? dropRow(r.t, r.g, r.sg) : r.kind === 'subgroup' && drag && move(r.g.key, r.sg.key)"
                          :class="[r.kind !== 'group' && 'border-b', r.t && panel === r.t.id ? 'bg-accent-soft' : 'bg-bg', r.kind === 'task' && drag === r.t.id && 'opacity-50', r.kind === 'task' && rowOver && rowOver.id === r.t.id && drag !== r.t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]">
                         {{-- Group (a section by default): the arrow folds its tasks away, a section's name renames in place, like the List --}}
                         <template x-if="r.kind === 'group'">
@@ -83,6 +83,17 @@
                                 <span class="text-[12px] text-fg-3 num" x-text="r.g.tasks.length"></span>
                             </div>
                         </template>
+                        {{-- Subgroup (2026-11-05): smaller and indented, its own fold; dropping a task here sets both fields --}}
+                        <template x-if="r.kind === 'subgroup'">
+                            <div class="flex min-w-0 flex-1 items-center gap-1 pl-7 pr-3">
+                                <button type="button" class="grid size-5 shrink-0 place-items-center rounded hover:bg-hover" @click="toggle('collapsed', r.g.key + '/' + r.sg.key)" :aria-expanded="!collapsed.includes(r.g.key + '/' + r.sg.key)" :aria-label="'Toggle ' + r.sg.label">
+                                    <x-icon name="chevron-down" :size="13" class="text-fg-3 transition-transform" x-bind:class="collapsed.includes(r.g.key + '/' + r.sg.key) && '-rotate-90'" />
+                                </button>
+                                <span x-show="r.sg.color" class="dot-route" :data-route="r.sg.color"></span>
+                                <span class="truncate px-1 text-[13px] font-semibold text-fg-2" x-text="r.sg.label"></span>
+                                <span class="text-[12px] text-fg-3 num" x-text="r.sg.tasks.length"></span>
+                            </div>
+                        </template>
                         {{-- Task: name (opens the details), assignee, dates, what it waits for --}}
                         <template x-if="r.kind === 'task'">
                             <div class="flex h-full min-w-0 flex-1 items-center">
@@ -91,8 +102,8 @@
                                         <x-slot:trigger>
                                             <button type="button" x-bind:data-grip="r.t.id" class="grid h-6 w-4 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/tlrow:opacity-100" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder ' + r.t.title" title="Drag to reorder, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
                                         </x-slot:trigger>
-                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(r.t, r.g, -1); close()"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button>
-                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(r.t, r.g, 1); close()"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button>
+                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(r.t, r.sg || r.g, -1); close()"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button>
+                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(r.t, r.sg || r.g, 1); close()"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button>
                                     </x-popover>
                                     <span x-show="!canOrder" class="w-4 shrink-0"></span>
                                     <x-task-check task="r.t" />

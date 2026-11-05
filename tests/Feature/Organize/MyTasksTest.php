@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Organize;
 
+use App\Models\Field;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
@@ -115,6 +116,27 @@ class MyTasksTest extends TestCase
         $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['board' => ['cardSize' => 'huge']])])->assertJsonValidationErrors('tabs.0.config.board.cardSize');
         $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['zoom' => 'year'])])->assertJsonValidationErrors('tabs.0.config.zoom');
         $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['columns' => [['key' => 'due', 'show' => true, 'w' => 'wide']]])])->assertJsonValidationErrors('tabs.0.config.columns.0.w'); // ngoài khoảng thì được đưa về khoảng, chỉ từ chối khi không phải số
+    }
+
+    /** 2026-11-05: nhóm con mở cho Board (swimlane) và Timeline; Save view rồi tải lại vẫn giữ subgroup và chiều của nó. */
+    public function test_board_and_timeline_keep_their_subgroup_after_save_view(): void
+    {
+        $owner = User::factory()->create();
+        $project = app(ProjectService::class)->create($owner, 'Team');
+        $effort = $project->fields()->create(['name' => 'Effort', 'type' => 'single_select', 'position' => 2, 'options' => [Field::option('Low', '4')]]);
+        $tabs = [
+            ['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => []],
+            ['id' => 'board', 'type' => 'board', 'name' => 'Board', 'config' => ['group' => 'section', 'subgroup' => (string) $effort->id, 'subgroupDir' => 'desc']],
+            ['id' => 'tl', 'type' => 'timeline', 'name' => 'Timeline', 'config' => ['group' => (string) $effort->id, 'subgroup' => 'assignee', 'subgroupDir' => 'asc']],
+        ];
+
+        $this->actingAs($owner)->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs])->assertNoContent();
+
+        $configs = $project->views()->get()->keyBy('type')->map->config;
+        $this->assertSame(['section', (string) $effort->id, 'desc'], [$configs['board']['group'], $configs['board']['subgroup'], $configs['board']['subgroupDir']]);
+        $this->assertSame([(string) $effort->id, 'assignee', 'asc'], [$configs['timeline']['group'], $configs['timeline']['subgroup'], $configs['timeline']['subgroupDir']]);
+        $this->putJson('/views', ['scope' => (string) $project->id, 'tabs' => [$tabs[0], ['id' => 'b', 'type' => 'board', 'name' => 'Board', 'config' => ['subgroupDir' => 'sideways']]]])
+            ->assertJsonValidationErrors('tabs.1.config.subgroupDir');
     }
 
     /** 2026-11-05: Timeline có Layout options chỉ gồm Color tasks by (cfg.timeline.colorBy), giữ khi Save view và tải lại. */
