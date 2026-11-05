@@ -1,0 +1,31 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\Process;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+/** Chạy các file kiểm hàm thuần JS (`*.check.mjs`) bằng Node để `php artisan test` bắt luôn lỗi phía giao diện. */
+class JsChecksTest extends TestCase
+{
+    public static function checks(): array
+    {
+        return [
+            'tasks.js (webUrl, fileKind, moveKey)' => ['resources/js/tasks.check.mjs'],
+            'tìm kiếm thanh trên (tên dự án)' => ['resources/js/modules/search.check.mjs'],
+        ];
+    }
+
+    #[DataProvider('checks')]
+    public function test_js_check_passes(string $file): void
+    {
+        if (! Process::run('node --version')->successful()) {
+            $this->markTestSkipped('Node is not installed.');
+        }
+
+        $run = Process::path(base_path())->run(['node', $file]);
+
+        $this->assertTrue($run->successful(), $run->errorOutput().$run->output());
+    }
+}

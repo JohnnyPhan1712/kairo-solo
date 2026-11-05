@@ -15,11 +15,11 @@ export default function register(Alpine) {
 
         get term() { return this.q.trim() },
         get box() { return this.open && this.term.length >= 2 },
-        // Hai nhóm kèm chỉ số chung `i` để chuột và ↑ ↓ dùng cùng một danh sách
+        // Hai nhóm kèm chỉ số chung `i` để chuột và ↑ ↓ dùng cùng một danh sách; dự án có `name` (API giữ khóa này), dòng hiện `title`
         get groups() {
             let i = 0;
             return [['Tasks', 'task', this.tasks], ['Projects', 'project', this.projects]].filter(([, , rows]) => rows.length)
-                .map(([label, kind, rows]) => ({ label, rows: rows.map((r) => ({ ...r, kind, i: i++, dom: `search-${kind}-${r.id}` })) }));
+                .map(([label, kind, rows]) => ({ label, rows: rows.map((r) => ({ ...r, title: r.title ?? r.name, kind, i: i++, dom: `search-${kind}-${r.id}` })) }));
         },
         get flat() { return this.groups.flatMap((g) => g.rows) },
         get msg() {
