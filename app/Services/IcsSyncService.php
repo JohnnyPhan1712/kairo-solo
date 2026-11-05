@@ -247,20 +247,22 @@ class IcsSyncService
     }
 
     /**
-     * 2026-11-05: mục còn ở Inbox mà người dùng chưa sửa tiêu đề hay mô tả thì đi theo sự kiện khi nguồn đổi (kể cả mô tả cũ
-     * còn `&amp;` trước khi có giải mã). Đã Convert hoặc đã sửa thì là bản sao độc lập (BR25), không đụng tới.
+     * 2026-11-05: dọn dữ liệu cũ trước khi có giải mã thực thể HTML. Mục còn ở Inbox mà tiêu đề/mô tả vẫn y như bản cũ của sự
+     * kiện, và bản mới chỉ khác ở chỗ giải mã (`&amp;` thành `&`), thì nhận bản đã giải mã. Mọi thay đổi khác của nguồn không
+     * chép sang: mục Inbox là bản sao độc lập (BR25).
      */
     private function follow(CalendarEvent $event, array $before): void
     {
         $task = $event->task;
-        if (! $task || $task->status !== Task::INBOX || $task->project_id) {
+        if (! $task || $task->status !== Task::INBOX) {
             return;
         }
-        $changes = array_filter([
-            'title' => $task->title === ($before['title'] ?? 'Untitled event') ? ($event->title ?? 'Untitled event') : null,
-            'description' => $task->description === $before['description'] ? ($event->description ?? '') : null,
-        ], fn ($v) => $v !== null);
-        $task->fill(array_map(fn ($v) => $v === '' ? null : $v, $changes));
+        foreach (['title', 'description'] as $k) {
+            $was = $before[$k];
+            if ($was !== null && $task->$k === $was && $event->$k !== $was && self::text($was) === $event->$k) {
+                $task->$k = $event->$k;
+            }
+        }
         if ($task->isDirty()) {
             $this->audit->system = true;
             try {
