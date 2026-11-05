@@ -871,6 +871,16 @@
     transform: translateY(-0.55rem);
     display: inline-block;
 }
+/* The first hour of the grid sits under the top line instead of across it, so it is not cut in half (2026-11-05) */
+.fc .fc-timegrid-slots tr:first-child .fc-timegrid-slot-label-cushion {
+    transform: none;
+}
+/* FullCalendar gives the day headings and the Due row a scrollbar of their own only so their columns line up with the
+   hour grid's. Keep that room (scrollbar-gutter) but not the empty bar and its arrows; the hour grid keeps its scrollbar. */
+.fc .fc-scrollgrid-section:not(.fc-scrollgrid-section-liquid) .fc-scroller {
+    overflow-y: hidden !important;
+    scrollbar-gutter: stable;
+}
 .fc .fc-col-header-cell {
     background: var(--bg);
     padding: 0.5rem 0;

@@ -112,6 +112,14 @@ export default function initPlanner(root, sync = null) {
         return { html: `<span>${wd} <span class="num">${arg.date.getDate()}</span></span><span class="dh-planned num block text-[11px] font-normal text-fg-3" data-d="${dayKey(arg.date)}"></span>` };
     };
 
+    // 'HH:MM:SS' half an hour before today's working hours start (another working day's when today is off), else 06:30
+    function scrollTo(c) {
+        const days = c.hours || {};
+        const first = (days[new Date(c.now || Date.now()).getDay()] || Object.values(days).find(Boolean) || ['07:00'])[0];
+        const m = Math.max(0, +first.slice(0, 2) * 60 + +first.slice(3, 5) - 30);
+        return `${pad(Math.floor(m / 60))}:${pad(m % 60)}:00`;
+    }
+
     const cal = new Calendar(gridEl, {
         plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
         initialView: VIEWS[cfg.view] || 'timeGridDay',
@@ -133,6 +141,8 @@ export default function initPlanner(root, sync = null) {
             .map(([d, h]) => ({ daysOfWeek: [+d], startTime: h[0], endTime: h[1] })),
         // The real app widens the hours to its blocks and events (cfg.slots, PlannerService)
         slotMinTime: cfg.slots?.[0] ?? '07:00:00',
+        // Open at today's first working hour (half an hour before, so its label shows whole); FullCalendar keeps it in the grid
+        scrollTime: scrollTo(cfg),
         slotMaxTime: cfg.slots?.[1] ?? '19:00:00',
         slotDuration: '00:15:00',
         snapDuration: '00:15:00',

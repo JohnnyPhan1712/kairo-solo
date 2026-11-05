@@ -128,6 +128,12 @@ class DatabaseSeeder extends Seeder
         ]);
         $source->events()->create(['uid' => 'demo-lecture-1@courses', 'title' => 'IS207 Lecture', 'start_at' => $at(1, '07:30'), 'end_at' => $at(1, '11:00'),
             'location' => 'Room B1.10', 'categories' => 'IS207.Q11']);
+        // Hạn nộp kiểu Moodle: DTSTART = DTEND lúc 00:00, hai hạn trùng giờ (Phần F 2026-11-05)
+        $midnight = fn (int $days) => now(self::TZ)->addDays($days)->startOfDay()->utc();
+        $source->events()->create(['uid' => 'demo-sap@courses', 'title' => 'Các chứng chỉ SAP khác is due', 'start_at' => $midnight(4), 'end_at' => $midnight(4),
+            'categories' => 'IS254.Q12', 'url' => 'https://courses.example.edu/mod/assign/view.php?id=77']);
+        $source->events()->create(['uid' => 'demo-dataset@courses', 'title' => 'Nộp dataset (nhóm, bản cuối) is due', 'start_at' => $midnight(4), 'end_at' => $midnight(4),
+            'categories' => 'IS403.Q11', 'url' => 'https://courses.example.edu/mod/assign/view.php?id=78']);
         // BR25: sự kiện từ nguồn bật "Gửi vào Inbox" thành mục Inbox gắn với sự kiện
         $source->events()->create(['uid' => 'demo-assignment-1@courses', 'title' => 'Assignment 3 due', 'start_at' => $at(5, '23:00'), 'end_at' => $at(5, '23:59'),
             'url' => 'https://courses.example.edu/mod/assign/view.php?id=42', 'categories' => 'IS207.Q11', 'description' => 'Submit the ERD and the use case list.',
