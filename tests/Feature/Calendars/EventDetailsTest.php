@@ -113,6 +113,26 @@ class EventDetailsTest extends TestCase
             ->assertJsonPath('0.event.categories', 'IS207.Q11, Web, Lab')->assertJsonPath('0.sender', null);
     }
 
+    public function test_untouched_inbox_items_follow_their_event_and_lose_the_old_html_entities(): void
+    {
+        $ics = $this->ics($this->moodle(), $this->event('lab', 'Lab 2', "DESCRIPTION:Bring a laptop\r\n"), $this->event('quiz2', 'Quiz 5'));
+        Http::fake(['*' => Http::response($ics)]);
+        $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'UIT Courses', 'url' => self::URL])->assertCreated();
+        // Dữ liệu cũ (trước khi giải mã): sự kiện và mục Inbox còn `&amp;`
+        $old = "Links:\n[1] https://courses.uit.edu.vn/x.php?id=1&amp;listPosition=1";
+        CalendarEvent::where('uid', 'quiz@moodle')->update(['description' => $old]);
+        Task::where('title', 'Quiz 4 is due')->update(['description' => $old]);
+        Task::where('title', 'Lab 2')->update(['title' => 'Lab 2 (my notes)']); // người dùng đã sửa
+        $quiz5 = Task::where('title', 'Quiz 5')->sole();
+        $this->patchJson("/tasks/$quiz5->id/status", ['action' => 'convert'])->assertOk();
+
+        $this->postJson('/calendar-sources/'.CalendarEvent::value('source_id').'/sync')->assertOk();
+
+        $this->assertStringEndsWith('?id=1&listPosition=1', Task::where('title', 'Quiz 4 is due')->sole()->description);
+        $this->assertSame('Bring a laptop', Task::where('title', 'Lab 2 (my notes)')->sole()->description); // tiêu đề đã sửa giữ nguyên
+        $this->assertSame('todo', $quiz5->fresh()->status);
+    }
+
     public function test_converting_copies_location_link_and_course_to_the_description(): void
     {
         $this->add($this->ics($this->moodle(), $this->event('lab@moodle', 'Lab 2', "LOCATION:Lab A\r\n"), $this->event('plain', 'Plain')));

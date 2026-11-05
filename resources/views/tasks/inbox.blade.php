@@ -112,9 +112,11 @@
                         $ev = $t['event'];
                         $evAt = fn ($at, $f) => Carbon::parse($at)->tz($tz)->format($f);
                     @endphp
-                    {{-- Mục 21.3: bấm vào dòng (trừ nút) mở rộng tại chỗ, không mở panel --}}
-                    <tr class="group" x-data="{ open: false }" x-show="!gone.includes({{ $t['id'] }}) && show({{ $r }})" data-group="{{ $rows[$i]['group'] }}" data-at="{{ $t['created_at'] }}" data-due="{{ $t['due'] ? (strlen($t['due']) > 10 ? $t['due'] : $t['due'] . 'T23:59') : '' }}"
-                        @click="$event.target.closest('button, a, input') || (open = !open)">
+                    {{-- Mục 21.3: bấm vào dòng (trừ nút, link, ô chọn) mở rộng tại chỗ, không mở panel. 2026-11-05: chỉ MỞ; thu lại
+                         bằng nút mũi tên đầu dòng, để bôi đen, sao chép chữ trong phần chi tiết không làm dòng thu lại.
+                         Đang bôi đen (kéo chọn chữ) thì cũng không mở. --}}
+                    <tr class="group" :class="!open && 'cursor-pointer'" x-data="{ open: false }" x-show="!gone.includes({{ $t['id'] }}) && show({{ $r }})" data-group="{{ $rows[$i]['group'] }}" data-at="{{ $t['created_at'] }}" data-due="{{ $t['due'] ? (strlen($t['due']) > 10 ? $t['due'] : $t['due'] . 'T23:59') : '' }}"
+                        @click="open || $event.target.closest('button, a, input') || String(window.getSelection()) || (open = true)">
                         <td class="!pr-0">
                             {{-- BR03: việc Pending chỉ Accept/Decline nên không chọn hàng loạt --}}
                             @unless ($t['pending'])<input type="checkbox" class="size-4 accent-[var(--accent)] align-middle" aria-label="Select “{{ $t['title'] }}”" :checked="picked.includes({{ $t['id'] }})" @change="pick({{ $t['id'] }})">@endunless

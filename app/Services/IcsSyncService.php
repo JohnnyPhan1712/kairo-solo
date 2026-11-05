@@ -218,7 +218,9 @@ class IcsSyncService
             $today = now($user->timezone)->startOfDay();
             foreach ($events as $key => $row) {
                 if ($event = $old->pull($key)) {
+                    $before = $event->only('title', 'description');
                     $event->update($row);
+                    $this->follow($event, $before);
 
                     continue;
                 }
@@ -242,6 +244,31 @@ class IcsSyncService
             CalendarEvent::whereKey($old->pluck('id'))->delete();
             $source->update(['last_synced_at' => now(), 'last_error' => null]);
         });
+    }
+
+    /**
+     * 2026-11-05: mục còn ở Inbox mà người dùng chưa sửa tiêu đề hay mô tả thì đi theo sự kiện khi nguồn đổi (kể cả mô tả cũ
+     * còn `&amp;` trước khi có giải mã). Đã Convert hoặc đã sửa thì là bản sao độc lập (BR25), không đụng tới.
+     */
+    private function follow(CalendarEvent $event, array $before): void
+    {
+        $task = $event->task;
+        if (! $task || $task->status !== Task::INBOX || $task->project_id) {
+            return;
+        }
+        $changes = array_filter([
+            'title' => $task->title === ($before['title'] ?? 'Untitled event') ? ($event->title ?? 'Untitled event') : null,
+            'description' => $task->description === $before['description'] ? ($event->description ?? '') : null,
+        ], fn ($v) => $v !== null);
+        $task->fill(array_map(fn ($v) => $v === '' ? null : $v, $changes));
+        if ($task->isDirty()) {
+            $this->audit->system = true;
+            try {
+                $task->save();
+            } finally {
+                $this->audit->system = false;
+            }
+        }
     }
 
     // ---------- Chuyển sự kiện thành việc (UC27) ----------
