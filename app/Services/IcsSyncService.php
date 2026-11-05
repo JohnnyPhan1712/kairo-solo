@@ -155,13 +155,13 @@ class IcsSyncService
             $row = [
                 'uid' => Str::limit((string) $ev->UID, 255, ''),
                 'recurrence_id' => $rid,
-                'title' => Str::limit(trim((string) $ev->SUMMARY), 255, '') ?: null,
+                'title' => self::text($ev->SUMMARY, 255),
                 'start_at' => $start->utc(),
                 'end_at' => $end?->utc(),
                 // BR25: DTSTART kiểu DATE hoặc dài từ 24 giờ trở lên là sự kiện cả ngày
                 'all_day' => ! $ev->DTSTART->hasTime() || ($end && $start->diffInHours($end) >= 24),
-                'description' => trim((string) $ev->DESCRIPTION) ?: null,
-            ];
+                'description' => self::text($ev->DESCRIPTION),
+            ] + $this->details($ev);
             $key = $row['uid']."\n".$rid;
             if (! isset($events[$key]) || (! $events[$key]['description'] && $row['description'])) {
                 $events[$key] = $row;
@@ -169,6 +169,41 @@ class IcsSyncService
         }
 
         return $events;
+    }
+
+    /**
+     * Chữ của một thuộc tính: Moodle để nguyên thực thể HTML trong link (`&amp;` ở mục "Links:") nên giải mã một lần; giao
+     * diện luôn escape khi in. $max = null là cột text (chừa chỗ cho dòng Location, Link, Course khi Convert).
+     */
+    private static function text($prop, ?int $max = null): ?string
+    {
+        $s = trim(html_entity_decode((string) $prop, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+        return ($max ? Str::limit($s, $max, '') : mb_strcut($s, 0, 60000)) ?: null;
+    }
+
+    /**
+     * LOCATION, URL (Moodle: link bài nộp), CATEGORIES (Moodle: tên môn), ORGANIZER, ATTENDEE (chỉ tên hoặc email).
+     * URL chỉ giữ http/https và không cắt (link cắt dở là link hỏng). VALARM không lưu: Kairo nhắc theo BR28, BR29.
+     */
+    private function details($ev): array
+    {
+        $person = function ($p) {
+            $email = preg_replace('/^mailto:/i', '', trim((string) $p));
+
+            return trim((string) ($p['CN'] ?? '')) ?: $email;
+        };
+        $url = trim((string) $ev->URL);
+        $safe = preg_match('#^https?://[^\s]+$#i', $url) && strlen($url) <= 2048;
+        $cats = collect($ev->select('CATEGORIES'))->flatMap(fn ($c) => $c->getParts())->map(fn ($c) => trim($c))->filter()->unique();
+
+        return [
+            'location' => self::text($ev->LOCATION, 255),
+            'url' => $safe ? $url : null,
+            'categories' => self::text($cats->implode(', '), 255),
+            'organizer' => isset($ev->ORGANIZER) ? self::text($person($ev->ORGANIZER), 255) : null,
+            'attendees' => self::text(collect($ev->select('ATTENDEE'))->map($person)->filter()->unique()->implode(', '), 1000),
+        ];
     }
 
     /**
@@ -221,7 +256,7 @@ class IcsSyncService
 
         return DB::transaction(function () use ($event, $user) {
             $fields = $this->taskFields($event, $user);
-            $task = $this->tasks->create($user, ['title' => $fields['title'], 'description' => $fields['description'],
+            $task = $this->tasks->create($user, ['title' => $fields['title'], 'description' => $this->tasks->withEventDetails($fields['description'], $event),
                 'due' => $this->tasks->formatDue($fields['due_at'], $user->timezone)]);
             $task->forceFill(['source' => 'ics', 'source_ref' => $fields['source_ref']])->save();
             $event->update(['task_id' => $task->id]);

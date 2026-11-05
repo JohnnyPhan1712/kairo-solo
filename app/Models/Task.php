@@ -157,4 +157,10 @@ class Task extends Model
     {
         return $this->hasOne(CalendarEvent::class);
     }
+
+    /** Email đã tạo việc này (UC28): Inbox hiện người gửi. */
+    public function inboundEmail()
+    {
+        return $this->hasOne(InboundEmail::class);
+    }
 }

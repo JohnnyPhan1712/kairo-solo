@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\CalendarEvent;
 use App\Models\Field;
 use App\Models\Project;
 use App\Models\ProjectMember;
@@ -241,6 +242,7 @@ class TaskService
         // Mục Inbox của mình được gán dự án thì sang todo, vào section đầu của dự án và của My tasks (BR02, UC10 3a)
         if ($wasInbox && $task->assignee_id === $user->id) {
             $task->status = Task::TODO;
+            $task->description = $this->withEventDetails($task->description, $task->calendarEvent);
             $this->putInMyTasks($task, $user);
         }
 
@@ -331,7 +333,9 @@ class TaskService
             match ($action) {
                 'complete' => $this->complete($task),
                 'reopen' => $task->fill(['status' => Task::TODO, 'completed_at' => null]),
-                'convert', 'accept' => $this->putInMyTasks($task->fill(['status' => Task::TODO]), $user),
+                'convert' => $this->putInMyTasks($task->fill(['status' => Task::TODO,
+                    'description' => $this->withEventDetails($task->description, $task->calendarEvent)]), $user),
+                'accept' => $this->putInMyTasks($task->fill(['status' => Task::TODO]), $user),
                 'decline' => $task->fill(['status' => Task::TODO, 'assignee_id' => null]),
             };
             $task->save();
@@ -407,7 +411,7 @@ class TaskService
     /** source: assigned | email | <id nguồn lịch>; sort: newest | oldest | due. */
     public function inbox(User $user, ?string $source = null, string $sort = 'newest')
     {
-        return Task::with(['project:id,name', 'calendarEvent.source:id,name'])->inboxOf($user)
+        return Task::with(['project:id,name', 'calendarEvent.source:id,name', 'inboundEmail:id,task_id,sender'])->inboxOf($user)
             ->when($source === 'assigned', fn ($q) => $q->whereNotNull('project_id'))
             ->when($source === 'email', fn ($q) => $q->whereNull('project_id')->where('source', 'email'))
             ->when(is_numeric($source), fn ($q) => $q->whereHas('calendarEvent', fn ($e) => $e->where('source_id', $source)))
@@ -510,6 +514,21 @@ class TaskService
     }
 
     // ---------- Tiện ích ----------
+
+    /**
+     * Mục lịch rời Inbox (Convert, Convert vào dự án, UC27): chép địa điểm, link, tên môn vào cuối mô tả để không mất khi
+     * sự kiện bị xóa ở nguồn. Đã chép rồi thì không chép lại.
+     */
+    public function withEventDetails(?string $description, ?CalendarEvent $event): ?string
+    {
+        $lines = collect(['Location' => $event?->location, 'Link' => $event?->url, 'Course' => $event?->categories])
+            ->filter()->map(fn ($v, $k) => "$k: $v")->implode("\n");
+        if ($lines === '' || str_contains((string) $description, $lines)) {
+            return $description;
+        }
+
+        return trim($description ?? '') === '' ? $lines : rtrim($description)."\n\n".$lines;
+    }
 
     /** Vào section đầu và cuối thứ tự My tasks của người phụ trách (BR09, BR42). */
     private function putInMyTasks(Task $task, User $owner): void

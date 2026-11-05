@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\InboundEmail;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
@@ -86,7 +87,9 @@ class DatabaseSeeder extends Seeder
             'assignee_id' => $owner->id,
             'status' => Task::TODO,
         ]);
-        $personal(['title' => 'Read chapter 5 of the textbook', 'status' => Task::INBOX, 'source' => 'email']);
+        $mail = $personal(['title' => 'Read chapter 5 of the textbook', 'status' => Task::INBOX, 'source' => 'email', 'source_ref' => '<demo-1@mail.example.edu>']);
+        InboundEmail::create(['user_id' => $owner->id, 'message_id' => '<demo-1@mail.example.edu>', 'subject' => 'Read chapter 5 of the textbook',
+            'sender' => 'dr.nguyen@example.edu', 'received_at' => now(), 'task_id' => $mail->id]);
         $quiz = $personal(['title' => 'Database quiz', 'due_at' => $at(2, '09:00'), 'my_position' => 1,
             'field_values' => [$ownerSec->id => $ownerSec->options[0]['id']]]);
         $personal(['title' => 'Pay tuition fee', 'status' => Task::DONE, 'completed_at' => now()->subDay(),
@@ -106,9 +109,11 @@ class DatabaseSeeder extends Seeder
             'color' => '#4E9FB0',
             'last_synced_at' => now(),
         ]);
-        $source->events()->create(['uid' => 'demo-lecture-1@courses', 'title' => 'IS207 Lecture', 'start_at' => $at(1, '07:30'), 'end_at' => $at(1, '11:00')]);
+        $source->events()->create(['uid' => 'demo-lecture-1@courses', 'title' => 'IS207 Lecture', 'start_at' => $at(1, '07:30'), 'end_at' => $at(1, '11:00'),
+            'location' => 'Room B1.10', 'categories' => 'IS207.Q11']);
         // BR25: sự kiện từ nguồn bật "Gửi vào Inbox" thành mục Inbox gắn với sự kiện
         $source->events()->create(['uid' => 'demo-assignment-1@courses', 'title' => 'Assignment 3 due', 'start_at' => $at(5, '23:00'), 'end_at' => $at(5, '23:59'),
+            'url' => 'https://courses.example.edu/mod/assign/view.php?id=42', 'categories' => 'IS207.Q11', 'description' => 'Submit the ERD and the use case list.',
             'task_id' => $personal(['title' => 'Assignment 3 due', 'status' => Task::INBOX, 'source' => 'ics', 'due_at' => $at(5, '23:00')])->id]);
     }
 }

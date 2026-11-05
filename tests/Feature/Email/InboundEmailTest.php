@@ -155,6 +155,16 @@ class InboundEmailTest extends TestCase
         $this->assertSame(0, $stranger->tasks()->count());
     }
 
+    public function test_inbox_shows_who_sent_the_email(): void
+    {
+        $this->mail(['recipient' => $this->projectAddress('p999999'), 'sender' => 'Dr. Nguyen <nguyen@uit.edu.vn>'])->assertOk();
+
+        $this->actingAs($this->me)->get('/inbox')->assertOk()
+            ->assertSee('Dr. Nguyen &lt;nguyen@uit.edu.vn&gt;', false) // cột Arrived from và phần mở rộng, đã escape
+            ->assertSee('From:');
+        $this->getJson('/inbox')->assertJsonPath('0.sender', 'Dr. Nguyen <nguyen@uit.edu.vn>');
+    }
+
     public function test_project_address_of_someone_else_token_is_still_skipped(): void
     {
         $project = $this->project();

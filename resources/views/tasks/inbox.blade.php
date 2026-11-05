@@ -20,9 +20,9 @@
 
         return match (true) { $due->lt($now) => 0, $due->isSameDay($now) => 1, $due->lte($now->copy()->endOfWeek()) => 2, default => 3 };
     };
-    // text: tiêu đề + mô tả để ô tìm lọc ở trình duyệt (21.9)
+    // text: tiêu đề, mô tả, tên môn, địa điểm, người gửi để ô tìm lọc ở trình duyệt (21.9)
     $rows = collect($items)->map(fn ($t) => ['id' => $t['id'], 'key' => $key($t), 'title' => $t['title'],
-        'text' => mb_strtolower($t['title'] . ' ' . $t['description']), 'group' => $group($t), 'pending' => $t['pending']])->all();
+        'text' => mb_strtolower(implode(' ', [$t['title'], $t['description'], $t['event']['categories'] ?? '', $t['event']['location'] ?? '', $t['sender']])), 'group' => $group($t), 'pending' => $t['pending']])->all();
     // Mục 21.2: nút xóa chỉ hiện khi rê chuột hoặc focus vào dòng; màn hình cảm ứng (không rê được) luôn hiện
     $reveal = 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100';
 @endphp
@@ -135,7 +135,16 @@
                                         <p class="text-fg-3">@if ($t['pending'])<span class="text-fg-2">{{ $t['project']['name'] }}</span> · @endif{{ $added }}</p>
                                         @if ($ev)
                                             <p class="text-fg-2 num"><x-icon name="clock" :size="13" class="inline -mt-0.5 mr-1 text-fg-3" />{{ $ev['all_day'] ? $evAt($ev['start'], 'D, M j') . ', all day' : $evAt($ev['start'], 'D, M j, H:i') . ($ev['end'] ? ' – ' . $evAt($ev['end'], 'H:i') : '') }}</p>
+                                            {{-- 2026-11-05: dữ liệu .ics không tin cậy, luôn escape; link chỉ http/https (chặn javascript:) --}}
+                                            @if ($ev['categories'])<p class="text-fg-2"><x-icon name="graduation-cap" :size="13" class="inline -mt-0.5 mr-1 text-fg-3" /><span class="sr-only">Course: </span>{{ $ev['categories'] }}</p>@endif
+                                            @if ($ev['location'])<p class="text-fg-2 break-words"><x-icon name="map-pin" :size="13" class="inline -mt-0.5 mr-1 text-fg-3" /><span class="sr-only">Location: </span>{{ $ev['location'] }}</p>@endif
+                                            @if ($ev['url'] && preg_match('#^https?://#i', $ev['url']))
+                                                <p class="min-w-0"><a class="inline-flex max-w-full items-center gap-1 text-accent-text underline underline-offset-2" href="{{ $ev['url'] }}" target="_blank" rel="noopener noreferrer"><x-icon name="link" :size="13" class="shrink-0 text-fg-3" /><span class="truncate">{{ $ev['url'] }}</span><x-icon name="external-link" :size="12" /></a></p>
+                                            @endif
+                                            @if ($ev['organizer'])<p class="text-fg-3">Organizer: <span class="text-fg-2">{{ $ev['organizer'] }}</span></p>@endif
+                                            @if ($ev['attendees'])<p class="text-fg-3 break-words">Attendees: <span class="text-fg-2">{{ $ev['attendees'] }}</span></p>@endif
                                         @endif
+                                        @if ($t['sender'])<p class="text-fg-3 break-words">From: <span class="text-fg-2">{{ $t['sender'] }}</span></p>@endif
                                         @if ($t['description'])<p class="text-fg-2 whitespace-pre-line break-words max-w-[72ch]">{{ $t['description'] }}</p>@endif
                                         @if ($t['files'])
                                             <ul class="flex flex-wrap gap-2">
@@ -145,13 +154,16 @@
                                             </ul>
                                         @endif
                                         @php
+                                            // Mục lịch không có link nguồn (người dùng thấy thừa, 2026-11-05)
                                             [$srcText, $srcUrl] = match (true) {
                                                 $t['pending'] => ['Open project', url('/projects/' . $t['project']['id'])],
                                                 $t['source'] === 'email' => ['Open Inbox address', url('/settings/inbox-address')],
-                                                default => ['Open calendar sources', url('/calendar-sources')],
+                                                default => [null, null],
                                             };
                                         @endphp
-                                        <a class="inline-flex items-center gap-1 text-accent-text underline underline-offset-2" href="{{ $srcUrl }}">{{ $srcText }}<x-icon name="external-link" :size="12" /></a>
+                                        @if ($srcUrl)
+                                            <a class="inline-flex items-center gap-1 text-accent-text underline underline-offset-2" href="{{ $srcUrl }}">{{ $srcText }}<x-icon name="external-link" :size="12" /></a>
+                                        @endif
                                     </div>
                                 </div>
                             </div>
@@ -160,7 +172,7 @@
                             @if ($t['pending'])
                                 <span class="text-[12px] text-fg-3">assigned by {{ $t['from'] ?? 'someone' }}</span>
                             @elseif ($t['source'] === 'email')
-                                <span class="badge"><x-icon name="mail" :size="12" />Email</span>
+                                <span class="inline-flex items-center gap-2"><span class="badge"><x-icon name="mail" :size="12" />Email</span>@if ($t['sender'])<span class="max-w-48 truncate text-[12px] text-fg-2" title="{{ $t['sender'] }}">{{ $t['sender'] }}</span>@endif</span>
                             @elseif ($t['from'])
                                 <span class="inline-flex items-center gap-2 text-[12px] text-fg-2"><span class="size-2 rounded-full bg-[var(--ink)]" data-route="{{ $sources[$t['calendar_source_id']]->color ?? 4 }}"></span>{{ $t['from'] }}</span>
                             @else
