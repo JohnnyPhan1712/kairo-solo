@@ -138,9 +138,10 @@
                         <template x-if="r.kind === 'sub' && r.s.due">
                             <span class="tl-bar absolute top-2 h-5 rounded" :class="r.s.done && 'is-done'" :style="'left:' + tlX(r.s.due.slice(0, 10)) + 'px; width:' + dayW + 'px; min-width: 6px'" :title="r.s.title"></span>
                         </template>
-                        {{-- A bar: drag it to move both dates, its ends to change one; the dot after it links a task that waits for it --}}
+                        {{-- A bar: drag it to move both dates, its ends to change one; the dot after it links a task that waits for it.
+                             Its color: Options > Layout options > Color tasks by (the option's color), else the project's --}}
                         <template x-if="r.kind === 'task' && !r.t.milestone && tlBar(r.t)">
-                            <button type="button" :data-bar="r.t.id" class="tl-bar group/bar pointer-events-auto absolute top-1.5 flex h-6 items-center rounded-md"
+                            <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-bar group/bar pointer-events-auto absolute top-1.5 flex h-6 items-center rounded-md"
                                     :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', r.t.pending && 'is-pending', tlDrag === r.t.id && 'is-dragging']"
                                     :style="'left:' + tlBar(r.t).x + 'px; width:' + tlBar(r.t).w + 'px'"
                                     @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen(r.t)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + (r.t.pending ? ', pending' : '') + '. Open details'" :title="r.t.title + (r.t.pending ? '. ' + $store.tasks.pendingNote(r.t) : '')">
@@ -151,7 +152,7 @@
                         </template>
                         {{-- A milestone: a diamond on its due day; it only moves --}}
                         <template x-if="r.kind === 'task' && r.t.milestone && tlBar(r.t)">
-                            <button type="button" :data-bar="r.t.id" class="tl-ms group/bar pointer-events-auto absolute top-[9px] size-[18px]"
+                            <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-ms group/bar pointer-events-auto absolute top-[9px] size-[18px]"
                                     :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging']"
                                     :style="'left:' + (tlBar(r.t).x - 9) + 'px'"
                                     @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen(r.t)" :aria-label="'Milestone ' + r.t.title + ', ' + $store.tasks.fmtDue(r.t.due) + '. Open details'">

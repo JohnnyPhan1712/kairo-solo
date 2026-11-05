@@ -817,9 +817,9 @@
                 <label class="min-w-0 flex-1"><span class="mb-1.5 block text-[12px] font-semibold text-fg-3">View name</span><input class="input h-9" x-model="active.name" aria-label="View name"></label>
             </div>
 
-            {{-- Board and Calendar: Layout options; Calendar and Timeline: the zoom (plans 9, 10, 11) --}}
+            {{-- Board, Calendar and Timeline: Layout options (Timeline: only Color tasks by, 2026-11-05); Calendar and Timeline: the zoom (plans 9, 10, 11) --}}
             <div x-show="type === 'board' || dated" class="mt-4 flex flex-col">
-                <button type="button" x-show="type === 'board' || type === 'calendar'" class="{{ $optRow }}" @click="opts = 'layout'"><x-icon name="palette" :size="17" class="text-fg-3" />Layout options<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
+                <button type="button" x-show="type === 'board' || type === 'calendar' || type === 'timeline'" class="{{ $optRow }}" @click="opts = 'layout'"><x-icon name="palette" :size="17" class="text-fg-3" />Layout options<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
                 <label x-show="dated" class="{{ $optRow }} cursor-pointer"><x-icon name="zoom-in" :size="17" class="text-fg-3" />Zoom
                     <select class="input ml-auto h-8 w-32" aria-label="Zoom" @change="setZoom($event.target.value)">
                         <template x-for="(label, z) in zooms" :key="z"><option :value="z" x-text="label" :selected="zoom === z"></option></template>
@@ -849,7 +849,7 @@
             <p class="mt-4 text-[12px] text-fg-3" x-text="mode === 'my' ? 'Changes to this view are saved as you make them.' : canSave ? 'Changes stay yours until you press Save view. Then every project member sees them.' : 'You can change this view for yourself; it goes back when you reload. Only owners and editors can save it.'"></p>
         </div>
 
-        {{-- Layout options: Board (card size, color board columns, wrap task name; no card images) or Calendar (color, weekends) --}}
+        {{-- Layout options: Board (card size, color board columns, wrap task name; no card images), Calendar (color, weekends) or Timeline (color) --}}
         <div x-show="opts === 'layout'" class="flex flex-col gap-5">
             <template x-if="type === 'board'">
                 <div class="flex flex-col gap-5">
@@ -872,6 +872,25 @@
                         </select></label>
                     <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Narrow weekends</span><span class="block text-[12px] text-fg-3">Saturday and Sunday take less room, the weekdays more.</span></span>
                         <input type="checkbox" role="switch" class="switch mt-1" :checked="calOpts.narrowWeekends" @change="setCal({ narrowWeekends: $event.target.checked })"></label>
+                </div>
+            </template>
+            {{-- Timeline, like Asana: one menu, Theme color (the project's color) or a single-select field; a task without a value keeps the theme color --}}
+            <template x-if="type === 'timeline'">
+                <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.stop="open = false">
+                    <span id="tl-color-label" class="mb-1.5 block text-[12px] font-semibold text-fg-3">Color tasks by</span>
+                    <button type="button" class="input flex h-9 w-full items-center text-left" aria-haspopup="listbox" :aria-expanded="open" aria-labelledby="tl-color-label" @click="open = !open">
+                        <span class="truncate" x-text="tlColorLabel"></span><x-icon name="chevron-down" :size="15" class="ml-auto text-fg-3" />
+                    </button>
+                    <ul x-cloak x-show="open" role="listbox" aria-labelledby="tl-color-label" class="{{ $pop }} left-0 right-0 max-h-72 overflow-auto p-1">
+                        <template x-for="[k, label] in [['', 'Theme color'], ...colorFields]" :key="k">
+                            <li role="option" :aria-selected="tlOpts.colorBy === k"><button type="button" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="setTl({ colorBy: k }); open = false">
+                                <span class="w-4 text-accent-text"><span x-show="tlOpts.colorBy === k"><x-icon name="check" :size="14" /></span></span><span class="truncate" x-text="label"></span></button></li>
+                        </template>
+                        <template x-if="canSave">
+                            <li class="mt-1 border-t border-line pt-1"><button type="button" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="open = false; openField('single_select'); tlColorNew = true">
+                                <span class="w-4 text-fg-3"><x-icon name="plus" :size="14" /></span>Add single-select field</button></li>
+                        </template>
+                    </ul>
                 </div>
             </template>
         </div>

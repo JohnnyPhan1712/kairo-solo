@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Field;
 use App\Models\InboundEmail;
 use App\Models\ProjectMember;
 use App\Models\Task;
@@ -75,6 +76,22 @@ class DatabaseSeeder extends Seeder
         $projectTask(['title' => 'Prepare demo data', 'assignee_id' => $editor->id, 'status' => Task::INBOX, 'due_at' => $at(3)], $todo);
         $projectTask(['title' => 'Collect feedback from testers'], $todo);
         $ui->blockedBy()->attach($api->id);
+
+        // Field single-select của dự án (tô màu Timeline, nhóm Board, mẫu thuộc tính)
+        $effort = $project->fields()->create(['name' => 'Effort', 'type' => 'single_select', 'position' => 2,
+            'options' => [Field::option('Low', '4'), Field::option('Medium', '3'), Field::option('High', '1')]]);
+        $category = $project->fields()->create(['name' => 'Category', 'type' => 'single_select', 'position' => 3,
+            'options' => [Field::option('Backend', '2'), Field::option('Frontend', '5'), Field::option('Report', '6')]]);
+        $set = function (Task $t, array $values) {
+            $t->field_values = $values + ($t->field_values ?? []);
+            $t->save();
+        };
+        [$low, $medium, $high] = array_column($effort->options, 'id');
+        [$backend, $frontend, $report] = array_column($category->options, 'id');
+        $set($erd, [$effort->id => $low, $category->id => $backend]);
+        $set($api, [$effort->id => $high, $category->id => $backend]);
+        $set($ui, [$effort->id => $medium, $category->id => $frontend]);
+        $set($project->tasks()->where('title', 'Review report chapter 2')->sole(), [$category->id => $report]);
 
         $api->comments()->create(['author_id' => $owner->id, 'body' => "Please follow BR42 for ordering, @{$editor->name}.",
             'mentions' => [$editor->id]]);

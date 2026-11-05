@@ -15,7 +15,7 @@ class ViewController extends Controller
 {
     /**
      * Khóa được lưu trong config của tab (khóa khác bị bỏ): lọc, sort nhiều cấp, nhóm 2 tầng, cột, việc con, zoom, bố cục
-     * Documents, Page ghim; board theo mục 9.4, timeline (cột bảng trái), calendar (tô màu, thu hẹp cuối tuần).
+     * Documents, Page ghim; board theo mục 9.4, timeline (cột bảng trái, tô màu), calendar (tô màu, thu hẹp cuối tuần).
      */
     private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'columns', 'nameW', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar'];
 
@@ -24,7 +24,7 @@ class ViewController extends Controller
 
     private const NESTED = [
         'board' => ['cardSize', 'colorColumns', 'wrapTaskName', 'subtasks', 'fields'],
-        'timeline' => ['columns'],
+        'timeline' => ['columns', 'colorBy'],
         'calendar' => ['colorBy', 'narrowWeekends'],
     ];
 
@@ -73,6 +73,7 @@ class ViewController extends Controller
             'tabs.*.config.timeline.columns' => ['nullable', 'array', 'max:10'],
             'tabs.*.config.timeline.columns.*.key' => ['required', 'string', 'max:40'],
             'tabs.*.config.timeline.columns.*.show' => ['boolean'],
+            'tabs.*.config.timeline.colorBy' => ['nullable', 'string', 'max:40'], // '' = Theme color (màu dự án)
             'tabs.*.config.calendar' => ['nullable', 'array'],
             'tabs.*.config.calendar.colorBy' => ['nullable', 'string', 'max:40'],
             'tabs.*.config.calendar.narrowWeekends' => ['boolean'],

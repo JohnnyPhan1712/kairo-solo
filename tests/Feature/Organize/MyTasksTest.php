@@ -117,6 +117,28 @@ class MyTasksTest extends TestCase
         $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['columns' => [['key' => 'due', 'show' => true, 'w' => 'wide']]])])->assertJsonValidationErrors('tabs.0.config.columns.0.w'); // ngoài khoảng thì được đưa về khoảng, chỉ từ chối khi không phải số
     }
 
+    /** 2026-11-05: Timeline có Layout options chỉ gồm Color tasks by (cfg.timeline.colorBy), giữ khi Save view và tải lại. */
+    public function test_timeline_color_by_is_saved_with_the_project_view(): void
+    {
+        $owner = User::factory()->create();
+        $project = app(ProjectService::class)->create($owner, 'Team');
+        $timeline = ['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42', 'cardSize' => 'large'];
+        $tabs = fn (array $tl) => [
+            ['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => []],
+            ['id' => 'tl', 'type' => 'timeline', 'name' => 'Timeline', 'config' => ['timeline' => $tl]],
+        ];
+
+        $this->actingAs($owner)->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs($timeline)])->assertNoContent();
+        $config = $project->views()->where('type', 'timeline')->sole()->config;
+        $this->assertSame(['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42'], $config['timeline']); // khóa lạ bị bỏ
+
+        // Theme color: chuỗi rỗng lưu thành null (trình duyệt đọc lại là Theme color)
+        $this->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs(['colorBy' => ''])])->assertNoContent();
+        $this->assertNull($project->views()->where('type', 'timeline')->sole()->config['timeline']['colorBy']);
+        $this->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs(['colorBy' => str_repeat('x', 41)])])
+            ->assertJsonValidationErrors('tabs.1.config.timeline.colorBy');
+    }
+
     /** Mục 5, 9–11: Viewer đổi được panel Options ở trình duyệt nhưng không lưu được cấu hình dùng chung. */
     public function test_viewers_cannot_save_the_shared_view_config(): void
     {

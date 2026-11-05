@@ -1035,6 +1035,7 @@ export default function register(Alpine) {
             tabDrag: null,
             opts: null, // Options panel page: null (closed), main, columns, filters, sorts, groups
             fieldForm: null, // Add or Edit field dialog: { id, name, type, options }
+            tlColorNew: false, // the dialog was opened from Timeline > Color tasks by
             askDelete: false,
             q: '',
             searching: false,
@@ -1727,6 +1728,23 @@ export default function register(Alpine) {
                 return o ? o.color : null;
             },
 
+            // ---- Timeline Layout options (2026-11-05): only Color tasks by, in cfg.timeline.colorBy; '' = Theme color (the project's ink)
+            get tlOpts() {
+                return { ...this.cfg.timeline, colorBy: (this.cfg.timeline || {}).colorBy || '' }; // the server saves '' as null
+            },
+            setTl(patch) {
+                this.cfg.timeline = { ...this.cfg.timeline, ...patch };
+            },
+            get tlColorLabel() {
+                return (this.colorFields.find(([k]) => k === this.tlOpts.colorBy) || ['', 'Theme color'])[1];
+            },
+            // The color of the task's option in the chosen field; null keeps the project's color
+            tlColor(t) {
+                const f = this.tlOpts.colorBy && this.fieldOf(this.tlOpts.colorBy);
+                const o = f && f.options.find((x) => x.id === t.values[f.id]);
+                return o ? o.color : null;
+            },
+
             // Show/hide lists of Options (Board fields, Timeline columns): flip a switch, drag to reorder.
             listOf(kind) {
                 return kind === 'card' ? this.cardFields : this.tlCols;
@@ -1761,6 +1779,7 @@ export default function register(Alpine) {
             // a project makes fields every member sees.
             openField(f) {
                 this.menu = null;
+                this.tlColorNew = false;
                 this.askDelete = false;
                 this.fieldForm = typeof f === 'string' ? { id: '', name: '', type: f, options: [] } : { id: f.id, system: f.system, name: f.name, type: f.type, options: clone(f.options) };
                 if (this.fieldForm.type.endsWith('select') && !this.fieldForm.options.length) this.addOption(false);
@@ -1793,9 +1812,12 @@ export default function register(Alpine) {
                 } else {
                     const f = this.st.addField(this.scope, { name, type: form.type, options });
                     this.toggleCol(f.id, true);
+                    // Added from Timeline > Layout options > Color tasks by: color by it straight away
+                    if (this.tlColorNew && f.type === 'single_select') this.setTl({ colorBy: f.id });
                     this.$dispatch('app-toast', this.mode === 'my' ? '“' + name + '” added. Only you see it.' : '“' + name + '” added for everyone in the project');
                 }
                 this.fieldForm = null;
+                this.tlColorNew = false;
             },
             deleteField() {
                 const f = this.st.field(this.fieldForm.id);
