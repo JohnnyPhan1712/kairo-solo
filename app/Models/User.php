@@ -128,6 +128,17 @@ class User extends Authenticatable
         return $this->hasMany(CalendarSource::class);
     }
 
+    /** Mẫu dự án, mẫu thuộc tính do người này tự lưu (2026-11-05). */
+    public function projectTemplates()
+    {
+        return $this->hasMany(ProjectTemplate::class);
+    }
+
+    public function fieldTemplates()
+    {
+        return $this->hasMany(FieldTemplate::class);
+    }
+
     public function attachments()
     {
         return $this->morphMany(Attachment::class, 'attachable');

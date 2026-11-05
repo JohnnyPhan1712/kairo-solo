@@ -27,7 +27,7 @@ class TaskTest extends TestCase
     {
         parent::setUp();
         [$this->owner, $this->editor, $this->viewer] = User::factory()->count(3)->create()->all();
-        $this->project = app(ProjectService::class)->create($this->owner, 'Demo', 'course');
+        $this->project = $this->courseProject($this->owner, 'Demo');
         $this->project->members()->createMany([
             ['user_id' => $this->editor->id, 'role' => ProjectMember::EDITOR],
             ['user_id' => $this->viewer->id, 'role' => ProjectMember::VIEWER],
@@ -224,7 +224,7 @@ class TaskTest extends TestCase
         $this->postJson('/inbox/bulk', ['ids' => [$b, $c], 'action' => 'convert', 'project_id' => $this->project->id])->assertOk();
         $this->assertSame([$this->project->id, $this->project->id], [Task::find($b)->project_id, Task::find($c)->project_id]);
 
-        $readonly = app(ProjectService::class)->create($this->owner, 'Read only', 'course');
+        $readonly = $this->courseProject($this->owner, 'Read only');
         $readonly->members()->create(['user_id' => $this->editor->id, 'role' => ProjectMember::VIEWER]);
         [$d, $e] = [$mk('D'), $mk('E')];
         $this->postJson('/inbox/bulk', ['ids' => [$d, $e], 'action' => 'convert', 'project_id' => $readonly->id])->assertJsonValidationErrors('project_id');

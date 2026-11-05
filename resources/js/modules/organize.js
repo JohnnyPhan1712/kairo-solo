@@ -316,6 +316,10 @@ export default function register(Alpine) {
                 scope, def: data.def, tabs: data.tabs.map(({ id, type, name, config }) => ({ id, type, name, config })),
             }).catch(fail), 600);
         },
+        // Mẫu thuộc tính tự lưu (2026-11-05): lưu theo tên (trùng tên thì thay), bỏ khỏi danh sách
+        saveFieldTemplate: (def) => api('POST', '/field-templates', { name: def.name, type: def.type,
+            options: (def.options || []).map(({ id, name, color }) => ({ id, name, color })) }),
+        forgetFieldTemplate: (id) => api('DELETE', `/field-templates/${id}`),
         // UC38: xem trước (máy chủ đọc, ghép cột, báo lỗi từng dòng) hoặc nhập; nhập xong lấy lại việc của trang
         async importCsv(code, body, confirm) {
             const res = await api('POST', `/projects/${code}/import${confirm ? '/confirm' : ''}`, body);

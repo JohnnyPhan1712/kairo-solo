@@ -182,7 +182,7 @@ export default function register(Alpine) {
         tz: cfg.tz || '', // the Profile's time zone (the real app); the date picker's "today" follows it
         projects: cfg.projects,
         fields: cfg.fields || [], // field definitions; a task keeps its values in t.values (field_values, D1)
-        library: cfg.library || [], // ready-made fields for "Choose from library"
+        library: cfg.library || [], // my saved fields for Add field > Saved fields (2026-11-05)
         pages: cfg.pages || [], // pages (plan 2.8): scope 'my' (mine) or a project code
         messages: cfg.messages || [], // Messages tab of a project: { id, project, by, at, title, body, replies }
         mine: { files: cfg.myFiles || [] }, // files added in Documents of My tasks: they belong to me
@@ -1835,8 +1835,30 @@ export default function register(Alpine) {
                 this.fieldForm = null;
                 this.$dispatch('app-toast', '“' + f.name + '” deleted from every task');
             },
+            // Saved fields not in this place yet (same name = already here)
             get libraryLeft() {
-                return this.st.library.filter((l) => !this.customFields.some((f) => f.lib === l.lib));
+                const has = (l) => this.customFields.some((f) => f.lib === l.lib || f.name.toLowerCase() === l.name.toLowerCase());
+                return this.st.library.filter((l) => !has(l));
+            },
+            // 2026-11-05: keep a field (name, type, options with colors) among my saved fields; the same name replaces it
+            async saveFieldTemplate(f) {
+                const def = { name: f.name, type: f.type, options: clone(f.options || []) };
+                try {
+                    const item = window.taskSync ? await window.taskSync.saveFieldTemplate(def) : { ...def, lib: f.name.toLowerCase(), hint: '' };
+                    this.st.library = [...this.st.library.filter((l) => l.lib !== item.lib), item];
+                    this.$dispatch('app-toast', '“' + f.name + '” saved to your fields. Add it to any project from Add field');
+                } catch (e) {
+                    this.$dispatch('app-toast', { kind: 'error', text: e.message });
+                }
+            },
+            async forgetFieldTemplate(l) {
+                try {
+                    if (window.taskSync && l.id) await window.taskSync.forgetFieldTemplate(l.id);
+                    this.st.library = this.st.library.filter((x) => x.lib !== l.lib);
+                    this.$dispatch('app-toast', '“' + l.name + '” removed from your saved fields');
+                } catch (e) {
+                    this.$dispatch('app-toast', { kind: 'error', text: e.message });
+                }
             },
             addFromLibrary(l) {
                 const f = this.st.addField(this.scope, l);

@@ -17,17 +17,22 @@ class ProjectController extends Controller
 
     public function index(Request $request)
     {
-        return view('projects.index', ['projects' => $this->projects->listFor($request->user())]);
+        return view('projects.index', ['projects' => $this->projects->listFor($request->user()),
+            'templates' => $request->user()->projectTemplates()->latest('updated_at')->get()->map(TemplateController::presentProject(...))->all()]);
     }
 
     /** UC15: tạo xong thì mở trang dự án. */
     public function store(Request $request)
     {
+        // template: 'blank' hoặc id một mẫu của chính mình (2026-11-05, thay mẫu cố định BR35)
+        $mine = $request->user()->projectTemplates();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'template' => ['required', 'in:'.implode(',', array_keys(ProjectService::TEMPLATES))],
+            'template' => ['required', fn ($a, $v, $fail) => $v === 'blank' || (is_scalar($v) && ctype_digit((string) $v) && (clone $mine)->whereKey($v)->exists())
+                ?: $fail('Start from Blank or one of your templates.')],
         ], ['name.max' => 'Keep the name under 100 characters.']);
-        $project = $this->projects->create($request->user(), trim($data['name']), $data['template']);
+        $template = $data['template'] === 'blank' ? null : $mine->find($data['template']);
+        $project = $this->projects->create($request->user(), trim($data['name']), $template);
 
         return response()->json(['id' => $project->id, 'url' => route('projects.show', $project)], 201);
     }

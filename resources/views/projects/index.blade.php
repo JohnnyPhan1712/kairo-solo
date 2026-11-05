@@ -15,7 +15,7 @@
             <x-btn variant="primary" icon="plus" @click="$dispatch('new-project')">New project</x-btn>
         </x-slot:actions>
     </x-page-head>
-    <div class="px-6 pb-8" x-data="projectList(@js($projects))" @click.outside="menu = null" @keydown.escape="menu = null" @new-project.window="openNew()">
+    <div class="px-6 pb-8" x-data="projectList(@js($projects), @js($templates))" @click.outside="menu = null" @keydown.escape="menu = null" @new-project.window="openNew()">
         <div class="flex flex-wrap items-center gap-2 pb-3" role="toolbar" aria-label="Find, filter and sort projects">
             <div class="relative">
                 <x-icon name="search" :size="15" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
@@ -96,7 +96,7 @@
         <x-empty x-show="rows.length && !shown.length" x-cloak icon="filter" title="No projects match" text="Clear the search and filters to see all your projects."><x-btn size="sm" @click="clear()">Clear filters</x-btn></x-empty>
         <x-empty x-show="!rows.length" :x-cloak="$projects->isNotEmpty()" icon="folder-kanban" title="No projects yet" text="Create a project for your group work, or join one from an invite link."><x-btn size="sm" variant="primary" @click="openNew()">New project</x-btn></x-empty>
 
-        {{-- New project (UC15): tên và một mẫu cố định (BR35); không giữ liên kết với mẫu. --}}
+        {{-- New project (UC15): tên và Blank hoặc một mẫu tự lưu (2026-11-05, thay mẫu cố định BR35); không giữ liên kết với mẫu. --}}
         <div x-cloak x-show="np" x-transition.opacity.duration.150ms class="fixed inset-0 z-50 bg-black/55" @click.self="np = false" @keydown.escape.stop="np = false">
             <section role="dialog" aria-modal="true" aria-labelledby="np-title" class="panel-slide mx-auto mt-[8vh] w-[600px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">
                 <header class="flex h-14 items-center gap-2 border-b border-line px-5">
@@ -111,23 +111,29 @@
                     </div>
                     <fieldset>
                         <legend class="mb-1.5 text-[13px] font-semibold text-fg-2">Start from</legend>
-                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            @foreach ([
-                                ['blank', 'Blank', 'square-dashed', 'One section to start. Add your own sections and fields.'],
-                                ['course', 'Course project', 'graduation-cap', 'For a class group project, with the usual stages and milestones.'],
-                            ] as [$k, $title, $icon, $text])
-                                @php $tpl = \App\Services\ProjectService::TEMPLATES[$k]; @endphp
-                                <label class="flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-[13px] transition-colors" :class="npTpl === '{{ $k }}' ? 'border-accent bg-accent-soft' : 'border-line-strong hover:border-fg-3'">
-                                    <span class="flex items-center gap-2 font-semibold"><input type="radio" name="np-tpl" value="{{ $k }}" x-model="npTpl" class="accent-[var(--accent)]"><x-icon :name="$icon" :size="16" class="text-fg-3" />{{ $title }}</span>
-                                    <span class="text-[12px] text-fg-3">{{ $text }}</span>
-                                    <span class="flex flex-wrap gap-1">@foreach ($tpl['sections'] as $sec)<span class="badge">{{ $sec }}</span>@endforeach</span>
-                                    @if ($tpl['milestones'])
-                                        <span class="flex flex-col gap-0.5 text-[12px] text-fg-2">@foreach ($tpl['milestones'] as $m)<span class="flex items-center gap-1.5"><x-icon name="diamond" :size="12" class="text-fg-3" />{{ $m }}<span class="text-fg-3">· no due date</span></span>@endforeach</span>
-                                    @endif
-                                </label>
-                            @endforeach
+                        <div class="grid max-h-[46vh] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+                            <label class="flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-[13px] transition-colors" :class="npTpl === 'blank' ? 'border-accent bg-accent-soft' : 'border-line-strong hover:border-fg-3'">
+                                <span class="flex items-center gap-2 font-semibold"><input type="radio" name="np-tpl" value="blank" x-model="npTpl" class="accent-[var(--accent)]"><x-icon name="square-dashed" :size="16" class="text-fg-3" />Blank</span>
+                                <span class="text-[12px] text-fg-3">One section to start. Add your own sections and fields.</span>
+                                <span class="flex flex-wrap gap-1"><span class="badge">Untitled section</span></span>
+                            </label>
+                            {{-- Mẫu của tôi: section, field, mốc; xóa hẳn sau khi hỏi xác nhận --}}
+                            <template x-for="t in templates" :key="t.id">
+                                <div class="relative flex flex-col gap-2 rounded-lg border p-3 text-[13px] transition-colors" :class="npTpl === String(t.id) ? 'border-accent bg-accent-soft' : 'border-line-strong hover:border-fg-3'">
+                                    <label class="flex cursor-pointer items-center gap-2 pr-7 font-semibold"><input type="radio" name="np-tpl" :value="String(t.id)" x-model="npTpl" class="accent-[var(--accent)]"><x-icon name="layout-template" :size="16" class="shrink-0 text-fg-3" /><span class="truncate" x-text="t.name"></span></label>
+                                    <button type="button" class="btn btn-quiet btn-icon btn-sm absolute right-1.5 top-1.5" @click="tplAsk = t.id" :aria-label="'Delete the template ' + t.name" title="Delete template"><x-icon name="trash-2" :size="14" /></button>
+                                    <span class="flex flex-wrap gap-1"><template x-for="s in t.sections" :key="s"><span class="badge" x-text="s"></span></template></span>
+                                    <span x-show="t.fields.length" class="text-[12px] text-fg-3" x-text="'Fields: ' + t.fields.join(', ')"></span>
+                                    <span x-show="t.milestones.length" class="flex flex-col gap-0.5 text-[12px] text-fg-2"><template x-for="m in t.milestones" :key="m"><span class="flex items-center gap-1.5"><x-icon name="diamond" :size="12" class="text-fg-3" /><span x-text="m"></span><span class="text-fg-3">· no due date</span></span></template></span>
+                                    <div x-show="tplAsk === t.id" x-cloak role="alert" class="flex items-center gap-2 border-t border-line pt-2 text-[12px]">
+                                        <span class="text-fg-2">Delete this template? Projects made from it stay.</span>
+                                        <button type="button" class="btn btn-quiet btn-sm ml-auto" @click="tplAsk = null">Keep</button>
+                                        <button type="button" class="btn btn-sm text-danger" @click="deleteTemplate(t)">Delete</button>
+                                    </div>
+                                </div>
+                            </template>
                         </div>
-                        <p class="mt-2 text-[12px] text-fg-3">Every project also gets Story points and the List, Board, Timeline, Calendar, Dashboard, Documents and Messages tabs. You are its owner.</p>
+                        <p class="mt-2 text-[12px] text-fg-3" x-text="templates.length ? 'Every project also gets Story points. You are its owner.' : 'To make a template, open a project you have set up and choose Save as template. Every project also gets Story points. You are its owner.'"></p>
                     </fieldset>
                     <div x-show="npFail" x-cloak role="alert" class="flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3 text-[13px]">
                         <x-icon name="triangle-alert" :size="15" class="mt-0.5 text-warn" /><span>The project could not be created. Nothing was saved. Check your connection and try again.</span>

@@ -4,8 +4,10 @@ import { api } from '../common/utils.js';
 
 export default function register(Alpine) {
     // Danh sách dự án (UC15, UC17). rows: ProjectService::listFor
-    Alpine.data('projectList', (rows) => ({
+    Alpine.data('projectList', (rows, templates = []) => ({
         rows,
+        templates, // mẫu dự án tự lưu (2026-11-05): TemplateController::presentProject
+        tplAsk: null, // mẫu đang hỏi xác nhận xóa
         q: '',
         sel: { owner: [], role: [], status: [] },
         starred: false,
@@ -73,10 +75,22 @@ export default function register(Alpine) {
             });
         },
 
-        // New project (UC15, BR35): tên và mẫu; tạo xong mở trang dự án
+        // New project (UC15): tên và Blank hoặc một mẫu tự lưu; tạo xong mở trang dự án
         openNew() {
-            Object.assign(this, { np: true, npName: '', npTpl: 'blank', npErr: '', npFail: false });
+            Object.assign(this, { np: true, npName: '', npTpl: 'blank', npErr: '', npFail: false, tplAsk: null });
             this.$nextTick(() => this.$refs.npName.focus());
+        },
+        // Xóa hẳn một mẫu của mình (hỏi xác nhận trước; dự án đã tạo từ mẫu không bị ảnh hưởng)
+        async deleteTemplate(t) {
+            try {
+                await api('DELETE', `/project-templates/${t.id}`);
+                this.templates = this.templates.filter((x) => x.id !== t.id);
+                if (this.npTpl === String(t.id)) this.npTpl = 'blank';
+                this.$dispatch('app-toast', `Template “${t.name}” deleted`);
+            } catch (e) {
+                this.$dispatch('app-toast', { kind: 'error', text: e.message });
+            }
+            this.tplAsk = null;
         },
         async createProject() {
             const name = this.npName.trim();
@@ -178,6 +192,18 @@ export default function register(Alpine) {
     // Đầu trang dự án: Chủ dự án đổi tên tại chỗ (UC15 1a)
     Alpine.data('projectHead', (id, name) => ({
         name,
+        tpl: null, // Save as template: tên đang gõ, null khi hộp đóng
+        async saveTemplate() {
+            const n = (this.tpl || '').trim();
+            if (!n) return;
+            try {
+                const t = await api('POST', `/projects/${id}/template`, { name: n });
+                this.tpl = null;
+                this.$dispatch('app-toast', `Saved as template “${t.name}”. Pick it under Start from when you make a new project`);
+            } catch (e) {
+                this.$dispatch('app-toast', { kind: 'error', text: e.message });
+            }
+        },
         editing: false,
         draft: '',
         start() { this.draft = this.name; this.editing = true; this.$nextTick(() => this.$refs.name.select()) },

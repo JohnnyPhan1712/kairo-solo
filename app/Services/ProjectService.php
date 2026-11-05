@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Field;
 use App\Models\Project;
 use App\Models\ProjectMember;
+use App\Models\ProjectTemplate;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\View;
@@ -15,16 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ProjectService
 {
-    // BR35: mẫu cố định trong mã
-    const TEMPLATES = [
-        'blank' => ['sections' => ['Untitled section'], 'milestones' => []],
-        'course' => [
-            'sections' => ['To do', 'In progress', 'Review', 'Done'],
-            'milestones' => ['Topic approval', 'Midterm demo', 'Report submission', 'Final defense'],
-        ],
-    ];
-
-    public function __construct(private AuditService $audit) {}
+    public function __construct(private AuditService $audit, private TemplateService $templates) {}
 
     /**
      * UC17: dự án tôi là thành viên, kèm vai trò, sao, chủ, tiến độ (việc cấp trên không phải mốc) và hạn gần nhất
@@ -82,19 +74,28 @@ class ProjectService
         return $member->starred;
     }
 
-    /** UC15: tạo dự án, người tạo là Chủ dự án, kèm field và tab mặc định. */
-    public function create(User $owner, string $name, string $template = 'blank'): Project
+    /**
+     * UC15: tạo dự án, người tạo là Chủ dự án. Blank: một section, Story points, tab mặc định; từ mẫu của chính người tạo
+     * (2026-11-05, thay BR35): section, field, tab, mốc chưa có hạn theo mẫu. Không giữ liên kết với mẫu.
+     */
+    public function create(User $owner, string $name, ?ProjectTemplate $template = null): Project
     {
-        $tpl = self::TEMPLATES[$template];
-
-        return DB::transaction(function () use ($owner, $name, $tpl) {
+        return DB::transaction(function () use ($owner, $name, $template) {
             $project = Project::create(['name' => $name]);
             $project->members()->create(['user_id' => $owner->id, 'role' => ProjectMember::OWNER]);
-            $section = $project->fields()->create(Field::section($tpl['sections']));
-            $project->fields()->create(Field::storyPoints());
-            $project->views()->createMany(View::defaults(View::PROJECT));
+            if ($template) {
+                [$section, $milestones] = $this->templates->apply($project, $template);
+            } else {
+                $section = $project->fields()->create(Field::section(['Untitled section']));
+                $project->fields()->create(Field::storyPoints());
+                $milestones = [];
+            }
+            // BR11: tab của mẫu luôn có List (lấy từ một dự án thật); mẫu không có tab nào thì dùng tab mặc định
+            if (! $project->views()->exists()) {
+                $project->views()->createMany(View::defaults(View::PROJECT));
+            }
 
-            foreach ($tpl['milestones'] as $i => $title) {
+            foreach ($milestones as $i => $title) {
                 $project->tasks()->create([
                     'creator_id' => $owner->id,
                     'title' => $title,

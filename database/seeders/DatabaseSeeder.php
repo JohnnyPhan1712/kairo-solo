@@ -31,8 +31,13 @@ class DatabaseSeeder extends Seeder
         // Giờ theo múi giờ người dùng, lưu UTC; không ghi giờ là hạn cả ngày (23:59:59, xem TaskService)
         $at = fn (int $days, string $time = '23:59:59') => now(self::TZ)->addDays($days)->setTimeFromTimeString($time)->utc();
 
-        // ---------- Dự án từ mẫu Course project ----------
-        $project = app(ProjectService::class)->create($owner, 'IS207 Course project', 'course');
+        // ---------- Dự án từ mẫu "Course project" mà Lan đã tự lưu (2026-11-05: web không còn mẫu sẵn) ----------
+        $course = $owner->projectTemplates()->create(['name' => 'Course project', 'content' => [
+            'section_id' => '', 'points_id' => '', 'fields' => [], 'views' => [],
+            'sections' => array_map(fn ($n) => Field::option($n), ['To do', 'In progress', 'Review', 'Done']),
+            'milestones' => ['Topic approval', 'Midterm demo', 'Report submission', 'Final defense'],
+        ]]);
+        $project = app(ProjectService::class)->create($owner, 'IS207 Course project', $course);
         $project->members()->createMany([
             ['user_id' => $editor->id, 'role' => ProjectMember::EDITOR],
             ['user_id' => $viewer->id, 'role' => ProjectMember::VIEWER],
@@ -92,6 +97,8 @@ class DatabaseSeeder extends Seeder
         $set($api, [$effort->id => $high, $category->id => $backend]);
         $set($ui, [$effort->id => $medium, $category->id => $frontend]);
         $set($project->tasks()->where('title', 'Review report chapter 2')->sole(), [$category->id => $report]);
+        // Mẫu thuộc tính Lan đã lưu: dùng lại Effort ở dự án khác qua Add field > Saved fields
+        $owner->fieldTemplates()->create(['name' => 'Effort', 'type' => 'single_select', 'options' => $effort->options]);
 
         $api->comments()->create(['author_id' => $owner->id, 'body' => "Please follow BR42 for ordering, @{$editor->name}.",
             'mentions' => [$editor->id]]);

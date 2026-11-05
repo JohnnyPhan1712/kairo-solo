@@ -21,6 +21,10 @@
             <template x-if="c.field">
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="close(); openField(c.field)"><x-icon name="pencil" :size="15" class="text-fg-3" />Edit field</button></li>
             </template>
+            {{-- 2026-11-05: mẫu thuộc tính tự lưu, dùng lại ở dự án khác qua Add field > Saved fields --}}
+            <template x-if="c.field && !c.field.system">
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="close(); saveFieldTemplate(c.field)"><x-icon name="bookmark-plus" :size="15" class="text-fg-3" />Save to my fields</button></li>
+            </template>
             <li x-show="c.field" class="my-1 border-t border-line"></li>
             <li x-show="colSort(c)"><button type="button" role="menuitem" class="{{ $item }}" @click="sub = sub === 'sort' ? '' : 'sort'" :aria-expanded="sub === 'sort'"><x-icon name="arrow-up-down" :size="15" class="text-fg-3" />Sort<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button></li>
             <template x-if="sub === 'sort'">

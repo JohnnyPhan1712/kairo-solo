@@ -108,19 +108,20 @@
 @endif
 
 @if ($part === 'addField')
-    {{-- Add a field: a new one of the five types, or a ready-made one from the library. --}}
+    {{-- Add a field: a new one of the five types, or one of my saved fields (2026-11-05: saved by me, no built-in library) --}}
     <ul role="menu" aria-label="Add a field">
         <li class="px-2 pt-1.5 pb-1 text-[12px] font-semibold text-fg-3">Field types</li>
         <template x-for="(t, k) in fieldTypes" :key="k">
             <li><button type="button" role="menuitem" class="{{ $item }}" @click="openField(k)"><x-icon-js expr="t.icon" :size="15" class="text-fg-3" /><span x-text="t.label"></span></button></li>
         </template>
         <li class="my-1 border-t border-line"></li>
-        <li class="flex items-center gap-1.5 px-2 pt-1 pb-1 text-[12px] font-semibold text-fg-3"><x-icon name="library" :size="14" />Choose from library</li>
+        <li class="flex items-center gap-1.5 px-2 pt-1 pb-1 text-[12px] font-semibold text-fg-3"><x-icon name="bookmark" :size="14" />Saved fields</li>
         <template x-for="l in libraryLeft" :key="l.lib">
-            <li><button type="button" role="menuitem" class="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-hover" @click="addFromLibrary(l)">
-                <x-icon-js expr="fieldTypes[l.type].icon" :size="15" class="mt-0.5 text-fg-3" /><span class="min-w-0"><span class="block" x-text="l.name"></span><span class="block text-[12px] text-fg-3" x-text="l.hint"></span></span></button></li>
+            <li class="group/lib flex items-start rounded-md hover:bg-hover"><button type="button" role="menuitem" class="flex min-w-0 flex-1 items-start gap-2 px-2 py-1.5 text-left text-[13px]" @click="addFromLibrary(l)">
+                <x-icon-js expr="fieldTypes[l.type].icon" :size="15" class="mt-0.5 text-fg-3" /><span class="min-w-0"><span class="block truncate" x-text="l.name"></span><span class="block truncate text-[12px] text-fg-3" x-text="l.hint"></span></span></button>
+                <button type="button" x-show="l.id" class="btn btn-quiet btn-icon btn-sm mt-0.5 mr-0.5 opacity-0 focus-visible:opacity-100 group-hover/lib:opacity-100" @click.stop="forgetFieldTemplate(l)" :aria-label="'Remove ' + l.name + ' from my saved fields'" title="Remove from my saved fields"><x-icon name="x" :size="14" /></button></li>
         </template>
-        <li x-show="!libraryLeft.length" class="px-2 pb-1.5 text-[12px] text-fg-3">Every library field is already here.</li>
+        <li x-show="!libraryLeft.length" class="px-2 pb-1.5 text-[12px] text-fg-3" x-text="st.library.length ? 'Your saved fields are all here already.' : 'Save a field from its column menu (Save to my fields) to add it to any project.'"></li>
         <li class="mt-1 border-t border-line px-2 pt-2 pb-1.5 text-[12px] text-fg-3" x-text="mode === 'my' ? 'Fields you add here are personal: only you see them.' : 'Fields you add here are seen by every project member.'"></li>
     </ul>
 @endif

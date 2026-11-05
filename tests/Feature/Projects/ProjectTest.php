@@ -23,7 +23,7 @@ class ProjectTest extends TestCase
     {
         parent::setUp();
         [$this->owner, $this->editor] = User::factory()->count(2)->create()->all();
-        $this->project = app(ProjectService::class)->create($this->owner, 'Team', 'course');
+        $this->project = $this->courseProject($this->owner, 'Team');
         $this->project->members()->create(['user_id' => $this->editor->id, 'role' => ProjectMember::EDITOR]);
     }
 

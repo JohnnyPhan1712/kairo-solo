@@ -12,7 +12,6 @@ use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\View;
-use App\Support\MockData;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -74,7 +73,8 @@ class MyTasksService
             ]),
             'fields' => Field::where('user_id', $user->id)->orWhereIn('project_id', $projects->pluck('id'))->orderBy('position')->get()
                 ->map(fn ($f) => $this->field($f)),
-            'library' => MockData::fieldLibrary(), // FR16: thư viện field cố định (Course, Task type, Labels)
+            // 2026-11-05: mẫu thuộc tính tự lưu (thay thư viện cố định Course, Task type, Labels của FR16)
+            'library' => $user->fieldTemplates()->orderBy('name')->get()->map(TemplateService::libraryItem(...))->values(),
             'pages' => $pages->map(fn ($p) => $this->docs->presentPage($p, $user))->values(),
             'messages' => $project ? $this->comments->messages($project) : [],
             'myFiles' => $myFiles->map(fn ($a) => $this->docs->presentAttachment($a, $user))->values(),
@@ -100,8 +100,8 @@ class MyTasksService
             'id' => (string) $f->id, // chuỗi: khóa trong field_values và trong cấu hình cột của tab đều là chuỗi
             'scope' => $f->project_id ? (string) $f->project_id : 'my',
             'system' => $f->system_key ?? '',
-            // field lấy từ thư viện không hiện lại trong thư viện (UC14); nhận ra theo tên
-            'lib' => collect(MockData::fieldLibrary())->firstWhere('name', $f->name)['lib'] ?? '',
+            // field đã có ở nơi này thì mẫu cùng tên không hiện lại trong Saved fields (UC14); nhận ra theo tên
+            'lib' => mb_strtolower($f->name),
             'name' => $f->name,
             'type' => $f->type,
             'options' => array_map(fn ($o) => array_merge($o, ['color' => $o['color'] ?? 3]), $f->options ?? []),

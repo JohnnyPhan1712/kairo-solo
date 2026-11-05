@@ -8,12 +8,14 @@
 //   GET, POST    /tasks/{task}/comments; PATCH, DELETE /comments/{comment} (UC18)
 //   GET, POST    /projects/{project}/messages; DELETE /messages/{message}; POST /messages/{message}/comments (UC19)
 //   POST         /projects/{project}/import, /projects/{project}/import/confirm (UC38)
+//   POST         /projects/{project}/template; DELETE /project-templates/{template} (mẫu dự án tự lưu, 2026-11-05)
 
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMemberController;
+use App\Http\Controllers\TemplateController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
@@ -26,6 +28,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects/{project}/contribution/export', [ProjectController::class, 'exportContribution'])->name('projects.contribution.export');
     Route::post('/projects/{project}/import', [ProjectController::class, 'import']);
     Route::post('/projects/{project}/import/confirm', [ProjectController::class, 'confirmImport']);
+    Route::post('/projects/{project}/template', [TemplateController::class, 'saveProject']);
+    Route::delete('/project-templates/{template}', [TemplateController::class, 'destroyProject']);
 
     // Hộp Share (UC16)
     Route::get('/projects/{project}/members', [ProjectMemberController::class, 'index']);

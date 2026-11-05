@@ -30,7 +30,7 @@ class DataLayerTest extends TestCase
     public function test_course_template_creates_owner_sections_tabs_and_milestones(): void
     {
         $owner = User::factory()->create();
-        $project = app(ProjectService::class)->create($owner, 'Demo', 'course');
+        $project = $this->courseProject($owner, 'Demo');
 
         $this->assertSame(ProjectMember::OWNER, $project->members()->sole()->role);
         $section = $project->fields()->where('system_key', 'section')->sole();

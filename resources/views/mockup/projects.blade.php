@@ -134,7 +134,8 @@
             </tbody>
         </table>
         <x-empty x-show="shown() === 0" x-cloak icon="filter" title="No projects match" text="Clear the search and filters to see all your projects."><x-btn size="sm" @click="clear()">Clear filters</x-btn></x-empty>
-        {{-- New project (UC15): a name and one of the fixed templates (BR35). Nothing links the project to its template later. --}}
+        {{-- New project (UC15): a name and Blank or one of my saved templates (2026-11-05: no built-in templates; "Course project"
+             here stands for a template the user saved from a project with Save as template). Nothing links the project to its template later. --}}
         <div x-cloak x-show="np" x-transition.opacity.duration.150ms class="fixed inset-0 z-50 bg-black/55" @click.self="np = false" @keydown.escape.stop="np = false">
             <section role="dialog" aria-modal="true" aria-labelledby="np-title" class="panel-slide mx-auto mt-[8vh] w-[600px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">
                 <header class="flex h-14 items-center gap-2 border-b border-line px-5">
@@ -152,7 +153,7 @@
                         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                             @foreach ([
                                 ['blank', 'Blank', 'square-dashed', 'One section to start. Add your own sections and fields.', ['Untitled section'], []],
-                                ['course', 'Course project', 'graduation-cap', 'For a class group project, with the usual stages and milestones.', ['To do', 'In progress', 'Review', 'Done'], ['Topic approval', 'Midterm demo', 'Report submission', 'Final defense']],
+                                ['course', 'Course project', 'layout-template', 'Your template, saved from a project. Fields: Effort, Category.', ['To do', 'In progress', 'Review', 'Done'], ['Topic approval', 'Midterm demo', 'Report submission', 'Final defense']],
                             ] as [$k, $title, $icon, $text, $sections, $miles])
                                 <label class="flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-[13px] transition-colors" :class="npTpl === '{{ $k }}' ? 'border-accent bg-accent-soft' : 'border-line-strong hover:border-fg-3'">
                                     <span class="flex items-center gap-2 font-semibold"><input type="radio" name="np-tpl" value="{{ $k }}" x-model="npTpl" class="accent-[var(--accent)]"><x-icon :name="$icon" :size="16" class="text-fg-3" />{{ $title }}</span>
@@ -164,7 +165,7 @@
                                 </label>
                             @endforeach
                         </div>
-                        <p class="mt-2 text-[12px] text-fg-3">Every project also gets Story points and the List, Board, Timeline, Calendar, Dashboard, Documents and Messages tabs. You are its owner.</p>
+                        <p class="mt-2 text-[12px] text-fg-3">To make a template, open a project you have set up and choose Save as template. Every project also gets Story points. You are its owner.</p>
                     </fieldset>
                     <div x-show="npFail" x-cloak role="alert" class="flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3 text-[13px]">
                         <x-icon name="triangle-alert" :size="15" class="mt-0.5 text-warn" /><span>The project could not be created. Nothing was saved. Check your connection and try again.</span>
