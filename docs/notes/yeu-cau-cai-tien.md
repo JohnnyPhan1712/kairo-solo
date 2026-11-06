@@ -1,6 +1,6 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-06
+Cập nhật: 2026-11-07
 
 ## Cách dùng
 - Người dùng ghi thô vào "Mới gom", không cần định dạng.
@@ -18,6 +18,26 @@ Cập nhật: 2026-11-06
   - **Nhóm 2**: Responsive mobile theo NFR09, mục 2.6.3 (đợt bắt buộc trước mốc chấm, xem `ke-hoach-tong-the.md` mục 3).
   - **Nhóm 2 (nhỏ)**: thanh việc đang làm chưa có ở Inbox, Projects, Settings (FR27).
   - **Cân nhắc**: email chỉ có HTML (`body-plain` rỗng) tạo việc mô tả rỗng; đồng bộ `.ics` thủ công chưa giới hạn tần suất (`throttle`).
+- Nút **+ Create** kiểu Asana trên thanh trên (người dùng, 2026-11-07; ảnh mẫu Asana: menu Task, Project, Page, Message, Team, Portfolio, Goal, AI Teammate, Table, Invite). Agent phân loại **Nhóm 2**: chỉ giao diện, mọi route tạo đã có. Đề xuất menu:
+  - **Task** → hộp thêm nhanh: tiêu đề, hạn, dự án (mặc định "Only me", vào My tasks), người phụ trách; `POST /tasks`. Có lựa chọn **Milestone** (`is_milestone`) như nút Add task tách đôi (FR03).
+  - **Project** → hộp tạo dự án trống hoặc từ mẫu tự lưu (FR17), như nút New project ở trang Projects.
+  - **Page** → tạo page trong Documents của My tasks hoặc một dự án (`POST /pages`), rồi mở editor.
+  - **Message** → mở **khung soạn nổi** góc dưới phải như Asana "Draft message": Add subject, To, nội dung có @mention, nút Send, thu nhỏ, phóng to, đóng. Ô **To chỉ chọn dự án** mà mình là Chủ dự án hoặc Biên tập (chưa lưu trữ). Gửi qua `POST /projects/{project}/messages`, người được @mention nhận email như hiện có. Nhóm 2.
+  - Không làm lúc này: gửi message thẳng cho người hoặc email kèm hộp thông báo kiểu Inbox của Asana. Đây là Nhóm 1, xem mục "Để sau".
+  - **Calendar link (.ics)** → mở Settings > Calendars, focus ô dán link (`POST /calendar-sources`). Đây là bước kích hoạt chính của người mới.
+  - (gạch ngang) **Invite** → chọn dự án mình là Chủ dự án, mở hộp Share (`POST /projects/{project}/invitations`).
+  - Không đưa vào: Team, Portfolio, Goal, Table (Kairo không có các thực thể này), AI Teammate (giai đoạn 7 chưa chốt).
+  - Vị trí: bên trái ô tìm kiếm của thanh trên (`components/app-shell.blade.php`). Mục nào không có quyền thì ẩn: Message và Invite ẩn khi người dùng không Biên tập hay sở hữu dự án nào. Cần cập nhật chương 2 mục 2.6 (thanh trên) và mockup nếu làm. Lưu ý mobile: ở bản responsive, nút này thu thành icon "+".
+- Lịch và kế hoạch (người dùng, 2026-11-07). Lịch học vẫn quản lý trên Google Calendar hoặc nguồn của trường, rồi dán link iCal vào Kairo để hiện thành khối bận như hiện nay; Kairo không tự tạo sự kiện lịch học. Agent phân loại:
+  - **Lịch xuất chỉ còn hạn**: một link `.ics` chỉ chứa hạn của việc chưa xong mình phụ trách (có giờ thì đúng giờ, cả ngày thì là sự kiện cả ngày). Bỏ khối giờ khỏi link. Lịch học không xuất lại, vì người dùng đã có trên Google Calendar. Mục đích: xem hạn trên điện thoại qua Google Calendar. Nhóm 1: `IcsExportService`; sửa BR27, FR31, UC29–UC30, US26. Thay H4 (hai link) của kế hoạch "lịch và việc lặp lại" (nhánh `claude/magical-pasteur-aify8b`).
+  - **Buổi học lặp lại không vào Inbox**: nguồn bật "Send to Inbox" chỉ đưa sự kiện đơn lẻ (hạn) vào Inbox; sự kiện thuộc chuỗi lặp chỉ hiện trên Schedule. Cần cờ trong `calendar_events` (`IcsSyncService::store`); sửa BR25, UC25–UC26. Nhóm 1.
+  - **Giờ bắt đầu + việc lặp lại** (gộp mục 14 bên dưới): lặp kiểu Asana (xong thì sinh lần kế tiếp; dùng chung hàm sao chép với Duplicate task mục 13); link xuất hiện "giờ bắt đầu – hạn". Sửa BR06. Nhóm 1.
+  - **Để sau: Schedule tự dàn theo estimate** (chỉ làm khi người dùng đã dùng Schedule đều): Estimate (`tasks.estimate_minutes`), Planner theo ngày (`tasks.planned_on`), "Plan my day" tự đặt việc vào chỗ trống tránh giờ học, "Replan from now" khi trễ; bấm giờ xét sau. Phải tra lại cách Super Productivity làm (nguồn chính thức) trước khi thiết kế.
+- Mở lại từ "Không làm" (người dùng, 2026-11-07), cần xét lại; lý do không làm trước đây ghi kèm:
+  - 14 Start time + Repeats: trước đây không làm vì trái quyết định không làm việc lặp lại (Moodle `.ics` đã lặp sẵn); `tasks.start_date` là DATE nên không có giờ bắt đầu. Nguồn: `ra-soat-san-pham.md` (bảng "Đã cân nhắc nhưng không thêm"), `cai-tien-giao-dien-giai-doan-4.md` mục 14 (cả hai đã xóa, xem git `a751879`).
+  - 17 Save as a new tab: đã bỏ khỏi menu lưu view, chỉ còn Save view và Revert. Nguồn: `decision.md` 2026-10-27.
+  - 21.7 Đổi font vì số 0 gạch chéo: số 0 gạch chéo là đặc điểm chủ ý của Atkinson Hyperlegible Next. Nguồn: `cai-tien-giao-dien-giai-doan-4.md` mục 21.7 (người dùng chốt 2026-10-31).
+  - 21.8 Cắt hậu tố "is due" của Moodle: giữ tiêu đề nguyên bản của nguồn lịch (BR25). Nguồn: `cai-tien-giao-dien-giai-doan-4.md` mục 21.8 (người dùng chốt 2026-10-31).
 
 ## Đã chốt, chờ làm
 (chưa có)
@@ -27,15 +47,12 @@ Cập nhật: 2026-11-06
 |------|---------|------|---------|
 | 13 | Duplicate task | 1 | Menu `...` của panel chi tiết: nhân bản việc kèm việc con và giá trị field. Cần route/service nhân bản; không đổi bảng, chỉ cần `TaskPolicy` như tạo việc. |
 | 15 | Field access and permissions | 1 | Khóa/phân quyền theo field tùy biến (ai xem, ai sửa). Cần cột/bảng quyền field và `FieldPolicy`; đụng CSDL và audit. |
+| — | Message gửi thẳng cho người/email + hộp thông báo (người dùng, 2026-11-07) | 1 | Như Asana: ô To nhận người hoặc email, tin vào hộp thông báo của người nhận. Cần bảng người nhận, quyền xem, cách trả lời, Undo, nhật ký, và trang thông báo riêng (Inbox của Kairo là nơi phân loại việc, không nên trộn). Message hiện gắn với dự án (UC19, decision 2026-10-27). Người chưa có tài khoản thì đã có đường mời dự án. |
 | 16 | Dependency settings (Auto-schedule, Critical path, Baseline) | 1 | Tùy chọn phụ thuộc nâng cao trên Timeline. Auto-schedule dời ngày theo phụ thuộc (service mới); Baseline cần bảng lưu mốc; ảnh hưởng BR về ngày. |
 
 ## Không làm (đã chốt)
 | Yêu cầu | Lý do | Nguồn |
 |---------|-------|-------|
-| 14 Start time + Repeats | Trái việc đã chốt không làm việc lặp lại (Moodle `.ics` đã lặp sẵn); `tasks.start_date` là DATE nên không có giờ bắt đầu | `ra-soat-san-pham.md` (đã xóa, xem git `a751879`) (bảng "Đã cân nhắc nhưng không thêm"), `cai-tien-giao-dien-giai-doan-4.md` (đã xóa, xem git `a751879`) mục 14 |
-| 17 Save as a new tab | Đã bỏ khỏi menu lưu view, chỉ còn Save view và Revert | `decision.md` 2026-10-27 |
-| 21.7 Đổi font vì số 0 gạch chéo | Là đặc điểm chủ ý của Atkinson Hyperlegible Next | `cai-tien-giao-dien-giai-doan-4.md` (đã xóa, xem git `a751879`) mục 21.7 (người dùng chốt 2026-10-31) |
-| 21.8 Cắt hậu tố "is due" của Moodle | Giữ tiêu đề nguyên bản của nguồn lịch (BR25) | `cai-tien-giao-dien-giai-doan-4.md` (đã xóa, xem git `a751879`) mục 21.8 (người dùng chốt 2026-10-31) |
 | Đăng nhập Google/Microsoft | Không cần SSO cho đồ án | `decision.md` 2026-11-01 |
 | Show card images trên Board | Giữ thẻ tối giản, không ảnh bìa | `cai-tien-giao-dien-giai-doan-4.md` (đã xóa, xem git `a751879`) mục 9.2 |
 
