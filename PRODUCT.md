@@ -69,7 +69,7 @@ Project Messages stay: in a Zalo group, a leader's announcement scrolls away und
 ## Evidence on Hand
 
 - Design documents: `docs/reports/07_chuong_1_tong_quan.md` to `docs/reports/09_chuong_3_cai_dat.md` (requirements, use cases, ERD, flows, screen list, wireframe); the course brief `docs/project_requrement.md`.
-- Decisions already made: `docs/decision.md`; the earlier product review is kept in `docs/archived/ra-soat-san-pham.md`.
+- Decisions already made: `docs/decision.md`.
 - Mockup screens under `resources/views/mockup` (route `/mockup`).
 - Not available and not to be invented: real users, testimonials, benchmarks, pricing, logo. All demonstration data is synthetic and must be labelled so.
 

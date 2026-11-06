@@ -23,12 +23,12 @@ Cập nhật: 2026-11-06
 ## Không làm (đã chốt)
 | Yêu cầu | Lý do | Nguồn |
 |---------|-------|-------|
-| 14 Start time + Repeats | Trái việc đã chốt không làm việc lặp lại (Moodle `.ics` đã lặp sẵn); `tasks.start_date` là DATE nên không có giờ bắt đầu | `archived/ra-soat-san-pham.md` (bảng "Đã cân nhắc nhưng không thêm"), `archived/cai-tien-giao-dien-giai-doan-4.md` mục 14 |
+| 14 Start time + Repeats | Trái việc đã chốt không làm việc lặp lại (Moodle `.ics` đã lặp sẵn); `tasks.start_date` là DATE nên không có giờ bắt đầu | `ra-soat-san-pham.md` (đã xóa, xem git `a751879`) (bảng "Đã cân nhắc nhưng không thêm"), `cai-tien-giao-dien-giai-doan-4.md` (đã xóa, xem git `a751879`) mục 14 |
 | 17 Save as a new tab | Đã bỏ khỏi menu lưu view, chỉ còn Save view và Revert | `decision.md` 2026-10-27 |
-| 21.7 Đổi font vì số 0 gạch chéo | Là đặc điểm chủ ý của Atkinson Hyperlegible Next | `archived/cai-tien-giao-dien-giai-doan-4.md` mục 21.7 (người dùng chốt 2026-10-31) |
-| 21.8 Cắt hậu tố "is due" của Moodle | Giữ tiêu đề nguyên bản của nguồn lịch (BR25) | `archived/cai-tien-giao-dien-giai-doan-4.md` mục 21.8 (người dùng chốt 2026-10-31) |
+| 21.7 Đổi font vì số 0 gạch chéo | Là đặc điểm chủ ý của Atkinson Hyperlegible Next | `cai-tien-giao-dien-giai-doan-4.md` (đã xóa, xem git `a751879`) mục 21.7 (người dùng chốt 2026-10-31) |
+| 21.8 Cắt hậu tố "is due" của Moodle | Giữ tiêu đề nguyên bản của nguồn lịch (BR25) | `cai-tien-giao-dien-giai-doan-4.md` (đã xóa, xem git `a751879`) mục 21.8 (người dùng chốt 2026-10-31) |
 | Đăng nhập Google/Microsoft | Không cần SSO cho đồ án | `decision.md` 2026-11-01 |
-| Show card images trên Board | Giữ thẻ tối giản, không ảnh bìa | `archived/cai-tien-giao-dien-giai-doan-4.md` mục 9.2 |
+| Show card images trên Board | Giữ thẻ tối giản, không ảnh bìa | `cai-tien-giao-dien-giai-doan-4.md` (đã xóa, xem git `a751879`) mục 9.2 |
 
 ## Đã làm
 | Mục cũ | Nội dung | Commit | Ngày |
@@ -51,4 +51,4 @@ Cập nhật: 2026-11-06
 | Phần A–H | Inbox (Phần G): bấm dòng chỉ mở rộng, thu lại bằng nút mũi tên | db66344 | 11-05 |
 | Phần A–H | Mẫu dự án và mẫu thuộc tính do người dùng tự lưu | 1a93cde | 11-05 |
 
-Đặc tả chi tiết của các mục cũ: `docs/archived/cai-tien-giao-dien-giai-doan-4.md`.
+Đặc tả chi tiết cũ đã xóa (2026-11-07); tra lại: `git show a751879:docs/archived/cai-tien-giao-dien-giai-doan-4.md`.

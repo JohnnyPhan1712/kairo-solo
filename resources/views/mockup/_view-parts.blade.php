@@ -100,7 +100,7 @@
 
 @if ($part === 'save')
     {{-- Project views: changes stay in this page until saved (plan 2.2), like Asana's Save view. --}}
-    {{-- No "Save as a new tab" or copies of a view (ra-soat-san-pham 4.3): Save view for everyone, or Revert. --}}
+    {{-- No "Save as a new tab" or copies of a view (decision 2026-10-27): Save view for everyone, or Revert. --}}
     <div class="inline-flex gap-1.5">
         <button type="button" class="btn btn-quiet btn-sm" @click="revertView()"><x-icon name="rotate-ccw" :size="14" />Revert to last save</button>
         <button type="button" class="btn btn-sm" @click="saveView()"><x-icon name="check" :size="14" />Save view</button>

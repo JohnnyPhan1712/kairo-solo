@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-11-07 (bản 5) · Trạng thái: **giai đoạn 1–4 xong; giai đoạn 5 đã chuẩn bị code nhưng tạm hoãn, đang dùng thử local và cải tiến (giai đoạn 6)**
 
-Thay đổi bản 5: bỏ cách "triển khai một lần rồi mới có người dùng". Thay bằng **triển khai sớm để dùng thật, rồi cải tiến liên tục** theo yêu cầu gom được khi dùng. Lý do: Email-to-Task, email nhắc hạn và link xuất lịch cho Google Calendar chỉ chạy được khi có địa chỉ công khai, nên `php artisan serve` không thử được. Bản 4 (chi tiết giai đoạn 1–4) ở [docs/archived/ke-hoach-tong-the-ban-4.md](../archived/ke-hoach-tong-the-ban-4.md).
+Thay đổi bản 5: bỏ cách "triển khai một lần rồi mới có người dùng". Thay bằng **triển khai sớm để dùng thật, rồi cải tiến liên tục** theo yêu cầu gom được khi dùng. Lý do: Email-to-Task, email nhắc hạn và link xuất lịch cho Google Calendar chỉ chạy được khi có địa chỉ công khai, nên `php artisan serve` không thử được. Bản 4 (chi tiết giai đoạn 1–4) đã xóa; tra lại: `git show a751879:docs/archived/ke-hoach-tong-the-ban-4.md`.
 
 ## 1. Thứ tự
 

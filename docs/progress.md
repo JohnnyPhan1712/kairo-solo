@@ -1,6 +1,6 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-11-07 (chuẩn bị giai đoạn 5). Bản đầy đủ trước khi dọn: `docs/archived/progress-giai-doan-4-ban-day-du.md` (28 bước giai đoạn 4, nhật ký phiên, mọi mục tồn đọng gốc).
+Cập nhật lần cuối: 2026-11-07 (chuẩn bị giai đoạn 5). Bản đầy đủ trước khi dọn đã xóa 2026-11-07, tra lại bằng `git show a751879:docs/archived/progress-giai-doan-4-ban-day-du.md` (28 bước giai đoạn 4, nhật ký phiên, mọi mục tồn đọng gốc).
 
 ## Đang ở đâu
 - Giai đoạn 1–4 xong (tài liệu, thiết kế, mockup 19 màn, code, rà soát cuối). **Kế hoạch bản 5** (`docs/notes/ke-hoach-tong-the.md`): **giai đoạn 5 triển khai sớm bản dùng thử**, rồi **giai đoạn 6 dùng thử và cải tiến liên tục**; báo cáo chạy song song. Yêu cầu cải tiến gom ở `docs/notes/yeu-cau-cai-tien.md`. `main` = `origin/main` (`dd1ee59`), đã gộp mọi nhánh làm việc.

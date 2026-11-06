@@ -21,7 +21,7 @@ Bạn là người rà soát độc lập. Bạn không tham gia làm thiết k�
 ## Nguồn cần đọc
 1. `CLAUDE.md`, `docs/progress.md`, `docs/decision.md`, `docs/notes/ke-hoach-tong-the.md` (giai đoạn 3).
 2. Chương 1–2: `docs/reports/07_chuong_1*.md`, `docs/reports/08_chuong_2_yeu_cau_thiet_ke.md` (UC, US, FR, BR, ma trận quyền, Bảng 2.16 route, Bảng 2.17 màn hình).
-3. `docs/notes/dac-ta-use-case.md` (43 UC), `docs/archived/ra-soat-san-pham.md`, `docs/archived/ra-soat-csdl.md`.
+3. `docs/notes/dac-ta-use-case.md` (43 UC).
 4. `docs/reports/assets/chapter_02/erd.dbml`, `docs/reports/assets/chapter_02/sequence/*.puml`, `docs/reports/14_phu_luc.md` (Phụ lục E).
 5. Mockup: `routes/web.php` (nhóm `/mockup`), `resources/views/mockup/**`, `app/Support/MockData.php` (hoặc nơi định nghĩa `MockData`), `PRODUCT.md`.
 6. Đề bài `docs/project_requrement.md` để kiểm yêu cầu bắt buộc.
