@@ -23,7 +23,7 @@
 - Báo cáo đồ án: file Word + mỗi phần một file `.md` (tiền tố số theo thứ tự Word) trong `docs/reports/`; sửa thẳng vào file Word
 - Assets (ảnh, logo, sơ đồ) cho báo cáo và artifacts: `docs/reports/assets/`
 - Checklist rà soát: `.claude/agents/kairo-code-reviewer.md` (code), `.claude/agents/kairo-design-reviewer.md` (thiết kế); Agent không có agent phụ thì tự đọc và làm theo
-- Lưu trữ (không dùng nữa, giữ để tra lại; không đọc trừ khi cần): `docs/archived/`
+- Lưu trữ: `docs/archived/` chỉ giữ tư liệu còn đúng (khảo sát, mẫu; không đọc trừ khi cần); tài liệu lỗi thời hoặc sai thì xóa hẳn (git còn lịch sử)
 
 ## Cách vận hành bộ nhớ
 - Đầu phiên: đọc `AGENTS.md`, rồi `docs/progress.md`.
