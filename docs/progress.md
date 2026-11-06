@@ -1,16 +1,16 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-11-06 (kế hoạch bản 5, dọn tài liệu). Bản đầy đủ trước khi dọn: `docs/archived/progress-giai-doan-4-ban-day-du.md` (28 bước giai đoạn 4, nhật ký phiên, mọi mục tồn đọng gốc).
+Cập nhật lần cuối: 2026-11-07 (chuẩn bị giai đoạn 5). Bản đầy đủ trước khi dọn: `docs/archived/progress-giai-doan-4-ban-day-du.md` (28 bước giai đoạn 4, nhật ký phiên, mọi mục tồn đọng gốc).
 
 ## Đang ở đâu
 - Giai đoạn 1–4 xong (tài liệu, thiết kế, mockup 19 màn, code, rà soát cuối). **Kế hoạch bản 5** (`docs/notes/ke-hoach-tong-the.md`): **giai đoạn 5 triển khai sớm bản dùng thử**, rồi **giai đoạn 6 dùng thử và cải tiến liên tục**; báo cáo chạy song song. Yêu cầu cải tiến gom ở `docs/notes/yeu-cau-cai-tien.md`. `main` = `origin/main` (`dd1ee59`), đã gộp mọi nhánh làm việc.
-- 271 test đạt (1800 assertions), gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node; `DocumentTest` cần extension GD.
+- 275 test (274 đạt, `DocumentTest` cần GD), sau khi thêm `ErrorPagesTest`, gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node; `DocumentTest` cần extension GD.
 - Quy tắc ở `AGENTS.md` (`CLAUDE.md` chỉ là cầu nối). **Trước khi code tiếp: đọc `docs/notes/kien-truc-code.md`.**
 - Phạm vi đã code: tài khoản, Inbox, My tasks, dự án (List/Board/Timeline/Calendar), section/field, thành viên + lời mời, bình luận, Messages, Activity, Trash, nguồn lịch `.ics`, Schedule, xuất lịch, Tài liệu/Page, Dashboard + Đóng góp, Quản trị, Email-to-Task (My tasks + địa chỉ dự án), Thông báo, Import/Export CSV + Undo import, mẫu dự án/thuộc tính tự lưu. Hướng dẫn lần đầu UC36 đã bỏ (quyết định 2026-10-29). Chi tiết từng bước: bản lưu trữ và `decision.md`.
 
 ## Việc tiếp theo
 0. **Máy dev (người dùng):** `git pull`, `php artisan migrate` (2 migration 2026-11-05: cột chi tiết `calendar_events`, bảng mẫu; không cần `migrate:fresh`), `npm run build`, bấm Sync nguồn lịch (sự kiện cũ có LOCATION/URL/CATEGORIES, mục Inbox còn `&amp;` tự sửa), chạy một lần `php artisan calendars:clean-orphans`. Dự án tạo từ "Course project" cũ giữ nguyên; muốn mẫu đó thì Save as template.
-1. **Giai đoạn 5, triển khai sớm** (việc chính): chọn hosting có SSH và cron, tên miền, HTTPS; `.env` thật (SMTP, `SESSION_DRIVER=database`, `CACHE_STORE` dùng chung, Mailgun); cron `schedule:run` mỗi phút; ghi các bước deploy để chạy lại sau mỗi đợt. Xem "Chạy thật cần". Xong khi Email-to-Task, email nhắc hạn, link xuất lịch Google chạy trên bản online.
+1. **Giai đoạn 5, triển khai sớm** (việc chính): code đã sẵn (trang lỗi 403/404/419/500/503, `deploy/`), hướng dẫn từng bước ở `docs/notes/trien-khai.md`. **Tạm hoãn (2026-11-07): người dùng dùng thử bằng `php artisan serve` và gom cải tiến trước (giai đoạn 6 chạy local); khi deploy, phương án 0 đồng là Oracle Cloud Always Free + sslip.io + Gmail SMTP (không có Email-to-Task)**; mail dùng Mailgun cả gửi và nhận. Chưa có tên miền thì chạy tạm `<ip>.sslip.io` (Email-to-Task chưa chạy). Xong khi qua checklist mục 6 của `trien-khai.md`.
 2. **Báo cáo (song song, mốc 13/11, 20/11, chốt 23/11):** sửa Word chương 2 theo `.md` (BR35, FR16, FR17, US13, UC14, UC15, UC25 1b, UC26 bước 4–5, Bảng 2.16, bảng dữ liệu `project_templates`, `field_templates`, cột mới `calendar_events`, bỏ Hình 2.5/2.7 đánh lại số hình); vẽ lại Hình 2.2 (ERD) từ `erd.dbml`; vẽ lại `sequence/28_NhanEmailThanhViec.png` và `state_task_status.png` (máy cloud không có PlantUML/Mermaid CLI); đồng bộ chương 3 trong Word. Các `.md` phần đầu và chương 4–6 mới là khung `[...]`.
 3. Kiểm thử luồng chính trên bản online, chụp minh chứng vào `docs/reports/assets/`.
 4. **Giai đoạn 6:** dùng thật, ghi yêu cầu vào `docs/notes/yeu-cau-cai-tien.md` (mục đầu: Email-to-Task chờ bản online), lên kế hoạch theo đợt; mời nhóm mình và 2–3 nhóm; ghi lỗi vào chương 4, phản hồi vào chương 6.
@@ -22,7 +22,6 @@ Cập nhật lần cuối: 2026-11-06 (kế hoạch bản 5, dọn tài liệu).
 - `SESSION_DRIVER=database` để khóa tài khoản xóa session ngay (với `file` thì người bị khóa bị đăng xuất ở request kế tiếp).
 - Link xuất lịch dựng từ `APP_URL`: Google Calendar chỉ tải được khi app ở địa chỉ công khai.
 - Máy dev: PHP chưa có `curl.cainfo` (link `.ics` https báo "could not connect"); thiếu GD (`DocumentTest` đỏ); DB `kairo_solo_test_b`, `_c` chưa tạo.
-- Chưa có trang lỗi thật `resources/views/errors/{403,404,419,500}` (mockup `errors` đã duyệt).
 
 ### Cần làm / cần xem
 - Giờ hiển thị ở trình duyệt theo múi giờ trình duyệt, chưa theo Profile (`fmtDue`, `isOverdue`, nhóm Due date): gần nửa đêm có thể lệch ngày.
@@ -48,6 +47,7 @@ Cập nhật lần cuối: 2026-11-06 (kế hoạch bản 5, dọn tài liệu).
 - PlantUML: `tools/plantuml.jar`, chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH là bản 8).
 
 ## Đã xong gần đây
+- 2026-11-07: chuẩn bị giai đoạn 5: trang lỗi thật (`components/error-page` + `errors/{403,404,419,500,503}`, `ErrorPagesTest`), `deploy/` (`env.production.example`, `deploy.sh`, `nginx-kairo.conf`), `notes/trien-khai.md` (chi phí cho team, cài máy chủ, cron + sao lưu CSDL, Mailgun, checklist).
 - 2026-11-06: kế hoạch bản 5 (triển khai sớm, cải tiến liên tục); tạo `notes/yeu-cau-cai-tien.md`; lưu trữ 5 ghi chú lỗi thời (`cai-tien-giao-dien-giai-doan-4`, `ra-soat-csdl`, `ra-soat-san-pham`, `danh-sach-man-mockup`, `so-sanh-asana`); sửa README, PRODUCT; dọn `.claude/` (worktree, agent và skill trùng plugin).
 - 2026-11-05: đợt Phần A–H (Inbox đủ dữ liệu `.ics`, Timeline Layout options, nhóm con Board/Timeline, tìm kiếm hiện tên dự án, Schedule sửa lưới và hạn Moodle, Inbox mở/thu dòng, mẫu dự án/thuộc tính tự lưu), commit `86ee6b0`…`1a93cde`, tài liệu `dd1ee59`; kiểm bằng Playwright trên DB seed.
 - 2026-11-04: Email-to-Task vào My tasks + địa chỉ dự án; độ rộng cột min/max; panel chi tiết kiểu Asana.

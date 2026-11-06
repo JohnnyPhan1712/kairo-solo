@@ -152,7 +152,8 @@ class MyTasksTest extends TestCase
 
         $this->actingAs($owner)->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs($timeline)])->assertNoContent();
         $config = $project->views()->where('type', 'timeline')->sole()->config;
-        $this->assertSame(['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42'], $config['timeline']); // khóa lạ bị bỏ
+        // khóa lạ bị bỏ; assertEquals vì cột JSON của MySQL sắp lại thứ tự khóa
+        $this->assertEquals(['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42'], $config['timeline']);
 
         // Theme color: chuỗi rỗng lưu thành null (trình duyệt đọc lại là Theme color)
         $this->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs(['colorBy' => ''])])->assertNoContent();

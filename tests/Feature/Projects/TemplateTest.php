@@ -78,7 +78,8 @@ class TemplateTest extends TestCase
         $this->assertSame(['List', 'Sprint board', 'Timeline'], $views->pluck('name')->all());
         $this->assertTrue($views[1]->is_default);
         $id = (string) $copy->id;
-        $this->assertSame([[['key' => $id, 'show' => true, 'w' => 120]], [$id => [$copy->options[0]['id']]]], [$views[0]->config['columns'], $views[0]->config['filters']]);
+        // assertEquals: cột JSON của MySQL sắp lại thứ tự khóa
+        $this->assertEquals([[['key' => $id, 'show' => true, 'w' => 120]], [$id => [$copy->options[0]['id']]]], [$views[0]->config['columns'], $views[0]->config['filters']]);
         $this->assertArrayNotHasKey('page', $views[0]->config);
         $this->assertSame([$id, 'section', $id], [$views[1]->config['group'], $views[1]->config['subgroup'], $views[2]->config['timeline']['colorBy']]);
 
