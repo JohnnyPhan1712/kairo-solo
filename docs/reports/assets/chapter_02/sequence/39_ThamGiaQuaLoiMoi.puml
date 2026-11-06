@@ -10,7 +10,7 @@ skinparam style strictuml
 actor "Khách / Người dùng" as ND #White
 boundary "GUI_LoiMoi" as UI #White
 boundary "GUI_DangNhap" as LOGIN #White
-control "ProjectMemberController" as CTRL #White
+control "InvitationController" as CTRL #White
 control "MembershipService" as SVC #White
 entity ": project_invitations" as DB_I #White
 entity ": projects" as DB_P #White
@@ -20,7 +20,7 @@ entity ": audit_logs" as DB_L #White
 ND -> UI: Mở link mời (/invitations/{token}) từ email hoặc invite link
 activate UI
 
-UI -> CTRL: Yêu cầu trang lời mời (GET /invitations/{token})
+UI -> CTRL: Yêu cầu trang lời mời (show, GET /invitations/{token})
 deactivate UI
 activate CTRL
 
@@ -105,7 +105,7 @@ else
     ND -> UI: Bấm Join
     activate UI
 
-    UI -> CTRL: Yêu cầu tham gia dự án
+    UI -> CTRL: Yêu cầu tham gia dự án (join)
     deactivate UI
     activate CTRL
 

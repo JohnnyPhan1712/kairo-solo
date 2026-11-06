@@ -56,6 +56,7 @@ Nguồn: `docs/reports/assets/chapter_02/erd.dbml` (sơ đồ), mục 2.2 chươ
 | `remind_day_before`, `remind_hour_before`, `remind_at_due`, `remind_overdue` | bật/tắt từng mốc nhắc hạn |
 | `daily_digest` | bật email buổi sáng "Your day" |
 | `daily_digest_sent_on` | ngày đã gửi, chống gửi hai lần trong ngày |
+| `mention_digest` | bật email gom thông báo @mention và trả lời (boolean, mặc định bật; thêm bởi migration `2026_10_30_000000_add_mention_digest_to_users.php`) |
 | `inbox_digest_sent_at` | lần gom thông báo @mention gần nhất (tối đa 2 giờ một lần) |
 | `inbox_token` | chuỗi ngẫu nhiên duy nhất, tạo địa chỉ email nhận việc |
 | `calendar_token` | chuỗi ngẫu nhiên duy nhất, tạo link xuất lịch `.ics` |
@@ -70,7 +71,7 @@ Nguồn: `docs/reports/assets/chapter_02/erd.dbml` (sơ đồ), mục 2.2 chươ
 
 **`project_members`**: `role` ∈ `owner | editor | viewer`; `starred` (dấu sao riêng của từng người). Duy nhất `(project_id, user_id)`. Cột sinh `owner_flag` (= 1 khi owner, ngược lại NULL) cùng duy nhất `(project_id, owner_flag)` nên CSDL tự chặn hai chủ; "ít nhất một chủ" do Service kiểm tra (BR12).
 
-**`project_invitations`**: lời mời. `email` NULL nghĩa là invite link; `role` ∈ `editor | viewer`; `token` duy nhất; `expires_at` (chỉ lời mời email; link không hết hạn); `accepted_at`. BR32 (mỗi email một lời mời đang chờ, mỗi dự án một link bật cho mỗi vai trò) kiểm tra ở `InvitationService` vì MySQL không có chỉ mục duy nhất có điều kiện.
+**`project_invitations`**: lời mời. `email` NULL nghĩa là invite link; `role` ∈ `editor | viewer`; `token` duy nhất; `expires_at` (chỉ lời mời email; link không hết hạn); `accepted_at`. BR32 (mỗi email một lời mời đang chờ, mỗi dự án một link bật cho mỗi vai trò) kiểm tra ở `MembershipService` vì MySQL không có chỉ mục duy nhất có điều kiện.
 
 **`messages`**: bài đăng trong dự án. `mentions` là mảng `user_id` được nhắc; `last_activity_at` là lúc có bài hoặc trả lời mới nhất, dùng để xếp "mới nhất lên đầu" mà không phải tính `MAX` bình luận.
 
@@ -134,7 +135,7 @@ Chỉ mục: `(assignee_id, status)`, `(project_id, status)`, `(project_id, comp
 | BR31: không xóa tài khoản | `is_locked`; khóa ngoại người tạo/tác giả là `RESTRICT` |
 | BR06: ngày bắt đầu không sau ngày hạn | CHECK theo cận rộng UTC+14; phép so chính xác theo múi giờ nằm ở ứng dụng |
 | BR07: việc mốc không có ngày bắt đầu | CHECK `NOT is_milestone OR start_date IS NULL` |
-| BR32: không trùng lời mời | ứng dụng (`InvitationService`) |
+| BR32: không trùng lời mời | ứng dụng (`MembershipService`) |
 | BR42: kéo thả thứ tự | `position`/`my_position` kiểu `double` |
 | Khung giờ hợp lệ | CHECK `end_at > start_at`, `end_time > start_time`, `weekday` 0–6 |
 | Không tự phụ thuộc | CHECK `task_id <> blocked_by_id` |
@@ -147,6 +148,6 @@ Chỉ mục: `(assignee_id, status)`, `(project_id, status)`, `(project_id, comp
 - **Dùng `id` làm khóa chính** cho `project_members`, `working_hours` (Eloquent không hỗ trợ khóa chính kép); chỉ `task_dependencies` giữ khóa kép.
 - **`start_date` kiểu DATE**, tránh nhầm với các cột ngày giờ đặt tên `_at`.
 - **Khóa ngoại "giữ lại dữ liệu"** dùng `set null` (`assignee_id`, các `task_id` ở email/lịch, `audit_logs`) để xóa việc hoặc người không làm mất nhật ký.
-- **Không tạo bảng cho:** mẫu dự án (danh sách cố định trong code), cảnh báo "X đang sửa trang này" (cache), Import/Export CSV (dùng bảng sẵn có + `batch_id`).
+- **Không tạo bảng cho:** cảnh báo "X đang sửa trang này" (cache), Import/Export CSV (dùng bảng sẵn có + `batch_id`).
 - **Lọc theo section trên Board** đọc thẳng JSON `field_values`; chỉ thêm cột sinh + chỉ mục khi đo thấy chậm.
 - **Morph `attachable_type`** dùng morph map (`task`, `page`, `project`, `user`), không lưu tên class PHP.

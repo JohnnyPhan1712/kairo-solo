@@ -1,4 +1,4 @@
-// ERD Kairo (19 bảng) — cùng nội dung với mục 2.2 chương 2.
+// ERD Kairo (21 bảng) — cùng nội dung với mục 2.2 chương 2.
 // Render: dán vào https://dbdiagram.io hoặc dùng dbml-renderer.
 
 Project kairo {
@@ -91,7 +91,7 @@ Table project_invitations {
   accepted_at timestamp
   created_at timestamp
 
-  Note: 'BR32: mỗi email một lời mời đang chờ trong một dự án; mỗi dự án tối đa một invite link đang bật cho mỗi vai trò. Kiểm tra trong InvitationService (MySQL không có chỉ mục duy nhất có điều kiện)'
+  Note: 'BR32: mỗi email một lời mời đang chờ trong một dự án; mỗi dự án tối đa một invite link đang bật cho mỗi vai trò. Kiểm tra trong MembershipService (MySQL không có chỉ mục duy nhất có điều kiện)'
 }
 
 Table messages {

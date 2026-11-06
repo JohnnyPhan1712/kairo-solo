@@ -20,6 +20,8 @@ Cập nhật: 2026-11-05 · Commit cuối: xem `git log -1` · Test: `php artisa
 
 ## 2. Quy ước bắt buộc
 
+- **Ponytail** (mức `full`, hook tự bật mỗi phiên, decision 2026-10-29): áp dụng **ngay khi viết code** (chọn cách ngắn nhất, dùng sẵn của Laravel), không phải code xong mới dò rồi cắt. Không được cắt tính năng, BR, kiểm tra quyền, validation hay ràng buộc CSDL đã thiết kế. `/ponytail-review` chỉ là lượt rà soát thêm sau mỗi đợt, không thay thế; sau đó vẫn chạy `kairo-code-reviewer`.
+
 - **Audit trail** (`app/Models/Concerns/Auditable.php`, `app/Services/AuditService.php` singleton): model khai báo `protected array $audit = ['events' => [...], 'fields' => [...], 'cascade' => [...], 'except' => [...]]`. **Mọi lần xóa phải chạy trong `AuditService::batch(fn () => ...)`** (không thì LogicException); `batch()` trả `batch_id` cho nút Undo. Ghi tay: `AuditService::record($model, 'action', $old, $new)`. Lô Import có dòng `imported` của dự án (`CsvService::import`); `AuditService::undo` thấy dòng này thì sang `undoImport` (người nhập hoặc Chủ dự án, không giới hạn 60 giây, ghi `import_undone` kèm `batch_id` của lần nhập).
 - **Hạn**: giao diện `''` | `YYYY-MM-DD` | `YYYY-MM-DDTHH:MM` theo múi giờ người dùng; `due_at` lưu UTC; hạn cả ngày lưu 23:59:59 giờ địa phương (**giây 59** = không có giờ). Xem `TaskService::parseDue/formatDue`.
 - Luật nghiệp vụ của việc chỉ ở `TaskService` (BR03–BR08, BR22); Restore value của việc cũng đi qua đây. Field: `FieldService`. Thành viên, lời mời: `MembershipService`.

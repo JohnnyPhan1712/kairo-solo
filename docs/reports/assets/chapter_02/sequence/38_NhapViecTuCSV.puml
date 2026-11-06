@@ -10,7 +10,7 @@ skinparam style strictuml
 actor "Biên tập viên" as ND #White
 boundary "GUI_ImportCSV" as UI #White
 control "ProjectController" as CTRL #White
-control "ProjectService" as SVC #White
+control "CsvService" as SVC #White
 entity ": projects" as DB_P #White
 entity ": project_members" as DB_PM #White
 entity ": fields" as DB_F #White
@@ -20,7 +20,7 @@ entity ": audit_logs" as DB_L #White
 ND -> UI: Chọn Import CSV trong panel Options, hộp thoại hai cột mở; tải file lên hoặc dán nội dung
 activate UI
 
-UI -> CTRL: Gửi nội dung để xem trước
+UI -> CTRL: Gửi nội dung để xem trước (import)
 deactivate UI
 activate CTRL
 
@@ -31,7 +31,7 @@ activate DB_P
 DB_P -->> CTRL: Trả về dự án
 deactivate DB_P
 
-CTRL -> SVC: Đọc file
+CTRL -> SVC: Đọc file (preview)
 deactivate CTRL
 activate SVC
 
@@ -101,11 +101,11 @@ else
     ND -> UI: Bấm Import
     activate UI
 
-    UI -> CTRL: Xác nhận nhập
+    UI -> CTRL: Xác nhận nhập (confirmImport)
     deactivate UI
     activate CTRL
 
-    CTRL -> SVC: Nhập các dòng hợp lệ
+    CTRL -> SVC: Nhập các dòng hợp lệ (import)
     deactivate CTRL
     activate SVC
 

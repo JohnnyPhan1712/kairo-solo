@@ -8,6 +8,6 @@
 
 **Main features.** Inbox and task classification; projects with owner, editor and viewer roles, comments and topic messages; List, Board, Calendar, Timeline and Dashboard views; drag-and-drop day and week planning with missed-block handling; `.ics` import and export; email-to-task; email reminders; an audit trail with undo, trash and per-member contribution reports; an administration area for accounts and audit logs.
 
-**Architecture and technologies.** PHP 8.4 and Laravel 13 following MVC with a Service layer, MySQL 8, Blade, Tailwind CSS, Alpine.js and FullCalendar; permissions are enforced on the server with Laravel Policies.
+**Architecture and technologies.** PHP 8.3+ (developed on 8.4) and Laravel 13 following MVC with a Service layer, MySQL 8.4, Blade, Tailwind CSS, Alpine.js and FullCalendar; permissions are enforced on the server with Laravel Policies.
 
 **Results.** [To be written after implementation and testing.]

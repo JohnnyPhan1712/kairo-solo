@@ -89,11 +89,11 @@ Hai điểm khác biệt:
 | Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trong `docs/reports/` (mục 15); báo cáo Word đang đồng bộ theo `.md` |
 | UI mockup (Blade tĩnh, dữ liệu giả lập) tại `/mockup` | Có (19 màn, giữ làm bản tham khảo) |
 | Giai đoạn 4 (code) | Xong và đã rà soát cuối: tài khoản, Inbox, My tasks, dự án (List/Board/Timeline/Calendar), section/field, thành viên + lời mời, bình luận, Messages, Activity, Trash, nguồn lịch `.ics`, Schedule, xuất lịch, Tài liệu/Page, Dashboard + Đóng góp, Quản trị, Email-to-Task, Thông báo, Import/Export CSV + Undo import, mẫu dự án/thuộc tính tự lưu |
-| CSDL | 21 bảng theo ERD cùng các bảng thêm sau (mẫu dự án, mẫu thuộc tính…), khóa ngoại, CHECK, cột sinh `owner_flag`; seeder demo |
+| CSDL | 21 bảng nghiệp vụ theo ERD (gồm `project_templates`, `field_templates`), khóa ngoại, CHECK, cột sinh `owner_flag`; seeder demo |
 | Audit trail, phân quyền ở server, tìm kiếm | Có (trait `Auditable`, `AuditService`, Policy theo module, `GET /search`) |
-| Kiểm thử tự động | 271 test đạt (1800 assertion), gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node; `DocumentTest` cần extension GD |
+| Kiểm thử tự động | 275 test (274 đạt; `DocumentTest` cần extension GD), gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node |
 | Triển khai online | _TODO_ — giai đoạn 5: hosting, tên miền, HTTPS, `.env` thật (SMTP, Mailgun, `SESSION_DRIVER=database`), cron `schedule:run` |
-| Trang lỗi riêng 403/404/419/500 | _TODO_ (chưa có `resources/views/errors/`; mockup `errors` đã duyệt) |
+| Trang lỗi riêng 403/404/419/500/503 | Có (`resources/views/errors/`, `components/error-page`, `ErrorPagesTest`) |
 | Còn tồn đọng nhỏ (N+1, múi giờ hiển thị theo Profile…) | Xem `docs/progress.md` |
 
 ## 5. Yêu cầu môi trường
@@ -220,17 +220,17 @@ Mỗi file chỉ có một người phụ trách, ghi ở đầu file. Chỉ s�
 | Module (tên trong file) | Use case | Phụ trách | File |
 | --- | --- | --- | --- |
 | `account` | UC01–03 | Phát | `ProfileController` (Breeze), `routes/auth.php`, `Middleware/EnsureAccountActive` |
-| `tasks` | UC04–10 | Quân | `InboxController`, `TaskController`, `TaskDependencyController`; `TaskService`; `TaskPolicy` |
-| `organize` | UC11–14 | Chiến | `MyTasksController`, `ViewController`, `FieldController`; `MyTasksService`, `FieldService`; `FieldPolicy`, `ViewPolicy` |
-| `projects` | UC15–19 | Chiến | `ProjectController`, `ProjectMemberController`, `CommentController`, `MessageController`; `ProjectService`, `MembershipService`, `CommentService`; `ProjectPolicy`, `CommentPolicy`, `MessagePolicy` |
-| `documents` | UC20–21 | Thế Anh | `AttachmentController`, `DocumentController`, `PageController`; `DocumentService`; `AttachmentPolicy`, `PagePolicy` |
+| `tasks` | UC04–10 | Quân | `InboxController`, `TaskController`, `TaskDependencyController`, `SearchController`; `TaskService`; `TaskPolicy` |
+| `organize` | UC11–14 | Chiến | `MyTasksController`, `ViewController`, `FieldController`; `MyTasksService`, `FieldService`; `FieldPolicy` (quyền lưu tab kiểm trong `ViewController`) |
+| `projects` | UC15–19 | Chiến | `ProjectController`, `ProjectMemberController`, `CommentController`, `MessageController`, `TemplateController`; `ProjectService`, `TemplateService`, `MembershipService`, `CommentService`; `ProjectPolicy`, `CommentPolicy`, `MessagePolicy` |
+| `documents` | UC20–21 | Thế Anh | `DocumentController` (tệp, link, page); `DocumentService`; `AttachmentPolicy`, `PagePolicy` |
 | `planner` | UC22–24 | Khang | `PlannerController`, `TimeBlockController`; `PlannerService`; `TimeBlockPolicy` |
-| `calendars` | UC25–27 | Khang | `CalendarSourceController`, `CalendarEventController`; `IcsSyncService`; `CalendarSourcePolicy`; `Jobs/SyncCalendarSource`, lệnh `calendars:sync` |
+| `calendars` | UC25–27 | Khang | `CalendarSourceController`, `CalendarEventController`; `IcsSyncService`; `CalendarSourcePolicy`; lệnh `calendars:sync` (`routes/console.php`, chạy tuần tự, chưa qua hàng đợi) |
 | `email` | UC28–30 | Phát | `InboundEmailController`, `InboxAddressController`, `CalendarExportController`; `EmailToTaskService`, `IcsExportService` |
-| `notifications` | UC31–33 | Thế Anh | `NotificationSettingsController`, `DashboardController`; `ReminderService`, `MorningEmailService`, `MentionEmailService`, `DashboardService`; lệnh `notifications:send` |
-| `csv` | UC37–38 | Quân | `TaskExportController`, `TaskImportController`; `CsvExportService`, `CsvImportService` |
-| `invitations` | UC39 | Chiến | `InvitationController`, `InviteLinkController`; `InvitationService` |
-| `history` | UC40–44 | Chiến | `AuditController` (Undo, History, Activity, Trash), `ContributionController`; trait `Models/Concerns/Auditable`, `AuditService`, `ContributionService`; lệnh `trash:purge` |
+| `notifications` | UC31–33 | Thế Anh | `NotificationController`, `MyTasksController@dashboard`; `ReminderService`, `DigestService` (email buổi sáng, @mention), `MyTasksService`; lệnh `notifications:send` |
+| `csv` | UC37–38 | Quân | `MyTasksController@export`, `ProjectController@import`/`confirmImport`; `CsvService` |
+| `invitations` | UC39 | Chiến | `InvitationController`; `MembershipService` (lời mời, invite link) |
+| `history` | UC40–44 | Chiến | `AuditController` (Undo, History, Activity, Trash), `ProjectController@exportContribution`; trait `Models/Concerns/Auditable`, `AuditService`, `MyTasksService` (Contribution); lệnh `trash:purge` |
 | `admin` | UC34–35 | Phát | `Admin\UserController`, `Admin\AuditLogController` (chỉ siêu dữ liệu của `audit_logs`); `Middleware/EnsureUserIsAdmin` |
 
 Ngoài các class trên, mỗi module có: `routes/modules/<module>.php`, `resources/views/<module>/`, `resources/js/modules/<module>.js`, `tests/Feature/<Module>/`. Model, migration, seeder (`app/Models/`, `database/`) chỉ Phát sửa.
@@ -283,7 +283,7 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 | Hạng mục | Trạng thái / Minh chứng |
 | --- | --- |
 | Test Breeze có sẵn (đăng ký, đăng nhập, hồ sơ) | Có — `tests/Feature/` |
-| Test case luồng nghiệp vụ chính (hợp lệ / không hợp lệ / biên) | Có — `tests/Feature/<Module>/` (271 test đạt) |
+| Test case luồng nghiệp vụ chính (hợp lệ / không hợp lệ / biên) | Có — `tests/Feature/<Module>/` (275 test) |
 | Kiểm thử phân quyền | Có — `tests/Feature/RouteAccessTest.php`, test Policy trong từng module |
 | Kiểm thử responsive | _TODO_ |
 | Format code (`./vendor/bin/pint`) | _TODO_ |
@@ -298,9 +298,9 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 | CSRF | Middleware CSRF mặc định, `@csrf` trong form |
 | SQL Injection | Eloquent / Query Builder (parameter binding) |
 | XSS | Blade `{{ }}` escape mặc định |
-| Kiểm tra đầu vào | Form Request phía server |
+| Kiểm tra đầu vào | Phía server: Form Request (`TaskRequest`, `ProfileUpdateRequest`, `LoginRequest`) hoặc `$request->validate()` trong controller |
 | Phân quyền server | Policy / middleware theo module (mục 11) |
-| Xử lý lỗi an toàn | `APP_DEBUG=false` khi triển khai; trang lỗi riêng 403/404/419/500: _TODO_ |
+| Xử lý lỗi an toàn | `APP_DEBUG=false` khi triển khai; trang lỗi riêng 403/404/419/500/503 (`resources/views/errors/`) |
 | Audit log | Bảng `audit_logs` chỉ thêm, ghi qua sự kiện model (trait `Auditable`) và `AuditService::batch()` |
 | Secret | `.env` nằm trong `.gitignore`; link `.ics` được coi là secret |
 

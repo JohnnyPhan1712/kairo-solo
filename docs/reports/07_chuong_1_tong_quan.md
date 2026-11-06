@@ -213,8 +213,8 @@ Hai persona dưới đây là giả định, dùng để dẫn dắt thiết k�
 
 | Lớp | Công nghệ |
 | --- | --- |
-| Backend | PHP, Laravel (MVC kết hợp lớp Service) |
-| CSDL | MySQL/MariaDB, Eloquent ORM, migration, seeder |
+| Backend | PHP 8.3+ (phát triển trên 8.4), Laravel (MVC kết hợp lớp Service) |
+| CSDL | MySQL 8.4, Eloquent ORM, migration, seeder |
 | Giao diện | Blade, Tailwind CSS, JavaScript (Alpine.js, FullCalendar cho lưới giờ, Tiptap cho trang ghi chú) |
 | Đọc và xuất `.ics` | Thư viện PHP sabre/vobject |
 | Email đến | Webhook từ dịch vụ email đến |

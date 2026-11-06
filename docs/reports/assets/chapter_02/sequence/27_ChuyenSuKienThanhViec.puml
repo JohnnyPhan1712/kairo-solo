@@ -10,7 +10,7 @@ skinparam style strictuml
 actor "Người dùng" as ND #White
 boundary "GUI_Schedule" as UI #White
 control "CalendarEventController" as CTRL #White
-control "TaskService" as SVC #White
+control "IcsSyncService" as SVC #White
 entity ": calendar_events" as DB_E #White
 entity ": tasks" as DB_T #White
 entity ": fields" as DB_F #White

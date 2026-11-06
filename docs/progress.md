@@ -1,6 +1,6 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-11-07 (chuẩn bị giai đoạn 5). Bản đầy đủ trước khi dọn đã xóa 2026-11-07, tra lại bằng `git show a751879:docs/archived/progress-giai-doan-4-ban-day-du.md` (28 bước giai đoạn 4, nhật ký phiên, mọi mục tồn đọng gốc).
+Cập nhật lần cuối: 2026-11-07 (đồng bộ báo cáo `.md` + `assets/` theo code). Bản đầy đủ trước khi dọn đã xóa 2026-11-07, tra lại bằng `git show a751879:docs/archived/progress-giai-doan-4-ban-day-du.md` (28 bước giai đoạn 4, nhật ký phiên, mọi mục tồn đọng gốc).
 
 ## Đang ở đâu
 - Giai đoạn 1–4 xong (tài liệu, thiết kế, mockup 19 màn, code, rà soát cuối). **Kế hoạch bản 5** (`docs/notes/ke-hoach-tong-the.md`): **giai đoạn 5 triển khai sớm bản dùng thử**, rồi **giai đoạn 6 dùng thử và cải tiến liên tục**; báo cáo chạy song song. Yêu cầu cải tiến gom ở `docs/notes/yeu-cau-cai-tien.md`. `main` = `origin/main` (`dd1ee59`), đã gộp mọi nhánh làm việc.
@@ -11,9 +11,13 @@ Cập nhật lần cuối: 2026-11-07 (chuẩn bị giai đoạn 5). Bản đầ
 ## Việc tiếp theo
 0. **Máy dev (người dùng):** `git pull`, `php artisan migrate` (2 migration 2026-11-05: cột chi tiết `calendar_events`, bảng mẫu; không cần `migrate:fresh`), `npm run build`, bấm Sync nguồn lịch (sự kiện cũ có LOCATION/URL/CATEGORIES, mục Inbox còn `&amp;` tự sửa), chạy một lần `php artisan calendars:clean-orphans`. Dự án tạo từ "Course project" cũ giữ nguyên; muốn mẫu đó thì Save as template.
 1. **Giai đoạn 5, triển khai sớm** (việc chính): code đã sẵn (trang lỗi 403/404/419/500/503, `deploy/`), hướng dẫn từng bước ở `docs/notes/trien-khai.md`. **Tạm hoãn (2026-11-07): người dùng dùng thử bằng `php artisan serve` và gom cải tiến trước (giai đoạn 6 chạy local); khi deploy, phương án 0 đồng là Oracle Cloud Always Free + sslip.io + Gmail SMTP (không có Email-to-Task)**; mail dùng Mailgun cả gửi và nhận. Chưa có tên miền thì chạy tạm `<ip>.sslip.io` (Email-to-Task chưa chạy). Xong khi qua checklist mục 6 của `trien-khai.md`.
-2. **Báo cáo (song song, mốc 13/11, 20/11, chốt 23/11):** sửa Word chương 2 theo `.md` (BR35, FR16, FR17, US13, UC14, UC15, UC25 1b, UC26 bước 4–5, Bảng 2.16, bảng dữ liệu `project_templates`, `field_templates`, cột mới `calendar_events`, bỏ Hình 2.5/2.7 đánh lại số hình); vẽ lại Hình 2.2 (ERD) từ `erd.dbml`; vẽ lại `sequence/28_NhanEmailThanhViec.png` và `state_task_status.png` (máy cloud không có PlantUML/Mermaid CLI); đồng bộ chương 3 trong Word. Các `.md` phần đầu và chương 4–6 mới là khung `[...]`.
+2. **Báo cáo (song song, mốc 13/11, 20/11, chốt 23/11):** `.md` chương 1–3 và `assets/chapter_02` đã khớp code (2026-11-07, xem `decision.md` cùng ngày). Còn lại:
+   - **Word:** sửa chương 2, 3 theo `.md` (đợt trước: BR35, FR16, FR17, US13, UC14, UC15, UC25 1b, UC26 bước 4–5, bảng `project_templates`, `field_templates`, cột mới `calendar_events`, bỏ Hình 2.5/2.7 đánh lại số hình; đợt này: Bảng 2.16, 2.2, 2.15, 2.17, US09, US20/BR20/FR26, US36, BR15, NFR03/07/09, FR04/27/44, mục 2.6.3; chương 3 số test 275, Model, Service); chèn ảnh mới: `erd.png` (Hình 2.2), `architecture.png`, `navigation.png`, `state_task_status.png`, sequence 02/21/27/28/38/39.
+   - `erd.png` sinh tự động từ `erd.dbml` qua `erd.puml` (PlantUML smetana): đủ 21 bảng nhưng đường nối dài, đan chéo; muốn đẹp hơn thì vẽ tay trên dbdiagram.io từ `erd.dbml`.
+   - **Chưa viết:** chương 4 (test case, bảo mật, vận hành), chương 5 (Git, backlog, đóng góp), chương 6 (cả chương), phụ lục A–D; AI Development Log mới ở mục 3.7 (đề yêu cầu phụ lục). README còn `_TODO_` (nhóm, Project Hub, URL, video, slide, `MAIL_*`, SQL dump, Pint, responsive).
+   - **Sản phẩm nộp chưa có:** slide, video demo, Project Hub, SQL dump, minh chứng kiểm thử (ảnh), CI (`.github/workflows`), kết quả Pint. Sơ đồ hoạt động 16 UC mới vẽ trên Lucid, chưa xuất ảnh.
 3. Kiểm thử luồng chính trên bản online, chụp minh chứng vào `docs/reports/assets/`.
-4. **Giai đoạn 6:** dùng thật, ghi yêu cầu vào `docs/notes/yeu-cau-cai-tien.md` (mục đầu: Email-to-Task chờ bản online), lên kế hoạch theo đợt; mời nhóm mình và 2–3 nhóm; ghi lỗi vào chương 4, phản hồi vào chương 6.
+4. **Giai đoạn 6:** sửa các mục Lỗi mới gom trong `yeu-cau-cai-tien.md` (Undo xóa khối giờ, Starred nhớ thu gập, `now` của Schedule, "Lỡ" bị cắt 14/30 ngày); **đợt responsive mobile bắt buộc trước mốc chấm** (NFR09, 2.6.3); dùng thật, ghi yêu cầu vào `docs/notes/yeu-cau-cai-tien.md` (mục đầu: Email-to-Task chờ bản online), lên kế hoạch theo đợt; mời nhóm mình và 2–3 nhóm; ghi lỗi vào chương 4, phản hồi vào chương 6.
 
 ## Tồn đọng
 ### Chạy thật cần (giai đoạn 5)
@@ -31,7 +35,7 @@ Cập nhật lần cuối: 2026-11-07 (chuẩn bị giai đoạn 5). Bản đầ
 - Giao diện: chưa ẩn ô chọn dự án với Biên tập không phải người tạo; bộ chọn ngày giữ `draft.start` sau khi BR06 bỏ ngày bắt đầu; việc không rơi vào nhóm con nào mất khỏi nhóm cha và Export "view"; Delete field từ menu `∨` không có Undo và không ẩn theo vai trò; Viewer thêm/đổi tên/xóa tab thì mất im lặng khi tải lại; field mới từ Board > Show/hide fields mặc định ẩn trên thẻ; JS mới (sort nhiều cấp, `typed()`, `bucketsOf`) chưa có test ngoài `moveKey`; việc con trên Timeline chỉ có thanh một ngày; Timeline không có Add task theo nhóm con; swimlane Board hiện mọi option kể cả hàng trống, thẻ cao vì `cardClass` cố định; Word/FR04 còn ghi công tắc Start date, Include time.
 - Inbox/Lịch: sự kiện dời ra ngoài 90 ngày tới bị coi là bị xóa ở nguồn; mục mồ côi có nguồn đã purge trước `clean-orphans` hiện lại nhãn "Calendar"; `/search` có thể trả mục Inbox mồ côi chưa dọn; `mockup/login`, `mockup/inbox` còn bản cũ; người đã đăng nhập mở `/login` bị chuyển tới `/dashboard` trả JSON thô; "Course:" của trình đọc màn hình bị chép khi bôi đen dòng môn.
 - Mẫu (2026-11-05): mẫu dự án chỉ lưu tab **đã lưu**; mẫu cá nhân; không sửa tên tại chỗ; mẫu thuộc tính không giữ liên kết; xóa mẫu không Undo; `/mockup` còn dùng `MockData::fieldLibrary`.
-- Chưa có sửa message (`PATCH /messages/{message}` ở Bảng 2.16; mockup, UC19 không nêu). Bảng 2.16 lệch `route:list` (còn `/onboarding`, `/views/{view}`, `PATCH /tasks/reorder`, `GET /tasks`; thiếu `GET /projects/{project}/members`, `GET /attachments/{attachment}`, `{user}` ở `/projects/{project}/members`, `/tasks/export` chưa sửa).
+- Message không sửa được (chốt 2026-11-07: tài liệu theo code, bỏ `PATCH /messages` khỏi Bảng 2.16, BR15). Danh sách việc (My tasks, dự án) không phân trang, nạp một lần (NFR07 đã sửa theo).
 - Undo xóa field cá nhân không trả giá trị trên việc dự án (BR10 không ghi nhật ký); Undo xóa field chưa trả giá trị trên page/tệp.
 - Trash: mục con có nơi chứa cũng trong Trash bị ẩn tới khi khôi phục nơi chứa. Khôi phục nguồn lịch: sự kiện cũ hiện lại ngay, lần đồng bộ kế tiếp cập nhật (BR38).
 - Import/Export: Export gửi `ids` qua query string (~1.500 việc thì URL cỡ 8 KB); hộp Import gửi lại cả tệp mỗi lần đổi ghép cột.
@@ -47,6 +51,13 @@ Cập nhật lần cuối: 2026-11-07 (chuẩn bị giai đoạn 5). Bản đầ
 - PlantUML: `tools/plantuml.jar`, chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH là bản 8).
 
 ## Đã xong gần đây
+- 2026-11-07 (chiều): đồng bộ báo cáo theo code:
+  - Chương 2: Bảng 2.16 theo `route:list`, mục 2.2–2.6, FR/US/BR/NFR lệch.
+  - Chương 1, 3, đề cương, abstract: PHP 8.3+, MySQL 8.4, 275 test, 20 Model, tên lớp.
+  - `thong-tin-co-so-du-lieu.md`, README.
+  - Assets: sửa control 4 sequence; ERD mới `erd.puml`/`erd.png`; xuất lại 9 PNG.
+  - Ghi quy tắc ponytail vào `kien-truc-code.md`; thêm đợt responsive vào kế hoạch.
+  - Gom 8 mục mới vào `yeu-cau-cai-tien.md`.
 - 2026-11-07: chuẩn bị giai đoạn 5: trang lỗi thật (`components/error-page` + `errors/{403,404,419,500,503}`, `ErrorPagesTest`), `deploy/` (`env.production.example`, `deploy.sh`, `nginx-kairo.conf`), `notes/trien-khai.md` (chi phí cho team, cài máy chủ, cron + sao lưu CSDL, Mailgun, checklist).
 - 2026-11-06: kế hoạch bản 5 (triển khai sớm, cải tiến liên tục); tạo `notes/yeu-cau-cai-tien.md`; lưu trữ 5 ghi chú lỗi thời (`cai-tien-giao-dien-giai-doan-4`, `ra-soat-csdl`, `ra-soat-san-pham`, `danh-sach-man-mockup`, `so-sanh-asana`); sửa README, PRODUCT; dọn `.claude/` (worktree, agent và skill trùng plugin).
 - 2026-11-05: đợt Phần A–H (Inbox đủ dữ liệu `.ics`, Timeline Layout options, nhóm con Board/Timeline, tìm kiếm hiện tên dự án, Schedule sửa lưới và hạn Moodle, Inbox mở/thu dòng, mẫu dự án/thuộc tính tự lưu), commit `86ee6b0`…`1a93cde`, tài liệu `dd1ee59`; kiểm bằng Playwright trên DB seed.

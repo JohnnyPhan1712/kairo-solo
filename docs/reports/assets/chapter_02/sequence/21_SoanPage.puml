@@ -12,7 +12,7 @@ actor "Người dùng B" as B #White
 boundary "GUI_Documents" as DOC #White
 boundary "GUI_Page (A)" as PA #White
 boundary "GUI_Page (B)" as PB #White
-control "PageController" as CTRL #White
+control "DocumentController" as CTRL #White
 entity "Cache" as CACHE #White
 entity ": pages" as DB_P #White
 entity ": audit_logs" as DB_L #White
@@ -42,10 +42,10 @@ group loop Mỗi 30 giây khi A đang sửa
     autonumber stop
     A -[hidden]-> DB_L
     autonumber resume "<b>##."
-    PA -> CTRL: Báo "đang sửa"
+    PA -> CTRL: Báo "đang sửa" (editingPage)
     activate CTRL
 
-    CTRL -> CACHE: Ghi dấu A đang sửa, tự hết sau 60 giây (BR41)
+    CTRL -> CACHE: Ghi dấu A đang sửa (DocumentService::editing), tự hết sau 60 giây (BR41)
     activate CACHE
     CACHE -->> CTRL: Xác nhận
     deactivate CACHE

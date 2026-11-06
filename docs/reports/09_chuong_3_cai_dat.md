@@ -8,7 +8,7 @@ Chương này trình bày bộ công nghệ, cấu trúc mã nguồn, cách cài
 
 | Thành phần | Công nghệ | Đáp ứng yêu cầu | Trạng thái |
 | --- | --- | --- | --- |
-| Backend | PHP 8.3 trở lên, Laravel 13 (MVC) | PHP là backend chính; framework hỗ trợ cấu trúc MVC hiện đại, DI container, Service Provider | Đã cài đặt |
+| Backend | PHP 8.3+ (phát triển trên 8.4), Laravel 13 (MVC) | PHP là backend chính; framework hỗ trợ cấu trúc MVC hiện đại, DI container, Service Provider | Đã cài đặt |
 | CSDL | MySQL 8.4, Eloquent ORM, migration, seeder | CSDL chính; 21 bảng migration; ràng buộc CHECK; chỉ mục duy nhất; truy vấn tham số hóa chống SQL injection | Đã cài đặt và kiểm thử |
 | Xác thực | Laravel Breeze (stack Blade) | Đăng ký, đăng nhập, quên mật khẩu, phiên làm việc (session), băm mật khẩu Bcrypt; Profile tích hợp đổi mật khẩu | Đã cài đặt |
 | Phân quyền | Laravel Policy, Gate, Middleware | Kiểm tra quyền ở máy chủ (TaskPolicy, ProjectPolicy, FieldPolicy, PagePolicy...); chặn IDOR; middleware EnsureAccountActive, EnsureUserIsAdmin | Đã cài đặt |
@@ -20,7 +20,7 @@ Chương này trình bày bộ công nghệ, cấu trúc mã nguồn, cách cài
 | Lưu tệp | Laravel Filesystem, ổ `local` riêng tư | Tệp đính kèm lưu ngoài thư mục `public/`, chặn đuôi kịch bản/thực thi, tải về qua Controller kèm kiểm tra Policy | Đã cài đặt và kiểm thử |
 | Gửi email | Laravel Mail (hỗ trợ Log, Mailpit và SMTP) | Email nhắc hạn (4 mốc trong giờ làm việc), email buổi sáng "Hôm nay của bạn", email gom @mention/bình luận, đặt lại mật khẩu, mời vào dự án | Đã cấu hình |
 | Chạy nền | Laravel Scheduler (cron `schedule:run`), lệnh Artisan | Đồng bộ `.ics` định kỳ mỗi 15 phút (`calendars:sync`); dọn thùng rác quá 30 ngày mỗi ngày (`trash:purge`); kiểm tra thông báo mỗi phút | Đã cài đặt |
-| Kiểm thử | PHPUnit 12, cơ sở dữ liệu MySQL test riêng (`kairo_solo_test`) | 105 test cases (693 assertions) đạt 100%; kiểm thử luồng chính, phân quyền, kiểm tra đối nghịch Audit Trail | Đã cài đặt và vận hành |
+| Kiểm thử | PHPUnit 12, cơ sở dữ liệu MySQL test riêng (`kairo_solo_test`) | 275 test cases, 274 đạt (riêng `DocumentTest` cần extension GD của PHP); kiểm thử luồng chính, phân quyền, kiểm tra đối nghịch Audit Trail | Đã cài đặt và vận hành |
 | Định dạng mã | Laravel Pint | Chuẩn hóa mã nguồn PHP theo PSR-12 | Đã cài đặt |
 | Quản lý mã nguồn | Git, GitHub | Quản lý phiên bản cục bộ, commit riêng cho từng use case | Đang dùng |
 
@@ -44,7 +44,7 @@ Mã nguồn chia thành các module nghiệp vụ đồng nhất giữa backend 
 | `email` | Email-to-Task, Xuất lịch `.ics` | UC28–UC30 | EmailToTaskService, IcsExportService, CalendarExportController |
 | `notifications` | Thông báo và Dashboard | UC31–UC33, UC44 | ReminderService, MyTasksService (dashboard/contribution) |
 | `history` | Lịch sử và Khôi phục (Audit Trail, Trash) | UC42–UC43 | AuditService, AuditController, Trait Auditable |
-| `admin` | Quản trị hệ thống | UC34–UC35 | AdminController, EnsureUserIsAdmin |
+| `admin` | Quản trị hệ thống | UC34–UC35 | Admin/UserController, Admin/AuditLogController, EnsureUserIsAdmin |
 
 ### 3.2.1. Backend
 
@@ -59,13 +59,15 @@ app/
 │   │                       # InvitationController, CommentController, MessageController,
 │   │                       # DocumentController, PlannerController, TimeBlockController,
 │   │                       # CalendarSourceController, CalendarEventController,
-│   │                       # CalendarExportController, AuditController, AdminController
+│   │                       # CalendarExportController, AuditController, TemplateController,
+│   │                       # Admin/UserController, Admin/AuditLogController
 │   ├── Requests/           # Form Request kiểm tra dữ liệu đầu vào (TaskRequest, ProfileUpdateRequest...)
 │   └── Middleware/         # EnsureAccountActive (chặn tài khoản bị khóa), EnsureUserIsAdmin
-├── Models/                 # 19 Eloquent Models: User, WorkingHour, Project, ProjectMember,
-│   │                       # ProjectInvitation, Task, TaskDependency, Field, View,
+├── Models/                 # 20 Eloquent Models: User, WorkingHour, Project, ProjectMember,
+│   │                       # ProjectInvitation, Task, Field, View,
 │   │                       # TimeBlock, Attachment, Page, Message, Comment,
-│   │                       # CalendarSource, CalendarEvent, InboundEmail, ReminderLog, AuditLog
+│   │                       # CalendarSource, CalendarEvent, InboundEmail, ReminderLog, AuditLog,
+│   │                       # ProjectTemplate, FieldTemplate
 │   └── Concerns/           # Auditable.php (trait ghi nhật ký tự động, cascade và gộp 5 phút)
 ├── Policies/               # TaskPolicy, ProjectPolicy, FieldPolicy, PagePolicy,
 │   │                       # AttachmentPolicy, CommentPolicy, MessagePolicy,
@@ -80,15 +82,17 @@ app/
 │   │                       # IcsSyncService & IcsExportService (đồng bộ và xuất lịch .ics)
 │   │                       # AuditService (singleton: batch, undo, gộp 5 phút, trash, activity)
 │   │                       # ReminderService (tính mốc nhắc trong giờ làm việc)
-└── Console/Commands/       # calendars:sync (đồng bộ .ics), trash:purge (dọn thùng rác 30 ngày)
+│   │                       # DigestService (email "Hôm nay của bạn" và gom @mention)
+│   │                       # CommentService, EmailToTaskService, CsvService, TemplateService, AdminUserService
+└── Console/Commands/       # notifications:send (gửi nhắc và email gom, chạy mỗi phút); calendars:sync và trash:purge khai báo trong routes/console.php
 routes/
 ├── web.php                 # Tuyến đường xác thực, mockup và nạp tự động routes/modules/*.php
 ├── console.php             # Đăng ký lịch chạy cron Scheduler
 └── modules/                # Tuyến đường chia theo module: account.php, tasks.php, organize.php,
                             # projects.php, documents.php, planner.php, calendars.php,
-                            # email.php, history.php, admin.php
+                            # email.php, history.php, notifications.php, search.php, admin.php
 tests/
-├── Feature/                # 105 Feature tests trên MySQL test: DataLayerTest, AuditTrailTest,
+├── Feature/                # Feature tests (tổng 275 test) trên MySQL test: DataLayerTest, AuditTrailTest,
                             # AuditAdversarialTest, TaskTest, MyTasksTest, FieldTest,
                             # ProjectTest, MembershipTest, CommentTest, MessageTest,
                             # ScheduleTest, CalendarSourceTest, CalendarExportTest,
@@ -228,7 +232,7 @@ resources/
 
 *Use case: UC31–UC33, UC44.*
 
-- **Kiến trúc Thông báo tinh gọn:** Loại bỏ cơ chế `DigestService` phức tạp với các tùy chọn tạm dừng (Pause) và nhịp gửi đa dạng. Thay vào đó, hệ thống tập trung vào quy tắc cốt lõi:
+- **Kiến trúc Thông báo tinh gọn:** Không dùng tùy chọn tạm dừng (Pause) hay nhịp gửi đa dạng; `DigestService` chỉ giữ hai email gom cố định bên dưới. Thay vào đó, hệ thống tập trung vào quy tắc cốt lõi:
   - Scheduler kiểm tra mỗi phút; gửi email nhắc theo 4 mốc thời gian cố định trước hạn chót (BR28).
   - Toàn bộ email nhắc nhở được tự động dời vào khung giờ làm việc theo cài đặt `working_hours` của từng cá nhân (BR29).
   - Bổ sung một email tổng hợp buổi sáng "Hôm nay của bạn" và email gom các thông báo @mention/bình luận với tần suất tối đa 2 giờ một lần để không làm phiền người dùng.
@@ -257,9 +261,9 @@ Ví dụ: người dùng kéo một việc từ cột Waiting thả vào khung g
 1. **Route & Middleware:**
    - Trình duyệt gửi `POST /time-blocks` kèm CSRF token và dữ liệu `{ task_id, start_at, end_at }`.
    - Request đi qua `routes/modules/planner.php`, được kiểm tra đăng nhập bởi middleware `auth` và kiểm tra tài khoản hoạt động bởi `EnsureAccountActive`.
-2. **Controller & Form Request:**
+2. **Controller và kiểm tra dữ liệu:**
    - `TimeBlockController@store` tiếp nhận request.
-   - Dữ liệu được xác thực tự động (kiểm tra định dạng ngày giờ, `end_at` phải sau `start_at`).
+   - Dữ liệu được xác thực ngay trong Controller bằng `$request->validate()` (kiểm tra định dạng ngày giờ, `end_at` phải sau `start_at`).
    - Kiểm tra quyền truy cập thông qua Policy: gọi `$this->authorize('update', $task)` để đảm bảo người dùng có quyền chỉnh sửa việc này.
 3. **Service & Quy tắc nghiệp vụ:**
    - Controller chuyển tiếp dữ liệu sang `PlannerService`.
@@ -304,7 +308,7 @@ Quá trình phát triển hệ thống được tổ chức thành các giai đo
 3. **Giai đoạn 4 (Hiện thực hóa mã nguồn Backend & Đồng bộ):**
    - Triển khai theo từng module khép kín: Tầng dữ liệu → Audit Trail → Tài khoản → Việc & Inbox → My tasks & Field → Dự án & Thành viên → Bình luận & Messages → Lịch & Schedule → Tài liệu & Page → Dashboard & Đóng góp.
    - Áp dụng nguyên tắc lập trình tinh gọn (Ponytail) nhằm loại bỏ các lớp trừu tượng thừa, tận dụng tối đa sức mạnh có sẵn của Laravel 13.
-   - Toàn bộ 105 test case được xây dựng song song với mã nguồn, đảm bảo độ bao phủ các luồng nghiệp vụ và kiểm tra đối nghịch bảo mật.
+   - Toàn bộ 275 test case được xây dựng song song với mã nguồn, đảm bảo độ bao phủ các luồng nghiệp vụ và kiểm tra đối nghịch bảo mật.
 
 ## 3.7. Nhật ký sử dụng AI (AI Development Log)
 

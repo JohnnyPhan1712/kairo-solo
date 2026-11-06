@@ -9,6 +9,15 @@ Cập nhật: 2026-11-06
 
 ## Mới gom (chưa phân loại)
 - Email-to-Task chưa dùng được: cần bản online có tên miền MX về Mailgun và webhook công khai (chờ giai đoạn 5, xem mục "Chạy thật cần" trong `docs/progress.md`).
+- Từ đối chiếu chương 2 với code (2026-11-07), agent đã phân loại sơ bộ, chờ người dùng chốt:
+  - **Lỗi**: xóa khối giờ trên Schedule (nút X, "Remove block") không có Undo. Máy chủ đã trả `batch_id` nhưng `resources/js/modules/planner.js` `remove` bỏ qua (US34, FR41, BR38).
+  - **Lỗi**: mục Starred ở thanh bên không nhớ trạng thái thu gập (`projects/partials/starred.blade.php`, `x-data="{ open: true }"`). US14 yêu cầu nhớ.
+  - **Lỗi**: Schedule dùng `now` cố định lúc tải trang (`resources/js/planner.js:55`). Để trang mở lâu thì "Put in first free slot" có thể xếp vào giờ đã qua, khối vừa hết giờ chưa thành "missed".
+  - **Lỗi**: "Lỡ" (BR21) bị cắt theo cửa sổ nạp: My tasks 14 ngày (`MyTasksService.php:58`), Schedule 30 ngày (`PlannerService::DAYS_BACK`). Việc có khối cũ hơn không hiện Missed.
+  - **Lỗi (nhỏ)**: BR17: `POST /time-blocks` không kiểm việc do chính người tạo khối phụ trách (chỉ `authorize('update')`).
+  - **Nhóm 2**: Responsive mobile theo NFR09, mục 2.6.3 (đợt bắt buộc trước mốc chấm, xem `ke-hoach-tong-the.md` mục 3).
+  - **Nhóm 2 (nhỏ)**: thanh việc đang làm chưa có ở Inbox, Projects, Settings (FR27).
+  - **Cân nhắc**: email chỉ có HTML (`body-plain` rỗng) tạo việc mô tả rỗng; đồng bộ `.ics` thủ công chưa giới hạn tần suất (`throttle`).
 
 ## Đã chốt, chờ làm
 (chưa có)

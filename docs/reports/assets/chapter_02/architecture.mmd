@@ -10,8 +10,10 @@ flowchart LR
         ICS["Máy chủ nguồn .ics<br/>(trường, Coursera...)"]
         M["Dịch vụ email đến<br/>(Mailgun/SendGrid)"]
         G["Google Calendar<br/>(đăng ký link xuất)"]
+        SM["Dịch vụ gửi email SMTP<br/>(Mailgun/Gmail)"]
     end
     B -->|HTTPS| W
     L -->|"HTTP GET (đồng bộ .ics)"| ICS
     M -->|"Webhook POST + chữ ký"| L
     G -->|"HTTP GET /calendar/token.ics"| L
+    L -->|"SMTP: lời mời, thông báo, đặt lại mật khẩu"| SM

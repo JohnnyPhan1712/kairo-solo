@@ -39,8 +39,10 @@ Mỗi vòng:
 1. **Dùng thật.** Thấy lỗi hoặc muốn thêm gì thì ghi thô vào mục "Mới gom" của [yeu-cau-cai-tien.md](yeu-cau-cai-tien.md), hoặc nói thẳng trong chat.
 2. **Phân loại** (agent làm): Lỗi (sai so với thiết kế đã chốt, làm trước) / Nhóm 2 (chỉ giao diện, cấu hình view) / Nhóm 1 (route, service, CSDL; phải sửa đặc tả và chương 2).
 3. **Chốt đợt.** Bạn chọn mục cho đợt. Agent lên kế hoạch ngắn rồi ghi quyết định vào `docs/decision.md`.
-4. **Code, test, rà soát.** Đọc `kien-truc-code.md` trước. Đợt lớn thì chạy `kairo-code-reviewer`; đợt có màn mới thì chạy `kairo-design-reviewer`.
+4. **Code, test, rà soát.** Đọc `kien-truc-code.md` trước. Ponytail (hook tự bật) áp dụng ngay lúc viết code; xong đợt có thể chạy thêm `/ponytail-review`. Đợt lớn thì chạy `kairo-code-reviewer`; đợt có màn mới thì chạy `kairo-design-reviewer`.
 5. **Deploy**, rồi chuyển mục sang "Đã làm" kèm commit.
+
+**Đợt bắt buộc trước mốc chấm: responsive (mobile).** Đề bài (mục 2.6, 2.7) yêu cầu dùng được trên desktop và mobile. Hiện giao diện chỉ tối ưu desktop (quyết định 2026-10-28), không có breakpoint. Đích thiết kế nằm ở NFR09 và mục 2.6.3 chương 2: Schedule chia hai tab Việc chờ/Lịch, thanh điều hướng dưới, vùng chạm 44px. Làm sau các đợt sửa lỗi, kiểm bằng `resize_window` mobile; là Nhóm 2 (chỉ giao diện).
 
 Cũng trong giai đoạn này: mời nhóm mình và 2–3 nhóm khác; theo dõi kích hoạt và quay lại qua `audit_logs`; ghi lỗi tìm được vào chương 4 và phản hồi người dùng vào chương 6.
 

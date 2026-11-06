@@ -20,7 +20,7 @@
 
 Students receive work from many places: the school timetable and exam schedule, deadline reminders by email, group projects and personal tasks. Each source lives in a different tool, so it is hard to answer "what is on today, what is due, and when will I do it". Kairo is a web application that gathers work from three sources (manual entry, `.ics` calendar links such as the Moodle calendar, and forwarded emails) into one Inbox. Users classify each item, attach it to a project, track its status, and drag it into a time block of the day, while read-only busy time from external calendars stays visible. Projects support members with owner, editor and viewer roles, comments, topic messages, milestones, dependencies, Board, Calendar and Timeline views, and dashboards. An audit trail records important changes so that a team can trace who changed what and restore lost data. The plan can be exported as a private `.ics` link for Google Calendar. [Rà soát lại khi chốt kết quả]
 
-**Technologies/Frameworks/Tools/Languages:** PHP 8.4, Laravel 13 (MVC), MySQL 8, Blade, Tailwind CSS 4, Alpine.js, FullCalendar 6, Tiptap, Vite, Composer, npm, PHPUnit, Laravel Pint, Git/GitHub.
+**Technologies/Frameworks/Tools/Languages:** PHP 8.3+ (phát triển trên 8.4), Laravel 13 (MVC), MySQL 8.4, Blade, Tailwind CSS 4, Alpine.js, FullCalendar 6, Tiptap, Vite, Composer, npm, PHPUnit, Laravel Pint, Git/GitHub.
 
 ## Tóm tắt nội dung đề tài
 
