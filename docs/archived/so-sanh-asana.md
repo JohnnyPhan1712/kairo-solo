@@ -1,12 +1,13 @@
 # So sánh Kairo với Asana
+> **Đã lưu trữ 2026-11-06** — không còn dùng; giữ để tra lại. Mục còn mở chuyển sang `docs/notes/yeu-cau-cai-tien.md`; phần cắt giảm đã vào `docs/decision.md`.
 
 Cập nhật: 2026-10-31 · Trạng thái: bản nháp để đưa vào báo cáo (chương 1, mục khảo sát sản phẩm tương tự)
 
-**Nguồn:** báo cáo "Phân tích Toàn diện Hệ sinh thái Tính năng và Kiến trúc Quản trị Công việc của Asana" (file Word do người dùng cung cấp, 2026), đối chiếu với `PRODUCT.md`, `docs/decision.md`, `notes/ra-soat-san-pham.md`, `notes/dac-ta-use-case.md`, `notes/cai-tien-giao-dien-giai-doan-4.md`, `docs/progress.md` và code hiện tại. Mọi nhận định về Asana lấy từ báo cáo đó, không kiểm chứng thêm với Asana.
+**Nguồn:** báo cáo "Phân tích Toàn diện Hệ sinh thái Tính năng và Kiến trúc Quản trị Công việc của Asana" (file Word do người dùng cung cấp, 2026), đối chiếu với `PRODUCT.md`, `docs/decision.md`, `archived/ra-soat-san-pham.md`, `notes/dac-ta-use-case.md`, `archived/cai-tien-giao-dien-giai-doan-4.md`, `docs/progress.md` và code hiện tại. Mọi nhận định về Asana lấy từ báo cáo đó, không kiểm chứng thêm với Asana.
 
 ## 0. Cách đọc
 
-- **Đã làm** = có trong code giai đoạn 4 (theo `progress.md` ngày 2026-10-31: 224/224 test đạt, đã qua ponytail-review và rà soát cuối giai đoạn 4; UC36 đã bỏ).
+- **Đã làm** = có trong code giai đoạn 4 (theo `progress.md` ngày 2026-10-31: 224/224 test đạt lúc đó; hiện 271, đã qua ponytail-review và rà soát cuối giai đoạn 4; UC36 đã bỏ).
 - **Đủ** = Kairo làm tương đương phần Asana có (chấm chặt, nên rất ít mục đạt). **Cắt giảm** = có làm nhưng thiếu một phần, cột "Cắt giảm gì" ghi rõ phần thiếu. **Chưa kiểm** = chưa xác nhận được trong code.
 - **Chưa làm** chia ba loại: đã có đặc tả chờ làm, đã chốt không làm, chưa có trong thiết kế.
 - Asana là nền tảng doanh nghiệp năm gói (Personal đến Enterprise+) với ba trụ: AI, quản trị chiến lược nhiều dự án, bảo mật doanh nghiệp. Kairo là ứng dụng cho sinh viên và nhóm đồ án 4–7 người nên phần lớn khoảng cách nằm ở ba trụ này, không phải ở lõi quản lý việc.
@@ -110,7 +111,7 @@ Cột **Cắt giảm gì** để trống khi Kairo làm tương đương. Thứ 
 
 ### 4.1. Đã có đặc tả hoặc đã nêu hướng, chờ làm
 
-Nguồn: `notes/cai-tien-giao-dien-giai-doan-4.md` (Phần I–II viết 2026-10-30, Phần III mục 18–22 viết 2026-10-31; kiểm bằng tìm từ khóa trong code, chưa thấy hạng mục nào của Phần I–II) và `notes/ke-hoach-tong-the.md`.
+Nguồn: `archived/cai-tien-giao-dien-giai-doan-4.md` (Phần I–II viết 2026-10-30, Phần III mục 18–22 viết 2026-10-31; kiểm bằng tìm từ khóa trong code, chưa thấy hạng mục nào của Phần I–II) và `notes/ke-hoach-tong-the.md`.
 
 | # | Hạng mục | Tương ứng Asana | Ghi chú |
 |---|---|---|---|

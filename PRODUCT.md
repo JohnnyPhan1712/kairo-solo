@@ -47,7 +47,6 @@ Project Messages stay: in a Zalo group, a leader's announcement scrolls away und
 - Statuses are fixed: `inbox`, `todo`, `done`. Project boards are organised by sections (for example To do / In progress / Review / Done), not by extra statuses. No custom statuses.
 - A task assigned to someone stays visible on the project board with a **Pending** label until the assignee accepts it from their Inbox.
 - Project roles: owner, editor, viewer. One owner per project. Invite by any email address or by an invite link; a person without an account joins the project right after signing up. Personal tasks are visible only to their assignee. The administrator never reads other people's task content.
-- First run: a 3-step onboarding (working hours -> paste an `.ics` link -> schedule the first task).
 - Schedule has Day and Week modes only; the month view lives in the Calendar tab.
 - Views: add, remove, rename, reorder; options (filter, sort, group, columns). In a project, view changes are temporary and personal until **Save view**; **Revert** drops them.
 - Import CSV into a project (preview, column mapping, row errors; the whole import is one batch that can be undone). Export CSV of the current filtered list and of the Contribution table (UTF-8 with BOM). No built-in templates: people save a project they have set up as their own template (sections, fields, saved views, milestones) and a field as a saved field, then reuse them.
@@ -59,18 +58,18 @@ Project Messages stay: in a Zalo group, a leader's announcement scrolls away und
 - Every drag-and-drop action needs a form-based alternative.
 - Stack (existing codebase): Laravel 13 on PHP 8.4, Blade, Tailwind CSS 4, Alpine.js, FullCalendar 6.x for the time grid, MySQL 8.
 - Terminology: Inbox, Today, Week, Project, Section, Task, Subtask, Time block, Busy block, Calendar source, Planned / Available hours, History, Activity, Trash, Contribution.
-- Undecided: light theme, final product name (decide before buying a domain).
+- Undecided: light theme (not built: `data-theme="dark"` is fixed and no light override exists), final product name (decide before buying a domain).
 
 ## Brand Commitments
 
 - Working name: **Kairo**. Proposed by the assistant at the owner's request ("a short name in the style of Notion, Jira, Trello, Linear"); **not confirmed**. Treat as a placeholder that must be easy to change.
-- Binding: **dark theme is the default** (a light theme comes later); **interface copy is in English**; every screen works on desktop and mobile, with most care on Today, Inbox and task detail.
-- No logo, brand colours, or voice have been chosen. Reference taken: one product only (Linear, for information density and restraint), without copying it.
+- Binding: **dark theme is the only theme today** (a light theme may come later by overriding the tokens in `resources/css/app.css`); **interface copy is in English**; every screen works on desktop and mobile, with most care on Today, Inbox and task detail.
+- No logo or voice has been chosen: the shell shows the name as plain text, `public/favicon.ico` is empty, and `application-logo` is still Laravel's default mark. A working colour system exists as tokens in `resources/css/app.css` (neutral hue 225, blue accent hue 248, Atkinson Hyperlegible Next font) but is not a confirmed brand palette. Reference taken: one product only (Linear, for information density and restraint), without copying it.
 
 ## Evidence on Hand
 
 - Design documents: `docs/reports/07_chuong_1_tong_quan.md` to `docs/reports/09_chuong_3_cai_dat.md` (requirements, use cases, ERD, flows, screen list, wireframe); the course brief `docs/project_requrement.md`.
-- Product review and decisions: `docs/notes/ra-soat-san-pham.md`, `docs/decision.md`.
+- Decisions already made: `docs/decision.md`; the earlier product review is kept in `docs/archived/ra-soat-san-pham.md`.
 - Mockup screens under `resources/views/mockup` (route `/mockup`).
 - Not available and not to be invented: real users, testimonials, benchmarks, pricing, logo. All demonstration data is synthetic and must be labelled so.
 

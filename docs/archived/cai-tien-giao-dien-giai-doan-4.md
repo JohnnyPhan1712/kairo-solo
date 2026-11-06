@@ -1,4 +1,5 @@
 # Bản đặc tả yêu cầu chi tiết: Cải tiến giao diện giai đoạn 4 (Chuẩn Asana)
+> **Đã lưu trữ 2026-11-06** — không còn dùng; giữ để tra lại. Các mục đã làm nằm trong git log; mục còn mở chuyển sang `docs/notes/yeu-cau-cai-tien.md`.
 
 > **Mục đích tài liệu:** Tài liệu đặc tả yêu cầu giao diện và hành vi tương tác (SRS / UI Specification) độc lập và toàn diện. Tài liệu mô tả chi tiết từng pixel, màu sắc, vị trí, menu context, luồng tương tác và trường hợp biên mà không cần phụ thuộc vào hình ảnh, sẵn sàng để giao cho bất kỳ model AI hoặc lập trình viên nào triển khai trực tiếp.
 >

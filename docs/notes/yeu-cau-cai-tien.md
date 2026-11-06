@@ -1,0 +1,54 @@
+# Yêu cầu cải tiến (gom từ dùng thử)
+
+Cập nhật: 2026-11-06
+
+## Cách dùng
+- Người dùng ghi thô vào "Mới gom", không cần định dạng.
+- Khi lên kế hoạch đợt, agent phân loại Lỗi / Nhóm 2 (chỉ giao diện, cấu hình view) / Nhóm 1 (route, service, CSDL); người dùng chốt thì chuyển sang "Đã chốt, chờ làm" và ghi `docs/decision.md`.
+- Làm xong chuyển sang "Đã làm" kèm commit.
+
+## Mới gom (chưa phân loại)
+- Email-to-Task chưa dùng được: cần bản online có tên miền MX về Mailgun và webhook công khai (chờ giai đoạn 5, xem mục "Chạy thật cần" trong `docs/progress.md`).
+
+## Đã chốt, chờ làm
+(chưa có)
+
+## Để sau
+| # cũ | Yêu cầu | Nhóm | Tóm tắt |
+|------|---------|------|---------|
+| 13 | Duplicate task | 1 | Menu `...` của panel chi tiết: nhân bản việc kèm việc con và giá trị field. Cần route/service nhân bản; không đổi bảng, chỉ cần `TaskPolicy` như tạo việc. |
+| 15 | Field access and permissions | 1 | Khóa/phân quyền theo field tùy biến (ai xem, ai sửa). Cần cột/bảng quyền field và `FieldPolicy`; đụng CSDL và audit. |
+| 16 | Dependency settings (Auto-schedule, Critical path, Baseline) | 1 | Tùy chọn phụ thuộc nâng cao trên Timeline. Auto-schedule dời ngày theo phụ thuộc (service mới); Baseline cần bảng lưu mốc; ảnh hưởng BR về ngày. |
+
+## Không làm (đã chốt)
+| Yêu cầu | Lý do | Nguồn |
+|---------|-------|-------|
+| 14 Start time + Repeats | Trái việc đã chốt không làm việc lặp lại (Moodle `.ics` đã lặp sẵn); `tasks.start_date` là DATE nên không có giờ bắt đầu | `archived/ra-soat-san-pham.md` (bảng "Đã cân nhắc nhưng không thêm"), `archived/cai-tien-giao-dien-giai-doan-4.md` mục 14 |
+| 17 Save as a new tab | Đã bỏ khỏi menu lưu view, chỉ còn Save view và Revert | `decision.md` 2026-10-27 |
+| 21.7 Đổi font vì số 0 gạch chéo | Là đặc điểm chủ ý của Atkinson Hyperlegible Next | `archived/cai-tien-giao-dien-giai-doan-4.md` mục 21.7 (người dùng chốt 2026-10-31) |
+| 21.8 Cắt hậu tố "is due" của Moodle | Giữ tiêu đề nguyên bản của nguồn lịch (BR25) | `archived/cai-tien-giao-dien-giai-doan-4.md` mục 21.8 (người dùng chốt 2026-10-31) |
+| Đăng nhập Google/Microsoft | Không cần SSO cho đồ án | `decision.md` 2026-11-01 |
+| Show card images trên Board | Giữ thẻ tối giản, không ảnh bìa | `archived/cai-tien-giao-dien-giai-doan-4.md` mục 9.2 |
+
+## Đã làm
+| Mục cũ | Nội dung | Commit | Ngày |
+|--------|----------|--------|------|
+| 1, 4, 8 | Panel chi tiết kiểu Asana: Delete trong menu `...`, kéo giãn 440px–50vw, toàn màn hình hai cột, Projects một dòng, bảng field 40/60, ô bình luận dính đáy | 1c6d2e0, e7984f6 | 11-03, 11-04 |
+| 2 | Bộ chọn ngày kiểu Asana (+ Start date, gõ DD/MM/YY, giờ hạn mỗi 30 phút, Clear) | 5e4c81e | 11-03 |
+| 3, 6, 7 | Cột kéo đổi thứ tự/độ rộng, menu cột, sort 3 lần bấm, Sorts nhiều cấp, nhóm 2 tầng | 410b3ed | 11-03 |
+| 5, 9, 10, 11 | Panel Options của Board, Timeline, Calendar | cd38dfb, 4cf99d5 | 11-03 |
+| 12 | Tìm kiếm thanh trên chạy thật (`GET /search`), bỏ badge Ctrl K | 4d27b81, b971374, 86ad5a9 | 11-01, 11-05 |
+| 18 | Đăng nhập hai bước (email rồi mật khẩu) | 59ae885, 8312c2c | 11-01 |
+| 19 | Lỗi Inbox mồ côi: mục Inbox đi theo nguồn lịch và sự kiện | b0a8970 | 11-01 |
+| 21.1–21.4, 21.6 | Inbox bốn cột, nút kép Convert theo dự án, mở rộng dòng, bỏ banner | 85ccba6 | 11-01 |
+| 21.5 | Thao tác hàng loạt trong Inbox (một giao dịch, một Undo) | 531d2f7 | 11-01 |
+| 21.9, 21.10 | Inbox: ô tìm, lọc theo hạn, tiêu đề nhóm khi xếp Due soonest | 44946bd | 11-01 |
+| Đợt 11-04 | Min/max độ rộng cột List; Email-to-Task vào My tasks | 84e0107, e2b32b3, 1fc258f | 11-04 |
+| Phần A–H | Inbox đủ dữ liệu `.ics` (LOCATION, URL, CATEGORIES, ORGANIZER, ATTENDEE), giải mã `&amp;` | 86ee6b0, 6c85e42 | 11-05 |
+| Phần A–H | Timeline Layout options (Color tasks by) | 8097448 | 11-05 |
+| Phần A–H | Nhóm con cho Board (swimlane) và Timeline | 01df72a | 11-05 |
+| Phần A–H | Schedule: hạn không có độ dài nằm ở hàng Due; ẩn thanh cuộn thừa | 4b9a7cc, 58dbd51 | 11-05 |
+| Phần A–H | Inbox (Phần G): bấm dòng chỉ mở rộng, thu lại bằng nút mũi tên | db66344 | 11-05 |
+| Phần A–H | Mẫu dự án và mẫu thuộc tính do người dùng tự lưu | 1a93cde | 11-05 |
+
+Đặc tả chi tiết của các mục cũ: `docs/archived/cai-tien-giao-dien-giai-doan-4.md`.

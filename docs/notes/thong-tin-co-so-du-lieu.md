@@ -1,6 +1,8 @@
 # Phân tích thiết kế cơ sở dữ liệu Kairo
 
-Nguồn: `docs/reports/assets/chapter_02/erd.dbml` (sơ đồ), mục 2.2 chương 2, `docs/decision.md`; lý do sửa thiết kế xem `ra-soat-csdl.md`. Hệ quản trị: MySQL 8. Gồm **19 bảng** chia 7 nhóm.
+Cập nhật: 2026-11-05
+
+Nguồn: `docs/reports/assets/chapter_02/erd.dbml` (sơ đồ), mục 2.2 chương 2, `docs/decision.md`; lý do sửa thiết kế xem `docs/archived/ra-soat-csdl.md`. Hệ quản trị: MySQL 8. Gồm **21 bảng** chia 7 nhóm.
 
 ## 1. Tổng quan
 

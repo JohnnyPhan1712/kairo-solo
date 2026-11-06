@@ -8,7 +8,7 @@ Chương này phân tích yêu cầu và thiết kế hệ thống dựa trên h
 - **[K]** Kanboard: [ghi chú](../archived/kanboard/ghi_chu_khao_sat.md)
 - **[A]** Asana: [ghi chú](../archived/asana/ghi_chu_khao_sat.md)
 
-Mỗi nội dung chỉ được mô tả đầy đủ ở một chỗ, các chỗ khác dẫn mã: ràng buộc và cách tính ở quy tắc nghiệp vụ (BR, mục 2.1.6), hành vi kiểm thử được ở tiêu chí chấp nhận (US, mục 2.1.2), chức năng ở yêu cầu chức năng (FR, mục 2.1.4), bố cục và lý do giao diện ở mục 2.6. Use case, user story, yêu cầu chức năng, quy tắc nghiệp vụ và module đều xếp theo cùng chín nhóm: Tài khoản, Việc, Tổ chức việc, Dự án, Tài liệu, Lập kế hoạch, Tích hợp lịch và email, Thông báo và báo cáo, Lịch sử và khôi phục, cùng nhóm Quản trị. Mã là định danh cố định: mục bổ sung sau được đánh số tiếp (từ UC36, US30, FR36, BR32) và đặt vào đúng nhóm, nên trong một nhóm mã có thể không liền nhau.
+Mỗi nội dung chỉ được mô tả đầy đủ ở một chỗ, các chỗ khác dẫn mã: ràng buộc và cách tính ở quy tắc nghiệp vụ (BR, mục 2.1.6), hành vi kiểm thử được ở tiêu chí chấp nhận (US, mục 2.1.2), chức năng ở yêu cầu chức năng (FR, mục 2.1.4), bố cục và lý do giao diện ở mục 2.6. Use case, user story, yêu cầu chức năng, quy tắc nghiệp vụ và module đều xếp theo cùng chín nhóm: Tài khoản, Việc, Tổ chức việc, Dự án, Tài liệu, Lập kế hoạch, Tích hợp lịch và email, Thông báo và báo cáo, Lịch sử và khôi phục, cùng nhóm Quản trị. Mã là định danh cố định: mục bổ sung sau được đánh số tiếp (từ UC36, US30, FR36, BR32; UC36, US30, FR36, BR40 sau đó bị bỏ nên mã không liền nhau) và đặt vào đúng nhóm, nên trong một nhóm mã có thể không liền nhau.
 
 **Bảng 2.1. Quyết định thiết kế và nguồn tham khảo**
 
@@ -85,7 +85,6 @@ Việc cá nhân (không thuộc dự án) chỉ người phụ trách xem đư�
 | Mã | Câu chuyện | Tiêu chí chấp nhận |
 | --- | --- | --- |
 | | **Tài khoản** | |
-| US30 | Là người dùng mới, tôi muốn được dẫn qua vài bước đầu để không thấy app trống và biết bắt đầu từ đâu. | Lần đầu đăng nhập hiện hướng dẫn ba bước, có thanh tiến độ "1/3": (1) đặt giờ làm việc (sẵn thứ Hai đến thứ Sáu 08:00–17:00, sửa được); (2) dán link `.ics` (gợi ý lấy link lịch Moodle; dán sai thì báo lỗi như US23); (3) xếp việc đầu tiên vào lưới giờ (chưa có việc nào thì gõ tên việc ngay trong bước). Mỗi bước có Skip; xong hoặc bấm "Skip all" thì không hiện lại (BR40). Mở lại được từ menu tài khoản. Người vào từ link mời làm hướng dẫn sau khi đã vào dự án. |
 | | **Việc** | |
 | US01 | Là người dùng, tôi muốn thêm một việc ngay trong My tasks hoặc dự án để không quên. | Bấm nút Add task ở đầu trang (thêm vào nhóm đầu tiên) hoặc dòng Add task trong một nhóm; tiêu đề bắt buộc, tối đa 255 ký tự, rỗng thì báo lỗi. Enter thì việc ở `todo`, nằm đúng nhóm đó (nhận section hoặc giá trị field của nhóm), không qua Inbox (BR01); trong trang dự án việc thuộc dự án đó. Hạn, người phụ trách, field, mô tả sửa sau trong panel chi tiết. |
 | US02 | Là thành viên Biên tập, tôi muốn chia việc thành việc con có hạn và người làm riêng, và thấy chúng ngay trong danh sách. | Việc con có hạn (ngày, giờ) và người được giao là thành viên dự án; việc cá nhân chỉ giao việc con cho chính mình (BR04). Trong List, dòng có việc con hiện mũi tên và số việc con đã xong trên tổng; mở ra là các dòng thụt vào (vòng tròn hoàn thành, tên sửa được, hạn, người được giao ở dự án) và dòng "Add subtask". Mặc định thu gọn hay mở theo Options của view; mũi tên từng dòng chỉ đổi tạm, không lưu. |
@@ -144,7 +143,6 @@ Cột "Vai trò dự án" ghi vai trò tối thiểu khi use case tác động l
 | Tài khoản | UC01 | Đăng ký | Khách | | |
 | | UC02 | Đăng nhập, đăng xuất | Khách, Người dùng | | |
 | | UC03 | Cập nhật hồ sơ, múi giờ, giờ làm việc từng ngày | Người dùng | | US20 |
-| | UC36 | Làm hướng dẫn lần đầu ba bước | Người dùng | | US30 |
 | Việc | UC04 | Thêm việc hoặc mốc (nút Add task, dòng Add task trong nhóm) | Người dùng | Biên tập | US01, US03 |
 | | UC05 | Xem, sửa chi tiết việc: người phụ trách (giao việc), ngày bắt đầu, hạn, dự án, section, giá trị field, mô tả, chuyển thành mốc; sửa nhanh trong dòng | Người dùng | Biên tập | US03, US05, US06 |
 | | UC06 | Hoàn thành, mở lại việc | Người dùng | Biên tập | US06 |
@@ -214,7 +212,6 @@ Mô tả chi tiết ba use case thuộc luồng chính:
 | | **Tài khoản** | |
 | FR01 | Đăng ký, đăng nhập, đăng xuất, quên mật khẩu; băm mật khẩu; tài khoản bị khóa không đăng nhập được (BR31) | UC01–UC02 |
 | FR02 | Hồ sơ gồm múi giờ và giờ làm việc từng ngày: chọn ngày làm bằng nút Mon…Sun, mỗi ngày làm có giờ bắt đầu và kết thúc riêng (bước 15 phút, kết thúc sau bắt đầu; mặc định thứ Hai đến thứ Sáu 08:00–17:00), hiện số giờ từng ngày và tổng mỗi tuần | UC03 |
-| FR36 | Hướng dẫn lần đầu ba bước (giờ làm việc → dán link `.ics` → xếp việc đầu tiên) hiện ở lần đăng nhập đầu, mỗi bước có Skip, có Skip all, mở lại được từ menu tài khoản; ghi `users.onboarded_at` khi xong hoặc bỏ qua (BR40) | UC36 |
 | | **Việc** | |
 | FR03 | Thêm việc bằng nút Add task tách đôi (Task, Milestone) ở đầu My tasks và trang dự án, hoặc dòng Add task trong một nhóm; việc mới là `todo` và nhận section hoặc giá trị field của nhóm (BR01, BR09) | UC04 |
 | FR04 | Việc có tiêu đề, mô tả, trạng thái (BR02), ngày bắt đầu (BR06), hạn (ngày, giờ), người phụ trách, dự án, section, giá trị field (FR16), tệp và link (FR22). Ngày bắt đầu và hạn là một thuộc tính Due date, sửa bằng một bộ chọn (công tắc Start date, Include time, Clear) và hiện cùng một dạng ở dòng List và panel. Panel chi tiết mở bên phải, tự lưu; sửa nhanh tên, hạn, dự án, giá trị field ngay trong dòng; xóa mềm | UC05, UC09 |
@@ -293,7 +290,6 @@ Mô tả chi tiết ba use case thuộc luồng chính:
 | Mã | Quy tắc |
 | --- | --- |
 | | **Tài khoản** |
-| BR40 | Hướng dẫn lần đầu hiện khi `users.onboarded_at` rỗng. Bước đã có dữ liệu thì tự đánh dấu xong (đã lưu giờ làm việc, đã có nguồn lịch, đã có khối giờ); bước 3 khi chưa có việc nào thì cho gõ tên việc ngay trong bước, không tạo việc mẫu. Xong bước 3 hoặc bấm Skip all thì ghi `onboarded_at`; mở lại từ menu tài khoản không xóa giá trị này. |
 | | **Việc** |
 | BR01 | Việc mới từ `.ics`, email hoặc do người khác giao (BR03) ở trạng thái `inbox` cho đến khi người dùng phân loại. Việc người dùng tự thêm bằng nút Add task hoặc dòng Add task (My tasks hoặc dự án) là `todo` ngay và nằm đúng nhóm đó (BR09). |
 | BR02 | Trạng thái chỉ có ba giá trị `inbox`, `todo`, `done`. Việc rời `inbox` khi được gán dự án hoặc bấm Convert to task; cả hai đều đưa việc về `todo`. Việc tạo từ sự kiện bằng Convert to task trên Schedule bắt đầu ở `todo` (BR25). Hoàn thành bằng Mark complete (`todo` → `done`, ghi `completed_at`); bấm lại thì mở lại về `todo` và xóa `completed_at`. Việc không quay lại `inbox`. Quy tắc giống nhau cho việc cá nhân và việc dự án; tiến độ giữa chừng của việc dự án thể hiện bằng section (BR09), không phải trạng thái (Hình 2.5). |
@@ -388,7 +384,7 @@ Thuộc tính thêm của việc là field (bảng `fields`); giá trị lưu �
 
 | Bảng | Vai trò | Ghi chú | Nguồn |
 | --- | --- | --- | --- |
-| `users` | Tài khoản | `role` hệ thống, `is_locked`, múi giờ, `inbox_token` tạo địa chỉ nhận email, `calendar_token` tạo link xuất lịch; cài đặt thông báo chung: `remind_day_before`, `remind_hour_before`, `remind_at_due`, `remind_overdue` (boolean, mặc định bật), `daily_digest` (bật/tắt email buổi sáng "Your day"), `daily_digest_sent_on` (ngày đã gửi, chống gửi hai lần), `mention_digest` (bật/tắt email @mention và trả lời, mặc định bật), `inbox_digest_sent_at` (gom @mention và trả lời, tối đa 2 giờ một lần), `onboarded_at` (đã xong hướng dẫn lần đầu) | [V] múi giờ trong cài đặt; [A] Do not disturb |
+| `users` | Tài khoản | `role` hệ thống, `is_locked`, múi giờ, `inbox_token` tạo địa chỉ nhận email, `calendar_token` tạo link xuất lịch; cài đặt thông báo chung: `remind_day_before`, `remind_hour_before`, `remind_at_due`, `remind_overdue` (boolean, mặc định bật), `daily_digest` (bật/tắt email buổi sáng "Your day"), `daily_digest_sent_on` (ngày đã gửi, chống gửi hai lần), `mention_digest` (bật/tắt email @mention và trả lời, mặc định bật), `inbox_digest_sent_at` (gom @mention và trả lời, tối đa 2 giờ một lần) | [V] múi giờ trong cài đặt; [A] Do not disturb |
 | `working_hours` | Giờ làm việc từng ngày | Khóa chính `id`, duy nhất (`user_id`, `weekday` 0–6, 0 là Chủ nhật); `start_time`, `end_time` (CHECK `end_time` > `start_time`); ngày không có dòng là ngày nghỉ; tạo sẵn thứ Hai đến thứ Sáu 08:00–17:00 khi đăng ký | [SP] giờ làm việc; [A] ngày nghỉ |
 | `reminder_logs` | Email nhắc đã gửi | Khóa duy nhất (`task_id`, `user_id`, `stage`, `due_at`) chống gửi trùng; `stage` là `day_before`, `hour_before`, `at_due` hoặc `overdue`; `sent_at`. Dời hạn thì `due_at` khác nên các mốc được tính lại (BR28) | Thiết kế mới |
 | `projects` | Dự án | Không có cột chủ dự án (chủ nằm ở `project_members`); `archived_at` để lưu trữ; xóa mềm; không có cột mô tả (mô tả dự án viết trên một page) | [V], [A] |
@@ -469,7 +465,7 @@ Module chia theo đúng các nhóm use case ở mục 2.1.3.
 
 | Module | Use case | Chức năng | Bảng chính | Nguồn |
 | --- | --- | --- | --- | --- |
-| Tài khoản | UC01–UC03, UC36 | Đăng ký, đăng nhập, hồ sơ, giờ làm việc, hướng dẫn lần đầu | `users`, `working_hours` | Hướng dẫn đồ án |
+| Tài khoản | UC01–UC03 | Đăng ký, đăng nhập, hồ sơ, giờ làm việc | `users`, `working_hours` | Hướng dẫn đồ án |
 | Việc và Inbox | UC04–UC10 | Thêm, sửa, hoàn thành, xóa việc; việc con, mốc, phụ thuộc; Inbox và phân loại (kể cả việc được giao) | `tasks`, `task_dependencies` | [V], [SP], [A] |
 | Tổ chức việc | UC11–UC14, UC37 | My tasks, trang dự án dạng view (List, Board, Calendar, Timeline), tìm, lọc, nhóm; tab view và Options; section; field; Export CSV | `views`, `fields`, `tasks.field_values` | [A], [V] |
 | Dự án | UC15–UC19, UC38–UC39 | Dự án (kể cả mẫu dự án, mẫu thuộc tính tự lưu), thành viên, lời mời, vai trò, lưu trữ, dấu sao; bình luận trong việc, Messages; Import CSV | `projects`, `project_members`, `project_invitations`, `comments`, `messages`, `project_templates`, `field_templates` | [V], [A] |
@@ -533,7 +529,6 @@ Ba luồng phụ đáng chú ý:
 | GET | `/register`, `/login` | Form đăng ký, đăng nhập | Khách |
 | POST | `/register`, `/login`, `/logout` | Xử lý xác thực | Khách / Người dùng |
 | GET, PATCH | `/profile` | Hồ sơ, múi giờ, giờ làm việc từng ngày (`working_hours`) | Người dùng |
-| GET, POST | `/onboarding` | Hướng dẫn lần đầu ba bước (giờ làm việc, link `.ics`, xếp việc đầu tiên); `POST` lưu từng bước, Skip all ghi `onboarded_at` (UC36) | Người dùng |
 | GET | `/inbox?source=&sort=` | Danh sách việc chờ phân loại (lọc theo nguồn, sắp xếp) | Người dùng |
 | POST | `/inbox/bulk` | Chuyển thành việc (My tasks hoặc một dự án) hoặc xóa nhiều mục Inbox trong một lô, một Undo; bỏ qua việc Pending | Người dùng |
 | GET | `/search?q=` | Tìm việc và dự án theo tiêu đề (2–100 ký tự, tối đa 8 mục mỗi nhóm), chỉ những gì người dùng được xem | Người dùng |
@@ -607,7 +602,7 @@ Chuẩn lỗi: 401/403 cho quyền, 404 không có, 419 hết hạn CSRF, 422 d�
 | Màn hình | Mục đích |
 | --- | --- |
 | Đăng nhập, Đăng ký | Vào hệ thống |
-| Thanh bên (mọi màn hình) | Inbox (kèm số việc), My tasks, Schedule, Projects, Trash; mục Starred liệt kê dự án đã gắn sao (thu gập được, nhớ trạng thái; chưa có thì gợi ý vào Projects); Admin (Users, Audit log) với quản trị viên. Cuối thanh là avatar, tên, email: bấm mở menu Profile, Settings, Getting started, Log out. Nút ở đầu thanh thu gọn thanh thành cột icon (rê chuột hiện tên, Inbox giữ số đếm ở góc icon, dự án gắn sao còn chấm màu); trình duyệt nhớ trạng thái |
+| Thanh bên (mọi màn hình) | Inbox (kèm số việc), My tasks, Schedule, Projects, Trash; mục Starred liệt kê dự án đã gắn sao (thu gập được, nhớ trạng thái; chưa có thì gợi ý vào Projects); Admin (Users, Audit log) với quản trị viên. Cuối thanh là avatar, tên, email: bấm mở menu Profile, Settings, Log out. Nút ở đầu thanh thu gọn thanh thành cột icon (rê chuột hiện tên, Inbox giữ số đếm ở góc icon, dự án gắn sao còn chấm màu); trình duyệt nhớ trạng thái |
 | Thanh trên (mọi màn hình) | Tìm kiếm; nút Lịch mở ngăn bên phải, mỗi nguồn `.ics` một tab liệt kê sự kiện sắp tới, có công tắc "Send new events to my Inbox" và nút đồng bộ; thanh việc đang làm (FR27). Không có nút Add task |
 | Inbox | Phân loại việc mới: Filter theo nguồn, Sort, Convert to task, xóa |
 | My tasks (tab List, Board, Calendar, Dashboard, Documents, Page ghim, thêm bằng "+") | Xem việc của tôi, tự thêm section; Filter, Sort, Group, Options; cột Planned, cột field cá nhân; việc con mở ngay trong List; sửa nhanh trong dòng; nút Add task tách đôi, dòng Add task trong nhóm, Add section |
@@ -627,7 +622,6 @@ Chuẩn lỗi: 401/403 cho quyền, 404 không có, 419 hết hạn CSRF, 422 d�
 | Dashboard (tab) | Thẻ số, biểu đồ, bảng Contribution (dự án: giao, xong, Story points, cập nhật, bình luận; Activity of X, Export CSV, Export evidence), mốc có nguy cơ trễ; bấm một số mở danh sách việc trong tab, có nút quay lại |
 | Messages (tab của dự án) | Ô "Send message to members" mở form Subject và nội dung; các message dạng thẻ (ai đọc được, tiêu đề, người bắt đầu, nội dung, trả lời, ô trả lời có @mention) |
 | Trash (mục thanh bên) | Mục mình đã xóa ở mọi nơi: tên, Where, ngày xóa, số ngày còn lại; tìm, lọc theo nơi; Restore; bấm mở panel chỉ đọc |
-| Getting started (hộp hướng dẫn lần đầu) | Ba bước có thanh tiến độ: ngày và giờ làm việc, dán link `.ics`, Put in first free slot; Skip từng bước, Skip all; mở lại từ menu tài khoản |
 | Bản minh chứng đóng góp (trang in, từ Export evidence) | Bảng Contribution của dự án trên nền giấy trắng, ngày xuất, người xuất; in hoặc lưu PDF bằng trình duyệt |
 | Trang nhận lời mời | Dự án, người mời, vai trò; Join project (chưa có tài khoản thì đăng ký); link hết hạn, bị thu hồi, đã là thành viên |
 | Cài đặt (mở từ menu avatar, năm tab như Global Settings của SP) | Hồ sơ và giờ làm việc; Nguồn lịch; Địa chỉ nhận email; Link xuất lịch; Notifications (bốn mốc nhắc, email buổi sáng, email @mention, gửi email thử) |
@@ -681,7 +675,7 @@ Quyết định thiết kế và nguồn (quyết định về chức năng và 
 - **Starred trên thanh bên, gắn sao ở trang Projects** [A]: thanh bên chỉ liệt kê dự án đã gắn sao. Như Asana, sao ẩn cho tới khi rê chuột vào dòng, luôn hiện khi đã gắn; dự án đã lưu trữ không có sao. Bỏ bộ lọc Members, Portfolios và sắp xếp Last modified của Asana vì chưa có dữ liệu tương ứng.
 - **Bộ chọn ngày kèm giờ dùng chung** [A]: panel, việc con và ô Due của dòng dùng một bộ chọn kiểu Notion: Due date của việc có hai ô Start | Due, công tắc Start date, Include time, nút Clear; việc con và field ngày chỉ một ngày, có Include time. Không có ô ước tính, mức ưu tiên hay mức nhắc cho từng việc.
 - **Giờ làm việc thay cho Do not disturb** [A]: giờ làm việc đặt riêng từng ngày, ngày làm chọn bằng nút Mon…Sun như hộp Do not disturb của Asana (`asana/64-do-not-disturb.png`); người dùng chỉ phải đặt một chỗ cho cả Schedule lẫn thông báo. Không có tạm dừng thông báo: mỗi loại email tắt được riêng ở tab Notifications.
-- **Menu tài khoản ở avatar, thanh bên thu gọn được** [A]: avatar mở menu Profile, Settings, Getting started, Log out (`asana/65-account-menu.png`). Bỏ danh sách workspace và New workspace (không có workspace), Admin console (Admin đã ở thanh bên), Invite (mời trong Share của dự án), Set out of office (email chỉ gửi trong giờ làm việc và tắt được từng loại), Add another account (mỗi người một tài khoản). Thanh bên thu gọn thành cột icon chứ không ẩn hẳn như Asana để vẫn chuyển màn hình bằng một lần bấm.
+- **Menu tài khoản ở avatar, thanh bên thu gọn được** [A]: avatar mở menu Profile, Settings, Log out (`asana/65-account-menu.png`). Bỏ danh sách workspace và New workspace (không có workspace), Admin console (Admin đã ở thanh bên), Invite (mời trong Share của dự án), Set out of office (email chỉ gửi trong giờ làm việc và tắt được từng loại), Add another account (mỗi người một tài khoản). Thanh bên thu gọn thành cột icon chứ không ẩn hẳn như Asana để vẫn chuyển màn hình bằng một lần bấm.
 - **Phong cách: nền tối mặc định, gọn, chữ rõ.** Nền xám than nhiều tầng (không đen tuyền) cho người ngồi lâu trước màn hình; một màu nhấn xanh cho thao tác chính và mục đang chọn; mỗi nguồn lịch hoặc dự án có một màu riêng cùng mã ba chữ (như WDG, TT) để nhận ra ngay một khối thuộc nguồn nào; khối bận từ `.ics` có nền gạch chéo, khối làm việc là nền đặc. Tương phản kiểm tra bằng số (chữ thường đạt 4,5:1 trở lên). Font Atkinson Hyperlegible Next, tự lưu trong dự án, chọn vì dễ đọc. Token màu, bo góc và font đặt tập trung trong `@theme` và biến CSS ở `resources/css/app.css`; chủ đề sáng làm sau bằng cách đổi bộ biến theo `data-theme`. Chữ giao diện bằng tiếng Anh; mockup làm cho desktop trước, mobile theo 2.6.3.
 
 ### 2.6.3. Responsive, trạng thái loading/lỗi/rỗng và accessibility

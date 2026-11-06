@@ -1,6 +1,7 @@
 # Rà soát thiết kế cơ sở dữ liệu
+> **Đã lưu trữ 2026-11-06** — không còn dùng; giữ để tra lại. Nội dung đã vào `docs/decision.md` và `notes/thong-tin-co-so-du-lieu.md`.
 
-Cập nhật: 2026-10-27 · Trạng thái: **đã duyệt hết 2026-10-27** · Nguồn: `docs/reports/assets/chapter_02/erd.mmd`, mục 2.2 chương 2, `docs/decision.md`.
+Cập nhật: 2026-10-27 · Trạng thái: **đã duyệt hết 2026-10-27** · Nguồn: `docs/reports/assets/chapter_02/erd.dbml` (trước đây `erd.mmd`, đã bỏ), mục 2.2 chương 2, `docs/decision.md`.
 
 ## 1. Kết luận ngắn
 

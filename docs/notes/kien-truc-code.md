@@ -1,6 +1,6 @@
 # Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
 
-Cập nhật: 2026-11-05 · Commit cuối: xem `git log -1` · Test: `php artisan test` (271 đạt lúc viết, gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node; `DocumentTest` cần extension GD)
+Cập nhật: 2026-11-05 · Commit cuối: xem `git log -1` · Test: `php artisan test` (số test hiện tại xem `docs/progress.md`; gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node; `DocumentTest` cần extension GD)
 
 ## 1. Cách trang thật dùng lại mockup
 

@@ -136,14 +136,6 @@ else
     SVC -->> UI: Chuyển tới trang dự án
     deactivate SVC
 
-    group opt Người dùng mới (onboarded_at rỗng)
-        autonumber stop
-        ND -[hidden]-> DB_L
-        autonumber resume "<b>##."
-        activate UI
-        UI -> UI: Chạy hướng dẫn lần đầu (UC36)
-        deactivate UI
-    end
 end
 
 @enduml

@@ -299,7 +299,7 @@ Ví dụ: người dùng kéo một việc từ cột Waiting thả vào khung g
 
 Quá trình phát triển hệ thống được tổ chức thành các giai đoạn chặt chẽ:
 
-1. **Giai đoạn 1 & 2 (Khảo sát, Phân tích và Thiết kế):** Hoàn thành khảo sát 5 sản phẩm tương tự, xây dựng bộ đặc tả 44 Use Case, 42 Quy tắc nghiệp vụ (BR), thiết kế CSDL 19 bảng (`erd.dbml`) và vẽ sơ đồ trình tự cho các use case phức tạp.
+1. **Giai đoạn 1 & 2 (Khảo sát, Phân tích và Thiết kế):** Hoàn thành khảo sát 5 sản phẩm tương tự, xây dựng bộ đặc tả 43 Use Case, 41 Quy tắc nghiệp vụ (BR), thiết kế CSDL 19 bảng (`erd.dbml`) và vẽ sơ đồ trình tự cho các use case phức tạp.
 2. **Giai đoạn 3 (Thiết kế Mockup và Kiểm thử người dùng):** Xây dựng hoàn chỉnh bản mockup 19 màn hình chạy được với dữ liệu mẫu (`MockData`), thông qua hai lượt rà soát thiết kế độc lập (`kairo-design-reviewer`) với 37 lỗi được khắc phục triệt để.
 3. **Giai đoạn 4 (Hiện thực hóa mã nguồn Backend & Đồng bộ):**
    - Triển khai theo từng module khép kín: Tầng dữ liệu → Audit Trail → Tài khoản → Việc & Inbox → My tasks & Field → Dự án & Thành viên → Bình luận & Messages → Lịch & Schedule → Tài liệu & Page → Dashboard & Đóng góp.

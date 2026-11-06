@@ -1,6 +1,6 @@
 # Đặc tả use case
 
-Cập nhật: 2026-10-29 · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
+Cập nhật: 2026-11-05 · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
 
 Nguồn: chương 2 (`docs/reports/08_chuong_2_yeu_cau_thiet_ke.md`) gồm Bảng 2.3 (quyền), 2.4 (US), 2.5 (UC), 2.7 (FR), 2.9 (BR), 2.16 (route), 2.17 (màn hình). Khi đặc tả và chương 2 lệch nhau, **chương 2 đúng**; sửa đặc tả cho khớp.
 
@@ -588,7 +588,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Mô tả:** Dán link lịch (ví dụ lịch Moodle) để thấy giờ học, hạn nộp bài trên lịch của mình.
 - **Tiền điều kiện:** Đã đăng nhập; có link `.ics`.
 - **Luồng chính:**
-  1. Người dùng mở Settings → Nguồn lịch (hoặc bước 2 của hướng dẫn lần đầu), dán link, đặt tên, chọn màu; công tắc "Gửi vào Inbox" mặc định bật.
+  1. Người dùng mở Settings → Nguồn lịch, dán link, đặt tên, chọn màu; công tắc "Gửi vào Inbox" mặc định bật.
   2. Hệ thống kiểm tra link chỉ `http`, `https` và tải thử lần đầu như UC26.
   3. Tải được: hệ thống lưu nguồn với link đã mã hóa (NFR05), lưu sự kiện, hiện thông báo thành công.
 - **Luồng thay thế:**
@@ -913,7 +913,6 @@ Một UC "nhiều nhánh" nhưng các nhánh chỉ là lỗi dữ liệu chung (
 | UC01 | Đăng ký | Không | Một form; tạo dữ liệu mặc định là các bước tuần tự, không rẽ nhánh nghiệp vụ |
 | UC02 | Đăng nhập, đăng xuất | Sequence | Thứ tự kiểm tra bảo mật: băm mật khẩu, khóa tài khoản, giới hạn số lần thử, tạo lại session |
 | UC03 | Hồ sơ, giờ làm việc | Không | Form sửa, kiểm tra theo trường |
-| UC36 | Hướng dẫn lần đầu | Activity | Ba bước, mỗi bước có Skip, tự đánh dấu xong, nhánh người vào từ link mời |
 | UC04 | Thêm việc hoặc mốc | Không | Tạo một bản ghi; các biến thể (mốc, ngày, nhóm) chỉ đổi giá trị mặc định |
 | UC05 | Xem, sửa chi tiết việc | Activity | Đổi người phụ trách sinh Pending và xóa khối giờ; đổi dự án kéo theo chuỗi BR05; dời hạn bỏ ngày bắt đầu |
 | UC06 | Hoàn thành, mở lại | Activity | BR22 rẽ theo từng khối (chưa bắt đầu, đang chạy, đã qua), hủy nhắc; là bước cuối của luồng chính |

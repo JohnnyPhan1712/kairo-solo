@@ -1,4 +1,5 @@
 # Rà soát sản phẩm — nhìn Kairo như một sản phẩm có người dùng thật
+> **Đã lưu trữ 2026-11-06** — không còn dùng; giữ để tra lại. Nội dung đã chốt vào `docs/decision.md` (giai đoạn 2 đã xong).
 
 Cập nhật: 2026-10-27 (bản 3) · Trạng thái: **đã chốt 2026-10-27** · Nguồn đã đọc: `PRODUCT.md`, `README.md`, chương 1–2, đề bài (`project_requrement.md`) của bản nhóm.
 

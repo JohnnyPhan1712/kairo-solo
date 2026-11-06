@@ -86,17 +86,15 @@ Hai điểm khác biệt:
 
 | Hạng mục | Trạng thái |
 | --- | --- |
-| Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trong `docs/reports/` (mục 15) |
-| UI mockup (Blade tĩnh, dữ liệu giả lập) tại `/mockup` | Có |
-| Đăng ký / đăng nhập / hồ sơ (Breeze) | Có (khung mặc định), chạy với MySQL |
-| Migration + seed cho nghiệp vụ (task, project, time block, calendar source…) | Có: 19 bảng theo ERD (khóa ngoại, CHECK, cột sinh `owner_flag`), model + quan hệ, seeder demo |
-| Audit trail (hoàn tác, Lịch sử, Thùng rác, Đóng góp) | _TODO_ — đang thiết kế |
-| Luồng nghiệp vụ chính chạy với CSDL | _TODO_ |
-| Phân quyền theo vai trò ở server | _TODO_ |
-| Tìm kiếm / lọc / phân trang | _TODO_ |
-| Dashboard / báo cáo | _TODO (đã có mockup)_ |
-| Đồng bộ `.ics`, nhận email | _TODO_ |
-| Triển khai online | _TODO_ |
+| Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trong `docs/reports/` (mục 15); báo cáo Word đang đồng bộ theo `.md` |
+| UI mockup (Blade tĩnh, dữ liệu giả lập) tại `/mockup` | Có (19 màn, giữ làm bản tham khảo) |
+| Giai đoạn 4 (code) | Xong và đã rà soát cuối: tài khoản, Inbox, My tasks, dự án (List/Board/Timeline/Calendar), section/field, thành viên + lời mời, bình luận, Messages, Activity, Trash, nguồn lịch `.ics`, Schedule, xuất lịch, Tài liệu/Page, Dashboard + Đóng góp, Quản trị, Email-to-Task, Thông báo, Import/Export CSV + Undo import, mẫu dự án/thuộc tính tự lưu |
+| CSDL | 21 bảng theo ERD cùng các bảng thêm sau (mẫu dự án, mẫu thuộc tính…), khóa ngoại, CHECK, cột sinh `owner_flag`; seeder demo |
+| Audit trail, phân quyền ở server, tìm kiếm | Có (trait `Auditable`, `AuditService`, Policy theo module, `GET /search`) |
+| Kiểm thử tự động | 271 test đạt (1800 assertion), gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node; `DocumentTest` cần extension GD |
+| Triển khai online | _TODO_ — giai đoạn 5: hosting, tên miền, HTTPS, `.env` thật (SMTP, Mailgun, `SESSION_DRIVER=database`), cron `schedule:run` |
+| Trang lỗi riêng 403/404/419/500 | _TODO_ (chưa có `resources/views/errors/`; mockup `errors` đã duyệt) |
+| Còn tồn đọng nhỏ (N+1, múi giờ hiển thị theo Profile…) | Xem `docs/progress.md` |
 
 ## 5. Yêu cầu môi trường
 
@@ -132,7 +130,7 @@ php artisan db:seed
 composer run dev
 ```
 
-Mở http://127.0.0.1:8001 — trang gốc chuyển tới `/mockup` (danh sách các màn hình mockup). Cổng 8001/5174 và cookie riêng để chạy song song được với bản của nhóm (8000/5173).
+Mở http://127.0.0.1:8001 — trang gốc chuyển tới `/schedule` (khách chưa đăng nhập bị chuyển sang trang đăng nhập); các màn hình mockup ở `/mockup`. Cổng 8001/5174 và cookie riêng để chạy song song được với bản của nhóm (8000/5173).
 
 ## 7. Cấu hình môi trường
 
@@ -230,7 +228,6 @@ Mỗi file chỉ có một người phụ trách, ghi ở đầu file. Chỉ s�
 | `calendars` | UC25–27 | Khang | `CalendarSourceController`, `CalendarEventController`; `IcsSyncService`; `CalendarSourcePolicy`; `Jobs/SyncCalendarSource`, lệnh `calendars:sync` |
 | `email` | UC28–30 | Phát | `InboundEmailController`, `InboxAddressController`, `CalendarExportController`; `EmailToTaskService`, `IcsExportService` |
 | `notifications` | UC31–33 | Thế Anh | `NotificationSettingsController`, `DashboardController`; `ReminderService`, `MorningEmailService`, `MentionEmailService`, `DashboardService`; lệnh `notifications:send` |
-| `onboarding` | UC36 | Phát | `OnboardingController`; `OnboardingService` |
 | `csv` | UC37–38 | Quân | `TaskExportController`, `TaskImportController`; `CsvExportService`, `CsvImportService` |
 | `invitations` | UC39 | Chiến | `InvitationController`, `InviteLinkController`; `InvitationService` |
 | `history` | UC40–44 | Chiến | `AuditController` (Undo, History, Activity, Trash), `ContributionController`; trait `Models/Concerns/Auditable`, `AuditService`, `ContributionService`; lệnh `trash:purge` |
@@ -273,7 +270,7 @@ GET /inbox
 
 Quy tắc nghiệp vụ: việc chỉ có `inbox`, `todo`, `done`; tiến độ trong dự án thể hiện bằng section. Việc được giao vẫn hiện trên bảng dự án với nhãn "Chờ nhận" tới khi người nhận xác nhận trong Inbox. Sự kiện `.ics` chỉ đọc, mỗi sự kiện chuyển thành tối đa một việc.
 
-Cách kiểm tra quyền ở server (Policy / Gate / Middleware): _TODO_
+Cách kiểm tra quyền ở server: Policy theo module trong `app/Policies/` (Task, Project, Field, Comment, Message, Page, Attachment, TimeBlock, CalendarSource), middleware chặn tài khoản bị khóa và chỉ cho quản trị viên; test ở `tests/Feature/RouteAccessTest.php`.
 
 ## 12. Kiểm thử
 
@@ -286,8 +283,8 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 | Hạng mục | Trạng thái / Minh chứng |
 | --- | --- |
 | Test Breeze có sẵn (đăng ký, đăng nhập, hồ sơ) | Có — `tests/Feature/` |
-| Test case luồng nghiệp vụ chính (hợp lệ / không hợp lệ / biên) | _TODO_ |
-| Kiểm thử phân quyền | _TODO_ |
+| Test case luồng nghiệp vụ chính (hợp lệ / không hợp lệ / biên) | Có — `tests/Feature/<Module>/` (271 test đạt) |
+| Kiểm thử phân quyền | Có — `tests/Feature/RouteAccessTest.php`, test Policy trong từng module |
 | Kiểm thử responsive | _TODO_ |
 | Format code (`./vendor/bin/pint`) | _TODO_ |
 | Nhật ký lỗi đã xử lý | _TODO — link issue_ |
@@ -302,9 +299,9 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 | SQL Injection | Eloquent / Query Builder (parameter binding) |
 | XSS | Blade `{{ }}` escape mặc định |
 | Kiểm tra đầu vào | Form Request phía server |
-| Phân quyền server | _TODO_ |
-| Xử lý lỗi an toàn | `APP_DEBUG=false` khi triển khai; trang lỗi riêng: _TODO_ |
-| Audit log | _TODO_ — bảng `audit_logs` chỉ thêm, ghi qua sự kiện model (trait `Auditable`) |
+| Phân quyền server | Policy / middleware theo module (mục 11) |
+| Xử lý lỗi an toàn | `APP_DEBUG=false` khi triển khai; trang lỗi riêng 403/404/419/500: _TODO_ |
+| Audit log | Bảng `audit_logs` chỉ thêm, ghi qua sự kiện model (trait `Auditable`) và `AuditService::batch()` |
 | Secret | `.env` nằm trong `.gitignore`; link `.ics` được coi là secret |
 
 ## 14. Quy trình Git
@@ -324,7 +321,8 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 | `docs/reports/` | Báo cáo: file Word (bản làm việc thật) và mỗi phần một file `.md` có tiền tố số |
 | [docs/decision.md](docs/decision.md) | Quyết định đã chốt, được ưu tiên khi tài liệu mâu thuẫn |
 | [docs/progress.md](docs/progress.md) | Việc đang làm, tồn đọng |
-| `docs/notes/` | Kế hoạch, rà soát sản phẩm, rà soát CSDL |
+| [docs/notes/](docs/notes/_index.md) | Ghi chú theo chủ đề: `ke-hoach-tong-the.md` (kế hoạch), `yeu-cau-cai-tien.md` (yêu cầu cải tiến từ dùng thử), `dac-ta-use-case.md`, `kien-truc-code.md` (cách code), `thong-tin-co-so-du-lieu.md` |
+| `docs/archived/` | Lưu trữ, không dùng nữa (rà soát sản phẩm, rà soát CSDL, danh sách màn mockup, so sánh Asana, bản kế hoạch/tiến độ cũ…) |
 | [PRODUCT.md](PRODUCT.md) | Định hướng sản phẩm / UI |
 
 ## 16. AI Development Log
