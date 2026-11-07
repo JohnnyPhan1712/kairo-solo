@@ -52,8 +52,8 @@ export default function initPlanner(root, sync = null) {
     const listEl = root.querySelector('[data-waiting]');
     const queueEl = root.querySelector('[data-queue]');
     const plannedEl = root.querySelector('[data-scheduled]');
-    const now = new Date(cfg.now);
     const tasks = () => window.Alpine.store('tasks');
+    const now = () => tasks().now; // ticks every minute (tasks.js); refresh() reads it, so its effect re-runs
     const toast = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));
     const set = (sel, fn) => root.querySelectorAll(sel).forEach(fn);
     let guard = false;
@@ -143,7 +143,7 @@ export default function initPlanner(root, sync = null) {
         plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
         initialView: VIEWS[cfg.view] || 'timeGridDay',
         initialDate: cfg.date,
-        now: cfg.now,
+        now: () => tasks().now, // the now line follows the store's clock
         nowIndicator: true,
         nowIndicatorContent: (arg) => (arg.isAxis ? { html: `<span class="now-flag">NOW ${hhmm(arg.date)}</span>` } : true),
         headerToolbar: false,
@@ -232,7 +232,7 @@ export default function initPlanner(root, sync = null) {
             setTimeout(refresh, 0);
         },
         eventAdd: (info) => {
-            sync?.add(info.event);
+            if (!quiet) sync?.add(info.event); // quiet: a block put back by Undo already exists on the server
             refresh();
         },
         // refresh() flags blocks with setExtendedProp, which fires this too: only a new start or end is saved
@@ -245,7 +245,11 @@ export default function initPlanner(root, sync = null) {
         },
         // A block without an id never reached the server (a drop that became a due date, or one it refused)
         eventRemove: (info) => {
-            if (sync && !quiet && info.event.extendedProps.kind === 'block' && info.event.id) sync.remove(info.event);
+            if (sync && !quiet && info.event.extendedProps.kind === 'block' && info.event.id) {
+                // Undo (US34) recreates the same row, so the block comes back with its id
+                const back = info.event.toPlainObject({ collapseExtendedProps: true });
+                sync.remove(info.event, () => ((quiet = true), cal.addEvent(back), (quiet = false)));
+            }
             refresh();
         },
         datesSet: (info) => {
@@ -320,7 +324,7 @@ export default function initPlanner(root, sync = null) {
         const missedBlock = new Map();
         byTask.forEach((list, id) => {
             const t = tasks().get(id);
-            if (t && t.status !== 'done') missedBlock.set(id, planOf(list, now).missed);
+            if (t && t.status !== 'done') missedBlock.set(id, planOf(list, now()).missed);
         });
 
         let overlaps = 0;
@@ -424,7 +428,7 @@ export default function initPlanner(root, sync = null) {
         const plan = new Map();
         rows.forEach((row) => {
             const t = s.get(Number(row.dataset.task));
-            const p = planOf(byTask.get(Number(row.dataset.task)) || [], now);
+            const p = planOf(byTask.get(Number(row.dataset.task)) || [], now());
             plan.set(row, p);
             row.hidden = !t || t.status === 'done' || !keep(t);
             row.dataset.missed = p.missed ? '1' : '';
@@ -481,7 +485,7 @@ export default function initPlanner(root, sync = null) {
     // First free slot from now (or from the day shown in Day view); says so when there is none.
     function nextSlot(dur, title) {
         const shown = cal.view.type === 'timeGridDay' ? new Date(cal.getDate()).setHours(0, 0, 0, 0) : 0;
-        const start = firstFree(dur, Math.max(+now, shown));
+        const start = firstFree(dur, Math.max(+now(), shown));
         if (!start) toast(`No free slot in the next two weeks for “${title}”`);
         return start;
     }
@@ -534,7 +538,7 @@ export default function initPlanner(root, sync = null) {
             if (at) toast(`Rescheduled “${t.title}” to ${tasks().fmtWhen(at)}`);
         } else if (act === 'remove') {
             cal.getEvents().find((e) => e.extendedProps.taskId === id && e.extendedProps.missed)?.remove();
-            toast(`Block removed. “${t.title}” is back in Waiting`);
+            if (!sync) toast(`Block removed. “${t.title}” is back in Waiting`); // the real app shows the Undo toast instead
         }
     });
 
@@ -551,12 +555,12 @@ export default function initPlanner(root, sync = null) {
     // rest of the hours back. Blocks that already ended stay (nothing records when the work really finished). Every
     // plan state is re-checked whenever a task changes, because Alpine tracks what refresh() reads from the store.
     window.Alpine.effect(() => {
-        const cut = new Date(Math.ceil(+now / 900000) * 900000);
+        const cut = new Date(Math.ceil(+now() / 900000) * 900000);
         quiet = true; // the server does the same when the task is completed (TaskService, BR22)
         cal.getEvents().forEach((e) => {
             const t = e.extendedProps.kind === 'block' && tasks().get(e.extendedProps.taskId);
             if (!t || t.status !== 'done') return;
-            if (e.start >= now) e.remove();
+            if (e.start >= now()) e.remove();
             else if (e.end > cut) e.setEnd(cut);
         });
         quiet = false;

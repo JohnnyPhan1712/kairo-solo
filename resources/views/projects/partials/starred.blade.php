@@ -4,7 +4,9 @@
     $starredProjects = auth()->user()?->projects()->wherePivot('starred', true)->whereNull('archived_at')->orderBy('name')->get()
         ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'route' => (int) ($p->color ?: $p->id % 6 + 1)])->values() ?? collect();
 @endphp
-<div x-data="{ open: true, list: @js($starredProjects) }"
+{{-- US14: nhớ thu gập qua localStorage (cùng khóa với mockup); trình duyệt chặn lưu thì mặc định mở --}}
+<div x-data="{ open: (() => { try { return localStorage.getItem('kairo.starredOpen') !== '0' } catch { return true } })(), list: @js($starredProjects) }"
+     x-init="$watch('open', (v) => { try { localStorage.setItem('kairo.starredOpen', v ? '1' : '0') } catch {} })"
      @star-changed.window="list = list.filter((p) => p.id !== $event.detail.id); $event.detail.starred && list.push($event.detail); list.sort((a, b) => a.name.localeCompare(b.name))">
     <button type="button" class="mini-hide flex w-full items-center gap-1 px-2.5 pb-1.5 text-[11px] font-bold tracking-wider uppercase text-fg-3 hover:text-fg-2" @click="open = !open" :aria-expanded="open">
         <x-icon name="chevron-down" :size="13" x-bind:class="open ? '' : '-rotate-90'" />Starred

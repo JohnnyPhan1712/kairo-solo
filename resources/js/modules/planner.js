@@ -22,8 +22,14 @@ const sync = {
             fail(err);
         });
     },
-    remove(e) {
-        api('DELETE', `/time-blocks/${e.id}`).catch(fail);
+    // UC24, US34: xóa hẳn nhưng Undo được trong lúc toast còn hiện; restore() đặt khối lại lên lưới
+    remove(e, restore) {
+        api('DELETE', `/time-blocks/${e.id}`).then(({ batch_id }) => window.dispatchEvent(new CustomEvent('app-toast', {
+            detail: { text: `Block removed: “${e.title}”`, undo: async () => { await api('POST', `/undo/${batch_id}`); restore(); }, done: 'Restored' },
+        })), (err) => {
+            restore();
+            fail(err);
+        });
     },
     // UC27 từ khối bận: trả id việc để mở panel ("Added to My tasks. Open it")
     async convert(busy) {

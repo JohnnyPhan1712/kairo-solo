@@ -689,6 +689,11 @@ export default function register(Alpine) {
         },
     });
 
+    // The clock moves with the page: a page left open still finds free slots from the real now and turns ended blocks
+    // into "missed" (BR17, BR21). The server's now plus the time spent on the page, so the mock clock moves too.
+    const skew = +Alpine.store('tasks').now - Date.now();
+    setInterval(() => (Alpine.store('tasks').now = new Date(Date.now() + skew)), 60000);
+
     // Custom order (BR42): pos is the order in the project (shared), myPos the order in the assignee's My tasks (own).
     // The mock starts both from the order of the data.
     Alpine.store('tasks').items.forEach((t, i) => {

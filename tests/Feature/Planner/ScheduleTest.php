@@ -92,7 +92,7 @@ class ScheduleTest extends TestCase
         $this->block($essay, $start->toIso8601String(), $start->copy()->addHour()->toIso8601String())->assertCreated()->assertJsonPath('warnings.0', 'overlap');
 
         $this->block($essay, $start->toIso8601String(), $start->toIso8601String())->assertJsonValidationErrors('end'); // BR17
-        foreach ([['is_milestone' => true], ['status' => Task::DONE], ['status' => Task::INBOX]] as $attrs) {
+        foreach ([['is_milestone' => true], ['status' => Task::DONE], ['status' => Task::INBOX], ['assignee_id' => null]] as $attrs) { // BR17: chỉ việc mình phụ trách
             $this->block($this->task($attrs), $start->toIso8601String(), $start->copy()->addHour()->toIso8601String())->assertJsonValidationErrors('task_id');
         }
         $theirs = Task::create(['creator_id' => ($other = User::factory()->create())->id, 'assignee_id' => $other->id, 'title' => 'X', 'status' => Task::TODO]);

@@ -124,6 +124,10 @@ class PlannerService
                 ? '“'.$task->title.'” is a milestone: a date to reach, it needs no time.'
                 : 'Only open tasks in My tasks can get a time block.']);
         }
+        // BR17: khối giờ thuộc người phụ trách việc (Biên tập sửa được việc người khác nhưng không xếp giờ thay họ)
+        if ((int) $task->assignee_id !== $user->id) {
+            throw ValidationException::withMessages(['task_id' => 'Only tasks assigned to you can get a time block.']);
+        }
         $this->checkTimes($start, $end);
 
         return $task->timeBlocks()->create(['user_id' => $user->id, 'start_at' => $start, 'end_at' => $end]);
