@@ -1,8 +1,10 @@
 // Shared task state and the components that edit it. The "tasks" store is filled from MockData::clientState()
 // (window.taskState, written by the shell), so the detail panel, My tasks and the project views all read
 // the same tasks and an edit made in one place shows up in the others.
+import { buildDays, clock, fmtMins, parseMins } from './planner-days.js';
+
 const pad = (n) => String(n).padStart(2, '0');
-export const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const iso =(d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const stamp = (d) => `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const flip = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -405,11 +407,12 @@ export default function register(Alpine) {
             ]);
         },
         histLabel(key) {
-            return { title: 'Title', description: 'Description', start: 'Start date', due: 'Due date', assignee: 'Assignee', project: 'Project', milestone: 'Milestone' }[key] || (this.field(key) || {}).name || 'A field';
+            return { title: 'Title', description: 'Description', start: 'Start date', due: 'Due date', assignee: 'Assignee', project: 'Project', milestone: 'Milestone', estimate: 'Estimate' }[key] || (this.field(key) || {}).name || 'A field';
         },
         histValue(key, v) {
-            if (v === '' || v == null || (Array.isArray(v) && !v.length)) return { start: 'No start date', due: 'No due date', assignee: 'Unassigned' }[key] || 'Empty';
+            if (v === '' || v == null || (Array.isArray(v) && !v.length)) return { start: 'No start date', due: 'No due date', assignee: 'Unassigned', estimate: 'No estimate' }[key] || 'Empty';
             if (key === 'start' || key === 'due') return this.fmtDue(v);
+            if (key === 'estimate') return fmtMins(+v);
             if (key === 'project') return this.pname(v);
             if (key === 'milestone') return v ? 'Milestone' : 'Task';
             const f = this.field(key);
@@ -603,7 +606,7 @@ export default function register(Alpine) {
         },
         create(over) {
             const at = stamp(this.now);
-            const t = { id: ++this.seq, title: '', project: '', status: 'todo', start: '', due: '', assignee: this.me, milestone: false, blockedBy: [], subtasks: [], description: '', files: [], comments: [], createdBy: this.me, createdAt: at, updatedAt: at, completedAt: '', ...over, values: { ...over.values } };
+            const t = { id: ++this.seq, title: '', project: '', status: 'todo', start: '', due: '', planned: '', estimate: null, assignee: this.me, milestone: false, blockedBy: [], subtasks: [], description: '', files: [], comments: [], createdBy: this.me, createdAt: at, updatedAt: at, completedAt: '', ...over, values: { ...over.values } };
             this.fillSections(t);
             t.pos = t.myPos = Math.max(0, ...this.items.map((x) => Math.max(x.pos, x.myPos))) + 1; // a new task goes last
             this.items.push(t);
@@ -688,6 +691,165 @@ export default function register(Alpine) {
             if (title) t.subtasks.push({ id: ++this.seq, title, done: false, due: '', assignee: '' });
         },
     });
+
+    // Planner and Schedule (2026-11-07): what the board, the grid (planner.js) and the calendars drawer share. `busy` holds
+    // the page's calendar events (cfg.events of kind busy) with their Hide flag; `grid` is the handle planner.js sets once
+    // FullCalendar is up. The real app saves through window.plannerSync (modules/planner.js); the mockup only changes the store.
+    const toastOf = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));
+    Alpine.store('planner', {
+        showHidden: false,
+        hours: {},
+        busy: [],
+        inbox: [], // my Inbox items with a due date (cfg.inbox): only shown in the board's Due part, with Convert (chốt Q1)
+        grid: null,
+        loaded: false,
+        // The page's mode: ?view= on the URL, else the one used last time, else Planner
+        startMode() {
+            let m = new URLSearchParams(location.search).get('view');
+            if (!m) {
+                try {
+                    m = localStorage.getItem('kairo.schedule.view');
+                } catch {}
+            }
+            return ['planner', 'day', 'week'].includes(m) ? m : 'planner';
+        },
+        load(cfg) {
+            if (this.loaded) return;
+            this.loaded = true;
+            this.hours = cfg.hours || {};
+            this.inbox = (cfg.inbox || []).map((j) => ({ ...j, project: '', inbox: true }));
+            this.busy = (cfg.events || []).filter((e) => e.extendedProps?.kind === 'busy').map((e) => {
+                const p = e.extendedProps;
+                const point = p.point ?? !!e.allDay; // the mockup sends no `point`: its all-day events are deadlines
+                const day = e.start.slice(0, 10);
+                return { id: e.id, eventId: p.eventId, title: e.title, point, hidden: !!p.hidden, converted: !!p.converted, task: p.task || null, at: p.at || '',
+                    start: new Date(point ? `${day}T${p.at || '00:00'}` : e.start), end: point ? null : new Date(e.end),
+                    due: day + (p.at ? 'T' + p.at : ''), code: p.code, route: p.route, source: p.source, calendar: p.sourceCode || '' };
+            });
+        },
+        find(id) {
+            return this.busy.find((b) => b.id === id);
+        },
+        // "Hide this event": off the board and the grid, and no longer busy time. Undo, or "Show hidden" in the calendars drawer.
+        async hide(b, on = true) {
+            if (!b) return;
+            b.hidden = on;
+            try {
+                await window.plannerSync?.hide(b.eventId, on);
+            } catch (e) {
+                b.hidden = !on;
+                return toastOf({ kind: 'error', text: e.message });
+            }
+            toastOf(on ? { text: `Hidden “${b.title}”`, done: 'Shown again', undo: async () => {
+                b.hidden = false;
+                try {
+                    await window.plannerSync?.hide(b.eventId, false);
+                } catch (e) {
+                    b.hidden = true;
+                    toastOf({ kind: 'error', text: e.message });
+                }
+            } } : `“${b.title}” shows again`);
+        },
+        // A deadline-like event becomes a task of mine due when the event is (UC27); one that already is a task gives it back
+        async convert(b) {
+            const r = window.plannerSync ? await window.plannerSync.convert(b) : { task: Alpine.store('tasks').create({ title: b.title, due: b.due, calendar: b.calendar }), created: true };
+            if (!r) return false;
+            const e = this.find(b.id);
+            if (e) Object.assign(e, { converted: true, task: r.task.id });
+            this.inbox = this.inbox.filter((x) => x.id !== r.task.id); // an event already in the Inbox moved to My tasks
+            toastOf(r.created ? `“${r.task.title}” is in My tasks` : `Already a task: “${r.task.title}”`);
+            return { id: r.task.id, created: r.created };
+        },
+        // An Inbox item of the board's Due part goes to My tasks, like Convert in the Inbox (UC10)
+        async convertInbox(t) {
+            const j = window.plannerSync ? await window.plannerSync.convertInbox(t.id) : Alpine.store('tasks').create({ title: t.title, due: t.due });
+            if (!j) return;
+            this.inbox = this.inbox.filter((x) => x.id !== t.id);
+            toastOf(`“${t.title}” is in My tasks`);
+        },
+        // A task of mine from the board's + Add or a click on the grid; resolves to the task in the store (null if refused)
+        async createTask(over) {
+            return window.plannerSync ? window.plannerSync.createTask(over) : Alpine.store('tasks').create(over);
+        },
+    });
+
+    // The Planner board (planner/partials/board): day columns rebuilt from the stores whenever they change.
+    const LEN_HINT = 'Type a length like 45m or 1h 15m (5 minutes to 24 hours)';
+    Alpine.data('plannerBoard', () => ({
+        view: { previous: { total: 0, items: [] }, days: [] },
+        adding: null, // the day whose + Add box is open
+        draft: { title: '', project: '', estimate: '' },
+        edit: null, // the row whose length is being typed
+        len: '',
+        over: null, // the column a row is dragged over
+        fmt: fmtMins,
+        clock,
+        init() {
+            const st = Alpine.store('tasks');
+            const pl = Alpine.store('planner');
+            pl.load(JSON.parse(this.$el.closest('[data-planner]').dataset.planner));
+            Alpine.effect(() => (this.view = buildDays({ items: st.items, inbox: pl.inbox, blocks: st.blocks, busy: pl.busy, hours: pl.hours, now: st.now, me: st.me, showHidden: pl.showHidden })));
+        },
+        // Projects a new task can go in: mine as Owner or Editor, not archived
+        get projects() {
+            return Alpine.store('tasks').projects.filter((p) => ['owner', 'editor'].includes(p.role) && !p.archived);
+        },
+        open(key) {
+            this.adding = key;
+            this.draft = { title: '', project: '', estimate: '' };
+        },
+        // Enter adds the task and keeps the box open for the next one
+        async add(key) {
+            const title = this.draft.title.trim();
+            const estimate = parseMins(this.draft.estimate);
+            if (!title) return;
+            if (Number.isNaN(estimate) || (estimate !== null && (estimate < 5 || estimate > 1440))) return toastOf({ kind: 'error', text: LEN_HINT });
+            // the title stays when the server refuses, so it can be fixed and sent again
+            if (await Alpine.store('planner').createTask({ title, project: this.draft.project, planned: key, estimate })) Object.assign(this.draft, { title: '', estimate: '' });
+        },
+        editLen(r) {
+            this.edit = r.key;
+            this.len = fmtMins(r.mins);
+        },
+        // A task's estimate, or a block's length (its end moves, planner.js saves it like a resize on the grid)
+        saveLen(r) {
+            if (this.edit !== r.key) return; // Enter then blur
+            this.edit = null;
+            const st = Alpine.store('tasks');
+            const m = parseMins(this.len);
+            if (m === null && r.kind === 'task') return r.t.estimate !== null && ((r.t.estimate = null), st.touch(r.t));
+            if (!(m >= 5 && m <= 1440)) return toastOf({ kind: 'error', text: LEN_HINT });
+            if (r.kind === 'block') return Alpine.store('planner').grid?.resize(r.id, m);
+            if (r.t.estimate !== m) (r.t.estimate = m), st.touch(r.t);
+        },
+        canDrag(r) {
+            return (r.kind === 'task' || (r.kind === 'block' && !!r.id)) && r.t.status !== 'done' && !r.t.inbox; // Inbox: sort it first
+        },
+        drag(e, r) {
+            e.dataTransfer.setData('text/plain', JSON.stringify(r.kind === 'block' ? { block: r.id } : { task: r.t.id }));
+            e.dataTransfer.effectAllowed = 'move';
+        },
+        // A task (a row of the board or of Waiting) gets planned for that day; a block moves there at the same time
+        drop(e, key) {
+            this.over = null;
+            let p;
+            try {
+                p = JSON.parse(e.dataTransfer.getData('text/plain'));
+            } catch {
+                return;
+            }
+            if (p.block) return Alpine.store('planner').grid?.moveDay(p.block, key);
+            const st = Alpine.store('tasks');
+            const t = st.get(Number(p.task));
+            if (!t || t.inbox || t.planned === key) return;
+            if (t.milestone) return toastOf(`“${t.title}” is a milestone: a date to reach, it needs no plan`);
+            // the server's rule too (TaskService::setPlanned): the day starts before the due date, unless it is overdue
+            const due = st.dueDate(t.due);
+            if (due && due > st.now && new Date(key + 'T00:00') >= due) return toastOf({ kind: 'error', text: `Plan “${t.title}” before its due date (${st.fmtDue(t.due)})` });
+            t.planned = key;
+            st.touch(t);
+        },
+    }));
 
     // The clock moves with the page: a page left open still finds free slots from the real now and turns ended blocks
     // into "missed" (BR17, BR21). The server's now plus the time spent on the page, so the mock clock moves too.

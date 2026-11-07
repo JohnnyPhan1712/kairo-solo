@@ -1,0 +1,221 @@
+<?php
+
+namespace Tests\Feature\Planner;
+
+use App\Models\AuditLog;
+use App\Models\ProjectMember;
+use App\Models\Task;
+use App\Models\TimeBlock;
+use App\Models\User;
+use App\Services\PlannerService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Planner (2026-11-07): thời lượng ước tính, ngày kế hoạch (BR17 mở rộng), khối giờ không được kết thúc sau hạn (BR19). */
+class PlanningTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $me;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->me = User::factory()->create(['timezone' => 'Asia/Ho_Chi_Minh']);
+        $this->actingAs($this->me);
+    }
+
+    /** Ngày cách hôm nay $days ngày theo múi giờ của tôi. */
+    private function day(int $days): string
+    {
+        return now('Asia/Ho_Chi_Minh')->addDays($days)->toDateString();
+    }
+
+    private function mine(array $data = []): array
+    {
+        return $this->postJson('/tasks', $data + ['title' => 'Essay'])->assertCreated()->json();
+    }
+
+    public function test_estimate_and_planned_day_are_set_and_cleared_on_create_and_edit(): void
+    {
+        $this->assertSame([null, ''], array_values(array_intersect_key($this->mine(), array_flip(['estimate', 'planned']))));
+        $task = $this->mine(['estimate' => 75, 'planned' => $this->day(1)]);
+        $this->assertSame([75, $this->day(1)], [$task['estimate'], $task['planned']]);
+
+        $this->patchJson("/tasks/{$task['id']}", ['estimate' => 25, 'planned' => $this->day(3)])->assertOk()
+            ->assertJson(['estimate' => 25, 'planned' => $this->day(3)]);
+        $this->patchJson("/tasks/{$task['id']}", ['estimate' => null, 'planned' => null])->assertOk()
+            ->assertJson(['estimate' => null, 'planned' => '']);
+
+        foreach ([['estimate' => 4], ['estimate' => 1441], ['estimate' => 'x'], ['planned' => '2026-11-09T10:00'], ['planned' => 'tomorrow']] as $bad) {
+            $this->patchJson("/tasks/{$task['id']}", $bad)->assertJsonValidationErrors(array_key_first($bad));
+        }
+
+        // Thời lượng vào nhật ký (Restore được), ngày kế hoạch thì không (như dời khối giờ, BR36)
+        $logs = AuditLog::where(['auditable_type' => 'task', 'auditable_id' => $task['id']])->get();
+        $this->assertTrue($logs->contains(fn ($l) => array_key_exists('estimate_minutes', $l->new_values ?? [])));
+        $this->assertFalse($logs->contains(fn ($l) => array_key_exists('planned_on', ($l->new_values ?? []) + ($l->old_values ?? []))));
+        $log = $logs->first(fn ($l) => $l->action === 'updated' && array_key_exists('estimate_minutes', $l->old_values ?? []));
+        $this->postJson("/audit-logs/$log->id/restore", ['key' => 'estimate_minutes', 'confirm' => true])->assertOk();
+        $this->assertSame(75, Task::find($task['id'])->estimate_minutes);
+    }
+
+    public function test_only_open_top_level_non_milestone_tasks_assigned_to_me_can_be_planned(): void
+    {
+        $other = User::factory()->create();
+        $project = $this->courseProject($this->me, 'Demo');
+        $project->members()->create(['user_id' => $other->id, 'role' => ProjectMember::EDITOR]);
+        $parent = $this->mine();
+        $make = fn (array $attrs) => Task::create($attrs + ['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'X', 'status' => Task::TODO]);
+
+        $cases = [
+            'inbox' => $make(['status' => Task::INBOX]),
+            'done' => $make(['status' => Task::DONE]),
+            'milestone' => $make(['is_milestone' => true]),
+            'subtask' => $make(['parent_id' => $parent['id']]),
+            'unassigned' => $make(['project_id' => $project->id, 'assignee_id' => null]),
+            'theirs' => $make(['project_id' => $project->id, 'assignee_id' => $other->id]),
+        ];
+        foreach ($cases as $task) {
+            $this->patchJson("/tasks/$task->id", ['planned' => $this->day(1)])
+                ->assertJsonValidationErrors(['planned' => 'Only open tasks assigned to you can be planned.']);
+            $this->patchJson("/tasks/$task->id", ['planned' => null])->assertOk(); // bỏ kế hoạch luôn được
+        }
+        // Tạo việc dự án (chưa giao ai) kèm ngày kế hoạch cũng bị từ chối
+        $this->postJson('/tasks', ['title' => 'P', 'project_id' => $project->id, 'planned' => $this->day(1)])->assertJsonValidationErrors('planned');
+    }
+
+    public function test_planned_day_starts_before_the_due_date_in_my_timezone_unless_overdue(): void
+    {
+        $id = $this->mine(['due' => $this->day(2).'T00:00'])['id'];
+        $label = now('Asia/Ho_Chi_Minh')->addDays(2)->format('M j').', 00:00';
+        $this->patchJson("/tasks/$id", ['planned' => $this->day(2)])
+            ->assertJsonValidationErrors(['planned' => "Plan it before the due date ($label)."]);
+        $this->patchJson("/tasks/$id", ['planned' => $this->day(1)])->assertOk();
+
+        // 00:00 theo giờ Việt Nam (UTC+7) trước 05:00 cùng ngày; theo UTC thì đã sau hạn
+        $this->patchJson("/tasks/$id", ['due' => $this->day(2).'T05:00', 'planned' => $this->day(2)])->assertOk()->assertJson(['planned' => $this->day(2)]);
+        // Đổi hạn sớm hơn sau khi đã có kế hoạch: không chặn
+        $this->patchJson("/tasks/$id", ['due' => $this->day(1)])->assertOk()->assertJson(['planned' => $this->day(2)]);
+
+        // Việc đã quá hạn thì lên lại kế hoạch được
+        $late = $this->mine(['due' => now('Asia/Ho_Chi_Minh')->subHour()->format('Y-m-d\TH:i')])['id'];
+        $this->patchJson("/tasks/$late", ['planned' => $this->day(3)])->assertOk();
+    }
+
+    public function test_reassigning_making_a_milestone_or_adding_a_time_block_clears_the_planned_day(): void
+    {
+        $other = User::factory()->create();
+        $project = $this->courseProject($this->me, 'Demo');
+        $project->members()->create(['user_id' => $other->id, 'role' => ProjectMember::EDITOR]);
+
+        $shared = $this->postJson('/tasks', ['title' => 'Shared', 'project_id' => $project->id])->json('id');
+        $this->patchJson("/tasks/$shared", ['assignee_id' => $this->me->id])->assertJson(['status' => 'todo']); // tự nhận
+        $this->patchJson("/tasks/$shared", ['planned' => $this->day(1)])->assertOk();
+        $this->patchJson("/tasks/$shared", ['assignee_id' => $other->id])->assertOk()->assertJson(['planned' => '']);
+        $this->assertNull(Task::find($shared)->planned_on);
+
+        $id = $this->mine(['planned' => $this->day(1)])['id'];
+        $this->patchJson("/tasks/$id", ['is_milestone' => true])->assertJson(['planned' => '']);
+
+        $id = $this->mine(['planned' => $this->day(1)])['id'];
+        $start = now()->addDay()->startOfHour();
+        $this->postJson('/time-blocks', ['task_id' => $id, 'start' => $start->toIso8601String(), 'end' => $start->copy()->addHour()->toIso8601String()])->assertCreated();
+        $this->assertNull(Task::find($id)->planned_on); // kế hoạch có giờ thắng kế hoạch theo ngày
+    }
+
+    public function test_unassigning_removing_the_member_or_restoring_without_the_assignee_clears_the_planned_day(): void
+    {
+        $other = User::factory()->create(['timezone' => 'Asia/Ho_Chi_Minh']);
+        $project = $this->courseProject($this->me, 'Demo');
+        $project->members()->create(['user_id' => $other->id, 'role' => ProjectMember::EDITOR]);
+        $make = fn (User $u) => Task::create(['creator_id' => $this->me->id, 'assignee_id' => $u->id, 'project_id' => $project->id,
+            'title' => 'X', 'status' => Task::TODO, 'planned_on' => $this->day(1)]);
+
+        // Bỏ giao (PATCH assignee_id null)
+        $mine = $make($this->me);
+        $this->patchJson("/tasks/$mine->id", ['assignee_id' => null])->assertOk()->assertJson(['planned' => '']);
+
+        // Gỡ thành viên (BR12)
+        $theirs = $make($other);
+        $this->deleteJson("/projects/$project->id/members/$other->id")->assertOk();
+        $this->assertNull($theirs->fresh()->planned_on);
+
+        // Khôi phục từ Trash khi người phụ trách đã rời dự án
+        $project->members()->create(['user_id' => $other->id, 'role' => ProjectMember::EDITOR]);
+        $trashed = $make($other);
+        $this->deleteJson("/tasks/$trashed->id")->assertOk();
+        $this->deleteJson("/projects/$project->id/members/$other->id")->assertOk();
+        $trashed->restore();
+        $this->assertSame([null, null], [$trashed->fresh()->assignee_id, $trashed->fresh()->planned_on]);
+    }
+
+    public function test_only_the_assignee_sets_or_clears_the_planned_day(): void
+    {
+        $other = User::factory()->create(['timezone' => 'Asia/Ho_Chi_Minh']);
+        $project = $this->courseProject($this->me, 'Demo');
+        $project->members()->create(['user_id' => $other->id, 'role' => ProjectMember::EDITOR]);
+        $task = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $other->id, 'project_id' => $project->id,
+            'title' => 'Theirs', 'status' => Task::TODO, 'planned_on' => $this->day(1)]);
+
+        // Tôi là Chủ dự án, sửa được việc nhưng không đổi kế hoạch ngày của người khác
+        $this->patchJson("/tasks/$task->id", ['planned' => null])->assertJsonValidationErrors('planned');
+        $this->patchJson("/tasks/$task->id", ['planned' => $this->day(2)])->assertJsonValidationErrors('planned');
+        $this->patchJson("/tasks/$task->id", ['planned' => $this->day(1), 'title' => 'Renamed'])->assertOk(); // không đổi thì qua
+        $this->assertSame($this->day(1), $task->fresh()->planned_on->toDateString());
+
+        $this->actingAs($other)->patchJson("/tasks/$task->id", ['planned' => null])->assertOk()->assertJson(['planned' => '']);
+    }
+
+    public function test_time_blocks_must_end_before_the_due_date_except_for_overdue_tasks(): void
+    {
+        $this->me->update(['timezone' => 'UTC']);
+        $due = now()->addDay()->setTime(12, 0);
+        $task = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'Essay', 'status' => Task::TODO, 'due_at' => $due]);
+        $post = fn (Task $t, $s, $e) => $this->postJson('/time-blocks', ['task_id' => $t->id, 'start' => $s->toIso8601String(), 'end' => $e->toIso8601String()]);
+
+        $post($task, $due->copy()->subMinutes(30), $due->copy()->addMinutes(30))->assertJsonValidationErrors([
+            'end' => 'This block ends after the due date ('.$due->format('M j').', 12:00). Plan it earlier or change the due date.']);
+        $id = $post($task, $due->copy()->subHour(), $due)->assertCreated()->assertJsonMissingPath('warnings.0')->json('id'); // đúng giờ hạn: được
+        $this->patchJson("/time-blocks/$id", ['start' => $due->toIso8601String(), 'end' => $due->copy()->addHour()->toIso8601String()])->assertJsonValidationErrors('end');
+
+        // Hạn bị dời sớm hơn sau khi đã có khối: không chặn, khối mang cảnh báo late
+        $this->patchJson("/tasks/$task->id", ['due' => $due->copy()->subHours(2)->format('Y-m-d\TH:i')])->assertOk();
+        $this->assertSame(['late'], app(PlannerService::class)->warnings(TimeBlock::find($id)));
+
+        // Việc đã quá hạn: xếp lại được, kèm late
+        $late = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'Late', 'status' => Task::TODO, 'due_at' => now()->subHour()]);
+        $post($late, now()->addDays(2), now()->addDays(2)->addHour())->assertCreated()->assertJsonPath('warnings', ['late']);
+    }
+
+    public function test_waiting_uses_the_estimate_and_the_planner_view_is_accepted(): void
+    {
+        $this->mine(['title' => 'Short', 'estimate' => 25]);
+        $this->mine(['title' => 'Unknown']);
+
+        $res = $this->get('/schedule?view=planner')->assertOk();
+        $this->assertSame('planner', $res->viewData('cfg')['view']);
+        $this->assertSame(['Short' => 25, 'Unknown' => 60], collect($res->viewData('waiting'))->pluck('mins', 'title')->all());
+        $this->get('/schedule?view=month')->assertSessionHasErrors('view');
+    }
+
+    /** Chốt Q1: mục Inbox (không Pending) có hạn của tôi gửi riêng (cfg.inbox) để phần Due của Planner hiện, không vào store. */
+    public function test_schedule_sends_my_inbox_items_with_a_due_date_apart_from_the_tasks(): void
+    {
+        $other = User::factory()->create();
+        $project = $this->courseProject($other, 'Theirs');
+        $project->members()->create(['user_id' => $this->me->id, 'role' => ProjectMember::EDITOR]);
+        $make = fn (array $a) => Task::create($a + ['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'X', 'status' => Task::INBOX]);
+        $quiz = $make(['title' => 'Quiz', 'due_at' => now()->addDay()]);
+        $make(['title' => 'No due']);
+        $make(['title' => 'Pending', 'project_id' => $project->id, 'due_at' => now()->addDay()]);
+        $make(['title' => 'Someone else', 'assignee_id' => $other->id, 'due_at' => now()->addDay()]);
+
+        $res = $this->get('/schedule?view=planner')->assertOk();
+        $this->assertSame([[$quiz->id, 'Quiz']], collect($res->viewData('cfg')['inbox'])->map(fn ($t) => [$t['id'], $t['title']])->all());
+        $this->assertNotContains('Quiz', collect($res->viewData('state')['tasks'])->pluck('title')); // My tasks không đổi
+
+        $this->patchJson("/tasks/$quiz->id/status", ['action' => 'convert'])->assertOk()->assertJson(['status' => 'todo']);
+        $this->assertSame([], $this->get('/schedule?view=planner')->viewData('cfg')['inbox']);
+    }
+}

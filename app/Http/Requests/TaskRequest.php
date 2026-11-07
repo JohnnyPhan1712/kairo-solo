@@ -21,6 +21,8 @@ class TaskRequest extends FormRequest
             // '' | YYYY-MM-DD | YYYY-MM-DDTHH:MM theo múi giờ người dùng
             'due' => ['sometimes', 'nullable', 'regex:/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/', 'date'],
             'start_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'estimate' => ['sometimes', 'nullable', 'integer', 'min:5', 'max:1440'], // phút
+            'planned' => ['sometimes', 'nullable', 'date_format:Y-m-d'], // ngày định làm, luật ở TaskService::setPlanned
             'field_values' => ['sometimes', 'array'],
             // BR42: thứ tự trong dự án, trong My tasks
             'position' => ['sometimes', 'numeric'],

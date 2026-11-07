@@ -8,12 +8,13 @@ use App\Models\Task;
 use App\Models\TimeBlock;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Module Lập kế hoạch (UC22–UC24). Phụ trách: Khang. Dựng dữ liệu cho lưới của mockup/_planner (planner.js) và giữ luật
- * khối giờ: BR17 (chỉ việc todo không phải mốc, kết thúc sau bắt đầu), BR18, BR19 (cảnh báo, không chặn).
+ * khối giờ: BR17 (chỉ việc todo không phải mốc, kết thúc sau bắt đầu), BR18 (cảnh báo), BR19 (chặn kết thúc sau hạn, 2026-11-07).
  */
 class PlannerService
 {
@@ -44,18 +45,18 @@ class PlannerService
             ->map(fn ($t) => [
                 'id' => $t->id,
                 'title' => $t->title,
-                'mins' => 60,
+                'mins' => $t->estimate_minutes ?? 60,
                 'code' => $t->project_id ? (string) $t->project_id : '',
                 'chip' => $t->project ? $this->short($t->project->name) : null,
                 'route' => $this->color($t->project?->color, $t->project_id),
-                'due' => $t->due_at ? $this->dueLabel($t, $user) : null,
+                'due' => $t->due_at ? $this->tasks->dueLabel($t->due_at, $user->timezone) : null,
                 'hoursLeft' => $t->due_at ? now()->diffInHours($t->due_at, false) : null,
             ]);
 
         // Khung giờ của lưới: ít nhất 07:00–19:00, nới ra để thấy giờ làm việc, khối và sự kiện ngoài khung (hạn Moodle 23:55)
         $hour = fn ($t) => (int) substr($t, 0, 2) + (int) substr($t, 3, 2) / 60;
         $at = fn ($iso) => $hour(Carbon::parse($iso)->tz($user->timezone)->format('H:i'));
-        $edges = $blocks->concat($busy)->reject(fn ($e) => $e['allDay'] ?? false)
+        $edges = $blocks->concat($busy)->reject(fn ($e) => ($e['allDay'] ?? false) || ($e['extendedProps']['hidden'] ?? false)) // sự kiện ẩn không nới khung
             ->flatMap(fn ($e) => [$s = $at($e['start']), ($end = $at($e['end'])) > $s ? $end : 24]) // qua nửa đêm: tới hết ngày
             ->merge($hours->flatten()->map($hour));
         $first = min(7, ...$edges);
@@ -69,6 +70,9 @@ class PlannerService
                 'hours' => collect(range(0, 6))->mapWithKeys(fn ($d) => [$d => $hours[$d] ?? null])->all(),
                 'slots' => [sprintf('%02d:00:00', floor($first)), sprintf('%02d:00:00', min(24, ceil($last)))],
                 'events' => $blocks->concat($busy)->values()->all(),
+                // Chốt Q1: mục Inbox (không Pending) có hạn của tôi chỉ để xem ở phần Due của Planner, nút Convert đưa sang My tasks
+                'inbox' => Task::inboxOf($user)->whereNull('project_id')->whereNotNull('due_at')->get()
+                    ->map(fn ($t) => ['id' => $t->id, 'title' => $t->title, 'due' => $this->tasks->formatDue($t->due_at, $user->timezone), 'source' => $t->source])->values()->all(),
             ],
             'waiting' => $waiting->all(),
             'calendars' => $sources->map(fn ($s) => ['code' => (string) $s->id, 'name' => $s->name, 'route' => $this->color($s->color)])->values()->all(),
@@ -97,17 +101,19 @@ class PlannerService
      */
     private function busy(CalendarEvent $e, CalendarSource $s, User $user): array
     {
-        $instant = ! $e->all_day && (! $e->end_at || $e->end_at->lte($e->start_at));
+        $point = $e->isPoint();
+        $instant = $point && ! $e->all_day; // mốc hạn có giờ: hàng Due kèm `at`
         $local = $e->start_at->copy()->tz($user->timezone);
 
         return [
             'id' => 'ev'.$e->id,
             'title' => $e->title ?? 'Untitled event',
-            'start' => $e->all_day || $instant ? $local->toDateString() : $e->start_at->toIso8601String(),
-            'end' => $e->all_day || $instant ? null : $e->end_at->toIso8601String(),
-            'allDay' => $e->all_day || $instant,
+            'start' => $point ? $local->toDateString() : $e->start_at->toIso8601String(),
+            'end' => $point ? null : $e->end_at->toIso8601String(),
+            'allDay' => $point,
             'editable' => false,
-            'extendedProps' => ['kind' => 'busy', 'eventId' => $e->id, 'converted' => (bool) $e->task,
+            // 2026-11-07: sự kiện ẩn vẫn gửi (client lọc, "Show hidden" trong panel lịch)
+            'extendedProps' => ['kind' => 'busy', 'eventId' => $e->id, 'converted' => (bool) $e->task, 'task' => $e->task?->id, 'point' => $point, 'hidden' => (bool) $e->hidden_at,
                 'code' => $this->short($s->name), 'route' => $this->color($s->color), 'source' => $s->name, 'sourceCode' => (string) $s->id,
                 'at' => $instant ? $local->format('H:i') : null, 'location' => $e->location, 'course' => $e->categories,
                 'url' => $e->url && preg_match('#^https?://#i', $e->url) ? $e->url : null],
@@ -128,25 +134,29 @@ class PlannerService
         if ((int) $task->assignee_id !== $user->id) {
             throw ValidationException::withMessages(['task_id' => 'Only tasks assigned to you can get a time block.']);
         }
-        $this->checkTimes($start, $end);
+        $this->checkTimes($task, $user, $start, $end);
+        return DB::transaction(function () use ($task, $user, $start, $end) {
+            $block = $task->timeBlocks()->create(['user_id' => $user->id, 'start_at' => $start, 'end_at' => $end]);
+            $task->update(['planned_on' => null]); // kế hoạch có giờ thắng kế hoạch theo ngày
 
-        return $task->timeBlocks()->create(['user_id' => $user->id, 'start_at' => $start, 'end_at' => $end]);
+            return $block;
+        });
     }
 
     public function move(TimeBlock $block, Carbon $start, Carbon $end): TimeBlock
     {
-        $this->checkTimes($start, $end);
+        $this->checkTimes($block->task, $block->user, $start, $end);
         $block->update(['start_at' => $start, 'end_at' => $end]); // BR36: dời, đổi độ dài không ghi nhật ký
 
         return $block;
     }
 
-    /** BR18, BR19: cảnh báo kèm theo khối, không chặn. */
+    /** BR18: cảnh báo chồng giờ; BR19 'late' chỉ còn ở việc đã quá hạn, hoặc hạn bị dời sớm hơn sau khi đã có khối. */
     public function warnings(TimeBlock $block): array
     {
         $overlap = TimeBlock::where('user_id', $block->user_id)->whereKeyNot($block->id)
             ->where('start_at', '<', $block->end_at)->where('end_at', '>', $block->start_at)->exists()
-            || CalendarEvent::whereHas('source', fn ($q) => $q->where('user_id', $block->user_id))->where('all_day', false)
+            || CalendarEvent::whereHas('source', fn ($q) => $q->where('user_id', $block->user_id))->where('all_day', false)->whereNull('hidden_at') // sự kiện ẩn không tính bận
                 ->whereColumn('end_at', '>', 'start_at') // mốc hạn (không có độ dài) không phải giờ bận
                 ->where('start_at', '<', $block->end_at)->where('end_at', '>', $block->start_at)->exists();
         $due = $block->task->due_at;
@@ -154,10 +164,16 @@ class PlannerService
         return array_keys(array_filter(['overlap' => $overlap, 'late' => $due && $block->end_at->gt($due)]));
     }
 
-    private function checkTimes(Carbon $start, Carbon $end): void
+    /** BR19 (chốt Q3 2026-11-07): khối phải kết thúc trước hạn; việc đã quá hạn thì cho xếp lại (kèm cảnh báo late). */
+    private function checkTimes(Task $task, User $user, Carbon $start, Carbon $end): void
     {
         if (! $end->gt($start)) {
             throw ValidationException::withMessages(['end' => 'A time block has to end after it starts.']);
+        }
+        $due = $task->due_at;
+        if ($due && $due->isFuture() && $end->gt($due)) {
+            throw ValidationException::withMessages(['end' => 'This block ends after the due date ('.$this->tasks->dueLabel($due, $user->timezone)
+                .'). Plan it earlier or change the due date.']);
         }
     }
 
@@ -173,13 +189,5 @@ class PlannerService
     private function color(?string $color, ?int $id = null): int
     {
         return (int) ($color ?: ($id ? $id % 6 + 1 : 4));
-    }
-
-    private function dueLabel(Task $t, User $user): string
-    {
-        $due = $this->tasks->formatDue($t->due_at, $user->timezone);
-        $local = Carbon::parse(substr($due, 0, 10));
-
-        return $local->format($local->year === now($user->timezone)->year ? 'M j' : 'M j, Y').(strlen($due) > 10 ? ', '.substr($due, 11) : '');
     }
 }

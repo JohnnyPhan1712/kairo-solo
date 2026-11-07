@@ -104,6 +104,7 @@ class MembershipService
                 $task->timeBlocks()->where('user_id', $member->user_id)->where('start_at', '>', now())->get()->each->delete();
                 $task->update([
                     'assignee_id' => null,
+                    'planned_on' => null, // kế hoạch ngày là của người phụ trách cũ
                     'status' => $task->status === Task::INBOX ? Task::TODO : $task->status,
                     'field_values' => array_diff_key($task->field_values ?? [], array_flip($mine)) ?: null,
                 ]);

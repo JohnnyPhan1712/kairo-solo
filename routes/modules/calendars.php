@@ -6,6 +6,7 @@
 //   PATCH, DELETE  /calendar-sources/{source}
 //   POST         /calendar-sources/{source}/sync
 //   POST         /calendar-events/{event}/convert
+//   PATCH        /calendar-events/{event}   (hidden: ẩn, bỏ ẩn)
 
 use App\Http\Controllers\CalendarEventController;
 use App\Http\Controllers\CalendarSourceController;
@@ -18,4 +19,5 @@ Route::middleware('auth')->group(function () {
     Route::delete('/calendar-sources/{source}', [CalendarSourceController::class, 'destroy']);
     Route::post('/calendar-sources/{source}/sync', [CalendarSourceController::class, 'sync']);
     Route::post('/calendar-events/{event}/convert', [CalendarEventController::class, 'convert']);
+    Route::patch('/calendar-events/{event}', [CalendarEventController::class, 'update']);
 });

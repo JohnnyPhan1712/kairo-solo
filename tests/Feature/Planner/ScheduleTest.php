@@ -74,6 +74,13 @@ class ScheduleTest extends TestCase
         $this->assertSame([false, null, 'Room B1.10', 'IS207', null], [$events['Lab']['allDay'], $events['Lab']['extendedProps']['at'],
             $events['Lab']['extendedProps']['location'], $events['Lab']['extendedProps']['course'], $events['Lab']['extendedProps']['url']]);
         $this->assertSame('07:00:00', $this->get('/schedule')->viewData('cfg')['slots'][0]); // hạn 00:00 không nới lưới
+        $this->assertSame([true, false, false], [$events['SAP is due']['extendedProps']['point'], $events['Lab']['extendedProps']['point'], $events['Lab']['extendedProps']['hidden']]);
+
+        // Sự kiện ẩn vẫn gửi xuống (client lọc) nhưng không còn là giờ bận
+        $source->events()->where('uid', 'lab')->update(['hidden_at' => now()]);
+        $this->assertTrue(collect($this->get('/schedule')->viewData('cfg')['events'])->firstWhere('title', 'Lab')['extendedProps']['hidden']);
+        $study = $this->task(['title' => 'Study']);
+        $this->block($study, $lab->toIso8601String(), $lab->copy()->addHour()->toIso8601String())->assertCreated()->assertJsonMissingPath('warnings.0');
 
         // Khối giờ phủ lúc 00:00 không báo chồng với một mốc hạn
         $essay = $this->task(['due_at' => now()->addDays(5)]);
@@ -87,9 +94,11 @@ class ScheduleTest extends TestCase
         $essay = $this->task(['due_at' => now()->addHours(3)]);
         $start = now()->addHours(2)->startOfHour();
 
-        // BR19: kết thúc sau hạn vẫn lưu, kèm cảnh báo; BR18: chồng khối khác cũng vậy
-        $this->block($essay, $start->toIso8601String(), $start->copy()->addHours(2)->toIso8601String())->assertCreated()->assertJson(['warnings' => ['late']]);
-        $this->block($essay, $start->toIso8601String(), $start->copy()->addHour()->toIso8601String())->assertCreated()->assertJsonPath('warnings.0', 'overlap');
+        // BR19 (2026-11-07): kết thúc sau hạn bị chặn; việc đã quá hạn vẫn xếp được, kèm late; BR18: chồng khối chỉ cảnh báo
+        $this->block($essay, $start->toIso8601String(), $start->copy()->addHours(2)->toIso8601String())->assertJsonValidationErrors('end');
+        $this->block($essay, $start->toIso8601String(), $start->copy()->addHour()->toIso8601String())->assertCreated()->assertJsonMissingPath('warnings.0');
+        $late = $this->task(['title' => 'Late', 'due_at' => now()->subHour()]);
+        $this->block($late, $start->toIso8601String(), $start->copy()->addHours(2)->toIso8601String())->assertCreated()->assertJsonPath('warnings', ['overlap', 'late']);
 
         $this->block($essay, $start->toIso8601String(), $start->toIso8601String())->assertJsonValidationErrors('end'); // BR17
         foreach ([['is_milestone' => true], ['status' => Task::DONE], ['status' => Task::INBOX], ['assignee_id' => null]] as $attrs) { // BR17: chỉ việc mình phụ trách

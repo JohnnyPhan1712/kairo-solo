@@ -87,12 +87,23 @@ export default function register(Alpine) {
         },
     }));
 
-    // Ngăn Lịch (FR29): nạp khi mở; đồng bộ, bật tắt "Gửi vào Inbox", Convert to task (UC27)
+    // Ngăn Lịch (FR29): nạp khi mở; đồng bộ, bật tắt "Gửi vào Inbox", Convert to task (UC27), ẩn sự kiện (2026-11-07).
+    // Trang Schedule có store planner: cờ ẩn, "Show hidden" và việc đã convert dùng chung với Planner và lưới.
+    const planner = () => Alpine.store('planner');
+    const mirror = (e, key, v) => planner()?.busy.forEach((b) => b.eventId === e.id && (b[key] = v));
     Alpine.data('calendarDrawer', () => ({
         sources: null,
         tab: null,
         syncing: false,
         ago,
+        localHidden: false,
+        get showHidden() {
+            return planner() ? planner().showHidden : this.localHidden;
+        },
+        set showHidden(v) {
+            planner() ? (planner().showHidden = v) : (this.localHidden = v);
+        },
+        hiddenCount: (s) => s.events.filter((e) => e.hidden).length,
 
         async load() {
             try {
@@ -105,7 +116,7 @@ export default function register(Alpine) {
         // Ngày → sự kiện, giữ thứ tự thời gian
         days(s) {
             const out = [];
-            for (const e of s.events) {
+            for (const e of s.events.filter((x) => !x.hidden || this.showHidden)) {
                 const last = out[out.length - 1];
                 last && last.date === e.date ? last.items.push(e) : out.push({ date: e.date, items: [e] });
             }
@@ -132,11 +143,25 @@ export default function register(Alpine) {
                 toast(this.$el, { kind: 'error', text: e.message });
             }
         },
+        // Đã có việc: máy chủ trả việc cũ (created false), mở nó trong panel nếu trang có store việc
         async convert(e) {
             try {
                 const res = await api('POST', `/calendar-events/${e.id}/convert`);
                 e.task = true;
-                toast(this.$el, res.created || res.task.status === 'todo' ? '“' + res.task.title + '” is in My tasks' : 'Already in My tasks');
+                mirror(e, 'converted', true);
+                window.taskSync?.adopt(res.task);
+                toast(this.$el, res.created ? '“' + res.task.title + '” is in My tasks' : 'Already a task: “' + res.task.title + '”');
+                if (!res.created && window.taskSync) Object.assign(Alpine.$data(document.body), { panel: res.task.id, drawer: false });
+            } catch (err) {
+                toast(this.$el, { kind: 'error', text: err.message });
+            }
+        },
+        async hide(e, on) {
+            try {
+                await api('PATCH', `/calendar-events/${e.id}`, { hidden: on });
+                e.hidden = on;
+                mirror(e, 'hidden', on);
+                toast(this.$el, on ? 'Hidden “' + e.title + '” from Planner and Schedule' : '“' + e.title + '” shows again');
             } catch (err) {
                 toast(this.$el, { kind: 'error', text: err.message });
             }

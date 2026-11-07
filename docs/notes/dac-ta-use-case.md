@@ -1,6 +1,6 @@
 # Đặc tả use case
 
-Cập nhật: 2026-11-05 · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
+Cập nhật: 2026-11-07 (UC22–UC24, UC26, UC27 theo `thiet-ke-planner-schedule.md`) · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
 
 Nguồn: chương 2 (`docs/reports/08_chuong_2_yeu_cau_thiet_ke.md`) gồm Bảng 2.3 (quyền), 2.4 (US), 2.5 (UC), 2.7 (FR), 2.9 (BR), 2.16 (route), 2.17 (màn hình). Khi đặc tả và chương 2 lệch nhau, **chương 2 đúng**; sửa đặc tả cho khớp.
 
@@ -111,7 +111,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   3. Hệ thống tự lưu từng thay đổi sau khi kiểm tra quyền và dữ liệu; mọi view đang mở dùng chung dữ liệu nên thấy ngay (FR09).
 - **Luồng thay thế:**
   - 2a. Sửa nhanh tên, hạn, dự án, giá trị field ngay trong ô của dòng (FR04).
-  - 2b. Đặt người khác làm người phụ trách: việc thành Pending với người đó (BR03, UC10); các khối giờ chưa bắt đầu của người cũ bị xóa.
+  - 2b. Đặt người khác làm người phụ trách: việc thành Pending với người đó (BR03, UC10); các khối giờ chưa bắt đầu của người cũ bị xóa và ngày kế hoạch về rỗng (BR43).
   - 2c. Đổi dự án hoặc chuyển về "Only me": áp dụng BR05 (người phụ trách, việc con, field, section, phụ thuộc, bình luận).
   - 2d. Dời hạn lên trước ngày bắt đầu, xóa hạn, hoặc ngày bắt đầu trùng ngày hạn: ngày bắt đầu tự bỏ (BR06); các mốc nhắc tính lại (BR28).
   - 2e. Menu "…" → Convert to milestone / Convert to task (BR07).
@@ -360,7 +360,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 1a. Invite link: Chủ dự án bật link cho một vai trò, bấm Copy link; tắt link hoặc tạo lại link thì link cũ ngừng hoạt động.
   - 3a. Thu hồi: bấm Revoke ở một lời mời đang chờ; link trong email không dùng được nữa.
   - 1b. Đổi vai trò của một thành viên giữa Biên tập và Chỉ xem.
-  - 1c. Gỡ thành viên: xác nhận; người đó mất quyền vào dự án ngay; việc đang giao cho họ về chưa giao, khối giờ chưa bắt đầu của họ cho các việc đó bị xóa (BR12).
+  - 1c. Gỡ thành viên: xác nhận; người đó mất quyền vào dự án ngay; việc đang giao cho họ về chưa giao, khối giờ chưa bắt đầu của họ cho các việc đó bị xóa và ngày kế hoạch về rỗng (BR12, BR43).
 - **Ngoại lệ:**
   - 2a. Email sai định dạng: báo lỗi ở email đó, các email khác vẫn mời.
   - 1d. Gỡ hoặc hạ vai trò Chủ dự án duy nhất: không cho (BR12).
@@ -513,47 +513,58 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 
 ## Lập kế hoạch
 
-### UC22. Xem Schedule theo ngày, tuần
+### UC22. Xem Schedule (Planner, Day, Week)
 
 - **Tác nhân:** Người dùng.
-- **Mô tả:** Xem cùng lúc việc cần xếp, khối giờ đã xếp, giờ bận từ lịch ngoài và hạn chót, để trả lời "hôm nay làm gì, lúc nào".
+- **Mô tả:** Xem cùng lúc việc cần lên kế hoạch, kế hoạch theo ngày, khối giờ đã xếp, giờ bận từ lịch ngoài và hạn chót, để trả lời "ngày nào kín, ngày nào trống, hôm nay làm gì, lúc nào".
 - **Tiền điều kiện:** Đã đăng nhập (Schedule là màn mở mặc định).
 - **Luồng chính:**
-  1. Người dùng mở Schedule, chọn Ngày hoặc Tuần, di chuyển bằng Today và hai mũi tên.
-  2. Hệ thống tải trong khoảng đang xem (NFR07): khối giờ của người dùng, sự kiện `.ics` thành khối bận chỉ đọc theo màu nguồn (sự kiện cả ngày ở hàng Due), hạn của việc ở hàng Due (FR24, FR29).
-  3. Hệ thống hiện cột Waiting: việc `todo` của người dùng trừ mốc, kể cả quá hạn; việc lỡ lên đầu; việc đã có khối chưa kết thúc ở nhóm Scheduled thu gập (FR24).
-  4. Hệ thống hiện "Đã xếp x giờ / Có sẵn y giờ" mỗi ngày (BR20), tô cảnh báo khi vượt; khối chồng sự kiện, chồng khối khác hoặc kết thúc sau hạn có viền đỏ, huy hiệu, chú thích (BR18, BR19).
-  5. Thanh trên hiện việc có khối đang chạy kèm thời gian còn lại, hoặc "Next" và khối kế tiếp (BR23, FR27).
+  1. Người dùng mở Schedule (`/schedule`) ở chế độ đã nhớ lần trước, hoặc chuyển Planner / Day / Week bằng nút ở đầu trang.
+  2. Hệ thống tải trong khoảng đang xem (NFR07): khối giờ của người dùng; sự kiện `.ics` chưa ẩn (sự kiện có độ dài là khối bận chỉ đọc theo màu nguồn, sự kiện kiểu hạn ở hàng Due hoặc phần hạn); việc có ngày kế hoạch; hạn của việc (FR24, FR29, BR44).
+  3. Planner: hệ thống hiện cột Waiting (không thu gập; chỉ nhóm Scheduled bên trong thu gập được), cột From previous days (chỉ khi có việc cần lên lại kế hoạch) và các cột ngày cuộn ngang (7 ngày). Đầu cột có thứ, ngày, "Planned X / Available Y" và thanh tiến độ (xanh, vượt Available thì đỏ); thân cột có ba phần: chưa có giờ (việc có ngày kế hoạch), có giờ (khối giờ và sự kiện bận theo giờ), hạn (FR46, BR20, BR43).
+  4. Day, Week: hệ thống hiện cột Waiting (việc `todo` chưa có ngày kế hoạch; việc lỡ lên đầu; việc có khối chưa kết thúc hoặc có ngày kế hoạch từ hôm nay trở đi ở nhóm Scheduled thu gập, nhãn "Planned for …"; việc có ngày kế hoạch đã qua vẫn ở danh sách chính) và lưới 24 giờ; tiêu đề mỗi ngày kèm Planned / Available (BR20); việc có ngày kế hoạch ở hàng cả ngày; vạch Work End, vùng ngoài giờ làm việc tô mờ (FR24).
+  5. Khối chồng sự kiện bận hoặc khối khác có viền đỏ, huy hiệu, chú thích (BR18); khối kết thúc sau hạn (việc đã quá hạn, hoặc hạn bị đổi sớm hơn sau khi đã có khối) có cảnh báo đỏ "late" (BR19).
+  6. Thanh trên hiện việc có khối đang chạy kèm thời gian còn lại, hoặc "Next" và khối kế tiếp (BR23, FR27).
 - **Luồng thay thế:**
-  - 3a. Filter Waiting theo dự án, nguồn lịch; Sort theo hạn, tên, dự án (không lưu qua lần tải trang).
-  - 4a. Có khối lỡ: thanh xử lý khối lỡ hiện phía trên lưới, huy hiệu "n missed" (UC24).
-  - 5a. Bấm tên việc trên thanh trên: mở panel chi tiết ngay tại trang (UC05).
+  - 3a. Planner, phần hạn: hiện cả mục Inbox có hạn (chỉ để xem, chip Inbox, nút Convert, UC10) và sự kiện kiểu hạn chưa thành việc (menu Convert to task, Hide, UC27); việc có kế hoạch ngày khác vẫn hiện ở ngày hạn và không tính vào Planned (BR43).
+  - 3b. Mỗi dòng việc có tiêu đề, chip nơi chứa (My tasks hoặc tên dự án), chip Inbox hoặc Calendar, số thời lượng bấm để sửa (UC23, UC24).
+  - 4a. Filter Waiting theo dự án, nguồn lịch; Sort theo hạn, tên, dự án (không lưu qua lần tải trang).
+  - 4b. Có khối lỡ: thanh xử lý khối lỡ hiện phía trên lưới, huy hiệu "n missed" (UC24).
+  - 6a. Bấm tên việc trên thanh trên: mở panel chi tiết ngay tại trang (UC05).
 - **Ngoại lệ:**
   - 2a. Nguồn lịch đang lỗi đồng bộ: vẫn hiện sự kiện của lần đồng bộ thành công gần nhất (BR24, NFR08).
 - **Hậu điều kiện:** Không đổi dữ liệu.
-- **Liên quan:** US18, US20, US22; FR24, FR26, FR27, FR29; BR18–BR21, BR23. **Màn hình:** Schedule, Thanh trên.
+- **Liên quan:** US18, US20, US22; FR24, FR26, FR27, FR29, FR46; BR18–BR21, BR23, BR43, BR44. **Màn hình:** Schedule, Thanh trên.
 
-### UC23. Xếp việc vào khung giờ
+### UC23. Lên kế hoạch cho việc: đặt ngày kế hoạch, xếp vào khung giờ
 
 - **Tác nhân:** Người dùng.
-- **Mô tả:** Kéo một việc vào lưới giờ để tạo khối giờ làm việc đó (time-blocking).
-- **Tiền điều kiện:** Việc tồn tại, ở `todo` (không phải `inbox` hay Pending, chưa `done`), không phải mốc; người dùng có quyền sửa việc.
-- **Luồng chính:**
-  1. Người dùng kéo việc từ Waiting thả vào một ô của lưới giờ.
-  2. Máy chủ kiểm tra quyền, việc chưa `done`, giờ kết thúc sau giờ bắt đầu (BR17).
-  3. Hệ thống lưu khối giờ bắt đầu tại ô thả, dài 60 phút, thuộc người dùng (FR25).
-  4. Hệ thống trả về khối kèm cảnh báo nếu chồng sự kiện bận hoặc khối khác (BR18), hoặc kết thúc sau hạn (BR19); khối vẫn được lưu.
-  5. Việc chuyển sang nhóm Scheduled của Waiting; "đã xếp" cập nhật (BR20).
+- **Mô tả:** Đặt một việc vào một ngày (kế hoạch theo ngày, chưa có giờ) hoặc kéo vào lưới giờ để tạo khối giờ (time-blocking). Hạn không bao giờ tự dời theo kế hoạch (BR43).
+- **Tiền điều kiện:** Việc ở `todo` (không phải `inbox` hay Pending, chưa `done`), không phải mốc; người dùng là người phụ trách. Đặt ngày kế hoạch còn cần: không phải việc con.
+- **Luồng chính (khung giờ):**
+  1. Người dùng kéo việc từ Waiting thả vào một ô của lưới giờ (Day, Week).
+  2. Máy chủ kiểm tra quyền, việc ở `todo`, giờ kết thúc sau giờ bắt đầu (BR17) và không sau hạn (BR19).
+  3. Hệ thống lưu khối giờ bắt đầu tại ô thả, dài bằng ước tính (mặc định 60 phút khi chưa ước tính), thuộc người dùng (FR25); ngày kế hoạch của việc (nếu có) về rỗng (BR43).
+  4. Hệ thống trả về khối kèm cảnh báo nếu chồng sự kiện bận chưa ẩn hoặc khối khác (BR18); khối vẫn được lưu.
+  5. Việc chuyển sang nhóm Scheduled của Waiting; Planned cập nhật (BR20).
+- **Luồng chính (ngày kế hoạch, Planner):**
+  1. Người dùng kéo việc từ Waiting, từ cột ngày khác hoặc từ From previous days vào một cột ngày; hoặc bấm "+ Add" ở phần chưa có giờ, nhập tiêu đề, chọn chip dự án, ô Estimate rồi Enter (hộp vẫn mở cho việc kế tiếp).
+  2. Máy chủ kiểm tra quyền, người phụ trách, việc `todo`, không phải mốc, không phải việc con, ngày kế hoạch trước hạn trừ việc đã quá hạn (BR43).
+  3. Hệ thống lưu `planned_on` = ngày của cột (việc mới tạo từ "+ Add" thuộc My tasks hoặc dự án đã chọn); Planned của cột cộng ước tính của việc (BR20, FR46).
 - **Luồng thay thế:**
-  - 1a. Không dùng chuột: bấm "Put in first free slot" ở dòng Waiting; hệ thống tìm ô trống 60 phút đầu tiên theo BR17 (từ bây giờ, trong giờ làm việc, không chồng sự kiện hay khối khác, tối đa 14 ngày tới).
+  - 1a. Không dùng chuột: bấm "Put in first free slot" ở dòng Waiting; hệ thống tìm ô trống đầu tiên dài bằng ước tính (mặc định 60 phút) theo BR17 (từ bây giờ, trong giờ làm việc, không chồng sự kiện bận chưa ẩn hay khối khác, kết thúc trước hạn; mốc cuối là 14 ngày tới hoặc hạn, cái nào trước).
   - 1b. Kéo chip ở hàng Due vào lưới: tạo khối như trên, chip ở lại ngày cũ; chip của mốc không tạo khối (BR07).
   - 1c. Thả việc từ Waiting vào hàng Due: đặt hạn là ngày đó, không tạo khối (US18).
   - 1d. Việc đã có khối: thêm một khối nữa (một việc nhiều khối, BR17).
+  - 1e. Rê chuột vào ô trống của lưới hiện khung "+ click to create task" kèm giờ (bước 15 phút); người dùng bấm, gõ tiêu đề: hệ thống tạo việc `todo` vào My tasks kèm khối bắt đầu tại ô, dài bằng ước tính (mặc định 60 phút) (US18, FR25).
+  - 1f. Kéo việc có ngày kế hoạch từ hàng cả ngày xuống lưới: gán giờ, tạo khối như luồng khung giờ và xóa ngày kế hoạch (BR43).
+  - 2a. Việc đã quá hạn: vẫn xếp được (khối hoặc ngày), kèm cảnh báo đỏ "late" (BR19, BR43).
 - **Ngoại lệ:**
-  - 2a. Việc không ở `todo` (đã `done`, còn ở `inbox` hoặc Pending), là mốc, giờ không hợp lệ, không đủ quyền: từ chối, khối bị trả về chỗ cũ, báo lỗi.
-  - 1e. Không còn ô trống trong 14 ngày tới (nút "Put in first free slot"): báo không tìm được ô, gợi ý kéo tay (BR17).
-- **Hậu điều kiện:** Việc có thêm một khối giờ.
-- **Liên quan:** US18, US19; FR24, FR25, FR26; BR07, BR17, BR18, BR19, BR20. **Màn hình:** Schedule.
+  - 2b. Việc không ở `todo` (đã `done`, còn ở `inbox` hoặc Pending), là mốc, là việc con (khi đặt ngày), người dùng không phải người phụ trách, giờ không hợp lệ, không đủ quyền: từ chối, khối bị trả về chỗ cũ, báo lỗi.
+  - 2c. Khối kết thúc sau hạn, hoặc ngày kế hoạch không trước hạn (việc chưa quá hạn): từ chối (422), khối trả về chỗ cũ, báo lỗi (BR19, BR43).
+  - 1g. Không còn ô trống trong khoảng tìm (nút "Put in first free slot"): báo "No free slot before the due date" (việc có hạn) hoặc không có ô trong 14 ngày tới, gợi ý kéo tay (BR17).
+- **Hậu điều kiện:** Việc có thêm một khối giờ và `planned_on` rỗng, hoặc có `planned_on` (không có giờ).
+- **Liên quan:** US18, US19, US20; FR24, FR25, FR26, FR46; BR07, BR17, BR18, BR19, BR20, BR43. **Màn hình:** Schedule.
 
 ### UC24. Sửa, xóa, xếp lại khối giờ (kể cả khối lỡ)
 
@@ -562,21 +573,24 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Tiền điều kiện:** Khối thuộc người dùng.
 - **Luồng chính (dời, đổi độ dài):**
   1. Người dùng kéo thân khối để đổi giờ bắt đầu, hoặc kéo cạnh dưới để đổi giờ kết thúc (bước 15 phút).
-  2. Máy chủ kiểm tra giờ kết thúc sau giờ bắt đầu (BR17) và lưu; trả cảnh báo chồng giờ hoặc sau hạn nếu có (BR18, BR19).
+  2. Máy chủ kiểm tra giờ kết thúc sau giờ bắt đầu (BR17) và không sau hạn (BR19), rồi lưu; trả cảnh báo chồng giờ nếu có (BR18).
 - **Luồng chính (khối lỡ):**
-  1. Hệ thống đánh dấu khối cuối của việc chưa `done` khi mọi khối đã kết thúc (BR21): sọc đỏ, chữ "missed"; việc lên đầu Waiting với nhãn Missed.
+  1. Hệ thống đánh dấu khối cuối của việc chưa `done` khi mọi khối đã kết thúc (BR21): sọc đỏ, chữ "missed"; việc lên đầu Waiting với nhãn Missed; Planner gom việc ở cột From previous days; kéo việc lỡ sang cột ngày chỉ đặt ngày kế hoạch, khối lỡ cũ vẫn ở lưới cho tới khi Remove block hoặc Reschedule.
   2. Người dùng bấm khối lỡ, chọn Mark complete, Reschedule hoặc Remove block.
-  3. Reschedule: hệ thống dời chính khối sang ô trống đầu tiên từ bây giờ trong giờ làm việc, giữ độ dài.
+  3. Reschedule: hệ thống dời chính khối sang ô trống đầu tiên từ bây giờ, trong giờ làm việc, trước hạn, giữ độ dài (BR17).
 - **Luồng thay thế:**
   - 2a. Mark complete: như UC06 (BR22).
   - 2b. Remove block: xóa khối, việc về Waiting như việc chưa xếp; ghi nhật ký (BR36).
-  - 2c. "Reschedule all": xếp lại mọi việc lỡ theo thứ tự hạn.
+  - 2c. "Reschedule all": xếp lại mọi việc lỡ theo thứ tự đang hiện trong Waiting (mặc định theo hạn), mỗi việc chỉ trước hạn của nó.
   - 1a. Xóa một khối thường: chọn Delete ở menu khối; khối không vào Trash (BR38).
+  - 1b. Kéo khối (hoặc việc ở phần có giờ của Planner) sang cột ngày khác: khối dời sang ngày đó, giữ giờ (FR46).
+  - 1c. Planner: bấm số thời lượng của khối để sửa độ dài (như kéo cạnh dưới).
+  - 1d. Việc đã quá hạn: dời, đổi độ dài khối được, kèm cảnh báo đỏ "late" (BR19). Hạn bị đổi sớm hơn sau khi đã có khối: khối cũ giữ nguyên và hiện cảnh báo đỏ.
 - **Ngoại lệ:**
-  - 2d. Giờ không hợp lệ: khối trở về chỗ cũ, báo lỗi.
-  - 3a. Không còn ô trống: báo không xếp lại được, khối giữ nguyên.
+  - 2d. Giờ không hợp lệ, hoặc khối kết thúc sau hạn của việc chưa quá hạn: khối trở về chỗ cũ, báo lỗi.
+  - 3a. Không còn ô trống trước hạn: báo "No free slot before the due date" và không xếp lại được, khối giữ nguyên (BR17).
 - **Hậu điều kiện:** Khối có giờ mới, bị xóa, hoặc việc lỡ được xử lý; hệ thống không bao giờ tự dời hay tự hoàn thành (BR21).
-- **Liên quan:** US19, US21; FR25, FR26; BR17, BR18, BR19, BR21, BR22. **Màn hình:** Schedule.
+- **Liên quan:** US19, US21; FR25, FR26, FR46; BR17, BR18, BR19, BR21, BR22. **Màn hình:** Schedule.
 
 ---
 
@@ -610,33 +624,36 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   3. Hệ thống kiểm tra nội dung bắt đầu bằng `BEGIN:VCALENDAR`, phân tích bằng sabre/vobject.
   4. Hệ thống mở rộng sự kiện lặp trong khoảng 7 ngày trước đến 90 ngày sau, bỏ lần lặp `EXDATE`, `STATUS:CANCELLED`, chỉ giữ một bản khi trùng `UID` (BR24, NFR06). Mỗi sự kiện giữ tiêu đề, giờ, mô tả và (2026-11-05) `LOCATION`, `URL` (chỉ `http`/`https`, dài quá 2048 ký tự thì bỏ), `CATEGORIES` (Moodle ghi tên môn), `ORGANIZER`, `ATTENDEE` (tên hoặc email); chữ được giải mã thực thể HTML một lần (Moodle để `&amp;` trong link). `VALARM` không lưu: Kairo nhắc theo BR28, BR29.
   5. Trong một giao dịch, hệ thống cập nhật sự kiện theo (nguồn, `UID`, `recurrence_id`), thêm sự kiện mới, xóa sự kiện không còn trong nguồn hoặc ra ngoài khoảng; việc đã chuyển từ sự kiện vẫn giữ (BR24). Sự kiện còn trong khoảng mà không có trong file (đã bị xóa ở nguồn) và việc gắn với nó **còn ở Inbox** thì việc đó bị xóa mềm do hệ thống (không người xóa, dọn sau 30 ngày); sự kiện trôi ra trước khoảng thì mục Inbox ở lại.
-  6. Nguồn bật "Gửi vào Inbox": mỗi sự kiện vừa tạo trong lần đồng bộ này, bắt đầu từ hôm nay trở đi, tạo một việc `inbox` gắn với sự kiện (BR25).
+  6. Nguồn bật "Gửi vào Inbox": mỗi sự kiện kiểu hạn (không có độ dài hoặc cả ngày) vừa tạo trong lần đồng bộ này, bắt đầu từ hôm nay trở đi, tạo một việc `inbox` gắn với sự kiện; sự kiện có độ dài (buổi học, họp) là khối bận, không vào Inbox (BR25). Cờ ẩn của sự kiện (`hidden_at`) giữ nguyên khi cập nhật (BR44).
   7. Hệ thống ghi lần đồng bộ cuối, xóa lỗi cũ.
 - **Ngoại lệ:**
   - 2a–3a. Tải lỗi, quá thời gian, quá lớn, không phải iCalendar, phân tích lỗi: giữ nguyên sự kiện cũ, chỉ ghi `last_error` kèm tên máy chủ, không ghi link vào log (BR24, NFR05, NFR08); ngăn Lịch hiện lỗi.
   - 5a. Lỗi giữa giao dịch: hoàn tác cả giao dịch, giữ dữ liệu cũ, ghi `last_error`.
   - 1a. Nguồn đã bị xóa hoặc chủ nguồn bị khóa khi tới lượt: bỏ qua, không tải.
-- **Hậu điều kiện:** Sự kiện khớp nguồn trong khoảng đồng bộ; sự kiện mới tương lai có việc trong Inbox.
+- **Hậu điều kiện:** Sự kiện khớp nguồn trong khoảng đồng bộ; sự kiện kiểu hạn mới ở tương lai có việc trong Inbox.
 - **Liên quan:** US23; FR28, FR29; BR24, BR25; NFR04–NFR06, NFR08. **Màn hình:** Thanh trên (ngăn Lịch), Cài đặt (Nguồn lịch).
 
-### UC27. Chuyển sự kiện thành việc
+### UC27. Chuyển sự kiện kiểu hạn thành việc; ẩn, bỏ ẩn sự kiện
 
 - **Tác nhân:** Người dùng.
-- **Mô tả:** Biến một sự kiện lịch (ví dụ "Hạn nộp đồ án") thành việc để theo dõi và xếp giờ.
-- **Tiền điều kiện:** Đã có nguồn lịch và sự kiện đã đồng bộ.
+- **Mô tả:** Biến một sự kiện kiểu hạn (không có độ dài hoặc cả ngày, ví dụ "Hạn nộp đồ án") thành việc để theo dõi và lên kế hoạch; ẩn sự kiện không cần xem.
+- **Tiền điều kiện:** Đã có nguồn lịch và sự kiện đã đồng bộ. Để Convert to task: sự kiện là kiểu hạn (BR25).
 - **Luồng chính:**
-  1. Người dùng chọn sự kiện trên Schedule hoặc ngăn Lịch.
+  1. Người dùng chọn sự kiện kiểu hạn: menu của sự kiện trên Schedule hoặc dòng ở phần hạn của Planner, hoặc nút + ở dòng trong ngăn Lịch.
   2. Người dùng bấm Convert to task.
-  3. Hệ thống tạo việc `todo` vào section đầu của My tasks, mang tiêu đề, mô tả (kèm dòng Location, Link, Course nếu có), hạn của sự kiện (sự kiện cả ngày: 23:59 ngày đó), gắn với sự kiện (`source = ics`, BR25).
-  4. Hệ thống hiện "Added to My tasks. Open it" để mở việc vừa tạo.
+  3. Hệ thống tạo việc `todo` vào section đầu của My tasks, mang tiêu đề, mô tả (kèm dòng Location, Link, Course nếu có), hạn của sự kiện (sự kiện cả ngày: 23:59 ngày đó), chưa có ngày kế hoạch và chưa có ước tính, gắn với sự kiện (`source = ics`, BR25, BR43).
+  4. Hệ thống hiện "Added to My tasks. Open it" để mở việc vừa tạo; dòng ở ngăn Lịch hiện nhãn "Task".
 - **Luồng thay thế:**
-  - 3a. Sự kiện đã chuyển thành việc: mở việc cũ, không tạo thêm.
+  - 3a. Sự kiện đã có việc (không nằm trong Trash): không tạo thêm, ngăn Lịch báo toast "Already a task: …" (không có nút Open) và mở việc đó; popup sự kiện trên lưới Schedule hiện "Already a task. Open it".
   - 3b. Sự kiện đã có việc còn ở Inbox (tạo tự động khi đồng bộ): việc đó chuyển sang `todo` thay vì tạo việc mới.
   - 1a. Bấm Convert to task ngay trong Inbox với việc đã tự vào (UC10).
+  - 1b. Hide: người dùng ẩn đúng sự kiện đó (không ẩn cả chuỗi lặp); sự kiện biến khỏi Planner và Schedule và không tính là bận (không trừ Available, ô trống được xếp vào); đồng bộ lại vẫn giữ cờ ẩn (BR44).
+  - 1c. Bỏ ẩn: người dùng mở "Show hidden (n)" trong ngăn Lịch, bấm Unhide ở dòng sự kiện.
 - **Ngoại lệ:**
-  - 3c. Việc cũ của sự kiện đã bị xóa: được tạo việc mới (BR25).
-- **Hậu điều kiện:** Sự kiện liên kết duy nhất một việc; đổi sự kiện về sau không ghi đè việc.
-- **Liên quan:** US24; FR29; BR02, BR25. **Màn hình:** Schedule, Thanh trên (ngăn Lịch), Inbox.
+  - 1d. Sự kiện có độ dài (buổi học, họp, lịch thi; lặp hay không): là khối bận, không có Convert to task (chỉ Hide); máy chủ từ chối nếu gọi trực tiếp (BR25).
+  - 3c. Việc cũ của sự kiện đã bị xóa (nằm trong Trash): được tạo việc mới (BR25).
+- **Hậu điều kiện:** Sự kiện liên kết duy nhất một việc; đổi sự kiện về sau không ghi đè việc. Với Hide, Unhide: sự kiện có hoặc không còn `hidden_at`.
+- **Liên quan:** US24; FR29; BR02, BR24, BR25, BR43, BR44. **Màn hình:** Schedule, Thanh trên (ngăn Lịch), Inbox.
 
 ### UC28. Nhận email thành việc
 
@@ -889,7 +906,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 | # | Chỗ thiếu | Đề xuất | UC |
 |---|---|---|---|
 | 1 | Gỡ thành viên thì việc đang giao cho họ ra sao | Việc bỏ người phụ trách (về chưa giao, vẫn ở dự án), khối giờ chưa bắt đầu của họ bị xóa; bình luận giữ nguyên; Contribution ghi Former member | UC16, UC44 |
-| 2 | "Put in first free slot" tìm xa tới đâu | Tối đa 14 ngày tới; không có ô thì báo, gợi ý kéo tay | UC23, UC24 |
+| 2 | "Put in first free slot" tìm xa tới đâu | Tối đa 14 ngày tới hoặc tới hạn, cái nào trước (2026-11-07); không có ô thì báo, gợi ý kéo tay | UC23, UC24 |
 | 3 | Quản trị viên tự khóa mình | Không cho tự khóa, không khóa quản trị viên cuối cùng | UC34 |
 | 4 | Ctrl+Z để Undo trùng phím hoàn tác khi đang gõ | Chỉ nhận Ctrl+Z khi con trỏ không ở ô nhập liệu | UC40 |
 
@@ -934,12 +951,12 @@ Một UC "nhiều nhánh" nhưng các nhánh chỉ là lỗi dữ liệu chung (
 | UC39 | Tham gia qua lời mời | **Cả hai** | Rẽ theo đăng nhập, đăng ký, loại lời mời, đã là thành viên (Activity); kiểm tra token, chuyển hướng rồi quay lại (Sequence) |
 | UC20 | Tệp và link | Không | Tải lên, lưu bản ghi |
 | UC21 | Page | Sequence | Cảnh báo "đang sửa" là trao đổi giữa hai trình duyệt và máy chủ qua cache theo thời gian (BR41) |
-| UC22 | Xem Schedule | Không | Chỉ xem |
-| UC23 | Xếp việc vào khung giờ | **Cả hai** | Luồng chính; kéo thả hoặc tìm ô trống (BR17), cảnh báo không chặn (BR18, BR19) |
-| UC24 | Sửa, xếp lại khối lỡ | Activity | Ba lựa chọn cho khối lỡ, Reschedule all, không tự dời |
+| UC22 | Xem Schedule (Planner, Day, Week) | Không | Chỉ xem |
+| UC23 | Lên kế hoạch cho việc | **Cả hai** | Luồng chính; kéo thả hoặc tìm ô trống (BR17), chặn sau hạn (BR19), ngày kế hoạch (BR43), cảnh báo chồng giờ (BR18) |
+| UC24 | Sửa, xếp lại khối lỡ | Activity | Ba lựa chọn cho khối lỡ, Reschedule all chỉ trước hạn, không tự dời |
 | UC25 | Nguồn lịch | Không | Form; phần tải và đồng bộ dẫn về UC26 |
 | UC26 | Đồng bộ nguồn lịch | **Cả hai** | Cửa vào chính; nhiều nhánh lỗi giữ dữ liệu cũ (Activity); tải an toàn, phân tích, giao dịch cập nhật, tạo việc Inbox (Sequence) |
-| UC27 | Chuyển sự kiện thành việc | **Cả hai** | Luồng chính; rẽ theo sự kiện đã có việc ở Inbox, đã chuyển, đã xóa (BR25) |
+| UC27 | Chuyển sự kiện kiểu hạn thành việc; ẩn sự kiện | **Cả hai** | Luồng chính; rẽ theo sự kiện đã có việc ("Already a task"), đã có việc ở Inbox, việc đã xóa, sự kiện có độ dài (BR25) |
 | UC28 | Nhận email thành việc | **Cả hai** | Cửa vào thứ hai; chữ ký, chống phát lại, idempotent, trả 200 khi bỏ qua |
 | UC29 | Địa chỉ email, link xuất | Không | Xem, tạo lại token |
 | UC30 | Tải lịch xuất | Sequence | Endpoint không session: tra token, dựng iCalendar, trả 404 khi token sai |

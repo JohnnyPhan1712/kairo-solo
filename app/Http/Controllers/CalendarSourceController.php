@@ -95,6 +95,8 @@ class CalendarSourceController extends Controller
                 'date' => $e->start_at->copy()->tz($tz)->format('D, M j'),
                 'time' => $e->all_day ? 'All day' : $e->start_at->copy()->tz($tz)->format('H:i'),
                 'task' => (bool) $e->task, // đã chuyển thành việc (việc trong Trash không tính, BR25)
+                'point' => $e->isPoint(), // chỉ sự kiện kiểu hạn mới Convert được
+                'hidden' => (bool) $e->hidden_at,
             ])->all(),
         ];
     }

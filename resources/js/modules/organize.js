@@ -44,6 +44,10 @@ export default function register(Alpine) {
         assignedAt: local(j.assigned_at),
         start: j.start,
         due: j.due,
+        planned: j.planned || '', // ngày định làm, chưa có giờ (Planner, 2026-11-07)
+        estimate: j.estimate ?? null, // phút
+        source: j.source || '',
+        inbox: j.status === 'inbox', // chỉ để hiện chip Inbox
         assignee: label(j.assignee),
         milestone: j.is_milestone,
         blockedBy: j.blocked_by.map((b) => b.id),
@@ -74,7 +78,7 @@ export default function register(Alpine) {
 
     // Những gì đồng bộ về máy chủ; so chuỗi JSON để biết việc đã đổi
     const shape = (t) => ({
-        title: t.title, description: t.description, start: t.start, due: t.due, project: t.project, assignee: t.assignee,
+        title: t.title, description: t.description, start: t.start, due: t.due, planned: t.planned || '', estimate: t.estimate ?? null, project: t.project, assignee: t.assignee,
         milestone: t.milestone, status: t.status, pending: !!t.pending, values: t.values, blockedBy: [...t.blockedBy].sort(),
         subtasks: t.subtasks.map(({ id, title, done, due, assignee }) => ({ id, title, done, due, assignee })), pos: t.pos, myPos: t.myPos,
     });
@@ -108,7 +112,7 @@ export default function register(Alpine) {
             // Việc mới thêm trên trang (store.create đặt id tạm)
             const j = await api('POST', '/tasks', {
                 title: now.title.trim() || 'Untitled task', project_id: now.project ? +now.project : null, due: now.due || null,
-                is_milestone: now.milestone, field_values: now.values,
+                is_milestone: now.milestone, field_values: now.values, estimate: now.estimate, ...(now.planned ? { planned: now.planned } : {}),
             });
             const shell = Alpine.$data(document.body); // panel đang mở theo id tạm thì chuyển sang id thật
             if (shell.panel === t.id) shell.panel = j.id;
@@ -117,7 +121,8 @@ export default function register(Alpine) {
         }
 
         const patch = {};
-        const keys = { title: 'title', description: 'description', start: 'start_date', due: 'due', milestone: 'is_milestone', pos: 'position', myPos: 'my_position' };
+        // planned, estimate chỉ gửi khi đổi (gửi lại planned cũ có thể bị 422 khi hạn đã dời sớm hơn)
+        const keys = { title: 'title', description: 'description', start: 'start_date', due: 'due', planned: 'planned', estimate: 'estimate', milestone: 'is_milestone', pos: 'position', myPos: 'my_position' };
         for (const [k, name] of Object.entries(keys)) if (now[k] !== before[k]) patch[name] = now[k] === '' && k !== 'title' && k !== 'description' ? null : now[k];
         if (now.project !== before.project) patch.project_id = now.project ? +now.project : null;
         const responded = before.pending && !now.pending;
@@ -457,6 +462,12 @@ export default function register(Alpine) {
                 if (proj) proj.files = d.files.map(toFile), proj.files.forEach(rememberFile);
             }
         },
+        // Máy chủ đã tự đổi một trường (tạo khối giờ thì bỏ planned): đổi cả bản đã lưu lẫn store nên không sinh PATCH,
+        // các sửa khác đang chờ gửi vẫn giữ
+        mirror(t, key, value) {
+            if (synced.has(t.id)) synced.set(t.id, JSON.stringify({ ...JSON.parse(synced.get(t.id)), [key]: value }));
+            t[key] = value;
+        },
         // Việc máy chủ vừa tạo hoặc trả lại (khôi phục, Convert to task) vào store như việc đã lưu
         adopt(j) {
             const t = st.get(j.id);
@@ -524,7 +535,7 @@ export default function register(Alpine) {
         }
         return r.type === 'task' ? said() : said(`${r.action.replace('_', ' ')} the ${r.type.replace('_', ' ')}`);
     }
-    const histKey = (k) => ({ start_date: 'start', due_at: 'due', assignee_id: 'assignee', project_id: 'project', is_milestone: 'milestone' })[k] || k.replace('field_values.', '');
+    const histKey = (k) => ({ start_date: 'start', due_at: 'due', assignee_id: 'assignee', project_id: 'project', is_milestone: 'milestone', estimate_minutes: 'estimate' })[k] || k.replace('field_values.', '');
     const histVal = (k, v) => {
         if (v == null) return '';
         if (k === 'due_at') return /:59$/.test(v) ? iso(new Date(v.replace(' ', 'T') + 'Z')) : stamp(new Date(v.replace(' ', 'T') + 'Z')); // giây 59: hạn cả ngày

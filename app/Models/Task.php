@@ -21,7 +21,8 @@ class Task extends Model
 
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
-        'fields' => ['title', 'description', 'status', 'start_date', 'due_at', 'assignee_id', 'project_id', 'is_milestone', 'field_values'],
+        // planned_on không ghi (như dời khối giờ, BR36)
+        'fields' => ['title', 'description', 'status', 'start_date', 'due_at', 'estimate_minutes', 'assignee_id', 'project_id', 'is_milestone', 'field_values'],
         'cascade' => ['subtasks', 'comments', 'attachments'],
     ];
 
@@ -55,6 +56,7 @@ class Task extends Model
             if ($task->project_id && $task->assignee_id
                 && ! Project::withTrashed()->find($task->project_id)->roleOf($task->assignee)) {
                 $task->assignee_id = null;
+                $task->planned_on = null; // kế hoạch ngày là của người phụ trách cũ
             }
         });
     }
@@ -95,6 +97,8 @@ class Task extends Model
         return [
             'start_date' => 'date',
             'due_at' => 'datetime',
+            'estimate_minutes' => 'integer',
+            'planned_on' => 'date',
             'is_milestone' => 'boolean',
             'field_values' => 'array',
             'completed_at' => 'datetime',

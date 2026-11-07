@@ -51,6 +51,7 @@ class MyTasksService
 
         return [
             'me' => $people[$user->id],
+            'meId' => $user->id,
             'now' => now()->toIso8601String(),
             'tz' => $user->timezone, // bộ chọn ngày tính "hôm nay" theo Profile
             'people' => $people,

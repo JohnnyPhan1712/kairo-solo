@@ -40,7 +40,6 @@ Cập nhật: 2026-11-07 (đợt sửa 4 lỗi Schedule, thêm yêu cầu hạn 
 ## Đã chốt, chờ làm
 | Yêu cầu | Nhóm | Thiết kế, kế hoạch | Ngày chốt |
 |---------|------|--------------------|-----------|
-| Thiết kế lại Planner + Schedule kiểu Super Productivity (gồm "Buổi học lặp lại không vào Inbox", giữ hạn và kế hoạch trống cho việc từ nguồn ngoài) | 1 | `thiet-ke-planner-schedule.md` (6 đợt, bắt đầu đợt 0: sửa chương 2) | 2026-11-07 |
 
 ## Để sau
 | # cũ | Yêu cầu | Nhóm | Tóm tắt |
@@ -77,5 +76,6 @@ Cập nhật: 2026-11-07 (đợt sửa 4 lỗi Schedule, thêm yêu cầu hạn 
 | Phần A–H | Inbox (Phần G): bấm dòng chỉ mở rộng, thu lại bằng nút mũi tên | db66344 | 11-05 |
 | Phần A–H | Mẫu dự án và mẫu thuộc tính do người dùng tự lưu | 1a93cde | 11-05 |
 | Lỗi 11-07 | Schedule: xóa khối giờ có Undo (US34); Starred nhớ thu gập (US14); đồng hồ trang chạy mỗi phút nên ô trống và "missed" theo giờ thật; tạo khối chỉ cho việc mình phụ trách (BR17) | 922e351 | 11-07 |
+| Planner 11-07 | Planner + Schedule kiểu Super Productivity: cột ngày (chưa có giờ, có giờ, hạn), From previous days, Planned/Available, + Add, ước tính, ngày kế hoạch, chặn khối sau hạn, chỉ sự kiện kiểu hạn vào Inbox/Convert, Hide/Show hidden, hover tạo việc, Work end (`thiet-ke-planner-schedule.md`) | (commit này) | 11-07 |
 
 Đặc tả chi tiết cũ đã xóa (2026-11-07); tra lại: `git show a751879:docs/archived/cai-tien-giao-dien-giai-doan-4.md`.

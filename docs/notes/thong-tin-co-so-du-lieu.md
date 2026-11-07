@@ -1,13 +1,13 @@
 # Phân tích thiết kế cơ sở dữ liệu Kairo
 
-Cập nhật: 2026-11-05
+Cập nhật: 2026-11-07 (thêm `tasks.estimate_minutes`, `tasks.planned_on`, `calendar_events.hidden_at` cho Planner)
 
 Nguồn: `docs/reports/assets/chapter_02/erd.dbml` (sơ đồ), mục 2.2 chương 2, `docs/decision.md`; lý do sửa thiết kế ở các dòng 2026-10-27 của `docs/decision.md`. Hệ quản trị: MySQL 8. Gồm **21 bảng** chia 7 nhóm.
 
 ## 1. Tổng quan
 
 - **`tasks` là trung tâm.** Việc thuộc một dự án (`project_id`) hoặc là việc cá nhân (`project_id` NULL); có thể có việc con một cấp (`parent_id`), người tạo, người phụ trách, phụ thuộc, khối giờ, bình luận.
-- **Hạn chót tách khỏi khối giờ.** `tasks.due_at` là hạn; `time_blocks` là khung giờ người dùng xếp để làm việc đó (time-blocking). Một việc có thể có nhiều khối.
+- **Hạn chót tách khỏi khối giờ.** `tasks.due_at` là hạn; `time_blocks` là khung giờ người dùng xếp để làm việc đó (time-blocking). Một việc có thể có nhiều khối. `tasks.planned_on` (ngày định làm, chưa có giờ) là khái niệm thứ ba, tách khỏi hạn và khối giờ (BR43).
 - **Chỉ ba trạng thái:** `inbox` (chưa xếp), `todo`, `done`.
 - **Không xóa người dùng, chỉ khóa** (`users.is_locked`, BR31), nên mọi khóa ngoại về người tạo/tác giả đều `RESTRICT`.
 - **Xóa mềm** (`deleted_at`) cho dữ liệu chính để khôi phục (thùng rác): `projects`, `messages`, `comments`, `tasks`, `pages`, `attachments`, `calendar_sources`.
@@ -88,6 +88,8 @@ Nguồn: `docs/reports/assets/chapter_02/erd.dbml` (sơ đồ), mục 2.2 chươ
 | `status` | `inbox | todo | done` |
 | `start_date` | ngày bắt đầu (kiểu DATE); không sau ngày của `due_at`; mốc thì NULL |
 | `due_at` | hạn chót (ngày giờ) |
+| `estimate_minutes` | thời lượng ước tính, `smallint`, NULL = chưa ước tính, 5–1440 phút (BR43); Planner cộng vào Planned khi việc chưa có giờ; không tự tạo khối giờ |
+| `planned_on` | ngày định làm, kiểu DATE, NULL = chưa lên kế hoạch ngày; chưa có giờ. Chỉ người phụ trách, việc `todo`, không mốc, không việc con; ngày (00:00 theo múi giờ người dùng) phải trước hạn, trừ việc đã quá hạn. Về NULL khi giao lại, bỏ giao, thành mốc, hoặc khi tạo khối giờ cho việc (BR43) |
 | `is_milestone` | việc mốc (không có ngày bắt đầu, BR07) |
 | `position` | thứ tự trong dự án, kiểu `double` để chèn số lẻ giữa hai việc khi kéo thả (BR42) |
 | `my_position` | thứ tự trong My tasks của người phụ trách |
@@ -99,7 +101,7 @@ Chỉ mục: `(assignee_id, status)`, `(project_id, status)`, `(project_id, comp
 
 **`task_dependencies`**: `task_id` phải chờ `blocked_by_id` xong trước. Khóa chính kép (bảng nối thuần); CHECK hai việc khác nhau. Chống vòng phụ thuộc do ứng dụng.
 
-**`time_blocks`**: khối giờ của `user_id` cho `task_id`, `end_at > start_at`, chỉ mục `(user_id, start_at)` để dựng lịch ngày/tuần nhanh. Đổi người phụ trách thì xóa khối chưa bắt đầu của người cũ, giữ khối đã qua.
+**`time_blocks`**: khối giờ của `user_id` cho `task_id`, kết thúc không sau hạn của việc (chặn ở ứng dụng, trừ việc đã quá hạn, BR19), `end_at > start_at`, chỉ mục `(user_id, start_at)` để dựng lịch ngày/tuần nhanh. Đổi người phụ trách thì xóa khối chưa bắt đầu của người cũ, giữ khối đã qua.
 
 ### 3.4 Tổ chức việc
 
@@ -115,9 +117,9 @@ Chỉ mục: `(assignee_id, status)`, `(project_id, status)`, `(project_id, comp
 
 ### 3.6 Lịch và email
 
-**`calendar_sources`**: nguồn lịch `.ics` của người dùng. `url` mã hóa khi lưu; `send_to_inbox` (sự kiện mới có vào Inbox không); `last_error` chỉ ghi tên máy chủ, không ghi link.
+**`calendar_sources`**: nguồn lịch `.ics` của người dùng. `url` mã hóa khi lưu; `send_to_inbox` (sự kiện kiểu hạn mới có vào Inbox không; sự kiện có độ dài là khối bận, không vào Inbox, BR25); `last_error` chỉ ghi tên máy chủ, không ghi link.
 
-**`calendar_events`**: sự kiện đồng bộ về. Duy nhất `(source_id, uid, recurrence_id)` chống trùng khi đồng bộ lại (`recurrence_id` rỗng nếu không lặp); `task_id` duy nhất (một sự kiện chuyển thành tối đa một việc). Từ 2026-11-05 thêm `location`, `url` (chỉ http/https), `categories` (tên môn của Moodle), `organizer`, `attendees` để Inbox và Schedule hiện ngay.
+**`calendar_events`**: sự kiện đồng bộ về. Duy nhất `(source_id, uid, recurrence_id)` chống trùng khi đồng bộ lại (`recurrence_id` rỗng nếu không lặp); `task_id` duy nhất (một sự kiện chuyển thành tối đa một việc). Từ 2026-11-05 thêm `location`, `url` (chỉ http/https), `categories` (tên môn của Moodle), `organizer`, `attendees` để Inbox và Schedule hiện ngay. Từ 2026-11-07 thêm `hidden_at` (timestamp, NULL): người dùng ẩn sự kiện khỏi Planner và Schedule, sự kiện ẩn không tính là bận; đồng bộ lại cập nhật dòng cũ theo khóa duy nhất nên cờ ẩn giữ nguyên (BR44). Sự kiện **kiểu hạn** (không có độ dài: `end_at` NULL hoặc bằng `start_at`, hoặc cả ngày) mới vào Inbox và Convert được; sự kiện có độ dài là khối bận (BR25).
 
 **`inbound_emails`**: email gửi tới địa chỉ nhận việc. Duy nhất `(user_id, message_id)` chống nhập trùng khi webhook gửi lại. `sender` hiện ở cột Arrived from của Inbox.
 
@@ -137,6 +139,9 @@ Chỉ mục: `(assignee_id, status)`, `(project_id, status)`, `(project_id, comp
 | BR07: việc mốc không có ngày bắt đầu | CHECK `NOT is_milestone OR start_date IS NULL` |
 | BR32: không trùng lời mời | ứng dụng (`MembershipService`) |
 | BR42: kéo thả thứ tự | `position`/`my_position` kiểu `double` |
+| BR43: `estimate_minutes` 5–1440, `planned_on` trước hạn và về NULL khi giao lại, bỏ giao, thành mốc, tạo khối giờ | ứng dụng; không có CHECK vì "trước hạn" phụ thuộc múi giờ người dùng |
+| BR19: khối giờ kết thúc không sau hạn | ứng dụng, chặn khi tạo, dời, kéo giãn; việc đã quá hạn chỉ cảnh báo |
+| BR44: ẩn sự kiện giữ qua đồng bộ | cột `calendar_events.hidden_at`; khóa duy nhất `(source_id, uid, recurrence_id)` làm đồng bộ cập nhật dòng cũ |
 | Khung giờ hợp lệ | CHECK `end_at > start_at`, `end_time > start_time`, `weekday` 0–6 |
 | Không tự phụ thuộc | CHECK `task_id <> blocked_by_id` |
 | "Đúng một trong hai" | CHECK trên `comments`, `fields`, `views`, `pages` |

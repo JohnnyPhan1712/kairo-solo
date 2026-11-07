@@ -20,4 +20,14 @@ class CalendarEventController extends Controller
 
         return response()->json(['task' => $tasks->present($task, $request->user()), 'created' => $created], $created ? 201 : 200);
     }
+
+    /** "Hide this event" (2026-11-07): ẩn khỏi Planner, Schedule, không tính bận; không ghi nhật ký (như đồng bộ sự kiện). */
+    public function update(Request $request, CalendarEvent $event)
+    {
+        abort_unless($event->source && $request->user()->can('manage', $event->source), 404);
+        $hidden = $request->validate(['hidden' => ['required', 'boolean']])['hidden'];
+        $event->update(['hidden_at' => $hidden ? ($event->hidden_at ?? now()) : null]);
+
+        return response()->json(['id' => $event->id, 'hidden' => (bool) $event->hidden_at]);
+    }
 }

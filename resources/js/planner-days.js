@@ -1,0 +1,126 @@
+// Pure helpers of the Planner board (planner/partials/board, 2026-11-07): the day columns built from the tasks store,
+// the time blocks and the calendar events. No Alpine, no FullCalendar, so planner-days.check.mjs runs them in Node.
+import { planOf } from './common/utils.js';
+
+const pad = (n) => String(n).padStart(2, '0');
+export const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const toMin = (s) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
+const span = (a, b) => Math.round((b - a) / 60000);
+// The due moment of a store task: 'YYYY-MM-DD' (all day: end of that day) or 'YYYY-MM-DDTHH:MM'
+export const dueAt = (due) => (due ? new Date(due.length > 10 ? due : due + 'T23:59:59') : null);
+
+// "1h 15m", "45m", "2h"; '' for nothing
+export const fmtMins = (m) => (m > 0 ? [Math.floor(m / 60) && `${Math.floor(m / 60)}h`, m % 60 && `${m % 60}m`].filter(Boolean).join(' ') : '');
+// A length someone typed: "90", "45m", "2h", "1h 15m", "1h15" → minutes; '' → null; anything else → NaN
+export const parseMins = (s) => {
+    s = String(s ?? '').trim().toLowerCase();
+    if (!s) return null;
+    const m = s.match(/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m?)?$/);
+    return m && (m[1] || m[2]) ? (+m[1] || 0) * 60 + (+m[2] || 0) : NaN;
+};
+// "6:00 PM", the time style of the board (Super Productivity's)
+export const clock = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+/**
+ * Planned and Available of one day (BR20, 2026-11-07), the same on the board and on the grid (planner.js):
+ * - Planned: estimates of my open tasks planned for the day without a block that day, plus the day's blocks
+ * - Available: working hours of the day minus the busy time inside them (calendar events with a length, not hidden)
+ */
+export function dayLoad({ day, items, blocks = [], busy = [], hours = {}, me }) {
+    const key = dayKey(day);
+    const ids = new Set(items.map((t) => t.id));
+    const bl = blocks.filter((b) => ids.has(b.task) && dayKey(new Date(b.start)) === key);
+    const blocked = new Set(bl.map((b) => b.task));
+    const planned =
+        items.filter((t) => t.assignee === me && t.status !== 'done' && !t.pending && t.planned === key && !blocked.has(t.id)).reduce((n, t) => n + (t.estimate || 0), 0) +
+        bl.reduce((n, b) => n + span(new Date(b.start), new Date(b.end)), 0);
+
+    const h = hours[day.getDay()] || null;
+    if (!h) return { planned, available: 0, off: true };
+    const open = new Date(day).setHours(0, toMin(h[0]), 0, 0);
+    const close = new Date(day).setHours(0, toMin(h[1]), 0, 0);
+    const cuts = busy
+        .filter((e) => !e.hidden && !e.point && e.end)
+        .map((e) => [Math.max(+e.start, open), Math.min(+e.end, close)])
+        .filter(([a, b]) => b > a)
+        .sort((x, y) => x[0] - y[0]);
+    let taken = 0;
+    let upTo = open;
+    for (const [a, b] of cuts) {
+        if (b > upTo) (taken += b - Math.max(a, upTo)), (upTo = b);
+    }
+    return { planned, available: Math.max(0, span(open, close - taken)), off: false };
+}
+
+/**
+ * First free slot of `dur` minutes inside a day's working hours, at or after `from` (ms), ending by `until` (ms, the task's
+ * due date: chốt Q3), not over any of `taken` ({ start, end }); null when there is none in two weeks.
+ * ponytail: scans in 15-minute steps, fine for the few dozen events a fortnight holds.
+ */
+export function firstFree({ dur, from, until = Infinity, hours = {}, taken = [] }) {
+    for (let t = Math.ceil(from / 900000) * 900000, i = 0; i < 14 * 96; i++, t += 900000) {
+        const start = new Date(t);
+        const end = new Date(t + dur * 60000);
+        if (+end > until) return null;
+        const h = hours[start.getDay()];
+        if (!h) continue;
+        if (t < new Date(t).setHours(0, toMin(h[0]), 0, 0) || +end > new Date(t).setHours(0, toMin(h[1]), 0, 0)) continue;
+        if (!taken.some((o) => o.start < end && o.end > start)) return start;
+    }
+    return null;
+}
+
+/**
+ * The board: "From previous days" and one column per day from today. Each row is { key, kind: 'task' | 'block' | 'busy',
+ * t (task), event (busy), id (block), at (time label), mins }.
+ * - unplanned: my open tasks planned for that day without a block that day; their estimate counts in Planned
+ * - timed: blocks of the day, then calendar events with a length (hidden ones only with showHidden), by start time
+ * - due: my open tasks due that day, my Inbox items due that day (kind 'inbox', only to look at and Convert, chốt Q1)
+ *   and deadline-like calendar events not made into a task yet (only to look at)
+ * - planned, available: dayLoad
+ * - late (red, BR19): a plan that ends after the task's due date, left after the due date moved earlier
+ * - previous: my open tasks planned before today, or whose last block ended with nothing planned after (missed, BR21)
+ */
+export function buildDays({ items, inbox = [], blocks = [], busy = [], hours = {}, now, me, days = 7, showHidden = false }) {
+    const today = dayKey(now);
+    const byId = new Map(items.map((t) => [t.id, t]));
+    const mine = items.filter((t) => t.assignee === me && t.status !== 'done' && !t.pending);
+    const bl = blocks.map((b) => ({ ...b, start: new Date(b.start), end: new Date(b.end) })).filter((b) => byId.has(b.task));
+    const byTask = new Map();
+    for (const b of bl) byTask.set(b.task, [...(byTask.get(b.task) || []), b]);
+    const shown = busy.filter((e) => !e.hidden || showHidden);
+    const sum = (rows) => rows.reduce((n, r) => n + (r.mins || 0), 0);
+
+    const out = [];
+    for (let i = 0; i < days; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+        const key = dayKey(d);
+        const unplanned = mine
+            .filter((t) => t.planned === key && !(byTask.get(t.id) || []).some((b) => dayKey(b.start) === key))
+            .map((t) => ({ key: 'p' + t.id, kind: 'task', t, at: '', mins: t.estimate || 0, late: !!t.due && new Date(key + 'T00:00') >= dueAt(t.due) }));
+        const timed = [
+            ...bl.filter((b) => dayKey(b.start) === key).map((b) => ({ key: 'b' + (b.id || b.task + '-' + +b.start), kind: 'block', id: b.id, t: byId.get(b.task), start: b.start, mins: span(b.start, b.end), late: !!byId.get(b.task).due && b.end > dueAt(byId.get(b.task).due) })),
+            ...shown.filter((e) => !e.point && e.end && dayKey(e.start) === key).map((e) => ({ key: 'e' + e.id, kind: 'busy', event: e, start: e.start, mins: span(e.start, e.end) })),
+        ]
+            .sort((a, b) => a.start - b.start)
+            .map((r) => ({ ...r, at: clock(r.start) }));
+        const due = [
+            ...mine.filter((t) => t.due && t.due.slice(0, 10) === key).map((t) => ({ key: 'd' + t.id, kind: 'task', t, time: t.due.slice(11) })),
+            ...inbox.filter((t) => t.due.slice(0, 10) === key).map((t) => ({ key: 'i' + t.id, kind: 'inbox', t, time: t.due.slice(11) })),
+            ...shown.filter((e) => e.point && !e.converted && dayKey(e.start) === key).map((e) => ({ key: 'e' + e.id, kind: 'busy', event: e, time: e.at || '' })),
+        ]
+            .sort((a, b) => (a.time || '24').localeCompare(b.time || '24'))
+            .map((r) => ({ ...r, at: r.time ? clock(new Date(`${key}T${r.time}`)) : 'All day', mins: null }));
+        out.push({ key, today: i === 0, label: `${WEEKDAYS[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}`, ...dayLoad({ day: d, items, blocks, busy, hours, me }), unplanned, timed, due });
+    }
+
+    const previous = [];
+    for (const t of mine) {
+        if (t.planned && t.planned >= today) continue;
+        const { ahead, missed } = planOf(byTask.get(t.id) || [], now);
+        if (ahead || !(missed || t.planned)) continue;
+        previous.push({ key: 'o' + t.id, kind: 'task', t, at: '', missed: !!missed, mins: missed ? span(missed.start, missed.end) : t.estimate || 0 });
+    }
+    return { today, previous: { total: sum(previous), items: previous }, days: out };
+}

@@ -20,7 +20,7 @@ Chương này trình bày bộ công nghệ, cấu trúc mã nguồn, cách cài
 | Lưu tệp | Laravel Filesystem, ổ `local` riêng tư | Tệp đính kèm lưu ngoài thư mục `public/`, chặn đuôi kịch bản/thực thi, tải về qua Controller kèm kiểm tra Policy | Đã cài đặt và kiểm thử |
 | Gửi email | Laravel Mail (hỗ trợ Log, Mailpit và SMTP) | Email nhắc hạn (4 mốc trong giờ làm việc), email buổi sáng "Hôm nay của bạn", email gom @mention/bình luận, đặt lại mật khẩu, mời vào dự án | Đã cấu hình |
 | Chạy nền | Laravel Scheduler (cron `schedule:run`), lệnh Artisan | Đồng bộ `.ics` định kỳ mỗi 15 phút (`calendars:sync`); dọn thùng rác quá 30 ngày mỗi ngày (`trash:purge`); kiểm tra thông báo mỗi phút | Đã cài đặt |
-| Kiểm thử | PHPUnit 12, cơ sở dữ liệu MySQL test riêng (`kairo_solo_test`) | 275 test cases, 274 đạt (riêng `DocumentTest` cần extension GD của PHP); kiểm thử luồng chính, phân quyền, kiểm tra đối nghịch Audit Trail | Đã cài đặt và vận hành |
+| Kiểm thử | PHPUnit 12, cơ sở dữ liệu MySQL test riêng (`kairo_solo_test`) | 287 test cases, 286 đạt (riêng `DocumentTest` cần extension GD của PHP); kiểm thử luồng chính, phân quyền, kiểm tra đối nghịch Audit Trail | Đã cài đặt và vận hành |
 | Định dạng mã | Laravel Pint | Chuẩn hóa mã nguồn PHP theo PSR-12 | Đã cài đặt |
 | Quản lý mã nguồn | Git, GitHub | Quản lý phiên bản cục bộ, commit riêng cho từng use case | Đang dùng |
 
@@ -78,7 +78,7 @@ app/
 │   │                       # FieldService (thêm, sửa, xóa field/section, dọn giá trị)
 │   │                       # ProjectService & MembershipService (dự án, mời thành viên, link mời)
 │   │                       # DocumentService (tệp đính kèm, URL, Page, presence qua Cache)
-│   │                       # PlannerService (lưới giờ, luật khối giờ, ô trống đầu tiên)
+│   │                       # PlannerService (dữ liệu Schedule, Waiting, luật khối giờ)
 │   │                       # IcsSyncService & IcsExportService (đồng bộ và xuất lịch .ics)
 │   │                       # AuditService (singleton: batch, undo, gộp 5 phút, trash, activity)
 │   │                       # ReminderService (tính mốc nhắc trong giờ làm việc)
@@ -92,7 +92,7 @@ routes/
                             # projects.php, documents.php, planner.php, calendars.php,
                             # email.php, history.php, notifications.php, search.php, admin.php
 tests/
-├── Feature/                # Feature tests (tổng 275 test) trên MySQL test: DataLayerTest, AuditTrailTest,
+├── Feature/                # Feature tests (tổng 287 test) trên MySQL test: DataLayerTest, AuditTrailTest,
                             # AuditAdversarialTest, TaskTest, MyTasksTest, FieldTest,
                             # ProjectTest, MembershipTest, CommentTest, MessageTest,
                             # ScheduleTest, CalendarSourceTest, CalendarExportTest,
@@ -196,10 +196,12 @@ resources/
 
 ### 3.3.6. Lập kế hoạch (Schedule & Time-blocking)
 
-*Use case: UC22–UC24.*
+*Use case: UC22–UC24, UC27.*
 
-- **Thiết kế tập trung vào Time-blocking:** Để tối ưu hóa trải nghiệm và tránh trùng lặp với tab Calendar (xem theo tháng), **màn hình Schedule không sử dụng chế độ Tháng (`daygrid`) mà tập trung vào hai chế độ chính: Ngày (`timeGridDay`) và Tuần (`timeGridWeek`)** với bước chia 15 phút.
-- **Bố cục màn hình:**
+- **Một trang, ba chế độ (`/schedule?view=planner|day|week`, cập nhật 2026-11-07):** **Planner** (cột ngày) và lưới **Ngày** (`timeGridDay`), **Tuần** (`timeGridWeek`) bước 15 phút; không dùng chế độ Tháng vì trùng tab Calendar. Chế độ đang xem ghi trên URL và nhớ trong `localStorage`; cột Waiting và ngăn Lịch dùng chung cho cả ba chế độ.
+- **Ba mốc thời gian tách bạch:** hạn (`tasks.due_at`, không bao giờ bị lên kế hoạch tự dời), kế hoạch theo ngày chưa có giờ (`tasks.planned_on`), kế hoạch có giờ (`time_blocks`); thêm `tasks.estimate_minutes` (thời lượng ước tính) (BR43).
+- **Planner** (`planner/partials/board`, hàm thuần `resources/js/planner-days.js` có tệp kiểm `planner-days.check.mjs`): cột "From previous days" (việc trễ kế hoạch hoặc có khối lỡ) và 7 cột ngày từ hôm nay; đầu cột `Planned / Available` (Available = giờ làm việc trừ sự kiện bận có độ dài, chưa ẩn; BR20). Mỗi cột có ba phần: chưa có giờ (kèm hộp **+ Add**: tiêu đề, dự án, ước tính), có giờ (khối giờ và sự kiện bận), hạn (việc chưa xong có hạn trong ngày và sự kiện kiểu hạn chưa thành việc). Kéo thả giữa các cột bằng HTML5 Drag and Drop; kế hoạch nằm sau hạn (hạn bị đổi sớm hơn hoặc việc đã quá hạn) gắn nhãn đỏ "After due" (BR19).
+- **Bố cục màn hình lưới:**
   - Cột **Waiting** bên trái: hiển thị danh sách các việc cần xếp lịch, hỗ trợ lọc theo dự án, nguồn lịch, hạn chót.
   - Lưới giờ **FullCalendar** bên phải: hiển thị các khối giờ cá nhân (`time_blocks`), các sự kiện từ lịch ngoài `.ics` (màu sắc riêng, chỉ đọc), và hàng **Due** cả ngày ở trên cùng hiển thị các việc có hạn chót trong khoảng thời gian đang xem.
 - **Tương tác kéo thả (`plannerSync`):**
@@ -207,7 +209,9 @@ resources/
   - Dời vị trí hoặc kéo giãn khối giờ: gọi API `PATCH /time-blocks/{block}` cập nhật `start_at` và `end_at`.
   - Xóa khối giờ: gọi API `DELETE /time-blocks/{block}` có hỗ trợ Undo trong Toast.
   - Kéo việc trên hàng Due: cập nhật ngày hạn chót của việc mà vẫn bảo toàn giờ hạn ban đầu.
-- **Thuật toán "Xếp vào ô trống đầu tiên" (`PlannerService::firstFree`):** Cho phép người dùng xếp nhanh một việc 60 phút vào khoảng thời gian trống gần nhất trong khung giờ làm việc đã cài đặt, bỏ qua ngày nghỉ và sự kiện bận.
+  - Bấm ô giờ trống: nhập tiêu đề để tạo việc (My tasks) kèm khối giờ tại đó; việc có ngày kế hoạch hiện ở hàng cả ngày, kéo xuống lưới thì thành khối giờ (máy chủ xóa `planned_on`).
+  - Khối giờ kết thúc sau hạn bị chặn ở cả trình duyệt (hoàn lại ngay) và máy chủ (`PlannerService::checkTimes`, 422), trừ việc đã quá hạn (BR19).
+- **Thuật toán "Xếp vào ô trống đầu tiên" (`firstFree`, hàm thuần trong `resources/js/planner-days.js`):** xếp nhanh một việc (dài bằng ước tính, mặc định 60 phút) vào khoảng trống gần nhất trong giờ làm việc, bỏ qua ngày nghỉ và sự kiện bận chưa ẩn; chỉ tìm trước hạn (mốc cuối là 14 ngày tới hoặc hạn, cái nào đến trước), không còn chỗ thì báo "No free slot before the due date" (BR17).
 - **Thanh việc đang làm (`nowBar`):** Hiển thị trên thanh trên của ứng dụng (`app-shell`), tự động đếm ngược thời gian còn lại của khối giờ hiện tại và đổi màu cảnh báo, cho phép đánh dấu hoàn thành việc ngay tại chỗ (BR23).
 
 ### 3.3.7. Tích hợp Lịch và Email
@@ -217,7 +221,8 @@ resources/
 **Nguồn lịch `.ics` ngoài:**
 - `IcsSyncService` tải tệp iCalendar từ các nguồn giáo dục/công việc (như Moodle trường học, Google Calendar), sử dụng thư viện `sabre/vobject` để phân tích cú pháp và mở rộng các quy tắc lặp (`expand()`).
 - **An toàn mạng (NFR04, NFR05):** Kiểm tra chống tấn công SSRF bằng cách phân giải IP trước khi tải, từ chối toàn bộ dải IP nội bộ và loopback, ghim IP qua tùy chọn `CURLOPT_RESOLVE`, và ngắt kết nối nếu tệp vượt quá giới hạn 5 MB thông qua theo dõi tiến trình (`progress`).
-- Tự động tạo việc vào Inbox khi nguồn lịch có bật cấu hình "Gửi vào Inbox" (BR25). Người dùng có thể chủ động bấm "Convert to task" trên bất kỳ sự kiện nào để chuyển thành việc `todo`.
+- Chỉ **sự kiện kiểu hạn** (`CalendarEvent::isPoint()`: không có độ dài hoặc cả ngày) mới tự vào Inbox khi nguồn bật "Gửi vào Inbox" và mới "Convert to task" được; sự kiện có giờ và độ dài (buổi học) chỉ là khối bận (BR25). Một sự kiện tối đa một việc: bấm lại thì báo "Already a task".
+- Ẩn từng sự kiện (`PATCH /calendar-events/{event}`, cột `calendar_events.hidden_at`): sự kiện ẩn không hiện, không tính bận; công tắc "Show hidden (n)" ở ngăn Lịch; đồng bộ lại vẫn giữ cờ ẩn (BR44).
 - Lệnh Artisan `calendars:sync` được Scheduler thực thi định kỳ mỗi 15 phút.
 
 **Xuất lịch `.ics`:**
@@ -267,7 +272,7 @@ Ví dụ: người dùng kéo một việc từ cột Waiting thả vào khung g
    - Kiểm tra quyền truy cập thông qua Policy: gọi `$this->authorize('update', $task)` để đảm bảo người dùng có quyền chỉnh sửa việc này.
 3. **Service & Quy tắc nghiệp vụ:**
    - Controller chuyển tiếp dữ liệu sang `PlannerService`.
-   - `PlannerService` kiểm tra các quy tắc nghiệp vụ: việc không được ở trạng thái `done` hoặc là mốc (BR17), tìm kiếm các khối giờ hoặc sự kiện lịch bị trùng lặp để đưa ra cảnh báo (BR18).
+   - `PlannerService` kiểm tra các quy tắc nghiệp vụ: việc phải `todo`, không là mốc và do chính người dùng phụ trách (BR17); khối kết thúc sau hạn bị từ chối, trừ việc đã quá hạn (BR19); tìm các khối giờ hoặc sự kiện lịch chưa ẩn bị trùng để đưa ra cảnh báo (BR18). Tạo khối thành công thì xóa ngày kế hoạch (`planned_on`) của việc (BR43).
 4. **Model & Database Transaction:**
    - Model `TimeBlock` được khởi tạo và lưu vào cơ sở dữ liệu MySQL thông qua Eloquent với truy vấn tham số hóa an toàn.
    - Thao tác được tự động ghi nhận vào bảng `audit_logs` thông qua trait `Auditable`.
@@ -290,7 +295,7 @@ Ví dụ: người dùng kéo một việc từ cột Waiting thả vào khung g
 | Kiến trúc ứng dụng | SPA (React/Vue) + REST API tách rời | Server-rendered Blade + Tailwind CSS 4 + Alpine.js | Đề tài nặng về quy tắc nghiệp vụ và phân quyền máy chủ hơn là hiệu ứng giao diện; viết MVC một lần tránh trùng lặp logic; CSRF, Session, escape XSS có sẵn |
 | Tái sử dụng Mockup | Chép lại mã nguồn, viết lại toàn bộ giao diện và Store JS | Dùng lại trực tiếp view mockup qua store `tasks.js` và cầu nối `modules/organize.js` | Tiết kiệm hơn 3.000 dòng mã; đảm bảo giao diện trang thật khớp 100% với mockup 19 màn hình đã được duyệt; cơ chế `Alpine.effect` đồng bộ ngầm rất mượt mà |
 | Đồng bộ tab chế độ xem | Mỗi thao tác thêm, sửa, xóa, đổi icon là một API riêng | Một API duy nhất `PUT /views` đồng bộ nguyên mảng tab (`ViewController@sync`) | Tránh xung đột thứ tự; đơn giản hóa backend; nhóm nhỏ không cần quản lý nhiều biến thể view; kiểm tra toàn vẹn danh sách tab trong một Transaction |
-| Phạm vi xem của Schedule | Hỗ trợ 3 chế độ: Ngày, Tuần, Tháng | Chỉ giữ chế độ Ngày và Tuần (bước 15 phút), bỏ chế độ Tháng | Chế độ tháng trùng lặp với tab Calendar; Schedule chuyên sâu cho kỹ thuật Time-blocking phân bổ giờ trong ngày/tuần |
+| Phạm vi xem của Schedule | Hỗ trợ 3 chế độ: Ngày, Tuần, Tháng | Planner (cột ngày) cùng lưới Ngày và Tuần (bước 15 phút), bỏ chế độ Tháng | Chế độ tháng trùng lặp với tab Calendar; Planner cho thấy ngày nào kín, ngày nào trống, lưới để chỉnh từng khối giờ (decision 2026-11-07) |
 | Xây dựng lưới giờ | Tự viết HTML5 Drag-and-drop thuần | Thư viện FullCalendar 6.1 (MIT) | Tự viết tốn hàng nghìn dòng mã và dễ phát sinh lỗi hiển thị sự kiện song song; FullCalendar 6.1 hoạt động rất ổn định với chế độ TimeGrid |
 | Quản lý Chủ dự án | Lưu cột `projects.owner_id` và bảng `project_members` | Cột sinh `owner_flag` kết hợp chỉ mục duy nhất tại `project_members` | Duy trì duy nhất một nguồn chân lý (Single Source of Truth); CSDL MySQL tự động bảo đảm quy tắc BR12 (mỗi dự án chỉ có đúng một Owner) |
 | Thứ tự sắp xếp tùy biến | Đánh số nguyên thứ tự `int` và cập nhật lại cả danh sách | Hai cột `position` và `my_position` kiểu `DOUBLE` | Kéo thả vào giữa hai phần tử chỉ cần tính trung bình cộng số thực, không phải chạy vòng lặp cập nhật lại toàn bộ bảng CSDL |
@@ -308,7 +313,7 @@ Quá trình phát triển hệ thống được tổ chức thành các giai đo
 3. **Giai đoạn 4 (Hiện thực hóa mã nguồn Backend & Đồng bộ):**
    - Triển khai theo từng module khép kín: Tầng dữ liệu → Audit Trail → Tài khoản → Việc & Inbox → My tasks & Field → Dự án & Thành viên → Bình luận & Messages → Lịch & Schedule → Tài liệu & Page → Dashboard & Đóng góp.
    - Áp dụng nguyên tắc lập trình tinh gọn (Ponytail) nhằm loại bỏ các lớp trừu tượng thừa, tận dụng tối đa sức mạnh có sẵn của Laravel 13.
-   - Toàn bộ 275 test case được xây dựng song song với mã nguồn, đảm bảo độ bao phủ các luồng nghiệp vụ và kiểm tra đối nghịch bảo mật.
+   - Toàn bộ 287 test case được xây dựng song song với mã nguồn, đảm bảo độ bao phủ các luồng nghiệp vụ và kiểm tra đối nghịch bảo mật.
 
 ## 3.7. Nhật ký sử dụng AI (AI Development Log)
 

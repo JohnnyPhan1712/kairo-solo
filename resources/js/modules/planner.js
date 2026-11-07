@@ -8,9 +8,14 @@ const fail = (e) => window.dispatchEvent(new CustomEvent('app-toast', { detail: 
 const times = (e) => ({ start: e.start.toISOString(), end: e.end.toISOString() });
 
 const sync = {
-    // UC23: máy chủ từ chối (việc không còn todo, là mốc...) thì gỡ khối khỏi lưới
+    // UC23: máy chủ từ chối (việc không còn todo, là mốc...) thì gỡ khối khỏi lưới. Tạo được thì máy chủ đã bỏ ngày kế hoạch
+    // (PlannerService::create): store theo đó mà không gửi PATCH; bị từ chối thì kế hoạch ngày vẫn còn
     add(e) {
-        api('POST', '/time-blocks', { task_id: e.extendedProps.taskId, ...times(e) }).then((j) => e.setProp('id', j.id), (err) => {
+        api('POST', '/time-blocks', { task_id: e.extendedProps.taskId, ...times(e) }).then((j) => {
+            e.setProp('id', j.id);
+            const t = window.Alpine.store('tasks').get(e.extendedProps.taskId);
+            if (t?.planned) window.taskSync.mirror(t, 'planned', '');
+        }, (err) => {
             e.remove();
             fail(err);
         });
@@ -31,16 +36,47 @@ const sync = {
             fail(err);
         });
     },
-    // UC27 từ khối bận: trả id việc để mở panel ("Added to My tasks. Open it")
+    // UC27 từ sự kiện kiểu hạn: trả { task, created } (đã có việc thì created false), lỗi thì null
     async convert(busy) {
         try {
-            const { task } = await api('POST', `/calendar-events/${busy.eventId}/convert`);
-            window.taskSync.adopt(task);
-            return task.id;
+            const res = await api('POST', `/calendar-events/${busy.eventId}/convert`);
+            window.taskSync.adopt(res.task);
+            return res;
         } catch (e) {
             fail(e);
-            return false;
+            return null;
         }
+    },
+    // Mục Inbox có hạn ở phần Due của Planner (chốt Q1): Convert như ở Inbox (UC10); trả việc đã vào My tasks, lỗi thì null
+    async convertInbox(id) {
+        try {
+            const j = await api('PATCH', `/tasks/${id}/status`, { action: 'convert' });
+            window.taskSync.adopt(j);
+            return j;
+        } catch (e) {
+            fail(e);
+            return null;
+        }
+    },
+    // "Hide this event" (2026-11-07); store planner hoàn lại và báo lỗi
+    hide: (eventId, hidden) => api('PATCH', `/calendar-events/${eventId}`, { hidden }),
+    // + Add của Planner và bấm ô trống trên lưới: việc giao cho mình. Việc cấp trên của dự án tạo ra chưa giao ai
+    // (TaskService::create), nên giao cho mình trước rồi mới đặt planned (luật planned cần mình phụ trách).
+    async createTask({ title, project = '', planned = '', estimate = null }) {
+        const st = window.Alpine.store('tasks');
+        let j = null;
+        try {
+            j = await api('POST', '/tasks', { title, project_id: project ? +project : null, estimate, ...(!project && planned ? { planned } : {}) });
+            if (project) {
+                j = await api('PATCH', `/tasks/${j.id}`, { assignee_id: window.taskState.meId });
+                if (planned) j = await api('PATCH', `/tasks/${j.id}`, { planned });
+            }
+        } catch (e) {
+            fail(e);
+        }
+        if (!j) return null;
+        window.taskSync.adopt(j);
+        return st.get(j.id);
     },
 };
 

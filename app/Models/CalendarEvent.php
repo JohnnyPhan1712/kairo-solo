@@ -12,7 +12,13 @@ class CalendarEvent extends Model
 {
     protected function casts(): array
     {
-        return ['start_at' => 'datetime', 'end_at' => 'datetime', 'all_day' => 'boolean'];
+        return ['start_at' => 'datetime', 'end_at' => 'datetime', 'all_day' => 'boolean', 'hidden_at' => 'datetime'];
+    }
+
+    /** Sự kiện kiểu hạn (Moodle "is due"): cả ngày, hoặc không có độ dài. Chỉ loại này vào Inbox, thành việc được. */
+    public function isPoint(): bool
+    {
+        return $this->all_day || ! $this->end_at || $this->end_at->lte($this->start_at);
     }
 
     public function source()

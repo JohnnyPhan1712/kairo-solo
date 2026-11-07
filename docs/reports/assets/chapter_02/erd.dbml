@@ -141,6 +141,8 @@ Table tasks {
   status varchar(10) [not null, note: 'inbox | todo | done']
   start_date date [note: 'không sau ngày của due_at; mốc thì NULL']
   due_at datetime
+  estimate_minutes smallint [note: 'thời lượng ước tính, 5–1440 phút (BR43)']
+  planned_on date [note: 'ngày định làm, chưa có giờ; NULL khi giao lại, bỏ giao, thành mốc, tạo khối giờ (BR43)']
   is_milestone boolean [not null, default: false]
   position double [note: 'thứ tự tự xếp trong dự án (BR42); số lẻ khi kéo vào giữa hai việc']
   my_position double [note: 'thứ tự trong My tasks của người phụ trách (BR42)']
@@ -277,6 +279,7 @@ Table calendar_events {
   organizer varchar(255)
   attendees varchar(1000) [note: 'tên hoặc email, nối bằng dấu phẩy']
   task_id bigint [unique, note: 'việc đã chuyển từ sự kiện']
+  hidden_at timestamp [note: 'người dùng ẩn khỏi Planner và Schedule; đồng bộ lại vẫn giữ (BR44)']
   Indexes {
     (source_id, uid, recurrence_id) [unique]
     (source_id, start_at)

@@ -1,7 +1,8 @@
 {{-- Phụ trách: Khang. Ngăn Lịch bên phải, mở bằng nút Lịch (biến drawer của <body>).
      Shell thật (components/app-shell.blade.php) đã @include file này; chỉ sửa ở đây, không sửa shell.
      Mockup: components/calendar-drawer.blade.php. Dữ liệu GET /calendar-sources, nạp mỗi lần mở; logic calendarDrawer
-     ở modules/calendars.js. Mỗi sự kiện có Convert to task (UC27). --}}
+     ở modules/calendars.js. Sự kiện kiểu hạn (point) có nút + (Convert, UC27); sự kiện có độ dài chỉ là giờ bận. Ẩn/bỏ ẩn
+     từng sự kiện; "Show hidden" dùng chung với Planner, Schedule qua store planner (2026-11-07). --}}
 <aside x-cloak x-show="drawer" x-data="calendarDrawer" x-effect="drawer && load()"
        class="panel-slide fixed top-12 right-0 bottom-0 z-30 w-[440px] border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="Calendars">
     <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
@@ -42,6 +43,11 @@
                 Send new events to my Inbox
             </label>
 
+            <label x-show="hiddenCount(s) || showHidden" class="mx-5 mb-3 flex items-center gap-2.5 text-[13px] text-fg-2">
+                <input type="checkbox" role="switch" class="size-4 accent-[var(--accent)]" x-model="showHidden">
+                Show hidden (<span class="num" x-text="hiddenCount(s)"></span>)
+            </label>
+
             <div x-show="s.error" class="mx-5 mb-3 flex items-start gap-2 rounded-md border border-line bg-raised px-3 py-2 text-[12px] text-fg-2">
                 <x-icon name="triangle-alert" :size="15" class="text-warn mt-0.5" /><p x-text="s.error"></p>
             </div>
@@ -53,20 +59,25 @@
                         <ul class="flex flex-col">
                             <template x-for="e in d.items" :key="e.id">
                                 <li class="group flex items-start gap-2 rounded-md px-2 py-2 border-t border-line first:border-t-0 row-hover">
-                                    <div class="min-w-0 flex-1">
+                                    <div class="min-w-0 flex-1" :class="e.hidden && 'opacity-60'">
                                         <p class="text-[13px] font-semibold" x-text="e.title"></p>
-                                        <p class="text-[12px] text-fg-3 num" x-text="e.time"></p>
+                                        <p class="text-[12px] text-fg-3 num"><span x-text="e.time"></span><span x-show="e.hidden"> · Hidden</span></p>
                                     </div>
-                                    {{-- UC27: một sự kiện tối đa một việc (BR25) --}}
-                                    <span x-show="e.task" class="badge shrink-0" title="This event is already a task">Task</span>
-                                    <button type="button" x-show="!e.task" class="btn btn-quiet btn-sm shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" @click="convert(e)" :aria-label="'Convert ' + e.title + ' to a task'">
-                                        <x-icon name="calendar-plus" :size="14" />Convert to task</button>
+                                    {{-- UC27: chỉ sự kiện kiểu hạn thành việc, một sự kiện tối đa một việc (BR25); đã có việc thì + mở việc đó --}}
+                                    <span x-show="!e.point" class="badge shrink-0" title="An event with a length is busy time in your Schedule">Busy</span>
+                                    <span x-show="e.point && e.task" class="badge shrink-0" title="This event is already a task">Task</span>
+                                    <button type="button" x-show="e.point" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="convert(e)"
+                                            :aria-label="(e.task ? 'Open the task made from ' : 'Make a task of ') + e.title" :title="e.task ? 'Already a task: open it' : 'Make it a task in My tasks'">
+                                        <x-icon name="plus" :size="15" /></button>
+                                    <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="hide(e, !e.hidden)"
+                                            :aria-label="(e.hidden ? 'Unhide ' : 'Hide ') + e.title" :title="e.hidden ? 'Show it in Planner and Schedule again' : 'Hide it from Planner and Schedule'">
+                                        <x-icon name="eye-off" :size="15" x-show="!e.hidden" /><x-icon name="eye" :size="15" x-show="e.hidden" /></button>
                                 </li>
                             </template>
                         </ul>
                     </div>
                 </template>
-                <div x-show="!s.events.length">
+                <div x-show="!days(s).length">
                     <x-empty icon="calendar-x" title="No events to show" text="Earlier events stay in your Schedule. Try syncing again, or check the link in Calendar sources." />
                 </div>
             </div>

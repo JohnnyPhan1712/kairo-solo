@@ -154,6 +154,52 @@ class CalendarSourceTest extends TestCase
         $this->actingAs(User::factory()->create())->postJson("/calendar-events/$event->id/convert")->assertNotFound();
     }
 
+    /** 2026-11-07 (Q2): chia theo độ dài, không theo lặp: chỉ sự kiện kiểu hạn (không có độ dài, cả ngày) vào Inbox, thành việc. */
+    public function test_only_deadline_events_go_to_inbox_or_become_tasks(): void
+    {
+        Http::fake(['*' => Http::response($this->ics([
+            $this->event('due', $this->at(1, '235900'), 'Essay is due'),
+            $this->event('zero', $this->at(1, '120000'), 'Quiz closes', 'DTEND'.$this->at(1, '120000')."\r\n"),
+            $this->event('day', ';VALUE=DATE:'.now()->addDays(2)->format('Ymd'), 'Holiday'),
+            $this->event('lab', $this->at(2, '080000'), 'Lab', 'DTEND'.$this->at(2, '100000')."\r\n"),
+            $this->event('class', $this->at(1, '130000'), 'Lecture', 'DTEND'.$this->at(1, '150000')."\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\n"),
+        ]))]);
+        $source = $this->add();
+
+        $this->assertEqualsCanonicalizing(['Essay is due', 'Quiz closes', 'Holiday'], Task::where('status', Task::INBOX)->pluck('title')->all());
+        $events = collect($this->getJson('/calendar-sources')->json('0.events'))->keyBy('title');
+        $this->assertSame([true, true, false, false], [$events['Quiz closes']['point'], $events['Holiday']['point'], $events['Lab']['point'], $events['Lab']['hidden']]);
+
+        $source->update(['send_to_inbox' => false]);
+        $lab = CalendarEvent::where('uid', 'lab')->sole();
+        $this->postJson("/calendar-events/$lab->id/convert")
+            ->assertJsonValidationErrors(['event' => 'Only deadlines can become tasks. Timed events stay as busy time.']);
+        $this->assertNull($lab->fresh()->task_id);
+        foreach (['due', 'day'] as $uid) { // điểm và cả ngày: Convert được
+            $this->postJson('/calendar-events/'.CalendarEvent::where('uid', $uid)->value('id').'/convert')->assertOk()->assertJsonPath('task.status', 'todo');
+        }
+    }
+
+    public function test_hiding_an_event_is_the_owners_choice_and_survives_a_sync(): void
+    {
+        $lab = fn () => $this->event('lab', $this->at(2, '080000'), 'Lab', 'DTEND'.$this->at(2, '100000')."\r\n");
+        Http::fake(['*' => Http::sequence()->push($this->ics([$lab()]))->push($this->ics([$lab()]))]);
+        $source = $this->add();
+        $event = CalendarEvent::sole();
+        DB::table('audit_logs')->delete();
+
+        $this->patchJson("/calendar-events/$event->id", [])->assertJsonValidationErrors('hidden');
+        $this->patchJson("/calendar-events/$event->id", ['hidden' => true])->assertOk()->assertExactJson(['id' => $event->id, 'hidden' => true]);
+        $this->postJson("/calendar-sources/$source->id/sync")->assertOk()->assertJson(['error' => null, 'events' => [['title' => 'Lab', 'hidden' => true]]]);
+        $this->assertNotNull($event->fresh()->hidden_at); // đồng bộ cập nhật theo UID, không bỏ ẩn
+        $this->assertSame(0, AuditLog::count()); // không ghi nhật ký, như đồng bộ sự kiện
+
+        $this->actingAs(User::factory()->create())->patchJson("/calendar-events/$event->id", ['hidden' => false])->assertNotFound();
+        $this->assertNotNull($event->fresh()->hidden_at);
+        $this->actingAs($this->me)->patchJson("/calendar-events/$event->id", ['hidden' => false])->assertOk()->assertJson(['hidden' => false]);
+        $this->assertNull($event->fresh()->hidden_at);
+    }
+
     public function test_only_the_owner_edits_and_deleting_goes_to_trash_with_undo(): void
     {
         Http::fake(['*' => Http::response($this->calendar())]);

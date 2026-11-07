@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Sabre\VObject\Reader;
 use Throwable;
@@ -225,8 +226,8 @@ class IcsSyncService
                     continue;
                 }
                 $event = $source->events()->create($row);
-                // BR25: sự kiện mới từ hôm nay trở đi vào Inbox
-                if ($source->send_to_inbox && $event->start_at->gte($today)) {
+                // BR25: sự kiện kiểu hạn mới từ hôm nay trở đi vào Inbox; sự kiện có độ dài (buổi học) chỉ là giờ bận
+                if ($source->send_to_inbox && $event->isPoint() && $event->start_at->gte($today)) {
                     $task = Task::create(['creator_id' => $user->id, 'assignee_id' => $user->id, 'status' => Task::INBOX] + $this->taskFields($event, $user));
                     $event->update(['task_id' => $task->id]);
                 }
@@ -281,6 +282,9 @@ class IcsSyncService
         $task = $event->task; // việc trong Trash không được tính
         if ($task) {
             return [$task->status === Task::INBOX ? $this->tasks->setStatus($task, $user, 'convert') : $task, false];
+        }
+        if (! $event->isPoint()) {
+            throw ValidationException::withMessages(['event' => 'Only deadlines can become tasks. Timed events stay as busy time.']);
         }
 
         return DB::transaction(function () use ($event, $user) {

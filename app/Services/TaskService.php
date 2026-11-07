@@ -47,6 +47,7 @@ class TaskService
             $this->requireMember($project, $task->assignee_id);
         }
         $this->setDates($task, $user, $data);
+        $this->setPlanned($task, $user, $data);
 
         return DB::transaction(function () use ($task, $user, $project, $parent, $data) {
             $values = $data['field_values'] ?? [];
@@ -142,10 +143,12 @@ class TaskService
             if (array_key_exists('is_milestone', $data)) {
                 $task->is_milestone = (bool) $data['is_milestone'];
                 if ($task->is_milestone && $task->isDirty('is_milestone')) {
-                    $this->dropBlocks($task); // BR07: mốc không có khối giờ
+                    $this->dropBlocks($task); // BR07: mốc không có khối giờ, không có kế hoạch
+                    $task->planned_on = null;
                 }
             }
             $this->setDates($task, $user, $data);
+            $this->setPlanned($task, $user, $data);
             if (array_key_exists('field_values', $data)) {
                 $set = array_filter($data['field_values'], fn ($v) => $v !== null && $v !== []);
                 $this->checkFieldValues($task, $user, $set);
@@ -186,6 +189,44 @@ class TaskService
         if ($problem || $start === $dueDay) {
             $task->start_date = null; // hạn bị dời, bị xóa, thành mốc hoặc trùng ngày hạn
         }
+    }
+
+    /**
+     * Thời lượng ước tính và BR17 mở rộng (2026-11-07): chỉ việc todo cấp trên, không phải mốc, mình phụ trách mới có ngày kế
+     * hoạch; ngày đó (00:00 theo múi giờ người dùng) phải trước hạn, trừ việc đã quá hạn. Chỉ người phụ trách đặt hoặc bỏ.
+     */
+    private function setPlanned(Task $task, User $user, array $data): void
+    {
+        if (array_key_exists('estimate', $data)) {
+            $task->estimate_minutes = $data['estimate'];
+        }
+        $planned = ($data['planned'] ?? null) ?: null;
+        if (! array_key_exists('planned', $data) || $planned === $task->planned_on?->toDateString()) {
+            return; // không đổi thì không xét (gửi lại ngày cũ khi hạn đã dời sớm hơn vẫn qua)
+        }
+        // Kế hoạch ngày là của người phụ trách: người khác không đặt, không bỏ (hệ thống tự bỏ khi giao lại, thành mốc, tạo khối)
+        if ((int) $task->assignee_id !== $user->id) {
+            $this->fail('planned', 'Only open tasks assigned to you can be planned.');
+        }
+        if ($planned) {
+            if ($task->status !== Task::TODO || $task->is_milestone || $task->parent_id) {
+                $this->fail('planned', 'Only open tasks assigned to you can be planned.');
+            }
+            $due = $task->due_at;
+            if ($due && $due->isFuture() && Carbon::parse($data['planned'], $user->timezone)->gte($due)) {
+                $this->fail('planned', 'Plan it before the due date ('.$this->dueLabel($due, $user->timezone).').');
+            }
+        }
+        $task->planned_on = $data['planned'];
+    }
+
+    /** "Nov 9, 00:00" (hạn cả ngày: "Nov 9"; khác năm thì thêm năm) theo múi giờ người dùng. */
+    public function dueLabel(Carbon $dueAt, string $tz): string
+    {
+        $due = $this->formatDue($dueAt, $tz);
+        $local = Carbon::parse(substr($due, 0, 10));
+
+        return $local->format($local->year === now($tz)->year ? 'M j' : 'M j, Y').(strlen($due) > 10 ? ', '.substr($due, 11) : '');
     }
 
     public function parseDue(?string $due, string $tz): ?Carbon
@@ -283,6 +324,9 @@ class TaskService
             $task->field_values = array_diff_key($task->field_values ?? [], array_flip($mine)) ?: null;
             $this->dropBlocks($task, $old);
         }
+        if ($old !== $assigneeId) {
+            $task->planned_on = null; // kế hoạch ngày là của người phụ trách cũ (như khối giờ, BR03)
+        }
         if ($task->parent_id || ! $task->project_id || $task->status === Task::DONE) {
             if (! $task->project_id && $assigneeId) {
                 $this->putInMyTasks($task, User::find($assigneeId));
@@ -308,6 +352,7 @@ class TaskService
             $key === 'status' => $value === Task::INBOX
                 ? $this->fail('status', 'Tasks cannot go back to Inbox.') // BR02
                 : $this->setStatus($task, $user, $value === Task::DONE ? 'complete' : 'reopen'),
+            $key === 'estimate_minutes' => $this->update($task, $user, ['estimate' => $value]),
             $key === 'due_at' => $this->update($task, $user, ['due' => $this->formatDue($value ? Carbon::parse($value, 'UTC') : null, $user->timezone)]),
             str_starts_with($key, 'field_values.') => $this->update($task, $user, ['field_values' => [substr($key, 13) => $value]]),
             default => $this->update($task, $user, [$key => $value]),
@@ -471,6 +516,8 @@ class TaskService
             'is_milestone' => $task->is_milestone,
             'start' => $task->start_date?->toDateString() ?? '',
             'due' => $this->formatDue($task->due_at, $tz),
+            'estimate' => $task->estimate_minutes,
+            'planned' => $task->planned_on?->toDateString() ?? '',
             'project' => $task->project?->only('id', 'name'),
             'parent_id' => $task->parent_id,
             'assignee' => $task->assignee?->only('id', 'name'),

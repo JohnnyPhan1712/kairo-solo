@@ -5,7 +5,7 @@
     // due (label) and hoursLeft (to colour it, BR19).
     $mock = ! isset($cfg);
     if ($mock) {
-        $view = in_array($view ?? 'day', ['day', 'week'], true) ? $view : 'day';
+        $view = in_array($view ?? 'day', ['planner', 'day', 'week'], true) ? $view : 'day';
         $cfg = [
             'view' => $view,
             'date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('date')) ? request('date') : MockData::DATE,
@@ -19,13 +19,18 @@
         $calendars = MockData::sources();
     }
     $view = $cfg['view'];
+    // Planner (the day columns, 2026-11-07) or the grid's Day and Week: one switch in the board's bar and one in the grid's
+    $views = ['planner' => 'Planner', 'day' => 'Day', 'week' => 'Week'];
 @endphp
-<div data-planner="{{ json_encode($cfg) }}" class="h-full flex min-h-0"
-     x-data="{ busy: null, converted: false, missed: null, filter: { projects: [], calendars: [] }, sort: 'due', menu: null,
+{{-- data-mode: planner | day | week. $store.planner.startMode() picks it (?view=, else the last one used, else Planner);
+     planner.js switches it. The board shows in Planner mode, the grid in Day and Week. --}}
+<div data-planner="{{ json_encode($cfg) }}" data-mode="{{ request()->has('view') ? $view : 'planner' }}" x-init="$el.dataset.mode = $store.planner.startMode()" class="group/pl h-full flex min-h-0"
+     x-data="{ busy: null, converted: false, missed: null, filter: { projects: [], calendars: [] }, sort: 'due', menu: null, quick: null, quickTitle: '',
                flip(key, v) { const l = this.filter[key]; this.filter[key] = l.includes(v) ? l.filter((x) => x !== v) : [...l, v] },
                get filters() { return this.filter.projects.length + this.filter.calendars.length } }"
-     @busy-click.window="busy = $event.detail; converted = false; missed = null"
+     @busy-click.window="busy = $event.detail; converted = busy.converted && $store.tasks.get(busy.task) ? { id: busy.task, created: false } : false; missed = null"
      @block-click.window="if ($event.detail.missed) { missed = $event.detail; busy = null } else if ($event.detail.taskId) { panel = $event.detail.taskId; drawer = false }"
+     @grid-create.window="quick = $event.detail; quickTitle = ''; $nextTick(() => $refs.quick.focus())"
 >
 
     {{-- Waiting: every open task of mine. Tasks that still need a slot are on top (missed ones first, then nearest due
@@ -35,7 +40,7 @@
             <div class="flex items-center gap-2">
                 <h2 class="text-[15px] font-semibold">Waiting</h2>
                 <span class="badge num" data-queue-count>0</span>
-                <p class="ml-auto text-[12px] text-fg-3">Drag into the grid</p>
+                <p class="ml-auto text-[12px] text-fg-3"><span class="group-data-[mode=planner]/pl:hidden">Drag into the grid</span><span class="hidden group-data-[mode=planner]/pl:inline">Drag onto a day</span></p>
             </div>
             {{-- Filter and Sort, styled like the ones of My tasks and projects. Waiting is not a view people set up, so only
                  built-in properties: the project (or Only me) and the .ics calendar the task came from, no custom field.
@@ -100,7 +105,7 @@
             <p data-queue-empty hidden class="px-2 py-3 text-[13px] text-fg-3"></p>
             <ul data-queue class="flex flex-col gap-1.5">
                 @foreach ($waiting as $t)
-                    <li hidden data-task="{{ $t['id'] }}" data-title="{{ $t['title'] }}" data-minutes="{{ $t['mins'] }}" data-code="{{ $t['code'] }}" data-chip="{{ $t['chip'] }}" data-route="{{ $t['route'] }}"
+                    <li hidden draggable="true" data-task="{{ $t['id'] }}" data-title="{{ $t['title'] }}" data-minutes="{{ $t['mins'] }}" data-code="{{ $t['code'] }}" data-chip="{{ $t['chip'] }}" data-route="{{ $t['route'] }}"
                         @click="if (!$event.target.closest('button')) panel = {{ $t['id'] }}"
                         class="group row-hover cursor-grab active:cursor-grabbing select-none flex items-start gap-2 rounded-md border border-line bg-panel px-2.5 py-2 data-[missed=1]:border-danger/50">
                         <x-icon name="grip-vertical" :size="15" class="mt-0.5 text-fg-3" />
@@ -129,8 +134,10 @@
         </div>
     </section>
 
+    @include('planner.partials.board')
+
     {{-- Grid --}}
-    <section class="flex-1 min-w-0 flex flex-col min-h-0" aria-label="Schedule">
+    <section class="group-data-[mode=planner]/pl:hidden flex-1 min-w-0 flex flex-col min-h-0" aria-label="Schedule">
         <div class="px-5 pt-4 pb-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line">
             <div class="shrink-0 flex flex-col gap-1.5">
                 <div class="flex items-center gap-1.5">
@@ -139,11 +146,7 @@
                     <h2 data-range-title class="text-[15px] font-semibold leading-tight min-w-[150px]"></h2>
                 </div>
                 <div class="flex items-center gap-2">
-                    <div class="flex items-center gap-1 rounded-md bg-raised p-0.5 text-[12px] w-fit" role="group" aria-label="View">
-                        @foreach (['day' => 'Day', 'week' => 'Week'] as $k => $label)
-                            <button type="button" data-view="{{ $k }}" aria-pressed="{{ $view === $k ? 'true' : 'false' }}" class="px-2.5 py-0.5 rounded {{ $view === $k ? 'bg-hover font-semibold' : 'text-fg-2 hover:text-fg' }}">{{ $label }}</button>
-                        @endforeach
-                    </div>
+                    @include('planner.partials.view-switch')
                     <button type="button" data-nav="today" class="btn btn-sm">Today</button>
                 </div>
             </div>
@@ -176,7 +179,7 @@
             <span class="chip-route" x-text="busy && busy.code"></span>
             <div class="min-w-0">
                 <p class="font-semibold truncate" x-text="busy && busy.title"></p>
-                <p class="text-[12px] text-fg-3"><span x-text="busy && busy.source"></span> · <span class="num" x-text="busy && busy.when"></span> · Read-only calendar event</p>
+                <p class="text-[12px] text-fg-3"><span x-text="busy && busy.source"></span> · <span class="num" x-text="busy && busy.when"></span> · <span x-text="busy && busy.point ? 'Deadline from your calendar' : 'Busy time, read-only'"></span><span x-show="busy && $store.planner.find(busy.id)?.hidden"> · Hidden</span></p>
                 {{-- Phần F: tên môn, địa điểm, link của sự kiện (link chỉ http/https, máy chủ đã lọc) --}}
                 <p x-show="busy && (busy.course || busy.location || busy.url)" class="flex min-w-0 flex-wrap items-center gap-x-3 text-[12px] text-fg-2">
                     <span x-show="busy && busy.course" class="inline-flex items-center gap-1"><x-icon name="graduation-cap" :size="13" class="text-fg-3" /><span x-text="busy && busy.course"></span></span>
@@ -185,13 +188,16 @@
                 </p>
             </div>
             <div class="ml-auto flex items-center gap-2">
-                {{-- The event becomes a task of mine right away (My tasks, first section), due when the event starts.
-                     The real app: POST /calendar-events/{event}/convert (one task per event at most, UC27). --}}
-                <template x-if="!converted">
-                    <x-btn size="sm" variant="primary" icon="arrow-up-right" @click="converted = window.plannerSync ? await plannerSync.convert(busy) : $store.tasks.create({ title: busy.title, due: busy.due, calendar: busy.calendar }).id; converted && $dispatch('app-toast', 'Task added to My tasks')">Convert to task</x-btn>
+                {{-- Only a deadline (an event with no length) becomes a task of mine right away (My tasks, first section), due
+                     when the event is. The real app: POST /calendar-events/{event}/convert (one task per event at most, UC27). --}}
+                <template x-if="!converted && busy && busy.point">
+                    <x-btn size="sm" variant="primary" icon="arrow-up-right" @click="converted = await $store.planner.convert(busy)">Convert to task</x-btn>
                 </template>
+                {{-- Hide this event (2026-11-07): off Planner and Schedule, not busy time; Unhide while hidden ones are shown --}}
+                <x-btn size="sm" icon="eye-off" x-show="busy && !$store.planner.find(busy.id)?.hidden" @click="$store.planner.hide($store.planner.find(busy.id), true); busy = null">Hide</x-btn>
+                <x-btn size="sm" icon="eye" x-show="busy && $store.planner.find(busy.id)?.hidden" @click="$store.planner.hide($store.planner.find(busy.id), false)">Unhide</x-btn>
                 <template x-if="converted">
-                    <button type="button" class="flex items-center gap-1.5 text-ok text-[13px] font-semibold hover:underline underline-offset-2" @click="panel = converted"><x-icon name="circle-check" :size="15" />Added to My tasks. Open it</button>
+                    <button type="button" class="flex items-center gap-1.5 text-ok text-[13px] font-semibold hover:underline underline-offset-2" @click="panel = converted.id"><x-icon name="circle-check" :size="15" /><span x-text="converted.created ? 'Added to My tasks. Open it' : 'Already a task. Open it'"></span></button>
                 </template>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="busy = null" aria-label="Dismiss"><x-icon name="x" :size="15" /></button>
             </div>
@@ -215,5 +221,14 @@
 
         <div data-grid class="flex-1 min-h-0 px-3 pb-3 pt-1"></div>
     </section>
+
+    {{-- A click on an empty slot of the grid (planner.js dateClick): a task of mine with a block at that time --}}
+    <div x-cloak x-show="quick" role="dialog" aria-label="New task at this time" class="panel-slide fixed z-40 w-72 rounded-lg border border-line-strong bg-raised p-2 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]"
+         :style="quick && `top:${Math.min(quick.y + 8, innerHeight - 96)}px;left:${Math.max(8, Math.min(quick.x, innerWidth - 296))}px`">
+        <p class="mb-1.5 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="alarm-clock" :size="13" /><span class="num" x-text="quick && quick.label"></span></p>
+        <input x-ref="quick" x-model="quickTitle" class="input" placeholder="Task title, then Enter" aria-label="Task title"
+               @keydown.enter.prevent="quickTitle.trim() && $store.planner.grid?.quickCreate(quickTitle.trim(), quick.start); quick = null"
+               @keydown.escape.stop="quick = null" @blur="quick = null">
+    </div>
 
 </div>
