@@ -1,6 +1,6 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-07
+Cập nhật: 2026-11-07 (đợt sửa 4 lỗi Schedule, thêm yêu cầu hạn và kế hoạch, mở lại Đăng nhập Google)
 
 ## Cách dùng
 - Người dùng ghi thô vào "Mới gom", không cần định dạng.
@@ -10,11 +10,7 @@ Cập nhật: 2026-11-07
 ## Mới gom (chưa phân loại)
 - Email-to-Task chưa dùng được: cần bản online có tên miền MX về Mailgun và webhook công khai (chờ giai đoạn 5, xem mục "Chạy thật cần" trong `docs/progress.md`).
 - Từ đối chiếu chương 2 với code (2026-11-07), agent đã phân loại sơ bộ, chờ người dùng chốt:
-  - **Lỗi**: xóa khối giờ trên Schedule (nút X, "Remove block") không có Undo. Máy chủ đã trả `batch_id` nhưng `resources/js/modules/planner.js` `remove` bỏ qua (US34, FR41, BR38).
-  - **Lỗi**: mục Starred ở thanh bên không nhớ trạng thái thu gập (`projects/partials/starred.blade.php`, `x-data="{ open: true }"`). US14 yêu cầu nhớ.
-  - **Lỗi**: Schedule dùng `now` cố định lúc tải trang (`resources/js/planner.js:55`). Để trang mở lâu thì "Put in first free slot" có thể xếp vào giờ đã qua, khối vừa hết giờ chưa thành "missed".
   - **Lỗi**: "Lỡ" (BR21) bị cắt theo cửa sổ nạp: My tasks 14 ngày (`MyTasksService.php:58`), Schedule 30 ngày (`PlannerService::DAYS_BACK`). Việc có khối cũ hơn không hiện Missed.
-  - **Lỗi (nhỏ)**: BR17: `POST /time-blocks` không kiểm việc do chính người tạo khối phụ trách (chỉ `authorize('update')`).
   - **Nhóm 2**: Responsive mobile theo NFR09, mục 2.6.3 (đợt bắt buộc trước mốc chấm, xem `ke-hoach-tong-the.md` mục 3).
   - **Nhóm 2 (nhỏ)**: thanh việc đang làm chưa có ở Inbox, Projects, Settings (FR27).
   - **Cân nhắc**: email chỉ có HTML (`body-plain` rỗng) tạo việc mô tả rỗng; đồng bộ `.ics` thủ công chưa giới hạn tần suất (`throttle`).
@@ -33,14 +29,18 @@ Cập nhật: 2026-11-07
   - **Buổi học lặp lại không vào Inbox**: nguồn bật "Send to Inbox" chỉ đưa sự kiện đơn lẻ (hạn) vào Inbox; sự kiện thuộc chuỗi lặp chỉ hiện trên Schedule. Cần cờ trong `calendar_events` (`IcsSyncService::store`); sửa BR25, UC25–UC26. Nhóm 1.
   - **Giờ bắt đầu + việc lặp lại** (gộp mục 14 bên dưới): lặp kiểu Asana (xong thì sinh lần kế tiếp; dùng chung hàm sao chép với Duplicate task mục 13); link xuất hiện "giờ bắt đầu – hạn". Sửa BR06. Nhóm 1.
   - **Để sau: Schedule tự dàn theo estimate** (chỉ làm khi người dùng đã dùng Schedule đều): Estimate (`tasks.estimate_minutes`), Planner theo ngày (`tasks.planned_on`), "Plan my day" tự đặt việc vào chỗ trống tránh giờ học, "Replan from now" khi trễ; bấm giờ xét sau. Phải tra lại cách Super Productivity làm (nguồn chính thức) trước khi thiết kế.
+  - **Việc từ nguồn ngoài: giữ hạn, chưa có kế hoạch** (người dùng, 2026-11-07). Người dùng thấy Super Productivity khi thêm việc từ nguồn ngoài lấy hạn làm ngày kế hoạch (planned) rồi đặt lại deadline, và cho là không hợp lý. Muốn Kairo mặc định: việc có **deadline**, **kế hoạch để trống** (chưa xếp giờ). Câu hỏi còn mở: khi đó Schedule tự xếp lịch ra sao (người dùng chưa hình dung được). Hiện Kairo đã đúng ý này (việc Convert từ Inbox chỉ có `due_at`, nằm ở Waiting tới khi kéo vào lưới); phần còn thiếu là cách tự xếp, gộp vào mục "Schedule tự dàn theo estimate" ngay trên. Thiết kế lại Planner + Schedule kiểu SP (bản nháp, chờ chốt): `thiet-ke-planner-schedule.md`. Chưa kiểm lại hành vi của Super Productivity bằng nguồn chính thức.
 - Mở lại từ "Không làm" (người dùng, 2026-11-07), cần xét lại; lý do không làm trước đây ghi kèm:
+  - **Đăng nhập Google**: trước đây bỏ vì không cần SSO cho đồ án, tránh cấu hình Google Cloud và đổi UC01, UC02, BR31 (`decision.md` 2026-11-01). Nếu làm: **người dùng** tạo OAuth Client ID (Web) trên Google Cloud Console, thêm redirect URI `http://localhost:8000/auth/google/callback` (và tên miền thật khi triển khai), dán `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` vào `.env`; **agent** cài `laravel/socialite`, route redirect/callback, gắn tài khoản theo email, nút "Continue with Google", test giả lập, sửa chương 2. Để sau, chờ người dùng làm phần Google Cloud.
   - 14 Start time + Repeats: trước đây không làm vì trái quyết định không làm việc lặp lại (Moodle `.ics` đã lặp sẵn); `tasks.start_date` là DATE nên không có giờ bắt đầu. Nguồn: `ra-soat-san-pham.md` (bảng "Đã cân nhắc nhưng không thêm"), `cai-tien-giao-dien-giai-doan-4.md` mục 14 (cả hai đã xóa, xem git `a751879`).
   - 17 Save as a new tab: đã bỏ khỏi menu lưu view, chỉ còn Save view và Revert. Nguồn: `decision.md` 2026-10-27.
   - 21.7 Đổi font vì số 0 gạch chéo: số 0 gạch chéo là đặc điểm chủ ý của Atkinson Hyperlegible Next. Nguồn: `cai-tien-giao-dien-giai-doan-4.md` mục 21.7 (người dùng chốt 2026-10-31).
   - 21.8 Cắt hậu tố "is due" của Moodle: giữ tiêu đề nguyên bản của nguồn lịch (BR25). Nguồn: `cai-tien-giao-dien-giai-doan-4.md` mục 21.8 (người dùng chốt 2026-10-31).
 
 ## Đã chốt, chờ làm
-(chưa có)
+| Yêu cầu | Nhóm | Thiết kế, kế hoạch | Ngày chốt |
+|---------|------|--------------------|-----------|
+| Thiết kế lại Planner + Schedule kiểu Super Productivity (gồm "Buổi học lặp lại không vào Inbox", giữ hạn và kế hoạch trống cho việc từ nguồn ngoài) | 1 | `thiet-ke-planner-schedule.md` (6 đợt, bắt đầu đợt 0: sửa chương 2) | 2026-11-07 |
 
 ## Để sau
 | # cũ | Yêu cầu | Nhóm | Tóm tắt |
@@ -53,7 +53,7 @@ Cập nhật: 2026-11-07
 ## Không làm (đã chốt)
 | Yêu cầu | Lý do | Nguồn |
 |---------|-------|-------|
-| Đăng nhập Google/Microsoft | Không cần SSO cho đồ án | `decision.md` 2026-11-01 |
+| Đăng nhập Microsoft | Không cần SSO cho đồ án (Google đã mở lại, xem "Mới gom") | `decision.md` 2026-11-01 |
 | Show card images trên Board | Giữ thẻ tối giản, không ảnh bìa | `cai-tien-giao-dien-giai-doan-4.md` (đã xóa, xem git `a751879`) mục 9.2 |
 
 ## Đã làm
@@ -76,5 +76,6 @@ Cập nhật: 2026-11-07
 | Phần A–H | Schedule: hạn không có độ dài nằm ở hàng Due; ẩn thanh cuộn thừa | 4b9a7cc, 58dbd51 | 11-05 |
 | Phần A–H | Inbox (Phần G): bấm dòng chỉ mở rộng, thu lại bằng nút mũi tên | db66344 | 11-05 |
 | Phần A–H | Mẫu dự án và mẫu thuộc tính do người dùng tự lưu | 1a93cde | 11-05 |
+| Lỗi 11-07 | Schedule: xóa khối giờ có Undo (US34); Starred nhớ thu gập (US14); đồng hồ trang chạy mỗi phút nên ô trống và "missed" theo giờ thật; tạo khối chỉ cho việc mình phụ trách (BR17) | 922e351 | 11-07 |
 
 Đặc tả chi tiết cũ đã xóa (2026-11-07); tra lại: `git show a751879:docs/archived/cai-tien-giao-dien-giai-doan-4.md`.

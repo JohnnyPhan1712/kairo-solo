@@ -1,6 +1,6 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-11-07 (đồng bộ báo cáo `.md` + `assets/` theo code). Bản đầy đủ trước khi dọn đã xóa 2026-11-07, tra lại bằng `git show a751879:docs/archived/progress-giai-doan-4-ban-day-du.md` (28 bước giai đoạn 4, nhật ký phiên, mọi mục tồn đọng gốc).
+Cập nhật lần cuối: 2026-11-07 (sửa 4 lỗi Schedule/Starred của giai đoạn 6; trước đó đồng bộ báo cáo `.md` + `assets/` theo code). Bản đầy đủ trước khi dọn đã xóa 2026-11-07, tra lại bằng `git show a751879:docs/archived/progress-giai-doan-4-ban-day-du.md` (28 bước giai đoạn 4, nhật ký phiên, mọi mục tồn đọng gốc).
 
 ## Đang ở đâu
 - Giai đoạn 1–4 xong (tài liệu, thiết kế, mockup 19 màn, code, rà soát cuối). **Kế hoạch bản 5** (`docs/notes/ke-hoach-tong-the.md`): **giai đoạn 5 triển khai sớm bản dùng thử**, rồi **giai đoạn 6 dùng thử và cải tiến liên tục**; báo cáo chạy song song. Yêu cầu cải tiến gom ở `docs/notes/yeu-cau-cai-tien.md`. `main` = `origin/main` (`dd1ee59`), đã gộp mọi nhánh làm việc.
@@ -17,7 +17,7 @@ Cập nhật lần cuối: 2026-11-07 (đồng bộ báo cáo `.md` + `assets/` 
    - **Chưa viết:** chương 4 (test case, bảo mật, vận hành), chương 5 (Git, backlog, đóng góp), chương 6 (cả chương), phụ lục A–D; AI Development Log mới ở mục 3.7 (đề yêu cầu phụ lục). README còn `_TODO_` (nhóm, Project Hub, URL, video, slide, `MAIL_*`, SQL dump, Pint, responsive).
    - **Sản phẩm nộp chưa có:** slide, video demo, Project Hub, SQL dump, minh chứng kiểm thử (ảnh), CI (`.github/workflows`), kết quả Pint. Sơ đồ hoạt động 16 UC mới vẽ trên Lucid, chưa xuất ảnh.
 3. Kiểm thử luồng chính trên bản online, chụp minh chứng vào `docs/reports/assets/`.
-4. **Giai đoạn 6:** sửa các mục Lỗi mới gom trong `yeu-cau-cai-tien.md` (Undo xóa khối giờ, Starred nhớ thu gập, `now` của Schedule, "Lỡ" bị cắt 14/30 ngày); **đợt responsive mobile bắt buộc trước mốc chấm** (NFR09, 2.6.3); dùng thật, ghi yêu cầu vào `docs/notes/yeu-cau-cai-tien.md` (mục đầu: Email-to-Task chờ bản online), lên kế hoạch theo đợt; mời nhóm mình và 2–3 nhóm; ghi lỗi vào chương 4, phản hồi vào chương 6.
+4. **Giai đoạn 6:** đã sửa Undo xóa khối giờ, Starred nhớ thu gập, `now` của Schedule, BR17 người phụ trách (2026-11-07, chưa thử tay trên trình duyệt); **kế tiếp: thiết kế lại Planner + Schedule kiểu Super Productivity đã chốt (`docs/notes/thiet-ke-planner-schedule.md`, bắt đầu đợt 0 sửa chương 2, đợt 1 nền CSDL)**; còn lỗi "Lỡ" bị cắt 14/30 ngày (xem lại sau khi làm Planner vì From previous days thay một phần), nút + Create, nhóm Lịch và kế hoạch, Đăng nhập Google (chờ người dùng tạo OAuth Client) trong `yeu-cau-cai-tien.md`; **đợt responsive mobile bắt buộc trước mốc chấm** (NFR09, 2.6.3); dùng thật, ghi yêu cầu vào `docs/notes/yeu-cau-cai-tien.md` (mục đầu: Email-to-Task chờ bản online), lên kế hoạch theo đợt; mời nhóm mình và 2–3 nhóm; ghi lỗi vào chương 4, phản hồi vào chương 6.
 
 ## Tồn đọng
 ### Chạy thật cần (giai đoạn 5)
