@@ -47,6 +47,7 @@
             <ul class="flex flex-col gap-0.5">
                 <li><a class="nav-item" href="{{ url('/inbox') }}" aria-current="{{ $cur('inbox') }}" title="Inbox"><x-icon name="inbox" :size="17" /><span class="nav-label">Inbox</span>@include('tasks.partials.inbox-count')</a></li>
                 <li><a class="nav-item" href="{{ url('/my-tasks') }}" aria-current="{{ $cur('my-tasks') }}" title="My tasks"><x-icon name="list-checks" :size="17" /><span class="nav-label">My tasks</span></a></li>
+                <li><a class="nav-item" href="{{ url('/planner') }}" aria-current="{{ $cur('planner') }}" title="Planner"><x-icon name="calendar-range" :size="17" /><span class="nav-label">Planner</span></a></li>
                 <li><a class="nav-item" href="{{ url('/schedule') }}" aria-current="{{ $cur('schedule') }}" title="Schedule"><x-icon name="calendar-days" :size="17" /><span class="nav-label">Schedule</span></a></li>
                 <li><a class="nav-item" href="{{ url('/projects') }}" aria-current="{{ $cur('projects') }}" title="Projects"><x-icon name="folder-kanban" :size="17" /><span class="nav-label">Projects</span></a></li>
             </ul>
@@ -137,13 +138,15 @@
                 @include('calendars.partials.top-bar')
             </div>
         </header>
-        <main id="main" class="flex-1 min-h-0 overflow-auto">
-            {{ $slot }}
-        </main>
+        <div class="flex-1 min-h-0 flex overflow-hidden relative">
+            <main id="main" class="flex-1 min-w-0 min-h-0 overflow-auto">
+                {{ $slot }}
+            </main>
+            {{-- The task detail panel of the page (Quân), passed as <x-slot:panel>. --}}
+            {{ $panel }}
+        </div>
     </div>
 
-    {{-- The task detail panel of the page (Quân), passed as <x-slot:panel>. --}}
-    {{ $panel }}
     @include('calendars.partials.drawer')
 </div>
 {{-- $dispatch('app-toast', 'Saved') hoặc { text, undo, done } cho xóa kèm Undo 6 giây, Ctrl+Z (FR41) --}}

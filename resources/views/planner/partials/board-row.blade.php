@@ -24,14 +24,15 @@
     </template>
     <div class="min-w-0 flex-1">
         <template x-if="r.kind === 'inbox'">
-            <p class="truncate text-[13px] font-semibold" x-text="r.t.title" :title="r.t.title"></p>
+            <p class="truncate text-[13px] font-semibold" x-text="r.t.title" :title="[r.t.title, r.t.sender && ('From: ' + r.t.sender), r.t.description].filter(Boolean).join('\n')"></p>
         </template>
         <template x-if="r.t && !r.t.inbox">
             <button type="button" class="block max-w-full truncate text-left text-[13px] font-semibold hover:underline underline-offset-2" :class="r.t.status === 'done' && 'line-through text-fg-3'"
                     x-text="r.t.title" @click="panel = r.t.id; drawer = false" :title="'Open ' + r.t.title"></button>
         </template>
         <template x-if="r.event">
-            <p class="truncate text-[13px] text-fg-2" :class="r.event.hidden && 'opacity-60'" x-text="r.event.title" :title="r.event.title + ' · ' + r.event.source"></p>
+            <p class="truncate text-[13px] text-fg-2" :class="r.event.hidden && 'opacity-60'" x-text="r.event.title"
+               :title="[r.event.title, r.event.source, r.event.course && ('Course: ' + r.event.course), r.event.location && ('Location: ' + r.event.location), r.event.url && ('Link: ' + r.event.url), r.event.organizer && ('Organizer: ' + r.event.organizer), r.event.attendees && ('Attendees: ' + r.event.attendees), r.event.description && ('Description: ' + r.event.description)].filter(Boolean).join('\n')"></p>
         </template>
         <div class="mt-1 flex flex-wrap items-center gap-1">
             <template x-if="r.t">
@@ -41,6 +42,10 @@
                     <span x-show="r.t.inbox" class="badge">Inbox</span>
                     <span x-show="r.missed" class="badge badge-danger">Missed</span>
                     <span x-show="r.late" class="badge badge-danger" title="This plan ends after the due date">After due</span>
+                    @if ($due)
+                        <span x-show="r.t.planned || ($store.tasks.plan(r.t).label && !$store.tasks.plan(r.t).missed)" class="badge badge-accent"
+                              x-text="$store.tasks.plan(r.t).label && !$store.tasks.plan(r.t).missed ? 'Planned ' + $store.tasks.plan(r.t).label : 'Planned ' + $store.tasks.fmtDue(r.t.planned)"></span>
+                    @endif
                 </span>
             </template>
             <template x-if="r.event">

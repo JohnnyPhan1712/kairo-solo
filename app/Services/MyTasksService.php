@@ -56,8 +56,9 @@ class MyTasksService
             'tz' => $user->timezone, // bộ chọn ngày tính "hôm nay" theo Profile
             'people' => $people,
             'tasks' => $tasks->map(fn ($t) => $this->tasks->present($t, $user))->values(),
-            'blocks' => $user->timeBlocks()->where('end_at', '>', now()->subDays(14))->get()
-                ->map(fn ($b) => ['task' => $b->task_id, 'start' => $b->start_at->toIso8601String(), 'end' => $b->end_at->toIso8601String()]),
+            'blocks' => $user->timeBlocks()->where(fn ($q) => $q->where('end_at', '>', now()->subDays(14))
+                ->orWhereHas('task', fn ($t) => $t->where('status', Task::TODO)))->get()
+                ->map(fn ($b) => ['id' => (string) $b->id, 'task' => $b->task_id, 'start' => $b->start_at->toIso8601String(), 'end' => $b->end_at->toIso8601String()]),
             'projects' => $projects->map(fn ($p) => [
                 'code' => (string) $p->id,
                 'name' => $p->name,

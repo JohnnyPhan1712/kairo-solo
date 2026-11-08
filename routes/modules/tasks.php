@@ -21,6 +21,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/tasks/{task}', [TaskController::class, 'show'])->whereNumber('task');
     Route::patch('/tasks/{task}', [TaskController::class, 'update'])->whereNumber('task');
     Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->whereNumber('task');
+    Route::post('/tasks/{task}/duplicate', [TaskController::class, 'duplicate'])->whereNumber('task');
     Route::patch('/tasks/{task}/status', [TaskController::class, 'status']);
     Route::post('/tasks/{task}/dependencies', [TaskDependencyController::class, 'store']);
     Route::delete('/tasks/{task}/dependencies/{blocker}', [TaskDependencyController::class, 'destroy']);

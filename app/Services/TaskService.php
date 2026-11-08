@@ -64,6 +64,59 @@ class TaskService
         });
     }
 
+    /** Mục #13 (2026-11-08): nhân bản việc cấp trên kèm việc con (1 cấp) và giá trị field hợp lệ. */
+    public function duplicate(User $user, Task $source): Task
+    {
+        if ($source->parent_id) {
+            $this->fail('parent_id', 'Only top-level tasks can be duplicated.');
+        }
+
+        return DB::transaction(function () use ($user, $source) {
+            $project = $source->project;
+            $assigneeId = ! $project || $source->assignee_id === $user->id ? $user->id : null;
+            $copy = new Task([
+                'title' => mb_substr($source->title.' (copy)', 0, 255),
+                'description' => $source->description,
+                'creator_id' => $user->id,
+                'project_id' => $project?->id,
+                'assignee_id' => $assigneeId,
+                'status' => Task::TODO,
+                'is_milestone' => $source->is_milestone,
+                'start_date' => $source->start_date,
+                'due_at' => $source->due_at,
+                'estimate_minutes' => $source->estimate_minutes,
+                'position' => $project ? $this->nextPosition('project_id', $project->id, 'position') : 0,
+                'my_position' => $assigneeId ? $this->nextPosition('assignee_id', $user->id, 'my_position') : 0,
+            ]);
+            $allowed = Field::where(fn ($q) => $q->where('project_id', $project?->id)->orWhere('user_id', $assigneeId ? $user->id : 0))->pluck('id')->all();
+            $values = array_intersect_key($source->field_values ?? [], array_flip($allowed));
+            if ($project) {
+                $sec = $this->sectionField($project);
+                $values[$sec->id] ??= $sec->options[0]['id'];
+            }
+            $copy->field_values = $values ?: null;
+            if ($assigneeId) {
+                $this->putInMyTasks($copy, $user);
+            }
+            $copy->save();
+
+            foreach ($source->subtasks()->orderBy('id')->get() as $sub) {
+                Task::create([
+                    'title' => $sub->title,
+                    'description' => $sub->description,
+                    'creator_id' => $user->id,
+                    'project_id' => $project?->id,
+                    'parent_id' => $copy->id,
+                    'assignee_id' => ! $project || $sub->assignee_id === $user->id ? $user->id : null,
+                    'status' => Task::TODO,
+                    'due_at' => $sub->due_at,
+                ]);
+            }
+
+            return $copy;
+        });
+    }
+
     /**
      * UC38, BR33: việc nhập từ CSV vào todo ngay với người phụ trách trong tệp (người nhập chủ động phân công nên không
      * qua Inbox, Pending: ngoại lệ BR03); CsvService đã kiểm dữ liệu và chạy trong lô Import.

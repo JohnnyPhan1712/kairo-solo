@@ -87,22 +87,27 @@
 
         <table class="tbl">
             <thead>
-                <tr><th>Project</th><th>Your role</th><th>Owner</th><th class="w-56">Progress</th><th>Due</th><th>Members</th><th class="w-24"><span class="sr-only">Actions</span></th></tr>
+                <tr><th>Project</th><th>Your role</th><th>Members</th><th class="w-24"><span class="sr-only">Actions</span></th></tr>
             </thead>
             <tbody x-ref="body">
                 <template x-for="r in created" :key="r.id">
                     <tr class="hist-new">
                         <td><a href="{{ url('/mockup/project') }}" class="flex items-center gap-2.5 font-semibold text-fg hover:underline underline-offset-2"><span class="badge badge-accent">New</span><span x-text="r.name"></span></a></td>
                         <td><span class="badge badge-accent">Owner</span></td>
-                        <td class="text-fg-2">{{ MockData::user()['name'] }}</td>
-                        <td><span class="text-[12px] text-fg-3 num" x-text="r.tpl === 'course' ? '0/4 done' : 'No tasks yet'"></span></td>
-                        <td class="num text-fg-2">No date</td>
-                        <td class="num text-fg-2">1</td>
+                        <td>
+                            <div class="flex items-center -space-x-1.5">
+                                <x-avatar :name="MockData::user()['name']" :size="26" class="ring-2 ring-bg" />
+                            </div>
+                        </td>
                         <td></td>
                     </tr>
                 </template>
                 @foreach ($projects as $p)
-                    @php $total = $p['open'] + $p['done']; $pct = $total ? round($p['done'] / $total * 100) : 0; @endphp
+                    @php
+                        $total = $p['open'] + $p['done'];
+                        $pct = $total ? round($p['done'] / $total * 100) : 0;
+                        $memberNames = $p['member_names'] ?? [$p['owner']];
+                    @endphp
                     <tr class="group/row {{ $p['archived'] ? 'opacity-70' : '' }}" x-show="match($el.dataset)" data-name="{{ $p['name'] }}" data-code="{{ $p['code'] }}" data-owner="{{ $p['owner'] }}" data-role="{{ $p['role'] }}" data-status="{{ $p['archived'] ? 'archived' : 'active' }}" data-due="{{ $p['due'] ? date('Y-m-d', strtotime($p['due'] . ' 2026')) : '' }}" data-pct="{{ $pct }}" data-route="{{ MockData::route($p['code']) }}">
                         <td>
                             <a href="{{ url('/mockup/project') }}" class="flex items-center gap-2.5 font-semibold text-fg hover:underline underline-offset-2">
@@ -111,15 +116,16 @@
                             </a>
                         </td>
                         <td><span class="badge {{ $p['role'] === 'owner' ? 'badge-accent' : '' }}">{{ ucfirst($p['role']) }}</span></td>
-                        <td class="text-fg-2">{{ $p['owner'] }}</td>
                         <td>
-                            <div class="flex items-center gap-2.5">
-                                <div class="h-1.5 w-32 rounded-full bg-raised overflow-hidden"><div class="h-full rounded-full" style="width: {{ $pct }}%; background: var(--ink)"></div></div>
-                                <span class="text-[12px] text-fg-3 num">{{ $p['done'] }}/{{ $total }} done</span>
+                            <div class="flex items-center -space-x-1.5">
+                                @foreach (array_slice($memberNames, 0, 5) as $mName)
+                                    <x-avatar :name="$mName" :size="26" class="ring-2 ring-bg" />
+                                @endforeach
+                                @if (count($memberNames) > 5)
+                                    <span class="inline-grid size-[26px] place-items-center rounded-full bg-raised text-[10px] font-bold text-fg-2 ring-2 ring-bg">+{{ count($memberNames) - 5 }}</span>
+                                @endif
                             </div>
                         </td>
-                        <td class="num text-fg-2">{{ $p['due'] ?? 'No date' }}</td>
-                        <td class="num text-fg-2">{{ $p['members'] }}</td>
                         <td class="whitespace-nowrap">
                             @unless ($p['archived'])
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="$store.stars.toggle('{{ $p['code'] }}'); $dispatch('app-toast', $store.stars.has('{{ $p['code'] }}') ? '{{ $p['name'] }} is now in your sidebar' : '{{ $p['name'] }} removed from your sidebar')"

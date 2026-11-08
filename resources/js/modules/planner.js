@@ -84,7 +84,8 @@ export default function register() {
     const root = document.querySelector('[data-planner]');
     if (!root || !window.taskState) return; // trang mockup tự khởi động planner trong app.js
     window.plannerSync = sync;
-    // FullCalendar (~280 KB) chỉ tải ở trang có lưới
+    if (!root.querySelector('[data-grid]')) return;
+    // FullCalendar (~280 KB) chỉ tải ở trang có lưới (/schedule)
     const ready = new Promise((ok) => document.addEventListener('alpine:initialized', ok));
     Promise.all([import('../planner.js'), ready]).then(([m]) => m.default(root, sync));
 }

@@ -54,7 +54,7 @@
 
         <table class="tbl" x-show="shown.length" @if ($projects->isEmpty()) x-cloak @endif>
             <thead>
-                <tr><th>Project</th><th>Your role</th><th>Owner</th><th class="w-56">Progress</th><th>Due</th><th>Members</th><th class="w-24"><span class="sr-only">Actions</span></th></tr>
+                <tr><th>Project</th><th>Your role</th><th>Members</th><th class="w-24"><span class="sr-only">Actions</span></th></tr>
             </thead>
             <tbody>
                 <template x-for="r in shown" :key="r.id">
@@ -66,15 +66,16 @@
                             </a>
                         </td>
                         <td><span class="badge" :class="r.role === 'owner' && 'badge-accent'" x-text="r.role[0].toUpperCase() + r.role.slice(1)"></span></td>
-                        <td class="text-fg-2" x-text="r.owner"></td>
                         <td>
-                            <div class="flex items-center gap-2.5">
-                                <div class="h-1.5 w-32 rounded-full bg-raised overflow-hidden"><div class="h-full rounded-full" :style="`width: ${pct(r)}%; background: var(--ink)`"></div></div>
-                                <span class="text-[12px] text-fg-3 num" x-text="r.total ? `${r.done}/${r.total} done` : 'No tasks yet'"></span>
+                            <div class="flex items-center -space-x-1.5">
+                                <template x-for="(m, idx) in (r.member_names && r.member_names.length ? r.member_names : (r.owner ? [r.owner] : [])).slice(0, 5)" :key="m + idx">
+                                    <x-avatar-js expr="m" :size="26" class="ring-2 ring-bg" />
+                                </template>
+                                <template x-if="(r.member_names ? r.member_names.length : r.members) > 5">
+                                    <span class="inline-grid size-[26px] place-items-center rounded-full bg-raised text-[10px] font-bold text-fg-2 ring-2 ring-bg" x-text="'+' + ((r.member_names ? r.member_names.length : r.members) - 5)"></span>
+                                </template>
                             </div>
                         </td>
-                        <td class="num text-fg-2" x-text="{{ $fmtDue }}"></td>
-                        <td class="num text-fg-2" x-text="r.members"></td>
                         <td class="whitespace-nowrap">
                             <button type="button" x-show="!r.archived" class="btn btn-quiet btn-icon btn-sm" @click="star(r)"
                                     :aria-pressed="r.starred" :aria-label="(r.starred ? 'Unstar ' : 'Star ') + r.name" :title="r.starred ? 'Starred: shown in the sidebar' : 'Star to show in the sidebar'"

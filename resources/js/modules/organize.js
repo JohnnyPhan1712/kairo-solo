@@ -32,6 +32,24 @@ export default function register(Alpine) {
         createdAt: local(p.createdAt) || p.createdAt, updatedAt: local(p.updatedAt) || p.updatedAt,
         editors: [],
     });
+    const startTimeOf = (id, date) => {
+        if (!date) return '';
+        try {
+            const map = JSON.parse(localStorage.getItem('kairo.startTimes') || '{}');
+            const tm = map[id];
+            return tm && tm.startsWith(date + 'T') ? tm : date;
+        } catch {
+            return date;
+        }
+    };
+    const saveStartTime = (id, val) => {
+        try {
+            const map = JSON.parse(localStorage.getItem('kairo.startTimes') || '{}');
+            if (val && val.length > 10) map[id] = val;
+            else delete map[id];
+            localStorage.setItem('kairo.startTimes', JSON.stringify(map));
+        } catch {}
+    };
     const toStore = (j) => ({
         id: j.id,
         title: j.title,
@@ -42,7 +60,7 @@ export default function register(Alpine) {
         pending: j.pending,
         assignedBy: j.pending ? j.from || '' : '',
         assignedAt: local(j.assigned_at),
-        start: j.start,
+        start: startTimeOf(j.id, j.start),
         due: j.due,
         planned: j.planned || '', // ngày định làm, chưa có giờ (Planner, 2026-11-07)
         estimate: j.estimate ?? null, // phút
@@ -123,7 +141,12 @@ export default function register(Alpine) {
         const patch = {};
         // planned, estimate chỉ gửi khi đổi (gửi lại planned cũ có thể bị 422 khi hạn đã dời sớm hơn)
         const keys = { title: 'title', description: 'description', start: 'start_date', due: 'due', planned: 'planned', estimate: 'estimate', milestone: 'is_milestone', pos: 'position', myPos: 'my_position' };
-        for (const [k, name] of Object.entries(keys)) if (now[k] !== before[k]) patch[name] = now[k] === '' && k !== 'title' && k !== 'description' ? null : now[k];
+        if (now.start !== before.start) saveStartTime(t.id, now.start);
+        for (const [k, name] of Object.entries(keys)) {
+            const v = k === 'start' ? (now.start ? now.start.slice(0, 10) : '') : now[k];
+            const b = k === 'start' ? (before.start ? before.start.slice(0, 10) : '') : before[k];
+            if (v !== b) patch[name] = v === '' && k !== 'title' && k !== 'description' ? null : v;
+        }
         if (now.project !== before.project) patch.project_id = now.project ? +now.project : null;
         const responded = before.pending && !now.pending;
         if (now.assignee !== before.assignee && !responded) patch.assignee_id = person(now.assignee);
@@ -314,6 +337,24 @@ export default function register(Alpine) {
 
     let saveTimer;
     window.taskSync = {
+        async planBlock(t, start, end, b) {
+            try {
+                if (b.id && !String(b.id).startsWith('b')) {
+                    await api('PATCH', `/time-blocks/${b.id}`, { start: start.toISOString(), end: end.toISOString() });
+                } else {
+                    const res = await api('POST', '/time-blocks', { task_id: t.id, start: start.toISOString(), end: end.toISOString() });
+                    b.id = String(res.id);
+                    window.taskSync?.mirror?.(t, { planned: '' });
+                }
+            } catch (e) {
+                st.blocks = st.blocks.filter((x) => x !== b);
+                fail(e);
+            }
+        },
+        async unplanBlock(id) {
+            if (!id || String(id).startsWith('b')) return;
+            await api('DELETE', `/time-blocks/${id}`).catch(fail);
+        },
         // UC12: lưu cả danh sách tab (My tasks mỗi khi đổi; dự án khi Save view)
         saveViews(scope, data) {
             clearTimeout(saveTimer);
@@ -349,6 +390,17 @@ export default function register(Alpine) {
                 await api('POST', `/undo/${batch_id}`);
                 back();
             };
+        },
+        async duplicate(t) {
+            try {
+                const j = await api('POST', `/tasks/${t.id}/duplicate`);
+                this.adopt(j);
+                toast(`Duplicated “${t.title}”`);
+                return st.get(j.id);
+            } catch (e) {
+                fail(e);
+                return null;
+            }
         },
         // UC20: tải tệp hoặc gắn liên kết vào việc, page, dự án hoặc My files
         async upload(owner, files, where) {

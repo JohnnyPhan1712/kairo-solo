@@ -46,6 +46,7 @@
             <ul class="flex flex-col gap-0.5">
                 <li><a class="nav-item" href="{{ $nav('inbox') }}" aria-current="{{ $cur('inbox') }}" title="Inbox"><x-icon name="inbox" :size="17" /><span class="nav-label">Inbox</span><span class="ml-auto badge badge-accent nav-count">{{ count(MockData::inbox()) }}</span></a></li>
                 <li><a class="nav-item" href="{{ $nav('my-tasks') }}" aria-current="{{ $cur('my-tasks') }}" title="My tasks"><x-icon name="list-checks" :size="17" /><span class="nav-label">My tasks</span></a></li>
+                <li><a class="nav-item" href="{{ $nav('planner') }}" aria-current="{{ $cur('planner') }}" title="Planner"><x-icon name="calendar-range" :size="17" /><span class="nav-label">Planner</span></a></li>
                 <li><a class="nav-item" href="{{ $nav('schedule') }}" aria-current="{{ $cur('schedule') }}" title="Schedule"><x-icon name="calendar-days" :size="17" /><span class="nav-label">Schedule</span></a></li>
                 <li><a class="nav-item" href="{{ $nav('projects') }}" aria-current="{{ $cur('projects') }}" title="Projects"><x-icon name="folder-kanban" :size="17" /><span class="nav-label">Projects</span></a></li>
             </ul>
@@ -144,13 +145,15 @@
                 </button>
             </div>
         </header>
-        <main id="main" class="flex-1 min-h-0 overflow-auto">
-            {{ $slot }}
-        </main>
+        <div class="flex-1 min-h-0 flex overflow-hidden relative">
+            <main id="main" class="flex-1 min-w-0 min-h-0 overflow-auto">
+                {{ $slot }}
+            </main>
+            {{-- Pages without their own task panel still get one, for the now bar in the top bar. --}}
+            @if ($panel) {{ $panel }} @else <x-detail-panel /> @endif
+        </div>
     </div>
 
-    {{-- Pages without their own task panel still get one, for the now bar in the top bar. --}}
-    @if ($panel) {{ $panel }} @else <x-detail-panel /> @endif
     <x-calendar-drawer />
 </div>
 <x-toast />

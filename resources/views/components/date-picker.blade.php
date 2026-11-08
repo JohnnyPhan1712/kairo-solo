@@ -1,12 +1,13 @@
-@props(['time' => true, 'past' => true, 'align' => 'left', 'max' => null, 'task' => null, 'placeholder' => 'Due date'])
+@props(['time' => true, 'past' => true, 'align' => 'left', 'max' => null, 'task' => null, 'planTask' => null, 'placeholder' => 'Due date'])
 {{-- Date (and optional time) picker, like Asana's (plan 2). Bind it with x-model: the value is '' | 'YYYY-MM-DD' |
      'YYYY-MM-DDTHH:MM'. Every pick applies at once; Escape or a click outside closes it.
      The trigger is a named slot that can use `value`, `label`, `short`, `open`, `toggle()` and `clear()`.
      `max`: an Alpine expression for the last day that can be picked ('YYYY-MM-DD').
-     `task`: an Alpine expression for the task whose due date this is; the picker then also sets its start date
-     (+ Start date, date only, BR06; none for a milestone) and shows the range (decision 2026-10-28).
+     `task`: an Alpine expression for the task whose due date this is; the picker then also sets its start date (+ Start time)
+     and shows the range (decision 2026-10-28).
+     `planTask`: an Alpine expression for the task whose Planned date/time this is; picking a time schedules a time block.
      "Today" is today in the time zone of the Profile. Logic: Alpine.data('datePicker') in resources/js/tasks.js. --}}
-<div x-data="datePicker({ time: {{ $time ? 'true' : 'false' }}, past: {{ $past ? 'true' : 'false' }}, right: {{ $align === 'right' ? 'true' : 'false' }}, max: {{ $max ? "() => $max" : 'null' }}, task: {{ $task ? "() => $task" : 'null' }} })" x-modelable="value" @click.outside="open = false" @keydown.escape.stop="open = false" @scroll.window.capture="open && !$refs.pop.contains($event.target) && (open = false)" @resize.window="open = false"
+<div x-data="datePicker({ time: {{ $time ? 'true' : 'false' }}, past: {{ $past ? 'true' : 'false' }}, right: {{ $align === 'right' ? 'true' : 'false' }}, max: {{ $max ? "() => $max" : 'null' }}, task: {{ $task ? "() => $task" : 'null' }}, planTask: {{ $planTask ? "() => $planTask" : 'null' }} })" x-modelable="value" @click.outside="open = false" @keydown.escape.stop="open = false" @scroll.window.capture="open && !$refs.pop.contains($event.target) && (open = false)" @resize.window="open = false"
      {{ $attributes->merge(['class' => 'relative']) }}>
     {{ $trigger }}
 
@@ -28,16 +29,27 @@
             </label>
         </div>
         @if ($time)
-            {{-- Due time (clock on): every 30 minutes; ✕ drops the time and keeps the day --}}
-            <div x-show="draft.timeOn" x-cloak class="flex justify-end px-3 pt-2" x-data="{ list: false }" @click.outside="list = false" @keydown.escape.stop="list = false">
-                <div class="relative w-[calc(50%-0.25rem)]">
+            {{-- Start time (under Start date when hasStart) and Due/Planned time: every 30 minutes; ✕ drops the time and keeps the day --}}
+            <div x-show="draft.timeOn" x-cloak class="flex items-center gap-2 px-3 pt-2" x-data="{ listDue: false, listStart: false }" @click.outside="listDue = false; listStart = false" @keydown.escape.stop="listDue = false; listStart = false">
+                <div x-show="draft.hasStart" class="relative flex-1 min-w-0">
                     <div class="{{ $box }} border-line-strong">
-                        <button type="button" class="min-w-0 flex-1 text-left" :class="!draft.time && 'text-fg-3'" @click="list = !list; list && $nextTick(() => $refs.slots.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'center' }))" :aria-expanded="list" aria-haspopup="listbox" x-text="draft.time || 'Due time'"></button>
+                        <button type="button" class="min-w-0 flex-1 text-left" :class="!draft.startTime && 'text-fg-3'" @click="listStart = !listStart; listDue = false" :aria-expanded="listStart" aria-haspopup="listbox" x-text="draft.startTime || 'Start time'"></button>
+                        <button type="button" x-show="draft.startTime" class="grid size-6 place-items-center rounded text-fg-3 hover:text-fg" @click="setStartTime('')" aria-label="Remove start time"><x-icon name="x" :size="13" /></button>
+                    </div>
+                    <ul x-show="listStart" role="listbox" aria-label="Start time" class="absolute right-0 left-0 z-10 mt-1 max-h-48 overflow-y-auto rounded-md border border-line-strong bg-raised p-1 shadow-lg">
+                        <template x-for="s in slots" :key="'st'+s">
+                            <li><button type="button" role="option" :aria-selected="draft.startTime === s" class="flex h-7 w-full items-center rounded px-2 text-[13px] num hover:bg-hover" :class="draft.startTime === s && 'bg-accent-soft font-semibold'" @click="setStartTime(s); listStart = false" x-text="s"></button></li>
+                        </template>
+                    </ul>
+                </div>
+                <div class="relative min-w-0" :class="draft.hasStart ? 'flex-1' : 'ml-auto w-[calc(50%-0.25rem)]'">
+                    <div class="{{ $box }} border-line-strong">
+                        <button type="button" class="min-w-0 flex-1 text-left" :class="!draft.time && 'text-fg-3'" @click="listDue = !listDue; listStart = false; listDue && $nextTick(() => $refs.slots.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'center' }))" :aria-expanded="listDue" aria-haspopup="listbox" x-text="draft.time || (planTask ? 'Planned time' : 'Due time')"></button>
                         <button type="button" x-show="draft.time" class="grid size-6 place-items-center rounded text-fg-3 hover:text-fg" @click="setTime('')" aria-label="Remove the time"><x-icon name="x" :size="13" /></button>
                     </div>
-                    <ul x-show="list" x-ref="slots" role="listbox" aria-label="Due time" class="absolute right-0 left-0 z-10 mt-1 max-h-48 overflow-y-auto rounded-md border border-line-strong bg-raised p-1 shadow-lg">
+                    <ul x-show="listDue" x-ref="slots" role="listbox" aria-label="Due time" class="absolute right-0 left-0 z-10 mt-1 max-h-48 overflow-y-auto rounded-md border border-line-strong bg-raised p-1 shadow-lg">
                         <template x-for="s in slots" :key="s">
-                            <li><button type="button" role="option" :aria-selected="draft.time === s" class="flex h-7 w-full items-center rounded px-2 text-[13px] num hover:bg-hover" :class="draft.time === s && 'bg-accent-soft font-semibold'" @click="setTime(s); list = false" x-text="s"></button></li>
+                            <li><button type="button" role="option" :aria-selected="draft.time === s" class="flex h-7 w-full items-center rounded px-2 text-[13px] num hover:bg-hover" :class="draft.time === s && 'bg-accent-soft font-semibold'" @click="setTime(s); listDue = false" x-text="s"></button></li>
                         </template>
                     </ul>
                 </div>

@@ -47,6 +47,6 @@ Alpine.start();
 
 // The planner (time grid) only loads on pages that declare it.
 const planner = document.querySelector('[data-planner]');
-if (planner) {
+if (planner && planner.querySelector('[data-grid]')) {
     import('./planner.js').then((m) => m.default(planner));
 }

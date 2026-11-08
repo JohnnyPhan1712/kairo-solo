@@ -130,7 +130,7 @@ class DatabaseSeeder extends Seeder
         $source = $owner->calendarSources()->create([
             'name' => 'UIT Courses',
             'url' => 'https://courses.example.edu/calendar/export.ics?token=demo',
-            'color' => '#4E9FB0',
+            'color' => '4',
             'last_synced_at' => now(),
         ]);
         $source->events()->create(['uid' => 'demo-lecture-1@courses', 'title' => 'IS207 Lecture', 'start_at' => $at(1, '07:30'), 'end_at' => $at(1, '11:00'),

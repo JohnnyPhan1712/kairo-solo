@@ -11,6 +11,7 @@ use App\Http\Controllers\TimeBlockController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
+    Route::get('/planner', [PlannerController::class, 'planner'])->name('planner');
     Route::get('/schedule', [PlannerController::class, 'show'])->name('schedule');
     Route::get('/time-blocks', [TimeBlockController::class, 'index']);
     Route::post('/time-blocks', [TimeBlockController::class, 'store']);

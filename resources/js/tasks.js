@@ -188,6 +188,7 @@ export default function register(Alpine) {
         pages: cfg.pages || [], // pages (plan 2.8): scope 'my' (mine) or a project code
         messages: cfg.messages || [], // Messages tab of a project: { id, project, by, at, title, body, replies }
         mine: { files: cfg.myFiles || [] }, // files added in Documents of My tasks: they belong to me
+        splitPanel: false, // side-by-side detail panel on Schedule and Calendar tabs (2026-11-08)
         seq: 5000,
 
         get(id) {
@@ -498,25 +499,75 @@ export default function register(Alpine) {
             const d = this.dueDate(t.due);
             return !!d && t.status !== 'done' && d < this.now;
         },
+        // BR43: the last day a task can be planned on (before its due date; a 00:00 due date means the day before)
+        maxPlanDay(t) {
+            const d = t && this.dueDate(t.due);
+            if (!d || d <= this.now) return '';
+            return t.due.endsWith('T00:00') ? dayIso(dayNum(t.due.slice(0, 10)) - 1) : t.due.slice(0, 10);
+        },
         // The days a task covers, as 'YYYY-MM-DD': from its start date (or its due date) to its due date; null without a due date.
         span(t) {
             if (!t.due) return null;
             const to = t.due.slice(0, 10);
-            return { from: t.start || to, to };
+            return { from: (t.start ? t.start.slice(0, 10) : '') || to, to };
         },
-        // "Oct 19 → 24, 17:00", "Oct 30 → Nov 2", or the due date alone when there is no start date.
+        // "Oct 19, 09:00 → 24, 17:00", "Oct 30 → Nov 2", or the due date alone when there is no start date.
         fmtSpan(t) {
             if (!t.start || !t.due) return this.fmtDue(t.due);
-            const [a, b] = [t.start, t.due.slice(0, 10)];
+            const [a, stime] = t.start.split('T');
+            const b = t.due.slice(0, 10);
             const mon = (s) => MONTHS[+s.slice(5, 7) - 1].slice(0, 3);
-            const end = a.slice(0, 7) === b.slice(0, 7) ? +b.slice(8) : `${mon(b)} ${+b.slice(8)}`;
+            const end = a.slice(0, 7) === b.slice(0, 7) && !stime ? +b.slice(8) : `${mon(b)} ${+b.slice(8)}`;
             const year = +b.slice(0, 4) === this.now.getFullYear() ? '' : ' ' + b.slice(0, 4);
-            return `${mon(a)} ${+a.slice(8)} → ${end}${year}${t.due.length > 10 ? ', ' + t.due.slice(11) : ''}`;
+            return `${mon(a)} ${+a.slice(8)}${stime ? ', ' + stime : ''} → ${end}${year}${t.due.length > 10 ? ', ' + t.due.slice(11) : ''}`;
         },
-        // Move both dates by n days; a due time stays.
+        // Move both dates by n days; a start/due time stays.
         shiftDates(t, n) {
             if (t.due) t.due = dayIso(dayNum(t.due) + n) + t.due.slice(10);
-            if (t.start) t.start = dayIso(dayNum(t.start) + n);
+            if (t.start) t.start = dayIso(dayNum(t.start.slice(0, 10)) + n) + t.start.slice(10);
+        },
+        // Schedule or move a task's time block directly from the Planned date+time picker in Detail Panel
+        async scheduleAt(t, isoWhen) {
+            if (!t || !isoWhen) return;
+            const start = new Date(isoWhen);
+            const dur = (t.estimate || 60) * 60000;
+            const end = new Date(+start + dur);
+            const due = this.dueDate(t.due);
+            if (due && due > this.now && end > due) {
+                toastOf({ kind: 'error', text: `“${t.title}” is due ${this.fmtDue(t.due)}: plan it to end before then` });
+                return false;
+            }
+            const ahead = this.plan(t).ahead;
+            if (ahead && ahead.id) {
+                const b = this.blocks.find((x) => String(x.id) === String(ahead.id));
+                if (b) {
+                    const oldS = b.start, oldE = b.end;
+                    b.start = start.toISOString();
+                    b.end = end.toISOString();
+                    if (window.plannerSync) window.plannerSync.move({ id: b.id, start, end }, () => { b.start = oldS; b.end = oldE; });
+                    else if (window.taskSync?.planBlock) window.taskSync.planBlock(t, start, end, b);
+                }
+            } else {
+                const b = { id: 'b' + Date.now(), task: t.id, start: start.toISOString(), end: end.toISOString() };
+                this.blocks.push(b);
+                t.planned = '';
+                if (window.plannerSync) window.plannerSync.add({ id: '', start, end, extendedProps: { taskId: t.id }, setProp: (_, v) => (b.id = v), remove: () => (this.blocks = this.blocks.filter((x) => x !== b)) });
+                else if (window.taskSync?.planBlock) window.taskSync.planBlock(t, start, end, b);
+            }
+            return true;
+        },
+        clearPlan(t) {
+            if (!t) return;
+            if (t.planned) {
+                t.planned = '';
+                this.touch(t);
+            }
+            const ahead = this.plan(t).ahead;
+            if (ahead) {
+                this.blocks = this.blocks.filter((x) => String(x.id) !== String(ahead.id));
+                if (window.plannerSync && ahead.id) window.plannerSync.remove({ id: ahead.id }, () => this.blocks.push(ahead));
+                else if (window.taskSync?.unplanBlock && ahead.id) window.taskSync.unplanBlock(ahead.id);
+            }
         },
 
         // ---- milestones (D9) and dependencies (D7). blockedBy = ids of the tasks this one waits for (finish to start).
@@ -612,6 +663,24 @@ export default function register(Alpine) {
             this.items.push(t);
             return t;
         },
+        // #13 Duplicate task (2026-11-08): copies title, description, dates, estimate, project, fields and subtasks
+        duplicate(t) {
+            if (window.taskSync?.duplicate) return window.taskSync.duplicate(t);
+            const copy = this.create({
+                title: t.title + ' (copy)',
+                description: t.description,
+                project: t.project,
+                assignee: !t.project || t.assignee === this.me ? this.me : '',
+                start: t.start,
+                due: t.due,
+                estimate: t.estimate,
+                milestone: t.milestone,
+                values: clone(t.values),
+                subtasks: t.subtasks.map((s) => ({ id: ++this.seq, title: s.title, done: false, due: s.due, assignee: !t.project || s.assignee === this.me ? this.me : '' })),
+            });
+            this.toast(`Duplicated “${t.title}”`);
+            return copy;
+        },
         // Its links go with it (task_dependencies cascade). Returns the Undo (UC40): the task and its links come back
         // where they were.
         remove(t) {
@@ -629,6 +698,12 @@ export default function register(Alpine) {
             const log = this.histOf(t); // before the change, or the made-up history would already hold it
             t.status = t.status === 'done' ? 'todo' : 'done';
             t.completedAt = t.status === 'done' ? stamp(this.now) : '';
+            if (t.status === 'done' && !Alpine.store('planner')?.grid) {
+                const cut = new Date(Math.ceil(+this.now / 900000) * 900000);
+                this.blocks = this.blocks
+                    .filter((b) => b.task !== t.id || new Date(b.start) < this.now)
+                    .map((b) => (b.task === t.id && new Date(b.end) > cut ? { ...b, end: cut.toISOString() } : b));
+            }
             this.touch(t);
             log.unshift({ id: 'h' + ++this.seq, by: this.me, at: stamp(this.now), action: t.status === 'done' ? 'completed' : 'reopened', fresh: true });
         },
@@ -703,7 +778,7 @@ export default function register(Alpine) {
         inbox: [], // my Inbox items with a due date (cfg.inbox): only shown in the board's Due part, with Convert (chốt Q1)
         grid: null,
         loaded: false,
-        // The page's mode: ?view= on the URL, else the one used last time, else Planner
+        // The Schedule page's mode: ?view= on the URL, else the one used last time, else Week
         startMode() {
             let m = new URLSearchParams(location.search).get('view');
             if (!m) {
@@ -711,7 +786,7 @@ export default function register(Alpine) {
                     m = localStorage.getItem('kairo.schedule.view');
                 } catch {}
             }
-            return ['planner', 'day', 'week'].includes(m) ? m : 'planner';
+            return ['day', 'week', 'month'].includes(m) ? m : 'week';
         },
         load(cfg) {
             if (this.loaded) return;
@@ -722,9 +797,10 @@ export default function register(Alpine) {
                 const p = e.extendedProps;
                 const point = p.point ?? !!e.allDay; // the mockup sends no `point`: its all-day events are deadlines
                 const day = e.start.slice(0, 10);
-                return { id: e.id, eventId: p.eventId, title: e.title, point, hidden: !!p.hidden, converted: !!p.converted, task: p.task || null, at: p.at || '',
+                return { id: e.id, eventId: p.eventId, title: e.title, point, hidden: !!p.hidden, converted: !!p.converted, task: p.task || null, inboxTask: p.inboxTask || null, at: p.at || '',
                     start: new Date(point ? `${day}T${p.at || '00:00'}` : e.start), end: point ? null : new Date(e.end),
-                    due: day + (p.at ? 'T' + p.at : ''), code: p.code, route: p.route, source: p.source, calendar: p.sourceCode || '' };
+                    due: day + (p.at ? 'T' + p.at : ''), code: p.code, route: p.route, source: p.source, calendar: p.sourceCode || '',
+                    location: p.location || '', course: p.course || '', url: p.url || '', description: p.description || '', organizer: p.organizer || '', attendees: p.attendees || '' };
             });
         },
         find(id) {
@@ -777,22 +853,60 @@ export default function register(Alpine) {
     const LEN_HINT = 'Type a length like 45m or 1h 15m (5 minutes to 24 hours)';
     Alpine.data('plannerBoard', () => ({
         view: { previous: { total: 0, items: [] }, days: [] },
+        tray: false, // the Unscheduled tray on the right
+        uProject: '*', // project filter in the Unscheduled tray
         adding: null, // the day whose + Add box is open
         draft: { title: '', project: '', estimate: '' },
         edit: null, // the row whose length is being typed
         len: '',
         over: null, // the column a row is dragged over
+        dragTask: null, // the task currently being dragged (for BR43 column dimming)
         fmt: fmtMins,
         clock,
         init() {
             const st = Alpine.store('tasks');
             const pl = Alpine.store('planner');
+            st.splitPanel = false;
             pl.load(JSON.parse(this.$el.closest('[data-planner]').dataset.planner));
             Alpine.effect(() => (this.view = buildDays({ items: st.items, inbox: pl.inbox, blocks: st.blocks, busy: pl.busy, hours: pl.hours, now: st.now, me: st.me, showHidden: pl.showHidden })));
         },
         // Projects a new task can go in: mine as Owner or Editor, not archived
         get projects() {
             return Alpine.store('tasks').projects.filter((p) => ['owner', 'editor'].includes(p.role) && !p.archived);
+        },
+        // Open tasks of mine with no day plan from today onwards and no upcoming block
+        get unscheduled() {
+            const st = Alpine.store('tasks');
+            const today = this.view.today || iso(st.now);
+            const prevIds = new Set((this.view.previous?.items || []).map((r) => r.t.id));
+            return st.items
+                .filter(
+                    (t) =>
+                        t.assignee === st.me &&
+                        t.status !== 'done' &&
+                        !t.pending &&
+                        !t.inbox &&
+                        !t.milestone &&
+                        !(t.planned && t.planned >= today) &&
+                        !st.plan(t).ahead &&
+                        !prevIds.has(t.id) &&
+                        (this.uProject === '*' || t.project === this.uProject),
+                )
+                .sort((a, b) => (+(st.dueDate(a.due) || Infinity)) - (+(st.dueDate(b.due) || Infinity)));
+        },
+        // BR43: whether day column `key` starts at or after the dragged task's future due date
+        offDay(key) {
+            const st = Alpine.store('tasks');
+            const due = this.dragTask && st.dueDate(this.dragTask.due);
+            return Boolean(due && due > st.now && new Date(key + 'T00:00') >= due);
+        },
+        planToday(t) {
+            const st = Alpine.store('tasks');
+            const key = this.view.today || iso(st.now);
+            const due = st.dueDate(t.due);
+            if (due && due > st.now && new Date(key + 'T00:00') >= due) return toastOf({ kind: 'error', text: `Plan “${t.title}” before its due date (${st.fmtDue(t.due)})` });
+            t.planned = key;
+            st.touch(t);
         },
         open(key) {
             this.adding = key;
@@ -811,7 +925,7 @@ export default function register(Alpine) {
             this.edit = r.key;
             this.len = fmtMins(r.mins);
         },
-        // A task's estimate, or a block's length (its end moves, planner.js saves it like a resize on the grid)
+        // A task's estimate, or a block's length (its end moves, saved directly or through the grid)
         saveLen(r) {
             if (this.edit !== r.key) return; // Enter then blur
             this.edit = null;
@@ -819,27 +933,56 @@ export default function register(Alpine) {
             const m = parseMins(this.len);
             if (m === null && r.kind === 'task') return r.t.estimate !== null && ((r.t.estimate = null), st.touch(r.t));
             if (!(m >= 5 && m <= 1440)) return toastOf({ kind: 'error', text: LEN_HINT });
-            if (r.kind === 'block') return Alpine.store('planner').grid?.resize(r.id, m);
+            if (r.kind === 'block') {
+                const grid = Alpine.store('planner').grid;
+                if (grid) return grid.resize(r.id, m);
+                const b = st.blocks.find((x) => String(x.id) === String(r.id));
+                if (!b) return;
+                const start = new Date(b.start), end = new Date(+start + m * 60000), old = b.end;
+                const due = st.dueDate(r.t.due);
+                if (due && due > st.now && end > due) return toastOf({ kind: 'error', text: `“${r.t.title}” is due ${st.fmtDue(r.t.due)}: plan it to end before then` });
+                b.end = end.toISOString();
+                return window.plannerSync?.move({ id: b.id, start, end }, () => (b.end = old));
+            }
             if (r.t.estimate !== m) (r.t.estimate = m), st.touch(r.t);
         },
         canDrag(r) {
-            return (r.kind === 'task' || (r.kind === 'block' && !!r.id)) && r.t.status !== 'done' && !r.t.inbox; // Inbox: sort it first
+            return (r.kind === 'task' || (r.kind === 'block' && !!r.id)) && r.t.status !== 'done' && !r.t.inbox && !r.t.milestone; // Inbox: sort it first
         },
         drag(e, r) {
+            this.dragTask = r.t || null;
             e.dataTransfer.setData('text/plain', JSON.stringify(r.kind === 'block' ? { block: r.id } : { task: r.t.id }));
             e.dataTransfer.effectAllowed = 'move';
         },
-        // A task (a row of the board or of Waiting) gets planned for that day; a block moves there at the same time
+        // A task (a row of the board, Due or Unscheduled) gets planned for that day; a block moves there at the same time
         drop(e, key) {
             this.over = null;
+            this.dragTask = null;
             let p;
             try {
                 p = JSON.parse(e.dataTransfer.getData('text/plain'));
             } catch {
                 return;
             }
-            if (p.block) return Alpine.store('planner').grid?.moveDay(p.block, key);
             const st = Alpine.store('tasks');
+            if (p.block) {
+                const grid = Alpine.store('planner').grid;
+                if (grid) return grid.moveDay(p.block, key);
+                const b = st.blocks.find((x) => String(x.id) === String(p.block));
+                if (!b) return;
+                const oldStart = b.start, oldEnd = b.end, s = new Date(b.start), dur = new Date(b.end) - s;
+                s.setFullYear(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10));
+                if (+s === +new Date(oldStart)) return;
+                const end = new Date(+s + dur);
+                const t = st.get(b.task), due = t && st.dueDate(t.due);
+                if (due && due > st.now && end > due) return toastOf({ kind: 'error', text: `“${t.title}” is due ${st.fmtDue(t.due)}: plan it to end before then` });
+                b.start = s.toISOString();
+                b.end = end.toISOString();
+                return window.plannerSync?.move({ id: b.id, start: s, end }, () => {
+                    b.start = oldStart;
+                    b.end = oldEnd;
+                });
+            }
             const t = st.get(Number(p.task));
             if (!t || t.inbox || t.planned === key) return;
             if (t.milestone) return toastOf(`“${t.title}” is a milestone: a date to reach, it needs no plan`);
@@ -866,7 +1009,7 @@ export default function register(Alpine) {
     // The rule a CHECK constraint keeps on tasks: a start date needs a due date on or after it, and a milestone has none.
     // Whatever breaks it (a due date moved before the start, cleared, a task made a milestone) drops the start date.
     Alpine.effect(() => {
-        for (const t of Alpine.store('tasks').items) if (t.start && (t.milestone || !t.due || t.start > t.due.slice(0, 10))) t.start = '';
+        for (const t of Alpine.store('tasks').items) if (t.start && (t.milestone || !t.due || t.start.slice(0, 10) >= t.due.slice(0, 10))) t.start = '';
     });
 
     // The "now" bar in the top bar: the time block of an open task under way, counting down to its end. Green while
@@ -1003,8 +1146,9 @@ export default function register(Alpine) {
         allowPast: opts.past !== false,
         max: opts.max || null, // () => 'YYYY-MM-DD', the last day that can be picked
         task: opts.task || null, // () => the task whose start date this picker also edits
+        planTask: opts.planTask || null, // () => the task whose Planned date/time this picker edits
         slots: SLOTS,
-        draft: { date: '', time: '', timeOn: false, start: '', hasStart: false, edge: 'due' },
+        draft: { date: '', time: '', timeOn: false, start: '', startTime: '', hasStart: false, edge: 'due' },
         year: 0,
         month: 0,
 
@@ -1072,8 +1216,18 @@ export default function register(Alpine) {
         toggle() {
             if (this.open) return (this.open = false);
             const t = this.task && this.task();
-            const start = (t && t.start) || '';
-            this.draft = { ...this.parts, timeOn: !!this.parts.time, start, hasStart: !!start, edge: 'due' };
+            const pt = this.planTask && this.planTask();
+            if (pt) {
+                const ahead = Alpine.store('tasks').plan(pt).ahead;
+                const d = ahead ? iso(new Date(ahead.start)) : (this.parts.date || '');
+                const tm = ahead ? `${pad(new Date(ahead.start).getHours())}:${pad(new Date(ahead.start).getMinutes())}` : '';
+                this.draft = { date: d, time: tm, timeOn: !!tm, start: '', startTime: '', hasStart: false, edge: 'due' };
+            } else {
+                const rawStart = (t && t.start) || '';
+                const start = rawStart.slice(0, 10);
+                const startTime = rawStart.length > 10 ? rawStart.slice(11, 16) : '';
+                this.draft = { ...this.parts, timeOn: !!this.parts.time || !!startTime, start, startTime, hasStart: !!start, edge: 'due' };
+            }
             this.show(this.draft.date);
             this.open = true;
             this.$nextTick(() => place(this));
@@ -1082,11 +1236,23 @@ export default function register(Alpine) {
         apply() {
             const d = this.draft;
             if (this.max && d.date > this.max()) d.date = this.max();
+            const pt = this.planTask && this.planTask();
+            if (pt) {
+                if (d.date && this.withTime && d.time) {
+                    this.value = '';
+                    Alpine.store('tasks').scheduleAt(pt, `${d.date}T${d.time}`);
+                } else {
+                    this.value = d.date || '';
+                    pt.planned = this.value;
+                    Alpine.store('tasks').touch(pt);
+                }
+                return;
+            }
             this.value = d.date ? (this.withTime && d.time ? `${d.date}T${d.time}` : d.date) : '';
             const t = this.task && this.task();
             if (t) {
                 t.due = this.value; // directly too, so the start date never meets the old due date (the BR06 check clears it)
-                t.start = d.date && d.hasStart && d.start && d.start < d.date ? d.start : '';
+                t.start = d.date && d.hasStart && d.start && d.start < d.date ? (d.timeOn && d.startTime ? `${d.start}T${d.startTime}` : d.start) : '';
             }
         },
         // The start box in focus: the day is the start date (the due date moves up to it if earlier), then the due box
@@ -1118,20 +1284,28 @@ export default function register(Alpine) {
             this.pick(date, edge);
         },
         addStart() {
-            Object.assign(this.draft, { hasStart: true, start: '', edge: 'start' });
+            Object.assign(this.draft, { hasStart: true, start: '', startTime: '', edge: 'start' });
             this.$nextTick(() => this.$refs.pop.querySelector('[aria-label^="Start date"]')?.focus());
         },
         removeStart() {
-            Object.assign(this.draft, { hasStart: false, start: '', edge: 'due' });
+            Object.assign(this.draft, { hasStart: false, start: '', startTime: '', edge: 'due' });
             this.apply();
         },
         toggleTime() {
             this.draft.timeOn = !this.draft.timeOn;
-            if (!this.draft.timeOn && this.draft.time) this.setTime('');
+            if (!this.draft.timeOn && (this.draft.time || this.draft.startTime)) {
+                this.draft.time = '';
+                this.draft.startTime = '';
+                this.apply();
+            }
         },
         setTime(time) {
             this.draft.time = time;
             if (time && !this.draft.date) this.draft.date = this.today;
+            this.apply();
+        },
+        setStartTime(time) {
+            this.draft.startTime = time;
             this.apply();
         },
         // A day between the two ends of the range, and the ends themselves
@@ -1153,7 +1327,15 @@ export default function register(Alpine) {
         },
         // Clear: no start date, due date or time (the ✕ of the due box keeps the picker open).
         clear(close = true) {
-            Object.assign(this.draft, { date: '', time: '', start: '', hasStart: false, edge: 'due', timeOn: close ? false : this.draft.timeOn });
+            const pt = this.planTask && this.planTask();
+            if (pt && close) {
+                Object.assign(this.draft, { date: '', time: '', start: '', startTime: '', hasStart: false, edge: 'due', timeOn: false });
+                this.value = '';
+                Alpine.store('tasks').clearPlan(pt);
+                this.open = false;
+                return;
+            }
+            Object.assign(this.draft, { date: '', time: '', start: '', startTime: '', hasStart: false, edge: 'due', timeOn: close ? false : this.draft.timeOn });
             this.apply();
             if (close) this.open = false;
         },
@@ -1274,6 +1456,7 @@ export default function register(Alpine) {
             openView(id) {
                 const v = this.views.find((x) => x.id === id) || this.views[0];
                 this.activeId = v.id;
+                this.st.splitPanel = v.type === 'calendar';
                 if (!this.drafts[v.id]) this.drafts[v.id] = this.mode === 'my' ? v.config : clone(v.config);
                 this.tabMenu = this.menu = this.pageId = this.drill = null;
                 this.subFlip = [];

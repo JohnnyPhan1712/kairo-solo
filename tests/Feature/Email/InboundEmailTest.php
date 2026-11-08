@@ -177,8 +177,10 @@ class InboundEmailTest extends TestCase
     public function test_body_falls_back_to_plain_text_and_is_cut_to_fit_the_column(): void
     {
         $this->mail(['body-plain' => str_repeat('é', 40000)])->assertOk();   // 80.000 byte, hơn cột text
-
         $this->assertLessThanOrEqual(65535, strlen($this->tasksOf($this->me)->sole()->description));
+
+        $this->mail(['Message-Id' => '<html-only@x>', 'body-plain' => '', 'body-html' => '<p>Hello &amp; <b>world</b></p>'])->assertOk();
+        $this->assertSame('Hello & world', Task::latest('id')->first()->description);
     }
 
     #[DataProvider('subjects')]

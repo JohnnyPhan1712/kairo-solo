@@ -17,7 +17,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/calendar-sources', [CalendarSourceController::class, 'store']);
     Route::patch('/calendar-sources/{source}', [CalendarSourceController::class, 'update']);
     Route::delete('/calendar-sources/{source}', [CalendarSourceController::class, 'destroy']);
-    Route::post('/calendar-sources/{source}/sync', [CalendarSourceController::class, 'sync']);
+    Route::post('/calendar-sources/{source}/sync', [CalendarSourceController::class, 'sync'])->middleware('throttle:10,1');
     Route::post('/calendar-events/{event}/convert', [CalendarEventController::class, 'convert']);
     Route::patch('/calendar-events/{event}', [CalendarEventController::class, 'update']);
 });

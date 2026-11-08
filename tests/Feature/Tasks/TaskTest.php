@@ -338,4 +338,20 @@ class TaskTest extends TestCase
         $state = app(\App\Services\MyTasksService::class)->state($this->editor, $this->project);
         $this->assertEquals([$this->viewer->name], collect($state['projects'])->firstWhere('code', (string) $this->project->id)['viewers']->all());
     }
+
+    /** Mục #13 (2026-11-08): nhân bản việc kèm việc con (1 cấp) và giá trị field; Viewer không nhân bản việc dự án. */
+    public function test_duplicating_a_task_copies_fields_and_subtasks(): void
+    {
+        $points = $this->project->fields()->where('system_key', Field::POINTS)->sole();
+        $task = $this->projectTask(['title' => 'Lab 3', 'description' => 'Read spec', 'due' => '2026-11-20', 'estimate' => 45, 'field_values' => [$points->id => 5]]);
+        $this->postJson('/tasks', ['title' => 'Part A', 'parent_id' => $task->id, 'due' => '2026-11-18'])->assertCreated();
+
+        $this->actingAs($this->viewer)->postJson("/tasks/$task->id/duplicate")->assertForbidden();
+        $res = $this->actingAs($this->editor)->postJson("/tasks/$task->id/duplicate")->assertCreated()
+            ->assertJsonPath('title', 'Lab 3 (copy)')
+            ->assertJsonPath('estimate', 45)
+            ->assertJsonPath('subtasks.0.title', 'Part A');
+        $copy = Task::findOrFail($res->json('id'));
+        $this->assertSame(5, $copy->field_values[$points->id]);
+    }
 }

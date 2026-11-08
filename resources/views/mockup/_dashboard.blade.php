@@ -33,6 +33,7 @@
                              log counts for them, over the whole project; no score, no ranking. The bar is as long as the story
                              points they were given (against the most), the filled part what they have done. A name opens their
                              tasks and their Activity. Export evidence is a printable page (PDF); Export CSV the table. --}}
+                        <section class="{{ $card }} flex flex-wrap items-center justify-between gap-4 px-5 py-4" aria-labelledby="dash-progress"><div class="min-w-0"><h2 id="dash-progress" class="{{ $head }}">Project progress</h2><p class="{{ $sub }}" x-text="team.total.list.length ? `${team.total.done.length} of ${team.total.list.length} tasks completed` : 'No tasks in this project yet.'"></p></div><div class="flex min-w-56 flex-1 max-w-md items-center gap-3"><div class="h-2.5 flex-1 overflow-hidden rounded-full bg-raised"><div class="h-full rounded-full bg-accent transition-all" :style="{ width: (team.total.list.length ? Math.round((team.total.done.length / team.total.list.length) * 100) : 0) + '%' }"></div></div><span class="w-12 text-right text-[14px] font-semibold num" x-text="(team.total.list.length ? Math.round((team.total.done.length / team.total.list.length) * 100) : 0) + '%'"></span></div></section>
                         <section class="{{ $card }}" aria-labelledby="dash-team">
                             <div class="flex flex-wrap items-start gap-3 px-5 pt-4 pb-3">
                                 <div class="min-w-0 flex-1">

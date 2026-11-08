@@ -47,7 +47,7 @@ class CalendarExportTest extends TestCase
         $res = $this->get($this->feed())->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=utf-8')->assertCookieMissing(config('session.cookie'));
         $ics = $res->getContent();
         $this->assertStringStartsWith('BEGIN:VCALENDAR', $ics);
-        $this->assertSame(1, substr_count($ics, 'SUMMARY:Essay'));                    // khối giờ
+        $this->assertSame(0, substr_count($ics, "SUMMARY:Essay\r\n"));                 // không xuất khối giờ time_blocks
         $this->assertStringContainsString('SUMMARY:Due: Essay', $ics);
         $this->assertStringContainsString("DTSTART:20261120T020000Z\r\nDURATION:PT15M", $ics); // 09:00 giờ VN
         $this->assertStringContainsString('DTSTART;VALUE=DATE:20261121', $ics);

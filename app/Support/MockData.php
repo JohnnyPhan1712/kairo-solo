@@ -53,9 +53,9 @@ class MockData
     {
         return [
             // open / done = tasks of tasks() (milestones are not counted, as on the Dashboard)
-            ['code' => 'WDG', 'name' => 'Web Dev Group Project', 'role' => 'owner', 'owner' => 'Minh Tran', 'open' => 9, 'done' => 8, 'members' => 4, 'due' => 'Nov 20', 'archived' => false],
-            ['code' => 'DBL', 'name' => 'Database Lab', 'role' => 'owner', 'owner' => 'Minh Tran', 'open' => 4, 'done' => 2, 'members' => 1, 'due' => 'Dec 05', 'archived' => false],
-            ['code' => 'NET', 'name' => 'Networks Assignment', 'role' => 'viewer', 'owner' => 'An Vo', 'open' => 0, 'done' => 5, 'members' => 3, 'due' => 'Sep 30', 'archived' => true],
+            ['code' => 'WDG', 'name' => 'Web Dev Group Project', 'role' => 'owner', 'owner' => 'Minh Tran', 'open' => 9, 'done' => 8, 'members' => 4, 'member_names' => ['Minh Tran', 'Lan Pham', 'Huy Le', 'An Vo'], 'due' => 'Nov 20', 'archived' => false],
+            ['code' => 'DBL', 'name' => 'Database Lab', 'role' => 'owner', 'owner' => 'Minh Tran', 'open' => 4, 'done' => 2, 'members' => 1, 'member_names' => ['Minh Tran'], 'due' => 'Dec 05', 'archived' => false],
+            ['code' => 'NET', 'name' => 'Networks Assignment', 'role' => 'viewer', 'owner' => 'An Vo', 'open' => 0, 'done' => 5, 'members' => 3, 'member_names' => ['An Vo', 'Minh Tran', 'Lan Pham'], 'due' => 'Sep 30', 'archived' => true],
         ];
     }
 
@@ -385,7 +385,7 @@ class MockData
                 ];
             }, array_merge(self::tasks(), self::extraTasks())),
             // Time blocks from Schedule: My tasks reads them for the Planned column.
-            'blocks' => collect(self::events())->where('extendedProps.kind', 'block')->map(fn ($e) => ['task' => $e['extendedProps']['taskId'], 'start' => $e['start'], 'end' => $e['end']])->values()->all(),
+            'blocks' => collect(self::events())->where('extendedProps.kind', 'block')->map(fn ($e) => ['id' => $e['id'], 'task' => $e['extendedProps']['taskId'], 'start' => $e['start'], 'end' => $e['end']])->values()->all(),
             'projects' => collect(self::projects())->where('archived', false)->map(fn ($p) => [
                 'code' => $p['code'],
                 'name' => $p['name'],

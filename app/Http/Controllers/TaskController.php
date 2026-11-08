@@ -65,4 +65,16 @@ class TaskController extends Controller
 
         return response()->json($this->tasks->present($task->fresh(), $request->user()));
     }
+
+    /** Mục #13 (2026-11-08): nhân bản việc kèm việc con và giá trị field. */
+    public function duplicate(Request $request, Task $task)
+    {
+        $user = $request->user();
+        $this->authorize('view', $task);
+        if ($task->project_id) {
+            abort_unless($task->project?->isEditableBy($user), 403);
+        }
+
+        return response()->json($this->tasks->present($this->tasks->duplicate($user, $task), $user), 201);
+    }
 }

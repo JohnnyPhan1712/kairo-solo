@@ -188,15 +188,16 @@ class PlanningTest extends TestCase
         $post($late, now()->addDays(2), now()->addDays(2)->addHour())->assertCreated()->assertJsonPath('warnings', ['late']);
     }
 
-    public function test_waiting_uses_the_estimate_and_the_planner_view_is_accepted(): void
+    public function test_waiting_uses_the_estimate_and_the_planner_and_month_views_are_accepted(): void
     {
         $this->mine(['title' => 'Short', 'estimate' => 25]);
         $this->mine(['title' => 'Unknown']);
 
-        $res = $this->get('/schedule?view=planner')->assertOk();
+        $res = $this->get('/planner')->assertOk()->assertSee('data-board', false);
         $this->assertSame('planner', $res->viewData('cfg')['view']);
         $this->assertSame(['Short' => 25, 'Unknown' => 60], collect($res->viewData('waiting'))->pluck('mins', 'title')->all());
-        $this->get('/schedule?view=month')->assertSessionHasErrors('view');
+        $this->assertSame('month', $this->get('/schedule?view=month')->assertOk()->viewData('cfg')['view']);
+        $this->get('/schedule?view=year')->assertSessionHasErrors('view');
     }
 
     /** Chốt Q1: mục Inbox (không Pending) có hạn của tôi gửi riêng (cfg.inbox) để phần Due của Planner hiện, không vào store. */
@@ -211,11 +212,11 @@ class PlanningTest extends TestCase
         $make(['title' => 'Pending', 'project_id' => $project->id, 'due_at' => now()->addDay()]);
         $make(['title' => 'Someone else', 'assignee_id' => $other->id, 'due_at' => now()->addDay()]);
 
-        $res = $this->get('/schedule?view=planner')->assertOk();
+        $res = $this->get('/planner')->assertOk();
         $this->assertSame([[$quiz->id, 'Quiz']], collect($res->viewData('cfg')['inbox'])->map(fn ($t) => [$t['id'], $t['title']])->all());
         $this->assertNotContains('Quiz', collect($res->viewData('state')['tasks'])->pluck('title')); // My tasks không đổi
 
         $this->patchJson("/tasks/$quiz->id/status", ['action' => 'convert'])->assertOk()->assertJson(['status' => 'todo']);
-        $this->assertSame([], $this->get('/schedule?view=planner')->viewData('cfg')['inbox']);
+        $this->assertSame([], $this->get('/planner')->viewData('cfg')['inbox']);
     }
 }

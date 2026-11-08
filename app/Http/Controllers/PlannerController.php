@@ -11,9 +11,17 @@ use Illuminate\Http\Request;
  */
 class PlannerController extends Controller
 {
+    public function planner(Request $request, PlannerService $planner, MyTasksService $state)
+    {
+        $user = $request->user();
+
+        return view('planner.index', $planner->schedule($user, 'planner', now($user->timezone)->toDateString())
+            + ['state' => $state->state($user)]);
+    }
+
     public function show(Request $request, PlannerService $planner, MyTasksService $state)
     {
-        $data = $request->validate(['view' => ['nullable', 'in:planner,day,week'], 'date' => ['nullable', 'date_format:Y-m-d']]);
+        $data = $request->validate(['view' => ['nullable', 'in:day,week,month'], 'date' => ['nullable', 'date_format:Y-m-d']]);
         $user = $request->user();
 
         return view('planner.schedule', $planner->schedule($user, $data['view'] ?? 'day', $data['date'] ?? now($user->timezone)->toDateString())

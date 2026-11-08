@@ -36,7 +36,7 @@ class PlannerService
             ->where('end_at', '>', $from)->where('start_at', '<', $to)->get()
             ->map(fn ($b) => $this->event($b));
         // FR29: sự kiện .ics là khối bận chỉ đọc theo màu nguồn; cả ngày thì ở hàng Due
-        $busy = CalendarEvent::whereIn('source_id', $sources->keys())->with('task:id')->get()
+        $busy = CalendarEvent::whereIn('source_id', $sources->keys())->with('task:id,status,description')->get()
             ->map(fn ($e) => $this->busy($e, $sources[$e->source_id], $user));
 
         // FR24: việc todo của tôi trừ mốc, kể cả quá hạn (việc cấp trên: panel và bộ lọc đọc store "tasks")
@@ -62,6 +62,18 @@ class PlannerService
         $first = min(7, ...$edges);
         $last = max(19, ...$edges);
 
+        // Chốt Q1 + cải tiến 2026-11-08: mục Inbox (không Pending) có hạn của tôi được gửi kèm vào Schedule & Planner
+        $inbox = Task::with(['calendarEvent.source:id,name', 'inboundEmail:id,task_id,sender'])->inboxOf($user)
+            ->whereNull('project_id')->whereNotNull('due_at')->get()
+            ->map(fn ($t) => [
+                'id' => $t->id,
+                'title' => $t->title,
+                'due' => $this->tasks->formatDue($t->due_at, $user->timezone),
+                'source' => $t->source,
+                'description' => $t->description,
+                'sender' => $t->inboundEmail?->sender,
+            ])->values()->all();
+
         return [
             'cfg' => [
                 'view' => $view,
@@ -70,12 +82,10 @@ class PlannerService
                 'hours' => collect(range(0, 6))->mapWithKeys(fn ($d) => [$d => $hours[$d] ?? null])->all(),
                 'slots' => [sprintf('%02d:00:00', floor($first)), sprintf('%02d:00:00', min(24, ceil($last)))],
                 'events' => $blocks->concat($busy)->values()->all(),
-                // Chốt Q1: mục Inbox (không Pending) có hạn của tôi chỉ để xem ở phần Due của Planner, nút Convert đưa sang My tasks
-                'inbox' => Task::inboxOf($user)->whereNull('project_id')->whereNotNull('due_at')->get()
-                    ->map(fn ($t) => ['id' => $t->id, 'title' => $t->title, 'due' => $this->tasks->formatDue($t->due_at, $user->timezone), 'source' => $t->source])->values()->all(),
+                'inbox' => $inbox,
             ],
             'waiting' => $waiting->all(),
-            'calendars' => $sources->map(fn ($s) => ['code' => (string) $s->id, 'name' => $s->name, 'route' => $this->color($s->color)])->values()->all(),
+            'calendars' => $sources->map(fn ($s) => ['code' => (string) $s->id, 'name' => $s->name, 'route' => $this->color($s->color, $s->id)])->values()->all(),
         ];
     }
 
@@ -113,10 +123,11 @@ class PlannerService
             'allDay' => $point,
             'editable' => false,
             // 2026-11-07: sự kiện ẩn vẫn gửi (client lọc, "Show hidden" trong panel lịch)
-            'extendedProps' => ['kind' => 'busy', 'eventId' => $e->id, 'converted' => (bool) $e->task, 'task' => $e->task?->id, 'point' => $point, 'hidden' => (bool) $e->hidden_at,
-                'code' => $this->short($s->name), 'route' => $this->color($s->color), 'source' => $s->name, 'sourceCode' => (string) $s->id,
+            'extendedProps' => ['kind' => 'busy', 'eventId' => $e->id, 'converted' => $e->task && $e->task->status !== Task::INBOX, 'task' => $e->task?->id, 'inboxTask' => $e->task && $e->task->status === Task::INBOX ? $e->task->id : null, 'point' => $point, 'hidden' => (bool) $e->hidden_at,
+                'code' => $this->short($s->name), 'route' => $this->color($s->color, $s->id), 'source' => $s->name, 'sourceCode' => (string) $s->id,
                 'at' => $instant ? $local->format('H:i') : null, 'location' => $e->location, 'course' => $e->categories,
-                'url' => $e->url && preg_match('#^https?://#i', $e->url) ? $e->url : null],
+                'url' => $e->url && preg_match('#^https?://#i', $e->url) ? $e->url : null,
+                'description' => $e->description ?: $e->task?->description, 'organizer' => $e->organizer, 'attendees' => $e->attendees],
         ];
     }
 
@@ -188,6 +199,6 @@ class PlannerService
     /** Màu 1–6 của giao diện (giống MyTasksService). */
     private function color(?string $color, ?int $id = null): int
     {
-        return (int) ($color ?: ($id ? $id % 6 + 1 : 4));
+        return in_array($color, ['1', '2', '3', '4', '5', '6'], true) ? (int) $color : ($id ? $id % 6 + 1 : 4);
     }
 }

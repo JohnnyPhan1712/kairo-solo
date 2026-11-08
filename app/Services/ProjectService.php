@@ -41,6 +41,7 @@ class ProjectService
                 'archived' => (bool) $p->archived_at,
                 'owner' => $p->members->firstWhere('role', ProjectMember::OWNER)?->user?->name,
                 'members' => $p->members->count(),
+                'member_names' => $p->members->map(fn ($m) => $m->user?->name)->filter()->values()->all(),
                 'done' => $work->where('status', Task::DONE)->count(),
                 'total' => $work->count(),
                 'due' => $all->where('status', '!=', Task::DONE)->whereNotNull('due_at')->min('due_at')?->tz($user->timezone)->toDateString(),

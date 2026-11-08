@@ -22,7 +22,7 @@ class InboundEmailController extends Controller
         // Chỉ nhận chuỗi (trường dạng mảng coi như rỗng), byte UTF-8 hỏng thay bằng ? để không làm INSERT lỗi rồi bị gửi lại mãi
         $field = fn (string $name) => mb_scrub($this->text($request, $name));
         $subject = $field('subject');
-        $plain = $field('body-plain');
+        $plain = $field('body-plain') ?: trim(strip_tags(html_entity_decode($field('body-html'), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 
         try {
             $service->receive(
