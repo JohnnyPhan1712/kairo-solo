@@ -878,10 +878,7 @@
                 <div class="flex items-center gap-2">
                     <p class="text-[12px] text-fg-3">{{ $hint }}</p>
                     @if ($kind === 'card')
-                        <div class="relative ml-auto" @click.outside="menu === 'addField3' && (menu = null)" @keydown.escape.stop="menu = null">
-                            <button type="button" class="btn btn-sm" @click="toggleMenu('addField3')" :aria-expanded="menu === 'addField3'" aria-haspopup="menu"><x-icon name="plus" :size="14" />Add</button>
-                            <div x-cloak x-show="menu === 'addField3'" class="{{ $pop }} w-72 p-1">@include('mockup._view-parts', ['part' => 'addField'] + $parts)</div>
-                        </div>
+                        <button type="button" class="btn btn-sm ml-auto" @click="openField('single_select')"><x-icon name="plus" :size="14" />Add</button>
                     @endif
                 </div>
                 <ul class="mt-3 flex flex-col" aria-label="{{ $aria }}">
@@ -901,10 +898,7 @@
         <div x-show="opts === 'columns'">
             <div class="flex items-center gap-2">
                 <p class="text-[12px] text-fg-3">Show, hide, and reorder columns in this view</p>
-                <div class="relative ml-auto" @click.outside="menu === 'addField2' && (menu = null)" @keydown.escape.stop="menu = null">
-                    <button type="button" class="btn btn-sm" @click="toggleMenu('addField2')" :aria-expanded="menu === 'addField2'" aria-haspopup="menu"><x-icon name="plus" :size="14" />Add</button>
-                    <div x-cloak x-show="menu === 'addField2'" class="{{ $pop }} w-72 p-1">@include('mockup._view-parts', ['part' => 'addField'] + $parts)</div>
-                </div>
+                <button type="button" class="btn btn-sm ml-auto" @click="openField('single_select')"><x-icon name="plus" :size="14" />Add</button>
             </div>
             <ul class="mt-3 flex flex-col" aria-label="Columns">
                 <li class="flex h-11 items-center gap-2.5 border-b border-line pl-6 text-[13px] text-fg-3"><x-icon name="lock" :size="15" />Name<span class="ml-auto text-[12px]">Always shown</span></li>
@@ -937,7 +931,23 @@
                 <h2 id="field-dialog-title" class="text-[15px] font-semibold" x-text="fieldForm.id ? 'Edit field' : 'Add field'"></h2>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="fieldForm = null" aria-label="Close"><x-icon name="x" :size="16" /></button>
             </div>
-            <div class="flex max-h-[60vh] flex-col gap-4 overflow-y-auto px-5 py-4">
+            {{-- Saved fields: mine, saved from a column menu (2026-11-05: no built-in library) --}}
+            <div x-show="!fieldForm.id" role="tablist" aria-label="Add field" class="flex gap-1 border-b border-line px-5">
+                @foreach (['new' => 'Create new', 'saved' => 'Saved fields'] as $key => $label)
+                    <button type="button" role="tab" :aria-selected="fieldForm.tab === '{{ $key }}'" @click="fieldForm.tab = '{{ $key }}'" class="-mb-px flex h-10 items-center border-b-2 border-transparent px-2.5 text-[13px] font-semibold text-fg-3 transition-colors duration-150 hover:text-fg-2 aria-selected:border-accent aria-selected:text-fg">{{ $label }}</button>
+                @endforeach
+            </div>
+            <div x-show="fieldForm.tab === 'saved'" role="tabpanel" aria-label="Saved fields" class="max-h-[60vh] min-h-32 overflow-y-auto p-2">
+                <ul>
+                    <template x-for="l in libraryLeft" :key="l.lib">
+                        <li class="group/lib flex items-start rounded-md hover:bg-hover"><button type="button" class="flex min-w-0 flex-1 items-start gap-2 px-2 py-1.5 text-left text-[13px]" @click="addFromLibrary(l)">
+                            <x-icon-js expr="fieldTypes[l.type].icon" :size="15" class="mt-0.5 text-fg-3" /><span class="min-w-0"><span class="block truncate" x-text="l.name"></span><span class="block truncate text-[12px] text-fg-3" x-text="l.hint"></span></span></button>
+                            <button type="button" x-show="l.id" class="btn btn-quiet btn-icon btn-sm mt-0.5 mr-0.5 opacity-0 focus-visible:opacity-100 group-hover/lib:opacity-100" @click.stop="forgetFieldTemplate(l)" :aria-label="'Remove ' + l.name + ' from my saved fields'" title="Remove from my saved fields"><x-icon name="x" :size="14" /></button></li>
+                    </template>
+                </ul>
+                <p x-show="!libraryLeft.length" class="px-2 py-1.5 text-[13px] text-fg-3" x-text="st.library.length ? 'Your saved fields are all here already.' : 'Save a field from its column menu (Save to my fields) to add it to any project.'"></p>
+            </div>
+            <div x-show="fieldForm.tab === 'new'" class="flex max-h-[60vh] flex-col gap-4 overflow-y-auto px-5 py-4">
                 <x-field label="Field name" for="field-name"><input id="field-name" data-field-name class="input" x-model="fieldForm.name" :disabled="!!fieldForm.system" placeholder="Course, Sprint, Points…" autocomplete="off"></x-field>
                 <p x-show="fieldForm.system === 'section'" class="-mt-2 text-[12px] text-fg-3">Every task sits in one section. Its options are the sections, in order; a removed section's tasks move to the first one.</p>
                 <p x-show="fieldForm.system === 'points'" class="-mt-2 text-[12px] text-fg-3">How big a task is next to the others, often 1, 2, 3, 5 or 8. The Dashboard adds them up for each member to show who was given how much. Milestones have none.</p>
@@ -973,7 +983,7 @@
                     <span class="flex items-center gap-2 text-[12px] text-fg-2">Clear it on every task?<x-btn variant="danger" size="sm" @click="deleteField()">Delete</x-btn><x-btn size="sm" @click="askDelete = false">Keep</x-btn></span>
                 </template>
                 <x-btn class="ml-auto" @click="fieldForm = null">Cancel</x-btn>
-                <x-btn variant="primary" type="submit"><span x-text="fieldForm.id ? 'Save' : 'Create field'"></span></x-btn>
+                <x-btn variant="primary" type="submit" x-show="fieldForm.tab === 'new'"><span x-text="fieldForm.id ? 'Save' : 'Create field'"></span></x-btn>
             </div>
         </form>
     </template>

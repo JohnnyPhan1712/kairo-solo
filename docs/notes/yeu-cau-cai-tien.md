@@ -1,6 +1,6 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-10 (chốt 6 đợt UX/UI theo Asana, gồm Subtask như task, gỡ custom field khỏi Documents và Tags thật; chia việc cho `kairo-scout`, `kairo-worker`)
+Cập nhật: 2026-11-10 (xong Đợt 1, 2; còn Đợt 3 đến 6)
 
 ## Cách dùng
 - Chỉ duy trì 3 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, và **Đã làm**.
@@ -8,7 +8,7 @@ Cập nhật: 2026-11-10 (chốt 6 đợt UX/UI theo Asana, gồm Subtask như t
 - Khi lên kế hoạch đợt, agent phân loại Lỗi / Nhóm 2 (chỉ giao diện, cấu hình view) / Nhóm 1 (route, service, CSDL); người dùng chốt thì chuyển sang "Đã chốt, chờ làm" và ghi `docs/decision.md`.
 - Làm xong chuyển sang "Đã làm" kèm commit.
 - **Cơ chế dọn dẹp "Đã làm":** Định kỳ làm gọn (khoảng 1 tuần một lần), chỉ lưu giữ các mục hoàn thành trong vòng 1 tuần gần nhất. Các mục cũ hơn hoặc không còn giá trị theo dõi sẽ được lược bỏ để tài liệu luôn ngắn gọn (lịch sử chi tiết đã có git lưu trữ). Không duy trì mục "Để sau" hay "Không làm" (không làm thì không ghi).
-- **Quy tắc khảo sát thực tế qua Claude in Chrome:** Khi người dùng yêu cầu chỉnh sửa hoặc cải tiến tính năng đối chiếu với ứng dụng tham khảo (Asana, Super Productivity, Linear...), Agent bắt buộc phải dùng Claude in Chrome (không dùng Playwright, người dùng chốt 2026-11-10) để tự mở, tương tác trực tiếp với ứng dụng mẫu (xem hành vi hover, click, animation, cấu trúc popover, luồng thao tác) để hiểu rõ trải nghiệm thực tế trước khi viết code, đảm bảo tính trực quan và chính xác 100%, không suy đoán chủ quan.
+- **Quy tắc khảo sát thực tế qua Playwright:** Khi người dùng yêu cầu chỉnh sửa hoặc cải tiến tính năng đối chiếu với ứng dụng tham khảo (Asana, Super Productivity, Linear...), Agent bắt buộc phải dùng Playwright (không dùng Claude in Chrome, người dùng chốt 2026-11-10) để tự mở, tương tác trực tiếp với ứng dụng mẫu (xem hành vi hover, click, animation, cấu trúc popover, luồng thao tác) để hiểu rõ trải nghiệm thực tế trước khi viết code, đảm bảo tính trực quan và chính xác 100%, không suy đoán chủ quan.
 
 ## Mới gom (chưa phân loại)
 - **Ý tưởng mở rộng trên Top bar (cạnh nút Lịch) — học theo SP (đang cân nhắc)**:
@@ -39,22 +39,13 @@ Cập nhật: 2026-11-10 (chốt 6 đợt UX/UI theo Asana, gồm Subtask như t
   - **Tables** (bảng dữ liệu cấu trúc, liên kết bản ghi với việc) và **AI Meetings**: không code; đưa vào phần "Hướng phát triển" ở chương 6 của báo cáo. Bản nhỏ thay thế: thuộc tính "Liên kết Page", để việc trỏ tới Page làm hồ sơ tham khảo.
 
 ## Đã chốt, chờ làm
-*Chốt 2026-11-10, đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1 xong, xem "Đã làm".*
+*Chốt 2026-11-10, đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1, 2 xong, xem "Đã làm".*
 
 **Cách chia việc (áp dụng cho mọi đợt)**
-- **Phiên chính (Opus):** khảo sát Asana bằng Claude in Chrome, viết đặc tả ngắn, quyết định nghiệp vụ, kiểm trên trình duyệt, chạy `/code-review` và `/ponytail-review` cuối đợt.
+- **Phiên chính (Opus):** khảo sát Asana bằng Playwright, viết đặc tả ngắn, quyết định nghiệp vụ, kiểm trên trình duyệt, chạy `/code-review` và `/ponytail-review` cuối đợt.
 - **`kairo-scout` (Haiku):** tìm mọi nơi code bị ảnh hưởng trước khi giao việc; chạy `php artisan test` rồi tóm tắt.
 - **`kairo-worker` (Sonnet):** code theo đặc tả đã rõ, viết test theo mẫu; gặp chỗ mơ hồ thì dừng và báo lại. Không giao worker quyết định nghiệp vụ.
 - File dùng chung (`routes`, migration, `app-shell`, `app.css`): không chạy hai worker song song.
-
-**Đợt 2: sửa tại chỗ** (khảo sát Asana trước cho mục 5, 9)
-
-| Mục | Loại | Yêu cầu chốt | Lưu ý khi làm |
-|-----|------|--------------|---------------|
-| 5. Thẻ Kanban | Nhóm 2 | Thân thẻ chỉ custom field; footer luôn có Assignee, Due; bấm để sửa tại chỗ | Bỏ Due, Assignee khỏi Show/hide fields của Board; ẩn sửa nhanh với Viewer. Đặc tả: `so-sanh-thuoc-tinh-asana-kairo.md` mục 3 |
-| 6. Tạo option tại ô | Nhóm 2 | `Add an option...`, Enter là tạo và gán luôn | Dùng `PATCH /fields/{field}`; chỉ hiện với người có quyền theo `FieldPolicy`. `Add a tag...` làm cùng Tags ở Đợt 6 |
-| 9. Add field | Nhóm 2 | `+` ở header mở ô `New field`; `+ Add` mở modal 2 tab | Tab 2 tên `Saved fields` thay `Choose from library`, vì Kairo không có thư viện sẵn (quyết định 2026-11-05) |
-| Panel: khối My tasks + Project | Nhóm 2 | Hai khối thu/mở cùng vùng Projects khi việc dự án giao cho mình: khối `My tasks` (section cá nhân + field cá nhân), khối dự án (section + field dự án), bảng 40/60 | Chỉ sửa `components/detail-panel.blade.php`; giữ BR10 |
 
 **Đợt 3: logic nặng hơn** (khảo sát Asana trước)
 
@@ -84,7 +75,8 @@ Cập nhật: 2026-11-10 (chốt 6 đợt UX/UI theo Asana, gồm Subtask như t
 ## Đã làm (lưu trong vòng 1 tuần gần nhất)
 | Đợt / Mục | Nội dung | Commit | Ngày |
 |-----------|----------|--------|------|
-| Đợt 1 (Asana) | Mục 7: dòng Add task ở mọi nhóm và khi không nhóm (List, Timeline); mục 3: đường kẻ dọc, ngang cho List, Timeline, Documents; mục 4: cụm `Save view ⌄` có `Save as a new tab`, `Revert to last save`; mục 8: badge `Groups: n` + `✕`, Clear về phẳng, `Hide/Show empty groups` từng tầng | working tree (chờ nghiệm thu) | 11-10 |
+| Đợt 1 (Asana) | Mục 7: dòng Add task ở mọi nhóm và khi không nhóm (List, Timeline); mục 3: đường kẻ dọc, ngang cho List, Timeline, Documents; mục 4: cụm `Save view ⌄` có `Save as a new tab`, `Revert to last save`; mục 8: badge `Groups: n` + `✕`, Clear về phẳng, `Hide/Show empty groups` từng tầng | f10be94 | 11-10 |
+| Đợt 2 (Asana) | Mục 5: thẻ Board chỉ còn custom field ở thân, footer luôn có Assignee và Due, bấm để sửa tại chỗ (Viewer chỉ xem), bỏ hai mục đó khỏi Show/hide fields; mục 6: ô `Add an option...` ở dropdown field (List, panel), Enter tạo và gán (Asana khảo sát không có dòng tạo này, làm theo yêu cầu đã chốt); mục 9: `+` mở menu `New field`, `+ Add` mở hộp 2 tab `Create new` / `Saved fields`; panel hai khối My tasks + Project; sửa lỗi Add task ở dự án trả 422 (có từ 3087916) | working tree (chờ commit) | 11-10 |
 | Mục 1 | Panel Lịch (Calendars Drawer): tiêu đề ngày căn giữa (`text-align: center`), định dạng `D/M/YY`, vạch phân cách ngày; dòng sự kiện chuẩn `[HH:mm] – [Tên sự kiện]` 24h, giữ nút bên phải (`Task`, `+`, ẩn/hiện) | working tree (chờ nghiệm thu) | 11-08 |
 | Mục 2 | Profile: gom toàn bộ `<input type="hidden">` của Working hours vào 1 wrapper duy nhất tránh `gap-4` làm dài khung | working tree (chờ nghiệm thu) | 11-08 |
 | Mục 3 | Schedule: đồng nhất cột ngày, bỏ bôi tối nền và nhãn `day off` ở cột T7/CN, hiển thị phẳng thoáng | working tree (chờ nghiệm thu) | 11-08 |

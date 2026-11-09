@@ -20,15 +20,22 @@
                     <span x-show="!$store.tasks.options({{ $f }}, [].concat({{ $v }} || [])).length" class="{{ $empty }}">@if ($cell)<x-icon name="chevron-down" :size="14" />@else—@endif</span>
                 </button>
             </x-slot:trigger>
+            {{-- Enter (or Create) makes the option and picks it; only for who may edit the field --}}
+            <div x-data="{ q: '', get text() { return this.q.trim() }, get low() { return this.text.toLowerCase() },
+                           add() { if (!this.text) return; $store.tasks.addOptionTo({{ $task }}, {{ $f }}, this.text); this.q = ''; if ({{ $f }}.type === 'single_select') close() } }"
+                 x-effect="open ? $nextTick(() => $refs.add.focus()) : (q = '')">
+            <input x-ref="add" x-show="$store.tasks.canAddOption({{ $f }})" x-model="q" class="input mb-1 h-8" placeholder="Add an option..." aria-label="Add an option" maxlength="100" autocomplete="off" @keydown.enter.prevent.stop="add()">
             <ul role="listbox" :aria-label="{{ $f }}.name" :aria-multiselectable="{{ $f }}.type === 'multi_select'">
                 <template x-for="o in {{ $f }}.options" :key="o.id">
-                    <li><button type="button" role="option" :aria-selected="[].concat({{ $v }} || []).includes(o.id)" class="{{ $item }}"
+                    <li x-show="o.name.toLowerCase().includes(low)"><button type="button" role="option" :aria-selected="[].concat({{ $v }} || []).includes(o.id)" class="{{ $item }}"
                                 @click="{{ $f }}.type === 'multi_select' ? $store.tasks.toggleValue({{ $task }}, {{ $f }}, o.id) : ($store.tasks.setValue({{ $task }}, {{ $f }}, o.id), close())">
                         <span class="opt" :data-route="o.color" x-text="o.name"></span><span class="ml-auto text-accent" x-show="[].concat({{ $v }} || []).includes(o.id)"><x-icon name="check" :size="14" /></span></button></li>
                 </template>
-                <li x-show="!{{ $f }}.options.length" class="px-2 py-1.5 text-[12px] text-fg-3">No options yet. Edit the field to add some.</li>
+                <li x-show="text && !{{ $f }}.options.some((o) => o.name.toLowerCase() === low)"><button type="button" class="{{ $item }}" @click="add()"><x-icon name="plus" :size="14" class="shrink-0 text-fg-3" /><span class="truncate">Create “<span x-text="text"></span>”</span></button></li>
+                <li x-show="!{{ $f }}.options.length && !$store.tasks.canAddOption({{ $f }})" class="px-2 py-1.5 text-[12px] text-fg-3">No options yet.</li>
                 <li x-show="!{{ $f }}.system && [].concat({{ $v }} || []).length" class="mt-1 border-t border-line pt-1"><button type="button" class="{{ $item }} text-fg-3" @click="$store.tasks.setValue({{ $task }}, {{ $f }}, {{ $f }}.type === 'multi_select' ? [] : ''); close()"><x-icon name="x" :size="14" />Clear</button></li>
             </ul>
+            </div>
         </x-popover>
     </template>
 

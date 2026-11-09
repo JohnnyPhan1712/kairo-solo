@@ -1,6 +1,6 @@
 # Tiến độ (Active Thread)
 
-**Mới nhất 2026-11-10:** xong Đợt 1 UX/UI theo Asana (Add task mọi nhóm, đường kẻ bảng, `Save view ⌄`, badge Groups + Hide empty), working tree chờ người dùng nghiệm thu, chưa commit. Kế tiếp: Đợt 2 trong `docs/notes/yeu-cau-cai-tien.md`; responsive (Đợt 4) bắt đầu chậm nhất 14/11.
+**Mới nhất 2026-11-10:** Đợt 1 đã merge vào `main` (`f10be94`, chưa push). Xong Đợt 2 trên nhánh `feat/dot-2-board-option-field-panel` (thẻ Board, tạo option tại ô, Add field 2 tab, panel hai khối, sửa lỗi Add task ở dự án trả 422), 289 test đạt, 19 tiêu chí giao diện đạt trên Playwright, chờ người dùng xem và commit. Kế tiếp: Đợt 3 trong `docs/notes/yeu-cau-cai-tien.md`; responsive (Đợt 4) bắt đầu chậm nhất 14/11.
 
 Cập nhật lần cuối: 2026-11-09 (**GIAI ĐOẠN 5 TRIỂN KHAI ONLINE THÀNH CÔNG 100%**: Web Kairo chính thức chạy tại `https://20.24.213.130.sslip.io` trên Microsoft Azure for Students Ubuntu 24.04, PHP 8.4, Nginx, MySQL, HTTPS Let's Encrypt, Cron scheduler; đã commit & push lên `main` commit `b5828e2`; tài khoản admin đầu tiên đã tạo).
 
@@ -99,6 +99,7 @@ Cập nhật lần cuối: 2026-11-09 (**GIAI ĐOẠN 5 TRIỂN KHAI ONLINE THÀ
 - PlantUML: `tools/plantuml.jar`, chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH là bản 8).
 
 ## Đã xong gần đây
+- 2026-11-10: thêm agent `kairo-browser` (Sonnet, Playwright); quy tắc tự test giao diện trước khi báo người dùng ở `AGENTS.md`; xem web đổi hẳn sang Playwright.
 - 2026-11-09: phân tầng agent để tiết kiệm: thêm `kairo-worker` (Sonnet), `kairo-scout` (Haiku), xóa `kairo-code-reviewer`, `kairo-design-reviewer` (rà soát chuyển sang `/code-review`, `/ponytail-review`, skill `impeccable`); quy tắc giao việc ở `AGENTS.md`.
 - 2026-11-07 (chiều): đồng bộ báo cáo theo code:
   - Chương 2: Bảng 2.16 theo `route:list`, mục 2.2–2.6, FR/US/BR/NFR lệch.

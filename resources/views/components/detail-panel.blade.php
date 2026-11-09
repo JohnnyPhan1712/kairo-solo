@@ -13,7 +13,7 @@
          @pointerdown="grab($event)" @keydown.left.prevent="nudge(40)" @keydown.right.prevent="nudge(-40)" title="Drag to resize"></div>
     <template x-for="t in $store.tasks.items" :key="t.id">
         <section x-show="panel === t.id" class="flex flex-col min-h-0 h-full" :data-route="$store.tasks.route(t.project)"
-                 x-data="{ sub: '', dep: '', dq: '', lnk: false, lurl: '', lname: '', fold: false, tab: (($store.mockup || {}).tab) || (t.project ? 'comments' : 'history'),
+                 x-data="{ sub: '', dep: '', dq: '', lnk: false, lurl: '', lname: '', fold: {}, tab: (($store.mockup || {}).tab) || (t.project ? 'comments' : 'history'),
                      flip() { if (t.project) { this.tab = this.tab === 'comments' ? 'history' : 'comments'; this.$nextTick(() => this.$root.querySelector('[role=tab][aria-selected=true]').focus()) } } }"
                  x-effect="!t.project && (tab = 'history')">
             <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
@@ -101,22 +101,6 @@
                         <template x-if="!t.project">
                             <span class="flex items-center gap-2 px-1.5"><x-avatar-js expr="t.assignee" :size="20" /><span x-text="t.assignee"></span></span>
                         </template>
-                        {{-- Section is a field (D2): on a project task assigned to me, this is its section in My tasks (personal tasks show it next to My tasks below) --}}
-                        <template x-if="t.project && t.assignee === $store.tasks.me && $store.tasks.sectionField('my').options.length > 1">
-                            <x-popover class="ml-auto shrink-0" align="right" panel-class="w-52 p-1">
-                                <x-slot:trigger>
-                                    <button type="button" class="flex h-7 items-center gap-1 rounded-md px-1.5 text-[12px] text-fg-3 hover:bg-hover hover:text-fg-2" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Section in My tasks" title="Section in My tasks">
-                                        <span class="max-w-[10rem] truncate" x-text="($store.tasks.sectionField('my').options.find((s) => s.id === t.values[$store.tasks.sectionField('my').id]) || {}).name || 'No section'"></span><x-icon name="chevron-down" :size="12" />
-                                    </button>
-                                </x-slot:trigger>
-                                <ul role="listbox" aria-label="Section in My tasks">
-                                    <template x-for="s in $store.tasks.sectionField('my').options" :key="s.id">
-                                        <li><button type="button" role="option" :aria-selected="t.values[$store.tasks.sectionField('my').id] === s.id" class="{{ $row }}" @click="$store.tasks.setValue(t, $store.tasks.sectionField('my'), s.id); close()">
-                                            <span class="truncate" x-text="s.name"></span><span class="ml-auto text-accent" x-show="t.values[$store.tasks.sectionField('my').id] === s.id"><x-icon name="check" :size="14" /></span></button></li>
-                                    </template>
-                                </ul>
-                            </x-popover>
-                        </template>
                     </dd>
 
                     {{-- Due date: one property with one picker (decision 2026-10-28). Its Start date switch adds the start
@@ -154,57 +138,66 @@
                     </dd>
                 </dl>
 
-                {{-- Project part (2026-11-08): unified for Project and My tasks. One row (arrow, project or My tasks, section in grey),
-                     then the task's fields (project fields + my personal fields) as a two-column 40/60 table. --}}
-                <div class="flex flex-col gap-1.5 border-t border-line pt-4 text-[13px]">
+                {{-- Project part: one foldable block per place the task is in. On a project task assigned to me, My tasks (my section,
+                     my personal fields) above the project (its section, its fields); otherwise just the one. Label 40%, value 60%. --}}
+                <div class="flex flex-col gap-3 border-t border-line pt-4 text-[13px]">
                     <h3 class="flex items-center gap-2 font-semibold text-fg-2">Project</h3>
-                    <div class="flex min-w-0 items-center gap-1">
-                        <button type="button" x-show="t.project || $store.tasks.taskFields(t).length" class="grid size-6 shrink-0 place-items-center rounded text-fg-3 hover:bg-hover" @click="fold = !fold" :aria-expanded="!fold" aria-label="Task fields">
-                            <x-icon name="chevron-down" :size="14" class="transition-transform" x-bind:class="fold && '-rotate-90'" />
-                        </button>
-                        <x-popover class="min-w-0" panel-class="w-64 p-1">
-                            <x-slot:trigger>
-                                <button type="button" class="flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Project">
-                                    <span x-show="t.project" class="dot-route shrink-0" :data-route="$store.tasks.route(t.project)"></span>
-                                    <x-icon name="list-checks" :size="14" class="text-fg-3" x-show="!t.project" />
-                                    <span class="truncate font-medium" x-text="t.project ? $store.tasks.pname(t.project) : 'My tasks'"></span>
+                    <template x-for="b in $store.tasks.taskBlocks(t)" :key="b.scope">
+                        <div class="flex flex-col gap-1.5">
+                            <div class="flex min-w-0 items-center gap-1">
+                                <button type="button" x-show="b.fields.length" class="grid size-6 shrink-0 place-items-center rounded text-fg-3 hover:bg-hover" @click="fold[b.scope] = !fold[b.scope]" :aria-expanded="!fold[b.scope]" :aria-label="'Fields in ' + (b.scope === 'my' ? 'My tasks' : $store.tasks.pname(b.scope))">
+                                    <x-icon name="chevron-down" :size="14" class="transition-transform" x-bind:class="fold[b.scope] && '-rotate-90'" />
                                 </button>
-                            </x-slot:trigger>
-                            <ul role="listbox" aria-label="Project">
-                                <li><button type="button" role="option" :aria-selected="!t.project" class="{{ $row }}" @click="$store.tasks.setProject(t, ''); close()">
-                                    <x-icon name="list-checks" :size="14" class="text-fg-3" /><span>My tasks</span><span class="ml-auto text-accent" x-show="!t.project"><x-icon name="check" :size="14" /></span></button></li>
-                                <template x-for="p in $store.tasks.projects" :key="p.code">
-                                    <li><button type="button" role="option" :aria-selected="t.project === p.code" class="{{ $row }}" @click="$store.tasks.setProject(t, p.code); close()">
-                                        <span class="dot-route shrink-0" :data-route="$store.tasks.route(p.code)"></span><span class="truncate" x-text="p.name"></span><span class="ml-auto text-accent" x-show="t.project === p.code"><x-icon name="check" :size="14" /></span></button></li>
+                                {{-- The task's own place can be changed here; My tasks above a project is only where I keep it --}}
+                                <template x-if="b.scope === (t.project || 'my')">
+                                    <x-popover class="min-w-0" panel-class="w-64 p-1">
+                                        <x-slot:trigger>
+                                            <button type="button" class="flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Project">
+                                                <span x-show="t.project" class="dot-route shrink-0" :data-route="$store.tasks.route(t.project)"></span>
+                                                <x-icon name="list-checks" :size="14" class="text-fg-3" x-show="!t.project" />
+                                                <span class="truncate font-medium" x-text="t.project ? $store.tasks.pname(t.project) : 'My tasks'"></span>
+                                            </button>
+                                        </x-slot:trigger>
+                                        <ul role="listbox" aria-label="Project">
+                                            <li><button type="button" role="option" :aria-selected="!t.project" class="{{ $row }}" @click="$store.tasks.setProject(t, ''); close()">
+                                                <x-icon name="list-checks" :size="14" class="text-fg-3" /><span>My tasks</span><span class="ml-auto text-accent" x-show="!t.project"><x-icon name="check" :size="14" /></span></button></li>
+                                            <template x-for="p in $store.tasks.projects" :key="p.code">
+                                                <li><button type="button" role="option" :aria-selected="t.project === p.code" class="{{ $row }}" @click="$store.tasks.setProject(t, p.code); close()">
+                                                    <span class="dot-route shrink-0" :data-route="$store.tasks.route(p.code)"></span><span class="truncate" x-text="p.name"></span><span class="ml-auto text-accent" x-show="t.project === p.code"><x-icon name="check" :size="14" /></span></button></li>
+                                            </template>
+                                        </ul>
+                                    </x-popover>
                                 </template>
-                            </ul>
-                        </x-popover>
-                        {{-- its section in the project (or in My tasks when personal), small and grey like Asana's "To do ⌄" --}}
-                        <template x-if="(t.project || t.assignee === $store.tasks.me) && $store.tasks.sectionField(t.project || 'my')">
-                            <x-popover class="shrink-0" panel-class="w-52 p-1">
-                                <x-slot:trigger>
-                                    <button type="button" class="flex h-7 items-center gap-1 rounded-md px-1.5 text-[12px] text-fg-3 hover:bg-hover hover:text-fg-2" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="t.project ? 'Section in the project' : 'Section in My tasks'">
-                                        <span class="max-w-[10rem] truncate" x-text="($store.tasks.sectionField(t.project || 'my').options.find((s) => s.id === t.values[$store.tasks.sectionField(t.project || 'my').id]) || {}).name || 'No section'"></span><x-icon name="chevron-down" :size="12" />
-                                    </button>
-                                </x-slot:trigger>
-                                <ul role="listbox" :aria-label="t.project ? 'Section in the project' : 'Section in My tasks'">
-                                    <template x-for="s in $store.tasks.sectionField(t.project || 'my').options" :key="s.id">
-                                        <li><button type="button" role="option" :aria-selected="t.values[$store.tasks.sectionField(t.project || 'my').id] === s.id" class="{{ $row }}" @click="$store.tasks.setValue(t, $store.tasks.sectionField(t.project || 'my'), s.id); close()">
-                                            <span class="truncate" x-text="s.name"></span><span class="ml-auto text-accent" x-show="t.values[$store.tasks.sectionField(t.project || 'my').id] === s.id"><x-icon name="check" :size="14" /></span></button></li>
-                                    </template>
-                                </ul>
-                            </x-popover>
-                        </template>
-                    </div>
-                    {{-- Custom fields (project fields + my personal fields): Story points first, not on a milestone. Label 40%, value 60%. --}}
-                    <dl x-show="!fold && $store.tasks.taskFields(t).length" class="grid grid-cols-[40%_minmax(0,1fr)] border-y border-line">
-                        <template x-for="(f, i) in $store.tasks.taskFields(t)" :key="f.id">
-                            <div class="contents">
-                                <dt class="flex min-h-9 min-w-0 items-center gap-2 border-r border-line px-2 text-fg-3" :class="i && 'border-t'"><x-icon-js expr="$store.tasks.fieldIcon(f)" :size="14" /><span class="truncate" x-text="f.name"></span><span x-show="f.scope === 'my' && t.project" title="Only you see this field"><x-icon name="lock" :size="11" /></span></dt>
-                                <dd class="flex min-h-9 min-w-0 items-center px-1" :class="i && 'border-t border-line'"><x-field-value field="f" task="t" variant="panel" /></dd>
+                                <template x-if="b.scope !== (t.project || 'my')">
+                                    <span class="flex h-8 min-w-0 items-center gap-2 px-1.5"><x-icon name="list-checks" :size="14" class="text-fg-3" /><span class="truncate font-medium">My tasks</span></span>
+                                </template>
+                                {{-- its section there, small and grey like Asana's "To do ⌄" --}}
+                                <template x-if="(b.scope !== 'my' || t.assignee === $store.tasks.me) && $store.tasks.sectionField(b.scope)">
+                                    <x-popover class="shrink-0" panel-class="w-52 p-1">
+                                        <x-slot:trigger>
+                                            <button type="button" class="flex h-7 items-center gap-1 rounded-md px-1.5 text-[12px] text-fg-3 hover:bg-hover hover:text-fg-2" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="b.scope === 'my' ? 'Section in My tasks' : 'Section in the project'">
+                                                <span class="max-w-[10rem] truncate" x-text="($store.tasks.sectionField(b.scope).options.find((s) => s.id === t.values[$store.tasks.sectionField(b.scope).id]) || {}).name || 'No section'"></span><x-icon name="chevron-down" :size="12" />
+                                            </button>
+                                        </x-slot:trigger>
+                                        <ul role="listbox" :aria-label="b.scope === 'my' ? 'Section in My tasks' : 'Section in the project'">
+                                            <template x-for="s in $store.tasks.sectionField(b.scope).options" :key="s.id">
+                                                <li><button type="button" role="option" :aria-selected="t.values[$store.tasks.sectionField(b.scope).id] === s.id" class="{{ $row }}" @click="$store.tasks.setValue(t, $store.tasks.sectionField(b.scope), s.id); close()">
+                                                    <span class="truncate" x-text="s.name"></span><span class="ml-auto text-accent" x-show="t.values[$store.tasks.sectionField(b.scope).id] === s.id"><x-icon name="check" :size="14" /></span></button></li>
+                                            </template>
+                                        </ul>
+                                    </x-popover>
+                                </template>
                             </div>
-                        </template>
-                    </dl>
+                            <dl x-show="!fold[b.scope] && b.fields.length" class="grid grid-cols-[40%_minmax(0,1fr)] border-y border-line">
+                                <template x-for="(f, i) in b.fields" :key="f.id">
+                                    <div class="contents">
+                                        <dt class="flex min-h-9 min-w-0 items-center gap-2 border-r border-line px-2 text-fg-3" :class="i && 'border-t'"><x-icon-js expr="$store.tasks.fieldIcon(f)" :size="14" /><span class="truncate" x-text="f.name"></span><span x-show="f.scope === 'my' && t.project" title="Only you see this field"><x-icon name="lock" :size="11" /></span></dt>
+                                        <dd class="flex min-h-9 min-w-0 items-center px-1" :class="i && 'border-t border-line'"><x-field-value field="f" task="t" variant="panel" /></dd>
+                                    </div>
+                                </template>
+                            </dl>
+                        </div>
+                    </template>
                 </div>
 
                 {{-- Dependencies (D7), under Projects like Asana's: Blocked by in amber (it waits), Blocking in red (others wait

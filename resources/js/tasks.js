@@ -231,12 +231,15 @@ export default function register(Alpine) {
         pointsField(code) {
             return this.fields.find((f) => f.scope === code && f.system === 'points');
         },
-        // Fields in a task's details: the project's (every member sees them; Story points first, not on a milestone) and,
-        // on a task assigned to me, my personal ones (only I see them).
-        taskFields(t) {
+        // The blocks of a task's details: My tasks (my section and personal fields, only I see them) when it is mine, and its
+        // project (section and fields every member sees; Story points first, not on a milestone).
+        taskBlocks(t) {
             const custom = (scope) => this.fields.filter((f) => !f.system && f.scope === scope);
-            const project = t.project ? [...(t.milestone ? [] : [this.pointsField(t.project)].filter(Boolean)), ...custom(t.project)] : [];
-            return [...project, ...(t.assignee === this.me ? custom('my') : [])];
+            const mine = t.assignee === this.me;
+            const my = { scope: 'my', fields: mine ? custom('my') : [] };
+            if (!t.project) return [my];
+            const project = { scope: t.project, fields: [...(t.milestone ? [] : [this.pointsField(t.project)].filter(Boolean)), ...custom(t.project)] };
+            return mine ? [my, project] : [project];
         },
         option(f, id) {
             return f.options.find((o) => o.id === id);
@@ -258,6 +261,19 @@ export default function register(Alpine) {
                 const f = this.sectionField(scope);
                 if (f && !f.options.some((o) => o.id === t.values[f.id])) t.values[f.id] = (f.options[0] || {}).id || '';
             }
+        },
+        // Same rule as FieldPolicy::manage. Section options are managed as sections.
+        canAddOption(f) {
+            return !f.system && (f.scope === 'my' || this.canTalk(f.scope));
+        },
+        // Enter in a field's dropdown: picks the option of that name, or creates it (sent by PATCH /fields/{field}) and picks it.
+        addOptionTo(t, f, name) {
+            let o = f.options.find((x) => x.name.toLowerCase() === name.toLowerCase());
+            if (!o) {
+                o = { id: 'o' + Math.random().toString(36).slice(2, 7), name, color: (f.options.length % 6) + 1 };
+                f.options.push(o);
+            }
+            this.setValue(t, f, f.type === 'multi_select' ? [...new Set([...(t.values[f.id] || []), o.id])] : o.id);
         },
         addField(scope, def) {
             const f = { id: 'f' + ++this.seq, scope, lib: def.lib || '', name: def.name, type: def.type, options: clone(def.options || []) };
@@ -2074,11 +2090,12 @@ export default function register(Alpine) {
             get cardClass() {
                 return CARD_SIZES[this.board.cardSize] || CARD_SIZES.large;
             },
-            // What a card shows under its name, in order: the built-in ones, then the fields (hidden at first).
+            // What a card shows under its name, in order: Project in My tasks, then the fields (hidden at first). Assignee and
+            // Due date are always in its footer, so they are not listed (a saved key of theirs is dropped by merged).
             get cardFieldDefs() {
-                const built = this.mode === 'my' ? [{ key: 'project', label: 'Project', icon: 'folder-kanban', on: true }] : [{ key: 'assignee', label: 'Assignee', icon: 'user', on: true }];
+                const built = this.mode === 'my' ? [{ key: 'project', label: 'Project', icon: 'folder-kanban', on: true }] : [];
                 const fields = [this.pointsField, ...this.customFields].filter(Boolean).map((f) => ({ key: f.id, label: f.name, icon: FIELD_TYPES[f.type].icon, field: f }));
-                return [{ key: 'due', label: 'Due date', icon: 'calendar', on: true }, ...built, ...fields];
+                return [...built, ...fields];
             },
             get cardFields() {
                 return merged(this.cardFieldDefs, this.board.fields);
@@ -2174,11 +2191,11 @@ export default function register(Alpine) {
 
             // ---- fields: Add (a new field or one from the library), edit, delete. My tasks makes personal fields,
             // a project makes fields every member sees.
-            openField(f) {
+            openField(f, name = '', tab = 'new') {
                 this.menu = null;
                 this.tlColorNew = false;
                 this.askDelete = false;
-                this.fieldForm = typeof f === 'string' ? { id: '', name: '', type: f, options: [] } : { id: f.id, system: f.system, name: f.name, type: f.type, options: clone(f.options) };
+                this.fieldForm = typeof f === 'string' ? { id: '', name: name.trim(), type: f, options: [], tab } : { id: f.id, system: f.system, name: f.name, type: f.type, options: clone(f.options), tab: 'new' };
                 if (this.fieldForm.type.endsWith('select') && !this.fieldForm.options.length) this.addOption(false);
                 this.focusIn('[data-field-name]');
             },
@@ -2208,13 +2225,18 @@ export default function register(Alpine) {
                     this.$dispatch('app-toast', 'Field saved');
                 } else {
                     const f = this.st.addField(this.scope, { name, type: form.type, options });
-                    this.toggleCol(f.id, true);
+                    this.showNewField(f);
                     // Added from Timeline > Layout options > Color tasks by: color by it straight away
                     if (this.tlColorNew && f.type === 'single_select') this.setTl({ colorBy: f.id });
                     this.$dispatch('app-toast', this.mode === 'my' ? '“' + name + '” added. Only you see it.' : '“' + name + '” added for everyone in the project');
                 }
                 this.fieldForm = null;
                 this.tlColorNew = false;
+            },
+            // A new field is a visible column, and on a Board also a visible card field (there it is hidden by default)
+            showNewField(f) {
+                this.toggleCol(f.id, true);
+                if (this.type === 'board') this.flipIn('card', f.id);
             },
             deleteField() {
                 const f = this.st.field(this.fieldForm.id);
@@ -2249,8 +2271,8 @@ export default function register(Alpine) {
             },
             addFromLibrary(l) {
                 const f = this.st.addField(this.scope, l);
-                this.menu = null;
-                this.toggleCol(f.id, true);
+                this.menu = this.fieldForm = null;
+                this.showNewField(f);
                 this.$dispatch('app-toast', '“' + l.name + '” added' + (l.options.length ? '' : '. Click its column name to add options'));
             },
 
@@ -2293,7 +2315,7 @@ export default function register(Alpine) {
             // My tasks it stays mine (a personal milestone), or it would leave the list it was added to.
             get newWhere() {
                 const ms = this.addMs ? { milestone: true } : {};
-                return this.mode === 'project' ? { project: this.code, ...ms, ...(this.addMs ? { assignee: '' } : {}) } : ms;
+                return this.mode === 'project' ? { project: this.code, assignee: '', ...ms } : ms; // BR04: a new project task has no one on it
             },
             addTask() {
                 const key = this.adding;
