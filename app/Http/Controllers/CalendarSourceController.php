@@ -92,7 +92,7 @@ class CalendarSourceController extends Controller
             'events' => $upcoming->map(fn ($e) => [
                 'id' => $e->id,
                 'title' => $e->title ?? 'Untitled event',
-                'date' => $e->start_at->copy()->tz($tz)->format('D, M j'),
+                'date' => $e->start_at->copy()->tz($tz)->format('j/n/y'),
                 'time' => $e->all_day ? 'All day' : $e->start_at->copy()->tz($tz)->format('H:i'),
                 'task' => (bool) $e->task, // đã chuyển thành việc (việc trong Trash không tính, BR25)
                 'point' => $e->isPoint(), // chỉ sự kiện kiểu hạn mới Convert được

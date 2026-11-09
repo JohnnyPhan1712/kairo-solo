@@ -60,6 +60,10 @@ const ICON_PLAN =
     '<svg class="flag" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>';
 const ICON_TICK =
     '<svg class="tick" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
+const ICON_CAL =
+    '<svg class="shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>';
+const ICON_TASK =
+    '<svg class="shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/></svg>';
 
 // sync (the real app, modules/planner.js): add(event), move(event, revert), remove(event) save blocks on the server.
 // The mockup passes nothing and keeps everything in the page.
@@ -120,7 +124,9 @@ export default function initPlanner(root, sync = null) {
         if (arg.view.type === 'dayGridMonth') {
             node.className = 'fc-ev fc-ev-compact';
             node.title = p.kind === 'busy' ? busyTip(arg.event) : `${arg.event.title} (${hhmm(arg.event.start)} to ${hhmm(arg.event.end)})`;
-            node.innerHTML = `<div class="fc-ev-top"><span class="num text-[11px] text-fg-2 shrink-0">${hhmm(arg.event.start)}</span><span class="fc-ev-title">${esc(arg.event.title)}</span>${p.kind === 'block' && p.missed ? ICON_MISS : ''}${p.kind === 'block' && p.done ? ICON_TICK : ''}</div>`;
+            const icon = p.kind === 'busy' ? ICON_CAL : p.done ? ICON_TICK : p.missed ? ICON_MISS : ICON_TASK;
+            const timeStr = arg.event.allDay ? 'All day' : hhmm(arg.event.start);
+            node.innerHTML = `<div class="fc-ev-top flex items-center gap-1.5 w-full min-w-0">${icon}<span class="num text-[11px] text-fg-2 shrink-0 font-mono">${timeStr}</span><span class="fc-ev-title truncate font-medium">${esc(arg.event.title)}</span></div>`;
             return node;
         }
         node.className = p.kind === 'busy' && p.point ? 'fc-ev fc-ev-cal' : 'fc-ev';
@@ -627,7 +633,7 @@ export default function initPlanner(root, sync = null) {
 
         root.querySelectorAll('.dh-planned').forEach((n) => {
             const { planned: m, available: a, off } = loadOf(n.dataset.d);
-            n.textContent = m ? `${human(m)} / ${off ? 'day off' : human(a)}` : '';
+            n.textContent = m ? `${human(m)} / ${human(a)}` : '';
             n.style.color = m > a ? 'var(--warn)' : '';
         });
         const dueByDay = new Map();

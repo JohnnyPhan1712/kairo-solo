@@ -75,14 +75,16 @@
                 </div>
             </div>
 
-            <template x-for="d in days" :key="'h' + d.d">
-                <template x-if="d.on">
-                    <div>
-                        <input type="hidden" :name="`hours[${d.d}][start]`" :value="start">
-                        <input type="hidden" :name="`hours[${d.d}][end]`" :value="end">
-                    </div>
+            <div class="hidden">
+                <template x-for="d in days" :key="'h' + d.d">
+                    <template x-if="d.on">
+                        <span>
+                            <input type="hidden" :name="`hours[${d.d}][start]`" :value="start">
+                            <input type="hidden" :name="`hours[${d.d}][end]`" :value="end">
+                        </span>
+                    </template>
                 </template>
-            </template>
+            </div>
 
             <p class="text-[13px]" :class="err || bad ? 'text-danger font-semibold' : 'text-fg-2'"
                x-text="err || (bad ? 'End must be after start' : fmt(dayLen) + ' per working day · ' + fmt(week) + ' available per week')"></p>

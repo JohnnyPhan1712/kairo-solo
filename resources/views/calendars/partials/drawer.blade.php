@@ -54,14 +54,21 @@
 
             <div class="flex-1 overflow-y-auto px-3 pb-5">
                 <template x-for="d in days(s)" :key="d.date">
-                    <div>
-                        <h3 class="px-2 pt-3 pb-1.5 text-[12px] font-bold tracking-wider uppercase text-fg-3" x-text="d.date"></h3>
+                    <div class="mt-2">
+                        <div class="relative flex items-center justify-center my-2.5">
+                            <div class="absolute inset-0 flex items-center" aria-hidden="true">
+                                <div class="w-full border-t border-line"></div>
+                            </div>
+                            <span class="relative bg-panel px-3 text-[12px] font-bold text-fg tracking-wide" x-text="d.date"></span>
+                        </div>
                         <ul class="flex flex-col">
                             <template x-for="e in d.items" :key="e.id">
-                                <li class="group flex items-start gap-2 rounded-md px-2 py-2 border-t border-line first:border-t-0 row-hover">
-                                    <div class="min-w-0 flex-1" :class="e.hidden && 'opacity-60'">
-                                        <p class="text-[13px] font-semibold" x-text="e.title"></p>
-                                        <p class="text-[12px] text-fg-3 num"><span x-text="e.time"></span><span x-show="e.hidden"> · Hidden</span></p>
+                                <li class="group flex items-center gap-2 rounded-md px-2 py-1.5 border-t border-line first:border-t-0 row-hover">
+                                    <div class="min-w-0 flex-1 flex items-center gap-1.5 text-[13px]" :class="e.hidden && 'opacity-60'">
+                                        <span class="text-fg-3 font-mono text-[12px] num shrink-0 font-medium" x-text="e.time"></span>
+                                        <span class="text-fg-3 shrink-0">–</span>
+                                        <span class="font-medium text-fg truncate" x-text="e.title" :title="e.title"></span>
+                                        <span x-show="e.hidden" class="text-[11px] text-fg-3 italic shrink-0">· Hidden</span>
                                     </div>
                                     {{-- UC27: chỉ sự kiện kiểu hạn thành việc, một sự kiện tối đa một việc (BR25); đã có việc thì + mở việc đó --}}
                                     <span x-show="!e.point" class="badge shrink-0" title="An event with a length is busy time in your Schedule">Busy</span>

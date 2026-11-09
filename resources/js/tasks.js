@@ -870,6 +870,16 @@ export default function register(Alpine) {
             pl.load(JSON.parse(this.$el.closest('[data-planner]').dataset.planner));
             Alpine.effect(() => (this.view = buildDays({ items: st.items, inbox: pl.inbox, blocks: st.blocks, busy: pl.busy, hours: pl.hours, now: st.now, me: st.me, showHidden: pl.showHidden })));
         },
+        filter: { projects: [], calendars: [] },
+        sort: 'due',
+        menu: null,
+        flip(key, v) {
+            const l = this.filter[key];
+            this.filter[key] = l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
+        },
+        get filters() {
+            return this.filter.projects.length + this.filter.calendars.length;
+        },
         // Projects a new task can go in: mine as Owner or Editor, not archived
         get projects() {
             return Alpine.store('tasks').projects.filter((p) => ['owner', 'editor'].includes(p.role) && !p.archived);
@@ -879,6 +889,17 @@ export default function register(Alpine) {
             const st = Alpine.store('tasks');
             const today = this.view.today || iso(st.now);
             const prevIds = new Set((this.view.previous?.items || []).map((r) => r.t.id));
+            const keep = (t) =>
+                (!this.filter.projects.length || this.filter.projects.includes(t.project)) &&
+                (!this.filter.calendars.length || this.filter.calendars.includes(t.calendar)) &&
+                (this.uProject === '*' || t.project === this.uProject);
+            const dueMs = (t) => +(st.dueDate(t.due) || Infinity);
+            const cmp = (x, y) => (x > y) - (x < y);
+            const sortKey = {
+                alpha: (t) => (t.title || '').toLowerCase(),
+                project: (t) => (t.project ? st.pname(t.project).toLowerCase() : '~'),
+            }[this.sort];
+
             return st.items
                 .filter(
                     (t) =>
@@ -890,9 +911,9 @@ export default function register(Alpine) {
                         !(t.planned && t.planned >= today) &&
                         !st.plan(t).ahead &&
                         !prevIds.has(t.id) &&
-                        (this.uProject === '*' || t.project === this.uProject),
+                        keep(t),
                 )
-                .sort((a, b) => (+(st.dueDate(a.due) || Infinity)) - (+(st.dueDate(b.due) || Infinity)));
+                .sort((a, b) => (sortKey ? cmp(sortKey(a), sortKey(b)) || cmp(dueMs(a), dueMs(b)) : cmp(dueMs(a), dueMs(b))));
         },
         // BR43: whether day column `key` starts at or after the dragged task's future due date
         offDay(key) {
@@ -1103,7 +1124,7 @@ export default function register(Alpine) {
         },
         vw: innerWidth, // so the 50vw limit follows a resized window
         get style() {
-            return this.full ? '' : `width:${Math.round(Math.max(440, Math.min(this.w, this.vw / 2)))}px`;
+            return this.full ? {} : { width: `${Math.round(Math.max(440, Math.min(this.w, this.vw / 2)))}px` };
         },
         keep() {
             try {

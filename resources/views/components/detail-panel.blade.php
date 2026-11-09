@@ -5,7 +5,7 @@
 @endphp
 {{-- Width: drag the left edge (440px to half the window, kept in this browser); ⤢ makes it full screen in two columns.
      Both only change classes on the same elements, so text being typed (title, description, a comment) stays. --}}
-<aside x-cloak x-show="$store.tasks.items.some((t) => t.id === panel)" x-data="panelSize" :style="style" @resize.window="vw = innerWidth" x-effect="panel === null && (full = false)"
+<aside x-cloak x-show="panel && $store.tasks.items.some((t) => t.id === panel)" x-data="panelSize" :style="style" @resize.window="panel && (vw = innerWidth)" x-effect="panel === null && (full = false)"
        class="panel-slide max-w-full border-l border-line bg-panel flex flex-col min-h-0"
        :class="full ? 'fixed inset-0 z-40 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]' : $store.tasks.splitPanel ? 'relative shrink-0 h-full z-20' : 'fixed right-0 bottom-0 top-12 z-30 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]'" aria-label="Task details">
     <div x-show="!full" role="separator" aria-orientation="vertical" aria-label="Resize task details" tabindex="0" :aria-valuenow="w" aria-valuemin="440"

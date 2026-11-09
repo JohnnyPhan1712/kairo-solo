@@ -1,15 +1,33 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-11-08 (hoàn thành toàn bộ 4 bước cải tiến Planner + Schedule + Detail panel + Duplicate task + 4 sửa nhỏ backend theo `docs/notes/thiet-ke-planner-schedule.md` mục 9–10; 288/288 test xanh). Bản đầy đủ trước khi dọn đã xóa 2026-11-07, tra lại bằng `git show a751879:docs/archived/progress-giai-doan-4-ban-day-du.md` (28 bước giai đoạn 4, nhật ký phiên, mọi mục tồn đọng gốc).
+Cập nhật lần cuối: 2026-11-08 (M0 commit an toàn baseline 3087916; M1 hoàn thành 8 mục cải tiến giao diện Schedule, Planner và Profile theo Super Productivity — xác minh 100% bởi 2 Reviewers APPROVE, 2 Challengers Playwright visual + screenshots, 1 Auditor CLEAN; M2 Top bar đánh giá và bảo lưu "đang cân nhắc"; 288/288 test xanh, working tree chờ nghiệm thu). Bản đầy đủ trước khi dọn đã xóa 2026-11-07, tra lại bằng `git show a751879:docs/archived/progress-giai-doan-4-ban-day-du.md` (28 bước giai đoạn 4, nhật ký phiên, mọi mục tồn đọng gốc).
 
 ## Đang ở đâu
-- Giai đoạn 1–4 xong (tài liệu, thiết kế, mockup 19 màn, code, rà soát cuối). **Kế hoạch bản 5** (`docs/notes/ke-hoach-tong-the.md`): **giai đoạn 5 triển khai sớm bản dùng thử**, rồi **giai đoạn 6 dùng thử và cải tiến liên tục**; báo cáo chạy song song. Yêu cầu cải tiến gom ở `docs/notes/yeu-cau-cai-tien.md`. `main` (`9a5bf62`), đã gộp mọi nhánh làm việc.
+- Giai đoạn 1–4 xong (tài liệu, thiết kế, mockup 19 màn, code, rà soát cuối). **Kế hoạch bản 5** (`docs/notes/ke-hoach-tong-the.md`): **giai đoạn 5 triển khai sớm bản dùng thử**, rồi **giai đoạn 6 dùng thử và cải tiến liên tục**; báo cáo chạy song song. Yêu cầu cải tiến gom ở `docs/notes/yeu-cau-cai-tien.md`. `main` (`3087916`), đã gộp mọi nhánh làm việc.
+- **Tiến độ đợt 2026-11-08 (Milestone M0 – M3):**
+  - **M0 (Baseline Safety):** Đã commit an toàn toàn bộ thay đổi trên working tree vào git local (`3087916`), tuyệt đối không push remote.
+  - **M1 (8 mục UI Nhóm A):** Đã triển khai hoàn chỉnh 8 mục cải tiến giao diện (Panel Lịch, Working hours Profile, đồng nhất cột T7/CN Schedule, giảm mật độ đường kẻ 15m/30m, khối bận nền mờ viền trái, Schedule Month view thanh pill gọn, khay Unscheduled Planner có Lọc & Sắp xếp, fix tự bung panel trống khi zoom/resize). Đã được kiểm chứng độc lập và toàn diện 100%: 2 Reviewers (`APPROVE`), 2 Challengers (chạy Playwright kiểm tra trực tiếp giao diện và chụp ảnh màn hình minh chứng), 1 Auditor (`CLEAN`).
+  - **M2 (Đánh giá Top bar):** Đã khảo sát mã nguồn tham khảo SP (`src/app/features/schedule/`, `ghi_chu_doc_ma_nguon.md`) về 2 nút Schedule và Notes trên thanh trên; đánh giá bảo lưu trạng thái "đang cân nhắc" để giữ sự tối giản và không gây phức tạp lúc này.
+  - **M3 (Nghiệm thu & Đồng bộ):** 288/288 tests pass (100%), tài liệu đã đồng bộ, working tree giữ nguyên trạng thái chưa commit để bàn giao người dùng nghiệm thu.
 - **288 test đạt 100% (1968 assertions)**, gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node.
 - Quy tắc ở `AGENTS.md` (`CLAUDE.md` chỉ là cầu nối). **Trước khi code tiếp: đọc `docs/notes/kien-truc-code.md`.**
 - Phạm vi đã code: tài khoản, Inbox, My tasks, dự án (List/Board/Timeline/Calendar), section/field, thành viên + lời mời, bình luận, Messages, Activity, Trash, nguồn lịch `.ics`, Planner (`/planner`) & Schedule (`/schedule` — Day/Week/Month), xuất lịch, Tài liệu/Page, Dashboard + Đóng góp, Quản trị, Email-to-Task (My tasks + địa chỉ dự án), Thông báo, Import/Export CSV + Undo import, mẫu dự án/thuộc tính tự lưu, nhân bản việc (`POST /tasks/{task}/duplicate`). Hướng dẫn lần đầu UC36 đã bỏ (quyết định 2026-10-29). Chi tiết từng bước: bản lưu trữ và `decision.md`.
 
 ## Việc tiếp theo
-**Đã hoàn thành trọn vẹn 4 bước đợt 2026-11-08 (`docs/notes/thiet-ke-planner-schedule.md` Mục 9–10, 288 test xanh):**
+**Bàn giao working tree cho người dùng tự kiểm tra và nghiệm thu trước khi tạo commit mới:**
+- Người dùng mở trình duyệt kiểm tra thực tế 8 mục cải tiến giao diện vừa hoàn thiện trên working tree:
+  1. **Panel Lịch (Calendars Drawer):** Tiêu đề ngày căn giữa `D/M/YY`, vạch phân cách ngày, dòng sự kiện `[HH:mm] – [Tên sự kiện]` 24h.
+  2. **Profile Working hours:** Các thẻ `<input type="hidden">` gom vào 1 wrapper, không bị khoảng trắng thừa do `gap-4`.
+  3. **Schedule tuần:** Cột T7/CN đồng nhất, phẳng thoáng, không bôi tối nền và không nhãn `day off`.
+  4. **Schedule lưới giờ:** Lưới thoáng sạch, bỏ vạch đứt 15m/30m, chỉ giữ đường kẻ mốc 1 giờ.
+  5. **Schedule khối bận:** Nền mờ viền màu bên trái, không còn sọc gạch chéo lặp lại.
+  6. **Schedule Month view:** Ô ngày đều đặn, sự kiện/task dạng thanh pill gọn gàng có viền màu.
+  7. **Planner khay Unscheduled:** Đầy đủ popover Lọc (Dự án/Lịch) và Sắp xếp (Due date, Alphabetical, Project).
+  8. **Trình duyệt zoom/resize:** Panel/drawer không tự bung mở khi thay đổi kích thước cửa sổ.
+- Sau khi người dùng nghiệm thu hài lòng, tạo commit lưu lại working tree theo quy định (tuyệt đối không push lên remote).
+- Tiếp tục lộ trình tổng thể: Giai đoạn 5 (triển khai sớm bản dùng thử), Báo cáo đồ án (sửa Word chương 2, 3 và hoàn thiện chương 4, 5, 6), Giai đoạn 6 (dùng thử và cải tiến liên tục, responsive mobile).
+
+**Đã hoàn thành trọn vẹn 4 bước đợt 2026-11-08 (commit `3087916`, 288 test xanh):**
 1. **Bước 1 (XONG):** Đồng bộ `detail-panel` cho `My tasks` (`Projects 1` → `Project`, `Only me (no project)` → `My tasks`, đặt dropdown Section cá nhân cạnh `My tasks`, gộp custom fields cá nhân vào bảng 40/60 có nút thu/mở, thêm dòng `Planned` dưới `Due date` có `maxPlanDay`); thêm `#13 Duplicate task` (`POST /tasks/{task}/duplicate`); bật chế độ `split-screen` cho `detail-panel` trên `Schedule` và tab `Calendar` (`My tasks` & `Project`) kèm `ResizeObserver`.
 2. **Bước 2 (XONG):** Tách riêng route `GET /planner` (`PlannerController::planner`) và `GET /schedule` (`PlannerController::show`) cùng 2 mục riêng trên sidebar (`Planner` & `Schedule`); bỏ `view-switch.blade.php`; tách `plannerBoard` không phụ thuộc FullCalendar; bỏ cột `Waiting` 340px cố định và nhóm `Scheduled` trùng lặp, thay bằng khay đóng/mở `Unscheduled (n)` góc phải thanh công cụ; hỗ trợ kéo từ Phần 3 (`⚑ Due`) lên Phần 1 (giữ nguyên dòng ở `Due` kèm badge `Planned ...`, làm mờ/chặn cột sau hạn theo `BR43`).
 3. **Bước 3 (XONG):** Thêm chế độ `Month` (`dayGridMonth`) cho `/schedule`; ẩn thẻ `kind === 'due'` trên lưới `Schedule`; gắn huy hiệu lá cờ (`⚑ n` + tooltip danh sách việc tới hạn) lên tiêu đề cột ngày (`Day`/`Week`) và góc ô ngày (`Month`); hỗ trợ kéo việc vào ô ngày `Month` gán `planned_on` và bấm số ngày mở `Day` view.
@@ -23,6 +41,10 @@ Cập nhật lần cuối: 2026-11-08 (hoàn thành toàn bộ 4 bước cải t
    - Khung `+ click to create task` khi lia chuột trong giờ làm việc nhận diện cột theo `clientX`, bấm vào biến thẳng thành ô `<input>` nhập tiêu đề tại chỗ.
    - Bộ chọn ngày (`<x-date-picker>`): thêm `Start time` dưới `Start date` khi bật đồng hồ; dòng `Planned` trong `Detail Panel` cho phép chọn cả giờ để tạo/dời `TimeBlock` ngay.
    - Bảng `Projects` (`/projects`) rút gọn còn 3 cột dữ liệu `Project`, `Your role`, `Members` (hiển thị vòng tròn avatar thành viên kiểu Asana); đưa thanh tổng quan `Project progress` vào `Project Dashboard`.
+6. **Đợt 8 mục cải tiến UI Schedule, Planner và Profile theo SP (XONG — working tree chờ nghiệm thu, 288/288 test xanh):**
+   - Đã triển khai và kiểm thử 100% 8 mục: (1) Panel Lịch căn giữa tiêu đề ngày `D/M/YY`, sự kiện chuẩn `[HH:mm] – [Tên]`; (2) Profile gom `<input type="hidden">` Working hours vào 1 wrapper tránh `gap-4` dãn khung; (3) Schedule bỏ nền tối và nhãn `day off` cột T7/CN; (4) Schedule bỏ vạch kẻ đứt 15m/30m, chỉ giữ mốc 1 giờ; (5) Đổi khối bận từ sọc chéo sang màu mờ viền trái; (6) Schedule Month view hiển thị sự kiện/task dạng thanh pill gọn có viền màu; (7) Bổ sung popover Lọc & Sắp xếp cho khay Unscheduled của Planner; (8) Khắc phục triệt để lỗi tự bung panel trống khi zoom/resize trình duyệt.
+   - Xác minh toàn diện bởi 2 Reviewers (`APPROVE`), 2 Challengers (Playwright visual + screenshots), 1 Auditor (`CLEAN`).
+   - Đánh giá Top bar (Mục 9): bảo lưu trạng thái "đang cân nhắc".
 
 **Đã xong đợt 1 (2026-11-07, commit `9a5bf62`, người dùng đã thử tay đạt):** nền tảng Planner + Schedule kiểu Super Productivity (`docs/notes/thiet-ke-planner-schedule.md` mục 1–8).
 - Xong: backend (migration `2026_11_07_000000_add_planning_columns`, `planned_on`/`estimate_minutes`/`hidden_at`, chặn khối sau hạn, `isPoint`, `PATCH /calendar-events/{event}`, test `Planner/PlanningTest`), frontend (board Planner, chuyển Planner/Day/Week, + Add, kéo thả, bấm ô lưới tạo việc, Hide/Show hidden, ngăn Lịch), badge "After due"; chương 2 (BR43, BR44, FR46 mới), chương 3, `dac-ta-use-case`, `thong-tin-co-so-du-lieu`, `erd.dbml`, `kien-truc-code`. DB dev đã `migrate`. Đã thử trình duyệt: + Add, đổi ngày, 422 sau hạn, Hide, tạo nhanh trên lưới (2 việc thử đã xóa vào Trash: "Thu Planner them viec", "Thu tao nhanh tren luoi").

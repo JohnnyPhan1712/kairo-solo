@@ -9,6 +9,10 @@
             'events' => MockData::events(),
         ];
     }
+    $calendars = $calendars ?? [];
+    $chip = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line-strong text-[13px] text-fg-2 hover:bg-hover';
+    $pop = 'panel-slide absolute top-full right-0 z-40 mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
+    $sorts = ['due' => 'Due date', 'alpha' => 'Alphabetical', 'project' => 'Project'];
 @endphp
 {{-- Planner board (2026-11-08, docs/notes/thiet-ke-planner-schedule.md): "From previous days" and seven day columns
      from today, built by buildDays (resources/js/planner-days.js) in Alpine.data('plannerBoard') of tasks.js. Part 1:
@@ -44,14 +48,14 @@
 
                 <template x-for="d in view.days" :key="d.key">
                     <section class="w-[300px] shrink-0 flex flex-col min-h-0 rounded-lg border bg-panel transition-opacity"
-                             :class="[over === d.key ? (offDay(d.key) ? 'border-danger' : 'border-accent') : 'border-line', offDay(d.key) && 'opacity-50']"
+                             :class="[over === d.key ? (offDay(d.key) ? 'border-danger' : 'border-accent') : 'border-line']"
                              :aria-label="d.label"
                              @dragover.prevent="over = d.key" @drop.prevent="drop($event, d.key)">
                         <header class="px-3 pt-3 pb-2 border-b border-line">
                             <h2 class="flex items-center gap-1.5 text-[14px] font-semibold">
                                 <x-icon name="sun" :size="15" class="text-warn" x-show="d.today" /><span x-text="d.label"></span><span x-show="d.today" class="font-normal text-fg-3">Today</span>
                             </h2>
-                            <p class="mt-1 text-[12px] text-fg-3 num">Planned: <span class="text-fg-2" x-text="fmt(d.planned) || '0m'"></span> / Available: <span class="text-fg-2" x-text="d.off ? 'day off' : fmt(d.available) || '0m'"></span></p>
+                            <p class="mt-1 text-[12px] text-fg-3 num">Planned: <span class="text-fg-2" x-text="fmt(d.planned) || '0m'"></span> / Available: <span class="text-fg-2" x-text="fmt(d.available) || '0m'"></span></p>
                             <div class="mt-1.5 h-1.5 rounded-full bg-raised overflow-hidden" role="presentation">
                                 <div class="h-full rounded-full transition-[width] duration-200" :class="d.planned > d.available ? 'bg-danger' : 'bg-ok'"
                                      :style="`width:${d.available ? Math.min(100, Math.round(d.planned / d.available * 100)) : d.planned ? 100 : 0}%`"></div>
@@ -108,18 +112,56 @@
     </section>
 
     {{-- Unscheduled tray: open tasks of mine with no day plan or block ahead --}}
-    <aside id="pl-tray" x-show="tray" x-cloak class="w-72 shrink-0 border-l border-line flex flex-col min-h-0" aria-label="Unscheduled tasks">
-        <div class="flex h-11 shrink-0 items-center gap-2 border-b border-line px-4">
-            <h2 class="text-[14px] font-semibold">Unscheduled</h2>
-            <span class="badge num" x-text="unscheduled.length"></span>
-            <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="tray = false" aria-label="Close Unscheduled"><x-icon name="x" :size="15" /></button>
-        </div>
-        <div class="px-3 pt-2.5 pb-1 flex flex-col gap-2">
-            <select x-model="uProject" class="input h-8 text-[12px]" aria-label="Filter by project">
-                <option value="*">All projects</option>
-                <option value="">My tasks</option>
-                <template x-for="p in $store.tasks.projects" :key="p.code"><option :value="p.code" x-text="p.name"></option></template>
-            </select>
+    <aside id="pl-tray" x-show="tray" x-cloak class="w-80 shrink-0 border-l border-line flex flex-col min-h-0" aria-label="Unscheduled tasks">
+        <div class="px-4 pt-3 pb-2.5 border-b border-line flex flex-col gap-2">
+            <div class="flex items-center gap-2">
+                <h2 class="text-[14px] font-semibold">Unscheduled</h2>
+                <span class="badge num" x-text="unscheduled.length"></span>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="tray = false" aria-label="Close Unscheduled"><x-icon name="x" :size="15" /></button>
+            </div>
+            <div class="-ml-2.5 flex items-center gap-1">
+                <x-popover align="right" panel-class="w-80 p-4">
+                    <x-slot:trigger>
+                        <button type="button" class="qa-btn" :data-set="filters ? '' : null" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog">
+                            <x-icon name="filter" :size="15" />Filter<span x-show="filters" x-cloak class="badge badge-accent" x-text="filters"></span>
+                        </button>
+                    </x-slot:trigger>
+                    <div role="dialog" aria-label="Filters">
+                        <div class="flex items-center">
+                            <h2 class="text-[15px] font-semibold">Filters</h2>
+                            <button type="button" class="btn btn-quiet btn-sm ml-auto" :disabled="!filters" @click="filter = { projects: [], calendars: [] }">Clear</button>
+                        </div>
+                        <p class="mt-3 mb-2 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="folder-kanban" :size="14" /><span class="font-semibold">Project</span>is any of</p>
+                        <div class="flex flex-wrap gap-2">
+                            <template x-for="o in [...$store.tasks.projects.map((p) => ({ id: p.code, name: p.name, color: p.route })), { id: '', name: 'My tasks' }]" :key="o.id || '_'">
+                                <button type="button" class="{{ $chip }}" :aria-pressed="filter.projects.includes(o.id)" :class="filter.projects.includes(o.id) && 'bg-accent-soft !border-accent !text-fg'" @click="flip('projects', o.id)">
+                                    <span x-show="o.color" class="dot-route" :data-route="o.color"></span><span x-text="o.name"></span>
+                                </button>
+                            </template>
+                        </div>
+                        <p class="mt-4 mb-2 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="calendar" :size="14" /><span class="font-semibold">Calendar</span>is any of</p>
+                        <div class="flex flex-wrap gap-2">
+                            @foreach ($calendars as $c)
+                                <button type="button" class="{{ $chip }}" :aria-pressed="filter.calendars.includes('{{ $c['code'] }}')" :class="filter.calendars.includes('{{ $c['code'] }}') && 'bg-accent-soft !border-accent !text-fg'" @click="flip('calendars', '{{ $c['code'] }}')">
+                                    <span class="dot-route" data-route="{{ $c['route'] }}"></span>{{ $c['name'] }}
+                                </button>
+                            @endforeach
+                        </div>
+                        <p class="mt-3 text-[12px] text-fg-3">Tasks made from an event of that .ics calendar.</p>
+                    </div>
+                </x-popover>
+                <div class="relative" @click.outside="menu === 'sort' && (menu = null)" @keydown.escape.stop="menu = null">
+                    <button type="button" class="qa-btn" :data-set="sort !== 'due' ? '' : null" @click="menu = menu === 'sort' ? null : 'sort'" :aria-expanded="menu === 'sort'" aria-haspopup="listbox">
+                        <x-icon name="arrow-up-down" :size="15" />Sort<span x-show="sort !== 'due'" x-cloak class="font-normal text-fg-3">: <span x-text="{{ json_encode($sorts) }}[sort]"></span></span>
+                    </button>
+                    <ul x-cloak x-show="menu === 'sort'" role="listbox" aria-label="Sort by" class="{{ $pop }} min-w-52 p-1">
+                        @foreach ($sorts as $k => $label)
+                            <li><button type="button" role="option" :aria-selected="sort === '{{ $k }}'" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" :class="sort === '{{ $k }}' && 'font-semibold'" @click="sort = '{{ $k }}'; menu = null">{{ $label }}<span class="ml-auto text-accent" x-show="sort === '{{ $k }}'"><x-icon name="check" :size="14" /></span></button></li>
+                        @endforeach
+                        <li class="mt-1 border-t border-line px-2 pt-2 pb-1.5 text-[12px] text-fg-3">Missed tasks stay on top.</li>
+                    </ul>
+                </div>
+            </div>
             <p class="px-1 text-[12px] text-fg-3">Drag a task onto a day column to plan it.</p>
         </div>
         <ul class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-3">

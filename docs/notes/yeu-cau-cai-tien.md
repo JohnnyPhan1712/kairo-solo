@@ -1,6 +1,6 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-08 (bổ sung đợt cải tiến giao diện Schedule, Planner, Panel Lịch học theo Super Productivity và 2 nút mở rộng trên Top bar)
+Cập nhật: 2026-11-08 (hoàn thành 8 mục cải tiến giao diện Schedule, Planner và Profile theo Super Productivity — working tree chờ nghiệm thu)
 
 ## Cách dùng
 - Chỉ duy trì 3 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, và **Đã làm**.
@@ -10,27 +10,9 @@ Cập nhật: 2026-11-08 (bổ sung đợt cải tiến giao diện Schedule, Pl
 - **Cơ chế dọn dẹp "Đã làm":** Định kỳ làm gọn (khoảng 1 tuần một lần), chỉ lưu giữ các mục hoàn thành trong vòng 1 tuần gần nhất. Các mục cũ hơn hoặc không còn giá trị theo dõi sẽ được lược bỏ để tài liệu luôn ngắn gọn (lịch sử chi tiết đã có git lưu trữ). Không duy trì mục "Để sau" hay "Không làm" (không làm thì không ghi).
 
 ## Mới gom (chưa phân loại)
-- **Đợt cải tiến giao diện Schedule, Planner và Panel Lịch (học theo Super Productivity — người dùng, 2026-11-08)**:
-  1. **Panel Lịch (Calendars Drawer)**:
-     - Tiêu đề ngày căn giữa (`text-align: center`), chữ màu sáng nổi bật, có đường gạch phân cách giữa các ngày; hiển thị định dạng số ngắn `D/M/YY` (ví dụ `9/11/26`).
-     - Bố cục dòng sự kiện đổi thành: `[HH:mm] – [Tên sự kiện]` theo chuẩn 24h (ví dụ `00:00 – Nộp minh chứng...`), giữ nguyên các nút thao tác bên phải (`Task`, `+`, icon ẩn/hiện).
-  2. **Khắc phục lỗi dãn chiều cao thẻ `Working hours` (Profile)**:
-     - Gom các thẻ `<input type="hidden">` của từng ngày làm việc vào chung 1 wrapper duy nhất để tránh bị thuộc tính `gap-4` của flexbox sinh ra khoảng trắng thừa làm dài khung khi chọn nhiều ngày.
-  3. **Đồng nhất cột ngày trên lưới Schedule (bỏ phân biệt `day off`)**:
-     - Bỏ kiểu bôi tối màu nền riêng và nhãn `day off` ở cột Thứ 7 / Chủ nhật. Mọi cột ngày trong tuần hiển thị phẳng, thoáng và đồng nhất như SP.
-  4. **Giảm mật độ đường kẻ ngang trên lưới Schedule**:
-     - Loại bỏ các đường kẻ ngang chia 15m/30m đứt nét; chỉ giữ các đường kẻ phân cách theo mốc 1 giờ để lưới thoáng và sạch sẽ như SP.
-  5. **Đổi kiểu khối bận (Busy block)**:
-     - Bỏ hoa văn sọc gạch chéo (`repeating-linear-gradient`); hiển thị khối bận dạng màu mờ (translucent/dimmed) với đường viền màu bên trái như SP.
-  6. **Cải tiến giao diện Schedule Tháng (Month View)**:
-     - Học theo giao diện Month của SP: các ô ngày đều đặn, sự kiện/task hiển thị dạng thanh (bar/pill) nhỏ gọn gồm icon, thời lượng/giờ, tên ngắn gọn và dải màu viền trái, sắp xếp ngay ngắn.
-  7. **Bổ sung nút Lọc (Filter) và Sắp xếp (Sort) cho panel Unscheduled của Planner**:
-     - Bổ sung popover lọc theo Dự án/Lịch và popover sắp xếp (Due date, Alphabetical, Project) vào panel Unscheduled của Planner tương tự như bên Schedule.
-  8. **Khắc phục lỗi tự bật panel trống khi phóng to/thu nhỏ (Zoom/Resize) màn hình**:
-     - Kiểm tra và xử lý triệt để điều kiện đóng mở của `panel` / `drawer` khi kích hoạt sự kiện resize/zoom.
-  9. **Ý tưởng mở rộng trên Top bar (cạnh nút Lịch) — học theo SP (đang cân nhắc)**:
-     - Nút Schedule (icon đồng hồ): mở ngăn trượt xem nhanh timeline ngày hôm nay (Schedule day panel) từ bất kỳ trang nào.
-     - Nút Notes: mở ngăn trượt xem nhanh danh sách tài liệu cá nhân/dự án do mình tạo.
+- **Ý tưởng mở rộng trên Top bar (cạnh nút Lịch) — học theo SP (đang cân nhắc)**:
+  - Nút Schedule (icon đồng hồ): mở ngăn trượt xem nhanh timeline ngày hôm nay (Schedule day panel) từ bất kỳ trang nào.
+  - Nút Notes: mở ngăn trượt xem nhanh danh sách tài liệu cá nhân/dự án do mình tạo.
   - *Mã nguồn tham khảo SP:* `src/app/features/schedule/` (schedule-week, schedule-month, schedule-event, schedule-day-panel), `src/app/features/planner/` (planner.component, planner-day), và tài liệu `docs/archived/super_productivity/ghi_chu_doc_ma_nguon.md`.
 - **Hiển thị đồng thời cả `My tasks` và `Project` trong mục `Projects` của `Detail Panel` khi việc dự án giao cho mình (kiểu Asana — người dùng, 2026-11-08)**:
   - Khi một việc thuộc dự án (`project_id != null`) và được giao cho mình (đã vào `My tasks`), trong vùng `Projects` của `Detail Panel` hiển thị thành **2 khối thu/mở (`collapsible`) nằm cùng một chỗ** thay vì tách phần `Only you can see these` xuống dưới:
@@ -66,13 +48,19 @@ Cập nhật: 2026-11-08 (bổ sung đợt cải tiến giao diện Schedule, Pl
   - 21.8 Cắt hậu tố "is due" của Moodle: giữ tiêu đề nguyên bản của nguồn lịch (BR25). Nguồn: `cai-tien-giao-dien-giai-doan-4.md` mục 21.8 (người dùng chốt 2026-10-31).
 
 ## Đã chốt, chờ làm
-| Yêu cầu | Nhóm | Thiết kế, kế hoạch | Ngày chốt |
-|---------|------|--------------------|-----------|
-| *(Trống — đã hoàn thành toàn bộ đợt 2026-11-08)* | — | — | — |
+*(Trống — đã hoàn thành toàn bộ 8 mục Nhóm A đợt 2026-11-08)*
 
 ## Đã làm (lưu trong vòng 1 tuần gần nhất)
 | Đợt / Mục | Nội dung | Commit | Ngày |
 |-----------|----------|--------|------|
+| Mục 1 | Panel Lịch (Calendars Drawer): tiêu đề ngày căn giữa (`text-align: center`), định dạng `D/M/YY`, vạch phân cách ngày; dòng sự kiện chuẩn `[HH:mm] – [Tên sự kiện]` 24h, giữ nút bên phải (`Task`, `+`, ẩn/hiện) | working tree (chờ nghiệm thu) | 11-08 |
+| Mục 2 | Profile: gom toàn bộ `<input type="hidden">` của Working hours vào 1 wrapper duy nhất tránh `gap-4` làm dài khung | working tree (chờ nghiệm thu) | 11-08 |
+| Mục 3 | Schedule: đồng nhất cột ngày, bỏ bôi tối nền và nhãn `day off` ở cột T7/CN, hiển thị phẳng thoáng | working tree (chờ nghiệm thu) | 11-08 |
+| Mục 4 | Schedule: giảm mật độ đường kẻ ngang, bỏ nét đứt 15m/30m, chỉ giữ đường kẻ phân cách mốc 1 giờ | working tree (chờ nghiệm thu) | 11-08 |
+| Mục 5 | Schedule: đổi khối bận sang nền mờ (translucent/dimmed) với đường viền màu bên trái, bỏ sọc gạch chéo | working tree (chờ nghiệm thu) | 11-08 |
+| Mục 6 | Schedule Month view: ô ngày đều đặn, sự kiện/task hiển thị dạng thanh pill gọn gồm icon, giờ/thời lượng, tên ngắn gọn và viền màu trái, xếp ngay ngắn | working tree (chờ nghiệm thu) | 11-08 |
+| Mục 7 | Planner Unscheduled: bổ sung popover Lọc theo Dự án/Lịch và popover Sắp xếp (Due date, Alphabetical, Project) | working tree (chờ nghiệm thu) | 11-08 |
+| Mục 8 | Khắc phục lỗi tự bật panel trống khi resize/zoom cửa sổ trình duyệt | working tree (chờ nghiệm thu) | 11-08 |
 | 1, 4, 8 | Panel chi tiết kiểu Asana: Delete trong menu `...`, kéo giãn 440px–50vw, toàn màn hình hai cột, Projects một dòng, bảng field 40/60, ô bình luận dính đáy | 1c6d2e0, e7984f6 | 11-03, 11-04 |
 | 2 | Bộ chọn ngày kiểu Asana (+ Start date, gõ DD/MM/YY, giờ hạn mỗi 30 phút, Clear) | 5e4c81e | 11-03 |
 | 3, 6, 7 | Cột kéo đổi thứ tự/độ rộng, menu cột, sort 3 lần bấm, Sorts nhiều cấp, nhóm 2 tầng | 410b3ed | 11-03 |
@@ -86,7 +74,7 @@ Cập nhật: 2026-11-08 (bổ sung đợt cải tiến giao diện Schedule, Pl
 | Phần A–H | Mẫu dự án và mẫu thuộc tính do người dùng tự lưu | 1a93cde | 11-05 |
 | Lỗi 11-07 | Schedule: xóa khối giờ có Undo (US34); Starred nhớ thu gập (US14); đồng hồ trang chạy mỗi phút nên ô trống và "missed" theo giờ thật; tạo khối chỉ cho việc mình phụ trách (BR17) | 922e351 | 11-07 |
 | Planner 11-07 | Planner + Schedule kiểu Super Productivity: cột ngày (chưa có giờ, có giờ, hạn), From previous days, Planned/Available, + Add, ước tính, ngày kế hoạch, chặn khối sau hạn, chỉ sự kiện kiểu hạn vào Inbox/Convert, Hide/Show hidden, hover tạo việc, Work end (`thiet-ke-planner-schedule.md`) | 9a5bf62 | 11-07 |
-| Đợt 11-08 (4 bước) | Tách riêng `/planner` & `/schedule` trên sidebar; bỏ cột `Waiting` cố định, thêm khay `Unscheduled (n)` và kéo từ `Due` kèm badge `Planned` + khóa cột `BR43`; thêm `Month view` cho Schedule (ẩn thẻ `due`, gắn huy hiệu lá cờ `⚑ n` trên tiêu đề ngày); đồng bộ `detail-panel` cho My tasks + dòng `Planned` + `#13 Duplicate task` + chế độ `split-screen` trên view Lịch; 4 mục sửa nhỏ backend (xuất `.ics` chỉ còn hạn, giữ `Missed` > 14 ngày cho việc `todo`, fallback `body-html` cho email, `throttle:10,1` cho sync `.ics`) | working tree | 11-08 |
-| Đợt 11-08 (bổ sung UX/UI SP & Asana) | (1) Sửa lỗi khối bận `.ics` mất khung (`PlannerService::color()`, fallback `--ink`), sự kiện `.ics` chưa Convert luôn hiện trên lưới giờ (rê chuột/bấm xem đủ thông tin như Inbox: Course, Location, Link, Organizer, Attendees, Description), khi Convert xong ẩn khỏi lưới và gom vào cờ `⚑`; (2) Bỏ hàng `Plan` (`all-day`) trên `Schedule`, tự xếp việc `Planned` chưa có giờ vào đầu `Work start`; (3) Huy hiệu cờ `⚑` tròn kiểu SP không lặp 3 lần + popover danh sách việc tới hạn; (4) Khóa điều hướng lùi quá khứ trên `Schedule` + `Month view` các ô đều nhau và cuộn dọc; (5) Vạch `Work start`/`Work end` 1 đường ngang xuyên suốt + thu gọn cài đặt giờ làm việc thành 1 khung chung; (6) Sửa tạo việc tại chỗ `+ click to create task` trên lưới giờ; (7) Thêm `Start time` dưới `Start date` và chọn giờ ở dòng `Planned` (`Detail Panel`); (8) Bảng `Projects` rút gọn còn `Project`, `Your role`, `Members` (vòng tròn avatar kiểu Asana) và đưa `Project progress` vào `Project Dashboard` | working tree | 11-08 |
+| Đợt 11-08 (4 bước) | Tách riêng `/planner` & `/schedule` trên sidebar; bỏ cột `Waiting` cố định, thêm khay `Unscheduled (n)` và kéo từ `Due` kèm badge `Planned` + khóa cột `BR43`; thêm `Month view` cho Schedule (ẩn thẻ `due`, gắn huy hiệu lá cờ `⚑ n` trên tiêu đề ngày); đồng bộ `detail-panel` cho My tasks + dòng `Planned` + `#13 Duplicate task` + chế độ `split-screen` trên view Lịch; 4 mục sửa nhỏ backend (xuất `.ics` chỉ còn hạn, giữ `Missed` > 14 ngày cho việc `todo`, fallback `body-html` cho email, `throttle:10,1` cho sync `.ics`) | 3087916 | 11-08 |
+| Đợt 11-08 (bổ sung UX/UI SP & Asana) | (1) Sửa lỗi khối bận `.ics` mất khung (`PlannerService::color()`, fallback `--ink`), sự kiện `.ics` chưa Convert luôn hiện trên lưới giờ (rê chuột/bấm xem đủ thông tin như Inbox: Course, Location, Link, Organizer, Attendees, Description), khi Convert xong ẩn khỏi lưới và gom vào cờ `⚑`; (2) Bỏ hàng `Plan` (`all-day`) trên `Schedule`, tự xếp việc `Planned` chưa có giờ vào đầu `Work start`; (3) Huy hiệu cờ `⚑` tròn kiểu SP không lặp 3 lần + popover danh sách việc tới hạn; (4) Khóa điều hướng lùi quá khứ trên `Schedule` + `Month view` các ô đều nhau và cuộn dọc; (5) Vạch `Work start`/`Work end` 1 đường ngang xuyên suốt + thu gọn cài đặt giờ làm việc thành 1 khung chung; (6) Sửa tạo việc tại chỗ `+ click to create task` trên lưới giờ; (7) Thêm `Start time` dưới `Start date` và chọn giờ ở dòng `Planned` (`Detail Panel`); (8) Bảng `Projects` rút gọn còn `Project`, `Your role`, `Members` (vòng tròn avatar kiểu Asana) và đưa `Project progress` vào `Project Dashboard` | 3087916 | 11-08 |
 
 Đặc tả chi tiết cũ đã xóa (2026-11-07); tra lại: `git show a751879:docs/archived/cai-tien-giao-dien-giai-doan-4.md`.
