@@ -128,10 +128,11 @@
         </div>
 
         {{-- Group --}}
-        <div x-show="type !== 'calendar'" class="relative" @click.outside="menu === 'group' && (menu = null)" @keydown.escape.stop="menu = null">
-            <button type="button" class="qa-btn" :data-set="groupSet ? '' : null" @click="toggleMenu('group')" :aria-expanded="menu === 'group'" aria-haspopup="dialog"><x-icon name="layers" :size="15" />Group<span x-show="groupSet" x-cloak class="font-normal text-fg-3">: <span x-text="groupOptions[groupKey] + (subKey ? ', ' + subgroupOptions[subKey] : '')"></span></span></button>
-            <div x-cloak x-show="menu === 'group'" role="dialog" aria-label="Groups" class="{{ $pop }} w-[30rem] p-4">
-                <div class="mb-3 flex items-center"><h2 class="text-[15px] font-semibold">Groups</h2><button type="button" class="btn btn-quiet btn-sm ml-auto" :disabled="!groupSet" @click="cfg.group = groupList[0][0]; cfg.subgroup = ''">Clear</button></div>
+        <div x-show="type !== 'calendar'" class="relative flex items-center" @click.outside="menu === 'group' && (menu = null)" @keydown.escape.stop="menu = null">
+            <button type="button" class="qa-btn" :class="groupCount && 'rounded-r-none pr-1.5'" :data-set="groupCount ? '' : null" @click="toggleMenu('group')" :aria-expanded="menu === 'group'" aria-haspopup="dialog"><x-icon name="layers" :size="15" /><span x-text="groupCount ? 'Groups: ' + groupCount : 'Group'"></span></button>
+            <button type="button" x-show="groupCount" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="clearGroup(false); menu = null" aria-label="Clear groups" title="Clear groups"><x-icon name="x" :size="13" /></button>
+            <div x-cloak x-show="menu === 'group'" role="dialog" aria-label="Groups" class="{{ $pop }}" :class="groupKey === 'none' ? 'w-52 p-1' : 'w-[30rem] p-4'">
+                <div x-show="groupKey !== 'none'" class="mb-3 flex items-center"><h2 class="text-[15px] font-semibold">Groups</h2><button type="button" class="btn btn-quiet btn-sm ml-auto" :disabled="groupCleared" @click="clearGroup(false); menu = null">Clear</button></div>
                 @include('mockup._view-parts', ['part' => 'groups', 'where' => 'tb'] + $parts)
             </div>
         </div>
@@ -315,6 +316,7 @@
                                         <template x-if="c.field && !(t.milestone && c.field.system === 'points')"><x-field-value field="c.field" task="t" /></template>
                                     </div>
                                 </template>
+                                <span class="h-full border-l border-line" aria-hidden="true"></span>
                             </div>
 
                             {{-- Subtasks (plan 2.3): indented rows under the task, then "Add subtask". They follow the parent and have no section. --}}
@@ -358,6 +360,7 @@
                                                     </template>
                                                 </div>
                                             </template>
+                                            <span class="h-full border-l border-line" aria-hidden="true"></span>
                                         </div>
                                     </template>
                                     <form class="flex h-9 items-center border-b border-line pl-[73px]" @submit.prevent="$store.tasks.addSubtask(t, $el.elements.sub.value); $el.elements.sub.value = ''">
@@ -370,8 +373,7 @@
                     </div>
                     </template>
 
-                    <template x-if="groupField">
-                        <div>
+                    <div>
                             <button type="button" x-show="adding !== g.key" class="flex h-9 w-full items-center border-b border-line pl-14 text-left text-fg-3 hover:text-fg-2" @click="startAdd(g.key)">Add task</button>
                             <div x-show="adding === g.key" x-cloak class="flex h-9 items-center border-b border-line pl-14">
                                 <input data-add-input x-model="draft" @keydown.enter.prevent="addTask()" @keydown.escape.stop="adding = null; draft = ''" @blur="addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
@@ -379,8 +381,7 @@
                             <div x-show="bySection && newSection && newSection.after === g.key" x-cloak class="pt-3">
                                 <input data-section-input x-model="draft" @keydown.enter.prevent="addSection()" @keydown.escape.stop="newSection = null; draft = ''" @blur="addSection()" placeholder="Section name, press Enter" aria-label="New section name" class="input ml-6 w-72">
                             </div>
-                        </div>
-                    </template>
+                    </div>
                 </div>
             </section>
         </template>
@@ -609,7 +610,7 @@
                                 <template x-if="c.field"><x-field-value field="c.field" task="x.a" /></template>
                             </div>
                         </template>
-                        <span role="cell" class="flex justify-center opacity-0 group-hover/row:opacity-100 focus-within:opacity-100">@include('mockup._doc-actions')</span>
+                        <span role="cell" class="flex h-full items-center justify-center border-l border-line"><span class="flex opacity-0 group-hover/row:opacity-100 focus-within:opacity-100">@include('mockup._doc-actions')</span></span>
                     </div>
                 </template>
             </div>

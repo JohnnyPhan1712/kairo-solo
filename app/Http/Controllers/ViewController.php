@@ -14,10 +14,11 @@ use Illuminate\Validation\ValidationException;
 class ViewController extends Controller
 {
     /**
-     * Khóa được lưu trong config của tab (khóa khác bị bỏ): lọc, sort nhiều cấp, nhóm 2 tầng, cột, việc con, zoom, bố cục
+     * Khóa được lưu trong config của tab (khóa khác bị bỏ): lọc, sort nhiều cấp, nhóm 2 tầng (kèm ẩn nhóm rỗng: hideEmpty,
+     * subHideEmpty), cột, việc con, zoom, bố cục
      * Documents, Page ghim; board theo mục 9.4, timeline (cột bảng trái, tô màu), calendar (tô màu, thu hẹp cuối tuần).
      */
-    private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'columns', 'nameW', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar'];
+    private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'hideEmpty', 'subHideEmpty', 'columns', 'nameW', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar'];
 
     /** Độ rộng cột kiểu Asana (px), khớp COL_MIN/COL_MAX, NAME_MIN/NAME_MAX của `tasks.js`. */
     private const WIDTHS = ['col' => [80, 600], 'name' => [240, 800]];
@@ -55,6 +56,8 @@ class ViewController extends Controller
             'tabs.*.config.subtasks' => ['nullable', 'in:collapsed,expanded'],
             'tabs.*.config.groupDir' => ['nullable', 'in:custom,asc,desc'],
             'tabs.*.config.subgroupDir' => ['nullable', 'in:custom,asc,desc'],
+            'tabs.*.config.hideEmpty' => ['boolean'],
+            'tabs.*.config.subHideEmpty' => ['boolean'],
             'tabs.*.config.columns' => ['nullable', 'array', 'max:300'],
             'tabs.*.config.columns.*.key' => ['required', 'string', 'max:40'],
             'tabs.*.config.columns.*.show' => ['boolean'],

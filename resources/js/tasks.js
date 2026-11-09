@@ -1594,6 +1594,15 @@ export default function register(Alpine) {
                 this.menu = null;
                 this.subFlip = [];
             },
+            // Save as a new tab: this tab goes back to its last save, the changes live on in a copy.
+            saveAsNewTab() {
+                const v = newView(this.active.type);
+                v.config = clone(this.cfg);
+                this.drafts[this.activeId] = clone(this.active.config);
+                this.views.push(v);
+                this.openView(v.id);
+                this.startTabRename(v);
+            },
 
             // ---- what is shown
             // The views of tasks. Files and Pages show other things but share the toolbar's Filter, Sort, Group and Options
@@ -1825,8 +1834,14 @@ export default function register(Alpine) {
             get groupKey() {
                 return this.groupOptions[this.cfg.group] ? this.cfg.group : this.groupList[0][0];
             },
-            get groupSet() {
-                return this.groupKey !== this.groupList[0][0] || !!this.subKey;
+            // The toolbar badge: how many levels differ from the plain view (Sections by default, or no group at all).
+            get groupCount() {
+                if (this.groupKey === 'none' || (this.groupKey === this.groupList[0][0] && !this.subKey)) return 0;
+                return this.subKey ? 2 : 1;
+            },
+            // Nothing left to clear: the state clearGroup(false) leads to.
+            get groupCleared() {
+                return this.groupKey === ('none' in this.groupOptions ? 'none' : this.groupList[0][0]) && !this.subKey;
             },
             get bySection() {
                 return this.groupKey === 'section';
@@ -1877,13 +1892,14 @@ export default function register(Alpine) {
                 if (!f) g = g.filter((x) => x.tasks.length);
                 return dir === 'asc' || dir === 'desc' ? [...g].sort((a, b) => a.label.localeCompare(b.label) * (dir === 'desc' ? -1 : 1)) : g;
             },
-            // With a subgroup a group also has `subs` (only the ones with tasks); its tasks are theirs, in that order.
+            // With a subgroup a group also has `subs`; its tasks are theirs, in that order. Only a field keeps empty groups:
+            // the other kinds never have any, and None is always its one group. Hide empty groups: cfg.hideEmpty, cfg.subHideEmpty.
             get groups() {
                 const all = this.sorted(this.tasks.filter((t) => this.match(t)));
-                const groups = this.bucketsOf(this.groupKey, all, this.cfg.groupDir);
+                const groups = this.bucketsOf(this.groupKey, all, this.cfg.groupDir).filter((g) => !this.groupField || !this.cfg.hideEmpty || g.tasks.length || this.newSection?.after === g.key); // the row "Add section" types in stays
                 if (!this.subKey) return groups;
                 return groups.map((g) => {
-                    const subs = this.bucketsOf(this.subKey, g.tasks, this.cfg.subgroupDir).filter((x) => x.tasks.length);
+                    const subs = this.bucketsOf(this.subKey, g.tasks, this.cfg.subgroupDir).filter((x) => !this.subField || !this.cfg.subHideEmpty || x.tasks.length);
                     return { ...g, subs, tasks: subs.flatMap((x) => x.tasks) };
                 });
             },
@@ -1891,12 +1907,12 @@ export default function register(Alpine) {
             // across every column. cellOf: the tasks of one column in one lane, in view order.
             get boardLanes() {
                 if (this.type !== 'board' || !this.subKey) return [];
-                return this.bucketsOf(this.subKey, this.groups.flatMap((g) => g.tasks), this.cfg.subgroupDir);
+                return this.bucketsOf(this.subKey, this.groups.flatMap((g) => g.tasks), this.cfg.subgroupDir).filter((x) => !this.cfg.subHideEmpty || x.tasks.length);
             },
             cellOf(g, lane) {
                 return { key: lane.key, tasks: (g.subs || []).find((x) => x.key === lane.key)?.tasks || [] };
             },
-            // Groups popover: the ✕ of a row (the group falls back to None, or the default where there is no None).
+            // The ✕ of the toolbar badge, the Clear button and the ✕ of the group row all come here (back to None, or to the default where there is no None).
             clearGroup(sub) {
                 if (sub) return (this.cfg.subgroup = '');
                 this.cfg.group = 'none' in this.groupOptions ? 'none' : this.groupList[0][0];
@@ -2241,10 +2257,13 @@ export default function register(Alpine) {
             // ---- inline editors (one open at a time)
             // List and Board each have their own inputs; focus the one that is on screen.
             focusIn(selector, select = false) {
-                this.$nextTick(() => {
+                // A row of a freshly grouped list can show its input a few frames later, so wait for it.
+                const go = (frames) => {
                     const el = [...root.querySelectorAll(selector)].find((e) => e.offsetParent);
                     if (el) select ? el.select() : el.focus();
-                });
+                    else if (frames) requestAnimationFrame(() => go(frames - 1));
+                };
+                this.$nextTick(() => go(30));
             },
             stopEditing() {
                 this.adding = this.newSection = this.renaming = this.editing = this.tabRename = null;
@@ -2257,7 +2276,7 @@ export default function register(Alpine) {
                 if (this.type === 'calendar') {
                     this.navToday();
                     this.startAdd('d:' + this.calAt);
-                } else this.startAdd(this.groupField ? this.groups[0].key : '_top');
+                } else this.startAdd(this.groupField && this.groups[0] ? this.groups[0].key : '_top');
                 this.addMs = milestone;
             },
             startAdd(key) {
@@ -2535,7 +2554,6 @@ export default function register(Alpine) {
                             }
                         }
                     }
-                    if (!this.groupField) continue;
                     rows.push({ key: 'a' + g.key, kind: 'add', g, y });
                     y += 36;
                 }

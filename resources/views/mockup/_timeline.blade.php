@@ -11,10 +11,12 @@
             <div data-tl-left class="sticky left-0 z-10 flex shrink-0 items-end border-r border-line bg-bg pb-1.5 text-[12px] text-fg-3" :style="'width:' + tlLeft + 'px'">
                 <span class="min-w-0 flex-1 pl-6">Name</span>
                 {{-- The columns Options > Show/hide columns keeps (cfg.timeline), in its order --}}
-                <span x-show="!tlNarrow" class="flex shrink-0">
+                <span x-show="!tlNarrow" class="flex shrink-0 self-stretch -mb-1.5">
                     <template x-for="c in tlShown" :key="c.key">
-                        <span class="truncate" :class="c.key === 'assignee' ? 'grid place-items-center' : 'px-2'" :style="'width:' + c.w + 'px'" :title="c.label">
-                            <span x-show="c.key !== 'assignee'" x-text="c.label"></span><span x-show="c.key === 'assignee'"><x-icon name="user" :size="14" /><span class="sr-only">Assignee</span></span>
+                        <span class="flex items-end border-l border-line pb-1.5" :class="c.key === 'assignee' ? 'justify-center' : 'px-2'" :style="'width:' + c.w + 'px'" :title="c.label">
+                            <span class="truncate">
+                                <span x-show="c.key !== 'assignee'" x-text="c.label"></span><span x-show="c.key === 'assignee'"><x-icon name="user" :size="14" /><span class="sr-only">Assignee</span></span>
+                            </span>
                         </span>
                     </template>
                 </span>
@@ -112,7 +114,7 @@
                                 <template x-if="!tlNarrow">
                                     <div class="flex h-full shrink-0 items-center">
                                         <template x-for="c in tlShown" :key="c.key">
-                                            <div class="flex h-full min-w-0 items-center" :style="'width:' + c.w + 'px'">
+                                            <div class="flex h-full min-w-0 items-center border-l border-line" :style="'width:' + c.w + 'px'">
                                                 <template x-if="c.key === 'assignee'"><span class="grid w-full place-items-center"><x-avatar-js expr="r.t.assignee" :size="22" x-show="r.t.assignee" /></span></template>
                                                 <template x-if="c.key === 'dates'"><button type="button" class="h-full w-full truncate px-2 text-left text-[12px] num hover:bg-hover" :class="$store.tasks.isOverdue(r.t) ? 'text-danger' : 'text-fg-2'" @click="panel = r.t.id" :aria-label="'Dates of ' + r.t.title + ': ' + ($store.tasks.fmtSpan(r.t) || 'none')" x-text="$store.tasks.fmtSpan(r.t)"></button></template>
                                                 <template x-if="c.key === 'duration'"><span class="truncate px-2 text-[12px] text-fg-2 num" x-text="duration(r.t)"></span></template>
@@ -143,7 +145,7 @@
                         </template>
                     </div>
 
-                    <div class="pointer-events-none relative shrink-0" :style="'width:' + tlWidth + 'px'">
+                    <div class="pointer-events-none relative shrink-0" :class="r.kind !== 'group' && 'border-b border-line'" :style="'width:' + tlWidth + 'px'">
                         <div x-show="r.t && panel === r.t.id" class="absolute inset-0 bg-accent-soft/50"></div>
                         {{-- A subtask: a one-day bar on its due day (no start date, BR06) --}}
                         <template x-if="r.kind === 'sub' && r.s.due">

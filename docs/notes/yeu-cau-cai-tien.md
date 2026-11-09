@@ -1,6 +1,6 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-08 (hoàn thành 8 mục cải tiến giao diện Schedule, Planner và Profile theo Super Productivity — working tree chờ nghiệm thu)
+Cập nhật: 2026-11-10 (chốt 6 đợt UX/UI theo Asana, gồm Subtask như task, gỡ custom field khỏi Documents và Tags thật; chia việc cho `kairo-scout`, `kairo-worker`)
 
 ## Cách dùng
 - Chỉ duy trì 3 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, và **Đã làm**.
@@ -8,25 +8,14 @@ Cập nhật: 2026-11-08 (hoàn thành 8 mục cải tiến giao diện Schedule
 - Khi lên kế hoạch đợt, agent phân loại Lỗi / Nhóm 2 (chỉ giao diện, cấu hình view) / Nhóm 1 (route, service, CSDL); người dùng chốt thì chuyển sang "Đã chốt, chờ làm" và ghi `docs/decision.md`.
 - Làm xong chuyển sang "Đã làm" kèm commit.
 - **Cơ chế dọn dẹp "Đã làm":** Định kỳ làm gọn (khoảng 1 tuần một lần), chỉ lưu giữ các mục hoàn thành trong vòng 1 tuần gần nhất. Các mục cũ hơn hoặc không còn giá trị theo dõi sẽ được lược bỏ để tài liệu luôn ngắn gọn (lịch sử chi tiết đã có git lưu trữ). Không duy trì mục "Để sau" hay "Không làm" (không làm thì không ghi).
+- **Quy tắc khảo sát thực tế qua Claude in Chrome:** Khi người dùng yêu cầu chỉnh sửa hoặc cải tiến tính năng đối chiếu với ứng dụng tham khảo (Asana, Super Productivity, Linear...), Agent bắt buộc phải dùng Claude in Chrome (không dùng Playwright, người dùng chốt 2026-11-10) để tự mở, tương tác trực tiếp với ứng dụng mẫu (xem hành vi hover, click, animation, cấu trúc popover, luồng thao tác) để hiểu rõ trải nghiệm thực tế trước khi viết code, đảm bảo tính trực quan và chính xác 100%, không suy đoán chủ quan.
 
 ## Mới gom (chưa phân loại)
 - **Ý tưởng mở rộng trên Top bar (cạnh nút Lịch) — học theo SP (đang cân nhắc)**:
   - Nút Schedule (icon đồng hồ): mở ngăn trượt xem nhanh timeline ngày hôm nay (Schedule day panel) từ bất kỳ trang nào.
   - Nút Notes: mở ngăn trượt xem nhanh danh sách tài liệu cá nhân/dự án do mình tạo.
   - *Mã nguồn tham khảo SP:* `src/app/features/schedule/` (schedule-week, schedule-month, schedule-event, schedule-day-panel), `src/app/features/planner/` (planner.component, planner-day), và tài liệu `docs/archived/super_productivity/ghi_chu_doc_ma_nguon.md`.
-- **Hiển thị đồng thời cả `My tasks` và `Project` trong mục `Projects` của `Detail Panel` khi việc dự án giao cho mình (kiểu Asana — người dùng, 2026-11-08)**:
-  - Khi một việc thuộc dự án (`project_id != null`) và được giao cho mình (đã vào `My tasks`), trong vùng `Projects` của `Detail Panel` hiển thị thành **2 khối thu/mở (`collapsible`) nằm cùng một chỗ** thay vì tách phần `Only you can see these` xuống dưới:
-    1. Khối **`▾ My tasks`** kèm dropdown chọn Section cá nhân ngay bên cạnh (`Recently assigned ⌄`) và bảng 2 cột (40/60) chứa các custom fields cá nhân của mình bên dưới.
-    2. Khối **`▾ [Màu] Tên dự án`** kèm dropdown chọn Section dự án ngay bên cạnh (`To do ⌄`) và bảng 2 cột (40/60) chứa các custom fields của dự án bên dưới.
-  - Phân loại sơ bộ: **Nhóm 2** (chỉ chỉnh giao diện `components/detail-panel.blade.php`, dữ liệu field cá nhân và section `My tasks` đã có sẵn trên client).
-- **Quản lý 1 Subtask như 1 Task đầy đủ trong `Detail Panel` (kiểu Asana — người dùng, 2026-11-08)**:
-  - Bấm vào một subtask sẽ mở `Detail Panel` riêng của subtask đó (có đường dẫn breadcrumb `Tên việc cha /` phía trên tiêu đề subtask để bấm quay lại việc cha).
-  - Subtask được quản lý đầy đủ thuộc tính như một task: `Assignee`, `Due date` (kèm `Start date`/`Start time`), `Planned`, `Dependencies`, `Projects` (nếu giao cho mình thì hiện khối `My tasks`; phần dự án hiện dưới mục **`Inherited projects`** kế thừa dự án và bảng custom fields từ việc cha), `Description`, `Attachments`, và `Comments` / `History`.
-  - Phân loại sơ bộ: **Nhóm 1 + Nhóm 2** (bảng `tasks` trong CSDL đã dùng chung tự tham chiếu `parent_id` cho subtask nên đã có đủ cột `description`, `field_values`, `start_date`, `planned_on`...; cần mở rộng `TaskService`/`MyTasksService` trả đầy đủ dữ liệu subtask, cho phép mở `panel = subtask.id` trong `detail-panel.blade.php` và gỡ giới hạn chặn sửa chi tiết subtask).
 - Email-to-Task chưa dùng được: cần bản online có tên miền MX về Mailgun và webhook công khai (chờ giai đoạn 5, xem mục "Chạy thật cần" trong `docs/progress.md`).
-- Từ đối chiếu chương 2 với code (2026-11-07), agent đã phân loại sơ bộ, chờ người dùng chốt:
-  - **Nhóm 2**: Responsive mobile theo NFR09, mục 2.6.3 (đợt bắt buộc trước mốc chấm, xem `ke-hoach-tong-the.md` mục 3).
-  - **Nhóm 2 (nhỏ)**: thanh việc đang làm chưa có ở Inbox, Projects, Settings (FR27).
 - Nút **+ Create** kiểu Asana trên thanh trên (người dùng, 2026-11-07; ảnh mẫu Asana: menu Task, Project, Page, Message, Team, Portfolio, Goal, AI Teammate, Table, Invite). Agent phân loại **Nhóm 2**: chỉ giao diện, mọi route tạo đã có. Đề xuất menu:
   - **Task** → hộp thêm nhanh: tiêu đề, hạn, dự án (mặc định "Only me", vào My tasks), người phụ trách; `POST /tasks`. Có lựa chọn **Milestone** (`is_milestone`) như nút Add task tách đôi (FR03).
   - **Project** → hộp tạo dự án trống hoặc từ mẫu tự lưu (FR17), như nút New project ở trang Projects.
@@ -43,16 +32,59 @@ Cập nhật: 2026-11-08 (hoàn thành 8 mục cải tiến giao diện Schedule
 - Mở lại từ "Không làm" (người dùng, 2026-11-07), cần xét lại; lý do không làm trước đây ghi kèm:
   - **Đăng nhập Google**: trước đây bỏ vì không cần SSO cho đồ án, tránh cấu hình Google Cloud và đổi UC01, UC02, BR31 (`decision.md` 2026-11-01). Nếu làm: **người dùng** tạo OAuth Client ID (Web) trên Google Cloud Console, thêm redirect URI `http://localhost:8000/auth/google/callback` (và tên miền thật khi triển khai), dán `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` vào `.env`; **agent** cài `laravel/socialite`, route redirect/callback, gắn tài khoản theo email, nút "Continue with Google", test giả lập, sửa chương 2. Để sau, chờ người dùng làm phần Google Cloud.
   - 14 Start time + Repeats: trước đây không làm vì trái quyết định không làm việc lặp lại (Moodle `.ics` đã lặp sẵn); `tasks.start_date` là DATE nên không có giờ bắt đầu. Nguồn: `ra-soat-san-pham.md` (bảng "Đã cân nhắc nhưng không thêm"), `cai-tien-giao-dien-giai-doan-4.md` mục 14 (cả hai đã xóa, xem git `a751879`).
-  - 17 Save as a new tab: đã bỏ khỏi menu lưu view, chỉ còn Save view và Revert. Nguồn: `decision.md` 2026-10-27.
-  - 21.7 Đổi font vì số 0 gạch chéo: số 0 gạch chéo là đặc điểm chủ ý của Atkinson Hyperlegible Next. Nguồn: `cai-tien-giao-dien-giai-doan-4.md` mục 21.7 (người dùng chốt 2026-10-31).
-  - 21.8 Cắt hậu tố "is due" của Moodle: giữ tiêu đề nguyên bản của nguồn lịch (BR25). Nguồn: `cai-tien-giao-dien-giai-doan-4.md` mục 21.8 (người dùng chốt 2026-10-31).
+- **Knowledge kiểu Asana hoặc tích hợp Notion** (người dùng, 2026-11-10; Asana Knowledge gồm Pages, Tables, AI Meetings). Agent đề xuất:
+  - **Giữ Tài liệu/Page của Kairo làm phần Knowledge chính** (đã có, tự quản lý được).
+  - **Liên kết ngoài + xem trước Notion**: gắn link (Notion, Google Docs, GitHub...) vào việc hoặc dự án, hiện thẻ xem trước (tiêu đề, biểu tượng). Mức 1: chỉ dán link. Mức 2: OAuth "Kết nối Notion", chọn trang qua API, hiện người sửa cuối và thời điểm sửa (lưu token mã hóa, giới hạn khoảng 3 lượt gọi/giây, cần HTTPS: bản Azure đã có). Nhóm 1 (bảng liên kết, route, service).
+  - Hạn chế: Notion chặn hiển thị trong iframe, không sửa trực tiếp trong Kairo được; hiện đầy đủ nội dung phải tự render block JSON; giảng viên cần tài khoản Notion để chấm. Không làm đồng bộ hai chiều database Notion (mức 3), vì tốn công và dễ lỗi.
+  - **Tables** (bảng dữ liệu cấu trúc, liên kết bản ghi với việc) và **AI Meetings**: không code; đưa vào phần "Hướng phát triển" ở chương 6 của báo cáo. Bản nhỏ thay thế: thuộc tính "Liên kết Page", để việc trỏ tới Page làm hồ sơ tham khảo.
 
 ## Đã chốt, chờ làm
-*(Trống — đã hoàn thành toàn bộ 8 mục Nhóm A đợt 2026-11-08)*
+*Chốt 2026-11-10, đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1 xong, xem "Đã làm".*
+
+**Cách chia việc (áp dụng cho mọi đợt)**
+- **Phiên chính (Opus):** khảo sát Asana bằng Claude in Chrome, viết đặc tả ngắn, quyết định nghiệp vụ, kiểm trên trình duyệt, chạy `/code-review` và `/ponytail-review` cuối đợt.
+- **`kairo-scout` (Haiku):** tìm mọi nơi code bị ảnh hưởng trước khi giao việc; chạy `php artisan test` rồi tóm tắt.
+- **`kairo-worker` (Sonnet):** code theo đặc tả đã rõ, viết test theo mẫu; gặp chỗ mơ hồ thì dừng và báo lại. Không giao worker quyết định nghiệp vụ.
+- File dùng chung (`routes`, migration, `app-shell`, `app.css`): không chạy hai worker song song.
+
+**Đợt 2: sửa tại chỗ** (khảo sát Asana trước cho mục 5, 9)
+
+| Mục | Loại | Yêu cầu chốt | Lưu ý khi làm |
+|-----|------|--------------|---------------|
+| 5. Thẻ Kanban | Nhóm 2 | Thân thẻ chỉ custom field; footer luôn có Assignee, Due; bấm để sửa tại chỗ | Bỏ Due, Assignee khỏi Show/hide fields của Board; ẩn sửa nhanh với Viewer. Đặc tả: `so-sanh-thuoc-tinh-asana-kairo.md` mục 3 |
+| 6. Tạo option tại ô | Nhóm 2 | `Add an option...`, Enter là tạo và gán luôn | Dùng `PATCH /fields/{field}`; chỉ hiện với người có quyền theo `FieldPolicy`. `Add a tag...` làm cùng Tags ở Đợt 6 |
+| 9. Add field | Nhóm 2 | `+` ở header mở ô `New field`; `+ Add` mở modal 2 tab | Tab 2 tên `Saved fields` thay `Choose from library`, vì Kairo không có thư viện sẵn (quyết định 2026-11-05) |
+| Panel: khối My tasks + Project | Nhóm 2 | Hai khối thu/mở cùng vùng Projects khi việc dự án giao cho mình: khối `My tasks` (section cá nhân + field cá nhân), khối dự án (section + field dự án), bảng 40/60 | Chỉ sửa `components/detail-panel.blade.php`; giữ BR10 |
+
+**Đợt 3: logic nặng hơn** (khảo sát Asana trước)
+
+| Mục | Loại | Yêu cầu chốt | Lưu ý khi làm |
+|-----|------|--------------|---------------|
+| 1. Chọn ngày trên Timeline | Nhóm 2 | Hover hiện nút lịch nét đứt, ghost bar, bấm lưới chốt ngày, nút `x` xóa ngày | Ẩn với Viewer |
+| 2. Add filter đầy đủ | Nhóm 2 | Completion status, Assignee (chỉ ở dự án), Start date, Due date, Created by, Created on, Last modified on, Completed on, Task type, custom field; mốc ngày + Custom range | `Task type` = Task / Milestone. `Section` đã có sẵn. `cfg.filters` hiện chỉ lưu danh sách option nên cần thêm dạng mốc ngày và khoảng ngày; có test JS `*.check.mjs` |
+
+**Đợt 4: bắt buộc trước mốc chấm, bắt đầu chậm nhất 14/11 dù đợt 3 chưa xong**
+- Responsive mobile theo NFR09, mục 2.6.3 (Nhóm 2, `ke-hoach-tong-the.md` mục 3).
+- Thanh việc đang làm ở Inbox, Projects, Settings (FR27, Nhóm 2 nhỏ).
+
+**Đợt 5: Subtask như task kiểu Asana** (sau responsive, trước 23/11 nếu còn thời gian; Nhóm 1 + Nhóm 2; khảo sát Asana trước)
+- **Chốt 2026-11-10, thay phương án bản gọn:** subtask được quản lý như một task đầy đủ. Bấm `›` trên dòng subtask mở panel riêng, có breadcrumb `‹ [Tên việc cha]`, đủ Assignee, Due date (kèm Start date/Start time), Planned, Dependencies, Description, Attachments, Comments, History; khối My tasks khi giao cho mình; phần dự án hiện dưới `Inherited projects`, kế thừa dự án và custom field từ việc cha. Badge `💬 n` cạnh subtask trên panel việc cha. Vẫn chỉ một cấp: không thêm subtask lồng nhau.
+- **My tasks và kế hoạch:** subtask có người phụ trách hiện trong My tasks của người đó kèm liên kết về việc cha, lên Planner/Schedule và time-block được. Danh sách của dự án vẫn chỉ hiện subtask dưới việc cha.
+- **Giao việc:** người khác giao subtask cho mình thì vào Inbox dạng Pending, chấp nhận mới vào My tasks (cùng luật BR03 với task).
+- **Người được giao (chốt 2026-11-10):** chỉ thành viên dự án không phải Chỉ xem (giữ BR05 và quyết định 2026-10-31); việc cá nhân chỉ giao cho chính mình. **Không làm** giao cho người ngoài dự án, nên không có collaborator.
+- **Cần sửa:** BR03, BR04 ở chương 2 (subtask vào Inbox, My tasks, lên kế hoạch được); `TaskService` (`setPlanned` dòng 265, Duplicate); các truy vấn `whereNull('parent_id')` của My tasks, Inbox (`Task::scope`), Planner, xuất `.ics`, nhắc hạn, Dashboard, Contribution (xét từng chỗ, không đếm trùng); `$store.tasks.find` và vòng lặp `detail-panel` phải mở được id subtask; `TaskService::present` trả đủ dữ liệu subtask (tránh N+1). Chuyển việc cha sang dự án khác: giữ luật BR04, subtask giao cho người không thuộc dự án mới bị bỏ người được giao.
+
+**Đợt 6: Documents 5 cột + Tags thật** (mục 10; sau Đợt 5, trước 23/11 nếu còn thời gian; Nhóm 1 + Nhóm 2; khảo sát Asana trước)
+- **Gỡ hẳn custom field khỏi Documents (chốt 2026-11-10, chưa có người dùng thật nên không cần giữ dữ liệu):** bỏ cột field, nút `+` tạo field, ô sửa giá trị, filter theo field; gỡ `DocumentService::setFieldValues` và `field_values` của Page/tệp (gồm cột CSDL nếu có, test, chương 2). `kairo-scout` liệt kê đủ chỗ trước khi gỡ.
+- **Đúng 5 cột, bật/tắt được:** `Attached by`, `File type`, `Attached to`, `Last modified`, `Tags`.
+- **Bộ lọc:** quick filter `Pages`, `Images`, `PDFs`, `Files`, `Links`; `+ Add filter` gồm `Attachment type`, `Attachment source`, `Tags`.
+- **Tags thật, riêng từng phạm vi (chốt 2026-11-10):** mỗi dự án và My tasks có bộ tag riêng; bảng `tags` và `taggables` (Task, Page, tệp); cột và filter Tags ở List; ô `Add a tag...` gõ Enter là tạo và gán (cùng kiểu mục 6). Bấm tag mở `/tags/{tag}` với 3 view `List`, `Calendar`, `Documents`, chỉ trong phạm vi dự án đó hoặc của chính mình; có kiểm quyền và test.
+- **Cần sửa:** ERD, UC, FR, BR; bỏ câu "Bỏ nhãn (thành field Labels)" ở chương 2 (Labels không tồn tại với người dùng thật).
 
 ## Đã làm (lưu trong vòng 1 tuần gần nhất)
 | Đợt / Mục | Nội dung | Commit | Ngày |
 |-----------|----------|--------|------|
+| Đợt 1 (Asana) | Mục 7: dòng Add task ở mọi nhóm và khi không nhóm (List, Timeline); mục 3: đường kẻ dọc, ngang cho List, Timeline, Documents; mục 4: cụm `Save view ⌄` có `Save as a new tab`, `Revert to last save`; mục 8: badge `Groups: n` + `✕`, Clear về phẳng, `Hide/Show empty groups` từng tầng | working tree (chờ nghiệm thu) | 11-10 |
 | Mục 1 | Panel Lịch (Calendars Drawer): tiêu đề ngày căn giữa (`text-align: center`), định dạng `D/M/YY`, vạch phân cách ngày; dòng sự kiện chuẩn `[HH:mm] – [Tên sự kiện]` 24h, giữ nút bên phải (`Task`, `+`, ẩn/hiện) | working tree (chờ nghiệm thu) | 11-08 |
 | Mục 2 | Profile: gom toàn bộ `<input type="hidden">` của Working hours vào 1 wrapper duy nhất tránh `gap-4` làm dài khung | working tree (chờ nghiệm thu) | 11-08 |
 | Mục 3 | Schedule: đồng nhất cột ngày, bỏ bôi tối nền và nhãn `day off` ở cột T7/CN, hiển thị phẳng thoáng | working tree (chờ nghiệm thu) | 11-08 |

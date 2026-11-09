@@ -14,6 +14,11 @@
 - Nghiệp vụ: `docs/decision.md` được ưu tiên; sau đó bám theo `README.md`, `PRODUCT.md`, các chương trong `docs/reports/`, đề bài `docs/project_requrement.md` khi có mâu thuẫn.
 - Không đưa `.env` hay khóa bí mật vào commit.
 
+## Giao việc để tiết kiệm (Claude Code, được phép tự gọi agent phụ không cần hỏi)
+- Phiên chính (Opus) giữ phần cần suy nghĩ: hỏi người dùng, đề xuất, chọn phương án, lập kế hoạch, code logic khó và BR, duyệt kết quả.
+- `kairo-worker` (Sonnet): code theo đặc tả đã rõ, sửa hàng loạt theo mẫu, viết test theo mẫu. `kairo-scout` (Haiku, chỉ đọc): tìm code trên nhiều file, đọc log, chạy test và tóm tắt.
+- Chỉ giao khi việc phải đọc nhiều file hoặc lặp nhiều lần; việc vài lần gọi công cụ thì tự làm. Giao kèm đặc tả đủ rõ (file, cách làm, tiêu chí xong), và kiểm lại diff trước khi báo xong. Agent khác không có agent phụ thì tự làm.
+
 ## Mục lục (chỉ đọc khi cần)
 - Việc đang làm, tồn đọng: `docs/progress.md`
 - Kế hoạch giai đoạn: `docs/notes/ke-hoach-tong-the.md`; yêu cầu cải tiến người dùng gom khi dùng thử: `docs/notes/yeu-cau-cai-tien.md`
@@ -22,7 +27,7 @@
 - Ghi chú theo chủ đề: `docs/notes/_index.md`
 - Báo cáo đồ án: file Word + mỗi phần một file `.md` (tiền tố số theo thứ tự Word) trong `docs/reports/`; sửa thẳng vào file Word
 - Assets (ảnh, logo, sơ đồ) cho báo cáo và artifacts: `docs/reports/assets/`
-- Checklist rà soát: `.claude/agents/kairo-code-reviewer.md` (code), `.claude/agents/kairo-design-reviewer.md` (thiết kế); Agent không có agent phụ thì tự đọc và làm theo
+- Rà soát: `/code-review`, `/ponytail-review` (code); skill `impeccable` (giao diện)
 - Lưu trữ: `docs/archived/` chỉ giữ tư liệu còn đúng (khảo sát, mẫu; không đọc trừ khi cần); tài liệu lỗi thời hoặc sai thì xóa hẳn (git còn lịch sử)
 
 ## Cách vận hành bộ nhớ

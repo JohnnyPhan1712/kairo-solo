@@ -86,6 +86,19 @@ class MyTasksTest extends TestCase
         $this->assertEquals($config, $saved);
     }
 
+    public function test_view_config_keeps_the_hide_empty_groups_choice(): void
+    {
+        $owner = User::factory()->create();
+        $project = app(ProjectService::class)->create($owner, 'Team');
+        $config = ['group' => 'section', 'subgroup' => 'assignee', 'hideEmpty' => true, 'subHideEmpty' => false];
+        $tabs = [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => $config]];
+
+        $this->actingAs($owner)->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs])->assertNoContent();
+
+        $saved = app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]['tabs'][0]['config'];
+        $this->assertEquals($config, $saved);
+    }
+
     /** Mục 2: bộ chọn ngày tính "hôm nay" theo múi giờ trong Profile, không theo trình duyệt. */
     public function test_task_state_carries_the_profile_timezone_for_the_date_picker(): void
     {

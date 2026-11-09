@@ -81,29 +81,62 @@
 
 @if ($part === 'groups')
     {{-- Group, then (List) a subgroup inside each group (plan 7); each in its own order --}}
+    {{-- Like Asana: with no group at all the popover is just the list of what to group by --}}
+    <ul role="menu" aria-label="Group by" x-show="groupKey === 'none'">
+        <template x-for="[k, label] in groupList.filter((g) => g[0] !== 'none')" :key="k">
+            <li><button type="button" role="menuitem" class="flex h-8 w-full items-center rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="cfg.group = k; menu = null" x-text="label"></button></li>
+        </template>
+        <li x-show="groupList.length < 2" class="px-2 py-1.5 text-[12px] text-fg-3">No fields to group by</li>
+    </ul>
     @foreach (['' => 'group', 'sub' => 'subgroup'] as $pre => $k)
-        <div class="flex items-center gap-1.5 {{ $pre ? 'mt-2' : '' }}" @if ($pre) x-show="subKey" x-cloak @endif>
+        <div class="flex items-center gap-1.5 {{ $pre ? 'mt-2' : '' }}" @if ($pre) x-show="subKey" x-cloak @else x-show="groupKey !== 'none'" @endif>
             <label class="sr-only" for="{{ $k }}-{{ $where }}">{{ $pre ? 'Subgroup by' : 'Group by' }}</label>
             <select id="{{ $k }}-{{ $where }}" class="input h-8 min-w-0 flex-1" @change="cfg.{{ $k }} = $event.target.value; {{ $pre ? '' : "cfg.subgroup === cfg.group && (cfg.subgroup = '')" }}">
-                <template x-for="[k, label] in {{ $pre ? 'subgroupList' : 'groupList' }}" :key="k"><option :value="k" x-text="label" :selected="{{ $pre ? 'subKey' : 'groupKey' }} === k"></option></template>
+                <template x-for="[k, label] in {{ $pre ? 'subgroupList' : "groupList.filter((g) => g[0] !== 'none')" }}" :key="k"><option :value="k" x-text="label" :selected="{{ $pre ? 'subKey' : 'groupKey' }} === k"></option></template>
             </select>
             <select class="input h-8 w-36 shrink-0" aria-label="{{ $pre ? 'Order of the subgroups' : 'Order of the groups' }}" @change="cfg.{{ $k }}Dir = $event.target.value" x-show="type !== 'documents'">
                 @foreach (['custom' => 'Custom order', 'asc' => 'Ascending', 'desc' => 'Descending'] as $v => $l)<option value="{{ $v }}" :selected="(cfg.{{ $k }}Dir || 'custom') === '{{ $v }}'">{{ $l }}</option>@endforeach
             </select>
+            @php($hide = $pre ? 'subHideEmpty' : 'hideEmpty')
+            <x-popover panel-class="w-48 p-1" align="right" class="shrink-0" x-show="type !== 'documents' && {{ $pre ? 'subField' : 'groupField' }}">
+                <x-slot:trigger>
+                    <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="{{ $pre ? 'Subgroup options' : 'Group options' }}" title="More"><x-icon name="ellipsis" :size="14" /></button>
+                </x-slot:trigger>
+                <div role="menu" aria-label="Empty groups">
+                    <button type="button" role="menuitemradio" :aria-checked="!!cfg.{{ $hide }}" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="cfg.{{ $hide }} = true; close()">Hide empty groups<span class="ml-auto text-accent" x-show="cfg.{{ $hide }}"><x-icon name="check" :size="14" /></span></button>
+                    <button type="button" role="menuitemradio" :aria-checked="!cfg.{{ $hide }}" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="cfg.{{ $hide }} = false; close()">Show empty groups<span class="ml-auto text-accent" x-show="!cfg.{{ $hide }}"><x-icon name="check" :size="14" /></span></button>
+                </div>
+            </x-popover>
             <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="clearGroup({{ $pre ? 'true' : 'false' }})" aria-label="{{ $pre ? 'Remove the subgroup' : 'Remove the group' }}" title="Remove"><x-icon name="x" :size="14" /></button>
         </div>
     @endforeach
-    <button type="button" x-show="!subKey && subgroupList.length" class="btn btn-quiet btn-sm mt-2 -ml-2" @click="cfg.subgroup = subgroupList[0][0]"><x-icon name="plus" :size="14" />Add subgroup</button>
-    <p class="mt-2 text-[12px] text-fg-3" x-show="forTasks && !bySection"
+    <x-popover panel-class="w-52 p-1" class="mt-2 -ml-2 w-fit" x-show="!subKey && subgroupList.length">
+        <x-slot:trigger>
+            <button type="button" class="btn btn-quiet btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu"><x-icon name="plus" :size="14" />Add subgroup<x-icon name="chevron-down" :size="14" /></button>
+        </x-slot:trigger>
+        <ul role="menu" aria-label="Subgroup by">
+            <template x-for="[k, label] in subgroupList" :key="k">
+                <li><button type="button" role="menuitem" class="flex h-8 w-full items-center rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="cfg.subgroup = k; close()" x-text="label"></button></li>
+            </template>
+        </ul>
+    </x-popover>
+    <p class="mt-2 text-[12px] text-fg-3" x-show="forTasks && !bySection && groupKey !== 'none'"
        x-text="groupField ? 'Drag a task to another group to change its ' + groupField.name + '. Sections can be added when grouped by Sections.' : 'Group by Sections or a single-select field to drag tasks between groups.'"></p>
 @endif
 
 @if ($part === 'save')
-    {{-- Project views: changes stay in this page until saved (plan 2.2), like Asana's Save view. --}}
-    {{-- No "Save as a new tab" or copies of a view (decision 2026-10-27): Save view for everyone, or Revert. --}}
-    <div class="inline-flex gap-1.5">
-        <button type="button" class="btn btn-quiet btn-sm" @click="revertView()"><x-icon name="rotate-ccw" :size="14" />Revert to last save</button>
-        <button type="button" class="btn btn-sm" @click="saveView()"><x-icon name="check" :size="14" />Save view</button>
+    {{-- Like Asana: Save view overwrites this tab; the arrow copies the changes to a new tab or drops them. --}}
+    <div class="inline-flex">
+        <button type="button" class="btn btn-sm rounded-r-none" @click="saveView()"><x-icon name="check" :size="14" />Save view</button>
+        <x-popover panel-class="w-52 p-1" align="right">
+            <x-slot:trigger>
+                <button type="button" class="btn btn-sm rounded-l-none border-l-0 px-1.5" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="More ways to save" title="More ways to save"><x-icon name="chevron-down" :size="14" /></button>
+            </x-slot:trigger>
+            <div role="menu" aria-label="More ways to save">
+                <button type="button" role="menuitem" x-show="types[active.type].many && active.type !== 'page'" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="saveAsNewTab(); close()"><x-icon name="plus" :size="15" class="text-fg-3" />Save as a new tab</button>
+                <button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="revertView(); close()"><x-icon name="rotate-ccw" :size="15" class="text-fg-3" />Revert to last save</button>
+            </div>
+        </x-popover>
     </div>
 @endif
 

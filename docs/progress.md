@@ -1,9 +1,14 @@
 # Tiến độ (Active Thread)
 
-Cập nhật lần cuối: 2026-11-08 (M0 commit an toàn baseline 3087916; M1 hoàn thành 8 mục cải tiến giao diện Schedule, Planner và Profile theo Super Productivity — xác minh 100% bởi 2 Reviewers APPROVE, 2 Challengers Playwright visual + screenshots, 1 Auditor CLEAN; M2 Top bar đánh giá và bảo lưu "đang cân nhắc"; 288/288 test xanh, working tree chờ nghiệm thu). Bản đầy đủ trước khi dọn đã xóa 2026-11-07, tra lại bằng `git show a751879:docs/archived/progress-giai-doan-4-ban-day-du.md` (28 bước giai đoạn 4, nhật ký phiên, mọi mục tồn đọng gốc).
+**Mới nhất 2026-11-10:** xong Đợt 1 UX/UI theo Asana (Add task mọi nhóm, đường kẻ bảng, `Save view ⌄`, badge Groups + Hide empty), working tree chờ người dùng nghiệm thu, chưa commit. Kế tiếp: Đợt 2 trong `docs/notes/yeu-cau-cai-tien.md`; responsive (Đợt 4) bắt đầu chậm nhất 14/11.
+
+Cập nhật lần cuối: 2026-11-09 (**GIAI ĐOẠN 5 TRIỂN KHAI ONLINE THÀNH CÔNG 100%**: Web Kairo chính thức chạy tại `https://20.24.213.130.sslip.io` trên Microsoft Azure for Students Ubuntu 24.04, PHP 8.4, Nginx, MySQL, HTTPS Let's Encrypt, Cron scheduler; đã commit & push lên `main` commit `b5828e2`; tài khoản admin đầu tiên đã tạo).
 
 ## Đang ở đâu
-- Giai đoạn 1–4 xong (tài liệu, thiết kế, mockup 19 màn, code, rà soát cuối). **Kế hoạch bản 5** (`docs/notes/ke-hoach-tong-the.md`): **giai đoạn 5 triển khai sớm bản dùng thử**, rồi **giai đoạn 6 dùng thử và cải tiến liên tục**; báo cáo chạy song song. Yêu cầu cải tiến gom ở `docs/notes/yeu-cau-cai-tien.md`. `main` (`3087916`), đã gộp mọi nhánh làm việc.
+- **Giai đoạn 1–5 HOÀN THÀNH TRỌN VẸN**: Code, test (288/288 pass), giao diện, và **đã triển khai bản online thành công trên đám mây (Azure)**.
+- **Hiện tại chuyển sang Giai đoạn 6 (Dùng thử online & cải tiến liên tục)** và viết Báo cáo đồ án (sửa Word chương 2, 3 và hoàn thiện chương 4, 5, 6).
+- Ghi chú hướng dẫn & kiến thức triển khai thực tế lưu tại: [`docs/notes/huong-dan-trien-khai-thuc-te.md`](notes/huong-dan-trien-khai-thuc-te.md).
+- Mã nguồn hiện tại: `main` (`b5828e2`), đã đồng bộ 100% giữa Local, GitHub và Máy chủ Azure VPS.
 - **Tiến độ đợt 2026-11-08 (Milestone M0 – M3):**
   - **M0 (Baseline Safety):** Đã commit an toàn toàn bộ thay đổi trên working tree vào git local (`3087916`), tuyệt đối không push remote.
   - **M1 (8 mục UI Nhóm A):** Đã triển khai hoàn chỉnh 8 mục cải tiến giao diện (Panel Lịch, Working hours Profile, đồng nhất cột T7/CN Schedule, giảm mật độ đường kẻ 15m/30m, khối bận nền mờ viền trái, Schedule Month view thanh pill gọn, khay Unscheduled Planner có Lọc & Sắp xếp, fix tự bung panel trống khi zoom/resize). Đã được kiểm chứng độc lập và toàn diện 100%: 2 Reviewers (`APPROVE`), 2 Challengers (chạy Playwright kiểm tra trực tiếp giao diện và chụp ảnh màn hình minh chứng), 1 Auditor (`CLEAN`).
@@ -94,6 +99,7 @@ Cập nhật lần cuối: 2026-11-08 (M0 commit an toàn baseline 3087916; M1 h
 - PlantUML: `tools/plantuml.jar`, chạy bằng `"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe" -jar tools/plantuml.jar` (java trên PATH là bản 8).
 
 ## Đã xong gần đây
+- 2026-11-09: phân tầng agent để tiết kiệm: thêm `kairo-worker` (Sonnet), `kairo-scout` (Haiku), xóa `kairo-code-reviewer`, `kairo-design-reviewer` (rà soát chuyển sang `/code-review`, `/ponytail-review`, skill `impeccable`); quy tắc giao việc ở `AGENTS.md`.
 - 2026-11-07 (chiều): đồng bộ báo cáo theo code:
   - Chương 2: Bảng 2.16 theo `route:list`, mục 2.2–2.6, FR/US/BR/NFR lệch.
   - Chương 1, 3, đề cương, abstract: PHP 8.3+, MySQL 8.4, 275 test, 20 Model, tên lớp.
