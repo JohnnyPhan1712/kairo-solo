@@ -287,23 +287,27 @@
                                                 <x-icon name="calendar-plus" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!$store.tasks.plan(t).label && t.status !== 'done'" />
                                             </a>
                                         </template>
-                                        {{-- Task visibility: the project, or "Only me" for a personal task --}}
-                                        <template x-if="c.key === 'visibility'">
+                                        {{-- Projects: the project of the task (a subtask's is its parent's and cannot change), empty for a personal task --}}
+                                        <template x-if="c.key === 'projects'">
                                             <x-popover class="w-full min-w-0" panel-class="w-64 p-1">
                                                 <x-slot:trigger>
-                                                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Task visibility" :disabled="!!t.parent" :title="t.parent ? 'Visible to people who can see its parent task' : ''">
+                                                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Projects" :disabled="!!t.parent" :title="t.parent ? 'A subtask stays in the project of its parent task' : ''">
                                                         <span x-show="t.project" class="inline-flex h-6 min-w-0 items-center gap-2 rounded-md bg-raised px-2" :data-route="$store.tasks.route(t.project)"><span class="dot-route shrink-0"></span><span class="truncate" x-text="$store.tasks.pname(t.project)"></span></span>
-                                                        <span x-show="!t.project" class="inline-flex items-center gap-1.5 text-fg-2"><x-icon name="lock" :size="14" class="text-fg-3" />Only me</span>
-                                                        <span x-show="t.parent" class="ml-1.5 shrink-0 text-[12px] text-fg-3">See parent</span>
                                                     </button>
                                                 </x-slot:trigger>
-                                                <ul role="listbox" aria-label="Task visibility">
+                                                <ul role="listbox" aria-label="Projects">
                                                     <li><button type="button" role="option" :aria-selected="!t.project" class="{{ $item }}" @click="$store.tasks.setProject(t, ''); close()"><x-icon name="lock" :size="15" class="text-fg-3" />Only me<span class="ml-auto text-accent" x-show="!t.project"><x-icon name="check" :size="14" /></span></button></li>
                                                     <template x-for="p in $store.tasks.projects" :key="p.code">
                                                         <li><button type="button" role="option" :aria-selected="t.project === p.code" class="{{ $item }}" :data-route="p.route" @click="$store.tasks.setProject(t, p.code); close()"><span class="dot-route"></span><span class="truncate" x-text="p.name"></span><span class="ml-auto text-accent" x-show="t.project === p.code"><x-icon name="check" :size="14" /></span></button></li>
                                                     </template>
                                                 </ul>
                                             </x-popover>
+                                        </template>
+                                        {{-- Task visibility (read only, follows Projects): See parent, Only me or Project members --}}
+                                        <template x-if="c.key === 'visibility'">
+                                            <span class="flex min-w-0 items-center gap-1.5 px-1.5 text-fg-2" :title="t.parent ? 'Visible to people who can see its parent task' : t.project ? 'Visible to the members of ' + $store.tasks.pname(t.project) : 'Only you can see this task'">
+                                                <x-icon-js expr="t.parent ? 'git-branch' : t.project ? 'users' : 'lock'" :size="14" class="shrink-0 text-fg-3" /><span class="truncate" x-text="$store.tasks.visibility(t)"></span>
+                                            </span>
                                         </template>
                                         <template x-if="c.key === 'createdBy'">
                                             <span class="flex min-w-0 items-center gap-2 px-1.5"><x-avatar-js expr="t.createdBy" :size="20" /><span class="truncate text-fg-2" x-text="t.createdBy"></span></span>

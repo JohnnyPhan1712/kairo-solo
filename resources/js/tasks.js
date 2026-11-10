@@ -138,7 +138,9 @@ const COLUMNS = {
     assignee: { label: 'Assignee', icon: 'user', w: '12rem', only: 'project', on: true },
     due: { label: 'Due date', icon: 'calendar', w: '9.5rem', on: true },
     plan: { label: 'Planned', icon: 'calendar-clock', w: '9.5rem', only: 'my', on: true },
-    visibility: { label: 'Task visibility', icon: 'eye', w: '14rem', only: 'my', on: true },
+    // Like Asana's My tasks: Projects (where the task is, a subtask's comes from its parent) apart from who can see it
+    projects: { label: 'Projects', icon: 'folder-kanban', w: '13rem', only: 'my', on: true },
+    visibility: { label: 'Task visibility', icon: 'eye', w: '11rem', only: 'my', on: true },
     createdBy: { label: 'Created by', icon: 'user', w: '10rem' },
     created: { label: 'Created on', icon: 'clock', w: '8.5rem' },
     modified: { label: 'Last modified on', icon: 'pencil', w: '10rem' },
@@ -563,6 +565,10 @@ export default function register(Alpine) {
             return !!d && t.status !== 'done' && d < this.now;
         },
         // BR43: the last day a task can be planned on (before its due date; a 00:00 due date means the day before)
+        // Task visibility (Asana): a subtask follows its parent; a personal task only its assignee sees; a project task its members.
+        visibility(t) {
+            return t.parent ? 'See parent' : t.project ? 'Project members' : 'Only me';
+        },
         maxPlanDay(t) {
             const d = t && this.dueDate(t.due);
             if (!d || d <= this.now) return '';
@@ -1849,7 +1855,7 @@ export default function register(Alpine) {
             // The sort a column heading stands for (Name is Alphabetical), or null.
             colSort(c) {
                 if (this.type === 'documents') return null;
-                const k = { name: 'alpha', visibility: 'project' }[c.key] || c.key;
+                const k = { name: 'alpha', projects: 'project' }[c.key] || c.key;
                 return this.sorts[k] ? k : null;
             },
             sortDir(k) {
@@ -2062,7 +2068,8 @@ export default function register(Alpine) {
                         assignee: () => t.assignee + (t.pending ? ' (pending)' : ''),
                         due: () => (t.start ? t.start + '/' : '') + t.due,
                         plan: () => '',
-                        visibility: () => (t.project ? st.pname(t.project) : 'Only me'),
+                        projects: () => (t.project ? st.pname(t.project) : ''),
+                        visibility: () => st.visibility(t),
                         createdBy: () => t.createdBy,
                         created: () => ts(t.createdAt),
                         modified: () => ts(t.updatedAt),
@@ -2147,11 +2154,11 @@ export default function register(Alpine) {
             },
             // Heading menu (plan 3.3): a quick filter on this column, or group by it.
             colFilter(c) {
-                const k = c.key === 'visibility' ? 'project' : c.key;
+                const k = c.key === 'projects' ? 'project' : c.key;
                 return this.filterDefs.some((d) => d.key === k) ? k : null;
             },
             colGroup(c) {
-                const k = c.field && c.field.system === 'section' ? 'section' : c.key === 'visibility' ? 'project' : c.key;
+                const k = c.field && c.field.system === 'section' ? 'section' : c.key === 'projects' ? 'project' : c.key;
                 return this.groupOptions[k] ? k : null;
             },
             filterBy(k) {

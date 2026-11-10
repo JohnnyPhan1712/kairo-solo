@@ -24,10 +24,10 @@ class CsvService
     const GUESS = ['title' => '/^(title|task|name|tên|việc)/u', 'assignee' => '/(assignee|owner|email|người)/u', 'due' => '/(due|deadline|hạn)/u',
         'section' => '/(section|stage|status|nhóm)/u', 'description' => '/(desc|note|mô tả)/u', 'points' => '/(point|sp$|điểm)/u'];
     // Cột của List theo thứ tự COLUMNS trong resources/js/tasks.js; không có Planned (BR34)
-    const COLUMNS = ['assignee' => 'Assignee', 'due' => 'Due date', 'visibility' => 'Task visibility', 'createdBy' => 'Created by',
+    const COLUMNS = ['assignee' => 'Assignee', 'due' => 'Due date', 'projects' => 'Projects', 'visibility' => 'Task visibility', 'createdBy' => 'Created by',
         'created' => 'Created on', 'modified' => 'Last modified on', 'completed' => 'Completed on', 'blockedBy' => 'Blocked by',
         'blocking' => 'Blocking', 'files' => 'Attachments'];
-    const ONLY = ['assignee' => 'project', 'visibility' => 'my', 'blockedBy' => 'project', 'blocking' => 'project'];
+    const ONLY = ['assignee' => 'project', 'projects' => 'my', 'visibility' => 'my', 'blockedBy' => 'project', 'blocking' => 'project'];
 
     public function __construct(private TaskService $tasks, private AuditService $audit) {}
 
@@ -251,7 +251,8 @@ class CsvService
         $cell = fn (Task $t, string $key) => match ($key) {
             'assignee' => ($t->assignee?->name ?? '').($t->isPending() ? ' (pending)' : ''),
             'due' => ($t->start_date ? $t->start_date->toDateString().'/' : '').$this->tasks->formatDue($t->due_at, $tz),
-            'visibility' => $t->project?->name ?? 'Only me',
+            'projects' => $t->project?->name ?? '',
+            'visibility' => $t->parent_id ? 'See parent' : ($t->project_id ? 'Project members' : 'Only me'), // như List (tasks.js visibility)
             'createdBy' => $t->creator?->name ?? '',
             'created' => $stamp($t->created_at),
             'modified' => $stamp($t->updated_at),
