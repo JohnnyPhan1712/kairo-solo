@@ -572,10 +572,49 @@
         height: 10px;
         margin-top: -5px;
         border-radius: 999px;
-        background: var(--bg);
-        box-shadow: inset 0 0 0 2px var(--accent);
+        background: var(--accent);
         cursor: crosshair;
+        opacity: 0;
         transition: opacity 120ms;
+    }
+    /* The short line from a dot to its bar */
+    .tl-dot::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        width: 6px;
+        height: 1.5px;
+        margin-top: -0.75px;
+        background: var(--accent);
+    }
+    .tl-dot.is-after::before {
+        right: 100%;
+    }
+    .tl-dot.is-before::before {
+        left: 100%;
+    }
+    /* Hovered row (Asana's Gantt): an accent outline, a grip inside each end, the dots */
+    .is-hot .tl-dot,
+    .tl-dot:focus-visible {
+        opacity: 1;
+    }
+    .tl-bar.is-hot {
+        box-shadow: inset 0 0 0 1.5px var(--accent);
+    }
+    .tl-bar.is-hot .tl-edge::after {
+        content: '';
+        position: absolute;
+        top: 5px;
+        bottom: 5px;
+        left: 4px;
+        width: 1px;
+        background: var(--accent);
+    }
+    .tl-bar.is-hot .tl-edge.right-0::after {
+        left: 2px;
+    }
+    .tl-ms.is-hot .tl-ms-shape {
+        box-shadow: inset 0 0 0 1.5px var(--accent);
     }
     .tl-ms {
         cursor: grab;

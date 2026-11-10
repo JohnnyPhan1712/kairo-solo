@@ -1497,6 +1497,7 @@ export default function register(Alpine) {
             tlLink: null, // { x1, y1, x2, y2 } while a link is drawn from a bar
             tlSkip: false, // a bar was just dragged: the click that ends the drag does not open it
             tlGhost: null, // { id, from, to, span } the outlined bar under the pointer on the row of a task with no date
+            tlHot: null, // id of the task row under the pointer: the row lights up, its bar shows its handles and dates (Asana's Gantt)
             pageId: null, // a page opened from Documents (a Page tab shows its own page instead)
             linkDraft: { url: '', name: '' }, // "Add a link" in Documents
             drill: null, // Dashboard: the tasks behind a number, a bar or a cell, { title, ids } (Asana's "Chart data")
@@ -2731,8 +2732,20 @@ export default function register(Alpine) {
             tlOpen(t) {
                 if (!this.tlSkip) this.panel = t.id;
             },
-            // Drag from the dot after a bar onto another task: that task now waits for this one.
-            tlLinkDown(e, t) {
+            // The dates of the bar under the pointer (or being dragged), on the date axis at the bar's left edge:
+            // "Nov 12 – 16", "Nov 28 – Dec 2", or one day.
+            get tlHotBar() {
+                const t = this.st.get(this.tlDrag || this.tlHot);
+                const b = t && this.tlBar(t);
+                if (!b) return null;
+                const s = this.st.span(t);
+                const day = (d, month) => (month ? MONTHS[+d.slice(5, 7) - 1].slice(0, 3) + ' ' : '') + +d.slice(8, 10);
+                const label = s.from === s.to ? day(s.to, true) : day(s.from, true) + ' – ' + day(s.to, s.from.slice(0, 7) !== s.to.slice(0, 7));
+                return { x: b.x, label };
+            },
+            // Drag from the dot after a bar onto another task: that task now waits for this one. From the dot before it
+            // (before = true): this task now waits for the other one.
+            tlLinkDown(e, t, before = false) {
                 if (!this.canOrder || e.button !== 0) return;
                 e.preventDefault();
                 const at = (ev) => {
@@ -2749,7 +2762,8 @@ export default function register(Alpine) {
                     const hit = document.elementsFromPoint(ev.clientX, ev.clientY).find((x) => x.dataset && x.dataset.bar);
                     const other = hit && this.st.get(+hit.dataset.bar);
                     if (!other || other === t) return;
-                    this.$dispatch('app-toast', this.st.addDep(other, t) || '“' + other.title + '” now waits for “' + t.title + '”');
+                    const [waiter, blocker] = before ? [t, other] : [other, t];
+                    this.$dispatch('app-toast', this.st.addDep(waiter, blocker) || '“' + waiter.title + '” now waits for “' + blocker.title + '”');
                 };
                 addEventListener('pointermove', move);
                 addEventListener('pointerup', up);

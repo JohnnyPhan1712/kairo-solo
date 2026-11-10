@@ -35,6 +35,13 @@
                     <div class="absolute bottom-0 h-7 truncate border-l border-line px-1.5 pt-1.5 num" :class="r.off ? 'text-fg-3/60' : 'text-fg-3'" :style="'left:' + r.x + 'px; width:' + r.w + 'px'" x-text="r.label"></div>
                 </template>
                 <span class="absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent" :style="'left:' + tlNowX + 'px'"></span>
+                {{-- The hovered (or dragged) bar's dates at its left edge, with a dot on the axis line (Asana's Gantt) --}}
+                <template x-if="tlHotBar">
+                    <span class="absolute bottom-0 z-10" :style="'left:' + tlHotBar.x + 'px'">
+                        <span class="absolute bottom-1.5 left-0 -translate-x-1 whitespace-nowrap rounded-md bg-accent px-2 py-0.5 text-[12px] font-semibold text-bg num" x-text="tlHotBar.label"></span>
+                        <span class="absolute bottom-0 left-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent"></span>
+                    </span>
+                </template>
             </div>
         </div>
 
@@ -65,7 +72,7 @@
             </div>
 
             <template x-for="r in tlRows" :key="r.key">
-                <div class="flex" :class="r.kind === 'group' ? 'h-10' : 'h-9'">
+                <div class="flex" :class="r.kind === 'group' ? 'h-10' : 'h-9'" @pointerenter="r.kind === 'task' && (tlHot = r.t.id)" @pointerleave="r.kind === 'task' && tlHot === r.t.id && (tlHot = null)">
                     {{-- The open task's row is lit across the table and the chart (plan 5) --}}
                     {{-- Custom order (BR42): a task's cell on the left drags up or down, like a List row; the chart on the right keeps
                          its own drags (bar, ends, link dot), so the two never meet --}}
@@ -73,7 +80,7 @@
                     <div data-tl-left class="group/tlrow sticky left-0 z-20 flex shrink-0 focus-within:z-40 items-center border-r border-line text-[13px]" :style="'width:' + tlLeft + 'px'"
                          :draggable="r.kind === 'task' && canOrder" @dragstart="r.kind === 'task' && (drag = r.t.id)" @dragend="drag = over = rowOver = null"
                          @dragover.prevent="r.kind === 'task' && drag && rowAt($event, r.t)" @drop.prevent.stop="r.kind === 'task' ? dropRow(r.t, r.g, r.sg) : r.kind === 'subgroup' && drag && move(r.g.key, r.sg.key)"
-                         :class="[r.kind !== 'group' && 'border-b', r.t && panel === r.t.id ? 'bg-accent-soft' : 'bg-bg', r.kind === 'task' && drag === r.t.id && 'opacity-50', r.kind === 'task' && rowOver && rowOver.id === r.t.id && drag !== r.t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]">
+                         :class="[r.kind !== 'group' && 'border-b', r.t && panel === r.t.id ? 'bg-accent-soft' : r.kind === 'task' && tlHot === r.t.id ? 'bg-panel' : 'bg-bg', r.kind === 'task' && drag === r.t.id && 'opacity-50', r.kind === 'task' && rowOver && rowOver.id === r.t.id && drag !== r.t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]">
                         {{-- Group (a section by default): the arrow folds its tasks away, a section's name renames in place, like the List --}}
                         <template x-if="r.kind === 'group'">
                             <div class="flex min-w-0 flex-1 items-center gap-1 pl-2 pr-3 pt-1">
@@ -164,6 +171,7 @@
 
                     <div class="pointer-events-none relative shrink-0" :class="r.kind !== 'group' && 'border-b border-line'" :style="'width:' + tlWidth + 'px'">
                         <div x-show="r.t && panel === r.t.id" class="absolute inset-0 bg-accent-soft/50"></div>
+                        <div x-show="r.kind === 'task' && tlHot === r.t.id && panel !== r.t.id" class="absolute inset-0 bg-panel/60"></div>
                         {{-- A task with no date (Đợt 3, like Asana's Gantt): an outlined bar with a + follows the pointer along
                              the row; a click gives the task those days. Not for Viewers. --}}
                         <template x-if="r.kind === 'task' && canOrder && !r.t.due">
@@ -179,22 +187,26 @@
                              Its color: Options > Layout options > Color tasks by (the option's color), else the project's --}}
                         <template x-if="r.kind === 'task' && !r.t.milestone && tlBar(r.t)">
                             <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-bar group/bar pointer-events-auto absolute top-1.5 flex h-6 items-center rounded-md"
-                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', r.t.pending && 'is-pending', tlDrag === r.t.id && 'is-dragging']"
+                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', r.t.pending && 'is-pending', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot']"
                                     :style="'left:' + tlBar(r.t).x + 'px; width:' + tlBar(r.t).w + 'px'"
                                     @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen(r.t)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + (r.t.pending ? ', pending' : '') + '. Open details'" :title="r.t.title + (r.t.pending ? '. ' + $store.tasks.pendingNote(r.t) : '')">
+                                {{-- Hovered (Asana's Gantt): a grip inside each end, a dot on each side; the one before links a task this
+                                     one waits for, the one after a task that waits for this one --}}
                                 <span x-show="canOrder" class="tl-edge left-0" @pointerdown.stop="tlDown($event, r.t, 'start')" title="Drag to change the start date"></span>
                                 <span x-show="canOrder" class="tl-edge right-0" @pointerdown.stop="tlDown($event, r.t, 'end')" title="Drag to change the due date"></span>
-                                <span x-show="canOrder" class="tl-dot -right-4 opacity-0 group-hover/bar:opacity-100" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this one"></span>
+                                <span x-show="canOrder" class="tl-dot is-before -left-4" @pointerdown.stop="tlLinkDown($event, r.t, true)" title="Drag onto a task this one waits for"></span>
+                                <span x-show="canOrder" class="tl-dot is-after -right-4" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this one"></span>
                             </button>
                         </template>
                         {{-- A milestone: a diamond on its due day; it only moves --}}
                         <template x-if="r.kind === 'task' && r.t.milestone && tlBar(r.t)">
                             <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-ms group/bar pointer-events-auto absolute top-[9px] size-[18px]"
-                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging']"
+                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot']"
                                     :style="'left:' + (tlBar(r.t).x - 9) + 'px'"
                                     @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen(r.t)" :aria-label="'Milestone ' + r.t.title + ', ' + $store.tasks.fmtDue(r.t.due) + '. Open details'">
                                 <span class="tl-ms-shape"></span>
-                                <span x-show="canOrder" class="tl-dot left-[22px] opacity-0 group-hover/bar:opacity-100" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this milestone"></span>
+                                <span x-show="canOrder" class="tl-dot is-before right-[22px]" @pointerdown.stop="tlLinkDown($event, r.t, true)" title="Drag onto a task this milestone waits for"></span>
+                                <span x-show="canOrder" class="tl-dot is-after left-[22px]" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this milestone"></span>
                                 <span class="pointer-events-none absolute top-1/2 left-9 -translate-y-1/2 whitespace-nowrap text-[12px] font-medium" :class="r.t.status === 'done' && 'text-fg-3 line-through'" x-text="r.t.title"></span>
                             </button>
                         </template>

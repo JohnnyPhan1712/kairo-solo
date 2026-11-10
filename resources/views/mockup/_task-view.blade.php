@@ -107,11 +107,12 @@
                 </div>
             </div>
         </template>
-        {{-- Filter --}}
-        <div class="relative" @click.outside="menu === 'filter' && (menu = null)">
-            <button type="button" class="qa-btn" :data-set="activeFilters ? '' : null" @click="toggleMenu('filter')" :aria-expanded="menu === 'filter'" aria-haspopup="dialog">
-                <x-icon name="filter" :size="15" />Filter<span x-show="activeFilters" x-cloak class="badge badge-accent" x-text="activeFilters"></span>
+        {{-- Filter: "Filters: n" with an ✕ that clears them, like Sort and Group (Asana) --}}
+        <div class="relative flex items-center" @click.outside="menu === 'filter' && (menu = null)">
+            <button type="button" class="qa-btn" :class="activeFilters && 'rounded-r-none pr-1.5'" :data-set="activeFilters ? '' : null" @click="toggleMenu('filter')" :aria-expanded="menu === 'filter'" aria-haspopup="dialog">
+                <x-icon name="filter" :size="15" /><span x-text="activeFilters ? 'Filters: ' + activeFilters : 'Filter'"></span>
             </button>
+            <button type="button" x-show="activeFilters" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="cfg.quick = []; cfg.filters = {}; menu = null" aria-label="Clear filters" title="Clear filters"><x-icon name="x" :size="13" /></button>
             <div x-cloak x-show="menu === 'filter'" role="dialog" aria-label="Filters" class="{{ $pop }} w-[520px] p-4" @keydown.escape.stop="menu = null">
                 <h2 class="mb-3 text-[15px] font-semibold">Filters</h2>
                 @include('mockup._view-parts', ['part' => 'filters', 'where' => 'tb'] + $parts)
