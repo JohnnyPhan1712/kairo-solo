@@ -7,8 +7,9 @@
     $cell = $variant === 'cell';
     $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
     // panel: no border like Asana's field table, "—" when empty, the box only shows on hover and focus
-    $trig = $cell ? 'flex h-8 w-full min-w-0 items-center gap-1 overflow-hidden rounded px-1.5 text-left hover:bg-hover' : 'flex min-h-8 w-full min-w-0 flex-wrap items-center gap-1 rounded-md px-1.5 py-1 text-left hover:bg-hover';
-    $empty = $cell ? 'text-fg-3 opacity-0 group-hover/row:opacity-100' : 'text-fg-3';
+    $trig = $cell ? 'group/cell flex h-8 w-full min-w-0 items-center gap-1 overflow-hidden rounded px-1.5 text-left hover:bg-hover' : 'flex min-h-8 w-full min-w-0 flex-wrap items-center gap-1 rounded-md px-1.5 py-1 text-left hover:bg-hover';
+    // a List cell (like Asana): its icon only shows while that cell is hovered or focused, not the whole row
+    $empty = $cell ? 'text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100' : 'text-fg-3';
     $input = 'h-8 w-full min-w-0 rounded border-0 bg-transparent px-1.5 text-[13px] hover:bg-hover focus:bg-bg focus:ring-1 focus:ring-accent' . ($cell ? '' : ' rounded-md placeholder:text-fg-3');
 @endphp
 <div class="w-full min-w-0">
@@ -17,7 +18,12 @@
             <x-slot:trigger>
                 <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="{{ $f }}.name">
                     <template x-for="o in $store.tasks.options({{ $f }}, [].concat({{ $v }} || []))" :key="o.id"><span class="opt" :data-route="o.color" x-text="o.name"></span></template>
-                    <span x-show="!$store.tasks.options({{ $f }}, [].concat({{ $v }} || [])).length" class="{{ $empty }}">@if ($cell)<x-icon name="chevron-down" :size="14" />@else—@endif</span>
+                    @if ($cell)
+                        {{-- ⌄ at the right edge, also next to a value --}}
+                        <x-icon name="chevron-down" :size="14" class="ml-auto shrink-0 {{ $empty }}" />
+                    @else
+                        <span x-show="!$store.tasks.options({{ $f }}, [].concat({{ $v }} || [])).length" class="{{ $empty }}">—</span>
+                    @endif
                 </button>
             </x-slot:trigger>
             {{-- Enter (or Create) makes the option and picks it; only for who may edit the field --}}

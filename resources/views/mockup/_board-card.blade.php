@@ -33,7 +33,7 @@
             <template x-if="t.project && $store.tasks.canRestore(t)">
                 <x-popover panel-class="w-60 p-1">
                     <x-slot:trigger>
-                        <button type="button" class="flex h-6 items-center rounded px-0.5 hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assignee" :title="t.assignee || 'Unassigned'">
+                        <button type="button" class="flex h-6 items-center rounded px-0.5 hover:bg-hover" :class="t.pending && 'opacity-50'" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="'Assignee' + (t.pending ? ', pending' : '')" :title="t.pending ? $store.tasks.pendingNote(t) : t.assignee || 'Unassigned'">
                             <x-avatar-js expr="t.assignee" :size="20" x-show="t.assignee" />
                             <span x-show="!t.assignee" class="inline-grid size-5 place-items-center rounded-full border border-dashed border-line-strong text-fg-3"><x-icon name="user" :size="11" /></span>
                         </button>
@@ -48,9 +48,8 @@
                 </x-popover>
             </template>
             <template x-if="!(t.project && $store.tasks.canRestore(t)) && t.assignee">
-                <span class="flex px-0.5" :title="t.assignee"><x-avatar-js expr="t.assignee" :size="20" /></span>
+                <span class="flex px-0.5" :class="t.pending && 'opacity-50'" :title="t.pending ? $store.tasks.pendingNote(t) : t.assignee"><x-avatar-js expr="t.assignee" :size="20" /></span>
             </template>
-            <x-pending-badge show="t.pending" />
             <template x-if="$store.tasks.canRestore(t)">
                 <x-date-picker x-model="t.due" task="t" class="inline-block">
                     <x-slot:trigger>

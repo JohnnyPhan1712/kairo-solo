@@ -820,9 +820,10 @@ export default function register(Alpine) {
         },
         // Who it waits for and since when; past 2 days the person who gave it gets it in the morning email (BR03, BR29).
         pendingNote(t) {
-            const d = this.pendingDays(t), ago = d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago', by = t.assignedBy === this.me ? 'you' : t.assignedBy;
-            if (t.assignee === this.me) return 'Given to you by ' + by + ' ' + ago + '. It stays out of My tasks and Schedule until you accept it.';
-            return 'Waiting for ' + t.assignee + ' to accept. Given by ' + by + ' ' + ago + '.' + (d > 2 && t.assignedBy === this.me ? ' It is in your morning email.' : '');
+            const d = this.pendingDays(t), ago = d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
+            const by = t.assignedBy ? ' by ' + (t.assignedBy === this.me ? 'you' : t.assignedBy) : ''; // unknown giver: leave "by" out
+            if (t.assignee === this.me) return 'Given to you' + by + ' ' + ago + '. It stays out of My tasks and Schedule until you accept it.';
+            return 'Waiting for ' + t.assignee + ' to accept. Given' + by + ' ' + ago + '.' + (d > 2 && t.assignedBy === this.me ? ' It is in your morning email.' : '');
         },
         addSubtask(t, title) {
             title = title.trim();

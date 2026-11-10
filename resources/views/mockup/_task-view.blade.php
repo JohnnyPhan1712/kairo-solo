@@ -250,10 +250,10 @@
                                         <template x-if="c.key === 'assignee'">
                                             <x-popover class="w-full min-w-0" panel-class="w-60 p-1">
                                                 <x-slot:trigger>
-                                                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assignee">
+                                                    {{-- Pending (BR03): the assignee is dimmed until they accept, the note in the tooltip (no label, like Asana) --}}
+                                                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="'Assignee' + (t.pending ? ', pending' : '')" :class="t.pending && 'opacity-50'" :title="t.pending ? $store.tasks.pendingNote(t) : null">
                                                         <x-avatar-js expr="t.assignee" :size="22" x-show="t.assignee" />
                                                         <span x-show="t.assignee" class="truncate" x-text="t.assignee"></span>
-                                                        <x-pending-badge />
                                                         <span x-show="!t.assignee" class="inline-grid size-[22px] place-items-center rounded-full border border-dashed border-line-strong text-fg-3"><x-icon name="user" :size="12" /></span>
                                                     </button>
                                                 </x-slot:trigger>
@@ -269,9 +269,9 @@
                                         <template x-if="c.key === 'due'">
                                             <x-date-picker x-model="t.due" task="t" class="w-full">
                                                 <x-slot:trigger>
-                                                    <button type="button" class="flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.isOverdue(t) ? 'text-danger' : 'text-fg-2'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Due date">
+                                                    <button type="button" class="group/cell flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.isOverdue(t) ? 'text-danger' : 'text-fg-2'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Due date">
                                                         <span x-show="value" class="truncate" x-text="$store.tasks.fmtSpan(t)"></span>
-                                                        <x-icon name="calendar" :size="14" class="text-fg-3 opacity-0 group-hover/row:opacity-100" x-show="!value" />
+                                                        <x-icon name="calendar" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!value" />
                                                     </button>
                                                 </x-slot:trigger>
                                             </x-date-picker>
@@ -279,10 +279,10 @@
                                         {{-- Planned (My tasks): the next time block from Schedule, or Missed; opens Schedule. A milestone
                                              is a date to reach, so it has none. --}}
                                         <template x-if="c.key === 'plan' && !t.milestone">
-                                            <a :href="planHref(t)" class="flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.plan(t).missed ? 'text-danger' : 'text-fg-2'" :title="$store.tasks.plan(t).hint || 'Not scheduled. Open Schedule'" :aria-label="$store.tasks.plan(t).hint || 'Not scheduled. Open Schedule'">
+                                            <a :href="planHref(t)" class="group/cell flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.plan(t).missed ? 'text-danger' : 'text-fg-2'" :title="$store.tasks.plan(t).hint || 'Not scheduled. Open Schedule'" :aria-label="$store.tasks.plan(t).hint || 'Not scheduled. Open Schedule'">
                                                 <x-icon name="calendar-x" :size="14" x-show="$store.tasks.plan(t).missed" />
                                                 <span class="truncate" x-text="$store.tasks.plan(t).label"></span>
-                                                <x-icon name="calendar-plus" :size="14" class="text-fg-3 opacity-0 group-hover/row:opacity-100" x-show="!$store.tasks.plan(t).label && t.status !== 'done'" />
+                                                <x-icon name="calendar-plus" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!$store.tasks.plan(t).label && t.status !== 'done'" />
                                             </a>
                                         </template>
                                         {{-- Task visibility: the project, or "Only me" for a personal task --}}
@@ -336,9 +336,9 @@
                                                     <template x-if="c.key === 'due'">
                                                         <x-date-picker x-model="s.due" class="w-full">
                                                             <x-slot:trigger>
-                                                                <button type="button" class="flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left text-fg-2 num hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Subtask due date">
+                                                                <button type="button" class="group/cell flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left text-fg-2 num hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Subtask due date">
                                                                     <span x-show="value" class="truncate" x-text="short"></span>
-                                                                    <x-icon name="calendar" :size="14" class="text-fg-3 opacity-0 group-hover/row:opacity-100" x-show="!value" />
+                                                                    <x-icon name="calendar" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!value" />
                                                                 </button>
                                                             </x-slot:trigger>
                                                         </x-date-picker>

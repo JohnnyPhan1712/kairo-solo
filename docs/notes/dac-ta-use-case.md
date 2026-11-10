@@ -210,7 +210,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng thay thế:**
   - 3a. Gán dự án thay cho bước 3 (cần Biên tập trở lên ở dự án đó): việc thuộc dự án, sang `todo` ngay, vào section đầu của dự án và của My tasks (BR02, BR09).
   - 3b. Mục không phải việc: bấm Delete; hệ thống xóa mềm ngay (không hỏi xác nhận), mục vào Trash của người xóa (BR38) và hiện thông báo kèm Undo (UC40).
-  - 3c. Việc được giao (nhãn Pending): bấm **Accept** → `todo`, mất nhãn, vào section đầu My tasks và Waiting của Schedule.
+  - 3c. Việc được giao (người nhận làm mờ, Pending): bấm **Accept** → `todo`, hết mờ, vào section đầu My tasks và Waiting của Schedule.
   - 3d. Việc được giao: bấm **Decline** → việc bỏ người phụ trách, sang `todo` và ở lại dự án; mục rời Inbox (BR03).
 - **Ngoại lệ:**
   - 3e. Dự án đã lưu trữ hoặc không đủ quyền ở dự án được chọn: dự án đó không có trong danh sách; gọi thẳng thì 403.
