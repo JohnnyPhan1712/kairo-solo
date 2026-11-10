@@ -1,6 +1,6 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-11 (xong Đợt 1 đến 6)
+Cập nhật: 2026-11-11 (xong Đợt 1 đến 9)
 
 ## Cách dùng
 - Chỉ duy trì 4 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, **Để sau**, và **Đã làm**.
@@ -14,24 +14,7 @@ Cập nhật: 2026-11-11 (xong Đợt 1 đến 6)
 *(trống)*
 
 ## Đã chốt, chờ làm
-*Chốt 2026-11-11, đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1 đến 6 xong, xem "Đã làm".*
-
-- **Đợt 7: nút + Create** kiểu Asana trên thanh trên (người dùng, 2026-11-07; ảnh mẫu Asana: menu Task, Project, Page, Message, Team, Portfolio, Goal, AI Teammate, Table, Invite). Agent phân loại **Nhóm 2**: chỉ giao diện, mọi route tạo đã có. Đề xuất menu:
-  - **Task** → hộp thêm nhanh: tiêu đề, hạn, dự án (mặc định "Only me", vào My tasks), người phụ trách; `POST /tasks`. Có lựa chọn **Milestone** (`is_milestone`) như nút Add task tách đôi (FR03).
-  - **Project** → hộp tạo dự án trống hoặc từ mẫu tự lưu (FR17), như nút New project ở trang Projects.
-  - **Page** → tạo page trong Documents của My tasks hoặc một dự án (`POST /pages`), rồi mở editor.
-  - **Message** → mở **khung soạn nổi** góc dưới phải như Asana "Draft message": Add subject, To, nội dung có @mention, nút Send, thu nhỏ, phóng to, đóng. Ô **To chỉ chọn dự án** mà mình là Chủ dự án hoặc Biên tập (chưa lưu trữ). Gửi qua `POST /projects/{project}/messages`, người được @mention nhận email như hiện có. Nhóm 2.
-  - Không làm lúc này: gửi message thẳng cho người hoặc email kèm hộp thông báo kiểu Inbox của Asana. Đây là Nhóm 1, xem mục "Để sau".
-  - **Calendar link (.ics)** → mở Settings > Calendars, focus ô dán link (`POST /calendar-sources`). Đây là bước kích hoạt chính của người mới.
-  - (gạch ngang) **Invite** → chọn dự án mình là Chủ dự án, mở hộp Share (`POST /projects/{project}/invitations`).
-  - Không đưa vào: Team, Portfolio, Goal, Table (Kairo không có các thực thể này), AI Teammate (giai đoạn 7 chưa chốt).
-  - Vị trí: bên trái ô tìm kiếm của thanh trên (`components/app-shell.blade.php`). Mục nào không có quyền thì ẩn: Message và Invite ẩn khi người dùng không Biên tập hay sở hữu dự án nào. Cần cập nhật chương 2 mục 2.6 (thanh trên) và mockup nếu làm. Lưu ý mobile: ở bản responsive, nút này thu thành icon "+".
-- **Đợt 8: nút Schedule trên thanh trên** (Nhóm 2; người dùng chốt 2026-11-11, bỏ nút Notes). Khảo sát Super Productivity bằng Playwright 2026-11-11: nút icon đồng hồ trên thanh trên mở ngăn phải "Schedule day panel" ở mọi trang (bấm lại thì đóng), gồm đầu ngăn `‹ ngày ›` chuyển ngày, lưới giờ một cột có vạch giờ hiện tại và mốc "Work Start", ô "Drop tasks here to schedule them" để kéo việc từ danh sách sang. Bấm vào ô giờ trống thì hiện khung nét đứt kèm giờ (ví dụ 4:30) và ô nhập "Schedule task...", gõ tên rồi Enter là tạo việc được xếp vào giờ đó.
-  - Kairo: một ngăn phải mở từ mọi trang, dùng lại lưới và dữ liệu của trang Schedule (khối bận iCal, việc đã xếp, giờ làm việc), có `‹ ›` để đổi ngày. **Thêm việc ngay trong ngăn**: bấm ô giờ trống thì hiện ô nhập, Enter tạo việc vào My tasks (Only me) kèm TimeBlock tại giờ đó, gọi các route `POST /tasks` và time block hiện có. Bấm vào khối thì mở panel chi tiết việc; kéo việc từ danh sách sang ngăn thì xét khi code (nếu trang Schedule đã có sẵn thì dùng lại).
-  - Làm sau Đợt 7 vì cùng sửa `app-shell`.
-- **Đợt 9: giờ bắt đầu và việc lặp lại.** Lịch và kế hoạch (người dùng, 2026-11-07). Lịch học vẫn quản lý trên Google Calendar hoặc nguồn của trường, rồi dán link iCal vào Kairo để hiện thành khối bận như hiện nay; Kairo không tự tạo sự kiện lịch học. Agent phân loại:
-  - **Giờ bắt đầu + việc lặp lại** (gộp mục 14 bên dưới): lặp kiểu Asana (xong thì sinh lần kế tiếp; dùng chung hàm sao chép với Duplicate task mục 13); link xuất hiện "giờ bắt đầu – hạn". Sửa BR06. Nhóm 1.
-  - 14 Start time + Repeats: trước đây không làm vì trái quyết định không làm việc lặp lại (Moodle `.ics` đã lặp sẵn); `tasks.start_date` là DATE nên không có giờ bắt đầu. Nguồn: `ra-soat-san-pham.md` (bảng "Đã cân nhắc nhưng không thêm"), `cai-tien-giao-dien-giai-doan-4.md` mục 14 (cả hai đã xóa, xem git `a751879`).
+*Đợt 1 đến 9 xong, xem "Đã làm"; hiện chưa có đợt chờ làm.*
 
 **Cách chia việc (áp dụng cho mọi đợt)**
 - **Phiên chính (Opus):** khảo sát Asana bằng Playwright, viết đặc tả ngắn, quyết định nghiệp vụ, kiểm trên trình duyệt, chạy `/code-review` và `/ponytail-review` cuối đợt.
@@ -48,6 +31,9 @@ Cập nhật: 2026-11-11 (xong Đợt 1 đến 6)
 ## Đã làm (lưu trong vòng 1 tuần gần nhất)
 | Đợt / Mục | Nội dung | Commit | Ngày |
 |-----------|----------|--------|------|
+| Đợt 9 | Giờ bắt đầu lưu ở máy chủ (`tasks.start_time`, bỏ bản tạm trong `localStorage`); **việc lặp lại** (`tasks.repeat`: Daily, Weekdays, Weekly, Monthly, Yearly) chọn ở chân bộ chọn ngày, cần hạn, chỉ việc cấp trên; xong việc thì sinh lần kế tiếp (bản sao như Duplicate, hạn và ngày bắt đầu dời theo kiểu lặp, giữ giờ), việc đã xong thôi lặp; `PATCH /tasks/{id}/status` trả kèm `next` | 1a41749 | 11-11 |
+| Đợt 8 | Nút đồng hồ trên thanh trên (không có ở trang Schedule) mở ngăn lịch ngày 360px cạnh nội dung như "Schedule day panel" của SP, nhớ trạng thái mở; nội dung là `/schedule?view=day&embed=1` trong iframe (dùng lại lưới: khối bận, kéo khối, **bấm ô giờ trống để thêm việc**); việc tạo trong ngăn vào luôn store trang ngoài; bấm khối mở panel ở trang ngoài hoặc sang My tasks | 1a41749 | 11-11 |
+| Đợt 7 | Nút **+ Create** bên trái ô tìm kiếm: Task (hộp thêm nhanh: tiêu đề, hạn, dự án, người phụ trách, Milestone), Project (`/projects?new=1`), Page (chọn My tasks hoặc dự án rồi mở editor), Message (khung soạn nổi góc dưới phải, To là dự án mình Chủ/Biên tập, @mention, thu nhỏ/phóng to), Calendar link (`/calendar-sources?add=1`), Invite (dự án mình là Chủ → hộp Share qua `?share=1`); Message, Invite ẩn khi không có dự án phù hợp | 1a41749 | 11-11 |
 | Đợt 1 (Asana) | Mục 7: dòng Add task ở mọi nhóm và khi không nhóm (List, Timeline); mục 3: đường kẻ dọc, ngang cho List, Timeline, Documents; mục 4: cụm `Save view ⌄` có `Save as a new tab`, `Revert to last save`; mục 8: badge `Groups: n` + `✕`, Clear về phẳng, `Hide/Show empty groups` từng tầng | f10be94 | 11-10 |
 | Đợt 6 | Documents không còn custom field (gỡ cột, nút `+`, ô sửa, bộ lọc; gỡ `setFieldValues`, `values` của page/tệp, migration bỏ cột `field_values` của `pages`, `attachments`); 4 cột Attached by, File type, Attached to, Last modified (My tasks thêm Project); quick filter Pages, Images, PDFs, Files, Links; Add filter Attachment type, Attachment source, Attached by (+ Project); Group, Sort theo Attached by và Project. My tasks gồm thêm page, tệp mình tạo ở dự án còn quyền xem (nguồn "Project files"). Bỏ Tags, ghi Hướng phát triển chương 6 | d2ed306 | 11-11 |
 | Bổ sung Đợt 5 | My tasks tách hai cột như Asana: `Projects` (chip dự án, việc con không đổi được) và `Task visibility` chỉ đọc (`Only me`, `Project members`, `See parent`); xuất CSV cũng tách | 1b5b283 | 11-11 |
