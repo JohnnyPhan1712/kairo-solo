@@ -1,6 +1,6 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-11 (xong Đợt 1 đến 5; còn Đợt 6)
+Cập nhật: 2026-11-11 (xong Đợt 1 đến 6)
 
 ## Cách dùng
 - Chỉ duy trì 4 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, **Để sau**, và **Đã làm**.
@@ -39,21 +39,13 @@ Cập nhật: 2026-11-11 (xong Đợt 1 đến 5; còn Đợt 6)
   - **Tables** (bảng dữ liệu cấu trúc, liên kết bản ghi với việc) và **AI Meetings**: không code; đưa vào phần "Hướng phát triển" ở chương 6 của báo cáo. Bản nhỏ thay thế: thuộc tính "Liên kết Page", để việc trỏ tới Page làm hồ sơ tham khảo.
 
 ## Đã chốt, chờ làm
-*Chốt 2026-11-10 (Đợt 4 thu hẹp 2026-11-11), đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1 đến 5 xong, xem "Đã làm".*
+*Chốt 2026-11-10 (Đợt 4 thu hẹp 2026-11-11), đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1 đến 6 xong, xem "Đã làm"; hiện chưa có đợt chờ làm.*
 
 **Cách chia việc (áp dụng cho mọi đợt)**
 - **Phiên chính (Opus):** khảo sát Asana bằng Playwright, viết đặc tả ngắn, quyết định nghiệp vụ, kiểm trên trình duyệt, chạy `/code-review` và `/ponytail-review` cuối đợt.
 - **`kairo-scout` (Haiku):** tìm mọi nơi code bị ảnh hưởng trước khi giao việc; chạy `php artisan test` rồi tóm tắt.
 - **`kairo-worker` (Sonnet):** code theo đặc tả đã rõ, viết test theo mẫu; gặp chỗ mơ hồ thì dừng và báo lại. Không giao worker quyết định nghiệp vụ.
 - File dùng chung (`routes`, migration, `app-shell`, `app.css`): không chạy hai worker song song.
-
-**Đợt 6: Documents 4 cột, không Tags** (mục 10; sau Đợt 5, trước 23/11 nếu còn thời gian; chủ yếu Nhóm 2 + gỡ code)
-- **Bỏ Tags (chốt 2026-11-11):** muốn quản lý riêng một chủ đề thì tạo dự án; My tasks tự gom. Điểm yếu (một việc chỉ một dự án, không gom chủ đề xuyên dự án, chuyển dự án mất field) ghi vào "Hướng phát triển" chương 6.
-- **Documents ở My tasks (chốt 2026-11-11, theo Asana + bổ sung):** gồm tệp đính kèm của việc đang trong My tasks (như Asana), Page/tệp cá nhân, và Page/tệp do mình tạo ở dự án mình còn quyền xem; mất quyền xem dự án thì tự ẩn. Lọc, sort, group được theo `Project` và `Attached by` (Asana không có, Kairo bổ sung).
-- **Gỡ hẳn custom field khỏi Documents (chốt 2026-11-10, chưa có người dùng thật nên không cần giữ dữ liệu):** bỏ cột field, nút `+` tạo field, ô sửa giá trị, filter theo field; gỡ `DocumentService::setFieldValues` và `field_values` của Page/tệp (gồm cột CSDL nếu có, test, chương 2). `kairo-scout` liệt kê đủ chỗ trước khi gỡ.
-- **Đúng 4 cột, bật/tắt được:** `Attached by`, `File type`, `Attached to`, `Last modified` (ở My tasks thêm `Project`).
-- **Bộ lọc:** quick filter `Pages`, `Images`, `PDFs`, `Files`, `Links` (bỏ `Links` nếu Kairo chưa có tệp kiểu link); `+ Add filter` gồm `Attachment type`, `Attachment source`, `Attached by` (+ `Project` ở My tasks).
-- **Cần sửa:** UC, FR, BR (Documents ở My tasks); bỏ câu "Bỏ nhãn (thành field Labels)" ở chương 2 (Labels không tồn tại với người dùng thật).
 
 ## Để sau
 - **Responsive mobile** theo NFR09, mục 2.6.3 (Nhóm 2, `ke-hoach-tong-the.md` mục 3). Trước đây nằm ở Đợt 4 "bắt buộc trước mốc chấm"; người dùng chuyển xuống để sau (2026-11-11). Lưu ý: đề bài mục 2.6, 2.7 yêu cầu dùng được trên mobile (`decision.md` 2026-11-07), nên cần làm trước khi nộp.
@@ -62,6 +54,7 @@ Cập nhật: 2026-11-11 (xong Đợt 1 đến 5; còn Đợt 6)
 | Đợt / Mục | Nội dung | Commit | Ngày |
 |-----------|----------|--------|------|
 | Đợt 1 (Asana) | Mục 7: dòng Add task ở mọi nhóm và khi không nhóm (List, Timeline); mục 3: đường kẻ dọc, ngang cho List, Timeline, Documents; mục 4: cụm `Save view ⌄` có `Save as a new tab`, `Revert to last save`; mục 8: badge `Groups: n` + `✕`, Clear về phẳng, `Hide/Show empty groups` từng tầng | f10be94 | 11-10 |
+| Đợt 6 | Documents không còn custom field (gỡ cột, nút `+`, ô sửa, bộ lọc; gỡ `setFieldValues`, `values` của page/tệp, migration bỏ cột `field_values` của `pages`, `attachments`); 4 cột Attached by, File type, Attached to, Last modified (My tasks thêm Project); quick filter Pages, Images, PDFs, Files, Links; Add filter Attachment type, Attachment source, Attached by (+ Project); Group, Sort theo Attached by và Project. My tasks gồm thêm page, tệp mình tạo ở dự án còn quyền xem (nguồn "Project files"). Bỏ Tags, ghi Hướng phát triển chương 6 | d2ed306 | 11-11 |
 | Bổ sung Đợt 5 | My tasks tách hai cột như Asana: `Projects` (chip dự án, việc con không đổi được) và `Task visibility` chỉ đọc (`Only me`, `Project members`, `See parent`); xuất CSV cũng tách | 1b5b283 | 11-11 |
 | Đợt 5 | Subtask như task: panel riêng (breadcrumb `‹ việc cha`, "Inherited projects", không có mục Subtasks, dòng "Visible to people who can see its parent task"), nút `›` và badge bình luận trên dòng con ở panel cha; ở My tasks có dòng riêng kèm chip `‹ việc cha`, cột Task visibility ghi "See parent"; giao cho người khác thì qua Inbox/Pending (BR03), tự nhận vào My tasks ngay; lên Planner/Schedule được; hai bản (dòng con, item riêng) tự đồng bộ. Sửa kèm lỗi có sẵn: bộ chọn Planned khóa mọi ngày khi việc chưa có hạn. Không đổi: Dashboard, Contribution vẫn không đếm việc con (BR30); xuất `.ics` và nhắc hạn vốn đã gồm việc con | 8824e9a | 11-11 |
 | Đợt 4 | Now bar (FR27) ở mọi view: trang không có panel riêng (Inbox, Projects, Settings...) nhận khối giờ chưa hết kèm việc của chúng (`MyTasksService::nowState`) và panel chi tiết; bấm tên việc đang làm hoặc "Next" mở panel ngay tại trang, không chuyển sang Schedule | 97111c5 | 11-11 |
