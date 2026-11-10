@@ -1,6 +1,6 @@
 {{-- Đợt 8 (theo Super Productivity "Schedule day panel"): nút đồng hồ trên thanh trên bật/tắt ngăn lịch ngày (biến day của <body>),
      ngăn ở planner/partials/day-panel. Không hiện ở trang Schedule. --}}
-<button type="button" class="btn btn-quiet btn-icon" :class="day && 'bg-hover text-fg'" @click="day = !day" :aria-expanded="day" aria-controls="day-panel"
+<button type="button" class="btn btn-quiet btn-icon" :class="day && 'bg-hover text-fg'" @click="day = !day; if (day) drawer = false" :aria-expanded="day" aria-controls="day-panel"
         aria-label="Today's schedule" title="Today's schedule">
     <x-icon name="clock" :size="19" />
 </button>

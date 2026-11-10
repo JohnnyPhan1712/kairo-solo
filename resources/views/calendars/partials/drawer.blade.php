@@ -7,7 +7,12 @@
        class="panel-slide fixed top-12 right-0 bottom-0 z-30 w-[440px] border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="Calendars">
     <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
         <h2 class="text-[15px] font-semibold">Calendars</h2>
-        <a href="{{ url('/calendar-sources') }}" class="btn btn-quiet btn-icon btn-sm ml-auto" aria-label="Manage calendar sources" title="Manage calendar sources"><x-icon name="settings" :size="16" /></a>
+        {{-- Đồng bộ mọi nguồn (UC26), xong thì nạp lại ngăn --}}
+        <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" x-data="calendarSyncAll(@js(auth()->user()?->calendarSources()->pluck('id') ?? []))"
+                @click="await run(); load()" :disabled="syncing" aria-label="Sync all calendars" title="Sync all calendars now">
+            <x-icon name="refresh-cw" :size="16" x-bind:class="syncing && 'animate-spin'" />
+        </button>
+        <a href="{{ url('/calendar-sources') }}" class="btn btn-quiet btn-icon btn-sm" aria-label="Manage calendar sources" title="Manage calendar sources"><x-icon name="settings" :size="16" /></a>
         <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="drawer = false" aria-label="Close calendars"><x-icon name="x" :size="16" /></button>
     </div>
 

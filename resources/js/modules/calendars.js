@@ -168,7 +168,7 @@ export default function register(Alpine) {
         },
     }));
 
-    // Nút đồng bộ mọi nguồn trên thanh trên (UC26)
+    // Nút đồng bộ mọi nguồn ở đầu ngăn Lịch (UC26)
     Alpine.data('calendarSyncAll', (ids) => ({
         syncing: false,
         async run() {
@@ -176,7 +176,7 @@ export default function register(Alpine) {
             this.syncing = true;
             try {
                 const failed = await syncAll(ids);
-                toast(this.$el, failed ? { kind: 'error', text: failed + ' calendar' + (failed > 1 ? 's' : '') + ' could not sync. Open Calendars to see why' } : 'Calendars synced just now');
+                toast(this.$el, failed ? { kind: 'error', text: failed + ' calendar' + (failed > 1 ? 's' : '') + ' could not sync. See the warning on its tab' } : 'Calendars synced just now');
             } catch (e) {
                 toast(this.$el, { kind: 'error', text: e.message });
             } finally {
