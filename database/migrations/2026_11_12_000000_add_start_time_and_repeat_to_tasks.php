@@ -11,7 +11,7 @@ return new class extends Migration
     {
         Schema::table('tasks', function (Blueprint $table) {
             $table->time('start_time')->nullable()->after('start_date');
-            $table->string('repeat', 16)->nullable()->after('due_at'); // daily | weekdays | weekly | monthly | yearly
+            $table->string('repeat', 32)->nullable()->after('due_at'); // TaskService::REPEAT_RULE
         });
     }
 

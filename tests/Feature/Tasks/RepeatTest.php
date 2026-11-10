@@ -39,9 +39,11 @@ class RepeatTest extends TestCase
     public function test_repeat_needs_a_due_date_and_a_top_level_task(): void
     {
         $t = $this->task([]);
-        $this->patchJson("/tasks/{$t['id']}", ['repeat' => 'weekly'])->assertJsonValidationErrors('repeat');
-        $this->patchJson("/tasks/{$t['id']}", ['repeat' => 'hourly'])->assertJsonValidationErrors('repeat');
-        $this->patchJson("/tasks/{$t['id']}", ['due' => '2026-11-20', 'repeat' => 'weekly'])->assertJson(['repeat' => 'weekly']);
+        $this->patchJson("/tasks/{$t['id']}", ['repeat' => 'weekly:5'])->assertJsonValidationErrors('repeat');
+        foreach (['hourly', 'weekly', 'weekly:7', 'periodic:0', 'weekdays'] as $bad) {
+            $this->patchJson("/tasks/{$t['id']}", ['due' => '2026-11-20', 'repeat' => $bad])->assertJsonValidationErrors('repeat');
+        }
+        $this->patchJson("/tasks/{$t['id']}", ['due' => '2026-11-20', 'repeat' => 'weekly:0,1,2,3,4,5,6'])->assertJson(['repeat' => 'weekly:0,1,2,3,4,5,6']);
         $this->patchJson("/tasks/{$t['id']}", ['due' => null])->assertJson(['repeat' => '']); // bỏ hạn thì bỏ lặp
 
         $sub = $this->postJson('/tasks', ['title' => 'Sub', 'parent_id' => $t['id'], 'due' => '2026-11-20'])->assertCreated()->json();
@@ -50,7 +52,7 @@ class RepeatTest extends TestCase
 
     public function test_completing_a_repeating_task_creates_the_next_one(): void
     {
-        $t = $this->task(['due' => '2026-11-20T17:00', 'start_date' => '2026-11-18T09:00', 'repeat' => 'weekly']);
+        $t = $this->task(['due' => '2026-11-20T17:00', 'start_date' => '2026-11-18T09:00', 'repeat' => 'weekly:5']);
         $this->postJson('/tasks', ['title' => 'Step', 'parent_id' => $t['id']])->assertCreated();
 
         $res = $this->patchJson("/tasks/{$t['id']}/status", ['action' => 'complete'])->assertOk();
@@ -61,7 +63,7 @@ class RepeatTest extends TestCase
         $next = Task::whereNull('parent_id')->latest('id')->first();
         $this->assertNotSame($done->id, $next->id);
         $this->getJson("/tasks/{$next->id}")->assertJson([
-            'title' => 'Weekly report', 'status' => 'todo', 'due' => '2026-11-27T17:00', 'start' => '2026-11-25T09:00', 'repeat' => 'weekly',
+            'title' => 'Weekly report', 'status' => 'todo', 'due' => '2026-11-27T17:00', 'start' => '2026-11-25T09:00', 'repeat' => 'weekly:5',
             'assignee' => ['id' => $this->me->id],
         ]);
         $this->assertSame(1, $next->subtasks()->count());
@@ -69,8 +71,9 @@ class RepeatTest extends TestCase
 
     public function test_repeat_kinds_move_the_due_date(): void
     {
-        // 2026-11-20 là thứ Sáu; hạn cả ngày giữ là cả ngày
-        foreach (['daily' => '2026-11-21', 'weekdays' => '2026-11-23', 'monthly' => '2026-12-20', 'yearly' => '2027-11-20'] as $kind => $due) {
+        // 2026-11-20 là thứ Sáu; hạn cả ngày giữ là cả ngày. weekly:1,3 = thứ Hai, thứ Tư; periodic tính từ ngày xong
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-22 10:00', 'Asia/Ho_Chi_Minh'));
+        foreach (['daily' => '2026-11-21', 'weekly:1,3' => '2026-11-23', 'weekly:5' => '2026-11-27', 'monthly' => '2026-12-20', 'yearly' => '2027-11-20', 'periodic:3' => '2026-11-25'] as $kind => $due) {
             $t = $this->task(['due' => '2026-11-20', 'repeat' => $kind]);
             $this->patchJson("/tasks/{$t['id']}/status", ['action' => 'complete'])->assertOk();
             $this->assertSame($due, Task::where('repeat', $kind)->sole()->due_at->tz('Asia/Ho_Chi_Minh')->toDateString(), $kind);

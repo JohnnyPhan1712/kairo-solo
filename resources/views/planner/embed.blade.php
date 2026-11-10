@@ -10,7 +10,7 @@
     <title>Schedule · {{ config('app.name', 'Kairo') }}</title>
     @vite(['resources/css/app.css', 'resources/js/kairo.js'])
 </head>
-<body class="h-full overflow-hidden bg-bg text-fg" x-data="{ panel: null, drawer: false }"
+<body class="h-full overflow-hidden bg-panel text-fg" x-data="{ panel: null, drawer: false }"
       x-init="$watch('panel', (id) => {
           if (!id) return;
           panel = null;

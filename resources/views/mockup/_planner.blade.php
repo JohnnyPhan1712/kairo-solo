@@ -46,7 +46,8 @@
                     {{-- Ngăn Schedule ngày: nút Today là mặt trời giữa ‹ › cho gọn --}}
                     @if ($embed ?? false)<button type="button" data-nav="today" class="btn btn-quiet btn-icon btn-sm" aria-label="Today" title="Today"><x-icon name="sun" :size="16" /></button>@endif
                     <button type="button" data-nav="next" class="btn btn-quiet btn-icon btn-sm" aria-label="Next"><x-icon name="chevron-right" :size="16" /></button>
-                    <h2 data-range-title class="{{ ($embed ?? false) ? 'text-[13px]' : 'text-[15px] min-w-[150px]' }} font-semibold leading-tight"></h2>
+                    {{-- Ngăn Schedule ngày: không ghi ngày đầy đủ, đầu cột lưới đã có thứ và ngày --}}
+                    <h2 data-range-title class="{{ ($embed ?? false) ? 'sr-only' : 'text-[15px] min-w-[150px]' }} font-semibold leading-tight"></h2>
                 </div>
                 @unless ($embed ?? false)
                 <div class="flex items-center gap-2">

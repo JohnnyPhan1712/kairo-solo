@@ -1308,6 +1308,45 @@ export default function register(Alpine) {
             const t = this.task && this.task();
             if (t) t.repeat = v;
         },
+        // Chuỗi lặp (TaskService::REPEAT_RULE) tách ra: kind, days (0 = CN) của weekly, n của periodic
+        get rep() {
+            const [kind = '', arg = ''] = ((this.task && this.task()?.repeat) || '').split(':');
+            return { kind, days: kind === 'weekly' ? arg.split(',').map(Number) : [], n: kind === 'periodic' ? +arg : 0 };
+        },
+        dow() {
+            return new Date(`${this.draft.date || this.today}T00:00`).getDay();
+        },
+        // Nút lặp ở chân: bật thì Weekly vào thứ của hạn (như Asana), chưa có hạn thì lấy hôm nay; tắt thì bỏ lặp
+        toggleRepeat() {
+            if (this.rep.kind) return this.setRepeat('');
+            if (!this.draft.date) {
+                this.draft.date = this.today;
+                this.apply();
+            }
+            this.setRepeat('weekly:' + this.dow());
+        },
+        setRepeatKind(k) {
+            this.setRepeat({ daily: 'daily', weekly: 'weekly:' + this.dow(), monthly: 'monthly', yearly: 'yearly', periodic: 'periodic:7' }[k]);
+        },
+        // Bỏ chọn thứ cuối cùng thì giữ lại (weekly cần ít nhất một thứ)
+        toggleDay(d) {
+            const s = new Set(this.rep.days);
+            s.has(d) ? s.delete(d) : s.add(d);
+            if (s.size) this.setRepeat('weekly:' + [...s].sort().join(','));
+        },
+        setPeriod(n) {
+            this.setRepeat('periodic:' + Math.max(1, Math.min(999, Math.round(+n) || 1)));
+        },
+        // Ô lịch là một lần lặp tới (sau hạn)
+        repeatHit(c) {
+            const { kind, days } = this.rep;
+            const d = this.draft.date;
+            if (!kind || !d || c.iso <= d) return false;
+            if (kind === 'daily') return true;
+            if (kind === 'weekly') return days.includes(new Date(`${c.iso}T00:00`).getDay());
+            if (kind === 'monthly') return c.iso.slice(8) === d.slice(8);
+            return kind === 'yearly' && c.iso.slice(5) === d.slice(5);
+        },
 
         show(date) {
             const d = date ? new Date(`${date}T00:00`) : this.nowDate();

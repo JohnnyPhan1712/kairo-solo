@@ -22,7 +22,7 @@ class TaskRequest extends FormRequest
             'due' => ['sometimes', 'nullable', 'regex:/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/', 'date'],
             // '' | YYYY-MM-DD | YYYY-MM-DDTHH:MM (giờ bắt đầu, Đợt 9) theo múi giờ người dùng
             'start_date' => ['sometimes', 'nullable', 'regex:/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/', 'date'],
-            'repeat' => ['sometimes', 'nullable', 'in:'.implode(',', \App\Services\TaskService::REPEATS)],
+            'repeat' => ['sometimes', 'nullable', 'string', 'max:32', 'regex:'.\App\Services\TaskService::REPEAT_RULE],
             'estimate' => ['sometimes', 'nullable', 'integer', 'min:5', 'max:1440'], // phút
             'planned' => ['sometimes', 'nullable', 'date_format:Y-m-d'], // ngày định làm, luật ở TaskService::setPlanned
             'field_values' => ['sometimes', 'array'],

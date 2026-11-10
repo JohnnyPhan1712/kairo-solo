@@ -70,7 +70,7 @@
                     <div class="flex h-9 items-center justify-center" :class="[inRange(c) && 'bg-accent-soft', c.iso === draft.start && draft.hasStart && draft.date > draft.start && 'rounded-l-full bg-accent-soft', c.iso === draft.date && draft.hasStart && draft.start && draft.start < draft.date && 'rounded-r-full bg-accent-soft']">
                         <button type="button" :disabled="off(c)" @click="pick(c.iso)" :aria-pressed="isEnd(c)" :aria-label="c.iso + (c.iso === today ? ', today' : '')"
                                 class="relative size-8 rounded-full text-[13px] num disabled:cursor-default disabled:opacity-40 enabled:hover:bg-hover"
-                                :class="isEnd(c) ? 'bg-accent text-on-accent font-semibold enabled:hover:bg-accent' : c.out ? 'text-fg-3' : c.iso === today ? 'font-bold text-accent-text' : ''">
+                                :class="isEnd(c) ? 'bg-accent text-on-accent font-semibold enabled:hover:bg-accent' : repeatHit(c) ? 'bg-accent/30 text-fg' : c.out ? 'text-fg-3' : c.iso === today ? 'font-bold text-accent-text' : ''">
                             <span x-text="c.day"></span>
                             <span x-show="c.iso === today && !isEnd(c)" class="absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-accent"></span>
                         </button>
@@ -78,24 +78,46 @@
                 </template>
             </div>
         </div>
+        @if ($task)
+            {{-- Đợt 9, mục Repeats như Asana: kiểu lặp, thứ trong tuần, n ngày sau khi xong; lịch tô các lần lặp tới.
+                 Giá trị là chuỗi TaskService::REPEAT_RULE, xong việc thì sinh lần kế tiếp (TaskService::repeatNext). --}}
+            <div x-show="canRepeat && rep.kind" x-cloak class="border-t border-line px-3 py-2.5 text-[13px]">
+                <div class="flex items-center">
+                    <span class="font-semibold">Repeats</span>
+                    <select class="ml-auto h-7 rounded border-0 bg-transparent py-0 pl-1 pr-7 text-right text-[13px] text-fg-2 focus:ring-1 focus:ring-accent" aria-label="Repeats"
+                            :value="rep.kind" @change="setRepeatKind($event.target.value)">
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                        <option value="yearly">Yearly</option>
+                        <option value="periodic">Periodically</option>
+                    </select>
+                </div>
+                <div x-show="rep.kind === 'weekly'" class="mt-2">
+                    <p class="font-semibold">On these days</p>
+                    <div class="mt-1.5 grid grid-cols-7 text-center text-[12px]" role="group" aria-label="On these days">
+                        @foreach ([1 => 'M', 2 => 'T', 3 => 'W', 4 => 'T', 5 => 'F', 6 => 'S', 0 => 'S'] as $n => $d)
+                            <label class="flex flex-col items-center gap-1">
+                                <input type="checkbox" class="size-4 rounded accent-[var(--accent)]" :checked="rep.days.includes({{ $n }})" @change="toggleDay({{ $n }}); $event.target.checked = rep.days.includes({{ $n }})" aria-label="{{ ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][$n] }}">
+                                <span class="text-fg-2">{{ $d }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+                <p x-show="rep.kind === 'monthly'" class="mt-1.5 text-[12px] text-fg-3" x-text="'On day ' + +(draft.date || today).slice(8) + ' of every month'"></p>
+                <p x-show="rep.kind === 'yearly'" class="mt-1.5 text-[12px] text-fg-3" x-text="'Every year on ' + dmy(draft.date || today).slice(0, 5)"></p>
+                <label x-show="rep.kind === 'periodic'" class="mt-1.5 flex items-center gap-2 text-[12px] text-fg-3">
+                    <input type="number" min="1" max="999" class="input h-7 w-16 text-[13px] num" :value="rep.n" @change="setPeriod($event.target.value)" aria-label="Days after completion">
+                    days after the task is completed
+                </label>
+            </div>
+        @endif
         <div class="flex items-center border-t border-line px-3 py-2">
             @if ($time)
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" :class="draft.timeOn && '!bg-accent-soft !text-accent-text'" @click="toggleTime()" :aria-pressed="draft.timeOn" aria-label="Due time" title="Due time"><x-icon name="clock" :size="16" /></button>
             @endif
             @if ($task)
-                {{-- Đợt 9 "Set to repeat" như Asana: xong việc thì sinh lần kế tiếp (TaskService::repeatNext) --}}
-                <label x-show="canRepeat" class="ml-1 flex items-center gap-1 text-[12px]" :class="task()?.repeat ? 'text-accent-text' : 'text-fg-3'" title="Repeat">
-                    <x-icon name="repeat" :size="15" />
-                    <select class="h-7 rounded border-0 bg-transparent py-0 pl-0.5 pr-6 text-[12px] focus:ring-1 focus:ring-accent disabled:opacity-50" aria-label="Repeat"
-                            :disabled="!draft.date" :value="task()?.repeat || ''" @change="setRepeat($event.target.value)">
-                        <option value="">Does not repeat</option>
-                        <option value="daily">Daily</option>
-                        <option value="weekdays">Weekdays</option>
-                        <option value="weekly">Weekly</option>
-                        <option value="monthly">Monthly</option>
-                        <option value="yearly">Yearly</option>
-                    </select>
-                </label>
+                <button type="button" x-show="canRepeat" class="btn btn-quiet btn-icon btn-sm ml-1" :class="rep.kind && '!bg-accent-soft !text-accent-text'" @click="toggleRepeat()" :aria-pressed="!!rep.kind" aria-label="Repeat" title="Set to repeat"><x-icon name="repeat" :size="16" /></button>
             @endif
             <button type="button" class="btn btn-quiet btn-sm ml-auto" :disabled="!draft.date && !draft.start" @click="clear()">Clear</button>
         </div>

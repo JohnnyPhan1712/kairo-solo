@@ -20,8 +20,11 @@ use Illuminate\Validation\ValidationException;
  */
 class TaskService
 {
-    /** Đợt 9: các kiểu lặp (như "Set to repeat" của Asana, bản gọn). */
-    const REPEATS = ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'];
+    /**
+     * Đợt 9, kiểu lặp như mục Repeats của Asana: daily | weekly:<thứ,...> (0 = CN ... 6 = T7) | monthly (cùng ngày) |
+     * yearly | periodic:<n> (n ngày sau khi xong).
+     */
+    const REPEAT_RULE = '/^(daily|monthly|yearly|weekly:[0-6](,[0-6]){0,6}|periodic:([1-9]\d{0,2}))$/';
 
     /** Lần kế tiếp vừa sinh khi hoàn thành việc lặp (TaskController::status trả kèm để giao diện hiện ngay). */
     public ?Task $repeated = null;
@@ -500,12 +503,16 @@ class TaskService
     {
         $owner = $task->assignee ?? $user;
         $due = $task->due_at->copy()->tz($owner->timezone);
-        $next = match ($task->repeat) {
+        [$kind, $arg] = array_pad(explode(':', $task->repeat), 2, '');
+        $next = match ($kind) {
             'daily' => $due->copy()->addDay(),
-            'weekdays' => $due->copy()->addWeekday(),
-            'weekly' => $due->copy()->addWeek(),
             'monthly' => $due->copy()->addMonthNoOverflow(),
             'yearly' => $due->copy()->addYearNoOverflow(),
+            // ngày gần nhất sau hạn rơi vào một thứ đã chọn (luôn tìm thấy trong 7 ngày)
+            'weekly' => collect(range(1, 7))->map(fn ($n) => $due->copy()->addDays($n))
+                ->first(fn ($d) => in_array((string) $d->dayOfWeek, explode(',', $arg), true)),
+            // tính từ ngày xong, giữ giờ của hạn
+            'periodic' => now($owner->timezone)->setTimeFrom($due)->addDays((int) $arg),
         };
         $days = (int) $due->copy()->startOfDay()->diffInDays($next->copy()->startOfDay());
 
