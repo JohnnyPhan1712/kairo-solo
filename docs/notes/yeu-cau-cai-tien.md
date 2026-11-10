@@ -11,12 +11,12 @@ Cập nhật: 2026-11-11 (xong Đợt 1 đến 6)
 - **Quy tắc khảo sát thực tế qua Playwright:** Khi người dùng yêu cầu chỉnh sửa hoặc cải tiến tính năng đối chiếu với ứng dụng tham khảo (Asana, Super Productivity, Linear...), Agent bắt buộc phải dùng Playwright (không dùng Claude in Chrome, người dùng chốt 2026-11-10) để tự mở, tương tác trực tiếp với ứng dụng mẫu (xem hành vi hover, click, animation, cấu trúc popover, luồng thao tác) để hiểu rõ trải nghiệm thực tế trước khi viết code, đảm bảo tính trực quan và chính xác 100%, không suy đoán chủ quan.
 
 ## Mới gom (chưa phân loại)
-- **Ý tưởng mở rộng trên Top bar (cạnh nút Lịch) — học theo SP (đang cân nhắc)**:
-  - Nút Schedule (icon đồng hồ): mở ngăn trượt xem nhanh timeline ngày hôm nay (Schedule day panel) từ bất kỳ trang nào.
-  - Nút Notes: mở ngăn trượt xem nhanh danh sách tài liệu cá nhân/dự án do mình tạo.
-  - *Mã nguồn tham khảo SP:* `src/app/features/schedule/` (schedule-week, schedule-month, schedule-event, schedule-day-panel), `src/app/features/planner/` (planner.component, planner-day), và tài liệu `docs/archived/super_productivity/ghi_chu_doc_ma_nguon.md`.
-- Email-to-Task chưa dùng được: cần bản online có tên miền MX về Mailgun và webhook công khai (chờ giai đoạn 5, xem mục "Chạy thật cần" trong `docs/progress.md`).
-- Nút **+ Create** kiểu Asana trên thanh trên (người dùng, 2026-11-07; ảnh mẫu Asana: menu Task, Project, Page, Message, Team, Portfolio, Goal, AI Teammate, Table, Invite). Agent phân loại **Nhóm 2**: chỉ giao diện, mọi route tạo đã có. Đề xuất menu:
+*(trống)*
+
+## Đã chốt, chờ làm
+*Chốt 2026-11-11, đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1 đến 6 xong, xem "Đã làm".*
+
+- **Đợt 7: nút + Create** kiểu Asana trên thanh trên (người dùng, 2026-11-07; ảnh mẫu Asana: menu Task, Project, Page, Message, Team, Portfolio, Goal, AI Teammate, Table, Invite). Agent phân loại **Nhóm 2**: chỉ giao diện, mọi route tạo đã có. Đề xuất menu:
   - **Task** → hộp thêm nhanh: tiêu đề, hạn, dự án (mặc định "Only me", vào My tasks), người phụ trách; `POST /tasks`. Có lựa chọn **Milestone** (`is_milestone`) như nút Add task tách đôi (FR03).
   - **Project** → hộp tạo dự án trống hoặc từ mẫu tự lưu (FR17), như nút New project ở trang Projects.
   - **Page** → tạo page trong Documents của My tasks hoặc một dự án (`POST /pages`), rồi mở editor.
@@ -26,20 +26,12 @@ Cập nhật: 2026-11-11 (xong Đợt 1 đến 6)
   - (gạch ngang) **Invite** → chọn dự án mình là Chủ dự án, mở hộp Share (`POST /projects/{project}/invitations`).
   - Không đưa vào: Team, Portfolio, Goal, Table (Kairo không có các thực thể này), AI Teammate (giai đoạn 7 chưa chốt).
   - Vị trí: bên trái ô tìm kiếm của thanh trên (`components/app-shell.blade.php`). Mục nào không có quyền thì ẩn: Message và Invite ẩn khi người dùng không Biên tập hay sở hữu dự án nào. Cần cập nhật chương 2 mục 2.6 (thanh trên) và mockup nếu làm. Lưu ý mobile: ở bản responsive, nút này thu thành icon "+".
-- Lịch và kế hoạch (người dùng, 2026-11-07). Lịch học vẫn quản lý trên Google Calendar hoặc nguồn của trường, rồi dán link iCal vào Kairo để hiện thành khối bận như hiện nay; Kairo không tự tạo sự kiện lịch học. Agent phân loại:
+- **Đợt 8: nút Schedule trên thanh trên** (Nhóm 2; người dùng chốt 2026-11-11, bỏ nút Notes). Khảo sát Super Productivity bằng Playwright 2026-11-11: nút icon đồng hồ trên thanh trên mở ngăn phải "Schedule day panel" ở mọi trang (bấm lại thì đóng), gồm đầu ngăn `‹ ngày ›` chuyển ngày, lưới giờ một cột có vạch giờ hiện tại và mốc "Work Start", ô "Drop tasks here to schedule them" để kéo việc từ danh sách sang. Bấm vào ô giờ trống thì hiện khung nét đứt kèm giờ (ví dụ 4:30) và ô nhập "Schedule task...", gõ tên rồi Enter là tạo việc được xếp vào giờ đó.
+  - Kairo: một ngăn phải mở từ mọi trang, dùng lại lưới và dữ liệu của trang Schedule (khối bận iCal, việc đã xếp, giờ làm việc), có `‹ ›` để đổi ngày. **Thêm việc ngay trong ngăn**: bấm ô giờ trống thì hiện ô nhập, Enter tạo việc vào My tasks (Only me) kèm TimeBlock tại giờ đó, gọi các route `POST /tasks` và time block hiện có. Bấm vào khối thì mở panel chi tiết việc; kéo việc từ danh sách sang ngăn thì xét khi code (nếu trang Schedule đã có sẵn thì dùng lại).
+  - Làm sau Đợt 7 vì cùng sửa `app-shell`.
+- **Đợt 9: giờ bắt đầu và việc lặp lại.** Lịch và kế hoạch (người dùng, 2026-11-07). Lịch học vẫn quản lý trên Google Calendar hoặc nguồn của trường, rồi dán link iCal vào Kairo để hiện thành khối bận như hiện nay; Kairo không tự tạo sự kiện lịch học. Agent phân loại:
   - **Giờ bắt đầu + việc lặp lại** (gộp mục 14 bên dưới): lặp kiểu Asana (xong thì sinh lần kế tiếp; dùng chung hàm sao chép với Duplicate task mục 13); link xuất hiện "giờ bắt đầu – hạn". Sửa BR06. Nhóm 1.
-  - **Để sau: Schedule tự dàn theo estimate** (chỉ làm khi người dùng đã dùng Schedule đều): Estimate (`tasks.estimate_minutes`), Planner theo ngày (`tasks.planned_on`), "Plan my day" tự đặt việc vào chỗ trống tránh giờ học, "Replan from now" khi trễ; bấm giờ xét sau. Phải tra lại cách Super Productivity làm (nguồn chính thức) trước khi thiết kế.
-- Mở lại từ "Không làm" (người dùng, 2026-11-07), cần xét lại; lý do không làm trước đây ghi kèm:
-  - **Đăng nhập Google**: trước đây bỏ vì không cần SSO cho đồ án, tránh cấu hình Google Cloud và đổi UC01, UC02, BR31 (`decision.md` 2026-11-01). Nếu làm: **người dùng** tạo OAuth Client ID (Web) trên Google Cloud Console, thêm redirect URI `http://localhost:8000/auth/google/callback` (và tên miền thật khi triển khai), dán `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` vào `.env`; **agent** cài `laravel/socialite`, route redirect/callback, gắn tài khoản theo email, nút "Continue with Google", test giả lập, sửa chương 2. Để sau, chờ người dùng làm phần Google Cloud.
   - 14 Start time + Repeats: trước đây không làm vì trái quyết định không làm việc lặp lại (Moodle `.ics` đã lặp sẵn); `tasks.start_date` là DATE nên không có giờ bắt đầu. Nguồn: `ra-soat-san-pham.md` (bảng "Đã cân nhắc nhưng không thêm"), `cai-tien-giao-dien-giai-doan-4.md` mục 14 (cả hai đã xóa, xem git `a751879`).
-- **Knowledge kiểu Asana hoặc tích hợp Notion** (người dùng, 2026-11-10; Asana Knowledge gồm Pages, Tables, AI Meetings). Agent đề xuất:
-  - **Giữ Tài liệu/Page của Kairo làm phần Knowledge chính** (đã có, tự quản lý được).
-  - **Liên kết ngoài + xem trước Notion**: gắn link (Notion, Google Docs, GitHub...) vào việc hoặc dự án, hiện thẻ xem trước (tiêu đề, biểu tượng). Mức 1: chỉ dán link. Mức 2: OAuth "Kết nối Notion", chọn trang qua API, hiện người sửa cuối và thời điểm sửa (lưu token mã hóa, giới hạn khoảng 3 lượt gọi/giây, cần HTTPS: bản Azure đã có). Nhóm 1 (bảng liên kết, route, service).
-  - Hạn chế: Notion chặn hiển thị trong iframe, không sửa trực tiếp trong Kairo được; hiện đầy đủ nội dung phải tự render block JSON; giảng viên cần tài khoản Notion để chấm. Không làm đồng bộ hai chiều database Notion (mức 3), vì tốn công và dễ lỗi.
-  - **Tables** (bảng dữ liệu cấu trúc, liên kết bản ghi với việc) và **AI Meetings**: không code; đưa vào phần "Hướng phát triển" ở chương 6 của báo cáo. Bản nhỏ thay thế: thuộc tính "Liên kết Page", để việc trỏ tới Page làm hồ sơ tham khảo.
-
-## Đã chốt, chờ làm
-*Chốt 2026-11-10 (Đợt 4 thu hẹp 2026-11-11), đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1 đến 6 xong, xem "Đã làm"; hiện chưa có đợt chờ làm.*
 
 **Cách chia việc (áp dụng cho mọi đợt)**
 - **Phiên chính (Opus):** khảo sát Asana bằng Playwright, viết đặc tả ngắn, quyết định nghiệp vụ, kiểm trên trình duyệt, chạy `/code-review` và `/ponytail-review` cuối đợt.
@@ -49,6 +41,9 @@ Cập nhật: 2026-11-11 (xong Đợt 1 đến 6)
 
 ## Để sau
 - **Responsive mobile** theo NFR09, mục 2.6.3 (Nhóm 2, `ke-hoach-tong-the.md` mục 3). Trước đây nằm ở Đợt 4 "bắt buộc trước mốc chấm"; người dùng chuyển xuống để sau (2026-11-11). Lưu ý: đề bài mục 2.6, 2.7 yêu cầu dùng được trên mobile (`decision.md` 2026-11-07), nên cần làm trước khi nộp.
+- Email-to-Task chưa dùng được: cần bản online có tên miền MX về Mailgun và webhook công khai (chờ giai đoạn 5, xem mục "Chạy thật cần" trong `docs/progress.md`). Người dùng chốt để sau (2026-11-11).
+- **Đăng nhập Google**: trước đây bỏ vì không cần SSO cho đồ án, tránh cấu hình Google Cloud và đổi UC01, UC02, BR31 (`decision.md` 2026-11-01). Nếu làm: **người dùng** tạo OAuth Client ID (Web) trên Google Cloud Console, thêm redirect URI `http://localhost:8000/auth/google/callback` (và tên miền thật khi triển khai), dán `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` vào `.env`; **agent** cài `laravel/socialite`, route redirect/callback, gắn tài khoản theo email, nút "Continue with Google", test giả lập, sửa chương 2. Để sau, chờ người dùng làm phần Google Cloud. Người dùng chốt để sau (2026-11-11).
+- **Schedule tự dàn theo estimate** (chỉ làm khi người dùng đã dùng Schedule đều): Estimate (`tasks.estimate_minutes`), Planner theo ngày (`tasks.planned_on`), "Plan my day" tự đặt việc vào chỗ trống tránh giờ học, "Replan from now" khi trễ; bấm giờ xét sau. Phải tra lại cách Super Productivity làm (nguồn chính thức) trước khi thiết kế.
 
 ## Đã làm (lưu trong vòng 1 tuần gần nhất)
 | Đợt / Mục | Nội dung | Commit | Ngày |
