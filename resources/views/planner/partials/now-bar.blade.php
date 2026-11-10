@@ -1,8 +1,8 @@
 {{-- Phụ trách: Khang. Thanh việc đang làm trên thanh trên (FR27, BR23).
      Shell thật (components/app-shell.blade.php) đã @include file này; chỉ sửa ở đây, không sửa shell.
-     Mockup: khối x-data="nowBar" trong components/shell.blade.php. Đọc khối giờ từ store "tasks" (tasks.js), nên chỉ hiện ở
-     trang có window.taskState (Schedule, My tasks, trang dự án, Trash).
-     ponytail: trang khác (Inbox, Projects, Settings) chưa có; muốn có thì gửi khối giờ hôm nay kèm mọi trang. --}}
+     Mockup: khối x-data="nowBar" trong components/shell.blade.php. Đọc khối giờ từ store "tasks" (tasks.js); trang không có
+     panel riêng được shell gửi kèm dữ liệu My tasks và panel chi tiết, nên thanh hiện ở mọi view. Bấm tên việc (đang làm
+     hay kế tiếp) mở panel ngay tại trang, không chuyển sang Schedule. --}}
 <template x-if="$store.tasks">
 <div x-data="nowBar" class="mr-2 flex items-center gap-2 h-8 max-w-[380px] rounded-md border border-line bg-panel pl-2 pr-1 text-[13px]" x-show="cur || next" x-cloak>
     <template x-if="cur">
@@ -18,9 +18,9 @@
         </div>
     </template>
     <template x-if="!cur && next">
-        <a class="flex min-w-0 items-center gap-2 pr-1.5 text-fg-2" href="{{ url('/schedule') }}" title="Open Schedule">
+        <button type="button" class="flex min-w-0 items-center gap-2 pr-1.5 text-fg-2 hover:text-fg" @click="panel = next.t.id; drawer = false" :title="'Open ' + next.t.title">
             <x-icon name="clock" :size="15" class="shrink-0 text-fg-3" /><span class="shrink-0 text-fg-3">Next</span><span class="truncate" x-text="next.t.title"></span><span class="num shrink-0 text-fg-3" x-text="nextAt"></span>
-        </a>
+        </button>
     </template>
 </div>
 </template>

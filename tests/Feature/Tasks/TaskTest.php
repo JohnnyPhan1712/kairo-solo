@@ -7,6 +7,7 @@ use App\Models\Field;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
+use App\Models\TimeBlock;
 use App\Models\User;
 use App\Services\ProjectService;
 use App\Services\TaskService;
@@ -168,6 +169,21 @@ class TaskTest extends TestCase
     }
 
     /** Mục 21.1–21.4, 21.6: bốn cột, nút kép Convert theo dự án, dự phòng "Calendar", trạng thái rỗng có Inbox address. */
+    /** Đợt 4: Now bar ở mọi view; trang không có panel riêng chỉ mang khối giờ chưa hết và việc của chúng. */
+    public function test_now_bar_data_on_pages_without_a_task_panel(): void
+    {
+        $this->actingAs($this->editor)->get('/inbox')->assertOk()->assertDontSee('window.taskState', false);
+
+        $soon = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Write report', 'status' => Task::TODO]);
+        $old = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Old block', 'status' => Task::TODO]);
+        TimeBlock::create(['user_id' => $this->editor->id, 'task_id' => $soon->id, 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
+        TimeBlock::create(['user_id' => $this->editor->id, 'task_id' => $old->id, 'start_at' => now()->subHours(3), 'end_at' => now()->subHours(2)]);
+
+        foreach (['/inbox', '/projects', '/profile'] as $url) {
+            $this->get($url)->assertOk()->assertSee('window.taskState', false)->assertSee('Write report')->assertDontSee('Old block');
+        }
+    }
+
     public function test_inbox_page_layout(): void
     {
         $this->actingAs($this->editor)->get('/inbox')->assertOk()

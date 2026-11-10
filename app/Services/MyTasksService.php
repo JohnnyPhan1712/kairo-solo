@@ -88,6 +88,20 @@ class MyTasksService
     }
 
     /** Nhãn hiển thị của mỗi người, không trùng trong trang: trùng tên thì thêm email. */
+    /**
+     * Now bar (FR27) ở trang không có panel riêng (Inbox, Projects, Settings): dữ liệu My tasks chỉ giữ khối giờ chưa hết
+     * và việc của chúng, để thanh hiện và bấm mở panel tại chỗ. Không có khối nào: null, trang khỏi gửi gì.
+     */
+    public function nowState(User $user): ?array
+    {
+        $state = $this->state($user);
+        $blocks = $state['blocks']->filter(fn ($b) => $b['end'] > now()->toIso8601String())->values();
+        $ids = $blocks->pluck('task')->all();
+        $tasks = $state['tasks']->filter(fn ($t) => in_array($t['id'], $ids) && $t['status'] !== 'done')->values();
+
+        return $tasks->isEmpty() ? null : ['blocks' => $blocks, 'tasks' => $tasks] + $state;
+    }
+
     public function labels($users): array
     {
         $users = $users->unique('id');

@@ -5,6 +5,10 @@
 @php
     $u = auth()->user();
     $cur = fn (string $key) => $active === $key ? 'page' : 'false';
+    // Now bar (FR27) on every view: a page without its own task panel gets the blocks still to come with their tasks
+    // and a panel, so the bar opens the task right here. Trash has its own read-only panel.
+    $nowState = $u && $panel === null && $active !== 'trash' ? app(\App\Services\MyTasksService::class)->nowState($u) : null;
+    $nowPanel = $nowState !== null;
 @endphp
 <!DOCTYPE html>
 <html lang="en" data-theme="dark" class="h-full">
@@ -19,6 +23,7 @@
 </head>
 <body class="h-full overflow-hidden bg-bg text-fg" x-data="{ panel: null, drawer: false }"
       @keydown.escape.window="panel = null; drawer = false">
+@if ($nowPanel)<script>window.taskState = @js($nowState);</script>@endif
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">Skip to content</a>
 {{-- Icons picked from Alpine state (tab icons, field types, columns) for <x-icon-js>. --}}
 <svg xmlns="http://www.w3.org/2000/svg" style="position: absolute; width: 0; height: 0; overflow: hidden" aria-hidden="true">
@@ -143,7 +148,7 @@
                 {{ $slot }}
             </main>
             {{-- The task detail panel of the page (Quân), passed as <x-slot:panel>. --}}
-            {{ $panel }}
+            @if ($nowPanel) <x-detail-panel /> @else {{ $panel }} @endif
         </div>
     </div>
 
