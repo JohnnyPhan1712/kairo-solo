@@ -278,14 +278,28 @@
                                                 </x-slot:trigger>
                                             </x-date-picker>
                                         </template>
-                                        {{-- Planned (My tasks): the next time block from Schedule, or Missed; opens Schedule. A milestone
-                                             is a date to reach, so it has none. --}}
+                                        {{-- Planned (My tasks): the next time block from Schedule, or Missed. Bấm thì mở bộ chọn ngày/giờ kế hoạch
+                                             ngay tại ô (như ở panel), không chuyển sang Schedule. Việc không tự lên kế hoạch được (không phải của
+                                             mình, Inbox, Pending, đã xong) chỉ hiện nhãn. A milestone is a date to reach, so it has none. --}}
                                         <template x-if="c.key === 'plan' && !t.milestone">
-                                            <a :href="planHref(t)" class="group/cell flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.plan(t).missed ? 'text-danger' : 'text-fg-2'" :title="$store.tasks.plan(t).hint || 'Not scheduled. Open Schedule'" :aria-label="$store.tasks.plan(t).hint || 'Not scheduled. Open Schedule'">
-                                                <x-icon name="calendar-x" :size="14" x-show="$store.tasks.plan(t).missed" />
-                                                <span class="truncate" x-text="$store.tasks.plan(t).label"></span>
-                                                <x-icon name="calendar-plus" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!$store.tasks.plan(t).label && t.status !== 'done'" />
-                                            </a>
+                                            <div class="w-full min-w-0">
+                                                <template x-if="t.assignee === $store.tasks.me && !t.inbox && !t.pending && t.status !== 'done'">
+                                                    <x-date-picker :time="true" plan-task="t" x-model="t.planned" max="$store.tasks.maxPlanDay(t)" placeholder="Planned date" class="w-full min-w-0">
+                                                        <x-slot:trigger>
+                                                            <button type="button" class="group/cell flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.plan(t).missed ? 'text-danger' : 'text-fg-2'" @click.stop="toggle()" :aria-expanded="open" :title="$store.tasks.plan(t).hint || 'Not planned'" :aria-label="'Planned: ' + ($store.tasks.plan(t).hint || 'not planned')">
+                                                                <x-icon name="calendar-x" :size="14" x-show="$store.tasks.plan(t).missed" />
+                                                                <span class="truncate" x-text="$store.tasks.plan(t).label || (t.planned ? $store.tasks.fmtDue(t.planned) : '')"></span>
+                                                                <x-icon name="calendar-plus" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!$store.tasks.plan(t).label && !t.planned" />
+                                                            </button>
+                                                        </x-slot:trigger>
+                                                    </x-date-picker>
+                                                </template>
+                                                <template x-if="!(t.assignee === $store.tasks.me && !t.inbox && !t.pending && t.status !== 'done')">
+                                                    <span class="flex h-8 min-w-0 items-center gap-1.5 px-1.5 num" :class="$store.tasks.plan(t).missed ? 'text-danger' : 'text-fg-2'" :title="$store.tasks.plan(t).hint || ''">
+                                                        <x-icon name="calendar-x" :size="14" x-show="$store.tasks.plan(t).missed" /><span class="truncate" x-text="$store.tasks.plan(t).label"></span>
+                                                    </span>
+                                                </template>
+                                            </div>
                                         </template>
                                         {{-- Projects: the project of the task (a subtask's is its parent's and cannot change), empty for a personal task --}}
                                         <template x-if="c.key === 'projects'">

@@ -245,9 +245,6 @@ class TaskService
             if ($data['repeat'] && ! $task->due_at) {
                 $this->fail('repeat', 'Set a due date before making the task repeat.');
             }
-            if ($data['repeat'] && $task->parent_id) {
-                $this->fail('repeat', 'Only top-level tasks can repeat.');
-            }
             $task->repeat = $data['repeat'] ?: null;
         }
         if (! $task->due_at) {
@@ -483,7 +480,7 @@ class TaskService
     /** BR22: hoàn thành trả lại giờ. Việc lặp (Đợt 9): sinh lần kế tiếp, việc vừa xong thôi lặp (như Asana). */
     private function complete(Task $task, User $user): void
     {
-        if ($task->repeat && $task->due_at && ! $task->parent_id) {
+        if ($task->repeat && $task->due_at) {
             $this->repeatNext($task, $user);
             $task->repeat = null;
         }
@@ -516,7 +513,11 @@ class TaskService
         };
         $days = (int) $due->copy()->startOfDay()->diffInDays($next->copy()->startOfDay());
 
-        $copy = $this->repeated = $this->duplicate($owner, $task);
+        // Việc con (Đợt 5 như việc thường): lần kế tiếp là việc con mới cùng việc cha, cùng người phụ trách và field
+        $copy = $this->repeated = $task->parent_id
+            ? $task->replicate(['completed_at'])->fill(['status' => Task::TODO, 'creator_id' => $owner->id, 'planned_on' => null,
+                'my_position' => $task->assignee_id ? $this->nextPosition('assignee_id', $task->assignee_id, 'my_position') : 0])
+            : $this->duplicate($owner, $task);
         $copy->fill([
             'title' => $task->title,
             'due_at' => $next->utc(),

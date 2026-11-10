@@ -1157,11 +1157,15 @@ export default function register(Alpine) {
         if (!p.offsetWidth) return tries < 3 && requestAnimationFrame(() => c.open && place(c, tries + 1));
         const a = c.$root.getBoundingClientRect();
         const w = p.offsetWidth;
-        const h = p.offsetHeight;
+        const h = p.offsetHeight + (c.extraH || 0); // bộ chọn ngày: tính cả mục Repeats có thể bật thêm
         const left = Math.max(8, Math.min(c.right ? a.right - w : a.left, innerWidth - w - 8));
-        const top = a.bottom + h + 14 > innerHeight && a.top - h - 6 > 8 ? a.top - h - 6 : a.bottom + 6;
-        // không chỗ cả trên lẫn dưới (hoặc bảng cao lên sau khi mở, như mục Repeats): đẩy lên cho vừa màn hình
-        c.pos = `top:${Math.max(8, Math.min(top, innerHeight - h - 8))}px;left:${left}px`;
+        const below = innerHeight - a.bottom - 14;
+        const above = a.top - 14;
+        // Chọn hướng một lần lúc mở. Bật lên trên thì neo mép dưới (bottom) để bảng cao lên hay thấp đi chỉ giãn lên trên,
+        // không nhảy; bộ chọn ngày thêm max-height + cuộn để màn hình thấp quá vẫn không bị che.
+        const up = h > below && above > below;
+        const fit = c.extraH === undefined ? '' : `;max-height:${up ? above : below}px;overflow-y:auto`;
+        c.pos = (up ? `bottom:${innerHeight - a.top + 6}px` : `top:${a.bottom + 6}px`) + `;left:${left}px` + fit;
     };
 
     Alpine.data('popover', (opts = {}) => ({
@@ -1300,15 +1304,17 @@ export default function register(Alpine) {
             const t = this.task && this.task();
             return !!t && !t.milestone;
         },
-        // Đợt 9: chỉ việc cấp trên lặp được, và cần hạn (máy chủ bỏ lặp khi bỏ hạn)
+        // Đợt 9: việc nào có hạn cũng lặp được, kể cả việc con (máy chủ bỏ lặp khi bỏ hạn)
         get canRepeat() {
-            const t = this.task && this.task();
-            return !!t && !t.parent;
+            return !!(this.task && this.task());
         },
         setRepeat(v) {
             const t = this.task && this.task();
             if (t) t.repeat = v;
-            this.$nextTick(() => place(this)); // mục Repeats làm bảng cao lên: đặt lại cho khỏi tràn đáy màn hình
+        },
+        // Chỗ dành sẵn cho mục Repeats khi chưa bật, để place() chọn hướng một lần lúc mở, bật lên không phải nhảy
+        get extraH() {
+            return this.canRepeat && !this.rep.kind ? 150 : 0;
         },
         // Chuỗi lặp (TaskService::REPEAT_RULE) tách ra: kind, days (0 = CN) của weekly, n của periodic
         get rep() {

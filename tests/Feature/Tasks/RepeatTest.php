@@ -36,7 +36,7 @@ class RepeatTest extends TestCase
         $this->assertNull(Task::find($t['id'])->start_time);
     }
 
-    public function test_repeat_needs_a_due_date_and_a_top_level_task(): void
+    public function test_repeat_needs_a_due_date_and_works_on_subtasks(): void
     {
         $t = $this->task([]);
         $this->patchJson("/tasks/{$t['id']}", ['repeat' => 'weekly:5'])->assertJsonValidationErrors('repeat');
@@ -47,7 +47,10 @@ class RepeatTest extends TestCase
         $this->patchJson("/tasks/{$t['id']}", ['due' => null])->assertJson(['repeat' => '']); // bỏ hạn thì bỏ lặp
 
         $sub = $this->postJson('/tasks', ['title' => 'Sub', 'parent_id' => $t['id'], 'due' => '2026-11-20'])->assertCreated()->json();
-        $this->patchJson("/tasks/{$sub['id']}", ['repeat' => 'daily'])->assertJsonValidationErrors('repeat');
+        // việc con lặp được như việc thường: xong thì có việc con mới cùng việc cha, hạn dời
+        $this->patchJson("/tasks/{$sub['id']}", ['repeat' => 'daily'])->assertJson(['repeat' => 'daily']);
+        $next = $this->patchJson("/tasks/{$sub['id']}/status", ['action' => 'complete'])->assertOk()->json('next');
+        $this->assertSame([$t['id'], '2026-11-21', 'todo', 'daily'], [$next['parent_id'], $next['due'], $next['status'], $next['repeat']]);
     }
 
     public function test_completing_a_repeating_task_creates_the_next_one(): void

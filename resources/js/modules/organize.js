@@ -159,7 +159,10 @@ export default function register(Alpine) {
             const fields = { title: s.title.trim() || 'Untitled subtask', due: s.due || null, assignee_id: person(s.assignee) };
             const sid = o ? s.id : (await api('POST', '/tasks', { parent_id: t.id, ...fields })).id;
             if (o && (o.title !== s.title || o.due !== s.due || o.assignee !== s.assignee)) await api('PATCH', `/tasks/${sid}`, fields);
-            if ((o ? o.done : false) !== s.done) await api('PATCH', `/tasks/${sid}/status`, { action: s.done ? 'complete' : 'reopen' });
+            if ((o ? o.done : false) !== s.done) {
+                const r = await api('PATCH', `/tasks/${sid}/status`, { action: s.done ? 'complete' : 'reopen' });
+                if (r.next) window.taskSync.adopt(r.next); // việc con lặp: lần kế tiếp (việc cha lấy lại ngay dưới đây)
+            }
         }
         for (const id of Object.keys(old).filter((id) => !now.subtasks.some((s) => String(s.id) === id))) await api('DELETE', `/tasks/${id}`);
 
