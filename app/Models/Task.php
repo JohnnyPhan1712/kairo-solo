@@ -22,7 +22,7 @@ class Task extends Model
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
         // planned_on không ghi (như dời khối giờ, BR36)
-        'fields' => ['title', 'description', 'status', 'start_date', 'due_at', 'estimate_minutes', 'assignee_id', 'project_id', 'is_milestone', 'field_values'],
+        'fields' => ['title', 'description', 'status', 'start_date', 'start_time', 'due_at', 'repeat', 'estimate_minutes', 'assignee_id', 'project_id', 'is_milestone', 'field_values'],
         'cascade' => ['subtasks', 'comments', 'attachments'],
     ];
 

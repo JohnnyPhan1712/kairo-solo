@@ -212,7 +212,7 @@ class TaskTest extends TestCase
         Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Mail item', 'status' => Task::INBOX, 'source' => 'email', 'description' => 'Body']);
         $this->projectTask(['assignee_id' => $this->owner->id]); // Pending của người khác: không hiện ở Inbox của mình
         $html = $this->get('/inbox')->assertOk()->assertSee('Convert to Demo')->assertSee('aria-expanded', false)->getContent();
-        $this->assertStringNotContainsString('<select', $html);
+        $this->assertStringNotContainsString('<select', strstr(strstr($html, '<main'), '</main>', true)); // phần Inbox, không tính hộp + Create của thanh trên
         $this->assertSame(5, preg_match_all('/<th[\s>]/', $html));
     }
 

@@ -32,24 +32,6 @@ export default function register(Alpine) {
         createdAt: local(p.createdAt) || p.createdAt, updatedAt: local(p.updatedAt) || p.updatedAt,
         editors: [],
     });
-    const startTimeOf = (id, date) => {
-        if (!date) return '';
-        try {
-            const map = JSON.parse(localStorage.getItem('kairo.startTimes') || '{}');
-            const tm = map[id];
-            return tm && tm.startsWith(date + 'T') ? tm : date;
-        } catch {
-            return date;
-        }
-    };
-    const saveStartTime = (id, val) => {
-        try {
-            const map = JSON.parse(localStorage.getItem('kairo.startTimes') || '{}');
-            if (val && val.length > 10) map[id] = val;
-            else delete map[id];
-            localStorage.setItem('kairo.startTimes', JSON.stringify(map));
-        } catch {}
-    };
     const toStore = (j) => ({
         id: j.id,
         title: j.title,
@@ -60,8 +42,9 @@ export default function register(Alpine) {
         pending: j.pending,
         assignedBy: j.pending ? j.from || '' : '',
         assignedAt: local(j.assigned_at),
-        start: startTimeOf(j.id, j.start),
+        start: j.start, // '' | YYYY-MM-DD | YYYY-MM-DDTHH:MM (giờ bắt đầu lưu ở máy chủ, Đợt 9)
         due: j.due,
+        repeat: j.repeat || '', // daily | weekdays | weekly | monthly | yearly (Đợt 9)
         planned: j.planned || '', // ngày định làm, chưa có giờ (Planner, 2026-11-07)
         estimate: j.estimate ?? null, // phút
         source: j.source || '',
@@ -97,7 +80,7 @@ export default function register(Alpine) {
 
     // Những gì đồng bộ về máy chủ; so chuỗi JSON để biết việc đã đổi
     const shape = (t) => ({
-        title: t.title, description: t.description, start: t.start, due: t.due, planned: t.planned || '', estimate: t.estimate ?? null, project: t.project, assignee: t.assignee,
+        title: t.title, description: t.description, start: t.start, due: t.due, repeat: t.repeat || '', planned: t.planned || '', estimate: t.estimate ?? null, project: t.project, assignee: t.assignee,
         milestone: t.milestone, status: t.status, pending: !!t.pending, values: t.values, blockedBy: [...t.blockedBy].sort(),
         subtasks: t.subtasks.map(({ id, title, done, due, assignee }) => ({ id, title, done, due, assignee })), pos: t.pos, myPos: t.myPos,
     });
@@ -141,11 +124,10 @@ export default function register(Alpine) {
 
         const patch = {};
         // planned, estimate chỉ gửi khi đổi (gửi lại planned cũ có thể bị 422 khi hạn đã dời sớm hơn)
-        const keys = { title: 'title', description: 'description', start: 'start_date', due: 'due', planned: 'planned', estimate: 'estimate', milestone: 'is_milestone', pos: 'position', myPos: 'my_position' };
-        if (now.start !== before.start) saveStartTime(t.id, now.start);
+        const keys = { title: 'title', description: 'description', start: 'start_date', due: 'due', repeat: 'repeat', planned: 'planned', estimate: 'estimate', milestone: 'is_milestone', pos: 'position', myPos: 'my_position' };
         for (const [k, name] of Object.entries(keys)) {
-            const v = k === 'start' ? (now.start ? now.start.slice(0, 10) : '') : now[k];
-            const b = k === 'start' ? (before.start ? before.start.slice(0, 10) : '') : before[k];
+            const v = now[k];
+            const b = before[k];
             if (v !== b) patch[name] = v === '' && k !== 'title' && k !== 'description' ? null : v;
         }
         if (now.project !== before.project) patch.project_id = now.project ? +now.project : null;
@@ -157,7 +139,10 @@ export default function register(Alpine) {
         const url = `/tasks/${t.id}`;
         if (responded) await api('PATCH', url + '/status', { action: now.assignee ? 'accept' : 'decline' });
         if (Object.keys(patch).length) await api('PATCH', url, patch);
-        if (now.status !== before.status) await api('PATCH', url + '/status', { action: now.status === 'done' ? 'complete' : 'reopen' });
+        if (now.status !== before.status) {
+            const r = await api('PATCH', url + '/status', { action: now.status === 'done' ? 'complete' : 'reopen' });
+            if (r.next) window.taskSync.adopt(r.next); // việc lặp: lần kế tiếp (Đợt 9)
+        }
         for (const id of now.blockedBy.filter((x) => !before.blockedBy.includes(x))) await api('POST', url + '/dependencies', { blocked_by_id: id });
         for (const id of before.blockedBy.filter((x) => !now.blockedBy.includes(x))) await api('DELETE', `${url}/dependencies/${id}`);
 

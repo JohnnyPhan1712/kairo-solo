@@ -20,7 +20,7 @@
                         @if ($project->archived_at)<span class="badge"><x-icon name="lock" :size="11" />Archived · read-only</span>@endif
                     </h1>
                 </div>
-                <div class="flex items-center gap-2" x-data="{ share: false }" @keydown.escape.window="share = false">
+                <div class="flex items-center gap-2" x-data="{ share: @js(request()->has('share')) }" @keydown.escape.window="share = false">
                     <div class="flex -space-x-1.5" aria-label="Members">
                         @foreach ($members as $m)<x-avatar :name="$m->name" :size="26" class="ring-2 ring-bg" />@endforeach
                     </div>

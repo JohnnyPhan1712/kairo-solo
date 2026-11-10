@@ -21,10 +21,11 @@ class PlannerController extends Controller
 
     public function show(Request $request, PlannerService $planner, MyTasksService $state)
     {
-        $data = $request->validate(['view' => ['nullable', 'in:day,week,month'], 'date' => ['nullable', 'date_format:Y-m-d']]);
+        $data = $request->validate(['view' => ['nullable', 'in:day,week,month'], 'date' => ['nullable', 'date_format:Y-m-d'], 'embed' => ['nullable', 'boolean']]);
         $user = $request->user();
 
-        return view('planner.schedule', $planner->schedule($user, $data['view'] ?? 'day', $data['date'] ?? now($user->timezone)->toDateString())
+        // embed=1: ngăn lịch ngày trên thanh trên (Đợt 8) nạp trang này trong iframe, không có khung app
+        return view(! empty($data['embed']) ? 'planner.embed' : 'planner.schedule', $planner->schedule($user, $data['view'] ?? 'day', $data['date'] ?? now($user->timezone)->toDateString())
             + ['state' => $state->state($user)]); // store "tasks": panel chi tiết, hàng Due, thanh đang làm
     }
 }

@@ -1299,6 +1299,15 @@ export default function register(Alpine) {
             const t = this.task && this.task();
             return !!t && !t.milestone;
         },
+        // Đợt 9: chỉ việc cấp trên lặp được, và cần hạn (máy chủ bỏ lặp khi bỏ hạn)
+        get canRepeat() {
+            const t = this.task && this.task();
+            return !!t && !t.parent;
+        },
+        setRepeat(v) {
+            const t = this.task && this.task();
+            if (t) t.repeat = v;
+        },
 
         show(date) {
             const d = date ? new Date(`${date}T00:00`) : this.nowDate();

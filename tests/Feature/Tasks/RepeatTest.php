@@ -1,0 +1,87 @@
+<?php
+
+namespace Tests\Feature\Tasks;
+
+use App\Models\Task;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Đợt 9: giờ bắt đầu lưu ở máy chủ, việc lặp lại kiểu Asana (BR06 sửa). */
+class RepeatTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $me;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->me = User::factory()->create(['timezone' => 'Asia/Ho_Chi_Minh']);
+        $this->actingAs($this->me);
+    }
+
+    private function task(array $attrs): array
+    {
+        return $this->postJson('/tasks', $attrs + ['title' => 'Weekly report'])->assertCreated()->json();
+    }
+
+    public function test_start_time_is_saved_and_dropped_with_the_start_date(): void
+    {
+        $t = $this->task(['due' => '2026-11-20T17:00', 'start_date' => '2026-11-18T09:30']);
+        $this->assertSame('2026-11-18T09:30', $t['start']);
+        $this->patchJson("/tasks/{$t['id']}", ['start_date' => '2026-11-18'])->assertJson(['start' => '2026-11-18']);
+        $this->patchJson("/tasks/{$t['id']}", ['start_date' => '2026-11-17T08:00'])->assertJson(['start' => '2026-11-17T08:00']);
+        $this->patchJson("/tasks/{$t['id']}", ['due' => null])->assertJson(['start' => '', 'due' => '']);
+        $this->assertNull(Task::find($t['id'])->start_time);
+    }
+
+    public function test_repeat_needs_a_due_date_and_a_top_level_task(): void
+    {
+        $t = $this->task([]);
+        $this->patchJson("/tasks/{$t['id']}", ['repeat' => 'weekly'])->assertJsonValidationErrors('repeat');
+        $this->patchJson("/tasks/{$t['id']}", ['repeat' => 'hourly'])->assertJsonValidationErrors('repeat');
+        $this->patchJson("/tasks/{$t['id']}", ['due' => '2026-11-20', 'repeat' => 'weekly'])->assertJson(['repeat' => 'weekly']);
+        $this->patchJson("/tasks/{$t['id']}", ['due' => null])->assertJson(['repeat' => '']); // bỏ hạn thì bỏ lặp
+
+        $sub = $this->postJson('/tasks', ['title' => 'Sub', 'parent_id' => $t['id'], 'due' => '2026-11-20'])->assertCreated()->json();
+        $this->patchJson("/tasks/{$sub['id']}", ['repeat' => 'daily'])->assertJsonValidationErrors('repeat');
+    }
+
+    public function test_completing_a_repeating_task_creates_the_next_one(): void
+    {
+        $t = $this->task(['due' => '2026-11-20T17:00', 'start_date' => '2026-11-18T09:00', 'repeat' => 'weekly']);
+        $this->postJson('/tasks', ['title' => 'Step', 'parent_id' => $t['id']])->assertCreated();
+
+        $res = $this->patchJson("/tasks/{$t['id']}/status", ['action' => 'complete'])->assertOk();
+
+        $this->assertSame('2026-11-27T17:00', $res->json('next.due')); // giao diện thêm ngay lần kế tiếp
+        $done = Task::find($t['id']);
+        $this->assertSame([Task::DONE, null], [$done->status, $done->repeat]); // việc đã xong thôi lặp
+        $next = Task::whereNull('parent_id')->latest('id')->first();
+        $this->assertNotSame($done->id, $next->id);
+        $this->getJson("/tasks/{$next->id}")->assertJson([
+            'title' => 'Weekly report', 'status' => 'todo', 'due' => '2026-11-27T17:00', 'start' => '2026-11-25T09:00', 'repeat' => 'weekly',
+            'assignee' => ['id' => $this->me->id],
+        ]);
+        $this->assertSame(1, $next->subtasks()->count());
+    }
+
+    public function test_repeat_kinds_move_the_due_date(): void
+    {
+        // 2026-11-20 là thứ Sáu; hạn cả ngày giữ là cả ngày
+        foreach (['daily' => '2026-11-21', 'weekdays' => '2026-11-23', 'monthly' => '2026-12-20', 'yearly' => '2027-11-20'] as $kind => $due) {
+            $t = $this->task(['due' => '2026-11-20', 'repeat' => $kind]);
+            $this->patchJson("/tasks/{$t['id']}/status", ['action' => 'complete'])->assertOk();
+            $this->assertSame($due, Task::where('repeat', $kind)->sole()->due_at->tz('Asia/Ho_Chi_Minh')->toDateString(), $kind);
+            $this->assertSame('59', Task::where('repeat', $kind)->sole()->due_at->format('s'), $kind);
+        }
+    }
+
+    public function test_schedule_embed_renders_without_the_app_frame(): void
+    {
+        $this->get('/schedule?view=day&embed=1')->assertOk()->assertSee('data-planner', false)->assertDontSee('aria-label="Primary"', false);
+        $this->get('/my-tasks')->assertOk()->assertSee('id="day-panel"', false);
+        $this->get('/schedule')->assertOk()->assertDontSee('id="day-panel"', false);
+    }
+}

@@ -7,7 +7,7 @@
 <div x-data="{ cur: null, timer: null, left: 0, since: 0,
         show(d) {
             this.cur = typeof d === 'string' ? { text: d, kind: 'ok' } : { kind: d.undo ? 'undo' : 'ok', ...d };
-            this.start(this.cur.kind === 'ok' ? 2600 : 6000);
+            this.start(this.cur.kind === 'ok' && !this.cur.href ? 2600 : 6000);
         },
         start(ms) { clearTimeout(this.timer); this.left = ms; this.since = Date.now(); this.timer = setTimeout(() => this.cur = null, ms) },
         hold() { if (this.cur && this.cur.kind !== 'ok') { clearTimeout(this.timer); this.left -= Date.now() - this.since } },
@@ -43,6 +43,8 @@
             <template x-if="cur.kind === 'undo'"><x-icon name="trash-2" :size="15" class="shrink-0 text-fg-3" /></template>
             <template x-if="cur.kind === 'error'"><x-icon name="circle-minus" :size="15" class="shrink-0 text-fg-2" /></template>
             <span x-text="cur.text"></span>
+            {{-- { text, href }: liên kết mở thứ vừa tạo (nút + Create) --}}
+            <a x-show="cur.href" :href="cur.href" class="btn btn-quiet btn-sm font-semibold text-accent-text">Open</a>
             <template x-if="cur.kind === 'undo'">
                 <button type="button" class="btn btn-quiet btn-sm ml-1 font-semibold text-accent-text" @click="undo()" title="Undo (Ctrl+Z)">
                     Undo<kbd class="ml-1 rounded border border-line px-1 text-[11px] font-normal text-fg-3">Ctrl Z</kbd></button>

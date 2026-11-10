@@ -18,6 +18,21 @@ class ProjectService
 {
     public function __construct(private AuditService $audit, private TemplateService $templates) {}
 
+    /** Menu + Create: dự án chưa lưu trữ tôi là Chủ dự án hoặc Biên tập, kèm thành viên giao việc được (không phải Viewer). */
+    public function createChoices(User $user): array
+    {
+        return $user->projects()->wherePivotIn('role', [ProjectMember::OWNER, ProjectMember::EDITOR])
+            ->whereNull('projects.archived_at')->with('members.user:id,name')->orderBy('projects.name')->get()
+            ->map(fn (Project $p) => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'route' => (int) ($p->color ?: $p->id % 6 + 1),
+                'role' => $p->pivot->role,
+                'people' => $p->members->where('role', '!=', ProjectMember::VIEWER)->filter(fn ($m) => $m->user)
+                    ->map(fn ($m) => ['id' => $m->user_id, 'name' => $m->user->name])->values()->all(),
+            ])->values()->all();
+    }
+
     /**
      * UC17: dự án tôi là thành viên, kèm vai trò, sao, chủ, tiến độ (việc cấp trên không phải mốc) và hạn gần nhất
      * của việc còn mở. Dự án lưu trữ xếp cuối (giao diện sắp xếp tiếp).

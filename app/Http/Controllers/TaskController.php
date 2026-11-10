@@ -62,8 +62,10 @@ class TaskController extends Controller
         $action = $request->validate(['action' => ['required', 'in:complete,reopen,convert,accept,decline']])['action'];
         $this->authorize(in_array($action, ['accept', 'decline']) ? 'respond' : 'update', $task);
         $this->tasks->setStatus($task, $request->user(), $action);
+        $next = $this->tasks->repeated; // việc lặp: lần kế tiếp vừa sinh (Đợt 9)
 
-        return response()->json($this->tasks->present($task->fresh(), $request->user()));
+        return response()->json($this->tasks->present($task->fresh(), $request->user())
+            + ($next ? ['next' => $this->tasks->present($next->fresh(), $request->user())] : []));
     }
 
     /** Mục #13 (2026-11-08): nhân bản việc kèm việc con và giá trị field. */

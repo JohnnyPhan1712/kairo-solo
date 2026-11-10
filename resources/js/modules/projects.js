@@ -21,6 +21,7 @@ export default function register(Alpine) {
         npBusy: false,
         npFail: false,
 
+        init() { if (new URLSearchParams(location.search).has('new')) this.openNew() }, // + Create > Project
         status(r) { return r.archived ? 'archived' : 'active' },
         activeFilters() { return Object.values(this.sel).reduce((n, a) => n + a.length, 0) + (this.starred ? 1 : 0) },
         toggle(k, v) { this.sel[k] = this.sel[k].includes(v) ? this.sel[k].filter((x) => x !== v) : [...this.sel[k], v] },

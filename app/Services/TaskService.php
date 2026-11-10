@@ -20,6 +20,12 @@ use Illuminate\Validation\ValidationException;
  */
 class TaskService
 {
+    /** Đợt 9: các kiểu lặp (như "Set to repeat" của Asana, bản gọn). */
+    const REPEATS = ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'];
+
+    /** Lần kế tiếp vừa sinh khi hoàn thành việc lặp (TaskController::status trả kèm để giao diện hiện ngay). */
+    public ?Task $repeated = null;
+
     public function __construct(private AuditService $audit) {}
 
     // ---------- Tạo (UC04, UC07) ----------
@@ -91,6 +97,7 @@ class TaskService
                 'status' => Task::TODO,
                 'is_milestone' => $source->is_milestone,
                 'start_date' => $source->start_date,
+                'start_time' => $source->start_time,
                 'due_at' => $source->due_at,
                 'estimate_minutes' => $source->estimate_minutes,
                 'position' => $project ? $this->nextPosition('project_id', $project->id, 'position') : 0,
@@ -222,17 +229,36 @@ class TaskService
         });
     }
 
-    /** BR06, BR07: ngày bắt đầu chỉ khi có hạn, không sau ngày hạn; tự bỏ khi hạn đổi làm nó vô nghĩa. */
+    /**
+     * BR06, BR07: ngày bắt đầu (kèm giờ bắt đầu tùy chọn, Đợt 9) chỉ khi có hạn, không sau ngày hạn; tự bỏ khi hạn đổi làm
+     * nó vô nghĩa. Lặp lại (Đợt 9) cần hạn: bỏ hạn thì bỏ lặp.
+     */
     private function setDates(Task $task, User $user, array $data): void
     {
         if (array_key_exists('due', $data)) {
             $task->due_at = $this->parseDue($data['due'], $user->timezone);
         }
+        if (array_key_exists('repeat', $data)) {
+            if ($data['repeat'] && ! $task->due_at) {
+                $this->fail('repeat', 'Set a due date before making the task repeat.');
+            }
+            if ($data['repeat'] && $task->parent_id) {
+                $this->fail('repeat', 'Only top-level tasks can repeat.');
+            }
+            $task->repeat = $data['repeat'] ?: null;
+        }
+        if (! $task->due_at) {
+            $task->repeat = null;
+        }
         $setStart = array_key_exists('start_date', $data) && $data['start_date'];
         if (array_key_exists('start_date', $data)) {
-            $task->start_date = $data['start_date'] ?: null;
+            [$day, $time] = array_pad(explode('T', (string) $data['start_date']), 2, null);
+            $task->start_date = $day ?: null;
+            $task->start_time = $day && $time ? $time : null;
         }
         if (! $task->start_date) {
+            $task->start_time = null;
+
             return;
         }
 
@@ -249,6 +275,7 @@ class TaskService
         }
         if ($problem || $start === $dueDay) {
             $task->start_date = null; // hạn bị dời, bị xóa, thành mốc hoặc trùng ngày hạn
+            $task->start_time = null;
         }
     }
 
@@ -437,7 +464,7 @@ class TaskService
 
         return DB::transaction(function () use ($task, $user, $action) {
             match ($action) {
-                'complete' => $this->complete($task),
+                'complete' => $this->complete($task, $user),
                 'reopen' => $task->fill(['status' => Task::TODO, 'completed_at' => null]),
                 'convert' => $this->putInMyTasks($task->fill(['status' => Task::TODO,
                     'description' => $this->withEventDetails($task->description, $task->calendarEvent)]), $user),
@@ -450,15 +477,48 @@ class TaskService
         });
     }
 
-    /** BR22: hoàn thành trả lại giờ. */
-    private function complete(Task $task): void
+    /** BR22: hoàn thành trả lại giờ. Việc lặp (Đợt 9): sinh lần kế tiếp, việc vừa xong thôi lặp (như Asana). */
+    private function complete(Task $task, User $user): void
     {
+        if ($task->repeat && $task->due_at && ! $task->parent_id) {
+            $this->repeatNext($task, $user);
+            $task->repeat = null;
+        }
         $task->fill(['status' => Task::DONE, 'completed_at' => now()]);
         $this->dropBlocks($task);
         $now = now();
         foreach ($task->timeBlocks()->where('start_at', '<=', $now)->where('end_at', '>', $now)->get() as $running) {
             $running->update(['end_at' => max($now->copy()->ceilMinutes(15), $running->start_at->copy()->addMinutes(15))]);
         }
+    }
+
+    /**
+     * Lần kế tiếp của việc lặp: bản sao như Duplicate (việc con, field) cho cùng người phụ trách, giữ tiêu đề, hạn dời theo
+     * kiểu lặp tính bằng múi giờ người phụ trách (giữ giờ, hạn cả ngày vẫn 23:59:59), ngày bắt đầu dời cùng số ngày.
+     */
+    private function repeatNext(Task $task, User $user): Task
+    {
+        $owner = $task->assignee ?? $user;
+        $due = $task->due_at->copy()->tz($owner->timezone);
+        $next = match ($task->repeat) {
+            'daily' => $due->copy()->addDay(),
+            'weekdays' => $due->copy()->addWeekday(),
+            'weekly' => $due->copy()->addWeek(),
+            'monthly' => $due->copy()->addMonthNoOverflow(),
+            'yearly' => $due->copy()->addYearNoOverflow(),
+        };
+        $days = (int) $due->copy()->startOfDay()->diffInDays($next->copy()->startOfDay());
+
+        $copy = $this->repeated = $this->duplicate($owner, $task);
+        $copy->fill([
+            'title' => $task->title,
+            'due_at' => $next->utc(),
+            'start_date' => $task->start_date?->copy()->addDays($days),
+            'start_time' => $task->start_time,
+            'repeat' => $task->repeat,
+        ])->save();
+
+        return $copy;
     }
 
     // ---------- Xóa (UC09) ----------
@@ -575,7 +635,8 @@ class TaskService
             'status' => $task->status,
             'pending' => $task->isPending(),
             'is_milestone' => $task->is_milestone,
-            'start' => $task->start_date?->toDateString() ?? '',
+            'start' => $task->start_date ? $task->start_date->toDateString().($task->start_time ? 'T'.substr($task->start_time, 0, 5) : '') : '',
+            'repeat' => $task->repeat ?? '',
             'due' => $this->formatDue($task->due_at, $tz),
             'estimate' => $task->estimate_minutes,
             'planned' => $task->planned_on?->toDateString() ?? '',

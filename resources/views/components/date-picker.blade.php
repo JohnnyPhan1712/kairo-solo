@@ -82,6 +82,21 @@
             @if ($time)
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" :class="draft.timeOn && '!bg-accent-soft !text-accent-text'" @click="toggleTime()" :aria-pressed="draft.timeOn" aria-label="Due time" title="Due time"><x-icon name="clock" :size="16" /></button>
             @endif
+            @if ($task)
+                {{-- Đợt 9 "Set to repeat" như Asana: xong việc thì sinh lần kế tiếp (TaskService::repeatNext) --}}
+                <label x-show="canRepeat" class="ml-1 flex items-center gap-1 text-[12px]" :class="task()?.repeat ? 'text-accent-text' : 'text-fg-3'" title="Repeat">
+                    <x-icon name="repeat" :size="15" />
+                    <select class="h-7 rounded border-0 bg-transparent py-0 pl-0.5 pr-6 text-[12px] focus:ring-1 focus:ring-accent disabled:opacity-50" aria-label="Repeat"
+                            :disabled="!draft.date" :value="task()?.repeat || ''" @change="setRepeat($event.target.value)">
+                        <option value="">Does not repeat</option>
+                        <option value="daily">Daily</option>
+                        <option value="weekdays">Weekdays</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                        <option value="yearly">Yearly</option>
+                    </select>
+                </label>
+            @endif
             <button type="button" class="btn btn-quiet btn-sm ml-auto" :disabled="!draft.date && !draft.start" @click="clear()">Clear</button>
         </div>
     </div>

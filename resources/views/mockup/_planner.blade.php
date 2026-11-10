@@ -40,22 +40,25 @@
     {{-- Grid --}}
     <section class="flex-1 min-w-0 flex flex-col min-h-0" aria-label="Schedule">
         <div class="px-5 pt-4 pb-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line">
-            <div class="shrink-0 flex flex-col gap-1.5">
+            <div class="{{ ($embed ?? false) ? 'min-w-0 flex-1' : 'shrink-0' }} flex flex-col gap-1.5">
                 <div class="flex items-center gap-1.5">
                     <button type="button" data-nav="prev" class="btn btn-quiet btn-icon btn-sm" aria-label="Previous"><x-icon name="chevron-left" :size="16" /></button>
                     <button type="button" data-nav="next" class="btn btn-quiet btn-icon btn-sm" aria-label="Next"><x-icon name="chevron-right" :size="16" /></button>
-                    <h2 data-range-title class="text-[15px] font-semibold leading-tight min-w-[150px]"></h2>
+                    <h2 data-range-title class="{{ ($embed ?? false) ? 'text-[13px]' : 'text-[15px] min-w-[150px]' }} font-semibold leading-tight"></h2>
                 </div>
                 <div class="flex items-center gap-2">
+                    @unless ($embed ?? false)
                     <div class="flex items-center gap-1 rounded-md bg-raised p-0.5 text-[12px] w-fit" role="group" aria-label="View">
                         @foreach ($views as $k => $label)
                             <button type="button" data-view="{{ $k }}" aria-pressed="false" class="px-2.5 py-0.5 rounded text-fg-2 hover:text-fg">{{ $label }}</button>
                         @endforeach
                     </div>
+                    @endunless
                     <button type="button" data-nav="today" class="btn btn-sm">Today</button>
                 </div>
             </div>
 
+            @unless ($embed ?? false)
             <div class="min-w-[220px]">
                 <p class="text-[12px] text-fg-3">Planned / Available</p>
                 <p class="text-[15px] font-semibold num"><span data-planned>0h</span> <span class="text-fg-3 font-normal">/</span> <span data-available>9h</span></p>
@@ -80,6 +83,7 @@
                     <span class="num">Unscheduled (<span data-queue-count>0</span>)</span>
                 </button>
             </div>
+            @endunless
         </div>
 
         {{-- Busy event detail: inline, not a modal --}}

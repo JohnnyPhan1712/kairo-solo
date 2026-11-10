@@ -1,0 +1,114 @@
+{{-- Đợt 7: nút + Create bên trái ô tìm kiếm của thanh trên. Logic: modules/create.js (createMenu). Mục không có quyền thì ẩn:
+     Message cần dự án mình Biên tập hoặc sở hữu, Invite cần dự án mình sở hữu. Project và Calendar link chỉ là liên kết kèm ?new=1, ?add=1. --}}
+@php
+    $choices = auth()->user() ? app(\App\Services\ProjectService::class)->createChoices(auth()->user()) : null;
+    $dlg = 'fixed inset-0 z-50 bg-black/55';
+    $box = 'panel-slide mx-auto mt-[10vh] w-[480px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]';
+@endphp
+@if ($choices !== null)
+<div class="shrink-0" x-data="createMenu(@js($choices))">
+    <x-popover panel-class="w-56 p-1">
+        <x-slot:trigger>
+            <button type="button" class="btn btn-primary btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Create" title="Create">
+                <x-icon name="plus" :size="16" /><span class="hidden sm:inline">Create</span>
+            </button>
+        </x-slot:trigger>
+        <ul role="menu" aria-label="Create">
+            <li><button type="button" role="menuitem" class="nav-item w-full" @click="close(); openTask()"><x-icon name="square-check" :size="17" />Task</button></li>
+            <li><a role="menuitem" class="nav-item" href="{{ route('projects.index', ['new' => 1]) }}"><x-icon name="folder-kanban" :size="17" />Project</a></li>
+            <li><button type="button" role="menuitem" class="nav-item w-full" @click="close(); openPick('page')"><x-icon name="file-text" :size="17" />Page</button></li>
+            @if ($choices)
+                <li><button type="button" role="menuitem" class="nav-item w-full" @click="close(); openMessage()"><x-icon name="message-square" :size="17" />Message</button></li>
+            @endif
+            <li><a role="menuitem" class="nav-item" href="{{ url('/calendar-sources?add=1') }}"><x-icon name="link" :size="17" />Calendar link (.ics)</a></li>
+            @if (collect($choices)->contains('role', 'owner'))
+                <li class="mt-1 pt-1 border-t border-line"><button type="button" role="menuitem" class="nav-item w-full" @click="close(); openPick('invite')"><x-icon name="user-plus" :size="17" />Invite</button></li>
+            @endif
+        </ul>
+    </x-popover>
+
+    {{-- Task: thêm nhanh; việc dự án giao người sau khi tạo (BR04) --}}
+    <div x-cloak x-show="dlg === 'task'" x-transition.opacity.duration.150ms class="{{ $dlg }}" @click.self="close()" @keydown.escape.stop="close()">
+        <section role="dialog" aria-modal="true" aria-labelledby="cr-task-title" class="{{ $box }}">
+            <header class="flex h-14 items-center gap-2 border-b border-line px-5">
+                <h2 id="cr-task-title" class="text-[15px] font-semibold">New task</h2>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="close()" aria-label="Close"><x-icon name="x" :size="16" /></button>
+            </header>
+            <form class="flex flex-col gap-3.5 px-5 py-4" @submit.prevent="createTask()">
+                <label class="flex flex-col gap-1.5"><span class="text-[13px] font-semibold text-fg-2">Title</span>
+                    <input x-ref="title" x-model="task.title" class="input" maxlength="255" autocomplete="off" placeholder="What needs doing?" @input="err = ''"></label>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="flex flex-col gap-1.5"><span class="text-[13px] font-semibold text-fg-2">Due</span>
+                        <input type="date" x-model="task.due" class="input"></label>
+                    <label class="flex flex-col gap-1.5"><span class="text-[13px] font-semibold text-fg-2">Project</span>
+                        <select x-model="task.project" class="input" @change="task.assignee = ''">
+                            <option value="">My tasks (Only me)</option>
+                            <template x-for="p in projects" :key="p.id"><option :value="p.id" x-text="p.name"></option></template>
+                        </select></label>
+                </div>
+                <label class="flex flex-col gap-1.5" x-show="task.project" x-cloak><span class="text-[13px] font-semibold text-fg-2">Assignee</span>
+                    <select x-model="task.assignee" class="input">
+                        <option value="">Unassigned</option>
+                        <template x-for="u in people" :key="u.id"><option :value="u.id" x-text="u.name"></option></template>
+                    </select></label>
+                <label class="flex items-center gap-2.5 text-[13px] text-fg-2"><input type="checkbox" x-model="task.milestone" class="size-4 accent-[var(--accent)]"><x-icon name="diamond" :size="14" class="text-fg-3" />Milestone</label>
+                <p x-show="err && dlg" x-cloak role="alert" class="flex items-center gap-1.5 text-[12px] text-danger"><x-icon name="circle-alert" :size="14" /><span x-text="err"></span></p>
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" class="btn btn-quiet" @click="close()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" :disabled="busy"><span x-text="busy ? 'Creating…' : 'Create task'"></span></button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    {{-- Chọn nơi: Page (My tasks hoặc dự án mình Biên tập/Chủ), Invite (dự án mình Chủ) --}}
+    <div x-cloak x-show="dlg === 'pick'" x-transition.opacity.duration.150ms class="{{ $dlg }}" @click.self="close()" @keydown.escape.stop="close()">
+        <section role="dialog" aria-modal="true" aria-labelledby="cr-pick-title" class="{{ $box }} !w-[380px]">
+            <header class="flex h-14 items-center gap-2 border-b border-line px-5">
+                <h2 id="cr-pick-title" class="text-[15px] font-semibold" x-text="kind === 'invite' ? 'Invite to which project?' : 'Create the page in'"></h2>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="close()" aria-label="Close"><x-icon name="x" :size="16" /></button>
+            </header>
+            <ul class="max-h-[50vh] overflow-y-auto p-2">
+                <li x-show="kind === 'page'"><button type="button" class="nav-item w-full" :disabled="busy" @click="choose(null)"><x-icon name="list-checks" :size="17" />My tasks (Only me)</button></li>
+                <template x-for="p in pickList" :key="p.id">
+                    <li><button type="button" class="nav-item w-full" :disabled="busy" @click="choose(p.id)"><span class="dot-route" :data-route="p.route"></span><span class="truncate" x-text="p.name"></span></button></li>
+                </template>
+            </ul>
+            <p x-show="err && dlg" x-cloak role="alert" class="px-5 pb-3 text-[12px] text-danger" x-text="err"></p>
+        </section>
+    </div>
+
+    {{-- Message: khung soạn nổi góc dưới phải như Asana "Draft message"; người được @mention nhận email như hiện có --}}
+    <template x-if="msg"><form role="dialog" aria-label="Draft message" @submit.prevent="sendMessage()" @keydown.escape.stop="msg = null"
+          class="fixed bottom-0 right-6 z-40 flex flex-col rounded-t-lg border border-b-0 border-line-strong bg-panel shadow-[0_-8px_30px_-8px_oklch(0_0_0/0.7)] max-w-[calc(100vw-1rem)]"
+          :class="msg?.big ? 'w-[720px] h-[70vh]' : 'w-[440px]'">
+        <header class="flex h-10 shrink-0 items-center gap-1 border-b border-line px-3.5">
+            <h2 class="text-[13px] font-semibold">Draft message</h2>
+            <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="msg.min = !msg.min" :aria-label="msg?.min ? 'Restore' : 'Minimize'" :title="msg?.min ? 'Restore' : 'Minimize'"><x-icon name="chevron-down" :size="15" x-bind:class="msg?.min && 'rotate-180'" /></button>
+            <button type="button" class="btn btn-quiet btn-icon btn-sm" x-show="!msg?.min" @click="msg.big = !msg.big" :aria-label="msg?.big ? 'Smaller' : 'Expand'" :title="msg?.big ? 'Smaller' : 'Expand'"><x-icon name="maximize-2" :size="14" /></button>
+            <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="msg = null" aria-label="Close" title="Close"><x-icon name="x" :size="15" /></button>
+        </header>
+        <div x-show="!msg?.min" class="flex min-h-0 flex-1 flex-col gap-2 p-3.5">
+            <label class="flex items-center gap-2 text-[13px]"><span class="w-12 shrink-0 font-semibold text-fg-3">To</span>
+                <select x-ref="to" x-model="msg.to" class="input h-8 flex-1" @change="err = ''">
+                    <option value="">Choose a project</option>
+                    <template x-for="p in projects" :key="p.id"><option :value="p.id" x-text="p.name"></option></template>
+                </select></label>
+            <input x-ref="subject" x-model="msg.subject" class="input h-8" maxlength="255" placeholder="Add subject" aria-label="Subject" autocomplete="off" @input="err = ''">
+            <div class="relative flex min-h-0 flex-1 flex-col">
+                <textarea x-ref="body" x-model="msg.body" aria-label="Message" :rows="msg?.big ? 14 : 6" placeholder="Write a message, or @mention a teammate"
+                          class="input min-h-24 flex-1 resize-none py-2" @input="err = ''" @keydown.ctrl.enter.prevent="sendMessage()"></textarea>
+                <ul x-show="picks.length" x-cloak role="listbox" aria-label="Mention a member" class="absolute bottom-full left-0 mb-1 max-h-48 w-56 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-lg">
+                    <template x-for="u in picks" :key="u.id"><li role="option"><button type="button" class="nav-item w-full" @mousedown.prevent="take(u.name)"><x-avatar-js expr="u.name" :size="22" /><span class="truncate" x-text="u.name"></span></button></li></template>
+                </ul>
+            </div>
+            <p x-show="err && !dlg" x-cloak role="alert" class="flex items-center gap-1.5 text-[12px] text-danger"><x-icon name="circle-alert" :size="14" /><span x-text="err"></span></p>
+            <div class="flex items-center gap-2">
+                <button type="button" class="btn btn-quiet btn-icon btn-sm font-semibold text-fg-3" @click="msg.body += (msg.body && !/\s$/.test(msg.body) ? ' ' : '') + '@'; $refs.body.focus()" aria-label="Mention a teammate" title="Mention a teammate">@</button>
+                <span class="text-[11px] text-fg-3">Ctrl+Enter to send</span>
+                <button type="submit" class="btn btn-primary btn-sm ml-auto" :disabled="busy">Send</button>
+            </div>
+        </div>
+    </form></template>
+</div>
+@endif

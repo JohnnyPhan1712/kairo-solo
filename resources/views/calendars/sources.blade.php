@@ -2,7 +2,8 @@
      Chỉ hiện tên máy chủ của link, không bao giờ hiện link (NFR05). --}}
 <x-app-shell title="Calendar sources" active="settings">
     <x-settings-tabs active="sources" />
-    <div x-data="calendarSources(@js($rows))">
+    {{-- ?add=1 (menu + Create > Calendar link): focus ô dán link --}}
+    <div x-data="calendarSources(@js($rows))" x-init="new URLSearchParams(location.search).has('add') && $nextTick(() => document.getElementById('src-url').focus())">
         <x-page-head title="Calendar sources" sub="Paste an .ics link from your school or another calendar. Events show up as read-only busy time in your planner.">
             <x-slot:actions><x-btn icon="refresh-cw" x-bind:disabled="!rows.length || busy.length" @click="sync(rows.map((r) => r.id))">Sync all</x-btn></x-slot:actions>
         </x-page-head>
