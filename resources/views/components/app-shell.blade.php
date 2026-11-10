@@ -141,7 +141,7 @@
             </a>
             <div class="ml-auto flex items-center gap-1" role="toolbar" aria-label="Quick actions">
                 @include('planner.partials.now-bar')
-                @includeUnless($active === 'schedule', 'planner.partials.day-panel-button')
+                @include('planner.partials.day-panel-button')
                 @include('calendars.partials.top-bar')
             </div>
         </header>
@@ -151,7 +151,7 @@
             </main>
             {{-- The task detail panel of the page (Quân), passed as <x-slot:panel>. --}}
             @if ($nowPanel) <x-detail-panel /> @else {{ $panel }} @endif
-            @includeUnless($active === 'schedule', 'planner.partials.day-panel')
+            @include('planner.partials.day-panel', ['push' => in_array($active, ['my-tasks', 'planner'], true) || request()->routeIs('projects.show')])
         </div>
     </div>
 

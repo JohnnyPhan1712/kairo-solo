@@ -82,6 +82,6 @@ class RepeatTest extends TestCase
     {
         $this->get('/schedule?view=day&embed=1')->assertOk()->assertSee('data-planner', false)->assertDontSee('aria-label="Primary"', false);
         $this->get('/my-tasks')->assertOk()->assertSee('id="day-panel"', false);
-        $this->get('/schedule')->assertOk()->assertDontSee('id="day-panel"', false);
+        $this->get('/schedule')->assertOk()->assertSee('id="day-panel"', false); // có cả ở trang Schedule (phủ lên)
     }
 }

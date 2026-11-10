@@ -68,7 +68,7 @@
                         </div>
                         <ul class="flex flex-col">
                             <template x-for="e in d.items" :key="e.id">
-                                <li class="group flex items-center gap-2 rounded-md px-2 py-1.5 border-t border-line first:border-t-0 row-hover">
+                                <li class="group flex items-center gap-2 rounded-md px-2 py-1.5 border-t border-line first-of-type:border-t-0 row-hover">
                                     <div class="min-w-0 flex-1 flex items-center gap-1.5 text-[13px]" :class="e.hidden && 'opacity-60'">
                                         <span class="text-fg-3 font-mono text-[12px] num shrink-0 font-medium" x-text="e.time"></span>
                                         <span class="text-fg-3 shrink-0">–</span>

@@ -43,19 +43,21 @@
             <div class="{{ ($embed ?? false) ? 'min-w-0 flex-1' : 'shrink-0' }} flex flex-col gap-1.5">
                 <div class="flex items-center gap-1.5">
                     <button type="button" data-nav="prev" class="btn btn-quiet btn-icon btn-sm" aria-label="Previous"><x-icon name="chevron-left" :size="16" /></button>
+                    {{-- Ngăn Schedule ngày: nút Today là mặt trời giữa ‹ › cho gọn --}}
+                    @if ($embed ?? false)<button type="button" data-nav="today" class="btn btn-quiet btn-icon btn-sm" aria-label="Today" title="Today"><x-icon name="sun" :size="16" /></button>@endif
                     <button type="button" data-nav="next" class="btn btn-quiet btn-icon btn-sm" aria-label="Next"><x-icon name="chevron-right" :size="16" /></button>
                     <h2 data-range-title class="{{ ($embed ?? false) ? 'text-[13px]' : 'text-[15px] min-w-[150px]' }} font-semibold leading-tight"></h2>
                 </div>
+                @unless ($embed ?? false)
                 <div class="flex items-center gap-2">
-                    @unless ($embed ?? false)
                     <div class="flex items-center gap-1 rounded-md bg-raised p-0.5 text-[12px] w-fit" role="group" aria-label="View">
                         @foreach ($views as $k => $label)
                             <button type="button" data-view="{{ $k }}" aria-pressed="false" class="px-2.5 py-0.5 rounded text-fg-2 hover:text-fg">{{ $label }}</button>
                         @endforeach
                     </div>
-                    @endunless
                     <button type="button" data-nav="today" class="btn btn-sm">Today</button>
                 </div>
+                @endunless
             </div>
 
             @unless ($embed ?? false)

@@ -456,6 +456,37 @@ export default function initPlanner(root, sync = null) {
         ghost.innerHTML = `<span class="slot-ghost-time num">⏰ ${clock(start)}</span><span class="slot-ghost-label">+ click to create task</span>`;
     });
     gridEl.addEventListener('mouseleave', () => { if (!ghostEditing) ghost.hidden = true; });
+
+    // Ngăn Schedule ngày trên thanh trên (Đợt 8): kéo việc từ view của trang ngoài (List, Board, Calendar...) thả vào giờ
+    // trên lưới trong iframe; trang ngoài gắn id việc vào dataTransfer (modules/day-panel.js). Chỉ trong iframe.
+    if (window.parent !== window) {
+        const DND = 'application/x-kairo-task';
+        const slotAt = (ev) => {
+            const hit = findDayCol(ev.clientX, ev.clientY);
+            if (!hit) return null;
+            const at = from + Math.floor((((ev.clientY - hit.r.top) / hit.r.height) * total) / 15) * 15;
+            return { ...hit, start: new Date(`${hit.col.dataset.date}T${pad(Math.floor(at / 60))}:${pad(at % 60)}`) };
+        };
+        gridEl.addEventListener('dragover', (ev) => {
+            if (!ev.dataTransfer.types.includes(DND)) return;
+            const s = slotAt(ev);
+            if (!s) return void (ghost.hidden = true);
+            ev.preventDefault();
+            ev.dataTransfer.dropEffect = 'move';
+            placeGhost(s.col, s.r, s.start);
+            ghost.hidden = false;
+            ghost.innerHTML = `<span class="slot-ghost-time num">⏰ ${clock(s.start)}</span><span class="slot-ghost-label">Drop to schedule</span>`;
+        });
+        gridEl.addEventListener('dragleave', (ev) => { if (!gridEl.contains(ev.relatedTarget)) ghost.hidden = true; });
+        gridEl.addEventListener('drop', (ev) => {
+            const id = Number(ev.dataTransfer.getData(DND));
+            const s = slotAt(ev);
+            ghost.hidden = true;
+            if (!id || !s) return;
+            ev.preventDefault();
+            pl.grid.place(id, s.start);
+        });
+    }
     gridEl.addEventListener('scroll', () => { closeGhostEdit(); ghost.hidden = true; }, true);
 
     // Tasks planned for a day (without a fixed block that day) flow onto the time grid starting from Work Start (like SP create-schedule-days.ts)
@@ -883,6 +914,25 @@ export default function initPlanner(root, sync = null) {
             const t = await pl.createTask({ title });
             if (!t) return;
             cal.addEvent({ title: t.title, start, end: new Date(+start + (t.estimate || 60) * 60000), extendedProps: { kind: 'block', code: '', route: tasks().route(''), taskId: t.id } });
+            toast(`Scheduled “${t.title}” ${tasks().fmtWhen(start)}`);
+        },
+        // Một việc có sẵn thả vào giờ (ngăn Schedule ngày): khối sắp tới của việc thì dời tới đó, chưa có thì thêm khối mới.
+        // Việc chưa có trong store (vừa tạo ở trang ngoài) thì lấy từ máy chủ; chỉ việc mình phụ trách, còn mở, không phải mốc.
+        async place(id, start) {
+            let t = tasks().get(id);
+            if (!t && window.taskSync) {
+                try {
+                    window.taskSync.adopt(await (await fetch(`/tasks/${id}`, { headers: { Accept: 'application/json' } })).json());
+                } catch {}
+                t = tasks().get(id);
+            }
+            if (!t || t.assignee !== tasks().me || t.pending || t.inbox) return toast({ kind: 'error', text: 'Only tasks assigned to you can go on your schedule' });
+            if (t.status === 'done' || t.milestone) return toast({ kind: 'error', text: `“${t.title}” is ${t.milestone ? 'a milestone' : 'done'}: nothing to schedule` });
+            const end = new Date(+start + (t.estimate || 60) * 60000);
+            if (lateFor(t.id, end)) return tooLate(t);
+            const next = cal.getEvents().find((e) => e.extendedProps.kind === 'block' && e.extendedProps.taskId === t.id && e.end > now());
+            if (next) next.setDates(start, end);
+            else cal.addEvent({ title: t.title, start, end, extendedProps: { kind: 'block', code: '', route: tasks().route(t.project), taskId: t.id } });
             toast(`Scheduled “${t.title}” ${tasks().fmtWhen(start)}`);
         },
     };
