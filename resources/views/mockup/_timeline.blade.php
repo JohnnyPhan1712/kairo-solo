@@ -69,7 +69,8 @@
                     {{-- The open task's row is lit across the table and the chart (plan 5) --}}
                     {{-- Custom order (BR42): a task's cell on the left drags up or down, like a List row; the chart on the right keeps
                          its own drags (bar, ends, link dot), so the two never meet --}}
-                    <div data-tl-left class="group/tlrow sticky left-0 z-20 flex shrink-0 items-center border-r border-line text-[13px]" :style="'width:' + tlLeft + 'px'"
+                    {{-- focus-within: the Dates picker opened in this cell sits over the sticky header (z-30) and the rows below --}}
+                    <div data-tl-left class="group/tlrow sticky left-0 z-20 flex shrink-0 focus-within:z-40 items-center border-r border-line text-[13px]" :style="'width:' + tlLeft + 'px'"
                          :draggable="r.kind === 'task' && canOrder" @dragstart="r.kind === 'task' && (drag = r.t.id)" @dragend="drag = over = rowOver = null"
                          @dragover.prevent="r.kind === 'task' && drag && rowAt($event, r.t)" @drop.prevent.stop="r.kind === 'task' ? dropRow(r.t, r.g, r.sg) : r.kind === 'subgroup' && drag && move(r.g.key, r.sg.key)"
                          :class="[r.kind !== 'group' && 'border-b', r.t && panel === r.t.id ? 'bg-accent-soft' : 'bg-bg', r.kind === 'task' && drag === r.t.id && 'opacity-50', r.kind === 'task' && rowOver && rowOver.id === r.t.id && drag !== r.t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]">
@@ -116,7 +117,23 @@
                                         <template x-for="c in tlShown" :key="c.key">
                                             <div class="flex h-full min-w-0 items-center border-l border-line" :style="'width:' + c.w + 'px'">
                                                 <template x-if="c.key === 'assignee'"><span class="grid w-full place-items-center"><x-avatar-js expr="r.t.assignee" :size="22" x-show="r.t.assignee" /></span></template>
-                                                <template x-if="c.key === 'dates'"><button type="button" class="h-full w-full truncate px-2 text-left text-[12px] num hover:bg-hover" :class="$store.tasks.isOverdue(r.t) ? 'text-danger' : 'text-fg-2'" @click="panel = r.t.id" :aria-label="'Dates of ' + r.t.title + ': ' + ($store.tasks.fmtSpan(r.t) || 'none')" x-text="$store.tasks.fmtSpan(r.t)"></button></template>
+                                                {{-- Dates (Đợt 3): the date picker; with no date a dashed calendar shows on hover, with one an x clears it. Viewers only read. --}}
+                                                <template x-if="c.key === 'dates'">
+                                                    <div class="group/dates relative h-full w-full">
+                                                        <template x-if="canOrder">
+                                                            <x-date-picker x-model="r.t.due" task="r.t" class="h-full w-full">
+                                                                <x-slot:trigger>
+                                                                    <button type="button" class="flex h-full w-full items-center px-2 pr-6 text-left text-[12px] num hover:bg-hover" :class="$store.tasks.isOverdue(r.t) ? 'text-danger' : 'text-fg-2'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" :aria-label="'Dates of ' + r.t.title + ': ' + ($store.tasks.fmtSpan(r.t) || 'none')">
+                                                                        <span x-show="value" class="truncate" x-text="$store.tasks.fmtSpan(r.t)"></span>
+                                                                        <span x-show="!value" class="inline-grid size-5 place-items-center rounded-full border border-dashed border-line-strong text-fg-3 opacity-0 group-hover/tlrow:opacity-100" title="Add due date"><x-icon name="calendar-plus" :size="11" /></span>
+                                                                    </button>
+                                                                </x-slot:trigger>
+                                                            </x-date-picker>
+                                                        </template>
+                                                        <button type="button" x-show="canOrder && r.t.due" class="absolute top-1/2 right-1 grid size-5 -translate-y-1/2 place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/dates:opacity-100" @click="tlClear(r.t)" :aria-label="'Clear the dates of ' + r.t.title" title="Clear dates"><x-icon name="x" :size="12" /></button>
+                                                        <span x-show="!canOrder" class="flex h-full items-center truncate px-2 text-[12px] num" :class="$store.tasks.isOverdue(r.t) ? 'text-danger' : 'text-fg-2'" x-text="$store.tasks.fmtSpan(r.t)"></span>
+                                                    </div>
+                                                </template>
                                                 <template x-if="c.key === 'duration'"><span class="truncate px-2 text-[12px] text-fg-2 num" x-text="duration(r.t)"></span></template>
                                                 <template x-if="c.key === 'blockedBy'"><x-dep-chips list="$store.tasks.blockers(r.t)" bad="$store.tasks.conflict(r.t, b)" class="w-full px-1.5" /></template>
                                                 <template x-if="c.key === 'blocking'"><x-dep-chips list="$store.tasks.blocking(r.t)" bad="$store.tasks.conflict(b, r.t)" class="w-full px-1.5" /></template>
@@ -147,6 +164,13 @@
 
                     <div class="pointer-events-none relative shrink-0" :class="r.kind !== 'group' && 'border-b border-line'" :style="'width:' + tlWidth + 'px'">
                         <div x-show="r.t && panel === r.t.id" class="absolute inset-0 bg-accent-soft/50"></div>
+                        {{-- A task with no date (Đợt 3, like Asana's Gantt): an outlined bar with a + follows the pointer along
+                             the row; a click gives the task those days. Not for Viewers. --}}
+                        <template x-if="r.kind === 'task' && canOrder && !r.t.due">
+                            <div class="pointer-events-auto absolute inset-0 cursor-pointer" @pointermove="tlHover($event, r.t)" @pointerleave="tlGhost = null" @click="tlSetDay(r.t)">
+                                <span x-show="tlGhost && tlGhost.id === r.t.id" class="tl-ghost absolute top-1.5 grid h-6 place-items-center rounded-md text-accent" :style="tlGhost && tlGhost.id === r.t.id && 'left:' + tlX(tlGhost.from) + 'px; width:' + tlGhost.span * dayW + 'px'" :title="tlGhost && tlGhost.id === r.t.id && (tlGhost.span > 1 ? $store.tasks.fmtDue(tlGhost.from) + ' – ' : '') + $store.tasks.fmtDue(tlGhost.to)"><x-icon name="plus" :size="14" /></span>
+                            </div>
+                        </template>
                         {{-- A subtask: a one-day bar on its due day (no start date, BR06) --}}
                         <template x-if="r.kind === 'sub' && r.s.due">
                             <span class="tl-bar absolute top-2 h-5 rounded" :class="r.s.done && 'is-done'" :style="'left:' + tlX(r.s.due.slice(0, 10)) + 'px; width:' + dayW + 'px; min-width: 6px'" :title="r.s.title"></span>

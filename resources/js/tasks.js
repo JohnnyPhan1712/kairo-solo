@@ -51,6 +51,53 @@ const mondayOf = (d) => {
     return m;
 };
 
+// ---- Add filter rows (like Asana, Đợt 3). A row is { op, v, date, from, to }; an older saved row is a plain list of
+// option ids, read as "is" that list. op: is, not, empty, notEmpty, and for dates also between, notBetween.
+export const filterRule = (r) => (Array.isArray(r) ? { op: 'is', v: r } : { op: 'is', v: [], ...r });
+const FILTER_OPS = { is: 'is', not: 'is not', empty: 'is empty', notEmpty: 'is not empty', between: 'is between', notBetween: 'is not between' };
+// Dates ahead (start, due) and behind (created, modified, completed) get Asana's presets; `specific` takes a date.
+const DATE_PRESETS = {
+    ahead: [['past', 'Before today'], ['today', 'Today'], ['tomorrow', 'Tomorrow'], ['week', 'This week'], ['nextweek', 'Next week'], ['next14', 'Next 14 days'], ['specific', 'Specific date']],
+    behind: [['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'This week'], ['lastweek', 'Last week'], ['last14', 'Last 14 days'], ['month', 'In the last month'], ['older', 'Over one month ago'], ['specific', 'Specific date']],
+};
+// The days a preset covers, [first, last] as day numbers; today is 'YYYY-MM-DD', a week starts on Monday.
+const presetDays = (p, today, date) => {
+    const n = dayNum(today);
+    const mon = n - ((new Date(n * DAY).getUTCDay() + 6) % 7);
+    const days = { past: [-Infinity, n - 1], today: [n, n], tomorrow: [n + 1, n + 1], yesterday: [n - 1, n - 1], week: [mon, mon + 6], nextweek: [mon + 7, mon + 13], lastweek: [mon - 7, mon - 1], next14: [n, n + 13], last14: [n - 13, n], month: [n - 30, n], older: [-Infinity, n - 31] };
+    return p === 'specific' ? (date ? [dayNum(date), dayNum(date)] : null) : days[p] || null;
+};
+// Does a row filter anything yet? (A row still being filled in keeps every task.)
+export const ruleActive = (rule) => {
+    const r = filterRule(rule);
+    if (r.op === 'empty' || r.op === 'notEmpty') return true;
+    if (r.op === 'between' || r.op === 'notBetween') return !!(r.from || r.to);
+    return r.v.some((p) => p !== 'specific' || r.date);
+};
+// A date row against one value ('YYYY-MM-DD', maybe with a time, or ''). A task with no date is never "is" or "between"
+// anything, so it stays under "is not" and "is not between".
+export const matchDate = (rule, value, today) => {
+    const r = filterRule(rule);
+    const day = (value || '').slice(0, 10);
+    if (r.op === 'empty') return !day;
+    if (r.op === 'notEmpty') return !!day;
+    if (!ruleActive(r)) return true;
+    let hit;
+    if (r.op === 'between' || r.op === 'notBetween') hit = !!day && (!r.from || day >= r.from) && (!r.to || day <= r.to);
+    else hit = !!day && r.v.some((p) => { const s = presetDays(p, today, r.date); return s && dayNum(day) >= s[0] && dayNum(day) <= s[1]; });
+    return r.op === 'not' || r.op === 'notBetween' ? !hit : hit;
+};
+// An option row against a value or a list of them; the option id '' stands for "none" (Unassigned, Only me).
+export const matchOptions = (rule, value) => {
+    const r = filterRule(rule);
+    const have = (Array.isArray(value) ? value : [value]).filter((x) => x !== undefined && x !== null && x !== '');
+    if (r.op === 'empty') return !have.length;
+    if (r.op === 'notEmpty') return have.length > 0;
+    if (!r.v.length) return true;
+    const hit = r.v.some((x) => (x === '' ? !have.length : have.includes(x)));
+    return r.op === 'not' ? !hit : hit;
+};
+
 // The five field types a person can add (plan 2.1). Section is a single-select field the system makes (D2).
 const FIELD_TYPES = {
     single_select: { label: 'Single-select', icon: 'circle-chevron-down' },
@@ -134,7 +181,7 @@ const merged = (defs, saved) => {
 };
 const CARD_SIZES = { small: 'gap-1.5 px-2 py-1.5 text-[12px]', medium: 'gap-2 px-2.5 py-2 text-[13px]', large: 'gap-2.5 px-3 py-2.5 text-[13px]' };
 
-// One tab = one row of `views` (D12). config (plan 2.2): quick filters, field filters (key -> chosen values), sort rules
+// One tab = one row of `views` (D12). config (plan 2.2): quick filters, filter rows (key -> filterRule), sort rules
 // ([{ key, dir }], [] = Custom order), group and subgroup ('' = none) with their order (groupDir, subgroupDir: custom,
 // asc, desc; missing = custom), columns ([{ key, show, w }], null = the defaults until someone changes them; w in px) and
 // whether subtasks start open.
@@ -1449,6 +1496,7 @@ export default function register(Alpine) {
             tlDrag: null, // id of the task whose bar is being dragged
             tlLink: null, // { x1, y1, x2, y2 } while a link is drawn from a bar
             tlSkip: false, // a bar was just dragged: the click that ends the drag does not open it
+            tlGhost: null, // { id, from, to, span } the outlined bar under the pointer on the row of a task with no date
             pageId: null, // a page opened from Documents (a Page tab shows its own page instead)
             linkDraft: { url: '', name: '' }, // "Add a link" in Documents
             drill: null, // Dashboard: the tasks behind a number, a bar or a cell, { title, ids } (Asana's "Chart data")
@@ -1665,7 +1713,7 @@ export default function register(Alpine) {
                 this[list] = flip(this[list], v);
             },
 
-            // ---- filters: quick filters, then any select field (and Project or Assignee) with the values to keep.
+            // ---- filters: quick filters, then the rows of "Add filter" (filterDefs), each an operator and its choices.
             // Files: the kind, the source and the fields of the file's task or page; Pages: their fields.
             get quickFilters() {
                 if (this.type === 'documents') return [['image', 'Images', 'image'], ['pdf', 'PDFs', 'file-text'], ['file', 'Other files', 'file'], ['link', 'Links', 'link'], ['page', 'Pages', 'notebook-pen']];
@@ -1673,32 +1721,66 @@ export default function register(Alpine) {
                 if (this.mode === 'project') q.push(['mine', 'Just my tasks', 'user']);
                 return [...q, ['week', 'Due this week', 'calendar'], ['nextweek', 'Due next week', 'calendar-range']];
             },
+            // What "Add filter" offers (Asana's list, Đợt 3). kind: option (chips), date (presets or a range) or status (one of
+            // two); ops: the operators the row's menu shows.
             get filterDefs() {
-                const defs = (fields) => fields.filter((f) => f.type.endsWith('select')).map((f) => ({ key: f.id, label: f.name, icon: FIELD_TYPES[f.type].icon, options: f.options }));
-                if (this.type === 'documents') return [{ key: 'source', label: 'File source', icon: 'folder', options: this.sources }, ...defs(this.customFields)];
+                const optOps = ['is', 'not', 'empty', 'notEmpty'];
+                const opt = (key, label, icon, options, ops = optOps) => ({ key, label, icon, kind: 'option', ops, options });
+                const date = (key, label, icon, presets = 'ahead') => ({ key, label, icon, kind: 'date', ops: Object.keys(FILTER_OPS), presets: DATE_PRESETS[presets] });
+                const defs = (fields) => fields.filter((f) => f.type.endsWith('select') || f.type === 'date').map((f) => (f.type === 'date' ? date(f.id, f.name, 'calendar') : opt(f.id, f.name, FIELD_TYPES[f.type].icon, f.options)));
+                if (this.type === 'documents') return [opt('source', 'File source', 'folder', this.sources, ['is', 'not']), ...defs(this.customFields)];
                 const base =
                     this.mode === 'my'
-                        ? { key: 'project', label: 'Project', icon: 'folder-kanban', options: [{ id: '', name: 'Only me' }, ...this.st.projects.map((p) => ({ id: p.code, name: p.name, color: p.route }))] }
-                        : { key: 'assignee', label: 'Assignee', icon: 'user', options: [...this.st.members(this.code).map((n) => ({ id: n, name: n })), { id: '', name: 'Unassigned' }] };
-                return [base, ...defs(this.st.scopeFields(this.scope))];
+                        ? opt('project', 'Project', 'folder-kanban', [{ id: '', name: 'Only me' }, ...this.st.projects.map((p) => ({ id: p.code, name: p.name, color: p.route }))], ['is', 'not'])
+                        : opt('assignee', 'Assignee', 'user', [...this.st.members(this.code).map((n) => ({ id: n, name: n })), { id: '', name: 'Unassigned' }]);
+                const creators = [...new Set(this.tasks.map((t) => t.createdBy).filter(Boolean))].sort().map((n) => ({ id: n, name: n }));
+                return [
+                    { key: 'status', label: 'Completion status', icon: 'circle-check', kind: 'status', ops: [], options: [{ id: 'incomplete', name: 'Incomplete tasks' }, { id: 'completed', name: 'Completed tasks' }] },
+                    base,
+                    date('start', 'Start date', 'calendar-range'),
+                    date('due', 'Due date', 'calendar'),
+                    opt('createdBy', 'Created by', 'user', creators, ['is', 'not']),
+                    date('created', 'Created on', 'calendar-clock', 'behind'),
+                    date('modified', 'Last modified on', 'pencil', 'behind'),
+                    date('completed', 'Completed on', 'circle-check', 'behind'),
+                    opt('type', 'Task type', 'diamond', [{ id: 'task', name: 'Tasks' }, { id: 'milestone', name: 'Milestones' }], ['is', 'not']),
+                    ...defs(this.st.scopeFields(this.scope)),
+                ];
             },
+            // The rows in the order they were added (like Asana).
+            // shortcut: JS lists integer-like keys (field ids) first, so field rows go on top; keep an order list if that matters.
             get filterRows() {
-                return this.filterDefs.filter((d) => d.key in this.cfg.filters);
+                const defs = this.filterDefs;
+                return Object.keys(this.cfg.filters).map((k) => defs.find((d) => d.key === k)).filter(Boolean);
             },
+            // One per quick filter and per row that filters something (Asana counts rows, not values)
             get activeFilters() {
-                return this.cfg.quick.length + this.filterRows.reduce((n, d) => n + this.cfg.filters[d.key].length, 0);
+                return this.cfg.quick.length + this.filterRows.filter((d) => ruleActive(this.cfg.filters[d.key])).length;
+            },
+            opLabel(op) {
+                return FILTER_OPS[op];
+            },
+            rule(key) {
+                return filterRule(this.cfg.filters[key]);
+            },
+            // Change part of a row (op, v, date, from, to); an old list row becomes { op, v } on the first change.
+            setRule(key, part) {
+                this.cfg.filters[key] = { ...this.rule(key), ...part };
             },
             toggleQuick(k) {
                 this.cfg.quick = flip(this.cfg.quick, k);
             },
             addFilter(key) {
-                this.cfg.filters[key] = [];
+                const d = this.filterDefs.find((x) => x.key === key);
+                this.cfg.filters[key] = { op: 'is', v: d && d.kind === 'status' ? ['incomplete'] : [] };
             },
             removeFilter(key) {
                 delete this.cfg.filters[key];
             },
+            // Completion status holds one choice; the other rows any number.
             toggleFilter(key, id) {
-                this.cfg.filters[key] = flip(this.cfg.filters[key], id);
+                const d = this.filterDefs.find((x) => x.key === key);
+                this.setRule(key, { v: d && d.kind === 'status' ? [id] : flip(this.rule(key).v, id) });
             },
             clearFilters() {
                 this.cfg.quick = [];
@@ -1722,16 +1804,13 @@ export default function register(Alpine) {
                     const d = this.st.dueDate(t.due);
                     if (!d || !ranges.some(([a, b]) => d >= a && d < b)) return false;
                 }
-                return this.rowsMatch((k) => (k === 'project' ? t.project : k === 'assignee' ? t.assignee : t.values[k]));
+                const own = { project: t.project, assignee: t.assignee, status: t.status === 'done' ? 'completed' : 'incomplete', start: t.start, due: t.due, createdBy: t.createdBy, created: t.createdAt, modified: t.updatedAt, completed: t.completedAt, type: t.milestone ? 'milestone' : 'task' };
+                return this.rowsMatch((k) => (k in own ? own[k] : t.values[k]));
             },
-            // The "is any of" rows: an item stays when it has one of the chosen values in every row. get(key) reads its value.
+            // Every row must hold: an item's value (get(key) reads it) against the row's operator and choices.
             rowsMatch(get) {
-                return this.filterRows.every((d) => {
-                    const want = this.cfg.filters[d.key];
-                    const v = get(d.key);
-                    const have = Array.isArray(v) ? v : [v || ''];
-                    return !want.length || want.some((x) => have.includes(x));
-                });
+                const today = iso(this.st.now);
+                return this.filterRows.every((d) => (d.kind === 'date' ? matchDate(this.cfg.filters[d.key], get(d.key), today) : matchOptions(this.cfg.filters[d.key], get(d.key))));
             },
 
             // ---- sort (plan 6): rules { key, dir }, the first decides and the next ones break ties; none = Custom order
@@ -2674,6 +2753,30 @@ export default function register(Alpine) {
                 };
                 addEventListener('pointermove', move);
                 addEventListener('pointerup', up);
+            },
+            // A task with no date (like Asana's Gantt, Đợt 3): an outlined bar with a + follows the pointer along its row, about
+            // 36px wide (one day zoomed in, a week zoomed out); a click gives the task those days as start and due date
+            // (one day: a due date only, BR06). A milestone gets one day.
+            tlHover(e, t) {
+                const span = t.milestone ? 1 : Math.max(1, Math.round(36 / this.dayW));
+                const at = this.tlStart + Math.floor((e.clientX - this.$refs.tlChart.getBoundingClientRect().left) / this.dayW);
+                const from = dayIso(at - Math.floor((span - 1) / 2));
+                if (!this.tlGhost || this.tlGhost.id !== t.id || this.tlGhost.from !== from) this.tlGhost = { id: t.id, from, to: dayIso(dayNum(from) + span - 1), span };
+            },
+            tlSetDay(t) {
+                const g = this.tlGhost;
+                if (!this.canOrder || t.due || !g || g.id !== t.id) return;
+                t.due = g.to;
+                t.start = g.span > 1 ? g.from : '';
+                this.tlGhost = null;
+                this.st.touch(t);
+                this.$dispatch('app-toast', '“' + t.title + (t.start ? '” now runs ' + this.st.fmtSpan(t) : '” is due ' + this.st.fmtDue(t.due)));
+            },
+            // The x on the Dates cell: no start or due date any more (the bar goes, the row takes a date again by a click).
+            tlClear(t) {
+                t.due = t.start = '';
+                this.st.touch(t);
+                this.$dispatch('app-toast', '“' + t.title + '” has no dates now');
             },
             // A task from the "No date" tray dropped on the chart: due that day.
             tlDrop(e) {

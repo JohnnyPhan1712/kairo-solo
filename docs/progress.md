@@ -1,6 +1,8 @@
 # Tiến độ (Active Thread)
 
-**Mới nhất 2026-11-10:** Đợt 1 đã merge vào `main` (`f10be94`, chưa push). Xong Đợt 2 trên nhánh `feat/dot-2-board-option-field-panel` (thẻ Board, tạo option tại ô, Add field 2 tab, panel hai khối, sửa lỗi Add task ở dự án trả 422), 289 test đạt, 19 tiêu chí giao diện đạt trên Playwright, chờ người dùng xem và commit. Kế tiếp: Đợt 3 trong `docs/notes/yeu-cau-cai-tien.md`; responsive (Đợt 4) bắt đầu chậm nhất 14/11.
+**Mới nhất 2026-11-11:** Xong Đợt 3 (Add filter đủ như Asana; chọn ngày trên Timeline theo **Gantt** của Asana: ghost bar có dấu +, bấm đặt Start–Due, ô Dates có bộ chọn ngày và nút x), đã commit trên `main`, chưa push. 289 test PHP đạt; test JS đạt; đã kiểm Playwright (lọc ngày/khoảng ngày/Task type/Completion status, ghost bar, lưu và xóa ngày qua tải lại, bộ chọn không bị header che, Viewer chỉ đọc, My tasks, Documents). Máy dev: người dùng đã tắt Smart App Control (trước đó chặn `php.exe` không ký số). Kế tiếp: responsive (Đợt 4) bắt đầu chậm nhất 14/11; chưa chạy `/code-review`, `/ponytail-review` cho Đợt 2, 3.
+
+Trước đó 2026-11-10: Đợt 1, 2 UX/UI theo Asana đã merge `main`, push `origin` (`5c1bfcd`); chưa deploy Azure; chưa chạy `/code-review`, `/ponytail-review`, chưa thử tài khoản Editor.
 
 Cập nhật lần cuối: 2026-11-09 (**GIAI ĐOẠN 5 TRIỂN KHAI ONLINE THÀNH CÔNG 100%**: Web Kairo chính thức chạy tại `https://20.24.213.130.sslip.io` trên Microsoft Azure for Students Ubuntu 24.04, PHP 8.4, Nginx, MySQL, HTTPS Let's Encrypt, Cron scheduler; đã commit & push lên `main` commit `b5828e2`; tài khoản admin đầu tiên đã tạo).
 

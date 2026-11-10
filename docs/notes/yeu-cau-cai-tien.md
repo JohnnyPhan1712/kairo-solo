@@ -1,6 +1,6 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-10 (xong Đợt 1, 2; còn Đợt 3 đến 6)
+Cập nhật: 2026-11-11 (xong Đợt 1, 2, Đợt 3; còn Đợt 4 đến 6)
 
 ## Cách dùng
 - Chỉ duy trì 3 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, và **Đã làm**.
@@ -39,20 +39,13 @@ Cập nhật: 2026-11-10 (xong Đợt 1, 2; còn Đợt 3 đến 6)
   - **Tables** (bảng dữ liệu cấu trúc, liên kết bản ghi với việc) và **AI Meetings**: không code; đưa vào phần "Hướng phát triển" ở chương 6 của báo cáo. Bản nhỏ thay thế: thuộc tính "Liên kết Page", để việc trỏ tới Page làm hồ sơ tham khảo.
 
 ## Đã chốt, chờ làm
-*Chốt 2026-11-10, đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1, 2 xong, xem "Đã làm".*
+*Chốt 2026-11-10, đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1, 2, 3 xong, xem "Đã làm".*
 
 **Cách chia việc (áp dụng cho mọi đợt)**
 - **Phiên chính (Opus):** khảo sát Asana bằng Playwright, viết đặc tả ngắn, quyết định nghiệp vụ, kiểm trên trình duyệt, chạy `/code-review` và `/ponytail-review` cuối đợt.
 - **`kairo-scout` (Haiku):** tìm mọi nơi code bị ảnh hưởng trước khi giao việc; chạy `php artisan test` rồi tóm tắt.
 - **`kairo-worker` (Sonnet):** code theo đặc tả đã rõ, viết test theo mẫu; gặp chỗ mơ hồ thì dừng và báo lại. Không giao worker quyết định nghiệp vụ.
 - File dùng chung (`routes`, migration, `app-shell`, `app.css`): không chạy hai worker song song.
-
-**Đợt 3: logic nặng hơn** (khảo sát Asana trước)
-
-| Mục | Loại | Yêu cầu chốt | Lưu ý khi làm |
-|-----|------|--------------|---------------|
-| 1. Chọn ngày trên Timeline | Nhóm 2 | Hover hiện nút lịch nét đứt, ghost bar, bấm lưới chốt ngày, nút `x` xóa ngày | Ẩn với Viewer |
-| 2. Add filter đầy đủ | Nhóm 2 | Completion status, Assignee (chỉ ở dự án), Start date, Due date, Created by, Created on, Last modified on, Completed on, Task type, custom field; mốc ngày + Custom range | `Task type` = Task / Milestone. `Section` đã có sẵn. `cfg.filters` hiện chỉ lưu danh sách option nên cần thêm dạng mốc ngày và khoảng ngày; có test JS `*.check.mjs` |
 
 **Đợt 4: bắt buộc trước mốc chấm, bắt đầu chậm nhất 14/11 dù đợt 3 chưa xong**
 - Responsive mobile theo NFR09, mục 2.6.3 (Nhóm 2, `ke-hoach-tong-the.md` mục 3).
@@ -76,7 +69,8 @@ Cập nhật: 2026-11-10 (xong Đợt 1, 2; còn Đợt 3 đến 6)
 | Đợt / Mục | Nội dung | Commit | Ngày |
 |-----------|----------|--------|------|
 | Đợt 1 (Asana) | Mục 7: dòng Add task ở mọi nhóm và khi không nhóm (List, Timeline); mục 3: đường kẻ dọc, ngang cho List, Timeline, Documents; mục 4: cụm `Save view ⌄` có `Save as a new tab`, `Revert to last save`; mục 8: badge `Groups: n` + `✕`, Clear về phẳng, `Hide/Show empty groups` từng tầng | f10be94 | 11-10 |
-| Đợt 2 (Asana) | Mục 5: thẻ Board chỉ còn custom field ở thân, footer luôn có Assignee và Due, bấm để sửa tại chỗ (Viewer chỉ xem), bỏ hai mục đó khỏi Show/hide fields; mục 6: ô `Add an option...` ở dropdown field (List, panel), Enter tạo và gán (Asana khảo sát không có dòng tạo này, làm theo yêu cầu đã chốt); mục 9: `+` mở menu `New field`, `+ Add` mở hộp 2 tab `Create new` / `Saved fields`; panel hai khối My tasks + Project; sửa lỗi Add task ở dự án trả 422 (có từ 3087916) | working tree (chờ commit) | 11-10 |
+| Đợt 3 (Asana) | Mục 2: Add filter đủ như Asana (Completion status, Project/Assignee, Start date, Due date, Created by, Created on, Last modified on, Completed on, Task type, field select và ngày); toán tử is / is not / is empty / is not empty / is between / is not between; mốc ngày, Specific date, Custom range; Filters đếm theo dòng. Mục 1 (Timeline của Kairo = Gantt của Asana, đã khảo sát Gantt): thanh viền có dấu + theo chuột trên hàng việc chưa có ngày, bấm lưới đặt Start–Due theo độ rộng thanh; ô Dates có bộ chọn ngày (nút lịch nét đứt khi rê) và nút x xóa ngày; ẩn với Viewer | (commit Đợt 3) | 11-11 |
+| Đợt 2 (Asana) | Mục 5: thẻ Board chỉ còn custom field ở thân, footer luôn có Assignee và Due, bấm để sửa tại chỗ (Viewer chỉ xem), bỏ hai mục đó khỏi Show/hide fields; mục 6: ô `Add an option...` ở dropdown field (List, panel), Enter tạo và gán (Asana khảo sát không có dòng tạo này, làm theo yêu cầu đã chốt); mục 9: `+` mở menu `New field`, `+ Add` mở hộp 2 tab `Create new` / `Saved fields`; panel hai khối My tasks + Project; sửa lỗi Add task ở dự án trả 422 (có từ 3087916) | 5c1bfcd | 11-10 |
 | Mục 1 | Panel Lịch (Calendars Drawer): tiêu đề ngày căn giữa (`text-align: center`), định dạng `D/M/YY`, vạch phân cách ngày; dòng sự kiện chuẩn `[HH:mm] – [Tên sự kiện]` 24h, giữ nút bên phải (`Task`, `+`, ẩn/hiện) | working tree (chờ nghiệm thu) | 11-08 |
 | Mục 2 | Profile: gom toàn bộ `<input type="hidden">` của Working hours vào 1 wrapper duy nhất tránh `gap-4` làm dài khung | working tree (chờ nghiệm thu) | 11-08 |
 | Mục 3 | Schedule: đồng nhất cột ngày, bỏ bôi tối nền và nhãn `day off` ở cột T7/CN, hiển thị phẳng thoáng | working tree (chờ nghiệm thu) | 11-08 |

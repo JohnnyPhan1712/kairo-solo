@@ -17,26 +17,47 @@
             <button type="button" class="{{ $chip }}" :aria-pressed="cfg.quick.includes(k)" :class="cfg.quick.includes(k) && '{{ $on }}'" @click="toggleQuick(k)"><x-icon-js expr="icon" :size="14" /><span x-text="label"></span></button>
         </template>
     </div>
-    {{-- One row per field picked with "Add filter": a task stays when it has any of the chosen values. --}}
+    {{-- One row per field picked with "Add filter" (like Asana, Đợt 3): the field, its operator, then the choices. An option
+         row takes any of its values; a date row takes presets (and a specific date) or, "between", a range; "is empty" and
+         "is not empty" need nothing more. --}}
     <template x-for="d in filterRows" :key="d.key">
         <div class="mt-4">
             <div class="mb-2 flex items-center gap-1.5 text-[12px] text-fg-3">
-                <x-icon-js expr="d.icon" :size="14" /><span class="font-semibold" x-text="d.label"></span>is any of
+                <x-icon-js expr="d.icon" :size="14" /><span class="font-semibold" x-text="d.label"></span>
+                <select x-show="d.ops.length" class="input h-7 w-auto py-0 pl-2 pr-7 text-[12px]" :aria-label="d.label + ' operator'" @change="setRule(d.key, { op: $event.target.value })">
+                    <template x-for="op in d.ops" :key="op"><option :value="op" :selected="rule(d.key).op === op" x-text="opLabel(op)"></option></template>
+                </select>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="removeFilter(d.key)" :aria-label="'Remove the ' + d.label + ' filter'" title="Remove filter"><x-icon name="x" :size="14" /></button>
             </div>
-            <div class="flex flex-wrap gap-2">
-                <template x-for="o in d.options" :key="o.id || '_'">
-                    <button type="button" class="{{ $chip }}" :aria-pressed="cfg.filters[d.key].includes(o.id)" :class="cfg.filters[d.key].includes(o.id) && '{{ $on }}'" @click="toggleFilter(d.key, o.id)">
+            <div x-show="d.kind !== 'date' && !['empty', 'notEmpty'].includes(rule(d.key).op)" class="flex flex-wrap gap-2">
+                <template x-for="o in d.kind === 'date' ? [] : d.options" :key="o.id || '_'">
+                    <button type="button" class="{{ $chip }}" :aria-pressed="rule(d.key).v.includes(o.id)" :class="rule(d.key).v.includes(o.id) && '{{ $on }}'" @click="toggleFilter(d.key, o.id)">
                         <span x-show="o.color" class="dot-route" :data-route="o.color"></span><span x-text="o.name"></span>
                     </button>
                 </template>
-                <p x-show="!d.options.length" class="text-[12px] text-fg-3">This field has no options yet.</p>
+                <p x-show="d.kind !== 'date' && !d.options.length" class="text-[12px] text-fg-3">Nothing to pick yet.</p>
             </div>
+            <template x-if="d.kind === 'date' && ['is', 'not'].includes(rule(d.key).op)">
+                <div class="flex flex-wrap items-center gap-2">
+                    <template x-for="[p, label] in d.presets" :key="p">
+                        <button type="button" class="{{ $chip }}" :aria-pressed="rule(d.key).v.includes(p)" :class="rule(d.key).v.includes(p) && '{{ $on }}'" @click="toggleFilter(d.key, p)" x-text="label"></button>
+                    </template>
+                    <input x-show="rule(d.key).v.includes('specific')" type="date" class="input h-8 w-40" :value="rule(d.key).date || ''" @change="setRule(d.key, { date: $event.target.value })" :aria-label="d.label + ': specific date'">
+                </div>
+            </template>
+            {{-- Custom range: either end may stay open --}}
+            <template x-if="d.kind === 'date' && ['between', 'notBetween'].includes(rule(d.key).op)">
+                <div class="flex flex-wrap items-center gap-2 text-[12px] text-fg-3">
+                    <input type="date" class="input h-8 w-40" :value="rule(d.key).from || ''" :max="rule(d.key).to || null" @change="setRule(d.key, { from: $event.target.value })" :aria-label="d.label + ' from'">
+                    <span>and</span>
+                    <input type="date" class="input h-8 w-40" :value="rule(d.key).to || ''" :min="rule(d.key).from || null" @change="setRule(d.key, { to: $event.target.value })" :aria-label="d.label + ' to'">
+                </div>
+            </template>
         </div>
     </template>
     <div class="relative mt-4" x-data="{ more: false }" @click.outside="more = false" @keydown.escape.stop="more = false">
         <button type="button" class="btn btn-quiet btn-sm -ml-2" @click="more = !more" :aria-expanded="more" aria-haspopup="menu" :disabled="filterRows.length === filterDefs.length"><x-icon name="plus" :size="14" />Add filter<x-icon name="chevron-down" :size="14" /></button>
-        <ul x-cloak x-show="more" role="menu" aria-label="Filter by" class="panel-slide absolute left-0 top-full z-50 mt-1.5 min-w-52 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+        <ul x-cloak x-show="more" role="menu" aria-label="Filter by" class="panel-slide absolute left-0 top-full z-50 mt-1.5 max-h-80 min-w-52 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
             <template x-for="d in filterDefs.filter((d) => !(d.key in cfg.filters))" :key="d.key">
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="addFilter(d.key); more = false"><x-icon-js expr="d.icon" :size="15" class="text-fg-3" /><span x-text="d.label"></span></button></li>
             </template>
