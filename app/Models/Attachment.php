@@ -26,11 +26,6 @@ class Attachment extends Model
         static::forceDeleted(fn (Attachment $a) => $a->path && Storage::delete($a->path));
     }
 
-    protected function casts(): array
-    {
-        return ['field_values' => 'array'];
-    }
-
     public function attachable()
     {
         return $this->morphTo();

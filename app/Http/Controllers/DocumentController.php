@@ -88,7 +88,6 @@ class DocumentController extends Controller
         $this->authorize('update', $attachment);
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255', 'not_regex:#[/\\\\]#'], // / \ làm hỏng header tải tệp
-            'field_values' => ['sometimes', 'nullable', 'array'],
         ]);
 
         return response()->json([
@@ -113,7 +112,6 @@ class DocumentController extends Controller
             'title' => ['nullable', 'string', 'max:255'],
             'icon' => ['nullable', 'string', 'max:40'],
             'content' => ['nullable', 'array'],
-            'field_values' => ['nullable', 'array'],
         ]);
         $project = ! empty($data['project_id']) ? Project::findOrFail($data['project_id']) : null;
         abort_if($project && ! $project->isEditableBy($user), 403);
@@ -138,7 +136,6 @@ class DocumentController extends Controller
             'icon' => ['sometimes', 'nullable', 'string', 'max:40'],
             'content' => ['sometimes', 'nullable', 'array'],
             'content_text' => ['sometimes', 'nullable', 'string'],
-            'field_values' => ['sometimes', 'nullable', 'array'],
         ]);
 
         return response()->json([

@@ -111,7 +111,7 @@ Chỉ mục: `(assignee_id, status)`, `(project_id, status)`, `(project_id, comp
 
 ### 3.5 Tài liệu
 
-**`pages`**: trang tài liệu. `content` là JSON của editor, `content_text` là văn bản thuần để tìm kiếm; có `field_values`, `icon`, `position`.
+**`pages`**: trang tài liệu. `content` là JSON của editor, `content_text` là văn bản thuần để tìm kiếm; có `icon`, `position` (không có field, Đợt 6).
 
 **`attachments`**: tệp hoặc link đính kèm. `kind` ∈ `file | link`; tệp dùng `path`, `size`, `mime_type`; link dùng `url` (chỉ http, https). Gắn vào task/page/project/user qua morph; không có khóa ngoại tới chủ nên ứng dụng phải kiểm tra chủ tồn tại.
 

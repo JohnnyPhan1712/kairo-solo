@@ -2,9 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Attachment;
 use App\Models\Field;
-use App\Models\Page;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -81,8 +79,8 @@ class FieldService
     }
 
     /**
-     * UC14 1b: xóa field cùng giá trị trên mọi việc, page, tệp. ponytail: giá trị của field cá nhân trên việc dự án
-     * và giá trị field trên page/tệp không ghi nhật ký, nên Undo không trả lại chúng; thêm bản lưu riêng nếu cần.
+     * UC14 1b: xóa field cùng giá trị trên mọi việc. ponytail: giá trị của field cá nhân trên việc dự án
+     * không ghi nhật ký, nên Undo không trả lại chúng; thêm bản lưu riêng nếu cần.
      */
     public function delete(Field $field): string
     {
@@ -100,7 +98,7 @@ class FieldService
 
     private function itemsWith(Field $field)
     {
-        return collect([Task::class, Page::class, Attachment::class])
+        return collect([Task::class]) // Documents không có custom field (Đợt 6)
             ->flatMap(fn ($c) => $c::withTrashed()->whereNotNull("field_values->{$field->id}")->get());
     }
 

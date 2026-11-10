@@ -3,18 +3,17 @@
 namespace Tests\Feature;
 
 use App\Models\Attachment;
-use App\Models\Field;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditService;
-use App\Services\FieldService;
 use App\Services\MyTasksService;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -282,33 +281,17 @@ class DocumentTest extends TestCase
             ->assertOk()->assertExactJson(['editors' => []]);
     }
 
-    public function test_custom_fields_on_pages_and_attachments_and_cleanup_on_field_change(): void
+    /** Đợt 6: Documents không có custom field; page và tệp không nhận, không trả giá trị field. */
+    public function test_documents_carry_no_field_values(): void
     {
         $this->actingAs($this->editor);
         $page = $this->project->pages()->create(['creator_id' => $this->editor->id, 'title' => 'Doc']);
         $att = $this->project->attachments()->create(['creator_id' => $this->editor->id, 'kind' => 'link', 'name' => 'Ref', 'url' => 'https://example.com']);
 
-        // BR16: Section và Story points không áp dụng cho tài liệu
-        $section = $this->project->fields()->where('system_key', Field::SECTION)->sole();
-        $this->patchJson("/pages/{$page->id}", ['field_values' => [$section->id => $section->options[0]['id']]])
-            ->assertUnprocessable();
-
-        // Tạo field tùy biến trên dự án, gán cho cả page và attachment
-        $field = app(FieldService::class)->create($this->project, [
-            'name' => 'Topic',
-            'type' => 'single_select',
-            'options' => [['id' => 'opt1', 'name' => 'Backend', 'color' => 1], ['id' => 'opt2', 'name' => 'Frontend', 'color' => 2]],
-        ]);
-        $this->patchJson("/pages/{$page->id}", ['field_values' => [$field->id => 'opt1']])->assertOk();
-        $this->patchJson("/attachments/{$att->id}", ['field_values' => [$field->id => 'opt2']])->assertOk();
-
-        // Bỏ option opt1: giá trị trên page bị xóa, trên attachment còn nguyên
-        app(FieldService::class)->update($field, ['options' => [['id' => 'opt2', 'name' => 'Frontend', 'color' => 2]]]);
-        $this->assertNull($page->fresh()->field_values);
-        $this->assertSame([$field->id => 'opt2'], $att->fresh()->field_values);
-
-        // Xóa hẳn field: giá trị trên attachment cũng được dọn sạch
-        app(FieldService::class)->delete($field);
-        $this->assertNull($att->fresh()->field_values);
+        $this->patchJson("/pages/{$page->id}", ['title' => 'Doc 2', 'field_values' => ['1' => 'x']])->assertOk()->assertJsonMissingPath('values');
+        $this->patchJson("/attachments/{$att->id}", ['name' => 'Ref 2', 'field_values' => ['1' => 'x']])->assertOk()->assertJsonMissingPath('values');
+        $this->assertSame(['Doc 2', 'Ref 2'], [$page->fresh()->title, $att->fresh()->name]);
+        $this->assertFalse(Schema::hasColumn('pages', 'field_values'));
+        $this->assertFalse(Schema::hasColumn('attachments', 'field_values'));
     }
 }

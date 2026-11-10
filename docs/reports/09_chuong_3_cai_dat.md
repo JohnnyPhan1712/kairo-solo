@@ -173,7 +173,7 @@ resources/
   - Để đơn giản hóa và tập trung cho nhóm nhỏ, hệ thống loại bỏ các tính năng gây thừa tải như đổi icon tab, nhân bản tab (Make a copy); chỉ giữ lại tính năng Lưu chế độ xem (Save view) và Hoàn nguyên (Revert to last save).
 - **Section và Field tùy biến (`FieldService`, `FieldController`):**
   - Section là option của một field đặc biệt do hệ thống tạo. Giá trị field của các việc được lưu trữ dưới dạng JSON trong cột `field_values`.
-  - Thao tác xóa field hoặc xóa option section được thực hiện trong một lô của `AuditService`, tự động dọn dẹp các giá trị liên quan trong `field_values` của việc/page/tệp và trả về `batch_id` cho phép người dùng bấm Undo phục hồi lại nguyên trạng.
+  - Thao tác xóa field hoặc xóa option section được thực hiện trong một lô của `AuditService`, tự động dọn dẹp các giá trị liên quan trong `field_values` của việc (page và tệp không có field) và trả về `batch_id` cho phép người dùng bấm Undo phục hồi lại nguyên trạng.
 
 ### 3.3.4. Dự án và Thành viên
 

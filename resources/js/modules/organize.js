@@ -23,11 +23,11 @@ export default function register(Alpine) {
     const idOf = Object.fromEntries(Object.entries(state.people).map(([id, name]) => [name, +id]));
     const toFile = (a) => ({
         id: a.id, kind: a.kind, name: a.name, url: a.url, size: a.size || 0,
-        by: state.people[a.creator_id] || a.by || '', at: local(a.at) || a.at, values: { ...a.values },
+        by: state.people[a.creator_id] || a.by || '', at: local(a.at) || a.at,
     });
     const toPage = (p) => ({
         id: p.id, scope: p.scope, title: p.title || '', icon: p.icon || 'file-text',
-        values: { ...p.values }, content: p.content || '', contentText: p.contentText || '',
+        content: p.content || '', contentText: p.contentText || '',
         files: (p.files || []).map(toFile), createdBy: state.people[p.creator_id] || p.createdBy || '',
         createdAt: local(p.createdAt) || p.createdAt, updatedAt: local(p.updatedAt) || p.updatedAt,
         editors: [],
@@ -188,12 +188,12 @@ export default function register(Alpine) {
         else st.items.push({ ...toStore(j), comments: [] }), remember(st.get(id));
     }
 
-    // ---- Page và tệp (UC20, UC21): đồng bộ nội dung page và giá trị field trên page/tệp
-    const pshape = (p) => JSON.stringify({ title: p.title, icon: p.icon, content: p.content, contentText: p.contentText, values: p.values });
+    // ---- Page và tệp (UC20, UC21): đồng bộ nội dung page và tên tệp (Documents không có custom field, Đợt 6)
+    const pshape = (p) => JSON.stringify({ title: p.title, icon: p.icon, content: p.content, contentText: p.contentText });
     const psynced = new Map();
     const rememberPage = (p) => psynced.set(p.id, pshape(p));
 
-    const ashape = (a) => JSON.stringify({ name: a.name, values: a.values });
+    const ashape = (a) => JSON.stringify({ name: a.name });
     const asynced = new Map();
     const rememberFile = (a) => asynced.set(a.id, ashape(a));
     const allFiles = () => [
@@ -209,8 +209,6 @@ export default function register(Alpine) {
         const patch = {};
         for (const [k, name] of [['title', 'title'], ['icon', 'icon'], ['content', 'content'], ['contentText', 'content_text']])
             if (JSON.stringify(now[k]) !== JSON.stringify(before[k])) patch[name] = now[k];
-        const values = diffValues(before.values || {}, now.values || {});
-        if (Object.keys(values).length) patch.field_values = values;
         if (Object.keys(patch).length) await api('PATCH', `/pages/${p.id}`, patch);
         psynced.set(p.id, sent);
     }
@@ -220,8 +218,6 @@ export default function register(Alpine) {
         const before = asynced.has(a.id) ? JSON.parse(asynced.get(a.id)) : {};
         const patch = {};
         if (now.name !== before.name) patch.name = now.name;
-        const values = diffValues(before.values || {}, now.values || {});
-        if (Object.keys(values).length) patch.field_values = values;
         if (Object.keys(patch).length) await api('PATCH', `/attachments/${a.id}`, patch);
         asynced.set(a.id, sent);
     }

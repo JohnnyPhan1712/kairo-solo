@@ -30,4 +30,5 @@
 
 ## 6.6. Hướng phát triển
 
-- [Gạch đầu dòng]
+- Nhãn (Tags) gom chủ đề xuyên dự án: hiện Kairo không có Tags, muốn quản lý riêng một chủ đề thì tạo dự án. Điểm yếu: một việc chỉ thuộc một dự án, không gom được một chủ đề trải trên nhiều dự án, và chuyển việc sang dự án khác thì mất giá trị field của dự án cũ (BR10).
+- Bảng dữ liệu có cấu trúc (như Tables của Asana) liên kết bản ghi với việc, và ghi chú cuộc họp tự động (AI Meetings).

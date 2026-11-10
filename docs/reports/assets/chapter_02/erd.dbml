@@ -214,7 +214,6 @@ Table pages {
   icon varchar(32)
   content json [note: 'tài liệu của editor']
   content_text text [note: 'văn bản thuần để tìm']
-  field_values json
   position int [not null]
   creator_id bigint [not null]
   created_at timestamp
@@ -236,7 +235,6 @@ Table attachments {
   url varchar(2048) [note: 'link http, https']
   size int
   mime_type varchar(100)
-  field_values json
   creator_id bigint [not null]
   created_at timestamp
   updated_at timestamp

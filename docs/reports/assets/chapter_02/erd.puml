@@ -204,7 +204,6 @@ package "Tài liệu" #B8695E {
     icon : varchar(32)
     content : json
     content_text : text
-    field_values : json
     *position : int
     creator_id : bigint <<FK>>
     created_at : timestamp
@@ -222,7 +221,6 @@ package "Tài liệu" #B8695E {
     url : varchar(2048)
     size : int
     mime_type : varchar(100)
-    field_values : json
     creator_id : bigint <<FK>>
     created_at : timestamp
     updated_at : timestamp

@@ -55,7 +55,7 @@ class Page extends Model
 
     protected function casts(): array
     {
-        return ['content' => 'array', 'field_values' => 'array'];
+        return ['content' => 'array'];
     }
 
     public function user()

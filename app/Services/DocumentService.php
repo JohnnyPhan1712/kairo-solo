@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Attachment;
-use App\Models\Field;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\Task;
@@ -82,9 +81,6 @@ class DocumentService
         if (array_key_exists('name', $data) && trim((string) $data['name']) !== '') {
             $attachment->name = mb_substr(trim((string) $data['name']), 0, 255);
         }
-        if (array_key_exists('field_values', $data)) {
-            $this->setFieldValues($attachment, $actor, $data['field_values'] ?? []);
-        }
         $attachment->save();
 
         return $attachment;
@@ -106,9 +102,6 @@ class DocumentService
             'content' => $data['content'] ?? ['type' => 'doc', 'content' => [['type' => 'paragraph']]],
             'position' => (int) $owner->pages()->max('position') + 1,
         ]);
-        if (! empty($data['field_values'])) {
-            $this->setFieldValues($page, $actor, $data['field_values']);
-        }
         $page->save();
 
         return $page;
@@ -127,9 +120,6 @@ class DocumentService
         }
         if (array_key_exists('content_text', $data) && $data['content_text'] !== null) {
             $page->content_text = $data['content_text'];
-        }
-        if (array_key_exists('field_values', $data)) {
-            $this->setFieldValues($page, $actor, $data['field_values'] ?? []);
         }
         $page->save();
 
@@ -176,7 +166,6 @@ class DocumentService
             'by' => $a->creator?->name ?? '',
             'creator_id' => $a->creator_id,
             'at' => $a->created_at?->toIso8601String(),
-            'values' => $this->visibleValues($a->field_values, $viewer),
         ];
     }
 
@@ -189,7 +178,6 @@ class DocumentService
             'scope' => $p->project_id ? (string) $p->project_id : 'my',
             'title' => $p->title,
             'icon' => $p->icon ?: 'file-text',
-            'values' => $this->visibleValues($p->field_values, $viewer),
             'content' => $p->content ?? ['type' => 'doc', 'content' => [['type' => 'paragraph']]],
             'contentText' => $p->content_text ?? '',
             'files' => $p->attachments->map(fn ($a) => $this->presentAttachment($a, $viewer))->values()->all(),
@@ -198,48 +186,6 @@ class DocumentService
             'createdAt' => $p->created_at?->toIso8601String(),
             'updatedAt' => $p->updated_at?->toIso8601String(),
         ];
-    }
-
-    // ---------- Kiểm tra field_values (BR10, BR16) ----------
-
-    private function setFieldValues(Page|Attachment $model, User $user, array $incoming): void
-    {
-        $set = array_filter($incoming, fn ($v) => $v !== null && $v !== []);
-        $projectId = $model->auditProjectId();
-        $fields = Field::whereIn('id', array_keys($set))->get()->keyBy('id');
-
-        foreach ($set as $id => $value) {
-            $field = $fields[$id] ?? null;
-            // BR16: Section và Story points chỉ dành cho việc; tài liệu nhận field tùy biến của dự án hoặc của người dùng
-            $allowed = $field && ! $field->system_key
-                && (($projectId && $field->project_id === $projectId) || $field->user_id === $user->id);
-            $options = array_column($field?->options ?? [], 'id');
-            $valid = match ($field?->type) {
-                'single_select' => is_string($value) && in_array($value, $options),
-                'multi_select' => is_array($value) && ! array_diff($value, $options),
-                'number' => is_numeric($value),
-                'text' => is_string($value) && mb_strlen($value) <= 1000,
-                'date' => is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value),
-                default => false,
-            };
-            if (! $allowed || ! $valid) {
-                $this->fail("field_values.$id", 'This field or option no longer exists, or the value is not valid.');
-            }
-        }
-
-        $values = array_diff_key(array_replace($model->field_values ?? [], $set), array_diff_key($incoming, $set));
-        $model->field_values = $values ?: null;
-    }
-
-    private function visibleValues(?array $values, User $viewer): object
-    {
-        if (! $values) {
-            return (object) [];
-        }
-        $visible = Field::whereIn('id', array_keys($values))
-            ->where(fn ($q) => $q->whereNotNull('project_id')->orWhere('user_id', $viewer->id))->pluck('id')->all();
-
-        return (object) array_intersect_key($values, array_flip($visible));
     }
 
     private function fail(string $key, string $message): never

@@ -549,6 +549,7 @@
     // Where an item is attached: this place, a task (opens its details) or a page (opens it). `x` is the item.
     $from = <<<'HTML'
         <span x-show="x.src === 'space'" class="truncate" x-text="sources[0].name"></span>
+        <span x-show="x.src === 'project'" class="truncate">Project files</span>
         <span x-show="x.page" class="truncate" x-text="'Page by ' + x.by"></span>
         <button type="button" x-show="x.of" class="min-w-0 truncate text-left hover:text-fg-2 hover:underline" @click="openFrom(x)"
                 x-text="x.of && (x.src === 'task' ? 'Task: ' + x.of.title : 'In page: ' + (x.of.title || 'Untitled page'))"></button>
@@ -562,10 +563,7 @@
         <div class="grid h-9 items-center border-b border-line text-[12px] text-fg-3" :style="gridStyle" role="row">
             <div class="pl-1.5" role="columnheader">File name</div>
             <template x-for="c in visibleCols" :key="c.key">@include('mockup._col-head', $parts)</template>
-            <div class="relative flex h-full items-center justify-center border-l border-line" @click.outside="menu === 'addField' && (menu = null)" @keydown.escape.stop="menu = null">
-                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggleMenu('addField')" :aria-expanded="menu === 'addField'" aria-haspopup="menu" aria-label="Add a field" title="Add a field"><x-icon name="plus" :size="15" /></button>
-                <div x-cloak x-show="menu === 'addField'" class="{{ $pop }} w-72 p-1">@include('mockup._view-parts', ['part' => 'addField'] + $parts)</div>
-            </div>
+            <div class="h-full border-l border-line" aria-hidden="true"></div>{{-- Documents have no custom fields (Đợt 6) --}}
         </div>
     </div>
 
@@ -615,7 +613,7 @@
                                 <template x-if="c.key === 'kind'"><span class="truncate px-1.5 text-fg-2" x-text="kindName(x)"></span></template>
                                 <template x-if="c.key === 'from'"><span class="flex min-w-0 items-center px-1.5 text-fg-2">{!! $from !!}</span></template>
                                 <template x-if="c.key === 'modified'"><span class="px-1.5 text-fg-2 num" x-text="$store.tasks.fmtDue(x.at.slice(0, 10))"></span></template>
-                                <template x-if="c.field"><x-field-value field="c.field" task="x.a" /></template>
+                                <template x-if="c.key === 'project'"><span class="flex min-w-0 items-center gap-2 px-1.5 text-fg-2"><span x-show="x.project" class="dot-route shrink-0" :data-route="$store.tasks.route(x.project)"></span><span class="truncate" x-text="x.project ? $store.tasks.pname(x.project) : 'Only me'"></span></span></template>
                             </div>
                         </template>
                         <span role="cell" class="flex h-full items-center justify-center border-l border-line"><span class="flex opacity-0 group-hover/row:opacity-100 focus-within:opacity-100">@include('mockup._doc-actions')</span></span>
@@ -886,7 +884,7 @@
                 <div class="flex items-center gap-2">
                     <p class="text-[12px] text-fg-3">{{ $hint }}</p>
                     @if ($kind === 'card')
-                        <button type="button" class="btn btn-sm ml-auto" @click="openField('single_select')"><x-icon name="plus" :size="14" />Add</button>
+                        <button type="button" class="btn btn-sm ml-auto" x-show="type !== 'documents'" @click="openField('single_select')"><x-icon name="plus" :size="14" />Add</button>
                     @endif
                 </div>
                 <ul class="mt-3 flex flex-col" aria-label="{{ $aria }}">
