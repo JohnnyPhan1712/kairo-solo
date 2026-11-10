@@ -1,13 +1,13 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-11 (xong Đợt 1, 2, Đợt 3; còn Đợt 4 đến 6)
+Cập nhật: 2026-11-11 (xong Đợt 1 đến 4; còn Đợt 5, 6)
 
 ## Cách dùng
-- Chỉ duy trì 3 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, và **Đã làm**.
+- Chỉ duy trì 4 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, **Để sau**, và **Đã làm**.
 - Người dùng ghi thô vào "Mới gom", không cần định dạng.
 - Khi lên kế hoạch đợt, agent phân loại Lỗi / Nhóm 2 (chỉ giao diện, cấu hình view) / Nhóm 1 (route, service, CSDL); người dùng chốt thì chuyển sang "Đã chốt, chờ làm" và ghi `docs/decision.md`.
 - Làm xong chuyển sang "Đã làm" kèm commit.
-- **Cơ chế dọn dẹp "Đã làm":** Định kỳ làm gọn (khoảng 1 tuần một lần), chỉ lưu giữ các mục hoàn thành trong vòng 1 tuần gần nhất. Các mục cũ hơn hoặc không còn giá trị theo dõi sẽ được lược bỏ để tài liệu luôn ngắn gọn (lịch sử chi tiết đã có git lưu trữ). Không duy trì mục "Để sau" hay "Không làm" (không làm thì không ghi).
+- **Cơ chế dọn dẹp "Đã làm":** Định kỳ làm gọn (khoảng 1 tuần một lần), chỉ lưu giữ các mục hoàn thành trong vòng 1 tuần gần nhất. Các mục cũ hơn hoặc không còn giá trị theo dõi sẽ được lược bỏ để tài liệu luôn ngắn gọn (lịch sử chi tiết đã có git lưu trữ). Mục **Để sau** chỉ giữ việc người dùng chủ động hoãn (hiện chỉ responsive mobile); không duy trì mục "Không làm" (không làm thì không ghi).
 - **Quy tắc khảo sát thực tế qua Playwright:** Khi người dùng yêu cầu chỉnh sửa hoặc cải tiến tính năng đối chiếu với ứng dụng tham khảo (Asana, Super Productivity, Linear...), Agent bắt buộc phải dùng Playwright (không dùng Claude in Chrome, người dùng chốt 2026-11-10) để tự mở, tương tác trực tiếp với ứng dụng mẫu (xem hành vi hover, click, animation, cấu trúc popover, luồng thao tác) để hiểu rõ trải nghiệm thực tế trước khi viết code, đảm bảo tính trực quan và chính xác 100%, không suy đoán chủ quan.
 
 ## Mới gom (chưa phân loại)
@@ -39,7 +39,7 @@ Cập nhật: 2026-11-11 (xong Đợt 1, 2, Đợt 3; còn Đợt 4 đến 6)
   - **Tables** (bảng dữ liệu cấu trúc, liên kết bản ghi với việc) và **AI Meetings**: không code; đưa vào phần "Hướng phát triển" ở chương 6 của báo cáo. Bản nhỏ thay thế: thuộc tính "Liên kết Page", để việc trỏ tới Page làm hồ sơ tham khảo.
 
 ## Đã chốt, chờ làm
-*Chốt 2026-11-10, đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1, 2, 3 xong, xem "Đã làm".*
+*Chốt 2026-11-10 (Đợt 4 thu hẹp 2026-11-11), đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1 đến 4 xong, xem "Đã làm".*
 
 **Cách chia việc (áp dụng cho mọi đợt)**
 - **Phiên chính (Opus):** khảo sát Asana bằng Playwright, viết đặc tả ngắn, quyết định nghiệp vụ, kiểm trên trình duyệt, chạy `/code-review` và `/ponytail-review` cuối đợt.
@@ -47,28 +47,30 @@ Cập nhật: 2026-11-11 (xong Đợt 1, 2, Đợt 3; còn Đợt 4 đến 6)
 - **`kairo-worker` (Sonnet):** code theo đặc tả đã rõ, viết test theo mẫu; gặp chỗ mơ hồ thì dừng và báo lại. Không giao worker quyết định nghiệp vụ.
 - File dùng chung (`routes`, migration, `app-shell`, `app.css`): không chạy hai worker song song.
 
-**Đợt 4: bắt buộc trước mốc chấm, bắt đầu chậm nhất 14/11 dù đợt 3 chưa xong**
-- Responsive mobile theo NFR09, mục 2.6.3 (Nhóm 2, `ke-hoach-tong-the.md` mục 3).
-- Thanh việc đang làm ở Inbox, Projects, Settings (FR27, Nhóm 2 nhỏ).
-
 **Đợt 5: Subtask như task kiểu Asana** (sau responsive, trước 23/11 nếu còn thời gian; Nhóm 1 + Nhóm 2; khảo sát Asana trước)
 - **Chốt 2026-11-10, thay phương án bản gọn:** subtask được quản lý như một task đầy đủ. Bấm `›` trên dòng subtask mở panel riêng, có breadcrumb `‹ [Tên việc cha]`, đủ Assignee, Due date (kèm Start date/Start time), Planned, Dependencies, Description, Attachments, Comments, History; khối My tasks khi giao cho mình; phần dự án hiện dưới `Inherited projects`, kế thừa dự án và custom field từ việc cha. Badge `💬 n` cạnh subtask trên panel việc cha. Vẫn chỉ một cấp: không thêm subtask lồng nhau.
 - **My tasks và kế hoạch:** subtask có người phụ trách hiện trong My tasks của người đó kèm liên kết về việc cha, lên Planner/Schedule và time-block được. Danh sách của dự án vẫn chỉ hiện subtask dưới việc cha.
 - **Giao việc:** người khác giao subtask cho mình thì vào Inbox dạng Pending, chấp nhận mới vào My tasks (cùng luật BR03 với task).
+- **Dòng subtask ở My tasks (khảo sát Asana 2026-11-11):** sau tên có nhãn xám nhỏ cùng dòng `‹ [Tên việc cha]`; bấm nhãn mở panel của chính subtask (về việc cha qua breadcrumb). Giữ một cột `Task visibility`, không tách: dòng subtask hiện dự án kế thừa kèm ghi chú theo việc cha (Asana ghi "See parent"); panel có dòng "Visible to people who can see its parent task".
 - **Người được giao (chốt 2026-11-10):** chỉ thành viên dự án không phải Chỉ xem (giữ BR05 và quyết định 2026-10-31); việc cá nhân chỉ giao cho chính mình. **Không làm** giao cho người ngoài dự án, nên không có collaborator.
 - **Cần sửa:** BR03, BR04 ở chương 2 (subtask vào Inbox, My tasks, lên kế hoạch được); `TaskService` (`setPlanned` dòng 265, Duplicate); các truy vấn `whereNull('parent_id')` của My tasks, Inbox (`Task::scope`), Planner, xuất `.ics`, nhắc hạn, Dashboard, Contribution (xét từng chỗ, không đếm trùng); `$store.tasks.find` và vòng lặp `detail-panel` phải mở được id subtask; `TaskService::present` trả đủ dữ liệu subtask (tránh N+1). Chuyển việc cha sang dự án khác: giữ luật BR04, subtask giao cho người không thuộc dự án mới bị bỏ người được giao.
 
-**Đợt 6: Documents 5 cột + Tags thật** (mục 10; sau Đợt 5, trước 23/11 nếu còn thời gian; Nhóm 1 + Nhóm 2; khảo sát Asana trước)
+**Đợt 6: Documents 4 cột, không Tags** (mục 10; sau Đợt 5, trước 23/11 nếu còn thời gian; chủ yếu Nhóm 2 + gỡ code)
+- **Bỏ Tags (chốt 2026-11-11):** muốn quản lý riêng một chủ đề thì tạo dự án; My tasks tự gom. Điểm yếu (một việc chỉ một dự án, không gom chủ đề xuyên dự án, chuyển dự án mất field) ghi vào "Hướng phát triển" chương 6.
+- **Documents ở My tasks (chốt 2026-11-11, theo Asana + bổ sung):** gồm tệp đính kèm của việc đang trong My tasks (như Asana), Page/tệp cá nhân, và Page/tệp do mình tạo ở dự án mình còn quyền xem; mất quyền xem dự án thì tự ẩn. Lọc, sort, group được theo `Project` và `Attached by` (Asana không có, Kairo bổ sung).
 - **Gỡ hẳn custom field khỏi Documents (chốt 2026-11-10, chưa có người dùng thật nên không cần giữ dữ liệu):** bỏ cột field, nút `+` tạo field, ô sửa giá trị, filter theo field; gỡ `DocumentService::setFieldValues` và `field_values` của Page/tệp (gồm cột CSDL nếu có, test, chương 2). `kairo-scout` liệt kê đủ chỗ trước khi gỡ.
-- **Đúng 5 cột, bật/tắt được:** `Attached by`, `File type`, `Attached to`, `Last modified`, `Tags`.
-- **Bộ lọc:** quick filter `Pages`, `Images`, `PDFs`, `Files`, `Links`; `+ Add filter` gồm `Attachment type`, `Attachment source`, `Tags`.
-- **Tags thật, riêng từng phạm vi (chốt 2026-11-10):** mỗi dự án và My tasks có bộ tag riêng; bảng `tags` và `taggables` (Task, Page, tệp); cột và filter Tags ở List; ô `Add a tag...` gõ Enter là tạo và gán (cùng kiểu mục 6). Bấm tag mở `/tags/{tag}` với 3 view `List`, `Calendar`, `Documents`, chỉ trong phạm vi dự án đó hoặc của chính mình; có kiểm quyền và test.
-- **Cần sửa:** ERD, UC, FR, BR; bỏ câu "Bỏ nhãn (thành field Labels)" ở chương 2 (Labels không tồn tại với người dùng thật).
+- **Đúng 4 cột, bật/tắt được:** `Attached by`, `File type`, `Attached to`, `Last modified` (ở My tasks thêm `Project`).
+- **Bộ lọc:** quick filter `Pages`, `Images`, `PDFs`, `Files`, `Links` (bỏ `Links` nếu Kairo chưa có tệp kiểu link); `+ Add filter` gồm `Attachment type`, `Attachment source`, `Attached by` (+ `Project` ở My tasks).
+- **Cần sửa:** UC, FR, BR (Documents ở My tasks); bỏ câu "Bỏ nhãn (thành field Labels)" ở chương 2 (Labels không tồn tại với người dùng thật).
+
+## Để sau
+- **Responsive mobile** theo NFR09, mục 2.6.3 (Nhóm 2, `ke-hoach-tong-the.md` mục 3). Trước đây nằm ở Đợt 4 "bắt buộc trước mốc chấm"; người dùng chuyển xuống để sau (2026-11-11). Lưu ý: đề bài mục 2.6, 2.7 yêu cầu dùng được trên mobile (`decision.md` 2026-11-07), nên cần làm trước khi nộp.
 
 ## Đã làm (lưu trong vòng 1 tuần gần nhất)
 | Đợt / Mục | Nội dung | Commit | Ngày |
 |-----------|----------|--------|------|
 | Đợt 1 (Asana) | Mục 7: dòng Add task ở mọi nhóm và khi không nhóm (List, Timeline); mục 3: đường kẻ dọc, ngang cho List, Timeline, Documents; mục 4: cụm `Save view ⌄` có `Save as a new tab`, `Revert to last save`; mục 8: badge `Groups: n` + `✕`, Clear về phẳng, `Hide/Show empty groups` từng tầng | f10be94 | 11-10 |
+| Đợt 4 | Now bar (FR27) ở mọi view: trang không có panel riêng (Inbox, Projects, Settings...) nhận khối giờ chưa hết kèm việc của chúng (`MyTasksService::nowState`) và panel chi tiết; bấm tên việc đang làm hoặc "Next" mở panel ngay tại trang, không chuyển sang Schedule | 97111c5 | 11-11 |
 | Hàng List kiểu Asana | Pending không còn chữ, người nhận làm mờ + ghi chú ở tooltip (List, Board); mũi tên ⌄ ở mép phải ô field, chỉ hiện khi rê vào đúng ô (kể cả ô đã có giá trị); icon lịch trống cũng theo ô; câu ghi chú Pending bỏ "by" khi không biết người giao | 490e9df | 11-11 |
 | Bổ sung Đợt 3 | Nút Filter thành `Filters: n ×` như Sort, Group; Timeline rê chuột kiểu Gantt Asana: hàng sáng, thanh viền nhấn + tay nắm hai đầu, chấm trước (việc này chờ) và chấm sau (việc kia chờ), nhãn ngày trên trục | 618a015 | 11-11 |
 | Đợt 3 (Asana) | Mục 2: Add filter đủ như Asana (Completion status, Project/Assignee, Start date, Due date, Created by, Created on, Last modified on, Completed on, Task type, field select và ngày); toán tử is / is not / is empty / is not empty / is between / is not between; mốc ngày, Specific date, Custom range; Filters đếm theo dòng. Mục 1 (Timeline của Kairo = Gantt của Asana, đã khảo sát Gantt): thanh viền có dấu + theo chuột trên hàng việc chưa có ngày, bấm lưới đặt Start–Due theo độ rộng thanh; ô Dates có bộ chọn ngày (nút lịch nét đứt khi rê) và nút x xóa ngày; ẩn với Viewer | e8f9872 | 11-11 |
