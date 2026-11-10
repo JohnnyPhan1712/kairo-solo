@@ -112,10 +112,16 @@ export default function register(Alpine) {
         const person = (name) => (name ? idOf[name] ?? null : null);
         if (!before) {
             // Việc mới thêm trên trang (store.create đặt id tạm)
-            const j = await api('POST', '/tasks', {
+            // BR04: việc dự án tạo ra chưa giao ai. Thêm từ My tasks (nhóm theo Project) thì giao cho mình ngay sau đó, kèm
+            // giá trị field cá nhân (section My tasks), vì field cá nhân chỉ gắn được khi mình phụ trách
+            const later = now.project && now.assignee;
+            const mine = new Set(st.fields.filter((f) => f.scope === 'my').map((f) => String(f.id)));
+            const split = (keep) => Object.fromEntries(Object.entries(now.values).filter(([k]) => mine.has(String(k)) !== keep));
+            let j = await api('POST', '/tasks', {
                 title: now.title.trim() || 'Untitled task', project_id: now.project ? +now.project : null, due: now.due || null,
-                is_milestone: now.milestone, field_values: now.values, estimate: now.estimate, ...(now.planned ? { planned: now.planned } : {}),
+                is_milestone: now.milestone, field_values: later ? split(true) : now.values, estimate: now.estimate, ...(now.planned ? { planned: now.planned } : {}),
             });
+            if (later && !j.assignee) j = await api('PATCH', `/tasks/${j.id}`, { assignee_id: person(now.assignee), field_values: split(false) });
             const shell = Alpine.$data(document.body); // panel đang mở theo id tạm thì chuyển sang id thật
             if (shell.panel === t.id) shell.panel = j.id;
             t.id = j.id;

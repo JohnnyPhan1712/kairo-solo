@@ -82,25 +82,28 @@
             {{-- Đợt 9, mục Repeats như Asana: kiểu lặp, thứ trong tuần, n ngày sau khi xong; lịch tô các lần lặp tới.
                  Giá trị là chuỗi TaskService::REPEAT_RULE, xong việc thì sinh lần kế tiếp (TaskService::repeatNext). --}}
             <div x-show="canRepeat && rep.kind" x-cloak class="border-t border-line px-3 py-2.5 text-[13px]">
-                <div class="flex items-center">
+                {{-- Kiểu lặp: dropdown cùng kiểu danh sách giờ ở trên (không dùng select của trình duyệt) --}}
+                <div class="flex items-center" x-data="{ kinds: false }" @click.outside="kinds = false" @keydown.escape.stop="kinds = false">
                     <span class="font-semibold">Repeats</span>
-                    <select class="ml-auto h-7 rounded border-0 bg-transparent py-0 pl-1 pr-7 text-right text-[13px] text-fg-2 focus:ring-1 focus:ring-accent" aria-label="Repeats"
-                            :value="rep.kind" @change="setRepeatKind($event.target.value)">
-                        <option value="daily">Daily</option>
-                        <option value="weekly">Weekly</option>
-                        <option value="monthly">Monthly</option>
-                        <option value="yearly">Yearly</option>
-                        <option value="periodic">Periodically</option>
-                    </select>
+                    <div class="relative ml-auto">
+                        <button type="button" class="flex h-7 items-center gap-1 rounded-md px-2 text-fg-2 hover:bg-hover" @click="kinds = !kinds" :aria-expanded="kinds" aria-haspopup="listbox">
+                            <span x-text="{ daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly', periodic: 'Periodically' }[rep.kind]"></span><x-icon name="chevron-down" :size="14" />
+                        </button>
+                        <ul x-show="kinds" x-cloak role="listbox" aria-label="Repeats" class="absolute right-0 bottom-full z-10 mb-1 w-36 rounded-md border border-line-strong bg-raised p-1 shadow-lg">
+                            @foreach (['daily' => 'Daily', 'weekly' => 'Weekly', 'monthly' => 'Monthly', 'yearly' => 'Yearly', 'periodic' => 'Periodically'] as $k => $label)
+                                <li><button type="button" role="option" :aria-selected="rep.kind === '{{ $k }}'" class="flex h-7 w-full items-center rounded px-2 text-[13px] hover:bg-hover" :class="rep.kind === '{{ $k }}' && 'bg-accent-soft font-semibold'" @click="setRepeatKind('{{ $k }}'); kinds = false">{{ $label }}</button></li>
+                            @endforeach
+                        </ul>
+                    </div>
                 </div>
                 <div x-show="rep.kind === 'weekly'" class="mt-2">
                     <p class="font-semibold">On these days</p>
-                    <div class="mt-1.5 grid grid-cols-7 text-center text-[12px]" role="group" aria-label="On these days">
+                    {{-- Thứ là nút tròn bật/tắt như ô ngày của lịch; giữ ít nhất một thứ --}}
+                    <div class="mt-1.5 grid grid-cols-7 justify-items-center" role="group" aria-label="On these days">
                         @foreach ([1 => 'M', 2 => 'T', 3 => 'W', 4 => 'T', 5 => 'F', 6 => 'S', 0 => 'S'] as $n => $d)
-                            <label class="flex flex-col items-center gap-1">
-                                <input type="checkbox" class="size-4 rounded accent-[var(--accent)]" :checked="rep.days.includes({{ $n }})" @change="toggleDay({{ $n }}); $event.target.checked = rep.days.includes({{ $n }})" aria-label="{{ ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][$n] }}">
-                                <span class="text-fg-2">{{ $d }}</span>
-                            </label>
+                            <button type="button" class="size-8 rounded-full border text-[12px] font-semibold" :aria-pressed="rep.days.includes({{ $n }})"
+                                    :class="rep.days.includes({{ $n }}) ? 'border-accent bg-accent text-on-accent' : 'border-line-strong text-fg-2 hover:bg-hover'"
+                                    @click="toggleDay({{ $n }})" aria-label="{{ ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][$n] }}">{{ $d }}</button>
                         @endforeach
                     </div>
                 </div>

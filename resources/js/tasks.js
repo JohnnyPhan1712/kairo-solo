@@ -1160,7 +1160,8 @@ export default function register(Alpine) {
         const h = p.offsetHeight;
         const left = Math.max(8, Math.min(c.right ? a.right - w : a.left, innerWidth - w - 8));
         const top = a.bottom + h + 14 > innerHeight && a.top - h - 6 > 8 ? a.top - h - 6 : a.bottom + 6;
-        c.pos = `top:${top}px;left:${left}px`;
+        // không chỗ cả trên lẫn dưới (hoặc bảng cao lên sau khi mở, như mục Repeats): đẩy lên cho vừa màn hình
+        c.pos = `top:${Math.max(8, Math.min(top, innerHeight - h - 8))}px;left:${left}px`;
     };
 
     Alpine.data('popover', (opts = {}) => ({
@@ -1307,6 +1308,7 @@ export default function register(Alpine) {
         setRepeat(v) {
             const t = this.task && this.task();
             if (t) t.repeat = v;
+            this.$nextTick(() => place(this)); // mục Repeats làm bảng cao lên: đặt lại cho khỏi tràn đáy màn hình
         },
         // Chuỗi lặp (TaskService::REPEAT_RULE) tách ra: kind, days (0 = CN) của weekly, n của periodic
         get rep() {
@@ -2474,8 +2476,10 @@ export default function register(Alpine) {
                 const f = key === '_top' ? null : this.groupField;
                 const values = f && gk !== '_none' ? { [f.id]: gk } : {};
                 if (sk !== undefined && this.subField && sk !== '_none') values[this.subField.id] = sk;
-                const t = this.st.create({ title, values, ...this.newWhere });
-                const where = f ? (f.options.find((o) => o.id === gk) || { name: 'No ' + f.name }).name : this.sections[0].name;
+                // My tasks nhóm theo Project: thêm trong nhóm một dự án thì việc thuộc dự án đó, giao cho mình (như Asana)
+                const inProject = this.mode === 'my' && this.groupKey === 'project' && gk && gk !== '_me' ? { project: gk, assignee: this.st.me } : {};
+                const t = this.st.create({ title, values, ...this.newWhere, ...inProject });
+                const where = inProject.project ? this.st.pname(gk) : f ? (f.options.find((o) => o.id === gk) || { name: 'No ' + f.name }).name : this.sections[0].name;
                 this.$dispatch('app-toast', 'Added ' + (t.milestone ? 'milestone ' : '') + '“' + title + '” to ' + where + (t.milestone ? '. Give it a due date' : ''));
                 // A new milestone has no date yet: open it so the due date is the next thing to set (as from the Overview).
                 if (t.milestone) this.panel = t.id;
