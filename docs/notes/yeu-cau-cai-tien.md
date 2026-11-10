@@ -1,6 +1,6 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-11 (xong Đợt 1 đến 4; còn Đợt 5, 6)
+Cập nhật: 2026-11-11 (xong Đợt 1 đến 5; còn Đợt 6)
 
 ## Cách dùng
 - Chỉ duy trì 4 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, **Để sau**, và **Đã làm**.
@@ -39,21 +39,13 @@ Cập nhật: 2026-11-11 (xong Đợt 1 đến 4; còn Đợt 5, 6)
   - **Tables** (bảng dữ liệu cấu trúc, liên kết bản ghi với việc) và **AI Meetings**: không code; đưa vào phần "Hướng phát triển" ở chương 6 của báo cáo. Bản nhỏ thay thế: thuộc tính "Liên kết Page", để việc trỏ tới Page làm hồ sơ tham khảo.
 
 ## Đã chốt, chờ làm
-*Chốt 2026-11-10 (Đợt 4 thu hẹp 2026-11-11), đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1 đến 4 xong, xem "Đã làm".*
+*Chốt 2026-11-10 (Đợt 4 thu hẹp 2026-11-11), đã ghi `docs/decision.md`. Thứ tự làm từ trên xuống. Đợt 1 đến 5 xong, xem "Đã làm".*
 
 **Cách chia việc (áp dụng cho mọi đợt)**
 - **Phiên chính (Opus):** khảo sát Asana bằng Playwright, viết đặc tả ngắn, quyết định nghiệp vụ, kiểm trên trình duyệt, chạy `/code-review` và `/ponytail-review` cuối đợt.
 - **`kairo-scout` (Haiku):** tìm mọi nơi code bị ảnh hưởng trước khi giao việc; chạy `php artisan test` rồi tóm tắt.
 - **`kairo-worker` (Sonnet):** code theo đặc tả đã rõ, viết test theo mẫu; gặp chỗ mơ hồ thì dừng và báo lại. Không giao worker quyết định nghiệp vụ.
 - File dùng chung (`routes`, migration, `app-shell`, `app.css`): không chạy hai worker song song.
-
-**Đợt 5: Subtask như task kiểu Asana** (sau responsive, trước 23/11 nếu còn thời gian; Nhóm 1 + Nhóm 2; khảo sát Asana trước)
-- **Chốt 2026-11-10, thay phương án bản gọn:** subtask được quản lý như một task đầy đủ. Bấm `›` trên dòng subtask mở panel riêng, có breadcrumb `‹ [Tên việc cha]`, đủ Assignee, Due date (kèm Start date/Start time), Planned, Dependencies, Description, Attachments, Comments, History; khối My tasks khi giao cho mình; phần dự án hiện dưới `Inherited projects`, kế thừa dự án và custom field từ việc cha. Badge `💬 n` cạnh subtask trên panel việc cha. Vẫn chỉ một cấp: không thêm subtask lồng nhau.
-- **My tasks và kế hoạch:** subtask có người phụ trách hiện trong My tasks của người đó kèm liên kết về việc cha, lên Planner/Schedule và time-block được. Danh sách của dự án vẫn chỉ hiện subtask dưới việc cha.
-- **Giao việc:** người khác giao subtask cho mình thì vào Inbox dạng Pending, chấp nhận mới vào My tasks (cùng luật BR03 với task).
-- **Dòng subtask ở My tasks (khảo sát Asana 2026-11-11):** sau tên có nhãn xám nhỏ cùng dòng `‹ [Tên việc cha]`; bấm nhãn mở panel của chính subtask (về việc cha qua breadcrumb). Giữ một cột `Task visibility`, không tách: dòng subtask hiện dự án kế thừa kèm ghi chú theo việc cha (Asana ghi "See parent"); panel có dòng "Visible to people who can see its parent task".
-- **Người được giao (chốt 2026-11-10):** chỉ thành viên dự án không phải Chỉ xem (giữ BR05 và quyết định 2026-10-31); việc cá nhân chỉ giao cho chính mình. **Không làm** giao cho người ngoài dự án, nên không có collaborator.
-- **Cần sửa:** BR03, BR04 ở chương 2 (subtask vào Inbox, My tasks, lên kế hoạch được); `TaskService` (`setPlanned` dòng 265, Duplicate); các truy vấn `whereNull('parent_id')` của My tasks, Inbox (`Task::scope`), Planner, xuất `.ics`, nhắc hạn, Dashboard, Contribution (xét từng chỗ, không đếm trùng); `$store.tasks.find` và vòng lặp `detail-panel` phải mở được id subtask; `TaskService::present` trả đủ dữ liệu subtask (tránh N+1). Chuyển việc cha sang dự án khác: giữ luật BR04, subtask giao cho người không thuộc dự án mới bị bỏ người được giao.
 
 **Đợt 6: Documents 4 cột, không Tags** (mục 10; sau Đợt 5, trước 23/11 nếu còn thời gian; chủ yếu Nhóm 2 + gỡ code)
 - **Bỏ Tags (chốt 2026-11-11):** muốn quản lý riêng một chủ đề thì tạo dự án; My tasks tự gom. Điểm yếu (một việc chỉ một dự án, không gom chủ đề xuyên dự án, chuyển dự án mất field) ghi vào "Hướng phát triển" chương 6.
@@ -70,6 +62,7 @@ Cập nhật: 2026-11-11 (xong Đợt 1 đến 4; còn Đợt 5, 6)
 | Đợt / Mục | Nội dung | Commit | Ngày |
 |-----------|----------|--------|------|
 | Đợt 1 (Asana) | Mục 7: dòng Add task ở mọi nhóm và khi không nhóm (List, Timeline); mục 3: đường kẻ dọc, ngang cho List, Timeline, Documents; mục 4: cụm `Save view ⌄` có `Save as a new tab`, `Revert to last save`; mục 8: badge `Groups: n` + `✕`, Clear về phẳng, `Hide/Show empty groups` từng tầng | f10be94 | 11-10 |
+| Đợt 5 | Subtask như task: panel riêng (breadcrumb `‹ việc cha`, "Inherited projects", không có mục Subtasks, dòng "Visible to people who can see its parent task"), nút `›` và badge bình luận trên dòng con ở panel cha; ở My tasks có dòng riêng kèm chip `‹ việc cha`, cột Task visibility ghi "See parent"; giao cho người khác thì qua Inbox/Pending (BR03), tự nhận vào My tasks ngay; lên Planner/Schedule được; hai bản (dòng con, item riêng) tự đồng bộ. Sửa kèm lỗi có sẵn: bộ chọn Planned khóa mọi ngày khi việc chưa có hạn. Không đổi: Dashboard, Contribution vẫn không đếm việc con (BR30); xuất `.ics` và nhắc hạn vốn đã gồm việc con | 8824e9a | 11-11 |
 | Đợt 4 | Now bar (FR27) ở mọi view: trang không có panel riêng (Inbox, Projects, Settings...) nhận khối giờ chưa hết kèm việc của chúng (`MyTasksService::nowState`) và panel chi tiết; bấm tên việc đang làm hoặc "Next" mở panel ngay tại trang, không chuyển sang Schedule | 97111c5 | 11-11 |
 | Hàng List kiểu Asana | Pending không còn chữ, người nhận làm mờ + ghi chú ở tooltip (List, Board); mũi tên ⌄ ở mép phải ô field, chỉ hiện khi rê vào đúng ô (kể cả ô đã có giá trị); icon lịch trống cũng theo ô; câu ghi chú Pending bỏ "by" khi không biết người giao | 490e9df | 11-11 |
 | Bổ sung Đợt 3 | Nút Filter thành `Filters: n ×` như Sort, Group; Timeline rê chuột kiểu Gantt Asana: hàng sáng, thanh viền nhấn + tay nắm hai đầu, chấm trước (việc này chờ) và chấm sau (việc kia chờ), nhãn ngày trên trục | 618a015 | 11-11 |
