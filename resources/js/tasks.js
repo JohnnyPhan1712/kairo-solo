@@ -1320,7 +1320,8 @@ export default function register(Alpine) {
         // The draft becomes the value (and the task's start date) at once. A start date on or after the due date is dropped.
         apply() {
             const d = this.draft;
-            if (this.max && d.date > this.max()) d.date = this.max();
+            const max = this.max && this.max(); // '' = không giới hạn
+            if (max && d.date > max) d.date = max;
             const pt = this.planTask && this.planTask();
             if (pt) {
                 if (d.date && this.withTime && d.time) {
@@ -1408,7 +1409,8 @@ export default function register(Alpine) {
             this.month = m.getMonth();
         },
         off(c) {
-            return (!this.allowPast && c.iso < this.today) || (!!this.max && c.iso > this.max());
+            const max = this.max && this.max(); // '' = không giới hạn (việc chưa có hạn)
+            return (!this.allowPast && c.iso < this.today) || (!!max && c.iso > max);
         },
         // Clear: no start date, due date or time (the ✕ of the due box keeps the picker open).
         clear(close = true) {
@@ -1689,7 +1691,8 @@ export default function register(Alpine) {
             },
             get tasks() {
                 const { items, me } = this.st;
-                return items.filter((t) => (this.mode === 'my' ? t.assignee === me && !t.pending : t.project === this.code));
+                // Việc con (Đợt 5) có dòng riêng ở My tasks; ở dự án chỉ hiện dưới việc cha
+                return items.filter((t) => (this.mode === 'my' ? t.assignee === me && !t.pending : t.project === this.code && !t.parent));
             },
             get sectionField() {
                 return this.st.sectionField(this.scope);

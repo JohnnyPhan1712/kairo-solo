@@ -69,8 +69,28 @@ class TaskTest extends TestCase
             ->assertJsonValidationErrors('assignee_id');
         $this->postJson('/tasks', ['title' => 's', 'parent_id' => $task->id, 'assignee_id' => $this->owner->id])->assertCreated();
         $sub = Task::latest('id')->first();
-        $this->assertSame([$this->project->id, Task::TODO], [$sub->project_id, $sub->status]); // không qua Pending (BR04)
+        $this->assertSame([$this->project->id, Task::INBOX], [$sub->project_id, $sub->status]); // giao người khác: Pending (BR03, Đợt 5)
+        $this->postJson('/tasks', ['title' => 'mine', 'parent_id' => $task->id, 'assignee_id' => $this->editor->id])->assertCreated();
+        $mine = Task::latest('id')->first();
+        $this->assertSame(Task::TODO, $mine->status); // tự nhận: vào My tasks ngay
+        $this->assertNotNull($mine->my_position);
         $this->postJson('/tasks', ['title' => 's2', 'parent_id' => $sub->id])->assertJsonValidationErrors('parent_id');
+    }
+
+    /** Đợt 5: việc con giao cho người khác vào Inbox (Pending), nhận rồi thì ở My tasks kèm việc cha (breadcrumb). */
+    public function test_subtasks_go_through_inbox_into_my_tasks_with_their_parent(): void
+    {
+        $task = $this->projectTask();
+        $this->postJson('/tasks', ['title' => 'Sub for owner', 'parent_id' => $task->id, 'assignee_id' => $this->owner->id])->assertCreated();
+        $sub = Task::latest('id')->first();
+        $this->actingAs($this->owner)->get('/inbox')->assertOk()->assertSee('Sub for owner');
+        $this->assertFalse(collect($this->getJson('/my-tasks')->json('tasks'))->contains('id', $sub->id));
+
+        $this->patchJson("/tasks/$sub->id/status", ['action' => 'accept'])->assertOk();
+        $tasks = collect($this->getJson('/my-tasks')->json('tasks'));
+        $this->assertSame(['id' => $task->id, 'title' => $task->title], $tasks->firstWhere('id', $sub->id)['parent']);
+        $this->assertTrue($tasks->contains('id', $task->id)); // việc cha đi kèm để mở bằng breadcrumb
+        $this->getJson("/tasks/$task->id")->assertJsonPath('subtasks.0.comments', 0);
     }
 
     public function test_start_date_rules_follow_the_users_timezone(): void

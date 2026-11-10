@@ -30,17 +30,19 @@ class MyTasksService
     /** My tasks, hoặc trang của một dự án ($project: mọi việc cấp trên của dự án, kể cả Pending, FR10). */
     public function state(User $user, ?Project $project = null): array
     {
-        // FR09: việc cấp trên tôi phụ trách ở mọi dự án và việc cá nhân, trừ inbox; kèm các việc chúng chờ hoặc đang chặn
-        // (để tính "bị chặn"; My tasks chỉ hiện việc của tôi)
+        // FR09: việc tôi phụ trách ở mọi dự án và việc cá nhân (kể cả việc con, Đợt 5), trừ inbox; kèm các việc chúng chờ
+        // hoặc đang chặn (để tính "bị chặn"), việc con của chúng và việc cha (panel riêng, breadcrumb); My tasks chỉ hiện việc của tôi
         $mine = $project
             ? $project->tasks()->whereNull('parent_id')->pluck('id')
-            : Task::where('assignee_id', $user->id)->whereNull('parent_id')->where('status', '!=', Task::INBOX)->pluck('id');
+            : Task::where('assignee_id', $user->id)->where('status', '!=', Task::INBOX)->pluck('id');
         $linked = DB::table('task_dependencies')->whereIn('task_id', $mine)->pluck('blocked_by_id')
             ->merge(DB::table('task_dependencies')->whereIn('blocked_by_id', $mine)->pluck('task_id'));
-        $tasks = Task::whereIn('id', $mine->merge($linked)->unique())->get()
+        $family = Task::whereIn('parent_id', $mine)->pluck('id')
+            ->merge(Task::whereIn('id', $mine)->whereNotNull('parent_id')->pluck('parent_id'));
+        $tasks = Task::whereIn('id', $mine->merge($linked)->merge($family)->unique())->get()
             ->filter(fn ($t) => $user->can('view', $t))
-            ->load(['project:id,name', 'assignee:id,name', 'creator:id,name', 'calendarEvent.source:id,name',
-                'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status', 'attachments.creator:id,name']);
+            ->load(['project:id,name', 'assignee:id,name', 'creator:id,name', 'calendarEvent.source:id,name', 'parent:id,title',
+                'subtasks' => fn ($q) => $q->withCount('comments'), 'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status', 'attachments.creator:id,name']);
 
         $projects = $user->projects()->with(['users:id,name,email', 'attachments.creator:id,name'])->orderBy('name')->get();
         $pages = Page::where('user_id', $user->id)->orWhereIn('project_id', $projects->pluck('id'))

@@ -238,6 +238,8 @@
                                     </span>
                                     <x-task-check :size="17" />
                                     <span x-show="editing !== t.id" data-edit class="ml-1 cursor-text truncate rounded px-0.5 hover:bg-hover" :class="t.status === 'done' ? 'text-fg-3 line-through' : 'text-fg'" x-text="t.title" @click="startEdit(t)" title="Click to rename"></span>
+                                    {{-- A subtask in My tasks (round 5, like Asana): its parent in grey; it opens the subtask itself --}}
+                                    <button type="button" x-show="t.parent && editing !== t.id" x-cloak class="ml-1.5 flex min-w-0 shrink items-center gap-0.5 rounded bg-raised px-1.5 text-[12px] text-fg-3 hover:text-fg-2" @click="panel = t.id" :title="t.parent && 'Subtask of ' + t.parent.title"><x-icon name="chevron-left" :size="12" class="shrink-0" /><span class="truncate" x-text="t.parent?.title"></span></button>
                                     <input x-show="editing === t.id" x-cloak data-title-input data-edit x-model="draft" @keydown.enter.prevent="commitEdit(t)" @keydown.escape.stop="editing = null; draft = ''" @blur="commitEdit(t)"
                                            class="ml-1 min-w-0 flex-1 rounded border border-accent bg-bg px-1.5 py-0.5 text-[13px] focus:outline-none" aria-label="Task title">
                                     <button type="button" x-show="t.subtasks.length" class="flex shrink-0 items-center gap-1 rounded px-1 text-[12px] text-fg-3 num hover:bg-hover hover:text-fg-2" @click="toggle('subFlip', t.id)" :title="subCount(t) + ' subtasks done'"><span x-text="subCount(t)"></span><x-icon name="list-checks" :size="13" /></button>
@@ -289,9 +291,10 @@
                                         <template x-if="c.key === 'visibility'">
                                             <x-popover class="w-full min-w-0" panel-class="w-64 p-1">
                                                 <x-slot:trigger>
-                                                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Task visibility">
+                                                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Task visibility" :disabled="!!t.parent" :title="t.parent ? 'Visible to people who can see its parent task' : ''">
                                                         <span x-show="t.project" class="inline-flex h-6 min-w-0 items-center gap-2 rounded-md bg-raised px-2" :data-route="$store.tasks.route(t.project)"><span class="dot-route shrink-0"></span><span class="truncate" x-text="$store.tasks.pname(t.project)"></span></span>
                                                         <span x-show="!t.project" class="inline-flex items-center gap-1.5 text-fg-2"><x-icon name="lock" :size="14" class="text-fg-3" />Only me</span>
+                                                        <span x-show="t.parent" class="ml-1.5 shrink-0 text-[12px] text-fg-3">See parent</span>
                                                     </button>
                                                 </x-slot:trigger>
                                                 <ul role="listbox" aria-label="Task visibility">

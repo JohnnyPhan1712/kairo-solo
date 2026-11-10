@@ -39,9 +39,9 @@ class PlannerService
         $busy = CalendarEvent::whereIn('source_id', $sources->keys())->with('task:id,status,description')->get()
             ->map(fn ($e) => $this->busy($e, $sources[$e->source_id], $user));
 
-        // FR24: việc todo của tôi trừ mốc, kể cả quá hạn (việc cấp trên: panel và bộ lọc đọc store "tasks")
+        // FR24: việc todo của tôi (kể cả việc con, Đợt 5) trừ mốc, kể cả quá hạn
         $waiting = Task::with('project:id,name')->where('assignee_id', $user->id)->where('status', Task::TODO)
-            ->whereNull('parent_id')->where('is_milestone', false)->orderByRaw('due_at IS NULL')->orderBy('due_at')->get()
+            ->where('is_milestone', false)->orderByRaw('due_at IS NULL')->orderBy('due_at')->get()
             ->map(fn ($t) => [
                 'id' => $t->id,
                 'title' => $t->title,

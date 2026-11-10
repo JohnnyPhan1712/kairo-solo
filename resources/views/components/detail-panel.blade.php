@@ -28,7 +28,7 @@
                     <ul role="menu" aria-label="Task actions">
                         <li><button type="button" role="menuitem" class="{{ $row }}" @click="$store.tasks.setMilestone(t, !t.milestone); close(); $dispatch('app-toast', t.milestone ? '“' + t.title + '” is now a milestone' : '“' + t.title + '” is a task again')">
                             <x-icon-js expr="t.milestone ? 'circle-check' : 'diamond'" :size="15" class="text-fg-3" /><span x-text="t.milestone ? 'Convert to task' : 'Convert to milestone'"></span></button></li>
-                        <li x-show="!t.inbox && !t.pending"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); Promise.resolve($store.tasks.duplicate(t)).then((c) => c && (panel = c.id))">
+                        <li x-show="!t.inbox && !t.pending && !t.parent"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); Promise.resolve($store.tasks.duplicate(t)).then((c) => c && (panel = c.id))">
                             <x-icon name="copy" :size="15" class="text-fg-3" /><span>Duplicate task</span></button></li>
                         <li class="my-1 border-t border-line"></li>
                         {{-- Goes to Trash; the toast has Undo (UC40), so no confirm step --}}
@@ -45,7 +45,7 @@
             <div class="flex items-center gap-2 px-5 py-2 border-b border-line bg-raised/50 text-[12px] text-fg-2">
                 <x-icon name="lock" :size="13" class="text-fg-3" x-show="!t.project" />
                 <x-icon name="users" :size="13" class="text-fg-3" x-show="t.project" x-cloak />
-                <span x-text="t.project ? 'Visible to the members of ' + $store.tasks.pname(t.project) + '.' : 'Only you can see this task.'"></span>
+                <span x-text="t.parent ? 'Visible to people who can see its parent task.' : t.project ? 'Visible to the members of ' + $store.tasks.pname(t.project) + '.' : 'Only you can see this task.'"></span>
             </div>
 
             {{-- BR03: given to someone who has not accepted it. The person it was given to can answer here or in the Inbox. --}}
@@ -70,6 +70,9 @@
             <div class="px-5 py-4 flex flex-col gap-5" :class="full && 'row-span-2 min-h-0 overflow-y-auto overflow-x-hidden'">
                 {{-- Personal part: title, assignee with my section, due date, my personal fields --}}
                 <div>
+                    {{-- A subtask (round 5): back to its parent, like Asana's breadcrumb --}}
+                    <button type="button" x-show="t.parent" x-cloak class="mb-2 flex max-w-full items-center gap-1 rounded text-[13px] text-fg-2 hover:text-fg hover:underline underline-offset-2"
+                            @click="panel = t.parent.id" :title="t.parent && 'Open ' + t.parent.title"><x-icon name="chevron-left" :size="14" class="shrink-0" /><span class="truncate" x-text="t.parent?.title"></span></button>
                     <p x-show="t.milestone" class="mb-1 flex items-center gap-1.5 text-[13px] text-fg-3"><x-icon name="diamond" :size="14" />Milestone</p>
                     {{-- A long title (even one long word) wraps and the box grows; Enter leaves it, pasted line breaks become spaces --}}
                     <textarea rows="1" class="block w-full resize-none overflow-hidden bg-transparent text-lg font-semibold tracking-tight border-0 p-0 [overflow-wrap:anywhere] [field-sizing:content] focus:ring-0 focus:outline-none" x-model="t.title"
@@ -141,7 +144,7 @@
                 {{-- Project part: one foldable block per place the task is in. On a project task assigned to me, My tasks (my section,
                      my personal fields) above the project (its section, its fields); otherwise just the one. Label 40%, value 60%. --}}
                 <div class="flex flex-col gap-3 border-t border-line pt-4 text-[13px]">
-                    <h3 class="flex items-center gap-2 font-semibold text-fg-2">Project</h3>
+                    <h3 class="flex items-center gap-2 font-semibold text-fg-2" x-text="t.parent ? 'Inherited projects' : 'Project'"></h3>
                     <template x-for="b in $store.tasks.taskBlocks(t)" :key="b.scope">
                         <div class="flex flex-col gap-1.5">
                             <div class="flex min-w-0 items-center gap-1">
@@ -152,7 +155,7 @@
                                 <template x-if="b.scope === (t.project || 'my')">
                                     <x-popover class="min-w-0" panel-class="w-64 p-1">
                                         <x-slot:trigger>
-                                            <button type="button" class="flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Project">
+                                            <button type="button" class="flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 hover:bg-hover disabled:hover:bg-transparent" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Project" :disabled="!!t.parent" :title="t.parent ? 'A subtask stays in the project of its parent task' : ''">
                                                 <span x-show="t.project" class="dot-route shrink-0" :data-route="$store.tasks.route(t.project)"></span>
                                                 <x-icon name="list-checks" :size="14" class="text-fg-3" x-show="!t.project" />
                                                 <span class="truncate font-medium" x-text="t.project ? $store.tasks.pname(t.project) : 'My tasks'"></span>
@@ -241,7 +244,7 @@
                     <textarea class="input" rows="3" x-model="t.description" :placeholder="t.milestone ? 'What does reaching this milestone mean?' : 'Add details, links, or what done looks like'"></textarea>
                 </div>
 
-                <div>
+                <div x-show="!t.parent">
                     <div class="flex items-center mb-1.5"><h3 class="text-[13px] font-semibold text-fg-2">Subtasks</h3><span class="ml-2 text-fg-3 text-[12px] num" x-show="t.subtasks.length" x-text="t.subtasks.filter((s) => s.done).length + '/' + t.subtasks.length"></span></div>
                     <ul class="flex flex-col">
                         <template x-for="s in t.subtasks" :key="s.id">
@@ -272,7 +275,10 @@
                                         </ul>
                                     </x-popover>
                                 </template>
+                                <span x-show="s.comments" class="flex shrink-0 items-center gap-0.5 text-[12px] text-fg-3 num" :title="s.comments + (s.comments === 1 ? ' comment' : ' comments')"><x-icon name="message-square" :size="12" /><span x-text="s.comments"></span></span>
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100" @click="t.subtasks = t.subtasks.filter((x) => x.id !== s.id)" :aria-label="'Remove subtask ' + s.title"><x-icon name="x" :size="14" /></button>
+                                {{-- Round 5: a subtask is a full task with its own panel (once saved, so it has its own item) --}}
+                                <button type="button" class="btn btn-quiet btn-icon btn-sm" x-show="$store.tasks.get(s.id)" @click="panel = s.id" :aria-label="'Open subtask ' + s.title" title="Open subtask details"><x-icon name="chevron-right" :size="14" /></button>
                             </li>
                         </template>
                     </ul>

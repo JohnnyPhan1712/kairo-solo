@@ -45,6 +45,9 @@ class TaskService
         $task->assignee_id = ! $project ? $user->id : ($parent ? ($data['assignee_id'] ?? null) : null);
         if ($project && $task->assignee_id) {
             $this->requireMember($project, $task->assignee_id);
+            if ($task->assignee_id !== $user->id) {
+                $task->status = Task::INBOX; // BR03: việc con giao cho người khác cũng chờ Accept (Đợt 5)
+            }
         }
         $this->setDates($task, $user, $data);
         $this->setPlanned($task, $user, $data);
@@ -56,6 +59,11 @@ class TaskService
                 $values[$section->id] ??= $section->options[0]['id'];
                 $project ? $task->position = $this->nextPosition('project_id', $project->id, 'position')
                     : $task->my_position = $this->nextPosition('assignee_id', $user->id, 'my_position');
+            }
+            if ($parent && $task->assignee_id === $user->id) { // việc con tự nhận: vào My tasks ngay (Đợt 5)
+                $section = $this->sectionField($user);
+                $values[$section->id] ??= $section->options[0]['id'];
+                $task->my_position = $this->nextPosition('assignee_id', $user->id, 'my_position');
             }
             $task->field_values = $this->checkFieldValues($task, $user, $values) ?: null;
             $task->save();
@@ -262,7 +270,7 @@ class TaskService
             $this->fail('planned', 'Only open tasks assigned to you can be planned.');
         }
         if ($planned) {
-            if ($task->status !== Task::TODO || $task->is_milestone || $task->parent_id) {
+            if ($task->status !== Task::TODO || $task->is_milestone) {
                 $this->fail('planned', 'Only open tasks assigned to you can be planned.');
             }
             $due = $task->due_at;
@@ -380,12 +388,12 @@ class TaskService
         if ($old !== $assigneeId) {
             $task->planned_on = null; // kế hoạch ngày là của người phụ trách cũ (như khối giờ, BR03)
         }
-        if ($task->parent_id || ! $task->project_id || $task->status === Task::DONE) {
+        if (! $task->project_id || $task->status === Task::DONE) {
             if (! $task->project_id && $assigneeId) {
                 $this->putInMyTasks($task, User::find($assigneeId));
             }
 
-            return; // việc con không qua Pending (BR04); việc xong giữ nguyên trạng thái
+            return; // việc cá nhân không qua Pending; việc xong giữ nguyên trạng thái (việc con dự án cũng Pending, Đợt 5)
         }
 
         if ($assigneeId && $assigneeId !== $user->id) {
@@ -552,8 +560,8 @@ class TaskService
 
     public function present(Task $task, User $viewer): array
     {
-        $task->loadMissing(['project:id,name', 'assignee:id,name', 'creator:id,name', 'calendarEvent.source:id,name',
-            'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status', 'attachments.creator:id,name']);
+        $task->loadMissing(['project:id,name', 'assignee:id,name', 'creator:id,name', 'calendarEvent.source:id,name', 'parent:id,title',
+            'subtasks' => fn ($q) => $q->withCount('comments'), 'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status', 'attachments.creator:id,name']);
         $tz = $viewer->timezone;
         $docs = app(DocumentService::class);
         // BR10: field cá nhân của người khác không gửi xuống
@@ -573,6 +581,7 @@ class TaskService
             'planned' => $task->planned_on?->toDateString() ?? '',
             'project' => $task->project?->only('id', 'name'),
             'parent_id' => $task->parent_id,
+            'parent' => $task->parent?->only('id', 'title'), // nhãn và breadcrumb ‹ việc cha (Đợt 5)
             'assignee' => $task->assignee?->only('id', 'name'),
             'creator' => $task->creator?->only('id', 'name'),
             'source' => $task->source,
@@ -585,6 +594,7 @@ class TaskService
             'subtasks' => $task->subtasks->map(fn ($s) => [
                 'id' => $s->id, 'title' => $s->title, 'status' => $s->status,
                 'due' => $this->formatDue($s->due_at, $tz), 'assignee' => $s->assignee?->only('id', 'name'),
+                'comments' => $s->comments_count ?? $s->comments()->count(),
             ])->all(),
             'files' => $task->attachments->map(fn ($a) => $docs->presentAttachment($a, $viewer))->values()->all(),
             'completed_at' => $task->completed_at?->toIso8601String(),

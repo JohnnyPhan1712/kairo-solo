@@ -61,10 +61,10 @@ class Task extends Model
         });
     }
 
-    /** Inbox của một người (FR08): việc cấp trên ở inbox mà người đó phụ trách (từ .ics, email, được giao). */
+    /** Inbox của một người (FR08): việc ở inbox mà người đó phụ trách (từ .ics, email, được giao; kể cả việc con, Đợt 5). */
     public function scopeInboxOf($query, User $user)
     {
-        return $query->where('assignee_id', $user->id)->where('status', self::INBOX)->whereNull('parent_id')
+        return $query->where('assignee_id', $user->id)->where('status', self::INBOX)
             // Mục từ lịch có nguồn đã xóa thì không hiện (dữ liệu mồ côi, mục 19); sự kiện đã trôi khỏi khoảng đồng bộ thì vẫn hiện
             ->whereDoesntHave('calendarEvent.source', fn ($s) => $s->onlyTrashed());
     }

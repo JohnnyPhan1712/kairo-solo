@@ -70,7 +70,8 @@ export default function register(Alpine) {
         milestone: j.is_milestone,
         blockedBy: j.blocked_by.map((b) => b.id),
         values: { ...j.field_values },
-        subtasks: j.subtasks.map((s) => ({ id: s.id, title: s.title, done: s.status === 'done', due: s.due, assignee: label(s.assignee) })),
+        parent: j.parent || null, // việc con (Đợt 5): { id, title } của việc cha, cho nhãn và breadcrumb
+        subtasks: j.subtasks.map((s) => ({ id: s.id, title: s.title, done: s.status === 'done', due: s.due, assignee: label(s.assignee), comments: s.comments || 0 })),
         files: (j.files || []).map(toFile),
         createdBy: label(j.creator),
         createdAt: local(j.created_at),
@@ -172,6 +173,19 @@ export default function register(Alpine) {
         for (const id of Object.keys(old).filter((id) => !now.subtasks.some((s) => String(s.id) === id))) await api('DELETE', `/tasks/${id}`);
 
         apply(t, await api('GET', url), sent);
+        // Việc con có hai bản trong store: dòng trong việc cha và item riêng (panel riêng, Đợt 5). Đổi bên nào thì lấy lại bên kia.
+        if (t.parent) await refresh(t.parent.id);
+        else if (JSON.stringify(before.subtasks) !== JSON.stringify(now.subtasks))
+            for (const id of new Set([...Object.keys(old).map(Number), ...t.subtasks.map((s) => s.id)])) await refresh(id);
+    }
+    // Lấy lại một việc từ máy chủ (thêm nếu chưa có, bỏ nếu đã xóa hoặc hết quyền); việc đang chờ gửi thì để yên
+    async function refresh(id) {
+        const t = st.get(id);
+        if (t && queue.has(t)) return;
+        const j = await api('GET', `/tasks/${id}`).catch(() => null);
+        if (!j) return t && st.items.splice(st.items.indexOf(t), 1);
+        if (t) Object.assign(t, toStore(j)), remember(t);
+        else st.items.push({ ...toStore(j), comments: [] }), remember(st.get(id));
     }
 
     // ---- Page và tệp (UC20, UC21): đồng bộ nội dung page và giá trị field trên page/tệp

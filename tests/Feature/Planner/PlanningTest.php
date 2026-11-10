@@ -60,7 +60,7 @@ class PlanningTest extends TestCase
         $this->assertSame(75, Task::find($task['id'])->estimate_minutes);
     }
 
-    public function test_only_open_top_level_non_milestone_tasks_assigned_to_me_can_be_planned(): void
+    public function test_only_open_non_milestone_tasks_assigned_to_me_can_be_planned(): void
     {
         $other = User::factory()->create();
         $project = $this->courseProject($this->me, 'Demo');
@@ -72,7 +72,6 @@ class PlanningTest extends TestCase
             'inbox' => $make(['status' => Task::INBOX]),
             'done' => $make(['status' => Task::DONE]),
             'milestone' => $make(['is_milestone' => true]),
-            'subtask' => $make(['parent_id' => $parent['id']]),
             'unassigned' => $make(['project_id' => $project->id, 'assignee_id' => null]),
             'theirs' => $make(['project_id' => $project->id, 'assignee_id' => $other->id]),
         ];
@@ -81,6 +80,9 @@ class PlanningTest extends TestCase
                 ->assertJsonValidationErrors(['planned' => 'Only open tasks assigned to you can be planned.']);
             $this->patchJson("/tasks/$task->id", ['planned' => null])->assertOk(); // bỏ kế hoạch luôn được
         }
+        // Đợt 5: việc con của tôi lên kế hoạch được như việc thường
+        $sub = $make(['parent_id' => $parent['id']]);
+        $this->patchJson("/tasks/$sub->id", ['planned' => $this->day(1)])->assertOk();
         // Tạo việc dự án (chưa giao ai) kèm ngày kế hoạch cũng bị từ chối
         $this->postJson('/tasks', ['title' => 'P', 'project_id' => $project->id, 'planned' => $this->day(1)])->assertJsonValidationErrors('planned');
     }
