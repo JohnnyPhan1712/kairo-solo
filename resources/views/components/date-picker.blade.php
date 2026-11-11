@@ -23,14 +23,14 @@
                 <button type="button" class="grid size-6 place-items-center rounded text-fg-3 hover:text-fg" @click="removeStart()" aria-label="Remove the start date"><x-icon name="x" :size="13" /></button>
             </label>
             <label class="{{ $box }}" :class="draft.edge === 'due' ? 'border-accent ring-1 ring-accent' : 'border-line-strong'">
-                <input x-ref="due" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0" placeholder="{{ $placeholder }}" :aria-label="'{{ $placeholder }}, DD/MM/YY' + (isMs ? ' HH:MM' : '')" :value="dueText()"
+                <input x-ref="due" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0" placeholder="{{ $placeholder }}" aria-label="{{ $placeholder }}, DD/MM/YY" :value="dmy(draft.date)"
                        @focus="draft.edge = 'due'; draft.date && show(draft.date)" @change="typed('due', $event.target)" @keydown.enter.prevent="$event.target.blur()">
                 <button type="button" x-show="draft.date" class="grid size-6 place-items-center rounded text-fg-3 hover:text-fg" @click="clear(false)" aria-label="Remove the date"><x-icon name="x" :size="13" /></button>
             </label>
         </div>
         @if ($time)
             {{-- Start time (under Start date when hasStart) and Due/Planned time: every 30 minutes; ✕ drops the time and keeps the day --}}
-            <div x-show="draft.timeOn && !isMs" x-cloak class="flex items-center gap-2 px-3 pt-2" x-data="{ listDue: false, listStart: false }" @click.outside="listDue = false; listStart = false" @keydown.escape.stop="listDue = false; listStart = false">
+            <div x-show="draft.timeOn || isMs" x-cloak class="flex items-center gap-2 px-3 pt-2" x-data="{ listDue: false, listStart: false }" @click.outside="listDue = false; listStart = false" @keydown.escape.stop="listDue = false; listStart = false">
                 <div x-show="draft.hasStart" class="relative flex-1 min-w-0">
                     <div class="{{ $box }} border-line-strong">
                         <button type="button" class="min-w-0 flex-1 text-left" :class="!draft.startTime && 'text-fg-3'" @click="listStart = !listStart; listDue = false" :aria-expanded="listStart" aria-haspopup="listbox" x-text="draft.startTime || 'Start time'"></button>
@@ -42,7 +42,7 @@
                         </template>
                     </ul>
                 </div>
-                <div class="relative min-w-0" :class="draft.hasStart ? 'flex-1' : 'ml-auto w-[calc(50%-0.25rem)]'">
+                <div class="relative min-w-0" :class="draft.hasStart || isMs ? 'flex-1' : 'ml-auto w-[calc(50%-0.25rem)]'">
                     <div class="{{ $box }} border-line-strong">
                         <button type="button" class="min-w-0 flex-1 text-left" :class="!draft.time && 'text-fg-3'" @click="listDue = !listDue; listStart = false; listDue && $nextTick(() => $refs.slots.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'center' }))" :aria-expanded="listDue" aria-haspopup="listbox" x-text="draft.time || (planTask ? 'Planned time' : 'Due time')"></button>
                         <button type="button" x-show="draft.time" class="grid size-6 place-items-center rounded text-fg-3 hover:text-fg" @click="setTime('')" aria-label="Remove the time"><x-icon name="x" :size="13" /></button>

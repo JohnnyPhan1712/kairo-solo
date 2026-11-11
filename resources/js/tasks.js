@@ -1314,7 +1314,7 @@ export default function register(Alpine) {
             const t = this.task && this.task();
             return !!t && !t.milestone;
         },
-        // Đợt 10: a milestone has one box for its day and time ("DD/MM/YY HH:MM"), no Start date, no time row
+        // Đợt 10: a milestone has its Due date box and, always under it, its Due time list; no Start date, no clock button
         get isMs() {
             return !!(this.task && this.task()?.milestone);
         },
@@ -1437,21 +1437,13 @@ export default function register(Alpine) {
         dmy(date) {
             return date ? `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(2, 4)}` : '';
         },
-        // The due box: a milestone shows its time after the day
-        dueText() {
-            const d = this.draft;
-            return this.dmy(d.date) + (this.isMs && d.date && d.time ? ' ' + d.time : '');
-        },
         // A date typed in a box: DD/MM/YY or DD/MM/YYYY. Empty removes it; anything else puts the box back.
         typed(edge, el) {
             const text = el.value.trim();
             if (!text) return edge === 'start' ? this.removeStart() : this.clear(false);
-            const m = text.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/);
+            const m = text.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/);
             const date = m && `${m[3].length === 2 ? '20' + m[3] : m[3]}-${pad(+m[2])}-${pad(+m[1])}`;
-            const timed = m && m[4] !== undefined;
-            const bad = timed && (!this.isMs || !this.withTime || +m[4] > 23 || +m[5] > 59);
-            if (!date || bad || iso(new Date(date + 'T00:00')) !== date || this.off({ iso: date })) return (el.value = edge === 'start' ? this.dmy(this.draft.start) : this.dueText());
-            if (this.isMs) this.draft.time = timed ? `${pad(+m[4])}:${m[5]}` : '';
+            if (!date || iso(new Date(date + 'T00:00')) !== date || this.off({ iso: date })) return (el.value = this.dmy(edge === 'start' ? this.draft.start : this.draft.date));
             this.pick(date, edge);
         },
         addStart() {
