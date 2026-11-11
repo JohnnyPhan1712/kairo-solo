@@ -1,27 +1,18 @@
 {{-- One row of the Planner board (planner/partials/board), `r` from buildDays: a task (t), a time block (t, id), an Inbox
-     item (kind inbox: only to look at, Convert sends it to My tasks) or a calendar event (event). Due rows ($due) show no length. --}}
-@php $due ??= false; @endphp
-<li class="flex items-start gap-2 rounded-md px-2 py-1.5 row-hover" :class="canDrag(r) && 'cursor-grab active:cursor-grabbing'"
+     item (kind inbox) or a calendar event (event). Due rows ($due) show no length. A click on an event or an Inbox item opens
+     its menu, like SP's planner (Open link, Convert to task, Hide; Convert to task, Open in Inbox). --}}
+@php
+    $due ??= false;
+    $mi = 'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] hover:bg-hover';
+@endphp
+<li class="relative flex items-start gap-2 rounded-md px-2 py-1.5 row-hover" :class="[canDrag(r) && 'cursor-grab active:cursor-grabbing', (r.event || r.kind === 'inbox') && 'cursor-pointer']"
+    x-data="{ menu: false }" @click.outside="menu = false" @keydown.escape.stop="menu = false"
+    @click="(r.event || r.kind === 'inbox') && !$event.target.closest('[role=menu]') && (menu = !menu)"
     :draggable="canDrag(r) ? 'true' : 'false'" @dragstart="drag($event, r)">
     <span x-show="r.at" class="num w-[54px] shrink-0 pt-px text-[12px] text-fg-3" x-text="r.at"></span>
     <template x-if="r.t && !r.t.inbox"><x-task-check task="r.t" class="mt-px" /></template>
     <template x-if="r.kind === 'inbox'"><span class="mt-px text-fg-3"><x-icon name="inbox" :size="16" /></span></template>
-    {{-- A calendar event: its menu instead of a check (Convert to task only for a deadline) --}}
-    <template x-if="r.event">
-        <x-popover panel-class="w-48 p-1">
-            <x-slot:trigger>
-                <button type="button" class="mt-px text-fg-3 hover:text-fg" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Options for the calendar event ' + r.event.title">
-                    <x-icon name="calendar" :size="16" />
-                </button>
-            </x-slot:trigger>
-            <div role="menu" :aria-label="r.event.title">
-                <button type="button" role="menuitem" x-show="r.event.point" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="close(); $store.planner.convert(r.event)">
-                    <x-icon name="arrow-up-right" :size="14" />Convert to task</button>
-                <button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="close(); $store.planner.hide(r.event, !r.event.hidden)">
-                    <x-icon name="eye-off" :size="14" x-show="!r.event.hidden" /><x-icon name="eye" :size="14" x-show="r.event.hidden" /><span x-text="r.event.hidden ? 'Unhide' : 'Hide'"></span></button>
-            </div>
-        </x-popover>
-    </template>
+    <template x-if="r.event"><span class="mt-px text-fg-3"><x-icon name="calendar" :size="16" /></span></template>
     <div class="min-w-0 flex-1">
         <template x-if="r.kind === 'inbox'">
             <p class="truncate text-[13px] font-semibold" x-text="r.t.title" :title="[r.t.title, r.t.sender && ('From: ' + r.t.sender), r.t.description].filter(Boolean).join('\n')"></p>
@@ -56,8 +47,25 @@
             </template>
         </div>
     </div>
-    <button type="button" x-show="r.kind === 'inbox'" class="btn btn-quiet btn-sm shrink-0" @click="$store.planner.convertInbox(r.t)"
-            :aria-label="'Convert ' + r.t?.title + ' to a task in My tasks'"><x-icon name="arrow-up-right" :size="14" />Convert</button>
+    {{-- The menu of an event or an Inbox item (Convert to task only for a deadline-like event, chốt Q1) --}}
+    <template x-if="menu">
+        <div role="menu" class="panel-slide absolute top-full left-8 z-40 mt-1 w-52 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :aria-label="(r.event || r.t).title">
+            <template x-if="r.event">
+                <div>
+                    <a role="menuitem" x-show="r.event.url" :href="r.event.url" target="_blank" rel="noopener" class="{{ $mi }}" @click="menu = false"><x-icon name="external-link" :size="15" class="text-fg-3" />Open link</a>
+                    <button type="button" role="menuitem" x-show="r.event.point" class="{{ $mi }}" @click="menu = false; $store.planner.convert(r.event)"><x-icon name="plus" :size="15" class="text-fg-3" />Convert to task</button>
+                    <button type="button" role="menuitem" class="{{ $mi }}" @click="menu = false; $store.planner.hide(r.event, !r.event.hidden)">
+                        <x-icon name="eye-off" :size="15" class="text-fg-3" x-show="!r.event.hidden" /><x-icon name="eye" :size="15" class="text-fg-3" x-show="r.event.hidden" /><span x-text="r.event.hidden ? 'Unhide' : 'Hide'"></span></button>
+                </div>
+            </template>
+            <template x-if="r.kind === 'inbox'">
+                <div>
+                    <button type="button" role="menuitem" class="{{ $mi }}" @click="menu = false; $store.planner.convertInbox(r.t)"><x-icon name="plus" :size="15" class="text-fg-3" />Convert to task</button>
+                    <a role="menuitem" href="{{ url('/inbox') }}" class="{{ $mi }}"><x-icon name="inbox" :size="15" class="text-fg-3" />Open in Inbox</a>
+                </div>
+            </template>
+        </div>
+    </template>
     @unless ($due)
         {{-- The length: a task's estimate or a block's length, typed as 45m or 1h 15m --}}
         <template x-if="edit === r.key">

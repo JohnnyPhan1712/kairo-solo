@@ -31,16 +31,18 @@
             </div>
         </div>
 
-        <div class="flex-1 min-h-0 overflow-x-auto" x-ref="days">
-            <div class="flex h-full w-max py-2">
+        {{-- One scroll box for the whole board (SP's plan view): every column is as tall as the longest one, so the lines
+             between columns end with the content --}}
+        <div class="flex-1 min-h-0 overflow-auto" x-ref="days">
+            <div class="flex w-max min-h-0 items-stretch py-2">
                 {{-- Open tasks planned before today, or whose last block passed (BR21): drag them onto a day --}}
                 <template x-if="view.previous.items.length">
-                    <section class="w-[260px] shrink-0 flex flex-col min-h-0 px-2" aria-label="From previous days">
+                    <section class="w-[260px] shrink-0 flex flex-col px-2" aria-label="From previous days">
                         <header class="pt-2 pb-2 text-center">
                             <h2 class="text-[15px] font-semibold text-danger">From previous days</h2>
                             <p class="mt-0.5 text-[12px] text-fg-3 num"><span x-text="view.previous.items.length"></span> <span x-text="view.previous.items.length === 1 ? 'task' : 'tasks'"></span><span x-show="view.previous.total"> · <span x-text="fmt(view.previous.total)"></span></span></p>
                         </header>
-                        <ul class="flex-1 overflow-y-auto py-1 flex flex-col gap-0.5">
+                        <ul class="py-1 flex flex-col gap-0.5">
                             <template x-for="r in view.previous.items" :key="r.key">@include('planner.partials.board-row')</template>
                         </ul>
                     </section>
@@ -48,7 +50,7 @@
 
                 {{-- A column per day: no card, a line on the left between columns (SP) --}}
                 <template x-for="(d, i) in view.days" :key="d.key">
-                    <section class="w-[260px] shrink-0 flex flex-col min-h-0 px-2 transition-colors"
+                    <section class="w-[260px] shrink-0 flex flex-col px-2 pb-6 transition-colors"
                              :class="[(i || view.previous.items.length) && 'border-l border-line', over === d.key && (offDay(d.key) ? 'bg-danger/10' : 'bg-accent-soft/60')]"
                              :aria-label="d.label" :data-last="i === view.days.length - 1 ? '' : null"
                              @dragover.prevent="over = d.key" @drop.prevent="drop($event, d.key)">
@@ -68,7 +70,7 @@
                             <p x-show="d.planned > d.available" class="mt-1 text-[12px] text-danger">Over by <span class="num" x-text="fmt(d.planned - d.available)"></span></p>
                         </header>
 
-                        <div class="flex-1 overflow-y-auto py-1 flex flex-col gap-3">
+                        <div class="flex-1 py-1 flex flex-col gap-3">
                             {{-- Part 1: planned for the day, no time yet, then the day's all-day calendar events; no heading (SP) --}}
                             <div>
                                 <ul class="flex flex-col gap-0.5">

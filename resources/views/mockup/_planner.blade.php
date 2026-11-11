@@ -64,12 +64,7 @@
             @endif
 
             @unless ($embed ?? false)
-            <div class="min-w-[220px]">
-                <p class="text-[12px] text-fg-3">Planned / Available</p>
-                <p class="text-[15px] font-semibold num"><span data-planned>0h</span> <span class="text-fg-3 font-normal">/</span> <span data-available>9h</span></p>
-                <div class="mt-1.5 h-1.5 w-full rounded-full bg-raised overflow-hidden"><div data-bar class="h-full rounded-full bg-accent transition-[width] duration-200 data-[state=tight]:bg-warn data-[state=over]:bg-danger" style="width:0%"></div></div>
-            </div>
-
+            {{-- Không có khối Planned / Available như SP, nhường chỗ cho lưới (Planned / Available từng ngày vẫn ở đầu cột Week, Day) --}}
             <span data-overlap-badge hidden class="badge badge-warn"><x-icon name="triangle-alert" :size="13" /><span data-overlap-text></span></span>
             <span data-late-badge hidden class="badge badge-danger"><x-icon name="calendar-x" :size="13" /><span data-late-text></span></span>
             <span data-miss-badge hidden class="badge badge-danger"><x-icon name="calendar-x" :size="13" /><span data-miss-badge-text></span></span>

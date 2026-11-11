@@ -164,7 +164,7 @@ export default function initPlanner(root, sync = null) {
         const k = dayKey(arg.date);
         return {
             // Đợt 11 (SP): a sun on today's column; "!" with the number of tasks flowed past Work end, beside the ⚑ badge
-            html: `<span class="inline-flex items-center gap-1.5">${k === dayKey(now()) ? ICON_SUN : ''}${wd} <span class="num">${arg.date.getDate()}</span><button type="button" class="dh-due deadline-badge num" data-due-d="${k}" hidden></button><span class="over-badge num" data-over-d="${k}" hidden></span></span>` +
+            html: `<span class="inline-flex items-center gap-1.5">${k === dayKey(now()) ? ICON_SUN : ''}${wd} <span class="num">${arg.date.getDate()}</span><button type="button" class="dh-due deadline-badge is-dot" data-due-d="${k}" hidden></button><span class="over-badge num" data-over-d="${k}" hidden></span></span>` +
                 `<span class="dh-planned num block text-[11px] font-normal text-fg-3" data-d="${k}"></span>`,
         };
     };
@@ -659,12 +659,6 @@ export default function initPlanner(root, sync = null) {
             available += l.available;
         }
 
-        set('[data-planned]', (n) => (n.textContent = human(planned)));
-        set('[data-available]', (n) => (n.textContent = human(available)));
-        set('[data-bar]', (n) => {
-            n.style.width = `${available ? Math.min(100, Math.round((planned / available) * 100)) : 0}%`;
-            n.dataset.state = planned > available ? 'over' : planned > available * 0.9 ? 'tight' : 'ok';
-        });
         set('[data-overlap-badge]', (n) => {
             n.hidden = overlaps === 0;
             const t = n.querySelector('[data-overlap-text]');
@@ -700,11 +694,10 @@ export default function initPlanner(root, sync = null) {
             n.hidden = list.length === 0;
             if (!list.length) return;
             const overdue = list.some((t) => tasks().isOverdue(t));
-            const dot = n.classList.contains('is-dot');
-            n.className = dot ? 'dh-due deadline-badge is-dot' : 'dh-due deadline-badge num';
+            // A round ⚑ with no count, in every view (SP); the list is in its tooltip and popover
             if (overdue) n.dataset.late = 'true';
             else delete n.dataset.late;
-            n.innerHTML = dot ? ICON_FLAG : `${ICON_FLAG}<span>${list.length}</span>`;
+            n.innerHTML = ICON_FLAG;
             n.title = list.map((t) => `Due: ${t.title}${t.due.length > 10 ? ' (' + t.due.slice(11) + ')' : ''}`).join('\n');
         });
         const overByDay = new Map();
