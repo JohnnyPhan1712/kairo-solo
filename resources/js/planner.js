@@ -127,8 +127,11 @@ export default function initPlanner(root, sync = null) {
             node.className = 'fc-ev fc-ev-compact';
             node.title = p.kind === 'busy' ? busyTip(arg.event) : `${arg.event.title} (${hhmm(arg.event.start)} to ${hhmm(arg.event.end)})`;
             const icon = p.kind === 'busy' ? ICON_CAL : p.done ? ICON_TICK : p.missed ? ICON_MISS : ICON_TASK;
-            const timeStr = arg.event.allDay ? 'All day' : hhmm(arg.event.start);
-            node.innerHTML = `<div class="fc-ev-top flex items-center gap-1.5 w-full min-w-0">${icon}<span class="num text-[11px] text-fg-2 shrink-0 font-mono">${timeStr}</span><span class="fc-ev-title truncate font-medium">${esc(arg.event.title)}</span></div>`;
+            // SP's month: a big icon with the start time tucked under it ("9:30"), the name in normal weight
+            const allDay = arg.event.allDay || p.origAllDay;
+            const t = arg.event.start;
+            const timeStr = allDay ? '' : `${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`;
+            node.innerHTML = `<span class="ev-ico">${icon}${timeStr ? `<span class="ev-ico-t num">${timeStr}</span>` : ''}</span><span class="fc-ev-title truncate">${esc(arg.event.title)}</span>`;
             return node;
         }
         node.className = p.kind === 'busy' && p.point ? 'fc-ev fc-ev-cal' : 'fc-ev';
@@ -169,8 +172,9 @@ export default function initPlanner(root, sync = null) {
     const dayCell = (arg) => {
         const k = dayKey(arg.date);
         return {
-            html: `<span class="inline-flex items-center gap-1.5"><button type="button" class="fc-daygrid-day-number hover:underline" data-goto-day="${k}">${arg.dayNumberText}</button></span>` +
-                `<span class="inline-flex items-center gap-1.5 ml-auto"><span class="dh-planned day-load num" data-d="${k}"></span><button type="button" class="dh-due deadline-badge num" data-due-d="${k}" hidden></button></span>`,
+            // Like SP's month: the day number (today in a blue circle) and, in the top right corner, a round ⚑ with no count
+            html: `<button type="button" class="day-num" data-goto-day="${k}">${arg.dayNumberText}</button>` +
+                `<button type="button" class="dh-due deadline-badge is-dot" data-due-d="${k}" hidden></button>`,
         };
     };
 
@@ -696,10 +700,11 @@ export default function initPlanner(root, sync = null) {
             n.hidden = list.length === 0;
             if (!list.length) return;
             const overdue = list.some((t) => tasks().isOverdue(t));
-            n.className = 'dh-due deadline-badge num';
+            const dot = n.classList.contains('is-dot');
+            n.className = dot ? 'dh-due deadline-badge is-dot' : 'dh-due deadline-badge num';
             if (overdue) n.dataset.late = 'true';
             else delete n.dataset.late;
-            n.innerHTML = `${ICON_FLAG}<span>${list.length}</span>`;
+            n.innerHTML = dot ? ICON_FLAG : `${ICON_FLAG}<span>${list.length}</span>`;
             n.title = list.map((t) => `Due: ${t.title}${t.due.length > 10 ? ' (' + t.due.slice(11) + ')' : ''}`).join('\n');
         });
         const overByDay = new Map();

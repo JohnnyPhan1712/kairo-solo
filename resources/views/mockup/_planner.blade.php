@@ -19,7 +19,6 @@
         $calendars = MockData::sources();
     }
     $view = $cfg['view'];
-    $views = ['day' => 'Day', 'week' => 'Week', 'month' => 'Month'];
     $chip = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line-strong text-[13px] text-fg-2 hover:bg-hover';
     $pop = 'panel-slide absolute top-full right-0 z-40 mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
     $sorts = ['due' => 'Due date', 'alpha' => 'Alphabetical', 'project' => 'Project'];
@@ -40,26 +39,29 @@
     {{-- Grid --}}
     <section class="flex-1 min-w-0 flex flex-col min-h-0" aria-label="Schedule">
         <div class="px-5 pt-4 pb-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line">
-            <div class="{{ ($embed ?? false) ? 'min-w-0 flex-1' : 'shrink-0' }} flex flex-col gap-1.5">
-                <div class="flex items-center gap-1.5">
-                    <button type="button" data-nav="prev" class="btn btn-quiet btn-icon btn-sm" aria-label="Previous"><x-icon name="chevron-left" :size="16" /></button>
-                    {{-- Ngăn Schedule ngày: nút Today là mặt trời giữa ‹ › cho gọn --}}
-                    @if ($embed ?? false)<button type="button" data-nav="today" class="btn btn-quiet btn-icon btn-sm" aria-label="Today" title="Today"><x-icon name="sun" :size="16" /></button>@endif
-                    <button type="button" data-nav="next" class="btn btn-quiet btn-icon btn-sm" aria-label="Next"><x-icon name="chevron-right" :size="16" /></button>
-                    {{-- Ngăn Schedule ngày: không ghi ngày đầy đủ, đầu cột lưới đã có thứ và ngày --}}
-                    <h2 data-range-title class="{{ ($embed ?? false) ? 'sr-only' : 'text-[15px] min-w-[150px]' }} font-semibold leading-tight"></h2>
-                </div>
-                @unless ($embed ?? false)
-                <div class="flex items-center gap-2">
-                    <div class="flex items-center gap-1 rounded-md bg-raised p-0.5 text-[12px] w-fit" role="group" aria-label="View">
-                        @foreach ($views as $k => $label)
-                            <button type="button" data-view="{{ $k }}" aria-pressed="false" class="px-2.5 py-0.5 rounded text-fg-2 hover:text-fg">{{ $label }}</button>
-                        @endforeach
-                    </div>
-                    <button type="button" data-nav="today" class="btn btn-sm">Today</button>
-                </div>
-                @endunless
+            @if ($embed ?? false)
+            <div class="min-w-0 flex-1 flex items-center gap-1.5">
+                <button type="button" data-nav="prev" class="btn btn-quiet btn-icon btn-sm" aria-label="Previous"><x-icon name="chevron-left" :size="16" /></button>
+                {{-- Ngăn Schedule ngày: nút Today là mặt trời giữa ‹ › cho gọn; đầu cột lưới đã có thứ và ngày --}}
+                <button type="button" data-nav="today" class="btn btn-quiet btn-icon btn-sm" aria-label="Today" title="Today"><x-icon name="sun" :size="16" /></button>
+                <button type="button" data-nav="next" class="btn btn-quiet btn-icon btn-sm" aria-label="Next"><x-icon name="chevron-right" :size="16" /></button>
+                <h2 data-range-title class="sr-only"></h2>
             </div>
+            @else
+            {{-- Like SP's schedule: the views as icons, then ‹ ☀ ›; the range title sits at the right --}}
+            <div class="shrink-0 flex items-center gap-3">
+                <div class="flex items-center gap-0.5 rounded-md bg-raised p-0.5" role="group" aria-label="View">
+                    @foreach (['day' => ['Day', 'rows-3'], 'week' => ['Week', 'columns-3'], 'month' => ['Month', 'calendar-days']] as $k => [$label, $icon])
+                        <button type="button" data-view="{{ $k }}" aria-pressed="false" class="grid size-8 place-items-center rounded text-fg-2 hover:text-fg aria-pressed:bg-accent aria-pressed:text-on-accent" aria-label="{{ $label }}" title="{{ $label }}"><x-icon :name="$icon" :size="17" /></button>
+                    @endforeach
+                </div>
+                <div class="flex items-center gap-0.5">
+                    <button type="button" data-nav="prev" class="btn btn-quiet btn-icon btn-sm" aria-label="Previous"><x-icon name="chevron-left" :size="17" /></button>
+                    <button type="button" data-nav="today" class="btn btn-quiet btn-icon btn-sm" aria-label="Today" title="Today"><x-icon name="sun" :size="17" /></button>
+                    <button type="button" data-nav="next" class="btn btn-quiet btn-icon btn-sm" aria-label="Next"><x-icon name="chevron-right" :size="17" /></button>
+                </div>
+            </div>
+            @endif
 
             @unless ($embed ?? false)
             <div class="min-w-[220px]">
@@ -82,6 +84,7 @@
                         @endforeach
                     </div>
                 @endif
+                <h2 data-range-title class="text-[17px] font-semibold leading-tight whitespace-nowrap"></h2>
                 <button type="button" class="qa-btn" :data-set="tray ? '' : null" @click="tray = !tray; if (tray) drawer = false" :aria-expanded="tray" aria-controls="sch-tray">
                     <span class="num">Unscheduled (<span data-queue-count>0</span>)</span>
                 </button>
