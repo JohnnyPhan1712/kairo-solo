@@ -1173,9 +1173,15 @@ export default function register(Alpine) {
         const above = a.top - 14;
         // Chọn hướng một lần lúc mở. Bật lên trên thì neo mép dưới (bottom) để bảng cao lên hay thấp đi chỉ giãn lên trên,
         // không nhảy; bộ chọn ngày thêm max-height + cuộn để màn hình thấp quá vẫn không bị che.
-        const up = h > below && above > below;
-        const fit = c.extraH === undefined ? '' : `;max-height:${up ? above : below}px;overflow-y:auto`;
-        c.pos = (up ? `bottom:${innerHeight - a.top + 6}px` : `top:${a.bottom + 6}px`) + `;left:${left}px` + fit;
+        // Không đủ chỗ cả trên lẫn dưới: dời bảng vào trong cửa sổ (có thể che nút mở) để hiện trọn, không cuộn; chỉ cuộn khi
+        // cửa sổ thấp hơn cả bảng.
+        if (h > below && h > above) {
+            const top = Math.max(8, innerHeight - p.offsetHeight - 8);
+            c.pos = `top:${top}px;left:${left}px` + (c.extraH === undefined ? '' : `;max-height:${innerHeight - top - 8}px;overflow-y:auto`);
+            return;
+        }
+        const up = h > below;
+        c.pos = (up ? `bottom:${innerHeight - a.top + 6}px` : `top:${a.bottom + 6}px`) + `;left:${left}px`;
     };
 
     Alpine.data('popover', (opts = {}) => ({

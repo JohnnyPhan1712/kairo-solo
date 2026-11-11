@@ -944,6 +944,20 @@
     font-weight: 600;
     padding: 0.125rem 0.5rem;
 }
+/* Week, Day: the ⚑ sits at the right edge of the column head, like SP */
+.fc .fc-col-header-cell {
+    position: relative;
+}
+.fc .fc-col-header-cell .dh-due {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+}
+/* A date picker open inside a sticky cell (Timeline's Dates) keeps its cell over the sticky header even when focus has left it */
+[data-tl-left]:has(.dp-open) {
+    z-index: 40;
+}
 .fc .fc-dayGridMonth-view .fc-col-header-cell-cushion {
     font-size: 0.9375rem;
     color: var(--fg);
