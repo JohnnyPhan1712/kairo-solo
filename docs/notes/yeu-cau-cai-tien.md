@@ -1,6 +1,6 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-11 (xong Đợt 1 đến 9)
+Cập nhật: 2026-11-11 (xong Đợt 1 đến 11; chờ làm Đợt 12 đến 14)
 
 ## Cách dùng
 - Chỉ duy trì 4 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, **Để sau**, và **Đã làm**.
@@ -11,10 +11,23 @@ Cập nhật: 2026-11-11 (xong Đợt 1 đến 9)
 - **Quy tắc khảo sát thực tế qua Playwright:** Khi người dùng yêu cầu chỉnh sửa hoặc cải tiến tính năng đối chiếu với ứng dụng tham khảo (Asana, Super Productivity, Linear...), Agent bắt buộc phải dùng Playwright (không dùng Claude in Chrome, người dùng chốt 2026-11-10) để tự mở, tương tác trực tiếp với ứng dụng mẫu (xem hành vi hover, click, animation, cấu trúc popover, luồng thao tác) để hiểu rõ trải nghiệm thực tế trước khi viết code, đảm bảo tính trực quan và chính xác 100%, không suy đoán chủ quan.
 
 ## Mới gom (chưa phân loại)
-*(trống)*
+*Trống. Các mục gom 2026-11-11 đã chốt thành Đợt 10 đến 14 bên dưới.*
 
 ## Đã chốt, chờ làm
-*Đợt 1 đến 9 xong, xem "Đã làm"; hiện chưa có đợt chờ làm.*
+*Chốt 2026-11-11 (khảo sát mã nguồn SP và Asana bằng Playwright cùng ngày). Làm theo thứ tự 12 → 14 (Đợt 10, 11 xong).*
+
+**Đợt 12: Inbox và chọn nhiều (Nhóm 2, dùng lại API sẵn có)**
+- Inbox theo Asana, giữ nội dung Kairo: một cột giữa rộng khoảng 800px; nhóm theo thời gian `Today`, `Past 7 days`, `Earlier`; mỗi khối chỉ tiêu đề + dòng việc, không đoạn mô tả thừa; nút hành động chỉ hiện khi rê chuột; bấm dòng vẫn mở rộng chi tiết; bỏ nút search riêng (dùng ô tìm kiếm topbar). **Convert xong có link tới ngay việc vừa tạo** (toast + dòng đã convert có nút mở việc, mở panel chi tiết ở nơi việc nằm).
+- Chọn nhiều kiểu Asana (khảo sát 2026-11-11): Ctrl/Cmd+click hàng để chọn thêm, Shift+click chọn dải; hàng chọn nền xanh nhạt, panel đóng; thanh nổi đen bo tròn giữa đáy `n tasks selected` với các nút theo thứ tự: chuyển dự án/section, giao người, đặt hạn, xóa, `...` (Mark complete, Copy task links), `✕`. Esc không bỏ chọn, bỏ bằng `✕`. Không có checkbox. Phạm vi: List (My tasks, dự án), Board (chỉ Ctrl/Cmd+click, Shift+click ở Board mở panel như Asana) và Timeline. Timeline như Gantt Asana (khảo sát 2026-11-11): Ctrl+click ô tên hoặc thanh để thêm/bỏ, Shift+click ô tên chọn dải; hàng chọn nền xanh nhạt suốt cả hàng, thanh thành nền trắng viền xanh; trục ngày hiện dải xanh từ ngày đầu đến ngày cuối của các việc đang chọn; thanh nổi thêm nút đầu `Create dependencies` (nối các việc đã chọn theo thứ tự hàng); **kéo một thanh đang chọn thì cả nhóm dời cùng số ngày**, toast `n tasks rescheduled` kèm Undo (kiểm BR19 và phụ thuộc cho từng việc, việc nào không hợp lệ thì cả nhóm không dời); bấm thường vào thanh thì bỏ chọn và mở panel.
+
+**Đợt 13: Subtask sửa tại chỗ và thẻ Board kiểu Asana (Nhóm 2)**
+- List: bấm đúng chữ tên subtask thì sửa tại chỗ; bấm chỗ khác trên hàng hoặc nút `›` mới mở panel (như Asana).
+- Thẻ Board: tên, field/tag ở thân; hàng Assignee và Due viền nét đứt; chân thẻ có số bình luận (bong bóng + số) và số subtask `n ⛓ ▾` (Kairo không có lượt thích nên bỏ); bấm `n ⛓ ▾` mở danh sách subtask trong thẻ, mỗi dòng có hạn (`Today`) và avatar, sửa tên tại chỗ, rê chuột hiện nút đặt hạn; `+ Add subtask` mở dòng `Write a task name` viền xanh kèm nút lịch và nút người phụ trách.
+
+**Đợt 14: Description như Page và đính kèm Page (Nhóm 1)**
+- Description dùng lại editor Tiptap của Page: chưa bấm thì nhãn `Description` + gợi ý `What is this task about?`; bấm thì hiện thanh công cụ (`+`, hoàn tác/làm lại, `Normal text ⌄`, đậm, nghiêng, gạch ngang, gạch chân, link, tô nổi, mã, danh sách, `...`) và gợi ý `Type / for menu`; tự lưu khi rời ô. Lưu HTML đã lọc ở máy chủ vào cột `tasks.description` cũ (không migration); mô tả văn bản thường cũ vẫn hiện đúng; tìm kiếm, CSV, `.ics` dùng bản chữ thuần.
+- Attachments thêm nguồn **Page** (như "Attach knowledge" của Asana): chọn một Page mình xem được, lưu thành tệp đính kèm kiểu liên kết trỏ tới Page.
+- Documents của dự án: `Add page` gắn một Page cá nhân của mình dưới dạng liên kết; Page vẫn thuộc chủ cũ. Agent đề xuất thêm cách nhìn tổng thể Page cá nhân / Page dự án / tệp đính kèm khi bắt đầu đợt.
 
 **Cách chia việc (áp dụng cho mọi đợt)**
 - **Phiên chính (Opus):** khảo sát Asana bằng Playwright, viết đặc tả ngắn, quyết định nghiệp vụ, kiểm trên trình duyệt, chạy `/code-review` và `/ponytail-review` cuối đợt.
@@ -31,6 +44,8 @@ Cập nhật: 2026-11-11 (xong Đợt 1 đến 9)
 ## Đã làm (lưu trong vòng 1 tuần gần nhất)
 | Đợt / Mục | Nội dung | Commit | Ngày |
 |-----------|----------|--------|------|
+| Đợt 11 | Planner theo SP: bỏ dòng mô tả, 15 ngày (màn hẹp 5), cuộn tới cột cuối tự thêm 7 ngày; cột 260px không khung, đường kẻ trái; tiêu đề mặt trời + Today/Tomorrow/thứ + ngày mờ, `1h 30m / 8h`, số việc khi trên 5; sự kiện cả ngày ở cuối nhóm việc trong ngày; nhóm có giờ và nhóm hạn chỉ còn icon. Schedule: khối nền trung tính + viền trái 3px; mặt trời và huy hiệu `! n` (việc tràn quá End) ở đầu cột; nhãn `Start`/`End`, phần đã qua của hôm nay tô mờ; việc tự xếp tràn quá End gạch đỏ dưới khối + `!` | (commit này) | 11-11 |
+| Đợt 10 | Trang HTML gửi `Cache-Control: no-store` (back không còn hiện Planner cũ trong cache); Documents ẩn `Add column` và `+ Add`; My tasks cột `Project`; thêm task liên tục (Enter giữ ô nhập dưới việc vừa tạo, List/Board/Timeline); Milestone trên Timeline chỉ kéo cả hình thoi; bộ chọn ngày Milestone một ô `DD/MM/YY HH:MM`; badge ngày kiểu Gantt Asana khi rê thanh. Sửa kèm lỗi có sẵn: `fileGroups` báo lỗi console khi view việc nhóm theo section | (commit này) | 11-11 |
 | Sửa sau Đợt 7–9 | Ngăn Schedule/Calendars loại trừ nhau, cùng 440px; Sync all vào ngăn Calendars; kéo việc từ view vào ngăn Schedule; nút mặt trời; ngăn phủ lên ở trang không kéo được; Repeats kiểu Asana (thứ, định kỳ), việc con lặp được; bộ chọn ngày không nhảy, không bị che; thêm việc trong nhóm dự án ở My tasks vào đúng dự án; ô Planned ở List mở bộ chọn tại chỗ | 27043a3…e0c0536 | 11-11 |
 | Đợt 9 | Giờ bắt đầu lưu ở máy chủ (`tasks.start_time`, bỏ bản tạm trong `localStorage`); **việc lặp lại** (`tasks.repeat`: Daily, Weekdays, Weekly, Monthly, Yearly) chọn ở chân bộ chọn ngày, cần hạn, chỉ việc cấp trên; xong việc thì sinh lần kế tiếp (bản sao như Duplicate, hạn và ngày bắt đầu dời theo kiểu lặp, giữ giờ), việc đã xong thôi lặp; `PATCH /tasks/{id}/status` trả kèm `next` | 1a41749 | 11-11 |
 | Đợt 8 | Nút đồng hồ trên thanh trên (không có ở trang Schedule) mở ngăn lịch ngày 360px cạnh nội dung như "Schedule day panel" của SP, nhớ trạng thái mở; nội dung là `/schedule?view=day&embed=1` trong iframe (dùng lại lưới: khối bận, kéo khối, **bấm ô giờ trống để thêm việc**); việc tạo trong ngăn vào luôn store trang ngoài; bấm khối mở panel ở trang ngoài hoặc sang My tasks | 1a41749 | 11-11 |

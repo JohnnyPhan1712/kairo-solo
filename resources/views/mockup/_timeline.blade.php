@@ -35,11 +35,17 @@
                     <div class="absolute bottom-0 h-7 truncate border-l border-line px-1.5 pt-1.5 num" :class="r.off ? 'text-fg-3/60' : 'text-fg-3'" :style="'left:' + r.x + 'px; width:' + r.w + 'px'" x-text="r.label"></div>
                 </template>
                 <span class="absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent" :style="'left:' + tlNowX + 'px'"></span>
-                {{-- The hovered (or dragged) bar's dates at its left edge, with a dot on the axis line (Asana's Gantt) --}}
+                {{-- The hovered (or dragged) bar's dates (Asana's Gantt): badges over a grey bracket as wide as the bar --}}
                 <template x-if="tlHotBar">
-                    <span class="absolute bottom-0 z-10" :style="'left:' + tlHotBar.x + 'px'">
-                        <span class="absolute bottom-1.5 left-0 -translate-x-1 whitespace-nowrap rounded-md bg-accent px-2 py-0.5 text-[12px] font-semibold text-bg num" x-text="tlHotBar.label"></span>
-                        <span class="absolute bottom-0 left-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent"></span>
+                    <span class="absolute bottom-0 z-10 h-6" :style="'left:' + tlHotBar.x + 'px; width:' + tlHotBar.w + 'px'">
+                        <span class="absolute inset-x-0 bottom-0 h-1.5 rounded-t-sm border-x border-t border-fg-3/70"></span>
+                        <template x-if="tlHotBar.long">
+                            <span>
+                                <span class="tl-date left-0" x-text="tlHotBar.from"></span>
+                                <span class="tl-date right-0" x-text="tlHotBar.to"></span>
+                            </span>
+                        </template>
+                        <span x-show="!tlHotBar.long" class="tl-date left-0 max-w-[max(100%,7rem)] truncate" x-text="tlHotBar.label"></span>
                     </span>
                 </template>
             </div>
@@ -55,6 +61,8 @@
                     <div class="absolute inset-y-0 w-px bg-line/50" :style="'left:' + r.x + 'px'"></div>
                 </template>
                 <div class="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-accent/70" :style="'left:' + tlNowX + 'px'"></div>
+                {{-- The thin line from the date badge down to the hovered bar --}}
+                <div x-show="tlHotBar" class="absolute top-0 w-px bg-accent" :style="tlHotBar && 'left:' + tlHotBar.x + 'px; height:' + tlHotBar.y + 'px'"></div>
             </div>
 
             {{-- Arrows, under the bars: one svg each (x-for cannot sit inside an svg). The arrow under the pointer thickens;
@@ -164,7 +172,7 @@
                         <template x-if="r.kind === 'add' && canOrder">
                             <div class="flex min-w-0 flex-1 items-center pl-12">
                                 <button type="button" x-show="adding !== r.g.key" class="h-9 w-full text-left text-fg-3 hover:text-fg-2" @click="startAdd(r.g.key)">Add task</button>
-                                <input x-show="adding === r.g.key" x-cloak data-add-input x-model="draft" @keydown.enter.prevent="addTask()" @keydown.escape.stop="adding = null; draft = ''" @blur="addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
+                                <input x-show="adding === r.g.key" x-cloak data-add-input x-model="draft" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
                             </div>
                         </template>
                     </div>
@@ -198,15 +206,13 @@
                                 <span x-show="canOrder" class="tl-dot is-after -right-4" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this one"></span>
                             </button>
                         </template>
-                        {{-- A milestone: a diamond on its due day; it only moves --}}
+                        {{-- A milestone: a diamond on its due day; it only moves (no dots, no grips: drag the whole diamond) --}}
                         <template x-if="r.kind === 'task' && r.t.milestone && tlBar(r.t)">
                             <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-ms group/bar pointer-events-auto absolute top-[9px] size-[18px]"
                                     :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot']"
                                     :style="'left:' + (tlBar(r.t).x - 9) + 'px'"
                                     @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen(r.t)" :aria-label="'Milestone ' + r.t.title + ', ' + $store.tasks.fmtDue(r.t.due) + '. Open details'">
                                 <span class="tl-ms-shape"></span>
-                                <span x-show="canOrder" class="tl-dot is-before right-[22px]" @pointerdown.stop="tlLinkDown($event, r.t, true)" title="Drag onto a task this milestone waits for"></span>
-                                <span x-show="canOrder" class="tl-dot is-after left-[22px]" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this milestone"></span>
                                 <span class="pointer-events-none absolute top-1/2 left-9 -translate-y-1/2 whitespace-nowrap text-[12px] font-medium" :class="r.t.status === 'done' && 'text-fg-3 line-through'" x-text="r.t.title"></span>
                             </button>
                         </template>

@@ -14,8 +14,9 @@
     $pop = 'panel-slide absolute top-full right-0 z-40 mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
     $sorts = ['due' => 'Due date', 'alpha' => 'Alphabetical', 'project' => 'Project'];
 @endphp
-{{-- Planner board (2026-11-08, docs/notes/thiet-ke-planner-schedule.md): "From previous days" and seven day columns
-     from today, built by buildDays (resources/js/planner-days.js) in Alpine.data('plannerBoard') of tasks.js. Part 1:
+{{-- Planner board (2026-11-08, docs/notes/thiet-ke-planner-schedule.md; Đợt 11 like Super Productivity's planner):
+     "From previous days" and 15 day columns from today (5 on a narrow screen), 7 more each time the last one scrolls into
+     view, no button; built by buildDays (resources/js/planner-days.js) in Alpine.data('plannerBoard') of tasks.js. Part 1:
      planned for the day, no time; part 2: blocks and busy time; part 3: due that day. Rows drag between columns (HTML5),
      Due rows and Unscheduled tray rows drag onto a column. --}}
 <div data-board data-planner="{{ json_encode($cfg) }}" x-data="plannerBoard" x-init="$watch('drawer', (v) => { if (v) tray = false })"
@@ -23,7 +24,6 @@
     <section class="flex-1 min-w-0 flex flex-col min-h-0" aria-label="Planner">
         <div class="px-5 pt-4 pb-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line">
             <h1 class="text-[15px] font-semibold">Planner</h1>
-            <p class="text-[12px] text-fg-3">Drag a task to another day, or from Due into a day's plan. Click a duration to change it.</p>
             <div class="ml-auto flex items-center gap-2">
                 <button type="button" class="qa-btn" :data-set="tray ? '' : null" @click="tray = !tray; if (tray) drawer = false" :aria-expanded="tray" aria-controls="pl-tray">
                     <span class="num" x-text="'Unscheduled (' + unscheduled.length + ')'"></span>
@@ -31,40 +31,45 @@
             </div>
         </div>
 
-        <div class="flex-1 min-h-0 overflow-x-auto">
-            <div class="flex h-full w-max gap-3 p-3">
+        <div class="flex-1 min-h-0 overflow-x-auto" x-ref="days">
+            <div class="flex h-full w-max py-2">
                 {{-- Open tasks planned before today, or whose last block passed (BR21): drag them onto a day --}}
                 <template x-if="view.previous.items.length">
-                    <section class="w-[300px] shrink-0 flex flex-col min-h-0 rounded-lg border border-danger/40 bg-panel" aria-label="From previous days">
-                        <header class="px-3 pt-3 pb-2 border-b border-line">
-                            <h2 class="text-[14px] font-semibold">From previous days</h2>
-                            <p class="mt-1 text-[12px] text-fg-3 num"><span x-text="view.previous.items.length"></span> <span x-text="view.previous.items.length === 1 ? 'task' : 'tasks'"></span><span x-show="view.previous.total"> · <span x-text="fmt(view.previous.total)"></span></span></p>
+                    <section class="w-[260px] shrink-0 flex flex-col min-h-0 px-2" aria-label="From previous days">
+                        <header class="pt-2 pb-2 text-center">
+                            <h2 class="text-[15px] font-semibold text-danger">From previous days</h2>
+                            <p class="mt-0.5 text-[12px] text-fg-3 num"><span x-text="view.previous.items.length"></span> <span x-text="view.previous.items.length === 1 ? 'task' : 'tasks'"></span><span x-show="view.previous.total"> · <span x-text="fmt(view.previous.total)"></span></span></p>
                         </header>
-                        <ul class="flex-1 overflow-y-auto p-2 flex flex-col gap-0.5">
+                        <ul class="flex-1 overflow-y-auto py-1 flex flex-col gap-0.5">
                             <template x-for="r in view.previous.items" :key="r.key">@include('planner.partials.board-row')</template>
                         </ul>
                     </section>
                 </template>
 
-                <template x-for="d in view.days" :key="d.key">
-                    <section class="w-[300px] shrink-0 flex flex-col min-h-0 rounded-lg border bg-panel transition-opacity"
-                             :class="[over === d.key ? (offDay(d.key) ? 'border-danger' : 'border-accent') : 'border-line']"
-                             :aria-label="d.label"
+                {{-- A column per day: no card, a line on the left between columns (SP) --}}
+                <template x-for="(d, i) in view.days" :key="d.key">
+                    <section class="w-[260px] shrink-0 flex flex-col min-h-0 px-2 transition-colors"
+                             :class="[(i || view.previous.items.length) && 'border-l border-line', over === d.key && (offDay(d.key) ? 'bg-danger/10' : 'bg-accent-soft/60')]"
+                             :aria-label="d.label" :data-last="i === view.days.length - 1 ? '' : null"
                              @dragover.prevent="over = d.key" @drop.prevent="drop($event, d.key)">
-                        <header class="px-3 pt-3 pb-2 border-b border-line">
-                            <h2 class="flex items-center gap-1.5 text-[14px] font-semibold">
-                                <x-icon name="sun" :size="15" class="text-warn" x-show="d.today" /><span x-text="d.label"></span><span x-show="d.today" class="font-normal text-fg-3">Today</span>
+                        {{-- Sun (today), Today / Tomorrow / weekday, the date faded; planned / available; the count past 5 --}}
+                        <header class="pt-2 pb-2 text-center">
+                            <h2 class="flex items-center justify-center gap-1.5 text-[15px] font-semibold whitespace-nowrap">
+                                <x-icon name="sun" :size="15" class="text-warn" x-show="d.today" /><span x-text="d.name"></span><span class="text-[12px] font-normal text-fg-3" x-text="d.date"></span>
                             </h2>
-                            <p class="mt-1 text-[12px] text-fg-3 num">Planned: <span class="text-fg-2" x-text="fmt(d.planned) || '0m'"></span> / Available: <span class="text-fg-2" x-text="fmt(d.available) || '0m'"></span></p>
-                            <div class="mt-1.5 h-1.5 rounded-full bg-raised overflow-hidden" role="presentation">
+                            <p class="mt-0.5 flex items-center justify-center gap-2 text-[12px] text-fg-3 num">
+                                <span x-text="(fmt(d.planned) || '0m') + ' / ' + (fmt(d.available) || '0m')" title="Planned / available"></span>
+                                <span x-show="d.count > 5" class="inline-flex items-center gap-1" :title="d.count + ' items'"><x-icon name="circle-check" :size="13" /><span x-text="d.count"></span></span>
+                            </p>
+                            <div class="mt-1.5 h-1 rounded-full bg-raised overflow-hidden" role="presentation">
                                 <div class="h-full rounded-full transition-[width] duration-200" :class="d.planned > d.available ? 'bg-danger' : 'bg-ok'"
                                      :style="`width:${d.available ? Math.min(100, Math.round(d.planned / d.available * 100)) : d.planned ? 100 : 0}%`"></div>
                             </div>
                             <p x-show="d.planned > d.available" class="mt-1 text-[12px] text-danger">Over by <span class="num" x-text="fmt(d.planned - d.available)"></span></p>
                         </header>
 
-                        <div class="flex-1 overflow-y-auto p-2 flex flex-col gap-3">
-                            {{-- Part 1: planned for the day, no time yet --}}
+                        <div class="flex-1 overflow-y-auto py-1 flex flex-col gap-3">
+                            {{-- Part 1: planned for the day, no time yet, then the day's all-day calendar events; no heading (SP) --}}
                             <div>
                                 <ul class="flex flex-col gap-0.5">
                                     <template x-for="r in d.unplanned" :key="r.key">@include('planner.partials.board-row')</template>
@@ -91,7 +96,7 @@
 
                             {{-- Part 2: blocks and busy time of the day --}}
                             <div x-show="d.timed.length">
-                                <h3 class="flex items-center gap-1.5 px-2 pb-1 text-[12px] font-bold tracking-wider uppercase text-fg-3"><x-icon name="alarm-clock" :size="13" />Scheduled</h3>
+                                <h3 class="px-2 pb-1 text-fg-3" title="Scheduled"><x-icon name="alarm-clock" :size="15" /><span class="sr-only">Scheduled</span></h3>
                                 <ul class="flex flex-col gap-0.5">
                                     <template x-for="r in d.timed" :key="r.key">@include('planner.partials.board-row')</template>
                                 </ul>
@@ -99,7 +104,7 @@
 
                             {{-- Part 3: due that day (only to look at, not counted in Planned; open tasks can be dragged up to Part 1) --}}
                             <div x-show="d.due.length">
-                                <h3 class="flex items-center gap-1.5 px-2 pb-1 text-[12px] font-bold tracking-wider uppercase text-fg-3"><x-icon name="flag" :size="13" />Due</h3>
+                                <h3 class="px-2 pb-1 text-fg-3" title="Due"><x-icon name="flag" :size="15" /><span class="sr-only">Due</span></h3>
                                 <ul class="flex flex-col gap-0.5">
                                     <template x-for="r in d.due" :key="r.key">@include('planner.partials.board-row', ['due' => true])</template>
                                 </ul>

@@ -5,6 +5,7 @@ import { planOf } from './common/utils.js';
 const pad = (n) => String(n).padStart(2, '0');
 export const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const toMin = (s) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
 const span = (a, b) => Math.round((b - a) / 60000);
 // The due moment of a store task: 'YYYY-MM-DD' (all day: end of that day) or 'YYYY-MM-DDTHH:MM'
@@ -74,10 +75,12 @@ export function firstFree({ dur, from, until = Infinity, hours = {}, taken = [] 
 /**
  * The board: "From previous days" and one column per day from today. Each row is { key, kind: 'task' | 'block' | 'busy',
  * t (task), event (busy), id (block), at (time label), mins }.
- * - unplanned: my open tasks planned for that day without a block that day; their estimate counts in Planned
+ * - unplanned: my open tasks planned for that day without a block that day (their estimate counts in Planned), then the
+ *   all-day calendar events of the day not made into a task yet (Đợt 11, like Super Productivity)
  * - timed: blocks of the day, then calendar events with a length (hidden ones only with showHidden), by start time
  * - due: my open tasks due that day, my Inbox items due that day (kind 'inbox', only to look at and Convert, chốt Q1)
- *   and deadline-like calendar events not made into a task yet (only to look at)
+ *   and deadline-like calendar events with a time not made into a task yet (only to look at)
+ * - name ('Today', 'Tomorrow', 'Wed'), date ('Nov 12') and count (rows of the day) for the column header
  * - planned, available: dayLoad
  * - late (red, BR19): a plan that ends after the task's due date, left after the due date moved earlier
  * - previous: my open tasks planned before today, or whose last block ended with nothing planned after (missed, BR21)
@@ -96,9 +99,13 @@ export function buildDays({ items, inbox = [], blocks = [], busy = [], hours = {
     for (let i = 0; i < days; i++) {
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
         const key = dayKey(d);
-        const unplanned = mine
-            .filter((t) => t.planned === key && !(byTask.get(t.id) || []).some((b) => dayKey(b.start) === key))
-            .map((t) => ({ key: 'p' + t.id, kind: 'task', t, at: '', mins: t.estimate || 0, late: !!t.due && new Date(key + 'T00:00') >= dueAt(t.due) }));
+        const pointsOfDay = shown.filter((e) => e.point && !e.converted && dayKey(e.start) === key);
+        const unplanned = [
+            ...mine
+                .filter((t) => t.planned === key && !(byTask.get(t.id) || []).some((b) => dayKey(b.start) === key))
+                .map((t) => ({ key: 'p' + t.id, kind: 'task', t, at: '', mins: t.estimate || 0, late: !!t.due && new Date(key + 'T00:00') >= dueAt(t.due) })),
+            ...pointsOfDay.filter((e) => !e.at).map((e) => ({ key: 'e' + e.id, kind: 'busy', event: e, at: '', mins: null })),
+        ];
         const timed = [
             ...bl.filter((b) => dayKey(b.start) === key).map((b) => ({ key: 'b' + (b.id || b.task + '-' + +b.start), kind: 'block', id: b.id, t: byId.get(b.task), start: b.start, mins: span(b.start, b.end), late: !!byId.get(b.task).due && b.end > dueAt(byId.get(b.task).due) })),
             ...shown.filter((e) => !e.point && e.end && dayKey(e.start) === key).map((e) => ({ key: 'e' + e.id, kind: 'busy', event: e, start: e.start, mins: span(e.start, e.end) })),
@@ -108,11 +115,13 @@ export function buildDays({ items, inbox = [], blocks = [], busy = [], hours = {
         const due = [
             ...mine.filter((t) => t.due && t.due.slice(0, 10) === key).map((t) => ({ key: 'd' + t.id, kind: 'task', t, time: t.due.slice(11) })),
             ...inbox.filter((t) => t.due.slice(0, 10) === key).map((t) => ({ key: 'i' + t.id, kind: 'inbox', t, time: t.due.slice(11) })),
-            ...shown.filter((e) => e.point && !e.converted && dayKey(e.start) === key).map((e) => ({ key: 'e' + e.id, kind: 'busy', event: e, time: e.at || '' })),
+            ...pointsOfDay.filter((e) => e.at).map((e) => ({ key: 'e' + e.id, kind: 'busy', event: e, time: e.at })),
         ]
             .sort((a, b) => (a.time || '24').localeCompare(b.time || '24'))
             .map((r) => ({ ...r, at: r.time ? clock(new Date(`${key}T${r.time}`)) : 'All day', mins: null }));
-        out.push({ key, today: i === 0, label: `${WEEKDAYS[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}`, ...dayLoad({ day: d, items, blocks, busy, hours, me }), unplanned, timed, due });
+        const name = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : WEEKDAYS[d.getDay()];
+        const count = unplanned.length + timed.length + due.length;
+        out.push({ key, today: i === 0, label: `${WEEKDAYS[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}`, name, date: `${MONTHS[d.getMonth()]} ${d.getDate()}`, count, ...dayLoad({ day: d, items, blocks, busy, hours, me }), unplanned, timed, due });
     }
 
     const previous = [];

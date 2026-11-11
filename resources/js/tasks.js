@@ -138,8 +138,8 @@ const COLUMNS = {
     assignee: { label: 'Assignee', icon: 'user', w: '12rem', only: 'project', on: true },
     due: { label: 'Due date', icon: 'calendar', w: '9.5rem', on: true },
     plan: { label: 'Planned', icon: 'calendar-clock', w: '9.5rem', only: 'my', on: true },
-    // Like Asana's My tasks: Projects (where the task is, a subtask's comes from its parent) apart from who can see it
-    projects: { label: 'Projects', icon: 'folder-kanban', w: '13rem', only: 'my', on: true },
+    // Like Asana's My tasks: Project (where the task is, a subtask's comes from its parent) apart from who can see it
+    projects: { label: 'Project', icon: 'folder-kanban', w: '13rem', only: 'my', on: true },
     visibility: { label: 'Task visibility', icon: 'eye', w: '11rem', only: 'my', on: true },
     createdBy: { label: 'Created by', icon: 'user', w: '10rem' },
     created: { label: 'Created on', icon: 'clock', w: '8.5rem' },
@@ -924,6 +924,7 @@ export default function register(Alpine) {
     const LEN_HINT = 'Type a length like 45m or 1h 15m (5 minutes to 24 hours)';
     Alpine.data('plannerBoard', () => ({
         view: { previous: { total: 0, items: [] }, days: [] },
+        dayCount: window.innerWidth < 768 ? 5 : 15, // SP: 15 days, 5 on a phone
         tray: false, // the Unscheduled tray on the right
         uProject: '*', // project filter in the Unscheduled tray
         adding: null, // the day whose + Add box is open
@@ -939,7 +940,16 @@ export default function register(Alpine) {
             const pl = Alpine.store('planner');
             st.splitPanel = false;
             pl.load(JSON.parse(this.$el.closest('[data-planner]').dataset.planner));
-            Alpine.effect(() => (this.view = buildDays({ items: st.items, inbox: pl.inbox, blocks: st.blocks, busy: pl.busy, hours: pl.hours, now: st.now, me: st.me, showHidden: pl.showHidden })));
+            Alpine.effect(() => (this.view = buildDays({ items: st.items, inbox: pl.inbox, blocks: st.blocks, busy: pl.busy, hours: pl.hours, now: st.now, me: st.me, showHidden: pl.showHidden, days: this.dayCount })));
+            // The last column in view adds 7 days, like SP's planner.service.ts (loadMoreDays); watched again after each render
+            const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && (this.dayCount += 7), { root: this.$refs.days, rootMargin: '0px 200px 0px 0px' });
+            const watchLast = () => this.$nextTick(() => {
+                io.disconnect();
+                const last = this.$refs.days?.querySelector('[data-last]');
+                if (last) io.observe(last);
+            });
+            watchLast();
+            this.$watch('view', watchLast);
         },
         filter: { projects: [], calendars: [] },
         sort: 'due',
@@ -1304,6 +1314,10 @@ export default function register(Alpine) {
             const t = this.task && this.task();
             return !!t && !t.milestone;
         },
+        // Đợt 10: a milestone has one box for its day and time ("DD/MM/YY HH:MM"), no Start date, no time row
+        get isMs() {
+            return !!(this.task && this.task()?.milestone);
+        },
         // Đợt 9: việc nào có hạn cũng lặp được, kể cả việc con (máy chủ bỏ lặp khi bỏ hạn)
         get canRepeat() {
             return !!(this.task && this.task());
@@ -1423,13 +1437,21 @@ export default function register(Alpine) {
         dmy(date) {
             return date ? `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(2, 4)}` : '';
         },
+        // The due box: a milestone shows its time after the day
+        dueText() {
+            const d = this.draft;
+            return this.dmy(d.date) + (this.isMs && d.date && d.time ? ' ' + d.time : '');
+        },
         // A date typed in a box: DD/MM/YY or DD/MM/YYYY. Empty removes it; anything else puts the box back.
         typed(edge, el) {
             const text = el.value.trim();
             if (!text) return edge === 'start' ? this.removeStart() : this.clear(false);
-            const m = text.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/);
+            const m = text.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/);
             const date = m && `${m[3].length === 2 ? '20' + m[3] : m[3]}-${pad(+m[2])}-${pad(+m[1])}`;
-            if (!date || iso(new Date(date + 'T00:00')) !== date || this.off({ iso: date })) return (el.value = this.dmy(edge === 'start' ? this.draft.start : this.draft.date));
+            const timed = m && m[4] !== undefined;
+            const bad = timed && (!this.isMs || !this.withTime || +m[4] > 23 || +m[5] > 59);
+            if (!date || bad || iso(new Date(date + 'T00:00')) !== date || this.off({ iso: date })) return (el.value = edge === 'start' ? this.dmy(this.draft.start) : this.dueText());
+            if (this.isMs) this.draft.time = timed ? `${pad(+m[4])}:${m[5]}` : '';
             this.pick(date, edge);
         },
         addStart() {
@@ -2472,7 +2494,8 @@ export default function register(Alpine) {
                 const ms = this.addMs ? { milestone: true } : {};
                 return this.mode === 'project' ? { project: this.code, assignee: '', ...ms } : ms; // BR04: a new project task has no one on it
             },
-            addTask() {
+            // keep (Enter): the input stays open under the new task for the next one, like Asana; blur or Esc closes it.
+            addTask(keep = false) {
                 const key = this.adding;
                 const title = this.draft.trim();
                 this.adding = null;
@@ -2489,6 +2512,11 @@ export default function register(Alpine) {
                 this.$dispatch('app-toast', 'Added ' + (t.milestone ? 'milestone ' : '') + '“' + title + '” to ' + where + (t.milestone ? '. Give it a due date' : ''));
                 // A new milestone has no date yet: open it so the due date is the next thing to set (as from the Overview).
                 if (t.milestone) this.panel = t.id;
+                else if (keep) {
+                    // From the toolbar row (above the list) go on at the end of the group the task went to
+                    this.adding = key === '_top' ? this.groups.find((g) => g.tasks.some((x) => x.id === t.id))?.key ?? key : key;
+                    this.focusIn('[data-add-input]');
+                }
             },
             startEdit(t) {
                 this.stopEditing();
@@ -2809,16 +2837,20 @@ export default function register(Alpine) {
             tlOpen(t) {
                 if (!this.tlSkip) this.panel = t.id;
             },
-            // The dates of the bar under the pointer (or being dragged), on the date axis at the bar's left edge:
-            // "Nov 12 – 16", "Nov 28 – Dec 2", or one day.
+            // The dates of the bar under the pointer (or being dragged), like Asana's Gantt (Đợt 10): blue badges on the date
+            // axis over a grey bracket as wide as the bar, a thin line down to the bar. A long bar puts its start date at the
+            // left and its due date at the right; a short one gets "Today – 16 Nov" at its left, cut if it does not fit.
             get tlHotBar() {
                 const t = this.st.get(this.tlDrag || this.tlHot);
                 const b = t && this.tlBar(t);
                 if (!b) return null;
                 const s = this.st.span(t);
-                const day = (d, month) => (month ? MONTHS[+d.slice(5, 7) - 1].slice(0, 3) + ' ' : '') + +d.slice(8, 10);
-                const label = s.from === s.to ? day(s.to, true) : day(s.from, true) + ' – ' + day(s.to, s.from.slice(0, 7) !== s.to.slice(0, 7));
-                return { x: b.x, label };
+                const today = iso(this.st.now);
+                const day = (d) => (d === today ? 'Today' : +d.slice(8, 10) + ' ' + MONTHS[+d.slice(5, 7) - 1].slice(0, 3));
+                const [x, w] = b.ms ? [b.x - 9, 18] : [b.x, b.w];
+                const row = this.tlRows.find((r) => r.kind === 'task' && r.t.id === t.id);
+                const one = s.from === s.to;
+                return { x, w, y: row ? row.y + 6 : 0, from: day(s.from), to: day(s.to), long: !one && w >= 150, label: one ? day(s.to) : day(s.from) + ' – ' + day(s.to) };
             },
             // Drag from the dot after a bar onto another task: that task now waits for this one. From the dot before it
             // (before = true): this task now waits for the other one.
@@ -2884,13 +2916,13 @@ export default function register(Alpine) {
             // out), or one group without a heading.
             groupItems(list) {
                 const k = this.groupKey;
-                if (k === 'none') return list.length ? [{ key: 'all', label: '', items: list }] : [];
                 const defs = {
                     kind: () => Object.entries(KIND_NAMES),
                     source: () => this.sources.map((s) => [s.id, s.name]),
                     by: () => this.docPeople.map((n) => [n, n]),
                     project: () => [['', 'Only me'], ...this.st.projects.map((p) => [p.code, p.name, p.route])],
-                }[k]();
+                }[k]?.(); // a task view's group (section, a field) means nothing here: Documents is computed under every view
+                if (!defs) return list.length ? [{ key: 'all', label: '', items: list }] : [];
                 const of = (x) => x[{ kind: 'kind', source: 'src', by: 'by', project: 'project' }[k]];
                 return defs.map(([key, label, color]) => ({ key, label, color, items: list.filter((x) => of(x) === key) })).filter((g) => g.items.length);
             },

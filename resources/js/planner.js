@@ -54,6 +54,8 @@ const ICON_MISS =
     '<svg class="miss" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m14 14-4 4"/><path d="m10 14 4 4"/></svg>';
 const ICON_FLAG =
     '<svg class="flag" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg>';
+const ICON_SUN =
+    '<svg class="sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Today"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
 const ICON_DIAMOND =
     '<svg class="flag" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/></svg>';
 const ICON_PLAN =
@@ -131,7 +133,7 @@ export default function initPlanner(root, sync = null) {
         }
         node.className = p.kind === 'busy' && p.point ? 'fc-ev fc-ev-cal' : 'fc-ev';
         if (p.kind === 'busy') node.title = busyTip(arg.event);
-        if (p.kind === 'planned') node.title = 'Planned for this day (flowed from Work Start). Drag to lock its time';
+        if (p.kind === 'planned') node.title = p.over ? 'Planned for this day, but it runs past Work end. Move it or plan less' : 'Planned for this day (flowed from Work Start). Drag to lock its time';
         const due = p.kind === 'block' ? dueOf(arg.event) : null;
         if (p.late && due) node.title = `Scheduled after its due date (${due.label})`;
         if (p.missed) node.title = 'Missed: this time has passed and the task is not completed';
@@ -140,7 +142,7 @@ export default function initPlanner(root, sync = null) {
         const remove = p.kind === 'block' ? `<button type="button" class="remove" aria-label="Remove block" style="margin-left:auto">${ICON_X}</button>` : '';
         node.innerHTML =
             `<div class="fc-ev-top">${p.code ? `<span class="chip-route">${esc(p.code)}</span>` : ''}` +
-            `<span class="fc-ev-title">${esc(arg.event.title)}</span>${p.kind === 'block' ? ICON_WARN + (p.missed ? ICON_MISS : '') + (p.done ? ICON_TICK : '') : p.kind === 'planned' ? ICON_PLAN : ''}${remove}</div>` +
+            `<span class="fc-ev-title">${esc(arg.event.title)}</span>${p.kind === 'block' ? ICON_WARN + (p.missed ? ICON_MISS : '') + (p.done ? ICON_TICK : '') : p.kind === 'planned' ? ICON_PLAN + (p.over ? '<span class="over-mark" aria-label="Past Work end">!</span>' : '') : ''}${remove}</div>` +
             `<div class="fc-ev-time num">${p.kind === 'busy' ? esc([time, p.location, p.course].filter(Boolean).join(' · ') + (p.location || p.course ? '' : ' · busy, read-only')) : time + state}</div>`;
         const rm = node.querySelector('.remove');
         if (rm) {
@@ -158,7 +160,8 @@ export default function initPlanner(root, sync = null) {
         if (arg.view.type === 'dayGridMonth') return { html: `<span>${wd}</span>` };
         const k = dayKey(arg.date);
         return {
-            html: `<span class="inline-flex items-center gap-1.5">${wd} <span class="num">${arg.date.getDate()}</span><button type="button" class="dh-due deadline-badge num" data-due-d="${k}" hidden></button></span>` +
+            // Đợt 11 (SP): a sun on today's column; "!" with the number of tasks flowed past Work end, beside the ⚑ badge
+            html: `<span class="inline-flex items-center gap-1.5">${k === dayKey(now()) ? ICON_SUN : ''}${wd} <span class="num">${arg.date.getDate()}</span><button type="button" class="dh-due deadline-badge num" data-due-d="${k}" hidden></button><span class="over-badge num" data-over-d="${k}" hidden></span></span>` +
                 `<span class="dh-planned num block text-[11px] font-normal text-fg-3" data-d="${k}"></span>`,
         };
     };
@@ -243,7 +246,7 @@ export default function initPlanner(root, sync = null) {
         events: gridEvents,
         eventClassNames: (arg) => {
             const p = arg.event.extendedProps;
-            if (p.kind === 'planned') return ['is-block', 'is-planned', `route-${p.route || 3}`];
+            if (p.kind === 'planned') return ['is-block', 'is-planned', `route-${p.route || 3}`, ...(p.over ? ['is-over'] : [])];
             const c = [p.kind === 'busy' ? 'is-busy' : 'is-block', `route-${p.route || 4}`];
             if (p.overlap) c.push('has-overlap');
             if (p.late) c.push('is-late');
@@ -365,7 +368,7 @@ export default function initPlanner(root, sync = null) {
         if (!body) return;
         const pair = Object.values(cfg.hours || {}).find(Boolean);
         if (!pair) return;
-        for (const [label, hh] of [['Work Start', pair[0]], ['Work End', pair[1]]]) {
+        for (const [label, hh] of [['Start', pair[0]], ['End', pair[1]]]) {
             const mins = slotMin(hh);
             if (mins <= from || mins >= from + total) continue;
             const line = document.createElement('div');
@@ -376,6 +379,16 @@ export default function initPlanner(root, sync = null) {
         }
     }
     syncWorkLines();
+
+    // Đợt 11 (SP): the hours of today already gone are dimmed; refresh() moves the edge every minute
+    function syncPast() {
+        const frame = gridEl.querySelector(`.fc-timegrid-col[data-date="${dayKey(now())}"] .fc-timegrid-col-frame`);
+        gridEl.querySelectorAll('.past-shade').forEach((n) => n.parentElement !== frame && n.remove());
+        if (!frame || !cal.view.type.startsWith('timeGrid')) return;
+        const at = now().getHours() * 60 + now().getMinutes();
+        const shade = frame.querySelector('.past-shade') || frame.appendChild(Object.assign(document.createElement('div'), { className: 'past-shade' }));
+        shade.style.height = `${Math.max(0, Math.min(100, ((at - from) / total) * 100))}%`;
+    }
 
     // Hover & in-place create on an empty slot of a day column (SP create-task-placeholder style)
     const ghost = Object.assign(document.createElement('div'), { className: 'slot-ghost', hidden: true });
@@ -508,6 +521,7 @@ export default function initPlanner(root, sync = null) {
             const dow = new Date(day + 'T00:00').getDay();
             const wh = cfg.hours?.[dow] || Object.values(cfg.hours || {}).find(Boolean) || ['08:00', '17:00'];
             let cur = +new Date(`${day}T${wh[0]}`);
+            const workEnd = +new Date(`${day}T${wh[1]}`);
             if (day === today) cur = Math.max(cur, Math.ceil(+now() / 900000) * 900000);
             const dayTaken = fixed
                 .filter((e) => dayKey(e.start) === day && !e.extendedProps.point)
@@ -529,7 +543,8 @@ export default function initPlanner(root, sync = null) {
                     allDay: false,
                     editable: true,
                     durationEditable: false,
-                    extendedProps: { kind: 'planned', taskId: t.id, code: t.project ? s.pname(t.project).slice(0, 3).toUpperCase() : '', route: s.route(t.project) },
+                    // over: flowed past Work end (Đợt 11, SP): a red line under it and a "!"
+                    extendedProps: { kind: 'planned', taskId: t.id, over: +end > workEnd, code: t.project ? s.pname(t.project).slice(0, 3).toUpperCase() : '', route: s.route(t.project) },
                 });
             }
         }
@@ -585,6 +600,7 @@ export default function initPlanner(root, sync = null) {
     function refresh() {
         if (guard) return;
         guard = true;
+        syncPast();
         const timed = cal.getEvents().filter(busyTime);
         const blocks = timed.filter((e) => e.extendedProps.kind === 'block');
         // The store keeps the plan for the "now" bar in the top bar, the Planned column and the Planner board.
@@ -685,6 +701,14 @@ export default function initPlanner(root, sync = null) {
             else delete n.dataset.late;
             n.innerHTML = `${ICON_FLAG}<span>${list.length}</span>`;
             n.title = list.map((t) => `Due: ${t.title}${t.due.length > 10 ? ' (' + t.due.slice(11) + ')' : ''}`).join('\n');
+        });
+        const overByDay = new Map();
+        for (const c of dueChips) if (c.extendedProps.over) overByDay.set(c.start.slice(0, 10), (overByDay.get(c.start.slice(0, 10)) || 0) + 1);
+        root.querySelectorAll('[data-over-d]').forEach((n) => {
+            const k = overByDay.get(n.dataset.overD) || 0;
+            n.hidden = !k;
+            n.textContent = `! ${k}`;
+            n.title = `${k} planned ${k === 1 ? 'task runs' : 'tasks run'} past Work end`;
         });
         syncQueue(byTask);
         guard = false;

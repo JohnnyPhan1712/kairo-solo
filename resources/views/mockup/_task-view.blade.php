@@ -171,7 +171,7 @@
         {{-- "Add task" when the list is grouped by due date, project, assignee or nothing: the task goes to the first section. --}}
         <template x-if="adding === '_top'">
             <div class="flex h-9 items-center border-b border-line pl-14">
-                <input data-add-input x-model="draft" @keydown.enter.prevent="addTask()" @keydown.escape.stop="adding = null; draft = ''" @blur="addTask()" :placeholder="(addMs ? 'Write a milestone name' : 'Write a task name') + '. It goes to ' + sections[0].name" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
+                <input data-add-input x-model="draft" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="(addMs ? 'Write a milestone name' : 'Write a task name') + '. It goes to ' + sections[0].name" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
             </div>
         </template>
 
@@ -398,7 +398,7 @@
                     <div>
                             <button type="button" x-show="adding !== g.key" class="flex h-9 w-full items-center border-b border-line pl-14 text-left text-fg-3 hover:text-fg-2" @click="startAdd(g.key)">Add task</button>
                             <div x-show="adding === g.key" x-cloak class="flex h-9 items-center border-b border-line pl-14">
-                                <input data-add-input x-model="draft" @keydown.enter.prevent="addTask()" @keydown.escape.stop="adding = null; draft = ''" @blur="addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
+                                <input data-add-input x-model="draft" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
                             </div>
                             <div x-show="bySection && newSection && newSection.after === g.key" x-cloak class="pt-3">
                                 <input data-section-input x-model="draft" @keydown.enter.prevent="addSection()" @keydown.escape.stop="newSection = null; draft = ''" @blur="addSection()" placeholder="Section name, press Enter" aria-label="New section name" class="input ml-6 w-72">
@@ -427,7 +427,7 @@
                     <div>
                         <button type="button" x-show="adding !== g.key" class="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-fg-3 hover:bg-hover hover:text-fg-2" @click="startAdd(g.key)"><x-icon name="plus" :size="14" />Add task</button>
                         <div x-show="adding === g.key" x-cloak class="rounded-lg border border-accent bg-panel px-3 py-2">
-                            <input data-add-input x-model="draft" @keydown.enter.prevent="addTask()" @keydown.escape.stop="adding = null; draft = ''" @blur="addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
+                            <input data-add-input x-model="draft" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
                         </div>
                     </div>
                 </div>
@@ -469,7 +469,7 @@
                             <button type="button" x-show="adding !== g.key + '|' + lane.key" class="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-fg-3 hover:bg-hover hover:text-fg-2"
                                     :class="cellOf(g, lane).tasks.length && 'opacity-0 focus-visible:opacity-100 group-hover/cell:opacity-100'" @click="startAdd(g.key + '|' + lane.key)"><x-icon name="plus" :size="14" />Add task</button>
                             <div x-show="adding === g.key + '|' + lane.key" x-cloak class="rounded-lg border border-accent bg-panel px-3 py-2">
-                                <input data-add-input x-model="draft" @keydown.enter.prevent="addTask()" @keydown.escape.stop="adding = null; draft = ''" @blur="addTask()" placeholder="Write a task name" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
+                                <input data-add-input x-model="draft" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" placeholder="Write a task name" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
                             </div>
                         </div>
                     </template>
@@ -918,7 +918,7 @@
         <div x-show="opts === 'columns'">
             <div class="flex items-center gap-2">
                 <p class="text-[12px] text-fg-3">Show, hide, and reorder columns in this view</p>
-                <button type="button" class="btn btn-sm ml-auto" @click="openField('single_select')"><x-icon name="plus" :size="14" />Add</button>
+                <button type="button" class="btn btn-sm ml-auto" x-show="type !== 'documents'" @click="openField('single_select')"><x-icon name="plus" :size="14" />Add</button>
             </div>
             <ul class="mt-3 flex flex-col" aria-label="Columns">
                 <li class="flex h-11 items-center gap-2.5 border-b border-line pl-6 text-[13px] text-fg-3"><x-icon name="lock" :size="15" />Name<span class="ml-auto text-[12px]">Always shown</span></li>

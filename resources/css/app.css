@@ -558,6 +558,19 @@
         outline-offset: 1px;
     }
     /* The ends of a bar change one date; the dot after it starts a link. */
+    /* The date badge on the axis over a hovered bar (Đợt 10) */
+    .tl-date {
+        position: absolute;
+        bottom: 0.5rem;
+        white-space: nowrap;
+        border-radius: 0.375rem;
+        background: var(--accent);
+        padding: 0.0625rem 0.375rem;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--on-accent, var(--bg));
+        font-variant-numeric: tabular-nums;
+    }
     .tl-edge {
         position: absolute;
         top: 0;
@@ -1010,19 +1023,21 @@
     display: none;
 }
 .fc .is-block .fc-ev {
-    background: color-mix(in oklch, var(--ink, var(--accent)) 25%, var(--panel));
+    /* Đợt 11 (SP): a neutral block, the project's color only in a 3px edge on the left */
+    background: var(--raised);
     box-shadow:
-        inset 0 0 0 1px color-mix(in oklch, var(--ink, var(--accent)) 62%, transparent),
+        inset 3px 0 0 var(--ink, var(--accent)),
+        inset 0 0 0 1px var(--line-strong),
         0 1px 2px oklch(0 0 0 / 0.35);
 }
 .fc .is-block:hover .fc-ev .remove {
     display: inline-flex;
 }
 .fc .is-busy .fc-ev {
-    background-color: color-mix(in oklch, var(--ink, var(--accent)) 14%, var(--panel));
+    background-color: var(--panel);
     box-shadow:
         inset 3px 0 0 var(--ink, var(--accent)),
-        inset 0 0 0 1px color-mix(in oklch, var(--ink, var(--accent)) 30%, transparent);
+        inset 0 0 0 1px var(--line);
     color: var(--fg-2);
     cursor: pointer;
 }
@@ -1062,10 +1077,22 @@
 }
 /* A task planned for the day without a fixed block: flowed onto the grid from Work Start (dashed border like SP) */
 .fc .is-planned .fc-ev {
-    background: color-mix(in oklch, var(--ink, var(--accent)) 16%, var(--panel));
-    box-shadow: none;
+    background: var(--raised);
+    box-shadow: inset 3px 0 0 var(--ink, var(--accent));
     outline: 1px dashed color-mix(in oklch, var(--ink, var(--accent)) 60%, var(--line-strong));
     outline-offset: -1px;
+}
+/* Flowed past Work end (Đợt 11, SP): a red line under the block and a "!" */
+.fc .is-over .fc-ev {
+    box-shadow:
+        inset 3px 0 0 var(--ink, var(--accent)),
+        inset 0 -2px 0 var(--danger);
+}
+.fc .fc-ev .over-mark {
+    flex-shrink: 0;
+    margin-left: auto;
+    font-weight: 700;
+    color: var(--danger);
 }
 /* An empty slot: a click there creates a task with a block (planner.js dateClick) */
 .fc .fc-timegrid-col.fc-day {
@@ -1144,6 +1171,14 @@
 .slot-ghost[hidden] {
     display: none;
 }
+/* Today's hours already gone (Đợt 11, SP) */
+.past-shade {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    pointer-events: none;
+    background: color-mix(in oklch, var(--bg) 55%, transparent);
+}
 /* Full-width Work Start / Work End line across the timegrid body (SP style: one horizontal line, one label on the left) */
 .work-boundary-line {
     position: absolute;
@@ -1168,6 +1203,23 @@
     letter-spacing: 0.02em;
 }
 /* Deadline badge (SP _schedule-deadline.scss style): circular orange badge on the day header / month cell */
+.over-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: color-mix(in oklch, var(--danger) 18%, var(--panel));
+    color: var(--danger);
+    font-size: 0.6875rem;
+    font-weight: 700;
+}
+.over-badge[hidden] {
+    display: none;
+}
+.fc .sun {
+    color: var(--warn);
+}
 .deadline-badge {
     display: inline-flex;
     align-items: center;
@@ -1210,7 +1262,7 @@
     display: none;
 }
 .fc .is-overdue .fc-ev {
-    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--danger) 55%, transparent);
+    box-shadow: inset 3px 0 0 var(--ink, var(--accent)), inset 0 0 0 1px color-mix(in oklch, var(--danger) 55%, transparent);
 }
 .fc .is-overdue .fc-ev-title,
 .fc .is-overdue .fc-ev .flag {
@@ -1241,14 +1293,14 @@
     color: var(--ok);
 }
 .fc .has-overlap .fc-ev {
-    box-shadow: inset 0 0 0 1.5px var(--warn);
+    box-shadow: inset 3px 0 0 var(--ink, var(--accent)), inset 0 0 0 1.5px var(--warn);
 }
 .fc .has-overlap .fc-ev .warn {
     display: inline-flex;
     color: var(--warn);
 }
 .fc .is-late .fc-ev {
-    box-shadow: inset 0 0 0 1.5px var(--danger);
+    box-shadow: inset 3px 0 0 var(--ink, var(--accent)), inset 0 0 0 1.5px var(--danger);
 }
 .fc .is-late .fc-ev .warn {
     display: inline-flex;

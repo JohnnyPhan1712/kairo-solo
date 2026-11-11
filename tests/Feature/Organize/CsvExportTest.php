@@ -144,7 +144,7 @@ class CsvExportTest extends TestCase
             'ids' => "$personal->id,{$this->alpha->id}", 'cols' => "projects,visibility,plan,assignee,{$this->points}"]));
 
         // Pending (=Beta) không thuộc My tasks; Assignee và field của dự án không phải cột của My tasks
-        $this->assertSame([['Name', 'Projects', 'Task visibility'], ['Read notes', '', 'Only me'], ['Alpha', 'Demo Project', 'Project members']], $rows);
+        $this->assertSame([['Name', 'Project', 'Task visibility'], ['Read notes', '', 'Only me'], ['Alpha', 'Demo Project', 'Project members']], $rows);
     }
 
     public function test_export_respects_project_access(): void

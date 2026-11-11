@@ -40,6 +40,7 @@ const busy = [
     { id: 'b3', title: 'Overlaps the class', start: at('07T09:30'), end: at('07T10:30'), point: false, hidden: false }, // +30m, not counted twice
     { id: 'b4', title: 'Quiz due', start: at('08T00:00'), end: null, point: true, at: '12:00', hidden: false },
     { id: 'b5', title: 'Converted', start: at('08T00:00'), end: null, point: true, hidden: false, converted: true },
+    { id: 'b6', title: 'Project week', start: at('08T00:00'), end: null, point: true, at: '', hidden: false }, // all day: last in part 1, not Due
 ];
 const hours = { 0: null, 6: ['09:00', '17:00'] };
 
@@ -48,6 +49,7 @@ const [today, sun, mon] = b.days;
 assert.equal(b.days.length, 7);
 assert.equal(today.key, '2026-11-07');
 assert.equal(today.label, 'Sat 11/7');
+assert.deepEqual([today.name, sun.name, mon.name, mon.date], ['Today', 'Tomorrow', 'Mon', 'Nov 9']);
 assert.ok(today.today && !sun.today);
 assert.deepEqual(today.unplanned.map((r) => r.t.id), [1]);
 assert.deepEqual(today.timed.map((r) => r.key), ['eb1', 'eb3', 'bk1']); // by start time; the hidden one left out
@@ -62,6 +64,7 @@ assert.equal(sun.available, 0);
 assert.deepEqual(sun.due.map((r) => r.key), ['eb4', 'd7', 'd8']); // 12:00, 23:55, all day; the converted event is a task now
 assert.equal(sun.due[0].at, '12:00 PM');
 assert.equal(sun.due[2].at, 'All day');
+assert.deepEqual(sun.unplanned.map((r) => r.key), ['eb6']);
 assert.deepEqual(mon.timed.map((r) => r.id), ['k3']);
 // From previous days: the stale plan and the missed block; the block's length counts for the missed one
 assert.deepEqual(b.previous.items.map((r) => r.t.id), [5, 6]);

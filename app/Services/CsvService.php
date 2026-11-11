@@ -24,7 +24,7 @@ class CsvService
     const GUESS = ['title' => '/^(title|task|name|tên|việc)/u', 'assignee' => '/(assignee|owner|email|người)/u', 'due' => '/(due|deadline|hạn)/u',
         'section' => '/(section|stage|status|nhóm)/u', 'description' => '/(desc|note|mô tả)/u', 'points' => '/(point|sp$|điểm)/u'];
     // Cột của List theo thứ tự COLUMNS trong resources/js/tasks.js; không có Planned (BR34)
-    const COLUMNS = ['assignee' => 'Assignee', 'due' => 'Due date', 'projects' => 'Projects', 'visibility' => 'Task visibility', 'createdBy' => 'Created by',
+    const COLUMNS = ['assignee' => 'Assignee', 'due' => 'Due date', 'projects' => 'Project', 'visibility' => 'Task visibility', 'createdBy' => 'Created by',
         'created' => 'Created on', 'modified' => 'Last modified on', 'completed' => 'Completed on', 'blockedBy' => 'Blocked by',
         'blocking' => 'Blocking', 'files' => 'Attachments'];
     const ONLY = ['assignee' => 'project', 'projects' => 'my', 'visibility' => 'my', 'blockedBy' => 'project', 'blocking' => 'project'];
