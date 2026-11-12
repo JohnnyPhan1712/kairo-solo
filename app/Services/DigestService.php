@@ -16,15 +16,15 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /**
- * Module Thông báo (UC31, UC32). Email buổi sáng "Your day" và email @mention, trả lời (BR15, BR29). Cả hai chỉ gửi trong giờ
+ * Module Thông báo (UC34, UC35). Email buổi sáng "Your day" và email @mention, trả lời (BR16, BR37). Cả hai chỉ gửi trong giờ
  * làm việc của người nhận; "giành quyền gửi" bằng UPDATE có điều kiện trên `users` trong cùng giao dịch với việc gửi, nên hai
- * lần chạy chồng nhau không gửi trùng và gửi lỗi thì mốc được hoàn lại, lần chạy sau thử lại (UC32 4a).
+ * lần chạy chồng nhau không gửi trùng và gửi lỗi thì mốc được hoàn lại, lần chạy sau thử lại (UC35 4a).
  */
 class DigestService
 {
     public function __construct(private ReminderService $reminders) {}
 
-    // ---------- Email buổi sáng (UC32 bước 3) ----------
+    // ---------- Email buổi sáng (UC35 bước 3) ----------
 
     public function yourDay(User $user): bool
     {
@@ -49,7 +49,7 @@ class DigestService
                 return false; // 3a: không có gì thì không gửi; ngày này coi như đã xử lý
             }
             if ($sections['Mentions and replies']) {
-                User::whereKey($user->id)->update(['inbox_digest_sent_at' => $now]); // BR29: nội dung này không gửi lại ở email @mention
+                User::whereKey($user->id)->update(['inbox_digest_sent_at' => $now]); // BR37: nội dung này không gửi lại ở email @mention
             }
             Mail::to($user)->send(new NotificationMail('your-day', 'Your day, '.$local->format('D M j'),
                 ['name' => $user->name, 'date' => $local->format('l, M j'), 'sections' => array_filter($sections)]));
@@ -58,7 +58,7 @@ class DigestService
         });
     }
 
-    /** Các phần của email buổi sáng: tiêu đề → danh sách dòng (BR29). */
+    /** Các phần của email buổi sáng: tiêu đề → danh sách dòng (BR37). */
     private function sections(User $user, Carbon $now, Carbon $local): array
     {
         $tz = $user->timezone;
@@ -90,7 +90,7 @@ class DigestService
         ];
     }
 
-    // ---------- Email @mention và trả lời (UC32 bước 4) ----------
+    // ---------- Email @mention và trả lời (UC35 bước 4) ----------
 
     public function mentions(User $user): bool
     {
@@ -118,7 +118,7 @@ class DigestService
     }
 
     /**
-     * Bình luận, message, trả lời tạo sau $since mà $user được báo (BR15): người phụ trách, người tạo, người đã bình luận,
+     * Bình luận, message, trả lời tạo sau $since mà $user được báo (BR16): người phụ trách, người tạo, người đã bình luận,
      * người được nhắc; message mới báo mọi thành viên; trả lời báo người viết message, người đã trả lời, người được nhắc.
      * Không báo tác giả và người không còn là thành viên; bình luận, message đã xóa hay việc trong Trash đã bị bộ lọc xóa mềm loại.
      * Việc về "Only me" không còn dự án nên không còn thành viên nào (bình luận ẩn).

@@ -26,7 +26,7 @@ class TaskRequest extends FormRequest
             'estimate' => ['sometimes', 'nullable', 'integer', 'min:5', 'max:1440'], // phút
             'planned' => ['sometimes', 'nullable', 'date_format:Y-m-d'], // ngày định làm, luật ở TaskService::setPlanned
             'field_values' => ['sometimes', 'array'],
-            // BR42: thứ tự trong dự án, trong My tasks
+            // BR22: thứ tự trong dự án, trong My tasks
             'position' => ['sometimes', 'numeric'],
             'my_position' => ['sometimes', 'numeric'],
         ];

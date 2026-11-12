@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Email-to-task, xuất lịch (UC28). Phụ trách: Phát. Email tới địa chỉ riêng thành một việc trong My tasks, hoặc
- * trong một dự án khi gửi tới `{token}+p{id}@...` (chốt 2026-11-04; BR26, BR31).
+ * Module Email-to-task, xuất lịch (UC31). Phụ trách: Phát. Email tới địa chỉ riêng thành một việc trong My tasks, hoặc
+ * trong một dự án khi gửi tới `{token}+p{id}@...` (chốt 2026-11-04; BR33, BR43).
  */
 class EmailToTaskService
 {
@@ -29,7 +29,7 @@ class EmailToTaskService
 
     /**
      * Trả việc mới, hoặc null khi bỏ qua (địa chỉ lạ, tài khoản khóa, email đã xử lý). Bản ghi email được ghi trước, không kiểm
-     * tra trước: hai lần gọi cùng lúc thì lần sau vướng khóa duy nhất (user_id, message_id) và hoàn tác (BR26, NFR08).
+     * tra trước: hai lần gọi cùng lúc thì lần sau vướng khóa duy nhất (user_id, message_id) và hoàn tác (BR33, NFR08).
      * Địa chỉ dự án mà không còn quyền Biên tập, dự án lưu trữ, trong Trash hay mã sai thì việc về Inbox, email không mất.
      *
      * @param  array<int, \Illuminate\Http\UploadedFile>  $files

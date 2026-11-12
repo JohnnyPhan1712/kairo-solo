@@ -7,7 +7,7 @@ use App\Models\Project;
 use App\Models\User;
 
 /**
- * Module Tài liệu (UC20). Quyền theo nơi chứa (việc, page, dự án, người dùng) — Bảng 2.3, BR14, BR16.
+ * Module Tài liệu (UC23). Quyền theo nơi chứa (việc, page, dự án, người dùng) — Bảng 2.3, BR15, BR20.
  */
 class AttachmentPolicy
 {

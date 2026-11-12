@@ -1,6 +1,6 @@
 <?php
 
-// Module Email-to-task, xuất lịch (UC28–UC30). Phụ trách: Phát.
+// Module Email-to-task, xuất lịch (UC31–UC33). Phụ trách: Phát.
 // Đường dẫn của module (bảng 2.5, chương 2):
 //   GET, POST    /settings/inbox-address
 //   GET, POST    /settings/calendar-export
@@ -21,9 +21,9 @@ Route::middleware('auth')->group(function () {
 });
 
 // Webhook email và link .ics không dùng session: gỡ cả nhóm web (session, cookie, CSRF, kiểm tra tài khoản khóa).
-// UC30, NFR12: ứng dụng lịch ngoài tải định kỳ; không mở session, không đặt cookie
+// UC33, NFR12: ứng dụng lịch ngoài tải định kỳ; không mở session, không đặt cookie
 Route::get('/calendar/{token}.ics', [CalendarExportController::class, 'feed'])->where('token', '[0-9a-f]{40}')->name('calendar.export')
     ->withoutMiddleware('web');
-// UC28, NFR05: tự xác thực chữ ký, timestamp, token dùng một lần trong controller
+// UC31, NFR05: tự xác thực chữ ký, timestamp, token dùng một lần trong controller
 Route::post('/webhooks/inbound-email', [InboundEmailController::class, 'receive'])->name('webhooks.inbound-email')
     ->withoutMiddleware('web');

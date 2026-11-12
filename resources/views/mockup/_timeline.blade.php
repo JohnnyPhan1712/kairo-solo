@@ -82,7 +82,7 @@
             <template x-for="r in tlRows" :key="r.key">
                 <div class="flex" :class="r.kind === 'group' ? 'h-10' : 'h-9'" @pointerenter="r.kind === 'task' && (tlHot = r.t.id)" @pointerleave="r.kind === 'task' && tlHot === r.t.id && (tlHot = null)">
                     {{-- The open task's row is lit across the table and the chart (plan 5) --}}
-                    {{-- Custom order (BR42): a task's cell on the left drags up or down, like a List row; the chart on the right keeps
+                    {{-- Custom order (BR22): a task's cell on the left drags up or down, like a List row; the chart on the right keeps
                          its own drags (bar, ends, link dot), so the two never meet --}}
                     {{-- focus-within: the Dates picker opened in this cell sits over the sticky header (z-30) and the rows below --}}
                     <div data-tl-left class="group/tlrow sticky left-0 z-20 flex shrink-0 focus-within:z-40 items-center border-r border-line text-[13px]" :style="'width:' + tlLeft + 'px'"

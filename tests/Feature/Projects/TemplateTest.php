@@ -12,7 +12,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Mẫu dự án, mẫu thuộc tính do người dùng tự lưu (2026-11-05, thay BR35 mẫu cố định và thư viện field cố định của FR16). */
+/** Mẫu dự án, mẫu thuộc tính do người dùng tự lưu (2026-11-05, thay BR19 mẫu cố định và thư viện field cố định của FR16). */
 class TemplateTest extends TestCase
 {
     use RefreshDatabase;

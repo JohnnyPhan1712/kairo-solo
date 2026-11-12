@@ -18,7 +18,7 @@
     <div class="px-6 pb-8" @inbox-reload.window="load()" @inbox-empty.window="gone = rows.map((r) => r.id)" x-data="{ sel: [], sort: 'new', gone: [], fOpen: false, sOpen: false, state: 'ready',
         // Mockup: load the list again as it would come from the server (slow, failing or fine)
         load() { this.state = 'loading'; const m = this.$store.inboxMock.load; if (m !== 'slow') setTimeout(() => (this.state = m === 'fail' ? 'error' : 'ready'), 500) },
-        // An item leaves the Inbox with a toast; deleting it can be undone (BR37), converting it opens the task in My tasks
+        // An item leaves the Inbox with a toast; deleting it can be undone (BR40), converting it opens the task in My tasks
         leave(id, text, undo) {
             this.gone = [...this.gone, id];
             this.$dispatch('app-toast', undo ? { text, undo: () => (this.gone = this.gone.filter((x) => x !== id)), done: 'Back in your Inbox' } : text);
@@ -137,7 +137,7 @@
                                     <x-btn size="sm" variant="primary" icon="check" @click="leave({{ $i['id'] }}, '“{{ $i['title'] }}” is in My tasks')">Accept</x-btn>
                                 </div>
                             @else
-                            {{-- Delete at once with Undo in the toast (like tasks, BR37); Convert files it under the project picked --}}
+                            {{-- Delete at once with Undo in the toast (like tasks, BR40); Convert files it under the project picked --}}
                             <div class="flex items-center justify-end gap-2">
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="leave({{ $i['id'] }}, 'Deleted “{{ $i['title'] }}”', true)" aria-label="Delete “{{ $i['title'] }}”" title="Delete, not a task"><x-icon name="trash-2" :size="16" /></button>
                                 <x-btn size="sm" variant="primary" icon="arrow-up-right" @click="leave({{ $i['id'] }}, '“{{ $i['title'] }}” is a task in ' + ($el.closest('tr').querySelector('select').value === 'Only me' ? 'My tasks' : $el.closest('tr').querySelector('select').value))">Convert to task</x-btn>

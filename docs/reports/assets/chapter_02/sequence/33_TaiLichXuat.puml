@@ -1,0 +1,60 @@
+@startuml TaiLichXuat
+mainframe sd Seq_TaiLichXuat
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Ứng dụng lịch ngoài" as APP #White
+control "CalendarExportController" as CTRL #White
+control "IcsExportService" as SVC #White
+entity ": users" as DB_U #White
+entity ": time_blocks" as DB_TB #White
+entity ": tasks" as DB_T #White
+
+APP -> CTRL: Tải lịch xuất (GET /calendar/{token}.ics, không session)
+activate CTRL
+
+CTRL -> DB_U: Tìm người dùng theo calendar_token
+activate DB_U
+DB_U -->> CTRL: Trả về người dùng hoặc không có
+deactivate DB_U
+deactivate CTRL
+
+group alt Kiểm tra token
+    note over of APP: [Token không tồn tại (đã tạo lại) hoặc tài khoản bị khóa]
+    autonumber stop
+    APP -[hidden]-> DB_T
+    autonumber resume "<b>##."
+    CTRL -->> APP: Trả 404
+else
+    note over of APP: [Hợp lệ]
+    autonumber stop
+    APP -[hidden]-> DB_T
+    autonumber resume "<b>##."
+    CTRL -> SVC: Dựng tệp iCalendar cho người dùng
+    activate CTRL
+    activate SVC
+
+    SVC -> DB_TB: Lấy khối giờ của người dùng kèm tên việc, bỏ khối của việc trong Trash
+    activate DB_TB
+    DB_TB -->> SVC: Trả về khối giờ
+    deactivate DB_TB
+
+    SVC -> DB_T: Lấy việc todo có hạn mà người dùng phụ trách, chưa xóa mềm
+    activate DB_T
+    DB_T -->> SVC: Trả về việc
+    deactivate DB_T
+
+    SVC -> SVC: Mỗi khối giờ là một sự kiện; mỗi hạn là một sự kiện ngắn; không gồm việc ở inbox (kể cả Pending), việc đã xong, việc trong Trash, sự kiện nhập từ ngoài, mô tả, tệp (BR34)
+
+    SVC -->> CTRL: Trả về nội dung iCalendar
+    deactivate SVC
+
+    CTRL -->> APP: Trả 200, kiểu text/calendar
+    deactivate CTRL
+end
+
+@enduml

@@ -142,7 +142,7 @@ class EventDetailsTest extends TestCase
         $quiz = Task::where('title', 'Quiz 4 is due')->sole();
         $this->patchJson("/tasks/$quiz->id/status", ['action' => 'convert'])->assertOk();
         $this->assertStringEndsWith("listPosition=1\n\n".$lines, $quiz->fresh()->description);
-        // Chuyển lại (UC27 3a) không chép hai lần
+        // Chuyển lại (UC30 3a) không chép hai lần
         $this->postJson('/calendar-events/'.$quiz->calendarEvent->id.'/convert')->assertOk();
         $this->assertSame(1, substr_count($quiz->fresh()->description, 'Location:'));
 
@@ -157,7 +157,7 @@ class EventDetailsTest extends TestCase
         $this->patchJson("/tasks/$plain->id/status", ['action' => 'convert'])->assertOk();
         $this->assertNull($plain->fresh()->description);
 
-        // UC27: sự kiện có việc đã xóa thì tạo việc mới, cũng kèm chi tiết
+        // UC30: sự kiện có việc đã xóa thì tạo việc mới, cũng kèm chi tiết
         $this->deleteJson("/tasks/$quiz->id")->assertOk();
         $this->postJson('/calendar-events/'.CalendarEvent::where('uid', 'quiz@moodle')->value('id').'/convert')->assertCreated();
         $this->assertStringEndsWith($lines, Task::where('title', 'Quiz 4 is due')->sole()->description);

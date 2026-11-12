@@ -14,7 +14,7 @@ use App\Services\TaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Module việc và Inbox: UC04–UC10, BR01–BR08, BR22. */
+/** Module việc và Inbox: UC04–UC10, BR01–BR08, BR28. */
 class TaskTest extends TestCase
 {
     use RefreshDatabase;
@@ -276,7 +276,7 @@ class TaskTest extends TestCase
         $task = $this->projectTask();
         $this->actingAs($this->owner);
         $own = $this->postJson('/tasks', ['title' => 'Owner task', 'project_id' => $this->project->id])->json('id');
-        $this->actingAs($this->editor)->deleteJson("/tasks/$own")->assertForbidden(); // BR13: Biên tập chỉ xóa việc mình tạo
+        $this->actingAs($this->editor)->deleteJson("/tasks/$own")->assertForbidden(); // BR14: Biên tập chỉ xóa việc mình tạo
 
         $batch = $this->deleteJson("/tasks/$task->id")->assertOk()->json('batch_id');
         $this->assertSoftDeleted($task);
@@ -313,7 +313,7 @@ class TaskTest extends TestCase
         $this->actingAs($this->owner)->patchJson("/tasks/$task->id", ['field_values' => [$this->section($this->editor)->id => 'x']])
             ->assertJsonValidationErrors('field_values.'.$this->section($this->editor)->id);
     }
-    /** BR42: position chung của dự án (Biên tập trở lên), my_position riêng người phụ trách; không ghi nhật ký (BR36). */
+    /** BR22: position chung của dự án (Biên tập trở lên), my_position riêng người phụ trách; không ghi nhật ký (BR39). */
     public function test_custom_order_positions_follow_br42(): void
     {
         $task = $this->projectTask();
@@ -344,7 +344,7 @@ class TaskTest extends TestCase
         $this->assertSame(Task::TODO, $task->fresh()->status);
     }
 
-    /** Chốt 2026-10-31: đưa việc ra khỏi dự án (về Only me, sang dự án khác) như quyền xóa (BR13): người tạo hoặc Chủ dự án. */
+    /** Chốt 2026-10-31: đưa việc ra khỏi dự án (về Only me, sang dự án khác) như quyền xóa (BR14): người tạo hoặc Chủ dự án. */
     public function test_only_the_creator_or_the_owner_can_move_a_task_out_of_the_project(): void
     {
         $byOwner = Task::create(['creator_id' => $this->owner->id, 'project_id' => $this->project->id, 'title' => 'Owner made', 'status' => Task::TODO]);
@@ -361,7 +361,7 @@ class TaskTest extends TestCase
         $this->actingAs($this->owner)->patchJson("/tasks/$byOwner->id", ['project_id' => null])->assertOk();
     }
 
-    /** Chốt 2026-10-31: không giao việc cho thành viên Chỉ xem (khớp BR33 của Import). */
+    /** Chốt 2026-10-31: không giao việc cho thành viên Chỉ xem (khớp BR18 của Import). */
     public function test_viewers_cannot_be_given_tasks_or_subtasks(): void
     {
         $task = $this->projectTask();

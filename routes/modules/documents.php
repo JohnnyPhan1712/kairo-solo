@@ -3,7 +3,7 @@
 use App\Http\Controllers\DocumentController;
 use Illuminate\Support\Facades\Route;
 
-// Module Tài liệu và Page (UC20, UC21; BR16, BR41) — Phụ trách: Ân
+// Module Tài liệu và Page (UC23, UC24; BR20, BR21) — Phụ trách: Ân
 
 Route::middleware('auth')->group(function () {
     Route::get('/documents', [DocumentController::class, 'index']);

@@ -1,4 +1,4 @@
-// Module Thông báo (UC31). Trang Settings → Notifications: công tắc lưu ngay khi đổi, gửi email thử.
+// Module Thông báo (UC34). Trang Settings → Notifications: công tắc lưu ngay khi đổi, gửi email thử.
 import { api } from '../common/utils.js';
 
 // khóa công tắc ở giao diện → cột của users

@@ -71,7 +71,7 @@ else
     DB_U -->> CTRL: Trả về tài khoản
     deactivate DB_U
 
-    CTRL -> CTRL: Đối chiếu mật khẩu băm, kiểm tra tài khoản không bị khóa (BR31)
+    CTRL -> CTRL: Đối chiếu mật khẩu băm, kiểm tra tài khoản không bị khóa (BR43)
     deactivate CTRL
 
     group alt Kết quả xác thực

@@ -11,19 +11,19 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Import CSV vào dự án và Export CSV của view List (UC37, UC38; FR37, FR38, BR33, BR34).
+ * Import CSV vào dự án và Export CSV của view List (UC15, UC21; FR17, FR20, BR18, BR12).
  * Đọc tệp bằng fgetcsv có sẵn của PHP; xem trước không ghi gì, nhập là một lô của AuditService (Undo cả lô).
  */
 class CsvService
 {
-    const MAX_BYTES = 1048576; // BR33: 1 MB, 500 dòng
+    const MAX_BYTES = 1048576; // BR18: 1 MB, 500 dòng
     const MAX_ROWS = 500;
     const MAX_SECTIONS = 100;  // như FieldController
     const TARGETS = ['title', 'assignee', 'due', 'section', 'description', 'points'];
     // Tự ghép theo tên cột, cùng quy tắc với mockup/_import-dialog
     const GUESS = ['title' => '/^(title|task|name|tên|việc)/u', 'assignee' => '/(assignee|owner|email|người)/u', 'due' => '/(due|deadline|hạn)/u',
         'section' => '/(section|stage|status|nhóm)/u', 'description' => '/(desc|note|mô tả)/u', 'points' => '/(point|sp$|điểm)/u'];
-    // Cột của List theo thứ tự COLUMNS trong resources/js/tasks.js; không có Planned (BR34)
+    // Cột của List theo thứ tự COLUMNS trong resources/js/tasks.js; không có Planned (BR12)
     const COLUMNS = ['assignee' => 'Assignee', 'due' => 'Due date', 'projects' => 'Project', 'visibility' => 'Task visibility', 'createdBy' => 'Created by',
         'created' => 'Created on', 'modified' => 'Last modified on', 'completed' => 'Completed on', 'blockedBy' => 'Blocked by',
         'blocking' => 'Blocking', 'files' => 'Attachments'];
@@ -31,9 +31,9 @@ class CsvService
 
     public function __construct(private TaskService $tasks, private AuditService $audit) {}
 
-    // ---------- Import (UC38) ----------
+    // ---------- Import (UC21) ----------
 
-    /** UC38 2–3, 4a: đọc, ghép cột (không gửi map thì tự đoán), kiểm từng dòng; chưa ghi gì. */
+    /** UC21 2–3, 4a: đọc, ghép cột (không gửi map thì tự đoán), kiểm từng dòng; chưa ghi gì. */
     public function preview(Project $project, string $text, ?array $map): array
     {
         $check = $this->check($project, $text, $map);
@@ -42,20 +42,20 @@ class CsvService
         return $check;
     }
 
-    /** UC38 5: kiểm lại toàn bộ, rồi tạo việc cho mọi dòng hợp lệ trong một lô kèm dòng "imported" của dự án. */
+    /** UC21 5: kiểm lại toàn bộ, rồi tạo việc cho mọi dòng hợp lệ trong một lô kèm dòng "imported" của dự án. */
     public function import(Project $project, User $user, string $text, ?array $map, string $name): array
     {
         $check = $this->check($project, $text, $map);
         $values = array_filter($check['values']);
         if (! $values) {
-            $this->fail('file', 'There are no rows to import. Fix the rows marked in the preview.'); // UC38 4b
+            $this->fail('file', 'There are no rows to import. Fix the rows marked in the preview.'); // UC21 4b
         }
         $skipped = count($check['rows']) - count($values);
 
         $batch = $this->audit->batch(function () use ($project, $user, $values, $skipped, $name) {
             $this->audit->record($project, 'imported', null, ['count' => count($values), 'skipped' => $skipped, 'file' => $name]);
 
-            // Section mới (BR33): đọc lại trong giao dịch để không tạo trùng với section vừa được thêm
+            // Section mới (BR18): đọc lại trong giao dịch để không tạo trùng với section vừa được thêm
             $section = $project->fields()->where('system_key', Field::SECTION)->lockForUpdate()->firstOrFail();
             $options = $section->options;
             $byName = array_combine(array_map(fn ($o) => Str::lower($o['name']), $options), array_column($options, 'id'));
@@ -85,7 +85,7 @@ class CsvService
         return ['count' => count($values), 'skipped' => $skipped, 'batch_id' => $batch];
     }
 
-    /** Bảng xem trước: dòng, ghép cột, lỗi từng dòng (UC38 3a), section sẽ tạo, số dòng hợp lệ; values là dòng đã đọc để nhập. */
+    /** Bảng xem trước: dòng, ghép cột, lỗi từng dòng (UC21 3a), section sẽ tạo, số dòng hợp lệ; values là dòng đã đọc để nhập. */
     private function check(Project $project, string $text, ?array $map): array
     {
         [$head, $rows] = $this->read($text);
@@ -119,7 +119,7 @@ class CsvService
                 $title === '' => 'Title is empty',
                 mb_strlen($title) > 255 => 'Title is longer than 255 characters',
                 $member === false => "$email is not a member of this project",
-                $member?->role === ProjectMember::VIEWER => "$email is a viewer and can’t be given tasks", // BR33
+                $member?->role === ProjectMember::VIEWER => "$email is a viewer and can’t be given tasks", // BR18
                 $date === null => "Due date $due is not a date (use YYYY-MM-DD or DD/MM/YYYY)",
                 $pts !== '' && ! preg_match('/^\d+(\.\d+)?$/', $pts) => 'Story points must be a number, 0 or more',
                 strlen($desc) > 65535 => 'Description is too long',
@@ -141,7 +141,7 @@ class CsvService
             'new_sections' => array_values($new), 'ready' => count(array_filter($values)), 'values' => $values];
     }
 
-    /** BR33: tối đa 1 MB và 500 dòng, UTF-8 (có hoặc không BOM), dấu phẩy hoặc chấm phẩy, dòng đầu là tên cột. */
+    /** BR18: tối đa 1 MB và 500 dòng, UTF-8 (có hoặc không BOM), dấu phẩy hoặc chấm phẩy, dòng đầu là tên cột. */
     private function read(string $text): array
     {
         if (strlen($text) > self::MAX_BYTES) {
@@ -181,7 +181,7 @@ class CsvService
         return [$head, array_map(fn ($r) => array_slice(array_pad($r, count($head), ''), 0, count($head)), $all)];
     }
 
-    /** Bỏ khoảng trắng; ô Kairo đã thêm dấu ' khi xuất (chống công thức, BR34) thì bỏ dấu đó để nhập lại đúng chữ. */
+    /** Bỏ khoảng trắng; ô Kairo đã thêm dấu ' khi xuất (chống công thức, BR12) thì bỏ dấu đó để nhập lại đúng chữ. */
     private function cell(?string $c): string
     {
         $c = trim((string) $c);
@@ -217,10 +217,10 @@ class CsvService
         return "$y-$mo-$day".($time ? "T$time" : '');
     }
 
-    // ---------- Export (UC37) ----------
+    // ---------- Export (UC15) ----------
 
     /**
-     * BR34: $ids là việc theo thứ tự đang hiện (Current view, gồm cả bộ lọc tạm và ô tìm), $cols là khóa cột theo thứ tự.
+     * BR12: $ids là việc theo thứ tự đang hiện (Current view, gồm cả bộ lọc tạm và ô tìm), $cols là khóa cột theo thứ tự.
      * All tasks: thêm mọi việc còn lại của nơi đó; việc ngoài nơi đó hoặc người xem không thấy thì bỏ. Trả [tên tệp, nội dung].
      */
     public function export(User $user, ?Project $project, array $ids, array $cols, bool $allRows, bool $allCols, bool $subtasks): array
@@ -268,7 +268,7 @@ class CsvService
         foreach ($list as $t) {
             $rows[] = $line($t, null);
             foreach ($subtasks ? $t->subtasks : [] as $s) {
-                $rows[] = $line($s, $t); // BR34: việc con thành dòng riêng kèm Parent task
+                $rows[] = $line($s, $t); // BR12: việc con thành dòng riêng kèm Parent task
             }
         }
         $place = $project ? $project->name : 'My tasks';
@@ -276,7 +276,7 @@ class CsvService
         return [Str::slug($place).'-'.now()->tz($tz)->toDateString().'.csv', $this->csv($rows)];
     }
 
-    /** Giá trị field ở dạng chữ: tên option, nhiều option nối bằng "; " (BR34). */
+    /** Giá trị field ở dạng chữ: tên option, nhiều option nối bằng "; " (BR12). */
     private function fieldText(Field $field, mixed $v): string
     {
         $names = array_column($field->options ?? [], 'name', 'id');
@@ -288,7 +288,7 @@ class CsvService
         };
     }
 
-    /** BR34: UTF-8 có BOM, dấu phẩy, dòng CRLF; ô bắt đầu bằng = + - @ Tab CR thêm dấu ' (chống CSV injection). */
+    /** BR12: UTF-8 có BOM, dấu phẩy, dòng CRLF; ô bắt đầu bằng = + - @ Tab CR thêm dấu ' (chống CSV injection). */
     public function csv(array $rows): string
     {
         $esc = function ($v) {

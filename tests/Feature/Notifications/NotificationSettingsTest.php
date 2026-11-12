@@ -4,7 +4,7 @@ namespace Tests\Feature\Notifications;
 
 use Illuminate\Support\Facades\Mail;
 
-/** Settings → Notifications: UC31 (BR28, BR29). Thứ Năm 2026-11-05, giờ làm mặc định thứ Hai–thứ Sáu 08:00–17:00. */
+/** Settings → Notifications: UC34 (BR36, BR37). Thứ Năm 2026-11-05, giờ làm mặc định thứ Hai–thứ Sáu 08:00–17:00. */
 class NotificationSettingsTest extends NotificationTestCase
 {
     public function test_guests_cannot_open_or_change_anything(): void
@@ -14,7 +14,7 @@ class NotificationSettingsTest extends NotificationTestCase
         $this->postJson('/settings/notifications/test')->assertUnauthorized();
     }
 
-    public function test_locked_accounts_are_sent_away(): void // BR31
+    public function test_locked_accounts_are_sent_away(): void // BR43
     {
         $this->me->forceFill(['is_locked' => true])->save();
         $this->actingAs($this->me)->get('/settings/notifications')->assertRedirect('/login');
@@ -26,7 +26,7 @@ class NotificationSettingsTest extends NotificationTestCase
         $res = $this->actingAs($this->me)->get('/settings/notifications')->assertOk();
 
         $res->assertSee($this->me->email);
-        // ví dụ hạn thứ Năm 18:00 với giờ làm 08:00–17:00 thứ Hai–thứ Sáu (BR28)
+        // ví dụ hạn thứ Năm 18:00 với giờ làm 08:00–17:00 thứ Hai–thứ Sáu (BR36)
         $res->assertSee('Wed 17:00')->assertSee('Thu 17:00')->assertSee('Fri 08:00')->assertSee('Mon 08:00');
         $this->assertSame(['day' => true, 'hour' => true, 'at' => true, 'overdue' => false], $res->viewData('settings')['due']);
         $this->assertFalse($res->viewData('settings')['daily']); // người dùng trong test tắt email buổi sáng
@@ -64,7 +64,7 @@ class NotificationSettingsTest extends NotificationTestCase
         Mail::assertSentCount(1);
     }
 
-    public function test_test_email_failure_is_reported(): void // UC31 3b
+    public function test_test_email_failure_is_reported(): void // UC34 3b
     {
         $this->mailFailsFor($this->me);
 

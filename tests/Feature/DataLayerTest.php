@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Dữ liệu mặc định (UC01, UC15) và ràng buộc CSDL theo ERD. */
+/** Dữ liệu mặc định (UC01, UC16) và ràng buộc CSDL theo ERD. */
 class DataLayerTest extends TestCase
 {
     use RefreshDatabase;
@@ -47,7 +47,7 @@ class DataLayerTest extends TestCase
         $task = Task::create(['creator_id' => $owner->id, 'title' => 'A', 'status' => Task::TODO]);
 
         $rejects = [
-            'BR12 hai chủ' => fn () => $project->members()->create(['user_id' => User::factory()->create()->id, 'role' => 'owner']),
+            'BR13 hai chủ' => fn () => $project->members()->create(['user_id' => User::factory()->create()->id, 'role' => 'owner']),
             'bình luận không có chủ' => fn () => DB::table('comments')->insert(['author_id' => $owner->id, 'body' => 'x']),
             'BR06 ngày bắt đầu khi chưa có hạn' => fn () => $task->update(['start_date' => '2026-11-01']),
             'BR06 ngày bắt đầu sau hạn' => fn () => $task->update(['start_date' => '2026-11-05', 'due_at' => '2026-11-01 10:00']),

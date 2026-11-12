@@ -7,7 +7,7 @@ use App\Models\ProjectMember;
 use App\Models\User;
 
 /**
- * Module Dự án (UC15–UC17). Phụ trách: Chiến. Bảng 2.3.
+ * Module Dự án (UC16–UC18). Phụ trách: Chiến. Bảng 2.3.
  */
 class ProjectPolicy
 {
@@ -22,13 +22,13 @@ class ProjectPolicy
         return $project->roleOf($user) === ProjectMember::OWNER;
     }
 
-    /** Import CSV: Biên tập trở lên, dự án chưa lưu trữ (BR33, BR14). */
+    /** Import CSV: Biên tập trở lên, dự án chưa lưu trữ (BR18, BR15). */
     public function import(User $user, Project $project): bool
     {
         return $project->isEditableBy($user);
     }
 
-    /** Dự án đã lưu trữ không gắn sao (UC17 3b). */
+    /** Dự án đã lưu trữ không gắn sao (UC18 3b). */
     public function star(User $user, Project $project): bool
     {
         return $this->view($user, $project) && ! $project->archived_at;

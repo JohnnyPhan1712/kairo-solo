@@ -81,7 +81,7 @@
                                     :aria-pressed="r.starred" :aria-label="(r.starred ? 'Unstar ' : 'Star ') + r.name" :title="r.starred ? 'Starred: shown in the sidebar' : 'Star to show in the sidebar'"
                                     :class="r.starred ? 'text-warn' : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100'"><x-icon name="star" :size="16" x-bind:class="r.starred && 'fill-current'" /></button>
                             <span x-show="r.archived" class="btn btn-icon btn-sm invisible" aria-hidden="true"></span>
-                            {{-- UC15 1b, 1c: chỉ Chủ dự án lưu trữ, xóa --}}
+                            {{-- UC16 1b, 1c: chỉ Chủ dự án lưu trữ, xóa --}}
                             <span class="relative inline-block" x-show="r.role === 'owner'" @keydown.escape.stop="menu = null">
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm" aria-label="Project options" aria-haspopup="menu" :aria-expanded="menu === r.id" @click.stop="menu = menu === r.id ? null : r.id"><x-icon name="ellipsis" :size="16" /></button>
                                 <ul x-cloak x-show="menu === r.id" role="menu" class="{{ str_replace('left-0', 'right-0', $pop) }} min-w-44 p-1">
@@ -97,7 +97,7 @@
         <x-empty x-show="rows.length && !shown.length" x-cloak icon="filter" title="No projects match" text="Clear the search and filters to see all your projects."><x-btn size="sm" @click="clear()">Clear filters</x-btn></x-empty>
         <x-empty x-show="!rows.length" :x-cloak="$projects->isNotEmpty()" icon="folder-kanban" title="No projects yet" text="Create a project for your group work, or join one from an invite link."><x-btn size="sm" variant="primary" @click="openNew()">New project</x-btn></x-empty>
 
-        {{-- New project (UC15): tên và Blank hoặc một mẫu tự lưu (2026-11-05, thay mẫu cố định BR35); không giữ liên kết với mẫu. --}}
+        {{-- New project (UC16): tên và Blank hoặc một mẫu tự lưu (2026-11-05, thay mẫu cố định BR19); không giữ liên kết với mẫu. --}}
         <div x-cloak x-show="np" x-transition.opacity.duration.150ms class="fixed inset-0 z-50 bg-black/55" @click.self="np = false" @keydown.escape.stop="np = false">
             <section role="dialog" aria-modal="true" aria-labelledby="np-title" class="panel-slide mx-auto mt-[8vh] w-[600px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">
                 <header class="flex h-14 items-center gap-2 border-b border-line px-5">

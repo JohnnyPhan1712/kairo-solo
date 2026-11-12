@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Module Thông báo (UC31, UC32). Nhắc theo hạn (BR28) và giờ làm việc của người nhận (BR29, NFR06): mọi phép tính giờ
+ * Module Thông báo (UC34, UC35). Nhắc theo hạn (BR36) và giờ làm việc của người nhận (BR37, NFR06): mọi phép tính giờ
  * làm theo múi giờ của người đó, dữ liệu lưu và so sánh với CSDL luôn ở UTC.
  */
 class ReminderService
@@ -43,8 +43,8 @@ class ReminderService
     }
 
     /**
-     * Đưa $at vào giờ làm việc: $earlier thì lùi về cuối khung gần nhất (mốc trước hạn, BR28), không thì chờ tới đầu khung
-     * kế tiếp (BR29). Đã nằm trong khung thì giữ nguyên. Null nếu cả tuần không có giờ làm.
+     * Đưa $at vào giờ làm việc: $earlier thì lùi về cuối khung gần nhất (mốc trước hạn, BR36), không thì chờ tới đầu khung
+     * kế tiếp (BR37). Đã nằm trong khung thì giữ nguyên. Null nếu cả tuần không có giờ làm.
      */
     public function snap(User $user, CarbonInterface $at, bool $earlier): ?CarbonInterface
     {
@@ -65,7 +65,7 @@ class ReminderService
 
     /**
      * Giờ gửi từng mốc của hạn $dueAt: mốc → [giờ gửi, hết hạn gửi sau lúc nào]. Mốc trước hạn không gửi nữa khi đã tới hạn.
-     * Hạn chỉ có ngày (giây 59) coi là đầu giờ làm việc hôm đó và bỏ mốc 1 giờ trước (BR28).
+     * Hạn chỉ có ngày (giây 59) coi là đầu giờ làm việc hôm đó và bỏ mốc 1 giờ trước (BR36).
      */
     public function sendTimes(User $user, CarbonInterface $dueAt): array
     {
@@ -84,7 +84,7 @@ class ReminderService
         return array_filter($times, fn ($t) => $t && $t[0]);
     }
 
-    /** Việc còn mở có hạn của người dùng: todo (BR03, BR28), dự án chưa lưu trữ hay xóa (đã xóa thì Task đã vào Trash). */
+    /** Việc còn mở có hạn của người dùng: todo (BR03, BR36), dự án chưa lưu trữ hay xóa (đã xóa thì Task đã vào Trash). */
     public function open(User $user)
     {
         return Task::where('assignee_id', $user->id)->where('status', Task::TODO)->whereNotNull('due_at')
@@ -110,7 +110,7 @@ class ReminderService
         return $items;
     }
 
-    /** Gửi một email gom mọi nhắc đang chờ của $user; trả số nhắc đã gửi (UC32 bước 2). */
+    /** Gửi một email gom mọi nhắc đang chờ của $user; trả số nhắc đã gửi (UC35 bước 2). */
     public function send(User $user): int
     {
         $now = now()->startOfMinute(); // giờ làm tính theo phút: chạy trễ vài giây không lỡ mốc cuối khung
@@ -119,7 +119,7 @@ class ReminderService
         }
 
         // Ghi log trước, cùng giao dịch với việc gửi: hai lần chạy chồng nhau không gửi trùng (khóa duy nhất), gửi lỗi thì
-        // log hoàn lại và lần chạy sau thử lại (UC32 4a)
+        // log hoàn lại và lần chạy sau thử lại (UC35 4a)
         return DB::transaction(function () use ($user, $now) {
             $sent = array_filter($this->pending($user, $now), fn ($i) => ReminderLog::insertOrIgnore([
                 'task_id' => $i['task']->id, 'user_id' => $user->id, 'stage' => $i['stage'],
@@ -143,7 +143,7 @@ class ReminderService
         });
     }
 
-    /** UC31 bước 2: giờ gửi thật của từng mốc cho một hạn thứ Năm 18:00 tới, theo giờ làm việc của $user. */
+    /** UC34 bước 2: giờ gửi thật của từng mốc cho một hạn thứ Năm 18:00 tới, theo giờ làm việc của $user. */
     public function example(User $user): array
     {
         $due = now()->tz($user->timezone)->next(CarbonInterface::THURSDAY)->setTime(18, 0);

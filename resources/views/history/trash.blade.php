@@ -1,4 +1,4 @@
-{{-- Trash (UC43, BR38, FR44). Chép từ mockup/trash; dữ liệu AuditService::trash, logic trashPage ở modules/history.js.
+{{-- Trash (UC40, BR41, FR42). Chép từ mockup/trash; dữ liệu AuditService::trash, logic trashPage ở modules/history.js.
      Mục người dùng đã xóa ở My tasks và mọi dự án; mục người khác xóa thì Chủ dự án khôi phục từ Activity. Việc mở panel
      chỉ đọc: History chỉ xem (t.deleted nên không có Restore this value). --}}
 @php
@@ -56,7 +56,7 @@
                             <x-btn size="sm" icon="rotate-ccw" x-bind:disabled="!i.can_restore" @click="restore(i)" x-bind:aria-label="'Restore ' + i.name">Restore</x-btn>
                         </td>
                     </tr>
-                    {{-- UC43 3a: lý do không khôi phục được (hết quyền Biên tập, dự án lưu trữ) --}}
+                    {{-- UC40 3a: lý do không khôi phục được (hết quyền Biên tập, dự án lưu trữ) --}}
                     <tr x-show="!i.can_restore && i.reason">
                         <td colspan="5" class="!pt-0 text-[12px] text-fg-3" x-text="i.reason"></td>
                     </tr>

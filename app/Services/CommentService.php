@@ -9,8 +9,8 @@ use App\Models\Task;
 use App\Models\User;
 
 /**
- * Module Dự án, bình luận, Messages (UC15–UC19). Phụ trách: Chiến. Bình luận của việc (UC18) và trả lời message (UC19)
- * cùng một bảng; luật ở BR15.
+ * Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến. Bình luận của việc (UC19) và trả lời message (UC20)
+ * cùng một bảng; luật ở BR16.
  */
 class CommentService
 {
@@ -25,13 +25,13 @@ class CommentService
             'mentions' => $this->members($on, $mentions),
         ]);
         if ($on instanceof Message) {
-            $on->update(['last_activity_at' => now()]); // UC19 1a: trả lời đưa message lên đầu
+            $on->update(['last_activity_at' => now()]); // UC20 1a: trả lời đưa message lên đầu
         }
 
         return $comment;
     }
 
-    /** UC19: message mới của dự án, báo mọi thành viên (BR15). */
+    /** UC20: message mới của dự án, báo mọi thành viên (BR16). */
     public function send(Project $project, User $author, string $title, string $body, array $mentions): Message
     {
         return $project->messages()->create([
@@ -43,7 +43,7 @@ class CommentService
         ]);
     }
 
-    /** UC19 1b: xóa mềm message kèm trả lời trong một lô (cascade của Message), Undo được (BR37, BR38). */
+    /** UC20 1b: xóa mềm message kèm trả lời trong một lô (cascade của Message), Undo được (BR40, BR41). */
     public function delete(Comment|Message $item): string
     {
         return $this->audit->batch(fn () => $item->delete());
@@ -72,7 +72,7 @@ class CommentService
         ];
     }
 
-    /** UC18 3a: đổi nội dung thì ghi edited_at (Auditable ghi dòng updated cho body). */
+    /** UC19 3a: đổi nội dung thì ghi edited_at (Auditable ghi dòng updated cho body). */
     public function edit(Comment $comment, string $body, array $mentions): Comment
     {
         if ($body !== $comment->body) {
@@ -96,7 +96,7 @@ class CommentService
         ];
     }
 
-    /** BR15: chỉ nhắc thành viên hiện tại của dự án; ai không còn là thành viên thì bỏ. */
+    /** BR16: chỉ nhắc thành viên hiện tại của dự án; ai không còn là thành viên thì bỏ. */
     private function members(Task|Message|Project $on, array $ids): ?array
     {
         $ids = ($on instanceof Project ? $on : $on->project)->members()->whereIn('user_id', $ids)->pluck('user_id')->sort()->values()->all();

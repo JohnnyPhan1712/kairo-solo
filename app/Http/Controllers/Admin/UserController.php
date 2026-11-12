@@ -8,7 +8,7 @@ use App\Services\AdminUserService;
 use Illuminate\Http\Request;
 
 /**
- * Module Quản trị (UC34). Phụ trách: Phát. Danh sách tài khoản, khóa, mở khóa; quyền do middleware `admin`.
+ * Module Quản trị (UC42). Phụ trách: Phát. Danh sách tài khoản, khóa, mở khóa; quyền do middleware `admin`.
  */
 class UserController extends Controller
 {

@@ -11,7 +11,7 @@ use App\Services\MyTasksService;
 use Illuminate\Http\Request;
 
 /**
- * Lịch sử và khôi phục (UC40–UC43). JSON cho toast Undo, tab History, panel Activity, Trash.
+ * Lịch sử và khôi phục (UC37–UC40). JSON cho toast Undo, tab History, panel Activity, Trash.
  */
 class AuditController extends Controller
 {
@@ -49,7 +49,7 @@ class AuditController extends Controller
         return response()->json($this->audit->activity($project, $request->user(), $data['user'] ?? null));
     }
 
-    /** UC43: trang Trash (lọc, tìm ở trình duyệt); JSON để trang lấy lại sau khi khôi phục. */
+    /** UC40: trang Trash (lọc, tìm ở trình duyệt); JSON để trang lấy lại sau khi khôi phục. */
     public function trash(Request $request, MyTasksService $state)
     {
         $data = $request->validate(['place' => ['nullable', 'string', 'max:20']]);

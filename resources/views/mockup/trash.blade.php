@@ -1,6 +1,6 @@
 @php
     use App\Support\MockData;
-    // Trash (UC43, BR38, FR44): one per person, a sidebar item, GET /trash. It holds what this person deleted, in My
+    // Trash (UC40, BR41, FR42): one per person, a sidebar item, GET /trash. It holds what this person deleted, in My
     // tasks or in any project (decision 2026-10-28): a task Lan deleted is in Lan's Trash even when Minh made it, and the
     // project owner gets it back from Activity. Each item comes back with what was deleted along with it (with).
     // A task opens read-only in the side panel.
@@ -10,7 +10,7 @@
          'task' => ['assignee' => 'Huy Le', 'due' => '2026-11-04T17:00', 'description' => $desc, 'subtasks' => ['Add a GitHub Actions workflow', 'Cache composer and npm'],
              'comments' => [['by' => 'Huy Le', 'at' => '2026-10-14T10:12', 'body' => 'I can take this after the ERD is merged.'], ['by' => 'Lan Pham', 'at' => '2026-10-15T09:30', 'body' => 'Do we still need it? The teacher runs the code on his machine.'], ['by' => 'Minh Tran', 'at' => '2026-10-15T21:04', 'body' => 'Keep it small, tests only.']],
              'history' => [['by' => 'Lan Pham', 'at' => '2026-10-19T08:40', 'action' => 'deleted'], ['by' => 'Minh Tran', 'at' => '2026-10-15T19:30', 'action' => 'updated', 'key' => 'due', 'old' => '2026-10-30T17:00', 'new' => '2026-11-04T17:00'], ['by' => 'Huy Le', 'at' => '2026-10-12T14:00', 'action' => 'created']]]],
-        // its parent was deleted later, so it cannot come back on its own (UC43 4a)
+        // its parent was deleted later, so it cannot come back on its own (UC40 4a)
         ['id' => 'tr2', 'type' => 'subtask', 'name' => 'Write the deploy script', 'by' => 'Huy Le', 'at' => '2026-10-17T16:05', 'left' => 28, 'where' => 'Set up CI for the repo', 'needs' => 'tr1'],
         ['id' => 'tr3', 'type' => 'task', 'name' => 'Draft user flows v1', 'by' => 'Minh Tran', 'at' => '2026-10-18T22:15', 'left' => 29, 'where' => 'Backlog', 'with' => '',
          'task' => ['assignee' => 'Minh Tran', 'due' => '', 'description' => 'Replaced by the flows in chapter 2.', 'subtasks' => [], 'comments' => [],
@@ -34,8 +34,8 @@
     // Everything here was deleted by the signed-in user; place is the project code, '' for My tasks.
     $items = collect($wdg)->map(fn ($i) => ['place' => 'WDG'] + $i)
         ->merge($mine)->map(fn ($i) => array_merge(['place' => '', 'noEdit' => false], $i, ['by' => $me]))
-        // UC43 3a: deleted while an editor; now a viewer there, so it cannot come back from here
-        // BR38: an Inbox item that was not a task, deleted without asking (Undo was in the toast)
+        // UC40 3a: deleted while an editor; now a viewer there, so it cannot come back from here
+        // BR41: an Inbox item that was not a task, deleted without asking (Undo was in the toast)
         ->push(['id' => 'tr22', 'type' => 'inbox', 'name' => 'Fwd: Room change for the Thursday lab', 'place' => 'inbox', 'by' => $me, 'at' => '2026-10-16T08:12', 'left' => 27, 'where' => 'Inbox', 'with' => '', 'noEdit' => false])
         ->push(['id' => 'tr21', 'type' => 'page', 'name' => 'Lab 3 notes', 'place' => 'NET', 'by' => $me, 'at' => '2026-10-02T16:20', 'left' => 13, 'where' => 'Documents', 'with' => '', 'noEdit' => true])
         ->sortByDesc('at')->values()->all();
@@ -54,7 +54,7 @@
             const q = this.q.trim().toLowerCase();
             return this.$store.mockup.load === 'empty' ? [] : this.items.filter((i) => (!q || i.name.toLowerCase().includes(q)) && (this.place === 'all' || i.place === this.place));
         },
-        // UC43 3a: no longer an editor in that project, so Restore is off and says why
+        // UC40 3a: no longer an editor in that project, so Restore is off and says why
         can(i) { return !i.noEdit },
         placeName(i) { return i.type === 'project' ? 'Projects' : i.place === 'inbox' ? 'Inbox' : i.place ? this.names[i.place] : 'My tasks' },
         parent(i) { return i.needs && this.items.find((x) => x.id === i.needs) },
@@ -128,7 +128,7 @@
                                 <x-btn size="sm" icon="rotate-ccw" x-bind:disabled="!can(i)" @click="restore(i)" x-bind:aria-label="'Restore ' + i.name" x-bind:title="can(i) ? null : 'You are a viewer in ' + placeName(i) + ' now. Ask its owner to restore it from Activity.'">Restore</x-btn>
                             </td>
                         </tr>
-                        {{-- UC43 4a: it belonged to something that is still in Trash --}}
+                        {{-- UC40 4a: it belonged to something that is still in Trash --}}
                         <tr x-show="refused === i.id" x-cloak>
                             <td colspan="5" class="!pt-0">
                                 <div role="alert" x-transition:enter="transition duration-150" x-transition:enter-start="opacity-0 -translate-y-1" class="flex items-start gap-2 rounded-md border border-line-strong bg-raised p-3 text-[13px]">

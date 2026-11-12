@@ -13,7 +13,7 @@
 </div>
     <x-slot:panel><x-detail-panel /></x-slot:panel>
 
-    {{-- Mockup only, not part of the design: make Undo fail as if the project was archived meanwhile (UC40 3a). --}}
+    {{-- Mockup only, not part of the design: make Undo fail as if the project was archived meanwhile (UC37 3a). --}}
     <script>
         document.addEventListener('alpine:init', () => Alpine.store('mockup', { undo: 'ok' }));
     </script>

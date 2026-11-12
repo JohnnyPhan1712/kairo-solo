@@ -1,4 +1,4 @@
-{{-- Contribution evidence (UC44 step 5, BR39): a printable page, opened from Export evidence on the project's Dashboard.
+{{-- Contribution evidence (UC41 step 5, BR42): a printable page, opened from Export evidence on the project's Dashboard.
      Paper colours on purpose, whatever the app's theme; the browser's print dialog saves it as PDF. The real app renders it
      on the server (GET /projects/{project}/contribution/export?format=pdf); the mockup reads the table the Dashboard handed
      over. --}}

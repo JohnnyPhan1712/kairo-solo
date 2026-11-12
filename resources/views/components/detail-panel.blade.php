@@ -31,7 +31,7 @@
                         <li x-show="!t.inbox && !t.pending && !t.parent"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); Promise.resolve($store.tasks.duplicate(t)).then((c) => c && (panel = c.id))">
                             <x-icon name="copy" :size="15" class="text-fg-3" /><span>Duplicate task</span></button></li>
                         <li class="my-1 border-t border-line"></li>
-                        {{-- Goes to Trash; the toast has Undo (UC40), so no confirm step --}}
+                        {{-- Goes to Trash; the toast has Undo (UC37), so no confirm step --}}
                         <li><button type="button" role="menuitem" class="{{ $row }} text-danger" @click="close(); $dispatch('app-toast', { text: '“' + t.title + '” deleted', undo: $store.tasks.remove(t), done: '“' + t.title + '” restored' }); panel = null; full = false">
                             <x-icon name="trash-2" :size="15" />Delete task</button></li>
                     </ul>
@@ -326,7 +326,7 @@
                 </div>
             </div>
 
-                {{-- Comments and History (UC41) as two tabs. Comments are for project tasks only, since a personal task has
+                {{-- Comments and History (UC38) as two tabs. Comments are for project tasks only, since a personal task has
                      nobody else to talk to: there History is the only tab. --}}
                 <div class="border-line px-5 pb-6" :class="full ? 'min-h-0 overflow-y-auto overflow-x-hidden border-l pt-2' : 'border-t'">
                     <div role="tablist" aria-label="Comments and history" class="mb-4 flex gap-1 border-b border-line" @keydown.right.prevent="flip()" @keydown.left.prevent="flip()">

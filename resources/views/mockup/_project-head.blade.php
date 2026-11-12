@@ -7,7 +7,7 @@
         </div>
         <div class="flex items-center gap-2">
             <div class="flex -space-x-1.5">@foreach (collect(\App\Support\MockData::members())->pluck('name') as $m)<x-avatar :name="$m" :size="26" class="ring-2 ring-bg" />@endforeach</div>
-            {{-- Activity (UC42): a panel on the right, like Options; not a tab --}}
+            {{-- Activity (UC39): a panel on the right, like Options; not a tab --}}
             <button type="button" class="btn btn-quiet btn-icon" @click="act ? (act = false) : showActivity('')" :aria-expanded="act" aria-controls="project-activity" aria-label="Activity" title="Activity: every change in the project"><x-icon name="history" :size="16" /></button>
             <button type="button" class="btn btn-primary" @click="share = true"><x-icon name="user-plus" :size="16" />Share</button>
         </div>

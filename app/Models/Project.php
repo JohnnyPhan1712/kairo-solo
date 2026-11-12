@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** Chủ dự án chỉ lưu ở project_members.role = owner (BR12). */
+/** Chủ dự án chỉ lưu ở project_members.role = owner (BR13). */
 #[Unguarded]
 class Project extends Model
 {
@@ -16,7 +16,7 @@ class Project extends Model
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
         'fields' => ['name', 'archived_at'],
-        'cascade' => ['tasks', 'messages', 'pages', 'attachments'], // BR13, BR38
+        'cascade' => ['tasks', 'messages', 'pages', 'attachments'], // BR14, BR41
     ];
 
     protected function casts(): array
@@ -34,7 +34,7 @@ class Project extends Model
         return $user ? $this->members()->where('user_id', $user->id)->value('role') : null;
     }
 
-    /** Biên tập trở lên, dự án chưa lưu trữ, chưa xóa (Bảng 2.3, BR14). */
+    /** Biên tập trở lên, dự án chưa lưu trữ, chưa xóa (Bảng 2.3, BR15). */
     public function isEditableBy(?User $user): bool
     {
         return ! $this->archived_at && ! $this->trashed()

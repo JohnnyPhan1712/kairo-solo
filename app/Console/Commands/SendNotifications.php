@@ -8,7 +8,7 @@ use App\Services\ReminderService;
 use Illuminate\Console\Command;
 
 /**
- * Module Thông báo (UC32). Bộ lập lịch chạy mỗi phút (routes/console.php). Tài khoản bị khóa không nhận gì (BR31); mỗi
+ * Module Thông báo (UC35). Bộ lập lịch chạy mỗi phút (routes/console.php). Tài khoản bị khóa không nhận gì (BR43); mỗi
  * email gửi lỗi chỉ ghi lỗi rồi bỏ qua, các email khác vẫn đi và lần chạy sau thử lại.
  */
 class SendNotifications extends Command

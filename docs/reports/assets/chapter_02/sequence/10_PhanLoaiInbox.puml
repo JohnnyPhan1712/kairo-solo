@@ -265,7 +265,7 @@ else
     deactivate CTRL
     activate SVC
 
-    SVC -> DB_T: Ghi deleted_at, mục vào Trash của người xóa (BR38)
+    SVC -> DB_T: Ghi deleted_at, mục vào Trash của người xóa (BR41)
     activate DB_T
     DB_T -->> SVC: Trả về kết quả
     deactivate DB_T
@@ -274,7 +274,7 @@ else
     deactivate SVC
 
     activate UI
-    UI -> UI: Bỏ mục khỏi Inbox, giảm số đếm, hiện thông báo kèm Undo (UC40)
+    UI -> UI: Bỏ mục khỏi Inbox, giảm số đếm, hiện thông báo kèm Undo (UC37)
     deactivate UI
 end
 

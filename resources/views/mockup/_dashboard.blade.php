@@ -29,7 +29,7 @@
                 {{-- PROJECT: Members, then completion over time and the milestones --}}
                 <template x-if="mode === 'project'">
                     <div class="flex flex-col gap-4">
-                        {{-- Contribution (UC44, BR39): what each member was given and has done, their share, and what the activity
+                        {{-- Contribution (UC41, BR42): what each member was given and has done, their share, and what the activity
                              log counts for them, over the whole project; no score, no ranking. The bar is as long as the story
                              points they were given (against the most), the filled part what they have done. A name opens their
                              tasks and their Activity. Export evidence is a printable page (PDF); Export CSV the table. --}}

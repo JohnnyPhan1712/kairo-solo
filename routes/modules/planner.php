@@ -1,6 +1,6 @@
 <?php
 
-// Module Lập kế hoạch (UC22–UC24). Phụ trách: Khang.
+// Module Lập kế hoạch (UC25–UC27). Phụ trách: Khang.
 // Đường dẫn của module (bảng 2.5, chương 2):
 //   GET          /schedule?view=planner|day|week&date=
 //   GET          /time-blocks?from=&to=

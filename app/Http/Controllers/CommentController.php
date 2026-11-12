@@ -9,8 +9,8 @@ use App\Services\CommentService;
 use Illuminate\Http\Request;
 
 /**
- * Module Dự án, bình luận, Messages (UC15–UC19). Phụ trách: Chiến. Bình luận của việc dự án (UC18) và trả lời message
- * (UC19), BR15.
+ * Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến. Bình luận của việc dự án (UC19) và trả lời message
+ * (UC20), BR16.
  */
 class CommentController extends Controller
 {
@@ -31,7 +31,7 @@ class CommentController extends Controller
         return response()->json($this->comments->present($this->comments->add($task, $request->user(), $data['body'], $data['mentions'] ?? [])), 201);
     }
 
-    /** UC19 1a: trả lời message là một bình luận của message (một cấp, BR15). */
+    /** UC20 1a: trả lời message là một bình luận của message (một cấp, BR16). */
     public function reply(Request $request, Message $message)
     {
         $this->authorize('reply', $message);
@@ -55,7 +55,7 @@ class CommentController extends Controller
         return response()->json(['batch_id' => $this->comments->delete($comment)]);
     }
 
-    /** UC18 3c: nội dung rỗng (chỉ khoảng trắng cũng là rỗng sau TrimStrings) không gửi. */
+    /** UC19 3c: nội dung rỗng (chỉ khoảng trắng cũng là rỗng sau TrimStrings) không gửi. */
     private function validated(Request $request): array
     {
         return $request->validate([

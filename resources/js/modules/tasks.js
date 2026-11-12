@@ -77,7 +77,7 @@ export default function register(Alpine) {
                 this.$dispatch('app-toast', `“${r.title}” is a task in ${project ? project.name : 'My tasks'}`);
             });
         },
-        // Xóa ngay, không hỏi; Undo trong thông báo (UC09 1a, UC40)
+        // Xóa ngay, không hỏi; Undo trong thông báo (UC09 1a, UC37)
         remove(r) {
             this.run(api('DELETE', `/tasks/${r.id}`), (res) => {
                 this.leave(r.id);

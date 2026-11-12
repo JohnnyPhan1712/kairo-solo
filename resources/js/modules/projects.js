@@ -1,9 +1,9 @@
-// Module Dự án, bình luận, Messages (UC15–UC19). Phụ trách: Chiến.
+// Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến.
 // Chép từ mockup: mockup/projects (danh sách, New project), store "stars" của app.js (thay bằng starred của máy chủ).
 import { api } from '../common/utils.js';
 
 export default function register(Alpine) {
-    // Danh sách dự án (UC15, UC17). rows: ProjectService::listFor
+    // Danh sách dự án (UC16, UC18). rows: ProjectService::listFor
     Alpine.data('projectList', (rows, templates = []) => ({
         rows,
         templates, // mẫu dự án tự lưu (2026-11-05): TemplateController::presentProject
@@ -57,7 +57,7 @@ export default function register(Alpine) {
                 this.$dispatch('app-toast', archived ? `${r.name} archived. It is read-only now` : `${r.name} is active again`);
             });
         },
-        // Xóa ngay kèm Undo (UC15 1c): dự án cùng việc, message vào Trash của tôi
+        // Xóa ngay kèm Undo (UC16 1c): dự án cùng việc, message vào Trash của tôi
         remove(r) {
             this.menu = null;
             this.run(api('DELETE', `/projects/${r.id}`), (res) => {
@@ -76,7 +76,7 @@ export default function register(Alpine) {
             });
         },
 
-        // New project (UC15): tên và Blank hoặc một mẫu tự lưu; tạo xong mở trang dự án
+        // New project (UC16): tên và Blank hoặc một mẫu tự lưu; tạo xong mở trang dự án
         openNew() {
             Object.assign(this, { np: true, npName: '', npTpl: 'blank', npErr: '', npFail: false, tplAsk: null });
             this.$nextTick(() => this.$refs.npName.focus());
@@ -108,7 +108,7 @@ export default function register(Alpine) {
         },
     }));
 
-    // Hộp Share (UC16, BR12, BR32): mở thì tải thành viên, lời mời chờ, invite link; người không phải Chủ dự án chỉ xem
+    // Hộp Share (UC17, BR13, BR17): mở thì tải thành viên, lời mời chờ, invite link; người không phải Chủ dự án chỉ xem
     // danh sách thành viên. Mỗi email kiểm tra riêng, email sai không chặn email khác.
     Alpine.data('shareDialog', (id) => ({
         loaded: false,
@@ -190,7 +190,7 @@ export default function register(Alpine) {
         label(role) { return role === 'editor' ? 'Editor' : 'Viewer' },
     }));
 
-    // Đầu trang dự án: Chủ dự án đổi tên tại chỗ (UC15 1a)
+    // Đầu trang dự án: Chủ dự án đổi tên tại chỗ (UC16 1a)
     Alpine.data('projectHead', (id, name) => ({
         name,
         tpl: null, // Save as template: tên đang gõ, null khi hộp đóng

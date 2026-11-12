@@ -4,7 +4,7 @@
 // Đường dẫn của module (bảng 2.16, chương 2):
 //   GET, PATCH   /profile                (hồ sơ, mật khẩu, múi giờ, giờ làm việc)
 //   Đăng ký, đăng nhập, đăng xuất: routes/auth.php (Breeze)
-//   Không có xóa tài khoản: tài khoản chỉ bị khóa (BR31)
+//   Không có xóa tài khoản: tài khoản chỉ bị khóa (BR43)
 
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;

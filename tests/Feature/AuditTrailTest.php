@@ -14,7 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use LogicException;
 use Tests\TestCase;
 
-/** Lịch sử và khôi phục (UC40–UC43, BR36–BR38). */
+/** Lịch sử và khôi phục (UC37–UC40, BR39–BR41). */
 class AuditTrailTest extends TestCase
 {
     use RefreshDatabase;
@@ -104,7 +104,7 @@ class AuditTrailTest extends TestCase
         $this->patchJson("/tasks/$toOther->id", ['project_id' => $other->id])->assertOk();
         $this->patchJson("/tasks/$toMe->id", ['project_id' => null])->assertOk();
 
-        // BR36: dự án mất việc thấy ai chuyển đi đâu
+        // BR39: dự án mất việc thấy ai chuyển đi đâu
         $rows = collect($this->actingAs($this->owner)->getJson("/projects/{$this->project->id}/activity")->assertOk()->json('data'))
             ->where('action', 'updated')->pluck('object_id')->all();
         $this->assertEqualsCanonicalizing([$toOther->id, $toMe->id], $rows);
@@ -185,7 +185,7 @@ class AuditTrailTest extends TestCase
 
         $this->actingAs($this->viewer)->postJson("/audit-logs/$first->id/restore", ['key' => 'title', 'confirm' => true])->assertForbidden();
 
-        // Người phụ trách cũ đã rời dự án (BR37)
+        // Người phụ trách cũ đã rời dự án (BR40)
         $this->actingAs($this->owner);
         $task->update(['assignee_id' => $this->owner->id]);
         $this->audit->batch(fn () => $this->project->members()->where('user_id', $this->editor->id)->first()->delete());
@@ -222,7 +222,7 @@ class AuditTrailTest extends TestCase
         $this->deleteJson("/comments/$id");
         $gone = $this->task(['title' => 'Old survey']);
         $this->audit->batch(fn () => $gone->delete());
-        $gone->forceDelete(); // đã dọn khỏi Trash: tên lấy từ old_values (BR36)
+        $gone->forceDelete(); // đã dọn khỏi Trash: tên lấy từ old_values (BR39)
         $this->project->members()->where('user_id', $this->viewer->id)->first()->update(['role' => ProjectMember::EDITOR]);
 
         $rows = collect($this->getJson("/projects/{$this->project->id}/activity")->assertOk()->json('data'))
@@ -231,7 +231,7 @@ class AuditTrailTest extends TestCase
         $this->assertContains(['comment', 'deleted', 'task', $task->id, 'Report'], $rows);
         $this->assertContains(['task', 'deleted', 'task', null, 'Old survey'], $rows);
         $this->assertContains(['project_member', 'updated', 'project_member', $this->project->members()->where('user_id', $this->viewer->id)->value('id'), $this->viewer->name], $rows);
-        // Lọc theo người (UC42 bước 3)
+        // Lọc theo người (UC39 bước 3)
         $this->getJson("/projects/{$this->project->id}/activity?user={$this->owner->id}")->assertJsonCount(0, 'data');
     }
 

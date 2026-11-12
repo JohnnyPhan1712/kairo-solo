@@ -18,7 +18,7 @@ class Field extends Model
     const SECTION = 'section';
     const POINTS = 'points';
 
-    // Thêm, đổi tên, xóa section/option là sửa options (BR36); xóa hẳn, Undo tạo lại từ old_values (BR37)
+    // Thêm, đổi tên, xóa section/option là sửa options (BR39); xóa hẳn, Undo tạo lại từ old_values (BR40)
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
         'fields' => ['name', 'options'],
@@ -51,7 +51,7 @@ class Field extends Model
         ];
     }
 
-    /** Field Story points hệ thống của dự án (BR30). */
+    /** Field Story points hệ thống của dự án (BR38). */
     public static function storyPoints(): array
     {
         return ['name' => 'Story points', 'type' => 'number', 'system_key' => self::POINTS, 'position' => 1];

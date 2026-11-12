@@ -13,7 +13,7 @@ class TimeBlock extends Model
 {
     use Auditable;
 
-    // BR36: chỉ ghi xóa (dời, đổi độ dài không ghi); Undo tạo lại
+    // BR39: chỉ ghi xóa (dời, đổi độ dài không ghi); Undo tạo lại
     protected array $audit = ['events' => ['deleted']];
 
     public function auditProjectId(): ?int

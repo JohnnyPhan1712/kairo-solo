@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** Settings → Inbox address: UC29 (FR30, NFR05). */
+/** Settings → Inbox address: UC32 (FR34, NFR05). */
 class InboxAddressTest extends TestCase
 {
     use RefreshDatabase;

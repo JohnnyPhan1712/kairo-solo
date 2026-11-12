@@ -22,14 +22,14 @@ use Illuminate\Support\Str;
 use LogicException;
 
 /**
- * Lịch sử và khôi phục (UC40–UC43, FR40–FR44, BR36–BR38): ghi nhật ký, Undo theo lô,
+ * Lịch sử và khôi phục (UC37–UC40, FR38–FR42, BR39–BR41): ghi nhật ký, Undo theo lô,
  * Restore this value, History, Activity, Trash. Singleton (AppServiceProvider) vì giữ lô đang mở.
  */
 class AuditService
 {
-    const MERGE_MINUTES = 5;    // BR36
-    const UNDO_SECONDS = 60;    // toast 6 giây (FR41) + trễ mạng; quá hạn thì chỉ còn Trash (BR38)
-    const TRASH_DAYS = 30;      // BR38
+    const MERGE_MINUTES = 5;    // BR39
+    const UNDO_SECONDS = 60;    // toast 6 giây (FR39) + trễ mạng; quá hạn thì chỉ còn Trash (BR41)
+    const TRASH_DAYS = 30;      // BR41
     const TRASHABLE = ['task', 'project', 'page', 'comment', 'message', 'attachment', 'calendar_source'];
 
     /** Đang tạo lại mục xóa hẳn khi Undo: sự kiện created ghi thành restored. */
@@ -40,7 +40,7 @@ class AuditService
 
     private ?string $batch = null;
 
-    // ---------- Ghi (FR40) ----------
+    // ---------- Ghi (FR38) ----------
 
     /** Chạy một thao tác trong một giao dịch, mọi dòng nhật ký chung batch_id; trả batch_id cho nút Undo. */
     public function batch(callable $fn): string
@@ -64,7 +64,7 @@ class AuditService
     public function requireBatch(Model $model): void
     {
         if (! $this->batch) {
-            throw new LogicException('Xóa '.class_basename($model).' phải chạy trong AuditService::batch() để Undo được (BR37).');
+            throw new LogicException('Xóa '.class_basename($model).' phải chạy trong AuditService::batch() để Undo được (BR40).');
         }
     }
 
@@ -103,10 +103,10 @@ class AuditService
         }
 
         if ($model instanceof User && array_key_exists('is_locked', $new)) {
-            $action = $new['is_locked'] ? 'locked' : 'unlocked'; // UC34, lọc được ở Admin → Audit log (UC35)
+            $action = $new['is_locked'] ? 'locked' : 'unlocked'; // UC42, lọc được ở Admin → Audit log (UC43)
         }
 
-        // BR36: sửa liên tiếp cùng người, cùng trường trong 5 phút gộp một dòng (giữ cũ đầu tiên, mới cuối cùng)
+        // BR39: sửa liên tiếp cùng người, cùng trường trong 5 phút gộp một dòng (giữ cũ đầu tiên, mới cuối cùng)
         if ($action === 'updated' && ! $this->batch && $target = $this->mergeTarget($model, array_keys($new))) {
             DB::table('audit_logs')->where('id', $target->id)->update([
                 'old_values' => json_encode(($target->old_values ?? []) + $old),
@@ -116,7 +116,7 @@ class AuditService
             return;
         }
 
-        // BR36: việc chuyển khỏi dự án thì dòng thuộc dự án cũ, để Activity của dự án mất việc thấy ai chuyển đi đâu
+        // BR39: việc chuyển khỏi dự án thì dòng thuộc dự án cũ, để Activity của dự án mất việc thấy ai chuyển đi đâu
         $this->record($model, $action, $old, $new, $model instanceof Task ? ($old['project_id'] ?? null) : null);
     }
 
@@ -150,7 +150,7 @@ class AuditService
             }
         }
 
-        // BR41: mỗi lần lưu page ghi cả nội dung phiên bản đó để xem lại và khôi phục nguyên bản
+        // BR21: mỗi lần lưu page ghi cả nội dung phiên bản đó để xem lại và khôi phục nguyên bản
         if ($model instanceof Page && ($old || $new)) {
             $new = ['title' => $model->title, 'content' => $model->content];
         }
@@ -174,7 +174,7 @@ class AuditService
             && $lastKeys === $keys ? $last : null;
     }
 
-    // ---------- Undo (UC40) ----------
+    // ---------- Undo (UC37) ----------
 
     public function undo(string $batch, User $user): string
     {
@@ -193,7 +193,7 @@ class AuditService
     }
 
     /**
-     * BR33, BR37: lô Import (nhận diện bằng dòng "imported" của dự án, UC38) do người nhập hoặc Chủ dự án gỡ, bất cứ lúc
+     * BR18, BR40: lô Import (nhận diện bằng dòng "imported" của dự án, UC21) do người nhập hoặc Chủ dự án gỡ, bất cứ lúc
      * nào, khi còn quyền Biên tập. Xóa mềm mọi việc của lô còn ở dự án (kể cả đã sửa sau đó; việc con, bình luận đi kèm),
      * việc đã vào Trash để nguyên; gỡ section lô đã tạo trừ khi còn việc ngoài lô nằm trong đó; section thêm sau không đụng.
      */
@@ -266,7 +266,7 @@ class AuditService
             if ($class::isSoftDeletable()) {
                 return; // đã bị dọn khỏi Trash, không lấy lại được
             }
-            // section, field, khối giờ... xóa hẳn: tạo lại đúng dòng cũ (BR37)
+            // section, field, khối giờ... xóa hẳn: tạo lại đúng dòng cũ (BR40)
             $this->recreating = true;
             try {
                 (new $class)->setRawAttributes($log->old_values)->save();
@@ -307,11 +307,11 @@ class AuditService
         $model->save();
     }
 
-    // ---------- Restore this value / version (UC41) ----------
+    // ---------- Restore this value / version (UC38) ----------
 
     public function restoreValue(AuditLog $log, ?string $key, User $user, bool $confirmed): void
     {
-        $model = $log->auditable; // mục trong Trash: History chỉ xem (BR38)
+        $model = $log->auditable; // mục trong Trash: History chỉ xem (BR41)
         abort_unless($model instanceof Task || $model instanceof Page, 404);
         abort_unless(in_array($log->action, $this->restorableActions($model)), 404);
 
@@ -332,7 +332,7 @@ class AuditService
         }
 
         // Trong lô để không gộp vào dòng cũ: luôn là dòng mới. Việc đi qua TaskService như sửa thường,
-        // nên giá trị không còn hợp lệ bị từ chối kèm lý do (422, BR37)
+        // nên giá trị không còn hợp lệ bị từ chối kèm lý do (422, BR40)
         $this->batch(fn () => $model instanceof Task
             ? app(TaskService::class)->restoreValue($model, $user, $key, $values[$key])
             : $this->apply($model, $values));
@@ -344,7 +344,7 @@ class AuditService
         return $model instanceof Page ? ['created', 'updated'] : ['updated', 'completed', 'reopened'];
     }
 
-    // ---------- Xem (UC41, UC42) ----------
+    // ---------- Xem (UC38, UC39) ----------
 
     public function history(Model $model, User $user): array
     {
@@ -364,7 +364,7 @@ class AuditService
             ->when($byUser, fn ($q) => $q->where('user_id', $byUser))
             ->with('user:id,name')->latest('id')->simplePaginate(50);
 
-        // Dòng xóa: In Trash (Chủ dự án Restore được) hoặc Permanently deleted (BR36)
+        // Dòng xóa: In Trash (Chủ dự án Restore được) hoặc Permanently deleted (BR39)
         $alive = $this->findMany($page->getCollection());
         $page->setCollection($page->getCollection()->map(fn ($l) => $this->row($l)
             + $this->subject($l, $m = $alive->get("$l->auditable_type:$l->auditable_id")) + [
@@ -375,7 +375,7 @@ class AuditService
         return $page;
     }
 
-    /** UC42 4b: dòng Import CSV kèm số việc đã sửa sau khi nhập (hộp xác nhận Undo import) và đã gỡ chưa. */
+    /** UC39 4b: dòng Import CSV kèm số việc đã sửa sau khi nhập (hộp xác nhận Undo import) và đã gỡ chưa. */
     private function importState(AuditLog $import): array
     {
         $batch = AuditLog::where('batch_id', $import->batch_id);
@@ -389,7 +389,7 @@ class AuditService
     }
 
     /**
-     * Activity (UC42 bước 4): tên đối tượng (đã xóa hẳn thì lấy từ nhật ký, BR36), loại và việc mở khi bấm (việc con,
+     * Activity (UC39 bước 4): tên đối tượng (đã xóa hẳn thì lấy từ nhật ký, BR39), loại và việc mở khi bấm (việc con,
      * bình luận mở việc chứa nó).
      */
     private function subject(AuditLog $l, ?Model $m): array
@@ -423,11 +423,11 @@ class AuditService
         ];
     }
 
-    // ---------- Trash (UC43) ----------
+    // ---------- Trash (UC40) ----------
 
     /**
      * Mục người dùng đã xóa, còn trong Trash, chưa quá 30 ngày. Mục xóa kèm (nơi chứa cũng trong Trash)
-     * không hiện riêng vì khôi phục nơi chứa sẽ khôi phục chúng (BR38).
+     * không hiện riêng vì khôi phục nơi chứa sẽ khôi phục chúng (BR41).
      */
     public function trash(User $user, ?string $place = null): Collection
     {
@@ -466,7 +466,7 @@ class AuditService
     }
 
     /**
-     * Trang Trash (UC43 bước 2, 3): loại để chọn biểu tượng, mục nằm ở đâu (section của việc, việc cha, việc của bình
+     * Trang Trash (UC40 bước 2, 3): loại để chọn biểu tượng, mục nằm ở đâu (section của việc, việc cha, việc của bình
      * luận), những gì xóa kèm trong cùng lô, và chi tiết việc cho panel chỉ đọc.
      */
     private function trashDetail(AuditLog $log, Model $model, User $user): array
@@ -530,7 +530,7 @@ class AuditService
             ->orderByDesc('id')->get()->each(fn ($l) => $this->undelete($l, $this->find($l->auditable_type, $l->auditable_id)))));
     }
 
-    /** BR38: Bộ lập lịch xóa hẳn mục quá 30 ngày (tệp bị xóa theo trong Attachment); dòng nhật ký giữ nguyên. */
+    /** BR41: Bộ lập lịch xóa hẳn mục quá 30 ngày (tệp bị xóa theo trong Attachment); dòng nhật ký giữ nguyên. */
     public function purgeTrash(): int
     {
         $count = 0;
@@ -564,7 +564,7 @@ class AuditService
         }
     }
 
-    /** Nơi chứa (việc cha, việc, message, dự án) đang trong Trash thì phải khôi phục nó trước (BR38). */
+    /** Nơi chứa (việc cha, việc, message, dự án) đang trong Trash thì phải khôi phục nó trước (BR41). */
     private function containerReason(AuditLog $log, ?Model $model): ?string
     {
         if (($container = $model?->auditContainer()) && $container->isSoftDeletable() && $container->trashed()) {
@@ -576,7 +576,7 @@ class AuditService
         return $project && ! $isProject && $project->trashed() ? 'Restore the project first.' : null;
     }
 
-    /** Lý do không được khôi phục: nơi chứa đã xóa hoặc lưu trữ, hết quyền Biên tập (Bảng 2.3, BR14, BR38). */
+    /** Lý do không được khôi phục: nơi chứa đã xóa hoặc lưu trữ, hết quyền Biên tập (Bảng 2.3, BR15, BR41). */
     private function blockReason(AuditLog $log, ?Model $model, User $user): ?string
     {
         if ($reason = $this->containerReason($log, $model)) {

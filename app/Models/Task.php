@@ -21,7 +21,7 @@ class Task extends Model
 
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
-        // planned_on không ghi (như dời khối giờ, BR36)
+        // planned_on không ghi (như dời khối giờ, BR39)
         'fields' => ['title', 'description', 'status', 'start_date', 'start_time', 'due_at', 'repeat', 'estimate_minutes', 'assignee_id', 'project_id', 'is_milestone', 'field_values'],
         'cascade' => ['subtasks', 'comments', 'attachments'],
     ];
@@ -40,7 +40,7 @@ class Task extends Model
 
     protected static function booted(): void
     {
-        // BR38: khôi phục về section cũ, section không còn thì về section đầu
+        // BR41: khôi phục về section cũ, section không còn thì về section đầu
         static::restoring(function (Task $task) {
             $values = $task->field_values ?? [];
             $sections = Field::whereIn('id', array_keys($values))->where('system_key', Field::SECTION)->get();
@@ -51,7 +51,7 @@ class Task extends Model
             }
             $task->field_values = $values ?: null;
 
-            // BR12: người phụ trách đã rời dự án trong lúc việc nằm trong Trash thì về chưa giao
+            // BR13: người phụ trách đã rời dự án trong lúc việc nằm trong Trash thì về chưa giao
             // (dự án có thể còn trong Trash: khôi phục dự án thì các việc được khôi phục trước)
             if ($task->project_id && $task->assignee_id
                 && ! Project::withTrashed()->find($task->project_id)->roleOf($task->assignee)) {
@@ -87,7 +87,7 @@ class Task extends Model
             return Task::withTrashed()->find($this->parent_id);
         }
 
-        // Mục Inbox từ lịch nằm trong nguồn: nguồn trong Trash thì khôi phục nguồn trước (BR38)
+        // Mục Inbox từ lịch nằm trong nguồn: nguồn trong Trash thì khôi phục nguồn trước (BR41)
         return $this->status === self::INBOX && $this->source === 'ics'
             ? $this->calendarEvent?->source()->withTrashed()->first() : null;
     }
@@ -162,7 +162,7 @@ class Task extends Model
         return $this->hasOne(CalendarEvent::class);
     }
 
-    /** Email đã tạo việc này (UC28): Inbox hiện người gửi. */
+    /** Email đã tạo việc này (UC31): Inbox hiện người gửi. */
     public function inboundEmail()
     {
         return $this->hasOne(InboundEmail::class);

@@ -7,7 +7,7 @@ use App\Models\User;
 use Sabre\VObject\Component\VCalendar;
 
 /**
- * Module Email-to-task, xuất lịch (UC28–UC30). Phụ trách: Phát. Lịch xuất một chiều (BR27, FR31): mỗi việc todo có hạn
+ * Module Email-to-task, xuất lịch (UC31–UC33). Phụ trách: Phát. Lịch xuất một chiều (BR34, FR35): mỗi việc todo có hạn
  * mà người dùng phụ trách là một sự kiện tại hạn (không xuất khối giờ time_blocks để tránh làm rối lịch ngoài). Không có
  * việc ở inbox (kể cả Pending, việc tự tạo từ .ics), việc đã xong, việc trong Trash, sự kiện .ics nhập, mô tả, tệp.
  */

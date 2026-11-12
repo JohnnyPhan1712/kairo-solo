@@ -6,7 +6,7 @@ use App\Models\Page;
 use App\Models\User;
 
 /**
- * Module Tài liệu (UC21). Bảng 2.3, BR14, BR16.
+ * Module Tài liệu (UC24). Bảng 2.3, BR15, BR20.
  */
 class PagePolicy
 {

@@ -1,9 +1,9 @@
-{{-- ACTIVITY (UC42, FR43): a panel on the right opened from the project header (not a tab, decision 2026-10-28): the
+{{-- ACTIVITY (UC39, FR41): a panel on the right opened from the project header (not a tab, decision 2026-10-28): the
      project's audit_logs, newest first, grouped by day, as GET /projects/{project}/activity returns them. Only the person
      filter, not saved. A row names what it touched: a live task opens in the details panel, a page in Documents, a message
-     in Messages; one deleted for good keeps the title it had (old_values) but opens nothing (BR36). Something in a
-     teammate's Trash: the owner restores it here (BR38). An import can be undone by whoever imported it or the owner
-     (BR33). Sits inside taskView. --}}
+     in Messages; one deleted for good keeps the title it had (old_values) but opens nothing (BR39). Something in a
+     teammate's Trash: the owner restores it here (BR41). An import can be undone by whoever imported it or the owner
+     (BR18). Sits inside taskView. --}}
 @php
     $rows = [
         ['id' => 'a1', 'by' => 'Lan Pham', 'at' => '2026-10-19T09:02', 'act' => 'updated', 'kind' => 'task', 'ref' => 1, 'name' => 'Write chapter 2 draft', 'key' => 'f-sprint', 'old' => 's1', 'new' => 's2'],
@@ -22,7 +22,7 @@
         ['id' => 'a14', 'by' => 'Minh Tran', 'at' => '2026-10-13T09:10', 'act' => 'removed', 'kind' => 'member', 'name' => 'Bao Nguyen'],
         ['id' => 'a15', 'by' => 'An Vo', 'at' => '2026-10-01T09:40', 'act' => 'joined', 'kind' => 'member', 'name' => 'An Vo'],
         ['id' => 'a16', 'by' => 'Minh Tran', 'at' => '2026-09-30T22:05', 'act' => 'invited', 'kind' => 'member', 'name' => 'an.vo@example.edu', 'new' => 'Editor'],
-        // deleted more than 30 days ago: the row keeps the title from old_values, the task itself is gone (BR36)
+        // deleted more than 30 days ago: the row keeps the title from old_values, the task itself is gone (BR39)
         ['id' => 'a17', 'by' => 'Lan Pham', 'at' => '2026-09-12T15:30', 'act' => 'deleted', 'kind' => 'task', 'name' => 'Old survey draft', 'state' => 'gone'],
         ['id' => 'a18', 'by' => 'Minh Tran', 'at' => '2026-09-02T08:00', 'act' => 'created', 'kind' => 'project', 'name' => 'Web Dev Group Project'],
     ];
@@ -56,7 +56,7 @@
                 const s = this.st, days = Math.round((new Date(s.now.getFullYear(), s.now.getMonth(), s.now.getDate()) - new Date(d + 'T00:00')) / 864e5);
                 return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : new Date(d + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
             },
-            // What the row's name opens, if anything (UC42 step 4, 4a, 4c).
+            // What the row's name opens, if anything (UC39 step 4, 4a, 4c).
             canOpen(r) {
                 if (r.state || !['task', 'subtask', 'page', 'message'].includes(r.kind)) return false;
                 if (!window.taskSync) return true;
@@ -155,10 +155,10 @@
                                         </template>
                                         <p x-show="r.act === 'updated' && r.key === 'description'" class="mt-1 text-fg-3">The earlier text is in the task's History.</p>
 
-                                        {{-- BR38: the owner gets back what a teammate deleted; others see who has it in their Trash --}}
+                                        {{-- BR41: the owner gets back what a teammate deleted; others see who has it in their Trash --}}
                                         <x-btn size="sm" icon="rotate-ccw" class="mt-2" x-show="canRestore(r)" @click="restore(r)">Restore</x-btn>
                                         <p x-show="r.state === 'trash' && !canRestore(r)" class="mt-1 text-[12px] text-fg-3" x-text="'In ' + (r.by === st.me ? 'your' : r.by + '’s') + ' Trash. ' + (r.by === st.me ? 'Restore it from Trash in the sidebar.' : 'Ask them or the project owner to restore it.')"></p>
-                                        {{-- BR33: undo a whole import --}}
+                                        {{-- BR18: undo a whole import --}}
                                         <x-btn size="sm" icon="undo-2" class="mt-2" x-show="canUndo(r) && ask !== r.id" @click="ask = r.id">Undo import</x-btn>
                                         <div x-show="ask === r.id" x-cloak x-transition:enter="transition duration-150" x-transition:enter-start="opacity-0 -translate-y-1" role="group" aria-label="Confirm undoing the import" @keydown.escape.stop="ask = null"
                                              class="mt-2 flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3">

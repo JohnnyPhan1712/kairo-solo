@@ -2,7 +2,7 @@
     use App\Support\MockData;
     // The real Schedule (planner/schedule) passes $cfg, $waiting and $calendars from PlannerService::schedule; the mockup
     // builds the same shapes from MockData. An Unscheduled row: id, title, mins, code (project, '' = My tasks), chip, route,
-    // due (label) and hoursLeft (to colour it, BR19).
+    // due (label) and hoursLeft (to colour it, BR25).
     $mock = ! isset($cfg);
     if ($mock) {
         $view = in_array($view ?? 'day', ['day', 'week', 'month'], true) ? $view : 'day';
@@ -105,7 +105,7 @@
             </div>
             <div class="ml-auto flex items-center gap-2 shrink-0">
                 {{-- A deadline or Inbox-linked calendar event becomes a task of mine right away (My tasks, first section), due
-                     when the event is. The real app: POST /calendar-events/{event}/convert (one task per event at most, UC27). --}}
+                     when the event is. The real app: POST /calendar-events/{event}/convert (one task per event at most, UC30). --}}
                 <template x-if="!converted && busy && (busy.point || busy.inboxTask)">
                     <x-btn size="sm" variant="primary" icon="arrow-up-right" @click="converted = await $store.planner.convert(busy)">Convert to task</x-btn>
                 </template>

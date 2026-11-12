@@ -15,9 +15,9 @@ class RouteAccessTest extends TestCase
         '/',                       // chuyển sang /schedule, khách bị chuyển tiếp sang đăng nhập
         'mockup', 'mockup/{screen}', // mockup tĩnh, dữ liệu giả
         'login', 'register', 'forgot-password', 'reset-password', 'reset-password/{token}', // middleware guest
-        'invitations/{token}',     // UC39: khách xem lời mời rồi đăng nhập hoặc đăng ký
-        'calendar/{token}.ics',    // UC30: xác thực bằng token
-        'webhooks/inbound-email',  // UC28: xác thực chữ ký Mailgun
+        'invitations/{token}',     // UC22: khách xem lời mời rồi đăng nhập hoặc đăng ký
+        'calendar/{token}.ics',    // UC33: xác thực bằng token
+        'webhooks/inbound-email',  // UC31: xác thực chữ ký Mailgun
         'up', 'storage/{path}',    // của Laravel
     ];
 

@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Module Quản trị (UC34–UC35): chỉ quản trị viên đi tiếp, người khác 403. Bí danh `admin` ở bootstrap/app.php. */
+/** Module Quản trị (UC42–UC43): chỉ quản trị viên đi tiếp, người khác 403. Bí danh `admin` ở bootstrap/app.php. */
 class EnsureUserIsAdmin
 {
     public function handle(Request $request, Closure $next): Response

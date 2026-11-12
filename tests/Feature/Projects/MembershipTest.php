@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
-/** Thành viên và lời mời: UC16, UC39 (BR12, BR32). */
+/** Thành viên và lời mời: UC17, UC22 (BR13, BR17). */
 class MembershipTest extends TestCase
 {
     use RefreshDatabase;
@@ -105,7 +105,7 @@ class MembershipTest extends TestCase
 
         $this->deleteJson($this->url("/members/{$this->editor->id}"))->assertOk();
         $this->assertNull($this->project->roleOf($this->editor));
-        $this->assertSame([null, Task::TODO], [$task->fresh()->assignee_id, $task->fresh()->status]); // kể cả Pending (BR12)
+        $this->assertSame([null, Task::TODO], [$task->fresh()->assignee_id, $task->fresh()->status]); // kể cả Pending (BR13)
         $this->assertCount(1, $task->timeBlocks()->get()); // khối đã qua giữ lại
         $this->actingAs($this->editor)->get($this->url())->assertForbidden(); // mất quyền ngay
     }

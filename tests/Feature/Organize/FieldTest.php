@@ -10,7 +10,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Section và field (UC13, UC14; BR09, BR10, BR37). */
+/** Section và field (UC13, UC14; BR09, BR10, BR40). */
 class FieldTest extends TestCase
 {
     use RefreshDatabase;

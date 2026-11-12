@@ -14,18 +14,18 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Tài liệu và Page (UC20, UC21, UC41; BR16, BR38, BR41).
+ * Module Tài liệu và Page (UC23, UC24, UC38; BR20, BR41, BR21).
  * Tệp lưu ngoài public/ qua ổ lưu trữ mặc định; xóa mềm giữ tệp 30 ngày trong Trash.
  */
 class DocumentService
 {
-    const MAX_BYTES = 10 * 1024 * 1024; // 10 MB (UC20, BR16)
+    const MAX_BYTES = 10 * 1024 * 1024; // 10 MB (UC23, BR20)
 
     const BLOCKED_EXT = [
         'php', 'phtml', 'phar', 'exe', 'bat', 'cmd', 'sh', 'com', 'msi', 'vbs', 'js', 'html', 'htm', 'svg',
     ];
 
-    // Kiểu theo nội dung tệp (finfo): đổi đuôi không lách được (BR16)
+    // Kiểu theo nội dung tệp (finfo): đổi đuôi không lách được (BR20)
     const BLOCKED_MIME = ['image/svg+xml', 'text/html', 'application/xhtml+xml', 'text/javascript', 'application/javascript',
         'text/x-php', 'application/x-php', 'application/x-dosexec', 'application/x-executable', 'text/x-shellscript'];
 
@@ -34,7 +34,7 @@ class DocumentService
 
     public function __construct(private AuditService $audit) {}
 
-    // ---------- Tệp và liên kết (UC20) ----------
+    // ---------- Tệp và liên kết (UC23) ----------
 
     public function upload(Task|Page|Project|User $owner, User $actor, UploadedFile $file): Attachment
     {
@@ -91,7 +91,7 @@ class DocumentService
         return $this->audit->batch(fn () => $attachment->delete());
     }
 
-    // ---------- Page (UC21, BR41) ----------
+    // ---------- Page (UC24, BR21) ----------
 
     public function createPage(Project|User $owner, User $actor, array $data = []): Page
     {
@@ -134,7 +134,7 @@ class DocumentService
         });
     }
 
-    /** BR41: ghi nhận người đang mở sửa page trong Cache (TTL 60 giây), trả tên những thành viên khác đang sửa. */
+    /** BR21: ghi nhận người đang mở sửa page trong Cache (TTL 60 giây), trả tên những thành viên khác đang sửa. */
     public function editing(Page $page, User $actor, bool $stop = false): array
     {
         $key = "page.editing.{$page->id}";

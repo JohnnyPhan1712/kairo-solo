@@ -1,4 +1,4 @@
-{{-- Settings → Inbox address (UC29, FR30, UC28). Chép từ mockup/email. Địa chỉ bí mật; tạo lại thì địa chỉ cũ ngừng nhận.
+{{-- Settings → Inbox address (UC32, FR34, UC31). Chép từ mockup/email. Địa chỉ bí mật; tạo lại thì địa chỉ cũ ngừng nhận.
      Email vào thẳng My tasks; địa chỉ dự án (dấu cộng) vào dự án, mất quyền thì về Inbox (chốt 2026-11-04). --}}
 <x-app-shell title="Inbox address" active="settings">
     <x-settings-tabs active="email" />

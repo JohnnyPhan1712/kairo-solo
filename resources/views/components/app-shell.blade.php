@@ -5,7 +5,7 @@
 @php
     $u = auth()->user();
     $cur = fn (string $key) => $active === $key ? 'page' : 'false';
-    // Now bar (FR27) on every view: a page without its own task panel gets the blocks still to come with their tasks
+    // Now bar (FR30) on every view: a page without its own task panel gets the blocks still to come with their tasks
     // and a panel, so the bar opens the task right here. Trash has its own read-only panel.
     $nowState = $u && $panel === null && $active !== 'trash' ? app(\App\Services\MyTasksService::class)->nowState($u) : null;
     $nowPanel = $nowState !== null;
@@ -157,7 +157,7 @@
 
     @include('calendars.partials.drawer')
 </div>
-{{-- $dispatch('app-toast', 'Saved') hoặc { text, undo, done } cho xóa kèm Undo 6 giây, Ctrl+Z (FR41) --}}
+{{-- $dispatch('app-toast', 'Saved') hoặc { text, undo, done } cho xóa kèm Undo 6 giây, Ctrl+Z (FR39) --}}
 <x-toast />
 </body>
 </html>

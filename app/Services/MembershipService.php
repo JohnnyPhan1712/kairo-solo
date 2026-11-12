@@ -15,16 +15,16 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Thành viên và lời mời (UC16, UC39; BR12, BR32). Thu hồi lời mời hay tắt link là xóa dòng (có ghi nhật ký),
+ * Thành viên và lời mời (UC17, UC22; BR13, BR17). Thu hồi lời mời hay tắt link là xóa dòng (có ghi nhật ký),
  * nên token không còn thì không phân biệt được "đã thu hồi" với "không có": cùng một thông báo.
  */
 class MembershipService
 {
-    const EMAIL_DAYS = 7; // BR32
+    const EMAIL_DAYS = 7; // BR17
 
     public function __construct(private AuditService $audit) {}
 
-    /** UC16 bước 2: mỗi email một lời mời; email sai, đã là thành viên hoặc đang có lời mời chờ thì bỏ qua và báo. */
+    /** UC17 bước 2: mỗi email một lời mời; email sai, đã là thành viên hoặc đang có lời mời chờ thì bỏ qua và báo. */
     public function invite(Project $project, User $by, array $emails, string $role): array
     {
         $result = ['invited' => [], 'invalid' => [], 'skipped' => [], 'failed' => []];
@@ -43,7 +43,7 @@ class MembershipService
                 try {
                     Mail::to($email)->send(new ProjectInvitationMail($invitation));
                 } catch (Throwable) {
-                    $result['failed'][] = $invitation->id; // UC16 2b: lời mời vẫn dùng được, gửi link trực tiếp
+                    $result['failed'][] = $invitation->id; // UC17 2b: lời mời vẫn dùng được, gửi link trực tiếp
                 }
             }
         }
@@ -79,7 +79,7 @@ class MembershipService
         });
     }
 
-    /** UC16 1b; BR12: không hạ vai trò Chủ dự án. */
+    /** UC17 1b; BR13: không hạ vai trò Chủ dự án. */
     public function changeRole(ProjectMember $member, string $role): void
     {
         if ($member->role === ProjectMember::OWNER) {
@@ -89,7 +89,7 @@ class MembershipService
     }
 
     /**
-     * UC16 1c, BR12: gỡ thành viên. Việc (kể cả Pending, việc con) đang giao cho họ về chưa giao, khối giờ chưa bắt đầu
+     * UC17 1c, BR13: gỡ thành viên. Việc (kể cả Pending, việc con) đang giao cho họ về chưa giao, khối giờ chưa bắt đầu
      * của họ cho các việc đó bị xóa, section/field riêng của họ trên các việc đó bị bỏ; bình luận, message giữ nguyên.
      */
     public function remove(ProjectMember $member): string
@@ -114,7 +114,7 @@ class MembershipService
     }
 
     /**
-     * UC39 bước 2: trạng thái của một link với người đang mở. state: ok | guest | member | missing | expired | used |
+     * UC22 bước 2: trạng thái của một link với người đang mở. state: ok | guest | member | missing | expired | used |
      * wrong | archived.
      */
     public function check(string $token, ?User $user): array
@@ -135,12 +135,12 @@ class MembershipService
         return compact('state', 'invitation', 'project');
     }
 
-    /** UC39 bước 4: vào dự án với vai trò của lời mời; lời mời theo email chỉ dùng một lần. */
+    /** UC22 bước 4: vào dự án với vai trò của lời mời; lời mời theo email chỉ dùng một lần. */
     public function accept(string $token, User $user): Project
     {
         ['state' => $state, 'invitation' => $invitation, 'project' => $project] = $this->check($token, $user);
         if ($state === 'member') {
-            return $project; // UC39 2a: vai trò không đổi
+            return $project; // UC22 2a: vai trò không đổi
         }
         abort_unless($state === 'ok', 403);
 

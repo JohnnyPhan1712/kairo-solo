@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-/** Tài khoản không bị xóa, chỉ bị khóa (BR31). role, is_locked, token chỉ gán tường minh. */
+/** Tài khoản không bị xóa, chỉ bị khóa (BR43). role, is_locked, token chỉ gán tường minh. */
 #[Fillable([
     'name', 'email', 'password', 'timezone',
     'remind_day_before', 'remind_hour_before', 'remind_at_due', 'remind_overdue', 'daily_digest', 'mention_digest',
@@ -24,7 +24,7 @@ class User extends Authenticatable
 
     protected $attributes = ['timezone' => 'Asia/Ho_Chi_Minh'];
 
-    // BR36: khóa, mở khóa tài khoản
+    // BR39: khóa, mở khóa tài khoản
     protected array $audit = ['events' => ['updated'], 'fields' => ['is_locked']];
 
     public function auditOwnerId(): ?int

@@ -217,7 +217,7 @@
                     </div>
                     <template x-for="t in (sg ? (collapsed.includes(g.key + '/' + sg.key) ? [] : sg.tasks) : g.tasks)" :key="t.id">
                         <div>
-                            {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR42) --}}
+                            {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR22) --}}
                             <div class="group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
                                  @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropRow(t, g, sg)"
                                  :class="[drag === t.id && 'opacity-50', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @click="if (!$event.target.closest('[data-edit], button, input, select, textarea, a')) panel = t.id">
@@ -672,7 +672,7 @@
                 </x-popover>
             </div>
         </div>
-        {{-- BR41: no live co-editing. Someone else with the page open in edit mode shows here; you can still edit, the
+        {{-- BR21: no live co-editing. Someone else with the page open in edit mode shows here; you can still edit, the
              last save wins and the earlier one stays in History. Project pages only (a My tasks page is yours alone). --}}
         <div x-show="p.scope !== 'my' && $store.tasks.editorsOf(p).length" x-cloak x-transition:enter.duration.150ms role="status"
              class="flex shrink-0 items-center gap-2.5 border-b border-line bg-raised px-4 py-2 text-[13px]">
@@ -719,8 +719,8 @@
                 </div>
             </article>
         </div>
-        {{-- Page History (UC41): one row per save (saves within 5 minutes count as one), newest first. View shows that
-             version read-only; Restore this version puts it back as a new save, so nothing is lost (BR37). --}}
+        {{-- Page History (UC38): one row per save (saves within 5 minutes count as one), newest first. View shows that
+             version read-only; Restore this version puts it back as a new save, so nothing is lost (BR40). --}}
         <aside id="page-history" x-show="$store.tasks.pageHist" x-cloak x-transition:enter.duration.150ms aria-label="Page history"
                class="absolute inset-y-0 right-0 z-30 flex w-[380px] max-w-full flex-col border-l border-line-strong bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.8)]"
                @keydown.escape.window="$store.tasks.pageHist && ($store.tasks.pageHist = false)"

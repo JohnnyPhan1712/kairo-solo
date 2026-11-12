@@ -1,13 +1,13 @@
 {{-- Phụ trách: Khang. Ngăn Lịch bên phải, mở bằng nút Lịch (biến drawer của <body>).
      Shell thật (components/app-shell.blade.php) đã @include file này; chỉ sửa ở đây, không sửa shell.
      Mockup: components/calendar-drawer.blade.php. Dữ liệu GET /calendar-sources, nạp mỗi lần mở; logic calendarDrawer
-     ở modules/calendars.js. Sự kiện kiểu hạn (point) có nút + (Convert, UC27); sự kiện có độ dài chỉ là giờ bận. Ẩn/bỏ ẩn
+     ở modules/calendars.js. Sự kiện kiểu hạn (point) có nút + (Convert, UC30); sự kiện có độ dài chỉ là giờ bận. Ẩn/bỏ ẩn
      từng sự kiện; "Show hidden" dùng chung với Planner, Schedule qua store planner (2026-11-07). --}}
 <aside x-cloak x-show="drawer" x-data="calendarDrawer" x-effect="drawer && load()"
        class="panel-slide fixed top-12 right-0 bottom-0 z-30 w-[440px] border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="Calendars">
     <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
         <h2 class="text-[15px] font-semibold">Calendars</h2>
-        {{-- Đồng bộ mọi nguồn (UC26), xong thì nạp lại ngăn --}}
+        {{-- Đồng bộ mọi nguồn (UC29), xong thì nạp lại ngăn --}}
         <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" x-data="calendarSyncAll(@js(auth()->user()?->calendarSources()->pluck('id') ?? []))"
                 @click="await run(); load()" :disabled="syncing" aria-label="Sync all calendars" title="Sync all calendars now">
             <x-icon name="refresh-cw" :size="16" x-bind:class="syncing && 'animate-spin'" />
@@ -75,7 +75,7 @@
                                         <span class="font-medium text-fg truncate" x-text="e.title" :title="e.title"></span>
                                         <span x-show="e.hidden" class="text-[11px] text-fg-3 italic shrink-0">· Hidden</span>
                                     </div>
-                                    {{-- UC27: chỉ sự kiện kiểu hạn thành việc, một sự kiện tối đa một việc (BR25); đã có việc thì + mở việc đó --}}
+                                    {{-- UC30: chỉ sự kiện kiểu hạn thành việc, một sự kiện tối đa một việc (BR32); đã có việc thì + mở việc đó --}}
                                     <span x-show="!e.point" class="badge shrink-0" title="An event with a length is busy time in your Schedule">Busy</span>
                                     <span x-show="e.point && e.task" class="badge shrink-0" title="This event is already a task">Task</span>
                                     <button type="button" x-show="e.point" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="convert(e)"

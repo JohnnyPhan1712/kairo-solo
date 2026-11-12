@@ -13,8 +13,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Lập kế hoạch (UC22–UC24). Phụ trách: Khang. Dựng dữ liệu cho lưới của mockup/_planner (planner.js) và giữ luật
- * khối giờ: BR17 (chỉ việc todo không phải mốc, kết thúc sau bắt đầu), BR18 (cảnh báo), BR19 (chặn kết thúc sau hạn, 2026-11-07).
+ * Module Lập kế hoạch (UC25–UC27). Phụ trách: Khang. Dựng dữ liệu cho lưới của mockup/_planner (planner.js) và giữ luật
+ * khối giờ: BR23 (chỉ việc todo không phải mốc, kết thúc sau bắt đầu), BR24 (cảnh báo), BR25 (chặn kết thúc sau hạn, 2026-11-07).
  */
 class PlannerService
 {
@@ -35,11 +35,11 @@ class PlannerService
         $blocks = $user->timeBlocks()->with('task.project:id,name')->whereHas('task')
             ->where('end_at', '>', $from)->where('start_at', '<', $to)->get()
             ->map(fn ($b) => $this->event($b));
-        // FR29: sự kiện .ics là khối bận chỉ đọc theo màu nguồn; cả ngày thì ở hàng Due
+        // FR33: sự kiện .ics là khối bận chỉ đọc theo màu nguồn; cả ngày thì ở hàng Due
         $busy = CalendarEvent::whereIn('source_id', $sources->keys())->with('task:id,status,description')->get()
             ->map(fn ($e) => $this->busy($e, $sources[$e->source_id], $user));
 
-        // FR24: việc todo của tôi (kể cả việc con, Đợt 5) trừ mốc, kể cả quá hạn
+        // FR27: việc todo của tôi (kể cả việc con, Đợt 5) trừ mốc, kể cả quá hạn
         $waiting = Task::with('project:id,name')->where('assignee_id', $user->id)->where('status', Task::TODO)
             ->where('is_milestone', false)->orderByRaw('due_at IS NULL')->orderBy('due_at')->get()
             ->map(fn ($t) => [
@@ -131,17 +131,17 @@ class PlannerService
         ];
     }
 
-    // ---------- Khối giờ (UC23, UC24) ----------
+    // ---------- Khối giờ (UC26, UC27) ----------
 
     public function create(User $user, Task $task, Carbon $start, Carbon $end): TimeBlock
     {
-        // BR17: chỉ việc todo không phải mốc (không inbox, Pending, done)
+        // BR23: chỉ việc todo không phải mốc (không inbox, Pending, done)
         if ($task->status !== Task::TODO || $task->is_milestone) {
             throw ValidationException::withMessages(['task_id' => $task->is_milestone
                 ? '“'.$task->title.'” is a milestone: a date to reach, it needs no time.'
                 : 'Only open tasks in My tasks can get a time block.']);
         }
-        // BR17: khối giờ thuộc người phụ trách việc (Biên tập sửa được việc người khác nhưng không xếp giờ thay họ)
+        // BR23: khối giờ thuộc người phụ trách việc (Biên tập sửa được việc người khác nhưng không xếp giờ thay họ)
         if ((int) $task->assignee_id !== $user->id) {
             throw ValidationException::withMessages(['task_id' => 'Only tasks assigned to you can get a time block.']);
         }
@@ -157,12 +157,12 @@ class PlannerService
     public function move(TimeBlock $block, Carbon $start, Carbon $end): TimeBlock
     {
         $this->checkTimes($block->task, $block->user, $start, $end);
-        $block->update(['start_at' => $start, 'end_at' => $end]); // BR36: dời, đổi độ dài không ghi nhật ký
+        $block->update(['start_at' => $start, 'end_at' => $end]); // BR39: dời, đổi độ dài không ghi nhật ký
 
         return $block;
     }
 
-    /** BR18: cảnh báo chồng giờ; BR19 'late' chỉ còn ở việc đã quá hạn, hoặc hạn bị dời sớm hơn sau khi đã có khối. */
+    /** BR24: cảnh báo chồng giờ; BR25 'late' chỉ còn ở việc đã quá hạn, hoặc hạn bị dời sớm hơn sau khi đã có khối. */
     public function warnings(TimeBlock $block): array
     {
         $overlap = TimeBlock::where('user_id', $block->user_id)->whereKeyNot($block->id)
@@ -175,7 +175,7 @@ class PlannerService
         return array_keys(array_filter(['overlap' => $overlap, 'late' => $due && $block->end_at->gt($due)]));
     }
 
-    /** BR19 (chốt Q3 2026-11-07): khối phải kết thúc trước hạn; việc đã quá hạn thì cho xếp lại (kèm cảnh báo late). */
+    /** BR25 (chốt Q3 2026-11-07): khối phải kết thúc trước hạn; việc đã quá hạn thì cho xếp lại (kèm cảnh báo late). */
     private function checkTimes(Task $task, User $user, Carbon $start, Carbon $end): void
     {
         if (! $end->gt($start)) {

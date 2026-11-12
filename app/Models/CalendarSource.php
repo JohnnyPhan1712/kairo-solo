@@ -19,10 +19,10 @@ class CalendarSource extends Model
     protected array $audit = [
         'events' => ['created', 'deleted'],
         'fields' => ['name', 'color'],
-        'cascade' => ['inboxTasks'], // UC25 1b: mục Inbox đi theo nguồn, chung lô Undo (BR38)
+        'cascade' => ['inboxTasks'], // UC28 1b: mục Inbox đi theo nguồn, chung lô Undo (BR41)
     ];
 
-    // BR25: "Gửi vào Inbox" mặc định bật (có sẵn trên model vừa tạo, không chỉ trong CSDL)
+    // BR32: "Gửi vào Inbox" mặc định bật (có sẵn trên model vừa tạo, không chỉ trong CSDL)
     protected $attributes = ['send_to_inbox' => true];
 
     protected function casts(): array

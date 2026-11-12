@@ -21,8 +21,8 @@ use Sabre\VObject\Reader;
 use Throwable;
 
 /**
- * Module Nguồn lịch .ics (UC25–UC27). Phụ trách: Khang. Tải link .ics an toàn (NFR04), phân tích bằng sabre/vobject,
- * đồng bộ sự kiện trong một giao dịch (BR24), tạo việc Inbox cho sự kiện mới (BR25), chuyển sự kiện thành việc (UC27).
+ * Module Nguồn lịch .ics (UC28–UC30). Phụ trách: Khang. Tải link .ics an toàn (NFR04), phân tích bằng sabre/vobject,
+ * đồng bộ sự kiện trong một giao dịch (BR31), tạo việc Inbox cho sự kiện mới (BR32), chuyển sự kiện thành việc (UC30).
  * Lỗi chỉ nêu tên máy chủ, không bao giờ nêu hay ghi log link (NFR05).
  */
 class IcsSyncService
@@ -30,14 +30,14 @@ class IcsSyncService
     const TIMEOUT = 10;              // giây (NFR04)
     const MAX_BYTES = 5 * 1024 * 1024;
     const MAX_REDIRECTS = 3;
-    const DAYS_BACK = 7;             // BR24
+    const DAYS_BACK = 7;             // BR31
     const DAYS_AHEAD = 90;
 
     public function __construct(private TaskService $tasks, private AuditService $audit) {}
 
-    // ---------- Thêm nguồn, đồng bộ (UC25, UC26) ----------
+    // ---------- Thêm nguồn, đồng bộ (UC28, UC29) ----------
 
-    /** UC25: tải thử trước; lỗi thì ném RuntimeException (thông báo chỉ có tên máy chủ), không lưu gì. */
+    /** UC28: tải thử trước; lỗi thì ném RuntimeException (thông báo chỉ có tên máy chủ), không lưu gì. */
     public function add(User $user, array $data): CalendarSource
     {
         $events = $this->parse($this->fetch($data['url']), $user->timezone);
@@ -50,7 +50,7 @@ class IcsSyncService
         });
     }
 
-    /** UC26: lỗi thì giữ nguyên sự kiện cũ, chỉ ghi last_error (BR24, NFR08). */
+    /** UC29: lỗi thì giữ nguyên sự kiện cũ, chỉ ghi last_error (BR31, NFR08). */
     public function sync(CalendarSource $source): bool
     {
         try {
@@ -58,7 +58,7 @@ class IcsSyncService
 
             return true;
         } catch (RuntimeException $e) {
-            $source->update(['last_error' => $e->getMessage().' Your earlier events are kept.']); // UC26 2a–3a
+            $source->update(['last_error' => $e->getMessage().' Your earlier events are kept.']); // UC29 2a–3a
         } catch (Throwable) {
             // Không report(): thông báo của thư viện có thể chứa link (NFR05)
             $source->update(['last_error' => 'Syncing '.$this->host($source->url).' failed. Your earlier events are kept.']);
@@ -130,7 +130,7 @@ class IcsSyncService
     }
 
     /**
-     * BR24, NFR06: mở rộng sự kiện lặp trong 7 ngày trước đến 90 ngày sau, bỏ EXDATE, STATUS:CANCELLED; trùng
+     * BR31, NFR06: mở rộng sự kiện lặp trong 7 ngày trước đến 90 ngày sau, bỏ EXDATE, STATUS:CANCELLED; trùng
      * (UID, RECURRENCE-ID) thì giữ bản có mô tả. Trả về [khóa => thuộc tính calendar_events].
      */
     public function parse(string $ics, string $tz): array
@@ -159,7 +159,7 @@ class IcsSyncService
                 'title' => self::text($ev->SUMMARY, 255),
                 'start_at' => $start->utc(),
                 'end_at' => $end?->utc(),
-                // BR25: DTSTART kiểu DATE hoặc dài từ 24 giờ trở lên là sự kiện cả ngày
+                // BR32: DTSTART kiểu DATE hoặc dài từ 24 giờ trở lên là sự kiện cả ngày
                 'all_day' => ! $ev->DTSTART->hasTime() || ($end && $start->diffInHours($end) >= 24),
                 'description' => self::text($ev->DESCRIPTION),
             ] + $this->details($ev);
@@ -185,7 +185,7 @@ class IcsSyncService
 
     /**
      * LOCATION, URL (Moodle: link bài nộp), CATEGORIES (Moodle: tên môn), ORGANIZER, ATTENDEE (chỉ tên hoặc email).
-     * URL chỉ giữ http/https và không cắt (link cắt dở là link hỏng). VALARM không lưu: Kairo nhắc theo BR28, BR29.
+     * URL chỉ giữ http/https và không cắt (link cắt dở là link hỏng). VALARM không lưu: Kairo nhắc theo BR36, BR37.
      */
     private function details($ev): array
     {
@@ -208,7 +208,7 @@ class IcsSyncService
     }
 
     /**
-     * UC26 bước 5–7: cập nhật theo (nguồn, UID, recurrence_id), thêm mới, xóa sự kiện không còn kèm mục Inbox của nó
+     * UC29 bước 5–7: cập nhật theo (nguồn, UID, recurrence_id), thêm mới, xóa sự kiện không còn kèm mục Inbox của nó
      * (hệ thống xóa: không vào Trash của ai, bị dọn sau 30 ngày); việc đã chuyển vẫn giữ.
      */
     private function store(CalendarSource $source, array $events): void
@@ -226,7 +226,7 @@ class IcsSyncService
                     continue;
                 }
                 $event = $source->events()->create($row);
-                // BR25: sự kiện kiểu hạn mới từ hôm nay trở đi vào Inbox; sự kiện có độ dài (buổi học) chỉ là giờ bận
+                // BR32: sự kiện kiểu hạn mới từ hôm nay trở đi vào Inbox; sự kiện có độ dài (buổi học) chỉ là giờ bận
                 if ($source->send_to_inbox && $event->isPoint() && $event->start_at->gte($today)) {
                     $task = Task::create(['creator_id' => $user->id, 'assignee_id' => $user->id, 'status' => Task::INBOX] + $this->taskFields($event, $user));
                     $event->update(['task_id' => $task->id]);
@@ -250,7 +250,7 @@ class IcsSyncService
     /**
      * 2026-11-05: dọn dữ liệu cũ trước khi có giải mã thực thể HTML. Mục còn ở Inbox mà tiêu đề/mô tả vẫn y như bản cũ của sự
      * kiện, và bản mới chỉ khác ở chỗ giải mã (`&amp;` thành `&`), thì nhận bản đã giải mã. Mọi thay đổi khác của nguồn không
-     * chép sang: mục Inbox là bản sao độc lập (BR25).
+     * chép sang: mục Inbox là bản sao độc lập (BR32).
      */
     private function follow(CalendarEvent $event, array $before): void
     {
@@ -274,7 +274,7 @@ class IcsSyncService
         }
     }
 
-    // ---------- Chuyển sự kiện thành việc (UC27) ----------
+    // ---------- Chuyển sự kiện thành việc (UC30) ----------
 
     /** Trả [việc, có tạo mới không]. Đã có việc: mở việc đó (3a), còn ở Inbox thì chuyển sang todo (3b); đã xóa thì tạo mới (3c). */
     public function convert(CalendarEvent $event, User $user): array
@@ -298,7 +298,7 @@ class IcsSyncService
         });
     }
 
-    /** BR25: tiêu đề, mô tả, hạn là lúc bắt đầu (cả ngày: 23:59 ngày đó theo múi giờ người dùng); bản sao độc lập. */
+    /** BR32: tiêu đề, mô tả, hạn là lúc bắt đầu (cả ngày: 23:59 ngày đó theo múi giờ người dùng); bản sao độc lập. */
     private function taskFields(CalendarEvent $event, User $user): array
     {
         $local = $event->start_at->copy()->tz($user->timezone);

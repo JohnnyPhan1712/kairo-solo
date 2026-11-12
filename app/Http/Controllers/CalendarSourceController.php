@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
- * Module Nguồn lịch .ics (UC25, UC26). Phụ trách: Khang. Trang Settings → Calendar sources và dữ liệu của ngăn Lịch.
+ * Module Nguồn lịch .ics (UC28, UC29). Phụ trách: Khang. Trang Settings → Calendar sources và dữ liệu của ngăn Lịch.
  */
 class CalendarSourceController extends Controller
 {
@@ -31,13 +31,13 @@ class CalendarSourceController extends Controller
         try {
             $source = $this->ics->add($request->user(), $data);
         } catch (RuntimeException $e) {
-            throw ValidationException::withMessages(['url' => $e->getMessage()]); // UC25 2a: không lưu gì
+            throw ValidationException::withMessages(['url' => $e->getMessage()]); // UC28 2a: không lưu gì
         }
 
         return response()->json($this->row($source, $request->user()), 201);
     }
 
-    /** UC25 1a: tên, màu, "Gửi vào Inbox" (không đổi link: muốn link khác thì thêm nguồn mới). */
+    /** UC28 1a: tên, màu, "Gửi vào Inbox" (không đổi link: muốn link khác thì thêm nguồn mới). */
     public function update(Request $request, CalendarSource $source)
     {
         $this->authorize('manage', $source);
@@ -46,7 +46,7 @@ class CalendarSourceController extends Controller
         return response()->json($this->row($source, $request->user()));
     }
 
-    /** UC25 1b: xóa mềm vào Trash kèm mục Inbox của nguồn (cascade, cùng lô), Undo được; việc đã chuyển vẫn giữ. */
+    /** UC28 1b: xóa mềm vào Trash kèm mục Inbox của nguồn (cascade, cùng lô), Undo được; việc đã chuyển vẫn giữ. */
     public function destroy(CalendarSource $source, AuditService $audit)
     {
         $this->authorize('manage', $source);
@@ -54,7 +54,7 @@ class CalendarSourceController extends Controller
         return response()->json(['batch_id' => $audit->batch(fn () => $source->delete())]);
     }
 
-    /** UC26: đồng bộ ngay; lỗi nằm trong error của dòng trả về. */
+    /** UC29: đồng bộ ngay; lỗi nằm trong error của dòng trả về. */
     public function sync(Request $request, CalendarSource $source)
     {
         $this->authorize('manage', $source);
@@ -94,7 +94,7 @@ class CalendarSourceController extends Controller
                 'title' => $e->title ?? 'Untitled event',
                 'date' => $e->start_at->copy()->tz($tz)->format('j/n/y'),
                 'time' => $e->all_day ? 'All day' : $e->start_at->copy()->tz($tz)->format('H:i'),
-                'task' => (bool) $e->task, // đã chuyển thành việc (việc trong Trash không tính, BR25)
+                'task' => (bool) $e->task, // đã chuyển thành việc (việc trong Trash không tính, BR32)
                 'point' => $e->isPoint(), // chỉ sự kiện kiểu hạn mới Convert được
                 'hidden' => (bool) $e->hidden_at,
             ])->all(),

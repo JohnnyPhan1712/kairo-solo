@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
-/** Module Thông báo (UC31). Settings → Notifications: công tắc lưu ngay (BR28, BR29) và gửi email thử. */
+/** Module Thông báo (UC34). Settings → Notifications: công tắc lưu ngay (BR36, BR37) và gửi email thử. */
 class NotificationController extends Controller
 {
     const SWITCHES = ['remind_day_before', 'remind_hour_before', 'remind_at_due', 'remind_overdue', 'daily_digest', 'mention_digest'];
@@ -28,7 +28,7 @@ class NotificationController extends Controller
         ]);
     }
 
-    /** UC31 bước 3: chỉ nhận các công tắc, gửi ô nào cập nhật ô đó. */
+    /** UC34 bước 3: chỉ nhận các công tắc, gửi ô nào cập nhật ô đó. */
     public function update(Request $request)
     {
         $request->user()->update($request->validate(array_fill_keys(self::SWITCHES, 'sometimes|boolean')));
@@ -36,7 +36,7 @@ class NotificationController extends Controller
         return response()->json(['saved' => true]);
     }
 
-    /** UC31 3a, 3b: email mẫu tới chính địa chỉ của người dùng; gửi lỗi thì báo không gửi được. */
+    /** UC34 3a, 3b: email mẫu tới chính địa chỉ của người dùng; gửi lỗi thì báo không gửi được. */
     public function test(Request $request)
     {
         $user = $request->user();

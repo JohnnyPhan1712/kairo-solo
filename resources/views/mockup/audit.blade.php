@@ -1,6 +1,6 @@
 @php
     use App\Support\MockData;
-    // Admin audit log (UC35, FR35, BR36): audit_logs as GET /admin/audit-logs?user=&action=&from=&to=&page= returns them.
+    // Admin audit log (UC43, FR45, BR39): audit_logs as GET /admin/audit-logs?user=&action=&from=&to=&page= returns them.
     // Metadata only: who (or System), action, type and id of the object, when, IP. No title, no old or new value, no link
     // into a task; an admin investigates, they do not read other people's work. Read only, nothing here edits a row.
     $rows = MockData::audit();
@@ -31,7 +31,7 @@
     <x-page-head title="Audit log" sub="Who did what, when and from where. Never what was in it." />
 
     <div class="min-h-0 flex-1 overflow-auto px-6 pb-24">
-        {{-- UC35 1a: not an administrator --}}
+        {{-- UC43 1a: not an administrator --}}
         <div x-show="$store.mockup.admin === false" x-cloak role="alert" class="flex max-w-xl items-start gap-3 rounded-lg border border-line-strong bg-raised p-3.5">
             <x-icon name="circle-minus" :size="16" class="mt-0.5 shrink-0 text-fg-3" />
             <div class="text-[13px]"><p class="font-semibold">You can't open the audit log</p><p class="mt-0.5 text-fg-2">Only administrators can. Your own work is in the History of each task and in your projects' Activity.</p>

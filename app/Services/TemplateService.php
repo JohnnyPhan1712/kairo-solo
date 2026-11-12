@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Mẫu do người dùng tự lưu (2026-11-05, thay BR35 mẫu cố định trong mã). Mẫu là của riêng người lưu, không gắn với dự án hay
+ * Mẫu do người dùng tự lưu (2026-11-05, thay BR19 mẫu cố định trong mã). Mẫu là của riêng người lưu, không gắn với dự án hay
  * field gốc: sửa, xóa dự án gốc không đổi mẫu, dự án tạo từ mẫu cũng không giữ liên kết. Lưu lại cùng tên là cập nhật mẫu.
  */
 class TemplateService

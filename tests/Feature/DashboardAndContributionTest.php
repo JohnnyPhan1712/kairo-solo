@@ -14,7 +14,7 @@ use App\Services\TaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Timeline, Dashboard và Đóng góp thành viên (UC08, UC11, UC33, UC44; BR06, BR07, BR08, BR30, BR34, BR39). */
+/** Timeline, Dashboard và Đóng góp thành viên (UC08, UC11, UC36, UC41; BR06, BR07, BR08, BR38, BR12, BR42). */
 class DashboardAndContributionTest extends TestCase
 {
     use RefreshDatabase;
@@ -76,7 +76,7 @@ class DashboardAndContributionTest extends TestCase
             'completed_at' => $now->copy()->subDays(2),
         ]);
 
-        // 4. Các mục phải bị loại khỏi thẻ đếm (BR30): subtask, milestone, inbox, hoàn thành quá 7 ngày
+        // 4. Các mục phải bị loại khỏi thẻ đếm (BR38): subtask, milestone, inbox, hoàn thành quá 7 ngày
         $this->project->tasks()->create([
             'creator_id' => $this->editor->id,
             'assignee_id' => $this->editor->id,
@@ -120,7 +120,7 @@ class DashboardAndContributionTest extends TestCase
         $spField = $this->project->fields()->where('system_key', Field::POINTS)->sole();
         $tasks = app(TaskService::class);
 
-        // Editor tạo 1 việc hoàn thành (5 SP) và 1 việc quá hạn (3 SP); hai lần sửa tiêu đề liền nhau gộp 5 phút (BR36)
+        // Editor tạo 1 việc hoàn thành (5 SP) và 1 việc quá hạn (3 SP); hai lần sửa tiêu đề liền nhau gộp 5 phút (BR39)
         $this->actingAs($this->editor);
         $doneTask = $tasks->create($this->editor, [
             'project_id' => $this->project->id,
@@ -141,7 +141,7 @@ class DashboardAndContributionTest extends TestCase
         ]);
         $tasks->update($overdueTask, $this->editor, ['assignee_id' => $this->editor->id]);
 
-        // Milestone hoàn thành không được tính vào bảng đóng góp hay thẻ đếm (BR30, BR39)
+        // Milestone hoàn thành không được tính vào bảng đóng góp hay thẻ đếm (BR38, BR42)
         $milestone = $tasks->create($this->editor, [
             'project_id' => $this->project->id,
             'title' => 'Release milestone',
@@ -161,7 +161,7 @@ class DashboardAndContributionTest extends TestCase
         $this->postJson("/messages/$msgId/comments", ['body' => 'Reply to message'])->assertCreated();
         $this->postJson('/pages', ['project_id' => $this->project->id, 'title' => 'Project Spec'])->assertCreated();
 
-        // Owner xóa Editor khỏi dự án -> việc đang giao về Unassigned (BR12), nhưng Editor vẫn hiện ở bảng kèm (former member) (BR39)
+        // Owner xóa Editor khỏi dự án -> việc đang giao về Unassigned (BR13), nhưng Editor vẫn hiện ở bảng kèm (former member) (BR42)
         app(MembershipService::class)->remove($this->project->members()->where('user_id', $this->editor->id)->sole());
 
         // Viewer được phép xem Dashboard dự án, xuất báo cáo đóng góp và lọc Activity của cựu thành viên
@@ -190,7 +190,7 @@ class DashboardAndContributionTest extends TestCase
         $this->assertSame(5, $unassignedRow['points']);
         $this->assertSame(8, $dash['contribution']['total']['total_points']);
 
-        // Lọc Activity của cựu thành viên (UC44 bước 3 -> UC42 1a)
+        // Lọc Activity của cựu thành viên (UC41 bước 3 -> UC39 1a)
         $this->getJson("/projects/{$this->project->id}/activity?user={$this->editor->id}")
             ->assertOk()
             ->assertJsonFragment(['name' => $this->editor->name]);
@@ -198,7 +198,7 @@ class DashboardAndContributionTest extends TestCase
 
     public function test_export_contribution_as_pdf_html_and_csv_with_formula_escaping_and_permissions(): void
     {
-        // Đặt tên thành viên bắt đầu bằng dấu '=' để kiểm thử chống CSV formula injection (BR34)
+        // Đặt tên thành viên bắt đầu bằng dấu '=' để kiểm thử chống CSV formula injection (BR12)
         $this->editor->update(['name' => '=SUM(A1:A2)']);
 
         $this->actingAs($this->viewer);

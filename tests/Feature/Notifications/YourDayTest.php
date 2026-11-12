@@ -11,7 +11,7 @@ use App\Services\ProjectService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
-/** Email buổi sáng "Your day": UC32 bước 3 (BR29, BR31; NFR06). Thứ Năm 2026-11-05. */
+/** Email buổi sáng "Your day": UC35 bước 3 (BR37, BR43; NFR06). Thứ Năm 2026-11-05. */
 class YourDayTest extends NotificationTestCase
 {
     protected function setUp(): void
@@ -48,7 +48,7 @@ class YourDayTest extends NotificationTestCase
         $this->assertCount(0, $this->sent('your-day'));
     }
 
-    public function test_switch_off_and_locked_accounts_get_nothing(): void // BR31
+    public function test_switch_off_and_locked_accounts_get_nothing(): void // BR43
     {
         $off = $this->person(['daily_digest' => false]);
         $locked = $this->person(['daily_digest' => true, 'is_locked' => true]);
@@ -124,7 +124,7 @@ class YourDayTest extends NotificationTestCase
         $this->assertCount(1, $this->sent('your-day', $this->me));
     }
 
-    public function test_mentions_in_the_morning_email_are_not_sent_again(): void // BR29
+    public function test_mentions_in_the_morning_email_are_not_sent_again(): void // BR37
     {
         $other = $this->person();
         $project = app(ProjectService::class)->create($this->me, 'Team');
@@ -162,7 +162,7 @@ class YourDayTest extends NotificationTestCase
         Mail::assertNotSent(\App\Mail\NotificationMail::class, fn ($m) => $m->kind === 'mentions');
     }
 
-    public function test_a_failed_morning_email_is_retried(): void // UC32 4a
+    public function test_a_failed_morning_email_is_retried(): void // UC35 4a
     {
         $this->task('Report', '2026-11-05T15:00');
         $fake = $this->mailFailsFor($this->me);

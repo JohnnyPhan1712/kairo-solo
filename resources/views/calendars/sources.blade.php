@@ -1,4 +1,4 @@
-{{-- Settings → Calendar sources (UC25, UC26). Chép từ mockup/sources; logic calendarSources ở modules/calendars.js.
+{{-- Settings → Calendar sources (UC28, UC29). Chép từ mockup/sources; logic calendarSources ở modules/calendars.js.
      Chỉ hiện tên máy chủ của link, không bao giờ hiện link (NFR05). --}}
 <x-app-shell title="Calendar sources" active="settings">
     <x-settings-tabs active="sources" />
@@ -46,7 +46,7 @@
                         <tr :data-route="s.color">
                             <td>
                                 <div x-show="edit?.id !== s.id" class="flex items-center gap-2.5"><span class="dot-route"></span><div><p class="font-semibold" x-text="s.name"></p><p class="text-[12px] text-fg-3" x-text="s.host"></p></div></div>
-                                {{-- UC25 1a: tên, màu, "Gửi vào Inbox" --}}
+                                {{-- UC28 1a: tên, màu, "Gửi vào Inbox" --}}
                                 <form x-show="edit?.id === s.id" x-cloak class="flex flex-col gap-2" @submit.prevent="save()" @keydown.escape.stop="edit = null">
                                     <input class="input" :value="edit?.name" @input="edit.name = $event.target.value" required maxlength="255" aria-label="Name">
                                     <div class="flex gap-1.5 items-center" role="radiogroup" aria-label="Color">

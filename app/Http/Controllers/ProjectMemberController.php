@@ -9,7 +9,7 @@ use App\Services\MembershipService;
 use Illuminate\Http\Request;
 
 /**
- * Module Dự án (UC16): hộp Share. Ai trong dự án cũng xem được danh sách thành viên; mời, đổi vai trò, gỡ: Chủ dự án
+ * Module Dự án (UC17): hộp Share. Ai trong dự án cũng xem được danh sách thành viên; mời, đổi vai trò, gỡ: Chủ dự án
  * của dự án chưa lưu trữ.
  */
 class ProjectMemberController extends Controller
@@ -86,7 +86,7 @@ class ProjectMemberController extends Controller
         return response()->json(['batch_id' => $this->members->remove($project->members()->where('user_id', $user->id)->firstOrFail())]);
     }
 
-    /** UC16 tiền điều kiện: Chủ dự án, dự án chưa lưu trữ. */
+    /** UC17 tiền điều kiện: Chủ dự án, dự án chưa lưu trữ. */
     private function manage(Project $project): void
     {
         $this->authorize('manage', $project);

@@ -9,7 +9,7 @@ use App\Services\TaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Lịch xuất .ics: UC29, UC30 (BR27, NFR12). */
+/** Lịch xuất .ics: UC32, UC33 (BR34, NFR12). */
 class CalendarExportTest extends TestCase
 {
     use RefreshDatabase;

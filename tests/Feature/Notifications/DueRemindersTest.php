@@ -11,7 +11,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
-/** Email nhắc theo hạn: UC32 (BR28, BR29, BR31; NFR06). Giờ làm mặc định thứ Hai–thứ Sáu 08:00–17:00. */
+/** Email nhắc theo hạn: UC35 (BR36, BR37, BR43; NFR06). Giờ làm mặc định thứ Hai–thứ Sáu 08:00–17:00. */
 class DueRemindersTest extends NotificationTestCase
 {
     private function stages(?int $userId = null): array
@@ -186,7 +186,7 @@ class DueRemindersTest extends NotificationTestCase
         $this->assertSame([], $this->stages($this->me->id));
     }
 
-    public function test_locked_accounts_get_nothing(): void // BR31
+    public function test_locked_accounts_get_nothing(): void // BR43
     {
         $this->task('Essay', '2026-11-05T18:00');
         $this->me->forceFill(['is_locked' => true])->save();
@@ -197,7 +197,7 @@ class DueRemindersTest extends NotificationTestCase
         Mail::assertNothingSent();
     }
 
-    public function test_a_failed_email_does_not_break_the_batch_and_is_retried(): void // UC32 4a
+    public function test_a_failed_email_does_not_break_the_batch_and_is_retried(): void // UC35 4a
     {
         $bad = $this->person();
         $this->task('Essay', '2026-11-05T12:00');

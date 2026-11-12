@@ -1,5 +1,5 @@
 @props(['name'])
-{{-- Share box of a project (UC16, FR18, BR12, BR32). The owner invites by email (one or several, each with its own check),
+{{-- Share box of a project (UC17, FR19, BR13, BR17). The owner invites by email (one or several, each with its own check),
      turns an invite link on or off per role, revokes pending invitations, changes roles, removes people. Anyone else sees
      who has access, nothing more. A link or an email invitation lands on /invitations/{token} (mockup/invite). --}}
 @php use App\Support\MockData; $members = MockData::members(); $me = MockData::user()['name']; @endphp
@@ -11,7 +11,7 @@
         get owner() { return (this.$store.tasks.project('WDG') || {}).role === 'owner' },
         get emails() { return this.text.split(/[\s,;]+/).filter(Boolean) },
         token() { return 'https://kairo.example/invitations/' + Array.from({ length: 24 }, () => Math.random().toString(36)[2]).join('') },
-        // UC16 2, 2a, 2b: each address on its own; a wrong one does not stop the others
+        // UC17 2, 2a, 2b: each address on its own; a wrong one does not stop the others
         invite() {
             const made = [], bad = [], skip = [];
             this.emails.forEach((e) => {

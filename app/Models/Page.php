@@ -15,7 +15,7 @@ class Page extends Model
         Auditable::auditSnapshot as baseAuditSnapshot;
     }
 
-    // Mỗi lần lưu một phiên bản (BR41); tệp của page xóa kèm (BR16)
+    // Mỗi lần lưu một phiên bản (BR21); tệp của page xóa kèm (BR20)
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
         'fields' => ['title', 'content'],
@@ -47,7 +47,7 @@ class Page extends Model
         return preg_replace("/\n\s*\n+/", "\n", trim($walk($node)));
     }
 
-    /** BR41: mỗi phiên bản lưu đủ title và content (kể cả khi rỗng) để History khôi phục nguyên bản. */
+    /** BR21: mỗi phiên bản lưu đủ title và content (kể cả khi rỗng) để History khôi phục nguyên bản. */
     public function auditSnapshot(bool $full): array
     {
         return $full ? $this->baseAuditSnapshot(true) : ['title' => $this->title, 'content' => $this->content];

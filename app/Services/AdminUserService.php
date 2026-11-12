@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** Khóa, mở khóa tài khoản (UC34, BR31). Dòng nhật ký `locked`/`unlocked` do trait Auditable ghi (BR36). */
+/** Khóa, mở khóa tài khoản (UC42, BR43). Dòng nhật ký `locked`/`unlocked` do trait Auditable ghi (BR39). */
 class AdminUserService
 {
     public function setLocked(User $target, User $actor, bool $locked): void
@@ -31,7 +31,7 @@ class AdminUserService
             throw ValidationException::withMessages(['is_locked' => "You can't lock your own account."]);
         }
 
-        // Khóa hàng các quản trị viên đang hoạt động để hai người khóa nhau cùng lúc không còn ai (BR31)
+        // Khóa hàng các quản trị viên đang hoạt động để hai người khóa nhau cùng lúc không còn ai (BR43)
         $active = User::where('role', 'admin')->where('is_locked', false)->lockForUpdate()->pluck('id');
         if ($target->isAdmin() && $active->diff([$target->id])->isEmpty()) {
             throw ValidationException::withMessages(['is_locked' => 'At least one administrator must stay active.']);

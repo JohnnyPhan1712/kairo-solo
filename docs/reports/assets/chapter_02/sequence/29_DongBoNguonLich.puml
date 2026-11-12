@@ -1,0 +1,146 @@
+@startuml DongBoNguonLich
+mainframe sd Seq_DongBoNguonLich
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Bộ lập lịch" as SCH #White
+actor "Người dùng" as ND #White
+boundary "GUI_NganLich" as UI #White
+control "CalendarSourceController" as CTRL #White
+control "IcsSyncService" as SVC #White
+actor "Máy chủ nguồn .ics" as EXT #White
+entity ": calendar_sources" as DB_S #White
+entity ": calendar_events" as DB_E #White
+entity ": tasks" as DB_T #White
+
+group alt Cách kích hoạt
+    note over of SCH: [Bộ lập lịch, mỗi 15 phút]
+    autonumber stop
+    SCH -[hidden]-> DB_T
+    autonumber resume "<b>##."
+    SCH -> SVC: Đưa việc đồng bộ của nguồn vào hàng đợi
+else
+    note over of SCH: [Người dùng bấm đồng bộ ngay]
+    autonumber stop
+    SCH -[hidden]-> DB_T
+    autonumber resume "<b>##."
+    ND -> UI: Bấm nút đồng bộ ở ngăn Lịch
+    activate UI
+
+    UI -> CTRL: Yêu cầu đồng bộ (POST /calendar-sources/{source}/sync)
+    deactivate UI
+    activate CTRL
+
+    CTRL -> CTRL: Kiểm tra quyền chủ nguồn
+
+    CTRL -> SVC: Đưa việc đồng bộ vào hàng đợi
+    deactivate CTRL
+end
+
+activate SVC
+SVC -> DB_S: Lấy nguồn kèm chủ nguồn
+activate DB_S
+DB_S -->> SVC: Trả về nguồn
+deactivate DB_S
+
+SVC -> SVC: Nguồn đã xóa hoặc chủ nguồn bị khóa thì dừng, không tải (tiền điều kiện)
+
+SVC -> SVC: Giải mã link; chỉ nhận http, https, chặn địa chỉ nội bộ (NFR04)
+
+SVC -> EXT: Tải lịch (chờ tối đa khoảng 10 giây, tối đa khoảng 5 MB, chặn chuyển hướng vào địa chỉ nội bộ)
+activate EXT
+EXT -->> SVC: Trả về nội dung hoặc lỗi
+deactivate EXT
+
+SVC -> SVC: Kiểm tra bắt đầu bằng BEGIN:VCALENDAR, phân tích bằng sabre/vobject
+deactivate SVC
+
+group alt Kết quả tải và phân tích
+    note over of SCH: [Tải lỗi, quá thời gian, quá lớn, không phải iCalendar, phân tích lỗi]
+    autonumber stop
+    SCH -[hidden]-> DB_T
+    autonumber resume "<b>##."
+    SVC -> DB_S: Ghi last_error kèm tên máy chủ, không ghi link; giữ nguyên sự kiện cũ (BR31, NFR05)
+    activate SVC
+    activate DB_S
+    DB_S -->> SVC: Xác nhận
+    deactivate DB_S
+
+    SVC -->> UI: Trả về lỗi
+    deactivate SVC
+
+    activate UI
+    UI -> UI: Ngăn Lịch hiển thị lỗi
+    deactivate UI
+else
+    note over of SCH: [Hợp lệ]
+    autonumber stop
+    SCH -[hidden]-> DB_T
+    autonumber resume "<b>##."
+    activate SVC
+    SVC -> SVC: Mở rộng sự kiện lặp từ 7 ngày trước đến 90 ngày sau; bỏ EXDATE, CANCELLED; giữ một bản khi trùng UID (BR31)
+
+    SVC -> DB_E: Trong một giao dịch: cập nhật theo (nguồn, UID, recurrence_id), thêm mới, xóa sự kiện không còn hoặc ra ngoài khoảng; việc đã chuyển vẫn giữ
+    activate DB_E
+    DB_E -->> SVC: Trả về kết quả, danh sách sự kiện vừa tạo
+    deactivate DB_E
+    deactivate SVC
+
+    group alt Kết quả giao dịch
+        note over of SCH: [Lỗi giữa giao dịch]
+        autonumber stop
+        SCH -[hidden]-> DB_T
+        autonumber resume "<b>##."
+        SVC -> DB_S: Hoàn tác cả giao dịch, giữ dữ liệu cũ, ghi last_error
+        activate SVC
+        activate DB_S
+        DB_S -->> SVC: Xác nhận
+        deactivate DB_S
+        deactivate SVC
+    else
+        note over of SCH: [Thành công]
+        autonumber stop
+        SCH -[hidden]-> DB_T
+        autonumber resume "<b>##."
+        group opt Nguồn bật "Gửi vào Inbox"
+            autonumber stop
+            SCH -[hidden]-> DB_T
+            autonumber resume "<b>##."
+            group loop Mỗi sự kiện vừa tạo, bắt đầu từ hôm nay trở đi
+                autonumber stop
+                SCH -[hidden]-> DB_T
+                autonumber resume "<b>##."
+                SVC -> DB_T: Tạo việc inbox (source = ics) mang tiêu đề, mô tả, hạn của sự kiện (BR32)
+                activate SVC
+                activate DB_T
+                DB_T -->> SVC: Trả về việc
+                deactivate DB_T
+
+                SVC -> DB_E: Gắn việc với sự kiện (task_id)
+                activate DB_E
+                DB_E -->> SVC: Xác nhận
+                deactivate DB_E
+                deactivate SVC
+            end
+        end
+
+        SVC -> DB_S: Ghi lần đồng bộ cuối, xóa lỗi cũ
+        activate SVC
+        activate DB_S
+        DB_S -->> SVC: Xác nhận
+        deactivate DB_S
+
+        SVC -->> UI: Trả về kết quả đồng bộ
+        deactivate SVC
+
+        activate UI
+        UI -> UI: Cập nhật danh sách sự kiện và giờ đồng bộ
+        deactivate UI
+    end
+end
+
+@enduml

@@ -1,5 +1,5 @@
 {{-- Trang dự án (UC11 ở dự án, FR10). Chép từ mockup/_project-page và _project-head; dùng lại thẳng mockup/_task-view
-     (panel Activity UC42 là mockup/_activity, dữ liệu qua taskSync.activity). --}}
+     (panel Activity UC39 là mockup/_activity, dữ liệu qua taskSync.activity). --}}
 <x-app-shell :title="$project->name" active="projects">
     <script>window.taskState = @js($state);</script>
     <div class="h-full flex flex-col" x-data="taskView({ mode: 'project', code: '{{ $project->id }}', evidence: '{{ route('projects.contribution.export', ['project' => $project, 'format' => 'pdf']) }}' })">
@@ -10,7 +10,7 @@
                     <h1 class="mt-1 flex items-center gap-2.5 text-xl font-semibold tracking-tight">
                         <span class="dot-route"></span>
                         @if ($role === 'owner')
-                            {{-- UC15 1a: Chủ dự án đổi tên tại chỗ --}}
+                            {{-- UC16 1a: Chủ dự án đổi tên tại chỗ --}}
                             <button type="button" x-show="!editing" class="rounded px-1 -mx-1 hover:bg-hover" @click="start()" title="Rename the project" x-text="name"></button>
                             <input x-show="editing" x-cloak x-ref="name" x-model="draft" maxlength="100" class="input h-9 w-80 text-xl font-semibold" aria-label="Project name"
                                    @keydown.enter.prevent="save()" @keydown.escape.stop="editing = false" @blur="save()">

@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Quản trị: nhật ký thao tác, chỉ siêu dữ liệu. UC35 (FR35, BR36). */
+/** Quản trị: nhật ký thao tác, chỉ siêu dữ liệu. UC43 (FR45, BR39). */
 class AdminAuditLogTest extends TestCase
 {
     use RefreshDatabase;

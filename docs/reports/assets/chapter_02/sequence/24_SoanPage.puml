@@ -1,0 +1,150 @@
+@startuml SoanPage
+mainframe sd Seq_SoanPage
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng A" as A #White
+actor "Người dùng B" as B #White
+boundary "GUI_Documents" as DOC #White
+boundary "GUI_Page (A)" as PA #White
+boundary "GUI_Page (B)" as PB #White
+control "DocumentController" as CTRL #White
+entity "Cache" as CACHE #White
+entity ": pages" as DB_P #White
+entity ": audit_logs" as DB_L #White
+
+A -> DOC: Bấm Add → New page
+activate DOC
+
+DOC -> CTRL: Yêu cầu tạo page (POST /pages)
+deactivate DOC
+activate CTRL
+
+CTRL -> DB_P: Tạo page
+activate DB_P
+DB_P -->> CTRL: Trả về page
+deactivate DB_P
+
+CTRL -->> PA: Mở editor toàn khung kèm mẫu trang
+deactivate CTRL
+
+activate PA
+PA -> PA: Hiển thị mẫu Lecture notes, Group meeting notes, Blank page
+deactivate PA
+
+A -> PA: Soạn tiêu đề, icon, nội dung
+
+group loop Mỗi 30 giây khi A đang sửa
+    autonumber stop
+    A -[hidden]-> DB_L
+    autonumber resume "<b>##."
+    PA -> CTRL: Báo "đang sửa" (editingPage)
+    activate CTRL
+
+    CTRL -> CACHE: Ghi dấu A đang sửa (DocumentService::editing), tự hết sau 60 giây (BR21)
+    activate CACHE
+    CACHE -->> CTRL: Xác nhận
+    deactivate CACHE
+    deactivate CTRL
+end
+
+B -> PB: Mở cùng page
+activate PB
+
+PB -> CTRL: Yêu cầu mở page (GET /pages/{page})
+deactivate PB
+activate CTRL
+
+CTRL -> DB_P: Lấy page
+activate DB_P
+DB_P -->> CTRL: Trả về nội dung
+deactivate DB_P
+
+CTRL -> CACHE: Đọc dấu "đang sửa" của page
+activate CACHE
+CACHE -->> CTRL: Trả về người đang sửa
+deactivate CACHE
+deactivate CTRL
+
+group alt Vai trò và người đang sửa
+    note over of A: [B chỉ xem]
+    autonumber stop
+    A -[hidden]-> DB_L
+    autonumber resume "<b>##."
+    CTRL -->> PB: Trả về page
+    activate PB
+    PB -> PB: Mở ở chế độ đọc
+    deactivate PB
+else
+    note over of A: [B được sửa, A đang sửa]
+    autonumber stop
+    A -[hidden]-> DB_L
+    autonumber resume "<b>##."
+    CTRL -->> PB: Trả về page kèm người đang sửa
+    activate PB
+    PB -> PB: Hiện "A is editing this page", vẫn cho sửa
+    deactivate PB
+
+    B -> PB: Sửa nội dung
+    activate PB
+
+    group alt Kết quả tự lưu
+        note over of A: [Mất kết nối]
+        autonumber stop
+        A -[hidden]-> DB_L
+        autonumber resume "<b>##."
+        PB -> PB: Báo chưa lưu được, thử lại, giữ nội dung đang gõ
+        deactivate PB
+    else
+        note over of A: [Có kết nối]
+        autonumber stop
+        A -[hidden]-> DB_L
+        autonumber resume "<b>##."
+        PB -> CTRL: Tự lưu (PATCH /pages/{page})
+        deactivate PB
+        activate CTRL
+
+        CTRL -> DB_P: Ghi cả nội dung, đè lần lưu trước
+        activate DB_P
+        DB_P -->> CTRL: Trả về kết quả
+        deactivate DB_P
+
+        CTRL -> DB_L: Ghi một dòng History (gộp các lần lưu trong 5 phút, BR39)
+        activate DB_L
+        DB_L -->> CTRL: Xác nhận
+        deactivate DB_L
+
+        CTRL -->> PB: Trả về đã lưu
+        deactivate CTRL
+
+        activate PB
+        PB -> PB: Cập nhật trạng thái đã lưu, khung Outline
+        deactivate PB
+    end
+
+    A -> PA: Tiếp tục sửa
+    activate PA
+
+    PA -> CTRL: Tự lưu (PATCH /pages/{page})
+    deactivate PA
+    activate CTRL
+
+    CTRL -> DB_P: Ghi đè bản của B
+    activate DB_P
+    DB_P -->> CTRL: Trả về kết quả
+    deactivate DB_P
+
+    CTRL -> DB_L: Ghi dòng History; bản của B lấy lại ở History (UC38)
+    activate DB_L
+    DB_L -->> CTRL: Xác nhận
+    deactivate DB_L
+
+    CTRL -->> PA: Trả về đã lưu
+    deactivate CTRL
+end
+
+@enduml

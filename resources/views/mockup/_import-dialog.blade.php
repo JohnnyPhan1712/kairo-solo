@@ -1,4 +1,4 @@
-{{-- IMPORT CSV (UC38, FR38, BR33): a dialog opened from Options of a project view (decision 2026-10-28), like Notion's:
+{{-- IMPORT CSV (UC21, FR20, BR18): a dialog opened from Options of a project view (decision 2026-10-28), like Notion's:
      the steps on the left, the rows on the right. POST /projects/{project}/import returns the preview (nothing written),
      POST .../import/confirm writes the valid rows as one batch. The mock parses the CSV in the browser so every check can
      be tried; the app (window.taskSync) sends the file or the pasted rows to the server, which reads them and checks every
@@ -57,7 +57,7 @@
             f.append('name', this.fileName || 'pasted rows');
             return f;
         },
-        // The app: the server reads the rows and checks each one (UC38 2–4a); without a map it guesses the columns
+        // The app: the server reads the rows and checks each one (UC21 2–4a); without a map it guesses the columns
         check(map) {
             this.busy = true;
             return window.taskSync.importCsv(this.code, this.form(map)).then((p) => {
@@ -69,7 +69,7 @@
                 return false;
             }).finally(() => (this.busy = false));
         },
-        // Map CSV headers (UC38 2, 2a)
+        // Map CSV headers (UC21 2, 2a)
         read() {
             this.err = '';
             if (this.server) return this.check(null).then((ok) => ok && ((this.step = 2), (this.failed = false)));
@@ -94,7 +94,7 @@
         },
         cell(r, key) { const i = this.map.indexOf(key); return i < 0 ? '' : (r[i] || '').trim() },
         person(email) { return this.people.find((p) => p.email === email.toLowerCase()) },
-        // UC38 3a: what is wrong with a row, or '' when it can be imported
+        // UC21 3a: what is wrong with a row, or '' when it can be imported
         problem(r) {
             if (this.srv) return this.srv.problems[this.rows.indexOf(r)] || '';
             const t = this.cell(r, 'title'), a = this.cell(r, 'assignee'), d = this.cell(r, 'due'), p = this.cell(r, 'points');
@@ -123,9 +123,9 @@
         get newSections() { return this.srv ? this.srv.new_sections : [...new Set(this.good.map((r) => this.cell(r, 'section')).filter((s) => s && !this.sections.includes(s.toLowerCase())))] },
         setMap(i, v) {
             this.map = this.map.map((m, k) => (k === i ? v : m === v && v ? '' : m));
-            if (this.srv) this.check(this.map); // UC38 4a: the server checks the rows again
+            if (this.srv) this.check(this.map); // UC21 4a: the server checks the rows again
         },
-        // UC38 5, 6: one batch; the toast's Undo takes the whole batch away again
+        // UC21 5, 6: one batch; the toast's Undo takes the whole batch away again
         doImport() {
             if (!this.good.length || !this.map.includes('title')) return;
             this.busy = true; this.failed = false;
@@ -261,7 +261,7 @@
 </div>
 </template>
 
-{{-- EXPORT CSV (UC37, FR37): a small dialog, like Notion's export, then the file downloads --}}
+{{-- EXPORT CSV (UC15, FR17): a small dialog, like Notion's export, then the file downloads --}}
 <template x-if="exp">
 <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="exp = null" @keydown.escape.window="exp = null" @keydown.tab="$store.tasks.trapTab($event, $el)"
      x-init="$nextTick(() => $el.querySelector('select, input, button')?.focus())" x-transition.opacity.duration.150ms>

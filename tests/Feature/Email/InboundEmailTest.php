@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
-/** Email thành việc qua webhook Mailgun: UC28 (BR26, BR31, NFR05, NFR08). */
+/** Email thành việc qua webhook Mailgun: UC31 (BR33, BR43, NFR05, NFR08). */
 class InboundEmailTest extends TestCase
 {
     use RefreshDatabase;
@@ -213,7 +213,7 @@ class InboundEmailTest extends TestCase
         $this->assertSame(255, mb_strlen($this->tasksOf($this->me)->sole()->title));
     }
 
-    // ---------- BR26 chống trùng ----------
+    // ---------- BR33 chống trùng ----------
 
     public function test_same_message_id_twice_makes_one_task(): void
     {
@@ -288,7 +288,7 @@ class InboundEmailTest extends TestCase
         $this->assertSame(1, $this->tasksOf($this->me)->count());
     }
 
-    // ---------- BR31 và người nhận ----------
+    // ---------- BR43 và người nhận ----------
 
     public function test_locked_account_is_skipped_with_200(): void
     {

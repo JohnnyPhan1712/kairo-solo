@@ -1,5 +1,5 @@
 """Sinh Hình 2.1 dạng UML (người que, elip, khung hệ thống) -> use_case_uml.svg.
-Mã UC theo Bảng 2.5 chương 2 (44 UC).
+Mã UC theo Bảng 2.5 chương 2 (43 UC).
 Chạy: python use_case_uml.py ; PNG xuất bằng Edge headless (xem cuối file)."""
 import math
 from pathlib import Path
@@ -24,46 +24,45 @@ LABEL = {
     'UC12': ['Quản lý tab view,', 'Options, lưu view'],
     'UC13': ['Quản lý', 'section'],
     'UC14': ['Quản lý', 'field'],
-    'UC15': ['Tạo, sửa, lưu trữ,', 'xóa dự án'],
-    'UC16': ['Mời, đổi vai trò,', 'gỡ thành viên'],
-    'UC17': ['Tìm, lọc,', 'gắn sao dự án'],
-    'UC18': ['Bình luận', 'trong việc'],
-    'UC19': ['Gửi, trả lời', 'message dự án'],
-    'UC20': ['Quản lý', 'tệp và link'],
-    'UC21': ['Soạn page,', 'ghim thành tab'],
-    'UC22': ['Xem Schedule'],
-    'UC23': ['Xếp việc vào', 'khung giờ'],
-    'UC24': ['Sửa, xóa, xếp lại', 'khối giờ'],
-    'UC25': ['Quản lý nguồn', 'lịch .ics'],
-    'UC26': ['Đồng bộ', 'nguồn lịch'],
-    'UC27': ['Chuyển sự kiện', 'thành việc'],
-    'UC28': ['Nhận email', 'thành việc'],
-    'UC29': ['Địa chỉ email,', 'link xuất lịch'],
-    'UC30': ['Tải lịch', 'xuất .ics'],
-    'UC31': ['Cài đặt', 'thông báo'],
-    'UC32': ['Gửi email nhắc,', 'buổi sáng, @mention'],
-    'UC33': ['Xem Dashboard'],
-    'UC34': ['Quản lý, khóa', 'tài khoản'],
-    'UC35': ['Xem nhật ký', 'thao tác'],
-    'UC36': ['Hướng dẫn', 'lần đầu'],
-    'UC37': ['Xuất việc', 'ra CSV'],
-    'UC38': ['Nhập việc', 'từ CSV'],
-    'UC39': ['Tham gia dự án', 'qua lời mời'],
-    'UC40': ['Hoàn tác', '(Undo)'],
-    'UC41': ['Xem History,', 'khôi phục giá trị'],
-    'UC42': ['Xem Activity', 'của dự án'],
-    'UC43': ['Xem Trash,', 'khôi phục mục'],
-    'UC44': ['Xem Contribution,', 'xuất minh chứng'],
+    'UC16': ['Tạo, sửa, lưu trữ,', 'xóa dự án'],
+    'UC17': ['Mời, đổi vai trò,', 'gỡ thành viên'],
+    'UC18': ['Tìm, lọc,', 'gắn sao dự án'],
+    'UC19': ['Bình luận', 'trong việc'],
+    'UC20': ['Gửi, trả lời', 'message dự án'],
+    'UC23': ['Quản lý', 'tệp và link'],
+    'UC24': ['Soạn page,', 'ghim thành tab'],
+    'UC25': ['Xem Schedule'],
+    'UC26': ['Xếp việc vào', 'khung giờ'],
+    'UC27': ['Sửa, xóa, xếp lại', 'khối giờ'],
+    'UC28': ['Quản lý nguồn', 'lịch .ics'],
+    'UC29': ['Đồng bộ', 'nguồn lịch'],
+    'UC30': ['Chuyển sự kiện', 'thành việc'],
+    'UC31': ['Nhận email', 'thành việc'],
+    'UC32': ['Địa chỉ email,', 'link xuất lịch'],
+    'UC33': ['Tải lịch', 'xuất .ics'],
+    'UC34': ['Cài đặt', 'thông báo'],
+    'UC35': ['Gửi email nhắc,', 'buổi sáng, @mention'],
+    'UC36': ['Xem Dashboard'],
+    'UC42': ['Quản lý, khóa', 'tài khoản'],
+    'UC43': ['Xem nhật ký', 'thao tác'],
+    'UC15': ['Xuất việc', 'ra CSV'],
+    'UC21': ['Nhập việc', 'từ CSV'],
+    'UC22': ['Tham gia dự án', 'qua lời mời'],
+    'UC37': ['Hoàn tác', '(Undo)'],
+    'UC38': ['Xem History,', 'khôi phục giá trị'],
+    'UC39': ['Xem Activity', 'của dự án'],
+    'UC40': ['Xem Trash,', 'khôi phục mục'],
+    'UC41': ['Xem Contribution,', 'xuất minh chứng'],
 }
 
 # Use case của Người dùng xếp theo cung lồi sang phải để đường nối không cắt elip khác.
 # (mã, khoảng trống trên/dưới tính theo đơn vị 62px, các UC mở rộng nằm bên phải)
-ARC = [('UC02', 1, []), ('UC39', 1.3, []), ('UC03', 1, []), ('UC36', 1, []), ('UC04', 1, []),
-       ('UC05', 3.5, ['UC06', 'UC07', 'UC08', 'UC09', 'UC18', 'UC41']), ('UC10', 1, []),
-       ('UC11', 3.2, ['UC12', 'UC13', 'UC14', 'UC37']), ('UC15', 1.8, ['UC16', 'UC38']), ('UC17', 1, []),
-       ('UC19', 1, []), ('UC20', 1, []), ('UC21', 1, []), ('UC22', 2, ['UC23', 'UC24', 'UC27']),
-       ('UC25', 1.4, ['UC26']), ('UC29', 1, []), ('UC31', 1, []), ('UC33', 1.2, ['UC44']),
-       ('UC40', 1, []), ('UC42', 1, []), ('UC43', 1, [])]
+ARC = [('UC02', 1, []), ('UC22', 1.3, []), ('UC03', 1, []), ('UC04', 1, []),
+       ('UC05', 3.5, ['UC06', 'UC07', 'UC08', 'UC09', 'UC19', 'UC38']), ('UC10', 1, []),
+       ('UC11', 3.2, ['UC12', 'UC13', 'UC14', 'UC15']), ('UC16', 1.8, ['UC17', 'UC21']), ('UC18', 1, []),
+       ('UC20', 1, []), ('UC23', 1, []), ('UC24', 1, []), ('UC25', 2, ['UC26', 'UC27', 'UC30']),
+       ('UC28', 1.4, ['UC29']), ('UC32', 1, []), ('UC34', 1, []), ('UC36', 1.2, ['UC41']),
+       ('UC37', 1, []), ('UC39', 1, []), ('UC40', 1, [])]
 UC = {}
 ys, y = [], 0
 for _, g, _ in ARC:
@@ -78,32 +77,32 @@ for (code, _, ext), yy in zip(ARC, ys):
 USER_Y = TOP + MID - ys[0] - 50
 LAST = TOP + ys[-1] - ys[0]
 UC['UC01'] = (560, 175, LABEL['UC01'])
-UC['UC34'] = (560, LAST + 130, LABEL['UC34'])
-UC['UC35'] = (560, LAST + 250, LABEL['UC35'])
-UC['UC32'] = (1560, LAST - 150, LABEL['UC32'])
-UC['UC28'] = (1560, LAST - 20, LABEL['UC28'])
-UC['UC30'] = (1560, LAST + 140, LABEL['UC30'])
+UC['UC42'] = (560, LAST + 130, LABEL['UC42'])
+UC['UC43'] = (560, LAST + 250, LABEL['UC43'])
+UC['UC35'] = (1560, LAST - 150, LABEL['UC35'])
+UC['UC31'] = (1560, LAST - 20, LABEL['UC31'])
+UC['UC33'] = (1560, LAST + 140, LABEL['UC33'])
 
 # tên: (x, y_đầu, nhãn)
 ACTOR = {
     'guest': (150, 120, ['Khách']),
     'user': (150, USER_Y, ['Người dùng']),
     'admin': (150, LAST + 140, ['Quản trị viên']),
-    'ics': (1880, UC['UC26'][1] - 230, ['Máy chủ', 'nguồn .ics']),
+    'ics': (1880, UC['UC29'][1] - 230, ['Máy chủ', 'nguồn .ics']),
     'sched': (1880, LAST - 330, ['Bộ lập lịch']),
     'mail': (1880, LAST - 100, ['Dịch vụ', 'email đến']),
     'cal': (1880, LAST + 170, ['Ứng dụng', 'lịch ngoài']),
 }
 H = int(LAST + 380)
 ASSOC = [
-    ('guest', 'UC01'), ('guest', 'UC02'), ('guest', 'UC39'),
+    ('guest', 'UC01'), ('guest', 'UC02'), ('guest', 'UC22'),
     *[('user', c) for c, _, _ in ARC],
-    ('admin', 'UC34'), ('admin', 'UC35'),
-    ('sched', 'UC26'), ('sched', 'UC32'), ('sched', 'UC43'), ('ics', 'UC26'),
-    ('mail', 'UC28'), ('cal', 'UC30'),
+    ('admin', 'UC42'), ('admin', 'UC43'),
+    ('sched', 'UC29'), ('sched', 'UC35'), ('sched', 'UC40'), ('ics', 'UC29'),
+    ('mail', 'UC31'), ('cal', 'UC33'),
 ]
 # (từ, tới, nhãn): mũi tên nét đứt đi từ elip "từ"
-DEP = [(e, c, 'extend') for c, _, ext in ARC for e in ext if e != 'UC26'] + [('UC25', 'UC26', 'include')]
+DEP = [(e, c, 'extend') for c, _, ext in ARC for e in ext if e != 'UC29'] + [('UC28', 'UC29', 'include')]
 
 FONT = "font-family='Segoe UI, Arial, sans-serif'"
 out = []

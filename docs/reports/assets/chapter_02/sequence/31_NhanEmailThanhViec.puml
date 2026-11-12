@@ -1,0 +1,123 @@
+@startuml NhanEmailThanhViec
+mainframe sd Seq_NhanEmail
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Dịch vụ email đến" as MAIL #White
+control "InboundEmailController" as CTRL #White
+control "EmailToTaskService" as SVC #White
+entity ": users" as DB_U #White
+entity ": projects" as DB_P #White
+entity ": inbound_emails" as DB_IE #White
+entity ": tasks" as DB_T #White
+entity ": attachments" as DB_A #White
+
+MAIL -> CTRL: Gọi webhook (POST /webhooks/inbound-email, không session, không CSRF)
+activate CTRL
+
+CTRL -> CTRL: Xác thực chữ ký, độ mới của timestamp, token chưa dùng (NFR05)
+deactivate CTRL
+
+group alt Xác thực webhook
+    note over of MAIL: [Sai chữ ký, timestamp quá cũ hoặc token đã dùng]
+    autonumber stop
+    MAIL -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    CTRL -->> MAIL: Trả 401
+else
+    note over of MAIL: [Hợp lệ]
+    autonumber stop
+    MAIL -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    CTRL -> SVC: Xử lý email
+    activate CTRL
+    activate SVC
+
+    SVC -> DB_U: Tìm người dùng theo token trong địa chỉ nhận
+    activate DB_U
+    DB_U -->> SVC: Trả về người dùng hoặc không có
+    deactivate DB_U
+    deactivate SVC
+
+    group alt Người nhận
+        note over of MAIL: [Địa chỉ lạ hoặc tài khoản bị khóa]
+        autonumber stop
+        MAIL -[hidden]-> DB_A
+        autonumber resume "<b>##."
+        SVC -->> CTRL: Bỏ qua (BR33, BR43)
+        CTRL -->> MAIL: Trả 200
+    else
+        note over of MAIL: [Tìm thấy, chưa bị khóa]
+        autonumber stop
+        MAIL -[hidden]-> DB_A
+        autonumber resume "<b>##."
+        SVC -> DB_P: Có mã dự án sau dấu + thì tìm dự án, kiểm tra quyền Biên tập, chưa lưu trữ, chưa xóa
+        activate SVC
+        activate DB_P
+        DB_P -->> SVC: Trả về dự án dùng được, hoặc không (việc sẽ về Inbox)
+        deactivate DB_P
+        deactivate SVC
+
+        SVC -> DB_IE: Mở giao dịch, ghi bản ghi email (khóa duy nhất người dùng, Message-ID) trước để chống trùng
+        activate SVC
+        activate DB_IE
+        DB_IE -->> SVC: Trả về ghi được, hoặc trùng khóa
+        deactivate DB_IE
+        deactivate SVC
+
+        group alt Chống trùng (BR33)
+            note over of MAIL: [Trùng khóa: Message-ID đã xử lý, kể cả lần gọi lại cùng lúc]
+            autonumber stop
+            MAIL -[hidden]-> DB_A
+            autonumber resume "<b>##."
+            SVC -->> CTRL: Hoàn tác giao dịch, bỏ qua (idempotent, NFR08)
+            CTRL -->> MAIL: Trả 200
+        else
+            note over of MAIL: [Email mới]
+            autonumber stop
+            MAIL -[hidden]-> DB_A
+            autonumber resume "<b>##."
+            SVC -> DB_T: Tạo việc todo giao cho người nhận, section đầu của My tasks (và của dự án nếu có); địa chỉ dự án không dùng được thì việc inbox. source = email; tiêu đề bỏ Re:, Fw:, Fwd: → tên (rỗng thì "No subject"), nội dung → mô tả
+            activate SVC
+            activate DB_T
+            DB_T -->> SVC: Trả về việc
+            deactivate DB_T
+
+            group loop Mỗi tệp đính kèm
+                autonumber stop
+                MAIL -[hidden]-> DB_A
+                autonumber resume "<b>##."
+                group alt Kiểm tra tệp
+                    note over of MAIL: [Sai loại hoặc quá lớn]
+                    autonumber stop
+                    MAIL -[hidden]-> DB_A
+                    autonumber resume "<b>##."
+                    SVC -> SVC: Bỏ tệp đó, vẫn giữ việc
+                else
+                    note over of MAIL: [Hợp lệ]
+                    autonumber stop
+                    MAIL -[hidden]-> DB_A
+                    autonumber resume "<b>##."
+                    SVC -> DB_A: Lưu tệp thành tệp của việc
+                    activate DB_A
+                    DB_A -->> SVC: Xác nhận
+                    deactivate DB_A
+                end
+            end
+
+            SVC -> SVC: Kết thúc giao dịch
+
+            SVC -->> CTRL: Trả về đã tạo việc
+            deactivate SVC
+
+            CTRL -->> MAIL: Trả 200
+            deactivate CTRL
+        end
+    end
+end
+
+@enduml

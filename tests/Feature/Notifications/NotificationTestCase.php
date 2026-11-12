@@ -15,7 +15,7 @@ use Illuminate\Support\Testing\Fakes\MailFake;
 use Tests\TestCase;
 
 /**
- * Nền chung cho test thông báo (UC31, UC32). Giờ test cố định: thứ Năm 2026-11-05, múi giờ Asia/Ho_Chi_Minh (UTC+7), giờ
+ * Nền chung cho test thông báo (UC34, UC35). Giờ test cố định: thứ Năm 2026-11-05, múi giờ Asia/Ho_Chi_Minh (UTC+7), giờ
  * làm mặc định thứ Hai–thứ Sáu 08:00–17:00. Email buổi sáng tắt sẵn để các test khác không bị lẫn; test buổi sáng bật lại.
  */
 abstract class NotificationTestCase extends TestCase

@@ -27,7 +27,7 @@
             return Object.keys(this.sel).every(k => !this.sel[k].length || this.sel[k].includes(d[k]));
         },
         shown() { return this.rows.filter(r => this.match(r)).length + this.created.length },
-        // New project (UC15, BR35): a name and a template; the mock adds a row instead of opening the project page
+        // New project (UC16, BR19): a name and a template; the mock adds a row instead of opening the project page
         created: [], np: false, npName: '', npTpl: 'blank', npErr: '', npBusy: false, npFail: false,
         openNew() { this.np = true; this.npName = ''; this.npTpl = 'blank'; this.npErr = ''; this.npFail = false; this.$nextTick(() => this.$refs.npName.focus()) },
         createProject() {
@@ -140,7 +140,7 @@
             </tbody>
         </table>
         <x-empty x-show="shown() === 0" x-cloak icon="filter" title="No projects match" text="Clear the search and filters to see all your projects."><x-btn size="sm" @click="clear()">Clear filters</x-btn></x-empty>
-        {{-- New project (UC15): a name and Blank or one of my saved templates (2026-11-05: no built-in templates; "Course project"
+        {{-- New project (UC16): a name and Blank or one of my saved templates (2026-11-05: no built-in templates; "Course project"
              here stands for a template the user saved from a project with Save as template). Nothing links the project to its template later. --}}
         <div x-cloak x-show="np" x-transition.opacity.duration.150ms class="fixed inset-0 z-50 bg-black/55" @click.self="np = false" @keydown.escape.stop="np = false">
             <section role="dialog" aria-modal="true" aria-labelledby="np-title" class="panel-slide mx-auto mt-[8vh] w-[600px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">

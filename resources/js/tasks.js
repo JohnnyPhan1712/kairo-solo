@@ -229,7 +229,7 @@ export default function register(Alpine) {
         now: new Date(cfg.now),
         items: cfg.tasks,
         blocks: cfg.blocks || [], // time blocks as placed in Schedule: { task, start, end }
-        editing: 'one', // mock of BR41: who else has the open page in edit mode ('none', 'one', 'many')
+        editing: 'one', // mock of BR21: who else has the open page in edit mode ('none', 'one', 'many')
         pageHist: false, // the History drawer of the open page
         pageHistLoad: 'ok', // mockup: how that drawer loads ('ok', 'slow', 'fail', 'empty')
         tz: cfg.tz || '', // the Profile's time zone (the real app); the date picker's "today" follows it
@@ -258,7 +258,7 @@ export default function register(Alpine) {
         members(code) {
             return (this.project(code) || { members: [this.me] }).members;
         },
-        // Viewers can't be given tasks (decided 2026-10-31, like BR33 of Import)
+        // Viewers can't be given tasks (decided 2026-10-31, like BR18 of Import)
         assignable(code) {
             const viewers = (this.project(code) || {}).viewers || [];
             return this.members(code).filter((n) => !viewers.includes(n));
@@ -419,7 +419,7 @@ export default function register(Alpine) {
         },
         canTalk(code) {
             const p = this.project(code);
-            return !!p && p.role !== 'viewer' && !p.archived; // an archived project is read-only (BR14)
+            return !!p && p.role !== 'viewer' && !p.archived; // an archived project is read-only (BR15)
         },
         mentionsIn(body, code) {
             return this.members(code).filter((n) => body.includes('@' + n));
@@ -463,7 +463,7 @@ export default function register(Alpine) {
             return window.taskSync ? window.taskSync.remove(c, back, `/comments/${c.id}`) : back;
         },
 
-        // ---- History (UC41): a task's audit_logs, newest first: { id, by, at, action, key, old, new }. action is created,
+        // ---- History (UC38): a task's audit_logs, newest first: { id, by, at, action, key, old, new }. action is created,
         // updated, completed, reopened or restored; key is title, description, start, due, assignee or a field id.
         history: cfg.history || {},
         histOf(t) {
@@ -486,7 +486,7 @@ export default function register(Alpine) {
             if (f && f.options && f.options.length) return this.options(f, [].concat(v)).map((o) => o.name).join(', ') || 'A deleted option';
             return String(v);
         },
-        // Export CSV (UC37, BR34): UTF-8 with a BOM so Excel reads the accents; a cell that starts like a formula gets a
+        // Export CSV (UC15, BR12): UTF-8 with a BOM so Excel reads the accents; a cell that starts like a formula gets a
         // leading apostrophe. rows: arrays of cells, the first one the column names. Returns the file name.
         csv(place, rows) {
             const esc = (v) => {
@@ -504,12 +504,12 @@ export default function register(Alpine) {
         histNow(t, key) {
             return key in t ? t[key] : t.values[key];
         },
-        // The newest change of the same field when it came after this row: restoring then overwrites it (UC41 3a).
+        // The newest change of the same field when it came after this row: restoring then overwrites it (UC38 3a).
         histLater(t, row) {
             const last = this.histOf(t).find((r) => r.key === row.key);
             return last === row ? null : last;
         },
-        // Why the old value can no longer be set (UC41 4a), or ''.
+        // Why the old value can no longer be set (UC38 4a), or ''.
         histInvalid(t, row) {
             const v = row.old;
             if (row.key === 'assignee' && v && !this.members(t.project).includes(v)) return `${v} is no longer a member of this project.`;
@@ -517,11 +517,11 @@ export default function register(Alpine) {
             if (f && f.options && f.options.length && [].concat(v).some((id) => id && !this.option(f, id))) return 'That option was deleted from the field.';
             return '';
         },
-        // A task in Trash shows its History but changes nothing until it is restored (UC43).
+        // A task in Trash shows its History but changes nothing until it is restored (UC40).
         canRestore(t) {
             return !t.deleted && (!t.project || this.canTalk(t.project));
         },
-        // Sets the old value back and logs it as a new row; no row is ever removed (BR37).
+        // Sets the old value back and logs it as a new row; no row is ever removed (BR40).
         restore(t, row) {
             if (window.taskSync) return window.taskSync.restore(t, row); // POST /audit-logs/{log}/restore (a promise)
             const was = clone(this.histNow(t, row.key) ?? '');
@@ -565,7 +565,7 @@ export default function register(Alpine) {
             const d = this.dueDate(t.due);
             return !!d && t.status !== 'done' && d < this.now;
         },
-        // BR43: the last day a task can be planned on (before its due date; a 00:00 due date means the day before)
+        // BR30: the last day a task can be planned on (before its due date; a 00:00 due date means the day before)
         // Task visibility (Asana): a subtask follows its parent; a personal task only its assignee sees; a project task its members.
         visibility(t) {
             return t.parent ? 'See parent' : t.project ? 'Project members' : 'Only me';
@@ -751,7 +751,7 @@ export default function register(Alpine) {
             this.toast(`Duplicated “${t.title}”`);
             return copy;
         },
-        // Its links go with it (task_dependencies cascade). Returns the Undo (UC40): the task and its links come back
+        // Its links go with it (task_dependencies cascade). Returns the Undo (UC37): the task and its links come back
         // where they were.
         remove(t) {
             const at = this.items.indexOf(t), waiting = this.items.filter((o) => o.blockedBy.includes(t.id));
@@ -825,7 +825,7 @@ export default function register(Alpine) {
             const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
             return t.pending ? Math.round((day(this.now) - day(new Date(t.assignedAt))) / 864e5) : 0;
         },
-        // Who it waits for and since when; past 2 days the person who gave it gets it in the morning email (BR03, BR29).
+        // Who it waits for and since when; past 2 days the person who gave it gets it in the morning email (BR03, BR37).
         pendingNote(t) {
             const d = this.pendingDays(t), ago = d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
             const by = t.assignedBy ? ' by ' + (t.assignedBy === this.me ? 'you' : t.assignedBy) : ''; // unknown giver: leave "by" out
@@ -897,7 +897,7 @@ export default function register(Alpine) {
                 }
             } } : `“${b.title}” shows again`);
         },
-        // A deadline-like event becomes a task of mine due when the event is (UC27); one that already is a task gives it back
+        // A deadline-like event becomes a task of mine due when the event is (UC30); one that already is a task gives it back
         async convert(b) {
             const r = window.plannerSync ? await window.plannerSync.convert(b) : { task: Alpine.store('tasks').create({ title: b.title, due: b.due, calendar: b.calendar }), created: true };
             if (!r) return false;
@@ -932,7 +932,7 @@ export default function register(Alpine) {
         edit: null, // the row whose length is being typed
         len: '',
         over: null, // the column a row is dragged over
-        dragTask: null, // the task currently being dragged (for BR43 column dimming)
+        dragTask: null, // the task currently being dragged (for BR30 column dimming)
         fmt: fmtMins,
         clock,
         init() {
@@ -996,7 +996,7 @@ export default function register(Alpine) {
                 )
                 .sort((a, b) => (sortKey ? cmp(sortKey(a), sortKey(b)) || cmp(dueMs(a), dueMs(b)) : cmp(dueMs(a), dueMs(b))));
         },
-        // BR43: whether day column `key` starts at or after the dragged task's future due date
+        // BR30: whether day column `key` starts at or after the dragged task's future due date
         offDay(key) {
             const st = Alpine.store('tasks');
             const due = this.dragTask && st.dueDate(this.dragTask.due);
@@ -1097,11 +1097,11 @@ export default function register(Alpine) {
     }));
 
     // The clock moves with the page: a page left open still finds free slots from the real now and turns ended blocks
-    // into "missed" (BR17, BR21). The server's now plus the time spent on the page, so the mock clock moves too.
+    // into "missed" (BR23, BR27). The server's now plus the time spent on the page, so the mock clock moves too.
     const skew = +Alpine.store('tasks').now - Date.now();
     setInterval(() => (Alpine.store('tasks').now = new Date(Date.now() + skew)), 60000);
 
-    // Custom order (BR42): pos is the order in the project (shared), myPos the order in the assignee's My tasks (own).
+    // Custom order (BR22): pos is the order in the project (shared), myPos the order in the assignee's My tasks (own).
     // The mock starts both from the order of the data.
     Alpine.store('tasks').items.forEach((t, i) => {
         t.pos ??= i;
@@ -1539,9 +1539,9 @@ export default function register(Alpine) {
             mode: conf.mode,
             code: conf.code || '',
             evidenceUrl: conf.evidence || '',
-            act: false, // the Activity panel of the project is open (UC42)
-            imp: false, // the Import CSV dialog is open (UC38)
-            exp: null, // the Export CSV dialog: { rows: 'view' | 'all', cols: 'shown' | 'all', subs } (UC37)
+            act: false, // the Activity panel of the project is open (UC39)
+            imp: false, // the Import CSV dialog is open (UC21)
+            exp: null, // the Export CSV dialog: { rows: 'view' | 'all', cols: 'shown' | 'all', subs } (UC15)
             actWho: '', // the person Activity opens filtered to (from a Contribution row)
             types: VIEW_TYPES,
             fieldTypes: FIELD_TYPES,
@@ -1578,7 +1578,7 @@ export default function register(Alpine) {
             tray: false, // the "No date" tray of the Calendar and the Timeline
             grab: null, // the day a Calendar task was picked up by
             tlNarrow: false, // the Timeline table shows only the names
-            rowOver: null, // { id, after }: the row or card a dragged task would be dropped above or below (BR42)
+            rowOver: null, // { id, after }: the row or card a dragged task would be dropped above or below (BR22)
             tlDrag: null, // id of the task whose bar is being dragged
             tlLink: null, // { x1, y1, x2, y2 } while a link is drawn from a bar
             tlSkip: false, // a bar was just dragged: the click that ends the drag does not open it
@@ -2141,7 +2141,7 @@ export default function register(Alpine) {
             get visibleCols() {
                 return this.colList.filter((c) => c.show);
             },
-            // Export CSV of the List (UC37, FR37): the tasks that match (or all of them), in the order on screen, with the
+            // Export CSV of the List (UC15, FR17): the tasks that match (or all of them), in the order on screen, with the
             // columns shown (or all); dates in ISO 8601; subtasks on their own rows after their task when asked for.
             exportList(o = { rows: 'view', cols: 'shown', subs: false }) {
                 const st = this.st;
@@ -2166,7 +2166,7 @@ export default function register(Alpine) {
                 const cols = (o.cols === 'all' ? this.colList : this.visibleCols).filter((c) => c.key !== 'plan');
                 const rows = o.rows === 'all' ? this.sorted(this.tasks) : this.groups.flatMap((g) => g.tasks);
                 if (window.taskSync) {
-                    // The app: the server builds the file from the tasks in this order and these columns (BR34)
+                    // The app: the server builds the file from the tasks in this order and these columns (BR12)
                     window.taskSync.exportCsv({ project: this.mode === 'my' ? '' : this.code, rows: o.rows, columns: o.cols, subtasks: o.subs ? 1 : 0,
                         ids: rows.map((t) => t.id).join(','), cols: cols.map((c) => c.key).join(',') });
                     this.menu = null;
@@ -2537,7 +2537,7 @@ export default function register(Alpine) {
                 if (t && sub && this.subField) this.st.setValue(t, this.subField, sub === '_none' ? '' : sub);
             },
 
-            // ---- custom order (BR42): drag a row or card onto another one, or Move up / Move down from the grip menu.
+            // ---- custom order (BR22): drag a row or card onto another one, or Move up / Move down from the grip menu.
             // The project order is shared, so only owners and editors change it; My tasks is mine.
             get canOrder() {
                 return this.mode === 'my' || this.st.canTalk(this.code);
@@ -2750,7 +2750,7 @@ export default function register(Alpine) {
                             if (this.collapsed.includes(g.key + '/' + sg.key)) continue;
                         }
                         for (const t of sg ? sg.tasks : g.tasks) {
-                            rows.push({ key: t.id, kind: 'task', t, g, sg, y }); // g, sg: the group and subgroup, for reordering (BR42)
+                            rows.push({ key: t.id, kind: 'task', t, g, sg, y }); // g, sg: the group and subgroup, for reordering (BR22)
                             y += 36;
                             if (!this.subsOpen(t)) continue; // Options > Subtasks: Expanded, a row and a one-day bar each
                             for (const s of t.subtasks) {
@@ -3138,7 +3138,7 @@ export default function register(Alpine) {
             },
             // Project: what each member was given and has done (tasks and story points), what is overdue or due soon, and their
             // share of the work: of the story points, or of the tasks while nobody uses points. With Updates and Comments it is
-            // the Contribution table (BR39): someone who left keeps a row as a former member; "Unassigned" shows while a task
+            // the Contribution table (BR42): someone who left keeps a row as a former member; "Unassigned" shows while a task
             // has nobody. w = story points bar against the most.
             get team() {
                 const w = this.work;
@@ -3159,20 +3159,20 @@ export default function register(Alpine) {
                 const total = { ...row('Total', w), updates: rows.reduce((s, r) => s + r.updates, 0), comments: rows.reduce((s, r) => s + r.comments, 0) };
                 return { rows: rows.map((r) => ({ ...r, w: (r.points / most) * 100 })), total, unsized: w.filter((t) => !this.pts(t)) };
             },
-            // Export CSV of the table (UC44, BR34): the same numbers as on screen, one row per person, then Total.
+            // Export CSV of the table (UC41, BR12): the same numbers as on screen, one row per person, then Total.
             exportTeam() {
                 const head = ['Member', 'Former member', 'Assigned', 'Done', ...(this.usesPoints ? ['Story points done'] : []), 'Updates', 'Comments'];
                 const line = (r) => [r.name || 'Unassigned', r.former ? 'yes' : '', r.list.length, r.done.length, ...(this.usesPoints ? [r.donePts] : []), r.updates, r.comments];
                 const file = this.st.csv('contribution ' + this.st.pname(this.code), [head, ...this.team.rows.map(line), line(this.team.total)]);
                 this.$dispatch('app-toast', 'Downloaded ' + file);
             },
-            // Export evidence (UC44): the real app renders a printable page on the server; the mockup hands it the table.
+            // Export evidence (UC41): the real app renders a printable page on the server; the mockup hands it the table.
             exportEvidence() {
                 const rows = this.team.rows.filter((r) => r.name).map((r) => ({ name: r.name, former: r.former, assigned: r.list.length, done: r.done.length, points: r.donePts, updates: r.updates, comments: r.comments }));
                 try { localStorage.setItem('kairo.evidence', JSON.stringify({ project: this.st.pname(this.code), by: this.st.me, at: this.st.now.toISOString(), points: this.usesPoints, rows })) } catch {}
                 window.open(this.evidenceUrl, '_blank');
             },
-            // A member's name opens their tasks and a way to their lines in Activity (UC44 step 3).
+            // A member's name opens their tasks and a way to their lines in Activity (UC41 step 3).
             showActivity(name) {
                 this.actWho = name || '';
                 this.opts = this.panel = null;

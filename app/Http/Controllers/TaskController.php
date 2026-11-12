@@ -45,7 +45,7 @@ class TaskController extends Controller
         return response()->json($this->tasks->present($task->fresh(), $request->user()));
     }
 
-    /** UC09: trả batch_id cho thông báo Undo (UC40). */
+    /** UC09: trả batch_id cho thông báo Undo (UC37). */
     public function destroy(Task $task)
     {
         $this->authorize('delete', $task);

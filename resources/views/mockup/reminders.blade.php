@@ -39,7 +39,7 @@
             <p class="text-[12px] text-fg-3">A reminder before the due time that falls outside your working hours is sent earlier, at the end of your last working hours, so it never arrives after the task is due. A due date with no time counts as the start of your working hours that day; “1 hour before” is skipped for it.</p>
         </fieldset>
 
-        {{-- FR32, BR29: two switches, no pause and no frequency to pick --}}
+        {{-- FR36, BR37: two switches, no pause and no frequency to pick --}}
         <fieldset class="rounded-lg border border-line bg-panel p-4 flex flex-col gap-4">
             <legend class="sr-only">Other emails</legend>
             <label class="flex items-start gap-3 cursor-pointer">

@@ -136,7 +136,7 @@ class TaskService
     }
 
     /**
-     * UC38, BR33: việc nhập từ CSV vào todo ngay với người phụ trách trong tệp (người nhập chủ động phân công nên không
+     * UC21, BR18: việc nhập từ CSV vào todo ngay với người phụ trách trong tệp (người nhập chủ động phân công nên không
      * qua Inbox, Pending: ngoại lệ BR03); CsvService đã kiểm dữ liệu và chạy trong lô Import.
      */
     public function import(User $user, Project $project, array $data): Task
@@ -164,7 +164,7 @@ class TaskService
     }
 
     /**
-     * UC28 (chốt 2026-11-04): email người dùng tự chuyển tiếp là việc đã phân loại nên vào todo ngay, giao cho chính họ.
+     * UC31 (chốt 2026-11-04): email người dùng tự chuyển tiếp là việc đã phân loại nên vào todo ngay, giao cho chính họ.
      * Có dự án thì vào section đầu, cuối danh sách của dự án và cả My tasks; $inbox = true khi địa chỉ dự án không dùng được.
      */
     public function fromEmail(User $user, ?Project $project, bool $inbox, array $data): Task
@@ -197,7 +197,7 @@ class TaskService
     {
         return DB::transaction(function () use ($task, $user, $data) {
             $task->fill(array_intersect_key($data, array_flip(['title', 'description'])));
-            // BR42: position chung của dự án (Biên tập trở lên, đã qua Policy); my_position riêng của người phụ trách
+            // BR22: position chung của dự án (Biên tập trở lên, đã qua Policy); my_position riêng của người phụ trách
             if (array_key_exists('position', $data) && $task->project_id) {
                 $task->position = $data['position'];
             }
@@ -280,7 +280,7 @@ class TaskService
     }
 
     /**
-     * Thời lượng ước tính và BR17 mở rộng (2026-11-07): chỉ việc todo cấp trên, không phải mốc, mình phụ trách mới có ngày kế
+     * Thời lượng ước tính và BR23 mở rộng (2026-11-07): chỉ việc todo cấp trên, không phải mốc, mình phụ trách mới có ngày kế
      * hoạch; ngày đó (00:00 theo múi giờ người dùng) phải trước hạn, trừ việc đã quá hạn. Chỉ người phụ trách đặt hoặc bỏ.
      */
     private function setPlanned(Task $task, User $user, array $data): void
@@ -340,7 +340,7 @@ class TaskService
         if ($task->parent_id) {
             $this->fail('project_id', 'Move the parent task instead.'); // BR04: việc con theo việc cha
         }
-        // Chốt 2026-10-31: đưa việc ra khỏi dự án như quyền xóa (BR13), Biên tập không lách xóa qua "Only me"
+        // Chốt 2026-10-31: đưa việc ra khỏi dự án như quyền xóa (BR14), Biên tập không lách xóa qua "Only me"
         $old = $task->project_id ? Project::find($task->project_id) : null;
         if ($old && $task->creator_id !== $user->id && $old->roleOf($user) !== ProjectMember::OWNER) {
             $this->fail('project_id', 'Only the person who created this task or the project owner can move it out of the project.');
@@ -433,7 +433,7 @@ class TaskService
         }
     }
 
-    /** UC41 Restore this value: đặt lại một trường như khi sửa thường, nên giữ đủ BR03, BR05, BR06, BR10. */
+    /** UC38 Restore this value: đặt lại một trường như khi sửa thường, nên giữ đủ BR03, BR05, BR06, BR10. */
     public function restoreValue(Task $task, User $user, string $key, mixed $value): void
     {
         match (true) {
@@ -477,7 +477,7 @@ class TaskService
         });
     }
 
-    /** BR22: hoàn thành trả lại giờ. Việc lặp (Đợt 9): sinh lần kế tiếp, việc vừa xong thôi lặp (như Asana). */
+    /** BR28: hoàn thành trả lại giờ. Việc lặp (Đợt 9): sinh lần kế tiếp, việc vừa xong thôi lặp (như Asana). */
     private function complete(Task $task, User $user): void
     {
         if ($task->repeat && $task->due_at) {
@@ -695,7 +695,7 @@ class TaskService
     // ---------- Tiện ích ----------
 
     /**
-     * Mục lịch rời Inbox (Convert, Convert vào dự án, UC27): chép địa điểm, link, tên môn vào cuối mô tả để không mất khi
+     * Mục lịch rời Inbox (Convert, Convert vào dự án, UC30): chép địa điểm, link, tên môn vào cuối mô tả để không mất khi
      * sự kiện bị xóa ở nguồn. Đã chép rồi thì không chép lại.
      */
     public function withEventDetails(?string $description, ?CalendarEvent $event): ?string
@@ -709,7 +709,7 @@ class TaskService
         return trim($description ?? '') === '' ? $lines : rtrim($description)."\n\n".$lines;
     }
 
-    /** Vào section đầu và cuối thứ tự My tasks của người phụ trách (BR09, BR42). */
+    /** Vào section đầu và cuối thứ tự My tasks của người phụ trách (BR09, BR22). */
     private function putInMyTasks(Task $task, User $owner): void
     {
         $section = $this->sectionField($owner);
@@ -734,7 +734,7 @@ class TaskService
     {
         $blocks = $task->timeBlocks()->where('start_at', '>', now())->when($userId, fn ($q) => $q->where('user_id', $userId))->get();
         if ($blocks->isNotEmpty()) {
-            $this->audit->batch(fn () => $blocks->each->delete()); // BR36: xóa khối giờ được ghi
+            $this->audit->batch(fn () => $blocks->each->delete()); // BR39: xóa khối giờ được ghi
         }
     }
 
@@ -745,7 +745,7 @@ class TaskService
             $this->fail('assignee_id', 'This person is not a member of the project.');
         }
         if ($role === ProjectMember::VIEWER) {
-            $this->fail('assignee_id', 'Viewers can’t be given tasks. Make them an editor first.'); // chốt 2026-10-31, như BR33
+            $this->fail('assignee_id', 'Viewers can’t be given tasks. Make them an editor first.'); // chốt 2026-10-31, như BR18
         }
     }
 

@@ -15,7 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
-/** Import CSV vào dự án và Undo import (UC38, UC40, UC42 4b; BR33, BR37). */
+/** Import CSV vào dự án và Undo import (UC21, UC37, UC39 4b; BR18, BR40). */
 class CsvImportTest extends TestCase
 {
     use RefreshDatabase;
@@ -101,7 +101,7 @@ class CsvImportTest extends TestCase
         $res = $this->send($csv, ['map' => ['', '', 'title']])->assertOk()->json();
         $this->assertSame([null, null, 'title'], $res['map']);
         $this->assertSame(1, $res['ready']);
-        // Không ghép cột nào với Title: mọi dòng lỗi, nhập bị từ chối (UC38 4b)
+        // Không ghép cột nào với Title: mọi dòng lỗi, nhập bị từ chối (UC21 4b)
         $this->assertSame(0, $this->send($csv, ['map' => ['', 'assignee', '']])->json('ready'));
         $this->send($csv, ['map' => ['', 'assignee', '']], 'import/confirm')->assertStatus(422);
         // Một đích chỉ ghép một cột
@@ -143,7 +143,7 @@ class CsvImportTest extends TestCase
     public function test_confirm_imports_valid_rows_as_one_batch_without_inbox_or_email(): void
     {
         Mail::fake();
-        $this->editor->update(['is_locked' => true]); // BR31 chặn đăng nhập, email; vẫn là thành viên nhận việc
+        $this->editor->update(['is_locked' => true]); // BR43 chặn đăng nhập, email; vẫn là thành viên nhận việc
         $this->actingAs($this->owner);
 
         $res = $this->send($this->sample(), ['name' => 'sprint.csv'], 'import/confirm')->assertCreated()->json();
@@ -213,7 +213,7 @@ class CsvImportTest extends TestCase
             $this->actingAs($this->outsider);
             $this->send($csv, [], $path)->assertForbidden();
         }
-        $this->project->update(['archived_at' => now()]); // BR14
+        $this->project->update(['archived_at' => now()]); // BR15
         $this->actingAs($this->owner);
         $this->send($csv)->assertForbidden();
         $this->send($csv, [], 'import/confirm')->assertForbidden();
@@ -226,7 +226,7 @@ class CsvImportTest extends TestCase
         $this->assertSame(0, Task::withTrashed()->count());
     }
 
-    /** Lô nhập kèm những thay đổi sau đó, như UC42 4b gặp ngoài thực tế. */
+    /** Lô nhập kèm những thay đổi sau đó, như UC39 4b gặp ngoài thực tế. */
     private function importThenChange(): array
     {
         $this->actingAs($this->editor);

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-/** Nguồn lịch .ics: UC25–UC27 (BR24, BR25, NFR04, NFR05, NFR08). */
+/** Nguồn lịch .ics: UC28–UC30 (BR31, BR32, NFR04, NFR05, NFR08). */
 class CalendarSourceTest extends TestCase
 {
     use RefreshDatabase;
@@ -81,7 +81,7 @@ class CalendarSourceTest extends TestCase
         $this->assertSame('Chapter 3', CalendarEvent::where('uid', 'a')->value('description'));
         $this->assertTrue(CalendarEvent::where('uid', 'b')->value('all_day'));
 
-        // BR25: chỉ sự kiện từ hôm nay trở đi vào Inbox, việc mang tiêu đề, mô tả, hạn; cả ngày thì 23:59
+        // BR32: chỉ sự kiện từ hôm nay trở đi vào Inbox, việc mang tiêu đề, mô tả, hạn; cả ngày thì 23:59
         $inbox = Task::where('status', Task::INBOX)->get();
         $this->assertEqualsCanonicalizing(['Quiz 4', 'Assignment due', 'Lecture', 'Lecture'], $inbox->pluck('title')->all());
         $due = $inbox->firstWhere('title', 'Assignment due')->due_at;
@@ -125,7 +125,7 @@ class CalendarSourceTest extends TestCase
 
         $this->assertSame('Quiz 4 (moved)', $quiz->fresh()->title);
         $this->assertEqualsCanonicalizing(['a', 'g'], CalendarEvent::pluck('uid')->all());
-        // b biến mất: việc của b còn ở Inbox nên bị xóa mềm (hệ thống, không người dùng) (UC26 bước 7)
+        // b biến mất: việc của b còn ở Inbox nên bị xóa mềm (hệ thống, không người dùng) (UC29 bước 7)
         $this->assertTrue(Task::onlyTrashed()->where('title', 'Assignment due')->exists());
         $this->assertNull(AuditLog::where('auditable_type', 'task')->where('action', 'deleted')->value('user_id'));
         $this->assertSame(1, Task::where('title', 'New lab')->count());
@@ -211,7 +211,7 @@ class CalendarSourceTest extends TestCase
 
         $batch = $this->actingAs($this->me)->deleteJson("/calendar-sources/$source->id")->assertOk()->json('batch_id');
         $this->getJson('/calendar-sources')->assertJsonCount(0);
-        $this->assertFalse(Task::where('title', 'Quiz 4')->exists()); // mục Inbox đi theo nguồn (UC25 1b)
+        $this->assertFalse(Task::where('title', 'Quiz 4')->exists()); // mục Inbox đi theo nguồn (UC28 1b)
         $this->postJson("/undo/$batch")->assertOk();
         $this->getJson('/calendar-sources')->assertJsonCount(1)->assertJsonPath('0.events.0.title', 'Quiz 4');
         $this->assertTrue(Task::where('title', 'Quiz 4')->where('status', Task::INBOX)->exists());
@@ -238,7 +238,7 @@ class CalendarSourceTest extends TestCase
         $this->assertSame(3, AuditLog::where('batch_id', $batch)->where('auditable_type', 'task')->where('action', 'deleted')->count());
         $this->assertSame(Task::TODO, Task::where('title', 'Quiz 4')->sole()->status); // việc đã chuyển vẫn giữ
 
-        // Trash chỉ hiện nguồn (mục Inbox là mục xóa kèm, BR38); một mục Inbox lẻ phải khôi phục nguồn trước
+        // Trash chỉ hiện nguồn (mục Inbox là mục xóa kèm, BR41); một mục Inbox lẻ phải khôi phục nguồn trước
         $trash = $this->getJson('/trash')->assertOk()->json();
         $this->assertSame(['calendar_source'], array_column($trash, 'type'));
         $this->assertSame('3 tasks', $trash[0]['with']);

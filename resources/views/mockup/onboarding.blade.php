@@ -1,5 +1,5 @@
 @php
-    // First-run guide (UC36, FR36, BR40): GET /onboarding, POST /onboarding to save a step or skip all. Shown once, at the
+    // First-run guide (removed feature): GET /onboarding, POST /onboarding to save a step or skip all. Shown once, at the
     // first sign-in (onboarded_at is empty), over Schedule; "Getting started" in the account menu opens it again.
     // A step that already has data (hours saved, a source, a time block) shows as done.
     $days = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 0 => 'Sun'];
@@ -28,7 +28,7 @@
                     this.synced = { host, n: 14 };
                 }, 900);
             },
-            // UC36 step 3 (UC23): the first free slot within working hours, at most 14 days ahead (BR17)
+            // Onboarding step 3 (UC26): the first free slot within working hours, at most 14 days ahead (BR23)
             place(t) { this.booking = t.id; this.slotErr = ''; setTimeout(() => { this.booking = null;
                 if (this.$store.onb.slot === 'full') return (this.slotErr = 'No free hour in your working hours in the next 14 days. Plan it by hand in Schedule, or skip this step.');
                 this.placed = { title: t.title, when: 'Mon Oct 19, 13:00 to 14:00' } }, 600) },
@@ -63,7 +63,7 @@
                 <p x-show="hoursErr" x-cloak class="flex items-center gap-1.5 text-[12px] text-danger"><x-icon name="circle-alert" :size="14" /><span x-text="hoursErr"></span></p>
             </div>
 
-            {{-- 2. A calendar link (.ics), like Calendar sources (UC25, UC26) --}}
+            {{-- 2. A calendar link (.ics), like Calendar sources (UC28, UC29) --}}
             <div x-show="step === 2" x-cloak x-transition:enter.duration.150ms class="flex flex-col gap-3 px-5 py-4">
                 <div><p class="font-semibold">Bring in your class timetable</p>
                     <p class="mt-0.5 text-[13px] text-fg-3">Its events show as busy time, so nothing gets planned over a class.</p></div>
@@ -83,7 +83,7 @@
                 </template>
             </div>
 
-            {{-- 3. The first task into the grid, like Schedule (UC23); no sample tasks are made --}}
+            {{-- 3. The first task into the grid, like Schedule (UC26); no sample tasks are made --}}
             <div x-show="step === 3" x-cloak x-transition:enter.duration.150ms class="flex flex-col gap-3 px-5 py-4">
                 <div><p class="font-semibold">Plan your first task</p>
                     <p class="mt-0.5 text-[13px] text-fg-3">A task gets a block of time in your Schedule. Kairo puts it in the first free hour; drag it elsewhere later.</p></div>
@@ -123,7 +123,7 @@
             <button type="button" class="btn btn-sm ml-2" @click="closed = false; step = 1">Open it again</button></div>
     </div>
 
-    {{-- Mockup only, not part of the design: steps already done (BR40), no tasks yet, the .ics link failing, no free slot (BR17). --}}
+    {{-- Mockup only, not part of the design: steps already done, no tasks yet, the .ics link failing, no free slot (BR23). --}}
     <script>
         document.addEventListener('alpine:init', () => Alpine.store('onb', { tasks: 'some', ics: 'ok', had: 'none', slot: 'free' }));
     </script>

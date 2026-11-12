@@ -91,7 +91,7 @@ class MyTasksService
 
     /** Nhãn hiển thị của mỗi người, không trùng trong trang: trùng tên thì thêm email. */
     /**
-     * Now bar (FR27) ở trang không có panel riêng (Inbox, Projects, Settings): dữ liệu My tasks chỉ giữ khối giờ chưa hết
+     * Now bar (FR30) ở trang không có panel riêng (Inbox, Projects, Settings): dữ liệu My tasks chỉ giữ khối giờ chưa hết
      * và việc của chúng, để thanh hiện và bấm mở panel tại chỗ. Không có khối nào: null, trang khỏi gửi gì.
      */
     public function nowState(User $user): ?array
@@ -140,7 +140,7 @@ class MyTasksService
         return ['tabs' => $tabs, 'def' => $tabs[$views->search(fn ($v) => $v->is_default) ?: 0]['id'] ?? null];
     }
 
-    /** BR39: số lần cập nhật (việc, page), số bình luận/message/trả lời còn hiện và người đã rời dự án (Former member). */
+    /** BR42: số lần cập nhật (việc, page), số bình luận/message/trả lời còn hiện và người đã rời dự án (Former member). */
     public function contribution(Project $project): array
     {
         $updates = AuditLog::where('project_id', $project->id)
@@ -181,7 +181,7 @@ class MyTasksService
         ];
     }
 
-    /** UC44, BR39: bảng Contribution đầy đủ của dự án (dùng cho trang in Evidence, xuất CSV và JSON Dashboard). */
+    /** UC41, BR42: bảng Contribution đầy đủ của dự án (dùng cho trang in Evidence, xuất CSV và JSON Dashboard). */
     public function contributionTable(Project $project): array
     {
         $members = $project->users()->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
@@ -239,7 +239,7 @@ class MyTasksService
         ];
     }
 
-    /** UC33, BR30: số liệu Dashboard của My tasks hoặc của dự án (JSON), mỗi số kèm danh sách id việc đứng sau nó. */
+    /** UC36, BR38: số liệu Dashboard của My tasks hoặc của dự án (JSON), mỗi số kèm danh sách id việc đứng sau nó. */
     public function dashboard(User $user, ?Project $project = null): array
     {
         $now = now();

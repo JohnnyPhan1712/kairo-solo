@@ -12,7 +12,7 @@ use App\Models\View;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Module Dự án, bình luận, Messages (UC15–UC19). Phụ trách: Chiến.
+ * Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến.
  */
 class ProjectService
 {
@@ -34,7 +34,7 @@ class ProjectService
     }
 
     /**
-     * UC17: dự án tôi là thành viên, kèm vai trò, sao, chủ, tiến độ (việc cấp trên không phải mốc) và hạn gần nhất
+     * UC18: dự án tôi là thành viên, kèm vai trò, sao, chủ, tiến độ (việc cấp trên không phải mốc) và hạn gần nhất
      * của việc còn mở. Dự án lưu trữ xếp cuối (giao diện sắp xếp tiếp).
      */
     public function listFor(User $user)
@@ -64,7 +64,7 @@ class ProjectService
         })->sortBy([['archived', 'asc'], ['name', 'asc']])->values();
     }
 
-    /** UC15 1a, 1b: đổi tên; lưu trữ là chỉ đọc (BR14), bỏ lưu trữ trở lại như cũ (dấu sao giữ nguyên). */
+    /** UC16 1a, 1b: đổi tên; lưu trữ là chỉ đọc (BR15), bỏ lưu trữ trở lại như cũ (dấu sao giữ nguyên). */
     public function update(Project $project, array $data): void
     {
         if (array_key_exists('name', $data)) {
@@ -76,7 +76,7 @@ class ProjectService
         $project->save();
     }
 
-    /** UC15 1c, BR13: xóa mềm cùng việc, message trong một lô; trả batch_id cho Undo. */
+    /** UC16 1c, BR14: xóa mềm cùng việc, message trong một lô; trả batch_id cho Undo. */
     public function delete(Project $project): string
     {
         return $this->audit->batch(fn () => $project->delete());
@@ -91,8 +91,8 @@ class ProjectService
     }
 
     /**
-     * UC15: tạo dự án, người tạo là Chủ dự án. Blank: một section, Story points, tab mặc định; từ mẫu của chính người tạo
-     * (2026-11-05, thay BR35): section, field, tab, mốc chưa có hạn theo mẫu. Không giữ liên kết với mẫu.
+     * UC16: tạo dự án, người tạo là Chủ dự án. Blank: một section, Story points, tab mặc định; từ mẫu của chính người tạo
+     * (2026-11-05, thay BR19): section, field, tab, mốc chưa có hạn theo mẫu. Không giữ liên kết với mẫu.
      */
     public function create(User $owner, string $name, ?ProjectTemplate $template = null): Project
     {

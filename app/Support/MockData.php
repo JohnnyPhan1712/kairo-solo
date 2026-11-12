@@ -224,8 +224,8 @@ class MockData
     }
 
     /**
-     * History tab of a task (UC41): its audit_logs rows, newest first, as GET /tasks/{task}/history returns them (edits of
-     * one field by one person within 5 minutes already merged, BR36). key = title, description, start, due, assignee or a
+     * History tab of a task (UC38): its audit_logs rows, newest first, as GET /tasks/{task}/history returns them (edits of
+     * one field by one person within 5 minutes already merged, BR39). key = title, description, start, due, assignee or a
      * field id. A task without rows here only shows "created" (and "completed"), made up in the tasks store.
      */
     public static function history(): array
@@ -242,7 +242,7 @@ class MockData
                 ['id' => 'h5', 'by' => 'Huy Le', 'at' => '2026-10-16T21:05', 'action' => 'completed'],
                 ['id' => 'h4', 'by' => 'Minh Tran', 'at' => '2026-10-15T08:30', 'action' => 'updated', 'key' => 'due', 'old' => '2026-10-20T17:00', 'new' => '2026-10-24T17:00'],
                 ['id' => 'h3', 'by' => 'Lan Pham', 'at' => '2026-10-14T16:20', 'action' => 'updated', 'key' => 'due', 'old' => '2026-10-22T17:00', 'new' => '2026-10-20T17:00'],
-                // Bao Nguyen has left the project: this old value can no longer be restored (BR37)
+                // Bao Nguyen has left the project: this old value can no longer be restored (BR40)
                 ['id' => 'h2', 'by' => 'Lan Pham', 'at' => '2026-10-13T09:10', 'action' => 'updated', 'key' => 'assignee', 'old' => 'Bao Nguyen', 'new' => 'Minh Tran'],
                 ['id' => 'h1', 'by' => 'Minh Tran', 'at' => '2026-10-12T10:00', 'action' => 'created'],
             ],
@@ -392,7 +392,7 @@ class MockData
                 'route' => self::route($p['code']),
                 'role' => $p['role'],
                 'members' => $p['code'] === 'WDG' ? array_column(self::members(), 'name') : [$me],
-                // Contribution (BR39): who left the project, and per person the log rows they made on its tasks and pages
+                // Contribution (BR42): who left the project, and per person the log rows they made on its tasks and pages
                 // (updates) and their comments, messages and replies; the real app counts these from audit_logs.
                 'former' => $p['code'] === 'WDG' ? ['Bao Nguyen'] : [],
                 'counts' => $p['code'] === 'WDG'
@@ -572,7 +572,7 @@ class MockData
     }
 
     /**
-     * Audit log for the administrator (UC35, FR35, BR36): audit_logs rows as GET /admin/audit-logs returns them, newest
+     * Audit log for the administrator (UC43, FR45, BR39): audit_logs rows as GET /admin/audit-logs returns them, newest
      * first. Metadata only: who (null = the system), action, type and id of the object, when, IP. The titles and the old
      * and new values stay in the table but never leave the server for this page. Times follow the mockup's fake "now".
      */

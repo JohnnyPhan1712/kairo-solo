@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
-/** Module tài khoản: UC01–UC03, BR31. */
+/** Module tài khoản: UC01–UC03, BR43. */
 class AccountTest extends TestCase
 {
     use RefreshDatabase;
@@ -112,6 +112,6 @@ class AccountTest extends TestCase
     public function test_accounts_cannot_be_deleted(): void
     {
         $user = User::factory()->create();
-        $this->actingAs($user)->delete('/profile')->assertStatus(405); // BR31: chỉ khóa
+        $this->actingAs($user)->delete('/profile')->assertStatus(405); // BR43: chỉ khóa
     }
 }

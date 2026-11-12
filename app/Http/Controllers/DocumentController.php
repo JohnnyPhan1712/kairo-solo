@@ -12,13 +12,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Module Tài liệu và Page (UC20, UC21, BR16, BR38, BR41). Phụ trách: Ân.
+ * Module Tài liệu và Page (UC23, UC24, BR20, BR41, BR21). Phụ trách: Ân.
  */
 class DocumentController extends Controller
 {
     public function __construct(private DocumentService $docs) {}
 
-    // ---------- Tab Documents & Tệp đính kèm (UC20) ----------
+    // ---------- Tab Documents & Tệp đính kèm (UC23) ----------
 
     public function index(Request $request)
     {
@@ -102,7 +102,7 @@ class DocumentController extends Controller
         return response()->json(['batch_id' => $this->docs->deleteAttachment($attachment)]);
     }
 
-    // ---------- Page (UC21, BR41) ----------
+    // ---------- Page (UC24, BR21) ----------
 
     public function storePage(Request $request)
     {

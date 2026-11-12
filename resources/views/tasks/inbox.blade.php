@@ -190,7 +190,7 @@
                                     <x-btn size="sm" @click="respond({{ $r }}, 'decline')">Decline</x-btn>
                                     <x-btn size="sm" variant="primary" icon="check" @click="respond({{ $r }}, 'accept')">Accept</x-btn>
                                 @else
-                                    {{-- Xóa ngay kèm Undo (BR37), tách xa nút Convert (21.2) --}}
+                                    {{-- Xóa ngay kèm Undo (BR40), tách xa nút Convert (21.2) --}}
                                     <button type="button" class="btn btn-quiet btn-icon btn-sm mr-4 {{ $reveal }}" @click="remove({{ $r }})" aria-label="Delete “{{ $t['title'] }}”" title="Delete, not a task"><x-icon name="trash-2" :size="16" /></button>
                                     <div class="relative flex" x-data="{ menu: false }" @keydown.escape.stop="menu = false" @click.outside="menu = false">
                                         <x-btn size="sm" variant="primary" icon="arrow-up-right" @click="convert({{ $r }})" :class="$projects->isNotEmpty() ? 'rounded-r-none' : ''">Convert to task</x-btn>

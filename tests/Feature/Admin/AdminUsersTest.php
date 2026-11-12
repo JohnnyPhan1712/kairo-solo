@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
-/** Quản trị: danh sách, khóa, mở khóa tài khoản. UC34 (BR31, BR36). */
+/** Quản trị: danh sách, khóa, mở khóa tài khoản. UC42 (BR43, BR39). */
 class AdminUsersTest extends TestCase
 {
     use RefreshDatabase;

@@ -8,7 +8,7 @@ use App\Services\MyTasksService;
 use Illuminate\Http\Request;
 
 /**
- * Module My tasks & Dashboard (UC11, UC33), Export CSV của List (UC37). Trang dùng lại view của mockup (_task-view, detail-panel) với dữ liệu thật.
+ * Module My tasks & Dashboard (UC11, UC36), Export CSV của List (UC15). Trang dùng lại view của mockup (_task-view, detail-panel) với dữ liệu thật.
  */
 class MyTasksController extends Controller
 {
@@ -20,7 +20,7 @@ class MyTasksController extends Controller
         return $request->wantsJson() ? response()->json($state) : view('organize.my-tasks', ['state' => $state]);
     }
 
-    /** UC33, BR30: số liệu Dashboard của My tasks hoặc của dự án (JSON). */
+    /** UC36, BR38: số liệu Dashboard của My tasks hoặc của dự án (JSON). */
     public function dashboard(Request $request, MyTasksService $myTasks)
     {
         $project = null;
@@ -33,7 +33,7 @@ class MyTasksController extends Controller
     }
 
     /**
-     * UC37, BR34: trình duyệt gửi id việc theo thứ tự đang hiện (ids) và khóa cột theo thứ tự (cols); máy chủ kiểm quyền,
+     * UC15, BR12: trình duyệt gửi id việc theo thứ tự đang hiện (ids) và khóa cột theo thứ tự (cols); máy chủ kiểm quyền,
      * lấy lại việc từ CSDL và dựng tệp (My tasks khi không có project).
      */
     public function export(Request $request, CsvService $csv)

@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 /**
- * Module Quản trị (UC35). Phụ trách: Phát. Chỉ đọc và chỉ siêu dữ liệu (FR35, BR36): không bao giờ lấy
+ * Module Quản trị (UC43). Phụ trách: Phát. Chỉ đọc và chỉ siêu dữ liệu (FR45, BR39): không bao giờ lấy
  * old_values, new_values, user_agent ra khỏi CSDL, nên tiêu đề, nội dung việc không có đường lộ ở trang này.
  */
 class AuditLogController extends Controller

@@ -7,7 +7,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** UC16 bước 2: email chứa link /invitations/{token}, hạn 7 ngày (BR32). */
+/** UC17 bước 2: email chứa link /invitations/{token}, hạn 7 ngày (BR17). */
 class ProjectInvitationMail extends Mailable
 {
     public function __construct(public ProjectInvitation $invitation) {}

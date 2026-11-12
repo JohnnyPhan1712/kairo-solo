@@ -190,7 +190,7 @@ class MyTasksTest extends TestCase
         $this->assertEquals($before, app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]);
     }
 
-    /** Rà soát: thẻ Board có hai `:class` thì trình duyệt bỏ cái sau, mất vạch báo chỗ thả (BR42). Mỗi thẻ chỉ một thuộc tính. */
+    /** Rà soát: thẻ Board có hai `:class` thì trình duyệt bỏ cái sau, mất vạch báo chỗ thả (BR22). Mỗi thẻ chỉ một thuộc tính. */
     public function test_rendered_views_have_no_duplicate_attributes(): void
     {
         $me = User::factory()->create();

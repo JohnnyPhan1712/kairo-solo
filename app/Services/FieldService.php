@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Module Tổ chức việc (UC13, UC14; BR09, BR10). Section là option của field Section.
- * Bỏ option hay xóa field chạy trong một lô (dời hoặc xóa giá trị trên việc) để Undo trả lại nguyên trạng (BR37).
+ * Bỏ option hay xóa field chạy trong một lô (dời hoặc xóa giá trị trên việc) để Undo trả lại nguyên trạng (BR40).
  */
 class FieldService
 {

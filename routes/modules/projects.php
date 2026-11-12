@@ -1,13 +1,13 @@
 <?php
 
-// Module Dự án, bình luận, Messages (UC15–UC19). Phụ trách: Chiến.
+// Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến.
 // Đường dẫn của module (bảng 2.16, chương 2):
 //   GET, POST    /projects
 //   GET, PATCH, DELETE  /projects/{project}?view={view}
 //   PATCH        /projects/{project}/star
-//   GET, POST    /tasks/{task}/comments; PATCH, DELETE /comments/{comment} (UC18)
-//   GET, POST    /projects/{project}/messages; DELETE /messages/{message}; POST /messages/{message}/comments (UC19)
-//   POST         /projects/{project}/import, /projects/{project}/import/confirm (UC38)
+//   GET, POST    /tasks/{task}/comments; PATCH, DELETE /comments/{comment} (UC19)
+//   GET, POST    /projects/{project}/messages; DELETE /messages/{message}; POST /messages/{message}/comments (UC20)
+//   POST         /projects/{project}/import, /projects/{project}/import/confirm (UC21)
 //   POST         /projects/{project}/template; DELETE /project-templates/{template} (mẫu dự án tự lưu, 2026-11-05)
 
 use App\Http\Controllers\CommentController;
@@ -31,7 +31,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project}/template', [TemplateController::class, 'saveProject']);
     Route::delete('/project-templates/{template}', [TemplateController::class, 'destroyProject']);
 
-    // Hộp Share (UC16)
+    // Hộp Share (UC17)
     Route::get('/projects/{project}/members', [ProjectMemberController::class, 'index']);
     Route::patch('/projects/{project}/members/{user}', [ProjectMemberController::class, 'update']);
     Route::delete('/projects/{project}/members/{user}', [ProjectMemberController::class, 'destroy']);
@@ -41,18 +41,18 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/invitations/{token}', [InvitationController::class, 'join']);
 
-    // Bình luận của việc (UC18)
+    // Bình luận của việc (UC19)
     Route::get('/tasks/{task}/comments', [CommentController::class, 'index']);
     Route::post('/tasks/{task}/comments', [CommentController::class, 'store']);
     Route::patch('/comments/{comment}', [CommentController::class, 'update']);
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy']);
 
-    // Tab Messages (UC19)
+    // Tab Messages (UC20)
     Route::get('/projects/{project}/messages', [MessageController::class, 'index']);
     Route::post('/projects/{project}/messages', [MessageController::class, 'store']);
     Route::delete('/messages/{message}', [MessageController::class, 'destroy']);
     Route::post('/messages/{message}/comments', [CommentController::class, 'reply']);
 });
 
-// UC39: khách mở được trang lời mời (Join thì cần đăng nhập)
+// UC22: khách mở được trang lời mời (Join thì cần đăng nhập)
 Route::get('/invitations/{token}', [InvitationController::class, 'show'])->name('invitations.show');

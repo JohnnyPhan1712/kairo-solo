@@ -10,7 +10,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Dự án: UC15, UC17 (BR12, BR13, BR14). */
+/** Dự án: UC16, UC18 (BR13, BR14, BR15). */
 class ProjectTest extends TestCase
 {
     use RefreshDatabase;
@@ -49,8 +49,8 @@ class ProjectTest extends TestCase
     {
         $task = $this->project->tasks()->first();
         $this->actingAs($this->owner)->patchJson("/projects/{$this->project->id}", ['archived' => true])->assertJson(['archived' => true]);
-        $this->actingAs($this->editor)->patchJson("/tasks/$task->id", ['title' => 'x'])->assertForbidden(); // BR14
-        $this->patchJson("/projects/{$this->project->id}/star")->assertForbidden(); // UC17 3b
+        $this->actingAs($this->editor)->patchJson("/tasks/$task->id", ['title' => 'x'])->assertForbidden(); // BR15
+        $this->patchJson("/projects/{$this->project->id}/star")->assertForbidden(); // UC18 3b
 
         $this->actingAs($this->owner)->patchJson("/projects/{$this->project->id}", ['archived' => false]);
         $this->actingAs($this->editor)->patchJson("/projects/{$this->project->id}/star")->assertJson(['starred' => true]);

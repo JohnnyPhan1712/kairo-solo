@@ -7,7 +7,7 @@ use App\Models\Task;
 use App\Models\User;
 
 /**
- * Module Dự án, bình luận, Messages (UC15–UC19). Phụ trách: Chiến. BR15: chỉ việc dự án có bình luận; mọi thành viên đọc,
+ * Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến. BR16: chỉ việc dự án có bình luận; mọi thành viên đọc,
  * Biên tập trở lên viết ở dự án chưa lưu trữ; chỉ người viết sửa, xóa (khi còn là Biên tập trở lên).
  */
 class CommentPolicy

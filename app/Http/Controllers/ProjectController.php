@@ -9,7 +9,7 @@ use App\Services\ProjectService;
 use Illuminate\Http\Request;
 
 /**
- * Module Dự án (UC15, UC17, UC38). Phụ trách: Chiến.
+ * Module Dự án (UC16, UC18, UC21). Phụ trách: Chiến.
  */
 class ProjectController extends Controller
 {
@@ -21,10 +21,10 @@ class ProjectController extends Controller
             'templates' => $request->user()->projectTemplates()->latest('updated_at')->get()->map(TemplateController::presentProject(...))->all()]);
     }
 
-    /** UC15: tạo xong thì mở trang dự án. */
+    /** UC16: tạo xong thì mở trang dự án. */
     public function store(Request $request)
     {
-        // template: 'blank' hoặc id một mẫu của chính mình (2026-11-05, thay mẫu cố định BR35)
+        // template: 'blank' hoặc id một mẫu của chính mình (2026-11-05, thay mẫu cố định BR19)
         $mine = $request->user()->projectTemplates();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -51,7 +51,7 @@ class ProjectController extends Controller
         ]);
     }
 
-    /** UC15 1a, 1b: đổi tên, lưu trữ, bỏ lưu trữ. */
+    /** UC16 1a, 1b: đổi tên, lưu trữ, bỏ lưu trữ. */
     public function update(Request $request, Project $project)
     {
         $this->authorize('manage', $project);
@@ -63,7 +63,7 @@ class ProjectController extends Controller
         return response()->json(['name' => $project->name, 'archived' => (bool) $project->archived_at]);
     }
 
-    /** UC15 1c: trả batch_id cho Undo. */
+    /** UC16 1c: trả batch_id cho Undo. */
     public function destroy(Project $project)
     {
         $this->authorize('manage', $project);
@@ -71,7 +71,7 @@ class ProjectController extends Controller
         return response()->json(['message' => "Project '$project->name' deleted", 'batch_id' => $this->projects->delete($project)]);
     }
 
-    /** UC17: dấu sao riêng của tôi. */
+    /** UC18: dấu sao riêng của tôi. */
     public function star(Request $request, Project $project)
     {
         $this->authorize('star', $project);
@@ -79,7 +79,7 @@ class ProjectController extends Controller
         return response()->json(['starred' => $this->projects->toggleStar($project, $request->user())]);
     }
 
-    /** UC44, BR34, BR39: xuất minh chứng đóng góp (pdf = trang in được, csv = tải bảng CSV UTF-8 BOM). */
+    /** UC41, BR12, BR42: xuất minh chứng đóng góp (pdf = trang in được, csv = tải bảng CSV UTF-8 BOM). */
     public function exportContribution(Request $request, Project $project, MyTasksService $state)
     {
         $this->authorize('view', $project);
@@ -110,7 +110,7 @@ class ProjectController extends Controller
         ]);
     }
 
-    /** UC38 2–3, 4a: đọc tệp hoặc nội dung dán, trả bảng ghép cột, lỗi từng dòng, section sẽ tạo; chưa ghi gì. */
+    /** UC21 2–3, 4a: đọc tệp hoặc nội dung dán, trả bảng ghép cột, lỗi từng dòng, section sẽ tạo; chưa ghi gì. */
     public function import(Request $request, Project $project, CsvService $csv)
     {
         $this->authorize('import', $project);
@@ -119,7 +119,7 @@ class ProjectController extends Controller
         return response()->json($csv->preview($project, $text, $map));
     }
 
-    /** UC38 5–6: nhập các dòng hợp lệ trong một lô; trả batch_id cho Undo. */
+    /** UC21 5–6: nhập các dòng hợp lệ trong một lô; trả batch_id cho Undo. */
     public function confirmImport(Request $request, Project $project, CsvService $csv)
     {
         $this->authorize('import', $project);
@@ -128,7 +128,7 @@ class ProjectController extends Controller
         return response()->json($csv->import($project, $request->user(), $text, $map, $name), 201);
     }
 
-    /** Tệp tải lên (kiểm dung lượng, đuôi) hoặc nội dung dán; map là đích của từng cột (BR33). */
+    /** Tệp tải lên (kiểm dung lượng, đuôi) hoặc nội dung dán; map là đích của từng cột (BR18). */
     private function csvInput(Request $request): array
     {
         $data = $request->validate([

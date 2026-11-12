@@ -1,4 +1,4 @@
-{{-- Settings → Calendar export (UC29, FR31, BR27). Chép từ mockup/export. Link bí mật một chiều; tạo lại thì link cũ trả 404. --}}
+{{-- Settings → Calendar export (UC32, FR35, BR34). Chép từ mockup/export. Link bí mật một chiều; tạo lại thì link cũ trả 404. --}}
 <x-app-shell title="Calendar export" active="settings">
     <x-settings-tabs active="export" />
     <x-page-head title="Calendar export" sub="See your plan in Google Calendar or any app that can subscribe to a calendar link." />

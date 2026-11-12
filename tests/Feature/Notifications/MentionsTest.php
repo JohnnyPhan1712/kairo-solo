@@ -11,7 +11,7 @@ use App\Services\ProjectService;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Email @mention và trả lời: UC32 bước 4 (BR15, BR29, BR31). Mọi người trong test không bật email buổi sáng.
+ * Email @mention và trả lời: UC35 bước 4 (BR16, BR37, BR43). Mọi người trong test không bật email buổi sáng.
  * $owner tạo dự án và việc, $assignee được giao, $talker bình luận trước, $bystander chỉ là thành viên,
  * $author viết bình luận mới, $viewer là Chỉ xem.
  */
@@ -63,7 +63,7 @@ class MentionsTest extends NotificationTestCase
         return array_keys(array_filter($names, fn ($u) => isset($sent[$u->email])));
     }
 
-    public function test_task_comment_reaches_assignee_creator_earlier_commenters_and_mentioned(): void // BR15
+    public function test_task_comment_reaches_assignee_creator_earlier_commenters_and_mentioned(): void // BR16
     {
         $this->at('2026-11-05 07:00');
         $this->comments->add($this->task, $this->talker, 'earlier', []);
@@ -76,7 +76,7 @@ class MentionsTest extends NotificationTestCase
         $this->assertEqualsCanonicalizing(['owner', 'assignee', 'talker', 'viewer'], $this->receivers($sent));
     }
 
-    public function test_new_message_reaches_every_member_and_replies_reach_involved_people_only(): void // BR15
+    public function test_new_message_reaches_every_member_and_replies_reach_involved_people_only(): void // BR16
     {
         $this->at('2026-11-05 09:00');
         $message = $this->comments->send($this->project, $this->owner, 'Plan', 'message-body', []);
@@ -91,7 +91,7 @@ class MentionsTest extends NotificationTestCase
         $this->assertEqualsCanonicalizing(['owner', 'assignee', 'bystander'], $this->receivers($this->deliver('2026-11-05 13:00'))); // người viết message, người đã trả lời, người được nhắc
     }
 
-    public function test_at_most_once_every_two_hours_and_waiting_items_come_together(): void // BR29
+    public function test_at_most_once_every_two_hours_and_waiting_items_come_together(): void // BR37
     {
         $this->at('2026-11-05 09:00');
         $this->comments->add($this->task, $this->author, 'first-comment', []);
@@ -112,7 +112,7 @@ class MentionsTest extends NotificationTestCase
         $mail->assertDontSeeInText('first-comment');
     }
 
-    public function test_after_hours_and_days_off_wait_for_the_next_working_hours(): void // BR29
+    public function test_after_hours_and_days_off_wait_for_the_next_working_hours(): void // BR37
     {
         $this->at('2026-11-06 18:00'); // thứ Sáu sau giờ làm
         $this->comments->add($this->task, $this->author, 'friday-evening', []);
@@ -123,7 +123,7 @@ class MentionsTest extends NotificationTestCase
         $this->assertContains('assignee', $this->receivers($this->deliver('2026-11-09 08:00')));
     }
 
-    public function test_deleted_removed_and_hidden_items_are_not_sent(): void // BR15
+    public function test_deleted_removed_and_hidden_items_are_not_sent(): void // BR16
     {
         $this->at('2026-11-05 07:00');
         $gone = $this->comments->add($this->task, $this->author, 'deleted-comment', []);
@@ -157,7 +157,7 @@ class MentionsTest extends NotificationTestCase
         $sent[$this->assignee->email]->assertDontSeeInText('own-comment'); // tác giả không tự nhận
     }
 
-    public function test_switch_off_and_locked_accounts_get_nothing(): void // BR31
+    public function test_switch_off_and_locked_accounts_get_nothing(): void // BR43
     {
         $this->assignee->update(['mention_digest' => false]);
         $this->owner->forceFill(['is_locked' => true])->save();
@@ -168,7 +168,7 @@ class MentionsTest extends NotificationTestCase
         $this->assertSame(['viewer'], $this->receivers($sent));
     }
 
-    public function test_a_failed_email_is_retried_without_losing_the_items(): void // UC32 4a
+    public function test_a_failed_email_is_retried_without_losing_the_items(): void // UC35 4a
     {
         $this->at('2026-11-05 07:00');
         $this->comments->add($this->task, $this->author, 'will-be-retried', []);

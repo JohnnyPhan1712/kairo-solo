@@ -9,7 +9,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Messages của dự án: UC19 (BR15, BR37, BR38). */
+/** Messages của dự án: UC20 (BR16, BR40, BR41). */
 class MessageTest extends TestCase
 {
     use RefreshDatabase;

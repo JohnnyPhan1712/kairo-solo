@@ -11,7 +11,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Bình luận của việc: UC18 (BR15, BR37). */
+/** Bình luận của việc: UC19 (BR16, BR40). */
 class CommentTest extends TestCase
 {
     use RefreshDatabase;
@@ -68,7 +68,7 @@ class CommentTest extends TestCase
         $this->actingAs($this->editor)->patchJson("/comments/$id", ['body' => 'second'])->assertOk()->assertJson(['body' => 'second', 'edited' => true]);
         $this->assertDatabaseHas('audit_logs', ['auditable_type' => 'comment', 'auditable_id' => $id, 'action' => 'updated']);
 
-        // Bị hạ xuống Chỉ xem thì không sửa được bình luận cũ của mình nữa (BR15)
+        // Bị hạ xuống Chỉ xem thì không sửa được bình luận cũ của mình nữa (BR16)
         $this->project->members()->where('user_id', $this->editor->id)->update(['role' => ProjectMember::VIEWER]);
         $this->patchJson("/comments/$id", ['body' => 'third'])->assertForbidden();
     }

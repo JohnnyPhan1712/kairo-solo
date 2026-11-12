@@ -6,7 +6,7 @@ use App\Models\Message;
 use App\Models\User;
 
 /**
- * Module Dự án, bình luận, Messages (UC15–UC19). Phụ trách: Chiến. BR15: Biên tập trở lên gửi, trả lời ở dự án chưa lưu
+ * Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến. BR16: Biên tập trở lên gửi, trả lời ở dự án chưa lưu
  * trữ; chỉ người viết xóa (khi còn là Biên tập trở lên). Đọc, gửi message theo dự án: ProjectPolicy view, Project::isEditableBy.
  */
 class MessagePolicy

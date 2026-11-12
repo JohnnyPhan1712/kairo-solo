@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Schedule và khối giờ: UC22–UC24 (BR17–BR19, BR22). */
+/** Schedule và khối giờ: UC25–UC27 (BR23–BR25, BR28). */
 class ScheduleTest extends TestCase
 {
     use RefreshDatabase;
@@ -44,7 +44,7 @@ class ScheduleTest extends TestCase
         $source->events()->create(['uid' => 'u1', 'title' => 'Lecture', 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHours(2)]);
 
         $view = $this->get('/schedule?view=week')->assertOk()->assertSee('data-planner', false)->viewData('cfg');
-        $this->assertSame(['Essay'], collect($this->get('/schedule')->viewData('waiting'))->pluck('title')->all()); // FR24
+        $this->assertSame(['Essay'], collect($this->get('/schedule')->viewData('waiting'))->pluck('title')->all()); // FR27
         $this->assertSame('week', $view['view']);
         $kinds = collect($view['events'])->map(fn ($e) => [$e['extendedProps']['kind'], $e['title']])->all();
         $this->assertEqualsCanonicalizing([['block', 'Essay'], ['busy', 'Lecture']], $kinds);
@@ -94,14 +94,14 @@ class ScheduleTest extends TestCase
         $essay = $this->task(['due_at' => now()->addHours(3)]);
         $start = now()->addHours(2)->startOfHour();
 
-        // BR19 (2026-11-07): kết thúc sau hạn bị chặn; việc đã quá hạn vẫn xếp được, kèm late; BR18: chồng khối chỉ cảnh báo
+        // BR25 (2026-11-07): kết thúc sau hạn bị chặn; việc đã quá hạn vẫn xếp được, kèm late; BR24: chồng khối chỉ cảnh báo
         $this->block($essay, $start->toIso8601String(), $start->copy()->addHours(2)->toIso8601String())->assertJsonValidationErrors('end');
         $this->block($essay, $start->toIso8601String(), $start->copy()->addHour()->toIso8601String())->assertCreated()->assertJsonMissingPath('warnings.0');
         $late = $this->task(['title' => 'Late', 'due_at' => now()->subHour()]);
         $this->block($late, $start->toIso8601String(), $start->copy()->addHours(2)->toIso8601String())->assertCreated()->assertJsonPath('warnings', ['overlap', 'late']);
 
-        $this->block($essay, $start->toIso8601String(), $start->toIso8601String())->assertJsonValidationErrors('end'); // BR17
-        foreach ([['is_milestone' => true], ['status' => Task::DONE], ['status' => Task::INBOX], ['assignee_id' => null]] as $attrs) { // BR17: chỉ việc mình phụ trách
+        $this->block($essay, $start->toIso8601String(), $start->toIso8601String())->assertJsonValidationErrors('end'); // BR23
+        foreach ([['is_milestone' => true], ['status' => Task::DONE], ['status' => Task::INBOX], ['assignee_id' => null]] as $attrs) { // BR23: chỉ việc mình phụ trách
             $this->block($this->task($attrs), $start->toIso8601String(), $start->copy()->addHour()->toIso8601String())->assertJsonValidationErrors('task_id');
         }
         $theirs = Task::create(['creator_id' => ($other = User::factory()->create())->id, 'assignee_id' => $other->id, 'title' => 'X', 'status' => Task::TODO]);
@@ -131,7 +131,7 @@ class ScheduleTest extends TestCase
         $this->block($task, now()->addDay()->toIso8601String(), now()->addDay()->addHour()->toIso8601String());
 
         $this->patchJson("/tasks/$task->id/status", ['action' => 'complete'])->assertOk();
-        $left = TimeBlock::sole(); // BR22: khối chưa bắt đầu bị xóa, khối đang chạy cắt về bây giờ (làm tròn 15 phút)
+        $left = TimeBlock::sole(); // BR28: khối chưa bắt đầu bị xóa, khối đang chạy cắt về bây giờ (làm tròn 15 phút)
         $this->assertTrue($left->end_at->lte(now()->addMinutes(15)));
     }
 }

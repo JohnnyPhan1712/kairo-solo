@@ -1,4 +1,4 @@
-{{-- Hộp Share (UC16, FR18, BR12, BR32). Chép từ components/share-dialog của mockup; dữ liệu thật qua shareDialog
+{{-- Hộp Share (UC17, FR19, BR13, BR17). Chép từ components/share-dialog của mockup; dữ liệu thật qua shareDialog
      (modules/projects.js). Đặt trong phần tử có x-data { share } (đầu trang dự án); cần $project. --}}
 <div x-cloak x-show="share" x-transition.opacity.duration.150ms class="fixed inset-0 z-50 bg-black/55" @click.self="share = false"
      x-data="shareDialog({{ $project->id }})" x-effect="if (share) { load(); $nextTick(() => ($refs.email || $refs.close).focus()) }">

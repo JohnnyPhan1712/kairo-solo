@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// UC26 (2026-11-05): giữ thêm LOCATION, URL, CATEGORIES (tên môn của Moodle), ORGANIZER, ATTENDEE để Inbox và Schedule hiện đủ
+// UC29 (2026-11-05): giữ thêm LOCATION, URL, CATEGORIES (tên môn của Moodle), ORGANIZER, ATTENDEE để Inbox và Schedule hiện đủ
 return new class extends Migration
 {
     public function up(): void

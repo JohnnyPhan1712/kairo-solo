@@ -1,5 +1,5 @@
 @php
-    // Invitation page (UC39, FR39, BR32): GET /invitations/{token}. One page, eight outcomes the server decides from the
+    // Invitation page (UC22, FR21, BR17): GET /invitations/{token}. One page, eight outcomes the server decides from the
     // token and the signed-in account. ?state= picks one; the Mockup bar switches between them.
     $states = [
         'ok' => 'Valid, signed in', 'guest' => 'Not signed in', 'member' => 'Already a member', 'revoked' => 'Revoked', 'expired' => 'Expired',
@@ -16,7 +16,7 @@
             this.joining = true;
             setTimeout(() => location.href = @js(url('/mockup/project')), 700);
         },
-        // The reasons a link cannot be used (UC39 2b, 2d): what happened, then who can fix it.
+        // The reasons a link cannot be used (UC22 2b, 2d): what happened, then who can fix it.
         get refusal() {
             return {
                 revoked: ['The invitation was withdrawn', this.by + ' took this invitation back. The link does not work anymore.', 'Ask ' + this.by + ' to send you a new one.'],
@@ -52,7 +52,7 @@
             <p class="mt-3 text-[13px] text-fg-3">Not you? <a href="{{ url('/mockup/login') }}" class="text-accent-text hover:underline underline-offset-2">Sign in with another account</a></p>
         </div>
 
-        {{-- UC39 1a: not signed in; they come back here afterwards --}}
+        {{-- UC22 1a: not signed in; they come back here afterwards --}}
         <div x-show="s === 'guest'" x-cloak class="mt-6 max-w-[400px]">
             <div class="flex gap-2.5">
                 <x-btn variant="primary" class="!h-10 flex-1" href="{{ url('/mockup/login') }}">Sign in to join</x-btn>
@@ -61,7 +61,7 @@
             <p class="mt-3 flex items-start gap-2 text-[13px] text-fg-3"><x-icon name="info" :size="14" class="mt-0.5 shrink-0" />You come back to this page afterwards to join. A new account gets a short tour once you are in.</p>
         </div>
 
-        {{-- UC39 2a: already in, the role stays --}}
+        {{-- UC22 2a: already in, the role stays --}}
         <div x-show="s === 'member'" x-cloak class="mt-6 max-w-[400px]">
             <p class="text-[13px] text-fg-2">Your role does not change. Only the owner can change it.</p>
             <x-btn variant="primary" class="!h-10 mt-4 w-full" href="{{ url('/mockup/project') }}">Open project</x-btn>
@@ -77,7 +77,7 @@
         <x-btn variant="primary" class="!h-10 mt-6" href="{{ url('/mockup/schedule') }}">Go to Schedule</x-btn>
     </div>
 
-    {{-- UC39 2c: an invitation by email works only for the address it was sent to --}}
+    {{-- UC22 2c: an invitation by email works only for the address it was sent to --}}
     <div x-show="s === 'wrong'" x-cloak x-transition:enter="transition-opacity duration-150" x-transition:enter-start="opacity-0" role="alert" class="max-w-[420px]">
         <span class="grid size-10 place-items-center rounded-lg bg-raised text-fg-3"><x-icon name="circle-minus" :size="20" /></span>
         <h1 class="mt-4 text-2xl font-semibold tracking-tight">This invitation is for another email</h1>
