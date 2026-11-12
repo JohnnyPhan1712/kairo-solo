@@ -56,6 +56,7 @@ export default function register(Alpine) {
         parent: j.parent || null, // việc con (Đợt 5): { id, title } của việc cha, cho nhãn và breadcrumb
         subtasks: j.subtasks.map((s) => ({ id: s.id, title: s.title, done: s.status === 'done', due: s.due, assignee: label(s.assignee), comments: s.comments || 0 })),
         files: (j.files || []).map(toFile),
+        ncomments: j.comments_count || 0, // số bình luận trên thẻ Board khi chưa nạp bình luận (Đợt 13)
         createdBy: label(j.creator),
         createdAt: local(j.created_at),
         updatedAt: local(j.updated_at),
@@ -429,6 +430,13 @@ export default function register(Alpine) {
             }
             return added;
         },
+        // Đợt 14: POST cùng đường dẫn với tệp, kèm page_id
+        attachPage(owner, a, pageId) {
+            api('POST', ownerUrl(owner), { page_id: pageId, ...(owner.code ? { project_id: +owner.code } : {}) }).then(
+                ({ attachment }) => Object.assign(a, toFile(attachment)) && rememberFile(a),
+                (e) => { owner.files = owner.files.filter((x) => x !== a); fail(e) },
+            );
+        },
         addLink(owner, a) {
             const body = { url: a.url, name: a.name, ...(owner.code ? { project_id: +owner.code } : {}) };
             api('POST', ownerUrl(owner), body).then(
@@ -520,6 +528,17 @@ export default function register(Alpine) {
         },
         // Máy chủ đã tự đổi một trường (tạo khối giờ thì bỏ planned): đổi cả bản đã lưu lẫn store nên không sinh PATCH,
         // các sửa khác đang chờ gửi vẫn giữ
+        // Đợt 12: lưu ngày của cả nhóm (đã đổi trong store bằng mirror) một lần; máy chủ từ chối thì không việc nào dời
+        async saveDates(list) {
+            try {
+                const res = await api('PATCH', '/tasks/dates', { tasks: list.map((t) => ({ id: t.id, start_date: t.start || null, due: t.due || null })) });
+                res.forEach((j) => this.adopt(j));
+                return true;
+            } catch (e) {
+                fail(e);
+                return false;
+            }
+        },
         mirror(t, key, value) {
             if (synced.has(t.id)) synced.set(t.id, JSON.stringify({ ...JSON.parse(synced.get(t.id)), [key]: value }));
             t[key] = value;

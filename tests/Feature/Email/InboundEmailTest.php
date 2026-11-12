@@ -160,8 +160,7 @@ class InboundEmailTest extends TestCase
         $this->mail(['recipient' => $this->projectAddress('p999999'), 'sender' => 'Dr. Nguyen <nguyen@uit.edu.vn>'])->assertOk();
 
         $this->actingAs($this->me)->get('/inbox')->assertOk()
-            ->assertSee('Dr. Nguyen &lt;nguyen@uit.edu.vn&gt;', false) // cột Arrived from và phần mở rộng, đã escape
-            ->assertSee('From:');
+            ->assertSee('Email from Dr. Nguyen &lt;nguyen@uit.edu.vn&gt;', false); // dòng phụ và phần mở rộng (Đợt 12), đã escape
         $this->getJson('/inbox')->assertJsonPath('0.sender', 'Dr. Nguyen <nguyen@uit.edu.vn>');
     }
 

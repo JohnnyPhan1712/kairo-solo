@@ -4,7 +4,14 @@
 // plain text goes to target[text] for search (content_text). Images and files put in it become attachments of target
 // (target.files), so they also show in the Files tab. The markup (toolbar, "/" menu) is mockup/_editor-bar.blade.php,
 // the document goes in the element marked data-editor-mount.
+// Đợt 14, mô tả của việc: { html: true } giữ target[field] là chuỗi HTML (mô tả chữ thường cũ đổi thành đoạn văn khi mở),
+// { lazy: true } chỉ lưu khi rời ô (commit) hoặc khi đóng; focused cho biết đang trong ô để hiện thanh công cụ.
 import { iso, webUrl } from './tasks.js';
+
+// Mô tả soạn bằng editor bắt đầu bằng một thẻ khối; mô tả cũ, từ email, .ics là chữ thường (cùng luật với App\Support\Html)
+export const isHtml = (v) => /^\s*<(p|h[1-6]|ul|ol|blockquote|pre|table|hr|img)[\s>\/]/i.test(v || '');
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const asHtml = (v) => (!v ? '' : isHtml(v) ? v : v.split('\n').map((l) => `<p>${esc(l)}</p>`).join(''));
 
 // The blocks of the "/" menu and of the + button: run gets a Tiptap chain; pick opens the file chooser instead.
 const BLOCKS = [
@@ -47,9 +54,11 @@ export default function register(Alpine) {
         let suggest = null; // the "/" suggestion while its menu is open
         let root = null; // this component's element ($root is a popover's own when a method is called from one)
         let editTimer = null;
+        let dirty = false; // lazy: đã sửa từ lần lưu trước
+        let last = target[o.field]; // giá trị đang hiện, để biết khi nó đổi từ ngoài (History, máy chủ)
         const st = () => Alpine.store('tasks');
         const onRestore = (e) => {
-            if (ed && e.detail === target.id) {
+            if (ed && !o.html && e.detail === target.id) {
                 ed.commands.setContent(JSON.parse(JSON.stringify(target[o.field] || '')), false);
                 if (o.text) target[o.text] = ed.getText({ blockSeparator: '\n' }).replace(/\n\s*\n/g, '\n').trim();
                 ed.view.updateState(ed.state);
@@ -59,6 +68,7 @@ export default function register(Alpine) {
         return {
             tick: 0, // bumped on every change, so the toolbar reads again what is active
             ready: false,
+            focused: false, // đang trong ô (kể cả thanh công cụ, popover của nó)
             blank: false, // "Blank page" was picked: the templates go away
             slash: null, // the "/" menu: { items, i, pos }
             link: '',
@@ -68,7 +78,7 @@ export default function register(Alpine) {
             async init() {
                 root = this.$el;
                 window.addEventListener('page-restored', onRestore);
-                if (window.taskSync && target.scope && target.scope !== 'my') {
+                if (window.taskSync && target.scope && target.scope !== 'my' && !o.readOnly) {
                     window.taskSync.pingEditing(target);
                     editTimer = setInterval(() => window.taskSync.pingEditing(target), 30000);
                 }
@@ -76,11 +86,12 @@ export default function register(Alpine) {
                 if (gone) return;
                 ed = createEditor({
                     element: root.querySelector('[data-editor-mount]'),
-                    content: JSON.parse(JSON.stringify(target[o.field] || '')),
+                    content: o.html ? asHtml(target[o.field]) : JSON.parse(JSON.stringify(target[o.field] || '')),
                     placeholder: o.placeholder || 'Start typing, or type / for headings, lists, tables and images',
                     label: o.label || 'Text',
+                    editable: !o.readOnly,
                     tick: () => this.tick++,
-                    change: () => this.save(),
+                    change: () => (o.lazy ? (dirty = true) : this.save()),
                     files: (list, pos) => this.insertFiles(list, pos),
                     slash: {
                         items: (q) => BLOCKS.filter((b) => (b.label + ' ' + b.key).toLowerCase().includes(q.toLowerCase())),
@@ -102,9 +113,27 @@ export default function register(Alpine) {
                     clearInterval(editTimer);
                     window.taskSync?.pingEditing(target, true);
                 }
+                if (ed && dirty) this.save();
                 if (ed) ed.destroy();
             },
+            // lazy: rời ô thì lưu; gọi từ @focusout của khung
+            leave(e) {
+                if (root.contains(e.relatedTarget)) return;
+                this.focused = false;
+                if (dirty) this.save();
+            },
+            // Giá trị đổi từ ngoài khi đang không gõ (khôi phục ở History, máy chủ trả bản khác): vẽ lại
+            sync(v) {
+                if (!ed || this.focused || dirty || v === last) return;
+                last = v;
+                ed.commands.setContent(asHtml(v), false);
+            },
             save() {
+                dirty = false;
+                if (o.html) {
+                    target[o.field] = last = ed.isEmpty ? '' : ed.getHTML();
+                    return;
+                }
                 target[o.field] = ed.getJSON();
                 if (o.text) target[o.text] = ed.getText({ blockSeparator: '\n' }).replace(/\n\s*\n/g, '\n').trim(); // a line per block, none empty
                 if ('updatedAt' in target) st().touch(target);

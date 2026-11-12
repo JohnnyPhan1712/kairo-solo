@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\Html;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -43,7 +44,7 @@ class TaskService
 
         $task = new Task([
             'title' => $data['title'],
-            'description' => $data['description'] ?? null,
+            'description' => $data['description'] ?? null, // lọc ở Task::description (Đợt 14)
             'creator_id' => $user->id,
             'project_id' => $project?->id,
             'parent_id' => $parent?->id,
@@ -196,7 +197,7 @@ class TaskService
     public function update(Task $task, User $user, array $data): Task
     {
         return DB::transaction(function () use ($task, $user, $data) {
-            $task->fill(array_intersect_key($data, array_flip(['title', 'description'])));
+            $task->fill(array_intersect_key($data, array_flip(['title', 'description']))); // mô tả lọc ở Task::description
             // BR22: position chung của dự án (Biên tập trở lên, đã qua Policy); my_position riêng của người phụ trách
             if (array_key_exists('position', $data) && $task->project_id) {
                 $task->position = $data['position'];
@@ -666,6 +667,7 @@ class TaskService
                 'comments' => $s->comments_count ?? $s->comments()->count(),
             ])->all(),
             'files' => $task->attachments->map(fn ($a) => $docs->presentAttachment($a, $viewer))->values()->all(),
+            'comments_count' => $task->comments_count ?? $task->comments()->count(), // thẻ Board (Đợt 13)
             'completed_at' => $task->completed_at?->toIso8601String(),
             'created_at' => $task->created_at?->toIso8601String(),
             'updated_at' => $task->updated_at?->toIso8601String(),
@@ -698,12 +700,33 @@ class TaskService
      * Mục lịch rời Inbox (Convert, Convert vào dự án, UC30): chép địa điểm, link, tên môn vào cuối mô tả để không mất khi
      * sự kiện bị xóa ở nguồn. Đã chép rồi thì không chép lại.
      */
+    /**
+     * Đợt 12: dời ngày cả nhóm (kéo trên Timeline) trong một giao dịch. rows: [[Task, ['start_date' => , 'due' => ]]].
+     * BR25: hạn mới không được sớm hơn khối giờ chưa kết thúc của việc; việc nào lỗi thì cả nhóm không dời.
+     */
+    public function moveDates(User $user, array $rows): \Illuminate\Support\Collection
+    {
+        return DB::transaction(fn () => collect($rows)->map(function ($r) use ($user) {
+            [$task, $row] = $r;
+            $this->update($task, $user, ['start_date' => $row['start_date'] ?? null, 'due' => $row['due'] ?? null]);
+            if ($task->due_at && $task->timeBlocks()->where('end_at', '>', now())->where('end_at', '>', $task->due_at)->exists()) {
+                $this->fail('due', "“{$task->title}” has a time block planned after its new due date.");
+            }
+
+            return $task->fresh();
+        }));
+    }
+
     public function withEventDetails(?string $description, ?CalendarEvent $event): ?string
     {
         $lines = collect(['Location' => $event?->location, 'Link' => $event?->url, 'Course' => $event?->categories])
             ->filter()->map(fn ($v, $k) => "$k: $v")->implode("\n");
-        if ($lines === '' || str_contains((string) $description, $lines)) {
+        if ($lines === '' || str_contains(Html::plain($description), $lines)) {
             return $description;
+        }
+
+        if (Html::isHtml($description)) { // mô tả soạn bằng editor (Đợt 14): thêm thành đoạn văn, đã thoát ký tự
+            return $description.collect(explode("\n", $lines))->map(fn ($l) => '<p>'.e($l).'</p>')->implode('');
         }
 
         return trim($description ?? '') === '' ? $lines : rtrim($description)."\n\n".$lines;

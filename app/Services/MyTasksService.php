@@ -39,7 +39,7 @@ class MyTasksService
             ->merge(DB::table('task_dependencies')->whereIn('blocked_by_id', $mine)->pluck('task_id'));
         $family = Task::whereIn('parent_id', $mine)->pluck('id')
             ->merge(Task::whereIn('id', $mine)->whereNotNull('parent_id')->pluck('parent_id'));
-        $tasks = Task::whereIn('id', $mine->merge($linked)->merge($family)->unique())->get()
+        $tasks = Task::whereIn('id', $mine->merge($linked)->merge($family)->unique())->withCount('comments')->get()
             ->filter(fn ($t) => $user->can('view', $t))
             ->load(['project:id,name', 'assignee:id,name', 'creator:id,name', 'calendarEvent.source:id,name', 'parent:id,title',
                 'subtasks' => fn ($q) => $q->withCount('comments'), 'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status', 'attachments.creator:id,name']);

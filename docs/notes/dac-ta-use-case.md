@@ -1,6 +1,6 @@
 # Đặc tả use case
 
-Cập nhật: 2026-11-07 (UC25–UC27, UC29, UC30 theo `thiet-ke-planner-schedule.md`) · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
+Cập nhật: 2026-11-13 (UC05, UC07, UC08, UC10, UC11, UC23–UC26 theo Đợt 12–14 và các bản sửa 11-12, 11-13; trước đó 2026-11-07: UC25–UC27, UC29, UC30 theo `thiet-ke-planner-schedule.md`) · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
 
 Nguồn: chương 2 (`docs/reports/03_chuong_2_yeu_cau_thiet_ke.md`) gồm Bảng 2.3 (quyền), 2.4 (US), 2.5 (UC), 2.7 (FR), 2.9 (BR), 2.16 (route), 2.17 (màn hình). Khi đặc tả và chương 2 lệch nhau, **chương 2 đúng**; sửa đặc tả cho khớp.
 
@@ -115,6 +115,10 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 2c. Đổi dự án hoặc chuyển về "Only me": áp dụng BR05 (người phụ trách, việc con, field, section, phụ thuộc, bình luận).
   - 2d. Dời hạn lên trước ngày bắt đầu, xóa hạn, hoặc ngày bắt đầu trùng ngày hạn: ngày bắt đầu tự bỏ (BR06); các mốc nhắc tính lại (BR36).
   - 2e. Menu "…" → Convert to milestone / Convert to task (BR07).
+  - 2g. Mô tả: bấm vào ô Description ("What is this task about?") thì hiện thanh công cụ của editor Page (đậm, nghiêng, gạch, link, tô nổi, mã, danh sách, menu "/"); rời ô thì lưu. Máy chủ lọc HTML theo danh sách thẻ cho phép (bỏ script, thuộc tính sự kiện, link `javascript:`, ảnh ngoài); mô tả chữ thường cũ vẫn hiện đúng.
+  - 2h. Estimate (hàng dưới Planned, không có ở mốc): bấm mở hộp chọn nhanh 15m, 30m, 45m, 1h, 1h 30m, 2h, 3h, 4h hoặc tự gõ (`45m`, `1h 15m`, từ 5 phút đến 24 giờ), Clear estimate; Planner, Schedule dùng làm độ dài (trống thì 1h).
+  - 2i. Planned (việc của mình còn mở): bộ chọn hiện sẵn ô Planned time; chọn giờ là đặt khối giờ trên Schedule (UC26).
+  - 2j. Hạn hiện bằng chữ Yesterday, Today, Tomorrow khi rơi vào ba ngày đó; quá hạn đỏ, hôm nay và ngày mai xanh lá (List, Board, Timeline, panel, việc con).
   - 2f. Bộ chọn ngày: đặt giờ bắt đầu cùng ngày bắt đầu (`start_time`) và mục Repeats ở chân bộ chọn (`daily`, `weekly:<thứ>`, `monthly`, `yearly`, `periodic:<n>`, BR06); Milestone chỉ có hàng Due date và Due time (chọn từ danh sách), không có Start date.
 - **Ngoại lệ:**
   - 3c. Đặt Repeats khi việc chưa có hạn: 422 "Set a due date before making the task repeat.", giữ giá trị cũ (BR06).
@@ -156,7 +160,8 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   3. Hệ thống kiểm tra (tên bắt buộc; người được giao là thành viên dự án, hoặc chính mình với việc cá nhân) và lưu việc con cùng dự án với việc cha (BR04).
   4. Dòng việc cha hiện số việc con đã xong trên tổng.
 - **Luồng thay thế:**
-  - 2a. Sửa tên, hạn, người được giao hoặc hoàn thành việc con ngay ở dòng thụt vào.
+  - 2a. Sửa tên, hạn, người được giao hoặc hoàn thành việc con ngay ở dòng thụt vào. Ở List: bấm đúng chữ tên thì sửa tại chỗ (Enter, Esc hoặc bấm ra ngoài là xong); bấm chỗ khác trên dòng hoặc nút › thì mở panel của việc con.
+  - 1b. Board: thẻ có việc con hiện `n ⛓ ▾` ở chân thẻ (kèm số bình luận nếu có); bấm mở danh sách việc con ngay trên thẻ (hạn, avatar, sửa tên tại chỗ, rê chuột hiện nút đặt hạn); `+ Add subtask` mở dòng "Write a task name" kèm nút lịch và nút người phụ trách.
 - **Ngoại lệ:**
   - 1a. Việc cha đã là việc con: không có "Add subtask" (chỉ một cấp).
   - 3a. Giao cho người không thuộc dự án: 422.
@@ -177,6 +182,8 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng thay thế:**
   - 1a. Trên Timeline: kéo chấm sau thanh của B thả lên thanh của A (FR14); bước 4–5 như trên.
   - 1b. Gỡ: bấm "x" ở dòng Blocked by / Blocking trong panel, hoặc bấm mũi tên trên Timeline.
+  - 1c. Trên Timeline: bấm ô Blocked by (hoặc Blocking khi bật cột) để mở hộp: danh sách việc đang nối (bấm mở việc, ✕ để gỡ), ô tìm và danh sách việc nối được (như bước 2).
+  - 1d. Chọn nhiều việc trên Timeline (Ctrl/Cmd+click) rồi bấm Create dependencies ở thanh nổi: nối theo thứ tự hàng, việc dưới chờ việc trên; cặp nào không hợp lệ thì bỏ qua và báo lý do.
 - **Ngoại lệ:**
   - 4a. Nối gây vòng lặp, nối trùng hoặc khác dự án (gọi thẳng hoặc thả trên Timeline): 422, báo lý do, không lưu.
 - **Hậu điều kiện:** Có (hoặc bỏ) một liên kết trong `task_dependencies`.
@@ -206,15 +213,16 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Mô tả:** Quyết định mỗi mục trong Inbox trở thành gì: việc cá nhân, việc của một dự án, hoặc bỏ đi; với việc người khác giao thì nhận hay từ chối.
 - **Tiền điều kiện:** Có mục ở trạng thái `inbox` của người dùng (từ `.ics`, email hoặc được giao).
 - **Luồng chính:**
-  1. Người dùng mở Inbox (số mục hiện trên thanh bên); tùy chọn Filter theo nguồn (từng nguồn lịch, email, việc được giao) và Sort (mới nhất, cũ nhất, hạn gần nhất).
-  2. Người dùng bấm vào dòng để mở rộng tại chỗ (thu lại bằng nút mũi tên đầu dòng; bấm, bôi đen chữ trong phần mở rộng không làm dòng thu lại): giờ sự kiện, tên môn, địa điểm, link (chỉ `http`/`https`, mở tab mới), người tổ chức, người tham dự của mục lịch; người gửi của mục email (cũng hiện ở cột Arrived from); mô tả, tệp.
+  1. Người dùng mở Inbox (số mục hiện trên thanh bên): một cột giữa, mỗi mục là tiêu đề và một dòng phụ (nguồn hoặc người gửi, lúc đến, hạn), nhóm Today / Past 7 days / Earlier theo lúc đến; tùy chọn Filter theo nguồn (từng nguồn lịch, email, việc được giao) và hạn, Sort (mới nhất, cũ nhất, hạn gần nhất: nhóm theo hạn). Nút thao tác chỉ hiện khi rê chuột vào dòng. Tìm bằng ô tìm kiếm trên thanh trên.
+  2. Người dùng bấm vào dòng để mở rộng tại chỗ (thu lại bằng nút mũi tên đầu dòng; bấm, bôi đen chữ trong phần mở rộng không làm dòng thu lại): giờ sự kiện, tên môn, địa điểm, link (chỉ `http`/`https`, mở tab mới), người tổ chức, người tham dự của mục lịch; người gửi của mục email; mô tả, tệp.
   3. Người dùng bấm Convert to task.
-  4. Hệ thống đổi `inbox` → `todo` (BR02), đưa việc vào section đầu của My tasks; mục từ lịch được chép thêm các dòng "Location: …", "Link: …", "Course: …" vào cuối mô tả (một lần) để không mất khi sự kiện đổi hay bị xóa ở nguồn; việc rời Inbox, số đếm giảm.
+  4. Hệ thống đổi `inbox` → `todo` (BR02), đưa việc vào section đầu của My tasks; mục từ lịch được chép thêm các dòng "Location: …", "Link: …", "Course: …" vào cuối mô tả (một lần) để không mất khi sự kiện đổi hay bị xóa ở nguồn; số đếm giảm. Dòng ở lại với dấu đã xong, chữ "Converted to a task in …" và nút **Open task**; thông báo có nút Open; cả hai mở panel của việc ngay tại nơi nó nằm (My tasks hoặc dự án).
 - **Luồng thay thế:**
   - 3a. Gán dự án thay cho bước 3 (cần Biên tập trở lên ở dự án đó): việc thuộc dự án, sang `todo` ngay, vào section đầu của dự án và của My tasks (BR02, BR09).
   - 3b. Mục không phải việc: bấm Delete; hệ thống xóa mềm ngay (không hỏi xác nhận), mục vào Trash của người xóa (BR41) và hiện thông báo kèm Undo (UC37).
   - 3c. Việc được giao (người nhận làm mờ, Pending): bấm **Accept** → `todo`, hết mờ, vào section đầu My tasks và khay Unscheduled của Schedule.
   - 3d. Việc được giao: bấm **Decline** → việc bỏ người phụ trách, sang `todo` và ở lại dự án; mục rời Inbox (BR03).
+  - 3g. Chọn nhiều (như My tasks): Ctrl/Cmd+click thêm hoặc bỏ một mục, Shift+click chọn dải, Ctrl+A chọn mọi mục đang hiện; việc Pending không chọn được. Thanh nổi "n items selected": Convert to My tasks, Convert to (dự án), Delete (một lần gọi, một Undo, mục bị bỏ qua báo kèm lý do), ✕ bỏ chọn; bấm thường vào dòng cũng bỏ chọn.
 - **Ngoại lệ:**
   - 3e. Dự án đã lưu trữ hoặc không đủ quyền ở dự án được chọn: dự án đó không có trong danh sách; gọi thẳng thì 403.
   - 3f. Việc được giao không có nút Delete: việc dự án không xóa được từ Inbox (BR03).
@@ -242,6 +250,9 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 3d. List khi nhóm theo section hoặc field: kéo dòng giữa nhóm đổi giá trị đó (FR15).
   - 3e. Không dùng kéo thả: đổi section bằng ô chọn section, đổi ngày bằng bộ chọn ngày trong panel, đổi thứ tự bằng Move up / Move down (NFR09).
   - 3g. Sort là Custom order: kéo dòng (List, bảng trái Timeline) hoặc thẻ (Board) lên xuống thì đổi thứ tự, ở dự án cả nhóm thấy, ở My tasks chỉ mình thấy; sort khác thì báo cần chuyển sang Custom order (BR22).
+  - 3h. Chọn nhiều (List, Board, Timeline; như Asana): Ctrl/Cmd+click dòng, thẻ, ô tên hoặc thanh để thêm hoặc bỏ; Shift+click chọn dải (List, Timeline; ở Board Shift+click mở panel); dòng chọn nền xanh, panel đóng; Esc không bỏ chọn. Thanh nổi đen "n tasks selected": (Timeline) Create dependencies (UC08), chuyển section hoặc dự án, giao người, đặt hạn, xóa (một Undo), `...` Mark complete, Copy task links, ✕ bỏ chọn. Kéo một việc đang chọn (List, Board) thì cả nhóm đổi section, field hoặc thứ tự.
+  - 3i. Timeline: kéo một thanh đang chọn thì cả nhóm dời cùng số ngày, lưu một lần (`PATCH /tasks/dates`); nếu tạo thêm phụ thuộc bị ngược hoặc một việc có khối giờ sắp tới kết thúc sau hạn mới (BR25), hoặc máy chủ từ chối một việc, thì không việc nào dời; thông báo "n tasks rescheduled" kèm Undo. Hàng chọn nền xanh, thanh nền trắng viền xanh, trục ngày có dải xanh từ ngày đầu tới ngày cuối của nhóm.
+  - 3j. Timeline: bấm bất kỳ chỗ nào trên ô trái của hàng mở panel; người phụ trách nằm trong cột Name (viền nét đứt khi chưa giao), bấm để giao.
   - 2a. View nhắc tới field đã bị xóa: bỏ cột và bộ lọc đó, sắp xếp và nhóm về mặc định (BR11).
 - **Ngoại lệ:**
   - 3f. Người Chỉ xem: không kéo được; gọi thẳng thì 403 (US07).
@@ -483,11 +494,12 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   3. Tệp hiện trong Documents (dạng thẻ hoặc danh sách) với File name, Attached by, File type, Attached to, Last modified.
 - **Luồng thay thế:**
   - 1a. Add a link: nhập địa chỉ (chỉ http, https) và tên.
-  - 3a. Đặt giá trị field (ví dụ Course) cho tệp, link ở cột của danh sách Documents.
-  - 3b. Lọc theo loại, nguồn, field; nhóm theo File type, File source hoặc field single-select; sắp xếp.
+  - 3b. Lọc theo loại tệp, nguồn, người gắn (My tasks thêm dự án); nhóm, sắp xếp theo người gắn hoặc dự án.
+  - 1c. Attach a page (Attachments trong panel): chọn Page cá nhân của mình hoặc Page của chính dự án của việc; lưu thành liên kết tới Page (`/pages/{id}/view`). Gắn là chia sẻ chỉ đọc: ai xem được việc thì đọc được Page; chủ Page bấm liên kết thì về chỗ soạn; gỡ tệp đính kèm là thôi chia sẻ.
   - 3c. Xóa tệp hoặc link: xóa mềm, hiện Undo, vào Trash (BR41).
 - **Ngoại lệ:**
   - 2a. Tệp sai loại hoặc quá lớn; link không phải http, https: báo lỗi, không lưu.
+  - 1d. Gắn Page của dự án khác, hoặc Page cá nhân của người khác (kể cả đã được chia sẻ cho mình): 403.
   - 1b. Người Chỉ xem ở dự án: không có Add, không xóa; gọi thẳng thì 403.
 - **Hậu điều kiện:** Tài liệu thuộc đúng một nơi và hiện ở Documents của nơi đó.
 - **Liên quan:** US20; FR25; BR20, BR41. **Màn hình:** Documents (tab), Chi tiết việc.
@@ -505,6 +517,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng thay thế:**
   - 3a. Người khác đang mở page ở chế độ sửa: đầu page hiện "X is editing this page"; vẫn sửa được, lần lưu sau ghi đè, bản cũ lấy lại ở History (BR21, UC38).
   - 4a. Remove from tabs: chỉ bỏ ghim, page vẫn còn.
+  - 1b. Documents của dự án → Add page: gắn một Page cá nhân của mình vào dự án dưới dạng liên kết; Page vẫn thuộc mình, thành viên dự án đọc được (chỉ đọc) qua liên kết (UC23 1c).
   - 4b. Delete page: hệ thống xóa mềm page kèm tệp của page, bỏ các tab ghim nó, hiện Undo; page vào Trash (BR20, BR41).
 - **Ngoại lệ:**
   - 3b. Mất kết nối khi tự lưu: báo chưa lưu được và thử lại; không mất nội dung đang gõ.
@@ -530,7 +543,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   6. Thanh trên hiện việc có khối đang chạy kèm thời gian còn lại, hoặc "Next" và khối kế tiếp (BR29, FR30).
 - **Luồng thay thế:**
   - 3a. Planner, phần hạn: hiện cả mục Inbox có hạn (chỉ để xem, chip Inbox; bấm mục Inbox hoặc sự kiện mở menu Convert to task, Hide, UC10, UC30; sự kiện cả ngày nằm cuối nhóm việc trong ngày); việc có kế hoạch ngày khác vẫn hiện ở ngày hạn và không tính vào Planned (BR30).
-  - 3b. Mỗi dòng việc có tiêu đề, chip nơi chứa (My tasks hoặc tên dự án), chip Inbox hoặc Calendar, số thời lượng bấm để sửa (UC26, UC27).
+  - 3b. Mỗi dòng (cột ngày rộng 300px, như Super Productivity): tiêu đề xuống dòng đầy đủ; nhãn chữ mờ kèm icon (chấm màu và tên dự án, việc cá nhân không ghi; Calendar; Inbox; Missed, After due chữ đỏ); số thời lượng căn phải: dòng việc là ước lượng của việc, bấm để sửa (kể cả dòng Missed và dòng hạn; chưa có thì "–"), khối giờ là độ dài khối (UC26, UC27), sự kiện bận chỉ xem. Đầu cột ghi "Planned: … / Available: …".
   - 4a. Khay Unscheduled: Filters theo dự án, nguồn lịch; Sort Due date, Alphabetical, Project (không lưu qua lần tải trang); Reschedule all; nút "Put in first free slot" ở mỗi dòng; việc lỡ có nhãn Missed.
   - 4b. Có khối lỡ: thanh xử lý khối lỡ hiện phía trên lưới, huy hiệu "n missed" (UC27).
   - 6a. Bấm tên việc trên thanh trên: mở panel chi tiết ngay tại trang (UC05).

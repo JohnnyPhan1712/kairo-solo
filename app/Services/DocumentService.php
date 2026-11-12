@@ -76,6 +76,32 @@ class DocumentService
         ]);
     }
 
+    /**
+     * Đợt 14: liên kết tới một Page. Gắn là chia sẻ: ai xem được nơi gắn thì đọc được Page (PagePolicy::view);
+     * /pages/{id}/view đưa người sửa được về chỗ soạn, người khác xem bản chỉ đọc.
+     */
+    public function attachPage(Task|Page|Project|User $owner, User $actor, Page $page): Attachment
+    {
+        return $owner->attachments()->create([
+            'creator_id' => $actor->id,
+            'kind' => 'link',
+            'name' => mb_substr($page->title ?: 'Untitled page', 0, 255),
+            'url' => self::pageLink($page),
+        ]);
+    }
+
+    /** Đường dẫn của liên kết tới Page đã gắn (PagePolicy::view dò theo đường dẫn này). */
+    public static function pageLink(Page $page): string
+    {
+        return "/pages/{$page->id}/view";
+    }
+
+    /** Chỗ soạn Page: tab Documents của My tasks hoặc của dự án, mở sẵn Page đó. */
+    public function pagePlace(Page $page): string
+    {
+        return ($page->project_id ? "/projects/{$page->project_id}" : '/my-tasks')."?view=documents&page={$page->id}";
+    }
+
     public function updateAttachment(Attachment $attachment, User $actor, array $data): Attachment
     {
         if (array_key_exists('name', $data) && trim((string) $data['name']) !== '') {

@@ -296,7 +296,7 @@ class CalendarSourceTest extends TestCase
         // Phòng thủ: Inbox và số đếm không hiện mục của nguồn đã xóa
         $this->assertSame(['From email|', 'Kept|'], $this->inbox());
         $this->assertSame(2, Task::inboxOf($this->me)->count());
-        $this->get('/inbox')->assertOk()->assertSee('<span class="text-[12px] text-fg-2">Calendar</span>', false); // 21.1: không có tên nguồn thì không vẽ chấm
+        $this->get('/inbox')->assertOk()->assertSee('hidden ></span>Calendar · Added', false); // 21.1: không có tên nguồn thì không vẽ chấm (Đợt 12: chấm ẩn)
 
         $this->artisan('calendars:clean-orphans')->expectsOutput('Moved 3 orphaned Inbox items to Trash.')->assertSuccessful();
         $this->assertSame(['From email', 'Kept', 'Quiz 4'], Task::orderBy('title')->pluck('title')->all());

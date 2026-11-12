@@ -33,6 +33,7 @@ export function createEditor(o) {
     return new Editor({
         element: o.element,
         content: o.content,
+        editable: o.editable !== false, // Page được chia sẻ chỉ đọc (Đợt 14)
         extensions: [
             // blob: is where the mockup keeps uploads (it has no server); every other link goes through Tiptap's own
             // check, which refuses javascript: and the like.

@@ -35,6 +35,8 @@
                     <div class="absolute bottom-0 h-7 truncate border-l border-line px-1.5 pt-1.5 num" :class="r.off ? 'text-fg-3/60' : 'text-fg-3'" :style="'left:' + r.x + 'px; width:' + r.w + 'px'" x-text="r.label"></div>
                 </template>
                 <span class="absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent" :style="'left:' + tlNowX + 'px'"></span>
+                {{-- Đợt 12: dải xanh từ ngày đầu tới ngày cuối của các việc đang chọn --}}
+                <span x-show="tlSelBand" class="absolute bottom-0 h-1.5 rounded-t-sm bg-accent/70" :style="tlSelBand && 'left:' + tlSelBand.x + 'px; width:' + tlSelBand.w + 'px'"></span>
                 {{-- The hovered (or dragged) bar's dates (Asana's Gantt): badges over a grey bracket as wide as the bar --}}
                 <template x-if="tlHotBar">
                     <span class="absolute bottom-0 z-10 h-6" :style="'left:' + tlHotBar.x + 'px; width:' + tlHotBar.w + 'px'">
@@ -84,11 +86,11 @@
                     {{-- The open task's row is lit across the table and the chart (plan 5) --}}
                     {{-- Custom order (BR22): a task's cell on the left drags up or down, like a List row; the chart on the right keeps
                          its own drags (bar, ends, link dot), so the two never meet --}}
-                    {{-- focus-within: the Dates picker opened in this cell sits over the sticky header (z-30) and the rows below --}}
-                    <div data-tl-left class="group/tlrow sticky left-0 z-20 flex shrink-0 focus-within:z-40 items-center border-r border-line text-[13px]" :style="'width:' + tlLeft + 'px'"
+                    {{-- has .dp-open: only while the Dates picker is open (focus-within kept the row over the task panel); the picker opened in this cell sits over the sticky header (z-30) and the rows below --}}
+                    <div data-tl-left class="group/tlrow sticky left-0 z-20 flex shrink-0 has-[.dp-open]:z-40 has-[[data-open]]:z-40 items-center border-r border-line text-[13px]" :style="'width:' + tlLeft + 'px'"
                          :draggable="r.kind === 'task' && canOrder" @dragstart="r.kind === 'task' && (drag = r.t.id)" @dragend="drag = over = rowOver = null"
                          @dragover.prevent="r.kind === 'task' && drag && rowAt($event, r.t)" @drop.prevent.stop="r.kind === 'task' ? dropRow(r.t, r.g, r.sg) : r.kind === 'subgroup' && drag && move(r.g.key, r.sg.key)"
-                         :class="[r.kind !== 'group' && 'border-b', r.t && panel === r.t.id ? 'bg-accent-soft' : r.kind === 'task' && tlHot === r.t.id ? 'bg-panel' : 'bg-bg', r.kind === 'task' && drag === r.t.id && 'opacity-50', r.kind === 'task' && rowOver && rowOver.id === r.t.id && drag !== r.t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]">
+                         :class="[r.kind !== 'group' && 'border-b', r.t && (panel === r.t.id || sel.includes(r.t.id)) ? 'bg-accent-soft' : r.kind === 'task' && tlHot === r.t.id ? 'bg-panel' : 'bg-bg', r.kind === 'task' && drag === r.t.id && 'opacity-50', r.kind === 'task' && rowOver && rowOver.id === r.t.id && drag !== r.t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]">
                         {{-- Group (a section by default): the arrow folds its tasks away, a section's name renames in place, like the List --}}
                         <template x-if="r.kind === 'group'">
                             <div class="flex min-w-0 flex-1 items-center gap-1 pl-2 pr-3 pt-1">
@@ -115,7 +117,8 @@
                         {{-- Task: name (opens the details), assignee, dates, what it waits for --}}
                         <template x-if="r.kind === 'task'">
                             <div class="flex h-full min-w-0 flex-1 items-center">
-                                <div class="flex min-w-0 flex-1 items-center gap-2 pl-1.5 pr-2">
+                                {{-- Đợt 12: Ctrl/Cmd+click ô tên chọn thêm, Shift+click chọn dải --}}
+                                <div class="flex h-full min-w-0 flex-1 items-center gap-2 pl-1.5 pr-2" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, r.t)" @click="$event.target.closest('button, input, a') || rowClick($event, r.t)">
                                     <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
                                         <x-slot:trigger>
                                             <button type="button" x-bind:data-grip="r.t.id" class="grid h-6 w-4 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/tlrow:opacity-100" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder ' + r.t.title" title="Drag to reorder, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
@@ -125,7 +128,28 @@
                                     </x-popover>
                                     <span x-show="!canOrder" class="w-4 shrink-0"></span>
                                     <x-task-check task="r.t" />
-                                    <button type="button" class="min-w-0 truncate text-left hover:underline" :class="r.t.status === 'done' && 'text-fg-3 line-through'" @click="panel = r.t.id" x-text="r.t.title"></button>
+                                    <button type="button" class="min-w-0 truncate text-left hover:underline" :class="r.t.status === 'done' && 'text-fg-3 line-through'" @mousedown="$event.shiftKey && $event.preventDefault()" @click="rowClick($event, r.t)" x-text="r.t.title"></button>
+                                    {{-- Người phụ trách nằm trong cột Name, như Gantt của Asana: bấm để giao (người sửa được), viền nét đứt khi chưa giao --}}
+                                    <span class="ml-auto shrink-0">
+                                        <template x-if="canOrder && r.t.project">
+                                            <x-popover panel-class="w-60 p-1" align="right" x-bind:data-open="open ? '' : null">
+                                                <x-slot:trigger>
+                                                    <button type="button" class="grid size-7 place-items-center rounded-full hover:bg-hover" :class="r.t.pending && 'opacity-50'" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="'Assignee of ' + r.t.title + ': ' + (r.t.assignee || 'unassigned')" :title="r.t.pending ? $store.tasks.pendingNote(r.t) : r.t.assignee || 'Unassigned'">
+                                                        <x-avatar-js expr="r.t.assignee" :size="22" x-show="r.t.assignee" />
+                                                        <span x-show="!r.t.assignee" class="inline-grid size-[22px] place-items-center rounded-full border border-dashed border-line-strong text-fg-3"><x-icon name="user" :size="12" /></span>
+                                                    </button>
+                                                </x-slot:trigger>
+                                                <ul role="listbox" aria-label="Assignee">
+                                                    <template x-for="n in $store.tasks.assignable(r.t.project)" :key="n">
+                                                        <li><button type="button" role="option" :aria-selected="r.t.assignee === n" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="$store.tasks.setAssignee(r.t, n); close()">
+                                                            <x-avatar-js expr="n" :size="20" /><span class="truncate" x-text="n"></span><span class="ml-auto text-accent" x-show="r.t.assignee === n"><x-icon name="check" :size="14" /></span></button></li>
+                                                    </template>
+                                                    <li><button type="button" role="option" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] text-fg-3 hover:bg-hover" @click="$store.tasks.setAssignee(r.t, ''); close()"><x-icon name="user" :size="16" />Unassigned</button></li>
+                                                </ul>
+                                            </x-popover>
+                                        </template>
+                                        <template x-if="!(canOrder && r.t.project) && r.t.assignee"><span class="grid size-7 place-items-center" :title="r.t.assignee"><x-avatar-js expr="r.t.assignee" :size="22" /></span></template>
+                                    </span>
                                 </div>
                                 <template x-if="!tlNarrow">
                                     <div class="flex h-full shrink-0 items-center">
@@ -138,7 +162,7 @@
                                                         <template x-if="canOrder">
                                                             <x-date-picker x-model="r.t.due" task="r.t" class="h-full w-full">
                                                                 <x-slot:trigger>
-                                                                    <button type="button" class="flex h-full w-full items-center px-2 pr-6 text-left text-[12px] num hover:bg-hover" :class="$store.tasks.isOverdue(r.t) ? 'text-danger' : 'text-fg-2'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" :aria-label="'Dates of ' + r.t.title + ': ' + ($store.tasks.fmtSpan(r.t) || 'none')">
+                                                                    <button type="button" class="flex h-full w-full items-center px-2 pr-6 text-left text-[12px] num hover:bg-hover" :class="$store.tasks.dueTone(r.t)" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" :aria-label="'Dates of ' + r.t.title + ': ' + ($store.tasks.fmtSpan(r.t) || 'none')">
                                                                         <span x-show="value" class="truncate" x-text="$store.tasks.fmtSpan(r.t)"></span>
                                                                         <span x-show="!value" class="inline-grid size-5 place-items-center rounded-full border border-dashed border-line-strong text-fg-3 opacity-0 group-hover/tlrow:opacity-100" title="Add due date"><x-icon name="calendar-plus" :size="11" /></span>
                                                                     </button>
@@ -146,12 +170,12 @@
                                                             </x-date-picker>
                                                         </template>
                                                         <button type="button" x-show="canOrder && r.t.due" class="absolute top-1/2 right-1 grid size-5 -translate-y-1/2 place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/dates:opacity-100" @click="tlClear(r.t)" :aria-label="'Clear the dates of ' + r.t.title" title="Clear dates"><x-icon name="x" :size="12" /></button>
-                                                        <span x-show="!canOrder" class="flex h-full items-center truncate px-2 text-[12px] num" :class="$store.tasks.isOverdue(r.t) ? 'text-danger' : 'text-fg-2'" x-text="$store.tasks.fmtSpan(r.t)"></span>
+                                                        <span x-show="!canOrder" class="flex h-full items-center truncate px-2 text-[12px] num" :class="$store.tasks.dueTone(r.t)" x-text="$store.tasks.fmtSpan(r.t)"></span>
                                                     </div>
                                                 </template>
                                                 <template x-if="c.key === 'duration'"><span class="truncate px-2 text-[12px] text-fg-2 num" x-text="duration(r.t)"></span></template>
-                                                <template x-if="c.key === 'blockedBy'"><x-dep-chips list="$store.tasks.blockers(r.t)" bad="$store.tasks.conflict(r.t, b)" class="w-full px-1.5" /></template>
-                                                <template x-if="c.key === 'blocking'"><x-dep-chips list="$store.tasks.blocking(r.t)" bad="$store.tasks.conflict(b, r.t)" class="w-full px-1.5" /></template>
+                                                <template x-if="c.key === 'blockedBy'">@include('mockup._dep-cell', ['dir' => 'blockedBy'])</template>
+                                                <template x-if="c.key === 'blocking'">@include('mockup._dep-cell', ['dir' => 'blocking'])</template>
                                             </div>
                                         </template>
                                     </div>
@@ -178,8 +202,8 @@
                     </div>
 
                     <div class="pointer-events-none relative shrink-0" :class="r.kind !== 'group' && 'border-b border-line'" :style="'width:' + tlWidth + 'px'">
-                        <div x-show="r.t && panel === r.t.id" class="absolute inset-0 bg-accent-soft/50"></div>
-                        <div x-show="r.kind === 'task' && tlHot === r.t.id && panel !== r.t.id" class="absolute inset-0 bg-panel/60"></div>
+                        <div x-show="r.t && (panel === r.t.id || sel.includes(r.t.id))" class="absolute inset-0 bg-accent-soft/50"></div>
+                        <div x-show="r.kind === 'task' && tlHot === r.t.id && panel !== r.t.id && !sel.includes(r.t.id)" class="absolute inset-0 bg-panel/60"></div>
                         {{-- A task with no date (Đợt 3, like Asana's Gantt): an outlined bar with a + follows the pointer along
                              the row; a click gives the task those days. Not for Viewers. --}}
                         <template x-if="r.kind === 'task' && canOrder && !r.t.due">
@@ -195,9 +219,9 @@
                              Its color: Options > Layout options > Color tasks by (the option's color), else the project's --}}
                         <template x-if="r.kind === 'task' && !r.t.milestone && tlBar(r.t)">
                             <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-bar group/bar pointer-events-auto absolute top-1.5 flex h-6 items-center rounded-md"
-                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', r.t.pending && 'is-pending', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot']"
+                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', r.t.pending && 'is-pending', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', sel.includes(r.t.id) && 'is-selected']"
                                     :style="'left:' + tlBar(r.t).x + 'px; width:' + tlBar(r.t).w + 'px'"
-                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen(r.t)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + (r.t.pending ? ', pending' : '') + '. Open details'" :title="r.t.title + (r.t.pending ? '. ' + $store.tasks.pendingNote(r.t) : '')">
+                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + (r.t.pending ? ', pending' : '') + '. Open details'" :title="r.t.title + (r.t.pending ? '. ' + $store.tasks.pendingNote(r.t) : '')">
                                 {{-- Hovered (Asana's Gantt): a grip inside each end, a dot on each side; the one before links a task this
                                      one waits for, the one after a task that waits for this one --}}
                                 <span x-show="canOrder" class="tl-edge left-0" @pointerdown.stop="tlDown($event, r.t, 'start')" title="Drag to change the start date"></span>
@@ -209,9 +233,9 @@
                         {{-- A milestone: a diamond on its due day; it only moves (no dots, no grips: drag the whole diamond) --}}
                         <template x-if="r.kind === 'task' && r.t.milestone && tlBar(r.t)">
                             <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-ms group/bar pointer-events-auto absolute top-[9px] size-[18px]"
-                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot']"
+                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', sel.includes(r.t.id) && 'is-selected']"
                                     :style="'left:' + (tlBar(r.t).x - 9) + 'px'"
-                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen(r.t)" :aria-label="'Milestone ' + r.t.title + ', ' + $store.tasks.fmtDue(r.t.due) + '. Open details'">
+                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" :aria-label="'Milestone ' + r.t.title + ', ' + $store.tasks.fmtDue(r.t.due) + '. Open details'">
                                 <span class="tl-ms-shape"></span>
                                 <span class="pointer-events-none absolute top-1/2 left-9 -translate-y-1/2 whitespace-nowrap text-[12px] font-medium" :class="r.t.status === 'done' && 'text-fg-3 line-through'" x-text="r.t.title"></span>
                             </button>

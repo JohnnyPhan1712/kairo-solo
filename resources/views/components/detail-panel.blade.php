@@ -13,7 +13,7 @@
          @pointerdown="grab($event)" @keydown.left.prevent="nudge(40)" @keydown.right.prevent="nudge(-40)" title="Drag to resize"></div>
     <template x-for="t in $store.tasks.items" :key="t.id">
         <section x-show="panel === t.id" class="flex flex-col min-h-0 h-full" :data-route="$store.tasks.route(t.project)"
-                 x-data="{ sub: '', dep: '', dq: '', lnk: false, lurl: '', lname: '', fold: {}, tab: (($store.mockup || {}).tab) || (t.project ? 'comments' : 'history'),
+                 x-data="{ sub: '', dep: '', dq: '', lnk: false, lurl: '', lname: '', pg: false, pq: '', fold: {}, tab: (($store.mockup || {}).tab) || (t.project ? 'comments' : 'history'),
                      flip() { if (t.project) { this.tab = this.tab === 'comments' ? 'history' : 'comments'; this.$nextTick(() => this.$root.querySelector('[role=tab][aria-selected=true]').focus()) } } }"
                  x-effect="!t.project && (tab = 'history')">
             <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
@@ -75,7 +75,7 @@
                             @click="panel = t.parent.id" :title="t.parent && 'Open ' + t.parent.title"><x-icon name="chevron-left" :size="14" class="shrink-0" /><span class="truncate" x-text="t.parent?.title"></span></button>
                     <p x-show="t.milestone" class="mb-1 flex items-center gap-1.5 text-[13px] text-fg-3"><x-icon name="diamond" :size="14" />Milestone</p>
                     {{-- A long title (even one long word) wraps and the box grows; Enter leaves it, pasted line breaks become spaces --}}
-                    <textarea rows="1" class="block w-full resize-none overflow-hidden bg-transparent text-lg font-semibold tracking-tight border-0 p-0 [overflow-wrap:anywhere] [field-sizing:content] focus:ring-0 focus:outline-none" x-model="t.title"
+                    <textarea rows="1" class="block w-full resize-none overflow-hidden bg-transparent text-lg font-semibold tracking-tight border-0 p-0 [overflow-wrap:anywhere] [field-sizing:content] min-h-[1lh] focus:ring-0 focus:outline-none" x-model="t.title"
                               @input="/[\r\n]/.test($el.value) && (t.title = $el.value.replace(/\s*[\r\n]+\s*/g, ' '))" @keydown.enter.prevent="$el.blur()"
                               x-effect="t.title; w; full; panel === t.id && $nextTick(() => { $el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px' })"
                               :aria-label="t.milestone ? 'Milestone title' : 'Task title'"></textarea>
@@ -137,7 +137,31 @@
                                 </div>
                             </x-slot:trigger>
                         </x-date-picker>
-                        <span x-show="$store.tasks.plan(t).missed" class="text-[12px] num text-danger" x-text="$store.tasks.plan(t).label"></span>
+                    </dd>
+                    {{-- Estimate (thuộc tính có sẵn, estimate_minutes), như "Time estimate" của SP: chọn nhanh hoặc gõ 45m, 1h 30m.
+                         Planner và Schedule lấy làm độ dài (1h khi trống). Mốc không có ước lượng; người không sửa được việc chỉ xem. --}}
+                    <dt x-show="!t.milestone" class="text-fg-3">Estimate</dt>
+                    <dd x-show="!t.milestone" class="min-w-0">
+                        <x-popover panel-class="w-64 p-3" align="right">
+                            <x-slot:trigger>
+                                <button type="button" class="flex h-8 items-center gap-2 rounded-md px-2.5 num hover:bg-hover disabled:hover:bg-transparent" :class="t.estimate ? 'text-fg' : 'text-fg-3'" @click="toggle(); $nextTick(() => $refs.estIn?.select())" :aria-expanded="open" aria-haspopup="dialog" aria-label="Estimate" :disabled="!$store.tasks.canRestore(t)">
+                                    <x-icon name="hourglass" :size="14" class="text-fg-3" /><span x-text="$store.tasks.fmtMins(t.estimate) || 'No estimate'"></span>
+                                </button>
+                            </x-slot:trigger>
+                            <div role="dialog" aria-label="Estimate">
+                                <p class="mb-2 text-[12px] font-semibold text-fg-3">How long will it take?</p>
+                                <div class="grid grid-cols-4 gap-1.5">
+                                    @foreach ([15, 30, 45, 60, 90, 120, 180, 240] as $m)
+                                        <button type="button" class="h-8 rounded-md border border-line-strong text-[12px] num hover:bg-hover" :class="t.estimate === {{ $m }} && '!border-accent bg-accent-soft font-semibold'" @click="$store.tasks.setEstimate(t, { value: '{{ $m }}' }); close()">{{ $m < 60 ? $m . 'm' : intdiv($m, 60) . 'h' . ($m % 60 ? ' ' . $m % 60 . 'm' : '') }}</button>
+                                    @endforeach
+                                </div>
+                                <form class="mt-2.5 flex items-center gap-2" @submit.prevent="$store.tasks.setEstimate(t, $refs.estIn); close()">
+                                    <input x-ref="estIn" class="input !h-8 min-w-0 flex-1 num" :value="$store.tasks.fmtMins(t.estimate)" placeholder="Custom, e.g. 1h 15m" aria-label="Custom estimate, for example 1h 15m">
+                                    <x-btn size="sm" variant="primary" type="submit">Set</x-btn>
+                                </form>
+                                <button type="button" x-show="t.estimate" class="btn btn-quiet btn-sm mt-2 -ml-2 text-fg-3" @click="$store.tasks.setEstimate(t, { value: '' }); close()">Clear estimate</button>
+                            </div>
+                        </x-popover>
                     </dd>
                 </dl>
 
@@ -239,9 +263,18 @@
                     </div>
                 </div>
 
+                {{-- Đợt 14 (như Asana): editor của Page; bấm vào mới hiện thanh công cụ, rời ô thì lưu (HTML đã lọc ở máy chủ).
+                     Chỉ dựng cho việc đang mở (panel dựng một khối cho mỗi việc). --}}
                 <div>
                     <h3 class="text-[13px] font-semibold text-fg-2 mb-1.5">Description</h3>
-                    <textarea class="input" rows="3" x-model="t.description" :placeholder="t.milestone ? 'What does reaching this milestone mean?' : 'Add details, links, or what done looks like'"></textarea>
+                    <template x-if="panel === t.id">
+                        <div class="relative -mx-2 rounded-md border border-transparent hover:border-line" :class="focused && '!border-line-strong'"
+                             x-data="editor(t, { field: 'description', html: true, lazy: true, label: 'Description', placeholder: ({ editor }) => editor.isFocused ? 'Type / for menu' : t.milestone ? 'What does reaching this milestone mean?' : 'What is this task about?' })"
+                             x-effect="sync(t.description)" @focusin="focused = true" @focusout="leave($event)">
+                            <div x-show="focused" x-cloak class="border-b border-line px-1 py-1">@include('mockup._editor-bar', ['compact' => true])</div>
+                            <div data-editor-mount x-ignore class="rte min-h-16 cursor-text px-2 py-1.5 text-[13px]"></div>
+                        </div>
+                    </template>
                 </div>
 
                 <div x-show="!t.parent">
@@ -299,7 +332,10 @@
                             </x-slot:trigger>
                             <ul role="menu" aria-label="Add an attachment">
                                 <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $refs.upload.click()"><x-icon name="upload" :size="15" class="text-fg-3" />Upload a file</button></li>
-                                <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); lnk = true; $nextTick(() => $refs.linkUrl.focus())"><x-icon name="link" :size="15" class="text-fg-3" />Add a link</button></li>
+                                <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); lnk = true; pg = false; $nextTick(() => $refs.linkUrl.focus())"><x-icon name="link" :size="15" class="text-fg-3" />Add a link</button></li>
+                                {{-- Đợt 14 (như "Attach knowledge" của Asana): Page cá nhân của mình hoặc Page của chính dự án này, lưu thành liên kết;
+                                     gắn là chia sẻ chỉ đọc cho người xem được việc --}}
+                                <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); pg = true; lnk = false; pq = ''; $nextTick(() => $refs.pageQ.focus())"><x-icon name="file-text" :size="15" class="text-fg-3" />Attach a page</button></li>
                             </ul>
                         </x-popover>
                         <input type="file" multiple class="hidden" x-ref="upload" tabindex="-1" aria-hidden="true" @change="$store.tasks.upload(t, $event.target.files); $event.target.value = ''">
@@ -322,7 +358,19 @@
                             <x-btn size="sm" @click="lnk = false">Cancel</x-btn><x-btn variant="primary" size="sm" type="submit">Add</x-btn>
                         </div>
                     </form>
-                    <p class="text-fg-3 text-[13px]" x-show="!t.files.length && !lnk">No files.</p>
+                    <div x-show="pg" x-cloak class="mt-2 rounded-md border border-line-strong p-1" @keydown.escape.stop="pg = false">
+                        <input x-ref="pageQ" class="input mb-1" x-model="pq" placeholder="Find a page" aria-label="Find a page to attach" autocomplete="off">
+                        <ul class="max-h-56 overflow-y-auto" role="listbox" aria-label="Pages">
+                            <template x-for="p in $store.tasks.pages.filter((p) => (p.scope === 'my' || p.scope === t.project) && (p.title || 'Untitled page').toLowerCase().includes(pq.trim().toLowerCase()))" :key="p.id">
+                                <li><button type="button" role="option" class="{{ $row }}" @click="$store.tasks.attachPage(t, p); pg = false">
+                                    <x-icon-js expr="p.icon || 'file-text'" :size="15" class="text-fg-3" /><span class="min-w-0 truncate" x-text="p.title || 'Untitled page'"></span>
+                                    <span class="ml-auto shrink-0 text-[12px] text-fg-3" x-text="p.scope === 'my' ? 'My tasks' : $store.tasks.pname(p.scope)"></span>
+                                </button></li>
+                            </template>
+                        </ul>
+                        <p x-show="!$store.tasks.pages.length" class="px-2 py-1.5 text-[12px] text-fg-3">No pages yet. Make one in Documents.</p>
+                    </div>
+                    <p class="text-fg-3 text-[13px]" x-show="!t.files.length && !lnk && !pg">No files.</p>
                 </div>
             </div>
 

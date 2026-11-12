@@ -29,6 +29,8 @@ Cập nhật: 2026-11-07 · Commit cuối: xem `git log -1` · Test: `php artisa
 - Tệp tải lên: kiểu MIME theo nội dung (`getMimeType`, finfo), chặn `DocumentService::BLOCKED_MIME`; chỉ `INLINE_MIME` mở trong trình duyệt, kèm `CSP: sandbox` (trừ PDF).
 - JS: gọi API bằng `api(method, url, body)` trong `resources/js/common/utils.js` (CSRF, ném lỗi kèm message máy chủ). Thông báo: `$dispatch('app-toast', 'text')` hoặc `{ text, undo: async () => ..., done }` (`<x-toast>`, 6 giây, Ctrl+Z) hoặc `{ kind: 'error', text }`.
 - Hệ thống làm thay người dùng (đồng bộ lịch): bật `AuditService::$system` để dòng nhật ký có `user_id` rỗng, không vào Trash của ai.
+- Đợt 12–14 và sửa 11-13: Inbox chọn nhiều ở `modules/tasks.js` (`modPick`, `anchor`, `@click.capture`); Estimate ở panel dùng `$store.tasks.setEstimate`, `fmtMins`; Planner hiện độ dài qua `lenOf`, `lenEditable` của `plannerBoard`; ô phụ thuộc Timeline là `mockup/_dep-cell`; popover trong ô sticky của Timeline cần `x-bind:data-open` để ô nổi lên (`has-[[data-open]]:z-40`); Page chia sẻ: `PagePolicy::view` dò tệp đính kèm `DocumentService::pageLink`, trang chỉ đọc `documents/page`.
+- Mô tả của việc (Đợt 14) là HTML của editor Page, lọc ở mutator `Task::description` (gọi `App\Support\Html::description`, phủ mọi đường ghi); chỗ không vẽ HTML dùng `Html::plain`. Chọn nhiều (Đợt 12): `sel`, `rowClick`, `modClick` (bắt `@click.capture` khi có Ctrl/Cmd/Shift), `bulk*`, `tlGroupDown` trong `taskView` (`tasks.js`; kéo nhóm đổi store bằng `taskSync.mirror` rồi lưu một lần qua `taskSync.saveDates` → `PATCH /tasks/dates`), thanh nổi `mockup/_bulk-bar`.
 - Lỗi nghiệp vụ trả `ValidationException` (422, message tiếng Anh cho giao diện). Comment code tiếng Việt, giao diện tiếng Anh.
 
 ## 3. Bản đồ file theo module

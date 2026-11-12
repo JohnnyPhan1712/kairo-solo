@@ -128,6 +128,17 @@ class DocumentController extends Controller
         return response()->json(['page' => $this->docs->presentPage($page, $request->user())]);
     }
 
+    /** Đợt 14: liên kết của Page đã gắn. Người sửa được về chỗ soạn; người được chia sẻ qua chỗ gắn xem bản chỉ đọc. */
+    public function viewPage(Request $request, Page $page)
+    {
+        $this->authorize('view', $page);
+        if ($request->user()->can('update', $page)) {
+            return redirect($this->docs->pagePlace($page));
+        }
+
+        return view('documents.page', ['page' => $this->docs->presentPage($page, $request->user()), 'owner' => $page->user?->name ?? $page->project?->name]);
+    }
+
     public function updatePage(Request $request, Page $page)
     {
         $this->authorize('update', $page);
@@ -159,7 +170,18 @@ class DocumentController extends Controller
 
     private function storeFor(Request $request, Task|Page|Project|User $owner)
     {
-        if ($request->has('url')) {
+        if ($request->has('page_id')) {
+            // Đợt 14: Page mình xem được; Documents của dự án chỉ gắn Page cá nhân của mình (Page vẫn thuộc chủ cũ)
+            // Gắn là chia sẻ, nên không để Page lọt khỏi phạm vi của nó: Page dự án chỉ gắn vào việc của chính dự án đó;
+            // Page cá nhân chỉ chủ Page gắn (vào việc hoặc Documents dự án)
+            $page = Page::findOrFail($request->validate(['page_id' => ['required', 'integer']])['page_id']);
+            $this->authorize('view', $page);
+            $ok = $page->project_id
+                ? $owner instanceof Task && $owner->project_id === $page->project_id
+                : $page->user_id === $request->user()->id && ($owner instanceof Task || $owner instanceof Project);
+            abort_unless($ok, 403);
+            $attachment = $this->docs->attachPage($owner, $request->user(), $page);
+        } elseif ($request->has('url')) {
             $data = $request->validate([
                 'url' => ['required', 'string', 'max:1000'],
                 'name' => ['nullable', 'string', 'max:255'],

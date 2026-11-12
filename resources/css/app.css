@@ -614,6 +614,16 @@
     .tl-bar.is-hot {
         box-shadow: inset 0 0 0 1.5px var(--accent);
     }
+    /* Đợt 12: thanh đang chọn (như Gantt của Asana) nền trắng viền xanh */
+    .tl-bar.is-selected {
+        color: oklch(0.25 0 0);
+        background: white;
+        box-shadow: inset 0 0 0 1.5px var(--accent);
+    }
+    .tl-ms.is-selected .tl-ms-shape {
+        background: white;
+        box-shadow: inset 0 0 0 1.5px var(--accent);
+    }
     .tl-bar.is-hot .tl-edge::after {
         content: '';
         position: absolute;

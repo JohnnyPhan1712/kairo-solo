@@ -213,7 +213,10 @@ class TaskTest extends TestCase
         $this->projectTask(['assignee_id' => $this->owner->id]); // Pending của người khác: không hiện ở Inbox của mình
         $html = $this->get('/inbox')->assertOk()->assertSee('Convert to Demo')->assertSee('aria-expanded', false)->getContent();
         $this->assertStringNotContainsString('<select', strstr(strstr($html, '<main'), '</main>', true)); // phần Inbox, không tính hộp + Create của thanh trên
-        $this->assertSame(5, preg_match_all('/<th[\s>]/', $html));
+        // Đợt 12: một cột kiểu Asana, không bảng, không ô tìm riêng (dùng ô tìm trên thanh trên)
+        $this->assertSame(0, preg_match_all('/<th[\s>]/', $html));
+        $this->assertStringNotContainsString('Search inbox', $html);
+        $this->assertStringContainsString('max-w-[848px]', $html);
     }
 
     /** Mục 21.10: nhóm hạn theo múi giờ trong Profile; mỗi nhóm một tiêu đề (data-group) cộng các dòng của nhóm. */
@@ -225,7 +228,7 @@ class TaskTest extends TestCase
         foreach (['Late' => now()->subHour()->second(0), 'Today' => $ts->parseDue(now($tz)->toDateString(), $tz), 'None' => null] as $title => $due) {
             Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => $title, 'status' => Task::INBOX, 'source' => 'email', 'due_at' => $due]);
         }
-        $html = $this->actingAs($this->editor)->get('/inbox')->assertOk()->assertSee('Search inbox')->getContent();
+        $html = $this->actingAs($this->editor)->get('/inbox')->assertOk()->getContent();
         foreach ([0 => 2, 1 => 2, 2 => 1, 3 => 1, 4 => 2] as $group => $count) {
             $this->assertSame($count, substr_count($html, "data-group=\"$group\""), "group $group");
         }

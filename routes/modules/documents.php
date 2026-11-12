@@ -19,6 +19,7 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/pages', [DocumentController::class, 'storePage']);
     Route::get('/pages/{page}', [DocumentController::class, 'showPage']);
+    Route::get('/pages/{page}/view', [DocumentController::class, 'viewPage']); // Page đã gắn, chỉ đọc khi được chia sẻ (Đợt 14)
     Route::patch('/pages/{page}', [DocumentController::class, 'updatePage']);
     Route::delete('/pages/{page}', [DocumentController::class, 'destroyPage']);
     Route::post('/pages/{page}/editing', [DocumentController::class, 'editingPage']);

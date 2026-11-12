@@ -37,7 +37,7 @@
             <div class="flex w-max min-h-0 items-stretch py-2">
                 {{-- Open tasks planned before today, or whose last block passed (BR27): drag them onto a day --}}
                 <template x-if="view.previous.items.length">
-                    <section class="w-[260px] shrink-0 flex flex-col px-2" aria-label="From previous days">
+                    <section class="w-[300px] shrink-0 flex flex-col px-2" aria-label="From previous days">
                         <header class="pt-2 pb-2 text-center">
                             <h2 class="text-[15px] font-semibold text-danger">From previous days</h2>
                             <p class="mt-0.5 text-[12px] text-fg-3 num"><span x-text="view.previous.items.length"></span> <span x-text="view.previous.items.length === 1 ? 'task' : 'tasks'"></span><span x-show="view.previous.total"> · <span x-text="fmt(view.previous.total)"></span></span></p>
@@ -50,7 +50,7 @@
 
                 {{-- A column per day: no card, a line on the left between columns (SP) --}}
                 <template x-for="(d, i) in view.days" :key="d.key">
-                    <section class="w-[260px] shrink-0 flex flex-col px-2 pb-6 transition-colors"
+                    <section class="w-[300px] shrink-0 flex flex-col px-2 pb-6 transition-colors"
                              :class="[(i || view.previous.items.length) && 'border-l border-line', over === d.key && (offDay(d.key) ? 'bg-danger/10' : 'bg-accent-soft/60')]"
                              :aria-label="d.label" :data-last="i === view.days.length - 1 ? '' : null"
                              @dragover.prevent="over = d.key" @drop.prevent="drop($event, d.key)">
@@ -60,10 +60,10 @@
                                 <x-icon name="sun" :size="15" class="text-warn" x-show="d.today" /><span x-text="d.name"></span><span class="text-[12px] font-normal text-fg-3" x-text="d.date"></span>
                             </h2>
                             <p class="mt-0.5 flex items-center justify-center gap-2 text-[12px] text-fg-3 num">
-                                <span x-text="(fmt(d.planned) || '0m') + ' / ' + (fmt(d.available) || '0m')" title="Planned / available"></span>
+                                <span x-text="'Planned: ' + (fmt(d.planned) || '0m') + ' / Available: ' + (fmt(d.available) || '0m')"></span>
                                 <span x-show="d.count > 5" class="inline-flex items-center gap-1" :title="d.count + ' items'"><x-icon name="circle-check" :size="13" /><span x-text="d.count"></span></span>
                             </p>
-                            <div class="mt-1.5 h-1 rounded-full bg-raised overflow-hidden" role="presentation">
+                            <div class="mx-auto mt-1.5 h-0.5 w-4/5 rounded-full bg-raised overflow-hidden" role="presentation">
                                 <div class="h-full rounded-full transition-[width] duration-200" :class="d.planned > d.available ? 'bg-danger' : 'bg-ok'"
                                      :style="`width:${d.available ? Math.min(100, Math.round(d.planned / d.available * 100)) : d.planned ? 100 : 0}%`"></div>
                             </div>
@@ -76,7 +76,7 @@
                                 <ul class="flex flex-col gap-0.5">
                                     <template x-for="r in d.unplanned" :key="r.key">@include('planner.partials.board-row')</template>
                                 </ul>
-                                <p x-show="!d.unplanned.length && adding !== d.key" class="px-2 py-1.5 text-[12px] text-fg-3">No tasks</p>
+                                <p x-show="!d.unplanned.length && adding !== d.key" class="px-2 pt-3 pb-1 text-center text-[13px] text-fg-3">No tasks</p>
                                 <template x-if="adding === d.key">
                                     <form class="mt-1 flex flex-col gap-2 rounded-md border border-line-strong bg-raised p-2" @submit.prevent="add(d.key)" @keydown.escape.stop="adding = null" aria-label="Add a task for this day">
                                         <input x-init="$nextTick(() => $el.focus())" x-model="draft.title" class="input" placeholder="Task title, then Enter" aria-label="Task title">
@@ -93,13 +93,13 @@
                                         </div>
                                     </form>
                                 </template>
-                                <button type="button" x-show="adding !== d.key" class="btn btn-quiet btn-sm mt-0.5" @click="open(d.key)" :aria-label="'Add a task for ' + d.label"><x-icon name="plus" :size="14" />Add</button>
+                                <button type="button" x-show="adding !== d.key" class="btn btn-quiet btn-sm mx-auto mt-1 flex" @click="open(d.key)" :aria-label="'Add a task for ' + d.label"><x-icon name="plus" :size="14" />Add</button>
                             </div>
 
                             {{-- Part 2: blocks and busy time of the day --}}
                             <div x-show="d.timed.length">
                                 <h3 class="px-2 pb-1 text-fg-3" title="Scheduled"><x-icon name="alarm-clock" :size="15" /><span class="sr-only">Scheduled</span></h3>
-                                <ul class="flex flex-col gap-0.5">
+                                <ul class="flex flex-col border-t border-line/60">
                                     <template x-for="r in d.timed" :key="r.key">@include('planner.partials.board-row')</template>
                                 </ul>
                             </div>
@@ -107,7 +107,7 @@
                             {{-- Part 3: due that day (only to look at, not counted in Planned; open tasks can be dragged up to Part 1) --}}
                             <div x-show="d.due.length">
                                 <h3 class="px-2 pb-1 text-fg-3" title="Due"><x-icon name="flag" :size="15" /><span class="sr-only">Due</span></h3>
-                                <ul class="flex flex-col gap-0.5">
+                                <ul class="flex flex-col border-t border-line/60">
                                     <template x-for="r in d.due" :key="r.key">@include('planner.partials.board-row', ['due' => true])</template>
                                 </ul>
                             </div>

@@ -45,6 +45,22 @@ class TaskController extends Controller
         return response()->json($this->tasks->present($task->fresh(), $request->user()));
     }
 
+    /** Đợt 12: kéo nhóm việc đã chọn trên Timeline; một việc không hợp lệ thì không việc nào dời (TaskService::moveDates). */
+    public function dates(Request $request)
+    {
+        $data = $request->validate([
+            'tasks' => ['required', 'array', 'max:200'],
+            'tasks.*.id' => ['required', 'integer', 'distinct'],
+            'tasks.*.start_date' => ['nullable', 'string', 'max:16'],
+            'tasks.*.due' => ['nullable', 'string', 'max:16'],
+        ]);
+        $user = $request->user();
+        $rows = collect($data['tasks'])->map(fn ($row) => [Task::findOrFail($row['id']), $row]);
+        $rows->each(fn ($r) => $this->authorize('update', $r[0]));
+
+        return response()->json($this->tasks->moveDates($user, $rows->all())->map(fn ($t) => $this->tasks->present($t, $user))->values());
+    }
+
     /** UC09: trả batch_id cho thông báo Undo (UC37). */
     public function destroy(Task $task)
     {

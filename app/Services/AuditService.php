@@ -12,6 +12,7 @@ use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\Html;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\QueryException;
@@ -495,7 +496,7 @@ class AuditService
             $task = [
                 'assignee' => $model->assignee()->value('name') ?? '',
                 'due' => app(TaskService::class)->formatDue($model->due_at, $user->timezone),
-                'description' => $model->description ?? '',
+                'description' => Html::plain($model->description), // Trash hiện chữ thuần (Đợt 14)
                 'subtasks' => $model->subtasks()->withTrashed()->orderBy('position')->pluck('title')->all(),
                 'comments' => $model->comments()->withTrashed()->with('author:id,name')->orderBy('id')->get()
                     ->map(fn ($c) => ['by' => $c->author->name, 'at' => $c->created_at->toIso8601String(), 'body' => $c->body])->all(),

@@ -108,6 +108,8 @@ class DashboardAndContributionTest extends TestCase
             'completed_at' => $now->copy()->subDays(10),
         ]);
 
+        $this->get('/dashboard')->assertRedirect('/my-tasks?view=dashboard'); // mở bằng trình duyệt: sang tab Dashboard, không hiện JSON
+        $this->get("/dashboard?project={$this->project->id}")->assertRedirect("/projects/{$this->project->id}?view=dashboard");
         $res = $this->getJson('/dashboard')->assertOk()->json('cards');
         $this->assertSame([$overdue->id], $res['overdue']);
         $this->assertSame([$dueSoonAndMissed->id], $res['due_soon']);

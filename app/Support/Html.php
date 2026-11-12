@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Support;
+
+use DOMDocument;
+use DOMElement;
+use DOMNode;
+use DOMText;
+
+/**
+ * Đợt 14: mô tả của việc soạn bằng editor của Page (Tiptap) lưu HTML trong cột tasks.description cũ (không migration).
+ * Mô tả cũ, từ email, .ics, CSV là chữ thường: nhận ra bằng thẻ khối đầu tiên (cùng luật với isHtml trong editor.js).
+ */
+class Html
+{
+    // Thẻ và thuộc tính editor sinh ra (StarterKit, Highlight, Image, TaskList, Table); thẻ khác bỏ vỏ, giữ chữ
+    const ALLOWED = [
+        'p' => [], 'br' => [], 'strong' => [], 'b' => [], 'em' => [], 'i' => [], 's' => [], 'u' => [], 'code' => [], 'pre' => [],
+        'mark' => [], 'blockquote' => [], 'hr' => [], 'h1' => [], 'h2' => [], 'h3' => [], 'ul' => ['data-type'], 'ol' => ['start'],
+        'li' => ['data-type', 'data-checked'], 'a' => ['href'], 'img' => ['src', 'alt'], 'table' => [], 'thead' => [], 'tbody' => [],
+        'tr' => [], 'th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan'], 'label' => [], 'span' => [], 'div' => [],
+        'input' => ['type', 'checked'],
+    ];
+
+    // Bỏ hẳn cả nội dung
+    const DROP = ['script', 'style', 'iframe', 'object', 'embed', 'template', 'svg', 'math', 'noscript', 'textarea', 'select', 'head', 'title'];
+
+    public static function isHtml(?string $v): bool
+    {
+        return (bool) preg_match('/^\s*<(p|h[1-6]|ul|ol|blockquote|pre|table|hr|img)[\s>\/]/i', (string) $v);
+    }
+
+    /** Lọc theo danh sách cho phép bằng cách dựng cây mới (không xóa trên cây cũ); href, src chỉ http(s), mailto, đường dẫn trong site. */
+    public static function clean(string $html): string
+    {
+        $src = new DOMDocument;
+        $prev = libxml_use_internal_errors(true);
+        $src->loadHTML('<?xml encoding="UTF-8"><html><body>'.$html.'</body></html>', LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+        $out = new DOMDocument('1.0', 'UTF-8');
+        $root = $out->createElement('div');
+        self::copy($src->getElementsByTagName('body')->item(0), $root, $out);
+
+        $html = '';
+        foreach ($root->childNodes as $n) {
+            $html .= $out->saveHTML($n);
+        }
+
+        return $html;
+    }
+
+    private static function copy(?DOMNode $from, DOMNode $to, DOMDocument $out): void
+    {
+        foreach ($from?->childNodes ?? [] as $n) {
+            if ($n instanceof DOMText) {
+                $to->appendChild($out->createTextNode($n->data));
+
+                continue;
+            }
+            if (! $n instanceof DOMElement || in_array($tag = strtolower($n->tagName), self::DROP, true)) {
+                continue; // chú thích, lệnh xử lý, thẻ nguy hiểm
+            }
+            if ($tag === 'input' && $n->getAttribute('type') !== 'checkbox') {
+                continue; // chỉ ô tích của checklist
+            }
+            if (! isset(self::ALLOWED[$tag])) {
+                self::copy($n, $to, $out);
+
+                continue;
+            }
+            $el = $out->createElement($tag);
+            foreach (self::ALLOWED[$tag] as $attr) {
+                $v = $n->getAttribute($attr);
+                $ok = $n->hasAttribute($attr) && match ($attr) {
+                    'href' => (bool) preg_match('#^(https?://|mailto:|/(?![/\\\\]))#i', trim($v)),
+                    'src' => (bool) preg_match('#^/(?![/\\\\])#', trim($v)), // ảnh chỉ là tệp đã tải lên, không ảnh ngoài (theo dõi)
+                    'type' => $v === 'checkbox',
+                    default => true,
+                };
+                if ($ok) {
+                    $el->setAttribute($attr, $v);
+                }
+            }
+            self::copy($n, $el, $out);
+            $to->appendChild($el);
+        }
+    }
+
+    /** Chữ thuần cho chỗ không vẽ HTML (Inbox, Schedule, tooltip): mỗi khối một dòng; chữ thường giữ nguyên. */
+    public static function plain(?string $v): string
+    {
+        $v = (string) $v;
+        if (! self::isHtml($v)) {
+            return $v;
+        }
+        $v = preg_replace('#<br\s*/?>|</(p|h[1-6]|li|blockquote|pre|tr)>#i', "\n", $v);
+
+        return trim(preg_replace("/\n{2,}/", "\n", html_entity_decode(strip_tags($v), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+    }
+
+    /** Giá trị lưu vào tasks.description: rỗng thành null, HTML thì lọc, chữ thường giữ nguyên. */
+    public static function description(?string $v): ?string
+    {
+        if ($v === null || trim($v) === '') {
+            return null;
+        }
+
+        return self::isHtml($v) ? self::clean($v) : $v;
+    }
+}

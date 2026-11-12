@@ -34,6 +34,8 @@ export const webUrl = (s) => {
 // What an attachment is (plan 2.7), for its icon and the Files filters: image, pdf, file (any other file) or link.
 export const fileKind = (a) => (a.kind === 'link' ? 'link' : /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(a.name) ? 'image' : /\.pdf$/i.test(a.name) ? 'pdf' : 'file');
 const FILE_ICONS = { image: 'image', pdf: 'file-text', file: 'file', link: 'link' };
+// Liên kết tới một Page trong Kairo (Đợt 14): đường dẫn trong site có ?page=
+const isPageLink = (url) => /^\/pages\/\d+\/view$/.test(url || '');
 const fmtSize = (n) => (n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
 
 // Where an open task stands in the plan, from its time blocks ({ start, end } as Dates). Schedule and My tasks share
@@ -159,9 +161,9 @@ const DOC_COLUMNS = {
     project: { label: 'Project', icon: 'folder-kanban', w: '12rem', only: 'my', on: true },
 };
 const KIND_NAMES = { image: 'Image', pdf: 'PDF', file: 'File', link: 'Link', page: 'Page' };
-// Columns of the Timeline's table (plan 10), w in px; on: shown in a new view.
+// Columns of the Timeline's table (plan 10), w in px; on: shown in a new view. Người phụ trách nằm trong cột Name (như Gantt
+// của Asana), không còn cột riêng; cấu hình cũ có khóa assignee thì merged bỏ qua.
 const TL_COLUMNS = [
-    { key: 'assignee', label: 'Assignee', icon: 'user', w: 40, on: true },
     { key: 'dates', label: 'Dates', icon: 'calendar', w: 128, on: true },
     { key: 'duration', label: 'Duration', icon: 'clock', w: 80 },
     { key: 'blockedBy', label: 'Blocked by', icon: 'hourglass', w: 160, on: true },
@@ -347,11 +349,20 @@ export default function register(Alpine) {
         },
         fileKind,
         fileIcon(a) {
-            return FILE_ICONS[fileKind(a)];
+            return a.kind === 'link' && isPageLink(a.url) ? 'file-text' : FILE_ICONS[fileKind(a)];
         },
         fmtSize,
         host(url) {
-            return new URL(url, location.href).hostname;
+            return isPageLink(url) ? 'Page' : new URL(url, location.href).hostname;
+        },
+        // Đợt 14: gắn một Page thành liên kết (tệp đính kèm của việc, hoặc Documents của dự án); Page vẫn thuộc chủ cũ,
+        // gắn là chia sẻ: ai xem được nơi gắn thì đọc được Page
+        attachPage(owner, p) {
+            const url = `/pages/${p.id}/view`; // máy chủ đưa người sửa được về chỗ soạn, người khác xem bản chỉ đọc
+            const a = this.attach(owner, { kind: 'link', name: p.title || 'Untitled page', url });
+            window.taskSync?.attachPage(owner, a, p.id);
+            this.toast('“' + a.name + '” attached');
+            return a;
         },
         attach(owner, a) {
             owner.files.push({ id: 'a' + ++this.seq, size: 0, by: this.me, at: stamp(this.now), ...a });
@@ -482,6 +493,8 @@ export default function register(Alpine) {
             if (key === 'estimate') return fmtMins(+v);
             if (key === 'project') return this.pname(v);
             if (key === 'milestone') return v ? 'Milestone' : 'Task';
+            // Đợt 14: mô tả là HTML của editor, History chỉ hiện chữ (DOMParser không chạy script)
+            if (key === 'description' && /^\s*</.test(v)) return new DOMParser().parseFromString(v, 'text/html').body.textContent || 'Empty';
             const f = this.field(key);
             if (f && f.options && f.options.length) return this.options(f, [].concat(v)).map((o) => o.name).join(', ') || 'A deleted option';
             return String(v);
@@ -581,9 +594,35 @@ export default function register(Alpine) {
             const to = t.due.slice(0, 10);
             return { from: (t.start ? t.start.slice(0, 10) : '') || to, to };
         },
+        fmtMins,
+        // Estimate ở panel (el: ô nhập hoặc { value } của nút chọn nhanh): gõ 45m, 1h 30m hoặc 90; để trống là bỏ; ngoài 5 phút đến 24 giờ thì trả lại giá trị cũ
+        setEstimate(t, el) {
+            const m = parseMins(el.value);
+            if (m !== null && !(m >= 5 && m <= 1440)) {
+                el.value = fmtMins(t.estimate);
+                return toastOf({ kind: 'error', text: 'Type an estimate between 5m and 24h, for example 45m or 1h 30m' });
+            }
+            el.value = fmtMins(m);
+            if (m === (t.estimate ?? null)) return;
+            t.estimate = m;
+            this.touch(t);
+        },
+        // Như Asana: hôm qua, hôm nay, ngày mai ghi bằng chữ (theo "hôm nay" của store), ngày khác như fmtDue
+        relDue(due) {
+            if (!due) return '';
+            const k = dayNum(due.slice(0, 10)) - dayNum(iso(this.now));
+            const word = { '-1': 'Yesterday', 0: 'Today', 1: 'Tomorrow' }[k];
+            return word ? word + (due.length > 10 ? ', ' + due.slice(11) : '') : this.fmtDue(due);
+        },
+        // Màu hạn như Asana: quá hạn đỏ, hôm nay và ngày mai xanh lá, còn lại xám
+        dueTone(t) {
+            if (this.isOverdue(t)) return 'text-danger';
+            const k = t.due && t.status !== 'done' ? dayNum(t.due.slice(0, 10)) - dayNum(iso(this.now)) : null;
+            return k === 0 || k === 1 ? 'text-ok' : 'text-fg-2';
+        },
         // "Oct 19, 09:00 → 24, 17:00", "Oct 30 → Nov 2", or the due date alone when there is no start date.
         fmtSpan(t) {
-            if (!t.start || !t.due) return this.fmtDue(t.due);
+            if (!t.start || !t.due) return this.relDue(t.due);
             const [a, stime] = t.start.split('T');
             const b = t.due.slice(0, 10);
             const mon = (s) => MONTHS[+s.slice(5, 7) - 1].slice(0, 3);
@@ -832,9 +871,9 @@ export default function register(Alpine) {
             if (t.assignee === this.me) return 'Given to you' + by + ' ' + ago + '. It stays out of My tasks and Schedule until you accept it.';
             return 'Waiting for ' + t.assignee + ' to accept. Given' + by + ' ' + ago + '.' + (d > 2 && t.assignedBy === this.me ? ' It is in your morning email.' : '');
         },
-        addSubtask(t, title) {
+        addSubtask(t, title, over = {}) {
             title = title.trim();
-            if (title) t.subtasks.push({ id: ++this.seq, title, done: false, due: '', assignee: '' });
+            if (title) t.subtasks.push({ id: ++this.seq, title, done: false, due: '', assignee: '', ...over });
         },
     });
 
@@ -1023,9 +1062,16 @@ export default function register(Alpine) {
             // the title stays when the server refuses, so it can be fixed and sent again
             if (await Alpine.store('planner').createTask({ title, project: this.draft.project, planned: key, estimate })) Object.assign(this.draft, { title: '', estimate: '' });
         },
+        // Độ dài hiện trên dòng: khối giờ theo khối, sự kiện bận theo sự kiện, việc theo ước lượng (estimate)
+        lenOf(r) {
+            return r.kind === 'block' || r.kind === 'busy' ? r.mins : r.t && !r.t.inbox && !r.t.milestone ? r.t.estimate : null;
+        },
+        lenEditable(r) {
+            return r.kind === 'block' ? !!r.id : r.kind === 'task' && !r.t.milestone && r.t.status !== 'done';
+        },
         editLen(r) {
             this.edit = r.key;
-            this.len = fmtMins(r.mins);
+            this.len = fmtMins(this.lenOf(r));
         },
         // A task's estimate, or a block's length (its end moves, saved directly or through the grid)
         saveLen(r) {
@@ -1389,7 +1435,8 @@ export default function register(Alpine) {
                 const ahead = Alpine.store('tasks').plan(pt).ahead;
                 const d = ahead ? iso(new Date(ahead.start)) : (this.parts.date || '');
                 const tm = ahead ? `${pad(new Date(ahead.start).getHours())}:${pad(new Date(ahead.start).getMinutes())}` : '';
-                this.draft = { date: d, time: tm, timeOn: !!tm, start: '', startTime: '', hasStart: false, edge: 'due' };
+                // Planned: ô giờ hiện sẵn (chọn giờ là đặt khối giờ trên Schedule)
+                this.draft = { date: d, time: tm, timeOn: true, start: '', startTime: '', hasStart: false, edge: 'due' };
             } else {
                 const rawStart = (t && t.start) || '';
                 const start = rawStart.slice(0, 10);
@@ -1584,6 +1631,10 @@ export default function register(Alpine) {
             tlSkip: false, // a bar was just dragged: the click that ends the drag does not open it
             tlGhost: null, // { id, from, to, span } the outlined bar under the pointer on the row of a task with no date
             tlHot: null, // id of the task row under the pointer: the row lights up, its bar shows its handles and dates (Asana's Gantt)
+            sel: [], // Đợt 12: id các việc đang chọn (Ctrl/Cmd+click, Shift+click), như Asana; Esc không bỏ chọn, bỏ bằng ✕
+            selAt: null, // việc bấm sau cùng: đầu dải của Shift+click
+            bulkDue: '', // ngày của nút "Set due date" trên thanh chọn nhiều
+            dueSkip: false,
             pageId: null, // a page opened from Documents (a Page tab shows its own page instead)
             linkDraft: { url: '', name: '' }, // "Add a link" in Documents
             drill: null, // Dashboard: the tasks behind a number, a bar or a cell, { title, ids } (Asana's "Chart data")
@@ -1599,6 +1650,7 @@ export default function register(Alpine) {
                 this.$watch('def', () => this.canSave && saveViews(this.scope, { tabs: this.views, def: this.def }));
                 // The task details and the Options panel take the same place on the right.
                 this.$watch('panel', (id) => id !== null && (this.opts = null));
+                this.$watch('bulkDue', (v) => (this.dueSkip ? (this.dueSkip = false) : this.sel.length && this.bulkSetDue(v)));
             },
 
             // ---- tabs (D12)
@@ -1632,6 +1684,7 @@ export default function register(Alpine) {
                 if (!this.drafts[v.id]) this.drafts[v.id] = this.mode === 'my' ? v.config : clone(v.config);
                 this.tabMenu = this.menu = this.pageId = this.drill = null;
                 this.subFlip = [];
+                this.sel = [];
                 if (!this.tooled) this.opts = null;
                 if (v.type === 'timeline') this.$nextTick(() => this.navToday(false));
                 history.replaceState(null, '', v.id === this.def ? location.pathname : '?view=' + v.id);
@@ -2531,10 +2584,18 @@ export default function register(Alpine) {
             },
             // Dropped on a group (or a subgroup in it): the task takes its value of each field the list is grouped by.
             move(to, sub = null) {
-                const t = this.st.get(this.drag);
+                const list = this.dragged();
                 this.drag = this.over = this.rowOver = null;
-                if (t && this.groupField) this.st.setValue(t, this.groupField, to === '_none' ? '' : to);
-                if (t && sub && this.subField) this.st.setValue(t, this.subField, sub === '_none' ? '' : sub);
+                list.forEach((t) => {
+                    if (this.groupField) this.st.setValue(t, this.groupField, to === '_none' ? '' : to);
+                    if (sub && this.subField) this.st.setValue(t, this.subField, sub === '_none' ? '' : sub);
+                });
+            },
+            // Đợt 12: kéo một việc đang chọn thì kéo cả nhóm đã chọn (theo thứ tự hàng), như Asana
+            dragged() {
+                const t = this.st.get(this.drag);
+                if (!t) return [];
+                return this.sel.length > 1 && this.sel.includes(t.id) ? this.visibleOrder.filter((x) => this.sel.includes(x.id)) : [t];
             },
 
             // ---- custom order (BR22): drag a row or card onto another one, or Move up / Move down from the grip menu.
@@ -2559,18 +2620,27 @@ export default function register(Alpine) {
             },
             // s: the subgroup the target row is in (List with a subgroup)
             dropRow(target, g, s = null) {
-                const t = this.st.get(this.drag);
+                const moving = this.dragged();
                 const after = this.rowOver && this.rowOver.after;
                 this.drag = this.over = this.rowOver = null;
-                if (!t || t.id === target.id) return;
-                const other = !g.tasks.some((x) => x.id === t.id);
-                const otherSub = !!s && !s.tasks.some((x) => x.id === t.id);
-                if (other && this.groupField) this.st.setValue(t, this.groupField, g.key === '_none' ? '' : g.key);
-                if (otherSub && this.subField) this.st.setValue(t, this.subField, s.key === '_none' ? '' : s.key);
-                if (this.sortKey !== 'custom') return other || otherSub || this.orderHint();
-                const list = (s || g).tasks;
-                const rest = list.filter((x) => x.id !== t.id);
-                this.place(t, list, rest.findIndex((x) => x.id === target.id) + (after ? 1 : 0));
+                if (!moving.length || moving.some((x) => x.id === target.id)) return;
+                let changed = false;
+                moving.forEach((t) => {
+                    const other = !g.tasks.some((x) => x.id === t.id);
+                    const otherSub = !!s && !s.tasks.some((x) => x.id === t.id);
+                    if (other && this.groupField) this.st.setValue(t, this.groupField, g.key === '_none' ? '' : g.key);
+                    if (otherSub && this.subField) this.st.setValue(t, this.subField, s.key === '_none' ? '' : s.key);
+                    changed = changed || other || otherSub;
+                });
+                if (this.sortKey !== 'custom') return changed || this.orderHint();
+                // Các việc đang kéo nằm liền nhau ngay trên/dưới target, chia đều khoảng giữa hai việc đứng yên kề bên
+                const k = this.mode === 'my' ? 'myPos' : 'pos';
+                const rest = (s || g).tasks.filter((x) => !moving.includes(x));
+                const i = rest.findIndex((x) => x.id === target.id) + (after ? 1 : 0);
+                const [a, b] = [rest[i - 1], rest[i]];
+                const lo = a ? a[k] : b ? b[k] - moving.length - 1 : 0;
+                const hi = b ? b[k] : lo + moving.length + 1;
+                moving.forEach((t, j) => (t[k] = lo + ((hi - lo) * (j + 1)) / (moving.length + 1)));
             },
             moveBy(t, g, d) {
                 if (this.sortKey !== 'custom') return this.orderHint();
@@ -2804,7 +2874,8 @@ export default function register(Alpine) {
             // Drag a bar to move it, its ends to change the start or the due date (a milestone only moves). Dates follow the
             // pointer in whole days and never cross; a due time stays.
             tlDown(e, t, edge) {
-                if (!this.canOrder || e.button !== 0) return;
+                if (!this.canOrder || e.button !== 0 || e.ctrlKey || e.metaKey) return; // Ctrl/Cmd+click chọn thanh (tlOpen)
+                if (edge === 'move' && this.sel.length > 1 && this.sel.includes(t.id)) return this.tlGroupDown(e, t);
                 e.preventDefault();
                 const s = this.st.span(t);
                 const [from0, to0, time, x0] = [dayNum(s.from), dayNum(s.to), t.due.slice(10), e.clientX];
@@ -2832,8 +2903,191 @@ export default function register(Alpine) {
                 addEventListener('pointermove', move);
                 addEventListener('pointerup', up);
             },
-            tlOpen(t) {
-                if (!this.tlSkip) this.panel = t.id;
+            tlOpen(e, t) {
+                if (!this.tlSkip) this.rowClick(e, t, false);
+            },
+            // Đợt 12: kéo một thanh đang chọn thì cả nhóm dời cùng số ngày. Thả xong mới kiểm: phụ thuộc mới bị ngược
+            // (việc bắt đầu trước khi việc nó chờ tới hạn) hoặc hạn mới sớm hơn khối giờ sắp tới (BR25) thì cả nhóm về chỗ cũ.
+            tlGroupDown(e, t) {
+                e.preventDefault();
+                const list = this.selTasks.filter((x) => x.due);
+                const orig = list.map((x) => ({ x, start: x.start, due: x.due }));
+                // Trang thật: đổi store bằng mirror (không sinh PATCH lẻ từng việc), lưu cả nhóm một lần bằng saveDates
+                const sync = window.taskSync;
+                const set = (x, start, due) => (sync ? (sync.mirror(x, 'start', start), sync.mirror(x, 'due', due)) : ((x.start = start), (x.due = due)));
+                const put = (k) =>
+                    orig.forEach((o) => {
+                        const c = { start: o.start, due: o.due };
+                        if (k) this.st.shiftDates(c, k);
+                        set(o.x, c.start, c.due);
+                    });
+                const save = async (k) => {
+                    put(k);
+                    if (!sync) return list.forEach((x) => this.st.touch(x)), true;
+                    if (await sync.saveDates(list)) return true;
+                    put(k ? 0 : n); // máy chủ từ chối: về như trước lần lưu này
+                    return false;
+                };
+                const before = this.depClashes(list);
+                const x0 = e.clientX;
+                let n = 0;
+                const move = (ev) => {
+                    const k = Math.round((ev.clientX - x0) / this.dayW);
+                    if (k !== n) put((n = k));
+                };
+                const up = () => {
+                    removeEventListener('pointermove', move);
+                    removeEventListener('pointerup', up);
+                    this.tlDrag = null;
+                    if (!n) return;
+                    this.tlSkip = true;
+                    setTimeout(() => (this.tlSkip = false));
+                    const why = this.groupProblem(list, before);
+                    if (why) {
+                        put(0);
+                        return this.$dispatch('app-toast', { kind: 'error', text: why + ' No task was moved.' });
+                    }
+                    save(n).then((ok) => ok && this.$dispatch('app-toast', {
+                        text: `${list.length} tasks rescheduled`,
+                        undo: async () => {
+                            if (!(await save(0))) throw new Error('Could not move the tasks back');
+                        },
+                        done: 'Dates restored',
+                    }));
+                };
+                this.tlDrag = t.id;
+                addEventListener('pointermove', move);
+                addEventListener('pointerup', up);
+            },
+            // Cặp "a chờ b" đang ngược ngày (khóa 'a-b'), giữa các việc trong list và việc chúng chờ hoặc chờ chúng
+            depClashes(list) {
+                const out = new Set();
+                list.forEach((x) => {
+                    this.st.blockers(x).forEach((b) => this.st.conflict(x, b) && out.add(x.id + '-' + b.id));
+                    this.st.blocking(x).forEach((w) => this.st.conflict(w, x) && out.add(w.id + '-' + x.id));
+                });
+                return out;
+            },
+            groupProblem(list, before) {
+                const clash = [...this.depClashes(list)].find((k) => !before.has(k));
+                if (clash) {
+                    const [a, b] = clash.split('-').map((id) => this.st.get(+id));
+                    return `“${a.title}” would start before “${b.title}” is due.`;
+                }
+                // BR25: một khối giờ sắp tới kết thúc sau hạn mới
+                const late = list.find((x) => this.st.blocks.some((b) => b.task === x.id && new Date(b.end) > this.st.now && new Date(b.end) > this.st.dueDate(x.due)));
+                return late ? `“${late.title}” has a time block planned after its new due date.` : '';
+            },
+
+            // ---- chọn nhiều (Đợt 12, như Asana): Ctrl/Cmd+click thêm hoặc bỏ, Shift+click chọn dải (List, Timeline;
+            // Board mở panel), bấm thường bỏ chọn rồi mở panel. Việc đang mở panel tính là đã chọn; chọn thì panel đóng.
+            get selTasks() {
+                return this.sel.map((id) => this.st.get(id)).filter(Boolean);
+            },
+            // Thứ tự hàng đang hiện (để chọn dải và nối phụ thuộc theo thứ tự hàng)
+            get visibleOrder() {
+                if (this.type === 'timeline') return this.tlRows.filter((r) => r.kind === 'task').map((r) => r.t);
+                return this.groups.filter((g) => this.groupKey === 'none' || !this.collapsed.includes(g.key)).flatMap((g) => g.tasks);
+            },
+            pickRow(t) {
+                if (!this.sel.length && this.panel && this.panel !== t.id && this.visibleOrder.some((x) => x.id === this.panel)) this.sel = [this.panel];
+                this.sel = this.sel.includes(t.id) ? this.sel.filter((id) => id !== t.id) : [...this.sel, t.id];
+                this.selAt = t.id;
+                this.panel = null;
+            },
+            pickRange(t) {
+                const list = this.visibleOrder;
+                const [a, b] = [list.findIndex((x) => x.id === (this.selAt ?? this.panel)), list.findIndex((x) => x.id === t.id)];
+                if (a < 0 || b < 0) return this.pickRow(t);
+                this.sel = [...new Set([...this.sel, ...list.slice(Math.min(a, b), Math.max(a, b) + 1).map((x) => x.id)])];
+                this.panel = null;
+            },
+            rowClick(e, t, range = true) {
+                if (e.ctrlKey || e.metaKey) return this.pickRow(t);
+                if (e.shiftKey && range) return this.pickRange(t);
+                this.sel = [];
+                this.selAt = t.id;
+                this.panel = t.id;
+            },
+            // Có Ctrl/Cmd/Shift: chọn, kể cả khi bấm trúng nút trong ô (bắt ở pha capture nên nút không chạy); trừ ô đang gõ.
+            // Board không chọn dải (range = false): Shift+click mở panel như bấm thường.
+            modClick(e, t, range = true) {
+                if (!(e.ctrlKey || e.metaKey || (e.shiftKey && range)) || e.target.closest('input, textarea, [contenteditable]')) return;
+                e.stopPropagation();
+                e.preventDefault();
+                this.rowClick(e, t, range);
+            },
+            // Hàng List: bấm thường vào ô sửa được (data-edit), nút, ô nhập thì để chúng làm việc của mình
+            listClick(e, t) {
+                if (!e.target.closest('[data-edit], button, input, select, textarea, a')) this.rowClick(e, t);
+            },
+            // Dải xanh trên trục ngày: từ ngày đầu tới ngày cuối của các việc đang chọn
+            get tlSelBand() {
+                const spans = this.selTasks.map((x) => this.st.span(x)).filter(Boolean);
+                if (!spans.length) return null;
+                const from = spans.map((x) => x.from).sort()[0];
+                const to = spans.map((x) => x.to).sort().pop();
+                return { x: this.tlX(from), w: this.tlX(to) - this.tlX(from) + this.dayW };
+            },
+            // Thanh chọn nhiều: chuyển section (của nơi đang xem) hoặc dự án, giao người, đặt hạn, xóa, hoàn thành, sao chép link
+            bulkSection(key, label) {
+                const list = this.selTasks;
+                list.forEach((t) => this.st.setValue(t, this.sectionField, key));
+                this.$dispatch('app-toast', `${list.length} tasks moved to ${label}`);
+            },
+            bulkProject(code) {
+                const list = this.selTasks.filter((t) => !t.parent); // việc con theo dự án của việc cha
+                list.forEach((t) => this.st.setProject(t, code));
+                this.$dispatch('app-toast', `${list.length} tasks moved to ${code ? this.st.pname(code) : 'Only me'}`);
+                if (this.mode === 'project') this.sel = this.sel.filter((id) => this.st.get(id)?.project === this.code);
+            },
+            // Người giao được cho mọi việc đang chọn
+            get bulkPeople() {
+                const lists = this.selTasks.map((t) => this.st.assignable(t.project));
+                return lists.length ? lists[0].filter((n) => lists.every((l) => l.includes(n))) : [];
+            },
+            bulkAssign(name) {
+                const list = this.selTasks;
+                list.forEach((t) => this.st.setAssignee(t, name));
+                this.$dispatch('app-toast', name ? `${list.length} tasks assigned to ${name}` : `${list.length} tasks unassigned`);
+            },
+            bulkSetDue(v) {
+                const list = this.selTasks;
+                list.forEach((t) => {
+                    t.due = v;
+                    if (!v || (t.start && t.start.slice(0, 10) >= v.slice(0, 10))) t.start = '';
+                    this.st.touch(t);
+                });
+                this.$dispatch('app-toast', v ? `${list.length} tasks due ${this.st.fmtDue(v)}` : `${list.length} tasks have no due date now`);
+                // Về rỗng để lần sau chọn lại đúng ngày này vẫn áp dụng (dueSkip: lần đổi về rỗng này không phải người chọn)
+                if (v) (this.dueSkip = true), (this.bulkDue = '');
+            },
+            bulkDelete() {
+                const list = this.selTasks;
+                const undos = list.map((t) => this.st.remove(t));
+                this.sel = [];
+                this.$dispatch('app-toast', { text: `${list.length} tasks deleted`, undo: async () => { for (const u of undos) await u() }, done: `${list.length} tasks restored` });
+            },
+            bulkComplete() {
+                const list = this.selTasks.filter((t) => t.status !== 'done');
+                list.forEach((t) => this.st.toggleDone(t));
+                this.$dispatch('app-toast', `${list.length} tasks completed`);
+            },
+            async bulkCopyLinks() {
+                const links = this.sel.map((id) => `${location.origin}${location.pathname}?task=${id}`).join('\n');
+                try {
+                    await navigator.clipboard.writeText(links);
+                    this.$dispatch('app-toast', `${this.sel.length} task links copied`);
+                } catch {
+                    this.$dispatch('app-toast', { kind: 'error', text: 'Could not copy to the clipboard' });
+                }
+            },
+            // Timeline: nối các việc đã chọn theo thứ tự hàng, việc dưới chờ việc trên
+            bulkDeps() {
+                const list = this.visibleOrder.filter((t) => this.sel.includes(t.id));
+                const errs = list.slice(1).map((t, i) => this.st.addDep(t, list[i])).filter(Boolean);
+                const made = list.length - 1 - errs.length;
+                this.$dispatch('app-toast', errs.length && !made ? { kind: 'error', text: errs[0] } : `${made} dependencies created${errs.length ? `, ${errs.length} skipped: ${errs[0]}` : ''}`);
             },
             // The dates of the bar under the pointer (or being dragged), like Asana's Gantt (Đợt 10): blue badges on the date
             // axis over a grey bracket as wide as the bar, a thin line down to the bar. A long bar puts its start date at the

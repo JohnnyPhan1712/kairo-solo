@@ -63,6 +63,17 @@
         <div x-cloak x-show="menu === 'addFile'" role="dialog" aria-label="Add a file, a link or a page" class="{{ $popLeft }} w-80 p-1">
             <button type="button" class="{{ $item }}" @click="menu = null; $refs.upload.click()"><x-icon name="upload" :size="15" class="text-fg-3" />Upload a file<span class="ml-auto text-[12px] text-fg-3">or drop it on the page</span></button>
             <button type="button" class="{{ $item }}" @click="newPage()"><x-icon name="file-text" :size="15" class="text-fg-3" />New page<span class="ml-auto text-[12px] text-fg-3">notes, a brief</span></button>
+            {{-- Đợt 14: gắn một Page cá nhân của mình vào dự án dưới dạng liên kết; Page vẫn thuộc mình --}}
+            <template x-if="mode === 'project' && $store.tasks.pages.some((p) => p.scope === 'my')">
+                <div class="mt-1 border-t border-line pt-1">
+                    <p class="flex items-center gap-1.5 px-2 pt-1.5 pb-1 text-[12px] font-semibold text-fg-3"><x-icon name="file-symlink" :size="14" />Add page<span class="font-normal">, a link to one of your pages</span></p>
+                    <div class="max-h-48 overflow-y-auto">
+                        <template x-for="p in $store.tasks.pages.filter((p) => p.scope === 'my')" :key="p.id">
+                            <button type="button" class="{{ $item }}" @click="menu = null; $store.tasks.attachPage($store.tasks.owner(scope), p)"><x-icon-js expr="p.icon || 'file-text'" :size="15" class="text-fg-3" /><span class="truncate" x-text="p.title || 'Untitled page'"></span></button>
+                        </template>
+                    </div>
+                </div>
+            </template>
             <form class="mt-1 flex flex-col gap-2 border-t border-line p-2 pt-3" @submit.prevent="addLinkHere()">
                 <p class="flex items-center gap-1.5 text-[12px] font-semibold text-fg-3"><x-icon name="link" :size="14" />Add a link</p>
                 <input class="input" x-model="linkDraft.url" placeholder="https://…" aria-label="Link address" autocomplete="off">
@@ -220,7 +231,7 @@
                             {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR22) --}}
                             <div class="group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
                                  @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropRow(t, g, sg)"
-                                 :class="[drag === t.id && 'opacity-50', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @click="if (!$event.target.closest('[data-edit], button, input, select, textarea, a')) panel = t.id">
+                                 :class="[drag === t.id && 'opacity-50', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
                                 {{-- Name: the arrow opens the subtasks, the circle completes the task, the text renames it, the icon (or the empty space) opens the details --}}
                                 <div class="-ml-4 flex min-w-0 items-center gap-1.5 pr-2">
                                     <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
@@ -237,7 +248,7 @@
                                         </button>
                                     </span>
                                     <x-task-check :size="17" />
-                                    <span x-show="editing !== t.id" data-edit class="ml-1 cursor-text truncate rounded px-0.5 hover:bg-hover" :class="t.status === 'done' ? 'text-fg-3 line-through' : 'text-fg'" x-text="t.title" @click="startEdit(t)" title="Click to rename"></span>
+                                    <span x-show="editing !== t.id" data-edit class="ml-1 cursor-text truncate rounded px-0.5 hover:bg-hover" :class="t.status === 'done' ? 'text-fg-3 line-through' : 'text-fg'" x-text="t.title" @click="$event.ctrlKey || $event.metaKey || $event.shiftKey || startEdit(t)" title="Click to rename"></span>
                                     {{-- A subtask in My tasks (round 5, like Asana): its parent in grey; it opens the subtask itself --}}
                                     <button type="button" x-show="t.parent && editing !== t.id" x-cloak class="ml-1.5 flex min-w-0 shrink items-center gap-0.5 rounded bg-raised px-1.5 text-[12px] text-fg-3 hover:text-fg-2" @click="panel = t.id" :title="t.parent && 'Subtask of ' + t.parent.title"><x-icon name="chevron-left" :size="12" class="shrink-0" /><span class="truncate" x-text="t.parent?.title"></span></button>
                                     <input x-show="editing === t.id" x-cloak data-title-input data-edit x-model="draft" @keydown.enter.prevent="commitEdit(t)" @keydown.escape.stop="editing = null; draft = ''" @blur="commitEdit(t)"
@@ -271,7 +282,7 @@
                                         <template x-if="c.key === 'due'">
                                             <x-date-picker x-model="t.due" task="t" class="w-full">
                                                 <x-slot:trigger>
-                                                    <button type="button" class="group/cell flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.isOverdue(t) ? 'text-danger' : 'text-fg-2'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Due date">
+                                                    <button type="button" class="group/cell flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.dueTone(t)" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Due date">
                                                         <span x-show="value" class="truncate" x-text="$store.tasks.fmtSpan(t)"></span>
                                                         <x-icon name="calendar" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!value" />
                                                     </button>
@@ -345,20 +356,24 @@
                             <template x-if="t.subtasks.length && subsOpen(t)">
                                 <div role="rowgroup" :aria-label="'Subtasks of ' + t.title">
                                     <template x-for="s in t.subtasks" :key="s.id">
-                                        <div class="group/row grid h-9 items-center border-b border-line text-[13px]" :style="gridStyle" role="row">
+                                        {{-- Đợt 13 (như Asana): bấm đúng chữ tên thì sửa tại chỗ; bấm chỗ khác trên hàng hoặc nút › thì mở panel của việc con --}}
+                                        <div class="group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" x-data="{ ed: false }"
+                                             @click="$event.target.closest('button, input, a, [data-edit]') || ($store.tasks.get(s.id) && (panel = s.id))">
                                             <div class="flex min-w-0 items-center gap-2 pl-12 pr-2">
                                                 <button type="button" class="shrink-0 hover:text-ok" :class="s.done ? 'text-ok' : 'text-fg-3'" @click="s.done = !s.done" :aria-label="(s.done ? 'Mark as not done: ' : 'Mark complete: ') + s.title">
                                                     <span x-show="!s.done"><x-icon name="circle" :size="15" /></span><span x-show="s.done" x-cloak><x-icon name="circle-check" :size="15" /></span>
                                                 </button>
-                                                <input class="min-w-0 flex-1 rounded border-0 bg-transparent px-0.5 py-0 text-[13px] hover:bg-hover focus:bg-bg focus:ring-1 focus:ring-accent" :class="s.done && 'text-fg-3 line-through'" x-model="s.title" aria-label="Subtask title">
+                                                <span x-show="!ed" data-edit class="cursor-text truncate rounded px-0.5 hover:bg-hover" :class="s.done && 'text-fg-3 line-through'" x-text="s.title" @click="ed = true; $nextTick(() => $refs.sub.focus())" title="Click to rename"></span>
+                                                <input x-ref="sub" x-show="ed" x-cloak class="min-w-0 flex-1 rounded border border-accent bg-bg px-1.5 py-0.5 text-[13px] focus:outline-none" :class="s.done && 'text-fg-3 line-through'" x-model.lazy="s.title" @keydown.enter.prevent="$el.blur()" @keydown.escape.stop="$el.blur()" @blur="ed = false" aria-label="Subtask title">
+                                                <button type="button" x-show="$store.tasks.get(s.id) && !ed" class="btn btn-quiet btn-icon btn-sm ml-auto shrink-0 opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100" @click="panel = s.id" :aria-label="'Open subtask ' + s.title" title="Open subtask details"><x-icon name="chevron-right" :size="15" /></button>
                                             </div>
                                             <template x-for="c in visibleCols" :key="c.key">
-                                                <div class="{{ $cell }}">
+                                                <div class="{{ $cell }}" data-edit>
                                                     <template x-if="c.key === 'due'">
                                                         <x-date-picker x-model="s.due" class="w-full">
                                                             <x-slot:trigger>
-                                                                <button type="button" class="group/cell flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left text-fg-2 num hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Subtask due date">
-                                                                    <span x-show="value" class="truncate" x-text="short"></span>
+                                                                <button type="button" class="group/cell flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.dueTone({ due: s.due, status: s.done ? 'done' : 'todo' })" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Subtask due date">
+                                                                    <span x-show="value" class="truncate" x-text="$store.tasks.relDue(s.due)"></span>
                                                                     <x-icon name="calendar" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!value" />
                                                                 </button>
                                                             </x-slot:trigger>
@@ -573,7 +588,8 @@
     <input type="file" multiple class="hidden" x-ref="upload" tabindex="-1" aria-hidden="true" @change="uploadHere([...$event.target.files]); $event.target.value = ''">
 
     {{-- Rows: the column heads once, then the groups. :style is an object: a string would wipe x-show's display: none --}}
-    <div x-show="layout === 'list'" class="sticky top-0 z-10 -mx-6 bg-bg px-6" :style="listMinWidth">
+    {{-- -mx-6 px-6: lưới của tiêu đề phải rộng bằng lưới của các dòng, nên độ rộng tối thiểu cộng thêm hai lề (3rem) --}}
+    <div x-show="layout === 'list'" class="sticky top-0 z-10 -mx-6 bg-bg px-6" :style="{ minWidth: 'calc(' + listMinWidth.minWidth + ' + 3rem)' }">
         <div class="grid h-9 items-center border-b border-line text-[12px] text-fg-3" :style="gridStyle" role="row">
             <div class="pl-1.5" role="columnheader">File name</div>
             <template x-for="c in visibleCols" :key="c.key">@include('mockup._col-head', $parts)</template>
@@ -582,7 +598,7 @@
     </div>
 
     <template x-for="g in fileGroups" :key="g.key">
-        <section class="pt-5" :aria-label="g.label || 'Documents'" :style="layout === 'list' ? listMinWidth : {}">
+        <section :class="(g.label || layout === 'grid') && 'pt-5'" :aria-label="g.label || 'Documents'" :style="layout === 'list' ? listMinWidth : {}">
             <div x-show="g.label" class="mb-3 flex items-center gap-2">
                 <span x-show="g.color" class="dot-route" :data-route="g.color"></span>
                 <h2 class="text-[15px] font-semibold" x-text="g.label"></h2><span class="text-[12px] text-fg-3 num" x-text="g.items.length"></span>
@@ -1008,3 +1024,4 @@
         </form>
     </template>
 </div>
+@include('mockup._bulk-bar')

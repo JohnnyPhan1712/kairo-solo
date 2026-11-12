@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Html;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -90,6 +92,15 @@ class Task extends Model
         // Mục Inbox từ lịch nằm trong nguồn: nguồn trong Trash thì khôi phục nguồn trước (BR41)
         return $this->status === self::INBOX && $this->source === 'ics'
             ? $this->calendarEvent?->source()->withTrashed()->first() : null;
+    }
+
+    /**
+     * Đợt 14: mọi đường ghi mô tả (panel, email, CSV, .ics, Convert, khôi phục) đều qua bộ lọc: HTML của editor được lọc
+     * theo danh sách thẻ cho phép, chữ thường giữ nguyên, rỗng thành null.
+     */
+    protected function description(): Attribute
+    {
+        return Attribute::make(set: fn (?string $v) => Html::description($v));
     }
 
     protected function casts(): array

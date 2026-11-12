@@ -28,6 +28,10 @@ class MyTasksController extends Controller
             $project = Project::findOrFail($request->query('project'));
             $this->authorize('view', $project);
         }
+        // Mở thẳng bằng trình duyệt (gõ địa chỉ, hoặc bị đưa về đây sau khi đăng nhập): sang tab Dashboard thật, không hiện JSON
+        if (! $request->wantsJson()) {
+            return redirect(($project ? "/projects/{$project->id}" : '/my-tasks').'?view=dashboard');
+        }
 
         return response()->json($myTasks->dashboard($request->user(), $project));
     }

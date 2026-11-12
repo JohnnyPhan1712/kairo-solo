@@ -19,6 +19,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/inbox/bulk', [InboxController::class, 'bulk']);
     Route::post('/tasks', [TaskController::class, 'store']);
     Route::get('/tasks/{task}', [TaskController::class, 'show'])->whereNumber('task');
+    Route::patch('/tasks/dates', [TaskController::class, 'dates']); // Đợt 12: dời ngày cả nhóm đã chọn
     Route::patch('/tasks/{task}', [TaskController::class, 'update'])->whereNumber('task');
     Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->whereNumber('task');
     Route::post('/tasks/{task}/duplicate', [TaskController::class, 'duplicate'])->whereNumber('task');

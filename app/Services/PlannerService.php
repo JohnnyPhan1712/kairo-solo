@@ -7,6 +7,7 @@ use App\Models\CalendarSource;
 use App\Models\Task;
 use App\Models\TimeBlock;
 use App\Models\User;
+use App\Support\Html;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -70,7 +71,7 @@ class PlannerService
                 'title' => $t->title,
                 'due' => $this->tasks->formatDue($t->due_at, $user->timezone),
                 'source' => $t->source,
-                'description' => $t->description,
+                'description' => Html::plain($t->description), // tooltip chữ thuần (Đợt 14)
                 'sender' => $t->inboundEmail?->sender,
             ])->values()->all();
 
@@ -127,7 +128,7 @@ class PlannerService
                 'code' => $this->short($s->name), 'route' => $this->color($s->color, $s->id), 'source' => $s->name, 'sourceCode' => (string) $s->id,
                 'at' => $instant ? $local->format('H:i') : null, 'location' => $e->location, 'course' => $e->categories,
                 'url' => $e->url && preg_match('#^https?://#i', $e->url) ? $e->url : null,
-                'description' => $e->description ?: $e->task?->description, 'organizer' => $e->organizer, 'attendees' => $e->attendees],
+                'description' => $e->description ?: Html::plain($e->task?->description), 'organizer' => $e->organizer, 'attendees' => $e->attendees],
         ];
     }
 
