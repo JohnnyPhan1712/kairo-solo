@@ -214,6 +214,8 @@ class IcsSyncService
     private function store(CalendarSource $source, array $events): void
     {
         $user = $source->user;
+        // Đợt 15: sự kiện bị lọc coi như không có trong file (đã có thì xóa cùng mục Inbox của nó, việc đã chuyển vẫn giữ)
+        $events = array_filter($events, fn ($row) => ! $source->skips($row['title']));
         DB::transaction(function () use ($source, $events, $user) {
             $old = $source->events()->get()->keyBy(fn ($e) => $e->uid."\n".$e->recurrence_id);
             $today = now($user->timezone)->startOfDay();

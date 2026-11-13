@@ -30,6 +30,13 @@ class CalendarSource extends Model
         return ['url' => 'encrypted', 'send_to_inbox' => 'boolean', 'last_synced_at' => 'datetime'];
     }
 
+    /** Đợt 15: tiêu đề chứa một cụm trong skip_words (mỗi dòng một cụm, không phân biệt hoa thường) thì bỏ qua. */
+    public function skips(?string $title): bool
+    {
+        return collect(preg_split('/\R/', (string) $this->skip_words))->map(fn ($w) => trim($w))->filter()
+            ->contains(fn ($w) => mb_stripos((string) $title, $w) !== false);
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

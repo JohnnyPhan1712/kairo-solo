@@ -88,6 +88,9 @@ assert.deepEqual(withInbox.days[1].due.map((r) => [r.key, r.kind]), [['i30', 'in
 assert.equal(withInbox.days[1].due[0].at, '9:00 AM');
 assert.ok(withInbox.days.every((d) => ![...d.unplanned, ...d.timed].some((r) => r.t?.id === 30)));
 assert.ok(!withInbox.previous.items.some((r) => r.t.id === 30));
+// Đợt 15: an event already in my Inbox shows once, as the Inbox row (no second calendar row)
+const inInbox = busy.map((e) => (e.id === 'b4' ? { ...e, inboxTask: 30 } : e));
+assert.deepEqual(buildDays({ items, inbox, blocks, busy: inInbox, hours, now, me: 'me' }).days[1].due.map((r) => r.key), ['i30', 'd7', 'd8']);
 
 // BR26: the grid reads the same Planned / Available as the board
 const load = dayLoad({ day: new Date(now), items, blocks, busy, hours, me: 'me' });

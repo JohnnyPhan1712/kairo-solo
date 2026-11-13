@@ -99,7 +99,7 @@ export function buildDays({ items, inbox = [], blocks = [], busy = [], hours = {
     for (let i = 0; i < days; i++) {
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
         const key = dayKey(d);
-        const pointsOfDay = shown.filter((e) => e.point && !e.converted && dayKey(e.start) === key);
+        const pointsOfDay = shown.filter((e) => e.point && !e.converted && !e.inboxTask && dayKey(e.start) === key);
         const unplanned = [
             ...mine
                 .filter((t) => t.planned === key && !(byTask.get(t.id) || []).some((b) => dayKey(b.start) === key))

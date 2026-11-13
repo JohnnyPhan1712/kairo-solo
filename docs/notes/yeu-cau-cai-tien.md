@@ -1,24 +1,42 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-12 (xong Đợt 1 đến 14, chờ nghiệm thu Đợt 12 đến 14)
+Cập nhật: 2026-11-13 (xong Đợt 1 đến 15; chốt Đợt 16, 17)
 
 ## Cách dùng
 - Chỉ duy trì 4 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, **Để sau**, và **Đã làm**.
 - Người dùng ghi thô vào "Mới gom", không cần định dạng.
 - Khi lên kế hoạch đợt, agent phân loại Lỗi / Nhóm 2 (chỉ giao diện, cấu hình view) / Nhóm 1 (route, service, CSDL); người dùng chốt thì chuyển sang "Đã chốt, chờ làm" và ghi `docs/decision.md`.
 - Làm xong chuyển sang "Đã làm" kèm commit.
-- **Cơ chế dọn dẹp "Đã làm":** Định kỳ làm gọn (khoảng 1 tuần một lần), chỉ lưu giữ các mục hoàn thành trong vòng 1 tuần gần nhất. Các mục cũ hơn hoặc không còn giá trị theo dõi sẽ được lược bỏ để tài liệu luôn ngắn gọn (lịch sử chi tiết đã có git lưu trữ). Mục **Để sau** chỉ giữ việc người dùng chủ động hoãn (hiện chỉ responsive mobile); không duy trì mục "Không làm" (không làm thì không ghi).
+- **Cơ chế dọn dẹp "Đã làm":** Định kỳ làm gọn (khoảng 1 tuần một lần), chỉ lưu giữ các mục hoàn thành trong vòng 1 tuần gần nhất. Các mục cũ hơn hoặc không còn giá trị theo dõi sẽ được lược bỏ để tài liệu luôn ngắn gọn (lịch sử chi tiết đã có git lưu trữ). Mục **Để sau** chỉ giữ việc người dùng chủ động hoãn; **mục trong "Để sau" không đưa vào kế hoạch, thứ tự hay đề xuất đợt nào, cho tới khi người dùng tự báo làm**; không duy trì mục "Không làm" (không làm thì không ghi).
 - **Quy tắc khảo sát thực tế qua Playwright:** Khi người dùng yêu cầu chỉnh sửa hoặc cải tiến tính năng đối chiếu với ứng dụng tham khảo (Asana, Super Productivity, Linear...), Agent bắt buộc phải dùng Playwright (không dùng Claude in Chrome, người dùng chốt 2026-11-10) để tự mở, tương tác trực tiếp với ứng dụng mẫu (xem hành vi hover, click, animation, cấu trúc popover, luồng thao tác) để hiểu rõ trải nghiệm thực tế trước khi viết code, đảm bảo tính trực quan và chính xác 100%, không suy đoán chủ quan.
 
 ## Mới gom (chưa phân loại)
-- (2026-11-12) **Time spent** như Super Productivity / Asana Time tracking: thời gian thực làm của việc, có nút bấm giờ (play/stop), hiện cạnh Estimate. Lưu ý chồng ý với khối giờ trên Schedule (khối đã qua cũng là thời gian đã làm), cần chốt cách tính trước khi làm.
-- (2026-11-13) **Dependency như Asana** (cần lên kế hoạch, chưa chốt làm 100%): khảo sát Asana bằng Playwright trước. Ý tưởng: khi dời việc bị chờ thì tự dời việc chờ nó theo lựa chọn của Gantt Asana (Maintain buffer / Consume buffer / Off); việc chờ được báo khi việc nó chờ hoàn thành ("Waiting on" → sẵn sàng làm); cảnh báo rõ hơn khi ngày chồng nhau; kiểm lại BR liên quan (phụ thuộc chỉ trong một dự án, không vòng).
+*Đề xuất (2026-11-13) cho 3 mục còn lại: làm **sau Đợt 17**. Embed và Table gộp một đợt "Documents mở rộng"; Field access làm sau cùng vì phải sửa bảng phân quyền chương 2. Mỗi mục khảo sát Asana bằng Playwright rồi mới đặc tả.*
 - (2026-11-13) **Field access and permissions như Asana** (cần lên kế hoạch, chưa chốt làm 100%): mỗi field dự án có quyền sửa (mọi thành viên sửa được / chỉ Chủ dự án hoặc người được chỉ định / khóa chỉ xem), hiện ổ khóa và lý do khi không sửa được; ảnh hưởng `FieldPolicy`, `FieldService`, giao diện cột, panel, Board; cần đối chiếu bảng phân quyền chương 2.
 - (2026-11-13) **Embed như Asana** (học theo Asana, chốt phạm vi sau): nhúng nội dung ngoài (dán link web, Google Docs/Sheets, Figma, YouTube...) để xem ngay trong Kairo thay vì chỉ là link. Cần khảo sát Asana bằng Playwright xem embed nằm ở đâu (tab của dự án, trong Page, trong mô tả việc) và cách hiện; lưu ý bảo mật iframe (chỉ `https`, danh sách nguồn cho phép, `sandbox`).
 - (2026-11-13) **Documents có Table như Asana** (học theo Asana, chốt phạm vi sau; ảnh mẫu: "Untitled table" của Asana): ngoài Page, tệp, link, Documents tạo được một **table**: bảng dạng List gồm các **record** (cột Name, Created on, Created by, Last modified, thêm field tùy ý), có Filter, Sort, Group, Options, tìm kiếm, `+ Add`, dòng `Add record`, thêm tab view (`List` `+`). Bấm một record mở panel bên phải giống panel việc: tiêu đề "Write a record name", **Fields** (đếm, `+` thêm field), **Attachments**, Comments / All activity ("… created this record"), Share, link, toàn màn hình. Hiểu ban đầu: table là "danh sách dữ liệu" không phải việc (không hạn, không người phụ trách, không lên Planner); có thể dùng lại lưới List, field, panel, bình luận sẵn có. Cần khảo sát Asana bằng Playwright rồi chốt: table thuộc dự án hay cả My tasks, quyền theo vai trò dự án, record có liên kết tới việc không, CSDL (bảng mới hay dùng lại `tasks`).
 
+<!-- Các mục dưới đã chuyển thành Đợt 16–17 (2026-11-13); xóa khi làm xong -->
+- (2026-11-12) **Time spent** → Đợt 17.
+- (2026-11-13) **Dependency như Asana** → Đợt 16.
+
 ## Đã chốt, chờ làm
-*Trống. Đợt 12 đến 14 đã làm (2026-11-12), xem bảng "Đã làm".*
+Chốt 2026-11-13 (người dùng nhờ agent đề xuất phần lịch và thứ tự các tính năng lớn). Thứ tự: 16 → 17 → các mục còn ở "Mới gom".
+
+**Đợt 16: Dependency như Asana** (Nhóm 1)
+- Khảo sát Gantt Asana bằng Playwright trước (người dùng đăng nhập Asana một lần): menu tùy chọn dời theo, cách báo khi việc chờ xong, cảnh báo ngày chồng.
+- Phạm vi đề xuất:
+  1. Dời việc bị chờ (kéo thanh, đổi hạn ở panel) thì việc chờ nó dời theo, tùy chọn ở Timeline Options: **Maintain buffer** (giữ khoảng cách), **Consume buffer** (chỉ dời khi chồng), **Off**. Lưu theo dự án. Dời ở máy chủ trong `TaskService::moveDates` (một giao dịch, kiểm BR25), toast `n tasks rescheduled` kèm Undo như Đợt 12.
+  2. Việc chờ xong thì báo người phụ trách các việc đang chờ nó (dùng thông báo sẵn có); nhãn "Waiting on" ở panel tự hết.
+  3. Ngày chồng (việc chờ bắt đầu trước khi việc bị chờ xong): đường nối và thanh tô đỏ, tooltip nói rõ.
+  4. Kiểm lại BR phụ thuộc (chỉ trong một dự án, không vòng) và chương 2.
+- Chốt chi tiết sau khảo sát, ghi `decision.md`.
+
+**Đợt 17: Time spent + bấm giờ** (Nhóm 1)
+- Khảo sát SP (đọc mã) và Asana Time tracking bằng Playwright trước.
+- Cách tính đề xuất: Time spent **chỉ** gồm đồng hồ play/stop và số tự nhập; **không** cộng khối giờ trên Schedule (khối là kế hoạch, không chắc đã làm). Một người chạy tối đa một đồng hồ; bấm play việc khác thì tự dừng việc cũ.
+- Lưu gọn: `tasks.spent_minutes`, `users.timer_task_id`, `users.timer_started_at` (không bảng mới; nếu khảo sát Asana thấy cần danh sách lần ghi theo người thì mới thêm `time_entries`).
+- Giao diện: hàng **Time spent** cạnh Estimate trong panel (`1h 20m / 2h`, nút play/stop, sửa tay); nút play ở dòng Planner và Now bar.
 
 **Cách chia việc (áp dụng cho mọi đợt)**
 - **Phiên chính (Opus):** khảo sát Asana bằng Playwright, viết đặc tả ngắn, quyết định nghiệp vụ, kiểm trên trình duyệt, chạy `/code-review` và `/ponytail-review` cuối đợt.
@@ -27,7 +45,7 @@ Cập nhật: 2026-11-12 (xong Đợt 1 đến 14, chờ nghiệm thu Đợt 12 
 - File dùng chung (`routes`, migration, `app-shell`, `app.css`): không chạy hai worker song song.
 
 ## Để sau
-- **Responsive mobile** theo NFR09, mục 2.6.3 (Nhóm 2, `ke-hoach-tong-the.md` mục 3). Trước đây nằm ở Đợt 4 "bắt buộc trước mốc chấm"; người dùng chuyển xuống để sau (2026-11-11). Lưu ý: đề bài mục 2.6, 2.7 yêu cầu dùng được trên mobile (`decision.md` 2026-11-07), nên cần làm trước khi nộp.
+- **Responsive mobile** theo NFR09, mục 2.6.3 (Nhóm 2, `ke-hoach-tong-the.md` mục 3). Trước đây nằm ở Đợt 4 "bắt buộc trước mốc chấm"; người dùng chuyển xuống để sau (2026-11-11). Chỉ làm khi người dùng tự báo.
 - Email-to-Task chưa dùng được: cần bản online có tên miền MX về Mailgun và webhook công khai (chờ giai đoạn 5, xem mục "Chạy thật cần" trong `docs/progress.md`). Người dùng chốt để sau (2026-11-11).
 - **Đăng nhập Google**: trước đây bỏ vì không cần SSO cho đồ án, tránh cấu hình Google Cloud và đổi UC01, UC02, BR43 (`decision.md` 2026-11-01). Nếu làm: **người dùng** tạo OAuth Client ID (Web) trên Google Cloud Console, thêm redirect URI `http://localhost:8000/auth/google/callback` (và tên miền thật khi triển khai), dán `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` vào `.env`; **agent** cài `laravel/socialite`, route redirect/callback, gắn tài khoản theo email, nút "Continue with Google", test giả lập, sửa chương 2. Để sau, chờ người dùng làm phần Google Cloud. Người dùng chốt để sau (2026-11-11).
 - **Schedule tự dàn theo estimate** (chỉ làm khi người dùng đã dùng Schedule đều): Estimate (`tasks.estimate_minutes`), Planner theo ngày (`tasks.planned_on`), "Plan my day" tự đặt việc vào chỗ trống tránh giờ học, "Replan from now" khi trễ; bấm giờ xét sau. Phải tra lại cách Super Productivity làm (nguồn chính thức) trước khi thiết kế.
@@ -35,6 +53,7 @@ Cập nhật: 2026-11-12 (xong Đợt 1 đến 14, chờ nghiệm thu Đợt 12 
 ## Đã làm (lưu trong vòng 1 tuần gần nhất)
 | Đợt / Mục | Nội dung | Commit | Ngày |
 |-----------|----------|--------|------|
+| Đợt 15 | Planner: sự kiện đã vào Inbox chỉ hiện một dòng (dòng Inbox); nhãn nguồn chỉ còn My tasks / tên dự án / tên lịch / Inbox (mục Inbox từ lịch `UIT · Inbox`, việc đã Convert `UIT · My tasks`, sự kiện chưa vào Inbox hiện tên lịch đầy đủ); panel Calendars tên xuống dòng, bỏ huy hiệu Busy/Task, dòng `Auto-syncs every 15 min · Synced …`; link sự kiện = `URL` hoặc link http(s) đầu tiên trong mô tả (`CalendarEvent::link()`, dùng ở Inbox, Planner, Convert), Convert ghi dòng `Link:` thành `<a>` bấm được (mô tả có link chuyển sang HTML); **Skip events containing** ở form sửa lịch (`calendar_sources.skip_words`, mỗi dòng một cụm, không phân biệt hoa thường, lưu là đồng bộ lại, sự kiện khớp bị bỏ cùng mục Inbox) | chưa commit | 11-13 |
 | Sửa 11-13 (Planner, Estimate, Timeline) | Planner cột 300px (từ 260px); mọi dòng việc hiện ước lượng và sửa được (kể cả dòng Missed và dòng hạn), khối giờ hiện độ dài khối, chưa ước lượng thì "–"; bộ chọn Planned hiện sẵn ô giờ; **Estimate** thành hàng riêng trong panel (dưới Planned) với popover chọn nhanh 15m–4h và ô tự gõ, bỏ cột Estimate ở List và CSV (người dùng xem lại sau); Timeline như Gantt Asana: người phụ trách nằm trong cột Name và giao được, bỏ cột Assignee riêng; ô Blocked by, Blocking bấm để thêm, bỏ liên kết | chưa commit | 11-13 |
 | Sửa 11-12 (Inbox, Planner, Estimate) | Inbox chọn nhiều bằng Ctrl/Cmd+click, Shift+click (bỏ ô tick), thanh nổi đen như My tasks; Planner gọn kiểu SP: tiêu đề xuống dòng, nhãn chữ mờ có icon (chấm màu dự án, Calendar, Inbox, Missed, After due) thay huy hiệu màu, thời lượng căn phải, kẻ dòng mảnh, `Planned: … / Available: …`; **Estimate** là thuộc tính có sẵn (thiết kế lại 11-13); bỏ chữ Missed dư cạnh ô Planned; `/dashboard` mở bằng trình duyệt chuyển sang tab Dashboard | chưa commit | 11-12 |
 | Sửa theo code-review Đợt 12–14 | Gắn Page không lọt phạm vi: Page dự án chỉ gắn vào việc của chính dự án đó, Page cá nhân chỉ chủ Page gắn; mô tả lọc HTML ở model `Task` (mọi đường ghi: panel, email, CSV, `.ics`, Convert), Convert thêm thông tin sự kiện thành đoạn văn đã thoát ký tự; Trash hiện chữ thuần; bộ lọc bỏ `<input>` không phải checkbox và ảnh ngoài; hạn của subtask cũng `Yesterday/Today/Tomorrow` có màu; Set due date chọn lại cùng ngày vẫn áp dụng; kéo nhóm trên Timeline lưu một lần `PATCH /tasks/dates` (`TaskService::moveDates`, một giao dịch, BR25 kiểm ở máy chủ) | chưa commit | 11-12 |

@@ -78,6 +78,15 @@ class DescriptionAndPageLinkTest extends TestCase
         $this->assertSame('<p>Do</p><p>Location: Room &lt;B1&gt;</p>', $ts->withEventDetails('<p>Do</p>', $event));
         $this->assertSame("Do\n\nLocation: Room <B1>", $ts->withEventDetails('Do', $event));
         $this->assertSame('<p>Do</p><p>Location: Room &lt;B1&gt;</p>', $ts->withEventDetails('<p>Do</p><p>Location: Room &lt;B1&gt;</p>', $event)); // không thêm lần hai
+
+        // Đợt 15: link lấy từ URL, không có thì link đầu tiên trong mô tả; mô tả chữ thường đổi sang HTML để link bấm được
+        $withUrl = new \App\Models\CalendarEvent(['url' => 'https://courses.uit.edu.vn/mod/assign/view.php?id=1']);
+        $html = '<p>Do</p><p>Link: <a href="https://courses.uit.edu.vn/mod/assign/view.php?id=1">https://courses.uit.edu.vn/mod/assign/view.php?id=1</a></p>';
+        $this->assertSame($html, $ts->withEventDetails('Do', $withUrl));
+        $this->assertSame($html, Task::create(['creator_id' => $this->editor->id, 'title' => 'L', 'status' => Task::INBOX, 'description' => $html])->fresh()->description); // qua bộ lọc vẫn giữ link
+        $inText = new \App\Models\CalendarEvent(['url' => 'javascript:x()', 'description' => 'Read https://learning.sap.com/a. Then submit']);
+        $this->assertSame('https://learning.sap.com/a', $inText->link());
+        $this->assertNull((new \App\Models\CalendarEvent(['description' => 'No link']))->link());
     }
 
     public function test_attach_a_page_to_a_task_as_a_link(): void

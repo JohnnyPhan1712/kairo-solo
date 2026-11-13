@@ -41,6 +41,7 @@ export default function register(Alpine) {
         status: j.status === 'done' ? 'done' : 'todo', // Pending là inbox ở máy chủ, todo + pending ở store
         pending: j.pending,
         assignedBy: j.pending ? j.from || '' : '',
+        calendarName: j.pending ? '' : j.from || '', // nhãn tên lịch nguồn ở dòng Planner (Đợt 15)
         assignedAt: local(j.assigned_at),
         start: j.start, // '' | YYYY-MM-DD | YYYY-MM-DDTHH:MM (giờ bắt đầu lưu ở máy chủ, Đợt 9)
         due: j.due,

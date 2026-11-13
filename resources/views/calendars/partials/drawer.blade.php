@@ -37,7 +37,7 @@
             <div class="px-5 pt-4 pb-3 flex items-center gap-2">
                 <div class="min-w-0">
                     <p class="font-semibold truncate" x-text="s.name"></p>
-                    <p class="text-[12px] text-fg-3 truncate" x-text="s.host + ' · Synced ' + ago(s.synced_at)"></p>
+                    <p class="text-[12px] text-fg-3 truncate" x-text="'Auto-syncs every 15 min · Synced ' + ago(s.synced_at)" :title="s.host"></p>
                 </div>
                 <button type="button" class="btn btn-sm ml-auto" :disabled="syncing" @click="sync(s)"><x-icon name="refresh-cw" :size="14" x-bind:class="syncing && 'animate-spin'" />Sync</button>
             </div>
@@ -68,16 +68,14 @@
                         </div>
                         <ul class="flex flex-col">
                             <template x-for="e in d.items" :key="e.id">
-                                <li class="group flex items-center gap-2 rounded-md px-2 py-1.5 border-t border-line first-of-type:border-t-0 row-hover">
-                                    <div class="min-w-0 flex-1 flex items-center gap-1.5 text-[13px]" :class="e.hidden && 'opacity-60'">
+                                <li class="group flex items-start gap-2 rounded-md px-2 py-1.5 border-t border-line first-of-type:border-t-0 row-hover">
+                                    <div class="min-w-0 flex-1 flex items-baseline gap-1.5 pt-1 text-[13px] leading-snug" :class="e.hidden && 'opacity-60'">
                                         <span class="text-fg-3 font-mono text-[12px] num shrink-0 font-medium" x-text="e.time"></span>
                                         <span class="text-fg-3 shrink-0">–</span>
-                                        <span class="font-medium text-fg truncate" x-text="e.title" :title="e.title"></span>
+                                        <span class="font-medium text-fg [overflow-wrap:anywhere]" x-text="e.title"></span>
                                         <span x-show="e.hidden" class="text-[11px] text-fg-3 italic shrink-0">· Hidden</span>
                                     </div>
-                                    {{-- UC30: chỉ sự kiện kiểu hạn thành việc, một sự kiện tối đa một việc (BR32); đã có việc thì + mở việc đó --}}
-                                    <span x-show="!e.point" class="badge shrink-0" title="An event with a length is busy time in your Schedule">Busy</span>
-                                    <span x-show="e.point && e.task" class="badge shrink-0" title="This event is already a task">Task</span>
+                                    {{-- UC30: chỉ sự kiện kiểu hạn thành việc, một sự kiện tối đa một việc (BR32); đã có việc thì + mở việc đó. Không huy hiệu Busy/Task (Đợt 15): có + là thêm được thành việc --}}
                                     <button type="button" x-show="e.point" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="convert(e)"
                                             :aria-label="(e.task ? 'Open the task made from ' : 'Make a task of ') + e.title" :title="e.task ? 'Already a task: open it' : 'Make it a task in My tasks'">
                                         <x-icon name="plus" :size="15" /></button>

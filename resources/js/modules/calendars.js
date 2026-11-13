@@ -33,7 +33,7 @@ export default function register(Alpine) {
         form: { name: '', url: '', color: 4, send_to_inbox: true },
         errors: {},
         adding: false,
-        edit: null, // { id, name, color, send_to_inbox } của dòng đang sửa
+        edit: null, // { id, name, color, send_to_inbox, skip_words } của dòng đang sửa
         busy: [],
         ago,
 

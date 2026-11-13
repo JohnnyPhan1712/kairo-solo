@@ -18,7 +18,7 @@ class InboxController extends Controller
             // Mục 21.3: giờ, địa điểm, link, tên môn, người tổ chức của sự kiện lịch; người gửi của email (2026-11-05)
             ->map(fn ($task) => $tasks->present($task, $user) + ['event' => ($e = $task->calendarEvent) ? [
                 'start' => $e->start_at->toIso8601String(), 'end' => $e->end_at?->toIso8601String(), 'all_day' => $e->all_day,
-                'location' => $e->location, 'url' => $e->url, 'categories' => $e->categories,
+                'location' => $e->location, 'url' => $e->link(), 'categories' => $e->categories,
                 'organizer' => $e->organizer, 'attendees' => $e->attendees,
             ] : null, 'sender' => $task->inboundEmail?->sender])->all();
 

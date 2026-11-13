@@ -55,6 +55,11 @@
                                         @endforeach
                                     </div>
                                     <label class="flex items-center gap-2 text-[13px] text-fg-2"><input type="checkbox" role="switch" class="size-4 accent-[var(--accent)]" :checked="edit?.send_to_inbox" @change="edit.send_to_inbox = $event.target.checked">Send new events to my Inbox</label>
+                                    {{-- Đợt 15: bỏ qua sự kiện theo cụm chữ trong tiêu đề, mỗi dòng một cụm --}}
+                                    <label class="flex flex-col gap-1 text-[13px] text-fg-2">Skip events containing
+                                        <textarea class="input min-h-16 py-1.5" rows="2" maxlength="1000" :value="edit?.skip_words" @input="edit.skip_words = $event.target.value" placeholder="One phrase per line, e.g. is due" aria-describedby="skip-help"></textarea>
+                                        <span id="skip-help" class="text-[12px] text-fg-3">Events whose title contains a phrase are left out, with their Inbox items. Not case sensitive.</span>
+                                    </label>
                                     <div class="flex gap-2"><x-btn variant="primary" size="sm" type="submit">Save</x-btn><x-btn size="sm" @click="edit = null">Cancel</x-btn></div>
                                 </form>
                             </td>
@@ -66,7 +71,7 @@
                             <td class="num text-fg-2" x-text="s.count"></td>
                             <td class="text-right whitespace-nowrap">
                                 <x-btn size="sm" icon="refresh-cw" x-bind:disabled="busy.includes(s.id)" @click="sync([s.id])"><span x-text="busy.includes(s.id) ? 'Syncing…' : 'Sync now'">Sync now</span></x-btn>
-                                <x-btn size="sm" variant="quiet" icon="pencil" @click="edit = { id: s.id, name: s.name, color: s.color, send_to_inbox: s.send_to_inbox }">Edit</x-btn>
+                                <x-btn size="sm" variant="quiet" icon="pencil" @click="edit = { id: s.id, name: s.name, color: s.color, send_to_inbox: s.send_to_inbox, skip_words: s.skip_words }">Edit</x-btn>
                                 <x-btn size="sm" variant="quiet" icon="trash-2" x-bind:aria-label="'Delete ' + s.name" @click="remove(s)"></x-btn>
                             </td>
                         </tr>

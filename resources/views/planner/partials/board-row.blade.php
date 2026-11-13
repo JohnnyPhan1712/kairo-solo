@@ -30,7 +30,9 @@
             <template x-if="r.t">
                 <span class="contents">
                     <span x-show="!r.t.inbox && r.t.project" class="inline-flex min-w-0 max-w-[150px] items-center gap-1" :data-route="$store.tasks.route(r.t.project)"><span class="size-1.5 shrink-0 rounded-full bg-[var(--ink)]"></span><span class="truncate" x-text="$store.tasks.pname(r.t.project)"></span></span>
-                    <span x-show="r.t.source === 'ics' || r.t.calendar" class="inline-flex items-center gap-1"><x-icon name="calendar" :size="11" />Calendar</span>
+                    {{-- Nhãn nơi đến (2026-11-13): tên lịch nguồn, rồi My tasks hoặc Inbox; không còn chữ "Calendar" chung --}}
+                    <span x-show="r.t.calendarName" class="inline-flex min-w-0 max-w-[150px] items-center gap-1"><x-icon name="calendar" :size="11" class="shrink-0" /><span class="truncate" x-text="r.t.calendarName"></span></span>
+                    <span x-show="!r.t.inbox && !r.t.project" class="inline-flex items-center gap-1"><x-icon name="list-checks" :size="11" />My tasks</span>
                     <span x-show="r.t.inbox" class="inline-flex items-center gap-1"><x-icon name="inbox" :size="11" />Inbox</span>
                     <span x-show="r.missed" class="inline-flex items-center gap-1 text-danger"><x-icon name="calendar-x" :size="11" />Missed</span>
                     <span x-show="r.late" class="inline-flex items-center gap-1 text-danger" title="This plan ends after the due date"><x-icon name="flag" :size="11" />After due</span>
@@ -42,7 +44,7 @@
             </template>
             <template x-if="r.event">
                 <span class="contents">
-                    <span class="inline-flex items-center gap-1" :data-route="r.event.route"><span class="size-1.5 rounded-full bg-[var(--ink)]"></span><span x-text="r.event.code"></span></span>
+                    <span class="inline-flex min-w-0 max-w-[180px] items-center gap-1" :data-route="r.event.route"><span class="size-1.5 shrink-0 rounded-full bg-[var(--ink)]"></span><span class="truncate" x-text="r.event.source"></span></span>
                     <span x-show="r.event.hidden" class="inline-flex items-center gap-1"><x-icon name="eye-off" :size="11" />Hidden</span>
                 </span>
             </template>

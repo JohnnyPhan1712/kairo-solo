@@ -21,6 +21,16 @@ class CalendarEvent extends Model
         return $this->all_day || ! $this->end_at || $this->end_at->lte($this->start_at);
     }
 
+    /** Link mở được (Đợt 15): trường URL nếu là http(s), không thì link http(s) đầu tiên trong mô tả. */
+    public function link(): ?string
+    {
+        if ($this->url && preg_match('#^https?://#i', $this->url)) {
+            return $this->url;
+        }
+
+        return preg_match('#https?://[^\s<>"\']+#i', (string) $this->description, $m) ? rtrim($m[0], '.,;:)]') : null;
+    }
+
     public function source()
     {
         return $this->belongsTo(CalendarSource::class, 'source_id');

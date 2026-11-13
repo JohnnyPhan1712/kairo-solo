@@ -136,12 +136,14 @@ class EventDetailsTest extends TestCase
     public function test_converting_copies_location_link_and_course_to_the_description(): void
     {
         $this->add($this->ics($this->moodle(), $this->event('lab@moodle', 'Lab 2', "LOCATION:Lab A\r\n"), $this->event('plain', 'Plain')));
-        $lines = "Location: Room B1.10\nLink: https://courses.uit.edu.vn/mod/quiz/view.php?id=7&a=1\nCourse: IS207.Q11, Web, Lab";
+        $url = 'https://courses.uit.edu.vn/mod/quiz/view.php?id=7&amp;a=1';
+        // Đợt 15: có link thì mô tả thành HTML, dòng Link là thẻ <a> bấm được
+        $lines = "<p>Location: Room B1.10</p><p>Link: <a href=\"$url\">$url</a></p><p>Course: IS207.Q11, Web, Lab</p>";
 
         // Convert to task (My tasks)
         $quiz = Task::where('title', 'Quiz 4 is due')->sole();
         $this->patchJson("/tasks/$quiz->id/status", ['action' => 'convert'])->assertOk();
-        $this->assertStringEndsWith("listPosition=1\n\n".$lines, $quiz->fresh()->description);
+        $this->assertStringEndsWith('listPosition=1</p>'.$lines, $quiz->fresh()->description);
         // Chuyển lại (UC30 3a) không chép hai lần
         $this->postJson('/calendar-events/'.$quiz->calendarEvent->id.'/convert')->assertOk();
         $this->assertSame(1, substr_count($quiz->fresh()->description, 'Location:'));

@@ -89,6 +89,21 @@ class CalendarSourceTest extends TestCase
         $this->assertSame('ics', $inbox->first()->source);
     }
 
+    public function test_skip_words_leave_matching_events_and_their_inbox_items_out(): void
+    {
+        Http::fake(['*' => Http::response($this->calendar())]);
+        $source = $this->add();
+        $this->assertSame(1, Task::where('title', 'Quiz 4')->where('status', Task::INBOX)->count());
+
+        // Đợt 15: lưu bộ lọc thì đồng bộ lại ngay; không phân biệt hoa thường, mỗi dòng một cụm, dòng trống bỏ qua
+        $this->patchJson("/calendar-sources/{$source->id}", ['skip_words' => "QUIZ\n\n  lecture"])->assertOk()
+            ->assertJsonPath('skip_words', "QUIZ\n\n  lecture");
+        $this->assertSame(['Assignment due'], CalendarEvent::pluck('title')->all()); // "Quiz 4", "Old quiz", "Lecture" bị bỏ
+        $this->assertSame(0, Task::where('title', 'Quiz 4')->count()); // mục Inbox đi theo sự kiện
+        $this->assertTrue($source->fresh()->skips('Lab is due QUIZ'));
+        $this->assertFalse($source->fresh()->skips('Assignment due'));
+    }
+
     public function test_unsafe_or_bad_links_are_refused_and_nothing_is_saved(): void
     {
         Http::fake([

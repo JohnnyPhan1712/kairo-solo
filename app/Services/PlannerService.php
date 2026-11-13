@@ -71,6 +71,7 @@ class PlannerService
                 'title' => $t->title,
                 'due' => $this->tasks->formatDue($t->due_at, $user->timezone),
                 'source' => $t->source,
+                'calendarName' => $t->calendarEvent?->source?->name, // nhãn tên lịch ở dòng Planner (Đợt 15)
                 'description' => Html::plain($t->description), // tooltip chữ thuần (Đợt 14)
                 'sender' => $t->inboundEmail?->sender,
             ])->values()->all();
@@ -127,7 +128,7 @@ class PlannerService
             'extendedProps' => ['kind' => 'busy', 'eventId' => $e->id, 'converted' => $e->task && $e->task->status !== Task::INBOX, 'task' => $e->task?->id, 'inboxTask' => $e->task && $e->task->status === Task::INBOX ? $e->task->id : null, 'point' => $point, 'hidden' => (bool) $e->hidden_at,
                 'code' => $this->short($s->name), 'route' => $this->color($s->color, $s->id), 'source' => $s->name, 'sourceCode' => (string) $s->id,
                 'at' => $instant ? $local->format('H:i') : null, 'location' => $e->location, 'course' => $e->categories,
-                'url' => $e->url && preg_match('#^https?://#i', $e->url) ? $e->url : null,
+                'url' => $e->link(),
                 'description' => $e->description ?: Html::plain($e->task?->description), 'organizer' => $e->organizer, 'attendees' => $e->attendees],
         ];
     }

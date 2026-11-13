@@ -719,14 +719,21 @@ class TaskService
 
     public function withEventDetails(?string $description, ?CalendarEvent $event): ?string
     {
-        $lines = collect(['Location' => $event?->location, 'Link' => $event?->url, 'Course' => $event?->categories])
-            ->filter()->map(fn ($v, $k) => "$k: $v")->implode("\n");
+        $link = $event?->link();
+        $details = collect(['Location' => $event?->location, 'Link' => $link, 'Course' => $event?->categories])->filter();
+        $lines = $details->map(fn ($v, $k) => "$k: $v")->implode("\n");
         if ($lines === '' || str_contains(Html::plain($description), $lines)) {
             return $description;
         }
 
-        if (Html::isHtml($description)) { // mô tả soạn bằng editor (Đợt 14): thêm thành đoạn văn, đã thoát ký tự
-            return $description.collect(explode("\n", $lines))->map(fn ($l) => '<p>'.e($l).'</p>')->implode('');
+        // Có link thì đổi sang HTML để link bấm được trong editor (Đợt 15); mô tả editor (Đợt 14) thêm thành đoạn văn đã thoát ký tự
+        if (Html::isHtml($description) || $link) {
+            $html = Html::isHtml($description) ? $description
+                : collect(preg_split('/\R/', trim($description ?? '')))->filter(fn ($l) => $l !== '')->map(fn ($l) => '<p>'.e($l).'</p>')->implode('');
+
+            return $html.$details->map(fn ($v, $k) => $k === 'Link'
+                ? '<p>Link: <a href="'.e($v).'">'.e($v).'</a></p>' // Html::clean chỉ giữ href; Tiptap tự mở tab mới
+                : '<p>'.e("$k: $v").'</p>')->implode('');
         }
 
         return trim($description ?? '') === '' ? $lines : rtrim($description)."\n\n".$lines;

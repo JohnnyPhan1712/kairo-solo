@@ -35,6 +35,7 @@ Cập nhật lần cuối: 2026-11-09 (**GIAI ĐOẠN 5 TRIỂN KHAI ONLINE THÀ
 - Phạm vi đã code: tài khoản, Inbox, My tasks, dự án (List/Board/Timeline/Calendar), section/field, thành viên + lời mời, bình luận, Messages, Activity, Trash, nguồn lịch `.ics`, Planner (`/planner`) & Schedule (`/schedule` — Day/Week/Month), xuất lịch, Tài liệu/Page, Dashboard + Đóng góp, Quản trị, Email-to-Task (My tasks + địa chỉ dự án), Thông báo, Import/Export CSV + Undo import, mẫu dự án/thuộc tính tự lưu, nhân bản việc (`POST /tasks/{task}/duplicate`). Hướng dẫn lần đầu đã bỏ (quyết định 2026-10-29). Chi tiết từng bước: bản lưu trữ và `decision.md`.
 
 ## Việc tiếp theo
+- **2026-11-13:** Đợt 15 xong trên working tree, chưa commit (310 test đạt; migration mới `2026_11_13_000000_add_skip_words_to_calendar_sources`). Tiếp theo: Đợt 16 Dependency (khảo sát Gantt Asana bằng Playwright trước), xem `notes/yeu-cau-cai-tien.md`. Chạy local muốn lịch tự đồng bộ 15 phút thì cần `php artisan schedule:work`.
 **Bàn giao working tree cho người dùng tự kiểm tra và nghiệm thu trước khi tạo commit mới:**
 - Người dùng mở trình duyệt kiểm tra thực tế 8 mục cải tiến giao diện vừa hoàn thiện trên working tree:
   1. **Panel Lịch (Calendars Drawer):** Tiêu đề ngày căn giữa `D/M/YY`, vạch phân cách ngày, dòng sự kiện `[HH:mm] – [Tên sự kiện]` 24h.
