@@ -13,7 +13,7 @@
     <x-settings-tabs active="reminders" />
     <x-page-head title="Notifications" sub="Emails go to {{ $user->email }}, and only during your working hours." />
     <div class="px-6 pb-8 max-w-[640px] flex flex-col gap-6"
-         x-data="notificationSettings(@js($settings['due'] + ['daily' => $settings['daily'], 'mentions' => $settings['mentions']]), @js($user->email))">
+         x-data="notificationSettings(@js($settings['due'] + ['daily' => $settings['daily'], 'mentions' => $settings['mentions'], 'unblocked' => $settings['unblocked']]), @js($user->email))">
 
         <fieldset class="rounded-lg border border-line bg-panel p-4 flex flex-col gap-3">
             <legend class="sr-only">Due date reminders</legend>
@@ -60,12 +60,20 @@
                 </span>
                 <input type="checkbox" role="switch" class="switch mt-1" :checked="s.mentions" @change="save('mentions', $event.target.checked)" aria-label="Mentions and replies email">
             </label>
+            {{-- Đợt 16 --}}
+            <label class="flex items-start gap-3 cursor-pointer border-t border-line pt-4">
+                <span class="min-w-0 flex-1">
+                    <span class="block font-semibold">A task you wait on is done</span>
+                    <span class="block text-[12px] text-fg-3 mt-0.5">When the last task yours is waiting on gets completed, so you know you can start. Sent right away, not when you completed it yourself.</span>
+                </span>
+                <input type="checkbox" role="switch" class="switch mt-1" :checked="s.unblocked" @change="save('unblocked', $event.target.checked)" aria-label="Task you wait on is done email">
+            </label>
         </fieldset>
 
         <section aria-label="How notifications work" class="text-[13px] text-fg-2 flex flex-col gap-1.5 max-w-[60ch]">
             <h2 class="text-[13px] font-semibold text-fg">How it works</h2>
             <ul class="list-disc pl-5 flex flex-col gap-1">
-                <li>Emails only go out during your <a class="underline underline-offset-2" href="{{ route('profile.edit') }}">working hours</a>, never on a day off.</li>
+                <li>Reminders and summaries only go out during your <a class="underline underline-offset-2" href="{{ route('profile.edit') }}">working hours</a>, never on a day off.</li>
                 <li>Whatever waits outside them arrives as one email when your next working hours start, not one email each.</li>
                 <li>Completing a task or removing its due date cancels the reminders it still had; moving the due date moves them.</li>
                 <li>Emails go out within a minute of their time. They are not instant.</li>

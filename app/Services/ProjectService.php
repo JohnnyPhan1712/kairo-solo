@@ -70,6 +70,9 @@ class ProjectService
         if (array_key_exists('name', $data)) {
             $project->name = trim($data['name']);
         }
+        if (array_key_exists('dependency_shift', $data)) {
+            $project->dependency_shift = $data['dependency_shift']; // Đợt 16
+        }
         if (array_key_exists('archived', $data)) {
             $project->archived_at = $data['archived'] ? ($project->archived_at ?? now()) : null;
         }

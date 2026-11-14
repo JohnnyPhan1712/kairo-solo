@@ -6,7 +6,7 @@
     $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
 @endphp
 <div x-cloak x-show="sel.length && ['list', 'board', 'timeline'].includes(type)" role="toolbar" aria-label="Selected tasks"
-     class="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-0.5 rounded-xl bg-[oklch(0.2_0_0)] py-1.5 pr-1.5 pl-3 text-white shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+     class="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit items-center gap-0.5 rounded-xl bg-[oklch(0.2_0_0)] py-1.5 pr-1.5 pl-3 text-white shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
     <span class="pr-2 text-[13px] font-semibold whitespace-nowrap num" x-text="sel.length + (sel.length === 1 ? ' task' : ' tasks') + ' selected'"></span>
     <template x-if="canOrder">
         <span class="contents">

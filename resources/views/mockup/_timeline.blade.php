@@ -4,16 +4,17 @@
      to move it, its ends to change a date, the dot after it onto a task that should wait for it; hover an arrow to remove
      it. One scroll box: the table sticks to the left, the dates to the top. Sits inside taskView (tasks.js, "Timeline"). --}}
 <div x-show="type === 'timeline'" x-ref="tl" class="relative min-h-0 min-w-0 flex-1 overflow-auto select-none" :data-route="$store.tasks.route(code)"
-     @dragover.prevent @drop.prevent="tlDrop($event)">
-    <div class="relative" :style="'width:' + (tlLeft + tlWidth) + 'px'">
+     @dragover.prevent @drop.prevent="tlDrop($event)" @scroll.passive="tlSeen()" @resize.window.debounce="tlSeen()">
+    <div class="relative flex min-h-full flex-col" :style="'width:' + (tlLeft + tlWidth) + 'px'">
         {{-- Header: the column names; months over days or weeks (years over months when zoomed out) --}}
         <div class="sticky top-0 z-30 flex h-[3.25rem] border-b border-line bg-bg">
-            <div data-tl-left class="sticky left-0 z-10 flex shrink-0 items-end border-r border-line bg-bg pb-1.5 text-[12px] text-fg-3" :style="'width:' + tlLeft + 'px'">
+            {{-- z-20: over the date badges and the selection band when a bar runs past the left edge --}}
+            <div data-tl-left class="sticky left-0 z-20 flex shrink-0 items-center border-r border-line bg-bg text-[12px] text-fg-3" :style="'width:' + tlLeft + 'px'">
                 <span class="min-w-0 flex-1 pl-6">Name</span>
                 {{-- The columns Options > Show/hide columns keeps (cfg.timeline), in its order --}}
-                <span x-show="!tlNarrow" class="flex shrink-0 self-stretch -mb-1.5">
+                <span x-show="!tlNarrow" class="flex shrink-0 self-stretch">
                     <template x-for="c in tlShown" :key="c.key">
-                        <span class="flex items-end border-l border-line pb-1.5" :class="c.key === 'assignee' ? 'justify-center' : 'px-2'" :style="'width:' + c.w + 'px'" :title="c.label">
+                        <span class="flex items-center border-l border-line" :class="c.key === 'assignee' ? 'justify-center' : 'px-2'" :style="'width:' + c.w + 'px'" :title="c.label">
                             <span class="truncate">
                                 <span x-show="c.key !== 'assignee'" x-text="c.label"></span><span x-show="c.key === 'assignee'"><x-icon name="user" :size="14" /><span class="sr-only">Assignee</span></span>
                             </span>
@@ -25,53 +26,50 @@
                 </button>
             </div>
             <div class="relative shrink-0 text-[12px]" :style="'width:' + tlWidth + 'px'" aria-hidden="true">
+                {{-- A line between the months and the days or weeks (Asana); the table's names sit in one tall cell --}}
+                <div class="absolute inset-x-0 top-6 h-px bg-line"></div>
                 {{-- The month (or year) name sticks to the left edge while any of it is in view --}}
                 <template x-for="r in tlHead.top" :key="'t' + r.k">
                     <div class="absolute top-0 h-6 border-l border-line pt-1 font-semibold text-fg-2" :style="'left:' + r.x + 'px; width:' + r.w + 'px'">
-                        <span class="sticky px-2 whitespace-nowrap" :style="'left:' + tlLeft + 'px'" x-text="r.label"></span>
+                        <span class="sticky px-2 whitespace-nowrap" :class="r.x + r.w - tlVx < r.label.length * 7.5 + 16 && 'invisible'" :style="'left:' + tlLeft + 'px'" x-text="r.label"></span>
                     </div>
                 </template>
                 <template x-for="r in tlHead.bottom" :key="'b' + r.k">
                     <div class="absolute bottom-0 h-7 truncate border-l border-line px-1.5 pt-1.5 num" :class="r.off ? 'text-fg-3/60' : 'text-fg-3'" :style="'left:' + r.x + 'px; width:' + r.w + 'px'" x-text="r.label"></div>
                 </template>
-                <span class="absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent" :style="'left:' + tlNowX + 'px'"></span>
+                <span x-show="tlNowX >= tlVx" class="absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent" :style="'left:' + tlNowX + 'px'"></span>
                 {{-- Đợt 12: dải xanh từ ngày đầu tới ngày cuối của các việc đang chọn --}}
                 <span x-show="tlSelBand" class="absolute bottom-0 h-1.5 rounded-t-sm bg-accent/70" :style="tlSelBand && 'left:' + tlSelBand.x + 'px; width:' + tlSelBand.w + 'px'"></span>
-                {{-- The hovered (or dragged) bar's dates (Asana's Gantt): badges over a grey bracket as wide as the bar --}}
+                {{-- The hovered, dragged or picked bar's dates (Asana's Gantt): one blue band over the weeks, as wide as the bar,
+                     its start date at the left and its due date at the right; a short bar gets "10 – 12 Nov" in a band just wide enough for it --}}
                 <template x-if="tlHotBar">
-                    <span class="absolute bottom-0 z-10 h-6" :style="'left:' + tlHotBar.x + 'px; width:' + tlHotBar.w + 'px'">
-                        <span class="absolute inset-x-0 bottom-0 h-1.5 rounded-t-sm border-x border-t border-fg-3/70"></span>
-                        <template x-if="tlHotBar.long">
-                            <span>
-                                <span class="tl-date left-0" x-text="tlHotBar.from"></span>
-                                <span class="tl-date right-0" x-text="tlHotBar.to"></span>
-                            </span>
-                        </template>
-                        <span x-show="!tlHotBar.long" class="tl-date left-0 max-w-[max(100%,7rem)] truncate" x-text="tlHotBar.label"></span>
+                    <span class="tl-band" :style="'left:' + tlHotBar.x + 'px; ' + (tlHotBar.long ? 'width:' + tlHotBar.w + 'px' : 'min-width:' + tlHotBar.w + 'px')">
+                        <template x-if="tlHotBar.long"><span class="flex w-full justify-between gap-2"><span x-text="tlHotBar.from"></span><span x-text="tlHotBar.to"></span></span></template>
+                        <span x-show="!tlHotBar.long" class="truncate" x-text="tlHotBar.label"></span>
                     </span>
                 </template>
             </div>
         </div>
 
-        <div class="relative" x-ref="tlBody">
+        <div class="relative flex flex-1 flex-col" x-ref="tlBody">
             {{-- Chart background: weekends, a line per day, week or month, and now --}}
             <div class="pointer-events-none absolute inset-y-0" :style="'left:' + tlLeft + 'px; width:' + tlWidth + 'px'" aria-hidden="true">
                 <template x-for="x in tlWeekends" :key="x">
                     <div class="absolute inset-y-0 bg-raised/35" :style="'left:' + x + 'px; width:' + 2 * dayW + 'px'"></div>
                 </template>
+                {{-- Weeks: a faint line per day under the line per week (Asana) --}}
+                <div x-show="zoom === 'week'" class="absolute inset-0" :style="'background-image: repeating-linear-gradient(to right, color-mix(in oklab, var(--line) 45%, transparent) 0 1px, transparent 1px ' + dayW + 'px)'"></div>
                 <template x-for="r in tlHead.bottom" :key="'l' + r.k">
-                    <div class="absolute inset-y-0 w-px bg-line/50" :style="'left:' + r.x + 'px'"></div>
+                    <div class="absolute inset-y-0 w-px bg-line" :style="'left:' + r.x + 'px'"></div>
                 </template>
                 <div class="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-accent/70" :style="'left:' + tlNowX + 'px'"></div>
-                {{-- The thin line from the date badge down to the hovered bar --}}
-                <div x-show="tlHotBar" class="absolute top-0 w-px bg-accent" :style="tlHotBar && 'left:' + tlHotBar.x + 'px; height:' + tlHotBar.y + 'px'"></div>
             </div>
 
             {{-- Arrows, under the bars: one svg each (x-for cannot sit inside an svg). The arrow under the pointer thickens;
                  a click removes that link (plan 2.5). --}}
             <div x-ref="tlChart" class="pointer-events-none absolute inset-y-0" :style="'left:' + tlLeft + 'px; width:' + tlWidth + 'px'">
                 <template x-for="a in tlArrows" :key="a.key">
-                    <svg class="tl-dep absolute inset-0 size-full overflow-visible" :class="a.bad && 'is-bad'" aria-hidden="true">
+                    <svg class="tl-dep absolute inset-0 size-full overflow-visible" :class="[a.bad && 'is-bad', tlHot && (a.t.id === tlHot || a.b.id === tlHot) && 'is-hot']" aria-hidden="true">
                         <path class="tl-line" :d="a.d"></path>
                         <path class="tl-head" :d="a.head"></path>
                         <path class="tl-hit" :d="a.d" @click="canOrder && ($store.tasks.removeDep(a.t, a.b), $dispatch('app-toast', '“' + a.t.title + '” no longer waits for “' + a.b.title + '”'))">
@@ -90,7 +88,7 @@
                     <div data-tl-left class="group/tlrow sticky left-0 z-20 flex shrink-0 has-[.dp-open]:z-40 has-[[data-open]]:z-40 items-center border-r border-line text-[13px]" :style="'width:' + tlLeft + 'px'"
                          :draggable="r.kind === 'task' && canOrder" @dragstart="r.kind === 'task' && (drag = r.t.id)" @dragend="drag = over = rowOver = null"
                          @dragover.prevent="r.kind === 'task' && drag && rowAt($event, r.t)" @drop.prevent.stop="r.kind === 'task' ? dropRow(r.t, r.g, r.sg) : r.kind === 'subgroup' && drag && move(r.g.key, r.sg.key)"
-                         :class="[r.kind !== 'group' && 'border-b', r.t && (panel === r.t.id || sel.includes(r.t.id)) ? 'bg-accent-soft' : r.kind === 'task' && tlHot === r.t.id ? 'bg-panel' : 'bg-bg', r.kind === 'task' && drag === r.t.id && 'opacity-50', r.kind === 'task' && rowOver && rowOver.id === r.t.id && drag !== r.t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]">
+                         :class="[r.kind !== 'add' && 'border-b', r.t && (panel === r.t.id || pick === r.t.id || sel.includes(r.t.id)) ? 'bg-accent-soft' : r.kind === 'task' && tlHot === r.t.id ? 'bg-panel' : 'bg-bg', r.kind === 'task' && drag === r.t.id && 'opacity-50', r.kind === 'task' && rowOver && rowOver.id === r.t.id && drag !== r.t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]">
                         {{-- Group (a section by default): the arrow folds its tasks away, a section's name renames in place, like the List --}}
                         <template x-if="r.kind === 'group'">
                             <div class="flex min-w-0 flex-1 items-center gap-1 pl-2 pr-3 pt-1">
@@ -118,7 +116,7 @@
                         <template x-if="r.kind === 'task'">
                             <div class="flex h-full min-w-0 flex-1 items-center">
                                 {{-- Đợt 12: Ctrl/Cmd+click ô tên chọn thêm, Shift+click chọn dải --}}
-                                <div class="flex h-full min-w-0 flex-1 items-center gap-2 pl-1.5 pr-2" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, r.t)" @click="$event.target.closest('button, input, a') || rowClick($event, r.t)">
+                                <div class="flex h-full min-w-0 flex-1 items-center gap-2 pl-1.5 pr-2" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, r.t)" @click="$event.target.closest('button, input, a') || rowClick($event, r.t)" @contextmenu.prevent="tlMenuAt($event, r.t)">
                                     <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
                                         <x-slot:trigger>
                                             <button type="button" x-bind:data-grip="r.t.id" class="grid h-6 w-4 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/tlrow:opacity-100" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder ' + r.t.title" title="Drag to reorder, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
@@ -163,14 +161,14 @@
                                                             <x-date-picker x-model="r.t.due" task="r.t" class="h-full w-full">
                                                                 <x-slot:trigger>
                                                                     <button type="button" class="flex h-full w-full items-center px-2 pr-6 text-left text-[12px] num hover:bg-hover" :class="$store.tasks.dueTone(r.t)" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" :aria-label="'Dates of ' + r.t.title + ': ' + ($store.tasks.fmtSpan(r.t) || 'none')">
-                                                                        <span x-show="value" class="truncate" x-text="$store.tasks.fmtSpan(r.t)"></span>
+                                                                        <span x-show="value" class="truncate" x-text="$store.tasks.fmtSpan({ start: (r.t.start || '').slice(0, 10), due: (r.t.due || '').slice(0, 10) })" :title="$store.tasks.fmtSpan(r.t)"></span>
                                                                         <span x-show="!value" class="inline-grid size-5 place-items-center rounded-full border border-dashed border-line-strong text-fg-3 opacity-0 group-hover/tlrow:opacity-100" title="Add due date"><x-icon name="calendar-plus" :size="11" /></span>
                                                                     </button>
                                                                 </x-slot:trigger>
                                                             </x-date-picker>
                                                         </template>
                                                         <button type="button" x-show="canOrder && r.t.due" class="absolute top-1/2 right-1 grid size-5 -translate-y-1/2 place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/dates:opacity-100" @click="tlClear(r.t)" :aria-label="'Clear the dates of ' + r.t.title" title="Clear dates"><x-icon name="x" :size="12" /></button>
-                                                        <span x-show="!canOrder" class="flex h-full items-center truncate px-2 text-[12px] num" :class="$store.tasks.dueTone(r.t)" x-text="$store.tasks.fmtSpan(r.t)"></span>
+                                                        <span x-show="!canOrder" class="flex h-full items-center truncate px-2 text-[12px] num" :class="$store.tasks.dueTone(r.t)" x-text="$store.tasks.fmtSpan({ start: (r.t.start || '').slice(0, 10), due: (r.t.due || '').slice(0, 10) })" :title="$store.tasks.fmtSpan(r.t)"></span>
                                                     </div>
                                                 </template>
                                                 <template x-if="c.key === 'duration'"><span class="truncate px-2 text-[12px] text-fg-2 num" x-text="duration(r.t)"></span></template>
@@ -201,9 +199,9 @@
                         </template>
                     </div>
 
-                    <div class="pointer-events-none relative shrink-0" :class="r.kind !== 'group' && 'border-b border-line'" :style="'width:' + tlWidth + 'px'">
-                        <div x-show="r.t && (panel === r.t.id || sel.includes(r.t.id))" class="absolute inset-0 bg-accent-soft/50"></div>
-                        <div x-show="r.kind === 'task' && tlHot === r.t.id && panel !== r.t.id && !sel.includes(r.t.id)" class="absolute inset-0 bg-panel/60"></div>
+                    <div class="pointer-events-none relative shrink-0" :class="r.kind !== 'add' && 'border-b border-line'" :style="'width:' + tlWidth + 'px'">
+                        <div x-show="r.t && (panel === r.t.id || pick === r.t.id || sel.includes(r.t.id))" class="absolute inset-0 bg-accent-soft/50"></div>
+                        <div x-show="r.kind === 'task' && tlHot === r.t.id && panel !== r.t.id && pick !== r.t.id && !sel.includes(r.t.id)" class="absolute inset-0 bg-panel/60"></div>
                         {{-- A task with no date (Đợt 3, like Asana's Gantt): an outlined bar with a + follows the pointer along
                              the row; a click gives the task those days. Not for Viewers. --}}
                         <template x-if="r.kind === 'task' && canOrder && !r.t.due">
@@ -219,9 +217,9 @@
                              Its color: Options > Layout options > Color tasks by (the option's color), else the project's --}}
                         <template x-if="r.kind === 'task' && !r.t.milestone && tlBar(r.t)">
                             <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-bar group/bar pointer-events-auto absolute top-1.5 flex h-6 items-center rounded-md"
-                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', r.t.pending && 'is-pending', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', sel.includes(r.t.id) && 'is-selected']"
+                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', r.t.pending && 'is-pending', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', (sel.includes(r.t.id) || pick === r.t.id || panel === r.t.id) && 'is-selected']"
                                     :style="'left:' + tlBar(r.t).x + 'px; width:' + tlBar(r.t).w + 'px'"
-                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + (r.t.pending ? ', pending' : '') + '. Open details'" :title="r.t.title + (r.t.pending ? '. ' + $store.tasks.pendingNote(r.t) : '')">
+                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" @contextmenu.prevent="tlMenuAt($event, r.t)" @pointerenter="tlBarHot = r.t.id" @pointerleave="tlBarHot === r.t.id && (tlBarHot = null)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + (r.t.pending ? ', pending' : '') + '. Open details'" :title="r.t.title + (r.t.pending ? '. ' + $store.tasks.pendingNote(r.t) : '')">
                                 {{-- Hovered (Asana's Gantt): a grip inside each end, a dot on each side; the one before links a task this
                                      one waits for, the one after a task that waits for this one --}}
                                 <span x-show="canOrder" class="tl-edge left-0" @pointerdown.stop="tlDown($event, r.t, 'start')" title="Drag to change the start date"></span>
@@ -230,14 +228,26 @@
                                 <span x-show="canOrder" class="tl-dot is-after -right-4" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this one"></span>
                             </button>
                         </template>
+                        {{-- A group's span (Asana's Gantt): a grey bracket from the first to the last day of its tasks --}}
+                        <template x-if="(r.kind === 'group' || r.kind === 'subgroup') && tlSpanBar(r.sg ? r.sg.tasks : r.g.tasks)">
+                            <span class="tl-span pointer-events-auto absolute" :class="r.kind === 'group' ? 'top-4' : 'top-3'" x-data="{ get b() { return tlSpanBar(r.sg ? r.sg.tasks : r.g.tasks) } }" :style="'left:' + b.x + 'px; width:' + b.w + 'px'" :title="(r.sg || r.g).label + ': ' + b.label"></span>
+                        </template>
+                        {{-- The bar is out of view (Asana's Gantt): a round < or > at that edge scrolls to it --}}
+                        <template x-if="r.kind === 'task' && tlOff(r.t)">
+                            <button type="button" class="pointer-events-auto absolute top-1.5 z-10 grid size-6 place-items-center rounded-full border border-line bg-raised text-fg-3 shadow-sm hover:bg-hover hover:text-fg"
+                                    :style="'left:' + (tlOff(r.t) < 0 ? tlVx + 8 : tlVx + tlVw - tlLeft - 32) + 'px'" @click="tlJump(r.t)"
+                                    :aria-label="'Scroll to ' + r.t.title" :title="'Scroll to ' + r.t.title + ' (' + $store.tasks.fmtSpan(r.t) + ')'">
+                                <span x-show="tlOff(r.t) < 0"><x-icon name="chevron-left" :size="14" /></span><span x-show="tlOff(r.t) > 0"><x-icon name="chevron-right" :size="14" /></span>
+                            </button>
+                        </template>
                         {{-- A milestone: a diamond on its due day; it only moves (no dots, no grips: drag the whole diamond) --}}
                         <template x-if="r.kind === 'task' && r.t.milestone && tlBar(r.t)">
                             <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-ms group/bar pointer-events-auto absolute top-[9px] size-[18px]"
-                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', sel.includes(r.t.id) && 'is-selected']"
+                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', (sel.includes(r.t.id) || pick === r.t.id || panel === r.t.id) && 'is-selected']"
                                     :style="'left:' + (tlBar(r.t).x - 9) + 'px'"
-                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" :aria-label="'Milestone ' + r.t.title + ', ' + $store.tasks.fmtDue(r.t.due) + '. Open details'">
+                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" @contextmenu.prevent="tlMenuAt($event, r.t)" @pointerenter="tlBarHot = r.t.id" @pointerleave="tlBarHot === r.t.id && (tlBarHot = null)" :aria-label="'Milestone ' + r.t.title + ', ' + $store.tasks.fmtDue(r.t.due) + '. Open details'">
                                 <span class="tl-ms-shape"></span>
-                                <span class="pointer-events-none absolute top-1/2 left-9 -translate-y-1/2 whitespace-nowrap text-[12px] font-medium" :class="r.t.status === 'done' && 'text-fg-3 line-through'" x-text="r.t.title"></span>
+                                <span class="tl-ms-name pointer-events-none absolute top-1/2 left-9 -translate-y-1/2 whitespace-nowrap text-[12px] font-medium" :class="r.t.status === 'done' && 'text-fg-3 line-through'" x-text="r.t.title"></span>
                             </button>
                         </template>
                     </div>
@@ -251,6 +261,28 @@
                     <input x-show="newSection" x-cloak data-section-input x-model="draft" @keydown.enter.prevent="addSection()" @keydown.escape.stop="newSection = null; draft = ''" @blur="addSection()" placeholder="Section name, press Enter" aria-label="New section name" class="input mr-3">
                 </div>
             </div>
+
+            {{-- The rest of the height, below the last row: the chart's row lines go on to the bottom (Asana) --}}
+            <div class="flex min-h-0 flex-1" aria-hidden="true">
+                <div data-tl-left class="sticky left-0 z-20 shrink-0 border-r border-line bg-bg" :style="'width:' + tlLeft + 'px'"></div>
+                <div class="shrink-0 bg-[repeating-linear-gradient(to_bottom,transparent_0_35px,var(--line)_35px_36px)]" :style="'width:' + tlWidth + 'px'"></div>
+            </div>
+
+            {{-- Right-click menu of a bar or a task's row (Asana): at the pointer; Esc, scrolling or a click elsewhere closes it --}}
+            <template x-if="tlMenu">
+                <ul role="menu" :aria-label="'Actions for ' + tlMenu.t.title" class="fixed z-50 w-56 rounded-lg border border-line bg-panel p-1 text-[13px] shadow-lg" :style="'left:' + tlMenu.x + 'px; top:' + tlMenu.y + 'px'"
+                    x-init="$nextTick(() => $el.querySelector('button').focus())" @click.outside="tlMenu = null" @keydown.escape.window="tlMenu = null" @scroll.window.capture="tlMenu = null" @click="$event.target.closest('button') && (tlMenu = null)">
+                    <li><button type="button" role="menuitem" class="tl-menu-item" @click="panel = tlMenu.t.id"><x-icon name="panel-right" :size="15" class="text-fg-3" />Open task details</button></li>
+                    <li x-show="canOrder"><button type="button" role="menuitem" class="tl-menu-item" @click="$store.tasks.toggleDone(tlMenu.t)"><x-icon name="circle-check" :size="15" class="text-fg-3" /><span x-text="tlMenu.t.status === 'done' ? 'Mark incomplete' : 'Mark complete'"></span></button></li>
+                    <li x-show="canOrder && !tlMenu.t.inbox && !tlMenu.t.pending && !tlMenu.t.parent"><button type="button" role="menuitem" class="tl-menu-item" @click="(t => Promise.resolve($store.tasks.duplicate(t)).then((c) => c && (panel = c.id)))(tlMenu.t)"><x-icon name="copy" :size="15" class="text-fg-3" />Duplicate task</button></li>
+                    <li x-show="canOrder"><button type="button" role="menuitem" class="tl-menu-item" @click="(t => ($store.tasks.setMilestone(t, !t.milestone), $dispatch('app-toast', t.milestone ? '“' + t.title + '” is now a milestone' : '“' + t.title + '” is a task again')))(tlMenu.t)"><x-icon name="diamond" :size="15" class="text-fg-3" /><span x-text="tlMenu.t.milestone ? 'Convert to task' : 'Convert to milestone'"></span></button></li>
+                    <li x-show="canOrder && tlMenu.t.due"><button type="button" role="menuitem" class="tl-menu-item" @click="tlClear(tlMenu.t)"><x-icon name="calendar-x" :size="15" class="text-fg-3" />Clear dates</button></li>
+                    <li><button type="button" role="menuitem" class="tl-menu-item" @click="tlCopyLink(tlMenu.t)"><x-icon name="link" :size="15" class="text-fg-3" />Copy task link</button></li>
+                    {{-- Goes to Trash with Undo in the toast (UC37), like the details panel --}}
+                    <li x-show="canOrder" class="my-1 border-t border-line"></li>
+                    <li x-show="canOrder"><button type="button" role="menuitem" class="tl-menu-item text-danger" @click="(t => ($dispatch('app-toast', { text: '“' + t.title + '” deleted', undo: $store.tasks.remove(t), done: '“' + t.title + '” restored' }), panel === t.id && (panel = null)))(tlMenu.t)"><x-icon name="trash-2" :size="15" />Delete task</button></li>
+                </ul>
+            </template>
 
             {{-- The link being drawn, over the bars --}}
             <svg x-show="tlLink" class="pointer-events-none absolute inset-y-0 z-10 h-full overflow-visible" :style="'left:' + tlLeft + 'px; width:' + tlWidth + 'px'" aria-hidden="true">

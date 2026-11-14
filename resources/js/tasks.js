@@ -700,7 +700,7 @@ export default function register(Alpine) {
             return t.status !== 'done' && this.waitingFor(t).length > 0;
         },
         // t waits for b but starts on or before the day b is due (and b is still open): the Timeline arrow turns red.
-        // Nothing moves by itself.
+        // Đợt 16: the server may move t along (project's dependency date shifting); this only draws the warning.
         conflict(t, b) {
             const [s, e] = [this.span(t), this.span(b)];
             return !!(s && e && b.status !== 'done' && s.from <= e.to);
@@ -1627,6 +1627,11 @@ export default function register(Alpine) {
             tlNarrow: false, // the Timeline table shows only the names
             rowOver: null, // { id, after }: the row or card a dragged task would be dropped above or below (BR22)
             tlDrag: null, // id of the task whose bar is being dragged
+            tlVx: 0, // Timeline: scrollLeft and clientWidth of the scroll box (bars out of view get a < or > button)
+            tlVw: 0,
+            tlMenu: null, // { t, x, y }: the right-click menu of a bar or a task's row
+            tlBarHot: null, // id of the bar under the pointer: its dates show on the axis (Asana)
+            pick: null, // the task last clicked: stays lit (and its dates on the Timeline axis) after its panel closes, like Asana
             tlLink: null, // { x1, y1, x2, y2 } while a link is drawn from a bar
             tlSkip: false, // a bar was just dragged: the click that ends the drag does not open it
             tlGhost: null, // { id, from, to, span } the outlined bar under the pointer on the row of a task with no date
@@ -1685,6 +1690,7 @@ export default function register(Alpine) {
                 this.tabMenu = this.menu = this.pageId = this.drill = null;
                 this.subFlip = [];
                 this.sel = [];
+                this.pick = null;
                 if (!this.tooled) this.opts = null;
                 if (v.type === 'timeline') this.$nextTick(() => this.navToday(false));
                 history.replaceState(null, '', v.id === this.def ? location.pathname : '?view=' + v.id);
@@ -2374,6 +2380,12 @@ export default function register(Alpine) {
             get tlOpts() {
                 return { ...this.cfg.timeline, colorBy: (this.cfg.timeline || {}).colorBy || '' }; // the server saves '' as null
             },
+            // Đợt 16: chế độ dời theo phụ thuộc của dự án (lưu ở máy chủ, không theo view)
+            async setShift(v) {
+                const before = this.project.shift || 'none';
+                this.project.shift = v;
+                if (window.taskSync && !(await window.taskSync.setShift(this.code, v))) this.project.shift = before;
+            },
             setTl(patch) {
                 this.cfg.timeline = { ...this.cfg.timeline, ...patch };
             },
@@ -2696,6 +2708,47 @@ export default function register(Alpine) {
                 if (this.type !== 'timeline') return (this.calAt = iso(this.st.now));
                 const el = this.$refs.tl;
                 el.scrollTo({ left: this.tlNowX - (el.clientWidth - this.tlLeft) / 4, behavior: smooth && !reduceMotion() ? 'smooth' : 'auto' });
+                this.tlSeen();
+            },
+            tlSeen() {
+                const el = this.$refs.tl;
+                if (el) [this.tlVx, this.tlVw] = [el.scrollLeft, el.clientWidth];
+            },
+            // A bar wholly out of view: -1 left of it, 1 right of it, 0 in view (or no bar)
+            tlOff(t) {
+                const b = this.tlBar(t);
+                if (!b || !this.tlVw) return 0;
+                // A milestone counts its name after the diamond (about 7px a letter), so the button never covers it
+                const [x, w] = b.ms ? [b.x - 9, 36 + t.title.length * 7] : [b.x, b.w];
+                return x + w < this.tlVx ? -1 : x > this.tlVx + this.tlVw - this.tlLeft ? 1 : 0;
+            },
+            // The grey bracket on a group's row (Asana's Gantt): from the first to the last day of its tasks with dates
+            tlSpanBar(list) {
+                const spans = list.map((x) => this.st.span(x)).filter(Boolean);
+                if (!spans.length) return null;
+                const from = spans.map((x) => x.from).sort()[0];
+                const to = spans.map((x) => x.to).sort().pop();
+                const fmt = (d) => this.st.fmtDue(d);
+                return { x: this.tlX(from), w: this.tlX(to) - this.tlX(from) + this.dayW, label: from === to ? fmt(to) : fmt(from) + ' – ' + fmt(to) };
+            },
+            // Right click on a bar or a task's row: its menu at the pointer (Asana)
+            tlMenuAt(e, t) {
+                this.tlMenu = { t, x: Math.min(e.clientX, innerWidth - 232), y: Math.min(e.clientY, innerHeight - 300) };
+            },
+            async tlCopyLink(t) {
+                try {
+                    await navigator.clipboard.writeText(`${location.origin}${location.pathname}?task=${t.id}`);
+                    this.$dispatch('app-toast', 'Task link copied');
+                } catch {
+                    this.$dispatch('app-toast', { kind: 'error', text: 'Could not copy to the clipboard' });
+                }
+            },
+            // The < or > button (Asana's Gantt): scroll the bar into the middle, or its start near the left when it is too long
+            tlJump(t) {
+                const b = this.tlBar(t);
+                const vw = this.tlVw - this.tlLeft;
+                const [x, w] = b.ms ? [b.x - 9, 18] : [b.x, b.w];
+                this.$refs.tl.scrollTo({ left: x - Math.max(48, (vw - w) / 2), behavior: reduceMotion() ? 'auto' : 'smooth' });
             },
             // The weeks shown, each with its tasks placed in lanes: a task covers the columns from its start date (or its due
             // date) to its due date, cut at the week's edges, and takes the first lane free on all of them. Earlier and longer
@@ -2921,10 +2974,12 @@ export default function register(Alpine) {
                         if (k) this.st.shiftDates(c, k);
                         set(o.x, c.start, c.due);
                     });
+                let moved = []; // Đợt 16: việc chờ ngoài nhóm bị dời theo
                 const save = async (k) => {
                     put(k);
                     if (!sync) return list.forEach((x) => this.st.touch(x)), true;
-                    if (await sync.saveDates(list)) return true;
+                    const res = await sync.saveDates(list, k !== 0);
+                    if (res) return k ? (moved = res) : await sync.restoreShifted(moved), true;
                     put(k ? 0 : n); // máy chủ từ chối: về như trước lần lưu này
                     return false;
                 };
@@ -2948,7 +3003,7 @@ export default function register(Alpine) {
                         return this.$dispatch('app-toast', { kind: 'error', text: why + ' No task was moved.' });
                     }
                     save(n).then((ok) => ok && this.$dispatch('app-toast', {
-                        text: `${list.length} tasks rescheduled`,
+                        text: `${list.length} tasks rescheduled` + (moved.length ? `, ${moved.length} waiting ${moved.length === 1 ? 'task' : 'tasks'} moved with them` : ''),
                         undo: async () => {
                             if (!(await save(0))) throw new Error('Could not move the tasks back');
                         },
@@ -2969,7 +3024,9 @@ export default function register(Alpine) {
                 return out;
             },
             groupProblem(list, before) {
-                const clash = [...this.depClashes(list)].find((k) => !before.has(k));
+                // Đợt 16: dự án bật dời theo thì máy chủ tự dời việc chờ, không chặn ở đây
+                const shifts = (this.st.project(list[0]?.project) || {}).shift;
+                const clash = shifts && shifts !== 'none' ? null : [...this.depClashes(list)].find((k) => !before.has(k));
                 if (clash) {
                     const [a, b] = clash.split('-').map((id) => this.st.get(+id));
                     return `“${a.title}” would start before “${b.title}” is due.`;
@@ -3003,9 +3060,11 @@ export default function register(Alpine) {
                 this.panel = null;
             },
             rowClick(e, t, range = true) {
+                this.pick = null;
                 if (e.ctrlKey || e.metaKey) return this.pickRow(t);
                 if (e.shiftKey && range) return this.pickRange(t);
                 this.sel = [];
+                this.pick = t.id;
                 this.selAt = t.id;
                 this.panel = t.id;
             },
@@ -3023,11 +3082,7 @@ export default function register(Alpine) {
             },
             // Dải xanh trên trục ngày: từ ngày đầu tới ngày cuối của các việc đang chọn
             get tlSelBand() {
-                const spans = this.selTasks.map((x) => this.st.span(x)).filter(Boolean);
-                if (!spans.length) return null;
-                const from = spans.map((x) => x.from).sort()[0];
-                const to = spans.map((x) => x.to).sort().pop();
-                return { x: this.tlX(from), w: this.tlX(to) - this.tlX(from) + this.dayW };
+                return this.tlSpanBar(this.selTasks);
             },
             // Thanh chọn nhiều: chuyển section (của nơi đang xem) hoặc dự án, giao người, đặt hạn, xóa, hoàn thành, sao chép link
             bulkSection(key, label) {
@@ -3089,13 +3144,14 @@ export default function register(Alpine) {
                 const made = list.length - 1 - errs.length;
                 this.$dispatch('app-toast', errs.length && !made ? { kind: 'error', text: errs[0] } : `${made} dependencies created${errs.length ? `, ${errs.length} skipped: ${errs[0]}` : ''}`);
             },
-            // The dates of the bar under the pointer (or being dragged), like Asana's Gantt (Đợt 10): blue badges on the date
-            // axis over a grey bracket as wide as the bar, a thin line down to the bar. A long bar puts its start date at the
-            // left and its due date at the right; a short one gets "Today – 16 Nov" at its left, cut if it does not fit.
+            // The dates of the bar being dragged, else of the selected task (its details open, or the only one picked), like
+            // Asana's Gantt: blue badges on the date axis over a grey bracket as wide as the bar, a thin line down to the bar.
+            // Hovering only lights the row. Nothing while the bar is out of view. A long bar puts its start date at the left
+            // and its due date at the right; a short one gets "Today – 16 Nov" at its left, cut if it does not fit.
             get tlHotBar() {
-                const t = this.st.get(this.tlDrag || this.tlHot);
+                const t = this.st.get(this.tlDrag || this.tlBarHot || this.panel || this.pick || (this.sel.length === 1 && this.sel[0]));
                 const b = t && this.tlBar(t);
-                if (!b) return null;
+                if (!b || (!this.tlDrag && this.tlOff(t))) return null;
                 const s = this.st.span(t);
                 const today = iso(this.st.now);
                 const day = (d) => (d === today ? 'Today' : +d.slice(8, 10) + ' ' + MONTHS[+d.slice(5, 7) - 1].slice(0, 3));

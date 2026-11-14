@@ -66,6 +66,7 @@ class MyTasksService
                 'name' => $p->name,
                 'route' => (int) ($p->color ?: $p->id % 6 + 1), // bảng màu 1–6 của giao diện
                 'role' => $p->pivot->role,
+                'shift' => $p->dependency_shift ?? 'none', // Đợt 16: dời theo phụ thuộc
                 'archived' => (bool) $p->archived_at,
                 'members' => $p->users->map(fn ($u) => $people[$u->id])->values(),
                 'viewers' => $p->users->where('pivot.role', ProjectMember::VIEWER)->map(fn ($u) => $people[$u->id])->values(), // không giao việc được

@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 /** Module Thông báo (UC34). Settings → Notifications: công tắc lưu ngay (BR36, BR37) và gửi email thử. */
 class NotificationController extends Controller
 {
-    const SWITCHES = ['remind_day_before', 'remind_hour_before', 'remind_at_due', 'remind_overdue', 'daily_digest', 'mention_digest'];
+    const SWITCHES = ['remind_day_before', 'remind_hour_before', 'remind_at_due', 'remind_overdue', 'daily_digest', 'mention_digest', 'notify_unblocked'];
 
     public function show(Request $request, ReminderService $reminders)
     {
@@ -23,6 +23,7 @@ class NotificationController extends Controller
                 'due' => ['day' => $user->remind_day_before, 'hour' => $user->remind_hour_before, 'at' => $user->remind_at_due, 'overdue' => $user->remind_overdue],
                 'daily' => $user->daily_digest,
                 'mentions' => $user->mention_digest,
+                'unblocked' => $user->notify_unblocked, // Đợt 16
             ],
             'example' => $reminders->example($user),
         ]);

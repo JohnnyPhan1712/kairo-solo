@@ -35,7 +35,8 @@ Cập nhật lần cuối: 2026-11-09 (**GIAI ĐOẠN 5 TRIỂN KHAI ONLINE THÀ
 - Phạm vi đã code: tài khoản, Inbox, My tasks, dự án (List/Board/Timeline/Calendar), section/field, thành viên + lời mời, bình luận, Messages, Activity, Trash, nguồn lịch `.ics`, Planner (`/planner`) & Schedule (`/schedule` — Day/Week/Month), xuất lịch, Tài liệu/Page, Dashboard + Đóng góp, Quản trị, Email-to-Task (My tasks + địa chỉ dự án), Thông báo, Import/Export CSV + Undo import, mẫu dự án/thuộc tính tự lưu, nhân bản việc (`POST /tasks/{task}/duplicate`). Hướng dẫn lần đầu đã bỏ (quyết định 2026-10-29). Chi tiết từng bước: bản lưu trữ và `decision.md`.
 
 ## Việc tiếp theo
-- **2026-11-13:** Đợt 15 xong trên working tree, chưa commit (310 test đạt; migration mới `2026_11_13_000000_add_skip_words_to_calendar_sources`). Tiếp theo: Đợt 16 Dependency (khảo sát Gantt Asana bằng Playwright trước), xem `notes/yeu-cau-cai-tien.md`. Chạy local muốn lịch tự đồng bộ 15 phút thì cần `php artisan schedule:work`.
+- **2026-11-14 (chiều):** Sửa Timeline theo Gantt Asana (badge ngày, nút `<` `>`, thanh tóm tắt section, menu chuột phải, đường phụ thuộc xanh khi lia, nhãn tháng, cột Dates), chưa commit, chờ người dùng duyệt. Zoom 6 mức và nhãn W46/quý để ở "Mới gom" của `notes/yeu-cau-cai-tien.md`, chờ người dùng báo.
+- **2026-11-14:** Đợt 16 (dời theo phụ thuộc, email khi hết bị chặn) xong trên working tree, chưa commit (316 test đạt; migration `2026_11_14_000000_add_dependency_shift`). Đợt 15 đã commit (`a3376c9`). Tiếp theo: Đợt 17 Time spent, xem `notes/yeu-cau-cai-tien.md`. Chạy local muốn lịch tự đồng bộ 15 phút thì cần `php artisan schedule:work`.
 **Bàn giao working tree cho người dùng tự kiểm tra và nghiệm thu trước khi tạo commit mới:**
 - Người dùng mở trình duyệt kiểm tra thực tế 8 mục cải tiến giao diện vừa hoàn thiện trên working tree:
   1. **Panel Lịch (Calendars Drawer):** Tiêu đề ngày căn giữa `D/M/YY`, vạch phân cách ngày, dòng sự kiện `[HH:mm] – [Tên sự kiện]` 24h.

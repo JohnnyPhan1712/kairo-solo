@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Services\CsvService;
 use App\Services\MyTasksService;
 use App\Services\ProjectService;
+use App\Services\TaskService;
 use Illuminate\Http\Request;
 
 /**
@@ -58,9 +59,10 @@ class ProjectController extends Controller
         $this->projects->update($project, $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:100'],
             'archived' => ['sometimes', 'boolean'],
+            'dependency_shift' => ['sometimes', 'in:'.implode(',', TaskService::SHIFTS)],
         ], ['name.max' => 'Keep the name under 100 characters.']));
 
-        return response()->json(['name' => $project->name, 'archived' => (bool) $project->archived_at]);
+        return response()->json(['name' => $project->name, 'archived' => (bool) $project->archived_at, 'dependency_shift' => $project->dependency_shift]);
     }
 
     /** UC16 1c: trả batch_id cho Undo. */

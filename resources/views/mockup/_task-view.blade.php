@@ -188,7 +188,7 @@
 
         <template x-for="g in groups" :key="g.key">
             <section @dragover.prevent="groupField && (over = g.key)" @dragleave.self="over = null" @drop.prevent="move(g.key)" :class="over === g.key && drag ? 'bg-accent-soft/30' : ''" :aria-label="g.label">
-                <div x-show="groupKey !== 'none'" class="group relative flex h-12 items-center pt-1" @click.outside="menu === 'sec:' + g.key && (menu = null)">
+                <div x-show="groupKey !== 'none'" class="group relative flex h-12 items-center border-b border-line pt-1" @click.outside="menu === 'sec:' + g.key && (menu = null)">
                     <x-icon name="grip-vertical" :size="14" class="absolute -left-5 text-fg-3 opacity-0 group-hover:opacity-100" x-show="bySection" />
                     {{-- The arrow folds the group; a section's name is renamed in place by clicking it, like Asana --}}
                     <button type="button" class="grid size-6 place-items-center rounded hover:bg-hover" @click="toggle('collapsed', g.key)" :aria-expanded="!collapsed.includes(g.key)" :aria-label="'Toggle ' + g.label">
@@ -411,8 +411,8 @@
                     </template>
 
                     <div>
-                            <button type="button" x-show="adding !== g.key" class="flex h-9 w-full items-center border-b border-line pl-14 text-left text-fg-3 hover:text-fg-2" @click="startAdd(g.key)">Add task</button>
-                            <div x-show="adding === g.key" x-cloak class="flex h-9 items-center border-b border-line pl-14">
+                            <button type="button" x-show="adding !== g.key" class="flex h-9 w-full items-center pl-14 text-left text-fg-3 hover:text-fg-2" @click="startAdd(g.key)">Add task</button>
+                            <div x-show="adding === g.key" x-cloak class="flex h-9 items-center pl-14">
                                 <input data-add-input x-model="draft" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
                             </div>
                             <div x-show="bySection && newSection && newSection.after === g.key" x-cloak class="pt-3">
@@ -905,6 +905,19 @@
                         </template>
                     </ul>
                 </div>
+            </template>
+            {{-- Đợt 16, như "Dependency date shifting" của Asana (Project settings): cài cho cả dự án, chỉ Chủ dự án đổi --}}
+            <template x-if="type === 'timeline' && mode !== 'my'">
+                <fieldset class="mt-5" :disabled="project.role !== 'owner'">
+                    <legend class="mb-1.5 block text-[12px] font-semibold text-fg-3">When a task's dates change, the tasks waiting on it</legend>
+                    <template x-for="[k, label, hint] in [['maintain', 'Move with it', 'Keep the same gap: they move by the same number of days, earlier or later.'], ['consume', 'Move only on a clash', 'Use up the gap first; when a task would start before the one it waits on is due, it moves to the next day.'], ['none', 'Stay put', 'Nothing moves; clashing dates turn red.']]" :key="k">
+                        <label class="flex cursor-pointer items-start gap-2.5 rounded-md px-1 py-1.5 hover:bg-hover">
+                            <input type="radio" name="dep-shift" class="mt-1 accent-[var(--accent)]" :value="k" :checked="(project.shift || 'none') === k" @change="setShift(k)">
+                            <span class="min-w-0"><span class="block text-[14px]" x-text="label"></span><span class="block text-[12px] text-fg-3" x-text="hint"></span></span>
+                        </label>
+                    </template>
+                    <p x-show="project.role !== 'owner'" class="mt-1 text-[12px] text-fg-3">Only the project owner can change this. It applies to everyone in the project.</p>
+                </fieldset>
             </template>
         </div>
 

@@ -106,6 +106,17 @@ export default function register(Alpine) {
         synced.set(t.id, JSON.stringify(shape(fresh)));
     };
 
+    // Đợt 16: việc chờ máy chủ vừa dời theo (Maintain/Consume buffer của dự án): cập nhật store, toast kèm Undo đặt lại ngày cũ
+    function shifted(list) {
+        if (!list?.length) return;
+        list.forEach((s) => window.taskSync.adopt(s.task));
+        toast({
+            text: list.length === 1 ? `“${list[0].task.title}” moved with the task it waits on` : `${list.length} waiting tasks moved with it`,
+            undo: () => window.taskSync.restoreShifted(list),
+            done: 'Dates restored',
+        });
+    }
+
     // Các route của việc theo phần đã đổi (TaskService giữ BR03, BR05, BR06, BR08...)
     async function push(t) {
         const sent = JSON.stringify(shape(t));
@@ -146,7 +157,7 @@ export default function register(Alpine) {
 
         const url = `/tasks/${t.id}`;
         if (responded) await api('PATCH', url + '/status', { action: now.assignee ? 'accept' : 'decline' });
-        if (Object.keys(patch).length) await api('PATCH', url, patch);
+        if (Object.keys(patch).length) shifted((await api('PATCH', url, patch)).shifted);
         if (now.status !== before.status) {
             const r = await api('PATCH', url + '/status', { action: now.status === 'done' ? 'complete' : 'reopen' });
             if (r.next) window.taskSync.adopt(r.next); // việc lặp: lần kế tiếp (Đợt 9)
@@ -530,15 +541,31 @@ export default function register(Alpine) {
         // Máy chủ đã tự đổi một trường (tạo khối giờ thì bỏ planned): đổi cả bản đã lưu lẫn store nên không sinh PATCH,
         // các sửa khác đang chờ gửi vẫn giữ
         // Đợt 12: lưu ngày của cả nhóm (đã đổi trong store bằng mirror) một lần; máy chủ từ chối thì không việc nào dời
-        async saveDates(list) {
+        // Trả danh sách việc chờ bị dời theo (Đợt 16, có thể rỗng) hoặc false khi máy chủ từ chối. shift=false: Undo
+        async saveDates(list, shift = true) {
             try {
-                const res = await api('PATCH', '/tasks/dates', { tasks: list.map((t) => ({ id: t.id, start_date: t.start || null, due: t.due || null })) });
-                res.forEach((j) => this.adopt(j));
+                const res = await api('PATCH', '/tasks/dates', { shift, tasks: list.map((t) => ({ id: t.id, start_date: t.start || null, due: t.due || null })) });
+                [...res.tasks, ...res.shifted.map((s) => s.task)].forEach((j) => this.adopt(j));
+                return res.shifted;
+            } catch (e) {
+                fail(e);
+                return false;
+            }
+        },
+        async setShift(code, v) {
+            try {
+                await api('PATCH', `/projects/${code}`, { dependency_shift: v });
                 return true;
             } catch (e) {
                 fail(e);
                 return false;
             }
+        },
+        // Đợt 16: đặt lại ngày cũ của các việc đã bị dời theo, không dời theo lần nữa
+        async restoreShifted(list) {
+            if (!list?.length) return;
+            const res = await api('PATCH', '/tasks/dates', { shift: false, tasks: list.map((s) => ({ id: s.task.id, ...s.before })) });
+            res.tasks.forEach((j) => this.adopt(j));
         },
         mirror(t, key, value) {
             if (synced.has(t.id)) synced.set(t.id, JSON.stringify({ ...JSON.parse(synced.get(t.id)), [key]: value }));

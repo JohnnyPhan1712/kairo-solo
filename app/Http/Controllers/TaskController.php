@@ -40,9 +40,10 @@ class TaskController extends Controller
     public function update(TaskRequest $request, Task $task)
     {
         $this->authorize('update', $task);
+        $this->tasks->shifted = [];
         $this->tasks->update($task, $request->user(), $request->validated());
 
-        return response()->json($this->tasks->present($task->fresh(), $request->user()));
+        return response()->json($this->tasks->present($task->fresh(), $request->user()) + ['shifted' => $this->shifted($request->user())]);
     }
 
     /** Đợt 12: kéo nhóm việc đã chọn trên Timeline; một việc không hợp lệ thì không việc nào dời (TaskService::moveDates). */
@@ -53,12 +54,22 @@ class TaskController extends Controller
             'tasks.*.id' => ['required', 'integer', 'distinct'],
             'tasks.*.start_date' => ['nullable', 'string', 'max:16'],
             'tasks.*.due' => ['nullable', 'string', 'max:16'],
+            'shift' => ['sometimes', 'boolean'], // false: Undo đặt lại ngày cũ, không dời theo lần nữa
         ]);
         $user = $request->user();
         $rows = collect($data['tasks'])->map(fn ($row) => [Task::findOrFail($row['id']), $row]);
         $rows->each(fn ($r) => $this->authorize('update', $r[0]));
 
-        return response()->json($this->tasks->moveDates($user, $rows->all())->map(fn ($t) => $this->tasks->present($t, $user))->values());
+        $this->tasks->shifted = [];
+        $tasks = $this->tasks->moveDates($user, $rows->all(), $data['shift'] ?? true)->map(fn ($t) => $this->tasks->present($t, $user))->values();
+
+        return response()->json(['tasks' => $tasks, 'shifted' => $this->shifted($user)]);
+    }
+
+    /** Đợt 16: việc chờ bị dời theo (kèm ngày cũ cho Undo). */
+    private function shifted($user): array
+    {
+        return collect($this->tasks->shifted)->map(fn ($s) => ['task' => $this->tasks->present($s['task']->fresh(), $user), 'before' => $s['before']])->values()->all();
     }
 
     /** UC09: trả batch_id cho thông báo Undo (UC37). */

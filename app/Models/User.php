@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notifiable;
 /** Tài khoản không bị xóa, chỉ bị khóa (BR43). role, is_locked, token chỉ gán tường minh. */
 #[Fillable([
     'name', 'email', 'password', 'timezone',
-    'remind_day_before', 'remind_hour_before', 'remind_at_due', 'remind_overdue', 'daily_digest', 'mention_digest',
+    'remind_day_before', 'remind_hour_before', 'remind_at_due', 'remind_overdue', 'daily_digest', 'mention_digest', 'notify_unblocked',
 ])]
 #[Hidden(['password', 'remember_token', 'inbox_token', 'calendar_token'])]
 class User extends Authenticatable
@@ -70,6 +70,7 @@ class User extends Authenticatable
             'remind_day_before' => 'boolean',
             'remind_hour_before' => 'boolean',
             'remind_at_due' => 'boolean',
+            'notify_unblocked' => 'boolean',
             'remind_overdue' => 'boolean',
             'daily_digest' => 'boolean',
             'mention_digest' => 'boolean',

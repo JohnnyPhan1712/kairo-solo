@@ -1,6 +1,6 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-13 (xong Đợt 1 đến 15; chốt Đợt 16, 17)
+Cập nhật: 2026-11-14 (xong Đợt 1 đến 16; chốt Đợt 17)
 
 ## Cách dùng
 - Chỉ duy trì 4 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, **Để sau**, và **Đã làm**.
@@ -16,21 +16,12 @@ Cập nhật: 2026-11-13 (xong Đợt 1 đến 15; chốt Đợt 16, 17)
 - (2026-11-13) **Embed như Asana** (học theo Asana, chốt phạm vi sau): nhúng nội dung ngoài (dán link web, Google Docs/Sheets, Figma, YouTube...) để xem ngay trong Kairo thay vì chỉ là link. Cần khảo sát Asana bằng Playwright xem embed nằm ở đâu (tab của dự án, trong Page, trong mô tả việc) và cách hiện; lưu ý bảo mật iframe (chỉ `https`, danh sách nguồn cho phép, `sandbox`).
 - (2026-11-13) **Documents có Table như Asana** (học theo Asana, chốt phạm vi sau; ảnh mẫu: "Untitled table" của Asana): ngoài Page, tệp, link, Documents tạo được một **table**: bảng dạng List gồm các **record** (cột Name, Created on, Created by, Last modified, thêm field tùy ý), có Filter, Sort, Group, Options, tìm kiếm, `+ Add`, dòng `Add record`, thêm tab view (`List` `+`). Bấm một record mở panel bên phải giống panel việc: tiêu đề "Write a record name", **Fields** (đếm, `+` thêm field), **Attachments**, Comments / All activity ("… created this record"), Share, link, toàn màn hình. Hiểu ban đầu: table là "danh sách dữ liệu" không phải việc (không hạn, không người phụ trách, không lên Planner); có thể dùng lại lưới List, field, panel, bình luận sẵn có. Cần khảo sát Asana bằng Playwright rồi chốt: table thuộc dự án hay cả My tasks, quyền theo vai trò dự án, record có liên kết tới việc không, CSDL (bảng mới hay dùng lại `tasks`).
 
-<!-- Các mục dưới đã chuyển thành Đợt 16–17 (2026-11-13); xóa khi làm xong -->
+<!-- Mục dưới đã chuyển thành Đợt 17 (2026-11-13); xóa khi làm xong -->
 - (2026-11-12) **Time spent** → Đợt 17.
-- (2026-11-13) **Dependency như Asana** → Đợt 16.
+- (2026-11-14) **Timeline: zoom 6 mức và nhãn trục như Asana** (khảo sát Gantt 2026-11-14; người dùng dặn chờ duyệt phần Timeline đã sửa rồi mới làm): Days, Weeks, Months, Quarters, Half-years, Years kèm nút − / +; Weeks có số tuần "W46" trước "9 – 15", Months có tầng quý "Q4 2026" ở trên.
 
 ## Đã chốt, chờ làm
-Chốt 2026-11-13 (người dùng nhờ agent đề xuất phần lịch và thứ tự các tính năng lớn). Thứ tự: 16 → 17 → các mục còn ở "Mới gom".
-
-**Đợt 16: Dependency như Asana** (Nhóm 1)
-- Khảo sát Gantt Asana bằng Playwright trước (người dùng đăng nhập Asana một lần): menu tùy chọn dời theo, cách báo khi việc chờ xong, cảnh báo ngày chồng.
-- Phạm vi đề xuất:
-  1. Dời việc bị chờ (kéo thanh, đổi hạn ở panel) thì việc chờ nó dời theo, tùy chọn ở Timeline Options: **Maintain buffer** (giữ khoảng cách), **Consume buffer** (chỉ dời khi chồng), **Off**. Lưu theo dự án. Dời ở máy chủ trong `TaskService::moveDates` (một giao dịch, kiểm BR25), toast `n tasks rescheduled` kèm Undo như Đợt 12.
-  2. Việc chờ xong thì báo người phụ trách các việc đang chờ nó (dùng thông báo sẵn có); nhãn "Waiting on" ở panel tự hết.
-  3. Ngày chồng (việc chờ bắt đầu trước khi việc bị chờ xong): đường nối và thanh tô đỏ, tooltip nói rõ.
-  4. Kiểm lại BR phụ thuộc (chỉ trong một dự án, không vòng) và chương 2.
-- Chốt chi tiết sau khảo sát, ghi `decision.md`.
+Chốt 2026-11-13 (người dùng nhờ agent đề xuất phần lịch và thứ tự các tính năng lớn). Thứ tự: 17 → các mục còn ở "Mới gom".
 
 **Đợt 17: Time spent + bấm giờ** (Nhóm 1)
 - Khảo sát SP (đọc mã) và Asana Time tracking bằng Playwright trước.
@@ -53,6 +44,8 @@ Chốt 2026-11-13 (người dùng nhờ agent đề xuất phần lịch và th�
 ## Đã làm (lưu trong vòng 1 tuần gần nhất)
 | Đợt / Mục | Nội dung | Commit | Ngày |
 |-----------|----------|--------|------|
+| Timeline theo Gantt Asana | Badge ngày trên trục chỉ hiện khi chọn hoặc kéo (lia chuột chỉ tô hàng), không hiện khi thanh khuất, không còn đè tiêu đề cột; nút `<` `>` ở mép khi thanh khuất, bấm cuộn tới; thanh xám tóm tắt từng section; menu chuột phải trên thanh và ô tên (Open, Mark complete, Duplicate, Convert, Clear dates, Copy link, Delete); đường phụ thuộc của việc đang lia chuyển xanh; nhãn tháng sắp khuất thì ẩn thay vì cắt chữ; tên milestone đọc rõ trên đường hôm nay; cột Dates chỉ ghi ngày (giờ trong tooltip) | chưa commit | 11-14 |
+| Đợt 16 | Dời theo phụ thuộc như "Dependency date shifting" của Asana (khảo sát Gantt 2026-11-14): Timeline Options → Layout options có **Move with it** (Maintain buffer) / **Move only on a clash** (Consume buffer) / **Stay put** (None, mặc định), cài cho cả dự án (`projects.dependency_shift`, chỉ Chủ dự án đổi), tính ngày lịch, dời tiếp theo chuỗi, toast kèm Undo; kéo nhóm không còn chặn khi dự án bật dời theo (việc trong nhóm giữ ngày được kéo); email **A task you wait on is done** khi việc chặn cuối cùng xong (`users.notify_unblocked`, công tắc ở Settings → Notifications); sửa BR08, FR07 chương 2 | chưa commit | 11-14 |
 | Đợt 15 | Planner: sự kiện đã vào Inbox chỉ hiện một dòng (dòng Inbox); nhãn nguồn chỉ còn My tasks / tên dự án / tên lịch / Inbox (mục Inbox từ lịch `UIT · Inbox`, việc đã Convert `UIT · My tasks`, sự kiện chưa vào Inbox hiện tên lịch đầy đủ); panel Calendars tên xuống dòng, bỏ huy hiệu Busy/Task, dòng `Auto-syncs every 15 min · Synced …`; link sự kiện = `URL` hoặc link http(s) đầu tiên trong mô tả (`CalendarEvent::link()`, dùng ở Inbox, Planner, Convert), Convert ghi dòng `Link:` thành `<a>` bấm được (mô tả có link chuyển sang HTML); **Skip events containing** ở form sửa lịch (`calendar_sources.skip_words`, mỗi dòng một cụm, không phân biệt hoa thường, lưu là đồng bộ lại, sự kiện khớp bị bỏ cùng mục Inbox) | chưa commit | 11-13 |
 | Sửa 11-13 (Planner, Estimate, Timeline) | Planner cột 300px (từ 260px); mọi dòng việc hiện ước lượng và sửa được (kể cả dòng Missed và dòng hạn), khối giờ hiện độ dài khối, chưa ước lượng thì "–"; bộ chọn Planned hiện sẵn ô giờ; **Estimate** thành hàng riêng trong panel (dưới Planned) với popover chọn nhanh 15m–4h và ô tự gõ, bỏ cột Estimate ở List và CSV (người dùng xem lại sau); Timeline như Gantt Asana: người phụ trách nằm trong cột Name và giao được, bỏ cột Assignee riêng; ô Blocked by, Blocking bấm để thêm, bỏ liên kết | chưa commit | 11-13 |
 | Sửa 11-12 (Inbox, Planner, Estimate) | Inbox chọn nhiều bằng Ctrl/Cmd+click, Shift+click (bỏ ô tick), thanh nổi đen như My tasks; Planner gọn kiểu SP: tiêu đề xuống dòng, nhãn chữ mờ có icon (chấm màu dự án, Calendar, Inbox, Missed, After due) thay huy hiệu màu, thời lượng căn phải, kẻ dòng mảnh, `Planned: … / Available: …`; **Estimate** là thuộc tính có sẵn (thiết kế lại 11-13); bỏ chữ Missed dư cạnh ô Planned; `/dashboard` mở bằng trình duyệt chuyển sang tab Dashboard | chưa commit | 11-12 |

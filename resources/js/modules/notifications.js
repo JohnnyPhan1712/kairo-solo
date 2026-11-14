@@ -2,7 +2,7 @@
 import { api } from '../common/utils.js';
 
 // khóa công tắc ở giao diện → cột của users
-const COLUMNS = { day: 'remind_day_before', hour: 'remind_hour_before', at: 'remind_at_due', overdue: 'remind_overdue', daily: 'daily_digest', mentions: 'mention_digest' };
+const COLUMNS = { day: 'remind_day_before', hour: 'remind_hour_before', at: 'remind_at_due', overdue: 'remind_overdue', daily: 'daily_digest', mentions: 'mention_digest', unblocked: 'notify_unblocked' };
 
 export default function register(Alpine) {
     Alpine.data('notificationSettings', (s, email) => ({

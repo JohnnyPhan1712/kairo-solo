@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\NotificationMail;
 use App\Models\AuditLog;
 use App\Models\CalendarEvent;
 use App\Models\Field;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Support\Html;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -29,6 +31,14 @@ class TaskService
 
     /** Lần kế tiếp vừa sinh khi hoàn thành việc lặp (TaskController::status trả kèm để giao diện hiện ngay). */
     public ?Task $repeated = null;
+
+    /** Đợt 16: việc chờ vừa bị dời theo trong lần sửa này (controller trả kèm để giao diện cập nhật và hiện Undo). */
+    public array $shifted = [];
+
+    /** Việc mà thao tác này tự đặt ngày (kéo nhóm, Undo): không dời theo, không tính là bị dời. */
+    private array $pinned = [];
+
+    const SHIFTS = ['none', 'maintain', 'consume'];
 
     public function __construct(private AuditService $audit) {}
 
@@ -219,6 +229,7 @@ class TaskService
                     $task->planned_on = null;
                 }
             }
+            $oldDue = $task->due_at?->copy();
             $this->setDates($task, $user, $data);
             $this->setPlanned($task, $user, $data);
             if (array_key_exists('field_values', $data)) {
@@ -228,9 +239,54 @@ class TaskService
                 $task->field_values = $values ?: null; // null hoặc [] là bỏ giá trị
             }
             $task->save();
+            if (($data['shift'] ?? true) && $oldDue && $task->due_at && ! $oldDue->eq($task->due_at)) {
+                $this->shiftDependents($task, $user, $oldDue);
+            }
 
             return $task;
         });
+    }
+
+    /**
+     * Đợt 16, như "Dependency date shifting" của Asana (khảo sát 2026-11-14), cài theo dự án, tính theo ngày lịch:
+     * maintain: việc chờ (chưa xong, có hạn) dời cùng số ngày hạn việc chặn vừa dời, giữ độ dài, cả hai chiều;
+     * consume: chỉ khi lần dời này làm việc chờ bắt đầu vào hoặc trước hạn mới (trước đó chưa chồng) thì việc chờ sang
+     * ngày ngay sau hạn mới. Dời qua update() nên chuỗi việc phía sau dời tiếp; mỗi việc dời một lần trong một thao tác.
+     */
+    private function shiftDependents(Task $task, User $user, Carbon $oldDue): void
+    {
+        $mode = $task->project?->dependency_shift ?? 'none';
+        if ($mode === 'none') {
+            return;
+        }
+        $tz = $user->timezone;
+        $day = fn ($at) => $at->copy()->tz($tz)->startOfDay();
+        [$was, $now] = [$day($oldDue), $day($task->due_at)];
+        foreach ($task->blocking()->where('status', '!=', Task::DONE)->whereNotNull('due_at')->get() as $dep) {
+            if (isset($this->shifted[$dep->id]) || isset($this->pinned[$dep->id])) {
+                continue;
+            }
+            $from = $dep->start_date ? Carbon::parse($dep->start_date->toDateString(), $tz) : $day($dep->due_at);
+            $days = match ($mode) {
+                'maintain' => (int) $was->diffInDays($now, false),
+                'consume' => $from->lte($now) && $from->gt($was) ? (int) $from->diffInDays($now->copy()->addDay(), false) : 0,
+            };
+            if ($days === 0) {
+                continue;
+            }
+            $this->shifted[$dep->id] = ['task' => $dep, 'before' => ['start_date' => $this->formatStart($dep), 'due' => $this->formatDue($dep->due_at, $tz)]];
+            $due = $dep->due_at->copy()->tz($tz)->addDays($days);
+            $start = $dep->start_date?->copy()->addDays($days)->toDateString();
+            $this->update($dep, $user, ['due' => $this->formatDue($due, $tz), 'start_date' => $start ? $start.($dep->start_time ? 'T'.substr($dep->start_time, 0, 5) : '') : null]);
+            if ($dep->due_at && $dep->timeBlocks()->where('end_at', '>', now())->where('end_at', '>', $dep->due_at)->exists()) {
+                $this->fail('due', "“{$dep->title}” would move and has a time block planned after its new due date."); // BR25
+            }
+        }
+    }
+
+    private function formatStart(Task $t): ?string
+    {
+        return $t->start_date ? $t->start_date->toDateString().($t->start_time ? 'T'.substr($t->start_time, 0, 5) : '') : null;
     }
 
     /**
@@ -473,9 +529,33 @@ class TaskService
                 'decline' => $task->fill(['status' => Task::TODO, 'assignee_id' => null]),
             };
             $task->save();
+            if ($action === 'complete') {
+                $this->notifyUnblocked($task, $user);
+            }
 
             return $task;
         });
+    }
+
+    /**
+     * Đợt 16: việc chờ $task (chưa xong) mà mọi việc nó chờ đã xong thì email người phụ trách, trừ khi chính họ vừa làm xong
+     * hoặc đã tắt (Settings → Notifications). Gửi ngay; gửi lỗi không chặn việc hoàn thành.
+     */
+    private function notifyUnblocked(Task $task, User $user): void
+    {
+        $ready = $task->blocking()->where('status', Task::TODO)->whereNotNull('assignee_id')->with('assignee', 'project:id,name')->get()
+            ->filter(fn ($w) => $w->assignee_id !== $user->id && $w->assignee->notify_unblocked && ! $w->assignee->is_locked
+                && ! $w->blockedBy()->where('status', '!=', Task::DONE)->exists());
+        foreach ($ready as $w) {
+            try {
+                Mail::to($w->assignee)->send(new NotificationMail('unblocked', "You can start “{$w->title}”", [
+                    'name' => $w->assignee->name, 'done' => $task->title, 'by' => $user->name, 'task' => $w->title,
+                    'project' => $w->project?->name, 'url' => url('/projects/'.$w->project_id.'?task='.$w->id),
+                ]));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
     }
 
     /** BR28: hoàn thành trả lại giờ. Việc lặp (Đợt 9): sinh lần kế tiếp, việc vừa xong thôi lặp (như Asana). */
@@ -704,11 +784,22 @@ class TaskService
      * Đợt 12: dời ngày cả nhóm (kéo trên Timeline) trong một giao dịch. rows: [[Task, ['start_date' => , 'due' => ]]].
      * BR25: hạn mới không được sớm hơn khối giờ chưa kết thúc của việc; việc nào lỗi thì cả nhóm không dời.
      */
-    public function moveDates(User $user, array $rows): \Illuminate\Support\Collection
+    public function moveDates(User $user, array $rows, bool $shift = true): \Illuminate\Support\Collection
     {
-        return DB::transaction(fn () => collect($rows)->map(function ($r) use ($user) {
+        $this->pinned = collect($rows)->mapWithKeys(fn ($r) => [$r[0]->id => true])->all();
+
+        try {
+            return $this->moveAll($user, $rows, $shift);
+        } finally {
+            $this->pinned = [];
+        }
+    }
+
+    private function moveAll(User $user, array $rows, bool $shift): \Illuminate\Support\Collection
+    {
+        return DB::transaction(fn () => collect($rows)->map(function ($r) use ($user, $shift) {
             [$task, $row] = $r;
-            $this->update($task, $user, ['start_date' => $row['start_date'] ?? null, 'due' => $row['due'] ?? null]);
+            $this->update($task, $user, ['start_date' => $row['start_date'] ?? null, 'due' => $row['due'] ?? null, 'shift' => $shift]);
             if ($task->due_at && $task->timeBlocks()->where('end_at', '>', now())->where('end_at', '>', $task->due_at)->exists()) {
                 $this->fail('due', "“{$task->title}” has a time block planned after its new due date.");
             }

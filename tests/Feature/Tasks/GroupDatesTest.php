@@ -48,7 +48,7 @@ class GroupDatesTest extends TestCase
         $this->patchJson('/tasks/dates', ['tasks' => [
             ['id' => $a->id, 'start_date' => '2030-03-10', 'due' => '2030-03-12'],
             ['id' => $b->id, 'start_date' => null, 'due' => '2030-03-14'],
-        ]])->assertOk()->assertJsonPath('0.start', '2030-03-10')->assertJsonPath('1.due', '2030-03-14');
+        ]])->assertOk()->assertJsonPath('tasks.0.start', '2030-03-10')->assertJsonPath('tasks.1.due', '2030-03-14')->assertJsonPath('shifted', []);
 
         // B có khối giờ sau hạn mới (BR25): cả nhóm không dời
         $b->timeBlocks()->create(['user_id' => $this->owner->id, 'start_at' => '2030-03-13 09:00:00', 'end_at' => '2030-03-13 10:00:00']);
