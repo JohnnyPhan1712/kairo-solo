@@ -3,7 +3,7 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin, { Draggable } from '@fullcalendar/interaction';
 import { planOf } from './tasks.js';
-import { clock, dayKey, dayLoad, firstFree } from './planner-days.js';
+import { clock, dayKey, dayLoad, fillSlots, lunchTimes } from './planner-days.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -38,7 +38,6 @@ const busyTip = (e) => {
 };
 const minutesBetween = (a, b) => Math.round((b - a) / 60000);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const human = (m) => `${Math.floor(m / 60)}h${m % 60 ? ` ${pad(m % 60)}m` : ''}`;
 
 // The page's modes: the Planner board (2026-11-07) and the grid's Day and Week; no Month (decision 2026-10-27).
 // The mode is on the root (data-mode, set by $store.planner.startMode()), on the URL (?view=) and in localStorage.
@@ -60,6 +59,9 @@ const ICON_DIAMOND =
     '<svg class="flag" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/></svg>';
 const ICON_PLAN =
     '<svg class="flag" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>';
+// Đợt 21: icon dao nĩa của khối nghỉ trưa (SP: mat-icon restaurant)
+const ICON_LUNCH =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>';
 const ICON_TICK =
     '<svg class="tick" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
 const ICON_CAL =
@@ -122,6 +124,13 @@ export default function initPlanner(root, sync = null) {
     const renderEvent = (arg) => {
         const p = arg.event.extendedProps;
         const node = document.createElement('div');
+        // Đợt 21: nghỉ trưa như SP, không tô màu, chỉ icon và chữ; rê chuột hiện "13:00 - 14:00  Lunch Break"
+        if (p.kind === 'lunch') {
+            node.className = 'fc-ev-lunch';
+            node.title = `${hhmm(arg.event.start)} - ${hhmm(arg.event.end)}  Lunch Break`;
+            node.innerHTML = `${ICON_LUNCH}<span>Lunch Break</span>`;
+            return node;
+        }
         // In Month view, timed blocks, planned tasks, and busy events render as compact single-line pills
         if (arg.view.type === 'dayGridMonth') {
             node.className = 'fc-ev fc-ev-compact';
@@ -164,8 +173,7 @@ export default function initPlanner(root, sync = null) {
         const k = dayKey(arg.date);
         return {
             // Đợt 11 (SP): a sun on today's column; "!" with the number of tasks flowed past Work end, beside the ⚑ badge
-            html: `<span class="inline-flex items-center gap-1.5">${k === dayKey(now()) ? ICON_SUN : ''}${wd} <span class="num">${arg.date.getDate()}</span><button type="button" class="dh-due deadline-badge is-dot" data-due-d="${k}" hidden></button><span class="over-badge num" data-over-d="${k}" hidden></span></span>` +
-                `<span class="dh-planned num block text-[11px] font-normal text-fg-3" data-d="${k}"></span>`,
+            html: `<span class="inline-flex items-center gap-1.5">${k === dayKey(now()) ? ICON_SUN : ''}${wd} <span class="num">${arg.date.getDate()}</span><button type="button" class="dh-due deadline-badge is-dot" data-due-d="${k}" hidden></button><span class="over-badge num" data-over-d="${k}" hidden></span></span>`, // không có Planned / Available: SP không hiện ở Schedule
         };
     };
 
@@ -251,6 +259,7 @@ export default function initPlanner(root, sync = null) {
         eventClassNames: (arg) => {
             const p = arg.event.extendedProps;
             if (p.kind === 'planned') return ['is-block', 'is-planned', `route-${p.route || 3}`, ...(p.over ? ['is-over'] : [])];
+            if (p.kind === 'lunch') return ['is-lunch'];
             const c = [p.kind === 'busy' ? 'is-busy' : 'is-block', `route-${p.route || 4}`];
             if (p.overlap) c.push('has-overlap');
             if (p.late) c.push('is-late');
@@ -509,6 +518,18 @@ export default function initPlanner(root, sync = null) {
     // Tasks planned for a day (without a fixed block that day) flow onto the time grid starting from Work Start (like SP create-schedule-days.ts)
     let dueChips = [];
     const dueSource = cal.addEventSource({ id: 'due', events: (_, ok) => ok(dueChips) });
+    // Đợt 21: khối nghỉ trưa của các ngày làm việc đang hiện (Day, Week; tháng không vẽ)
+    cal.addEventSource({
+        id: 'lunch',
+        events: (info, ok) =>
+            ok(
+                cal.view.type === 'dayGridMonth'
+                    ? []
+                    : lunchTimes({ from: +info.start, days: Math.round((info.end - info.start) / 864e5), lunch: cfg.lunch, hours: cfg.hours }).map((x) => ({
+                          start: x.start, end: x.end, display: 'background', title: 'Lunch Break', extendedProps: { kind: 'lunch' },
+                      })),
+            ),
+    });
     const buildDue = () => {
         const s = tasks();
         const blockDays = new Set(s.blocks.map((b) => `${b.task} ${dayKey(new Date(b.start))}`));
@@ -527,8 +548,7 @@ export default function initPlanner(root, sync = null) {
             let cur = +new Date(`${day}T${wh[0]}`);
             const workEnd = +new Date(`${day}T${wh[1]}`);
             if (day === today) cur = Math.max(cur, Math.ceil(+now() / 900000) * 900000);
-            const dayTaken = fixed
-                .filter((e) => dayKey(e.start) === day && !e.extendedProps.point)
+            const dayTaken = [...fixed.filter((e) => dayKey(e.start) === day && !e.extendedProps.point), ...lunchTimes({ from: +new Date(day + 'T00:00'), days: 1, lunch: cfg.lunch, hours: cfg.hours })]
                 .map((e) => [+e.start, +e.end])
                 .sort((a, b) => a[0] - b[0]);
             for (const t of list) {
@@ -649,7 +669,7 @@ export default function initPlanner(root, sync = null) {
 
         // Planned and Available per day as on the Planner board (BR26, dayLoad): estimates of tasks planned for the day
         // without a block + the blocks; working hours minus busy calendar time that is not hidden
-        const loadOf = (d) => dayLoad({ day: typeof d === 'string' ? new Date(d + 'T00:00') : d, items: tasks().items, blocks: tasks().blocks, busy: pl.busy, hours: cfg.hours, me: tasks().me });
+        const loadOf = (d) => dayLoad({ day: typeof d === 'string' ? new Date(d + 'T00:00') : d, items: tasks().items, blocks: tasks().blocks, busy: pl.busy, hours: cfg.hours, me: tasks().me, lunch: cfg.lunch });
         // Totals over the range being shown
         let planned = 0;
         let available = 0;
@@ -676,11 +696,6 @@ export default function initPlanner(root, sync = null) {
         });
         set('[data-over-badge]', (n) => (n.hidden = planned <= available));
 
-        root.querySelectorAll('.dh-planned').forEach((n) => {
-            const { planned: m, available: a, off } = loadOf(n.dataset.d);
-            n.textContent = m ? `${human(m)} / ${human(a)}` : '';
-            n.style.color = m > a ? 'var(--warn)' : '';
-        });
         const dueByDay = new Map();
         tasks().items
             .filter((t) => t.assignee === tasks().me && t.status !== 'done' && !t.pending && !t.inbox && t.due)
@@ -820,24 +835,21 @@ export default function initPlanner(root, sync = null) {
         const t = tasks().get(id);
         const due = t && tasks().dueDate(t.due);
         const until = due && due > now() ? +due : Infinity;
-        const start = firstFree({ dur, from: Math.max(+now(), shown), until, hours: cfg.hours, taken: cal.getEvents().filter(busyTime) });
-        if (!start) toast(until < +now() + 14 * 864e5 ? `No free slot before the due date for “${title}”` : `No free slot in the next two weeks for “${title}”`);
-        return start;
+        const from = Math.max(+now(), shown);
+        // Đợt 21: cắt quanh vật cản như SP (lịch bận, khối khác, giờ nghỉ trưa)
+        const slots = fillSlots({ dur, from, until, hours: cfg.hours, taken: [...cal.getEvents().filter(busyTime), ...lunchTimes({ from, lunch: cfg.lunch, hours: cfg.hours })] });
+        if (!slots) toast(until < +now() + 14 * 864e5 ? `No free slot before the due date for “${title}”` : `No free slot in the next two weeks for “${title}”`);
+        return slots;
     }
 
-    // Non-drag way to schedule: a new block for a waiting task. Returns its start, or null when there is no room.
+    // Non-drag way to schedule: new blocks for a waiting task (one, or several around what is in the way). Returns the
+    // first start, or null when there is no room.
     function schedule(row) {
-        const dur = lenOf(row);
-        const start = nextSlot(dur, row.dataset.title, Number(row.dataset.task));
-        if (start) {
-            cal.addEvent({
-                title: row.dataset.title,
-                start,
-                end: new Date(+start + dur * 60000),
-                extendedProps: { kind: 'block', code: row.dataset.chip, route: Number(row.dataset.route), taskId: Number(row.dataset.task) },
-            });
+        const slots = nextSlot(lenOf(row), row.dataset.title, Number(row.dataset.task));
+        for (const s of slots || []) {
+            cal.addEvent({ title: row.dataset.title, start: s.start, end: s.end, extendedProps: { kind: 'block', code: row.dataset.chip, route: Number(row.dataset.route), taskId: Number(row.dataset.task) } });
         }
-        return start;
+        return slots ? slots[0].start : null;
     }
 
     // Reschedule a missed task: its missed block moves to the first free slot from now, same length (no copy is left
@@ -845,10 +857,12 @@ export default function initPlanner(root, sync = null) {
     function reschedule(id) {
         const miss = cal.getEvents().find((e) => e.extendedProps.taskId === id && e.extendedProps.missed);
         if (!miss) return null;
-        const dur = minutesBetween(miss.start, miss.end);
-        const start = nextSlot(dur, miss.title, id);
-        if (start) miss.setDates(start, new Date(+start + dur * 60000));
-        return start;
+        const slots = nextSlot(minutesBetween(miss.start, miss.end), miss.title, id);
+        if (!slots) return null;
+        // Đợt 21: khối lỡ dời tới đoạn đầu; phần còn lại thành khối mới của cùng việc
+        miss.setDates(slots[0].start, slots[0].end);
+        for (const s of slots.slice(1)) cal.addEvent({ title: miss.title, start: s.start, end: s.end, extendedProps: { kind: 'block', code: miss.extendedProps.code, route: miss.extendedProps.route, taskId: id } });
+        return slots[0].start;
     }
 
     if (listEl) {

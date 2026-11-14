@@ -121,7 +121,11 @@ const VIEW_TYPES = {
     documents: { label: 'Documents', icon: 'paperclip', hint: 'Every file, link and page in one place', many: true },
     dashboard: { label: 'Dashboard', icon: 'layout-dashboard', hint: 'Charts made from your tasks' },
     messages: { label: 'Messages', icon: 'message-square', hint: 'Talk with the team about the project', project: true },
+    embed: { label: 'Embed', icon: 'globe', hint: 'Add external content to see it here', project: true, many: true },
 };
+// Đợt 19: nguồn tab Embed nhúng được (khớp App\Support\Embed): tên, gợi ý, icon
+const EMBED_SOURCES = [['YouTube', 'Add a video', 'play'], ['Vimeo', 'Add a video', 'play'], ['Google Docs', 'Add a document', 'file-text'], ['Google Sheets', 'Add a spreadsheet', 'sheet'],
+    ['Google Slides', 'Add a deck', 'presentation'], ['Figma', 'Add designs', 'pen-tool'], ['Canva', 'Add designs', 'palette'], ['Loom', 'Add a Loom', 'play']];
 const DEFAULT_TABS = {
     my: ['list', 'board', 'calendar', 'dashboard', 'documents'],
     project: ['list', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages'],
@@ -153,13 +157,14 @@ const COLUMNS = {
     files: { label: 'Attachments', icon: 'paperclip', w: '8rem' },
 };
 // Columns of the Documents list (Asana's Files list: Attached by, File type, Attached to, Last modified); no custom fields
-// (Đợt 6). My tasks adds Project, since its documents come from every project.
+// (Đợt 6), only the Category every place has (Đợt 19). My tasks adds Project, since its documents come from every project.
 const DOC_COLUMNS = {
     by: { label: 'Attached by', icon: 'user', w: '11rem', on: true },
     kind: { label: 'File type', icon: 'file', w: '8rem', on: true },
     from: { label: 'Attached to', icon: 'link', w: '14rem', on: true },
     modified: { label: 'Last modified', icon: 'pencil', w: '8rem', on: true },
     project: { label: 'Project', icon: 'folder-kanban', w: '12rem', only: 'my', on: true },
+    category: { label: 'Category', icon: 'tag', w: '10rem', on: true }, // Đợt 19: field hệ thống duy nhất của Documents
 };
 const KIND_NAMES = { image: 'Image', pdf: 'PDF', file: 'File', link: 'Link', page: 'Page' };
 // Columns of the Timeline's table (plan 10), w in px; on: shown in a new view. Người phụ trách nằm trong cột Name (như Gantt
@@ -236,12 +241,14 @@ export default function register(Alpine) {
         pageHist: false, // the History drawer of the open page
         pageHistLoad: 'ok', // mockup: how that drawer loads ('ok', 'slow', 'fail', 'empty')
         tz: cfg.tz || '', // the Profile's time zone (the real app); the date picker's "today" follows it
+        people: cfg.people || {}, // id -> nhãn người (trang thật); Field access chọn người theo nhãn, gửi id
         projects: cfg.projects,
         fields: cfg.fields || [], // field definitions; a task keeps its values in t.values (field_values, D1)
         library: cfg.library || [], // my saved fields for Add field > Saved fields (2026-11-05)
         pages: cfg.pages || [], // pages (plan 2.8): scope 'my' (mine) or a project code
         messages: cfg.messages || [], // Messages tab of a project: { id, project, by, at, title, body, replies }
         mine: { files: cfg.myFiles || [] }, // files added in Documents of My tasks: they belong to me
+        docCategories: cfg.docCategories || [], // Đợt 19: option Category của Documents ở My tasks (dự án: project.docCategories)
         splitPanel: false, // side-by-side detail panel on Schedule and Calendar tabs (2026-11-08)
         seq: 5000,
 
@@ -250,6 +257,13 @@ export default function register(Alpine) {
         },
         project(code) {
             return this.projects.find((p) => p.code === code);
+        },
+        // Đợt 19: option Category của một nơi ('' = My tasks), và ai đặt được Category cho tài liệu của nơi đó
+        docCats(code) {
+            return code ? (this.project(code) || {}).docCategories || [] : this.docCategories;
+        },
+        canDoc(code) {
+            return !code || this.canTalk(code);
         },
         pname(code) {
             return code ? (this.project(code) || {}).name || code : 'Only me';
@@ -302,8 +316,26 @@ export default function register(Alpine) {
             return f.options.filter((o) => (ids || []).includes(o.id));
         },
         setValue(t, f, v) {
+            if (f.locked) return; // Đợt 20: máy chủ cũng chặn
             t.values[f.id] = v;
             this.touch(t);
+        },
+        // Đợt 20: Field access. locked = field dự án bị giới hạn mà mình không có quyền (máy chủ tính cho người xem)
+        lockHint(f) {
+            return f.access === 'owner' ? 'Only the project owner can edit ' + f.name : 'Only the project owner and the people they chose can edit ' + f.name;
+        },
+        // Đợt 20 bổ sung: Field access của cột có sẵn (assignee, due) của dự án; máy chủ chặn, đây chỉ để báo sớm
+        colRule(code, key) {
+            return ((this.project(code) || {}).columns || {})[key] || null;
+        },
+        colLocked(code, key) {
+            return !!(code && (this.colRule(code, key) || {}).locked);
+        },
+        colHint(code, key) {
+            return this.lockHint({ access: (this.colRule(code, key) || {}).access, name: key === 'due' ? 'the dates' : 'the assignee' });
+        },
+        isOwner(code) {
+            return (this.project(code) || {}).role === 'owner' && this.canTalk(code);
         },
         toggleValue(t, f, id) {
             this.setValue(t, f, flip(t.values[f.id] || [], id));
@@ -318,7 +350,7 @@ export default function register(Alpine) {
         },
         // Same rule as FieldPolicy::manage. Section options are managed as sections.
         canAddOption(f) {
-            return !f.system && (f.scope === 'my' || this.canTalk(f.scope));
+            return !f.system && !f.locked && (f.scope === 'my' || this.canTalk(f.scope));
         },
         // Enter in a field's dropdown: picks the option of that name, or creates it (sent by PATCH /fields/{field}) and picks it.
         addOptionTo(t, f, name) {
@@ -841,6 +873,7 @@ export default function register(Alpine) {
         },
         // BR03: a task given to someone else waits for them (Pending); giving it to myself or to no one needs no answer.
         setAssignee(t, name) {
+            if (this.colLocked(t.project, 'assignee')) return window.dispatchEvent(new CustomEvent('app-toast', { detail: { kind: 'error', text: this.colHint(t.project, 'assignee') } }));
             const toOther = !!(name && name !== this.me && t.project);
             if (toOther && name !== t.assignee) {
                 Object.assign(t, { pending: true, assignedBy: this.me, assignedAt: stamp(this.now) });
@@ -1224,12 +1257,12 @@ export default function register(Alpine) {
         const below = innerHeight - a.bottom - 14;
         const above = a.top - 14;
         // Chọn hướng một lần lúc mở. Bật lên trên thì neo mép dưới (bottom) để bảng cao lên hay thấp đi chỉ giãn lên trên,
-        // không nhảy; bộ chọn ngày thêm max-height + cuộn để màn hình thấp quá vẫn không bị che.
-        // Không đủ chỗ cả trên lẫn dưới: dời bảng vào trong cửa sổ (có thể che nút mở) để hiện trọn, không cuộn; chỉ cuộn khi
-        // cửa sổ thấp hơn cả bảng.
+        // không nhảy.
+        // Không đủ chỗ cả trên lẫn dưới cho bản dài nhất (bộ chọn ngày: kể cả mục Repeats): đặt bảng trong cửa sổ sao cho bản dài
+        // nhất vẫn nằm trọn, sát nút mở nhất có thể; không cuộn bên trong (người dùng chốt)
         if (h > below && h > above) {
-            const top = Math.max(8, innerHeight - p.offsetHeight - 8);
-            c.pos = `top:${top}px;left:${left}px` + (c.extraH === undefined ? '' : `;max-height:${innerHeight - top - 8}px;overflow-y:auto`);
+            const top = Math.max(8, Math.min(a.bottom + 6, innerHeight - h - 8));
+            c.pos = `top:${top}px;left:${left}px`;
             return;
         }
         const up = h > below;
@@ -1436,6 +1469,8 @@ export default function register(Alpine) {
         toggle() {
             if (this.open) return (this.open = false);
             const t = this.task && this.task();
+            const st0 = Alpine.store('tasks');
+            if (t && st0.colLocked(t.project, 'due')) return this.$dispatch('app-toast', { kind: 'error', text: st0.colHint(t.project, 'due') }); // Đợt 20
             const pt = this.planTask && this.planTask();
             if (pt) {
                 const ahead = Alpine.store('tasks').plan(pt).ahead;
@@ -1607,6 +1642,7 @@ export default function register(Alpine) {
             tabDrag: null,
             opts: null, // Options panel page: null (closed), main, columns, filters, sorts, groups
             fieldForm: null, // Add or Edit field dialog: { id, name, type, options }
+            accessForm: null, // Đợt 20: hộp Field access { f, access, editors: [nhãn] }
             tlColorNew: false, // the dialog was opened from Timeline > Color tasks by
             askDelete: false,
             q: '',
@@ -1649,6 +1685,11 @@ export default function register(Alpine) {
             pageId: null, // a page opened from Documents (a Page tab shows its own page instead)
             linkDraft: { url: '', name: '' }, // "Add a link" in Documents
             drill: null, // Dashboard: the tasks behind a number, a bar or a cell, { title, ids } (Asana's "Chart data")
+            embedSources: EMBED_SOURCES,
+            embedEdit: false, // Đợt 19: panel Embed (View name, Embed link) đang mở
+            embedDraft: { name: '', url: '' },
+            embedErr: '',
+            embedBusy: false,
 
             init() {
                 root = this.$root;
@@ -1694,6 +1735,8 @@ export default function register(Alpine) {
                 this.st.splitPanel = v.type === 'calendar';
                 if (!this.drafts[v.id]) this.drafts[v.id] = this.mode === 'my' ? v.config : clone(v.config);
                 this.tabMenu = this.menu = this.pageId = this.drill = null;
+                this.embedEdit = false;
+                this.embedErr = '';
                 this.subFlip = [];
                 this.sel = [];
                 this.pick = null;
@@ -1730,7 +1773,42 @@ export default function register(Alpine) {
                 this.menu = null;
                 this.openView(v.id);
                 if (type === 'page') this.focusIn('[data-page-title]');
+                else if (type === 'embed') this.openEmbed();
                 else if (this.types[type].many) this.startTabRename(v);
+            },
+            // ---- Embed (Đợt 19): lưu thẳng vào tab (không qua Save view), máy chủ kiểm link rồi trả link nhúng
+            openEmbed() {
+                this.embedDraft = { name: this.active.name, url: this.cfg.url || '' };
+                this.embedErr = '';
+                this.embedEdit = true;
+                this.focusIn('[data-embed-url]');
+            },
+            setEmbed(url, src) {
+                const config = { ...this.active.config, url, src };
+                this.active.config = config;
+                this.drafts[this.activeId] = clone(config);
+            },
+            async saveEmbed() {
+                const url = this.embedDraft.url.trim();
+                this.embedErr = '';
+                if (this.embedDraft.name.trim()) this.active.name = this.embedDraft.name.trim();
+                if (!url) return this.setEmbed('', '');
+                this.embedBusy = true;
+                try {
+                    if (!window.taskSync) throw new Error('Embeds need the real app.'); // mockup: không có máy chủ đổi link
+                    const { src } = await window.taskSync.checkEmbed(url);
+                    this.setEmbed(url, src);
+                    this.embedEdit = false;
+                } catch (e) {
+                    this.embedErr = e.message;
+                } finally {
+                    this.embedBusy = false;
+                }
+            },
+            deleteEmbed() {
+                this.setEmbed('', '');
+                this.embedDraft.url = '';
+                this.embedErr = '';
             },
             // The page a Page tab shows; its title and icon are the tab's.
             pageOf(v) {
@@ -1887,6 +1965,7 @@ export default function register(Alpine) {
                         opt('kind', 'Attachment type', 'file', Object.entries(KIND_NAMES).map(([id, name]) => ({ id, name })), ['is', 'not']),
                         opt('source', 'Attachment source', 'folder', this.sources, ['is', 'not']),
                         opt('by', 'Attached by', 'user', this.docPeople.map((n) => ({ id: n, name: n })), ['is', 'not']),
+                        opt('category', 'Category', 'tag', this.catNames.map(([name, color]) => ({ id: name, name, color }))),
                         ...(this.mode === 'my' ? [projectOpt] : []),
                     ];
                 const base =
@@ -1978,7 +2057,7 @@ export default function register(Alpine) {
             // choice of its own three (its first is the default).
             // [key, label] in menu order (see groupList)
             get sortList() {
-                if (this.type === 'documents') return [['new', 'Newest first'], ['old', 'Oldest first'], ['name', 'Name'], ['by', 'Attached by'], ...(this.mode === 'my' ? [['project', 'Project']] : [])];
+                if (this.type === 'documents') return [['new', 'Newest first'], ['old', 'Oldest first'], ['name', 'Name'], ['by', 'Attached by'], ['category', 'Category'], ...(this.mode === 'my' ? [['project', 'Project']] : [])];
                 const built = [['start', 'Start date'], ['due', 'Due date'], ['alpha', 'Alphabetical'], this.mode === 'my' ? ['project', 'Project'] : ['assignee', 'Assignee'], ['created', 'Created on'], ['modified', 'Last modified on'], ['completed', 'Completed on']];
                 return [...built, ...[this.pointsField, ...this.customFields].filter((f) => f && f.type !== 'multi_select').map((f) => [f.id, f.name])];
             },
@@ -2078,7 +2157,7 @@ export default function register(Alpine) {
             // [key, label] in menu order: field ids are numbers, which an object would list first.
             get groupList() {
                 const fields = this.customFields.filter((f) => f.type === 'single_select').map((f) => [f.id, f.name]);
-                if (this.type === 'documents') return [['none', 'None'], ['kind', 'File type'], ['source', 'Attachment source'], ['by', 'Attached by'], ...(this.mode === 'my' ? [['project', 'Project']] : [])];
+                if (this.type === 'documents') return [['none', 'None'], ['kind', 'File type'], ['source', 'Attachment source'], ['by', 'Attached by'], ['category', 'Category'], ...(this.mode === 'my' ? [['project', 'Project']] : [])];
                 if (this.type === 'board') return [['section', 'Sections'], ...fields];
                 const built = this.mode === 'my' ? [['due', 'Due date'], ['project', 'Project']] : [['assignee', 'Assignee'], ['due', 'Due date']];
                 return [['section', 'Sections'], ...built, ...fields, ['none', 'None']];
@@ -2437,6 +2516,33 @@ export default function register(Alpine) {
 
             // ---- fields: Add (a new field or one from the library), edit, delete. My tasks makes personal fields,
             // a project makes fields every member sees.
+            // ---- Field access (Đợt 20): Chủ dự án chọn ai sửa được field (giá trị và định nghĩa)
+            openAccess(f) {
+                const label = (id) => this.st.people[id];
+                this.accessForm = { f, access: f.access || 'all', editors: (f.editors || []).map(label).filter(Boolean) };
+            },
+            // Cột có sẵn Assignee, Due date (như Asana): cùng hộp, lưu vào dự án
+            openColAccess(c) {
+                const rule = this.st.colRule(this.code, c.key) || { access: 'all', editors: [] };
+                this.openAccess({ col: c.key, name: c.label, ...rule });
+            },
+            // Người chọn được: Biên tập của dự án (Chủ dự án luôn sửa được, Chỉ xem không bao giờ)
+            get accessEditors() {
+                const p = this.st.project(this.code) || {};
+                return (p.members || []).filter((n) => !(p.viewers || []).includes(n) && n !== this.st.me);
+            },
+            async saveAccess() {
+                const { f, access, editors } = this.accessForm;
+                const idOf = (n) => Object.keys(this.st.people).find((id) => this.st.people[id] === n);
+                const ids = access === 'selected' ? editors.map(idOf).filter(Boolean) : [];
+                if (access === 'selected' && !ids.length) return this.$dispatch('app-toast', { kind: 'error', text: 'Pick at least one editor, or choose another option.' });
+                this.accessForm = null;
+                if (!window.taskSync) return Object.assign(f, { access, editors: ids });
+                const saved = f.col ? await window.taskSync.setColumnAccess(this.code, f.col, access, ids) : await window.taskSync.setFieldAccess(f, access, ids);
+                if (saved && f.col) (this.st.project(this.code).columns ||= {})[f.col] = saved;
+                else if (saved) Object.assign(f, { access: saved.access, editors: saved.editors, locked: saved.locked });
+                this.$dispatch('app-toast', access === 'all' ? 'Every project member can edit ' + f.name + ' again' : f.name + ' is now locked for the others');
+            },
             openField(f, name = '', tab = 'new') {
                 this.menu = null;
                 this.tlColorNew = false;
@@ -2572,8 +2678,9 @@ export default function register(Alpine) {
                 if (!title || key === null) return;
                 const [gk, sk] = String(key).split('|'); // sk: the swimlane of a Board cell
                 const f = key === '_top' ? null : this.groupField;
-                const values = f && gk !== '_none' ? { [f.id]: gk } : {};
-                if (sk !== undefined && this.subField && sk !== '_none') values[this.subField.id] = sk;
+                // Đợt 20: field bị khóa thì việc mới không nhận giá trị của nhóm (máy chủ sẽ từ chối)
+                const values = f && !f.locked && gk !== '_none' ? { [f.id]: gk } : {};
+                if (sk !== undefined && this.subField && !this.subField.locked && sk !== '_none') values[this.subField.id] = sk;
                 // My tasks nhóm theo Project: thêm trong nhóm một dự án thì việc thuộc dự án đó, giao cho mình (như Asana)
                 const inProject = this.mode === 'my' && this.groupKey === 'project' && gk && gk !== '_me' ? { project: gk, assignee: this.st.me } : {};
                 const t = this.st.create({ title, values, ...this.newWhere, ...inProject });
@@ -2604,6 +2711,7 @@ export default function register(Alpine) {
             move(to, sub = null) {
                 const list = this.dragged();
                 this.drag = this.over = this.rowOver = null;
+                if ([this.groupField, sub && this.subField].some((f) => f && f.locked)) return this.$dispatch('app-toast', this.st.lockHint([this.groupField, this.subField].find((f) => f && f.locked)));
                 list.forEach((t) => {
                     if (this.groupField) this.st.setValue(t, this.groupField, to === '_none' ? '' : to);
                     if (sub && this.subField) this.st.setValue(t, this.subField, sub === '_none' ? '' : sub);
@@ -2643,6 +2751,8 @@ export default function register(Alpine) {
                 this.drag = this.over = this.rowOver = null;
                 if (!moving.length || moving.some((x) => x.id === target.id)) return;
                 let changed = false;
+                const locked = [this.groupField, s && this.subField].find((f) => f && f.locked);
+                if (locked && moving.some((t) => !g.tasks.some((x) => x.id === t.id) || (s && !s.tasks.some((x) => x.id === t.id)))) return this.$dispatch('app-toast', this.st.lockHint(locked));
                 moving.forEach((t) => {
                     const other = !g.tasks.some((x) => x.id === t.id);
                     const otherSub = !!s && !s.tasks.some((x) => x.id === t.id);
@@ -3235,9 +3345,10 @@ export default function register(Alpine) {
                     source: () => this.sources.map((s) => [s.id, s.name]),
                     by: () => this.docPeople.map((n) => [n, n]),
                     project: () => [['', 'Only me'], ...this.st.projects.map((p) => [p.code, p.name, p.route])],
+                    category: () => [...this.catNames.map(([n, c]) => [n, n, c]), ['', 'No category']],
                 }[k]?.(); // a task view's group (section, a field) means nothing here: Documents is computed under every view
                 if (!defs) return list.length ? [{ key: 'all', label: '', items: list }] : [];
-                const of = (x) => x[{ kind: 'kind', source: 'src', by: 'by', project: 'project' }[k]];
+                const of = (x) => (k === 'category' ? this.catName(x) : x[{ kind: 'kind', source: 'src', by: 'by', project: 'project' }[k]]);
                 return defs.map(([key, label, color]) => ({ key, label, color, items: list.filter((x) => of(x) === key) })).filter((g) => g.items.length);
             },
 
@@ -3246,6 +3357,36 @@ export default function register(Alpine) {
             get sources() {
                 const project = { id: 'project', name: 'Project files' };
                 return [...(this.mode === 'my' ? [{ id: 'space', name: 'My files' }, project] : [{ id: 'space', name: 'Project files' }]), { id: 'task', name: 'Task attachments' }, { id: 'page', name: 'Pages' }];
+            },
+            // ---- Category (Đợt 19): option của nơi chứa tài liệu (dự án, '' = My tasks). My tasks gom nhiều nơi nên lọc,
+            // nhóm, sắp theo tên option.
+            get catNames() {
+                const lists = this.mode === 'my' ? [this.st.docCategories, ...this.st.projects.map((p) => p.docCategories || [])] : [this.st.docCats(this.code)];
+                const seen = new Map();
+                lists.flat().forEach((o) => seen.has(o.name) || seen.set(o.name, o.color));
+                return [...seen];
+            },
+            catOf(x) {
+                return this.st.docCats(x.project).find((o) => o.id === x.a.category) || null;
+            },
+            catName(x) {
+                return (this.catOf(x) || {}).name || '';
+            },
+            setCat(x, id) {
+                x.a.category = id;
+                if (window.taskSync && Number.isInteger(x.a.id)) window.taskSync.setDocCategory(x.page ? 'pages' : 'attachments', x.a.id, id);
+            },
+            // Enter trong ô Category: chọn option trùng tên, không có thì thêm vào danh sách của nơi đó rồi chọn
+            async addCat(x, name) {
+                const list = this.st.docCats(x.project);
+                const hit = list.find((o) => o.name.toLowerCase() === name.toLowerCase());
+                if (hit) return this.setCat(x, hit.id);
+                const next = [...list, { name, color: (list.length % 6) + 1 }];
+                const saved = window.taskSync ? await window.taskSync.saveDocCategories(x.project || 'my', next) : next.map((o) => ({ id: o.id || 'c' + ++this.st.seq, ...o }));
+                if (!saved) return;
+                if (x.project) this.st.project(x.project).docCategories = saved;
+                else this.st.docCategories = saved;
+                this.setCat(x, saved[saved.length - 1].id);
             },
             get docPeople() {
                 return [...new Set(this.fileItems.map((x) => x.by).filter(Boolean))].sort();
@@ -3276,9 +3417,11 @@ export default function register(Alpine) {
             get fileGroups() {
                 const q = this.q.toLowerCase();
                 const quick = this.cfg.quick;
-                const list = this.fileItems.filter((x) => x.name.toLowerCase().includes(q) && (!quick.length || quick.includes(x.kind)) && this.rowsMatch((k) => x[k === 'source' ? 'src' : k]));
+                const list = this.fileItems.filter((x) => x.name.toLowerCase().includes(q) && (!quick.length || quick.includes(x.kind)) && this.rowsMatch((k) => (k === 'category' ? this.catName(x) : x[k === 'source' ? 'src' : k])));
                 const pname = (x) => (x.project ? this.st.pname(x.project) : '');
-                const by = { new: (a, b) => b.at.localeCompare(a.at), old: (a, b) => a.at.localeCompare(b.at), name: (a, b) => a.name.localeCompare(b.name), by: (a, b) => (a.by || '').localeCompare(b.by || ''), project: (a, b) => pname(a).localeCompare(pname(b)) }[this.sortKey];
+                // Category: theo tên, chưa phân loại xếp cuối
+                const cat = (a, b) => !this.catName(a) - !this.catName(b) || this.catName(a).localeCompare(this.catName(b));
+                const by = { new: (a, b) => b.at.localeCompare(a.at), old: (a, b) => a.at.localeCompare(b.at), name: (a, b) => a.name.localeCompare(b.name), by: (a, b) => (a.by || '').localeCompare(b.by || ''), project: (a, b) => pname(a).localeCompare(pname(b)), category: cat }[this.sortKey];
                 return this.groupItems(list.sort(by));
             },
             // Open a file or link in a new tab; a page opens in the editor. href also works in a new tab.

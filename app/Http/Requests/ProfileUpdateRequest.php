@@ -23,6 +23,10 @@ class ProfileUpdateRequest extends FormRequest
             'hours' => ['array', fn ($attribute, $value, $fail) => array_diff(array_keys($value), range(0, 6)) && $fail('Unknown day.')],
             'hours.*.start' => ['required', 'date_format:H:i', $step],
             'hours.*.end' => ['required', 'date_format:H:i', 'after:hours.*.start', $step],
+            // Đợt 21: giờ nghỉ trưa (như SP), bật thì cần giờ bắt đầu và kết thúc
+            'lunch' => ['boolean'],
+            'lunch_start' => ['exclude_unless:lunch,1', 'required', 'date_format:H:i', $step],
+            'lunch_end' => ['exclude_unless:lunch,1', 'required', 'date_format:H:i', 'after:lunch_start', $step],
         ];
     }
 
@@ -30,6 +34,7 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'hours.*.end.after' => 'End must be after start.',
+            'lunch_end.after' => 'Lunch break must end after it starts.',
             'current_password.current_password' => 'The current password is incorrect.',
         ];
     }

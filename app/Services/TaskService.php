@@ -71,6 +71,10 @@ class TaskService
         }
         $this->setDates($task, $user, $data);
         $this->setPlanned($task, $user, $data);
+        if ($project) { // Đợt 20: việc mới mang người phụ trách, ngày của cột bị khóa
+            $task->assignee_id && $this->guardColumn($project, $user, 'assignee');
+            ($task->due_at || $task->start_date) && $this->guardColumn($project, $user, 'due');
+        }
 
         return DB::transaction(function () use ($task, $user, $project, $parent, $data) {
             $values = $data['field_values'] ?? [];
@@ -164,6 +168,8 @@ class TaskService
             'field_values' => $data['field_values'],
         ]);
         $task->due_at = $this->parseDue($data['due'], $user->timezone);
+        $task->assignee_id && $this->guardColumn($project, $user, 'assignee'); // Đợt 20
+        $task->due_at && $this->guardColumn($project, $user, 'due');
         $task->save();
         if ($task->assignee_id) {
             // Lưu lần hai để section My tasks của người phụ trách (field cá nhân) không vào nhật ký của dự án (BR10)
@@ -220,6 +226,7 @@ class TaskService
                 $this->move($task, $user, $data['project_id']);
             }
             if (array_key_exists('assignee_id', $data) && $data['assignee_id'] != $task->assignee_id) {
+                $task->project && $this->guardColumn($task->project, $user, 'assignee');
                 $this->assign($task, $user, $data['assignee_id']);
             }
             if (array_key_exists('is_milestone', $data)) {
@@ -231,10 +238,17 @@ class TaskService
             }
             $oldDue = $task->due_at?->copy();
             $this->setDates($task, $user, $data);
+            // Đợt 20: dời theo phụ thuộc (shifted) là hệ thống làm, không xét Field access
+            if ($task->project && $task->isDirty(['due_at', 'start_date', 'start_time', 'repeat']) && ! isset($this->shifted[$task->id])) {
+                $this->guardColumn($task->project, $user, 'due');
+            }
             $this->setPlanned($task, $user, $data);
             if (array_key_exists('field_values', $data)) {
                 $set = array_filter($data['field_values'], fn ($v) => $v !== null && $v !== []);
                 $this->checkFieldValues($task, $user, $set);
+                // Đợt 20: bỏ giá trị của field bị giới hạn cũng cần quyền
+                Field::whereIn('id', array_keys(array_diff_key($data['field_values'], $set)))->whereNotNull('project_id')->get()
+                    ->each(fn (Field $f) => $f->editableBy($user) || $this->fail("field_values.$f->id", 'Only the project owner and the people they chose can edit '.$f->name.'.'));
                 $values = array_diff_key(array_replace($task->field_values ?? [], $set), array_diff_key($data['field_values'], $set));
                 $task->field_values = $values ?: null; // null hoặc [] là bỏ giá trị
             }
@@ -877,7 +891,7 @@ class TaskService
         }
     }
 
-    /** BR10: field của dự án (việc dự án), hoặc field cá nhân của chính mình trên việc mình phụ trách; giá trị đúng kiểu. */
+    /** BR10: field của dự án (việc dự án), hoặc field cá nhân của chính mình trên việc mình phụ trách; giá trị đúng kiểu; Field access (Đợt 20). */
     private function checkFieldValues(Task $task, User $user, array $values): array
     {
         $fields = Field::whereIn('id', array_keys($values))->get()->keyBy('id');
@@ -885,6 +899,10 @@ class TaskService
             $field = $fields[$id] ?? null;
             $allowed = $field && (($task->project_id && $field->project_id === $task->project_id)
                 || ($field->user_id === $user->id && $task->assignee_id === $user->id));
+            // Đợt 20: field dự án bị giới hạn (chỉ Chủ dự án hoặc người được chọn)
+            if ($allowed && $field->project_id && ! $field->editableBy($user)) {
+                $this->fail("field_values.$id", 'Only the project owner and the people they chose can edit '.$field->name.'.');
+            }
             $options = array_column($field?->options ?? [], 'id');
             $valid = match ($field?->type) {
                 'single_select' => is_string($value) && in_array($value, $options),
@@ -900,6 +918,14 @@ class TaskService
         }
 
         return $values;
+    }
+
+    /** Đợt 20: Field access của cột có sẵn (Assignee, Due date). */
+    private function guardColumn(Project $project, User $user, string $key): void
+    {
+        if (! $project->columnEditableBy($user, $key)) {
+            $this->fail($key === 'due' ? 'due' : 'assignee_id', 'Only the project owner and the people they chose can change the '.($key === 'due' ? 'dates' : 'assignee').' here.');
+        }
     }
 
     private function fail(string $key, string $message): never

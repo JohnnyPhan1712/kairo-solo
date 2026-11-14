@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Field;
 use App\Models\Project;
+use App\Models\ProjectMember;
 use App\Services\FieldService;
 use App\Services\MyTasksService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Module Tổ chức việc (UC13, UC14). Phụ trách: Chiến. Section là option của field Section nên đi qua update.
@@ -24,7 +26,7 @@ class FieldController extends Controller
         $project = ($data['project_id'] ?? null) ? Project::findOrFail($data['project_id']) : null;
         abort_if($project && ! $project->isEditableBy($request->user()), 403);
 
-        return response()->json($this->shape->field($this->fields->create($project ?? $request->user(), $data)), 201);
+        return response()->json($this->shape->field($this->fields->create($project ?? $request->user(), $data), $request->user()), 201);
     }
 
     public function update(Request $request, Field $field)
@@ -32,7 +34,46 @@ class FieldController extends Controller
         $this->authorize('manage', $field);
         $batch = $this->fields->update($field, $request->validate($this->rules(false)));
 
-        return response()->json(['field' => $this->shape->field($field->fresh()), 'batch_id' => $batch]);
+        return response()->json(['field' => $this->shape->field($field->fresh(), $request->user()), 'batch_id' => $batch]);
+    }
+
+    /** Đợt 20: Field access (Chủ dự án). Người được chọn phải là Biên tập của dự án; Chủ dự án luôn sửa được. */
+    public function access(Request $request, Field $field)
+    {
+        $this->authorize('access', $field);
+        $data = $request->validate([
+            'edit_access' => ['required', 'in:'.implode(',', Field::ACCESS)],
+            'editor_ids' => ['array', 'max:200'],
+            'editor_ids.*' => ['integer'],
+        ]);
+        $ids = $data['edit_access'] === 'selected' ? array_values(array_unique($data['editor_ids'] ?? [])) : [];
+        $editors = $field->project->members()->where('role', ProjectMember::EDITOR)->whereIn('user_id', $ids)->pluck('user_id')->all();
+        if (count($editors) !== count($ids)) {
+            throw ValidationException::withMessages(['editor_ids' => 'Pick editors of this project.']);
+        }
+        $field->update(['edit_access' => $data['edit_access'], 'editor_ids' => $editors ?: null]);
+
+        return response()->json(['field' => $this->shape->field($field->fresh(), $request->user())]);
+    }
+
+    /** Đợt 20 bổ sung: Field access của cột có sẵn Assignee, Due date (Chủ dự án), như Asana. */
+    public function columnAccess(Request $request, Project $project, string $key)
+    {
+        abort_unless(in_array($key, Project::LOCKABLE, true), 404);
+        abort_unless($project->isEditableBy($request->user()) && $project->roleOf($request->user()) === ProjectMember::OWNER, 403);
+        $data = $request->validate([
+            'edit_access' => ['required', 'in:'.implode(',', Field::ACCESS)],
+            'editor_ids' => ['array', 'max:200'],
+            'editor_ids.*' => ['integer'],
+        ]);
+        $ids = $data['edit_access'] === 'selected' ? array_values(array_unique($data['editor_ids'] ?? [])) : [];
+        $editors = $project->members()->where('role', ProjectMember::EDITOR)->whereIn('user_id', $ids)->pluck('user_id')->all();
+        if (count($editors) !== count($ids)) {
+            throw ValidationException::withMessages(['editor_ids' => 'Pick editors of this project.']);
+        }
+        $project->update(['column_access' => array_merge($project->column_access ?? [], [$key => ['access' => $data['edit_access'], 'editors' => $editors]])]);
+
+        return response()->json(['column' => $this->shape->columnAccess($project->fresh(), $request->user())[$key]]);
     }
 
     public function destroy(Field $field)

@@ -107,6 +107,9 @@ class DocumentService
         if (array_key_exists('name', $data) && trim((string) $data['name']) !== '') {
             $attachment->name = mb_substr(trim((string) $data['name']), 0, 255);
         }
+        if (array_key_exists('category', $data)) {
+            $attachment->category = $this->category($attachment->auditProjectId(), $actor, $data['category']);
+        }
         $attachment->save();
 
         return $attachment;
@@ -147,9 +150,48 @@ class DocumentService
         if (array_key_exists('content_text', $data) && $data['content_text'] !== null) {
             $page->content_text = $data['content_text'];
         }
+        if (array_key_exists('category', $data)) {
+            $page->category = $this->category($page->project_id, $actor, $data['category']);
+        }
         $page->save();
 
         return $page;
+    }
+
+    // ---------- Category (Đợt 19) ----------
+
+    /**
+     * Thay danh sách option Category của dự án hoặc My tasks. Option giữ id cũ (giá trị đã đặt còn nguyên), option mới
+     * được id mới; bỏ một option thì tài liệu mang nó hiện như chưa phân loại (giao diện chỉ đọc id còn trong danh sách).
+     */
+    public function setCategories(Project|User $owner, array $options): array
+    {
+        $old = collect($owner->doc_categories ?? [])->keyBy('id');
+        $list = array_map(fn ($o) => [
+            'id' => isset($o['id']) && $old->has($o['id']) ? $o['id'] : Str::random(8),
+            'name' => trim($o['name']),
+            'color' => (int) ($o['color'] ?? 3),
+        ], array_values($options));
+        if (collect($list)->countBy(fn ($o) => mb_strtolower($o['name']))->contains(fn ($n) => $n > 1)) {
+            $this->fail('options', 'Two categories cannot have the same name.');
+        }
+        $owner->forceFill(['doc_categories' => $list])->save();
+
+        return $list;
+    }
+
+    /** id option hợp lệ của nơi chứa tài liệu (dự án, hoặc My tasks của người sửa), null = bỏ phân loại. */
+    private function category(?int $projectId, User $actor, ?string $id): ?string
+    {
+        if ($id === null || $id === '') {
+            return null;
+        }
+        $options = $projectId ? Project::find($projectId)?->doc_categories : $actor->doc_categories;
+        if (! in_array($id, array_column($options ?? [], 'id'), true)) {
+            $this->fail('category', 'Pick a category of this place.');
+        }
+
+        return $id;
     }
 
     public function deletePage(Page $page): string
@@ -191,6 +233,7 @@ class DocumentService
             'size' => (int) ($a->size ?? 0),
             'by' => $a->creator?->name ?? '',
             'creator_id' => $a->creator_id,
+            'category' => $a->category ?? '',
             'at' => $a->created_at?->toIso8601String(),
         ];
     }
@@ -207,6 +250,7 @@ class DocumentService
             'content' => $p->content ?? ['type' => 'doc', 'content' => [['type' => 'paragraph']]],
             'contentText' => $p->content_text ?? '',
             'files' => $p->attachments->map(fn ($a) => $this->presentAttachment($a, $viewer))->values()->all(),
+            'category' => $p->category ?? '',
             'createdBy' => $p->creator?->name ?? '',
             'creator_id' => $p->creator_id,
             'createdAt' => $p->created_at?->toIso8601String(),

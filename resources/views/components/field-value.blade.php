@@ -13,7 +13,18 @@
     $input = 'h-8 w-full min-w-0 rounded border-0 bg-transparent px-1.5 text-[13px] hover:bg-hover focus:bg-bg focus:ring-1 focus:ring-accent' . ($cell ? '' : ' rounded-md placeholder:text-fg-3');
 @endphp
 <div class="w-full min-w-0">
-    <template x-if="{{ $f }}.type === 'single_select' || {{ $f }}.type === 'multi_select'">
+    {{-- Đợt 20: Field access, chỉ xem giá trị kèm ổ khóa và lý do --}}
+    <template x-if="{{ $f }}.locked">
+        <div class="flex min-h-8 w-full min-w-0 items-center gap-1 overflow-hidden px-1.5" :title="$store.tasks.lockHint({{ $f }})">
+            <template x-if="{{ $f }}.type.endsWith('select')">
+                <span class="flex min-w-0 gap-1"><template x-for="o in $store.tasks.options({{ $f }}, [].concat({{ $v }} || []))" :key="o.id"><span class="opt" :data-route="o.color" x-text="o.name"></span></template></span>
+            </template>
+            <span x-show="!{{ $f }}.type.endsWith('select')" class="truncate text-fg-2" :class="{{ $f }}.type === 'number' && 'num'" x-text="{{ $v }} ?? ''"></span>
+            <x-icon name="lock" :size="12" class="ml-auto shrink-0 text-fg-3" />
+            <span class="sr-only" x-text="$store.tasks.lockHint({{ $f }})"></span>
+        </div>
+    </template>
+    <template x-if="!{{ $f }}.locked && ({{ $f }}.type === 'single_select' || {{ $f }}.type === 'multi_select')">
         <x-popover class="w-full min-w-0" panel-class="w-60 p-1">
             <x-slot:trigger>
                 <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="{{ $f }}.name">
@@ -45,18 +56,18 @@
         </x-popover>
     </template>
 
-    <template x-if="{{ $f }}.type === 'number'">
+    <template x-if="!{{ $f }}.locked && ({{ $f }}.type === 'number')">
         {{-- Story points are never below 0 --}}
         <input type="number" class="{{ $input }} num" :value="{{ $v }} ?? ''" :min="{{ $f }}.system === 'points' ? 0 : null"
                @change="$store.tasks.setValue({{ $task }}, {{ $f }}, $event.target.value === '' ? '' : {{ $f }}.system === 'points' ? Math.max(0, +$event.target.value) : +$event.target.value); $event.target.value = {{ $v }}"
                :aria-label="{{ $f }}.name" placeholder="{{ $cell ? '' : '—' }}">
     </template>
 
-    <template x-if="{{ $f }}.type === 'text'">
+    <template x-if="!{{ $f }}.locked && ({{ $f }}.type === 'text')">
         <input class="{{ $input }}" :value="{{ $v }} ?? ''" @change="$store.tasks.setValue({{ $task }}, {{ $f }}, $event.target.value.trim())" :aria-label="{{ $f }}.name" placeholder="{{ $cell ? '' : '—' }}">
     </template>
 
-    <template x-if="{{ $f }}.type === 'date'">
+    <template x-if="!{{ $f }}.locked && ({{ $f }}.type === 'date')">
         <x-date-picker x-model="{{ $v }}" :time="false" placeholder="Date" class="w-full">
             <x-slot:trigger>
                 <button type="button" class="{{ $trig }} num" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" :aria-label="{{ $f }}.name">

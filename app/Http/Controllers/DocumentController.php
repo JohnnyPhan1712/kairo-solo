@@ -88,11 +88,28 @@ class DocumentController extends Controller
         $this->authorize('update', $attachment);
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255', 'not_regex:#[/\\\\]#'], // / \ làm hỏng header tải tệp
+            'category' => ['sometimes', 'nullable', 'string', 'max:20'], // Đợt 19
         ]);
 
         return response()->json([
             'attachment' => $this->docs->presentAttachment($this->docs->updateAttachment($attachment, $request->user(), $data), $request->user()),
         ]);
+    }
+
+    /** Đợt 19: danh sách option Category của My tasks (scope = my) hoặc của dự án (Biên tập trở lên). */
+    public function categories(Request $request)
+    {
+        $data = $request->validate([
+            'scope' => ['required', 'string', 'max:20'],
+            'options' => ['present', 'array', 'max:50'],
+            'options.*.id' => ['nullable', 'string', 'max:20'],
+            'options.*.name' => ['required', 'string', 'max:60'],
+            'options.*.color' => ['nullable', 'integer', 'min:1', 'max:12'],
+        ]);
+        $owner = $data['scope'] === 'my' ? $request->user() : Project::findOrFail($data['scope']);
+        abort_if($owner instanceof Project && ! $owner->isEditableBy($request->user()), 403);
+
+        return ['options' => $this->docs->setCategories($owner, $data['options'])];
     }
 
     public function destroyAttachment(Attachment $attachment)
@@ -147,6 +164,7 @@ class DocumentController extends Controller
             'icon' => ['sometimes', 'nullable', 'string', 'max:40'],
             'content' => ['sometimes', 'nullable', 'array'],
             'content_text' => ['sometimes', 'nullable', 'string'],
+            'category' => ['sometimes', 'nullable', 'string', 'max:20'], // Đợt 19
         ]);
 
         return response()->json([

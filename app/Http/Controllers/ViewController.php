@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Support\Embed;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -18,10 +19,12 @@ class ViewController extends Controller
      * subHideEmpty), cột, việc con, zoom, bố cục
      * Documents, Page ghim; board theo mục 9.4, timeline (cột bảng trái, tô màu), calendar (tô màu, thu hẹp cuối tuần).
      */
-    private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'hideEmpty', 'subHideEmpty', 'columns', 'nameW', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar'];
+    private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'hideEmpty', 'subHideEmpty', 'columns', 'nameW', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar', 'url'];
 
     /** Độ rộng cột kiểu Asana (px), khớp COL_MIN/COL_MAX, NAME_MIN/NAME_MAX của `tasks.js`. */
     private const WIDTHS = ['col' => [80, 600], 'name' => [240, 800]];
+
+    private const BAD_LINK = "That link doesn't seem to be working. Use a YouTube, Vimeo, Google Docs, Sheets or Slides, Figma, Canva or Loom link.";
 
     private const NESTED = [
         'board' => ['cardSize', 'colorColumns', 'wrapTaskName', 'subtasks', 'fields'],
@@ -39,7 +42,7 @@ class ViewController extends Controller
             'scope' => ['required', 'string', 'max:20'],
             'tabs' => ['required', 'array', 'min:1', 'max:40'],
             'tabs.*.id' => ['required', 'string', 'max:40', 'distinct'],
-            'tabs.*.type' => ['required', 'in:list,board,timeline,calendar,page,documents,dashboard,messages'],
+            'tabs.*.type' => ['required', 'in:list,board,timeline,calendar,page,documents,dashboard,messages,embed'],
             'tabs.*.name' => ['required', 'string', 'max:255'],
             'tabs.*.config' => ['nullable', 'array'],
             // validated() chỉ trả khóa có luật: mọi khóa trong KEYS phải có một dòng ở đây
@@ -80,17 +83,21 @@ class ViewController extends Controller
             'tabs.*.config.calendar' => ['nullable', 'array'],
             'tabs.*.config.calendar.colorBy' => ['nullable', 'string', 'max:40'],
             'tabs.*.config.calendar.narrowWeekends' => ['boolean'],
+            'tabs.*.config.url' => ['nullable', 'string', 'max:2048'], // Đợt 19: link gốc của tab Embed
             'def' => ['nullable', 'string', 'max:40'],
         ]);
         $project = $data['scope'] === 'my' ? null : Project::findOrFail($data['scope']);
         abort_if($project && ! $project->isEditableBy($request->user()), 403);
 
-        // BR11: luôn còn một List; Dashboard, Messages tối đa một; Timeline, Messages chỉ ở dự án
-        $types = collect($data['tabs'])->pluck('type');
+        // BR11: luôn còn một List; Dashboard, Messages tối đa một; Timeline, Messages, Embed chỉ ở dự án
+        $tabs = collect($data['tabs']);
+        $types = $tabs->pluck('type');
         $problem = match (true) {
             ! $types->contains('list') => 'Keep at least one List tab.',
             $types->filter(fn ($t) => in_array($t, ['dashboard', 'messages']))->duplicates()->isNotEmpty() => 'There can be only one Dashboard and one Messages tab.',
-            ! $project && $types->intersect(['timeline', 'messages'])->isNotEmpty() => 'Timeline and Messages are project tabs.',
+            ! $project && $types->intersect(['timeline', 'messages', 'embed'])->isNotEmpty() => 'Timeline, Messages and Embed are project tabs.',
+            // Đợt 19: chỉ lưu link nhúng được (Embed::src); tab khác không giữ url
+            $tabs->contains(fn ($t) => $t['type'] === 'embed' && filled($t['config']['url'] ?? null) && ! Embed::src($t['config']['url'])) => self::BAD_LINK,
             default => null,
         };
         if ($problem) {
@@ -104,7 +111,7 @@ class ViewController extends Controller
                 $owner->views()->create([
                     'name' => $tab['name'],
                     'type' => $tab['type'],
-                    'config' => ['key' => $tab['id']] + $this->config($tab['config'] ?? []),
+                    'config' => ['key' => $tab['id']] + Arr::except($this->config($tab['config'] ?? []), $tab['type'] === 'embed' ? [] : ['url']),
                     'position' => $i,
                     'is_default' => $tab['id'] === ($data['def'] ?? null),
                 ]);
@@ -112,6 +119,14 @@ class ViewController extends Controller
         });
 
         return response()->noContent();
+    }
+
+    /** Đợt 19: kiểm link của tab Embed trước khi lưu, trả link nhúng để trang hiện ngay. */
+    public function embed(Request $request)
+    {
+        $src = Embed::src($request->validate(['url' => ['required', 'string', 'max:2048']])['url']);
+
+        return $src ? ['src' => $src] : throw ValidationException::withMessages(['url' => self::BAD_LINK]);
     }
 
     /** Chỉ giữ các khóa đã định (KEYS, NESTED); cột chỉ giữ key, show, w; luật sort chỉ giữ key, dir. */

@@ -23,11 +23,11 @@ export default function register(Alpine) {
     const idOf = Object.fromEntries(Object.entries(state.people).map(([id, name]) => [name, +id]));
     const toFile = (a) => ({
         id: a.id, kind: a.kind, name: a.name, url: a.url, size: a.size || 0,
-        by: state.people[a.creator_id] || a.by || '', at: local(a.at) || a.at,
+        by: state.people[a.creator_id] || a.by || '', at: local(a.at) || a.at, category: a.category || '', // Đợt 19
     });
     const toPage = (p) => ({
         id: p.id, scope: p.scope, title: p.title || '', icon: p.icon || 'file-text',
-        content: p.content || '', contentText: p.contentText || '',
+        content: p.content || '', contentText: p.contentText || '', category: p.category || '',
         files: (p.files || []).map(toFile), createdBy: state.people[p.creator_id] || p.createdBy || '',
         createdAt: local(p.createdAt) || p.createdAt, updatedAt: local(p.updatedAt) || p.updatedAt,
         editors: [],
@@ -379,6 +379,14 @@ export default function register(Alpine) {
                 scope, def: data.def, tabs: data.tabs.map(({ id, type, name, config }) => ({ id, type, name, config })),
             }).catch(fail), 600);
         },
+        // Đợt 19: máy chủ kiểm link tab Embed, trả link nhúng (422 kèm câu báo khi không nhúng được)
+        checkEmbed: (url) => api('POST', '/embeds/check', { url }),
+        // Đợt 20: Field access (Chủ dự án); trả field mới (access, editors, locked)
+        setColumnAccess: (code, key, access, ids) => api('PUT', `/projects/${code}/columns/${key}/access`, { edit_access: access, editor_ids: ids.map(Number) }).then((r) => r.column).catch(fail),
+        setFieldAccess: (f, access, ids) => api('PUT', `/fields/${f.id}/access`, { edit_access: access, editor_ids: ids.map(Number) }).then((r) => r.field).catch(fail),
+        // Đợt 19: Category của Documents (danh sách option của một nơi; giá trị của một page hoặc tệp, '' = bỏ)
+        saveDocCategories: (scope, options) => api('PUT', '/doc-categories', { scope, options: options.map(({ id, name, color }) => ({ id, name, color })) }).then((r) => r.options).catch(fail),
+        setDocCategory: (kind, id, category) => api('PATCH', `/${kind}/${id}`, { category: category || null }).catch(fail),
         // Mẫu thuộc tính tự lưu (2026-11-05): lưu theo tên (trùng tên thì thay), bỏ khỏi danh sách
         saveFieldTemplate: (def) => api('POST', '/field-templates', { name: def.name, type: def.type,
             options: (def.options || []).map(({ id, name, color }) => ({ id, name, color })) }),

@@ -1,7 +1,7 @@
 // Run: node resources/js/planner-days.check.mjs
 // The Planner board's day columns (2026-11-07): the three parts of a day, Planned / Available, From previous days.
 import assert from 'node:assert/strict';
-import { buildDays, dayLoad, firstFree, fmtMins, parseMins } from './planner-days.js';
+import { buildDays, dayLoad, fillSlots, fmtMins, lunchTimes, parseMins } from './planner-days.js';
 
 assert.equal(parseMins('90'), 90);
 assert.equal(parseMins('1h 15m'), 75);
@@ -97,14 +97,21 @@ const load = dayLoad({ day: new Date(now), items, blocks, busy, hours, me: 'me' 
 assert.deepEqual(load, { planned: today.planned, available: today.available, off: false });
 assert.deepEqual(dayLoad({ day: at('08T00:00'), items, blocks, busy, hours, me: 'me' }), { planned: 0, available: 0, off: true });
 
-// Chốt Q3: the first free slot skips busy time, stays in working hours and ends by the due date; none left → null
 const taken = [{ start: at('07T10:00'), end: at('07T11:00') }];
-const free = (o) => firstFree({ hours, taken, from: +at('07T10:00'), ...o });
-assert.equal(+free({ dur: 60 }), +at('07T11:00'));
-assert.equal(free({ dur: 60, until: +at('07T11:30') }), null); // 11:00–12:00 would end after the due date
-assert.equal(+free({ dur: 30, until: +at('07T11:30') }), +at('07T11:00'));
-assert.equal(+free({ dur: 60, from: +at('07T16:30') }), +at('14T09:00')); // Sat 17:00 closes, Sun off, next Sat 09:00
-assert.equal(free({ dur: 9 * 60 }), null); // longer than any working day
+
+// Đợt 21: việc dài cắt quanh vật cản (như SP), mỗi đoạn ≥ 30 phút, không quá hạn; vừa nguyên khối thì một đoạn
+const fill = (o) => (fillSlots({ hours, from: +at('07T09:00'), ...o }) || []).map((s) => [s.start.getHours() * 60 + s.start.getMinutes(), s.end.getHours() * 60 + s.end.getMinutes()]);
+assert.deepEqual(fill({ dur: 120, taken }), [[540, 600], [660, 720]]); // 09–10, lớp 10–11, 11–12
+assert.deepEqual(fill({ dur: 60, taken }), [[540, 600]]);
+const gap = [{ start: at('07T09:15'), end: at('07T10:00') }]; // 09:00–09:15 chỉ 15 phút: bỏ qua
+assert.deepEqual(fill({ dur: 60, taken: gap }), [[600, 660]]);
+assert.deepEqual(fill({ dur: 15, taken: gap }), [[540, 555]]); // việc 15 phút thì đoạn 15 phút được
+assert.equal(fillSlots({ hours, taken, from: +at('07T09:00'), dur: 120, until: +at('07T11:30') }), null); // không đủ trước hạn
+// giờ nghỉ trưa: chỉ ngày làm việc, là vật cản và trừ vào Available
+const lunch = ['12:00', '13:00'];
+assert.deepEqual(lunchTimes({ from: +at('07T00:00'), days: 2, lunch, hours }).map((x) => +x.start), [+at('07T12:00')]); // Chủ nhật nghỉ
+assert.deepEqual(fill({ dur: 240, from: +at('07T10:00'), taken: lunchTimes({ from: +at('07T00:00'), lunch, hours }) }), [[600, 720], [780, 900]]);
+assert.equal(dayLoad({ day: at('07T00:00'), items: [], hours, me: 'me', lunch }).available, 7 * 60);
 
 console.log('planner-days: ok');
 

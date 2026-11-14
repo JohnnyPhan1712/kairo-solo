@@ -28,7 +28,7 @@ export const clock = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', min
  * - Planned: estimates of my open tasks planned for the day without a block that day, plus the day's blocks
  * - Available: working hours of the day minus the busy time inside them (calendar events with a length, not hidden)
  */
-export function dayLoad({ day, items, blocks = [], busy = [], hours = {}, me }) {
+export function dayLoad({ day, items, blocks = [], busy = [], hours = {}, me, lunch = null }) {
     const key = dayKey(day);
     const ids = new Set(items.map((t) => t.id));
     const bl = blocks.filter((b) => ids.has(b.task) && dayKey(new Date(b.start)) === key);
@@ -41,8 +41,7 @@ export function dayLoad({ day, items, blocks = [], busy = [], hours = {}, me }) 
     if (!h) return { planned, available: 0, off: true };
     const open = new Date(day).setHours(0, toMin(h[0]), 0, 0);
     const close = new Date(day).setHours(0, toMin(h[1]), 0, 0);
-    const cuts = busy
-        .filter((e) => !e.hidden && !e.point && e.end)
+    const cuts = [...busy.filter((e) => !e.hidden && !e.point && e.end), ...lunchTimes({ from: open, days: 1, lunch, hours })]
         .map((e) => [Math.max(+e.start, open), Math.min(+e.end, close)])
         .filter(([a, b]) => b > a)
         .sort((x, y) => x[0] - y[0]);
@@ -55,21 +54,51 @@ export function dayLoad({ day, items, blocks = [], busy = [], hours = {}, me }) 
 }
 
 /**
- * First free slot of `dur` minutes inside a day's working hours, at or after `from` (ms), ending by `until` (ms, the task's
- * due date: chốt Q3), not over any of `taken` ({ start, end }); null when there is none in two weeks.
- * ponytail: scans in 15-minute steps, fine for the few dozen events a fortnight holds.
+ * Đợt 21 (giờ nghỉ trưa như SP): khung nghỉ trưa ['HH:MM', 'HH:MM'] của mỗi ngày làm việc trong `days` ngày từ ngày của
+ * `from` (ms), dạng { start, end }; không bật (null) hoặc ngày nghỉ thì không có.
  */
-export function firstFree({ dur, from, until = Infinity, hours = {}, taken = [] }) {
-    for (let t = Math.ceil(from / 900000) * 900000, i = 0; i < 14 * 96; i++, t += 900000) {
-        const start = new Date(t);
-        const end = new Date(t + dur * 60000);
-        if (+end > until) return null;
-        const h = hours[start.getDay()];
-        if (!h) continue;
-        if (t < new Date(t).setHours(0, toMin(h[0]), 0, 0) || +end > new Date(t).setHours(0, toMin(h[1]), 0, 0)) continue;
-        if (!taken.some((o) => o.start < end && o.end > start)) return start;
+export function lunchTimes({ from, days = 15, lunch = null, hours = {} }) {
+    if (!lunch) return [];
+    const out = [];
+    for (let i = 0; i < days; i++) {
+        const d = new Date(from);
+        d.setDate(d.getDate() + i);
+        if (!hours[d.getDay()]) continue;
+        out.push({ start: new Date(new Date(d).setHours(0, toMin(lunch[0]), 0, 0)), end: new Date(new Date(d).setHours(0, toMin(lunch[1]), 0, 0)) });
     }
-    return null;
+    return out;
+}
+
+/**
+ * Đợt 21 (như SP): xếp `dur` phút vào các khoảng trống liên tiếp từ `from`, trong giờ làm việc, tránh `taken`, kết thúc
+ * trước `until` (hạn); mỗi đoạn ít nhất `min` phút (trừ đoạn cuối khi phần còn lại ngắn hơn). Trả mảng { start, end }
+ * (một phần tử khi vừa nguyên khối), null khi không đủ chỗ trong hai tuần.
+ * ponytail: quét từng bước 15 phút, đủ cho vài chục sự kiện trong hai tuần.
+ */
+export function fillSlots({ dur, from, until = Infinity, hours = {}, taken = [], min = 30 }) {
+    const STEP = 900000;
+    const out = [];
+    let left = dur * 60000;
+    let run = null; // [start, end] của khoảng trống đang gom
+    const close = () => {
+        if (!run) return;
+        const len = Math.min(run[1] - run[0], left);
+        if (len >= Math.min(min * 60000, left)) {
+            out.push({ start: new Date(run[0]), end: new Date(run[0] + len) });
+            left -= len;
+        }
+        run = null;
+    };
+    for (let t = Math.ceil(from / STEP) * STEP, i = 0; left > 0 && i < 14 * 96; i++, t += STEP) {
+        const h = hours[new Date(t).getDay()];
+        const free = t + STEP <= until && h && t >= new Date(t).setHours(0, toMin(h[0]), 0, 0) && t + STEP <= new Date(t).setHours(0, toMin(h[1]), 0, 0) && !taken.some((o) => +o.start < t + STEP && +o.end > t);
+        if (!free) close();
+        else if (run) run[1] = t + STEP;
+        else run = [t, t + STEP];
+        if (run && run[1] - run[0] >= left) close();
+    }
+    close();
+    return left > 0 ? null : out;
 }
 
 /**

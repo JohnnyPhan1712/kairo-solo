@@ -9,6 +9,8 @@
     // and a panel, so the bar opens the task right here. Trash has its own read-only panel.
     $nowState = $u && $panel === null && $active !== 'trash' ? app(\App\Services\MyTasksService::class)->nowState($u) : null;
     $nowPanel = $nowState !== null;
+    // Đợt 22: popup bắt đầu ngày, lần đầu mở Kairo trong ngày (gọi là đánh dấu đã hiện)
+    $review = $u ? app(\App\Services\DayReviewService::class)->claim($u) : null;
 @endphp
 <!DOCTYPE html>
 <html lang="en" data-theme="dark" class="h-full">
@@ -30,7 +32,7 @@
     @foreach (['list', 'columns-3', 'calendar', 'chart-gantt', 'info', 'layout-dashboard', 'message-square', 'paperclip', 'file-text', 'star', 'flag', 'target', 'book-open', 'graduation-cap',
         'circle-chevron-down', 'square-check', 'hash', 'type', 'user', 'calendar-clock', 'eye', 'clock', 'pencil', 'circle-check', 'circle', 'calendar-range', 'folder-kanban',
         'diamond', 'hourglass', 'circle-minus', 'image', 'file', 'link', 'notebook-pen', 'folder', 'users', 'heading-1', 'heading-2', 'heading-3', 'list-ordered',
-        'list-todo', 'table', 'separator-horizontal', 'text-quote', 'square-code', 'git-branch', 'lock'] as $i)
+        'list-todo', 'table', 'separator-horizontal', 'text-quote', 'square-code', 'git-branch', 'lock', 'globe', 'play', 'presentation', 'sheet', 'pen-tool', 'palette', 'external-link', 'tag'] as $i)
         <symbol id="i-{{ $i }}" viewBox="0 0 24 24">{!! preg_match('/<svg[^>]*>(.*)<\/svg>/s', file_get_contents(resource_path("svg/icons/$i.svg")), $m) ? $m[1] : '' !!}</symbol>
     @endforeach
 </svg>
@@ -158,6 +160,7 @@
     @include('calendars.partials.drawer')
 </div>
 {{-- $dispatch('app-toast', 'Saved') hoặc { text, undo, done } cho xóa kèm Undo 6 giây, Ctrl+Z (FR39) --}}
+@if ($review)@include('planner.partials.day-review')@endif
 <x-toast />
 </body>
 </html>

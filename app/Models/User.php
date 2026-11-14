@@ -67,6 +67,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_locked' => 'boolean',
+            'doc_categories' => 'array',
             'remind_day_before' => 'boolean',
             'remind_hour_before' => 'boolean',
             'remind_at_due' => 'boolean',
@@ -75,6 +76,7 @@ class User extends Authenticatable
             'daily_digest' => 'boolean',
             'mention_digest' => 'boolean',
             'daily_digest_sent_on' => 'date',
+            'day_review_on' => 'date', // Đợt 22
             'inbox_digest_sent_at' => 'datetime',
         ];
     }

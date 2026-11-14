@@ -12,6 +12,7 @@ use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\View;
+use App\Support\Embed;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,7 +24,7 @@ class MyTasksService
 {
     // Biểu tượng tab theo kiểu view (giống VIEW_TYPES của mockup)
     const ICONS = ['list' => 'list', 'board' => 'columns-3', 'timeline' => 'chart-gantt', 'calendar' => 'calendar', 'page' => 'file-text',
-        'documents' => 'paperclip', 'dashboard' => 'layout-dashboard', 'messages' => 'message-square'];
+        'documents' => 'paperclip', 'dashboard' => 'layout-dashboard', 'messages' => 'message-square', 'embed' => 'globe'];
 
     public function __construct(private TaskService $tasks, private CommentService $comments, private DocumentService $docs) {}
 
@@ -67,6 +68,7 @@ class MyTasksService
                 'route' => (int) ($p->color ?: $p->id % 6 + 1), // bảng màu 1–6 của giao diện
                 'role' => $p->pivot->role,
                 'shift' => $p->dependency_shift ?? 'none', // Đợt 16: dời theo phụ thuộc
+                'columns' => $this->columnAccess($p, $user), // Đợt 20: Field access của Assignee, Due date
                 'archived' => (bool) $p->archived_at,
                 'members' => $p->users->map(fn ($u) => $people[$u->id])->values(),
                 'viewers' => $p->users->where('pivot.role', ProjectMember::VIEWER)->map(fn ($u) => $people[$u->id])->values(), // không giao việc được
@@ -75,19 +77,31 @@ class MyTasksService
                     $people[$u->id] => [(int) ($contrib['updates'][$u->id] ?? 0), (int) ($contrib['comments'][$u->id] ?? 0)],
                 ])->all() : (object) [],
                 'files' => $p->attachments->map(fn ($a) => $this->docs->presentAttachment($a, $user))->values(),
+                'docCategories' => $p->doc_categories ?? [], // Đợt 19
             ]),
             'fields' => Field::where('user_id', $user->id)->orWhereIn('project_id', $projects->pluck('id'))->orderBy('position')->get()
-                ->map(fn ($f) => $this->field($f)),
+                ->map(fn ($f) => $this->field($f, $user)),
             // 2026-11-05: mẫu thuộc tính tự lưu (thay thư viện cố định Course, Task type, Labels của FR16)
             'library' => $user->fieldTemplates()->orderBy('name')->get()->map(TemplateService::libraryItem(...))->values(),
             'pages' => $pages->map(fn ($p) => $this->docs->presentPage($p, $user))->values(),
             'messages' => $project ? $this->comments->messages($project) : [],
+            'docCategories' => $user->doc_categories ?? [], // Đợt 19: Category của Documents ở My tasks
             'myFiles' => $myFiles->map(fn ($a) => $this->docs->presentAttachment($a, $user))->values(),
             'history' => (object) [],
             'views' => $project
                 ? [(string) $project->id => $this->tabs($project->views()->orderBy('position')->get())]
                 : ['my' => $this->tabs($user->views()->orderBy('position')->get())],
         ];
+    }
+
+    /** Đợt 20: Field access của cột có sẵn, dạng giống field (access, editors, locked với người xem). */
+    public function columnAccess(Project $p, User $viewer): array
+    {
+        return collect(Project::LOCKABLE)->mapWithKeys(fn ($k) => [$k => [
+            'access' => $p->column_access[$k]['access'] ?? 'all',
+            'editors' => array_map('strval', $p->column_access[$k]['editors'] ?? []),
+            'locked' => ($p->column_access[$k]['access'] ?? 'all') !== 'all' && $p->isEditableBy($viewer) && ! $p->columnEditableBy($viewer, $k),
+        ]])->all();
     }
 
     /** Nhãn hiển thị của mỗi người, không trùng trong trang: trùng tên thì thêm email. */
@@ -113,7 +127,8 @@ class MyTasksService
         return $users->mapWithKeys(fn ($u) => [$u->id => isset($dupes[$u->name]) ? "$u->name ($u->email)" : $u->name])->all();
     }
 
-    public function field(Field $f): array
+    /** $viewer: người xem, để biết field có bị khóa với họ không (Field access, Đợt 20). */
+    public function field(Field $f, ?User $viewer = null): array
     {
         return [
             'id' => (string) $f->id, // chuỗi: khóa trong field_values và trong cấu hình cột của tab đều là chuỗi
@@ -124,6 +139,10 @@ class MyTasksService
             'name' => $f->name,
             'type' => $f->type,
             'options' => array_map(fn ($o) => array_merge($o, ['color' => $o['color'] ?? 3]), $f->options ?? []),
+            // Đợt 20: mức quyền, người được chọn (id) và field có khóa với người xem không (Chỉ xem đã bị chặn ở chỗ khác)
+            'access' => $f->edit_access ?? 'all',
+            'editors' => array_map('strval', $f->editor_ids ?? []),
+            'locked' => $viewer && $f->project_id && $f->system_key !== Field::SECTION && ($f->edit_access ?? 'all') !== 'all' && $f->project?->isEditableBy($viewer) && ! $f->editableBy($viewer),
         ];
     }
 
@@ -135,7 +154,8 @@ class MyTasksService
             'type' => $v->type,
             'name' => $v->name,
             'icon' => self::ICONS[$v->type] ?? 'list',
-            'config' => array_diff_key($v->config ?? [], ['key' => 1]) ?: (object) [],
+            // Đợt 19: link nhúng tính lại mỗi lần từ link gốc, không lưu
+            'config' => array_diff_key($v->config ?? [], ['key' => 1]) + ($v->type === 'embed' ? ['src' => Embed::src($v->config['url'] ?? null)] : []) ?: (object) [],
         ])->values();
 
         return ['tabs' => $tabs, 'def' => $tabs[$views->search(fn ($v) => $v->is_default) ?: 0]['id'] ?? null];

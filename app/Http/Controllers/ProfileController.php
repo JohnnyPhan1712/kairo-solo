@@ -26,6 +26,9 @@ class ProfileController extends Controller
         $user = $request->user();
         $data = $request->validated();
         $user->fill($request->safe()->only(['name', 'email', 'timezone']));
+        $lunch = $request->boolean('lunch'); // Đợt 21
+        $user->lunch_start = $lunch ? $data['lunch_start'] : null;
+        $user->lunch_end = $lunch ? $data['lunch_end'] : null;
         if ($data['password'] ?? null) {
             $user->password = $data['password']; // cast hashed
         }

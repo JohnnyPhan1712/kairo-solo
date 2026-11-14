@@ -18,15 +18,36 @@ class Field extends Model
     const SECTION = 'section';
     const POINTS = 'points';
 
+    // Đợt 20: ai sửa được field dự án (giá trị và định nghĩa)
+    const ACCESS = ['all', 'owner', 'selected'];
+
     // Thêm, đổi tên, xóa section/option là sửa options (BR39); xóa hẳn, Undo tạo lại từ old_values (BR40)
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
-        'fields' => ['name', 'options'],
+        'fields' => ['name', 'options', 'edit_access', 'editor_ids'],
     ];
 
     protected function casts(): array
     {
-        return ['options' => 'array'];
+        return ['options' => 'array', 'editor_ids' => 'array'];
+    }
+
+    /**
+     * Đợt 20: sửa được field này (giá trị trên việc và định nghĩa). Field cá nhân: chủ của nó. Field dự án: Biên tập trở
+     * lên ở dự án chưa lưu trữ, rồi theo Field access; Section không bị giới hạn thêm (Story points thì có, như Asana cho cột có sẵn).
+     */
+    public function editableBy(User $user): bool
+    {
+        if (! $this->project_id) {
+            return $this->user_id === $user->id;
+        }
+        if (! $this->project?->isEditableBy($user)) {
+            return false;
+        }
+
+        return $this->system_key === self::SECTION || $this->edit_access === 'all'
+            || $this->project->roleOf($user) === ProjectMember::OWNER
+            || ($this->edit_access === 'selected' && in_array($user->id, $this->editor_ids ?? [], true));
     }
 
     public function user()

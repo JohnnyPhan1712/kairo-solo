@@ -1115,6 +1115,20 @@
 .fc .is-block:hover .fc-ev .remove {
     display: inline-flex;
 }
+/* Đợt 21: nghỉ trưa như SP (.LunchBreak): nền trong suốt, không viền, icon và chữ ở giữa */
+.fc .fc-bg-event.is-lunch {
+    background: transparent;
+    opacity: 1;
+}
+.fc .fc-ev-lunch {
+    display: flex;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    color: var(--fg-3);
+    font-size: 12px;
+}
 .fc .is-busy .fc-ev {
     background-color: var(--panel);
     box-shadow:

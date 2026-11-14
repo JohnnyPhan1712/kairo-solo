@@ -82,6 +82,7 @@ class PlannerService
                 'date' => $date,
                 'now' => now()->toIso8601String(),
                 'hours' => collect(range(0, 6))->mapWithKeys(fn ($d) => [$d => $hours[$d] ?? null])->all(),
+                'lunch' => $user->lunch_start ? [$user->lunch_start, $user->lunch_end] : null, // Đợt 21
                 'slots' => [sprintf('%02d:00:00', floor($first)), sprintf('%02d:00:00', min(24, ceil($last)))],
                 'events' => $blocks->concat($busy)->values()->all(),
                 'inbox' => $inbox,

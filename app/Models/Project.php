@@ -21,7 +21,19 @@ class Project extends Model
 
     protected function casts(): array
     {
-        return ['archived_at' => 'datetime'];
+        return ['archived_at' => 'datetime', 'doc_categories' => 'array', 'column_access' => 'array'];
+    }
+
+    /** Cột có sẵn của việc khóa được bằng Field access (Đợt 20, như Asana: Assignee, Due date; Name thì không). */
+    const LOCKABLE = ['assignee', 'due'];
+
+    /** Đợt 20: sửa được cột có sẵn `assignee` | `due` theo Field access (quyền Biên tập đã kiểm ở Policy). */
+    public function columnEditableBy(User $user, string $key): bool
+    {
+        $rule = $this->column_access[$key] ?? null;
+
+        return ! $rule || $rule['access'] === 'all' || $this->roleOf($user) === ProjectMember::OWNER
+            || ($rule['access'] === 'selected' && in_array($user->id, $rule['editors'] ?? [], true));
     }
 
     public function auditProjectId(): ?int

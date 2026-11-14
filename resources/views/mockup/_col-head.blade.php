@@ -8,7 +8,7 @@
      :class="[colDrag === c.key && 'opacity-50', colOver && colOver.key === c.key && colDrag !== c.key && (colOver.after ? 'shadow-[inset_-2px_0_0_var(--accent)]' : 'shadow-[inset_2px_0_0_var(--accent)]')]">
     <button type="button" class="-mx-1 flex h-7 min-w-0 items-center gap-1 rounded px-1" :class="colSort(c) ? 'hover:bg-hover hover:text-fg-2' : 'cursor-grab'"
             @click="!colSizing && colSort(c) && cycleSort(colSort(c))" :title="colSort(c) ? 'Sort by ' + c.label : 'Drag to move'">
-        <span class="truncate" x-text="c.label"></span><x-icon name="lock" :size="11" class="shrink-0" x-show="c.field && mode === 'my'" />
+        <span class="truncate" x-text="c.label"></span><x-icon name="lock" :size="11" class="shrink-0" x-show="c.field && mode === 'my'" /><span x-show="c.field && c.field.access && c.field.access !== 'all'" x-cloak class="shrink-0" :class="c.field && c.field.locked ? 'text-fg-3' : 'text-accent-text'" :title="c.field && $store.tasks.lockHint(c.field)"><x-icon name="lock" :size="11" /></span><span x-show="mode === 'project' && ['assignee', 'due'].includes(c.key) && ($store.tasks.colRule(code, c.key) || {}).access && $store.tasks.colRule(code, c.key).access !== 'all'" x-cloak class="shrink-0" :class="$store.tasks.colLocked(code, c.key) ? 'text-fg-3' : 'text-accent-text'" :title="$store.tasks.colHint(code, c.key)"><x-icon name="lock" :size="11" /></span>
         <span x-show="sortDir(colSort(c)) === 'asc'" class="text-accent-text"><x-icon name="arrow-up" :size="12" /></span>
         <span x-show="sortDir(colSort(c)) === 'desc'" x-cloak class="text-accent-text"><x-icon name="arrow-down" :size="12" /></span>
     </button>
@@ -18,8 +18,15 @@
                     @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Column menu: ' + c.label"><x-icon name="chevron-down" :size="14" /></button>
         </x-slot:trigger>
         <ul role="menu" :aria-label="c.label + ' column'" x-data="{ sub: '' }" x-effect="open || (sub = '')">
-            <template x-if="c.field">
+            <template x-if="c.field && !c.field.locked">
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="close(); openField(c.field)"><x-icon name="pencil" :size="15" class="text-fg-3" />Edit field</button></li>
+            </template>
+            {{-- Đợt 20: chỉ Chủ dự án, chỉ field dự án do người dùng tạo --}}
+            <template x-if="mode === 'project' && ['assignee', 'due'].includes(c.key) && $store.tasks.isOwner(code)">
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="close(); openColAccess(c)"><x-icon name="lock" :size="15" class="text-fg-3" />Field access and permissions</button></li>
+            </template>
+            <template x-if="c.field && c.field.system !== 'section' && c.field.scope !== 'my' && $store.tasks.isOwner(c.field.scope)">
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="close(); openAccess(c.field)"><x-icon name="lock" :size="15" class="text-fg-3" />Field access and permissions</button></li>
             </template>
             {{-- 2026-11-05: mẫu thuộc tính tự lưu, dùng lại ở dự án khác qua Add field > Saved fields --}}
             <template x-if="c.field && !c.field.system">
@@ -51,7 +58,7 @@
                 </li>
             </template>
             <li><button type="button" role="menuitem" class="{{ $item }}" @click="toggleCol(c.key, false); close()"><x-icon name="eye" :size="15" class="text-fg-3" />Hide column</button></li>
-            <template x-if="c.field && !c.field.system">
+            <template x-if="c.field && !c.field.system && !c.field.locked">
                 <li class="mt-1 border-t border-line pt-1"><button type="button" role="menuitem" class="{{ $item }} text-danger" @click="close(); askDeleteField(c.field)"><x-icon name="trash-2" :size="15" />Delete field</button></li>
             </template>
         </ul>

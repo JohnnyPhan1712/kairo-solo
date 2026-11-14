@@ -611,13 +611,14 @@
         <div class="grid h-9 items-center border-b border-line text-[12px] text-fg-3" :style="gridStyle" role="row">
             <div class="pl-1.5" role="columnheader">File name</div>
             <template x-for="c in visibleCols" :key="c.key">@include('mockup._col-head', $parts)</template>
-            <div class="h-full border-l border-line" aria-hidden="true"></div>{{-- Documents have no custom fields (Đợt 6) --}}
+            <div class="h-full border-l border-line" aria-hidden="true"></div>{{-- Documents have no custom fields (Đợt 6), only Category (Đợt 19) --}}
         </div>
     </div>
 
     <template x-for="g in fileGroups" :key="g.key">
-        <section :class="(g.label || layout === 'grid') && 'pt-5'" :aria-label="g.label || 'Documents'" :style="layout === 'list' ? listMinWidth : {}">
-            <div x-show="g.label" class="mb-3 flex items-center gap-2">
+        <section :class="layout === 'grid' && 'pt-5'" :aria-label="g.label || 'Documents'" :style="layout === 'list' ? listMinWidth : {}">
+            {{-- Dạng danh sách: tiêu đề nhóm có đường kẻ ngang như List (cao 48px, border-b) --}}
+            <div x-show="g.label" class="flex items-center gap-2" :class="layout === 'list' ? 'h-12 border-b border-line pt-1' : 'mb-3'">
                 <span x-show="g.color" class="dot-route" :data-route="g.color"></span>
                 <h2 class="text-[15px] font-semibold" x-text="g.label"></h2><span class="text-[12px] text-fg-3 num" x-text="g.items.length"></span>
             </div>
@@ -641,6 +642,7 @@
                             <div class="min-w-0 flex-1">
                                 <p class="truncate text-[13px] font-semibold" :class="x.page && !x.page.title && 'text-fg-3'" x-text="x.name" :title="x.name"></p>
                                 <p class="flex min-w-0 items-center text-[12px] text-fg-3">{!! $from !!}</p>
+                                <span x-show="catOf(x)" class="opt mt-1.5 inline-block" :data-route="(catOf(x) || {}).color" x-text="catName(x)"></span>
                             </div>
                         </div>
                         <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100">@include('mockup._doc-actions')</div>
@@ -661,6 +663,7 @@
                                 <template x-if="c.key === 'kind'"><span class="truncate px-1.5 text-fg-2" x-text="kindName(x)"></span></template>
                                 <template x-if="c.key === 'from'"><span class="flex min-w-0 items-center px-1.5 text-fg-2">{!! $from !!}</span></template>
                                 <template x-if="c.key === 'modified'"><span class="px-1.5 text-fg-2 num" x-text="$store.tasks.fmtDue(x.at.slice(0, 10))"></span></template>
+                                <template x-if="c.key === 'category'"><div class="w-full min-w-0">@include('mockup._doc-category')</div></template>
                                 <template x-if="c.key === 'project'"><span class="flex min-w-0 items-center gap-2 px-1.5 text-fg-2"><span x-show="x.project" class="dot-route shrink-0" :data-route="$store.tasks.route(x.project)"></span><span class="truncate" x-text="x.project ? $store.tasks.pname(x.project) : 'Only me'"></span></span></template>
                             </div>
                         </template>
@@ -831,6 +834,7 @@
 
 @include('mockup._dashboard')
 @include('mockup._messages')
+@include('mockup._embed')
 @include('mockup._activity')
 @include('mockup._import-dialog')
 
@@ -1055,4 +1059,5 @@
         </form>
     </template>
 </div>
+@include('mockup._field-access')
 @include('mockup._bulk-bar')
