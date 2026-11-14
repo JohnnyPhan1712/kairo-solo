@@ -123,10 +123,11 @@
                         </x-date-picker>
                     </dd>
 
-                    {{-- Planned (2026-11-08): planned date (or date + time block) for open tasks assigned to me --}}
-                    <dt x-show="!t.milestone && !t.inbox && !t.pending && t.assignee === $store.tasks.me" class="text-fg-3">Planned</dt>
-                    <dd x-show="!t.milestone && !t.inbox && !t.pending && t.assignee === $store.tasks.me" class="flex flex-wrap items-center gap-2 min-w-0">
-                        <x-date-picker :time="true" plan-task="t" x-model="t.planned" max="$store.tasks.maxPlanDay(t)" placeholder="Planned date" class="inline-block">
+                    {{-- Planned (2026-11-08): planned date (or date + time block) for open tasks assigned to me. Đợt 17: chỉ hiện khi đã có kế hoạch;
+                         đặt lần đầu ở cột Planned của My tasks, Planner hoặc Schedule. Người khác không thấy (máy chủ không gửi). --}}
+                    <dt x-show="!t.milestone && !t.inbox && !t.pending && t.assignee === $store.tasks.me && (t.planned || $store.tasks.plan(t).label)" class="text-fg-3">Planned</dt>
+                    <dd x-show="!t.milestone && !t.inbox && !t.pending && t.assignee === $store.tasks.me && (t.planned || $store.tasks.plan(t).label)" class="flex flex-wrap items-center gap-2 min-w-0">
+                        <x-date-picker :time="true" :past="false" plan-task="t" x-model="t.planned" max="$store.tasks.maxPlanDay(t)" placeholder="Planned date" class="inline-block">
                             <x-slot:trigger>
                                 <div class="flex items-center gap-1">
                                     <button type="button" class="flex h-8 items-center gap-2 rounded-md border border-line-strong bg-bg px-2.5 num hover:border-fg-3" :class="$store.tasks.plan(t).missed && !value && 'text-danger'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Planned date">
@@ -138,30 +139,16 @@
                             </x-slot:trigger>
                         </x-date-picker>
                     </dd>
-                    {{-- Estimate (thuộc tính có sẵn, estimate_minutes), như "Time estimate" của SP: chọn nhanh hoặc gõ 45m, 1h 30m.
-                         Planner và Schedule lấy làm độ dài (1h khi trống). Mốc không có ước lượng; người không sửa được việc chỉ xem. --}}
-                    <dt x-show="!t.milestone" class="text-fg-3">Estimate</dt>
-                    <dd x-show="!t.milestone" class="min-w-0">
-                        <x-popover panel-class="w-64 p-3" align="right">
+                    {{-- Estimate (Đợt 17): của người phụ trách, chỉ hiện khi đã có; đặt lần đầu ở cột Estimate của My tasks hoặc dòng Planner --}}
+                    <dt x-show="!t.milestone && t.estimate && t.assignee === $store.tasks.me" class="text-fg-3">Estimate</dt>
+                    <dd x-show="!t.milestone && t.estimate && t.assignee === $store.tasks.me" class="min-w-0">
+                        <x-estimate-picker>
                             <x-slot:trigger>
-                                <button type="button" class="flex h-8 items-center gap-2 rounded-md px-2.5 num hover:bg-hover disabled:hover:bg-transparent" :class="t.estimate ? 'text-fg' : 'text-fg-3'" @click="toggle(); $nextTick(() => $refs.estIn?.select())" :aria-expanded="open" aria-haspopup="dialog" aria-label="Estimate" :disabled="!$store.tasks.canRestore(t)">
-                                    <x-icon name="hourglass" :size="14" class="text-fg-3" /><span x-text="$store.tasks.fmtMins(t.estimate) || 'No estimate'"></span>
+                                <button type="button" class="flex h-8 items-center gap-2 rounded-md px-2.5 num hover:bg-hover" @click="toggle(); $nextTick(() => $refs.estIn?.select())" :aria-expanded="open" aria-haspopup="dialog" aria-label="Estimate">
+                                    <x-icon name="hourglass" :size="14" class="text-fg-3" /><span x-text="$store.tasks.fmtMins(t.estimate)"></span>
                                 </button>
                             </x-slot:trigger>
-                            <div role="dialog" aria-label="Estimate">
-                                <p class="mb-2 text-[12px] font-semibold text-fg-3">How long will it take?</p>
-                                <div class="grid grid-cols-4 gap-1.5">
-                                    @foreach ([15, 30, 45, 60, 90, 120, 180, 240] as $m)
-                                        <button type="button" class="h-8 rounded-md border border-line-strong text-[12px] num hover:bg-hover" :class="t.estimate === {{ $m }} && '!border-accent bg-accent-soft font-semibold'" @click="$store.tasks.setEstimate(t, { value: '{{ $m }}' }); close()">{{ $m < 60 ? $m . 'm' : intdiv($m, 60) . 'h' . ($m % 60 ? ' ' . $m % 60 . 'm' : '') }}</button>
-                                    @endforeach
-                                </div>
-                                <form class="mt-2.5 flex items-center gap-2" @submit.prevent="$store.tasks.setEstimate(t, $refs.estIn); close()">
-                                    <input x-ref="estIn" class="input !h-8 min-w-0 flex-1 num" :value="$store.tasks.fmtMins(t.estimate)" placeholder="Custom, e.g. 1h 15m" aria-label="Custom estimate, for example 1h 15m">
-                                    <x-btn size="sm" variant="primary" type="submit">Set</x-btn>
-                                </form>
-                                <button type="button" x-show="t.estimate" class="btn btn-quiet btn-sm mt-2 -ml-2 text-fg-3" @click="$store.tasks.setEstimate(t, { value: '' }); close()">Clear estimate</button>
-                            </div>
-                        </x-popover>
+                        </x-estimate-picker>
                     </dd>
                 </dl>
 

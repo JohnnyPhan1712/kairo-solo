@@ -42,7 +42,7 @@
                         </template>
                     </ul>
                 </div>
-                <div class="relative min-w-0" :class="draft.hasStart || isMs ? 'flex-1' : 'ml-auto w-[calc(50%-0.25rem)]'">
+                <div class="relative min-w-0" :class="draft.hasStart || isMs || planTask ? 'flex-1' : 'ml-auto w-[calc(50%-0.25rem)]'">
                     <div class="{{ $box }} border-line-strong">
                         <button type="button" class="min-w-0 flex-1 text-left" :class="!draft.time && 'text-fg-3'" @click="listDue = !listDue; listStart = false; listDue && $nextTick(() => $refs.slots.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'center' }))" :aria-expanded="listDue" aria-haspopup="listbox" x-text="draft.time || (planTask ? 'Planned time' : 'Due time')"></button>
                         <button type="button" x-show="draft.time" class="grid size-6 place-items-center rounded text-fg-3 hover:text-fg" @click="setTime('')" aria-label="Remove the time"><x-icon name="x" :size="13" /></button>

@@ -74,10 +74,11 @@ const sync = {
         const st = window.Alpine.store('tasks');
         let j = null;
         try {
-            j = await api('POST', '/tasks', { title, project_id: project ? +project : null, estimate, ...(!project && planned ? { planned } : {}) });
+            // việc dự án tạo ra chưa giao ai: nhận về mình rồi mới đặt Planned, Estimate (của người phụ trách, Đợt 17)
+            j = await api('POST', '/tasks', { title, project_id: project ? +project : null, ...(!project ? { estimate, ...(planned ? { planned } : {}) } : {}) });
             if (project) {
                 j = await api('PATCH', `/tasks/${j.id}`, { assignee_id: window.taskState.meId });
-                if (planned) j = await api('PATCH', `/tasks/${j.id}`, { planned });
+                if (planned || estimate) j = await api('PATCH', `/tasks/${j.id}`, { estimate, ...(planned ? { planned } : {}) });
             }
         } catch (e) {
             fail(e);

@@ -169,6 +169,38 @@ class PlanningTest extends TestCase
         $this->actingAs($other)->patchJson("/tasks/$task->id", ['planned' => null])->assertOk()->assertJson(['planned' => '']);
     }
 
+    public function test_planned_and_estimate_are_only_sent_to_and_set_by_the_assignee(): void
+    {
+        $other = User::factory()->create(['timezone' => 'Asia/Ho_Chi_Minh']);
+        $project = $this->courseProject($this->me, 'Demo');
+        $project->members()->create(['user_id' => $other->id, 'role' => ProjectMember::EDITOR]);
+        $task = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $other->id, 'project_id' => $project->id,
+            'title' => 'Theirs', 'status' => Task::TODO, 'planned_on' => $this->day(1), 'estimate_minutes' => 45]);
+
+        // Đợt 17: Chủ dự án không nhận, không đổi được Planned, Estimate của người khác
+        $this->getJson("/tasks/$task->id")->assertOk()->assertJson(['estimate' => null, 'planned' => '']);
+        $this->patchJson("/tasks/$task->id", ['estimate' => 30])->assertJsonValidationErrors('estimate');
+        $this->assertSame(45, $task->fresh()->estimate_minutes);
+        $this->actingAs($other)->getJson("/tasks/$task->id")->assertJson(['estimate' => 45, 'planned' => $this->day(1)]);
+
+        // Giao lại: ước lượng cũng là của người cũ
+        $this->actingAs($this->me)->patchJson("/tasks/$task->id", ['assignee_id' => $this->me->id])->assertOk();
+        $this->assertNull($task->fresh()->estimate_minutes);
+    }
+
+    public function test_a_time_block_cannot_be_in_the_past_or_on_top_of_another_block_of_the_task(): void
+    {
+        $task = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'Essay', 'status' => Task::TODO]);
+        $post = fn ($s, $e) => $this->postJson('/time-blocks', ['task_id' => $task->id, 'start' => $s->toIso8601String(), 'end' => $e->toIso8601String()]);
+
+        $post(now()->subHours(2), now()->subHour())->assertJsonValidationErrors('start');
+        $start = now()->addDay()->startOfHour();
+        $post($start, $start->copy()->addHour())->assertCreated();
+        $post($start->copy()->addMinutes(30), $start->copy()->addMinutes(90))->assertJsonValidationErrors('start');
+        $post($start->copy()->addHour(), $start->copy()->addHours(2))->assertCreated(); // nối tiếp: được
+        $this->assertSame(2, TimeBlock::count());
+    }
+
     public function test_time_blocks_must_end_before_the_due_date_except_for_overdue_tasks(): void
     {
         $this->me->update(['timezone' => 'UTC']);

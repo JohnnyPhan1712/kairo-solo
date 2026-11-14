@@ -382,7 +382,8 @@ class TaskTest extends TestCase
     public function test_duplicating_a_task_copies_fields_and_subtasks(): void
     {
         $points = $this->project->fields()->where('system_key', Field::POINTS)->sole();
-        $task = $this->projectTask(['title' => 'Lab 3', 'description' => 'Read spec', 'due' => '2026-11-20', 'estimate' => 45, 'field_values' => [$points->id => 5]]);
+        $task = $this->projectTask(['title' => 'Lab 3', 'description' => 'Read spec', 'due' => '2026-11-20', 'field_values' => [$points->id => 5]]);
+        $task->update(['assignee_id' => $this->editor->id, 'estimate_minutes' => 45]); // ước lượng là của người phụ trách (Đợt 17)
         $this->postJson('/tasks', ['title' => 'Part A', 'parent_id' => $task->id, 'due' => '2026-11-18'])->assertCreated();
 
         $this->actingAs($this->viewer)->postJson("/tasks/$task->id/duplicate")->assertForbidden();

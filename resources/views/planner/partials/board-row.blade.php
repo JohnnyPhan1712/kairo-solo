@@ -77,7 +77,16 @@
     </template>
     <template x-if="edit !== r.key">
         <span class="contents">
-            <button type="button" x-show="lenEditable(r)" class="num shrink-0 rounded px-1 pt-0.5 text-[13px] hover:bg-hover" :class="lenOf(r) ? 'text-fg-2' : 'text-fg-3'"
+            {{-- Đợt 17: dòng việc mở đúng popup Estimate của panel; khối giờ vẫn gõ độ dài tại chỗ --}}
+            <template x-if="lenEditable(r) && r.kind === 'task'">
+                <x-estimate-picker task="r.t" class="shrink-0">
+                    <x-slot:trigger>
+                        <button type="button" class="num rounded px-1 pt-0.5 text-[13px] hover:bg-hover" :class="r.t.estimate ? 'text-fg-2' : 'text-fg-3'" @click.stop="toggle(); $nextTick(() => $refs.estIn?.select())"
+                                :aria-expanded="open" aria-haspopup="dialog" x-text="fmt(r.t.estimate) || '–'" :aria-label="'Estimate ' + (fmt(r.t.estimate) || 'not set') + '. Change it'"></button>
+                    </x-slot:trigger>
+                </x-estimate-picker>
+            </template>
+            <button type="button" x-show="lenEditable(r) && r.kind !== 'task'" class="num shrink-0 rounded px-1 pt-0.5 text-[13px] hover:bg-hover" :class="lenOf(r) ? 'text-fg-2' : 'text-fg-3'"
                     @click="editLen(r)" x-text="fmt(lenOf(r)) || '–'" :aria-label="(r.kind === 'block' ? 'Block length ' : 'Estimate ') + (fmt(lenOf(r)) || 'not set') + '. Change it'"></button>
             <span x-show="!lenEditable(r) && lenOf(r)" class="num shrink-0 px-1 pt-0.5 text-[13px] text-fg-3" x-text="fmt(lenOf(r))"></span>
         </span>

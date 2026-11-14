@@ -1,6 +1,6 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-14 (xong Đợt 1 đến 16; chốt Đợt 17)
+Cập nhật: 2026-11-14 (xong Đợt 1 đến 17)
 
 ## Cách dùng
 - Chỉ duy trì 4 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, **Để sau**, và **Đã làm**.
@@ -11,23 +11,19 @@ Cập nhật: 2026-11-14 (xong Đợt 1 đến 16; chốt Đợt 17)
 - **Quy tắc khảo sát thực tế qua Playwright:** Khi người dùng yêu cầu chỉnh sửa hoặc cải tiến tính năng đối chiếu với ứng dụng tham khảo (Asana, Super Productivity, Linear...), Agent bắt buộc phải dùng Playwright (không dùng Claude in Chrome, người dùng chốt 2026-11-10) để tự mở, tương tác trực tiếp với ứng dụng mẫu (xem hành vi hover, click, animation, cấu trúc popover, luồng thao tác) để hiểu rõ trải nghiệm thực tế trước khi viết code, đảm bảo tính trực quan và chính xác 100%, không suy đoán chủ quan.
 
 ## Mới gom (chưa phân loại)
-*Đề xuất (2026-11-13) cho 3 mục còn lại: làm **sau Đợt 17**. Embed và Table gộp một đợt "Documents mở rộng"; Field access làm sau cùng vì phải sửa bảng phân quyền chương 2. Mỗi mục khảo sát Asana bằng Playwright rồi mới đặc tả.*
+*Đề xuất (2026-11-13) cho 3 mục còn lại: làm **sau Đợt 18**. Embed và Table gộp một đợt "Documents mở rộng"; Field access làm sau cùng vì phải sửa bảng phân quyền chương 2. Mỗi mục khảo sát Asana bằng Playwright rồi mới đặc tả.*
 - (2026-11-13) **Field access and permissions như Asana** (cần lên kế hoạch, chưa chốt làm 100%): mỗi field dự án có quyền sửa (mọi thành viên sửa được / chỉ Chủ dự án hoặc người được chỉ định / khóa chỉ xem), hiện ổ khóa và lý do khi không sửa được; ảnh hưởng `FieldPolicy`, `FieldService`, giao diện cột, panel, Board; cần đối chiếu bảng phân quyền chương 2.
 - (2026-11-13) **Embed như Asana** (học theo Asana, chốt phạm vi sau): nhúng nội dung ngoài (dán link web, Google Docs/Sheets, Figma, YouTube...) để xem ngay trong Kairo thay vì chỉ là link. Cần khảo sát Asana bằng Playwright xem embed nằm ở đâu (tab của dự án, trong Page, trong mô tả việc) và cách hiện; lưu ý bảo mật iframe (chỉ `https`, danh sách nguồn cho phép, `sandbox`).
 - (2026-11-13) **Documents có Table như Asana** (học theo Asana, chốt phạm vi sau; ảnh mẫu: "Untitled table" của Asana): ngoài Page, tệp, link, Documents tạo được một **table**: bảng dạng List gồm các **record** (cột Name, Created on, Created by, Last modified, thêm field tùy ý), có Filter, Sort, Group, Options, tìm kiếm, `+ Add`, dòng `Add record`, thêm tab view (`List` `+`). Bấm một record mở panel bên phải giống panel việc: tiêu đề "Write a record name", **Fields** (đếm, `+` thêm field), **Attachments**, Comments / All activity ("… created this record"), Share, link, toàn màn hình. Hiểu ban đầu: table là "danh sách dữ liệu" không phải việc (không hạn, không người phụ trách, không lên Planner); có thể dùng lại lưới List, field, panel, bình luận sẵn có. Cần khảo sát Asana bằng Playwright rồi chốt: table thuộc dự án hay cả My tasks, quyền theo vai trò dự án, record có liên kết tới việc không, CSDL (bảng mới hay dùng lại `tasks`).
 
-<!-- Mục dưới đã chuyển thành Đợt 17 (2026-11-13); xóa khi làm xong -->
-- (2026-11-12) **Time spent** → Đợt 17.
-- (2026-11-14) **Timeline: zoom 6 mức và nhãn trục như Asana** (khảo sát Gantt 2026-11-14; người dùng dặn chờ duyệt phần Timeline đã sửa rồi mới làm): Days, Weeks, Months, Quarters, Half-years, Years kèm nút − / +; Weeks có số tuần "W46" trước "9 – 15", Months có tầng quý "Q4 2026" ở trên.
-
 ## Đã chốt, chờ làm
-Chốt 2026-11-13 (người dùng nhờ agent đề xuất phần lịch và thứ tự các tính năng lớn). Thứ tự: 17 → các mục còn ở "Mới gom".
+Chốt 2026-11-13 (người dùng nhờ agent đề xuất phần lịch và thứ tự các tính năng lớn). Thứ tự: 18 → các mục còn ở "Mới gom" (Đợt 17 xong 2026-11-14).
 
-**Đợt 17: Time spent + bấm giờ** (Nhóm 1)
-- Khảo sát SP (đọc mã) và Asana Time tracking bằng Playwright trước.
-- Cách tính đề xuất: Time spent **chỉ** gồm đồng hồ play/stop và số tự nhập; **không** cộng khối giờ trên Schedule (khối là kế hoạch, không chắc đã làm). Một người chạy tối đa một đồng hồ; bấm play việc khác thì tự dừng việc cũ.
-- Lưu gọn: `tasks.spent_minutes`, `users.timer_task_id`, `users.timer_started_at` (không bảng mới; nếu khảo sát Asana thấy cần danh sách lần ghi theo người thì mới thêm `time_entries`).
-- Giao diện: hàng **Time spent** cạnh Estimate trong panel (`1h 20m / 2h`, nút play/stop, sửa tay); nút play ở dòng Planner và Now bar.
+**Đợt 18: Đồng hồ giúp tập trung** (Nhóm 1; người dùng chốt hướng 2026-11-14, chưa làm)
+- Bỏ hẳn ý "Time spent" như một chỉ số lưu giờ để thống kê (không báo cáo giờ theo ngày/thẻ, không `time_entries`, không làm tròn giờ). Mục đích duy nhất: **bấm giờ để người dùng tập trung làm xong một việc**.
+- Tham khảo Super Productivity (đọc mã nguồn + khảo sát bằng Playwright: nút ▶ trên thanh trên, đồng hồ cho việc đang chọn, Focus mode, nhắc khi vượt ước tính) rồi **cá nhân hóa cho Kairo**: tận dụng Now bar, Estimate, Planner, khối giờ Schedule sẵn có.
+- Điểm đã nghiêng về phía nhẹ (chốt chi tiết sau khảo sát): mỗi người một đồng hồ, bấm việc khác thì dừng việc cũ; hiện giờ đã chạy so với Estimate, nhắc khi vượt; nút bấm ở panel việc, dòng Planner và Now bar. Có lưu hay không (tổng giờ cộng dồn, trạng thái đồng hồ đang chạy ở `users`) thì quyết khi đặc tả; không lưu để thống kê.
+- Đợt 17 làm trước vì sửa Estimate và Planned, là nền cho đồng hồ.
 
 **Cách chia việc (áp dụng cho mọi đợt)**
 - **Phiên chính (Opus):** khảo sát Asana bằng Playwright, viết đặc tả ngắn, quyết định nghiệp vụ, kiểm trên trình duyệt, chạy `/code-review` và `/ponytail-review` cuối đợt.
@@ -44,6 +40,7 @@ Chốt 2026-11-13 (người dùng nhờ agent đề xuất phần lịch và th�
 ## Đã làm (lưu trong vòng 1 tuần gần nhất)
 | Đợt / Mục | Nội dung | Commit | Ngày |
 |-----------|----------|--------|------|
+| Đợt 17 | Planned, Estimate là của người phụ trách (máy chủ chỉ gửi cho người đó, chỉ người đó đặt; giao lại xóa ước lượng); panel chỉ hiện hai hàng khi có giá trị, đặt lần đầu ở cột Planned/**Estimate** (thêm lại ở My tasks), Planner, Schedule; popup Estimate chung `x-estimate-picker` cho panel, dòng Planner, cột My tasks; bộ chọn Planned: ô giờ rộng bằng ô ngày, khóa ngày đã qua; sửa lỗi Planner lặp dòng: máy chủ chặn khối đã qua và khối chồng giờ của cùng việc, khối lỡ hôm nay chỉ ở cột Today; đã xóa khối trùng #9 ở CSDL dev | chưa commit | 11-14 |
 | Timeline theo Gantt Asana | Badge ngày trên trục chỉ hiện khi chọn hoặc kéo (lia chuột chỉ tô hàng), không hiện khi thanh khuất, không còn đè tiêu đề cột; nút `<` `>` ở mép khi thanh khuất, bấm cuộn tới; thanh xám tóm tắt từng section; menu chuột phải trên thanh và ô tên (Open, Mark complete, Duplicate, Convert, Clear dates, Copy link, Delete); đường phụ thuộc của việc đang lia chuyển xanh; nhãn tháng sắp khuất thì ẩn thay vì cắt chữ; tên milestone đọc rõ trên đường hôm nay; cột Dates chỉ ghi ngày (giờ trong tooltip) | chưa commit | 11-14 |
 | Đợt 16 | Dời theo phụ thuộc như "Dependency date shifting" của Asana (khảo sát Gantt 2026-11-14): Timeline Options → Layout options có **Move with it** (Maintain buffer) / **Move only on a clash** (Consume buffer) / **Stay put** (None, mặc định), cài cho cả dự án (`projects.dependency_shift`, chỉ Chủ dự án đổi), tính ngày lịch, dời tiếp theo chuỗi, toast kèm Undo; kéo nhóm không còn chặn khi dự án bật dời theo (việc trong nhóm giữ ngày được kéo); email **A task you wait on is done** khi việc chặn cuối cùng xong (`users.notify_unblocked`, công tắc ở Settings → Notifications); sửa BR08, FR07 chương 2 | chưa commit | 11-14 |
 | Đợt 15 | Planner: sự kiện đã vào Inbox chỉ hiện một dòng (dòng Inbox); nhãn nguồn chỉ còn My tasks / tên dự án / tên lịch / Inbox (mục Inbox từ lịch `UIT · Inbox`, việc đã Convert `UIT · My tasks`, sự kiện chưa vào Inbox hiện tên lịch đầy đủ); panel Calendars tên xuống dòng, bỏ huy hiệu Busy/Task, dòng `Auto-syncs every 15 min · Synced …`; link sự kiện = `URL` hoặc link http(s) đầu tiên trong mô tả (`CalendarEvent::link()`, dùng ở Inbox, Planner, Convert), Convert ghi dòng `Link:` thành `<a>` bấm được (mô tả có link chuyển sang HTML); **Skip events containing** ở form sửa lịch (`calendar_sources.skip_words`, mỗi dòng một cụm, không phân biệt hoa thường, lưu là đồng bộ lại, sự kiện khớp bị bỏ cùng mục Inbox) | chưa commit | 11-13 |

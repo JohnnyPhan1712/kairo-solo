@@ -83,7 +83,7 @@ export function firstFree({ dur, from, until = Infinity, hours = {}, taken = [] 
  * - name ('Today', 'Tomorrow', 'Wed'), date ('Nov 12') and count (rows of the day) for the column header
  * - planned, available: dayLoad
  * - late (red, BR25): a plan that ends after the task's due date, left after the due date moved earlier
- * - previous: my open tasks planned before today, or whose last block ended with nothing planned after (missed, BR27)
+ * - previous: my open tasks planned before today, or whose last block ended before today with nothing planned after (missed, BR27)
  */
 export function buildDays({ items, inbox = [], blocks = [], busy = [], hours = {}, now, me, days = 7, showHidden = false }) {
     const today = dayKey(now);
@@ -128,7 +128,8 @@ export function buildDays({ items, inbox = [], blocks = [], busy = [], hours = {
     for (const t of mine) {
         if (t.planned && t.planned >= today) continue;
         const { ahead, missed } = planOf(byTask.get(t.id) || [], now);
-        if (ahead || !(missed || t.planned)) continue;
+        // khối lỡ của hôm nay đã nằm ở cột Today: không lặp ở đây (Đợt 17)
+        if (ahead || !(missed || t.planned) || (missed && dayKey(missed.start) >= today && !t.planned)) continue;
         previous.push({ key: 'o' + t.id, kind: 'task', t, at: '', missed: !!missed, mins: missed ? span(missed.start, missed.end) : t.estimate || 0 });
     }
     return { today, previous: { total: sum(previous), items: previous }, days: out };

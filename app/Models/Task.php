@@ -58,7 +58,8 @@ class Task extends Model
             if ($task->project_id && $task->assignee_id
                 && ! Project::withTrashed()->find($task->project_id)->roleOf($task->assignee)) {
                 $task->assignee_id = null;
-                $task->planned_on = null; // kế hoạch ngày là của người phụ trách cũ
+                $task->planned_on = null; // kế hoạch ngày, ước lượng là của người phụ trách cũ
+                $task->estimate_minutes = null;
             }
         });
     }

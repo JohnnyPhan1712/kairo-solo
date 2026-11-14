@@ -140,6 +140,7 @@ const COLUMNS = {
     assignee: { label: 'Assignee', icon: 'user', w: '12rem', only: 'project', on: true },
     due: { label: 'Due date', icon: 'calendar', w: '9.5rem', on: true },
     plan: { label: 'Planned', icon: 'calendar-clock', w: '9.5rem', only: 'my', on: true },
+    estimate: { label: 'Estimate', icon: 'hourglass', w: '7rem', only: 'my', on: true }, // Đợt 17: của người phụ trách
     // Like Asana's My tasks: Project (where the task is, a subtask's comes from its parent) apart from who can see it
     projects: { label: 'Project', icon: 'folder-kanban', w: '13rem', only: 'my', on: true },
     visibility: { label: 'Task visibility', icon: 'eye', w: '11rem', only: 'my', on: true },
@@ -646,7 +647,12 @@ export default function register(Alpine) {
                 toastOf({ kind: 'error', text: `“${t.title}” is due ${this.fmtDue(t.due)}: plan it to end before then` });
                 return false;
             }
+            if (end <= this.now) {
+                toastOf({ kind: 'error', text: 'This time has already passed. Pick a later time.' });
+                return false;
+            }
             const ahead = this.plan(t).ahead;
+            if (ahead && String(ahead.id).startsWith('b')) return false; // khối vừa tạo chưa có id máy chủ: không gửi thêm khối
             if (ahead && ahead.id) {
                 const b = this.blocks.find((x) => String(x.id) === String(ahead.id));
                 if (b) {
@@ -2222,7 +2228,7 @@ export default function register(Alpine) {
                         files: () => t.files.length || '',
                     }[c.key]?.() ?? '';
                 };
-                const cols = (o.cols === 'all' ? this.colList : this.visibleCols).filter((c) => c.key !== 'plan');
+                const cols = (o.cols === 'all' ? this.colList : this.visibleCols).filter((c) => c.key !== 'plan' && c.key !== 'estimate');
                 const rows = o.rows === 'all' ? this.sorted(this.tasks) : this.groups.flatMap((g) => g.tasks);
                 if (window.taskSync) {
                     // The app: the server builds the file from the tasks in this order and these columns (BR12)

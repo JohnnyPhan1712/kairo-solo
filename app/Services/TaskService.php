@@ -342,7 +342,11 @@ class TaskService
      */
     private function setPlanned(Task $task, User $user, array $data): void
     {
-        if (array_key_exists('estimate', $data)) {
+        if (array_key_exists('estimate', $data) && $data['estimate'] !== $task->estimate_minutes) {
+            // Đợt 17: ước lượng là của người phụ trách, như kế hoạch ngày
+            if ((int) $task->assignee_id !== $user->id) {
+                $this->fail('estimate', 'Only the assignee can set the estimate of a task.');
+            }
             $task->estimate_minutes = $data['estimate'];
         }
         $planned = ($data['planned'] ?? null) ?: null;
@@ -471,6 +475,7 @@ class TaskService
         }
         if ($old !== $assigneeId) {
             $task->planned_on = null; // kế hoạch ngày là của người phụ trách cũ (như khối giờ, BR03)
+            $task->estimate_minutes = null; // ước lượng cũng của người cũ (Đợt 17)
         }
         if (! $task->project_id || $task->status === Task::DONE) {
             if (! $task->project_id && $assigneeId) {
@@ -712,6 +717,7 @@ class TaskService
         $task->loadMissing(['project:id,name', 'assignee:id,name', 'creator:id,name', 'calendarEvent.source:id,name', 'parent:id,title',
             'subtasks' => fn ($q) => $q->withCount('comments'), 'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status', 'attachments.creator:id,name']);
         $tz = $viewer->timezone;
+        $mine = (int) $task->assignee_id === $viewer->id;
         $docs = app(DocumentService::class);
         // BR10: field cá nhân của người khác không gửi xuống
         $visible = Field::whereIn('id', array_keys($task->field_values ?? []))
@@ -727,8 +733,9 @@ class TaskService
             'start' => $task->start_date ? $task->start_date->toDateString().($task->start_time ? 'T'.substr($task->start_time, 0, 5) : '') : '',
             'repeat' => $task->repeat ?? '',
             'due' => $this->formatDue($task->due_at, $tz),
-            'estimate' => $task->estimate_minutes,
-            'planned' => $task->planned_on?->toDateString() ?? '',
+            // Đợt 17: Planned, Estimate là của người phụ trách, người khác không nhận
+            'estimate' => $mine ? $task->estimate_minutes : null,
+            'planned' => $mine ? ($task->planned_on?->toDateString() ?? '') : '',
             'project' => $task->project?->only('id', 'name'),
             'parent_id' => $task->parent_id,
             'parent' => $task->parent?->only('id', 'title'), // nhãn và breadcrumb ‹ việc cha (Đợt 5)

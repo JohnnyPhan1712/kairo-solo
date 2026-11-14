@@ -148,6 +148,13 @@ class PlannerService
             throw ValidationException::withMessages(['task_id' => 'Only tasks assigned to you can get a time block.']);
         }
         $this->checkTimes($task, $user, $start, $end);
+        // Đợt 17: khối đã qua hoặc trùng giờ một khối có sẵn của việc chỉ làm Planner lặp dòng
+        if (! $end->isFuture()) {
+            throw ValidationException::withMessages(['start' => 'This time has already passed. Pick a later time.']);
+        }
+        if ($task->timeBlocks()->where('start_at', '<', $end)->where('end_at', '>', $start)->exists()) {
+            throw ValidationException::withMessages(['start' => 'This task already has a time block then.']);
+        }
         return DB::transaction(function () use ($task, $user, $start, $end) {
             $block = $task->timeBlocks()->create(['user_id' => $user->id, 'start_at' => $start, 'end_at' => $end]);
             $task->update(['planned_on' => null]); // kế hoạch có giờ thắng kế hoạch theo ngày

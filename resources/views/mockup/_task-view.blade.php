@@ -295,7 +295,7 @@
                                         <template x-if="c.key === 'plan' && !t.milestone">
                                             <div class="w-full min-w-0">
                                                 <template x-if="t.assignee === $store.tasks.me && !t.inbox && !t.pending && t.status !== 'done'">
-                                                    <x-date-picker :time="true" plan-task="t" x-model="t.planned" max="$store.tasks.maxPlanDay(t)" placeholder="Planned date" class="w-full min-w-0">
+                                                    <x-date-picker :time="true" :past="false" plan-task="t" x-model="t.planned" max="$store.tasks.maxPlanDay(t)" placeholder="Planned date" class="w-full min-w-0">
                                                         <x-slot:trigger>
                                                             <button type="button" class="group/cell flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.plan(t).missed ? 'text-danger' : 'text-fg-2'" @click.stop="toggle()" :aria-expanded="open" :title="$store.tasks.plan(t).hint || 'Not planned'" :aria-label="'Planned: ' + ($store.tasks.plan(t).hint || 'not planned')">
                                                                 <x-icon name="calendar-x" :size="14" x-show="$store.tasks.plan(t).missed" />
@@ -309,6 +309,24 @@
                                                     <span class="flex h-8 min-w-0 items-center gap-1.5 px-1.5 num" :class="$store.tasks.plan(t).missed ? 'text-danger' : 'text-fg-2'" :title="$store.tasks.plan(t).hint || ''">
                                                         <x-icon name="calendar-x" :size="14" x-show="$store.tasks.plan(t).missed" /><span class="truncate" x-text="$store.tasks.plan(t).label"></span>
                                                     </span>
+                                                </template>
+                                            </div>
+                                        </template>
+                                        {{-- Estimate (Đợt 17): popup chung với panel và Planner; chỉ việc mở của mình sửa được --}}
+                                        <template x-if="c.key === 'estimate' && !t.milestone">
+                                            <div class="w-full min-w-0">
+                                                <template x-if="t.assignee === $store.tasks.me && t.status !== 'done'">
+                                                    <x-estimate-picker class="w-full min-w-0" align="left">
+                                                        <x-slot:trigger>
+                                                            <button type="button" class="group/cell flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left num text-fg-2 hover:bg-hover" @click.stop="toggle(); $nextTick(() => $refs.estIn?.select())" :aria-expanded="open" aria-haspopup="dialog" aria-label="Estimate">
+                                                                <span class="truncate" x-text="$store.tasks.fmtMins(t.estimate)"></span>
+                                                                <x-icon name="hourglass" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!t.estimate" />
+                                                            </button>
+                                                        </x-slot:trigger>
+                                                    </x-estimate-picker>
+                                                </template>
+                                                <template x-if="!(t.assignee === $store.tasks.me && t.status !== 'done')">
+                                                    <span class="flex h-8 items-center px-1.5 num text-fg-3" x-text="$store.tasks.fmtMins(t.estimate)"></span>
                                                 </template>
                                             </div>
                                         </template>

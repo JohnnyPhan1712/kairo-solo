@@ -107,3 +107,8 @@ assert.equal(+free({ dur: 60, from: +at('07T16:30') }), +at('14T09:00')); // Sat
 assert.equal(free({ dur: 9 * 60 }), null); // longer than any working day
 
 console.log('planner-days: ok');
+
+// Đợt 17: a block that ended earlier today stays in Today only, not again in From previous days
+const lateToday = buildDays({ items: [task({ id: 40 })], blocks: [{ id: 'k9', task: 40, start: at('07T08:00'), end: at('07T09:00') }], hours, now, me: 'me' });
+assert.equal(lateToday.previous.items.length, 0);
+assert.equal(lateToday.days[0].timed.length, 1);
