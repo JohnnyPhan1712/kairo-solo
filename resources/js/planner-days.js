@@ -143,7 +143,8 @@ export function buildDays({ items, inbox = [], blocks = [], busy = [], hours = {
             .map((r) => ({ ...r, at: clock(r.start) }));
         const due = [
             ...mine.filter((t) => t.due && t.due.slice(0, 10) === key).map((t) => ({ key: 'd' + t.id, kind: 'task', t, time: t.due.slice(11) })),
-            ...inbox.filter((t) => t.due.slice(0, 10) === key).map((t) => ({ key: 'i' + t.id, kind: 'inbox', t, time: t.due.slice(11) })),
+            // an Inbox item whose calendar event is hidden leaves the board with it
+            ...inbox.filter((t) => t.due.slice(0, 10) === key && !busy.some((e) => e.inboxTask === t.id && e.hidden && !showHidden)).map((t) => ({ key: 'i' + t.id, kind: 'inbox', t, time: t.due.slice(11) })),
             ...pointsOfDay.filter((e) => e.at).map((e) => ({ key: 'e' + e.id, kind: 'busy', event: e, time: e.at })),
         ]
             .sort((a, b) => (a.time || '24').localeCompare(b.time || '24'))

@@ -683,6 +683,9 @@ export default function register(Alpine) {
                 toastOf({ kind: 'error', text: 'This time has already passed. Pick a later time.' });
                 return false;
             }
+            // With a Schedule grid on the page the grid owns the blocks (refresh() rewrites this.blocks from it)
+            const grid = Alpine.store('planner')?.grid;
+            if (grid) return grid.place(t.id, start), true;
             const ahead = this.plan(t).ahead;
             if (ahead && String(ahead.id).startsWith('b')) return false; // khối vừa tạo chưa có id máy chủ: không gửi thêm khối
             if (ahead && ahead.id) {
@@ -710,7 +713,9 @@ export default function register(Alpine) {
                 this.touch(t);
             }
             const ahead = this.plan(t).ahead;
-            if (ahead) {
+            const grid = Alpine.store('planner')?.grid;
+            if (ahead && grid) grid.remove(ahead.id);
+            else if (ahead) {
                 this.blocks = this.blocks.filter((x) => String(x.id) !== String(ahead.id));
                 if (window.plannerSync && ahead.id) window.plannerSync.remove({ id: ahead.id }, () => this.blocks.push(ahead));
                 else if (window.taskSync?.unplanBlock && ahead.id) window.taskSync.unplanBlock(ahead.id);
@@ -791,12 +796,13 @@ export default function register(Alpine) {
         },
         // The Planned column: the next block, or "Missed" (hint says which); date opens Schedule on that day.
         plan(t) {
-            const none = { label: '', hint: '', missed: false, date: '' };
+            const none = { label: '', hint: '', missed: false, date: '', ahead: null };
             if (t.status === 'done') return none;
-            const { ahead, missed } = planOf(this.blocks.filter((b) => b.task === t.id).map((b) => ({ start: new Date(b.start), end: new Date(b.end) })), this.now);
+            const { ahead, missed } = planOf(this.blocks.filter((b) => b.task === t.id).map((b) => ({ start: new Date(b.start), end: new Date(b.end), b })), this.now);
             const at = ahead || missed;
             if (!at) return none;
-            return { label: missed ? 'Missed' : this.fmtWhen(at.start), hint: missed ? `Missed: planned ${this.fmtWhen(at.start)}, not completed` : `Planned ${this.fmtWhen(at.start)}`, missed: !!missed, date: iso(at.start) };
+            // ahead: the stored block itself (with its id), which Planned and Clear plan move or delete
+            return { label: missed ? 'Missed' : this.fmtWhen(at.start), hint: missed ? `Missed: planned ${this.fmtWhen(at.start)}, not completed` : `Planned ${this.fmtWhen(at.start)}`, missed: !!missed, date: iso(at.start), ahead: ahead ? ahead.b : null };
         },
 
         touch(t) {
@@ -992,6 +998,29 @@ export default function register(Alpine) {
             this.inbox = this.inbox.filter((x) => x.id !== t.id);
             toastOf(`“${t.title}” is in My tasks`);
         },
+        // The Unscheduled tray of Planner and Schedule (2026-11-15, one list for both): open tasks of mine with no day plan
+        // from today on, no upcoming block, and not in Planner's "From previous days"
+        unscheduled({ filter = { projects: [], calendars: [] }, sort = 'due' } = {}) {
+            const st = Alpine.store('tasks');
+            const today = iso(st.now);
+            const prev = new Set(buildDays({ items: st.items, blocks: st.blocks, now: st.now, me: st.me, days: 1 }).previous.items.map((r) => r.t.id));
+            const keep = (t) => (!filter.projects.length || filter.projects.includes(t.project)) && (!filter.calendars.length || filter.calendars.includes(t.calendar));
+            const dueMs = (t) => +(st.dueDate(t.due) || Infinity);
+            const cmp = (x, y) => (x > y) - (x < y);
+            const key = { alpha: (t) => (t.title || '').toLowerCase(), project: (t) => (t.project ? st.pname(t.project).toLowerCase() : '~') }[sort];
+            return st.items
+                .filter((t) => t.assignee === st.me && t.status !== 'done' && !t.pending && !t.inbox && !t.milestone && !(t.planned && t.planned >= today) && !st.plan(t).ahead && !prev.has(t.id) && keep(t))
+                .sort((a, b) => (key && cmp(key(a), key(b))) || cmp(dueMs(a), dueMs(b)));
+        },
+        // Plan a task for today; it flows into today's free time on Schedule
+        planToday(t) {
+            const st = Alpine.store('tasks');
+            const key = iso(st.now);
+            const due = st.dueDate(t.due);
+            if (due && due > st.now && new Date(key + 'T00:00') >= due) return toastOf({ kind: 'error', text: `Plan “${t.title}” before its due date (${st.fmtDue(t.due)})` });
+            t.planned = key;
+            st.touch(t);
+        },
         // A task of mine from the board's + Add or a click on the grid; resolves to the task in the store (null if refused)
         async createTask(over) {
             return window.plannerSync ? window.plannerSync.createTask(over) : Alpine.store('tasks').create(over);
@@ -1004,7 +1033,6 @@ export default function register(Alpine) {
         view: { previous: { total: 0, items: [] }, days: [] },
         dayCount: window.innerWidth < 768 ? 5 : 15, // SP: 15 days, 5 on a phone
         tray: false, // the Unscheduled tray on the right
-        uProject: '*', // project filter in the Unscheduled tray
         adding: null, // the day whose + Add box is open
         draft: { title: '', project: '', estimate: '' },
         edit: null, // the row whose length is being typed
@@ -1029,64 +1057,15 @@ export default function register(Alpine) {
             watchLast();
             this.$watch('view', watchLast);
         },
-        filter: { projects: [], calendars: [] },
-        sort: 'due',
-        menu: null,
-        flip(key, v) {
-            const l = this.filter[key];
-            this.filter[key] = l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
-        },
-        get filters() {
-            return this.filter.projects.length + this.filter.calendars.length;
-        },
         // Projects a new task can go in: mine as Owner or Editor, not archived
         get projects() {
             return Alpine.store('tasks').projects.filter((p) => ['owner', 'editor'].includes(p.role) && !p.archived);
-        },
-        // Open tasks of mine with no day plan from today onwards and no upcoming block
-        get unscheduled() {
-            const st = Alpine.store('tasks');
-            const today = this.view.today || iso(st.now);
-            const prevIds = new Set((this.view.previous?.items || []).map((r) => r.t.id));
-            const keep = (t) =>
-                (!this.filter.projects.length || this.filter.projects.includes(t.project)) &&
-                (!this.filter.calendars.length || this.filter.calendars.includes(t.calendar)) &&
-                (this.uProject === '*' || t.project === this.uProject);
-            const dueMs = (t) => +(st.dueDate(t.due) || Infinity);
-            const cmp = (x, y) => (x > y) - (x < y);
-            const sortKey = {
-                alpha: (t) => (t.title || '').toLowerCase(),
-                project: (t) => (t.project ? st.pname(t.project).toLowerCase() : '~'),
-            }[this.sort];
-
-            return st.items
-                .filter(
-                    (t) =>
-                        t.assignee === st.me &&
-                        t.status !== 'done' &&
-                        !t.pending &&
-                        !t.inbox &&
-                        !t.milestone &&
-                        !(t.planned && t.planned >= today) &&
-                        !st.plan(t).ahead &&
-                        !prevIds.has(t.id) &&
-                        keep(t),
-                )
-                .sort((a, b) => (sortKey ? cmp(sortKey(a), sortKey(b)) || cmp(dueMs(a), dueMs(b)) : cmp(dueMs(a), dueMs(b))));
         },
         // BR30: whether day column `key` starts at or after the dragged task's future due date
         offDay(key) {
             const st = Alpine.store('tasks');
             const due = this.dragTask && st.dueDate(this.dragTask.due);
             return Boolean(due && due > st.now && new Date(key + 'T00:00') >= due);
-        },
-        planToday(t) {
-            const st = Alpine.store('tasks');
-            const key = this.view.today || iso(st.now);
-            const due = st.dueDate(t.due);
-            if (due && due > st.now && new Date(key + 'T00:00') >= due) return toastOf({ kind: 'error', text: `Plan “${t.title}” before its due date (${st.fmtDue(t.due)})` });
-            t.planned = key;
-            st.touch(t);
         },
         open(key) {
             this.adding = key;

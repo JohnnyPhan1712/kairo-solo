@@ -91,6 +91,10 @@ assert.ok(!withInbox.previous.items.some((r) => r.t.id === 30));
 // Đợt 15: an event already in my Inbox shows once, as the Inbox row (no second calendar row)
 const inInbox = busy.map((e) => (e.id === 'b4' ? { ...e, inboxTask: 30 } : e));
 assert.deepEqual(buildDays({ items, inbox, blocks, busy: inInbox, hours, now, me: 'me' }).days[1].due.map((r) => r.key), ['i30', 'd7', 'd8']);
+// Hide on that Inbox row hides its event: the row leaves the board, back with Show hidden
+const hiddenInbox = inInbox.map((e) => (e.id === 'b4' ? { ...e, hidden: true } : e));
+assert.deepEqual(buildDays({ items, inbox, blocks, busy: hiddenInbox, hours, now, me: 'me' }).days[1].due.map((r) => r.key), ['d7', 'd8']);
+assert.deepEqual(buildDays({ items, inbox, blocks, busy: hiddenInbox, hours, now, me: 'me', showHidden: true }).days[1].due.map((r) => r.key), ['i30', 'd7', 'd8']);
 
 // BR26: the grid reads the same Planned / Available as the board
 const load = dayLoad({ day: new Date(now), items, blocks, busy, hours, me: 'me' });

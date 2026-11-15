@@ -75,8 +75,6 @@ export default function initPlanner(root, sync = null) {
     const cfg = JSON.parse(root.dataset.planner);
     const gridEl = root.querySelector('[data-grid]');
     const listEl = root.querySelector('[data-waiting]');
-    const queueEl = root.querySelector('[data-queue]');
-    const plannedEl = root.querySelector('[data-scheduled]');
     const tasks = () => window.Alpine.store('tasks');
     const now = () => tasks().now; // ticks every minute (tasks.js); refresh() reads it, so its effect re-runs
     const toast = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));
@@ -95,8 +93,8 @@ export default function initPlanner(root, sync = null) {
     const tooLate = (t) => toast({ kind: 'error', text: `“${t.title}” is due ${tasks().fmtDue(t.due)}: plan it to end before then` });
     // Time that counts as taken: timed events, but not a calendar event the user hid, nor point deadlines, nor flowed day-plans
     const busyTime = (e) => !e.allDay && !e.extendedProps.point && e.extendedProps.kind !== 'planned' && e.start && e.end && !e.extendedProps.hidden && e.display !== 'background' && e.display !== 'none';
-    // A Waiting row's length: the task's estimate (editable on the board), else what the server sent
-    const lenOf = (row) => tasks().get(Number(row.dataset.task))?.estimate || Number(row.dataset.minutes) || 60;
+    // An Unscheduled row's length when dropped on the grid: the task's estimate, else 1h
+    const lenOf = (row) => tasks().get(Number(row.dataset.task))?.estimate || 60;
     // A new block replaces the task's day plan. The real app clears it once the server made the block (sync.add); the mockup now
     const unplan = (id) => {
         const t = !sync && tasks().get(id);
@@ -104,8 +102,12 @@ export default function initPlanner(root, sync = null) {
     };
 
     if (listEl) {
+        // The drag mirror clones an Alpine x-for row; under an ignored layer Alpine leaves the clone alone (no `t` there)
+        const layer = document.body.appendChild(document.createElement('div'));
+        layer._x_ignore = true;
         new Draggable(listEl, {
             itemSelector: '[data-task]',
+            appendTo: layer,
             eventData: (el) => ({
                 title: el.dataset.title,
                 duration: { minutes: lenOf(el) },
@@ -226,7 +228,7 @@ export default function initPlanner(root, sync = null) {
         initialDate: cfg.date,
         now: () => tasks().now, // the now line follows the store's clock
         nowIndicator: true,
-        nowIndicatorContent: (arg) => (arg.isAxis ? { html: `<span class="now-flag">NOW ${hhmm(arg.date)}</span>` } : true),
+        // Như SP (2026-11-15): chỉ một vạch có chấm đầu trong cột hôm nay, không nhãn giờ ở trục
         headerToolbar: false,
         dayHeaderContent: dayHeader,
         views: {
@@ -272,7 +274,7 @@ export default function initPlanner(root, sync = null) {
             const e = info.event;
             const p = e.extendedProps;
             if (p.kind === 'busy') {
-                window.dispatchEvent(new CustomEvent('busy-click', { detail: busyDetail(e) }));
+                window.dispatchEvent(new CustomEvent('busy-click', { detail: { ...busyDetail(e), x: info.jsEvent.clientX, y: info.jsEvent.clientY } }));
             } else if (p.kind === 'planned') {
                 window.dispatchEvent(new CustomEvent('block-click', { detail: { taskId: p.taskId, missed: false } }));
             } else {
@@ -723,7 +725,6 @@ export default function initPlanner(root, sync = null) {
             n.textContent = `! ${k}`;
             n.title = `${k} planned ${k === 1 ? 'task runs' : 'tasks run'} past Work end`;
         });
-        syncQueue(byTask);
         guard = false;
     }
 
@@ -781,53 +782,6 @@ export default function initPlanner(root, sync = null) {
         if (shell) shell.panel = Number(b.dataset.openDueTask);
     });
 
-    // Sort the Unscheduled rows: tasks that still need a slot or day plan (missed first, then by the Sort: nearest due date
-    // by default, title or project). Completed tasks and already-planned tasks are hidden.
-    function syncQueue(byTask) {
-        const s = tasks();
-        const { filter, sort } = window.Alpine.$data(root);
-        const keep = (t) => (!filter.projects.length || filter.projects.includes(t.project)) && (!filter.calendars.length || filter.calendars.includes(t.calendar));
-        const rows = [...listEl.querySelectorAll('[data-task]')];
-        const plan = new Map();
-        const today = dayKey(now());
-        rows.forEach((row) => {
-            const t = s.get(Number(row.dataset.task));
-            const p = planOf(byTask.get(Number(row.dataset.task)) || [], now());
-            // A day plan from today on counts as planned too (2026-11-07)
-            const day = !p.ahead && t?.planned >= today ? t.planned : '';
-            p.at = p.ahead ? +p.ahead.start : day ? +new Date(day + 'T00:00') : 0;
-            plan.set(row, p);
-            row.hidden = !t || t.status === 'done' || !keep(t) || Boolean(p.at);
-            row.dataset.missed = p.missed && !day ? '1' : '';
-            row.querySelector('[data-missed-badge]').hidden = !row.dataset.missed;
-            row.querySelector('[data-next]').textContent = '';
-        });
-        const dueMs = (row) => {
-            const t = s.get(Number(row.dataset.task));
-            const d = t && s.dueDate(t.due);
-            return d ? +d : Infinity;
-        };
-        const key = {
-            alpha: (row) => row.dataset.title.toLowerCase(),
-            project: (row) => (row.dataset.code ? s.pname(row.dataset.code).toLowerCase() : '~'), // My tasks last
-        }[sort];
-        const cmp = (x, y) => (x > y) - (x < y);
-        const queue = rows
-            .filter((r) => !r.hidden)
-            .sort((a, b) => (b.dataset.missed === '1') - (a.dataset.missed === '1') || (key ? cmp(key(a), key(b)) : 0) || cmp(dueMs(a), dueMs(b)));
-        queueEl.append(...queue);
-        if (plannedEl) plannedEl.innerHTML = '';
-
-        const stuck = queue.filter((r) => r.dataset.missed === '1').length;
-        set('[data-queue-count]', (n) => (n.textContent = queue.length));
-        set('[data-queue-empty]', (n) => {
-            n.hidden = queue.length > 0;
-            n.textContent = filter.projects.length + filter.calendars.length ? 'No task here matches the filter.' : 'Everything open has a plan.';
-        });
-        set('[data-miss-bar]', (n) => (n.hidden = stuck === 0));
-        set('[data-miss-bar-text]', (n) => (n.textContent = `${stuck} missed ${stuck === 1 ? 'plan' : 'plans'}`));
-    }
-
     // First free slot from now (or from the day shown in Day view), ending before the due date of a task that is not
     // overdue yet; says so when there is none.
     function nextSlot(dur, title, id) {
@@ -842,16 +796,6 @@ export default function initPlanner(root, sync = null) {
         return slots;
     }
 
-    // Non-drag way to schedule: new blocks for a waiting task (one, or several around what is in the way). Returns the
-    // first start, or null when there is no room.
-    function schedule(row) {
-        const slots = nextSlot(lenOf(row), row.dataset.title, Number(row.dataset.task));
-        for (const s of slots || []) {
-            cal.addEvent({ title: row.dataset.title, start: s.start, end: s.end, extendedProps: { kind: 'block', code: row.dataset.chip, route: Number(row.dataset.route), taskId: Number(row.dataset.task) } });
-        }
-        return slots ? slots[0].start : null;
-    }
-
     // Reschedule a missed task: its missed block moves to the first free slot from now, same length (no copy is left
     // behind, so the day's "planned" hours are not counted twice).
     function reschedule(id) {
@@ -863,17 +807,6 @@ export default function initPlanner(root, sync = null) {
         miss.setDates(slots[0].start, slots[0].end);
         for (const s of slots.slice(1)) cal.addEvent({ title: miss.title, start: s.start, end: s.end, extendedProps: { kind: 'block', code: miss.extendedProps.code, route: miss.extendedProps.route, taskId: id } });
         return slots[0].start;
-    }
-
-    if (listEl) {
-        listEl.addEventListener('click', (e) => {
-            const b = e.target.closest('[data-add]');
-            const row = b && b.closest('[data-task]');
-            if (!row) return;
-            const missedRow = row.dataset.missed === '1';
-            const at = missedRow ? reschedule(Number(row.dataset.task)) : schedule(row);
-            if (at) toast(`${missedRow ? 'Rescheduled' : 'Scheduled'} “${row.dataset.title}” ${tasks().fmtWhen(at)}`);
-        });
     }
 
     // Buttons of the "missed block" bar above the grid.
@@ -890,14 +823,6 @@ export default function initPlanner(root, sync = null) {
             if (!sync) toast(`Block removed. “${t.title}” is back in Waiting`); // the real app shows the Undo toast instead
         }
     });
-
-    root.querySelectorAll('[data-reschedule-all]').forEach((b) =>
-        b.addEventListener('click', () => {
-            const ids = [...queueEl.querySelectorAll('[data-task][data-missed="1"]:not([hidden])')].map((r) => Number(r.dataset.task));
-            const n = ids.filter((id) => reschedule(id)).length;
-            toast(`Rescheduled ${n} ${n === 1 ? 'task' : 'tasks'}`);
-        }),
-    );
 
     // A task completed anywhere (details panel, the bar above) frees its time: blocks that have not started are
     // deleted, and the block under way is cut to now (rounded up to the 15-minute step), so finishing early gives the
@@ -944,6 +869,10 @@ export default function initPlanner(root, sync = null) {
         resize(id, m) {
             const e = cal.getEventById(id);
             if (e) e.setEnd(new Date(+e.start + m * 60000));
+        },
+        // Clear plan from the details panel: eventRemove saves it and refresh() updates the store
+        remove(id) {
+            cal.getEventById(id)?.remove();
         },
         // A click on the grid: a task of mine (My tasks) with a block at that time, as long as its estimate (else 1 hour)
         async quickCreate(title, start) {

@@ -65,6 +65,11 @@
                 <div>
                     <button type="button" role="menuitem" class="{{ $mi }}" @click="menu = false; $store.planner.convertInbox(r.t)"><x-icon name="plus" :size="15" class="text-fg-3" />Convert to task</button>
                     <a role="menuitem" href="{{ url('/inbox') }}" class="{{ $mi }}"><x-icon name="inbox" :size="15" class="text-fg-3" />Open in Inbox</a>
+                    {{-- Hide the calendar event the item came from (an emailed item has none) --}}
+                    <template x-for="e in $store.planner.busy.filter((b) => b.inboxTask === r.t.id).slice(0, 1)" :key="e.id">
+                        <button type="button" role="menuitem" class="{{ $mi }}" @click="menu = false; $store.planner.hide(e, !e.hidden)">
+                            <x-icon name="eye-off" :size="15" class="text-fg-3" x-show="!e.hidden" /><x-icon name="eye" :size="15" class="text-fg-3" x-show="e.hidden" /><span x-text="e.hidden ? 'Unhide' : 'Hide'"></span></button>
+                    </template>
                 </div>
             </template>
         </div>

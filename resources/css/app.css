@@ -35,6 +35,7 @@
     --ok: oklch(0.78 0.15 150);
     --warn: oklch(0.83 0.15 80);
     --danger: oklch(0.72 0.17 22);
+    --now: oklch(0.66 0.21 2); /* the Schedule's now line, SP's strong pink */
 
     /* Route inks: one per calendar source or project. Hue 225-270 is
        left to the accent, hue 22 to danger. */
@@ -1040,27 +1041,28 @@
     color: var(--fg-3);
     font-size: 0.6875rem;
 }
+/* Now line like SP: a 2px line with a dot at its start, in today's column only; its own colour so it never reads as a block */
 .fc .fc-timegrid-now-indicator-line {
-    border-width: 1px 0 0;
-    border-color: var(--accent);
+    border-width: 2px 0 0;
+    border-color: var(--now);
+    margin-top: -1px;
+    z-index: 5;
+}
+.fc .fc-timegrid-now-indicator-container {
+    overflow: visible; /* FullCalendar clips it, which halves the dot */
+}
+.fc .fc-timegrid-now-indicator-line::before {
+    content: '';
+    position: absolute;
+    left: -5px;
+    top: -6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--now);
 }
 .fc .fc-timegrid-now-indicator-arrow {
-    border: 0;
-    margin: -0.7rem 0 0;
-    left: auto;
-    right: 0.125rem;
-    padding: 0;
-}
-.fc .now-flag {
-    display: inline-block;
-    padding: 0.125rem 0.375rem;
-    border-radius: 4px;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    line-height: 1.2;
+    display: none;
 }
 .fc .fc-event {
     border: 0;
