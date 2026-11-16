@@ -24,7 +24,7 @@
     @foreach (['list', 'columns-3', 'calendar', 'chart-gantt', 'info', 'layout-dashboard', 'message-square', 'paperclip', 'file-text', 'star', 'flag', 'target', 'book-open', 'graduation-cap',
         'circle-chevron-down', 'square-check', 'hash', 'type', 'user', 'calendar-clock', 'eye', 'clock', 'pencil', 'circle-check', 'circle', 'calendar-range', 'folder-kanban',
         'diamond', 'hourglass', 'circle-minus', 'image', 'file', 'link', 'notebook-pen', 'folder', 'users', 'heading-1', 'heading-2', 'heading-3', 'list-ordered',
-        'list-todo', 'table', 'separator-horizontal', 'text-quote', 'square-code', 'history', 'cpu', 'eye-off'] as $i)
+        'list-todo', 'table', 'separator-horizontal', 'text-quote', 'square-code', 'history', 'cpu', 'eye-off', 'download', 'grip-vertical', 'x'] as $i)
         <symbol id="i-{{ $i }}" viewBox="0 0 24 24">{!! preg_match('/<svg[^>]*>(.*)<\/svg>/s', file_get_contents(resource_path("svg/icons/$i.svg")), $m) ? $m[1] : '' !!}</symbol>
     @endforeach
 </svg>
@@ -157,5 +157,6 @@
     <x-calendar-drawer />
 </div>
 <x-toast />
+<x-lightbox />
 </body>
 </html>

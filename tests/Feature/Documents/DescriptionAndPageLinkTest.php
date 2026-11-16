@@ -40,14 +40,15 @@ class DescriptionAndPageLinkTest extends TestCase
     {
         $dirty = '<p onclick="x()">Hi <strong>there</strong><script>alert(1)</script></p><a href="javascript:alert(1)">bad</a>'
             .'<p><a href="https://example.com" target="_blank">ok</a> <img src="x" onerror="y()"><img src="/attachments/3" alt="a"><img src="https://track.test/p.gif"><input value="typed"></p>'
+            .'<p><img src="/attachments/4" width="320"><img src="/attachments/5" width="100%;x"></p>'
             .'<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked><span></span></label><div><p>Đã xong</p></div></li></ul>'
             .'<iframe src="https://evil.test"></iframe><style>p{}</style><!-- c -->';
         $clean = Html::clean($dirty);
 
-        foreach (['onclick', 'script', 'alert', 'javascript:', 'onerror', 'iframe', 'style', 'target=', '<!--', 'src="x"', 'track.test', 'typed'] as $bad) {
+        foreach (['onclick', 'script', 'alert', 'javascript:', 'onerror', 'iframe', 'style', 'target=', '<!--', 'src="x"', 'track.test', 'typed', '100%'] as $bad) {
             $this->assertStringNotContainsString($bad, $clean, $bad);
         }
-        foreach (['<p>Hi <strong>there</strong></p>', '<a href="https://example.com">ok</a>', '<img src="/attachments/3" alt="a">', 'data-checked="true"', 'type="checkbox"', 'Đã xong'] as $good) {
+        foreach (['<p>Hi <strong>there</strong></p>', '<a href="https://example.com">ok</a>', '<img src="/attachments/3" alt="a">', 'data-checked="true"', 'type="checkbox"', 'Đã xong', '<img src="/attachments/4" width="320">', '<img src="/attachments/5">'] as $good) {
             $this->assertStringContainsString($good, $clean, $good);
         }
 

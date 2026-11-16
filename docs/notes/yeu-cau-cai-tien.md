@@ -1,6 +1,6 @@
 # Yêu cầu cải tiến (gom từ dùng thử)
 
-Cập nhật: 2026-11-15 (xong Đợt 1 đến 17, 19 đến 22)
+Cập nhật: 2026-11-16 (xong Đợt 1 đến 17, 19 đến 23)
 
 ## Cách dùng
 - Chỉ duy trì 4 phần: **Mới gom (chưa phân loại)**, **Đã chốt, chờ làm**, **Để sau**, và **Đã làm**.
@@ -14,7 +14,9 @@ Cập nhật: 2026-11-15 (xong Đợt 1 đến 17, 19 đến 22)
 (trống)
 
 ## Đã chốt, chờ làm
-Chốt 2026-11-13 (người dùng nhờ agent đề xuất phần lịch và thứ tự các tính năng lớn), bổ sung 2026-11-15. Không còn đợt nào chờ (Đợt 21, 22 xong 2026-11-15; Đợt 19, 20 xong 2026-11-15; Đợt 18 chuyển sang "Để sau" 2026-11-15).
+Không còn đợt nào chờ (Đợt 24 xong 2026-11-16, xem "Đã làm").
+
+
 
 **Cách chia việc (áp dụng cho mọi đợt)**
 - **Phiên chính (Opus):** khảo sát Asana bằng Playwright, viết đặc tả ngắn, quyết định nghiệp vụ, kiểm trên trình duyệt, chạy `/code-review` và `/ponytail-review` cuối đợt.
@@ -23,6 +25,7 @@ Chốt 2026-11-13 (người dùng nhờ agent đề xuất phần lịch và th�
 - File dùng chung (`routes`, migration, `app-shell`, `app.css`): không chạy hai worker song song.
 
 ## Để sau
+- **Embed link trong editor** (menu "/"): người dùng theo đề xuất để sau (2026-11-16) vì phải cho khung nhúng vào mô tả và bình luận; dự án đã có tab Embed.
 - **Responsive mobile** theo NFR09, mục 2.6.3 (Nhóm 2, `ke-hoach-tong-the.md` mục 3). Trước đây nằm ở Đợt 4 "bắt buộc trước mốc chấm"; người dùng chuyển xuống để sau (2026-11-11). Chỉ làm khi người dùng tự báo.
 - Email-to-Task chưa dùng được: cần bản online có tên miền MX về Mailgun và webhook công khai (chờ giai đoạn 5, xem mục "Chạy thật cần" trong `docs/progress.md`). Người dùng chốt để sau (2026-11-11).
 - **Đăng nhập Google**: trước đây bỏ vì không cần SSO cho đồ án, tránh cấu hình Google Cloud và đổi UC01, UC02, BR43 (`decision.md` 2026-11-01). Nếu làm: **người dùng** tạo OAuth Client ID (Web) trên Google Cloud Console, thêm redirect URI `http://localhost:8000/auth/google/callback` (và tên miền thật khi triển khai), dán `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` vào `.env`; **agent** cài `laravel/socialite`, route redirect/callback, gắn tài khoản theo email, nút "Continue with Google", test giả lập, sửa chương 2. Để sau, chờ người dùng làm phần Google Cloud. Người dùng chốt để sau (2026-11-11).
@@ -32,6 +35,9 @@ Chốt 2026-11-13 (người dùng nhờ agent đề xuất phần lịch và th�
 ## Đã làm (lưu trong vòng 1 tuần gần nhất)
 | Đợt / Mục | Nội dung | Commit | Ngày |
 |-----------|----------|--------|------|
+| Đợt 24 | **Bình luận soạn bằng editor như Asana** (việc, trả lời Messages; `components/comment-box`, `comment-item`): dòng chữ mờ, bấm mới dựng editor, thanh định dạng khi focus, + (ảnh nằm trong bình luận, tệp khác đính vào nơi chứa), emoji, @, nút gửi mũi tên, Ctrl+Enter; HTML lọc ở `CommentService::body`, bình luận chữ thường cũ vẫn hiện. **Comments gắn chữ trên Page dự án**: bôi đen → bóng nhỏ Copy as Markdown / Create task (việc ở dự án của page, chữ thành link) / Add comment; chữ tô vàng (mark `comment` + lớp `CommentLook`), ngăn Comments lọc Open/Resolved, thẻ luồng có đoạn trích, Resolve/Reopen, ô trả lời chữ thường như Asana; `comments.page_id`, `thread`, `quote`, `resolved_at`, `GET/POST /pages/{page}/comments`, `POST /pages/{page}/threads/{thread}/resolve`. **Menu "/"**: Large/Medium/Small heading, vạch nhóm, Mention (`mention` node, `mention_logs`, `MentionService`, email gom "mentioned you"), Emoji (`emoji.js`, `components/emoji-picker`). **Dải ảnh nhỏ** trong lightbox. **Menu "..." của việc**: Add subtask, Attach files, Copy task link, Print. Sửa: History "Nov NaN" (ngày bắt đầu trong nhật ký có giờ); **khoảng trắng mép đoạn chữ trong page bị TrimStrings cắt** (lỗi có sẵn: "intro " trước chữ đậm mất dấu cách) | chưa commit | 11-16 |
+| Đợt 23 bổ sung | **Ảnh trong văn bản không là tệp đính kèm** (`attachments.inline`, migration `2026_11_16_000000_add_inline_and_wide` đánh dấu ảnh cũ); **Page như Asana**: nút quay lại chỉ icon, History chỉ icon (tooltip lúc lưu), **Search this page** (`tiptap.js` `Find`, `matches`), menu "..." (`mockup/_page-menu`, hộp thoại `_page-dialogs`): Attach to (kèm Detach), Duplicate page (`POST /pages/{page}/duplicate`, chép ảnh), Copy link, **Width options** (`pages.wide`), Version history, **Export as Markdown** (`markdown.js`), Pin/Go to/Remove tab, Delete page; thẻ Documents dùng cùng menu; **nút + ở dòng trống** mở menu chèn khối | chưa commit | 11-16 |
+| Đợt 23 | **Ảnh và khối trong editor như Asana** (mô tả việc, Page): ảnh căn giữa, hai thanh hai bên kéo chỉnh độ rộng (đối xứng, lưu `width` px; `Html::clean` nhận `width` số), Download góc trên phải, X xóa bên phải, bấm ảnh mở `<x-lightbox>` (tên tệp, lúc tải lên, − % +, vừa khung, Download, ← →, Esc không đóng panel); **nút 6 chấm** bên trái mọi khối (đoạn, tiêu đề, mục danh sách, bảng, ảnh), kéo đổi chỗ, mục danh sách đổi chỗ trong danh sách hoặc ra ngoài thành danh sách riêng, khối khác chỉ thả giữa các khối, vạch xanh báo chỗ thả (`tiptap.js`: `Picture`, `DragHandle`). **Attachments** của việc dạng ô thu nhỏ: tiêu đề có số tệp và +, ảnh bấm xem lớn, ∨ có Download attachment, Delete attachment, ô + viền đứt tải tệp | chưa commit | 11-16 |
 | Đợt 20 bổ sung | Field access cho cột có sẵn như Asana (đã khảo sát lại: Assignee, Due date có, Name không): **Assignee**, **Due date** (gồm Start date, giờ, Repeats; lưu `projects.column_access`, `PUT /projects/{project}/columns/{key}/access`, `TaskService::guardColumn` ở tạo, sửa, Import CSV; dời theo phụ thuộc không xét) và **Story points** (bỏ ngoại lệ field hệ thống, Section vẫn không khóa). Giao diện: menu cột có mục, tiêu đề cột có ổ khóa, bộ chọn hạn (`datePicker.toggle`) và `setAssignee` báo lý do thay vì sửa; chỗ khác (bộ chọn hạn việc con) máy chủ từ chối rồi trả về | chưa commit | 11-15 |
 | Đợt 22 | **Popup bắt đầu ngày** (Your day, tham khảo Task Reminders của SP): một lần mỗi ngày (`users.day_review_on`, `DayReviewService::claim` gọi trong `app-shell`), nhóm Today / Missed / Due soon (3 ngày, chưa kế hoạch, 5 dòng + Show more) / Inbox; nút Mark as done, Snooze (Tomorrow, Next week, Pick a date), Schedule today, Convert to task / Accept; chân Move all missed to today, Close (`planner/partials/day-review`, `modules/day-review.js`) | chưa commit | 11-15 |
 | Đợt 21 | Xếp tự động ở Schedule (nút `+` ở Unscheduled, Reschedule khối lỡ) **cắt việc dài quanh vật cản** như SP: `fillSlots` (`planner-days.js`, thay `firstFree`) lấp khoảng trống liên tiếp trong giờ làm việc, mỗi đoạn ≥ 30 phút, không quá hạn, ra nhiều khối giờ. **Giờ nghỉ trưa** như SP: Profile `Enable lunch break`, `Lunch break start/end` (mặc định tắt, 13:00–14:00; `users.lunch_start`, `lunch_end`), `cfg.lunch`; lưới Day/Week vẽ khối nền trong suốt có icon dao nĩa và chữ `Lunch Break` (rê chuột `12:00 - 13:00  Lunch Break`), xếp tự động và chip Planned tránh, Available trừ | chưa commit | 11-15 |

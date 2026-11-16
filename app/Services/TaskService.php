@@ -213,7 +213,11 @@ class TaskService
     public function update(Task $task, User $user, array $data): Task
     {
         return DB::transaction(function () use ($task, $user, $data) {
+            $mentioned = MentionService::inHtml($task->description); // Đợt 24: ai đã được nhắc trước lần sửa
             $task->fill(array_intersect_key($data, array_flip(['title', 'description']))); // mô tả lọc ở Task::description
+            if ($task->isDirty('description')) {
+                app(MentionService::class)->record($task, $user, $mentioned, MentionService::inHtml($task->description));
+            }
             // BR22: position chung của dự án (Biên tập trở lên, đã qua Policy); my_position riêng của người phụ trách
             if (array_key_exists('position', $data) && $task->project_id) {
                 $task->position = $data['position'];
@@ -767,7 +771,7 @@ class TaskService
                 'due' => $this->formatDue($s->due_at, $tz), 'assignee' => $s->assignee?->only('id', 'name'),
                 'comments' => $s->comments_count ?? $s->comments()->count(),
             ])->all(),
-            'files' => $task->attachments->map(fn ($a) => $docs->presentAttachment($a, $viewer))->values()->all(),
+            'files' => $task->attachments->reject->inline->map(fn ($a) => $docs->presentAttachment($a, $viewer))->values()->all(), // ảnh trong mô tả không là tệp đính kèm (Đợt 23)
             'comments_count' => $task->comments_count ?? $task->comments()->count(), // thẻ Board (Đợt 13)
             'completed_at' => $task->completed_at?->toIso8601String(),
             'created_at' => $task->created_at?->toIso8601String(),

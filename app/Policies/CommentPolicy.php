@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\Comment;
+use App\Models\Page;
 use App\Models\Task;
 use App\Models\User;
 
@@ -20,6 +21,17 @@ class CommentPolicy
     public function create(User $user, Task $task): bool
     {
         return (bool) $task->project?->isEditableBy($user);
+    }
+
+    /** Đợt 24: bình luận gắn chữ chỉ có ở page dự án; thành viên đọc, Biên tập trở lên viết và Resolve. */
+    public function viewOnPage(User $user, Page $page): bool
+    {
+        return (bool) $page->project?->roleOf($user);
+    }
+
+    public function createOnPage(User $user, Page $page): bool
+    {
+        return (bool) $page->project?->isEditableBy($user);
     }
 
     /** Sửa và xóa cùng một luật. */

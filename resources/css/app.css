@@ -890,13 +890,163 @@
         background: color-mix(in oklch, var(--warn) 35%, transparent);
         color: inherit;
     }
-    .rte img {
-        max-width: 100%;
-        border-radius: 6px;
+    /* Đợt 23: ảnh như Asana (tiptap.js, Picture). Căn giữa; lề hai bên chừa chỗ cho thanh kéo và nút xóa. */
+    .rte {
+        position: relative;
     }
-    .rte img.ProseMirror-selectednode {
+    .rte .rte-img {
+        padding: 0 32px;
+        text-align: center;
+    }
+    .rte-img-frame {
+        position: relative;
+        display: inline-block;
+        max-width: 100%;
+        vertical-align: top;
+    }
+    .rte-img-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        cursor: zoom-in;
+    }
+    .rte-img.is-selected img {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
+    }
+    .rte-img-dl,
+    .rte-img-del {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        border-radius: 6px;
+        opacity: 0;
+        transition: opacity 0.15s;
+    }
+    .rte-img-dl {
+        top: 8px;
+        right: 8px;
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line-strong);
+        background: var(--raised);
+        color: var(--fg-2);
+        box-shadow: 0 4px 12px -4px oklch(0 0 0 / 0.5);
+    }
+    .rte-img-del {
+        top: 0;
+        right: -30px;
+        width: 26px;
+        height: 26px;
+        color: var(--fg-3);
+    }
+    .rte-img-dl:hover,
+    .rte-img-del:hover {
+        background: var(--hover);
+        color: var(--fg);
+    }
+    /* Thanh kéo chỉnh độ rộng: vùng bấm 16px, vạch thấy 6px */
+    .rte-img-bar {
+        position: absolute;
+        top: 50%;
+        width: 16px;
+        height: min(170px, 60%);
+        transform: translateY(-50%);
+        cursor: ew-resize;
+        touch-action: none;
+        opacity: 0;
+        transition: opacity 0.15s;
+    }
+    .rte-img-bar::before {
+        content: '';
+        position: absolute;
+        inset: 0 5px;
+        border-radius: 3px;
+        background: var(--fg-3);
+    }
+    .rte-img-bar:hover::before,
+    .rte-img-bar:active::before {
+        background: var(--accent);
+    }
+    .rte-img-bar-left {
+        left: -20px;
+    }
+    .rte-img-bar-right {
+        right: -20px;
+    }
+    .rte-img:hover .rte-img-dl,
+    .rte-img:hover .rte-img-del,
+    .rte-img:hover .rte-img-bar,
+    .rte-img.is-selected .rte-img-bar,
+    .rte-img-dl:focus-visible,
+    .rte-img-del:focus-visible {
+        opacity: 1;
+    }
+    /* Nút 6 chấm bên trái khối (tiptap.js, DragHandle) */
+    .rte-handle {
+        position: absolute;
+        z-index: 5;
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 22px;
+        margin-left: 4px;
+        border-radius: 4px;
+        color: var(--fg-3);
+        cursor: grab;
+    }
+    .rte-handle[hidden] {
+        display: none;
+    }
+    .rte-handle:hover {
+        background: var(--hover);
+        color: var(--fg);
+    }
+    /* Đợt 24: @mention (editor, bình luận) và ảnh trong bình luận đã lưu */
+    .rte [data-mention] {
+        border-radius: 4px;
+        padding: 0 2px;
+        background: color-mix(in oklch, var(--accent) 16%, transparent);
+        color: var(--accent-text);
+        font-weight: 600;
+    }
+    .rte.cmt img {
+        max-width: 100%;
+        height: auto;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        cursor: zoom-in;
+    }
+    /* Đợt 24: chữ có bình luận còn mở (tiptap.js, CommentLook) */
+    .rte .rte-cmt {
+        border-bottom: 2px solid color-mix(in oklch, var(--warn) 70%, transparent);
+        background: color-mix(in oklch, var(--warn) 18%, transparent);
+        cursor: pointer;
+    }
+    .rte .rte-cmt.is-active {
+        background: color-mix(in oklch, var(--warn) 40%, transparent);
+    }
+    /* Đợt 23: Search this page (tiptap.js, Find) */
+    .rte .rte-find {
+        border-radius: 2px;
+        background: color-mix(in oklch, var(--ok, oklch(0.7 0.15 150)) 30%, transparent);
+    }
+    .rte .rte-find.is-current {
+        background: color-mix(in oklch, var(--ok, oklch(0.7 0.15 150)) 65%, transparent);
+    }
+    .rte-dropline {
+        position: absolute;
+        z-index: 5;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--accent);
+        pointer-events: none;
+    }
+    .rte-dropline[hidden],
+    .rte.is-moving .rte-dropcursor {
+        display: none;
     }
     .rte table {
         width: 100%;

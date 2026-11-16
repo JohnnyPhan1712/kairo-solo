@@ -20,6 +20,11 @@ class Attachment extends Model
         'fields' => ['kind', 'name'],
     ];
 
+    protected function casts(): array
+    {
+        return ['inline' => 'boolean']; // Đợt 23: ảnh chèn vào văn bản
+    }
+
     protected static function booted(): void
     {
         // BR41: xóa hẳn khỏi Trash thì xóa cả tệp trên đĩa

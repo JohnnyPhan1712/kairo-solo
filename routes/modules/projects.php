@@ -52,6 +52,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project}/messages', [MessageController::class, 'store']);
     Route::delete('/messages/{message}', [MessageController::class, 'destroy']);
     Route::post('/messages/{message}/comments', [CommentController::class, 'reply']);
+    // Đợt 24: bình luận gắn chữ của page dự án
+    Route::get('/pages/{page}/comments', [CommentController::class, 'pageIndex']);
+    Route::post('/pages/{page}/comments', [CommentController::class, 'pageStore']);
+    Route::post('/pages/{page}/threads/{thread}/resolve', [CommentController::class, 'pageResolve']);
 });
 
 // UC22: khách mở được trang lời mời (Join thì cần đăng nhập)

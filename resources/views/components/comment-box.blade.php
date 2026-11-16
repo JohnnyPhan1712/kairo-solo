@@ -1,53 +1,55 @@
-@props(['list', 'code', 'url' => 'null', 'label' => 'Comment', 'placeholder' => 'Add a comment or @mention a teammate'])
-{{-- The box to write a comment (or a reply to a message), like Asana's: one line that grows, @ and the send button under
-     it. "@" plus the start of a name lists the project's members: ↑ ↓ to move, Enter or Tab to take one, Esc to hide,
-     typing more filters. The list is position: fixed (no scrolling parent clips it) and opens above the box, or below
-     it when there is no room above. Ctrl+Enter sends. $list, $code and $url are Alpine expressions (see comment-thread). --}}
+@props(['list', 'code', 'url' => 'null', 'label' => 'Comment', 'placeholder' => 'Add a comment or @mention a teammate', 'owner' => 'null', 'extra' => '{}', 'avatar' => true, 'simple' => false, 'open' => false])
+{{-- Đợt 24, ô viết bình luận như Asana: soạn bằng editor của Page (đậm, nghiêng, danh sách, link, "/" menu); bấm vào ô
+     mới hiện thanh định dạng; chân ô có + (tệp: ảnh nằm trong bình luận, tệp khác đính vào nơi chứa kèm link), emoji, @
+     (thành viên dự án), nút gửi mũi tên; Ctrl/Cmd+Enter gửi. Lưu HTML, máy chủ lọc (CommentService::body).
+     $list, $code, $url là biểu thức Alpine (xem comment-thread); $owner: nơi nhận tệp (mặc định dự án); $extra: trường
+     thêm của bình luận (thread, quote của bình luận gắn chữ trên page).
+     $simple: ô chữ thường như bình luận gắn chữ trên page của Asana (không thanh định dạng, không "/", vẫn @ được), chỉ
+     có nút gửi ở góc; $open: dựng sẵn editor và đặt con trỏ (luồng vừa tạo). --}}
 <template x-if="$store.tasks.canTalk({{ $code }})">
-    <form class="flex gap-2.5" @submit.prevent="send()" x-id="['mention']"
-          x-data="{ text: '', hi: 0, shut: false, pos: '',
-              get picks() { return this.shut ? [] : $store.tasks.mentionPicks(this.text, {{ $code }}) },
-              send() { $store.tasks.addComment({{ $list }}, this.text, {{ $code }}, {{ $url }}) && (this.text = '') },
-              take(n) { this.text = $store.tasks.pickMention(this.text, n); this.$refs.ta.focus() },
-              at() { this.text += (this.text && !/\s$/.test(this.text) ? ' ' : '') + '@'; this.shut = false; this.$refs.ta.focus() },
-              key(e) {
-                  const n = this.picks.length;
-                  if (!n || e.ctrlKey) return;
-                  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') this.hi = (this.hi + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
-                  else if (e.key === 'Enter' || e.key === 'Tab') this.take(this.picks[this.hi]);
-                  else if (e.key === 'Escape') this.shut = true;
-                  else return;
-                  e.preventDefault(); e.stopPropagation();
-              },
-              place(tries = 0) {
-                  const p = this.$refs.pop;
-                  if (!p.offsetHeight) return tries < 3 && requestAnimationFrame(() => this.place(tries + 1));
-                  const a = this.$refs.ta.getBoundingClientRect();
-                  const top = a.top - p.offsetHeight - 6 > 8 ? a.top - p.offsetHeight - 6 : Math.min(a.bottom + 6, innerHeight - p.offsetHeight - 8);
-                  this.pos = `top:${top}px;left:${Math.max(8, Math.min(a.left - 12, innerWidth - p.offsetWidth - 8))}px`;
-              } }"
-          x-effect="picks.length && place()">
-        <x-avatar-js expr="$store.tasks.me" :size="26" class="mt-1.5" />
-        <div class="min-w-0 flex-1 rounded-lg border border-line-strong bg-bg transition-colors focus-within:border-accent">
-            <textarea x-ref="ta" rows="1" x-model="text" :placeholder="@js($placeholder)" aria-label="{{ $label }}"
-                      role="combobox" aria-autocomplete="list" :aria-expanded="picks.length > 0" :aria-controls="$id('mention')" :aria-activedescendant="picks.length ? $id('mention') + '-' + hi : null"
-                      class="block max-h-40 min-h-9 w-full resize-none overflow-y-auto border-0 bg-transparent px-3 pt-2 text-[13px] [field-sizing:content] placeholder:text-fg-3 focus:outline-none focus:ring-0"
-                      @input="hi = 0; shut = false" @keydown="key($event)" @keydown.ctrl.enter.prevent="send()"></textarea>
-            <div class="flex items-center gap-2 px-1.5 pb-1.5">
-                <button type="button" class="btn btn-quiet btn-icon btn-sm font-semibold text-fg-3" @click="at()" aria-label="Mention a teammate" title="Mention a teammate">@</button>
-                <span x-show="text.trim()" x-cloak class="ml-auto text-[11px] text-fg-3">Ctrl+Enter to send</span>
-                <button type="submit" class="btn btn-primary btn-sm" :class="!text.trim() && 'ml-auto'" :disabled="!text.trim()">{{ $label }}</button>
+    <div class="flex gap-2.5"
+         x-data="{ draft: { body: '' }, live: @js($open),
+             send() {
+                 const box = Alpine.$data(this.$refs.box);
+                 if (!this.draft.body || !$store.tasks.addComment({{ $list }}, this.draft.body, {{ $code }}, {{ $url }}, {{ $extra }})) return;
+                 box.reset();
+                 $dispatch('comment-sent');
+             } }">
+        @if ($avatar)<x-avatar-js expr="$store.tasks.me" :size="26" class="mt-1.5" />@endif
+        {{-- Chưa bấm: chỉ dòng chữ mờ (không dựng editor cho từng việc, từng message) --}}
+        <template x-if="!live">
+            <button type="button" class="block h-9 min-w-0 flex-1 truncate rounded-lg border border-line-strong bg-bg px-3 text-left text-[13px] text-fg-3 hover:border-fg-3" @click="live = true" @focus="live = true">{{ $placeholder }}</button>
+        </template>
+        <template x-if="live">
+        <div x-ref="box" class="relative min-w-0 flex-1 rounded-lg border border-line-strong bg-bg transition-colors focus-within:border-accent"
+             x-data="editor(draft, { field: 'body', html: true, simple: @js($simple), label: @js($label), code: {{ $code }}, owner: () => ({{ $owner }}) || $store.tasks.project({{ $code }}), submit: () => send(),
+                     placeholder: ({ editor }) => editor.isFocused && !@js($simple) ? 'Type / for menu' : @js($placeholder) })"
+             x-effect="ready && !draft.body && focus('end')" @focusin="focused = true" @focusout="leave($event); !@js($open) && !draft.body && !$el.contains($event.relatedTarget) && (live = false)">
+            @if ($simple)
+                <div data-editor-mount x-ignore class="rte max-h-60 min-h-20 cursor-text overflow-y-auto px-3 pb-10 pt-2 text-[13px]"></div>
+                <button type="button" class="absolute bottom-1.5 right-1.5 grid size-8 place-items-center rounded-md border border-line-strong text-fg-2 transition-colors enabled:hover:bg-accent enabled:hover:text-white disabled:opacity-40"
+                        :disabled="empty" @mousedown.prevent @click="send()" aria-label="{{ $label }}" title="{{ $label }} (Ctrl+Enter)"><x-icon name="arrow-up" :size="16" /></button>
+                {{-- danh sách "@" của editor (fixed) --}}
+                @include('mockup._editor-bar', ['compact' => true, 'comment' => true, 'only' => 'menus'])
+            @else
+            <div x-show="focused" x-cloak class="border-b border-line px-1 py-1">@include('mockup._editor-bar', ['compact' => true, 'comment' => true])</div>
+            <div data-editor-mount x-ignore class="rte max-h-60 min-h-9 cursor-text overflow-y-auto px-3 py-2 text-[13px]"></div>
+            <div x-show="focused || !empty" class="flex items-center gap-0.5 px-1.5 pb-1.5" @mousedown="$event.target.closest('button') && $event.preventDefault()">
+                <button type="button" class="tb-btn" @click="insert({ pick: 'file' })" aria-label="Attach a file" title="Attach a file or image"><x-icon name="plus" :size="16" /></button>
+                <x-popover panel-class="p-2">
+                    <x-slot:trigger>
+                        <button type="button" class="tb-btn" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Emoji" title="Emoji"><x-icon name="smile" :size="16" /></button>
+                    </x-slot:trigger>
+                    <template x-if="open"><x-emoji-picker pick="insertEmoji(e); close()" /></template>
+                </x-popover>
+                <button type="button" class="tb-btn" @click="run((c) => c.insertContent('@'))" aria-label="Mention a teammate" title="Mention a teammate"><x-icon name="at-sign" :size="16" /></button>
+                <span x-show="!empty" x-cloak class="ml-auto mr-1 text-[11px] text-fg-3">Ctrl+Enter to send</span>
+                <button type="button" class="grid size-8 place-items-center rounded-md border border-line-strong text-fg-2 transition-colors enabled:hover:bg-accent enabled:hover:text-white disabled:opacity-40" :class="empty && 'ml-auto'"
+                        :disabled="empty" @click="send()" aria-label="{{ $label }}" title="{{ $label }} (Ctrl+Enter)"><x-icon name="arrow-up" :size="16" /></button>
             </div>
+            @endif
         </div>
-        <ul x-ref="pop" x-show="picks.length" x-cloak :id="$id('mention')" :style="pos" role="listbox" aria-label="Mention a member"
-            class="fixed z-50 max-h-60 w-64 max-w-[calc(100vw-16px)] overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
-            <template x-for="(n, i) in picks" :key="n">
-                <li :id="$id('mention') + '-' + i" role="option" :aria-selected="i === hi" class="flex h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-[13px]" :class="i === hi && 'bg-hover'"
-                    @mousedown.prevent="take(n)" @mouseenter="hi = i">
-                    <x-avatar-js expr="n" :size="22" /><span class="truncate" x-text="n"></span>
-                </li>
-            </template>
-        </ul>
-    </form>
+        </template>
+    </div>
 </template>
 <p x-show="!$store.tasks.canTalk({{ $code }})" class="text-[12px] text-fg-3">Only the project owner and editors can write here.</p>

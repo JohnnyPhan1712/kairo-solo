@@ -24,5 +24,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/pages/{page}/view', [DocumentController::class, 'viewPage']); // Page đã gắn, chỉ đọc khi được chia sẻ (Đợt 14)
     Route::patch('/pages/{page}', [DocumentController::class, 'updatePage']);
     Route::delete('/pages/{page}', [DocumentController::class, 'destroyPage']);
+    Route::post('/pages/{page}/duplicate', [DocumentController::class, 'duplicatePage']); // Đợt 23
     Route::post('/pages/{page}/editing', [DocumentController::class, 'editingPage']);
 });

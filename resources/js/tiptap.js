@@ -1,13 +1,414 @@
 // Tiptap set up for Kairo (plan D10): the editor of pages and of a project's description. The editor component
 // (editor.js) loads this file the first time an editor opens, so screens without one never download it.
-import { Editor, Extension } from '@tiptap/core';
+import { Editor, Extension, Mark, Node, mergeAttributes } from '@tiptap/core';
 import Highlight from '@tiptap/extension-highlight';
 import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
+import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import Suggestion from '@tiptap/suggestion';
+
+// An icon from the sprite of the shell (app-shell, shell)
+const icon = (name, size = 16) =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+const make = (tag, cls, html = '') => Object.assign(document.createElement(tag), { className: cls, innerHTML: html });
+
+// Đợt 23, ảnh như Asana: căn giữa; hai thanh hai bên kéo để đổi độ rộng (đối xứng vì ảnh căn giữa, lưu width theo px,
+// không quá khung); Download ở góc trên phải, nút xóa bên phải ảnh; bấm ảnh xem lớn (<x-lightbox>, các ảnh khác của văn
+// bản xem bằng ← →). Chỉ đọc thì còn Download và xem lớn.
+const Picture = Image.extend({
+    addNodeView() {
+        return ({ node, getPos, editor }) => {
+            const edit = editor.isEditable;
+            const dom = make('div', 'rte-img');
+            dom.contentEditable = 'false';
+            const frame = make('div', 'rte-img-frame');
+            const img = make('img', '');
+            img.draggable = false;
+            const dl = make('a', 'rte-img-dl', icon('download'));
+            dl.title = 'Download image';
+            dl.setAttribute('aria-label', 'Download image');
+            frame.append(img, dl);
+            dom.append(frame);
+            const draw = (n) => {
+                img.src = dl.href = n.attrs.src;
+                img.alt = n.attrs.alt || '';
+                dl.download = n.attrs.alt || '';
+                frame.style.width = n.attrs.width ? n.attrs.width + 'px' : '';
+            };
+            draw(node);
+
+            img.addEventListener('click', () => {
+                const items = [];
+                let i = 0;
+                editor.state.doc.descendants((n, p) => {
+                    if (n.type.name !== 'image') return;
+                    if (p === getPos()) i = items.length;
+                    items.push({ url: n.attrs.src, name: n.attrs.alt || 'Image' });
+                });
+                window.dispatchEvent(new CustomEvent('open-lightbox', { detail: { items, i } }));
+            });
+
+            if (edit) {
+                const del = make('button', 'rte-img-del', icon('x', 18));
+                del.type = 'button';
+                del.title = 'Delete image';
+                del.setAttribute('aria-label', 'Delete image');
+                del.addEventListener('click', () => {
+                    const p = getPos();
+                    if (p != null) editor.chain().focus().deleteRange({ from: p, to: p + node.nodeSize }).run();
+                });
+                frame.append(del);
+                for (const side of ['left', 'right']) {
+                    const bar = make('div', 'rte-img-bar rte-img-bar-' + side);
+                    bar.setAttribute('aria-hidden', 'true');
+                    bar.addEventListener('pointerdown', (e) => {
+                        e.preventDefault();
+                        bar.setPointerCapture(e.pointerId);
+                        const x0 = e.clientX;
+                        const w0 = frame.offsetWidth;
+                        const max = dom.clientWidth - 2 * parseFloat(getComputedStyle(dom).paddingLeft);
+                        let w = w0;
+                        const move = (ev) => {
+                            w = Math.round(Math.min(max, Math.max(80, w0 + (ev.clientX - x0) * (side === 'right' ? 2 : -2))));
+                            frame.style.width = w + 'px';
+                        };
+                        const up = () => {
+                            bar.removeEventListener('pointermove', move);
+                            const p = getPos();
+                            if (p != null && w !== w0) editor.view.dispatch(editor.state.tr.setNodeMarkup(p, null, { ...node.attrs, width: w >= max ? null : w }));
+                        };
+                        bar.addEventListener('pointermove', move);
+                        bar.addEventListener('pointerup', up, { once: true });
+                    });
+                    frame.append(bar);
+                }
+            }
+
+            return {
+                dom,
+                update(n) {
+                    if (n.type !== node.type) return false;
+                    node = n;
+                    draw(n);
+                    return true;
+                },
+                selectNode: () => dom.classList.add('is-selected'),
+                deselectNode: () => dom.classList.remove('is-selected'),
+                stopEvent: (e) => !!e.target.closest?.('.rte-img-bar, .rte-img-dl, .rte-img-del'),
+                ignoreMutation: () => true,
+            };
+        };
+    },
+});
+
+// Đợt 23, như Asana và Notion: rê chuột lên một khối (đoạn, tiêu đề, mục danh sách, bảng, ảnh) thì hiện nút 6 chấm bên
+// trái, kéo nút để đưa khối tới chỗ khác. Nút nằm trong khung chứa editor (.rte, position: relative).
+const LISTS = ['bulletList', 'orderedList', 'taskList'];
+const DragHandle = Extension.create({
+    name: 'dragHandle',
+    addOptions: () => ({ plus: null }), // plus(pos): dòng trống hiện + thay 6 chấm, bấm để chèn khối (như Asana)
+    addProseMirrorPlugins() {
+        const editor = this.editor;
+        const plus = this.options.plus;
+        let dropAt = null; // drop() của view bên dưới, cho handleDrop
+        return [
+            new Plugin({
+                view(view) {
+                    const host = view.dom.parentElement;
+                    const h = make('div', 'rte-handle', icon('grip-vertical'));
+                    h.draggable = true;
+                    h.hidden = true;
+                    h.title = 'Drag to move';
+                    host.append(h);
+                    let at = null; // { pos, dom } của khối dưới con trỏ
+
+                    // Khối con của node chứa y; danh sách thì đi vào từng mục (mục lồng nhau thắng)
+                    const hit = (parent, start, y) => {
+                        let res = null;
+                        parent.forEach((child, off) => {
+                            if (res) return;
+                            const pos = start + off;
+                            const dom = view.nodeDOM(pos);
+                            if (!(dom instanceof HTMLElement)) return;
+                            const r = dom.getBoundingClientRect();
+                            if (y < r.top - 4 || y > r.bottom + 4) return;
+                            if (LISTS.includes(child.type.name)) res = hit(child, pos + 1, y) || { pos, dom };
+                            else if (child.type.name === 'listItem' || child.type.name === 'taskItem') {
+                                let inner = null;
+                                child.forEach((g, o) => {
+                                    const d = !inner && LISTS.includes(g.type.name) && view.nodeDOM(pos + 1 + o);
+                                    const rr = d && d.getBoundingClientRect();
+                                    if (rr && y >= rr.top && y <= rr.bottom) inner = hit(g, pos + 2 + o, y);
+                                });
+                                res = inner || { pos, dom, item: true };
+                            } else res = { pos, dom };
+                        });
+                        return res;
+                    };
+                    const hide = () => {
+                        h.hidden = true;
+                        at = null;
+                    };
+
+                    // Chỗ thả (Notion): mục danh sách thả trước/sau mục dưới con trỏ, khối khác (hoặc mục ra ngoài danh sách)
+                    // thả giữa các khối cấp ngoài cùng, không chui vào trong khối khác. Vạch xanh báo trước chỗ đó.
+                    const line = make('div', 'rte-dropline');
+                    line.hidden = true;
+                    host.append(line);
+                    let moving = null; // { pos, node, list } khối đang kéo
+                    const spot = (y) => {
+                        const box = host.getBoundingClientRect();
+                        const at = (pos, dom, after) => {
+                            const r = dom.getBoundingClientRect();
+                            return { pos, top: (after ? r.bottom : r.top) - box.top, left: r.left - box.left, width: r.width };
+                        };
+                        const over = moving.list && hit(view.state.doc, 0, y);
+                        if (over && over.item) {
+                            const r = over.dom.getBoundingClientRect();
+                            const after = y > r.top + r.height / 2;
+                            return { ...at(over.pos, over.dom, after), pos: after ? over.pos + view.state.doc.nodeAt(over.pos).nodeSize : over.pos, list: false };
+                        }
+                        let res = null;
+                        view.state.doc.forEach((n, off) => {
+                            const dom = view.nodeDOM(off);
+                            if (!(dom instanceof HTMLElement)) return;
+                            const r = dom.getBoundingClientRect();
+                            if (!res || y > r.top + r.height / 2) res = y > r.top + r.height / 2 ? { ...at(off, dom, true), pos: off + n.nodeSize } : at(off, dom, false);
+                        });
+                        return res && { ...res, list: !!moving.list };
+                    };
+                    const over = (e) => {
+                        if (!moving) return;
+                        e.preventDefault();
+                        const s = spot(e.clientY);
+                        if (!s) return;
+                        Object.assign(line.style, { top: s.top - 1 + 'px', left: s.left + 'px', width: s.width + 'px' });
+                        line.hidden = false;
+                    };
+                    const drop = (e) => {
+                        const m = moving;
+                        const s = m && spot(e.clientY);
+                        end();
+                        if (!s) return false;
+                        e.preventDefault();
+                        const node = view.state.doc.nodeAt(m.pos);
+                        if (s.pos >= m.pos && s.pos <= m.pos + node.nodeSize) return true; // thả lại chỗ cũ
+                        const tr = view.state.tr.deleteRange(m.pos, m.pos + node.nodeSize);
+                        const to = tr.mapping.map(s.pos);
+                        tr.insert(to, s.list ? m.list.create(null, node) : node); // mục đưa ra ngoài thành danh sách riêng
+                        try {
+                            tr.setSelection(NodeSelection.create(tr.doc, s.list ? to + 1 : to));
+                        } catch {}
+                        view.dispatch(tr.scrollIntoView());
+                        view.focus();
+                        return true;
+                    };
+                    const end = () => {
+                        moving = null;
+                        line.hidden = true;
+                        host.classList.remove('is-moving');
+                        hide();
+                    };
+                    dropAt = (e) => drop(e);
+                    const hostDrop = (e) => moving && !view.dom.contains(e.target) && drop(e); // thả vào lề, ngoài văn bản
+                    const place = (e) => {
+                        if (!editor.isEditable || view.dragging) return;
+                        if (e.target === h || h.contains(e.target)) return;
+                        at = hit(view.state.doc, 0, e.clientY);
+                        if (!at) return hide();
+                        const box = host.getBoundingClientRect();
+                        const r = at.dom.getBoundingClientRect();
+                        // mục danh sách: bên trái dấu đầu dòng (nằm trong lề của ul/ol)
+                        const left = at.dom.tagName === 'LI' ? at.dom.parentElement.getBoundingClientRect().left : r.left;
+                        const line = Math.min(r.height, parseFloat(getComputedStyle(at.dom).lineHeight) || 20);
+                        h.style.left = left - box.left - 24 + 'px';
+                        h.style.top = r.top - box.top + (at.dom.classList.contains('rte-img') ? 4 : line / 2 - 11) + 'px';
+                        look();
+                        h.hidden = false;
+                    };
+                    // Dòng trống: + (bấm mở menu chèn khối), không kéo
+                    const empty = () => {
+                        const n = at && view.state.doc.nodeAt(at.pos);
+                        return !!(plus && n && n.isTextblock && !n.content.size);
+                    };
+                    let shown = '';
+                    const look = () => {
+                        const kind = empty() ? 'plus' : 'grip-vertical';
+                        if (kind === shown) return;
+                        shown = kind;
+                        h.innerHTML = icon(kind);
+                        h.draggable = kind !== 'plus';
+                        h.title = kind === 'plus' ? 'Insert a block' : 'Drag to move';
+                    };
+                    h.addEventListener('mousedown', (e) => empty() && e.preventDefault()); // giữ con trỏ trong văn bản
+                    h.addEventListener('click', () => empty() && plus(at.pos));
+                    const leave = (e) => !host.contains(e.relatedTarget) && hide();
+                    const start = (e) => {
+                        if (!at) return e.preventDefault();
+                        const sel = NodeSelection.create(view.state.doc, at.pos);
+                        view.dispatch(view.state.tr.setSelection(sel));
+                        const slice = sel.content();
+                        const { dom, text } = view.serializeForClipboard(slice);
+                        e.dataTransfer.clearData();
+                        e.dataTransfer.setData('text/html', dom.innerHTML);
+                        e.dataTransfer.setData('text/plain', text);
+                        e.dataTransfer.effectAllowed = 'copyMove';
+                        e.dataTransfer.setDragImage(at.dom, 0, 0);
+                        view.dragging = { slice, move: true, node: sel };
+                        const $p = view.state.doc.resolve(at.pos);
+                        moving = { pos: at.pos, list: at.item ? $p.parent.type : null };
+                        host.classList.add('is-moving');
+                    };
+                    host.addEventListener('mousemove', place);
+                    host.addEventListener('mouseleave', leave);
+                    host.addEventListener('dragover', over);
+                    host.addEventListener('drop', hostDrop);
+                    h.addEventListener('dragstart', start);
+                    h.addEventListener('dragend', end);
+                    return {
+                        destroy() {
+                            host.removeEventListener('mousemove', place);
+                            host.removeEventListener('mouseleave', leave);
+                            host.removeEventListener('dragover', over);
+                            host.removeEventListener('drop', hostDrop);
+                            h.remove();
+                            line.remove();
+                            dropAt = null;
+                        },
+                    };
+                },
+                // Thả trong văn bản: ProseMirror hỏi handleDrop trước khi tự chèn
+                props: { handleDrop: (view, e) => (dropAt ? dropAt(e) : false) },
+            }),
+        ];
+    },
+});
+
+// Đợt 23, Search this page như Asana: mọi chỗ khớp (không phân biệt hoa thường) được tô, chỗ đang chọn đậm hơn.
+// Tìm trong từng khối chữ, nên khớp được qua chỗ đổi kiểu chữ (đậm, link...).
+export function matches(doc, q) {
+    const out = [];
+    const ql = (q || '').toLowerCase();
+    if (!ql) return out;
+    doc.descendants((n, pos) => {
+        if (!n.isTextblock) return true;
+        let text = '';
+        const at = []; // vị trí trong văn bản của từng ký tự
+        n.forEach((c, off) => {
+            const s = c.isText ? c.text : '\n';
+            for (let k = 0; k < s.length; k++) at.push(pos + 1 + off + (c.isText ? k : 0));
+            text += s;
+        });
+        text = text.toLowerCase();
+        for (let i = text.indexOf(ql); i >= 0; i = text.indexOf(ql, i + ql.length)) out.push({ from: at[i], to: at[i + ql.length - 1] + 1 });
+        return false;
+    });
+    return out;
+}
+const findKey = new PluginKey('find');
+const Find = Extension.create({
+    name: 'find',
+    addProseMirrorPlugins() {
+        return [
+            new Plugin({
+                key: findKey,
+                state: { init: () => ({ q: '', i: 0 }), apply: (tr, v) => tr.getMeta(findKey) || v },
+                props: {
+                    decorations(state) {
+                        const { q, i } = findKey.getState(state);
+                        const list = matches(state.doc, q);
+                        if (!list.length) return null;
+                        const cur = ((i % list.length) + list.length) % list.length;
+                        return DecorationSet.create(state.doc, list.map((m, k) => Decoration.inline(m.from, m.to, { class: k === cur ? 'rte-find is-current' : 'rte-find' })));
+                    },
+                },
+            }),
+        ];
+    },
+});
+// Đặt chữ cần tìm và chỗ thứ i (vòng quanh), cuộn tới chỗ đó; trả số chỗ khớp
+export function find(editor, q, i) {
+    editor.view.dispatch(editor.state.tr.setMeta(findKey, { q, i }));
+    const list = matches(editor.state.doc, q);
+    const cur = list[((i % list.length) + list.length) % list.length];
+    if (cur) {
+        const { node } = editor.view.domAtPos(cur.from);
+        (node.nodeType === 3 ? node.parentElement : node).scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+    return list.length;
+}
+
+// Đợt 24, Mention như Asana: "@" + tên thành viên thành một khối nhỏ <span data-mention="id">@Tên</span> (máy chủ giữ
+// data-mention là số để biết ai được nhắc)
+const Mention = Node.create({
+    name: 'mention',
+    group: 'inline',
+    inline: true,
+    atom: true,
+    selectable: false,
+    addAttributes: () => ({
+        id: { default: null, parseHTML: (el) => el.getAttribute('data-mention'), renderHTML: (a) => ({ 'data-mention': a.id }) },
+        label: { default: '', parseHTML: (el) => (el.textContent || '').replace(/^@/, ''), renderHTML: () => ({}) },
+    }),
+    parseHTML: () => [{ tag: 'span[data-mention]' }],
+    renderHTML: ({ node, HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes), '@' + node.attrs.label],
+    renderText: ({ node }) => '@' + node.attrs.label,
+});
+
+// Đợt 24, bình luận gắn chữ của Page (như Asana): đoạn chữ được bình luận mang mark comment (span data-comment = id
+// luồng), lưu cùng nội dung page. Chỉ luồng còn mở mới được tô (lớp trang trí, theo danh sách luồng mở), luồng đang chọn
+// tô đậm hơn; Resolve hay xóa hết bình luận thì chữ trở lại bình thường mà không phải sửa nội dung.
+const CommentMark = Mark.create({
+    name: 'comment',
+    inclusive: false,
+    excludes: '', // chồng được nhiều luồng lên cùng chữ
+    addAttributes: () => ({ thread: { default: null, parseHTML: (el) => el.getAttribute('data-comment'), renderHTML: (a) => ({ 'data-comment': a.thread }) } }),
+    parseHTML: () => [{ tag: 'span[data-comment]' }],
+    renderHTML: ({ HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes), 0],
+});
+const lookKey = new PluginKey('commentLook');
+const CommentLook = Extension.create({
+    name: 'commentLook',
+    addProseMirrorPlugins() {
+        return [
+            new Plugin({
+                key: lookKey,
+                state: { init: () => ({ open: [], active: null }), apply: (tr, v) => tr.getMeta(lookKey) || v },
+                props: {
+                    decorations(state) {
+                        const { open, active } = lookKey.getState(state);
+                        if (!open.length) return null;
+                        const list = [];
+                        state.doc.descendants((n, pos) => {
+                            if (!n.isText) return;
+                            for (const m of n.marks)
+                                if (m.type.name === 'comment' && open.includes(m.attrs.thread))
+                                    list.push(Decoration.inline(pos, pos + n.nodeSize, { class: 'rte-cmt' + (m.attrs.thread === active ? ' is-active' : ''), 'data-thread': m.attrs.thread }));
+                        });
+                        return DecorationSet.create(state.doc, list);
+                    },
+                },
+            }),
+        ];
+    },
+});
+// Luồng còn mở (được tô) và luồng đang chọn
+export function lookComments(editor, open, active) {
+    editor.view.dispatch(editor.state.tr.setMeta(lookKey, { open, active }).setMeta('addToHistory', false));
+}
+// Vị trí đầu tiên của chữ thuộc luồng (để cuộn tới), null khi chữ đã bị xóa
+export function threadPos(doc, thread) {
+    let at = null;
+    doc.descendants((n, pos) => {
+        if (at === null && n.isText && n.marks.some((m) => m.type.name === 'comment' && m.attrs.thread === thread)) at = pos;
+        return at === null;
+    });
+    return at;
+}
 
 // o: element, content (HTML or JSON), placeholder, label, tick() after every change of state, change() after every change
 // of the document, files(list, pos) for files pasted or dropped in, and slash: the "/" menu the component draws
@@ -16,6 +417,7 @@ export function createEditor(o) {
     const Slash = Extension.create({
         name: 'slash',
         addProseMirrorPlugins() {
+            if (!o.slash) return []; // ô bình luận đơn giản (Đợt 24): không có menu "/"
             return [
                 Suggestion({
                     editor: this.editor,
@@ -23,23 +425,67 @@ export function createEditor(o) {
                     allow: ({ editor }) => !editor.isActive('codeBlock'), // a "/" in code is just a slash
                     items: ({ query }) => o.slash.items(query),
                     command: ({ editor, range, props }) => o.slash.run(props, editor.chain().focus().deleteRange(range)),
-                    render: () => ({ onStart: o.slash.show, onUpdate: o.slash.show, onKeyDown: ({ event }) => o.slash.key(event), onExit: o.slash.hide }),
+                    render: () => ({ onStart: o.slash.show, onUpdate: o.slash.show, onKeyDown: ({ event }) => o.slash.key(event), onExit: exit }),
                 }),
             ];
         },
     });
+    const People = Extension.create({
+        name: 'people',
+        addProseMirrorPlugins() {
+            return o.mention
+                ? [
+                      Suggestion({
+                          editor: this.editor,
+                          char: '@',
+                          pluginKey: new PluginKey('mentionSuggest'),
+                          allow: ({ editor }) => !editor.isActive('codeBlock'),
+                          items: ({ query }) => o.mention.items(query),
+                          command: ({ editor, range, props }) =>
+                              editor.chain().focus().insertContentAt(range, [{ type: 'mention', attrs: { id: props.id, label: props.label } }, { type: 'text', text: ' ' }]).run(),
+                          render: () => ({ onStart: o.mention.show, onUpdate: o.mention.show, onKeyDown: ({ event }) => o.mention.key(event), onExit: o.mention.hide }),
+                      }),
+                  ]
+                : [];
+        },
+    });
     const files = (list) => [...(list || [])];
+    // Nút + của dòng trống: gõ "/" vào dòng đó để mở menu chèn khối; đóng menu mà không chọn thì bỏ dấu "/" đó
+    let plusAt = null;
+    const plus = (pos) => {
+        plusAt = pos;
+        ed.chain().focus().setTextSelection(pos + 1).insertContent('/').run();
+    };
+    const exit = () => {
+        o.slash.hide();
+        const pos = plusAt;
+        plusAt = null;
+        if (pos != null)
+            setTimeout(() => {
+                const n = ed.state.doc.nodeAt(pos);
+                if (n && n.textContent === '/') ed.commands.deleteRange({ from: pos + 1, to: pos + 2 });
+            });
+    };
 
-    return new Editor({
+    const ed = new Editor({
         element: o.element,
         content: o.content,
         editable: o.editable !== false, // Page được chia sẻ chỉ đọc (Đợt 14)
         extensions: [
             // blob: is where the mockup keeps uploads (it has no server); every other link goes through Tiptap's own
             // check, which refuses javascript: and the like.
-            StarterKit.configure({ link: { defaultProtocol: 'https', isAllowedUri: (url, ctx) => url.startsWith('blob:') || ctx.defaultValidate(url) } }),
+            StarterKit.configure({
+                link: { defaultProtocol: 'https', isAllowedUri: (url, ctx) => url.startsWith('blob:') || ctx.defaultValidate(url) },
+                dropcursor: { class: 'rte-dropcursor', color: 'var(--accent)', width: 2 }, // ẩn khi kéo bằng nút 6 chấm (có vạch riêng)
+            }),
             Highlight,
-            Image,
+            Picture,
+            DragHandle.configure({ plus }),
+            Find,
+            Mention,
+            People,
+            CommentMark,
+            CommentLook,
             TaskList,
             TaskItem.configure({ nested: true }),
             TableKit.configure({ table: { resizable: false } }),
@@ -48,6 +494,11 @@ export function createEditor(o) {
         ],
         editorProps: {
             attributes: { 'aria-label': o.label },
+            handleKeyDown: (view, e) => {
+                if (!o.submit || e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return false;
+                o.submit();
+                return true;
+            },
             // Images and files pasted or dropped in become attachments, then images or links in the text.
             handlePaste: (view, e) => {
                 const list = files(e.clipboardData?.files);
@@ -63,6 +514,9 @@ export function createEditor(o) {
             },
         },
         onTransaction: o.tick,
+        onFocus: o.tick, // bóng chọn chữ (Đợt 24) ẩn khi rời ô
+        onBlur: o.tick,
         onUpdate: o.change,
     });
+    return ed;
 }

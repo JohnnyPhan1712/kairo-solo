@@ -17,8 +17,8 @@ class Html
     const ALLOWED = [
         'p' => [], 'br' => [], 'strong' => [], 'b' => [], 'em' => [], 'i' => [], 's' => [], 'u' => [], 'code' => [], 'pre' => [],
         'mark' => [], 'blockquote' => [], 'hr' => [], 'h1' => [], 'h2' => [], 'h3' => [], 'ul' => ['data-type'], 'ol' => ['start'],
-        'li' => ['data-type', 'data-checked'], 'a' => ['href'], 'img' => ['src', 'alt'], 'table' => [], 'thead' => [], 'tbody' => [],
-        'tr' => [], 'th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan'], 'label' => [], 'span' => [], 'div' => [],
+        'li' => ['data-type', 'data-checked'], 'a' => ['href'], 'img' => ['src', 'alt', 'width'], 'table' => [], 'thead' => [], 'tbody' => [],
+        'tr' => [], 'th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan'], 'label' => [], 'span' => ['data-mention'], 'div' => [],
         'input' => ['type', 'checked'],
     ];
 
@@ -76,6 +76,8 @@ class Html
                     'href' => (bool) preg_match('#^(https?://|mailto:|/(?![/\\\\]))#i', trim($v)),
                     'src' => (bool) preg_match('#^/(?![/\\\\])#', trim($v)), // ảnh chỉ là tệp đã tải lên, không ảnh ngoài (theo dõi)
                     'type' => $v === 'checkbox',
+                    'width' => (bool) preg_match('/^[1-9]\d{1,3}$/', $v), // Đợt 23: độ rộng ảnh (px) kéo ở editor
+                    'data-mention' => ctype_digit($v), // Đợt 24: id người được nhắc
                     default => true,
                 };
                 if ($ok) {

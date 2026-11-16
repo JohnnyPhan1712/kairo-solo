@@ -6,9 +6,12 @@ use App\Mail\NotificationMail;
 use App\Models\CalendarEvent;
 use App\Models\Comment;
 use App\Models\Message;
+use App\Models\Page;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeBlock;
 use App\Models\User;
+use App\Support\Html;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -140,18 +143,37 @@ class DigestService
             ->whereHas('task', fn ($t) => $t->whereHas('project', $member))
             ->where(fn ($q) => $mentioned($q)->orWhereHas('task', fn ($t) => $t->where('assignee_id', $user->id)->orWhere('creator_id', $user->id))->orWhereExists($spoke('task_id')))
             ->with('author:id,name', 'task:id,title')->get()
-            ->map(fn ($c) => [$c->created_at, $c->author->name.($isMentioned($c) ? ' mentioned you in a comment on' : ' commented on')." \"{$c->task->title}\": ".$excerpt($c->body)]);
+            ->map(fn ($c) => [$c->created_at, $c->author->name.($isMentioned($c) ? ' mentioned you in a comment on' : ' commented on')." \"{$c->task->title}\": ".$excerpt(Html::plain($c->body))]);
 
         $replies = Comment::whereNotNull('message_id')->where('created_at', '>', $since)->where('author_id', '!=', $user->id)
             ->whereHas('message', fn ($m) => $m->whereHas('project', $member))
             ->where(fn ($q) => $mentioned($q)->orWhereHas('message', fn ($m) => $m->where('author_id', $user->id))->orWhereExists($spoke('message_id')))
             ->with('author:id,name', 'message:id,title')->get()
-            ->map(fn ($c) => [$c->created_at, $c->author->name.($isMentioned($c) ? ' mentioned you in a reply to' : ' replied to')." \"{$c->message->title}\": ".$excerpt($c->body)]);
+            ->map(fn ($c) => [$c->created_at, $c->author->name.($isMentioned($c) ? ' mentioned you in a reply to' : ' replied to')." \"{$c->message->title}\": ".$excerpt(Html::plain($c->body))]);
 
         $messages = Message::where('created_at', '>', $since)->where('author_id', '!=', $user->id)->whereHas('project', $member)
             ->with('author:id,name', 'project:id,name')->get()
             ->map(fn ($m) => [$m->created_at, "{$m->author->name} posted \"{$m->title}\" in {$m->project->name}: ".$excerpt($m->body)]);
 
-        return $onTasks->concat($replies)->concat($messages)->sortBy(0)->pluck(1)->values()->all();
+        // Đợt 24: @ trong mô tả việc, nội dung page, và bình luận gắn chữ của page (người tạo page, người đã viết trong luồng)
+        $inText = DB::table('mention_logs')->where('user_id', $user->id)->where('created_at', '>', $since)->get()
+            ->map(function ($m) use ($member) {
+                $on = $m->mentionable_type === 'task' ? Task::find($m->mentionable_id) : Page::find($m->mentionable_id);
+                $actor = User::find($m->actor_id);
+                if (! $on || ! $actor || ! $on->project || ! $member(Project::whereKey($on->project_id))->exists()) {
+                    return null;
+                }
+
+                return [Carbon::parse($m->created_at), $actor->name.($m->mentionable_type === 'task' ? " mentioned you in \"{$on->title}\"" : ' mentioned you in the page "'.($on->title ?: 'Untitled page').'"')];
+            })->filter();
+        $onPages = Comment::whereNotNull('page_id')->where('created_at', '>', $since)->where('author_id', '!=', $user->id)
+            ->whereHas('page', fn ($p) => $p->whereHas('project', $member))
+            ->where(fn ($q) => $mentioned($q)->orWhereHas('page', fn ($p) => $p->where('creator_id', $user->id))
+                ->orWhereExists(fn ($e) => $e->selectRaw('1')->from('comments as mine')->whereColumn('mine.thread', 'comments.thread')
+                    ->where('mine.author_id', $user->id)->whereColumn('mine.id', '<', 'comments.id')->whereNull('mine.deleted_at')))
+            ->with('author:id,name', 'page:id,title')->get()
+            ->map(fn ($c) => [$c->created_at, $c->author->name.($isMentioned($c) ? ' mentioned you in a comment on the page' : ' commented on the page').' "'.($c->page->title ?: 'Untitled page').'": '.$excerpt(Html::plain($c->body))]);
+
+        return $onTasks->concat($replies)->concat($messages)->concat($inText)->concat($onPages)->sortBy(0)->pluck(1)->values()->all();
     }
 }

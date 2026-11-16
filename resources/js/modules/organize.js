@@ -24,10 +24,11 @@ export default function register(Alpine) {
     const toFile = (a) => ({
         id: a.id, kind: a.kind, name: a.name, url: a.url, size: a.size || 0,
         by: state.people[a.creator_id] || a.by || '', at: local(a.at) || a.at, category: a.category || '', // Đợt 19
+        inline: !!a.inline, // Đợt 23: ảnh trong văn bản, không là tệp đính kèm
     });
     const toPage = (p) => ({
         id: p.id, scope: p.scope, title: p.title || '', icon: p.icon || 'file-text',
-        content: p.content || '', contentText: p.contentText || '', category: p.category || '',
+        content: p.content || '', contentText: p.contentText || '', category: p.category || '', wide: !!p.wide,
         files: (p.files || []).map(toFile), createdBy: state.people[p.creator_id] || p.createdBy || '',
         createdAt: local(p.createdAt) || p.createdAt, updatedAt: local(p.updatedAt) || p.updatedAt,
         editors: [],
@@ -71,8 +72,8 @@ export default function register(Alpine) {
     state.myFiles = (state.myFiles || []).map(toFile);
     state.pages = (state.pages || []).map(toPage);
     // mentions không lấy từ máy chủ: store tính lại bằng mentionsIn mỗi lần thêm, sửa rồi mới gửi (commentBody)
-    const toComment = (j) => ({ id: j.id, by: label(j.author), at: local(j.created_at), body: j.body, edited: j.edited });
-    const commentBody = (c) => ({ body: c.body, mentions: c.mentions.map((n) => idOf[n]).filter(Boolean) });
+    const toComment = (j) => ({ id: j.id, by: label(j.author), at: local(j.created_at), body: j.body, edited: j.edited, thread: j.thread || null, quote: j.quote || null, resolved: !!j.resolved });
+    const commentBody = (c) => ({ body: c.body, mentions: c.mentions.map((n) => idOf[n]).filter(Boolean), ...(c.thread ? { thread: c.thread, quote: c.quote || null } : {}) });
     // Message của tab Messages (UC20) ở dạng store: { id, project, by, at, title, body, replies }
     const toMessage = (j) => ({
         id: j.id, project: String(j.project_id), by: label(j.author), at: local(j.created_at), title: j.title, body: j.body,
@@ -196,7 +197,7 @@ export default function register(Alpine) {
     }
 
     // ---- Page và tệp (UC23, UC24): đồng bộ nội dung page và tên tệp (Documents không có custom field, Đợt 6)
-    const pshape = (p) => JSON.stringify({ title: p.title, icon: p.icon, content: p.content, contentText: p.contentText });
+    const pshape = (p) => JSON.stringify({ title: p.title, icon: p.icon, content: p.content, contentText: p.contentText, wide: !!p.wide });
     const psynced = new Map();
     const rememberPage = (p) => psynced.set(p.id, pshape(p));
 
@@ -214,7 +215,7 @@ export default function register(Alpine) {
         const now = JSON.parse(sent);
         const before = psynced.has(p.id) ? JSON.parse(psynced.get(p.id)) : {};
         const patch = {};
-        for (const [k, name] of [['title', 'title'], ['icon', 'icon'], ['content', 'content'], ['contentText', 'content_text']])
+        for (const [k, name] of [['title', 'title'], ['icon', 'icon'], ['content', 'content'], ['contentText', 'content_text'], ['wide', 'wide']])
             if (JSON.stringify(now[k]) !== JSON.stringify(before[k])) patch[name] = now[k];
         if (Object.keys(patch).length) await api('PATCH', `/pages/${p.id}`, patch);
         psynced.set(p.id, sent);
@@ -354,6 +355,7 @@ export default function register(Alpine) {
 
     let saveTimer;
     window.taskSync = {
+        personId: (name) => idOf[name], // Đợt 24: id của thành viên cho mention trong editor
         async planBlock(t, start, end, b) {
             try {
                 if (b.id && !String(b.id).startsWith('b')) {
@@ -428,16 +430,18 @@ export default function register(Alpine) {
             }
         },
         // UC23: tải tệp hoặc gắn liên kết vào việc, page, dự án hoặc My files
-        async upload(owner, files, where) {
+        // inline (Đợt 23): ảnh chèn vào văn bản, máy chủ lưu nhưng không là tệp đính kèm nên không vào owner.files
+        async upload(owner, files, where, inline = false) {
             const added = [];
             for (const f of files) {
                 const fd = new FormData();
                 fd.append('file', f);
                 if (owner.code) fd.append('project_id', owner.code);
+                if (inline) fd.append('inline', '1');
                 try {
                     const { attachment } = await api('POST', ownerUrl(owner), fd);
                     const a = toFile(attachment);
-                    owner.files.push(a);
+                    if (!a.inline) owner.files.push(a);
                     rememberFile(a);
                     added.push(a);
                 } catch (e) {
@@ -472,6 +476,39 @@ export default function register(Alpine) {
                 st.pages.push(p);
                 rememberPage(p);
                 return p;
+            } catch (e) {
+                fail(e);
+                return null;
+            }
+        },
+        // Đợt 24: bình luận gắn chữ của page dự án; Resolve cả luồng; Create task từ chữ đã chọn (trả id việc)
+        async pageComments(p) {
+            if (p.scope === 'my') return;
+            try {
+                p.comments = (await api('GET', `/pages/${p.id}/comments`)).map(toComment);
+            } catch (e) {
+                fail(e);
+            }
+        },
+        resolveThread: (p, thread, resolved) => api('POST', `/pages/${p.id}/threads/${thread}/resolve`, { resolved }).catch(fail),
+        async createFromPage(title, project) {
+            try {
+                const j = await api('POST', '/tasks', { title, project_id: project ? +project : null });
+                this.adopt(j);
+                return j.id;
+            } catch (e) {
+                fail(e);
+                return null;
+            }
+        },
+        // Đợt 23: Duplicate page (máy chủ chép cả ảnh trong văn bản)
+        async duplicatePage(p, title, content) {
+            try {
+                const { page } = await api('POST', `/pages/${p.id}/duplicate`, { title, content });
+                const c = toPage(page);
+                st.pages.push(c);
+                rememberPage(c);
+                return c;
             } catch (e) {
                 fail(e);
                 return null;
@@ -650,6 +687,7 @@ export default function register(Alpine) {
     const histVal = (k, v) => {
         if (v == null) return '';
         if (k === 'due_at') return /:59$/.test(v) ? iso(new Date(v.replace(' ', 'T') + 'Z')) : stamp(new Date(v.replace(' ', 'T') + 'Z')); // giây 59: hạn cả ngày
+        if (k === 'start_date') return String(v).slice(0, 10); // nhật ký lưu "2026-11-15 00:00:00" (cast date): lấy ngày, tránh "Nov NaN"
         if (k === 'assignee_id') return state.people[v] || 'Someone';
         if (k === 'project_id') return String(v);
         return v;

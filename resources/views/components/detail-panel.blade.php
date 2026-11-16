@@ -28,6 +28,13 @@
                     <ul role="menu" aria-label="Task actions">
                         <li><button type="button" role="menuitem" class="{{ $row }}" @click="$store.tasks.setMilestone(t, !t.milestone); close(); $dispatch('app-toast', t.milestone ? '“' + t.title + '” is now a milestone' : '“' + t.title + '” is a task again')">
                             <x-icon-js expr="t.milestone ? 'circle-check' : 'diamond'" :size="15" class="text-fg-3" /><span x-text="t.milestone ? 'Convert to task' : 'Convert to milestone'"></span></button></li>
+                        {{-- Đợt 24, như Asana: lối tắt tới Add subtask, Attach files; Copy task link; Print --}}
+                        <li x-show="!t.parent"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $nextTick(() => { const i = document.getElementById('sub-' + t.id); i.scrollIntoView({ block: 'center' }); i.focus() })">
+                            <x-icon name="list-tree" :size="15" class="text-fg-3" /><span>Add subtask</span></button></li>
+                        <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $refs.upload.click()"><x-icon name="paperclip" :size="15" class="text-fg-3" /><span>Attach files</span></button></li>
+                        <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); navigator.clipboard.writeText(location.origin + location.pathname + '?task=' + t.id).then(() => $dispatch('app-toast', 'Task link copied'), () => $dispatch('app-toast', 'Could not copy the link'))"><x-icon name="link" :size="15" class="text-fg-3" /><span>Copy task link</span></button></li>
+                        <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $store.tasks.printTask(t)"><x-icon name="printer" :size="15" class="text-fg-3" /><span>Print</span></button></li>
+                        <li class="my-1 border-t border-line" role="separator"></li>
                         <li x-show="!t.inbox && !t.pending && !t.parent"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); Promise.resolve($store.tasks.duplicate(t)).then((c) => c && (panel = c.id))">
                             <x-icon name="copy" :size="15" class="text-fg-3" /><span>Duplicate task</span></button></li>
                         <li class="my-1 border-t border-line"></li>
@@ -311,11 +318,13 @@
 
                 {{-- Attachments (plan 2.7): files and links. They also show in the Files tab of the project and of My tasks. --}}
                 <div>
-                    <div class="flex items-center mb-1.5">
+                    {{-- Đợt 23, như Asana: tiêu đề có số tệp và nút +; tệp là ô thu nhỏ (ảnh bấm để xem lớn), ∨ khi rê chuột có Download, Delete --}}
+                    <div class="flex items-center gap-1.5 mb-2">
                         <h3 class="text-[13px] font-semibold text-fg-2">Attachments</h3>
-                        <x-popover class="ml-auto" align="right" panel-class="w-48 p-1">
+                        <span x-show="t.files.length" class="rounded bg-hover px-1.5 text-[12px] text-fg-2 num" x-text="t.files.length"></span>
+                        <x-popover panel-class="w-48 p-1">
                             <x-slot:trigger>
-                                <button type="button" class="btn btn-quiet btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu"><x-icon name="paperclip" :size="13" />Add</button>
+                                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Add an attachment" title="Add an attachment"><x-icon name="plus" :size="15" /></button>
                             </x-slot:trigger>
                             <ul role="menu" aria-label="Add an attachment">
                                 <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $refs.upload.click()"><x-icon name="upload" :size="15" class="text-fg-3" />Upload a file</button></li>
@@ -327,15 +336,32 @@
                         </x-popover>
                         <input type="file" multiple class="hidden" x-ref="upload" tabindex="-1" aria-hidden="true" @change="$store.tasks.upload(t, $event.target.files); $event.target.value = ''">
                     </div>
-                    <ul>
+                    <ul x-show="t.files.length" class="flex flex-wrap gap-2" aria-label="Attachments"
+                        x-data="{ when: (a) => a.at ? 'Uploaded ' + $store.tasks.fmtWhen(new Date(a.at)) : '',
+                                  show(a) { const imgs = t.files.filter((f) => $store.tasks.fileKind(f) === 'image'); $dispatch('open-lightbox', { items: imgs.map((f) => ({ url: f.url, name: f.name, at: this.when(f) })), i: imgs.indexOf(a) }) } }">
                         <template x-for="a in t.files" :key="a.id">
-                            <li class="group/att flex items-center gap-2 h-9 border-b border-line text-[13px]">
-                                <x-icon-js expr="$store.tasks.fileIcon(a)" :size="15" class="text-fg-3" />
-                                <a :href="a.url" target="_blank" rel="noopener noreferrer" class="min-w-0 truncate hover:underline" x-text="a.name" :title="a.name"></a>
-                                <span class="ml-auto shrink-0 text-fg-3 text-[12px] num" x-text="a.kind === 'link' ? $store.tasks.host(a.url) : $store.tasks.fmtSize(a.size)"></span>
-                                <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0 opacity-0 group-hover/att:opacity-100 focus-visible:opacity-100" @click="$dispatch('app-toast', { text: '“' + a.name + '” removed', undo: $store.tasks.detach(t, a) })" :aria-label="'Remove ' + a.name" title="Remove"><x-icon name="x" :size="14" /></button>
+                            <li class="group/att relative h-[76px] w-[136px] overflow-hidden rounded-md border border-line-strong bg-raised transition-colors hover:border-fg-3" :title="a.name + (when(a) ? '\n' + when(a) : '')">
+                                <template x-if="$store.tasks.fileKind(a) === 'image'">
+                                    <button type="button" class="block h-full w-full cursor-zoom-in" @click="show(a)" :aria-label="'View ' + a.name"><img :src="a.url" alt="" loading="lazy" class="h-full w-full object-cover"></button>
+                                </template>
+                                <template x-if="$store.tasks.fileKind(a) !== 'image'">
+                                    <a :href="a.url" target="_blank" rel="noopener noreferrer" class="flex h-full w-full flex-col gap-1 p-2.5 text-[12px]">
+                                        <span class="flex items-center gap-1.5 pr-6 text-fg-3"><x-icon-js expr="$store.tasks.fileIcon(a)" :size="15" /><span class="truncate num" x-text="a.kind === 'link' ? $store.tasks.host(a.url) : $store.tasks.fmtSize(a.size)"></span></span>
+                                        <span class="line-clamp-2 break-words font-medium text-fg" x-text="a.name"></span>
+                                    </a>
+                                </template>
+                                <x-popover class="!absolute right-1 top-1" align="right" panel-class="w-48 p-1">
+                                    <x-slot:trigger>
+                                        <button type="button" class="grid h-6 w-6 place-items-center rounded bg-raised/90 text-fg-2 opacity-0 shadow hover:text-fg group-hover/att:opacity-100 focus-visible:opacity-100" :class="open && 'opacity-100'" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Actions for ' + a.name"><x-icon name="chevron-down" :size="14" /></button>
+                                    </x-slot:trigger>
+                                    <ul role="menu" :aria-label="'Actions for ' + a.name">
+                                        <li x-show="a.kind === 'file'"><a role="menuitem" class="{{ $row }}" :href="a.url" :download="a.name" @click="close()"><x-icon name="download" :size="15" class="text-fg-3" />Download attachment</a></li>
+                                        <li><button type="button" role="menuitem" class="{{ $row }} text-danger" @click="close(); $dispatch('app-toast', { text: '“' + a.name + '” removed', undo: $store.tasks.detach(t, a) })"><x-icon name="trash-2" :size="15" />Delete attachment</button></li>
+                                    </ul>
+                                </x-popover>
                             </li>
                         </template>
+                        <li><button type="button" class="grid h-[76px] w-[76px] place-items-center rounded-md border border-dashed border-line-strong text-fg-3 transition-colors hover:border-fg-3 hover:text-fg" @click="$refs.upload.click()" aria-label="Upload a file" title="Upload a file"><x-icon name="plus" :size="22" /></button></li>
                     </ul>
                     <form x-show="lnk" x-cloak class="mt-2 flex flex-col gap-2" @keydown.escape.stop="lnk = false"
                           @submit.prevent="if ($store.tasks.addLink(t, lurl, lname)) { lnk = false; lurl = lname = '' } else $dispatch('app-toast', 'Enter a web address, such as https://example.com')">
@@ -357,7 +383,6 @@
                         </ul>
                         <p x-show="!$store.tasks.pages.length" class="px-2 py-1.5 text-[12px] text-fg-3">No pages yet. Make one in Documents.</p>
                     </div>
-                    <p class="text-fg-3 text-[13px]" x-show="!t.files.length && !lnk && !pg">No files.</p>
                 </div>
             </div>
 
@@ -376,7 +401,7 @@
                     {{-- The real app loads the comments from GET /tasks/{task}/comments each time this task opens or moves project --}}
                     <div role="tabpanel" :id="'pane-comments-' + t.id" :aria-labelledby="'tab-comments-' + t.id" x-show="tab === 'comments'" x-transition:enter="transition-opacity duration-150" x-transition:enter-start="opacity-0"
                          x-effect="panel === t.id && window.taskSync?.comments(t)">
-                        <x-comment-thread list="t.comments" code="t.project" url="'/tasks/' + t.id + '/comments'" :box="false" />
+                        <x-comment-thread list="t.comments" code="t.project" url="'/tasks/' + t.id + '/comments'" :box="false" owner="t" />
                         <p x-show="!t.comments.length" class="text-[13px] text-fg-3">No comments yet.</p>
                     </div>
                     <div role="tabpanel" :id="'pane-history-' + t.id" :aria-labelledby="'tab-history-' + t.id" x-show="tab === 'history'" x-cloak x-transition:enter="transition-opacity duration-150" x-transition:enter-start="opacity-0">
@@ -386,7 +411,8 @@
             </div>
             {{-- Always in view on a project task; writing here brings the Comments tab back --}}
             <div x-show="t.project" class="border-t border-line bg-panel px-5 py-3" :class="full && 'border-l'" @focusin="tab = 'comments'">
-                <x-comment-box list="t.comments" code="t.project" url="'/tasks/' + t.id + '/comments'" />
+                {{-- Đợt 24: ô soạn bằng editor chỉ dựng cho việc đang mở (panel dựng một khối cho mỗi việc) --}}
+                <template x-if="panel === t.id"><div><x-comment-box list="t.comments" code="t.project" url="'/tasks/' + t.id + '/comments'" owner="t" /></div></template>
             </div>
             </div>
         </section>

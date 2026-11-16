@@ -403,9 +403,14 @@ export default function register(Alpine) {
             return owner.files[owner.files.length - 1];
         },
         // The mockup has no server: an upload stays in this browser tab (an object URL) until the page reloads.
-        upload(owner, files, where = 'task') {
-            if (window.taskSync) return window.taskSync.upload(owner, files, where);
-            return [...files].map((f) => this.attach(owner, { kind: 'file', name: f.name, url: URL.createObjectURL(f), size: f.size }));
+        // inline (Đợt 23): ảnh chèn vào văn bản không thành tệp đính kèm
+        upload(owner, files, where = 'task', inline = false) {
+            if (window.taskSync) return window.taskSync.upload(owner, files, where, inline);
+            return [...files].map((f) =>
+                inline && /^image\//.test(f.type)
+                    ? { id: 'a' + ++this.seq, kind: 'file', name: f.name, url: URL.createObjectURL(f), size: f.size, inline: true }
+                    : this.attach(owner, { kind: 'file', name: f.name, url: URL.createObjectURL(f), size: f.size }),
+            );
         },
         // null when the address is not a web address. Without a title the link shows its address.
         addLink(owner, url, name) {
@@ -437,7 +442,7 @@ export default function register(Alpine) {
         },
         addPage(scope) {
             const at = stamp(this.now);
-            this.pages.push({ id: ++this.seq, scope, title: '', icon: 'file-text', content: '', contentText: '', files: [], createdBy: this.me, createdAt: at, updatedAt: at });
+            this.pages.push({ id: ++this.seq, scope, title: '', icon: 'file-text', content: '', contentText: '', files: [], wide: false, createdBy: this.me, createdAt: at, updatedAt: at });
             return this.pages[this.pages.length - 1];
         },
         // Its images and files go with it (they are attachments of the page).
@@ -465,6 +470,8 @@ export default function register(Alpine) {
             const p = this.project(code);
             return !!p && p.role !== 'viewer' && !p.archived; // an archived project is read-only (BR15)
         },
+        // Đợt 24: bình luận soạn bằng editor là HTML (bắt đầu bằng thẻ khối), bình luận cũ là chữ thường
+        isHtmlBody: (v) => /^\s*<(p|h[1-6]|ul|ol|blockquote|pre|table|hr|img)[\s>\/]/i.test(v || ''),
         mentionsIn(body, code) {
             return this.members(code).filter((n) => body.includes('@' + n));
         },
@@ -486,9 +493,10 @@ export default function register(Alpine) {
             return text.replace(/@([^@\n]{0,20})$/, '@' + name + ' ');
         },
         // The real app (window.taskSync) also saves to url (POST), PATCH /comments/{id} and DELETE /comments/{id}.
-        addComment(list, body, code, url) {
+        // extra (Đợt 24): thread, quote của bình luận gắn chữ trên page
+        addComment(list, body, code, url, extra = {}) {
             const text = body.trim();
-            if (text) list.push({ id: 'c' + ++this.seq, by: this.me, at: stamp(this.now), body: text, mentions: this.mentionsIn(text, code) });
+            if (text) list.push({ id: 'c' + ++this.seq, by: this.me, at: stamp(this.now), body: text, mentions: this.mentionsIn(text, code), ...extra });
             if (text && url && window.taskSync) window.taskSync.addComment(list, list[list.length - 1], url);
             return !!text;
         },
@@ -903,6 +911,32 @@ export default function register(Alpine) {
         },
         toast(text) {
             window.dispatchEvent(new CustomEvent('app-toast', { detail: text }));
+        },
+        // Đợt 24, Print của menu việc (như Asana): trang in riêng gồm tên, thuộc tính, mô tả, việc con, bình luận.
+        // Mô tả, bình luận là HTML đã lọc ở máy chủ; chữ khác thoát ký tự.
+        printTask(t) {
+            const e = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+            const html = (v) => (/^\s*</.test(v || '') ? v : `<p>${e(v).replace(/\n/g, '<br>')}</p>`);
+            const rows = [
+                ['Project', t.project ? this.pname(t.project) : 'My tasks'],
+                ['Assignee', t.assignee || 'No assignee'],
+                ['Due date', (t.start ? this.fmtDue(t.start) + ' – ' : '') + (this.fmtDue(t.due) || 'No due date')],
+                ['Status', t.status === 'done' ? 'Completed' : 'Not completed'],
+            ];
+            const w = window.open('', '_blank');
+            if (!w) return this.toast('Allow pop-ups to print');
+            w.document.write(`<!doctype html><meta charset="utf-8"><title>${e(t.title)}</title>
+<style>body{font:14px/1.5 system-ui,sans-serif;max-width:760px;margin:32px auto;color:#111}h1{font-size:24px;margin:0 0 16px}h2{font-size:15px;margin:24px 0 8px}
+td{padding:4px 16px 4px 0;vertical-align:top}td:first-child{color:#666}img{max-width:100%}.c{border-top:1px solid #ddd;padding:8px 0}.m{color:#666;font-size:12px}</style>
+<h1>${e(t.title)}</h1><table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${e(v)}</td></tr>`).join('')}</table>
+${t.description ? `<h2>Description</h2>${html(t.description)}` : ''}
+${(t.subtasks || []).length ? `<h2>Subtasks</h2><ul>${t.subtasks.map((s) => `<li>${s.done ? '☑' : '☐'} ${e(s.title)}</li>`).join('')}</ul>` : ''}
+${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div class="c"><div class="m">${e(c.by)} · ${e(this.fmtWhen(new Date(c.at)))}</div>${html(c.body)}</div>`).join('')}` : ''}`);
+            w.document.close();
+            let done = false;
+            const go = () => !done && (done = true) && w.print(); // load không chắc bắn sau document.write: in một lần
+            w.addEventListener('load', go);
+            setTimeout(go, 500);
         },
         pendingDays(t) {
             // whole calendar days, like "yesterday" in the rest of the app
@@ -3466,6 +3500,46 @@ export default function register(Alpine) {
                 if (!p) return;
                 this.openPage(p);
                 this.focusIn('[data-page-title]');
+            },
+            // ---- Đợt 23, menu "..." của Page như Asana (đầu page và thẻ Documents)
+            pageDlg: null, // { kind: 'attach' | 'dup', p, q, title, content }
+            openPageDlg(kind, p) {
+                this.pageDlg = { kind, p, q: '', title: 'Duplicate of ' + (p.title || 'untitled page'), content: true };
+                this.focusIn(kind === 'dup' ? '[data-dup-title]' : '[data-attach-q]');
+            },
+            // Việc gắn được (như Attach a page ở panel việc): Page dự án vào việc của chính dự án; Page cá nhân vào việc bất kỳ
+            attachCandidates(p, q) {
+                const s = (q || '').trim().toLowerCase();
+                const on = this.attachedTo(p).map((x) => x.t.id);
+                return this.st.items
+                    .filter((t) => !t.parent && (p.scope === 'my' || t.project === p.scope) && !on.includes(t.id) && t.title.toLowerCase().includes(s))
+                    .slice(0, 8);
+            },
+            attachedTo(p) {
+                const url = `/pages/${p.id}/view`;
+                return this.st.items.flatMap((t) => (t.files || []).filter((a) => a.url === url).map((a) => ({ t, a })));
+            },
+            detachPage(x) {
+                this.$dispatch('app-toast', { text: 'Page detached from “' + x.t.title + '”', undo: this.st.detach(x.t, x.a) });
+            },
+            copyPageLink(p) {
+                navigator.clipboard?.writeText(location.origin + `/pages/${p.id}/view`).then(
+                    () => this.$dispatch('app-toast', 'Link copied'),
+                    () => this.$dispatch('app-toast', 'Could not copy the link'),
+                );
+            },
+            async duplicatePage() {
+                const d = this.pageDlg;
+                const title = d.title.trim();
+                if (!title) return this.$dispatch('app-toast', 'Give the page a name');
+                this.pageDlg = null;
+                const src = d.p;
+                const c = window.taskSync
+                    ? await window.taskSync.duplicatePage(src, title, d.content)
+                    : Object.assign(this.st.addPage(src.scope), { title, icon: src.icon, wide: !!src.wide, ...(d.content ? { content: JSON.parse(JSON.stringify(src.content || '')), contentText: src.contentText } : {}) });
+                if (!c) return;
+                this.openPage(c);
+                this.$dispatch('app-toast', '“' + title + '” created');
             },
             // Deleting a page also unpins it from the tabs.
             deletePage(p) {

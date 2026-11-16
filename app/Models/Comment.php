@@ -20,7 +20,11 @@ class Comment extends Model
 
     public function auditContainer(): ?Model
     {
-        return $this->task_id ? Task::withTrashed()->find($this->task_id) : Message::withTrashed()->find($this->message_id);
+        return match (true) {
+            (bool) $this->task_id => Task::withTrashed()->find($this->task_id),
+            (bool) $this->page_id => Page::withTrashed()->find($this->page_id), // Đợt 24: bình luận gắn chữ của page
+            default => Message::withTrashed()->find($this->message_id),
+        };
     }
 
     public function auditProjectId(): ?int
@@ -35,7 +39,12 @@ class Comment extends Model
 
     protected function casts(): array
     {
-        return ['mentions' => 'array', 'edited_at' => 'datetime'];
+        return ['mentions' => 'array', 'edited_at' => 'datetime', 'resolved_at' => 'datetime'];
+    }
+
+    public function page()
+    {
+        return $this->belongsTo(Page::class);
     }
 
     public function task()

@@ -6,6 +6,8 @@
 // the document goes in the element marked data-editor-mount.
 // Đợt 14, mô tả của việc: { html: true } giữ target[field] là chuỗi HTML (mô tả chữ thường cũ đổi thành đoạn văn khi mở),
 // { lazy: true } chỉ lưu khi rời ô (commit) hoặc khi đóng; focused cho biết đang trong ô để hiện thanh công cụ.
+import { findEmoji } from './emoji.js';
+import { toMarkdown } from './markdown.js';
 import { iso, webUrl } from './tasks.js';
 
 // Mô tả soạn bằng editor bắt đầu bằng một thẻ khối; mô tả cũ, từ email, .ics là chữ thường (cùng luật với App\Support\Html)
@@ -14,19 +16,23 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 const asHtml = (v) => (!v ? '' : isHtml(v) ? v : v.split('\n').map((l) => `<p>${esc(l)}</p>`).join(''));
 
 // The blocks of the "/" menu and of the + button: run gets a Tiptap chain; pick opens the file chooser instead.
+// Đợt 24, như Asana: tên Large/Medium/Small heading, nhóm có vạch chia (group), thêm Mention và Emoji.
+export const HEADINGS = { 1: 'Large heading', 2: 'Medium heading', 3: 'Small heading' };
 const BLOCKS = [
-    { key: 'h1', label: 'Heading 1', icon: 'heading-1', run: (c) => c.toggleHeading({ level: 1 }) },
-    { key: 'h2', label: 'Heading 2', icon: 'heading-2', run: (c) => c.toggleHeading({ level: 2 }) },
-    { key: 'h3', label: 'Heading 3', icon: 'heading-3', run: (c) => c.toggleHeading({ level: 3 }) },
-    { key: 'bullet', label: 'Bulleted list', icon: 'list', run: (c) => c.toggleBulletList() },
-    { key: 'numbered', label: 'Numbered list', icon: 'list-ordered', run: (c) => c.toggleOrderedList() },
-    { key: 'checklist todo', label: 'Checklist', icon: 'list-todo', run: (c) => c.toggleTaskList() },
-    { key: 'table', label: 'Table', icon: 'table', run: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) },
-    { key: 'divider hr', label: 'Divider', icon: 'separator-horizontal', run: (c) => c.setHorizontalRule() },
-    { key: 'quote', label: 'Quote', icon: 'text-quote', run: (c) => c.toggleBlockquote() },
-    { key: 'code', label: 'Code block', icon: 'square-code', run: (c) => c.toggleCodeBlock() },
-    { key: 'image picture', label: 'Image', icon: 'image', pick: 'image' },
-    { key: 'file attachment', label: 'File', icon: 'paperclip', pick: 'file' },
+    { key: 'h1 heading 1', label: HEADINGS[1], icon: 'heading-1', group: 1, run: (c) => c.toggleHeading({ level: 1 }) },
+    { key: 'h2 heading 2', label: HEADINGS[2], icon: 'heading-2', group: 1, run: (c) => c.toggleHeading({ level: 2 }) },
+    { key: 'h3 heading 3', label: HEADINGS[3], icon: 'heading-3', group: 1, run: (c) => c.toggleHeading({ level: 3 }) },
+    { key: 'bullet', label: 'Bulleted list', icon: 'list', group: 2, run: (c) => c.toggleBulletList() },
+    { key: 'numbered', label: 'Numbered list', icon: 'list-ordered', group: 2, run: (c) => c.toggleOrderedList() },
+    { key: 'checklist todo', label: 'Checklist', icon: 'list-todo', group: 2, run: (c) => c.toggleTaskList() },
+    { key: 'mention at person', label: 'Mention', icon: 'at-sign', group: 3, run: (c) => c.insertContent('@') }, // "@" mở danh sách người
+    { key: 'emoji', label: 'Emoji', icon: 'smile', group: 3, emoji: true },
+    { key: 'table', label: 'Table', icon: 'table', group: 4, run: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) },
+    { key: 'divider hr', label: 'Divider', icon: 'separator-horizontal', group: 4, run: (c) => c.setHorizontalRule() },
+    { key: 'quote', label: 'Quote', icon: 'text-quote', group: 4, run: (c) => c.toggleBlockquote() },
+    { key: 'code', label: 'Code block', icon: 'square-code', group: 4, run: (c) => c.toggleCodeBlock() },
+    { key: 'image picture', label: 'Image', icon: 'image', group: 4, pick: 'image' },
+    { key: 'file attachment', label: 'File', icon: 'paperclip', group: 4, pick: 'file' },
 ];
 
 // Page templates (plan 2.8), offered while a page is empty, like Asana's row of templates.
@@ -47,9 +53,12 @@ const TEMPLATES = [
 ];
 
 export default function register(Alpine) {
+    Alpine.store('emoji', { find: findEmoji }); // bảng emoji (components/emoji-picker)
     Alpine.data('editor', (target, o = {}) => {
         // Kept out of Alpine's reactive data: ProseMirror breaks when its objects are wrapped in a proxy.
         let ed = null;
+        let tip = null; // module tiptap.js (find, matches)
+        let lookFx = null; // Đợt 24: effect tô luồng bình luận
         let gone = false;
         let suggest = null; // the "/" suggestion while its menu is open
         let root = null; // this component's element ($root is a popover's own when a method is called from one)
@@ -70,8 +79,12 @@ export default function register(Alpine) {
             ready: false,
             focused: false, // đang trong ô (kể cả thanh công cụ, popover của nó)
             blank: false, // "Blank page" was picked: the templates go away
-            slash: null, // the "/" menu: { items, i, pos }
+            slash: null, // the "/" menu, or the "@" list (kind: 'mention'): { items, i, pos, kind }
+            emojiAt: null, // Đợt 24: bảng emoji mở ở chỗ con trỏ (style vị trí)
             link: '',
+            seek: { open: false, q: '', i: 0 }, // Đợt 23: Search this page
+            // Đợt 24, bình luận gắn chữ của page dự án (o.pageComments): ngăn Comments, lọc, luồng đang chọn, luồng đang viết
+            cmt: { open: false, filter: 'open', active: null, draft: null },
             blocks: BLOCKS,
             templates: TEMPLATES,
 
@@ -82,9 +95,9 @@ export default function register(Alpine) {
                     window.taskSync.pingEditing(target);
                     editTimer = setInterval(() => window.taskSync.pingEditing(target), 30000);
                 }
-                const { createEditor } = await import('./tiptap.js');
+                tip = await import('./tiptap.js');
                 if (gone) return;
-                ed = createEditor({
+                ed = tip.createEditor({
                     element: root.querySelector('[data-editor-mount]'),
                     content: o.html ? asHtml(target[o.field]) : JSON.parse(JSON.stringify(target[o.field] || '')),
                     placeholder: o.placeholder || 'Start typing, or type / for headings, lists, tables and images',
@@ -93,7 +106,18 @@ export default function register(Alpine) {
                     tick: () => this.tick++,
                     change: () => (o.lazy ? (dirty = true) : this.save()),
                     files: (list, pos) => this.insertFiles(list, pos),
-                    slash: {
+                    submit: o.submit && (() => o.submit()), // Đợt 24: ô bình luận, Ctrl/Cmd+Enter gửi
+                    // Đợt 24: "@" + tên thành viên của dự án (việc dự án, page dự án) thành mention
+                    mention: {
+                        items: (q) => this.people(q),
+                        show: (props) => this.showSlash(props, 'mention'),
+                        key: (e) => this.slashKey(e),
+                        hide: () => {
+                            suggest = null;
+                            this.slash = null;
+                        },
+                    },
+                    slash: o.simple ? null : {
                         items: (q) => BLOCKS.filter((b) => (b.label + ' ' + b.key).toLowerCase().includes(q.toLowerCase())),
                         run: (item, chain) => this.insert(item, chain),
                         show: (props) => this.showSlash(props),
@@ -105,6 +129,21 @@ export default function register(Alpine) {
                     },
                 });
                 this.ready = true;
+                if (o.pageComments) {
+                    if (!Array.isArray(target.comments)) target.comments = [];
+                    window.taskSync?.pageComments(target);
+                    // bấm vào chữ đang được bình luận thì mở luồng đó
+                    ed.view.dom.addEventListener('click', (e) => {
+                        const th = e.target.closest?.('[data-thread]');
+                        if (th) this.goThread(th.getAttribute('data-thread'), false);
+                    });
+                    // tô lại khi luồng mở/Resolve, đổi luồng đang chọn (không đọc tick, nên không tự kích lại)
+                    lookFx = Alpine.effect(() => {
+                        this.cmt.active, this.cmt.draft;
+                        (target.comments || []).forEach((c) => (c.thread, c.resolved));
+                        this.look();
+                    });
+                }
             },
             destroy() {
                 gone = true;
@@ -113,6 +152,7 @@ export default function register(Alpine) {
                     clearInterval(editTimer);
                     window.taskSync?.pingEditing(target, true);
                 }
+                if (lookFx) Alpine.release(lookFx);
                 if (ed && dirty) this.save();
                 if (ed) ed.destroy();
             },
@@ -127,6 +167,12 @@ export default function register(Alpine) {
                 if (!ed || this.focused || dirty || v === last) return;
                 last = v;
                 ed.commands.setContent(asHtml(v), false);
+            },
+            // Đợt 24: ô bình luận làm trống sau khi gửi; ids người được nhắc trong văn bản
+            reset() {
+                if (!ed) return;
+                ed.commands.clearContent(true);
+                this.save();
             },
             save() {
                 dirty = false;
@@ -185,7 +231,7 @@ export default function register(Alpine) {
             },
             get style() {
                 const level = [1, 2, 3].find((l) => this.is('heading', { level: l }));
-                return level ? 'Heading ' + level : 'Normal text';
+                return level ? HEADINGS[level] : 'Normal text';
             },
             run(fn) {
                 if (ed) fn(ed.chain().focus()).run();
@@ -198,6 +244,10 @@ export default function register(Alpine) {
             insert(item, chain) {
                 if (!ed) return;
                 chain = chain || ed.chain().focus();
+                if (item.emoji) {
+                    chain.run();
+                    return this.openEmoji();
+                }
                 if (!item.pick) return item.run(chain).run();
                 chain.run();
                 const input = root.querySelector('[data-editor-pick]');
@@ -208,7 +258,8 @@ export default function register(Alpine) {
             // link to the file in the text.
             async insertFiles(list, pos) {
                 if (!ed || !list.length) return;
-                const added = window.taskSync ? await window.taskSync.upload(target, list) : st().upload(target, list);
+                const owner = o.owner ? o.owner() : target; // ô bình luận: tệp thuộc việc, page hay dự án (Đợt 24)
+                const added = window.taskSync ? await window.taskSync.upload(owner, list, undefined, true) : st().upload(owner, list, undefined, true); // ảnh: inline
                 if (!added.length) return;
                 const nodes = added.flatMap((a) =>
                     st().fileKind(a) === 'image'
@@ -219,14 +270,36 @@ export default function register(Alpine) {
                 (pos == null ? c.insertContent(nodes) : c.insertContentAt(pos, nodes)).run();
             },
 
+            // ---- Đợt 24: người nhắc được (thành viên dự án của việc hay page, trừ mình): { key, label, id }
+            people(q) {
+                const code = o.code !== undefined ? o.code : target.project || (target.scope && target.scope !== 'my' ? target.scope : null);
+                if (!code) return [];
+                const s = (q || '').toLowerCase();
+                return st()
+                    .members(code)
+                    .filter((n) => n !== st().me && n.toLowerCase().includes(s))
+                    .slice(0, 8)
+                    .map((n) => ({ key: 'p:' + n, label: n, id: String(window.taskSync?.personId(n) ?? n), person: true }));
+            },
+            // Bảng emoji ở chỗ con trỏ (từ "/" Emoji); nút emoji của ô bình luận dùng popover riêng
+            openEmoji() {
+                const r = ed.view.coordsAtPos(ed.state.selection.from);
+                const x = Math.max(8, Math.min(r.left, innerWidth - 300));
+                this.emojiAt = `left:${x}px;` + (r.bottom + 320 < innerHeight ? `top:${r.bottom + 6}px` : `bottom:${innerHeight - r.top + 6}px`);
+            },
+            insertEmoji(e) {
+                this.emojiAt = null;
+                if (ed) ed.chain().focus().insertContent(e).run();
+            },
+
             // ---- the "/" menu, next to the cursor (above it near the bottom of the window)
-            showSlash(props) {
+            showSlash(props, kind = 'block') {
                 suggest = props;
                 const r = props.clientRect && props.clientRect();
                 if (!r) return;
                 const x = Math.max(8, Math.min(r.left, innerWidth - 248));
                 const h = Math.min(320, Math.max(1, props.items.length) * 32 + 10); // max-h-80, rows of h-8
-                this.slash = { items: props.items, i: 0, pos: `left:${x}px;` + (r.bottom + h + 12 < innerHeight ? `top:${r.bottom + 6}px` : `bottom:${innerHeight - r.top + 6}px`) };
+                this.slash = { kind, items: props.items, i: 0, pos: `left:${x}px;` + (r.bottom + h + 12 < innerHeight ? `top:${r.bottom + 6}px` : `bottom:${innerHeight - r.top + 6}px`) };
             },
             slashKey(e) {
                 const s = this.slash;
@@ -241,6 +314,127 @@ export default function register(Alpine) {
             },
             slashPick(i) {
                 if (suggest) suggest.command(this.slash.items[i]);
+            },
+
+            // ---- Đợt 24, bình luận gắn chữ (như Asana)
+            // Bóng nhỏ trên chữ đang bôi đen: vị trí (fixed) hoặc null
+            get bubble() {
+                this.tick;
+                if (!ed || !o.pageComments) return null;
+                const { from, to, empty } = ed.state.selection;
+                if (empty || !ed.view.hasFocus() || !ed.state.doc.textBetween(from, to, ' ').trim()) return null;
+                const a = ed.view.coordsAtPos(from);
+                return `left:${Math.max(8, Math.min(a.left, innerWidth - 260))}px;top:${Math.max(8, a.top - 46)}px`;
+            },
+            get canComment() {
+                return o.pageComments && target.scope !== 'my' && !o.readOnly && st().canTalk(target.scope);
+            },
+            get canCreateTask() {
+                return o.pageComments && !o.readOnly && (target.scope === 'my' || st().canTalk(target.scope));
+            },
+            // Các luồng: { thread, quote, comments, resolved, draft }, theo thứ tự chữ trong page (chữ đã xóa xếp cuối)
+            get threads() {
+                this.tick;
+                const map = new Map();
+                for (const c of target.comments || []) {
+                    if (!c.thread) continue;
+                    if (!map.has(c.thread)) map.set(c.thread, { thread: c.thread, quote: c.quote || '', comments: [], resolved: false });
+                    const t = map.get(c.thread);
+                    t.comments.push(c);
+                    if (c.quote && !t.quote) t.quote = c.quote;
+                    t.resolved = !!c.resolved;
+                }
+                const d = this.cmt.draft;
+                if (d && !map.has(d.thread)) map.set(d.thread, { thread: d.thread, quote: d.quote, comments: [], resolved: false, draft: true });
+                const pos = (t) => (ed && tip.threadPos(ed.state.doc, t.thread)) ?? Infinity;
+                return [...map.values()].sort((a, b) => pos(a) - pos(b));
+            },
+            get shownThreads() {
+                return this.threads.filter((t) => t.draft || (this.cmt.filter === 'resolved') === t.resolved);
+            },
+            get openCount() {
+                return this.threads.filter((t) => !t.resolved && !t.draft).length;
+            },
+            look() {
+                if (!ed || !o.pageComments) return;
+                const open = new Set((target.comments || []).filter((c) => c.thread && !c.resolved).map((c) => c.thread));
+                if (this.cmt.draft) open.add(this.cmt.draft.thread);
+                tip.lookComments(ed, [...open], this.cmt.active);
+            },
+            startComment() {
+                const { from, to } = ed.state.selection;
+                const thread = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+                this.cancelDraft();
+                ed.chain().setTextSelection({ from, to }).setMark('comment', { thread }).setTextSelection(to).run();
+                Object.assign(this.cmt, { open: true, filter: 'open', active: thread, draft: { thread, quote: ed.state.doc.textBetween(from, to, ' ').slice(0, 500) } });
+            },
+            // Bỏ luồng đang viết dở: gỡ dấu tô của nó khỏi chữ
+            cancelDraft() {
+                const d = this.cmt.draft;
+                if (!d) return;
+                this.cmt.draft = null;
+                const type = ed.schema.marks.comment;
+                const tr = ed.state.tr;
+                ed.state.doc.descendants((n, pos) => {
+                    if (n.isText && n.marks.some((m) => m.type === type && m.attrs.thread === d.thread)) tr.removeMark(pos, pos + n.nodeSize, type.create({ thread: d.thread }));
+                });
+                if (tr.docChanged) ed.view.dispatch(tr);
+            },
+            goThread(thread, scroll = true) {
+                Object.assign(this.cmt, { open: true, active: thread });
+                const t = this.threads.find((x) => x.thread === thread);
+                if (t) this.cmt.filter = t.resolved ? 'resolved' : 'open';
+                const pos = tip.threadPos(ed.state.doc, thread);
+                if (scroll && pos !== null) {
+                    const { node } = ed.view.domAtPos(pos + 1);
+                    (node.nodeType === 3 ? node.parentElement : node).scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                }
+            },
+            resolveThread(t, resolved) {
+                for (const c of target.comments) if (c.thread === t.thread) c.resolved = resolved;
+                window.taskSync?.resolveThread(target, t.thread, resolved);
+                this.cmt.active = null;
+                this.$dispatch('app-toast', resolved ? 'Comment resolved' : 'Comment reopened');
+            },
+            copyMarkdown() {
+                const slice = ed.state.selection.content();
+                const md = toMarkdown({ type: 'doc', content: slice.content.toJSON() }, '', location.origin).trim();
+                navigator.clipboard?.writeText(md).then(() => this.$dispatch('app-toast', 'Copied as Markdown'), () => this.$dispatch('app-toast', 'Could not copy'));
+            },
+            // Create task: việc mới ở dự án của page (page cá nhân vào My tasks), tên là chữ đã chọn; chữ thành link tới việc
+            async taskFromSelection() {
+                const { from, to } = ed.state.selection;
+                const title = ed.state.doc.textBetween(from, to, ' ').replace(/\s+/g, ' ').trim().slice(0, 255);
+                const code = target.scope === 'my' ? '' : target.scope;
+                const id = window.taskSync ? await window.taskSync.createFromPage(title, code) : st().create({ title, project: code, assignee: code ? '' : st().me }).id;
+                if (!id) return;
+                const href = location.origin + (code ? '/projects/' + code : '/my-tasks') + '?task=' + id;
+                ed.chain().focus().setTextSelection({ from, to }).setLink({ href }).setTextSelection(to).run();
+                this.$dispatch('app-toast', { text: '“' + title + '” created', href });
+            },
+
+            // ---- Đợt 23, Search this page (như Asana): ô trên thanh công cụ, "1 of 2", ↑ ↓, Enter tới chỗ kế, Esc đóng
+            get seekCount() {
+                this.tick;
+                return ed && this.seek.q ? tip.matches(ed.state.doc, this.seek.q).length : 0;
+            },
+            seekGo(step = 0) {
+                if (!ed) return;
+                const n = this.seekCount;
+                this.seek.i = n ? (((this.seek.i + step) % n) + n) % n : 0;
+                tip.find(ed, this.seek.q, this.seek.i);
+            },
+            seekClose() {
+                this.seek = { open: false, q: '', i: 0 };
+                if (ed) tip.find(ed, '', 0);
+            },
+            // ---- Đợt 23, Export as Markdown: tải tệp .md của page (ảnh, link trong site thành địa chỉ đầy đủ)
+            exportMarkdown() {
+                if (!ed) return;
+                const name = (target.title || 'Untitled page').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'page';
+                const url = URL.createObjectURL(new Blob([toMarkdown(ed.getJSON(), target.title, location.origin)], { type: 'text/markdown' }));
+                Object.assign(document.createElement('a'), { href: url, download: name + '.md' }).click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
             },
 
             // ---- links: http(s) only (webUrl). With nothing selected the address itself becomes the link text.

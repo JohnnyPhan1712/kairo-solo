@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\Comment;
 use App\Models\Message;
+use App\Models\Page;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\Html;
 
 /**
  * Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến. Bình luận của việc (UC19) và trả lời message (UC20)
@@ -16,13 +18,22 @@ class CommentService
 {
     public function __construct(private AuditService $audit) {}
 
-    public function add(Task|Message $on, User $author, string $body, array $mentions): Comment
+    /** Đợt 24: bình luận soạn bằng editor là HTML (lọc như mô tả việc); bình luận chữ thường cũ giữ nguyên. */
+    public static function body(string $body): string
+    {
+        return Html::isHtml($body) ? Html::clean($body) : $body;
+    }
+
+    /** $thread, $quote: bình luận gắn chữ của page (Đợt 24), luồng là id dấu tô trong nội dung page. */
+    public function add(Task|Message|Page $on, User $author, string $body, array $mentions, ?string $thread = null, ?string $quote = null): Comment
     {
         $comment = Comment::create([
-            $on instanceof Task ? 'task_id' : 'message_id' => $on->id,
+            match (true) { $on instanceof Task => 'task_id', $on instanceof Page => 'page_id', default => 'message_id' } => $on->id,
             'author_id' => $author->id,
-            'body' => $body,
+            'body' => self::body($body),
             'mentions' => $this->members($on, $mentions),
+            'thread' => $on instanceof Page ? $thread : null,
+            'quote' => $on instanceof Page && $quote !== null && ! Comment::where('page_id', $on->id)->where('thread', $thread)->exists() ? mb_substr($quote, 0, 500) : null,
         ]);
         if ($on instanceof Message) {
             $on->update(['last_activity_at' => now()]); // UC20 1a: trả lời đưa message lên đầu
@@ -76,7 +87,7 @@ class CommentService
     public function edit(Comment $comment, string $body, array $mentions): Comment
     {
         if ($body !== $comment->body) {
-            $comment->update(['body' => $body, 'mentions' => $this->members($comment->auditContainer(), $mentions), 'edited_at' => now()]);
+            $comment->update(['body' => self::body($body), 'mentions' => $this->members($comment->auditContainer(), $mentions), 'edited_at' => now()]);
         }
 
         return $comment;
@@ -93,13 +104,23 @@ class CommentService
             'mentions' => $comment->mentions ?? [],
             'edited' => (bool) $comment->edited_at,
             'created_at' => $comment->created_at->toIso8601String(),
+            'thread' => $comment->thread,
+            'quote' => $comment->quote,
+            'resolved' => (bool) $comment->resolved_at,
         ];
     }
 
-    /** BR16: chỉ nhắc thành viên hiện tại của dự án; ai không còn là thành viên thì bỏ. */
-    private function members(Task|Message|Project $on, array $ids): ?array
+    /** Đợt 24: Resolve / Reopen một luồng bình luận của page (mọi bình luận trong luồng cùng trạng thái). */
+    public function resolve(Page $page, string $thread, bool $resolved): void
     {
-        $ids = ($on instanceof Project ? $on : $on->project)->members()->whereIn('user_id', $ids)->pluck('user_id')->sort()->values()->all();
+        Comment::where('page_id', $page->id)->where('thread', $thread)->update(['resolved_at' => $resolved ? now() : null]);
+    }
+
+    /** BR16: chỉ nhắc thành viên hiện tại của dự án; ai không còn là thành viên thì bỏ. */
+    private function members(Task|Message|Project|Page $on, array $ids): ?array
+    {
+        $project = $on instanceof Project ? $on : $on->project;
+        $ids = $project ? $project->members()->whereIn('user_id', $ids)->pluck('user_id')->sort()->values()->all() : [];
 
         return $ids ?: null;
     }

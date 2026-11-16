@@ -165,11 +165,24 @@ class DocumentController extends Controller
             'content' => ['sometimes', 'nullable', 'array'],
             'content_text' => ['sometimes', 'nullable', 'string'],
             'category' => ['sometimes', 'nullable', 'string', 'max:20'], // Đợt 19
+            'wide' => ['sometimes', 'boolean'], // Đợt 23: Width options
         ]);
 
         return response()->json([
             'page' => $this->docs->presentPage($this->docs->updatePage($page, $request->user(), $data), $request->user()),
         ]);
+    }
+
+    /** Đợt 23: Duplicate page (cần quyền sửa nơi chứa, như tạo page). */
+    public function duplicatePage(Request $request, Page $page)
+    {
+        $this->authorize('update', $page);
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'content' => ['sometimes', 'boolean'],
+        ]);
+
+        return response()->json(['page' => $this->docs->presentPage($this->docs->duplicatePage($page, $request->user(), trim($data['title']), $data['content'] ?? true), $request->user())], 201);
     }
 
     public function destroyPage(Page $page)
@@ -211,7 +224,7 @@ class DocumentController extends Controller
             ], [
                 'file.max' => 'Each file can be up to 10 MB.',
             ]);
-            $attachment = $this->docs->upload($owner, $request->user(), $request->file('file'));
+            $attachment = $this->docs->upload($owner, $request->user(), $request->file('file'), $request->boolean('inline'));
         }
 
         return response()->json([

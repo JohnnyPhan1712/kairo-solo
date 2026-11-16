@@ -4,6 +4,8 @@
      link, tô nổi, mã, danh sách, `...` (danh sách số, checklist, trích dẫn). --}}
 @php
     $compact ??= false;
+    $comment ??= false;
+    $only ??= null; // 'menus': chỉ danh sách "@"/"/", bảng emoji, ô chọn tệp (ô bình luận đơn giản, Đợt 24) // Đợt 24: ô bình luận như Asana, không có nút + chèn khối và hoàn tác/làm lại
     $b = 'tb-btn';
     $sep = '<span class="mx-1 h-5 w-px shrink-0 bg-line" aria-hidden="true"></span>';
     $item = 'flex w-full items-center gap-2.5 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
@@ -20,15 +22,17 @@
     [$marks, $after] = $compact ? [array_slice($marks, 0, 4), array_slice($marks, 4, 2)] : [$marks, []];
     $icons = ['bold' => 'bold', 'italic' => 'italic', 'strike' => 'strikethrough', 'underline' => 'underline', 'highlight' => 'highlighter', 'code' => 'code', 'blockquote' => 'text-quote'];
 @endphp
+@unless ($only === 'menus')
 <div class="flex min-w-0 items-center gap-0.5 {{ $compact ? 'flex-wrap' : '' }}" role="toolbar" aria-label="Formatting" @mousedown="$event.target.closest('button') && $event.preventDefault()">
+    @unless ($comment)
     {{-- Insert: the blocks of the "/" menu --}}
     <x-popover panel-class="max-h-96 w-56 overflow-y-auto p-1">
         <x-slot:trigger>
             <button type="button" class="{{ $b }}" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Insert a block" title="Insert a block (or type /)" :disabled="!ready"><x-icon name="plus" :size="17" /></button>
         </x-slot:trigger>
         <ul role="menu" aria-label="Insert a block">
-            <template x-for="it in blocks" :key="it.key">
-                <li><button type="button" role="menuitem" class="{{ $item }}" @click="close(); insert(it)"><x-icon-js expr="it.icon" :size="16" class="text-fg-3" /><span x-text="it.label"></span></button></li>
+            <template x-for="(it, i) in blocks" :key="it.key">
+                <li><div x-show="i && blocks[i - 1].group !== it.group" class="my-1 border-t border-line" role="separator"></div><button type="button" role="menuitem" class="{{ $item }}" @click="close(); insert(it)"><x-icon-js expr="it.icon" :size="16" class="text-fg-3" /><span x-text="it.label"></span></button></li>
             </template>
         </ul>
     </x-popover>
@@ -36,6 +40,7 @@
     <button type="button" class="{{ $b }}" @click="run((c) => c.undo())" :disabled="!can('undo')" aria-label="Undo" title="Undo (Ctrl+Z)"><x-icon name="undo-2" :size="16" /></button>
     <button type="button" class="{{ $b }}" @click="run((c) => c.redo())" :disabled="!can('redo')" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><x-icon name="redo-2" :size="16" /></button>
     {!! $sep !!}
+    @endunless
     {{-- Text style --}}
     <x-popover panel-class="w-48 p-1">
         <x-slot:trigger>
@@ -45,8 +50,9 @@
         </x-slot:trigger>
         <ul role="listbox" aria-label="Text style">
             <li><button type="button" role="option" :aria-selected="style === 'Normal text'" class="{{ $item }}" @click="run((c) => c.setParagraph()); close()">Normal text</button></li>
-            @foreach ([1 => 'text-[19px] font-bold', 2 => 'text-[16px] font-semibold', 3 => 'text-[14px] font-semibold'] as $level => $cls)
-                <li><button type="button" role="option" :aria-selected="style === 'Heading {{ $level }}'" class="{{ $item }} {{ $cls }}" @click="run((c) => c.setHeading({ level: {{ $level }} })); close()">Heading {{ $level }}</button></li>
+            {{-- Đợt 24: tên như Asana --}}
+            @foreach ([1 => ['Large heading', 'text-[19px] font-bold'], 2 => ['Medium heading', 'text-[16px] font-semibold'], 3 => ['Small heading', 'text-[14px] font-semibold']] as $level => [$name, $cls])
+                <li><button type="button" role="option" :aria-selected="style === '{{ $name }}'" class="{{ $item }} {{ $cls }}" @click="run((c) => c.setHeading({ level: {{ $level }} })); close()">{{ $name }}</button></li>
             @endforeach
         </ul>
     </x-popover>
@@ -104,13 +110,28 @@
     </template>
 </div>
 
+@endunless
+
 {{-- The "/" menu (the same blocks, filtered by what follows the slash; arrows and Enter pick one) --}}
-<ul x-cloak x-show="slash" role="listbox" aria-label="Insert a block" class="fixed z-50 max-h-80 w-60 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="slash && slash.pos">
+{{-- Đợt 24: cùng khung cho danh sách "@" (người, có avatar); khối có vạch chia nhóm như Asana --}}
+<ul x-cloak x-show="slash" role="listbox" :aria-label="slash && slash.kind === 'mention' ? 'Mention a member' : 'Insert a block'" class="fixed z-50 max-h-80 w-60 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="slash && slash.pos">
     <template x-for="(it, i) in (slash ? slash.items : [])" :key="it.key">
         <li role="option" :aria-selected="slash.i === i" x-effect="slash && slash.i === i && $el.scrollIntoView({ block: 'nearest' })">
-            <button type="button" tabindex="-1" class="{{ $item }}" :class="slash.i === i && 'bg-hover'" @mousedown.prevent="slashPick(i)" @mouseenter="slash.i = i"><x-icon-js expr="it.icon" :size="16" class="text-fg-3" /><span x-text="it.label"></span></button>
+            <div x-show="i && slash.items[i - 1].group !== it.group" class="my-1 border-t border-line" role="separator"></div>
+            <button type="button" tabindex="-1" class="{{ $item }}" :class="slash.i === i && 'bg-hover'" @mousedown.prevent="slashPick(i)" @mouseenter="slash.i = i">
+                <template x-if="it.person"><x-avatar-js expr="it.label" :size="20" /></template>
+                <template x-if="!it.person"><x-icon-js expr="it.icon" :size="16" class="text-fg-3" /></template>
+                <span class="truncate" x-text="it.label"></span>
+            </button>
         </li>
     </template>
-    <li x-show="slash && !slash.items.length" class="px-2 py-1.5 text-[12px] text-fg-3">No block matches. Esc closes this menu.</li>
+    <li x-show="slash && !slash.items.length" class="px-2 py-1.5 text-[12px] text-fg-3" x-text="slash && slash.kind === 'mention' ? 'No member matches. Only members of this project can be mentioned.' : 'No block matches. Esc closes this menu.'"></li>
 </ul>
+{{-- Đợt 24: bảng emoji mở từ "/" Emoji, ở chỗ con trỏ --}}
+<template x-if="emojiAt">
+    <div class="fixed z-50 rounded-lg border border-line-strong bg-raised p-2 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="emojiAt"
+         @click.outside="emojiAt = null" @keydown.escape.stop="emojiAt = null; focus('end')">
+        <x-emoji-picker pick="insertEmoji(e)" />
+    </div>
+</template>
 <input type="file" data-editor-pick multiple class="hidden" tabindex="-1" aria-hidden="true" @change="insertFiles([...$event.target.files]); $event.target.value = ''">

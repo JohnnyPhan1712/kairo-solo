@@ -19,7 +19,7 @@ class Page extends Model
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
         'fields' => ['title', 'content'],
-        'cascade' => ['attachments'],
+        'cascade' => ['attachments', 'comments'], // Đợt 24: bình luận gắn chữ đi cùng page
     ];
 
     protected static function booted(): void
@@ -55,12 +55,17 @@ class Page extends Model
 
     protected function casts(): array
     {
-        return ['content' => 'array'];
+        return ['content' => 'array', 'wide' => 'boolean'];
     }
 
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function comments()
+    {
+        return $this->hasMany(Comment::class);
     }
 
     public function project()

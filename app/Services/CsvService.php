@@ -228,7 +228,7 @@ class CsvService
         $place = $project ? $project->tasks()->whereNull('parent_id')
             : Task::where('assignee_id', $user->id)->whereNull('parent_id')->where('status', '!=', Task::INBOX);
         $tasks = $place->with(['project:id,name', 'assignee:id,name', 'creator:id,name', 'blockedBy:id,title', 'blocking:id,title',
-            'attachments:id,attachable_type,attachable_id', 'subtasks.assignee:id,name', 'subtasks.creator:id,name', 'subtasks.attachments:id,attachable_type,attachable_id'])
+            'attachments:id,attachable_type,attachable_id,inline', 'subtasks.assignee:id,name', 'subtasks.creator:id,name', 'subtasks.attachments:id,attachable_type,attachable_id,inline'])
             ->orderBy($project ? 'position' : 'my_position')->get()->keyBy('id');
         $list = $tasks->only($ids)->sortBy(fn ($t) => array_search($t->id, $ids))->values();
         if ($allRows) {
@@ -259,7 +259,7 @@ class CsvService
             'completed' => $stamp($t->completed_at),
             'blockedBy' => $t->blockedBy->pluck('title')->implode('; '),
             'blocking' => $t->blocking->pluck('title')->implode('; '),
-            'files' => $t->attachments->count() ?: '',
+            'files' => $t->attachments->reject->inline->count() ?: '',
             default => $this->fieldText($defs[$key], $t->field_values[$key] ?? null),
         };
         $line = fn (Task $t, ?Task $parent) => [$t->title, ...array_map(fn ($k) => $cell($t, $k), $keys), ...($subtasks ? [$parent?->title ?? ''] : [])];

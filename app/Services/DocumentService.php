@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use App\Models\Attachment;
 use App\Models\Page;
 use App\Models\Project;
@@ -36,7 +38,8 @@ class DocumentService
 
     // ---------- Tệp và liên kết (UC23) ----------
 
-    public function upload(Task|Page|Project|User $owner, User $actor, UploadedFile $file): Attachment
+    /** $inline: ảnh chèn vào văn bản (Đợt 23), không hiện ở Attachments, Documents; tệp khác luôn là tệp đính kèm. */
+    public function upload(Task|Page|Project|User $owner, User $actor, UploadedFile $file, bool $inline = false): Attachment
     {
         $ext = Str::lower(pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION) ?: $file->getClientOriginalExtension());
         if (in_array($ext, self::BLOCKED_EXT, true)) {
@@ -53,6 +56,7 @@ class DocumentService
         return $owner->attachments()->create([
             'creator_id' => $actor->id,
             'kind' => 'file',
+            'inline' => $inline && str_starts_with($mime, 'image/'),
             'name' => mb_substr($file->getClientOriginalName(), 0, 255),
             'path' => $file->store('attachments'),
             'mime_type' => $mime,
@@ -145,6 +149,7 @@ class DocumentService
             $page->icon = $data['icon'];
         }
         if (array_key_exists('content', $data)) {
+            app(MentionService::class)->record($page, $actor, MentionService::inDoc($page->content), MentionService::inDoc($data['content'])); // Đợt 24
             $page->content = $data['content'];
         }
         if (array_key_exists('content_text', $data) && $data['content_text'] !== null) {
@@ -153,9 +158,40 @@ class DocumentService
         if (array_key_exists('category', $data)) {
             $page->category = $this->category($page->project_id, $actor, $data['category']);
         }
+        if (array_key_exists('wide', $data)) {
+            $page->wide = (bool) $data['wide'];
+        }
         $page->save();
 
         return $page;
+    }
+
+    /**
+     * Đợt 23, Duplicate page như Asana: page mới cùng nơi chứa, tên do người dùng đặt; có nội dung thì chép cả ảnh trong
+     * văn bản thành tệp mới (bản sao không phụ thuộc page gốc bị xóa) và đổi link ảnh trong nội dung.
+     */
+    public function duplicatePage(Page $page, User $actor, string $title, bool $withContent): Page
+    {
+        return DB::transaction(function () use ($page, $actor, $title, $withContent) {
+            $copy = $this->createPage($page->project ?? $page->user, $actor, ['title' => $title, 'icon' => $page->icon]);
+            $copy->wide = $page->wide;
+            if ($withContent && $page->content) {
+                $json = json_encode($page->content);
+                foreach ($page->attachments()->where('inline', true)->get() as $a) {
+                    if (! $a->path || ! str_contains($json, '"\/attachments\/'.$a->id.'"')) {
+                        continue;
+                    }
+                    $path = 'attachments/'.Str::random(40).'.'.pathinfo($a->path, PATHINFO_EXTENSION);
+                    Storage::copy($a->path, $path);
+                    $new = $copy->attachments()->create(['creator_id' => $actor->id, 'kind' => 'file', 'inline' => true, 'name' => $a->name, 'path' => $path, 'mime_type' => $a->mime_type, 'size' => $a->size]);
+                    $json = str_replace('"\/attachments\/'.$a->id.'"', '"\/attachments\/'.$new->id.'"', $json);
+                }
+                $copy->content = json_decode($json, true);
+            }
+            $copy->save();
+
+            return $copy;
+        });
     }
 
     // ---------- Category (Đợt 19) ----------
@@ -234,6 +270,7 @@ class DocumentService
             'by' => $a->creator?->name ?? '',
             'creator_id' => $a->creator_id,
             'category' => $a->category ?? '',
+            'inline' => (bool) $a->inline,
             'at' => $a->created_at?->toIso8601String(),
         ];
     }
@@ -249,7 +286,8 @@ class DocumentService
             'icon' => $p->icon ?: 'file-text',
             'content' => $p->content ?? ['type' => 'doc', 'content' => [['type' => 'paragraph']]],
             'contentText' => $p->content_text ?? '',
-            'files' => $p->attachments->map(fn ($a) => $this->presentAttachment($a, $viewer))->values()->all(),
+            'files' => $p->attachments->reject->inline->map(fn ($a) => $this->presentAttachment($a, $viewer))->values()->all(),
+            'wide' => (bool) $p->wide,
             'category' => $p->category ?? '',
             'createdBy' => $p->creator?->name ?? '',
             'creator_id' => $p->creator_id,

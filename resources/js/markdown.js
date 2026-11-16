@@ -1,0 +1,68 @@
+// Đợt 23, Export as Markdown của Page (như Asana): nội dung Tiptap (JSON) thành Markdown. Gạch chân, tô nổi không có
+// trong Markdown nên giữ chữ; ảnh và link trong site thành địa chỉ đầy đủ theo base.
+const abs = (url, base) => (/^\//.test(url || '') ? base + url : url || '');
+
+function inline(nodes = [], base) {
+    return nodes
+        .map((n) => {
+            if (n.type === 'hardBreak') return '  \n';
+            if (n.type !== 'text') return '';
+            let s = n.text;
+            const has = (m) => (n.marks || []).find((x) => x.type === m);
+            if (has('code')) return '`' + s + '`';
+            if (has('bold')) s = `**${s}**`;
+            if (has('italic')) s = `_${s}_`;
+            if (has('strike')) s = `~~${s}~~`;
+            if (has('link')) s = `[${s}](${abs(has('link').attrs.href, base)})`;
+            return s;
+        })
+        .join('');
+}
+
+const indent = (text, pad) => text.split('\n').map((l, i) => (i && l ? pad + l : l)).join('\n');
+
+function block(n, base) {
+    const kids = n.content || [];
+    switch (n.type) {
+        case 'paragraph':
+            return inline(kids, base);
+        case 'heading':
+            return '#'.repeat(n.attrs?.level || 1) + ' ' + inline(kids, base);
+        case 'blockquote':
+            return blocks(kids, base).split('\n').map((l) => '> ' + l).join('\n');
+        case 'codeBlock':
+            return '```' + (n.attrs?.language || '') + '\n' + kids.map((t) => t.text).join('') + '\n```';
+        case 'horizontalRule':
+            return '---';
+        case 'image':
+            return `![${n.attrs?.alt || ''}](${abs(n.attrs?.src, base)})`;
+        case 'bulletList':
+        case 'orderedList':
+        case 'taskList':
+            return kids
+                .map((item, i) => {
+                    const mark = n.type === 'orderedList' ? `${(n.attrs?.start || 1) + i}. ` : n.type === 'taskList' ? `- [${item.attrs?.checked ? 'x' : ' '}] ` : '- ';
+                    return mark + indent(blocks(item.content, base, '\n'), ' '.repeat(n.type === 'taskList' ? 2 : mark.length));
+                })
+                .join('\n');
+        case 'table': {
+            const rows = kids.map((r) => '| ' + (r.content || []).map((c) => blocks(c.content, base, ' ').replace(/\|/g, '\\|')).join(' | ') + ' |');
+            const cols = (kids[0]?.content || []).length;
+            return [rows[0], '|' + ' --- |'.repeat(cols), ...rows.slice(1)].join('\n');
+        }
+        default:
+            return blocks(kids, base);
+    }
+}
+
+function blocks(nodes = [], base, sep = '\n\n') {
+    return nodes
+        .map((n) => block(n, base))
+        .filter((s) => s !== '')
+        .join(sep);
+}
+
+export function toMarkdown(doc, title = '', base = '') {
+    const body = blocks((doc && doc.content) || [], base);
+    return (title ? `# ${title}\n\n` : '') + body + '\n';
+}

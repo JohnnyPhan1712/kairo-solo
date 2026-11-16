@@ -682,31 +682,34 @@
      toolbar, then the title, the page's fields and the text. --}}
 @php $pageIcons = ['file-text', 'notebook-pen', 'book-open', 'graduation-cap', 'users', 'target', 'flag', 'star', 'list-todo', 'calendar', 'link', 'image']; @endphp
 <template x-for="p in (page ? [page] : [])" :key="p.id">
-    <div class="relative flex min-h-0 flex-1 flex-col" x-data="editor(p, { field: 'content', text: 'contentText', label: 'Page text' })">
+    <div class="relative flex min-h-0 flex-1 flex-col" x-data="editor(p, { field: 'content', text: 'contentText', label: 'Page text', pageComments: true })">
         <div class="flex h-12 shrink-0 items-center gap-1 border-b border-line px-4">
+            {{-- Đợt 23 (như Asana): nút quay lại chỉ có icon; bên phải là ô tìm, History (icon, rê chuột thấy lúc lưu) và "..." --}}
             <template x-if="type === 'documents'">
                 <div class="flex shrink-0 items-center gap-1">
-                    <button type="button" class="btn btn-quiet btn-sm" @click="closePage()"><x-icon name="arrow-left" :size="15" />Documents</button>
+                    <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="closePage()" aria-label="Back to Documents" title="Back to Documents"><x-icon name="arrow-left" :size="16" /></button>
                     <span class="mx-1 h-5 w-px bg-line" aria-hidden="true"></span>
                 </div>
             </template>
             @include('mockup._editor-bar')
             <div class="ml-auto flex shrink-0 items-center gap-1 pl-2">
-                <span class="text-[12px] text-fg-3 num" x-text="'Saved, edited ' + $store.tasks.fmtWhen(new Date(p.updatedAt))"></span>
-                <button type="button" class="btn btn-quiet btn-sm" @click="$store.tasks.pageHist = !$store.tasks.pageHist" :aria-expanded="$store.tasks.pageHist" aria-controls="page-history"><x-icon name="history" :size="15" />History</button>
-                <button type="button" x-show="type === 'documents'" class="btn btn-sm" @click="pinPage(p)"><x-icon name="star" :size="14" /><span x-text="pinnedTab(p) ? 'Open its tab' : 'Pin to tab'"></span></button>
-                <x-popover align="right" panel-class="w-64 p-1">
-                    <x-slot:trigger>
-                        <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="More page actions" title="More page actions"><x-icon name="ellipsis" :size="16" /></button>
-                    </x-slot:trigger>
-                    <div x-data="{ sure: false }">
-                        <button type="button" x-show="!sure" class="{{ $item }} text-danger" @click="sure = true"><x-icon name="trash-2" :size="15" />Delete page</button>
-                        <div x-show="sure" class="flex flex-col gap-2 p-2 text-[13px]">
-                            <p class="text-fg-2" x-text="'Delete this page' + ({ 0: '?', 1: ' and the file in it?' }[$store.tasks.pageFiles(p).length] || ' and the ' + $store.tasks.pageFiles(p).length + ' files in it?')"></p>
-                            <div class="flex justify-end gap-2"><x-btn size="sm" @click="sure = false">Cancel</x-btn><x-btn size="sm" variant="danger" @click="deletePage(p)">Delete</x-btn></div>
-                        </div>
-                    </div>
-                </x-popover>
+                {{-- Đợt 24: bình luận gắn chữ (page dự án) --}}
+                <button type="button" x-show="p.scope !== 'my'" class="btn btn-quiet btn-sm" :class="cmt.open && 'bg-hover text-fg'" @click="cmt.open = !cmt.open" :aria-expanded="cmt.open" aria-controls="page-comments">
+                    <x-icon name="message-square" :size="15" />Comments<span x-show="openCount" class="num text-fg-3" x-text="openCount"></span>
+                </button>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="$store.tasks.pageHist = !$store.tasks.pageHist" :aria-expanded="$store.tasks.pageHist" aria-controls="page-history" aria-label="Version history"
+                        :title="'Saved, edited ' + $store.tasks.fmtWhen(new Date(p.updatedAt)) + '. Version history'"><x-icon name="history" :size="16" /></button>
+                <button type="button" x-show="!seek.open" class="btn btn-quiet btn-icon btn-sm" @click="seek.open = true; $nextTick(() => $refs.seekQ.focus())" aria-label="Search this page" title="Search this page"><x-icon name="search" :size="16" /></button>
+                <div x-show="seek.open" x-cloak class="flex h-8 w-72 items-center gap-1 rounded-md border border-accent bg-bg pl-2 pr-1" role="search"
+                     @keydown.escape.stop.prevent="seekClose()">
+                    <x-icon name="search" :size="15" class="shrink-0 text-fg-3" />
+                    <input x-ref="seekQ" x-model="seek.q" @input="seek.i = 0; seekGo()" @keydown.enter.prevent="seekGo($event.shiftKey ? -1 : 1)" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] focus:ring-0 focus:outline-none" placeholder="Search this page" aria-label="Search this page" autocomplete="off">
+                    <span x-show="seek.q" class="shrink-0 text-[12px] text-fg-3 num" x-text="seekCount ? (seek.i + 1) + ' of ' + seekCount : 'No results'" aria-live="polite"></span>
+                    <button type="button" class="btn btn-quiet btn-icon size-6 shrink-0 p-0" :disabled="seekCount < 2" @click="seekGo(-1)" aria-label="Previous match" title="Previous match (Shift+Enter)"><x-icon name="arrow-up" :size="14" /></button>
+                    <button type="button" class="btn btn-quiet btn-icon size-6 shrink-0 p-0" :disabled="seekCount < 2" @click="seekGo(1)" aria-label="Next match" title="Next match (Enter)"><x-icon name="arrow-down" :size="14" /></button>
+                    <button type="button" class="btn btn-quiet btn-icon size-6 shrink-0 p-0" @click="seekClose()" aria-label="Close search" title="Close (Esc)"><x-icon name="x" :size="14" /></button>
+                </div>
+                @include('mockup._page-menu', ['p' => 'p', 'head' => true])
             </div>
         </div>
         {{-- BR21: no live co-editing. Someone else with the page open in edit mode shows here; you can still edit, the
@@ -732,7 +735,7 @@
                     </ul>
                 </div>
             </nav>
-            <article class="mx-auto min-w-0 max-w-3xl flex-1 px-8 pt-10 pb-40">
+            <article class="mx-auto min-w-0 flex-1 px-8 pt-10 pb-40" :class="p.wide ? 'max-w-[1120px]' : 'max-w-3xl'">
                 <div class="flex items-center gap-2">
                     <x-popover panel-class="w-52 p-2">
                         <x-slot:trigger>
@@ -755,6 +758,59 @@
                     </template>
                 </div>
             </article>
+            {{-- Đợt 24, ngăn Comments như Asana: các luồng bình luận gắn chữ theo thứ tự trong page, lọc Open/Resolved;
+                 bấm luồng thì cuộn tới chữ của nó và mở ô trả lời; chữ đã bị xóa thì luồng vẫn ở đây kèm đoạn trích --}}
+            <aside id="page-comments" x-show="cmt.open" x-cloak class="sticky top-0 flex w-80 shrink-0 flex-col self-start border-l border-line bg-panel" style="height: calc(100vh - 11rem)" aria-label="Comments">
+                <div class="flex h-11 shrink-0 items-center gap-1 border-b border-line px-3">
+                    <x-popover panel-class="w-40 p-1">
+                        <x-slot:trigger>
+                            <button type="button" class="btn btn-quiet btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox"><x-icon name="list-filter" :size="14" /><span x-text="cmt.filter === 'open' ? 'Open' : 'Resolved'"></span></button>
+                        </x-slot:trigger>
+                        <ul role="listbox" aria-label="Show comments">
+                            @foreach (['open' => 'Open', 'resolved' => 'Resolved'] as $key => $name)
+                                <li><button type="button" role="option" :aria-selected="cmt.filter === '{{ $key }}'" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="cmt.filter = '{{ $key }}'; cmt.active = null; close()">
+                                    <x-icon name="check" :size="14" x-bind:class="cmt.filter !== '{{ $key }}' && 'invisible'" />{{ $name }}</button></li>
+                            @endforeach
+                        </ul>
+                    </x-popover>
+                    <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="cmt.open = false" aria-label="Close comments" title="Close"><x-icon name="panel-right-close" :size="16" /></button>
+                </div>
+                <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+                    <template x-for="th in shownThreads" :key="th.thread">
+                        <section class="rounded-lg border bg-bg p-3 transition-colors" :class="cmt.active === th.thread ? 'border-accent' : 'border-line-strong hover:border-fg-3'"
+                                 @click="cmt.active !== th.thread && goThread(th.thread)" @comment-sent="cmt.draft && cmt.draft.thread === th.thread && (cmt.draft = null)">
+                            <div class="mb-2 flex items-start gap-2">
+                                <p class="line-clamp-2 min-w-0 flex-1 border-l-2 border-warn pl-2 text-[12px] text-fg-3" x-text="th.quote || 'The highlighted text was removed'"></p>
+                                <button type="button" x-show="!th.draft && canComment" class="btn btn-quiet btn-icon btn-sm shrink-0" @click.stop="resolveThread(th, !th.resolved)"
+                                        :aria-label="th.resolved ? 'Reopen' : 'Resolve'" :title="th.resolved ? 'Reopen' : 'Resolve'"><x-icon-js expr="th.resolved ? 'circle-check' : 'check-check'" :size="15" /></button>
+                            </div>
+                            <ul class="flex flex-col gap-3">
+                                <template x-for="c in th.comments" :key="c.id"><li><x-comment-item list="p.comments" code="p.scope" owner="p" :size="22" /></li></template>
+                            </ul>
+                            {{-- Như Asana: luồng mới có tên người viết trên ô; ô chữ thường, nút gửi ở góc --}}
+                            <p x-show="th.draft" class="mb-2 flex items-center gap-2 text-[13px] font-semibold"><x-avatar-js expr="$store.tasks.me" :size="22" /><span x-text="$store.tasks.me"></span></p>
+                            <template x-if="cmt.active === th.thread && canComment && !th.resolved">
+                                <div :class="!th.draft && 'mt-3'" @click.stop>
+                                    <template x-if="th.draft"><x-comment-box list="p.comments" code="p.scope" url="'/pages/' + p.id + '/comments'" owner="p" :avatar="false" label="Comment" placeholder="" extra="{ thread: th.thread, quote: th.quote }" simple open /></template>
+                                    <template x-if="!th.draft"><x-comment-box list="p.comments" code="p.scope" url="'/pages/' + p.id + '/comments'" owner="p" :avatar="false" label="Reply" placeholder="Reply or add others with @…" extra="{ thread: th.thread, quote: th.quote }" simple /></template>
+                                </div>
+                            </template>
+                            <p x-show="cmt.active !== th.thread && !th.resolved && canComment" class="mt-2 rounded-md border border-line-strong px-3 py-2 text-[13px] text-fg-3">Reply or add others with @…</p>
+                            <button type="button" x-show="th.draft" class="btn btn-quiet btn-sm mt-2" @click.stop="cancelDraft()">Cancel</button>
+                        </section>
+                    </template>
+                    <div x-show="!shownThreads.length" class="m-auto max-w-56 text-center">
+                        <p class="text-[14px] font-semibold" x-text="cmt.filter === 'open' ? 'No comments yet' : 'No resolved comments'"></p>
+                        <p x-show="cmt.filter === 'open'" class="mt-1 text-[13px] text-fg-3" x-text="canComment ? 'Highlight some text to add a comment' : 'Only the project owner and editors can comment'"></p>
+                    </div>
+                </div>
+            </aside>
+            {{-- Bóng nhỏ trên chữ đang bôi đen (như Asana): Copy as Markdown, Create task, Add comment --}}
+            <template x-if="bubble"><div :style="bubble" class="fixed z-40 flex items-center gap-0.5 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_8px_24px_-8px_oklch(0_0_0/0.7)]" role="toolbar" aria-label="Selected text" @mousedown.prevent>
+                <button type="button" class="tb-btn" @click="copyMarkdown()" aria-label="Copy as Markdown" title="Copy as Markdown"><x-icon name="copy" :size="16" /></button>
+                <button type="button" x-show="canCreateTask" class="tb-btn" @click="taskFromSelection()" aria-label="Create task" title="Create task"><x-icon name="circle-check" :size="16" /></button>
+                <button type="button" x-show="canComment" class="tb-btn" @click="startComment()" aria-label="Add comment" title="Add comment"><x-icon name="message-square" :size="16" /></button>
+            </div></template>
         </div>
         {{-- Page History (UC38): one row per save (saves within 5 minutes count as one), newest first. View shows that
              version read-only; Restore this version puts it back as a new save, so nothing is lost (BR40). --}}
@@ -1061,3 +1117,4 @@
 </div>
 @include('mockup._field-access')
 @include('mockup._bulk-bar')
+@include('mockup._page-dialogs')

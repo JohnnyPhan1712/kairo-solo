@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Comment;
 use App\Models\Message;
+use App\Models\Page;
 use App\Models\Task;
 use App\Services\CommentService;
 use Illuminate\Http\Request;
@@ -38,6 +39,33 @@ class CommentController extends Controller
         $data = $this->validated($request);
 
         return response()->json($this->comments->present($this->comments->add($message, $request->user(), $data['body'], $data['mentions'] ?? [])), 201);
+    }
+
+    // ---- Đợt 24: bình luận gắn chữ của page dự án (như Asana)
+    public function pageIndex(Page $page)
+    {
+        $this->authorize('viewOnPage', [Comment::class, $page]);
+
+        return response()->json($page->comments()->with('author:id,name')->orderBy('id')->get()->map($this->comments->present(...)));
+    }
+
+    public function pageStore(Request $request, Page $page)
+    {
+        $this->authorize('createOnPage', [Comment::class, $page]);
+        $data = $this->validated($request) + $request->validate([
+            'thread' => ['required', 'string', 'max:36', 'regex:/^[A-Za-z0-9-]+$/'],
+            'quote' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ]);
+
+        return response()->json($this->comments->present($this->comments->add($page, $request->user(), $data['body'], $data['mentions'] ?? [], $data['thread'], $data['quote'] ?? null)), 201);
+    }
+
+    public function pageResolve(Request $request, Page $page, string $thread)
+    {
+        $this->authorize('createOnPage', [Comment::class, $page]);
+        $this->comments->resolve($page, $thread, $request->boolean('resolved', true));
+
+        return response()->json(['resolved' => $request->boolean('resolved', true)]);
     }
 
     public function update(Request $request, Comment $comment)
