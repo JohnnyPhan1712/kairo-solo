@@ -34,8 +34,8 @@ class RegisteredUserController extends Controller
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'timezone' => ['nullable', 'timezone:all'],
+            'password' => ['required', Rules\Password::defaults()], // Đợt 26: không nhập lại, có nút hiện mật khẩu
+            'timezone' => ['nullable', 'timezone:all_with_bc'], // Chrome có thể báo tên cũ như Asia/Saigon
         ], ['email.unique' => 'This email is already registered. Sign in instead?']);
 
         // Tài khoản và dữ liệu mặc định (User::created) cùng thành hoặc cùng hỏng

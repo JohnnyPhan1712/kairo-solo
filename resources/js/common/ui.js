@@ -18,6 +18,10 @@ const place = (c, tries = 0) => {
     c.pos = `top:${top}px;left:${left}px`;
 };
 
+import { avIndex } from './utils.js';
+
+window.avIndex = avIndex; // read by <x-avatar-js>
+
 export default function register(Alpine) {
     Alpine.data('popover', (opts = {}) => ({
         open: false,
@@ -28,6 +32,7 @@ export default function register(Alpine) {
         },
         show() {
             this.open = true;
+            this.$dispatch('popover-open', this.$root); // Đợt 26: popup khác (popover, date picker) tự đóng
             this.$nextTick(() => place(this));
         },
         close() {

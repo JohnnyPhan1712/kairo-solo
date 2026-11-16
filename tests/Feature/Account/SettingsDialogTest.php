@@ -1,0 +1,96 @@
+<?php
+
+namespace Tests\Feature\Account;
+
+use App\Models\Project;
+use App\Models\ProjectMember;
+use App\Models\Task;
+use App\Models\User;
+use App\Services\ProjectService;
+use App\Support\People;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+/** Đợt 25: hộp Settings như Asana (phần thân ?partial=1), Account, Display, Out of office, Pause notifications, Inbox peek. */
+class SettingsDialogTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $me;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->me = User::factory()->create(['name' => 'Me Person', 'timezone' => 'UTC']);
+        $this->actingAs($this->me);
+    }
+
+    public function test_old_settings_links_open_my_tasks_with_the_dialog_and_partials_have_no_frame(): void
+    {
+        $this->get('/profile')->assertRedirect('/my-tasks?settings=profile');
+        $this->get('/settings/notifications')->assertRedirect('/my-tasks?settings=notifications');
+        $this->get('/calendar-sources?add=1')->assertRedirect('/my-tasks?settings=integrations&add=1'); // Create › Calendar link
+        $this->get('/settings/account?partial=1')->assertOk()->assertSee('Log out other sessions')->assertDontSee('<html', false);
+        $this->get('/settings/display?partial=1')->assertOk()->assertSee('First day of the week');
+        $this->getJson('/calendar-sources')->assertOk(); // JSON vẫn như cũ
+    }
+
+    public function test_password_and_log_out_other_sessions_need_the_current_password(): void
+    {
+        $this->me->update(['password' => 'old-password']);
+        $back = '/settings/account?partial=1';
+
+        $this->from($back)->put('/settings/password', ['current_password' => 'nope', 'password' => 'new-password', 'password_confirmation' => 'new-password'])
+            ->assertRedirect($back)->assertSessionHasErrors('current_password');
+        $this->from($back)->put('/settings/password', ['current_password' => 'old-password', 'password' => 'new-password', 'password_confirmation' => 'new-password'])
+            ->assertRedirect($back)->assertSessionHas('status', 'Password changed');
+        $this->assertTrue(Hash::check('new-password', $this->me->fresh()->password));
+
+        $this->from($back)->post('/settings/logout-others', ['password' => 'old-password'])->assertSessionHasErrorsIn('logout', 'password');
+        $this->from($back)->post('/settings/logout-others', ['password' => 'new-password'])->assertRedirect($back)->assertSessionHas('status');
+    }
+
+    public function test_display_and_about_me(): void
+    {
+        $this->patchJson('/settings/display', ['week_start' => 0, 'toast_seconds' => 10, 'compact' => true, 'row_numbers' => true])->assertOk();
+        $this->patchJson('/settings/display', ['toast_seconds' => 7])->assertUnprocessable();
+        $this->assertSame([0, 10, true, true], [(int) $this->me->fresh()->week_start, $this->me->fresh()->toast_seconds, $this->me->fresh()->compact, $this->me->fresh()->row_numbers]);
+        $this->get('/my-tasks')->assertOk()->assertSee('data-compact', false)->assertSee('weekStart\u0022:0', false);
+    }
+
+    public function test_out_of_office_pauses_email_and_shows_to_teammates(): void
+    {
+        $mate = User::factory()->create(['name' => 'Mate']);
+        $stranger = User::factory()->create(['name' => 'Stranger']);
+        $project = app(ProjectService::class)->create($this->me, 'Team');
+        $project->members()->create(['user_id' => $mate->id, 'role' => ProjectMember::EDITOR]);
+        $today = now('UTC')->toDateString();
+
+        $this->putJson('/settings/away', ['ranges' => [['start' => $today, 'end' => '2020-01-01']], 'pause' => true])->assertUnprocessable();
+        $this->putJson('/settings/away', ['ranges' => [['start' => '2020-01-01', 'end' => '2020-01-03'], ['start' => $today, 'end' => now('UTC')->addDays(2)->toDateString()]], 'pause' => true])
+            ->assertOk()->assertJsonPath('until', now('UTC')->addDays(2)->toDateString())->assertJsonCount(2, 'ranges');
+        $me = $this->me->fresh();
+        $this->assertTrue($me->notificationsPaused());
+        $me->update(['away_pause' => false]);
+        $this->assertFalse($me->fresh()->notificationsPaused());
+
+        $seen = People::of($mate);
+        $this->assertSame([[$today, now('UTC')->addDays(2)->toDateString()]], $seen['Me Person']['away']); // khoảng đã qua không gửi
+        $this->assertArrayNotHasKey('Stranger', $seen);
+    }
+
+    public function test_pause_notifications_browser_notifications_and_inbox_peek(): void
+    {
+        $this->patchJson('/settings/notifications', ['notify_paused_until' => now()->subHour()->toIso8601String()])->assertUnprocessable();
+        $this->patchJson('/settings/notifications', ['notify_paused_until' => now()->addHour()->toIso8601String(), 'browser_notify' => true])->assertOk();
+        $this->assertTrue($this->me->fresh()->notificationsPaused());
+        $this->assertTrue($this->me->fresh()->browser_notify);
+        $this->patchJson('/settings/notifications', ['notify_paused_until' => null])->assertOk();
+        $this->assertFalse($this->me->fresh()->notificationsPaused());
+
+        $this->getJson('/inbox/peek')->assertOk()->assertJson(['count' => 0, 'last' => null]);
+        $t = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'From email', 'status' => Task::INBOX]);
+        $this->getJson('/inbox/peek')->assertJson(['count' => 1, 'last' => ['id' => $t->id, 'title' => 'From email']]);
+    }
+}

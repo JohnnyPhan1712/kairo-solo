@@ -379,7 +379,7 @@ class InboundEmailTest extends TestCase
         $res = $this->mail(['attachment-count' => '4'], [
             'attachment-1' => UploadedFile::fake()->create('form.pdf', 120, 'application/pdf'),
             'attachment-2' => UploadedFile::fake()->create('setup.exe', 10),                       // sai loại
-            'attachment-3' => UploadedFile::fake()->create('video.mp4', 10245, 'video/mp4'),       // hơn 10 MB
+            'attachment-3' => UploadedFile::fake()->create('video.mp4', 102405, 'video/mp4'),      // hơn 100 MB
             'attachment-4' => UploadedFile::fake()->create('guide.docx', 30),
         ]);
 

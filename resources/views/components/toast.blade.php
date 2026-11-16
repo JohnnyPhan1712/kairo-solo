@@ -7,7 +7,8 @@
 <div x-data="{ cur: null, timer: null, left: 0, since: 0,
         show(d) {
             this.cur = typeof d === 'string' ? { text: d, kind: 'ok' } : { kind: d.undo ? 'undo' : 'ok', ...d };
-            this.start(this.cur.kind === 'ok' && !this.cur.href ? 2600 : 6000);
+            const sec = (window.kairoPrefs || {}).toastSeconds; // Đợt 25, Settings › Display
+            this.start(sec ? sec * 1000 : this.cur.kind === 'ok' && !this.cur.href ? 2600 : 6000);
         },
         start(ms) { clearTimeout(this.timer); this.left = ms; this.since = Date.now(); this.timer = setTimeout(() => this.cur = null, ms) },
         hold() { if (this.cur && this.cur.kind !== 'ok') { clearTimeout(this.timer); this.left -= Date.now() - this.since } },

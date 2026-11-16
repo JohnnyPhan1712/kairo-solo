@@ -1,27 +1,23 @@
 {{-- Settings → Calendar export (UC32, FR35, BR34). Chép từ mockup/export. Link bí mật một chiều; tạo lại thì link cũ trả 404. --}}
 <x-app-shell title="Calendar export" active="settings">
     <x-settings-tabs active="export" />
-    <x-page-head title="Calendar export" sub="See your plan in Google Calendar or any app that can subscribe to a calendar link." />
     @if (session('status'))
         <div x-data x-init="$dispatch('app-toast', @js(session('status')))"></div>
     @endif
-    <div class="px-6 pb-8 max-w-[900px] flex flex-col gap-8" x-data="{ copied: false, confirm: false }">
+    <div class="px-6 py-5 max-w-[900px] flex flex-col gap-8" x-data="{ copied: false, confirm: false }">
         <section aria-label="Your calendar link">
-            <h2 class="text-[15px] font-semibold mb-2">Your private calendar link</h2>
+            <h2 class="text-[15px] font-semibold mb-2">Calendar export</h2>
             <div class="flex items-center gap-2">
-                <input x-ref="link" class="input num !h-10" readonly value="{{ $url }}" aria-label="Calendar link" @focus="$el.select()">
-                <x-btn icon="copy" class="!h-10" @click="navigator.clipboard.writeText($refs.link.value).then(() => { copied = true; setTimeout(() => copied = false, 1800) }, () => $refs.link.select())"><span x-text="copied ? 'Copied' : 'Copy'"></span></x-btn>
+                <input x-ref="link" class="input num" readonly value="{{ $url }}" aria-label="Calendar link" @focus="$el.select()">
+                <x-btn icon="copy" @click="navigator.clipboard.writeText($refs.link.value).then(() => { copied = true; setTimeout(() => copied = false, 1800) }, () => $refs.link.select())"><span x-text="copied ? 'Copied' : 'Copy'"></span></x-btn>
+                <x-btn icon="rotate-ccw" x-show="!confirm" @click="confirm = true">Generate a new link</x-btn>
             </div>
-            <p class="mt-2 text-[12px] text-fg-3">Read-only. Anyone with the link can see your plan, so do not share it.</p>
-            <div class="mt-3">
-                <button type="button" class="btn btn-danger btn-sm" x-show="!confirm" @click="confirm = true"><x-icon name="rotate-ccw" :size="14" />Generate a new link</button>
-                <form method="POST" action="{{ route('calendar-export') }}" x-cloak x-show="confirm" class="flex items-center gap-3 rounded-md border border-line bg-panel px-3 py-2.5 w-fit">
-                    @csrf
-                    <p class="text-[13px]">The old link stops working and returns “not found”. Continue?</p>
-                    <x-btn size="sm" variant="danger" type="submit">Yes, generate</x-btn>
-                    <x-btn size="sm" variant="quiet" @click="confirm = false">Cancel</x-btn>
-                </form>
-            </div>
+            <form method="POST" action="{{ route('calendar-export') }}" x-cloak x-show="confirm" class="mt-3 flex items-center gap-3 rounded-md border border-line bg-panel px-3 py-2.5 w-fit">
+                @csrf
+                <p class="text-[13px]">The old link stops working and returns “not found”. Continue?</p>
+                <x-btn size="sm" variant="danger" type="submit">Yes, generate</x-btn>
+                <x-btn size="sm" variant="quiet" @click="confirm = false">Cancel</x-btn>
+            </form>
         </section>
 
         <div class="grid grid-cols-2 gap-8">

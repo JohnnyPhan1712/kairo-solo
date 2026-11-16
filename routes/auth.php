@@ -21,6 +21,10 @@ Route::middleware('guest')->group(function () {
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
 
+    // Đợt 26: bước email của Log in / Sign up (như Atlassian); giới hạn số lần để khó dò hàng loạt email
+    Route::post('login/check', [AuthenticatedSessionController::class, 'check'])
+        ->middleware('throttle:20,1')->name('login.check');
+
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
 

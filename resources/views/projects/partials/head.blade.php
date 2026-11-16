@@ -1,0 +1,153 @@
+{{-- Đợt 25: đầu trang dự án như Asana: ● Tên ⌄ ☆ ○ Set status ⌄ | thành viên, Activity, Share (màu Kairo).
+     Menu ⌄ (thứ tự Asana, bỏ Manage permissions, Duplicate, Portfolio, Create table): Edit project settings, Set color ›,
+     Copy project link, Save as template, Import › CSV, Export or sync › (Project tasks CSV, Print), Archive, Delete project.
+     Nằm trong taskView (imp, exp, printView, setShift, project). Dữ liệu: projectHead trong modules/projects.js. --}}
+@php
+    $owner = $role === 'owner';
+    $editable = in_array($role, ['owner', 'editor'], true) && ! $project->archived_at;
+    $row = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
+    $fly = 'absolute left-full top-0 ml-1 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
+    $statuses = ['on_track' => 'On track', 'at_risk' => 'At risk', 'off_track' => 'Off track', 'on_hold' => 'On hold', 'complete' => 'Complete', 'dropped' => 'Dropped'];
+@endphp
+<div :data-route="color" class="shrink-0" x-data="projectHead(@js([
+        'id' => $project->id, 'name' => $project->name, 'color' => (int) ($project->color ?: $project->id % 6 + 1), 'status' => $project->status,
+        'starred' => (bool) $project->members()->where('user_id', auth()->id())->value('starred'),
+        'due' => $project->due_date?->toDateString(), 'workDays' => $project->work_days, 'archived' => (bool) $project->archived_at,
+    ]))">
+    <div class="flex items-end justify-between gap-4 px-6 pt-5">
+        <div class="min-w-0">
+            <h1 class="flex min-w-0 items-center gap-1.5 text-xl font-semibold tracking-tight">
+                <span class="dot-route mr-1"></span>
+                @if ($owner)
+                    {{-- UC16 1a: Chủ dự án đổi tên tại chỗ --}}
+                    <button type="button" x-show="!editing" class="-mx-1 truncate rounded px-1 hover:bg-hover" @click="start()" title="Rename the project" x-text="name"></button>
+                    <input x-show="editing" x-cloak x-ref="name" x-model="draft" maxlength="100" class="input h-9 w-80 text-xl font-semibold" aria-label="Project name"
+                           @keydown.enter.prevent="save()" @keydown.escape.stop="editing = false" @blur="save()">
+                @else
+                    <span class="truncate" x-text="name"></span>
+                @endif
+
+                {{-- Menu ⌄ của dự án --}}
+                <x-popover panel-class="w-60 p-1" class="text-[13px] font-normal tracking-normal">
+                    <x-slot:trigger>
+                        <button type="button" class="grid size-6 place-items-center rounded-md text-fg-2 hover:bg-hover hover:text-fg" :class="open && 'bg-hover text-fg'" @click="toggle(); sure = false" :aria-expanded="open" aria-haspopup="menu" aria-label="Project actions" title="Project actions"><x-icon name="chevron-down" :size="16" /></button>
+                    </x-slot:trigger>
+                    <div role="menu" aria-label="Project actions" x-data="{ sub: '' }" @mouseleave="sub = ''">
+                        <template x-if="!sure">
+                            <div>
+                                @if ($owner)
+                                    <button type="button" role="menuitem" class="{{ $row }}" @click="close(); openSettings('details')"><x-icon name="settings" :size="15" class="text-fg-3" />Edit project settings</button>
+                                    <div class="my-1 border-t border-line"></div>
+                                    <div class="relative" @mouseenter="sub = 'color'">
+                                        <button type="button" role="menuitem" class="{{ $row }}" @click="sub = sub === 'color' ? '' : 'color'" :aria-expanded="sub === 'color'" aria-haspopup="menu"><span class="dot-route ml-0.5 mr-0.5 size-3.5"></span>Set color<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
+                                        <div x-show="sub === 'color'" x-cloak class="{{ $fly }} flex gap-1.5 p-2" role="menu" aria-label="Project color">
+                                            @foreach (range(1, 6) as $c)
+                                                <button type="button" role="menuitemradio" :aria-checked="color === {{ $c }}" class="grid size-7 place-items-center rounded-md hover:bg-hover" @click="setColor({{ $c }}); close()" aria-label="Color {{ $c }}">
+                                                    <span class="route-{{ $c }} grid size-5 place-items-center rounded" style="background: var(--ink)"><x-icon name="check" :size="13" class="text-[var(--on-accent)]" x-show="color === {{ $c }}" /></span>
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                    <div class="my-1 border-t border-line"></div>
+                                @endif
+                                <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="sub = ''" @click="close(); copyLink()"><x-icon name="link" :size="15" class="text-fg-3" />Copy project link</button>
+                                <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="sub = ''" @click="close(); tpl = name"><x-icon name="layout-template" :size="15" class="text-fg-3" />Save as template</button>
+                                <div class="my-1 border-t border-line"></div>
+                                @if ($editable)
+                                    <div class="relative" @mouseenter="sub = 'import'">
+                                        <button type="button" role="menuitem" class="{{ $row }}" @click="sub = sub === 'import' ? '' : 'import'" :aria-expanded="sub === 'import'" aria-haspopup="menu"><x-icon name="file-up" :size="15" class="text-fg-3" />Import<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
+                                        <div x-show="sub === 'import'" x-cloak class="{{ $fly }} w-44" role="menu" aria-label="Import">
+                                            <button type="button" role="menuitem" class="{{ $row }}" @click="close(); imp = true"><x-icon name="table" :size="15" class="text-fg-3" />CSV</button>
+                                        </div>
+                                    </div>
+                                @endif
+                                <div class="relative" @mouseenter="sub = 'export'">
+                                    <button type="button" role="menuitem" class="{{ $row }}" @click="sub = sub === 'export' ? '' : 'export'" :aria-expanded="sub === 'export'" aria-haspopup="menu"><x-icon name="file-down" :size="15" class="text-fg-3" />Export or sync<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
+                                    <div x-show="sub === 'export'" x-cloak class="{{ $fly }} w-52" role="menu" aria-label="Export or sync">
+                                        <p class="px-2 pb-1 pt-1.5 text-[11px] font-semibold text-fg-3">Export</p>
+                                        <button type="button" role="menuitem" class="{{ $row }}" @click="close(); exp = { rows: 'all', cols: 'all', subs: false }"><x-icon name="table" :size="15" class="text-fg-3" />Project tasks CSV</button>
+                                        <div class="my-1 border-t border-line"></div>
+                                        <button type="button" role="menuitem" class="{{ $row }}" @click="close(); printView()"><x-icon name="printer" :size="15" class="text-fg-3" />Print</button>
+                                    </div>
+                                </div>
+                                @if ($owner)
+                                    <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="sub = ''" @click="close(); archive()"><x-icon name="archive" :size="15" class="text-fg-3" /><span x-text="archived ? 'Unarchive' : 'Archive'"></span></button>
+                                    <button type="button" role="menuitem" class="{{ $row }} text-danger" @mouseenter="sub = ''" @click="sure = true"><x-icon name="trash-2" :size="15" />Delete project</button>
+                                @endif
+                            </div>
+                        </template>
+                        {{-- Xóa: hỏi lại ngay trong menu; vào Trash cùng việc, message, có Undo ở trang Projects --}}
+                        <template x-if="sure">
+                            <div class="p-2 text-[13px]">
+                                <p class="font-semibold">Delete “<span x-text="name"></span>”?</p>
+                                <p class="mt-1 text-fg-2">Its tasks, messages and pages go to Trash with it. You can restore them from Trash.</p>
+                                <div class="mt-3 flex justify-end gap-2">
+                                    <button type="button" class="btn btn-quiet btn-sm" @click="sure = false">Cancel</button>
+                                    <button type="button" class="btn btn-danger btn-sm" @click="close(); remove()">Delete</button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </x-popover>
+
+                {{-- ☆ gắn sao nhanh (hiện ở sidebar) --}}
+                <button type="button" x-show="!archived" class="grid size-7 place-items-center rounded-md hover:bg-hover" :class="starred ? 'text-warn' : 'text-fg-3 hover:text-fg-2'"
+                        @click="star()" :aria-pressed="starred" :aria-label="starred ? 'Remove from starred' : 'Add to starred'" :title="starred ? 'Remove from starred' : 'Add to starred'">
+                    <x-icon name="star" :size="16" x-bind:class="starred && 'fill-current'" />
+                </button>
+
+                {{-- Set status: chỉ là nhãn (chốt Đợt 25) --}}
+                <x-popover panel-class="w-48 p-1.5" class="text-[13px] font-normal tracking-normal">
+                    <x-slot:trigger>
+                        <button type="button" class="ml-1 flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold hover:bg-hover" :class="status ? 'proj-status' : 'text-fg-3 hover:text-fg-2'" :data-status="status"
+                                @click="toggle()" :aria-expanded="open" aria-haspopup="menu" @disabled(! $editable) :title="@js($editable ? 'Set status' : 'Only owners and editors set the status')">
+                            <span x-show="!status"><x-icon name="circle" :size="14" /></span><span x-show="status" class="size-2 rounded-full bg-current"></span>
+                            <span x-text="status ? {{ \Illuminate\Support\Js::from($statuses) }}[status] : 'Set status'"></span>
+                            @if ($editable)<x-icon name="chevron-down" :size="14" />@endif
+                        </button>
+                    </x-slot:trigger>
+                    <ul role="menu" aria-label="Project status" class="flex flex-col gap-0.5">
+                        @foreach ($statuses as $k => $label)
+                            @if ($k === 'complete')<li class="my-1 border-t border-line" role="separator"></li>@endif
+                            <li><button type="button" role="menuitemradio" :aria-checked="status === '{{ $k }}'" class="flex w-full items-center rounded-md px-1.5 py-1 hover:bg-hover" @click="setStatus('{{ $k }}'); close()">
+                                <span class="proj-status inline-flex h-6 items-center gap-1.5 rounded px-1.5 text-[12px] font-semibold" data-status="{{ $k }}">
+                                    @if ($k === 'complete')<x-icon name="check" :size="13" />@else<span class="size-2 rounded-full bg-current"></span>@endif{{ $label }}</span>
+                            </button></li>
+                        @endforeach
+                        <li x-show="status" class="mt-1 border-t border-line pt-1"><button type="button" role="menuitem" class="{{ $row }} text-fg-2" @click="setStatus(null); close()">Clear status</button></li>
+                    </ul>
+                </x-popover>
+                @if ($project->archived_at)<span class="badge ml-1"><x-icon name="lock" :size="11" />Archived · read-only</span>@endif
+            </h1>
+        </div>
+        <div class="flex items-center gap-2" x-data="{ share: @js(request()->has('share')) }" @keydown.escape.window="share = false">
+            <div class="flex -space-x-1.5" aria-label="Members">
+                @foreach ($members as $m)<x-avatar :name="$m->name" :size="26" class="ring-2 ring-bg" />@endforeach
+            </div>
+            <button type="button" class="btn btn-quiet btn-icon" @click="act ? (act = false) : showActivity('')" :aria-expanded="act" aria-controls="project-activity" aria-label="Activity" title="Activity: every change in the project"><x-icon name="history" :size="16" /></button>
+            <button type="button" class="btn btn-primary" @click="share = true"><x-icon name="user-plus" :size="16" />Share</button>
+            @include('projects.partials.share', ['project' => $project])
+        </div>
+    </div>
+
+    {{-- Save as template (2026-11-05), mở từ menu ⌄: lưu cấu trúc dự án thành mẫu của mình, chọn lại ở New project --}}
+    <template x-if="tpl !== null">
+        <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="tpl = null" @keydown.escape.window="tpl = null">
+            <form role="dialog" aria-modal="true" aria-labelledby="tpl-title" @submit.prevent="saveTemplate()" x-init="$nextTick(() => $refs.tplName.select())"
+                  class="panel-slide flex w-[420px] max-w-full flex-col gap-3 rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">
+                <h2 id="tpl-title" class="text-[15px] font-semibold">Save as template</h2>
+                <p class="text-[12px] text-fg-3">Keeps the sections, fields, saved views and milestones (without dates), not the tasks or members. Only you see your templates. Saving under the name of one you have replaces it.</p>
+                <label class="flex flex-col gap-1"><span class="text-[12px] font-semibold text-fg-3">Template name</span>
+                    <input x-ref="tplName" x-model="tpl" maxlength="100" class="input h-9" required></label>
+                <div class="flex justify-end gap-2">
+                    <button type="button" class="btn btn-quiet btn-sm" @click="tpl = null">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm" :disabled="!tpl || !tpl.trim()">Save template</button>
+                </div>
+            </form>
+        </div>
+    </template>
+
+    @if ($owner)
+        @include('projects.partials.settings')
+    @endif
+</div>

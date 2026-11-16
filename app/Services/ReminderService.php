@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Module Thông báo (UC34, UC35). Nhắc theo hạn (BR36) và giờ làm việc của người nhận (BR37, NFR06): mọi phép tính giờ
- * làm theo múi giờ của người đó, dữ liệu lưu và so sánh với CSDL luôn ở UTC.
+ * Module Thông báo (UC34, UC35). Nhắc theo hạn (BR36), chỉ gửi ngoài lịch Do not disturb của người nhận (BR37, NFR06; Đợt 26
+ * như Asana: trước đây theo giờ làm việc). Mọi phép tính giờ theo múi giờ của người đó, dữ liệu lưu và so sánh với CSDL ở UTC.
  */
 class ReminderService
 {
@@ -24,55 +24,75 @@ class ReminderService
     // ponytail: chỉ xét việc có hạn trong ±9 ngày quanh giờ chạy (gửi sớm có thể lùi qua cuối tuần); nhắc bị lỡ lâu hơn thì bỏ
     const WINDOW_DAYS = 9;
 
-    // ---------- Giờ làm việc ----------
+    // ---------- Lúc được gửi (Do not disturb) ----------
 
-    /** Khung giờ làm việc của ngày $day (giờ địa phương của $user), null nếu ngày nghỉ. */
-    public function window(User $user, CarbonInterface $day): ?array
+    /**
+     * Các khung được gửi của ngày $day (giờ địa phương của $user), theo Settings › Notifications › Do not disturb: cả ngày,
+     * trừ khung "Do not notify me from … To …" (qua đêm hay giữa ngày) và trừ ngày nghỉ. Không có khung nào nếu ngày nghỉ.
+     */
+    public function windows(User $user, CarbonInterface $day): array
     {
-        $h = $user->workingHours->firstWhere('weekday', $day->dayOfWeek);
+        if (in_array($day->dayOfWeek, array_map('intval', $user->quiet_days ?? []), true)) {
+            return [];
+        }
+        $all = [$day->copy()->startOfDay(), $day->copy()->endOfDay()];
+        if (! $user->quiet_on) {
+            return [$all];
+        }
+        $from = $day->copy()->setTimeFromTimeString($user->quiet_from ?? '17:00');
+        $to = $day->copy()->setTimeFromTimeString($user->quiet_to ?? '09:00');
 
-        return $h ? [$day->copy()->setTimeFromTimeString($h->start_time), $day->copy()->setTimeFromTimeString($h->end_time)] : null;
+        return match (true) {
+            $from > $to => [[$to, $from]], // qua đêm: không làm phiền từ 17:00 tới 09:00 hôm sau
+            $from < $to => [[$all[0], $from], [$to, $all[1]]], // giữa ngày
+            default => [$all],
+        };
     }
 
-    public function inHours(User $user, CarbonInterface $at): bool
+    public function allowedAt(User $user, CarbonInterface $at): bool
     {
         $local = $at->copy()->tz($user->timezone);
-        $w = $this->window($user, $local);
 
-        return $w && $local >= $w[0] && $local <= $w[1];
+        return collect($this->windows($user, $local))->contains(fn ($w) => $local >= $w[0] && $local <= $w[1]);
     }
 
     /**
-     * Đưa $at vào giờ làm việc: $earlier thì lùi về cuối khung gần nhất (mốc trước hạn, BR36), không thì chờ tới đầu khung
-     * kế tiếp (BR37). Đã nằm trong khung thì giữ nguyên. Null nếu cả tuần không có giờ làm.
+     * Đưa $at ra khỏi lúc không làm phiền: $earlier thì lùi về cuối khung được gửi gần nhất (mốc trước hạn, BR36), không thì
+     * chờ tới đầu khung kế tiếp (BR37). Đang được gửi thì giữ nguyên. Null nếu cả tuần đều là ngày nghỉ.
      */
     public function snap(User $user, CarbonInterface $at, bool $earlier): ?CarbonInterface
     {
         $local = $at->copy()->tz($user->timezone);
         foreach (range(0, 7) as $i) {
-            if (! $w = $this->window($user, $local->copy()->addDays($earlier ? -$i : $i))) {
-                continue;
-            }
-            if ($earlier ? $w[0] <= $local : $w[1] >= $local) {
-                return $earlier ? $local->min($w[1]) : $local->max($w[0]);
+            $ws = $this->windows($user, $local->copy()->addDays($earlier ? -$i : $i));
+            foreach ($earlier ? array_reverse($ws) : $ws as $w) {
+                if ($earlier ? $w[0] <= $local : $w[1] >= $local) {
+                    return $earlier ? $local->min($w[1]) : $local->max($w[0]);
+                }
             }
         }
 
         return null;
     }
 
+    /** Đầu ngày làm của $day theo Settings › Schedule (ngày không làm: 09:00): mốc của hạn chỉ có ngày, email Your day. */
+    public function dayStart(User $user, CarbonInterface $day): CarbonInterface
+    {
+        return $day->copy()->setTimeFromTimeString($user->workingHours->firstWhere('weekday', $day->dayOfWeek)?->start_time ?? '09:00');
+    }
+
     // ---------- Mốc nhắc ----------
 
     /**
      * Giờ gửi từng mốc của hạn $dueAt: mốc → [giờ gửi, hết hạn gửi sau lúc nào]. Mốc trước hạn không gửi nữa khi đã tới hạn.
-     * Hạn chỉ có ngày (giây 59) coi là đầu giờ làm việc hôm đó và bỏ mốc 1 giờ trước (BR36).
+     * Hạn chỉ có ngày (giây 59) coi là đầu ngày làm hôm đó và bỏ mốc 1 giờ trước (BR36).
      */
     public function sendTimes(User $user, CarbonInterface $dueAt): array
     {
         $due = $dueAt->copy()->tz($user->timezone);
         $dateOnly = $due->second === 59;
         if ($dateOnly) {
-            $due = $this->window($user, $due)[0] ?? $due->startOfDay();
+            $due = $this->dayStart($user, $due);
         }
         $times = [
             'day_before' => [$this->snap($user, $due->copy()->subDay(), true), $due],
@@ -113,8 +133,8 @@ class ReminderService
     /** Gửi một email gom mọi nhắc đang chờ của $user; trả số nhắc đã gửi (UC35 bước 2). */
     public function send(User $user): int
     {
-        $now = now()->startOfMinute(); // giờ làm tính theo phút: chạy trễ vài giây không lỡ mốc cuối khung
-        if (! $this->inHours($user, $now)) {
+        $now = now()->startOfMinute(); // tính theo phút: chạy trễ vài giây không lỡ mốc cuối khung
+        if (! $this->allowedAt($user, $now)) {
             return 0;
         }
 
@@ -141,14 +161,6 @@ class ReminderService
 
             return count($sent);
         });
-    }
-
-    /** UC34 bước 2: giờ gửi thật của từng mốc cho một hạn thứ Năm 18:00 tới, theo giờ làm việc của $user. */
-    public function example(User $user): array
-    {
-        $due = now()->tz($user->timezone)->next(CarbonInterface::THURSDAY)->setTime(18, 0);
-
-        return ['due' => $due->format('D M j, H:i'), 'sent' => array_map(fn ($t) => $t[0]->format('D H:i'), $this->sendTimes($user, $due))];
     }
 
     /** "Essay (Team), Thu Nov 5, 18:00"; hạn chỉ có ngày thì không có giờ. */

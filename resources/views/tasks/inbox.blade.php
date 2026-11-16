@@ -35,16 +35,17 @@
     $bb = 'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-white/85 hover:bg-white/15 hover:text-white';
 @endphp
 <x-app-shell title="Inbox" active="inbox">
-    <div class="mx-auto w-full max-w-[848px] pb-24">
-    <x-page-head title="Inbox">
+    {{-- Đợt 26 như Inbox của Asana: tiêu đề, thanh lọc, đường kẻ trải hết chiều rộng; nội dung mỗi mục ở cột giữa 800px --}}
+    <div class="w-full pb-24">
+    <x-page-head title="Inbox" class="border-b border-line">
         <x-slot:actions>
-            <x-btn icon="mail" href="{{ url('/settings/inbox-address') }}">Inbox address</x-btn>
+            <x-btn @click="$dispatch('open-settings', 'notifications')">Manage notifications</x-btn>
         </x-slot:actions>
     </x-page-head>
 
-    <div class="px-6" x-data="inbox(@js($rows))"
+    <div x-data="inbox(@js($rows))"
          @keydown.ctrl.a="$event.target.matches('input, textarea') || ($event.preventDefault(), pickAll(true))" @keydown.meta.a="$event.target.matches('input, textarea') || ($event.preventDefault(), pickAll(true))">
-        <div class="flex items-center gap-1 pb-3" role="toolbar" aria-label="Filter and sort the Inbox" x-show="live().length">
+        <div class="flex items-center gap-1 border-b border-line px-6 py-2" role="toolbar" aria-label="Filter and sort the Inbox" x-show="live().length">
             <div class="relative" @keydown.escape.stop="fOpen = false" @click.outside="fOpen = false">
                 <button type="button" class="qa-btn" :data-set="sel.length ? '' : null" :aria-expanded="fOpen" aria-haspopup="dialog" @click="fOpen = !fOpen; sOpen = false">
                     <x-icon name="filter" :size="16" />Filter<span x-show="sel.length" x-cloak class="badge badge-accent" x-text="sel.length"></span>
@@ -113,12 +114,13 @@
                     };
                 @endphp
                 {{-- Mục 21.3: bấm vào dòng (trừ nút, link, ô chọn) mở rộng tại chỗ; thu lại bằng nút mũi tên. Đang bôi đen thì không mở. --}}
-                <div role="listitem" class="group relative flex items-start gap-1.5 border-b border-line py-2.5 pr-2" :class="[!open && !converted[{{ $t['id'] }}] && 'cursor-pointer hover:bg-hover', picked.includes({{ $t['id'] }}) && '!bg-accent-soft']" data-id="{{ $t['id'] }}"
+                <div role="listitem" class="group relative px-6" :class="[!open && !converted[{{ $t['id'] }}] && 'cursor-pointer hover:bg-hover', picked.includes({{ $t['id'] }}) && '!bg-accent-soft']" data-id="{{ $t['id'] }}"
                      x-data="{ open: false }" x-show="!gone.includes({{ $t['id'] }}) && (converted[{{ $t['id'] }}] || show({{ $r }}))"
                      data-group="{{ $rows[$i]['group'] }}" data-when="{{ $rows[$i]['when'] }}" data-at="{{ $t['created_at'] }}" data-due="{{ $t['due'] ? (strlen($t['due']) > 10 ? $t['due'] : $t['due'] . 'T23:59') : '' }}"
                      {{-- Chọn nhiều như My tasks (Đợt 12): Ctrl/Cmd+click thêm hoặc bỏ, Shift+click chọn dải; Pending không chọn được (BR03) --}}
                      @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modPick($event, {{ $r }})"
                      @click="$event.target.closest('button, a, input') || (picked = [], open || converted[{{ $t['id'] }}] || String(window.getSelection()) || (open = true))">
+                    <div class="mx-auto flex max-w-[800px] items-start gap-1.5 border-b border-line py-2.5">{{-- Đợt 26: kẻ ngắn theo cột giữa (người dùng chọn) --}}
                     <span class="w-1 shrink-0"></span>
                     <button type="button" x-show="!converted[{{ $t['id'] }}]" class="btn btn-quiet btn-icon btn-sm shrink-0" :aria-expanded="open" aria-label="Details of “{{ $t['title'] }}”" @click="open = !open">
                         <x-icon name="chevron-right" :size="15" class="transition-transform" ::class="open && 'rotate-90'" />
@@ -195,14 +197,15 @@
                             </div>
                         @endif
                     </div>
+                    </div>
                 </div>
             @endforeach
             {{-- Tiêu đề nhóm; order() đặt mỗi tiêu đề trước nhóm của nó --}}
             @foreach ($times as $g => $label)
-                <div data-when="{{ $g }}" data-head x-cloak x-show="sort !== 'due' && whenShown({{ $g }})" class="pt-5 pb-1.5 text-[13px] font-semibold text-fg-2">{{ $label }}</div>
+                <div data-when="{{ $g }}" data-head x-cloak x-show="sort !== 'due' && whenShown({{ $g }})" class="px-6"><p class="mx-auto max-w-[800px] border-b border-line pt-5 pb-1.5 text-[13px] font-semibold text-fg-2">{{ $label }}</p></div>
             @endforeach
             @foreach ($groups as $g => $label)
-                <div data-group="{{ $g }}" data-head x-cloak x-show="sort === 'due' && groupShown({{ $g }})" class="pt-5 pb-1.5 text-[13px] font-semibold text-fg-2">{{ $label }}</div>
+                <div data-group="{{ $g }}" data-head x-cloak x-show="sort === 'due' && groupShown({{ $g }})" class="px-6"><p class="mx-auto max-w-[800px] border-b border-line pt-5 pb-1.5 text-[13px] font-semibold text-fg-2">{{ $label }}</p></div>
             @endforeach
         </div>
         <x-empty x-show="live().length && shown() === 0" x-cloak icon="filter" title="No items match these filters" text="Clear the filters to see everything in your Inbox."><x-btn size="sm" @click="sel = []">Clear filters</x-btn></x-empty>
@@ -228,7 +231,7 @@
 
         {{-- 21.6: chỉ dẫn email nằm ở trạng thái rỗng thay vì banner cố định --}}
         <x-empty x-show="!live().length && !Object.keys(converted).length" :x-cloak="(bool) $items" icon="inbox" title="You are all caught up" text="New calendar events, emails you forward to your Inbox address and tasks someone gives you land here.">
-            <x-btn size="sm" icon="mail" href="{{ url('/settings/inbox-address') }}">Inbox address</x-btn>
+            <x-btn size="sm" icon="mail" @click="$dispatch('open-settings', 'email')">Inbox address</x-btn>
         </x-empty>
     </div>
     </div>

@@ -13,7 +13,7 @@ use App\Http\Controllers\CalendarSourceController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
-    Route::get('/calendar-sources', [CalendarSourceController::class, 'index'])->name('calendar-sources');
+    Route::get('/calendar-sources', [CalendarSourceController::class, 'index'])->name('calendar-sources')->middleware('settings:integrations');
     Route::post('/calendar-sources', [CalendarSourceController::class, 'store']);
     Route::patch('/calendar-sources/{source}', [CalendarSourceController::class, 'update']);
     Route::delete('/calendar-sources/{source}', [CalendarSourceController::class, 'destroy']);

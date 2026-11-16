@@ -15,10 +15,16 @@
           if (!id) return;
           panel = null;
           const P = window.parent;
+          const go = () => ((P || window).location.href = '{{ url('/my-tasks') }}?task=' + id);
           try {
-              if (P !== window && P.Alpine?.store('tasks')?.get?.(id)) return (P.Alpine.$data(P.document.body).panel = id);
-          } catch {}
-          (P || window).location.href = '{{ url('/my-tasks') }}?task=' + id;
+              if (P === window || !P.Alpine?.store('tasks')) return go();
+              const open = () => (P.Alpine.$data(P.document.body).panel = id);
+              if (P.Alpine.store('tasks').get?.(id)) return open();
+              // Đợt 26: trang ngoài chưa có việc này (Inbox, Projects…): tải về store của nó rồi mở panel tại chỗ
+              if (!P.taskSync?.adopt) return go();
+              fetch('{{ url('/tasks') }}/' + id, { headers: { Accept: 'application/json' } })
+                  .then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => { P.taskSync.adopt(j); open() }).catch(go);
+          } catch { go() }
       })">
 <script>
     window.taskState = @js($state);

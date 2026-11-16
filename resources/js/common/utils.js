@@ -1,6 +1,13 @@
 // Small pure helpers every module may import (shared file, owner: Phát). Copied from the mockup's tasks.js,
 // which stays untouched; `now` is a parameter here because the real app has no fixed "now".
 export const pad = (n) => String(n).padStart(2, '0');
+// The color of a person's avatar (0-7, .avatar[data-av]), from their name like the PHP side (components/avatar.blade.php):
+// everyone sees the same person in the same color without storing it.
+export const avIndex = (name) => {
+    let h = 0;
+    for (const ch of String(name || '')) h = (h * 31 + ch.codePointAt(0)) % 9973;
+    return h % 8;
+};
 export const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const stamp = (d) => `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -9,9 +16,11 @@ export const DAY = 864e5;
 // 'YYYY-MM-DD' <-> a whole day number (UTC, so the gap between two dates is always a whole number of days).
 export const dayNum = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DAY;
 export const dayIso = (n) => new Date(n * DAY).toISOString().slice(0, 10);
+// Đợt 25, Settings › Display: tuần bắt đầu thứ Hai (1, mặc định) hoặc Chủ nhật (0). mondayOf trả ngày đầu tuần đó.
+export const weekStart = () => (globalThis.kairoPrefs?.weekStart === 0 ? 0 : 1);
 export const mondayOf = (d) => {
     const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+    m.setDate(m.getDate() - ((m.getDay() - weekStart() + 7) % 7));
     return m;
 };
 // "Oct 24, 17:00" (the year only when it is not this year), the style of the Due date column.

@@ -25,7 +25,7 @@ curl -sS https://getcomposer.org/installer | php && sudo mv composer.phar /usr/l
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs
 ```
 
-- PHP (`/etc/php/8.3/fpm/php.ini`): `upload_max_filesize = 25M`, `post_max_size = 25M` (webhook Mailgun kèm tệp); `curl.cainfo` thường đã đúng trên Ubuntu (máy dev Windows thì thiếu). Xong thì `sudo systemctl restart php8.3-fpm`.
+- PHP (`/etc/php/8.3/fpm/php.ini`): `upload_max_filesize = 100M`, `post_max_size = 110M` (Đợt 26: tệp tới 100 MB như Asana) (webhook Mailgun kèm tệp); `curl.cainfo` thường đã đúng trên Ubuntu (máy dev Windows thì thiếu). Xong thì `sudo systemctl restart php8.3-fpm`.
 - MySQL: `sudo mysql` rồi `CREATE DATABASE kairo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER 'kairo'@'localhost' IDENTIFIED BY '<mat-khau>'; GRANT ALL ON kairo.* TO 'kairo'@'localhost';`
 - Tường lửa: `sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable`.
 

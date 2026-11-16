@@ -25,6 +25,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/projects/{project}', [ProjectController::class, 'update']);
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
     Route::patch('/projects/{project}/star', [ProjectController::class, 'star']);
+    Route::patch('/projects/{project}/status', [ProjectController::class, 'status']);
     Route::get('/projects/{project}/contribution/export', [ProjectController::class, 'exportContribution'])->name('projects.contribution.export');
     Route::post('/projects/{project}/import', [ProjectController::class, 'import']);
     Route::post('/projects/{project}/import/confirm', [ProjectController::class, 'confirmImport']);

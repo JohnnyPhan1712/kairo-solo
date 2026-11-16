@@ -14,7 +14,7 @@
     <div x-show="open">
         <ul class="flex flex-col gap-0.5">
             <template x-for="p in list" :key="p.id">
-                <li><a class="nav-item" :href="'{{ url('/projects') }}/' + p.id" :data-route="p.route" :title="p.name"><span class="dot-route"></span><span class="nav-label truncate" x-text="p.name"></span></a></li>
+                <li><a class="nav-item" :href="'{{ url('/projects') }}/' + p.id" :aria-current="@js($active ?? '') === 'project:' + p.id ? 'page' : 'false'" :data-route="p.route" :title="p.name"><span class="dot-route"></span><span class="nav-label truncate" x-text="p.name"></span></a></li>
             </template>
         </ul>
         <p class="mini-hide px-2.5 text-[12px] text-fg-3" x-show="!list.length" @if ($starredProjects->isNotEmpty()) x-cloak @endif>Star a project in <a class="underline underline-offset-2" href="{{ url('/projects') }}">Projects</a> to pin it here.</p>

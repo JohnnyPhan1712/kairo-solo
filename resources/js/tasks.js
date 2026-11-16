@@ -11,6 +11,23 @@ const flip = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY = 864e5;
+// Group by a date (as Asana's date groups): [the task's date, the name of the group of tasks without one]
+const DATE_GROUPS = {
+    start: [(t, st) => st.dueDate(t.start), 'No start date'],
+    created: [(t) => t.createdAt && new Date(t.createdAt), 'No creation time'],
+    modified: [(t) => t.updatedAt && new Date(t.updatedAt), 'No modified time'],
+    completed: [(t) => t.completedAt && new Date(t.completedAt), 'Not completed'],
+};
+// The date group a day falls in (keys of dateBuckets in the view): days around today, then whole months.
+export const dateBucket = (d, now) => {
+    if (!d || isNaN(d)) return 'none';
+    const day0 = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+    const n = Math.round((day0(d) - day0(now)) / DAY);
+    const month = (k) => new Date(now.getFullYear(), now.getMonth() + k, 1);
+    if (Math.abs(n) <= 1) return ['yesterday', 'today', 'tomorrow'][n + 1];
+    if (n < 0) return n >= -7 ? 'd7' : n >= -30 ? 'd30' : d >= month(-1) ? 'm-1' : d >= month(-2) ? 'm-2' : 'before';
+    return n <= 7 ? 'n7' : n <= 30 ? 'n30' : d < month(2) ? 'm+1' : d < month(3) ? 'm+2' : 'after';
+};
 // 'YYYY-MM-DD' <-> a whole day number (UTC, so the gap between two dates is always a whole number of days).
 const dayNum = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DAY;
 const dayIso = (n) => new Date(n * DAY).toISOString().slice(0, 10);
@@ -47,9 +64,11 @@ export const planOf = (blocks, now) => {
     const ended = blocks.filter((b) => b.end <= now).sort((a, b) => b.end - a.end)[0] || null;
     return { ahead, missed: ahead ? null : ended };
 };
+// Đợt 25: ngày đầu tuần theo Settings › Display (1 thứ Hai, 0 Chủ nhật)
+const weekStart = () => (globalThis.kairoPrefs?.weekStart === 0 ? 0 : 1);
 const mondayOf = (d) => {
     const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+    m.setDate(m.getDate() - ((m.getDay() - weekStart() + 7) % 7));
     return m;
 };
 
@@ -152,8 +171,8 @@ const COLUMNS = {
     created: { label: 'Created on', icon: 'clock', w: '8.5rem' },
     modified: { label: 'Last modified on', icon: 'pencil', w: '10rem' },
     completed: { label: 'Completed on', icon: 'circle-check', w: '9rem' },
-    blockedBy: { label: 'Blocked by', icon: 'hourglass', w: '12rem', only: 'project' },
-    blocking: { label: 'Blocking', icon: 'circle-minus', w: '12rem', only: 'project' },
+    blockedBy: { label: 'Blocked by', icon: 'hourglass', w: '12rem' },
+    blocking: { label: 'Blocking', icon: 'circle-minus', w: '12rem' },
     files: { label: 'Attachments', icon: 'paperclip', w: '8rem' },
 };
 // Columns of the Documents list (Asana's Files list: Attached by, File type, Attached to, Last modified); no custom fields
@@ -524,6 +543,13 @@ export default function register(Alpine) {
                 ...(t.completedAt ? [{ id: 'hd' + t.id, by: t.assignee, at: t.completedAt, action: 'completed' }] : []),
                 { id: 'hc' + t.id, by: t.createdBy, at: t.createdAt, action: 'created' },
             ]);
+        },
+        // All activity (like Asana's): the changes and, on a project task, its comments, in time order. Rows are
+        // history rows or { id, at, comment }.
+        activity(t, comments, newest) {
+            const rows = [...this.histOf(t), ...(comments ? t.comments.map((c) => ({ id: 'c' + c.id, at: c.at, comment: c })) : [])];
+            rows.sort((a, b) => new Date(b.at) - new Date(a.at));
+            return newest ? rows : rows.reverse();
         },
         histLabel(key) {
             return { title: 'Title', description: 'Description', start: 'Start date', due: 'Due date', assignee: 'Assignee', project: 'Project', milestone: 'Milestone', estimate: 'Estimate' }[key] || (this.field(key) || {}).name || 'A field';
@@ -1291,6 +1317,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
         },
         show() {
             this.open = true;
+            this.$dispatch('popover-open', this.$root); // Đợt 26: popup khác (popover, date picker) tự đóng
             this.$nextTick(() => place(this));
         },
         close() {
@@ -1299,14 +1326,30 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
     }));
 
     // Task details width (plan 4): drag the left edge from 440px to half the window; this browser keeps it (storage may
-    // be off, then 440px). `full`: full screen in two columns (plan 8).
+    // be off, then 440px). `full`: full screen, laid out as `layout` (Asana's view menu, kept in this browser):
+    // wide = two columns (plan 8), narrow = one centred column, desc = only the title and the description.
     const PANEL_KEY = 'kairo.panel.w';
+    const LAYOUT_KEY = 'kairo.panel.layout';
     Alpine.data('panelSize', () => ({
         w: 440,
         full: false,
+        layout: 'wide',
         init() {
             try {
                 this.w = this.fit(+localStorage.getItem(PANEL_KEY) || 440);
+                this.layout = ['wide', 'narrow', 'desc'].find((l) => l === localStorage.getItem(LAYOUT_KEY)) || 'wide';
+            } catch {}
+        },
+        get wide() {
+            return this.full && this.layout === 'wide';
+        },
+        get descOnly() {
+            return this.full && this.layout === 'desc';
+        },
+        setLayout(l) {
+            this.layout = l;
+            try {
+                localStorage.setItem(LAYOUT_KEY, l);
             } catch {}
         },
         fit(w) {
@@ -1389,9 +1432,9 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
         get monthLabel() {
             return `${MONTHS[this.month]} ${this.year}`;
         },
-        // 6 weeks, Monday first; out: a day of the month before or after.
+        // 6 weeks, from the first day of the week (Settings › Display); out: a day of the month before or after.
         get grid() {
-            const lead = (new Date(this.year, this.month, 1).getDay() + 6) % 7;
+            const lead = (new Date(this.year, this.month, 1).getDay() - weekStart() + 7) % 7;
             return Array.from({ length: 42 }, (_, i) => {
                 const d = new Date(this.year, this.month, i - lead + 1);
                 return { day: d.getDate(), iso: iso(d), out: d.getMonth() !== this.month };
@@ -1499,6 +1542,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
             }
             this.show(this.draft.date);
             this.open = true;
+            this.$dispatch('popover-open', this.$root); // Đợt 26: mỗi lúc chỉ một popup mở
             this.$nextTick(() => place(this));
         },
         // The draft becomes the value (and the task's start date) at once. A start date on or after the due date is dropped.
@@ -1649,6 +1693,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
             views, // the tabs, as saved
             def, // the tab that opens first ("Set as default", project only)
             activeId: first.id,
+            pasteAsk: null, // Đợt 25: { key, draft, lines } while "Create N tasks?" is open
             drafts: {}, // tab id -> the config on screen: My tasks edits the saved one, a project a copy until "Save view"
             tabMenu: null,
             tabRename: null,
@@ -1656,7 +1701,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
             opts: null, // Options panel page: null (closed), main, columns, filters, sorts, groups
             fieldForm: null, // Add or Edit field dialog: { id, name, type, options }
             accessForm: null, // Đợt 20: hộp Field access { f, access, editors: [nhãn] }
-            tlColorNew: false, // the dialog was opened from Timeline > Color tasks by
+            fieldFor: '', // the Add field dialog was opened from Timeline > Color tasks by ('tlColor'), Group ('group') or Add subgroup ('subgroup')
             askDelete: false,
             q: '',
             searching: false,
@@ -2165,15 +2210,17 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
                 });
             },
 
-            // ---- group: Sections or another single-select field (Board only groups by these), due date, project or assignee.
+            // ---- group: Sections or another single-select field (Board only groups by these), dates, people, project.
             // Files: the source or a field; Pages: a field. The first one is the default.
-            // [key, label] in menu order: field ids are numbers, which an object would list first.
+            // [key, label, icon] in menu order (as Asana's): field ids are numbers, which an object would list first.
             get groupList() {
-                const fields = this.customFields.filter((f) => f.type === 'single_select').map((f) => [f.id, f.name]);
+                const fields = this.customFields.filter((f) => f.type === 'single_select').map((f) => [f.id, f.name, 'circle-chevron-down']);
                 if (this.type === 'documents') return [['none', 'None'], ['kind', 'File type'], ['source', 'Attachment source'], ['by', 'Attached by'], ['category', 'Category'], ...(this.mode === 'my' ? [['project', 'Project']] : [])];
-                if (this.type === 'board') return [['section', 'Sections'], ...fields];
-                const built = this.mode === 'my' ? [['due', 'Due date'], ['project', 'Project']] : [['assignee', 'Assignee'], ['due', 'Due date']];
-                return [['section', 'Sections'], ...built, ...fields, ['none', 'None']];
+                if (this.type === 'board') return [['section', 'Sections', 'list'], ...fields];
+                const my = this.mode === 'my';
+                const built = [['start', 'Start date', 'calendar'], ['due', 'Due date', 'calendar'], ...(my ? [] : [['assignee', 'Assignee', 'user']]), ['createdBy', 'Created by', 'user'],
+                    ['created', 'Created on', 'clock'], ['modified', 'Last modified on', 'clock'], ['completed', 'Completed on', 'clock'], ...(my ? [['project', 'Project', 'folder-kanban']] : [])];
+                return [['section', 'Sections', 'list'], ...built, ...fields, ['none', 'None']];
             },
             get groupOptions() {
                 return Object.fromEntries(this.groupList);
@@ -2235,9 +2282,25 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
                 } else if (key === 'due') g = make([['overdue', 'Overdue'], ['today', 'Today'], ['week', 'This week'], ['nextweek', 'Next week'], ['later', 'Later'], ['none', 'No due date']], (t) => this.bucket(t));
                 else if (key === 'project') g = make([...this.st.projects.map((p) => [p.code, p.name]), ['_me', 'Only me']], (t) => t.project || '_me');
                 else if (key === 'assignee') g = make([...this.st.members(this.code).map((n) => [n, n]), ['_none', 'Unassigned']], (t) => t.assignee || '_none');
-                else return [{ key: 'all', label: 'All tasks', tasks: all }];
+                else if (key === 'createdBy') g = make([...new Set(all.map((t) => t.createdBy).filter(Boolean))].map((n) => [n, n]).concat([['_none', 'No creator']]), (t) => t.createdBy || '_none');
+                else if (DATE_GROUPS[key]) {
+                    const [of, none] = DATE_GROUPS[key];
+                    g = make(this.dateBuckets(none), (t) => this.dateBucket(of(t, this.st)));
+                } else return [{ key: 'all', label: 'All tasks', tasks: all }];
                 if (!f) g = g.filter((x) => x.tasks.length);
+                // groups of dates keep their time order (descending turns it round), the others go by name
+                if (key === 'due' || DATE_GROUPS[key]) return dir === 'desc' ? [...g].reverse() : g;
                 return dir === 'asc' || dir === 'desc' ? [...g].sort((a, b) => a.label.localeCompare(b.label) * (dir === 'desc' ? -1 : 1)) : g;
+            },
+            // Like Asana's date groups: days around today, then whole months, two before and two after this one.
+            dateBuckets(none) {
+                const now = this.st.now;
+                const name = (k) => new Date(now.getFullYear(), now.getMonth() + k, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                return [['before', 'Before ' + name(-2)], ['m-2', name(-2)], ['m-1', name(-1)], ['d30', 'Last 30 days'], ['d7', 'Last 7 days'], ['yesterday', 'Yesterday'], ['today', 'Today'],
+                    ['tomorrow', 'Tomorrow'], ['n7', 'Next 7 days'], ['n30', 'Next 30 days'], ['m+1', name(1)], ['m+2', name(2)], ['after', 'After ' + name(2)], ['none', none]];
+            },
+            dateBucket(d) {
+                return dateBucket(d, this.st.now);
             },
             // With a subgroup a group also has `subs`; its tasks are theirs, in that order. Only a field keeps empty groups:
             // the other kinds never have any, and None is always its one group. Hide empty groups: cfg.hideEmpty, cfg.subHideEmpty.
@@ -2300,41 +2363,82 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
             },
             // Export CSV of the List (UC15, FR17): the tasks that match (or all of them), in the order on screen, with the
             // columns shown (or all); dates in ISO 8601; subtasks on their own rows after their task when asked for.
+            // A cell as text: ISO dates for a CSV, or as the List writes them for Print (human)
+            cellText(t, c, human = false) {
+                const st = this.st;
+                const ts = (v) => (!v ? '' : human ? st.fmtWhen(new Date(v)) : v.slice(0, 16));
+                if (c.field) return t.values[c.key] == null || t.values[c.key] === '' ? '' : st.histValue(c.key, t.values[c.key]);
+                return {
+                    assignee: () => (t.assignee || '') + (t.pending ? ' (pending)' : ''),
+                    due: () => (human ? (t.start ? st.fmtDue(t.start) + ' – ' : '') + st.fmtDue(t.due) : (t.start ? t.start + '/' : '') + t.due),
+                    plan: () => '',
+                    projects: () => (t.project ? st.pname(t.project) : ''),
+                    visibility: () => st.visibility(t),
+                    createdBy: () => t.createdBy,
+                    created: () => ts(t.createdAt),
+                    modified: () => ts(t.updatedAt),
+                    completed: () => ts(t.completedAt),
+                    blockedBy: () => t.blockedBy.map((id) => (st.get(id) || {}).title).join('; '),
+                    blocking: () => st.items.filter((o) => o.blockedBy.includes(t.id)).map((o) => o.title).join('; '),
+                    files: () => t.files.length || '',
+                }[c.key]?.() ?? '';
+            },
+            // Đợt 25, Export or sync › Print (Asana): the tasks of this view as the List shows them (filters, sort, groups,
+            // shown columns), in a printable page like printTask.
+            printView() {
+                const st = this.st;
+                const e = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+                const cols = this.visibleCols.filter((c) => c.key !== 'plan');
+                const table = (tasks) => `<table><tr><th>Name</th>${cols.map((c) => `<th>${e(c.label)}</th>`).join('')}</tr>${tasks
+                    .map((t) => `<tr><td>${t.status === 'done' ? '☑' : '☐'} ${e(t.title)}</td>${cols.map((c) => `<td>${e(this.cellText(t, c, true))}</td>`).join('')}</tr>`).join('')}</table>`;
+                const body = this.groupKey === 'none' ? table(this.groups.flatMap((g) => g.tasks))
+                    : this.groups.map((g) => `<h2>${e(g.label)} <small>${g.tasks.length}</small></h2>${(g.subs || [g]).map((x) => (g.subs ? `<h3>${e(x.label)}</h3>` : '') + table(x.tasks)).join('')}`).join('');
+                const place = this.mode === 'my' ? 'My tasks' : st.pname(this.code);
+                const w = window.open('', '_blank');
+                if (!w) return this.$dispatch('app-toast', 'Allow pop-ups to print');
+                w.document.write(`<!doctype html><meta charset="utf-8"><title>${e(place)} · ${e(this.active.name)}</title>
+<style>body{font:13px/1.45 system-ui,sans-serif;margin:24px;color:#111}h1{font-size:20px;margin:0 0 4px}.m{color:#666;margin-bottom:16px}h2{font-size:15px;margin:20px 0 6px}h3{font-size:13px;margin:12px 0 4px;color:#444}
+small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ddd;padding:5px 8px;text-align:left;vertical-align:top}th{font-size:12px;color:#666;font-weight:600}</style>
+<h1>${e(place)}</h1><div class="m">${e(this.active.name)} · ${e(st.fmtWhen(st.now))}</div>${body}`);
+                w.document.close();
+                let done = false;
+                const go = () => !done && (done = true) && w.print();
+                w.addEventListener('load', go);
+                setTimeout(go, 500);
+                this.menu = null;
+            },
             exportList(o = { rows: 'view', cols: 'shown', subs: false }) {
                 const st = this.st;
-                const ts = (v) => (v ? v.slice(0, 16) : '');
-                const text = (t, c) => {
-                    if (c.field) return t.values[c.key] == null || t.values[c.key] === '' ? '' : st.histValue(c.key, t.values[c.key]);
-                    return {
-                        assignee: () => t.assignee + (t.pending ? ' (pending)' : ''),
-                        due: () => (t.start ? t.start + '/' : '') + t.due,
-                        plan: () => '',
-                        projects: () => (t.project ? st.pname(t.project) : ''),
-                        visibility: () => st.visibility(t),
-                        createdBy: () => t.createdBy,
-                        created: () => ts(t.createdAt),
-                        modified: () => ts(t.updatedAt),
-                        completed: () => ts(t.completedAt),
-                        blockedBy: () => t.blockedBy.map((id) => (st.get(id) || {}).title).join('; '),
-                        blocking: () => st.items.filter((o) => o.blockedBy.includes(t.id)).map((o) => o.title).join('; '),
-                        files: () => t.files.length || '',
-                    }[c.key]?.() ?? '';
-                };
+                const text = (t, c) => this.cellText(t, c);
                 const cols = (o.cols === 'all' ? this.colList : this.visibleCols).filter((c) => c.key !== 'plan' && c.key !== 'estimate');
                 const rows = o.rows === 'all' ? this.sorted(this.tasks) : this.groups.flatMap((g) => g.tasks);
+                // Đợt 25: the current view, grouped: a column with each task's group ("To do › Frontend" with a subgroup)
+                const grouped = o.rows === 'view' && this.groupKey !== 'none';
+                const groupOf = {};
+                if (grouped) for (const g of this.groups) for (const x of g.subs || [{ tasks: g.tasks }]) for (const t of x.tasks) groupOf[t.id] = x.label ? g.label + ' › ' + x.label : g.label;
+                const groupHead = grouped ? this.groupOptions[this.groupKey] + (this.subKey ? ' › ' + this.subgroupOptions[this.subKey] : '') : '';
                 if (window.taskSync) {
                     // The app: the server builds the file from the tasks in this order and these columns (BR12)
+                    const names = [...new Set(Object.values(groupOf))];
                     window.taskSync.exportCsv({ project: this.mode === 'my' ? '' : this.code, rows: o.rows, columns: o.cols, subtasks: o.subs ? 1 : 0,
-                        ids: rows.map((t) => t.id).join(','), cols: cols.map((c) => c.key).join(',') });
+                        ids: rows.map((t) => t.id).join(','), cols: cols.map((c) => c.key).join(','),
+                        ...(grouped ? { group: groupHead, gn: JSON.stringify(names), gi: rows.map((t) => names.indexOf(groupOf[t.id])).join(',') } : {}) });
                     this.menu = null;
                     return this.$dispatch('app-toast', rows.length ? `Exported ${rows.length} task${rows.length === 1 ? '' : 's'} to CSV` : 'Exported the column names only: no task matches the filters');
                 }
                 const place = this.mode === 'my' ? 'My tasks' : st.pname(this.code);
                 const sub = (s, t) => [s.title, ...cols.map((c) => ({ assignee: s.assignee, due: s.due, completed: s.done ? 'done' : '' })[c.key] || ''), t.title];
-                const lines = rows.flatMap((t) => [[t.title, ...cols.map((c) => text(t, c)), ...(o.subs ? [''] : [])], ...(o.subs ? t.subtasks.map((s) => sub(s, t)) : [])]);
-                const file = st.csv(place, [['Name', ...cols.map((c) => c.label), ...(o.subs ? ['Parent task'] : [])], ...lines]);
+                const g = (t) => (grouped ? [groupOf[t.id] || ''] : []);
+                const lines = rows.flatMap((t) => [[t.title, ...g(t), ...cols.map((c) => text(t, c)), ...(o.subs ? [''] : [])], ...(o.subs ? t.subtasks.map((s) => { const [n, ...rest] = sub(s, t); return [n, ...g(t), ...rest] }) : [])]);
+                const file = st.csv(place, [['Name', ...(grouped ? [groupHead] : []), ...cols.map((c) => c.label), ...(o.subs ? ['Parent task'] : [])], ...lines]);
                 this.menu = null;
                 this.$dispatch('app-toast', rows.length ? `Exported ${rows.length} task${rows.length === 1 ? '' : 's'} to ${file}` : `Exported ${file} with the column names only: no task matches the filters`);
+            },
+            // Đợt 25, Show row numbers: số thứ tự của việc theo thứ tự đang hiện (mọi nhóm)
+            get rowNo() {
+                const m = {};
+                this.groups.flatMap((g) => g.tasks).forEach((t, i) => (m[t.id] = i + 1));
+                return m;
             },
             get hiddenCount() {
                 return this.colList.length - this.visibleCols.length;
@@ -2558,11 +2662,17 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
             },
             openField(f, name = '', tab = 'new') {
                 this.menu = null;
-                this.tlColorNew = false;
+                this.fieldFor = '';
                 this.askDelete = false;
                 this.fieldForm = typeof f === 'string' ? { id: '', name: name.trim(), type: f, options: [], tab } : { id: f.id, system: f.system, name: f.name, type: f.type, options: clone(f.options), tab: 'new' };
                 if (this.fieldForm.type.endsWith('select') && !this.fieldForm.options.length) this.addOption(false);
                 this.focusIn('[data-field-name]');
+            },
+            // "+ Add custom field" at the end of the Group or Subgroup dropdown (Asana): the dropdown keeps its value until the field is saved
+            newGroupField(which, el) {
+                el.value = which === 'group' ? this.groupKey : this.subKey;
+                this.openField('single_select');
+                this.fieldFor = which;
             },
             addOption(focus = true) {
                 const n = this.fieldForm.options.length;
@@ -2591,12 +2701,14 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
                 } else {
                     const f = this.st.addField(this.scope, { name, type: form.type, options });
                     this.showNewField(f);
-                    // Added from Timeline > Layout options > Color tasks by: color by it straight away
-                    if (this.tlColorNew && f.type === 'single_select') this.setTl({ colorBy: f.id });
+                    // Added from Timeline > Color tasks by, Group or Add subgroup: use it there straight away (Asana)
+                    if (f.type === 'single_select' && this.fieldFor === 'tlColor') this.setTl({ colorBy: f.id });
+                    if (f.type === 'single_select' && this.fieldFor === 'group') this.cfg.group = f.id;
+                    if (f.type === 'single_select' && this.fieldFor === 'subgroup') this.cfg.subgroup = f.id;
                     this.$dispatch('app-toast', this.mode === 'my' ? '“' + name + '” added. Only you see it.' : '“' + name + '” added for everyone in the project');
                 }
                 this.fieldForm = null;
-                this.tlColorNew = false;
+                this.fieldFor = '';
             },
             // A new field is a visible column, and on a Board also a visible card field (there it is hidden by default)
             showNewField(f) {
@@ -2683,7 +2795,29 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
                 return this.mode === 'project' ? { project: this.code, assignee: '', ...ms } : ms; // BR04: a new project task has no one on it
             },
             // keep (Enter): the input stays open under the new task for the next one, like Asana; blur or Esc closes it.
-            addTask(keep = false) {
+            // Đợt 25 (Asana: paste tasks, one per line): 2+ lines pasted into an Add task row ask first (pasteAsk), then each
+            // line is a task in that group; one toast with Undo. The draft is set aside so the blur of the row adds nothing.
+            pasteTasks(e) {
+                const lines = (e.clipboardData?.getData('text') || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+                if (lines.length < 2 || this.adding === null) return;
+                e.preventDefault();
+                this.pasteAsk = { key: this.adding, draft: this.draft, lines: lines.slice(0, 100) };
+                this.draft = '';
+            },
+            pasteCreate() {
+                const { key, lines } = this.pasteAsk;
+                this.pasteAsk = null;
+                const made = lines.map((title) => ((this.adding = key), (this.draft = title), this.addTask(false, true))).filter(Boolean);
+                this.$dispatch('app-toast', { text: `Created ${made.length} tasks`, undo: () => made.forEach((t) => this.st.remove(t)), done: `Removed the ${made.length} tasks` });
+            },
+            pasteCancel() {
+                const { key, draft } = this.pasteAsk;
+                this.pasteAsk = null;
+                this.adding = key;
+                this.draft = draft;
+                this.focusIn('[data-add-input]');
+            },
+            addTask(keep = false, quiet = false) {
                 const key = this.adding;
                 const title = this.draft.trim();
                 this.adding = null;
@@ -2697,6 +2831,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
                 // My tasks nhóm theo Project: thêm trong nhóm một dự án thì việc thuộc dự án đó, giao cho mình (như Asana)
                 const inProject = this.mode === 'my' && this.groupKey === 'project' && gk && gk !== '_me' ? { project: gk, assignee: this.st.me } : {};
                 const t = this.st.create({ title, values, ...this.newWhere, ...inProject });
+                if (quiet) return t;
                 const where = inProject.project ? this.st.pname(gk) : f ? (f.options.find((o) => o.id === gk) || { name: 'No ' + f.name }).name : this.sections[0].name;
                 this.$dispatch('app-toast', 'Added ' + (t.milestone ? 'milestone ' : '') + '“' + title + '” to ' + where + (t.milestone ? '. Give it a due date' : ''));
                 // A new milestone has no date yet: open it so the due date is the next thing to set (as from the Overview).

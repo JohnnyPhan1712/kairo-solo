@@ -270,6 +270,7 @@ class TaskService
      * maintain: việc chờ (chưa xong, có hạn) dời cùng số ngày hạn việc chặn vừa dời, giữ độ dài, cả hai chiều;
      * consume: chỉ khi lần dời này làm việc chờ bắt đầu vào hoặc trước hạn mới (trước đó chưa chồng) thì việc chờ sang
      * ngày ngay sau hạn mới. Dời qua update() nên chuỗi việc phía sau dời tiếp; mỗi việc dời một lần trong một thao tác.
+     * Đợt 25, Work days = business (Project settings › Scheduling): đếm và dời theo ngày làm việc T2–T6, như Asana.
      */
     private function shiftDependents(Task $task, User $user, Carbon $oldDue): void
     {
@@ -280,21 +281,24 @@ class TaskService
         $tz = $user->timezone;
         $day = fn ($at) => $at->copy()->tz($tz)->startOfDay();
         [$was, $now] = [$day($oldDue), $day($task->due_at)];
+        $weekdays = $task->project->work_days === 'business';
+        $gap = fn (Carbon $a, Carbon $b) => (int) ($weekdays ? $a->diffInWeekdays($b) : $a->diffInDays($b, false));
+        $move = fn (Carbon $d, int $n) => $weekdays ? $d->copy()->addWeekdays($n) : $d->copy()->addDays($n);
         foreach ($task->blocking()->where('status', '!=', Task::DONE)->whereNotNull('due_at')->get() as $dep) {
             if (isset($this->shifted[$dep->id]) || isset($this->pinned[$dep->id])) {
                 continue;
             }
             $from = $dep->start_date ? Carbon::parse($dep->start_date->toDateString(), $tz) : $day($dep->due_at);
             $days = match ($mode) {
-                'maintain' => (int) $was->diffInDays($now, false),
-                'consume' => $from->lte($now) && $from->gt($was) ? (int) $from->diffInDays($now->copy()->addDay(), false) : 0,
+                'maintain' => $gap($was, $now),
+                'consume' => $from->lte($now) && $from->gt($was) ? $gap($from, $move($now, 1)) : 0,
             };
             if ($days === 0) {
                 continue;
             }
             $this->shifted[$dep->id] = ['task' => $dep, 'before' => ['start_date' => $this->formatStart($dep), 'due' => $this->formatDue($dep->due_at, $tz)]];
-            $due = $dep->due_at->copy()->tz($tz)->addDays($days);
-            $start = $dep->start_date?->copy()->addDays($days)->toDateString();
+            $due = $move($dep->due_at->copy()->tz($tz), $days);
+            $start = $dep->start_date ? $move($dep->start_date, $days)->toDateString() : null;
             $this->update($dep, $user, ['due' => $this->formatDue($due, $tz), 'start_date' => $start ? $start.($dep->start_time ? 'T'.substr($dep->start_time, 0, 5) : '') : null]);
             if ($dep->due_at && $dep->timeBlocks()->where('end_at', '>', now())->where('end_at', '>', $dep->due_at)->exists()) {
                 $this->fail('due', "“{$dep->title}” would move and has a time block planned after its new due date."); // BR25
@@ -567,7 +571,9 @@ class TaskService
     private function notifyUnblocked(Task $task, User $user): void
     {
         $ready = $task->blocking()->where('status', Task::TODO)->whereNotNull('assignee_id')->with('assignee', 'project:id,name')->get()
-            ->filter(fn ($w) => $w->assignee_id !== $user->id && $w->assignee->notify_unblocked && ! $w->assignee->is_locked
+            ->filter(fn ($w) => $w->assignee_id !== $user->id && $w->assignee->notify_unblocked && ! $w->assignee->is_locked && ! $w->assignee->notificationsPaused()
+                // shortcut: lúc Do not disturb thì bỏ (không giữ lại gửi sau); cần thì gom vào email gom như việc được giao
+                && app(ReminderService::class)->allowedAt($w->assignee, now())
                 && ! $w->blockedBy()->where('status', '!=', Task::DONE)->exists());
         foreach ($ready as $w) {
             try {

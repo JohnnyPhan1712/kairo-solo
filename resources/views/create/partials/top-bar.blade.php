@@ -6,7 +6,7 @@
     $box = 'panel-slide mx-auto mt-[10vh] w-[480px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]';
 @endphp
 @if ($choices !== null)
-<div class="shrink-0" x-data="createMenu(@js($choices))">
+<div class="shrink-0" x-data="createMenu(@js($choices))" @quick-add.window="openTask()">
     <x-popover panel-class="w-56 p-1">
         <x-slot:trigger>
             <button type="button" class="btn btn-primary btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Create" title="Create">

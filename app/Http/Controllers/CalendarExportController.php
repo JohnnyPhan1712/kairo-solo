@@ -22,7 +22,7 @@ class CalendarExportController extends Controller
     {
         $request->user()->forceFill(['calendar_token' => User::newToken()])->save();
 
-        return redirect()->route('calendar-export')->with('status', 'New link ready. Subscribe to it again in your calendar app.');
+        return back()->with('status', 'New link ready. Subscribe to it again in your calendar app.');
     }
 
     /** UC33: tài khoản bị khóa hay token cũ trả 404 như token không tồn tại. */

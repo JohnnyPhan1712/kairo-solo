@@ -14,9 +14,9 @@ use App\Http\Controllers\InboxAddressController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
-    Route::get('/settings/inbox-address', [InboxAddressController::class, 'show'])->name('inbox-address');
+    Route::get('/settings/inbox-address', [InboxAddressController::class, 'show'])->name('inbox-address')->middleware('settings:email');
     Route::post('/settings/inbox-address', [InboxAddressController::class, 'regenerate']);
-    Route::get('/settings/calendar-export', [CalendarExportController::class, 'show'])->name('calendar-export');
+    Route::get('/settings/calendar-export', [CalendarExportController::class, 'show'])->name('calendar-export')->middleware('settings:integrations');
     Route::post('/settings/calendar-export', [CalendarExportController::class, 'regenerate']);
 });
 

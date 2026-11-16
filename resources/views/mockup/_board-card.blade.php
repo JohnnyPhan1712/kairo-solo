@@ -1,6 +1,6 @@
 {{-- Board: one card (`t` in column `g`). $cell: JS for the swimlane cell it is in (`null` without a subgroup); a drop or
      Move up / Move down works inside it and sets both fields. --}}
-<article class="group/card row-hover flex cursor-pointer flex-col rounded-lg border border-line bg-panel" tabindex="0" :draggable="canOrder" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
+<article class="board-card group/card row-hover flex cursor-pointer flex-col rounded-lg border border-line bg-panel" tabindex="0" :draggable="canOrder" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
          @dragover.prevent="drag && (over = g.key, rowAt($event, t))" @drop.prevent.stop="dropRow(t, g, {{ $cell }})"
          :class="[cardClass, drag === t.id && 'opacity-50', sel.includes(t.id) && '!border-accent !bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[0_2px_0_var(--accent)]' : 'shadow-[0_-2px_0_var(--accent)]')]" @click.capture="modClick($event, t, false)" @click="$event.target.closest('button, input, [data-card-edit]') || rowClick($event, t, false)" @keydown.enter="$event.target === $el && (panel = t.id)">
     <div class="flex items-start gap-2">

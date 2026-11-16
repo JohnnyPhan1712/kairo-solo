@@ -1,6 +1,6 @@
 <x-guest title="Choose a new password">
-    <h1 class="text-2xl font-semibold tracking-tight">Choose a new password</h1>
-    <form method="POST" action="{{ route('password.store') }}" class="mt-8 flex flex-col gap-4 max-w-[360px]">
+    <h1 class="text-center text-[16px] font-semibold">Choose a new password</h1>
+    <form method="POST" action="{{ route('password.store') }}" class="mt-5 flex flex-col gap-4">
         @csrf
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
         <x-field label="Email" for="n-email" :error="$errors->first('email')">
@@ -12,6 +12,6 @@
         <x-field label="Confirm password" for="n-pass2">
             <input id="n-pass2" name="password_confirmation" class="input" type="password" required autocomplete="new-password">
         </x-field>
-        <x-btn variant="primary" type="submit" class="!h-10">Reset password</x-btn>
+        <x-btn variant="primary" type="submit" class="!h-10 w-full">Reset password</x-btn>
     </form>
 </x-guest>

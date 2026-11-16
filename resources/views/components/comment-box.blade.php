@@ -16,9 +16,17 @@
                  $dispatch('comment-sent');
              } }">
         @if ($avatar)<x-avatar-js expr="$store.tasks.me" :size="26" class="mt-1.5" />@endif
-        {{-- Chưa bấm: chỉ dòng chữ mờ (không dựng editor cho từng việc, từng message) --}}
+        {{-- Chưa bấm: chữ mờ và (như Asana) hàng icon vẽ sẵn để biết có tệp, emoji, @; chưa dựng editor cho từng việc, từng message --}}
         <template x-if="!live">
-            <button type="button" class="block h-9 min-w-0 flex-1 truncate rounded-lg border border-line-strong bg-bg px-3 text-left text-[13px] text-fg-3 hover:border-fg-3" @click="live = true" @focus="live = true">{{ $placeholder }}</button>
+            <button type="button" class="flex min-w-0 flex-1 flex-col rounded-lg border border-line-strong bg-bg text-left text-[13px] text-fg-3 hover:border-fg-3" @click="live = true" @focus="live = true">
+                <span class="block w-full truncate px-3 py-2">{{ $placeholder }}</span>
+                @unless ($simple)
+                    <span class="flex w-full items-center gap-0.5 px-1.5 pb-1.5" aria-hidden="true">
+                        <span class="tb-btn"><x-icon name="plus" :size="16" /></span><span class="tb-btn"><x-icon name="smile" :size="16" /></span><span class="tb-btn"><x-icon name="at-sign" :size="16" /></span>
+                        <span class="ml-auto grid size-8 place-items-center rounded-md border border-line-strong opacity-40"><x-icon name="arrow-up" :size="16" /></span>
+                    </span>
+                @endunless
+            </button>
         </template>
         <template x-if="live">
         <div x-ref="box" class="relative min-w-0 flex-1 rounded-lg border border-line-strong bg-bg transition-colors focus-within:border-accent"
@@ -34,7 +42,7 @@
             @else
             <div x-show="focused" x-cloak class="border-b border-line px-1 py-1">@include('mockup._editor-bar', ['compact' => true, 'comment' => true])</div>
             <div data-editor-mount x-ignore class="rte max-h-60 min-h-9 cursor-text overflow-y-auto px-3 py-2 text-[13px]"></div>
-            <div x-show="focused || !empty" class="flex items-center gap-0.5 px-1.5 pb-1.5" @mousedown="$event.target.closest('button') && $event.preventDefault()">
+            <div class="flex items-center gap-0.5 px-1.5 pb-1.5" @mousedown="$event.target.closest('button') && $event.preventDefault()">
                 <button type="button" class="tb-btn" @click="insert({ pick: 'file' })" aria-label="Attach a file" title="Attach a file or image"><x-icon name="plus" :size="16" /></button>
                 <x-popover panel-class="p-2">
                     <x-slot:trigger>

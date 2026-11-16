@@ -21,7 +21,16 @@ export default function register(Alpine) {
         npBusy: false,
         npFail: false,
 
-        init() { if (new URLSearchParams(location.search).has('new')) this.openNew() }, // + Create > Project
+        init() {
+            if (new URLSearchParams(location.search).has('new')) this.openNew(); // + Create > Project
+            // Đợt 25: vừa xóa dự án từ menu ⌄ của nó: toast kèm Undo ở đây
+            let f = null;
+            try {
+                f = JSON.parse(sessionStorage.getItem('kairo.flash'));
+                sessionStorage.removeItem('kairo.flash');
+            } catch {}
+            if (f) this.$nextTick(() => this.$dispatch('app-toast', { text: f.text, undo: async () => { await api('POST', `/undo/${f.batch}`); location.reload() }, done: f.done }));
+        },
         status(r) { return r.archived ? 'archived' : 'active' },
         activeFilters() { return Object.values(this.sel).reduce((n, a) => n + a.length, 0) + (this.starred ? 1 : 0) },
         toggle(k, v) { this.sel[k] = this.sel[k].includes(v) ? this.sel[k].filter((x) => x !== v) : [...this.sel[k], v] },
@@ -190,15 +199,77 @@ export default function register(Alpine) {
         label(role) { return role === 'editor' ? 'Editor' : 'Viewer' },
     }));
 
-    // Đầu trang dự án: Chủ dự án đổi tên tại chỗ (UC16 1a)
-    Alpine.data('projectHead', (id, name) => ({
-        name,
+    // Đầu trang dự án (projects/partials/head): đổi tên tại chỗ (UC16 1a); Đợt 25 như Asana: ☆, Set status, menu ⌄
+    // (Set color, Copy link, Save as template, Archive, Delete) và Project settings (Due date, Work days).
+    Alpine.data('projectHead', (p) => ({
+        ...p, // id, name, color, status, starred, due, workDays, archived
         tpl: null, // Save as template: tên đang gõ, null khi hộp đóng
+        sure: false, // menu ⌄ đang hỏi lại Delete project
+        settings: null, // tab đang mở của Project settings
+        get route() {
+            return { id: this.id, name: this.name, route: this.color };
+        },
+        async patch(url, data, ok) {
+            try {
+                ok(await api('PATCH', url, data));
+            } catch (e) {
+                this.$dispatch('app-toast', { kind: 'error', text: e.message });
+            }
+        },
+        openSettings(tab) {
+            this.settings = tab;
+        },
+        setColor(c) {
+            this.patch(`/projects/${this.id}`, { color: c }, (r) => {
+                this.color = r.color;
+                const s = this.$store.tasks?.project(String(this.id));
+                if (s) s.route = r.color; // việc, Timeline, Calendar đọc màu của dự án ở đây
+                if (this.starred) this.$dispatch('star-changed', { ...this.route, starred: true });
+            });
+        },
+        setStatus(v) {
+            this.patch(`/projects/${this.id}/status`, { status: v }, (r) => (this.status = r.status));
+        },
+        star() {
+            this.patch(`/projects/${this.id}/star`, {}, ({ starred }) => {
+                this.starred = starred;
+                this.$dispatch('star-changed', { ...this.route, starred });
+                this.$dispatch('app-toast', starred ? `${this.name} added to Starred` : `${this.name} removed from Starred`);
+            });
+        },
+        copyLink() {
+            navigator.clipboard.writeText(`${location.origin}/projects/${this.id}`).then(() => this.$dispatch('app-toast', 'Project link copied'), () => this.$dispatch('app-toast', 'Could not copy the link'));
+        },
+        archive() {
+            this.patch(`/projects/${this.id}`, { archived: !this.archived }, () => location.reload()); // lưu trữ là chỉ đọc: tải lại cho đúng quyền
+        },
+        // Xóa rồi về trang Projects; Undo hiện ở đó (sessionStorage mang batch_id qua lần tải trang)
+        async remove() {
+            try {
+                const res = await api('DELETE', `/projects/${this.id}`);
+                try {
+                    sessionStorage.setItem('kairo.flash', JSON.stringify({ text: res.message, batch: res.batch_id, done: `${this.name} restored` }));
+                } catch {}
+                location.href = '/projects';
+            } catch (e) {
+                this.$dispatch('app-toast', { kind: 'error', text: e.message });
+            }
+        },
+        rename(v) {
+            this.draft = v;
+            this.save();
+        },
+        setDue(v) {
+            this.patch(`/projects/${this.id}`, { due_date: v }, (r) => (this.due = r.due_date));
+        },
+        setWorkDays(v) {
+            this.patch(`/projects/${this.id}`, { work_days: v }, (r) => (this.workDays = r.work_days));
+        },
         async saveTemplate() {
             const n = (this.tpl || '').trim();
             if (!n) return;
             try {
-                const t = await api('POST', `/projects/${id}/template`, { name: n });
+                const t = await api('POST', `/projects/${this.id}/template`, { name: n });
                 this.tpl = null;
                 this.$dispatch('app-toast', `Saved as template “${t.name}”. Pick it under Start from when you make a new project`);
             } catch (e) {
@@ -213,7 +284,7 @@ export default function register(Alpine) {
             this.editing = false;
             if (!draft || draft === this.name) return;
             try {
-                this.name = (await api('PATCH', `/projects/${id}`, { name: draft })).name;
+                this.name = (await api('PATCH', `/projects/${this.id}`, { name: draft })).name;
                 document.title = `${this.name} · Kairo`;
             } catch (e) {
                 this.$dispatch('app-toast', { kind: 'error', text: e.message });

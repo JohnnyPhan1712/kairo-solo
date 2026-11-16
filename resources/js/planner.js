@@ -55,6 +55,8 @@ const ICON_FLAG =
     '<svg class="flag" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg>';
 const ICON_SUN =
     '<svg class="sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Today"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+// Đợt 26: ‹ › của ngăn Schedule ngày nằm ngay hai bên thứ ngày (như SP), không che ☀, thứ ngày, cờ hạn
+const chev = (d) => `<button type="button" class="dh-step btn btn-quiet btn-icon btn-sm" data-step="${d}" aria-label="${d === 'prev' ? 'Previous day' : 'Next day'}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d === 'prev' ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'}"/></svg></button>`;
 const ICON_DIAMOND =
     '<svg class="flag" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/></svg>';
 const ICON_PLAN =
@@ -74,6 +76,7 @@ const ICON_TASK =
 export default function initPlanner(root, sync = null) {
     const cfg = JSON.parse(root.dataset.planner);
     const gridEl = root.querySelector('[data-grid]');
+    const embed = 'embed' in root.dataset; // ngăn Schedule ngày (planner/embed)
     const listEl = root.querySelector('[data-waiting]');
     const tasks = () => window.Alpine.store('tasks');
     const now = () => tasks().now; // ticks every minute (tasks.js); refresh() reads it, so its effect re-runs
@@ -175,7 +178,7 @@ export default function initPlanner(root, sync = null) {
         const k = dayKey(arg.date);
         return {
             // Đợt 11 (SP): a sun on today's column; "!" with the number of tasks flowed past Work end, beside the ⚑ badge
-            html: `<span class="inline-flex items-center gap-1.5">${k === dayKey(now()) ? ICON_SUN : ''}${wd} <span class="num">${arg.date.getDate()}</span><button type="button" class="dh-due deadline-badge is-dot" data-due-d="${k}" hidden></button><span class="over-badge num" data-over-d="${k}" hidden></span></span>`, // không có Planned / Available: SP không hiện ở Schedule
+            html: `<span class="inline-flex items-center gap-1.5">${embed ? chev('prev') : ''}${k === dayKey(now()) ? ICON_SUN : ''}${wd} <span class="num">${arg.date.getDate()}</span>${embed ? chev('next') : ''}<button type="button" class="dh-due deadline-badge is-dot" data-due-d="${k}" hidden></button><span class="over-badge num" data-over-d="${k}" hidden></span></span>`, // không có Planned / Available: SP không hiện ở Schedule
         };
     };
 
@@ -715,7 +718,7 @@ export default function initPlanner(root, sync = null) {
             if (overdue) n.dataset.late = 'true';
             else delete n.dataset.late;
             n.innerHTML = ICON_FLAG;
-            n.title = list.map((t) => `Due: ${t.title}${t.due.length > 10 ? ' (' + t.due.slice(11) + ')' : ''}`).join('\n');
+            n.removeAttribute('title'); // Đợt 26: rê chuột đã có bảng việc tới hạn, không cần tooltip trình duyệt
         });
         const overByDay = new Map();
         for (const c of dueChips) if (c.extendedProps.over) overByDay.set(c.start.slice(0, 10), (overByDay.get(c.start.slice(0, 10)) || 0) + 1);
@@ -809,21 +812,6 @@ export default function initPlanner(root, sync = null) {
         return slots[0].start;
     }
 
-    // Buttons of the "missed block" bar above the grid.
-    window.addEventListener('missed-act', ({ detail: { act, id } }) => {
-        const t = tasks().get(id);
-        if (act === 'done') {
-            tasks().toggleDone(t);
-            toast(`Completed “${t.title}”`);
-        } else if (act === 'again') {
-            const at = reschedule(id);
-            if (at) toast(`Rescheduled “${t.title}” to ${tasks().fmtWhen(at)}`);
-        } else if (act === 'remove') {
-            cal.getEvents().find((e) => e.extendedProps.taskId === id && e.extendedProps.missed)?.remove();
-            if (!sync) toast(`Block removed. “${t.title}” is back in Waiting`); // the real app shows the Undo toast instead
-        }
-    });
-
     // A task completed anywhere (details panel, the bar above) frees its time: blocks that have not started are
     // deleted, and the block under way is cut to now (rounded up to the 15-minute step), so finishing early gives the
     // rest of the hours back. Blocks that already ended stay (nothing records when the work really finished). Every
@@ -902,6 +890,12 @@ export default function initPlanner(root, sync = null) {
         },
     };
 
+    // Đợt 26: ngăn Schedule ngày không còn nút ☀ (như SP): bấm vào thứ ngày ở đầu lưới để về hôm nay
+    gridEl.addEventListener('click', (e) => {
+        const step = e.target.closest('[data-step]');
+        if (step) return step.dataset.step === 'prev' ? root.querySelector('[data-nav="prev"]').click() : cal.next();
+        if (cal.view.type === 'timeGridDay' && e.target.closest('.fc-col-header-cell') && !e.target.closest('button')) cal.today();
+    });
     root.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
     root.querySelectorAll('[data-nav]').forEach((b) =>
         b.addEventListener('click', () => {

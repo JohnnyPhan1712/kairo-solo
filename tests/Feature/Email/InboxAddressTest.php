@@ -50,7 +50,7 @@ class InboxAddressTest extends TestCase
         $this->deliver($this->me->inbox_token.'@in.kairo.test', 'Scholarship form deadline');
         $this->deliver($other->inbox_token.'@in.kairo.test', 'Someone else secret');
 
-        $this->actingAs($this->me)->get('/settings/inbox-address')->assertOk()
+        $this->actingAs($this->me)->get('/settings/inbox-address?partial=1')->assertOk()
             ->assertSee($this->me->inbox_token.'@in.kairo.test')
             ->assertSee('Scholarship form deadline')->assertSee('office@example.edu')->assertSee('Added to My tasks')
             ->assertDontSee($other->inbox_token)->assertDontSee('Someone else secret');
@@ -61,7 +61,7 @@ class InboxAddressTest extends TestCase
         $this->deliver($this->me->inbox_token.'@in.kairo.test');
         InboundEmail::sole()->update(['task_id' => null]);   // khóa ngoại set null khi việc bị xóa hẳn
 
-        $this->actingAs($this->me)->get('/settings/inbox-address')->assertOk()->assertSee('Task deleted')->assertDontSee('Task created');
+        $this->actingAs($this->me)->get('/settings/inbox-address?partial=1')->assertOk()->assertSee('Task deleted')->assertDontSee('Task created');
     }
 
     public function test_only_the_ten_latest_emails_are_listed(): void
@@ -70,7 +70,7 @@ class InboxAddressTest extends TestCase
             InboundEmail::create(['user_id' => $this->me->id, 'message_id' => "<$i@x>", 'subject' => "Mail number $i", 'received_at' => now()->addMinutes($i)]);
         }
 
-        $this->actingAs($this->me)->get('/settings/inbox-address')->assertSee('Mail number 12')->assertSee('Mail number 3')
+        $this->actingAs($this->me)->get('/settings/inbox-address?partial=1')->assertSee('Mail number 12')->assertSee('Mail number 3')
             ->assertDontSee('Mail number 2<')->assertDontSee('Mail number 1<');
     }
 
@@ -79,7 +79,7 @@ class InboxAddressTest extends TestCase
         $old = $this->me->inbox_token;
         $calendar = $this->me->calendar_token;
 
-        $this->actingAs($this->me)->post('/settings/inbox-address')->assertRedirect(route('inbox-address'));
+        $this->actingAs($this->me)->from('/settings/inbox-address?partial=1')->post('/settings/inbox-address')->assertRedirect('/settings/inbox-address?partial=1');
 
         $new = $this->me->fresh()->inbox_token;
         $this->assertNotSame($old, $new);
@@ -88,7 +88,7 @@ class InboxAddressTest extends TestCase
         $this->assertSame(0, Task::count());
         $this->deliver("$new@in.kairo.test", 'To the new address');
         $this->assertSame('To the new address', Task::sole()->title);
-        $this->get('/settings/inbox-address')->assertSee("$new@in.kairo.test");
+        $this->get('/settings/inbox-address?partial=1')->assertSee("$new@in.kairo.test");
     }
 
     public function test_regenerating_only_changes_my_own_token(): void
@@ -115,7 +115,7 @@ class InboxAddressTest extends TestCase
         $this->deliver("$token+p{$mine->id}@in.kairo.test", 'Into the thesis');
         $this->deliver("$token+p{$viewer->id}@in.kairo.test", 'Back to inbox');
 
-        $this->actingAs($this->me)->get('/settings/inbox-address')->assertOk()
+        $this->actingAs($this->me)->get('/settings/inbox-address?partial=1')->assertOk()
             ->assertSee("$token+p{$mine->id}@in.kairo.test")->assertSee("$token+p{$editor->id}@in.kairo.test")
             ->assertDontSee("+p{$viewer->id}@")->assertDontSee("+p{$archived->id}@")
             ->assertSee('Added to Thesis')->assertSee('Added to Inbox');

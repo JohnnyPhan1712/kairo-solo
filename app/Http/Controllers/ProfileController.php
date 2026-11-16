@@ -3,38 +3,59 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Http\Requests\ScheduleUpdateRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
- * Module Tài khoản (UC03): hồ sơ, mật khẩu, múi giờ, giờ làm việc từng ngày.
+ * Module Tài khoản (UC03): hồ sơ, mật khẩu, múi giờ, giờ làm việc từng ngày. Đợt 25: các mục của hộp Settings
+ * (Profile, Account, Display) và Out of office; lưu xong quay lại trang trước (là phần thân hộp khi gửi từ hộp).
  */
 class ProfileController extends Controller
 {
     public function edit(Request $request): View
     {
-        return view('account.profile', [
-            'user' => $request->user(),
-            'hours' => $request->user()->workingHours->keyBy('weekday'),
-        ]);
+        return view('account.profile', ['user' => $request->user()]);
     }
 
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
         $data = $request->validated();
-        $user->fill($request->safe()->only(['name', 'email', 'timezone']));
-        $lunch = $request->boolean('lunch'); // Đợt 21
-        $user->lunch_start = $lunch ? $data['lunch_start'] : null;
-        $user->lunch_end = $lunch ? $data['lunch_end'] : null;
+        $user->fill($request->safe()->only(['name', 'email', 'about']));
         if ($data['password'] ?? null) {
             $user->password = $data['password']; // cast hashed
         }
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
         }
+        $user->save();
+
+        return back()->with('status', 'Profile saved');
+    }
+
+    /** Settings › Schedule (Đợt 26): giờ làm việc từng ngày và giờ nghỉ trưa, chỉ phục vụ Schedule/Planner. */
+    public function schedule(Request $request): View
+    {
+        return view('account.schedule', [
+            'user' => $request->user(),
+            'hours' => $request->user()->workingHours->keyBy('weekday'),
+        ]);
+    }
+
+    public function saveSchedule(ScheduleUpdateRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+        $data = $request->validated();
+        $lunch = $request->boolean('lunch'); // Đợt 21
+        $user->lunch_start = $lunch ? $data['lunch_start'] : null;
+        $user->lunch_end = $lunch ? $data['lunch_end'] : null;
 
         DB::transaction(function () use ($user, $data) {
             $user->save();
@@ -44,6 +65,97 @@ class ProfileController extends Controller
                 ->values()->all());
         });
 
-        return redirect()->route('profile.edit')->with('status', 'Profile saved');
+        return back()->with('status', 'Working hours saved');
+    }
+
+    /** Settings › Account: đổi mật khẩu, đăng xuất ở nơi khác. */
+    public function account(): View
+    {
+        return view('account.account');
+    }
+
+    public function password(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ], ['current_password.current_password' => 'The current password is incorrect.']);
+        $request->user()->update(['password' => $data['password']]);
+
+        return back()->with('status', 'Password changed');
+    }
+
+    /** Như "Log out other sessions" của Asana: cần mật khẩu; trình duyệt này vẫn đăng nhập. */
+    public function logoutOthers(Request $request): RedirectResponse
+    {
+        $data = $request->validateWithBag('logout', ['password' => ['required', 'current_password']], ['password.current_password' => 'The password is incorrect.']);
+        Auth::logoutOtherDevices($data['password']);
+
+        return back()->with('status', 'Logged out of every other session');
+    }
+
+    /** Settings › Display: ngày đầu tuần, thời gian toast, compact, số dòng; Đợt 26: múi giờ do trình duyệt tự gửi. */
+    public function display(Request $request): View
+    {
+        return view('account.display', ['user' => $request->user()]);
+    }
+
+    public function saveDisplay(Request $request)
+    {
+        $request->user()->update($request->validate([
+            'week_start' => ['sometimes', 'in:0,1'],
+            'toast_seconds' => ['sometimes', 'nullable', 'in:5,10,20'],
+            'compact' => ['sometimes', 'boolean'],
+            'row_numbers' => ['sometimes', 'boolean'],
+            'timezone' => ['sometimes', 'timezone:all_with_bc'], // Chrome có thể báo tên cũ như Asia/Saigon
+        ]));
+
+        return response()->json(['saved' => true]);
+    }
+
+    /** Settings › Navigation (Đợt 26) */
+    public function navigation(Request $request): View
+    {
+        return view('account.navigation', ['items' => $request->user()->navItems()]);
+    }
+
+    public function saveNavigation(Request $request)
+    {
+        $data = $request->validate([
+            'nav' => ['required', 'array', 'size:'.count(User::NAV)],
+            'nav.*.key' => ['required', 'string', 'distinct', Rule::in(array_keys(User::NAV))],
+            'nav.*.on' => ['required', 'boolean'],
+        ]);
+        $request->user()->update(['nav' => array_map(fn ($r) => ['key' => $r['key'], 'on' => (bool) $r['on']], $data['nav'])]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Set out of office (Đợt 25): thay cả danh sách khoảng nghỉ và lựa chọn dừng email khi nghỉ. */
+    public function away(Request $request)
+    {
+        $data = $request->validate([
+            'ranges' => ['present', 'array', 'max:20'],
+            'ranges.*.start' => ['required', 'date_format:Y-m-d'],
+            'ranges.*.end' => ['required', 'date_format:Y-m-d', 'after_or_equal:ranges.*.start'],
+            'pause' => ['required', 'boolean'],
+        ], ['ranges.*.end.after_or_equal' => 'The last day can’t be before the first day.']);
+        $user = $request->user();
+        DB::transaction(function () use ($user, $data) {
+            $user->update(['away_pause' => $data['pause']]);
+            $user->awayRanges()->delete();
+            $user->awayRanges()->createMany(array_map(fn ($r) => ['start_date' => $r['start'], 'end_date' => $r['end']], $data['ranges']));
+        });
+
+        return response()->json(self::awayOf($user->fresh()));
+    }
+
+    /** Dữ liệu Out of office cho giao diện: các khoảng (cũ đến mới), đang nghỉ đến ngày nào. */
+    public static function awayOf($user): array
+    {
+        $now = $user->awayOn();
+
+        return ['ranges' => $user->awayRanges->map(fn ($r) => ['start' => $r->start_date->toDateString(), 'end' => $r->end_date->toDateString()])->values()->all(),
+            'pause' => (bool) ($user->away_pause ?? true), 'until' => $now?->end_date->toDateString()];
     }
 }

@@ -22,19 +22,28 @@ class CalendarSource extends Model
         'cascade' => ['inboxTasks'], // UC28 1b: mục Inbox đi theo nguồn, chung lô Undo (BR41)
     ];
 
-    // BR32: "Gửi vào Inbox" mặc định bật (có sẵn trên model vừa tạo, không chỉ trong CSDL)
-    protected $attributes = ['send_to_inbox' => true];
-
     protected function casts(): array
     {
-        return ['url' => 'encrypted', 'send_to_inbox' => 'boolean', 'last_synced_at' => 'datetime'];
+        return ['url' => 'encrypted', 'last_synced_at' => 'datetime', 'auto_task' => 'boolean'];
     }
 
     /** Đợt 15: tiêu đề chứa một cụm trong skip_words (mỗi dòng một cụm, không phân biệt hoa thường) thì bỏ qua. */
     public function skips(?string $title): bool
     {
-        return collect(preg_split('/\R/', (string) $this->skip_words))->map(fn ($w) => trim($w))->filter()
-            ->contains(fn ($w) => mb_stripos((string) $title, $w) !== false);
+        return $this->matches($this->skip_words, $title);
+    }
+
+    /** Đợt 26: only_words có ít nhất một cụm thì chỉ giữ sự kiện có tiêu đề chứa một cụm; trống là giữ hết. */
+    public function keeps(?string $title): bool
+    {
+        return $this->matches($this->only_words, $title, true);
+    }
+
+    private function matches(?string $words, ?string $title, bool $whenEmpty = false): bool
+    {
+        $list = collect(preg_split('/\R/', (string) $words))->map(fn ($w) => trim($w))->filter();
+
+        return $list->isEmpty() ? $whenEmpty : $list->contains(fn ($w) => mb_stripos((string) $title, $w) !== false);
     }
 
     public function user()

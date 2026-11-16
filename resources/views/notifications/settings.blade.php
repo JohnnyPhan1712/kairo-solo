@@ -1,87 +1,117 @@
-{{-- Settings → Notifications (UC34, FR36). Chép từ mockup/reminders; công tắc lưu ngay (UC34 bước 3) nên không có nút Save. --}}
+{{-- Settings → Notifications (UC34, FR36). Công tắc lưu ngay (UC34 bước 3) nên không có nút Save.
+     Đợt 26 như Asana: Browser notifications; Email notifications chia nhóm Updates on your work / Communication / Summaries,
+     nhãn ngắn không mô tả; Do not disturb có Pause và lịch riêng (khung giờ + ngày nghỉ). Giờ làm việc nay ở Settings › Schedule. --}}
 @php
-    // [khóa, nhãn, mốc trong ví dụ]
-    $stages = [
-        ['day', '1 day before', 'day_before'],
-        ['hour', '1 hour before', 'hour_before'],
-        ['at', 'When it is due', 'at_due'],
-        ['overdue', 'When it is overdue (1 day after)', 'overdue'],
+    $stages = [['remind_day_before', '1 day before'], ['remind_hour_before', '1 hour before'], ['remind_at_due', 'When due'], ['remind_overdue', 'When overdue']];
+    $groups = [
+        'Updates on your work' => [
+            ['email_assigned', 'When work is assigned to you'],
+            ['reminders', 'Due date reminders'],
+            ['notify_unblocked', 'When work you are waiting on is done'],
+            ['email_completed', 'When work you assigned is completed'],
+        ],
+        'Communication' => [
+            ['mention_digest', 'Someone mentions @' . $user->name],
+            ['email_comments', 'When comments or messages are posted'],
+        ],
+        'Summaries' => [
+            ['daily_digest', 'Your day, every morning'],
+            ['weekly_overdue', 'Weekly overdue tasks'],
+        ],
     ];
-    $start = $user->workingHours->firstWhere('weekday', now()->tz($user->timezone)->dayOfWeek)?->start_time;
+    $times = collect(range(0, 47))->map(fn ($i) => sprintf('%02d:%02d', intdiv($i, 2), $i % 2 * 30));
+    $box = 'rounded-lg border border-line bg-panel';
 @endphp
 <x-app-shell title="Notifications" active="settings">
     <x-settings-tabs active="reminders" />
-    <x-page-head title="Notifications" sub="Emails go to {{ $user->email }}, and only during your working hours." />
-    <div class="px-6 pb-8 max-w-[640px] flex flex-col gap-6"
-         x-data="notificationSettings(@js($settings['due'] + ['daily' => $settings['daily'], 'mentions' => $settings['mentions'], 'unblocked' => $settings['unblocked']]), @js($user->email))">
+    <div class="px-6 py-5 max-w-[680px] flex flex-col gap-4" x-data="notificationSettings(@js($settings), @js($user->email))">
 
-        <fieldset class="rounded-lg border border-line bg-panel p-4 flex flex-col gap-3">
-            <legend class="sr-only">Due date reminders</legend>
-            <div>
-                <p class="font-semibold">Due date reminders</p>
-                <p class="text-[12px] text-fg-3 mt-0.5">For your open tasks with a due date. One setting for all tasks; tasks do not have their own reminder.</p>
+        {{-- Browser notifications (Asana): chỉ khi đang mở Kairo, báo việc mới vào Inbox --}}
+        <section class="{{ $box }} flex items-center gap-4 p-4">
+            <x-icon name="bell" :size="22" class="shrink-0 text-fg-3" />
+            <div class="min-w-0 flex-1">
+                <h2 class="font-semibold">Browser notifications</h2>
+                <p class="mt-0.5 text-[12px] text-fg-3" x-text="perm === 'denied' ? 'Blocked in this browser. Allow notifications for this site in the browser settings.' : 'Get notified about new Inbox items while Kairo is open.'"></p>
             </div>
-            <ul class="flex flex-col gap-2.5">
-                @foreach ($stages as [$k, $label, $stage])
-                    <li>
-                        <label class="flex items-start gap-3 cursor-pointer">
-                            <input type="checkbox" class="check mt-0.5" :checked="s.{{ $k }}" @change="save('{{ $k }}', $event.target.checked)">
-                            <span>
-                                <span class="block text-[13px] font-semibold">{{ $label }}</span>
-                                <span class="block text-[12px] text-fg-3 mt-0.5" x-show="s.{{ $k }}">
-                                    @isset($example['sent'][$stage])
-                                        Example, due {{ $example['due'] }}: sent {{ $example['sent'][$stage] }}
-                                    @else
-                                        Example, due {{ $example['due'] }}: not sent for a due date with no time
-                                    @endisset
-                                </span>
-                            </span>
-                        </label>
-                    </li>
-                @endforeach
-            </ul>
-            <p class="text-[12px] text-fg-3">A reminder before the due time that falls outside your working hours is sent earlier, at the end of your last working hours, so it never arrives after the task is due. A due date with no time counts as the start of your working hours that day; “1 hour before” is skipped for it.</p>
-        </fieldset>
-
-        {{-- FR36, BR37: two switches, no pause and no frequency to pick --}}
-        <fieldset class="rounded-lg border border-line bg-panel p-4 flex flex-col gap-4">
-            <legend class="sr-only">Other emails</legend>
-            <label class="flex items-start gap-3 cursor-pointer">
-                <span class="min-w-0 flex-1">
-                    <span class="block font-semibold">Your day, every morning</span>
-                    <span class="block text-[12px] text-fg-3 mt-0.5">At the start of your working hours{{ $start ? ' ('.substr($start, 0, 5).' today)' : '' }}: today's events and time blocks, what is due or overdue, new Inbox items, mentions and replies, and tasks you assigned that are still pending after 2 days. Not sent when there is nothing.</span>
-                </span>
-                <input type="checkbox" role="switch" class="switch mt-1" :checked="s.daily" @change="save('daily', $event.target.checked)" aria-label="Your day email">
-            </label>
-            <label class="flex items-start gap-3 cursor-pointer border-t border-line pt-4">
-                <span class="min-w-0 flex-1">
-                    <span class="block font-semibold">Mentions and replies</span>
-                    <span class="block text-[12px] text-fg-3 mt-0.5">When someone @mentions you or replies to a task or message you take part in. Gathered into one email at most every 2 hours; what the morning email already had is not sent again.</span>
-                </span>
-                <input type="checkbox" role="switch" class="switch mt-1" :checked="s.mentions" @change="save('mentions', $event.target.checked)" aria-label="Mentions and replies email">
-            </label>
-            {{-- Đợt 16 --}}
-            <label class="flex items-start gap-3 cursor-pointer border-t border-line pt-4">
-                <span class="min-w-0 flex-1">
-                    <span class="block font-semibold">A task you wait on is done</span>
-                    <span class="block text-[12px] text-fg-3 mt-0.5">When the last task yours is waiting on gets completed, so you know you can start. Sent right away, not when you completed it yourself.</span>
-                </span>
-                <input type="checkbox" role="switch" class="switch mt-1" :checked="s.unblocked" @change="save('unblocked', $event.target.checked)" aria-label="Task you wait on is done email">
-            </label>
-        </fieldset>
-
-        <section aria-label="How notifications work" class="text-[13px] text-fg-2 flex flex-col gap-1.5 max-w-[60ch]">
-            <h2 class="text-[13px] font-semibold text-fg">How it works</h2>
-            <ul class="list-disc pl-5 flex flex-col gap-1">
-                <li>Reminders and summaries only go out during your <a class="underline underline-offset-2" href="{{ route('profile.edit') }}">working hours</a>, never on a day off.</li>
-                <li>Whatever waits outside them arrives as one email when your next working hours start, not one email each.</li>
-                <li>Completing a task or removing its due date cancels the reminders it still had; moving the due date moves them.</li>
-                <li>Emails go out within a minute of their time. They are not instant.</li>
-            </ul>
+            <button type="button" class="btn" x-show="!s.browser_notify || perm !== 'granted'" @click="allowBrowser()" :disabled="perm === 'denied'">Allow</button>
+            <input type="checkbox" role="switch" class="switch" x-show="s.browser_notify && perm === 'granted'" x-cloak :checked="s.browser_notify" @change="save('browser_notify', $event.target.checked)" aria-label="Browser notifications">
         </section>
 
-        <div>
-            <x-btn icon="mail" x-bind:disabled="sending" @click="test()"><span x-text="sending ? 'Sending…' : 'Send a test email'"></span></x-btn>
-        </div>
+        <details open class="group {{ $box }}">
+            <summary class="flex cursor-pointer list-none items-center gap-4 p-4">
+                <x-icon name="mail" :size="22" class="shrink-0 text-fg-3" />
+                <span class="min-w-0 flex-1 font-semibold">Email notifications</span>
+                <x-icon name="chevron-down" :size="16" class="text-fg-3 transition-transform group-open:rotate-180" />
+            </summary>
+            <div class="flex flex-col gap-5 border-t border-line p-4">
+                @foreach ($groups as $heading => $rows)
+                    <fieldset class="flex flex-col gap-2.5">
+                        <legend class="mb-2 text-[13px] font-semibold text-fg-2">{{ $heading }}</legend>
+                        @foreach ($rows as [$k, $label])
+                            @if ($k === 'reminders')
+                                {{-- Nhắc hạn: bốn mốc trên một dòng --}}
+                                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+                                    <span class="w-full pl-7">{{ $label }}</span>
+                                    @foreach ($stages as [$sk, $sl])
+                                        <label class="flex cursor-pointer items-center gap-2 first-of-type:pl-7"><input type="checkbox" class="check" :checked="s.{{ $sk }}" @change="save('{{ $sk }}', $event.target.checked)">{{ $sl }}</label>
+                                    @endforeach
+                                </div>
+                            @else
+                                <label class="flex cursor-pointer items-center gap-3 text-[13px]"><input type="checkbox" class="check" :checked="s.{{ $k }}" @change="save('{{ $k }}', $event.target.checked)">{{ $label }}</label>
+                            @endif
+                        @endforeach
+                    </fieldset>
+                @endforeach
+                <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4 text-[12px] text-fg-3">
+                    <span class="min-w-0 flex-1">Emails go to {{ $user->email }}.</span>
+                    <x-btn size="sm" icon="mail" x-bind:disabled="sending" @click="test()"><span x-text="sending ? 'Sending…' : 'Send a test email'"></span></x-btn>
+                </div>
+            </div>
+        </details>
+
+        {{-- Do not disturb (Asana): Pause notifications + Schedule (khung giờ, ngày nghỉ); áp cho email và thông báo trình duyệt --}}
+        <section class="{{ $box }} flex flex-col gap-4 p-4">
+            <div class="flex items-center gap-4">
+                <x-icon name="bell-off" :size="22" class="shrink-0 text-fg-3" />
+                <h2 class="min-w-0 flex-1 font-semibold">Do not disturb</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 pl-[38px]">
+                <template x-if="!s.paused">
+                    <x-popover panel-class="w-56 p-1">
+                        <x-slot:trigger>
+                            <button type="button" class="btn" @click="toggle()" :aria-expanded="open" aria-haspopup="menu"><x-icon name="bell-off" :size="15" />Pause notifications</button>
+                        </x-slot:trigger>
+                        <ul role="menu" aria-label="Pause notifications for">
+                            @foreach ([30 => '30 minutes', 60 => '1 hour', 120 => '2 hours', 240 => '4 hours', 480 => '8 hours', 'tomorrow' => 'Until tomorrow 9 am'] as $k => $label)
+                                <li><button type="button" role="menuitem" class="flex h-8 w-full items-center rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="pause(@js($k)); close()">{{ $label }}</button></li>
+                            @endforeach
+                        </ul>
+                    </x-popover>
+                </template>
+                <template x-if="s.paused">
+                    <p class="flex items-center gap-3 text-[13px]"><span>Paused until <span class="font-semibold" x-text="new Date(s.paused).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })"></span></span>
+                        <button type="button" class="btn btn-sm" @click="pause(null)">Resume</button></p>
+                </template>
+            </div>
+            <div class="flex flex-col gap-3 pl-[38px] text-[13px]">
+                <p class="font-semibold">Schedule</p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="flex cursor-pointer items-center gap-3"><input type="checkbox" class="check" :checked="s.quiet_on" @change="save('quiet_on', $event.target.checked)">Do not notify me from:</label>
+                    @foreach (['quiet_from' => 'From', 'quiet_to' => 'To'] as $k => $aria)
+                        @if ($k === 'quiet_to')<span>To:</span>@endif
+                        <select class="input h-8 w-24" :disabled="!s.quiet_on" @change="save('{{ $k }}', $event.target.value)" aria-label="{{ $aria }}">
+                            @foreach ($times as $t)<option value="{{ $t }}" :selected="s.{{ $k }} === '{{ $t }}'">{{ $t }}</option>@endforeach
+                        </select>
+                    @endforeach
+                </div>
+                <p>Do not disturb me on my days off</p>
+                <div class="flex gap-1.5" role="group" aria-label="Days off">
+                    @foreach (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as $i => $d)
+                        <button type="button" class="h-8 w-11 rounded-md border border-line-strong text-[12px] hover:bg-hover" :class="s.quiet_days.includes({{ $i }}) && '!border-accent bg-accent-soft font-semibold'"
+                                :aria-pressed="s.quiet_days.includes({{ $i }})" @click="day({{ $i }})">{{ $d }}</button>
+                    @endforeach
+                </div>
+            </div>
+        </section>
     </div>
 </x-app-shell>

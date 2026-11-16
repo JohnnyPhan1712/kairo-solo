@@ -15,6 +15,8 @@ use Illuminate\Notifications\Notifiable;
 #[Fillable([
     'name', 'email', 'password', 'timezone',
     'remind_day_before', 'remind_hour_before', 'remind_at_due', 'remind_overdue', 'daily_digest', 'mention_digest', 'notify_unblocked',
+    'about', 'week_start', 'toast_seconds', 'compact', 'row_numbers', 'notify_paused_until', 'browser_notify', 'away_pause', // Đợt 25
+    'nav', 'quiet_on', 'quiet_from', 'quiet_to', 'quiet_days', 'email_assigned', 'email_comments', 'email_completed', 'weekly_overdue', // Đợt 26
 ])]
 #[Hidden(['password', 'remember_token', 'inbox_token', 'calendar_token'])]
 class User extends Authenticatable
@@ -78,7 +80,57 @@ class User extends Authenticatable
             'daily_digest_sent_on' => 'date',
             'day_review_on' => 'date', // Đợt 22
             'inbox_digest_sent_at' => 'datetime',
+            'compact' => 'boolean', 'row_numbers' => 'boolean', 'browser_notify' => 'boolean', 'away_pause' => 'boolean', // Đợt 25
+            'notify_paused_until' => 'datetime',
+            'nav' => 'array', // Đợt 26
+            'quiet_on' => 'boolean', 'quiet_days' => 'array', 'email_assigned' => 'boolean', 'email_comments' => 'boolean', // Đợt 26
+            'email_completed' => 'boolean', 'weekly_overdue' => 'boolean', 'weekly_overdue_sent_on' => 'date',
         ];
+    }
+
+    /** Đợt 26: các mục chính của sidebar, theo thứ tự mặc định: khóa => [nhãn, icon, đường dẫn] */
+    public const NAV = [
+        'inbox' => ['Inbox', 'inbox', '/inbox'],
+        'my-tasks' => ['My tasks', 'list-checks', '/my-tasks'],
+        'planner' => ['Planner', 'calendar-range', '/planner'],
+        'schedule' => ['Schedule', 'calendar-days', '/schedule'],
+        'projects' => ['Projects', 'folder-kanban', '/projects'],
+    ];
+
+    /** Đợt 26: [khóa => hiện?] theo thứ tự đã lưu; bỏ khóa lạ, khóa còn thiếu thêm vào cuối (hiện). Chỗ duy nhất áp tùy chọn Navigation. */
+    public function navItems(): array
+    {
+        $out = [];
+        foreach ($this->nav ?? [] as $row) {
+            if (isset(self::NAV[$row['key'] ?? '']) && ! isset($out[$row['key']])) {
+                $out[$row['key']] = (bool) ($row['on'] ?? true);
+            }
+        }
+
+        return $out + array_fill_keys(array_diff(array_keys(self::NAV), array_keys($out)), true);
+    }
+
+    /** Đợt 25, Out of office: các khoảng ngày nghỉ. */
+    public function awayRanges()
+    {
+        return $this->hasMany(AwayRange::class)->orderBy('start_date');
+    }
+
+    /** Khoảng nghỉ chứa ngày $day (Y-m-d, mặc định hôm nay theo múi giờ của người đó), hoặc null. */
+    public function awayOn(?string $day = null): ?AwayRange
+    {
+        $day ??= now($this->timezone)->toDateString();
+
+        return $this->awayRanges->first(fn (AwayRange $r) => $r->start_date->toDateString() <= $day && $r->end_date->toDateString() >= $day);
+    }
+
+    /**
+     * Đợt 25: có nên dừng email lúc này không: đang Pause notifications (Do not disturb), hoặc đang nghỉ và chọn
+     * "Pause notifications while I'm away".
+     */
+    public function notificationsPaused(): bool
+    {
+        return ($this->notify_paused_until && $this->notify_paused_until->isFuture()) || (($this->away_pause ?? true) && $this->awayOn());
     }
 
     public function isAdmin(): bool

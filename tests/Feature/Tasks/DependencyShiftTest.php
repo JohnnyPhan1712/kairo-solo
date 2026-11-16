@@ -62,6 +62,23 @@ class DependencyShiftTest extends TestCase
         $this->patchJson("/projects/{$this->project->id}", ['dependency_shift' => $mode])->assertOk()->assertJsonPath('dependency_shift', $mode);
     }
 
+    /** Đợt 25: Work days = business thì đếm và dời theo T2–T6 (2030-03-15 là thứ Sáu). */
+    public function test_business_days_skip_the_weekend_for_maintain_and_consume(): void
+    {
+        $this->patchJson("/projects/{$this->project->id}", ['work_days' => 'business'])->assertOk()->assertJsonPath('work_days', 'business');
+        $a = $this->task('A', '2030-03-13');
+        $b = $this->task('B', '2030-03-15', '2030-03-14');
+        $this->postJson("/tasks/{$b->id}/dependencies", ['blocked_by_id' => $a->id])->assertCreated();
+
+        $this->mode('maintain');
+        $this->patchJson("/tasks/{$a->id}", ['due' => '2030-03-14'])->assertOk(); // +1 ngày làm việc
+        $this->assertSame(['2030-03-15', '2030-03-18'], $this->dates($b)); // hạn sang thứ Hai, không phải thứ Bảy
+
+        $this->mode('consume');
+        $this->patchJson("/tasks/{$a->id}", ['due' => '2030-03-15'])->assertOk(); // chồng lên ngày bắt đầu của B
+        $this->assertSame(['2030-03-18', '2030-03-19'], $this->dates($b)); // bắt đầu ngày làm việc kế tiếp, giữ độ dài
+    }
+
     public function test_none_is_the_default_and_moves_nothing(): void
     {
         [$a, $b] = $this->chain();

@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { fileKind, filterRule, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks.js';
+import { dateBucket, fileKind, filterRule, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -60,3 +60,18 @@ assert.equal(matchOptions({ op: 'notEmpty' }, 'o1'), true);
 assert.equal(matchOptions({ op: 'not', v: [] }, 'o1'), true);
 
 console.log('tasks.check: ok');
+
+// Group by a date (Asana's date groups), today being Mon 16 Nov 2026
+const now = new Date(2026, 10, 16, 9, 0);
+const at = (y, m, d) => new Date(y, m - 1, d, 23, 59);
+for (const [d, want] of [
+    [at(2026, 11, 16), 'today'], [at(2026, 11, 15), 'yesterday'], [at(2026, 11, 17), 'tomorrow'],
+    [at(2026, 11, 9), 'd7'], [at(2026, 11, 8), 'd30'], [at(2026, 10, 17), 'd30'], [at(2026, 10, 16), 'm-1'],
+    [at(2026, 9, 1), 'm-2'], [at(2026, 8, 31), 'before'],
+    [at(2026, 11, 23), 'n7'], [at(2026, 12, 16), 'n30'], [at(2026, 12, 17), 'm+1'], [at(2027, 1, 31), 'm+2'], [at(2027, 2, 1), 'after'],
+    [null, 'none'], [new Date('x'), 'none'],
+]) assert.equal(dateBucket(d, now), want, String(d));
+
+// Avatar colors: the same value as components/avatar.blade.php computes in PHP (Vietnamese names included)
+const { avIndex } = await import('./common/utils.js');
+for (const [n, want] of [['Lan Nguyen', 6], ['Quan Tran', 1], ['Kairo Admin', 0], ['Trần Văn Á', 2], ['', 0], [null, 0]]) assert.equal(avIndex(n), want, String(n));

@@ -54,6 +54,8 @@ class ProjectService
                 'role' => $p->pivot->role,
                 'starred' => (bool) $p->pivot->starred,
                 'archived' => (bool) $p->archived_at,
+                'status' => $p->status, // Đợt 25: nhãn Set status
+                'due_date' => $p->due_date?->toDateString(), // Đợt 25: hạn của cả dự án (Project settings)
                 'owner' => $p->members->firstWhere('role', ProjectMember::OWNER)?->user?->name,
                 'members' => $p->members->count(),
                 'member_names' => $p->members->map(fn ($m) => $m->user?->name)->filter()->values()->all(),
@@ -72,6 +74,11 @@ class ProjectService
         }
         if (array_key_exists('dependency_shift', $data)) {
             $project->dependency_shift = $data['dependency_shift']; // Đợt 16
+        }
+        foreach (['due_date', 'work_days', 'color'] as $key) { // Đợt 25
+            if (array_key_exists($key, $data)) {
+                $project->$key = $data[$key];
+            }
         }
         if (array_key_exists('archived', $data)) {
             $project->archived_at = $data['archived'] ? ($project->archived_at ?? now()) : null;

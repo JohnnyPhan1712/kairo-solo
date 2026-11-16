@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,13 +17,22 @@ class RegistrationTest extends TestCase
         $response->assertStatus(200);
     }
 
+    /** Đợt 26: bước email của Log in / Sign up (như Atlassian) hỏi email đã có tài khoản chưa. */
+    public function test_login_check_tells_whether_an_email_has_an_account(): void
+    {
+        User::factory()->create(['email' => 'me@kairo.test']);
+
+        $this->postJson('/login/check', ['email' => 'ME@kairo.test'])->assertOk()->assertExactJson(['exists' => true]);
+        $this->postJson('/login/check', ['email' => 'new@kairo.test'])->assertOk()->assertExactJson(['exists' => false]);
+        $this->postJson('/login/check', ['email' => 'not an email'])->assertUnprocessable();
+    }
+
     public function test_new_users_can_register(): void
     {
         $response = $this->post('/register', [
             'name' => 'Test User',
             'email' => 'test@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'password', // Đợt 26: không còn ô nhập lại mật khẩu
         ]);
 
         $this->assertAuthenticated();

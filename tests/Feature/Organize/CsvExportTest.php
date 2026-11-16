@@ -85,6 +85,22 @@ class CsvExportTest extends TestCase
         ], $rows);
     }
 
+    public function test_grouped_view_adds_the_group_column_and_subtasks_take_their_parents_group(): void
+    {
+        $this->actingAs($this->owner);
+
+        $rows = $this->rows($this->q(['ids' => "{$this->alpha->id},{$this->gamma->id}", 'cols' => 'due', 'subtasks' => 1,
+            'group' => 'Section', 'gn' => json_encode(['To do', '=Done']), 'gi' => '0,1']));
+
+        $this->assertSame([
+            ['Name', 'Section', 'Due date', 'Parent task'],
+            ['Alpha', 'To do', '2026-11-01/2026-11-02', ''],
+            ['Sub one', 'To do', '', 'Alpha'],
+            ['Gamma, "quoted"', "'=Done", '2026-11-03T09:30', ''], // tên nhóm cũng được chặn công thức
+        ], $rows);
+        $this->get('/tasks/export?'.$this->q(['ids' => '', 'group' => 'Section', 'gn' => '{"a":1}', 'gi' => '0']))->assertStatus(422);
+    }
+
     public function test_file_name_type_and_empty_export(): void
     {
         $this->actingAs($this->editor);

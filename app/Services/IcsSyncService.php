@@ -215,7 +215,8 @@ class IcsSyncService
     {
         $user = $source->user;
         // Đợt 15: sự kiện bị lọc coi như không có trong file (đã có thì xóa cùng mục Inbox của nó, việc đã chuyển vẫn giữ)
-        $events = array_filter($events, fn ($row) => ! $source->skips($row['title']));
+        // Đợt 26: only_words giữ lại sự kiện chứa cụm, rồi skip_words loại tiếp; cùng đường code
+        $events = array_filter($events, fn ($row) => $source->keeps($row['title']) && ! $source->skips($row['title']));
         DB::transaction(function () use ($source, $events, $user) {
             $old = $source->events()->get()->keyBy(fn ($e) => $e->uid."\n".$e->recurrence_id);
             $today = now($user->timezone)->startOfDay();
@@ -228,9 +229,12 @@ class IcsSyncService
                     continue;
                 }
                 $event = $source->events()->create($row);
-                // BR32: sự kiện kiểu hạn mới từ hôm nay trở đi vào Inbox; sự kiện có độ dài (buổi học) chỉ là giờ bận
-                if ($source->send_to_inbox && $event->isPoint() && $event->start_at->gte($today)) {
-                    $task = Task::create(['creator_id' => $user->id, 'assignee_id' => $user->id, 'status' => Task::INBOX] + $this->taskFields($event, $user));
+                // BR32: sự kiện kiểu hạn mới từ hôm nay trở đi vào Inbox (Đợt 26: nguồn bật auto_task thì vào thẳng My tasks); sự kiện có độ dài chỉ là giờ bận
+                if ($event->isPoint() && $event->start_at->gte($today)) {
+                    // Đợt 26: đã có việc đang mở trùng tên thì gắn vào đó, không tạo thêm
+                    $task = $this->openTwin($event, $user)
+                        ?? ($source->auto_task ? $this->makeTask($event, $user)
+                            : Task::create(['creator_id' => $user->id, 'assignee_id' => $user->id, 'status' => Task::INBOX] + $this->taskFields($event, $user)));
                     $event->update(['task_id' => $task->id]);
                 }
             }
@@ -282,22 +286,40 @@ class IcsSyncService
     public function convert(CalendarEvent $event, User $user): array
     {
         $task = $event->task; // việc trong Trash không được tính
+        if (! $task && ! $event->isPoint()) {
+            throw ValidationException::withMessages(['event' => 'Only deadlines can become tasks. Timed events stay as busy time.']);
+        }
+        // Đợt 26: chưa có việc mà có việc đang mở trùng tên thì gắn vào đó
+        if (! $task && $task = $this->openTwin($event, $user)) {
+            $event->update(['task_id' => $task->id]);
+        }
         if ($task) {
             return [$task->status === Task::INBOX ? $this->tasks->setStatus($task, $user, 'convert') : $task, false];
         }
-        if (! $event->isPoint()) {
-            throw ValidationException::withMessages(['event' => 'Only deadlines can become tasks. Timed events stay as busy time.']);
-        }
 
-        return DB::transaction(function () use ($event, $user) {
-            $fields = $this->taskFields($event, $user);
-            $task = $this->tasks->create($user, ['title' => $fields['title'], 'description' => $this->tasks->withEventDetails($fields['description'], $event),
-                'due' => $this->tasks->formatDue($fields['due_at'], $user->timezone)]);
-            $task->forceFill(['source' => 'ics', 'source_ref' => $fields['source_ref']])->save();
-            $event->update(['task_id' => $task->id]);
+        return DB::transaction(fn () => [$this->makeTask($event, $user), true]);
+    }
 
-            return [$task, true];
-        });
+    /** Việc vào thẳng My tasks (todo) từ sự kiện kiểu hạn, gắn vào sự kiện. */
+    private function makeTask(CalendarEvent $event, User $user): Task
+    {
+        $fields = $this->taskFields($event, $user);
+        $task = $this->tasks->create($user, ['title' => $fields['title'], 'description' => $this->tasks->withEventDetails($fields['description'], $event),
+            'due' => $this->tasks->formatDue($fields['due_at'], $user->timezone)]);
+        $task->forceFill(['source' => 'ics', 'source_ref' => $fields['source_ref']])->save();
+        $event->update(['task_id' => $task->id]);
+
+        return $task;
+    }
+
+    /** Đợt 26: việc đang mở (người phụ trách là họ, chưa done, chưa xóa) trùng tiêu đề sự kiện, so sau trim, không phân biệt hoa thường. */
+    private function openTwin(CalendarEvent $event, User $user): ?Task
+    {
+        $title = mb_strtolower(trim($event->title ?? 'Untitled event'));
+
+        // task_id của sự kiện là duy nhất: việc đã gắn với sự kiện khác (buổi lặp lại cùng tên) không nhận thêm
+        return Task::where('assignee_id', $user->id)->where('status', '!=', Task::DONE)->whereDoesntHave('calendarEvent')
+            ->whereRaw('LOWER(TRIM(title)) = ?', [$title])->first();
     }
 
     /** BR32: tiêu đề, mô tả, hạn là lúc bắt đầu (cả ngày: 23:59 ngày đó theo múi giờ người dùng); bản sao độc lập. */

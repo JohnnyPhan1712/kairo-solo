@@ -32,13 +32,6 @@
                 <button type="button" class="btn btn-sm ml-auto" @click="$dispatch('app-toast', 'Syncing {{ $s['name'] }}')"><x-icon name="refresh-cw" :size="14" />Sync</button>
             </div>
 
-            {{-- New events from this calendar arrive in the Inbox; turn off for calendars that are only for looking at. --}}
-            <label class="mx-5 mb-3 flex items-center gap-2.5 text-[13px] text-fg-2" x-data="{ on: true }">
-                <input type="checkbox" role="switch" class="size-4 accent-[var(--accent)]" x-model="on"
-                       @change="$dispatch('app-toast', on ? '{{ $s['name'] }}: new events go to your Inbox' : '{{ $s['name'] }}: new events stay in the calendar only')">
-                Send new events to my Inbox
-            </label>
-
             @if ($s['error'])
                 <div class="mx-5 mb-3 flex items-start gap-2 rounded-md border border-line bg-raised px-3 py-2 text-[12px] text-fg-2">
                     <x-icon name="triangle-alert" :size="15" class="text-warn mt-0.5" /><p>{{ $s['error'] }}</p>

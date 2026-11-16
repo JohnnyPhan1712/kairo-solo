@@ -5,20 +5,12 @@
      từng sự kiện; "Show hidden" dùng chung với Planner, Schedule qua store planner (2026-11-07). --}}
 <aside x-cloak x-show="drawer" x-data="calendarDrawer" x-effect="drawer && load()"
        class="panel-slide fixed top-12 right-0 bottom-0 z-30 w-[440px] border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="Calendars">
-    <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
-        <h2 class="text-[15px] font-semibold">Calendars</h2>
-        {{-- Đồng bộ mọi nguồn (UC29), xong thì nạp lại ngăn --}}
-        <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" x-data="calendarSyncAll(@js(auth()->user()?->calendarSources()->pluck('id') ?? []))"
-                @click="await run(); load()" :disabled="syncing" aria-label="Sync all calendars" title="Sync all calendars now">
-            <x-icon name="refresh-cw" :size="16" x-bind:class="syncing && 'animate-spin'" />
-        </button>
-        <a href="{{ url('/calendar-sources') }}" class="btn btn-quiet btn-icon btn-sm" aria-label="Manage calendar sources" title="Manage calendar sources"><x-icon name="settings" :size="16" /></a>
-        <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="drawer = false" aria-label="Close calendars"><x-icon name="x" :size="16" /></button>
-    </div>
-
+    {{-- Đợt 26 như SP: nút › ở mép trái giữa ngăn để thu ngăn lại --}}
+    <button type="button" class="absolute left-0 top-1/2 z-20 grid h-12 w-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-md border border-line-strong bg-raised text-fg-2 hover:text-fg" @click="drawer = false" aria-label="Hide calendars" title="Hide calendars"><x-icon name="chevron-right" :size="14" /></button>
+    {{-- Đợt 26 như SP: không có hàng tiêu đề; nút + (thêm lịch) nằm cuối hàng tab, mở Settings › Integrations --}}
     <div x-show="sources && !sources.length" class="p-5">
         <x-empty icon="calendar-x" title="No calendars yet" text="Add the .ics link of your timetable, for example the one Moodle gives you, and its events show up here." />
-        <x-btn variant="primary" icon="plus" href="{{ url('/calendar-sources') }}" class="mt-3">Add a calendar</x-btn>
+        <x-btn variant="primary" icon="plus" @click="drawer = false; $dispatch('open-settings', 'integrations?add=1')" class="mt-3">Add a calendar</x-btn>
     </div>
 
     <div x-show="sources?.length" class="flex border-b border-line shrink-0 px-2 overflow-x-auto" role="tablist" aria-label="Calendar sources">
@@ -30,6 +22,7 @@
                 <span class="max-w-[7rem] truncate" x-text="s.name"></span>
             </button>
         </template>
+        <button type="button" class="ml-1 grid w-12 shrink-0 place-items-center text-fg-3 hover:text-fg" @click="drawer = false; $dispatch('open-settings', 'integrations?add=1')" aria-label="Add a calendar" title="Add a calendar"><x-icon name="plus" :size="20" class="rounded-full ring-[1.5px] ring-current" /></button>
     </div>
 
     <template x-for="s in sources || []" :key="s.id">
@@ -41,12 +34,6 @@
                 </div>
                 <button type="button" class="btn btn-sm ml-auto" :disabled="syncing" @click="sync(s)"><x-icon name="refresh-cw" :size="14" x-bind:class="syncing && 'animate-spin'" />Sync</button>
             </div>
-
-            {{-- New events from this calendar arrive in the Inbox; turn off for calendars that are only for looking at. --}}
-            <label class="mx-5 mb-3 flex items-center gap-2.5 text-[13px] text-fg-2">
-                <input type="checkbox" role="switch" class="size-4 accent-[var(--accent)]" x-model="s.send_to_inbox" @change="setInbox(s)">
-                Send new events to my Inbox
-            </label>
 
             <label x-show="hiddenCount(s) || showHidden" class="mx-5 mb-3 flex items-center gap-2.5 text-[13px] text-fg-2">
                 <input type="checkbox" role="switch" class="size-4 accent-[var(--accent)]" x-model="showHidden">

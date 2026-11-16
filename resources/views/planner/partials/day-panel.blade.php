@@ -9,12 +9,9 @@
            if (open && !this.src) this.src = '{{ url('/schedule?view=day&embed=1') }}';
        } }"
        x-effect="keep(day)"
-       class="{{ $push ? 'shrink-0' : 'fixed top-12 right-0 bottom-0 z-30 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]' }} w-[440px] border-l border-line bg-panel flex flex-col min-h-0">
-    {{-- Cùng cỡ với ngăn Lịch (calendars/partials/drawer): rộng 440px, đầu ngăn h-12 --}}
-    <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
-        <h2 class="text-[15px] font-semibold">Schedule</h2>
-        <a href="{{ url('/schedule') }}" class="btn btn-quiet btn-icon btn-sm ml-auto" aria-label="Open the Schedule page" title="Open the Schedule page"><x-icon name="maximize-2" :size="16" /></a>
-        <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="day = false" aria-label="Close the schedule"><x-icon name="x" :size="16" /></button>
-    </div>
+       class="{{ $push ? 'relative shrink-0' : 'fixed top-12 right-0 bottom-0 z-30 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]' }} w-[440px] border-l border-line bg-panel flex flex-col min-h-0">
+    {{-- Đợt 26 như SP: nút › ở mép trái giữa ngăn để thu ngăn lại --}}
+    <button type="button" class="absolute left-0 top-1/2 z-20 grid h-12 w-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-md border border-line-strong bg-raised text-fg-2 hover:text-fg" @click="day = false" aria-label="Hide schedule" title="Hide schedule"><x-icon name="chevron-right" :size="14" /></button>
+    {{-- Đợt 26 như SP: không có hàng tiêu đề; ‹ › nằm cùng hàng thứ ngày của lưới (planner/embed); đóng bằng nút trên thanh trên --}}
     <template x-if="src"><iframe :src="src" title="Today's schedule" class="flex-1 min-h-0 w-full border-0"></iframe></template>
 </aside>

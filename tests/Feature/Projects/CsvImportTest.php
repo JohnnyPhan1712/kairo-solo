@@ -185,6 +185,29 @@ class CsvImportTest extends TestCase
         Mail::assertNothingQueued();
     }
 
+    /** Đợt 25: dòng để trống Section/Assignee nhận giá trị mặc định của hộp Import; người xem, tên lạ, section lạ bị từ chối. */
+    public function test_defaults_fill_empty_section_and_assignee(): void
+    {
+        $this->actingAs($this->owner);
+        $section = $this->section();
+        $section->update(['options' => [...$section->options, $opt = Field::option('Doing')]]);
+        $csv = "Title,Assignee,Section
+A,,
+B,lan@example.edu,Testing
+";
+        $editorName = $this->editor->name;
+
+        $this->send($csv, ['default_section' => $opt['id'], 'default_assignee' => $editorName], 'import/confirm')->assertCreated()->assertJsonPath('count', 2);
+        $a = $this->project->tasks()->where('title', 'A')->sole();
+        $this->assertSame([$this->editor->id, $opt['id']], [$a->assignee_id, $a->field_values[$section->id]]);
+        $b = $this->project->tasks()->where('title', 'B')->sole();
+        $this->assertNotSame($opt['id'], $b->field_values[$section->id]); // ô có giá trị thì giữ của tệp
+
+        $this->send($csv, ['default_assignee' => $this->viewer->name])->assertUnprocessable()->assertJsonValidationErrors('default_assignee');
+        $this->send($csv, ['default_assignee' => 'Nobody Here'])->assertUnprocessable()->assertJsonValidationErrors('default_assignee');
+        $this->send($csv, ['default_section' => 'gone'])->assertUnprocessable()->assertJsonValidationErrors('default_section');
+    }
+
     public function test_confirm_checks_the_rows_again(): void
     {
         $this->actingAs($this->owner);

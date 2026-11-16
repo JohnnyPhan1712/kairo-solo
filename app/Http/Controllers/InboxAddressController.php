@@ -32,6 +32,6 @@ class InboxAddressController extends Controller
     {
         $request->user()->forceFill(['inbox_token' => User::newToken()])->save();
 
-        return redirect()->route('inbox-address')->with('status', 'New address ready. The old one no longer adds tasks.');
+        return back()->with('status', 'New address ready. The old one no longer adds tasks.');
     }
 }

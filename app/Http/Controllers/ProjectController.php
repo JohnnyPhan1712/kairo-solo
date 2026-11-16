@@ -60,9 +60,24 @@ class ProjectController extends Controller
             'name' => ['sometimes', 'required', 'string', 'max:100'],
             'archived' => ['sometimes', 'boolean'],
             'dependency_shift' => ['sometimes', 'in:'.implode(',', TaskService::SHIFTS)],
+            // Đợt 25: Project settings (Due date, Scheduling) và Set color
+            'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'work_days' => ['sometimes', 'in:all,business'],
+            'color' => ['sometimes', 'integer', 'between:1,6'],
         ], ['name.max' => 'Keep the name under 100 characters.']));
 
-        return response()->json(['name' => $project->name, 'archived' => (bool) $project->archived_at, 'dependency_shift' => $project->dependency_shift]);
+        return response()->json(['name' => $project->name, 'archived' => (bool) $project->archived_at, 'dependency_shift' => $project->dependency_shift,
+            'due_date' => $project->due_date?->toDateString(), 'work_days' => $project->work_days, 'color' => $project->color]);
+    }
+
+    /** Đợt 25, Set status như Asana: chỉ là nhãn; chủ dự án và editor đổi được (dự án lưu trữ thì không). */
+    public function status(Request $request, Project $project)
+    {
+        $this->authorize('import', $project);
+        $status = $request->validate(['status' => ['present', 'nullable', 'in:'.implode(',', Project::STATUSES)]])['status'];
+        $project->update(['status' => $status]);
+
+        return response()->json(['status' => $project->status]);
     }
 
     /** UC16 1c: trả batch_id cho Undo. */
@@ -116,18 +131,18 @@ class ProjectController extends Controller
     public function import(Request $request, Project $project, CsvService $csv)
     {
         $this->authorize('import', $project);
-        [$text, $map] = $this->csvInput($request);
+        [$text, $map, , $defaults] = $this->csvInput($request);
 
-        return response()->json($csv->preview($project, $text, $map));
+        return response()->json($csv->preview($project, $text, $map, $defaults));
     }
 
     /** UC21 5–6: nhập các dòng hợp lệ trong một lô; trả batch_id cho Undo. */
     public function confirmImport(Request $request, Project $project, CsvService $csv)
     {
         $this->authorize('import', $project);
-        [$text, $map, $name] = $this->csvInput($request);
+        [$text, $map, $name, $defaults] = $this->csvInput($request);
 
-        return response()->json($csv->import($project, $request->user(), $text, $map, $name), 201);
+        return response()->json($csv->import($project, $request->user(), $text, $map, $name, $defaults), 201);
     }
 
     /** Tệp tải lên (kiểm dung lượng, đuôi) hoặc nội dung dán; map là đích của từng cột (BR18). */
@@ -139,6 +154,9 @@ class ProjectController extends Controller
             'map' => ['nullable', 'array', 'max:200'],
             'map.*' => ['nullable', 'in:'.implode(',', CsvService::TARGETS)],
             'name' => ['nullable', 'string', 'max:255'],
+            // Đợt 25: dòng để trống Section/Assignee thì dùng giá trị này (hộp Import điền sẵn theo bộ lọc của view)
+            'default_section' => ['nullable', 'string', 'max:40'],
+            'default_assignee' => ['nullable', 'string', 'max:255'],
         ], [
             'file.required_without' => 'There is nothing to import. Choose a file or paste the rows.',
             'file.max' => 'The file is larger than 1 MB. Split it and import the parts one by one.',
@@ -146,6 +164,7 @@ class ProjectController extends Controller
         ]);
         $file = $request->file('file');
 
-        return [$file ? $file->get() : $data['text'], $data['map'] ?? null, $data['name'] ?? $file?->getClientOriginalName() ?? 'pasted rows'];
+        return [$file ? $file->get() : $data['text'], $data['map'] ?? null, $data['name'] ?? $file?->getClientOriginalName() ?? 'pasted rows',
+            ['section' => $data['default_section'] ?? null, 'assignee' => $data['default_assignee'] ?? null]];
     }
 }

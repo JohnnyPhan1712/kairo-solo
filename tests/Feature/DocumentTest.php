@@ -85,8 +85,8 @@ class DocumentTest extends TestCase
         $this->actingAs($this->editor);
         $task = $this->task();
 
-        // Quá 10 MB
-        $tooBig = UploadedFile::fake()->create('video.mp4', 10245, 'video/mp4');
+        // Quá 100 MB
+        $tooBig = UploadedFile::fake()->create('video.mp4', 102405, 'video/mp4');
         $this->postJson("/tasks/{$task->id}/attachments", ['file' => $tooBig])
             ->assertUnprocessable()->assertJsonValidationErrors('file');
 

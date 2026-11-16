@@ -16,7 +16,8 @@ use Tests\TestCase;
 
 /**
  * Nền chung cho test thông báo (UC34, UC35). Giờ test cố định: thứ Năm 2026-11-05, múi giờ Asia/Ho_Chi_Minh (UTC+7), giờ
- * làm mặc định thứ Hai–thứ Sáu 08:00–17:00. Email buổi sáng tắt sẵn để các test khác không bị lẫn; test buổi sáng bật lại.
+ * làm mặc định thứ Hai–thứ Sáu 08:00–17:00; Đợt 26: Do not disturb 17:00 → 08:00, nghỉ thứ Bảy, Chủ nhật (gửi đúng như giờ
+ * làm cũ). Email buổi sáng và email quá hạn hằng tuần tắt sẵn để các test khác không bị lẫn; test của chúng bật lại.
  */
 abstract class NotificationTestCase extends TestCase
 {
@@ -40,7 +41,8 @@ abstract class NotificationTestCase extends TestCase
 
     protected function person(array $attrs = []): User
     {
-        return User::factory()->create($attrs + ['daily_digest' => false])->fresh(); // fresh: nạp các giá trị mặc định của CSDL
+        return User::factory()->create($attrs + ['daily_digest' => false, 'weekly_overdue' => false,
+            'quiet_on' => true, 'quiet_from' => '17:00', 'quiet_to' => '08:00', 'quiet_days' => [0, 6]])->fresh(); // fresh: nạp các giá trị mặc định của CSDL
     }
 
     /** Hạn theo giờ địa phương của người dùng ('YYYY-MM-DD' hoặc 'YYYY-MM-DDTHH:MM'). */

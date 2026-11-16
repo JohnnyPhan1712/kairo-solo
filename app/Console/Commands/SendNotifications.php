@@ -15,14 +15,17 @@ class SendNotifications extends Command
 {
     protected $signature = 'notifications:send';
 
-    protected $description = 'Gửi email nhắc hạn, email buổi sáng và email @mention (Scheduler chạy mỗi phút)';
+    protected $description = 'Gửi email nhắc hạn, email buổi sáng, email gom và email quá hạn hằng tuần (Scheduler chạy mỗi phút)';
 
     // ponytail: gửi tuần tự từng người trong lệnh, chưa qua hàng đợi; chuyển sang queue khi số người dùng lớn
     public function handle(ReminderService $reminders, DigestService $digests): int
     {
         $sent = 0;
-        foreach (User::where('is_locked', false)->with('workingHours')->lazyById() as $user) {
-            foreach ([$reminders->send(...), $digests->yourDay(...), $digests->mentions(...)] as $send) {
+        foreach (User::where('is_locked', false)->with('workingHours', 'awayRanges')->lazyById() as $user) {
+            if ($user->notificationsPaused()) {
+                continue; // Đợt 25: Pause notifications, hoặc đang nghỉ (Out of office) và chọn dừng email
+            }
+            foreach ([$reminders->send(...), $digests->yourDay(...), $digests->mentions(...), $digests->weeklyOverdue(...)] as $send) {
                 try {
                     $sent += (int) $send($user);
                 } catch (\Throwable $e) {

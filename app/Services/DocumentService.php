@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 class DocumentService
 {
-    const MAX_BYTES = 10 * 1024 * 1024; // 10 MB (UC23, BR20)
+    const MAX_BYTES = 100 * 1024 * 1024; // 100 MB như Asana (UC23, BR20; Đợt 26 nâng từ 10 MB)
 
     const BLOCKED_EXT = [
         'php', 'phtml', 'phar', 'exe', 'bat', 'cmd', 'sh', 'com', 'msi', 'vbs', 'js', 'html', 'htm', 'svg',
@@ -46,7 +46,7 @@ class DocumentService
             $this->fail('file', 'Executable and script files (.php, .exe, .js, .html, .svg...) are not allowed.');
         }
         if ($file->getSize() > self::MAX_BYTES) {
-            $this->fail('file', 'Each file can be up to 10 MB.');
+            $this->fail('file', 'Each file can be up to 100 MB.');
         }
         $mime = $file->getMimeType() ?: 'application/octet-stream'; // không tin kiểu do trình duyệt, email khai
         if (in_array($mime, self::BLOCKED_MIME, true)) {

@@ -116,7 +116,8 @@ class MyTasksService
         $ids = $blocks->pluck('task')->all();
         $tasks = $state['tasks']->filter(fn ($t) => in_array($t['id'], $ids) && $t['status'] !== 'done')->values();
 
-        return $tasks->isEmpty() ? null : ['blocks' => $blocks, 'tasks' => $tasks] + $state;
+        // Đợt 26: luôn trả (kể cả không có khối nào) để trang nào cũng có panel việc: mở việc từ ngăn Schedule ngay tại chỗ
+        return ['blocks' => $blocks, 'tasks' => $tasks] + $state;
     }
 
     public function labels($users): array

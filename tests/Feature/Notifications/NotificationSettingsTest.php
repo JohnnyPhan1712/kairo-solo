@@ -20,17 +20,35 @@ class NotificationSettingsTest extends NotificationTestCase
         $this->actingAs($this->me)->get('/settings/notifications')->assertRedirect('/login');
     }
 
-    public function test_page_shows_the_switches_and_real_send_times(): void
+    public function test_page_shows_the_switches_grouped_like_asana(): void
     {
         $this->me->update(['remind_overdue' => false, 'mention_digest' => false]);
-        $res = $this->actingAs($this->me)->get('/settings/notifications')->assertOk();
+        $res = $this->actingAs($this->me)->get('/settings/notifications?partial=1')->assertOk();
 
-        $res->assertSee($this->me->email);
-        // ví dụ hạn thứ Năm 18:00 với giờ làm 08:00–17:00 thứ Hai–thứ Sáu (BR36)
-        $res->assertSee('Wed 17:00')->assertSee('Thu 17:00')->assertSee('Fri 08:00')->assertSee('Mon 08:00');
-        $this->assertSame(['day' => true, 'hour' => true, 'at' => true, 'overdue' => false], $res->viewData('settings')['due']);
-        $this->assertFalse($res->viewData('settings')['daily']); // người dùng trong test tắt email buổi sáng
-        $this->assertFalse($res->viewData('settings')['mentions']);
+        $res->assertSee($this->me->email)->assertSeeInOrder(['Updates on your work', 'Communication', 'Summaries', 'Do not disturb', 'Until tomorrow 9 am']);
+        $s = $res->viewData('settings');
+        $this->assertSame([true, false, false, false, true], [$s['remind_day_before'], $s['remind_overdue'], $s['daily_digest'], $s['mention_digest'], $s['email_assigned']]);
+        $this->assertSame([true, '17:00', '08:00', [0, 6]], [$s['quiet_on'], $s['quiet_from'], $s['quiet_to'], $s['quiet_days']]);
+    }
+
+    /** Đợt 26: lịch Do not disturb như Asana (khung giờ, ngày nghỉ) thay cho giờ làm việc. */
+    public function test_do_not_disturb_schedule_saves_and_decides_when_emails_go(): void
+    {
+        $this->actingAs($this->me)->patchJson('/settings/notifications', ['quiet_from' => '7:5'])->assertUnprocessable();
+        $this->patchJson('/settings/notifications', ['quiet_days' => [1, 1]])->assertUnprocessable();
+        $this->patchJson('/settings/notifications', ['quiet_on' => true, 'quiet_from' => '12:00', 'quiet_to' => '13:30', 'quiet_days' => [3]])->assertOk();
+
+        $me = $this->me->fresh();
+        $r = app(\App\Services\ReminderService::class);
+        $at = fn ($local) => \Carbon\Carbon::parse($local, 'Asia/Ho_Chi_Minh');
+        $this->assertTrue($r->allowedAt($me, $at('2026-11-05 11:59')));   // thứ Năm
+        $this->assertFalse($r->allowedAt($me, $at('2026-11-05 12:30')));  // giữa khung không làm phiền
+        $this->assertTrue($r->allowedAt($me, $at('2026-11-05 23:00')));
+        $this->assertFalse($r->allowedAt($me, $at('2026-11-04 09:00')));  // thứ Tư là ngày nghỉ
+        $this->assertSame('2026-11-05 13:30', $r->snap($me, $at('2026-11-05 12:30'), false)->format('Y-m-d H:i'));
+        $this->assertSame('2026-11-05 12:00', $r->snap($me, $at('2026-11-05 12:30'), true)->format('Y-m-d H:i'));
+        $me->update(['quiet_on' => false, 'quiet_days' => []]);
+        $this->assertTrue($r->allowedAt($me->fresh(), $at('2026-11-04 03:00')));
     }
 
     public function test_switches_save_right_away_and_only_the_ones_sent(): void

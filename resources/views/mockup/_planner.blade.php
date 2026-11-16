@@ -22,28 +22,27 @@
 @endphp
 {{-- data-mode: day | week | month. $store.planner.startMode() picks it (?view=, else the last one used, else Week);
      planner.js switches it. --}}
-<div data-planner="{{ json_encode($cfg) }}" data-mode="{{ request()->has('view') ? $view : 'week' }}"
+<div data-planner="{{ json_encode($cfg) }}" @if ($embed ?? false) data-embed @endif data-mode="{{ request()->has('view') ? $view : 'week' }}"
      x-init="$el.dataset.mode = $store.planner.startMode(); $watch('drawer', (v) => { if (v) tray = false })"
      class="group/pl h-full flex min-h-0"
-     x-data="{ tray: false, busy: null, converted: false, missed: null, quick: null, quickTitle: '' }"
-     @busy-click.window="busy = $event.detail; converted = busy.converted && $store.tasks.get(busy.task) ? { id: busy.task, created: false } : false; missed = null"
-     @block-click.window="if ($event.detail.missed) { missed = $event.detail; busy = null } else if ($event.detail.taskId) { panel = $event.detail.taskId; drawer = false }"
+     x-data="{ tray: false, busy: null, converted: false, quick: null, quickTitle: '' }"
+     @busy-click.window="busy = $event.detail; converted = busy.converted && $store.tasks.get(busy.task) ? { id: busy.task, created: false } : false"
+     @block-click.window="if ($event.detail.taskId) { panel = $event.detail.taskId; busy = null }"
      @grid-create.window="quick = $event.detail; quickTitle = ''; $nextTick(() => $refs.quick.focus())"
 >
 
     {{-- Grid --}}
-    <section class="flex-1 min-w-0 flex flex-col min-h-0" aria-label="Schedule">
-        <div class="px-5 pt-4 pb-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line">
+    <section class="relative flex-1 min-w-0 flex flex-col min-h-0" aria-label="Schedule">
+        {{-- Ngăn Schedule ngày (Đợt 26 như SP): chỉ ‹ › nằm hai đầu hàng thứ ngày của lưới; bấm vào ngày để về hôm nay --}}
+        {{-- Ngăn ngày: ‹ › vẽ trong đầu cột (planner.js, dayHeader); nút ẩn ở đây giữ luật không lùi quá hôm nay của data-nav --}}
+        <div class="{{ ($embed ?? false) ? 'hidden' : 'px-5 pt-4 pb-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line' }}">
             @if ($embed ?? false)
-            <div class="min-w-0 flex-1 flex items-center gap-1.5">
-                <button type="button" data-nav="prev" class="btn btn-quiet btn-icon btn-sm" aria-label="Previous"><x-icon name="chevron-left" :size="16" /></button>
-                {{-- Ngăn Schedule ngày: nút Today là mặt trời giữa ‹ › cho gọn; đầu cột lưới đã có thứ và ngày --}}
-                <button type="button" data-nav="today" class="btn btn-quiet btn-icon btn-sm" aria-label="Today" title="Today"><x-icon name="sun" :size="16" /></button>
-                <button type="button" data-nav="next" class="btn btn-quiet btn-icon btn-sm" aria-label="Next"><x-icon name="chevron-right" :size="16" /></button>
+                <button type="button" data-nav="prev" tabindex="-1" aria-hidden="true"></button>
                 <h2 data-range-title class="sr-only"></h2>
-            </div>
             @else
-            {{-- Like SP's schedule: the views as icons, then ‹ ☀ ›; the range title sits at the right --}}
+            {{-- Like SP's schedule: the views as icons, then ‹ ☀ ›; the range title sits at the right. Đợt 26: tiêu đề Schedule
+                 đứng đầu hàng này như các view khác, không thêm dòng --}}
+            <h1 class="text-xl font-semibold tracking-tight leading-tight">Schedule</h1>
             <div class="shrink-0 flex items-center gap-3">
                 <div class="flex items-center gap-0.5 rounded-md bg-raised p-0.5" role="group" aria-label="View">
                     @foreach (['day' => ['Day', 'rows-3'], 'week' => ['Week', 'columns-3'], 'month' => ['Month', 'calendar-days']] as $k => [$label, $icon])
@@ -97,22 +96,6 @@
                     <x-icon name="eye-off" :size="15" class="text-fg-3" x-show="!$store.planner.find(busy.id)?.hidden" /><x-icon name="eye" :size="15" class="text-fg-3" x-show="$store.planner.find(busy.id)?.hidden" /><span x-text="$store.planner.find(busy.id)?.hidden ? 'Unhide' : 'Hide'"></span></button>
             </div>
         </template>
-
-        {{-- Missed block: what to do with it. Inline, not a modal. Nothing is moved on its own. --}}
-        <div x-cloak x-show="missed" class="px-5 py-3 border-b border-danger/40 bg-danger/10 flex items-center gap-3 panel-slide" :data-route="missed && missed.route" role="status">
-            <span class="chip-route" x-show="missed && missed.code" x-text="missed && missed.code"></span>
-            <div class="min-w-0">
-                <p class="font-semibold truncate" x-text="missed && missed.title"></p>
-                <p class="text-[12px] text-fg-2"><span class="font-semibold text-danger">Missed</span> · planned <span class="num" x-text="missed && missed.when"></span> · not completed</p>
-            </div>
-            <div class="ml-auto flex items-center gap-2">
-                <x-btn size="sm" variant="primary" icon="check" @click="$dispatch('missed-act', { act: 'done', id: missed.taskId }); missed = null">Mark complete</x-btn>
-                <x-btn size="sm" icon="calendar-plus" @click="$dispatch('missed-act', { act: 'again', id: missed.taskId }); missed = null">Reschedule</x-btn>
-                <x-btn size="sm" icon="trash-2" @click="$dispatch('missed-act', { act: 'remove', id: missed.taskId }); missed = null">Remove block</x-btn>
-                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="panel = missed.taskId; missed = null" aria-label="Open details" title="Open details"><x-icon name="panel-right" :size="15" /></button>
-                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="missed = null" aria-label="Dismiss"><x-icon name="x" :size="15" /></button>
-            </div>
-        </div>
 
         <div data-grid class="flex-1 min-h-0 px-3 pb-3 pt-1"></div>
     </section>

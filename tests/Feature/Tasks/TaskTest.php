@@ -192,22 +192,25 @@ class TaskTest extends TestCase
     /** Đợt 4: Now bar ở mọi view; trang không có panel riêng chỉ mang khối giờ chưa hết và việc của chúng. */
     public function test_now_bar_data_on_pages_without_a_task_panel(): void
     {
-        $this->actingAs($this->editor)->get('/inbox')->assertOk()->assertDontSee('window.taskState', false);
+        // Đợt 26: không có khối nào vẫn có dữ liệu và panel việc (mở việc từ ngăn Schedule ngay tại trang)
+        $this->actingAs($this->editor)->get('/inbox')->assertOk()->assertSee('window.taskState', false);
 
         $soon = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Write report', 'status' => Task::TODO]);
         $old = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Old block', 'status' => Task::TODO]);
         TimeBlock::create(['user_id' => $this->editor->id, 'task_id' => $soon->id, 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
         TimeBlock::create(['user_id' => $this->editor->id, 'task_id' => $old->id, 'start_at' => now()->subHours(3), 'end_at' => now()->subHours(2)]);
 
-        foreach (['/inbox', '/projects', '/profile'] as $url) {
+        foreach (['/inbox', '/projects'] as $url) {
             $this->get($url)->assertOk()->assertSee('window.taskState', false)->assertSee('Write report')->assertDontSee('Old block');
         }
+        // Đợt 25: phần thân trong hộp Settings không có khung trang, nên không có Now bar
+        $this->get('/profile?partial=1')->assertOk()->assertDontSee('window.taskState', false)->assertDontSee('<html', false);
     }
 
     public function test_inbox_page_layout(): void
     {
         $this->actingAs($this->editor)->get('/inbox')->assertOk()
-            ->assertSee('You are all caught up')->assertSee('/settings/inbox-address')->assertDontSee('Forward a deadline email');
+            ->assertSee('You are all caught up')->assertSee('Manage notifications')->assertSee("open-settings', 'email'", false)->assertDontSee('Forward a deadline email');
 
         Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Mail item', 'status' => Task::INBOX, 'source' => 'email', 'description' => 'Body']);
         $this->projectTask(['assignee_id' => $this->owner->id]); // Pending của người khác: không hiện ở Inbox của mình
@@ -216,7 +219,7 @@ class TaskTest extends TestCase
         // Đợt 12: một cột kiểu Asana, không bảng, không ô tìm riêng (dùng ô tìm trên thanh trên)
         $this->assertSame(0, preg_match_all('/<th[\s>]/', $html));
         $this->assertStringNotContainsString('Search inbox', $html);
-        $this->assertStringContainsString('max-w-[848px]', $html);
+        $this->assertStringContainsString('max-w-[800px]', $html);
     }
 
     /** Mục 21.10: nhóm hạn theo múi giờ trong Profile; mỗi nhóm một tiêu đề (data-group) cộng các dòng của nhóm. */

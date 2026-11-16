@@ -59,8 +59,8 @@ class CalendarExportTest extends TestCase
     public function test_new_link_kills_the_old_one_and_locked_accounts_get_nothing(): void
     {
         $old = $this->feed();
-        $this->actingAs($this->me)->get('/settings/calendar-export')->assertOk()->assertSee(url($old));
-        $this->post('/settings/calendar-export')->assertRedirect(route('calendar-export'));
+        $this->actingAs($this->me)->get('/settings/calendar-export?partial=1')->assertOk()->assertSee(url($old));
+        $this->post('/settings/calendar-export')->assertRedirect('/settings/calendar-export?partial=1'); // về lại phần đang mở trong hộp Settings
 
         $this->get($old)->assertNotFound();
         $this->get($this->feed())->assertOk();

@@ -7,21 +7,31 @@
      Both only change classes on the same elements, so text being typed (title, description, a comment) stays. --}}
 <aside x-cloak x-show="panel && $store.tasks.items.some((t) => t.id === panel)" x-data="panelSize" :style="style" @resize.window="panel && (vw = innerWidth)" x-effect="panel === null && (full = false)"
        class="panel-slide max-w-full border-l border-line bg-panel flex flex-col min-h-0"
-       :class="full ? 'fixed inset-0 z-40 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]' : $store.tasks.splitPanel ? 'relative shrink-0 h-full z-20' : 'fixed right-0 bottom-0 top-12 z-30 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]'" aria-label="Task details">
+       :class="full ? 'fixed inset-0 z-40 ' + (layout === 'narrow' ? '!bg-bg px-4 pt-3 ' : '') + 'shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]' : $store.tasks.splitPanel ? 'relative shrink-0 h-full z-20' : 'fixed right-0 bottom-0 top-12 z-30 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]'" aria-label="Task details">
     <div x-show="!full" role="separator" aria-orientation="vertical" aria-label="Resize task details" tabindex="0" :aria-valuenow="w" aria-valuemin="440"
          class="absolute inset-y-0 -left-[3px] z-10 w-1.5 cursor-col-resize hover:bg-accent/40 focus-visible:bg-accent/60 focus-visible:outline-none"
          @pointerdown="grab($event)" @keydown.left.prevent="nudge(40)" @keydown.right.prevent="nudge(-40)" title="Drag to resize"></div>
     <template x-for="t in $store.tasks.items" :key="t.id">
-        <section x-show="panel === t.id" class="flex flex-col min-h-0 h-full" :data-route="$store.tasks.route(t.project)"
-                 x-data="{ sub: '', dep: '', dq: '', lnk: false, lurl: '', lname: '', pg: false, pq: '', fold: {}, tab: (($store.mockup || {}).tab) || (t.project ? 'comments' : 'history'),
+        <section x-show="panel === t.id" class="flex flex-col min-h-0 h-full" :class="full && layout === 'narrow' && 'mx-auto w-full max-w-[52rem] rounded-t-lg border border-b-0 border-line bg-panel'" :data-route="$store.tasks.route(t.project)"
+                 x-data="{ newest: false, sub: '', dep: '', dq: '', lnk: false, lurl: '', lname: '', pg: false, pq: '', fold: {}, tab: (($store.mockup || {}).tab) || (t.project ? 'comments' : 'history'),
                      flip() { if (t.project) { this.tab = this.tab === 'comments' ? 'history' : 'comments'; this.$nextTick(() => this.$root.querySelector('[role=tab][aria-selected=true]').focus()) } } }"
                  x-effect="!t.project && (tab = 'history')">
             <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
-                <button type="button" class="btn" :class="t.status === 'done' && 'btn-primary'" :aria-pressed="t.status === 'done'" @click="$store.tasks.toggleDone(t)">
+                <button type="button" data-sc="done" class="btn" :class="t.status === 'done' && 'btn-primary'" :aria-pressed="t.status === 'done'" @click="$store.tasks.toggleDone(t)">
                     <x-icon name="check" :size="15" /><span x-text="t.status === 'done' ? 'Completed' : 'Mark complete'"></span>
                 </button>
+                {{-- Như Asana: ai xem được việc là nút ở thanh đầu (thay dòng "Visible to…"), Copy link ngay cạnh --}}
+                <x-popover class="ml-auto" align="right" panel-class="w-64 p-3">
+                    <x-slot:trigger>
+                        <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" :aria-label="t.project ? 'Who can see this task: project members' : 'Who can see this task: only you'" :title="t.project ? 'Visible to project members' : 'Only you can see this task'">
+                            <span x-show="t.project"><x-icon name="users" :size="15" /></span><span x-show="!t.project"><x-icon name="lock" :size="15" /></span>
+                        </button>
+                    </x-slot:trigger>
+                    <p class="text-[13px] text-fg-2" x-text="t.parent ? 'Visible to people who can see its parent task.' : t.project ? 'Visible to the members of ' + $store.tasks.pname(t.project) + '.' : 'Only you can see this task.'"></p>
+                </x-popover>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="navigator.clipboard.writeText(location.origin + location.pathname + '?task=' + t.id).then(() => $dispatch('app-toast', 'Task link copied'), () => $dispatch('app-toast', 'Could not copy the link'))" aria-label="Copy task link" title="Copy task link"><x-icon name="link" :size="15" /></button>
                 {{-- Like Asana's "Convert to": any task, a personal one too, can be a milestone (D9) --}}
-                <x-popover class="ml-auto" align="right" panel-class="w-56 p-1">
+                <x-popover align="right" panel-class="w-56 p-1">
                     <x-slot:trigger>
                         <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="More task actions" title="More task actions"><x-icon name="ellipsis" :size="16" /></button>
                     </x-slot:trigger>
@@ -43,20 +53,26 @@
                             <x-icon name="trash-2" :size="15" />Delete task</button></li>
                     </ul>
                 </x-popover>
-                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="full = !full" :aria-pressed="full" :aria-label="full ? 'Exit full screen' : 'Full screen'" :title="full ? 'Exit full screen' : 'Full screen'">
+                {{-- Như menu view của Asana khi full màn: Wide (hai cột), Narrow (một cột giữa), Description (chỉ tên và mô tả) --}}
+                <x-popover x-show="full" x-cloak align="right" panel-class="w-48 p-1">
+                    <x-slot:trigger>
+                        <button type="button" class="btn btn-quiet btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu"><span x-text="{ wide: 'Wide view', narrow: 'Narrow view', desc: 'Description view' }[layout]"></span><x-icon name="chevron-down" :size="14" /></button>
+                    </x-slot:trigger>
+                    <ul role="menu" aria-label="Layout">
+                        @foreach (['wide' => 'Wide view', 'narrow' => 'Narrow view', 'desc' => 'Description view'] as $key => $label)
+                            <li><button type="button" role="menuitemradio" :aria-checked="layout === '{{ $key }}'" class="{{ $row }}" @click="setLayout('{{ $key }}'); close()">
+                                <span class="w-[15px] text-accent"><x-icon name="check" :size="15" x-show="layout === '{{ $key }}'" /></span>{{ $label }}</button></li>
+                        @endforeach
+                    </ul>
+                </x-popover>
+                <button type="button" data-sc="full" class="btn btn-quiet btn-icon btn-sm" @click="full = !full" :aria-pressed="full" :aria-label="full ? 'Exit full screen' : 'Full screen'" :title="full ? 'Exit full screen' : 'Full screen'">
                     <span x-show="!full"><x-icon name="maximize-2" :size="15" /></span><span x-show="full" x-cloak><x-icon name="minimize-2" :size="15" /></span>
                 </button>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="panel = null; full = false" aria-label="Close details"><x-icon name="x" :size="16" /></button>
             </div>
 
-            <div class="flex items-center gap-2 px-5 py-2 border-b border-line bg-raised/50 text-[12px] text-fg-2">
-                <x-icon name="lock" :size="13" class="text-fg-3" x-show="!t.project" />
-                <x-icon name="users" :size="13" class="text-fg-3" x-show="t.project" x-cloak />
-                <span x-text="t.parent ? 'Visible to people who can see its parent task.' : t.project ? 'Visible to the members of ' + $store.tasks.pname(t.project) + '.' : 'Only you can see this task.'"></span>
-            </div>
-
             {{-- BR03: given to someone who has not accepted it. The person it was given to can answer here or in the Inbox. --}}
-            <div x-show="t.pending" x-cloak role="status" class="flex items-start gap-2 border-b px-5 py-2.5 text-[13px]"
+            <div x-show="t.pending && !descOnly" x-cloak role="status" class="flex items-start gap-2 border-b px-5 py-2.5 text-[13px]"
                  :class="$store.tasks.pendingDays(t) > 2 ? 'border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))]' : 'border-line bg-raised/50'">
                 <x-icon name="hourglass" :size="15" class="mt-0.5 shrink-0" x-bind:class="$store.tasks.pendingDays(t) > 2 ? 'text-warn' : 'text-fg-3'" />
                 <div class="min-w-0 flex-1">
@@ -72,9 +88,9 @@
             {{-- Narrow: one column that scrolls, the comment box stuck under it. Full screen: the task on the left (2/3),
                  Comments and History on the right (1/3) with the box at its bottom. The wrapper turns `contents` in full
                  screen so its two parts become cells of the grid. --}}
-            <div class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto]" :class="full && 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'">
-            <div :class="full ? 'contents' : 'min-h-0 overflow-y-auto overflow-x-hidden'">
-            <div class="px-5 py-4 flex flex-col gap-5" :class="full && 'row-span-2 min-h-0 overflow-y-auto overflow-x-hidden'">
+            <div class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto]" :class="wide && 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'">
+            <div :class="wide ? 'contents' : 'min-h-0 overflow-y-auto overflow-x-hidden'">
+            <div class="px-5 py-4 flex flex-col gap-5" :class="wide && 'row-span-2 min-h-0 overflow-y-auto overflow-x-hidden'">
                 {{-- Personal part: title, assignee with my section, due date, my personal fields --}}
                 <div>
                     {{-- A subtask (round 5): back to its parent, like Asana's breadcrumb --}}
@@ -88,7 +104,7 @@
                               :aria-label="t.milestone ? 'Milestone title' : 'Task title'"></textarea>
                 </div>
 
-                <dl class="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-y-2.5 items-center text-[13px]">
+                <dl x-show="!descOnly" class="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-y-2.5 items-center text-[13px]">
                     <dt class="text-fg-3">Assignee</dt>
                     <dd class="flex items-center gap-2 min-w-0">
                         <template x-if="t.project">
@@ -97,12 +113,13 @@
                                     <button type="button" class="flex h-8 items-center gap-2 rounded-md px-1.5 hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assignee">
                                         <x-avatar-js expr="t.assignee" :size="20" x-show="t.assignee" />
                                         <span x-text="t.assignee || 'Unassigned'" :class="!t.assignee && 'text-fg-3'"></span>
+                                        <span x-show="window.avAway?.(t.assignee)" x-cloak class="flex items-center gap-1 text-fg-3"><x-icon name="bell-off" :size="13" />(away)</span>
                                     </button>
                                 </x-slot:trigger>
                                 <ul role="listbox" aria-label="Assignee">
                                     <template x-for="n in $store.tasks.assignable(t.project)" :key="n">
                                         <li><button type="button" role="option" :aria-selected="t.assignee === n" class="{{ $row }}" @click="$store.tasks.setAssignee(t, n); close()">
-                                            <x-avatar-js expr="n" :size="20" /><span x-text="n"></span><span class="ml-auto text-accent" x-show="t.assignee === n"><x-icon name="check" :size="14" /></span></button></li>
+                                            <x-avatar-js expr="n" :size="20" /><span x-text="n"></span><span x-show="window.avAway?.(n)" class="text-[12px] text-fg-3">(away)</span><span class="ml-auto text-accent" x-show="t.assignee === n"><x-icon name="check" :size="14" /></span></button></li>
                                     </template>
                                     <li><button type="button" role="option" class="{{ $row }} text-fg-3" @click="$store.tasks.setAssignee(t, ''); close()"><x-icon name="user" :size="16" />Unassigned</button></li>
                                 </ul>
@@ -112,6 +129,10 @@
                             <span class="flex items-center gap-2 px-1.5"><x-avatar-js expr="t.assignee" :size="20" /><span x-text="t.assignee"></span></span>
                         </template>
                     </dd>
+                    {{-- Đợt 25, Out of office: người được giao đang nghỉ, hoặc hạn rơi vào ngày nghỉ của họ --}}
+                    <template x-if="t.project && t.assignee !== $store.tasks.me && window.awayNote?.(t.assignee, t.due)">
+                        <dd class="col-start-2 -mt-1.5 flex items-center gap-1.5 text-[12px] text-warn"><x-icon name="bell-off" :size="13" /><span x-text="window.awayNote(t.assignee, t.due)"></span></dd>
+                    </template>
 
                     {{-- Due date: one property with one picker (decision 2026-10-28). Its Start date switch adds the start
                          date (BR06), so the task covers several days in Calendar and Timeline; a milestone has none. --}}
@@ -161,7 +182,7 @@
 
                 {{-- Project part: one foldable block per place the task is in. On a project task assigned to me, My tasks (my section,
                      my personal fields) above the project (its section, its fields); otherwise just the one. Label 40%, value 60%. --}}
-                <div class="flex flex-col gap-3 border-t border-line pt-4 text-[13px]">
+                <div x-show="!descOnly" class="flex flex-col gap-3 border-t border-line pt-4 text-[13px]">
                     <h3 class="flex items-center gap-2 font-semibold text-fg-2" x-text="t.parent ? 'Inherited projects' : 'Project'"></h3>
                     <template x-for="b in $store.tasks.taskBlocks(t)" :key="b.scope">
                         <div class="flex flex-col gap-1.5">
@@ -223,7 +244,7 @@
 
                 {{-- Dependencies (D7), under Projects like Asana's: Blocked by in amber (it waits), Blocking in red (others wait
                      for it). The dates turn red when the waiting task starts before the other is due. Tasks of one project. --}}
-                <div x-show="t.project" class="flex min-w-0 flex-col text-[13px]">
+                <div x-show="t.project && !descOnly" class="flex min-w-0 flex-col text-[13px]">
                     <h3 class="mb-1 font-semibold text-fg-2">Dependencies</h3>
                     <template x-for="[kind, list] in [['by', $store.tasks.blockers(t)], ['of', $store.tasks.blocking(t)]]" :key="kind">
                         <div x-show="list.length" class="mb-1 flex min-w-0 flex-col">
@@ -260,18 +281,18 @@
                 {{-- Đợt 14 (như Asana): editor của Page; bấm vào mới hiện thanh công cụ, rời ô thì lưu (HTML đã lọc ở máy chủ).
                      Chỉ dựng cho việc đang mở (panel dựng một khối cho mỗi việc). --}}
                 <div>
-                    <h3 class="text-[13px] font-semibold text-fg-2 mb-1.5">Description</h3>
+                    <h3 x-show="!descOnly" class="text-[13px] font-semibold text-fg-2 mb-1.5">Description</h3>
                     <template x-if="panel === t.id">
                         <div class="relative -mx-2 rounded-md border border-transparent hover:border-line" :class="focused && '!border-line-strong'"
                              x-data="editor(t, { field: 'description', html: true, lazy: true, label: 'Description', placeholder: ({ editor }) => editor.isFocused ? 'Type / for menu' : t.milestone ? 'What does reaching this milestone mean?' : 'What is this task about?' })"
                              x-effect="sync(t.description)" @focusin="focused = true" @focusout="leave($event)">
                             <div x-show="focused" x-cloak class="border-b border-line px-1 py-1">@include('mockup._editor-bar', ['compact' => true])</div>
-                            <div data-editor-mount x-ignore class="rte min-h-16 cursor-text px-2 py-1.5 text-[13px]"></div>
+                            <div data-editor-mount data-sc="desc" x-ignore class="rte min-h-16 cursor-text px-2 py-1.5 text-[13px]"></div>
                         </div>
                     </template>
                 </div>
 
-                <div x-show="!t.parent">
+                <div x-show="!t.parent && !descOnly">
                     <div class="flex items-center mb-1.5"><h3 class="text-[13px] font-semibold text-fg-2">Subtasks</h3><span class="ml-2 text-fg-3 text-[12px] num" x-show="t.subtasks.length" x-text="t.subtasks.filter((s) => s.done).length + '/' + t.subtasks.length"></span></div>
                     <ul class="flex flex-col">
                         <template x-for="s in t.subtasks" :key="s.id">
@@ -311,13 +332,13 @@
                     </ul>
                     <form class="mt-2" @submit.prevent="$store.tasks.addSubtask(t, sub); sub = ''">
                         <label class="sr-only" :for="'sub-' + t.id">Add a subtask</label>
-                        <input :id="'sub-' + t.id" x-model="sub" class="input" placeholder="Add a subtask, press Enter" autocomplete="off">
+                        <input :id="'sub-' + t.id" data-sc="sub" x-model="sub" class="input" placeholder="Add a subtask, press Enter" autocomplete="off">
                     </form>
                     <p class="mt-1.5 text-[12px] text-fg-3">One level of nesting is allowed. Each subtask can have its own due date and a person from the project.</p>
                 </div>
 
                 {{-- Attachments (plan 2.7): files and links. They also show in the Files tab of the project and of My tasks. --}}
-                <div>
+                <div x-show="!descOnly">
                     {{-- Đợt 23, như Asana: tiêu đề có số tệp và nút +; tệp là ô thu nhỏ (ảnh bấm để xem lớn), ∨ khi rê chuột có Download, Delete --}}
                     <div class="flex items-center gap-1.5 mb-2">
                         <h3 class="text-[13px] font-semibold text-fg-2">Attachments</h3>
@@ -388,29 +409,33 @@
 
                 {{-- Comments and History (UC38) as two tabs. Comments are for project tasks only, since a personal task has
                      nobody else to talk to: there History is the only tab. --}}
-                <div class="border-line px-5 pb-6" :class="full ? 'min-h-0 overflow-y-auto overflow-x-hidden border-l pt-2' : 'border-t'">
-                    <div role="tablist" aria-label="Comments and history" class="mb-4 flex gap-1 border-b border-line" @keydown.right.prevent="flip()" @keydown.left.prevent="flip()">
-                        @foreach (['comments' => 'Comments', 'history' => 'History'] as $key => $label)
+                <div x-show="!descOnly" class="border-line px-5 pb-6" :class="wide ? 'min-h-0 overflow-y-auto overflow-x-hidden border-l pt-2' : 'border-t'">
+                    {{-- Như Asana: Comments / All activity dạng nút, All activity trộn thay đổi với bình luận; Oldest/Newest đảo thứ tự cả hai --}}
+                    <div class="mb-4 flex items-center gap-1 border-b border-line py-2">
+                    <div role="tablist" aria-label="Comments and activity" class="flex gap-1" @keydown.right.prevent="flip()" @keydown.left.prevent="flip()">
+                        @foreach (['comments' => 'Comments', 'history' => 'All activity'] as $key => $label)
                             <button type="button" role="tab" :id="'tab-{{ $key }}-' + t.id" :aria-controls="'pane-{{ $key }}-' + t.id" :aria-selected="tab === '{{ $key }}'" :tabindex="tab === '{{ $key }}' ? 0 : -1" @click="tab = '{{ $key }}'"
                                     @if ($key === 'comments') x-show="t.project" @endif
-                                    class="-mb-px flex h-10 items-center gap-1.5 border-b-2 border-transparent px-2.5 text-[13px] font-semibold text-fg-3 transition-colors duration-150 hover:text-fg-2 aria-selected:border-accent aria-selected:text-fg">
+                                    class="flex h-7 items-center gap-1.5 rounded-md px-2 text-[12px] font-semibold text-fg-3 transition-colors duration-150 hover:bg-hover hover:text-fg-2 aria-selected:bg-accent-soft aria-selected:text-accent-text">
                                 {{ $label }}@if ($key === 'comments')<span class="font-normal text-fg-3 num" x-show="t.comments.length" x-text="t.comments.length"></span>@endif
                             </button>
                         @endforeach
                     </div>
+                    <button type="button" class="btn btn-quiet btn-sm ml-auto text-fg-2" @click="newest = !newest" :aria-label="newest ? 'Newest first. Show oldest first' : 'Oldest first. Show newest first'"><x-icon name="arrow-up-down" :size="14" /><span x-text="newest ? 'Newest' : 'Oldest'"></span></button>
+                    </div>
                     {{-- The real app loads the comments from GET /tasks/{task}/comments each time this task opens or moves project --}}
                     <div role="tabpanel" :id="'pane-comments-' + t.id" :aria-labelledby="'tab-comments-' + t.id" x-show="tab === 'comments'" x-transition:enter="transition-opacity duration-150" x-transition:enter-start="opacity-0"
                          x-effect="panel === t.id && window.taskSync?.comments(t)">
-                        <x-comment-thread list="t.comments" code="t.project" url="'/tasks/' + t.id + '/comments'" :box="false" owner="t" />
+                        <x-comment-thread list="t.comments" code="t.project" url="'/tasks/' + t.id + '/comments'" :box="false" owner="t" newest="newest" />
                         <p x-show="!t.comments.length" class="text-[13px] text-fg-3">No comments yet.</p>
                     </div>
                     <div role="tabpanel" :id="'pane-history-' + t.id" :aria-labelledby="'tab-history-' + t.id" x-show="tab === 'history'" x-cloak x-transition:enter="transition-opacity duration-150" x-transition:enter-start="opacity-0">
-                        <x-history-list />
+                        <x-history-list comments="!!t.project" newest="newest" />
                     </div>
                 </div>
             </div>
             {{-- Always in view on a project task; writing here brings the Comments tab back --}}
-            <div x-show="t.project" class="border-t border-line bg-panel px-5 py-3" :class="full && 'border-l'" @focusin="tab = 'comments'">
+            <div x-show="t.project && !descOnly" data-sc="comment" class="border-t border-line bg-panel px-5 py-3" :class="wide && 'border-l'" @focusin="tab = 'comments'">
                 {{-- Đợt 24: ô soạn bằng editor chỉ dựng cho việc đang mở (panel dựng một khối cho mỗi việc) --}}
                 <template x-if="panel === t.id"><div><x-comment-box list="t.comments" code="t.project" url="'/tasks/' + t.id + '/comments'" owner="t" /></div></template>
             </div>

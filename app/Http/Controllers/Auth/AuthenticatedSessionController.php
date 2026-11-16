@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +19,14 @@ class AuthenticatedSessionController extends Controller
     public function create(): View
     {
         return view('auth.login');
+    }
+
+    /** Đợt 26: email đã có tài khoản chưa (Log in chưa có thì sang Sign up, Sign up có rồi thì sang Log in). */
+    public function check(Request $request): JsonResponse
+    {
+        $email = $request->validate(['email' => ['required', 'string', 'email', 'max:255']])['email'];
+
+        return response()->json(['exists' => User::where('email', mb_strtolower($email))->exists()]);
     }
 
     /**

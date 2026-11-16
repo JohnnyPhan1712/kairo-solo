@@ -159,7 +159,7 @@ class MentionsTest extends NotificationTestCase
 
     public function test_switch_off_and_locked_accounts_get_nothing(): void // BR43
     {
-        $this->assignee->update(['mention_digest' => false]);
+        $this->assignee->update(['mention_digest' => false, 'email_comments' => false]); // Đợt 26: bình luận có công tắc riêng
         $this->owner->forceFill(['is_locked' => true])->save();
         $this->at('2026-11-05 07:00');
         $this->comments->add($this->task, $this->author, 'hello', [$this->viewer->id]);

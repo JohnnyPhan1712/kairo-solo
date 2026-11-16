@@ -3,9 +3,10 @@
 <x-app-shell title="My tasks" active="my-tasks">
     <script>window.taskState = @js($state);</script>
     <div class="h-full flex flex-col" x-data="taskView({ mode: 'my', schedule: '{{ url('/schedule') }}' })">
-        <div class="flex items-center gap-3 px-6 pt-5 shrink-0">
+        <div class="flex items-center gap-2 px-6 pt-5 shrink-0">
             <x-avatar :name="auth()->user()->name" :size="32" />
             <h1 class="text-xl font-semibold tracking-tight">My tasks</h1>
+            @include('organize.partials.my-tasks-menu')
         </div>
 
         @include('mockup._task-view')

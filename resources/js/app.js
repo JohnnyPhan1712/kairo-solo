@@ -1,8 +1,10 @@
 import Alpine from 'alpinejs';
 import editor from './editor.js';
 import tasks from './tasks.js';
+import { avIndex } from './common/utils.js';
 
 window.Alpine = Alpine;
+window.avIndex = avIndex; // read by <x-avatar-js>
 
 tasks(Alpine);
 editor(Alpine);

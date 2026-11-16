@@ -9,6 +9,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\DocumentService;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -220,9 +221,11 @@ class DocumentController extends Controller
             $attachment = $this->docs->addLink($owner, $request->user(), $data['url'], $data['name'] ?? null);
         } else {
             $request->validate([
-                'file' => ['required', 'file', 'max:10240'],
+                'file' => ['required', 'file', 'max:102400'], // 100 MB như Asana
             ], [
-                'file.max' => 'Each file can be up to 10 MB.',
+                'file.max' => 'Each file can be up to 100 MB.',
+                // Đợt 26: PHP của máy chủ chặn trước (upload_max_filesize nhỏ hơn 100 MB) thì nói rõ giới hạn thật
+                'file.uploaded' => 'This file is too big for the server. Files up to '.round(UploadedFile::getMaxFilesize() / 1048576, 1).' MB can be uploaded here.',
             ]);
             $attachment = $this->docs->upload($owner, $request->user(), $request->file('file'), $request->boolean('inline'));
         }

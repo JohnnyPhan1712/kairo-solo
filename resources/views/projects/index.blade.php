@@ -10,7 +10,7 @@
     $fmtDue = 'r.due ? new Date(r.due + "T00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "No date"';
 @endphp
 <x-app-shell title="Projects" active="projects">
-    <x-page-head title="Projects" sub="Group work and personal lists. Archived projects are read-only.">
+    <x-page-head title="Projects" class="mb-4 border-b border-line">{{-- Đợt 26: đường kẻ dưới tiêu đề như Asana --}}
         <x-slot:actions>
             <x-btn variant="primary" icon="plus" @click="$dispatch('new-project')">New project</x-btn>
         </x-slot:actions>
@@ -54,7 +54,7 @@
 
         <table class="tbl" x-show="shown.length" @if ($projects->isEmpty()) x-cloak @endif>
             <thead>
-                <tr><th>Project</th><th>Your role</th><th>Members</th><th class="w-24"><span class="sr-only">Actions</span></th></tr>
+                <tr><th>Project</th><th>Status</th><th>Due date</th><th>Your role</th><th>Members</th><th class="w-24"><span class="sr-only">Actions</span></th></tr>
             </thead>
             <tbody>
                 <template x-for="r in shown" :key="r.id">
@@ -65,6 +65,9 @@
                                 <span x-show="r.archived" class="badge"><x-icon name="lock" :size="11" />Archived</span>
                             </a>
                         </td>
+                        {{-- Đợt 25: nhãn Set status và Due date của dự án (đặt ở đầu trang dự án) --}}
+                        <td><span x-show="r.status" class="proj-status inline-flex h-6 items-center gap-1.5 rounded px-1.5 text-[12px] font-semibold" :data-status="r.status"><span class="size-2 rounded-full bg-current"></span><span x-text="{ on_track: 'On track', at_risk: 'At risk', off_track: 'Off track', on_hold: 'On hold', complete: 'Complete', dropped: 'Dropped' }[r.status]"></span></span></td>
+                        <td class="num text-fg-2" x-text="r.due_date ? new Date(r.due_date + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: r.due_date.slice(0, 4) == new Date().getFullYear() ? undefined : 'numeric' }) : ''"></td>
                         <td><span class="badge" :class="r.role === 'owner' && 'badge-accent'" x-text="r.role[0].toUpperCase() + r.role.slice(1)"></span></td>
                         <td>
                             <div class="flex items-center -space-x-1.5">

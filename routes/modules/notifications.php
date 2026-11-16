@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [MyTasksController::class, 'dashboard'])->name('dashboard');
 
-    Route::get('/settings/notifications', [NotificationController::class, 'show'])->name('notifications');
+    Route::get('/settings/notifications', [NotificationController::class, 'show'])->name('notifications')->middleware('settings:notifications');
     Route::patch('/settings/notifications', [NotificationController::class, 'update']);
     // gửi email nên giới hạn: 5 lần mỗi phút
     Route::post('/settings/notifications/test', [NotificationController::class, 'test'])->middleware('throttle:5,1');

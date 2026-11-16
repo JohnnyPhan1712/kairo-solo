@@ -19,9 +19,13 @@ class AccountTest extends TestCase
 
     private function profile(User $user, array $data = [])
     {
-        return $this->actingAs($user)->patch('/profile', $data + [
-            'name' => $user->name, 'email' => $user->email, 'timezone' => $user->timezone, 'hours' => $this->hours(),
-        ]);
+        return $this->actingAs($user)->patch('/profile', $data + ['name' => $user->name, 'email' => $user->email]);
+    }
+
+    /** Đợt 26: giờ làm việc và nghỉ trưa lưu ở Settings › Schedule */
+    private function schedule(User $user, array $data = [])
+    {
+        return $this->actingAs($user)->from('/settings/schedule?partial=1')->patch('/settings/schedule', $data + ['hours' => $this->hours()]);
     }
 
     public function test_register_uses_browser_timezone_and_lands_on_schedule(): void
@@ -54,7 +58,7 @@ class AccountTest extends TestCase
         $this->assertMatchesRegularExpression('/id="l-pass"[^>]*\bautofocus\b/', $html);
         $this->assertDoesNotMatchRegularExpression('/id="l-email"[^>]*\bautofocus\b/', $html);
         $this->assertStringContainsString('value="' . $user->email . '"', $html);
-        $this->assertMatchesRegularExpression('/Sign in\s*<\/button>/', $html);
+        $this->assertMatchesRegularExpression('/Log in\s*<\/button>/', $html); // Đợt 26: nhãn như Atlassian
     }
 
     public function test_login_page_starts_at_email_step_with_prefilled_invite_email(): void
@@ -76,23 +80,30 @@ class AccountTest extends TestCase
         $this->assertSame($known, $unknown);
     }
 
-    public function test_profile_saves_details_timezone_and_working_hours(): void
+    public function test_profile_saves_details_and_working_hours_and_timezone_comes_from_the_browser(): void
     {
         $user = User::factory()->create();
-        $this->actingAs($user)->get('/profile')->assertOk()->assertSee('Monday');
+        $this->actingAs($user)->get('/settings/schedule?partial=1')->assertOk()->assertSee('Working hours')->assertSee('Monday');
+        $this->actingAs($user)->get('/profile?partial=1')->assertOk()->assertDontSee('Working hours');
 
-        $this->profile($user, ['name' => 'New', 'timezone' => 'Asia/Bangkok', 'hours' => $this->hours([1 => ['09:00', '12:15'], 6 => ['13:00', '15:00']])])
-            ->assertRedirect('/profile')->assertSessionHasNoErrors();
+        $this->profile($user, ['name' => 'New'])->assertRedirect('/profile?partial=1')->assertSessionHasNoErrors();
+        $this->assertCount(5, $user->workingHours); // Profile không đụng giờ làm
+        $this->schedule($user, ['hours' => $this->hours([1 => ['09:00', '12:15'], 6 => ['13:00', '15:00']])])
+            ->assertRedirect('/settings/schedule?partial=1')->assertSessionHasNoErrors()->assertSessionHas('status', 'Working hours saved');
 
         $user->refresh();
-        $this->assertSame(['New', 'Asia/Bangkok'], [$user->name, $user->timezone]);
+        $this->assertSame('New', $user->name);
+        // Đợt 26: múi giờ không còn trong Profile, trình duyệt tự gửi qua Display
+        $this->patchJson('/settings/display', ['timezone' => 'Nowhere/City'])->assertUnprocessable();
+        $this->patchJson('/settings/display', ['timezone' => 'Asia/Bangkok'])->assertOk();
+        $this->assertSame('Asia/Bangkok', $user->fresh()->timezone);
         $this->assertSame([1 => '09:00:00', 6 => '13:00:00'], $user->workingHours()->pluck('start_time', 'weekday')->all());
     }
 
     public function test_working_hours_must_use_15_minute_steps_and_end_after_start(): void
     {
         $user = User::factory()->create();
-        $this->profile($user, ['hours' => $this->hours([1 => ['09:10', '12:00'], 2 => ['12:00', '11:00']])])
+        $this->schedule($user, ['hours' => $this->hours([1 => ['09:10', '12:00'], 2 => ['12:00', '11:00']])])
             ->assertSessionHasErrors(['hours.1.start', 'hours.2.end']);
         $this->assertCount(5, $user->workingHours); // không đổi gì
     }
@@ -104,13 +115,13 @@ class AccountTest extends TestCase
         $cfg = fn () => app(\App\Services\PlannerService::class)->schedule($user->fresh(), 'week', now()->toDateString())['cfg']['lunch'];
         $this->assertNull($cfg());
 
-        $this->profile($user, ['lunch' => '1', 'lunch_start' => '11:30', 'lunch_end' => '13:00'])->assertSessionHasNoErrors();
+        $this->schedule($user, ['lunch' => '1', 'lunch_start' => '11:30', 'lunch_end' => '13:00'])->assertSessionHasNoErrors();
         $this->assertSame(['11:30', '13:00'], $cfg());
-        $this->actingAs($user)->get('/profile')->assertSee('Enable lunch break');
+        $this->actingAs($user)->get('/settings/schedule?partial=1')->assertSee('Enable lunch break');
 
-        $this->profile($user, ['lunch' => '1', 'lunch_start' => '13:00', 'lunch_end' => '12:00'])->assertSessionHasErrors('lunch_end');
-        $this->profile($user, ['lunch' => '1', 'lunch_start' => '12:10', 'lunch_end' => '13:00'])->assertSessionHasErrors('lunch_start');
-        $this->profile($user)->assertSessionHasNoErrors(); // bỏ tick là tắt
+        $this->schedule($user, ['lunch' => '1', 'lunch_start' => '13:00', 'lunch_end' => '12:00'])->assertSessionHasErrors('lunch_end');
+        $this->schedule($user, ['lunch' => '1', 'lunch_start' => '12:10', 'lunch_end' => '13:00'])->assertSessionHasErrors('lunch_start');
+        $this->schedule($user)->assertSessionHasNoErrors(); // bỏ tick là tắt
         $this->assertNull($cfg());
     }
 

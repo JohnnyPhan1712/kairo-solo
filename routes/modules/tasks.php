@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
     Route::get('/inbox', [InboxController::class, 'index'])->name('inbox');
+    Route::get('/inbox/peek', [InboxController::class, 'peek']); // Đợt 25: số Inbox và việc mới nhất cho thông báo trình duyệt
     Route::post('/inbox/bulk', [InboxController::class, 'bulk']);
     Route::post('/tasks', [TaskController::class, 'store']);
     Route::get('/tasks/{task}', [TaskController::class, 'show'])->whereNumber('task');

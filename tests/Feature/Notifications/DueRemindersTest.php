@@ -31,7 +31,7 @@ class DueRemindersTest extends NotificationTestCase
 
     public function test_four_stages_go_out_at_the_times_of_br28(): void
     {
-        $this->me->workingHours()->create(['weekday' => 6, 'start_time' => '09:00', 'end_time' => '12:00']); // thứ Bảy 09:00–12:00
+        $this->me->update(['quiet_days' => [0]]); // Đợt 26: thứ Bảy không còn là ngày nghỉ của Do not disturb
         $this->task('Essay', '2026-11-05T18:00'); // thứ Năm 18:00, sau giờ làm
         $this->walk([
             ['2026-11-04 16:59', []],
@@ -41,8 +41,8 @@ class DueRemindersTest extends NotificationTestCase
             ['2026-11-05 18:00', ['day_before', 'hour_before']],                        // tới hạn nhưng ngoài giờ: chờ
             ['2026-11-06 07:59', ['day_before', 'hour_before']],
             ['2026-11-06 08:00', ['day_before', 'hour_before', 'at_due']],              // thứ Sáu 08:00
-            ['2026-11-07 08:59', ['day_before', 'hour_before', 'at_due']],
-            ['2026-11-07 09:00', ['day_before', 'hour_before', 'at_due', 'overdue']],   // thứ Bảy 09:00
+            ['2026-11-07 07:59', ['day_before', 'hour_before', 'at_due']],
+            ['2026-11-07 08:00', ['day_before', 'hour_before', 'at_due', 'overdue']],   // thứ Bảy 08:00, hết giờ không làm phiền
         ]);
         $this->assertCount(4, $this->sent('reminders', $this->me));
     }

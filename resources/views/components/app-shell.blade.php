@@ -2,6 +2,10 @@
 {{-- The real app's frame (sidebar, top bar), copied from the mockup's components/shell.blade.php without MockData.
      Shared file, owner: Phát. The parts that belong to a module are @include'd from that module's views folder, so
      their owners edit their own file and never this one. Use: <x-app-shell title="Inbox" active="inbox">...</x-app-shell> --}}
+{{-- Đợt 25: hộp Settings tải phần thân của các trang Settings cũ bằng ?partial=1 (middleware SettingsPage): chỉ in slot --}}
+@if (request()->boolean('partial') && auth()->check())
+{{ $slot }}
+@else
 @php
     $u = auth()->user();
     $cur = fn (string $key) => $active === $key ? 'page' : 'false';
@@ -13,7 +17,7 @@
     $review = $u ? app(\App\Services\DayReviewService::class)->claim($u) : null;
 @endphp
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" class="h-full">
+<html lang="en" data-theme="dark" class="h-full" @if ($u?->compact) data-compact @endif @if ($u?->row_numbers) data-rownums @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,8 +26,12 @@
     {{-- Sidebar collapsed to icons (remembered per browser); set before the first paint so it does not jump. --}}
     <script>try { if (localStorage.getItem('kairo.mini') === '1') document.documentElement.dataset.mini = '' } catch {}</script>
     @vite(['resources/css/app.css', 'resources/js/kairo.js'])
+    {{-- Đợt 25: tùy chọn của mình (Display, Notifications, Out of office) và người cùng dự án (hovercard, đang nghỉ) --}}
+    @if ($u)
+        <script>window.kairoPrefs = @js(\App\Support\People::prefs($u) + ['paused' => $u->notificationsPaused()]); window.kairoPeople = @js(\App\Support\People::of($u));</script>
+    @endif
 </head>
-<body class="h-full overflow-hidden bg-bg text-fg" x-data="{ panel: null, drawer: false, day: (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"
+<body class="h-full overflow-hidden bg-bg text-fg" x-init="$watch('panel', (v) => v && (day = drawer = false))" x-data="{ panel: null, drawer: false, day: (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"
       @keydown.escape.window="panel = null; drawer = false">
 @if ($nowPanel)<script>window.taskState = @js($nowState);</script>@endif
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">Skip to content</a>
@@ -51,25 +59,42 @@
         </div>
 
         <nav class="flex-1 overflow-y-auto overflow-x-hidden px-2 py-3 flex flex-col gap-5">
-            <ul class="flex flex-col gap-0.5">
-                <li><a class="nav-item" href="{{ url('/inbox') }}" aria-current="{{ $cur('inbox') }}" title="Inbox"><x-icon name="inbox" :size="17" /><span class="nav-label">Inbox</span>@include('tasks.partials.inbox-count')</a></li>
-                <li><a class="nav-item" href="{{ url('/my-tasks') }}" aria-current="{{ $cur('my-tasks') }}" title="My tasks"><x-icon name="list-checks" :size="17" /><span class="nav-label">My tasks</span></a></li>
-                <li><a class="nav-item" href="{{ url('/planner') }}" aria-current="{{ $cur('planner') }}" title="Planner"><x-icon name="calendar-range" :size="17" /><span class="nav-label">Planner</span></a></li>
-                <li><a class="nav-item" href="{{ url('/schedule') }}" aria-current="{{ $cur('schedule') }}" title="Schedule"><x-icon name="calendar-days" :size="17" /><span class="nav-label">Schedule</span></a></li>
-                <li><a class="nav-item" href="{{ url('/projects') }}" aria-current="{{ $cur('projects') }}" title="Projects"><x-icon name="folder-kanban" :size="17" /><span class="nav-label">Projects</span></a></li>
+            {{-- Đợt 26: thứ tự, ẩn/hiện theo Settings › Navigation (User::navItems). Mục ẩn nằm sau nút More; 'nav-changed' (từ Settings) dời li tại chỗ. --}}
+            @php
+                $navItems = $u ? $u->navItems() : array_fill_keys(array_keys(\App\Models\User::NAV), true);
+                $navOff = array_keys(array_filter($navItems, fn ($on) => ! $on));
+                $navOpen = in_array($active, $navOff, true);
+            @endphp
+            <ul class="flex flex-col gap-0.5" x-data="{ more: {{ $navOpen ? 'true' : 'false' }}, n: {{ count($navOff) }},
+                    sync() { this.$root.querySelectorAll('[data-off]').forEach((li) => (li.hidden = !this.more)) },
+                    apply(list) {
+                        const tog = this.$root.querySelector('[data-more]');
+                        this.n = 0;
+                        list.forEach(({ key, on }) => {
+                            const li = this.$root.querySelector(`[data-nav=${key}]`);
+                            li.toggleAttribute('data-off', !on);
+                            if (on) li.hidden = false; // bật lại: thôi ẩn (sync() chỉ lo các mục data-off)
+                            on ? tog.before(li) : this.$root.append(li);
+                            this.n += !on;
+                        });
+                        if (!this.n) this.more = false;
+                        this.sync();
+                    } }" @nav-changed.window="apply($event.detail)">
+                @foreach ([true, false] as $pass)
+                    @foreach ($navItems as $key => $on)
+                        @continue($on !== $pass)
+                        @php([$label, $icon, $path] = \App\Models\User::NAV[$key])
+                        <li data-nav="{{ $key }}" @if (! $on) data-off @if (! $navOpen) hidden @endif @endif><a class="nav-item" href="{{ url($path) }}" aria-current="{{ $cur($key) }}" title="{{ $label }}"><x-icon :name="$icon" :size="17" /><span class="nav-label">{{ $label }}</span>@if ($key === 'inbox')@include('tasks.partials.inbox-count')@endif</a></li>
+                    @endforeach
+                    @if ($pass)
+                        <li data-more x-show="n > 0" @if (! $navOff) style="display: none" @endif><button type="button" class="nav-item w-full" title="More" :aria-expanded="more" @click="more = !more; sync()"><x-icon name="ellipsis" :size="17" /><span class="nav-label">More</span></button></li>
+                    @endif
+                @endforeach
             </ul>
 
             @include('projects.partials.starred')
 
-            @if ($u?->isAdmin())
-                <div>
-                    <p class="mini-hide px-2.5 pb-1.5 text-[11px] font-bold tracking-wider uppercase text-fg-3">Admin</p>
-                    <ul class="flex flex-col gap-0.5">
-                        <li><a class="nav-item" href="{{ url('/admin/users') }}" aria-current="{{ $cur('admin-users') }}" title="Users"><x-icon name="shield" :size="17" /><span class="nav-label">Users</span></a></li>
-                        <li><a class="nav-item" href="{{ url('/admin/audit-logs') }}" aria-current="{{ $cur('audit') }}" title="Audit log"><x-icon name="history" :size="17" /><span class="nav-label">Audit log</span></a></li>
-                    </ul>
-                </div>
-            @endif
+            {{-- Đợt 25: Users, Audit log nay ở menu avatar › Admin console (như Asana) --}}
         </nav>
 
         {{-- Account menu like Asana's: the avatar opens Profile, Settings and Log out. --}}
@@ -92,9 +117,18 @@
                     <p class="truncate text-[12px] text-fg-3">{{ $u?->email }}</p>
                 </div>
             </div>
-            <ul role="menu" aria-label="Account">
-                <li><a role="menuitem" class="nav-item" href="{{ url('/profile') }}"><x-icon name="user" :size="17" />Profile</a></li>
-                <li><a role="menuitem" class="nav-item" href="{{ url('/calendar-sources') }}"><x-icon name="settings" :size="17" />Settings</a></li>
+            {{-- Đợt 25, như menu avatar của Asana: Set out of office, Admin console (chỉ admin), Profile, Settings, Log out.
+                 Không có New workspace, Invite (đã ở Create, Share), Add another account. --}}
+            <div class="px-2 pb-2">
+                <button type="button" class="btn w-full justify-start" @click="close(); $dispatch('open-away')"><x-icon name="calendar" :size="15" /><span x-text="$store.away?.until ? 'Out of office until ' + new Date($store.away.until + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Set out of office'">Set out of office</span></button>
+            </div>
+            <ul role="menu" aria-label="Account" class="border-t border-line pt-1">
+                @if ($u?->isAdmin())
+                    <li><a role="menuitem" class="nav-item" href="{{ url('/admin/users') }}"><x-icon name="shield" :size="17" />Admin console</a></li>
+                    <li class="my-1 border-t border-line" role="separator"></li>
+                @endif
+                <li><button type="button" role="menuitem" class="nav-item w-full" @click="close(); $dispatch('open-settings', 'profile')"><x-icon name="settings" :size="17" />Settings</button></li>
+                <li><button type="button" role="menuitem" class="nav-item w-full" @click="close(); $dispatch('open-shortcuts')"><x-icon name="circle-help" :size="17" />Keyboard shortcuts</button></li>
                 <li class="mt-1 pt-1 border-t border-line">
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
@@ -113,23 +147,38 @@
                 <x-icon name="search" :size="15" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
                 <input type="text" class="input pl-8" placeholder="Search tasks and projects" maxlength="100" autocomplete="off" aria-label="Search tasks and projects"
                        role="combobox" aria-autocomplete="list" aria-controls="topbar-search-list" :aria-expanded="box" :aria-activedescendant="active >= 0 && box ? flat[active]?.dom : null"
-                       x-model="q" @input="type()" @focus="term.length >= 2 && (open = true)"
+                       x-model="q" @input="type()" @focus="show()" @click="show()"
                        @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)" @keydown.enter.prevent="go()" @keydown.escape="box && ($event.stopPropagation(), open = false)">
                 <div x-cloak x-show="box" class="absolute left-0 right-0 top-full z-40 mt-1 max-h-[60vh] overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+                    {{-- Đợt 26 (như Asana): chip lọc loại (mỗi lúc một chip), Recents khi chưa gõ, "Show more", bấm người để xem việc họ phụ trách --}}
+                    <div class="flex flex-wrap items-center gap-1.5 px-2 pt-1.5 pb-1" x-show="!person">
+                        <template x-for="[k, label] in [['tasks', 'Tasks'], ['projects', 'Projects'], ['people', 'People']]" :key="k">
+                            <button type="button" class="inline-flex h-7 items-center rounded-full border border-line-strong px-3 text-[12px] text-fg-2 hover:bg-hover" :class="chip === k && '!border-accent bg-accent-soft !text-fg'" :aria-pressed="chip === k" @click="setChip(k)" x-text="label"></button>
+                        </template>
+                    </div>
+                    <div class="px-2 pt-1.5 pb-1" x-show="person"><button type="button" class="text-[12px] text-accent-text hover:underline" @click="back()">&larr; Back to search</button></div>
                     <div id="topbar-search-list" role="listbox" aria-label="Search results" x-show="flat.length">
                         <template x-for="g in groups" :key="g.label">
                             <div role="group" :aria-label="g.label">
                                 <p class="px-2.5 pt-2 pb-1 text-[11px] font-bold tracking-wider uppercase text-fg-3" aria-hidden="true" x-text="g.label"></p>
                                 <template x-for="r in g.rows" :key="r.dom">
-                                    <a role="option" :id="r.dom" :href="r.url" :aria-selected="active === r.i" class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] hover:bg-hover" :class="active === r.i && 'bg-hover'" @mousemove="active = r.i">
+                                    <a role="option" :id="r.dom" :href="r.url || '#'" :aria-selected="active === r.i" class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] hover:bg-hover" :class="active === r.i && 'bg-hover'" @mousemove="active = r.i" @click="pick(r, $event)">
+                                        <span class="shrink-0 text-fg-3" x-show="r.kind === 'task'"><span x-show="!r.done"><x-icon name="circle" :size="16" /></span><span x-show="r.done" x-cloak><x-icon name="circle-check" :size="16" /></span></span>
+                                        <span class="shrink-0" x-show="r.kind === 'project'"><span class="dot-route" :data-route="r.route"></span></span>
+                                        <span class="shrink-0" x-show="r.kind === 'person'"><x-avatar-js expr="r.title" :size="24" /></span>
                                         <span class="min-w-0 flex-1 leading-tight">
-                                            <span class="block truncate" :class="r.done && 'text-fg-3 line-through'" x-text="r.title"></span>
-                                            <span class="block truncate text-[12px] text-fg-3" x-text="sub(r)"></span>
+                                            <span class="block truncate" :class="r.done && 'text-fg-3 line-through'"><template x-for="(s, n) in parts(r.title)" :key="n"><span :class="s.b && 'font-bold text-fg'" x-text="s.t"></span></template></span>
+                                            <span class="flex items-center gap-1.5 truncate text-[12px] text-fg-3" x-show="r.kind !== 'project'">
+                                                <span class="dot-route" x-show="r.kind === 'task' && r.route" :data-route="r.route"></span>
+                                                <span class="truncate" x-text="r.place"></span>
+                                            </span>
                                         </span>
-                                        <span class="badge shrink-0" x-show="r.done">Done</span>
                                         <span class="badge shrink-0" x-show="r.archived">Archived</span>
+                                        <span class="shrink-0" x-show="r.kind === 'task' && r.assignee"><x-avatar-js expr="r.assignee" :size="20" /></span>
+                                        <span class="shrink-0 text-[12px] text-fg-3" x-show="r.kind === 'task' && r.due" x-text="short(r.due)"></span>
                                     </a>
                                 </template>
+                                <button type="button" class="px-2.5 py-1 text-[12px] text-accent-text hover:underline" x-show="g.more" @click="all[g.key] = true" x-text="g.more"></button>
                             </div>
                         </template>
                     </div>
@@ -162,6 +211,11 @@
 {{-- $dispatch('app-toast', 'Saved') hoặc { text, undo, done } cho xóa kèm Undo 6 giây, Ctrl+Z (FR39) --}}
 @if ($review)@include('planner.partials.day-review')@endif
 <x-toast />
+<x-shortcuts />
+<x-settings-dialog />
+<x-away-dialog />
+<x-hovercard />
 <x-lightbox />
 </body>
 </html>
+@endif

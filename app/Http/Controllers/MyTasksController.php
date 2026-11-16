@@ -49,6 +49,10 @@ class MyTasksController extends Controller
             'subtasks' => ['nullable', 'boolean'],
             'ids' => ['nullable', 'string', 'regex:/^[\d,]*$/'],
             'cols' => ['nullable', 'string', 'max:5000'],
+            // Đợt 25: view đang nhóm: tên cách nhóm, danh sách tên nhóm (JSON) và chỉ số nhóm của từng id (cùng thứ tự ids)
+            'group' => ['nullable', 'string', 'max:200'],
+            'gn' => ['nullable', 'required_with:group', 'string', 'max:20000'],
+            'gi' => ['nullable', 'string', 'regex:/^[\d,-]*$/'],
         ]);
         $project = null;
         if (! empty($data['project'])) {
@@ -57,8 +61,20 @@ class MyTasksController extends Controller
         }
         $split = fn ($s) => array_values(array_filter(explode(',', $s ?? ''), 'strlen'));
 
-        [$file, $body] = $csv->export($request->user(), $project, array_map('intval', $split($data['ids'] ?? null)),
-            $split($data['cols'] ?? null), $data['rows'] === 'all', $data['columns'] === 'all', (bool) ($data['subtasks'] ?? false));
+        $ids = array_map('intval', $split($data['ids'] ?? null));
+        $groupOf = [];
+        if (! empty($data['group'])) {
+            $names = json_decode($data['gn'], true);
+            abort_unless(is_array($names) && array_is_list($names), 422, 'Bad group names.');
+            foreach (explode(',', $data['gi'] ?? '') as $i => $n) {
+                if (isset($ids[$i], $names[(int) $n]) && is_string($names[(int) $n])) {
+                    $groupOf[$ids[$i]] = $names[(int) $n];
+                }
+            }
+        }
+
+        [$file, $body] = $csv->export($request->user(), $project, $ids, $split($data['cols'] ?? null), $data['rows'] === 'all',
+            $data['columns'] === 'all', (bool) ($data['subtasks'] ?? false), $data['group'] ?? null, $groupOf);
 
         return response($body, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"$file\""]);
     }

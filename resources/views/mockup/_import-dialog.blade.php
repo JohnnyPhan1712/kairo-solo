@@ -19,9 +19,19 @@
 @endphp
 <template x-if="imp">
 <div class="fixed inset-0 z-50 bg-black/55" @click.self="imp = false" @keydown.escape.window="imp = false" @keydown.tab="$store.tasks.trapTab($event, $el)"
-     x-init="$nextTick(() => $el.querySelector('section button')?.focus())" x-transition.opacity.duration.150ms
+     x-init="defaults(); $nextTick(() => $el.querySelector('section button')?.focus())" x-transition.opacity.duration.150ms
      x-data="{ step: 1, text: '', fileName: '', file: null, srv: null, err: '', head: [], rows: [], map: [], busy: false, failed: false, fileMock: 'ok', saveMock: 'ok',
         people: @js($people), targets: @js($targets), sample: @js($sample),
+        // Đợt 25: dòng để trống Section/Assignee thì dùng hai giá trị này, điền sẵn theo bộ lọc của view (lọc đúng một section,
+        // đúng một người hoặc Just my tasks), sửa được trước khi nhập
+        defSection: '', defAssignee: '',
+        defaults() {
+            const one = (r) => { const v = Array.isArray(r) ? r : r && (r.op || 'is') === 'is' ? r.v || [] : []; return v.length === 1 ? v[0] : '' };
+            const sf = this.st.sectionField(this.code);
+            this.defSection = (sf && one(this.cfg.filters[sf.id])) || '';
+            this.defAssignee = one(this.cfg.filters.assignee) || ((this.cfg.quick || []).includes('mine') ? this.st.me : '');
+            if (!this.st.assignable(this.code).includes(this.defAssignee)) this.defAssignee = '';
+        },
         get sections() { return ((this.st.sectionField(this.code) || {}).options || []).map((o) => o.name.toLowerCase()) },
         // RFC 4180-ish: quoted cells, doubled quotes, comma or semicolon (whichever the first row has more of)
         parse(text) {
@@ -55,6 +65,8 @@
             this.file ? f.append('file', this.file) : f.append('text', this.text);
             (map || []).forEach((m) => f.append('map[]', m || ''));
             f.append('name', this.fileName || 'pasted rows');
+            if (this.defSection) f.append('default_section', this.defSection);
+            if (this.defAssignee) f.append('default_assignee', this.defAssignee);
             return f;
         },
         // The app: the server reads the rows and checks each one (UC21 2–4a); without a map it guesses the columns
@@ -146,7 +158,7 @@
                 if (this.saveMock === 'fail') return (this.failed = true);
                 const made = this.good.map((r) => {
                     const a = this.cell(r, 'assignee'), d = this.cell(r, 'due');
-                    return this.st.create({ title: this.cell(r, 'title'), project: this.code, assignee: a ? this.person(a).name : '', due: d ? this.isoDate(d) : '', description: this.cell(r, 'description') }).id;
+                    return this.st.create({ title: this.cell(r, 'title'), project: this.code, assignee: a ? this.person(a).name : this.defAssignee, due: d ? this.isoDate(d) : '', description: this.cell(r, 'description') }).id;
                 });
                 const n = made.length, skipped = this.bad;
                 this.imp = false;
@@ -203,6 +215,21 @@
                         <span class="badge badge-danger num" x-show="bad" x-text="bad + ' with problems, skipped'"></span>
                     </div>
                     <p x-show="newSections.length" class="text-[13px] text-fg-2">New sections: <span class="font-semibold" x-text="newSections.join(', ')"></span></p>
+                    {{-- Đợt 25: giá trị cho ô để trống, điền sẵn theo bộ lọc của view đang xem --}}
+                    <div class="flex flex-col gap-1.5 rounded-md border border-line p-3 text-[13px]">
+                        <p class="font-semibold text-fg-2">Rows that leave it empty get</p>
+                        <label class="flex items-center gap-2">Section
+                            <select class="input ml-auto h-8 w-44 py-0 text-[13px]" x-model="defSection" @change="srv && check(map)">
+                                <option value="">The first section</option>
+                                <template x-for="o in (st.sectionField(code) || {}).options || []" :key="o.id"><option :value="o.id" x-text="o.name" :selected="defSection === o.id"></option></template>
+                            </select></label>
+                        <label class="flex items-center gap-2">Assignee
+                            <select class="input ml-auto h-8 w-44 py-0 text-[13px]" x-model="defAssignee" @change="srv && check(map)">
+                                <option value="">No assignee</option>
+                                <template x-for="n in st.assignable(code)" :key="n"><option :value="n" x-text="n" :selected="defAssignee === n"></option></template>
+                            </select></label>
+                        <p class="text-[12px] text-fg-3">Filled in from the filters of this view.</p>
+                    </div>
                     <p class="text-[12px] text-fg-3">Tasks start in To do with the assignee from the file, without the Pending step. The import is one entry in Activity, where it can be undone later.</p>
                     <div x-show="failed" role="alert" class="flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3 text-[13px]">
                         <x-icon name="triangle-alert" :size="15" class="mt-0.5 text-warn" /><span>Nothing was imported: the server could not save the rows. Try again.</span>
@@ -258,6 +285,23 @@
         <label class="flex items-center gap-1.5">Import
             <select class="input h-7 w-24 py-0 text-[12px]" x-model="saveMock"><option value="ok">Works</option><option value="fail">Fails</option></select></label>
     </div>
+</div>
+</template>
+
+{{-- Đợt 25: dán nhiều dòng vào ô Add task (taskView.pasteTasks) --}}
+<template x-if="pasteAsk">
+<div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="pasteCancel()" @keydown.escape.window="pasteCancel()" x-init="$nextTick(() => $el.querySelector('.btn-primary')?.focus())">
+    <section role="alertdialog" aria-modal="true" aria-labelledby="paste-title" class="panel-slide w-[420px] max-w-full rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">
+        <h2 id="paste-title" class="text-[15px] font-semibold" x-text="'Create ' + pasteAsk.lines.length + ' tasks?'"></h2>
+        <p class="mt-2 text-[13px] text-fg-2">Each pasted line becomes a task in this group.</p>
+        <ul class="mt-3 max-h-40 overflow-y-auto rounded-md border border-line px-3 py-2 text-[13px]">
+            <template x-for="(l, i) in pasteAsk.lines" :key="i"><li class="truncate py-0.5" x-text="l"></li></template>
+        </ul>
+        <div class="mt-5 flex justify-end gap-2">
+            <button type="button" class="btn btn-quiet" @click="pasteCancel()">Cancel</button>
+            <button type="button" class="btn btn-primary" @click="pasteCreate()" x-text="'Create ' + pasteAsk.lines.length + ' tasks'"></button>
+        </div>
+    </section>
 </div>
 </template>
 

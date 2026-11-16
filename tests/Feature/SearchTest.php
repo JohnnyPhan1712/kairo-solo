@@ -119,24 +119,71 @@ class SearchTest extends TestCase
         $this->assertSame(['Parent job', route('my-tasks', ['task' => $parent->id])], [$by['Lynx sub']['parent'], $by['Lynx sub']['url']]);
         $this->assertSame(['Inbox', route('inbox')], [$by['Lynx inbox']['place'], $by['Lynx inbox']['url']]);
         $this->assertSame([], $found['projects']);
-        $this->assertSame(['id' => $project->id, 'name' => 'Old term', 'archived' => true, 'url' => route('projects.show', $project)], $this->search('old')['projects'][0]);
+        $this->assertSame(['id' => $project->id, 'name' => 'Old term', 'archived' => true, 'route' => $project->id % 6 + 1, 'url' => route('projects.show', $project)], $this->search('old')['projects'][0]);
     }
 
-    public function test_short_keyword_is_empty_long_keyword_is_rejected_and_each_group_stops_at_eight(): void
+    public function test_short_keyword_is_empty_long_keyword_is_rejected_and_each_group_stops_at_twenty(): void
     {
         $this->task('Ox one');
-        $this->assertSame(['tasks' => [], 'projects' => []], $this->search('o'));
-        $this->assertSame(['tasks' => [], 'projects' => []], $this->search('   '));
+        $this->assertSame(['tasks' => [], 'projects' => [], 'people' => []], $this->search('o'));
+        $this->assertSame(['tasks' => [], 'projects' => [], 'people' => []], $this->search('   '));
 
         $this->actingAs($this->me)->getJson('/search?q='.str_repeat('a', 101))->assertUnprocessable()->assertJsonValidationErrors('q');
         $this->getJson('/search?q='.str_repeat('a', 100))->assertOk();
 
-        foreach (range(1, 10) as $i) {
+        foreach (range(1, 25) as $i) {
             $this->task("Heron $i");
             $this->project($this->me, "Heron project $i");
         }
         $found = $this->search('heron');
-        $this->assertSame([8, 8], [count($found['tasks']), count($found['projects'])]);
+        $this->assertSame([20, 20], [count($found['tasks']), count($found['projects'])]);
+    }
+
+    public function test_task_rows_carry_assignee_due_and_project_route(): void
+    {
+        $project = $this->project($this->me, 'Route proj', $this->other);
+        $this->task('Gecko dated', ['project_id' => $project->id, 'assignee_id' => $this->other->id, 'due_at' => '2026-11-20 23:59:59']);
+        $this->task('Gecko plain');
+
+        $by = collect($this->search('gecko')['tasks'])->keyBy('title');
+        $this->assertSame([$this->other->name, (int) ($project->color ?: $project->id % 6 + 1)], [$by['Gecko dated']['assignee'], $by['Gecko dated']['route']]);
+        $this->assertNotNull($by['Gecko dated']['due']);
+        $this->assertStringStartsWith('2026-11-2', $by['Gecko dated']['due']);
+        $this->assertSame([$this->me->name, null, null], [$by['Gecko plain']['assignee'], $by['Gecko plain']['due'], $by['Gecko plain']['route']]);
+    }
+
+    public function test_people_are_limited_to_myself_and_project_mates(): void
+    {
+        $mate = User::factory()->create(['name' => 'Ibis Mate']);
+        $stranger = User::factory()->create(['name' => 'Ibis Stranger']);
+        $this->me->update(['name' => 'Ibis Me']);
+        $this->project($this->me, 'Shared', $mate);
+        $this->project($stranger, 'Elsewhere');
+
+        $names = fn (array $r) => collect($r['people'])->pluck('name')->sort()->values()->all();
+        $this->assertSame(['Ibis Mate', 'Ibis Me'], $names($this->search('ibis')));
+        $this->assertSame([$mate->id, 'Ibis Mate', $mate->email], array_values($this->search($mate->email)['people'][0]));
+    }
+
+    public function test_assignee_returns_only_their_tasks_in_my_projects_and_type_filters(): void
+    {
+        $shared = $this->project($this->me, 'Shared', $this->other);
+        $hidden = $this->project($this->other, 'Hidden');
+        $this->task('Mine in shared', ['project_id' => $shared->id, 'assignee_id' => $this->other->id]);
+        $this->task('Theirs in hidden', ['project_id' => $hidden->id, 'creator_id' => $this->other->id, 'assignee_id' => $this->other->id]);
+        $this->task('Theirs personal', ['creator_id' => $this->other->id, 'assignee_id' => $this->other->id]);
+        $this->task('Other person task', ['project_id' => $shared->id]);
+
+        $r = $this->actingAs($this->me)->getJson('/search?assignee='.$this->other->id)->assertOk()->json();
+        $this->assertSame(['Mine in shared'], collect($r['tasks'])->pluck('title')->all());
+        $this->assertSame([[], []], [$r['projects'], $r['people']]);
+
+        $this->task('Moth task');
+        $this->project($this->me, 'Moth project');
+        $only = fn (string $type) => collect($this->actingAs($this->me)->getJson('/search?q=moth&type='.$type)->assertOk()->json())->map(fn ($v) => count($v))->all();
+        $this->assertSame(['tasks' => 1, 'projects' => 0, 'people' => 0], $only('tasks'));
+        $this->assertSame(['tasks' => 0, 'projects' => 1, 'people' => 0], $only('projects'));
+        $this->getJson('/search?q=moth&type=bogus')->assertUnprocessable();
     }
 
     public function test_guests_are_refused(): void

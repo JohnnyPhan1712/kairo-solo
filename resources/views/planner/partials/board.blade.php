@@ -20,7 +20,7 @@
      class="h-full flex min-h-0" @dragend.window="over = null; dragTask = null">
     <section class="flex-1 min-w-0 flex flex-col min-h-0" aria-label="Planner">
         <div class="px-5 pt-4 pb-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line">
-            <h1 class="text-[15px] font-semibold">Planner</h1>
+            <h1 class="text-xl font-semibold tracking-tight leading-tight">Planner</h1>
             <div class="ml-auto flex items-center gap-2">
                 <button type="button" class="qa-btn" :data-set="tray ? '' : null" @click="tray = !tray; if (tray) drawer = false" :aria-expanded="tray" aria-controls="pl-tray">
                     <span class="num" x-text="'Unscheduled (' + $store.planner.unscheduled().length + ')'"></span>

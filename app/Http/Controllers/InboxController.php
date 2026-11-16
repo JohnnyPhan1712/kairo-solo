@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Task;
 use App\Services\TaskService;
 use Illuminate\Http\Request;
 
@@ -10,6 +11,19 @@ use Illuminate\Http\Request;
  */
 class InboxController extends Controller
 {
+    /** Đợt 25, Browser notifications: số việc trong Inbox (như số trên sidebar) và việc mới nhất. */
+    public function peek(Request $request)
+    {
+        $q = Task::inboxOf($request->user());
+        $last = (clone $q)->latest('id')->first(['id', 'title']);
+
+        $user = $request->user();
+        // Đợt 26: quiet = đang Pause, nghỉ, hoặc trong lịch Do not disturb: trình duyệt không báo
+        $quiet = $user->notificationsPaused() || ! app(\App\Services\ReminderService::class)->allowedAt($user, now());
+
+        return response()->json(['count' => $q->count(), 'last' => $last ? ['id' => $last->id, 'title' => $last->title] : null, 'quiet' => $quiet]);
+    }
+
     public function index(Request $request, TaskService $tasks)
     {
         $data = $request->validate(['source' => ['nullable', 'string', 'max:20'], 'sort' => ['nullable', 'in:newest,oldest,due']]);

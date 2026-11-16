@@ -2,7 +2,8 @@
 @php
     // [nhãn, icon, đường dẫn thật (bảng 2.16)]; trong mockup trỏ /mockup/<khóa>
     $tabs = [
-        'profile' => ['Profile and hours', 'user', '/profile'],
+        'profile' => ['Profile', 'user', '/profile'],
+        'schedule' => ['Schedule', 'clock', '/settings/schedule'], // Đợt 26
         'sources' => ['Calendar sources', 'calendar-sync', '/calendar-sources'],
         'email' => ['Inbox address', 'mail', '/settings/inbox-address'],
         'export' => ['Calendar export', 'link', '/settings/calendar-export'],
@@ -10,6 +11,7 @@
     ];
     $mockup = request()->is('mockup*');
 @endphp
+@unless (request()->boolean('partial')) {{-- Đợt 25: trong hộp Settings đã có cột mục --}}
 <nav class="flex items-end gap-1 px-6 pt-3 border-b border-line" aria-label="Settings">
     <span class="self-center mr-4 text-[15px] font-semibold">Settings</span>
     @foreach ($tabs as $key => [$label, $icon, $path])
@@ -19,3 +21,4 @@
         </a>
     @endforeach
 </nav>
+@endunless

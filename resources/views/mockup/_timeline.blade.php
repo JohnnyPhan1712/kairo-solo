@@ -194,7 +194,7 @@
                         <template x-if="r.kind === 'add' && canOrder">
                             <div class="flex min-w-0 flex-1 items-center pl-12">
                                 <button type="button" x-show="adding !== r.g.key" class="h-9 w-full text-left text-fg-3 hover:text-fg-2" @click="startAdd(r.g.key)">Add task</button>
-                                <input x-show="adding === r.g.key" x-cloak data-add-input x-model="draft" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
+                                <input x-show="adding === r.g.key" x-cloak data-add-input x-model="draft" @paste="pasteTasks($event)" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
                             </div>
                         </template>
                     </div>

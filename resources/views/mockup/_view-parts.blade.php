@@ -104,16 +104,19 @@
     {{-- Group, then (List) a subgroup inside each group (plan 7); each in its own order --}}
     {{-- Like Asana: with no group at all the popover is just the list of what to group by --}}
     <ul role="menu" aria-label="Group by" x-show="groupKey === 'none'">
-        <template x-for="[k, label] in groupList.filter((g) => g[0] !== 'none')" :key="k">
-            <li><button type="button" role="menuitem" class="flex h-8 w-full items-center rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="cfg.group = k; menu = null" x-text="label"></button></li>
+        <template x-for="[k, label, icon] in groupList.filter((g) => g[0] !== 'none')" :key="k">
+            <li><button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="cfg.group = k; menu = null"><x-icon-js expr="icon" x-show="icon" :size="15" class="text-fg-3" /><span x-text="label"></span></button></li>
         </template>
         <li x-show="groupList.length < 2" class="px-2 py-1.5 text-[12px] text-fg-3">No fields to group by</li>
+        {{-- Như Asana: cuối danh sách, sau vạch ngăn; trường single-select mới được dùng để nhóm ngay --}}
+        <li x-show="canSave && type !== 'documents'" class="mt-1 border-t border-line pt-1"><button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="menu = null; openField('single_select'); fieldFor = 'group'"><x-icon name="plus" :size="15" class="text-fg-3" />Add custom field</button></li>
     </ul>
     @foreach (['' => 'group', 'sub' => 'subgroup'] as $pre => $k)
         <div class="flex items-center gap-1.5 {{ $pre ? 'mt-2' : '' }}" @if ($pre) x-show="subKey" x-cloak @else x-show="groupKey !== 'none'" @endif>
             <label class="sr-only" for="{{ $k }}-{{ $where }}">{{ $pre ? 'Subgroup by' : 'Group by' }}</label>
-            <select id="{{ $k }}-{{ $where }}" class="input h-8 min-w-0 flex-1" @change="cfg.{{ $k }} = $event.target.value; {{ $pre ? '' : "cfg.subgroup === cfg.group && (cfg.subgroup = '')" }}">
+            <select id="{{ $k }}-{{ $where }}" class="input h-8 min-w-0 flex-1" @change="$event.target.value === '_new' ? newGroupField('{{ $k }}', $event.target) : (cfg.{{ $k }} = $event.target.value{{ $pre ? '' : ", cfg.subgroup === cfg.group && (cfg.subgroup = '')" }})">
                 <template x-for="[k, label] in {{ $pre ? 'subgroupList' : "groupList.filter((g) => g[0] !== 'none')" }}" :key="k"><option :value="k" x-text="label" :selected="{{ $pre ? 'subKey' : 'groupKey' }} === k"></option></template>
+                <hr :hidden="!canSave || type === 'documents'"><option value="_new" :hidden="!canSave || type === 'documents'">+ Add custom field</option>
             </select>
             <select class="input h-8 w-36 shrink-0" aria-label="{{ $pre ? 'Order of the subgroups' : 'Order of the groups' }}" @change="cfg.{{ $k }}Dir = $event.target.value" x-show="type !== 'documents'">
                 @foreach (['custom' => 'Custom order', 'asc' => 'Ascending', 'desc' => 'Descending'] as $v => $l)<option value="{{ $v }}" :selected="(cfg.{{ $k }}Dir || 'custom') === '{{ $v }}'">{{ $l }}</option>@endforeach
@@ -136,9 +139,11 @@
             <button type="button" class="btn btn-quiet btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu"><x-icon name="plus" :size="14" />Add subgroup<x-icon name="chevron-down" :size="14" /></button>
         </x-slot:trigger>
         <ul role="menu" aria-label="Subgroup by">
-            <template x-for="[k, label] in subgroupList" :key="k">
-                <li><button type="button" role="menuitem" class="flex h-8 w-full items-center rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="cfg.subgroup = k; close()" x-text="label"></button></li>
+            <template x-for="[k, label, icon] in subgroupList" :key="k">
+                <li><button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="cfg.subgroup = k; close()"><x-icon-js expr="icon" x-show="icon" :size="15" class="text-fg-3" /><span x-text="label"></span></button></li>
             </template>
+            {{-- Như Asana: cuối danh sách, sau vạch ngăn; trường single-select mới được dùng để nhóm ngay --}}
+            <li x-show="canSave && type !== 'documents'" class="mt-1 border-t border-line pt-1"><button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="close(); openField('single_select'); fieldFor = 'subgroup'"><x-icon name="plus" :size="15" class="text-fg-3" />Add custom field</button></li>
         </ul>
     </x-popover>
     <p class="mt-2 text-[12px] text-fg-3" x-show="forTasks && !bySection && groupKey !== 'none'"

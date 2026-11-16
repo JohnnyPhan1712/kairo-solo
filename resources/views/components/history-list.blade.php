@@ -1,8 +1,10 @@
+@props(['comments' => 'false', 'newest' => 'true'])
 {{-- History tab of a task (UC38, FR40): its audit_logs, newest first, as GET /tasks/{task}/history returns them. A row reads
      "who did what · when" over "old → new"; a description folds its previous version away. Restore this value sets the old
      value back and adds a row (BR40): it asks first when the field changed again later, and says why when the value is no
      longer valid. The owner and editors restore; a viewer only reads. Loads when first shown (the mockup fakes it; the
-     mockup store can make it slow or fail). Must sit inside a task (t) and the tabs' x-data (tab). --}}
+     mockup store can make it slow or fail). Must sit inside a task (t) and the tabs' x-data (tab). $comments (Alpine): mix the
+     task's comments in, as Asana's All activity; $newest (Alpine): newest first. --}}
 @php
     $note = 'mt-2 flex items-start gap-2 rounded-md border p-3 text-[13px]';
 @endphp
@@ -24,7 +26,7 @@
             this.ask = null;
             try { await s.restore(t, r) } catch (e) { return this.$dispatch('app-toast', { kind: 'error', text: e.message }) }
             this.$dispatch('app-toast', r.key === 'description' ? 'Description restored to the earlier version' : s.histLabel(r.key) + ' restored to ' + s.histValue(r.key, r.old));
-            this.$nextTick(() => this.$root.querySelector('li')?.scrollIntoView({ block: 'nearest' }));
+            this.$nextTick(() => [...this.$root.querySelectorAll('li')].at({{ $newest }} ? 0 : -1)?.scrollIntoView({ block: 'nearest' }));
         } }"
      x-effect="panel === t.id && tab === 'history' && state === 'idle' && load()" @mockup-reload.window="state = 'idle'">
 
@@ -42,11 +44,15 @@
 
     <div x-show="state === 'ready'" x-cloak x-transition:enter="transition-opacity duration-150" x-transition:enter-start="opacity-0">
         <p x-show="!$store.tasks.canRestore(t)" class="mb-3 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="eye" :size="13" /><span x-text="t.deleted ? 'This task is in Trash. Restore it to change any value.' : 'You can see every change. Only the owner and editors can restore a value.'"></span></p>
-        <ol class="flex flex-col" aria-label="Changes, newest first">
-            <template x-for="(r, i) in $store.tasks.histOf(t)" :key="r.id">
+        <ol class="flex flex-col" :aria-label="{{ $newest }} ? 'Activity, newest first' : 'Activity, oldest first'">
+            <template x-for="(r, i) in $store.tasks.activity(t, {{ $comments }}, {{ $newest }})" :key="r.id">
                 <li class="group/h relative flex gap-2.5 pb-4" :class="r.fresh && 'hist-new'">
                     {{-- the thread down the avatars --}}
-                    <span x-show="i < $store.tasks.histOf(t).length - 1" class="absolute top-8 bottom-1 left-[12.5px] w-px bg-line" aria-hidden="true"></span>
+                    <span x-show="i < $store.tasks.activity(t, {{ $comments }}, false).length - 1" class="absolute top-8 bottom-1 left-[12.5px] w-px bg-line" aria-hidden="true"></span>
+                    <template x-if="r.comment">
+                        <div class="relative min-w-0 flex-1" x-data="{ get c() { return r.comment } }"><x-comment-item list="t.comments" code="t.project" owner="t" /></div>
+                    </template>
+                    <template x-if="!r.comment"><div class="contents">
                     <x-avatar-js expr="r.by || 'Kairo'" :size="26" class="relative" />
                     <div class="min-w-0 flex-1">
                         <p class="flex min-h-[26px] items-baseline gap-1.5 pt-[3px] text-[13px]">
@@ -100,6 +106,7 @@
                             <button type="button" class="btn btn-quiet btn-icon btn-sm -my-1 shrink-0" @click="why = null" aria-label="Dismiss"><x-icon name="x" :size="14" /></button>
                         </div>
                     </div>
+                    </div></template>
                 </li>
             </template>
         </ol>

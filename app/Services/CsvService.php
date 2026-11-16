@@ -34,18 +34,18 @@ class CsvService
     // ---------- Import (UC21) ----------
 
     /** UC21 2–3, 4a: đọc, ghép cột (không gửi map thì tự đoán), kiểm từng dòng; chưa ghi gì. */
-    public function preview(Project $project, string $text, ?array $map): array
+    public function preview(Project $project, string $text, ?array $map, array $defaults = []): array
     {
-        $check = $this->check($project, $text, $map);
+        $check = $this->check($project, $text, $map, $defaults);
         unset($check['values']);
 
         return $check;
     }
 
     /** UC21 5: kiểm lại toàn bộ, rồi tạo việc cho mọi dòng hợp lệ trong một lô kèm dòng "imported" của dự án. */
-    public function import(Project $project, User $user, string $text, ?array $map, string $name): array
+    public function import(Project $project, User $user, string $text, ?array $map, string $name, array $defaults = []): array
     {
-        $check = $this->check($project, $text, $map);
+        $check = $this->check($project, $text, $map, $defaults);
         $values = array_filter($check['values']);
         if (! $values) {
             $this->fail('file', 'There are no rows to import. Fix the rows marked in the preview.'); // UC21 4b
@@ -86,7 +86,8 @@ class CsvService
     }
 
     /** Bảng xem trước: dòng, ghép cột, lỗi từng dòng (UC21 3a), section sẽ tạo, số dòng hợp lệ; values là dòng đã đọc để nhập. */
-    private function check(Project $project, string $text, ?array $map): array
+    /** $defaults (Đợt 25): ['section' => id lựa chọn Section, 'assignee' => tên thành viên] cho dòng để trống ô đó. */
+    private function check(Project $project, string $text, ?array $map, array $defaults = []): array
     {
         [$head, $rows] = $this->read($text);
         if ($map === null) {
@@ -102,16 +103,29 @@ class CsvService
             }
         }
 
-        $members = $project->members()->with('user:id,email')->get()
+        $members = $project->members()->with('user:id,email,name')->get()
             ->mapWithKeys(fn ($m) => [Str::lower($m->user->email) => $m])->all();
-        $sections = array_map(fn ($o) => Str::lower($o['name']), $project->fields()->where('system_key', Field::SECTION)->value('options') ?? []);
+        $options = $project->fields()->where('system_key', Field::SECTION)->value('options') ?? [];
+        $sections = array_map(fn ($o) => Str::lower($o['name']), $options);
+        $defSection = '';
+        if (($defaults['section'] ?? null) !== null) {
+            $defSection = collect($options)->firstWhere('id', $defaults['section'])['name'] ?? $this->fail('default_section', 'That section is no longer in the project.');
+        }
+        $defMember = null;
+        if (($defaults['assignee'] ?? null) !== null) {
+            $named = collect($members)->filter(fn ($m) => $m->user->name === $defaults['assignee']);
+            $named->count() === 1 || $this->fail('default_assignee', "{$defaults['assignee']} is not one member of this project. Use the Assignee column instead.");
+            $defMember = $named->first();
+            $defMember->role === ProjectMember::VIEWER && $this->fail('default_assignee', "{$defaults['assignee']} is a viewer and can’t be given tasks");
+        }
         $new = [];
         $problems = $values = [];
 
         foreach ($rows as $row) {
             $get = fn ($key) => ($i = array_search($key, $map, true)) === false ? '' : $row[$i];
             [$title, $email, $due, $section, $desc, $pts] = array_map($get, self::TARGETS);
-            $member = $email === '' ? null : $members[Str::lower($email)] ?? false;
+            $section = $section === '' ? $defSection : $section;
+            $member = $email === '' ? $defMember : $members[Str::lower($email)] ?? false;
             $date = $due === '' ? '' : $this->date($due);
             $isNew = $section !== '' && ! in_array(Str::lower($section), $sections) && ! isset($new[Str::lower($section)]);
 
@@ -223,7 +237,9 @@ class CsvService
      * BR12: $ids là việc theo thứ tự đang hiện (Current view, gồm cả bộ lọc tạm và ô tìm), $cols là khóa cột theo thứ tự.
      * All tasks: thêm mọi việc còn lại của nơi đó; việc ngoài nơi đó hoặc người xem không thấy thì bỏ. Trả [tên tệp, nội dung].
      */
-    public function export(User $user, ?Project $project, array $ids, array $cols, bool $allRows, bool $allCols, bool $subtasks): array
+    /** $groupHead, $groupOf (Đợt 25): view đang nhóm thì thêm cột nhóm sau Name, nhãn theo id việc (việc con lấy của việc cha). */
+    public function export(User $user, ?Project $project, array $ids, array $cols, bool $allRows, bool $allCols, bool $subtasks,
+        ?string $groupHead = null, array $groupOf = []): array
     {
         $place = $project ? $project->tasks()->whereNull('parent_id')
             : Task::where('assignee_id', $user->id)->whereNull('parent_id')->where('status', '!=', Task::INBOX);
@@ -262,9 +278,10 @@ class CsvService
             'files' => $t->attachments->reject->inline->count() ?: '',
             default => $this->fieldText($defs[$key], $t->field_values[$key] ?? null),
         };
-        $line = fn (Task $t, ?Task $parent) => [$t->title, ...array_map(fn ($k) => $cell($t, $k), $keys), ...($subtasks ? [$parent?->title ?? ''] : [])];
+        $group = fn (Task $t, ?Task $parent) => $groupHead ? [$groupOf[($parent ?? $t)->id] ?? ''] : [];
+        $line = fn (Task $t, ?Task $parent) => [$t->title, ...$group($t, $parent), ...array_map(fn ($k) => $cell($t, $k), $keys), ...($subtasks ? [$parent?->title ?? ''] : [])];
 
-        $rows = [['Name', ...array_map(fn ($k) => is_string($defs[$k]) ? $defs[$k] : $defs[$k]->name, $keys), ...($subtasks ? ['Parent task'] : [])]];
+        $rows = [['Name', ...($groupHead ? [$groupHead] : []), ...array_map(fn ($k) => is_string($defs[$k]) ? $defs[$k] : $defs[$k]->name, $keys), ...($subtasks ? ['Parent task'] : [])]];
         foreach ($list as $t) {
             $rows[] = $line($t, null);
             foreach ($subtasks ? $t->subtasks : [] as $s) {

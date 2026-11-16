@@ -28,12 +28,15 @@ async function syncAll(ids, onRow) {
 
 export default function register(Alpine) {
     // Settings → Calendar sources (UC28)
-    Alpine.data('calendarSources', (rows) => ({
+    const blank = () => ({ name: '', url: '', color: 4, auto_task: false, only_words: '', skip_words: '' });
+    Alpine.data('calendarSources', (rows, open = false) => ({
         rows,
-        form: { name: '', url: '', color: 4, send_to_inbox: true },
+        form: blank(),
+        // Đợt 26: form thêm mở tại chỗ; mở sẵn khi chưa có nguồn nào hoặc có ?add=1
+        showAdd: open || !rows.length,
         errors: {},
         adding: false,
-        edit: null, // { id, name, color, send_to_inbox, skip_words } của dòng đang sửa
+        edit: null, // { id, name, color, auto_task, only_words, skip_words } của dòng đang sửa
         busy: [],
         ago,
 
@@ -44,7 +47,8 @@ export default function register(Alpine) {
                 this.rows.push(await api('POST', '/calendar-sources', this.form));
                 this.rows.sort((a, b) => a.name.localeCompare(b.name));
                 toast(this.$el, this.form.name + ' added');
-                this.form = { name: '', url: '', color: 4, send_to_inbox: true };
+                this.form = blank();
+                this.showAdd = false;
             } catch (e) {
                 this.errors = e.errors || { url: [e.message] }; // UC28 2a: lỗi kèm tên máy chủ
             } finally {
@@ -134,15 +138,6 @@ export default function register(Alpine) {
                 this.syncing = false;
             }
         },
-        async setInbox(s) {
-            try {
-                await api('PATCH', `/calendar-sources/${s.id}`, { send_to_inbox: s.send_to_inbox });
-                toast(this.$el, s.name + (s.send_to_inbox ? ': new events go to your Inbox' : ': new events stay in the calendar only'));
-            } catch (e) {
-                s.send_to_inbox = !s.send_to_inbox;
-                toast(this.$el, { kind: 'error', text: e.message });
-            }
-        },
         // Đã có việc: máy chủ trả việc cũ (created false), mở nó trong panel nếu trang có store việc
         async convert(e) {
             try {
@@ -172,7 +167,7 @@ export default function register(Alpine) {
     Alpine.data('calendarSyncAll', (ids) => ({
         syncing: false,
         async run() {
-            if (!ids.length) return (location.href = '/calendar-sources');
+            if (!ids.length) return this.$dispatch('open-settings', 'integrations?add=1');
             this.syncing = true;
             try {
                 const failed = await syncAll(ids);

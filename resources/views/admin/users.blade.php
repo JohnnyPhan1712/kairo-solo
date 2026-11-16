@@ -1,7 +1,8 @@
 {{-- Admin → Users (UC42, BR43). Chép từ mockup/admin-users; lọc là form GET, khóa là PATCH /admin/users/{user}. --}}
 @php $filtering = collect($filters)->filter()->isNotEmpty(); @endphp
 <x-app-shell title="Admin: users" active="admin-users">
-    <x-page-head title="Users" sub="Manage accounts. Administrators cannot read anyone's tasks." />
+    @include('admin.partials.console-tabs', ['active' => 'admin-users'])
+    <x-page-head title="Users" />
     @if (session('status'))
         <div x-data x-init="$dispatch('app-toast', @js(session('status')))"></div>
     @endif

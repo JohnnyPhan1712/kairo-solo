@@ -83,7 +83,7 @@
                 <ul class="flex flex-col">
                     <template x-for="m in members" :key="m.id">
                         <li class="flex items-center gap-3 py-2.5 border-b border-line last:border-b-0">
-                            <span class="grid place-items-center size-8 shrink-0 rounded-full bg-raised text-[12px] font-semibold" x-text="m.name.split(' ').map((p) => p[0]).slice(0, 2).join('')"></span>
+                            <span class="avatar grid place-items-center size-8 shrink-0 rounded-full text-[12px] font-semibold" :data-av="avIndex(m.name)" x-text="m.name.split(' ').map((p) => p[0]).slice(0, 2).join('')"></span>
                             <div class="min-w-0 flex-1">
                                 <p class="font-semibold truncate"><span x-text="m.name"></span><span x-show="m.id === {{ auth()->id() }}" class="text-fg-3 font-normal"> (you)</span></p>
                                 <p class="text-[12px] text-fg-3 truncate" x-text="m.email"></p>

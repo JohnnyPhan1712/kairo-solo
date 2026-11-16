@@ -104,6 +104,66 @@ class CalendarSourceTest extends TestCase
         $this->assertFalse($source->fresh()->skips('Assignment due'));
     }
 
+    /** Đợt 26: auto_task đưa việc mới vào thẳng My tasks (todo, có vị trí) thay vì Inbox. */
+    public function test_auto_task_puts_new_deadlines_straight_into_my_tasks(): void
+    {
+        Http::fake(['*' => Http::response($this->ics([$this->event('a', $this->at(1), 'Quiz 4')]))]);
+        $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'Moodle', 'url' => self::URL, 'auto_task' => true])
+            ->assertCreated()->assertJsonPath('auto_task', true);
+
+        $task = Task::sole();
+        $this->assertSame([Task::TODO, $this->me->id], [$task->status, $task->assignee_id]);
+        $this->assertNotNull($task->my_position);
+        $this->assertSame($task->id, CalendarEvent::sole()->task_id);
+    }
+
+    /** Đợt 26: only_words giữ sự kiện chứa cụm; skip_words loại tiếp; sự kiện bị loại đi kèm mục Inbox của nó. */
+    public function test_only_words_keep_matching_events_and_drop_the_rest_with_their_inbox_items(): void
+    {
+        Http::fake(['*' => Http::response($this->ics([$this->event('a', $this->at(1), 'Quiz 4'), $this->event('b', $this->at(2), 'Assignment due'), $this->event('c', $this->at(3), 'Quiz extra')]))]);
+        $source = $this->add();
+        $this->assertSame(3, Task::count());
+
+        $this->patchJson("/calendar-sources/{$source->id}", ['only_words' => "QUIZ
+
+"])->assertOk()->assertJsonPath('only_words', 'QUIZ');
+        $this->assertEqualsCanonicalizing(['Quiz 4', 'Quiz extra'], CalendarEvent::pluck('title')->all());
+        $this->assertSame(2, Task::count());
+
+        $this->patchJson("/calendar-sources/{$source->id}", ['skip_words' => 'extra'])->assertOk();
+        $this->assertSame(['Quiz 4'], CalendarEvent::pluck('title')->all());
+        $this->assertSame(['Quiz 4'], Task::pluck('title')->all());
+    }
+
+    /** Đợt 26: đã có việc đang mở trùng tên (sau trim, không phân biệt hoa thường) thì gắn vào, không tạo việc thứ hai. */
+    public function test_sync_links_to_an_open_task_with_the_same_title_instead_of_making_another(): void
+    {
+        $mine = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::TODO, 'title' => '  quiz 4 ']);
+        $done = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::DONE, 'title' => 'Assignment due']);
+        Http::fake(['*' => Http::response($this->ics([$this->event('a', $this->at(1), 'Quiz 4'), $this->event('b', $this->at(2), 'Assignment due')]))]);
+        $this->add();
+
+        $this->assertSame($mine->id, CalendarEvent::where('uid', 'a')->value('task_id'));
+        $this->assertSame(3, Task::count()); // việc đã done không được tính: Assignment due có việc mới
+        $this->assertNotSame($done->id, CalendarEvent::where('uid', 'b')->value('task_id'));
+    }
+
+    /** Đợt 26: Convert cũng gắn vào việc đang mở trùng tên; việc ở Inbox thì sang todo. */
+    public function test_convert_links_to_an_open_task_with_the_same_title(): void
+    {
+        Http::fake(['*' => Http::response($this->ics([$this->event('a', $this->at(1), 'Quiz 4')]))]);
+        $source = $this->add();
+        $event = CalendarEvent::sole();
+        $event->update(['task_id' => null]);
+        Task::whereKey(Task::sole()->id)->forceDelete();
+        $mine = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::INBOX, 'title' => 'QUIZ 4']);
+
+        $this->postJson("/calendar-events/$event->id/convert")->assertOk()
+            ->assertJson(['created' => false, 'task' => ['id' => $mine->id, 'status' => 'todo']]);
+        $this->assertSame($mine->id, $event->fresh()->task_id);
+        $this->assertSame(1, Task::count());
+    }
+
     public function test_unsafe_or_bad_links_are_refused_and_nothing_is_saved(): void
     {
         Http::fake([
@@ -154,8 +214,7 @@ class CalendarSourceTest extends TestCase
     public function test_convert_to_task_never_makes_two_tasks_for_one_event(): void
     {
         Http::fake(['*' => Http::response($this->calendar())]);
-        $source = $this->add();
-        $source->update(['send_to_inbox' => false]);
+        $this->add();
         $event = CalendarEvent::where('uid', 'a')->sole();
 
         // 3b: còn ở Inbox thì chuyển sang todo; 3a: lần sau mở việc cũ
@@ -185,7 +244,6 @@ class CalendarSourceTest extends TestCase
         $events = collect($this->getJson('/calendar-sources')->json('0.events'))->keyBy('title');
         $this->assertSame([true, true, false, false], [$events['Quiz closes']['point'], $events['Holiday']['point'], $events['Lab']['point'], $events['Lab']['hidden']]);
 
-        $source->update(['send_to_inbox' => false]);
         $lab = CalendarEvent::where('uid', 'lab')->sole();
         $this->postJson("/calendar-events/$lab->id/convert")
             ->assertJsonValidationErrors(['event' => 'Only deadlines can become tasks. Timed events stay as busy time.']);
@@ -219,7 +277,7 @@ class CalendarSourceTest extends TestCase
     {
         Http::fake(['*' => Http::response($this->calendar())]);
         $source = $this->add();
-        $this->patchJson("/calendar-sources/$source->id", ['name' => 'Timetable', 'send_to_inbox' => false])->assertOk()->assertJson(['name' => 'Timetable', 'send_to_inbox' => false]);
+        $this->patchJson("/calendar-sources/$source->id", ['name' => 'Timetable'])->assertOk()->assertJson(['name' => 'Timetable']);
 
         $this->actingAs(User::factory()->create())->patchJson("/calendar-sources/$source->id", ['name' => 'X'])->assertForbidden();
         $this->deleteJson("/calendar-sources/$source->id")->assertForbidden();

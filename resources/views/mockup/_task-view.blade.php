@@ -182,7 +182,7 @@
         {{-- "Add task" when the list is grouped by due date, project, assignee or nothing: the task goes to the first section. --}}
         <template x-if="adding === '_top'">
             <div class="flex h-9 items-center border-b border-line pl-14">
-                <input data-add-input x-model="draft" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="(addMs ? 'Write a milestone name' : 'Write a task name') + '. It goes to ' + sections[0].name" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
+                <input data-add-input x-model="draft" @paste="pasteTasks($event)" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="(addMs ? 'Write a milestone name' : 'Write a task name') + '. It goes to ' + sections[0].name" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
             </div>
         </template>
 
@@ -229,11 +229,13 @@
                     <template x-for="t in (sg ? (collapsed.includes(g.key + '/' + sg.key) ? [] : sg.tasks) : g.tasks)" :key="t.id">
                         <div>
                             {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR22) --}}
-                            <div class="group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
+                            <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
                                  @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropRow(t, g, sg)"
                                  :class="[drag === t.id && 'opacity-50', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
                                 {{-- Name: the arrow opens the subtasks, the circle completes the task, the text renames it, the icon (or the empty space) opens the details --}}
                                 <div class="-ml-4 flex min-w-0 items-center gap-1.5 pr-2">
+                                    {{-- Đợt 25, Settings › Display › Show row numbers --}}
+                                    <span x-show="$store.prefs?.rowNumbers" x-cloak class="w-6 shrink-0 text-right text-[11px] text-fg-3 num" x-text="$store.prefs?.rowNumbers ? rowNo[t.id] : ''"></span>
                                     <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
                                         <x-slot:trigger>
                                             <button type="button" data-grip x-bind:data-grip="t.id" class="grid h-6 w-4 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/row:opacity-100 active:cursor-grabbing" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder ' + t.title" title="Drag to reorder, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
@@ -375,7 +377,7 @@
                                 <div role="rowgroup" :aria-label="'Subtasks of ' + t.title">
                                     <template x-for="s in t.subtasks" :key="s.id">
                                         {{-- Đợt 13 (như Asana): bấm đúng chữ tên thì sửa tại chỗ; bấm chỗ khác trên hàng hoặc nút › thì mở panel của việc con --}}
-                                        <div class="group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" x-data="{ ed: false }"
+                                        <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" x-data="{ ed: false }"
                                              @click="$event.target.closest('button, input, a, [data-edit]') || ($store.tasks.get(s.id) && (panel = s.id))">
                                             <div class="flex min-w-0 items-center gap-2 pl-12 pr-2">
                                                 <button type="button" class="shrink-0 hover:text-ok" :class="s.done ? 'text-ok' : 'text-fg-3'" @click="s.done = !s.done" :aria-label="(s.done ? 'Mark as not done: ' : 'Mark complete: ') + s.title">
@@ -431,7 +433,7 @@
                     <div>
                             <button type="button" x-show="adding !== g.key" class="flex h-9 w-full items-center pl-14 text-left text-fg-3 hover:text-fg-2" @click="startAdd(g.key)">Add task</button>
                             <div x-show="adding === g.key" x-cloak class="flex h-9 items-center pl-14">
-                                <input data-add-input x-model="draft" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
+                                <input data-add-input x-model="draft" @paste="pasteTasks($event)" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
                             </div>
                             <div x-show="bySection && newSection && newSection.after === g.key" x-cloak class="pt-3">
                                 <input data-section-input x-model="draft" @keydown.enter.prevent="addSection()" @keydown.escape.stop="newSection = null; draft = ''" @blur="addSection()" placeholder="Section name, press Enter" aria-label="New section name" class="input ml-6 w-72">
@@ -460,7 +462,7 @@
                     <div>
                         <button type="button" x-show="adding !== g.key" class="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-fg-3 hover:bg-hover hover:text-fg-2" @click="startAdd(g.key)"><x-icon name="plus" :size="14" />Add task</button>
                         <div x-show="adding === g.key" x-cloak class="rounded-lg border border-accent bg-panel px-3 py-2">
-                            <input data-add-input x-model="draft" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
+                            <input data-add-input x-model="draft" @paste="pasteTasks($event)" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
                         </div>
                     </div>
                 </div>
@@ -502,7 +504,7 @@
                             <button type="button" x-show="adding !== g.key + '|' + lane.key" class="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-fg-3 hover:bg-hover hover:text-fg-2"
                                     :class="cellOf(g, lane).tasks.length && 'opacity-0 focus-visible:opacity-100 group-hover/cell:opacity-100'" @click="startAdd(g.key + '|' + lane.key)"><x-icon name="plus" :size="14" />Add task</button>
                             <div x-show="adding === g.key + '|' + lane.key" x-cloak class="rounded-lg border border-accent bg-panel px-3 py-2">
-                                <input data-add-input x-model="draft" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" placeholder="Write a task name" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
+                                <input data-add-input x-model="draft" @paste="pasteTasks($event)" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" placeholder="Write a task name" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
                             </div>
                         </div>
                     </template>
@@ -932,10 +934,9 @@
                     </select>
                 </label>
             </div>
-            {{-- Data in and out (decision 2026-10-28): Import into the project (owners, editors), Export what the List shows --}}
-            <div x-show="type === 'list' || (mode === 'project' && forTasks && st.canTalk(code))" class="mt-3 flex flex-col border-t border-line pt-3">
-                <button type="button" x-show="mode === 'project' && forTasks && st.canTalk(code)" class="{{ $optRow }}" @click="opts = null; imp = true"><x-icon name="file-up" :size="17" class="text-fg-3" />Import CSV<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
-                <button type="button" x-show="type === 'list'" class="{{ $optRow }}" @click="exp = { rows: 'view', cols: 'shown', subs: false }"><x-icon name="download" :size="17" class="text-fg-3" />Export CSV<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
+            {{-- Export what the List shows (decision 2026-10-28). Đợt 25: Import CSV ở menu ⌄ của dự án (như Asana); Export cả dự án cũng ở đó --}}
+            <div x-show="type === 'list'" class="mt-3 flex flex-col border-t border-line pt-3">
+                <button type="button" class="{{ $optRow }}" @click="exp = { rows: 'view', cols: 'shown', subs: false }"><x-icon name="download" :size="17" class="text-fg-3" />Export this view (CSV)<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
             </div>
             <p class="mt-4 text-[12px] text-fg-3" x-text="mode === 'my' ? 'Changes to this view are saved as you make them.' : canSave ? 'Changes stay yours until you press Save view. Then every project member sees them.' : 'You can change this view for yourself; it goes back when you reload. Only owners and editors can save it.'"></p>
         </div>
@@ -978,7 +979,7 @@
                                 <span class="w-4 text-accent-text"><span x-show="tlOpts.colorBy === k"><x-icon name="check" :size="14" /></span></span><span class="truncate" x-text="label"></span></button></li>
                         </template>
                         <template x-if="canSave">
-                            <li class="mt-1 border-t border-line pt-1"><button type="button" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="open = false; openField('single_select'); tlColorNew = true">
+                            <li class="mt-1 border-t border-line pt-1"><button type="button" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="open = false; openField('single_select'); fieldFor = 'tlColor'">
                                 <span class="w-4 text-fg-3"><x-icon name="plus" :size="14" /></span>Add single-select field</button></li>
                         </template>
                     </ul>

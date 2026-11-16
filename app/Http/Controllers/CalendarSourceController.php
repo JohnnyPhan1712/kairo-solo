@@ -37,12 +37,12 @@ class CalendarSourceController extends Controller
         return response()->json($this->row($source, $request->user()), 201);
     }
 
-    /** UC28 1a: tên, màu, "Gửi vào Inbox", bộ lọc Skip events containing (không đổi link: muốn link khác thì thêm nguồn mới). */
+    /** UC28 1a: tên, màu, bộ lọc Skip events containing (không đổi link: muốn link khác thì thêm nguồn mới). */
     public function update(Request $request, CalendarSource $source)
     {
         $this->authorize('manage', $source);
         $source->update($request->validate($this->rules(false)));
-        if ($source->wasChanged('skip_words')) { // bộ lọc mới áp dụng ngay, không chờ lần tự đồng bộ sau
+        if ($source->wasChanged(['skip_words', 'only_words'])) { // bộ lọc mới áp dụng ngay, không chờ lần tự đồng bộ sau
             $this->ics->sync($source);
         }
 
@@ -73,8 +73,9 @@ class CalendarSourceController extends Controller
         return [
             'name' => [$req, 'string', 'max:255'],
             'color' => ['sometimes', 'in:1,2,3,4,5,6'],
-            'send_to_inbox' => ['sometimes', 'boolean'],
             'skip_words' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'only_words' => ['sometimes', 'nullable', 'string', 'max:1000'], // Đợt 26
+            'auto_task' => ['sometimes', 'boolean'],
         ] + ($creating ? ['url' => ['required', 'string', 'max:2048', 'url:http,https']] : []);
     }
 
@@ -89,8 +90,9 @@ class CalendarSourceController extends Controller
             'name' => $s->name,
             'host' => $this->ics->host($s->url),
             'color' => (int) ($s->color ?: 4),
-            'send_to_inbox' => $s->send_to_inbox,
             'skip_words' => $s->skip_words ?? '',
+            'only_words' => $s->only_words ?? '',
+            'auto_task' => (bool) $s->auto_task,
             'synced_at' => $s->last_synced_at?->toIso8601String(),
             'error' => $s->last_error,
             'count' => $s->events()->count(),

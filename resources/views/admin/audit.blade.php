@@ -6,7 +6,8 @@
         'comment' => 'Comment', 'attachment' => 'File', 'calendar_source' => 'Calendar source', 'time_block' => 'Time block', 'field' => 'Field', 'view' => 'View', 'user' => 'Account'];
 @endphp
 <x-app-shell title="Admin: audit log" active="audit">
-    <x-page-head title="Audit log" sub="Who did what, when and from where. Never what was in it." />
+    @include('admin.partials.console-tabs', ['active' => 'audit'])
+    <x-page-head title="Audit log" />
     <div class="px-6 pb-8">
         <p class="mb-4 flex max-w-2xl items-start gap-2 text-[12px] text-fg-3"><x-icon name="eye-off" :size="14" class="mt-px shrink-0" />Task titles, descriptions and values are not shown here. This log can be read but never edited or deleted.</p>
 

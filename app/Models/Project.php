@@ -13,15 +13,18 @@ class Project extends Model
 {
     use Auditable, SoftDeletes;
 
+    /** Đợt 25: nhãn Set status (như Asana), null là chưa đặt. */
+    const STATUSES = ['on_track', 'at_risk', 'off_track', 'on_hold', 'complete', 'dropped'];
+
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
-        'fields' => ['name', 'archived_at'],
+        'fields' => ['name', 'archived_at', 'status', 'due_date', 'color'],
         'cascade' => ['tasks', 'messages', 'pages', 'attachments'], // BR14, BR41
     ];
 
     protected function casts(): array
     {
-        return ['archived_at' => 'datetime', 'doc_categories' => 'array', 'column_access' => 'array'];
+        return ['archived_at' => 'datetime', 'due_date' => 'date', 'doc_categories' => 'array', 'column_access' => 'array'];
     }
 
     /** Cột có sẵn của việc khóa được bằng Field access (Đợt 20, như Asana: Assignee, Due date; Name thì không). */
