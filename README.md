@@ -89,10 +89,10 @@ Hai điểm khác biệt:
 | Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trong `docs/reports/` (mục 15); báo cáo Word đang đồng bộ theo `.md` |
 | UI mockup (Blade tĩnh, dữ liệu giả lập) | Đã xóa 2026-11-17 khi trang thật thay hết; partial dùng chung ở `resources/views/shared/` |
 | Giai đoạn 4 (code) | Xong và đã rà soát cuối: tài khoản, Inbox, My tasks, dự án (List/Board/Timeline/Calendar), section/field, thành viên + lời mời, bình luận, Messages, Activity, Trash, nguồn lịch `.ics`, Schedule, xuất lịch, Tài liệu/Page, Dashboard + Đóng góp, Quản trị, Email-to-Task, Thông báo, Import/Export CSV + Undo import, mẫu dự án/thuộc tính tự lưu |
-| CSDL | 21 bảng nghiệp vụ theo ERD (gồm `project_templates`, `field_templates`), khóa ngoại, CHECK, cột sinh `owner_flag`; seeder demo |
+| CSDL | 23 bảng nghiệp vụ theo ERD (gồm `project_templates`, `field_templates`, `mention_logs`, `away_ranges`), khóa ngoại, CHECK, cột sinh `owner_flag`; seeder demo |
 | Audit trail, phân quyền ở server, tìm kiếm | Có (trait `Auditable`, `AuditService`, Policy theo module, `GET /search`) |
-| Kiểm thử tự động | 275 test (274 đạt; `DocumentTest` cần extension GD), gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node |
-| Triển khai online | _TODO_ — giai đoạn 5: hosting, tên miền, HTTPS, `.env` thật (SMTP, Mailgun, `SESSION_DRIVER=database`), cron `schedule:run` |
+| Kiểm thử tự động | 381 test, đạt hết (`DocumentTest` cần extension GD), gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node |
+| Triển khai online | Đã chạy từ 2026-11-09 trên Azure for Students (Ubuntu 24.04, Nginx, PHP 8.4, MySQL, HTTPS Let's Encrypt, cron `schedule:run`); cách làm ở `docs/notes/huong-dan-trien-khai-thuc-te.md` |
 | Trang lỗi riêng 403/404/419/500/503 | Có (`resources/views/errors/`, `components/error-page`, `ErrorPagesTest`) |
 | Còn tồn đọng nhỏ (N+1, múi giờ hiển thị theo Profile…) | Xem `docs/progress.md` |
 
@@ -196,7 +196,7 @@ app/
   Models/               Model Eloquent (Phát)
   Policies/             Ai được xem, sửa, xóa
   Services/             Logic nghiệp vụ, module khác gọi vào đây
-  Jobs/, Console/       Đồng bộ lịch, gửi thông báo theo lịch chạy
+  Console/              Lệnh gửi thông báo; lệnh theo lịch chạy khai báo ở routes/console.php (chưa có job hàng đợi)
   Support/              Html (lọc HTML), Embed, People
   View/Components/      Blade component dạng class
 database/
@@ -297,7 +297,7 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 | Session / đăng xuất | Session Laravel, invalidate + regenerate token khi đăng xuất |
 | CSRF | Middleware CSRF mặc định, `@csrf` trong form |
 | SQL Injection | Eloquent / Query Builder (parameter binding) |
-| XSS | Blade `{{ }}` escape mặc định |
+| XSS | Blade `{{ }}` escape mặc định; mô tả việc (`Task::description` gọi `Html::description`) và bình luận dạng HTML (`CommentService`, `Html::clean`) lọc ở máy chủ trước khi lưu, trình duyệt chỉ `x-html` nội dung dạng HTML; nội dung page là JSON của editor; tệp tải về có `X-Content-Type-Options: nosniff` và CSP `sandbox` (`DocumentController`) |
 | Kiểm tra đầu vào | Phía server: Form Request (`TaskRequest`, `ProfileUpdateRequest`, `LoginRequest`) hoặc `$request->validate()` trong controller |
 | Phân quyền server | Policy / middleware theo module (mục 11) |
 | Xử lý lỗi an toàn | `APP_DEBUG=false` khi triển khai; trang lỗi riêng 403/404/419/500/503 (`resources/views/errors/`) |

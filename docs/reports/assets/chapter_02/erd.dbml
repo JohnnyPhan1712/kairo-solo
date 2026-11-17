@@ -1,4 +1,4 @@
-// ERD Kairo (21 bảng) — cùng nội dung với mục 2.2 chương 2.
+// ERD Kairo (23 bảng) — cùng nội dung với mục 2.2 chương 2.
 // Render: dán vào https://dbdiagram.io hoặc dùng dbml-renderer.
 
 Project kairo {
@@ -23,12 +23,46 @@ Table users {
   daily_digest boolean [not null, default: true, note: 'email buổi sáng "Your day"']
   daily_digest_sent_on date [note: 'chống gửi hai lần trong ngày']
   mention_digest boolean [not null, default: true, note: 'email @mention và trả lời (UC34)']
+  notify_unblocked boolean [not null, default: true, note: 'email khi việc đang chờ đã xong']
+  email_assigned boolean [not null, default: true, note: 'email khi được giao việc']
+  email_comments boolean [not null, default: true, note: 'email bình luận']
+  email_completed boolean [not null, default: true, note: 'email khi việc hoàn thành']
+  weekly_overdue boolean [not null, default: true, note: 'email tuần về việc quá hạn']
+  weekly_overdue_sent_on date [note: 'chống gửi hai lần']
   inbox_digest_sent_at timestamp [note: 'gom @mention, tối đa 2 giờ một lần']
+  notify_paused_until timestamp [note: 'Pause notifications đến lúc nào']
+  quiet_on boolean [not null, default: false, note: 'Do not disturb: bật khung giờ im lặng']
+  quiet_from time [not null, default: '17:00:00']
+  quiet_to time [not null, default: '09:00:00']
+  quiet_days json [note: 'ngày nghỉ, 0 là Chủ nhật']
+  browser_notify boolean [not null, default: false, note: 'thông báo trình duyệt']
+  away_pause boolean [not null, default: true, note: 'dừng email khi đang nghỉ (Out of office)']
+  lunch_start varchar(5) [note: 'giờ nghỉ trưa; NULL = tắt']
+  lunch_end varchar(5)
+  day_review_on date [note: 'ngày popup bắt đầu ngày đã hiện']
+  about text [note: 'Profile › About me']
+  week_start tinyint [not null, default: 1, note: 'ngày đầu tuần: 1 thứ Hai, 0 Chủ nhật']
+  toast_seconds tinyint [note: 'thời gian thông báo nổi; NULL = mặc định']
+  compact boolean [not null, default: false]
+  row_numbers boolean [not null, default: false]
+  nav json [note: 'thứ tự và ẩn/hiện mục thanh bên [{key, on}]']
+  doc_categories json [note: 'danh mục Documents của My tasks [{id, name, color}]']
   inbox_token varchar(64) [not null, unique, note: 'địa chỉ nhận email']
   calendar_token varchar(64) [not null, unique, note: 'link xuất lịch']
   created_at timestamp
   updated_at timestamp
   Note: 'Tài khoản không bị xóa, chỉ bị khóa (BR43)'
+}
+
+Table away_ranges {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  start_date date [not null]
+  end_date date [not null]
+  Indexes {
+    (user_id, end_date)
+  }
+  Note: 'Out of office: các khoảng ngày nghỉ của người dùng'
 }
 
 Table working_hours {
@@ -60,7 +94,13 @@ Table projects {
   id bigint [pk, increment]
   name varchar(100) [not null, note: 'tối đa 100 ký tự (UC16)']
   color varchar(20)
+  status varchar(16) [note: 'nhãn Set status của dự án']
+  due_date date [note: 'hạn của cả dự án']
   archived_at timestamp
+  dependency_shift varchar(16) [not null, default: 'none', note: 'dời theo phụ thuộc: none | maintain | consume']
+  work_days varchar(10) [not null, default: 'all', note: 'all | business (T2–T6)']
+  column_access json [note: 'quyền sửa cột có sẵn (Assignee, Due date)']
+  doc_categories json [note: 'danh mục Documents của dự án [{id, name, color}]']
   created_at timestamp
   updated_at timestamp
   deleted_at timestamp
@@ -113,19 +153,37 @@ Table messages {
 
 Table comments {
   id bigint [pk, increment]
-  task_id bigint [note: 'đúng một trong task_id, message_id']
+  task_id bigint [note: 'đúng một trong task_id, message_id, page_id']
   message_id bigint
+  page_id bigint
+  thread varchar(36) [note: 'id luồng, cũng là id dấu tô trong nội dung page']
+  quote text [note: 'đoạn chữ lúc bình luận (comment của page)']
   author_id bigint [not null]
   body text [not null]
   mentions json
   edited_at timestamp
+  resolved_at timestamp [note: 'đã giải quyết; ở bình luận đầu luồng']
   created_at timestamp
   updated_at timestamp
   deleted_at timestamp
   Indexes {
     (task_id, created_at)
     (message_id, created_at)
+    (page_id, created_at)
   }
+}
+
+Table mention_logs {
+  id bigint [pk, increment]
+  user_id bigint [not null, note: 'người được nhắc']
+  actor_id bigint [not null, note: 'người nhắc']
+  mentionable_type varchar(20) [not null, note: 'morph: task | page']
+  mentionable_id bigint [not null]
+  created_at timestamp
+  Indexes {
+    (user_id, created_at)
+  }
+  Note: 'Ai được nhắc (@) trong mô tả việc hoặc page, để gửi email mentioned you. Morph nên không có khóa ngoại tới nơi nhắc'
 }
 
 // ---------- Việc ----------
@@ -193,6 +251,8 @@ Table fields {
   options json [note: '[{id, name, color}]']
   system_key varchar(20) [note: 'section | points | NULL']
   position int [not null]
+  edit_access varchar(10) [not null, default: 'all', note: 'all | owner | selected']
+  editor_ids json [note: 'user_id được sửa khi edit_access = selected']
 }
 
 Table views {
@@ -217,6 +277,8 @@ Table pages {
   content json [note: 'tài liệu của editor']
   content_text text [note: 'văn bản thuần để tìm']
   position int [not null]
+  wide boolean [not null, default: false, note: 'độ rộng Wide']
+  category varchar(20) [note: 'id option trong doc_categories']
   creator_id bigint [not null]
   created_at timestamp
   updated_at timestamp
@@ -232,11 +294,13 @@ Table attachments {
   attachable_type varchar(20) [not null, note: 'morph: task | page | project | user']
   attachable_id bigint [not null]
   kind varchar(10) [not null, note: 'file | link']
+  inline boolean [not null, default: false, note: 'ảnh chèn trong văn bản, không hiện ở Attachments']
   name varchar(255) [not null]
   path varchar(500) [note: 'tệp']
   url varchar(2048) [note: 'link http, https']
   size int
   mime_type varchar(100)
+  category varchar(20) [note: 'id option trong doc_categories']
   creator_id bigint [not null]
   created_at timestamp
   updated_at timestamp
@@ -255,7 +319,9 @@ Table calendar_sources {
   name varchar(255) [not null]
   url text [not null, note: 'mã hóa khi lưu']
   color varchar(20)
-  send_to_inbox boolean [not null, default: true]
+  auto_task boolean [not null, default: false, note: 'hạn mới vào thẳng My tasks']
+  skip_words text [note: 'bỏ sự kiện có tiêu đề chứa cụm này, mỗi dòng một cụm']
+  only_words text [note: 'chỉ giữ sự kiện chứa cụm này']
   last_synced_at timestamp
   last_error varchar(255) [note: 'chỉ ghi tên máy chủ, không ghi link']
   created_at timestamp
@@ -352,6 +418,9 @@ Table audit_logs {
 // ---------- Quan hệ ----------
 
 Ref: working_hours.user_id > users.id [delete: cascade]
+Ref: away_ranges.user_id > users.id [delete: cascade]
+Ref: mention_logs.user_id > users.id [delete: cascade]
+Ref: mention_logs.actor_id > users.id [delete: cascade]
 Ref: reminder_logs.task_id > tasks.id [delete: cascade]
 Ref: reminder_logs.user_id > users.id [delete: cascade]
 
@@ -363,6 +432,7 @@ Ref: messages.project_id > projects.id [delete: cascade]
 Ref: messages.author_id > users.id [delete: restrict]
 Ref: comments.task_id > tasks.id [delete: cascade]
 Ref: comments.message_id > messages.id [delete: cascade]
+Ref: comments.page_id > pages.id [delete: cascade]
 Ref: comments.author_id > users.id [delete: restrict]
 
 Ref: tasks.project_id > projects.id [delete: cascade]
@@ -400,6 +470,7 @@ Ref: field_templates.user_id > users.id [delete: cascade]
 TableGroup tai_khoan [color: #6E8BBF] {
   users
   working_hours
+  away_ranges
   reminder_logs
 }
 
@@ -409,6 +480,7 @@ TableGroup du_an [color: #5FA37A] {
   project_invitations
   messages
   comments
+  mention_logs
 }
 
 TableGroup viec [color: #C9863D] {

@@ -9,7 +9,7 @@ Chương này trình bày bộ công nghệ, cấu trúc mã nguồn, cách cài
 | Thành phần | Công nghệ | Đáp ứng yêu cầu | Trạng thái |
 | --- | --- | --- | --- |
 | Backend | PHP 8.3+ (phát triển trên 8.4), Laravel 13 (MVC) | PHP là backend chính; framework hỗ trợ cấu trúc MVC hiện đại, DI container, Service Provider | Đã cài đặt |
-| CSDL | MySQL 8.4, Eloquent ORM, migration, seeder | CSDL chính; 21 bảng migration; ràng buộc CHECK; chỉ mục duy nhất; truy vấn tham số hóa chống SQL injection | Đã cài đặt và kiểm thử |
+| CSDL | MySQL 8.4, Eloquent ORM, migration, seeder | CSDL chính; 23 bảng migration; ràng buộc CHECK; chỉ mục duy nhất; truy vấn tham số hóa chống SQL injection | Đã cài đặt và kiểm thử |
 | Xác thực | Laravel Breeze (stack Blade) | Đăng ký, đăng nhập, quên mật khẩu, phiên làm việc (session), băm mật khẩu Bcrypt; Profile tích hợp đổi mật khẩu | Đã cài đặt |
 | Phân quyền | Laravel Policy, Gate, Middleware | Kiểm tra quyền ở máy chủ (TaskPolicy, ProjectPolicy, FieldPolicy, PagePolicy...); chặn IDOR; middleware EnsureAccountActive, EnsureUserIsAdmin; NoStoreHtml gửi `Cache-Control: no-store` cho trang HTML để nút Back không hiện trang cũ | Đã cài đặt |
 | Giao diện | Blade, Tailwind CSS 4 (Vite, `@tailwindcss/forms`), Alpine.js, biểu tượng `lucide-static` | HTML/CSS/JS hiện đại; token màu sắc, bo góc trong `@theme`; Alpine.js quản lý phản ứng giao diện (reactive) và đồng bộ store | Đã dùng trong mockup và trang thật |
@@ -20,13 +20,13 @@ Chương này trình bày bộ công nghệ, cấu trúc mã nguồn, cách cài
 | Lưu tệp | Laravel Filesystem, ổ `local` riêng tư | Tệp đính kèm lưu ngoài thư mục `public/`, chặn đuôi kịch bản/thực thi, tải về qua Controller kèm kiểm tra Policy | Đã cài đặt và kiểm thử |
 | Gửi email | Laravel Mail (hỗ trợ Log, Mailpit và SMTP) | Email nhắc hạn (4 mốc trong giờ làm việc), email buổi sáng "Your day", email gom @mention/bình luận, đặt lại mật khẩu, mời vào dự án, Send test email | Đã cấu hình |
 | Chạy nền | Laravel Scheduler (cron `schedule:run`), lệnh Artisan | Đồng bộ `.ics` định kỳ mỗi 15 phút (`calendars:sync`); dọn thùng rác quá 30 ngày mỗi ngày (`trash:purge`); kiểm tra thông báo mỗi phút | Đã cài đặt |
-| Kiểm thử | PHPUnit 12, cơ sở dữ liệu MySQL test riêng (`kairo_solo_test`) | 302 test cases (gồm `JsChecksTest` chạy các tệp `*.check.mjs` bằng Node; riêng `DocumentTest` cần extension GD của PHP); kiểm thử luồng chính, phân quyền, kiểm tra đối nghịch Audit Trail | Đã cài đặt và vận hành |
+| Kiểm thử | PHPUnit 12, cơ sở dữ liệu MySQL test riêng (`kairo_solo_test`) | 381 test cases (gồm `JsChecksTest` chạy các tệp `*.check.mjs` bằng Node; riêng `DocumentTest` cần extension GD của PHP); kiểm thử luồng chính, phân quyền, kiểm tra đối nghịch Audit Trail | Đã cài đặt và vận hành |
 | Định dạng mã | Laravel Pint | Chuẩn hóa mã nguồn PHP theo PSR-12 | Đã cài đặt |
 | Quản lý mã nguồn | Git, GitHub | Quản lý phiên bản cục bộ, commit riêng cho từng use case | Đang dùng |
 
 ## 3.2. Cấu trúc mã nguồn
 
-Mã nguồn Kairo được tổ chức bám sát nguyên tắc **"Tái sử dụng tối đa giao diện đã duyệt, tập trung toàn bộ kiểm tra nghiệp vụ ở máy chủ"**. Mockup 19 màn hình (`/mockup`, `app.js`) được giữ nguyên làm chuẩn giao diện. Trang thật kế thừa trực tiếp cấu trúc view và store của mockup kết hợp với tầng backend chuẩn mực của Laravel (Route, Middleware, Form Request, Controller, Service, Policy, Model).
+Mã nguồn Kairo được tổ chức bám sát nguyên tắc **"Tái sử dụng tối đa giao diện đã duyệt, tập trung toàn bộ kiểm tra nghiệp vụ ở máy chủ"**. Mockup 19 màn hình (giai đoạn 3) là chuẩn giao diện. Trang thật kế thừa trực tiếp cấu trúc view và store của mockup; khi trang thật đã thay hết, mockup được xóa (2026-11-17) và phần view dùng chung chuyển sang `resources/views/shared/`. Trang thật kết hợp với tầng backend chuẩn mực của Laravel (Route, Middleware, Form Request, Controller, Service, Policy, Model).
 
 Mã nguồn chia thành các module nghiệp vụ đồng nhất giữa backend và frontend:
 
@@ -86,13 +86,13 @@ app/
 │   │                       # CommentService, EmailToTaskService, CsvService, TemplateService, AdminUserService
 └── Console/Commands/       # notifications:send (gửi nhắc và email gom, chạy mỗi phút); calendars:sync và trash:purge khai báo trong routes/console.php
 routes/
-├── web.php                 # Tuyến đường xác thực, mockup và nạp tự động routes/modules/*.php
+├── web.php                 # Tuyến đường xác thực và nạp tự động routes/modules/*.php
 ├── console.php             # Đăng ký lịch chạy cron Scheduler
 └── modules/                # Tuyến đường chia theo module: account.php, tasks.php, organize.php,
                             # projects.php, documents.php, planner.php, calendars.php,
                             # email.php, history.php, notifications.php, search.php, admin.php
 tests/
-├── Feature/                # Feature tests (tổng 302 test) trên MySQL test: DataLayerTest, AuditTrailTest,
+├── Feature/                # Feature tests (tổng 381 test) trên MySQL test: DataLayerTest, AuditTrailTest,
                             # AuditAdversarialTest, TaskTest, MyTasksTest, FieldTest,
                             # ProjectTest, MembershipTest, CommentTest, MessageTest,
                             # ScheduleTest, CalendarSourceTest, CalendarExportTest,
@@ -101,7 +101,7 @@ tests/
 
 ### 3.2.2. Frontend
 
-Giao diện người dùng áp dụng giải pháp kiến trúc độc đáo: **kết nối phản ứng giữa Blade mockup và Store Alpine.js**:
+Giao diện người dùng áp dụng giải pháp kiến trúc độc đáo: **kết nối phản ứng giữa view Blade dùng chung (kế thừa từ mockup) và Store Alpine.js**:
 
 ```text
 resources/
@@ -109,8 +109,8 @@ resources/
 │   ├── components/         # Blade components dùng chung: app-shell (thanh bên, thanh trên,
 │   │                       # menu avatar, nút Trash topbar), toast (thông báo hoàn tác Ctrl+Z),
 │   │                       # detail-panel (panel việc), comment-thread, history-list...
-│   ├── mockup/             # View mẫu đã duyệt: _task-view (tab List, Board, Calendar, Timeline,
-│   │                       # Dashboard, Documents, Messages), _planner, _activity, evidence...
+│   ├── shared/             # View dùng chung (từ mockup): task-view (tab List, Board, Calendar, Timeline,
+│   │                       # Dashboard, Documents, Messages), activity, import-dialog, editor-bar...
 │   └── <module>/           # View trang thật kế thừa: organize/my-tasks, projects/show,
 │                           # planner/schedule, tasks/inbox, history/trash, calendars/sources...
 ├── js/
@@ -120,19 +120,19 @@ resources/
 │   ├── planner.js          # FullCalendar 6.1 (khởi tạo lưới ngày/tuần/tháng, kéo thả, khay Unscheduled)
 │   ├── editor.js           # Trình soạn thảo Tiptap (tự lưu, outline, tải tệp, lịch sử phiên bản)
 │   └── modules/            # Cầu nối đồng bộ phản ứng giữa giao diện và API máy chủ:
-│       ├── organize.js     # Đồng bộ state giữa mockup view và API máy chủ (toStore, Alpine.effect)
+│       ├── organize.js     # Đồng bộ state giữa view dùng chung và API máy chủ (toStore, Alpine.effect)
 │       ├── planner.js      # Đồng bộ khối giờ với API (window.plannerSync)
 │       └── <module>.js     # Logic riêng cho từng màn hình (tasks.js, projects.js, history.js...)
 ```
 
-**Cơ chế tái sử dụng view mockup trên trang thật:**
-1. **My tasks và Trang dự án:** Dùng lại trực tiếp `@include('mockup._task-view')` và `<x-detail-panel />`. Máy chủ serialize toàn bộ dữ liệu cần thiết thành `window.taskState` qua `MyTasksService::state($user, ?$project)` (danh sách việc đã qua `TaskService::present`, danh sách fields, projects, people, tabs). File `modules/organize.js` nạp dữ liệu này vào store `tasks`.
-2. **Cơ chế phản ứng hai chiều:** `modules/organize.js` sử dụng `Alpine.effect` để theo dõi từng thay đổi trên object việc và field trong store. Khi người dùng thao tác trên giao diện mockup (sửa tiêu đề, kéo thả nhóm, gán nhãn, đổi trạng thái), hiệu ứng phát hiện sự khác biệt và gửi request ngầm tương ứng (`PATCH /tasks/{task}`, `PUT /views`...) tới máy chủ, sau đó cập nhật lại dữ liệu chuẩn từ máy chủ trả về. Nhờ vậy, hơn 2.000 dòng mã JavaScript và giao diện phức tạp đã duyệt ở mockup được giữ nguyên vẹn mà không cần viết lại.
+**Cơ chế tái sử dụng view (kế thừa từ mockup) trên trang thật:**
+1. **My tasks và Trang dự án:** Dùng chung `@include('shared.task-view')` và `<x-detail-panel />`. Máy chủ serialize toàn bộ dữ liệu cần thiết thành `window.taskState` qua `MyTasksService::state($user, ?$project)` (danh sách việc đã qua `TaskService::present`, danh sách fields, projects, people, tabs). File `modules/organize.js` nạp dữ liệu này vào store `tasks`.
+2. **Cơ chế phản ứng hai chiều:** `modules/organize.js` sử dụng `Alpine.effect` để theo dõi từng thay đổi trên object việc và field trong store. Khi người dùng thao tác trên giao diện (sửa tiêu đề, kéo thả nhóm, gán nhãn, đổi trạng thái), hiệu ứng phát hiện sự khác biệt và gửi request ngầm tương ứng (`PATCH /tasks/{task}`, `PUT /views`...) tới máy chủ, sau đó cập nhật lại dữ liệu chuẩn từ máy chủ trả về. Nhờ vậy, hơn 2.000 dòng mã JavaScript và giao diện phức tạp đã duyệt ở mockup được giữ nguyên vẹn mà không cần viết lại.
 3. **Móc đồng bộ (`window.taskSync`):** Bật các chức năng máy chủ khi ở trang thật: lưu tabs qua `PUT /views`, xóa kèm Undo qua `/undo/{batch}`, tải lịch sử thay đổi thật (`taskSync.histOf`), và kiểm tra quyền sửa (`canTalk` khóa khi dự án lưu trữ).
 
 ### 3.2.3. Database
 
-- **21 bảng nghiệp vụ** được khởi tạo qua migration (19 bảng ban đầu, 2 bảng mẫu cộng thêm ngày 2026-11-05; các migration sau chỉ thêm hoặc bỏ cột, mới nhất `add_start_time_and_repeat_to_tasks` thêm `tasks.start_time` và `tasks.repeat`; 10 tệp migration gồm cả bảng người dùng, cache, jobs của Laravel): `users`, `working_hours`, `projects`, `project_members`, `project_invitations`, `fields`, `views`, `tasks`, `pages`, `messages`, `task_dependencies`, `time_blocks`, `attachments`, `comments`, `reminder_logs`, `calendar_sources`, `calendar_events`, `inbound_emails`, `audit_logs`, `project_templates`, `field_templates`.
+- **23 bảng nghiệp vụ** được khởi tạo qua migration (19 bảng ban đầu, 2 bảng mẫu cộng thêm ngày 2026-11-05, `mention_logs` ngày 2026-11-16 và `away_ranges` ngày 2026-11-17; các migration khác chỉ thêm hoặc bỏ cột; 25 tệp migration gồm cả bảng người dùng, cache, jobs của Laravel): `users`, `working_hours`, `projects`, `project_members`, `project_invitations`, `fields`, `views`, `tasks`, `pages`, `messages`, `task_dependencies`, `time_blocks`, `attachments`, `comments`, `reminder_logs`, `calendar_sources`, `calendar_events`, `inbound_emails`, `audit_logs`, `project_templates`, `field_templates`, `mention_logs`, `away_ranges`.
 - **Bảo vệ Chủ dự án duy nhất (BR13):** Bảng `project_members` sử dụng cột sinh (generated column) `owner_flag` (`CASE WHEN role = 'owner' THEN 1 ELSE NULL END`) kết hợp chỉ mục duy nhất `(project_id, owner_flag)`. MySQL chỉ cho phép một giá trị `1` duy nhất cho mỗi dự án, ngăn chặn triệt để tình trạng hai Chủ dự án ở cấp độ CSDL.
 - **Thứ tự tùy biến (Custom Order, BR22):** Bảng `tasks` lưu hai cột `position` (thứ tự trong dự án) và `my_position` (thứ tự trong My tasks của người phụ trách) với kiểu dữ liệu số thực `DOUBLE`. Khi người dùng kéo thả một việc vào giữa hai việc khác, hệ thống chỉ cần tính trung bình cộng vị trí của hai việc liền kề mà không cần phải cập nhật lại toàn bộ bảng.
 - **Quy ước Hạn chót (Due date):** Cột `due_at` lưu trữ theo chuẩn UTC. Giao diện người dùng trao đổi dạng `YYYY-MM-DD` hoặc `YYYY-MM-DDTHH:MM` theo múi giờ cá nhân. Đặc biệt, hạn cả ngày (không chỉ định giờ) được lưu trữ tại thời điểm **23:59:59** theo giờ địa phương của người dùng (giây 59 đóng vai trò dấu hiệu nhận biết hạn không có giờ).
@@ -184,14 +184,14 @@ resources/
 - `ProjectService` quản lý vòng đời dự án: tạo dự án mới (gán người tạo làm Owner duy nhất), đổi tên, màu sắc, lưu trữ (Archived - chuyển toàn bộ dự án sang chế độ chỉ đọc) và xóa mềm đưa vào Thùng rác.
 - `MembershipService` quản lý thành viên: mời thành viên qua email (hỗ trợ cả người chưa có tài khoản) hoặc qua liên kết mời trực tiếp (`/invitations/{token}`). Hộp thoại Chia sẻ (Share dialog) tương tác qua API `POST /projects/{project}/invite-link` với các hành động bật/tắt/tạo lại link (`action = on|reset|off`).
 - **Trao đổi qua Messages:** Tab Messages trong dự án hiển thị danh sách các chủ đề thảo luận chung (lưu trong `taskState.messages`), cho phép thành viên gửi bài viết mới và trả lời bên dưới (mỗi câu trả lời là một bản ghi comment gắn với message). Xóa message sẽ xóa kèm toàn bộ câu trả lời trong cùng một lô audit và hỗ trợ Undo khôi phục đầy đủ.
-- **Bảng điều khiển Hoạt động (Activity Panel):** Activity không chiếm dụng một tab riêng mà được thiết kế thành một bảng trượt bên phải (slide-over panel) mở từ nút Activity ở đầu trang dự án (`mockup/_activity`). Dữ liệu tải từ `GET /projects/{project}/activity`, hỗ trợ lọc theo từng thành viên (kể cả cựu thành viên đã rời dự án) và cho phép Chủ dự án khôi phục trực tiếp các mục đã bị xóa nhầm.
+- **Bảng điều khiển Hoạt động (Activity Panel):** Activity không chiếm dụng một tab riêng mà được thiết kế thành một bảng trượt bên phải (slide-over panel) mở từ nút Activity ở đầu trang dự án (`shared/activity`). Dữ liệu tải từ `GET /projects/{project}/activity`, hỗ trợ lọc theo từng thành viên (kể cả cựu thành viên đã rời dự án) và cho phép Chủ dự án khôi phục trực tiếp các mục đã bị xóa nhầm.
 
 ### 3.3.5. Tài liệu, Tệp đính kèm và Page
 
 *Use case: UC23, UC24, UC38.*
 
 - `DocumentService` quản lý thống nhất ba loại tài nguyên: tệp tải lên, liên kết web và các trang ghi chú (Page).
-- **Tệp đính kèm (`Attachment`):** Giới hạn dung lượng tối đa 10 MB, lưu trữ tại thư mục riêng tư của Laravel ngoài `public/`, chủ động chặn các phần mở rộng nguy hiểm (thực thi, kịch bản như `.php`, `.exe`, `.sh`). Phục vụ tệp thông qua `DocumentController` có kiểm tra Policy và ép buộc header `Content-Disposition: attachment`.
+- **Tệp đính kèm (`Attachment`):** Giới hạn dung lượng tối đa 100 MB, lưu trữ tại thư mục riêng tư của Laravel ngoài `public/`, chủ động chặn các phần mở rộng nguy hiểm (thực thi, kịch bản như `.php`, `.exe`, `.sh`). Phục vụ tệp thông qua `DocumentController` có kiểm tra Policy và ép buộc header `Content-Disposition: attachment`.
 - **Trang ghi chú (Page):** Trình soạn thảo Tiptap lưu trữ nội dung kép: dạng JSON ở `pages.content` để hiển thị giàu tính năng và dạng văn bản thuần ở `content_text` để phục vụ tìm kiếm. Trang Page có thể được ghim thành một tab trên thanh điều hướng của dự án.
 - **Theo dõi chỉnh sửa đồng thời (Presence, BR21):** Để tránh việc hai người cùng sửa đè nội dung nhau mà không cần dựng cụm WebSocket phức tạp, hệ thống sử dụng Laravel Cache: trình duyệt gửi nhịp tim định kỳ mỗi 20 giây tới `POST /pages/{page}/editing`, lưu khóa `page-editing:{id}` với thời gian sống (TTL) 45 giây. Khi người khác mở trang, hệ thống sẽ hiển thị cảnh báo "X đang chỉnh sửa trang này".
 - **Lịch sử phiên bản Page (Page History):** Lịch sử lưu trữ của Page được trích xuất trực tiếp từ các bản ghi `audit_logs` tương ứng. Người dùng có thể xem lại nội dung tại bất kỳ mốc thời gian nào và bấm "Khôi phục phiên bản này" (`POST /audit-logs/{log}/restore`) để phục hồi nội dung một cách an toàn.
@@ -311,12 +311,12 @@ Ví dụ: người dùng kéo một việc từ khay Unscheduled thả vào khun
 
 Quá trình phát triển hệ thống được tổ chức thành các giai đoạn chặt chẽ:
 
-1. **Giai đoạn 1 & 2 (Khảo sát, Phân tích và Thiết kế):** Hoàn thành khảo sát 5 sản phẩm tương tự, xây dựng bộ đặc tả 43 Use Case, 41 Quy tắc nghiệp vụ (BR), thiết kế CSDL 19 bảng (`erd.dbml`) và vẽ sơ đồ trình tự cho các use case phức tạp.
+1. **Giai đoạn 1 & 2 (Khảo sát, Phân tích và Thiết kế):** Hoàn thành khảo sát 5 sản phẩm tương tự, xây dựng bộ đặc tả 43 Use Case, 41 Quy tắc nghiệp vụ (BR, nay là 43 sau khi bổ sung và đánh số lại), thiết kế CSDL 19 bảng (`erd.dbml`, nay 23 bảng) và vẽ sơ đồ trình tự cho các use case phức tạp.
 2. **Giai đoạn 3 (Thiết kế Mockup và Kiểm thử người dùng):** Xây dựng hoàn chỉnh bản mockup 19 màn hình chạy được với dữ liệu mẫu (`MockData`), thông qua hai lượt rà soát thiết kế độc lập (`kairo-design-reviewer`) với 37 lỗi được khắc phục triệt để.
 3. **Giai đoạn 4 (Hiện thực hóa mã nguồn Backend & Đồng bộ):**
    - Triển khai theo từng module khép kín: Tầng dữ liệu → Audit Trail → Tài khoản → Việc & Inbox → My tasks & Field → Dự án & Thành viên → Bình luận & Messages → Lịch & Schedule → Tài liệu & Page → Dashboard & Đóng góp.
    - Áp dụng nguyên tắc lập trình tinh gọn (Ponytail) nhằm loại bỏ các lớp trừu tượng thừa, tận dụng tối đa sức mạnh có sẵn của Laravel 13.
-   - Toàn bộ 302 test case được xây dựng song song với mã nguồn, đảm bảo độ bao phủ các luồng nghiệp vụ và kiểm tra đối nghịch bảo mật.
+   - Toàn bộ 381 test case được xây dựng song song với mã nguồn, đảm bảo độ bao phủ các luồng nghiệp vụ và kiểm tra đối nghịch bảo mật.
 
 ## 3.7. Nhật ký sử dụng AI (AI Development Log)
 
@@ -325,7 +325,7 @@ Quá trình phát triển hệ thống được tổ chức thành các giai đo
 | Nhiệm vụ (Task) | Công cụ AI | Đầu vào / Ngữ cảnh | Kết quả AI | Quyết định của nhóm | Kiểm tra / Xác minh |
 | --- | --- | --- | --- | --- | --- |
 | Thiết kế CSDL và quy tắc nghiệp vụ | Claude Code / Antigravity | Yêu cầu đồ án IS207, ghi chú khảo sát Vikunja, Asana | Đề xuất lược đồ 19 bảng, cột sinh `owner_flag`, các quy tắc BR01–BR22 | Chấp nhận và tinh chỉnh để tương thích tốt với MySQL 8.4 | Viết file `erd.dbml`, kiểm tra bằng `DataLayerTest` |
-| Xây dựng Mockup giao diện | Claude Code | Đặc tả use case, bảng màu Tailwind CSS 4, Lucide icons | Bộ mockup 19 màn hình hoàn chỉnh bằng Blade và Alpine.js | Giữ lại làm chuẩn mực giao diện cố định cho toàn bộ dự án | Rà soát độc lập bằng agent `kairo-design-reviewer` |
+| Xây dựng Mockup giao diện | Claude Code | Đặc tả use case, bảng màu Tailwind CSS 4, Lucide icons | Bộ mockup 19 màn hình hoàn chỉnh bằng Blade và Alpine.js | Giữ lại làm chuẩn mực giao diện; xóa ngày 2026-11-17 khi trang thật đã thay hết | Rà soát độc lập bằng agent `kairo-design-reviewer` |
 | Hiện thực hóa Audit Trail máy chủ | Antigravity / Claude Code | Đặc tả UC39, UC40, quy tắc hoàn tác lô và gộp 5 phút | Trait `Auditable`, singleton `AuditService`, kiểm tra đối nghịch quyền | Áp dụng bắt buộc: mọi thao tác xóa phải chạy qua `AuditService::batch()` | 12 test cases trong `AuditTrailTest` và `AuditAdversarialTest` đạt 100% |
 | Tái sử dụng Mockup trên trang thật | Antigravity | Nhu cầu không viết lại 2.000 dòng JS giao diện | Cầu nối `modules/organize.js` dùng `Alpine.effect` đồng bộ ngầm với API | Chọn giải pháp này thay vì viết lại SPA hay tách riêng view | Kiểm tra trực quan trên trình duyệt và qua các bài test tích hợp |
 | Tinh gọn module Lập kế hoạch và Tab view | Antigravity | Nhận thấy Schedule tháng và route sửa tab lẻ tẻ gây dư thừa | Tối ưu Schedule chỉ dùng Ngày/Tuần; gộp route sửa tab thành `PUT /views` | Chốt quyết định vào `decision.md` và tinh gọn mã nguồn | Chạy `ScheduleTest` và `MyTasksTest` đạt 100% |

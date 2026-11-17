@@ -24,15 +24,15 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Mô tả:** Khách tạo tài khoản để dùng hệ thống.
 - **Tiền điều kiện:** Chưa đăng nhập.
 - **Luồng chính:**
-  1. Khách mở trang Đăng ký, nhập tên, email, mật khẩu và nhập lại mật khẩu.
-  2. Hệ thống kiểm tra: đủ trường, email đúng định dạng và chưa được dùng, mật khẩu đủ độ dài và khớp ô nhập lại.
+  1. Khách mở trang Đăng ký, nhập email, rồi tên và mật khẩu (Đợt 26: không có ô nhập lại mật khẩu; nút hiện mật khẩu để tự kiểm).
+  2. Hệ thống kiểm tra: đủ trường, email đúng định dạng và chưa được dùng, mật khẩu đủ độ dài.
   3. Hệ thống băm mật khẩu (NFR01) và tạo tài khoản kèm dữ liệu mặc định: field Section của My tasks với một section Recently assigned (BR09); các tab List, Board, Calendar, Dashboard, Documents (BR11); giờ làm việc thứ Hai đến thứ Sáu 08:00–17:00 (FR02); token địa chỉ nhận email và token link xuất lịch (NFR05, NFR12); bốn mốc nhắc, email buổi sáng, email @mention đều bật.
   4. Hệ thống đăng nhập luôn và mở trang Schedule.
 - **Luồng thay thế:**
   - 4a. Khách đến từ link mời (UC22): sau khi đăng ký, hệ thống quay lại trang lời mời để tham gia dự án.
 - **Ngoại lệ:**
   - 2a. Email đã có tài khoản: báo "email đã được dùng", gợi ý đăng nhập hoặc quên mật khẩu.
-  - 2b. Thiếu trường, mật khẩu ngắn hoặc không khớp: báo lỗi theo trường, giữ dữ liệu đã nhập (trừ mật khẩu).
+  - 2b. Thiếu trường hoặc mật khẩu ngắn: báo lỗi theo trường, giữ dữ liệu đã nhập (trừ mật khẩu).
 - **Hậu điều kiện:** Có tài khoản mới đang đăng nhập.
 - **Liên quan:** FR01, FR02; BR09, BR11; NFR01. **Màn hình:** Đăng ký.
 
