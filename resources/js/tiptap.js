@@ -227,6 +227,8 @@ const DragHandle = Extension.create({
                         const line = Math.min(r.height, parseFloat(getComputedStyle(at.dom).lineHeight) || 20);
                         h.style.left = left - box.left - 24 + 'px';
                         h.style.top = r.top - box.top + (at.dom.classList.contains('rte-img') ? 4 : line / 2 - 11) + 'px';
+                        // mục có dấu đầu dòng đã có sẵn lề tới dấu, CSS lùi ít hơn khối thường (app.css, .rte-page)
+                        h.classList.toggle('is-item', at.dom.tagName === 'LI' && at.dom.parentElement.dataset.type !== 'taskList');
                         look();
                         h.hidden = false;
                     };

@@ -7,7 +7,7 @@
         </div>
         <h1 class="mt-3 flex items-center gap-3 text-[28px] font-bold leading-tight"><x-icon :name="$page['icon']" :size="26" class="text-fg-3" />{{ $page['title'] ?: 'Untitled page' }}</h1>
         <div x-data="editor(p, { field: 'content', readOnly: true, label: 'Page text', placeholder: '' })">
-            <div data-editor-mount x-ignore class="rte mt-6 border-t border-line pt-6 text-[15px]"></div>
+            <div data-editor-mount x-ignore class="rte rte-page mt-6 border-t border-line pt-6 text-[15px]"></div>
         </div>
     </div>
 </x-app-shell>

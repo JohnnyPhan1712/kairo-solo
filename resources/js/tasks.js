@@ -1751,6 +1751,15 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
 
             init() {
                 root = this.$root;
+                // Đợt 26: đang chọn việc thì bấm chỗ khác (không giữ Ctrl/Cmd/Shift: việc khác, nút bất kỳ) hay bấm chuột phải là
+                // bỏ chọn; trừ thanh nổi "Selected tasks" và các menu, hộp nó mở
+                const unpick = (e) => {
+                    if (!this.sel.length || e.target.closest?.('[aria-label="Selected tasks"], [role=menu], [role=dialog], [x-ref=pop]')) return;
+                    if (e.type === 'mousedown' && (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey)) return;
+                    this.sel = [];
+                };
+                addEventListener('mousedown', unpick, true);
+                addEventListener('contextmenu', unpick, true);
                 this.openView(this.activeId);
                 // ?view=documents&page=3 opens that page from Documents (a document card links to its page this way)
                 const p = this.pages.find((x) => x.id === +params.get('page'));

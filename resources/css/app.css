@@ -196,6 +196,10 @@
         background: var(--ink, var(--fg-2));
     }
 
+    /* Đợt 26: Calendar tô màu theo trường select như Asana: cả thẻ nền màu của tùy chọn, chữ tối như .opt */
+    .cal-filled { background: var(--ink) !important; border-color: transparent !important; color: oklch(0.2 0.01 225); }
+    .cal-filled :is(button, span):not(.avatar) { color: inherit !important; }
+
     /* Đợt 25, Set status của dự án (như Asana): chữ và nền nhạt theo màu trạng thái của Kairo. */
     .proj-status { color: var(--st, var(--fg-2)); background: color-mix(in oklch, var(--st, var(--fg-3)) 16%, transparent); }
     .proj-status[data-status='on_track'] { --st: var(--ok); }
@@ -1037,6 +1041,24 @@
     .rte-handle:hover {
         background: var(--hover);
         color: var(--fg);
+    }
+    /* Ô trong panel (Description, bình luận), như Asana: nút che viền khung, chấm nhỏ hơn */
+    .rte:not(.rte-page) > .rte-handle {
+        background: var(--panel);
+    }
+    .rte:not(.rte-page) > .rte-handle:hover {
+        background: var(--hover);
+    }
+    .rte:not(.rte-page) > .rte-handle[draggable='true'] svg {
+        fill: currentColor; /* kế thừa vào sprite <use>; dấu + (không kéo được) giữ nét cũ */
+        stroke-width: 0.4;
+    }
+    /* Page, như Notion: chấm cách chữ khoảng 30px (mục danh sách tính tới dấu đầu dòng) */
+    .rte-page > .rte-handle {
+        margin-left: -19px;
+    }
+    .rte-page > .rte-handle.is-item {
+        margin-left: -9px;
     }
     /* Đợt 24: @mention (editor, bình luận) và ảnh trong bình luận đã lưu */
     .rte [data-mention] {

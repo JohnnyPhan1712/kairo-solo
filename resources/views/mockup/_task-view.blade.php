@@ -551,7 +551,7 @@
                              @dragstart="drag = it.t.id; grab = dayAt($event)" @dragend="drag = over = grab = null"
                              :style="'grid-column: ' + (it.col + 1) + ' / span ' + it.span + '; grid-row: ' + (it.lane + 2)"
                              :data-route="calColor(it.t)"
-                             :class="[calColor(it.t) && 'border-l-[3px] ![border-left-color:var(--ink)]', $store.tasks.isOverdue(it.t) ? 'border-danger/50' : 'border-line hover:border-line-strong', it.t.pending && 'border-dashed', drag === it.t.id && 'opacity-50', it.cutL && 'ml-0 rounded-l-none border-l-0', it.cutR && 'mr-0 rounded-r-none border-r-0']">
+                             :class="[calColor(it.t) && 'cal-filled', $store.tasks.isOverdue(it.t) ? 'border-danger/50' : 'border-line hover:border-line-strong', it.t.pending && 'border-dashed', drag === it.t.id && 'opacity-50', it.cutL && 'ml-0 rounded-l-none border-l-0', it.cutR && 'mr-0 rounded-r-none border-r-0']">
                             <x-task-check task="it.t" :size="14" />
                             <button type="button" class="min-w-0 flex-1 truncate text-left font-medium" :class="[it.t.status === 'done' && 'text-fg-3 line-through', $store.tasks.isOverdue(it.t) && 'text-danger']" @click="panel = it.t.id" :title="it.t.title + ', ' + $store.tasks.fmtSpan(it.t)" x-text="it.t.title"></button>
                             <span x-show="it.t.due.length > 10 && !it.cutR" class="shrink-0 text-[11px] text-fg-3 num" x-text="it.t.due.slice(11)"></span>
@@ -751,7 +751,7 @@
                     </x-popover>
                     <input data-page-title class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[30px] font-semibold tracking-tight focus:ring-0 focus:outline-none" x-model="p.title" @input="$store.tasks.touch(p)" @keydown.enter.prevent="focus('start')" placeholder="Untitled page" aria-label="Page title">
                 </div>
-                <div data-editor-mount x-ignore class="rte mt-6 min-h-24 border-t border-line pt-6 text-[15px]"></div>
+                <div data-editor-mount x-ignore class="rte rte-page mt-6 min-h-24 border-t border-line pt-6 text-[15px]"></div>
                 {{-- Templates while the page is empty, like Asana's row (plan 2.8) --}}
                 <div x-show="ready && empty && !blank" x-cloak class="mt-6 flex flex-wrap items-center gap-2">
                     <span class="mr-1 text-[12px] text-fg-3">Start from</span>
