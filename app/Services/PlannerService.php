@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Lập kế hoạch (UC25–UC27). Phụ trách: Khang. Dựng dữ liệu cho lưới của mockup/_planner (planner.js) và giữ luật
+ * Module Lập kế hoạch (UC25–UC27). Phụ trách: Khang. Dựng dữ liệu cho lưới planner/partials/grid (planner.js) và giữ luật
  * khối giờ: BR23 (chỉ việc todo không phải mốc, kết thúc sau bắt đầu), BR24 (cảnh báo), BR25 (chặn kết thúc sau hạn, 2026-11-07).
  */
 class PlannerService
@@ -25,7 +25,7 @@ class PlannerService
 
     public function __construct(private TaskService $tasks) {}
 
-    /** cfg của data-planner, cột Waiting và bộ lọc nguồn lịch, đúng dạng mockup/_planner đọc. */
+    /** cfg của data-planner, cột Waiting và bộ lọc nguồn lịch, đúng dạng planner/partials/grid đọc. */
     public function schedule(User $user, string $view, string $date): array
     {
         $from = now()->subDays(self::DAYS_BACK);

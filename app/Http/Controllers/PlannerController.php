@@ -7,7 +7,7 @@ use App\Services\PlannerService;
 use Illuminate\Http\Request;
 
 /**
- * Module Lập kế hoạch (UC25). Phụ trách: Khang. Trang Schedule (màn mở mặc định): mockup/_planner với dữ liệu thật.
+ * Module Lập kế hoạch (UC25). Phụ trách: Khang. Trang Schedule (màn mở mặc định): planner/partials/grid.
  */
 class PlannerController extends Controller
 {

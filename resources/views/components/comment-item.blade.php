@@ -25,7 +25,7 @@
                 <div class="relative rounded-lg border border-accent bg-bg"
                      x-data="editor(cd, { field: 'body', html: true, label: 'Edit comment', code: {{ $code }}, owner: () => ({{ $owner }}) || $store.tasks.project({{ $code }}), submit: () => save() })"
                      x-effect="ready && focus('end')">
-                    <div class="border-b border-line px-1 py-1">@include('mockup._editor-bar', ['compact' => true, 'comment' => true])</div>
+                    <div class="border-b border-line px-1 py-1">@include('shared.editor-bar', ['compact' => true, 'comment' => true])</div>
                     <div data-editor-mount x-ignore class="rte max-h-60 min-h-9 overflow-y-auto px-3 py-2 text-[13px]"></div>
                 </div>
                 <div class="mt-2 flex justify-end gap-2"><x-btn size="sm" @click="editing = false">Cancel</x-btn><x-btn variant="primary" size="sm" @click="save()">Save</x-btn></div>

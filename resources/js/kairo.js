@@ -1,5 +1,4 @@
-// Entry of the real app: pages built on <x-app-shell> load this file, the mockup keeps loading app.js, and the two
-// never run on the same page. Shared file (owner: Phát).
+// Entry of the app: every page (<x-app-shell>, <x-guest>) loads this file. Shared file (owner: Phát).
 import Alpine from 'alpinejs';
 import common from './common/ui.js';
 

@@ -474,7 +474,7 @@ export function createEditor(o) {
         content: o.content,
         editable: o.editable !== false, // Page được chia sẻ chỉ đọc (Đợt 14)
         extensions: [
-            // blob: is where the mockup keeps uploads (it has no server); every other link goes through Tiptap's own
+            // blob: is where an upload lives without a server (no window.taskSync); every other link goes through Tiptap's own
             // check, which refuses javascript: and the like.
             StarterKit.configure({
                 link: { defaultProtocol: 'https', isAllowedUri: (url, ctx) => url.startsWith('blob:') || ctx.defaultValidate(url) },

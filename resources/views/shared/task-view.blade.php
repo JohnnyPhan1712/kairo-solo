@@ -126,7 +126,7 @@
             <button type="button" x-show="activeFilters" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="cfg.quick = []; cfg.filters = {}; menu = null" aria-label="Clear filters" title="Clear filters"><x-icon name="x" :size="13" /></button>
             <div x-cloak x-show="menu === 'filter'" role="dialog" aria-label="Filters" class="{{ $pop }} w-[520px] p-4" @keydown.escape.stop="menu = null">
                 <h2 class="mb-3 text-[15px] font-semibold">Filters</h2>
-                @include('mockup._view-parts', ['part' => 'filters', 'where' => 'tb'] + $parts)
+                @include('shared.view-parts', ['part' => 'filters', 'where' => 'tb'] + $parts)
             </div>
         </div>
 
@@ -136,7 +136,7 @@
             <button type="button" class="qa-btn" :class="sortSet && type !== 'documents' && 'rounded-r-none pr-1.5'" :data-set="sortSet ? '' : null" @click="toggleMenu('sort')" :aria-expanded="menu === 'sort'" aria-haspopup="dialog">
                 <x-icon name="arrow-up-down" :size="15" /><span x-text="type === 'documents' ? 'Sort' : sortSet ? 'Sorts: ' + sortRules.length : 'Sort'"></span><span x-show="type === 'documents' && sortSet" x-cloak class="font-normal text-fg-3">: <span x-text="sorts[sortKey]"></span></span></button>
             <button type="button" x-show="sortSet && type !== 'documents'" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="setSort([]); menu = null" aria-label="Clear sorts" title="Clear sorts"><x-icon name="x" :size="13" /></button>
-            <div x-cloak x-show="menu === 'sort'" class="{{ $pop }}" :class="type === 'documents' ? 'min-w-52 p-1' : 'w-[30rem] p-4'">@include('mockup._view-parts', ['part' => 'sorts', 'where' => 'tb'] + $parts)</div>
+            <div x-cloak x-show="menu === 'sort'" class="{{ $pop }}" :class="type === 'documents' ? 'min-w-52 p-1' : 'w-[30rem] p-4'">@include('shared.view-parts', ['part' => 'sorts', 'where' => 'tb'] + $parts)</div>
         </div>
 
         {{-- Group --}}
@@ -145,7 +145,7 @@
             <button type="button" x-show="groupCount" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="clearGroup(false); menu = null" aria-label="Clear groups" title="Clear groups"><x-icon name="x" :size="13" /></button>
             <div x-cloak x-show="menu === 'group'" role="dialog" aria-label="Groups" class="{{ $pop }}" :class="groupKey === 'none' ? 'w-52 p-1' : 'w-[30rem] p-4'">
                 <div x-show="groupKey !== 'none'" class="mb-3 flex items-center"><h2 class="text-[15px] font-semibold">Groups</h2><button type="button" class="btn btn-quiet btn-sm ml-auto" :disabled="groupCleared" @click="clearGroup(false); menu = null">Clear</button></div>
-                @include('mockup._view-parts', ['part' => 'groups', 'where' => 'tb'] + $parts)
+                @include('shared.view-parts', ['part' => 'groups', 'where' => 'tb'] + $parts)
             </div>
         </div>
 
@@ -158,7 +158,7 @@
             <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="searching = !searching; if (searching) $nextTick(() => $refs.search.focus()); else q = ''" :aria-expanded="searching" aria-label="Search" title="Search"><x-icon name="search" :size="16" /></button>
         </div>
 
-        <template x-if="dirty && canSave"><div class="ml-1">@include('mockup._view-parts', ['part' => 'save', 'where' => 'tb'] + $parts)</div></template>
+        <template x-if="dirty && canSave"><div class="ml-1">@include('shared.view-parts', ['part' => 'save', 'where' => 'tb'] + $parts)</div></template>
     </div>
 </div>
 
@@ -172,10 +172,10 @@
                 {{-- Name: drag to resize (240–800px), double-click to fill the free space again --}}
                 <span class="absolute inset-y-0 -right-[3px] z-10 w-1.5 cursor-col-resize hover:bg-accent/40" @pointerdown.stop="colResize($event, null)" @dblclick.stop="delete cfg.nameW" @click.stop @dragstart.prevent aria-hidden="true" title="Drag to resize, double-click to fit"></span>
             </div>
-            <template x-for="c in visibleCols" :key="c.key">@include('mockup._col-head', $parts)</template>
+            <template x-for="c in visibleCols" :key="c.key">@include('shared.col-head', $parts)</template>
             <div class="relative flex h-full items-center justify-center border-l border-line" @click.outside="menu === 'addField' && (menu = null)" @keydown.escape.stop="menu = null">
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggleMenu('addField')" :aria-expanded="menu === 'addField'" aria-haspopup="menu" aria-label="Add a field" title="Add a field"><x-icon name="plus" :size="15" /></button>
-                <div x-cloak x-show="menu === 'addField'" class="{{ $pop }} w-72 p-1">@include('mockup._view-parts', ['part' => 'addField'] + $parts)</div>
+                <div x-cloak x-show="menu === 'addField'" class="{{ $pop }} w-72 p-1">@include('shared.view-parts', ['part' => 'addField'] + $parts)</div>
             </div>
         </div>
 
@@ -454,10 +454,10 @@
         <template x-for="g in groups" :key="g.key">
             <section class="flex max-h-full w-[300px] shrink-0 flex-col rounded-lg" :class="over === g.key && drag ? 'bg-accent-soft/30' : ''"
                      @dragover.prevent="over = g.key" @dragleave.self="over = null" @drop.prevent="move(g.key)" :aria-label="g.label">
-                @include('mockup._board-head')
+                @include('shared.board-head')
                 <div class="mt-2 flex min-h-12 flex-col gap-2 overflow-y-auto">
                     <template x-for="t in g.tasks" :key="t.id">
-                        @include('mockup._board-card', ['cell' => 'null'])
+                        @include('shared.board-card', ['cell' => 'null'])
                     </template>
                     <div>
                         <button type="button" x-show="adding !== g.key" class="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-fg-3 hover:bg-hover hover:text-fg-2" @click="startAdd(g.key)"><x-icon name="plus" :size="14" />Add task</button>
@@ -481,7 +481,7 @@
     <div x-show="boardLanes.length" x-cloak class="min-w-max">
         <div class="sticky -top-6 z-20 -mt-6 flex gap-4 bg-bg pt-6 pb-2">
             <template x-for="g in groups" :key="g.key">
-                <div class="w-[300px] shrink-0">@include('mockup._board-head')</div>
+                <div class="w-[300px] shrink-0">@include('shared.board-head')</div>
             </template>
         </div>
         <template x-for="lane in boardLanes" :key="lane.key">
@@ -499,7 +499,7 @@
                         <div class="group/cell flex min-h-16 w-[300px] shrink-0 flex-col gap-2 rounded-lg" :class="over === g.key + '|' + lane.key && drag ? 'bg-accent-soft/30' : ''" :aria-label="g.label + ', ' + lane.label"
                              @dragover.prevent="over = g.key + '|' + lane.key" @drop.prevent="move(g.key, lane.key)">
                             <template x-for="t in cellOf(g, lane).tasks" :key="t.id">
-                                @include('mockup._board-card', ['cell' => 'cellOf(g, lane)'])
+                                @include('shared.board-card', ['cell' => 'cellOf(g, lane)'])
                             </template>
                             <button type="button" x-show="adding !== g.key + '|' + lane.key" class="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-fg-3 hover:bg-hover hover:text-fg-2"
                                     :class="cellOf(g, lane).tasks.length && 'opacity-0 focus-visible:opacity-100 group-hover/cell:opacity-100'" @click="startAdd(g.key + '|' + lane.key)"><x-icon name="plus" :size="14" />Add task</button>
@@ -565,7 +565,7 @@
     </div>
 
     @if ($project ?? false)
-        @include('mockup._timeline')
+        @include('shared.timeline')
     @endif
 
     {{-- No date: tasks without a due date (with the view's filters). Drag one onto a day, or onto the Timeline. --}}
@@ -612,7 +612,7 @@
     <div x-show="layout === 'list'" class="sticky top-0 z-10 -mx-6 bg-bg px-6" :style="{ minWidth: 'calc(' + listMinWidth.minWidth + ' + 3rem)' }">
         <div class="grid h-9 items-center border-b border-line text-[12px] text-fg-3" :style="gridStyle" role="row">
             <div class="pl-1.5" role="columnheader">File name</div>
-            <template x-for="c in visibleCols" :key="c.key">@include('mockup._col-head', $parts)</template>
+            <template x-for="c in visibleCols" :key="c.key">@include('shared.col-head', $parts)</template>
             <div class="h-full border-l border-line" aria-hidden="true"></div>{{-- Documents have no custom fields (Đợt 6), only Category (Đợt 19) --}}
         </div>
     </div>
@@ -647,7 +647,7 @@
                                 <span x-show="catOf(x)" class="opt mt-1.5 inline-block" :data-route="(catOf(x) || {}).color" x-text="catName(x)"></span>
                             </div>
                         </div>
-                        <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100">@include('mockup._doc-actions')</div>
+                        <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100">@include('shared.doc-actions')</div>
                     </li>
                 </template>
             </ul>
@@ -665,11 +665,11 @@
                                 <template x-if="c.key === 'kind'"><span class="truncate px-1.5 text-fg-2" x-text="kindName(x)"></span></template>
                                 <template x-if="c.key === 'from'"><span class="flex min-w-0 items-center px-1.5 text-fg-2">{!! $from !!}</span></template>
                                 <template x-if="c.key === 'modified'"><span class="px-1.5 text-fg-2 num" x-text="$store.tasks.fmtDue(x.at.slice(0, 10))"></span></template>
-                                <template x-if="c.key === 'category'"><div class="w-full min-w-0">@include('mockup._doc-category')</div></template>
+                                <template x-if="c.key === 'category'"><div class="w-full min-w-0">@include('shared.doc-category')</div></template>
                                 <template x-if="c.key === 'project'"><span class="flex min-w-0 items-center gap-2 px-1.5 text-fg-2"><span x-show="x.project" class="dot-route shrink-0" :data-route="$store.tasks.route(x.project)"></span><span class="truncate" x-text="x.project ? $store.tasks.pname(x.project) : 'Only me'"></span></span></template>
                             </div>
                         </template>
-                        <span role="cell" class="flex h-full items-center justify-center border-l border-line"><span class="flex opacity-0 group-hover/row:opacity-100 focus-within:opacity-100">@include('mockup._doc-actions')</span></span>
+                        <span role="cell" class="flex h-full items-center justify-center border-l border-line"><span class="flex opacity-0 group-hover/row:opacity-100 focus-within:opacity-100">@include('shared.doc-actions')</span></span>
                     </div>
                 </template>
             </div>
@@ -693,7 +693,7 @@
                     <span class="mx-1 h-5 w-px bg-line" aria-hidden="true"></span>
                 </div>
             </template>
-            @include('mockup._editor-bar')
+            @include('shared.editor-bar')
             <div class="ml-auto flex shrink-0 items-center gap-1 pl-2">
                 {{-- Đợt 24: bình luận gắn chữ (page dự án) --}}
                 <button type="button" x-show="p.scope !== 'my'" class="btn btn-quiet btn-sm" :class="cmt.open && 'bg-hover text-fg'" @click="cmt.open = !cmt.open" :aria-expanded="cmt.open" aria-controls="page-comments">
@@ -711,7 +711,7 @@
                     <button type="button" class="btn btn-quiet btn-icon size-6 shrink-0 p-0" :disabled="seekCount < 2" @click="seekGo(1)" aria-label="Next match" title="Next match (Enter)"><x-icon name="arrow-down" :size="14" /></button>
                     <button type="button" class="btn btn-quiet btn-icon size-6 shrink-0 p-0" @click="seekClose()" aria-label="Close search" title="Close (Esc)"><x-icon name="x" :size="14" /></button>
                 </div>
-                @include('mockup._page-menu', ['p' => 'p', 'head' => true])
+                @include('shared.page-menu', ['p' => 'p', 'head' => true])
             </div>
         </div>
         {{-- BR21: no live co-editing. Someone else with the page open in edit mode shows here; you can still edit, the
@@ -824,8 +824,7 @@
                     load() {
                         this.state = 'loading'; this.view = this.ask = null; clearTimeout(this.timer);
                         if (window.taskSync) return window.taskSync.pageHistory(p).then((r) => { this.rows = r; this.state = 'ready' }, () => this.state = 'error');
-                        const mode = this.$store.tasks.pageHistLoad;
-                        if (mode !== 'slow') this.timer = setTimeout(() => this.state = mode === 'fail' ? 'error' : 'ready', 450);
+                        this.timer = setTimeout(() => this.state = 'ready', 450);
                     },
                     async restore(r) {
                         if (window.taskSync) {
@@ -837,12 +836,8 @@
                         this.ask = null;
                         this.$dispatch('app-toast', 'Page restored to the version of ' + r.by);
                     },
-                    get shown() { return !window.taskSync && this.$store.tasks.pageHistLoad === 'empty' ? this.rows.slice(-1) : this.rows },
-                    rows: [
-                    { id: 'v4', by: 'Lan Pham', at: '2026-10-19T10:31', what: 'Edited the text', text: 'Goal: a planner for students: catch work from calendars and email, plan it into the week, share group projects. Hand-in: report, chapters 1 to 6; a working demo; the slides.' },
-                    { id: 'v3', by: 'Minh Tran', at: '2026-10-19T10:29', what: 'Edited the text', text: 'Goal: a planner for students: catch work from calendars and email, plan it into the week. Hand-in: report, chapters 1 to 5; a working demo.' },
-                    { id: 'v2', by: 'Huy Le', at: '2026-10-12T21:05', what: 'Edited the title and the text', text: 'Goal: a task manager for the course. Scope to be agreed in week 6.' },
-                    { id: 'v1', by: 'Minh Tran', at: '2026-10-01T09:00', what: 'Created the page', text: '' } ] }">
+                    get shown() { return this.rows },
+                    rows: [] }">
             <header class="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
                 <h2 class="text-[14px] font-semibold">History</h2>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="$store.tasks.pageHist = false" aria-label="Close history"><x-icon name="x" :size="16" /></button>
@@ -878,23 +873,14 @@
                 <li x-show="shown.length < 2" class="pt-3 text-[13px] text-fg-3">No earlier versions yet. Each save adds a row here.</li>
             </ol>
         </aside>
-
-        {{-- Mockup only, not part of the design: who else has this page open in edit mode. --}}
-        <div x-show="p.scope !== 'my' && !window.taskSync" class="fixed bottom-5 left-5 z-[55] flex items-center gap-2 rounded-lg border border-dashed border-line-strong bg-raised/95 px-3 py-2 text-[12px] text-fg-3" aria-label="Mockup controls">
-            <span class="font-semibold uppercase tracking-wide">Mockup</span>
-            <label class="flex items-center gap-1.5">Also editing
-                <select class="input h-7 w-36 py-0 text-[12px]" x-model="$store.tasks.editing"><option value="none">Nobody</option><option value="one">Lan Pham</option><option value="many">Lan Pham + 2 others</option></select></label>
-            <label class="flex items-center gap-1.5">History
-                <select class="input h-7 w-24 py-0 text-[12px]" @change="$store.tasks.pageHistLoad = $event.target.value; $store.tasks.pageHist && ($store.tasks.pageHist = false, $nextTick(() => $store.tasks.pageHist = true))"><option value="ok">Works</option><option value="slow">Slow</option><option value="fail">Fails</option><option value="empty">Empty</option></select></label>
-        </div>
     </div>
 </template>
 
-@include('mockup._dashboard')
-@include('mockup._messages')
-@include('mockup._embed')
-@include('mockup._activity')
-@include('mockup._import-dialog')
+@include('shared.dashboard')
+@include('shared.messages')
+@include('shared.embed')
+@include('shared.activity')
+@include('shared.import-dialog')
 
 {{-- Options (plan 2.2): a side panel like Asana's, in the place of the task details --}}
 <aside id="view-options" x-cloak x-show="opts" class="panel-slide fixed top-12 right-0 bottom-0 z-30 flex w-[400px] min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="View options" @keydown.escape.window="opts = null">
@@ -1043,12 +1029,12 @@
             </ul>
         </div>
 
-        <div x-show="opts === 'filters'">@include('mockup._view-parts', ['part' => 'filters', 'where' => 'op'] + $parts)</div>
-        <div x-show="opts === 'sorts'" :class="type === 'documents' && '-mx-2'">@include('mockup._view-parts', ['part' => 'sorts', 'where' => 'op'] + $parts)</div>
-        <div x-show="opts === 'groups'">@include('mockup._view-parts', ['part' => 'groups', 'where' => 'op'] + $parts)</div>
+        <div x-show="opts === 'filters'">@include('shared.view-parts', ['part' => 'filters', 'where' => 'op'] + $parts)</div>
+        <div x-show="opts === 'sorts'" :class="type === 'documents' && '-mx-2'">@include('shared.view-parts', ['part' => 'sorts', 'where' => 'op'] + $parts)</div>
+        <div x-show="opts === 'groups'">@include('shared.view-parts', ['part' => 'groups', 'where' => 'op'] + $parts)</div>
     </div>
 
-    <div x-show="dirty && canSave" x-cloak class="flex h-14 shrink-0 items-center justify-end border-t border-line px-5">@include('mockup._view-parts', ['part' => 'save', 'where' => 'op'] + $parts)</div>
+    <div x-show="dirty && canSave" x-cloak class="flex h-14 shrink-0 items-center justify-end border-t border-line px-5">@include('shared.view-parts', ['part' => 'save', 'where' => 'op'] + $parts)</div>
 </aside>
 
 {{-- Add or edit a field (five types; select types have colored options) --}}
@@ -1116,6 +1102,6 @@
         </form>
     </template>
 </div>
-@include('mockup._field-access')
-@include('mockup._bulk-bar')
-@include('mockup._page-dialogs')
+@include('shared.field-access')
+@include('shared.bulk-bar')
+@include('shared.page-dialogs')

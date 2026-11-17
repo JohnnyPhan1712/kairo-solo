@@ -1,11 +1,8 @@
 {{-- IMPORT CSV (UC21, FR20, BR18): a dialog opened from Options of a project view (decision 2026-10-28), like Notion's:
      the steps on the left, the rows on the right. POST /projects/{project}/import returns the preview (nothing written),
-     POST .../import/confirm writes the valid rows as one batch. The mock parses the CSV in the browser so every check can
-     be tried; the app (window.taskSync) sends the file or the pasted rows to the server, which reads them and checks every
-     row, so the preview shows the server's answer. Sits inside taskView (project). --}}
+     POST .../import/confirm writes the valid rows as one batch. The dialog sends the file or the pasted rows to the server,
+     which reads them and checks every row, so the preview shows the server's answer. Sits inside taskView (project). --}}
 @php
-    use App\Support\MockData;
-    $people = collect(MockData::members())->map(fn ($m) => ['name' => $m['name'], 'email' => $m['email'], 'viewer' => $m['role'] === 'viewer'])->values();
     $sample = "Title,Assignee,Due date,Section,Description,Story points\n"
         . "Write test cases for login,huy.le@example.edu,2026-11-02,Testing,,3\n"
         . "Prepare final slides,lan.pham@example.edu,05/11/2026 17:00,Untitled section,\"For the defense, 10 minutes\",2\n"
@@ -20,8 +17,8 @@
 <template x-if="imp">
 <div class="fixed inset-0 z-50 bg-black/55" @click.self="imp = false" @keydown.escape.window="imp = false" @keydown.tab="$store.tasks.trapTab($event, $el)"
      x-init="defaults(); $nextTick(() => $el.querySelector('section button')?.focus())" x-transition.opacity.duration.150ms
-     x-data="{ step: 1, text: '', fileName: '', file: null, srv: null, err: '', head: [], rows: [], map: [], busy: false, failed: false, fileMock: 'ok', saveMock: 'ok',
-        people: @js($people), targets: @js($targets), sample: @js($sample),
+     x-data="{ step: 1, text: '', fileName: '', file: null, srv: null, err: '', head: [], rows: [], map: [], busy: false, failed: false,
+        targets: @js($targets), sample: @js($sample),
         // Đợt 25: dòng để trống Section/Assignee thì dùng hai giá trị này, điền sẵn theo bộ lọc của view (lọc đúng một section,
         // đúng một người hoặc Just my tasks), sửa được trước khi nhập
         defSection: '', defAssignee: '',
@@ -32,7 +29,6 @@
             this.defAssignee = one(this.cfg.filters.assignee) || ((this.cfg.quick || []).includes('mine') ? this.st.me : '');
             if (!this.st.assignable(this.code).includes(this.defAssignee)) this.defAssignee = '';
         },
-        get sections() { return ((this.st.sectionField(this.code) || {}).options || []).map((o) => o.name.toLowerCase()) },
         // RFC 4180-ish: quoted cells, doubled quotes, comma or semicolon (whichever the first row has more of)
         parse(text) {
             text = text.replace(/^﻿/, '');
@@ -52,13 +48,6 @@
         },
         // The rows as they are now, for the preview on the right while pasting
         get raw() { return this.parse(this.text) },
-        guess(h) {
-            h = h.trim().toLowerCase();
-            const by = [['title', /^(title|task|name|tên|việc)/], ['assignee', /(assignee|owner|email|người)/], ['due', /(due|deadline|hạn)/], ['section', /(section|stage|status|nhóm)/], ['description', /(desc|note|mô tả)/], ['points', /(point|sp$|điểm)/]];
-            const hit = by.find(([, re]) => re.test(h));
-            return hit ? hit[0] : '';
-        },
-        get server() { return !!window.taskSync },
         // The file as it was chosen (the server checks its size and UTF-8 itself), or the pasted rows; map: one target a column
         form(map) {
             const f = new FormData();
@@ -84,17 +73,7 @@
         // Map CSV headers (UC21 2, 2a)
         read() {
             this.err = '';
-            if (this.server) return this.check(null).then((ok) => ok && ((this.step = 2), (this.failed = false)));
-            if (this.fileMock === 'big') return (this.err = 'The file is larger than 1 MB. Split it and import the parts one by one.');
-            if (this.fileMock === 'bad') return (this.err = 'Kairo could not read this file. Save it from Google Sheets as File › Download › Comma-separated values (.csv).');
-            const all = this.raw;
-            if (!all.length) return (this.err = 'There is nothing to import. Choose a file or paste the rows.');
-            if (all.length > 501) return (this.err = 'The file has ' + (all.length - 1) + ' rows. Import at most 500 rows at a time.');
-            this.head = all[0]; this.rows = all.slice(1);
-            this.map = this.head.map((h) => this.guess(h));
-            this.map = this.map.map((m, i) => (m && this.map.indexOf(m) !== i ? '' : m)); // a target is used once
-            if (!this.map.includes('title')) return (this.err = 'No column is called Title. The first row must name the columns, and one of them must be the task title.');
-            this.step = 2; this.failed = false;
+            return this.check(null).then((ok) => ok && ((this.step = 2), (this.failed = false)));
         },
         pickFile(e) {
             const f = e.target.files[0];
@@ -104,35 +83,11 @@
             if (f.size > 1048576) return (this.err = 'The file is larger than 1 MB. Split it and import the parts one by one.');
             f.text().then((t) => (this.text = t));
         },
-        cell(r, key) { const i = this.map.indexOf(key); return i < 0 ? '' : (r[i] || '').trim() },
-        person(email) { return this.people.find((p) => p.email === email.toLowerCase()) },
         // UC21 3a: what is wrong with a row, or '' when it can be imported
-        problem(r) {
-            if (this.srv) return this.srv.problems[this.rows.indexOf(r)] || '';
-            const t = this.cell(r, 'title'), a = this.cell(r, 'assignee'), d = this.cell(r, 'due'), p = this.cell(r, 'points');
-            if (!t) return 'Title is empty';
-            if (t.length > 255) return 'Title is longer than 255 characters';
-            if (a && !this.person(a)) return a + ' is not a member of this project';
-            if (a && this.person(a).viewer) return a + ' is a viewer and can’t be given tasks';
-            if (d && !this.validDate(d)) return 'Due date ' + d + ' is not a date (use YYYY-MM-DD or DD/MM/YYYY)';
-            if (p && !(/^\d+(\.\d+)?$/.test(p))) return 'Story points must be a number, 0 or more';
-            return '';
-        },
-        validDate(d) {
-            const m = d.match(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$/) || d.match(/^(\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}):(\d{2}))?$/);
-            if (!m) return false;
-            const [y, mo, da] = d.includes('/') ? [+m[3], +m[2], +m[1]] : [+m[1], +m[2], +m[3]];
-            const x = new Date(y, mo - 1, da);
-            return x.getMonth() === mo - 1 && x.getDate() === da && (!m[4] || (+m[4] < 24 && +m[5] < 60));
-        },
-        isoDate(d) {
-            const m = d.match(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}:\d{2}))?$/) || d.match(/^(\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}:\d{2}))?$/);
-            const ymd = d.includes('/') ? `${m[3]}-${m[2]}-${m[1]}` : `${m[1]}-${m[2]}-${m[3]}`;
-            return m[4] ? ymd + 'T' + m[4] : ymd;
-        },
-        get good() { return this.srv ? this.rows.filter((r, i) => !this.srv.problems[i]) : this.rows.filter((r) => !this.problem(r)) },
+        problem(r) { return (this.srv && this.srv.problems[this.rows.indexOf(r)]) || '' },
+        get good() { return this.srv ? this.rows.filter((r, i) => !this.srv.problems[i]) : [] },
         get bad() { return this.rows.length - this.good.length },
-        get newSections() { return this.srv ? this.srv.new_sections : [...new Set(this.good.map((r) => this.cell(r, 'section')).filter((s) => s && !this.sections.includes(s.toLowerCase())))] },
+        get newSections() { return this.srv ? this.srv.new_sections : [] },
         setMap(i, v) {
             this.map = this.map.map((m, k) => (k === i ? v : m === v && v ? '' : m));
             if (this.srv) this.check(this.map); // UC21 4a: the server checks the rows again
@@ -141,29 +96,16 @@
         doImport() {
             if (!this.good.length || !this.map.includes('title')) return;
             this.busy = true; this.failed = false;
-            if (this.server) {
-                return window.taskSync.importCsv(this.code, this.form(this.map), true).then((res) => {
-                    this.imp = false;
-                    const list = this.views.find((v) => v.type === 'list');
-                    if (list) this.openView(list.id);
-                    this.$dispatch('app-toast', { text: res.count + ' task' + (res.count === 1 ? '' : 's') + ' imported' + (res.skipped ? ', ' + res.skipped + ' rows skipped' : ''),
-                        undo: () => window.taskSync.undoBatch(res.batch_id), done: 'Import undone. The ' + res.count + ' tasks are in Trash' });
-                }, (e) => {
-                    this.failed = true;
-                    this.$dispatch('app-toast', { kind: 'error', text: e.message });
-                }).finally(() => (this.busy = false));
-            }
-            setTimeout(() => {
-                this.busy = false;
-                if (this.saveMock === 'fail') return (this.failed = true);
-                const made = this.good.map((r) => {
-                    const a = this.cell(r, 'assignee'), d = this.cell(r, 'due');
-                    return this.st.create({ title: this.cell(r, 'title'), project: this.code, assignee: a ? this.person(a).name : this.defAssignee, due: d ? this.isoDate(d) : '', description: this.cell(r, 'description') }).id;
-                });
-                const n = made.length, skipped = this.bad;
+            return window.taskSync.importCsv(this.code, this.form(this.map), true).then((res) => {
                 this.imp = false;
-                this.$dispatch('app-toast', { text: n + ' tasks imported' + (skipped ? ', ' + skipped + ' rows skipped' : ''), undo: () => (this.st.items = this.st.items.filter((t) => !made.includes(t.id))), done: 'Import undone. The ' + n + ' tasks are in Trash' });
-            }, 800);
+                const list = this.views.find((v) => v.type === 'list');
+                if (list) this.openView(list.id);
+                this.$dispatch('app-toast', { text: res.count + ' task' + (res.count === 1 ? '' : 's') + ' imported' + (res.skipped ? ', ' + res.skipped + ' rows skipped' : ''),
+                    undo: () => window.taskSync.undoBatch(res.batch_id), done: 'Import undone. The ' + res.count + ' tasks are in Trash' });
+            }, (e) => {
+                this.failed = true;
+                this.$dispatch('app-toast', { kind: 'error', text: e.message });
+            }).finally(() => (this.busy = false));
         } }">
     <section role="dialog" aria-modal="true" aria-labelledby="imp-title" class="panel-slide mx-auto mt-[5vh] grid h-[86vh] w-[1120px] max-w-[calc(100%-2rem)] grid-cols-1 overflow-hidden rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)] md:grid-cols-[400px_1fr]">
         {{-- Left: the steps --}}
@@ -276,15 +218,6 @@
             </div>
         </div>
     </section>
-
-    {{-- Mockup only, not part of the design: a file the checks refuse, the import failing. --}}
-    <div x-show="!server" class="fixed bottom-5 left-5 z-[55] flex items-center gap-2 rounded-lg border border-dashed border-line-strong bg-raised/95 px-3 py-2 text-[12px] text-fg-3" aria-label="Mockup controls">
-        <span class="font-semibold uppercase tracking-wide">Mockup</span>
-        <label class="flex items-center gap-1.5">File
-            <select class="input h-7 w-32 py-0 text-[12px]" x-model="fileMock"><option value="ok">Readable</option><option value="big">Over 1 MB</option><option value="bad">Not readable</option></select></label>
-        <label class="flex items-center gap-1.5">Import
-            <select class="input h-7 w-24 py-0 text-[12px]" x-model="saveMock"><option value="ok">Works</option><option value="fail">Fails</option></select></label>
-    </div>
 </div>
 </template>
 

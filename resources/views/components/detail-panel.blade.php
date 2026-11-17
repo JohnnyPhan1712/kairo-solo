@@ -13,7 +13,7 @@
          @pointerdown="grab($event)" @keydown.left.prevent="nudge(40)" @keydown.right.prevent="nudge(-40)" title="Drag to resize"></div>
     <template x-for="t in $store.tasks.items" :key="t.id">
         <section x-show="panel === t.id" class="flex flex-col min-h-0 h-full" :class="full && layout === 'narrow' && 'mx-auto w-full max-w-[52rem] rounded-t-lg border border-b-0 border-line bg-panel'" :data-route="$store.tasks.route(t.project)"
-                 x-data="{ newest: false, sub: '', dep: '', dq: '', lnk: false, lurl: '', lname: '', pg: false, pq: '', fold: {}, tab: (($store.mockup || {}).tab) || (t.project ? 'comments' : 'history'),
+                 x-data="{ newest: false, sub: '', dep: '', dq: '', lnk: false, lurl: '', lname: '', pg: false, pq: '', fold: {}, tab: t.project ? 'comments' : 'history',
                      flip() { if (t.project) { this.tab = this.tab === 'comments' ? 'history' : 'comments'; this.$nextTick(() => this.$root.querySelector('[role=tab][aria-selected=true]').focus()) } } }"
                  x-effect="!t.project && (tab = 'history')">
             <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
@@ -286,7 +286,7 @@
                         <div class="relative -mx-2 rounded-md border border-transparent hover:border-line" :class="focused && '!border-line-strong'"
                              x-data="editor(t, { field: 'description', html: true, lazy: true, label: 'Description', placeholder: ({ editor }) => editor.isFocused ? 'Type / for menu' : t.milestone ? 'What does reaching this milestone mean?' : 'What is this task about?' })"
                              x-effect="sync(t.description)" @focusin="focused = true" @focusout="leave($event)">
-                            <div x-show="focused" x-cloak class="border-b border-line px-1 py-1">@include('mockup._editor-bar', ['compact' => true])</div>
+                            <div x-show="focused" x-cloak class="border-b border-line px-1 py-1">@include('shared.editor-bar', ['compact' => true])</div>
                             <div data-editor-mount data-sc="desc" x-ignore class="rte min-h-16 cursor-text px-2 py-1.5 text-[13px]"></div>
                         </div>
                     </template>

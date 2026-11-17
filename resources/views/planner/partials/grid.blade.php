@@ -1,23 +1,6 @@
 @php
-    use App\Support\MockData;
-    // The real Schedule (planner/schedule) passes $cfg, $waiting and $calendars from PlannerService::schedule; the mockup
-    // builds the same shapes from MockData. An Unscheduled row: id, title, mins, code (project, '' = My tasks), chip, route,
-    // due (label) and hoursLeft (to colour it, BR25).
-    $mock = ! isset($cfg);
-    if ($mock) {
-        $view = in_array($view ?? 'day', ['day', 'week', 'month'], true) ? $view : 'day';
-        $cfg = [
-            'view' => $view,
-            'date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('date')) ? request('date') : MockData::DATE,
-            'now' => MockData::NOW,
-            'hours' => MockData::hours(), // working hours per weekday (Settings > Profile and hours)
-            'events' => MockData::events(),
-        ];
-        $waiting = array_map(fn ($t) => ['id' => $t['id'], 'title' => $t['title'], 'mins' => $t['mins'], 'code' => $t['project'], 'chip' => $t['project'] ?: null,
-            'route' => MockData::route($t['project']), 'due' => $t['due'] ?: null,
-            'hoursLeft' => $t['due'] ? (strtotime(MockData::dueAt($t['due'])) - strtotime(MockData::NOW)) / 3600 : null], MockData::waiting());
-        $calendars = MockData::sources();
-    }
+    // planner/schedule and planner/embed pass $cfg, $waiting and $calendars from PlannerService::schedule. An Unscheduled
+    // row: id, title, mins, code (project, '' = My tasks), chip, route, due (label) and hoursLeft (to colour it, BR25).
     $view = $cfg['view'];
 @endphp
 {{-- data-mode: day | week | month. $store.planner.startMode() picks it (?view=, else the last one used, else Week);
@@ -65,14 +48,6 @@
             <span data-over-badge hidden class="badge badge-danger"><x-icon name="circle-alert" :size="13" />Over capacity</span>
 
             <div class="ml-auto flex items-center gap-2">
-                @if ($mock)
-                    <div class="flex items-center gap-1.5 mr-1" role="group" aria-label="Highlight a route">
-                        <span class="text-[12px] text-fg-3 mr-0.5">Highlight</span>
-                        @foreach (['WDG' => 1, 'DBL' => 6, 'TT' => 4, 'EXM' => 5] as $code => $r)
-                            <button type="button" data-focus-btn="{{ $r }}" aria-pressed="false" class="chip-route" data-route="{{ $r }}">{{ $code }}</button>
-                        @endforeach
-                    </div>
-                @endif
                 <h2 data-range-title class="text-[17px] font-semibold leading-tight whitespace-nowrap"></h2>
                 <button type="button" class="qa-btn" :data-set="tray ? '' : null" @click="tray = !tray; if (tray) drawer = false" :aria-expanded="tray" aria-controls="sch-tray">
                     <span class="num">Unscheduled (<span x-text="$store.planner.unscheduled().length">0</span>)</span>

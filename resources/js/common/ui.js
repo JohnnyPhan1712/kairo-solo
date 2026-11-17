@@ -1,4 +1,4 @@
-// Component behind the shared Blade component <x-popover> (shared file, owner: Phát). Copied from the mockup's tasks.js.
+// Component behind the shared Blade component <x-popover> (shared file, owner: Phát). Copied from tasks.js.
 // <x-date-picker> only sits on pages with the tasks store, so its component is the one in tasks.js (it reads the
 // Profile's time zone from that store).
 

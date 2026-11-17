@@ -1,5 +1,5 @@
-// Shared task state and the components that edit it. The "tasks" store is filled from MockData::clientState()
-// (window.taskState, written by the shell), so the detail panel, My tasks and the project views all read
+// Shared task state and the components that edit it. The "tasks" store is filled from MyTasksService::state()
+// (window.taskState, written by the page), so the detail panel, My tasks and the project views all read
 // the same tasks and an edit made in one place shows up in the others.
 import { buildDays, clock, fmtMins, parseMins } from './planner-days.js';
 
@@ -221,7 +221,7 @@ const newView = (type, name) => ({ id: 'v' + Math.random().toString(36).slice(2,
 // A Page tab keeps the whole config too: the hidden toolbar still reads it.
 const pageView = (page) => ({ ...newView('page'), config: { ...newConfig(), page } });
 
-// The mockup has no backend, so tabs live in localStorage. My tasks keeps every change; a project only what
+// Without a server (no window.taskSync) tabs live in localStorage. My tasks keeps every change; a project only what
 // "Save view" saved (its other changes stay in the page until then).
 // The real app (window.taskSync, modules/organize.js) keeps tabs on the server: window.taskState.views holds them.
 const viewsKey = (scope) => 'kairo.views.v1.' + scope;
@@ -256,9 +256,7 @@ export default function register(Alpine) {
         now: new Date(cfg.now),
         items: cfg.tasks,
         blocks: cfg.blocks || [], // time blocks as placed in Schedule: { task, start, end }
-        editing: 'one', // mock of BR21: who else has the open page in edit mode ('none', 'one', 'many')
         pageHist: false, // the History drawer of the open page
-        pageHistLoad: 'ok', // mockup: how that drawer loads ('ok', 'slow', 'fail', 'empty')
         tz: cfg.tz || '', // the Profile's time zone (the real app); the date picker's "today" follows it
         people: cfg.people || {}, // id -> nhãn người (trang thật); Field access chọn người theo nhãn, gửi id
         projects: cfg.projects,
@@ -421,7 +419,7 @@ export default function register(Alpine) {
             if ('updatedAt' in owner) this.touch(owner);
             return owner.files[owner.files.length - 1];
         },
-        // The mockup has no server: an upload stays in this browser tab (an object URL) until the page reloads.
+        // Without a server (no window.taskSync) an upload stays in this browser tab (an object URL) until the page reloads.
         // inline (Đợt 23): ảnh chèn vào văn bản không thành tệp đính kèm
         upload(owner, files, where = 'task', inline = false) {
             if (window.taskSync) return window.taskSync.upload(owner, files, where, inline);
@@ -456,8 +454,7 @@ export default function register(Alpine) {
             return p.files.filter((a) => text.includes(a.url));
         },
         editorsOf(p) {
-            if (window.taskSync) return p.editors || [];
-            return this.editing === 'many' ? ['Lan Pham', 'Huy Le', 'An Vo'] : this.editing === 'one' ? ['Lan Pham'] : [];
+            return p.editors || [];
         },
         addPage(scope) {
             const at = stamp(this.now);
@@ -984,7 +981,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
 
     // Planner and Schedule (2026-11-07): what the board, the grid (planner.js) and the calendars drawer share. `busy` holds
     // the page's calendar events (cfg.events of kind busy) with their Hide flag; `grid` is the handle planner.js sets once
-    // FullCalendar is up. The real app saves through window.plannerSync (modules/planner.js); the mockup only changes the store.
+    // FullCalendar is up. The real app saves through window.plannerSync (modules/planner.js); without it only the store changes.
     const toastOf = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));
     Alpine.store('planner', {
         showHidden: false,
@@ -1010,7 +1007,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
             this.inbox = (cfg.inbox || []).map((j) => ({ ...j, project: '', inbox: true }));
             this.busy = (cfg.events || []).filter((e) => e.extendedProps?.kind === 'busy').map((e) => {
                 const p = e.extendedProps;
-                const point = p.point ?? !!e.allDay; // the mockup sends no `point`: its all-day events are deadlines
+                const point = p.point ?? !!e.allDay; // no `point` sent: an all-day event is a deadline
                 const day = e.start.slice(0, 10);
                 return { id: e.id, eventId: p.eventId, title: e.title, point, hidden: !!p.hidden, converted: !!p.converted, task: p.task || null, inboxTask: p.inboxTask || null, at: p.at || '',
                     start: new Date(point ? `${day}T${p.at || '00:00'}` : e.start), end: point ? null : new Date(e.end),
@@ -1240,7 +1237,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
 
     // The "now" bar in the top bar: the time block of an open task under way, counting down to its end. Green while
     // more than a quarter of the planned time is left, yellow after. Nothing under way: the next block. A missed block
-    // only shows in Schedule. The mockup clock starts at the fixed "now" and runs from there.
+    // only shows in Schedule. The clock starts at the page's "now" and runs from there.
     Alpine.data('nowBar', () => ({
         clock: +Alpine.store('tasks').now,
         init() {
@@ -1668,7 +1665,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
             ...DEFAULT_TABS[conf.mode].map((type) => ({ ...newView(type), id: type })),
             ...here.filter((p) => p.pinned).map((p) => ({ ...pageView(p.id), id: 'page' + p.id })),
         ];
-        // Page tabs of pages that no longer exist go (the mockup's pages come back from the mock data on every load).
+        // Page tabs of pages that no longer exist go (pages come back from window.taskState on every load).
         const kept = stored && stored.tabs ? stored.tabs.map(migrateTab).filter((v) => v && (v.type !== 'page' || here.some((p) => p.id === v.config.page))) : [];
         const views = kept.some((v) => v.type === 'list') ? kept : fresh();
         const def = views.some((v) => v.id === (stored || {}).def) ? stored.def : views.find((v) => v.type === 'list').id;
@@ -1862,7 +1859,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
                 if (!url) return this.setEmbed('', '');
                 this.embedBusy = true;
                 try {
-                    if (!window.taskSync) throw new Error('Embeds need the real app.'); // mockup: không có máy chủ đổi link
+                    if (!window.taskSync) throw new Error('Embeds need the real app.'); // không có máy chủ đổi link
                     const { src } = await window.taskSync.checkEmbed(url);
                     this.setEmbed(url, src);
                     this.embedEdit = false;
@@ -3822,10 +3819,8 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                 const file = this.st.csv('contribution ' + this.st.pname(this.code), [head, ...this.team.rows.map(line), line(this.team.total)]);
                 this.$dispatch('app-toast', 'Downloaded ' + file);
             },
-            // Export evidence (UC41): the real app renders a printable page on the server; the mockup hands it the table.
+            // Export evidence (UC41): a printable page the server renders (ProjectController::exportContribution).
             exportEvidence() {
-                const rows = this.team.rows.filter((r) => r.name).map((r) => ({ name: r.name, former: r.former, assigned: r.list.length, done: r.done.length, points: r.donePts, updates: r.updates, comments: r.comments }));
-                try { localStorage.setItem('kairo.evidence', JSON.stringify({ project: this.st.pname(this.code), by: this.st.me, at: this.st.now.toISOString(), points: this.usesPoints, rows })) } catch {}
                 window.open(this.evidenceUrl, '_blank');
             },
             // A member's name opens their tasks and a way to their lines in Activity (UC41 step 3).

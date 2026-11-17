@@ -20,7 +20,7 @@ class CsvService
     const MAX_ROWS = 500;
     const MAX_SECTIONS = 100;  // như FieldController
     const TARGETS = ['title', 'assignee', 'due', 'section', 'description', 'points'];
-    // Tự ghép theo tên cột, cùng quy tắc với mockup/_import-dialog
+    // Tự ghép theo tên cột (bước 2 của hộp Import CSV, shared/import-dialog)
     const GUESS = ['title' => '/^(title|task|name|tên|việc)/u', 'assignee' => '/(assignee|owner|email|người)/u', 'due' => '/(due|deadline|hạn)/u',
         'section' => '/(section|stage|status|nhóm)/u', 'description' => '/(desc|note|mô tả)/u', 'points' => '/(point|sp$|điểm)/u'];
     // Cột của List theo thứ tự COLUMNS trong resources/js/tasks.js; không có Planned (BR12)

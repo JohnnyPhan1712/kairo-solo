@@ -1,8 +1,8 @@
 // Module Tổ chức việc (UC11–UC14). Phụ trách: Chiến.
-// Trang thật dùng lại store "tasks" và các view của mockup (resources/js/tasks.js, mockup/_task-view, detail-panel).
+// Trang dùng store "tasks" và các view chung (resources/js/tasks.js, shared/task-view, detail-panel).
 // Máy chủ gửi window.taskState (MyTasksService) với việc ở dạng TaskService::present; file này đổi việc sang dạng store,
 // rồi theo dõi store: việc nào khác bản đã lưu thì gọi đúng route (tạo, sửa, trạng thái, phụ thuộc, việc con) và lấy lại
-// bản của máy chủ. Nhờ vậy các ô x-model của mockup không phải sửa. Người được nhận diện bằng nhãn (state.people).
+// bản của máy chủ. Nhờ vậy các ô x-model của view không phải sửa. Người được nhận diện bằng nhãn (state.people).
 import registerTasks from '../tasks.js';
 import registerEditor from '../editor.js';
 import { api, iso, stamp } from '../common/utils.js';
@@ -556,7 +556,7 @@ export default function register(Alpine) {
         editComment(c) {
             api('PATCH', `/comments/${c.id}`, commentBody(c)).then((j) => Object.assign(c, toComment(j)), fail);
         },
-        // UC39: một trang Activity (50 dòng) ở dạng dòng của mockup/_activity; next là trang kế tiếp (Show older)
+        // UC39: một trang Activity (50 dòng) ở dạng dòng shared/activity đọc; next là trang kế tiếp (Show older)
         async activity(code, who, page = 1) {
             const q = new URLSearchParams({ page, ...(idOf[who] ? { user: idOf[who] } : {}) });
             const res = await api('GET', `/projects/${code}/activity?${q}`);
@@ -623,7 +623,7 @@ export default function register(Alpine) {
             remember(st.get(j.id));
             st.get(j.id).files.forEach(rememberFile);
         },
-        // UC38: History từ audit_logs, mỗi trường một dòng như store của mockup đọc
+        // UC38: History từ audit_logs, mỗi trường một dòng như store "tasks" đọc
         async history(t) {
             const rows = await api('GET', `/tasks/${t.id}/history`);
             st.history[t.id] = rows.flatMap((r) => {
@@ -642,13 +642,13 @@ export default function register(Alpine) {
             await this.history(t);
         },
     };
-    // Dòng Activity (UC39): verb là câu đứng giữa người làm và tên đối tượng; không có verb thì mockup tự đặt câu theo act
+    // Dòng Activity (UC39): verb là câu đứng giữa người làm và tên đối tượng; không có verb thì shared/activity tự đặt câu theo act
     // (việc: created, completed, reopened, restored, updated). Việc sửa nhiều trường tách mỗi trường một dòng như History.
     const STATE = { in_trash: 'trash', permanently_deleted: 'gone', restored: 'restored' };
     const tasksN = (n) => `${n} task${n === 1 ? '' : 's'}`;
     const ROLE = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' };
     function activityRows(r) {
-        // act của mockup chỉ dành cho việc (updated vẽ dòng cũ → mới); loại khác dùng act riêng để không vẽ nhầm
+        // act của shared/activity chỉ dành cho việc (updated vẽ dòng cũ → mới); loại khác dùng act riêng để không vẽ nhầm
         const row = { id: 'a' + r.id, by: label(r.user) || 'System', at: local(r.at), act: r.type === 'task' ? r.action : `${r.type}.${r.action}`, kind: r.kind, ref: r.ref,
             name: r.name, type: r.type, obj: r.object_id, state: STATE[r.state] || null };
         const said = (verb, more) => [{ ...row, verb, ...more }];
@@ -662,7 +662,7 @@ export default function register(Alpine) {
             case 'task.dependency_added': return said('linked a blocker to');
             case 'task.dependency_removed': return said('unlinked a blocker from');
             case 'project.created': return said('created the project');
-            // UC39 4b: act imported để mockup hiện Undo import (canUndo); tên tệp đứng sau câu nên câu không lặp lại tên
+            // UC39 4b: act imported để shared/activity hiện Undo import (canUndo); tên tệp đứng sau câu nên câu không lặp lại tên
             case 'project.imported': return said(`imported ${tasksN(r.new?.count)} from`, { act: 'imported', kind: 'import', name: r.new?.file, n: r.new?.count, changed: r.changed, undone: r.undone, batch: r.batch_id });
             case 'project.import_undone': return said(`undid the import of ${tasksN(r.new?.count)} from`, { act: 'undid', kind: 'import', name: r.new?.file, n: r.new?.count });
             case 'project.updated':

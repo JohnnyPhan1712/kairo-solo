@@ -8,7 +8,7 @@ use App\Services\MyTasksService;
 use Illuminate\Http\Request;
 
 /**
- * Module My tasks & Dashboard (UC11, UC36), Export CSV của List (UC15). Trang dùng lại view của mockup (_task-view, detail-panel) với dữ liệu thật.
+ * Module My tasks & Dashboard (UC11, UC36), Export CSV của List (UC15). Trang dùng view chung shared/task-view và components/detail-panel.
  */
 class MyTasksController extends Controller
 {

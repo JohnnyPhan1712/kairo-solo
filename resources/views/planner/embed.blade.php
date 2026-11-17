@@ -1,5 +1,5 @@
 {{-- Đợt 8: trang Schedule chế độ Day không có khung app, nạp trong iframe của ngăn lịch ngày (planner/partials/day-panel).
-     Dùng lại mockup/_planner (ẩn chuyển view, Planned/Available, Unscheduled qua $embed). Không có panel chi tiết: mở việc
+     Dùng lại planner/partials/grid (ẩn chuyển view, Planned/Available, Unscheduled qua $embed). Không có panel chi tiết: mở việc
      (panel = id) thì mở ở trang ngoài nếu trang đó có việc trong store, không thì sang My tasks. --}}
 <!DOCTYPE html>
 <html lang="en" data-theme="dark" class="h-full">
@@ -34,7 +34,7 @@
         if (own && window.parent !== window) window.taskSync.adopt = (j) => { own(j); try { window.parent.taskSync?.adopt(j) } catch {} };
     });
 </script>
-@include('mockup._planner', ['cfg' => $cfg, 'waiting' => $waiting, 'calendars' => $calendars, 'embed' => true])
+@include('planner.partials.grid', ['cfg' => $cfg, 'waiting' => $waiting, 'calendars' => $calendars, 'embed' => true])
 <x-toast />
 </body>
 </html>

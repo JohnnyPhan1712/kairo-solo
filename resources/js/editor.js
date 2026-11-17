@@ -1,8 +1,8 @@
 // The rich text editor (plan D10) of a page and of a project's description, as an Alpine component:
 //   x-data="editor(target, { field, text, placeholder, label })"
-// The document is target[field]: HTML from the mock data at first, the editor's JSON once edited (the JSON column); its
+// The document is target[field]: HTML at first, the editor's JSON once edited (the JSON column); its
 // plain text goes to target[text] for search (content_text). Images and files put in it become attachments of target
-// (target.files), so they also show in the Files tab. The markup (toolbar, "/" menu) is mockup/_editor-bar.blade.php,
+// (target.files), so they also show in the Files tab. The markup (toolbar, "/" menu) is shared/editor-bar.blade.php,
 // the document goes in the element marked data-editor-mount.
 // Đợt 14, mô tả của việc: { html: true } giữ target[field] là chuỗi HTML (mô tả chữ thường cũ đổi thành đoạn văn khi mở),
 // { lazy: true } chỉ lưu khi rời ô (commit) hoặc khi đóng; focused cho biết đang trong ô để hiện thanh công cụ.

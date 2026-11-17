@@ -1,5 +1,5 @@
 // Module Lập kế hoạch (UC25–UC27). Phụ trách: Khang.
-// Trang Schedule thật dùng lại thẳng lưới của mockup (resources/js/planner.js, mockup/_planner) với dữ liệu của
+// Trang Schedule dùng lưới resources/js/planner.js và planner/partials/grid với dữ liệu của
 // PlannerService::schedule; file này truyền vào `sync` để khối giờ lưu về máy chủ (/time-blocks) và Convert to task gọi
 // /calendar-events/{event}/convert. Thanh đang làm (nowBar) có sẵn trong store "tasks" (tasks.js).
 import { api } from '../common/utils.js';
@@ -91,7 +91,7 @@ const sync = {
 
 export default function register() {
     const root = document.querySelector('[data-planner]');
-    if (!root || !window.taskState) return; // trang mockup tự khởi động planner trong app.js
+    if (!root || !window.taskState) return; // trang không có lưới hoặc không có dữ liệu
     window.plannerSync = sync;
     if (!root.querySelector('[data-grid]')) return;
     // FullCalendar (~280 KB) chỉ tải ở trang có lưới (/schedule)

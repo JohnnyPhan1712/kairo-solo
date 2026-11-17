@@ -38,9 +38,9 @@
                 <button type="button" class="absolute bottom-1.5 right-1.5 grid size-8 place-items-center rounded-md border border-line-strong text-fg-2 transition-colors enabled:hover:bg-accent enabled:hover:text-white disabled:opacity-40"
                         :disabled="empty" @mousedown.prevent @click="send()" aria-label="{{ $label }}" title="{{ $label }} (Ctrl+Enter)"><x-icon name="arrow-up" :size="16" /></button>
                 {{-- danh sách "@" của editor (fixed) --}}
-                @include('mockup._editor-bar', ['compact' => true, 'comment' => true, 'only' => 'menus'])
+                @include('shared.editor-bar', ['compact' => true, 'comment' => true, 'only' => 'menus'])
             @else
-            <div x-show="focused" x-cloak class="border-b border-line px-1 py-1">@include('mockup._editor-bar', ['compact' => true, 'comment' => true])</div>
+            <div x-show="focused" x-cloak class="border-b border-line px-1 py-1">@include('shared.editor-bar', ['compact' => true, 'comment' => true])</div>
             <div data-editor-mount x-ignore class="rte max-h-60 min-h-9 cursor-text overflow-y-auto px-3 py-2 text-[13px]"></div>
             <div class="flex items-center gap-0.5 px-1.5 pb-1.5" @mousedown="$event.target.closest('button') && $event.preventDefault()">
                 <button type="button" class="tb-btn" @click="insert({ pick: 'file' })" aria-label="Attach a file" title="Attach a file or image"><x-icon name="plus" :size="16" /></button>

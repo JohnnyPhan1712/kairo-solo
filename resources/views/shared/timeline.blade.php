@@ -172,8 +172,8 @@
                                                     </div>
                                                 </template>
                                                 <template x-if="c.key === 'duration'"><span class="truncate px-2 text-[12px] text-fg-2 num" x-text="duration(r.t)"></span></template>
-                                                <template x-if="c.key === 'blockedBy'">@include('mockup._dep-cell', ['dir' => 'blockedBy'])</template>
-                                                <template x-if="c.key === 'blocking'">@include('mockup._dep-cell', ['dir' => 'blocking'])</template>
+                                                <template x-if="c.key === 'blockedBy'">@include('shared.dep-cell', ['dir' => 'blockedBy'])</template>
+                                                <template x-if="c.key === 'blocking'">@include('shared.dep-cell', ['dir' => 'blocking'])</template>
                                             </div>
                                         </template>
                                     </div>

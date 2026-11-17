@@ -4,42 +4,17 @@
      in Messages; one deleted for good keeps the title it had (old_values) but opens nothing (BR39). Something in a
      teammate's Trash: the owner restores it here (BR41). An import can be undone by whoever imported it or the owner
      (BR18). Sits inside taskView. --}}
-@php
-    $rows = [
-        ['id' => 'a1', 'by' => 'Lan Pham', 'at' => '2026-10-19T09:02', 'act' => 'updated', 'kind' => 'task', 'ref' => 1, 'name' => 'Write chapter 2 draft', 'key' => 'f-sprint', 'old' => 's1', 'new' => 's2'],
-        ['id' => 'a2', 'by' => 'Lan Pham', 'at' => '2026-10-19T08:40', 'act' => 'deleted', 'kind' => 'task', 'name' => 'Set up CI for the repo', 'state' => 'trash'],
-        ['id' => 'a3', 'by' => 'Minh Tran', 'at' => '2026-10-19T08:15', 'act' => 'updated', 'kind' => 'task', 'ref' => 1, 'name' => 'Write chapter 2 draft', 'key' => 'title', 'old' => 'Chapter 2 draft', 'new' => 'Write chapter 2 draft'],
-        ['id' => 'a4', 'by' => 'Minh Tran', 'at' => '2026-10-18T21:10', 'act' => 'imported', 'kind' => 'import', 'name' => 'sprint-3-tasks.csv', 'n' => 24, 'changed' => 3],
-        ['id' => 'a5', 'by' => 'Lan Pham', 'at' => '2026-10-18T20:30', 'act' => 'created', 'kind' => 'task', 'ref' => 30, 'name' => 'Seed the demo data'],
-        ['id' => 'a6', 'by' => 'Huy Le', 'at' => '2026-10-18T20:30', 'act' => 'updated', 'kind' => 'task', 'ref' => 1, 'name' => 'Write chapter 2 draft', 'key' => 'description'],
-        ['id' => 'a7', 'by' => 'Huy Le', 'at' => '2026-10-17T16:05', 'act' => 'deleted', 'kind' => 'subtask', 'name' => 'Write the deploy script', 'state' => 'trash'],
-        ['id' => 'a8', 'by' => 'Huy Le', 'at' => '2026-10-16T21:05', 'act' => 'completed', 'kind' => 'task', 'ref' => 26, 'name' => 'Build the register page'],
-        ['id' => 'a9', 'by' => 'Huy Le', 'at' => '2026-10-16T10:00', 'act' => 'edited', 'kind' => 'page', 'ref' => 4, 'name' => 'Sprint 2 planning, Oct 14'],
-        ['id' => 'a10', 'by' => 'Minh Tran', 'at' => '2026-10-15T19:00', 'act' => 'role', 'kind' => 'member', 'name' => 'An Vo', 'old' => 'Editor', 'new' => 'Viewer'],
-        ['id' => 'a11', 'by' => 'Minh Tran', 'at' => '2026-10-15T08:30', 'act' => 'updated', 'kind' => 'task', 'ref' => 1, 'name' => 'Write chapter 2 draft', 'key' => 'due', 'old' => '2026-10-20T17:00', 'new' => '2026-10-24T17:00'],
-        ['id' => 'a12', 'by' => 'Minh Tran', 'at' => '2026-10-14T16:00', 'act' => 'sent', 'kind' => 'message', 'name' => 'Sprint 2 kickoff'],
-        ['id' => 'a13', 'by' => 'Huy Le', 'at' => '2026-10-13T11:20', 'act' => 'attached', 'kind' => 'task', 'ref' => 23, 'name' => 'Sketch the main screens', 'file' => 'wireframes-v2.pdf'],
-        ['id' => 'a14', 'by' => 'Minh Tran', 'at' => '2026-10-13T09:10', 'act' => 'removed', 'kind' => 'member', 'name' => 'Bao Nguyen'],
-        ['id' => 'a15', 'by' => 'An Vo', 'at' => '2026-10-01T09:40', 'act' => 'joined', 'kind' => 'member', 'name' => 'An Vo'],
-        ['id' => 'a16', 'by' => 'Minh Tran', 'at' => '2026-09-30T22:05', 'act' => 'invited', 'kind' => 'member', 'name' => 'an.vo@example.edu', 'new' => 'Editor'],
-        // deleted more than 30 days ago: the row keeps the title from old_values, the task itself is gone (BR39)
-        ['id' => 'a17', 'by' => 'Lan Pham', 'at' => '2026-09-12T15:30', 'act' => 'deleted', 'kind' => 'task', 'name' => 'Old survey draft', 'state' => 'gone'],
-        ['id' => 'a18', 'by' => 'Minh Tran', 'at' => '2026-09-02T08:00', 'act' => 'created', 'kind' => 'project', 'name' => 'Web Dev Group Project'],
-    ];
-@endphp
 <template x-if="act">
     <aside id="project-activity" aria-label="Project activity" @keydown.escape.window="act = false" x-transition:enter.duration.150ms
            class="panel-slide fixed top-12 right-0 bottom-0 z-30 flex w-[440px] max-w-full min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]"
-           x-data="{ rows: window.taskSync ? [] : @js($rows), more: null, who: actWho, shown: 10, state: 'loading', mock: 'ok', ask: null, timer: null,
+           x-data="{ rows: [], more: null, who: actWho, shown: 10, state: 'loading', ask: null, timer: null,
             load() {
                 this.state = 'loading'; clearTimeout(this.timer);
                 // The real app: GET /projects/{project}/activity, filtered by the person on the server, 50 rows a page
                 if (window.taskSync) return window.taskSync.activity(this.code, this.who).then((p) => { this.rows = p.rows; this.more = p.next; this.shown = 1e9; this.state = 'ready' }, () => this.state = 'error');
-                if (this.mock !== 'slow') this.timer = setTimeout(() => this.state = this.mock === 'fail' ? 'error' : 'ready', 450);
             },
             get people() { return [...new Set([...this.rows.map((r) => r.by), ...this.st.members(this.code), ...((this.st.project(this.code) || {}).former || [])])].sort() },
             get filtered() {
-                if (this.mock === 'empty') return [];
                 return this.rows.filter((r) => !this.who || r.by === this.who);
             },
             get days() {
@@ -180,21 +155,6 @@
                     <x-btn size="sm" x-show="shown < filtered.length || more" @click="older()">Show older changes</x-btn>
                 </div>
             </div>
-        </div>
-
-        {{-- Mockup only, not part of the design: look at it as an editor or a viewer, make it slow, fail or empty. --}}
-        <div x-show="!window.taskSync" class="fixed bottom-5 left-5 z-[55] flex items-center gap-2 rounded-lg border border-dashed border-line-strong bg-raised/95 px-3 py-2 text-[12px] text-fg-3" aria-label="Mockup controls">
-            <span class="font-semibold uppercase tracking-wide">Mockup</span>
-            <label class="flex items-center gap-1.5">Role
-                <select class="input h-7 w-24 py-0 text-[12px]" @change="st.project(code).role = $event.target.value">
-                    <option value="owner">Owner</option><option value="editor">Editor</option><option value="viewer">Viewer</option>
-                </select>
-            </label>
-            <label class="flex items-center gap-1.5">Load
-                <select class="input h-7 w-32 py-0 text-[12px]" @change="mock = $event.target.value; load()">
-                    <option value="ok">Loads</option><option value="slow">Keeps loading</option><option value="fail">Fails</option><option value="empty">Empty</option>
-                </select>
-            </label>
         </div>
     </aside>
 </template>

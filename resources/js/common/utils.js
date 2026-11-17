@@ -1,4 +1,4 @@
-// Small pure helpers every module may import (shared file, owner: Phát). Copied from the mockup's tasks.js,
+// Small pure helpers every module may import (shared file, owner: Phát). Copied from tasks.js,
 // which stays untouched; `now` is a parameter here because the real app has no fixed "now".
 export const pad = (n) => String(n).padStart(2, '0');
 // The color of a person's avatar (0-7, .avatar[data-av]), from their name like the PHP side (components/avatar.blade.php):

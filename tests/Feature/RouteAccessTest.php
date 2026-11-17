@@ -13,7 +13,6 @@ class RouteAccessTest extends TestCase
 {
     const PUBLIC = [
         '/',                       // chuyển sang /schedule, khách bị chuyển tiếp sang đăng nhập
-        'mockup', 'mockup/{screen}', // mockup tĩnh, dữ liệu giả
         'login', 'login/check', 'register', 'forgot-password', 'reset-password', 'reset-password/{token}', // middleware guest
         'invitations/{token}',     // UC22: khách xem lời mời rồi đăng nhập hoặc đăng ký
         'calendar/{token}.ics',    // UC33: xác thực bằng token
@@ -29,6 +28,13 @@ class RouteAccessTest extends TestCase
             ->map(fn ($r) => implode('|', $r->methods()).' '.$r->uri())->values()->all();
 
         $this->assertSame([], $open);
+    }
+
+    // S1 (rà soát 2026-11-17): mockup tĩnh đã xóa hẳn, không còn màn nào mở công khai
+    public function test_the_mockup_screens_are_gone(): void
+    {
+        $this->get('/mockup')->assertNotFound();
+        $this->get('/mockup/my-tasks')->assertNotFound();
     }
 
     public function test_guests_get_401_from_document_routes(): void

@@ -1,5 +1,5 @@
 // Run: node resources/js/common/utils.check.mjs
-// The real app's copies of the mockup helpers: links must never let a script URL through, and the plan rule must hold.
+// The shared helpers: links must never let a script URL through, and the plan rule must hold.
 import assert from 'node:assert/strict';
 import { fileKind, fmtDue, planOf, webUrl } from './utils.js';
 

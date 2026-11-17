@@ -1,4 +1,4 @@
-{{-- UC11. Chép từ mockup/my-tasks; dùng lại thẳng các phần của mockup (_task-view, detail-panel), dữ liệu thật trong
+{{-- UC11. Chép từ mockup/my-tasks; dùng view chung shared/task-view và components/detail-panel, dữ liệu thật trong
      window.taskState (MyTasksService), thay đổi được modules/organize.js đồng bộ về máy chủ. --}}
 <x-app-shell title="My tasks" active="my-tasks">
     <script>window.taskState = @js($state);</script>
@@ -9,7 +9,7 @@
             @include('organize.partials.my-tasks-menu')
         </div>
 
-        @include('mockup._task-view')
+        @include('shared.task-view')
     </div>
     <x-slot:panel><x-detail-panel /></x-slot:panel>
 </x-app-shell>

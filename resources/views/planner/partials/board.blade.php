@@ -1,16 +1,3 @@
-@php
-    use App\Support\MockData;
-    if (! isset($cfg)) {
-        $cfg = [
-            'view' => 'planner',
-            'date' => MockData::DATE,
-            'now' => MockData::NOW,
-            'hours' => MockData::hours(),
-            'events' => MockData::events(),
-        ];
-    }
-    $calendars = $calendars ?? [];
-@endphp
 {{-- Planner board (2026-11-08, docs/notes/thiet-ke-planner-schedule.md; Đợt 11 like Super Productivity's planner):
      "From previous days" and 15 day columns from today (5 on a narrow screen), 7 more each time the last one scrolls into
      view, no button; built by buildDays (resources/js/planner-days.js) in Alpine.data('plannerBoard') of tasks.js. Part 1:

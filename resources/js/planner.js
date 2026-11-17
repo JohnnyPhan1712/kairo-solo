@@ -72,7 +72,7 @@ const ICON_TASK =
     '<svg class="shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/></svg>';
 
 // sync (the real app, modules/planner.js): add(event), move(event, revert), remove(event) save blocks on the server.
-// The mockup passes nothing and keeps everything in the page.
+// Without sync everything stays in the page.
 export default function initPlanner(root, sync = null) {
     const cfg = JSON.parse(root.dataset.planner);
     const gridEl = root.querySelector('[data-grid]');
@@ -98,7 +98,7 @@ export default function initPlanner(root, sync = null) {
     const busyTime = (e) => !e.allDay && !e.extendedProps.point && e.extendedProps.kind !== 'planned' && e.start && e.end && !e.extendedProps.hidden && e.display !== 'background' && e.display !== 'none';
     // An Unscheduled row's length when dropped on the grid: the task's estimate, else 1h
     const lenOf = (row) => tasks().get(Number(row.dataset.task))?.estimate || 60;
-    // A new block replaces the task's day plan. The real app clears it once the server made the block (sync.add); the mockup now
+    // A new block replaces the task's day plan. The real app clears it once the server made the block (sync.add); without sync it does it now
     const unplan = (id) => {
         const t = !sync && tasks().get(id);
         if (t?.planned) t.planned = '';

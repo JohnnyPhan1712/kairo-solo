@@ -38,7 +38,7 @@ class ProjectController extends Controller
         return response()->json(['id' => $project->id, 'url' => route('projects.show', $project)], 201);
     }
 
-    /** Trang dự án: dùng lại view của mockup (taskView mode project) với dữ liệu thật; JSON khi tải lại sau Undo. */
+    /** Trang dự án: shared/task-view (taskView mode project); JSON khi tải lại sau Undo. */
     public function show(Request $request, Project $project, MyTasksService $state)
     {
         $this->authorize('view', $project);
@@ -116,7 +116,7 @@ class ProjectController extends Controller
             ]);
         }
 
-        return view('mockup.evidence', [
+        return view('projects.evidence', [
             'evidence' => [
                 'project' => $project->name,
                 'by' => $request->user()->name,

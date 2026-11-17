@@ -2,8 +2,7 @@
 {{-- History tab of a task (UC38, FR40): its audit_logs, newest first, as GET /tasks/{task}/history returns them. A row reads
      "who did what · when" over "old → new"; a description folds its previous version away. Restore this value sets the old
      value back and adds a row (BR40): it asks first when the field changed again later, and says why when the value is no
-     longer valid. The owner and editors restore; a viewer only reads. Loads when first shown (the mockup fakes it; the
-     mockup store can make it slow or fail). Must sit inside a task (t) and the tabs' x-data (tab). $comments (Alpine): mix the
+     longer valid. The owner and editors restore; a viewer only reads. Loads when first shown. Must sit inside a task (t) and the tabs' x-data (tab). $comments (Alpine): mix the
      task's comments in, as Asana's All activity; $newest (Alpine): newest first. --}}
 @php
     $note = 'mt-2 flex items-start gap-2 rounded-md border p-3 text-[13px]';
@@ -12,8 +11,7 @@
         load() {
             this.state = 'loading'; this.open = this.ask = this.why = null; clearTimeout(this.timer);
             if (window.taskSync) return window.taskSync.history(t).then(() => this.state = 'ready', () => this.state = 'error');
-            const mode = (this.$store.mockup || {}).load || 'ok';
-            if (mode !== 'slow') this.timer = setTimeout(() => this.state = mode === 'fail' ? 'error' : 'ready', 450);
+            this.timer = setTimeout(() => this.state = 'ready', 450);
         },
         tryRestore(r) {
             this.ask = this.why = null;
@@ -28,7 +26,7 @@
             this.$dispatch('app-toast', r.key === 'description' ? 'Description restored to the earlier version' : s.histLabel(r.key) + ' restored to ' + s.histValue(r.key, r.old));
             this.$nextTick(() => [...this.$root.querySelectorAll('li')].at({{ $newest }} ? 0 : -1)?.scrollIntoView({ block: 'nearest' }));
         } }"
-     x-effect="panel === t.id && tab === 'history' && state === 'idle' && load()" @mockup-reload.window="state = 'idle'">
+     x-effect="panel === t.id && tab === 'history' && state === 'idle' && load()">
 
     <div x-show="state === 'loading' || state === 'idle'" class="flex flex-col gap-4" aria-busy="true" aria-label="Loading history">
         @foreach ([62, 48, 70, 40] as $w)
