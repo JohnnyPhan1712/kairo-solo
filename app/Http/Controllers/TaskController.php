@@ -52,8 +52,8 @@ class TaskController extends Controller
         $data = $request->validate([
             'tasks' => ['required', 'array', 'max:200'],
             'tasks.*.id' => ['required', 'integer', 'distinct'],
-            'tasks.*.start_date' => ['nullable', 'string', 'max:16'],
-            'tasks.*.due' => ['nullable', 'string', 'max:16'],
+            'tasks.*.start_date' => ['nullable', ...TaskRequest::DATE], // rà soát S5: cùng luật với sửa một việc
+            'tasks.*.due' => ['nullable', ...TaskRequest::DATE],
             'shift' => ['sometimes', 'boolean'], // false: Undo đặt lại ngày cũ, không dời theo lần nữa
         ]);
         $user = $request->user();

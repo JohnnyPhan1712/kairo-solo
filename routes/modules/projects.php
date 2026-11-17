@@ -36,7 +36,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects/{project}/members', [ProjectMemberController::class, 'index']);
     Route::patch('/projects/{project}/members/{user}', [ProjectMemberController::class, 'update']);
     Route::delete('/projects/{project}/members/{user}', [ProjectMemberController::class, 'destroy']);
-    Route::post('/projects/{project}/invitations', [ProjectMemberController::class, 'store']);
+    // Rà soát S2: mỗi người 10 lần mời qua email mỗi phút (tiền tố riêng để không đếm chung với throttle của route khác)
+    Route::post('/projects/{project}/invitations', [ProjectMemberController::class, 'store'])->middleware('throttle:10,1,invitations');
     Route::delete('/projects/{project}/invitations/{invitation}', [ProjectMemberController::class, 'revoke']);
     Route::post('/projects/{project}/invite-link', [ProjectMemberController::class, 'link']);
 

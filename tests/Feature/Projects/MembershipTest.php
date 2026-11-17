@@ -35,6 +35,26 @@ class MembershipTest extends TestCase
         return "/projects/{$this->project->id}$path";
     }
 
+    /** Rà soát S2: mời qua email tối đa 10 request mỗi phút mỗi người, và mỗi dự án tối đa 100 lời mời đang chờ. */
+    public function test_email_invitations_are_rate_limited_and_capped_per_project(): void
+    {
+        Mail::fake();
+        $this->project->invitations()->createMany(array_map(fn ($i) => [
+            'email' => "p$i@example.edu", 'role' => 'viewer', 'token' => User::newToken(), 'invited_by' => $this->owner->id, 'expires_at' => now()->addDay(),
+        ], range(1, 99)));
+        $post = fn (array $emails) => $this->actingAs($this->owner)->postJson($this->url('/invitations'), ['emails' => $emails, 'role' => 'viewer']);
+
+        $post(['a@example.edu', 'b@example.edu'])->assertJsonValidationErrors('emails'); // 99 đang chờ + 2 > 100: không gửi thư nào
+        Mail::assertNothingSent();
+        $post(['a@example.edu'])->assertOk()->assertJsonCount(1, 'invited');
+        $post(['b@example.edu'])->assertJsonValidationErrors('emails');
+
+        for ($i = 4; $i <= 10; $i++) {
+            $post(['bad-address'])->assertStatus(422);
+        }
+        $post(['bad-address'])->assertStatus(429); // request thứ 11 trong một phút
+    }
+
     public function test_owner_invites_by_email_each_address_checked_on_its_own(): void
     {
         Mail::fake();

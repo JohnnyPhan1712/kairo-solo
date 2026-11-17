@@ -21,6 +21,7 @@ use Throwable;
 class MembershipService
 {
     const EMAIL_DAYS = 7; // BR17
+    const MAX_PENDING = 100; // lời mời qua email đang chờ mỗi dự án (rà soát S2)
 
     public function __construct(private AuditService $audit) {}
 
@@ -29,7 +30,14 @@ class MembershipService
     {
         $result = ['invited' => [], 'invalid' => [], 'skipped' => [], 'failed' => []];
         $members = $project->users()->pluck('email')->map(fn ($e) => strtolower($e))->all();
-        foreach (array_unique(array_map(fn ($e) => strtolower(trim($e)), $emails)) as $email) {
+        $emails = array_unique(array_map(fn ($e) => strtolower(trim($e)), $emails));
+        // Rà soát S2: kiểm trước khi gửi thư nào. Đếm cả địa chỉ sẽ bị bỏ qua (sai, đã là thành viên) nên có thể từ chối hơi sớm khi gần đầy.
+        $left = self::MAX_PENDING - $project->invitations()->whereNotNull('email')->whereNull('accepted_at')->where('expires_at', '>', now())->count();
+        if (count($emails) > $left) {
+            throw ValidationException::withMessages(['emails' => 'A project can have '.self::MAX_PENDING.' pending invitations. '
+                .($left > 0 ? "You can send $left more." : 'Revoke some before inviting more people.')]);
+        }
+        foreach ($emails as $email) {
             if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $result['invalid'][] = $email;
             } elseif (in_array($email, $members) || $this->pendingFor($project, $email)) {

@@ -59,6 +59,13 @@ class GroupDatesTest extends TestCase
         $this->assertSame('2030-03-12', $this->due($a));
         $this->assertSame('2030-03-14', $this->due($b));
 
+        // Rà soát S5: ngày phải đúng dạng YYYY-MM-DD hoặc YYYY-MM-DDTHH:MM; chuỗi rác và "tomorrow" bị từ chối, không gây lỗi 500
+        foreach (['garbage', 'tomorrow', '2030-13-45'] as $bad) {
+            $this->patchJson('/tasks/dates', ['tasks' => [['id' => $a->id, 'start_date' => null, 'due' => $bad]]])->assertJsonValidationErrors('tasks.0.due');
+            $this->patchJson('/tasks/dates', ['tasks' => [['id' => $a->id, 'start_date' => $bad, 'due' => '2030-03-12']]])->assertJsonValidationErrors('tasks.0.start_date');
+        }
+        $this->assertSame('2030-03-12', $this->due($a));
+
         // Không có quyền sửa (Viewer): 403, không việc nào dời
         $this->actingAs($this->viewer)->patchJson('/tasks/dates', ['tasks' => [['id' => $a->id, 'start_date' => null, 'due' => '2030-04-01']]])->assertForbidden();
         $this->actingAs($this->owner);
