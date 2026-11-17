@@ -87,7 +87,7 @@ Hai điểm khác biệt:
 | Hạng mục | Trạng thái |
 | --- | --- |
 | Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trong `docs/reports/` (mục 15); báo cáo Word đang đồng bộ theo `.md` |
-| UI mockup (Blade tĩnh, dữ liệu giả lập) tại `/mockup` | Có (19 màn, giữ làm bản tham khảo) |
+| UI mockup (Blade tĩnh, dữ liệu giả lập) | Đã xóa 2026-11-17 khi trang thật thay hết; partial dùng chung ở `resources/views/shared/` |
 | Giai đoạn 4 (code) | Xong và đã rà soát cuối: tài khoản, Inbox, My tasks, dự án (List/Board/Timeline/Calendar), section/field, thành viên + lời mời, bình luận, Messages, Activity, Trash, nguồn lịch `.ics`, Schedule, xuất lịch, Tài liệu/Page, Dashboard + Đóng góp, Quản trị, Email-to-Task, Thông báo, Import/Export CSV + Undo import, mẫu dự án/thuộc tính tự lưu |
 | CSDL | 21 bảng nghiệp vụ theo ERD (gồm `project_templates`, `field_templates`), khóa ngoại, CHECK, cột sinh `owner_flag`; seeder demo |
 | Audit trail, phân quyền ở server, tìm kiếm | Có (trait `Auditable`, `AuditService`, Policy theo module, `GET /search`) |
@@ -130,7 +130,7 @@ php artisan db:seed
 composer run dev
 ```
 
-Mở http://127.0.0.1:8001 — trang gốc chuyển tới `/schedule` (khách chưa đăng nhập bị chuyển sang trang đăng nhập); các màn hình mockup ở `/mockup`. Cổng 8001/5174 và cookie riêng để chạy song song được với bản của nhóm (8000/5173).
+Mở http://127.0.0.1:8001 — trang gốc chuyển tới `/schedule` (khách chưa đăng nhập bị chuyển sang trang đăng nhập). Cổng 8001/5174 và cookie riêng để chạy song song được với bản của nhóm (8000/5173).
 
 ## 7. Cấu hình môi trường
 
@@ -190,25 +190,25 @@ Seeder tạo thêm dự án "IS207 Course project" (từ mẫu dự án "Course 
 
 ```
 app/
-  Http/Controllers/     Controller của các module (Admin/, Auth/ của Breeze), MockupController
+  Http/Controllers/     Controller của các module (Admin/, Auth/ của Breeze)
   Http/Middleware/      Chặn tài khoản bị khóa, chỉ cho quản trị viên
   Http/Requests/        Form Request — kiểm tra dữ liệu phía server
   Models/               Model Eloquent (Phát)
   Policies/             Ai được xem, sửa, xóa
   Services/             Logic nghiệp vụ, module khác gọi vào đây
   Jobs/, Console/       Đồng bộ lịch, gửi thông báo theo lịch chạy
-  Support/MockData.php  Dữ liệu giả lập cho mockup
+  Support/              Html (lọc HTML), Embed, People
   View/Components/      Blade component dạng class
 database/
   migrations/           Cấu trúc bảng (Phát)
   seeders/, factories/  Dữ liệu mẫu (Phát)
 resources/
-  views/                View Blade: <module>/ của từng module, components/ (app-shell là shell thật), mockup/
-  js/                   kairo.js + modules/<module>.js + common/ cho trang thật; app.js, tasks.js, planner.js, editor.js cho mockup
+  views/                View Blade: <module>/ của từng module, components/ (app-shell là shell), shared/ (task-view và các phần dùng chung)
+  js/                   kairo.js + modules/<module>.js + common/; tasks.js (store "tasks"), planner.js (lưới Schedule), editor.js dùng chung
   css/app.css           Tailwind
   svg/icons/            Icon SVG
 routes/
-  web.php, auth.php     Mockup, Breeze, nạp mọi file trong modules/
+  web.php, auth.php     Breeze, nạp mọi file trong modules/
   modules/<module>.php  Route của từng module
 tests/                  PHPUnit (Feature/<Module>/, Unit)
 ```
@@ -249,13 +249,13 @@ GET /inbox
  → resources/js/modules/tasks.js         tương tác bằng Alpine; lưu bằng fetch() tới route của module
 ```
 
-### Lấy giao diện từ mockup
+### Giao diện dùng chung
 
-- Mockup (`resources/views/mockup`, `MockData`, `app.js`, `tasks.js`, `planner.js`, `editor.js`) giữ nguyên làm bản tham khảo, chỉ nhóm trưởng sửa. Trang thật nạp `resources/js/kairo.js`, không nạp `app.js`.
-- **Trang:** chép file mockup sang `resources/views/<module>/`, đổi `<x-shell>` thành `<x-app-shell>`, thay `MockData` bằng dữ liệu Controller truyền vào.
+- Mockup tĩnh (`/mockup`, `MockData`, `app.js`) đã xóa ngày 2026-11-17. Mọi trang nạp `resources/js/kairo.js`; trang mới đặt trong `<x-app-shell>`, dữ liệu do Controller truyền vào.
+- **My tasks và trang dự án** dùng chung `resources/views/shared/task-view.blade.php` (và các phần con trong `shared/`), store `tasks` trong `resources/js/tasks.js`.
 - **Shell:** `components/app-shell.blade.php` `@include` các phần của module: `tasks/partials/inbox-count` (Quân), `projects/partials/starred` (Chiến), `planner/partials/now-bar`, `calendars/partials/top-bar`, `calendars/partials/drawer` (Khang). Sửa file partial của mình, không sửa shell.
-- **Component Blade dùng thẳng:** `btn`, `chip`, `icon`, `popover`, `modal`, `empty`, `date-picker`, `page-head`, `status`, `settings-tabs`. Component gắn `MockData` hoặc store của mockup thì chép sang `components/<module>/`: `detail-panel`, `task-check`, `dep-chips` (Quân); `comment-thread`, `share-dialog`, `field-value` (Chiến); `calendar-drawer` (Khang); `avatar-js` (Phát).
-- **JS:** chép đoạn của mình trong `tasks.js` (ghi chú `// ---- tên phần`) sang `resources/js/modules/<module>.js`, mỗi component một `Alpine.data(...)` trong hàm `register`. `kairo.js` tự nạp mọi file trong `modules/`. Hàm ngày, `webUrl`, `planOf` và component `popover`, `datePicker` đã có trong `resources/js/common/` (kiểm tra: `node resources/js/common/utils.check.mjs`).
+- **Component Blade dùng thẳng:** `btn`, `chip`, `icon`, `popover`, `modal`, `empty`, `date-picker`, `page-head`, `status`, `settings-tabs`. Component đọc store `tasks`: `detail-panel`, `task-check`, `dep-chips`, `comment-thread`, `field-value`, `avatar-js`.
+- **JS:** code của module đặt ở `resources/js/modules/<module>.js`, mỗi component một `Alpine.data(...)` trong hàm `register`. `kairo.js` tự nạp mọi file trong `modules/`. Hàm ngày, `webUrl`, `planOf` và component `popover`, `datePicker` đã có trong `resources/js/common/` (kiểm tra: `node resources/js/common/utils.check.mjs`).
 - **Tab của My tasks và dự án:** khung tab là của Chiến (`organize.js`); mỗi tab là component con của người phụ trách, đặt trong khung, ví dụ `<div x-data="documentsTab">`. Component con đọc được dữ liệu của khung nên không phải sửa file của Chiến.
 
 ## 11. Vai trò và phân quyền

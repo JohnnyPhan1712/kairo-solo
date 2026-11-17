@@ -612,7 +612,6 @@ export default function initPlanner(root, sync = null) {
         } catch {}
         const url = new URL(location.href);
         url.searchParams.set('view', v);
-        url.searchParams.delete('convert');
         history.replaceState(null, '', url);
     }
 
@@ -906,21 +905,4 @@ export default function initPlanner(root, sync = null) {
             else if (!isAtCurrentPeriod()) cal.today();
         }),
     );
-    root.querySelectorAll('[data-focus-btn]').forEach((b) =>
-        b.addEventListener('click', () => {
-            const v = b.dataset.focusBtn;
-            if (root.dataset.focus === v) {
-                delete root.dataset.focus;
-                root.querySelectorAll('[data-focus-btn]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
-            } else {
-                root.dataset.focus = v;
-                root.querySelectorAll('[data-focus-btn]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-            }
-        }),
-    );
-
-    if (new URLSearchParams(location.search).has('convert')) {
-        const e = cal.getEventById('b2');
-        if (e) window.dispatchEvent(new CustomEvent('busy-click', { detail: busyDetail(e) }));
-    }
 }
