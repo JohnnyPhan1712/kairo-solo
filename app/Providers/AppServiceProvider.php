@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Models;
 use App\Services\AuditService;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Routing\Events\RouteMatched;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -22,6 +24,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Rà soát P2: Project::roleOf nhớ vai trò trong một request; quên khi sang request mới hoặc thành viên đổi
+        Models\Project::forgetRoles();
+        Event::listen(RouteMatched::class, fn () => Models\Project::forgetRoles());
+        Models\ProjectMember::saved(fn () => Models\Project::forgetRoles());
+        Models\ProjectMember::deleted(fn () => Models\Project::forgetRoles());
+
         // attachments.attachable_type, audit_logs.auditable_type lưu tên ngắn
         Relation::enforceMorphMap([
             'user' => Models\User::class,

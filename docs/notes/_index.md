@@ -16,3 +16,4 @@ Mỗi chủ đề một file trong thư mục này. Thêm một dòng vào bản
 | [kiem-thu-nhom.md](kiem-thu-nhom.md) | Kế hoạch 5 người test bản online Azure (phân nhóm tính năng, cách ghi lỗi) và bảng lỗi để sửa | 2026-11-12 |
 | [dot-25-khung-ung-dung.md](dot-25-khung-ung-dung.md) | Đợt 25: danh sách đã chốt (menu ⌄ My tasks/dự án, Project settings, Import/Export, phím tắt, menu avatar, Settings dạng hộp, Out of office, màu avatar), đánh dấu khi xong | 2026-11-17 |
 | [dot-26-settings-gon.md](dot-26-settings-gon.md) | Đợt 26: Settings gọn như Asana (Integrations, Navigation, Search, Time zone, DND, email), đăng nhập kiểu Atlassian, Inbox, popup một cái; đã làm và còn chờ | 2026-11-17 |
+| [ra-soat-2026-11-17.md](ra-soat-2026-11-17.md) | Rà soát toàn diện code, CSDL, tài liệu: danh sách vấn đề có mã (L, S, P, D, X, H, T) kèm vị trí và hướng xử lý, thứ tự giao việc, khung prompt giao cho phiên khác | 2026-11-17 |

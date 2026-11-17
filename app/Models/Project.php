@@ -44,9 +44,29 @@ class Project extends Model
         return $this->id;
     }
 
+    /** Vai trò đã tra trong request này, theo "project:user" (rà soát P2). */
+    private static array $roles = [];
+
+    /**
+     * Xóa vai trò đã nhớ: đầu mỗi request và mỗi khi một ProjectMember đổi (AppServiceProvider).
+     * shortcut: tiến trình sống lâu (queue worker) không đi qua route nên có thể giữ vai trò cũ, làm P4 thì xóa thêm ở JobProcessing.
+     */
+    public static function forgetRoles(): void
+    {
+        self::$roles = [];
+    }
+
     public function roleOf(?User $user): ?string
     {
-        return $user ? $this->members()->where('user_id', $user->id)->value('role') : null;
+        if (! $user) {
+            return null;
+        }
+        $key = "$this->id:$user->id";
+        if (! array_key_exists($key, self::$roles)) { // người ngoài dự án (null) cũng được nhớ
+            self::$roles[$key] = $this->members()->where('user_id', $user->id)->value('role');
+        }
+
+        return self::$roles[$key];
     }
 
     /** Biên tập trở lên, dự án chưa lưu trữ, chưa xóa (Bảng 2.3, BR15). */

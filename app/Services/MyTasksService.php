@@ -29,21 +29,25 @@ class MyTasksService
     public function __construct(private TaskService $tasks, private CommentService $comments, private DocumentService $docs) {}
 
     /** My tasks, hoặc trang của một dự án ($project: mọi việc cấp trên của dự án, kể cả Pending, FR10). */
-    public function state(User $user, ?Project $project = null): array
+    public function state(User $user, ?Project $project = null, bool $now = false): array
     {
         // FR09: việc tôi phụ trách ở mọi dự án và việc cá nhân (kể cả việc con, Đợt 5), trừ inbox; kèm các việc chúng chờ
         // hoặc đang chặn (để tính "bị chặn"), việc con của chúng và việc cha (panel riêng, breadcrumb); My tasks chỉ hiện việc của tôi
-        $mine = $project
-            ? $project->tasks()->whereNull('parent_id')->pluck('id')
-            : Task::where('assignee_id', $user->id)->where('status', '!=', Task::INBOX)->pluck('id');
-        $linked = DB::table('task_dependencies')->whereIn('task_id', $mine)->pluck('blocked_by_id')
+        // $now (thanh Now ở trang khác, rà soát P1): chỉ việc chưa xong của khối giờ chưa hết, không kèm việc liên quan
+        $blocks = $user->timeBlocks()->where(fn ($q) => $now ? $q->where('end_at', '>', now()) : $q->where('end_at', '>', now()->subDays(14))
+            ->orWhereHas('task', fn ($t) => $t->where('status', Task::TODO)))->get();
+        $mine = match (true) {
+            $now => Task::whereIn('id', $blocks->pluck('task_id'))->where('status', '!=', Task::DONE)->pluck('id'),
+            (bool) $project => $project->tasks()->whereNull('parent_id')->pluck('id'),
+            default => Task::where('assignee_id', $user->id)->where('status', '!=', Task::INBOX)->pluck('id'),
+        };
+        $linked = $now ? [] : DB::table('task_dependencies')->whereIn('task_id', $mine)->pluck('blocked_by_id')
             ->merge(DB::table('task_dependencies')->whereIn('blocked_by_id', $mine)->pluck('task_id'));
-        $family = Task::whereIn('parent_id', $mine)->pluck('id')
+        $family = $now ? [] : Task::whereIn('parent_id', $mine)->pluck('id')
             ->merge(Task::whereIn('id', $mine)->whereNotNull('parent_id')->pluck('parent_id'));
-        $tasks = Task::whereIn('id', $mine->merge($linked)->merge($family)->unique())->withCount('comments')->get()
-            ->filter(fn ($t) => $user->can('view', $t))
-            ->load(['project:id,name', 'assignee:id,name', 'creator:id,name', 'calendarEvent.source:id,name', 'parent:id,title',
-                'subtasks' => fn ($q) => $q->withCount('comments'), 'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status', 'attachments.creator:id,name']);
+        // dự án nạp đủ cột một lần cho cả lô: Policy cần archived_at, và không tra lại từng việc
+        $tasks = Task::whereIn('id', $mine->merge($linked)->merge($family)->unique())->with('project')->withCount('comments')->get()
+            ->filter(fn ($t) => $user->can('view', $t));
 
         $projects = $user->projects()->with(['users:id,name,email', 'attachments.creator:id,name'])->orderBy('name')->get();
         $pages = Page::where('user_id', $user->id)->orWhereIn('project_id', $projects->pluck('id'))
@@ -58,9 +62,8 @@ class MyTasksService
             'now' => now()->toIso8601String(),
             'tz' => $user->timezone, // bộ chọn ngày tính "hôm nay" theo Profile
             'people' => $people,
-            'tasks' => $tasks->map(fn ($t) => $this->tasks->present($t, $user))->values(),
-            'blocks' => $user->timeBlocks()->where(fn ($q) => $q->where('end_at', '>', now()->subDays(14))
-                ->orWhereHas('task', fn ($t) => $t->where('status', Task::TODO)))->get()
+            'tasks' => $this->tasks->presentMany($tasks, $user)->values(),
+            'blocks' => $blocks
                 ->map(fn ($b) => ['id' => (string) $b->id, 'task' => $b->task_id, 'start' => $b->start_at->toIso8601String(), 'end' => $b->end_at->toIso8601String()]),
             'projects' => $projects->map(fn ($p) => [
                 'code' => (string) $p->id,
@@ -111,13 +114,8 @@ class MyTasksService
      */
     public function nowState(User $user): ?array
     {
-        $state = $this->state($user);
-        $blocks = $state['blocks']->filter(fn ($b) => $b['end'] > now()->toIso8601String())->values();
-        $ids = $blocks->pluck('task')->all();
-        $tasks = $state['tasks']->filter(fn ($t) => in_array($t['id'], $ids) && $t['status'] !== 'done')->values();
-
         // Đợt 26: luôn trả (kể cả không có khối nào) để trang nào cũng có panel việc: mở việc từ ngăn Schedule ngay tại chỗ
-        return ['blocks' => $blocks, 'tasks' => $tasks] + $state;
+        return $this->state($user, null, true);
     }
 
     public function labels($users): array
