@@ -378,7 +378,7 @@ class CalendarSourceTest extends TestCase
         $this->assertSame(['Quiz 4|'], $this->inbox());
     }
 
-    public function test_orphaned_inbox_items_never_show_and_the_cleanup_command_trashes_them(): void
+    public function test_orphaned_inbox_items_never_show(): void
     {
         Http::fake(['*' => Http::response($this->calendar())]);
         $source = $this->add();
@@ -396,19 +396,6 @@ class CalendarSourceTest extends TestCase
         $this->assertSame(['From email|', 'Kept|'], $this->inbox());
         $this->assertSame(2, Task::inboxOf($this->me)->count());
         $this->get('/inbox')->assertOk()->assertSee('hidden ></span>Calendar · Added', false); // 21.1: không có tên nguồn thì không vẽ chấm (Đợt 12: chấm ẩn)
-
-        $this->artisan('calendars:clean-orphans')->expectsOutput('Moved 3 orphaned Inbox items to Trash.')->assertSuccessful();
-        $this->assertSame(['From email', 'Kept', 'Quiz 4'], Task::orderBy('title')->pluck('title')->all());
-        $this->assertSame(3, Task::onlyTrashed()->count());
-        $this->artisan('calendars:clean-orphans')->expectsOutput('Moved 0 orphaned Inbox items to Trash.');
-
-        // Mục bị dọn thuộc Trash của chủ việc (đặc tả 19.3): khôi phục nguồn trước rồi khôi phục được từng mục
-        $this->assertSame([$this->me->id], AuditLog::where('auditable_type', 'task')->where('action', 'deleted')->distinct()->pluck('user_id')->all());
-        $lecture = Task::onlyTrashed()->where('title', 'Lecture')->first();
-        $this->postJson("/trash/task/$lecture->id/restore")->assertForbidden()->assertJson(['message' => 'Restore the calendar source first.']);
-        DB::table('calendar_sources')->where('id', $source->id)->update(['deleted_at' => null]);
-        $this->postJson("/trash/task/$lecture->id/restore")->assertOk();
-        $this->assertContains('Lecture|Moodle', $this->inbox());
     }
 
     public function test_an_inbox_item_deleted_on_its_own_stays_apart_from_its_source(): void

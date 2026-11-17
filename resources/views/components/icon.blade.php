@@ -1,3 +1,4 @@
+{{-- Icon mới: lấy SVG từ lucide.dev (ISC, giữ dòng @license), lưu vào resources/svg/icons/<tên>.svg --}}
 @props(['name', 'size' => 16, 'stroke' => 1.75])
 @php
     $path = resource_path("svg/icons/{$name}.svg");

@@ -1,18 +1,10 @@
 <?php
 
 use App\Models\CalendarSource;
-use App\Models\Task;
-use App\Models\User;
 use App\Services\AuditService;
 use App\Services\IcsSyncService;
-use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schedule;
-
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
 
 // BR41: xóa hẳn mục quá 30 ngày trong Trash, mỗi ngày một lần
 Artisan::command('trash:purge', function (AuditService $audit) {
@@ -29,19 +21,6 @@ Artisan::command('calendars:sync', function (IcsSyncService $ics) {
 })->purpose('Sync every calendar source from its .ics link');
 
 Schedule::command('calendars:sync')->everyFifteenMinutes()->withoutOverlapping();
-
-// Chạy một lần sau bản sửa mục 19: việc Inbox .ics có nguồn lịch đã xóa vào Trash của chủ việc (mỗi người một lô, 30 ngày;
-// nơi chứa là nguồn trong Trash nên khôi phục nguồn trước rồi mới khôi phục từng mục)
-Artisan::command('calendars:clean-orphans', function (AuditService $audit) {
-    $tasks = Task::where('status', Task::INBOX)->whereHas('calendarEvent.source', fn ($s) => $s->onlyTrashed())->get();
-    $before = Auth::user();
-    foreach ($tasks->groupBy('assignee_id') as $owner => $mine) {
-        Auth::setUser(User::find($owner));
-        $audit->batch(fn () => $mine->each->delete());
-    }
-    $before ? Auth::setUser($before) : Auth::forgetUser();
-    $this->info("Moved {$tasks->count()} orphaned Inbox items to Trash.");
-})->purpose('Move Inbox items whose calendar source was deleted to Trash');
 
 // UC35: kiểm tra mỗi phút; chỉ gửi trong giờ làm việc từng người (BR37)
 Schedule::command('notifications:send')->everyMinute()->withoutOverlapping();

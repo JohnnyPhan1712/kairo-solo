@@ -128,12 +128,14 @@ class AccountTest extends TestCase
     public function test_password_change_needs_current_password(): void
     {
         $user = User::factory()->create();
-        $this->profile($user, ['password' => 'new-password', 'password_confirmation' => 'new-password'])
-            ->assertSessionHasErrors('current_password');
-        $this->profile($user, ['current_password' => 'wrong', 'password' => 'new-password', 'password_confirmation' => 'new-password'])
-            ->assertSessionHasErrors('current_password');
+        $put = fn (array $data) => $this->actingAs($user)->put('/settings/password', $data + ['password' => 'new-password', 'password_confirmation' => 'new-password']);
+        $put([])->assertSessionHasErrors('current_password');
+        $put(['current_password' => 'wrong'])->assertSessionHasErrors('current_password');
+        // X3 (rà soát 2026-11-17): Profile không còn là đường đổi mật khẩu thứ hai
         $this->profile($user, ['current_password' => 'password', 'password' => 'new-password', 'password_confirmation' => 'new-password'])
             ->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
+        $put(['current_password' => 'password'])->assertSessionHasNoErrors();
         $this->assertTrue(Hash::check('new-password', $user->fresh()->password));
     }
 

@@ -28,3 +28,6 @@ Thumbs.db
 .agents/
 
 /tools/
+
+# Binary 17 MB của skill impeccable: launcher tự tải lại khi thiếu (rà soát 2026-11-17, X2)
+/.claude/skills/impeccable/scripts/bin/

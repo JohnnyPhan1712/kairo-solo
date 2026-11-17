@@ -24,10 +24,8 @@
         "@tiptap/starter-kit": "^3.32.0",
         "@tiptap/suggestion": "^3.32.0",
         "alpinejs": "^3.4.2",
-        "axios": "^1.11.0",
         "concurrently": "^9.0.1",
         "laravel-vite-plugin": "^2.0.0",
-        "lucide-static": "^1.59.0",
         "tailwindcss": "^4.3.3",
         "vite": "^7.0.7"
     }

@@ -27,11 +27,7 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
-        $data = $request->validated();
         $user->fill($request->safe()->only(['name', 'email', 'about']));
-        if ($data['password'] ?? null) {
-            $user->password = $data['password']; // cast hashed
-        }
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
         }
