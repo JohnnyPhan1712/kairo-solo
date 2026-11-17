@@ -240,7 +240,7 @@ class IcsSyncService
             }
             // Sự kiện còn trong khoảng mà không có trong file là đã bị xóa ở nguồn; sự kiện trôi qua 7 ngày trước thì mục Inbox ở lại
             $from = $today->copy()->subDays(self::DAYS_BACK);
-            $gone = Task::where('status', Task::INBOX)
+            $gone = Task::where('status', Task::INBOX)->where('source', 'ics') // L1: chỉ mục do lịch sinh ra
                 ->whereIn('id', $old->filter(fn ($e) => $e->start_at->gte($from))->pluck('task_id')->filter())->get();
             $this->audit->system = true;
             try {
@@ -290,7 +290,7 @@ class IcsSyncService
             throw ValidationException::withMessages(['event' => 'Only deadlines can become tasks. Timed events stay as busy time.']);
         }
         // Đợt 26: chưa có việc mà có việc đang mở trùng tên thì gắn vào đó
-        if (! $task && $task = $this->openTwin($event, $user)) {
+        if (! $task && $task = $this->openTwin($event, $user, inbox: true)) {
             $event->update(['task_id' => $task->id]);
         }
         if ($task) {
@@ -312,13 +312,18 @@ class IcsSyncService
         return $task;
     }
 
-    /** Đợt 26: việc đang mở (người phụ trách là họ, chưa done, chưa xóa) trùng tiêu đề sự kiện, so sau trim, không phân biệt hoa thường. */
-    private function openTwin(CalendarEvent $event, User $user): ?Task
+    /**
+     * Đợt 26: việc cá nhân đang mở của họ trùng tiêu đề sự kiện, so sau trim, không phân biệt hoa thường.
+     * Rà soát L1: không nhận việc dự án (kể cả chờ Accept). Đồng bộ chỉ nhận việc đã ở todo; $inbox (Convert, người dùng
+     * tự bấm) nhận cả mục Inbox cá nhân vì mục đó sang todo ngay sau đó.
+     */
+    private function openTwin(CalendarEvent $event, User $user, bool $inbox = false): ?Task
     {
         $title = mb_strtolower(trim($event->title ?? 'Untitled event'));
 
         // task_id của sự kiện là duy nhất: việc đã gắn với sự kiện khác (buổi lặp lại cùng tên) không nhận thêm
-        return Task::where('assignee_id', $user->id)->where('status', '!=', Task::DONE)->whereDoesntHave('calendarEvent')
+        return Task::where('assignee_id', $user->id)->whereNull('project_id')->whereDoesntHave('calendarEvent')
+            ->whereIn('status', $inbox ? [Task::TODO, Task::INBOX] : [Task::TODO])
             ->whereRaw('LOWER(TRIM(title)) = ?', [$title])->first();
     }
 

@@ -60,6 +60,6 @@ class CalendarSource extends Model
     public function inboxTasks()
     {
         return $this->hasManyThrough(Task::class, CalendarEvent::class, 'source_id', 'id', 'id', 'task_id')
-            ->where('tasks.status', Task::INBOX);
+            ->where('tasks.status', Task::INBOX)->where('tasks.source', 'ics'); // rà soát L1: chỉ mục do lịch sinh ra
     }
 }

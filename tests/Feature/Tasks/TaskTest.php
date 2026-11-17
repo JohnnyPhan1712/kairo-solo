@@ -367,6 +367,24 @@ class TaskTest extends TestCase
         $this->actingAs($this->owner)->patchJson("/tasks/$byOwner->id", ['project_id' => null])->assertOk();
     }
 
+    /** Rà soát L2: việc cha về Only me thì việc con rời người phụ trách cũ như việc cha: mất khối giờ, kế hoạch, không còn Pending. */
+    public function test_moving_a_parent_to_only_me_frees_its_subtasks_from_their_old_assignee(): void
+    {
+        $parent = Task::create(['creator_id' => $this->owner->id, 'project_id' => $this->project->id, 'title' => 'Parent', 'status' => Task::TODO]);
+        $sub = fn (array $a) => Task::create($a + ['creator_id' => $this->owner->id, 'project_id' => $this->project->id, 'parent_id' => $parent->id,
+            'assignee_id' => $this->editor->id, 'title' => 'Sub']);
+        $pending = $sub(['status' => Task::INBOX]);
+        $planned = $sub(['status' => Task::TODO, 'planned_on' => now()->addDay()->toDateString(), 'estimate_minutes' => 30]);
+        TimeBlock::create(['user_id' => $this->editor->id, 'task_id' => $planned->id, 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
+
+        $this->actingAs($this->owner)->patchJson("/tasks/$parent->id", ['project_id' => null])->assertOk();
+
+        $this->assertSame(0, TimeBlock::where('user_id', $this->editor->id)->count());
+        foreach ([$pending->fresh(), $planned->fresh()] as $t) {
+            $this->assertSame([null, $this->owner->id, Task::TODO, null, null], [$t->project_id, $t->assignee_id, $t->status, $t->planned_on, $t->estimate_minutes]);
+        }
+    }
+
     /** Chốt 2026-10-31: không giao việc cho thành viên Chỉ xem (khớp BR18 của Import). */
     public function test_viewers_cannot_be_given_tasks_or_subtasks(): void
     {

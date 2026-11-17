@@ -466,13 +466,18 @@ class TaskService
             $this->removeDependency($waiting, $task);
         }
 
+        // Rà soát L2: việc con đổi người phụ trách qua assign() như việc cha, để khối giờ, kế hoạch, field cá nhân của người cũ đi theo
         foreach ($task->subtasks as $sub) {
+            $pending = $sub->isPending();
             $sub->project_id = $new?->id;
             $sub->field_values = array_diff_key($sub->field_values ?? [], array_flip($oldFields)) ?: null;
             if (! $new) {
-                $sub->assignee_id = $user->id; // việc cá nhân: việc con chỉ giao cho chính mình (BR04)
+                if ($sub->assignee_id !== $user->id) {
+                    $this->assign($sub, $user, $user->id, force: true); // việc cá nhân: việc con chỉ giao cho chính mình (BR04)
+                }
+                $pending && $sub->status = Task::TODO; // việc cá nhân không có Pending
             } elseif ($sub->assignee_id && ! $new->roleOf(User::find($sub->assignee_id))) {
-                $sub->assignee_id = null;
+                $this->assign($sub, $user, null);
             }
             $sub->save();
         }

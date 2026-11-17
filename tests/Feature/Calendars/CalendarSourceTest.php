@@ -148,6 +148,32 @@ class CalendarSourceTest extends TestCase
         $this->assertNotSame($done->id, CalendarEvent::where('uid', 'b')->value('task_id'));
     }
 
+    /** Rà soát L1: việc dự án chờ Accept và mục Inbox từ email trùng tên sự kiện không bị gắn, không bị xóa theo lịch. */
+    public function test_sync_never_links_or_deletes_tasks_that_did_not_come_from_the_calendar(): void
+    {
+        $owner = User::factory()->create();
+        $project = app(\App\Services\ProjectService::class)->create($owner, 'Team');
+        $project->members()->create(['user_id' => $this->me->id, 'role' => 'editor']);
+        $pending = Task::create(['creator_id' => $owner->id, 'assignee_id' => $this->me->id, 'project_id' => $project->id, 'status' => Task::INBOX, 'title' => 'Quiz 4']);
+        $mail = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::INBOX, 'source' => 'email', 'title' => 'Assignment due']);
+        $both = [$this->event('a', $this->at(1), 'Quiz 4'), $this->event('b', $this->at(2), 'Assignment due')];
+        Http::fake(['*' => Http::sequence()->push($this->ics($both))->push($this->ics([$both[1]]))]);
+        $source = $this->add();
+
+        $this->assertSame(4, Task::count()); // mỗi sự kiện có mục Inbox riêng
+        $this->assertNotContains($pending->id, CalendarEvent::pluck('task_id'));
+        $this->assertNotContains($mail->id, CalendarEvent::pluck('task_id'));
+
+        // dữ liệu đã gắn nhầm từ trước khi sửa: sự kiện biến mất, hoặc xóa nguồn, không kéo theo việc không phải của lịch
+        Task::whereIn('id', CalendarEvent::pluck('task_id'))->forceDelete();
+        CalendarEvent::where('uid', 'a')->update(['task_id' => $pending->id]);
+        CalendarEvent::where('uid', 'b')->update(['task_id' => $mail->id]);
+        $this->postJson("/calendar-sources/$source->id/sync")->assertOk();
+        $this->assertNotNull(Task::find($pending->id)); // fresh() thấy cả việc trong Trash nên không dùng
+        $this->deleteJson("/calendar-sources/$source->id")->assertOk();
+        $this->assertNotNull(Task::find($mail->id));
+    }
+
     /** Đợt 26: Convert cũng gắn vào việc đang mở trùng tên; việc ở Inbox thì sang todo. */
     public function test_convert_links_to_an_open_task_with_the_same_title(): void
     {
