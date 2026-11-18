@@ -9,12 +9,8 @@
 @php
     $u = auth()->user();
     $cur = fn (string $key) => $active === $key ? 'page' : 'false';
-    // Now bar (FR30) on every view: a page without its own task panel gets the blocks still to come with their tasks
-    // and a panel, so the bar opens the task right here. Trash has its own read-only panel.
-    $nowState = $u && $panel === null && $active !== 'trash' ? app(\App\Services\MyTasksService::class)->nowState($u) : null;
+    // Rà soát H1: $nowState, $review, $prefs, $people, $choices do App\View\Composers\AppShellComposer tính
     $nowPanel = $nowState !== null;
-    // Đợt 22: popup bắt đầu ngày, lần đầu mở Kairo trong ngày (gọi là đánh dấu đã hiện)
-    $review = $u ? app(\App\Services\DayReviewService::class)->claim($u) : null;
 @endphp
 <!DOCTYPE html>
 <html lang="en" data-theme="dark" class="h-full" @if ($u?->compact) data-compact @endif @if ($u?->row_numbers) data-rownums @endif>
@@ -28,7 +24,7 @@
     @vite(['resources/css/app.css', 'resources/js/kairo.js'])
     {{-- Đợt 25: tùy chọn của mình (Display, Notifications, Out of office) và người cùng dự án (hovercard, đang nghỉ) --}}
     @if ($u)
-        <script>window.kairoPrefs = @js(\App\Support\People::prefs($u) + ['paused' => $u->notificationsPaused()]); window.kairoPeople = @js(\App\Support\People::of($u));</script>
+        <script>window.kairoPrefs = @js($prefs); window.kairoPeople = @js($people);</script>
     @endif
 </head>
 <body class="h-full overflow-hidden bg-bg text-fg" x-init="$watch('panel', (v) => v && (day = drawer = false))" x-data="{ panel: null, drawer: false, day: (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"

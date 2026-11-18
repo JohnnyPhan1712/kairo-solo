@@ -36,8 +36,10 @@ class AuditService
     /** Đang tạo lại mục xóa hẳn khi Undo: sự kiện created ghi thành restored. */
     public bool $recreating = false;
 
-    /** Hệ thống làm (đồng bộ lịch): dòng nhật ký không có người nên không vào Trash của ai. */
-    public bool $system = false;
+    /** Rà soát H1: người thực hiện đặt bằng as(), thay cho người đăng nhập; null là hệ thống. */
+    private bool $acting = false;
+
+    private ?User $actor = null;
 
     private ?string $batch = null;
 
@@ -51,6 +53,27 @@ class AuditService
     private ?Collection $projects = null;
 
     // ---------- Ghi (FR38) ----------
+
+    /**
+     * Chạy $fn với người thực hiện cố định (rà soát H1, thay mẹo Auth::setUser): webhook email ghi đúng chủ địa chỉ;
+     * $actor null là hệ thống làm (đồng bộ lịch), dòng nhật ký không có người nên không vào Trash của ai.
+     */
+    public function as(?User $actor, callable $fn): mixed
+    {
+        [$acting, $before] = [$this->acting, $this->actor];
+        [$this->acting, $this->actor] = [true, $actor];
+        try {
+            return $fn();
+        } finally {
+            [$this->acting, $this->actor] = [$acting, $before];
+        }
+    }
+
+    /** Người thực hiện thao tác đang chạy: người đặt bằng as(), ngoài ra là người đăng nhập của request. */
+    public function actorId(): ?int
+    {
+        return $this->acting ? $this->actor?->id : Auth::id();
+    }
 
     /** Chạy một thao tác trong một giao dịch, mọi dòng nhật ký chung batch_id; trả batch_id cho nút Undo. */
     public function batch(callable $fn): string
@@ -84,7 +107,7 @@ class AuditService
         $ua = request()->userAgent();
 
         return AuditLog::create([
-            'user_id' => $this->system ? null : Auth::id(), // rỗng khi hệ thống làm (đồng bộ, webhook)
+            'user_id' => $this->actorId(), // rỗng khi hệ thống làm (đồng bộ lịch)
             'project_id' => $projectId ?? $model->auditProjectId(),
             'action' => $action,
             'auditable_type' => $model->getMorphClass(),
@@ -177,8 +200,8 @@ class AuditService
         sort($lastKeys);
 
         return $last
-            && Auth::id() !== null
-            && $last->user_id === Auth::id()
+            && $this->actorId() !== null
+            && $last->user_id === $this->actorId()
             && $last->action === 'updated'
             && $last->batch_id === null
             && $last->created_at->gt(now()->subMinutes(self::MERGE_MINUTES))

@@ -240,12 +240,7 @@ class IcsSyncService
             $from = $today->copy()->subDays(self::DAYS_BACK);
             $gone = Task::where('status', Task::INBOX)->where('source', 'ics') // L1: chỉ mục do lịch sinh ra
                 ->whereIn('id', $old->filter(fn ($e) => $e->start_at->gte($from))->pluck('task_id')->filter())->get();
-            $this->audit->system = true;
-            try {
-                $this->audit->batch(fn () => $gone->each->delete());
-            } finally {
-                $this->audit->system = false;
-            }
+            $this->audit->as(null, fn () => $this->audit->batch(fn () => $gone->each->delete()));
             CalendarEvent::whereKey($old->pluck('id'))->delete();
             $source->update(['last_synced_at' => now(), 'last_error' => null]);
         });
@@ -269,12 +264,7 @@ class IcsSyncService
             }
         }
         if ($task->isDirty()) {
-            $this->audit->system = true;
-            try {
-                $task->save();
-            } finally {
-                $this->audit->system = false;
-            }
+            $this->audit->as(null, fn () => $task->save());
         }
     }
 

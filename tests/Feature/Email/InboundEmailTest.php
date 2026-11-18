@@ -84,6 +84,8 @@ class InboundEmailTest extends TestCase
         $section = $this->me->fields()->where('system_key', Field::SECTION)->sole();
         $this->assertSame($section->options[0]['id'], $task->field_values[$section->id]);   // section đầu của My tasks
         $this->assertSame($this->me->id, AuditLog::where(['auditable_type' => 'task', 'action' => 'created'])->sole()->user_id);
+        $this->assertSame($this->me->id, $task->assigned_by);   // rà soát H1: người thực hiện qua AuditService::as(), không Auth::setUser
+        $this->assertGuest();
 
         $this->actingAs($this->me)->get('/my-tasks')->assertOk()->assertSee('Project proposal feedback');
         $this->get('/inbox')->assertOk()->assertDontSee('Project proposal feedback');

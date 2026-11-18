@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Services\AuditService;
 use App\Support\Html;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Auth;
 
 #[Fillable(['project_id', 'parent_id', 'creator_id', 'assignee_id', 'assigned_by', 'assigned_at', 'title', 'description', 'status', 'start_date', 'start_time', 'due_at', 'repeat', 'estimate_minutes', 'planned_on', 'is_milestone', 'position', 'my_position', 'source', 'source_ref', 'field_values', 'completed_at'])]
 class Task extends Model
@@ -69,7 +69,7 @@ class Task extends Model
         // Rà soát D4: người giao, lúc giao là người làm lần đổi người phụ trách gần nhất (như audit_logs.user_id trước đây)
         static::saving(function (Task $task) {
             if ($task->isDirty('assignee_id')) {
-                $task->assigned_by = $task->assignee_id ? Auth::id() : null;
+                $task->assigned_by = $task->assignee_id ? app(AuditService::class)->actorId() : null;
                 $task->assigned_at = $task->assignee_id ? now() : null;
             }
         });

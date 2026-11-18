@@ -1,7 +1,7 @@
 {{-- Đợt 7: nút + Create bên trái ô tìm kiếm của thanh trên. Logic: modules/create.js (createMenu). Mục không có quyền thì ẩn:
      Message cần dự án mình Biên tập hoặc sở hữu, Invite cần dự án mình sở hữu. Project và Calendar link chỉ là liên kết kèm ?new=1, ?add=1. --}}
 @php
-    $choices = auth()->user() ? app(\App\Services\ProjectService::class)->createChoices(auth()->user()) : null;
+    // $choices nhận từ app-shell (App\View\Composers\AppShellComposer, rà soát H1)
     $dlg = 'fixed inset-0 z-50 bg-black/55';
     $box = 'panel-slide mx-auto mt-[10vh] w-[480px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]';
 @endphp

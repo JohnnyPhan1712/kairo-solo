@@ -7,7 +7,6 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,7 +18,7 @@ class EmailToTaskService
 {
     const MAX_FILES = 10;
 
-    public function __construct(private DocumentService $documents, private TaskService $tasks) {}
+    public function __construct(private DocumentService $documents, private TaskService $tasks, private AuditService $audit) {}
 
     /** Địa chỉ nhận của một người, hoặc của một dự án của họ (dấu cộng, Mailgun Route `.*@domain` vẫn bắt). */
     public static function address(User $user, ?Project $project = null): string
@@ -44,10 +43,9 @@ class EmailToTaskService
         $project = $tag !== null && preg_match('/^p(\d{1,18})$/', $tag, $m) ? Project::find($m[1]) : null;
         $inbox = $tag !== null && ! $project?->isEditableBy($user);
 
-        $before = Auth::user();
-        Auth::setUser($user); // nhật ký ghi đúng người (Activity của dự án); webhook không có session nên không lưu đăng nhập
         try {
-            return DB::transaction(function () use ($user, $project, $inbox, $messageId, $subject, $sender, $body, $files) {
+            // nhật ký và người giao ghi đúng chủ địa chỉ (Activity của dự án); webhook không có người đăng nhập (rà soát H1)
+            return $this->audit->as($user, fn () => DB::transaction(function () use ($user, $project, $inbox, $messageId, $subject, $sender, $body, $files) {
                 $email = InboundEmail::create([
                     'user_id' => $user->id, 'message_id' => $messageId, 'subject' => mb_substr($subject, 0, 255),
                     'sender' => mb_substr($sender, 0, 255), 'received_at' => now(),
@@ -70,11 +68,9 @@ class EmailToTaskService
                 }
 
                 return $task;
-            });
+            }));
         } catch (UniqueConstraintViolationException) {
             return null;
-        } finally {
-            $before ? Auth::setUser($before) : Auth::forgetUser(); // trả lại người đăng nhập trước đó (test, gọi trong cùng tiến trình)
         }
     }
 

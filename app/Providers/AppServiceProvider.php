@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -31,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(JobProcessing::class, fn () => Models\Project::forgetRoles()); // queue worker sống lâu (P4)
         Models\ProjectMember::saved(fn () => Models\Project::forgetRoles());
         Models\ProjectMember::deleted(fn () => Models\Project::forgetRoles());
+
+        // Rà soát H1: dữ liệu khung trang tính ở composer, Blade không gọi service
+        View::composer('components.app-shell', \App\View\Composers\AppShellComposer::class);
 
         // attachments.attachable_type, audit_logs.auditable_type lưu tên ngắn
         Relation::enforceMorphMap([
