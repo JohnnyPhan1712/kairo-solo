@@ -41,7 +41,7 @@ class SearchController extends Controller
                 ->orderByRaw("status = 'done'")->latest('id')->limit(self::LIMIT)->get()
                 ->map(function (Task $t) use ($user, $taskService) {
                     // Việc inbox của mình mở Inbox; việc con mở panel của việc cha
-                    $inbox = $t->status === Task::INBOX && (! $t->project_id || $t->assignee_id === $user->id);
+                    $inbox = $t->status === Task::INBOX || ($t->isPending() && $t->assignee_id === $user->id);
                     $top = ['task' => $t->parent_id ?? $t->id];
 
                     return [

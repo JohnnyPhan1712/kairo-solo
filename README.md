@@ -9,7 +9,7 @@
 
 Ứng dụng Web gom việc từ nhiều nguồn (nhập tay, lịch `.ics` như lịch Moodle, email chuyển tiếp) về một **Inbox**, cho người dùng phân loại, gắn vào dự án, theo dõi và kéo vào đúng khung giờ trong ngày (time-blocking).
 
-Luồng nghiệp vụ chính: **Nguồn ngoài → Inbox → phân loại (`inbox → todo`) → khối giờ trong ngày → `done`.** Trạng thái chỉ có `inbox`, `todo`, `done`; bảng dự án chia cột theo section.
+Luồng nghiệp vụ chính: **Nguồn ngoài → Inbox → phân loại (`inbox → todo`) → khối giờ trong ngày → `done`.** Trạng thái có `inbox` (mục cá nhân chưa phân loại), `pending` (việc dự án chờ người được giao nhận), `todo`, `done`; bảng dự án chia cột theo section.
 
 Hai điểm khác biệt:
 
@@ -270,7 +270,7 @@ GET /inbox
 | Viewer | Chỉ xem dự án, History, Activity; xuất minh chứng đóng góp |
 | Admin | Quản lý tài khoản, xem audit log; **không** đọc nội dung việc của người khác |
 
-Quy tắc nghiệp vụ: việc chỉ có `inbox`, `todo`, `done`; tiến độ trong dự án thể hiện bằng section. Việc được giao vẫn hiện trên bảng dự án với nhãn "Chờ nhận" tới khi người nhận xác nhận trong Inbox. Sự kiện `.ics` chỉ đọc, mỗi sự kiện chuyển thành tối đa một việc.
+Quy tắc nghiệp vụ: việc chỉ có `inbox`, `pending`, `todo`, `done`; tiến độ trong dự án thể hiện bằng section. Việc được giao vẫn hiện trên bảng dự án với nhãn "Chờ nhận" tới khi người nhận xác nhận trong Inbox. Sự kiện `.ics` chỉ đọc, mỗi sự kiện chuyển thành tối đa một việc.
 
 Cách kiểm tra quyền ở server: Policy theo module trong `app/Policies/` (Task, Project, Field, Comment, Message, Page, Attachment, TimeBlock, CalendarSource), middleware chặn tài khoản bị khóa và chỉ cho quản trị viên; test ở `tests/Feature/RouteAccessTest.php`.
 

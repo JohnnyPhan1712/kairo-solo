@@ -39,7 +39,7 @@ export default function register(Alpine) {
         description: j.description || '',
         project: j.project ? String(j.project.id) : '',
         calendar: j.calendar_source_id ? String(j.calendar_source_id) : '', // lọc Waiting theo nguồn lịch (FR27)
-        status: j.status === 'done' ? 'done' : 'todo', // Pending là inbox ở máy chủ, todo + pending ở store
+        status: j.status === 'done' ? 'done' : 'todo', // Pending (pending ở máy chủ) là todo + pending ở store
         pending: j.pending,
         assignedBy: j.pending ? j.from || '' : '',
         calendarName: j.pending ? '' : j.from || '', // nhãn tên lịch nguồn ở dòng Planner (Đợt 15)
@@ -50,7 +50,7 @@ export default function register(Alpine) {
         planned: j.planned || '', // ngày định làm, chưa có giờ (Planner, 2026-11-07)
         estimate: j.estimate ?? null, // phút
         source: j.source || '',
-        inbox: j.status === 'inbox', // chỉ để hiện chip Inbox
+        inbox: j.status === 'inbox' || j.pending, // nằm trong Inbox (mục Inbox hoặc việc chờ Accept): chip Inbox
         assignee: label(j.assignee),
         milestone: j.is_milestone,
         blockedBy: j.blocked_by.map((b) => b.id),

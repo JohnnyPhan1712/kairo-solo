@@ -93,9 +93,9 @@ class DigestService
             'Mentions and replies' => $this->mentionLines($user, $user->inbox_digest_sent_at ?? $user->created_at), // lọc theo hai công tắc
             // Đợt 26: email gom cũng có mục này; buổi sáng đưa vào luôn để mốc gửi dời đi không làm mất
             'Completed' => ($user->email_completed ?? true) ? $this->completedItems($user, $user->inbox_digest_sent_at ?? $user->created_at)->pluck(1)->all() : [],
-            // ponytail: người giao lấy theo người tạo, "giao từ lúc nào" lấy theo updated_at; đủ gần với BR03, chính xác hơn thì đọc audit_logs
-            'Tasks you assigned that nobody accepted yet' => Task::where('creator_id', $user->id)->whereNotNull('project_id')->whereNull('parent_id')->where('status', Task::INBOX)
-                ->where('assignee_id', '!=', $user->id)->where('updated_at', '<=', $now->copy()->subDays(2))->whereHas('project')->with('assignee:id,name', 'project:id,name')->get()
+            // Rà soát D4: người giao, lúc giao đọc ở tasks.assigned_by, assigned_at
+            'Tasks you assigned that nobody accepted yet' => Task::where('assigned_by', $user->id)->whereNull('parent_id')->where('status', Task::PENDING)
+                ->where('assigned_at', '<=', $now->copy()->subDays(2))->whereHas('project')->with('assignee:id,name', 'project:id,name')->get()
                 ->map(fn ($t) => "$t->title ({$t->project->name}), waiting for {$t->assignee->name}")->all(),
         ];
     }

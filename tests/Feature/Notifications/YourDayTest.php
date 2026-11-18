@@ -107,10 +107,11 @@ class YourDayTest extends NotificationTestCase
 
         $this->task('Inbox F', null, ['status' => Task::INBOX]);
         $old = $this->task('Old inbox G', null, ['status' => Task::INBOX]);
-        $stale = $this->task('Pending H', null, ['status' => Task::INBOX, 'project_id' => $project->id, 'creator_id' => $this->me->id, 'assignee_id' => $other->id]);
-        $this->task('Pending I', null, ['status' => Task::INBOX, 'project_id' => $project->id, 'creator_id' => $this->me->id, 'assignee_id' => $other->id]);
+        $stale = $this->task('Pending H', null, ['status' => Task::PENDING, 'project_id' => $project->id, 'creator_id' => $this->me->id, 'assignee_id' => $other->id]);
+        $fresh = $this->task('Pending I', null, ['status' => Task::PENDING, 'project_id' => $project->id, 'creator_id' => $this->me->id, 'assignee_id' => $other->id]);
         DB::table('tasks')->where('id', $old->id)->update(['created_at' => '2026-11-01 00:00:00']);
-        DB::table('tasks')->where('id', $stale->id)->update(['updated_at' => '2026-11-02 00:00:00']); // giao đã 3 ngày
+        DB::table('tasks')->where('id', $stale->id)->update(['assigned_by' => $this->me->id, 'assigned_at' => '2026-11-02 00:00:00']); // giao đã 3 ngày
+        DB::table('tasks')->where('id', $fresh->id)->update(['assigned_by' => $this->me->id, 'assigned_at' => '2026-11-05 00:00:00']);
 
         $this->runScheduler();
 

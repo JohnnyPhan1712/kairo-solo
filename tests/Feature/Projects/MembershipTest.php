@@ -113,7 +113,7 @@ class MembershipTest extends TestCase
 
     public function test_removing_a_member_unassigns_their_tasks_and_keeps_one_owner(): void
     {
-        $task = Task::create(['project_id' => $this->project->id, 'creator_id' => $this->owner->id, 'assignee_id' => $this->editor->id, 'title' => 'P', 'status' => Task::INBOX]);
+        $task = Task::create(['project_id' => $this->project->id, 'creator_id' => $this->owner->id, 'assignee_id' => $this->editor->id, 'title' => 'P', 'status' => Task::PENDING]);
         $this->editor->timeBlocks()->createMany([
             ['task_id' => $task->id, 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHour()],
             ['task_id' => $task->id, 'start_at' => now()->subDay(), 'end_at' => now()->subDay()->addHour()],
@@ -133,7 +133,7 @@ class MembershipTest extends TestCase
     /** Rà soát L4: hạ xuống Viewer thì việc đang giao về chưa giao, như khi gỡ thành viên (chốt Đợt 10). */
     public function test_demoting_to_viewer_unassigns_their_tasks(): void
     {
-        $task = Task::create(['project_id' => $this->project->id, 'creator_id' => $this->owner->id, 'assignee_id' => $this->editor->id, 'title' => 'P', 'status' => Task::INBOX]);
+        $task = Task::create(['project_id' => $this->project->id, 'creator_id' => $this->owner->id, 'assignee_id' => $this->editor->id, 'title' => 'P', 'status' => Task::PENDING]);
         $this->editor->timeBlocks()->create(['task_id' => $task->id, 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHour()]);
 
         $this->actingAs($this->owner)->patchJson($this->url("/members/{$this->editor->id}"), ['role' => 'viewer'])->assertNoContent();

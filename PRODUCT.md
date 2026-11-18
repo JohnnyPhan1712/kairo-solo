@@ -44,7 +44,7 @@ Project Messages stay: in a Zalo group, a leader's announcement scrolls away und
 
 ## Capabilities and Constraints
 
-- Statuses are fixed: `inbox`, `todo`, `done`. Project boards are organised by sections (for example To do / In progress / Review / Done), not by extra statuses. No custom statuses.
+- Statuses are fixed: `inbox` (personal, not sorted yet), `pending` (project task waiting for the assignee to accept), `todo`, `done`. Project boards are organised by sections (for example To do / In progress / Review / Done), not by extra statuses. No custom statuses.
 - A task assigned to someone stays visible on the project board with a **Pending** label until the assignee accepts it from their Inbox.
 - Project roles: owner, editor, viewer. One owner per project. Invite by any email address or by an invite link; a person without an account joins the project right after signing up. Personal tasks are visible only to their assignee. The administrator never reads other people's task content.
 - Schedule has Day and Week modes only; the month view lives in the Calendar tab.

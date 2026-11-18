@@ -204,7 +204,7 @@ class CalendarSourceTest extends TestCase
         $owner = User::factory()->create();
         $project = app(\App\Services\ProjectService::class)->create($owner, 'Team');
         $project->members()->create(['user_id' => $this->me->id, 'role' => 'editor']);
-        $pending = Task::create(['creator_id' => $owner->id, 'assignee_id' => $this->me->id, 'project_id' => $project->id, 'status' => Task::INBOX, 'title' => 'Quiz 4']);
+        $pending = Task::create(['creator_id' => $owner->id, 'assignee_id' => $this->me->id, 'project_id' => $project->id, 'status' => Task::PENDING, 'title' => 'Quiz 4']);
         $mail = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::INBOX, 'source' => 'email', 'title' => 'Assignment due']);
         $both = [$this->event('a', $this->at(1), 'Quiz 4'), $this->event('b', $this->at(2), 'Assignment due')];
         Http::fake(['*' => Http::sequence()->push($this->ics($both))->push($this->ics([$both[1]]))]);

@@ -56,7 +56,7 @@ class DatabaseSeeder extends Seeder
         $pos = 4;
         $projectTask = function (array $attrs, ?string $sectionId) use ($project, $owner, $section, $ownerSec, $editorSec, &$pos) {
             $values = [$section->id => $sectionId];
-            if (($attrs['status'] ?? null) !== Task::INBOX && isset($attrs['assignee_id'])) {
+            if (($attrs['status'] ?? null) !== Task::PENDING && isset($attrs['assignee_id'])) {
                 $mine = $attrs['assignee_id'] === $owner->id ? $ownerSec : $editorSec;
                 $values[$mine->id] = $mine->options[0]['id'];
             }
@@ -78,7 +78,7 @@ class DatabaseSeeder extends Seeder
         $ui = $projectTask(['title' => 'Implement Schedule view', 'assignee_id' => $owner->id, 'due_at' => $at(1)], $todo);
         $projectTask(['title' => 'Review report chapter 2', 'assignee_id' => $owner->id, 'due_at' => $at(0, '17:00')], $review);
         // BR03: việc được giao chưa nhận (Pending)
-        $projectTask(['title' => 'Prepare demo data', 'assignee_id' => $editor->id, 'status' => Task::INBOX, 'due_at' => $at(3)], $todo);
+        $projectTask(['title' => 'Prepare demo data', 'assignee_id' => $editor->id, 'status' => Task::PENDING, 'due_at' => $at(3)], $todo);
         $projectTask(['title' => 'Collect feedback from testers'], $todo);
         $ui->blockedBy()->attach($api->id);
 

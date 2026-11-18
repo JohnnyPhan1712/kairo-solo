@@ -69,7 +69,7 @@ class TaskTest extends TestCase
             ->assertJsonValidationErrors('assignee_id');
         $this->postJson('/tasks', ['title' => 's', 'parent_id' => $task->id, 'assignee_id' => $this->owner->id])->assertCreated();
         $sub = Task::latest('id')->first();
-        $this->assertSame([$this->project->id, Task::INBOX], [$sub->project_id, $sub->status]); // giao người khác: Pending (BR03, Đợt 5)
+        $this->assertSame([$this->project->id, Task::PENDING], [$sub->project_id, $sub->status]); // giao người khác: Pending (BR03, Đợt 5)
         $this->postJson('/tasks', ['title' => 'mine', 'parent_id' => $task->id, 'assignee_id' => $this->editor->id])->assertCreated();
         $mine = Task::latest('id')->first();
         $this->assertSame(Task::TODO, $mine->status); // tự nhận: vào My tasks ngay
@@ -114,7 +114,7 @@ class TaskTest extends TestCase
     public function test_assigning_someone_else_makes_it_pending_until_they_respond(): void
     {
         $task = $this->projectTask();
-        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertJson(['status' => 'inbox', 'pending' => true]);
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertJson(['status' => 'pending', 'pending' => true]);
 
         $this->actingAs($this->owner)->getJson('/inbox')->assertJsonPath('0.id', $task->id)->assertJsonPath('0.from', $this->editor->name);
         $this->patchJson("/tasks/$task->id/status", ['action' => 'accept'])->assertJson(['status' => 'todo', 'pending' => false]);
@@ -252,7 +252,7 @@ class TaskTest extends TestCase
         $this->postJson('/inbox/bulk', ['ids' => [$a], 'action' => 'delete'])->assertOk()->assertJson(['done' => [], 'skipped' => [['id' => $a]]]);
         $this->assertSoftDeleted(Task::withTrashed()->find($b));
         $this->assertSame(Task::INBOX, Task::find($theirs)->status);
-        $this->assertSame(Task::INBOX, Task::find($pending)->status); // BR03: chỉ Accept/Decline
+        $this->assertSame(Task::PENDING, Task::find($pending)->status); // BR03: chỉ Accept/Decline
 
         // Một Undo trả lại cả hai
         $batch = AuditLog::where('auditable_type', 'task')->where('auditable_id', $a)->where('action', 'deleted')->value('batch_id');
@@ -341,9 +341,9 @@ class TaskTest extends TestCase
     public function test_restore_value_cannot_send_a_task_back_to_inbox(): void
     {
         $task = $this->projectTask();
-        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertOk(); // giao người khác: Pending (inbox)
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertOk(); // giao người khác: Pending
         $this->actingAs($this->owner)->patchJson("/tasks/$task->id/status", ['action' => 'accept'])->assertOk();
-        $log = $task->auditLogs()->where('action', 'updated')->latest('id')->get()->first(fn ($l) => ($l->old_values['status'] ?? null) === Task::INBOX);
+        $log = $task->auditLogs()->where('action', 'updated')->latest('id')->get()->first(fn ($l) => ($l->old_values['status'] ?? null) === Task::PENDING);
         $this->assertNotNull($log);
 
         $this->postJson("/audit-logs/$log->id/restore", ['key' => 'status', 'confirm' => true])->assertUnprocessable();
@@ -373,7 +373,7 @@ class TaskTest extends TestCase
         $parent = Task::create(['creator_id' => $this->owner->id, 'project_id' => $this->project->id, 'title' => 'Parent', 'status' => Task::TODO]);
         $sub = fn (array $a) => Task::create($a + ['creator_id' => $this->owner->id, 'project_id' => $this->project->id, 'parent_id' => $parent->id,
             'assignee_id' => $this->editor->id, 'title' => 'Sub']);
-        $pending = $sub(['status' => Task::INBOX]);
+        $pending = $sub(['status' => Task::PENDING]);
         $planned = $sub(['status' => Task::TODO, 'planned_on' => now()->addDay()->toDateString(), 'estimate_minutes' => 30]);
         TimeBlock::create(['user_id' => $this->editor->id, 'task_id' => $planned->id, 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
 

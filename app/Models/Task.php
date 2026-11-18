@@ -8,16 +8,18 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
 
-#[Fillable(['project_id', 'parent_id', 'creator_id', 'assignee_id', 'title', 'description', 'status', 'start_date', 'start_time', 'due_at', 'repeat', 'estimate_minutes', 'planned_on', 'is_milestone', 'position', 'my_position', 'source', 'source_ref', 'field_values', 'completed_at'])]
+#[Fillable(['project_id', 'parent_id', 'creator_id', 'assignee_id', 'assigned_by', 'assigned_at', 'title', 'description', 'status', 'start_date', 'start_time', 'due_at', 'repeat', 'estimate_minutes', 'planned_on', 'is_milestone', 'position', 'my_position', 'source', 'source_ref', 'field_values', 'completed_at'])]
 class Task extends Model
 {
     use Auditable, SoftDeletes {
         Auditable::auditSnapshot as baseAuditSnapshot;
     }
 
-    // BR02: chỉ ba trạng thái
+    // BR02: mục Inbox (việc cá nhân chưa phân loại), Pending (việc dự án chờ Accept, BR03; rà soát D2), To do, Done
     const INBOX = 'inbox';
+    const PENDING = 'pending';
     const TODO = 'todo';
     const DONE = 'done';
 
@@ -60,14 +62,23 @@ class Task extends Model
                 $task->assignee_id = null;
                 $task->planned_on = null; // kế hoạch ngày, ước lượng là của người phụ trách cũ
                 $task->estimate_minutes = null;
+                $task->status === self::PENDING && $task->status = self::TODO; // không còn ai để Accept
+            }
+        });
+
+        // Rà soát D4: người giao, lúc giao là người làm lần đổi người phụ trách gần nhất (như audit_logs.user_id trước đây)
+        static::saving(function (Task $task) {
+            if ($task->isDirty('assignee_id')) {
+                $task->assigned_by = $task->assignee_id ? Auth::id() : null;
+                $task->assigned_at = $task->assignee_id ? now() : null;
             }
         });
     }
 
-    /** Inbox của một người (FR08): việc ở inbox mà người đó phụ trách (từ .ics, email, được giao; kể cả việc con, Đợt 5). */
+    /** Inbox của một người (FR08): mục Inbox và việc Pending mà người đó phụ trách (từ .ics, email, được giao; kể cả việc con, Đợt 5). */
     public function scopeInboxOf($query, User $user)
     {
-        return $query->where('assignee_id', $user->id)->where('status', self::INBOX)
+        return $query->where('assignee_id', $user->id)->whereIn('status', [self::INBOX, self::PENDING])
             // Mục từ lịch có nguồn đã xóa thì không hiện (dữ liệu mồ côi, mục 19); sự kiện đã trôi khỏi khoảng đồng bộ thì vẫn hiện
             ->whereDoesntHave('calendarEvent.source', fn ($s) => $s->onlyTrashed());
     }
@@ -75,7 +86,7 @@ class Task extends Model
     /** BR03: việc dự án được giao, chờ người nhận Accept/Decline. */
     public function isPending(): bool
     {
-        return $this->project_id && $this->status === self::INBOX;
+        return $this->status === self::PENDING;
     }
 
     /** Việc cá nhân chỉ người phụ trách thấy. */
@@ -114,6 +125,7 @@ class Task extends Model
             'is_milestone' => 'boolean',
             'field_values' => 'array',
             'completed_at' => 'datetime',
+            'assigned_at' => 'datetime',
         ];
     }
 
@@ -140,6 +152,12 @@ class Task extends Model
     public function assignee()
     {
         return $this->belongsTo(User::class, 'assignee_id');
+    }
+
+    /** Rà soát D4: người đặt người phụ trách gần nhất (BR03: "Assigned by" của việc Pending). */
+    public function assignedBy()
+    {
+        return $this->belongsTo(User::class, 'assigned_by');
     }
 
     public function comments()

@@ -146,7 +146,7 @@ class MembershipService
                 'assignee_id' => null,
                 'planned_on' => null, // kế hoạch ngày, ước lượng là của người phụ trách cũ
                 'estimate_minutes' => null,
-                'status' => $task->status === Task::INBOX ? Task::TODO : $task->status,
+                'status' => $task->isPending() ? Task::TODO : $task->status,
                 'field_values' => array_diff_key($task->field_values ?? [], array_flip($mine)) ?: null,
             ]);
         }

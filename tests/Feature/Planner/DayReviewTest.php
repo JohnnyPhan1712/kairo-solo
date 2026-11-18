@@ -34,7 +34,7 @@ class DayReviewTest extends TestCase
         $make('Too far', ['due_at' => $at('2026-11-20 23:59:59')]);
         $make('Overdue', ['due_at' => $at('2026-11-10 23:59:59')]);
         $make('Done', ['due_at' => $at('2026-11-16 12:00'), 'status' => Task::DONE]);
-        Task::create(['project_id' => $project->id, 'creator_id' => $other->id, 'assignee_id' => $me->id, 'title' => 'Assigned to me', 'status' => Task::INBOX]);
+        Task::create(['project_id' => $project->id, 'creator_id' => $other->id, 'assignee_id' => $me->id, 'title' => 'Assigned to me', 'status' => Task::PENDING]);
 
         $data = app(DayReviewService::class)->claim($me);
         $titles = fn (string $k) => array_column($data['groups'][$k], 'title');

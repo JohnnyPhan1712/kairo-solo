@@ -313,6 +313,8 @@ class AuditService
         }
 
         if ($model instanceof Task && $model->isDirty('status')) {
+            // Rà soát D2: nhật ký trước 2026-11-18 ghi việc dự án chờ Accept là inbox
+            $model->project_id && $model->status === Task::INBOX && $model->status = Task::PENDING;
             $model->completed_at = $model->status === Task::DONE ? now() : null;
         }
         $model->save();

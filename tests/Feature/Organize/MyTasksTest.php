@@ -26,7 +26,7 @@ class MyTasksTest extends TestCase
         $mine = $make(['assignee_id' => $me->id, 'title' => 'Mine', 'project_id' => $project->id]);
         $blocker = $make(['assignee_id' => $other->id, 'title' => 'Theirs', 'project_id' => $project->id]);
         $mine->blockedBy()->attach($blocker->id);
-        $make(['assignee_id' => $me->id, 'title' => 'Pending', 'project_id' => $project->id, 'status' => Task::INBOX]);
+        $make(['assignee_id' => $me->id, 'title' => 'Pending', 'project_id' => $project->id, 'status' => Task::PENDING]);
 
         $this->actingAs($me)->get('/my-tasks')->assertOk()->assertSee('window.taskState', false);
         $state = app(MyTasksService::class)->state($me);

@@ -242,7 +242,7 @@ class CsvService
         ?string $groupHead = null, array $groupOf = []): array
     {
         $place = $project ? $project->tasks()->whereNull('parent_id')
-            : Task::where('assignee_id', $user->id)->whereNull('parent_id')->where('status', '!=', Task::INBOX);
+            : Task::where('assignee_id', $user->id)->whereNull('parent_id')->whereNotIn('status', [Task::INBOX, Task::PENDING]);
         $tasks = $place->with(['project:id,name', 'assignee:id,name', 'creator:id,name', 'blockedBy:id,title', 'blocking:id,title',
             'attachments:id,attachable_type,attachable_id,inline', 'subtasks.assignee:id,name', 'subtasks.creator:id,name', 'subtasks.attachments:id,attachable_type,attachable_id,inline'])
             ->orderBy($project ? 'position' : 'my_position')->get()->keyBy('id');

@@ -243,7 +243,7 @@ class PlanningTest extends TestCase
         $make = fn (array $a) => Task::create($a + ['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'X', 'status' => Task::INBOX]);
         $quiz = $make(['title' => 'Quiz', 'due_at' => now()->addDay()]);
         $make(['title' => 'No due']);
-        $make(['title' => 'Pending', 'project_id' => $project->id, 'due_at' => now()->addDay()]);
+        $make(['title' => 'Pending', 'project_id' => $project->id, 'status' => Task::PENDING, 'due_at' => now()->addDay()]);
         $make(['title' => 'Someone else', 'assignee_id' => $other->id, 'due_at' => now()->addDay()]);
 
         $res = $this->get('/planner')->assertOk();

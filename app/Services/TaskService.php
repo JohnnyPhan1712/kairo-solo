@@ -67,7 +67,7 @@ class TaskService
         if ($project && $task->assignee_id) {
             $this->requireMember($project, $task->assignee_id);
             if ($task->assignee_id !== $user->id) {
-                $task->status = Task::INBOX; // BR03: việc con giao cho người khác cũng chờ Accept (Đợt 5)
+                $task->status = Task::PENDING; // BR03: việc con giao cho người khác cũng chờ Accept (Đợt 5)
             }
         }
         $this->setDates($task, $user, $data);
@@ -440,7 +440,7 @@ class TaskService
 
         $oldFields = $task->project_id ? Field::where('project_id', $task->project_id)->pluck('id')->all() : [];
         $values = array_diff_key($task->field_values ?? [], array_flip($oldFields)); // BR10: bỏ field của dự án cũ
-        $wasInbox = $task->status === Task::INBOX;
+        $wasInbox = in_array($task->status, [Task::INBOX, Task::PENDING]); // người được giao tự chuyển việc Pending: như Accept
         $task->project_id = $new?->id;
 
         // Người phụ trách không thuộc dự án mới (hoặc về Only me) thì về người đang thao tác
@@ -518,7 +518,7 @@ class TaskService
         }
 
         if ($assigneeId && $assigneeId !== $user->id) {
-            $task->status = Task::INBOX; // Pending với người được giao
+            $task->status = Task::PENDING; // chờ người được giao Accept
         } else {
             $task->status = Task::TODO; // chưa giao, hoặc tự nhận
             if ($assigneeId) {
@@ -531,7 +531,7 @@ class TaskService
     public function restoreValue(Task $task, User $user, string $key, mixed $value): void
     {
         match (true) {
-            $key === 'status' => $value === Task::INBOX
+            $key === 'status' => in_array($value, [Task::INBOX, Task::PENDING])
                 ? $this->fail('status', 'Tasks cannot go back to Inbox.') // BR02
                 : $this->setStatus($task, $user, $value === Task::DONE ? 'complete' : 'reopen'),
             $key === 'estimate_minutes' => $this->update($task, $user, ['estimate' => $value]),
@@ -553,7 +553,7 @@ class TaskService
             'accept', 'decline' => $task->isPending() && $task->assignee_id === $user->id,
         };
         if (! $ok) {
-            $this->fail('status', $task->status === Task::INBOX ? 'Sort this task out of your Inbox first.' : 'This task cannot do that now.');
+            $this->fail('status', in_array($task->status, [Task::INBOX, Task::PENDING]) ? 'Sort this task out of your Inbox first.' : 'This task cannot do that now.');
         }
 
         return DB::transaction(function () use ($task, $user, $action) {
@@ -757,12 +757,10 @@ class TaskService
     public function presentMany(EloquentCollection $tasks, User $viewer): \Illuminate\Support\Collection
     {
         $tasks->loadMissing(self::presentRelations())->loadCount('comments');
+        EloquentCollection::make($tasks->filter->isPending()->all())->loadMissing('assignedBy:id,name'); // "Assigned by" chỉ việc Pending cần
         $visible = $this->visibleFields($tasks->flatMap(fn ($t) => array_keys($t->field_values ?? []))->unique()->all(), $viewer);
-        // bản ghi đặt người phụ trách gần nhất của mỗi việc Pending (id tăng dần nên bản sau đè bản trước)
-        $pending = $tasks->filter->isPending()->pluck('id');
-        $logs = $pending->isEmpty() ? collect() : $this->assignerLogs()->whereIn('auditable_id', $pending)->with('user')->oldest('id')->get()->keyBy('auditable_id');
 
-        return $tasks->toBase()->map(fn ($t) => $this->present($t, $viewer, $visible, $logs));
+        return $tasks->toBase()->map(fn ($t) => $this->present($t, $viewer, $visible));
     }
 
     /** BR10: field cá nhân của người khác không gửi xuống. */
@@ -771,15 +769,15 @@ class TaskService
         return $ids ? Field::whereIn('id', $ids)->where(fn ($q) => $q->whereNotNull('project_id')->orWhere('user_id', $viewer->id))->pluck('id')->all() : [];
     }
 
-    /** $visible, $logs: dữ liệu presentMany() đã nạp sẵn cho cả lô; gọi lẻ thì tự truy vấn. */
-    public function present(Task $task, User $viewer, ?array $visible = null, ?\Illuminate\Support\Collection $logs = null): array
+    /** $visible: field presentMany() đã lọc sẵn cho cả lô; gọi lẻ thì tự truy vấn. */
+    public function present(Task $task, User $viewer, ?array $visible = null): array
     {
         $task->loadMissing(self::presentRelations());
+        $task->isPending() && $task->loadMissing('assignedBy:id,name');
         $tz = $viewer->timezone;
         $mine = (int) $task->assignee_id === $viewer->id;
         $docs = app(DocumentService::class);
         $visible ??= $this->visibleFields(array_keys($task->field_values ?? []), $viewer);
-        $log = $task->isPending() ? ($logs ? $logs->get($task->id) : $this->assignerLog($task)) : null;
 
         return [
             'id' => $task->id,
@@ -801,7 +799,7 @@ class TaskService
             'creator' => $task->creator?->only('id', 'name'),
             'source' => $task->source,
             'calendar_source_id' => $task->calendarEvent?->source_id,
-            'from' => $task->isPending() ? $log?->user?->name : $task->calendarEvent?->source?->name,
+            'from' => $task->isPending() ? $task->assignedBy?->name : $task->calendarEvent?->source?->name,
             'field_values' => (object) array_intersect_key($task->field_values ?? [], array_flip($visible)),
             'blocked' => $task->blockedBy->contains(fn ($b) => $b->status !== Task::DONE),
             'blocked_by' => $task->blockedBy->map(fn ($b) => $b->only('id', 'title', 'status'))->all(),
@@ -818,24 +816,13 @@ class TaskService
             'updated_at' => $task->updated_at?->toIso8601String(),
             'position' => $task->position,
             'my_position' => $task->assignee_id === $viewer->id ? $task->my_position : null,
-            'assigned_at' => $log?->created_at->toIso8601String(),
+            'assigned_at' => $task->isPending() ? $task->assigned_at?->toIso8601String() : null, // rà soát D4: cột, không đọc audit_logs
             'can' => [
                 'update' => $viewer->can('update', $task),
                 'delete' => $viewer->can('delete', $task),
                 'respond' => $viewer->can('respond', $task),
             ],
         ];
-    }
-
-    /** BR03: người giao là người đặt người phụ trách gần nhất (theo audit_logs). */
-    private function assignerLog(Task $task): ?AuditLog
-    {
-        return $this->assignerLogs()->where('auditable_id', $task->id)->latest('id')->first();
-    }
-
-    private function assignerLogs()
-    {
-        return AuditLog::where('auditable_type', 'task')->whereNotNull('new_values->assignee_id');
     }
 
     // ---------- Tiện ích ----------

@@ -40,7 +40,7 @@ class MyTasksService
         $mine = match (true) {
             $now => Task::whereIn('id', $blocks->pluck('task_id'))->where('status', '!=', Task::DONE)->pluck('id'),
             (bool) $project => $project->tasks()->whereNull('parent_id')->pluck('id'),
-            default => Task::where('assignee_id', $user->id)->where('status', '!=', Task::INBOX)->pluck('id'),
+            default => Task::where('assignee_id', $user->id)->whereNotIn('status', [Task::INBOX, Task::PENDING])->pluck('id'),
         };
         $linked = $now ? [] : DB::table('task_dependencies')->whereIn('task_id', $mine)->pluck('blocked_by_id')
             ->merge(DB::table('task_dependencies')->whereIn('blocked_by_id', $mine)->pluck('task_id'));
@@ -279,7 +279,7 @@ class MyTasksService
 
         $work = Task::where('assignee_id', $user->id)
             ->whereNull('parent_id')
-            ->where('status', '!=', Task::INBOX)
+            ->whereNotIn('status', [Task::INBOX, Task::PENDING])
             ->where('is_milestone', false)
             ->with('timeBlocks')
             ->get();

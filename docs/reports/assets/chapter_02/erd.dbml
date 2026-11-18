@@ -194,9 +194,11 @@ Table tasks {
   parent_id bigint [note: 'việc con một cấp']
   creator_id bigint [not null]
   assignee_id bigint
+  assigned_by bigint [note: 'người đặt người phụ trách gần nhất; NULL khi chưa giao hoặc hệ thống giao (BR03)']
+  assigned_at timestamp [note: 'lúc đặt người phụ trách']
   title varchar(255) [not null]
   description text
-  status varchar(10) [not null, note: 'inbox | todo | done']
+  status varchar(10) [not null, note: 'inbox (chỉ việc cá nhân) | pending (chỉ việc dự án, chờ Accept) | todo | done; CHECK tasks_chk_3']
   start_date date [note: 'không sau ngày của due_at; mốc thì NULL']
   start_time time [note: 'giờ bắt đầu, chỉ có khi có start_date']
   due_at datetime
@@ -253,6 +255,10 @@ Table fields {
   position int [not null]
   edit_access varchar(10) [not null, default: 'all', note: 'all | owner | selected']
   editor_ids json [note: 'user_id được sửa khi edit_access = selected']
+  Indexes {
+    (project_id, system_key) [unique]
+    (user_id, system_key) [unique]
+  }
 }
 
 Table views {
@@ -263,7 +269,7 @@ Table views {
   type varchar(20) [not null, note: 'list | board | calendar | timeline | dashboard | documents | page | messages']
   config json [note: 'lọc, sắp xếp, nhóm, cột, việc con, zoom, page']
   position int [not null]
-  is_default boolean [not null, default: false]
+  is_default boolean [not null, default: false, note: 'mỗi chủ tối đa một tab mặc định: chỉ mục duy nhất theo biểu thức IF(is_default, project_id, NULL), IF(is_default, user_id, NULL)']
 }
 
 // ---------- Tài liệu ----------
@@ -440,6 +446,7 @@ Ref: tasks.project_id > projects.id [delete: cascade]
 Ref: tasks.parent_id > tasks.id [delete: cascade]
 Ref: tasks.creator_id > users.id [delete: restrict]
 Ref: tasks.assignee_id > users.id [delete: set null]
+Ref: tasks.assigned_by > users.id [delete: set null]
 Ref: task_dependencies.task_id > tasks.id [delete: cascade]
 Ref: task_dependencies.blocked_by_id > tasks.id [delete: cascade]
 Ref: time_blocks.task_id > tasks.id [delete: cascade]

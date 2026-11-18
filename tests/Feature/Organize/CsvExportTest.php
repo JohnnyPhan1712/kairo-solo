@@ -49,7 +49,7 @@ class CsvExportTest extends TestCase
             'start_date' => '2026-11-01', 'due_at' => '2026-11-02 16:59:59', // hạn cả ngày 2/11 giờ Việt Nam
             'field_values' => [$section->id => $section->options[0]['id'], $this->points => 3,
                 $this->labels->id => array_column($this->labels->options, 'id')]]);
-        $this->beta = $make(['title' => '=Beta', 'assignee_id' => $this->editor->id, 'status' => Task::INBOX, 'position' => 2]); // Pending
+        $this->beta = $make(['title' => '=Beta', 'assignee_id' => $this->editor->id, 'status' => Task::PENDING, 'position' => 2]); // Pending
         $this->gamma = $make(['title' => 'Gamma, "quoted"', 'position' => 3, 'due_at' => '2026-11-03 02:30:00',
             'status' => Task::DONE, 'completed_at' => '2026-11-01 01:00:00']);
         $this->project->tasks()->create(['creator_id' => $this->owner->id, 'parent_id' => $this->alpha->id, 'title' => 'Sub one',
