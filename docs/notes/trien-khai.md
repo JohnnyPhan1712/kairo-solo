@@ -59,6 +59,29 @@ sudo -u www-data bash deploy/deploy.sh                     # migrate, build, cac
 
 Dòng thứ hai là bản sao lưu CSDL mỗi đêm, giữ 7 bản xoay theo thứ trong tuần. Cần `sudo mkdir -p /var/backups/kairo && sudo chown www-data /var/backups/kairo`, và tài khoản `kairo` đọc được qua `/var/www/.my.cnf` (`[client]`, `user=kairo`, `password=...`; `chmod 600`, chủ là `www-data`; nằm ngoài `public/` nên nginx không phục vụ). Nên tải bản sao lưu về máy mình định kỳ.
 
+## 4b. Queue worker (bắt buộc: email lời mời, email "hết bị chặn")
+
+Thư phát sinh trong request đi qua bảng `jobs` (`QUEUE_CONNECTION=database`), chỉ vào hàng đợi khi transaction commit. Thư của cron `notifications:send` và nút gửi thư thử vẫn gửi ngay. Tạo `/etc/systemd/system/kairo-queue.service`:
+
+```
+[Unit]
+Description=Kairo queue worker
+After=network.target mysql.service
+
+[Service]
+User=www-data
+WorkingDirectory=/var/www/kairo
+ExecStart=/usr/bin/php artisan queue:work --tries=3 --backoff=60 --max-time=3600
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Bật: `sudo systemctl daemon-reload && sudo systemctl enable --now kairo-queue`; xem: `systemctl status kairo-queue`, `journalctl -u kairo-queue -f`. `--max-time=3600` cho worker thoát mỗi giờ để systemd bật lại (giải phóng bộ nhớ); `deploy.sh` chạy `queue:restart` để worker nạp code mới.
+
+Thư gửi lỗi 3 lần (cách nhau 60 giây) vào bảng `failed_jobs`: xem bằng `php artisan queue:failed`, gửi lại bằng `php artisan queue:retry all`, bỏ bằng `php artisan queue:flush`.
+
 ## 5. Mailgun
 
 1. Thêm domain gửi (ví dụ `mg.<ten-mien>`), khai báo các bản ghi SPF, DKIM theo hướng dẫn của Mailgun trong DNS; lấy SMTP credentials điền `MAIL_*`.

@@ -56,9 +56,9 @@ class MembershipService
                 ]);
                 $result['invited'][] = $invitation;
                 try {
-                    Mail::to($email)->send(new ProjectInvitationMail($invitation));
+                    Mail::to($email)->queue(new ProjectInvitationMail($invitation)); // rà soát P4: worker gửi, lỗi SMTP vào failed_jobs
                 } catch (Throwable) {
-                    $result['failed'][] = $invitation->id; // UC17 2b: lời mời vẫn dùng được, gửi link trực tiếp
+                    $result['failed'][] = $invitation->id; // UC17 2b: không vào được hàng đợi; lời mời vẫn dùng được, gửi link trực tiếp
                 }
             }
         }

@@ -8,8 +8,10 @@ use App\Models\ProjectInvitation;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\MembershipService;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -45,7 +47,7 @@ class MembershipTest extends TestCase
         $post = fn (array $emails) => $this->actingAs($this->owner)->postJson($this->url('/invitations'), ['emails' => $emails, 'role' => 'viewer']);
 
         $post(['a@example.edu', 'b@example.edu'])->assertJsonValidationErrors('emails'); // 99 đang chờ + 2 > 100: không gửi thư nào
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
         $post(['a@example.edu'])->assertOk()->assertJsonCount(1, 'invited');
         $post(['b@example.edu'])->assertJsonValidationErrors('emails');
 
@@ -55,13 +57,39 @@ class MembershipTest extends TestCase
         $post(['bad-address'])->assertStatus(429); // request thứ 11 trong một phút
     }
 
+    /** Rà soát P4: thư mời đi qua hàng đợi `database`, chỉ vào hàng đợi khi transaction commit; worker gửi đúng thư. */
+    public function test_invitation_emails_are_queued_after_commit_and_sent_by_the_worker(): void
+    {
+        config(['queue.default' => 'database']);
+        $sent = fn () => app('mailer')->getSymfonyTransport()->messages();
+        $this->actingAs($this->owner)->postJson($this->url('/invitations'), [
+            'emails' => array_map(fn ($i) => "p$i@example.edu", range(1, 50)), 'role' => 'viewer',
+        ])->assertOk()->assertJsonCount(50, 'invited');
+        $this->assertSame(50, DB::table('jobs')->count());
+        $this->assertCount(0, $sent()); // request không gọi SMTP
+
+        try {
+            DB::transaction(function () {
+                app(MembershipService::class)->invite($this->project, $this->owner, ['late@example.edu'], 'viewer');
+                throw new \RuntimeException('rollback');
+            });
+        } catch (\RuntimeException) {
+        }
+        $this->assertSame(50, DB::table('jobs')->count()); // transaction lỗi: không thêm job
+
+        $this->artisan('queue:work', ['--once' => true])->assertExitCode(0);
+        $this->assertCount(1, $sent());
+        $this->assertSame('p1@example.edu', $sent()[0]->getEnvelope()->getRecipients()[0]->getAddress());
+        $this->assertStringContainsString('invited you to Team', $sent()[0]->getOriginalMessage()->getSubject());
+    }
+
     public function test_owner_invites_by_email_each_address_checked_on_its_own(): void
     {
         Mail::fake();
         $this->actingAs($this->owner)->postJson($this->url('/invitations'), [
             'emails' => ['new@example.edu', 'bad-address', strtoupper($this->editor->email)], 'role' => 'viewer',
         ])->assertOk()->assertJsonCount(1, 'invited')->assertJson(['invalid' => ['bad-address'], 'skipped' => [strtolower($this->editor->email)]]);
-        Mail::assertSent(ProjectInvitationMail::class, fn ($m) => $m->hasTo('new@example.edu'));
+        Mail::assertQueued(ProjectInvitationMail::class, fn ($m) => $m->hasTo('new@example.edu')); // P4: qua hàng đợi
 
         $this->postJson($this->url('/invitations'), ['emails' => ['new@example.edu'], 'role' => 'editor'])->assertJson(['skipped' => ['new@example.edu']]); // đang chờ
         $this->getJson($this->url('/members'))->assertJsonPath('pending.0.email', 'new@example.edu')->assertJsonPath('owner', true);

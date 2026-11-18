@@ -48,8 +48,7 @@ class Project extends Model
     private static array $roles = [];
 
     /**
-     * Xóa vai trò đã nhớ: đầu mỗi request và mỗi khi một ProjectMember đổi (AppServiceProvider).
-     * shortcut: tiến trình sống lâu (queue worker) không đi qua route nên có thể giữ vai trò cũ, làm P4 thì xóa thêm ở JobProcessing.
+     * Xóa vai trò đã nhớ: đầu mỗi request, đầu mỗi job của queue worker và mỗi khi một ProjectMember đổi (AppServiceProvider).
      */
     public static function forgetRoles(): void
     {

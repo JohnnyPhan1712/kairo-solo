@@ -198,7 +198,7 @@ app/
   Models/               Model Eloquent (Phát)
   Policies/             Ai được xem, sửa, xóa
   Services/             Logic nghiệp vụ, module khác gọi vào đây
-  Console/              Lệnh gửi thông báo; lệnh theo lịch chạy khai báo ở routes/console.php (chưa có job hàng đợi)
+  Console/              Lệnh gửi thông báo; lệnh theo lịch chạy khai báo ở routes/console.php (thư lời mời và "hết bị chặn" qua hàng đợi `database`, cần worker khi chạy thật)
   Support/              Html (lọc HTML), Embed, People
   View/Components/      Blade component dạng class
 database/

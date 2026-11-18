@@ -15,5 +15,6 @@ npm run build
 php artisan migrate --force           # không seed: seeder tạo tài khoản demo có mật khẩu công khai
 php artisan optimize:clear
 php artisan optimize                  # cache config, route, view, event
+php artisan queue:restart             # worker (kairo-queue.service) xong job đang chạy thì thoát, systemd bật lại bằng code mới
 
 echo "Đã deploy $(git rev-parse --short HEAD)"

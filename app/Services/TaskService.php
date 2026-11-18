@@ -576,7 +576,7 @@ class TaskService
 
     /**
      * Đợt 16: việc chờ $task (chưa xong) mà mọi việc nó chờ đã xong thì email người phụ trách, trừ khi chính họ vừa làm xong
-     * hoặc đã tắt (Settings → Notifications). Gửi ngay; gửi lỗi không chặn việc hoàn thành.
+     * hoặc đã tắt (Settings → Notifications). Rà soát P4: vào hàng đợi, gửi sau khi transaction commit.
      */
     private function notifyUnblocked(Task $task, User $user): void
     {
@@ -587,7 +587,7 @@ class TaskService
                 && ! $w->blockedBy()->where('status', '!=', Task::DONE)->exists());
         foreach ($ready as $w) {
             try {
-                Mail::to($w->assignee)->send(new NotificationMail('unblocked', "You can start “{$w->title}”", [
+                Mail::to($w->assignee)->queue(new NotificationMail('unblocked', "You can start “{$w->title}”", [
                     'name' => $w->assignee->name, 'done' => $task->title, 'by' => $user->name, 'task' => $w->title,
                     'project' => $w->project?->name, 'url' => url('/projects/'.$w->project_id.'?task='.$w->id),
                 ]));

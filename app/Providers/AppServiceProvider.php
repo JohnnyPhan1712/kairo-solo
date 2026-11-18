@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models;
 use App\Services\AuditService;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
         // Rà soát P2: Project::roleOf nhớ vai trò trong một request; quên khi sang request mới hoặc thành viên đổi
         Models\Project::forgetRoles();
         Event::listen(RouteMatched::class, fn () => Models\Project::forgetRoles());
+        Event::listen(JobProcessing::class, fn () => Models\Project::forgetRoles()); // queue worker sống lâu (P4)
         Models\ProjectMember::saved(fn () => Models\Project::forgetRoles());
         Models\ProjectMember::deleted(fn () => Models\Project::forgetRoles());
 

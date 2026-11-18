@@ -9,6 +9,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -157,16 +158,40 @@ class DependencyShiftTest extends TestCase
         $this->postJson("/tasks/{$b->id}/dependencies", ['blocked_by_id' => $x->id])->assertCreated();
 
         $this->patchJson("/tasks/{$a->id}/status", ['action' => 'complete'])->assertOk();
-        Mail::assertNothingSent(); // B còn chờ X
+        Mail::assertNothingOutgoing(); // B còn chờ X
 
         $this->patchJson("/tasks/{$x->id}/status", ['action' => 'complete'])->assertOk();
-        Mail::assertSent(NotificationMail::class, fn ($m) => $m->kind === 'unblocked' && $m->hasTo($this->editor->email) && str_contains($m->subjectLine, 'B'));
+        Mail::assertQueued(NotificationMail::class, fn ($m) => $m->kind === 'unblocked' && $m->hasTo($this->editor->email) && str_contains($m->subjectLine, 'B'));
 
         // Tắt công tắc thì không gửi
         Mail::fake();
         $this->editor->update(['notify_unblocked' => false]);
         $this->patchJson("/tasks/{$x->id}/status", ['action' => 'reopen'])->assertOk();
         $this->patchJson("/tasks/{$x->id}/status", ['action' => 'complete'])->assertOk();
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
+    }
+
+    /** Rà soát P4: thư "unblocked" phát sinh trong transaction hoàn thành việc, chỉ vào hàng đợi khi commit. */
+    public function test_unblocked_email_is_queued_only_when_the_completion_commits(): void
+    {
+        config(['queue.default' => 'database']);
+        $a = $this->task('A', '2030-03-12');
+        $b = $this->task('B', '2030-03-16');
+        $this->patchJson("/tasks/{$b->id}", ['assignee_id' => $this->editor->id])->assertOk();
+        $this->actingAs($this->editor)->patchJson("/tasks/{$b->id}/status", ['action' => 'accept'])->assertOk();
+        $this->actingAs($this->owner)->postJson("/tasks/{$b->id}/dependencies", ['blocked_by_id' => $a->id])->assertCreated();
+
+        try {
+            DB::transaction(function () use ($a) {
+                $this->patchJson("/tasks/{$a->id}/status", ['action' => 'complete'])->assertOk();
+                throw new \RuntimeException('rollback');
+            });
+        } catch (\RuntimeException) {
+        }
+        $this->assertSame(0, DB::table('jobs')->count());
+
+        $this->patchJson("/tasks/{$a->id}/status", ['action' => 'complete'])->assertOk();
+        $this->assertSame(1, DB::table('jobs')->count());
+        $this->assertCount(0, app('mailer')->getSymfonyTransport()->messages());
     }
 }

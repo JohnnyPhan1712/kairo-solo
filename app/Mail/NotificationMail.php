@@ -12,6 +12,8 @@ use Illuminate\Mail\Mailables\Envelope;
  */
 class NotificationMail extends Mailable
 {
+    public bool $afterCommit = true; // rà soát P4: chỉ có tác dụng khi gọi queue() (thư trong request); cron vẫn send()
+
     public function __construct(public string $kind, public string $subjectLine, public array $data = []) {}
 
     public function envelope(): Envelope
