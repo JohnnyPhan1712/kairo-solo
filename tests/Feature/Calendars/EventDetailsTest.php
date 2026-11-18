@@ -13,7 +13,7 @@ use Tests\TestCase;
 /** Inbox lấy đủ dữ liệu (2026-11-05): LOCATION, URL, CATEGORIES, ORGANIZER, ATTENDEE của .ics; chép vào mô tả khi Convert. */
 class EventDetailsTest extends TestCase
 {
-    use RefreshDatabase;
+    use LegacyInbox, RefreshDatabase;
 
     const URL = 'https://93.184.216.34/calendar/export.ics?token=SECRET';
 
@@ -49,16 +49,18 @@ class EventDetailsTest extends TestCase
             ."DESCRIPTION:Links:\\n[1] https://courses.uit.edu.vn/x.php?id=1&amp;listPosition=1\r\n");
     }
 
+    /** Nguồn calendar kèm mục Inbox cũ (rà soát N1: đồng bộ không còn tạo mục Inbox, mục đã có vẫn hiện chi tiết sự kiện). */
     private function add(string $ics): void
     {
         Http::fake(['*' => Http::response($ics)]);
         $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'UIT Courses', 'url' => self::URL])->assertCreated();
+        $this->legacyInbox();
     }
 
     public function test_parse_keeps_location_url_categories_and_people_and_resync_updates_them(): void
     {
         Http::fake(['*' => Http::sequence()->push($this->ics($this->moodle()))->push($this->ics($this->moodle('Room C2.04')))]);
-        $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'UIT Courses', 'url' => self::URL])->assertCreated();
+        $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'UIT Courses', 'url' => self::URL, 'kind' => 'course'])->assertCreated();
 
         $e = CalendarEvent::sole();
         $this->assertSame([
@@ -118,6 +120,7 @@ class EventDetailsTest extends TestCase
         $ics = $this->ics($this->moodle(), $this->event('lab', 'Lab 2', "DESCRIPTION:Bring a laptop\r\n"), $this->event('quiz2', 'Quiz 5'));
         Http::fake(['*' => Http::response($ics)]);
         $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'UIT Courses', 'url' => self::URL])->assertCreated();
+        $this->legacyInbox();
         // Dữ liệu cũ (trước khi giải mã): sự kiện và mục Inbox còn `&amp;`
         $old = "Links:\n[1] https://courses.uit.edu.vn/x.php?id=1&amp;listPosition=1";
         CalendarEvent::where('uid', 'quiz@moodle')->update(['description' => $old]);

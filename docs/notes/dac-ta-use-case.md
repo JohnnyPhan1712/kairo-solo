@@ -612,26 +612,26 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 
 ## Tích hợp lịch và email
 
-### UC28. Thêm, sửa, xóa nguồn lịch `.ics`; bật tắt "Gửi vào Inbox"
+### UC28. Thêm, sửa, xóa nguồn lịch `.ics`
 
 - **Tác nhân:** Người dùng.
 - **Mô tả:** Dán link lịch (ví dụ lịch Moodle) để thấy giờ học, hạn nộp bài trên lịch của mình.
 - **Tiền điều kiện:** Đã đăng nhập; có link `.ics`.
 - **Luồng chính:**
-  1. Người dùng mở Settings → Nguồn lịch, dán link, đặt tên, chọn màu; công tắc "Gửi vào Inbox" mặc định bật.
+  1. Người dùng mở Settings → Nguồn lịch, dán link, đặt tên, chọn màu, chọn loại (Calendar: chỉ giờ bận; Course: mọi sự kiện mới thành việc, BR32) và tần suất đồng bộ (mặc định Calendar 30 phút, Course 5 phút).
   2. Hệ thống kiểm tra link chỉ `http`, `https` và tải thử lần đầu như UC29.
   3. Tải được: hệ thống lưu nguồn với link đã mã hóa (NFR05), lưu sự kiện, hiện thông báo thành công.
 - **Luồng thay thế:**
-  - 1a. Sửa tên, màu hoặc công tắc "Gửi vào Inbox"; tắt thì sự kiện mới chỉ hiện trên lịch (BR32).
+  - 1a. Sửa tên, màu, loại (Calendar, Course), tần suất đồng bộ (5, 15, 30, 60 phút) hoặc bộ lọc tiêu đề; đổi loại chỉ áp dụng cho sự kiện mới (BR32).
   - 1b. Xóa nguồn: xóa mềm, sự kiện của nguồn không còn hiện; các mục **còn ở Inbox** sinh từ sự kiện của nguồn bị xóa mềm cùng lô; việc đã chuyển từ sự kiện (todo, done) vẫn giữ; hiện Undo (trả lại cả nguồn lẫn mục Inbox); nguồn vào Trash của người xóa, mục Inbox đi kèm không hiện riêng mà khôi phục cùng nguồn (BR41).
 - **Ngoại lệ:**
   - 2a. Link sai, không phải iCalendar, quá lớn, tải quá thời gian, trỏ vào địa chỉ nội bộ: báo lỗi rõ ràng chỉ kèm tên máy chủ, không lưu nguồn và sự kiện (NFR04, US26).
-- **Hậu điều kiện:** Có nguồn lịch mới, Bộ lập lịch đồng bộ mỗi 15 phút.
+- **Hậu điều kiện:** Có nguồn lịch mới, Bộ lập lịch đồng bộ theo tần suất của nguồn (mặc định Course 5 phút, Calendar 30 phút).
 - **Liên quan:** US26; FR32; BR31, BR32; NFR04, NFR05. **Màn hình:** Cài đặt (tab Nguồn lịch), Thanh trên (ngăn Lịch).
 
 ### UC29. Đồng bộ nguồn lịch
 
-- **Tác nhân:** Bộ lập lịch (mỗi 15 phút), Người dùng (bấm đồng bộ ngay); phụ: Máy chủ nguồn `.ics`.
+- **Tác nhân:** Bộ lập lịch (chạy mỗi 5 phút, chỉ đồng bộ nguồn chưa đồng bộ lần nào hoặc đã quá `sync_minutes` từ lần thành công cuối), Người dùng (bấm đồng bộ ngay); phụ: Máy chủ nguồn `.ics`.
 - **Mô tả:** Tải lại lịch từ nguồn, cập nhật sự kiện và đưa sự kiện mới vào Inbox, không làm hỏng dữ liệu cũ khi lỗi.
 - **Tiền điều kiện:** Nguồn tồn tại, chưa bị xóa; chủ nguồn không bị khóa.
 - **Luồng chính:**
@@ -640,7 +640,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   3. Hệ thống kiểm tra nội dung bắt đầu bằng `BEGIN:VCALENDAR`, phân tích bằng sabre/vobject.
   4. Hệ thống mở rộng sự kiện lặp trong khoảng 7 ngày trước đến 90 ngày sau, bỏ lần lặp `EXDATE`, `STATUS:CANCELLED`, chỉ giữ một bản khi trùng `UID` (BR31, NFR06). Mỗi sự kiện giữ tiêu đề, giờ, mô tả và (2026-11-05) `LOCATION`, `URL` (chỉ `http`/`https`, dài quá 2048 ký tự thì bỏ), `CATEGORIES` (Moodle ghi tên môn), `ORGANIZER`, `ATTENDEE` (tên hoặc email); chữ được giải mã thực thể HTML một lần (Moodle để `&amp;` trong link). `VALARM` không lưu: Kairo nhắc theo BR36, BR37.
   5. Trong một giao dịch, hệ thống cập nhật sự kiện theo (nguồn, `UID`, `recurrence_id`), thêm sự kiện mới, xóa sự kiện không còn trong nguồn hoặc ra ngoài khoảng; việc đã chuyển từ sự kiện vẫn giữ (BR31). Sự kiện còn trong khoảng mà không có trong file (đã bị xóa ở nguồn) và việc gắn với nó **còn ở Inbox** thì việc đó bị xóa mềm do hệ thống (không người xóa, dọn sau 30 ngày); sự kiện trôi ra trước khoảng thì mục Inbox ở lại.
-  6. Nguồn bật "Gửi vào Inbox": mỗi sự kiện kiểu hạn (không có độ dài hoặc cả ngày) vừa tạo trong lần đồng bộ này, bắt đầu từ hôm nay trở đi, tạo một việc `inbox` gắn với sự kiện; sự kiện có độ dài (buổi học, họp) là khối bận, không vào Inbox (BR32). Cờ ẩn của sự kiện (`hidden_at`) giữ nguyên khi cập nhật (BR35).
+  6. Nguồn loại Course: mỗi sự kiện vừa tạo trong lần đồng bộ này, bắt đầu từ hôm nay trở đi, thành một việc `todo` vào thẳng My tasks gắn với sự kiện (có việc cá nhân `todo` trùng tên thì gắn vào việc đó). Nguồn loại Calendar không tạo việc (BR32).
   7. Hệ thống ghi lần đồng bộ cuối, xóa lỗi cũ.
 - **Ngoại lệ:**
   - 2a–3a. Tải lỗi, quá thời gian, quá lớn, không phải iCalendar, phân tích lỗi: giữ nguyên sự kiện cũ, chỉ ghi `last_error` kèm tên máy chủ, không ghi link vào log (BR31, NFR05, NFR08); ngăn Lịch hiện lỗi.
@@ -653,7 +653,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 
 - **Tác nhân:** Người dùng.
 - **Mô tả:** Biến một sự kiện kiểu hạn (không có độ dài hoặc cả ngày, ví dụ "Hạn nộp đồ án") thành việc để theo dõi và lên kế hoạch; ẩn sự kiện không cần xem.
-- **Tiền điều kiện:** Đã có nguồn lịch và sự kiện đã đồng bộ. Để Convert to task: sự kiện là kiểu hạn (BR32).
+- **Tiền điều kiện:** Đã có nguồn lịch và sự kiện đã đồng bộ.
 - **Luồng chính:**
   1. Người dùng chọn sự kiện kiểu hạn: popup sự kiện trên Schedule, menu của sự kiện ở phần hạn của Planner, hoặc nút + ở dòng trong ngăn Lịch.
   2. Người dùng bấm Convert to task.
@@ -666,7 +666,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 1b. Hide: người dùng ẩn đúng sự kiện đó (không ẩn cả chuỗi lặp); sự kiện biến khỏi Planner và Schedule và không tính là bận (không trừ Available, ô trống được xếp vào); đồng bộ lại vẫn giữ cờ ẩn (BR35).
   - 1c. Bỏ ẩn: người dùng mở "Show hidden (n)" trong ngăn Lịch, bấm Unhide ở dòng sự kiện.
 - **Ngoại lệ:**
-  - 1d. Sự kiện có độ dài (buổi học, họp, lịch thi; lặp hay không): là khối bận, không có Convert to task (chỉ Hide); máy chủ từ chối nếu gọi trực tiếp (BR32).
+  - 1d. Sự kiện có độ dài (buổi học, họp, lịch thi): cũng Convert được, hạn là lúc bắt đầu (BR32).
   - 3c. Việc cũ của sự kiện đã bị xóa (nằm trong Trash): được tạo việc mới (BR32).
 - **Hậu điều kiện:** Sự kiện liên kết duy nhất một việc; đổi sự kiện về sau không ghi đè việc. Với Hide, Unhide: sự kiện có hoặc không còn `hidden_at`.
 - **Liên quan:** US27; FR33; BR02, BR31, BR32, BR30, BR35. **Màn hình:** Schedule, Thanh trên (ngăn Lịch), Inbox.
@@ -973,7 +973,7 @@ Một UC "nhiều nhánh" nhưng các nhánh chỉ là lỗi dữ liệu chung (
 | UC27 | Sửa, xếp lại khối lỡ | Activity | Ba lựa chọn cho khối lỡ, Reschedule all chỉ trước hạn, không tự dời |
 | UC28 | Nguồn lịch | Không | Form; phần tải và đồng bộ dẫn về UC29 |
 | UC29 | Đồng bộ nguồn lịch | **Cả hai** | Cửa vào chính; nhiều nhánh lỗi giữ dữ liệu cũ (Activity); tải an toàn, phân tích, giao dịch cập nhật, tạo việc Inbox (Sequence) |
-| UC30 | Chuyển sự kiện kiểu hạn thành việc; ẩn sự kiện | **Cả hai** | Luồng chính; rẽ theo sự kiện đã có việc ("Already a task"), đã có việc ở Inbox, việc đã xóa, sự kiện có độ dài (BR32) |
+| UC30 | Chuyển sự kiện thành việc; ẩn sự kiện | **Cả hai** | Luồng chính; rẽ theo sự kiện đã có việc ("Already a task"), đã có việc ở Inbox, việc đã xóa, sự kiện có độ dài (BR32) |
 | UC31 | Nhận email thành việc | **Cả hai** | Cửa vào thứ hai; chữ ký, chống phát lại, idempotent, trả 200 khi bỏ qua |
 | UC32 | Địa chỉ email, link xuất | Không | Xem, tạo lại token |
 | UC33 | Tải lịch xuất | Sequence | Endpoint không session: tra token, dựng iCalendar, trả 404 khi token sai |

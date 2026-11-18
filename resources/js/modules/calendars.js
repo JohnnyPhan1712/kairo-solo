@@ -28,7 +28,7 @@ async function syncAll(ids, onRow) {
 
 export default function register(Alpine) {
     // Settings → Calendar sources (UC28)
-    const blank = () => ({ name: '', url: '', color: 4, auto_task: false, only_words: '', skip_words: '' });
+    const blank = () => ({ name: '', url: '', color: 4, kind: 'calendar', sync_minutes: 30, only_words: '', skip_words: '' }); // rà soát N2: course 5, calendar 30
     Alpine.data('calendarSources', (rows, open = false) => ({
         rows,
         form: blank(),
@@ -36,7 +36,7 @@ export default function register(Alpine) {
         showAdd: open || !rows.length,
         errors: {},
         adding: false,
-        edit: null, // { id, name, color, auto_task, only_words, skip_words } của dòng đang sửa
+        edit: null, // { id, name, color, kind, sync_minutes, only_words, skip_words } của dòng đang sửa
         busy: [],
         ago,
 
@@ -91,7 +91,7 @@ export default function register(Alpine) {
         },
     }));
 
-    // Ngăn Lịch (FR33): nạp khi mở; đồng bộ, bật tắt "Gửi vào Inbox", Convert to task (UC30), ẩn sự kiện (2026-11-07).
+    // Ngăn Lịch (FR33): nạp khi mở; đồng bộ, Convert to task (UC30), ẩn sự kiện (2026-11-07).
     // Trang Schedule có store planner: cờ ẩn, "Show hidden" và việc đã convert dùng chung với Planner và lưới.
     const planner = () => Alpine.store('planner');
     const mirror = (e, key, v) => planner()?.busy.forEach((b) => b.eventId === e.id && (b[key] = v));

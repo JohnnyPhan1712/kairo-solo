@@ -48,7 +48,7 @@ sudo -u www-data bash deploy/deploy.sh                     # migrate, build, cac
 - nginx: chép `deploy/nginx-kairo.conf` sang `/etc/nginx/sites-available/kairo`, sửa `server_name`, `ln -s` sang `sites-enabled`, `sudo nginx -t && sudo systemctl reload nginx`.
 - HTTPS: `sudo certbot --nginx -d <ten-mien-app>` (tự gia hạn).
 
-## 4. Cron (bắt buộc: nhắc hạn, email buổi sáng, đồng bộ `.ics` mỗi 15 phút, dọn Trash)
+## 4. Cron (bắt buộc: nhắc hạn, email buổi sáng, đồng bộ `.ics` theo tần suất từng nguồn, dọn Trash)
 
 `sudo crontab -u www-data -e`, thêm:
 
@@ -71,7 +71,7 @@ Dòng thứ hai là bản sao lưu CSDL mỗi đêm, giữ 7 bản xoay theo th�
 - [ ] Đăng ký, đăng nhập, mời thành viên: email mời tới hộp thư thật.
 - [ ] Gửi thư tới địa chỉ Inbox (Settings > Inbox address) thì sau vài giây việc hiện trong My tasks; thử thêm địa chỉ dự án có dấu `+`.
 - [ ] Có email nhắc hạn và email "Your day" trong giờ làm việc (cron đang chạy: `php artisan schedule:list`).
-- [ ] Thêm link `.ics` của Moodle thì sự kiện vào Inbox; sau 15 phút đồng bộ lại không trùng.
+- [ ] Thêm link `.ics` của Moodle loại Course thì sự kiện thành việc ở My tasks; sau 5 phút đồng bộ lại không trùng.
 - [ ] Dán link xuất lịch vào Google Calendar (Thêm lịch > Từ URL): Google tải được.
 - [ ] Khóa một tài khoản trong Admin: người đó bị đăng xuất ngay.
 - [ ] Chạy `deploy/deploy.sh` lần hai: trong lúc chạy thấy trang 503 "Kairo is updating", xong thì vào lại bình thường.

@@ -15,14 +15,13 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Sabre\VObject\Reader;
 use Throwable;
 
 /**
  * Module Nguồn lịch .ics (UC28–UC30). Phụ trách: Khang. Tải link .ics an toàn (NFR04), phân tích bằng sabre/vobject,
- * đồng bộ sự kiện trong một giao dịch (BR31), tạo việc Inbox cho sự kiện mới (BR32), chuyển sự kiện thành việc (UC30).
+ * đồng bộ sự kiện trong một giao dịch (BR31), nguồn course tạo việc cho sự kiện mới (BR32), chuyển sự kiện thành việc (UC30).
  * Lỗi chỉ nêu tên máy chủ, không bao giờ nêu hay ghi log link (NFR05).
  */
 class IcsSyncService
@@ -229,16 +228,15 @@ class IcsSyncService
                     continue;
                 }
                 $event = $source->events()->create($row);
-                // BR32: sự kiện kiểu hạn mới từ hôm nay trở đi vào Inbox (Đợt 26: nguồn bật auto_task thì vào thẳng My tasks); sự kiện có độ dài chỉ là giờ bận
-                if ($event->isPoint() && $event->start_at->gte($today)) {
-                    // Đợt 26: đã có việc đang mở trùng tên thì gắn vào đó, không tạo thêm
-                    $task = $this->openTwin($event, $user)
-                        ?? ($source->auto_task ? $this->makeTask($event, $user)
-                            : Task::create(['creator_id' => $user->id, 'assignee_id' => $user->id, 'status' => Task::INBOX] + $this->taskFields($event, $user)));
+                // BR32 (rà soát N1): nguồn course đưa mọi sự kiện mới từ hôm nay trở đi vào thẳng My tasks, kể cả sự kiện có độ
+                // dài; nguồn calendar không tự tạo việc. Đợt 26: đã có việc đang mở trùng tên thì gắn vào đó, không tạo thêm
+                if ($source->isCourse() && $event->start_at->gte($today)) {
+                    $task = $this->openTwin($event, $user) ?? $this->makeTask($event, $user);
                     $event->update(['task_id' => $task->id]);
                 }
             }
-            // Sự kiện còn trong khoảng mà không có trong file là đã bị xóa ở nguồn; sự kiện trôi qua 7 ngày trước thì mục Inbox ở lại
+            // Sự kiện còn trong khoảng mà không có trong file là đã bị xóa ở nguồn; sự kiện trôi qua 7 ngày trước thì mục Inbox ở lại.
+            // Rà soát N1: đồng bộ không còn tạo mục Inbox; phần này dọn mục Inbox do lịch tạo từ trước
             $from = $today->copy()->subDays(self::DAYS_BACK);
             $gone = Task::where('status', Task::INBOX)->where('source', 'ics') // L1: chỉ mục do lịch sinh ra
                 ->whereIn('id', $old->filter(fn ($e) => $e->start_at->gte($from))->pluck('task_id')->filter())->get();
@@ -285,10 +283,7 @@ class IcsSyncService
     /** Trả [việc, có tạo mới không]. Đã có việc: mở việc đó (3a), còn ở Inbox thì chuyển sang todo (3b); đã xóa thì tạo mới (3c). */
     public function convert(CalendarEvent $event, User $user): array
     {
-        $task = $event->task; // việc trong Trash không được tính
-        if (! $task && ! $event->isPoint()) {
-            throw ValidationException::withMessages(['event' => 'Only deadlines can become tasks. Timed events stay as busy time.']);
-        }
+        $task = $event->task; // việc trong Trash không được tính; rà soát N1: mọi sự kiện Convert được, kể cả sự kiện có độ dài
         // Đợt 26: chưa có việc mà có việc đang mở trùng tên thì gắn vào đó
         if (! $task && $task = $this->openTwin($event, $user, inbox: true)) {
             $event->update(['task_id' => $task->id]);
@@ -300,13 +295,15 @@ class IcsSyncService
         return DB::transaction(fn () => [$this->makeTask($event, $user), true]);
     }
 
-    /** Việc vào thẳng My tasks (todo) từ sự kiện kiểu hạn, gắn vào sự kiện. */
+    /** Việc vào thẳng My tasks (todo) từ sự kiện, gắn vào sự kiện. */
     private function makeTask(CalendarEvent $event, User $user): Task
     {
-        $fields = $this->taskFields($event, $user);
-        $task = $this->tasks->create($user, ['title' => $fields['title'], 'description' => $this->tasks->withEventDetails($fields['description'], $event),
-            'due' => $this->tasks->formatDue($fields['due_at'], $user->timezone)]);
-        $task->forceFill(['source' => 'ics', 'source_ref' => $fields['source_ref']])->save();
+        // BR32: tiêu đề, mô tả, hạn là lúc bắt đầu (cả ngày: 23:59 ngày đó theo múi giờ người dùng); bản sao độc lập
+        $local = $event->start_at->copy()->tz($user->timezone);
+        $task = $this->tasks->create($user, ['title' => $event->title ?? 'Untitled event',
+            'description' => $this->tasks->withEventDetails($event->description, $event),
+            'due' => $event->all_day ? $local->toDateString() : $local->format('Y-m-d\TH:i')]);
+        $task->forceFill(['source' => 'ics', 'source_ref' => "$event->source_id:$event->uid:$event->recurrence_id"])->save();
         $event->update(['task_id' => $task->id]);
 
         return $task;
@@ -325,19 +322,5 @@ class IcsSyncService
         return Task::where('assignee_id', $user->id)->whereNull('project_id')->whereDoesntHave('calendarEvent')
             ->whereIn('status', $inbox ? [Task::TODO, Task::INBOX] : [Task::TODO])
             ->whereRaw('LOWER(TRIM(title)) = ?', [$title])->first();
-    }
-
-    /** BR32: tiêu đề, mô tả, hạn là lúc bắt đầu (cả ngày: 23:59 ngày đó theo múi giờ người dùng); bản sao độc lập. */
-    private function taskFields(CalendarEvent $event, User $user): array
-    {
-        $local = $event->start_at->copy()->tz($user->timezone);
-
-        return [
-            'title' => $event->title ?? 'Untitled event',
-            'description' => $event->description,
-            'due_at' => $this->tasks->parseDue($event->all_day ? $local->toDateString() : $local->format('Y-m-d\TH:i'), $user->timezone),
-            'source' => 'ics',
-            'source_ref' => "$event->source_id:$event->uid:$event->recurrence_id",
-        ];
     }
 }

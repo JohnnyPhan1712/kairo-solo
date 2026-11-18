@@ -138,7 +138,7 @@ Chỉ mục: `(assignee_id, status)`, `(project_id, status)`, `(project_id, comp
 
 ### 3.6 Lịch và email
 
-**`calendar_sources`**: nguồn lịch `.ics` của người dùng. `url` mã hóa khi lưu; `auto_task` (mặc định false: hạn mới vào thẳng My tasks); `skip_words` (bỏ sự kiện có tiêu đề chứa cụm, mỗi dòng một cụm) và `only_words` (chỉ giữ sự kiện chứa cụm); sự kiện kiểu hạn luôn vào Inbox, sự kiện có độ dài là khối bận (BR32); `last_error` chỉ ghi tên máy chủ, không ghi link.
+**`calendar_sources`**: nguồn lịch `.ics` của người dùng. `url` mã hóa khi lưu; `kind` (`calendar` chỉ là giờ bận, `course` mọi sự kiện mới thành việc `todo` ở My tasks) và `sync_minutes` (5, 15, 30, 60); `skip_words` (bỏ sự kiện có tiêu đề chứa cụm, mỗi dòng một cụm) và `only_words` (chỉ giữ sự kiện chứa cụm); đồng bộ không tạo mục Inbox (BR32); `last_error` chỉ ghi tên máy chủ, không ghi link.
 
 **`calendar_events`**: sự kiện đồng bộ về. Duy nhất `(source_id, uid, recurrence_id)` chống trùng khi đồng bộ lại (`recurrence_id` rỗng nếu không lặp); `task_id` duy nhất (một sự kiện chuyển thành tối đa một việc). Từ 2026-11-05 thêm `location`, `url` (chỉ http/https), `categories` (tên môn của Moodle), `organizer`, `attendees` để Inbox và Schedule hiện ngay. Từ 2026-11-07 thêm `hidden_at` (timestamp, NULL): người dùng ẩn sự kiện khỏi Planner và Schedule, sự kiện ẩn không tính là bận; đồng bộ lại cập nhật dòng cũ theo khóa duy nhất nên cờ ẩn giữ nguyên (BR35). Sự kiện **kiểu hạn** (không có độ dài: `end_at` NULL hoặc bằng `start_at`, hoặc cả ngày) mới vào Inbox và Convert được; sự kiện có độ dài là khối bận (BR32).
 

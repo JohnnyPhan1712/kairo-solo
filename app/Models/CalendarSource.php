@@ -24,7 +24,22 @@ class CalendarSource extends Model
 
     protected function casts(): array
     {
-        return ['url' => 'encrypted', 'last_synced_at' => 'datetime', 'auto_task' => 'boolean'];
+        return ['url' => 'encrypted', 'last_synced_at' => 'datetime', 'sync_minutes' => 'integer'];
+    }
+
+    /** Rà soát N1: lịch môn học (course) đưa mọi sự kiện thành việc; lịch thường (calendar) chỉ là giờ bận. */
+    public function isCourse(): bool
+    {
+        return $this->kind === 'course';
+    }
+
+    /**
+     * Rà soát N2: tới lượt tự đồng bộ khi chưa đồng bộ được lần nào hoặc lần thành công cuối đã cũ hơn sync_minutes. Chừa một
+     * phút vì lịch chạy mỗi 5 phút mà last_synced_at ghi lúc xong, trễ vài giây so với mốc chạy.
+     */
+    public function isDue(): bool
+    {
+        return ! $this->last_synced_at || $this->last_synced_at->lte(now()->subMinutes($this->sync_minutes - 1));
     }
 
     /** Đợt 15: tiêu đề chứa một cụm trong skip_words (mỗi dòng một cụm, không phân biệt hoa thường) thì bỏ qua. */

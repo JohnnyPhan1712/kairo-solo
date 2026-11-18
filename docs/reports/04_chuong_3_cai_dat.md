@@ -19,7 +19,7 @@ Chương này trình bày bộ công nghệ, cấu trúc mã nguồn, cách cài
 | Nhận email | Mailgun Inbound Routes chuyển thư tới webhook `POST /webhooks/inbound-email` (xác thực chữ ký HMAC-SHA256) | Email-to-Task: bóc tách tiêu đề/nội dung/tệp đính kèm, chống trùng lặp theo `(user_id, message_id)`; địa chỉ riêng và địa chỉ dự án `{token}+p{id}@INBOUND_EMAIL_DOMAIN`, thư vào thẳng My tasks hoặc dự án | Đã cài đặt webhook và kiểm thử |
 | Lưu tệp | Laravel Filesystem, ổ `local` riêng tư | Tệp đính kèm lưu ngoài thư mục `public/`, chặn đuôi kịch bản/thực thi, tải về qua Controller kèm kiểm tra Policy | Đã cài đặt và kiểm thử |
 | Gửi email | Laravel Mail (hỗ trợ Log, Mailpit và SMTP) | Email nhắc hạn (4 mốc trong giờ làm việc), email buổi sáng "Your day", email gom @mention/bình luận, đặt lại mật khẩu, mời vào dự án, Send test email | Đã cấu hình |
-| Chạy nền | Laravel Scheduler (cron `schedule:run`), lệnh Artisan | Đồng bộ `.ics` định kỳ mỗi 15 phút (`calendars:sync`); dọn thùng rác quá 30 ngày mỗi ngày (`trash:purge`); kiểm tra thông báo mỗi phút | Đã cài đặt |
+| Chạy nền | Laravel Scheduler (cron `schedule:run`), lệnh Artisan | Đồng bộ `.ics` theo tần suất của từng nguồn (`calendars:sync` chạy mỗi 5 phút); dọn thùng rác quá 30 ngày mỗi ngày (`trash:purge`); kiểm tra thông báo mỗi phút | Đã cài đặt |
 | Kiểm thử | PHPUnit 12, cơ sở dữ liệu MySQL test riêng (`kairo_solo_test`) | 381 test cases (gồm `JsChecksTest` chạy các tệp `*.check.mjs` bằng Node; riêng `DocumentTest` cần extension GD của PHP); kiểm thử luồng chính, phân quyền, kiểm tra đối nghịch Audit Trail | Đã cài đặt và vận hành |
 | Định dạng mã | Laravel Pint | Chuẩn hóa mã nguồn PHP theo PSR-12 | Đã cài đặt |
 | Quản lý mã nguồn | Git, GitHub | Quản lý phiên bản cục bộ, commit riêng cho từng use case | Đang dùng |
@@ -224,9 +224,9 @@ resources/
 **Nguồn lịch `.ics` ngoài:**
 - `IcsSyncService` tải tệp iCalendar từ các nguồn giáo dục/công việc (như Moodle trường học, Google Calendar), sử dụng thư viện `sabre/vobject` để phân tích cú pháp và mở rộng các quy tắc lặp (`expand()`).
 - **An toàn mạng (NFR04, NFR05):** Kiểm tra chống tấn công SSRF bằng cách phân giải IP trước khi tải, từ chối toàn bộ dải IP nội bộ và loopback, ghim IP qua tùy chọn `CURLOPT_RESOLVE`, và ngắt kết nối nếu tệp vượt quá giới hạn 5 MB thông qua theo dõi tiến trình (`progress`).
-- Chỉ **sự kiện kiểu hạn** (`CalendarEvent::isPoint()`: không có độ dài hoặc cả ngày) mới tự vào Inbox khi nguồn bật "Gửi vào Inbox" và mới "Convert to task" được; sự kiện có giờ và độ dài (buổi học) chỉ là khối bận (BR32). Một sự kiện tối đa một việc: bấm lại thì báo "Already a task".
+- Việc tạo từ sự kiện theo **loại nguồn** (`calendar_sources.kind`): Course đưa mọi sự kiện mới từ hôm nay thành việc `todo` ở My tasks, Calendar không tạo việc; "Convert to task" nhận mọi sự kiện (BR32). `CalendarEvent::isPoint()` (không có độ dài hoặc cả ngày) chỉ còn quyết định cách hiện: mốc hạn hay khối bận. Một sự kiện tối đa một việc: bấm lại thì báo "Already a task".
 - Ẩn từng sự kiện (`PATCH /calendar-events/{event}`, cột `calendar_events.hidden_at`): sự kiện ẩn không hiện, không tính bận; công tắc "Show hidden (n)" ở ngăn Lịch; đồng bộ lại vẫn giữ cờ ẩn (BR35).
-- Lệnh Artisan `calendars:sync` được Scheduler thực thi định kỳ mỗi 15 phút.
+- Lệnh Artisan `calendars:sync` được Scheduler chạy mỗi 5 phút, chỉ đồng bộ nguồn chưa đồng bộ được lần nào hoặc đã quá `sync_minutes` từ lần thành công cuối (`CalendarSource::isDue()`, chừa 1 phút cho độ trễ của lần chạy trước).
 
 **Xuất lịch `.ics`:**
 - `IcsExportService` sinh tệp `VCALENDAR` chuẩn mực bằng thư viện `sabre/vobject`.

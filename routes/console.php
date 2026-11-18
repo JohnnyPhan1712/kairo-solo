@@ -13,14 +13,14 @@ Artisan::command('trash:purge', function (AuditService $audit) {
 
 Schedule::command('trash:purge')->daily();
 
-// UC29: đồng bộ mọi nguồn lịch còn hoạt động (chủ nguồn không bị khóa) mỗi 15 phút
+// UC29: mỗi 5 phút đồng bộ các nguồn còn hoạt động (chủ nguồn không bị khóa) đã tới lượt theo sync_minutes (rà soát N2)
 // ponytail: chạy tuần tự trong lệnh, chưa qua hàng đợi; tách thành job khi nhiều người dùng
 Artisan::command('calendars:sync', function (IcsSyncService $ics) {
-    $sources = CalendarSource::whereHas('user', fn ($q) => $q->where('is_locked', false))->get();
+    $sources = CalendarSource::whereHas('user', fn ($q) => $q->where('is_locked', false))->get()->filter->isDue();
     $this->info('Synced '.$sources->filter(fn ($s) => $ics->sync($s))->count().' of '.$sources->count().' calendars.');
 })->purpose('Sync every calendar source from its .ics link');
 
-Schedule::command('calendars:sync')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('calendars:sync')->everyFiveMinutes()->withoutOverlapping();
 
 // UC35: kiểm tra mỗi phút; chỉ gửi trong giờ làm việc từng người (BR37)
 Schedule::command('notifications:send')->everyMinute()->withoutOverlapping();

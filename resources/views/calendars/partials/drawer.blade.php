@@ -62,8 +62,8 @@
                                         <span class="font-medium text-fg [overflow-wrap:anywhere]" x-text="e.title"></span>
                                         <span x-show="e.hidden" class="text-[11px] text-fg-3 italic shrink-0">· Hidden</span>
                                     </div>
-                                    {{-- UC30: chỉ sự kiện kiểu hạn thành việc, một sự kiện tối đa một việc (BR32); đã có việc thì + mở việc đó. Không huy hiệu Busy/Task (Đợt 15): có + là thêm được thành việc --}}
-                                    <button type="button" x-show="e.point" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="convert(e)"
+                                    {{-- UC30: mọi sự kiện thành việc được (rà soát N1), một sự kiện tối đa một việc (BR32); đã có việc thì + mở việc đó. Không huy hiệu Busy/Task (Đợt 15): có + là thêm được thành việc --}}
+                                    <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="convert(e)"
                                             :aria-label="(e.task ? 'Open the task made from ' : 'Make a task of ') + e.title" :title="e.task ? 'Already a task: open it' : 'Make it a task in My tasks'">
                                         <x-icon name="plus" :size="15" /></button>
                                     <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="hide(e, !e.hidden)"

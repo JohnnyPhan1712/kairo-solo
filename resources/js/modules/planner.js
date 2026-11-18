@@ -44,7 +44,7 @@ const sync = {
             fail(err);
         });
     },
-    // UC30 từ sự kiện kiểu hạn: trả { task, created } (đã có việc thì created false), lỗi thì null
+    // UC30 từ một sự kiện lịch: trả { task, created } (đã có việc thì created false), lỗi thì null
     async convert(busy) {
         try {
             const res = await api('POST', `/calendar-events/${busy.eventId}/convert`);

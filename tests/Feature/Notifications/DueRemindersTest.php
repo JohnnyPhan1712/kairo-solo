@@ -9,6 +9,7 @@ use App\Services\ProjectService;
 use App\Services\TaskService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
 /** Email nhắc theo hạn: UC35 (BR36, BR37, BR43; NFR06). Giờ làm mặc định thứ Hai–thứ Sáu 08:00–17:00. */
@@ -45,6 +46,20 @@ class DueRemindersTest extends NotificationTestCase
             ['2026-11-07 08:00', ['day_before', 'hour_before', 'at_due', 'overdue']],   // thứ Bảy 08:00, hết giờ không làm phiền
         ]);
         $this->assertCount(4, $this->sent('reminders', $this->me));
+    }
+
+    /** Rà soát N1: việc từ nguồn course vào thẳng My tasks nên hạn 20 phút nữa có mail nhắc ở lần notifications:send kế tiếp. */
+    public function test_a_course_deadline_twenty_minutes_away_is_reminded_on_the_next_run(): void
+    {
+        $this->at('2026-11-05 10:00');
+        Http::fake(['*' => Http::response("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nBEGIN:VEVENT\r\nUID:quiz\r\nDTSTART:20261105T032000Z\r\nSUMMARY:Quiz 4 is due\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")]);
+        $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'Moodle', 'url' => 'https://93.184.216.34/export.ics', 'kind' => 'course'])->assertCreated();
+        $this->assertSame('2026-11-05 10:20', Task::sole()->due_at->tz($this->me->timezone)->format('Y-m-d H:i'));
+
+        $this->at('2026-11-05 10:01');
+        $this->runScheduler();
+        $this->assertCount(1, $this->sent('reminders', $this->me));
+        $this->assertContains('hour_before', $this->stages()); // các mốc đã qua gộp vào cùng một thư
     }
 
     public function test_due_date_without_time_counts_as_start_of_hours_and_skips_hour_before(): void

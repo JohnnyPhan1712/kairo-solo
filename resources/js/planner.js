@@ -33,7 +33,7 @@ const busyTip = (e) => {
         p.organizer && `Organizer: ${p.organizer}`,
         p.attendees && `Attendees: ${p.attendees}`,
         p.description && `Description: ${p.description}`,
-        p.point || p.inboxTask ? 'Calendar item. Click to convert to task or hide it.' : 'Busy time from your calendar. Click it to hide it.',
+        'Calendar item. Click to convert to task or hide it.',
     ].filter(Boolean).join('\n');
 };
 const minutesBetween = (a, b) => Math.round((b - a) / 60000);

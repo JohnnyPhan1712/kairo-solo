@@ -28,6 +28,8 @@ class CalendarSourceController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules(true));
+        $data['kind'] ??= 'calendar';
+        $data['sync_minutes'] ??= $data['kind'] === 'course' ? 5 : 30; // rà soát N2: mặc định theo loại nguồn
         try {
             $source = $this->ics->add($request->user(), $data);
         } catch (RuntimeException $e) {
@@ -37,7 +39,7 @@ class CalendarSourceController extends Controller
         return response()->json($this->row($source, $request->user()), 201);
     }
 
-    /** UC28 1a: tên, màu, bộ lọc Skip events containing (không đổi link: muốn link khác thì thêm nguồn mới). */
+    /** UC28 1a: tên, màu, loại, tần suất, bộ lọc (không đổi link: muốn link khác thì thêm nguồn mới). Đổi loại chỉ áp dụng cho sự kiện mới. */
     public function update(Request $request, CalendarSource $source)
     {
         $this->authorize('manage', $source);
@@ -75,7 +77,8 @@ class CalendarSourceController extends Controller
             'color' => ['sometimes', 'in:1,2,3,4,5,6'],
             'skip_words' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'only_words' => ['sometimes', 'nullable', 'string', 'max:1000'], // Đợt 26
-            'auto_task' => ['sometimes', 'boolean'],
+            'kind' => ['sometimes', 'in:calendar,course'], // rà soát N1
+            'sync_minutes' => ['sometimes', 'integer', 'in:5,15,30,60'], // rà soát N2
         ] + ($creating ? ['url' => ['required', 'string', 'max:2048', 'url:http,https']] : []);
     }
 
@@ -92,7 +95,8 @@ class CalendarSourceController extends Controller
             'color' => (int) ($s->color ?: 4),
             'skip_words' => $s->skip_words ?? '',
             'only_words' => $s->only_words ?? '',
-            'auto_task' => (bool) $s->auto_task,
+            'kind' => $s->kind,
+            'sync_minutes' => $s->sync_minutes,
             'synced_at' => $s->last_synced_at?->toIso8601String(),
             'error' => $s->last_error,
             'count' => $s->events()->count(),
@@ -102,7 +106,6 @@ class CalendarSourceController extends Controller
                 'date' => $e->start_at->copy()->tz($tz)->format('j/n/y'),
                 'time' => $e->all_day ? 'All day' : $e->start_at->copy()->tz($tz)->format('H:i'),
                 'task' => (bool) $e->task, // đã chuyển thành việc (việc trong Trash không tính, BR32)
-                'point' => $e->isPoint(), // chỉ sự kiện kiểu hạn mới Convert được
                 'hidden' => (bool) $e->hidden_at,
             ])->all(),
         ];

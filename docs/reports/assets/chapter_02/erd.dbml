@@ -319,7 +319,8 @@ Table calendar_sources {
   name varchar(255) [not null]
   url text [not null, note: 'mã hóa khi lưu']
   color varchar(20)
-  auto_task boolean [not null, default: false, note: 'hạn mới vào thẳng My tasks']
+  kind varchar(10) [not null, default: 'calendar', note: 'calendar: chỉ giờ bận; course: mọi sự kiện mới thành việc (BR32)']
+  sync_minutes smallint [not null, default: 15, note: '5, 15, 30, 60; nguồn mới: course 5, calendar 30']
   skip_words text [note: 'bỏ sự kiện có tiêu đề chứa cụm này, mỗi dòng một cụm']
   only_words text [note: 'chỉ giữ sự kiện chứa cụm này']
   last_synced_at timestamp
