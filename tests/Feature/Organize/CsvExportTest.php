@@ -57,17 +57,17 @@ class CsvExportTest extends TestCase
     }
 
     /** Các dòng của tệp (bỏ BOM), mỗi dòng là mảng ô. */
-    private function rows(string $query, int $status = 200): array
+    private function rows(array $params, int $status = 200): array
     {
-        $csv = $this->get('/tasks/export?'.$query)->assertStatus($status)->getContent();
+        $csv = $this->post('/tasks/export', $params)->assertStatus($status)->getContent();
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
 
         return array_map('str_getcsv', explode("\r\n", substr($csv, 3)));
     }
 
-    private function q(array $params): string
+    private function q(array $params): array
     {
-        return http_build_query($params + ['project' => $this->project->id, 'rows' => 'view', 'columns' => 'shown', 'subtasks' => 0]);
+        return $params + ['project' => $this->project->id, 'rows' => 'view', 'columns' => 'shown', 'subtasks' => 0];
     }
 
     public function test_current_view_keeps_the_order_and_shown_columns_without_planned(): void
@@ -98,13 +98,13 @@ class CsvExportTest extends TestCase
             ['Sub one', 'To do', '', 'Alpha'],
             ['Gamma, "quoted"', "'=Done", '2026-11-03T09:30', ''], // tên nhóm cũng được chặn công thức
         ], $rows);
-        $this->get('/tasks/export?'.$this->q(['ids' => '', 'group' => 'Section', 'gn' => '{"a":1}', 'gi' => '0']))->assertStatus(422);
+        $this->post('/tasks/export', $this->q(['ids' => '', 'group' => 'Section', 'gn' => '{"a":1}', 'gi' => '0']))->assertStatus(422);
     }
 
     public function test_file_name_type_and_empty_export(): void
     {
         $this->actingAs($this->editor);
-        $res = $this->get('/tasks/export?'.$this->q(['ids' => '', 'cols' => 'due']))->assertOk()
+        $res = $this->post('/tasks/export', $this->q(['ids' => '', 'cols' => 'due']))->assertOk()
             ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
         $this->assertMatchesRegularExpression('/attachment; filename="demo-project-\d{4}-\d{2}-\d{2}\.csv"/', $res->headers->get('Content-Disposition'));
 
@@ -156,7 +156,7 @@ class CsvExportTest extends TestCase
         $personal = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Read notes', 'status' => Task::TODO, 'my_position' => 9]);
         $this->actingAs($this->editor);
 
-        $rows = $this->rows(http_build_query(['rows' => 'all', 'columns' => 'shown', 'subtasks' => 0,
+        $rows = $this->rows((['rows' => 'all', 'columns' => 'shown', 'subtasks' => 0,
             'ids' => "$personal->id,{$this->alpha->id}", 'cols' => "projects,visibility,plan,assignee,{$this->points}"]));
 
         // Pending (=Beta) không thuộc My tasks; Assignee và field của dự án không phải cột của My tasks
@@ -166,10 +166,10 @@ class CsvExportTest extends TestCase
     public function test_export_respects_project_access(): void
     {
         $this->actingAs(User::factory()->create());
-        $this->get('/tasks/export?'.$this->q(['ids' => '', 'cols' => '']))->assertForbidden();
-        $this->actingAs($this->owner)->get('/tasks/export?'.$this->q(['rows' => 'some']))->assertSessionHasErrors('rows');
+        $this->post('/tasks/export', $this->q(['ids' => '', 'cols' => '']))->assertForbidden();
+        $this->actingAs($this->owner)->post('/tasks/export', $this->q(['rows' => 'some']))->assertSessionHasErrors('rows');
         auth()->logout();
-        $this->getJson('/tasks/export?'.$this->q([]))->assertUnauthorized();
+        $this->postJson('/tasks/export', $this->q([]))->assertUnauthorized();
     }
 
     public function test_cells_starting_with_tab_or_carriage_return_are_escaped_too(): void
@@ -177,5 +177,15 @@ class CsvExportTest extends TestCase
         // OWASP: = + - @ Tab CR đều mở đầu công thức trong Excel
         $csv = app(\App\Services\CsvService::class)->csv([["\t=1+1", "\r=1+1", 'ok']]);
         $this->assertSame("\xEF\xBB\xBF'\t=1+1,\"'\r=1+1\",ok", $csv);
+    }
+
+    /** Rà soát L4: danh sách id gửi qua POST nên view lớn không vượt giới hạn độ dài URL. */
+    public function test_export_is_a_post_so_long_id_lists_fit(): void
+    {
+        $this->actingAs($this->owner);
+        $ids = implode(',', array_merge([$this->alpha->id], range(900000, 902000)));
+        $rows = $this->post('/tasks/export', ['project' => $this->project->id, 'rows' => 'view', 'columns' => 'shown', 'ids' => $ids, 'cols' => ''])
+            ->assertOk()->getContent();
+        $this->assertStringContainsString('Alpha', $rows);
     }
 }

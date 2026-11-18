@@ -9,6 +9,7 @@ use App\Models\ProjectInvitation;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -93,13 +94,18 @@ class MembershipService
         });
     }
 
-    /** UC17 1b; BR13: không hạ vai trò Chủ dự án. */
+    /** UC17 1b; BR13: không hạ vai trò Chủ dự án. Hạ xuống Viewer thì việc đang giao về chưa giao như khi gỡ (rà soát L4). */
     public function changeRole(ProjectMember $member, string $role): void
     {
         if ($member->role === ProjectMember::OWNER) {
             throw ValidationException::withMessages(['role' => 'The owner cannot be demoted. A project always has one owner.']);
         }
-        $member->update(['role' => $role]);
+        $this->audit->batch(function () use ($member, $role) {
+            if ($role === ProjectMember::VIEWER) {
+                $this->unassign($member);
+            }
+            $member->update(['role' => $role]);
+        });
     }
 
     /**
@@ -113,19 +119,37 @@ class MembershipService
         }
 
         return $this->audit->batch(function () use ($member) {
-            $mine = Field::where('user_id', $member->user_id)->pluck('id')->all();
-            foreach (Task::where('project_id', $member->project_id)->where('assignee_id', $member->user_id)->get() as $task) {
-                $task->timeBlocks()->where('user_id', $member->user_id)->where('start_at', '>', now())->get()->each->delete();
-                $task->update([
-                    'assignee_id' => null,
-                    'planned_on' => null, // kế hoạch ngày, ước lượng là của người phụ trách cũ
-                    'estimate_minutes' => null,
-                    'status' => $task->status === Task::INBOX ? Task::TODO : $task->status,
-                    'field_values' => array_diff_key($task->field_values ?? [], array_flip($mine)) ?: null,
-                ]);
+            $this->unassign($member);
+            // Rà soát L4: bỏ họ khỏi Field access của field và của cột có sẵn
+            $id = $member->user_id;
+            Field::where('project_id', $member->project_id)->whereJsonContains('editor_ids', $id)->get()
+                ->each(fn (Field $f) => $f->update(['editor_ids' => array_values(array_diff($f->editor_ids, [$id]))]));
+            $project = $member->project;
+            $access = $project->column_access ?? [];
+            foreach ($access as $k => $rule) {
+                $access[$k]['editors'] = array_values(array_diff($rule['editors'] ?? [], [$id]));
+            }
+            if ($access !== ($project->column_access ?? [])) {
+                $project->update(['column_access' => $access]);
             }
             $member->delete();
         });
+    }
+
+    /** Việc (kể cả Pending, việc con) đang giao cho thành viên về chưa giao; khối giờ chưa bắt đầu, section/field riêng của họ bị bỏ. */
+    private function unassign(ProjectMember $member): void
+    {
+        $mine = Field::where('user_id', $member->user_id)->pluck('id')->all();
+        foreach (Task::where('project_id', $member->project_id)->where('assignee_id', $member->user_id)->get() as $task) {
+            $task->timeBlocks()->where('user_id', $member->user_id)->where('start_at', '>', now())->get()->each->delete();
+            $task->update([
+                'assignee_id' => null,
+                'planned_on' => null, // kế hoạch ngày, ước lượng là của người phụ trách cũ
+                'estimate_minutes' => null,
+                'status' => $task->status === Task::INBOX ? Task::TODO : $task->status,
+                'field_values' => array_diff_key($task->field_values ?? [], array_flip($mine)) ?: null,
+            ]);
+        }
     }
 
     /**
@@ -159,12 +183,16 @@ class MembershipService
         }
         abort_unless($state === 'ok', 403);
 
-        DB::transaction(function () use ($project, $invitation, $user) {
-            $project->members()->create(['user_id' => $user->id, 'role' => $invitation->role]);
-            if ($invitation->email) {
-                $invitation->update(['accepted_at' => now()]);
-            }
-        });
+        try {
+            DB::transaction(function () use ($project, $invitation, $user) {
+                $project->members()->create(['user_id' => $user->id, 'role' => $invitation->role]);
+                if ($invitation->email) {
+                    $invitation->update(['accepted_at' => now()]);
+                }
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Rà soát L4: request khác cùng lúc đã cho vào dự án, như UC22 2a
+        }
 
         return $project;
     }

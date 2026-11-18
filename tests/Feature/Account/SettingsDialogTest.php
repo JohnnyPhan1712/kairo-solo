@@ -93,4 +93,16 @@ class SettingsDialogTest extends TestCase
         $t = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'From email', 'status' => Task::INBOX]);
         $this->getJson('/inbox/peek')->assertJson(['count' => 1, 'last' => ['id' => $t->id, 'title' => 'From email']]);
     }
+
+    /** Rà soát L4: hai người trùng tên không đè nhau; nhãn như trên trang (tên kèm email). */
+    public function test_people_with_the_same_name_keep_their_own_entry(): void
+    {
+        $a = User::factory()->create(['name' => 'Lan', 'about' => 'A']);
+        $b = User::factory()->create(['name' => 'Lan', 'about' => 'B']);
+        $project = app(ProjectService::class)->create($this->me, 'Team');
+        $project->members()->createMany([['user_id' => $a->id, 'role' => ProjectMember::EDITOR], ['user_id' => $b->id, 'role' => ProjectMember::EDITOR]]);
+
+        $seen = People::of($this->me);
+        $this->assertSame(['A', 'B'], [$seen["Lan ($a->email)"]['about'] ?? null, $seen["Lan ($b->email)"]['about'] ?? null]);
+    }
 }

@@ -106,7 +106,10 @@ class TaskService
 
         return DB::transaction(function () use ($user, $source) {
             $project = $source->project;
-            $assigneeId = ! $project || $source->assignee_id === $user->id ? $user->id : null;
+            // Rà soát L4: cột bị khóa bằng Field access thì bản sao không mang người phụ trách, ngày của cột đó
+            $dates = ! $project || $project->columnEditableBy($user, 'due');
+            $mine = fn (Task $t) => ! $project || ($t->assignee_id === $user->id && $project->columnEditableBy($user, 'assignee'));
+            $assigneeId = $mine($source) ? $user->id : null;
             $copy = new Task([
                 'title' => mb_substr($source->title.' (copy)', 0, 255),
                 'description' => $source->description,
@@ -115,14 +118,15 @@ class TaskService
                 'assignee_id' => $assigneeId,
                 'status' => Task::TODO,
                 'is_milestone' => $source->is_milestone,
-                'start_date' => $source->start_date,
-                'start_time' => $source->start_time,
-                'due_at' => $source->due_at,
+                'start_date' => $dates ? $source->start_date : null,
+                'start_time' => $dates ? $source->start_time : null,
+                'due_at' => $dates ? $source->due_at : null,
                 'estimate_minutes' => $source->estimate_minutes,
                 'position' => $project ? $this->nextPosition('project_id', $project->id, 'position') : 0,
                 'my_position' => $assigneeId ? $this->nextPosition('assignee_id', $user->id, 'my_position') : 0,
             ]);
-            $allowed = Field::where(fn ($q) => $q->where('project_id', $project?->id)->orWhere('user_id', $assigneeId ? $user->id : 0))->pluck('id')->all();
+            $allowed = Field::where(fn ($q) => $q->where('project_id', $project?->id)->orWhere('user_id', $assigneeId ? $user->id : 0))->get()
+                ->filter(fn (Field $f) => $f->editableBy($user))->pluck('id')->all();
             $values = array_intersect_key($source->field_values ?? [], array_flip($allowed));
             if ($project) {
                 $sec = $this->sectionField($project);
@@ -135,16 +139,18 @@ class TaskService
             $copy->save();
 
             foreach ($source->subtasks()->orderBy('id')->get() as $sub) {
-                Task::create([
+                $child = new Task([
                     'title' => $sub->title,
                     'description' => $sub->description,
                     'creator_id' => $user->id,
                     'project_id' => $project?->id,
                     'parent_id' => $copy->id,
-                    'assignee_id' => ! $project || $sub->assignee_id === $user->id ? $user->id : null,
+                    'assignee_id' => $mine($sub) ? $user->id : null,
                     'status' => Task::TODO,
-                    'due_at' => $sub->due_at,
+                    'due_at' => $dates ? $sub->due_at : null,
                 ]);
+                $child->assignee_id && $this->putInMyTasks($child, $user); // như việc con tự nhận khi tạo (Đợt 5)
+                $child->save();
             }
 
             return $copy;

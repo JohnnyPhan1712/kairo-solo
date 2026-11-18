@@ -415,4 +415,31 @@ class TaskTest extends TestCase
         $copy = Task::findOrFail($res->json('id'));
         $this->assertSame(5, $copy->field_values[$points->id]);
     }
+
+    /** Rà soát L4: nhân bản không vượt Field access (cột Due, field bị khóa); việc con tự nhận vào My tasks như khi tạo. */
+    public function test_duplicating_respects_field_access_and_puts_own_subtasks_in_my_tasks(): void
+    {
+        $points = $this->project->fields()->where('system_key', Field::POINTS)->sole();
+        $task = $this->actingAs($this->owner)->projectTaskBy($this->owner, ['title' => 'Lab', 'due' => '2026-11-20', 'field_values' => [$points->id => 5]]);
+        $task->update(['assignee_id' => $this->editor->id]);
+        $this->postJson('/tasks', ['title' => 'Part', 'parent_id' => $task->id, 'assignee_id' => $this->editor->id, 'due' => '2026-11-18'])->assertCreated();
+        $this->project->update(['column_access' => ['due' => ['access' => 'owner', 'editors' => []]]]);
+        $points->update(['edit_access' => 'owner']);
+
+        $id = $this->actingAs($this->editor)->postJson("/tasks/$task->id/duplicate")->assertCreated()->json('id');
+        $copy = Task::findOrFail($id);
+        $this->assertNull($copy->due_at);
+        $this->assertArrayNotHasKey($points->id, $copy->field_values ?? []);
+        $sub = $copy->subtasks()->sole();
+        $this->assertSame($this->editor->id, $sub->assignee_id);
+        $this->assertNull($sub->due_at);
+        $this->assertSame($this->section($this->editor)->options[0]['id'], $sub->field_values[$this->section($this->editor)->id] ?? null);
+    }
+
+    private function projectTaskBy(User $user, array $attrs): Task
+    {
+        $this->actingAs($user)->postJson('/tasks', $attrs + ['title' => 'T', 'project_id' => $this->project->id])->assertCreated();
+
+        return Task::latest('id')->first();
+    }
 }

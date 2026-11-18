@@ -129,4 +129,41 @@ class MembershipTest extends TestCase
         $this->assertCount(1, $task->timeBlocks()->get()); // khối đã qua giữ lại
         $this->actingAs($this->editor)->get($this->url())->assertForbidden(); // mất quyền ngay
     }
+
+    /** Rà soát L4: hạ xuống Viewer thì việc đang giao về chưa giao, như khi gỡ thành viên (chốt Đợt 10). */
+    public function test_demoting_to_viewer_unassigns_their_tasks(): void
+    {
+        $task = Task::create(['project_id' => $this->project->id, 'creator_id' => $this->owner->id, 'assignee_id' => $this->editor->id, 'title' => 'P', 'status' => Task::INBOX]);
+        $this->editor->timeBlocks()->create(['task_id' => $task->id, 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHour()]);
+
+        $this->actingAs($this->owner)->patchJson($this->url("/members/{$this->editor->id}"), ['role' => 'viewer'])->assertNoContent();
+        $this->assertSame([null, Task::TODO], [$task->fresh()->assignee_id, $task->fresh()->status]);
+        $this->assertCount(0, $task->timeBlocks()->get());
+    }
+
+    /** Rà soát L4: gỡ thành viên thì bỏ họ khỏi Field access của field và của cột có sẵn. */
+    public function test_removing_a_member_drops_them_from_field_access(): void
+    {
+        $field = $this->project->fields()->create(['name' => 'Grade', 'type' => 'text', 'position' => 9, 'edit_access' => 'selected', 'editor_ids' => [$this->editor->id]]);
+        $this->project->update(['column_access' => ['due' => ['access' => 'selected', 'editors' => [$this->editor->id]]]]);
+
+        $this->actingAs($this->owner)->deleteJson($this->url("/members/{$this->editor->id}"))->assertOk();
+        $this->assertSame([], $field->fresh()->editor_ids);
+        $this->assertSame([], $this->project->fresh()->column_access['due']['editors']);
+    }
+
+    /** Rà soát L4: hai request chấp nhận cùng lúc: request sau gặp khóa duy nhất, vẫn vào dự án thay vì lỗi 500. */
+    public function test_accepting_an_invite_twice_at_once_does_not_fail(): void
+    {
+        $token = $this->actingAs($this->owner)->postJson($this->url('/invite-link'), ['role' => 'viewer', 'action' => 'on'])->json('url');
+        $joiner = User::factory()->create();
+        // Request kia chèn dòng thành viên ngay sau khi request này kiểm trạng thái
+        ProjectMember::creating(function (ProjectMember $m) use ($joiner) {
+            if ($m->user_id === $joiner->id && ! ProjectMember::where('user_id', $joiner->id)->exists()) {
+                \Illuminate\Support\Facades\DB::table('project_members')->insert(['project_id' => $m->project_id, 'user_id' => $joiner->id, 'role' => 'viewer']);
+            }
+        });
+
+        $this->actingAs($joiner)->post($token)->assertRedirect(route('projects.show', $this->project));
+    }
 }

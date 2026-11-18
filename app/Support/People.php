@@ -8,7 +8,7 @@ use App\Models\User;
 /**
  * Đợt 25: dữ liệu chung của mỗi trang (<x-app-shell>): tùy chọn của mình (Settings › Display, Notifications, Out of office)
  * và người cùng dự án theo tên (hovercard: email, About me; Out of office: các khoảng nghỉ chưa qua để báo khi giao việc).
- * Avatar trong giao diện chỉ có tên, nên khóa là tên.
+ * Avatar trong giao diện chỉ có nhãn, nên khóa là nhãn (như people của MyTasksService).
  */
 class People
 {
@@ -35,10 +35,21 @@ class People
             ->with(['awayRanges' => fn ($q) => $q->where('end_date', '>=', $today)])
             ->get(['id', 'name', 'email', 'about', 'created_at']);
 
-        return $people->mapWithKeys(fn (User $p) => [$p->name => [
+        $labels = self::labels($people); // rà soát L4: trùng tên thì khóa kèm email, không đè nhau
+
+        return $people->mapWithKeys(fn (User $p) => [$labels[$p->id] => [
             'email' => $p->email,
             'about' => $p->about,
             'away' => $p->awayRanges->map(fn ($r) => [$r->start_date->toDateString(), $r->end_date->toDateString()])->values()->all(),
         ]])->all();
+    }
+
+    /** Nhãn duy nhất trong trang (id → nhãn): tên, trùng tên thì "Tên (email)". */
+    public static function labels($users): array
+    {
+        $users = $users->unique('id');
+        $dupes = $users->countBy('name')->filter(fn ($n) => $n > 1);
+
+        return $users->mapWithKeys(fn ($u) => [$u->id => isset($dupes[$u->name]) ? "$u->name ($u->email)" : $u->name])->all();
     }
 }

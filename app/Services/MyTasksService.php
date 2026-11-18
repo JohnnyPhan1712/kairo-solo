@@ -13,6 +13,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\View;
 use App\Support\Embed;
+use App\Support\People;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -54,7 +55,7 @@ class MyTasksService
             ->with(['creator:id,name', 'attachments.creator:id,name'])->orderBy('id')->get();
         $myFiles = $user->attachments()->with('creator:id,name')->orderBy('id')->get();
         $contrib = $project ? $this->contribution($project) : ['users' => collect(), 'updates' => [], 'comments' => []];
-        $people = $this->labels($projects->flatMap->users->merge($contrib['users'])->push($user));
+        $people = People::labels($projects->flatMap->users->merge($contrib['users'])->push($user));
 
         return [
             'me' => $people[$user->id],
@@ -116,14 +117,6 @@ class MyTasksService
     {
         // Đợt 26: luôn trả (kể cả không có khối nào) để trang nào cũng có panel việc: mở việc từ ngăn Schedule ngay tại chỗ
         return $this->state($user, null, true);
-    }
-
-    public function labels($users): array
-    {
-        $users = $users->unique('id');
-        $dupes = $users->countBy('name')->filter(fn ($n) => $n > 1);
-
-        return $users->mapWithKeys(fn ($u) => [$u->id => isset($dupes[$u->name]) ? "$u->name ($u->email)" : $u->name])->all();
     }
 
     /** $viewer: người xem, để biết field có bị khóa với họ không (Field access, Đợt 20). */
@@ -206,7 +199,7 @@ class MyTasksService
     {
         $members = $project->users()->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
         $contrib = $this->contribution($project);
-        $people = $this->labels($members->merge($contrib['users']));
+        $people = People::labels($members->merge($contrib['users']));
 
         $work = $project->tasks()->whereNull('parent_id')->where('is_milestone', false)->get();
         $ptsField = $project->fields()->where('system_key', Field::POINTS)->first();

@@ -7,7 +7,7 @@
 //   POST         /embeds/check           (Đợt 19: kiểm link của tab Embed, trả link nhúng)
 //   POST, PATCH, DELETE  /fields, /fields/{field}; PUT /fields/{field}/access (Đợt 20, Chủ dự án)
 //   POST         /field-templates; DELETE /field-templates/{template} (mẫu thuộc tính tự lưu, 2026-11-05)
-//   GET          /tasks/export?project=&rows=view|all&columns=shown|all&subtasks=0|1&ids=&cols=  (UC15)
+//   POST         /tasks/export  project, rows=view|all, columns=shown|all, subtasks=0|1, ids, cols (UC15; POST để danh sách id dài không vượt giới hạn URL)
 
 use App\Http\Controllers\FieldController;
 use App\Http\Controllers\MyTasksController;
@@ -19,7 +19,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/my-tasks', [MyTasksController::class, 'index'])->name('my-tasks');
     Route::put('/views', [ViewController::class, 'sync']);
     Route::post('/embeds/check', [ViewController::class, 'embed']);
-    Route::get('/tasks/export', [MyTasksController::class, 'export']);
+    Route::post('/tasks/export', [MyTasksController::class, 'export']);
     Route::post('/fields', [FieldController::class, 'store']);
     Route::patch('/fields/{field}', [FieldController::class, 'update']);
     Route::put('/fields/{field}/access', [FieldController::class, 'access']); // Đợt 20: Field access

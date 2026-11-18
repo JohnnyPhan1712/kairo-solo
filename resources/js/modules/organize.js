@@ -405,8 +405,14 @@ export default function register(Alpine) {
             await reload();
         },
         // UC15, BR12: máy chủ dựng tệp từ id việc theo thứ tự đang hiện và khóa cột; trình duyệt chỉ tải về
+        // Rà soát L4: gửi form POST (không phải link GET) để danh sách id dài không vượt giới hạn URL; tệp attachment nên trang không đổi
         exportCsv(params) {
-            Object.assign(document.createElement('a'), { href: '/tasks/export?' + new URLSearchParams(params) }).click();
+            const form = Object.assign(document.createElement('form'), { method: 'POST', action: '/tasks/export', hidden: true });
+            const fields = { ...params, _token: document.querySelector('meta[name=csrf-token]')?.content ?? '' };
+            for (const [name, value] of Object.entries(fields)) form.append(Object.assign(document.createElement('input'), { type: 'hidden', name, value: value ?? '' }));
+            document.body.append(form);
+            form.submit();
+            form.remove();
         },
         // UC09, UC19 3b, UC23, UC24: xóa trên máy chủ; Undo gọi POST /undo/{batch} rồi trả về chỗ cũ (UC37)
         remove(t, back, url = `/tasks/${t.id}`) {
