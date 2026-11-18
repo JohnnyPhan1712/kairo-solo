@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Rà soát S3, Đợt 7: dùng nội bộ, quản trị viên cấp tài khoản. false thì /register và /login/check trả 404.
+    'registration' => (bool) env('REGISTRATION', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

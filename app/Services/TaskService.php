@@ -183,27 +183,25 @@ class TaskService
 
     /**
      * UC31 (chốt 2026-11-04): email người dùng tự chuyển tiếp là việc đã phân loại nên vào todo ngay, giao cho chính họ.
-     * Có dự án thì vào section đầu, cuối danh sách của dự án và cả My tasks; $inbox = true khi địa chỉ dự án không dùng được.
+     * Có dự án thì vào section đầu, cuối danh sách của dự án, chưa giao (N4); $inbox = true khi địa chỉ dự án không dùng được.
      */
     public function fromEmail(User $user, ?Project $project, bool $inbox, array $data): Task
     {
-        $task = new Task($data + [
-            'creator_id' => $user->id, 'assignee_id' => $user->id, 'source' => 'email',
-            'status' => $inbox ? Task::INBOX : Task::TODO,
-        ]);
-        if ($inbox) {
-            $task->save();
-
-            return $task;
-        }
+        $task = new Task($data + ['creator_id' => $user->id, 'source' => 'email', 'status' => $inbox ? Task::INBOX : Task::TODO]);
         if ($project) {
+            // N4 (chốt 2026-11-18): như Asana, việc chưa giao ở section đầu của dự án, không vào My tasks của ai
             $section = $this->sectionField($project);
             $task->project_id = $project->id;
             $task->position = $this->nextPosition('project_id', $project->id, 'position');
             $task->field_values = [$section->id => $section->options[0]['id']];
-            $task->save(); // lưu lần hai để section My tasks (field cá nhân) không vào nhật ký dự án (BR10), như import
+            $task->save();
+
+            return $task;
         }
-        $this->putInMyTasks($task, $user);
+        $task->assignee_id = $user->id;
+        if (! $inbox) {
+            $this->putInMyTasks($task, $user);
+        }
         $task->save();
 
         return $task;

@@ -10,7 +10,7 @@
         <p class="mt-4 text-center text-[13px] text-ok" role="status">{{ session('status') }}</p>
     @endif
     <form method="POST" action="{{ route('login') }}" class="mt-5 flex flex-col gap-4"
-          x-data="authSteps({ mode: 'login', step: {{ $errors->any() ? 2 : 1 }}, email: @js(old('email', request('email', ''))) })">
+          x-data="authSteps({ mode: 'login', check: @js(config('app.registration')), step: {{ $errors->any() ? 2 : 1 }}, email: @js(old('email', request('email', ''))) })">
         @csrf
         <x-field label="Email" for="l-email" required>
             <div class="relative">
@@ -37,7 +37,9 @@
     </form>
     <x-slot:footer>
         <a href="{{ route('password.request') }}" class="text-accent-text underline underline-offset-2 hover:no-underline">Can't log in?</a>
-        <span aria-hidden="true">•</span>
-        <a href="{{ route('register') }}" class="text-accent-text underline underline-offset-2 hover:no-underline">Create an account</a>
+        @if (config('app.registration'))
+            <span aria-hidden="true">•</span>
+            <a href="{{ route('register') }}" class="text-accent-text underline underline-offset-2 hover:no-underline">Create an account</a>
+        @endif
     </x-slot:footer>
 </x-guest>

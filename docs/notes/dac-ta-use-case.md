@@ -22,7 +22,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 
 - **Tác nhân:** Khách.
 - **Mô tả:** Khách tạo tài khoản để dùng hệ thống.
-- **Tiền điều kiện:** Chưa đăng nhập.
+- **Tiền điều kiện:** Chưa đăng nhập; bản cài đặt cho phép tự đăng ký (`REGISTRATION=true`). Bản dùng nội bộ tắt đăng ký: `/register` trả 404, quản trị viên tạo tài khoản ở UC42 (4b) với cùng dữ liệu mặc định ở bước 3.
 - **Luồng chính:**
   1. Khách mở trang Đăng ký, nhập email, rồi tên và mật khẩu (Đợt 26: không có ô nhập lại mật khẩu; nút hiện mật khẩu để tự kiểm).
   2. Hệ thống kiểm tra: đủ trường, email đúng định dạng và chưa được dùng, mật khẩu đủ độ dài.
@@ -377,6 +377,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 1c. Gỡ thành viên: xác nhận; người đó mất quyền vào dự án ngay; việc đang giao cho họ về chưa giao, khối giờ chưa bắt đầu của họ cho các việc đó bị xóa và ngày kế hoạch về rỗng (BR13, BR30).
 - **Ngoại lệ:**
   - 2a. Email sai định dạng: báo lỗi ở email đó, các email khác vẫn mời.
+  - 2c. Tắt đăng ký (dùng nội bộ) mà email chưa có tài khoản: không tạo lời mời, báo nhờ quản trị viên tạo tài khoản rồi mời lại.
   - 1d. Gỡ hoặc hạ vai trò Chủ dự án duy nhất: không cho (BR13).
   - 2b. Gửi email lỗi: lời mời vẫn được tạo, báo không gửi được và gợi ý gửi link trực tiếp.
 - **Hậu điều kiện:** Có lời mời chờ, link đang bật, hoặc thành viên đã đổi vai trò, đã bị gỡ.
@@ -470,7 +471,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   4. Người dùng bấm Join; hệ thống thêm vào `project_members` với vai trò của lời mời, đánh dấu lời mời theo email là đã dùng, ghi nhật ký.
   5. Hệ thống mở trang dự án.
 - **Luồng thay thế:**
-  - 1a. Khách chưa đăng nhập: hệ thống chuyển tới đăng nhập hoặc đăng ký (UC01, UC02; email điền sẵn nếu là lời mời theo email), xong thì quay lại bước 2.
+  - 1a. Khách chưa đăng nhập: hệ thống chuyển tới đăng nhập hoặc đăng ký (UC01, UC02; email điền sẵn nếu là lời mời theo email), xong thì quay lại bước 2. Tắt đăng ký thì chỉ còn đăng nhập, trang gợi ý nhờ quản trị viên tạo tài khoản.
   - 2a. Đã là thành viên: mở thẳng dự án, vai trò không đổi.
 - **Ngoại lệ:**
   - 2b. Token không tồn tại, đã bị thu hồi, hết hạn hoặc đã dùng: báo rõ lý do, gợi ý xin link mới từ người mời.
@@ -673,14 +674,14 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 ### UC31. Nhận email thành việc
 
 - **Tác nhân:** Dịch vụ email đến.
-- **Mô tả:** Email người dùng chuyển tiếp tới địa chỉ riêng trở thành một việc trong My tasks; gửi tới địa chỉ của một dự án (`{token}+p{mã dự án}@...`) thì việc vào thẳng dự án đó.
+- **Mô tả:** Email người dùng chuyển tiếp tới địa chỉ riêng trở thành một việc trong My tasks; gửi tới địa chỉ của một dự án (`{token}+p{mã dự án}@...`) thì thành việc chưa giao của dự án đó (như Asana, N4).
 - **Tiền điều kiện:** Người dùng có địa chỉ nhận việc; tài khoản không bị khóa.
 - **Luồng chính:**
   1. Dịch vụ email gọi webhook `/webhooks/inbound-email` (không dùng session, CSRF).
   2. Hệ thống xác thực chữ ký và độ mới của `timestamp`, từ chối `token` đã dùng (NFR05).
   3. Hệ thống tìm người dùng theo token trong địa chỉ nhận; địa chỉ có phần sau dấu `+` thì tìm dự án theo mã đó.
   4. Hệ thống kiểm tra cặp (người dùng, Message-ID) chưa xử lý (BR33).
-  5. Trong một giao dịch, hệ thống ghi bản ghi email (khóa duy nhất người dùng, Message-ID) trước để chống trùng, rồi tạo việc `todo` giao cho người dùng, ở section đầu và cuối danh sách My tasks; có dự án thì việc thuộc dự án, ở section đầu và cuối danh sách dự án (BR33). Tiêu đề bỏ tiền tố Re:, Fw:, Fwd: → tên (rỗng thì "No subject"), nội dung → mô tả, lưu tệp hợp lệ thành tệp của việc.
+  5. Trong một giao dịch, hệ thống ghi bản ghi email (khóa duy nhất người dùng, Message-ID) trước để chống trùng, rồi tạo việc `todo` giao cho người dùng, ở section đầu và cuối danh sách My tasks; có dự án thì việc thuộc dự án, chưa giao, ở section đầu và cuối danh sách dự án, không vào My tasks của ai (BR33). Tiêu đề bỏ tiền tố Re:, Fw:, Fwd: → tên (rỗng thì "No subject"), nội dung → mô tả, lưu tệp hợp lệ thành tệp của việc.
   6. Hệ thống kết thúc giao dịch.
   7. Hệ thống trả 200.
 - **Ngoại lệ:**
@@ -689,7 +690,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 3b. Mã dự án sai, người dùng không còn là Chủ dự án hoặc Biên tập, dự án đã lưu trữ hoặc trong Trash: việc vào Inbox của người dùng (`inbox`, không thuộc dự án), email không bị mất.
   - 4a. Message-ID đã xử lý (kể cả khi hai lần gọi tới cùng lúc: lần sau vướng khóa duy nhất ở bước 5): bỏ qua, trả 200 (idempotent, NFR08).
   - 5a. Tệp sai loại hoặc quá lớn: bỏ tệp đó, vẫn tạo việc.
-- **Hậu điều kiện:** Một việc mới trong My tasks của người dùng (và trong dự án nếu có), hoặc trong Inbox ở 3b.
+- **Hậu điều kiện:** Một việc mới trong My tasks của người dùng, hoặc việc chưa giao trong dự án, hoặc trong Inbox ở 3b.
 - **Liên quan:** US28; FR34; BR33, BR43; NFR05, NFR08. **Màn hình:** My tasks, trang dự án, Inbox (kết quả).
 
 ### UC32. Xem, sao chép, tạo lại địa chỉ nhận email và link xuất lịch
@@ -884,7 +885,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 ### UC42. Quản lý, khóa, mở khóa tài khoản
 
 - **Tác nhân:** Quản trị viên.
-- **Mô tả:** Xem danh sách tài khoản và khóa tài khoản vi phạm hoặc bị chiếm.
+- **Mô tả:** Xem danh sách tài khoản, tạo tài khoản (dùng nội bộ) và khóa tài khoản vi phạm hoặc bị chiếm.
 - **Tiền điều kiện:** Đăng nhập bằng tài khoản quản trị.
 - **Luồng chính:**
   1. Quản trị viên mở Admin → Users; hệ thống liệt kê tài khoản (tên, email, vai trò, trạng thái, ngày tạo), tìm, lọc, phân trang.
@@ -892,6 +893,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   3. Hệ thống đặt `is_locked`, chấm dứt các session đang mở của tài khoản đó, ghi nhật ký (BR39).
 - **Luồng thay thế:**
   - 2a. Unlock: tài khoản đăng nhập lại được.
+  - 4b. Create user: quản trị viên nhập tên, email, mật khẩu tạm; hệ thống tạo tài khoản kèm dữ liệu mặc định như UC01 bước 3 (cùng một hàm `User::open()`), email đã có thì báo lỗi. Người dùng đăng nhập bằng mật khẩu tạm và tự đổi ở Settings › Account; không bắt đổi lần đầu.
 - **Ngoại lệ:**
   - 2b. Tự khóa chính mình hoặc khóa quản trị viên cuối cùng còn hoạt động: không cho (BR43).
   - 1a. Người không phải quản trị viên mở trang: 403 (middleware quản trị).

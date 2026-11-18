@@ -6,9 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AdminUserService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password;
 
 /**
- * Module Quản trị (UC42). Phụ trách: Phát. Danh sách tài khoản, khóa, mở khóa; quyền do middleware `admin`.
+ * Module Quản trị (UC42). Phụ trách: Phát. Danh sách tài khoản, tạo, khóa, mở khóa; quyền do middleware `admin`.
  */
 class UserController extends Controller
 {
@@ -29,6 +30,20 @@ class UserController extends Controller
             ->paginate(self::PER_PAGE)->withQueryString();
 
         return view('admin.users', ['users' => $users, 'filters' => $f]);
+    }
+
+    /** Rà soát S3, Đợt 7: dùng nội bộ, quản trị viên cấp tài khoản với mật khẩu tạm; người dùng tự đổi ở Settings › Account. */
+    public function store(Request $request)
+    {
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class],
+            'password' => ['required', 'string', Password::defaults()],
+        ], ['email.unique' => 'This email already has an account.']);
+        User::open($data);
+
+        return back()->with('status', 'Created an account for '.$data['email']);
     }
 
     public function update(Request $request, User $user, AdminUserService $accounts)

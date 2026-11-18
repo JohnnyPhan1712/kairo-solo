@@ -24,6 +24,7 @@ class AuthenticatedSessionController extends Controller
     /** Đợt 26: email đã có tài khoản chưa (Log in chưa có thì sang Sign up, Sign up có rồi thì sang Log in). */
     public function check(Request $request): JsonResponse
     {
+        abort_unless(config('app.registration'), 404); // S3: tắt đăng ký thì không cho dò email nào có tài khoản
         $email = $request->validate(['email' => ['required', 'string', 'email', 'max:255']])['email'];
 
         return response()->json(['exists' => User::where('email', mb_strtolower($email))->exists()]);

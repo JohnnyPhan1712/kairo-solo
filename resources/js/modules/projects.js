@@ -129,6 +129,7 @@ export default function register(Alpine) {
         role: 'editor',
         problems: [],
         skipped: [],
+        unknown: [],
         resetting: null,
         ask: null,
         base: `/projects/${id}`,
@@ -146,7 +147,7 @@ export default function register(Alpine) {
             try {
                 const r = await api('POST', this.base + '/invitations', { emails: this.emails, role: this.role });
                 this.pending.unshift(...r.invited.map((p) => ({ ...p, fresh: true })));
-                Object.assign(this, { problems: r.invalid, skipped: r.skipped, text: r.invalid.join(' ') });
+                Object.assign(this, { problems: r.invalid, skipped: r.skipped, unknown: r.unknown ?? [], text: r.invalid.join(' ') });
                 const n = r.invited.length;
                 if (n) this.$dispatch('app-toast', n === 1 ? `Invited ${r.invited[0].email} as ${this.label(this.role)}` : `Invited ${n} people as ${this.label(this.role)}`);
             } catch (e) {

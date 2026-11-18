@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 
 /** Tài khoản không bị xóa, chỉ bị khóa (BR43). role, is_locked, token chỉ gán tường minh. */
 #[Fillable([
@@ -51,6 +52,12 @@ class User extends Authenticatable
                 range(1, 5),
             ));
         });
+    }
+
+    /** UC01, UC42: tạo tài khoản; dữ liệu mặc định (User::created) cùng thành hoặc cùng hỏng. Đăng ký và quản trị viên cùng dùng. */
+    public static function open(array $attributes): self
+    {
+        return DB::transaction(fn () => self::create($attributes));
     }
 
     public static function newToken(): string

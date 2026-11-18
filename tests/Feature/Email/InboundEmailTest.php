@@ -108,25 +108,24 @@ class InboundEmailTest extends TestCase
     }
 
     #[DataProvider('editors')]
-    public function test_project_address_adds_the_task_to_that_project_assigned_to_me(string $role): void
+    public function test_project_address_adds_an_unassigned_task_to_that_project(string $role): void
     {
         $project = $this->project($role);
         Task::create(['title' => 'Earlier', 'creator_id' => $this->me->id, 'project_id' => $project->id, 'status' => Task::TODO, 'position' => 7]);
 
         $this->mail(['recipient' => strtoupper($this->projectAddress($project))])->assertOk();
 
+        // N4 (chốt 2026-11-18): như Asana, việc chưa giao ở section đầu của dự án, không vào My tasks của ai
         $task = Task::where('source', 'email')->sole();
-        $this->assertSame([Task::TODO, $project->id, $this->me->id, $this->me->id], [$task->status, $task->project_id, $task->assignee_id, $task->creator_id]);
+        $this->assertSame([Task::TODO, $project->id, null, $this->me->id], [$task->status, $task->project_id, $task->assignee_id, $task->creator_id]);
         $this->assertEquals(8, $task->position);
-        $this->assertNotNull($task->my_position);
+        $this->assertNull($task->my_position);
         $projectSection = $project->fields()->where('system_key', Field::SECTION)->sole();
         $mySection = $this->me->fields()->where('system_key', Field::SECTION)->sole();
         $this->assertSame($projectSection->options[0]['id'], $task->field_values[$projectSection->id]);
-        $this->assertSame($mySection->options[0]['id'], $task->field_values[$mySection->id]);
-        // BR10: nhật ký của dự án không có field cá nhân
+        $this->assertArrayNotHasKey($mySection->id, $task->field_values);
         $created = AuditLog::where(['auditable_type' => 'task', 'auditable_id' => $task->id, 'action' => 'created'])->sole();
         $this->assertSame($this->me->id, $created->user_id);
-        $this->assertArrayNotHasKey((string) $mySection->id, $created->new_values['field_values'] ?? []);
     }
 
     public static function editors(): array

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Email-to-task, xuất lịch (UC31). Phụ trách: Phát. Email tới địa chỉ riêng thành một việc trong My tasks, hoặc
+ * Module Email-to-task, xuất lịch (UC31). Phụ trách: Phát. Email tới địa chỉ riêng thành một việc trong My tasks, hoặc việc chưa giao
  * trong một dự án khi gửi tới `{token}+p{id}@...` (chốt 2026-11-04; BR33, BR43).
  */
 class EmailToTaskService

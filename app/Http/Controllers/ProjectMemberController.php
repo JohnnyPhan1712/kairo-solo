@@ -49,6 +49,7 @@ class ProjectMemberController extends Controller
             'invited' => array_map(fn ($i) => $this->row($i, in_array($i->id, $result['failed'])), $result['invited']),
             'invalid' => $result['invalid'],
             'skipped' => $result['skipped'],
+            'unknown' => $result['unknown'],
         ]);
     }
 

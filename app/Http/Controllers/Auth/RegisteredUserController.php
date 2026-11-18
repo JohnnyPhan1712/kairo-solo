@@ -8,7 +8,6 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +20,8 @@ class RegisteredUserController extends Controller
      */
     public function create(): View
     {
+        abort_unless(config('app.registration'), 404); // S3: dùng nội bộ thì quản trị viên cấp tài khoản
+
         return view('auth.register');
     }
 
@@ -31,6 +32,7 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        abort_unless(config('app.registration'), 404);
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
@@ -38,13 +40,12 @@ class RegisteredUserController extends Controller
             'timezone' => ['nullable', 'timezone:all_with_bc'], // Chrome có thể báo tên cũ như Asia/Saigon
         ], ['email.unique' => 'This email is already registered. Sign in instead?']);
 
-        // Tài khoản và dữ liệu mặc định (User::created) cùng thành hoặc cùng hỏng
-        $user = DB::transaction(fn () => User::create(array_filter([
+        $user = User::open(array_filter([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'timezone' => $request->timezone, // rỗng thì giữ mặc định của model
-        ])));
+        ]));
 
         event(new Registered($user));
 

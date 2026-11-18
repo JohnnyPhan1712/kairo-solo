@@ -26,14 +26,15 @@
                 <div id="share-feedback" aria-live="polite">
                     <template x-for="e in problems" :key="e"><p class="mt-1.5 flex items-center gap-1.5 text-[12px] text-danger"><x-icon name="circle-alert" :size="14" /><span><span x-text="'“' + e + '”'"></span> is not a valid email address.</span></p></template>
                     <template x-for="e in skipped" :key="e"><p class="mt-1.5 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="info" :size="14" /><span x-text="e + ' is already in the project or has an invitation waiting.'"></span></p></template>
+                    <template x-for="e in unknown" :key="e"><p class="mt-1.5 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="info" :size="14" /><span x-text="e + ' has no Kairo account yet. Ask an administrator to create one, then invite again.'"></span></p></template>
                 </div>
-                <p class="mt-1.5 text-[12px] text-fg-3">They get an email with a link, good for 7 days. They do not need an account yet. Editors can change tasks, Viewers can only read.</p>
+                <p class="mt-1.5 text-[12px] text-fg-3">They get an email with a link, good for 7 days.@if (config('app.registration')) They do not need an account yet.@else Only people with a Kairo account can be invited.@endif Editors can change tasks, Viewers can only read.</p>
             </div>
 
             {{-- Invite link: mỗi vai trò một link, dùng tới khi tắt hoặc tạo lại --}}
             <div x-show="loaded && owner" class="px-5 py-4 border-b border-line">
                 <h3 class="text-[13px] font-semibold">Invite link</h3>
-                <p class="mt-0.5 text-[12px] text-fg-3">Send it in a chat. People sign in or create an account first, then join.</p>
+                <p class="mt-0.5 text-[12px] text-fg-3">Send it in a chat. People sign in@if (config('app.registration')) or create an account@endif first, then join.</p>
                 @foreach (['editor' => 'can change tasks', 'viewer' => 'can only read'] as $r => $what)
                     <div class="mt-3">
                         <div class="flex items-center gap-2.5">

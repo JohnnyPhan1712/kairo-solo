@@ -3,7 +3,7 @@
 import { api } from '../common/utils.js';
 
 export default function register(Alpine) {
-    Alpine.data('authSteps', ({ mode, step, email }) => ({
+    Alpine.data('authSteps', ({ mode, check = true, step, email }) => ({
         step,
         email,
         busy: false,
@@ -14,6 +14,7 @@ export default function register(Alpine) {
         },
         async next() {
             if (!this.$refs.email.reportValidity()) return;
+            if (!check) return this.password(); // S3: tắt đăng ký thì không hỏi email có tài khoản chưa, đi thẳng bước mật khẩu
             this.busy = true;
             try {
                 const { exists } = await api('POST', '/login/check', { email: this.email });
@@ -26,6 +27,9 @@ export default function register(Alpine) {
             } finally {
                 this.busy = false;
             }
+            this.password();
+        },
+        password() {
             this.step = 2;
             this.$nextTick(() => this.$refs.next.focus());
         },

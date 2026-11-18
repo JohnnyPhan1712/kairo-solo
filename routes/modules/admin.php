@@ -2,7 +2,8 @@
 
 // Module Quản trị (UC42–UC43). Phụ trách: Phát.
 // Đường dẫn của module (bảng 2.16, chương 2):
-//   GET, PATCH   /admin/users, /admin/users/{user}
+//   GET, POST    /admin/users
+//   PATCH        /admin/users/{user}
 //   GET          /admin/audit-logs
 
 use App\Http\Controllers\Admin\AuditLogController;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/users', [UserController::class, 'index'])->name('admin.users');
+    Route::post('/users', [UserController::class, 'store']);
     Route::patch('/users/{user}', [UserController::class, 'update']);
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('admin.audit-logs');
 });

@@ -25,10 +25,13 @@ class MembershipService
 
     public function __construct(private AuditService $audit) {}
 
-    /** UC17 bước 2: mỗi email một lời mời; email sai, đã là thành viên hoặc đang có lời mời chờ thì bỏ qua và báo. */
+    /**
+     * UC17 bước 2: mỗi email một lời mời; email sai, đã là thành viên hoặc đang có lời mời chờ thì bỏ qua và báo.
+     * Tắt đăng ký (dùng nội bộ, S3) thì email chưa có tài khoản cũng bỏ qua, báo nhờ quản trị viên tạo tài khoản.
+     */
     public function invite(Project $project, User $by, array $emails, string $role): array
     {
-        $result = ['invited' => [], 'invalid' => [], 'skipped' => [], 'failed' => []];
+        $result = ['invited' => [], 'invalid' => [], 'skipped' => [], 'unknown' => [], 'failed' => []];
         $members = $project->users()->pluck('email')->map(fn ($e) => strtolower($e))->all();
         $emails = array_unique(array_map(fn ($e) => strtolower(trim($e)), $emails));
         // Rà soát S2: kiểm trước khi gửi thư nào. Đếm cả địa chỉ sẽ bị bỏ qua (sai, đã là thành viên) nên có thể từ chối hơi sớm khi gần đầy.
@@ -37,9 +40,12 @@ class MembershipService
             throw ValidationException::withMessages(['emails' => 'A project can have '.self::MAX_PENDING.' pending invitations. '
                 .($left > 0 ? "You can send $left more." : 'Revoke some before inviting more people.')]);
         }
+        $accounts = config('app.registration') ? null : User::whereIn('email', $emails)->pluck('email')->map(fn ($e) => strtolower($e))->all();
         foreach ($emails as $email) {
             if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $result['invalid'][] = $email;
+            } elseif ($accounts !== null && ! in_array($email, $accounts)) {
+                $result['unknown'][] = $email;
             } elseif (in_array($email, $members) || $this->pendingFor($project, $email)) {
                 $result['skipped'][] = $email;
             } else {
