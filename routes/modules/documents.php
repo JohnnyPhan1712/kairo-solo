@@ -17,7 +17,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/attachments/{attachment}', [DocumentController::class, 'updateAttachment']);
     Route::delete('/attachments/{attachment}', [DocumentController::class, 'destroyAttachment']);
 
-    Route::put('/doc-categories', [DocumentController::class, 'categories']); // Đợt 19: option Category của My tasks hoặc dự án
+    Route::post('/doc-categories', [DocumentController::class, 'addCategory']); // Đợt 19: thêm một option Category của My tasks hoặc dự án (rà soát L3)
 
     Route::post('/pages', [DocumentController::class, 'storePage']);
     Route::get('/pages/{page}', [DocumentController::class, 'showPage']);

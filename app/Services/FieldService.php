@@ -113,7 +113,7 @@ class FieldService
     {
         return DB::transaction(function () use ($field, $version, $edit) {
             $locked = Field::lockForUpdate()->findOrFail($field->id);
-            abort_if($version !== null && $version !== $locked->version(), 409, 'Someone else changed these sections. The latest list is loaded.');
+            abort_if($version !== null && $version !== $locked->version(), 409, 'Someone else changed these '.($locked->system_key === Field::SECTION ? 'sections' : 'options').'. The latest list is loaded.');
 
             return $this->update($locked, ['options' => $edit($locked->options ?? [])]);
         });

@@ -98,19 +98,18 @@ class DocumentController extends Controller
     }
 
     /** Đợt 19: danh sách option Category của My tasks (scope = my) hoặc của dự án (Biên tập trở lên). */
-    public function categories(Request $request)
+    /** Rà soát L3 (Đợt 19): thêm một option, không gửi lại cả danh sách; trả danh sách mới và id của option. */
+    public function addCategory(Request $request)
     {
         $data = $request->validate([
             'scope' => ['required', 'string', 'max:20'],
-            'options' => ['present', 'array', 'max:50'],
-            'options.*.id' => ['nullable', 'string', 'max:20'],
-            'options.*.name' => ['required', 'string', 'max:60'],
-            'options.*.color' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'name' => ['required', 'string', 'max:60'],
+            'color' => ['nullable', 'integer', 'min:1', 'max:12'],
         ]);
         $owner = $data['scope'] === 'my' ? $request->user() : Project::findOrFail($data['scope']);
         abort_if($owner instanceof Project && ! $owner->isEditableBy($request->user()), 403);
 
-        return ['options' => $this->docs->setCategories($owner, $data['options'])];
+        return $this->docs->addCategory($owner, $data['name'], $data['color'] ?? 3);
     }
 
     public function destroyAttachment(Attachment $attachment)

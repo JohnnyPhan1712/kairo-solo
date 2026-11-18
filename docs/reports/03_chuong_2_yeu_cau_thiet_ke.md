@@ -592,7 +592,7 @@ Ba luồng phụ đáng chú ý:
 | POST, DELETE | `/tasks/{task}/attachments`, `/tasks/{task}/attachments/{attachment}` | Tải lên tệp, thêm link, xóa | Policy việc |
 | GET, POST | `/documents?project={project}` | Documents của My tasks (không có `project`) hoặc của dự án: danh sách tệp, link, page; tải tệp lên, thêm link cho nơi đó | Người dùng; Biên tập trở lên (thêm ở dự án) |
 | GET, PATCH, DELETE | `/attachments/{attachment}` | Xem hoặc tải tệp; sửa tên; xóa tệp hoặc link | Policy của chủ (việc, page, dự án, người dùng) |
-| PUT | `/doc-categories` | Danh sách option Category của Documents (`scope` = `my` hoặc id dự án; Đợt 19) | Người dùng; Biên tập trở lên (dự án) |
+| POST | `/doc-categories` | Thêm một option Category của Documents (`scope` = `my` hoặc id dự án; trùng tên trả option sẵn có) | Người dùng; Biên tập trở lên (dự án) |
 | POST | `/pages` | Tạo page cho tôi hoặc cho dự án (kèm `project_id`) | Người dùng; Biên tập trở lên (dự án) |
 | GET, PATCH, DELETE | `/pages/{page}` | Mở page; tự lưu tiêu đề, icon, `content`; xóa page (kèm tệp và các tab ghim nó) | Chủ page hoặc thành viên dự án (sửa: Biên tập) |
 | POST | `/pages/{page}/duplicate` | Nhân bản page với tên mới, tùy chọn kèm nội dung (JSON) | Như `/pages/{page}` (sửa) |

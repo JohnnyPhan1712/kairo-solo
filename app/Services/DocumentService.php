@@ -197,23 +197,22 @@ class DocumentService
     // ---------- Category (Đợt 19) ----------
 
     /**
-     * Thay danh sách option Category của dự án hoặc My tasks. Option giữ id cũ (giá trị đã đặt còn nguyên), option mới
-     * được id mới; bỏ một option thì tài liệu mang nó hiện như chưa phân loại (giao diện chỉ đọc id còn trong danh sách).
+     * Rà soát L3: thêm một option Category vào dự án hoặc My tasks, khóa dòng chủ nên hai người cùng thêm thì cả hai còn.
+     * Trùng tên (không phân biệt hoa thường) thì không thêm, trả option sẵn có.
      */
-    public function setCategories(Project|User $owner, array $options): array
+    public function addCategory(Project|User $owner, string $name, int $color): array
     {
-        $old = collect($owner->doc_categories ?? [])->keyBy('id');
-        $list = array_map(fn ($o) => [
-            'id' => isset($o['id']) && $old->has($o['id']) ? $o['id'] : Str::random(8),
-            'name' => trim($o['name']),
-            'color' => (int) ($o['color'] ?? 3),
-        ], array_values($options));
-        if (collect($list)->countBy(fn ($o) => mb_strtolower($o['name']))->contains(fn ($n) => $n > 1)) {
-            $this->fail('options', 'Two categories cannot have the same name.');
-        }
-        $owner->forceFill(['doc_categories' => $list])->save();
+        return DB::transaction(function () use ($owner, $name, $color) {
+            $list = $owner::lockForUpdate()->findOrFail($owner->id)->doc_categories ?? []; // bản mới nhất trong CSDL
+            $name = trim($name);
+            $hit = collect($list)->first(fn ($o) => mb_strtolower($o['name']) === mb_strtolower($name));
+            if (! $hit) {
+                $list[] = $hit = ['id' => Str::random(8), 'name' => $name, 'color' => $color];
+                $owner->forceFill(['doc_categories' => $list])->save();
+            }
 
-        return $list;
+            return ['options' => $list, 'id' => $hit['id']];
+        });
     }
 
     /** id option hợp lệ của nơi chứa tài liệu (dự án, hoặc My tasks của người sửa), null = bỏ phân loại. */

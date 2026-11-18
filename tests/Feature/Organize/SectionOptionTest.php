@@ -90,4 +90,24 @@ class SectionOptionTest extends TestCase
         $this->actingAs($viewer)->postJson("/fields/$section->id/options", ['name' => 'Mine'])->assertForbidden();
         $this->patchJson("/fields/$section->id/options/{$section->options[0]['id']}", ['name' => 'Mine'])->assertForbidden();
     }
+
+    /** Đợt 19: option của field thường đi cùng endpoint; bỏ option thì giá trị thành trống (BR10), Undo trả lại. */
+    public function test_options_of_a_plain_select_field_are_changed_one_by_one(): void
+    {
+        $me = User::factory()->create();
+        $this->actingAs($me);
+        $id = $this->postJson('/fields', ['name' => 'Priority', 'type' => 'single_select', 'options' => [['id' => 'hi', 'name' => 'High']]])->json('id');
+        $old = Field::find($id)->version();
+        $this->postJson("/fields/$id/options", ['id' => 'lo', 'name' => 'Low', 'version' => $old])->assertOk();
+        $task = Task::create(['creator_id' => $me->id, 'assignee_id' => $me->id, 'title' => 'T', 'status' => Task::TODO, 'field_values' => [$id => 'hi']]);
+
+        $this->patchJson("/fields/$id/options/hi", ['name' => 'Top', 'version' => $old])->assertStatus(409)
+            ->assertJsonPath('message', 'Someone else changed these options. The latest list is loaded.');
+        $batch = $this->deleteJson("/fields/$id/options/hi", ['version' => Field::find($id)->version()])->assertOk()->json('batch_id');
+        $this->assertSame(['lo'], array_column(Field::find($id)->options, 'id'));
+        $this->assertArrayNotHasKey($id, $task->fresh()->field_values ?? []);
+
+        $this->postJson("/undo/$batch")->assertOk();
+        $this->assertSame('hi', $task->fresh()->field_values[$id]);
+    }
 }

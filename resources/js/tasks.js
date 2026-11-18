@@ -221,18 +221,9 @@ const newView = (type, name) => ({ id: 'v' + Math.random().toString(36).slice(2,
 // A Page tab keeps the whole config too: the hidden toolbar still reads it.
 const pageView = (page) => ({ ...newView('page'), config: { ...newConfig(), page } });
 
-// Without a server (no window.taskSync) tabs live in localStorage. My tasks keeps every change; a project only what
-// "Save view" saved (its other changes stay in the page until then).
-// The real app (window.taskSync, modules/organize.js) keeps tabs on the server: window.taskState.views holds them.
-const viewsKey = (scope) => 'kairo.views.v1.' + scope;
-const loadViews = (scope) => {
-    if (window.taskState?.views) return window.taskState.views[scope] || null;
-    try {
-        return JSON.parse(localStorage.getItem(viewsKey(scope)));
-    } catch {
-        return null;
-    }
-};
+// Tabs live on the server (modules/organize.js): window.taskState.views holds them. My tasks keeps every change; a
+// project only what "Save view" saved (its other changes stay in the page until then).
+const loadViews = (scope) => window.taskState?.views?.[scope] || null;
 // Column widths of the list, like Asana: every column has a floor and a ceiling (ViewController::WIDTHS keeps the same).
 // Name (cfg.nameW) fills the free space until it is resized; the other columns keep their px in cfg.columns.
 export const NAME_MIN = 240;
@@ -242,12 +233,7 @@ export const COL_MAX = 600;
 export const clampW = (w, lo, hi) => Math.min(hi, Math.max(lo, Math.round(w)));
 
 // view: the taskView component (its views and def); the real app sends each change of a tab (rà soát L3, Đợt 18)
-const saveViews = (scope, view) => {
-    if (window.taskSync) return window.taskSync.saveViews(scope, view);
-    try {
-        localStorage.setItem(viewsKey(scope), JSON.stringify({ tabs: view.views, def: view.def }));
-    } catch {}
-};
+const saveViews = (scope, view) => window.taskSync.saveViews(scope, view);
 
 export default function register(Alpine) {
     const cfg = window.taskState || { me: '', now: new Date().toISOString(), tasks: [], blocks: [], projects: [], fields: [], library: [], pages: [], myFiles: [] };
@@ -370,23 +356,25 @@ export default function register(Alpine) {
         canAddOption(f) {
             return !f.system && !f.locked && (f.scope === 'my' || this.canTalk(f.scope));
         },
-        // Enter in a field's dropdown: picks the option of that name, or creates it (sent by PATCH /fields/{field}) and picks it.
+        // Enter in a field's dropdown: picks the option of that name, or creates it (POST /fields/{field}/options) and picks it.
         addOptionTo(t, f, name) {
             let o = f.options.find((x) => x.name.toLowerCase() === name.toLowerCase());
             if (!o) {
                 o = { id: 'o' + Math.random().toString(36).slice(2, 7), name, color: (f.options.length % 6) + 1 };
-                f.options.push(o);
+                window.taskSync.options(f, [...f.options, o]);
             }
             this.setValue(t, f, f.type === 'multi_select' ? [...new Set([...(t.values[f.id] || []), o.id])] : o.id);
         },
         addField(scope, def) {
-            const f = { id: 'f' + ++this.seq, scope, lib: def.lib || '', name: def.name, type: def.type, options: clone(def.options || []) };
-            this.fields.push(f);
+            this.fields.push({ id: 'f' + ++this.seq, scope, lib: def.lib || '', name: def.name, type: def.type, options: clone(def.options || []) });
+            const f = this.fields[this.fields.length - 1]; // the reactive one, which taskSync gives the real id
+            window.taskSync.createField(f);
             return f;
         },
+        // UC14 1b: the server clears the field on every task itself, so the tasks send nothing
         deleteField(f) {
             this.fields = this.fields.filter((x) => x.id !== f.id);
-            this.valued().forEach((t) => delete t.values[f.id]);
+            window.taskSync.deleteField(f, () => this.valued().forEach((t) => delete t.values[f.id]));
         },
         // Everything that holds field values: tasks only (documents have no custom fields, Đợt 6).
         valued() {
@@ -420,15 +408,9 @@ export default function register(Alpine) {
             if ('updatedAt' in owner) this.touch(owner);
             return owner.files[owner.files.length - 1];
         },
-        // Without a server (no window.taskSync) an upload stays in this browser tab (an object URL) until the page reloads.
         // inline (Đợt 23): ảnh chèn vào văn bản không thành tệp đính kèm
         upload(owner, files, where = 'task', inline = false) {
-            if (window.taskSync) return window.taskSync.upload(owner, files, where, inline);
-            return [...files].map((f) =>
-                inline && /^image\//.test(f.type)
-                    ? { id: 'a' + ++this.seq, kind: 'file', name: f.name, url: URL.createObjectURL(f), size: f.size, inline: true }
-                    : this.attach(owner, { kind: 'file', name: f.name, url: URL.createObjectURL(f), size: f.size }),
-            );
+            return window.taskSync.upload(owner, files, where, inline);
         },
         // null when the address is not a web address. Without a title the link shows its address.
         addLink(owner, url, name) {
@@ -443,7 +425,7 @@ export default function register(Alpine) {
             owner.files = owner.files.filter((x) => x.id !== a.id);
             if ('updatedAt' in owner) this.touch(owner);
             const back = () => owner.files.splice(at, 0, a);
-            return window.taskSync ? window.taskSync.remove(a, back, 'status' in owner ? `/tasks/${owner.id}/attachments/${a.id}` : `/attachments/${a.id}`) : back;
+            return window.taskSync.remove(a, back, 'status' in owner ? `/tasks/${owner.id}/attachments/${a.id}` : `/attachments/${a.id}`);
         },
 
         // ---- pages (plan 2.8). A page has the custom fields of its scope (D11), with values in p.values like a task;
@@ -457,11 +439,6 @@ export default function register(Alpine) {
         editorsOf(p) {
             return p.editors || [];
         },
-        addPage(scope) {
-            const at = stamp(this.now);
-            this.pages.push({ id: ++this.seq, scope, title: '', icon: 'file-text', content: '', contentText: '', files: [], wide: false, createdBy: this.me, createdAt: at, updatedAt: at });
-            return this.pages[this.pages.length - 1];
-        },
         // Its images and files go with it (they are attachments of the page).
         removePage(p, backExtra) {
             const at = this.pages.indexOf(p);
@@ -470,7 +447,7 @@ export default function register(Alpine) {
                 this.pages.splice(at, 0, p);
                 backExtra?.();
             };
-            return window.taskSync ? window.taskSync.remove(p, back, `/pages/${p.id}`) : back;
+            return window.taskSync.remove(p, back, `/pages/${p.id}`);
         },
 
         // ---- comments and messages. A comment is { id, by, at, body, mentions, edited } in a task's t.comments or a
@@ -509,12 +486,12 @@ export default function register(Alpine) {
         pickMention(text, name) {
             return text.replace(/@([^@\n]{0,20})$/, '@' + name + ' ');
         },
-        // The real app (window.taskSync) also saves to url (POST), PATCH /comments/{id} and DELETE /comments/{id}.
+        // Saved to url (POST), PATCH /comments/{id} and DELETE /comments/{id} (window.taskSync).
         // extra (Đợt 24): thread, quote của bình luận gắn chữ trên page
         addComment(list, body, code, url, extra = {}) {
             const text = body.trim();
             if (text) list.push({ id: 'c' + ++this.seq, by: this.me, at: stamp(this.now), body: text, mentions: this.mentionsIn(text, code), ...extra });
-            if (text && url && window.taskSync) window.taskSync.addComment(list, list[list.length - 1], url);
+            if (text && url) window.taskSync.addComment(list, list[list.length - 1], url);
             return !!text;
         },
         editComment(c, body, code) {
@@ -529,18 +506,14 @@ export default function register(Alpine) {
             const at = list.indexOf(c);
             list.splice(at, 1);
             const back = () => list.splice(at, 0, c);
-            return window.taskSync ? window.taskSync.remove(c, back, `/comments/${c.id}`) : back;
+            return window.taskSync.remove(c, back, `/comments/${c.id}`);
         },
 
         // ---- History (UC38): a task's audit_logs, newest first: { id, by, at, action, key, old, new }. action is created,
         // updated, completed, reopened or restored; key is title, description, start, due, assignee or a field id.
         history: cfg.history || {},
         histOf(t) {
-            if (window.taskSync) return this.history[t.id] || []; // the real app fills it from GET /tasks/{task}/history
-            return (this.history[t.id] ||= [
-                ...(t.completedAt ? [{ id: 'hd' + t.id, by: t.assignee, at: t.completedAt, action: 'completed' }] : []),
-                { id: 'hc' + t.id, by: t.createdBy, at: t.createdAt, action: 'created' },
-            ]);
+            return this.history[t.id] || []; // filled from GET /tasks/{task}/history
         },
         // All activity (like Asana's): the changes and, on a project task, its comments, in time order. Rows are
         // history rows or { id, at, comment }.
@@ -601,13 +574,7 @@ export default function register(Alpine) {
         },
         // Sets the old value back and logs it as a new row; no row is ever removed (BR40).
         restore(t, row) {
-            if (window.taskSync) return window.taskSync.restore(t, row); // POST /audit-logs/{log}/restore (a promise)
-            const was = clone(this.histNow(t, row.key) ?? '');
-            const v = clone(row.old ?? '');
-            if (row.key === 'assignee') this.setAssignee(t, v);
-            else if (row.key in t) (t[row.key] = v), this.touch(t);
-            else this.setValue(t, this.field(row.key), v);
-            this.histOf(t).unshift({ id: 'h' + ++this.seq, by: this.me, at: stamp(this.now), action: 'restored', key: row.key, old: was, new: v, fresh: true });
+            return window.taskSync.restore(t, row); // POST /audit-logs/{log}/restore (a promise)
         },
         addMessage(code, title, body) {
             const [t, text] = [title.trim(), body.trim()];
@@ -626,7 +593,7 @@ export default function register(Alpine) {
             const at = this.messages.indexOf(m);
             this.messages.splice(at, 1);
             const back = () => this.messages.splice(at, 0, m);
-            return window.taskSync ? window.taskSync.remove(m, back, `/messages/${m.id}`) : back;
+            return window.taskSync.remove(m, back, `/messages/${m.id}`);
         },
 
         // due is '' | 'YYYY-MM-DD' | 'YYYY-MM-DDTHH:MM'; a date without a time counts until the end of that day.
@@ -727,14 +694,14 @@ export default function register(Alpine) {
                     b.start = start.toISOString();
                     b.end = end.toISOString();
                     if (window.plannerSync) window.plannerSync.move({ id: b.id, start, end }, () => { b.start = oldS; b.end = oldE; });
-                    else if (window.taskSync?.planBlock) window.taskSync.planBlock(t, start, end, b);
+                    else window.taskSync.planBlock(t, start, end, b);
                 }
             } else {
                 const b = { id: 'b' + Date.now(), task: t.id, start: start.toISOString(), end: end.toISOString() };
                 this.blocks.push(b);
                 t.planned = '';
                 if (window.plannerSync) window.plannerSync.add({ id: '', start, end, extendedProps: { taskId: t.id }, setProp: (_, v) => (b.id = v), remove: () => (this.blocks = this.blocks.filter((x) => x !== b)) });
-                else if (window.taskSync?.planBlock) window.taskSync.planBlock(t, start, end, b);
+                else window.taskSync.planBlock(t, start, end, b);
             }
             return true;
         },
@@ -750,7 +717,7 @@ export default function register(Alpine) {
             else if (ahead) {
                 this.blocks = this.blocks.filter((x) => String(x.id) !== String(ahead.id));
                 if (window.plannerSync && ahead.id) window.plannerSync.remove({ id: ahead.id }, () => this.blocks.push(ahead));
-                else if (window.taskSync?.unplanBlock && ahead.id) window.taskSync.unplanBlock(ahead.id);
+                else if (ahead.id) window.taskSync.unplanBlock(ahead.id);
             }
         },
 
@@ -850,21 +817,7 @@ export default function register(Alpine) {
         },
         // #13 Duplicate task (2026-11-08): copies title, description, dates, estimate, project, fields and subtasks
         duplicate(t) {
-            if (window.taskSync?.duplicate) return window.taskSync.duplicate(t);
-            const copy = this.create({
-                title: t.title + ' (copy)',
-                description: t.description,
-                project: t.project,
-                assignee: !t.project || t.assignee === this.me ? this.me : '',
-                start: t.start,
-                due: t.due,
-                estimate: t.estimate,
-                milestone: t.milestone,
-                values: clone(t.values),
-                subtasks: t.subtasks.map((s) => ({ id: ++this.seq, title: s.title, done: false, due: s.due, assignee: !t.project || s.assignee === this.me ? this.me : '' })),
-            });
-            this.toast(`Duplicated “${t.title}”`);
-            return copy;
+            return window.taskSync.duplicate(t);
         },
         // Its links go with it (task_dependencies cascade). Returns the Undo (UC37): the task and its links come back
         // where they were.
@@ -876,8 +829,8 @@ export default function register(Alpine) {
                 this.items.splice(at, 0, t);
                 waiting.forEach((o) => o.blockedBy.push(t.id));
             };
-            // The real app deletes on the server and its Undo calls POST /undo/{batch} before putting it back
-            return window.taskSync ? window.taskSync.remove(t, back) : back;
+            // Deleted on the server; Undo calls POST /undo/{batch} before putting it back
+            return window.taskSync.remove(t, back);
         },
         toggleDone(t) {
             const log = this.histOf(t); // before the change, or the made-up history would already hold it
@@ -1834,7 +1787,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
             },
             // A Page tab is a new page of this place, pinned: its title is the tab's name (typed in the editor).
             async addView(type) {
-                if (type === 'page' && window.taskSync) {
+                if (type === 'page') {
                     const p = await window.taskSync.createPage(this.scope);
                     if (!p) return;
                     const v = pageView(p.id);
@@ -1843,12 +1796,11 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
                     this.openView(v.id);
                     return this.focusIn('[data-page-title]');
                 }
-                const v = type === 'page' ? pageView(this.st.addPage(this.scope).id) : newView(type);
+                const v = newView(type);
                 this.views.push(v);
                 this.menu = null;
                 this.openView(v.id);
-                if (type === 'page') this.focusIn('[data-page-title]');
-                else if (type === 'embed') this.openEmbed();
+                if (type === 'embed') this.openEmbed();
                 else if (this.types[type].many) this.startTabRename(v);
             },
             // ---- Embed (Đợt 19): lưu thẳng vào tab (không qua Save view), máy chủ kiểm link rồi trả link nhúng
@@ -1870,7 +1822,6 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
                 if (!url) return this.setEmbed('', '');
                 this.embedBusy = true;
                 try {
-                    if (!window.taskSync) throw new Error('Embeds need the real app.'); // không có máy chủ đổi link
                     const { src } = await window.taskSync.checkEmbed(url);
                     this.setEmbed(url, src);
                     this.embedEdit = false;
@@ -2425,8 +2376,6 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                 this.menu = null;
             },
             exportList(o = { rows: 'view', cols: 'shown', subs: false }) {
-                const st = this.st;
-                const text = (t, c) => this.cellText(t, c);
                 const cols = (o.cols === 'all' ? this.colList : this.visibleCols).filter((c) => c.key !== 'plan' && c.key !== 'estimate');
                 const rows = o.rows === 'all' ? this.sorted(this.tasks) : this.groups.flatMap((g) => g.tasks);
                 // Đợt 25: the current view, grouped: a column with each task's group ("To do › Frontend" with a subgroup)
@@ -2434,22 +2383,13 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                 const groupOf = {};
                 if (grouped) for (const g of this.groups) for (const x of g.subs || [{ tasks: g.tasks }]) for (const t of x.tasks) groupOf[t.id] = x.label ? g.label + ' › ' + x.label : g.label;
                 const groupHead = grouped ? this.groupOptions[this.groupKey] + (this.subKey ? ' › ' + this.subgroupOptions[this.subKey] : '') : '';
-                if (window.taskSync) {
-                    // The app: the server builds the file from the tasks in this order and these columns (BR12)
-                    const names = [...new Set(Object.values(groupOf))];
-                    window.taskSync.exportCsv({ project: this.mode === 'my' ? '' : this.code, rows: o.rows, columns: o.cols, subtasks: o.subs ? 1 : 0,
-                        ids: rows.map((t) => t.id).join(','), cols: cols.map((c) => c.key).join(','),
-                        ...(grouped ? { group: groupHead, gn: JSON.stringify(names), gi: rows.map((t) => names.indexOf(groupOf[t.id])).join(',') } : {}) });
-                    this.menu = null;
-                    return this.$dispatch('app-toast', rows.length ? `Exported ${rows.length} task${rows.length === 1 ? '' : 's'} to CSV` : 'Exported the column names only: no task matches the filters');
-                }
-                const place = this.mode === 'my' ? 'My tasks' : st.pname(this.code);
-                const sub = (s, t) => [s.title, ...cols.map((c) => ({ assignee: s.assignee, due: s.due, completed: s.done ? 'done' : '' })[c.key] || ''), t.title];
-                const g = (t) => (grouped ? [groupOf[t.id] || ''] : []);
-                const lines = rows.flatMap((t) => [[t.title, ...g(t), ...cols.map((c) => text(t, c)), ...(o.subs ? [''] : [])], ...(o.subs ? t.subtasks.map((s) => { const [n, ...rest] = sub(s, t); return [n, ...g(t), ...rest] }) : [])]);
-                const file = st.csv(place, [['Name', ...(grouped ? [groupHead] : []), ...cols.map((c) => c.label), ...(o.subs ? ['Parent task'] : [])], ...lines]);
+                // The server builds the file from the tasks in this order and these columns (BR12)
+                const names = [...new Set(Object.values(groupOf))];
+                window.taskSync.exportCsv({ project: this.mode === 'my' ? '' : this.code, rows: o.rows, columns: o.cols, subtasks: o.subs ? 1 : 0,
+                    ids: rows.map((t) => t.id).join(','), cols: cols.map((c) => c.key).join(','),
+                    ...(grouped ? { group: groupHead, gn: JSON.stringify(names), gi: rows.map((t) => names.indexOf(groupOf[t.id])).join(',') } : {}) });
                 this.menu = null;
-                this.$dispatch('app-toast', rows.length ? `Exported ${rows.length} task${rows.length === 1 ? '' : 's'} to ${file}` : `Exported ${file} with the column names only: no task matches the filters`);
+                this.$dispatch('app-toast', rows.length ? `Exported ${rows.length} task${rows.length === 1 ? '' : 's'} to CSV` : 'Exported the column names only: no task matches the filters');
             },
             // Đợt 25, Show row numbers: số thứ tự của việc theo thứ tự đang hiện (mọi nhóm)
             get rowNo() {
@@ -2603,7 +2543,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
             async setShift(v) {
                 const before = this.project.shift || 'none';
                 this.project.shift = v;
-                if (window.taskSync && !(await window.taskSync.setShift(this.code, v))) this.project.shift = before;
+                if (!(await window.taskSync.setShift(this.code, v))) this.project.shift = before;
             },
             setTl(patch) {
                 this.cfg.timeline = { ...this.cfg.timeline, ...patch };
@@ -2671,7 +2611,6 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                 const ids = access === 'selected' ? editors.map(idOf).filter(Boolean) : [];
                 if (access === 'selected' && !ids.length) return this.$dispatch('app-toast', { kind: 'error', text: 'Pick at least one editor, or choose another option.' });
                 this.accessForm = null;
-                if (!window.taskSync) return Object.assign(f, { access, editors: ids });
                 const saved = f.col ? await window.taskSync.setColumnAccess(this.code, f.col, access, ids) : await window.taskSync.setFieldAccess(f, access, ids);
                 if (saved && f.col) (this.st.project(this.code).columns ||= {})[f.col] = saved;
                 else if (saved) Object.assign(f, { access: saved.access, editors: saved.editors, locked: saved.locked });
@@ -2704,7 +2643,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                 if (form.system === 'section' && !options.length) return this.$dispatch('app-toast', 'Keep at least one section');
                 if (form.id) {
                     const f = this.st.field(form.id);
-                    f.name = name;
+                    window.taskSync.renameField(f, name);
                     // A value whose option was removed is cleared (on tasks and pages); a task always has a section, so it
                     // goes to the first.
                     const ok = (id) => options.some((o) => o.id === id);
@@ -2713,8 +2652,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                         if (Array.isArray(v)) t.values[f.id] = v.filter(ok);
                         else if (f.type === 'single_select' && v && !ok(v)) t.values[f.id] = f.system ? options[0].id : '';
                     });
-                    if (f.system === 'section') this.saveSections(f, options, clear);
-                    else (f.options = options), clear();
+                    this.saveOptions(f, options, clear);
                     this.$dispatch('app-toast', 'Field saved');
                 } else {
                     const f = this.st.addField(this.scope, { name, type: form.type, options });
@@ -2748,7 +2686,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
             async saveFieldTemplate(f) {
                 const def = { name: f.name, type: f.type, options: clone(f.options || []) };
                 try {
-                    const item = window.taskSync ? await window.taskSync.saveFieldTemplate(def) : { ...def, lib: f.name.toLowerCase(), hint: '' };
+                    const item = await window.taskSync.saveFieldTemplate(def);
                     this.st.library = [...this.st.library.filter((l) => l.lib !== item.lib), item];
                     this.$dispatch('app-toast', '“' + f.name + '” saved to your fields. Add it to any project from Add field');
                 } catch (e) {
@@ -2757,7 +2695,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
             },
             async forgetFieldTemplate(l) {
                 try {
-                    if (window.taskSync && l.id) await window.taskSync.forgetFieldTemplate(l.id);
+                    if (l.id) await window.taskSync.forgetFieldTemplate(l.id);
                     this.st.library = this.st.library.filter((x) => x.lib !== l.lib);
                     this.$dispatch('app-toast', '“' + l.name + '” removed from your saved fields');
                 } catch (e) {
@@ -3247,9 +3185,9 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                 e.preventDefault();
                 const list = this.selTasks.filter((x) => x.due);
                 const orig = list.map((x) => ({ x, start: x.start, due: x.due }));
-                // Trang thật: đổi store bằng mirror (không sinh PATCH lẻ từng việc), lưu cả nhóm một lần bằng saveDates
+                // Đổi store bằng mirror (không sinh PATCH lẻ từng việc), lưu cả nhóm một lần bằng saveDates
                 const sync = window.taskSync;
-                const set = (x, start, due) => (sync ? (sync.mirror(x, 'start', start), sync.mirror(x, 'due', due)) : ((x.start = start), (x.due = due)));
+                const set = (x, start, due) => (sync.mirror(x, 'start', start), sync.mirror(x, 'due', due));
                 const put = (k) =>
                     orig.forEach((o) => {
                         const c = { start: o.start, due: o.due };
@@ -3259,7 +3197,6 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                 let moved = []; // Đợt 16: việc chờ ngoài nhóm bị dời theo
                 const save = async (k) => {
                     put(k);
-                    if (!sync) return list.forEach((x) => this.st.touch(x)), true;
                     const res = await sync.saveDates(list, k !== 0);
                     if (res) return k ? (moved = res) : await sync.restoreShifted(moved), true;
                     put(k ? 0 : n); // máy chủ từ chối: về như trước lần lưu này
@@ -3540,19 +3477,19 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
             },
             setCat(x, id) {
                 x.a.category = id;
-                if (window.taskSync && Number.isInteger(x.a.id)) window.taskSync.setDocCategory(x.page ? 'pages' : 'attachments', x.a.id, id);
+                if (Number.isInteger(x.a.id)) window.taskSync.setDocCategory(x.page ? 'pages' : 'attachments', x.a.id, id);
             },
             // Enter trong ô Category: chọn option trùng tên, không có thì thêm vào danh sách của nơi đó rồi chọn
             async addCat(x, name) {
                 const list = this.st.docCats(x.project);
                 const hit = list.find((o) => o.name.toLowerCase() === name.toLowerCase());
                 if (hit) return this.setCat(x, hit.id);
-                const next = [...list, { name, color: (list.length % 6) + 1 }];
-                const saved = window.taskSync ? await window.taskSync.saveDocCategories(x.project || 'my', next) : next.map((o) => ({ id: o.id || 'c' + ++this.st.seq, ...o }));
-                if (!saved) return;
-                if (x.project) this.st.project(x.project).docCategories = saved;
-                else this.st.docCategories = saved;
-                this.setCat(x, saved[saved.length - 1].id);
+                // Rà soát L3 (Đợt 19): thêm một option; máy chủ trả danh sách mới nhất (có option người khác vừa thêm)
+                const r = await window.taskSync.addDocCategory(x.project || 'my', name, (list.length % 6) + 1);
+                if (!r) return;
+                if (x.project) this.st.project(x.project).docCategories = r.options;
+                else this.st.docCategories = r.options;
+                this.setCat(x, r.id);
             },
             get docPeople() {
                 return [...new Set(this.fileItems.map((x) => x.by).filter(Boolean))].sort();
@@ -3608,9 +3545,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
             },
             uploadHere(files) {
                 if (!files.length) return;
-                if (window.taskSync) return window.taskSync.upload(this.st.owner(this.scope), files, this.sources[0].name);
-                const added = this.st.upload(this.st.owner(this.scope), files);
-                this.$dispatch('app-toast', (added.length === 1 ? '“' + added[0].name + '”' : added.length + ' files') + ' added to ' + this.sources[0].name);
+                return window.taskSync.upload(this.st.owner(this.scope), files, this.sources[0].name);
             },
             addLinkHere() {
                 const a = this.st.addLink(this.st.owner(this.scope), this.linkDraft.url, this.linkDraft.name);
@@ -3649,7 +3584,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
             },
             async newPage() {
                 this.menu = null;
-                const p = window.taskSync ? await window.taskSync.createPage(this.scope) : this.st.addPage(this.scope);
+                const p = await window.taskSync.createPage(this.scope);
                 if (!p) return;
                 this.openPage(p);
                 this.focusIn('[data-page-title]');
@@ -3687,9 +3622,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                 if (!title) return this.$dispatch('app-toast', 'Give the page a name');
                 this.pageDlg = null;
                 const src = d.p;
-                const c = window.taskSync
-                    ? await window.taskSync.duplicatePage(src, title, d.content)
-                    : Object.assign(this.st.addPage(src.scope), { title, icon: src.icon, wide: !!src.wide, ...(d.content ? { content: JSON.parse(JSON.stringify(src.content || '')), contentText: src.contentText } : {}) });
+                const c = await window.taskSync.duplicatePage(src, title, d.content);
                 if (!c) return;
                 this.openPage(c);
                 this.$dispatch('app-toast', '“' + title + '” created');
@@ -3882,12 +3815,10 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
             },
 
             // ---- sections: the options of the Section field (D2)
-            // Rà soát L3 (Đợt 17): every change of the list goes through here; the real app sends each added, renamed,
-            // recolored or deleted section at once (taskSync.sections). move: what the change does to tasks.
-            saveSections(f, next, move = () => {}) {
-                if (window.taskSync) return window.taskSync.sections(f, next, move);
-                f.options = next;
-                move();
+            // Rà soát L3 (Đợt 17, 19): every change of a select field's options goes through here and is sent at once,
+            // one option at a time (taskSync.options). move: what the change does to tasks.
+            saveOptions(f, next, move = () => {}) {
+                window.taskSync.options(f, next, move);
             },
             startSection(after) {
                 this.stopEditing();
@@ -3902,7 +3833,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                     const next = [...this.sections];
                     // random id: two people adding a section at once must not pick the same one
                     next.splice(i < 0 ? next.length : i + 1, 0, { id: 's' + Math.random().toString(36).slice(2, 8), name, color: 3 });
-                    this.saveSections(this.sectionField, next);
+                    this.saveOptions(this.sectionField, next);
                 }
                 this.newSection = null;
                 this.draft = '';
@@ -3917,7 +3848,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
             rename() {
                 const s = this.sections.find((x) => x.id === this.renaming);
                 const name = this.draft.trim();
-                if (s && name && name !== s.name) this.saveSections(this.sectionField, this.sections.map((x) => (x.id === s.id ? { ...x, name } : x)));
+                if (s && name && name !== s.name) this.saveOptions(this.sectionField, this.sections.map((x) => (x.id === s.id ? { ...x, name } : x)));
                 this.renaming = null;
                 this.draft = '';
             },
@@ -3927,7 +3858,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                 if (this.sections.length < 2) return this.$dispatch('app-toast', 'Keep at least one section');
                 const rest = this.sections.filter((x) => x.id !== s.id);
                 const moved = this.st.items.filter((t) => t.values[this.skey] === s.id);
-                this.saveSections(this.sectionField, rest, () => moved.forEach((t) => (t.values[this.skey] = rest[0].id)));
+                this.saveOptions(this.sectionField, rest, () => moved.forEach((t) => (t.values[this.skey] = rest[0].id)));
                 this.$dispatch('app-toast', '“' + s.name + '” deleted. Its tasks moved to ' + rest[0].name);
             },
         };

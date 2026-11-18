@@ -1,8 +1,9 @@
 // Module Tổ chức việc (UC11–UC14). Phụ trách: Chiến.
 // Trang dùng store "tasks" và các view chung (resources/js/tasks.js, shared/task-view, detail-panel).
-// Máy chủ gửi window.taskState (MyTasksService) với việc ở dạng TaskService::present; file này đổi việc sang dạng store,
-// rồi theo dõi store: việc nào khác bản đã lưu thì gọi đúng route (tạo, sửa, trạng thái, phụ thuộc, việc con) và lấy lại
-// bản của máy chủ. Nhờ vậy các ô x-model của view không phải sửa. Người được nhận diện bằng nhãn (state.people).
+// Máy chủ gửi window.taskState (MyTasksService) với việc ở dạng TaskService::present; file này đổi việc sang dạng store.
+// Danh sách (section, option, tab, category) và field gửi ngay tại thao tác (tasks.js gọi window.taskSync). Việc, page,
+// tệp mỗi cái một effect riêng (rà soát P5): cái nào khác bản đã lưu thì gọi đúng route (tạo, sửa, trạng thái, phụ thuộc,
+// việc con) và lấy lại bản của máy chủ, nên các ô x-model của view không phải sửa. Người được nhận diện bằng nhãn (state.people).
 import registerTasks from '../tasks.js';
 import registerEditor from '../editor.js';
 import { api, iso, keepAlive, stamp } from '../common/utils.js';
@@ -230,13 +231,20 @@ export default function register(Alpine) {
         asynced.set(a.id, sent);
     }
 
-    // ---- Field (UC14): store.fields so với bản đã lưu; đổi cả field lẫn việc thì gửi field trước. Section không đi đường
-    // này (gửi ngay từng thay đổi, xem sections dưới đây), nên không so danh sách section ở mỗi lần store đổi.
-    const fshape = (f) => JSON.stringify({ name: f.name, options: (f.options || []).map(({ id, name, color }) => ({ id, name, color })) });
-    const fsynced = new Map();
-    const tracked = () => st.fields.filter((f) => f.system !== 'section');
-    const rememberField = (f) => f.system !== 'section' && fsynced.set(f.id, fshape(f));
-    const fieldsDirty = () => tracked().length !== fsynced.size || tracked().some((f) => fsynced.get(f.id) !== fshape(f));
+    // ---- Field (UC14; rà soát P5, Đợt 19): tạo, đổi tên, xóa gửi ngay tại thao tác, lần lượt trong fieldChain; việc và
+    // option chỉ gửi sau khi chuỗi này xong, nên giá trị của field mới luôn mang id thật.
+    let fieldChain = Promise.resolve();
+    let ops = 0; // lệnh field, option chưa xong
+    const fieldOp = (run) => (ops++, (fieldChain = fieldChain.then(run).catch(async (e) => {
+        fail(e);
+        await reload().catch(() => {});
+    }).finally(() => ops--)));
+    // Đổi giá trị việc mà máy chủ đã tự đổi cùng lô (BR09, BR10, UC14 1b): việc đang khớp bản đã lưu thì không sinh PATCH
+    const quietly = (change) => {
+        const clean = st.items.filter((t) => synced.get(t.id) === JSON.stringify(shape(t)));
+        change();
+        clean.forEach(remember);
+    };
     // Field mới: id tạm đổi sang id thật, đổi luôn khóa trong giá trị việc/page/tệp và trong cấu hình tab (sửa tại chỗ để
     // My tasks vẫn sửa đúng object cấu hình đã lưu)
     const remap = (from, to) => {
@@ -257,7 +265,6 @@ export default function register(Alpine) {
     async function reload() {
         const s = await api('GET', location.pathname + location.search);
         st.fields.splice(0, st.fields.length, ...s.fields);
-        st.fields.forEach(rememberField);
         const alive = new Set(s.tasks.map((j) => j.id));
         st.items.splice(0, st.items.length, ...st.items.filter((t) => alive.has(t.id) || !synced.has(t.id)));
         for (const j of s.tasks) {
@@ -282,60 +289,39 @@ export default function register(Alpine) {
     }
     const undoToast = (text, batch) => toast({ text, undo: async () => { await api('POST', `/undo/${batch}`); await reload() }, done: 'Restored' });
 
-    async function pushFields() {
-        const here = new Set(st.fields.map((f) => f.id));
-        for (const id of [...fsynced.keys()].filter((id) => !here.has(id))) {
-            fsynced.delete(id);
-            undoToast('Field deleted from every task', (await api('DELETE', `/fields/${id}`)).batch_id); // UC14 1b
-        }
-        for (const f of tracked()) {
-            const body = JSON.parse(fshape(f));
-            if (!fsynced.has(f.id)) {
-                const j = await api('POST', '/fields', { ...body, type: f.type, project_id: f.scope === 'my' ? null : +f.scope });
-                const from = f.id;
-                f.id = j.id;
-                remap(from, j.id);
-                rememberField(f);
-            } else if (fsynced.get(f.id) !== fshape(f)) {
-                const r = await api('PATCH', `/fields/${f.id}`, f.system ? { options: body.options } : body);
-                rememberField(f);
-                // UC13 3a: section bị xóa, việc đã về section đầu; option bị bỏ thì giá trị thành trống (BR09, BR10, BR40)
-                if (r.batch_id) undoToast(f.system === 'section' ? 'Section deleted. Its tasks moved to the first section' : 'Options removed from tasks', r.batch_id);
-            }
-        }
-    }
-
-    // ---- Section (UC13; rà soát L3, Đợt 17): mỗi thao tác một request ngay lúc làm, kèm version của field nên máy chủ
-    // không ghi đè thay đổi của người khác. Request của một field đi lần lượt để luôn gửi version mới nhất; hết hàng chờ
-    // thì lấy danh sách của máy chủ (có cả section người khác vừa thêm). 409 hoặc lỗi: tải lại trang dữ liệu và báo.
-    const chains = new Map();
-    function sectionOp(id, method, path, body) {
-        const run = (chains.get(id) || Promise.resolve()).then(async () => {
-            const r = await api(method, `/fields/${id}/options${path}`, { ...body, version: st.field(id)?.version });
-            const f = st.field(id);
-            if (f) f.version = r.field.version;
-            if (f && chains.get(id) === run) f.options.splice(0, f.options.length, ...r.field.options);
-            if (r.batch_id) undoToast('Section deleted. Its tasks moved to the first section', r.batch_id); // UC13 3a
+    // ---- Option của field chọn, kể cả Section (UC13, UC14; rà soát L3, Đợt 17, 19): mỗi thao tác một request ngay lúc
+    // làm, kèm version của field nên máy chủ không ghi đè thay đổi của người khác. Request của một field đi lần lượt (sau
+    // fieldChain, field mới đã có id thật) để luôn gửi version mới nhất; hết hàng chờ thì lấy danh sách của máy chủ (có cả
+    // option người khác vừa thêm). 409 hoặc lỗi: tải lại trang dữ liệu và báo.
+    const chains = new Map(); // field -> lệnh cuối
+    function optionOp(f, method, path, body) {
+        ops++;
+        const run = (chains.get(f) || fieldChain).then(async () => {
+            const r = await api(method, `/fields/${f.id}/options${path}`, { ...body, version: f.version });
+            f.version = r.field.version;
+            if (chains.get(f) === run) f.options.splice(0, f.options.length, ...r.field.options);
+            // UC13 3a: section bị xóa, việc đã về section đầu; option bị bỏ thì giá trị thành trống (BR09, BR10, BR40)
+            if (r.batch_id) undoToast(f.system === 'section' ? 'Section deleted. Its tasks moved to the first section' : 'Options removed from tasks', r.batch_id);
         }).catch(async (e) => {
             toast(e.status === 409 ? e.message : { kind: 'error', text: e.message });
             await reload().catch(() => {});
-        });
-        chains.set(id, run);
+        }).finally(() => ops--);
+        chains.set(f, run);
     }
-    // next: danh sách mới (tasks.js saveSections); move: việc đổi section theo, không sinh PATCH việc (máy chủ tự dời
-    // trong cùng lô với lệnh xóa, để Undo trả lại đủ)
-    function sections(f, next, move) {
+    // next: danh sách mới (tasks.js saveOptions); move: việc đổi theo, không sinh PATCH việc (máy chủ tự đổi trong cùng
+    // lô với lệnh xóa, để Undo trả lại đủ)
+    function options(f, next, move = () => {}) {
         const old = new Map(f.options.map((o) => [o.id, o]));
-        const clean = st.items.filter((t) => synced.get(t.id) === JSON.stringify(shape(t)));
-        f.options.splice(0, f.options.length, ...next);
-        move();
-        clean.forEach(remember);
-        for (const id of old.keys()) if (!next.some((o) => o.id === id)) sectionOp(f.id, 'DELETE', `/${id}`, {});
+        quietly(() => {
+            f.options.splice(0, f.options.length, ...next);
+            move();
+        });
+        for (const id of old.keys()) if (!next.some((o) => o.id === id)) optionOp(f, 'DELETE', `/${id}`, {});
         next.forEach((o, i) => {
             const was = old.get(o.id);
-            if (!was) return sectionOp(f.id, 'POST', '', { id: o.id, name: o.name, color: o.color ?? 3, after: i ? next[i - 1].id : null });
+            if (!was) return optionOp(f, 'POST', '', { id: o.id, name: o.name, color: o.color ?? 3, after: i ? next[i - 1].id : null });
             const patch = { ...(was.name !== o.name ? { name: o.name } : {}), ...((was.color ?? 3) !== (o.color ?? 3) ? { color: o.color } : {}) };
-            if (Object.keys(patch).length) sectionOp(f.id, 'PATCH', `/${o.id}`, patch);
+            if (Object.keys(patch).length) optionOp(f, 'PATCH', `/${o.id}`, patch);
         });
     }
 
@@ -401,7 +387,6 @@ export default function register(Alpine) {
     const fqueue = new Set();
     const busy = new Set();
     let timer;
-    let fieldsBusy = false;
     async function drain(set, send, recover) {
         for (const x of [...set]) {
             if (busy.has(x)) continue; // đang gửi: lần chạy sau lấy tiếp
@@ -418,17 +403,8 @@ export default function register(Alpine) {
         }
     }
     async function flush() {
-        if (fieldsDirty() && !fieldsBusy) {
-            fieldsBusy = true;
-            try {
-                await pushFields();
-            } catch (e) {
-                fail(e);
-                await reload().catch(() => {});
-            } finally {
-                fieldsBusy = false;
-            }
-        }
+        // field mới có id thật, option mới đã có ở máy chủ; không chờ khi không có gì (pagehide chỉ giữ request gửi ngay)
+        if (ops) await Promise.all([fieldChain, ...chains.values()]);
         // Máy chủ từ chối: về đúng bản của máy chủ
         await drain(queue, push, async (t) => {
             if (synced.has(t.id)) await api('GET', `/tasks/${t.id}`).then((j) => Object.assign(t, toStore(j)) && remember(t), () => {});
@@ -437,7 +413,7 @@ export default function register(Alpine) {
             if (psynced.has(p.id)) await api('GET', `/pages/${p.id}`).then(({ page }) => Object.assign(p, toPage(page)) && rememberPage(p), () => {});
         });
         await drain(fqueue, pushFile, () => reload().catch(() => {}));
-        if (queue.size || pqueue.size || fqueue.size || fieldsDirty()) timer = setTimeout(flush, 300);
+        if (queue.size || pqueue.size || fqueue.size) timer = setTimeout(flush, 300);
     }
 
     // Bình luận, message đã hiện ngay; máy chủ từ chối thì gỡ đi
@@ -448,7 +424,27 @@ export default function register(Alpine) {
 
     let saveTimer;
     window.taskSync = {
-        sections,
+        options,
+        createField(f) {
+            // body lấy ngay lúc tạo: option thêm sau đó đi đường optionOp (gửi trong body nữa thì trùng id)
+            const body = { name: f.name, type: f.type, project_id: f.scope === 'my' ? null : +f.scope,
+                options: (f.options || []).map(({ id, name, color }) => ({ id, name, color })) };
+            fieldOp(async () => {
+                const j = await api('POST', '/fields', body);
+                const from = f.id;
+                Object.assign(f, { id: j.id, version: j.version });
+                remap(from, j.id);
+            });
+        },
+        renameField(f, name) {
+            if (f.name === name) return;
+            f.name = name;
+            fieldOp(() => api('PATCH', `/fields/${f.id}`, { name }));
+        },
+        deleteField(f, clear) {
+            quietly(clear);
+            fieldOp(async () => undoToast('Field deleted from every task', (await api('DELETE', `/fields/${f.id}`)).batch_id)); // UC14 1b
+        },
         personId: (name) => idOf[name], // Đợt 24: id của thành viên cho mention trong editor
         async planBlock(t, start, end, b) {
             try {
@@ -492,8 +488,9 @@ export default function register(Alpine) {
         // Đợt 20: Field access (Chủ dự án); trả field mới (access, editors, locked)
         setColumnAccess: (code, key, access, ids) => api('PUT', `/projects/${code}/columns/${key}/access`, { edit_access: access, editor_ids: ids.map(Number) }).then((r) => r.column).catch(fail),
         setFieldAccess: (f, access, ids) => api('PUT', `/fields/${f.id}/access`, { edit_access: access, editor_ids: ids.map(Number) }).then((r) => r.field).catch(fail),
-        // Đợt 19: Category của Documents (danh sách option của một nơi; giá trị của một page hoặc tệp, '' = bỏ)
-        saveDocCategories: (scope, options) => api('PUT', '/doc-categories', { scope, options: options.map(({ id, name, color }) => ({ id, name, color })) }).then((r) => r.options).catch(fail),
+        // Đợt 19: Category của Documents. Thêm một option (rà soát L3: không gửi lại cả danh sách), trả { options, id };
+        // giá trị của một page hoặc tệp, '' = bỏ
+        addDocCategory: (scope, name, color) => api('POST', '/doc-categories', { scope, name, color }).catch(fail),
         setDocCategory: (kind, id, category) => api('PATCH', `/${kind}/${id}`, { category: category || null }).catch(fail),
         // Mẫu thuộc tính tự lưu (2026-11-05): lưu theo tên (trùng tên thì thay), bỏ khỏi danh sách
         saveFieldTemplate: (def) => api('POST', '/field-templates', { name: def.name, type: def.type,
@@ -813,7 +810,6 @@ export default function register(Alpine) {
     st.items.forEach(remember);
     st.pages.forEach(rememberPage);
     allFiles().forEach(rememberFile);
-    st.fields.forEach(rememberField);
     // Liên kết ?task=<id> (từ ô tìm kiếm trên thanh trên): mở sẵn panel chi tiết của việc đó
     const wanted = +new URLSearchParams(location.search).get('task');
     if (wanted) document.addEventListener('alpine:initialized', () => st.items.some((t) => t.id === wanted) && (Alpine.$data(document.body).panel = wanted));
@@ -828,13 +824,19 @@ export default function register(Alpine) {
             tabs?.();
         });
     });
+    // Rà soát P5: mỗi việc, page, tệp một effect chỉ đọc chính nó, nên gõ một ô chỉ tuần tự hóa phần tử đó. Effect ngoài chỉ
+    // theo dõi danh sách (thêm, bớt phần tử), không đọc nội dung.
+    const watchers = new Map(); // phần tử -> effect
+    const later = () => {
+        clearTimeout(timer);
+        timer = setTimeout(flush, 500);
+    };
+    const watch = (x, dirty, set) => watchers.has(x) || watchers.set(x, Alpine.effect(() => dirty(x) && (set.add(x), later())));
     Alpine.effect(() => {
-        for (const t of st.items) if (synced.get(t.id) !== JSON.stringify(shape(t))) queue.add(t);
-        for (const p of st.pages) if (psynced.has(p.id) && psynced.get(p.id) !== pshape(p)) pqueue.add(p);
-        for (const a of allFiles()) if (asynced.has(a.id) && asynced.get(a.id) !== ashape(a)) fqueue.add(a);
-        if (queue.size || pqueue.size || fqueue.size || fieldsDirty()) {
-            clearTimeout(timer);
-            timer = setTimeout(flush, 500);
-        }
+        const live = new Set([...st.items, ...st.pages, ...allFiles()]);
+        st.items.forEach((t) => watch(t, (t) => synced.get(t.id) !== JSON.stringify(shape(t)), queue));
+        st.pages.forEach((p) => watch(p, (p) => psynced.has(p.id) && psynced.get(p.id) !== pshape(p), pqueue));
+        allFiles().forEach((a) => watch(a, (a) => asynced.has(a.id) && asynced.get(a.id) !== ashape(a), fqueue));
+        for (const [x, e] of watchers) if (!live.has(x)) Alpine.release(e), watchers.delete(x);
     });
 }
