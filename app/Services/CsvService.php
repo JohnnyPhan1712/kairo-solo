@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\TaskDates;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -71,7 +72,7 @@ class CsvService
             $points = $project->fields()->where('system_key', Field::POINTS)->value('id');
 
             foreach ($values as $v) {
-                $this->tasks->import($user, $project, [
+                $this->createTask($user, $project, [
                     'title' => $v['title'],
                     'description' => $v['description'],
                     'assignee_id' => $v['assignee_id'],
@@ -83,6 +84,34 @@ class CsvService
         });
 
         return ['count' => count($values), 'skipped' => $skipped, 'batch_id' => $batch];
+    }
+
+    /**
+     * BR18: việc nhập vào todo ngay với người phụ trách trong tệp (người nhập chủ động phân công nên không qua Inbox, Pending:
+     * ngoại lệ BR03); dữ liệu đã kiểm ở check(), chạy trong lô Import. Chuyển từ TaskService::import (rà soát H2).
+     */
+    private function createTask(User $user, Project $project, array $data): void
+    {
+        $task = new Task([
+            'title' => $data['title'],
+            'description' => $data['description'],
+            'creator_id' => $user->id,
+            'project_id' => $project->id,
+            'assignee_id' => $data['assignee_id'],
+            'status' => Task::TODO,
+            'source' => 'csv',
+            'position' => Task::nextPosition('project_id', $project->id, 'position'),
+            'field_values' => $data['field_values'],
+        ]);
+        $task->due_at = TaskDates::parseDue($data['due'], $user->timezone);
+        $task->assignee_id && $this->tasks->guardColumn($project, $user, 'assignee'); // Đợt 20
+        $task->due_at && $this->tasks->guardColumn($project, $user, 'due');
+        $task->save();
+        if ($task->assignee_id) {
+            // Lưu lần hai để section My tasks của người phụ trách (field cá nhân) không vào nhật ký của dự án (BR10)
+            $task->putInMyTasks($task->assignee);
+            $task->save();
+        }
     }
 
     /** Bảng xem trước: dòng, ghép cột, lỗi từng dòng (UC21 3a), section sẽ tạo, số dòng hợp lệ; values là dòng đã đọc để nhập. */
@@ -266,7 +295,7 @@ class CsvService
         $stamp = fn ($at) => $at?->copy()->tz($tz)->format('Y-m-d\TH:i') ?? '';
         $cell = fn (Task $t, string $key) => match ($key) {
             'assignee' => ($t->assignee?->name ?? '').($t->isPending() ? ' (pending)' : ''),
-            'due' => ($t->start_date ? $t->start_date->toDateString().'/' : '').$this->tasks->formatDue($t->due_at, $tz),
+            'due' => ($t->start_date ? $t->start_date->toDateString().'/' : '').TaskDates::formatDue($t->due_at, $tz),
             'projects' => $t->project?->name ?? '',
             'visibility' => $t->parent_id ? 'See parent' : ($t->project_id ? 'Project members' : 'Only me'), // như List (tasks.js visibility)
             'createdBy' => $t->creator?->name ?? '',

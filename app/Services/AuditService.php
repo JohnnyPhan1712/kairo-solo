@@ -545,7 +545,7 @@ class AuditService
         if ($model instanceof Task && ! $model->parent_id) {
             $task = [
                 'assignee' => $model->assignee()->value('name') ?? '',
-                'due' => app(TaskService::class)->formatDue($model->due_at, $user->timezone),
+                'due' => \App\Support\TaskDates::formatDue($model->due_at, $user->timezone),
                 'description' => Html::plain($model->description), // Trash hiện chữ thuần (Đợt 14)
                 'subtasks' => $model->subtasks()->withTrashed()->orderBy('position')->pluck('title')->all(),
                 'comments' => $model->comments()->withTrashed()->with('author:id,name')->orderBy('id')->get()

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Task;
 use App\Models\User;
+use App\Support\TaskDates;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -15,7 +16,7 @@ class DayReviewService
 {
     const SOON_DAYS = 3;
 
-    public function __construct(private TaskService $tasks) {}
+    public function __construct(private InboxService $inbox) {}
 
     /** Dữ liệu popup nếu hôm nay chưa hiện; gọi là coi như đã hiện (cả khi không có gì). null: không hiện. */
     public function claim(User $user): ?array
@@ -61,7 +62,7 @@ class DayReviewService
             'place' => $t->project?->name ?? 'My tasks',
             'plan' => ! $t->is_milestone, // BR30: mốc không lên Planner
         ];
-        $due = fn (Task $t) => $t->due_at ? 'Due '.$this->tasks->dueLabel($t->due_at, $tz) : '';
+        $due = fn (Task $t) => $t->due_at ? 'Due '.TaskDates::dueLabel($t->due_at, $tz) : '';
         $block = fn (Task $t) => ($b = $t->timeBlocks->sortByDesc('end_at')->first())
             ? 'Missed '.$b->start_at->copy()->tz($tz)->format('D M j, H:i').'–'.$b->end_at->copy()->tz($tz)->format('H:i') : '';
 
@@ -80,10 +81,10 @@ class DayReviewService
             'today' => $todayList->map(fn ($t) => $row($t, $why($t)))->values()->all(),
             'missed' => $missed->map(fn ($t) => $row($t, $block($t)))->values()->all(),
             'soon' => $soon->map(fn ($t) => $row($t, $due($t)))->values()->all(),
-            'inbox' => $this->tasks->inbox($user)->map(fn (Task $t) => [
+            'inbox' => $this->inbox->list($user)->map(fn (Task $t) => [
                 'id' => $t->id,
                 'title' => $t->title,
-                'when' => $t->due_at ? 'Due '.$this->tasks->dueLabel($t->due_at, $tz) : '',
+                'when' => $t->due_at ? 'Due '.TaskDates::dueLabel($t->due_at, $tz) : '',
                 'place' => $t->project?->name ?? ($t->calendarEvent?->source?->name ?? 'Inbox'),
                 'action' => $t->project_id ? 'accept' : 'convert', // việc được giao: Accept; sự kiện lịch, email: Convert
             ])->values()->all(),

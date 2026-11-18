@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\TaskRequest;
 use App\Models\Project;
 use App\Models\Task;
+use App\Services\TaskCopyService;
+use App\Services\TaskPresenter;
 use App\Services\TaskService;
 use Illuminate\Http\Request;
 
@@ -13,7 +15,7 @@ use Illuminate\Http\Request;
  */
 class TaskController extends Controller
 {
-    public function __construct(private TaskService $tasks) {}
+    public function __construct(private TaskService $tasks, private TaskPresenter $presenter) {}
 
     /** UC04, UC07: Add task, Milestone, Add subtask. */
     public function store(TaskRequest $request)
@@ -26,24 +28,23 @@ class TaskController extends Controller
             $this->authorize('edit', Project::find($data['project_id'])); // id lạ: Gate nhận null thì từ chối (403) như cũ
         }
 
-        return response()->json($this->tasks->present($this->tasks->create($user, $data), $user), 201);
+        return response()->json($this->presenter->present($this->tasks->create($user, $data), $user), 201);
     }
 
     public function show(Request $request, Task $task)
     {
         $this->authorize('view', $task);
 
-        return response()->json($this->tasks->present($task, $request->user()));
+        return response()->json($this->presenter->present($task, $request->user()));
     }
 
     /** UC05: tự lưu từng thay đổi từ panel hoặc ô của dòng. */
     public function update(TaskRequest $request, Task $task)
     {
         $this->authorize('update', $task);
-        $this->tasks->shifted = [];
-        $this->tasks->update($task, $request->user(), $request->validated());
+        $shifted = $this->tasks->update($task, $request->user(), $request->validated());
 
-        return response()->json($this->tasks->present($task->fresh(), $request->user()) + ['shifted' => $this->shifted($request->user())]);
+        return response()->json($this->presenter->present($task->fresh(), $request->user()) + ['shifted' => $this->shifted($shifted, $request->user())]);
     }
 
     /** Đợt 12: kéo nhóm việc đã chọn trên Timeline; một việc không hợp lệ thì không việc nào dời (TaskService::moveDates). */
@@ -60,16 +61,15 @@ class TaskController extends Controller
         $rows = collect($data['tasks'])->map(fn ($row) => [Task::findOrFail($row['id']), $row]);
         $rows->each(fn ($r) => $this->authorize('update', $r[0]));
 
-        $this->tasks->shifted = [];
-        $tasks = $this->tasks->moveDates($user, $rows->all(), $data['shift'] ?? true)->map(fn ($t) => $this->tasks->present($t, $user))->values();
+        [$moved, $shifted] = $this->tasks->moveDates($user, $rows->all(), $data['shift'] ?? true);
 
-        return response()->json(['tasks' => $tasks, 'shifted' => $this->shifted($user)]);
+        return response()->json(['tasks' => $moved->map(fn ($t) => $this->presenter->present($t, $user))->values(), 'shifted' => $this->shifted($shifted, $user)]);
     }
 
     /** Đợt 16: việc chờ bị dời theo (kèm ngày cũ cho Undo). */
-    private function shifted($user): array
+    private function shifted(array $shifted, $user): array
     {
-        return collect($this->tasks->shifted)->map(fn ($s) => ['task' => $this->tasks->present($s['task']->fresh(), $user), 'before' => $s['before']])->values()->all();
+        return collect($shifted)->map(fn ($s) => ['task' => $this->presenter->present($s['task']->fresh(), $user), 'before' => $s['before']])->values()->all();
     }
 
     /** UC09: trả batch_id cho thông báo Undo (UC37). */
@@ -88,15 +88,14 @@ class TaskController extends Controller
     {
         $action = $request->validate(['action' => ['required', 'in:complete,reopen,convert,accept,decline']])['action'];
         $this->authorize(in_array($action, ['accept', 'decline']) ? 'respond' : 'update', $task);
-        $this->tasks->setStatus($task, $request->user(), $action);
-        $next = $this->tasks->repeated; // việc lặp: lần kế tiếp vừa sinh (Đợt 9)
+        $next = $this->tasks->setStatus($task, $request->user(), $action); // việc lặp: lần kế tiếp vừa sinh (Đợt 9)
 
-        return response()->json($this->tasks->present($task->fresh(), $request->user())
-            + ($next ? ['next' => $this->tasks->present($next->fresh(), $request->user())] : []));
+        return response()->json($this->presenter->present($task->fresh(), $request->user())
+            + ($next ? ['next' => $this->presenter->present($next->fresh(), $request->user())] : []));
     }
 
     /** Mục #13 (2026-11-08): nhân bản việc kèm việc con và giá trị field. */
-    public function duplicate(Request $request, Task $task)
+    public function duplicate(Request $request, Task $task, TaskCopyService $copies)
     {
         $user = $request->user();
         $this->authorize('view', $task);
@@ -104,6 +103,6 @@ class TaskController extends Controller
             $this->authorize('edit', $task->project); // dự án trong thùng rác: null, 403 như cũ
         }
 
-        return response()->json($this->tasks->present($this->tasks->duplicate($user, $task), $user), 201);
+        return response()->json($this->presenter->present($copies->duplicate($user, $task), $user), 201);
     }
 }

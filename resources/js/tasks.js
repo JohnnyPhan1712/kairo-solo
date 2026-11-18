@@ -1163,7 +1163,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
             const t = st.get(Number(p.task));
             if (!t || t.inbox || t.planned === key) return;
             if (t.milestone) return toastOf(`“${t.title}” is a milestone: a date to reach, it needs no plan`);
-            // the server's rule too (TaskService::setPlanned): the day starts before the due date, unless it is overdue
+            // the server's rule too (TaskDates::setPlanned): the day starts before the due date, unless it is overdue
             const due = st.dueDate(t.due);
             if (due && due > st.now && new Date(key + 'T00:00') >= due) return toastOf({ kind: 'error', text: `Plan “${t.title}” before its due date (${st.fmtDue(t.due)})` });
             t.planned = key;
@@ -1428,7 +1428,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
         get extraH() {
             return this.canRepeat && !this.rep.kind ? 150 : 0;
         },
-        // Chuỗi lặp (TaskService::REPEAT_RULE) tách ra: kind, days (0 = CN) của weekly, n của periodic
+        // Chuỗi lặp (TaskDates::REPEAT_RULE) tách ra: kind, days (0 = CN) của weekly, n của periodic
         get rep() {
             const [kind = '', arg = ''] = ((this.task && this.task()?.repeat) || '').split(':');
             return { kind, days: kind === 'weekly' ? arg.split(',').map(Number) : [], n: kind === 'periodic' ? +arg : 0 };

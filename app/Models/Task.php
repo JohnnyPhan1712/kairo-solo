@@ -83,6 +83,22 @@ class Task extends Model
             ->whereDoesntHave('calendarEvent.source', fn ($s) => $s->onlyTrashed());
     }
 
+    /** Cuối danh sách: position của dự án hoặc my_position của người phụ trách (BR22). */
+    public static function nextPosition(string $column, int $id, string $order): int
+    {
+        return (int) self::where($column, $id)->max($order) + 1;
+    }
+
+    /** Vào section đầu và cuối thứ tự My tasks của người phụ trách (BR09, BR22); chưa lưu. */
+    public function putInMyTasks(User $owner): void
+    {
+        $section = Field::sectionOf($owner);
+        $values = $this->field_values ?? [];
+        $values[$section->id] ??= $section->options[0]['id'];
+        $this->field_values = $values;
+        $this->my_position ??= self::nextPosition('assignee_id', $owner->id, 'my_position');
+    }
+
     /** BR03: việc dự án được giao, chờ người nhận Accept/Decline. */
     public function isPending(): bool
     {

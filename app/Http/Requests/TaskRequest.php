@@ -23,9 +23,9 @@ class TaskRequest extends FormRequest
             'is_milestone' => ['sometimes', 'boolean'],
             'due' => ['sometimes', 'nullable', ...self::DATE],
             'start_date' => ['sometimes', 'nullable', ...self::DATE], // có giờ bắt đầu từ Đợt 9
-            'repeat' => ['sometimes', 'nullable', 'string', 'max:32', 'regex:'.\App\Services\TaskService::REPEAT_RULE],
+            'repeat' => ['sometimes', 'nullable', 'string', 'max:32', 'regex:'.\App\Support\TaskDates::REPEAT_RULE],
             'estimate' => ['sometimes', 'nullable', 'integer', 'min:5', 'max:1440'], // phút
-            'planned' => ['sometimes', 'nullable', 'date_format:Y-m-d'], // ngày định làm, luật ở TaskService::setPlanned
+            'planned' => ['sometimes', 'nullable', 'date_format:Y-m-d'], // ngày định làm, luật ở TaskDates::setPlanned
             'field_values' => ['sometimes', 'array'],
             // BR22: thứ tự trong dự án, trong My tasks
             'position' => ['sometimes', 'numeric'],

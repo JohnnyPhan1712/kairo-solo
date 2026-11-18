@@ -51,7 +51,7 @@ abstract class NotificationTestCase extends TestCase
         $for ??= $this->me;
 
         return Task::create($attrs + ['creator_id' => $for->id, 'assignee_id' => $for->id, 'title' => $title, 'status' => Task::TODO,
-            'due_at' => $due ? app(\App\Services\TaskService::class)->parseDue($due, $for->timezone) : null]);
+            'due_at' => $due ? \App\Support\TaskDates::parseDue($due, $for->timezone) : null]);
     }
 
     protected function runScheduler(): void

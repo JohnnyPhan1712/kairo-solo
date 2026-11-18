@@ -9,7 +9,7 @@ use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\ProjectService;
-use App\Services\TaskService;
+use App\Services\TaskPresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -42,7 +42,7 @@ class InlineImageAndPageActionsTest extends TestCase
         $this->post("/tasks/{$task->id}/attachments", ['file' => UploadedFile::fake()->create('notes.pdf', 5, 'application/pdf'), 'inline' => 1])
             ->assertCreated()->assertJsonPath('attachment.inline', false);
 
-        $files = app(TaskService::class)->present($task->fresh(), $this->owner)['files'];
+        $files = app(TaskPresenter::class)->present($task->fresh(), $this->owner)['files'];
         $this->assertSame(['notes.pdf'], array_column($files, 'name'));
         $this->get($img['url'])->assertOk(); // ảnh vẫn mở được qua quyền của việc
     }

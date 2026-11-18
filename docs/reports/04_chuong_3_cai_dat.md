@@ -35,7 +35,7 @@ Mã nguồn chia thành các module nghiệp vụ đồng nhất giữa backend 
 | Tên | Module | Use case | Phụ trách chính |
 | --- | --- | --- | --- |
 | `account` | Tài khoản & Xác thực | UC01–UC03 | Breeze, ProfileController, EnsureAccountActive |
-| `tasks` | Việc và Inbox | UC04–UC10 | TaskService, TaskController, TaskDependencyController, InboxController |
+| `tasks` | Việc và Inbox | UC04–UC10 | TaskService, TaskPresenter, TaskDependencyService, TaskCopyService, InboxService, TaskController, TaskDependencyController, InboxController |
 | `organize` | Tổ chức việc (view, section, field, My tasks) | UC11–UC14 | MyTasksService, ViewController, FieldService, FieldController |
 | `projects` | Dự án, Thành viên, Bình luận, Messages | UC16–UC20, UC22 | ProjectService, MembershipService, CommentService, ProjectController |
 | `documents` | Tài liệu, Tệp đính kèm, Page | UC23, UC24, UC38 | DocumentService, DocumentController, PagePolicy, AttachmentPolicy |
@@ -126,7 +126,7 @@ resources/
 ```
 
 **Cơ chế tái sử dụng view (kế thừa từ mockup) trên trang thật:**
-1. **My tasks và Trang dự án:** Dùng chung `@include('shared.task-view')` và `<x-detail-panel />`. Máy chủ serialize toàn bộ dữ liệu cần thiết thành `window.taskState` qua `MyTasksService::state($user, ?$project)` (danh sách việc đã qua `TaskService::present`, danh sách fields, projects, people, tabs). File `modules/organize.js` nạp dữ liệu này vào store `tasks`.
+1. **My tasks và Trang dự án:** Dùng chung `@include('shared.task-view')` và `<x-detail-panel />`. Máy chủ serialize toàn bộ dữ liệu cần thiết thành `window.taskState` qua `MyTasksService::state($user, ?$project)` (danh sách việc đã qua `TaskPresenter::present`, danh sách fields, projects, people, tabs). File `modules/organize.js` nạp dữ liệu này vào store `tasks`.
 2. **Cơ chế phản ứng hai chiều:** `modules/organize.js` sử dụng `Alpine.effect` để theo dõi từng thay đổi trên object việc và field trong store. Khi người dùng thao tác trên giao diện (sửa tiêu đề, kéo thả nhóm, gán nhãn, đổi trạng thái), hiệu ứng phát hiện sự khác biệt và gửi request ngầm tương ứng (`PATCH /tasks/{task}`, `PUT /views`...) tới máy chủ, sau đó cập nhật lại dữ liệu chuẩn từ máy chủ trả về. Nhờ vậy, hơn 2.000 dòng mã JavaScript và giao diện phức tạp đã duyệt ở mockup được giữ nguyên vẹn mà không cần viết lại.
 3. **Móc đồng bộ (`window.taskSync`):** Bật các chức năng máy chủ khi ở trang thật: lưu tabs qua `PUT /views`, xóa kèm Undo qua `/undo/{batch}`, tải lịch sử thay đổi thật (`taskSync.histOf`), và kiểm tra quyền sửa (`canTalk` khóa khi dự án lưu trữ).
 
@@ -158,7 +158,7 @@ resources/
 - `TaskService` quản lý toàn bộ các quy tắc nghiệp vụ của việc: tạo việc từ sự kiện lịch, email, việc được giao hoặc tự tạo (BR01, BR03); xác thực ngày bắt đầu và hạn chót theo múi giờ người dùng (BR06); xử lý việc con một cấp (BR04); chuyển dự án và làm sạch field cũ (BR05); kiểm tra phụ thuộc không vòng lặp (BR08).
 - **Trạng thái việc:** Hệ thống duy trì đúng 3 trạng thái cốt lõi: `inbox`, `todo`, `done` (BR02). Việc mới từ lịch, email hoặc người khác giao sẽ vào `inbox`. Khi phân loại, việc chuyển sang `todo` và gán vào section đầu tiên của My tasks.
 - **Tích hợp Audit Trail và Undo:** Mọi thao tác xóa việc hoặc cập nhật trạng thái đều được bọc trong lô `AuditService::batch()`. Khi xóa, hệ thống trả về `batch_id` kèm Toast thông báo có nút Undo (thời hạn 60 giây, hỗ trợ phím tắt Ctrl+Z). Xóa việc giữ nguyên liên kết phụ thuộc để khi hoàn tác có thể phục hồi toàn vẹn.
-- **Giờ bắt đầu và việc lặp lại (Đợt 9, migration `2026_11_12_000000_add_start_time_and_repeat_to_tasks`):** cột `tasks.start_time` (TIME, rỗng, chỉ có khi có `start_date`) và `tasks.repeat` (VARCHAR 32, rỗng) theo `TaskService::REPEAT_RULE`: `daily`, `weekly:<thứ>`, `monthly`, `yearly`, `periodic:<n>`. Mục Repeats ở chân bộ chọn ngày; không có hạn thì lỗi "Set a due date before making the task repeat.". Hoàn thành việc lặp thì `TaskService` sinh lần kế tiếp (bản sao như Duplicate, hạn dời theo múi giờ người phụ trách, giữ giờ) và `PATCH /tasks/{task}/status` trả kèm `next` (BR06).
+- **Giờ bắt đầu và việc lặp lại (Đợt 9, migration `2026_11_12_000000_add_start_time_and_repeat_to_tasks`):** cột `tasks.start_time` (TIME, rỗng, chỉ có khi có `start_date`) và `tasks.repeat` (VARCHAR 32, rỗng) theo `TaskDates::REPEAT_RULE`: `daily`, `weekly:<thứ>`, `monthly`, `yearly`, `periodic:<n>`. Mục Repeats ở chân bộ chọn ngày; không có hạn thì lỗi "Set a due date before making the task repeat.". Hoàn thành việc lặp thì `TaskCopyService` sinh lần kế tiếp (bản sao như Duplicate, hạn dời theo múi giờ người phụ trách, giữ giờ) và `PATCH /tasks/{task}/status` trả kèm `next` (BR06).
 - **Thêm việc:** nút + Create ở thanh trên (Task: hộp thêm nhanh gồm tiêu đề, hạn, dự án, người phụ trách, Milestone; Project, Page, Message, Calendar link, Invite); thêm liên tục bằng Enter giữ ô nhập dưới việc vừa tạo ở List, Board, Timeline; bộ chọn ngày của Milestone chỉ có Due date và Due time chọn từ danh sách.
 - Inbox (`InboxController`): Hỗ trợ lọc theo nguồn gốc (`source = ics, email, assigned`) và sắp xếp theo thời điểm vào Inbox hoặc theo hạn chót. Thao tác tiếp nhận hoặc xóa việc diễn ra trực tiếp trên dòng với phản hồi tức thì.
 

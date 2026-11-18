@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CalendarEvent;
 use App\Services\IcsSyncService;
-use App\Services\TaskService;
+use App\Services\TaskPresenter;
 use Illuminate\Http\Request;
 
 /**
@@ -12,13 +12,13 @@ use Illuminate\Http\Request;
  */
 class CalendarEventController extends Controller
 {
-    public function convert(Request $request, CalendarEvent $event, IcsSyncService $ics, TaskService $tasks)
+    public function convert(Request $request, CalendarEvent $event, IcsSyncService $ics, TaskPresenter $presenter)
     {
         // Nguồn trong Trash thì source rỗng: sự kiện không còn hiện
         abort_unless($event->source && $request->user()->can('manage', $event->source), 404);
         [$task, $created] = $ics->convert($event, $request->user());
 
-        return response()->json(['task' => $tasks->present($task, $request->user()), 'created' => $created], $created ? 201 : 200);
+        return response()->json(['task' => $presenter->present($task, $request->user()), 'created' => $created], $created ? 201 : 200);
     }
 
     /** "Hide this event" (2026-11-07): ẩn khỏi Planner, Schedule, không tính bận; không ghi nhật ký (như đồng bộ sự kiện). */

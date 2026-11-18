@@ -8,6 +8,7 @@ use App\Models\Task;
 use App\Models\TimeBlock;
 use App\Models\User;
 use App\Support\Html;
+use App\Support\TaskDates;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -22,8 +23,6 @@ class PlannerService
     // ponytail: nạp sẵn một khoảng cố định thay vì theo trang lịch đang xem; nới ra khi người dùng xem xa hơn
     const DAYS_BACK = 30;
     const DAYS_AHEAD = 90;
-
-    public function __construct(private TaskService $tasks) {}
 
     /** cfg của data-planner, cột Waiting và bộ lọc nguồn lịch, đúng dạng planner/partials/grid đọc. */
     public function schedule(User $user, string $view, string $date): array
@@ -50,7 +49,7 @@ class PlannerService
                 'code' => $t->project_id ? (string) $t->project_id : '',
                 'chip' => $t->project ? $this->short($t->project->name) : null,
                 'route' => $this->color($t->project?->color, $t->project_id),
-                'due' => $t->due_at ? $this->tasks->dueLabel($t->due_at, $user->timezone) : null,
+                'due' => $t->due_at ? TaskDates::dueLabel($t->due_at, $user->timezone) : null,
                 'hoursLeft' => $t->due_at ? now()->diffInHours($t->due_at, false) : null,
             ]);
 
@@ -69,7 +68,7 @@ class PlannerService
             ->map(fn ($t) => [
                 'id' => $t->id,
                 'title' => $t->title,
-                'due' => $this->tasks->formatDue($t->due_at, $user->timezone),
+                'due' => TaskDates::formatDue($t->due_at, $user->timezone),
                 'source' => $t->source,
                 'calendarName' => $t->calendarEvent?->source?->name, // nhãn tên lịch ở dòng Planner (Đợt 15)
                 'description' => Html::plain($t->description), // tooltip chữ thuần (Đợt 14)
@@ -193,7 +192,7 @@ class PlannerService
         }
         $due = $task->due_at;
         if ($due && $due->isFuture() && $end->gt($due)) {
-            throw ValidationException::withMessages(['end' => 'This block ends after the due date ('.$this->tasks->dueLabel($due, $user->timezone)
+            throw ValidationException::withMessages(['end' => 'This block ends after the due date ('.TaskDates::dueLabel($due, $user->timezone)
                 .'). Plan it earlier or change the due date.']);
         }
     }

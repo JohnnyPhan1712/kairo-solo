@@ -279,7 +279,9 @@ class IcsSyncService
             $event->update(['task_id' => $task->id]);
         }
         if ($task) {
-            return [$task->status === Task::INBOX ? $this->tasks->setStatus($task, $user, 'convert') : $task, false];
+            $task->status === Task::INBOX && $this->tasks->setStatus($task, $user, 'convert');
+
+            return [$task, false];
         }
 
         return DB::transaction(fn () => [$this->makeTask($event, $user), true]);

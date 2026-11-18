@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Task;
 use App\Models\User;
-use App\Services\TaskService;
+use App\Support\TaskDates;
 use Illuminate\Http\Request;
 
 /** Ô tìm kiếm trên thanh trên: việc, dự án, người của người dùng. Đợt 26: tham số type, assignee; mỗi loại tối đa 20. */
@@ -12,7 +12,7 @@ class SearchController extends Controller
 {
     const LIMIT = 20; // giao diện hiện 5 dòng, "Show more" mở tới 20
 
-    public function __invoke(Request $request, TaskService $taskService)
+    public function __invoke(Request $request)
     {
         $in = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'type' => ['nullable', 'in:tasks,projects,people'], 'assignee' => ['nullable', 'integer']]);
         $q = trim($in['q'] ?? '');
@@ -39,7 +39,7 @@ class SearchController extends Controller
                     fn ($w) => $w->where('title', 'like', $like))
                 ->with('project:id,name,archived_at,color', 'parent:id,title', 'assignee:id,name')
                 ->orderByRaw("status = 'done'")->latest('id')->limit(self::LIMIT)->get()
-                ->map(function (Task $t) use ($user, $taskService) {
+                ->map(function (Task $t) use ($user) {
                     // Việc inbox của mình mở Inbox; việc con mở panel của việc cha
                     $inbox = $t->status === Task::INBOX || ($t->isPending() && $t->assignee_id === $user->id);
                     $top = ['task' => $t->parent_id ?? $t->id];
@@ -52,7 +52,7 @@ class SearchController extends Controller
                         'done' => $t->status === Task::DONE,
                         'archived' => (bool) $t->project?->archived_at,
                         'assignee' => $t->assignee?->name,
-                        'due' => $taskService->formatDue($t->due_at, $user->timezone) ?: null,
+                        'due' => TaskDates::formatDue($t->due_at, $user->timezone) ?: null,
                         'route' => $t->project ? $t->project->route_color : null,
                         'url' => $inbox ? route('inbox') : ($t->project_id ? route('projects.show', ['project' => $t->project_id] + $top) : route('my-tasks', $top)),
                     ];

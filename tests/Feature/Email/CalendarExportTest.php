@@ -5,7 +5,7 @@ namespace Tests\Feature\Email;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditService;
-use App\Services\TaskService;
+use App\Support\TaskDates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -25,7 +25,7 @@ class CalendarExportTest extends TestCase
     private function task(string $title, string $status = Task::TODO, ?string $due = null): Task
     {
         return Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => $title, 'status' => $status,
-            'due_at' => $due ? app(TaskService::class)->parseDue($due, $this->me->timezone) : null]);
+            'due_at' => $due ? TaskDates::parseDue($due, $this->me->timezone) : null]);
     }
 
     private function feed(): string

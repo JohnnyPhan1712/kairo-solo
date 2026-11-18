@@ -80,7 +80,7 @@
         </div>
         @if ($task)
             {{-- Đợt 9, mục Repeats như Asana: kiểu lặp, thứ trong tuần, n ngày sau khi xong; lịch tô các lần lặp tới.
-                 Giá trị là chuỗi TaskService::REPEAT_RULE, xong việc thì sinh lần kế tiếp (TaskService::repeatNext). --}}
+                 Giá trị là chuỗi TaskDates::REPEAT_RULE, xong việc thì sinh lần kế tiếp (TaskCopyService::repeat). --}}
             <div x-show="canRepeat && rep.kind" x-cloak class="border-t border-line px-3 py-2.5 text-[13px]">
                 {{-- Kiểu lặp: dropdown cùng kiểu danh sách giờ ở trên (không dùng select của trình duyệt) --}}
                 <div class="flex items-center" x-data="{ kinds: false }" @click.outside="kinds = false" @keydown.escape.stop="kinds = false">

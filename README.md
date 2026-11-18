@@ -222,7 +222,7 @@ Mỗi file chỉ có một người phụ trách, ghi ở đầu file. Chỉ s�
 | Module (tên trong file) | Use case | Phụ trách | File |
 | --- | --- | --- | --- |
 | `account` | UC01–03 |  | `ProfileController` (Breeze), `routes/auth.php`, `Middleware/EnsureAccountActive` |
-| `tasks` | UC04–10 |  | `InboxController`, `TaskController`, `TaskDependencyController`, `SearchController`; `TaskService`; `TaskPolicy` |
+| `tasks` | UC04–10 |  | `InboxController`, `TaskController`, `TaskDependencyController`, `SearchController`; `TaskService`, `TaskPresenter`, `TaskDependencyService`, `TaskCopyService`, `InboxService`; `TaskPolicy` |
 | `organize` | UC11–14 |  | `MyTasksController`, `ViewController`, `FieldController`; `MyTasksService`, `FieldService`; `FieldPolicy` (quyền lưu tab kiểm trong `ViewController`) |
 | `projects` | UC16–20 |  | `ProjectController`, `ProjectMemberController`, `CommentController`, `MessageController`, `TemplateController`; `ProjectService`, `TemplateService`, `MembershipService`, `CommentService`; `ProjectPolicy`, `CommentPolicy`, `MessagePolicy` |
 | `documents` | UC23–24 |  | `DocumentController` (tệp, link, page); `DocumentService`; `AttachmentPolicy`, `PagePolicy` |

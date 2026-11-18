@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Task;
 use App\Models\User;
+use App\Support\TaskDates;
 use Sabre\VObject\Component\VCalendar;
 
 /**
@@ -13,15 +14,13 @@ use Sabre\VObject\Component\VCalendar;
  */
 class IcsExportService
 {
-    public function __construct(private TaskService $tasks) {}
-
     public function build(User $user): string
     {
         $cal = new VCalendar(['PRODID' => '-//Kairo//Schedule export//EN', 'X-WR-CALNAME' => 'Kairo']);
 
         $due = Task::where('assignee_id', $user->id)->where('status', Task::TODO)->whereNotNull('due_at')->orderBy('due_at')->get(['id', 'title', 'due_at']);
         foreach ($due as $t) {
-            $local = $this->tasks->formatDue($t->due_at, $user->timezone);
+            $local = TaskDates::formatDue($t->due_at, $user->timezone);
             $event = $cal->add('VEVENT', ['UID' => "due-$t->id@kairo", 'SUMMARY' => 'Due: '.$t->title]);
             if (strlen($local) === 10) {
                 $event->add('DTSTART', $t->due_at->copy()->tz($user->timezone), ['VALUE' => 'DATE']); // hạn cả ngày

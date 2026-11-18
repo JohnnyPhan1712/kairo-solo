@@ -78,6 +78,12 @@ class Field extends Model
         ];
     }
 
+    /** Field Section của dự án hoặc của My tasks một người. */
+    public static function sectionOf(Project|User $owner): self
+    {
+        return $owner->fields()->where('system_key', self::SECTION)->firstOrFail();
+    }
+
     /** Field Story points hệ thống của dự án (BR38). */
     public static function storyPoints(): array
     {

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Module My tasks (UC11). Dựng window.taskState theo đúng dạng store "tasks" (resources/js/tasks.js)
- * mà shared/task-view đọc; resources/js/modules/organize.js đổi việc (dạng TaskService::present)
+ * mà shared/task-view đọc; resources/js/modules/organize.js đổi việc (dạng TaskPresenter::present)
  * sang dạng store và đồng bộ thay đổi về máy chủ. Người được nhận diện bằng nhãn duy nhất trong trang (people: id → nhãn).
  */
 class MyTasksService
@@ -27,7 +27,7 @@ class MyTasksService
     const ICONS = ['list' => 'list', 'board' => 'columns-3', 'timeline' => 'chart-gantt', 'calendar' => 'calendar', 'page' => 'file-text',
         'documents' => 'paperclip', 'dashboard' => 'layout-dashboard', 'messages' => 'message-square', 'embed' => 'globe'];
 
-    public function __construct(private TaskService $tasks, private CommentService $comments, private DocumentService $docs) {}
+    public function __construct(private TaskPresenter $presenter, private CommentService $comments, private DocumentService $docs) {}
 
     /** My tasks, hoặc trang của một dự án ($project: mọi việc cấp trên của dự án, kể cả Pending, FR10). */
     public function state(User $user, ?Project $project = null, bool $now = false): array
@@ -63,7 +63,7 @@ class MyTasksService
             'now' => now()->toIso8601String(),
             'tz' => $user->timezone, // bộ chọn ngày tính "hôm nay" theo Profile
             'people' => $people,
-            'tasks' => $this->tasks->presentMany($tasks, $user)->values(),
+            'tasks' => $this->presenter->presentMany($tasks, $user)->values(),
             'blocks' => $blocks
                 ->map(fn ($b) => ['id' => (string) $b->id, 'task' => $b->task_id, 'start' => $b->start_at->toIso8601String(), 'end' => $b->end_at->toIso8601String()]),
             'projects' => $projects->map(fn ($p) => [

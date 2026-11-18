@@ -3,7 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Task;
-use App\Services\TaskService;
+use App\Services\InboxService;
+use App\Services\TaskPresenter;
 use Illuminate\Http\Request;
 
 /**
@@ -24,12 +25,12 @@ class InboxController extends Controller
         return response()->json(['count' => $q->count(), 'last' => $last ? ['id' => $last->id, 'title' => $last->title] : null, 'quiet' => $quiet]);
     }
 
-    public function index(Request $request, TaskService $tasks)
+    public function index(Request $request, InboxService $inbox, TaskPresenter $presenter)
     {
         $data = $request->validate(['source' => ['nullable', 'string', 'max:20'], 'sort' => ['nullable', 'in:newest,oldest,due']]);
         $user = $request->user();
-        $list = $tasks->inbox($user, $data['source'] ?? null, $data['sort'] ?? 'newest');
-        $shown = $tasks->presentMany($list, $user);
+        $list = $inbox->list($user, $data['source'] ?? null, $data['sort'] ?? 'newest');
+        $shown = $presenter->presentMany($list, $user);
         $items = $list->toBase()
             // Mục 21.3: giờ, địa điểm, link, tên môn, người tổ chức của sự kiện lịch; người gửi của email (2026-11-05)
             ->map(fn ($task, $i) => $shown[$i] + ['event' => ($e = $task->calendarEvent) ? [
@@ -48,7 +49,7 @@ class InboxController extends Controller
     }
 
     /** Mục 21.5: Convert hoặc Delete nhiều mục; trả mục đã làm, mục bỏ qua kèm lý do và batch_id cho một Undo. */
-    public function bulk(Request $request, TaskService $tasks)
+    public function bulk(Request $request, InboxService $inbox)
     {
         $data = $request->validate([
             'ids' => ['required', 'array', 'max:500'],
@@ -57,6 +58,6 @@ class InboxController extends Controller
             'project_id' => ['nullable', 'integer'],
         ]);
 
-        return response()->json($tasks->bulkInbox($request->user(), $data['ids'], $data['action'], $data['project_id'] ?? null));
+        return response()->json($inbox->bulk($request->user(), $data['ids'], $data['action'], $data['project_id'] ?? null));
     }
 }

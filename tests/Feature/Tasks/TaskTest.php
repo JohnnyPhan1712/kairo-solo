@@ -10,7 +10,7 @@ use App\Models\Task;
 use App\Models\TimeBlock;
 use App\Models\User;
 use App\Services\ProjectService;
-use App\Services\TaskService;
+use App\Support\TaskDates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -227,8 +227,7 @@ class TaskTest extends TestCase
     {
         $tz = 'Pacific/Kiritimati'; // UTC+14: "hôm nay" khác ngày UTC phần lớn thời gian
         $this->editor->update(['timezone' => $tz]);
-        $ts = app(TaskService::class);
-        foreach (['Late' => now()->subHour()->second(0), 'Today' => $ts->parseDue(now($tz)->toDateString(), $tz), 'None' => null] as $title => $due) {
+        foreach (['Late' => now()->subHour()->second(0), 'Today' => TaskDates::parseDue(now($tz)->toDateString(), $tz), 'None' => null] as $title => $due) {
             Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => $title, 'status' => Task::INBOX, 'source' => 'email', 'due_at' => $due]);
         }
         $html = $this->actingAs($this->editor)->get('/inbox')->assertOk()->getContent();

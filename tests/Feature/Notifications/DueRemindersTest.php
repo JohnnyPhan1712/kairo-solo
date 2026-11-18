@@ -6,7 +6,7 @@ use App\Mail\NotificationMail;
 use App\Models\Task;
 use App\Services\AuditService;
 use App\Services\ProjectService;
-use App\Services\TaskService;
+use App\Support\TaskDates;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -121,7 +121,7 @@ class DueRemindersTest extends NotificationTestCase
         $task = $this->task('Essay', '2026-11-05T18:00');
         $this->at('2026-11-04 17:00');
         $this->runScheduler();
-        $task->update(['due_at' => app(TaskService::class)->parseDue('2026-11-06T18:00', $this->me->timezone)]); // dời sang thứ Sáu 18:00
+        $task->update(['due_at' => TaskDates::parseDue('2026-11-06T18:00', $this->me->timezone)]); // dời sang thứ Sáu 18:00
         $this->at('2026-11-05 17:00');
         $this->runScheduler();
 

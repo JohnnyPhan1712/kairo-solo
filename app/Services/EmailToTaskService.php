@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Field;
 use App\Models\InboundEmail;
 use App\Models\Project;
 use App\Models\Task;
@@ -18,7 +19,7 @@ class EmailToTaskService
 {
     const MAX_FILES = 10;
 
-    public function __construct(private DocumentService $documents, private TaskService $tasks, private AuditService $audit) {}
+    public function __construct(private DocumentService $documents, private AuditService $audit) {}
 
     /** Địa chỉ nhận của một người, hoặc của một dự án của họ (dấu cộng, Mailgun Route `.*@domain` vẫn bắt). */
     public static function address(User $user, ?Project $project = null): string
@@ -50,7 +51,7 @@ class EmailToTaskService
                     'user_id' => $user->id, 'message_id' => $messageId, 'subject' => mb_substr($subject, 0, 255),
                     'sender' => mb_substr($sender, 0, 255), 'received_at' => now(),
                 ]);
-                $task = $this->tasks->fromEmail($user, $inbox ? null : $project, $inbox, [
+                $task = $this->createTask($user, $inbox ? null : $project, $inbox, [
                     'source_ref' => $messageId, 'title' => $this->title($subject),
                     'description' => $body === '' ? null : mb_strcut($body, 0, 60000), // cột text 65.535 byte
                 ]);
@@ -72,6 +73,33 @@ class EmailToTaskService
         } catch (UniqueConstraintViolationException) {
             return null;
         }
+    }
+
+    /**
+     * UC31 (chốt 2026-11-04): email người dùng tự chuyển tiếp là việc đã phân loại nên vào todo ngay, giao cho chính họ.
+     * Có dự án thì vào section đầu, cuối danh sách của dự án, chưa giao (N4); $inbox = true khi địa chỉ dự án không dùng được.
+     * Chuyển từ TaskService::fromEmail (rà soát H2).
+     */
+    private function createTask(User $user, ?Project $project, bool $inbox, array $data): Task
+    {
+        $task = new Task($data + ['creator_id' => $user->id, 'source' => 'email', 'status' => $inbox ? Task::INBOX : Task::TODO]);
+        if ($project) {
+            // N4 (chốt 2026-11-18): như Asana, việc chưa giao ở section đầu của dự án, không vào My tasks của ai
+            $section = Field::sectionOf($project);
+            $task->project_id = $project->id;
+            $task->position = Task::nextPosition('project_id', $project->id, 'position');
+            $task->field_values = [$section->id => $section->options[0]['id']];
+            $task->save();
+
+            return $task;
+        }
+        $task->assignee_id = $user->id;
+        if (! $inbox) {
+            $task->putInMyTasks($user);
+        }
+        $task->save();
+
+        return $task;
     }
 
     /** Message-ID dài quá cột thì băm; không có thì băm nội dung để gửi lại cùng một email vẫn chỉ ra một việc. */
