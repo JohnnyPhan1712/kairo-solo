@@ -6,6 +6,7 @@ use App\Models\Field;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -76,6 +77,53 @@ class FieldService
                 $item->update(['field_values' => array_filter($values, fn ($x) => $x !== null && $x !== []) ?: null]);
             }
         });
+    }
+
+    /** Rà soát L3: thêm một option sau option `after` (không có thì ở cuối). Không kiểm version: hai người cùng thêm thì cả hai còn. */
+    public function addOption(Field $field, array $data, ?string $after): ?string
+    {
+        return $this->onOptions($field, null, function ($options) use ($data, $after) {
+            $ids = array_column($options, 'id');
+            if (isset($data['id']) && in_array($data['id'], $ids, true)) {
+                $this->fail('options', 'This option already exists.');
+            }
+            $at = $after === null ? false : array_search($after, $ids, true);
+            array_splice($options, $at === false ? count($options) : $at + 1, 0, [array_intersect_key($data, ['id' => 1, 'name' => 1, 'color' => 1])]);
+
+            return $options;
+        });
+    }
+
+    /** Đổi tên hoặc màu một option; version lệch thì 409. */
+    public function editOption(Field $field, string $id, array $data, ?string $version): ?string
+    {
+        return $this->onOptions($field, $version, fn ($options) => array_map(
+            fn ($o) => $o['id'] === $id ? array_merge($o, $data) : $o, $this->having($options, $id)));
+    }
+
+    /** Bỏ một option (section: việc về section đầu, BR09); trả batch_id để Undo. */
+    public function removeOption(Field $field, string $id, ?string $version): ?string
+    {
+        return $this->onOptions($field, $version, fn ($options) => array_values(array_filter(
+            $this->having($options, $id), fn ($o) => $o['id'] !== $id)));
+    }
+
+    /** Khóa dòng field, kiểm version với bản trong CSDL rồi lưu danh sách mới qua update() (giữ BR09, BR10, Undo). */
+    private function onOptions(Field $field, ?string $version, callable $edit): ?string
+    {
+        return DB::transaction(function () use ($field, $version, $edit) {
+            $locked = Field::lockForUpdate()->findOrFail($field->id);
+            abort_if($version !== null && $version !== $locked->version(), 409, 'Someone else changed these sections. The latest list is loaded.');
+
+            return $this->update($locked, ['options' => $edit($locked->options ?? [])]);
+        });
+    }
+
+    private function having(array $options, string $id): array
+    {
+        abort_unless(in_array($id, array_column($options, 'id'), true), 404);
+
+        return $options;
     }
 
     /**

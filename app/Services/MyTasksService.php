@@ -131,6 +131,7 @@ class MyTasksService
             'name' => $f->name,
             'type' => $f->type,
             'options' => array_map(fn ($o) => array_merge($o, ['color' => $o['color'] ?? 3]), $f->options ?? []),
+            'version' => $f->version(), // Rà soát L3: gửi kèm khi sửa một section
             // Đợt 20: mức quyền, người được chọn (id) và field có khóa với người xem không (Chỉ xem đã bị chặn ở chỗ khác)
             'access' => $f->edit_access ?? 'all',
             'editors' => array_map('strval', $f->editor_ids ?? []),

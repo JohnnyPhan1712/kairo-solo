@@ -25,6 +25,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/fields/{field}/access', [FieldController::class, 'access']); // Đợt 20: Field access
     Route::put('/projects/{project}/columns/{key}/access', [FieldController::class, 'columnAccess']); // Assignee, Due date
     Route::delete('/fields/{field}', [FieldController::class, 'destroy']);
+    // Rà soát L3 (Đợt 17): một section mỗi request, kèm version
+    Route::post('/fields/{field}/options', [FieldController::class, 'addOption']);
+    Route::patch('/fields/{field}/options/{option}', [FieldController::class, 'editOption']);
+    Route::delete('/fields/{field}/options/{option}', [FieldController::class, 'removeOption']);
     Route::post('/field-templates', [TemplateController::class, 'saveField']);
     Route::delete('/field-templates/{template}', [TemplateController::class, 'destroyField']);
 });

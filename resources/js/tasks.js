@@ -2694,15 +2694,16 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                 if (form.id) {
                     const f = this.st.field(form.id);
                     f.name = name;
-                    f.options = options;
                     // A value whose option was removed is cleared (on tasks and pages); a task always has a section, so it
                     // goes to the first.
                     const ok = (id) => options.some((o) => o.id === id);
-                    this.st.valued().forEach((t) => {
+                    const clear = () => this.st.valued().forEach((t) => {
                         const v = t.values[f.id];
                         if (Array.isArray(v)) t.values[f.id] = v.filter(ok);
                         else if (f.type === 'single_select' && v && !ok(v)) t.values[f.id] = f.system ? options[0].id : '';
                     });
+                    if (f.system === 'section') this.saveSections(f, options, clear);
+                    else (f.options = options), clear();
                     this.$dispatch('app-toast', 'Field saved');
                 } else {
                     const f = this.st.addField(this.scope, { name, type: form.type, options });
@@ -3870,6 +3871,13 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
             },
 
             // ---- sections: the options of the Section field (D2)
+            // Rà soát L3 (Đợt 17): every change of the list goes through here; the real app sends each added, renamed,
+            // recolored or deleted section at once (taskSync.sections). move: what the change does to tasks.
+            saveSections(f, next, move = () => {}) {
+                if (window.taskSync) return window.taskSync.sections(f, next, move);
+                f.options = next;
+                move();
+            },
             startSection(after) {
                 this.stopEditing();
                 this.menu = null;
@@ -3880,7 +3888,10 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                 const name = this.draft.trim();
                 if (name && this.newSection) {
                     const i = this.sections.findIndex((s) => s.id === this.newSection.after);
-                    this.sections.splice(i < 0 ? this.sections.length : i + 1, 0, { id: 's' + ++this.st.seq, name, color: 3 });
+                    const next = [...this.sections];
+                    // random id: two people adding a section at once must not pick the same one
+                    next.splice(i < 0 ? next.length : i + 1, 0, { id: 's' + Math.random().toString(36).slice(2, 8), name, color: 3 });
+                    this.saveSections(this.sectionField, next);
                 }
                 this.newSection = null;
                 this.draft = '';
@@ -3894,7 +3905,8 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
             },
             rename() {
                 const s = this.sections.find((x) => x.id === this.renaming);
-                if (s && this.draft.trim()) s.name = this.draft.trim();
+                const name = this.draft.trim();
+                if (s && name && name !== s.name) this.saveSections(this.sectionField, this.sections.map((x) => (x.id === s.id ? { ...x, name } : x)));
                 this.renaming = null;
                 this.draft = '';
             },
@@ -3903,8 +3915,8 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                 this.menu = null;
                 if (this.sections.length < 2) return this.$dispatch('app-toast', 'Keep at least one section');
                 const rest = this.sections.filter((x) => x.id !== s.id);
-                this.st.items.filter((t) => t.values[this.skey] === s.id).forEach((t) => (t.values[this.skey] = rest[0].id));
-                this.sectionField.options = rest;
+                const moved = this.st.items.filter((t) => t.values[this.skey] === s.id);
+                this.saveSections(this.sectionField, rest, () => moved.forEach((t) => (t.values[this.skey] = rest[0].id)));
                 this.$dispatch('app-toast', '“' + s.name + '” deleted. Its tasks moved to ' + rest[0].name);
             },
         };

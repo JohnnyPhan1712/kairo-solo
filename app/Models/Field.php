@@ -50,6 +50,12 @@ class Field extends Model
             || ($this->edit_access === 'selected' && in_array($user->id, $this->editor_ids ?? [], true));
     }
 
+    /** Rà soát L3: mã phiên bản của danh sách option (bảng fields không có updated_at); trình duyệt gửi lại, lệch thì 409. */
+    public function version(): string
+    {
+        return substr(md5(json_encode($this->options ?? [])), 0, 12);
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

@@ -5,7 +5,7 @@
 // bản của máy chủ. Nhờ vậy các ô x-model của view không phải sửa. Người được nhận diện bằng nhãn (state.people).
 import registerTasks from '../tasks.js';
 import registerEditor from '../editor.js';
-import { api, iso, stamp } from '../common/utils.js';
+import { api, iso, keepAlive, stamp } from '../common/utils.js';
 
 const local = (when) => (when ? stamp(new Date(when)) : '');
 const docText = (n) => {
@@ -230,11 +230,13 @@ export default function register(Alpine) {
         asynced.set(a.id, sent);
     }
 
-    // ---- Section và field (UC13, UC14): store.fields so với bản đã lưu; đổi cả field lẫn việc thì gửi field trước
+    // ---- Field (UC14): store.fields so với bản đã lưu; đổi cả field lẫn việc thì gửi field trước. Section không đi đường
+    // này (gửi ngay từng thay đổi, xem sections dưới đây), nên không so danh sách section ở mỗi lần store đổi.
     const fshape = (f) => JSON.stringify({ name: f.name, options: (f.options || []).map(({ id, name, color }) => ({ id, name, color })) });
     const fsynced = new Map();
-    const rememberField = (f) => fsynced.set(f.id, fshape(f));
-    const fieldsDirty = () => st.fields.length !== fsynced.size || st.fields.some((f) => fsynced.get(f.id) !== fshape(f));
+    const tracked = () => st.fields.filter((f) => f.system !== 'section');
+    const rememberField = (f) => f.system !== 'section' && fsynced.set(f.id, fshape(f));
+    const fieldsDirty = () => tracked().length !== fsynced.size || tracked().some((f) => fsynced.get(f.id) !== fshape(f));
     // Field mới: id tạm đổi sang id thật, đổi luôn khóa trong giá trị việc/page/tệp và trong cấu hình tab (sửa tại chỗ để
     // My tasks vẫn sửa đúng object cấu hình đã lưu)
     const remap = (from, to) => {
@@ -286,7 +288,7 @@ export default function register(Alpine) {
             fsynced.delete(id);
             undoToast('Field deleted from every task', (await api('DELETE', `/fields/${id}`)).batch_id); // UC14 1b
         }
-        for (const f of st.fields) {
+        for (const f of tracked()) {
             const body = JSON.parse(fshape(f));
             if (!fsynced.has(f.id)) {
                 const j = await api('POST', '/fields', { ...body, type: f.type, project_id: f.scope === 'my' ? null : +f.scope });
@@ -301,6 +303,40 @@ export default function register(Alpine) {
                 if (r.batch_id) undoToast(f.system === 'section' ? 'Section deleted. Its tasks moved to the first section' : 'Options removed from tasks', r.batch_id);
             }
         }
+    }
+
+    // ---- Section (UC13; rà soát L3, Đợt 17): mỗi thao tác một request ngay lúc làm, kèm version của field nên máy chủ
+    // không ghi đè thay đổi của người khác. Request của một field đi lần lượt để luôn gửi version mới nhất; hết hàng chờ
+    // thì lấy danh sách của máy chủ (có cả section người khác vừa thêm). 409 hoặc lỗi: tải lại trang dữ liệu và báo.
+    const chains = new Map();
+    function sectionOp(id, method, path, body) {
+        const run = (chains.get(id) || Promise.resolve()).then(async () => {
+            const r = await api(method, `/fields/${id}/options${path}`, { ...body, version: st.field(id)?.version });
+            const f = st.field(id);
+            if (f) f.version = r.field.version;
+            if (f && chains.get(id) === run) f.options.splice(0, f.options.length, ...r.field.options);
+            if (r.batch_id) undoToast('Section deleted. Its tasks moved to the first section', r.batch_id); // UC13 3a
+        }).catch(async (e) => {
+            toast(e.status === 409 ? e.message : { kind: 'error', text: e.message });
+            await reload().catch(() => {});
+        });
+        chains.set(id, run);
+    }
+    // next: danh sách mới (tasks.js saveSections); move: việc đổi section theo, không sinh PATCH việc (máy chủ tự dời
+    // trong cùng lô với lệnh xóa, để Undo trả lại đủ)
+    function sections(f, next, move) {
+        const old = new Map(f.options.map((o) => [o.id, o]));
+        const clean = st.items.filter((t) => synced.get(t.id) === JSON.stringify(shape(t)));
+        f.options.splice(0, f.options.length, ...next);
+        move();
+        clean.forEach(remember);
+        for (const id of old.keys()) if (!next.some((o) => o.id === id)) sectionOp(f.id, 'DELETE', `/${id}`, {});
+        next.forEach((o, i) => {
+            const was = old.get(o.id);
+            if (!was) return sectionOp(f.id, 'POST', '', { id: o.id, name: o.name, color: o.color ?? 3, after: i ? next[i - 1].id : null });
+            const patch = { ...(was.name !== o.name ? { name: o.name } : {}), ...((was.color ?? 3) !== (o.color ?? 3) ? { color: o.color } : {}) };
+            if (Object.keys(patch).length) sectionOp(f.id, 'PATCH', `/${o.id}`, patch);
+        });
     }
 
     const queue = new Set();
@@ -355,6 +391,7 @@ export default function register(Alpine) {
 
     let saveTimer;
     window.taskSync = {
+        sections,
         personId: (name) => idOf[name], // Đợt 24: id của thành viên cho mention trong editor
         async planBlock(t, start, end, b) {
             try {
@@ -711,6 +748,11 @@ export default function register(Alpine) {
     // Liên kết ?task=<id> (từ ô tìm kiếm trên thanh trên): mở sẵn panel chi tiết của việc đó
     const wanted = +new URLSearchParams(location.search).get('task');
     if (wanted) document.addEventListener('alpine:initialized', () => st.items.some((t) => t.id === wanted) && (Alpine.$data(document.body).panel = wanted));
+    // Rà soát L3: đóng hoặc rời trang trong lúc chờ gửi thì gửi ngay; keepalive để request không bị hủy theo trang
+    addEventListener('pagehide', () => {
+        clearTimeout(timer);
+        keepAlive(flush);
+    });
     Alpine.effect(() => {
         for (const t of st.items) if (synced.get(t.id) !== JSON.stringify(shape(t))) queue.add(t);
         for (const p of st.pages) if (psynced.has(p.id) && psynced.get(p.id) !== pshape(p)) pqueue.add(p);

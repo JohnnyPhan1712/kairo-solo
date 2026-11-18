@@ -57,15 +57,28 @@ export const planOf = (blocks, now) => {
 
 // fetch() to a route of the app: JSON in and out, CSRF token from the page; a failed request throws with the
 // server's message (a 422 names what is wrong, a 403 why it is not allowed) so callers can show it in a toast.
+// Rà soát L3: request gửi trong keepAlive(fn) (lúc pagehide) dùng keepalive để trình duyệt gửi nốt khi trang đóng.
+// ponytail: chỉ các request fn gọi ngay (trước await đầu tiên) được keepalive; trang đã đóng thì phần sau không chạy nữa.
+let keep = false;
+export const keepAlive = (fn) => {
+    keep = true;
+    try {
+        return fn();
+    } finally {
+        keep = false;
+    }
+};
+
 export async function api(method, url, body) {
     const form = body instanceof FormData;
     const res = await fetch(url, {
         method,
+        keepalive: keep && !form,
         headers: { ...(form ? {} : { 'Content-Type': 'application/json' }), Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content },
         body: body === undefined ? undefined : form ? body : JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
     // errors: lỗi theo từng ô của ValidationException (422), để form hiện lỗi tại ô
-    if (!res.ok) throw Object.assign(new Error(data.message || 'Something went wrong. Check your connection and try again.'), { errors: data.errors });
+    if (!res.ok) throw Object.assign(new Error(data.message || 'Something went wrong. Check your connection and try again.'), { errors: data.errors, status: res.status });
     return data;
 }

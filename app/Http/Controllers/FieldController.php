@@ -83,6 +83,47 @@ class FieldController extends Controller
         return response()->json(['batch_id' => $this->fields->delete($field)]);
     }
 
+    /** Rà soát L3 (Đợt 17): thêm một option (section), đặt sau option `after` hoặc ở cuối; không kiểm version. */
+    public function addOption(Request $request, Field $field)
+    {
+        $this->authorize('manage', $field);
+        $data = $request->validate($this->optionRules(true) + ['after' => ['nullable', 'string', 'max:20']]);
+
+        return $this->saved($request, $field, $this->fields->addOption($field, $data, $data['after'] ?? null));
+    }
+
+    public function editOption(Request $request, Field $field, string $option)
+    {
+        $this->authorize('manage', $field);
+        $data = $request->validate($this->optionRules(false));
+        $batch = $this->fields->editOption($field, $option, array_intersect_key($data, ['name' => 1, 'color' => 1]), $data['version'] ?? null);
+
+        return $this->saved($request, $field, $batch);
+    }
+
+    public function removeOption(Request $request, Field $field, string $option)
+    {
+        $this->authorize('manage', $field);
+        $data = $request->validate(['version' => ['nullable', 'string', 'max:40']]);
+
+        return $this->saved($request, $field, $this->fields->removeOption($field, $option, $data['version'] ?? null));
+    }
+
+    private function saved(Request $request, Field $field, ?string $batch)
+    {
+        return response()->json(['field' => $this->shape->field($field->fresh(), $request->user()), 'batch_id' => $batch]);
+    }
+
+    private function optionRules(bool $creating): array
+    {
+        return [
+            'id' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'name' => [$creating ? 'required' : 'sometimes', 'string', 'max:100'],
+            'color' => ['nullable', 'integer', 'between:1,6'],
+            'version' => ['nullable', 'string', 'max:40'],
+        ];
+    }
+
     private function rules(bool $creating): array
     {
         return [
