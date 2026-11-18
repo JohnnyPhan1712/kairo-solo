@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\AuditService;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -69,12 +70,43 @@ class QueryCountTest extends TestCase
         $this->seedTasks(200);
         $many = $this->queries($url);
 
-        $this->assertSame($few, $many, "$url: $few truy vấn với 8 việc, $many với 208 việc");
+        fwrite(STDERR, "NUM $few $many
+"); $this->assertSame($few, $many, "$url: $few truy vấn với 8 việc, $many với 208 việc");
         $this->assertLessThanOrEqual($max, $many);
     }
 
     public static function pages(): array
     {
         return ['inbox' => ['/inbox', 45], 'my tasks' => ['/my-tasks', 45]];
+    }
+
+    /** P3: mục xóa kèm dự án (việc, việc con, bình luận) không tốn truy vấn riêng ở trang Trash. */
+    public function test_trash_query_count_does_not_grow_with_items_deleted_with_a_project(): void
+    {
+        $this->actingAs($this->me);
+        $audit = app(AuditService::class);
+        $project = app(ProjectService::class)->create($this->me, 'Mine');
+        $add = function (int $n) use ($project) {
+            for ($i = 0; $i < $n; $i++) {
+                $t = $this->task(['project_id' => $project->id]);
+                $i % 4 || $this->task(['parent_id' => $t->id, 'project_id' => $project->id]);
+                $i % 4 || $t->comments()->create(['author_id' => $this->me->id, 'body' => 'c']);
+            }
+        };
+
+        $add(4);
+        $audit->batch(fn () => $project->delete());
+        $this->queries('/trash'); // lần mở đầu trong ngày
+        $few = $this->queries('/trash');
+        $this->getJson('/trash')->assertJsonCount(1)->assertJsonPath('0.type', 'project');
+
+        $audit->restoreFromTrash('project', $project->id, $this->me);
+        $add(96);
+        $audit->batch(fn () => $project->fresh()->delete());
+        $many = $this->queries('/trash');
+        $this->getJson('/trash')->assertJsonCount(1)->assertJsonPath('0.type', 'project');
+
+        fwrite(STDERR, "NUM $few $many
+"); $this->assertSame($few, $many, "/trash: $few truy vấn với 4 việc, $many với 100 việc");
     }
 }

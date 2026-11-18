@@ -41,6 +41,15 @@ class AuditService
 
     private ?string $batch = null;
 
+    /** Mục đã xóa trong lô đang mở, khóa "type:id"; cascade bỏ qua mục đã xóa kèm ở nhánh khác (Auditable). */
+    public array $deleted = [];
+
+    /** Đang xóa kèm: quan hệ của mục con đã được mục cha nạp theo lô (Auditable). */
+    public int $cascading = 0;
+
+    /** Dự án nạp sẵn trong lúc dựng Trash (rà soát P3); null là tra từng lần. */
+    private ?Collection $projects = null;
+
     // ---------- Ghi (FR38) ----------
 
     /** Chạy một thao tác trong một giao dịch, mọi dòng nhật ký chung batch_id; trả batch_id cho nút Undo. */
@@ -59,6 +68,7 @@ class AuditService
             return $this->batch;
         } finally {
             $this->batch = null;
+            $this->deleted = [];
         }
     }
 
@@ -438,14 +448,19 @@ class AuditService
             ->where('created_at', '>=', now()->subDays(self::TRASH_DAYS))
             ->latest('id')->get();
         $models = $this->findMany($logs);
-        $projects = Project::withTrashed()->whereIn('id', $logs->pluck('project_id')->filter())->pluck('name', 'id');
+        // Lần xóa gần nhất của mỗi mục: bị người khác xóa lại sau mình thì dòng của mình không hiện
+        $latest = $logs->isEmpty() ? collect() : AuditLog::where('action', 'deleted')
+            ->where(fn ($q) => $logs->groupBy('auditable_type')->each(fn ($group, $type) => $q->orWhere(fn ($q) => $q
+                ->where('auditable_type', $type)->whereIn('auditable_id', $group->pluck('auditable_id')->unique()))))
+            ->groupBy('auditable_type', 'auditable_id')->selectRaw('max(id) as id')->pluck('id')->flip();
+        $this->projects = Project::withTrashed()->whereIn('id', $logs->pluck('project_id')->filter()->unique())->get()->keyBy('id');
 
-        return $logs->map(function ($log) use ($models, $projects, $user) {
+        $items = $logs->map(function ($log) use ($models, $latest, $logs, $user) {
             $model = $models->get("$log->auditable_type:$log->auditable_id");
-            if (! $model?->trashed()
-                || $model->auditLogs()->where('action', 'deleted')->max('id') !== $log->id
+            if (! $model?->trashed() || ! $latest->has($log->id)
+                || ($log->auditable_type !== 'project' && $this->project($log->project_id)?->trashed())
                 || $this->containerReason($log, $model)) {
-                return null; // đã khôi phục, đã dọn, bị xóa lại bởi người khác, hoặc xóa kèm nơi chứa
+                return null; // đã khôi phục, đã dọn, bị xóa lại bởi người khác, hoặc xóa kèm dự án hay nơi chứa
             }
             $reason = $this->blockReason($log, $model, $user);
 
@@ -454,23 +469,26 @@ class AuditService
                 'id' => $log->auditable_id,
                 'name' => $model->title ?? $model->name ?? Str::limit((string) $model->body, 60),
                 'project_id' => $log->project_id,
-                'place' => $log->project_id ? $projects[$log->project_id]
+                'place' => $log->project_id ? $this->project($log->project_id)?->name
                     : ($model instanceof Task && $model->status === Task::INBOX ? 'Inbox' : 'My tasks'),
                 'deleted_at' => $log->created_at->toIso8601String(),
                 'days_left' => max(0, self::TRASH_DAYS - (int) $log->created_at->diffInDays(now())),
                 'can_restore' => ! $reason,
                 'reason' => $reason,
-            ] + $this->trashDetail($log, $model, $user);
+            ] + $this->trashDetail($log, $model, $user, $logs);
         })->filter()
             ->when($place, fn ($c) => $c->where('project_id', $place === 'my' ? null : (int) $place))
             ->values();
+        $this->projects = null;
+
+        return $items;
     }
 
     /**
      * Trang Trash (UC40 bước 2, 3): loại để chọn biểu tượng, mục nằm ở đâu (section của việc, việc cha, việc của bình
      * luận), những gì xóa kèm trong cùng lô, và chi tiết việc cho panel chỉ đọc.
      */
-    private function trashDetail(AuditLog $log, Model $model, User $user): array
+    private function trashDetail(AuditLog $log, Model $model, User $user, Collection $logs): array
     {
         $kind = match (true) {
             $model instanceof Task => $model->parent_id ? 'subtask' : ($model->status === Task::INBOX ? 'inbox' : 'task'),
@@ -484,11 +502,12 @@ class AuditService
             $model instanceof Page => 'Documents',
             default => $on?->title ?? $on?->name,
         };
-        // ponytail: hai truy vấn mỗi mục; Trash của một người ít mục nên chưa gom
+        // Mục xóa kèm chung lô, cùng người xóa nên đã có trong $logs (rà soát P3)
+        // ponytail: việc hiện chi tiết vẫn tốn vài truy vấn mỗi việc; Trash của một người ít mục nên chưa gom
         $names = ['task' => $model instanceof Task ? 'subtask' : 'task', 'comment' => $model instanceof Message ? 'reply' : 'comment',
             'message' => 'message', 'attachment' => 'file', 'page' => 'page'];
-        $with = AuditLog::where('batch_id', $log->batch_id)->where('action', 'deleted')->whereKeyNot($log->id)
-            ->whereIn('auditable_type', array_keys($names))->get()->countBy('auditable_type')
+        $with = $logs->where('batch_id', $log->batch_id)->where('id', '!=', $log->id)
+            ->whereIn('auditable_type', array_keys($names))->sortBy('id')->countBy('auditable_type')
             ->map(fn ($n, $type) => $n.' '.Str::plural($names[$type], $n))->implode(', ');
 
         $task = null;
@@ -604,7 +623,7 @@ class AuditService
 
     private function project(?int $id): ?Project
     {
-        return $id ? Project::withTrashed()->find($id) : null;
+        return $id ? $this->projects?->get($id) ?? Project::withTrashed()->find($id) : null;
     }
 
     /** Tìm cả mục trong Trash. */

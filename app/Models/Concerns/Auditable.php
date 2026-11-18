@@ -42,13 +42,25 @@ trait Auditable
             $audit = app(AuditService::class);
             $audit->requireBatch($model);
             $audit->record($model, 'deleted', $model->auditSnapshot(! $model->isSoftDeletable()));
+            $audit->deleted[$model->getMorphClass().':'.$model->getKey()] = true;
 
-            foreach ($model->audit['cascade'] ?? [] as $relation) {
-                foreach ($model->{$relation}()->get() as $child) {
-                    // Việc con có thể vừa bị xóa kèm việc cha trong cùng vòng (xóa dự án)
-                    if (! $child->fresh()->trashed()) {
-                        $child->delete();
+            // Rà soát P3: quan hệ của các mục con nạp một lần cho cả lô; mục gốc thì truy vấn (quan hệ nạp từ ngoài có thể đã cũ)
+            // ponytail: việc có việc con vẫn tốn một truy vấn mỗi quan hệ cho lô con của nó; nạp lồng nhiều tầng nếu dự án rất lớn
+            foreach ($model->auditCascade() as $relation) {
+                $children = $audit->cascading && $model->relationLoaded($relation) ? $model->getRelation($relation) : $model->{$relation}()->get();
+                if ($children->isNotEmpty()) {
+                    $children->load($children->first()->auditCascade());
+                }
+                $audit->cascading++;
+                try {
+                    foreach ($children as $child) {
+                        // Việc con có thể vừa bị xóa kèm việc cha trong cùng vòng (xóa dự án)
+                        if (! isset($audit->deleted[$child->getMorphClass().':'.$child->getKey()])) {
+                            $child->delete();
+                        }
                     }
+                } finally {
+                    $audit->cascading--;
                 }
             }
         });
@@ -61,6 +73,11 @@ trait Auditable
     public function audits(string $event): bool
     {
         return in_array($event, $this->audit['events']);
+    }
+
+    public function auditCascade(): array
+    {
+        return $this->audit['cascade'] ?? [];
     }
 
     public function auditFields(): array
