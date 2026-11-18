@@ -1,7 +1,7 @@
 <?php
 
 // Module Thông báo, Dashboard (UC34–UC36). Phụ trách: Thế Anh.
-// Đường dẫn của module (bảng 2.5, chương 2):
+// Đường dẫn của module (bảng 2.16, chương 2):
 //   GET, PATCH, POST  /settings/notifications, /settings/notifications/test
 //   GET          /dashboard?project={project}   (Breeze đang dùng /dashboard, xem routes/modules/account.php)
 

@@ -73,7 +73,7 @@ class ProjectController extends Controller
     /** Đợt 25, Set status như Asana: chỉ là nhãn; chủ dự án và editor đổi được (dự án lưu trữ thì không). */
     public function status(Request $request, Project $project)
     {
-        $this->authorize('import', $project);
+        $this->authorize('edit', $project);
         $status = $request->validate(['status' => ['present', 'nullable', 'in:'.implode(',', Project::STATUSES)]])['status'];
         $project->update(['status' => $status]);
 
@@ -130,7 +130,7 @@ class ProjectController extends Controller
     /** UC21 2–3, 4a: đọc tệp hoặc nội dung dán, trả bảng ghép cột, lỗi từng dòng, section sẽ tạo; chưa ghi gì. */
     public function import(Request $request, Project $project, CsvService $csv)
     {
-        $this->authorize('import', $project);
+        $this->authorize('edit', $project);
         [$text, $map, , $defaults] = $this->csvInput($request);
 
         return response()->json($csv->preview($project, $text, $map, $defaults));
@@ -139,7 +139,7 @@ class ProjectController extends Controller
     /** UC21 5–6: nhập các dòng hợp lệ trong một lô; trả batch_id cho Undo. */
     public function confirmImport(Request $request, Project $project, CsvService $csv)
     {
-        $this->authorize('import', $project);
+        $this->authorize('edit', $project);
         [$text, $map, $name, $defaults] = $this->csvInput($request);
 
         return response()->json($csv->import($project, $request->user(), $text, $map, $name, $defaults), 201);

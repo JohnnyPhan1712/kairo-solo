@@ -1,7 +1,7 @@
 <?php
 
 // Module Nguồn lịch .ics (UC28–UC30). Phụ trách: Khang.
-// Đường dẫn của module (bảng 2.5, chương 2):
+// Đường dẫn của module (bảng 2.16, chương 2):
 //   GET, POST    /calendar-sources
 //   PATCH, DELETE  /calendar-sources/{source}
 //   POST         /calendar-sources/{source}/sync

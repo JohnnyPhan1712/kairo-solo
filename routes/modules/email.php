@@ -1,7 +1,7 @@
 <?php
 
 // Module Email-to-task, xuất lịch (UC31–UC33). Phụ trách: Phát.
-// Đường dẫn của module (bảng 2.5, chương 2):
+// Đường dẫn của module (bảng 2.16, chương 2):
 //   GET, POST    /settings/inbox-address
 //   GET, POST    /settings/calendar-export
 //   Ngoài nhóm web (xem cuối file):

@@ -15,7 +15,7 @@
         <p class="text-[12px] font-bold uppercase tracking-wider text-fg-3">Project invitation</p>
         <h1 class="mt-2 text-2xl font-semibold tracking-tight">{{ $by }} invited you to join</h1>
 
-        <div class="mt-6 flex max-w-[400px] items-center gap-3 rounded-lg border border-line bg-panel p-4" data-route="{{ (int) ($project->color ?: $project->id % 6 + 1) }}">
+        <div class="mt-6 flex max-w-[400px] items-center gap-3 rounded-lg border border-line bg-panel p-4" data-route="{{ $project->route_color }}">
             <span class="dot-route size-3"></span>
             <div class="min-w-0">
                 <p class="font-semibold">{{ $project->name }}</p>

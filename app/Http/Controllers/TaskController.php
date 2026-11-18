@@ -23,7 +23,7 @@ class TaskController extends Controller
         if ($data['parent_id'] ?? null) {
             $this->authorize('update', Task::findOrFail($data['parent_id']));
         } elseif ($data['project_id'] ?? null) {
-            abort_unless(Project::find($data['project_id'])?->isEditableBy($user), 403);
+            $this->authorize('edit', Project::find($data['project_id'])); // id lạ: Gate nhận null thì từ chối (403) như cũ
         }
 
         return response()->json($this->tasks->present($this->tasks->create($user, $data), $user), 201);
@@ -101,7 +101,7 @@ class TaskController extends Controller
         $user = $request->user();
         $this->authorize('view', $task);
         if ($task->project_id) {
-            abort_unless($task->project?->isEditableBy($user), 403);
+            $this->authorize('edit', $task->project); // dự án trong thùng rác: null, 403 như cũ
         }
 
         return response()->json($this->tasks->present($this->tasks->duplicate($user, $task), $user), 201);

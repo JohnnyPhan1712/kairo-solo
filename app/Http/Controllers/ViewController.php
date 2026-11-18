@@ -132,7 +132,7 @@ class ViewController extends Controller
     private function change(Request $request, string $scope, ?string $version, callable $edit)
     {
         $project = $scope === 'my' ? null : Project::findOrFail($scope);
-        abort_if($project && ! $project->isEditableBy($request->user()), 403);
+        $project && $this->authorize('edit', $project);
         $owner = $project ?? $request->user();
 
         DB::transaction(function () use ($owner, $project, $version, $edit) {

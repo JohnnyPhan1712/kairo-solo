@@ -26,7 +26,7 @@ class ProjectService
             ->map(fn (Project $p) => [
                 'id' => $p->id,
                 'name' => $p->name,
-                'route' => (int) ($p->color ?: $p->id % 6 + 1),
+                'route' => $p->route_color,
                 'role' => $p->pivot->role,
                 'people' => $p->members->where('role', '!=', ProjectMember::VIEWER)->filter(fn ($m) => $m->user)
                     ->map(fn ($m) => ['id' => $m->user_id, 'name' => $m->user->name])->values()->all(),
@@ -50,7 +50,7 @@ class ProjectService
             return [
                 'id' => $p->id,
                 'name' => $p->name,
-                'route' => (int) ($p->color ?: $p->id % 6 + 1),
+                'route' => $p->route_color,
                 'role' => $p->pivot->role,
                 'starred' => (bool) $p->pivot->starred,
                 'archived' => (bool) $p->archived_at,

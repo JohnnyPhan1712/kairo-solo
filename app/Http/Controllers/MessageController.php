@@ -24,7 +24,7 @@ class MessageController extends Controller
 
     public function store(Request $request, Project $project)
     {
-        abort_unless($project->isEditableBy($request->user()), 403);
+        $this->authorize('edit', $project);
         // UC20 2a: thiếu Subject hoặc nội dung thì báo tại ô
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],

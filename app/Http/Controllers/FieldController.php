@@ -24,7 +24,7 @@ class FieldController extends Controller
             'project_id' => ['nullable', 'integer'],
         ]);
         $project = ($data['project_id'] ?? null) ? Project::findOrFail($data['project_id']) : null;
-        abort_if($project && ! $project->isEditableBy($request->user()), 403);
+        $project && $this->authorize('edit', $project);
 
         return response()->json($this->shape->field($this->fields->create($project ?? $request->user(), $data), $request->user()), 201);
     }
@@ -41,17 +41,8 @@ class FieldController extends Controller
     public function access(Request $request, Field $field)
     {
         $this->authorize('access', $field);
-        $data = $request->validate([
-            'edit_access' => ['required', 'in:'.implode(',', Field::ACCESS)],
-            'editor_ids' => ['array', 'max:200'],
-            'editor_ids.*' => ['integer'],
-        ]);
-        $ids = $data['edit_access'] === 'selected' ? array_values(array_unique($data['editor_ids'] ?? [])) : [];
-        $editors = $field->project->members()->where('role', ProjectMember::EDITOR)->whereIn('user_id', $ids)->pluck('user_id')->all();
-        if (count($editors) !== count($ids)) {
-            throw ValidationException::withMessages(['editor_ids' => 'Pick editors of this project.']);
-        }
-        $field->update(['edit_access' => $data['edit_access'], 'editor_ids' => $editors ?: null]);
+        [$access, $editors] = $this->accessInput($request, $field->project);
+        $field->update(['edit_access' => $access, 'editor_ids' => $editors ?: null]);
 
         return response()->json(['field' => $this->shape->field($field->fresh(), $request->user())]);
     }
@@ -60,7 +51,17 @@ class FieldController extends Controller
     public function columnAccess(Request $request, Project $project, string $key)
     {
         abort_unless(in_array($key, Project::LOCKABLE, true), 404);
-        abort_unless($project->isEditableBy($request->user()) && $project->roleOf($request->user()) === ProjectMember::OWNER, 403);
+        $this->authorize('edit', $project);
+        $this->authorize('manage', $project);
+        [$access, $editors] = $this->accessInput($request, $project);
+        $project->update(['column_access' => array_merge($project->column_access ?? [], [$key => ['access' => $access, 'editors' => $editors]])]);
+
+        return response()->json(['column' => $this->shape->columnAccess($project->fresh(), $request->user())[$key]]);
+    }
+
+    /** Field access gửi lên: [edit_access, id Biên tập được chọn]; người được chọn phải là Biên tập của dự án. */
+    private function accessInput(Request $request, Project $project): array
+    {
         $data = $request->validate([
             'edit_access' => ['required', 'in:'.implode(',', Field::ACCESS)],
             'editor_ids' => ['array', 'max:200'],
@@ -71,9 +72,8 @@ class FieldController extends Controller
         if (count($editors) !== count($ids)) {
             throw ValidationException::withMessages(['editor_ids' => 'Pick editors of this project.']);
         }
-        $project->update(['column_access' => array_merge($project->column_access ?? [], [$key => ['access' => $data['edit_access'], 'editors' => $editors]])]);
 
-        return response()->json(['column' => $this->shape->columnAccess($project->fresh(), $request->user())[$key]]);
+        return [$data['edit_access'], $editors];
     }
 
     public function destroy(Field $field)

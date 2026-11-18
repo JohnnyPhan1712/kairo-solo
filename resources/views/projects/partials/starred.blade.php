@@ -2,7 +2,7 @@
      Trang gắn hoặc gỡ sao thì $dispatch('star-changed', { id, name, route, starred }). --}}
 @php
     $starredProjects = auth()->user()?->projects()->wherePivot('starred', true)->whereNull('archived_at')->orderBy('name')->get()
-        ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'route' => (int) ($p->color ?: $p->id % 6 + 1)])->values() ?? collect();
+        ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'route' => $p->route_color])->values() ?? collect();
 @endphp
 {{-- US17: nhớ thu gập qua localStorage; trình duyệt chặn lưu thì mặc định mở --}}
 <div x-data="{ open: (() => { try { return localStorage.getItem('kairo.starredOpen') !== '0' } catch { return true } })(), list: @js($starredProjects) }"

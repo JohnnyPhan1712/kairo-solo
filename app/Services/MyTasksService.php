@@ -69,7 +69,7 @@ class MyTasksService
             'projects' => $projects->map(fn ($p) => [
                 'code' => (string) $p->id,
                 'name' => $p->name,
-                'route' => (int) ($p->color ?: $p->id % 6 + 1), // bảng màu 1–6 của giao diện
+                'route' => $p->route_color,
                 'role' => $p->pivot->role,
                 'shift' => $p->dependency_shift ?? 'none', // Đợt 16: dời theo phụ thuộc
                 'columns' => $this->columnAccess($p, $user), // Đợt 20: Field access của Assignee, Due date

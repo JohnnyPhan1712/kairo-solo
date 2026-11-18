@@ -53,7 +53,7 @@ class SearchController extends Controller
                         'archived' => (bool) $t->project?->archived_at,
                         'assignee' => $t->assignee?->name,
                         'due' => $taskService->formatDue($t->due_at, $user->timezone) ?: null,
-                        'route' => $t->project ? (int) ($t->project->color ?: $t->project->id % 6 + 1) : null, // cùng công thức ProjectService
+                        'route' => $t->project ? $t->project->route_color : null,
                         'url' => $inbox ? route('inbox') : ($t->project_id ? route('projects.show', ['project' => $t->project_id] + $top) : route('my-tasks', $top)),
                     ];
                 });
@@ -63,7 +63,7 @@ class SearchController extends Controller
         if ($want('projects') && ! $assignee) {
             $projects = $user->projects()->where('projects.name', 'like', $like)
                 ->orderBy('projects.name')->limit(self::LIMIT)->get(['projects.id', 'projects.name', 'projects.archived_at', 'projects.color'])
-                ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'archived' => (bool) $p->archived_at, 'route' => (int) ($p->color ?: $p->id % 6 + 1), 'url' => route('projects.show', $p)]);
+                ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'archived' => (bool) $p->archived_at, 'route' => $p->route_color, 'url' => route('projects.show', $p)]);
         }
 
         $people = collect();

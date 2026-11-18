@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -25,6 +26,12 @@ class Project extends Model
     protected function casts(): array
     {
         return ['archived_at' => 'datetime', 'due_date' => 'date', 'doc_categories' => 'array', 'column_access' => 'array'];
+    }
+
+    /** Màu (1–6) trong bảng màu của giao diện: màu đã chọn, chưa chọn thì suy từ id (rà soát H4). */
+    protected function routeColor(): Attribute
+    {
+        return Attribute::get(fn () => (int) ($this->color ?: $this->id % 6 + 1));
     }
 
     /** Cột có sẵn của việc khóa được bằng Field access (Đợt 20, như Asana: Assignee, Due date; Name thì không). */

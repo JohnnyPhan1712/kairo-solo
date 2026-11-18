@@ -10,7 +10,7 @@
     $statuses = ['on_track' => 'On track', 'at_risk' => 'At risk', 'off_track' => 'Off track', 'on_hold' => 'On hold', 'complete' => 'Complete', 'dropped' => 'Dropped'];
 @endphp
 <div :data-route="color" class="shrink-0" x-data="projectHead(@js([
-        'id' => $project->id, 'name' => $project->name, 'color' => (int) ($project->color ?: $project->id % 6 + 1), 'status' => $project->status,
+        'id' => $project->id, 'name' => $project->name, 'color' => $project->route_color, 'status' => $project->status,
         'starred' => (bool) $project->members()->where('user_id', auth()->id())->value('starred'),
         'due' => $project->due_date?->toDateString(), 'workDays' => $project->work_days, 'archived' => (bool) $project->archived_at,
     ]))">

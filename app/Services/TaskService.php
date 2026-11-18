@@ -304,16 +304,19 @@ class TaskService
             $this->shifted[$dep->id] = ['task' => $dep, 'before' => ['start_date' => $this->formatStart($dep), 'due' => $this->formatDue($dep->due_at, $tz)]];
             $due = $move($dep->due_at->copy()->tz($tz), $days);
             $start = $dep->start_date ? $move($dep->start_date, $days)->toDateString() : null;
-            $this->update($dep, $user, ['due' => $this->formatDue($due, $tz), 'start_date' => $start ? $start.($dep->start_time ? 'T'.substr($dep->start_time, 0, 5) : '') : null]);
+            $this->update($dep, $user, ['due' => $this->formatDue($due, $tz), 'start_date' => $this->formatStart($dep, $start)]);
             if ($dep->due_at && $dep->timeBlocks()->where('end_at', '>', now())->where('end_at', '>', $dep->due_at)->exists()) {
                 $this->fail('due', "“{$dep->title}” would move and has a time block planned after its new due date."); // BR25
             }
         }
     }
 
-    private function formatStart(Task $t): ?string
+    /** Ngày bắt đầu kèm giờ (nếu có) dạng Y-m-d[THH:MM]; $date thay ngày của việc (dời theo việc phụ thuộc). */
+    private function formatStart(Task $t, ?string $date = null): ?string
     {
-        return $t->start_date ? $t->start_date->toDateString().($t->start_time ? 'T'.substr($t->start_time, 0, 5) : '') : null;
+        $date ??= $t->start_date?->toDateString();
+
+        return $date ? $date.($t->start_time ? 'T'.substr($t->start_time, 0, 5) : '') : null;
     }
 
     /**
@@ -786,7 +789,7 @@ class TaskService
             'status' => $task->status,
             'pending' => $task->isPending(),
             'is_milestone' => $task->is_milestone,
-            'start' => $task->start_date ? $task->start_date->toDateString().($task->start_time ? 'T'.substr($task->start_time, 0, 5) : '') : '',
+            'start' => $this->formatStart($task) ?? '',
             'repeat' => $task->repeat ?? '',
             'due' => $this->formatDue($task->due_at, $tz),
             // Đợt 17: Planned, Estimate là của người phụ trách, người khác không nhận

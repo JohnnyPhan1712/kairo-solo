@@ -25,7 +25,7 @@ class DocumentController extends Controller
     {
         $user = $request->user();
         $project = $request->filled('project') ? Project::findOrFail($request->query('project')) : null;
-        abort_if($project && ! $project->roleOf($user), 403);
+        $project && $this->authorize('view', $project);
         $owner = $project ?? $user;
 
         return response()->json([
@@ -40,7 +40,7 @@ class DocumentController extends Controller
     {
         $user = $request->user();
         $project = $request->filled('project_id') ? Project::findOrFail($request->input('project_id')) : null;
-        abort_if($project && ! $project->isEditableBy($user), 403);
+        $project && $this->authorize('edit', $project);
 
         return $this->storeFor($request, $project ?? $user);
     }
@@ -107,7 +107,7 @@ class DocumentController extends Controller
             'color' => ['nullable', 'integer', 'min:1', 'max:12'],
         ]);
         $owner = $data['scope'] === 'my' ? $request->user() : Project::findOrFail($data['scope']);
-        abort_if($owner instanceof Project && ! $owner->isEditableBy($request->user()), 403);
+        $owner instanceof Project && $this->authorize('edit', $owner);
 
         return $this->docs->addCategory($owner, $data['name'], $data['color'] ?? 3);
     }
@@ -139,7 +139,7 @@ class DocumentController extends Controller
             'content' => ['nullable', 'array', self::maxContent(...)],
         ]);
         $project = ! empty($data['project_id']) ? Project::findOrFail($data['project_id']) : null;
-        abort_if($project && ! $project->isEditableBy($user), 403);
+        $project && $this->authorize('edit', $project);
 
         $page = $this->docs->createPage($project ?? $user, $user, $data);
 
