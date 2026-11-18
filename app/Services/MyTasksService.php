@@ -17,13 +17,13 @@ use App\Support\People;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Module My tasks (UC11). Dựng window.taskState theo đúng dạng store "tasks" (resources/js/tasks.js)
+ * Module My tasks (UC11). Dựng window.taskState theo đúng dạng store "tasks" (resources/js/tasks/store.js)
  * mà shared/task-view đọc; resources/js/modules/organize.js đổi việc (dạng TaskPresenter::present)
  * sang dạng store và đồng bộ thay đổi về máy chủ. Người được nhận diện bằng nhãn duy nhất trong trang (people: id → nhãn).
  */
 class MyTasksService
 {
-    // Biểu tượng tab theo kiểu view (giống VIEW_TYPES trong resources/js/tasks.js)
+    // Biểu tượng tab theo kiểu view (giống VIEW_TYPES trong resources/js/tasks/helpers.js)
     const ICONS = ['list' => 'list', 'board' => 'columns-3', 'timeline' => 'chart-gantt', 'calendar' => 'calendar', 'page' => 'file-text',
         'documents' => 'paperclip', 'dashboard' => 'layout-dashboard', 'messages' => 'message-square', 'embed' => 'globe'];
 

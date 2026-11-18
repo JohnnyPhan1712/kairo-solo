@@ -1,6 +1,6 @@
 {{-- Tabs, toolbar, List, Board, Calendar, the Options panel and the field dialog for My tasks and a project; a project
      ($project set) also gets Timeline. Documents and Page tabs: plan 2.7, 2.8; Dashboard: _dashboard (plan 2.6); Messages: _messages. Must sit inside x-data="taskView({ mode, code })"
-     (Alpine.data('taskView') in resources/js/tasks.js holds all the state and the actions). --}}
+     (Alpine.data('taskView') in resources/js/tasks/view.js and view-*.js holds all the state and the actions). --}}
 @php
     $pop = 'panel-slide absolute z-40 right-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
     $popLeft = str_replace('right-0', 'left-0', $pop);

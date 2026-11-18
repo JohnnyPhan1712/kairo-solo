@@ -1,5 +1,5 @@
 // Component behind the shared Blade component <x-popover> (shared file, owner: Phát). Copied from tasks.js.
-// <x-date-picker> only sits on pages with the tasks store, so its component is the one in tasks.js (it reads the
+// <x-date-picker> only sits on pages with the tasks store, so its component is the one in tasks/widgets.js (it reads the
 // Profile's time zone from that store).
 
 // The panel is position: fixed so no scrolling parent (a list, the details panel) can clip it. It opens below the

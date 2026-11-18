@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { dateBucket, fileKind, filterRule, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks.js';
+import { dateBucket, fileKind, filterRule, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');

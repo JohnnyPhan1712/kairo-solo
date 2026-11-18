@@ -1,0 +1,213 @@
+// taskView: tab Documents, category tài liệu, Page (Đợt 20).
+import { KIND_NAMES, newView } from './helpers.js';
+
+export default () => ({
+    // ---- Documents: grouped by file type, source, who attached it or (My tasks) the project (empty groups left
+    // out), or one group without a heading.
+    groupItems(list) {
+        const k = this.groupKey;
+        const defs = {
+            kind: () => Object.entries(KIND_NAMES),
+            source: () => this.sources.map((s) => [s.id, s.name]),
+            by: () => this.docPeople.map((n) => [n, n]),
+            project: () => [['', 'Only me'], ...this.st.projects.map((p) => [p.code, p.name, p.route])],
+            category: () => [...this.catNames.map(([n, c]) => [n, n, c]), ['', 'No category']],
+        }[k]?.(); // a task view's group (section, a field) means nothing here: Documents is computed under every view
+        if (!defs) return list.length ? [{ key: 'all', label: '', items: list }] : [];
+        const of = (x) => (k === 'category' ? this.catName(x) : x[{ kind: 'kind', source: 'src', by: 'by', project: 'project' }[k]]);
+        return defs.map(([key, label, color]) => ({ key, label, color, items: list.filter((x) => of(x) === key) })).filter((g) => g.items.length);
+    },
+
+    // ---- Documents (plan 2.7): the files and links of this place (the project, or mine in My tasks), of its tasks
+    // and its pages, and the pages themselves (like Asana's Files). Add puts a file, a link or a new page here.
+    get sources() {
+        const project = { id: 'project', name: 'Project files' };
+        return [...(this.mode === 'my' ? [{ id: 'space', name: 'My files' }, project] : [{ id: 'space', name: 'Project files' }]), { id: 'task', name: 'Task attachments' }, { id: 'page', name: 'Pages' }];
+    },
+    // ---- Category (Đợt 19): option của nơi chứa tài liệu (dự án, '' = My tasks). My tasks gom nhiều nơi nên lọc,
+    // nhóm, sắp theo tên option.
+    get catNames() {
+        const lists = this.mode === 'my' ? [this.st.docCategories, ...this.st.projects.map((p) => p.docCategories || [])] : [this.st.docCats(this.code)];
+        const seen = new Map();
+        lists.flat().forEach((o) => seen.has(o.name) || seen.set(o.name, o.color));
+        return [...seen];
+    },
+    catOf(x) {
+        return this.st.docCats(x.project).find((o) => o.id === x.a.category) || null;
+    },
+    catName(x) {
+        return (this.catOf(x) || {}).name || '';
+    },
+    setCat(x, id) {
+        x.a.category = id;
+        if (Number.isInteger(x.a.id)) window.taskSync.setDocCategory(x.page ? 'pages' : 'attachments', x.a.id, id);
+    },
+    // Enter trong ô Category: chọn option trùng tên, không có thì thêm vào danh sách của nơi đó rồi chọn
+    async addCat(x, name) {
+        const list = this.st.docCats(x.project);
+        const hit = list.find((o) => o.name.toLowerCase() === name.toLowerCase());
+        if (hit) return this.setCat(x, hit.id);
+        // Rà soát L3 (Đợt 19): thêm một option; máy chủ trả danh sách mới nhất (có option người khác vừa thêm)
+        const r = await window.taskSync.addDocCategory(x.project || 'my', name, (list.length % 6) + 1);
+        if (!r) return;
+        if (x.project) this.st.project(x.project).docCategories = r.options;
+        else this.st.docCategories = r.options;
+        this.setCat(x, r.id);
+    },
+    get docPeople() {
+        return [...new Set(this.fileItems.map((x) => x.by).filter(Boolean))].sort();
+    },
+    kindName(x) {
+        return KIND_NAMES[x.kind];
+    },
+    get layout() {
+        return this.cfg.layout || 'grid';
+    },
+    // x.a is the file or the page itself, x.of is where a file sits (its task or page), x.owner a project whose own
+    // file it is, x.project the project code ('' = personal). My tasks (Đợt 6, Asana + more): files of my tasks, my own
+    // files and pages, and the pages and files I added in projects I can still see (state only holds those projects).
+    get fileItems() {
+        const me = this.st.me;
+        const code = (p) => (p.scope === 'my' ? '' : p.scope);
+        const file = (a, src, of, project, owner = null) => ({ key: a.id, kind: this.st.fileKind(a), name: a.name, url: a.url, size: a.size, by: a.by, at: a.updatedAt || a.at, src, of, owner, a, project });
+        const pageRows = (p) => [{ key: 'p' + p.id, kind: 'page', name: p.title || 'Untitled page', by: p.createdBy, at: p.updatedAt, src: 'page', of: null, page: p, a: p, project: code(p) }, ...this.st.pageFiles(p).map((a) => file(a, 'page', p, code(p)))];
+        const mine = this.mode === 'my';
+        return [
+            ...this.st.owner(this.scope).files.map((a) => file(a, 'space', null, mine ? '' : this.code)),
+            ...(mine ? this.st.projects.flatMap((p) => (p.files || []).filter((a) => a.by === me).map((a) => file(a, 'project', null, p.code, p))) : []),
+            ...this.tasks.flatMap((t) => t.files.map((a) => file(a, 'task', t, t.project))),
+            ...this.pages.flatMap(pageRows),
+            ...(mine ? this.st.pages.filter((p) => p.scope !== 'my' && p.createdBy === me && this.st.project(p.scope)).flatMap(pageRows) : []),
+        ];
+    },
+    get fileGroups() {
+        const q = this.q.toLowerCase();
+        const quick = this.cfg.quick;
+        const list = this.fileItems.filter((x) => x.name.toLowerCase().includes(q) && (!quick.length || quick.includes(x.kind)) && this.rowsMatch((k) => (k === 'category' ? this.catName(x) : x[k === 'source' ? 'src' : k])));
+        const pname = (x) => (x.project ? this.st.pname(x.project) : '');
+        // Category: theo tên, chưa phân loại xếp cuối
+        const cat = (a, b) => !this.catName(a) - !this.catName(b) || this.catName(a).localeCompare(this.catName(b));
+        const by = { new: (a, b) => b.at.localeCompare(a.at), old: (a, b) => a.at.localeCompare(b.at), name: (a, b) => a.name.localeCompare(b.name), by: (a, b) => (a.by || '').localeCompare(b.by || ''), project: (a, b) => pname(a).localeCompare(pname(b)), category: cat }[this.sortKey];
+        return this.groupItems(list.sort(by));
+    },
+    // Open a file or link in a new tab; a page opens in the editor. href also works in a new tab.
+    fileHref(x) {
+        if (x.page && x.page.scope !== this.scope) return '/projects/' + x.page.scope + '?view=documents&page=' + x.page.id; // a project page listed in My tasks
+        return x.page ? '?view=documents&page=' + x.page.id : x.url;
+    },
+    fileClick(e, x) {
+        if (!x.page || x.page.scope !== this.scope) return;
+        e.preventDefault();
+        this.openPage(x.page);
+    },
+    // The task (details) or the page a file belongs to.
+    openFrom(x) {
+        if (x.src === 'task') this.panel = x.of.id;
+        else if (x.of.scope !== this.scope) location.href = '/projects/' + x.of.scope + '?view=documents&page=' + x.of.id;
+        else this.openPage(x.of);
+    },
+    uploadHere(files) {
+        if (!files.length) return;
+        return window.taskSync.upload(this.st.owner(this.scope), files, this.sources[0].name);
+    },
+    addLinkHere() {
+        const a = this.st.addLink(this.st.owner(this.scope), this.linkDraft.url, this.linkDraft.name);
+        if (!a) return this.$dispatch('app-toast', 'Enter a web address, such as https://example.com');
+        this.menu = null;
+        this.linkDraft = { url: '', name: '' };
+        this.$dispatch('app-toast', 'Link “' + a.name + '” added to ' + this.sources[0].name);
+    },
+    removeFile(x) {
+        const undo = this.st.detach(x.of || x.owner || this.st.owner(this.scope), x.a);
+        this.$dispatch('app-toast', { text: '“' + x.name + '” removed', undo });
+    },
+
+    // ---- Pages (plan 2.8): a page opens full width in the editor, in its own Page tab or inside Documents
+    get pages() {
+        return this.st.pages.filter((p) => p.scope === this.scope);
+    },
+    get page() {
+        if (this.type === 'page') return this.pageOf(this.active);
+        return (this.type === 'documents' && this.pageId !== null && this.pages.find((p) => p.id === this.pageId)) || null;
+    },
+    // In its pinned tab when it has one, else in Documents (the open Documents tab, or the first one).
+    openPage(p) {
+        const pin = this.views.find((v) => v.type === 'page' && v.config.page === p.id);
+        if (pin) return this.openView(pin.id);
+        let docs = this.type === 'documents' ? this.active : this.views.find((v) => v.type === 'documents');
+        if (!docs) this.views.push((docs = newView('documents')));
+        this.openView(docs.id);
+        this.pageId = p.id;
+        this.opts = null;
+        history.replaceState(null, '', '?view=' + this.activeId + '&page=' + p.id);
+    },
+    // Back from a page to the Documents list.
+    closePage() {
+        this.openView(this.activeId);
+    },
+    async newPage() {
+        this.menu = null;
+        const p = await window.taskSync.createPage(this.scope);
+        if (!p) return;
+        this.openPage(p);
+        this.focusIn('[data-page-title]');
+    },
+    // ---- Đợt 23, menu "..." của Page như Asana (đầu page và thẻ Documents)
+    pageDlg: null, // { kind: 'attach' | 'dup', p, q, title, content }
+    openPageDlg(kind, p) {
+        this.pageDlg = { kind, p, q: '', title: 'Duplicate of ' + (p.title || 'untitled page'), content: true };
+        this.focusIn(kind === 'dup' ? '[data-dup-title]' : '[data-attach-q]');
+    },
+    // Việc gắn được (như Attach a page ở panel việc): Page dự án vào việc của chính dự án; Page cá nhân vào việc bất kỳ
+    attachCandidates(p, q) {
+        const s = (q || '').trim().toLowerCase();
+        const on = this.attachedTo(p).map((x) => x.t.id);
+        return this.st.items
+            .filter((t) => !t.parent && (p.scope === 'my' || t.project === p.scope) && !on.includes(t.id) && t.title.toLowerCase().includes(s))
+            .slice(0, 8);
+    },
+    attachedTo(p) {
+        const url = `/pages/${p.id}/view`;
+        return this.st.items.flatMap((t) => (t.files || []).filter((a) => a.url === url).map((a) => ({ t, a })));
+    },
+    detachPage(x) {
+        this.$dispatch('app-toast', { text: 'Page detached from “' + x.t.title + '”', undo: this.st.detach(x.t, x.a) });
+    },
+    copyPageLink(p) {
+        navigator.clipboard?.writeText(location.origin + `/pages/${p.id}/view`).then(
+            () => this.$dispatch('app-toast', 'Link copied'),
+            () => this.$dispatch('app-toast', 'Could not copy the link'),
+        );
+    },
+    async duplicatePage() {
+        const d = this.pageDlg;
+        const title = d.title.trim();
+        if (!title) return this.$dispatch('app-toast', 'Give the page a name');
+        this.pageDlg = null;
+        const src = d.p;
+        const c = await window.taskSync.duplicatePage(src, title, d.content);
+        if (!c) return;
+        this.openPage(c);
+        this.$dispatch('app-toast', '“' + title + '” created');
+    },
+    // Deleting a page also unpins it from the tabs.
+    deletePage(p) {
+        const n = this.st.pageFiles(p).length;
+        const oldViews = [...this.views], oldDef = this.def, oldActive = this.activeId, oldPage = this.pageId;
+        const pinned = this.views.filter((v) => v.type === 'page' && v.config.page === p.id).map((v) => v.id);
+        this.views = this.views.filter((v) => !pinned.includes(v.id));
+        if (pinned.includes(this.def)) this.def = this.views.find((v) => v.type === 'list').id;
+        if (pinned.includes(this.activeId)) this.openView((this.views.find((v) => v.type === 'documents') || {}).id || this.def);
+        else this.closePage();
+        const undo = this.st.removePage(p, () => {
+            this.views = oldViews;
+            this.def = oldDef;
+            this.openView(oldActive);
+            if (oldPage) this.pageId = oldPage;
+        });
+        this.$dispatch('app-toast', {
+            text: '“' + (p.title || 'Untitled page') + '” deleted' + (n ? ' with its ' + n + (n === 1 ? ' file' : ' files') : ''),
+            undo,
+        });
+    },
+});

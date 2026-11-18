@@ -1,6 +1,6 @@
 {{-- Planner board (2026-11-08, docs/notes/thiet-ke-planner-schedule.md; Đợt 11 like Super Productivity's planner):
      "From previous days" and 15 day columns from today (5 on a narrow screen), 7 more each time the last one scrolls into
-     view, no button; built by buildDays (resources/js/planner-days.js) in Alpine.data('plannerBoard') of tasks.js. Part 1:
+     view, no button; built by buildDays (resources/js/planner-days.js) in Alpine.data('plannerBoard') of tasks/planner-store.js. Part 1:
      planned for the day, no time; part 2: blocks and busy time; part 3: due that day. Rows drag between columns (HTML5),
      Due rows and Unscheduled tray rows drag onto a column. --}}
 <div data-board data-planner="{{ json_encode($cfg) }}" x-data="plannerBoard" x-init="$watch('drawer', (v) => { if (v) tray = false })"

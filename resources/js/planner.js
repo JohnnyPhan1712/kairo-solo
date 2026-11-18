@@ -2,7 +2,7 @@ import { Calendar } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin, { Draggable } from '@fullcalendar/interaction';
-import { planOf } from './tasks.js';
+import { planOf } from './tasks/helpers.js';
 import { clock, dayKey, dayLoad, fillSlots, lunchTimes } from './planner-days.js';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -79,7 +79,7 @@ export default function initPlanner(root, sync = null) {
     const embed = 'embed' in root.dataset; // ngăn Schedule ngày (planner/embed)
     const listEl = root.querySelector('[data-waiting]');
     const tasks = () => window.Alpine.store('tasks');
-    const now = () => tasks().now; // ticks every minute (tasks.js); refresh() reads it, so its effect re-runs
+    const now = () => tasks().now; // ticks every minute (tasks/store.js); refresh() reads it, so its effect re-runs
     const toast = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));
     const set = (sel, fn) => root.querySelectorAll(sel).forEach(fn);
     let guard = false;

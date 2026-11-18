@@ -2,7 +2,7 @@
      that folds down to the names; on the right a bar from the start date to the due date (a diamond on the due day of a
      milestone) and an arrow from each task to the ones that wait for it, red when one starts before it is due. Drag a bar
      to move it, its ends to change a date, the dot after it onto a task that should wait for it; hover an arrow to remove
-     it. One scroll box: the table sticks to the left, the dates to the top. Sits inside taskView (tasks.js, "Timeline"). --}}
+     it. One scroll box: the table sticks to the left, the dates to the top. Sits inside taskView (tasks/view-timeline.js). --}}
 <div x-show="type === 'timeline'" x-ref="tl" class="relative min-h-0 min-w-0 flex-1 overflow-auto select-none" :data-route="$store.tasks.route(code)"
      @dragover.prevent @drop.prevent="tlDrop($event)" @scroll.passive="tlSeen()" @resize.window.debounce="tlSeen()">
     <div class="relative flex min-h-full flex-col" :style="'width:' + (tlLeft + tlWidth) + 'px'">

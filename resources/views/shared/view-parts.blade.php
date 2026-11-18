@@ -1,5 +1,5 @@
 {{-- Pieces of a view's settings that show twice: in the toolbar popovers and in the Options panel. Sits inside
-     taskView (resources/js/tasks.js). $part: filters | sorts | groups | save | addField; $where: tb (toolbar) or op
+     taskView (resources/js/tasks/view.js, view-options.js). $part: filters | sorts | groups | save | addField; $where: tb (toolbar) or op
      (Options panel), keeps ids and menus apart. --}}
 @php
     $chip = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line-strong text-[13px] text-fg-2 hover:bg-hover';

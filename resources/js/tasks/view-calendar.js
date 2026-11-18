@@ -1,0 +1,153 @@
+// taskView: tab Calendar (Đợt 20).
+import { iso, MONTHS, WEEKDAYS, DAY, dayNum, reduceMotion, mondayOf } from './helpers.js';
+
+export default () => ({
+    // ---- Calendar (plan 2.4): tasks on their due date, a week or a month at a time, Monday first like Schedule.
+    // The zoom is part of the view's config; the shown week or month is not.
+    get zoom() {
+        return this.cfg.zoom || 'week';
+    },
+    get calDays() {
+        const a = new Date(this.calAt + 'T00:00');
+        const first = this.zoom === 'week' ? mondayOf(a) : mondayOf(new Date(a.getFullYear(), a.getMonth(), 1));
+        const last = this.zoom === 'week' ? 7 : Math.ceil((Math.round((new Date(a.getFullYear(), a.getMonth() + 1, 0) - first) / DAY) + 1) / 7) * 7;
+        const today = iso(this.st.now);
+        return Array.from({ length: last }, (_, i) => {
+            const d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+            return { iso: iso(d), day: d.getDate(), wd: WEEKDAYS[d.getDay()], today: iso(d) === today, out: this.zoom === 'month' && d.getMonth() !== a.getMonth() };
+        });
+    },
+    // Weekends get narrower columns, like Asana (Options > Layout options can turn it off).
+    get calCols() {
+        return this.calOpts.narrowWeekends ? 'grid-template-columns: repeat(5, minmax(8.5rem, 1fr)) repeat(2, minmax(7rem, 0.7fr))' : 'grid-template-columns: repeat(7, minmax(8.5rem, 1fr))';
+    },
+    get calTitle() {
+        const days = this.calDays;
+        const [a, b] = this.zoom === 'week' ? [days[0].iso, days[6].iso] : [this.calAt, this.calAt];
+        const name = (s) => MONTHS[+s.slice(5, 7) - 1];
+        return a.slice(0, 7) === b.slice(0, 7) ? `${name(a)} ${a.slice(0, 4)}` : `${name(a)} – ${name(b)} ${b.slice(0, 4)}`;
+    },
+    get zooms() {
+        return this.type === 'timeline' ? { day: 'Days', week: 'Weeks', month: 'Months' } : { week: 'Week', month: 'Month' };
+    },
+    // Timeline: the day in the middle stays in the middle.
+    setZoom(z) {
+        const el = this.type === 'timeline' && this.$refs.tl;
+        const mid = el && (el.scrollLeft + (el.clientWidth - this.tlLeft) / 2) / this.dayW;
+        this.cfg.zoom = z;
+        if (el) this.$nextTick(() => (el.scrollLeft = mid * this.dayW - (el.clientWidth - this.tlLeft) / 2));
+    },
+    // Calendar: the week or month before or after. Timeline: scroll a week, four weeks or a quarter.
+    navStep(n) {
+        if (this.type === 'timeline') return this.$refs.tl.scrollBy({ left: n * { day: 7, week: 28, month: 91 }[this.zoom] * this.dayW, behavior: reduceMotion() ? 'auto' : 'smooth' });
+        const a = new Date(this.calAt + 'T00:00');
+        this.calAt = iso(this.zoom === 'week' ? new Date(a.getFullYear(), a.getMonth(), a.getDate() + 7 * n) : new Date(a.getFullYear(), a.getMonth() + n, 1));
+    },
+    // Timeline: now a quarter of the way into the chart.
+    navToday(smooth = true) {
+        if (this.type !== 'timeline') return (this.calAt = iso(this.st.now));
+        const el = this.$refs.tl;
+        el.scrollTo({ left: this.tlNowX - (el.clientWidth - this.tlLeft) / 4, behavior: smooth && !reduceMotion() ? 'smooth' : 'auto' });
+        this.tlSeen();
+    },
+    tlSeen() {
+        const el = this.$refs.tl;
+        if (el) [this.tlVx, this.tlVw] = [el.scrollLeft, el.clientWidth];
+    },
+    // A bar wholly out of view: -1 left of it, 1 right of it, 0 in view (or no bar)
+    tlOff(t) {
+        const b = this.tlBar(t);
+        if (!b || !this.tlVw) return 0;
+        // A milestone counts its name after the diamond (about 7px a letter), so the button never covers it
+        const [x, w] = b.ms ? [b.x - 9, 36 + t.title.length * 7] : [b.x, b.w];
+        return x + w < this.tlVx ? -1 : x > this.tlVx + this.tlVw - this.tlLeft ? 1 : 0;
+    },
+    // The grey bracket on a group's row (Asana's Gantt): from the first to the last day of its tasks with dates
+    tlSpanBar(list) {
+        const spans = list.map((x) => this.st.span(x)).filter(Boolean);
+        if (!spans.length) return null;
+        const from = spans.map((x) => x.from).sort()[0];
+        const to = spans.map((x) => x.to).sort().pop();
+        const fmt = (d) => this.st.fmtDue(d);
+        return { x: this.tlX(from), w: this.tlX(to) - this.tlX(from) + this.dayW, label: from === to ? fmt(to) : fmt(from) + ' – ' + fmt(to) };
+    },
+    // Right click on a bar or a task's row: its menu at the pointer (Asana)
+    tlMenuAt(e, t) {
+        this.tlMenu = { t, x: Math.min(e.clientX, innerWidth - 232), y: Math.min(e.clientY, innerHeight - 300) };
+    },
+    async tlCopyLink(t) {
+        try {
+            await navigator.clipboard.writeText(`${location.origin}${location.pathname}?task=${t.id}`);
+            this.$dispatch('app-toast', 'Task link copied');
+        } catch {
+            this.$dispatch('app-toast', { kind: 'error', text: 'Could not copy to the clipboard' });
+        }
+    },
+    // The < or > button (Asana's Gantt): scroll the bar into the middle, or its start near the left when it is too long
+    tlJump(t) {
+        const b = this.tlBar(t);
+        const vw = this.tlVw - this.tlLeft;
+        const [x, w] = b.ms ? [b.x - 9, 18] : [b.x, b.w];
+        this.$refs.tl.scrollTo({ left: x - Math.max(48, (vw - w) / 2), behavior: reduceMotion() ? 'auto' : 'smooth' });
+    },
+    // The weeks shown, each with its tasks placed in lanes: a task covers the columns from its start date (or its due
+    // date) to its due date, cut at the week's edges, and takes the first lane free on all of them. Earlier and longer
+    // tasks first, then by due time (a date without a time after the timed ones).
+    get calWeeks() {
+        const days = this.calDays;
+        const spans = this.tasks
+            .filter((t) => t.due && this.match(t))
+            .map((t) => ({ t, ...this.st.span(t) }))
+            .sort((x, y) => x.from.localeCompare(y.from) || y.to.localeCompare(x.to) || this.st.dueDate(x.t.due) - this.st.dueDate(y.t.due));
+        const weeks = [];
+        for (let i = 0; i < days.length; i += 7) {
+            const wk = days.slice(i, i + 7);
+            const [a, b] = [wk[0].iso, wk[6].iso];
+            const lanes = []; // the last column used in each lane
+            const items = spans
+                .filter((s) => s.from <= b && s.to >= a)
+                .map((s) => {
+                    const col = s.from < a ? 0 : wk.findIndex((d) => d.iso === s.from);
+                    const end = s.to > b ? 6 : wk.findIndex((d) => d.iso === s.to);
+                    let lane = lanes.findIndex((last) => last < col);
+                    if (lane < 0) lane = lanes.length;
+                    lanes[lane] = end;
+                    return { t: s.t, col, span: end - col + 1, lane, cutL: s.from < a, cutR: s.to > b };
+                });
+            weeks.push({ days: wk, items, lanes: lanes.length });
+        }
+        return weeks;
+    },
+    // Grid rows of a week: the day number (month) or a little space, one row per lane, then room for "Add task".
+    calRows(w) {
+        return `${this.calCols}; grid-template-rows: ${this.zoom === 'month' ? '2.25rem' : '0.375rem'} ${'auto '.repeat(w.lanes)}minmax(2.5rem, 1fr); min-height: ${this.zoom === 'month' ? '7.5rem' : '20rem'}`;
+    },
+    // The day under the pointer (tasks lie over the days, so look through them).
+    dayAt(e) {
+        const el = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.dataset && x.dataset.day);
+        return el ? el.dataset.day : null;
+    },
+    get noDate() {
+        return this.tasks.filter((t) => !t.due && this.match(t));
+    },
+    // Drop on a day. A task from the "No date" tray gets that due date; a task on the calendar moves so that the day it
+    // was picked up by lands there (start and due date move together; a due time stays).
+    dropDay(day) {
+        const t = this.st.get(this.drag);
+        const n = t && t.due && day ? dayNum(day) - dayNum(this.grab || t.due) : 0;
+        this.drag = this.over = this.grab = null;
+        if (!t || !day || (t.due && !n)) return;
+        if (t.due) this.st.shiftDates(t, n);
+        else t.due = day;
+        this.st.touch(t);
+        this.$dispatch('app-toast', '“' + t.title + (t.start ? '” now runs ' + this.st.fmtSpan(t) : '” is due ' + this.st.fmtDue(t.due)));
+    },
+    addOnDay(day) {
+        const title = this.draft.trim();
+        this.adding = null;
+        this.draft = '';
+        if (!title) return;
+        const t = this.st.create({ title, due: day, ...this.newWhere });
+        this.$dispatch('app-toast', 'Added ' + (t.milestone ? 'milestone ' : '') + '“' + title + '”, due ' + this.st.fmtDue(day));
+    },
+});

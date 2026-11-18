@@ -8,7 +8,7 @@
 // { lazy: true } chỉ lưu khi rời ô (commit) hoặc khi đóng; focused cho biết đang trong ô để hiện thanh công cụ.
 import { findEmoji } from './emoji.js';
 import { toMarkdown } from './markdown.js';
-import { iso, webUrl } from './tasks.js';
+import { iso, webUrl } from './tasks/helpers.js';
 
 // Mô tả soạn bằng editor bắt đầu bằng một thẻ khối; mô tả cũ, từ email, .ics là chữ thường (cùng luật với App\Support\Html)
 export const isHtml = (v) => /^\s*<(p|h[1-6]|ul|ol|blockquote|pre|table|hr|img)[\s>\/]/i.test(v || '');

@@ -6,7 +6,7 @@
      `task`: an Alpine expression for the task whose due date this is; the picker then also sets its start date (+ Start time)
      and shows the range (decision 2026-10-28).
      `planTask`: an Alpine expression for the task whose Planned date/time this is; picking a time schedules a time block.
-     "Today" is today in the time zone of the Profile. Logic: Alpine.data('datePicker') in resources/js/tasks.js. --}}
+     "Today" is today in the time zone of the Profile. Logic: Alpine.data('datePicker') in resources/js/tasks/widgets.js. --}}
 <div x-data="datePicker({ time: {{ $time ? 'true' : 'false' }}, past: {{ $past ? 'true' : 'false' }}, right: {{ $align === 'right' ? 'true' : 'false' }}, max: {{ $max ? "() => $max" : 'null' }}, task: {{ $task ? "() => $task" : 'null' }}, planTask: {{ $planTask ? "() => $planTask" : 'null' }} })" x-modelable="value" :class="open && 'dp-open'" @click.outside="open = false" @popover-open.window="open && !$el.contains($event.detail) && (open = false)" @keydown.escape.stop="open = false" @scroll.window.capture="open && !$refs.pop.contains($event.target) && (open = false)" @resize.window="open = false"
      {{ $attributes->merge(['class' => 'relative']) }}>
     {{ $trigger }}

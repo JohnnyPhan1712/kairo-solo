@@ -24,7 +24,7 @@ class CsvService
     // Tự ghép theo tên cột (bước 2 của hộp Import CSV, shared/import-dialog)
     const GUESS = ['title' => '/^(title|task|name|tên|việc)/u', 'assignee' => '/(assignee|owner|email|người)/u', 'due' => '/(due|deadline|hạn)/u',
         'section' => '/(section|stage|status|nhóm)/u', 'description' => '/(desc|note|mô tả)/u', 'points' => '/(point|sp$|điểm)/u'];
-    // Cột của List theo thứ tự COLUMNS trong resources/js/tasks.js; không có Planned (BR12)
+    // Cột của List theo thứ tự COLUMNS trong resources/js/tasks/helpers.js; không có Planned (BR12)
     const COLUMNS = ['assignee' => 'Assignee', 'due' => 'Due date', 'projects' => 'Project', 'visibility' => 'Task visibility', 'createdBy' => 'Created by',
         'created' => 'Created on', 'modified' => 'Last modified on', 'completed' => 'Completed on', 'blockedBy' => 'Blocked by',
         'blocking' => 'Blocking', 'files' => 'Attachments'];
@@ -297,7 +297,7 @@ class CsvService
             'assignee' => ($t->assignee?->name ?? '').($t->isPending() ? ' (pending)' : ''),
             'due' => ($t->start_date ? $t->start_date->toDateString().'/' : '').TaskDates::formatDue($t->due_at, $tz),
             'projects' => $t->project?->name ?? '',
-            'visibility' => $t->parent_id ? 'See parent' : ($t->project_id ? 'Project members' : 'Only me'), // như List (tasks.js visibility)
+            'visibility' => $t->parent_id ? 'See parent' : ($t->project_id ? 'Project members' : 'Only me'), // như List (tasks/store.js visibility)
             'createdBy' => $t->creator?->name ?? '',
             'created' => $stamp($t->created_at),
             'modified' => $stamp($t->updated_at),

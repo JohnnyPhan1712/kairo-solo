@@ -206,7 +206,7 @@ database/
   seeders/, factories/  Dữ liệu mẫu (Phát)
 resources/
   views/                View Blade: <module>/ của từng module, components/ (app-shell là shell), shared/ (task-view và các phần dùng chung)
-  js/                   kairo.js + modules/<module>.js + common/; tasks.js (store "tasks"), planner.js (lưới Schedule), editor.js dùng chung
+  js/                   kairo.js + modules/<module>.js + common/; tasks.js + tasks/ (store "tasks", taskView theo tab), planner.js (lưới Schedule), editor.js dùng chung
   css/app.css           Tailwind
   svg/icons/            Icon SVG
 routes/
@@ -254,7 +254,7 @@ GET /inbox
 ### Giao diện dùng chung
 
 - Mockup tĩnh (`/mockup`, `MockData`, `app.js`) đã xóa ngày 2026-11-17. Mọi trang nạp `resources/js/kairo.js`; trang mới đặt trong `<x-app-shell>`, dữ liệu do Controller truyền vào.
-- **My tasks và trang dự án** dùng chung `resources/views/shared/task-view.blade.php` (và các phần con trong `shared/`), store `tasks` trong `resources/js/tasks.js`.
+- **My tasks và trang dự án** dùng chung `resources/views/shared/task-view.blade.php` (và các phần con trong `shared/`), store `tasks` và `taskView` trong `resources/js/tasks/` (đăng ký qua `resources/js/tasks.js`).
 - **Shell:** `components/app-shell.blade.php` `@include` các phần của module: `tasks/partials/inbox-count` (Quân), `projects/partials/starred` (Chiến), `planner/partials/now-bar`, `calendars/partials/top-bar`, `calendars/partials/drawer` (Khang). Sửa file partial của mình, không sửa shell.
 - **Component Blade dùng thẳng:** `btn`, `chip`, `icon`, `popover`, `modal`, `empty`, `date-picker`, `page-head`, `status`, `settings-tabs`. Component đọc store `tasks`: `detail-panel`, `task-check`, `dep-chips`, `comment-thread`, `field-value`, `avatar-js`.
 - **JS:** code của module đặt ở `resources/js/modules/<module>.js`, mỗi component một `Alpine.data(...)` trong hàm `register`. `kairo.js` tự nạp mọi file trong `modules/`. Hàm ngày, `webUrl`, `planOf` và component `popover`, `datePicker` đã có trong `resources/js/common/` (kiểm tra: `node resources/js/common/utils.check.mjs`).

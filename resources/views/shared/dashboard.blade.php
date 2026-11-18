@@ -1,4 +1,4 @@
-{{-- DASHBOARD (plan 2.6): ready-made, no widgets to add. Worked out from the tasks on every change (tasks.js, "Dashboard").
+{{-- DASHBOARD (plan 2.6): ready-made, no widgets to add. Worked out from the tasks on every change (tasks/view-dashboard.js).
      A number, a bar or a cell opens the tasks behind it in place of the charts, with the way back (Asana's "Chart data"), and
      a task there opens its details. Only tasks count: milestones have their own list. Sits inside taskView; x-if, so the
      charts are not worked out while another tab is open. --}}

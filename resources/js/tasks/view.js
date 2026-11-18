@@ -1,0 +1,726 @@
+// Component taskView của My tasks và trang dự án: tab, phần hiển thị, field, sửa nhanh, việc, thứ tự, section.
+// Các tab còn lại nằm ở view-*.js (Đợt 20).
+import options from './view-options.js';
+import calendar from './view-calendar.js';
+import timeline from './view-timeline.js';
+import select from './view-select.js';
+import documents from './view-documents.js';
+import dashboard from './view-dashboard.js';
+import { iso, clone, flip, FIELD_TYPES, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews } from './helpers.js';
+
+// Gộp object mà không gọi getter: spread {...p} sẽ chép giá trị getter thay vì chính getter.
+const mix = (o, ...more) => {
+    for (const p of more) Object.defineProperties(o, Object.getOwnPropertyDescriptors(p));
+    return o;
+};
+
+export default function register(Alpine, cfg) {
+    // My tasks and a project share this component: the tabs (views), and for List and Board the sections, filter, sort,
+    // group, columns, quick edit of a field in a row, add task and section, drag between groups, subtasks, fields.
+    // mode 'my': my tasks (assignee is me), My tasks sections and my personal fields; mode 'project': one project.
+    Alpine.data('taskView', (conf) => {
+        const scope = conf.mode === 'my' ? 'my' : conf.code;
+        const stored = loadViews(scope);
+        const here = (cfg.pages || []).filter((p) => p.scope === scope);
+        // A new place gets the default tabs, plus a Page tab for each page the mock data pins (the project's background).
+        const fresh = () => [
+            ...DEFAULT_TABS[conf.mode].map((type) => ({ ...newView(type), id: type })),
+            ...here.filter((p) => p.pinned).map((p) => ({ ...pageView(p.id), id: 'page' + p.id })),
+        ];
+        // Page tabs of pages that no longer exist go (pages come back from window.taskState on every load).
+        const kept = stored && stored.tabs ? stored.tabs.map(migrateTab).filter((v) => v && (v.type !== 'page' || here.some((p) => p.id === v.config.page))) : [];
+        const views = kept.some((v) => v.type === 'list') ? kept : fresh();
+        const def = views.some((v) => v.id === (stored || {}).def) ? stored.def : views.find((v) => v.type === 'list').id;
+        const params = new URLSearchParams(location.search);
+        const want = params.get('view');
+        // ?view=activity and the like open a one-of-a-kind tab the place has not added yet (it is not saved until it is).
+        if (VIEW_TYPES[want] && !VIEW_TYPES[want].many && (!VIEW_TYPES[want].project || conf.mode === 'project') && !views.some((v) => v.type === want)) views.push({ ...newView(want), id: want });
+        const first = views.find((v) => v.id === want) || views.find((v) => v.type === want) || views.find((v) => v.id === def);
+        // This component's element. A method called from inside a popover gets the popover's $root, so keep our own.
+        let root;
+
+        return mix({
+            mode: conf.mode,
+            code: conf.code || '',
+            evidenceUrl: conf.evidence || '',
+            act: false, // the Activity panel of the project is open (UC39)
+            imp: false, // the Import CSV dialog is open (UC21)
+            exp: null, // the Export CSV dialog: { rows: 'view' | 'all', cols: 'shown' | 'all', subs } (UC15)
+            actWho: '', // the person Activity opens filtered to (from a Contribution row)
+            types: VIEW_TYPES,
+            fieldTypes: FIELD_TYPES,
+            views, // the tabs, as saved
+            def, // the tab that opens first ("Set as default", project only)
+            activeId: first.id,
+            pasteAsk: null, // Đợt 25: { key, draft, lines } while "Create N tasks?" is open
+            drafts: {}, // tab id -> the config on screen: My tasks edits the saved one, a project a copy until "Save view"
+            tabMenu: null,
+            tabRename: null,
+            tabDrag: null,
+            opts: null, // Options panel page: null (closed), main, columns, filters, sorts, groups
+            fieldForm: null, // Add or Edit field dialog: { id, name, type, options }
+            accessForm: null, // Đợt 20: hộp Field access { f, access, editors: [nhãn] }
+            fieldFor: '', // the Add field dialog was opened from Timeline > Color tasks by ('tlColor'), Group ('group') or Add subgroup ('subgroup')
+            askDelete: false,
+            q: '',
+            searching: false,
+            menu: null, // which toolbar popover is open
+            adding: null, // group key whose "Add task" row is being typed in ('_top': the row above the list)
+            addMs: false, // that row makes a milestone (Add task menu > Milestone, project only)
+            draft: '',
+            newSection: null, // { after: sectionId } while the "new section" row is open
+            renaming: null,
+            editing: null, // id of the task whose title is being edited in the list
+            collapsed: [],
+            subFlip: [], // tasks whose subtasks show the other way round from the view's setting (not saved)
+            drag: null,
+            over: null,
+            colDrag: null,
+            colOver: null, // { key, after }: where a dragged column heading would land
+            colSizing: false, // a heading's edge is being dragged
+            sortDrag: null, // index of the Sorts row being dragged
+            listDrag: null, // key of the Board field or Timeline column being dragged in Options
+            calAt: iso(new Date(window.taskState ? window.taskState.now : Date.now())), // a day inside the week or month the Calendar shows
+            tray: false, // the "No date" tray of the Calendar and the Timeline
+            grab: null, // the day a Calendar task was picked up by
+            tlNarrow: false, // the Timeline table shows only the names
+            rowOver: null, // { id, after }: the row or card a dragged task would be dropped above or below (BR22)
+            tlDrag: null, // id of the task whose bar is being dragged
+            tlVx: 0, // Timeline: scrollLeft and clientWidth of the scroll box (bars out of view get a < or > button)
+            tlVw: 0,
+            tlMenu: null, // { t, x, y }: the right-click menu of a bar or a task's row
+            tlBarHot: null, // id of the bar under the pointer: its dates show on the axis (Asana)
+            pick: null, // the task last clicked: stays lit (and its dates on the Timeline axis) after its panel closes, like Asana
+            tlLink: null, // { x1, y1, x2, y2 } while a link is drawn from a bar
+            tlSkip: false, // a bar was just dragged: the click that ends the drag does not open it
+            tlGhost: null, // { id, from, to, span } the outlined bar under the pointer on the row of a task with no date
+            tlHot: null, // id of the task row under the pointer: the row lights up, its bar shows its handles and dates (Asana's Gantt)
+            sel: [], // Đợt 12: id các việc đang chọn (Ctrl/Cmd+click, Shift+click), như Asana; Esc không bỏ chọn, bỏ bằng ✕
+            selAt: null, // việc bấm sau cùng: đầu dải của Shift+click
+            bulkDue: '', // ngày của nút "Set due date" trên thanh chọn nhiều
+            dueSkip: false,
+            pageId: null, // a page opened from Documents (a Page tab shows its own page instead)
+            linkDraft: { url: '', name: '' }, // "Add a link" in Documents
+            drill: null, // Dashboard: the tasks behind a number, a bar or a cell, { title, ids } (Asana's "Chart data")
+            embedSources: EMBED_SOURCES,
+            embedEdit: false, // Đợt 19: panel Embed (View name, Embed link) đang mở
+            embedDraft: { name: '', url: '' },
+            embedErr: '',
+            embedBusy: false,
+
+            init() {
+                root = this.$root;
+                // Đợt 26: đang chọn việc thì bấm chỗ khác (không giữ Ctrl/Cmd/Shift: việc khác, nút bất kỳ) hay bấm chuột phải là
+                // bỏ chọn; trừ thanh nổi "Selected tasks" và các menu, hộp nó mở
+                const unpick = (e) => {
+                    if (!this.sel.length || e.target.closest?.('[aria-label="Selected tasks"], [role=menu], [role=dialog], [x-ref=pop]')) return;
+                    if (e.type === 'mousedown' && (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey)) return;
+                    this.sel = [];
+                };
+                addEventListener('mousedown', unpick, true);
+                addEventListener('contextmenu', unpick, true);
+                this.openView(this.activeId);
+                // ?view=documents&page=3 opens that page from Documents (a document card links to its page this way)
+                const p = this.pages.find((x) => x.id === +params.get('page'));
+                if (p) this.openPage(p);
+                // A Viewer (or anyone in an archived project) can change a view on screen but never saves it (PUT /views)
+                window.taskSync?.showTabs(this.scope, this);
+                this.$watch('views', () => this.canSave && saveViews(this.scope, this));
+                this.$watch('def', () => this.canSave && saveViews(this.scope, this));
+                // The task details and the Options panel take the same place on the right.
+                this.$watch('panel', (id) => id !== null && (this.opts = null));
+                this.$watch('bulkDue', (v) => (this.dueSkip ? (this.dueSkip = false) : this.sel.length && this.bulkSetDue(v)));
+            },
+
+            // ---- tabs (D12)
+            get st() {
+                return this.$store.tasks;
+            },
+            get scope() {
+                return this.mode === 'my' ? 'my' : this.code;
+            },
+            get active() {
+                return this.views.find((v) => v.id === this.activeId) || this.views[0];
+            },
+            get type() {
+                return this.active.type;
+            },
+            get cfg() {
+                return this.drafts[this.activeId] || this.active.config;
+            },
+            // Who can save the tabs: me in My tasks, owners and editors of a project that is not archived.
+            get canSave() {
+                return this.mode === 'my' || this.st.canTalk(this.code);
+            },
+            // A project view has unsaved changes: show "Save view".
+            get dirty() {
+                return this.mode === 'project' && JSON.stringify(this.cfg) !== JSON.stringify(this.active.config);
+            },
+            openView(id) {
+                const v = this.views.find((x) => x.id === id) || this.views[0];
+                this.activeId = v.id;
+                this.st.splitPanel = v.type === 'calendar';
+                if (!this.drafts[v.id]) this.drafts[v.id] = this.mode === 'my' ? v.config : clone(v.config);
+                this.tabMenu = this.menu = this.pageId = this.drill = null;
+                this.embedEdit = false;
+                this.embedErr = '';
+                this.subFlip = [];
+                this.sel = [];
+                this.pick = null;
+                if (!this.tooled) this.opts = null;
+                if (v.type === 'timeline') this.$nextTick(() => this.navToday(false));
+                history.replaceState(null, '', v.id === this.def ? location.pathname : '?view=' + v.id);
+            },
+            // The tabs as the server has them (rà soát L3): others' new, removed or renamed tabs; all: after a 409, their
+            // configs too (a project's unsaved changes are dropped).
+            takeTabs(list, def, all) {
+                const mine = new Map(this.views.map((v) => [v.id, v]));
+                this.views = list.map(migrateTab).filter(Boolean).map((j) => (mine.has(j.id) && !all ? Object.assign(mine.get(j.id), { name: j.name }) : j));
+                this.def = def;
+                if (all) this.drafts = {};
+                if (all || !this.views.some((v) => v.id === this.activeId)) this.openView(this.views.some((v) => v.id === this.activeId) ? this.activeId : this.def);
+            },
+            // Click a tab to open it; click the open tab for its menu (like Asana).
+            tabClick(v) {
+                if (v.id !== this.activeId) return this.openView(v.id);
+                this.tabMenu = this.tabMenu === v.id ? null : v.id;
+            },
+            // The + menu: List, Board, Calendar, Timeline any number of times; the others only when they were removed.
+            // A one-of-a-kind view (Dashboard, Messages) stays in the menu when it is already a tab: `tab` is that
+            // tab's id and picking it opens it, so people always know where to get it back after removing it.
+            get addTypes() {
+                return Object.entries(this.types)
+                    .filter(([k, t]) => !t.project || this.mode === 'project')
+                    .map(([k, t]) => ({ type: k, ...t, tab: t.many ? null : (this.views.find((v) => v.type === k) || {}).id || null }));
+            },
+            // A Page tab is a new page of this place, pinned: its title is the tab's name (typed in the editor).
+            async addView(type) {
+                if (type === 'page') {
+                    const p = await window.taskSync.createPage(this.scope);
+                    if (!p) return;
+                    const v = pageView(p.id);
+                    this.views.push(v);
+                    this.menu = null;
+                    this.openView(v.id);
+                    return this.focusIn('[data-page-title]');
+                }
+                const v = newView(type);
+                this.views.push(v);
+                this.menu = null;
+                this.openView(v.id);
+                if (type === 'embed') this.openEmbed();
+                else if (this.types[type].many) this.startTabRename(v);
+            },
+            // ---- Embed (Đợt 19): lưu thẳng vào tab (không qua Save view), máy chủ kiểm link rồi trả link nhúng
+            openEmbed() {
+                this.embedDraft = { name: this.active.name, url: this.cfg.url || '' };
+                this.embedErr = '';
+                this.embedEdit = true;
+                this.focusIn('[data-embed-url]');
+            },
+            setEmbed(url, src) {
+                const config = { ...this.active.config, url, src };
+                this.active.config = config;
+                this.drafts[this.activeId] = clone(config);
+            },
+            async saveEmbed() {
+                const url = this.embedDraft.url.trim();
+                this.embedErr = '';
+                if (this.embedDraft.name.trim()) this.active.name = this.embedDraft.name.trim();
+                if (!url) return this.setEmbed('', '');
+                this.embedBusy = true;
+                try {
+                    const { src } = await window.taskSync.checkEmbed(url);
+                    this.setEmbed(url, src);
+                    this.embedEdit = false;
+                } catch (e) {
+                    this.embedErr = e.message;
+                } finally {
+                    this.embedBusy = false;
+                }
+            },
+            deleteEmbed() {
+                this.setEmbed('', '');
+                this.embedDraft.url = '';
+                this.embedErr = '';
+            },
+            // The page a Page tab shows; its title and icon are the tab's.
+            pageOf(v) {
+                return v.type === 'page' ? this.st.pages.find((p) => p.id === v.config.page) || null : null;
+            },
+            tabName(v) {
+                const p = this.pageOf(v);
+                return p ? p.title || 'Untitled page' : v.name;
+            },
+            tabIcon(v) {
+                const p = this.pageOf(v);
+                return p ? p.icon : v.icon;
+            },
+            // Pin a page to the tab bar (or open its tab), right after the open tab.
+            pinPage(p) {
+                const had = this.views.find((v) => v.type === 'page' && v.config.page === p.id);
+                if (had) return this.openView(had.id);
+                const v = pageView(p.id);
+                this.views.splice(this.views.findIndex((x) => x.id === this.activeId) + 1, 0, v);
+                this.openView(v.id);
+                this.$dispatch('app-toast', '“' + (p.title || 'Untitled page') + '” pinned to the tabs');
+            },
+            pinnedTab(p) {
+                return this.views.some((v) => v.type === 'page' && v.config.page === p.id);
+            },
+            lastList(v) {
+                return v.type === 'list' && this.views.filter((x) => x.type === 'list').length < 2;
+            },
+            removeView(v) {
+                this.tabMenu = null;
+                if (this.lastList(v)) return this.$dispatch('app-toast', 'Keep at least one List view');
+                this.views = this.views.filter((x) => x.id !== v.id);
+                delete this.drafts[v.id];
+                if (this.def === v.id) this.def = this.views.find((x) => x.type === 'list').id;
+                if (this.activeId === v.id) this.openView(this.def);
+                this.$dispatch('app-toast', v.type === 'page' ? '“' + this.tabName(v) + '” unpinned. It stays in Documents' : '“' + v.name + '” removed. Nothing in it was deleted: add it back with +');
+            },
+            setDefault(v) {
+                this.def = v.id;
+                this.tabMenu = null;
+                this.$dispatch('app-toast', '“' + this.tabName(v) + '” now opens first for everyone in the project');
+            },
+            startTabRename(v) {
+                this.stopEditing();
+                this.tabMenu = null;
+                this.tabRename = v.id;
+                this.draft = this.tabName(v);
+                this.focusIn('[data-tab-input]', true);
+            },
+            commitTabRename() {
+                const v = this.views.find((x) => x.id === this.tabRename);
+                const p = v && this.pageOf(v);
+                if (p) {
+                    p.title = this.draft.trim();
+                    this.st.touch(p);
+                } else if (v && this.draft.trim()) v.name = this.draft.trim();
+                this.tabRename = null;
+                this.draft = '';
+            },
+            dropTab(id) {
+                const list = [...this.views];
+                const from = list.findIndex((v) => v.id === this.tabDrag);
+                const to = list.findIndex((v) => v.id === id);
+                this.tabDrag = null;
+                if (from < 0 || to < 0 || from === to) return;
+                list.splice(to, 0, list.splice(from, 1)[0]);
+                this.views = list;
+            },
+            // "Save view" (project): the changes become the view everyone sees. My tasks never needs it.
+            saveView() {
+                this.active.config = clone(this.cfg);
+                this.menu = null;
+                this.$dispatch('app-toast', 'View saved for everyone in the project');
+            },
+            revertView() {
+                this.drafts[this.activeId] = clone(this.active.config);
+                this.menu = null;
+                this.subFlip = [];
+            },
+            // Save as a new tab: this tab goes back to its last save, the changes live on in a copy.
+            saveAsNewTab() {
+                const v = newView(this.active.type);
+                v.config = clone(this.cfg);
+                this.drafts[this.activeId] = clone(this.active.config);
+                this.views.push(v);
+                this.openView(v.id);
+                this.startTabRename(v);
+            },
+
+            // ---- what is shown
+            // The views of tasks. Files and Pages show other things but share the toolbar's Filter, Sort, Group and Options
+            // (the getters below answer for the view on screen); an open page has the editor's toolbar instead.
+            get forTasks() {
+                return ['list', 'board', 'calendar', 'timeline'].includes(this.type);
+            },
+            // Documents has the toolbar too, but not while one of its pages is open in the editor.
+            get tooled() {
+                return this.forTasks || (this.type === 'documents' && !this.page);
+            },
+            // Calendar and Timeline place tasks by date: no Sort or Group, a zoom, a "No date" tray.
+            get dated() {
+                return this.type === 'calendar' || this.type === 'timeline';
+            },
+            get project() {
+                return this.st.project(this.code) || {};
+            },
+            get tasks() {
+                const { items, me } = this.st;
+                // Việc con (Đợt 5) có dòng riêng ở My tasks; ở dự án chỉ hiện dưới việc cha
+                return items.filter((t) => (this.mode === 'my' ? t.assignee === me && !t.pending : t.project === this.code && !t.parent));
+            },
+            get sectionField() {
+                return this.st.sectionField(this.scope);
+            },
+            get skey() {
+                return this.sectionField.id;
+            },
+            get sections() {
+                return this.sectionField.options;
+            },
+            get customFields() {
+                return this.st.scopeFields(this.scope).filter((f) => !f.system);
+            },
+            // Link from the Planned cell to Schedule: that day when the task has a block, else the week.
+            planHref(t) {
+                const d = this.st.plan(t).date;
+                return `${conf.schedule}?view=${d ? 'day&date=' + d : 'week'}`;
+            },
+            toggleMenu(m) {
+                this.menu = this.menu === m ? null : m;
+            },
+            toggle(list, v) {
+                this[list] = flip(this[list], v);
+            },
+
+
+            // ---- fields: Add (a new field or one from the library), edit, delete. My tasks makes personal fields,
+            // a project makes fields every member sees.
+            // ---- Field access (Đợt 20): Chủ dự án chọn ai sửa được field (giá trị và định nghĩa)
+            openAccess(f) {
+                const label = (id) => this.st.people[id];
+                this.accessForm = { f, access: f.access || 'all', editors: (f.editors || []).map(label).filter(Boolean) };
+            },
+            // Cột có sẵn Assignee, Due date (như Asana): cùng hộp, lưu vào dự án
+            openColAccess(c) {
+                const rule = this.st.colRule(this.code, c.key) || { access: 'all', editors: [] };
+                this.openAccess({ col: c.key, name: c.label, ...rule });
+            },
+            // Người chọn được: Biên tập của dự án (Chủ dự án luôn sửa được, Chỉ xem không bao giờ)
+            get accessEditors() {
+                const p = this.st.project(this.code) || {};
+                return (p.members || []).filter((n) => !(p.viewers || []).includes(n) && n !== this.st.me);
+            },
+            async saveAccess() {
+                const { f, access, editors } = this.accessForm;
+                const idOf = (n) => Object.keys(this.st.people).find((id) => this.st.people[id] === n);
+                const ids = access === 'selected' ? editors.map(idOf).filter(Boolean) : [];
+                if (access === 'selected' && !ids.length) return this.$dispatch('app-toast', { kind: 'error', text: 'Pick at least one editor, or choose another option.' });
+                this.accessForm = null;
+                const saved = f.col ? await window.taskSync.setColumnAccess(this.code, f.col, access, ids) : await window.taskSync.setFieldAccess(f, access, ids);
+                if (saved && f.col) (this.st.project(this.code).columns ||= {})[f.col] = saved;
+                else if (saved) Object.assign(f, { access: saved.access, editors: saved.editors, locked: saved.locked });
+                this.$dispatch('app-toast', access === 'all' ? 'Every project member can edit ' + f.name + ' again' : f.name + ' is now locked for the others');
+            },
+            openField(f, name = '', tab = 'new') {
+                this.menu = null;
+                this.fieldFor = '';
+                this.askDelete = false;
+                this.fieldForm = typeof f === 'string' ? { id: '', name: name.trim(), type: f, options: [], tab } : { id: f.id, system: f.system, name: f.name, type: f.type, options: clone(f.options), tab: 'new' };
+                if (this.fieldForm.type.endsWith('select') && !this.fieldForm.options.length) this.addOption(false);
+                this.focusIn('[data-field-name]');
+            },
+            // "+ Add custom field" at the end of the Group or Subgroup dropdown (Asana): the dropdown keeps its value until the field is saved
+            newGroupField(which, el) {
+                el.value = which === 'group' ? this.groupKey : this.subKey;
+                this.openField('single_select');
+                this.fieldFor = which;
+            },
+            addOption(focus = true) {
+                const n = this.fieldForm.options.length;
+                this.fieldForm.options.push({ id: 'o' + Math.random().toString(36).slice(2, 7), name: '', color: (n % 6) + 1 });
+                if (focus) this.$nextTick(() => [...root.querySelectorAll('[data-option-input]')].pop()?.focus());
+            },
+            saveField() {
+                const form = this.fieldForm;
+                const name = form.name.trim();
+                if (!name) return this.focusIn('[data-field-name]');
+                const options = form.type.endsWith('select') ? form.options.filter((o) => o.name.trim()).map((o) => ({ ...o, name: o.name.trim() })) : [];
+                if (form.system === 'section' && !options.length) return this.$dispatch('app-toast', 'Keep at least one section');
+                if (form.id) {
+                    const f = this.st.field(form.id);
+                    window.taskSync.renameField(f, name);
+                    // A value whose option was removed is cleared (on tasks and pages); a task always has a section, so it
+                    // goes to the first.
+                    const ok = (id) => options.some((o) => o.id === id);
+                    const clear = () => this.st.valued().forEach((t) => {
+                        const v = t.values[f.id];
+                        if (Array.isArray(v)) t.values[f.id] = v.filter(ok);
+                        else if (f.type === 'single_select' && v && !ok(v)) t.values[f.id] = f.system ? options[0].id : '';
+                    });
+                    this.saveOptions(f, options, clear);
+                    this.$dispatch('app-toast', 'Field saved');
+                } else {
+                    const f = this.st.addField(this.scope, { name, type: form.type, options });
+                    this.showNewField(f);
+                    // Added from Timeline > Color tasks by, Group or Add subgroup: use it there straight away (Asana)
+                    if (f.type === 'single_select' && this.fieldFor === 'tlColor') this.setTl({ colorBy: f.id });
+                    if (f.type === 'single_select' && this.fieldFor === 'group') this.cfg.group = f.id;
+                    if (f.type === 'single_select' && this.fieldFor === 'subgroup') this.cfg.subgroup = f.id;
+                    this.$dispatch('app-toast', this.mode === 'my' ? '“' + name + '” added. Only you see it.' : '“' + name + '” added for everyone in the project');
+                }
+                this.fieldForm = null;
+                this.fieldFor = '';
+            },
+            // A new field is a visible column, and on a Board also a visible card field (there it is hidden by default)
+            showNewField(f) {
+                this.toggleCol(f.id, true);
+                if (this.type === 'board') this.flipIn('card', f.id);
+            },
+            deleteField() {
+                const f = this.st.field(this.fieldForm.id);
+                this.st.deleteField(f);
+                this.fieldForm = null;
+                this.$dispatch('app-toast', '“' + f.name + '” deleted from every task');
+            },
+            // Saved fields not in this place yet (same name = already here)
+            get libraryLeft() {
+                const has = (l) => this.customFields.some((f) => f.lib === l.lib || f.name.toLowerCase() === l.name.toLowerCase());
+                return this.st.library.filter((l) => !has(l));
+            },
+            // 2026-11-05: keep a field (name, type, options with colors) among my saved fields; the same name replaces it
+            async saveFieldTemplate(f) {
+                const def = { name: f.name, type: f.type, options: clone(f.options || []) };
+                try {
+                    const item = await window.taskSync.saveFieldTemplate(def);
+                    this.st.library = [...this.st.library.filter((l) => l.lib !== item.lib), item];
+                    this.$dispatch('app-toast', '“' + f.name + '” saved to your fields. Add it to any project from Add field');
+                } catch (e) {
+                    this.$dispatch('app-toast', { kind: 'error', text: e.message });
+                }
+            },
+            async forgetFieldTemplate(l) {
+                try {
+                    if (l.id) await window.taskSync.forgetFieldTemplate(l.id);
+                    this.st.library = this.st.library.filter((x) => x.lib !== l.lib);
+                    this.$dispatch('app-toast', '“' + l.name + '” removed from your saved fields');
+                } catch (e) {
+                    this.$dispatch('app-toast', { kind: 'error', text: e.message });
+                }
+            },
+            addFromLibrary(l) {
+                const f = this.st.addField(this.scope, l);
+                this.menu = this.fieldForm = null;
+                this.showNewField(f);
+                this.$dispatch('app-toast', '“' + l.name + '” added' + (l.options.length ? '' : '. Click its column name to add options'));
+            },
+
+            // ---- inline editors (one open at a time)
+            // List and Board each have their own inputs; focus the one that is on screen.
+            focusIn(selector, select = false) {
+                // A row of a freshly grouped list can show its input a few frames later, so wait for it.
+                const go = (frames) => {
+                    const el = [...root.querySelectorAll(selector)].find((e) => e.offsetParent);
+                    if (el) select ? el.select() : el.focus();
+                    else if (frames) requestAnimationFrame(() => go(frames - 1));
+                };
+                this.$nextTick(() => go(30));
+            },
+            stopEditing() {
+                this.adding = this.newSection = this.renaming = this.editing = this.tabRename = null;
+                this.draft = '';
+            },
+
+            // ---- tasks
+            // The toolbar "Add task": into the first group when the tasks are grouped by a field, else a row above the list.
+            addTop(milestone = false) {
+                if (this.type === 'calendar') {
+                    this.navToday();
+                    this.startAdd('d:' + this.calAt);
+                } else this.startAdd(this.groupField && this.groups[0] ? this.groups[0].key : '_top');
+                this.addMs = milestone;
+            },
+            startAdd(key) {
+                this.stopEditing();
+                this.addMs = false;
+                this.menu = null;
+                // key: a group, or `group|lane` for a cell of a Board with swimlanes
+                const lane = String(key).includes('|') ? 'lane:' + String(key).split('|')[1] : null;
+                this.collapsed = this.collapsed.filter((k) => k !== key && k !== lane);
+                this.adding = key;
+                this.focusIn('[data-add-input]');
+            },
+            // Where a new task goes: the open project, or mine in My tasks. A milestone in a project starts unassigned; in
+            // My tasks it stays mine (a personal milestone), or it would leave the list it was added to.
+            get newWhere() {
+                const ms = this.addMs ? { milestone: true } : {};
+                return this.mode === 'project' ? { project: this.code, assignee: '', ...ms } : ms; // BR04: a new project task has no one on it
+            },
+            // keep (Enter): the input stays open under the new task for the next one, like Asana; blur or Esc closes it.
+            // Đợt 25 (Asana: paste tasks, one per line): 2+ lines pasted into an Add task row ask first (pasteAsk), then each
+            // line is a task in that group; one toast with Undo. The draft is set aside so the blur of the row adds nothing.
+            pasteTasks(e) {
+                const lines = (e.clipboardData?.getData('text') || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+                if (lines.length < 2 || this.adding === null) return;
+                e.preventDefault();
+                this.pasteAsk = { key: this.adding, draft: this.draft, lines: lines.slice(0, 100) };
+                this.draft = '';
+            },
+            pasteCreate() {
+                const { key, lines } = this.pasteAsk;
+                this.pasteAsk = null;
+                const made = lines.map((title) => ((this.adding = key), (this.draft = title), this.addTask(false, true))).filter(Boolean);
+                this.$dispatch('app-toast', { text: `Created ${made.length} tasks`, undo: () => made.forEach((t) => this.st.remove(t)), done: `Removed the ${made.length} tasks` });
+            },
+            pasteCancel() {
+                const { key, draft } = this.pasteAsk;
+                this.pasteAsk = null;
+                this.adding = key;
+                this.draft = draft;
+                this.focusIn('[data-add-input]');
+            },
+            addTask(keep = false, quiet = false) {
+                const key = this.adding;
+                const title = this.draft.trim();
+                this.adding = null;
+                this.draft = '';
+                if (!title || key === null) return;
+                const [gk, sk] = String(key).split('|'); // sk: the swimlane of a Board cell
+                const f = key === '_top' ? null : this.groupField;
+                // Đợt 20: field bị khóa thì việc mới không nhận giá trị của nhóm (máy chủ sẽ từ chối)
+                const values = f && !f.locked && gk !== '_none' ? { [f.id]: gk } : {};
+                if (sk !== undefined && this.subField && !this.subField.locked && sk !== '_none') values[this.subField.id] = sk;
+                // My tasks nhóm theo Project: thêm trong nhóm một dự án thì việc thuộc dự án đó, giao cho mình (như Asana)
+                const inProject = this.mode === 'my' && this.groupKey === 'project' && gk && gk !== '_me' ? { project: gk, assignee: this.st.me } : {};
+                const t = this.st.create({ title, values, ...this.newWhere, ...inProject });
+                if (quiet) return t;
+                const where = inProject.project ? this.st.pname(gk) : f ? (f.options.find((o) => o.id === gk) || { name: 'No ' + f.name }).name : this.sections[0].name;
+                this.$dispatch('app-toast', 'Added ' + (t.milestone ? 'milestone ' : '') + '“' + title + '” to ' + where + (t.milestone ? '. Give it a due date' : ''));
+                // A new milestone has no date yet: open it so the due date is the next thing to set (as from the Overview).
+                if (t.milestone) this.panel = t.id;
+                else if (keep) {
+                    // From the toolbar row (above the list) go on at the end of the group the task went to
+                    this.adding = key === '_top' ? this.groups.find((g) => g.tasks.some((x) => x.id === t.id))?.key ?? key : key;
+                    this.focusIn('[data-add-input]');
+                }
+            },
+            startEdit(t) {
+                this.stopEditing();
+                this.editing = t.id;
+                this.draft = t.title;
+                this.focusIn('[data-title-input]', true);
+            },
+            commitEdit(t) {
+                if (this.editing !== t.id) return;
+                const title = this.draft.trim();
+                if (title) t.title = title;
+                this.editing = null;
+                this.draft = '';
+            },
+            // Dropped on a group (or a subgroup in it): the task takes its value of each field the list is grouped by.
+            move(to, sub = null) {
+                const list = this.dragged();
+                this.drag = this.over = this.rowOver = null;
+                if ([this.groupField, sub && this.subField].some((f) => f && f.locked)) return this.$dispatch('app-toast', this.st.lockHint([this.groupField, this.subField].find((f) => f && f.locked)));
+                list.forEach((t) => {
+                    if (this.groupField) this.st.setValue(t, this.groupField, to === '_none' ? '' : to);
+                    if (sub && this.subField) this.st.setValue(t, this.subField, sub === '_none' ? '' : sub);
+                });
+            },
+            // Đợt 12: kéo một việc đang chọn thì kéo cả nhóm đã chọn (theo thứ tự hàng), như Asana
+            dragged() {
+                const t = this.st.get(this.drag);
+                if (!t) return [];
+                return this.sel.length > 1 && this.sel.includes(t.id) ? this.visibleOrder.filter((x) => this.sel.includes(x.id)) : [t];
+            },
+
+            // ---- custom order (BR22): drag a row or card onto another one, or Move up / Move down from the grip menu.
+            // The project order is shared, so only owners and editors change it; My tasks is mine.
+            get canOrder() {
+                return this.mode === 'my' || this.st.canTalk(this.code);
+            },
+            orderHint() {
+                this.$dispatch('app-toast', `Sorted by ${this.sorts[this.sortKey]}. Clear the sort to drag tasks into your own order.`);
+            },
+            // Above or below the middle of the row or card under the pointer
+            rowAt(e, t) {
+                const r = e.currentTarget.getBoundingClientRect();
+                this.rowOver = { id: t.id, after: e.clientY > r.top + r.height / 2 };
+            },
+            // Put t into list (the tasks of one group, in view order) at index i of the list without t.
+            place(t, list, i) {
+                const rest = list.filter((x) => x.id !== t.id);
+                const k = this.mode === 'my' ? 'myPos' : 'pos';
+                const a = rest[i - 1], b = rest[i];
+                t[k] = a && b ? (a[k] + b[k]) / 2 : a ? a[k] + 1 : b ? b[k] - 1 : 0;
+            },
+            // s: the subgroup the target row is in (List with a subgroup)
+            dropRow(target, g, s = null) {
+                const moving = this.dragged();
+                const after = this.rowOver && this.rowOver.after;
+                this.drag = this.over = this.rowOver = null;
+                if (!moving.length || moving.some((x) => x.id === target.id)) return;
+                let changed = false;
+                const locked = [this.groupField, s && this.subField].find((f) => f && f.locked);
+                if (locked && moving.some((t) => !g.tasks.some((x) => x.id === t.id) || (s && !s.tasks.some((x) => x.id === t.id)))) return this.$dispatch('app-toast', this.st.lockHint(locked));
+                moving.forEach((t) => {
+                    const other = !g.tasks.some((x) => x.id === t.id);
+                    const otherSub = !!s && !s.tasks.some((x) => x.id === t.id);
+                    if (other && this.groupField) this.st.setValue(t, this.groupField, g.key === '_none' ? '' : g.key);
+                    if (otherSub && this.subField) this.st.setValue(t, this.subField, s.key === '_none' ? '' : s.key);
+                    changed = changed || other || otherSub;
+                });
+                if (this.sortKey !== 'custom') return changed || this.orderHint();
+                // Các việc đang kéo nằm liền nhau ngay trên/dưới target, chia đều khoảng giữa hai việc đứng yên kề bên
+                const k = this.mode === 'my' ? 'myPos' : 'pos';
+                const rest = (s || g).tasks.filter((x) => !moving.includes(x));
+                const i = rest.findIndex((x) => x.id === target.id) + (after ? 1 : 0);
+                const [a, b] = [rest[i - 1], rest[i]];
+                const lo = a ? a[k] : b ? b[k] - moving.length - 1 : 0;
+                const hi = b ? b[k] : lo + moving.length + 1;
+                moving.forEach((t, j) => (t[k] = lo + ((hi - lo) * (j + 1)) / (moving.length + 1)));
+            },
+            moveBy(t, g, d) {
+                if (this.sortKey !== 'custom') return this.orderHint();
+                const i = g.tasks.findIndex((x) => x.id === t.id) + d;
+                if (i < 0 || i >= g.tasks.length) return;
+                this.place(t, g.tasks, i);
+                this.$nextTick(() => document.querySelector(`[data-grip="${t.id}"]`)?.focus());
+            },
+
+
+            // ---- sections: the options of the Section field (D2)
+            // Rà soát L3 (Đợt 17, 19): every change of a select field's options goes through here and is sent at once,
+            // one option at a time (taskSync.options). move: what the change does to tasks.
+            saveOptions(f, next, move = () => {}) {
+                window.taskSync.options(f, next, move);
+            },
+            startSection(after) {
+                this.stopEditing();
+                this.menu = null;
+                this.newSection = { after };
+                this.focusIn('[data-section-input]');
+            },
+            addSection() {
+                const name = this.draft.trim();
+                if (name && this.newSection) {
+                    const i = this.sections.findIndex((s) => s.id === this.newSection.after);
+                    const next = [...this.sections];
+                    // random id: two people adding a section at once must not pick the same one
+                    next.splice(i < 0 ? next.length : i + 1, 0, { id: 's' + Math.random().toString(36).slice(2, 8), name, color: 3 });
+                    this.saveOptions(this.sectionField, next);
+                }
+                this.newSection = null;
+                this.draft = '';
+            },
+            startRename(s) {
+                this.stopEditing();
+                this.menu = null;
+                this.renaming = s.id;
+                this.draft = s.name;
+                this.focusIn('[data-rename-input]', true);
+            },
+            rename() {
+                const s = this.sections.find((x) => x.id === this.renaming);
+                const name = this.draft.trim();
+                if (s && name && name !== s.name) this.saveOptions(this.sectionField, this.sections.map((x) => (x.id === s.id ? { ...x, name } : x)));
+                this.renaming = null;
+                this.draft = '';
+            },
+            // The field has no foreign key, so the app moves the section's tasks to the first section left (BR09).
+            removeSection(s) {
+                this.menu = null;
+                if (this.sections.length < 2) return this.$dispatch('app-toast', 'Keep at least one section');
+                const rest = this.sections.filter((x) => x.id !== s.id);
+                const moved = this.st.items.filter((t) => t.values[this.skey] === s.id);
+                this.saveOptions(this.sectionField, rest, () => moved.forEach((t) => (t.values[this.skey] = rest[0].id)));
+                this.$dispatch('app-toast', '“' + s.name + '” deleted. Its tasks moved to ' + rest[0].name);
+            },
+        }, options(), calendar(), timeline(), select(), documents(), dashboard());
+    });
+}

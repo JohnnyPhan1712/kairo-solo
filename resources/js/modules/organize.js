@@ -1,7 +1,7 @@
 // Module Tổ chức việc (UC11–UC14). Phụ trách: Chiến.
-// Trang dùng store "tasks" và các view chung (resources/js/tasks.js, shared/task-view, detail-panel).
+// Trang dùng store "tasks" và các view chung (resources/js/tasks.js và tasks/, shared/task-view, detail-panel).
 // Máy chủ gửi window.taskState (MyTasksService) với việc ở dạng TaskPresenter::present; file này đổi việc sang dạng store.
-// Danh sách (section, option, tab, category) và field gửi ngay tại thao tác (tasks.js gọi window.taskSync). Việc, page,
+// Danh sách (section, option, tab, category) và field gửi ngay tại thao tác (tasks/store.js, tasks/view.js gọi window.taskSync). Việc, page,
 // tệp mỗi cái một effect riêng (rà soát P5): cái nào khác bản đã lưu thì gọi đúng route (tạo, sửa, trạng thái, phụ thuộc,
 // việc con) và lấy lại bản của máy chủ, nên các ô x-model của view không phải sửa. Người được nhận diện bằng nhãn (state.people).
 import registerTasks from '../tasks.js';
@@ -308,7 +308,7 @@ export default function register(Alpine) {
         }).finally(() => ops--);
         chains.set(f, run);
     }
-    // next: danh sách mới (tasks.js saveOptions); move: việc đổi theo, không sinh PATCH việc (máy chủ tự đổi trong cùng
+    // next: danh sách mới (tasks/view.js saveOptions); move: việc đổi theo, không sinh PATCH việc (máy chủ tự đổi trong cùng
     // lô với lệnh xóa, để Undo trả lại đủ)
     function options(f, next, move = () => {}) {
         const old = new Map(f.options.map((o) => [o.id, o]));

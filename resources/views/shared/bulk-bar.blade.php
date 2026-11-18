@@ -1,6 +1,6 @@
 {{-- Đợt 12: thanh nổi khi chọn nhiều việc (List, Board, Timeline), như Asana: đen, bo tròn, giữa đáy. Thứ tự nút: (Timeline)
      Create dependencies, chuyển section/dự án, giao người, đặt hạn, xóa, `...` (Mark complete, Copy task links), ✕.
-     Nằm trong taskView (tasks.js, "chọn nhiều"). --}}
+     Nằm trong taskView (tasks/view-select.js). --}}
 @php
     $b = 'grid size-8 place-items-center rounded-md text-white/85 hover:bg-white/15 hover:text-white';
     $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
