@@ -12,6 +12,10 @@ class AuditLog extends Model
 {
     const UPDATED_AT = null;
 
+    /** Mọi action AuditService ghi, theo ABC (bộ lọc Admin → Audit log). Thêm action mới thì thêm vào đây. */
+    const ACTIONS = ['completed', 'created', 'deleted', 'dependency_added', 'dependency_removed', 'import_undone', 'imported',
+        'locked', 'reopened', 'restored', 'unlocked', 'updated'];
+
     protected static function booted(): void
     {
         // Ngoại lệ duy nhất là gộp 5 phút trong AuditService (ghi thẳng bằng query builder)

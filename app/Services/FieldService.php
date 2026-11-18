@@ -96,10 +96,12 @@ class FieldService
         });
     }
 
+    /** Rà soát P6: chỉ quét việc của dự án có field, hoặc việc chủ field phụ trách (field cá nhân chỉ có giá trị ở đó, BR10). */
     private function itemsWith(Field $field)
     {
-        return collect([Task::class]) // Documents không có custom field (Đợt 6)
-            ->flatMap(fn ($c) => $c::withTrashed()->whereNotNull("field_values->{$field->id}")->get());
+        return Task::withTrashed() // Documents không có custom field (Đợt 6)
+            ->when($field->project_id, fn ($q, $id) => $q->where('project_id', $id), fn ($q) => $q->where('assignee_id', $field->user_id))
+            ->whereNotNull("field_values->{$field->id}")->get();
     }
 
     /** Tên không trùng trong cùng chủ (BR10). */

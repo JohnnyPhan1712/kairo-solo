@@ -53,6 +53,25 @@ class AdminAuditLogTest extends TestCase
         $this->assertSame(['updated@1019', 'created@1018'], $this->logs());
     }
 
+    /** Rà soát P6: bộ lọc lấy người đã có nhật ký (không DISTINCT cả bảng) và danh sách action cố định gồm mọi action có trong bảng. */
+    public function test_filter_lists_people_with_logs_and_every_action(): void
+    {
+        $lan = User::factory()->create(['name' => 'Lan Pham']);
+        $quiet = User::factory()->create(['name' => 'Quiet Person']);
+        $this->clean();
+        $this->log($lan, 'created', '2026-10-18 20:30:00');
+
+        $view = $this->actingAs($this->admin)->get('/admin/audit-logs')->assertOk();
+        $this->assertSame([$lan->id => 'Lan Pham'], $view->viewData('people')->all());
+        $this->assertNotContains($quiet->id, $view->viewData('people')->keys());
+
+        // Action ghi được ở mọi luồng khác đều phải có trong danh sách lọc
+        $this->actingAs($lan);
+        $task = Task::create(['creator_id' => $lan->id, 'assignee_id' => $lan->id, 'title' => 'A', 'status' => Task::TODO]);
+        $task->update(['status' => Task::DONE]);
+        $this->assertSame([], array_diff(AuditLog::distinct()->pluck('action')->all(), AuditLog::ACTIONS));
+    }
+
     public function test_shows_metadata_only_never_titles_or_values(): void
     {
         $lan = User::factory()->create();

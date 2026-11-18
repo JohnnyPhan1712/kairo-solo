@@ -39,7 +39,7 @@ class AuditController extends Controller
 
     public function pageHistory(Request $request, Page $page)
     {
-        return response()->json($this->audit->history($page, $request->user()));
+        return response()->json($this->audit->history($page, $request->user(), 20));
     }
 
     public function activity(Request $request, Project $project)

@@ -357,15 +357,21 @@ class AuditService
 
     // ---------- Xem (UC38, UC39) ----------
 
-    public function history(Model $model, User $user): array
+    /** $perPage: rà soát P6, History của page trả theo trang (mỗi dòng mang nguyên nội dung phiên bản). */
+    public function history(Model $model, User $user, ?int $perPage = null)
     {
         abort_unless($this->canView($model, $user), 403);
         $canRestore = ! ($model->isSoftDeletable() && $model->trashed()) && ! $this->blockReason(new AuditLog, $model, $user);
+        $row = fn ($l) => $this->row($l) + [
+            'restorable' => $canRestore && in_array($l->action, $this->restorableActions($model)),
+        ];
+        $query = $model->auditLogs()->with('user:id,name')->latest('id');
+        if (! $perPage) {
+            return $query->get()->map($row)->all();
+        }
+        $page = $query->simplePaginate($perPage);
 
-        return $model->auditLogs()->with('user:id,name')->latest('id')->get()
-            ->map(fn ($l) => $this->row($l) + [
-                'restorable' => $canRestore && in_array($l->action, $this->restorableActions($model)),
-            ])->all();
+        return $page->setCollection($page->getCollection()->map($row));
     }
 
     public function activity(Project $project, User $user, ?int $byUser)

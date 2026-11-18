@@ -823,21 +823,25 @@
                x-data="{ view: null, ask: null, state: 'idle', timer: null,
                     load() {
                         this.state = 'loading'; this.view = this.ask = null; clearTimeout(this.timer);
-                        if (window.taskSync) return window.taskSync.pageHistory(p).then((r) => { this.rows = r; this.state = 'ready' }, () => this.state = 'error');
+                        if (window.taskSync) return window.taskSync.pageHistory(p).then((r) => { this.rows = r.rows; this.next = r.next; this.state = 'ready' }, () => this.state = 'error');
                         this.timer = setTimeout(() => this.state = 'ready', 450);
                     },
                     async restore(r) {
                         if (window.taskSync) {
-                            const rows = await window.taskSync.restorePage(p, r);
-                            if (rows) { this.rows = rows; this.ask = null; }
+                            const res = await window.taskSync.restorePage(p, r);
+                            if (res) { this.rows = res.rows; this.next = res.next; this.ask = null; }
                             return;
                         }
                         this.rows.unshift({ id: 'v' + Date.now(), by: this.$store.tasks.me, at: this.$store.tasks.now.toISOString(), what: 'Restored the version of ' + r.by, text: r.text, fresh: true });
                         this.ask = null;
                         this.$dispatch('app-toast', 'Page restored to the version of ' + r.by);
                     },
+                    async older() {
+                        const res = await window.taskSync.pageHistory(p, this.next).catch(() => null);
+                        if (res) { this.rows.push(...res.rows); this.next = res.next; }
+                    },
                     get shown() { return this.rows },
-                    rows: [] }">
+                    rows: [], next: null }">
             <header class="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
                 <h2 class="text-[14px] font-semibold">History</h2>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="$store.tasks.pageHist = false" aria-label="Close history"><x-icon name="x" :size="16" /></button>
@@ -871,6 +875,7 @@
                     </li>
                 </template>
                 <li x-show="shown.length < 2" class="pt-3 text-[13px] text-fg-3">No earlier versions yet. Each save adds a row here.</li>
+                <li x-show="next" class="pt-3"><button type="button" class="btn btn-quiet btn-sm -ml-2" @click="older()">Show older</button></li>
             </ol>
         </aside>
     </div>

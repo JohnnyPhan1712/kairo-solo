@@ -518,9 +518,10 @@ export default function register(Alpine) {
             if (!st.canTalk(p.scope)) return;
             api('POST', `/pages/${p.id}/editing`, stop ? { stop: true } : {}).then((r) => (p.editors = r.editors || []), () => {});
         },
-        async pageHistory(p) {
-            const rows = await api('GET', `/pages/${p.id}/history`);
-            return rows.map((r) => {
+        // Rà soát P6: 20 phiên bản mỗi trang; next là trang kế tiếp (Show older)
+        async pageHistory(p, page = 1) {
+            const res = await api('GET', `/pages/${p.id}/history?page=${page}`);
+            const rows = res.data.map((r) => {
                 const title = 'title' in (r.old || {});
                 const body = 'content' in (r.old || {});
                 const what = r.action === 'created' ? 'Created the page'
@@ -529,6 +530,7 @@ export default function register(Alpine) {
                     : title ? 'Edited the title' : 'Edited the text';
                 return { id: r.id, by: label(r.user) || 'System', at: local(r.at) || r.at, what, text: docText(r.new?.content) };
             });
+            return { rows, next: res.next_page_url ? page + 1 : null };
         },
         async restorePage(p, r) {
             try {

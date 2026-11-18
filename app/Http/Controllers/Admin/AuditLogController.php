@@ -35,11 +35,11 @@ class AuditLogController extends Controller
             ->latest('id')
             ->paginate(self::PER_PAGE)->withQueryString();
 
-        // ponytail: DISTINCT quét cả bảng, thêm chỉ mục action hoặc danh sách cố định khi nhật ký lớn
+        // Rà soát P6: không DISTINCT trên cả bảng; người lọc qua chỉ mục (user_id, created_at), hành động là danh sách cố định
         return view('admin.audit', [
             'logs' => $logs, 'filters' => $f, 'tz' => $tz,
-            'people' => User::whereIn('id', AuditLog::select('user_id')->distinct())->orderBy('name')->pluck('name', 'id'),
-            'actions' => AuditLog::distinct()->orderBy('action')->pluck('action'),
+            'people' => User::whereExists(fn ($q) => $q->from('audit_logs')->whereColumn('audit_logs.user_id', 'users.id'))->orderBy('name')->pluck('name', 'id'),
+            'actions' => AuditLog::ACTIONS,
         ]);
     }
 }

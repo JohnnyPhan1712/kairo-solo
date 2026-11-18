@@ -252,7 +252,7 @@ class DocumentTest extends TestCase
         $v3 = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Second version']]]]];
         $this->patchJson("/pages/$pageId", ['title' => 'Final', 'content' => $v3])->assertOk();
 
-        $history = $this->getJson("/pages/$pageId/history")->assertOk()->json();
+        $history = $this->getJson("/pages/$pageId/history")->assertOk()->json('data');
         $this->assertCount(3, $history); // [v3 (updated), v2 (updated), created]
 
         // Khôi phục về bản v2: tạo dòng mới, không xóa lịch sử cũ (UC38, BR40)
@@ -264,6 +264,26 @@ class DocumentTest extends TestCase
         // Khôi phục về bản gốc lúc mới tạo (created)
         $this->postJson("/audit-logs/{$history[2]['id']}/restore", ['confirm' => true])->assertOk();
         $this->assertSame('', $page->fresh()->content_text);
+    }
+
+    /** Rà soát P6: History của page trả 20 phiên bản mỗi trang, mới nhất trước; trang sau lấy tiếp phần cũ hơn. */
+    public function test_page_history_is_paginated(): void
+    {
+        $this->actingAs($this->editor);
+        $pageId = $this->postJson('/pages', ['project_id' => $this->project->id, 'title' => 'Draft'])->assertCreated()->json('page.id');
+        foreach (range(1, 24) as $i) {
+            $this->travel(6)->minutes(); // mỗi lần sửa cách 6 phút là một phiên bản riêng
+            $this->patchJson("/pages/$pageId", ['title' => "V$i"])->assertOk();
+        }
+
+        $first = $this->getJson("/pages/$pageId/history")->assertOk();
+        $this->assertCount(20, $first->json('data'));
+        $this->assertSame('V24', $first->json('data.0.new.title'));
+        $this->assertNotNull($first->json('next_page_url'));
+
+        $second = $this->getJson("/pages/$pageId/history?page=2")->assertOk();
+        $this->assertSame(['updated', 'updated', 'updated', 'updated', 'created'], array_column($second->json('data'), 'action'));
+        $this->assertNull($second->json('next_page_url'));
     }
 
     public function test_page_editing_presence_returns_other_active_editors(): void
