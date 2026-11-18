@@ -39,6 +39,17 @@ export default function register(Alpine) {
         apply();
     });
 
+    // Như x-html nhưng khởi tạo phần thân ngoài effect (rà soát N2): x-html gọi initTree trong effect của nó, nên biến mà phần
+    // thân đọc lúc khởi tạo (x-init, init()) thành phụ thuộc, đổi biến đó là cả phần bị dựng lại về trạng thái ban đầu
+    Alpine.directive('part-html', (el, { expression }, { effect, evaluateLater }) => {
+        const get = evaluateLater(expression);
+        effect(() => get((html) => {
+            [...el.children].forEach((c) => Alpine.destroyTree(c));
+            el.innerHTML = html ?? '';
+            queueMicrotask(() => Alpine.initTree(el)); // el đã khởi tạo nên initTree bỏ qua nó, chỉ dựng phần con
+        }));
+    });
+
     Alpine.data('settingsDialog', (urls) => ({
         sec: null,
         parts: [],

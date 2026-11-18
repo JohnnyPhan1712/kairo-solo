@@ -36,7 +36,7 @@
                         </div>
                         <div x-show="failed" x-cloak role="alert" class="p-8 text-[13px] text-fg-2">This section could not be loaded. <button type="button" class="text-accent-text hover:underline" @click="show(sec)">Try again</button></div>
                         <template x-for="(p, i) in parts" :key="sec + i">
-                            <div :data-part="p.url" x-html="p.html" :class="i && 'border-t border-line'"></div>
+                            <div :data-part="p.url" x-part-html="p.html" :class="i && 'border-t border-line'"></div>
                         </template>
                     </div>
                 </div>
