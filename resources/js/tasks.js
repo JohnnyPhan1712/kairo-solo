@@ -241,10 +241,11 @@ export const COL_MIN = 80;
 export const COL_MAX = 600;
 export const clampW = (w, lo, hi) => Math.min(hi, Math.max(lo, Math.round(w)));
 
-const saveViews = (scope, data) => {
-    if (window.taskSync) return window.taskSync.saveViews(scope, data);
+// view: the taskView component (its views and def); the real app sends each change of a tab (rà soát L3, Đợt 18)
+const saveViews = (scope, view) => {
+    if (window.taskSync) return window.taskSync.saveViews(scope, view);
     try {
-        localStorage.setItem(viewsKey(scope), JSON.stringify(data));
+        localStorage.setItem(viewsKey(scope), JSON.stringify({ tabs: view.views, def: view.def }));
     } catch {}
 };
 
@@ -1762,8 +1763,9 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
                 const p = this.pages.find((x) => x.id === +params.get('page'));
                 if (p) this.openPage(p);
                 // A Viewer (or anyone in an archived project) can change a view on screen but never saves it (PUT /views)
-                this.$watch('views', () => this.canSave && saveViews(this.scope, { tabs: this.views, def: this.def }));
-                this.$watch('def', () => this.canSave && saveViews(this.scope, { tabs: this.views, def: this.def }));
+                window.taskSync?.showTabs(this.scope, this);
+                this.$watch('views', () => this.canSave && saveViews(this.scope, this));
+                this.$watch('def', () => this.canSave && saveViews(this.scope, this));
                 // The task details and the Options panel take the same place on the right.
                 this.$watch('panel', (id) => id !== null && (this.opts = null));
                 this.$watch('bulkDue', (v) => (this.dueSkip ? (this.dueSkip = false) : this.sel.length && this.bulkSetDue(v)));
@@ -1807,6 +1809,15 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
                 if (!this.tooled) this.opts = null;
                 if (v.type === 'timeline') this.$nextTick(() => this.navToday(false));
                 history.replaceState(null, '', v.id === this.def ? location.pathname : '?view=' + v.id);
+            },
+            // The tabs as the server has them (rà soát L3): others' new, removed or renamed tabs; all: after a 409, their
+            // configs too (a project's unsaved changes are dropped).
+            takeTabs(list, def, all) {
+                const mine = new Map(this.views.map((v) => [v.id, v]));
+                this.views = list.map(migrateTab).filter(Boolean).map((j) => (mine.has(j.id) && !all ? Object.assign(mine.get(j.id), { name: j.name }) : j));
+                this.def = def;
+                if (all) this.drafts = {};
+                if (all || !this.views.some((v) => v.id === this.activeId)) this.openView(this.views.some((v) => v.id === this.activeId) ? this.activeId : this.def);
             },
             // Click a tab to open it; click the open tab for its menu (like Asana).
             tabClick(v) {

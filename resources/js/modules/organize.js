@@ -339,6 +339,63 @@ export default function register(Alpine) {
         });
     }
 
+    // ---- Tab view (UC12; rà soát L3, Đợt 18): so danh sách tab của trang với bản đã gửi (tabsSent) rồi gửi từng thay đổi
+    // (thêm, đổi tên hoặc config, xóa, mặc định, thứ tự) kèm version, lần lượt theo nơi; không gửi lại cả danh sách.
+    // Hết hàng chờ thì nhận tab người khác vừa thêm, xóa, đổi tên. 409 hoặc lỗi: lấy danh sách của máy chủ và báo.
+    const holders = new Map(); // scope -> component taskView
+    const tabsSent = new Map();
+    const tabVersion = new Map(Object.entries(window.taskState?.views || {}).map(([s, v]) => [s, v.version]));
+    const tabChains = new Map();
+    const tabGen = new Map(); // tăng khi lỗi: lệnh đang chờ của danh sách cũ bị bỏ
+    let pendingTabs = null;
+    const tabSnap = (view) => ({ def: view.def, order: view.views.map((t) => t.id), tabs: new Map(view.views.map((t) => [t.id, { name: t.name, cfg: JSON.stringify(t.config) }])) });
+    const tabKey = (s) => JSON.stringify([s.def, s.order, [...s.tabs.values()]]);
+    function adoptTabs(scope, s, all) {
+        tabVersion.set(scope, s.version);
+        const view = holders.get(scope);
+        if (!view || (!all && (tabChains.has(scope) || pendingTabs || tabKey(tabSnap(view)) !== tabKey(tabsSent.get(scope))))) return;
+        view.takeTabs(s.tabs, s.def, all);
+        tabsSent.set(scope, tabSnap(view));
+    }
+    function tabOp(scope, method, path, body) {
+        const g = tabGen.get(scope) || 0;
+        const go = () => ((tabGen.get(scope) || 0) === g ? api(method, `/views${path}`, { ...body, scope, version: tabVersion.get(scope) }) : null);
+        const prev = tabChains.get(scope);
+        // ponytail: chỉ lệnh đầu tiên gửi ngay (keepalive lúc pagehide); lệnh sau chờ lệnh trước để mang version mới
+        const run = (prev ? prev.then(go) : Promise.resolve(go())).then((r) => {
+            const last = tabChains.get(scope) === run;
+            if (last) tabChains.delete(scope);
+            if (r) last ? adoptTabs(scope, r) : tabVersion.set(scope, r.version);
+        }, async (e) => {
+            if (tabChains.get(scope) === run) tabChains.delete(scope);
+            tabGen.set(scope, g + 1);
+            toast(e.status === 409 ? e.message : { kind: 'error', text: e.message });
+            const s = await api('GET', location.pathname + location.search).catch(() => null);
+            if (s?.views?.[scope]) adoptTabs(scope, s.views[scope], true);
+        });
+        tabChains.set(scope, run);
+    }
+    function pushTabs(scope, view) {
+        const sent = tabsSent.get(scope);
+        const ids = view.views.map((t) => t.id);
+        const at = (id) => `/${encodeURIComponent(id)}`;
+        for (const id of sent.order) if (!ids.includes(id)) tabOp(scope, 'DELETE', at(id), {});
+        const expect = sent.order.filter((id) => ids.includes(id));
+        view.views.forEach((t, i) => {
+            const was = sent.tabs.get(t.id);
+            if (!was) {
+                const after = i ? ids[i - 1] : null;
+                expect.splice(after === null ? expect.length : expect.indexOf(after) + 1, 0, t.id);
+                return tabOp(scope, 'POST', '', { tab: { id: t.id, type: t.type, name: t.name, config: t.config }, after });
+            }
+            const patch = { ...(was.name !== t.name ? { name: t.name } : {}), ...(was.cfg !== JSON.stringify(t.config) ? { config: t.config } : {}) };
+            if (Object.keys(patch).length) tabOp(scope, 'PATCH', at(t.id), patch);
+        });
+        if (view.def !== sent.def && ids.includes(view.def)) tabOp(scope, 'PATCH', at(view.def), { default: true });
+        if (expect.join() !== ids.join()) tabOp(scope, 'PUT', '/order', { ids });
+        tabsSent.set(scope, tabSnap(view));
+    }
+
     const queue = new Set();
     const pqueue = new Set();
     const fqueue = new Set();
@@ -411,12 +468,24 @@ export default function register(Alpine) {
             if (!id || String(id).startsWith('b')) return;
             await api('DELETE', `/time-blocks/${id}`).catch(fail);
         },
-        // UC12: lưu cả danh sách tab (My tasks mỗi khi đổi; dự án khi Save view)
-        saveViews(scope, data) {
+        // UC12: tab trên trang lúc mở (tab chưa có ở máy chủ, như ?view=activity, được thêm ở lần đổi đầu tiên)
+        showTabs(scope, view) {
+            holders.set(scope, view);
+            const known = new Set((window.taskState?.views?.[scope]?.tabs || []).map((t) => t.id));
+            const s = tabSnap(view);
+            s.order = s.order.filter((id) => known.has(id));
+            for (const id of [...s.tabs.keys()]) if (!known.has(id)) s.tabs.delete(id);
+            tabsSent.set(scope, s);
+        },
+        // UC12: tab đổi (My tasks mỗi khi đổi; dự án khi Save view): gom 600 ms rồi gửi từng thay đổi
+        saveViews(scope, view) {
             clearTimeout(saveTimer);
-            saveTimer = setTimeout(() => api('PUT', '/views', {
-                scope, def: data.def, tabs: data.tabs.map(({ id, type, name, config }) => ({ id, type, name, config })),
-            }).catch(fail), 600);
+            pendingTabs = () => pushTabs(scope, view);
+            saveTimer = setTimeout(() => {
+                const send = pendingTabs;
+                pendingTabs = null;
+                send?.();
+            }, 600);
         },
         // Đợt 19: máy chủ kiểm link tab Embed, trả link nhúng (422 kèm câu báo khi không nhúng được)
         checkEmbed: (url) => api('POST', '/embeds/check', { url }),
@@ -751,7 +820,13 @@ export default function register(Alpine) {
     // Rà soát L3: đóng hoặc rời trang trong lúc chờ gửi thì gửi ngay; keepalive để request không bị hủy theo trang
     addEventListener('pagehide', () => {
         clearTimeout(timer);
-        keepAlive(flush);
+        clearTimeout(saveTimer);
+        const tabs = pendingTabs;
+        pendingTabs = null;
+        keepAlive(() => {
+            flush();
+            tabs?.();
+        });
     });
     Alpine.effect(() => {
         for (const t of st.items) if (synced.get(t.id) !== JSON.stringify(shape(t))) queue.add(t);

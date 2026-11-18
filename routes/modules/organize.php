@@ -3,7 +3,7 @@
 // Module Tổ chức việc (UC11–UC14). Phụ trách: Chiến.
 // Đường dẫn của module (bảng 2.16, chương 2):
 //   GET          /my-tasks?view={view}
-//   PUT          /views                  (lưu cả danh sách tab của một nơi, xem ViewController)
+//   POST /views; PATCH, DELETE /views/{key}; PUT /views/order  (rà soát L3: một tab mỗi request, kèm version, xem ViewController)
 //   POST         /embeds/check           (Đợt 19: kiểm link của tab Embed, trả link nhúng)
 //   POST, PATCH, DELETE  /fields, /fields/{field}; PUT /fields/{field}/access (Đợt 20, Chủ dự án)
 //   POST         /field-templates; DELETE /field-templates/{template} (mẫu thuộc tính tự lưu, 2026-11-05)
@@ -17,7 +17,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
     Route::get('/my-tasks', [MyTasksController::class, 'index'])->name('my-tasks');
-    Route::put('/views', [ViewController::class, 'sync']);
+    Route::post('/views', [ViewController::class, 'store']);
+    Route::put('/views/order', [ViewController::class, 'order']);
+    Route::patch('/views/{key}', [ViewController::class, 'update']);
+    Route::delete('/views/{key}', [ViewController::class, 'destroy']);
     Route::post('/embeds/check', [ViewController::class, 'embed']);
     Route::post('/tasks/export', [MyTasksController::class, 'export']);
     Route::post('/fields', [FieldController::class, 'store']);

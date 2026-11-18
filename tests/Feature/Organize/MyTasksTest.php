@@ -38,19 +38,18 @@ class MyTasksTest extends TestCase
     public function test_tabs_are_saved_and_keep_their_keys(): void
     {
         $me = User::factory()->create();
-        $tabs = [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => ['sort' => 'due']], ['id' => 'v1ab', 'type' => 'board', 'name' => 'Week']];
-
-        $this->actingAs($me)->putJson('/views', ['scope' => 'my', 'tabs' => $tabs, 'def' => 'list'])->assertNoContent();
+        $this->actingAs($me)->patchJson('/views/list', ['scope' => 'my', 'config' => ['sort' => 'due']])->assertOk();
+        $this->postJson('/views', ['scope' => 'my', 'tab' => ['id' => 'v1ab', 'type' => 'board', 'name' => 'Week'], 'after' => 'list'])->assertOk();
         $saved = app(MyTasksService::class)->state($me)['views']['my'];
-        $this->assertSame(['list', 'v1ab'], $saved['tabs']->pluck('id')->all());
+        $this->assertSame(['list', 'v1ab'], $saved['tabs']->pluck('id')->take(2)->all());
         $this->assertSame('due', $saved['tabs'][0]['config']['sort']);
 
-        $this->putJson('/views', ['scope' => 'my', 'tabs' => [$tabs[1]]])->assertJsonValidationErrors('tabs'); // BR11: còn một List
-        $this->putJson('/views', ['scope' => 'my', 'tabs' => [...$tabs, ['id' => 't', 'type' => 'timeline', 'name' => 'T']]])->assertJsonValidationErrors('tabs');
+        $this->deleteJson('/views/list', ['scope' => 'my'])->assertJsonValidationErrors('tabs'); // BR11: còn một List
+        $this->postJson('/views', ['scope' => 'my', 'tab' => ['id' => 't', 'type' => 'timeline', 'name' => 'T']])->assertJsonValidationErrors('tabs');
 
         $project = app(ProjectService::class)->create(User::factory()->create(), 'Team');
         $project->members()->create(['user_id' => $me->id, 'role' => ProjectMember::VIEWER]);
-        $this->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs])->assertForbidden(); // Chỉ xem không Save view
+        $this->patchJson('/views/list', ['scope' => (string) $project->id, 'config' => ['sort' => 'due']])->assertForbidden(); // Chỉ xem không Save view
     }
 
     /** Mục 1, 4, 8 (cải tiến giai đoạn 4): Delete nằm trong menu `...`, không còn chân panel; kéo giãn và toàn màn hình có trên trang. */
@@ -78,9 +77,7 @@ class MyTasksTest extends TestCase
             'sort' => [['key' => 'due', 'dir' => 'desc'], ['key' => 'alpha', 'dir' => 'asc']],
             'group' => 'section', 'groupDir' => 'desc', 'subgroup' => 'assignee', 'subgroupDir' => 'asc',
         ];
-        $tabs = [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => $config]];
-
-        $this->actingAs($owner)->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs])->assertNoContent();
+        $this->actingAs($owner)->patchJson('/views/list', ['scope' => (string) $project->id, 'config' => $config])->assertOk();
 
         $saved = app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]['tabs'][0]['config'];
         $this->assertEquals($config, $saved);
@@ -91,9 +88,7 @@ class MyTasksTest extends TestCase
         $owner = User::factory()->create();
         $project = app(ProjectService::class)->create($owner, 'Team');
         $config = ['group' => 'section', 'subgroup' => 'assignee', 'hideEmpty' => true, 'subHideEmpty' => false];
-        $tabs = [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => $config]];
-
-        $this->actingAs($owner)->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs])->assertNoContent();
+        $this->actingAs($owner)->patchJson('/views/list', ['scope' => (string) $project->id, 'config' => $config])->assertOk();
 
         $saved = app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]['tabs'][0]['config'];
         $this->assertEquals($config, $saved);
@@ -112,23 +107,20 @@ class MyTasksTest extends TestCase
     {
         $me = User::factory()->create();
         $board = ['cardSize' => 'small', 'colorColumns' => false, 'wrapTaskName' => false, 'subtasks' => 'expanded', 'fields' => [['key' => 'due', 'show' => false]]];
-        $tabs = [
-            ['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => ['sort' => [], 'evil' => '<script>', 'board' => $board + ['extra' => 1]]],
-            ['id' => 'board', 'type' => 'board', 'name' => 'Board', 'config' => ['board' => $board]],
-            ['id' => 'cal', 'type' => 'calendar', 'name' => 'Calendar', 'config' => ['zoom' => 'month', 'calendar' => ['colorBy' => 'section', 'narrowWeekends' => false, 'x' => 1]]],
-        ];
-
-        $this->actingAs($me)->putJson('/views', ['scope' => 'my', 'tabs' => $tabs])->assertNoContent();
+        $save = fn (string $key, array $config) => $this->patchJson('/views/'.$key, ['scope' => 'my', 'config' => $config]);
+        $this->actingAs($me);
+        $save('list', ['sort' => [], 'evil' => '<script>', 'board' => $board + ['extra' => 1]])->assertOk();
+        $save('board', ['board' => $board])->assertOk();
+        $save('calendar', ['zoom' => 'month', 'calendar' => ['colorBy' => 'section', 'narrowWeekends' => false, 'x' => 1]])->assertOk();
 
         $saved = app(MyTasksService::class)->state($me)['views']['my']['tabs'];
         $this->assertEquals(['sort' => [], 'board' => $board], $saved[0]['config']);
         $this->assertEquals(['board' => $board], $saved[1]['config']);
         $this->assertEquals(['zoom' => 'month', 'calendar' => ['colorBy' => 'section', 'narrowWeekends' => false]], $saved[2]['config']);
 
-        $bad = fn (array $config) => [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => $config]];
-        $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['board' => ['cardSize' => 'huge']])])->assertJsonValidationErrors('tabs.0.config.board.cardSize');
-        $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['zoom' => 'year'])])->assertJsonValidationErrors('tabs.0.config.zoom');
-        $this->putJson('/views', ['scope' => 'my', 'tabs' => $bad(['columns' => [['key' => 'due', 'show' => true, 'w' => 'wide']]])])->assertJsonValidationErrors('tabs.0.config.columns.0.w'); // ngoài khoảng thì được đưa về khoảng, chỉ từ chối khi không phải số
+        $save('list', ['board' => ['cardSize' => 'huge']])->assertJsonValidationErrors('config.board.cardSize');
+        $save('list', ['zoom' => 'year'])->assertJsonValidationErrors('config.zoom');
+        $save('list', ['columns' => [['key' => 'due', 'show' => true, 'w' => 'wide']]])->assertJsonValidationErrors('config.columns.0.w'); // ngoài khoảng thì được đưa về khoảng, chỉ từ chối khi không phải số
     }
 
     /** 2026-11-05: nhóm con mở cho Board (swimlane) và Timeline; Save view rồi tải lại vẫn giữ subgroup và chiều của nó. */
@@ -137,19 +129,15 @@ class MyTasksTest extends TestCase
         $owner = User::factory()->create();
         $project = app(ProjectService::class)->create($owner, 'Team');
         $effort = $project->fields()->create(['name' => 'Effort', 'type' => 'single_select', 'position' => 2, 'options' => [Field::option('Low', '4')]]);
-        $tabs = [
-            ['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => []],
-            ['id' => 'board', 'type' => 'board', 'name' => 'Board', 'config' => ['group' => 'section', 'subgroup' => (string) $effort->id, 'subgroupDir' => 'desc']],
-            ['id' => 'tl', 'type' => 'timeline', 'name' => 'Timeline', 'config' => ['group' => (string) $effort->id, 'subgroup' => 'assignee', 'subgroupDir' => 'asc']],
-        ];
-
-        $this->actingAs($owner)->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs])->assertNoContent();
+        $save = fn (string $key, array $config) => $this->patchJson('/views/'.$key, ['scope' => (string) $project->id, 'config' => $config]);
+        $this->actingAs($owner);
+        $save('board', ['group' => 'section', 'subgroup' => (string) $effort->id, 'subgroupDir' => 'desc'])->assertOk();
+        $save('timeline', ['group' => (string) $effort->id, 'subgroup' => 'assignee', 'subgroupDir' => 'asc'])->assertOk();
 
         $configs = $project->views()->get()->keyBy('type')->map->config;
         $this->assertSame(['section', (string) $effort->id, 'desc'], [$configs['board']['group'], $configs['board']['subgroup'], $configs['board']['subgroupDir']]);
         $this->assertSame([(string) $effort->id, 'assignee', 'asc'], [$configs['timeline']['group'], $configs['timeline']['subgroup'], $configs['timeline']['subgroupDir']]);
-        $this->putJson('/views', ['scope' => (string) $project->id, 'tabs' => [$tabs[0], ['id' => 'b', 'type' => 'board', 'name' => 'Board', 'config' => ['subgroupDir' => 'sideways']]]])
-            ->assertJsonValidationErrors('tabs.1.config.subgroupDir');
+        $save('board', ['subgroupDir' => 'sideways'])->assertJsonValidationErrors('config.subgroupDir');
     }
 
     /** 2026-11-05: Timeline có Layout options chỉ gồm Color tasks by (cfg.timeline.colorBy), giữ khi Save view và tải lại. */
@@ -158,21 +146,18 @@ class MyTasksTest extends TestCase
         $owner = User::factory()->create();
         $project = app(ProjectService::class)->create($owner, 'Team');
         $timeline = ['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42', 'cardSize' => 'large'];
-        $tabs = fn (array $tl) => [
-            ['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => []],
-            ['id' => 'tl', 'type' => 'timeline', 'name' => 'Timeline', 'config' => ['timeline' => $tl]],
-        ];
+        $save = fn (array $tl) => $this->patchJson('/views/timeline', ['scope' => (string) $project->id, 'config' => ['timeline' => $tl]]);
 
-        $this->actingAs($owner)->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs($timeline)])->assertNoContent();
+        $this->actingAs($owner);
+        $save($timeline)->assertOk();
         $config = $project->views()->where('type', 'timeline')->sole()->config;
         // khóa lạ bị bỏ; assertEquals vì cột JSON của MySQL sắp lại thứ tự khóa
         $this->assertEquals(['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42'], $config['timeline']);
 
         // Theme color: chuỗi rỗng lưu thành null (trình duyệt đọc lại là Theme color)
-        $this->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs(['colorBy' => ''])])->assertNoContent();
+        $save(['colorBy' => ''])->assertOk();
         $this->assertNull($project->views()->where('type', 'timeline')->sole()->config['timeline']['colorBy']);
-        $this->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs(['colorBy' => str_repeat('x', 41)])])
-            ->assertJsonValidationErrors('tabs.1.config.timeline.colorBy');
+        $save(['colorBy' => str_repeat('x', 41)])->assertJsonValidationErrors('config.timeline.colorBy');
     }
 
     /** Mục 5, 9–11: Viewer đổi được panel Options ở trình duyệt nhưng không lưu được cấu hình dùng chung. */
@@ -183,9 +168,9 @@ class MyTasksTest extends TestCase
         $project = app(ProjectService::class)->create($owner, 'Team');
         $project->members()->create(['user_id' => $viewer->id, 'role' => ProjectMember::VIEWER]);
         $before = app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id];
-        $tabs = [['id' => 'list', 'type' => 'list', 'name' => 'Mine', 'config' => ['zoom' => 'month', 'board' => ['cardSize' => 'small']]]];
+        $tab = ['scope' => (string) $project->id, 'name' => 'Mine', 'config' => ['zoom' => 'month', 'board' => ['cardSize' => 'small']]];
 
-        $this->actingAs($viewer)->putJson('/views', ['scope' => (string) $project->id, 'tabs' => $tabs])->assertForbidden();
+        $this->actingAs($viewer)->patchJson('/views/list', $tab)->assertForbidden();
 
         $this->assertEquals($before, app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]);
     }
@@ -214,12 +199,12 @@ class MyTasksTest extends TestCase
     public function test_sort_rules_must_have_a_key_and_a_direction(): void
     {
         $me = User::factory()->create();
-        $tab = fn (array $config) => ['scope' => 'my', 'tabs' => [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => $config]]];
+        $tab = fn (array $config) => ['scope' => 'my', 'config' => $config];
 
-        $this->actingAs($me)->putJson('/views', $tab(['sort' => [null]]))->assertJsonValidationErrors('tabs.0.config.sort.0.key');
-        $this->putJson('/views', $tab(['sort' => [['key' => 'due', 'dir' => 'up']]]))->assertJsonValidationErrors('tabs.0.config.sort.0.dir');
-        $this->putJson('/views', $tab(['sort' => 'due']))->assertNoContent(); // tab cũ
-        $this->putJson('/views', $tab(['sort' => [['key' => 'due', 'dir' => 'desc', 'x' => 1]]]))->assertNoContent();
+        $this->actingAs($me)->patchJson('/views/list', $tab(['sort' => [null]]))->assertJsonValidationErrors('config.sort.0.key');
+        $this->patchJson('/views/list', $tab(['sort' => [['key' => 'due', 'dir' => 'up']]]))->assertJsonValidationErrors('config.sort.0.dir');
+        $this->patchJson('/views/list', $tab(['sort' => 'due']))->assertOk(); // tab cũ
+        $this->patchJson('/views/list', $tab(['sort' => [['key' => 'due', 'dir' => 'desc', 'x' => 1]]]))->assertOk();
         $this->assertEquals([['key' => 'due', 'dir' => 'desc']], app(MyTasksService::class)->state($me)['views']['my']['tabs'][0]['config']['sort']);
     }
 
@@ -227,7 +212,7 @@ class MyTasksTest extends TestCase
     public function test_column_widths_are_kept_between_their_limits(): void
     {
         $me = User::factory()->create();
-        $save = fn (array $config) => $this->actingAs($me)->putJson('/views', ['scope' => 'my', 'tabs' => [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => $config]]])->assertNoContent();
+        $save = fn (array $config) => $this->actingAs($me)->patchJson('/views/list', ['scope' => 'my', 'config' => $config])->assertOk();
         $saved = fn () => app(MyTasksService::class)->state($me)['views']['my']['tabs'][0]['config'];
 
         $save(['columns' => [['key' => 'due', 'show' => true, 'w' => 60], ['key' => 'plan', 'show' => true, 'w' => 2000]], 'nameW' => 100]);
@@ -235,8 +220,7 @@ class MyTasksTest extends TestCase
 
         $save(['columns' => [['key' => 'due', 'show' => true, 'w' => 250]], 'nameW' => 5000]);
         $this->assertSame([250, 800], [$saved()['columns'][0]['w'], $saved()['nameW']]);
-        $this->putJson('/views', ['scope' => 'my', 'tabs' => [['id' => 'list', 'type' => 'list', 'name' => 'List', 'config' => ['nameW' => 'wide']]]])
-            ->assertJsonValidationErrors('tabs.0.config.nameW');
+        $this->patchJson('/views/list', ['scope' => 'my', 'config' => ['nameW' => 'wide']])->assertJsonValidationErrors('config.nameW');
     }
 }
 

@@ -47,24 +47,22 @@ class EmbedTabTest extends TestCase
     {
         $owner = User::factory()->create();
         $project = app(ProjectService::class)->create($owner, 'Team');
-        $list = ['id' => 'list', 'type' => 'list', 'name' => 'List'];
         $embed = ['id' => 'v1', 'type' => 'embed', 'name' => 'Lecture', 'config' => ['url' => 'https://youtu.be/dQw4w9WgXcQ', 'src' => 'https://evil.test']];
 
         $this->actingAs($owner)->postJson('/embeds/check', ['url' => 'https://youtu.be/dQw4w9WgXcQ'])->assertOk()->assertJson(['src' => 'https://www.youtube.com/embed/dQw4w9WgXcQ']);
         $this->postJson('/embeds/check', ['url' => 'https://example.com'])->assertJsonValidationErrors('url');
 
-        $this->putJson('/views', ['scope' => (string) $project->id, 'tabs' => [$list, $embed]])->assertNoContent();
-        $tab = app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]['tabs'][1];
+        $this->postJson('/views', ['scope' => (string) $project->id, 'tab' => $embed])->assertOk();
+        $tab = app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]['tabs']->last();
         $this->assertSame('globe', $tab['icon']);
         // src do máy chủ tính, không lấy của trình duyệt
         $this->assertSame(['url' => 'https://youtu.be/dQw4w9WgXcQ', 'src' => 'https://www.youtube.com/embed/dQw4w9WgXcQ'], $tab['config']);
 
-        $bad = ['config' => ['url' => 'https://example.com']] + $embed;
-        $this->putJson('/views', ['scope' => (string) $project->id, 'tabs' => [$list, $bad]])->assertJsonValidationErrors('tabs');
-        $this->putJson('/views', ['scope' => 'my', 'tabs' => [$list, $embed]])->assertJsonValidationErrors('tabs'); // chỉ ở dự án
+        $this->patchJson('/views/v1', ['scope' => (string) $project->id, 'config' => ['url' => 'https://example.com']])->assertJsonValidationErrors('tabs');
+        $this->postJson('/views', ['scope' => 'my', 'tab' => $embed])->assertJsonValidationErrors('tabs'); // chỉ ở dự án
 
         // tab không phải Embed không giữ url
-        $this->putJson('/views', ['scope' => (string) $project->id, 'tabs' => [['config' => ['url' => 'https://youtu.be/x']] + $list]])->assertNoContent();
+        $this->patchJson('/views/list', ['scope' => (string) $project->id, 'config' => ['url' => 'https://youtu.be/x']])->assertOk();
         $this->assertArrayNotHasKey('url', (array) app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]['tabs'][0]['config']);
     }
 }

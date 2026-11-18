@@ -3,14 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Models\View;
+use App\Services\MyTasksService;
 use App\Support\Embed;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Tổ chức việc (UC12, BR11): tab view của My tasks hoặc của dự án.
+ * Module Tổ chức việc (UC12, BR11): tab view của My tasks hoặc của dự án. Rà soát L3 (Đợt 18): mỗi request sửa một tab
+ * (thêm, đổi tên/cấu hình/mặc định, xóa) hoặc thứ tự, kèm version của danh sách; lệch thì 409, không ghi đè người khác.
  */
 class ViewController extends Controller
 {
@@ -26,99 +30,91 @@ class ViewController extends Controller
 
     private const BAD_LINK = "That link doesn't seem to be working. Use a YouTube, Vimeo, Google Docs, Sheets or Slides, Figma, Canva or Loom link.";
 
+    private const STALE = 'Someone else changed these tabs. The latest tabs are loaded.';
+
     private const NESTED = [
         'board' => ['cardSize', 'colorColumns', 'wrapTaskName', 'subtasks', 'fields'],
         'timeline' => ['columns', 'colorBy'],
         'calendar' => ['colorBy', 'narrowWeekends'],
     ];
 
-    /**
-     * Lưu cả danh sách tab của một nơi: My tasks gọi mỗi khi đổi, dự án gọi khi Biên tập trở lên bấm Save view.
-     * ponytail: thay cả danh sách, người lưu sau thắng; đổi sang sửa từng tab nếu nhiều người cùng sửa tab của một dự án.
-     */
-    public function sync(Request $request)
+    public function __construct(private MyTasksService $state) {}
+
+    /** Thêm một tab sau tab `after` (không có thì ở cuối). Không kiểm version: hai người cùng thêm thì cả hai còn. */
+    public function store(Request $request)
+    {
+        $data = $request->validate($this->configRules('tab.') + [
+            'scope' => ['required', 'string', 'max:20'],
+            'tab.id' => ['required', 'string', 'max:40'],
+            'tab.type' => ['required', 'in:list,board,timeline,calendar,page,documents,dashboard,messages,embed'],
+            'tab.name' => ['required', 'string', 'max:255'],
+            'after' => ['nullable', 'string', 'max:40'],
+        ]);
+        $tab = $data['tab'];
+
+        return $this->change($request, $data['scope'], null, function (Collection $views) use ($tab, $data) {
+            if ($views->contains(fn ($v) => $this->key($v) === $tab['id'])) {
+                throw ValidationException::withMessages(['tab.id' => 'This tab already exists.']);
+            }
+            $at = isset($data['after']) ? $views->search(fn ($v) => $this->key($v) === $data['after']) : false;
+            $views->splice($at === false ? $views->count() : $at + 1, 0, [new View([
+                'name' => $tab['name'], 'type' => $tab['type'], 'config' => $this->stored($tab['id'], $tab['type'], $tab['config'] ?? []),
+            ])]);
+
+            return $views;
+        });
+    }
+
+    /** Đổi tên, cấu hình (dự án: Save view; My tasks: mỗi khi đổi) hoặc đặt mặc định một tab; version lệch thì 409. */
+    public function update(Request $request, string $key)
+    {
+        $data = $request->validate($this->configRules('') + [
+            'scope' => ['required', 'string', 'max:20'],
+            'name' => ['sometimes', 'string', 'max:255'],
+            'default' => ['boolean'],
+            'version' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        return $this->change($request, $data['scope'], $data['version'] ?? null, function (Collection $views) use ($key, $data, $request) {
+            $view = $this->find($views, $key);
+            $view->name = $data['name'] ?? $view->name;
+            if ($request->has('config')) {
+                $view->config = $this->stored($key, $view->type, $data['config'] ?? []);
+            }
+            if ($data['default'] ?? false) {
+                foreach ($views as $v) { // không dùng each(): callback trả false là dừng
+                    $v->is_default = $v === $view;
+                }
+            }
+
+            return $views;
+        });
+    }
+
+    public function destroy(Request $request, string $key)
+    {
+        $data = $request->validate(['scope' => ['required', 'string', 'max:20'], 'version' => ['nullable', 'string', 'max:40']]);
+
+        return $this->change($request, $data['scope'], $data['version'] ?? null,
+            fn (Collection $views) => $views->reject(fn ($v) => $v === $this->find($views, $key)));
+    }
+
+    /** Sắp lại thứ tự: `ids` phải gồm đúng các tab đang có, khác thì trình duyệt cầm danh sách cũ (409). */
+    public function order(Request $request)
     {
         $data = $request->validate([
             'scope' => ['required', 'string', 'max:20'],
-            'tabs' => ['required', 'array', 'min:1', 'max:40'],
-            'tabs.*.id' => ['required', 'string', 'max:40', 'distinct'],
-            'tabs.*.type' => ['required', 'in:list,board,timeline,calendar,page,documents,dashboard,messages,embed'],
-            'tabs.*.name' => ['required', 'string', 'max:255'],
-            'tabs.*.config' => ['nullable', 'array'],
-            // validated() chỉ trả khóa có luật: mọi khóa trong KEYS phải có một dòng ở đây
-            'tabs.*.config.quick' => ['nullable', 'array'],
-            'tabs.*.config.filters' => ['nullable', 'array'],
-            'tabs.*.config.sort' => ['nullable'], // mảng { key, dir }; tab cũ là chuỗi
-            'tabs.*.config.sort.*.key' => ['required', 'string', 'max:40'],
-            'tabs.*.config.sort.*.dir' => ['required', 'in:asc,desc'],
-            'tabs.*.config.group' => ['nullable', 'string', 'max:40'],
-            'tabs.*.config.subgroup' => ['nullable', 'string', 'max:40'],
-            'tabs.*.config.layout' => ['nullable', 'in:grid,list'],
-            'tabs.*.config.page' => ['nullable', 'integer'],
-            'tabs.*.config.zoom' => ['nullable', 'in:day,week,month'],
-            'tabs.*.config.subtasks' => ['nullable', 'in:collapsed,expanded'],
-            'tabs.*.config.groupDir' => ['nullable', 'in:custom,asc,desc'],
-            'tabs.*.config.subgroupDir' => ['nullable', 'in:custom,asc,desc'],
-            'tabs.*.config.hideEmpty' => ['boolean'],
-            'tabs.*.config.subHideEmpty' => ['boolean'],
-            'tabs.*.config.columns' => ['nullable', 'array', 'max:300'],
-            'tabs.*.config.columns.*.key' => ['required', 'string', 'max:40'],
-            'tabs.*.config.columns.*.show' => ['boolean'],
-            // Độ rộng cột: số nguyên, đưa về trong khoảng WIDTHS ở config() (tab cũ lưu 60–2000px vẫn lưu lại được)
-            'tabs.*.config.columns.*.w' => ['nullable', 'integer', 'min:1', 'max:100000'],
-            'tabs.*.config.nameW' => ['nullable', 'integer', 'min:1', 'max:100000'],
-            'tabs.*.config.board' => ['nullable', 'array'],
-            'tabs.*.config.board.cardSize' => ['nullable', 'in:small,medium,large'],
-            'tabs.*.config.board.colorColumns' => ['boolean'],
-            'tabs.*.config.board.wrapTaskName' => ['boolean'],
-            'tabs.*.config.board.subtasks' => ['nullable', 'in:collapsed,expanded'],
-            'tabs.*.config.board.fields' => ['nullable', 'array', 'max:300'],
-            'tabs.*.config.board.fields.*.key' => ['required', 'string', 'max:40'],
-            'tabs.*.config.board.fields.*.show' => ['boolean'],
-            'tabs.*.config.timeline' => ['nullable', 'array'],
-            'tabs.*.config.timeline.columns' => ['nullable', 'array', 'max:10'],
-            'tabs.*.config.timeline.columns.*.key' => ['required', 'string', 'max:40'],
-            'tabs.*.config.timeline.columns.*.show' => ['boolean'],
-            'tabs.*.config.timeline.colorBy' => ['nullable', 'string', 'max:40'], // '' = Theme color (màu dự án)
-            'tabs.*.config.calendar' => ['nullable', 'array'],
-            'tabs.*.config.calendar.colorBy' => ['nullable', 'string', 'max:40'],
-            'tabs.*.config.calendar.narrowWeekends' => ['boolean'],
-            'tabs.*.config.url' => ['nullable', 'string', 'max:2048'], // Đợt 19: link gốc của tab Embed
-            'def' => ['nullable', 'string', 'max:40'],
+            'ids' => ['required', 'array', 'max:40'],
+            'ids.*' => ['string', 'max:40', 'distinct'],
+            'version' => ['nullable', 'string', 'max:40'],
         ]);
-        $project = $data['scope'] === 'my' ? null : Project::findOrFail($data['scope']);
-        abort_if($project && ! $project->isEditableBy($request->user()), 403);
 
-        // BR11: luôn còn một List; Dashboard, Messages tối đa một; Timeline, Messages, Embed chỉ ở dự án
-        $tabs = collect($data['tabs']);
-        $types = $tabs->pluck('type');
-        $problem = match (true) {
-            ! $types->contains('list') => 'Keep at least one List tab.',
-            $types->filter(fn ($t) => in_array($t, ['dashboard', 'messages']))->duplicates()->isNotEmpty() => 'There can be only one Dashboard and one Messages tab.',
-            ! $project && $types->intersect(['timeline', 'messages', 'embed'])->isNotEmpty() => 'Timeline, Messages and Embed are project tabs.',
-            // Đợt 19: chỉ lưu link nhúng được (Embed::src); tab khác không giữ url
-            $tabs->contains(fn ($t) => $t['type'] === 'embed' && filled($t['config']['url'] ?? null) && ! Embed::src($t['config']['url'])) => self::BAD_LINK,
-            default => null,
-        };
-        if ($problem) {
-            throw ValidationException::withMessages(['tabs' => $problem]);
-        }
+        return $this->change($request, $data['scope'], $data['version'] ?? null, function (Collection $views) use ($data) {
+            $byKey = $views->keyBy(fn ($v) => $this->key($v));
+            abort_unless($byKey->keys()->sort()->values()->all() === collect($data['ids'])->sort()->values()->all(), 409, self::STALE);
 
-        $owner = $project ?? $request->user();
-        DB::transaction(function () use ($owner, $data) {
-            $owner->views()->delete();
-            foreach ($data['tabs'] as $i => $tab) {
-                $owner->views()->create([
-                    'name' => $tab['name'],
-                    'type' => $tab['type'],
-                    'config' => ['key' => $tab['id']] + Arr::except($this->config($tab['config'] ?? []), $tab['type'] === 'embed' ? [] : ['url']),
-                    'position' => $i,
-                    'is_default' => $tab['id'] === ($data['def'] ?? null),
-                ]);
-            }
+            return collect($data['ids'])->map(fn ($k) => $byKey[$k]);
         });
-
-        return response()->noContent();
     }
 
     /** Đợt 19: kiểm link của tab Embed trước khi lưu, trả link nhúng để trang hiện ngay. */
@@ -127,6 +123,116 @@ class ViewController extends Controller
         $src = Embed::src($request->validate(['url' => ['required', 'string', 'max:2048']])['url']);
 
         return $src ? ['src' => $src] : throw ValidationException::withMessages(['url' => self::BAD_LINK]);
+    }
+
+    /**
+     * Khóa dòng chủ của các tab (dự án hoặc người dùng) để thay đổi cùng nơi đi lần lượt, kiểm version, cho $edit sửa danh
+     * sách (model View theo thứ tự), kiểm BR11 rồi lưu: chỉ ghi dòng đổi, xóa dòng bị bỏ. Trả danh sách mới kèm version.
+     */
+    private function change(Request $request, string $scope, ?string $version, callable $edit)
+    {
+        $project = $scope === 'my' ? null : Project::findOrFail($scope);
+        abort_if($project && ! $project->isEditableBy($request->user()), 403);
+        $owner = $project ?? $request->user();
+
+        DB::transaction(function () use ($owner, $project, $version, $edit) {
+            $owner->newQuery()->whereKey($owner->getKey())->lockForUpdate()->first();
+            $before = $owner->views()->orderBy('position')->get();
+            abort_if($version !== null && $version !== MyTasksService::version($before), 409, self::STALE);
+            $views = $edit(collect($before->all()))->values();
+            $this->check($views, $project);
+
+            $before->reject(fn ($v) => $views->contains(fn ($x) => $x === $v))->each->delete();
+            // một tab mặc định mỗi chủ (khóa duy nhất, D5): không còn thì List đầu tiên; ghi các dòng bỏ cờ trước dòng đặt cờ
+            if (! $views->contains(fn ($v) => $v->is_default)) {
+                $views->firstWhere('type', 'list')->is_default = true;
+            }
+            foreach ($views->sortBy(fn ($v) => (int) $v->is_default) as $i => $v) {
+                $v->position = $i;
+                $owner->views()->save($v);
+            }
+        });
+
+        return response()->json($this->state->tabs($owner->views()->orderBy('position')->get()));
+    }
+
+    /** BR11: luôn còn một List; Dashboard, Messages tối đa một; Timeline, Messages, Embed chỉ ở dự án; Embed chỉ giữ link nhúng được. */
+    private function check(Collection $views, ?Project $project): void
+    {
+        $types = $views->pluck('type');
+        $problem = match (true) {
+            ! $types->contains('list') => 'Keep at least one List tab.',
+            $types->filter(fn ($t) => in_array($t, ['dashboard', 'messages']))->duplicates()->isNotEmpty() => 'There can be only one Dashboard and one Messages tab.',
+            ! $project && $types->intersect(['timeline', 'messages', 'embed'])->isNotEmpty() => 'Timeline, Messages and Embed are project tabs.',
+            $views->contains(fn ($v) => $v->type === 'embed' && filled($v->config['url'] ?? null) && ! Embed::src($v->config['url'])) => self::BAD_LINK,
+            default => null,
+        };
+        if ($problem) {
+            throw ValidationException::withMessages(['tabs' => $problem]);
+        }
+    }
+
+    /** Tab tạo sẵn chưa có `key` trong config: khóa là loại của nó (như MyTasksService::tabs). */
+    private function key(View $v): string
+    {
+        return $v->config['key'] ?? $v->type;
+    }
+
+    private function find(Collection $views, string $key): View
+    {
+        return $views->first(fn ($v) => $this->key($v) === $key) ?? abort(404);
+    }
+
+    /** Config lưu: khóa của tab + các khóa đã định; tab khác Embed không giữ url. */
+    private function stored(string $key, string $type, array $config): array
+    {
+        return ['key' => $key] + Arr::except($this->config($config), $type === 'embed' ? [] : ['url']);
+    }
+
+    /** Luật của config một tab; validated() chỉ trả khóa có luật: mọi khóa trong KEYS phải có một dòng ở đây. */
+    private function configRules(string $p): array
+    {
+        return [
+            $p.'config' => ['nullable', 'array'],
+            $p.'config.quick' => ['nullable', 'array'],
+            $p.'config.filters' => ['nullable', 'array'],
+            $p.'config.sort' => ['nullable'], // mảng { key, dir }; tab cũ là chuỗi
+            $p.'config.sort.*.key' => ['required', 'string', 'max:40'],
+            $p.'config.sort.*.dir' => ['required', 'in:asc,desc'],
+            $p.'config.group' => ['nullable', 'string', 'max:40'],
+            $p.'config.subgroup' => ['nullable', 'string', 'max:40'],
+            $p.'config.layout' => ['nullable', 'in:grid,list'],
+            $p.'config.page' => ['nullable', 'integer'],
+            $p.'config.zoom' => ['nullable', 'in:day,week,month'],
+            $p.'config.subtasks' => ['nullable', 'in:collapsed,expanded'],
+            $p.'config.groupDir' => ['nullable', 'in:custom,asc,desc'],
+            $p.'config.subgroupDir' => ['nullable', 'in:custom,asc,desc'],
+            $p.'config.hideEmpty' => ['boolean'],
+            $p.'config.subHideEmpty' => ['boolean'],
+            $p.'config.columns' => ['nullable', 'array', 'max:300'],
+            $p.'config.columns.*.key' => ['required', 'string', 'max:40'],
+            $p.'config.columns.*.show' => ['boolean'],
+            // Độ rộng cột: số nguyên, đưa về trong khoảng WIDTHS ở config() (tab cũ lưu 60–2000px vẫn lưu lại được)
+            $p.'config.columns.*.w' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            $p.'config.nameW' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            $p.'config.board' => ['nullable', 'array'],
+            $p.'config.board.cardSize' => ['nullable', 'in:small,medium,large'],
+            $p.'config.board.colorColumns' => ['boolean'],
+            $p.'config.board.wrapTaskName' => ['boolean'],
+            $p.'config.board.subtasks' => ['nullable', 'in:collapsed,expanded'],
+            $p.'config.board.fields' => ['nullable', 'array', 'max:300'],
+            $p.'config.board.fields.*.key' => ['required', 'string', 'max:40'],
+            $p.'config.board.fields.*.show' => ['boolean'],
+            $p.'config.timeline' => ['nullable', 'array'],
+            $p.'config.timeline.columns' => ['nullable', 'array', 'max:10'],
+            $p.'config.timeline.columns.*.key' => ['required', 'string', 'max:40'],
+            $p.'config.timeline.columns.*.show' => ['boolean'],
+            $p.'config.timeline.colorBy' => ['nullable', 'string', 'max:40'], // '' = Theme color (màu dự án)
+            $p.'config.calendar' => ['nullable', 'array'],
+            $p.'config.calendar.colorBy' => ['nullable', 'string', 'max:40'],
+            $p.'config.calendar.narrowWeekends' => ['boolean'],
+            $p.'config.url' => ['nullable', 'string', 'max:2048'], // Đợt 19: link gốc của tab Embed
+        ];
     }
 
     /** Chỉ giữ các khóa đã định (KEYS, NESTED); cột chỉ giữ key, show, w; luật sort chỉ giữ key, dir. */

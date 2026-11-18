@@ -151,7 +151,13 @@ class MyTasksService
             'config' => array_diff_key($v->config ?? [], ['key' => 1]) + ($v->type === 'embed' ? ['src' => Embed::src($v->config['url'] ?? null)] : []) ?: (object) [],
         ])->values();
 
-        return ['tabs' => $tabs, 'def' => $tabs[$views->search(fn ($v) => $v->is_default) ?: 0]['id'] ?? null];
+        return ['tabs' => $tabs, 'def' => $tabs[$views->search(fn ($v) => $v->is_default) ?: 0]['id'] ?? null, 'version' => self::version($views)];
+    }
+
+    /** Rà soát L3 (Đợt 18): mã phiên bản của danh sách tab (bảng views không có updated_at); trình duyệt gửi lại, lệch thì 409. */
+    public static function version($views): string
+    {
+        return substr(md5(json_encode($views->map(fn (View $v) => [$v->id, $v->name, $v->type, $v->config, $v->position, $v->is_default]))), 0, 12);
     }
 
     /** BR42: số lần cập nhật (việc, page), số bình luận/message/trả lời còn hiện và người đã rời dự án (Former member). */
