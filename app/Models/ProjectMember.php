@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
 
 /** owner_flag là cột sinh, không gán. */
-#[Unguarded]
+#[Fillable(['project_id', 'user_id', 'role', 'owner_flag', 'starred'])]
 #[WithoutTimestamps]
 class ProjectMember extends Model
 {

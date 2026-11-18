@@ -3,14 +3,14 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 
 /** Morph nên không có khóa ngoại tới chủ; ứng dụng kiểm tra chủ tồn tại. */
-#[Unguarded]
+#[Fillable(['attachable_type', 'attachable_id', 'kind', 'inline', 'name', 'path', 'url', 'size', 'mime_type', 'creator_id', 'category'])]
 class Attachment extends Model
 {
     use Auditable, SoftDeletes;

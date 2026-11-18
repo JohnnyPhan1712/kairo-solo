@@ -122,6 +122,14 @@ class DocumentController extends Controller
 
     // ---------- Page (UC24, BR21) ----------
 
+    /** S5: nội dung page (JSON của editor) tối đa 1 MB. */
+    private static function maxContent(string $attr, mixed $value, \Closure $fail): void
+    {
+        if (strlen(json_encode($value)) > 1048576) {
+            $fail('The page is too large (max 1 MB).');
+        }
+    }
+
     public function storePage(Request $request)
     {
         $user = $request->user();
@@ -129,7 +137,7 @@ class DocumentController extends Controller
             'project_id' => ['nullable', 'integer', 'exists:projects,id'],
             'title' => ['nullable', 'string', 'max:255'],
             'icon' => ['nullable', 'string', 'max:40'],
-            'content' => ['nullable', 'array'],
+            'content' => ['nullable', 'array', self::maxContent(...)],
         ]);
         $project = ! empty($data['project_id']) ? Project::findOrFail($data['project_id']) : null;
         abort_if($project && ! $project->isEditableBy($user), 403);
@@ -163,8 +171,8 @@ class DocumentController extends Controller
         $data = $request->validate([
             'title' => ['sometimes', 'nullable', 'string', 'max:255'],
             'icon' => ['sometimes', 'nullable', 'string', 'max:40'],
-            'content' => ['sometimes', 'nullable', 'array'],
-            'content_text' => ['sometimes', 'nullable', 'string'],
+            'content' => ['sometimes', 'nullable', 'array', self::maxContent(...)],
+            'content_text' => ['sometimes', 'nullable', 'string', 'max:1048576'], // cắt còn 64 KB ở Page::booted()
             'category' => ['sometimes', 'nullable', 'string', 'max:20'], // Đợt 19
             'wide' => ['sometimes', 'boolean'], // Đợt 23: Width options
         ]);

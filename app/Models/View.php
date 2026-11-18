@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
 
 /** Một tab của My tasks (user) hoặc dự án (project), đúng một trong hai (CHECK ở CSDL). */
-#[Unguarded]
+#[Fillable(['user_id', 'project_id', 'name', 'type', 'config', 'position', 'is_default'])]
 #[WithoutTimestamps]
 class View extends Model
 {

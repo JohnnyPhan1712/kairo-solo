@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
 
-#[Unguarded]
+#[Fillable(['task_id', 'user_id', 'stage', 'due_at', 'sent_at'])]
 #[WithoutTimestamps]
 class ReminderLog extends Model
 {

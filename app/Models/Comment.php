@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Thuộc đúng một trong task, message (CHECK ở CSDL). */
-#[Unguarded]
+#[Fillable(['task_id', 'message_id', 'page_id', 'thread', 'quote', 'author_id', 'body', 'mentions', 'edited_at', 'resolved_at'])]
 class Comment extends Model
 {
     use Auditable, SoftDeletes;

@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Chủ dự án chỉ lưu ở project_members.role = owner (BR13). */
-#[Unguarded]
+#[Fillable(['name', 'color', 'status', 'due_date', 'archived_at', 'dependency_shift', 'work_days', 'doc_categories', 'column_access'])]
 class Project extends Model
 {
     use Auditable, SoftDeletes;

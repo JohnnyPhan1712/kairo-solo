@@ -30,7 +30,7 @@ class AdminAuditLogTest extends TestCase
 
     private function log(?User $by, string $action, string $at, string $type = 'task', int $id = 1, ?string $ip = '198.51.100.7'): AuditLog
     {
-        return AuditLog::create(['user_id' => $by?->id, 'action' => $action, 'auditable_type' => $type, 'auditable_id' => $id,
+        return AuditLog::forceCreate(['user_id' => $by?->id, 'action' => $action, 'auditable_type' => $type, 'auditable_id' => $id,
             'ip' => $ip, 'user_agent' => 'Mozilla', 'created_at' => $at]);
     }
 

@@ -3,11 +3,11 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
 
-#[Unguarded]
+#[Fillable(['task_id', 'user_id', 'start_at', 'end_at'])]
 #[WithoutTimestamps]
 class TimeBlock extends Model
 {

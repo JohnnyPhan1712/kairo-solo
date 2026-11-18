@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
 /** BR39: chỉ thêm, không sửa, không xóa. */
-#[Unguarded]
+#[Fillable(['user_id', 'project_id', 'action', 'auditable_type', 'auditable_id', 'old_values', 'new_values', 'batch_id', 'ip', 'user_agent'])]
 class AuditLog extends Model
 {
     const UPDATED_AT = null;

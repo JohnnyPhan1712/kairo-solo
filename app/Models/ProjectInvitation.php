@@ -4,10 +4,10 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Unguarded]
+#[Fillable(['project_id', 'email', 'role', 'token', 'invited_by', 'expires_at', 'accepted_at'])]
 #[Hidden(['token'])]
 class ProjectInvitation extends Model
 {

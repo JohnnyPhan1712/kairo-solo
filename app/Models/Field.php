@@ -3,13 +3,13 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /** Thuộc đúng một trong user (My tasks), project (CHECK ở CSDL). Giá trị nằm ở tasks.field_values theo id field. */
-#[Unguarded]
+#[Fillable(['user_id', 'project_id', 'name', 'type', 'options', 'system_key', 'position', 'edit_access', 'editor_ids'])]
 #[WithoutTimestamps]
 class Field extends Model
 {

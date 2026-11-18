@@ -3,11 +3,11 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Unguarded]
+#[Fillable(['project_id', 'author_id', 'title', 'body', 'mentions', 'edited_at', 'last_activity_at'])]
 class Message extends Model
 {
     use Auditable, SoftDeletes;

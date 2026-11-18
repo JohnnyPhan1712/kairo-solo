@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Thuộc đúng một trong user (page cá nhân), project (CHECK ở CSDL). */
-#[Unguarded]
+#[Fillable(['user_id', 'project_id', 'title', 'icon', 'content', 'content_text', 'position', 'creator_id', 'category', 'wide'])]
 class Page extends Model
 {
     use Auditable, SoftDeletes {
@@ -28,6 +28,9 @@ class Page extends Model
             $page->position ??= 0;
             if ($page->isDirty('content') && ! $page->isDirty('content_text')) {
                 $page->content_text = self::extractText($page->content);
+            }
+            if ($page->content_text !== null) {
+                $page->content_text = mb_strcut($page->content_text, 0, 65535, 'UTF-8'); // S5: cột TEXT 64 KB; chữ để tìm kiếm, cắt bớt thay vì lỗi 500
             }
         });
     }

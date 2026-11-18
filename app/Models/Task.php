@@ -4,12 +4,12 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Html;
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Unguarded]
+#[Fillable(['project_id', 'parent_id', 'creator_id', 'assignee_id', 'title', 'description', 'status', 'start_date', 'start_time', 'due_at', 'repeat', 'estimate_minutes', 'planned_on', 'is_milestone', 'position', 'my_position', 'source', 'source_ref', 'field_values', 'completed_at'])]
 class Task extends Model
 {
     use Auditable, SoftDeletes {

@@ -70,6 +70,17 @@ class InlineImageAndPageActionsTest extends TestCase
         $this->assertSame([['type' => 'paragraph']], $empty['content']['content']);
     }
 
+    /** S5: nội dung page tối đa 1 MB khi tạo và khi sửa */
+    public function test_page_content_is_capped_at_one_megabyte(): void
+    {
+        $page = $this->project->pages()->create(['creator_id' => $this->owner->id, 'title' => 'Plan']);
+        $big = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => str_repeat('a', 1048576)]]]]];
+        $this->actingAs($this->owner)->patchJson("/pages/{$page->id}", ['content' => $big])->assertUnprocessable()->assertJsonValidationErrors('content');
+        $this->postJson('/pages', ['project_id' => $this->project->id, 'content' => $big])->assertUnprocessable()->assertJsonValidationErrors('content');
+        $big['content'][0]['content'][0]['text'] = str_repeat('a', 1000000);
+        $this->patchJson("/pages/{$page->id}", ['content' => $big])->assertOk();
+    }
+
     /** Khoảng trắng ở mép một đoạn chữ (trước chữ đậm, link, bình luận) là nội dung: không bị TrimStrings cắt */
     public function test_page_content_keeps_spaces_at_text_edges(): void
     {

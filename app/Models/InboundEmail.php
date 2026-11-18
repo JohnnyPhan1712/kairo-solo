@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
 
-#[Unguarded]
+#[Fillable(['user_id', 'message_id', 'subject', 'sender', 'received_at', 'task_id'])]
 #[WithoutTimestamps]
 class InboundEmail extends Model
 {

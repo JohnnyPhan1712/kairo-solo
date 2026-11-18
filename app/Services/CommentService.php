@@ -18,10 +18,10 @@ class CommentService
 {
     public function __construct(private AuditService $audit) {}
 
-    /** Đợt 24: bình luận soạn bằng editor là HTML (lọc như mô tả việc); bình luận chữ thường cũ giữ nguyên. */
+    /** Đợt 24: bình luận soạn bằng editor là HTML (lọc như mô tả việc); S4: chữ thường có dạng thẻ thì thoát ký tự. */
     public static function body(string $body): string
     {
-        return Html::isHtml($body) ? Html::clean($body) : $body;
+        return Html::safe($body);
     }
 
     /** $thread, $quote: bình luận gắn chữ của page (Đợt 24), luồng là id dấu tô trong nội dung page. */

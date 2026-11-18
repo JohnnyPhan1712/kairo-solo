@@ -101,13 +101,22 @@ class Html
         return trim(preg_replace("/\n{2,}/", "\n", html_entity_decode(strip_tags($v), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
     }
 
-    /** Giá trị lưu vào tasks.description: rỗng thành null, HTML thì lọc, chữ thường giữ nguyên. */
-    public static function description(?string $v): ?string
+    /**
+     * S4: mọi bình luận và mô tả lưu ra một trong hai dạng an toàn với x-html: HTML đã lọc, hoặc chữ không có dạng thẻ.
+     * Chữ thường có dạng thẻ (`<` liền chữ cái, /, !, ?) thành đoạn văn đã thoát ký tự, mỗi dòng một <p> như asHtml của editor.js.
+     */
+    public static function safe(string $v): string
     {
-        if ($v === null || trim($v) === '') {
-            return null;
+        if (self::isHtml($v)) {
+            return self::clean($v);
         }
 
-        return self::isHtml($v) ? self::clean($v) : $v;
+        return preg_match('#<[a-z/!?]#i', $v) ? implode('', array_map(fn ($l) => '<p>'.e($l).'</p>', preg_split('/\R/', $v))) : $v;
+    }
+
+    /** Giá trị lưu vào tasks.description: rỗng thành null, còn lại qua safe(). */
+    public static function description(?string $v): ?string
+    {
+        return $v === null || trim($v) === '' ? null : self::safe($v);
     }
 }

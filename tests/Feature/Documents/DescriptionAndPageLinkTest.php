@@ -58,6 +58,20 @@ class DescriptionAndPageLinkTest extends TestCase
         $this->assertSame('plain <b>', Html::plain('plain <b>'));
     }
 
+    /** S4: nội dung không bắt đầu bằng thẻ khối mà có dạng thẻ thì lưu thành đoạn văn đã thoát ký tự, x-html cũng không chạy được. */
+    public function test_tag_like_plain_text_is_stored_escaped(): void
+    {
+        $task = $this->task();
+        $bad = 'hi <img src=x onerror=alert(1)>';
+        $body = $this->actingAs($this->editor)->postJson("/tasks/{$task->id}/comments", ['body' => $bad])->assertCreated()->json('body');
+        $this->assertSame('<p>hi &lt;img src=x onerror=alert(1)&gt;</p>', $body);
+        $this->assertSame($bad, Html::plain($body));
+
+        $this->patchJson("/tasks/{$task->id}", ['description' => "x\n<svg onload=y()>"])->assertOk()
+            ->assertJsonPath('description', '<p>x</p><p>&lt;svg onload=y()&gt;</p>');
+        $this->assertSame('a < b & c', Html::description('a < b & c')); // không có dạng thẻ thì giữ nguyên
+    }
+
     public function test_description_saved_through_patch_is_cleaned(): void
     {
         $task = $this->task();
