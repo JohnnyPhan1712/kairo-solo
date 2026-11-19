@@ -119,7 +119,7 @@ else
     deactivate CTRL
 
     group alt Kiểm tra
-        note over of ND: [Việc không ở todo (done, inbox, Pending), là mốc, giờ không hợp lệ hoặc không đủ quyền]
+        note over of ND: [Việc đã done, là mốc, giờ không hợp lệ hoặc không đủ quyền]
         autonumber stop
         ND -[hidden]-> DB_WH
         autonumber resume "<b>##."

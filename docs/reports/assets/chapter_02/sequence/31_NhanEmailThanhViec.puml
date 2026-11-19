@@ -14,6 +14,7 @@ entity ": users" as DB_U #White
 entity ": projects" as DB_P #White
 entity ": inbound_emails" as DB_IE #White
 entity ": tasks" as DB_T #White
+entity ": inbox_notifications" as DB_N #White
 entity ": attachments" as DB_A #White
 
 MAIL -> CTRL: Gọi webhook (POST /webhooks/inbound-email, không session, không CSRF)
@@ -58,7 +59,7 @@ else
         SVC -> DB_P: Có mã dự án sau dấu + thì tìm dự án, kiểm tra quyền Biên tập, chưa lưu trữ, chưa xóa
         activate SVC
         activate DB_P
-        DB_P -->> SVC: Trả về dự án dùng được, hoặc không (việc sẽ về Inbox)
+        DB_P -->> SVC: Trả về dự án dùng được, hoặc không (việc sẽ vào My tasks)
         deactivate DB_P
         deactivate SVC
 
@@ -81,7 +82,7 @@ else
             autonumber stop
             MAIL -[hidden]-> DB_A
             autonumber resume "<b>##."
-            SVC -> DB_T: Tạo việc todo giao cho người nhận, section đầu của My tasks (và của dự án nếu có); địa chỉ dự án không dùng được thì việc inbox. source = email; tiêu đề bỏ Re:, Fw:, Fwd: → tên (rỗng thì "No subject"), nội dung → mô tả
+            SVC -> DB_T: Tạo việc todo giao cho người nhận, section đầu của My tasks; địa chỉ dự án dùng được thì việc chưa giao ở section đầu của dự án. source = email; tiêu đề bỏ Re:, Fw:, Fwd: → tên (rỗng thì "No subject"), nội dung → mô tả
             activate SVC
             activate DB_T
             DB_T -->> SVC: Trả về việc
@@ -108,6 +109,11 @@ else
                     deactivate DB_A
                 end
             end
+
+            SVC -> DB_N: Thêm một dòng ở Inbox của người nhận (vào My tasks, vào dự án, hoặc địa chỉ dự án không dùng được; kèm số tệp bị bỏ)
+            activate DB_N
+            DB_N -->> SVC: Xác nhận
+            deactivate DB_N
 
             SVC -> SVC: Kết thúc giao dịch
 

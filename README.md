@@ -7,13 +7,13 @@
 
 **Kairo giúp sinh viên không sót deadline và giúp nhóm đồ án minh bạch ai làm gì.**
 
-Ứng dụng Web gom việc từ nhiều nguồn (nhập tay, lịch `.ics` như lịch Moodle, email chuyển tiếp) về một **Inbox**, cho người dùng phân loại, gắn vào dự án, theo dõi và kéo vào đúng khung giờ trong ngày (time-blocking).
+Ứng dụng Web gom việc từ nhiều nguồn (nhập tay, lịch `.ics` như lịch Moodle, email chuyển tiếp) vào thẳng **My tasks** (Inbox là hộp thông báo có dòng báo), cho người dùng lên kế hoạch theo ngày, gắn vào dự án, theo dõi và xếp vào đúng khung giờ trong ngày (time-blocking).
 
-Luồng nghiệp vụ chính: **Nguồn ngoài → Inbox → phân loại (`inbox → todo`) → khối giờ trong ngày → `done`.** Trạng thái có `inbox` (mục cá nhân chưa phân loại), `pending` (việc dự án chờ người được giao nhận), `todo`, `done`; bảng dự án chia cột theo section.
+Luồng nghiệp vụ chính: **Nguồn ngoài (lịch `.ics` loại Task, email chuyển tiếp, việc được giao, Import CSV) → việc vào thẳng My tasks (Inbox có dòng báo) → lên kế hoạch theo ngày (Planner) → xếp khung giờ tránh giờ bận (Schedule) → thực hiện (thanh việc đang làm; lỡ thì xếp lại) → hoàn thành (trả lại giờ, Dashboard cập nhật).** Trạng thái chỉ có `todo`, `done`; bảng dự án chia cột theo section.
 
 Hai điểm khác biệt:
 
-1. **Lịch Moodle `.ics` / email → Inbox → xếp giờ:** dán một link là có hết deadline cả học kỳ.
+1. **Lịch Moodle `.ics` / email → My tasks → xếp giờ:** dán một link là có hết deadline cả học kỳ.
 2. **Nhóm minh bạch nhờ audit trail:** hoàn tác ngay, tab Lịch sử, Hoạt động của dự án, Thùng rác 30 ngày, báo cáo Đóng góp xuất được làm minh chứng.
 
 ---
@@ -186,7 +186,7 @@ php artisan migrate:fresh --seed
 
 Kairo dùng nội bộ: `REGISTRATION=false` (mặc định khi không đặt, bản online đặt như vậy) tắt tự đăng ký và `/login/check`, quản trị viên tạo tài khoản ở Admin › Users với mật khẩu tạm, người dùng tự đổi ở Settings › Account; chỉ mời vào dự án được email đã có tài khoản. `.env.example` đặt `REGISTRATION=true` cho máy dev.
 
-Seeder tạo thêm dự án "IS207 Course project" (từ mẫu dự án "Course project" mà owner đã tự lưu; owner là Chủ dự án, editor và viewer là thành viên; field Effort, Category), việc đủ trạng thái (Inbox, Pending, todo, done, việc con, phụ thuộc, mốc), khối giờ hôm nay, một nguồn lịch mẫu (có hai hạn Moodle trùng 00:00), mẫu thuộc tính Effort của owner.
+Seeder tạo thêm dự án "IS207 Course project" (từ mẫu dự án "Course project" mà owner đã tự lưu; owner là Chủ dự án, editor và viewer là thành viên; field Effort, Category), việc đủ trạng thái (todo, done, việc con, phụ thuộc, mốc), khối giờ hôm nay, một nguồn lịch mẫu (có hai hạn Moodle trùng 00:00), mẫu thuộc tính Effort của owner.
 
 ## 10. Cấu trúc project
 
@@ -255,7 +255,7 @@ GET /inbox
 
 - Mockup tĩnh (`/mockup`, `MockData`, `app.js`) đã xóa ngày 2026-11-17. Mọi trang nạp `resources/js/kairo.js`; trang mới đặt trong `<x-app-shell>`, dữ liệu do Controller truyền vào.
 - **My tasks và trang dự án** dùng chung `resources/views/shared/task-view.blade.php` (và các phần con trong `shared/`), store `tasks` và `taskView` trong `resources/js/tasks/` (đăng ký qua `resources/js/tasks.js`).
-- **Shell:** `components/app-shell.blade.php` `@include` các phần của module: `tasks/partials/inbox-count` (Quân), `projects/partials/starred` (Chiến), `planner/partials/now-bar`, `calendars/partials/top-bar`, `calendars/partials/drawer` (Khang). Sửa file partial của mình, không sửa shell.
+- **Shell:** `components/app-shell.blade.php` `@include` các phần của module: `projects/partials/starred` (Chiến), `planner/partials/now-bar`, `planner/partials/day-panel`, `planner/partials/day-panel-button`, `planner/partials/day-review`, `create/partials/top-bar`, `calendars/partials/top-bar`, `calendars/partials/drawer` (Khang). Sửa file partial của mình, không sửa shell.
 - **Component Blade dùng thẳng:** `btn`, `chip`, `icon`, `popover`, `modal`, `empty`, `date-picker`, `page-head`, `status`, `settings-tabs`. Component đọc store `tasks`: `detail-panel`, `task-check`, `dep-chips`, `comment-thread`, `field-value`, `avatar-js`.
 - **JS:** code của module đặt ở `resources/js/modules/<module>.js`, mỗi component một `Alpine.data(...)` trong hàm `register`. `kairo.js` tự nạp mọi file trong `modules/`. Hàm ngày, `webUrl`, `planOf` và component `popover`, `datePicker` đã có trong `resources/js/common/` (kiểm tra: `node resources/js/common/utils.check.mjs`).
 - **Tab của My tasks và dự án:** khung tab là của Chiến (`organize.js`); mỗi tab là component con của người phụ trách, đặt trong khung, ví dụ `<div x-data="documentsTab">`. Component con đọc được dữ liệu của khung nên không phải sửa file của Chiến.
@@ -264,13 +264,13 @@ GET /inbox
 
 | Vai trò | Quyền chính |
 | --- | --- |
-| Người dùng | Quản lý việc cá nhân, Inbox, khối giờ, nguồn lịch của mình |
+| Người dùng | Quản lý việc cá nhân, Inbox (thông báo), khối giờ, nguồn lịch của mình |
 | Owner (chủ dự án) | Tạo/giao việc, mời (email bất kỳ hoặc link mời) và phân quyền thành viên, khôi phục mục bị xóa nhầm từ Activity; mỗi dự án một owner |
 | Editor | Tạo, sửa, hoàn thành việc trong dự án; hoàn tác thao tác của mình |
 | Viewer | Chỉ xem dự án, History, Activity; xuất minh chứng đóng góp |
 | Admin | Quản lý tài khoản, xem audit log; **không** đọc nội dung việc của người khác |
 
-Quy tắc nghiệp vụ: việc chỉ có `inbox`, `pending`, `todo`, `done`; tiến độ trong dự án thể hiện bằng section. Việc được giao vẫn hiện trên bảng dự án với nhãn "Chờ nhận" tới khi người nhận xác nhận trong Inbox. Sự kiện `.ics` chỉ đọc, mỗi sự kiện chuyển thành tối đa một việc.
+Quy tắc nghiệp vụ: việc chỉ có `todo`, `done`; tiến độ trong dự án thể hiện bằng section. Việc được giao vào thẳng section đầu, cuối My tasks của người được giao, Inbox của họ có dòng "X assigned you this task" (không có Accept/Decline). Sự kiện `.ics` chỉ đọc, mỗi sự kiện chuyển thành tối đa một việc.
 
 Cách kiểm tra quyền ở server: Policy theo module trong `app/Policies/` (Task, Project, Field, Comment, Message, Page, Attachment, TimeBlock, CalendarSource), middleware chặn tài khoản bị khóa và chỉ cho quản trị viên; test ở `tests/Feature/RouteAccessTest.php`.
 

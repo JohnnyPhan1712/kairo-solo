@@ -1,4 +1,4 @@
-{{-- Task details (right side panel). One section per task in the tasks store, so what you edit here is the same data
+{{-- Task details (right side panel). A section for the open task of the tasks store, so what you edit here is the same data
      the lists and boards show. A task is only to do or done (Mark complete); everything else is a field. --}}
 @php
     $row = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
@@ -11,7 +11,8 @@
     <div x-show="!full" role="separator" aria-orientation="vertical" aria-label="Resize task details" tabindex="0" :aria-valuenow="w" aria-valuemin="440"
          class="absolute inset-y-0 -left-[3px] z-10 w-1.5 cursor-col-resize hover:bg-accent/40 focus-visible:bg-accent/60 focus-visible:outline-none"
          @pointerdown="grab($event)" @keydown.left.prevent="nudge(40)" @keydown.right.prevent="nudge(-40)" title="Drag to resize"></div>
-    <template x-for="t in $store.tasks.items" :key="t.id">
+    {{-- Chỉ dựng section của việc đang mở: dựng sẵn mỗi việc một bản (kèm editor) làm tab ngốn hàng GB RAM --}}
+    <template x-for="t in $store.tasks.items.filter((x) => x.id === panel)" :key="t.id">
         <section x-show="panel === t.id" class="flex flex-col min-h-0 h-full" :class="full && layout === 'narrow' && 'mx-auto w-full max-w-[52rem] rounded-t-lg border border-b-0 border-line bg-panel'" :data-route="$store.tasks.route(t.project)"
                  x-data="{ newest: false, sub: '', dep: '', dq: '', lnk: false, lurl: '', lname: '', pg: false, pq: '', fold: {}, tab: t.project ? 'comments' : 'history',
                      flip() { if (t.project) { this.tab = this.tab === 'comments' ? 'history' : 'comments'; this.$nextTick(() => this.$root.querySelector('[role=tab][aria-selected=true]').focus()) } } }"

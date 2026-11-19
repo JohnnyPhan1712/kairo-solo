@@ -48,7 +48,7 @@ else
     DB_T -->> SVC: Trả về việc
     deactivate DB_T
 
-    SVC -> SVC: Mỗi khối giờ là một sự kiện; mỗi hạn là một sự kiện ngắn; không gồm việc ở inbox (kể cả Pending), việc đã xong, việc trong Trash, sự kiện nhập từ ngoài, mô tả, tệp (BR34)
+    SVC -> SVC: Mỗi khối giờ là một sự kiện; mỗi hạn là một sự kiện ngắn; không gồm việc đã xong, việc trong Trash, sự kiện nhập từ ngoài, mô tả, tệp (BR34)
 
     SVC -->> CTRL: Trả về nội dung iCalendar
     deactivate SVC

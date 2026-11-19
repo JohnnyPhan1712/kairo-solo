@@ -13,6 +13,7 @@ control "CalendarEventController" as CTRL #White
 control "IcsSyncService" as SVC #White
 entity ": calendar_events" as DB_E #White
 entity ": tasks" as DB_T #White
+entity ": time_blocks" as DB_B #White
 entity ": fields" as DB_F #White
 
 ND -> UI: Chọn sự kiện trên Schedule hoặc ngăn Lịch, bấm Convert to task
@@ -50,26 +51,14 @@ group alt Sự kiện đã có việc chưa (BR32)
     UI -> UI: Mở việc cũ
     deactivate UI
 else
-    note over of ND: [Đã có việc còn ở Inbox (tạo khi đồng bộ)]
+    note over of ND: [Sự kiện thuộc nguồn Event]
     autonumber stop
     ND -[hidden]-> DB_F
     autonumber resume "<b>##."
-    SVC -> DB_F: Lấy section đầu của My tasks
-    activate SVC
-    activate DB_F
-    DB_F -->> SVC: Trả về section
-    deactivate DB_F
-
-    SVC -> DB_T: Đổi việc đó inbox → todo, đặt section đầu của My tasks (BR02)
-    activate DB_T
-    DB_T -->> SVC: Trả về việc
-    deactivate DB_T
-
-    SVC -->> UI: Trả về việc
-    deactivate SVC
+    SVC -->> UI: Từ chối (422): sự kiện của nguồn Event chỉ là giờ bận (BR32)
 
     activate UI
-    UI -> UI: Hiện "Added to My tasks. Open it"
+    UI -> UI: Báo lỗi, không tạo việc
     deactivate UI
 else
     note over of ND: [Chưa có việc, hoặc việc cũ đã bị xóa]
@@ -82,10 +71,20 @@ else
     DB_F -->> SVC: Trả về section
     deactivate DB_F
 
-    SVC -> DB_T: Tạo việc todo (source = ics) mang tiêu đề, mô tả, hạn; sự kiện cả ngày thì hạn 23:59 ngày đó
+    SVC -> DB_T: Tạo việc todo (source = ics) mang tiêu đề, mô tả; sự kiện có độ dài: ước tính bằng độ dài, ngày bắt đầu lúc bắt đầu, hạn lúc kết thúc; không có độ dài: hạn lúc bắt đầu (cả ngày: 23:59)
     activate DB_T
     DB_T -->> SVC: Trả về việc mới
     deactivate DB_T
+
+    group opt Sự kiện có độ dài, chưa kết thúc
+        autonumber stop
+        ND -[hidden]-> DB_F
+        autonumber resume "<b>##."
+        SVC -> DB_B: Tạo khối giờ đúng giờ sự kiện
+        activate DB_B
+        DB_B -->> SVC: Xác nhận
+        deactivate DB_B
+    end
 
     SVC -> DB_E: Gắn việc mới với sự kiện (task_id)
     activate DB_E

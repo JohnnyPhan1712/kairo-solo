@@ -1,0 +1,26 @@
+flowchart LR
+    subgraph SRC["Nguồn việc"]
+        ICS["Lịch Moodle .ics<br/>(nguồn loại Task)"]
+        EM["Email chuyển tiếp"]
+        AS["Việc được giao<br/>trong dự án"]
+        CSV["File CSV<br/>(Google Sheet phân công)"]
+        ME["Việc tự thêm"]
+    end
+    subgraph K["Kairo"]
+        MT["My tasks<br/>(todo)"]
+        IN["Inbox<br/>báo có gì mới"]
+        PL["Planner<br/>kế hoạch theo ngày"]
+        SC["Schedule<br/>khung giờ, tránh giờ bận"]
+        DN["Hoàn thành<br/>Dashboard, Contribution"]
+        BUSY["Lịch cá nhân .ics<br/>(nguồn loại Event: giờ bận)"]
+        MT --> PL --> SC --> DN
+        MT -.-> IN
+        BUSY -.-> SC
+    end
+    ICS --> MT
+    EM --> MT
+    AS --> MT
+    CSV --> MT
+    ME --> MT
+    U(["Sinh viên,<br/>nhóm đồ án"]) --- K
+    SC -->|"link .ics xuất một chiều"| G["Google Calendar"]

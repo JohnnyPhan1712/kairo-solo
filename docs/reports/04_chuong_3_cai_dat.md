@@ -42,7 +42,7 @@ Mã nguồn chia thành các module nghiệp vụ đồng nhất giữa backend 
 | `planner` | Lập kế hoạch (Planner, Schedule, Time-blocking) | UC25–UC27 | PlannerService, PlannerController, TimeBlockController |
 | `calendars` | Nguồn lịch `.ics` | UC28–UC30 | IcsSyncService, CalendarSourceController, CalendarEventController |
 | `email` | Email-to-Task, Xuất lịch `.ics` | UC31–UC33 | EmailToTaskService, IcsExportService, CalendarExportController |
-| `notifications` | Thông báo và Dashboard | UC34–UC36, UC41 | ReminderService, MyTasksService (dashboard/contribution) |
+| `notifications` | Thông báo và Dashboard | UC34–UC36, UC41 | ReminderService, DigestService, NotificationController, MyTasksService (dashboard/contribution) |
 | `history` | Lịch sử và Khôi phục (Audit Trail, Trash) | UC39–UC40 | AuditService, AuditController, Trait Auditable |
 | `admin` | Quản trị hệ thống | UC42–UC43 | Admin/UserController, Admin/AuditLogController, EnsureUserIsAdmin |
 
@@ -156,17 +156,17 @@ resources/
 *Use case: UC04–UC10.*
 
 - `TaskService` quản lý toàn bộ các quy tắc nghiệp vụ của việc: tạo việc từ sự kiện lịch, email, việc được giao hoặc tự tạo (BR01, BR03); xác thực ngày bắt đầu và hạn chót theo múi giờ người dùng (BR06); xử lý việc con một cấp (BR04); chuyển dự án và làm sạch field cũ (BR05); kiểm tra phụ thuộc không vòng lặp (BR08).
-- **Trạng thái việc:** Hệ thống duy trì đúng 3 trạng thái cốt lõi: `inbox`, `todo`, `done` (BR02). Việc mới từ lịch, email hoặc người khác giao sẽ vào `inbox`. Khi phân loại, việc chuyển sang `todo` và gán vào section đầu tiên của My tasks.
+- **Trạng thái việc:** chỉ hai trạng thái `todo`, `done` (BR02, CHECK `tasks_chk_3`; migration `2026_11_19_000500_drop_inbox_and_pending_status` chuyển việc `inbox`, `pending` cũ thành `todo`). Việc mới từ lịch loại Task, email, Import hoặc người khác giao đều là `todo` và vào section đầu của My tasks người phụ trách. Hook `saving` của `Task` đặt `assigned_by`, `assigned_at` mỗi khi `assignee_id` đổi và ghi dòng `assigned` vào Inbox của người được giao (người tự nhận thì không), nên mọi đường giao (panel, List, Board, Timeline, Import, khôi phục) đi qua một chỗ.
 - **Tích hợp Audit Trail và Undo:** Mọi thao tác xóa việc hoặc cập nhật trạng thái đều được bọc trong lô `AuditService::batch()`. Khi xóa, hệ thống trả về `batch_id` kèm Toast thông báo có nút Undo (thời hạn 60 giây, hỗ trợ phím tắt Ctrl+Z). Xóa việc giữ nguyên liên kết phụ thuộc để khi hoàn tác có thể phục hồi toàn vẹn.
 - **Giờ bắt đầu và việc lặp lại (Đợt 9, migration `2026_11_12_000000_add_start_time_and_repeat_to_tasks`):** cột `tasks.start_time` (TIME, rỗng, chỉ có khi có `start_date`) và `tasks.repeat` (VARCHAR 32, rỗng) theo `TaskDates::REPEAT_RULE`: `daily`, `weekly:<thứ>`, `monthly`, `yearly`, `periodic:<n>`. Mục Repeats ở chân bộ chọn ngày; không có hạn thì lỗi "Set a due date before making the task repeat.". Hoàn thành việc lặp thì `TaskCopyService` sinh lần kế tiếp (bản sao như Duplicate, hạn dời theo múi giờ người phụ trách, giữ giờ) và `PATCH /tasks/{task}/status` trả kèm `next` (BR06).
 - **Thêm việc:** nút + Create ở thanh trên (Task: hộp thêm nhanh gồm tiêu đề, hạn, dự án, người phụ trách, Milestone; Project, Page, Message, Calendar link, Invite); thêm liên tục bằng Enter giữ ô nhập dưới việc vừa tạo ở List, Board, Timeline; bộ chọn ngày của Milestone chỉ có Due date và Due time chọn từ danh sách.
-- Inbox (`InboxController`): Hỗ trợ lọc theo nguồn gốc (`source = ics, email, assigned`) và sắp xếp theo thời điểm vào Inbox hoặc theo hạn chót. Thao tác tiếp nhận hoặc xóa việc diễn ra trực tiếp trên dòng với phản hồi tức thì.
+- **Inbox (`InboxController`, `InboxService`, bảng `inbox_notifications`, 2026-11-19):** hộp thông báo kiểu Asana, không chứa việc chờ xử lý. `InboxNotification::send()` là chỗ duy nhất ghi một dòng (loại `email_task`, `email_project`, `email_issue`, `assigned`, `calendar_batch`, `comment`, `mention`, `unblocked`); người làm tự báo cho mình thì bỏ (trừ email), các loại gắn với một việc chỉ giữ một dòng mỗi người và báo lại thì đưa dòng lên đầu. `InboxService::feed()` trả 300 dòng mới nhất đã dựng sẵn câu chữ và nhóm Today / Past 7 days / Earlier theo múi giờ Profile, bỏ dòng có việc trong Trash hoặc không còn quyền xem; tab, lọc, sắp xếp chạy ở trình duyệt. `PATCH /inbox/notifications/{notification}` đặt đã đọc, Bookmark, Archive; `GET /inbox/peek` cho thông báo trình duyệt.
 
 ### 3.3.3. Tổ chức việc (My tasks, Tabs, Fields)
 
 *Use case: UC11–UC14.*
 
-- **My tasks (`MyTasksService`):** Gom toàn bộ các việc mà người dùng được giao (`assignee_id = auth->id`) và đã rời khỏi Inbox (`status != 'inbox'`). Cung cấp các chế độ xem List, Board, Calendar, Dashboard, Documents thông qua cùng một tập dữ liệu chuẩn hóa. Cột Planned tính toán khối giờ kế tiếp hoặc phát hiện khối giờ bị lỡ đồng nhất với trang Schedule (BR27).
+- **My tasks (`MyTasksService`):** Gom toàn bộ các việc mà người dùng được giao (`assignee_id = auth->id`); việc đã xong nạp theo trang 50 việc qua `GET /tasks/done` (`MyTasksService::donePage`, nút "Load more completed tasks"). Cung cấp các chế độ xem List, Board, Calendar, Dashboard, Documents thông qua cùng một tập dữ liệu chuẩn hóa. Cột Planned tính toán khối giờ kế tiếp hoặc phát hiện khối giờ bị lỡ đồng nhất với trang Schedule (BR27).
 - **Đồng bộ danh sách Tab (`ViewController`):**
   - Khác với thiết kế phân tán ban đầu (mỗi thao tác thêm, đổi tên, xóa tab là một route lẻ), Kairo áp dụng cơ chế **đồng bộ toàn bộ danh sách tab qua một route duy nhất `PUT /views` (`ViewController@sync`)**.
   - Trình duyệt gửi toàn bộ mảng `tabs` kèm cấu hình `config` và tab mặc định `def`.
@@ -202,10 +202,10 @@ resources/
 
 - **Hai trang riêng (cập nhật 2026-11-08):** **Planner** (`/planner`, bảng cột ngày, không nạp FullCalendar) và **Schedule** (`/schedule?view=day|week|month`, lưới FullCalendar `timeGridDay`, `timeGridWeek`, `dayGridMonth`, bước 15 phút; nút icon, chế độ nhớ trong `localStorage`; `/` chuyển tới `/schedule`). Cả hai dùng chung khay **Unscheduled (n)** thay cột Waiting cố định: nút ở đầu trang mở ngăn bên phải, có Filters theo dự án và nguồn lịch, Sort Due date / Alphabetical / Project, Reschedule all và nút "Put in first free slot" ở mỗi dòng; việc lỡ có nhãn Missed.
 - **Ba mốc thời gian tách bạch:** hạn (`tasks.due_at`, không bao giờ bị lên kế hoạch tự dời), kế hoạch theo ngày chưa có giờ (`tasks.planned_on`), kế hoạch có giờ (`time_blocks`); thêm `tasks.estimate_minutes` (thời lượng ước tính) (BR30).
-- **Planner** (`planner/partials/board`, hàm thuần `resources/js/planner-days.js` có tệp kiểm `planner-days.check.mjs`; cập nhật 2026-11-11 theo Super Productivity): cột "From previous days" (việc trễ kế hoạch hoặc có khối lỡ) và 15 cột ngày từ hôm nay (màn hẹp 5), rộng 260px, cuộn tới cột cuối thì tự thêm 7 ngày, cả bảng cuộn chung; đầu cột có icon mặt trời (hôm nay) hoặc Today, Tomorrow, thứ kèm ngày, `Planned / Available` dạng `1h 30m / 8h` (Available = nguyên giờ làm việc; Planned cộng thêm độ dài trọn của sự kiện có độ dài chưa ẩn, chưa thành việc; BR26, chỉ có ở Planner) và số việc khi trên 5. Bấm sự kiện hoặc mục Inbox trên Planner mở menu (Convert to task, Hide). Mỗi cột có ba phần: chưa có giờ (kèm hộp **+ Add**: tiêu đề, dự án, ước tính), có giờ (khối giờ và sự kiện bận), hạn (việc chưa xong có hạn trong ngày và sự kiện kiểu hạn chưa thành việc). Kéo thả giữa các cột bằng HTML5 Drag and Drop; kế hoạch nằm sau hạn (hạn bị đổi sớm hơn hoặc việc đã quá hạn) gắn nhãn đỏ "After due" (BR25).
+- **Planner** (`planner/partials/board`, hàm thuần `resources/js/planner-days.js` có tệp kiểm `planner-days.check.mjs`; cập nhật 2026-11-11 theo Super Productivity): cột "From previous days" (việc trễ kế hoạch hoặc có khối lỡ) và 15 cột ngày từ hôm nay (màn hẹp 5), rộng 300px, cuộn tới cột cuối thì tự thêm 7 ngày, cả bảng cuộn chung; đầu cột có icon mặt trời (hôm nay) hoặc Today, Tomorrow, thứ kèm ngày, `Planned / Available` dạng `1h 30m / 8h` (Available = nguyên giờ làm việc; Planned cộng thêm độ dài trọn của sự kiện có độ dài chưa ẩn, chưa thành việc; BR26, chỉ có ở Planner) và số việc khi trên 5. Bấm sự kiện trên Planner mở menu (Open link, Convert to task với sự kiện của nguồn Task, Hide). Mỗi cột có ba phần: chưa có giờ (kèm hộp **+ Add**: tiêu đề, dự án, ước tính), có giờ (khối giờ và sự kiện bận), hạn (việc chưa xong có hạn trong ngày và sự kiện kiểu hạn chưa thành việc). Kéo thả giữa các cột bằng HTML5 Drag and Drop; kế hoạch nằm sau hạn (hạn bị đổi sớm hơn hoặc việc đã quá hạn) gắn nhãn đỏ "After due" (BR25).
 - **Bố cục màn hình lưới (Schedule):**
   - Khay **Unscheduled** mở ở ngăn bên phải (xem trên).
-  - Lưới giờ **FullCalendar**: hiển thị các khối giờ cá nhân (`time_blocks`) và sự kiện lịch ngoài `.ics` có độ dài (khối bận nền trung tính, viền trái 3px, chỉ đọc; rê hoặc bấm xem đủ thông tin như Inbox). Không có hàng Due và hàng cả ngày (`allDaySlot` tắt): hạn của ngày hiện bằng huy hiệu cờ ⚑ tròn không số ở tiêu đề mỗi ngày (mọi chế độ), danh sách hạn ở tooltip; việc có ngày kế hoạch chưa có giờ tự xếp vào đầu giờ làm việc. Có nhãn Start/End giờ làm việc, phần đã qua của hôm nay tô mờ, việc tự xếp tràn quá End gạch đỏ kèm huy hiệu `! n` ở đầu cột; không lùi về quá khứ được, nút mặt trời thay Today; không hiện Planned / Available. Month: ô đều nhau cuộn trong ô, hôm nay khoanh tròn, chỉ hiện kế hoạch (khối giờ, `planned_on`) và lịch bận `.ics`, không hiện thẻ hạn.
+  - Lưới giờ **FullCalendar**: hiển thị các khối giờ cá nhân (`time_blocks`) và sự kiện lịch ngoài `.ics` có độ dài (khối bận nền trung tính, viền trái 3px, chỉ đọc; rê hoặc bấm xem đủ thông tin của sự kiện). Không có hàng Due và hàng cả ngày (`allDaySlot` tắt): hạn của ngày hiện bằng huy hiệu cờ ⚑ tròn không số ở tiêu đề mỗi ngày (mọi chế độ), danh sách hạn ở tooltip; việc có ngày kế hoạch chưa có giờ tự xếp vào đầu giờ làm việc. Có nhãn Start/End giờ làm việc, phần đã qua của hôm nay tô mờ, việc tự xếp tràn quá End gạch đỏ kèm huy hiệu `! n` ở đầu cột; không lùi về quá khứ được, nút mặt trời thay Today; không hiện Planned / Available. Month: ô đều nhau cuộn trong ô, hôm nay khoanh tròn, chỉ hiện kế hoạch (khối giờ, `planned_on`) và lịch bận `.ics`, không hiện thẻ hạn.
   - **Ngăn Schedule day panel** (Đợt 8, `planner/partials/day-panel`, `modules/day-panel.js`): nút trên thanh trên (không có ở trang Schedule) mở ngăn bên phải rộng 440px, nhớ trạng thái mở; nội dung là `/schedule?view=day&embed=1` trong iframe; kéo việc từ List, Board, Calendar, Planner thả vào giờ trong ngăn; bấm ô giờ trống để thêm việc vào My tasks kèm khối giờ. Ngăn chen cạnh nội dung ở My tasks, dự án, Planner, phủ lên ở trang khác; loại trừ với ngăn Lịch (cùng rộng 440px).
 - **Tương tác kéo thả (`plannerSync`):**
   - Kéo một việc từ khay Unscheduled thả vào lưới giờ: gọi API `POST /time-blocks` tạo khối giờ mới.
@@ -231,19 +231,19 @@ resources/
 **Xuất lịch `.ics`:**
 - `IcsExportService` sinh tệp `VCALENDAR` chuẩn mực bằng thư viện `sabre/vobject`.
 - Đường dẫn xuất dạng `GET /calendar/{token}.ics` được đặt ngoài nhóm middleware `web` (không yêu cầu session hay CSRF cookie) để các ứng dụng lịch bên ngoài như Google Calendar có thể định kỳ tải về.
-- Chỉ xuất các khối giờ và hạn chót của những việc `todo` do chính người dùng phụ trách (không xuất việc cá nhân của người khác, việc trong Inbox hay việc đã hoàn thành) nhằm đảm bảo tính riêng tư và không làm rác lịch Google (BR34).
+- Chỉ xuất các khối giờ và hạn chót của những việc `todo` do chính người dùng phụ trách (không xuất việc của người khác, việc trong Trash hay việc đã hoàn thành) nhằm đảm bảo tính riêng tư và không làm rác lịch Google (BR34).
 
 **Email-to-Task:**
-- Mỗi người dùng sở hữu một địa chỉ nhận thư mang token bí mật riêng. Webhook tiếp nhận thư được bảo vệ bằng chữ ký số HMAC-SHA256 (Mailgun) và cơ chế chống phát lại/trùng lặp theo cặp `(user_id, message_id)`. Bóc tách tự động tiêu đề, nội dung văn bản và tệp đính kèm; thư gửi tới địa chỉ riêng vào thẳng My tasks, thư gửi tới địa chỉ dự án `{token}+p{id}@INBOUND_EMAIL_DOMAIN` vào thẳng dự án (người gửi là Chủ dự án hoặc Biên tập), không thì vào Inbox (BR33).
+- Mỗi người dùng sở hữu một địa chỉ nhận thư mang token bí mật riêng. Webhook tiếp nhận thư được bảo vệ bằng chữ ký số HMAC-SHA256 (Mailgun) và cơ chế chống phát lại/trùng lặp theo cặp `(user_id, message_id)`. Bóc tách tự động tiêu đề, nội dung văn bản và tệp đính kèm; thư gửi tới địa chỉ riêng vào thẳng My tasks, thư gửi tới địa chỉ dự án `{token}+p{id}@INBOUND_EMAIL_DOMAIN` vào thẳng dự án (người gửi là Chủ dự án hoặc Biên tập, dự án chưa lưu trữ), không thì vào My tasks; mỗi email thành việc ghi một dòng Inbox (`email_task`, `email_project`, `email_issue` kèm lý do và số tệp bị bỏ) (BR33).
 
 ### 3.3.8. Thông báo và Báo cáo Đóng góp
 
 *Use case: UC34–UC36, UC41.*
 
-- **Kiến trúc Thông báo tinh gọn:** Không dùng tùy chọn tạm dừng (Pause) hay nhịp gửi đa dạng; `DigestService` chỉ giữ hai email gom cố định bên dưới. Thay vào đó, hệ thống tập trung vào quy tắc cốt lõi:
-  - Scheduler kiểm tra mỗi phút; gửi email nhắc theo 4 mốc thời gian cố định trước hạn chót (BR36).
-  - Toàn bộ email nhắc nhở được tự động dời vào khung giờ làm việc theo cài đặt `working_hours` của từng cá nhân (BR37).
-  - Bổ sung một email tổng hợp buổi sáng "Hôm nay của bạn" và email gom các thông báo @mention/bình luận với tần suất tối đa 2 giờ một lần để không làm phiền người dùng.
+- **Ba kênh thông báo:** dòng trong Inbox (luôn có, mục 3.3.2), thông báo trình duyệt khi đang mở Kairo (trình duyệt hỏi `GET /inbox/peek`, không báo khi `quiet`) và email theo từng công tắc ở Settings › Notifications (US30). Không có ô chọn nhịp gửi.
+  - Lệnh `notifications:send` chạy mỗi phút: email nhắc theo bốn mốc của hạn (`ReminderService`, `reminder_logs` chống gửi trùng, BR36), email buổi sáng "Your day", email gom @mention, bình luận, việc được giao, việc mình giao đã xong tối đa 2 giờ một lần, email quá hạn hằng tuần (`DigestService`).
+  - Giờ gửi theo **Do not disturb** của người nhận (`ReminderService::allowedAt`): Pause notifications (`notify_paused_until`), khung giờ không nhận và ngày nghỉ (`quiet_*`), Out of office có dừng email (`away_ranges`, `away_pause`); giờ làm việc (`working_hours`) chỉ quyết định mốc đầu ngày (BR37).
+  - Thư phát sinh trong request (lời mời, "hết bị chặn") đi qua hàng đợi `database` sau khi commit; thư của lệnh định kỳ và thư thử gửi ngay.
 - **Dashboard & Báo cáo Đóng góp thành viên (`MyTasksService`):**
   - Cung cấp 4 thẻ chỉ số tiến độ tổng quan (số việc, việc hoàn thành, tổng Story points, việc quá hạn).
   - Bảng Đóng góp thành viên (Contribution Table) tổng hợp dữ liệu thực tế: số lượt cập nhật (`updates` được gộp theo cửa sổ 5 phút trên việc và page), số bình luận/thảo luận còn hoạt động (`comments`). Đặc biệt, số liệu của cựu thành viên đã rời dự án (`former`) vẫn được bảo lưu chính xác để phục vụ đánh giá cuối kỳ môn học.
@@ -267,23 +267,23 @@ resources/
 Ví dụ: người dùng kéo một việc từ khay Unscheduled thả vào khung giờ 09:00–10:00 trên lưới Schedule (UC26).
 
 1. **Route & Middleware:**
-   - Trình duyệt gửi `POST /time-blocks` kèm CSRF token và dữ liệu `{ task_id, start_at, end_at }`.
+   - Trình duyệt gửi `POST /time-blocks` kèm CSRF token và dữ liệu `{ task_id, start, end }`.
    - Request đi qua `routes/modules/planner.php`, được kiểm tra đăng nhập bởi middleware `auth` và kiểm tra tài khoản hoạt động bởi `EnsureAccountActive`.
 2. **Controller và kiểm tra dữ liệu:**
    - `TimeBlockController@store` tiếp nhận request.
-   - Dữ liệu được xác thực ngay trong Controller bằng `$request->validate()` (kiểm tra định dạng ngày giờ, `end_at` phải sau `start_at`).
+   - Dữ liệu được xác thực ngay trong Controller bằng `$request->validate()` (có đủ `task_id`, `start`, `end` đúng định dạng ngày giờ).
    - Kiểm tra quyền truy cập thông qua Policy: gọi `$this->authorize('update', $task)` để đảm bảo người dùng có quyền chỉnh sửa việc này.
 3. **Service & Quy tắc nghiệp vụ:**
    - Controller chuyển tiếp dữ liệu sang `PlannerService`.
-   - `PlannerService` kiểm tra các quy tắc nghiệp vụ: việc phải `todo`, không là mốc và do chính người dùng phụ trách (BR23); khối kết thúc sau hạn bị từ chối, trừ việc đã quá hạn (BR25); tìm các khối giờ hoặc sự kiện lịch chưa ẩn bị trùng để đưa ra cảnh báo (BR24). Tạo khối thành công thì xóa ngày kế hoạch (`planned_on`) của việc (BR30).
+   - `PlannerService` kiểm tra các quy tắc nghiệp vụ: việc phải `todo`, không là mốc và do chính người dùng phụ trách (BR23); giờ kết thúc phải sau giờ bắt đầu và chưa qua (`checkTimes`); khối kết thúc sau hạn bị từ chối, trừ việc đã quá hạn (BR25); tìm các khối giờ hoặc sự kiện lịch chưa ẩn bị trùng để đưa ra cảnh báo (BR24). Tạo khối thành công thì xóa ngày kế hoạch (`planned_on`) của việc (BR30).
 4. **Model & Database Transaction:**
    - Model `TimeBlock` được khởi tạo và lưu vào cơ sở dữ liệu MySQL thông qua Eloquent với truy vấn tham số hóa an toàn.
-   - Thao tác được tự động ghi nhận vào bảng `audit_logs` thông qua trait `Auditable`.
+   - Tạo và dời khối giờ không ghi `audit_logs` (BR39); trait `Auditable` của `TimeBlock` chỉ ghi khi xóa khối để Undo được.
 5. **JSON Response & Đồng bộ giao diện:**
-   - Controller trả về phản hồi JSON chứa thông tin khối giờ vừa tạo kèm danh sách cảnh báo (nếu có).
+   - Controller trả về JSON (201) chứa khối giờ vừa tạo kèm `warnings` (`overlap` khi chồng giờ, `late` khi kết thúc sau hạn của việc đã quá hạn).
    - Module `modules/planner.js` tại trình duyệt nhận kết quả, cập nhật FullCalendar và bỏ việc khỏi khay Unscheduled.
 
-[CHÈN HÌNH TẠI ĐÂY – Đường đi của request `POST /time-blocks` qua Route → Middleware → Controller → Policy → Service → Model → JSON]
+![Hình 3.1. Luồng xử lý một HTTP request qua các lớp](assets/chapter_03/request_flow.png)
 
 *Hình 3.1. Luồng xử lý một HTTP request qua các lớp*
 

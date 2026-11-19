@@ -4,7 +4,7 @@ Chương này giới thiệu đề tài, lý do chọn, kết quả khảo sát 
 
 ## 1.1. Giới thiệu đề tài
 
-Đề tài xây dựng một ứng dụng Web **quản lý công việc và lập kế hoạch theo ngày, theo khung giờ (time-blocking)** trên một nền tảng duy nhất. Việc đến từ bên ngoài (sự kiện lịch `.ics`, email, việc người khác giao trong dự án) được gom về một hộp **Inbox** để người dùng phân loại; việc tự nghĩ ra thì thêm thẳng vào My tasks hoặc dự án. Sau đó người dùng theo dõi việc theo dự án và xếp vào đúng khung giờ trong ngày.
+Đề tài xây dựng một ứng dụng Web **quản lý công việc và lập kế hoạch theo ngày, theo khung giờ (time-blocking)** trên một nền tảng duy nhất. Việc đến từ bên ngoài (sự kiện lịch `.ics`, email chuyển tiếp, việc người khác giao trong dự án) vào thẳng danh sách **My tasks** của người phụ trách, còn hộp **Inbox** báo cho người dùng biết có gì mới; việc tự nghĩ ra thì thêm thẳng vào My tasks hoặc dự án. Sau đó người dùng theo dõi việc theo dự án, lên kế hoạch theo ngày và xếp việc vào đúng khung giờ trong ngày.
 
 Hệ thống kết hợp bốn trụ cột mà các ứng dụng hiện có chỉ đáp ứng từng phần:
 
@@ -17,12 +17,12 @@ Ngoài ra, hệ thống **xuất lịch của người dùng thành một link `
 
 Định vị của sản phẩm gói trong một câu: *giúp sinh viên không sót deadline và giúp nhóm đồ án minh bạch ai làm gì*. Từ đó hệ thống có hai điểm khác biệt:
 
-1. **Lịch Moodle `.ics` và email → Inbox → xếp giờ.** Moodle của trường xuất được lịch thành link `.ics`; sinh viên dán một link là có hết hạn nộp bài cả học kỳ, chuyển tiếp email là có việc, rồi kéo việc vào khung giờ trống.
+1. **Lịch Moodle `.ics` và email → My tasks → xếp giờ.** Moodle của trường xuất được lịch thành link `.ics`; sinh viên dán một link là hạn nộp bài cả học kỳ thành việc trong My tasks, chuyển tiếp email là có việc, rồi kéo việc vào ngày và khung giờ trống.
 2. **Nhóm minh bạch nhờ nhật ký thay đổi (audit trail).** Mọi thay đổi quan trọng được ghi lại để hoàn tác ngay khi lỡ tay, xem Lịch sử của từng việc, khôi phục từ Thùng rác và lập báo cáo Đóng góp của từng thành viên làm minh chứng.
 
 Hệ thống phát triển bằng PHP (Laravel) và MySQL theo mô hình MVC, đúng yêu cầu môn Phát triển ứng dụng Web. Mục tiêu không dừng ở bản demo: hệ thống được triển khai online để sinh viên và nhóm đồ án dùng thật.
 
-[CHÈN HÌNH TẠI ĐÂY – Sơ đồ tổng quan: nguồn dữ liệu (lịch Moodle `.ics`, email, việc nhập tay, file CSV) → Kairo (Inbox → dự án, trạng thái → khung giờ) → người dùng; xuất `.ics` sang Google Calendar]
+![Hình 1.1. Sơ đồ tổng quan hệ thống](assets/chapter_01/overview.png)
 
 *Hình 1.1. Sơ đồ tổng quan hệ thống*
 
@@ -33,7 +33,7 @@ Hệ thống phát triển bằng PHP (Laravel) và MySQL theo mô hình MVC, đ
 - Một sinh viên hoặc người đi làm nhận việc từ nhiều nơi: lịch học và hạn nộp bài trên Moodle, email nhắc hạn nộp, việc nhóm trên Zalo, việc tự đặt ra. Mỗi nguồn nằm ở một chỗ, không có nơi nào cho thấy "hôm nay có lịch gì, deadline gì, xếp vào giờ nào".
 - Nhóm đồ án thường chia việc bằng Google Sheet và nhắn qua Zalo: tin của trưởng nhóm bị trôi giữa tin trò chuyện, nội dung bị sửa hoặc xóa nhầm thì khó lấy lại, cuối kỳ khó chứng minh ai đã làm gì.
 - Công cụ quản lý dự án mạnh về trạng thái nhưng yếu hoặc nặng nề ở khâu xếp việc theo giờ; công cụ lập kế hoạch cá nhân làm tốt khâu xếp giờ nhưng thiếu quản lý dự án và không nhận email (mục 1.3).
-- Việc nối được cả chuỗi "nguồn ngoài (lịch, email) → Inbox → trạng thái → khung giờ" trong một ứng dụng web là khoảng trống rõ ràng của các sản phẩm hiện có.
+- Việc nối được cả chuỗi "nguồn ngoài (lịch, email) → My tasks → kế hoạch ngày → khung giờ" trong một ứng dụng web là khoảng trống rõ ràng của các sản phẩm hiện có.
 - Đề tài đủ phạm vi để thể hiện kiến thức môn học: phân quyền nhiều vai trò, luồng nghiệp vụ nhiều trạng thái, tích hợp dữ liệu từ dịch vụ ngoài, thiết kế CSDL, bảo mật Web, kiểm thử.
 
 ## 1.3. Khảo sát hiện trạng
@@ -97,7 +97,7 @@ Hệ thống phát triển bằng PHP (Laravel) và MySQL theo mô hình MVC, đ
 
 - Từng tính năng đã có người làm tốt, nhưng **không ứng dụng nào đáp ứng đủ bốn tiêu chí**; chưa có ứng dụng nào nối cả chuỗi từ nguồn ngoài đến khung giờ.
 - Công cụ dự án coi *hạn chót* là thông tin thời gian chủ yếu; công cụ cá nhân coi *khung giờ thực hiện* là trung tâm nhưng bỏ qua dự án. Hai khái niệm này khác nhau (khi nào phải xong / khi nào ngồi làm) và cần tồn tại song song.
-- Các mô hình đáng học: Inbox chờ phân loại, màn hình chia đôi danh sách chờ và lưới giờ (Super Productivity); nguồn lịch có tên và màu, sự kiện chỉ đọc có nút chuyển thành việc (Super Productivity); cột Kanban và view có bộ lọc riêng (Vikunja); section, trường tùy chỉnh và nhiều view lưu được dùng chung cho My tasks và dự án (Asana); nhận email qua địa chỉ riêng (Asana) hoặc webhook (Kanboard).
+- Các mô hình đáng học: danh sách việc chưa xếp cạnh lưới giờ và trang Planner theo cột ngày (Super Productivity); Inbox gom thông báo, việc được giao vào thẳng My tasks (Asana); nguồn lịch có tên và màu, sự kiện chỉ đọc có nút chuyển thành việc (Super Productivity); cột Kanban và view có bộ lọc riêng (Vikunja); section, trường tùy chỉnh và nhiều view lưu được dùng chung cho My tasks và dự án (Asana); nhận email qua địa chỉ riêng (Asana) hoặc webhook (Kanboard).
 - Nhiều tính năng doanh nghiệp (Portfolio, workload, baseline và đường găng của Gantt...) không cần cho bài toán này; chỉ cần một Timeline gọn để nhóm đồ án thấy ngày làm và việc nào phải chờ việc nào.
 - Các công cụ dự án đều ghi lịch sử hoạt động, nhưng dùng để xem lại chứ chưa nhắm tới nhu cầu riêng của nhóm sinh viên: khôi phục nội dung bị xóa nhầm và tổng hợp đóng góp của từng người làm minh chứng khi chấm điểm.
 
@@ -105,10 +105,10 @@ Hệ thống phát triển bằng PHP (Laravel) và MySQL theo mô hình MVC, đ
 
 - **Quản lý dự án và việc (trụ cột 1):** mô hình dữ liệu lấy Vikunja làm mẫu (Project → Task → Subtask, hạn chót tách khỏi khối giờ, view có bộ lọc riêng); cách tổ chức và giao diện lấy Asana làm mẫu (My tasks, section, trường tùy chỉnh, nhiều view dạng tab, Timeline, Dashboard). Cột bảng dự án là section thay vì trạng thái cố định; nhãn chỉ là một field nhiều giá trị, và section cũng là một field do hệ thống tạo sẵn. ClickUp chỉ dùng để so sánh.
 - **Giao diện lập kế hoạch** theo Super Productivity: bố cục chia đôi (danh sách việc chờ | lưới giờ của ngày hoặc tuần), kéo thả và kéo giãn khối giờ; lưới giờ dùng thư viện FullCalendar thay vì tự cài đặt.
-- **Cơ chế lịch ngoài** theo Super Productivity: nhiều nguồn `.ics` chỉ đọc, đặt tên và màu; sự kiện hiện thành khung giờ bận; sự kiện mới tự vào Inbox nếu nguồn bật "Gửi vào Inbox", hoặc bấm Convert to task để tạo việc gắn với sự kiện, vào thẳng My tasks.
-- **Luồng nhận việc từ email** theo Asana và Kanboard ở cách ánh xạ (tiêu đề → tên việc, nội dung → mô tả, tệp đính kèm → tệp của việc), nhưng mỗi người dùng có một địa chỉ nhận riêng mang token bí mật thay vì nhận diện bằng email người gửi; webhook xác thực chữ ký và không tạo trùng; việc mới vào Inbox để kiểm duyệt.
+- **Cơ chế lịch ngoài** theo Super Productivity: nhiều nguồn `.ics` chỉ đọc, đặt tên và màu; sự kiện hiện thành khung giờ bận; người dùng chọn loại nguồn: lịch môn học (Task) thì mọi sự kiện mới thành việc trong My tasks, lịch cá nhân (Event) chỉ là giờ bận; sự kiện của nguồn Task còn có nút Convert to task.
+- **Luồng nhận việc từ email** theo Asana và Kanboard ở cách ánh xạ (tiêu đề → tên việc, nội dung → mô tả, tệp đính kèm → tệp của việc), nhưng mỗi người dùng có một địa chỉ nhận riêng mang token bí mật thay vì nhận diện bằng email người gửi; webhook xác thực chữ ký và không tạo trùng; việc mới vào thẳng My tasks (hoặc dự án), Inbox có dòng báo.
 - **Audit trail cho nhóm:** mỗi thay đổi quan trọng ghi một dòng nhật ký có giá trị cũ và mới; từ nhật ký dựng ra thông báo hoàn tác, tab Lịch sử, Hoạt động của dự án, Thùng rác và báo cáo Đóng góp. Messages của dự án giữ mỗi chủ đề một khung riêng, trả lời nằm bên dưới, khắc phục chuyện tin bị trôi trên Zalo.
-- **Dễ chuyển sang:** nhập danh sách việc từ file CSV (xuất từ Google Sheet phân công) có xem trước và hoàn tác cả lô; xuất CSV; mẫu dự án "Đồ án môn học" có sẵn section, mốc và Story points.
+- **Dễ chuyển sang:** nhập danh sách việc từ file CSV (xuất từ Google Sheet phân công) có xem trước và hoàn tác cả lô; xuất CSV; người dùng tự lưu một dự án đã dựng (section, field, tab, mốc) thành mẫu để dùng lại.
 - Backend viết bằng PHP theo yêu cầu môn học, nên các thư viện đọc `.ics` phổ biến của Node.js (`node-ical`, `ical.js`) được thay bằng thư viện PHP tương đương (sabre/vobject). Chỉ tham khảo cấu trúc và luồng, không sao chép giao diện hay mã nguồn.
 
 ## 1.4. Vấn đề tồn tại
@@ -130,17 +130,17 @@ Xây dựng ứng dụng Web giúp người dùng gom việc từ nhiều nguồ
 
 1. Xác thực và phân quyền hai cấp: vai trò hệ thống (Người dùng, Quản trị viên) và vai trò trong dự án (Chủ dự án, Biên tập, Chỉ xem), kiểm tra ở phía máy chủ.
 2. Quản lý việc và dự án:
-    - CRUD, tìm kiếm, lọc, phân trang; trạng thái (inbox, todo, done), ngày bắt đầu và hạn chót, việc con (có hạn và người được giao riêng), tệp và link đính kèm; mốc (milestone) và phụ thuộc giữa các việc cùng dự án.
-    - Section; trường tùy chỉnh (field) năm kiểu và thư viện field mẫu; điểm Story points cho việc dự án.
+    - CRUD, tìm kiếm, lọc, phân trang; trạng thái (todo, done), ngày bắt đầu và hạn chót, việc con (có hạn và người được giao riêng), tệp và link đính kèm; mốc (milestone) và phụ thuộc giữa các việc cùng dự án.
+    - Section; trường tùy chỉnh (field) năm kiểu và mẫu field tự lưu (Saved fields); điểm Story points cho việc dự án.
     - Xem dạng danh sách, bảng, lịch và Timeline qua nhiều view (tab), mỗi view có bộ lọc, sắp xếp, nhóm và cột riêng; ở dự án, thay đổi chỉ là tạm cho tới khi Save view, bỏ bằng Revert.
-    - Mời thành viên bằng email bất kỳ hoặc link mời; việc được giao vẫn hiện trên bảng dự án với nhãn "Chờ nhận" cho tới khi người nhận xác nhận.
-    - Nhập việc từ file CSV (xem trước, ghép cột, báo dòng lỗi, hoàn tác cả lô); xuất CSV theo bộ lọc đang xem; tạo dự án từ mẫu "Đồ án môn học".
-    - Tab Documents gom tệp, link và trang ghi chú (page) của My tasks hoặc dự án, có field như việc; page soạn bằng editor và ghim được thành tab; khi có người khác đang sửa thì hiện cảnh báo.
+    - Mời thành viên bằng email bất kỳ hoặc link mời; việc được giao vào thẳng My tasks của người nhận, kèm thông báo ở Inbox.
+    - Nhập việc từ file CSV (xem trước, ghép cột, báo dòng lỗi, hoàn tác cả lô); xuất CSV theo bộ lọc đang xem; lưu dự án thành mẫu và tạo dự án từ mẫu tự lưu.
+    - Tab Documents gom tệp, link và trang ghi chú (page) của My tasks hoặc dự án, phân loại bằng Category; page soạn bằng editor và ghim được thành tab; khi có người khác đang sửa thì hiện cảnh báo.
     - Trao đổi trong nhóm: bình luận ngay trong việc dự án và tab Messages cho chủ đề chung của dự án, có @mention thành viên.
-3. Đồng bộ nhiều nguồn `.ics` (cửa vào chính là lịch Moodle): lưu link an toàn, tải và phân tích ở máy chủ, hiển thị sự kiện thành khung giờ bận, đưa sự kiện thành việc (tự vào Inbox hoặc chuyển thủ công) không bị trùng.
-4. Email-to-Task: địa chỉ nhận riêng cho mỗi người dùng, ánh xạ tiêu đề, nội dung, tệp đính kèm sang việc trong Inbox, không tạo trùng.
-5. Lập kế hoạch theo ngày và tuần với màn hình chia đôi, kéo thả để xếp, đổi giờ, đổi độ dài khối giờ; nhận biết khối giờ đã lỡ và xếp lại. Người dùng mới được hướng dẫn ba bước: đặt giờ làm việc → dán link `.ics` → xếp việc đầu tiên.
-6. Có **luồng nghiệp vụ chính hoàn chỉnh** nhiều bước: *nguồn ngoài → Inbox → phân loại → xếp giờ → thực hiện → hoàn thành*.
+3. Đồng bộ nhiều nguồn `.ics` (cửa vào chính là lịch Moodle): lưu link an toàn, tải và phân tích ở máy chủ, hiển thị sự kiện thành khung giờ bận, đưa sự kiện thành việc (nguồn loại Task tự tạo việc, hoặc chuyển thủ công) không bị trùng.
+4. Email-to-Task: địa chỉ nhận riêng cho mỗi người dùng, ánh xạ tiêu đề, nội dung, tệp đính kèm sang việc trong My tasks hoặc dự án, không tạo trùng.
+5. Lập kế hoạch theo ngày (Planner: mỗi ngày một cột, Planned / Available) và theo giờ (Schedule: ngày, tuần, tháng), kéo thả để xếp, đổi giờ, đổi độ dài khối giờ; nhận biết khối giờ đã lỡ và xếp lại.
+6. Có **luồng nghiệp vụ chính hoàn chỉnh** nhiều bước: *nguồn ngoài (lịch `.ics`, email, việc được giao, Import CSV) → My tasks (Inbox có dòng báo) → lên kế hoạch theo ngày → xếp khung giờ tránh giờ bận → thực hiện (lỡ thì xếp lại) → hoàn thành*.
 7. Dashboard dựng sẵn cho My tasks và cho từng dự án, tính trực tiếp từ dữ liệu: My tasks cho biết mình đang chậm ở đâu (việc quá hạn, sắp đến hạn trong 7 ngày, khối giờ bị lỡ, việc đã xong trong 7 ngày, việc chưa xong theo dự án và theo section, số việc xong mỗi ngày); dự án cho biết tiến độ chung, công việc và Story points của từng thành viên (ai đang quá tải, việc có được chia đều không), việc hoàn thành theo thời gian và mốc có nguy cơ trễ, kèm bảng Đóng góp (mục tiêu 9). Bấm vào một con số thì xem được danh sách việc đứng sau nó.
 8. Xuất lịch một chiều: mỗi người dùng có một link `.ics` riêng, bí mật, thu hồi được, chứa khối giờ đã xếp và hạn chót của việc để Google Calendar đăng ký.
 9. Audit trail: ghi lại các thay đổi quan trọng kèm giá trị cũ và mới; hoàn tác ngay sau khi xóa; tab Lịch sử của việc và page, khôi phục giá trị cũ; Hoạt động của dự án; Thùng rác giữ 30 ngày; báo cáo Đóng góp của từng thành viên, xuất được làm minh chứng.
@@ -150,25 +150,24 @@ Xây dựng ứng dụng Web giúp người dùng gom việc từ nhiều nguồ
 
 ### 1.6.1. Trong phạm vi
 
-- **Chức năng:** các mục tiêu 1 đến 10 ở trên, gồm xuất lịch một chiều ra link `.ics`; thông báo qua email: nhắc theo hạn chót chia bốn mốc, email buổi sáng "Hôm nay của bạn" (lịch và khối giờ hôm nay, việc tới hạn, mục mới trong Inbox, @mention chưa đọc), @mention và trả lời mới gom lại gửi tối đa 2 giờ một lần, tất cả chỉ gửi trong giờ làm việc; trang quản trị người dùng.
+- **Chức năng:** các mục tiêu 1 đến 10 ở trên, gồm xuất lịch một chiều ra link `.ics`; thông báo trong Inbox, qua trình duyệt (khi đang mở Kairo) và qua email: nhắc theo hạn chót chia bốn mốc, email buổi sáng "Your day" (lịch và khối giờ hôm nay, việc tới hạn, quá hạn, @mention và trả lời mới), email gom @mention, bình luận, việc được giao tối đa 2 giờ một lần, email quá hạn hằng tuần; tạm dừng thông báo và lịch Do not disturb; trang quản trị người dùng.
 - **Vai trò:** Khách, Người dùng, Quản trị viên; trong dự án: Chủ dự án, Biên tập, Chỉ xem.
-- **Dữ liệu:** việc, phụ thuộc giữa việc, dự án, thành viên, lời mời vào dự án, field và giá trị field, view, khối giờ, nguồn lịch và sự kiện, email nhận, tệp và link đính kèm, trang ghi chú (page), bình luận và message của dự án, nhật ký thao tác.
+- **Dữ liệu:** việc, phụ thuộc giữa việc, dự án, thành viên, lời mời vào dự án, field và giá trị field, view, khối giờ, nguồn lịch và sự kiện, email nhận, thông báo trong Inbox, tệp và link đính kèm, trang ghi chú (page), bình luận và message của dự án, nhật ký thao tác.
 - **Kỹ thuật:** ứng dụng Web PHP/Laravel + MySQL, Blade và Tailwind CSS; chạy được trên local và triển khai online để có người dùng thật.
 
 ### 1.6.2. Ngoài phạm vi hiện tại
 
 - Ứng dụng di động bản địa, chạy ngoại tuyến.
 - Đồng bộ hai chiều với lịch ngoài (CalDAV, ghi ngược lên Google Calendar). Hệ thống chỉ **nhập** từ link `.ics` và **xuất** ra link `.ics`; thay đổi bên Google Calendar không quay lại hệ thống.
-- Phần nâng cao của Gantt (baseline, đường găng, các kiểu phụ thuộc ngoài "xong mới bắt đầu", tự dời lịch theo phụ thuộc), Portfolio, quản lý workload và các tính năng dành cho doanh nghiệp lớn. Timeline gọn (thanh ngày, phụ thuộc, mốc) nằm trong phạm vi.
-- Tính năng AI, thanh toán, thông báo đẩy của trình duyệt hoặc di động (chỉ có email nhắc và email tổng hợp).
+- Phần nâng cao của Gantt (baseline, đường găng, các kiểu phụ thuộc ngoài "xong mới bắt đầu"), Portfolio, quản lý workload và các tính năng dành cho doanh nghiệp lớn. Timeline gọn (thanh ngày, phụ thuộc, mốc) nằm trong phạm vi.
+- Tính năng AI, thanh toán, thông báo đẩy khi đã đóng trình duyệt hoặc trên di động (chỉ có Inbox, thông báo trình duyệt khi đang mở Kairo và email).
 - Chat thời gian thực, tin nhắn riêng giữa hai người, reaction, ghim bình luận, trả lời lồng nhiều cấp, status update của dự án: trao đổi chỉ gắn vào một việc hoặc một message của dự án.
 - Field kiểu nâng cao (công thức, người, tham chiếu, rollup, đếm giờ) và field Ưu tiên; hệ thống chỉ có năm kiểu field đơn giản (mục tiêu 2), việc chỉ có làm hoặc xong.
 - Cộng tác viên (người cùng theo dõi) của từng việc: muốn làm cùng người khác thì đưa việc vào dự án.
 - Dashboard tự thêm, bớt widget, chọn khoảng thời gian, báo cáo gộp nhiều dự án: hệ thống chỉ có hai dashboard dựng sẵn (mục tiêu 7).
-- Chế độ Tháng của màn lập kế hoạch: trùng mục đích với tab Calendar (xem theo tháng, theo hạn); lập kế hoạch chỉ theo ngày và tuần.
 - Sửa page đồng thời theo thời gian thực: chỉ cảnh báo khi có người khác đang sửa, khôi phục bản cũ bằng audit trail.
-- Nhân bản view, lưu view thành tab mới, đổi icon tab; tạm dừng thông báo và tự chọn nhịp gửi email tổng hợp.
-- Việc lặp lại (hạn lặp đã vào qua lịch Moodle), nhập từ Trello/Asana (CSV đã đủ), người dùng tự tạo mẫu dự án.
+- Nhân bản view, lưu view thành tab mới, đổi icon tab; tự chọn nhịp gửi email tổng hợp.
+- Nhập từ Trello/Asana (CSV đã đủ).
 
 ## 1.7. Đối tượng sử dụng
 
@@ -195,7 +194,7 @@ Hai persona dưới đây là giả định, dùng để dẫn dắt thiết k�
 | Bối cảnh | Có thời khóa biểu, lịch thi và hạn nộp bài trên Moodle, nhận email nhắc hạn nộp bài, làm đồ án nhóm | Chia việc cho nhóm 4–7 người bằng Google Sheet, nhắc việc qua Zalo, theo dõi mốc nộp của đồ án |
 | Mục tiêu | Mỗi sáng thấy ngay hôm nay có tiết gì, hạn gì, còn trống giờ nào | Biết ai đang làm gì, việc nào đang chờ việc nào, mốc nào sắp tới |
 | Khó khăn | Lịch, email, việc nhóm nằm rải rác; dễ sót hạn, xếp việc trùng giờ học | Việc chia không đều; tin nhắn bị trôi; nội dung bị xóa nhầm; khó theo dõi tiến độ và chứng minh đóng góp |
-| Nhu cầu với hệ thống | Dán link lịch Moodle, gom việc về Inbox, xếp việc vào khung giờ trống, thấy giờ bận | Nhập việc từ Google Sheet, mời cả nhóm bằng link, giao việc, xem Board, Timeline, Dashboard; khôi phục khi bị xóa nhầm, xuất minh chứng đóng góp |
+| Nhu cầu với hệ thống | Dán link lịch Moodle để hạn nộp tự vào My tasks, xếp việc vào khung giờ trống, thấy giờ bận | Nhập việc từ Google Sheet, mời cả nhóm bằng link, giao việc, xem Board, Timeline, Dashboard; khôi phục khi bị xóa nhầm, xuất minh chứng đóng góp |
 | Thiết bị | Laptop khi lập kế hoạch, điện thoại khi xem nhanh | Laptop |
 
 ### 1.7.3. Các bên liên quan
@@ -213,7 +212,7 @@ Hai persona dưới đây là giả định, dùng để dẫn dắt thiết k�
 
 | Lớp | Công nghệ |
 | --- | --- |
-| Backend | PHP 8.3+ (phát triển trên 8.4), Laravel (MVC kết hợp lớp Service) |
+| Backend | PHP 8.3+ (phát triển trên 8.4), Laravel 13 (MVC kết hợp lớp Service) |
 | CSDL | MySQL 8.4, Eloquent ORM, migration, seeder |
 | Giao diện | Blade, Tailwind CSS, JavaScript (Alpine.js, FullCalendar cho lưới giờ, Tiptap cho trang ghi chú) |
 | Đọc và xuất `.ics` | Thư viện PHP sabre/vobject |

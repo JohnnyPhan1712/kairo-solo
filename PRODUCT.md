@@ -19,7 +19,7 @@ Roles in the product: project members (owner, editor, viewer) and an administrat
 
 ## Product Purpose
 
-A web app that manages tasks and plans the day by time slot in one place, aimed at real users (students and project groups), not only a course demo. Work arrives from three sources (typed in, calendar events from `.ics` links such as the Moodle calendar export, forwarded emails) into one **Inbox**. The user classifies each item, attaches it to a project, tracks it, and drags it into the right hour of the day. For groups, every important change is recorded so it can be undone, restored, and turned into a contribution report.
+A web app that manages tasks and plans the day by time slot in one place, aimed at real users (students and project groups), not only a course demo. Work arrives from three sources (typed in, calendar events from `.ics` links such as the Moodle calendar export, forwarded emails) straight into **My tasks** (the Inbox is a notification box that reports each arrival). The user plans the day, attaches items to a project, tracks them, and drags them into the right hour of the day. For groups, every important change is recorded so it can be undone, restored, and turned into a contribution report.
 
 Success: the user can answer "what is today, what is due, and when will I do it" in one screen; nothing from the school calendar or email is copied over by hand; a group leader never loses work to a mistake and can show who did what.
 
@@ -29,7 +29,7 @@ One line: **Kairo helps students never miss a deadline and helps project groups 
 
 Two differentiators:
 
-1. **Moodle `.ics` / email -> Inbox -> time slot.** Paste one Moodle calendar link and the whole term's deadlines arrive; forward an email and it becomes a task in My tasks, or straight in a project through that project's address; then drag it into an hour. Surveyed products cover parts of the chain (Asana: projects and email-to-task; Super Productivity: time slots and `.ics`; Vikunja: clean project model; ClickUp: everything but heavy). None connects the whole chain. A deadline (when it must be done) is kept separate from time blocks (when I will work on it, possibly several per task), and read-only busy time from external calendars is always visible while planning.
+1. **Moodle `.ics` / email -> My tasks -> time slot.** Paste one Moodle calendar link and the whole term's deadlines arrive; forward an email and it becomes a task in My tasks, or straight in a project through that project's address; then drag it into an hour. Surveyed products cover parts of the chain (Asana: projects and email-to-task; Super Productivity: time slots and `.ics`; Vikunja: clean project model; ClickUp: everything but heavy). None connects the whole chain. A deadline (when it must be done) is kept separate from time blocks (when I will work on it, possibly several per task), and read-only busy time from external calendars is always visible while planning.
 2. **Transparent groups through the audit trail.** Undo right after a mistake, a History tab per task and page, project Activity, a Trash that keeps items for 30 days, and a Contribution report in the project dashboard that can be exported as evidence.
 
 Project Messages stay: in a Zalo group, a leader's announcement scrolls away under chatter; here each topic is its own thread with replies below, traceable through the audit trail.
@@ -39,13 +39,13 @@ Project Messages stay: in a Zalo group, a leader's announcement scrolls away und
 - The school's Moodle exports its calendar as an `.ics` subscription link (checked); this is the main entry point. Other calendars (exam schedule, Coursera) arrive the same way. The link itself is a secret.
 - Deadline emails are forwarded to a personal receiving address that belongs to the user; each project the user can edit also has its own address (`token+p<id>`).
 - The user's plan can be exported one-way as a secret `.ics` link that Google Calendar subscribes to (the cheapest way to get reminders on a phone).
-- Weekly rhythm: Inbox triage, planning the day or week, doing the work, marking done. Project work moves across sections on the board.
+- Weekly rhythm: new work lands in My tasks (the Inbox only notifies), planning the day or week, doing the work, marking done. Project work moves across sections on the board.
 - Built as a university course project (PHP backend required; MVC; server-side permission checks), and deployed online so real groups can use it.
 
 ## Capabilities and Constraints
 
-- Statuses are fixed: `inbox` (personal, not sorted yet), `pending` (project task waiting for the assignee to accept), `todo`, `done`. Project boards are organised by sections (for example To do / In progress / Review / Done), not by extra statuses. No custom statuses.
-- A task assigned to someone stays visible on the project board with a **Pending** label until the assignee accepts it from their Inbox.
+- Statuses are fixed: `todo`, `done`. Project boards are organised by sections (for example To do / In progress / Review / Done), not by extra statuses. No custom statuses.
+- A task assigned to someone goes straight to the top section of their My tasks as `todo`; their Inbox gets an "X assigned you this task" row (none when they assign it to themselves). No Accept or Decline.
 - Project roles: owner, editor, viewer. One owner per project. Invite by any email address or by an invite link; a person without an account joins the project right after signing up. Personal tasks are visible only to their assignee. The administrator never reads other people's task content.
 - Schedule has Day and Week modes only; the month view lives in the Calendar tab.
 - Views: add, remove, rename, reorder; options (filter, sort, group, columns). In a project, view changes are temporary and personal until **Save view**; **Revert** drops them.
@@ -75,7 +75,7 @@ Project Messages stay: in a Zalo group, a leader's announcement scrolls away und
 
 ## Product Principles
 
-1. **Everything enters through the Inbox.** No source writes straight into a plan; the user decides what an item becomes.
+1. **Everything enters My tasks, and the Inbox tells you.** New items land in My tasks and the user plans the day; only a timed event from a Task calendar arrives with its own time block. The Inbox (Asana-style notifications) only reports what arrived.
 2. **A deadline is not a work slot.** Show when something is due and when it will be done as two different things.
 3. **Busy time is fact.** Calendar events from outside are always shown, read-only, where the user plans.
 4. **Warn, do not block.** Overlaps and overload are surfaced clearly; the user stays in control.

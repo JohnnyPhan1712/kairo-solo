@@ -1,28 +1,28 @@
 flowchart TD
-    L["Đăng nhập / Đăng ký"] --> H["Schedule (Ngày | Tuần, hàng Due)"]
+    L["Đăng nhập / Đăng ký"] --> H["Schedule (Day | Week | Month), màn hình mở mặc định"]
     INV["Trang nhận lời mời /invitations/token"] --> L
     INV --> P2
-    H --> I["Inbox: lọc, sắp xếp, Accept / Decline"]
+    H --> I["Inbox: Activity | Bookmarks | Archive | @Mentioned"]
     H --> MT["My tasks: tab List | Board | Calendar | Dashboard | Documents | Page ghim | +, Options"]
-    H --> P["Dự án"]
+    H --> PL["Planner: cột From previous days và cột ngày, khay Unscheduled"]
+    H --> P["Projects"]
     H --> TR["Trash: mục mình đã xóa, Restore"]
     H --> AV["Menu avatar"]
-    AV --> S["Cài đặt"]
-    AV --> S1
-    AV --> LO["Đăng xuất"]
+    I --> TD
+    AV --> OOO["Set out of office"]
+    AV --> S["Hộp Settings"]
+    AV --> LO["Log out"]
+    AV -. Quản trị viên .-> A["Admin console: Users, Audit log"]
     P --> P1["Danh sách dự án: tìm, lọc, sắp xếp, gắn sao, hộp New project"]
-    P1 --> P2["Chi tiết dự án: tab List | Board | Timeline | Calendar | Dashboard | Documents | Messages | Page ghim | +, Options, Save view, nút Share"]
+    P1 --> P2["Chi tiết dự án: tab List | Board | Timeline | Calendar | Dashboard | Documents | Messages | Embed | Page ghim | +, Options, Save view, nút Share"]
     P2 --> ACT["Panel Activity: lọc người, Restore, Undo import"]
     MT --> OP["Panel Options: Import CSV (dự án), Export CSV (List)"]
     P2 --> OP
     MT --> PG["Page: editor, Pin to tab, History"]
     P2 --> PG
-    S --> S1["Hồ sơ và giờ làm việc"]
-    S --> S2["Nguồn lịch .ics"]
-    S --> S3["Địa chỉ nhận email"]
-    S --> S4["Link xuất lịch"]
-    S --> S5["Notifications: nhắc theo hạn, email buổi sáng, email @mention"]
-    H -. Quản trị viên .-> A["Quản trị: Người dùng, Nhật ký"]
+    S --> S1["Profile, Notifications, Email forwarding, Account"]
+    S --> S2["Display, Schedule (giờ làm việc), Navigation"]
+    S --> S3["Integrations: nguồn lịch .ics, link xuất lịch"]
     MT --> DB["Dashboard: bấm số, cột, ô Contribution → danh sách việc"]
     P2 --> DB
     DB --> EV["Bản minh chứng đóng góp (in / PDF)"]

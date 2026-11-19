@@ -15,14 +15,15 @@ control "IcsSyncService" as SVC #White
 actor "Máy chủ nguồn .ics" as EXT #White
 entity ": calendar_sources" as DB_S #White
 entity ": calendar_events" as DB_E #White
+entity ": inbox_notifications" as DB_N #White
 entity ": tasks" as DB_T #White
 
 group alt Cách kích hoạt
-    note over of SCH: [Bộ lập lịch, mỗi 15 phút]
+    note over of SCH: [Bộ lập lịch, mỗi 5 phút, nguồn đã tới lượt theo tần suất riêng]
     autonumber stop
     SCH -[hidden]-> DB_T
     autonumber resume "<b>##."
-    SCH -> SVC: Đưa việc đồng bộ của nguồn vào hàng đợi
+    SCH -> SVC: Đồng bộ lần lượt từng nguồn tới lượt
 else
     note over of SCH: [Người dùng bấm đồng bộ ngay]
     autonumber stop
@@ -37,7 +38,7 @@ else
 
     CTRL -> CTRL: Kiểm tra quyền chủ nguồn
 
-    CTRL -> SVC: Đưa việc đồng bộ vào hàng đợi
+    CTRL -> SVC: Đồng bộ nguồn ngay
     deactivate CTRL
 end
 
@@ -106,7 +107,7 @@ else
         autonumber stop
         SCH -[hidden]-> DB_T
         autonumber resume "<b>##."
-        group opt Nguồn bật "Gửi vào Inbox"
+        group opt Nguồn loại Task
             autonumber stop
             SCH -[hidden]-> DB_T
             autonumber resume "<b>##."
@@ -114,7 +115,7 @@ else
                 autonumber stop
                 SCH -[hidden]-> DB_T
                 autonumber resume "<b>##."
-                SVC -> DB_T: Tạo việc inbox (source = ics) mang tiêu đề, mô tả, hạn của sự kiện (BR32)
+                SVC -> DB_T: Tạo việc todo (source = ics) ở section đầu của My tasks; ước tính, khối giờ, hạn theo độ dài sự kiện (BR32)
                 activate SVC
                 activate DB_T
                 DB_T -->> SVC: Trả về việc
@@ -126,6 +127,13 @@ else
                 deactivate DB_E
                 deactivate SVC
             end
+
+            SVC -> DB_N: Thêm một dòng gộp "N new tasks from <nguồn>" ở Inbox (khi có việc mới)
+            activate SVC
+            activate DB_N
+            DB_N -->> SVC: Xác nhận
+            deactivate DB_N
+            deactivate SVC
         end
 
         SVC -> DB_S: Ghi lần đồng bộ cuối, xóa lỗi cũ

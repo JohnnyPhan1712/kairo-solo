@@ -1,6 +1,6 @@
 # Đặc tả use case
 
-Cập nhật: 2026-11-13 (UC05, UC07, UC08, UC10, UC11, UC23–UC26 theo Đợt 12–14 và các bản sửa 11-12, 11-13; trước đó 2026-11-07: UC25–UC27, UC29, UC30 theo thiết kế Planner/Schedule (file đã xóa, xem git)) · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
+Cập nhật: 2026-11-19 (UC10 viết lại thành Xem Inbox, bỏ Pending/Accept/phân loại theo chương 2; trước đó 2026-11-13: UC05, UC07, UC08, UC10, UC11, UC23–UC26 theo Đợt 12–14 và các bản sửa 11-12, 11-13; trước đó 2026-11-07: UC25–UC27, UC29, UC30 theo thiết kế Planner/Schedule (file đã xóa, xem git)) · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
 
 Nguồn: chương 2 (`docs/reports/03_chuong_2_yeu_cau_thiet_ke.md`) gồm Bảng 2.3 (quyền), 2.4 (US), 2.5 (UC), 2.7 (FR), 2.9 (BR), 2.16 (route), 2.17 (màn hình). Khi đặc tả và chương 2 lệch nhau, **chương 2 đúng**; sửa đặc tả cho khớp.
 
@@ -111,7 +111,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   3. Hệ thống tự lưu từng thay đổi sau khi kiểm tra quyền và dữ liệu; mọi view đang mở dùng chung dữ liệu nên thấy ngay (FR09).
 - **Luồng thay thế:**
   - 2a. Sửa nhanh tên, hạn, dự án, giá trị field ngay trong ô của dòng (FR04).
-  - 2b. Đặt người khác làm người phụ trách: việc thành Pending với người đó (BR03, UC10); các khối giờ chưa bắt đầu của người cũ bị xóa và ngày kế hoạch về rỗng (BR30).
+  - 2b. Đặt người khác làm người phụ trách: việc thành `todo` của người đó, vào thẳng section đầu, cuối My tasks của họ, Inbox của họ có dòng "X assigned you this task"; tự đặt mình thì không có dòng (BR03, UC10); các khối giờ chưa bắt đầu của người cũ bị xóa và ngày kế hoạch về rỗng (BR30).
   - 2c. Đổi dự án hoặc chuyển về "Only me": áp dụng BR05 (người phụ trách, việc con, field, section, phụ thuộc, bình luận).
   - 2d. Dời hạn lên trước ngày bắt đầu, xóa hạn, hoặc ngày bắt đầu trùng ngày hạn: ngày bắt đầu tự bỏ (BR06); các mốc nhắc tính lại (BR36).
   - 2e. Menu "…" → Convert to milestone / Convert to task (BR07).
@@ -145,7 +145,6 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 1b. Việc có khối lỡ: hoàn thành từ menu của khối lỡ trên Schedule (UC27).
   - 2a. Việc lặp lại (`repeat`, BR06): hoàn thành thì hệ thống sinh lần kế tiếp (bản sao như Duplicate, cùng người phụ trách, hạn dời theo kiểu lặp tính theo múi giờ người phụ trách và giữ giờ, ngày bắt đầu dời cùng số ngày; `periodic` tính từ ngày xong); việc vừa xong thôi lặp; việc con cũng lặp (lần kế tiếp là việc con mới của cùng việc cha); `PATCH /tasks/{task}/status` trả kèm `next`.
 - **Ngoại lệ:**
-  - 1c. Việc còn ở `inbox`: không có nút hoàn thành; phải phân loại trước (UC10).
 - **Hậu điều kiện:** Việc ở `done` (hoặc `todo` khi mở lại); việc chờ nó có thể hết bị chặn.
 - **Liên quan:** US06, US24; FR05; BR02, BR08, BR28, BR36. **Màn hình:** My tasks, Chi tiết dự án, Chi tiết việc, Thanh trên, Schedule.
 
@@ -201,33 +200,28 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng thay thế:**
   - 3a. Bấm Undo khi thông báo còn hiện: việc và các mục cùng lô trở lại như cũ (UC37).
   - 3b. Phát hiện muộn: khôi phục từ Trash trong 30 ngày (UC40).
-  - 1a. Mục trong Inbox không phải việc: xóa ngay như bước 2–3, không hỏi xác nhận; mục vào Trash của người xóa (UC10).
 - **Ngoại lệ:**
   - 1b. Biên tập xóa việc người khác tạo: không có lựa chọn Delete; gọi thẳng thì 403.
 - **Hậu điều kiện:** Việc nằm trong Trash; sự kiện `.ics` đã chuyển thành việc này chuyển lại được (BR32).
 - **Liên quan:** US32, US04; FR04, FR39, FR42; BR08, BR14, BR32, BR41. **Màn hình:** Chi tiết việc, My tasks, Chi tiết dự án.
 
-### UC10. Phân loại việc trong Inbox
+### UC10. Xem Inbox (thông báo)
 
 - **Tác nhân:** Người dùng.
-- **Mô tả:** Quyết định mỗi mục trong Inbox trở thành gì: việc cá nhân, việc của một dự án, hoặc bỏ đi; với việc người khác giao thì nhận hay từ chối.
-- **Tiền điều kiện:** Có mục ở trạng thái `inbox` của người dùng (từ `.ics`, email hoặc được giao).
+- **Mô tả:** Xem ở một chỗ những gì mới liên quan tới mình (việc email vừa thêm, việc được giao, việc mới từ lịch, bình luận, @mention, việc hết bị chặn) và mở việc từ thông báo. Inbox là hộp thông báo như Asana, không chứa việc chờ phân loại (2026-11-19).
+- **Tiền điều kiện:** Đã đăng nhập.
 - **Luồng chính:**
-  1. Người dùng mở Inbox (số mục hiện trên thanh bên): một cột giữa, mỗi mục là tiêu đề và một dòng phụ (nguồn hoặc người gửi, lúc đến, hạn), nhóm Today / Past 7 days / Earlier theo lúc đến; tùy chọn Filter theo nguồn (từng nguồn lịch, email, việc được giao) và hạn, Sort (mới nhất, cũ nhất, hạn gần nhất: nhóm theo hạn). Nút thao tác chỉ hiện khi rê chuột vào dòng. Tìm bằng ô tìm kiếm trên thanh trên.
-  2. Người dùng bấm vào dòng để mở rộng tại chỗ (thu lại bằng nút mũi tên đầu dòng; bấm, bôi đen chữ trong phần mở rộng không làm dòng thu lại): giờ sự kiện, tên môn, địa điểm, link (chỉ `http`/`https`, mở tab mới), người tổ chức, người tham dự của mục lịch; người gửi của mục email; mô tả, tệp.
-  3. Người dùng bấm Convert to task.
-  4. Hệ thống đổi `inbox` → `todo` (BR02), đưa việc vào section đầu của My tasks; mục từ lịch được chép thêm các dòng "Location: …", "Link: …", "Course: …" vào cuối mô tả (một lần) để không mất khi sự kiện đổi hay bị xóa ở nguồn; số đếm giảm. Dòng ở lại với dấu đã xong, chữ "Converted to a task in …" và nút **Open task**; thông báo có nút Open; cả hai mở panel của việc ngay tại nơi nó nằm (My tasks hoặc dự án).
+  1. Người dùng mở Inbox (thanh bên không có số đếm): một cột giữa, dòng nhóm Today / Past 7 days / Earlier theo lúc đến; dòng chưa đọc có chấm và chữ đậm.
+  2. Người dùng chọn tab: Activity (mọi dòng chưa lưu trữ), Bookmarks, Archive, @Mentioned.
+  3. Người dùng lọc và sắp xếp nếu cần: Filter theo Unread và theo loại (Email, Assigned to me, Calendar, Comments, Mentions, Unblocked), Sort mới nhất hoặc cũ nhất, Density.
+  4. Người dùng bấm một dòng; hệ thống đánh dấu dòng đã đọc và mở việc đó (dòng gộp của nguồn lịch mở My tasks).
 - **Luồng thay thế:**
-  - 3a. Gán dự án thay cho bước 3 (cần Biên tập trở lên ở dự án đó): việc thuộc dự án, sang `todo` ngay, vào section đầu của dự án và của My tasks (BR02, BR09).
-  - 3b. Mục không phải việc: bấm Delete; hệ thống xóa mềm ngay (không hỏi xác nhận), mục vào Trash của người xóa (BR41) và hiện thông báo kèm Undo (UC37).
-  - 3c. Việc được giao (người nhận làm mờ, Pending): bấm **Accept** → `todo`, hết mờ, vào section đầu My tasks và khay Unscheduled của Schedule.
-  - 3d. Việc được giao: bấm **Decline** → việc bỏ người phụ trách, sang `todo` và ở lại dự án; mục rời Inbox (BR03).
-  - 3g. Chọn nhiều (như My tasks): Ctrl/Cmd+click thêm hoặc bỏ một mục, Shift+click chọn dải, Ctrl+A chọn mọi mục đang hiện; việc Pending không chọn được. Thanh nổi "n items selected": Convert to My tasks, Convert to (dự án), Delete (một lần gọi, một Undo, mục bị bỏ qua báo kèm lý do), ✕ bỏ chọn; bấm thường vào dòng cũng bỏ chọn.
-- **Ngoại lệ:**
-  - 3e. Dự án đã lưu trữ hoặc không đủ quyền ở dự án được chọn: dự án đó không có trong danh sách; gọi thẳng thì 403.
-  - 3f. Việc được giao không có nút Delete: việc dự án không xóa được từ Inbox (BR03).
-- **Hậu điều kiện:** Mục rời Inbox ở `todo`, hoặc nằm trong Trash.
-- **Liên quan:** US04, US05; FR08; BR01, BR02, BR03, BR09. **Màn hình:** Inbox, Chi tiết việc.
+  - 4a. Rê chuột vào dòng, bấm ⋯ chọn Mark as unread hoặc Mark as read.
+  - 4b. Bấm Bookmark: dòng hiện ở tab Bookmarks.
+  - 4c. Bấm Archive: dòng sang tab Archive, rời Activity.
+  - 4d. Menu ⋯ của trang: Mark all as read, Archive all.
+- **Hậu điều kiện:** Trạng thái đọc, Bookmark, Archive của dòng được lưu (`inbox_notifications`: `read_at`, `bookmarked_at`, `archived_at`); không có việc nào đổi trạng thái.
+- **Liên quan:** US04, US05; FR08; BR03, BR16, BR32, BR33. **Màn hình:** Inbox, Chi tiết việc.
 
 ---
 
@@ -240,7 +234,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Tiền điều kiện:** Đã đăng nhập; với dự án: là thành viên.
 - **Luồng chính:**
   1. Người dùng mở My tasks hoặc một dự án, chọn một tab view.
-  2. Hệ thống tải cấu hình của view (`views.config`: lọc, sắp xếp, nhóm, cột, việc con) và trả về việc người dùng được thấy (BR05); My tasks bỏ việc còn ở `inbox` (FR09); danh sách phân trang (NFR07).
+  2. Hệ thống tải cấu hình của view (`views.config`: lọc, sắp xếp, nhóm, cột, việc con) và trả về việc người dùng được thấy (BR05); danh sách phân trang (NFR07).
   3. Người dùng gõ ô tìm theo tiêu đề, đổi Filter, Sort, Group.
   4. Hệ thống hiện kết quả mới. Ở My tasks cấu hình lưu ngay; ở dự án thay đổi chỉ là tạm, chỉ người đang xem thấy, cho tới khi Save view (UC12, BR11).
 - **Luồng thay thế:**
@@ -326,7 +320,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Tiền điều kiện:** Đang mở một view List.
 - **Luồng chính:**
   1. Người dùng mở Options của view List, chọn Export CSV; hộp nhỏ hỏi Rows (Current view / All tasks), Columns (Shown / All), Include subtasks; bấm Export.
-  2. Hệ thống lấy việc theo Rows (Current view: khớp bộ lọc, kể cả thay đổi tạm ở dự án; All tasks: mọi việc của nơi đó), theo sắp xếp hiện tại, không chỉ trang đang xem; cột theo Columns (Shown: cột đang hiện; All: mọi cột); Include subtasks thì việc con thành dòng riêng kèm cột Parent task (BR12); không xuất cột Planned; việc Pending ghi "(pending)" sau tên người phụ trách.
+  2. Hệ thống lấy việc theo Rows (Current view: khớp bộ lọc, kể cả thay đổi tạm ở dự án; All tasks: mọi việc của nơi đó), theo sắp xếp hiện tại, không chỉ trang đang xem; cột theo Columns (Shown: cột đang hiện; All: mọi cột); Include subtasks thì việc con thành dòng riêng kèm cột Parent task (BR12); không xuất cột Planned.
   3. Hệ thống ghi file UTF-8 có BOM, ngày giờ ISO 8601 theo múi giờ người dùng; ô bắt đầu bằng `=`, `+`, `-`, `@` thêm dấu nháy đơn ở đầu.
   4. Trình duyệt tải file tên gồm tên nơi xuất và ngày.
 - **Ngoại lệ:**
@@ -447,7 +441,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   2. Hệ thống đọc file (UTF-8, dấu phẩy hoặc chấm phẩy, dòng đầu là tên cột) và tự ghép cột với Title, Assignee, Due date, Section, Description, Story points theo tên cột.
   3. Hệ thống hiện xem trước trong hộp thoại: cột trái là bảng ghép cột (đổi được), cột phải là bảng xem trước từng dòng kèm lỗi nếu có, danh sách section sẽ được tạo mới, số dòng hợp lệ.
   4. Người dùng chỉnh ghép cột nếu cần, bấm Import.
-  5. Hệ thống kiểm tra lại, trong một giao dịch tạo việc `todo` cho mọi dòng hợp lệ (không qua Inbox, Pending) với chung một `batch_id`, tạo section mới nếu cần (BR18).
+  5. Hệ thống kiểm tra lại, trong một giao dịch tạo việc `todo` cho mọi dòng hợp lệ (vào thẳng My tasks, không có dòng Inbox) với chung một `batch_id`, tạo section mới nếu cần (BR18).
   6. Hệ thống hiện "n tasks imported · Undo" và mở List của dự án.
 - **Luồng thay thế:**
   - 6a. Bấm Undo khi thông báo còn hiện, hoặc Undo import ở dòng Activity của lần nhập (người nhập hoặc Chủ dự án): xóa mềm cả lô vào Trash (BR40).
@@ -543,8 +537,8 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   5. Khối chồng sự kiện bận hoặc khối khác có viền đỏ, huy hiệu, chú thích (BR24); khối kết thúc sau hạn (việc đã quá hạn, hoặc hạn bị đổi sớm hơn sau khi đã có khối) có cảnh báo đỏ "late" (BR25).
   6. Thanh trên hiện việc có khối đang chạy kèm thời gian còn lại, hoặc "Next" và khối kế tiếp (BR29, FR30).
 - **Luồng thay thế:**
-  - 3a. Planner, phần hạn: hiện cả mục Inbox có hạn (chỉ để xem, chip Inbox; bấm mục Inbox hoặc sự kiện mở menu Convert to task, Hide, UC10, UC30; sự kiện cả ngày nằm cuối nhóm việc trong ngày); việc có kế hoạch ngày khác vẫn hiện ở ngày hạn và không tính vào Planned (BR30).
-  - 3b. Mỗi dòng (cột ngày rộng 300px, như Super Productivity): tiêu đề xuống dòng đầy đủ; nhãn chữ mờ kèm icon (chấm màu và tên dự án, việc cá nhân không ghi; Calendar; Inbox; Missed, After due chữ đỏ); số thời lượng căn phải: dòng việc là ước lượng của việc, bấm để sửa (kể cả dòng Missed và dòng hạn; chưa có thì "–"), khối giờ là độ dài khối (UC26, UC27), sự kiện bận chỉ xem. Đầu cột ghi "Planned: … / Available: …".
+  - 3a. Planner, phần hạn: hiện cả sự kiện lịch có hạn (chỉ để xem; bấm sự kiện mở menu Convert to task, Hide, UC30; sự kiện cả ngày nằm cuối nhóm việc trong ngày); việc có kế hoạch ngày khác vẫn hiện ở ngày hạn và không tính vào Planned (BR30).
+  - 3b. Mỗi dòng (cột ngày rộng 300px, như Super Productivity): tiêu đề xuống dòng đầy đủ; nhãn chữ mờ kèm icon (chấm màu và tên dự án, việc cá nhân không ghi; Calendar; Missed, After due chữ đỏ); số thời lượng căn phải: dòng việc là ước lượng của việc, bấm để sửa (kể cả dòng Missed và dòng hạn; chưa có thì "–"), khối giờ là độ dài khối (UC26, UC27), sự kiện bận chỉ xem. Đầu cột ghi "Planned: … / Available: …".
   - 4a. Khay Unscheduled: Filters theo dự án, nguồn lịch; Sort Due date, Alphabetical, Project (không lưu qua lần tải trang); Reschedule all; nút "Put in first free slot" ở mỗi dòng; việc lỡ có nhãn Missed.
   - 4b. Có khối lỡ: thanh xử lý khối lỡ hiện phía trên lưới, huy hiệu "n missed" (UC27).
   - 6a. Bấm tên việc trên thanh trên: mở panel chi tiết ngay tại trang (UC05).
@@ -558,7 +552,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 
 - **Tác nhân:** Người dùng.
 - **Mô tả:** Đặt một việc vào một ngày (kế hoạch theo ngày, chưa có giờ) hoặc kéo vào lưới giờ để tạo khối giờ (time-blocking). Hạn không bao giờ tự dời theo kế hoạch (BR30).
-- **Tiền điều kiện:** Việc ở `todo` (không phải `inbox` hay Pending, chưa `done`), không phải mốc; người dùng là người phụ trách (việc con cũng được, BR04).
+- **Tiền điều kiện:** Việc ở `todo` (chưa `done`), không phải mốc; người dùng là người phụ trách (việc con cũng được, BR04).
 - **Luồng chính (khung giờ):**
   1. Người dùng kéo việc từ khay Unscheduled thả vào một ô của lưới giờ (Day, Week), hoặc kéo từ List, Board, Calendar, Planner thả vào giờ trong ngăn "Schedule day panel".
   2. Máy chủ kiểm tra quyền, việc ở `todo`, giờ kết thúc sau giờ bắt đầu (BR23) và không sau hạn (BR25).
@@ -576,7 +570,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 1f. Kéo việc có ngày kế hoạch (tự xếp ở đầu giờ làm việc) sang giờ khác trên lưới: gán giờ, tạo khối như luồng khung giờ và xóa ngày kế hoạch (BR30).
   - 2a. Việc đã quá hạn: vẫn xếp được (khối hoặc ngày), kèm cảnh báo đỏ "late" (BR25, BR30).
 - **Ngoại lệ:**
-  - 2b. Việc không ở `todo` (đã `done`, còn ở `inbox` hoặc Pending), là mốc, là việc con (khi đặt ngày), người dùng không phải người phụ trách, giờ không hợp lệ, không đủ quyền: từ chối, khối bị trả về chỗ cũ, báo lỗi.
+  - 2b. Việc không ở `todo` (đã `done`), là mốc, là việc con (khi đặt ngày), người dùng không phải người phụ trách, giờ không hợp lệ, không đủ quyền: từ chối, khối bị trả về chỗ cũ, báo lỗi.
   - 2c. Khối kết thúc sau hạn, hoặc ngày kế hoạch không trước hạn (việc chưa quá hạn): từ chối (422), khối trả về chỗ cũ, báo lỗi (BR25, BR30).
   - 1g. Không còn ô trống trong khoảng tìm (nút "Put in first free slot"): báo "No free slot before the due date" (việc có hạn) hoặc không có ô trong 14 ngày tới, gợi ý kéo tay (BR23).
 - **Hậu điều kiện:** Việc có thêm một khối giờ và `planned_on` rỗng, hoặc có `planned_on` (không có giờ).
@@ -622,8 +616,8 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   2. Hệ thống kiểm tra link chỉ `http`, `https` và tải thử lần đầu như UC29.
   3. Tải được: hệ thống lưu nguồn với link đã mã hóa (NFR05), lưu sự kiện, hiện thông báo thành công.
 - **Luồng thay thế:**
-  - 1a. Sửa tên, màu, loại (Calendar, Course), tần suất đồng bộ (5, 15, 30, 60 phút) hoặc bộ lọc tiêu đề; đổi loại chỉ áp dụng cho sự kiện mới (BR32).
-  - 1b. Xóa nguồn: xóa mềm, sự kiện của nguồn không còn hiện; các mục **còn ở Inbox** sinh từ sự kiện của nguồn bị xóa mềm cùng lô; việc đã chuyển từ sự kiện (todo, done) vẫn giữ; hiện Undo (trả lại cả nguồn lẫn mục Inbox); nguồn vào Trash của người xóa, mục Inbox đi kèm không hiện riêng mà khôi phục cùng nguồn (BR41).
+  - 1a. Sửa tên, màu, loại (Task, Event), tần suất đồng bộ (5, 15, 30, 60 phút) hoặc bộ lọc tiêu đề; đổi loại chỉ áp dụng cho sự kiện mới (BR32).
+  - 1b. Xóa nguồn: xóa mềm, sự kiện của nguồn không còn hiện; việc đã tạo từ sự kiện (todo, done) vẫn giữ (BR31); hiện Undo; nguồn vào Trash của người xóa (BR41).
 - **Ngoại lệ:**
   - 2a. Link sai, không phải iCalendar, quá lớn, tải quá thời gian, trỏ vào địa chỉ nội bộ: báo lỗi rõ ràng chỉ kèm tên máy chủ, không lưu nguồn và sự kiện (NFR04, US26).
 - **Hậu điều kiện:** Có nguồn lịch mới, Bộ lập lịch đồng bộ theo tần suất của nguồn (mặc định Course 5 phút, Calendar 30 phút).
@@ -632,44 +626,43 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 ### UC29. Đồng bộ nguồn lịch
 
 - **Tác nhân:** Bộ lập lịch (chạy mỗi 5 phút, chỉ đồng bộ nguồn chưa đồng bộ lần nào hoặc đã quá `sync_minutes` từ lần thành công cuối), Người dùng (bấm đồng bộ ngay); phụ: Máy chủ nguồn `.ics`.
-- **Mô tả:** Tải lại lịch từ nguồn, cập nhật sự kiện và đưa sự kiện mới vào Inbox, không làm hỏng dữ liệu cũ khi lỗi.
+- **Mô tả:** Tải lại lịch từ nguồn, cập nhật sự kiện; nguồn loại Task thì sự kiện mới thành việc trong My tasks kèm một dòng gộp ở Inbox, không làm hỏng dữ liệu cũ khi lỗi.
 - **Tiền điều kiện:** Nguồn tồn tại, chưa bị xóa; chủ nguồn không bị khóa.
 - **Luồng chính:**
   1. Bộ lập lịch đưa việc đồng bộ của nguồn vào hàng đợi (hoặc người dùng bấm nút đồng bộ ở ngăn Lịch).
   2. Hệ thống giải mã link, tải từ Máy chủ nguồn với giới hạn thời gian chờ khoảng 10 giây, dung lượng khoảng 5 MB, chặn địa chỉ nội bộ kể cả khi bị chuyển hướng (NFR04).
   3. Hệ thống kiểm tra nội dung bắt đầu bằng `BEGIN:VCALENDAR`, phân tích bằng sabre/vobject.
   4. Hệ thống mở rộng sự kiện lặp trong khoảng 7 ngày trước đến 90 ngày sau, bỏ lần lặp `EXDATE`, `STATUS:CANCELLED`, chỉ giữ một bản khi trùng `UID` (BR31, NFR06). Mỗi sự kiện giữ tiêu đề, giờ, mô tả và (2026-11-05) `LOCATION`, `URL` (chỉ `http`/`https`, dài quá 2048 ký tự thì bỏ), `CATEGORIES` (Moodle ghi tên môn), `ORGANIZER`, `ATTENDEE` (tên hoặc email); chữ được giải mã thực thể HTML một lần (Moodle để `&amp;` trong link). `VALARM` không lưu: Kairo nhắc theo BR36, BR37.
-  5. Trong một giao dịch, hệ thống cập nhật sự kiện theo (nguồn, `UID`, `recurrence_id`), thêm sự kiện mới, xóa sự kiện không còn trong nguồn hoặc ra ngoài khoảng; việc đã chuyển từ sự kiện vẫn giữ (BR31). Sự kiện còn trong khoảng mà không có trong file (đã bị xóa ở nguồn) và việc gắn với nó **còn ở Inbox** thì việc đó bị xóa mềm do hệ thống (không người xóa, dọn sau 30 ngày); sự kiện trôi ra trước khoảng thì mục Inbox ở lại.
-  6. Nguồn loại Course: mỗi sự kiện vừa tạo trong lần đồng bộ này, bắt đầu từ hôm nay trở đi, thành một việc `todo` vào thẳng My tasks gắn với sự kiện (có việc cá nhân `todo` trùng tên thì gắn vào việc đó). Nguồn loại Calendar không tạo việc (BR32).
+  5. Trong một giao dịch, hệ thống cập nhật sự kiện theo (nguồn, `UID`, `recurrence_id`), thêm sự kiện mới, xóa sự kiện không còn trong nguồn hoặc ra ngoài khoảng; việc đã chuyển từ sự kiện vẫn giữ (BR31). Sự kiện đã bị xóa ở nguồn thì việc tạo từ nó vẫn giữ (BR31).
+  6. Nguồn loại Task: mỗi sự kiện vừa tạo trong lần đồng bộ này, bắt đầu từ hôm nay trở đi, thành một việc `todo` vào thẳng My tasks gắn với sự kiện (có việc cá nhân `todo` trùng tên thì gắn vào việc đó); sự kiện có độ dài thì việc có ước tính = độ dài, khối giờ đúng giờ sự kiện, hạn lúc kết thúc. Hệ thống ghi một dòng Inbox gộp cho cả lần đồng bộ. Nguồn loại Event không tạo việc, chỉ là giờ bận (BR32).
   7. Hệ thống ghi lần đồng bộ cuối, xóa lỗi cũ.
 - **Ngoại lệ:**
   - 2a–3a. Tải lỗi, quá thời gian, quá lớn, không phải iCalendar, phân tích lỗi: giữ nguyên sự kiện cũ, chỉ ghi `last_error` kèm tên máy chủ, không ghi link vào log (BR31, NFR05, NFR08); ngăn Lịch hiện lỗi.
   - 5a. Lỗi giữa giao dịch: hoàn tác cả giao dịch, giữ dữ liệu cũ, ghi `last_error`.
   - 1a. Nguồn đã bị xóa hoặc chủ nguồn bị khóa khi tới lượt: bỏ qua, không tải.
-- **Hậu điều kiện:** Sự kiện khớp nguồn trong khoảng đồng bộ; sự kiện kiểu hạn mới ở tương lai có việc trong Inbox.
+- **Hậu điều kiện:** Sự kiện khớp nguồn trong khoảng đồng bộ; nguồn loại Task có việc mới trong My tasks và một dòng gộp trong Inbox.
 - **Liên quan:** US26; FR32, FR33; BR31, BR32; NFR04–NFR06, NFR08. **Màn hình:** Thanh trên (ngăn Lịch), Cài đặt (Nguồn lịch).
 
-### UC30. Chuyển sự kiện kiểu hạn thành việc; ẩn, bỏ ẩn sự kiện
+### UC30. Chuyển sự kiện thành việc; ẩn, bỏ ẩn sự kiện
 
 - **Tác nhân:** Người dùng.
-- **Mô tả:** Biến một sự kiện kiểu hạn (không có độ dài hoặc cả ngày, ví dụ "Hạn nộp đồ án") thành việc để theo dõi và lên kế hoạch; ẩn sự kiện không cần xem.
-- **Tiền điều kiện:** Đã có nguồn lịch và sự kiện đã đồng bộ.
+- **Mô tả:** Biến một sự kiện của nguồn loại Task thành việc để theo dõi và lên kế hoạch (nguồn Task vốn tự tạo việc cho sự kiện mới; Convert dùng cho sự kiện đã có từ trước hoặc việc cũ đã xóa); ẩn sự kiện không cần xem.
+- **Tiền điều kiện:** Đã có nguồn lịch loại Task và sự kiện đã đồng bộ (BR32).
 - **Luồng chính:**
-  1. Người dùng chọn sự kiện kiểu hạn: popup sự kiện trên Schedule, menu của sự kiện ở phần hạn của Planner, hoặc nút + ở dòng trong ngăn Lịch.
+  1. Người dùng chọn sự kiện: popup sự kiện trên Schedule, menu của sự kiện trên Planner, hoặc nút + ở dòng trong ngăn Lịch.
   2. Người dùng bấm Convert to task.
-  3. Hệ thống tạo việc `todo` vào section đầu của My tasks, mang tiêu đề, mô tả (kèm dòng Location, Link, Course nếu có), hạn của sự kiện (sự kiện cả ngày: 23:59 ngày đó), chưa có ngày kế hoạch và chưa có ước tính, gắn với sự kiện (`source = ics`, BR32, BR30).
-  4. Hệ thống hiện "Added to My tasks. Open it" để mở việc vừa tạo; dòng ở ngăn Lịch hiện nhãn "Task".
+  3. Hệ thống tạo việc `todo` vào section đầu của My tasks, mang tiêu đề, mô tả của sự kiện, chưa có ngày kế hoạch, gắn với sự kiện. Sự kiện có độ dài (không cả ngày, tối đa 24 giờ): ước tính bằng độ dài, ngày bắt đầu là lúc bắt đầu, hạn là lúc kết thúc, thêm một khối giờ đúng giờ sự kiện nếu sự kiện chưa kết thúc. Sự kiện không độ dài hoặc cả ngày: hạn là lúc bắt đầu (cả ngày: 23:59 ngày đó).
+  4. Hệ thống hiện "Added to My tasks. Open it"; dòng ở ngăn Lịch hiện nhãn "Task"; sự kiện không còn tính là giờ bận.
 - **Luồng thay thế:**
-  - 3a. Sự kiện đã có việc (không nằm trong Trash): không tạo thêm, ngăn Lịch báo toast "Already a task: …" (không có nút Open) và mở việc đó; popup sự kiện trên lưới Schedule hiện "Already a task. Open it".
-  - 3b. Sự kiện đã có việc còn ở Inbox (tạo tự động khi đồng bộ): việc đó chuyển sang `todo` thay vì tạo việc mới.
-  - 1a. Bấm Convert to task ngay trong Inbox với việc đã tự vào (UC10).
-  - 1b. Hide: người dùng ẩn đúng sự kiện đó (không ẩn cả chuỗi lặp); sự kiện biến khỏi Planner và Schedule và không tính là bận (không trừ Available, ô trống được xếp vào); đồng bộ lại vẫn giữ cờ ẩn (BR35).
-  - 1c. Bỏ ẩn: người dùng mở "Show hidden (n)" trong ngăn Lịch, bấm Unhide ở dòng sự kiện.
+  - 1a. Sự kiện thuộc nguồn Event: nút ẩn, máy chủ trả 422 nếu gọi trực tiếp (BR32).
+  - 1b. Hide: người dùng ẩn đúng sự kiện đó (không ẩn cả chuỗi lặp); sự kiện biến khỏi Planner và Schedule, không tính là bận, không cộng Planned, không vào email Your day; đồng bộ lại vẫn giữ cờ ẩn (BR35).
+  - 1c. Bỏ ẩn: sự kiện ẩn vẫn nằm trong ngăn Lịch (mờ, nút mắt gạch); bấm nút đó để Unhide.
+  - 3a. Sự kiện đã có việc (không nằm trong Trash): không tạo thêm, ngăn Lịch báo toast "Already a task: …" và mở việc đó; popup sự kiện trên lưới Schedule hiện "Already a task. Open it".
+  - 3b. Đã có việc cá nhân `todo` trùng tên: gắn sự kiện vào việc đó, không tạo việc mới.
 - **Ngoại lệ:**
-  - 1d. Sự kiện có độ dài (buổi học, họp, lịch thi): cũng Convert được, hạn là lúc bắt đầu (BR32).
   - 3c. Việc cũ của sự kiện đã bị xóa (nằm trong Trash): được tạo việc mới (BR32).
 - **Hậu điều kiện:** Sự kiện liên kết duy nhất một việc; đổi sự kiện về sau không ghi đè việc. Với Hide, Unhide: sự kiện có hoặc không còn `hidden_at`.
-- **Liên quan:** US27; FR33; BR02, BR31, BR32, BR30, BR35. **Màn hình:** Schedule, Thanh trên (ngăn Lịch), Inbox.
+- **Liên quan:** US27; FR33; BR02, BR25, BR30, BR31, BR32, BR35. **Màn hình:** Schedule, Planner, Thanh trên (ngăn Lịch).
 
 ### UC31. Nhận email thành việc
 
@@ -687,11 +680,11 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Ngoại lệ:**
   - 2a. Sai chữ ký, `timestamp` quá cũ hoặc `token` đã dùng: trả 401.
   - 3a. Địa chỉ lạ, tài khoản bị khóa: bỏ qua, trả 200 (BR33, BR43).
-  - 3b. Mã dự án sai, người dùng không còn là Chủ dự án hoặc Biên tập, dự án đã lưu trữ hoặc trong Trash: việc vào Inbox của người dùng (`inbox`, không thuộc dự án), email không bị mất.
+  - 3b. Mã dự án sai, người dùng không còn là Chủ dự án hoặc Biên tập, dự án đã lưu trữ hoặc trong Trash: việc vào My tasks của chủ địa chỉ (không thuộc dự án), Inbox của họ có dòng ghi lý do; email không bị mất.
   - 4a. Message-ID đã xử lý (kể cả khi hai lần gọi tới cùng lúc: lần sau vướng khóa duy nhất ở bước 5): bỏ qua, trả 200 (idempotent, NFR08).
   - 5a. Tệp sai loại hoặc quá lớn: bỏ tệp đó, vẫn tạo việc.
-- **Hậu điều kiện:** Một việc mới trong My tasks của người dùng, hoặc việc chưa giao trong dự án, hoặc trong Inbox ở 3b.
-- **Liên quan:** US28; FR34; BR33, BR43; NFR05, NFR08. **Màn hình:** My tasks, trang dự án, Inbox (kết quả).
+- **Hậu điều kiện:** Một việc mới trong My tasks của người dùng, hoặc việc chưa giao trong dự án, hoặc trong My tasks ở 3b.
+- **Liên quan:** US28; FR34; BR33, BR43; NFR05, NFR08. **Màn hình:** My tasks, trang dự án, Inbox (dòng báo).
 
 ### UC32. Xem, sao chép, tạo lại địa chỉ nhận email và link xuất lịch
 
@@ -700,7 +693,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Tiền điều kiện:** Đã đăng nhập.
 - **Luồng chính:**
   1. Người dùng mở Settings → Địa chỉ nhận email (hoặc Link xuất lịch).
-  2. Hệ thống hiện địa chỉ (hoặc link) dựng từ token của người dùng, kèm nút Copy và hướng dẫn ngắn; bên dưới là địa chỉ của từng dự án người dùng là Chủ dự án hoặc Biên tập (chưa lưu trữ), mỗi địa chỉ có nút Copy. Danh sách email gần đây ghi việc đã vào đâu (My tasks, tên dự án, Inbox).
+  2. Hệ thống hiện địa chỉ (hoặc link) dựng từ token của người dùng, kèm nút Copy và hướng dẫn ngắn; bên dưới là địa chỉ của từng dự án người dùng là Chủ dự án hoặc Biên tập (chưa lưu trữ), mỗi địa chỉ có nút Copy. Danh sách email gần đây ghi việc đã vào đâu (My tasks, tên dự án).
   3. Người dùng bấm Copy.
 - **Luồng thay thế:**
   - 3a. Bấm tạo lại, xác nhận: hệ thống sinh token mới ngẫu nhiên; địa chỉ cũ (cả địa chỉ dự án) ngừng nhận việc, link cũ trả 404 (FR34, FR35, NFR12).
@@ -715,7 +708,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng chính:**
   1. Ứng dụng lịch gửi `GET /calendar/{token}.ics` (không dùng session).
   2. Hệ thống tìm người dùng theo token.
-  3. Hệ thống dựng tệp iCalendar gồm mỗi khối giờ là một sự kiện (tiêu đề là tên việc) và mỗi việc `todo` có hạn mà người dùng phụ trách là một sự kiện ngắn tại thời điểm hạn; không gồm việc ở `inbox` (kể cả Pending), việc đã xong, việc trong Trash và khối giờ của nó, sự kiện nhập từ ngoài, mô tả, tệp (BR34).
+  3. Hệ thống dựng tệp iCalendar gồm mỗi khối giờ là một sự kiện (tiêu đề là tên việc) và mỗi việc `todo` có hạn mà người dùng phụ trách là một sự kiện ngắn tại thời điểm hạn; không gồm việc đã xong, việc trong Trash và khối giờ của nó, sự kiện nhập từ ngoài, mô tả, tệp (BR34).
   4. Hệ thống trả tệp với kiểu `text/calendar`.
 - **Ngoại lệ:**
   - 2a. Token không tồn tại (đã tạo lại) hoặc tài khoản bị khóa: trả 404.
@@ -948,12 +941,12 @@ Một UC "nhiều nhánh" nhưng các nhánh chỉ là lỗi dữ liệu chung (
 | UC02 | Đăng nhập, đăng xuất | Sequence | Thứ tự kiểm tra bảo mật: băm mật khẩu, khóa tài khoản, giới hạn số lần thử, tạo lại session |
 | UC03 | Hồ sơ, giờ làm việc | Không | Form sửa, kiểm tra theo trường |
 | UC04 | Thêm việc hoặc mốc | Không | Tạo một bản ghi; các biến thể (mốc, ngày, nhóm) chỉ đổi giá trị mặc định |
-| UC05 | Xem, sửa chi tiết việc | Activity | Đổi người phụ trách sinh Pending và xóa khối giờ; đổi dự án kéo theo chuỗi BR05; dời hạn bỏ ngày bắt đầu |
+| UC05 | Xem, sửa chi tiết việc | Activity | Đổi người phụ trách giao thẳng vào My tasks người mới và xóa khối giờ; đổi dự án kéo theo chuỗi BR05; dời hạn bỏ ngày bắt đầu |
 | UC06 | Hoàn thành, mở lại | Activity | BR28 rẽ theo từng khối (chưa bắt đầu, đang chạy, đã qua), hủy nhắc; là bước cuối của luồng chính |
 | UC07 | Việc con | Không | Tạo, sửa bản ghi con, ràng buộc đơn giản |
 | UC08 | Phụ thuộc | Activity | Hai cách vào (panel, Timeline), kiểm tra cùng dự án, trùng, vòng lặp, cảnh báo xung đột ngày |
 | UC09 | Xóa việc | Không | Phần khó (lô, Undo, Trash) đã vẽ ở UC37, UC40 |
-| UC10 | Phân loại Inbox | **Cả hai** | Bước giữa của luồng chính; bốn nhánh (Convert, gán dự án, Accept, Decline) và kiểm tra quyền theo dự án |
+| UC10 | Xem Inbox (thông báo) | Không | Chỉ xem danh sách; mở việc, đọc, Bookmark, Archive là cập nhật một cờ. Activity cũ của UC10 cần vẽ lại (người dùng sẽ vẽ sau) |
 | UC11 | Xem view, lọc, kéo thả | Không | Chủ yếu xem; kéo thả chỉ là sửa một trường |
 | UC12 | Tab view, Save view | Activity | Rẽ theo nơi (My tasks lưu ngay, dự án tạm) và vai trò (Chỉ xem chỉ tạm), Save hay Revert |
 | UC13 | Section | Không | CRUD option; xóa section chỉ thêm một bước chuyển việc |
@@ -972,8 +965,8 @@ Một UC "nhiều nhánh" nhưng các nhánh chỉ là lỗi dữ liệu chung (
 | UC26 | Lên kế hoạch cho việc | **Cả hai** | Luồng chính; kéo thả hoặc tìm ô trống (BR23), chặn sau hạn (BR25), ngày kế hoạch (BR30), cảnh báo chồng giờ (BR24) |
 | UC27 | Sửa, xếp lại khối lỡ | Activity | Ba lựa chọn cho khối lỡ, Reschedule all chỉ trước hạn, không tự dời |
 | UC28 | Nguồn lịch | Không | Form; phần tải và đồng bộ dẫn về UC29 |
-| UC29 | Đồng bộ nguồn lịch | **Cả hai** | Cửa vào chính; nhiều nhánh lỗi giữ dữ liệu cũ (Activity); tải an toàn, phân tích, giao dịch cập nhật, tạo việc Inbox (Sequence) |
-| UC30 | Chuyển sự kiện thành việc; ẩn sự kiện | **Cả hai** | Luồng chính; rẽ theo sự kiện đã có việc ("Already a task"), đã có việc ở Inbox, việc đã xóa, sự kiện có độ dài (BR32) |
+| UC29 | Đồng bộ nguồn lịch | **Cả hai** | Cửa vào chính; nhiều nhánh lỗi giữ dữ liệu cũ (Activity); tải an toàn, phân tích, giao dịch cập nhật, tạo việc My tasks và dòng Inbox gộp (Sequence) |
+| UC30 | Chuyển sự kiện thành việc; ẩn sự kiện | **Cả hai** | Luồng chính; rẽ theo sự kiện đã có việc ("Already a task"), nguồn Event (422), việc đã xóa, sự kiện có độ dài (BR32) |
 | UC31 | Nhận email thành việc | **Cả hai** | Cửa vào thứ hai; chữ ký, chống phát lại, idempotent, trả 200 khi bỏ qua |
 | UC32 | Địa chỉ email, link xuất | Không | Xem, tạo lại token |
 | UC33 | Tải lịch xuất | Sequence | Endpoint không session: tra token, dựng iCalendar, trả 404 khi token sai |
@@ -994,12 +987,12 @@ Một UC "nhiều nhánh" nhưng các nhánh chỉ là lỗi dữ liệu chung (
 
 *Không vẽ; Hình 2.5, 2.7 đã bỏ khỏi chương 2. Giữ bảng dưới để tham khảo.*
 
-Ngoài sơ đồ của từng UC, chương 2 cần hai sơ đồ ghép cho luồng "nguồn ngoài → Inbox → phân loại → xếp giờ → hoàn thành":
+Ngoài sơ đồ của từng UC, chương 2 cần hai sơ đồ ghép cho luồng "nguồn ngoài → My tasks → kế hoạch ngày → khung giờ → hoàn thành":
 
 | Hình | Cách vẽ |
 |---|---|
-| Hình 2.5. Sơ đồ hoạt động luồng nghiệp vụ chính | Một activity ghép UC29/UC31 → UC10 → UC26 → UC06; các bước chi tiết ghi "Kích hoạt use case ..." như mẫu |
-| Hình 2.7. Sơ đồ tuần tự luồng nghiệp vụ chính | Một sequence tổng dùng `ref over` gọi các sơ đồ con Seq_DongBoNguonLich / Seq_NhanEmail → Seq_PhanLoaiInbox → Seq_XepViec, như mẫu `QuanLyNhaCungCap.puml` |
+| Hình 2.5. Sơ đồ hoạt động luồng nghiệp vụ chính | Một activity ghép UC29/UC31 (Inbox có dòng báo, UC10) → UC26 → UC06; các bước chi tiết ghi "Kích hoạt use case ..." như mẫu |
+| Hình 2.7. Sơ đồ tuần tự luồng nghiệp vụ chính | Một sequence tổng dùng `ref over` gọi các sơ đồ con Seq_DongBoNguonLich / Seq_NhanEmail → Seq_XepViec, như mẫu `QuanLyNhaCungCap.puml` |
 
 Sơ đồ của từng UC vào Phụ lục E.
 

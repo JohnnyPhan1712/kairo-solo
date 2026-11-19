@@ -116,7 +116,7 @@ else
     DB_F -->> SVC: Trả về section
     deactivate DB_F
 
-    SVC -> DB_T: Tạo việc todo cho mọi dòng hợp lệ, chung batch_id (không qua Inbox, Pending)
+    SVC -> DB_T: Tạo việc todo cho mọi dòng hợp lệ, chung batch_id; việc có Assignee vào My tasks người đó (BR03)
     activate DB_T
     DB_T -->> SVC: Trả về số việc đã tạo
     deactivate DB_T

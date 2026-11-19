@@ -1,0 +1,13 @@
+flowchart LR
+    B["Trình duyệt<br/>Blade + Alpine.js"] -->|"HTTP + CSRF"| R["Route<br/>routes/modules/*.php"]
+    R --> MW["Middleware<br/>auth, EnsureAccountActive,<br/>EnsureUserIsAdmin, NoStoreHtml"]
+    MW --> C["Controller<br/>TaskController, TimeBlockController..."]
+    C -->|"validate, FormRequest"| V1["Kiểm tra đầu vào"]
+    C -->|"authorize"| P["Policy<br/>TaskPolicy, ProjectPolicy..."]
+    C --> S["Service<br/>TaskService, PlannerService,<br/>IcsSyncService, AuditService..."]
+    S --> M["Model (Eloquent)<br/>Task, TimeBlock, Project...<br/>trait Auditable"]
+    M --> DB[("MySQL")]
+    C -->|"HTML"| VW["View<br/>Blade, component dùng chung"]
+    C -->|"JSON (kéo thả, tự lưu)"| B
+    VW --> B
+    J["Bộ lập lịch, webhook email,<br/>link .ics xuất"] --> S

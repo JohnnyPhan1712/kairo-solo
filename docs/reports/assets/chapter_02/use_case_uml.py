@@ -19,7 +19,7 @@ LABEL = {
     'UC07': ['Thêm, sửa', 'việc con'],
     'UC08': ['Nối, gỡ', 'phụ thuộc'],
     'UC09': ['Xóa việc'],
-    'UC10': ['Phân loại việc', 'trong Inbox'],
+    'UC10': ['Xem Inbox', '(thông báo)'],
     'UC11': ['Xem việc qua view;', 'tìm, lọc, nhóm'],
     'UC12': ['Quản lý tab view,', 'Options, lưu view'],
     'UC13': ['Quản lý', 'section'],

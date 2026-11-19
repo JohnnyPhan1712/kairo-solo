@@ -50,9 +50,8 @@ export default function register(Alpine) {
     // inside the window. Scrolling or resizing closes it (see the popover and date picker templates).
     const place = (c, tries = 0) => {
         const p = c.$refs.pop;
-        if (!p) return;
-        // x-show only displays the panel on the next animation frame: measure it once it is there.
-        if (!p.offsetWidth) return tries < 3 && requestAnimationFrame(() => c.open && place(c, tries + 1));
+        // x-show (and the date picker's x-if) only puts the panel there on the next animation frame: measure it once it is there.
+        if (!p?.offsetWidth) return tries < 3 && requestAnimationFrame(() => c.open && place(c, tries + 1));
         const a = c.$root.getBoundingClientRect();
         const w = p.offsetWidth;
         const h = p.offsetHeight + (c.extraH || 0); // bộ chọn ngày: tính cả mục Repeats có thể bật thêm
