@@ -92,7 +92,7 @@ Hai điểm khác biệt:
 | CSDL | 23 bảng nghiệp vụ theo ERD (gồm `project_templates`, `field_templates`, `mention_logs`, `away_ranges`), khóa ngoại, CHECK, cột sinh `owner_flag`; seeder demo |
 | Audit trail, phân quyền ở server, tìm kiếm | Có (trait `Auditable`, `AuditService`, Policy theo module, `GET /search`) |
 | Kiểm thử tự động | 381 test, đạt hết (`DocumentTest` cần extension GD), gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node |
-| Triển khai online | Đã chạy từ 2026-11-09 trên Azure for Students (Ubuntu 24.04, Nginx, PHP 8.4, MySQL, HTTPS Let's Encrypt, cron `schedule:run`); cách làm ở `docs/notes/huong-dan-trien-khai-thuc-te.md` |
+| Triển khai online | Đã chạy từ 2026-11-09 trên Azure for Students (Ubuntu 24.04, Nginx, PHP 8.4, MySQL, HTTPS Let's Encrypt, cron `schedule:run`); cách làm ở `docs/notes/trien-khai.md` |
 | Trang lỗi riêng 403/404/419/500/503 | Có (`resources/views/errors/`, `components/error-page`, `ErrorPagesTest`) |
 | Còn tồn đọng nhỏ (N+1, múi giờ hiển thị theo Profile…) | Xem `docs/progress.md` |
 
@@ -323,7 +323,7 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 | `docs/reports/` | Báo cáo: file Word (bản làm việc thật) và mỗi phần một file `.md` có tiền tố số |
 | [docs/decision.md](docs/decision.md) | Quyết định đã chốt, được ưu tiên khi tài liệu mâu thuẫn |
 | [docs/progress.md](docs/progress.md) | Việc đang làm, tồn đọng |
-| [docs/notes/](docs/notes/_index.md) | Ghi chú theo chủ đề: `ke-hoach-tong-the.md` (kế hoạch), `yeu-cau-cai-tien.md` (yêu cầu cải tiến từ dùng thử), `dac-ta-use-case.md`, `kien-truc-code.md` (cách code), `thong-tin-co-so-du-lieu.md` |
+| [docs/notes/](docs/notes/_index.md) | Ghi chú theo chủ đề: `yeu-cau-cai-tien.md` (yêu cầu cải tiến từ dùng thử), `dac-ta-use-case.md`, `kien-truc-code.md` (cách code), `trien-khai.md` (triển khai); CSDL ở `docs/reports/assets/chapter_02/erd.dbml` |
 | `docs/archived/` | Lưu trữ, không dùng nữa (rà soát sản phẩm, rà soát CSDL, danh sách màn mockup, so sánh Asana, bản kế hoạch/tiến độ cũ…) |
 | [PRODUCT.md](PRODUCT.md) | Định hướng sản phẩm / UI |
 
