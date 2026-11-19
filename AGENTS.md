@@ -17,13 +17,11 @@
 ## Giao việc để tiết kiệm (Claude Code, được phép tự gọi agent phụ không cần hỏi)
 - Phiên chính (Opus) giữ phần cần suy nghĩ: hỏi người dùng, đề xuất, chọn phương án, lập kế hoạch, code logic khó và BR, duyệt kết quả.
 - `kairo-worker` (Sonnet): code theo đặc tả đã rõ, sửa hàng loạt theo mẫu, viết test theo mẫu. `kairo-scout` (Haiku, chỉ đọc): tìm code trên nhiều file, đọc log, chạy test và tóm tắt.
-- `kairo-browser` (Sonnet, Playwright, không sửa code): tự test Kairo theo tiêu chí nghiệm thu, khảo sát app mẫu. Xem web luôn dùng Playwright, không dùng Claude in Chrome.
-- Thay đổi thấy được trên giao diện phải tự mở Playwright test đạt rồi mới báo người dùng kiểm tra: đợt lớn giao `kairo-browser`, sửa nhỏ thì phiên chính tự xem.
+- Thay đổi thấy được trên giao diện thì phiên chính tự mở trình duyệt kiểm đạt rồi mới báo người dùng kiểm tra. Xem web dùng Playwright hoặc trình duyệt trong app, không dùng Claude in Chrome.
 - Chỉ giao khi việc phải đọc nhiều file hoặc lặp nhiều lần; việc vài lần gọi công cụ thì tự làm. Giao kèm đặc tả đủ rõ (file, cách làm, tiêu chí xong), và kiểm lại diff trước khi báo xong. Agent khác không có agent phụ thì tự làm.
 
 ## Mục lục (chỉ đọc khi cần)
 - Việc đang làm, tồn đọng: `docs/progress.md`
-- Yêu cầu cải tiến người dùng gom khi dùng thử: `docs/notes/yeu-cau-cai-tien.md`
 - Cách code giai đoạn 4 (đọc trước khi code): `docs/notes/kien-truc-code.md`
 - Quyết định đã chốt và lý do: `docs/decision.md`
 - Ghi chú theo chủ đề: `docs/notes/_index.md`

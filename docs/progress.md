@@ -1,25 +1,28 @@
 # Tiến độ (Active Thread)
 
-> Cắt gọn 2026-11-19 (Đợt 21 rà soát, T2). Nhật ký các đợt trước xem `git log` và bản cũ của file này trong git (trước commit Đợt 21).
+> Cắt gọn 2026-11-19. Nhật ký các đợt trước xem `git log` và bản cũ của file này trong git (trước commit Đợt 21).
 
 ## Đang ở đâu
-- **Giai đoạn 6:** dùng thử, cải tiến, rà soát theo "Hàng đợi giao việc" của `docs/notes/ra-soat-2026-11-17.md`, viết báo cáo. Giai đoạn 1–5 xong.
-- **Bản online** chạy trên Azure từ 2026-11-09: `https://20.24.213.130.sslip.io`; cách cài, cập nhật, vận hành ở `docs/notes/trien-khai.md`.
-- **Rà soát 2026-11-17:** Đợt 1–21, N1, N2 đều xong và commit (Đợt 20 tách `tasks.js` thành `resources/js/tasks/`; Đợt 21 gom gọn tài liệu, các note cũ xóa hẳn, không giữ ở `archived/`). Hàng đợi không còn đợt nào.
-- **Đợt cải tiến 2026-11-19 (chưa commit):** nguồn lịch Task/Event, sự kiện có độ dài thành việc có ước lượng + khối giờ + hạn lúc kết thúc, Planner Available nguyên giờ làm, sự kiện ẩn làm mờ, bỏ Lunch break, công tắc popup bắt đầu ngày, Documents gộp dòng Page, Admin console bỏ tiêu đề, Page lưu sau 300 ms. Chi tiết: `decision.md` 2026-11-19, `yeu-cau-cai-tien.md`. 4 migration mới `2026_11_19_*` (bản online phải `php artisan migrate`). Chương 2, 3 `.md` đã sửa theo, Word chưa.
-- **P1 phần còn lại (2026-11-19):** page tải nội dung khi mở, việc đã xong nạp theo trang 50 (GET /tasks/done); nginx mẫu trỏ `php8.4-fpm.sock`.
+- **Giai đoạn 6:** dùng thử, cải tiến theo yêu cầu người dùng gửi trong chat, viết báo cáo. Giai đoạn 1–5 xong.
+- **Bản online:** `https://kairo-mail.tech` (Azure, Email-to-Task qua Mailgun); cài, cập nhật, vận hành ở `docs/notes/trien-khai.md`. Lần cập nhật tới phải chạy `deploy.sh` (có 4 migration `2026_11_19_*`).
+- **Rà soát 2026-11-17 đã xong và file rà soát đã xóa** (xem lại: `git show 4db1b17:docs/notes/ra-soat-2026-11-17.md`). Không làm D1, D3, D4, D5 (phần còn); D1, D3 ghi ở chương 6 là hướng phát triển: D1 `tasks.field_values` gộp field dự án, field cá nhân và section trong một cột JSON (hướng: bảng `task_field_values`, section thành cột riêng); D3 hạn "cả ngày" mã hóa bằng giây thứ 59 (hướng: tách `due_date` và `due_time`).
+- **Đợt 2026-11-19 (đã commit):** nguồn lịch Task/Event, sự kiện có độ dài thành việc có ước lượng + khối giờ + hạn lúc kết thúc, Planner Available nguyên giờ làm, sự kiện ẩn làm mờ, bỏ Lunch break, công tắc popup bắt đầu ngày, Documents gộp dòng Page, Admin console bỏ tiêu đề, Page lưu sau 300 ms; P1 phần còn lại (page tải nội dung khi mở, việc đã xong nạp theo trang 50). Chi tiết: `decision.md` 2026-11-19.
 - **412 test đạt**, gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node.
 - Quy tắc ở `AGENTS.md` (`CLAUDE.md` chỉ là cầu nối). Trước khi code: đọc `docs/notes/kien-truc-code.md`. Quyết định đã chốt: `docs/decision.md`.
 
 ## Việc tiếp theo
-1. **File Word** (người dùng nhờ làm sau khi xong hàng đợi): gom các chỗ Word cần đổi mà mỗi đợt rà soát đã liệt kê; sửa chương 2, 3 theo `.md` (gồm đợt 11-19: BR26, BR30, BR32, BR35, FR02, FR28–FR30, FR32, FR33, FR36, US27, US30, UC30, bảng `users`, `calendar_sources`, `calendar_events`, wireframe Planner).
+1. **File Word:** sửa chương 2, 3 theo `.md` (`.md` là bản đúng). Đợt 11-19 đổi: BR26, BR30, BR32, BR35, FR02, FR28–FR30, FR32, FR33, FR36, US27, US30, UC30, bảng `users`, `calendar_sources`, `calendar_events`, wireframe Planner. Danh sách chỗ Word cần đổi của các đợt rà soát trước nằm trong file rà soát cũ (lệnh `git show` ở trên).
 2. **Báo cáo chưa viết:** chương 4 (test case, bảo mật, vận hành), chương 5 (Git, backlog, đóng góp), chương 6, phụ lục A–D, AI Development Log (mục 3.7). README còn `_TODO_`.
 3. **Sản phẩm nộp chưa có:** slide, video demo, Project Hub, SQL dump, minh chứng kiểm thử (ảnh vào `docs/reports/assets/`), CI (`.github/workflows`), kết quả Pint; sơ đồ hoạt động trên Lucid chưa xuất ảnh.
-4. Rà soát 11-17 đã hết việc: P1 phần còn lại xong 2026-11-19; D1, D3, D4, D5 (phần còn) không làm, D1, D3 ghi vào báo cáo là hướng phát triển.
-5. Mục cải tiến người dùng gom khi dùng thử: `docs/notes/yeu-cau-cai-tien.md` (mục "Để sau" chỉ làm khi người dùng tự báo).
+
+## Để sau (chỉ làm khi người dùng tự báo, không xếp vào kế hoạch)
+- Embed link trong editor (menu "/"); dự án đã có tab Embed.
+- Responsive mobile (NFR09, mục 2.6.3).
+- Đăng nhập Google: người dùng tạo OAuth Client ID trên Google Cloud trước (redirect `/auth/google/callback`), agent cài `laravel/socialite`, gắn tài khoản theo email, sửa UC01, UC02, BR43.
+- Schedule tự dàn theo estimate ("Plan my day", "Replan from now"); tra lại cách Super Productivity làm trước khi thiết kế.
+- Đồng hồ giúp tập trung (bấm giờ một việc, so với Estimate); khảo sát SP có ảnh `docs/reports/assets/asana/sp-survey-1115-*.png`.
 
 ## Tồn đọng còn đúng
-- Email-to-Task trên bản online cần tên miền có MX về Mailgun (`trien-khai.md` mục 5).
 - Giờ ở trình duyệt theo múi giờ trình duyệt (Profile tự đồng bộ theo trình duyệt nên thường khớp).
 - Nguồn lịch chỉ IPv4 (`gethostbynamel`), đồng bộ tuần tự; sự kiện dời ra ngoài 90 ngày tới bị coi là bị xóa ở nguồn.
 - Trash: mục con có nơi chứa cũng trong Trash bị ẩn tới khi khôi phục nơi chứa.

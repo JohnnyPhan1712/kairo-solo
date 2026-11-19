@@ -323,7 +323,7 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 | `docs/reports/` | Báo cáo: file Word (bản làm việc thật) và mỗi phần một file `.md` có tiền tố số |
 | [docs/decision.md](docs/decision.md) | Quyết định đã chốt, được ưu tiên khi tài liệu mâu thuẫn |
 | [docs/progress.md](docs/progress.md) | Việc đang làm, tồn đọng |
-| [docs/notes/](docs/notes/_index.md) | Ghi chú theo chủ đề: `yeu-cau-cai-tien.md` (yêu cầu cải tiến từ dùng thử), `dac-ta-use-case.md`, `kien-truc-code.md` (cách code), `trien-khai.md` (triển khai); CSDL ở `docs/reports/assets/chapter_02/erd.dbml` |
+| [docs/notes/](docs/notes/_index.md) | Ghi chú theo chủ đề: `dac-ta-use-case.md`, `kien-truc-code.md` (cách code), `trien-khai.md` (triển khai); CSDL ở `docs/reports/assets/chapter_02/erd.dbml` |
 | `docs/archived/` | Lưu trữ, không dùng nữa (rà soát sản phẩm, rà soát CSDL, danh sách màn mockup, so sánh Asana, bản kế hoạch/tiến độ cũ…) |
 | [PRODUCT.md](PRODUCT.md) | Định hướng sản phẩm / UI |
 

@@ -1,81 +1,91 @@
-# Triển khai bản online (giai đoạn 5)
+# Triển khai và vận hành bản online
 
-Cập nhật: 2026-11-19 (gộp hướng dẫn triển khai thực tế vào đây) · Trạng thái: **đang chạy tại `https://20.24.213.130.sslip.io` (Azure for Students, từ 2026-11-09)**. Email-to-Task cần tên miền mua (mục 5).
+Cập nhật: 2026-11-19 · Trạng thái: **đang chạy tại `https://kairo-mail.tech`** (Azure for Students), Email-to-Task chạy qua Mailgun.
 
-File đi kèm: `deploy/env.production.example` (mẫu `.env` thật), `deploy/deploy.sh` (cập nhật bản online), `deploy/nginx-kairo.conf`.
+File đi kèm trong `deploy/`: `env.production.example` (mẫu `.env` thật), `deploy.sh` (cập nhật bản online), `nginx-kairo.conf` (cấu hình nginx).
 
-## 1. Cần gì và tốn gì (để bàn với team)
+Mật khẩu và khóa bí mật **không ghi ở đây**: chỗ nào cần thì ghi `<...>` kèm nơi lấy. Giá trị thật chỉ nằm trong `/var/www/kairo/.env` trên máy chủ.
 
-| Thứ | Để làm gì | Bắt buộc? | Ghi chú chi phí (tham khảo, kiểm lại lúc mua) |
-|---|---|---|---|
-| VPS Ubuntu 24.04, 1 GB RAM, có IPv4 | Chạy app, MySQL, cron | Có | Gói nhỏ nhất của DigitalOcean, Vultr, Hetzner hoặc nhà cung cấp Việt Nam, thường vài USD mỗi tháng. GitHub Student Pack có thể còn credit DigitalOcean, kiểm lại |
-| Tên miền | HTTPS có tên đẹp; **MX cho Email-to-Task**; Mailgun gửi thư không vào spam | Chỉ bắt buộc cho Email-to-Task và gửi thư cho người ngoài | `.com` khoảng 10 USD mỗi năm; tên miền `.id.vn` rẻ hơn (kiểm chương trình VNNIC hiện tại). DNS quản lý miễn phí bằng Cloudflare |
-| Mailgun | Gửi thư (SMTP) và nhận thư (Inbound Route → webhook) | Có cho Email-to-Task | Kiểm gói miễn phí hiện tại khi đăng ký; trước đây gói thử chỉ gửi được tới tối đa 5 người nhận đã xác minh |
+## 1. Đường dẫn quản trị
 
-**Phương án không tốn tiền tên miền (tạm thời):** dùng IP của VPS với tên miễn phí kiểu `<ip>.sslip.io`, vẫn lấy được HTTPS. Có thể dùng hầu hết app, link xuất lịch Google và email nhắc hạn (dùng Gmail SMTP kèm mật khẩu ứng dụng, hoặc sandbox Mailgun gửi cho thành viên đã xác minh). **Email-to-Task chưa chạy được** vì cần MX trên tên miền của mình. Khi mua tên miền thì chỉ cần đổi `APP_URL`, chạy lại certbot và cấu hình Mailgun.
+| Dịch vụ | Để làm gì | Đường dẫn |
+|---|---|---|
+| Kairo | Trang người dùng; `/up` trả 200 khi Laravel chạy | https://kairo-mail.tech · https://kairo-mail.tech/up |
+| Azure Portal | Máy ảo, IP, tường lửa (NSG), theo dõi tài nguyên | https://portal.azure.com (Virtual machines) |
+| Name.com | DNS của `kairo-mail.tech` (tên miền từ GitHub Student Pack) | https://www.name.com/account/domain/details/kairo-mail.tech/dns |
+| Mailgun | Gửi thư (domain `mg.kairo-mail.tech`), nhận thư (Routes), khóa ký webhook | https://app.mailgun.com (Sending › Domains; Receiving › Routes; Settings › API Security) |
+| GitHub | Mã nguồn `JohnnyPhan1712/kairo-solo` (nhánh `main`), Deploy key chỉ đọc của máy chủ | https://github.com/JohnnyPhan1712/kairo-solo · Settings › Deploy keys |
 
-## 1b. Bản đang chạy (Azure)
+## 2. Máy chủ
 
 | Thành phần | Cấu hình |
 |---|---|
-| Nền tảng | Microsoft Azure for Students (100 USD credit qua GitHub Student Pack, không cần thẻ) |
-| Máy ảo | `Standard_B2als_v2`: 2 vCPU, 4 GB RAM (đủ build Vite), 28 GB SSD; Ubuntu 24.04; East Asia (Hồng Kông) |
-| Mạng | IP `20.24.213.130`, NSG mở 22, 80, 443; tên `20.24.213.130.sslip.io` (sslip.io trỏ thẳng về IP, không cần mua tên miền); HTTPS Let's Encrypt |
-| Phần mềm | PHP 8.4 (PPA `ondrej/php`), Composer 2, MySQL 8.0 (DB và user `kairo`), Node 22 |
-| Thư mục | `/var/www/kairo`, chủ là `www-data` |
+| Máy ảo | Azure for Students (100 USD credit), `Standard_B2als_v2`: 2 vCPU, 4 GB RAM (đủ build Vite), 28 GB SSD; Ubuntu 24.04 LTS; East Asia (Hồng Kông) |
+| Mạng | IP `20.24.213.130`; NSG mở 22 (SSH), 80 (HTTP, cấp chứng chỉ), 443 (HTTPS); UFW mở OpenSSH và Nginx Full |
+| Phần mềm | nginx, PHP 8.4-FPM (PPA `ondrej/php`), Composer 2, MySQL 8.0, Node 22 |
+| Thư mục | `/var/www/kairo`, chủ là `www-data:www-data` (`/var/www` là home của `www-data`) |
+| SSH | `ssh azureuser@20.24.213.130` (mật khẩu hoặc khóa: tài khoản Azure của người dùng) |
 
-Luồng request: trình duyệt → DNS sslip.io → NSG Azure → UFW → nginx (HTTPS, tệp tĩnh, chặn `.env`, `.git`) → PHP-FPM qua socket `/run/php/php8.4-fpm.sock` → Laravel → MySQL.
+Luồng request: trình duyệt → DNS Name.com → NSG Azure → UFW → nginx (HTTPS, tệp tĩnh, chặn `.env`, `.git`) → PHP-FPM qua `/run/php/php8.4-fpm.sock` → Laravel → MySQL.
 
-## 2. Chuẩn bị máy chủ (một lần)
+## 3. DNS (Name.com)
 
-```bash
-# PHP 8.4: composer.lock cần PHP >= 8.4.1, Ubuntu 24.04 chỉ có sẵn 8.3
-sudo add-apt-repository -y ppa:ondrej/php
-sudo apt update && sudo apt install -y nginx mysql-server git unzip certbot python3-certbot-nginx \
-  php8.4-fpm php8.4-cli php8.4-mysql php8.4-mbstring php8.4-xml php8.4-curl php8.4-zip php8.4-bcmath php8.4-intl php8.4-gd
-# Composer
-curl -sS https://getcomposer.org/installer | php && sudo mv composer.phar /usr/local/bin/composer
-# Node 22 (Vite 7 cần Node >= 20.19; bản nodejs của Ubuntu 24.04 là 18, không đủ)
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs
-```
+| Loại | Host | Giá trị | Ưu tiên | Để làm gì |
+|---|---|---|---|---|
+| A | `@` | `20.24.213.130` | | `kairo-mail.tech` về máy chủ |
+| A | `www` | `20.24.213.130` | | `www.kairo-mail.tech` về máy chủ |
+| MX | `inbox` | `mxa.mailgun.org` | 10 | Thư gửi tới `@inbox.kairo-mail.tech` vào Mailgun (Email-to-Task) |
+| MX | `inbox` | `mxb.mailgun.org` | 10 | Như trên, máy dự phòng |
+| TXT | `mg` | `v=spf1 include:mailgun.org ~all` | | SPF cho thư gửi đi từ `mg.kairo-mail.tech` |
+| TXT | `k1._domainkey.mg` | `<khóa DKIM>` | | DKIM, thư không vào Spam. Lấy ở Mailgun › Sending › Domains › `mg.kairo-mail.tech` › DNS records |
+| CNAME | `email.mg` | `mailgun.org` | | Theo dõi lượt mở, bấm link của Mailgun |
 
-- PHP (`/etc/php/8.4/fpm/php.ini`): `upload_max_filesize = 100M`, `post_max_size = 110M` (Đợt 26: tệp tới 100 MB như Asana) (webhook Mailgun kèm tệp); `curl.cainfo` thường đã đúng trên Ubuntu (máy dev Windows thì thiếu). Xong thì `sudo systemctl restart php8.4-fpm`.
-- MySQL: `sudo mysql` (dán lệnh ở dấu nhắc `mysql>`, tránh Bash hiểu `!` trong mật khẩu là History Expansion) rồi `CREATE DATABASE kairo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER 'kairo'@'localhost' IDENTIFIED BY '<mat-khau>'; GRANT ALL ON kairo.* TO 'kairo'@'localhost';`
-- Tường lửa: `sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable`.
+## 4. Mailgun
 
-## 3. Cài app lần đầu
+- **Gửi (SMTP):** domain `mg.kairo-mail.tech`, máy `smtp.mailgun.org` cổng 587 (TLS), tài khoản `postmaster@mg.kairo-mail.tech`, mật khẩu `<lấy hoặc đặt lại ở Mailgun › Sending › Domain settings › SMTP credentials>`, thư đi từ `no-reply@kairo-mail.tech`.
+- **Nhận (Email-to-Task):** Receiving › Routes có route `match_recipient(".*@inbox.kairo-mail.tech")`, hành động Forward tới `https://kairo-mail.tech/webhooks/inbound-email`.
+- **Khóa ký webhook:** Settings › API Security › HTTP webhook signing key, điền vào `MAILGUN_WEBHOOK_SIGNING_KEY`. Webhook kiểm chữ ký, timestamp và token dùng một lần (`InboundEmailController`).
+- Địa chỉ người dùng: `{token}@inbox.kairo-mail.tech` (My tasks), thêm `+p{id}` là vào dự án (việc chưa giao).
 
-Repo `kairo-solo` là private: tạo SSH key trên máy chủ (`sudo -u www-data ssh-keygen -t ed25519`), thêm vào GitHub ở **Settings > Deploy keys** (chỉ đọc). Để SSH không hỏi xác nhận vân tay mãi: `sudo -u www-data ssh-keyscan -t ed25519 github.com | sudo -u www-data tee -a /var/www/.ssh/known_hosts`.
+## 5. MySQL
 
-```bash
-sudo mkdir -p /var/www/kairo && sudo chown www-data:www-data /var/www /var/www/kairo   # /var/www là home của www-data: composer, npm cần ghi cache
-sudo -u www-data git clone git@github.com:JohnnyPhan1712/kairo-solo.git /var/www/kairo
-cd /var/www/kairo
-sudo -u www-data cp deploy/env.production.example .env   # rồi điền các chỗ <...>
-sudo -u www-data composer install --no-dev --optimize-autoloader
-sudo -u www-data php artisan key:generate
-sudo -u www-data bash deploy/deploy.sh                     # migrate, build, cache
-```
+MySQL 8.0 tại `127.0.0.1:3306`, CSDL `kairo` (`utf8mb4_unicode_ci`), tài khoản `kairo`, mật khẩu `<trong .env trên máy chủ>`.
 
-- **Không chạy `--seed`**: seeder tạo 4 tài khoản demo có mật khẩu công khai. Đăng ký đang tắt (`REGISTRATION=false`): bật tạm để tạo tài khoản đầu tiên, rồi nâng thành quản trị; các tài khoản sau tạo ở Admin › Users:
-  `sudo -u www-data php artisan tinker --execute="App\Models\User::where('email','<email>')->update(['role'=>'admin'])"`
-- nginx: chép `deploy/nginx-kairo.conf` sang `/etc/nginx/sites-available/kairo`, sửa `server_name` (socket `fastcgi_pass` đã là `php8.4-fpm.sock`, đổi nếu máy chủ chạy bản PHP khác), `ln -s` sang `sites-enabled`, `sudo nginx -t && sudo systemctl reload nginx`.
-- HTTPS: `sudo certbot --nginx -d <ten-mien-app> --non-interactive --agree-tos -m <email>` (tự gia hạn; chế độ không hỏi tránh ấn nhầm `n` ở câu điều khoản).
+Tạo lần đầu: `sudo mysql` rồi gõ ở dấu nhắc `mysql>` (tránh Bash hiểu `!` trong mật khẩu): `CREATE DATABASE kairo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER 'kairo'@'localhost' IDENTIFIED BY '<mat-khau>'; GRANT ALL ON kairo.* TO 'kairo'@'localhost';`
 
-## 4. Cron (bắt buộc: nhắc hạn, email buổi sáng, đồng bộ `.ics` theo tần suất từng nguồn, dọn Trash)
+## 6. File `.env` (`/var/www/kairo/.env`)
 
-`sudo crontab -u www-data -e`, thêm:
+Chép từ `deploy/env.production.example` (đã điền sẵn tên miền), chủ `www-data`, `chmod 600`. Những chỗ phải tự điền:
+
+| Biến | Lấy ở đâu |
+|---|---|
+| `APP_KEY` | `sudo -u www-data php artisan key:generate` (chỉ lần đầu; đổi khóa là mất phiên và dữ liệu mã hóa như link `.ics`) |
+| `DB_PASSWORD` | Mật khẩu tài khoản MySQL `kairo` (mục 5) |
+| `MAIL_PASSWORD` | Mật khẩu SMTP Mailgun (mục 4) |
+| `MAILGUN_WEBHOOK_SIGNING_KEY` | HTTP webhook signing key (mục 4) |
+
+Các giá trị cố định: `APP_URL=https://kairo-mail.tech`, `APP_DEBUG=false`, `REGISTRATION=false` (chỉ Admin tạo tài khoản), `SESSION_SECURE_COOKIE=true`, `QUEUE_CONNECTION=database` (cần queue worker, mục 9), `INBOUND_EMAIL_DOMAIN=inbox.kairo-mail.tech`. Sửa `.env` xong thì `sudo -u www-data php artisan optimize` (config đã cache).
+
+## 7. Nginx và HTTPS
+
+- Chép `deploy/nginx-kairo.conf` sang `/etc/nginx/sites-available/kairo` (đã đặt `server_name kairo-mail.tech www.kairo-mail.tech`, socket `php8.4-fpm.sock`, `client_max_body_size 110M`, header bảo mật, CSP chỉ báo), `ln -s` sang `sites-enabled`, rồi `sudo nginx -t && sudo systemctl reload nginx`.
+- Chứng chỉ Let's Encrypt (certbot tự thêm khối 443 và chuyển hướng 80, tự gia hạn):
+  `sudo certbot --nginx -d kairo-mail.tech -d www.kairo-mail.tech --non-interactive --agree-tos -m <email-cua-ban>`
+- PHP (`/etc/php/8.4/fpm/php.ini`): `upload_max_filesize = 100M`, `post_max_size = 110M` (tệp tới 100 MB, webhook Mailgun kèm tệp), rồi `sudo systemctl restart php8.4-fpm`.
+
+## 8. Cron (`sudo crontab -u www-data -e`)
 
 ```
 * * * * * cd /var/www/kairo && php artisan schedule:run >> /dev/null 2>&1
 30 3 * * * mysqldump --single-transaction kairo | gzip > /var/backups/kairo/kairo-$(date +\%a).sql.gz
 ```
 
-Dòng thứ hai là bản sao lưu CSDL mỗi đêm, giữ 7 bản xoay theo thứ trong tuần. Cần `sudo mkdir -p /var/backups/kairo && sudo chown www-data /var/backups/kairo`, và tài khoản `kairo` đọc được qua `/var/www/.my.cnf` (`[client]`, `user=kairo`, `password=...`; `chmod 600`, chủ là `www-data`; nằm ngoài `public/` nên nginx không phục vụ). Nên tải bản sao lưu về máy mình định kỳ.
+- Dòng 1: nhắc hạn, email "Your day", email gom, đồng bộ `.ics` theo tần suất từng nguồn, dọn Trash.
+- Dòng 2: sao lưu CSDL 03:30 mỗi đêm, giữ 7 bản xoay theo thứ. Cần `sudo mkdir -p /var/backups/kairo && sudo chown www-data /var/backups/kairo` và `/var/www/.my.cnf` (`[client]`, `user=kairo`, `password=<...>`; chủ `www-data`, `chmod 600`). Nên tải bản sao lưu về máy định kỳ.
 
-## 4b. Queue worker (bắt buộc: email lời mời, email "hết bị chặn")
+## 9. Queue worker (email lời mời, email "hết bị chặn")
 
-Thư phát sinh trong request đi qua bảng `jobs` (`QUEUE_CONNECTION=database`), chỉ vào hàng đợi khi transaction commit. Thư của cron `notifications:send` và nút gửi thư thử vẫn gửi ngay. Tạo `/etc/systemd/system/kairo-queue.service`:
+Thư phát sinh trong request đi qua bảng `jobs`, chỉ vào hàng đợi khi transaction commit; thư của cron và thư thử gửi ngay. Tạo `/etc/systemd/system/kairo-queue.service`:
 
 ```
 [Unit]
@@ -92,36 +102,49 @@ Restart=always
 WantedBy=multi-user.target
 ```
 
-Bật: `sudo systemctl daemon-reload && sudo systemctl enable --now kairo-queue`; xem: `systemctl status kairo-queue`, `journalctl -u kairo-queue -f`. `--max-time=3600` cho worker thoát mỗi giờ để systemd bật lại (giải phóng bộ nhớ); `deploy.sh` chạy `queue:restart` để worker nạp code mới.
+Bật: `sudo systemctl daemon-reload && sudo systemctl enable --now kairo-queue`. Thư lỗi 3 lần vào `failed_jobs`: xem `php artisan queue:failed`, gửi lại `queue:retry all`, bỏ `queue:flush`. Nếu `.env` đang để `QUEUE_CONNECTION=sync` thì thư gửi ngay trong request (vẫn chạy, chỉ chậm khi mời nhiều người); đổi sang `database` thì phải bật worker này.
 
-Thư gửi lỗi 3 lần (cách nhau 60 giây) vào bảng `failed_jobs`: xem bằng `php artisan queue:failed`, gửi lại bằng `php artisan queue:retry all`, bỏ bằng `php artisan queue:flush`.
+## 10. Cài lần đầu (máy mới)
 
-## 5. Mailgun
+```bash
+sudo add-apt-repository -y ppa:ondrej/php     # composer.lock cần PHP >= 8.4.1
+sudo apt update && sudo apt install -y nginx mysql-server git unzip certbot python3-certbot-nginx \
+  php8.4-fpm php8.4-cli php8.4-mysql php8.4-mbstring php8.4-xml php8.4-curl php8.4-zip php8.4-bcmath php8.4-intl php8.4-gd
+curl -sS https://getcomposer.org/installer | php && sudo mv composer.phar /usr/local/bin/composer
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs   # Vite 7 cần Node >= 20.19
+sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
+```
 
-1. Thêm domain gửi (ví dụ `mg.<ten-mien>`), khai báo các bản ghi SPF, DKIM theo hướng dẫn của Mailgun trong DNS; lấy SMTP credentials điền `MAIL_*`.
-2. Nhận thư: bản ghi MX của `inbox.<ten-mien>` trỏ về Mailgun (theo hướng dẫn Receiving). Tạo Route: `match_recipient(".*@inbox.<ten-mien>")` → `forward("https://<ten-mien-app>/webhooks/inbound-email")`.
-3. Lấy **HTTP webhook signing key** điền `MAILGUN_WEBHOOK_SIGNING_KEY`, `INBOUND_EMAIL_DOMAIN=inbox.<ten-mien>`; chạy `php artisan optimize` lại (config đã cache).
+Repo private: tạo khóa SSH cho `www-data` (`sudo -u www-data ssh-keygen -t ed25519`), thêm vào GitHub Deploy keys (chỉ đọc), rồi `sudo -u www-data ssh-keyscan -t ed25519 github.com | sudo -u www-data tee -a /var/www/.ssh/known_hosts`.
 
-## 6. Kiểm tra (điều kiện xong giai đoạn 5)
+```bash
+sudo mkdir -p /var/www/kairo && sudo chown www-data:www-data /var/www /var/www/kairo
+sudo -u www-data git clone git@github.com:JohnnyPhan1712/kairo-solo.git /var/www/kairo
+cd /var/www/kairo
+sudo -u www-data cp deploy/env.production.example .env   # điền các chỗ <...> (mục 6)
+sudo -u www-data composer install --no-dev --optimize-autoloader
+sudo -u www-data php artisan key:generate
+sudo -u www-data bash deploy/deploy.sh                     # migrate, build, cache
+```
 
-- [ ] `https://<ten-mien-app>/up` trả 200; trang lạ trả trang 404 của Kairo, không lộ stack trace (`APP_DEBUG=false`).
-- [ ] Đăng ký, đăng nhập, mời thành viên: email mời tới hộp thư thật.
-- [ ] Gửi thư tới địa chỉ Inbox (Settings > Inbox address) thì sau vài giây việc hiện trong My tasks; thử thêm địa chỉ dự án có dấu `+`.
-- [ ] Có email nhắc hạn và email "Your day" trong giờ làm việc (cron đang chạy: `php artisan schedule:list`).
-- [ ] Thêm link `.ics` của Moodle loại Course thì sự kiện thành việc ở My tasks; sau 5 phút đồng bộ lại không trùng.
-- [ ] Dán link xuất lịch vào Google Calendar (Thêm lịch > Từ URL): Google tải được.
-- [ ] Khóa một tài khoản trong Admin: người đó bị đăng xuất ngay.
-- [ ] Chạy `deploy/deploy.sh` lần hai: trong lúc chạy thấy trang 503 "Kairo is updating", xong thì vào lại bình thường.
+Sau đó làm mục 7, 8, 9. **Không chạy `--seed`** (seeder tạo 4 tài khoản demo mật khẩu công khai). Tài khoản đầu tiên: bật tạm `REGISTRATION=true`, đăng ký, nâng thành admin (mục 12), tắt lại; các tài khoản sau tạo ở Admin › Users.
 
-## 7. Cập nhật về sau
+## 11. Cập nhật code
 
-Mỗi đợt cải tiến (giai đoạn 6): commit, push `main`, rồi `ssh azureuser@20.24.213.130` và chạy `sudo -u www-data bash /var/www/kairo/deploy/deploy.sh`. Sửa `.env` thì chạy `php artisan optimize` lại.
+Commit, push `main`, rồi trên máy chủ:
+
+```bash
+cd /var/www/kairo && sudo -u www-data bash deploy/deploy.sh
+```
 
 `deploy.sh` lần lượt: `artisan down` (trang 503 "Kairo is updating"), `git pull --ff-only`, `composer install --no-dev`, `npm ci && npm run build`, `migrate --force`, `optimize:clear && optimize`, `queue:restart`; `artisan up` chạy qua `trap EXIT` nên trang mở lại cả khi một bước lỗi.
 
-## 8. Lệnh vận hành
+Sau khi cập nhật nên thử: `/up` trả 200; đăng nhập; gửi một thư tới địa chỉ Inbox thì việc hiện trong My tasks sau vài giây; `php artisan schedule:list` có lịch.
 
-- Log: `tail -n 50 -f /var/www/kairo/storage/logs/laravel.log`, `sudo tail -n 50 -f /var/log/nginx/error.log`.
+## 12. Lệnh vận hành
+
+- Nâng admin: `cd /var/www/kairo && sudo -u www-data php artisan tinker --execute="App\Models\User::where('email','<email>')->update(['role'=>'admin'])"`
+- Mở khóa tài khoản: `... --execute="App\Models\User::where('email','<email>')->update(['is_locked'=>false])"`
+- Log: `tail -n 50 -f /var/www/kairo/storage/logs/laravel-$(date +%F).log` (`LOG_CHANNEL=daily`), `sudo tail -n 50 -f /var/log/nginx/error.log`, `journalctl -u kairo-queue -f`.
 - Dịch vụ: `sudo systemctl status nginx php8.4-fpm mysql kairo-queue` (`restart` để khởi động lại).
 - Cron: `sudo crontab -u www-data -l`; `cd /var/www/kairo && sudo -u www-data php artisan schedule:list`.
-- Mở khóa tài khoản: `sudo -u www-data php artisan tinker --execute="App\Models\User::where('email','<email>')->update(['is_locked'=>false])"`.
