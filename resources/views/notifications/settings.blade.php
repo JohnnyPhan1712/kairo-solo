@@ -2,7 +2,7 @@
      Đợt 26 như Asana: Browser notifications; Email notifications chia nhóm Updates on your work / Communication / Summaries,
      nhãn ngắn không mô tả; Do not disturb có Pause và lịch riêng (khung giờ + ngày nghỉ). Giờ làm việc nay ở Settings › Schedule. --}}
 @php
-    $stages = [['remind_day_before', '1 day before'], ['remind_hour_before', '1 hour before'], ['remind_at_due', 'When due'], ['remind_overdue', 'When overdue']];
+    $stages = [['remind_week_before', '7 days before'], ['remind_day_before', '1 day before'], ['remind_hour_before', '1 hour before'], ['remind_at_due', 'When due']];
     $groups = [
         'Updates on your work' => [
             ['email_assigned', 'When work is assigned to you'],

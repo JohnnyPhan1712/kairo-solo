@@ -138,10 +138,10 @@
     <div class="flex-1 min-w-0 flex flex-col">
         <header class="h-12 shrink-0 flex items-center gap-2 px-6 border-b border-line bg-bg">
             @include('create.partials.top-bar')
-            {{-- Tìm việc và dự án của mình (GET /search, modules/search.js): gõ từ 2 ký tự, ↑ ↓ Enter hoặc chuột, Esc đóng --}}
+            {{-- Tìm việc và dự án của mình (GET /search, modules/search.js): gõ là lọc (chip chưa gõ: cả loại đó), ↑ ↓ Enter hoặc chuột, Esc đóng --}}
             <div class="relative w-[340px] max-w-full" x-data="topbarSearch" @click.outside="open = false">
                 <x-icon name="search" :size="15" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
-                <input type="text" class="input pl-8" placeholder="Search tasks and projects" maxlength="100" autocomplete="off" aria-label="Search tasks and projects"
+                <input type="text" class="input pl-8" placeholder="Search" maxlength="100" autocomplete="off" aria-label="Search tasks and projects"
                        role="combobox" aria-autocomplete="list" aria-controls="topbar-search-list" :aria-expanded="box" :aria-activedescendant="active >= 0 && box ? flat[active]?.dom : null"
                        x-model="q" @input="type()" @focus="show()" @click="show()"
                        @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)" @keydown.enter.prevent="go()" @keydown.escape="box && ($event.stopPropagation(), open = false)">

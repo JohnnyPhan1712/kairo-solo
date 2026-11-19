@@ -4,7 +4,7 @@
 import { api } from '../common/utils.js';
 
 export default function register(Alpine) {
-    // Inbox kiểu Asana (chốt 2026-11-19): rows là thông báo đã dựng ở Blade { id, type, task, title, url, text, excerpt, ago,
+    // Inbox kiểu Asana (chốt 2026-11-19): rows là thông báo đã dựng ở Blade { id, type, task, title, url, text, excerpt, items, more, ago,
     // group (0 Today, 1 Past 7 days, 2 Earlier), read, bookmarked, archived }. Mọi dòng cùng một kiểu (bỏ Inbox, Pending).
     // Tab, lọc, xếp chạy trên trình duyệt; đọc, Bookmark, Archive lưu ngay (PATCH /inbox/notifications/{id}).
     Alpine.data('inbox', (rows) => ({

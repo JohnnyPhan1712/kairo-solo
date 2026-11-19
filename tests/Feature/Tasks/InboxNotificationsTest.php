@@ -136,6 +136,6 @@ class InboxNotificationsTest extends TestCase
         // 2026-11-19: dòng gộp của nguồn lịch (không gắn việc) hiện tên nguồn, số việc, vài tên việc và mở My tasks
         InboxNotification::send($this->editor->id, 'calendar_batch', null, null, ['source' => 'UIT', 'count' => 7, 'titles' => ['Quiz 1', 'Lab 2'], 'url' => '/my-tasks']);
         $row = $this->rows($this->editor)['UIT'];
-        $this->assertSame(['7 new tasks from UIT in My tasks', 'Quiz 1, Lab 2, …', '/my-tasks'], [$row['text'], $row['excerpt'], $row['url']]);
+        $this->assertSame(['7 new tasks from UIT in My tasks', ['Quiz 1', 'Lab 2'], 5, '/my-tasks'], [$row['text'], $row['items'], $row['more'], $row['url']]);
     }
 }

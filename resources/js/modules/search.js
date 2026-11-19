@@ -45,10 +45,13 @@ export default function register(Alpine) {
                 remember({ type: 'task', id: t.id, title: t.title, sub: p ? p.name : 'My tasks', route: p ? p.route : null, done: t.status === 'done',
                     url: p ? `/projects/${p.code}?task=${t.id}` : `/my-tasks?task=${t.id}` });
             });
+            // Đóng ô (bấm ra ngoài, Esc) thì bỏ chip, như Asana; mở lại show() tải lại theo trạng thái mặc định
+            this.$watch('open', (v) => { if (!v && this.chip) { this.chip = ''; this.res = { tasks: [], projects: [], people: [] } } });
         },
 
         get term() { return this.q.trim() },
-        get searching() { return this.term.length >= 2 || !!this.person },
+        // Chip chưa gõ chữ vẫn tìm: máy chủ liệt kê cả loại đó
+        get searching() { return !!this.term || !!this.person || !!this.chip },
         get box() { return this.open },
         // Nhóm kèm chỉ số chung `i` để chuột và ↑ ↓ dùng cùng một danh sách; dự án, người có `name`, dòng hiện `title`
         get groups() {
@@ -63,14 +66,14 @@ export default function register(Alpine) {
             });
             if (!this.searching) return this.recents.length ? [make('Recents', 'task', this.recents, '')] : [];
             return Object.entries(KINDS).filter(([k]) => this.res[k].length)
-                .map(([k, [label, kind]]) => make(this.person && k === 'tasks' ? `Tasks assigned to ${this.person.name}` : label, kind, this.res[k], k));
+                .map(([k, [label, kind]]) => make(this.person && k === 'tasks' ? `Tasks assigned to ${this.person.name}` : !this.term && k === 'tasks' ? 'My open tasks' : label, kind, this.res[k], k));
         },
         get flat() { return this.groups.flatMap((g) => g.rows) },
         get msg() {
             if (!this.searching) return '';
             if (this.error) return this.error;
             if (this.flat.length) return '';
-            return this.busy ? 'Searching…' : this.person ? `No tasks assigned to ${this.person.name}` : `No results for "${this.term}"`;
+            return this.busy ? 'Searching…' : this.person ? `No tasks assigned to ${this.person.name}` : this.term ? `No results for "${this.term}"` : `No ${this.chip} yet`;
         },
         sub(r) {
             return r.kind === 'project' ? 'Project' : r.kind === 'person' ? r.email : [r.parent && `Subtask of ${r.parent}`, r.place].filter(Boolean).join(' · ');
@@ -90,8 +93,7 @@ export default function register(Alpine) {
         },
 
         show() {
-            this.recents = readRecents();
-            this.open = true;
+            if (!this.open) this.refresh();
         },
         type() {
             this.person = null; // gõ lại thì bỏ chế độ "việc của một người"
@@ -165,8 +167,8 @@ export default function register(Alpine) {
             this.$nextTick(() => document.getElementById(this.flat[this.active].dom)?.scrollIntoView({ block: 'nearest' }));
         },
         go() {
-            // Chưa gõ gì (đang hiện Recents) thì phải chọn dòng bằng ↑ ↓ trước, tránh nhảy trang khi bấm Enter nhầm
-            const r = this.flat[this.searching ? Math.max(this.active, 0) : this.active];
+            // Chưa gõ gì (Recents, danh sách theo chip) thì phải chọn dòng bằng ↑ ↓ trước, tránh nhảy trang khi bấm Enter nhầm
+            const r = this.flat[this.term || this.person ? Math.max(this.active, 0) : this.active];
             if (!this.open || !r) return;
             if (r.kind === 'person') return this.pickPerson(r);
             this.pick(r);

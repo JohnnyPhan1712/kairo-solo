@@ -83,6 +83,10 @@
                                     <p class="truncate text-[15px] text-fg" :class="r.read ? 'font-medium' : 'font-semibold'" :title="r.title" x-text="r.title"></p>
                                     <p class="text-[13px] text-fg-3" :class="density === 'compact' && 'truncate'"><span x-text="r.text"></span> · <span class="num" x-text="r.ago"></span></p>
                                     <p x-show="density === 'detailed' && r.excerpt" class="mt-1 text-[14px] text-fg-2 break-words line-clamp-3" x-text="r.excerpt"></p>
+                                    <ul x-show="density === 'detailed' && r.items?.length" class="mt-1 list-disc space-y-0.5 pl-5 text-[14px] text-fg-2 break-words marker:text-fg-3">
+                                        <template x-for="(it, n) in r.items" :key="n"><li x-text="it"></li></template>
+                                        <li x-show="r.more" class="list-none -ml-5 text-[13px] text-fg-3" x-text="'and ' + r.more + ' more'"></li>
+                                    </ul>
                                 </div>
                                 {{-- Như Asana: ⋯, Bookmark, Archive hiện khi rê chuột hoặc focus; màn hình cảm ứng luôn hiện --}}
                                 <div class="flex shrink-0 items-center gap-1">

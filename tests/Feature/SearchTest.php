@@ -122,10 +122,10 @@ class SearchTest extends TestCase
         $this->assertSame(['id' => $project->id, 'name' => 'Old term', 'archived' => true, 'route' => $project->id % 6 + 1, 'url' => route('projects.show', $project)], $this->search('old')['projects'][0]);
     }
 
-    public function test_short_keyword_is_empty_long_keyword_is_rejected_and_each_group_stops_at_twenty(): void
+    public function test_blank_keyword_is_empty_one_letter_searches_long_keyword_is_rejected_and_each_group_stops_at_twenty(): void
     {
         $this->task('Ox one');
-        $this->assertSame(['tasks' => [], 'projects' => [], 'people' => []], $this->search('o'));
+        $this->assertSame(['Ox one'], $this->titles('o'));
         $this->assertSame(['tasks' => [], 'projects' => [], 'people' => []], $this->search('   '));
 
         $this->actingAs($this->me)->getJson('/search?q='.str_repeat('a', 101))->assertUnprocessable()->assertJsonValidationErrors('q');
@@ -184,6 +184,22 @@ class SearchTest extends TestCase
         $this->assertSame(['tasks' => 1, 'projects' => 0, 'people' => 0], $only('tasks'));
         $this->assertSame(['tasks' => 0, 'projects' => 1, 'people' => 0], $only('projects'));
         $this->getJson('/search?q=moth&type=bogus')->assertUnprocessable();
+    }
+
+    public function test_type_without_keyword_lists_that_whole_type(): void
+    {
+        $this->project($this->me, 'Zeta live');
+        $this->project($this->me, 'Alpha old')->update(['archived_at' => now()]);
+        $this->project($this->other, 'Not mine');
+        $this->task('Open mine');
+        $this->task('Done mine', ['status' => Task::DONE]);
+        $this->task('Created for them', ['assignee_id' => $this->other->id]);
+
+        $list = fn (string $type) => $this->actingAs($this->me)->getJson('/search?type='.$type)->assertOk()->json();
+        // Dự án lưu trữ xuống cuối; việc: chỉ việc chưa xong giao cho mình
+        $this->assertSame(['Zeta live', 'Alpha old'], collect($list('projects')['projects'])->pluck('name')->all());
+        $this->assertSame(['Open mine'], collect($list('tasks')['tasks'])->pluck('title')->all());
+        $this->assertSame([$this->me->id], collect($list('people')['people'])->pluck('id')->all());
     }
 
     public function test_guests_are_refused(): void

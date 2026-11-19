@@ -19,7 +19,7 @@ Table users {
   remind_day_before boolean [not null, default: true]
   remind_hour_before boolean [not null, default: true]
   remind_at_due boolean [not null, default: true]
-  remind_overdue boolean [not null, default: true]
+  remind_week_before boolean [not null, default: true]
   daily_digest boolean [not null, default: true, note: 'email buổi sáng "Your day"']
   daily_digest_sent_on date [note: 'chống gửi hai lần trong ngày']
   mention_digest boolean [not null, default: true, note: 'email @mention và trả lời (UC34)']

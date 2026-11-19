@@ -7,7 +7,8 @@ use App\Models\User;
 use App\Support\TaskDates;
 use Illuminate\Http\Request;
 
-/** Ô tìm kiếm trên thanh trên: việc, dự án, người của người dùng. Đợt 26: tham số type, assignee; mỗi loại tối đa 20. */
+/** Ô tìm kiếm trên thanh trên: việc, dự án, người của người dùng. Đợt 26: tham số type, assignee; mỗi loại tối đa 20.
+ * Lọc từ 1 ký tự; q rỗng kèm type thì liệt kê cả loại đó (việc: việc chưa xong giao cho mình). */
 class SearchController extends Controller
 {
     const LIMIT = 20; // giao diện hiện 5 dòng, "Show more" mở tới 20
@@ -19,7 +20,7 @@ class SearchController extends Controller
         $type = $in['type'] ?? null;
         $assignee = $in['assignee'] ?? null; // việc của một người (thay cho q)
         $user = $request->user();
-        if (! $assignee && mb_strlen($q) < 2) {
+        if (! $assignee && $q === '' && ! $type) {
             return response()->json(['tasks' => [], 'projects' => [], 'people' => []]);
         }
         $like = '%'.addcslashes($q, '\\%_').'%'; // thoát \ % _ để chúng khớp đúng ký tự
@@ -36,7 +37,9 @@ class SearchController extends Controller
                 ->when($assignee,
                     // việc của người khác chỉ lấy trong dự án mình là thành viên
                     fn ($w) => $w->where('assignee_id', $assignee)->whereNotNull('project_id'),
-                    fn ($w) => $w->where('title', 'like', $like))
+                    fn ($w) => $q === ''
+                        ? $w->where('assignee_id', $user->id)->where('status', '!=', Task::DONE)
+                        : $w->where('title', 'like', $like))
                 ->with('project:id,name,archived_at,color', 'parent:id,title', 'assignee:id,name')
                 ->orderByRaw("status = 'done'")->latest('id')->limit(self::LIMIT)->get()
                 ->map(function (Task $t) use ($user) {
@@ -63,7 +66,7 @@ class SearchController extends Controller
         $projects = collect();
         if ($want('projects') && ! $assignee) {
             $projects = $user->projects()->where('projects.name', 'like', $like)
-                ->orderBy('projects.name')->limit(self::LIMIT)->get(['projects.id', 'projects.name', 'projects.archived_at', 'projects.color'])
+                ->orderByRaw('projects.archived_at IS NOT NULL')->orderBy('projects.name')->limit(self::LIMIT)->get(['projects.id', 'projects.name', 'projects.archived_at', 'projects.color'])
                 ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'archived' => (bool) $p->archived_at, 'route' => $p->route_color, 'url' => route('projects.show', $p)]);
         }
 

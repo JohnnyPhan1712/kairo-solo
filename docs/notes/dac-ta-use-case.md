@@ -1,6 +1,6 @@
 # Đặc tả use case
 
-Cập nhật: 2026-11-19 (UC10 viết lại thành Xem Inbox, bỏ Pending/Accept/phân loại theo chương 2; trước đó 2026-11-13: UC05, UC07, UC08, UC10, UC11, UC23–UC26 theo Đợt 12–14 và các bản sửa 11-12, 11-13; trước đó 2026-11-07: UC25–UC27, UC29, UC30 theo thiết kế Planner/Schedule (file đã xóa, xem git)) · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
+Cập nhật: 2026-11-19 (UC07 thêm đổi việc cha: Convert to › Subtask, Remove as subtask, kéo thả; UC10 viết lại thành Xem Inbox, bỏ Pending/Accept/phân loại theo chương 2; trước đó 2026-11-13: UC05, UC07, UC08, UC10, UC11, UC23–UC26 theo Đợt 12–14 và các bản sửa 11-12, 11-13; trước đó 2026-11-07: UC25–UC27, UC29, UC30 theo thiết kế Planner/Schedule (file đã xóa, xem git)) · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
 
 Nguồn: chương 2 (`docs/reports/03_chuong_2_yeu_cau_thiet_ke.md`) gồm Bảng 2.3 (quyền), 2.4 (US), 2.5 (UC), 2.7 (FR), 2.9 (BR), 2.16 (route), 2.17 (màn hình). Khi đặc tả và chương 2 lệch nhau, **chương 2 đúng**; sửa đặc tả cho khớp.
 
@@ -161,10 +161,15 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Luồng thay thế:**
   - 2a. Sửa tên, hạn, người được giao hoặc hoàn thành việc con ngay ở dòng thụt vào. Ở List: bấm đúng chữ tên thì sửa tại chỗ (Enter, Esc hoặc bấm ra ngoài là xong); bấm chỗ khác trên dòng hoặc nút › thì mở panel của việc con.
   - 1b. Board: thẻ có việc con hiện `n ⛓ ▾` ở chân thẻ (kèm số bình luận nếu có); bấm mở danh sách việc con ngay trên thẻ (hạn, avatar, sửa tên tại chỗ, rê chuột hiện nút đặt hạn); `+ Add subtask` mở dòng "Write a task name" kèm nút lịch và nút người phụ trách.
+  - 1c. Biến một việc có sẵn thành việc con (2026-11-19, như Asana): menu "..." của panel › Convert to › Subtask mở thanh "Find a task" dưới thanh đầu panel; ô trống gợi ý việc cấp trên cùng nơi, gõ từ 2 ký tự thì tìm trong mọi việc người dùng thấy (việc con không hiện vì không làm việc cha được). Chọn một việc: hệ thống đặt việc cha, bỏ section (giữ ngày, kế hoạch, khối giờ), toast có Undo. Ở List và bảng trái Timeline: kéo một dòng thả vào nửa giữa dòng khác (viền xanh cả dòng) cũng làm như vậy.
+  - 1d. Việc cha ở dự án khác (hoặc "Only me"): thanh hỏi một dòng "It goes to … with …" (Back / Move and convert); đồng ý thì việc chuyển sang nơi của việc cha như BR05 (mất field, phụ thuộc của nơi cũ) rồi thành việc con.
+  - 1e. Bỏ làm việc con: menu "..." › Remove as subtask (hoặc Convert to › Task): việc vào section của việc cha cũ, ngay sau nó; ở List, Timeline kéo dòng việc con ra thả giữa các việc thì việc thành việc thường ở chỗ thả. History có dòng "Parent task", Restore this value được.
 - **Ngoại lệ:**
   - 1a. Việc cha đã là việc con: không có "Add subtask" (chỉ một cấp).
+  - 1f. Việc đem đi đã có việc con riêng: báo "This task has its own subtasks. Move or remove them first." (một cấp).
+  - 1g. Không sửa được việc cha đã chọn, hoặc Biên tập không phải người tạo mà việc phải rời dự án: 422 kèm lý do, không đổi gì.
   - 3a. Giao cho người không thuộc dự án: 422.
-- **Hậu điều kiện:** Có việc con mới; việc con không vào Inbox hay My tasks của người được giao (BR04).
+- **Hậu điều kiện:** Có việc con mới (hoặc việc đã đổi việc cha); việc con được giao thì vào My tasks của người được giao kèm nhãn việc cha (BR04).
 - **Liên quan:** US02; FR06; BR04. **Màn hình:** Chi tiết việc, My tasks (List), Chi tiết dự án (List).
 
 ### UC08. Nối, gỡ phụ thuộc giữa việc

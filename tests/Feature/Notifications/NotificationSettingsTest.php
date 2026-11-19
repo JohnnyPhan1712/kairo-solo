@@ -22,12 +22,12 @@ class NotificationSettingsTest extends NotificationTestCase
 
     public function test_page_shows_the_switches_grouped_like_asana(): void
     {
-        $this->me->update(['remind_overdue' => false, 'mention_digest' => false]);
+        $this->me->update(['remind_week_before' => false, 'mention_digest' => false]);
         $res = $this->actingAs($this->me)->get('/settings/notifications?partial=1')->assertOk();
 
-        $res->assertSee($this->me->email)->assertSeeInOrder(['Updates on your work', 'Communication', 'Summaries', 'Your day, every morning', 'Start-of-day review', 'Do not disturb', 'Until tomorrow 9 am']);
+        $res->assertSee($this->me->email)->assertDontSee('When overdue')->assertSeeInOrder(['Updates on your work', '7 days before', 'When due', 'Communication', 'Summaries', 'Your day, every morning', 'Start-of-day review', 'Do not disturb', 'Until tomorrow 9 am']);
         $s = $res->viewData('settings');
-        $this->assertSame([true, false, false, false, true], [$s['remind_day_before'], $s['remind_overdue'], $s['daily_digest'], $s['mention_digest'], $s['email_assigned']]);
+        $this->assertSame([true, false, false, false, true], [$s['remind_day_before'], $s['remind_week_before'], $s['daily_digest'], $s['mention_digest'], $s['email_assigned']]);
         $this->assertSame([true, '17:00', '08:00', [0, 6]], [$s['quiet_on'], $s['quiet_from'], $s['quiet_to'], $s['quiet_days']]);
     }
 
@@ -57,10 +57,10 @@ class NotificationSettingsTest extends NotificationTestCase
         $this->assertFalse($this->me->fresh()->remind_hour_before);
         $this->assertTrue($this->me->fresh()->remind_day_before);
 
-        $this->patchJson('/settings/notifications', ['remind_day_before' => false, 'remind_at_due' => false, 'remind_overdue' => false, 'daily_digest' => true, 'mention_digest' => false])->assertOk();
+        $this->patchJson('/settings/notifications', ['remind_day_before' => false, 'remind_at_due' => false, 'remind_week_before' => false, 'daily_digest' => true, 'mention_digest' => false])->assertOk();
         $me = $this->me->fresh();
         $this->assertSame([false, false, false, false, true, false],
-            [$me->remind_day_before, $me->remind_hour_before, $me->remind_at_due, $me->remind_overdue, $me->daily_digest, $me->mention_digest]);
+            [$me->remind_day_before, $me->remind_hour_before, $me->remind_at_due, $me->remind_week_before, $me->daily_digest, $me->mention_digest]);
     }
 
     public function test_only_the_notification_switches_can_be_changed(): void

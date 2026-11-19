@@ -33,17 +33,19 @@ class DueRemindersTest extends NotificationTestCase
     public function test_four_stages_go_out_at_the_times_of_br28(): void
     {
         $this->me->update(['quiet_days' => [0]]); // Đợt 26: thứ Bảy không còn là ngày nghỉ của Do not disturb
+        $this->at('2026-10-28 16:00');
         $this->task('Essay', '2026-11-05T18:00'); // thứ Năm 18:00, sau giờ làm
         $this->walk([
-            ['2026-11-04 16:59', []],
-            ['2026-11-04 17:00', ['day_before']],                                       // thứ Tư 17:00: trước hạn 1 ngày rơi 18:00, gửi sớm
-            ['2026-11-05 16:59', ['day_before']],
-            ['2026-11-05 17:00', ['day_before', 'hour_before']],                        // thứ Năm 17:00: cuối giờ làm
-            ['2026-11-05 18:00', ['day_before', 'hour_before']],                        // tới hạn nhưng ngoài giờ: chờ
-            ['2026-11-06 07:59', ['day_before', 'hour_before']],
-            ['2026-11-06 08:00', ['day_before', 'hour_before', 'at_due']],              // thứ Sáu 08:00
-            ['2026-11-07 07:59', ['day_before', 'hour_before', 'at_due']],
-            ['2026-11-07 08:00', ['day_before', 'hour_before', 'at_due', 'overdue']],   // thứ Bảy 08:00, hết giờ không làm phiền
+            ['2026-10-29 16:59', []],
+            ['2026-10-29 17:00', ['week_before']],                                      // thứ Năm tuần trước: 7 ngày trước rơi 18:00, gửi sớm
+            ['2026-11-04 16:59', ['week_before']],
+            ['2026-11-04 17:00', ['week_before', 'day_before']],                        // thứ Tư 17:00: trước hạn 1 ngày rơi 18:00, gửi sớm
+            ['2026-11-05 16:59', ['week_before', 'day_before']],
+            ['2026-11-05 17:00', ['week_before', 'day_before', 'hour_before']],         // thứ Năm 17:00: cuối giờ làm
+            ['2026-11-05 18:00', ['week_before', 'day_before', 'hour_before']],         // tới hạn nhưng ngoài giờ: chờ
+            ['2026-11-06 07:59', ['week_before', 'day_before', 'hour_before']],
+            ['2026-11-06 08:00', ['week_before', 'day_before', 'hour_before', 'at_due']], // thứ Sáu 08:00
+            ['2026-11-08 08:00', ['week_before', 'day_before', 'hour_before', 'at_due']], // không còn mốc quá hạn
         ]);
         $this->assertCount(4, $this->sent('reminders', $this->me));
     }
@@ -70,14 +72,13 @@ class DueRemindersTest extends NotificationTestCase
             ['2026-11-04 08:00', ['day_before']],
             ['2026-11-05 08:00', ['day_before', 'at_due']],
             ['2026-11-05 16:00', ['day_before', 'at_due']],                             // không có mốc 1 giờ trước
-            ['2026-11-06 08:00', ['day_before', 'at_due', 'overdue']],
         ]);
     }
 
     public function test_each_stage_switch_is_respected(): void
     {
-        $this->me->update(['remind_hour_before' => false, 'remind_overdue' => false]);
-        $off = $this->person(['remind_day_before' => false, 'remind_hour_before' => false, 'remind_at_due' => false, 'remind_overdue' => false]);
+        $this->me->update(['remind_hour_before' => false, 'remind_week_before' => false]);
+        $off = $this->person(['remind_day_before' => false, 'remind_hour_before' => false, 'remind_at_due' => false, 'remind_week_before' => false]);
         $this->task('Essay', '2026-11-05T18:00');
         $this->task('Essay', '2026-11-05T18:00', for: $off);
         $this->at('2026-11-04 17:00');
@@ -94,7 +95,7 @@ class DueRemindersTest extends NotificationTestCase
 
     public function test_nothing_goes_out_on_a_day_off_or_after_hours(): void
     {
-        $this->me->update(['remind_day_before' => false, 'remind_hour_before' => false, 'remind_overdue' => false]);
+        $this->me->update(['remind_day_before' => false, 'remind_hour_before' => false, 'remind_week_before' => false]);
         $this->task('Essay', '2026-11-06T18:00'); // thứ Sáu 18:00
         $this->walk([
             ['2026-11-06 18:00', []],

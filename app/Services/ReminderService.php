@@ -17,12 +17,12 @@ use Illuminate\Support\Facades\Mail;
 class ReminderService
 {
     /** mốc → cột bật tắt */
-    const STAGES = ['day_before' => 'remind_day_before', 'hour_before' => 'remind_hour_before', 'at_due' => 'remind_at_due', 'overdue' => 'remind_overdue'];
+    const STAGES = ['week_before' => 'remind_week_before', 'day_before' => 'remind_day_before', 'hour_before' => 'remind_hour_before', 'at_due' => 'remind_at_due'];
 
-    const HEADINGS = ['day_before' => 'Due in 1 day', 'hour_before' => 'Due in 1 hour', 'at_due' => 'Due', 'overdue' => 'Overdue'];
+    const HEADINGS = ['week_before' => 'Due in 7 days', 'day_before' => 'Due in 1 day', 'hour_before' => 'Due in 1 hour', 'at_due' => 'Due'];
 
-    // ponytail: chỉ xét việc có hạn trong ±9 ngày quanh giờ chạy (gửi sớm có thể lùi qua cuối tuần); nhắc bị lỡ lâu hơn thì bỏ
-    const WINDOW_DAYS = 9;
+    // ponytail: chỉ xét việc có hạn trong ±16 ngày quanh giờ chạy (mốc 7 ngày trước, gửi sớm có thể lùi tới 7 ngày nghỉ); nhắc bị lỡ lâu hơn thì bỏ
+    const WINDOW_DAYS = 16;
 
     // ---------- Lúc được gửi (Do not disturb) ----------
 
@@ -85,7 +85,8 @@ class ReminderService
 
     /**
      * Giờ gửi từng mốc của hạn $dueAt: mốc → [giờ gửi, hết hạn gửi sau lúc nào]. Mốc trước hạn không gửi nữa khi đã tới hạn.
-     * Hạn chỉ có ngày (giây 59) coi là đầu ngày làm hôm đó và bỏ mốc 1 giờ trước (BR36).
+     * Hạn chỉ có ngày (giây 59) coi là đầu ngày làm hôm đó và bỏ mốc 1 giờ trước (BR36). Mốc 7 ngày trước chỉ gửi khi còn hơn 6
+     * ngày: việc tạo lúc hạn đã gần không nhận thư "Due in 7 days" sai.
      */
     public function sendTimes(User $user, CarbonInterface $dueAt): array
     {
@@ -95,10 +96,10 @@ class ReminderService
             $due = $this->dayStart($user, $due);
         }
         $times = [
+            'week_before' => [$this->snap($user, $due->copy()->subDays(7), true), $due->copy()->subDays(6)],
             'day_before' => [$this->snap($user, $due->copy()->subDay(), true), $due],
             'hour_before' => $dateOnly ? null : [$this->snap($user, $due->copy()->subHour(), true), $due],
             'at_due' => [$this->snap($user, $due, false), null],
-            'overdue' => [$this->snap($user, $due->copy()->addDay(), false), null],
         ];
 
         return array_filter($times, fn ($t) => $t && $t[0]);

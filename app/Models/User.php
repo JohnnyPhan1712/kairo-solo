@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 /** Tài khoản không bị xóa, chỉ bị khóa (BR43). role, is_locked, token chỉ gán tường minh. */
 #[Fillable([
     'name', 'email', 'password', 'timezone',
-    'remind_day_before', 'remind_hour_before', 'remind_at_due', 'remind_overdue', 'daily_digest', 'mention_digest', 'notify_unblocked',
+    'remind_week_before', 'remind_day_before', 'remind_hour_before', 'remind_at_due', 'daily_digest', 'mention_digest', 'notify_unblocked',
     'about', 'week_start', 'toast_seconds', 'compact', 'row_numbers', 'notify_paused_until', 'browser_notify', 'away_pause', // Đợt 25
     'nav', 'quiet_on', 'quiet_from', 'quiet_to', 'quiet_days', 'email_assigned', 'email_comments', 'email_completed', 'weekly_overdue', // Đợt 26
     'day_review',
@@ -82,7 +82,7 @@ class User extends Authenticatable
             'remind_hour_before' => 'boolean',
             'remind_at_due' => 'boolean',
             'notify_unblocked' => 'boolean',
-            'remind_overdue' => 'boolean',
+            'remind_week_before' => 'boolean',
             'daily_digest' => 'boolean',
             'mention_digest' => 'boolean',
             'daily_digest_sent_on' => 'date',

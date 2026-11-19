@@ -56,7 +56,9 @@ class InboxService
                 'id' => $n->id, 'type' => $n->type, 'task' => $t?->id, 'title' => $t?->title ?? ($d['title'] ?? ($d['source'] ?? '')),
                 'url' => $t ? ($t->project_id ? "/projects/{$t->project_id}" : '/my-tasks')."?task=$top" : ($d['url'] ?? null),
                 'text' => $text,
-                'excerpt' => $d['excerpt'] ?? ($titles ? implode(', ', $titles).($count > count($titles) ? ', …' : '') : null),
+                'excerpt' => $d['excerpt'] ?? null,
+                // calendar_batch: mỗi việc một dòng (bullet ở Detailed), `more` = số việc không kể tên
+                'items' => $titles ?? [], 'more' => $titles ? max(0, $count - count($titles)) : 0,
                 // Như Asana: Today / Past 7 days / Earlier theo múi giờ Profile
                 'at' => $n->created_at->toIso8601String(), 'ago' => $at->diffForHumans(),
                 'group' => $at->isSameDay($now) ? 0 : ($at->gte($now->copy()->startOfDay()->subDays(7)) ? 1 : 2),

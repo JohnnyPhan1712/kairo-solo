@@ -30,4 +30,18 @@ assert.equal(box.groups[0].more, 'Show more tasks');
 box.q = '';
 box.recents = [{ type: 'project', id: 1, title: 'IS207 Course project', sub: 'Project', url: '/projects/1' }];
 assert.deepEqual(box.groups.map((g) => g.label), ['Recents']);
+
+// Chip chưa gõ chữ: không hiện Recents mà hiện danh sách của loại đó (máy chủ trả), việc là "My open tasks"
+box.chip = 'projects';
+assert.equal(box.searching, true);
+box.res = { tasks: [], projects: [], people: [] };
+assert.deepEqual(box.groups, []);
+assert.equal(box.msg, 'No projects yet');
+box.chip = 'tasks';
+box.res.tasks = [{ id: 3, title: 'Draw the ERD', place: 'IS207' }];
+assert.deepEqual(box.groups.map((g) => g.label), ['My open tasks']);
+// Gõ 1 ký tự đã là tìm
+box.chip = '';
+box.q = 'e';
+assert.equal(box.searching, true);
 console.log('search.check: ok');
