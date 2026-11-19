@@ -1,5 +1,5 @@
-// ERD Kairo (23 bảng) — cùng nội dung với mục 2.2 chương 2.
-// Render: dán vào https://dbdiagram.io hoặc dùng dbml-renderer.
+// ERD Kairo (24 bảng) — cùng nội dung với mục 2.2 chương 2.
+// Render: python docs/reports/assets/chapter_02/erd_png.py (ra erd.png), hoặc dán vào https://dbdiagram.io.
 
 Project kairo {
   database_type: 'MySQL'
@@ -508,6 +508,7 @@ TableGroup du_an [color: #5FA37A] {
   messages
   comments
   mention_logs
+  inbox_notifications
 }
 
 TableGroup viec [color: #C9863D] {

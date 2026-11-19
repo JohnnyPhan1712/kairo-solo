@@ -9,7 +9,7 @@ Chương này trình bày bộ công nghệ, cấu trúc mã nguồn, cách cài
 | Thành phần | Công nghệ | Đáp ứng yêu cầu | Trạng thái |
 | --- | --- | --- | --- |
 | Backend | PHP 8.3+ (phát triển trên 8.4), Laravel 13 (MVC) | PHP là backend chính; framework hỗ trợ cấu trúc MVC hiện đại, DI container, Service Provider | Đã cài đặt |
-| CSDL | MySQL 8.4, Eloquent ORM, migration, seeder | CSDL chính; 23 bảng migration; ràng buộc CHECK; chỉ mục duy nhất; truy vấn tham số hóa chống SQL injection | Đã cài đặt và kiểm thử |
+| CSDL | MySQL 8.4, Eloquent ORM, migration, seeder | CSDL chính; 24 bảng migration; ràng buộc CHECK; chỉ mục duy nhất; truy vấn tham số hóa chống SQL injection | Đã cài đặt và kiểm thử |
 | Xác thực | Laravel Breeze (stack Blade) | Đăng ký, đăng nhập, quên mật khẩu, phiên làm việc (session), băm mật khẩu Bcrypt; Profile tích hợp đổi mật khẩu | Đã cài đặt |
 | Phân quyền | Laravel Policy, Gate, Middleware | Kiểm tra quyền ở máy chủ (TaskPolicy, ProjectPolicy, FieldPolicy, PagePolicy...); chặn IDOR; middleware EnsureAccountActive, EnsureUserIsAdmin; NoStoreHtml gửi `Cache-Control: no-store` cho trang HTML để nút Back không hiện trang cũ | Đã cài đặt |
 | Giao diện | Blade, Tailwind CSS 4 (Vite, `@tailwindcss/forms`), Alpine.js, biểu tượng `lucide-static` | HTML/CSS/JS hiện đại; token màu sắc, bo góc trong `@theme`; Alpine.js quản lý phản ứng giao diện (reactive) và đồng bộ store | Đã dùng trong mockup và trang thật |
@@ -132,7 +132,7 @@ resources/
 
 ### 3.2.3. Database
 
-- **23 bảng nghiệp vụ** được khởi tạo qua migration (19 bảng ban đầu, 2 bảng mẫu cộng thêm ngày 2026-11-05, `mention_logs` ngày 2026-11-16 và `away_ranges` ngày 2026-11-17; các migration khác chỉ thêm hoặc bỏ cột; 25 tệp migration gồm cả bảng người dùng, cache, jobs của Laravel): `users`, `working_hours`, `projects`, `project_members`, `project_invitations`, `fields`, `views`, `tasks`, `pages`, `messages`, `task_dependencies`, `time_blocks`, `attachments`, `comments`, `reminder_logs`, `calendar_sources`, `calendar_events`, `inbound_emails`, `audit_logs`, `project_templates`, `field_templates`, `mention_logs`, `away_ranges`.
+- **24 bảng nghiệp vụ** được khởi tạo qua migration (19 bảng ban đầu, 2 bảng mẫu cộng thêm ngày 2026-11-05, `mention_logs` ngày 2026-11-16 và `away_ranges` ngày 2026-11-17, `inbox_notifications` ngày 2026-11-19; các migration khác chỉ thêm hoặc bỏ cột; 35 tệp migration gồm cả bảng người dùng, cache, jobs của Laravel): `users`, `working_hours`, `projects`, `project_members`, `project_invitations`, `fields`, `views`, `tasks`, `pages`, `messages`, `task_dependencies`, `time_blocks`, `attachments`, `comments`, `reminder_logs`, `calendar_sources`, `calendar_events`, `inbound_emails`, `audit_logs`, `project_templates`, `field_templates`, `mention_logs`, `away_ranges`, `inbox_notifications`.
 - **Bảo vệ Chủ dự án duy nhất (BR13):** Bảng `project_members` sử dụng cột sinh (generated column) `owner_flag` (`CASE WHEN role = 'owner' THEN 1 ELSE NULL END`) kết hợp chỉ mục duy nhất `(project_id, owner_flag)`. MySQL chỉ cho phép một giá trị `1` duy nhất cho mỗi dự án, ngăn chặn triệt để tình trạng hai Chủ dự án ở cấp độ CSDL.
 - **Thứ tự tùy biến (Custom Order, BR22):** Bảng `tasks` lưu hai cột `position` (thứ tự trong dự án) và `my_position` (thứ tự trong My tasks của người phụ trách) với kiểu dữ liệu số thực `DOUBLE`. Khi người dùng kéo thả một việc vào giữa hai việc khác, hệ thống chỉ cần tính trung bình cộng vị trí của hai việc liền kề mà không cần phải cập nhật lại toàn bộ bảng.
 - **Quy ước Hạn chót (Due date):** Cột `due_at` lưu trữ theo chuẩn UTC. Giao diện người dùng trao đổi dạng `YYYY-MM-DD` hoặc `YYYY-MM-DDTHH:MM` theo múi giờ cá nhân. Đặc biệt, hạn cả ngày (không chỉ định giờ) được lưu trữ tại thời điểm **23:59:59** theo giờ địa phương của người dùng (giây 59 đóng vai trò dấu hiệu nhận biết hạn không có giờ).
@@ -241,7 +241,7 @@ resources/
 *Use case: UC34–UC36, UC41.*
 
 - **Ba kênh thông báo:** dòng trong Inbox (luôn có, mục 3.3.2), thông báo trình duyệt khi đang mở Kairo (trình duyệt hỏi `GET /inbox/peek`, không báo khi `quiet`) và email theo từng công tắc ở Settings › Notifications (US30). Không có ô chọn nhịp gửi.
-  - Lệnh `notifications:send` chạy mỗi phút: email nhắc theo bốn mốc của hạn (`ReminderService`, `reminder_logs` chống gửi trùng, BR36), email buổi sáng "Your day", email gom @mention, bình luận, việc được giao, việc mình giao đã xong tối đa 2 giờ một lần, email quá hạn hằng tuần (`DigestService`).
+  - Lệnh `notifications:send` chạy mỗi phút: email nhắc theo bốn mốc của hạn: 7 ngày trước, 1 ngày trước, 1 giờ trước, khi tới hạn (`ReminderService`, `reminder_logs` chống gửi trùng, BR36), email buổi sáng "Your day", email gom @mention, bình luận, việc được giao, việc mình giao đã xong tối đa 2 giờ một lần, email quá hạn hằng tuần (`DigestService`).
   - Giờ gửi theo **Do not disturb** của người nhận (`ReminderService::allowedAt`): Pause notifications (`notify_paused_until`), khung giờ không nhận và ngày nghỉ (`quiet_*`), Out of office có dừng email (`away_ranges`, `away_pause`); giờ làm việc (`working_hours`) chỉ quyết định mốc đầu ngày (BR37).
   - Thư phát sinh trong request (lời mời, "hết bị chặn") đi qua hàng đợi `database` sau khi commit; thư của lệnh định kỳ và thư thử gửi ngay.
 - **Dashboard & Báo cáo Đóng góp thành viên (`MyTasksService`):**
@@ -311,7 +311,7 @@ Ví dụ: người dùng kéo một việc từ khay Unscheduled thả vào khun
 
 Quá trình phát triển hệ thống được tổ chức thành các giai đoạn chặt chẽ:
 
-1. **Giai đoạn 1 & 2 (Khảo sát, Phân tích và Thiết kế):** Hoàn thành khảo sát 5 sản phẩm tương tự, xây dựng bộ đặc tả 43 Use Case, 41 Quy tắc nghiệp vụ (BR, nay là 43 sau khi bổ sung và đánh số lại), thiết kế CSDL 19 bảng (`erd.dbml`, nay 23 bảng) và vẽ sơ đồ trình tự cho các use case phức tạp.
+1. **Giai đoạn 1 & 2 (Khảo sát, Phân tích và Thiết kế):** Hoàn thành khảo sát 5 sản phẩm tương tự, xây dựng bộ đặc tả 43 Use Case, 41 Quy tắc nghiệp vụ (BR, nay là 43 sau khi bổ sung và đánh số lại), thiết kế CSDL 19 bảng (`erd.dbml`, nay 24 bảng) và vẽ sơ đồ trình tự cho các use case phức tạp.
 2. **Giai đoạn 3 (Thiết kế Mockup và Kiểm thử người dùng):** Xây dựng hoàn chỉnh bản mockup 19 màn hình chạy được với dữ liệu mẫu (`MockData`), thông qua hai lượt rà soát thiết kế độc lập (`kairo-design-reviewer`) với 37 lỗi được khắc phục triệt để.
 3. **Giai đoạn 4 (Hiện thực hóa mã nguồn Backend & Đồng bộ):**
    - Triển khai theo từng module khép kín: Tầng dữ liệu → Audit Trail → Tài khoản → Việc & Inbox → My tasks & Field → Dự án & Thành viên → Bình luận & Messages → Lịch & Schedule → Tài liệu & Page → Dashboard & Đóng góp.
