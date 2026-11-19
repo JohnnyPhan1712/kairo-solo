@@ -37,8 +37,22 @@
                         <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="More task actions" title="More task actions"><x-icon name="ellipsis" :size="16" /></button>
                     </x-slot:trigger>
                     <ul role="menu" aria-label="Task actions">
-                        <li><button type="button" role="menuitem" class="{{ $row }}" @click="$store.tasks.setMilestone(t, !t.milestone); close(); $dispatch('app-toast', t.milestone ? '“' + t.title + '” is now a milestone' : '“' + t.title + '” is a task again')">
-                            <x-icon-js expr="t.milestone ? 'circle-check' : 'diamond'" :size="15" class="text-fg-3" /><span x-text="t.milestone ? 'Convert to task' : 'Convert to milestone'"></span></button></li>
+                        {{-- 2026-11-19, như Asana: Convert to › Task / Milestone / Subtask (mở hộp chọn việc cha); Remove as subtask --}}
+                        <li class="relative" x-data="{ conv: false }" @mouseenter="conv = true" @mouseleave="conv = false" @keydown.escape.stop="conv = false">
+                            <button type="button" role="menuitem" class="{{ $row }}" aria-haspopup="menu" :aria-expanded="conv" @click="conv = !conv" @keydown.left.prevent="conv = true; $nextTick(() => $el.nextElementSibling.querySelector('button').focus())">
+                                <x-icon name="replace" :size="15" class="text-fg-3" /><span>Convert to</span><x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
+                            <ul x-show="conv" x-cloak role="menu" aria-label="Convert to" class="absolute right-full top-0 mr-1 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+                                <li><button type="button" role="menuitemradio" :aria-checked="!t.milestone && !t.parent" class="{{ $row }}" @click="close(); t.parent ? $store.tasks.setParent(t, null) : t.milestone && ($store.tasks.setMilestone(t, false), $dispatch('app-toast', '“' + t.title + '” is a task again'))">
+                                    <span class="w-[15px] text-accent"><x-icon name="check" :size="15" x-show="!t.milestone && !t.parent" /></span><x-icon name="circle-check" :size="15" class="text-fg-3" />Task</button></li>
+                                <li><button type="button" role="menuitemradio" :aria-checked="t.milestone" class="{{ $row }}" @click="close(); t.milestone || ($store.tasks.setMilestone(t, true), $dispatch('app-toast', '“' + t.title + '” is now a milestone'))">
+                                    <span class="w-[15px] text-accent"><x-icon name="check" :size="15" x-show="t.milestone" /></span><x-icon name="diamond" :size="15" class="text-fg-3" />Milestone</button></li>
+                                <li class="my-1 border-t border-line" role="separator"></li>
+                                <li x-show="$store.tasks.canDoc(t.project)"><button type="button" role="menuitemradio" :aria-checked="!!t.parent" class="{{ $row }}" @click="close(); $dispatch('parent-picker', t)">
+                                    <span class="w-[15px] text-accent"><x-icon name="check" :size="15" x-show="t.parent" /></span><x-icon name="list-tree" :size="15" class="text-fg-3" />Subtask</button></li>
+                            </ul>
+                        </li>
+                        <li x-show="t.parent && $store.tasks.canDoc(t.project)"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $store.tasks.setParent(t, null)">
+                            <x-icon name="list-x" :size="15" class="text-fg-3" /><span>Remove as subtask</span></button></li>
                         {{-- Đợt 24, như Asana: lối tắt tới Add subtask, Attach files; Copy task link; Print --}}
                         <li x-show="!t.parent"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $nextTick(() => { const i = document.getElementById('sub-' + t.id); i.scrollIntoView({ block: 'center' }); i.focus() })">
                             <x-icon name="list-tree" :size="15" class="text-fg-3" /><span>Add subtask</span></button></li>
@@ -70,6 +84,39 @@
                     <span x-show="!full"><x-icon name="maximize-2" :size="15" /></span><span x-show="full" x-cloak><x-icon name="minimize-2" :size="15" /></span>
                 </button>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="panel = null; full = false" aria-label="Close details"><x-icon name="x" :size="16" /></button>
+            </div>
+            {{-- 2026-11-19, như Asana: Convert to › Subtask mở thanh tìm việc cha ngay dưới thanh đầu (Alpine.data('parentPicker'),
+                 tasks/widgets.js). Khác Asana: không liệt kê việc con (một cấp, BR04); cha ở dự án khác thì hỏi một dòng trong thanh,
+                 vì việc Kairo chỉ ở một dự án nên chuyển sang dự án của cha là mất phụ thuộc với việc ở dự án cũ (BR08, BR10) --}}
+            <div x-data="parentPicker" x-on:parent-picker.window="open($event.detail)" x-show="t" x-cloak class="relative shrink-0 border-b border-line px-5 pb-3 pt-2" @keydown.escape.stop="t = null">
+                <template x-if="t">
+                    <div>
+                        <div class="flex h-7 items-center">
+                            <p class="text-[13px] text-fg-2" x-text="ask ? 'Move this task to another project?' : 'Make this task a subtask of another task.'"></p>
+                            <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="t = null" aria-label="Cancel converting to a subtask"><x-icon name="x" :size="15" /></button>
+                        </div>
+                        <div x-show="!ask" class="relative mt-1.5">
+                            <input x-ref="q" x-model="q" @input.debounce.250ms="search()" @keydown.down.prevent="hi = Math.min(hi + 1, list.length - 1)" @keydown.up.prevent="hi = Math.max(hi - 1, 0)" @keydown.enter.prevent="list[hi] && pick(list[hi])"
+                                   class="input" placeholder="Find a task" aria-label="Find the parent task" autocomplete="off" role="combobox" :aria-controls="'parent-list-' + t.id" :aria-expanded="list.length > 0">
+                            <ul :id="'parent-list-' + t.id" role="listbox" aria-label="Tasks" class="absolute left-0 top-full z-30 mt-1 max-h-64 w-full max-w-[440px] overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+                                <template x-for="(x, i) in list" :key="x.id">
+                                    <li><button type="button" role="option" :aria-selected="i === hi" class="flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] hover:bg-hover" :class="i === hi && 'bg-hover'" @mouseenter="hi = i" @click="pick(x)">
+                                        <x-icon-js expr="x.milestone ? 'diamond' : 'circle-check'" :size="15" class="text-fg-3" /><span class="min-w-0 truncate" x-text="x.title"></span>
+                                        <span class="shrink-0 text-[12px] text-fg-3" x-text="x.place"></span>
+                                    </button></li>
+                                </template>
+                                <li x-show="!list.length" class="px-2 py-1.5 text-[13px] text-fg-3" x-text="q.trim().length < 2 ? 'Type at least 2 letters to search all your tasks.' : 'No task matches. A subtask cannot be a parent.'"></li>
+                            </ul>
+                        </div>
+                        <template x-if="ask">
+                            <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+                                <p class="min-w-0 flex-1 text-[13px] text-fg-2">It goes to <span class="font-semibold text-fg" x-text="ask.place === 'My tasks' ? 'Only me' : ask.place"></span> with <span class="font-semibold text-fg" x-text="'“' + ask.title + '”'"></span>.
+                                    <span x-show="t.project">Its fields and dependencies from <span x-text="$store.tasks.pname(t.project)"></span> are removed.</span></p>
+                                <div class="flex shrink-0 gap-2"><x-btn size="sm" @click="ask = null; $nextTick(() => $refs.q.focus())">Back</x-btn><x-btn size="sm" variant="primary" @click="pick(ask)">Move and convert</x-btn></div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
             </div>
 
             {{-- Narrow: one column that scrolls, the comment box stuck under it. Full screen: the task on the left (2/3),

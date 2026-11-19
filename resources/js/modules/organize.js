@@ -544,6 +544,29 @@ export default function register(Alpine) {
                 return null;
             }
         },
+        // 2026-11-19 (Convert to › Subtask, Remove as subtask, kéo thả): đổi việc cha ở máy chủ, lấy lại việc, cha cũ và cha mới.
+        // Undo đặt lại cha cũ; Undo lần làm việc con còn trả nơi, người phụ trách, thứ tự, section (đổi store, effect gửi).
+        async setParent(t, parentId, undo = true) {
+            await flush(); // sửa đang chờ của t gửi trước, không thì refresh bỏ qua việc đang chờ
+            const old = t.parent?.id ?? null;
+            if (old === parentId) return true;
+            const snap = old ? {} : { project: t.project, assignee: t.assignee, pos: t.pos, myPos: t.myPos, values: { ...t.values } };
+            let j;
+            try {
+                j = await api('PATCH', `/tasks/${t.id}/parent`, { parent_id: parentId });
+            } catch (e) {
+                fail(e);
+                return false;
+            }
+            this.adopt(j);
+            for (const id of [old, parentId]) if (id) await refresh(id);
+            if (undo) toast({
+                text: parentId ? `“${j.title}” is now a subtask of “${j.parent.title}”` : `“${j.title}” is no longer a subtask`,
+                undo: async () => (await this.setParent(t, old, false)) && Object.assign(t, snap),
+                done: 'Undone',
+            });
+            return true;
+        },
         // UC23: tải tệp hoặc gắn liên kết vào việc, page, dự án hoặc My files
         // inline (Đợt 23): ảnh chèn vào văn bản, máy chủ lưu nhưng không là tệp đính kèm nên không vào owner.files
         async upload(owner, files, where, inline = false) {
@@ -826,13 +849,14 @@ export default function register(Alpine) {
         }
         return r.type === 'task' ? said() : said(`${r.action.replace('_', ' ')} the ${r.type.replace('_', ' ')}`);
     }
-    const histKey = (k) => ({ start_date: 'start', due_at: 'due', assignee_id: 'assignee', project_id: 'project', is_milestone: 'milestone', estimate_minutes: 'estimate' })[k] || k.replace('field_values.', '');
+    const histKey = (k) => ({ start_date: 'start', due_at: 'due', assignee_id: 'assignee', project_id: 'project', parent_id: 'parent', is_milestone: 'milestone', estimate_minutes: 'estimate' })[k] || k.replace('field_values.', '');
     const histVal = (k, v) => {
         if (v == null) return '';
         if (k === 'due_at') return /:59$/.test(v) ? iso(new Date(v.replace(' ', 'T') + 'Z')) : stamp(new Date(v.replace(' ', 'T') + 'Z')); // giây 59: hạn cả ngày
         if (k === 'start_date') return String(v).slice(0, 10); // nhật ký lưu "2026-11-15 00:00:00" (cast date): lấy ngày, tránh "Nov NaN"
         if (k === 'assignee_id') return state.people[v] || 'Someone';
         if (k === 'project_id') return String(v);
+        if (k === 'parent_id') return st.get(v)?.title || 'Another task'; // nhật ký chỉ có id việc cha
         return v;
     };
 

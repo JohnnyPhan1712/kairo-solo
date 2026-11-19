@@ -291,10 +291,10 @@ export default function register(Alpine, cfg) {
             return newest ? rows : rows.reverse();
         },
         histLabel(key) {
-            return { title: 'Title', description: 'Description', start: 'Start date', due: 'Due date', assignee: 'Assignee', project: 'Project', milestone: 'Milestone', estimate: 'Estimate' }[key] || (this.field(key) || {}).name || 'A field';
+            return { title: 'Title', description: 'Description', start: 'Start date', due: 'Due date', assignee: 'Assignee', project: 'Project', parent: 'Parent task', milestone: 'Milestone', estimate: 'Estimate' }[key] || (this.field(key) || {}).name || 'A field';
         },
         histValue(key, v) {
-            if (v === '' || v == null || (Array.isArray(v) && !v.length)) return { start: 'No start date', due: 'No due date', assignee: 'Unassigned', estimate: 'No estimate' }[key] || 'Empty';
+            if (v === '' || v == null || (Array.isArray(v) && !v.length)) return { start: 'No start date', due: 'No due date', assignee: 'Unassigned', estimate: 'No estimate', parent: 'No parent task' }[key] || 'Empty';
             if (key === 'start' || key === 'due') return this.fmtDue(v);
             if (key === 'estimate') return fmtMins(+v);
             if (key === 'project') return this.pname(v);
@@ -592,6 +592,10 @@ export default function register(Alpine, cfg) {
         // #13 Duplicate task (2026-11-08): copies title, description, dates, estimate, project, fields and subtasks
         duplicate(t) {
             return window.taskSync.duplicate(t);
+        },
+        // 2026-11-19: Convert to › Subtask, Remove as subtask, kéo thả vào việc khác (parentId null: thành việc thường)
+        setParent(t, parentId) {
+            return window.taskSync?.setParent(t, parentId);
         },
         // Its links go with it (task_dependencies cascade). Returns the Undo (UC37): the task and its links come back
         // where they were.

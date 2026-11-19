@@ -8,6 +8,7 @@
 //   GET          /tasks/done?project=&before= (P1, 2026-11-19)
 //   GET, PATCH, DELETE  /tasks/{task}
 //   PATCH        /tasks/{task}/status
+//   PATCH        /tasks/{task}/parent (2026-11-19: Convert to › Subtask, Remove as subtask)
 //   POST, DELETE /tasks/{task}/dependencies, /tasks/{task}/dependencies/{blocker}
 
 use App\Http\Controllers\InboxController;
@@ -28,6 +29,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->whereNumber('task');
     Route::post('/tasks/{task}/duplicate', [TaskController::class, 'duplicate'])->whereNumber('task');
     Route::patch('/tasks/{task}/status', [TaskController::class, 'status']);
+    Route::patch('/tasks/{task}/parent', [TaskController::class, 'parent'])->whereNumber('task');
     Route::post('/tasks/{task}/dependencies', [TaskDependencyController::class, 'store']);
     Route::delete('/tasks/{task}/dependencies/{blocker}', [TaskDependencyController::class, 'destroy']);
 });

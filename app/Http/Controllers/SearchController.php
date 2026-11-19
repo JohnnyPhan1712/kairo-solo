@@ -47,6 +47,8 @@ class SearchController extends Controller
                         'id' => $t->id,
                         'title' => $t->title,
                         'place' => $t->project?->name ?? 'My tasks',
+                        'project' => $t->project_id, // ô chọn việc cha (2026-11-19) so nơi của hai việc
+                        'milestone' => (bool) $t->is_milestone,
                         'parent' => $t->parent?->title,
                         'done' => $t->status === Task::DONE,
                         'archived' => (bool) $t->project?->archived_at,

@@ -1,5 +1,6 @@
 // Thành phần nhỏ dùng ở nhiều trang: thanh Now, popover, độ rộng panel việc, bộ chọn ngày (Đợt 20).
 import { pad, iso, MONTHS, weekStart } from './helpers.js';
+import { api } from '../common/utils.js';
 
 export default function register(Alpine) {
     // The "now" bar in the top bar: the time block of an open task under way, counting down to its end. Green while
@@ -85,6 +86,44 @@ export default function register(Alpine) {
         },
         close() {
             this.open = false;
+        },
+    }));
+
+    // 2026-11-19, như Convert to › Subtask của Asana: thanh tìm việc cha dưới thanh đầu panel (sự kiện parent-picker, detail là việc).
+    // Ô trống: việc cấp trên cùng nơi đang có trong store; gõ từ 2 ký tự: GET /search (mọi việc mình thấy). Cha ở nơi khác
+    // thì hỏi một dòng trước (việc đi theo dự án của cha, mất field và phụ thuộc của nơi cũ, BR08, BR10).
+    const placeOf = (x) => String(x.project ?? '');
+    Alpine.data('parentPicker', () => ({
+        t: null,
+        q: '',
+        found: null,
+        ask: null,
+        hi: 0,
+        open(t) {
+            if (t.subtasks.length) return this.$dispatch('app-toast', { kind: 'error', text: 'This task has its own subtasks. Move or remove them first.' });
+            Object.assign(this, { t, q: '', found: null, ask: null, hi: 0 });
+            this.$nextTick(() => this.$refs.q?.focus());
+        },
+        get list() {
+            const st = Alpine.store('tasks'), t = this.t;
+            const ok = (x) => x.id !== t.id && x.id !== t.parent?.id && !x.parent;
+            if (this.q.trim().length < 2)
+                return st.items.filter((x) => ok(x) && placeOf(x) === t.project && x.status !== 'done').slice(0, 8)
+                    .map((x) => ({ id: x.id, title: x.title, project: x.project, milestone: x.milestone, place: st.pname(x.project) }));
+            return (this.found || []).filter((x) => ok(x) && !x.archived);
+        },
+        async search() {
+            const q = this.q.trim();
+            this.hi = 0;
+            if (q.length < 2) return (this.found = null);
+            const r = await api('GET', '/search?type=tasks&q=' + encodeURIComponent(q)).catch(() => ({ tasks: [] }));
+            if (q === this.q.trim()) this.found = r.tasks;
+        },
+        pick(x) {
+            if (placeOf(x) !== this.t.project && !this.ask) return (this.ask = x);
+            const t = this.t;
+            this.t = this.ask = null;
+            Alpine.store('tasks').setParent(t, x.id);
         },
     }));
 

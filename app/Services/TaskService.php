@@ -206,6 +206,57 @@ class TaskService
         return [$moved, $shifted];
     }
 
+    /**
+     * 2026-11-19, như Convert to › Subtask và Remove as subtask của Asana (kể cả kéo thả ở List, Timeline).
+     * Việc con luôn ở dự án của việc cha (BR04): cha ở nơi khác thì chuyển nơi như move() (BR05, BR10).
+     * Bỏ làm việc con: về cùng section, ngay sau việc cha cũ.
+     */
+    public function setParent(Task $task, User $user, ?Task $parent): void
+    {
+        if ($parent?->id === $task->parent_id) {
+            return;
+        }
+        DB::transaction(function () use ($task, $user, $parent) {
+            $old = $task->parent_id ? Task::find($task->parent_id) : null;
+            if (! $parent) {
+                $task->parent_id = null;
+                if ($task->project) {
+                    $section = $this->editableSection($task->project, $user);
+                    $task->field_values = [$section->id => $old->field_values[$section->id] ?? $section->options[0]['id']] + ($task->field_values ?? []);
+                    $next = Task::where('project_id', $task->project_id)->whereNull('parent_id')->where('position', '>', $old->position)->min('position');
+                    $task->position = $next === null ? $old->position + 1 : ($old->position + $next) / 2;
+                }
+                $task->save();
+
+                return;
+            }
+            if ($parent->id === $task->id || $parent->parent_id) {
+                $this->fail('parent_id', 'Subtasks cannot have their own subtasks.'); // BR04: một cấp
+            }
+            if ($user->cannot('update', $parent)) { // kiểm ở đây vì Restore this value cũng đi qua hàm này
+                $this->fail('parent_id', 'You cannot add subtasks to that task.');
+            }
+            if ($task->subtasks()->exists()) {
+                $this->fail('parent_id', 'This task has its own subtasks. Move or remove them first.');
+            }
+            if ($parent->project_id !== $task->project_id) {
+                $task->parent_id = null; // move() chỉ nhận việc cấp trên
+                $this->move($task, $user, $parent->project_id);
+            }
+            if ($task->project) { // section chỉ của việc cấp trên (BR09); ngày, kế hoạch, khối giờ giữ nguyên (việc con như việc, BR04)
+                $task->field_values = array_diff_key($task->field_values ?? [], [$this->editableSection($task->project, $user)->id => 0]) ?: null;
+            }
+            $task->fill(['parent_id' => $parent->id, 'position' => null])->save();
+        });
+    }
+
+    private function editableSection(Project $project, User $user): Field
+    {
+        $section = Field::sectionOf($project);
+
+        return $section->editableBy($user) ? $section : $this->fail('parent_id', 'Only the project owner and the people they chose can edit '.$section->name.'.');
+    }
+
     /** BR05: đổi dự án hoặc chuyển về "Only me". */
     private function move(Task $task, User $user, ?int $projectId): void
     {
@@ -296,6 +347,7 @@ class TaskService
         match (true) {
             $key === 'status' => $this->setStatus($task, $user, $value === Task::DONE ? 'complete' : 'reopen'),
             $key === 'estimate_minutes' => $this->update($task, $user, ['estimate' => $value]),
+            $key === 'parent_id' => $this->setParent($task, $user, $value ? Task::findOrFail($value) : null),
             $key === 'due_at' => $this->update($task, $user, ['due' => TaskDates::formatDue($value ? Carbon::parse($value, 'UTC') : null, $user->timezone)]),
             str_starts_with($key, 'field_values.') => $this->update($task, $user, ['field_values' => [substr($key, 13) => $value]]),
             default => $this->update($task, $user, [$key => $value]),

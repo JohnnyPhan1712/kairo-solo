@@ -69,6 +69,16 @@ class TaskController extends Controller
         return response()->json($this->presenter->present($task->fresh(), $request->user()) + ['shifted' => $this->shifted($shifted, $request->user())]);
     }
 
+    /** 2026-11-19: Convert to › Subtask, Remove as subtask, kéo thả một việc vào việc khác. */
+    public function parent(Request $request, Task $task)
+    {
+        $data = $request->validate(['parent_id' => ['present', 'nullable', 'integer']]);
+        $this->authorize('update', $task);
+        $this->tasks->setParent($task, $request->user(), $data['parent_id'] ? Task::findOrFail($data['parent_id']) : null); // quyền trên việc cha: TaskService
+
+        return response()->json($this->presenter->present($task->fresh(), $request->user()));
+    }
+
     /** Đợt 12: kéo nhóm việc đã chọn trên Timeline; một việc không hợp lệ thì không việc nào dời (TaskService::moveDates). */
     public function dates(Request $request)
     {

@@ -230,8 +230,8 @@
                         <div>
                             {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR22) --}}
                             <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
-                                 @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropRow(t, g, sg)"
-                                 :class="[drag === t.id && 'opacity-50', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
+                                 @dragover.prevent="drag && rowAt($event, t, true)" @drop.prevent.stop="dropRow(t, g, sg)"
+                                 :class="[drag === t.id && 'opacity-50', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
                                 {{-- Name: the arrow opens the subtasks, the circle completes the task, the text renames it, the icon (or the empty space) opens the details --}}
                                 <div class="-ml-4 flex min-w-0 items-center gap-1.5 pr-2">
                                     {{-- Đợt 25, Settings › Display › Show row numbers --}}
@@ -377,6 +377,7 @@
                                     <template x-for="s in t.subtasks" :key="s.id">
                                         {{-- Đợt 13 (như Asana): bấm đúng chữ tên thì sửa tại chỗ; bấm chỗ khác trên hàng hoặc nút › thì mở panel của việc con --}}
                                         <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" x-data="{ ed: false }"
+                                             :draggable="canOrder && !ed && !!$store.tasks.get(s.id)" @dragstart="drag = s.id; subDrag = true" @dragend="drag = over = rowOver = null; subDrag = false" :class="drag === s.id && 'opacity-50'"
                                              @click="$event.target.closest('button, input, a, [data-edit]') || ($store.tasks.get(s.id) && (panel = s.id))">
                                             <div class="flex min-w-0 items-center gap-2 pl-12 pr-2">
                                                 <button type="button" class="shrink-0 hover:text-ok" :class="s.done ? 'text-ok' : 'text-fg-3'" @click="s.done = !s.done" :aria-label="(s.done ? 'Mark as not done: ' : 'Mark complete: ') + s.title">

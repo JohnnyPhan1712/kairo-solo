@@ -84,7 +84,8 @@ export default function register(Alpine, cfg) {
             tray: false, // the "No date" tray of the Calendar and the Timeline
             grab: null, // the day a Calendar task was picked up by
             tlNarrow: false, // the Timeline table shows only the names
-            rowOver: null, // { id, after }: the row or card a dragged task would be dropped above or below (BR22)
+            rowOver: null, // { id, after, nest }: the row or card a dragged task would be dropped above or below (BR22), or into (nest)
+            subDrag: false, // 2026-11-19: kéo một hàng việc con dưới việc cha (List, Timeline): thả ra là bỏ làm việc con
             tlDrag: null, // id of the task whose bar is being dragged
             tlVx: 0, // Timeline: scrollLeft and clientWidth of the scroll box (bars out of view get a < or > button)
             tlVw: 0,
@@ -612,9 +613,11 @@ export default function register(Alpine, cfg) {
                 this.draft = '';
             },
             // Dropped on a group (or a subgroup in it): the task takes its value of each field the list is grouped by.
-            move(to, sub = null) {
-                const list = this.dragged();
+            move(to, sub = null, list = this.dragged()) {
+                const out = this.subDrag;
                 this.drag = this.over = this.rowOver = null;
+                this.subDrag = false;
+                if (out) return this.st.setParent(list[0], null).then((ok) => ok && this.move(to, sub, list));
                 if ([this.groupField, sub && this.subField].some((f) => f && f.locked)) return this.$dispatch('app-toast', this.st.lockHint([this.groupField, this.subField].find((f) => f && f.locked)));
                 list.forEach((t) => {
                     if (this.groupField) this.st.setValue(t, this.groupField, to === '_none' ? '' : to);
@@ -636,10 +639,11 @@ export default function register(Alpine, cfg) {
             orderHint() {
                 this.$dispatch('app-toast', `Sorted by ${this.sorts[this.sortKey]}. Clear the sort to drag tasks into your own order.`);
             },
-            // Above or below the middle of the row or card under the pointer
-            rowAt(e, t) {
-                const r = e.currentTarget.getBoundingClientRect();
-                this.rowOver = { id: t.id, after: e.clientY > r.top + r.height / 2 };
+            // Above or below the middle of the row or card under the pointer. nest (List, Timeline; 2026-11-19): the middle half
+            // of a row makes the one dragged task a subtask of that row (of its parent when the row is a subtask in My tasks).
+            rowAt(e, t, nest = false) {
+                const r = e.currentTarget.getBoundingClientRect(), y = (e.clientY - r.top) / r.height;
+                this.rowOver = { id: t.id, after: y > 0.5, nest: nest && y > 0.25 && y < 0.75 && this.dragged().length === 1 };
             },
             // Put t into list (the tasks of one group, in view order) at index i of the list without t.
             place(t, list, i) {
@@ -649,11 +653,13 @@ export default function register(Alpine, cfg) {
                 t[k] = a && b ? (a[k] + b[k]) / 2 : a ? a[k] + 1 : b ? b[k] - 1 : 0;
             },
             // s: the subgroup the target row is in (List with a subgroup)
-            dropRow(target, g, s = null) {
-                const moving = this.dragged();
-                const after = this.rowOver && this.rowOver.after;
+            dropRow(target, g, s = null, moving = this.dragged(), over = this.rowOver) {
+                const after = over && over.after, out = this.subDrag;
                 this.drag = this.over = this.rowOver = null;
+                this.subDrag = false;
                 if (!moving.length || moving.some((x) => x.id === target.id)) return;
+                if (over?.nest) return this.st.setParent(moving[0], target.parent ? target.parent.id : target.id);
+                if (out) return this.st.setParent(moving[0], null).then((ok) => ok && this.dropRow(target, g, s, moving, { after }));
                 let changed = false;
                 const locked = [this.groupField, s && this.subField].find((f) => f && f.locked);
                 if (locked && moving.some((t) => !g.tasks.some((x) => x.id === t.id) || (s && !s.tasks.some((x) => x.id === t.id)))) return this.$dispatch('app-toast', this.st.lockHint(locked));
