@@ -5,8 +5,6 @@
     @include('admin.partials.console-tabs', ['active' => 'admin-users'])
     @php $creating = $errors->hasAny(['name', 'email', 'password']); @endphp
     <div x-data="{ creating: @js($creating) }">
-    {{-- Không tiêu đề "Users" (đã có tab); Create user nằm cuối hàng lọc --}}
-    <div class="flex justify-end px-6 pt-5" x-show="!creating"><x-btn variant="primary" icon="plus" @click="creating = true; $nextTick(() => $refs.newName.focus())">Create user</x-btn></div>
     <form method="POST" action="{{ url('/admin/users') }}" x-show="creating" @unless ($creating) x-cloak @endunless class="mx-6 mt-5 max-w-[760px] rounded-md border border-line bg-panel p-4" aria-labelledby="new-user-title">
         @csrf
         <h2 id="new-user-title" class="text-[14px] font-semibold">New account</h2>
@@ -21,15 +19,16 @@
             <x-btn variant="quiet" size="sm" @click="creating = false">Cancel</x-btn>
         </div>
     </form>
-    </div>
     @if (session('status'))
         <div x-data x-init="$dispatch('app-toast', @js(session('status')))"></div>
     @endif
     @if ($errors->has('is_locked'))
         <div x-data x-init="$dispatch('app-toast', { kind: 'error', text: @js($errors->first('is_locked')) })"></div>
     @endif
-    <div class="px-6 pb-8">
-        <form method="GET" action="{{ route('admin.users') }}" class="flex items-center gap-2 mb-3" role="search">
+    <div class="px-6 pt-5 pb-8">
+        {{-- Không tiêu đề "Users" (đã có tab); Create user nằm cuối hàng lọc --}}
+        <div class="flex items-center gap-2 mb-3">
+        <form method="GET" action="{{ route('admin.users') }}" class="flex items-center gap-2" role="search">
             <div class="relative"><x-icon name="search" :size="14" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" /><input name="q" value="{{ $filters['q'] ?? '' }}" class="input w-64 pl-8" placeholder="Search name or email" aria-label="Search users" maxlength="100"></div>
             <select name="role" class="input w-36" aria-label="Role" onchange="this.form.requestSubmit()">
                 <option value="">All roles</option>
@@ -41,9 +40,10 @@
                 <option value="active" @selected(($filters['status'] ?? '') === 'active')>Active</option>
                 <option value="locked" @selected(($filters['status'] ?? '') === 'locked')>Locked</option>
             </select>
-            <x-btn type="submit" size="sm">Search</x-btn>
             @if ($filtering)<x-btn variant="quiet" :href="route('admin.users')">Clear filters</x-btn>@endif
         </form>
+        <x-btn variant="primary" icon="plus" class="ml-auto" x-show="!creating" @click="creating = true; $nextTick(() => $refs.newName.focus())">Create user</x-btn>
+        </div>
 
         @if ($users->isEmpty())
             <p class="py-12 text-center text-[13px] text-fg-3">No accounts match these filters.</p>
@@ -76,5 +76,6 @@
             @include('admin.partials.pager', ['page' => $users, 'what' => 'accounts'])
         @endif
         <p class="mt-4 flex items-start gap-2 text-[12px] text-fg-3"><x-icon name="info" :size="14" class="mt-px" />A locked account cannot sign in, and emails sent to its Inbox address are ignored.</p>
+    </div>
     </div>
 </x-app-shell>
