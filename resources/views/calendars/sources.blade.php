@@ -4,9 +4,9 @@
     // Ô chọn màu, dùng cho form thêm (model form) và form sửa (model edit)
     // Rà soát N1, N2: loại nguồn và tần suất đồng bộ, dùng cho form thêm (đổi loại thì tần suất về mặc định) và form sửa
     $kindAndSync = fn ($model, $onKind = '') => '<div class="flex flex-wrap gap-3">'
-        .'<label class="flex flex-col gap-1.5 text-[13px] font-semibold text-fg-2">Type<select class="input h-9 w-44 font-normal" :value="'.$model.'?.kind" @change="'.$model.'.kind = $event.target.value'.$onKind.'"><option value="calendar">Calendar</option><option value="course">Course</option></select></label>'
+        .'<label class="flex flex-col gap-1.5 text-[13px] font-semibold text-fg-2">Type<select class="input h-9 w-44 font-normal" :value="'.$model.'?.kind" @change="'.$model.'.kind = $event.target.value'.$onKind.'"><option value="event">Event</option><option value="task">Task</option></select></label>'
         .'<label class="flex flex-col gap-1.5 text-[13px] font-semibold text-fg-2">Sync every<select class="input h-9 w-44 font-normal" :value="'.$model.'?.sync_minutes" @change="'.$model.'.sync_minutes = +$event.target.value"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></label>'
-        .'</div><p class="-mt-1.5 text-[12px] text-fg-3" x-text="'.$model.'?.kind === `course` ? `Every new event becomes a task in My tasks.` : `Events are busy time. Convert one to a task when you need it.`"></p>';
+        .'</div><p class="-mt-1.5 text-[12px] text-fg-3" x-text="'.$model.'?.kind === `task` ? `Every new event becomes a task in My tasks, planned at its time.` : `Events are busy time only. They do not become tasks.`"></p>';
     $colors = fn ($model, $size) => collect([1, 2, 3, 4, 5, 6])->map(fn ($r) => '<label class="cursor-pointer" data-route="'.$r.'"><input type="radio" class="peer sr-only" value="'.$r.'" :checked="'.$model.'?.color === '.$r.'" @change="'.$model.'.color = '.$r.'" aria-label="Ink '.$r.'"><span class="block size-'.$size.' rounded-md bg-[var(--ink)] peer-checked:ring-2 peer-checked:ring-fg peer-checked:ring-offset-2 peer-checked:ring-offset-panel peer-focus-visible:outline-2 peer-focus-visible:outline-accent"></span></label>')->implode('');
 @endphp
 <x-app-shell title="Calendar sources" active="settings">
@@ -25,7 +25,7 @@
                         <span class="dot-route shrink-0"></span>
                         <div class="min-w-0 flex-1">
                             <p class="font-semibold truncate" x-text="s.name"></p>
-                            <p class="text-[12px] text-fg-3 truncate" x-text="s.host + ' · ' + (s.kind === 'course' ? 'Course' : 'Calendar') + ' · Synced ' + ago(s.synced_at)"></p>
+                            <p class="text-[12px] text-fg-3 truncate" x-text="s.host + ' · ' + (s.kind === 'task' ? 'Task' : 'Event') + ' · Synced ' + ago(s.synced_at)"></p>
                         </div>
                         <span x-show="s.error" x-cloak class="badge badge-warn"><x-icon name="triangle-alert" :size="12" />Sync failed</span>
                         <x-popover align="right" panel-class="w-44 p-1">
@@ -78,7 +78,7 @@
                 <legend class="text-[13px] font-semibold text-fg-2 mb-1.5">Color</legend>
                 <div class="flex gap-1.5 items-center" role="radiogroup">{!! $colors('form', 6) !!}</div>
             </fieldset>
-            {!! $kindAndSync('form', "; form.sync_minutes = form.kind === 'course' ? 5 : 30") !!}
+            {!! $kindAndSync('form', "; form.sync_minutes = form.kind === 'task' ? 5 : 30") !!}
             <label class="flex flex-col gap-1.5 text-[13px] font-semibold text-fg-2">Only events containing
                 <textarea class="input min-h-16 py-1.5 font-normal" rows="2" maxlength="1000" x-model="form.only_words" placeholder="One phrase per line"></textarea>
             </label>

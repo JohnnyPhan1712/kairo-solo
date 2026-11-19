@@ -59,6 +59,16 @@ export default function register(Alpine) {
             for (const r of list) n += (await this.plan(r, 'missed', data.today, true)) ? 1 : 0;
             if (n) this.toast(`${n} missed ${n === 1 ? 'task' : 'tasks'} planned for today`);
         },
+        // "Don't show this again": tắt công tắc day_review của Settings › Notifications rồi đóng
+        async turnOff() {
+            try {
+                await api('PATCH', '/settings/notifications', { day_review: false });
+            } catch (e) {
+                return this.toast({ kind: 'error', text: e.message });
+            }
+            this.toast('Start-of-day review turned off. Turn it back on in Settings › Notifications.');
+            this.close();
+        },
         close() {
             this.open = false;
             if (this.changed && window.taskState) location.reload();

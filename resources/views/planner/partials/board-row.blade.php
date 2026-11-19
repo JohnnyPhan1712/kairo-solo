@@ -50,13 +50,13 @@
             </template>
         </div>
     </div>
-    {{-- The menu of an event or an Inbox item (rà soát N1: any event not yet a task can be converted) --}}
+    {{-- The menu of an event or an Inbox item (2026-11-19: only events of a Task calendar can be converted) --}}
     <template x-if="menu">
         <div role="menu" class="panel-slide absolute top-full left-8 z-40 mt-1 w-52 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :aria-label="(r.event || r.t).title">
             <template x-if="r.event">
                 <div>
                     <a role="menuitem" x-show="r.event.url" :href="r.event.url" target="_blank" rel="noopener" class="{{ $mi }}" @click="menu = false"><x-icon name="external-link" :size="15" class="text-fg-3" />Open link</a>
-                    <button type="button" role="menuitem" x-show="!r.event.converted" class="{{ $mi }}" @click="menu = false; $store.planner.convert(r.event)"><x-icon name="plus" :size="15" class="text-fg-3" />Convert to task</button>
+                    <button type="button" role="menuitem" x-show="!r.event.converted && r.event.convertible" class="{{ $mi }}" @click="menu = false; $store.planner.convert(r.event)"><x-icon name="plus" :size="15" class="text-fg-3" />Convert to task</button>
                     <button type="button" role="menuitem" class="{{ $mi }}" @click="menu = false; $store.planner.hide(r.event, !r.event.hidden)">
                         <x-icon name="eye-off" :size="15" class="text-fg-3" x-show="!r.event.hidden" /><x-icon name="eye" :size="15" class="text-fg-3" x-show="r.event.hidden" /><span x-text="r.event.hidden ? 'Unhide' : 'Hide'"></span></button>
                 </div>

@@ -30,15 +30,10 @@
             <div class="px-5 pt-4 pb-3 flex items-center gap-2">
                 <div class="min-w-0">
                     <p class="font-semibold truncate" x-text="s.name"></p>
-                    <p class="text-[12px] text-fg-3 truncate" x-text="'Auto-syncs every 15 min · Synced ' + ago(s.synced_at)" :title="s.host"></p>
+                    <p class="text-[12px] text-fg-3 truncate" x-text="'Auto-syncs every ' + (s.sync_minutes >= 60 ? '1 hour' : s.sync_minutes + ' min') + ' · Synced ' + ago(s.synced_at)" :title="s.host"></p>
                 </div>
                 <button type="button" class="btn btn-sm ml-auto" :disabled="syncing" @click="sync(s)"><x-icon name="refresh-cw" :size="14" x-bind:class="syncing && 'animate-spin'" />Sync</button>
             </div>
-
-            <label x-show="hiddenCount(s) || showHidden" class="mx-5 mb-3 flex items-center gap-2.5 text-[13px] text-fg-2">
-                <input type="checkbox" role="switch" class="size-4 accent-[var(--accent)]" x-model="showHidden">
-                Show hidden (<span class="num" x-text="hiddenCount(s)"></span>)
-            </label>
 
             <div x-show="s.error" class="mx-5 mb-3 flex items-start gap-2 rounded-md border border-line bg-raised px-3 py-2 text-[12px] text-fg-2">
                 <x-icon name="triangle-alert" :size="15" class="text-warn mt-0.5" /><p x-text="s.error"></p>
@@ -55,20 +50,20 @@
                         </div>
                         <ul class="flex flex-col">
                             <template x-for="e in d.items" :key="e.id">
+                                {{-- 2026-11-19: sự kiện ẩn vẫn ở danh sách, chỉ mờ đi và nút mắt gạch (không còn "Show hidden", "· Hidden") --}}
                                 <li class="group flex items-start gap-2 rounded-md px-2 py-1.5 border-t border-line first-of-type:border-t-0 row-hover">
-                                    <div class="min-w-0 flex-1 flex items-baseline gap-1.5 pt-1 text-[13px] leading-snug" :class="e.hidden && 'opacity-60'">
+                                    <div class="min-w-0 flex-1 flex items-baseline gap-1.5 pt-1 text-[13px] leading-snug" :class="e.hidden && 'opacity-45'">
                                         <span class="text-fg-3 font-mono text-[12px] num shrink-0 font-medium" x-text="e.time"></span>
                                         <span class="text-fg-3 shrink-0">–</span>
                                         <span class="font-medium text-fg [overflow-wrap:anywhere]" x-text="e.title"></span>
-                                        <span x-show="e.hidden" class="text-[11px] text-fg-3 italic shrink-0">· Hidden</span>
                                     </div>
-                                    {{-- UC30: mọi sự kiện thành việc được (rà soát N1), một sự kiện tối đa một việc (BR32); đã có việc thì + mở việc đó. Không huy hiệu Busy/Task (Đợt 15): có + là thêm được thành việc --}}
-                                    <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="convert(e)"
+                                    {{-- UC30: sự kiện của nguồn Task thành việc được, nguồn Event thì không (2026-11-19); một sự kiện tối đa một việc (BR32); đã có việc thì + mở việc đó --}}
+                                    <button type="button" x-show="s.kind === 'task' || e.task" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="convert(e)"
                                             :aria-label="(e.task ? 'Open the task made from ' : 'Make a task of ') + e.title" :title="e.task ? 'Already a task: open it' : 'Make it a task in My tasks'">
                                         <x-icon name="plus" :size="15" /></button>
-                                    <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="hide(e, !e.hidden)"
-                                            :aria-label="(e.hidden ? 'Unhide ' : 'Hide ') + e.title" :title="e.hidden ? 'Show it in Planner and Schedule again' : 'Hide it from Planner and Schedule'">
-                                        <x-icon name="eye-off" :size="15" x-show="!e.hidden" /><x-icon name="eye" :size="15" x-show="e.hidden" /></button>
+                                    <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="hide(e, !e.hidden)" :aria-pressed="e.hidden"
+                                            :aria-label="(e.hidden ? 'Unhide ' : 'Hide ') + e.title" :title="e.hidden ? 'Hidden from Planner and Schedule: show it again' : 'Hide it from Planner and Schedule'">
+                                        <x-icon name="eye" :size="15" x-show="!e.hidden" /><x-icon name="eye-off" :size="15" x-show="e.hidden" /></button>
                                 </li>
                             </template>
                         </ul>

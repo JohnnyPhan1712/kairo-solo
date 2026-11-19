@@ -3,7 +3,7 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin, { Draggable } from '@fullcalendar/interaction';
 import { planOf } from './tasks/helpers.js';
-import { clock, dayKey, dayLoad, fillSlots, lunchTimes } from './planner-days.js';
+import { clock, dayKey, dayLoad, fillSlots } from './planner-days.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -19,7 +19,7 @@ const busyDetail = (e) => {
         when: busyWhen(e), due: dayKey(e.start) + (p.at ? 'T' + p.at : allDay ? '' : 'T' + hhmm(e.start)),
         location: p.location || '', course: p.course || '', url: p.url || '', description: p.description || '',
         organizer: p.organizer || '', attendees: p.attendees || '', point: Boolean(p.point ?? allDay),
-        inboxTask: p.inboxTask || null, converted: !!p.converted, task: p.task || null };
+        inboxTask: p.inboxTask || null, converted: !!p.converted, convertible: !!p.convertible, task: p.task || null };
 };
 // Phần F (2026-11-05) + cải tiến 2026-11-08: hiển thị đầy đủ mọi thông tin như ở Inbox khi lia chuột vào khối bận .ics
 const busyTip = (e) => {
@@ -61,9 +61,6 @@ const ICON_DIAMOND =
     '<svg class="flag" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/></svg>';
 const ICON_PLAN =
     '<svg class="flag" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>';
-// Đợt 21: icon dao nĩa của khối nghỉ trưa (SP: mat-icon restaurant)
-const ICON_LUNCH =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>';
 const ICON_TICK =
     '<svg class="tick" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
 const ICON_CAL =
@@ -129,13 +126,6 @@ export default function initPlanner(root, sync = null) {
     const renderEvent = (arg) => {
         const p = arg.event.extendedProps;
         const node = document.createElement('div');
-        // Đợt 21: nghỉ trưa như SP, không tô màu, chỉ icon và chữ; rê chuột hiện "13:00 - 14:00  Lunch Break"
-        if (p.kind === 'lunch') {
-            node.className = 'fc-ev-lunch';
-            node.title = `${hhmm(arg.event.start)} - ${hhmm(arg.event.end)}  Lunch Break`;
-            node.innerHTML = `${ICON_LUNCH}<span>Lunch Break</span>`;
-            return node;
-        }
         // In Month view, timed blocks, planned tasks, and busy events render as compact single-line pills
         if (arg.view.type === 'dayGridMonth') {
             node.className = 'fc-ev fc-ev-compact';
@@ -264,7 +254,6 @@ export default function initPlanner(root, sync = null) {
         eventClassNames: (arg) => {
             const p = arg.event.extendedProps;
             if (p.kind === 'planned') return ['is-block', 'is-planned', `route-${p.route || 3}`, ...(p.over ? ['is-over'] : [])];
-            if (p.kind === 'lunch') return ['is-lunch'];
             const c = [p.kind === 'busy' ? 'is-busy' : 'is-block', `route-${p.route || 4}`];
             if (p.overlap) c.push('has-overlap');
             if (p.late) c.push('is-late');
@@ -523,18 +512,6 @@ export default function initPlanner(root, sync = null) {
     // Tasks planned for a day (without a fixed block that day) flow onto the time grid starting from Work Start (like SP create-schedule-days.ts)
     let dueChips = [];
     const dueSource = cal.addEventSource({ id: 'due', events: (_, ok) => ok(dueChips) });
-    // Đợt 21: khối nghỉ trưa của các ngày làm việc đang hiện (Day, Week; tháng không vẽ)
-    cal.addEventSource({
-        id: 'lunch',
-        events: (info, ok) =>
-            ok(
-                cal.view.type === 'dayGridMonth'
-                    ? []
-                    : lunchTimes({ from: +info.start, days: Math.round((info.end - info.start) / 864e5), lunch: cfg.lunch, hours: cfg.hours }).map((x) => ({
-                          start: x.start, end: x.end, display: 'background', title: 'Lunch Break', extendedProps: { kind: 'lunch' },
-                      })),
-            ),
-    });
     const buildDue = () => {
         const s = tasks();
         const blockDays = new Set(s.blocks.map((b) => `${b.task} ${dayKey(new Date(b.start))}`));
@@ -553,7 +530,7 @@ export default function initPlanner(root, sync = null) {
             let cur = +new Date(`${day}T${wh[0]}`);
             const workEnd = +new Date(`${day}T${wh[1]}`);
             if (day === today) cur = Math.max(cur, Math.ceil(+now() / 900000) * 900000);
-            const dayTaken = [...fixed.filter((e) => dayKey(e.start) === day && !e.extendedProps.point), ...lunchTimes({ from: +new Date(day + 'T00:00'), days: 1, lunch: cfg.lunch, hours: cfg.hours })]
+            const dayTaken = [...fixed.filter((e) => dayKey(e.start) === day && !e.extendedProps.point)]
                 .map((e) => [+e.start, +e.end])
                 .sort((a, b) => a[0] - b[0]);
             for (const t of list) {
@@ -673,7 +650,7 @@ export default function initPlanner(root, sync = null) {
 
         // Planned and Available per day as on the Planner board (BR26, dayLoad): estimates of tasks planned for the day
         // without a block + the blocks; working hours minus busy calendar time that is not hidden
-        const loadOf = (d) => dayLoad({ day: typeof d === 'string' ? new Date(d + 'T00:00') : d, items: tasks().items, blocks: tasks().blocks, busy: pl.busy, hours: cfg.hours, me: tasks().me, lunch: cfg.lunch });
+        const loadOf = (d) => dayLoad({ day: typeof d === 'string' ? new Date(d + 'T00:00') : d, items: tasks().items, blocks: tasks().blocks, busy: pl.busy, hours: cfg.hours, me: tasks().me });
         // Totals over the range being shown
         let planned = 0;
         let available = 0;
@@ -792,8 +769,8 @@ export default function initPlanner(root, sync = null) {
         const due = t && tasks().dueDate(t.due);
         const until = due && due > now() ? +due : Infinity;
         const from = Math.max(+now(), shown);
-        // Đợt 21: cắt quanh vật cản như SP (lịch bận, khối khác, giờ nghỉ trưa)
-        const slots = fillSlots({ dur, from, until, hours: cfg.hours, taken: [...cal.getEvents().filter(busyTime), ...lunchTimes({ from, lunch: cfg.lunch, hours: cfg.hours })] });
+        // Đợt 21: cắt quanh vật cản như SP (lịch bận, khối khác)
+        const slots = fillSlots({ dur, from, until, hours: cfg.hours, taken: [...cal.getEvents().filter(busyTime)] });
         if (!slots) toast(until < +now() + 14 * 864e5 ? `No free slot before the due date for “${title}”` : `No free slot in the next two weeks for “${title}”`);
         return slots;
     }
@@ -829,13 +806,12 @@ export default function initPlanner(root, sync = null) {
         refresh();
     });
 
-    // Hidden calendar events leave the grid unless "Show hidden" is on; converted events leave the grid (and join the ⚑ due badge)
+    // Hidden calendar events leave the grid (2026-11-19: no "Show hidden" any more); converted events leave the grid too
     window.Alpine.effect(() => {
-        const show = pl.showHidden;
         for (const b of pl.busy) {
             const e = cal.getEventById(b.id);
             if (!e) continue;
-            const display = (b.hidden && !show) || b.converted ? 'none' : 'auto';
+            const display = b.hidden || b.converted ? 'none' : 'auto';
             if (e.display !== display) e.setProp('display', display);
             if (Boolean(e.extendedProps.hidden) !== b.hidden) e.setExtendedProp('hidden', b.hidden);
             if (b.converted && !e.extendedProps.converted) e.setExtendedProp('converted', true);
@@ -845,6 +821,15 @@ export default function initPlanner(root, sync = null) {
 
     // What the board does to blocks goes through the grid, so eventChange saves it (sync.move) and puts it back when refused
     pl.grid = {
+        // 2026-11-19: khối máy chủ vừa tạo (Convert sự kiện): chỉ đặt lên lưới, không gửi lại; refresh() chép vào store
+        adopt(b) {
+            if (cal.getEventById(b.id)) return;
+            const t = tasks().get(b.task);
+            quiet = true;
+            cal.addEvent({ id: b.id, title: t?.title || '', start: b.start, end: b.end, extendedProps: { kind: 'block', code: '', route: tasks().route(t?.project || ''), taskId: b.task } });
+            quiet = false;
+            refresh();
+        },
         // Same time of day on another day
         moveDay(id, key) {
             const e = cal.getEventById(id);

@@ -1,7 +1,7 @@
 // Run: node resources/js/planner-days.check.mjs
 // The Planner board's day columns (2026-11-07): the three parts of a day, Planned / Available, From previous days.
 import assert from 'node:assert/strict';
-import { buildDays, dayLoad, fillSlots, fmtMins, lunchTimes, parseMins } from './planner-days.js';
+import { buildDays, dayLoad, fillSlots, fmtMins, parseMins } from './planner-days.js';
 
 assert.equal(parseMins('90'), 90);
 assert.equal(parseMins('1h 15m'), 75);
@@ -41,6 +41,7 @@ const busy = [
     { id: 'b4', title: 'Quiz due', start: at('08T00:00'), end: null, point: true, at: '12:00', hidden: false },
     { id: 'b5', title: 'Converted', start: at('08T00:00'), end: null, point: true, hidden: false, converted: true },
     { id: 'b6', title: 'Project week', start: at('08T00:00'), end: null, point: true, at: '', hidden: false }, // all day: last in part 1, not Due
+    { id: 'b7', title: 'Converted class', start: at('07T11:00'), end: at('07T12:00'), point: false, hidden: false, converted: true }, // its task's block stands in
 ];
 const hours = { 0: null, 6: ['09:00', '17:00'] };
 
@@ -55,10 +56,10 @@ assert.deepEqual(today.unplanned.map((r) => r.t.id), [1]);
 assert.deepEqual(today.timed.map((r) => r.key), ['eb1', 'eb3', 'bk1']); // by start time; the hidden one left out
 assert.equal(today.timed[2].mins, 90);
 assert.equal(today.timed[2].at, '1:00 PM');
-// Planned: estimates of part 1 + blocks of part 2, never calendar events
-assert.equal(today.planned, 45 + 90);
-// Available: 8h of working hours minus 09:00–10:30 busy (the hidden event is not busy)
-assert.equal(today.available, 8 * 60 - 90);
+// 2026-11-19 (như SP): Planned = estimates of part 1 + blocks of part 2 + calendar events with a length (each event in full,
+// not hidden, not converted); Available = the working hours, nothing taken off
+assert.equal(today.planned, 45 + 90 + 120 + 60);
+assert.equal(today.available, 8 * 60);
 assert.ok(sun.off);
 assert.equal(sun.available, 0);
 assert.deepEqual(sun.due.map((r) => r.key), ['eb4', 'd7', 'd8']); // 12:00, 23:55, all day; the converted event is a task now
@@ -71,10 +72,10 @@ assert.deepEqual(b.previous.items.map((r) => r.t.id), [5, 6]);
 assert.equal(b.previous.total, 20 + 60);
 assert.ok(b.previous.items[1].missed);
 
-// Show hidden puts the hidden event back in part 2 but it still is not busy time
+// Show hidden puts the hidden event back in part 2 but it still is not planned time
 const all = buildDays({ items, blocks, busy, hours, now, me: 'me', showHidden: true });
 assert.deepEqual(all.days[0].timed.map((r) => r.key), ['eb1', 'eb3', 'bk1', 'eb2']);
-assert.equal(all.days[0].available, 8 * 60 - 90);
+assert.equal(all.days[0].planned, 45 + 90 + 120 + 60);
 
 // BR25: a plan left after the due date (the due date moved earlier) is flagged red, an earlier one is not
 const late = buildDays({ items: [task({ id: 20, planned: '2026-11-09', due: '2026-11-08T12:00' }), task({ id: 21, planned: '2026-11-08', due: '2026-11-08' }), task({ id: 22, due: '2026-11-09T09:15' })],
@@ -111,11 +112,6 @@ const gap = [{ start: at('07T09:15'), end: at('07T10:00') }]; // 09:00–09:15 c
 assert.deepEqual(fill({ dur: 60, taken: gap }), [[600, 660]]);
 assert.deepEqual(fill({ dur: 15, taken: gap }), [[540, 555]]); // việc 15 phút thì đoạn 15 phút được
 assert.equal(fillSlots({ hours, taken, from: +at('07T09:00'), dur: 120, until: +at('07T11:30') }), null); // không đủ trước hạn
-// giờ nghỉ trưa: chỉ ngày làm việc, là vật cản và trừ vào Available
-const lunch = ['12:00', '13:00'];
-assert.deepEqual(lunchTimes({ from: +at('07T00:00'), days: 2, lunch, hours }).map((x) => +x.start), [+at('07T12:00')]); // Chủ nhật nghỉ
-assert.deepEqual(fill({ dur: 240, from: +at('07T10:00'), taken: lunchTimes({ from: +at('07T00:00'), lunch, hours }) }), [[600, 720], [780, 900]]);
-assert.equal(dayLoad({ day: at('07T00:00'), items: [], hours, me: 'me', lunch }).available, 7 * 60);
 
 console.log('planner-days: ok');
 

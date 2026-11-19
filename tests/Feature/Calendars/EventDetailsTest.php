@@ -60,7 +60,7 @@ class EventDetailsTest extends TestCase
     public function test_parse_keeps_location_url_categories_and_people_and_resync_updates_them(): void
     {
         Http::fake(['*' => Http::sequence()->push($this->ics($this->moodle()))->push($this->ics($this->moodle('Room C2.04')))]);
-        $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'UIT Courses', 'url' => self::URL, 'kind' => 'course'])->assertCreated();
+        $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'UIT Courses', 'url' => self::URL, 'kind' => 'task'])->assertCreated();
 
         $e = CalendarEvent::sole();
         $this->assertSame([
@@ -164,6 +164,7 @@ class EventDetailsTest extends TestCase
 
         // UC30: sự kiện có việc đã xóa thì tạo việc mới, cũng kèm chi tiết
         $this->deleteJson("/tasks/$quiz->id")->assertOk();
+        \App\Models\CalendarSource::query()->update(['kind' => 'task']); // nguồn Event không Convert được (2026-11-19)
         $this->postJson('/calendar-events/'.CalendarEvent::where('uid', 'quiz@moodle')->value('id').'/convert')->assertCreated();
         $this->assertStringEndsWith($lines, Task::where('title', 'Quiz 4 is due')->sole()->description);
     }

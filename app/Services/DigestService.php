@@ -78,7 +78,8 @@ class DigestService
         $previous = $user->daily_digest_sent_on;
         $since = $previous ? Carbon::parse($previous->toDateString(), $tz)->utc() : $now->copy()->subDay();
 
-        $busy = CalendarEvent::whereHas('source', fn ($s) => $s->where('user_id', $user->id))
+        // 2026-11-19: sự kiện đã ẩn không vào email; sự kiện đã thành việc thì khối giờ của việc đại diện (không lặp)
+        $busy = CalendarEvent::whereHas('source', fn ($s) => $s->where('user_id', $user->id))->whereNull('hidden_at')->whereNull('task_id')
             ->where('start_at', '>=', $start->copy()->subDay())->where('start_at', '<', $end->copy()->addDay())->get()
             ->filter(fn ($e) => $e->all_day ? $e->start_at->copy()->tz($tz)->toDateString() === $local->toDateString() : $e->start_at >= $start && $e->start_at < $end)
             ->map(fn ($e) => [$e->all_day ? '00:00' : $e->start_at->copy()->tz($tz)->format('H:i'), ($e->all_day ? 'All day: ' : $e->start_at->copy()->tz($tz)->format('H:i').' ').($e->title ?? 'Untitled event')]);

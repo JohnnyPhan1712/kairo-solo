@@ -63,6 +63,7 @@
             <p x-show="empty" class="py-6 text-center text-[13px] text-fg-3">All sorted for today.</p>
         </div>
         <footer class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3">
+            <x-btn size="sm" variant="quiet" class="mr-auto" @click="turnOff()">Don't show this again</x-btn>
             <x-btn size="sm" x-show="rows('missed').some((r) => r.plan)" @click="missedToToday()">Move all missed to today</x-btn>
             <x-btn size="sm" variant="primary" @click="close()">Close</x-btn>
         </footer>

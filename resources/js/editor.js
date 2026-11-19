@@ -64,6 +64,8 @@ export default function register(Alpine) {
         let root = null; // this component's element ($root is a popover's own when a method is called from one)
         let editTimer = null;
         let dirty = false; // lazy: đã sửa từ lần lưu trước
+        let saveTimer = null; // page (JSON): gom các phím gõ, lưu khi ngừng gõ
+        const flush = () => dirty && root && Alpine.$data(root).save?.();
         let last = target[o.field]; // giá trị đang hiện, để biết khi nó đổi từ ngoài (History, máy chủ)
         const st = () => Alpine.store('tasks');
         const onRestore = (e) => {
@@ -91,6 +93,7 @@ export default function register(Alpine) {
             async init() {
                 root = this.$el;
                 window.addEventListener('page-restored', onRestore);
+                window.addEventListener('beforeunload', flush); // trước pagehide của organize.js (nó gửi nốt hàng chờ)
                 if (window.taskSync && target.scope && target.scope !== 'my' && !o.readOnly) {
                     window.taskSync.pingEditing(target);
                     editTimer = setInterval(() => window.taskSync.pingEditing(target), 30000);
@@ -104,7 +107,14 @@ export default function register(Alpine) {
                     label: o.label || 'Text',
                     editable: !o.readOnly,
                     tick: () => this.tick++,
-                    change: () => (o.lazy ? (dirty = true) : this.save()),
+                    // Page (JSON) gom 300 ms: mỗi lần lưu chép cả tài liệu vào store và tuần tự hóa nó, gõ từng phím thì chậm
+                    change: () => {
+                        if (o.lazy) return (dirty = true);
+                        if (o.html) return this.save(); // ô bình luận: Ctrl+Enter đọc ngay giá trị
+                        dirty = true;
+                        clearTimeout(saveTimer);
+                        saveTimer = setTimeout(() => this.save(), 300);
+                    },
                     files: (list, pos) => this.insertFiles(list, pos),
                     submit: o.submit && (() => o.submit()), // Đợt 24: ô bình luận, Ctrl/Cmd+Enter gửi
                     // Đợt 24: "@" + tên thành viên của dự án (việc dự án, page dự án) thành mention
@@ -148,6 +158,7 @@ export default function register(Alpine) {
             destroy() {
                 gone = true;
                 window.removeEventListener('page-restored', onRestore);
+                window.removeEventListener('beforeunload', flush);
                 if (editTimer) {
                     clearInterval(editTimer);
                     window.taskSync?.pingEditing(target, true);
@@ -176,6 +187,7 @@ export default function register(Alpine) {
             },
             save() {
                 dirty = false;
+                clearTimeout(saveTimer);
                 if (o.html) {
                     target[o.field] = last = ed.isEmpty ? '' : ed.getHTML();
                     return;

@@ -12,7 +12,7 @@ class NotificationController extends Controller
 {
     // Đợt 26: thêm 4 loại email như Asana
     const SWITCHES = ['remind_day_before', 'remind_hour_before', 'remind_at_due', 'remind_overdue', 'daily_digest', 'mention_digest', 'notify_unblocked',
-        'email_assigned', 'email_comments', 'email_completed', 'weekly_overdue'];
+        'email_assigned', 'email_comments', 'email_completed', 'weekly_overdue', 'day_review'];
 
     public function show(Request $request)
     {

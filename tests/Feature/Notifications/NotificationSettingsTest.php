@@ -25,7 +25,7 @@ class NotificationSettingsTest extends NotificationTestCase
         $this->me->update(['remind_overdue' => false, 'mention_digest' => false]);
         $res = $this->actingAs($this->me)->get('/settings/notifications?partial=1')->assertOk();
 
-        $res->assertSee($this->me->email)->assertSeeInOrder(['Updates on your work', 'Communication', 'Summaries', 'Do not disturb', 'Until tomorrow 9 am']);
+        $res->assertSee($this->me->email)->assertSeeInOrder(['Updates on your work', 'Communication', 'Summaries', 'Your day, every morning', 'Start-of-day review', 'Do not disturb', 'Until tomorrow 9 am']);
         $s = $res->viewData('settings');
         $this->assertSame([true, false, false, false, true], [$s['remind_day_before'], $s['remind_overdue'], $s['daily_digest'], $s['mention_digest'], $s['email_assigned']]);
         $this->assertSame([true, '17:00', '08:00', [0, 6]], [$s['quiet_on'], $s['quiet_from'], $s['quiet_to'], $s['quiet_days']]);

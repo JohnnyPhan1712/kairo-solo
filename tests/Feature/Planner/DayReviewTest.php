@@ -58,4 +58,24 @@ class DayReviewTest extends TestCase
         $me = User::factory()->create();
         $this->actingAs($me)->get('/inbox')->assertOk()->assertDontSee('dayReview(', false);
     }
+
+    /** Công tắc day_review (Settings › Notifications): tắt thì claim trả null và không đổi day_review_on; tắt từ popup qua route Settings. */
+    public function test_switch_off_means_no_popup_and_popup_can_turn_it_off(): void
+    {
+        $me = User::factory()->create(['day_review' => false]);
+        Task::create(['creator_id' => $me->id, 'assignee_id' => $me->id, 'title' => 'Planned today', 'status' => Task::TODO, 'planned_on' => now()->tz($me->timezone)->toDateString()]);
+        $this->assertNull(app(DayReviewService::class)->claim($me));
+        $this->assertNull($me->fresh()->day_review_on);
+        $this->actingAs($me)->get('/inbox')->assertOk()->assertDontSee('dayReview(', false);
+
+        // bật lại ở Settings thì popup hiện
+        $this->patchJson('/settings/notifications', ['day_review' => true])->assertOk();
+        $this->assertTrue($me->fresh()->day_review);
+        $this->get('/inbox')->assertOk()->assertSee('dayReview(', false)->assertSee("Don't show this again", false);
+
+        // nút "Don't show this again" gọi cùng route, chỉ gửi day_review
+        $this->patchJson('/settings/notifications', ['day_review' => false])->assertOk();
+        $this->assertFalse($me->fresh()->day_review);
+        $this->patchJson('/settings/notifications', ['day_review' => 'maybe'])->assertJsonValidationErrors('day_review');
+    }
 }

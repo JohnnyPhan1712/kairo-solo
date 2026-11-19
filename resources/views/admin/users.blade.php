@@ -5,10 +5,9 @@
     @include('admin.partials.console-tabs', ['active' => 'admin-users'])
     @php $creating = $errors->hasAny(['name', 'email', 'password']); @endphp
     <div x-data="{ creating: @js($creating) }">
-    <x-page-head title="Users">
-        <x-slot:actions><x-btn variant="primary" icon="plus" x-show="!creating" @click="creating = true; $nextTick(() => $refs.newName.focus())">Create user</x-btn></x-slot:actions>
-    </x-page-head>
-    <form method="POST" action="{{ url('/admin/users') }}" x-show="creating" @unless ($creating) x-cloak @endunless class="mx-6 mb-5 max-w-[760px] rounded-md border border-line bg-panel p-4" aria-labelledby="new-user-title">
+    {{-- Không tiêu đề "Users" (đã có tab); Create user nằm cuối hàng lọc --}}
+    <div class="flex justify-end px-6 pt-5" x-show="!creating"><x-btn variant="primary" icon="plus" @click="creating = true; $nextTick(() => $refs.newName.focus())">Create user</x-btn></div>
+    <form method="POST" action="{{ url('/admin/users') }}" x-show="creating" @unless ($creating) x-cloak @endunless class="mx-6 mt-5 max-w-[760px] rounded-md border border-line bg-panel p-4" aria-labelledby="new-user-title">
         @csrf
         <h2 id="new-user-title" class="text-[14px] font-semibold">New account</h2>
         <p class="mt-1 text-[12px] text-fg-3">Share the email and temporary password with the person. They can change the password in Settings › Account.</p>

@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Sabre\VObject\Reader;
 use Throwable;
@@ -228,9 +229,9 @@ class IcsSyncService
                     continue;
                 }
                 $event = $source->events()->create($row);
-                // BR32 (rà soát N1): nguồn course đưa mọi sự kiện mới từ hôm nay trở đi vào thẳng My tasks, kể cả sự kiện có độ
-                // dài; nguồn calendar không tự tạo việc. Đợt 26: đã có việc đang mở trùng tên thì gắn vào đó, không tạo thêm
-                if ($source->isCourse() && $event->start_at->gte($today)) {
+                // BR32 (rà soát N1): nguồn Task đưa mọi sự kiện mới từ hôm nay trở đi vào thẳng My tasks, kể cả sự kiện có độ
+                // dài; nguồn Event không tự tạo việc. Đợt 26: đã có việc đang mở trùng tên thì gắn vào đó, không tạo thêm
+                if ($source->makesTasks() && $event->start_at->gte($today)) {
                     $task = $this->openTwin($event, $user) ?? $this->makeTask($event, $user);
                     $event->update(['task_id' => $task->id]);
                 }
@@ -274,6 +275,10 @@ class IcsSyncService
     public function convert(CalendarEvent $event, User $user): array
     {
         $task = $event->task; // việc trong Trash không được tính; rà soát N1: mọi sự kiện Convert được, kể cả sự kiện có độ dài
+        // 2026-11-19: sự kiện của nguồn Event chỉ là giờ bận; việc đã chuyển từ trước vẫn mở được
+        if (! $task && ! $event->source->makesTasks()) {
+            throw ValidationException::withMessages(['event' => 'Events from an Event calendar are busy time only. Change the calendar to Task in Settings › Integrations to turn its events into tasks.']);
+        }
         // Đợt 26: chưa có việc mà có việc đang mở trùng tên thì gắn vào đó
         if (! $task && $task = $this->openTwin($event, $user, inbox: true)) {
             $event->update(['task_id' => $task->id]);
@@ -287,15 +292,29 @@ class IcsSyncService
         return DB::transaction(fn () => [$this->makeTask($event, $user), true]);
     }
 
-    /** Việc vào thẳng My tasks (todo) từ sự kiện, gắn vào sự kiện. */
+    /**
+     * Việc vào thẳng My tasks (todo) từ sự kiện, gắn vào sự kiện. BR32: tiêu đề, mô tả; bản sao độc lập.
+     * Sự kiện không độ dài: hạn là lúc đó (cả ngày: cả ngày đó theo múi giờ người dùng).
+     * 2026-11-19, sự kiện có độ dài (buổi học) như Convert của SP: ước lượng = độ dài, khối giờ đúng giờ sự kiện (nằm dưới đồng hồ
+     * ở Planner, thay khối bận của sự kiện), ngày bắt đầu = lúc bắt đầu (BR07 bỏ khi cùng ngày với hạn), hạn = lúc kết thúc để
+     * khối không kết thúc sau hạn (BR25). Khối chỉ tạo khi chưa hết giờ, như mọi khối mới.
+     */
     private function makeTask(CalendarEvent $event, User $user): Task
     {
-        // BR32: tiêu đề, mô tả, hạn là lúc bắt đầu (cả ngày: 23:59 ngày đó theo múi giờ người dùng); bản sao độc lập
-        $local = $event->start_at->copy()->tz($user->timezone);
-        $task = $this->tasks->create($user, ['title' => $event->title ?? 'Untitled event',
-            'description' => $this->tasks->withEventDetails($event->description, $event),
-            'due' => $event->all_day ? $local->toDateString() : $local->format('Y-m-d\TH:i')]);
+        $tz = $user->timezone;
+        $local = $event->start_at->copy()->tz($tz);
+        $mins = $event->isPoint() ? 0 : (int) $event->start_at->diffInMinutes($event->end_at);
+        $data = ['title' => $event->title ?? 'Untitled event', 'description' => $this->tasks->withEventDetails($event->description, $event)];
+        if ($mins > 0 && $mins <= 24 * 60) {
+            $data += ['due' => $event->end_at->copy()->tz($tz)->format('Y-m-d\TH:i'), 'start_date' => $local->format('Y-m-d\TH:i'), 'estimate' => $mins];
+        } else {
+            $data['due'] = $event->all_day ? $local->toDateString() : $local->format('Y-m-d\TH:i');
+        }
+        $task = $this->tasks->create($user, $data);
         $task->forceFill(['source' => 'ics', 'source_ref' => "$event->source_id:$event->uid:$event->recurrence_id"])->save();
+        if (isset($data['estimate']) && $event->end_at->isFuture()) {
+            $task->timeBlocks()->create(['user_id' => $user->id, 'start_at' => $event->start_at, 'end_at' => $event->end_at]);
+        }
         $event->update(['task_id' => $task->id]);
 
         return $task;

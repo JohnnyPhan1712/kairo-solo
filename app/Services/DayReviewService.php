@@ -21,6 +21,9 @@ class DayReviewService
     /** Dữ liệu popup nếu hôm nay chưa hiện; gọi là coi như đã hiện (cả khi không có gì). null: không hiện. */
     public function claim(User $user): ?array
     {
+        if (! $user->day_review) {
+            return null;
+        }
         $local = now()->tz($user->timezone);
         $today = $local->toDateString();
         if ($user->day_review_on?->toDateString() === $today) {

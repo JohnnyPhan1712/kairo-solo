@@ -108,23 +108,6 @@ class AccountTest extends TestCase
         $this->assertCount(5, $user->workingHours); // không đổi gì
     }
 
-    /** Đợt 21: giờ nghỉ trưa như SP, mặc định tắt; Schedule nhận qua cfg.lunch. */
-    public function test_lunch_break_is_optional_and_reaches_schedule(): void
-    {
-        $user = User::factory()->create();
-        $cfg = fn () => app(\App\Services\PlannerService::class)->schedule($user->fresh(), 'week', now()->toDateString())['cfg']['lunch'];
-        $this->assertNull($cfg());
-
-        $this->schedule($user, ['lunch' => '1', 'lunch_start' => '11:30', 'lunch_end' => '13:00'])->assertSessionHasNoErrors();
-        $this->assertSame(['11:30', '13:00'], $cfg());
-        $this->actingAs($user)->get('/settings/schedule?partial=1')->assertSee('Enable lunch break');
-
-        $this->schedule($user, ['lunch' => '1', 'lunch_start' => '13:00', 'lunch_end' => '12:00'])->assertSessionHasErrors('lunch_end');
-        $this->schedule($user, ['lunch' => '1', 'lunch_start' => '12:10', 'lunch_end' => '13:00'])->assertSessionHasErrors('lunch_start');
-        $this->schedule($user)->assertSessionHasNoErrors(); // bỏ tick là tắt
-        $this->assertNull($cfg());
-    }
-
     public function test_password_change_needs_current_password(): void
     {
         $user = User::factory()->create();

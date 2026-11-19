@@ -49,12 +49,8 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $data = $request->validated();
-        $lunch = $request->boolean('lunch'); // Đợt 21
-        $user->lunch_start = $lunch ? $data['lunch_start'] : null;
-        $user->lunch_end = $lunch ? $data['lunch_end'] : null;
 
         DB::transaction(function () use ($user, $data) {
-            $user->save();
             $user->workingHours()->delete();
             $user->workingHours()->createMany(collect($data['hours'] ?? [])
                 ->map(fn ($h, $weekday) => ['weekday' => $weekday, 'start_time' => $h['start'], 'end_time' => $h['end']])

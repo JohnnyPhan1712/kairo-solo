@@ -65,7 +65,7 @@
                  x-init="setTimeout(() => $el.querySelector('[role=menuitem]')?.focus())"
                  @click.outside="$event.target.closest('.fc-event') || (busy = null)" @keydown.escape.window="busy = null" @scroll.window="busy = null">
                 <a role="menuitem" x-show="/^https?:\/\//i.test(busy.url)" :href="/^https?:\/\//i.test(busy.url) ? busy.url : null" target="_blank" rel="noopener noreferrer" class="{{ $mi }}" @click="busy = null"><x-icon name="external-link" :size="15" class="text-fg-3" />Open link</a>
-                <button type="button" role="menuitem" x-show="!converted" class="{{ $mi }}" @click="$store.planner.convert(busy); busy = null"><x-icon name="plus" :size="15" class="text-fg-3" />Convert to task</button>
+                <button type="button" role="menuitem" x-show="!converted && busy?.convertible" class="{{ $mi }}" @click="$store.planner.convert(busy); busy = null"><x-icon name="plus" :size="15" class="text-fg-3" />Convert to task</button>
                 <button type="button" role="menuitem" x-show="converted" class="{{ $mi }}" @click="panel = converted.id; busy = null"><x-icon name="circle-check" :size="15" class="text-fg-3" />Open task</button>
                 <button type="button" role="menuitem" class="{{ $mi }}" @click="$store.planner.hide($store.planner.find(busy.id), !$store.planner.find(busy.id)?.hidden); busy = null">
                     <x-icon name="eye-off" :size="15" class="text-fg-3" x-show="!$store.planner.find(busy.id)?.hidden" /><x-icon name="eye" :size="15" class="text-fg-3" x-show="$store.planner.find(busy.id)?.hidden" /><span x-text="$store.planner.find(busy.id)?.hidden ? 'Unhide' : 'Hide'"></span></button>

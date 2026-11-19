@@ -25,49 +25,27 @@ export const clock = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', min
 
 /**
  * Planned and Available of one day (BR26, 2026-11-07), the same on the board and on the grid (planner.js):
- * - Planned: estimates of my open tasks planned for the day without a block that day, plus the day's blocks
- * - Available: working hours of the day minus the busy time inside them (calendar events with a length, not hidden)
+ * - Planned: estimates of my open tasks planned for the day without a block that day, plus the day's blocks, plus
+ *   (2026-11-19, như SP) the calendar events with a length that day, not hidden and not made into a task yet (a task made
+ *   from an event has its own block)
+ * - Available: the working hours of the day (busy time no longer comes off it: it shows in Planned)
  */
-export function dayLoad({ day, items, blocks = [], busy = [], hours = {}, me, lunch = null }) {
+export function dayLoad({ day, items, blocks = [], busy = [], hours = {}, me }) {
     const key = dayKey(day);
     const ids = new Set(items.map((t) => t.id));
     const bl = blocks.filter((b) => ids.has(b.task) && dayKey(new Date(b.start)) === key);
     const blocked = new Set(bl.map((b) => b.task));
     const planned =
         items.filter((t) => t.assignee === me && t.status !== 'done' && !t.pending && t.planned === key && !blocked.has(t.id)).reduce((n, t) => n + (t.estimate || 0), 0) +
-        bl.reduce((n, b) => n + span(new Date(b.start), new Date(b.end)), 0);
+        bl.reduce((n, b) => n + span(new Date(b.start), new Date(b.end)), 0) +
+        busy.filter((e) => isBusy(e) && dayKey(new Date(e.start)) === key).reduce((n, e) => n + span(new Date(e.start), new Date(e.end)), 0);
 
     const h = hours[day.getDay()] || null;
     if (!h) return { planned, available: 0, off: true };
-    const open = new Date(day).setHours(0, toMin(h[0]), 0, 0);
-    const close = new Date(day).setHours(0, toMin(h[1]), 0, 0);
-    const cuts = [...busy.filter((e) => !e.hidden && !e.point && e.end), ...lunchTimes({ from: open, days: 1, lunch, hours })]
-        .map((e) => [Math.max(+e.start, open), Math.min(+e.end, close)])
-        .filter(([a, b]) => b > a)
-        .sort((x, y) => x[0] - y[0]);
-    let taken = 0;
-    let upTo = open;
-    for (const [a, b] of cuts) {
-        if (b > upTo) (taken += b - Math.max(a, upTo)), (upTo = b);
-    }
-    return { planned, available: Math.max(0, span(open, close - taken)), off: false };
+    return { planned, available: Math.max(0, toMin(h[1]) - toMin(h[0])), off: false };
 }
-
-/**
- * Đợt 21 (giờ nghỉ trưa như SP): khung nghỉ trưa ['HH:MM', 'HH:MM'] của mỗi ngày làm việc trong `days` ngày từ ngày của
- * `from` (ms), dạng { start, end }; không bật (null) hoặc ngày nghỉ thì không có.
- */
-export function lunchTimes({ from, days = 15, lunch = null, hours = {} }) {
-    if (!lunch) return [];
-    const out = [];
-    for (let i = 0; i < days; i++) {
-        const d = new Date(from);
-        d.setDate(d.getDate() + i);
-        if (!hours[d.getDay()]) continue;
-        out.push({ start: new Date(new Date(d).setHours(0, toMin(lunch[0]), 0, 0)), end: new Date(new Date(d).setHours(0, toMin(lunch[1]), 0, 0)) });
-    }
-    return out;
-}
+// A calendar event that takes time on the board: has a length, not hidden, not made into a task yet
+const isBusy = (e) => !e.hidden && !e.point && !e.converted && e.end;
 
 /**
  * Đợt 21 (như SP): xếp `dur` phút vào các khoảng trống liên tiếp từ `from`, trong giờ làm việc, tránh `taken`, kết thúc
@@ -137,7 +115,7 @@ export function buildDays({ items, inbox = [], blocks = [], busy = [], hours = {
         ];
         const timed = [
             ...bl.filter((b) => dayKey(b.start) === key).map((b) => ({ key: 'b' + (b.id || b.task + '-' + +b.start), kind: 'block', id: b.id, t: byId.get(b.task), start: b.start, mins: span(b.start, b.end), late: !!byId.get(b.task).due && b.end > dueAt(byId.get(b.task).due) })),
-            ...shown.filter((e) => !e.point && e.end && dayKey(e.start) === key).map((e) => ({ key: 'e' + e.id, kind: 'busy', event: e, start: e.start, mins: span(e.start, e.end) })),
+            ...shown.filter((e) => !e.point && !e.converted && e.end && dayKey(e.start) === key).map((e) => ({ key: 'e' + e.id, kind: 'busy', event: e, start: e.start, mins: span(e.start, e.end) })),
         ]
             .sort((a, b) => a.start - b.start)
             .map((r) => ({ ...r, at: clock(r.start) }));

@@ -28,7 +28,7 @@ async function syncAll(ids, onRow) {
 
 export default function register(Alpine) {
     // Settings → Calendar sources (UC28)
-    const blank = () => ({ name: '', url: '', color: 4, kind: 'calendar', sync_minutes: 30, only_words: '', skip_words: '' }); // rà soát N2: course 5, calendar 30
+    const blank = () => ({ name: '', url: '', color: 4, kind: 'event', sync_minutes: 30, only_words: '', skip_words: '' }); // rà soát N2: course 5, calendar 30
     Alpine.data('calendarSources', (rows, open = false) => ({
         rows,
         form: blank(),
@@ -92,7 +92,7 @@ export default function register(Alpine) {
     }));
 
     // Ngăn Lịch (FR33): nạp khi mở; đồng bộ, Convert to task (UC30), ẩn sự kiện (2026-11-07).
-    // Trang Schedule có store planner: cờ ẩn, "Show hidden" và việc đã convert dùng chung với Planner và lưới.
+    // Trang Schedule có store planner: cờ ẩn và việc đã convert dùng chung với Planner và lưới. Sự kiện ẩn vẫn ở ngăn này (mờ).
     const planner = () => Alpine.store('planner');
     const mirror = (e, key, v) => planner()?.busy.forEach((b) => b.eventId === e.id && (b[key] = v));
     Alpine.data('calendarDrawer', () => ({
@@ -100,14 +100,6 @@ export default function register(Alpine) {
         tab: null,
         syncing: false,
         ago,
-        localHidden: false,
-        get showHidden() {
-            return planner() ? planner().showHidden : this.localHidden;
-        },
-        set showHidden(v) {
-            planner() ? (planner().showHidden = v) : (this.localHidden = v);
-        },
-        hiddenCount: (s) => s.events.filter((e) => e.hidden).length,
 
         async load() {
             try {
@@ -120,7 +112,7 @@ export default function register(Alpine) {
         // Ngày → sự kiện, giữ thứ tự thời gian
         days(s) {
             const out = [];
-            for (const e of s.events.filter((x) => !x.hidden || this.showHidden)) {
+            for (const e of s.events) {
                 const last = out[out.length - 1];
                 last && last.date === e.date ? last.items.push(e) : out.push({ date: e.date, items: [e] });
             }
@@ -145,6 +137,7 @@ export default function register(Alpine) {
                 e.task = true;
                 mirror(e, 'converted', true);
                 window.taskSync?.adopt(res.task);
+                if (res.block) Alpine.store('tasks')?.adoptBlock(res.block); // 2026-11-19: khối giờ theo giờ sự kiện
                 toast(this.$el, res.created ? '“' + res.task.title + '” is in My tasks' : 'Already a task: “' + res.task.title + '”');
                 if (!res.created && window.taskSync) Object.assign(Alpine.$data(document.body), { panel: res.task.id, drawer: false });
             } catch (err) {

@@ -49,6 +49,7 @@ const sync = {
         try {
             const res = await api('POST', `/calendar-events/${busy.eventId}/convert`);
             window.taskSync.adopt(res.task);
+            if (res.block) window.Alpine.store('tasks').adoptBlock(res.block);
             return res;
         } catch (e) {
             fail(e);

@@ -599,7 +599,8 @@
     $from = <<<'HTML'
         <span x-show="x.src === 'space'" class="truncate" x-text="sources[0].name"></span>
         <span x-show="x.src === 'project'" class="truncate">Project files</span>
-        <span x-show="x.page" class="truncate" x-text="'Page by ' + x.by"></span>
+        <span x-show="x.page && !x.via" class="truncate" x-text="'Page by ' + x.by"></span>
+        <button type="button" x-show="x.via" class="min-w-0 truncate text-left hover:text-fg-2 hover:underline" @click="panel = x.via.id" x-text="x.via && 'Task: ' + x.via.title"></button>
         <button type="button" x-show="x.of" class="min-w-0 truncate text-left hover:text-fg-2 hover:underline" @click="openFrom(x)"
                 x-text="x.of && (x.src === 'task' ? 'Task: ' + x.of.title : 'In page: ' + (x.of.title || 'Untitled page'))"></button>
         HTML;

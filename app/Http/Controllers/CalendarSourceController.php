@@ -28,8 +28,8 @@ class CalendarSourceController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules(true));
-        $data['kind'] ??= 'calendar';
-        $data['sync_minutes'] ??= $data['kind'] === 'course' ? 5 : 30; // rà soát N2: mặc định theo loại nguồn
+        $data['kind'] ??= 'event';
+        $data['sync_minutes'] ??= $data['kind'] === 'task' ? 5 : 30; // rà soát N2: mặc định theo loại nguồn
         try {
             $source = $this->ics->add($request->user(), $data);
         } catch (RuntimeException $e) {
@@ -77,7 +77,7 @@ class CalendarSourceController extends Controller
             'color' => ['sometimes', 'in:1,2,3,4,5,6'],
             'skip_words' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'only_words' => ['sometimes', 'nullable', 'string', 'max:1000'], // Đợt 26
-            'kind' => ['sometimes', 'in:calendar,course'], // rà soát N1
+            'kind' => ['sometimes', 'in:event,task'], // rà soát N1; đổi tên 2026-11-19
             'sync_minutes' => ['sometimes', 'integer', 'in:5,15,30,60'], // rà soát N2
         ] + ($creating ? ['url' => ['required', 'string', 'max:2048', 'url:http,https']] : []);
     }

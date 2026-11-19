@@ -558,6 +558,12 @@ export default function register(Alpine, cfg) {
             const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days > 1 && days < 7 ? WEEKDAYS[d.getDay()] : `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
             return `${day} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
         },
+        // 2026-11-19: một khối máy chủ đã tạo (Convert sự kiện lịch); có lưới Schedule thì lưới giữ khối (refresh() chép lại)
+        adoptBlock(b) {
+            const grid = Alpine.store('planner')?.grid;
+            if (grid) return grid.adopt(b);
+            if (!this.blocks.some((x) => String(x.id) === String(b.id))) this.blocks.push(b);
+        },
         // The Planned column: the next block, or "Missed" (hint says which); date opens Schedule on that day.
         plan(t) {
             const none = { label: '', hint: '', missed: false, date: '', ahead: null };

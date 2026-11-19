@@ -7,7 +7,6 @@ export default function register(Alpine) {
     // the page's calendar events (cfg.events of kind busy) with their Hide flag; `grid` is the handle planner.js sets once
     // FullCalendar is up. The real app saves through window.plannerSync (modules/planner.js); without it only the store changes.
     Alpine.store('planner', {
-        showHidden: false,
         hours: {},
         busy: [],
         inbox: [], // my Inbox items with a due date (cfg.inbox): only shown in the board's Due part, with Convert (chốt Q1)
@@ -32,7 +31,7 @@ export default function register(Alpine) {
                 const p = e.extendedProps;
                 const point = p.point ?? !!e.allDay; // no `point` sent: an all-day event is a deadline
                 const day = e.start.slice(0, 10);
-                return { id: e.id, eventId: p.eventId, title: e.title, point, hidden: !!p.hidden, converted: !!p.converted, task: p.task || null, inboxTask: p.inboxTask || null, at: p.at || '',
+                return { id: e.id, eventId: p.eventId, title: e.title, point, hidden: !!p.hidden, converted: !!p.converted, convertible: !!p.convertible, task: p.task || null, inboxTask: p.inboxTask || null, at: p.at || '',
                     start: new Date(point ? `${day}T${p.at || '00:00'}` : e.start), end: point ? null : new Date(e.end),
                     due: day + (p.at ? 'T' + p.at : ''), code: p.code, route: p.route, source: p.source, calendar: p.sourceCode || '',
                     location: p.location || '', course: p.course || '', url: p.url || '', description: p.description || '', organizer: p.organizer || '', attendees: p.attendees || '' };
@@ -126,7 +125,7 @@ export default function register(Alpine) {
             const pl = Alpine.store('planner');
             st.splitPanel = false;
             pl.load(JSON.parse(this.$el.closest('[data-planner]').dataset.planner));
-            Alpine.effect(() => (this.view = buildDays({ items: st.items, inbox: pl.inbox, blocks: st.blocks, busy: pl.busy, hours: pl.hours, now: st.now, me: st.me, showHidden: pl.showHidden, days: this.dayCount })));
+            Alpine.effect(() => (this.view = buildDays({ items: st.items, inbox: pl.inbox, blocks: st.blocks, busy: pl.busy, hours: pl.hours, now: st.now, me: st.me, days: this.dayCount })));
             // The last column in view adds 7 days, like SP's planner.service.ts (loadMoreDays); watched again after each render
             const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && (this.dayCount += 7), { root: this.$refs.days, rootMargin: '0px 200px 0px 0px' });
             const watchLast = () => this.$nextTick(() => {

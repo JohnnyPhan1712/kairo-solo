@@ -81,7 +81,6 @@ class PlannerService
                 'date' => $date,
                 'now' => now()->toIso8601String(),
                 'hours' => collect(range(0, 6))->mapWithKeys(fn ($d) => [$d => $hours[$d] ?? null])->all(),
-                'lunch' => $user->lunch_start ? [$user->lunch_start, $user->lunch_end] : null, // Đợt 21
                 'slots' => [sprintf('%02d:00:00', floor($first)), sprintf('%02d:00:00', min(24, ceil($last)))],
                 'events' => $blocks->concat($busy)->values()->all(),
                 'inbox' => $inbox,
@@ -126,6 +125,7 @@ class PlannerService
             'editable' => false,
             // 2026-11-07: sự kiện ẩn vẫn gửi (client lọc, "Show hidden" trong panel lịch)
             'extendedProps' => ['kind' => 'busy', 'eventId' => $e->id, 'converted' => $e->task && $e->task->status !== Task::INBOX, 'task' => $e->task?->id, 'inboxTask' => $e->task && $e->task->status === Task::INBOX ? $e->task->id : null, 'point' => $point, 'hidden' => (bool) $e->hidden_at,
+                'convertible' => $s->makesTasks(), // 2026-11-19: nguồn Event không Convert
                 'code' => $this->short($s->name), 'route' => $this->color($s->color, $s->id), 'source' => $s->name, 'sourceCode' => (string) $s->id,
                 'at' => $instant ? $local->format('H:i') : null, 'location' => $e->location, 'course' => $e->categories,
                 'url' => $e->link(),
@@ -176,7 +176,7 @@ class PlannerService
     {
         $overlap = TimeBlock::where('user_id', $block->user_id)->whereKeyNot($block->id)
             ->where('start_at', '<', $block->end_at)->where('end_at', '>', $block->start_at)->exists()
-            || CalendarEvent::whereHas('source', fn ($q) => $q->where('user_id', $block->user_id))->where('all_day', false)->whereNull('hidden_at') // sự kiện ẩn không tính bận
+            || CalendarEvent::whereHas('source', fn ($q) => $q->where('user_id', $block->user_id))->where('all_day', false)->whereNull('hidden_at')->whereNull('task_id') // sự kiện ẩn, đã thành việc không tính bận
                 ->whereColumn('end_at', '>', 'start_at') // mốc hạn (không có độ dài) không phải giờ bận
                 ->where('start_at', '<', $block->end_at)->where('end_at', '>', $block->start_at)->exists();
         $due = $block->task->due_at;

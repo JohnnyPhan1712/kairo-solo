@@ -53,7 +53,7 @@ class DueRemindersTest extends NotificationTestCase
     {
         $this->at('2026-11-05 10:00');
         Http::fake(['*' => Http::response("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nBEGIN:VEVENT\r\nUID:quiz\r\nDTSTART:20261105T032000Z\r\nSUMMARY:Quiz 4 is due\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")]);
-        $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'Moodle', 'url' => 'https://93.184.216.34/export.ics', 'kind' => 'course'])->assertCreated();
+        $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'Moodle', 'url' => 'https://93.184.216.34/export.ics', 'kind' => 'task'])->assertCreated();
         $this->assertSame('2026-11-05 10:20', Task::sole()->due_at->tz($this->me->timezone)->format('Y-m-d H:i'));
 
         $this->at('2026-11-05 10:01');

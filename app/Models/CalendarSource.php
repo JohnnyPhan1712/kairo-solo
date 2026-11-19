@@ -27,10 +27,10 @@ class CalendarSource extends Model
         return ['url' => 'encrypted', 'last_synced_at' => 'datetime', 'sync_minutes' => 'integer'];
     }
 
-    /** Rà soát N1: lịch môn học (course) đưa mọi sự kiện thành việc; lịch thường (calendar) chỉ là giờ bận. */
-    public function isCourse(): bool
+    /** Rà soát N1, đổi tên 2026-11-19: nguồn Task đưa mọi sự kiện mới thành việc; nguồn Event chỉ là giờ bận, không Convert. */
+    public function makesTasks(): bool
     {
-        return $this->kind === 'course';
+        return $this->kind === 'task';
     }
 
     /**

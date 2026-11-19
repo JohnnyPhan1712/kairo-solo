@@ -1,5 +1,5 @@
 // taskView: tab Documents, category tài liệu, Page (Đợt 20).
-import { KIND_NAMES, newView } from './helpers.js';
+import { KIND_NAMES, isPageLink, newView } from './helpers.js';
 
 export default () => ({
     // ---- Documents: grouped by file type, source, who attached it or (My tasks) the project (empty groups left
@@ -70,14 +70,31 @@ export default () => ({
         const me = this.st.me;
         const code = (p) => (p.scope === 'my' ? '' : p.scope);
         const file = (a, src, of, project, owner = null) => ({ key: a.id, kind: this.st.fileKind(a), name: a.name, url: a.url, size: a.size, by: a.by, at: a.updatedAt || a.at, src, of, owner, a, project });
-        const pageRows = (p) => [{ key: 'p' + p.id, kind: 'page', name: p.title || 'Untitled page', by: p.createdBy, at: p.updatedAt, src: 'page', of: null, page: p, a: p, project: code(p) }, ...this.st.pageFiles(p).map((a) => file(a, 'page', p, code(p)))];
         const mine = this.mode === 'my';
+        const pages = [...this.pages, ...(mine ? this.st.pages.filter((p) => p.scope !== 'my' && p.createdBy === me && this.st.project(p.scope)) : [])];
+        // 2026-11-19: page gắn vào việc (liên kết /pages/{id}/view) chỉ một dòng: dòng Page ghi "Task: …" (via); page không có
+        // ở danh sách này (page cá nhân gắn vào việc dự án) thì dòng liên kết hiện kiểu Page
+        // liên kết /pages/{id}/view, hoặc dạng cũ trong site ?view=documents&page={id}
+        const pageId = (a) => (isPageLink(a.url) ? +a.url.split('/')[2] : +(/^\/(?:projects\/\d+|my-tasks)\?(?:.*&)?page=(\d+)/.exec(a.url || '')?.[1] || 0) || null);
+        const listed = new Set(pages.map((p) => p.id));
+        const via = new Map();
+        const taskFiles = this.tasks.flatMap((t) =>
+            t.files.flatMap((a) => {
+                const id = pageId(a);
+                if (listed.has(id)) {
+                    if (!via.has(id)) via.set(id, t);
+                    return [];
+                }
+                const row = file(a, 'task', t, t.project);
+                return [id ? { ...row, kind: 'page' } : row];
+            }),
+        );
+        const pageRows = (p) => [{ key: 'p' + p.id, kind: 'page', name: p.title || 'Untitled page', by: p.createdBy, at: p.updatedAt, src: 'page', of: null, via: via.get(p.id) || null, page: p, a: p, project: code(p) }, ...this.st.pageFiles(p).map((a) => file(a, 'page', p, code(p)))];
         return [
             ...this.st.owner(this.scope).files.map((a) => file(a, 'space', null, mine ? '' : this.code)),
             ...(mine ? this.st.projects.flatMap((p) => (p.files || []).filter((a) => a.by === me).map((a) => file(a, 'project', null, p.code, p))) : []),
-            ...this.tasks.flatMap((t) => t.files.map((a) => file(a, 'task', t, t.project))),
-            ...this.pages.flatMap(pageRows),
-            ...(mine ? this.st.pages.filter((p) => p.scope !== 'my' && p.createdBy === me && this.st.project(p.scope)).flatMap(pageRows) : []),
+            ...taskFiles,
+            ...pages.flatMap(pageRows),
         ];
     },
     get fileGroups() {

@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
     'remind_day_before', 'remind_hour_before', 'remind_at_due', 'remind_overdue', 'daily_digest', 'mention_digest', 'notify_unblocked',
     'about', 'week_start', 'toast_seconds', 'compact', 'row_numbers', 'notify_paused_until', 'browser_notify', 'away_pause', // Đợt 25
     'nav', 'quiet_on', 'quiet_from', 'quiet_to', 'quiet_days', 'email_assigned', 'email_comments', 'email_completed', 'weekly_overdue', // Đợt 26
+    'day_review',
 ])]
 #[Hidden(['password', 'remember_token', 'inbox_token', 'calendar_token'])]
 class User extends Authenticatable
@@ -86,6 +87,7 @@ class User extends Authenticatable
             'mention_digest' => 'boolean',
             'daily_digest_sent_on' => 'date',
             'day_review_on' => 'date', // Đợt 22
+            'day_review' => 'boolean',
             'inbox_digest_sent_at' => 'datetime',
             'compact' => 'boolean', 'row_numbers' => 'boolean', 'browser_notify' => 'boolean', 'away_pause' => 'boolean', // Đợt 25
             'notify_paused_until' => 'datetime',

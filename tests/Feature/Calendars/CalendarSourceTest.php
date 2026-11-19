@@ -76,7 +76,7 @@ class CalendarSourceTest extends TestCase
     {
         Http::fake(['*' => Http::response($this->calendar())]);
         $source = $this->add();
-        $this->assertSame(['calendar', 30], [$source->kind, $source->sync_minutes]);
+        $this->assertSame(['event', 30], [$source->kind, $source->sync_minutes]);
 
         $this->assertSame(self::URL, $source->url);
         $this->assertStringNotContainsString('SECRET', $source->getRawOriginal('url')); // NFR05: mã hóa khi lưu
@@ -116,8 +116,8 @@ class CalendarSourceTest extends TestCase
         $this->actingAs($this->me);
         $this->postJson('/calendar-sources', ['name' => 'X', 'url' => self::URL, 'kind' => 'deadline', 'sync_minutes' => 7])
             ->assertJsonValidationErrors(['kind', 'sync_minutes']);
-        $this->add(['kind' => 'course']);
-        $this->getJson('/calendar-sources')->assertJson([['kind' => 'course', 'sync_minutes' => 5]]);
+        $this->add(['kind' => 'task']);
+        $this->getJson('/calendar-sources')->assertJson([['kind' => 'task', 'sync_minutes' => 5]]);
 
         $tasks = Task::orderBy('title')->get();
         $this->assertSame(['Lab', 'Quiz 4'], $tasks->pluck('title')->all()); // sự kiện đã qua không thành việc
@@ -125,8 +125,35 @@ class CalendarSourceTest extends TestCase
             $this->assertSame([Task::TODO, $this->me->id, 'ics'], [$task->status, $task->assignee_id, $task->source]);
             $this->assertNotNull($task->my_position);
         }
-        $this->assertSame(now()->addDays(2)->format('Y-m-d').' 08:00', $tasks[0]->due_at->format('Y-m-d H:i')); // hạn là lúc bắt đầu
+        // 2026-11-19: sự kiện có độ dài thành việc có hạn lúc kết thúc, ước lượng và khối giờ đúng giờ sự kiện; hạn nộp là lúc đó
+        $this->assertSame(now()->addDays(2)->format('Y-m-d').' 10:00', $tasks[0]->due_at->format('Y-m-d H:i'));
+        $this->assertSame([120, 1], [$tasks[0]->estimate_minutes, $tasks[0]->timeBlocks()->count()]);
+        $this->assertSame([null, 0], [$tasks[1]->estimate_minutes, $tasks[1]->timeBlocks()->count()]);
         $this->assertSame($tasks[1]->id, CalendarEvent::where('uid', 'a')->value('task_id'));
+    }
+
+    /** 2026-11-19: việc cũ tạo từ sự kiện có độ dài, chưa ai đụng, nhận hạn lúc kết thúc, ước lượng và khối giờ; việc đã sửa giữ nguyên. */
+    public function test_the_migration_plans_old_tasks_of_timed_events(): void
+    {
+        Http::fake(['*' => Http::response($this->ics([
+            $this->event('lab', $this->at(2, '080000'), 'Lab', 'DTEND'.$this->at(2, '100000')."
+"),
+            $this->event('moved', $this->at(3, '080000'), 'Moved', 'DTEND'.$this->at(3, '090000')."
+"),
+        ]))]);
+        $this->add();
+        $old = fn (string $uid) => tap(Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::TODO, 'title' => $uid,
+            'due_at' => CalendarEvent::where('uid', $uid)->value('start_at')]), fn ($t) => CalendarEvent::where('uid', $uid)->update(['task_id' => $t->id]));
+        $lab = $old('lab');
+        $moved = $old('moved');
+        $moved->update(['due_at' => $moved->due_at->addDay()]); // người dùng đã dời hạn: không đụng
+
+        (require database_path('migrations/2026_11_19_000300_plan_tasks_made_from_timed_events.php'))->up();
+
+        $lab->refresh();
+        $this->assertSame(now()->addDays(2)->format('Y-m-d').' 10:00', $lab->due_at->format('Y-m-d H:i'));
+        $this->assertSame([120, 1], [$lab->estimate_minutes, $lab->timeBlocks()->count()]);
+        $this->assertSame([null, 0], [$moved->fresh()->estimate_minutes, $moved->timeBlocks()->count()]);
     }
 
     /** Rà soát N1: migration chuyển auto_task bật thành course, còn lại calendar; nguồn cũ đồng bộ 15 phút như lịch chạy trước. */
@@ -191,7 +218,7 @@ class CalendarSourceTest extends TestCase
         $mine = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::TODO, 'title' => '  quiz 4 ']);
         $done = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::DONE, 'title' => 'Assignment due']);
         Http::fake(['*' => Http::response($this->ics([$this->event('a', $this->at(1), 'Quiz 4'), $this->event('b', $this->at(2), 'Assignment due')]))]);
-        $this->add(['kind' => 'course']);
+        $this->add(['kind' => 'task']);
 
         $this->assertSame($mine->id, CalendarEvent::where('uid', 'a')->value('task_id'));
         $this->assertSame(3, Task::count()); // việc đã done không được tính: Assignment due có việc mới
@@ -208,7 +235,7 @@ class CalendarSourceTest extends TestCase
         $mail = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::INBOX, 'source' => 'email', 'title' => 'Assignment due']);
         $both = [$this->event('a', $this->at(1), 'Quiz 4'), $this->event('b', $this->at(2), 'Assignment due')];
         Http::fake(['*' => Http::sequence()->push($this->ics($both))->push($this->ics([$both[1]]))]);
-        $source = $this->add(['kind' => 'course']);
+        $source = $this->add(['kind' => 'task']);
 
         $this->assertSame(4, Task::count()); // mỗi sự kiện có việc riêng
         $this->assertNotContains($pending->id, CalendarEvent::pluck('task_id'));
@@ -228,7 +255,7 @@ class CalendarSourceTest extends TestCase
     public function test_convert_links_to_an_open_task_with_the_same_title(): void
     {
         Http::fake(['*' => Http::response($this->ics([$this->event('a', $this->at(1), 'Quiz 4')]))]);
-        $this->add();
+        $this->add()->update(['kind' => 'task']);
         $event = CalendarEvent::sole();
         $mine = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::INBOX, 'title' => 'QUIZ 4']);
 
@@ -289,7 +316,7 @@ class CalendarSourceTest extends TestCase
     public function test_convert_to_task_never_makes_two_tasks_for_one_event(): void
     {
         Http::fake(['*' => Http::response($this->calendar())]);
-        $this->add();
+        $this->add()->update(['kind' => 'task']); // đổi loại chỉ áp dụng cho sự kiện mới
         $this->legacyInbox();
         $event = CalendarEvent::where('uid', 'a')->sole();
 
@@ -304,8 +331,11 @@ class CalendarSourceTest extends TestCase
         $this->actingAs(User::factory()->create())->postJson("/calendar-events/$event->id/convert")->assertNotFound();
     }
 
-    /** Rà soát N1: nguồn calendar không tạo việc nào (kể cả hạn, cả ngày); Convert nhận mọi sự kiện, kể cả sự kiện có độ dài. */
-    public function test_a_calendar_makes_no_tasks_and_convert_takes_any_event(): void
+    /**
+     * Rà soát N1: nguồn Event không tạo việc nào (kể cả hạn, cả ngày); 2026-11-19: cũng không Convert được. Nguồn Task Convert mọi
+     * sự kiện: có độ dài thì ước lượng = độ dài, khối giờ đúng giờ sự kiện, hạn lúc kết thúc (BR25); cả ngày thì hạn cả ngày.
+     */
+    public function test_an_event_calendar_makes_no_tasks_and_a_timed_event_converts_to_a_planned_task(): void
     {
         Http::fake(['*' => Http::response($this->ics([
             $this->event('due', $this->at(1, '235900'), 'Essay is due'),
@@ -313,14 +343,24 @@ class CalendarSourceTest extends TestCase
             $this->event('lab', $this->at(2, '080000'), 'Lab', 'DTEND'.$this->at(2, '100000')."\r\n"),
             $this->event('class', $this->at(1, '130000'), 'Lecture', 'DTEND'.$this->at(1, '150000')."\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\n"),
         ]))]);
-        $this->add();
+        $source = $this->add();
         $this->assertSame(0, Task::count());
 
         $lab = CalendarEvent::where('uid', 'lab')->sole();
-        $this->postJson("/calendar-events/$lab->id/convert")->assertCreated()->assertJson(['created' => true, 'task' => ['title' => 'Lab', 'status' => 'todo']]);
-        $this->assertSame(now()->addDays(2)->format('Y-m-d').' 08:00', Task::sole()->due_at->format('Y-m-d H:i')); // hạn là lúc bắt đầu
-        $this->assertSame(Task::sole()->id, $lab->fresh()->task_id);
-        $this->postJson('/calendar-events/'.CalendarEvent::where('uid', 'day')->value('id').'/convert')->assertCreated()->assertJsonPath('task.status', 'todo');
+        $this->postJson("/calendar-events/$lab->id/convert")->assertUnprocessable()->assertJsonValidationErrors('event');
+        $source->update(['kind' => 'task']);
+        $res = $this->postJson("/calendar-events/$lab->id/convert")->assertCreated()->assertJson(['created' => true, 'task' => ['title' => 'Lab', 'status' => 'todo']]);
+        $task = Task::sole();
+        $this->assertSame(now()->addDays(2)->format('Y-m-d').' 10:00', $task->due_at->format('Y-m-d H:i')); // hạn lúc kết thúc
+        $this->assertSame(120, $task->estimate_minutes);
+        $this->assertNull($task->start_date); // cùng ngày với hạn (BR07)
+        $block = $task->timeBlocks()->sole();
+        $this->assertSame([$lab->start_at->toIso8601String(), $lab->end_at->toIso8601String()], [$block->start_at->toIso8601String(), $block->end_at->toIso8601String()]);
+        $res->assertJsonPath('block.id', (string) $block->id);
+        $this->assertSame($task->id, $lab->fresh()->task_id);
+        $this->postJson('/calendar-events/'.CalendarEvent::where('uid', 'day')->value('id').'/convert')->assertCreated()->assertJsonPath('task.status', 'todo')
+            ->assertJsonPath('block', null);
+        $this->assertSame(1, \App\Models\TimeBlock::count()); // cả ngày: chỉ hạn, không khối
     }
 
     public function test_hiding_an_event_is_the_owners_choice_and_survives_a_sync(): void
@@ -348,8 +388,8 @@ class CalendarSourceTest extends TestCase
         Http::fake(['*' => Http::response($this->calendar())]);
         $source = $this->add();
         $this->legacyInbox();
-        $this->patchJson("/calendar-sources/$source->id", ['name' => 'Timetable', 'kind' => 'course', 'sync_minutes' => 60])->assertOk()
-            ->assertJson(['name' => 'Timetable', 'kind' => 'course', 'sync_minutes' => 60]);
+        $this->patchJson("/calendar-sources/$source->id", ['name' => 'Timetable', 'kind' => 'task', 'sync_minutes' => 60])->assertOk()
+            ->assertJson(['name' => 'Timetable', 'kind' => 'task', 'sync_minutes' => 60]);
 
         $this->actingAs(User::factory()->create())->patchJson("/calendar-sources/$source->id", ['name' => 'X'])->assertForbidden();
         $this->deleteJson("/calendar-sources/$source->id")->assertForbidden();
