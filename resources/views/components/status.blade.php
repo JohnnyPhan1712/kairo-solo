@@ -1,7 +1,6 @@
 @props(['value', 'label' => true])
 @php
     $map = [
-        'inbox' => ['inbox', 'Inbox', 'text-fg-2'],
         'todo' => ['circle', 'To do', 'text-fg-2'],
         'done' => ['circle-check', 'Done', 'text-ok'],
     ];

@@ -3,8 +3,8 @@
      chỉ đọc: History chỉ xem (t.deleted nên không có Restore this value). --}}
 @php
     $types = ['task' => ['Task', 'square-check'], 'subtask' => ['Subtask', 'corner-down-right'], 'page' => ['Page', 'file-text'], 'comment' => ['Comment', 'message-square'],
-        'message' => ['Message', 'message-square'], 'file' => ['File', 'paperclip'], 'link' => ['Link', 'link'], 'project' => ['Project', 'folder-kanban'], 'calendar_source' => ['Calendar', 'calendar'], 'inbox' => ['Inbox item', 'inbox']];
-    $wherePrefix = ['task' => 'in', 'subtask' => 'of', 'page' => 'in', 'comment' => 'on', 'message' => 'in', 'file' => 'on', 'link' => 'on', 'project' => 'in', 'calendar_source' => 'in', 'inbox' => 'in'];
+        'message' => ['Message', 'message-square'], 'file' => ['File', 'paperclip'], 'link' => ['Link', 'link'], 'project' => ['Project', 'folder-kanban'], 'calendar_source' => ['Calendar', 'calendar']];
+    $wherePrefix = ['task' => 'in', 'subtask' => 'of', 'page' => 'in', 'comment' => 'on', 'message' => 'in', 'file' => 'on', 'link' => 'on', 'project' => 'in', 'calendar_source' => 'in'];
 @endphp
 <x-app-shell title="Trash" active="trash">
     <script>window.taskState = @js($state);</script>
@@ -49,7 +49,7 @@
                                 </div>
                             </div>
                         </td>
-                        <td><span class="flex items-center gap-2 text-fg-2"><x-icon name="list-checks" :size="15" class="text-fg-3" x-show="!i.placeKey" /><x-icon name="inbox" :size="15" class="text-fg-3" x-show="i.placeKey === 'inbox'" /><x-icon name="folder-kanban" :size="15" class="text-fg-3" x-show="i.project_id" /><span class="truncate" x-text="placeName(i)"></span></span></td>
+                        <td><span class="flex items-center gap-2 text-fg-2"><x-icon name="list-checks" :size="15" class="text-fg-3" x-show="!i.placeKey" /><x-icon name="folder-kanban" :size="15" class="text-fg-3" x-show="i.project_id" /><span class="truncate" x-text="placeName(i)"></span></span></td>
                         <td class="num text-fg-2"><time :datetime="i.at" x-text="$store.tasks.fmtWhen(new Date(i.at))"></time></td>
                         <td class="num" :class="i.left <= 3 ? 'text-warn' : 'text-fg-2'" x-text="i.left <= 1 ? 'Tomorrow' : 'In ' + i.left + ' days'"></td>
                         <td class="text-right">

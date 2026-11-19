@@ -6,17 +6,14 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\TaskDates;
 use Carbon\Carbon;
-use Illuminate\Support\Collection;
 
 /**
  * Đợt 22: popup bắt đầu ngày (tham khảo "Task Reminders" của SP). Hiện một lần mỗi ngày, lần đầu mở Kairo trong ngày theo
- * múi giờ Profile: Today, Missed (khối giờ lỡ), Due soon (3 ngày tới, chưa có kế hoạch), Inbox.
+ * múi giờ Profile: Today, Missed (khối giờ lỡ), Due soon (3 ngày tới, chưa có kế hoạch). 2026-11-19 bỏ nhóm Inbox (không còn mục chờ xử lý).
  */
 class DayReviewService
 {
     const SOON_DAYS = 3;
-
-    public function __construct(private InboxService $inbox) {}
 
     /** Dữ liệu popup nếu hôm nay chưa hiện; gọi là coi như đã hiện (cả khi không có gì). null: không hiện. */
     public function claim(User $user): ?array
@@ -84,13 +81,6 @@ class DayReviewService
             'today' => $todayList->map(fn ($t) => $row($t, $why($t)))->values()->all(),
             'missed' => $missed->map(fn ($t) => $row($t, $block($t)))->values()->all(),
             'soon' => $soon->map(fn ($t) => $row($t, $due($t)))->values()->all(),
-            'inbox' => $this->inbox->list($user)->map(fn (Task $t) => [
-                'id' => $t->id,
-                'title' => $t->title,
-                'when' => $t->due_at ? 'Due '.TaskDates::dueLabel($t->due_at, $tz) : '',
-                'place' => $t->project?->name ?? ($t->calendarEvent?->source?->name ?? 'Inbox'),
-                'action' => $t->project_id ? 'accept' : 'convert', // việc được giao: Accept; sự kiện lịch, email: Convert
-            ])->values()->all(),
         ];
     }
 }

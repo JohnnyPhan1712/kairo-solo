@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Thông báo trong Inbox (chốt 2026-11-19, như Asana): Activity là mọi dòng chưa lưu trữ, Bookmarks, Archive, @Mentioned.
+ * Mọi dòng cùng một kiểu, lưu trữ được (bỏ Inbox, Pending: không còn mục chờ xử lý).
+ */
+#[Fillable(['user_id', 'type', 'task_id', 'actor_id', 'data', 'read_at', 'bookmarked_at', 'archived_at', 'created_at'])]
+class InboxNotification extends Model
+{
+    /**
+     * email_task: email vào My tasks; email_project: vào dự án; email_issue: địa chỉ dự án không dùng được nên vào My tasks;
+     * calendar_batch: một lần đồng bộ nguồn lịch loại Task có việc mới (một dòng gộp, task_id rỗng). `calendar` là loại cũ.
+     */
+    const TYPES = ['email_task', 'email_project', 'email_issue', 'assigned', 'calendar_batch', 'comment', 'mention', 'unblocked'];
+
+    /** Mỗi việc chỉ một dòng của loại này cho một người: báo lại thì đưa dòng cũ lên đầu, chưa đọc, ra khỏi Archive. */
+    const ONE_PER_TASK = ['email_task', 'email_project', 'email_issue', 'assigned', 'unblocked'];
+
+    protected function casts(): array
+    {
+        return ['data' => 'array', 'read_at' => 'datetime', 'bookmarked_at' => 'datetime', 'archived_at' => 'datetime'];
+    }
+
+    public function task()
+    {
+        return $this->belongsTo(Task::class);
+    }
+
+    public function actor()
+    {
+        return $this->belongsTo(User::class, 'actor_id');
+    }
+
+    /** Ghi một thông báo cho $userId; người làm tự báo cho mình thì bỏ (trừ email, vốn do chính họ gửi). */
+    public static function send(int $userId, string $type, ?Task $task = null, ?int $actorId = null, array $data = []): void
+    {
+        if ($actorId === $userId && ! str_starts_with($type, 'email')) {
+            return;
+        }
+        $old = $task && in_array($type, self::ONE_PER_TASK)
+            ? self::where(['user_id' => $userId, 'task_id' => $task->id, 'type' => $type])->first() : null;
+        $old
+            ? $old->update(['actor_id' => $actorId, 'data' => $data ?: null, 'read_at' => null, 'archived_at' => null, 'created_at' => now()])
+            : self::create(['user_id' => $userId, 'type' => $type, 'task_id' => $task?->id, 'actor_id' => $actorId, 'data' => $data ?: null]);
+    }
+}

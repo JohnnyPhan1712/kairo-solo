@@ -69,7 +69,8 @@ class TaskTest extends TestCase
             ->assertJsonValidationErrors('assignee_id');
         $this->postJson('/tasks', ['title' => 's', 'parent_id' => $task->id, 'assignee_id' => $this->owner->id])->assertCreated();
         $sub = Task::latest('id')->first();
-        $this->assertSame([$this->project->id, Task::PENDING], [$sub->project_id, $sub->status]); // giao người khác: Pending (BR03, Đợt 5)
+        $this->assertSame([$this->project->id, Task::TODO], [$sub->project_id, $sub->status]); // giao người khác: todo, vào My tasks của họ (BR03, 2026-11-19)
+        $this->assertNotNull($sub->my_position);
         $this->postJson('/tasks', ['title' => 'mine', 'parent_id' => $task->id, 'assignee_id' => $this->editor->id])->assertCreated();
         $mine = Task::latest('id')->first();
         $this->assertSame(Task::TODO, $mine->status); // tự nhận: vào My tasks ngay
@@ -77,16 +78,13 @@ class TaskTest extends TestCase
         $this->postJson('/tasks', ['title' => 's2', 'parent_id' => $sub->id])->assertJsonValidationErrors('parent_id');
     }
 
-    /** Đợt 5: việc con giao cho người khác vào Inbox (Pending), nhận rồi thì ở My tasks kèm việc cha (breadcrumb). */
-    public function test_subtasks_go_through_inbox_into_my_tasks_with_their_parent(): void
+    /** Đợt 5, 2026-11-19: việc con giao cho người khác vào thẳng My tasks của họ kèm việc cha (breadcrumb), Inbox có dòng assigned. */
+    public function test_assigned_subtasks_land_in_my_tasks_with_their_parent(): void
     {
         $task = $this->projectTask();
         $this->postJson('/tasks', ['title' => 'Sub for owner', 'parent_id' => $task->id, 'assignee_id' => $this->owner->id])->assertCreated();
         $sub = Task::latest('id')->first();
         $this->actingAs($this->owner)->get('/inbox')->assertOk()->assertSee('Sub for owner');
-        $this->assertFalse(collect($this->getJson('/my-tasks')->json('tasks'))->contains('id', $sub->id));
-
-        $this->patchJson("/tasks/$sub->id/status", ['action' => 'accept'])->assertOk();
         $tasks = collect($this->getJson('/my-tasks')->json('tasks'));
         $this->assertSame(['id' => $task->id, 'title' => $task->title], $tasks->firstWhere('id', $sub->id)['parent']);
         $this->assertTrue($tasks->contains('id', $task->id)); // việc cha đi kèm để mở bằng breadcrumb
@@ -111,30 +109,25 @@ class TaskTest extends TestCase
         $this->patchJson($url, ['is_milestone' => true])->assertJson(['start' => '', 'is_milestone' => true]); // BR07
     }
 
-    public function test_assigning_someone_else_makes_it_pending_until_they_respond(): void
+    /** BR03 (2026-11-19): giao người khác là todo, vào My tasks của họ ngay; giao lại thì phần của người cũ bị bỏ. */
+    public function test_assigning_someone_else_puts_it_in_their_my_tasks(): void
     {
         $task = $this->projectTask();
-        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertJson(['status' => 'pending', 'pending' => true]);
-
-        $this->actingAs($this->owner)->getJson('/inbox')->assertJsonPath('0.id', $task->id)->assertJsonPath('0.from', $this->editor->name);
-        $this->patchJson("/tasks/$task->id/status", ['action' => 'accept'])->assertJson(['status' => 'todo', 'pending' => false]);
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertJson(['status' => 'todo'])->assertJsonMissingPath('pending');
         $ownerSection = $this->section($this->owner);
         $this->assertArrayHasKey($ownerSection->id, $task->fresh()->field_values);
+        $this->patchJson("/tasks/$task->id/status", ['action' => 'accept'])->assertJsonValidationErrors('action');
+        $this->patchJson("/tasks/$task->id/status", ['action' => 'decline'])->assertJsonValidationErrors('action');
 
-        // Giao lại: khối giờ chưa bắt đầu và section riêng của người cũ bị bỏ, việc về Pending với người mới
+        // Giao lại: khối giờ chưa bắt đầu và section riêng của người cũ bị bỏ, người mới nhận ở cuối My tasks của họ
         $this->owner->timeBlocks()->createMany([
             ['task_id' => $task->id, 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHour()],
             ['task_id' => $task->id, 'start_at' => now()->subDay(), 'end_at' => now()->subDay()->addHour()],
         ]);
-        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->editor->id])->assertJson(['pending' => true]);
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->editor->id])->assertJson(['status' => 'todo']);
         $this->assertCount(1, $task->timeBlocks()->get());
         $this->assertArrayNotHasKey($ownerSection->id, $task->fresh()->field_values);
-
-        $this->actingAs($this->owner)->patchJson("/tasks/$task->id/status", ['action' => 'decline'])->assertForbidden();
-        $this->actingAs($this->editor)->patchJson("/tasks/$task->id/status", ['action' => 'decline'])
-            ->assertJson(['status' => 'todo', 'assignee' => null]);
-
-        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->editor->id])->assertJson(['status' => 'todo']); // tự nhận
+        $this->assertArrayHasKey($this->section($this->editor)->id, $task->fresh()->field_values);
     }
 
     public function test_moving_to_another_project_resets_what_no_longer_fits(): void
@@ -171,24 +164,6 @@ class TaskTest extends TestCase
         $this->patchJson("/tasks/$task->id/status", ['action' => 'reopen'])->assertJson(['status' => 'todo', 'completed_at' => null]);
     }
 
-    public function test_sorting_the_inbox(): void
-    {
-        $item = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'From email', 'status' => Task::INBOX, 'source' => 'email']);
-        $this->actingAs($this->editor)->patchJson("/tasks/$item->id/status", ['action' => 'complete'])->assertJsonValidationErrors('status');
-        $this->getJson('/inbox?source=email')->assertJsonCount(1);
-        $this->get('/inbox')->assertOk()->assertSee('From email');
-
-        $this->patchJson("/tasks/$item->id/status", ['action' => 'convert'])->assertJson(['status' => 'todo']);
-        $this->assertArrayHasKey($this->section($this->editor)->id, $item->fresh()->field_values);
-
-        // Gán dự án cho mục Inbox: sang todo, vào section đầu của dự án và của My tasks (UC10 3a)
-        $other = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'ics', 'status' => Task::INBOX]);
-        $this->patchJson("/tasks/$other->id", ['project_id' => $this->project->id])->assertJson(['status' => 'todo']);
-        $this->assertEqualsCanonicalizing([$this->section($this->project)->id, $this->section($this->editor)->id], array_keys($other->fresh()->field_values));
-        $this->getJson('/inbox')->assertJsonCount(0);
-    }
-
-    /** Mục 21.1–21.4, 21.6: bốn cột, nút kép Convert theo dự án, dự phòng "Calendar", trạng thái rỗng có Inbox address. */
     /** Đợt 4: Now bar ở mọi view; trang không có panel riêng chỉ mang khối giờ chưa hết và việc của chúng. */
     public function test_now_bar_data_on_pages_without_a_task_panel(): void
     {
@@ -212,68 +187,33 @@ class TaskTest extends TestCase
         $this->actingAs($this->editor)->get('/inbox')->assertOk()
             ->assertSee('You are all caught up')->assertSee('Manage notifications')->assertSee("open-settings', 'email'", false)->assertDontSee('Forward a deadline email');
 
-        Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Mail item', 'status' => Task::INBOX, 'source' => 'email', 'description' => 'Body']);
-        $this->projectTask(['assignee_id' => $this->owner->id]); // Pending của người khác: không hiện ở Inbox của mình
-        $html = $this->get('/inbox')->assertOk()->assertSee('Convert to Demo')->assertSee('aria-expanded', false)->getContent();
+        $mail = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Mail item', 'status' => Task::TODO, 'source' => 'email', 'description' => 'Body']);
+        \App\Models\InboxNotification::send($this->editor->id, 'email_task', $mail);
+        // 2026-11-19: mọi dòng một kiểu, không còn Convert, Accept/Decline, chọn nhiều, Needs action; ⋯ chỉ Mark as unread/read
+        $html = $this->get('/inbox')->assertOk()->assertSee('Mail item')->assertSee('aria-expanded', false)->getContent();
+        $main = strstr(strstr($html, '<main'), '</main>', true);
+        foreach (['Convert to', 'Needs action', 'Accept', 'items selected'] as $gone) {
+            $this->assertStringNotContainsString($gone, $main);
+        }
         $this->assertStringNotContainsString('<select', strstr(strstr($html, '<main'), '</main>', true)); // phần Inbox, không tính hộp + Create của thanh trên
         // Đợt 12: một cột kiểu Asana, không bảng, không ô tìm riêng (dùng ô tìm trên thanh trên)
         $this->assertSame(0, preg_match_all('/<th[\s>]/', $html));
         $this->assertStringNotContainsString('Search inbox', $html);
-        $this->assertStringContainsString('max-w-[800px]', $html);
+        $this->assertStringContainsString('max-w-[900px]', $html);
     }
 
-    /** Mục 21.10: nhóm hạn theo múi giờ trong Profile; mỗi nhóm một tiêu đề (data-group) cộng các dòng của nhóm. */
-    public function test_inbox_due_groups_follow_the_profile_timezone(): void
+    /** 2026-11-19 (như Asana): nhóm Today / Past 7 days / Earlier theo lúc đến, tính theo múi giờ Profile. */
+    public function test_inbox_groups_follow_the_profile_timezone(): void
     {
         $tz = 'Pacific/Kiritimati'; // UTC+14: "hôm nay" khác ngày UTC phần lớn thời gian
         $this->editor->update(['timezone' => $tz]);
-        foreach (['Late' => now()->subHour()->second(0), 'Today' => TaskDates::parseDue(now($tz)->toDateString(), $tz), 'None' => null] as $title => $due) {
-            Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => $title, 'status' => Task::INBOX, 'source' => 'email', 'due_at' => $due]);
+        foreach (['Now' => now(), 'Start of today' => now($tz)->startOfDay(), 'Yesterday' => now($tz)->startOfDay()->subMinute(), 'Old' => now()->subDays(9)] as $title => $at) {
+            $t = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => $title, 'status' => Task::TODO, 'source' => 'email']);
+            \App\Models\InboxNotification::send($this->editor->id, 'email_task', $t);
+            \App\Models\InboxNotification::where('task_id', $t->id)->update(['created_at' => $at->utc()]);
         }
-        $html = $this->actingAs($this->editor)->get('/inbox')->assertOk()->getContent();
-        foreach ([0 => 2, 1 => 2, 2 => 1, 3 => 1, 4 => 2] as $group => $count) {
-            $this->assertSame($count, substr_count($html, "data-group=\"$group\""), "group $group");
-        }
-    }
-
-    /** Mục 21.5: một giao dịch, một lô, một Undo; Pending và mục không phải của mình bị bỏ qua kèm lý do. */
-    public function test_inbox_bulk_actions(): void
-    {
-        $mk = fn ($title, $user = null) => Task::create(['creator_id' => ($user ?? $this->editor)->id, 'assignee_id' => ($user ?? $this->editor)->id, 'title' => $title, 'status' => Task::INBOX, 'source' => 'email'])->id;
-        [$a, $b, $c] = [$mk('A'), $mk('B'), $mk('C')];
-        $theirs = $mk('Theirs', $this->owner);
-        $this->actingAs($this->owner);
-        $pending = $this->postJson('/tasks', ['title' => 'Given', 'project_id' => $this->project->id])->json('id');
-        $this->patchJson("/tasks/$pending", ['assignee_id' => $this->editor->id])->assertJson(['pending' => true]);
-
-        $this->actingAs($this->editor)->postJson('/inbox/bulk', ['ids' => [$a, $b, $pending, $theirs], 'action' => 'delete'])->assertOk()
-            ->assertJson(['done' => [$a, $b], 'skipped' => [['id' => $pending], ['id' => $theirs]]]);
-        $this->postJson('/inbox/bulk', ['ids' => [$a], 'action' => 'delete'])->assertOk()->assertJson(['done' => [], 'skipped' => [['id' => $a]]]);
-        $this->assertSoftDeleted(Task::withTrashed()->find($b));
-        $this->assertSame(Task::INBOX, Task::find($theirs)->status);
-        $this->assertSame(Task::PENDING, Task::find($pending)->status); // BR03: chỉ Accept/Decline
-
-        // Một Undo trả lại cả hai
-        $batch = AuditLog::where('auditable_type', 'task')->where('auditable_id', $a)->where('action', 'deleted')->value('batch_id');
-        $this->assertSame($batch, AuditLog::where('auditable_id', $b)->where('action', 'deleted')->value('batch_id'));
-        $this->postJson("/undo/$batch")->assertOk();
-        $this->assertSame(['A', 'B', 'C', 'Given'], collect($this->getJson('/inbox')->json())->pluck('title')->sort()->values()->all());
-
-        // Convert: vào My tasks hoặc một dự án mình Biên tập; dự án chỉ xem thì cả lô bị từ chối, không đổi gì
-        $this->postJson('/inbox/bulk', ['ids' => [$a], 'action' => 'convert'])->assertOk()->assertJson(['done' => [$a]]);
-        $this->assertSame(Task::TODO, Task::find($a)->status);
-        $this->postJson('/inbox/bulk', ['ids' => [$b, $c], 'action' => 'convert', 'project_id' => $this->project->id])->assertOk();
-        $this->assertSame([$this->project->id, $this->project->id], [Task::find($b)->project_id, Task::find($c)->project_id]);
-
-        $readonly = $this->courseProject($this->owner, 'Read only');
-        $readonly->members()->create(['user_id' => $this->editor->id, 'role' => ProjectMember::VIEWER]);
-        [$d, $e] = [$mk('D'), $mk('E')];
-        $this->postJson('/inbox/bulk', ['ids' => [$d, $e], 'action' => 'convert', 'project_id' => $readonly->id])->assertJsonValidationErrors('project_id');
-        $this->assertSame([Task::INBOX, Task::INBOX], [Task::find($d)->status, Task::find($e)->status]);
-        $this->postJson('/inbox/bulk', ['ids' => [], 'action' => 'delete'])->assertJsonValidationErrors('ids');
-        $this->postJson('/inbox/bulk', ['ids' => range(1, 501), 'action' => 'delete'])->assertJsonValidationErrors('ids');
-        $this->postJson('/inbox/bulk', ['ids' => [$d, $d], 'action' => 'delete'])->assertJsonValidationErrors('ids.0');
-        $this->postJson('/inbox/bulk', ['ids' => [$d], 'action' => 'archive'])->assertJsonValidationErrors('action');
+        $rows = collect($this->actingAs($this->editor)->get('/inbox')->assertOk()->viewData('rows'))->pluck('group', 'title');
+        $this->assertEquals(['Now' => 0, 'Start of today' => 0, 'Yesterday' => 1, 'Old' => 2], $rows->all());
     }
 
     public function test_delete_rules_and_undo(): void
@@ -323,7 +263,6 @@ class TaskTest extends TestCase
     {
         $task = $this->projectTask();
         $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertOk();
-        $this->actingAs($this->owner)->patchJson("/tasks/$task->id/status", ['action' => 'accept'])->assertOk();
         $mine = $task->fresh()->my_position;
         $before = $task->auditLogs()->count();
 
@@ -336,16 +275,16 @@ class TaskTest extends TestCase
         $this->assertEquals([7, $before], [$task->fresh()->position, $task->auditLogs()->count()]);
     }
 
-    /** BR02: việc không quay lại inbox, kể cả qua Restore value của History. */
-    public function test_restore_value_cannot_send_a_task_back_to_inbox(): void
+    /** BR02 (2026-11-19): nhật ký cũ còn trạng thái pending; Restore value đưa về todo, không ghi lại trạng thái đã bỏ. */
+    public function test_restoring_an_old_pending_status_gives_todo(): void
     {
         $task = $this->projectTask();
-        $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertOk(); // giao người khác: Pending
-        $this->actingAs($this->owner)->patchJson("/tasks/$task->id/status", ['action' => 'accept'])->assertOk();
-        $log = $task->auditLogs()->where('action', 'updated')->latest('id')->get()->first(fn ($l) => ($l->old_values['status'] ?? null) === Task::PENDING);
-        $this->assertNotNull($log);
-
-        $this->postJson("/audit-logs/$log->id/restore", ['key' => 'status', 'confirm' => true])->assertUnprocessable();
+        $this->patchJson("/tasks/$task->id/status", ['action' => 'complete'])->assertOk();
+        $log = $task->auditLogs()->latest('id')->get()->first(fn ($l) => isset($l->old_values['status']));
+        \Illuminate\Support\Facades\DB::table('audit_logs')->where('id', $log->id) // như nhật ký trước 2026-11-19 (BR39: model không cho sửa)
+            ->update(['old_values' => json_encode(['status' => 'pending'] + $log->old_values)]);
+        $log->refresh();
+        $this->postJson("/audit-logs/$log->id/restore", ['key' => 'status', 'confirm' => true])->assertOk();
         $this->assertSame(Task::TODO, $task->fresh()->status);
     }
 
@@ -366,20 +305,20 @@ class TaskTest extends TestCase
         $this->actingAs($this->owner)->patchJson("/tasks/$byOwner->id", ['project_id' => null])->assertOk();
     }
 
-    /** Rà soát L2: việc cha về Only me thì việc con rời người phụ trách cũ như việc cha: mất khối giờ, kế hoạch, không còn Pending. */
+    /** Rà soát L2: việc cha về Only me thì việc con rời người phụ trách cũ như việc cha: mất khối giờ, kế hoạch. */
     public function test_moving_a_parent_to_only_me_frees_its_subtasks_from_their_old_assignee(): void
     {
         $parent = Task::create(['creator_id' => $this->owner->id, 'project_id' => $this->project->id, 'title' => 'Parent', 'status' => Task::TODO]);
         $sub = fn (array $a) => Task::create($a + ['creator_id' => $this->owner->id, 'project_id' => $this->project->id, 'parent_id' => $parent->id,
             'assignee_id' => $this->editor->id, 'title' => 'Sub']);
-        $pending = $sub(['status' => Task::PENDING]);
+        $plain = $sub(['status' => Task::TODO]);
         $planned = $sub(['status' => Task::TODO, 'planned_on' => now()->addDay()->toDateString(), 'estimate_minutes' => 30]);
         TimeBlock::create(['user_id' => $this->editor->id, 'task_id' => $planned->id, 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
 
         $this->actingAs($this->owner)->patchJson("/tasks/$parent->id", ['project_id' => null])->assertOk();
 
         $this->assertSame(0, TimeBlock::where('user_id', $this->editor->id)->count());
-        foreach ([$pending->fresh(), $planned->fresh()] as $t) {
+        foreach ([$plain->fresh(), $planned->fresh()] as $t) {
             $this->assertSame([null, $this->owner->id, Task::TODO, null, null], [$t->project_id, $t->assignee_id, $t->status, $t->planned_on, $t->estimate_minutes]);
         }
     }

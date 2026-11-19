@@ -56,17 +56,6 @@ const sync = {
             return null;
         }
     },
-    // Mục Inbox có hạn ở phần Due của Planner (chốt Q1): Convert như ở Inbox (UC10); trả việc đã vào My tasks, lỗi thì null
-    async convertInbox(id) {
-        try {
-            const j = await api('PATCH', `/tasks/${id}/status`, { action: 'convert' });
-            window.taskSync.adopt(j);
-            return j;
-        } catch (e) {
-            fail(e);
-            return null;
-        }
-    },
     // "Hide this event" (2026-11-07); store planner hoàn lại và báo lỗi
     hide: (eventId, hidden) => api('PATCH', `/calendar-events/${eventId}`, { hidden }),
     // + Add của Planner và bấm ô trống trên lưới: việc giao cho mình. Việc cấp trên của dự án tạo ra chưa giao ai

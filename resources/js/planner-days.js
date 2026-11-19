@@ -36,7 +36,7 @@ export function dayLoad({ day, items, blocks = [], busy = [], hours = {}, me }) 
     const bl = blocks.filter((b) => ids.has(b.task) && dayKey(new Date(b.start)) === key);
     const blocked = new Set(bl.map((b) => b.task));
     const planned =
-        items.filter((t) => t.assignee === me && t.status !== 'done' && !t.pending && t.planned === key && !blocked.has(t.id)).reduce((n, t) => n + (t.estimate || 0), 0) +
+        items.filter((t) => t.assignee === me && t.status !== 'done' && t.planned === key && !blocked.has(t.id)).reduce((n, t) => n + (t.estimate || 0), 0) +
         bl.reduce((n, b) => n + span(new Date(b.start), new Date(b.end)), 0) +
         busy.filter((e) => isBusy(e) && dayKey(new Date(e.start)) === key).reduce((n, e) => n + span(new Date(e.start), new Date(e.end)), 0);
 
@@ -85,17 +85,17 @@ export function fillSlots({ dur, from, until = Infinity, hours = {}, taken = [],
  * - unplanned: my open tasks planned for that day without a block that day (their estimate counts in Planned), then the
  *   all-day calendar events of the day not made into a task yet (Đợt 11, like Super Productivity)
  * - timed: blocks of the day, then calendar events with a length (hidden ones only with showHidden), by start time
- * - due: my open tasks due that day, my Inbox items due that day (kind 'inbox', only to look at and Convert, chốt Q1)
+ * - due: my open tasks due that day
  *   and deadline-like calendar events with a time not made into a task yet (only to look at)
  * - name ('Today', 'Tomorrow', 'Wed'), date ('Nov 12') and count (rows of the day) for the column header
  * - planned, available: dayLoad
  * - late (red, BR25): a plan that ends after the task's due date, left after the due date moved earlier
  * - previous: my open tasks planned before today, or whose last block ended before today with nothing planned after (missed, BR27)
  */
-export function buildDays({ items, inbox = [], blocks = [], busy = [], hours = {}, now, me, days = 7, showHidden = false }) {
+export function buildDays({ items, blocks = [], busy = [], hours = {}, now, me, days = 7, showHidden = false }) {
     const today = dayKey(now);
     const byId = new Map(items.map((t) => [t.id, t]));
-    const mine = items.filter((t) => t.assignee === me && t.status !== 'done' && !t.pending);
+    const mine = items.filter((t) => t.assignee === me && t.status !== 'done');
     const bl = blocks.map((b) => ({ ...b, start: new Date(b.start), end: new Date(b.end) })).filter((b) => byId.has(b.task));
     const byTask = new Map();
     for (const b of bl) byTask.set(b.task, [...(byTask.get(b.task) || []), b]);
@@ -106,7 +106,7 @@ export function buildDays({ items, inbox = [], blocks = [], busy = [], hours = {
     for (let i = 0; i < days; i++) {
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
         const key = dayKey(d);
-        const pointsOfDay = shown.filter((e) => e.point && !e.converted && !e.inboxTask && dayKey(e.start) === key);
+        const pointsOfDay = shown.filter((e) => e.point && !e.converted && dayKey(e.start) === key);
         const unplanned = [
             ...mine
                 .filter((t) => t.planned === key && !(byTask.get(t.id) || []).some((b) => dayKey(b.start) === key))
@@ -122,7 +122,6 @@ export function buildDays({ items, inbox = [], blocks = [], busy = [], hours = {
         const due = [
             ...mine.filter((t) => t.due && t.due.slice(0, 10) === key).map((t) => ({ key: 'd' + t.id, kind: 'task', t, time: t.due.slice(11) })),
             // an Inbox item whose calendar event is hidden leaves the board with it
-            ...inbox.filter((t) => t.due.slice(0, 10) === key && !busy.some((e) => e.inboxTask === t.id && e.hidden && !showHidden)).map((t) => ({ key: 'i' + t.id, kind: 'inbox', t, time: t.due.slice(11) })),
             ...pointsOfDay.filter((e) => e.at).map((e) => ({ key: 'e' + e.id, kind: 'busy', event: e, time: e.at })),
         ]
             .sort((a, b) => (a.time || '24').localeCompare(b.time || '24'))

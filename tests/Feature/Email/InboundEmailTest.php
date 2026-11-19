@@ -6,6 +6,7 @@ use App\Models\Attachment;
 use App\Models\AuditLog;
 use App\Models\Field;
 use App\Models\InboundEmail;
+use App\Models\InboxNotification;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
@@ -88,7 +89,10 @@ class InboundEmailTest extends TestCase
         $this->assertGuest();
 
         $this->actingAs($this->me)->get('/my-tasks')->assertOk()->assertSee('Project proposal feedback');
-        $this->get('/inbox')->assertOk()->assertDontSee('Project proposal feedback');
+        // 2026-11-19: một dòng ở Activity báo việc đã vào My tasks, không phải mục cần xử lý
+        $row = $this->get('/inbox')->assertOk()->viewData('rows')[0];
+        $this->assertSame(['email_task', 'Project proposal feedback', "/my-tasks?task=$task->id"], [$row['type'], $row['title'], $row['url']]);
+        $this->assertStringContainsString('became a task in My tasks', $row['text']);
     }
 
     // ---------- Địa chỉ dự án (chốt 2026-11-04) ----------
@@ -135,7 +139,7 @@ class InboundEmailTest extends TestCase
         return ['owner' => [ProjectMember::OWNER], 'editor' => [ProjectMember::EDITOR]];
     }
 
-    public function test_a_project_address_i_cannot_use_puts_the_task_in_my_inbox(): void
+    public function test_a_project_address_i_cannot_use_puts_the_task_in_my_tasks(): void
     {
         $viewer = $this->project(ProjectMember::VIEWER);
         $archived = $this->project();
@@ -151,18 +155,21 @@ class InboundEmailTest extends TestCase
         $tasks = Task::where('source', 'email')->get();
         $this->assertCount(7, $tasks);   // email không bao giờ mất
         foreach ($tasks as $task) {
-            $this->assertSame([Task::INBOX, null, $this->me->id], [$task->status, $task->project_id, $task->assignee_id]);
+            $this->assertSame([Task::TODO, null, $this->me->id], [$task->status, $task->project_id, $task->assignee_id]);
+            $this->assertNotNull($task->my_position);   // vào My tasks, section đầu
         }
+        $this->assertSame(7, InboxNotification::where(['user_id' => $this->me->id, 'type' => 'email_issue'])->count());
         $this->assertSame(0, $stranger->tasks()->count());
     }
 
-    public function test_inbox_shows_who_sent_the_email(): void
+    public function test_inbox_row_shows_who_sent_the_email_and_why_it_went_to_my_tasks(): void
     {
         $this->mail(['recipient' => $this->projectAddress('p999999'), 'sender' => 'Dr. Nguyen <nguyen@uit.edu.vn>'])->assertOk();
 
-        $this->actingAs($this->me)->get('/inbox')->assertOk()
-            ->assertSee('Email from Dr. Nguyen &lt;nguyen@uit.edu.vn&gt;', false); // dòng phụ và phần mở rộng (Đợt 12), đã escape
-        $this->getJson('/inbox')->assertJsonPath('0.sender', 'Dr. Nguyen <nguyen@uit.edu.vn>');
+        $row = $this->actingAs($this->me)->get('/inbox')->assertOk()->assertDontSee('<nguyen@', false)->viewData('rows')[0]; // hiện bằng x-text
+        $this->assertSame('email_issue', $row['type']);
+        $this->assertStringStartsWith('Email from Dr. Nguyen <nguyen@uit.edu.vn>', $row['text']);
+        $this->assertStringEndsWith('can no longer add tasks, so it went to My tasks', $row['text']);
     }
 
     public function test_project_address_of_someone_else_token_is_still_skipped(): void

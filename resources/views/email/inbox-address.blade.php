@@ -1,6 +1,6 @@
 {{-- Settings → Inbox address (UC32, FR34, UC31). Gọn như Email forwarding của Asana (Đợt 7): một dòng địa chỉ + Copy, gợi ý
      +p<id>, danh sách địa chỉ dự án thu gọn. Địa chỉ bí mật; tạo lại thì địa chỉ cũ ngừng nhận. Email vào My tasks; địa chỉ
-     dự án tạo việc chưa giao trong dự án (N4), mất quyền thì về Inbox (chốt 2026-11-04). --}}
+     dự án tạo việc chưa giao trong dự án (N4), mất quyền thì vào My tasks kèm lý do ở Inbox (2026-11-19). --}}
 <x-app-shell title="Inbox address" active="settings">
     <x-settings-tabs active="email" />
     <x-page-head title="Inbox address" sub="Forward an email here and it becomes a task in My tasks." />
@@ -63,7 +63,6 @@
                                 <td>
                                     @if ($e->task)
                                         <span class="badge badge-ok"><x-icon name="circle-check" :size="12" />{{ match (true) {
-                                            $e->task->status === \App\Models\Task::INBOX => 'Added to Inbox',
                                             (bool) $e->task->project_id => 'Added to '.($e->task->project?->name ?? 'a project'),
                                             default => 'Added to My tasks',
                                         } }}</span>

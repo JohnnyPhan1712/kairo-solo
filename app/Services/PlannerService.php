@@ -62,19 +62,6 @@ class PlannerService
         $first = min(7, ...$edges);
         $last = max(19, ...$edges);
 
-        // Chốt Q1 + cải tiến 2026-11-08: mục Inbox (không Pending) có hạn của tôi được gửi kèm vào Schedule & Planner
-        $inbox = Task::with(['calendarEvent.source:id,name', 'inboundEmail:id,task_id,sender'])->inboxOf($user)
-            ->whereNull('project_id')->whereNotNull('due_at')->get()
-            ->map(fn ($t) => [
-                'id' => $t->id,
-                'title' => $t->title,
-                'due' => TaskDates::formatDue($t->due_at, $user->timezone),
-                'source' => $t->source,
-                'calendarName' => $t->calendarEvent?->source?->name, // nhãn tên lịch ở dòng Planner (Đợt 15)
-                'description' => Html::plain($t->description), // tooltip chữ thuần (Đợt 14)
-                'sender' => $t->inboundEmail?->sender,
-            ])->values()->all();
-
         return [
             'cfg' => [
                 'view' => $view,
@@ -83,7 +70,6 @@ class PlannerService
                 'hours' => collect(range(0, 6))->mapWithKeys(fn ($d) => [$d => $hours[$d] ?? null])->all(),
                 'slots' => [sprintf('%02d:00:00', floor($first)), sprintf('%02d:00:00', min(24, ceil($last)))],
                 'events' => $blocks->concat($busy)->values()->all(),
-                'inbox' => $inbox,
             ],
             'waiting' => $waiting->all(),
             'calendars' => $sources->map(fn ($s) => ['code' => (string) $s->id, 'name' => $s->name, 'route' => $this->color($s->color, $s->id)])->values()->all(),
@@ -124,7 +110,7 @@ class PlannerService
             'allDay' => $point,
             'editable' => false,
             // 2026-11-07: sự kiện ẩn vẫn gửi (client lọc, "Show hidden" trong panel lịch)
-            'extendedProps' => ['kind' => 'busy', 'eventId' => $e->id, 'converted' => $e->task && $e->task->status !== Task::INBOX, 'task' => $e->task?->id, 'inboxTask' => $e->task && $e->task->status === Task::INBOX ? $e->task->id : null, 'point' => $point, 'hidden' => (bool) $e->hidden_at,
+            'extendedProps' => ['kind' => 'busy', 'eventId' => $e->id, 'converted' => (bool) $e->task, 'task' => $e->task?->id, 'point' => $point, 'hidden' => (bool) $e->hidden_at,
                 'convertible' => $s->makesTasks(), // 2026-11-19: nguồn Event không Convert
                 'code' => $this->short($s->name), 'route' => $this->color($s->color, $s->id), 'source' => $s->name, 'sourceCode' => (string) $s->id,
                 'at' => $instant ? $local->format('H:i') : null, 'location' => $e->location, 'course' => $e->categories,
@@ -137,7 +123,7 @@ class PlannerService
 
     public function create(User $user, Task $task, Carbon $start, Carbon $end): TimeBlock
     {
-        // BR23: chỉ việc todo không phải mốc (không inbox, Pending, done)
+        // BR23: chỉ việc todo không phải mốc (không done)
         if ($task->status !== Task::TODO || $task->is_milestone) {
             throw ValidationException::withMessages(['task_id' => $task->is_milestone
                 ? '“'.$task->title.'” is a milestone: a date to reach, it needs no time.'

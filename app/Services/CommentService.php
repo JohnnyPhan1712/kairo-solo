@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Comment;
+use App\Models\InboxNotification;
 use App\Models\Message;
 use App\Models\Page;
 use App\Models\Project;
@@ -38,6 +39,7 @@ class CommentService
         if ($on instanceof Message) {
             $on->update(['last_activity_at' => now()]); // UC20 1a: trả lời đưa message lên đầu
         }
+        $this->notify($on, $author, $comment->body, $comment->mentions ?? []);
 
         return $comment;
     }
@@ -45,13 +47,41 @@ class CommentService
     /** UC20: message mới của dự án, báo mọi thành viên (BR16). */
     public function send(Project $project, User $author, string $title, string $body, array $mentions): Message
     {
-        return $project->messages()->create([
+        $message = $project->messages()->create([
             'author_id' => $author->id,
             'title' => $title,
             'body' => $body,
             'mentions' => $this->members($project, $mentions),
             'last_activity_at' => now(),
         ]);
+        $this->notify($message, $author, $body, $message->mentions ?? []);
+
+        return $message;
+    }
+
+    /**
+     * 2026-11-19, Inbox: người được nhắc nhận dòng @mention; bình luận trên việc dự án còn báo người phụ trách, người tạo,
+     * người đã bình luận (BR16, như email gom). Message, page chỉ báo người được nhắc.
+     */
+    private function notify(Task|Message|Page $on, User $author, string $body, array $mentions): void
+    {
+        $data = ['excerpt' => \Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', Html::plain($body)), 160)];
+        $task = $on instanceof Task ? $on : null;
+        if (! $task) {
+            $data += $on instanceof Page
+                ? ['title' => $on->title ?: 'Untitled page', 'url' => "/projects/{$on->project_id}?view=documents&page={$on->id}"]
+                : ['title' => $on->title, 'url' => "/projects/{$on->project_id}?view=messages"];
+        }
+        foreach ($mentions as $id) {
+            InboxNotification::send($id, 'mention', $task, $author->id, $data);
+        }
+        if (! $task?->project) {
+            return; // việc "Only me" không có thành viên nào khác
+        }
+        $others = Comment::where('task_id', $task->id)->pluck('author_id')->push($task->assignee_id, $task->creator_id)
+            ->filter()->unique()->diff([...$mentions, $author->id]);
+        $task->project->members()->whereIn('user_id', $others)->pluck('user_id')
+            ->each(fn ($id) => InboxNotification::send($id, 'comment', $task, $author->id, $data));
     }
 
     /** UC20 1b: xóa mềm message kèm trả lời trong một lô (cascade của Message), Undo được (BR40, BR41). */

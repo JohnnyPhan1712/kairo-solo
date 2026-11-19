@@ -37,7 +37,7 @@ export default function register(Alpine) {
             try {
                 await api('PATCH', `/tasks/${r.id}/status`, { action });
                 this.drop(key, r);
-                this.toast({ complete: `“${r.title}” completed`, convert: `“${r.title}” is in My tasks now`, accept: `Accepted “${r.title}”` }[action]);
+                this.toast(`“${r.title}” completed`);
             } catch (e) {
                 this.toast({ kind: 'error', text: e.message });
             }

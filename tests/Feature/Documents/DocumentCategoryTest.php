@@ -85,6 +85,28 @@ class DocumentCategoryTest extends TestCase
         $this->actingAs($editor)->postJson('/doc-categories', ['scope' => $scope, 'name' => 'Exam'])->assertOk();
 
         $this->assertSame(['Lecture', 'Exam'], array_column($this->project->fresh()->doc_categories, 'name'));
-        $this->putJson('/doc-categories', ['scope' => $scope, 'options' => []])->assertMethodNotAllowed(); // không còn ghi đè cả danh sách
+        // 2026-11-19, Edit field: hộp thoại mở trước khi có Exam chỉ thấy Lecture; lưu không làm mất Exam
+        [$lecture, $exam] = $this->project->fresh()->doc_categories;
+        $this->actingAs($this->owner)->putJson('/doc-categories', ['scope' => $scope, 'options' => [['id' => $lecture['id'], 'name' => 'Lectures', 'color' => 2]], 'removed' => []])->assertOk();
+        $this->assertSame(['Lectures', 'Exam'], array_column($this->project->fresh()->doc_categories, 'name'));
+    }
+
+    /** 2026-11-19, Edit field của cột Category: đổi tên, màu, thứ tự; xóa thì tài liệu mang nó về không phân loại; Chỉ xem không sửa được. */
+    public function test_edit_field_renames_reorders_and_removes_categories(): void
+    {
+        $scope = (string) $this->project->id;
+        $this->actingAs($this->owner)->postJson('/doc-categories', ['scope' => $scope, 'name' => 'Lecture'])->assertOk();
+        [$lecture, $lab] = [$this->project->fresh()->doc_categories[0], $this->postJson('/doc-categories', ['scope' => $scope, 'name' => 'Lab'])->json('id')];
+        $page = $this->project->pages()->create(['creator_id' => $this->owner->id, 'title' => 'Notes', 'category' => $lecture['id']]);
+        $kept = $this->project->pages()->create(['creator_id' => $this->owner->id, 'title' => 'Lab 1', 'category' => $lab]);
+
+        $this->actingAs($this->viewer)->putJson('/doc-categories', ['scope' => $scope, 'options' => [], 'removed' => [$lab]])->assertForbidden();
+        $new = $this->actingAs($this->owner)->putJson('/doc-categories', ['scope' => $scope, 'options' => [['id' => $lab, 'name' => 'Labs', 'color' => 4]], 'removed' => [$lecture['id']]])
+            ->assertOk()->json('options');
+        $this->assertSame([[$lab, 'Labs', 4]], array_map(fn ($o) => [$o['id'], $o['name'], $o['color']], $new));
+        $this->assertSame([null, $lab], [$page->fresh()->category, $kept->fresh()->category]);
+        // My tasks: danh sách riêng của người dùng
+        $this->putJson('/doc-categories', ['scope' => 'my', 'options' => [['id' => 'x1', 'name' => 'Read', 'color' => 1]], 'removed' => []])->assertOk();
+        $this->assertContains('Read', array_column($this->owner->fresh()->doc_categories, 'name'));
     }
 }

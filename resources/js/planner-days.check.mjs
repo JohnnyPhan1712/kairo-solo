@@ -82,20 +82,8 @@ const late = buildDays({ items: [task({ id: 20, planned: '2026-11-09', due: '202
     blocks: [{ id: 'k9', task: 22, start: at('09T09:00'), end: at('09T09:30') }], now, me: 'me' });
 assert.deepEqual(late.days.flatMap((d) => [...d.unplanned, ...d.timed]).map((r) => [r.key, r.late]), [['p21', false], ['p20', true], ['bk9', true]]);
 
-// Chốt Q1: my Inbox items due that day sit in the Due part only (kind inbox, not draggable), never in parts 1–2 or previous
-const inbox = [{ id: 30, title: 'Quiz from Moodle', due: '2026-11-08T09:00', project: '', inbox: true }];
-const withInbox = buildDays({ items, inbox, blocks, busy, hours, now, me: 'me' });
-assert.deepEqual(withInbox.days[1].due.map((r) => [r.key, r.kind]), [['i30', 'inbox'], ['eb4', 'busy'], ['d7', 'task'], ['d8', 'task']]);
-assert.equal(withInbox.days[1].due[0].at, '9:00 AM');
-assert.ok(withInbox.days.every((d) => ![...d.unplanned, ...d.timed].some((r) => r.t?.id === 30)));
-assert.ok(!withInbox.previous.items.some((r) => r.t.id === 30));
-// Đợt 15: an event already in my Inbox shows once, as the Inbox row (no second calendar row)
-const inInbox = busy.map((e) => (e.id === 'b4' ? { ...e, inboxTask: 30 } : e));
-assert.deepEqual(buildDays({ items, inbox, blocks, busy: inInbox, hours, now, me: 'me' }).days[1].due.map((r) => r.key), ['i30', 'd7', 'd8']);
-// Hide on that Inbox row hides its event: the row leaves the board, back with Show hidden
-const hiddenInbox = inInbox.map((e) => (e.id === 'b4' ? { ...e, hidden: true } : e));
-assert.deepEqual(buildDays({ items, inbox, blocks, busy: hiddenInbox, hours, now, me: 'me' }).days[1].due.map((r) => r.key), ['d7', 'd8']);
-assert.deepEqual(buildDays({ items, inbox, blocks, busy: hiddenInbox, hours, now, me: 'me', showHidden: true }).days[1].due.map((r) => r.key), ['i30', 'd7', 'd8']);
+// An event that already is a task shows once, as the task row (no second calendar row)
+assert.deepEqual(buildDays({ items, blocks, busy: busy.map((e) => (e.id === 'b4' ? { ...e, converted: true } : e)), hours, now, me: 'me' }).days[1].due.map((r) => r.key), ['d7', 'd8']);
 
 // BR26: the grid reads the same Planned / Available as the board
 const load = dayLoad({ day: new Date(now), items, blocks, busy, hours, me: 'me' });

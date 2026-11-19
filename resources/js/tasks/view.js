@@ -360,7 +360,7 @@ export default function register(Alpine, cfg) {
             get tasks() {
                 const { items, me } = this.st;
                 // Việc con (Đợt 5) có dòng riêng ở My tasks; ở dự án chỉ hiện dưới việc cha
-                return items.filter((t) => (this.mode === 'my' ? t.assignee === me && !t.pending : t.project === this.code && !t.parent));
+                return items.filter((t) => (this.mode === 'my' ? t.assignee === me : t.project === this.code && !t.parent));
             },
             get sectionField() {
                 return this.st.sectionField(this.scope);
@@ -436,6 +436,7 @@ export default function register(Alpine, cfg) {
             },
             saveField() {
                 const form = this.fieldForm;
+                if (form.system === 'category') return this.saveCats(form); // Category của Documents (view-documents.js)
                 const name = form.name.trim();
                 if (!name) return this.focusIn('[data-field-name]');
                 const options = form.type.endsWith('select') ? form.options.filter((o) => o.name.trim()).map((o) => ({ ...o, name: o.name.trim() })) : [];

@@ -74,10 +74,6 @@ class DigestService
         $end = $local->copy()->addDay()->startOfDay()->utc();
         $open = $this->reminders->open($user)->with('project:id,name');
 
-        // Hôm nay đã gửi lần trước thì chỉ lấy mục Inbox mới hơn đầu ngày đó; chưa từng gửi thì lấy 24 giờ qua
-        $previous = $user->daily_digest_sent_on;
-        $since = $previous ? Carbon::parse($previous->toDateString(), $tz)->utc() : $now->copy()->subDay();
-
         // 2026-11-19: sự kiện đã ẩn không vào email; sự kiện đã thành việc thì khối giờ của việc đại diện (không lặp)
         $busy = CalendarEvent::whereHas('source', fn ($s) => $s->where('user_id', $user->id))->whereNull('hidden_at')->whereNull('task_id')
             ->where('start_at', '>=', $start->copy()->subDay())->where('start_at', '<', $end->copy()->addDay())->get()
@@ -90,14 +86,9 @@ class DigestService
             'Schedule' => $busy->concat($blocks)->sortBy(0)->pluck(1)->values()->all(),
             'Due today' => (clone $open)->where('due_at', '>=', $start)->where('due_at', '<', $end)->orderBy('due_at')->get()->map(fn ($t) => $this->reminders->line($t, $tz))->all(),
             'Overdue' => (clone $open)->where('due_at', '<', $start)->orderBy('due_at')->get()->map(fn ($t) => $this->reminders->line($t, $tz))->all(),
-            'New in your Inbox' => Task::inboxOf($user)->where('created_at', '>', $since)->orderBy('id')->pluck('title')->all(),
             'Mentions and replies' => $this->mentionLines($user, $user->inbox_digest_sent_at ?? $user->created_at), // lọc theo hai công tắc
             // Đợt 26: email gom cũng có mục này; buổi sáng đưa vào luôn để mốc gửi dời đi không làm mất
             'Completed' => ($user->email_completed ?? true) ? $this->completedItems($user, $user->inbox_digest_sent_at ?? $user->created_at)->pluck(1)->all() : [],
-            // Rà soát D4: người giao, lúc giao đọc ở tasks.assigned_by, assigned_at
-            'Tasks you assigned that nobody accepted yet' => Task::where('assigned_by', $user->id)->whereNull('parent_id')->where('status', Task::PENDING)
-                ->where('assigned_at', '<=', $now->copy()->subDays(2))->whereHas('project')->with('assignee:id,name', 'project:id,name')->get()
-                ->map(fn ($t) => "$t->title ({$t->project->name}), waiting for {$t->assignee->name}")->all(),
         ];
     }
 

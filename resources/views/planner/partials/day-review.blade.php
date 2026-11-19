@@ -6,7 +6,6 @@
         'today' => ['Today', 'sun'],
         'missed' => ['Missed', 'calendar-x'],
         'soon' => ['Due soon', 'flag'],
-        'inbox' => ['Inbox', 'inbox'],
     ];
     $act = 'btn btn-quiet btn-icon btn-sm';
 @endphp
@@ -32,9 +31,6 @@
                                     <span class="block truncate text-[12px] text-fg-3" x-text="r.place"></span>
                                 </a>
                                 <div class="flex shrink-0 items-center gap-0.5">
-                                    @if ($key === 'inbox')
-                                        <x-btn size="sm" x-text="r.action === 'accept' ? 'Accept' : 'Convert to task'" @click="status(r, '{{ $key }}', r.action)"></x-btn>
-                                    @else
                                         <button type="button" class="{{ $act }} hover:text-ok" @click="status(r, '{{ $key }}', 'complete')" title="Mark as done" :aria-label="'Mark as done: ' + r.title"><x-icon name="check" :size="17" /></button>
                                         <template x-if="r.plan">
                                             <x-popover align="right" panel-class="w-52 p-1">
@@ -50,7 +46,6 @@
                                             </x-popover>
                                         </template>
                                         <button type="button" x-show="r.plan && '{{ $key }}' !== 'today'" class="{{ $act }}" @click="plan(r, '{{ $key }}', data.today)" title="Schedule today" :aria-label="'Schedule today: ' + r.title"><x-icon name="sun" :size="17" /></button>
-                                    @endif
                                 </div>
                             </li>
                         </template>

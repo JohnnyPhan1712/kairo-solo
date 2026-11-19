@@ -69,7 +69,6 @@ class PlanningTest extends TestCase
         $make = fn (array $attrs) => Task::create($attrs + ['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'X', 'status' => Task::TODO]);
 
         $cases = [
-            'inbox' => $make(['status' => Task::INBOX]),
             'done' => $make(['status' => Task::DONE]),
             'milestone' => $make(['is_milestone' => true]),
             'unassigned' => $make(['project_id' => $project->id, 'assignee_id' => null]),
@@ -232,25 +231,5 @@ class PlanningTest extends TestCase
         $this->assertSame(['Short' => 25, 'Unknown' => 60], collect($res->viewData('waiting'))->pluck('mins', 'title')->all());
         $this->assertSame('month', $this->get('/schedule?view=month')->assertOk()->viewData('cfg')['view']);
         $this->get('/schedule?view=year')->assertSessionHasErrors('view');
-    }
-
-    /** Chốt Q1: mục Inbox (không Pending) có hạn của tôi gửi riêng (cfg.inbox) để phần Due của Planner hiện, không vào store. */
-    public function test_schedule_sends_my_inbox_items_with_a_due_date_apart_from_the_tasks(): void
-    {
-        $other = User::factory()->create();
-        $project = $this->courseProject($other, 'Theirs');
-        $project->members()->create(['user_id' => $this->me->id, 'role' => ProjectMember::EDITOR]);
-        $make = fn (array $a) => Task::create($a + ['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'X', 'status' => Task::INBOX]);
-        $quiz = $make(['title' => 'Quiz', 'due_at' => now()->addDay()]);
-        $make(['title' => 'No due']);
-        $make(['title' => 'Pending', 'project_id' => $project->id, 'status' => Task::PENDING, 'due_at' => now()->addDay()]);
-        $make(['title' => 'Someone else', 'assignee_id' => $other->id, 'due_at' => now()->addDay()]);
-
-        $res = $this->get('/planner')->assertOk();
-        $this->assertSame([[$quiz->id, 'Quiz']], collect($res->viewData('cfg')['inbox'])->map(fn ($t) => [$t['id'], $t['title']])->all());
-        $this->assertNotContains('Quiz', collect($res->viewData('state')['tasks'])->pluck('title')); // My tasks không đổi
-
-        $this->patchJson("/tasks/$quiz->id/status", ['action' => 'convert'])->assertOk()->assertJson(['status' => 'todo']);
-        $this->assertSame([], $this->get('/planner')->viewData('cfg')['inbox']);
     }
 }

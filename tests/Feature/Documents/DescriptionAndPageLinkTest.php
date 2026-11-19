@@ -84,7 +84,7 @@ class DescriptionAndPageLinkTest extends TestCase
         $this->assertSame('<p>Body</p>', $made->description);
 
         // Mọi đường ghi (email, CSV, .ics ghi thẳng model) cũng qua bộ lọc của Task
-        $raw = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Mail', 'status' => Task::INBOX, 'source' => 'email', 'description' => '<p>Hi<script>x()</script></p>']);
+        $raw = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Mail', 'status' => Task::TODO, 'source' => 'email', 'description' => '<p>Hi<script>x()</script></p>']);
         $this->assertSame('<p>Hi</p>', $raw->fresh()->description);
 
         // Convert thêm thông tin sự kiện vào mô tả HTML thành đoạn văn đã thoát ký tự
@@ -98,7 +98,7 @@ class DescriptionAndPageLinkTest extends TestCase
         $withUrl = new \App\Models\CalendarEvent(['url' => 'https://courses.uit.edu.vn/mod/assign/view.php?id=1']);
         $html = '<p>Do</p><p>Link: <a href="https://courses.uit.edu.vn/mod/assign/view.php?id=1">https://courses.uit.edu.vn/mod/assign/view.php?id=1</a></p>';
         $this->assertSame($html, $ts->withEventDetails('Do', $withUrl));
-        $this->assertSame($html, Task::create(['creator_id' => $this->editor->id, 'title' => 'L', 'status' => Task::INBOX, 'description' => $html])->fresh()->description); // qua bộ lọc vẫn giữ link
+        $this->assertSame($html, Task::create(['creator_id' => $this->editor->id, 'title' => 'L', 'status' => Task::TODO, 'description' => $html])->fresh()->description); // qua bộ lọc vẫn giữ link
         $inText = new \App\Models\CalendarEvent(['url' => 'javascript:x()', 'description' => 'Read https://learning.sap.com/a. Then submit']);
         $this->assertSame('https://learning.sap.com/a', $inText->link());
         $this->assertNull((new \App\Models\CalendarEvent(['description' => 'No link']))->link());

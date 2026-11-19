@@ -49,9 +49,6 @@ class TaskService
         $task->assignee_id = ! $project ? $user->id : ($parent ? ($data['assignee_id'] ?? null) : null);
         if ($project && $task->assignee_id) {
             $this->requireMember($project, $task->assignee_id);
-            if ($task->assignee_id !== $user->id) {
-                $task->status = Task::PENDING; // BR03: việc con giao cho người khác cũng chờ Accept (Đợt 5)
-            }
         }
         TaskDates::setDates($task, $user, $data);
         TaskDates::setPlanned($task, $user, $data);
@@ -68,12 +65,10 @@ class TaskService
                 $project ? $task->position = Task::nextPosition('project_id', $project->id, 'position')
                     : $task->my_position = Task::nextPosition('assignee_id', $user->id, 'my_position');
             }
-            if ($parent && $task->assignee_id === $user->id) { // việc con tự nhận: vào My tasks ngay (Đợt 5)
-                $section = Field::sectionOf($user);
-                $values[$section->id] ??= $section->options[0]['id'];
-                $task->my_position = Task::nextPosition('assignee_id', $user->id, 'my_position');
-            }
             $task->field_values = $this->checkFieldValues($task, $user, $values) ?: null;
+            if ($parent && $task->assignee_id) { // việc con được giao: vào My tasks người phụ trách ngay (Đợt 5; 2026-11-19 bỏ Pending)
+                $task->putInMyTasks(User::find($task->assignee_id)); // section của người khác: thêm sau khi kiểm field của người tạo
+            }
             $task->save();
 
             return $task;
@@ -229,7 +224,6 @@ class TaskService
 
         $oldFields = $task->project_id ? Field::where('project_id', $task->project_id)->pluck('id')->all() : [];
         $values = array_diff_key($task->field_values ?? [], array_flip($oldFields)); // BR10: bỏ field của dự án cũ
-        $wasInbox = in_array($task->status, [Task::INBOX, Task::PENDING]); // người được giao tự chuyển việc Pending: như Accept
         $task->project_id = $new?->id;
 
         // Người phụ trách không thuộc dự án mới (hoặc về Only me) thì về người đang thao tác
@@ -245,13 +239,6 @@ class TaskService
         }
         $task->field_values = $values ?: null;
 
-        // Mục Inbox của mình được gán dự án thì sang todo, vào section đầu của dự án và của My tasks (BR02, UC10 3a)
-        if ($wasInbox && $task->assignee_id === $user->id) {
-            $task->status = Task::TODO;
-            $task->description = $this->withEventDetails($task->description, $task->calendarEvent);
-            $task->putInMyTasks($user);
-        }
-
         foreach ($task->blockedBy()->get() as $blocker) {
             $this->dependencies->remove($task, $blocker); // BR08: gỡ mọi liên kết
         }
@@ -261,14 +248,12 @@ class TaskService
 
         // Rà soát L2: việc con đổi người phụ trách qua assign() như việc cha, để khối giờ, kế hoạch, field cá nhân của người cũ đi theo
         foreach ($task->subtasks as $sub) {
-            $pending = $sub->isPending();
             $sub->project_id = $new?->id;
             $sub->field_values = array_diff_key($sub->field_values ?? [], array_flip($oldFields)) ?: null;
             if (! $new) {
                 if ($sub->assignee_id !== $user->id) {
                     $this->assign($sub, $user, $user->id, force: true); // việc cá nhân: việc con chỉ giao cho chính mình (BR04)
                 }
-                $pending && $sub->status = Task::TODO; // việc cá nhân không có Pending
             } elseif ($sub->assignee_id && ! $new->roleOf(User::find($sub->assignee_id))) {
                 $this->assign($sub, $user, null);
             }
@@ -297,22 +282,11 @@ class TaskService
         if ($old !== $assigneeId) {
             $task->planned_on = null; // kế hoạch ngày là của người phụ trách cũ (như khối giờ, BR03)
             $task->estimate_minutes = null; // ước lượng cũng của người cũ (Đợt 17)
+            $task->my_position = null; // thứ tự My tasks của người cũ: người mới nhận ở cuối danh sách của họ
         }
-        if (! $task->project_id || $task->status === Task::DONE) {
-            if (! $task->project_id && $assigneeId) {
-                $task->putInMyTasks(User::find($assigneeId));
-            }
-
-            return; // việc cá nhân không qua Pending; việc xong giữ nguyên trạng thái (việc con dự án cũng Pending, Đợt 5)
-        }
-
-        if ($assigneeId && $assigneeId !== $user->id) {
-            $task->status = Task::PENDING; // chờ người được giao Accept
-        } else {
-            $task->status = Task::TODO; // chưa giao, hoặc tự nhận
-            if ($assigneeId) {
-                $task->putInMyTasks($user);
-            }
+        // 2026-11-19 (bỏ Pending, như Asana): giao là vào thẳng My tasks người được giao, dòng "assigned" ở Inbox (Task::booted)
+        if ($assigneeId) {
+            $task->putInMyTasks(User::find($assigneeId));
         }
     }
 
@@ -320,9 +294,7 @@ class TaskService
     public function restoreValue(Task $task, User $user, string $key, mixed $value): void
     {
         match (true) {
-            $key === 'status' => in_array($value, [Task::INBOX, Task::PENDING])
-                ? $this->fail('status', 'Tasks cannot go back to Inbox.') // BR02
-                : $this->setStatus($task, $user, $value === Task::DONE ? 'complete' : 'reopen'),
+            $key === 'status' => $this->setStatus($task, $user, $value === Task::DONE ? 'complete' : 'reopen'),
             $key === 'estimate_minutes' => $this->update($task, $user, ['estimate' => $value]),
             $key === 'due_at' => $this->update($task, $user, ['due' => TaskDates::formatDue($value ? Carbon::parse($value, 'UTC') : null, $user->timezone)]),
             str_starts_with($key, 'field_values.') => $this->update($task, $user, ['field_values' => [substr($key, 13) => $value]]),
@@ -332,17 +304,15 @@ class TaskService
 
     // ---------- Trạng thái (UC06, UC10) ----------
 
-    /** complete, reopen (UC06); convert, accept, decline (UC10). Trả lần kế tiếp vừa sinh khi hoàn thành việc lặp (Đợt 9), còn lại null. */
+    /** complete, reopen (UC06). Trả lần kế tiếp vừa sinh khi hoàn thành việc lặp (Đợt 9), còn lại null. */
     public function setStatus(Task $task, User $user, string $action): ?Task
     {
         $ok = match ($action) {
             'complete' => $task->status === Task::TODO,
             'reopen' => $task->status === Task::DONE,
-            'convert' => $task->status === Task::INBOX && ! $task->project_id,
-            'accept', 'decline' => $task->isPending() && $task->assignee_id === $user->id,
         };
         if (! $ok) {
-            $this->fail('status', in_array($task->status, [Task::INBOX, Task::PENDING]) ? 'Sort this task out of your Inbox first.' : 'This task cannot do that now.');
+            $this->fail('status', 'This task cannot do that now.');
         }
 
         return DB::transaction(function () use ($task, $user, $action) {
@@ -350,10 +320,6 @@ class TaskService
             match ($action) {
                 'complete' => $next = $this->complete($task, $user),
                 'reopen' => $task->fill(['status' => Task::TODO, 'completed_at' => null]),
-                'convert' => $task->fill(['status' => Task::TODO,
-                    'description' => $this->withEventDetails($task->description, $task->calendarEvent)])->putInMyTasks($user),
-                'accept' => $task->fill(['status' => Task::TODO])->putInMyTasks($user),
-                'decline' => $task->fill(['status' => Task::TODO, 'assignee_id' => null]),
             };
             $task->save();
             if ($action === 'complete') {

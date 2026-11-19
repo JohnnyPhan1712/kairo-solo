@@ -122,7 +122,7 @@ export default () => ({
     // choice of its own three (its first is the default).
     // [key, label] in menu order (see groupList)
     get sortList() {
-        if (this.type === 'documents') return [['new', 'Newest first'], ['old', 'Oldest first'], ['name', 'Name'], ['by', 'Attached by'], ['category', 'Category'], ...(this.mode === 'my' ? [['project', 'Project']] : [])];
+        if (this.type === 'documents') return [['new', 'Newest first'], ['old', 'Oldest first'], ['name', 'Name'], ['by', 'Attached by'], ['kind', 'File type'], ['category', 'Category'], ...(this.mode === 'my' ? [['project', 'Project']] : [])];
         const built = [['start', 'Start date'], ['due', 'Due date'], ['alpha', 'Alphabetical'], this.mode === 'my' ? ['project', 'Project'] : ['assignee', 'Assignee'], ['created', 'Created on'], ['modified', 'Last modified on'], ['completed', 'Completed on']];
         return [...built, ...[this.pointsField, ...this.customFields].filter((f) => f && f.type !== 'multi_select').map((f) => [f.id, f.name])];
     },
@@ -147,19 +147,25 @@ export default () => ({
     },
     // The sort a column heading stands for (Name is Alphabetical), or null.
     colSort(c) {
-        if (this.type === 'documents') return null;
+        if (this.type === 'documents') return this.docColSort(c);
         const k = { name: 'alpha', projects: 'project' }[c.key] || c.key;
         return this.sorts[k] ? k : null;
     },
     sortDir(k) {
+        if (this.type === 'documents') return this.docDir(k);
         return (this.sortRules.find((r) => r.key === k) || {}).dir || '';
     },
     // A click on a heading (plan 3.2): ascending (it becomes the only sort), descending, then off.
     cycleSort(k) {
+        if (this.type === 'documents') return this.docCycle(k);
         const d = this.sortDir(k);
         if (!d) this.setSort([{ key: k, dir: 'asc' }]);
         else if (d === 'asc') this.setSort(this.sortRules.map((r) => (r.key === k ? { ...r, dir: 'desc' } : r)));
         else this.setSort(this.sortRules.filter((r) => r.key !== k));
+    },
+    // Ascending/Descending ở menu ∨ của cột
+    sortTo(k, dir) {
+        this.type === 'documents' ? this.docSortTo(k, dir) : this.setSort([{ key: k, dir }]);
     },
     // Sorts popover: + Add sort takes the first field not used yet; a row's field can be any field not used by another.
     sortChoices(r) {
@@ -376,7 +382,7 @@ export default () => ({
         const ts = (v) => (!v ? '' : human ? st.fmtWhen(new Date(v)) : v.slice(0, 16));
         if (c.field) return t.values[c.key] == null || t.values[c.key] === '' ? '' : st.histValue(c.key, t.values[c.key]);
         return {
-            assignee: () => (t.assignee || '') + (t.pending ? ' (pending)' : ''),
+            assignee: () => t.assignee || '',
             due: () => (human ? (t.start ? st.fmtDue(t.start) + ' – ' : '') + st.fmtDue(t.due) : (t.start ? t.start + '/' : '') + t.due),
             plan: () => '',
             projects: () => (t.project ? st.pname(t.project) : ''),

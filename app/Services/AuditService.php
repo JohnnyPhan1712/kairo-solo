@@ -336,8 +336,8 @@ class AuditService
         }
 
         if ($model instanceof Task && $model->isDirty('status')) {
-            // Rà soát D2: nhật ký trước 2026-11-18 ghi việc dự án chờ Accept là inbox
-            $model->project_id && $model->status === Task::INBOX && $model->status = Task::PENDING;
+            // Nhật ký trước 2026-11-19 còn trạng thái inbox, pending (đã bỏ, như Asana): về todo
+            in_array($model->status, ['inbox', 'pending'], true) && $model->status = Task::TODO;
             $model->completed_at = $model->status === Task::DONE ? now() : null;
         }
         $model->save();
@@ -501,7 +501,7 @@ class AuditService
                 'name' => $model->title ?? $model->name ?? Str::limit((string) $model->body, 60),
                 'project_id' => $log->project_id,
                 'place' => $log->project_id ? $this->project($log->project_id)?->name
-                    : ($model instanceof Task && $model->status === Task::INBOX ? 'Inbox' : 'My tasks'),
+                    : 'My tasks',
                 'deleted_at' => $log->created_at->toIso8601String(),
                 'days_left' => max(0, self::TRASH_DAYS - (int) $log->created_at->diffInDays(now())),
                 'can_restore' => ! $reason,
@@ -522,7 +522,7 @@ class AuditService
     private function trashDetail(AuditLog $log, Model $model, User $user, Collection $logs): array
     {
         $kind = match (true) {
-            $model instanceof Task => $model->parent_id ? 'subtask' : ($model->status === Task::INBOX ? 'inbox' : 'task'),
+            $model instanceof Task => $model->parent_id ? 'subtask' : 'task',
             $model instanceof Attachment => $model->kind,
             default => $log->auditable_type,
         };

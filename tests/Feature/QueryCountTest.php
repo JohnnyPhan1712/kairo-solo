@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\InboxNotification;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
@@ -41,14 +42,14 @@ class QueryCountTest extends TestCase
         return Task::create($a + ['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'x', 'status' => Task::TODO]);
     }
 
-    /** Thêm $n việc: việc cá nhân, việc dự án (có việc con, có giá trị field), và mục Inbox cá nhân. */
+    /** Thêm $n việc: việc cá nhân, việc dự án (có việc con, có giá trị field), và dòng thông báo Inbox của tôi. */
     private function seedTasks(int $n): void
     {
         $section = DB::table('fields')->where('project_id', $this->project)->value('id');
         for ($i = 0; $i < $n; $i++) {
             $t = $this->task($i % 2 ? ['project_id' => $this->project, 'field_values' => [$section => 'x']] : []);
             $i % 4 || $this->task(['parent_id' => $t->id, 'project_id' => $t->project_id]);
-            $i % 4 || $this->task(['status' => Task::INBOX, 'assignee_id' => null]);
+            $i % 4 || InboxNotification::create(['user_id' => $this->me->id, 'type' => 'comment', 'task_id' => $t->id, 'actor_id' => $this->me->id]);
         }
     }
 

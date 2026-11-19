@@ -152,7 +152,6 @@ class DependencyShiftTest extends TestCase
         $x = $this->task('X', '2030-03-12');
         $b = $this->task('B', '2030-03-16');
         $this->patchJson("/tasks/{$b->id}", ['assignee_id' => $this->editor->id])->assertOk();
-        $this->actingAs($this->editor)->patchJson("/tasks/{$b->id}/status", ['action' => 'accept'])->assertOk(); // BR03
         $this->actingAs($this->owner);
         $this->postJson("/tasks/{$b->id}/dependencies", ['blocked_by_id' => $a->id])->assertCreated();
         $this->postJson("/tasks/{$b->id}/dependencies", ['blocked_by_id' => $x->id])->assertCreated();
@@ -178,7 +177,6 @@ class DependencyShiftTest extends TestCase
         $a = $this->task('A', '2030-03-12');
         $b = $this->task('B', '2030-03-16');
         $this->patchJson("/tasks/{$b->id}", ['assignee_id' => $this->editor->id])->assertOk();
-        $this->actingAs($this->editor)->patchJson("/tasks/{$b->id}/status", ['action' => 'accept'])->assertOk();
         $this->actingAs($this->owner)->postJson("/tasks/{$b->id}/dependencies", ['blocked_by_id' => $a->id])->assertCreated();
 
         try {

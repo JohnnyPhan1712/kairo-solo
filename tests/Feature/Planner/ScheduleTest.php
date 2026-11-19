@@ -38,7 +38,6 @@ class ScheduleTest extends TestCase
         $essay = $this->task(['due_at' => now()->addDays(2)]);
         $this->task(['title' => 'Demo day', 'is_milestone' => true]);
         $this->task(['title' => 'Done one', 'status' => Task::DONE]);
-        $this->task(['title' => 'From Moodle', 'status' => Task::INBOX]);
         $essay->timeBlocks()->create(['user_id' => $this->me->id, 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
         $source = CalendarSource::create(['user_id' => $this->me->id, 'name' => 'Timetable', 'url' => 'https://x.test/a.ics']);
         $source->events()->create(['uid' => 'u1', 'title' => 'Lecture', 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHours(2)]);
@@ -101,7 +100,7 @@ class ScheduleTest extends TestCase
         $this->block($late, $start->toIso8601String(), $start->copy()->addHours(2)->toIso8601String())->assertCreated()->assertJsonPath('warnings', ['overlap', 'late']);
 
         $this->block($essay, $start->toIso8601String(), $start->toIso8601String())->assertJsonValidationErrors('end'); // BR23
-        foreach ([['is_milestone' => true], ['status' => Task::DONE], ['status' => Task::INBOX], ['assignee_id' => null]] as $attrs) { // BR23: chỉ việc mình phụ trách
+        foreach ([['is_milestone' => true], ['status' => Task::DONE], ['assignee_id' => null]] as $attrs) { // BR23: chỉ việc mình phụ trách
             $this->block($this->task($attrs), $start->toIso8601String(), $start->copy()->addHour()->toIso8601String())->assertJsonValidationErrors('task_id');
         }
         $theirs = Task::create(['creator_id' => ($other = User::factory()->create())->id, 'assignee_id' => $other->id, 'title' => 'X', 'status' => Task::TODO]);

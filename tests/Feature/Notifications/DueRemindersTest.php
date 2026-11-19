@@ -155,7 +155,6 @@ class DueRemindersTest extends NotificationTestCase
         $project = app(ProjectService::class)->create($this->me, 'Team');
         $this->task('Essay', '2026-11-05T18:00');
         $this->task('Finished one', '2026-11-05T18:00', ['status' => Task::DONE]);
-        $this->task('Waiting in inbox', '2026-11-05T18:00', ['status' => Task::INBOX]);
         $this->task('No due date', null);
         $this->task('Not mine', '2026-11-05T18:00', for: $other);
         app(AuditService::class)->batch(fn () => $this->task('In the trash', '2026-11-05T18:00')->delete());
@@ -168,7 +167,7 @@ class DueRemindersTest extends NotificationTestCase
         $this->assertSame(['day_before', 'day_before'], $this->stages()); // Essay của mình và Not mine của người kia
         $mail = $this->sent('reminders', $this->me)->sole();
         $mail->assertSeeInText('Essay');
-        foreach (['Finished one', 'Waiting in inbox', 'No due date', 'Not mine', 'In the trash', 'In a closed project'] as $title) {
+        foreach (['Finished one', 'No due date', 'Not mine', 'In the trash', 'In a closed project'] as $title) {
             $mail->assertDontSeeInText($title);
         }
         $this->sent('reminders', $other)->sole()->assertSeeInText('Not mine');

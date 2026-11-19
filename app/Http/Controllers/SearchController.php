@@ -40,21 +40,20 @@ class SearchController extends Controller
                 ->with('project:id,name,archived_at,color', 'parent:id,title', 'assignee:id,name')
                 ->orderByRaw("status = 'done'")->latest('id')->limit(self::LIMIT)->get()
                 ->map(function (Task $t) use ($user) {
-                    // Việc inbox của mình mở Inbox; việc con mở panel của việc cha
-                    $inbox = $t->status === Task::INBOX || ($t->isPending() && $t->assignee_id === $user->id);
+                    // Việc con mở panel của việc cha
                     $top = ['task' => $t->parent_id ?? $t->id];
 
                     return [
                         'id' => $t->id,
                         'title' => $t->title,
-                        'place' => $t->project?->name ?? ($inbox ? 'Inbox' : 'My tasks'),
+                        'place' => $t->project?->name ?? 'My tasks',
                         'parent' => $t->parent?->title,
                         'done' => $t->status === Task::DONE,
                         'archived' => (bool) $t->project?->archived_at,
                         'assignee' => $t->assignee?->name,
                         'due' => TaskDates::formatDue($t->due_at, $user->timezone) ?: null,
                         'route' => $t->project ? $t->project->route_color : null,
-                        'url' => $inbox ? route('inbox') : ($t->project_id ? route('projects.show', ['project' => $t->project_id] + $top) : route('my-tasks', $top)),
+                        'url' => $t->project_id ? route('projects.show', ['project' => $t->project_id] + $top) : route('my-tasks', $top),
                     ];
                 });
         }

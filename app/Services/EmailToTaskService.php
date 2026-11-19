@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Field;
 use App\Models\InboundEmail;
+use App\Models\InboxNotification;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -30,7 +31,7 @@ class EmailToTaskService
     /**
      * Trả việc mới, hoặc null khi bỏ qua (địa chỉ lạ, tài khoản khóa, email đã xử lý). Bản ghi email được ghi trước, không kiểm
      * tra trước: hai lần gọi cùng lúc thì lần sau vướng khóa duy nhất (user_id, message_id) và hoàn tác (BR33, NFR08).
-     * Địa chỉ dự án mà không còn quyền Biên tập, dự án lưu trữ, trong Trash hay mã sai thì việc về Inbox, email không mất.
+     * Địa chỉ dự án mà không còn quyền Biên tập, dự án lưu trữ, trong Trash hay mã sai thì việc vào My tasks (dòng Inbox ghi lý do), email không mất.
      *
      * @param  array<int, \Illuminate\Http\UploadedFile>  $files
      */
@@ -42,31 +43,32 @@ class EmailToTaskService
             return null;
         }
         $project = $tag !== null && preg_match('/^p(\d{1,18})$/', $tag, $m) ? Project::find($m[1]) : null;
-        $inbox = $tag !== null && ! $project?->isEditableBy($user);
+        $issue = $tag !== null && ! $project?->isEditableBy($user); // địa chỉ dự án không dùng được
 
         try {
             // nhật ký và người giao ghi đúng chủ địa chỉ (Activity của dự án); webhook không có người đăng nhập (rà soát H1)
-            return $this->audit->as($user, fn () => DB::transaction(function () use ($user, $project, $inbox, $messageId, $subject, $sender, $body, $files) {
+            return $this->audit->as($user, fn () => DB::transaction(function () use ($user, $project, $issue, $messageId, $subject, $sender, $body, $files) {
                 $email = InboundEmail::create([
                     'user_id' => $user->id, 'message_id' => $messageId, 'subject' => mb_substr($subject, 0, 255),
                     'sender' => mb_substr($sender, 0, 255), 'received_at' => now(),
                 ]);
-                $task = $this->createTask($user, $inbox ? null : $project, $inbox, [
+                $task = $this->createTask($user, $issue ? null : $project, [
                     'source_ref' => $messageId, 'title' => $this->title($subject),
                     'description' => $body === '' ? null : mb_strcut($body, 0, 60000), // cột text 65.535 byte
                 ]);
                 $email->update(['task_id' => $task->id]);
 
+                $skipped = max(0, count($files) - self::MAX_FILES);
                 foreach (array_slice($files, 0, self::MAX_FILES) as $file) {
-                    if (! $file->isValid()) {
-                        continue; // tải lên lỗi (vượt giới hạn của PHP...)
-                    }
                     try {
-                        $this->documents->upload($task, $user, $file);
+                        $file->isValid() ? $this->documents->upload($task, $user, $file) : $skipped++; // tải lên lỗi (vượt giới hạn của PHP...)
                     } catch (ValidationException) {
-                        // 5a: sai loại hoặc quá lớn thì bỏ tệp, vẫn giữ việc
+                        $skipped++; // 5a: sai loại hoặc quá lớn thì bỏ tệp, vẫn giữ việc
                     }
                 }
+                // 2026-11-19: mỗi email một dòng ở Inbox (Activity); địa chỉ dự án không dùng được thì nói vì sao, tệp bị bỏ thì nói số tệp
+                InboxNotification::send($user->id, $issue ? 'email_issue' : ($project ? 'email_project' : 'email_task'), $task, null,
+                    array_filter(['sender' => mb_substr($sender, 0, 255), 'skipped' => $skipped, 'project' => $issue ? ($project?->name ?? 'that project') : null]));
 
                 return $task;
             }));
@@ -77,12 +79,12 @@ class EmailToTaskService
 
     /**
      * UC31 (chốt 2026-11-04): email người dùng tự chuyển tiếp là việc đã phân loại nên vào todo ngay, giao cho chính họ.
-     * Có dự án thì vào section đầu, cuối danh sách của dự án, chưa giao (N4); $inbox = true khi địa chỉ dự án không dùng được.
+     * Có dự án thì vào section đầu, cuối danh sách của dự án, chưa giao (N4).
      * Chuyển từ TaskService::fromEmail (rà soát H2).
      */
-    private function createTask(User $user, ?Project $project, bool $inbox, array $data): Task
+    private function createTask(User $user, ?Project $project, array $data): Task
     {
-        $task = new Task($data + ['creator_id' => $user->id, 'source' => 'email', 'status' => $inbox ? Task::INBOX : Task::TODO]);
+        $task = new Task($data + ['creator_id' => $user->id, 'source' => 'email', 'status' => Task::TODO]);
         if ($project) {
             // N4 (chốt 2026-11-18): như Asana, việc chưa giao ở section đầu của dự án, không vào My tasks của ai
             $section = Field::sectionOf($project);
@@ -94,9 +96,7 @@ class EmailToTaskService
             return $task;
         }
         $task->assignee_id = $user->id;
-        if (! $inbox) {
-            $task->putInMyTasks($user);
-        }
+        $task->putInMyTasks($user);
         $task->save();
 
         return $task;

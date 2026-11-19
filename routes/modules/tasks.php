@@ -2,8 +2,8 @@
 
 // Module Việc và Inbox (UC04–UC10). Phụ trách: Quân.
 // Đường dẫn của module (bảng 2.16, chương 2):
-//   GET          /inbox?source=&sort=
-//   POST         /inbox/bulk (mục 21.5)
+//   GET          /inbox
+//   PATCH        /inbox/notifications/{id} (read, bookmarked, archived), POST /inbox/notifications/read|archive
 //   POST         /tasks
 //   GET          /tasks/done?project=&before= (P1, 2026-11-19)
 //   GET, PATCH, DELETE  /tasks/{task}
@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(function () {
     Route::get('/inbox', [InboxController::class, 'index'])->name('inbox');
     Route::get('/inbox/peek', [InboxController::class, 'peek']); // Đợt 25: số Inbox và việc mới nhất cho thông báo trình duyệt
-    Route::post('/inbox/bulk', [InboxController::class, 'bulk']);
+    Route::patch('/inbox/notifications/{notification}', [InboxController::class, 'update']); // 2026-11-19: đọc, Bookmark, Archive
+    Route::post('/inbox/notifications/{what}', [InboxController::class, 'markAll'])->whereIn('what', ['read', 'archive']);
     Route::post('/tasks', [TaskController::class, 'store']);
     Route::get('/tasks/done', [TaskController::class, 'done']); // P1: trang việc đã xong kế tiếp
     Route::get('/tasks/{task}', [TaskController::class, 'show'])->whereNumber('task');

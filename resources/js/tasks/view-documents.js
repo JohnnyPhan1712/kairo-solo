@@ -54,6 +54,51 @@ export default () => ({
         else this.st.docCategories = r.options;
         this.setCat(x, r.id);
     },
+    // ---- 2026-11-19, Edit field của cột Category (menu ∨): hộp field sẵn có, sửa danh sách option của nơi này. My tasks gom
+    // nhiều nơi nên chỉ sửa danh sách của My files; danh sách của dự án sửa trong dự án đó. Quyền như thêm option (canDoc).
+    get catScope() {
+        return this.mode === 'my' ? '' : this.code;
+    },
+    get canEditCats() {
+        return this.st.canDoc(this.catScope);
+    },
+    openCats() {
+        this.openField({ id: 'doc-category', system: 'category', name: 'Category', type: 'single_select', options: this.st.docCats(this.catScope) });
+    },
+    async saveCats(form) {
+        const code = this.catScope;
+        const options = form.options.filter((o) => o.name.trim()).map(({ id, name, color }) => ({ id, name: name.trim(), color: +color || 1 }));
+        const removed = this.st.docCats(code).map((o) => o.id).filter((id) => !options.some((o) => o.id === id));
+        const r = await window.taskSync.saveDocCategories(code || 'my', options, removed);
+        if (!r?.options) return; // lỗi: taskSync đã báo, hộp thoại giữ nguyên để sửa
+        if (code) this.st.project(code).docCategories = r.options;
+        else this.st.docCategories = r.options;
+        // tài liệu mang option vừa bỏ về "No category" (máy chủ đã xóa)
+        const ok = new Set(r.options.map((o) => o.id));
+        this.fileItems.forEach((x) => x.project === code && x.a.category && !ok.has(x.a.category) && (x.a.category = ''));
+        this.fieldForm = null;
+        this.$dispatch('app-toast', 'Category saved');
+    },
+    // ---- 2026-11-19: bấm tiêu đề cột để sắp xếp như List của Task (một cách sắp, tăng, giảm, tắt). Last modified dùng
+    // Oldest first / Newest first sẵn có (Newest first là mặc định nên "tắt" cũng là Newest first).
+    docColSort(c) {
+        return { by: 'by', kind: 'kind', category: 'category', project: 'project', modified: 'modified' }[c.key] || null;
+    },
+    get docSortDir() {
+        return (this.sortRules[0] || {}).dir === 'desc' ? 'desc' : 'asc';
+    },
+    docDir(k) {
+        const key = this.sortKey;
+        if (k === 'modified') return key === 'old' ? 'asc' : key === 'new' && this.sortRules.length ? 'desc' : '';
+        return key === k ? this.docSortDir : '';
+    },
+    docSortTo(k, dir) {
+        this.setSort(k === 'modified' ? [{ key: dir === 'asc' ? 'old' : 'new', dir: 'asc' }] : [{ key: k, dir }]);
+    },
+    docCycle(k) {
+        const d = this.docDir(k);
+        d === 'desc' ? this.setSort([]) : this.docSortTo(k, d ? 'desc' : 'asc');
+    },
     get docPeople() {
         return [...new Set(this.fileItems.map((x) => x.by).filter(Boolean))].sort();
     },
@@ -104,8 +149,10 @@ export default () => ({
         const pname = (x) => (x.project ? this.st.pname(x.project) : '');
         // Category: theo tên, chưa phân loại xếp cuối
         const cat = (a, b) => !this.catName(a) - !this.catName(b) || this.catName(a).localeCompare(this.catName(b));
-        const by = { new: (a, b) => b.at.localeCompare(a.at), old: (a, b) => a.at.localeCompare(b.at), name: (a, b) => a.name.localeCompare(b.name), by: (a, b) => (a.by || '').localeCompare(b.by || ''), project: (a, b) => pname(a).localeCompare(pname(b)), category: cat }[this.sortKey];
-        return this.groupItems(list.sort(by));
+        const kind = (a, b) => KIND_NAMES[a.kind].localeCompare(KIND_NAMES[b.kind]);
+        const by = { new: (a, b) => b.at.localeCompare(a.at), old: (a, b) => a.at.localeCompare(b.at), name: (a, b) => a.name.localeCompare(b.name), by: (a, b) => (a.by || '').localeCompare(b.by || ''), project: (a, b) => pname(a).localeCompare(pname(b)), category: cat, kind }[this.sortKey];
+        const desc = this.docSortDir === 'desc' && !['new', 'old'].includes(this.sortKey);
+        return this.groupItems(list.sort(desc ? (a, b) => by(b, a) : by));
     },
     // Open a file or link in a new tab; a page opens in the editor. href also works in a new tab.
     fileHref(x) {

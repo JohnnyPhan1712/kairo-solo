@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CalendarEvent;
 use App\Models\CalendarSource;
+use App\Models\InboxNotification;
 use App\Models\Task;
 use App\Models\User;
 use DateTimeZone;
@@ -32,8 +33,9 @@ class IcsSyncService
     const MAX_REDIRECTS = 3;
     const DAYS_BACK = 7;             // BR31
     const DAYS_AHEAD = 90;
+    const BATCH_TITLES = 5;          // dòng gộp calendar_batch ở Inbox chỉ kể tên vài việc đầu
 
-    public function __construct(private TaskService $tasks, private AuditService $audit) {}
+    public function __construct(private TaskService $tasks) {}
 
     // ---------- Thêm nguồn, đồng bộ (UC28, UC29) ----------
 
@@ -208,23 +210,22 @@ class IcsSyncService
     }
 
     /**
-     * UC29 bước 5–7: cập nhật theo (nguồn, UID, recurrence_id), thêm mới, xóa sự kiện không còn kèm mục Inbox của nó
-     * (hệ thống xóa: không vào Trash của ai, bị dọn sau 30 ngày); việc đã chuyển vẫn giữ.
+     * UC29 bước 5–7: cập nhật theo (nguồn, UID, recurrence_id), thêm mới, xóa sự kiện không còn trong file; việc đã tạo vẫn giữ.
+     * 2026-11-19: việc mới của một lần đồng bộ thành một dòng gộp ở Inbox (calendar_batch).
      */
     private function store(CalendarSource $source, array $events): void
     {
         $user = $source->user;
-        // Đợt 15: sự kiện bị lọc coi như không có trong file (đã có thì xóa cùng mục Inbox của nó, việc đã chuyển vẫn giữ)
+        // Đợt 15: sự kiện bị lọc coi như không có trong file (đã có thì xóa, việc đã tạo vẫn giữ)
         // Đợt 26: only_words giữ lại sự kiện chứa cụm, rồi skip_words loại tiếp; cùng đường code
         $events = array_filter($events, fn ($row) => $source->keeps($row['title']) && ! $source->skips($row['title']));
         DB::transaction(function () use ($source, $events, $user) {
             $old = $source->events()->get()->keyBy(fn ($e) => $e->uid."\n".$e->recurrence_id);
             $today = now($user->timezone)->startOfDay();
+            $made = [];
             foreach ($events as $key => $row) {
                 if ($event = $old->pull($key)) {
-                    $before = $event->only('title', 'description');
                     $event->update($row);
-                    $this->follow($event, $before);
 
                     continue;
                 }
@@ -232,46 +233,22 @@ class IcsSyncService
                 // BR32 (rà soát N1): nguồn Task đưa mọi sự kiện mới từ hôm nay trở đi vào thẳng My tasks, kể cả sự kiện có độ
                 // dài; nguồn Event không tự tạo việc. Đợt 26: đã có việc đang mở trùng tên thì gắn vào đó, không tạo thêm
                 if ($source->makesTasks() && $event->start_at->gte($today)) {
-                    $task = $this->openTwin($event, $user) ?? $this->makeTask($event, $user);
+                    $task = $this->openTwin($event, $user) ?? ($made[] = $this->makeTask($event, $user));
                     $event->update(['task_id' => $task->id]);
                 }
             }
-            // Sự kiện còn trong khoảng mà không có trong file là đã bị xóa ở nguồn; sự kiện trôi qua 7 ngày trước thì mục Inbox ở lại.
-            // Rà soát N1: đồng bộ không còn tạo mục Inbox; phần này dọn mục Inbox do lịch tạo từ trước
-            $from = $today->copy()->subDays(self::DAYS_BACK);
-            $gone = Task::where('status', Task::INBOX)->where('source', 'ics') // L1: chỉ mục do lịch sinh ra
-                ->whereIn('id', $old->filter(fn ($e) => $e->start_at->gte($from))->pluck('task_id')->filter())->get();
-            $this->audit->as(null, fn () => $this->audit->batch(fn () => $gone->each->delete()));
+            if ($made) {
+                InboxNotification::send($user->id, 'calendar_batch', null, null, ['source' => $source->name, 'count' => count($made),
+                    'titles' => array_map(fn ($t) => $t->title, array_slice($made, 0, self::BATCH_TITLES)), 'url' => '/my-tasks']);
+            }
             CalendarEvent::whereKey($old->pluck('id'))->delete();
             $source->update(['last_synced_at' => now(), 'last_error' => null]);
         });
     }
 
-    /**
-     * 2026-11-05: dọn dữ liệu cũ trước khi có giải mã thực thể HTML. Mục còn ở Inbox mà tiêu đề/mô tả vẫn y như bản cũ của sự
-     * kiện, và bản mới chỉ khác ở chỗ giải mã (`&amp;` thành `&`), thì nhận bản đã giải mã. Mọi thay đổi khác của nguồn không
-     * chép sang: mục Inbox là bản sao độc lập (BR32).
-     */
-    private function follow(CalendarEvent $event, array $before): void
-    {
-        $task = $event->task;
-        if (! $task || $task->status !== Task::INBOX) {
-            return;
-        }
-        foreach (['title', 'description'] as $k) {
-            $was = $before[$k];
-            if ($was !== null && $task->$k === $was && $event->$k !== $was && self::text($was) === $event->$k) {
-                $task->$k = $event->$k;
-            }
-        }
-        if ($task->isDirty()) {
-            $this->audit->as(null, fn () => $task->save());
-        }
-    }
-
     // ---------- Chuyển sự kiện thành việc (UC30) ----------
 
-    /** Trả [việc, có tạo mới không]. Đã có việc: mở việc đó (3a), còn ở Inbox thì chuyển sang todo (3b); đã xóa thì tạo mới (3c). */
+    /** Trả [việc, có tạo mới không]. Đã có việc: mở việc đó (3a); đã xóa thì tạo mới (3c). */
     public function convert(CalendarEvent $event, User $user): array
     {
         $task = $event->task; // việc trong Trash không được tính; rà soát N1: mọi sự kiện Convert được, kể cả sự kiện có độ dài
@@ -280,12 +257,10 @@ class IcsSyncService
             throw ValidationException::withMessages(['event' => 'Events from an Event calendar are busy time only. Change the calendar to Task in Settings › Integrations to turn its events into tasks.']);
         }
         // Đợt 26: chưa có việc mà có việc đang mở trùng tên thì gắn vào đó
-        if (! $task && $task = $this->openTwin($event, $user, inbox: true)) {
+        if (! $task && $task = $this->openTwin($event, $user)) {
             $event->update(['task_id' => $task->id]);
         }
         if ($task) {
-            $task->status === Task::INBOX && $this->tasks->setStatus($task, $user, 'convert');
-
             return [$task, false];
         }
 
@@ -322,16 +297,15 @@ class IcsSyncService
 
     /**
      * Đợt 26: việc cá nhân đang mở của họ trùng tiêu đề sự kiện, so sau trim, không phân biệt hoa thường.
-     * Rà soát L1: không nhận việc dự án (kể cả chờ Accept). Đồng bộ chỉ nhận việc đã ở todo; $inbox (Convert, người dùng
-     * tự bấm) nhận cả mục Inbox cá nhân vì mục đó sang todo ngay sau đó.
+     * Rà soát L1: không nhận việc dự án, chỉ việc todo.
      */
-    private function openTwin(CalendarEvent $event, User $user, bool $inbox = false): ?Task
+    private function openTwin(CalendarEvent $event, User $user): ?Task
     {
         $title = mb_strtolower(trim($event->title ?? 'Untitled event'));
 
         // task_id của sự kiện là duy nhất: việc đã gắn với sự kiện khác (buổi lặp lại cùng tên) không nhận thêm
         return Task::where('assignee_id', $user->id)->whereNull('project_id')->whereDoesntHave('calendarEvent')
-            ->whereIn('status', $inbox ? [Task::TODO, Task::INBOX] : [Task::TODO])
+            ->where('status', Task::TODO)
             ->whereRaw('LOWER(TRIM(title)) = ?', [$title])->first();
     }
 }

@@ -109,7 +109,7 @@ class MembershipService
     }
 
     /**
-     * UC17 1c, BR13: gỡ thành viên. Việc (kể cả Pending, việc con) đang giao cho họ về chưa giao, khối giờ chưa bắt đầu
+     * UC17 1c, BR13: gỡ thành viên. Việc (kể cả việc con) đang giao cho họ về chưa giao, khối giờ chưa bắt đầu
      * của họ cho các việc đó bị xóa, section/field riêng của họ trên các việc đó bị bỏ; bình luận, message giữ nguyên.
      */
     public function remove(ProjectMember $member): string
@@ -136,7 +136,7 @@ class MembershipService
         });
     }
 
-    /** Việc (kể cả Pending, việc con) đang giao cho thành viên về chưa giao; khối giờ chưa bắt đầu, section/field riêng của họ bị bỏ. */
+    /** Việc (kể cả việc con) đang giao cho thành viên về chưa giao; khối giờ chưa bắt đầu, section/field riêng của họ bị bỏ. */
     private function unassign(ProjectMember $member): void
     {
         $mine = Field::where('user_id', $member->user_id)->pluck('id')->all();
@@ -146,7 +146,6 @@ class MembershipService
                 'assignee_id' => null,
                 'planned_on' => null, // kế hoạch ngày, ước lượng là của người phụ trách cũ
                 'estimate_minutes' => null,
-                'status' => $task->isPending() ? Task::TODO : $task->status,
                 'field_values' => array_diff_key($task->field_values ?? [], array_flip($mine)) ?: null,
             ]);
         }

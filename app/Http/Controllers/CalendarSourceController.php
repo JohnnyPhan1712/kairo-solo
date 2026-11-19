@@ -51,7 +51,7 @@ class CalendarSourceController extends Controller
         return response()->json($this->row($source->fresh(), $request->user()));
     }
 
-    /** UC28 1b: xóa mềm vào Trash kèm mục Inbox của nguồn (cascade, cùng lô), Undo được; việc đã chuyển vẫn giữ. */
+    /** UC28 1b: xóa mềm vào Trash, Undo được; việc đã tạo từ sự kiện vẫn giữ. */
     public function destroy(CalendarSource $source, AuditService $audit)
     {
         $this->authorize('manage', $source);

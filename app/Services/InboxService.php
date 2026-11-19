@@ -2,54 +2,73 @@
 
 namespace App\Services;
 
-use App\Models\Task;
+use App\Models\InboxNotification;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
 
-/** Inbox (UC10): danh sách và thao tác nhiều mục. Tách từ TaskService (rà soát H2); luật của từng mục vẫn ở TaskService. */
+/** Inbox kiểu Asana (UC10, 2026-11-19): danh sách thông báo; không còn mục chờ xử lý (bỏ Inbox, Pending). */
 class InboxService
 {
-    public function __construct(private TaskService $tasks, private AuditService $audit) {}
-
-    /** source: assigned | email | <id nguồn lịch>; sort: newest | oldest | due. */
-    public function list(User $user, ?string $source = null, string $sort = 'newest'): Collection
-    {
-        return Task::with(['project:id,name', 'calendarEvent.source:id,name', 'inboundEmail:id,task_id,sender'])->inboxOf($user)
-            ->when($source === 'assigned', fn ($q) => $q->whereNotNull('project_id'))
-            ->when($source === 'email', fn ($q) => $q->whereNull('project_id')->where('source', 'email'))
-            ->when(is_numeric($source), fn ($q) => $q->whereHas('calendarEvent', fn ($e) => $e->where('source_id', $source)))
-            ->when($sort === 'due', fn ($q) => $q->orderByRaw('due_at IS NULL')->orderBy('due_at'))
-            ->orderBy('created_at', $sort === 'oldest' ? 'asc' : 'desc')->orderBy('id', $sort === 'oldest' ? 'asc' : 'desc')
-            ->get();
-    }
+    // shortcut: chỉ 300 thông báo mới nhất; cần xem cũ hơn thì thêm "Load more" theo con trỏ như việc đã xong
+    const FEED_LIMIT = 300;
 
     /**
-     * Mục 21.5: một giao dịch, một lô nhật ký (một Undo). Quyền xét từng mục như thao tác lẻ; Pending chỉ Accept,
-     * Decline (BR03). Dự án đích không cho thì cả lô bị từ chối (move báo lỗi).
+     * Mọi thông báo của $user (cả Archive), mới trước, dạng sẵn cho trang. Bỏ dòng có việc đã vào Trash hoặc mình không còn
+     * xem được.
+     *
+     * @return list<array>
      */
-    public function bulk(User $user, array $ids, string $action, ?int $projectId): array
+    public function feed(User $user): array
     {
-        $tasks = Task::inboxOf($user)->whereIn('id', $ids)->get()->keyBy('id');
-        $skipped = [];
-        foreach ($ids as $id) {
-            $task = $tasks->get($id);
-            $reason = match (true) {
-                ! $task => 'It is no longer in your Inbox.',
-                $task->isPending() => 'Accept or decline tasks someone gave you.',
-                ! $user->can($action === 'delete' ? 'delete' : 'update', $task) => 'You cannot change this item.',
-                default => null,
-            };
-            if ($reason) {
-                $skipped[] = ['id' => $id, 'reason' => $reason];
-                $tasks->forget($id);
-            }
-        }
-        $batch = $this->audit->batch(fn () => $tasks->each(fn (Task $t) => match (true) {
-            $action === 'delete' => $t->delete(),
-            (bool) $projectId => $this->tasks->update($t, $user, ['project_id' => $projectId]),
-            default => $this->tasks->setStatus($t, $user, 'convert'),
-        }));
+        $rows = InboxNotification::where('user_id', $user->id)
+            ->where(fn ($q) => $q->whereNull('task_id')->orWhereHas('task'))
+            ->with(['actor:id,name', 'task.project:id,name'])
+            ->latest()->latest('id')->limit(self::FEED_LIMIT)->get()
+            ->filter(fn ($n) => ! $n->task || $user->can('view', $n->task))->values();
+        $tz = $user->timezone;
+        $now = now($tz);
 
-        return ['done' => $tasks->keys()->all(), 'skipped' => $skipped, 'batch_id' => $batch];
+        return $rows->map(function (InboxNotification $n) use ($tz, $now) {
+            $t = $n->task;
+            $d = $n->data ?? [];
+            $who = $n->actor?->name ?? 'Someone';
+            $from = isset($d['sender']) ? " from {$d['sender']}" : '';
+            $count = $d['count'] ?? 0;
+            $titles = $d['titles'] ?? null; // calendar_batch: tên các việc mới (tối đa IcsSyncService::BATCH_TITLES)
+            $text = match ($n->type) {
+                'email_task' => "Email{$from} became a task in My tasks",
+                'email_project' => "Email{$from} became a task in ".($t?->project?->name ?? 'a project'),
+                'email_issue' => "Email{$from}: your address for ".($d['project'] ?? 'that project').' can no longer add tasks, so it went to My tasks',
+                'assigned' => "$who assigned you this task".($t?->project ? " in {$t->project->name}" : ''),
+                'calendar_batch' => "$count new task".($count === 1 ? '' : 's').' from '.($d['source'] ?? 'your calendar').' in My tasks',
+                'calendar' => 'New from your calendar', // loại cũ trước khi bỏ Inbox, Pending
+                'comment' => "$who commented",
+                'mention' => "$who mentioned you",
+                'unblocked' => "$who completed “".($d['done'] ?? 'a task')."”. You can start this task",
+                default => '',
+            };
+            if (! empty($d['skipped'])) {
+                $text .= " · {$d['skipped']} attachment".($d['skipped'] > 1 ? 's' : '').' skipped (wrong type or too large)';
+            }
+            $top = $t ? ($t->parent_id ?? $t->id) : null; // việc con mở panel của việc cha (như ô tìm kiếm)
+            $at = $n->created_at->copy()->tz($tz);
+
+            return [
+                'id' => $n->id, 'type' => $n->type, 'task' => $t?->id, 'title' => $t?->title ?? ($d['title'] ?? ($d['source'] ?? '')),
+                'url' => $t ? ($t->project_id ? "/projects/{$t->project_id}" : '/my-tasks')."?task=$top" : ($d['url'] ?? null),
+                'text' => $text,
+                'excerpt' => $d['excerpt'] ?? ($titles ? implode(', ', $titles).($count > count($titles) ? ', …' : '') : null),
+                // Như Asana: Today / Past 7 days / Earlier theo múi giờ Profile
+                'at' => $n->created_at->toIso8601String(), 'ago' => $at->diffForHumans(),
+                'group' => $at->isSameDay($now) ? 0 : ($at->gte($now->copy()->startOfDay()->subDays(7)) ? 1 : 2),
+                'read' => (bool) $n->read_at, 'bookmarked' => (bool) $n->bookmarked_at, 'archived' => (bool) $n->archived_at,
+            ];
+        })->all();
+    }
+
+    /** Mark all as read, Archive all. */
+    public function markAll(User $user, string $what): void
+    {
+        InboxNotification::where('user_id', $user->id)->whereNull($what === 'read' ? 'read_at' : 'archived_at')
+            ->update($what === 'read' ? ['read_at' => now()] : ['archived_at' => now(), 'read_at' => now()]);
     }
 }

@@ -51,10 +51,10 @@ class MyTasksService
             ? ['at' => ($last->completed_at ?? Carbon::parse('1970-01-01', 'UTC'))->toIso8601String(), 'id' => $last->id] : null];
     }
 
-    /** My tasks, hoặc trang của một dự án ($project: mọi việc cấp trên của dự án, kể cả Pending, FR10). */
+    /** My tasks, hoặc trang của một dự án ($project: mọi việc cấp trên của dự án, FR10). */
     public function state(User $user, ?Project $project = null, bool $now = false): array
     {
-        // FR09: việc tôi phụ trách ở mọi dự án và việc cá nhân (kể cả việc con, Đợt 5), trừ inbox; kèm các việc chúng chờ
+        // FR09: việc tôi phụ trách ở mọi dự án và việc cá nhân (kể cả việc con, Đợt 5); kèm các việc chúng chờ
         // hoặc đang chặn (để tính "bị chặn"), việc con của chúng và việc cha (panel riêng, breadcrumb); My tasks chỉ hiện việc của tôi
         // $now (thanh Now ở trang khác, rà soát P1): chỉ việc chưa xong của khối giờ chưa hết, không kèm việc liên quan
         $blocks = $user->timeBlocks()->where(fn ($q) => $now ? $q->where('end_at', '>', now()) : $q->where('end_at', '>', now()->subDays(14))
@@ -64,7 +64,7 @@ class MyTasksService
         $mine = match (true) {
             $now => Task::whereIn('id', $blocks->pluck('task_id'))->where('status', '!=', Task::DONE)->pluck('id'),
             (bool) $project => $project->tasks()->whereNull('parent_id')->where('status', '!=', Task::DONE)->pluck('id')->merge($done),
-            default => Task::where('assignee_id', $user->id)->whereNotIn('status', [Task::INBOX, Task::PENDING, Task::DONE])->pluck('id')->merge($done),
+            default => Task::where('assignee_id', $user->id)->where('status', '!=', Task::DONE)->pluck('id')->merge($done),
         };
         $linked = $now ? [] : DB::table('task_dependencies')->whereIn('task_id', $mine)->pluck('blocked_by_id')
             ->merge(DB::table('task_dependencies')->whereIn('blocked_by_id', $mine)->pluck('task_id'));
@@ -314,7 +314,6 @@ class MyTasksService
 
         $work = Task::where('assignee_id', $user->id)
             ->whereNull('parent_id')
-            ->whereNotIn('status', [Task::INBOX, Task::PENDING])
             ->where('is_milestone', false)
             ->with('timeBlocks')
             ->get();

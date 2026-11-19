@@ -1,8 +1,8 @@
 // Lịch sử và khôi phục (UC37–UC40). Trang Trash: chép từ mockup/trash, dữ liệu AuditService::trash (GET /trash).
 import { api } from '../common/utils.js';
 
-// placeKey để lọc theo nơi: id dự án, 'inbox' hoặc '' (My tasks)
-const shape = (i) => ({ ...i, key: `${i.type}:${i.id}`, at: i.deleted_at, left: i.days_left, placeKey: i.project_id ? String(i.project_id) : i.kind === 'inbox' ? 'inbox' : '' });
+// placeKey để lọc theo nơi: id dự án hoặc '' (My tasks)
+const shape = (i) => ({ ...i, key: `${i.type}:${i.id}`, at: i.deleted_at, left: i.days_left, placeKey: i.project_id ? String(i.project_id) : '' });
 
 export default function register(Alpine) {
     Alpine.data('trashPage', (items) => ({

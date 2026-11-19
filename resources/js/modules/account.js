@@ -192,7 +192,7 @@ export default function register(Alpine) {
         },
     }));
 
-    // Browser notifications: mỗi phút hỏi số Inbox; tăng thì báo việc mới nhất (khi bật, có quyền, không đang tạm dừng)
+    // Browser notifications: mỗi phút hỏi số thông báo chưa đọc (2026-11-19); tăng thì báo thông báo mới nhất (khi bật, có quyền, không đang tạm dừng)
     let last = null;
     const peek = async () => {
         if (!prefs().browserNotify || prefs().paused || !('Notification' in window) || Notification.permission !== 'granted') return;
@@ -204,7 +204,6 @@ export default function register(Alpine) {
                     window.focus();
                     location.href = '/inbox';
                 };
-                window.dispatchEvent(new CustomEvent('inbox-count', { detail: r.count - last.count }));
             }
             last = r;
         } catch {}

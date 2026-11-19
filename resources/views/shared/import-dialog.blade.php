@@ -172,7 +172,7 @@
                             </select></label>
                         <p class="text-[12px] text-fg-3">Filled in from the filters of this view.</p>
                     </div>
-                    <p class="text-[12px] text-fg-3">Tasks start in To do with the assignee from the file, without the Pending step. The import is one entry in Activity, where it can be undone later.</p>
+                    <p class="text-[12px] text-fg-3">Tasks start in To do with the assignee from the file. The import is one entry in Activity, where it can be undone later.</p>
                     <div x-show="failed" role="alert" class="flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3 text-[13px]">
                         <x-icon name="triangle-alert" :size="15" class="mt-0.5 text-warn" /><span>Nothing was imported: the server could not save the rows. Try again.</span>
                     </div>

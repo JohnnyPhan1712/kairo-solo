@@ -54,5 +54,8 @@ class MentionService
             'user_id' => $id, 'actor_id' => $actor->id, 'mentionable_type' => $on instanceof Task ? 'task' : 'page',
             'mentionable_id' => $on->id, 'created_at' => now(),
         ])->all());
+        // 2026-11-19: @ trong mô tả việc, nội dung page cũng thành dòng @Mentioned trong Inbox
+        $data = $on instanceof Task ? [] : ['title' => $on->title ?: 'Untitled page', 'url' => "/projects/{$on->project_id}?view=documents&page={$on->id}"];
+        $ids->each(fn ($id) => \App\Models\InboxNotification::send($id, 'mention', $on instanceof Task ? $on : null, $actor->id, $data));
     }
 }

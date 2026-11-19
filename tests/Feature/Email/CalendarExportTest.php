@@ -39,7 +39,6 @@ class CalendarExportTest extends TestCase
         $essay->timeBlocks()->create(['user_id' => $this->me->id, 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHour()]);
         $this->task('Quiz day', due: '2026-11-21');                              // hạn cả ngày
         $this->task('Done one', Task::DONE, '2026-11-22T10:00');
-        $this->task('From Moodle', Task::INBOX, '2026-11-23T10:00');             // việc tự tạo từ .ics vẫn ở Inbox
         $gone = $this->task('Deleted', due: '2026-11-24T10:00');
         $gone->timeBlocks()->create(['user_id' => $this->me->id, 'start_at' => now()->addDays(2), 'end_at' => now()->addDays(2)->addHour()]);
         app(AuditService::class)->batch(fn () => $gone->delete());
@@ -51,7 +50,7 @@ class CalendarExportTest extends TestCase
         $this->assertStringContainsString('SUMMARY:Due: Essay', $ics);
         $this->assertStringContainsString("DTSTART:20261120T020000Z\r\nDURATION:PT15M", $ics); // 09:00 giờ VN
         $this->assertStringContainsString('DTSTART;VALUE=DATE:20261121', $ics);
-        foreach (['Done one', 'From Moodle', 'Deleted'] as $left) {
+        foreach (['Done one', 'Deleted'] as $left) {
             $this->assertStringNotContainsString($left, $ics);
         }
     }

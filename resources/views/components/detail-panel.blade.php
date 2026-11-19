@@ -45,7 +45,7 @@
                         <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); navigator.clipboard.writeText(location.origin + location.pathname + '?task=' + t.id).then(() => $dispatch('app-toast', 'Task link copied'), () => $dispatch('app-toast', 'Could not copy the link'))"><x-icon name="link" :size="15" class="text-fg-3" /><span>Copy task link</span></button></li>
                         <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $store.tasks.printTask(t)"><x-icon name="printer" :size="15" class="text-fg-3" /><span>Print</span></button></li>
                         <li class="my-1 border-t border-line" role="separator"></li>
-                        <li x-show="!t.inbox && !t.pending && !t.parent"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); Promise.resolve($store.tasks.duplicate(t)).then((c) => c && (panel = c.id))">
+                        <li x-show="!t.parent"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); Promise.resolve($store.tasks.duplicate(t)).then((c) => c && (panel = c.id))">
                             <x-icon name="copy" :size="15" class="text-fg-3" /><span>Duplicate task</span></button></li>
                         <li class="my-1 border-t border-line"></li>
                         {{-- Goes to Trash; the toast has Undo (UC37), so no confirm step --}}
@@ -69,20 +69,6 @@
                     <span x-show="!full"><x-icon name="maximize-2" :size="15" /></span><span x-show="full" x-cloak><x-icon name="minimize-2" :size="15" /></span>
                 </button>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="panel = null; full = false" aria-label="Close details"><x-icon name="x" :size="16" /></button>
-            </div>
-
-            {{-- BR03: given to someone who has not accepted it. The person it was given to can answer here or in the Inbox. --}}
-            <div x-show="t.pending && !descOnly" x-cloak role="status" class="flex items-start gap-2 border-b px-5 py-2.5 text-[13px]"
-                 :class="$store.tasks.pendingDays(t) > 2 ? 'border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))]' : 'border-line bg-raised/50'">
-                <x-icon name="hourglass" :size="15" class="mt-0.5 shrink-0" x-bind:class="$store.tasks.pendingDays(t) > 2 ? 'text-warn' : 'text-fg-3'" />
-                <div class="min-w-0 flex-1">
-                    <p class="font-semibold">Pending</p>
-                    <p class="mt-0.5 text-fg-2" x-text="$store.tasks.pendingNote(t)"></p>
-                    <div class="mt-2.5 flex gap-2" x-show="t.assignee === $store.tasks.me">
-                        <x-btn variant="primary" size="sm" icon="check" @click="$store.tasks.accept(t)">Accept</x-btn>
-                        <x-btn size="sm" @click="$store.tasks.decline(t)">Decline</x-btn>
-                    </div>
-                </div>
             </div>
 
             {{-- Narrow: one column that scrolls, the comment box stuck under it. Full screen: the task on the left (2/3),
@@ -153,8 +139,8 @@
 
                     {{-- Planned (2026-11-08): planned date (or date + time block) for open tasks assigned to me. Đợt 17: chỉ hiện khi đã có kế hoạch;
                          đặt lần đầu ở cột Planned của My tasks, Planner hoặc Schedule. Người khác không thấy (máy chủ không gửi). --}}
-                    <dt x-show="!t.milestone && !t.inbox && !t.pending && t.assignee === $store.tasks.me && (t.planned || $store.tasks.plan(t).label)" class="text-fg-3">Planned</dt>
-                    <dd x-show="!t.milestone && !t.inbox && !t.pending && t.assignee === $store.tasks.me && (t.planned || $store.tasks.plan(t).label)" class="flex flex-wrap items-center gap-2 min-w-0">
+                    <dt x-show="!t.milestone && t.assignee === $store.tasks.me && (t.planned || $store.tasks.plan(t).label)" class="text-fg-3">Planned</dt>
+                    <dd x-show="!t.milestone && t.assignee === $store.tasks.me && (t.planned || $store.tasks.plan(t).label)" class="flex flex-wrap items-center gap-2 min-w-0">
                         <x-date-picker :time="true" :past="false" plan-task="t" x-model="t.planned" max="$store.tasks.maxPlanDay(t)" placeholder="Planned date" class="inline-block">
                             <x-slot:trigger>
                                 <div class="flex items-center gap-1">

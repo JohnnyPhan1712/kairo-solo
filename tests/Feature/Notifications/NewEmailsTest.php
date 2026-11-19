@@ -51,7 +51,6 @@ class NewEmailsTest extends NotificationTestCase
         $this->assertNull($this->digestFor($this->owner, '2026-11-05 08:00')); // người giao không nhận
 
         $this->at('2026-11-05 09:00');
-        $this->actingAs($this->mate)->patchJson("/tasks/$task->id/status", ['action' => 'accept'])->assertOk(); // việc được giao là Pending (BR03)
         $this->actingAs($this->mate)->patchJson("/tasks/$task->id/status", ['action' => 'complete'])->assertOk();
         $lines = $this->digestFor($this->owner, '2026-11-05 10:00');
         $this->assertStringContainsString($this->mate->name.' completed "Slides"', $lines[0] ?? '');

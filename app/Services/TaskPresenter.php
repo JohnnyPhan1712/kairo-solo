@@ -25,7 +25,6 @@ class TaskPresenter
     public function presentMany(EloquentCollection $tasks, User $viewer): Collection
     {
         $tasks->loadMissing(self::relations())->loadCount('comments');
-        EloquentCollection::make($tasks->filter->isPending()->all())->loadMissing('assignedBy:id,name'); // "Assigned by" chỉ việc Pending cần
         $visible = $this->visibleFields($tasks->flatMap(fn ($t) => array_keys($t->field_values ?? []))->unique()->all(), $viewer);
 
         return $tasks->toBase()->map(fn ($t) => $this->present($t, $viewer, $visible));
@@ -41,7 +40,6 @@ class TaskPresenter
     public function present(Task $task, User $viewer, ?array $visible = null): array
     {
         $task->loadMissing(self::relations());
-        $task->isPending() && $task->loadMissing('assignedBy:id,name');
         $tz = $viewer->timezone;
         $mine = (int) $task->assignee_id === $viewer->id;
         $visible ??= $this->visibleFields(array_keys($task->field_values ?? []), $viewer);
@@ -51,7 +49,6 @@ class TaskPresenter
             'title' => $task->title,
             'description' => $task->description,
             'status' => $task->status,
-            'pending' => $task->isPending(),
             'is_milestone' => $task->is_milestone,
             'start' => TaskDates::formatStart($task) ?? '',
             'repeat' => $task->repeat ?? '',
@@ -66,7 +63,7 @@ class TaskPresenter
             'creator' => $task->creator?->only('id', 'name'),
             'source' => $task->source,
             'calendar_source_id' => $task->calendarEvent?->source_id,
-            'from' => $task->isPending() ? $task->assignedBy?->name : $task->calendarEvent?->source?->name,
+            'from' => $task->calendarEvent?->source?->name,
             'field_values' => (object) array_intersect_key($task->field_values ?? [], array_flip($visible)),
             'blocked' => $task->blockedBy->contains(fn ($b) => $b->status !== Task::DONE),
             'blocked_by' => $task->blockedBy->map(fn ($b) => $b->only('id', 'title', 'status'))->all(),
@@ -83,11 +80,9 @@ class TaskPresenter
             'updated_at' => $task->updated_at?->toIso8601String(),
             'position' => $task->position,
             'my_position' => $task->assignee_id === $viewer->id ? $task->my_position : null,
-            'assigned_at' => $task->isPending() ? $task->assigned_at?->toIso8601String() : null, // rà soát D4: cột, không đọc audit_logs
             'can' => [
                 'update' => $viewer->can('update', $task),
                 'delete' => $viewer->can('delete', $task),
-                'respond' => $viewer->can('respond', $task),
             ],
         ];
     }

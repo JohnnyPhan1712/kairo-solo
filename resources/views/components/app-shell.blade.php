@@ -80,7 +80,7 @@
                     @foreach ($navItems as $key => $on)
                         @continue($on !== $pass)
                         @php([$label, $icon, $path] = \App\Models\User::NAV[$key])
-                        <li data-nav="{{ $key }}" @if (! $on) data-off @if (! $navOpen) hidden @endif @endif><a class="nav-item" href="{{ url($path) }}" aria-current="{{ $cur($key) }}" title="{{ $label }}"><x-icon :name="$icon" :size="17" /><span class="nav-label">{{ $label }}</span>@if ($key === 'inbox')@include('tasks.partials.inbox-count')@endif</a></li>
+                        <li data-nav="{{ $key }}" @if (! $on) data-off @if (! $navOpen) hidden @endif @endif><a class="nav-item" href="{{ url($path) }}" aria-current="{{ $cur($key) }}" title="{{ $label }}"><x-icon :name="$icon" :size="17" /><span class="nav-label">{{ $label }}</span></a></li>
                     @endforeach
                     @if ($pass)
                         <li data-more x-show="n > 0" @if (! $navOff) style="display: none" @endif><button type="button" class="nav-item w-full" title="More" :aria-expanded="more" @click="more = !more; sync()"><x-icon name="ellipsis" :size="17" /><span class="nav-label">More</span></button></li>

@@ -56,7 +56,7 @@ class DatabaseSeeder extends Seeder
         $pos = 4;
         $projectTask = function (array $attrs, ?string $sectionId) use ($project, $owner, $section, $ownerSec, $editorSec, &$pos) {
             $values = [$section->id => $sectionId];
-            if (($attrs['status'] ?? null) !== Task::PENDING && isset($attrs['assignee_id'])) {
+            if (isset($attrs['assignee_id'])) {
                 $mine = $attrs['assignee_id'] === $owner->id ? $ownerSec : $editorSec;
                 $values[$mine->id] = $mine->options[0]['id'];
             }
@@ -77,8 +77,7 @@ class DatabaseSeeder extends Seeder
         $projectTask(['title' => 'Write migration tests', 'assignee_id' => $editor->id, 'parent_id' => $api->id], $doing);
         $ui = $projectTask(['title' => 'Implement Schedule view', 'assignee_id' => $owner->id, 'due_at' => $at(1)], $todo);
         $projectTask(['title' => 'Review report chapter 2', 'assignee_id' => $owner->id, 'due_at' => $at(0, '17:00')], $review);
-        // BR03: việc được giao chưa nhận (Pending)
-        $projectTask(['title' => 'Prepare demo data', 'assignee_id' => $editor->id, 'status' => Task::PENDING, 'due_at' => $at(3)], $todo);
+        $projectTask(['title' => 'Prepare demo data', 'assignee_id' => $editor->id, 'due_at' => $at(3)], $todo);
         $projectTask(['title' => 'Collect feedback from testers'], $todo);
         $ui->blockedBy()->attach($api->id);
 
@@ -111,7 +110,7 @@ class DatabaseSeeder extends Seeder
             'assignee_id' => $owner->id,
             'status' => Task::TODO,
         ]);
-        $mail = $personal(['title' => 'Read chapter 5 of the textbook', 'status' => Task::INBOX, 'source' => 'email', 'source_ref' => '<demo-1@mail.example.edu>']);
+        $mail = $personal(['title' => 'Read chapter 5 of the textbook', 'source' => 'email', 'source_ref' => '<demo-1@mail.example.edu>', 'my_position' => 3, 'field_values' => [$ownerSec->id => $ownerSec->options[0]['id']]]);
         InboundEmail::create(['user_id' => $owner->id, 'message_id' => '<demo-1@mail.example.edu>', 'subject' => 'Read chapter 5 of the textbook',
             'sender' => 'dr.nguyen@example.edu', 'received_at' => now(), 'task_id' => $mail->id]);
         $quiz = $personal(['title' => 'Database quiz', 'due_at' => $at(2, '09:00'), 'my_position' => 1,
@@ -141,9 +140,9 @@ class DatabaseSeeder extends Seeder
             'categories' => 'IS254.Q12', 'url' => 'https://courses.example.edu/mod/assign/view.php?id=77']);
         $source->events()->create(['uid' => 'demo-dataset@courses', 'title' => 'Nộp dataset (nhóm, bản cuối) is due', 'start_at' => $midnight(4), 'end_at' => $midnight(4),
             'categories' => 'IS403.Q11', 'url' => 'https://courses.example.edu/mod/assign/view.php?id=78']);
-        // BR32: sự kiện từ nguồn bật "Gửi vào Inbox" thành mục Inbox gắn với sự kiện
+        // BR32: nguồn loại Task đưa sự kiện thành việc gắn với sự kiện
         $source->events()->create(['uid' => 'demo-assignment-1@courses', 'title' => 'Assignment 3 due', 'start_at' => $at(5, '23:00'), 'end_at' => $at(5, '23:59'),
             'url' => 'https://courses.example.edu/mod/assign/view.php?id=42', 'categories' => 'IS207.Q11', 'description' => 'Submit the ERD and the use case list.',
-            'task_id' => $personal(['title' => 'Assignment 3 due', 'status' => Task::INBOX, 'source' => 'ics', 'due_at' => $at(5, '23:00')])->id]);
+            'task_id' => $personal(['title' => 'Assignment 3 due', 'source' => 'ics', 'due_at' => $at(5, '23:00'), 'my_position' => 4, 'field_values' => [$ownerSec->id => $ownerSec->options[0]['id']]])->id]);
     }
 }

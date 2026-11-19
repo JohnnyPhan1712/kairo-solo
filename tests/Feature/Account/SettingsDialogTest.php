@@ -90,8 +90,9 @@ class SettingsDialogTest extends TestCase
         $this->assertFalse($this->me->fresh()->notificationsPaused());
 
         $this->getJson('/inbox/peek')->assertOk()->assertJson(['count' => 0, 'last' => null]);
-        $t = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'From email', 'status' => Task::INBOX]);
-        $this->getJson('/inbox/peek')->assertJson(['count' => 1, 'last' => ['id' => $t->id, 'title' => 'From email']]);
+        $task = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'From email', 'status' => Task::TODO]);
+        \App\Models\InboxNotification::send($this->me->id, 'email_task', $task, $this->me->id);
+        $this->getJson('/inbox/peek')->assertJson(['count' => 1, 'last' => ['title' => 'From email']]); // 2026-11-19: số thông báo chưa đọc
     }
 
     /** Rà soát L4: hai người trùng tên không đè nhau; nhãn như trên trang (tên kèm email). */

@@ -18,6 +18,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/attachments/{attachment}', [DocumentController::class, 'destroyAttachment']);
 
     Route::post('/doc-categories', [DocumentController::class, 'addCategory']); // Đợt 19: thêm một option Category của My tasks hoặc dự án (rà soát L3)
+    Route::put('/doc-categories', [DocumentController::class, 'saveCategories']); // 2026-11-19: Edit field của cột Category
 
     Route::post('/pages', [DocumentController::class, 'storePage']);
     Route::get('/pages/{page}', [DocumentController::class, 'showPage']);

@@ -87,8 +87,7 @@ class CsvService
     }
 
     /**
-     * BR18: việc nhập vào todo ngay với người phụ trách trong tệp (người nhập chủ động phân công nên không qua Inbox, Pending:
-     * ngoại lệ BR03); dữ liệu đã kiểm ở check(), chạy trong lô Import. Chuyển từ TaskService::import (rà soát H2).
+     * BR18: việc nhập vào todo ngay với người phụ trách trong tệp (người nhập chủ động phân công); dữ liệu đã kiểm ở check(), chạy trong lô Import. Chuyển từ TaskService::import (rà soát H2).
      */
     private function createTask(User $user, Project $project, array $data): void
     {
@@ -271,7 +270,7 @@ class CsvService
         ?string $groupHead = null, array $groupOf = []): array
     {
         $place = $project ? $project->tasks()->whereNull('parent_id')
-            : Task::where('assignee_id', $user->id)->whereNull('parent_id')->whereNotIn('status', [Task::INBOX, Task::PENDING]);
+            : Task::where('assignee_id', $user->id)->whereNull('parent_id');
         $tasks = $place->with(['project:id,name', 'assignee:id,name', 'creator:id,name', 'blockedBy:id,title', 'blocking:id,title',
             'attachments:id,attachable_type,attachable_id,inline', 'subtasks.assignee:id,name', 'subtasks.creator:id,name', 'subtasks.attachments:id,attachable_type,attachable_id,inline'])
             ->orderBy($project ? 'position' : 'my_position')->get()->keyBy('id');
@@ -294,7 +293,7 @@ class CsvService
         $tz = $user->timezone;
         $stamp = fn ($at) => $at?->copy()->tz($tz)->format('Y-m-d\TH:i') ?? '';
         $cell = fn (Task $t, string $key) => match ($key) {
-            'assignee' => ($t->assignee?->name ?? '').($t->isPending() ? ' (pending)' : ''),
+            'assignee' => $t->assignee?->name ?? '',
             'due' => ($t->start_date ? $t->start_date->toDateString().'/' : '').TaskDates::formatDue($t->due_at, $tz),
             'projects' => $t->project?->name ?? '',
             'visibility' => $t->parent_id ? 'See parent' : ($t->project_id ? 'Project members' : 'Only me'), // như List (tasks/store.js visibility)

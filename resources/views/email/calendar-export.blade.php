@@ -26,7 +26,7 @@
                 <ul class="flex flex-col gap-2 text-[13px]">
                     <li class="flex gap-2"><x-icon name="circle-check" :size="15" class="mt-0.5 text-ok" />Every time block you placed, titled with the task name</li>
                     <li class="flex gap-2"><x-icon name="circle-check" :size="15" class="mt-0.5 text-ok" />A short event at the deadline of each task that is not done</li>
-                    <li class="flex gap-2"><x-icon name="x" :size="15" class="mt-0.5 text-fg-3" /><span class="text-fg-2">Events imported from your school calendars, and tasks still in your Inbox</span></li>
+                    <li class="flex gap-2"><x-icon name="x" :size="15" class="mt-0.5 text-fg-3" /><span class="text-fg-2">Events imported from your school calendars</span></li>
                     <li class="flex gap-2"><x-icon name="x" :size="15" class="mt-0.5 text-fg-3" /><span class="text-fg-2">Finished tasks, descriptions and attachments</span></li>
                 </ul>
             </section>

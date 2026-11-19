@@ -636,29 +636,12 @@ export default function register(Alpine, cfg) {
             this.fillSections(t);
             this.touch(t);
         },
-        // BR03: a task given to someone else waits for them (Pending); giving it to myself or to no one needs no answer.
+        // BR03 (2026-11-19, như Asana): giao là vào thẳng My tasks người được giao, họ thấy dòng "assigned" ở Inbox.
         setAssignee(t, name) {
             if (this.colLocked(t.project, 'assignee')) return window.dispatchEvent(new CustomEvent('app-toast', { detail: { kind: 'error', text: this.colHint(t.project, 'assignee') } }));
-            const toOther = !!(name && name !== this.me && t.project);
-            if (toOther && name !== t.assignee) {
-                Object.assign(t, { pending: true, assignedBy: this.me, assignedAt: stamp(this.now) });
-                this.toast(name + ' gets this in their Inbox. It stays Pending until they accept it.');
-            } else if (!toOther) Object.assign(t, { pending: false, assignedBy: '', assignedAt: '' });
             t.assignee = name;
             this.fillSections(t);
             this.touch(t);
-        },
-        // The person it was given to answers: Accept puts it in their My tasks, Decline leaves it in the project with no one on it.
-        accept(t) {
-            Object.assign(t, { pending: false, assignedBy: '', assignedAt: '' });
-            this.fillSections(t);
-            this.touch(t);
-            this.toast('“' + t.title + '” is in My tasks');
-        },
-        decline(t) {
-            Object.assign(t, { pending: false, assignedBy: '', assignedAt: '', assignee: '' });
-            this.touch(t);
-            this.toast('“' + t.title + '” declined. It stays in the project with no one on it');
         },
         toast(text) {
             window.dispatchEvent(new CustomEvent('app-toast', { detail: text }));
@@ -688,18 +671,6 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
             const go = () => !done && (done = true) && w.print(); // load không chắc bắn sau document.write: in một lần
             w.addEventListener('load', go);
             setTimeout(go, 500);
-        },
-        pendingDays(t) {
-            // whole calendar days, like "yesterday" in the rest of the app
-            const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-            return t.pending ? Math.round((day(this.now) - day(new Date(t.assignedAt))) / 864e5) : 0;
-        },
-        // Who it waits for and since when; past 2 days the person who gave it gets it in the morning email (BR03, BR37).
-        pendingNote(t) {
-            const d = this.pendingDays(t), ago = d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
-            const by = t.assignedBy ? ' by ' + (t.assignedBy === this.me ? 'you' : t.assignedBy) : ''; // unknown giver: leave "by" out
-            if (t.assignee === this.me) return 'Given to you' + by + ' ' + ago + '. It stays out of My tasks and Schedule until you accept it.';
-            return 'Waiting for ' + t.assignee + ' to accept. Given' + by + ' ' + ago + '.' + (d > 2 && t.assignedBy === this.me ? ' It is in your morning email.' : '');
         },
         addSubtask(t, title, over = {}) {
             title = title.trim();

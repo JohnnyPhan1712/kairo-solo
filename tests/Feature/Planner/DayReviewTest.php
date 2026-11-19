@@ -19,9 +19,6 @@ class DayReviewTest extends TestCase
     {
         Carbon::setTestNow(Carbon::parse('2026-11-16 09:00', 'Asia/Ho_Chi_Minh')->utc());
         $me = User::factory()->create(['timezone' => 'Asia/Ho_Chi_Minh']);
-        $other = User::factory()->create();
-        $project = app(ProjectService::class)->create($other, 'Team');
-        $project->members()->create(['user_id' => $me->id, 'role' => 'editor']);
         $make = fn (string $title, array $a = []) => Task::create($a + ['creator_id' => $me->id, 'assignee_id' => $me->id, 'title' => $title, 'status' => Task::TODO]);
         $at = fn (string $s) => Carbon::parse($s, 'Asia/Ho_Chi_Minh')->utc();
 
@@ -34,15 +31,13 @@ class DayReviewTest extends TestCase
         $make('Too far', ['due_at' => $at('2026-11-20 23:59:59')]);
         $make('Overdue', ['due_at' => $at('2026-11-10 23:59:59')]);
         $make('Done', ['due_at' => $at('2026-11-16 12:00'), 'status' => Task::DONE]);
-        Task::create(['project_id' => $project->id, 'creator_id' => $other->id, 'assignee_id' => $me->id, 'title' => 'Assigned to me', 'status' => Task::PENDING]);
 
         $data = app(DayReviewService::class)->claim($me);
         $titles = fn (string $k) => array_column($data['groups'][$k], 'title');
         $this->assertEqualsCanonicalizing(['Due today', 'Planned today'], $titles('today'));
         $this->assertSame(['Missed'], $titles('missed'));
         $this->assertSame(['Soon'], $titles('soon'));
-        $this->assertSame(['Assigned to me'], $titles('inbox'));
-        $this->assertSame('accept', $data['groups']['inbox'][0]['action']);
+        $this->assertArrayNotHasKey('inbox', $data['groups']); // 2026-11-19: bỏ nhóm Inbox
         $this->assertSame(['2026-11-16', '2026-11-17'], [$data['today'], $data['tomorrow']]);
 
         // đã hiện hôm nay: trang sau không có popup; sang ngày mới thì có lại

@@ -99,7 +99,7 @@ class SearchTest extends TestCase
         $this->assertSame([], $this->titles('__'));
     }
 
-    public function test_deleted_hidden_archived_shown_subtask_and_inbox_labels(): void
+    public function test_deleted_hidden_archived_shown_subtask_and_my_tasks_labels(): void
     {
         $project = $this->project($this->me, 'Old term');
         $gone = $this->task('Lynx deleted', ['project_id' => $project->id]);
@@ -108,16 +108,16 @@ class SearchTest extends TestCase
         $kept = $this->task('Lynx archived', ['project_id' => $project->id, 'status' => Task::DONE]);
         $parent = $this->task('Parent job');
         $sub = $this->task('Lynx sub', ['parent_id' => $parent->id]);
-        $inbox = $this->task('Lynx inbox', ['status' => Task::INBOX]);
+        $mine = $this->task('Lynx mine');
         $dead = $this->project($this->me, 'Lynx dead project');
         app(AuditService::class)->batch(fn () => $dead->delete());
 
         $found = $this->search('lynx');
-        $this->assertSame(['Lynx archived', 'Lynx inbox', 'Lynx sub'], $this->titles('lynx'));
+        $this->assertSame(['Lynx archived', 'Lynx mine', 'Lynx sub'], $this->titles('lynx'));
         $by = collect($found['tasks'])->keyBy('title');
         $this->assertSame([true, true, 'Old term'], [$by['Lynx archived']['archived'], $by['Lynx archived']['done'], $by['Lynx archived']['place']]);
         $this->assertSame(['Parent job', route('my-tasks', ['task' => $parent->id])], [$by['Lynx sub']['parent'], $by['Lynx sub']['url']]);
-        $this->assertSame(['Inbox', route('inbox')], [$by['Lynx inbox']['place'], $by['Lynx inbox']['url']]);
+        $this->assertSame(['My tasks', route('my-tasks', ['task' => $mine->id])], [$by['Lynx mine']['place'], $by['Lynx mine']['url']]);
         $this->assertSame([], $found['projects']);
         $this->assertSame(['id' => $project->id, 'name' => 'Old term', 'archived' => true, 'route' => $project->id % 6 + 1, 'url' => route('projects.show', $project)], $this->search('old')['projects'][0]);
     }

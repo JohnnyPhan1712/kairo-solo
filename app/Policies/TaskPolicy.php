@@ -33,10 +33,4 @@ class TaskPolicy
         return $this->update($user, $task)
             && ($task->creator_id === $user->id || $task->project->roleOf($user) === ProjectMember::OWNER);
     }
-
-    /** Accept, Decline việc được giao (BR03); dự án lưu trữ chỉ đọc (BR15). */
-    public function respond(User $user, Task $task): bool
-    {
-        return $task->isPending() && $task->assignee_id === $user->id && ! $task->project?->archived_at;
-    }
 }

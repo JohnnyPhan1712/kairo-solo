@@ -19,7 +19,7 @@ const busyDetail = (e) => {
         when: busyWhen(e), due: dayKey(e.start) + (p.at ? 'T' + p.at : allDay ? '' : 'T' + hhmm(e.start)),
         location: p.location || '', course: p.course || '', url: p.url || '', description: p.description || '',
         organizer: p.organizer || '', attendees: p.attendees || '', point: Boolean(p.point ?? allDay),
-        inboxTask: p.inboxTask || null, converted: !!p.converted, convertible: !!p.convertible, task: p.task || null };
+        converted: !!p.converted, convertible: !!p.convertible, task: p.task || null };
 };
 // Phần F (2026-11-05) + cải tiến 2026-11-08: hiển thị đầy đủ mọi thông tin như ở Inbox khi lia chuột vào khối bận .ics
 const busyTip = (e) => {
@@ -517,7 +517,7 @@ export default function initPlanner(root, sync = null) {
         const blockDays = new Set(s.blocks.map((b) => `${b.task} ${dayKey(new Date(b.start))}`));
         const byDay = new Map();
         for (const t of s.items) {
-            if (t.assignee === s.me && t.status !== 'done' && !t.pending && !t.inbox && t.planned && !blockDays.has(`${t.id} ${t.planned}`)) {
+            if (t.assignee === s.me && t.status !== 'done' && t.planned && !blockDays.has(`${t.id} ${t.planned}`)) {
                 byDay.set(t.planned, [...(byDay.get(t.planned) || []), t]);
             }
         }
@@ -679,7 +679,7 @@ export default function initPlanner(root, sync = null) {
 
         const dueByDay = new Map();
         tasks().items
-            .filter((t) => t.assignee === tasks().me && t.status !== 'done' && !t.pending && !t.inbox && t.due)
+            .filter((t) => t.assignee === tasks().me && t.status !== 'done' && t.due)
             .forEach((t) => {
                 const k = t.due.slice(0, 10);
                 dueByDay.set(k, [...(dueByDay.get(k) || []), t]);
@@ -863,7 +863,7 @@ export default function initPlanner(root, sync = null) {
                 } catch {}
                 t = tasks().get(id);
             }
-            if (!t || t.assignee !== tasks().me || t.pending || t.inbox) return toast({ kind: 'error', text: 'Only tasks assigned to you can go on your schedule' });
+            if (!t || t.assignee !== tasks().me) return toast({ kind: 'error', text: 'Only tasks assigned to you can go on your schedule' });
             if (t.status === 'done' || t.milestone) return toast({ kind: 'error', text: `“${t.title}” is ${t.milestone ? 'a milestone' : 'done'}: nothing to schedule` });
             const end = new Date(+start + (t.estimate || 60) * 60000);
             if (lateFor(t.id, end)) return tooLate(t);

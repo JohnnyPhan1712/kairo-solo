@@ -38,7 +38,7 @@ class DashboardAndContributionTest extends TestCase
         ]);
     }
 
-    public function test_my_tasks_dashboard_computes_overdue_due_soon_missed_blocks_and_excludes_subtasks_milestones_and_inbox(): void
+    public function test_my_tasks_dashboard_computes_overdue_due_soon_missed_blocks_and_excludes_subtasks_milestones(): void
     {
         $this->actingAs($this->editor);
         $now = now();
@@ -76,7 +76,7 @@ class DashboardAndContributionTest extends TestCase
             'completed_at' => $now->copy()->subDays(2),
         ]);
 
-        // 4. Các mục phải bị loại khỏi thẻ đếm (BR38): subtask, milestone, inbox, hoàn thành quá 7 ngày
+        // 4. Các mục phải bị loại khỏi thẻ đếm (BR38): subtask, milestone, hoàn thành quá 7 ngày
         $this->project->tasks()->create([
             'creator_id' => $this->editor->id,
             'assignee_id' => $this->editor->id,
@@ -91,13 +91,6 @@ class DashboardAndContributionTest extends TestCase
             'title' => 'Milestone should not count',
             'status' => Task::TODO,
             'is_milestone' => true,
-            'due_at' => $now->copy()->subDay(),
-        ]);
-        Task::create([
-            'creator_id' => $this->editor->id,
-            'assignee_id' => $this->editor->id,
-            'title' => 'Inbox task should not count',
-            'status' => Task::INBOX,
             'due_at' => $now->copy()->subDay(),
         ]);
         $this->project->tasks()->create([

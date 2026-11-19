@@ -112,6 +112,27 @@ class DocumentController extends Controller
         return $this->docs->addCategory($owner, $data['name'], $data['color'] ?? 3);
     }
 
+    /**
+     * 2026-11-19, Edit field của cột Category: đổi tên, màu, thứ tự, xóa (removed); quyền như thêm option. Không ghi đè mù cả
+     * danh sách (rà soát L3): option người khác vừa thêm mà hộp thoại chưa thấy vẫn giữ.
+     */
+    public function saveCategories(Request $request)
+    {
+        $data = $request->validate([
+            'scope' => ['required', 'string', 'max:20'],
+            'options' => ['present', 'array', 'max:50'],
+            'options.*.id' => ['required', 'string', 'max:20', 'distinct'],
+            'options.*.name' => ['required', 'string', 'max:60'],
+            'options.*.color' => ['required', 'integer', 'min:1', 'max:12'],
+            'removed' => ['present', 'array', 'max:50'],
+            'removed.*' => ['string', 'max:20'],
+        ]);
+        $owner = $data['scope'] === 'my' ? $request->user() : Project::findOrFail($data['scope']);
+        $owner instanceof Project && $this->authorize('edit', $owner);
+
+        return ['options' => $this->docs->saveCategories($owner, $data['options'], $data['removed'])];
+    }
+
     public function destroyAttachment(Attachment $attachment)
     {
         $this->authorize('update', $attachment);

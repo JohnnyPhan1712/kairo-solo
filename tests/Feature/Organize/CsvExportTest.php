@@ -49,7 +49,7 @@ class CsvExportTest extends TestCase
             'start_date' => '2026-11-01', 'due_at' => '2026-11-02 16:59:59', // hạn cả ngày 2/11 giờ Việt Nam
             'field_values' => [$section->id => $section->options[0]['id'], $this->points => 3,
                 $this->labels->id => array_column($this->labels->options, 'id')]]);
-        $this->beta = $make(['title' => '=Beta', 'assignee_id' => $this->editor->id, 'status' => Task::PENDING, 'position' => 2]); // Pending
+        $this->beta = $make(['title' => '=Beta', 'assignee_id' => $this->editor->id, 'position' => 2]);
         $this->gamma = $make(['title' => 'Gamma, "quoted"', 'position' => 3, 'due_at' => '2026-11-03 02:30:00',
             'status' => Task::DONE, 'completed_at' => '2026-11-01 01:00:00']);
         $this->project->tasks()->create(['creator_id' => $this->owner->id, 'parent_id' => $this->alpha->id, 'title' => 'Sub one',
@@ -80,7 +80,7 @@ class CsvExportTest extends TestCase
         $this->assertSame([
             ['Name', 'Assignee', 'Due date', 'Story points', 'Labels'],
             ['Gamma, "quoted"', '', '2026-11-03T09:30', '', ''],
-            ["'=Beta", "'@Lan (pending)", '', '', ''],
+            ["'=Beta", "'@Lan", '', '', ''],
             ['Alpha', "'@Lan", '2026-11-01/2026-11-02', '3', 'UI; API'],
         ], $rows);
     }
@@ -159,8 +159,8 @@ class CsvExportTest extends TestCase
         $rows = $this->rows((['rows' => 'all', 'columns' => 'shown', 'subtasks' => 0,
             'ids' => "$personal->id,{$this->alpha->id}", 'cols' => "projects,visibility,plan,assignee,{$this->points}"]));
 
-        // Pending (=Beta) không thuộc My tasks; Assignee và field của dự án không phải cột của My tasks
-        $this->assertSame([['Name', 'Project', 'Task visibility'], ['Read notes', '', 'Only me'], ['Alpha', 'Demo Project', 'Project members']], $rows);
+        // Assignee và field của dự án không phải cột của My tasks
+        $this->assertSame([['Name', 'Project', 'Task visibility'], ['Read notes', '', 'Only me'], ['Alpha', 'Demo Project', 'Project members'], ["'=Beta", 'Demo Project', 'Project members']], $rows); // Beta (giao cho tôi) nay cũng ở My tasks
     }
 
     public function test_export_respects_project_access(): void

@@ -60,7 +60,7 @@
                             @else
                                 <label class="flex cursor-pointer items-center gap-3 text-[13px]"><input type="checkbox" class="check" :checked="s.{{ $k }}" @change="save('{{ $k }}', $event.target.checked)">{{ $label }}</label>
                                 @if ($k === 'day_review')
-                                    <p class="-mt-1 pl-7 text-[12px] text-fg-3">Show Today, Missed, Due soon and Inbox the first time you open Kairo each day.</p>
+                                    <p class="-mt-1 pl-7 text-[12px] text-fg-3">Show Today, Missed and Due soon the first time you open Kairo each day.</p>
                                 @endif
                             @endif
                         @endforeach

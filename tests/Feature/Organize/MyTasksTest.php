@@ -16,7 +16,7 @@ class MyTasksTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_my_tasks_holds_my_tasks_everywhere_but_not_inbox_items(): void
+    public function test_my_tasks_holds_my_tasks_everywhere_including_tasks_given_to_me(): void
     {
         $me = User::factory()->create(['name' => 'Lan']);
         $other = User::factory()->create(['name' => 'Lan']); // trùng tên: nhãn phải khác nhau
@@ -26,12 +26,14 @@ class MyTasksTest extends TestCase
         $mine = $make(['assignee_id' => $me->id, 'title' => 'Mine', 'project_id' => $project->id]);
         $blocker = $make(['assignee_id' => $other->id, 'title' => 'Theirs', 'project_id' => $project->id]);
         $mine->blockedBy()->attach($blocker->id);
-        $make(['assignee_id' => $me->id, 'title' => 'Pending', 'project_id' => $project->id, 'status' => Task::PENDING]);
+        $given = $make(['assignee_id' => $other->id, 'title' => 'Given', 'project_id' => $project->id]);
+        $this->actingAs($other)->patchJson("/tasks/$given->id", ['assignee_id' => $me->id])->assertOk(); // giao thẳng vào My tasks, không chờ nhận
 
         $this->actingAs($me)->get('/my-tasks')->assertOk()->assertSee('window.taskState', false);
         $state = app(MyTasksService::class)->state($me);
-        $this->assertEqualsCanonicalizing(['Mine', 'Theirs'], $state['tasks']->pluck('title')->all()); // việc chặn đi kèm để tính "bị chặn"
+        $this->assertEqualsCanonicalizing(['Mine', 'Theirs', 'Given'], $state['tasks']->pluck('title')->all()); // việc chặn đi kèm để tính "bị chặn"
         $this->assertCount(2, array_unique($state['people']));
+        $this->assertSame('todo', $given->fresh()->status);
         $this->assertSame(['list', 'board', 'calendar', 'dashboard', 'documents'], $state['views']['my']['tabs']->pluck('type')->all());
     }
 

@@ -113,11 +113,11 @@ class InboxAddressTest extends TestCase
         $archived->forceFill(['archived_at' => now()])->save();
         $token = $this->me->inbox_token;
         $this->deliver("$token+p{$mine->id}@in.kairo.test", 'Into the thesis');
-        $this->deliver("$token+p{$viewer->id}@in.kairo.test", 'Back to inbox');
+        $this->deliver("$token+p{$viewer->id}@in.kairo.test", 'Back to my tasks');
 
         $this->actingAs($this->me)->get('/settings/inbox-address?partial=1')->assertOk()
             ->assertSee("$token+p{$mine->id}@in.kairo.test")->assertSee("$token+p{$editor->id}@in.kairo.test")
             ->assertDontSee("+p{$viewer->id}@")->assertDontSee("+p{$archived->id}@")
-            ->assertSee('Added to Thesis')->assertSee('Added to Inbox');
+            ->assertSee('Added to Thesis')->assertSee('Added to My tasks');
     }
 }

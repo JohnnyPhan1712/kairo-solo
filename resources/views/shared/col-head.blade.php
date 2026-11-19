@@ -21,6 +21,10 @@
             <template x-if="c.field && !c.field.locked">
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="close(); openField(c.field)"><x-icon name="pencil" :size="15" class="text-fg-3" />Edit field</button></li>
             </template>
+            {{-- 2026-11-19: Category của Documents (danh sách option của nơi này; My tasks: của My files) --}}
+            <template x-if="type === 'documents' && c.key === 'category' && canEditCats">
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="close(); openCats()"><x-icon name="pencil" :size="15" class="text-fg-3" />Edit field</button></li>
+            </template>
             {{-- Đợt 20: chỉ Chủ dự án, chỉ field dự án do người dùng tạo --}}
             <template x-if="mode === 'project' && ['assignee', 'due'].includes(c.key) && $store.tasks.isOwner(code)">
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="close(); openColAccess(c)"><x-icon name="lock" :size="15" class="text-fg-3" />Field access and permissions</button></li>
@@ -32,12 +36,12 @@
             <template x-if="c.field && !c.field.system">
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="close(); saveFieldTemplate(c.field)"><x-icon name="bookmark-plus" :size="15" class="text-fg-3" />Save to my fields</button></li>
             </template>
-            <li x-show="c.field" class="my-1 border-t border-line"></li>
+            <li x-show="c.field || (type === 'documents' && c.key === 'category' && canEditCats)" class="my-1 border-t border-line"></li>
             <li x-show="colSort(c)"><button type="button" role="menuitem" class="{{ $item }}" @click="sub = sub === 'sort' ? '' : 'sort'" :aria-expanded="sub === 'sort'"><x-icon name="arrow-up-down" :size="15" class="text-fg-3" />Sort<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button></li>
             <template x-if="sub === 'sort'">
                 <li class="pl-6">
-                    <button type="button" role="menuitem" class="{{ $item }}" @click="setSort([{ key: colSort(c), dir: 'asc' }]); close()"><x-icon name="arrow-up" :size="14" class="text-fg-3" />Ascending</button>
-                    <button type="button" role="menuitem" class="{{ $item }}" @click="setSort([{ key: colSort(c), dir: 'desc' }]); close()"><x-icon name="arrow-down" :size="14" class="text-fg-3" />Descending</button>
+                    <button type="button" role="menuitem" class="{{ $item }}" @click="sortTo(colSort(c), 'asc'); close()"><x-icon name="arrow-up" :size="14" class="text-fg-3" />Ascending</button>
+                    <button type="button" role="menuitem" class="{{ $item }}" @click="sortTo(colSort(c), 'desc'); close()"><x-icon name="arrow-down" :size="14" class="text-fg-3" />Descending</button>
                 </li>
             </template>
             <li x-show="colFilter(c)"><button type="button" role="menuitem" class="{{ $item }}" @click="close(); filterBy(colFilter(c))"><x-icon name="filter" :size="15" class="text-fg-3" />Filter</button></li>

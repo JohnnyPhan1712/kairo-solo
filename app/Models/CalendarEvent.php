@@ -15,7 +15,7 @@ class CalendarEvent extends Model
         return ['start_at' => 'datetime', 'end_at' => 'datetime', 'all_day' => 'boolean', 'hidden_at' => 'datetime'];
     }
 
-    /** Sự kiện kiểu hạn (Moodle "is due"): cả ngày, hoặc không có độ dài. Chỉ loại này vào Inbox, thành việc được. */
+    /** Sự kiện kiểu hạn (Moodle "is due"): cả ngày, hoặc không có độ dài. Hiện như mốc hạn. */
     public function isPoint(): bool
     {
         return $this->all_day || ! $this->end_at || $this->end_at->lte($this->start_at);

@@ -42,18 +42,14 @@ export default function register(Alpine) {
         description: j.description || '',
         project: j.project ? String(j.project.id) : '',
         calendar: j.calendar_source_id ? String(j.calendar_source_id) : '', // lọc Waiting theo nguồn lịch (FR27)
-        status: j.status === 'done' ? 'done' : 'todo', // Pending (pending ở máy chủ) là todo + pending ở store
-        pending: j.pending,
-        assignedBy: j.pending ? j.from || '' : '',
-        calendarName: j.pending ? '' : j.from || '', // nhãn tên lịch nguồn ở dòng Planner (Đợt 15)
-        assignedAt: local(j.assigned_at),
+        status: j.status,
+        calendarName: j.from || '', // nhãn tên lịch nguồn ở dòng Planner (Đợt 15)
         start: j.start, // '' | YYYY-MM-DD | YYYY-MM-DDTHH:MM (giờ bắt đầu lưu ở máy chủ, Đợt 9)
         due: j.due,
         repeat: j.repeat || '', // daily | weekdays | weekly | monthly | yearly (Đợt 9)
         planned: j.planned || '', // ngày định làm, chưa có giờ (Planner, 2026-11-07)
         estimate: j.estimate ?? null, // phút
         source: j.source || '',
-        inbox: j.status === 'inbox' || j.pending, // nằm trong Inbox (mục Inbox hoặc việc chờ Accept): chip Inbox
         assignee: label(j.assignee),
         milestone: j.is_milestone,
         blockedBy: j.blocked_by.map((b) => b.id),
@@ -87,7 +83,7 @@ export default function register(Alpine) {
     // Những gì đồng bộ về máy chủ; so chuỗi JSON để biết việc đã đổi
     const shape = (t) => ({
         title: t.title, description: t.description, start: t.start, due: t.due, repeat: t.repeat || '', planned: t.planned || '', estimate: t.estimate ?? null, project: t.project, assignee: t.assignee,
-        milestone: t.milestone, status: t.status, pending: !!t.pending, values: t.values, blockedBy: [...t.blockedBy].sort(),
+        milestone: t.milestone, status: t.status, values: t.values, blockedBy: [...t.blockedBy].sort(),
         subtasks: t.subtasks.map(({ id, title, done, due, assignee }) => ({ id, title, done, due, assignee })), pos: t.pos, myPos: t.myPos,
     });
     const synced = new Map();
@@ -154,13 +150,11 @@ export default function register(Alpine) {
             if (v !== b) patch[name] = v === '' && k !== 'title' && k !== 'description' ? null : v;
         }
         if (now.project !== before.project) patch.project_id = now.project ? +now.project : null;
-        const responded = before.pending && !now.pending;
-        if (now.assignee !== before.assignee && !responded) patch.assignee_id = person(now.assignee);
+        if (now.assignee !== before.assignee) patch.assignee_id = person(now.assignee);
         const values = diffValues(before.values, now.values);
         if (Object.keys(values).length) patch.field_values = values;
 
         const url = `/tasks/${t.id}`;
-        if (responded) await api('PATCH', url + '/status', { action: now.assignee ? 'accept' : 'decline' });
         if (Object.keys(patch).length) shifted((await api('PATCH', url, patch)).shifted);
         if (now.status !== before.status) {
             const r = await api('PATCH', url + '/status', { action: now.status === 'done' ? 'complete' : 'reopen' });
@@ -502,6 +496,7 @@ export default function register(Alpine) {
         // Đợt 19: Category của Documents. Thêm một option (rà soát L3: không gửi lại cả danh sách), trả { options, id };
         // giá trị của một page hoặc tệp, '' = bỏ
         addDocCategory: (scope, name, color) => api('POST', '/doc-categories', { scope, name, color }).catch(fail),
+        saveDocCategories: (scope, options, removed) => api('PUT', '/doc-categories', { scope, options, removed }).catch(fail), // 2026-11-19: Edit field
         setDocCategory: (kind, id, category) => api('PATCH', `/${kind}/${id}`, { category: category || null }).catch(fail),
         // Mẫu thuộc tính tự lưu (2026-11-05): lưu theo tên (trùng tên thì thay), bỏ khỏi danh sách
         saveFieldTemplate: (def) => api('POST', '/field-templates', { name: def.name, type: def.type,

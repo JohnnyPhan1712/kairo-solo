@@ -215,6 +215,29 @@ class DocumentService
         });
     }
 
+    /**
+     * 2026-11-19, Edit field: danh sách đã sửa theo thứ tự mới, rồi option có trong CSDL mà hộp thoại chưa thấy (người khác vừa
+     * thêm), trừ option bị xóa ($removed). Tài liệu mang option bị xóa về "No category"; id option là chuỗi ngẫu nhiên riêng từng
+     * nơi nên xóa theo id trên mọi tệp, page là đủ.
+     */
+    public function saveCategories(Project|User $owner, array $options, array $removed): array
+    {
+        return DB::transaction(function () use ($owner, $options, $removed) {
+            $old = $owner::lockForUpdate()->findOrFail($owner->id)->doc_categories ?? [];
+            $list = array_map(fn ($o) => ['id' => $o['id'], 'name' => trim($o['name']), 'color' => (int) $o['color']], $options);
+            $seen = array_column($list, 'id');
+            $list = [...$list, ...array_values(array_filter($old, fn ($o) => ! in_array($o['id'], $seen, true) && ! in_array($o['id'], $removed, true)))];
+            $gone = array_diff(array_column($old, 'id'), array_column($list, 'id'));
+            if ($gone) {
+                Attachment::whereIn('category', $gone)->update(['category' => null]);
+                Page::whereIn('category', $gone)->update(['category' => null]);
+            }
+            $owner->forceFill(['doc_categories' => $list])->save();
+
+            return $list;
+        });
+    }
+
     /** id option hợp lệ của nơi chứa tài liệu (dự án, hoặc My tasks của người sửa), null = bỏ phân loại. */
     private function category(?int $projectId, User $actor, ?string $id): ?string
     {

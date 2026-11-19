@@ -9,7 +9,6 @@ export default function register(Alpine) {
     Alpine.store('planner', {
         hours: {},
         busy: [],
-        inbox: [], // my Inbox items with a due date (cfg.inbox): only shown in the board's Due part, with Convert (chốt Q1)
         grid: null,
         loaded: false,
         // The Schedule page's mode: ?view= on the URL, else the one used last time, else Week
@@ -26,12 +25,11 @@ export default function register(Alpine) {
             if (this.loaded) return;
             this.loaded = true;
             this.hours = cfg.hours || {};
-            this.inbox = (cfg.inbox || []).map((j) => ({ ...j, project: '', inbox: true }));
             this.busy = (cfg.events || []).filter((e) => e.extendedProps?.kind === 'busy').map((e) => {
                 const p = e.extendedProps;
                 const point = p.point ?? !!e.allDay; // no `point` sent: an all-day event is a deadline
                 const day = e.start.slice(0, 10);
-                return { id: e.id, eventId: p.eventId, title: e.title, point, hidden: !!p.hidden, converted: !!p.converted, convertible: !!p.convertible, task: p.task || null, inboxTask: p.inboxTask || null, at: p.at || '',
+                return { id: e.id, eventId: p.eventId, title: e.title, point, hidden: !!p.hidden, converted: !!p.converted, convertible: !!p.convertible, task: p.task || null, at: p.at || '',
                     start: new Date(point ? `${day}T${p.at || '00:00'}` : e.start), end: point ? null : new Date(e.end),
                     due: day + (p.at ? 'T' + p.at : ''), code: p.code, route: p.route, source: p.source, calendar: p.sourceCode || '',
                     location: p.location || '', course: p.course || '', url: p.url || '', description: p.description || '', organizer: p.organizer || '', attendees: p.attendees || '' };
@@ -66,16 +64,8 @@ export default function register(Alpine) {
             if (!r) return false;
             const e = this.find(b.id);
             if (e) Object.assign(e, { converted: true, task: r.task.id });
-            this.inbox = this.inbox.filter((x) => x.id !== r.task.id); // an event already in the Inbox moved to My tasks
             toastOf(r.created ? `“${r.task.title}” is in My tasks` : `Already a task: “${r.task.title}”`);
             return { id: r.task.id, created: r.created };
-        },
-        // An Inbox item of the board's Due part goes to My tasks, like Convert in the Inbox (UC10)
-        async convertInbox(t) {
-            const j = window.plannerSync ? await window.plannerSync.convertInbox(t.id) : Alpine.store('tasks').create({ title: t.title, due: t.due });
-            if (!j) return;
-            this.inbox = this.inbox.filter((x) => x.id !== t.id);
-            toastOf(`“${t.title}” is in My tasks`);
         },
         // The Unscheduled tray of Planner and Schedule (2026-11-15, one list for both): open tasks of mine with no day plan
         // from today on, no upcoming block, and not in Planner's "From previous days"
@@ -88,7 +78,7 @@ export default function register(Alpine) {
             const cmp = (x, y) => (x > y) - (x < y);
             const key = { alpha: (t) => (t.title || '').toLowerCase(), project: (t) => (t.project ? st.pname(t.project).toLowerCase() : '~') }[sort];
             return st.items
-                .filter((t) => t.assignee === st.me && t.status !== 'done' && !t.pending && !t.inbox && !t.milestone && !(t.planned && t.planned >= today) && !st.plan(t).ahead && !prev.has(t.id) && keep(t))
+                .filter((t) => t.assignee === st.me && t.status !== 'done' && !t.milestone && !(t.planned && t.planned >= today) && !st.plan(t).ahead && !prev.has(t.id) && keep(t))
                 .sort((a, b) => (key && cmp(key(a), key(b))) || cmp(dueMs(a), dueMs(b)));
         },
         // Plan a task for today; it flows into today's free time on Schedule
@@ -125,7 +115,7 @@ export default function register(Alpine) {
             const pl = Alpine.store('planner');
             st.splitPanel = false;
             pl.load(JSON.parse(this.$el.closest('[data-planner]').dataset.planner));
-            Alpine.effect(() => (this.view = buildDays({ items: st.items, inbox: pl.inbox, blocks: st.blocks, busy: pl.busy, hours: pl.hours, now: st.now, me: st.me, days: this.dayCount })));
+            Alpine.effect(() => (this.view = buildDays({ items: st.items, blocks: st.blocks, busy: pl.busy, hours: pl.hours, now: st.now, me: st.me, days: this.dayCount })));
             // The last column in view adds 7 days, like SP's planner.service.ts (loadMoreDays); watched again after each render
             const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && (this.dayCount += 7), { root: this.$refs.days, rootMargin: '0px 200px 0px 0px' });
             const watchLast = () => this.$nextTick(() => {
@@ -161,7 +151,7 @@ export default function register(Alpine) {
         },
         // Độ dài hiện trên dòng: khối giờ theo khối, sự kiện bận theo sự kiện, việc theo ước lượng (estimate)
         lenOf(r) {
-            return r.kind === 'block' || r.kind === 'busy' ? r.mins : r.t && !r.t.inbox && !r.t.milestone ? r.t.estimate : null;
+            return r.kind === 'block' || r.kind === 'busy' ? r.mins : r.t && !r.t.milestone ? r.t.estimate : null;
         },
         lenEditable(r) {
             return r.kind === 'block' ? !!r.id : r.kind === 'task' && !r.t.milestone && r.t.status !== 'done';
@@ -192,7 +182,7 @@ export default function register(Alpine) {
             if (r.t.estimate !== m) (r.t.estimate = m), st.touch(r.t);
         },
         canDrag(r) {
-            return (r.kind === 'task' || (r.kind === 'block' && !!r.id)) && r.t.status !== 'done' && !r.t.inbox && !r.t.milestone; // Inbox: sort it first
+            return (r.kind === 'task' || (r.kind === 'block' && !!r.id)) && r.t.status !== 'done' && !r.t.milestone;
         },
         drag(e, r) {
             this.dragTask = r.t || null;
@@ -229,7 +219,7 @@ export default function register(Alpine) {
                 });
             }
             const t = st.get(Number(p.task));
-            if (!t || t.inbox || t.planned === key) return;
+            if (!t || t.planned === key) return;
             if (t.milestone) return toastOf(`“${t.title}” is a milestone: a date to reach, it needs no plan`);
             // the server's rule too (TaskDates::setPlanned): the day starts before the due date, unless it is overdue
             const due = st.dueDate(t.due);

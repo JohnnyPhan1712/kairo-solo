@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Mail\NotificationMail;
+use App\Models\InboxNotification;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -63,11 +64,13 @@ class TaskDependencyService
      */
     public function notifyUnblocked(Task $task, User $user): void
     {
-        $ready = $task->blocking()->where('status', Task::TODO)->whereNotNull('assignee_id')->with('assignee', 'project:id,name')->get()
-            ->filter(fn ($w) => $w->assignee_id !== $user->id && $w->assignee->notify_unblocked && ! $w->assignee->is_locked && ! $w->assignee->notificationsPaused()
-                // shortcut: lúc Do not disturb thì bỏ (không giữ lại gửi sau); cần thì gom vào email gom như việc được giao
-                && app(ReminderService::class)->allowedAt($w->assignee, now())
-                && ! $w->blockedBy()->where('status', '!=', Task::DONE)->exists());
+        $free = $task->blocking()->where('status', Task::TODO)->whereNotNull('assignee_id')->with('assignee', 'project:id,name')->get()
+            ->filter(fn ($w) => $w->assignee_id !== $user->id && ! $w->blockedBy()->where('status', '!=', Task::DONE)->exists());
+        // 2026-11-19: dòng trong Inbox luôn có; email theo công tắc, Pause, Do not disturb
+        $free->each(fn ($w) => InboxNotification::send($w->assignee_id, 'unblocked', $w, $user->id, ['done' => $task->title]));
+        $ready = $free->filter(fn ($w) => $w->assignee->notify_unblocked && ! $w->assignee->is_locked && ! $w->assignee->notificationsPaused()
+            // shortcut: lúc Do not disturb thì bỏ (không giữ lại gửi sau); cần thì gom vào email gom như việc được giao
+            && app(ReminderService::class)->allowedAt($w->assignee, now()));
         foreach ($ready as $w) {
             try {
                 Mail::to($w->assignee)->queue(new NotificationMail('unblocked', "You can start “{$w->title}”", [

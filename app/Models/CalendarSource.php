@@ -19,7 +19,6 @@ class CalendarSource extends Model
     protected array $audit = [
         'events' => ['created', 'deleted'],
         'fields' => ['name', 'color'],
-        'cascade' => ['inboxTasks'], // UC28 1b: mục Inbox đi theo nguồn, chung lô Undo (BR41)
     ];
 
     protected function casts(): array
@@ -69,12 +68,5 @@ class CalendarSource extends Model
     public function events()
     {
         return $this->hasMany(CalendarEvent::class, 'source_id');
-    }
-
-    /** Việc sinh từ sự kiện của nguồn còn ở Inbox (việc đã chuyển sang todo, done không tính). */
-    public function inboxTasks()
-    {
-        return $this->hasManyThrough(Task::class, CalendarEvent::class, 'source_id', 'id', 'id', 'task_id')
-            ->where('tasks.status', Task::INBOX)->where('tasks.source', 'ics'); // rà soát L1: chỉ mục do lịch sinh ra
     }
 }

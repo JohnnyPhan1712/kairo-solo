@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Task;
+use App\Models\InboxNotification;
 use App\Services\InboxService;
-use App\Services\TaskPresenter;
 use Illuminate\Http\Request;
 
 /**
@@ -12,52 +11,46 @@ use Illuminate\Http\Request;
  */
 class InboxController extends Controller
 {
-    /** Đợt 25, Browser notifications: số việc trong Inbox (như số trên sidebar) và việc mới nhất. */
+    /** Đợt 25, Browser notifications: số thông báo chưa đọc (2026-11-19) và thông báo mới nhất. */
     public function peek(Request $request)
     {
-        $q = Task::inboxOf($request->user());
-        $last = (clone $q)->latest('id')->first(['id', 'title']);
-
         $user = $request->user();
+        $q = InboxNotification::where('user_id', $user->id)->whereNull('read_at')->whereNull('archived_at')
+            ->where(fn ($q) => $q->whereNull('task_id')->orWhereHas('task'));
+        $last = (clone $q)->with('task:id,title')->latest('id')->first();
         // Đợt 26: quiet = đang Pause, nghỉ, hoặc trong lịch Do not disturb: trình duyệt không báo
         $quiet = $user->notificationsPaused() || ! app(\App\Services\ReminderService::class)->allowedAt($user, now());
 
-        return response()->json(['count' => $q->count(), 'last' => $last ? ['id' => $last->id, 'title' => $last->title] : null, 'quiet' => $quiet]);
+        return response()->json(['count' => $q->count(), 'last' => $last ? ['id' => $last->id, 'title' => $last->task?->title ?? ($last->data['title'] ?? '')] : null, 'quiet' => $quiet]);
     }
 
-    public function index(Request $request, InboxService $inbox, TaskPresenter $presenter)
+    /** 2026-11-19: đánh dấu đã đọc/chưa đọc, Bookmark, Archive một dòng. */
+    public function update(Request $request, InboxNotification $notification)
     {
-        $data = $request->validate(['source' => ['nullable', 'string', 'max:20'], 'sort' => ['nullable', 'in:newest,oldest,due']]);
-        $user = $request->user();
-        $list = $inbox->list($user, $data['source'] ?? null, $data['sort'] ?? 'newest');
-        $shown = $presenter->presentMany($list, $user);
-        $items = $list->toBase()
-            // Mục 21.3: giờ, địa điểm, link, tên môn, người tổ chức của sự kiện lịch; người gửi của email (2026-11-05)
-            ->map(fn ($task, $i) => $shown[$i] + ['event' => ($e = $task->calendarEvent) ? [
-                'start' => $e->start_at->toIso8601String(), 'end' => $e->end_at?->toIso8601String(), 'all_day' => $e->all_day,
-                'location' => $e->location, 'url' => $e->link(), 'categories' => $e->categories,
-                'organizer' => $e->organizer, 'attendees' => $e->attendees,
-            ] : null, 'sender' => $task->inboundEmail?->sender])->all();
+        abort_unless($notification->user_id === $request->user()->id, 404);
+        $data = $request->validate(['read' => 'sometimes|boolean', 'bookmarked' => 'sometimes|boolean', 'archived' => 'sometimes|boolean']);
+        foreach (['read' => 'read_at', 'bookmarked' => 'bookmarked_at', 'archived' => 'archived_at'] as $key => $col) {
+            if (array_key_exists($key, $data)) {
+                $notification->$col = $data[$key] ? ($notification->$col ?? now()) : null;
+            }
+        }
+        ! empty($data['archived']) && $notification->read_at ??= now();
+        $notification->save();
 
-        return $request->wantsJson() ? response()->json($items) : view('tasks.inbox', [
-            'items' => $items,
-            'sources' => $user->calendarSources()->get(['id', 'name', 'color'])->keyBy('id'),
-            // UC10 3a: chỉ dự án mình Biên tập trở lên, chưa lưu trữ
-            'projects' => $user->projects()->whereNull('archived_at')
-                ->wherePivotIn('role', ['owner', 'editor'])->orderBy('name')->get(['projects.id', 'projects.name']),
-        ]);
+        return response()->json(['saved' => true]);
     }
 
-    /** Mục 21.5: Convert hoặc Delete nhiều mục; trả mục đã làm, mục bỏ qua kèm lý do và batch_id cho một Undo. */
-    public function bulk(Request $request, InboxService $inbox)
+    /** Mark all as read, Archive all notifications. */
+    public function markAll(Request $request, InboxService $inbox, string $what)
     {
-        $data = $request->validate([
-            'ids' => ['required', 'array', 'max:500'],
-            'ids.*' => ['integer', 'distinct'],
-            'action' => ['required', 'in:convert,delete'],
-            'project_id' => ['nullable', 'integer'],
-        ]);
+        $inbox->markAll($request->user(), $what);
 
-        return response()->json($inbox->bulk($request->user(), $data['ids'], $data['action'], $data['project_id'] ?? null));
+        return response()->json(['saved' => true]);
+    }
+
+    /** Inbox kiểu Asana (thông báo, 2026-11-19). */
+    public function index(Request $request, InboxService $inbox)
+    {
+        return view('tasks.inbox', ['rows' => $inbox->feed($request->user())]);
     }
 }

@@ -105,11 +105,11 @@ class TaskController extends Controller
         ]);
     }
 
-    /** UC06, UC10: complete, reopen, convert, accept, decline. */
+    /** UC06: complete, reopen. */
     public function status(Request $request, Task $task)
     {
-        $action = $request->validate(['action' => ['required', 'in:complete,reopen,convert,accept,decline']])['action'];
-        $this->authorize(in_array($action, ['accept', 'decline']) ? 'respond' : 'update', $task);
+        $action = $request->validate(['action' => ['required', 'in:complete,reopen']])['action'];
+        $this->authorize('update', $task);
         $next = $this->tasks->setStatus($task, $request->user(), $action); // việc lặp: lần kế tiếp vừa sinh (Đợt 9)
 
         return response()->json($this->presenter->present($task->fresh(), $request->user())

@@ -105,21 +105,13 @@ class YourDayTest extends NotificationTestCase
         $this->task('Done E', '2026-11-05T15:00', ['status' => Task::DONE]);
         $this->task('Not mine J', '2026-11-05T15:00', for: $other);
 
-        $this->task('Inbox F', null, ['status' => Task::INBOX]);
-        $old = $this->task('Old inbox G', null, ['status' => Task::INBOX]);
-        $stale = $this->task('Pending H', null, ['status' => Task::PENDING, 'project_id' => $project->id, 'creator_id' => $this->me->id, 'assignee_id' => $other->id]);
-        $fresh = $this->task('Pending I', null, ['status' => Task::PENDING, 'project_id' => $project->id, 'creator_id' => $this->me->id, 'assignee_id' => $other->id]);
-        DB::table('tasks')->where('id', $old->id)->update(['created_at' => '2026-11-01 00:00:00']);
-        DB::table('tasks')->where('id', $stale->id)->update(['assigned_by' => $this->me->id, 'assigned_at' => '2026-11-02 00:00:00']); // giao đã 3 ngày
-        DB::table('tasks')->where('id', $fresh->id)->update(['assigned_by' => $this->me->id, 'assigned_at' => '2026-11-05 00:00:00']);
-
         $this->runScheduler();
 
         $mail = $this->sent('your-day', $this->me)->sole();
-        foreach (['Database lecture', 'Public holiday', 'Write intro', 'Due today A', 'Due today B', 'Overdue C', 'Inbox F', 'Pending H'] as $text) {
+        foreach (['Database lecture', 'Public holiday', 'Write intro', 'Due today A', 'Due today B', 'Overdue C'] as $text) {
             $mail->assertSeeInText($text);
         }
-        foreach (['Tomorrow lecture', 'Event of trashed source', 'Block tomorrow', 'Due tomorrow D', 'Done E', 'Not mine J', 'Old inbox G', 'Pending I'] as $text) {
+        foreach (['Tomorrow lecture', 'Event of trashed source', 'Block tomorrow', 'Due tomorrow D', 'Done E', 'Not mine J'] as $text) {
             $mail->assertDontSeeInText($text);
         }
         $this->assertCount(1, $this->sent('your-day', $this->me));

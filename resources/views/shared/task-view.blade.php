@@ -265,8 +265,7 @@
                                         <template x-if="c.key === 'assignee'">
                                             <x-popover class="w-full min-w-0" panel-class="w-60 p-1">
                                                 <x-slot:trigger>
-                                                    {{-- Pending (BR03): the assignee is dimmed until they accept, the note in the tooltip (no label, like Asana) --}}
-                                                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="'Assignee' + (t.pending ? ', pending' : '')" :class="t.pending && 'opacity-50'" :title="t.pending ? $store.tasks.pendingNote(t) : null">
+                                                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assignee">
                                                         <x-avatar-js expr="t.assignee" :size="22" x-show="t.assignee" />
                                                         <span x-show="t.assignee" class="truncate" x-text="t.assignee"></span>
                                                         <span x-show="!t.assignee" class="inline-grid size-[22px] place-items-center rounded-full border border-dashed border-line-strong text-fg-3"><x-icon name="user" :size="12" /></span>
@@ -293,10 +292,10 @@
                                         </template>
                                         {{-- Planned (My tasks): the next time block from Schedule, or Missed. Bấm thì mở bộ chọn ngày/giờ kế hoạch
                                              ngay tại ô (như ở panel), không chuyển sang Schedule. Việc không tự lên kế hoạch được (không phải của
-                                             mình, Inbox, Pending, đã xong) chỉ hiện nhãn. A milestone is a date to reach, so it has none. --}}
+                                             mình, đã xong) chỉ hiện nhãn. A milestone is a date to reach, so it has none. --}}
                                         <template x-if="c.key === 'plan' && !t.milestone">
                                             <div class="w-full min-w-0">
-                                                <template x-if="t.assignee === $store.tasks.me && !t.inbox && !t.pending && t.status !== 'done'">
+                                                <template x-if="t.assignee === $store.tasks.me && t.status !== 'done'">
                                                     <x-date-picker :time="true" :past="false" plan-task="t" x-model="t.planned" max="$store.tasks.maxPlanDay(t)" placeholder="Planned date" class="w-full min-w-0">
                                                         <x-slot:trigger>
                                                             <button type="button" class="group/cell flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.plan(t).missed ? 'text-danger' : 'text-fg-2'" @click.stop="toggle()" :aria-expanded="open" :title="$store.tasks.plan(t).hint || 'Not planned'" :aria-label="'Planned: ' + ($store.tasks.plan(t).hint || 'not planned')">
@@ -307,7 +306,7 @@
                                                         </x-slot:trigger>
                                                     </x-date-picker>
                                                 </template>
-                                                <template x-if="!(t.assignee === $store.tasks.me && !t.inbox && !t.pending && t.status !== 'done')">
+                                                <template x-if="!(t.assignee === $store.tasks.me && t.status !== 'done')">
                                                     <span class="flex h-8 min-w-0 items-center gap-1.5 px-1.5 num" :class="$store.tasks.plan(t).missed ? 'text-danger' : 'text-fg-2'" :title="$store.tasks.plan(t).hint || ''">
                                                         <x-icon name="calendar-x" :size="14" x-show="$store.tasks.plan(t).missed" /><span class="truncate" x-text="$store.tasks.plan(t).label"></span>
                                                     </span>
@@ -554,7 +553,7 @@
                              @dragstart="drag = it.t.id; grab = dayAt($event)" @dragend="drag = over = grab = null"
                              :style="'grid-column: ' + (it.col + 1) + ' / span ' + it.span + '; grid-row: ' + (it.lane + 2)"
                              :data-route="calColor(it.t)"
-                             :class="[calColor(it.t) && 'cal-filled', $store.tasks.isOverdue(it.t) ? 'border-danger/50' : 'border-line hover:border-line-strong', it.t.pending && 'border-dashed', drag === it.t.id && 'opacity-50', it.cutL && 'ml-0 rounded-l-none border-l-0', it.cutR && 'mr-0 rounded-r-none border-r-0']">
+                             :class="[calColor(it.t) && 'cal-filled', $store.tasks.isOverdue(it.t) ? 'border-danger/50' : 'border-line hover:border-line-strong', drag === it.t.id && 'opacity-50', it.cutL && 'ml-0 rounded-l-none border-l-0', it.cutR && 'mr-0 rounded-r-none border-r-0']">
                             <x-task-check task="it.t" :size="14" />
                             <button type="button" class="min-w-0 flex-1 truncate text-left font-medium" :class="[it.t.status === 'done' && 'text-fg-3 line-through', $store.tasks.isOverdue(it.t) && 'text-danger']" @click="panel = it.t.id" :title="it.t.title + ', ' + $store.tasks.fmtSpan(it.t)" x-text="it.t.title"></button>
                             <span x-show="it.t.due.length > 10 && !it.cutR" class="shrink-0 text-[11px] text-fg-3 num" x-text="it.t.due.slice(11)"></span>
@@ -624,13 +623,17 @@
     <template x-for="g in fileGroups" :key="g.key">
         <section :class="layout === 'grid' && 'pt-5'" :aria-label="g.label || 'Documents'" :style="layout === 'list' ? listMinWidth : {}">
             {{-- Dạng danh sách: tiêu đề nhóm có đường kẻ ngang như List (cao 48px, border-b) --}}
-            <div x-show="g.label" class="flex items-center gap-2" :class="layout === 'list' ? 'h-12 border-b border-line pt-1' : 'mb-3'">
+            {{-- 2026-11-19: mũi tên thu gọn nhóm như List của Task (khóa 'd:' để không lẫn với nhóm việc) --}}
+            <div x-show="g.label" class="flex items-center gap-1.5" :class="layout === 'list' ? 'h-12 border-b border-line pt-1' : 'mb-3'">
+                <button type="button" class="grid size-6 place-items-center rounded hover:bg-hover" @click="toggle('collapsed', 'd:' + g.key)" :aria-expanded="!collapsed.includes('d:' + g.key)" :aria-label="'Toggle ' + g.label">
+                    <x-icon name="chevron-down" :size="14" class="text-fg-3 transition-transform" x-bind:class="collapsed.includes('d:' + g.key) ? '-rotate-90' : ''" />
+                </button>
                 <span x-show="g.color" class="dot-route" :data-route="g.color"></span>
-                <h2 class="text-[15px] font-semibold" x-text="g.label"></h2><span class="text-[12px] text-fg-3 num" x-text="g.items.length"></span>
+                <h2 class="cursor-pointer text-[15px] font-semibold" x-text="g.label" @click="toggle('collapsed', 'd:' + g.key)"></h2><span class="text-[12px] text-fg-3 num" x-text="g.items.length"></span>
             </div>
 
             {{-- Cards: a preview (the image, the first lines of a page, or the kind of file), the name, where it is from --}}
-            <ul x-show="layout === 'grid'" class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(14.5rem,1fr))]">
+            <ul x-show="layout === 'grid' && !(g.label && collapsed.includes('d:' + g.key))" class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(14.5rem,1fr))]">
                 <template x-for="x in g.items" :key="x.key">
                     <li class="group relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-panel transition-colors hover:border-line-strong">
                         <a :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" @click="fileClick($event, x)" class="block h-36 overflow-hidden border-b border-line bg-raised/60" :aria-label="'Open ' + x.name">
@@ -657,7 +660,7 @@
             </ul>
 
             {{-- Rows: the view's columns --}}
-            <div x-show="layout === 'list'" role="rowgroup" :aria-label="g.label || 'Documents'" class="text-[13px]">
+            <div x-show="layout === 'list' && !(g.label && collapsed.includes('d:' + g.key))" role="rowgroup" :aria-label="g.label || 'Documents'" class="text-[13px]">
                 <template x-for="x in g.items" :key="x.key">
                     <div class="group/row row-hover grid h-10 items-center border-b border-line" :style="gridStyle" role="row">
                         <a role="cell" :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" @click="fileClick($event, x)" class="flex min-w-0 items-center gap-2 pl-1.5 pr-3">
@@ -1074,6 +1077,7 @@
             </div>
             <div x-show="fieldForm.tab === 'new'" class="flex max-h-[60vh] flex-col gap-4 overflow-y-auto px-5 py-4">
                 <x-field label="Field name" for="field-name"><input id="field-name" data-field-name class="input" x-model="fieldForm.name" :disabled="!!fieldForm.system" placeholder="Course, Sprint, Points…" autocomplete="off"></x-field>
+                <p x-show="fieldForm.system === 'category'" class="-mt-2 text-[12px] text-fg-3" x-text="mode === 'my' ? 'The categories of your own files and pages. A project keeps its own list: edit it in that project. Documents of a removed category get none.' : 'The categories of this project\'s documents, for everyone in it. Documents of a removed category get none.'"></p>
                 <p x-show="fieldForm.system === 'section'" class="-mt-2 text-[12px] text-fg-3">Every task sits in one section. Its options are the sections, in order; a removed section's tasks move to the first one.</p>
                 <p x-show="fieldForm.system === 'points'" class="-mt-2 text-[12px] text-fg-3">How big a task is next to the others, often 1, 2, 3, 5 or 8. The Dashboard adds them up for each member to show who was given how much. Milestones have none.</p>
                 <x-field label="Type" for="field-type">

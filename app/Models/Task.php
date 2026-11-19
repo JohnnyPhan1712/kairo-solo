@@ -17,9 +17,7 @@ class Task extends Model
         Auditable::auditSnapshot as baseAuditSnapshot;
     }
 
-    // BR02: mục Inbox (việc cá nhân chưa phân loại), Pending (việc dự án chờ Accept, BR03; rà soát D2), To do, Done
-    const INBOX = 'inbox';
-    const PENDING = 'pending';
+    // BR02: To do, Done (2026-11-19 bỏ Inbox, Pending như Asana: giao là vào thẳng My tasks)
     const TODO = 'todo';
     const DONE = 'done';
 
@@ -62,7 +60,6 @@ class Task extends Model
                 $task->assignee_id = null;
                 $task->planned_on = null; // kế hoạch ngày, ước lượng là của người phụ trách cũ
                 $task->estimate_minutes = null;
-                $task->status === self::PENDING && $task->status = self::TODO; // không còn ai để Accept
             }
         });
 
@@ -73,14 +70,15 @@ class Task extends Model
                 $task->assigned_at = $task->assignee_id ? now() : null;
             }
         });
-    }
 
-    /** Inbox của một người (FR08): mục Inbox và việc Pending mà người đó phụ trách (từ .ics, email, được giao; kể cả việc con, Đợt 5). */
-    public function scopeInboxOf($query, User $user)
-    {
-        return $query->where('assignee_id', $user->id)->whereIn('status', [self::INBOX, self::PENDING])
-            // Mục từ lịch có nguồn đã xóa thì không hiện (dữ liệu mồ côi, mục 19); sự kiện đã trôi khỏi khoảng đồng bộ thì vẫn hiện
-            ->whereDoesntHave('calendarEvent.source', fn ($s) => $s->onlyTrashed());
+        // 2026-11-19 (như Asana): giao cho người khác (lúc tạo, giao lại, việc con) thành dòng "assigned" ở Inbox của người được
+        // giao; mọi đường giao đều qua đây. Người tự nhận thì InboxNotification::send bỏ qua; hệ thống tạo (đồng bộ lịch,
+        // assigned_by rỗng) thì không báo từng việc (IcsSyncService gửi một dòng gộp).
+        static::saved(function (Task $task) {
+            if ($task->assignee_id && $task->assigned_by && ($task->wasRecentlyCreated || $task->wasChanged('assignee_id'))) {
+                InboxNotification::send($task->assignee_id, 'assigned', $task, $task->assigned_by);
+            }
+        });
     }
 
     /** Cuối danh sách: position của dự án hoặc my_position của người phụ trách (BR22). */
@@ -99,12 +97,6 @@ class Task extends Model
         $this->my_position ??= self::nextPosition('assignee_id', $owner->id, 'my_position');
     }
 
-    /** BR03: việc dự án được giao, chờ người nhận Accept/Decline. */
-    public function isPending(): bool
-    {
-        return $this->status === self::PENDING;
-    }
-
     /** Việc cá nhân chỉ người phụ trách thấy. */
     public function auditOwnerId(): ?int
     {
@@ -113,13 +105,7 @@ class Task extends Model
 
     public function auditContainer(): ?Model
     {
-        if ($this->parent_id) {
-            return Task::withTrashed()->find($this->parent_id);
-        }
-
-        // Mục Inbox từ lịch nằm trong nguồn: nguồn trong Trash thì khôi phục nguồn trước (BR41)
-        return $this->status === self::INBOX && $this->source === 'ics'
-            ? $this->calendarEvent?->source()->withTrashed()->first() : null;
+        return $this->parent_id ? Task::withTrashed()->find($this->parent_id) : null;
     }
 
     /**
@@ -170,7 +156,7 @@ class Task extends Model
         return $this->belongsTo(User::class, 'assignee_id');
     }
 
-    /** Rà soát D4: người đặt người phụ trách gần nhất (BR03: "Assigned by" của việc Pending). */
+    /** Rà soát D4: người đặt người phụ trách gần nhất (dòng "assigned" ở Inbox). */
     public function assignedBy()
     {
         return $this->belongsTo(User::class, 'assigned_by');
