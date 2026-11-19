@@ -27,8 +27,10 @@ export default function register(Alpine) {
         by: state.people[a.creator_id] || a.by || '', at: local(a.at) || a.at, category: a.category || '', // Đợt 19
         inline: !!a.inline, // Đợt 23: ảnh trong văn bản, không là tệp đính kèm
     });
+    // P1 (2026-11-19): page trong state không có nội dung (content null, contentText là đoạn trích): loaded false, nội dung tải
+    // khi mở (taskSync.loadPage). Page từ GET/POST /pages/{id} có đủ: loaded true.
     const toPage = (p) => ({
-        id: p.id, scope: p.scope, title: p.title || '', icon: p.icon || 'file-text',
+        id: p.id, scope: p.scope, title: p.title || '', icon: p.icon || 'file-text', loaded: p.content != null,
         content: p.content || '', contentText: p.contentText || '', category: p.category || '', wide: !!p.wide,
         files: (p.files || []).map(toFile), createdBy: state.people[p.creator_id] || p.createdBy || '',
         createdAt: local(p.createdAt) || p.createdAt, updatedAt: local(p.updatedAt) || p.updatedAt,
@@ -198,9 +200,18 @@ export default function register(Alpine) {
     }
 
     // ---- Page và tệp (UC23, UC24): đồng bộ nội dung page và tên tệp (Documents không có custom field, Đợt 6)
-    const pshape = (p) => JSON.stringify({ title: p.title, icon: p.icon, content: p.content, contentText: p.contentText, wide: !!p.wide });
+    // P1: page chưa tải nội dung thì nội dung không nằm trong bản so (không bao giờ coi là đã đổi, không gửi)
+    const pshape = (p) => JSON.stringify({ title: p.title, icon: p.icon, wide: !!p.wide, ...(p.loaded ? { content: p.content, contentText: p.contentText } : {}) });
     const psynced = new Map();
     const rememberPage = (p) => psynced.set(p.id, pshape(p));
+    // Bản của máy chủ vào page đang có; bản danh sách (không nội dung) không xóa nội dung đã tải
+    const mergePage = (p, j) => {
+        const n = toPage(j);
+        if (!n.loaded && p.loaded) delete n.content, delete n.contentText, delete n.loaded;
+        Object.assign(p, n);
+        rememberPage(p);
+    };
+    const extraDone = new Set(); // P1: việc đã xong nạp thêm qua GET /tasks/done (reload không bỏ chúng)
 
     const ashape = (a) => JSON.stringify({ name: a.name });
     const asynced = new Map();
@@ -266,7 +277,7 @@ export default function register(Alpine) {
         const s = await api('GET', location.pathname + location.search);
         st.fields.splice(0, st.fields.length, ...s.fields);
         const alive = new Set(s.tasks.map((j) => j.id));
-        st.items.splice(0, st.items.length, ...st.items.filter((t) => alive.has(t.id) || !synced.has(t.id)));
+        st.items.splice(0, st.items.length, ...st.items.filter((t) => alive.has(t.id) || extraDone.has(t.id) || !synced.has(t.id)));
         for (const j of s.tasks) {
             const t = st.get(j.id);
             if (t) Object.assign(t, toStore(j)), remember(t);
@@ -274,7 +285,7 @@ export default function register(Alpine) {
         }
         for (const j of s.pages || []) {
             const p = st.pages.find((x) => x.id === j.id);
-            if (p) Object.assign(p, toPage(j)), rememberPage(p);
+            if (p) mergePage(p, j);
         }
         if (s.myFiles) st.mine.files = s.myFiles.map(toFile);
         for (const pj of s.projects || []) {
@@ -726,6 +737,32 @@ export default function register(Alpine) {
         mirror(t, key, value) {
             if (synced.has(t.id)) synced.set(t.id, JSON.stringify({ ...JSON.parse(synced.get(t.id)), [key]: value }));
             t[key] = value;
+        },
+        // P1 (2026-11-19): nội dung page tải khi mở; gọi nhiều lần chỉ một request
+        loadPage(p) {
+            if (p.loaded) return Promise.resolve(p);
+            return (p._loading ??= api('GET', `/pages/${p.id}`).then(({ page }) => (mergePage(p, page), p), (e) => {
+                delete p._loading;
+                fail(e);
+            }));
+        },
+        // P1: trang việc đã xong kế tiếp (st.doneNext là con trỏ máy chủ gửi; null là hết); all: tải tới hết (Dashboard)
+        async loadDone(scope, all = false) {
+            if (st.doneLoading) return;
+            st.doneLoading = true;
+            try {
+                do {
+                    const q = new URLSearchParams({ before: JSON.stringify(st.doneNext) });
+                    if (scope && scope !== 'my') q.set('project', scope);
+                    const res = await api('GET', '/tasks/done?' + q);
+                    res.tasks.forEach((j) => (extraDone.add(j.id), this.adopt(j)));
+                    st.doneNext = res.next;
+                } while (all && st.doneNext);
+            } catch (e) {
+                fail(e);
+            } finally {
+                st.doneLoading = false;
+            }
         },
         // Việc máy chủ vừa tạo hoặc trả lại (khôi phục, Convert to task) vào store như việc đã lưu
         adopt(j) {

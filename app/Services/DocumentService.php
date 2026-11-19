@@ -274,7 +274,11 @@ class DocumentService
         ];
     }
 
-    public function presentPage(Page $p, User $viewer): array
+    /** P1: số ký tự đoạn trích của page trong danh sách (thẻ Documents). */
+    const EXCERPT = 300;
+
+    /** $full false (danh sách trong state, P1): không có nội dung (content null), contentText chỉ là đoạn trích. */
+    public function presentPage(Page $p, User $viewer, bool $full = true): array
     {
         $p->loadMissing(['creator:id,name', 'attachments.creator:id,name']);
 
@@ -283,8 +287,8 @@ class DocumentService
             'scope' => $p->project_id ? (string) $p->project_id : 'my',
             'title' => $p->title,
             'icon' => $p->icon ?: 'file-text',
-            'content' => $p->content ?? ['type' => 'doc', 'content' => [['type' => 'paragraph']]],
-            'contentText' => $p->content_text ?? '',
+            'content' => $full ? ($p->content ?? ['type' => 'doc', 'content' => [['type' => 'paragraph']]]) : null,
+            'contentText' => $full ? ($p->content_text ?? '') : mb_substr($p->content_text ?? '', 0, self::EXCERPT),
             'files' => $p->attachments->reject->inline->map(fn ($a) => $this->presentAttachment($a, $viewer))->values()->all(),
             'wide' => (bool) $p->wide,
             'category' => $p->category ?? '',

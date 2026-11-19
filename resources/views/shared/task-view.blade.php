@@ -444,6 +444,8 @@
         </template>
 
         <button type="button" x-show="bySection" class="mt-3 flex h-10 items-center gap-2 text-[16px] font-semibold text-fg-3 hover:text-fg-2" @click="startSection(sections[sections.length - 1].id)"><x-icon name="plus" :size="16" />Add section</button>
+        {{-- P1 (2026-11-19): việc đã xong nạp theo trang --}}
+        <template x-if="moreDone"><button type="button" class="btn btn-sm mt-4" :disabled="st.doneLoading" @click="window.taskSync.loadDone(scope)"><x-icon name="circle-check" :size="15" /><span x-text="st.doneLoading ? 'Loading…' : 'Load more completed tasks'"></span></button></template>
         <x-empty x-show="total === 0 && (activeFilters || q)" x-cloak icon="filter" title="No tasks match these filters" text="Clear the filters to see all the tasks."><x-btn size="sm" @click="clearFilters()">Clear filters</x-btn></x-empty>
     </div>
 </div>
@@ -512,6 +514,7 @@
             </section>
         </template>
     </div>
+    <template x-if="moreDone"><button type="button" class="btn btn-sm mt-4" :disabled="st.doneLoading" @click="window.taskSync.loadDone(scope)"><x-icon name="circle-check" :size="15" /><span x-text="st.doneLoading ? 'Loading…' : 'Load more completed tasks'"></span></button></template>
     <x-empty x-show="total === 0 && (activeFilters || q)" x-cloak icon="filter" title="No tasks match these filters" text="Clear the filters to see all the tasks."><x-btn size="sm" @click="clearFilters()">Clear filters</x-btn></x-empty>
 </div>
 
@@ -684,7 +687,9 @@
 {{-- A page, full width: in its own Page tab, or opened from Documents (with the way back and Pin to tab). The editor's
      toolbar, then the title, the page's fields and the text. --}}
 @php $pageIcons = ['file-text', 'notebook-pen', 'book-open', 'graduation-cap', 'users', 'target', 'flag', 'star', 'list-todo', 'calendar', 'link', 'image']; @endphp
-<template x-for="p in (page ? [page] : [])" :key="p.id">
+{{-- P1 (2026-11-19): editor chỉ dựng khi đã tải nội dung page (view gọi taskSync.loadPage khi page hiện ra) --}}
+<div x-show="page && !page.loaded" x-cloak class="grid flex-1 place-items-center text-[13px] text-fg-3" role="status">Loading page…</div>
+<template x-for="p in (page && page.loaded ? [page] : [])" :key="p.id">
     <div class="relative flex min-h-0 flex-1 flex-col" x-data="editor(p, { field: 'content', text: 'contentText', label: 'Page text', pageComments: true })">
         <div class="flex h-12 shrink-0 items-center gap-1 border-b border-line px-4">
             {{-- Đợt 23 (như Asana): nút quay lại chỉ có icon; bên phải là ô tìm, History (icon, rê chuột thấy lúc lưu) và "..." --}}

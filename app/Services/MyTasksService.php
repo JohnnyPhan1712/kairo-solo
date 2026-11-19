@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\View;
 use App\Support\Embed;
 use App\Support\People;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,7 +28,28 @@ class MyTasksService
     const ICONS = ['list' => 'list', 'board' => 'columns-3', 'timeline' => 'chart-gantt', 'calendar' => 'calendar', 'page' => 'file-text',
         'documents' => 'paperclip', 'dashboard' => 'layout-dashboard', 'messages' => 'message-square', 'embed' => 'globe'];
 
+    /** P1 (2026-11-19): số việc đã xong mỗi lần nạp; trang đầu nằm trong state, trang sau qua GET /tasks/done. */
+    const DONE_PAGE = 50;
+
     public function __construct(private TaskPresenter $presenter, private CommentService $comments, private DocumentService $docs) {}
+
+    /**
+     * Một trang việc đã xong của My tasks ($project null: việc tôi phụ trách) hoặc của dự án (việc cấp trên), mới xong trước;
+     * $before = ['at' => lúc xong, 'id' => id] của việc cuối trang trước. Việc chưa có completed_at xếp cuối.
+     * Trả [ids, con trỏ của việc cuối hoặc null khi đã hết].
+     */
+    public function donePage(User $user, ?Project $project, ?array $before = null): array
+    {
+        $at = "COALESCE(completed_at, '1970-01-01 00:00:00')";
+        $rows = ($project ? $project->tasks()->whereNull('parent_id') : Task::where('assignee_id', $user->id))->where('status', Task::DONE)
+            ->when($before, fn ($q) => $q->whereRaw("($at, id) < (?, ?)", [Carbon::parse($before['at'])->utc()->format('Y-m-d H:i:s'), (int) $before['id']]))
+            ->orderByRaw("$at DESC")->orderByDesc('id')->limit(self::DONE_PAGE + 1)->get(['id', 'completed_at']);
+        $page = $rows->take(self::DONE_PAGE);
+        $last = $page->last();
+
+        return [$page->pluck('id'), $rows->count() > self::DONE_PAGE
+            ? ['at' => ($last->completed_at ?? Carbon::parse('1970-01-01', 'UTC'))->toIso8601String(), 'id' => $last->id] : null];
+    }
 
     /** My tasks, hoặc trang của một dự án ($project: mọi việc cấp trên của dự án, kể cả Pending, FR10). */
     public function state(User $user, ?Project $project = null, bool $now = false): array
@@ -37,10 +59,12 @@ class MyTasksService
         // $now (thanh Now ở trang khác, rà soát P1): chỉ việc chưa xong của khối giờ chưa hết, không kèm việc liên quan
         $blocks = $user->timeBlocks()->where(fn ($q) => $now ? $q->where('end_at', '>', now()) : $q->where('end_at', '>', now()->subDays(14))
             ->orWhereHas('task', fn ($t) => $t->where('status', Task::TODO)))->get();
+        // P1 (2026-11-19): việc đã xong chỉ nạp trang đầu (donePage), trang sau tải khi cần
+        [$done, $doneNext] = $now ? [collect(), null] : $this->donePage($user, $project);
         $mine = match (true) {
             $now => Task::whereIn('id', $blocks->pluck('task_id'))->where('status', '!=', Task::DONE)->pluck('id'),
-            (bool) $project => $project->tasks()->whereNull('parent_id')->pluck('id'),
-            default => Task::where('assignee_id', $user->id)->whereNotIn('status', [Task::INBOX, Task::PENDING])->pluck('id'),
+            (bool) $project => $project->tasks()->whereNull('parent_id')->where('status', '!=', Task::DONE)->pluck('id')->merge($done),
+            default => Task::where('assignee_id', $user->id)->whereNotIn('status', [Task::INBOX, Task::PENDING, Task::DONE])->pluck('id')->merge($done),
         };
         $linked = $now ? [] : DB::table('task_dependencies')->whereIn('task_id', $mine)->pluck('blocked_by_id')
             ->merge(DB::table('task_dependencies')->whereIn('blocked_by_id', $mine)->pluck('task_id'));
@@ -51,7 +75,10 @@ class MyTasksService
             ->filter(fn ($t) => $user->can('view', $t));
 
         $projects = $user->projects()->with(['users:id,name,email', 'attachments.creator:id,name'])->orderBy('name')->get();
+        // P1: không nạp nội dung page (tải khi mở, GET /pages/{id}), chỉ đoạn trích cho thẻ Documents
         $pages = Page::where('user_id', $user->id)->orWhereIn('project_id', $projects->pluck('id'))
+            ->select(['id', 'user_id', 'project_id', 'title', 'icon', 'category', 'wide', 'creator_id', 'created_at', 'updated_at'])
+            ->selectRaw('LEFT(content_text, ?) AS content_text', [DocumentService::EXCERPT])
             ->with(['creator:id,name', 'attachments.creator:id,name'])->orderBy('id')->get();
         $myFiles = $user->attachments()->with('creator:id,name')->orderBy('id')->get();
         $contrib = $project ? $this->contribution($project) : ['users' => collect(), 'updates' => [], 'comments' => []];
@@ -64,6 +91,7 @@ class MyTasksService
             'tz' => $user->timezone, // bộ chọn ngày tính "hôm nay" theo Profile
             'people' => $people,
             'tasks' => $this->presenter->presentMany($tasks, $user)->values(),
+            'doneNext' => $doneNext, // P1: con trỏ trang việc đã xong kế tiếp, null là đã đủ
             'blocks' => $blocks
                 ->map(fn ($b) => ['id' => (string) $b->id, 'task' => $b->task_id, 'start' => $b->start_at->toIso8601String(), 'end' => $b->end_at->toIso8601String()]),
             'projects' => $projects->map(fn ($p) => [
@@ -87,7 +115,7 @@ class MyTasksService
                 ->map(fn ($f) => $this->field($f, $user)),
             // 2026-11-05: mẫu thuộc tính tự lưu (thay thư viện cố định Course, Task type, Labels của FR16)
             'library' => $user->fieldTemplates()->orderBy('name')->get()->map(TemplateService::libraryItem(...))->values(),
-            'pages' => $pages->map(fn ($p) => $this->docs->presentPage($p, $user))->values(),
+            'pages' => $pages->map(fn ($p) => $this->docs->presentPage($p, $user, full: false))->values(),
             'messages' => $project ? $this->comments->messages($project) : [],
             'docCategories' => $user->doc_categories ?? [], // Đợt 19: Category của Documents ở My tasks
             'myFiles' => $myFiles->map(fn ($a) => $this->docs->presentAttachment($a, $user))->values(),

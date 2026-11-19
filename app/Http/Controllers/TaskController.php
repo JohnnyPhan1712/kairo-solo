@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\TaskRequest;
 use App\Models\Project;
 use App\Models\Task;
+use App\Services\MyTasksService;
 use App\Services\TaskCopyService;
 use App\Services\TaskPresenter;
 use App\Services\TaskService;
@@ -36,6 +37,27 @@ class TaskController extends Controller
         $this->authorize('view', $task);
 
         return response()->json($this->presenter->present($task, $request->user()));
+    }
+
+    /**
+     * P1 (2026-11-19): trang việc đã xong kế tiếp của My tasks (?project trống) hoặc của dự án; before là JSON {at, id} của
+     * việc cuối đã có. Kèm việc con của chúng (dòng con, panel), như state.
+     */
+    public function done(Request $request, MyTasksService $myTasks)
+    {
+        $data = $request->validate(['project' => ['nullable', 'integer'], 'before' => ['nullable', 'json']]);
+        $project = isset($data['project']) ? Project::findOrFail($data['project']) : null;
+        $project && $this->authorize('view', $project);
+        $before = isset($data['before']) ? json_decode($data['before'], true) : null;
+        if ($before !== null && ! (is_array($before) && is_string($before['at'] ?? null) && strtotime($before['at']) && is_int($before['id'] ?? null))) {
+            abort(422, 'Invalid page cursor.');
+        }
+        $user = $request->user();
+        [$ids, $next] = $myTasks->donePage($user, $project, $before);
+        $tasks = Task::whereIn('id', $ids->merge(Task::whereIn('parent_id', $ids)->pluck('id')))->with('project')->withCount('comments')->get()
+            ->filter(fn ($t) => $user->can('view', $t));
+
+        return response()->json(['tasks' => $this->presenter->presentMany($tasks, $user)->values(), 'next' => $next, 'more' => (bool) $next]);
     }
 
     /** UC05: tự lưu từng thay đổi từ panel hoặc ô của dòng. */

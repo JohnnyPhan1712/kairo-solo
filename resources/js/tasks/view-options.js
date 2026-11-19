@@ -84,6 +84,13 @@ export default () => ({
         this.cfg.filters = {};
         this.q = '';
     },
+    // P1 (2026-11-19): còn việc đã xong chưa nạp và view không chỉ hiện việc chưa xong: hiện "Load more completed tasks"
+    get moreDone() {
+        const q = this.cfg.quick || [];
+        const rule = this.cfg.filters?.status;
+        const onlyOpen = (q.includes('incomplete') && !q.includes('completed')) || (rule && (rule.op || 'is') === 'is' && rule.v?.length === 1 && rule.v[0] === 'incomplete');
+        return !!this.st.doneNext && !onlyOpen;
+    },
     match(t) {
         if (this.q && !t.title.toLowerCase().includes(this.q.toLowerCase())) return false;
         const quick = this.cfg.quick;

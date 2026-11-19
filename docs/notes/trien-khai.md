@@ -59,7 +59,7 @@ sudo -u www-data bash deploy/deploy.sh                     # migrate, build, cac
 
 - **Không chạy `--seed`**: seeder tạo 4 tài khoản demo có mật khẩu công khai. Đăng ký đang tắt (`REGISTRATION=false`): bật tạm để tạo tài khoản đầu tiên, rồi nâng thành quản trị; các tài khoản sau tạo ở Admin › Users:
   `sudo -u www-data php artisan tinker --execute="App\Models\User::where('email','<email>')->update(['role'=>'admin'])"`
-- nginx: chép `deploy/nginx-kairo.conf` sang `/etc/nginx/sites-available/kairo`, sửa `server_name` và socket `fastcgi_pass` cho đúng bản PHP (`php8.4-fpm.sock`), `ln -s` sang `sites-enabled`, `sudo nginx -t && sudo systemctl reload nginx`.
+- nginx: chép `deploy/nginx-kairo.conf` sang `/etc/nginx/sites-available/kairo`, sửa `server_name` (socket `fastcgi_pass` đã là `php8.4-fpm.sock`, đổi nếu máy chủ chạy bản PHP khác), `ln -s` sang `sites-enabled`, `sudo nginx -t && sudo systemctl reload nginx`.
 - HTTPS: `sudo certbot --nginx -d <ten-mien-app> --non-interactive --agree-tos -m <email>` (tự gia hạn; chế độ không hỏi tránh ấn nhầm `n` ở câu điều khoản).
 
 ## 4. Cron (bắt buộc: nhắc hạn, email buổi sáng, đồng bộ `.ics` theo tần suất từng nguồn, dọn Trash)

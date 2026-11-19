@@ -7,6 +7,8 @@ export default function register(Alpine, cfg) {
         me: cfg.me,
         now: new Date(cfg.now),
         items: cfg.tasks,
+        doneNext: cfg.doneNext ?? null, // P1 (2026-11-19): con trỏ trang việc đã xong kế tiếp, null là đã nạp hết
+        doneLoading: false,
         blocks: cfg.blocks || [], // time blocks as placed in Schedule: { task, start, end }
         pageHist: false, // the History drawer of the open page
         tz: cfg.tz || '', // the Profile's time zone (the real app); the date picker's "today" follows it
@@ -198,6 +200,7 @@ export default function register(Alpine, cfg) {
         // The page's files that its text still shows: an image deleted from the text leaves Documents too (and comes
         // back with Undo).
         pageFiles(p) {
+            if (!p.loaded) return p.files; // P1: chưa tải nội dung thì chưa biết ảnh nào còn trong văn bản
             const text = JSON.stringify(p.content);
             return p.files.filter((a) => text.includes(a.url));
         },
