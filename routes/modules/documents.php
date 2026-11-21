@@ -27,5 +27,6 @@ Route::middleware('auth')->group(function () {
     Route::patch('/pages/{page}', [DocumentController::class, 'updatePage']);
     Route::delete('/pages/{page}', [DocumentController::class, 'destroyPage']);
     Route::post('/pages/{page}/duplicate', [DocumentController::class, 'duplicatePage']); // Đợt 23
+    Route::post('/pages/{page}/move', [DocumentController::class, 'movePage']); // 2026-11-21: Move to…
     Route::post('/pages/{page}/editing', [DocumentController::class, 'editingPage']);
 });

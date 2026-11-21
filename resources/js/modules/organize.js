@@ -617,6 +617,23 @@ export default function register(Alpine) {
             });
             return true;
         },
+        // 2026-11-21, Move to… của page: trả batch_id (Undo theo lô ở máy chủ) hoặc null khi lỗi. Máy chủ đã gỡ tab ghim ở nơi cũ
+        // (đổi version danh sách tab) nên lấy lại tab của `scope` thay vì tự xóa ở đây (lệnh xóa sẽ gặp 409)
+        async movePage(p, to, scope) {
+            try {
+                const { page, batch_id } = await api('POST', `/pages/${p.id}/move`, { to: String(to) });
+                Object.assign(p, { scope: page.scope, category: page.category || '' });
+                await this.refreshTabs(scope);
+                return batch_id;
+            } catch (e) {
+                fail(e);
+                return null;
+            }
+        },
+        async refreshTabs(scope) {
+            const s = await api('GET', location.pathname + location.search).catch(() => null);
+            if (s?.views?.[scope]) adoptTabs(scope, s.views[scope], true);
+        },
         // Đợt 14: POST cùng đường dẫn với tệp, kèm page_id
         attachPage(owner, a, pageId) {
             api('POST', ownerUrl(owner), { page_id: pageId, ...(owner.code ? { project_id: +owner.code } : {}) }).then(

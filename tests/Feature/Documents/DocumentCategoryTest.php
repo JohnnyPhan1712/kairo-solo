@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\View;
 use App\Services\MyTasksService;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -142,5 +143,45 @@ class DocumentCategoryTest extends TestCase
         // Tệp người khác thêm vào dự án: Biên tập chuyển sang dự án khác được, nhưng không lấy về My files của mình
         $this->project->members()->where('user_id', $this->viewer->id)->update(['role' => ProjectMember::EDITOR]);
         $this->actingAs($this->viewer)->postJson("/attachments/{$shared->id}/move", ['to' => 'my'])->assertJsonValidationErrors('to');
+    }
+
+    /**
+     * 2026-11-21: Move to… của page: ảnh/tệp trong page đi theo, Category về trống, tab ghim nơi cũ gỡ, liên kết Add page
+     * trùng ở nơi mới gỡ; Undo theo lô đưa về chỗ cũ. Về My files chỉ người tạo page; bình luận giữ dữ liệu.
+     */
+    public function test_pages_can_be_moved_between_my_files_and_projects(): void
+    {
+        $page = $this->owner->pages()->create(['creator_id' => $this->owner->id, 'title' => 'Draft', 'position' => 1]);
+        $img = $page->attachments()->create(['creator_id' => $this->owner->id, 'kind' => 'link', 'name' => 'pic', 'url' => 'https://example.com/p.png']);
+        $link = $this->project->attachments()->create(['creator_id' => $this->owner->id, 'kind' => 'link', 'name' => 'Draft', 'url' => "/pages/{$page->id}/view"]);
+        $tab = View::create(['user_id' => $this->owner->id, 'name' => 'Draft', 'type' => 'page', 'config' => ['page' => $page->id], 'position' => 5]);
+
+        $batch = $this->actingAs($this->owner)->postJson("/pages/{$page->id}/move", ['to' => (string) $this->project->id])
+            ->assertOk()->assertJsonPath('page.scope', (string) $this->project->id)->json('batch_id');
+        $page->refresh();
+        $this->assertSame([$this->project->id, null, null], [$page->project_id, $page->user_id, $page->category]);
+        $this->assertTrue($img->fresh()->attachable->is($page)); // ảnh trong page đi theo
+        $this->assertSoftDeleted($link); // liên kết Add page thành trùng
+        $this->assertModelMissing($tab); // tab ghim ở My tasks gỡ
+        $this->postJson("/pages/{$page->id}/move", ['to' => (string) $this->project->id])->assertJsonValidationErrors('to');
+
+        $this->postJson("/undo/$batch")->assertOk();
+        $this->assertSame([null, $this->owner->id], [$page->fresh()->project_id, $page->fresh()->user_id]);
+        $this->assertNotSoftDeleted($link);
+
+        // Page dự án do người khác tạo: Biên tập không lấy về My files; người tạo thì được, bình luận vẫn giữ
+        $team = $this->project->pages()->create(['creator_id' => $this->owner->id, 'title' => 'Team', 'position' => 2]);
+        $team->comments()->create(['author_id' => $this->owner->id, 'body' => 'Check this', 'thread' => 1]);
+        $this->project->members()->where('user_id', $this->viewer->id)->update(['role' => ProjectMember::EDITOR]);
+        $this->actingAs($this->viewer)->postJson("/pages/{$team->id}/move", ['to' => 'my'])->assertJsonValidationErrors('to');
+        $this->actingAs($this->owner)->postJson("/pages/{$team->id}/move", ['to' => 'my'])->assertOk()->assertJsonPath('page.scope', 'my');
+        $this->assertSame(1, $team->comments()->count());
+
+        // Người chỉ xem: không chuyển page của dự án; không chuyển page của mình vào dự án mình chỉ xem
+        $this->project->members()->where('user_id', $this->viewer->id)->update(['role' => ProjectMember::VIEWER]);
+        $shared = $this->project->pages()->create(['creator_id' => $this->owner->id, 'title' => 'S', 'position' => 3]);
+        $this->actingAs($this->viewer)->postJson("/pages/{$shared->id}/move", ['to' => 'my'])->assertForbidden();
+        $mine = $this->viewer->pages()->create(['creator_id' => $this->viewer->id, 'title' => 'M', 'position' => 1]);
+        $this->postJson("/pages/{$mine->id}/move", ['to' => (string) $this->project->id])->assertJsonValidationErrors('to');
     }
 }

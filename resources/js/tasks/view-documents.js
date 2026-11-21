@@ -314,6 +314,40 @@ export default () => ({
         this.openPage(c);
         this.$dispatch('app-toast', '“' + title + '” created');
     },
+    // 2026-11-21, Move to… của page: My files (chỉ page mình tạo) hoặc dự án mình là Biên tập trở lên, chưa lưu trữ. Tab ghim ở
+    // đây gỡ như khi xóa page; Undo (lô ở máy chủ) đưa page về và ghim lại tab.
+    pageMoveTargets(p) {
+        return [
+            ...(p.scope !== 'my' && p.createdBy === this.st.me ? [{ to: 'my', name: 'My files', route: null }] : []),
+            ...this.st.projects.filter((x) => !x.archived && ['owner', 'editor'].includes(x.role) && x.code !== p.scope).map((x) => ({ to: x.code, name: x.name, route: x.route })),
+        ];
+    },
+    async movePage(p, to) {
+        const from = p.scope, cat = p.category;
+        const oldViews = [...this.views], oldDef = this.def, oldActive = this.activeId, oldPage = this.pageId;
+        const pinned = oldViews.some((v) => v.type === 'page' && v.config.page === p.id);
+        const batch = await window.taskSync.movePage(p, to, this.scope);
+        if (!batch) return;
+        const onTab = oldViews.find((v) => v.id === oldActive && v.type === 'page' && v.config.page === p.id);
+        if (onTab) this.openView((this.views.find((v) => v.type === 'documents') || {}).id || this.def); // đang ở tab ghim của page: về Documents
+        else if (this.pageId === p.id && this.mode !== 'my') this.closePage(); // My tasks vẫn liệt kê page dự án mình tạo
+        const name = to === 'my' ? 'My files' : this.st.pname(String(to));
+        this.$dispatch('app-toast', {
+            text: '“' + (p.title || 'Untitled page') + '” moved to ' + name,
+            undo: async () => {
+                await window.taskSync.undoBatch(batch); // máy chủ đưa page về, liên kết Add page trở lại; rồi tải lại dữ liệu
+                Object.assign(p, { scope: from, category: cat });
+                if (pinned) {
+                    await window.taskSync.refreshTabs(this.scope);
+                    this.views = oldViews; // tab ghim gửi lại như thêm tab (tab không ghi nhật ký nên lô không có)
+                    this.def = oldDef;
+                }
+                this.openView(oldActive);
+                if (oldPage) this.pageId = oldPage;
+            },
+            done: 'Moved back',
+        });
+    },
     // Deleting a page also unpins it from the tabs.
     deletePage(p) {
         const n = this.st.pageFiles(p).length;

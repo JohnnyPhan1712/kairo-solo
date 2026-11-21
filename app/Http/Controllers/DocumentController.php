@@ -97,6 +97,16 @@ class DocumentController extends Controller
         ]);
     }
 
+    /** 2026-11-21: Move to… của page (to = my | id dự án); trả page và batch_id để Undo. */
+    public function movePage(Request $request, Page $page)
+    {
+        $this->authorize('update', $page);
+        $data = $request->validate(['to' => ['required', 'string', 'max:20']]);
+        $batch = $this->docs->movePage($page, $request->user(), $data['to']);
+
+        return response()->json(['page' => $this->docs->presentPage($page->fresh(), $request->user()), 'batch_id' => $batch]);
+    }
+
     /** 2026-11-21: Move to… (to = my | id dự án). */
     public function moveAttachment(Request $request, Attachment $attachment)
     {

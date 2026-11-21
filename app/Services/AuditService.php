@@ -288,7 +288,7 @@ class AuditService
         match ($log->action) {
             'deleted' => $this->undelete($log, $model),
             'created' => $model && ! ($model->isSoftDeletable() && $model->trashed()) ? $model->delete() : null,
-            'updated', 'completed', 'reopened' => $model ? $this->apply($model, $log->old_values ?? []) : null,
+            'updated', 'completed', 'reopened', 'moved' => $model ? $this->apply($model, $log->old_values ?? []) : null, // moved: page đổi nơi chứa (2026-11-21)
             default => null,
         };
     }

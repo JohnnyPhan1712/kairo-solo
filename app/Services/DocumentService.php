@@ -279,6 +279,43 @@ class DocumentService
         return $id;
     }
 
+    /**
+     * 2026-11-21, Move to… của page: sang dự án mình là Biên tập trở lên (chưa lưu trữ) hoặc My files (chỉ người tạo page,
+     * không lấy page của nhóm về làm riêng). Ảnh, tệp trong page đi theo (chúng gắn vào page). Bình luận gắn chữ giữ nguyên
+     * dữ liệu, ẩn khi page ở My files. Tab ghim ở nơi cũ bị gỡ (như xóa page); liên kết Add page tới page này ở nơi mới thành
+     * trùng nên gỡ; Category về trống; về cuối danh sách nơi mới. Một lô nhật ký, dòng "moved" đầu lô để Undo.
+     */
+    public function movePage(Page $page, User $actor, string $to): string
+    {
+        $target = $to === 'my' ? $actor : Project::find((int) $to);
+        if (! $target || ($target instanceof Project && ! $target->isEditableBy($actor))) {
+            $this->fail('to', 'Pick one of your projects where you can edit.');
+        }
+        if ($target instanceof User && $page->creator_id !== $actor->id) {
+            $this->fail('to', 'Only the person who created the page can move it to their own files.');
+        }
+        if ($target instanceof Project ? $page->project_id === $target->id : $page->user_id === $actor->id) {
+            $this->fail('to', 'It is already there.');
+        }
+        $keys = ['project_id', 'user_id', 'category', 'position'];
+        $old = $page->only($keys);
+
+        return $this->audit->batch(function () use ($page, $target, $keys, $old) {
+            $page->forceFill([
+                'project_id' => $target instanceof Project ? $target->id : null,
+                'user_id' => $target instanceof User ? $target->id : null,
+                'category' => null,
+                'position' => (int) $target->pages()->max('position') + 1,
+            ])->save();
+            $this->audit->record($page, 'moved', $old, $page->only($keys), $old['project_id'] ?? $page->project_id);
+            View::where('type', 'page')->whereIn('config->page', [$page->id, (string) $page->id])
+                ->where($old['project_id'] ? 'project_id' : 'user_id', $old['project_id'] ?? $old['user_id'])->delete();
+            if ($target instanceof Project) {
+                $target->attachments()->where('kind', 'link')->where('url', self::pageLink($page))->get()->each->delete();
+            }
+        });
+    }
+
     public function deletePage(Page $page): string
     {
         return $this->audit->batch(function () use ($page) {
