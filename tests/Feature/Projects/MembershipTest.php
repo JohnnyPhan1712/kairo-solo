@@ -2,12 +2,15 @@
 
 namespace Tests\Feature\Projects;
 
+use App\Mail\NotificationMail;
 use App\Mail\ProjectInvitationMail;
+use App\Models\InboxNotification;
 use App\Models\Project;
 use App\Models\ProjectInvitation;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\InboxService;
 use App\Services\MembershipService;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -178,6 +181,41 @@ class MembershipTest extends TestCase
         $this->actingAs($this->owner)->deleteJson($this->url("/members/{$this->editor->id}"))->assertOk();
         $this->assertSame([], $field->fresh()->editor_ids);
         $this->assertSame([], $this->project->fresh()->column_access['due']['editors']);
+    }
+
+    /** 2026-11-21, như Asana: email đã có tài khoản thì vào thẳng dự án, có email và dòng "added" ở Inbox; chưa có thì lời mời như cũ. */
+    public function test_inviting_an_existing_account_adds_them_right_away(): void
+    {
+        Mail::fake();
+        $lan = User::factory()->create(['email' => 'lan@example.edu']);
+
+        $this->actingAs($this->owner)->postJson($this->url('/invitations'), ['emails' => ['LAN@example.edu', 'new@example.edu'], 'role' => 'editor'])
+            ->assertOk()->assertJsonPath('added.0.id', $lan->id)->assertJsonPath('added.0.role', 'editor')->assertJsonCount(1, 'invited');
+        $this->assertSame(ProjectMember::EDITOR, $this->project->roleOf($lan));
+        $this->assertDatabaseMissing('project_invitations', ['email' => 'lan@example.edu']);
+        Mail::assertQueued(NotificationMail::class, fn ($m) => $m->hasTo('lan@example.edu') && $m->kind === 'added' && str_contains($m->subjectLine, 'added you to Team'));
+        Mail::assertQueued(ProjectInvitationMail::class, fn ($m) => $m->hasTo('new@example.edu'));
+        $this->postJson($this->url('/invitations'), ['emails' => ['lan@example.edu'], 'role' => 'viewer'])->assertJson(['skipped' => ['lan@example.edu']]);
+
+        $row = collect(app(InboxService::class)->feed($lan))->firstWhere('type', 'added');
+        $this->assertSame([$this->owner->name.' added you to this project as an Editor', 'Team', "/projects/{$this->project->id}"], [$row['text'], $row['title'], $row['url']]);
+    }
+
+    /** 2026-11-21: thành viên tự rời dự án (việc về chưa giao như khi bị gỡ, Undo vào lại); Chủ dự án không rời được. */
+    public function test_members_can_leave_a_project_but_the_owner_cannot(): void
+    {
+        $task = Task::create(['project_id' => $this->project->id, 'creator_id' => $this->owner->id, 'assignee_id' => $this->editor->id, 'title' => 'P', 'status' => Task::TODO]);
+        InboxNotification::send($this->editor->id, 'added', null, $this->owner->id, ['project_id' => $this->project->id, 'project' => 'Team', 'role' => 'editor']);
+
+        $this->actingAs($this->owner)->deleteJson($this->url('/membership'))->assertJsonValidationErrors('member');
+        $this->actingAs(User::factory()->create())->deleteJson($this->url('/membership'))->assertForbidden();
+
+        $batch = $this->actingAs($this->editor)->deleteJson($this->url('/membership'))->assertOk()->json('batch_id');
+        $this->assertNull($this->project->roleOf($this->editor));
+        $this->assertNull($task->fresh()->assignee_id);
+        $this->assertNull(collect(app(InboxService::class)->feed($this->editor))->firstWhere('type', 'added')); // dòng của dự án đã rời ẩn đi
+        $this->actingAs($this->editor)->get($this->url())->assertForbidden();
+        $this->postJson("/undo/$batch")->assertForbidden(); // rời rồi thì không tự vào lại được (BR15); Chủ dự án thêm lại
     }
 
     /** Rà soát L4: hai request chấp nhận cùng lúc: request sau gặp khóa duy nhất, vẫn vào dự án thay vì lỗi 500. */

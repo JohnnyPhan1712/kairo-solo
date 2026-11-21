@@ -29,7 +29,7 @@ export default function register(Alpine) {
                 f = JSON.parse(sessionStorage.getItem('kairo.flash'));
                 sessionStorage.removeItem('kairo.flash');
             } catch {}
-            if (f) this.$nextTick(() => this.$dispatch('app-toast', { text: f.text, undo: async () => { await api('POST', `/undo/${f.batch}`); location.reload() }, done: f.done }));
+            if (f) this.$nextTick(() => this.$dispatch('app-toast', f.batch ? { text: f.text, undo: async () => { await api('POST', `/undo/${f.batch}`); location.reload() }, done: f.done } : f.text));
         },
         status(r) { return r.archived ? 'archived' : 'active' },
         activeFilters() { return Object.values(this.sel).reduce((n, a) => n + a.length, 0) + (this.starred ? 1 : 0) },
@@ -147,9 +147,14 @@ export default function register(Alpine) {
             try {
                 const r = await api('POST', this.base + '/invitations', { emails: this.emails, role: this.role });
                 this.pending.unshift(...r.invited.map((p) => ({ ...p, fresh: true })));
+                this.members.push(...(r.added ?? [])); // 2026-11-21: người đã có tài khoản vào thẳng dự án
                 Object.assign(this, { problems: r.invalid, skipped: r.skipped, unknown: r.unknown ?? [], text: r.invalid.join(' ') });
-                const n = r.invited.length;
-                if (n) this.$dispatch('app-toast', n === 1 ? `Invited ${r.invited[0].email} as ${this.label(this.role)}` : `Invited ${n} people as ${this.label(this.role)}`);
+                const as = ` as ${this.label(this.role)}`;
+                const said = [
+                    r.added?.length && (r.added.length === 1 ? `Added ${r.added[0].name}` : `Added ${r.added.length} people`),
+                    r.invited.length && (r.invited.length === 1 ? `Invited ${r.invited[0].email}` : `Invited ${r.invited.length} people`),
+                ].filter(Boolean);
+                if (said.length) this.$dispatch('app-toast', said.join(', ') + as);
             } catch (e) {
                 this.fail(e);
             }
@@ -250,6 +255,19 @@ export default function register(Alpine) {
                 const res = await api('DELETE', `/projects/${this.id}`);
                 try {
                     sessionStorage.setItem('kairo.flash', JSON.stringify({ text: res.message, batch: res.batch_id, done: `${this.name} restored` }));
+                } catch {}
+                location.href = '/projects';
+            } catch (e) {
+                this.$dispatch('app-toast', { kind: 'error', text: e.message });
+            }
+        },
+        // 2026-11-21: tự rời dự án (đã hỏi lại trong menu); về trang Projects kèm toast. Không có Undo: rời rồi thì mất quyền
+        // khôi phục (BR15), Chủ dự án thêm lại
+        async leave() {
+            try {
+                await api('DELETE', `/projects/${this.id}/membership`);
+                try {
+                    sessionStorage.setItem('kairo.flash', JSON.stringify({ text: `You left ${this.name}` }));
                 } catch {}
                 location.href = '/projects';
             } catch (e) {

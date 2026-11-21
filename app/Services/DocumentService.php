@@ -119,6 +119,33 @@ class DocumentService
         return $attachment;
     }
 
+    /**
+     * 2026-11-21, Move to…: tệp/link nằm thẳng ở dự án hoặc My files sang dự án khác (Biên tập trở lên) hoặc My files của
+     * mình. Tệp gắn việc/page đi theo việc/page nên không chuyển riêng. Đưa tệp của dự án về My files chỉ người đã thêm nó
+     * (không lấy tệp của người khác khỏi nhóm). Category của nơi cũ bỏ. Sửa tệp không ghi nhật ký (như đổi tên, Category),
+     * nên Undo ở trình duyệt là chuyển ngược lại rồi đặt lại Category.
+     */
+    public function moveAttachment(Attachment $attachment, User $actor, string $to): Attachment
+    {
+        if (! in_array($attachment->attachable_type, ['project', 'user'], true)) {
+            $this->fail('to', 'Files attached to a task or a page move with it.');
+        }
+        $target = $to === 'my' ? $actor : Project::find((int) $to);
+        if (! $target || ($target instanceof Project && ! $target->isEditableBy($actor))) {
+            $this->fail('to', 'Pick one of your projects where you can edit.');
+        }
+        if ($target instanceof User && $attachment->attachable_type === 'project' && $attachment->creator_id !== $actor->id) {
+            $this->fail('to', 'Only the person who added it can move it to their own files.');
+        }
+        if ($attachment->attachable_type === $target->getMorphClass() && $attachment->attachable_id === $target->id) {
+            $this->fail('to', 'It is already there.');
+        }
+
+        $attachment->update(['attachable_type' => $target->getMorphClass(), 'attachable_id' => $target->id, 'category' => null]);
+
+        return $attachment;
+    }
+
     public function deleteAttachment(Attachment $attachment): string
     {
         return $this->audit->batch(fn () => $attachment->delete());

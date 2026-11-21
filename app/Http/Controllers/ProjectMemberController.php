@@ -47,6 +47,7 @@ class ProjectMemberController extends Controller
 
         return response()->json([
             'invited' => array_map(fn ($i) => $this->row($i, in_array($i->id, $result['failed'])), $result['invited']),
+            'added' => array_map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'role' => $data['role']], $result['added']), // 2026-11-21: thêm thẳng
             'invalid' => $result['invalid'],
             'skipped' => $result['skipped'],
             'unknown' => $result['unknown'],
@@ -85,6 +86,14 @@ class ProjectMemberController extends Controller
         $this->manage($project);
 
         return response()->json(['batch_id' => $this->members->remove($project->members()->where('user_id', $user->id)->firstOrFail())]);
+    }
+
+    /** 2026-11-21: tự rời dự án (cả dự án đã lưu trữ). */
+    public function leave(Request $request, Project $project)
+    {
+        $this->authorize('view', $project);
+
+        return response()->json(['batch_id' => $this->members->leave($project, $request->user())]);
     }
 
     /** UC17 tiền điều kiện: Chủ dự án, dự án chưa lưu trữ. */

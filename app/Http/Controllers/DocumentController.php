@@ -97,6 +97,16 @@ class DocumentController extends Controller
         ]);
     }
 
+    /** 2026-11-21: Move to… (to = my | id dự án). */
+    public function moveAttachment(Request $request, Attachment $attachment)
+    {
+        $this->authorize('update', $attachment);
+        $data = $request->validate(['to' => ['required', 'string', 'max:20']]);
+        $moved = $this->docs->moveAttachment($attachment, $request->user(), $data['to']);
+
+        return response()->json(['attachment' => $this->docs->presentAttachment($moved, $request->user())]);
+    }
+
     /** Đợt 19: danh sách option Category của My tasks (scope = my) hoặc của dự án (Biên tập trở lên). */
     /** Rà soát L3 (Đợt 19): thêm một option, không gửi lại cả danh sách; trả danh sách mới và id của option. */
     public function addCategory(Request $request)

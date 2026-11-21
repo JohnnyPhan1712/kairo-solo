@@ -66,7 +66,7 @@ class InternalUseTest extends TestCase
         $project = app(ProjectService::class)->create($owner, 'Team');
 
         $this->actingAs($owner)->postJson("/projects/{$project->id}/invitations", ['emails' => ['KNOWN@example.edu', 'stranger@example.edu'], 'role' => 'editor'])
-            ->assertOk()->assertJsonCount(1, 'invited')->assertJsonPath('invited.0.email', $known->email)
+            ->assertOk()->assertJsonCount(0, 'invited')->assertJsonPath('added.0.email', $known->email) // 2026-11-21: có tài khoản thì vào thẳng
             ->assertJson(['unknown' => ['stranger@example.edu']]);
         $this->assertDatabaseMissing('project_invitations', ['email' => 'stranger@example.edu']);
     }

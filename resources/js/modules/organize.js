@@ -592,6 +592,31 @@ export default function register(Alpine) {
             }
             return added;
         },
+        // 2026-11-21, Move to… ở Documents: tệp/link từ owner `from` sang `to` (scope: 'my' hoặc mã dự án), Category về trống.
+        // Undo: chuyển ngược và đặt lại Category cũ (máy chủ không ghi nhật ký sửa tệp nên không Undo theo lô).
+        async moveFile(a, from, to, undo = true) {
+            const cat = a.category;
+            try {
+                await api('POST', `/attachments/${a.id}/move`, { to: String(to) });
+            } catch (e) {
+                fail(e);
+                return false;
+            }
+            const src = st.owner(from);
+            const dst = st.owner(to);
+            if (src) src.files = src.files.filter((x) => x !== a);
+            a.category = '';
+            if (dst) dst.files.push(a);
+            if (undo) toast({
+                text: `“${a.name}” moved to ${to === 'my' ? 'My files' : st.pname(String(to))}`,
+                undo: async () => {
+                    if (!(await this.moveFile(a, to, from, false))) return;
+                    if (cat) await api('PATCH', `/attachments/${a.id}`, { category: cat }).then(() => (a.category = cat), fail);
+                },
+                done: 'Moved back',
+            });
+            return true;
+        },
         // Đợt 14: POST cùng đường dẫn với tệp, kèm page_id
         attachPage(owner, a, pageId) {
             api('POST', ownerUrl(owner), { page_id: pageId, ...(owner.code ? { project_id: +owner.code } : {}) }).then(
@@ -607,9 +632,9 @@ export default function register(Alpine) {
             );
         },
         // UC24, BR21: tạo page, báo đang mở sửa, lịch sử phiên bản và khôi phục
-        async createPage(scope) {
+        async createPage(scope, extra = {}) { // extra: { title, content } (tệp .md tải lên Documents)
             try {
-                const { page } = await api('POST', '/pages', { project_id: scope === 'my' ? null : +scope });
+                const { page } = await api('POST', '/pages', { project_id: scope === 'my' ? null : +scope, ...extra });
                 const p = toPage(page);
                 st.pages.push(p);
                 rememberPage(p);

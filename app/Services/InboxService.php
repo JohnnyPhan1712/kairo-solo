@@ -24,6 +24,9 @@ class InboxService
             ->with(['actor:id,name', 'task.project:id,name'])
             ->latest()->latest('id')->limit(self::FEED_LIMIT)->get()
             ->filter(fn ($n) => ! $n->task || $user->can('view', $n->task))->values();
+        // "added": bỏ dòng của dự án mình đã rời, đã bị gỡ hoặc dự án đã xóa
+        $mine = $rows->contains('type', 'added') ? $user->memberships()->pluck('project_id')->all() : [];
+        $rows = $rows->reject(fn ($n) => $n->type === 'added' && ! in_array($n->data['project_id'] ?? 0, $mine))->values();
         $tz = $user->timezone;
         $now = now($tz);
 
@@ -44,6 +47,7 @@ class InboxService
                 'comment' => "$who commented",
                 'mention' => "$who mentioned you",
                 'unblocked' => "$who completed “".($d['done'] ?? 'a task')."”. You can start this task",
+                'added' => "$who added you to this project as ".(($d['role'] ?? '') === 'editor' ? 'an Editor' : 'a Viewer'),
                 default => '',
             };
             if (! empty($d['skipped'])) {
@@ -53,8 +57,8 @@ class InboxService
             $at = $n->created_at->copy()->tz($tz);
 
             return [
-                'id' => $n->id, 'type' => $n->type, 'task' => $t?->id, 'title' => $t?->title ?? ($d['title'] ?? ($d['source'] ?? '')),
-                'url' => $t ? ($t->project_id ? "/projects/{$t->project_id}" : '/my-tasks')."?task=$top" : ($d['url'] ?? null),
+                'id' => $n->id, 'type' => $n->type, 'task' => $t?->id, 'title' => $t?->title ?? ($d['title'] ?? ($d['project'] ?? ($d['source'] ?? ''))),
+                'url' => $t ? ($t->project_id ? "/projects/{$t->project_id}" : '/my-tasks')."?task=$top" : ($d['url'] ?? (isset($d['project_id']) ? "/projects/{$d['project_id']}" : null)),
                 'text' => $text,
                 'excerpt' => $d['excerpt'] ?? null,
                 // calendar_batch: mỗi việc một dòng (bullet ở Detailed), `more` = số việc không kể tên

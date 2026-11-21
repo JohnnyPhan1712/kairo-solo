@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Mail\NotificationMail;
 use App\Mail\ProjectInvitationMail;
 use App\Models\Field;
+use App\Models\InboxNotification;
 use App\Models\Project;
 use App\Models\ProjectInvitation;
 use App\Models\ProjectMember;
@@ -27,12 +29,13 @@ class MembershipService
     public function __construct(private AuditService $audit) {}
 
     /**
-     * UC17 bước 2: mỗi email một lời mời; email sai, đã là thành viên hoặc đang có lời mời chờ thì bỏ qua và báo.
-     * Tắt đăng ký (dùng nội bộ, S3) thì email chưa có tài khoản cũng bỏ qua, báo nhờ quản trị viên tạo tài khoản.
+     * UC17 bước 2: email sai, đã là thành viên hoặc đang có lời mời chờ thì bỏ qua và báo. 2026-11-21 (như Asana): email
+     * đã có tài khoản thì **thêm thẳng** vào dự án, kèm email và dòng "added" ở Inbox; email chưa có tài khoản thì gửi lời
+     * mời (link, hạn 7 ngày) như cũ. Tắt đăng ký (dùng nội bộ, S3) thì email chưa có tài khoản bỏ qua, báo nhờ quản trị viên.
      */
     public function invite(Project $project, User $by, array $emails, string $role): array
     {
-        $result = ['invited' => [], 'invalid' => [], 'skipped' => [], 'unknown' => [], 'failed' => []];
+        $result = ['invited' => [], 'added' => [], 'invalid' => [], 'skipped' => [], 'unknown' => [], 'failed' => []];
         $members = $project->users()->pluck('email')->map(fn ($e) => strtolower($e))->all();
         $emails = array_unique(array_map(fn ($e) => strtolower(trim($e)), $emails));
         // Rà soát S2: kiểm trước khi gửi thư nào. Đếm cả địa chỉ sẽ bị bỏ qua (sai, đã là thành viên) nên có thể từ chối hơi sớm khi gần đầy.
@@ -41,14 +44,20 @@ class MembershipService
             throw ValidationException::withMessages(['emails' => 'A project can have '.self::MAX_PENDING.' pending invitations. '
                 .($left > 0 ? "You can send $left more." : 'Revoke some before inviting more people.')]);
         }
-        $accounts = config('app.registration') ? null : User::whereIn('email', $emails)->pluck('email')->map(fn ($e) => strtolower($e))->all();
+        $accounts = User::whereIn('email', $emails)->get()->keyBy(fn (User $u) => strtolower($u->email));
         foreach ($emails as $email) {
             if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $result['invalid'][] = $email;
-            } elseif ($accounts !== null && ! in_array($email, $accounts)) {
+            } elseif (! config('app.registration') && ! $accounts->has($email)) {
                 $result['unknown'][] = $email;
             } elseif (in_array($email, $members) || $this->pendingFor($project, $email)) {
                 $result['skipped'][] = $email;
+            } elseif ($accounts->has($email)) {
+                if ($this->add($project, $by, $accounts[$email], $role)) {
+                    $result['added'][] = $accounts[$email];
+                } else {
+                    $result['skipped'][] = $email;
+                }
             } else {
                 $invitation = $project->invitations()->create([
                     'email' => $email, 'role' => $role, 'token' => User::newToken(), 'invited_by' => $by->id,
@@ -64,6 +73,27 @@ class MembershipService
         }
 
         return $result;
+    }
+
+    /** Thêm thẳng người đã có tài khoản (2026-11-21): dòng "added" ở Inbox và email báo; false nếu request khác vừa thêm họ. */
+    private function add(Project $project, User $by, User $user, string $role): bool
+    {
+        try {
+            $project->members()->create(['user_id' => $user->id, 'role' => $role]);
+        } catch (UniqueConstraintViolationException) {
+            return false;
+        }
+        InboxNotification::send($user->id, 'added', null, $by->id, ['project_id' => $project->id, 'project' => $project->name, 'role' => $role]);
+        try {
+            Mail::to($user->email)->queue(new NotificationMail('added', "{$by->name} added you to {$project->name} on Kairo", [
+                'name' => $user->name, 'by' => $by->name, 'project' => $project->name,
+                'as' => $role === ProjectMember::EDITOR ? 'an Editor' : 'a Viewer', 'url' => route('projects.show', $project),
+            ]));
+        } catch (Throwable) {
+            // như lời mời (UC17 2b): đã vào dự án và có dòng Inbox; thư không vào được hàng đợi thì thôi
+        }
+
+        return true;
     }
 
     private function pendingFor(Project $project, string $email): bool
@@ -134,6 +164,20 @@ class MembershipService
             }
             $member->delete();
         });
+    }
+
+    /**
+     * 2026-11-21, như Asana: thành viên tự rời dự án, cùng hệ quả như bị gỡ (việc về chưa giao...); Chủ dự án không rời được.
+     * Không Undo được (đã mất quyền, BR15): Chủ dự án thêm lại.
+     */
+    public function leave(Project $project, User $user): string
+    {
+        $member = $project->members()->where('user_id', $user->id)->firstOrFail();
+        if ($member->role === ProjectMember::OWNER) {
+            throw ValidationException::withMessages(['member' => 'The owner cannot leave. Archive or delete the project instead.']);
+        }
+
+        return $this->remove($member);
     }
 
     /** Việc (kể cả việc con) đang giao cho thành viên về chưa giao; khối giờ chưa bắt đầu, section/field riêng của họ bị bỏ. */

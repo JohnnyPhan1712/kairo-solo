@@ -11,7 +11,10 @@
 - **Đổi việc cha kiểu Asana (2026-11-19, chưa commit):** Convert to › Task/Milestone/Subtask, Remove as subtask, thanh Find a task trong panel, kéo thả vào/ra ở List và Timeline; `PATCH /tasks/{task}/parent`. Chi tiết: `decision.md` cùng ngày. Word: thêm vào BR04, FR06, Bảng 2.16 (141 route).
 - **Cải tiến 2026-11-19 (chưa commit):** ô tìm kiếm (chip chưa gõ liệt kê cả loại, lọc từ 1 ký tự, bỏ chip khi đóng, placeholder Search); Inbox Detailed kể việc của dòng gộp lịch bằng bullet; Due date reminders thêm 7 days before, bỏ When overdue (migration `000600`). Tài liệu: `.md` chương 2, 3, `kien-truc-code.md`, ERD xuất lại bằng `erd_png.py` và đã chèn vào Word (Hình 2.2), Word sửa BR36, US04, US30, bảng `users`, `reminder_logs`, Bảng API `/search`, số bảng 24, 35 tệp migration.
 - **Hiệu năng đổi tab My tasks/Project (đã đo, chưa làm, người dùng để sau):** List, Board, Timeline, Calendar luôn nằm trong DOM (`x-show`, khoảng 11 nghìn phần tử), đổi tab thì view ẩn vẫn vẽ lại, 150–950ms. Phương án đề xuất: chỉ vẽ view đang mở (`x-if`, giữ vị trí cuộn) + tô tab ngay rồi vẽ ở khung hình sau.
-- **415 test đạt**, gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node.
+- **Markdown vào Page (2026-11-21, chưa commit):** dán chữ Markdown ra định dạng, tải `.md` lên Documents thành page, sửa nút 6 chấm của page bị ẩn khi rê sang. Dùng thư viện `marked`. Chi tiết: `decision.md` cùng ngày. Word không sửa (người dùng chốt).
+- **Mời vào dự án như Asana + Leave project (2026-11-21, chưa commit):** có tài khoản thì thêm thẳng, email + dòng `added` ở Inbox; menu ⌄ có Leave project. Chi tiết: `decision.md` cùng ngày. Word chưa sửa (UC17, UC22, bảng route).
+- **Documents: Rename, Move to (2026-11-21, chưa commit):** menu ⋯ của dòng tệp/link. Chi tiết: `decision.md` cùng ngày.
+- **419 test đạt**, gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node.
 - Quy tắc ở `AGENTS.md` (`CLAUDE.md` chỉ là cầu nối). Trước khi code: đọc `docs/notes/kien-truc-code.md`. Quyết định đã chốt: `docs/decision.md`.
 
 ## Việc tiếp theo

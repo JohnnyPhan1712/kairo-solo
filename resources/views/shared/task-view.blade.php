@@ -650,7 +650,11 @@
                         <div class="flex min-w-0 items-start gap-2.5 p-3">
                             <x-icon-js expr="x.page ? x.page.icon : $store.tasks.fileIcon(x.a)" :size="16" class="mt-0.5 text-fg-3" />
                             <div class="min-w-0 flex-1">
-                                <p class="truncate text-[13px] font-semibold" :class="x.page && !x.page.title && 'text-fg-3'" x-text="x.name" :title="x.name"></p>
+                                <p x-show="renaming !== x.key" class="truncate text-[13px] font-semibold" :class="x.page && !x.page.title && 'text-fg-3'" x-text="x.name" :title="x.name"></p>
+                                <template x-if="renaming === x.key">
+                                    <input data-rename type="text" maxlength="255" class="input h-7 w-full px-2 text-[13px]" :aria-label="'New name for ' + x.name"
+                                           @keydown.enter.prevent="$el.blur()" @keydown.escape.stop.prevent="renaming = null" @blur="saveRename(x, $el.value)">
+                                </template>
                                 <p class="flex min-w-0 items-center text-[12px] text-fg-3">{!! $from !!}</p>
                                 <span x-show="catOf(x)" class="opt mt-1.5 inline-block" :data-route="(catOf(x) || {}).color" x-text="catName(x)"></span>
                             </div>
@@ -664,9 +668,17 @@
             <div x-show="layout === 'list' && !(g.label && collapsed.includes('d:' + g.key))" role="rowgroup" :aria-label="g.label || 'Documents'" class="text-[13px]">
                 <template x-for="x in g.items" :key="x.key">
                     <div class="group/row row-hover grid h-10 items-center border-b border-line" :style="gridStyle" role="row">
-                        <a role="cell" :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" @click="fileClick($event, x)" class="flex min-w-0 items-center gap-2 pl-1.5 pr-3">
+                        <a role="cell" x-show="renaming !== x.key" :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" @click="fileClick($event, x)" class="flex min-w-0 items-center gap-2 pl-1.5 pr-3">
                             <x-icon-js expr="x.page ? x.page.icon : $store.tasks.fileIcon(x.a)" :size="16" class="text-fg-3" /><span class="truncate font-medium hover:underline" :class="x.page && !x.page.title && 'text-fg-3'" x-text="x.name"></span>
                         </a>
+                        {{-- 2026-11-21: Rename (menu ⋯): Enter lưu, Esc hủy, rời ô cũng lưu --}}
+                        <template x-if="renaming === x.key">
+                            <div role="cell" class="flex min-w-0 items-center gap-2 pl-1.5 pr-2">
+                                <x-icon-js expr="$store.tasks.fileIcon(x.a)" :size="16" class="shrink-0 text-fg-3" />
+                                <input data-rename type="text" maxlength="255" class="input h-7 min-w-0 flex-1 px-2 text-[13px]" :aria-label="'New name for ' + x.name"
+                                       @keydown.enter.prevent="$el.blur()" @keydown.escape.stop.prevent="renaming = null" @blur="saveRename(x, $el.value)">
+                            </div>
+                        </template>
                         <template x-for="c in visibleCols" :key="c.key">
                             <div class="{{ $cell }}" data-edit>
                                 <template x-if="c.key === 'by'"><span class="flex min-w-0 items-center gap-2 px-1.5"><x-avatar-js expr="x.by" :size="20" /><span class="truncate text-fg-2" x-text="x.by"></span></span></template>

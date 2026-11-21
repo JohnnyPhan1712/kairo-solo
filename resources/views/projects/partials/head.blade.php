@@ -73,11 +73,24 @@
                                 @if ($owner)
                                     <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="sub = ''" @click="close(); archive()"><x-icon name="archive" :size="15" class="text-fg-3" /><span x-text="archived ? 'Unarchive' : 'Archive'"></span></button>
                                     <button type="button" role="menuitem" class="{{ $row }} text-danger" @mouseenter="sub = ''" @click="sure = true"><x-icon name="trash-2" :size="15" />Delete project</button>
+                                @else
+                                    <button type="button" role="menuitem" class="{{ $row }} text-danger" @mouseenter="sub = ''" @click="sure = 'leave'"><x-icon name="log-out" :size="15" />Leave project</button>
                                 @endif
                             </div>
                         </template>
                         {{-- Xóa: hỏi lại ngay trong menu; vào Trash cùng việc, message, có Undo ở trang Projects --}}
-                        <template x-if="sure">
+                        {{-- 2026-11-21: Leave project (không phải Chủ dự án), hỏi lại như Delete --}}
+                        <template x-if="sure === 'leave'">
+                            <div class="p-2 text-[13px]">
+                                <p class="font-semibold">Leave “<span x-text="name"></span>”?</p>
+                                <p class="mt-1 text-fg-2">Tasks assigned to you here become unassigned. The owner can add you again.</p>
+                                <div class="mt-3 flex justify-end gap-2">
+                                    <button type="button" class="btn btn-quiet btn-sm" @click="sure = false">Cancel</button>
+                                    <button type="button" class="btn btn-danger btn-sm" @click="close(); leave()">Leave</button>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="sure === true">
                             <div class="p-2 text-[13px]">
                                 <p class="font-semibold">Delete “<span x-text="name"></span>”?</p>
                                 <p class="mt-1 text-fg-2">Its tasks, messages and pages go to Trash with it. You can restore them from Trash.</p>

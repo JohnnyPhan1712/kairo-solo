@@ -1,4 +1,5 @@
 // taskView: tab Documents, category tài liệu, Page (Đợt 20).
+import { pageFromMarkdown } from '../markdown.js';
 import { KIND_NAMES, isPageLink, newView } from './helpers.js';
 
 export default () => ({
@@ -170,9 +171,19 @@ export default () => ({
         else if (x.of.scope !== this.scope) location.href = '/projects/' + x.of.scope + '?view=documents&page=' + x.of.id;
         else this.openPage(x.of);
     },
-    uploadHere(files) {
-        if (!files.length) return;
-        return window.taskSync.upload(this.st.owner(this.scope), files, this.sources[0].name);
+    // 2026-11-21, như Notion Import: tệp .md thành page (tiêu đề "# ..." đầu tệp hoặc tên tệp), tệp khác là tệp đính kèm
+    async uploadHere(files) {
+        const md = files.filter((f) => /\.(md|markdown)$/i.test(f.name));
+        const rest = files.filter((f) => !md.includes(f));
+        let last = null;
+        const { markdownDoc } = md.length ? await import('../tiptap.js') : {}; // tiptap.js tải lười, như editor
+        for (const f of md) {
+            const { title, markdown } = pageFromMarkdown(await f.text(), f.name);
+            last = (await window.taskSync.createPage(this.scope, { title, content: markdownDoc(markdown) })) || last;
+        }
+        if (md.length > 1 && last) this.$dispatch('app-toast', md.length + ' pages created from Markdown files');
+        if (rest.length) await window.taskSync.upload(this.st.owner(this.scope), rest, this.sources[0].name);
+        if (last && md.length === 1 && !rest.length) this.openPage(last);
     },
     addLinkHere() {
         const a = this.st.addLink(this.st.owner(this.scope), this.linkDraft.url, this.linkDraft.name);
@@ -180,6 +191,48 @@ export default () => ({
         this.menu = null;
         this.linkDraft = { url: '', name: '' };
         this.$dispatch('app-toast', 'Link “' + a.name + '” added to ' + this.sources[0].name);
+    },
+    // ---- 2026-11-21: Rename tại dòng (menu ⋯). Tệp giữ đuôi: ô sửa bôi sẵn phần tên, lỡ xóa đuôi thì thêm lại. Đổi a.name là
+    // đủ, đồng bộ (organize.js pushFile) tự gửi PATCH.
+    renaming: null, // key của dòng đang đổi tên
+    extOf(x) {
+        return x.a.kind === 'link' ? '' : /\.[^.\s]{1,10}$/.exec(x.name)?.[0] || '';
+    },
+    startRename(x) {
+        this.renaming = x.key;
+        this.$nextTick(() => {
+            const el = [...document.querySelectorAll('[data-rename]')].find((e) => e.offsetParent);
+            if (!el) return;
+            el.value = x.name;
+            el.focus();
+            el.setSelectionRange(0, x.name.length - this.extOf(x).length);
+        });
+    },
+    saveRename(x, value) {
+        if (this.renaming !== x.key) return; // Esc đã hủy
+        this.renaming = null;
+        const ext = this.extOf(x);
+        let v = value.replace(/[\/\\]/g, '-').trim(); // / \ máy chủ từ chối (làm hỏng tên tệp tải về)
+        if (ext && v && !v.toLowerCase().endsWith(ext.toLowerCase())) v += ext;
+        if (!v || v === ext || v === x.name) return;
+        x.a.name = v.slice(0, 255);
+        this.$dispatch('app-toast', 'Renamed to “' + x.a.name + '”');
+    },
+    // ---- 2026-11-21: Move to… cho tệp/link nằm thẳng ở dự án hoặc My files (tệp gắn việc/page đi theo việc/page). Đích: My
+    // files (chỉ tệp mình thêm) và dự án mình là Biên tập trở lên, chưa lưu trữ.
+    fileHome(x) {
+        return x.src === 'space' ? this.scope : x.src === 'project' ? x.project : null;
+    },
+    moveTargets(x) {
+        const from = this.fileHome(x);
+        if (!from) return [];
+        return [
+            ...(from !== 'my' && x.a.by === this.st.me ? [{ to: 'my', name: 'My files', route: null }] : []),
+            ...this.st.projects.filter((p) => !p.archived && ['owner', 'editor'].includes(p.role) && p.code !== from).map((p) => ({ to: p.code, name: p.name, route: p.route })),
+        ];
+    },
+    moveFile(x, to) {
+        return window.taskSync.moveFile(x.a, this.fileHome(x), to);
     },
     removeFile(x) {
         const undo = this.st.detach(x.of || x.owner || this.st.owner(this.scope), x.a);
@@ -236,6 +289,13 @@ export default () => ({
     },
     detachPage(x) {
         this.$dispatch('app-toast', { text: 'Page detached from “' + x.t.title + '”', undo: this.st.detach(x.t, x.a) });
+    },
+    // 2026-11-21: Copy link của tệp/link ở Documents: link là địa chỉ của nó, tệp là đường dẫn tải (cần đăng nhập, có quyền xem)
+    copyFileLink(x) {
+        navigator.clipboard?.writeText(new URL(x.a.url, location.origin).href).then(
+            () => this.$dispatch('app-toast', 'Link copied'),
+            () => this.$dispatch('app-toast', 'Could not copy the link'),
+        );
     },
     copyPageLink(p) {
         navigator.clipboard?.writeText(location.origin + `/pages/${p.id}/view`).then(

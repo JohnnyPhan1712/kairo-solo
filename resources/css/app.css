@@ -1043,6 +1043,15 @@
     .rte-page > .rte-handle {
         margin-left: -19px;
     }
+    /* Nút nằm ngoài khung editor: dải trong suốt nối lề trái vào khung, rê chuột từ chữ sang nút không bị mouseleave ẩn nút */
+    .rte-page::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 100%;
+        width: 48px;
+    }
     .rte-page > .rte-handle.is-item {
         margin-left: -9px;
     }

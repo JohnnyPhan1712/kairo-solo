@@ -16,6 +16,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/attachments/{attachment}', [DocumentController::class, 'showAttachment'])->name('attachments.show');
     Route::patch('/attachments/{attachment}', [DocumentController::class, 'updateAttachment']);
     Route::delete('/attachments/{attachment}', [DocumentController::class, 'destroyAttachment']);
+    Route::post('/attachments/{attachment}/move', [DocumentController::class, 'moveAttachment']); // 2026-11-21: Move to…
 
     Route::post('/doc-categories', [DocumentController::class, 'addCategory']); // Đợt 19: thêm một option Category của My tasks hoặc dự án (rà soát L3)
     Route::put('/doc-categories', [DocumentController::class, 'saveCategories']); // 2026-11-19: Edit field của cột Category

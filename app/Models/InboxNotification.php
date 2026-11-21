@@ -15,8 +15,9 @@ class InboxNotification extends Model
     /**
      * email_task: email vào My tasks; email_project: vào dự án; email_issue: địa chỉ dự án không dùng được nên vào My tasks;
      * calendar_batch: một lần đồng bộ nguồn lịch loại Task có việc mới (một dòng gộp, task_id rỗng). `calendar` là loại cũ.
+     * added (2026-11-21): được thêm vào dự án (task_id rỗng, data: project_id, project, role).
      */
-    const TYPES = ['email_task', 'email_project', 'email_issue', 'assigned', 'calendar_batch', 'comment', 'mention', 'unblocked'];
+    const TYPES = ['email_task', 'email_project', 'email_issue', 'assigned', 'calendar_batch', 'comment', 'mention', 'unblocked', 'added'];
 
     /** Mỗi việc chỉ một dòng của loại này cho một người: báo lại thì đưa dòng cũ lên đầu, chưa đọc, ra khỏi Archive. */
     const ONE_PER_TASK = ['email_task', 'email_project', 'email_issue', 'assigned', 'unblocked'];

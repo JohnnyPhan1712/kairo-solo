@@ -1,6 +1,6 @@
 // Tiptap set up for Kairo (plan D10): the editor of pages and of a project's description. The editor component
 // (editor.js) loads this file the first time an editor opens, so screens without one never download it.
-import { Editor, Extension, Mark, Node, mergeAttributes } from '@tiptap/core';
+import { Editor, Extension, Mark, Node, generateJSON, mergeAttributes } from '@tiptap/core';
 import Highlight from '@tiptap/extension-highlight';
 import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
@@ -10,6 +10,7 @@ import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import Suggestion from '@tiptap/suggestion';
+import { looksLikeMarkdown, markdownHtml } from './markdown.js';
 
 // An icon from the sprite of the shell (app-shell, shell)
 const icon = (name, size = 16) =>
@@ -412,6 +413,16 @@ export function threadPos(doc, thread) {
     return at;
 }
 
+// 2026-11-21: Markdown thành nội dung editor (JSON): marked ra HTML, đọc lại theo đúng các khối editor có. Link javascript: và
+// thẻ lạ (script, onclick...) bị bỏ ở bước này; HTML được đọc trong tài liệu tách rời nên không chạy gì.
+let mdExtensions = null;
+export function markdownDoc(text) {
+    mdExtensions ||= [StarterKit.configure({ link: { defaultProtocol: 'https' } }), Highlight, Image, TaskList, TaskItem.configure({ nested: true }), TableKit];
+    const doc = generateJSON(markdownHtml(text), mdExtensions);
+    if (!doc.content?.length) doc.content = [{ type: 'paragraph' }];
+    return doc;
+}
+
 // o: element, content (HTML or JSON), placeholder, label, tick() after every change of state, change() after every change
 // of the document, files(list, pos) for files pasted or dropped in, and slash: the "/" menu the component draws
 // (items(query), run(item, chain), show(props), key(event), hide()).
@@ -452,6 +463,21 @@ export function createEditor(o) {
         },
     });
     const files = (list) => [...(list || [])];
+    // 2026-11-21, như Notion: dán chữ Markdown (từ VS Code, ChatGPT, tệp .md) thì ra định dạng luôn. Bỏ qua khi bản dán đã có
+    // HTML có định dạng thật (trang web, Word, chính editor này: ProseMirror tự dán đúng), khi đang trong khối code, và khi
+    // dán chữ thuần Ctrl+Shift+V (view.input.shiftKey là cờ nội bộ ProseMirror dùng cho đúng việc này).
+    const pasteMarkdown = (view, e) => {
+        const text = e.clipboardData?.getData('text/plain');
+        const html = e.clipboardData?.getData('text/html') || '';
+        if (!text || view.input?.shiftKey || ed.isActive('codeBlock') || !looksLikeMarkdown(text)) return false;
+        if (/data-pm-slice|<(h[1-6]|ul|ol|table|strong|b|em|i|a|blockquote|pre|code)[\s>]/i.test(html)) return false;
+        const doc = markdownDoc(text).content;
+        // Một đoạn thì chèn vào giữa dòng đang gõ (giữ dấu cách hai đầu); nhiều khối thì Tiptap tự thay dòng trống hoặc tách dòng
+        const space = (s) => (s ? [{ type: 'text', text: s }] : []);
+        const inline = () => [...space(text.match(/^[ \t]*/)[0]), ...(doc[0].content || []), ...space(text.match(/[ \t]*$/)[0])];
+        ed.commands.insertContent(doc.length === 1 && doc[0].type === 'paragraph' ? inline() : doc);
+        return true;
+    };
     // Nút + của dòng trống: gõ "/" vào dòng đó để mở menu chèn khối; đóng menu mà không chọn thì bỏ dấu "/" đó
     let plusAt = null;
     const plus = (pos) => {
@@ -504,9 +530,11 @@ export function createEditor(o) {
             // Images and files pasted or dropped in become attachments, then images or links in the text.
             handlePaste: (view, e) => {
                 const list = files(e.clipboardData?.files);
-                if (!list.length) return false;
-                o.files(list);
-                return true;
+                if (list.length) {
+                    o.files(list);
+                    return true;
+                }
+                return pasteMarkdown(view, e);
             },
             handleDrop: (view, e, slice, moved) => {
                 const list = files(e.dataTransfer?.files);

@@ -109,4 +109,38 @@ class DocumentCategoryTest extends TestCase
         $this->putJson('/doc-categories', ['scope' => 'my', 'options' => [['id' => 'x1', 'name' => 'Read', 'color' => 1]], 'removed' => []])->assertOk();
         $this->assertContains('Read', array_column($this->owner->fresh()->doc_categories, 'name'));
     }
+
+    /** 2026-11-21: Rename (PATCH name) và Move to… của tệp/link nằm thẳng ở dự án hoặc My files; Undo (trình duyệt) là chuyển ngược + đặt lại Category. */
+    public function test_files_and_links_can_be_renamed_and_moved(): void
+    {
+        $other = app(ProjectService::class)->create($this->owner, 'Other');
+        $opt = $this->actingAs($this->owner)->postJson('/doc-categories', ['scope' => (string) $this->project->id, 'name' => 'Lab'])->json('id');
+        $link = $this->project->attachments()->create(['creator_id' => $this->owner->id, 'kind' => 'link', 'name' => 'Ref', 'url' => 'https://example.com', 'category' => $opt]);
+
+        $this->patchJson("/attachments/{$link->id}", ['name' => ' Moodle IS207 '])->assertOk()->assertJsonPath('attachment.name', 'Moodle IS207');
+        $this->patchJson("/attachments/{$link->id}", ['name' => 'a/b'])->assertJsonValidationErrors('name');
+
+        $this->postJson("/attachments/{$link->id}/move", ['to' => (string) $other->id])->assertOk()->assertJsonPath('attachment.category', '');
+        $this->assertSame(['project', $other->id, null], [$link->fresh()->attachable_type, $link->fresh()->attachable_id, $link->fresh()->category]);
+        $this->postJson("/attachments/{$link->id}/move", ['to' => (string) $this->project->id])->assertOk(); // Undo
+        $this->patchJson("/attachments/{$link->id}", ['category' => $opt])->assertOk();
+        $this->assertSame([$this->project->id, $opt], [$link->fresh()->attachable_id, $link->fresh()->category]);
+
+        $this->postJson("/attachments/{$link->id}/move", ['to' => 'my'])->assertOk();
+        $this->assertSame(['user', $this->owner->id], [$link->fresh()->attachable_type, $link->fresh()->attachable_id]);
+        $this->postJson("/attachments/{$link->id}/move", ['to' => 'my'])->assertJsonValidationErrors('to'); // đã ở đó
+
+        // Người chỉ xem: không đổi tên, không chuyển vào dự án; tệp gắn việc không chuyển riêng
+        $shared = $this->project->attachments()->create(['creator_id' => $this->owner->id, 'kind' => 'link', 'name' => 'S', 'url' => 'https://example.com/s']);
+        $this->actingAs($this->viewer)->patchJson("/attachments/{$shared->id}", ['name' => 'X'])->assertForbidden();
+        $mine = $this->viewer->attachments()->create(['creator_id' => $this->viewer->id, 'kind' => 'link', 'name' => 'M', 'url' => 'https://example.com/m']);
+        $this->postJson("/attachments/{$mine->id}/move", ['to' => (string) $this->project->id])->assertJsonValidationErrors('to');
+        $task = $this->project->tasks()->create(['creator_id' => $this->owner->id, 'title' => 'T', 'status' => Task::TODO]);
+        $onTask = $task->attachments()->create(['creator_id' => $this->owner->id, 'kind' => 'link', 'name' => 'T', 'url' => 'https://example.com/t']);
+        $this->actingAs($this->owner)->postJson("/attachments/{$onTask->id}/move", ['to' => 'my'])->assertJsonValidationErrors('to');
+
+        // Tệp người khác thêm vào dự án: Biên tập chuyển sang dự án khác được, nhưng không lấy về My files của mình
+        $this->project->members()->where('user_id', $this->viewer->id)->update(['role' => ProjectMember::EDITOR]);
+        $this->actingAs($this->viewer)->postJson("/attachments/{$shared->id}/move", ['to' => 'my'])->assertJsonValidationErrors('to');
+    }
 }
