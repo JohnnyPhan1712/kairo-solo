@@ -51,7 +51,7 @@ class PasswordResetTest extends TestCase
     {
         Notification::fake();
 
-        $user = User::factory()->create();
+        $user = User::factory()->create(['must_change_password' => true]); // 2026-11-21: tài khoản do quản trị viên cấp
 
         $this->post('/forgot-password', ['email' => $user->email]);
 
@@ -66,6 +66,7 @@ class PasswordResetTest extends TestCase
             $response
                 ->assertSessionHasNoErrors()
                 ->assertRedirect(route('login'));
+            $this->assertFalse($user->fresh()->must_change_password); // tự đặt qua link cũng là đã có mật khẩu riêng
 
             return true;
         });

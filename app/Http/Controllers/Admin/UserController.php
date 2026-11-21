@@ -49,7 +49,8 @@ class UserController extends Controller
         $password = Str::password(12, symbols: false); // không ký tự đặc biệt: dễ gõ lại từ email
         $user = User::open($data + ['password' => $password, 'must_change_password' => true]);
         try {
-            Mail::to($user->email)->queue(new NotificationMail('account', 'Your Kairo account is ready', [
+            // send, không queue: mật khẩu không nằm dạng chữ rõ trong bảng jobs/failed_jobs, và lỗi gửi thật báo được cho quản trị viên
+            Mail::to($user->email)->send(new NotificationMail('account', 'Your Kairo account is ready', [
                 'name' => $user->name, 'email' => $user->email, 'password' => $password, 'url' => route('login'),
             ]));
         } catch (Throwable) {

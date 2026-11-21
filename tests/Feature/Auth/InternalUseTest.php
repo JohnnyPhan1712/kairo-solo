@@ -46,7 +46,8 @@ class InternalUseTest extends TestCase
         $this->assertGreaterThan(0, $lan->views()->count());
         $this->assertSame(5, $lan->workingHours()->count());
         $password = null;
-        Mail::assertQueued(NotificationMail::class, function ($m) use (&$password) {
+        Mail::assertNothingQueued(); // mật khẩu không vào hàng đợi (bảng jobs, failed_jobs)
+        Mail::assertSent(NotificationMail::class, function ($m) use (&$password) {
             $password = $m->data['password'] ?? null;
 
             return $m->hasTo('lan@example.edu') && $m->kind === 'account' && $m->data['email'] === 'lan@example.edu';
@@ -70,6 +71,16 @@ class InternalUseTest extends TestCase
         auth()->logout();
         $this->post('/login', ['email' => 'lan@example.edu', 'password' => $password]);
         $this->assertGuest();
+    }
+
+    /** Thư cấp tài khoản gửi thẳng (không queue) nên lỗi gửi thật báo được cho quản trị viên; tài khoản vẫn được tạo. */
+    public function test_admin_is_told_when_the_account_email_cannot_be_sent(): void
+    {
+        config(['mail.default' => 'missing-mailer']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->post('/admin/users', ['name' => 'Bao', 'email' => 'bao@example.edu'])
+            ->assertSessionHas('status', fn ($s) => str_contains($s, 'could not be sent'));
+        $this->assertTrue(User::where('email', 'bao@example.edu')->sole()->must_change_password);
     }
 
     public function test_only_administrators_create_accounts(): void
