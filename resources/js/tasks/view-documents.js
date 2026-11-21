@@ -1,6 +1,6 @@
 // taskView: tab Documents, category tài liệu, Page (Đợt 20).
 import { pageFromMarkdown } from '../markdown.js';
-import { KIND_NAMES, isPageLink, newView } from './helpers.js';
+import { KIND_NAMES, isPageLink, newView, toastOf } from './helpers.js';
 
 export default () => ({
     // ---- Documents: grouped by file type, source, who attached it or (My tasks) the project (empty groups left
@@ -181,7 +181,7 @@ export default () => ({
             const { title, markdown } = pageFromMarkdown(await f.text(), f.name);
             last = (await window.taskSync.createPage(this.scope, { title, content: markdownDoc(markdown) })) || last;
         }
-        if (md.length > 1 && last) this.$dispatch('app-toast', md.length + ' pages created from Markdown files');
+        if (md.length > 1 && last) toastOf(md.length + ' pages created from Markdown files'); // sau await: phần tử gọi có thể đã gỡ, $dispatch không tới
         if (rest.length) await window.taskSync.upload(this.st.owner(this.scope), rest, this.sources[0].name);
         if (last && md.length === 1 && !rest.length) this.openPage(last);
     },
@@ -225,9 +225,12 @@ export default () => ({
     },
     moveTargets(x) {
         const from = this.fileHome(x);
-        if (!from) return [];
+        return from ? this.targetsFrom(from, x.a.by === this.st.me) : [];
+    },
+    // Đích của Move to… (tệp, link, page): My files khi mình đã thêm/tạo nó, và dự án mình là Biên tập trở lên, chưa lưu trữ
+    targetsFrom(from, mine) {
         return [
-            ...(from !== 'my' && x.a.by === this.st.me ? [{ to: 'my', name: 'My files', route: null }] : []),
+            ...(from !== 'my' && mine ? [{ to: 'my', name: 'My files', route: null }] : []),
             ...this.st.projects.filter((p) => !p.archived && ['owner', 'editor'].includes(p.role) && p.code !== from).map((p) => ({ to: p.code, name: p.name, route: p.route })),
         ];
     },
@@ -317,10 +320,7 @@ export default () => ({
     // 2026-11-21, Move to… của page: My files (chỉ page mình tạo) hoặc dự án mình là Biên tập trở lên, chưa lưu trữ. Tab ghim ở
     // đây gỡ như khi xóa page; Undo (lô ở máy chủ) đưa page về và ghim lại tab.
     pageMoveTargets(p) {
-        return [
-            ...(p.scope !== 'my' && p.createdBy === this.st.me ? [{ to: 'my', name: 'My files', route: null }] : []),
-            ...this.st.projects.filter((x) => !x.archived && ['owner', 'editor'].includes(x.role) && x.code !== p.scope).map((x) => ({ to: x.code, name: x.name, route: x.route })),
-        ];
+        return this.targetsFrom(p.scope, p.createdBy === this.st.me);
     },
     async movePage(p, to) {
         const from = p.scope, cat = p.category;
@@ -332,7 +332,8 @@ export default () => ({
         if (onTab) this.openView((this.views.find((v) => v.type === 'documents') || {}).id || this.def); // đang ở tab ghim của page: về Documents
         else if (this.pageId === p.id && this.mode !== 'my') this.closePage(); // My tasks vẫn liệt kê page dự án mình tạo
         const name = to === 'my' ? 'My files' : this.st.pname(String(to));
-        this.$dispatch('app-toast', {
+        // toastOf, không $dispatch: sau await thẻ/dòng/tab của page đã gỡ khỏi trang nên sự kiện không lan tới toast
+        toastOf({
             text: '“' + (p.title || 'Untitled page') + '” moved to ' + name,
             undo: async () => {
                 await window.taskSync.undoBatch(batch); // máy chủ đưa page về, liên kết Add page trở lại; rồi tải lại dữ liệu

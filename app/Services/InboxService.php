@@ -25,7 +25,7 @@ class InboxService
             ->latest()->latest('id')->limit(self::FEED_LIMIT)->get()
             ->filter(fn ($n) => ! $n->task || $user->can('view', $n->task))->values();
         // "added": bỏ dòng của dự án mình đã rời, đã bị gỡ hoặc dự án đã xóa
-        $mine = $rows->contains('type', 'added') ? $user->memberships()->pluck('project_id')->all() : [];
+        $mine = $rows->contains('type', 'added') ? $user->memberships()->whereHas('project')->pluck('project_id')->all() : []; // whereHas: dự án trong Trash
         $rows = $rows->reject(fn ($n) => $n->type === 'added' && ! in_array($n->data['project_id'] ?? 0, $mine))->values();
         $tz = $user->timezone;
         $now = now($tz);

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Documents;
 
+use App\Models\AuditLog;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
@@ -165,6 +166,7 @@ class DocumentCategoryTest extends TestCase
         $this->assertModelMissing($tab); // tab ghim ở My tasks gỡ
         $this->postJson("/pages/{$page->id}/move", ['to' => (string) $this->project->id])->assertJsonValidationErrors('to');
 
+        $this->assertSame([], array_diff(AuditLog::distinct()->pluck('action')->all(), AuditLog::ACTIONS)); // bộ lọc Admin › Audit log có "moved"
         $this->postJson("/undo/$batch")->assertOk();
         $this->assertSame([null, $this->owner->id], [$page->fresh()->project_id, $page->fresh()->user_id]);
         $this->assertNotSoftDeleted($link);

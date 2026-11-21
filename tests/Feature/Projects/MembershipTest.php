@@ -10,6 +10,7 @@ use App\Models\ProjectInvitation;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\AuditService;
 use App\Services\InboxService;
 use App\Services\MembershipService;
 use App\Services\ProjectService;
@@ -199,6 +200,8 @@ class MembershipTest extends TestCase
 
         $row = collect(app(InboxService::class)->feed($lan))->firstWhere('type', 'added');
         $this->assertSame([$this->owner->name.' added you to this project as an Editor', 'Team', "/projects/{$this->project->id}"], [$row['text'], $row['title'], $row['url']]);
+        app(AuditService::class)->batch(fn () => $this->project->delete()); // dự án vào Trash: dòng ẩn (link sẽ ra 404)
+        $this->assertNull(collect(app(InboxService::class)->feed($lan))->firstWhere('type', 'added'));
     }
 
     /** 2026-11-21: thành viên tự rời dự án (việc về chưa giao như khi bị gỡ, Undo vào lại); Chủ dự án không rời được. */

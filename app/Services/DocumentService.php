@@ -130,13 +130,7 @@ class DocumentService
         if (! in_array($attachment->attachable_type, ['project', 'user'], true)) {
             $this->fail('to', 'Files attached to a task or a page move with it.');
         }
-        $target = $to === 'my' ? $actor : Project::find((int) $to);
-        if (! $target || ($target instanceof Project && ! $target->isEditableBy($actor))) {
-            $this->fail('to', 'Pick one of your projects where you can edit.');
-        }
-        if ($target instanceof User && $attachment->attachable_type === 'project' && $attachment->creator_id !== $actor->id) {
-            $this->fail('to', 'Only the person who added it can move it to their own files.');
-        }
+        $target = $this->moveTarget($to, $actor, $attachment->creator_id);
         if ($attachment->attachable_type === $target->getMorphClass() && $attachment->attachable_id === $target->id) {
             $this->fail('to', 'It is already there.');
         }
@@ -144,6 +138,23 @@ class DocumentService
         $attachment->update(['attachable_type' => $target->getMorphClass(), 'attachable_id' => $target->id, 'category' => null]);
 
         return $attachment;
+    }
+
+    /**
+     * Đích của Move to… (tệp, link, page): "my" là My files của mình (chỉ người đã thêm/tạo, không lấy của nhóm về làm
+     * riêng), hoặc id dự án mình là Biên tập trở lên, chưa lưu trữ.
+     */
+    private function moveTarget(string $to, User $actor, ?int $creatorId): User|Project
+    {
+        $target = $to === 'my' ? $actor : Project::find((int) $to);
+        if (! $target || ($target instanceof Project && ! $target->isEditableBy($actor))) {
+            $this->fail('to', 'Pick one of your projects where you can edit.');
+        }
+        if ($target instanceof User && $creatorId !== $actor->id) {
+            $this->fail('to', 'Only the person who added it can move it to their own files.');
+        }
+
+        return $target;
     }
 
     public function deleteAttachment(Attachment $attachment): string
@@ -287,13 +298,7 @@ class DocumentService
      */
     public function movePage(Page $page, User $actor, string $to): string
     {
-        $target = $to === 'my' ? $actor : Project::find((int) $to);
-        if (! $target || ($target instanceof Project && ! $target->isEditableBy($actor))) {
-            $this->fail('to', 'Pick one of your projects where you can edit.');
-        }
-        if ($target instanceof User && $page->creator_id !== $actor->id) {
-            $this->fail('to', 'Only the person who created the page can move it to their own files.');
-        }
+        $target = $this->moveTarget($to, $actor, $page->creator_id);
         if ($target instanceof Project ? $page->project_id === $target->id : $page->user_id === $actor->id) {
             $this->fail('to', 'It is already there.');
         }
