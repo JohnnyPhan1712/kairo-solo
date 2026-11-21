@@ -11,7 +11,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import Suggestion from '@tiptap/suggestion';
 import { BlockMath, InlineMath } from '@tiptap/extension-mathematics';
-import { looksLikeMarkdown, markdownHtml } from './markdown-read.js';
+import { markdownHtml, pasteAsMarkdown } from './markdown-read.js';
 import { renderTex } from './tex.js';
 
 export { renderTex };
@@ -526,8 +526,7 @@ export function createEditor(o) {
     const pasteMarkdown = (view, e) => {
         const text = e.clipboardData?.getData('text/plain');
         const html = e.clipboardData?.getData('text/html') || '';
-        if (!text || view.input?.shiftKey || ed.isActive('codeBlock') || !looksLikeMarkdown(text)) return false;
-        if (/data-pm-slice|<(h[1-6]|ul|ol|table|strong|b|em|i|a|blockquote|pre|code)[\s>]/i.test(html)) return false;
+        if (!text || view.input?.shiftKey || ed.isActive('codeBlock') || !pasteAsMarkdown(text, html)) return false;
         const doc = markdownDoc(text).content;
         // Một đoạn thì chèn vào giữa dòng đang gõ (giữ dấu cách hai đầu); nhiều khối thì Tiptap tự thay dòng trống hoặc tách dòng
         const space = (s) => (s ? [{ type: 'text', text: s }] : []);

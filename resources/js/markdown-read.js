@@ -60,3 +60,9 @@ export const looksLikeMarkdown = (s) =>
     /^ {0,3}(#{1,6}\s+\S|>\s?\S|```|~~~)|^\s*([-*+]|\d+[.)])\s+\S|^\s*\|.*\|\s*$/m.test(s) ||
     /\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|`[^`\n]+`|\[[^\]\n]+\]\([^)\s]+\)/.test(s) ||
     /\$\$[\s\S]+?\$\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]|(^|[^\w$\\])\$[^\s$](?:[^$\n]*?[^\s$\\])?\$(?!\d)/.test(s); // công thức
+
+// 2026-11-22, như Notion/BlockNote: chữ dán vào đọc thành Markdown khi có dáng Markdown và không kèm HTML dạng tài liệu.
+// HTML có thẻ định dạng hay đoạn <p> (trang web, Word, chính editor: data-pm-slice) thì giữ HTML; chữ thuần (Notepad, nút
+// Copy của ChatGPT) và HTML của trình soạn code (VS Code chỉ <div>/<span>) thì đọc Markdown.
+export const pasteAsMarkdown = (text, html = '') =>
+    looksLikeMarkdown(text) && !/data-pm-slice|<(p|h[1-6]|ul|ol|table|strong|b|em|i|a|blockquote|pre|code)[\s>]/i.test(html);

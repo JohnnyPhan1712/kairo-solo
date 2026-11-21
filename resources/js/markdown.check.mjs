@@ -2,7 +2,7 @@
 // Đợt 23: Export as Markdown của Page.
 import assert from 'node:assert/strict';
 import { pageFromMarkdown, toMarkdown } from './markdown.js';
-import { looksLikeMarkdown, markdownHtml } from './markdown-read.js';
+import { looksLikeMarkdown, markdownHtml, pasteAsMarkdown } from './markdown-read.js';
 
 const t = (text, ...marks) => ({ type: 'text', text, ...(marks.length ? { marks } : {}) });
 const p = (...c) => ({ type: 'paragraph', content: c });
@@ -88,5 +88,11 @@ assert.ok(!looksLikeMarkdown('giá $5 và $10'));
 const mathDoc = { type: 'doc', content: [p(t('a '), { type: 'inlineMath', attrs: { latex: 'x^2' } }), { type: 'blockMath', attrs: { latex: '\\sum_i i' } }] };
 assert.equal(toMarkdown(mathDoc), 'a $x^2$\n\n$$\n\\sum_i i\n$$\n');
 assert.equal(markdownHtml(toMarkdown(mathDoc)), `<p>a ${span('x^2')}</p>\n` + div('\\sum_i i'));
+// 2026-11-22: dán chữ dáng Markdown: chữ thuần và HTML của VS Code đọc Markdown; HTML dạng tài liệu (web, Word, chính editor) giữ HTML
+const md = '## Plan\n- **a**';
+assert.ok(pasteAsMarkdown(md) && pasteAsMarkdown(md, '<div style="color:#ccc"><span>## Plan</span></div><div><span>- **a**</span></div>'));
+assert.ok(!pasteAsMarkdown(md, '<p>## Plan</p><p>- **a**</p>')); // trang web chỉ có đoạn văn
+assert.ok(!pasteAsMarkdown(md, '<p class=MsoNormal><b>Plan</b></p>')); // Word
+assert.ok(!pasteAsMarkdown(md, '<div data-pm-slice="1 1 []"><h2>Plan</h2></div>')); // chính editor
+assert.ok(!pasteAsMarkdown('Just a sentence.') && !pasteAsMarkdown('giá $5 và $10'));
 console.log('markdown.check.mjs: ok');
-
