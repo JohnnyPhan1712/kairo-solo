@@ -184,7 +184,7 @@ php artisan migrate:fresh --seed
 | Thành viên sửa (editor) | `editor@kairo.test` | `password` |
 | Thành viên xem (viewer) | `viewer@kairo.test` | `password` |
 
-Kairo dùng nội bộ: `REGISTRATION=false` (mặc định khi không đặt, bản online đặt như vậy) tắt tự đăng ký và `/login/check`, quản trị viên tạo tài khoản ở Admin › Users với mật khẩu tạm, người dùng tự đổi ở Settings › Account; chỉ mời vào dự án được email đã có tài khoản. `.env.example` đặt `REGISTRATION=true` cho máy dev.
+Kairo dùng nội bộ: `REGISTRATION=false` (mặc định khi không đặt, bản online đặt như vậy) tắt tự đăng ký và `/login/check`, quản trị viên tạo tài khoản ở Admin › Users chỉ với tên và email (hệ thống sinh mật khẩu, gửi email đăng nhập; lần đăng nhập đầu phải đặt mật khẩu mới); chỉ mời vào dự án được email đã có tài khoản, và người đó vào thẳng dự án (email + dòng Inbox). `.env.example` đặt `REGISTRATION=true` cho máy dev.
 
 Seeder tạo thêm dự án "IS207 Course project" (từ mẫu dự án "Course project" mà owner đã tự lưu; owner là Chủ dự án, editor và viewer là thành viên; field Effort, Category), việc đủ trạng thái (todo, done, việc con, phụ thuộc, mốc), khối giờ hôm nay, một nguồn lịch mẫu (có hai hạn Moodle trùng 00:00), mẫu thuộc tính Effort của owner.
 

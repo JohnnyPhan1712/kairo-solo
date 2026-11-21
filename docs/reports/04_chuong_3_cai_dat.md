@@ -62,7 +62,7 @@ app/
 │   │                       # CalendarExportController, AuditController, TemplateController,
 │   │                       # Admin/UserController, Admin/AuditLogController
 │   ├── Requests/           # Form Request kiểm tra dữ liệu đầu vào (TaskRequest, ProfileUpdateRequest...)
-│   └── Middleware/         # EnsureAccountActive (chặn tài khoản bị khóa), EnsureUserIsAdmin
+│   └── Middleware/         # EnsureAccountActive (chặn tài khoản bị khóa), EnsurePasswordChanged, EnsureUserIsAdmin
 ├── Models/                 # 20 Eloquent Models: User, WorkingHour, Project, ProjectMember,
 │   │                       # ProjectInvitation, Task, Field, View,
 │   │                       # TimeBlock, Attachment, Page, Message, Comment,
@@ -118,7 +118,9 @@ resources/
 │   │                       # và tự động nạp toàn bộ resources/js/modules/*.js
 │   ├── tasks.js            # Store `tasks` trung tâm (quản lý việc, field, views, people, panel)
 │   ├── planner.js          # FullCalendar 6.1 (khởi tạo lưới ngày/tuần/tháng, kéo thả, khay Unscheduled)
-│   ├── editor.js           # Trình soạn thảo Tiptap (tự lưu, outline, tải tệp, lịch sử phiên bản)
+│   ├── editor.js           # Trình soạn thảo Tiptap (tự lưu, outline, tải tệp, lịch sử phiên bản, ô sửa công thức)
+│   ├── markdown-read.js    # Markdown thành HTML (marked) khi dán chữ và tải .md; tải lười cùng tiptap.js
+│   ├── tex.js              # Công thức LaTeX vẽ bằng KaTeX; tải lười
 │   └── modules/            # Cầu nối đồng bộ phản ứng giữa giao diện và API máy chủ:
 │       ├── organize.js     # Đồng bộ state giữa view dùng chung và API máy chủ (toStore, Alpine.effect)
 │       ├── planner.js      # Đồng bộ khối giờ với API (window.plannerSync)
@@ -132,7 +134,7 @@ resources/
 
 ### 3.2.3. Database
 
-- **24 bảng nghiệp vụ** được khởi tạo qua migration (19 bảng ban đầu, 2 bảng mẫu cộng thêm ngày 2026-11-05, `mention_logs` ngày 2026-11-16 và `away_ranges` ngày 2026-11-17, `inbox_notifications` ngày 2026-11-19; các migration khác chỉ thêm hoặc bỏ cột; 35 tệp migration gồm cả bảng người dùng, cache, jobs của Laravel): `users`, `working_hours`, `projects`, `project_members`, `project_invitations`, `fields`, `views`, `tasks`, `pages`, `messages`, `task_dependencies`, `time_blocks`, `attachments`, `comments`, `reminder_logs`, `calendar_sources`, `calendar_events`, `inbound_emails`, `audit_logs`, `project_templates`, `field_templates`, `mention_logs`, `away_ranges`, `inbox_notifications`.
+- **24 bảng nghiệp vụ** được khởi tạo qua migration (19 bảng ban đầu, 2 bảng mẫu cộng thêm ngày 2026-11-05, `mention_logs` ngày 2026-11-16 và `away_ranges` ngày 2026-11-17, `inbox_notifications` ngày 2026-11-19; các migration khác chỉ thêm hoặc bỏ cột; 36 tệp migration gồm cả bảng người dùng, cache, jobs của Laravel): `users`, `working_hours`, `projects`, `project_members`, `project_invitations`, `fields`, `views`, `tasks`, `pages`, `messages`, `task_dependencies`, `time_blocks`, `attachments`, `comments`, `reminder_logs`, `calendar_sources`, `calendar_events`, `inbound_emails`, `audit_logs`, `project_templates`, `field_templates`, `mention_logs`, `away_ranges`, `inbox_notifications`.
 - **Bảo vệ Chủ dự án duy nhất (BR13):** Bảng `project_members` sử dụng cột sinh (generated column) `owner_flag` (`CASE WHEN role = 'owner' THEN 1 ELSE NULL END`) kết hợp chỉ mục duy nhất `(project_id, owner_flag)`. MySQL chỉ cho phép một giá trị `1` duy nhất cho mỗi dự án, ngăn chặn triệt để tình trạng hai Chủ dự án ở cấp độ CSDL.
 - **Thứ tự tùy biến (Custom Order, BR22):** Bảng `tasks` lưu hai cột `position` (thứ tự trong dự án) và `my_position` (thứ tự trong My tasks của người phụ trách) với kiểu dữ liệu số thực `DOUBLE`. Khi người dùng kéo thả một việc vào giữa hai việc khác, hệ thống chỉ cần tính trung bình cộng vị trí của hai việc liền kề mà không cần phải cập nhật lại toàn bộ bảng.
 - **Quy ước Hạn chót (Due date):** Cột `due_at` lưu trữ theo chuẩn UTC. Giao diện người dùng trao đổi dạng `YYYY-MM-DD` hoặc `YYYY-MM-DDTHH:MM` theo múi giờ cá nhân. Đặc biệt, hạn cả ngày (không chỉ định giờ) được lưu trữ tại thời điểm **23:59:59** theo giờ địa phương của người dùng (giây 59 đóng vai trò dấu hiệu nhận biết hạn không có giờ).
@@ -147,6 +149,7 @@ resources/
 
 - Xác thực tài khoản dựa trên Laravel Breeze với giao diện tùy biến chuẩn Kairo: đăng ký, đăng nhập, quên mật khẩu, đặt lại mật khẩu và đăng xuất.
 - Middleware `EnsureAccountActive` kiểm tra trạng thái `is_active` của tài khoản trên mọi request, lập tức chấm dứt phiên làm việc nếu tài khoản bị quản trị viên khóa (BR43).
+- Tài khoản do quản trị viên cấp (UC42, 2026-11-21) có cờ `users.must_change_password`: middleware `EnsurePasswordChanged` đưa mọi trang về `/first-password` (`FirstPasswordController`), request JSON nhận 403; mật khẩu mới phải khác mật khẩu trong email. Đặt lại qua "Can't log in?" (`NewPasswordController`) cũng gỡ cờ.
 - Trang Profile (`ProfileController`) được thiết kế thành một form duy nhất tổng hợp thông tin cá nhân, múi giờ, cấu hình giờ làm việc từng ngày (`working_hours`), và đổi mật khẩu (yêu cầu mật khẩu hiện tại, bỏ route riêng của Breeze để tinh gọn).
 - Múi giờ mặc định được tự động nhận diện từ trình duyệt khi đăng ký (`Intl.DateTimeFormat().resolvedOptions().timeZone`), tránh bắt người dùng phải chọn thủ công.
 - Nút Thùng rác (Trash) được chuyển từ chân thanh bên lên vị trí thanh trên (topbar, bên cạnh ô tìm kiếm), luôn sẵn sàng thao tác ở mọi màn hình. Màn hình hướng dẫn lần đầu `/onboarding` 3 bước rườm rà được loại bỏ hoàn toàn để người dùng vào thẳng màn hình làm việc.
@@ -182,7 +185,7 @@ resources/
 *Use case: UC16–UC20, UC22.*
 
 - `ProjectService` quản lý vòng đời dự án: tạo dự án mới (gán người tạo làm Owner duy nhất), đổi tên, màu sắc, lưu trữ (Archived - chuyển toàn bộ dự án sang chế độ chỉ đọc) và xóa mềm đưa vào Thùng rác.
-- `MembershipService` quản lý thành viên: mời thành viên qua email (hỗ trợ cả người chưa có tài khoản) hoặc qua liên kết mời trực tiếp (`/invitations/{token}`). Hộp thoại Chia sẻ (Share dialog) tương tác qua API `POST /projects/{project}/invite-link` với các hành động bật/tắt/tạo lại link (`action = on|reset|off`).
+- `MembershipService` quản lý thành viên: mời qua email (2026-11-21: email đã có tài khoản thì `add()` thêm thẳng vào dự án, gửi email "X added you to Y" và dòng `added` ở Inbox; email chưa có tài khoản nhận lời mời có link 7 ngày) hoặc qua liên kết mời trực tiếp (`/invitations/{token}`). `leave()` cho thành viên không phải Chủ dự án tự rời (`DELETE /projects/{project}/membership`), hệ quả như bị gỡ, không có Undo. Hộp thoại Chia sẻ (Share dialog) tương tác qua API `POST /projects/{project}/invite-link` với các hành động bật/tắt/tạo lại link (`action = on|reset|off`).
 - **Trao đổi qua Messages:** Tab Messages trong dự án hiển thị danh sách các chủ đề thảo luận chung (lưu trong `taskState.messages`), cho phép thành viên gửi bài viết mới và trả lời bên dưới (mỗi câu trả lời là một bản ghi comment gắn với message). Xóa message sẽ xóa kèm toàn bộ câu trả lời trong cùng một lô audit và hỗ trợ Undo khôi phục đầy đủ.
 - **Bảng điều khiển Hoạt động (Activity Panel):** Activity không chiếm dụng một tab riêng mà được thiết kế thành một bảng trượt bên phải (slide-over panel) mở từ nút Activity ở đầu trang dự án (`shared/activity`). Dữ liệu tải từ `GET /projects/{project}/activity`, hỗ trợ lọc theo từng thành viên (kể cả cựu thành viên đã rời dự án) và cho phép Chủ dự án khôi phục trực tiếp các mục đã bị xóa nhầm.
 
@@ -193,6 +196,8 @@ resources/
 - `DocumentService` quản lý thống nhất ba loại tài nguyên: tệp tải lên, liên kết web và các trang ghi chú (Page).
 - **Tệp đính kèm (`Attachment`):** Giới hạn dung lượng tối đa 100 MB, lưu trữ tại thư mục riêng tư của Laravel ngoài `public/`, chủ động chặn các phần mở rộng nguy hiểm (thực thi, kịch bản như `.php`, `.exe`, `.sh`). Phục vụ tệp thông qua `DocumentController` có kiểm tra Policy và ép buộc header `Content-Disposition: attachment`.
 - **Trang ghi chú (Page):** Trình soạn thảo Tiptap lưu trữ nội dung kép: dạng JSON ở `pages.content` để hiển thị giàu tính năng và dạng văn bản thuần ở `content_text` để phục vụ tìm kiếm. Trang Page có thể được ghim thành một tab trên thanh điều hướng của dự án.
+- **Move to (2026-11-21):** `DocumentService::moveAttachment` chuyển tệp/link nằm thẳng ở dự án hoặc My files (Undo ở trình duyệt: chuyển ngược, đặt lại Category); `movePage` chuyển page trong một lô `AuditService` có dòng `moved` đầu lô (Undo đảo lại như `updated`), gỡ tab ghim ở nơi cũ và liên kết Add page trùng ở nơi mới; ảnh, tệp trong page đi theo, bình luận giữ nguyên và ẩn khi page ở My files.
+- **Markdown và công thức (2026-11-21, 2026-11-22):** `markdown-read.js` (thư viện `marked`, GFM) đổi chữ Markdown thành HTML để `tiptap.js` đọc theo schema editor: dán chữ Markdown, tải tệp `.md` lên Documents thành page. `tex.js` vẽ công thức LaTeX bằng KaTeX (`@tiptap/extension-mathematics`); cả hai chỉ tải lười cùng editor, không vào bundle chính. Máy chủ `Support\Html` giữ `data-type` (inline-math, block-math) và `data-latex` (≤ 2000 ký tự); bình luận đã lưu vẽ công thức bằng `window.kairoTex`.
 - **Theo dõi chỉnh sửa đồng thời (Presence, BR21):** Để tránh việc hai người cùng sửa đè nội dung nhau mà không cần dựng cụm WebSocket phức tạp, hệ thống sử dụng Laravel Cache: trình duyệt gửi nhịp tim định kỳ mỗi 20 giây tới `POST /pages/{page}/editing`, lưu khóa `page-editing:{id}` với thời gian sống (TTL) 45 giây. Khi người khác mở trang, hệ thống sẽ hiển thị cảnh báo "X đang chỉnh sửa trang này".
 - **Lịch sử phiên bản Page (Page History):** Lịch sử lưu trữ của Page được trích xuất trực tiếp từ các bản ghi `audit_logs` tương ứng. Người dùng có thể xem lại nội dung tại bất kỳ mốc thời gian nào và bấm "Khôi phục phiên bản này" (`POST /audit-logs/{log}/restore`) để phục hồi nội dung một cách an toàn.
 

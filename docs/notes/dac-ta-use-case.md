@@ -367,8 +367,8 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 - **Tiền điều kiện:** Là Chủ dự án của dự án chưa lưu trữ.
 - **Luồng chính (mời theo email):**
   1. Chủ dự án bấm Share, nhập một hoặc nhiều email, chọn vai trò Biên tập hoặc Chỉ xem, bấm Invite.
-  2. Hệ thống bỏ email đã là thành viên hoặc đang có lời mời chờ, tạo lời mời (token, hạn 7 ngày) cho từng email còn lại và gửi email có link (BR17).
-  3. Lời mời hiện trong mục "Pending invitations" của hộp Share.
+  2. Hệ thống bỏ email đã là thành viên hoặc đang có lời mời chờ. Email đã có tài khoản: thêm thẳng vào dự án với vai trò đã chọn, gửi email "X added you to Y" và tạo dòng `added` ở Inbox của người đó (2026-11-21, như Asana). Email chưa có tài khoản: tạo lời mời (token, hạn 7 ngày) và gửi email có link (BR17).
+  3. Người được thêm hiện ngay trong "Who has access"; lời mời hiện trong mục "Pending invitations" của hộp Share.
 - **Luồng thay thế:**
   - 1a. Invite link: Chủ dự án bật link cho một vai trò, bấm Copy link; tắt link hoặc tạo lại link thì link cũ ngừng hoạt động.
   - 3a. Thu hồi: bấm Revoke ở một lời mời đang chờ; link trong email không dùng được nữa.
@@ -379,7 +379,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 2c. Tắt đăng ký (dùng nội bộ) mà email chưa có tài khoản: không tạo lời mời, báo nhờ quản trị viên tạo tài khoản rồi mời lại.
   - 1d. Gỡ hoặc hạ vai trò Chủ dự án duy nhất: không cho (BR13).
   - 2b. Gửi email lỗi: lời mời vẫn được tạo, báo không gửi được và gợi ý gửi link trực tiếp.
-- **Hậu điều kiện:** Có lời mời chờ, link đang bật, hoặc thành viên đã đổi vai trò, đã bị gỡ.
+- **Hậu điều kiện:** Có thành viên mới, lời mời chờ, link đang bật, hoặc thành viên đã đổi vai trò, đã bị gỡ.
 - **Liên quan:** US14; FR19; BR13, BR17, BR42. **Màn hình:** Hộp Share (thêm invite link, Pending invitations).
 
 ### UC18. Tìm, lọc, sắp xếp danh sách dự án; gắn sao
@@ -476,8 +476,9 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 2b. Token không tồn tại, đã bị thu hồi, hết hạn hoặc đã dùng: báo rõ lý do, gợi ý xin link mới từ người mời.
   - 2c. Email của tài khoản khác email được mời: báo lời mời gửi cho địa chỉ nào, gợi ý đăng nhập đúng tài khoản hoặc xin invite link.
   - 2d. Dự án đã lưu trữ hoặc đã xóa: báo không tham gia được.
-- **Hậu điều kiện:** Người dùng là thành viên dự án với vai trò của lời mời.
-- **Liên quan:** US16; FR21; BR17. **Màn hình:** Trang lời mời, Đăng nhập, Đăng ký.
+  - 6a. Leave project (2026-11-21): thành viên không phải Chủ dự án chọn Leave project ở menu ⌄ của dự án, xác nhận; hệ quả như bị gỡ (việc về chưa giao, UC17 1c), về trang Projects; không có Undo (đã mất quyền, Chủ dự án thêm lại). Chủ dự án không có mục này; gọi thẳng thì báo lỗi.
+- **Hậu điều kiện:** Người dùng là thành viên dự án với vai trò của lời mời (hoặc đã rời dự án).
+- **Liên quan:** US16; FR19, FR21; BR13, BR17. **Màn hình:** Trang lời mời, Đăng nhập, Đăng ký.
 
 ---
 
@@ -519,6 +520,9 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 4a. Remove from tabs: chỉ bỏ ghim, page vẫn còn.
   - 1b. Documents của dự án → Add page: gắn một Page cá nhân của mình vào dự án dưới dạng liên kết; Page vẫn thuộc mình, thành viên dự án đọc được (chỉ đọc) qua liên kết (UC23 1c).
   - 4b. Delete page: hệ thống xóa mềm page kèm tệp của page, bỏ các tab ghim nó, hiện Undo; page vào Trash (BR20, BR41).
+  - 4c. Move to (2026-11-21): menu ⋯ của page → Move to › dự án mình là Biên tập trở lên (chưa lưu trữ) hoặc My files (chỉ người tạo page); ảnh, tệp trong page đi theo; bình luận giữ nguyên, ẩn khi page ở My files; tab ghim ở nơi cũ bị gỡ; liên kết Add page tới page đó ở nơi mới bị gỡ (trùng); Category về trống; toast có Undo (một lô nhật ký, dòng `moved`).
+  - 1c. Tải tệp `.md` lên Documents (2026-11-21): mỗi tệp thành một page (tiêu đề là dòng `# ...` đầu tệp, không có thì tên tệp); một tệp thì mở page luôn.
+  - 3c. Dán chữ Markdown hoặc công thức LaTeX (`$x$`, `$$x$$`, `\(x\)`, `\[x\]`): ra định dạng; menu "/" có Equation, Inline equation; bấm công thức để sửa (2026-11-22).
 - **Ngoại lệ:**
   - 3b. Mất kết nối khi tự lưu: báo chưa lưu được và thử lại; không mất nội dung đang gõ.
   - 1a. Người Chỉ xem: mở page ở chế độ đọc.
@@ -891,7 +895,8 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   3. Hệ thống đặt `is_locked`, chấm dứt các session đang mở của tài khoản đó, ghi nhật ký (BR39).
 - **Luồng thay thế:**
   - 2a. Unlock: tài khoản đăng nhập lại được.
-  - 4b. Create user: quản trị viên nhập tên, email, mật khẩu tạm; hệ thống tạo tài khoản kèm dữ liệu mặc định như UC01 bước 3 (cùng một hàm `User::open()`), email đã có thì báo lỗi. Người dùng đăng nhập bằng mật khẩu tạm và tự đổi ở Settings › Account; không bắt đổi lần đầu.
+  - 4b. Create user (2026-11-21): quản trị viên nhập tên và email; hệ thống sinh mật khẩu 12 ký tự (chữ, số), tạo tài khoản kèm dữ liệu mặc định như UC01 bước 3 (cùng một hàm `User::open()`), gửi ngay email gồm email đăng nhập, mật khẩu và link đăng nhập; email đã có thì báo lỗi. Lần đăng nhập đầu, mọi trang chuyển về "Choose your password" cho tới khi đặt mật khẩu mới khác mật khẩu trong email; đặt lại qua "Can't log in?" cũng được.
+  - 4c. Gửi email lỗi: tài khoản vẫn được tạo, quản trị viên được báo; người dùng dùng "Can't log in?" khi mail chạy lại.
 - **Ngoại lệ:**
   - 2b. Tự khóa chính mình hoặc khóa quản trị viên cuối cùng còn hoạt động: không cho (BR43).
   - 1a. Người không phải quản trị viên mở trang: 403 (middleware quản trị).
