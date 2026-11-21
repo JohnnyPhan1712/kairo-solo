@@ -48,6 +48,9 @@ export const webUrl = (s) => {
 // What an attachment is (plan 2.7), for its icon and the Files filters: image, pdf, file (any other file) or link.
 export const fileKind = (a) => (a.kind === 'link' ? 'link' : /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(a.name) ? 'image' : /\.pdf$/i.test(a.name) ? 'pdf' : 'file');
 export const FILE_ICONS = { image: 'image', pdf: 'file-text', file: 'file', link: 'link' };
+// Mô tả, bình luận soạn bằng editor bắt đầu bằng một thẻ khối; chữ cũ, từ email, .ics là chữ thường (cùng luật với App\Support\Html).
+// div: khối công thức (2026-11-22). Một chỗ dùng chung cho editor.js và store.js (isHtmlBody).
+export const isHtml = (v) => /^\s*<(p|h[1-6]|ul|ol|blockquote|pre|table|hr|img|div)[\s>\/]/i.test(v || '');
 // Liên kết tới một Page trong Kairo (Đợt 14): đường dẫn trong site có ?page=
 export const isPageLink = (url) => /^\/pages\/\d+\/view$/.test(url || '');
 export const fmtSize = (n) => (n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB');

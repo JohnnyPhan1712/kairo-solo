@@ -1,6 +1,6 @@
 // Store "tasks": việc, field, tệp, page, bình luận, lịch sử, mốc và phụ thuộc mà mọi màn hình cùng đọc (Đợt 20).
 import { fmtMins, parseMins } from '../planner-days.js';
-import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, fmtSize, planOf, FIELD_TYPES, toastOf } from './helpers.js';
+import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, toastOf } from './helpers.js';
 
 export default function register(Alpine, cfg) {
     Alpine.store('tasks', {
@@ -233,7 +233,7 @@ export default function register(Alpine, cfg) {
             return !!p && p.role !== 'viewer' && !p.archived; // an archived project is read-only (BR15)
         },
         // Đợt 24: bình luận soạn bằng editor là HTML (bắt đầu bằng thẻ khối), bình luận cũ là chữ thường
-        isHtmlBody: (v) => /^\s*<(p|h[1-6]|ul|ol|blockquote|pre|table|hr|img)[\s>\/]/i.test(v || ''),
+        isHtmlBody: isHtml, // 2026-11-22: dùng chung với editor (bình luận mở đầu bằng khối công thức là <div>)
         mentionsIn(body, code) {
             return this.members(code).filter((n) => body.includes('@' + n));
         },

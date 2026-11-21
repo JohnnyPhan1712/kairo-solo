@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { dateBucket, fileKind, filterRule, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
+import { dateBucket, fileKind, filterRule, isHtml, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -75,3 +75,5 @@ for (const [d, want] of [
 // Avatar colors: the same value as components/avatar.blade.php computes in PHP (Vietnamese names included)
 const { avIndex } = await import('./common/utils.js');
 for (const [n, want] of [['Lan Nguyen', 6], ['Quan Tran', 1], ['Kairo Admin', 0], ['Trần Văn Á', 2], ['', 0], [null, 0]]) assert.equal(avIndex(n), want, String(n));
+// 2026-11-22: bình luận mở đầu bằng khối công thức (<div data-type="block-math">) vẫn là HTML (store.isHtmlBody dùng chung hàm này)
+assert.ok(isHtml('<div data-type="block-math" data-latex="x"></div><p>a</p>') && isHtml('<p>a</p>') && !isHtml('plain <p> text') && !isHtml(''));
