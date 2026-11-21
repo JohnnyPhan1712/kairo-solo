@@ -1055,6 +1055,35 @@
     .rte-page > .rte-handle.is-item {
         margin-left: -9px;
     }
+    /* 2026-11-22: công thức (KaTeX). Trong editor bấm để sửa; mã sai hiện nguyên mã, tô đỏ */
+    .rte [data-type='block-math'] {
+        margin: 0.5em 0;
+        overflow-x: auto;
+        text-align: center;
+    }
+    .rte .tiptap-mathematics-render--editable,
+    .rte .ProseMirror [data-type='block-math'] {
+        cursor: pointer;
+        border-radius: 4px;
+    }
+    .rte .tiptap-mathematics-render--editable:hover,
+    .rte .ProseMirror [data-type='block-math']:hover,
+    .rte .ProseMirror-selectednode[data-type$='-math'] {
+        background: var(--hover);
+    }
+    .rte .inline-math-error,
+    .rte .block-math-error,
+    .tex-error {
+        color: var(--danger);
+        font-family: ui-monospace, monospace;
+        font-size: 0.9em;
+    }
+    .rte [data-type='inline-math']:empty::before,
+    .rte .block-math-inner:empty::before {
+        content: 'Empty equation';
+        color: var(--fg-3);
+        font-size: 0.9em;
+    }
     /* Đợt 24: @mention (editor, bình luận) và ảnh trong bình luận đã lưu */
     .rte [data-mention] {
         border-radius: 4px;

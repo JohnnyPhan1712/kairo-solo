@@ -13,8 +13,8 @@
 - **Hiệu năng đổi tab My tasks/Project (đã đo, chưa làm, người dùng để sau):** List, Board, Timeline, Calendar luôn nằm trong DOM (`x-show`, khoảng 11 nghìn phần tử), đổi tab thì view ẩn vẫn vẽ lại, 150–950ms. Phương án đề xuất: chỉ vẽ view đang mở (`x-if`, giữ vị trí cuộn) + tô tab ngay rồi vẽ ở khung hình sau.
 - **Markdown vào Page (2026-11-21, chưa commit):** dán chữ Markdown ra định dạng, tải `.md` lên Documents thành page, sửa nút 6 chấm của page bị ẩn khi rê sang. Dùng thư viện `marked`. Chi tiết: `decision.md` cùng ngày. Word không sửa (người dùng chốt).
 - **Mời vào dự án như Asana + Leave project (2026-11-21, chưa commit):** có tài khoản thì thêm thẳng, email + dòng `added` ở Inbox; menu ⌄ có Leave project. Chi tiết: `decision.md` cùng ngày. Word chưa sửa (UC17, UC22, bảng route).
-- **Đợt 2026-11-21 đã commit `53e9cb8` ở nhánh `feat/docs-markdown-invites` (chưa gộp `main`):** Markdown, nút 6 chấm, mời thẳng + Leave project, Rename/Copy link/Move to của tệp/link. **Chưa commit:** Move to cho Page; cấp tài khoản gửi email + bắt đổi mật khẩu lần đầu (migration `2026_11_21_000100`, bản online phải migrate). Chi tiết: `decision.md` cùng ngày.
-- **420 test đạt**, gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node.
+- **Đợt 2026-11-21 đã commit `53e9cb8` ở nhánh `feat/docs-markdown-invites` (chưa gộp `main`):** Markdown, nút 6 chấm, mời thẳng + Leave project, Rename/Copy link/Move to của tệp/link. Sau đó đã commit `77b6cf4` (Move to cho Page) và `3dad04a` (cấp tài khoản gửi email + bắt đổi mật khẩu lần đầu, migration `2026_11_21_000100`, bản online phải migrate). **Chưa commit:** công thức toán LaTeX (2026-11-22). Chi tiết: `decision.md` cùng ngày.
+- **421 test đạt**, gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node.
 - Quy tắc ở `AGENTS.md` (`CLAUDE.md` chỉ là cầu nối). Trước khi code: đọc `docs/notes/kien-truc-code.md`. Quyết định đã chốt: `docs/decision.md`.
 
 ## Việc tiếp theo

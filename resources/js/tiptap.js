@@ -1,6 +1,6 @@
 // Tiptap set up for Kairo (plan D10): the editor of pages and of a project's description. The editor component
 // (editor.js) loads this file the first time an editor opens, so screens without one never download it.
-import { Editor, Extension, Mark, Node, generateJSON, mergeAttributes } from '@tiptap/core';
+import { Editor, Extension, InputRule, Mark, Node, generateJSON, mergeAttributes } from '@tiptap/core';
 import Highlight from '@tiptap/extension-highlight';
 import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
@@ -10,7 +10,64 @@ import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import Suggestion from '@tiptap/suggestion';
-import { looksLikeMarkdown, markdownHtml } from './markdown.js';
+import { BlockMath, InlineMath } from '@tiptap/extension-mathematics';
+import { looksLikeMarkdown, markdownHtml } from './markdown-read.js';
+import { renderTex } from './tex.js';
+
+export { renderTex };
+
+// ---- 2026-11-22, công thức toán như Notion (KaTeX). Bản 3.32 gõ $$x$$ ra công thức trong dòng; Kairo đổi theo Notion/Pandoc:
+// $x$ trong dòng (sau $ mở và trước $ đóng không có dấu cách, nên "giá $5 và $10" vẫn là chữ), $$x$$ đứng riêng một dòng là
+// khối công thức. getText (tìm kiếm, content_text) lấy mã LaTeX.
+const findDollar = (text) => {
+    const m = /(^|[^\w$\\])\$([^\s$](?:[^$\n]*?[^\s$\\])?)\$$/.exec(text);
+    return m ? { index: m.index + m[1].length, text: m[0].slice(m[1].length), data: { latex: m[2] } } : null;
+};
+const MathInline = InlineMath.extend({
+    renderText: ({ node }) => node.attrs.latex,
+    addInputRules() {
+        return [
+            new InputRule({
+                find: findDollar,
+                handler: ({ state, range, match }) => {
+                    state.tr.replaceWith(range.from, range.to, this.type.create({ latex: match.data.latex }));
+                },
+            }),
+        ];
+    },
+});
+const MathBlock = BlockMath.extend({
+    renderText: ({ node }) => node.attrs.latex,
+    addInputRules() {
+        return [
+            new InputRule({
+                find: /^\$\$([^$]+)\$\$$/,
+                handler: ({ state, range, match }) => {
+                    const $from = state.doc.resolve(range.from);
+                    if ($from.parent.textContent !== match[0]) return null; // chỉ khi cả dòng là $$...$$
+                    state.tr.replaceWith($from.before(), $from.after(), this.type.create({ latex: match[1].trim() }));
+                },
+            }),
+        ];
+    },
+});
+
+// Công thức dán từ trang đã vẽ bằng KaTeX (ChatGPT, Wikipedia...): HTML mang mã gốc trong <annotation encoding="application/x-tex">
+function katexPaste(html) {
+    if (!html.includes('katex')) return html;
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const swap = (el, block) => {
+        const tex = el.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
+        if (tex == null) return;
+        const n = doc.createElement(block ? 'div' : 'span');
+        n.dataset.type = block ? 'block-math' : 'inline-math';
+        n.dataset.latex = tex.trim();
+        el.replaceWith(n);
+    };
+    doc.querySelectorAll('.katex-display').forEach((el) => swap(el, true));
+    doc.querySelectorAll('.katex').forEach((el) => swap(el, false));
+    return doc.body.innerHTML;
+}
 
 // An icon from the sprite of the shell (app-shell, shell)
 const icon = (name, size = 16) =>
@@ -417,7 +474,7 @@ export function threadPos(doc, thread) {
 // thẻ lạ (script, onclick...) bị bỏ ở bước này; HTML được đọc trong tài liệu tách rời nên không chạy gì.
 let mdExtensions = null;
 export function markdownDoc(text) {
-    mdExtensions ||= [StarterKit.configure({ link: { defaultProtocol: 'https' } }), Highlight, Image, TaskList, TaskItem.configure({ nested: true }), TableKit];
+    mdExtensions ||= [StarterKit.configure({ link: { defaultProtocol: 'https' } }), Highlight, Image, TaskList, TaskItem.configure({ nested: true }), TableKit, InlineMath, BlockMath];
     const doc = generateJSON(markdownHtml(text), mdExtensions);
     if (!doc.content?.length) doc.content = [{ type: 'paragraph' }];
     return doc;
@@ -519,9 +576,28 @@ export function createEditor(o) {
             TableKit.configure({ table: { resizable: false } }),
             Placeholder.configure({ placeholder: o.placeholder }),
             Slash,
+            // 2026-11-22: công thức; bấm vào thì mở ô sửa LaTeX của component (o.math), chỉ đọc thì không
+            MathInline.configure({ onClick: (node, pos) => ed.isEditable && o.math?.(node, pos) }),
+            MathBlock.configure({ katexOptions: { displayMode: true }, onClick: (node, pos) => ed.isEditable && o.math?.(node, pos) }),
+            // Dòng chỉ có "$$" rồi Enter: thành khối công thức trống và mở ô sửa (như Notion)
+            Extension.create({
+                name: 'mathEnter',
+                addKeyboardShortcuts: () => ({
+                    Enter: ({ editor }) => {
+                        const { $from, empty } = editor.state.selection;
+                        if (!empty || $from.parent.type.name !== 'paragraph' || $from.parent.textContent !== '$$') return false;
+                        const at = $from.before();
+                        editor.chain().deleteRange({ from: at, to: $from.after() }).insertContentAt(at, { type: 'blockMath', attrs: { latex: '' } }).run();
+                        const node = editor.state.doc.nodeAt(at);
+                        if (node?.type.name === 'blockMath') o.math?.(node, at);
+                        return true;
+                    },
+                }),
+            }),
         ],
         editorProps: {
             attributes: { 'aria-label': o.label },
+            transformPastedHTML: katexPaste, // 2026-11-22: công thức đã vẽ (ChatGPT, web) thành nút công thức
             handleKeyDown: (view, e) => {
                 if (!o.submit || e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return false;
                 o.submit();

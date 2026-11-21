@@ -59,6 +59,20 @@ class DescriptionAndPageLinkTest extends TestCase
     }
 
     /** S4: nội dung không bắt đầu bằng thẻ khối mà có dạng thẻ thì lưu thành đoạn văn đã thoát ký tự, x-html cũng không chạy được. */
+    /** 2026-11-22: công thức giữ loại và mã LaTeX (thoát ký tự), bỏ thuộc tính lạ; chữ thuần và tìm kiếm page lấy mã LaTeX. */
+    public function test_equations_survive_cleaning_and_show_as_latex_in_plain_text(): void
+    {
+        $dirty = '<div data-type="block-math" data-latex="\int_0^1 x"></div><p>a <span data-type="inline-math" data-latex="x &lt; 1" onclick="x()"></span></p>'
+            .'<span data-type="evil" data-latex="y">z</span>';
+        $clean = Html::safe($dirty); // bắt đầu bằng khối công thức (div) vẫn là HTML
+        $this->assertStringContainsString('<div data-type="block-math" data-latex="\int_0^1 x"></div>', $clean);
+        $this->assertStringContainsString('<span data-type="inline-math" data-latex="x &lt; 1"></span>', $clean);
+        $this->assertStringNotContainsString('onclick', $clean);
+        $this->assertStringNotContainsString('evil', $clean);
+        $this->assertSame("\$\\int_0^1 x\$\na \$x < 1\$\nz", Html::plain($clean));
+        $this->assertStringContainsString('E=mc^2', Page::extractText(['type' => 'doc', 'content' => [['type' => 'blockMath', 'attrs' => ['latex' => 'E=mc^2']]]]));
+    }
+
     public function test_tag_like_plain_text_is_stored_escaped(): void
     {
         $task = $this->task();

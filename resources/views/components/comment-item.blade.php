@@ -17,7 +17,7 @@
             </span>
         </p>
         <template x-if="!editing && $store.tasks.isHtmlBody(c.body)">
-            <div class="rte cmt break-words text-[13px] text-fg-2" x-html="c.body" @click="view($event)"></div>
+            <div class="rte cmt break-words text-[13px] text-fg-2" x-html="c.body" x-effect="c.body; $nextTick(() => window.kairoTex($el, c.body))" @click="view($event)"></div>
         </template>
         <p x-show="!editing && !$store.tasks.isHtmlBody(c.body)" class="whitespace-pre-wrap break-words text-[13px] text-fg-2"><template x-for="(p, i) in $store.tasks.textParts(c.body, {{ $code }})" :key="i"><span><template x-if="p.href"><a :href="p.href" target="_blank" rel="noopener noreferrer" class="text-accent-text underline underline-offset-2" x-text="p.text"></a></template><template x-if="!p.href"><span :class="p.at && 'font-semibold text-accent-text'" x-text="p.text"></span></template></span></template></p>
         <template x-if="editing">

@@ -18,7 +18,8 @@ class Html
         'p' => [], 'br' => [], 'strong' => [], 'b' => [], 'em' => [], 'i' => [], 's' => [], 'u' => [], 'code' => [], 'pre' => [],
         'mark' => [], 'blockquote' => [], 'hr' => [], 'h1' => [], 'h2' => [], 'h3' => [], 'ul' => ['data-type'], 'ol' => ['start'],
         'li' => ['data-type', 'data-checked'], 'a' => ['href'], 'img' => ['src', 'alt', 'width'], 'table' => [], 'thead' => [], 'tbody' => [],
-        'tr' => [], 'th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan'], 'label' => [], 'span' => ['data-mention'], 'div' => [],
+        'tr' => [], 'th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan'], 'label' => [], 'span' => ['data-mention', 'data-type', 'data-latex'],
+        'div' => ['data-type', 'data-latex'], // 2026-11-22: công thức (inline-math, block-math), mã LaTeX trong data-latex
         'input' => ['type', 'checked'],
     ];
 
@@ -27,7 +28,7 @@ class Html
 
     public static function isHtml(?string $v): bool
     {
-        return (bool) preg_match('/^\s*<(p|h[1-6]|ul|ol|blockquote|pre|table|hr|img)[\s>\/]/i', (string) $v);
+        return (bool) preg_match('/^\s*<(p|h[1-6]|ul|ol|blockquote|pre|table|hr|img|div)[\s>\/]/i', (string) $v); // div: khối công thức
     }
 
     /** Lọc theo danh sách cho phép bằng cách dựng cây mới (không xóa trên cây cũ); href, src chỉ http(s), mailto, đường dẫn trong site. */
@@ -78,6 +79,9 @@ class Html
                     'type' => $v === 'checkbox',
                     'width' => (bool) preg_match('/^[1-9]\d{1,3}$/', $v), // Đợt 23: độ rộng ảnh (px) kéo ở editor
                     'data-mention' => ctype_digit($v), // Đợt 24: id người được nhắc
+                    // 2026-11-22: ul/li là checklist; span/div chỉ nhận loại công thức. data-latex là chữ (DOM tự thoát), giới hạn độ dài
+                    'data-type' => in_array($tag, ['ul', 'li'], true) || in_array($v, ['inline-math', 'block-math'], true),
+                    'data-latex' => in_array($n->getAttribute('data-type'), ['inline-math', 'block-math'], true) && mb_strlen($v) <= 2000,
                     default => true,
                 };
                 if ($ok) {
@@ -96,7 +100,9 @@ class Html
         if (! self::isHtml($v)) {
             return $v;
         }
-        $v = preg_replace('#<br\s*/?>|</(p|h[1-6]|li|blockquote|pre|tr)>#i', "\n", $v);
+        // 2026-11-22: công thức không có chữ bên trong, hiện mã LaTeX giữa hai dấu $
+        $v = preg_replace_callback('#<(span|div)\b[^>]*\bdata-latex="([^"]*)"[^>]*>.*?</\1>#is', fn ($m) => '$'.$m[2].'$'.(strtolower($m[1]) === 'div' ? "\n" : ''), $v);
+        $v = preg_replace('#<br\s*/?>|</(p|h[1-6]|li|blockquote|pre|tr|div)>#i', "\n", $v);
 
         return trim(preg_replace("/\n{2,}/", "\n", html_entity_decode(strip_tags($v), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
     }

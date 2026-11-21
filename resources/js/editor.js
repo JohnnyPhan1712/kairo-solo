@@ -11,7 +11,7 @@ import { toMarkdown } from './markdown.js';
 import { iso, webUrl } from './tasks/helpers.js';
 
 // Mô tả soạn bằng editor bắt đầu bằng một thẻ khối; mô tả cũ, từ email, .ics là chữ thường (cùng luật với App\Support\Html)
-export const isHtml = (v) => /^\s*<(p|h[1-6]|ul|ol|blockquote|pre|table|hr|img)[\s>\/]/i.test(v || '');
+export const isHtml = (v) => /^\s*<(p|h[1-6]|ul|ol|blockquote|pre|table|hr|img|div)[\s>\/]/i.test(v || ''); // div: khối công thức (2026-11-22)
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const asHtml = (v) => (!v ? '' : isHtml(v) ? v : v.split('\n').map((l) => `<p>${esc(l)}</p>`).join(''));
 
@@ -31,6 +31,8 @@ const BLOCKS = [
     { key: 'divider hr', label: 'Divider', icon: 'separator-horizontal', group: 4, run: (c) => c.setHorizontalRule() },
     { key: 'quote', label: 'Quote', icon: 'text-quote', group: 4, run: (c) => c.toggleBlockquote() },
     { key: 'code', label: 'Code block', icon: 'square-code', group: 4, run: (c) => c.toggleCodeBlock() },
+    { key: 'equation math latex formula tex', label: 'Equation', icon: 'sigma', group: 4, math: 'blockMath' }, // 2026-11-22
+    { key: 'inline equation math latex formula tex', label: 'Inline equation', icon: 'sigma', group: 4, math: 'inlineMath' },
     { key: 'image picture', label: 'Image', icon: 'image', group: 4, pick: 'image' },
     { key: 'file attachment', label: 'File', icon: 'paperclip', group: 4, pick: 'file' },
 ];
@@ -54,6 +56,8 @@ const TEMPLATES = [
 
 export default function register(Alpine) {
     Alpine.store('emoji', { find: findEmoji }); // bảng emoji (components/emoji-picker)
+    // 2026-11-22: công thức trong HTML đã lưu (bình luận vẽ bằng x-html): tải KaTeX chỉ khi có công thức
+    window.kairoTex = (el, html) => /data-latex/.test(html || '') && import('./tex.js').then((m) => m.renderMathIn(el));
     Alpine.data('editor', (target, o = {}) => {
         // Kept out of Alpine's reactive data: ProseMirror breaks when its objects are wrapped in a proxy.
         let ed = null;
@@ -116,6 +120,7 @@ export default function register(Alpine) {
                         saveTimer = setTimeout(() => this.save(), 300);
                     },
                     files: (list, pos) => this.insertFiles(list, pos),
+                    math: (node, pos) => this.openMath(node, pos), // 2026-11-22: bấm vào công thức
                     submit: o.submit && (() => o.submit()), // Đợt 24: ô bình luận, Ctrl/Cmd+Enter gửi
                     // Đợt 24: "@" + tên thành viên của dự án (việc dự án, page dự án) thành mention
                     mention: {
@@ -260,6 +265,14 @@ export default function register(Alpine) {
                     chain.run();
                     return this.openEmoji();
                 }
+                if (item.math) {
+                    // công thức trống rồi mở ô sửa; Cancel khi chưa nhập gì thì bỏ công thức đó
+                    chain.insertContent({ type: item.math, attrs: { latex: '' } }).run();
+                    let at = null;
+                    ed.state.doc.descendants((n, p) => (at === null && n.type.name === item.math && !n.attrs.latex ? ((at = p), false) : at === null));
+                    if (at !== null) this.openMath(ed.state.doc.nodeAt(at), at);
+                    return;
+                }
                 if (!item.pick) return item.run(chain).run();
                 chain.run();
                 const input = root.querySelector('[data-editor-pick]');
@@ -292,6 +305,41 @@ export default function register(Alpine) {
                     .filter((n) => n !== st().me && n.toLowerCase().includes(s))
                     .slice(0, 8)
                     .map((n) => ({ key: 'p:' + n, label: n, id: String(window.taskSync?.personId(n) ?? n), person: true }));
+            },
+            // ---- 2026-11-22: ô sửa công thức (LaTeX) cạnh công thức, xem trước bằng KaTeX; Enter lưu, Shift+Enter xuống dòng
+            math: null, // { pos, block, latex, fresh, style }
+            openMath(node, pos) {
+                const r = ed.view.coordsAtPos(pos);
+                const x = Math.max(8, Math.min(r.left, innerWidth - 340));
+                const style = `left:${x}px;` + (r.bottom + 220 < innerHeight ? `top:${r.bottom + 8}px` : `bottom:${innerHeight - r.top + 8}px`);
+                this.math = { pos, block: node.type.name === 'blockMath', latex: node.attrs.latex || '', fresh: !node.attrs.latex, style };
+            },
+            texPreview(el, latex) {
+                if (tip) tip.renderTex(el, latex, !!this.math?.block);
+            },
+            saveMath() {
+                const m = this.math;
+                if (!m) return;
+                const latex = m.latex.trim();
+                if (!latex) return this.removeMath();
+                this.math = null;
+                ed.chain().focus().command(({ tr }) => {
+                    const node = tr.doc.nodeAt(m.pos);
+                    if (!node || !/Math$/.test(node.type.name)) return false;
+                    tr.setNodeMarkup(m.pos, null, { ...node.attrs, latex });
+                    return true;
+                }).run();
+            },
+            closeMath() {
+                if (this.math?.fresh) return this.removeMath();
+                this.math = null;
+                ed?.commands.focus();
+            },
+            removeMath() {
+                const m = this.math;
+                this.math = null;
+                const node = m && ed.state.doc.nodeAt(m.pos);
+                if (node && /Math$/.test(node.type.name)) ed.chain().focus().deleteRange({ from: m.pos, to: m.pos + node.nodeSize }).run();
             },
             // Bảng emoji ở chỗ con trỏ (từ "/" Emoji); nút emoji của ô bình luận dùng popover riêng
             openEmoji() {

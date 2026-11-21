@@ -134,4 +134,18 @@
         <x-emoji-picker pick="insertEmoji(e)" />
     </div>
 </template>
+{{-- 2026-11-22: sửa công thức (LaTeX), xem trước bằng KaTeX; Enter lưu, Shift+Enter xuống dòng, Esc hủy --}}
+<template x-if="math">
+    <div class="fixed z-50 w-80 rounded-lg border border-line-strong bg-raised p-2 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="math.style" role="dialog" aria-label="Edit equation"
+         @click.outside="saveMath()" @keydown.escape.stop.prevent="closeMath()">
+        <textarea x-model="math.latex" x-init="$nextTick(() => $el.focus())" rows="2" spellcheck="false" class="input w-full resize-y py-1.5 font-mono text-[13px]"
+                  aria-label="LaTeX" placeholder="e.g. \frac{a}{b} or x^2 + y^2 = r^2" @keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); saveMath() }"></textarea>
+        <div class="tex-preview mt-2 min-h-9 overflow-x-auto rounded-md bg-bg px-2 py-1.5 text-center text-fg" x-effect="texPreview($el, math.latex)" aria-live="polite"></div>
+        <div class="mt-2 flex items-center gap-1.5">
+            <button type="button" class="btn btn-quiet btn-sm text-danger" @click="removeMath()"><x-icon name="trash-2" :size="14" />Remove</button>
+            <span class="ml-auto text-[11px] text-fg-3">Enter to save</span>
+            <x-btn variant="primary" size="sm" @click="saveMath()">Done</x-btn>
+        </div>
+    </div>
+</template>
 <input type="file" data-editor-pick multiple class="hidden" tabindex="-1" aria-hidden="true" @change="insertFiles([...$event.target.files]); $event.target.value = ''">

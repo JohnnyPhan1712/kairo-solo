@@ -1,7 +1,8 @@
 // Run: node resources/js/markdown.check.mjs
 // Đợt 23: Export as Markdown của Page.
 import assert from 'node:assert/strict';
-import { looksLikeMarkdown, markdownHtml, pageFromMarkdown, toMarkdown } from './markdown.js';
+import { pageFromMarkdown, toMarkdown } from './markdown.js';
+import { looksLikeMarkdown, markdownHtml } from './markdown-read.js';
 
 const t = (text, ...marks) => ({ type: 'text', text, ...(marks.length ? { marks } : {}) });
 const p = (...c) => ({ type: 'paragraph', content: c });
@@ -70,4 +71,22 @@ assert.deepEqual(pageFromMarkdown('hi', 'Week 2.md'), { title: 'Week 2', markdow
 assert.equal(pageFromMarkdown('## Sub\nhi', 'a.markdown').title, 'a');
 assert.ok(looksLikeMarkdown('## Plan\ntext') && looksLikeMarkdown('use **this**') && looksLikeMarkdown('- one\n- two'));
 assert.ok(!looksLikeMarkdown('Just a sentence, 3 * 4 = 12.') && !looksLikeMarkdown('Price #1 item'));
+// 2026-11-22: công thức. $x$, \(x\) trong dòng; $$x$$, \[x\] riêng dòng là khối; quy tắc $ của Pandoc giữ "giá $5 và $10" là chữ
+const span = (t) => `<span data-type="inline-math" data-latex="${t}"></span>`;
+const div = (t) => `<div data-type="block-math" data-latex="${t}"></div>\n`;
+assert.equal(markdownHtml('Euler: $e^{i\\pi}+1=0$ done'), `<p>Euler: ${span('e^{i\\pi}+1=0')} done</p>\n`);
+assert.equal(markdownHtml('ChatGPT \\(a^2+b^2=c^2\\) here'), `<p>ChatGPT ${span('a^2+b^2=c^2')} here</p>\n`);
+assert.equal(markdownHtml('giá $5 và $10 nhé'), '<p>giá $5 và $10 nhé</p>\n');
+assert.equal(markdownHtml('$$\n\\int_0^1 x\\,dx\n$$'), div('\\int_0^1 x\\,dx'));
+assert.equal(markdownHtml('\\[\n\\frac{a}{b}\n\\]\n\nAfter'), div('\\frac{a}{b}') + '<p>After</p>\n');
+assert.equal(markdownHtml('mid $$x+1$$ text'), `<p>mid ${span('x+1')} text</p>\n`);
+assert.equal(markdownHtml('`$x$` code'), '<p><code>$x$</code> code</p>\n');
+assert.equal(markdownHtml('a $x<y$ "q"'), `<p>a ${span('x&lt;y')} &quot;q&quot;</p>\n`);
+assert.equal(markdownHtml('- item $x$'), `<ul>\n<li>item ${span('x')}</li>\n</ul>\n`);
+assert.ok(looksLikeMarkdown('Euler $e$ ok') && looksLikeMarkdown('see \\(x\\)') && looksLikeMarkdown('$$\nx\n$$'));
+assert.ok(!looksLikeMarkdown('giá $5 và $10'));
+const mathDoc = { type: 'doc', content: [p(t('a '), { type: 'inlineMath', attrs: { latex: 'x^2' } }), { type: 'blockMath', attrs: { latex: '\\sum_i i' } }] };
+assert.equal(toMarkdown(mathDoc), 'a $x^2$\n\n$$\n\\sum_i i\n$$\n');
+assert.equal(markdownHtml(toMarkdown(mathDoc)), `<p>a ${span('x^2')}</p>\n` + div('\\sum_i i'));
 console.log('markdown.check.mjs: ok');
+

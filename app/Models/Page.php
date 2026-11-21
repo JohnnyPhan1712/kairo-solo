@@ -44,7 +44,9 @@ class Page extends Model
             }
             $sep = in_array($n['type'] ?? '', ['paragraph', 'heading', 'blockquote', 'codeBlock', 'tableRow']) ? "\n" : '';
 
-            return ($n['text'] ?? '').implode('', array_map($walk, $n['content'] ?? [])).$sep;
+            $latex = isset($n['attrs']['latex']) ? $n['attrs']['latex'].' ' : ''; // 2026-11-22: công thức tìm được theo mã LaTeX
+
+            return ($n['text'] ?? '').$latex.implode('', array_map($walk, $n['content'] ?? [])).$sep;
         };
 
         return preg_replace("/\n\s*\n+/", "\n", trim($walk($node)));
