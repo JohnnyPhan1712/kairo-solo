@@ -46,6 +46,7 @@ class NewPasswordController extends Controller
                 $user->forceFill([
                     'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
+                    'must_change_password' => false, // 2026-11-21: tự đặt qua link quên mật khẩu cũng là đã đặt mật khẩu riêng
                 ])->save();
 
                 event(new PasswordReset($user));

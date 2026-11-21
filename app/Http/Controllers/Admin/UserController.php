@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\NotificationMail;
 use App\Models\User;
 use App\Services\AdminUserService;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Module Quản trị (UC42). Phụ trách: Phát. Danh sách tài khoản, tạo, khóa, mở khóa; quyền do middleware `admin`.
@@ -32,18 +35,28 @@ class UserController extends Controller
         return view('admin.users', ['users' => $users, 'filters' => $f]);
     }
 
-    /** Rà soát S3, Đợt 7: dùng nội bộ, quản trị viên cấp tài khoản với mật khẩu tạm; người dùng tự đổi ở Settings › Account. */
+    /**
+     * Rà soát S3, Đợt 7: dùng nội bộ, quản trị viên cấp tài khoản. 2026-11-21: chỉ nhập tên + email; hệ thống sinh mật khẩu,
+     * luôn gửi email (email đăng nhập, mật khẩu, link đăng nhập); lần đăng nhập đầu phải đặt mật khẩu mới (EnsurePasswordChanged).
+     */
     public function store(Request $request)
     {
         $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'string', Password::defaults()],
         ], ['email.unique' => 'This email already has an account.']);
-        User::open($data);
+        $password = Str::password(12, symbols: false); // không ký tự đặc biệt: dễ gõ lại từ email
+        $user = User::open($data + ['password' => $password, 'must_change_password' => true]);
+        try {
+            Mail::to($user->email)->queue(new NotificationMail('account', 'Your Kairo account is ready', [
+                'name' => $user->name, 'email' => $user->email, 'password' => $password, 'url' => route('login'),
+            ]));
+        } catch (Throwable) {
+            return back()->with('status', 'Created an account for '.$user->email.', but the email could not be sent. Once mail works, they can use “Can\'t log in?” on the sign-in page to set a password.');
+        }
 
-        return back()->with('status', 'Created an account for '.$data['email']);
+        return back()->with('status', 'Created an account for '.$user->email.' and emailed the login details');
     }
 
     public function update(Request $request, User $user, AdminUserService $accounts)

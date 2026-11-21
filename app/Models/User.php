@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
     'about', 'week_start', 'toast_seconds', 'compact', 'row_numbers', 'notify_paused_until', 'browser_notify', 'away_pause', // Đợt 25
     'nav', 'quiet_on', 'quiet_from', 'quiet_to', 'quiet_days', 'email_assigned', 'email_comments', 'email_completed', 'weekly_overdue', // Đợt 26
     'day_review',
+    'must_change_password', // 2026-11-21: tài khoản do quản trị viên cấp, mật khẩu tự sinh
 ])]
 #[Hidden(['password', 'remember_token', 'inbox_token', 'calendar_token'])]
 class User extends Authenticatable
@@ -76,6 +77,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'must_change_password' => 'boolean', // 2026-11-21
             'is_locked' => 'boolean',
             'doc_categories' => 'array',
             'remind_day_before' => 'boolean',

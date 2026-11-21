@@ -1,18 +1,17 @@
 {{-- Admin → Users (UC42, BR43). Lọc là form GET, khóa là PATCH /admin/users/{user}, Create user là POST /admin/users
-     (dùng nội bộ, rà soát S3: quản trị viên cấp tài khoản với mật khẩu tạm). --}}
+     (dùng nội bộ, rà soát S3; 2026-11-21: chỉ tên + email, mật khẩu tự sinh gửi qua email, lần đầu phải đổi). --}}
 @php $filtering = collect($filters)->filter()->isNotEmpty(); @endphp
 <x-app-shell title="Admin: users" active="admin-users">
     @include('admin.partials.console-tabs', ['active' => 'admin-users'])
-    @php $creating = $errors->hasAny(['name', 'email', 'password']); @endphp
+    @php $creating = $errors->hasAny(['name', 'email']); @endphp
     <div x-data="{ creating: @js($creating) }">
     <form method="POST" action="{{ url('/admin/users') }}" x-show="creating" @unless ($creating) x-cloak @endunless class="mx-6 mt-5 max-w-[760px] rounded-md border border-line bg-panel p-4" aria-labelledby="new-user-title">
         @csrf
         <h2 id="new-user-title" class="text-[14px] font-semibold">New account</h2>
-        <p class="mt-1 text-[12px] text-fg-3">Share the email and temporary password with the person. They can change the password in Settings › Account.</p>
-        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <p class="mt-1 text-[12px] text-fg-3">Kairo makes a password and emails the sign-in details to this address. On first sign-in they choose their own password.</p>
+        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <x-field label="Name" for="nu-name" required :error="$errors->first('name')"><input id="nu-name" x-ref="newName" name="name" class="input w-full" value="{{ old('name') }}" maxlength="255" required autocomplete="off"></x-field>
             <x-field label="Email" for="nu-email" required :error="$errors->first('email')"><input id="nu-email" name="email" type="email" class="input w-full" value="{{ old('email') }}" maxlength="255" required autocomplete="off"></x-field>
-            <x-field label="Temporary password" for="nu-pass" required :error="$errors->first('password')"><input id="nu-pass" name="password" type="text" class="input w-full" minlength="8" required autocomplete="new-password"></x-field>
         </div>
         <div class="mt-3 flex gap-2">
             <x-btn variant="primary" type="submit" size="sm">Create account</x-btn>
