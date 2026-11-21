@@ -64,7 +64,7 @@ Project Messages stay: in a Zalo group, a leader's announcement scrolls away und
 
 - Working name: **Kairo**. Proposed by the assistant at the owner's request ("a short name in the style of Notion, Jira, Trello, Linear"); **not confirmed**. Treat as a placeholder that must be easy to change.
 - Binding: **dark theme is the only theme today** (a light theme may come later by overriding the tokens in `resources/css/app.css`); **interface copy is in English**; every screen works on desktop and mobile, with most care on Today, Inbox and task detail.
-- No logo or voice has been chosen: the shell shows the name as plain text, `public/favicon.ico` is empty, and `application-logo` is still Laravel's default mark. A working colour system exists as tokens in `resources/css/app.css` (neutral hue 225, blue accent hue 248, Atkinson Hyperlegible Next font) but is not a confirmed brand palette. Reference taken: one product only (Linear, for information density and restraint), without copying it.
+- No logo or voice has been chosen: the shell shows the name as plain text, `public/favicon.svg` is the three-bar mark (`public/favicon.ico` is still empty), and `application-logo` is still Laravel's default mark. A working colour system exists as tokens in `resources/css/app.css` (neutral hue 225, blue accent hue 248, Atkinson Hyperlegible Next font) but is not a confirmed brand palette. Reference taken: one product only (Linear, for information density and restraint), without copying it.
 
 ## Evidence on Hand
 

@@ -8,6 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Schedule · {{ config('app.name', 'Kairo') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     @vite(['resources/css/app.css', 'resources/js/kairo.js'])
 </head>
 <body class="h-full overflow-hidden bg-panel text-fg" x-data="{ panel: null, drawer: false }"

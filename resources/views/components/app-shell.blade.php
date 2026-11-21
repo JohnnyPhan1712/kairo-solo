@@ -19,6 +19,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title }} · {{ config('app.name', 'Kairo') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     {{-- Sidebar collapsed to icons (remembered per browser); set before the first paint so it does not jump. --}}
     <script>try { if (localStorage.getItem('kairo.mini') === '1') document.documentElement.dataset.mini = '' } catch {}</script>
     @vite(['resources/css/app.css', 'resources/js/kairo.js'])
