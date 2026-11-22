@@ -66,9 +66,17 @@ export default () => ({
                 for (const t of sg ? sg.tasks : g.tasks) {
                     rows.push({ key: t.id, kind: 'task', t, g, sg, y }); // g, sg: the group and subgroup, for reordering (BR22)
                     y += 36;
-                    if (!this.subsOpen(t)) continue; // Options > Subtasks: Expanded, a row and a one-day bar each
-                    for (const s of t.subtasks) {
-                        rows.push({ key: 's' + s.id, kind: 'sub', t, s, g, y });
+                    if (!t.subtasks.length || !this.subsOpen(t)) continue;
+                    // 2026-11-22 (Asana's Gantt): a subtask is a task row of its own (bar, ends, link dots, arrows, columns),
+                    // indented under its parent; sub: true keeps it out of the section order. One not yet saved (no item
+                    // in the store) shows its name only. Then "Add subtask".
+                    for (const s of this.st.subsOf(t)) {
+                        const full = this.st.get(s.id);
+                        rows.push(full ? { key: 's' + s.id, kind: 'task', t: full, sub: true, g, sg, y } : { key: 's' + s.id, kind: 'sub', t, s, g, y });
+                        y += 36;
+                    }
+                    if (this.canOrder) {
+                        rows.push({ key: 'as' + t.id, kind: 'addsub', t, g, y });
                         y += 36;
                     }
                 }
@@ -77,6 +85,10 @@ export default () => ({
             y += 36;
         }
         return rows;
+    },
+    // The tasks and their subtasks (the ones in the store), for a group's bracket
+    tlFamily(list) {
+        return list.flatMap((t) => [t, ...t.subtasks.map((s) => this.st.get(s.id)).filter(Boolean)]);
     },
     // A bar from the first to the last day, or the centre of a milestone's diamond (ms); null without a due date.
     tlBar(t) {
@@ -89,7 +101,7 @@ export default () => ({
     // One arrow per link, from the end of the task waited for to the start of the one that waits. With room it turns
     // down right after the first task, otherwise it loops back along the row border. bad: red (conflict).
     get tlArrows() {
-        const rows = new Map(this.tlRows.filter((r) => r.kind === 'task').map((r) => [r.t.id, r]));
+        const rows = new Map(this.tlRows.filter((r) => r.kind === 'task').map((r) => [r.t.id, r])); // subtasks too
         const ends = (r) => {
             const b = this.tlBar(r.t);
             return b && (b.ms ? { out: b.x + 9, in: b.x - 9, y: r.y + 18 } : { out: b.x + b.w, in: b.x, y: r.y + 18 });

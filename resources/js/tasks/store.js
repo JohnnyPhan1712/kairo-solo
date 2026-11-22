@@ -676,6 +676,11 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
             w.addEventListener('load', go);
             setTimeout(go, 500);
         },
+        // 2026-11-22: việc con theo thứ tự trong việc cha (pos của item riêng; chưa lưu thì đứng cuối)
+        subsOf(t) {
+            const at = (s) => this.get(s.id)?.pos ?? 1e15;
+            return [...t.subtasks].sort((a, b) => at(a) - at(b));
+        },
         addSubtask(t, title, over = {}) {
             title = title.trim();
             if (title) t.subtasks.push({ id: ++this.seq, title, done: false, due: '', assignee: '', ...over });

@@ -143,7 +143,7 @@ class Task extends Model
 
     public function subtasks()
     {
-        return $this->hasMany(Task::class, 'parent_id');
+        return $this->hasMany(Task::class, 'parent_id')->orderBy('position')->orderBy('id'); // thứ tự trong việc cha (2026-11-22)
     }
 
     public function creator()

@@ -52,7 +52,8 @@ export default () => ({
     },
     // Thanh chọn nhiều: chuyển section (của nơi đang xem) hoặc dự án, giao người, đặt hạn, xóa, hoàn thành, sao chép link
     bulkSection(key, label) {
-        const list = this.selTasks;
+        // Việc con không có section của dự án (theo việc cha); ở My tasks thì có section riêng của tôi
+        const list = this.selTasks.filter((t) => this.mode === 'my' || !t.parent);
         list.forEach((t) => this.st.setValue(t, this.sectionField, key));
         this.$dispatch('app-toast', `${list.length} tasks moved to ${label}`);
     },

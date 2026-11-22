@@ -53,7 +53,8 @@ class SubtaskParentTest extends TestCase
 
         $this->setParent($task, $parent)->assertOk()->assertJson(['parent' => ['id' => $parent->id], 'start' => '2026-12-01']); // việc con giữ ngày (BR04)
         $task->refresh();
-        $this->assertSame([$parent->id, null], [$task->parent_id, $task->position]);
+        $this->assertSame($parent->id, $task->parent_id);
+        $this->assertEquals(1, $task->position); // cuối danh sách việc con của cha (2026-11-22)
         $this->assertArrayNotHasKey($this->section($this->project)->id, $task->field_values ?? []); // BR09: section chỉ của việc cấp trên
         $this->assertNotNull($task->due_at);
         $this->assertSame($parent->id, $task->auditLogs()->latest('id')->first()->new_values['parent_id']); // History
@@ -106,6 +107,27 @@ class SubtaskParentTest extends TestCase
 
         $stranger = User::factory()->create();
         $this->setParent($byOwner, $this->task(), $stranger)->assertForbidden();
+    }
+
+    // 2026-11-22: việc con có thứ tự riêng trong việc cha: mới thêm hoặc vừa đổi thành việc con thì đứng cuối, kéo đổi chỗ bằng position
+    public function test_subtasks_keep_their_own_order_in_the_parent(): void
+    {
+        $parent = $this->task();
+        $a = $this->task(['parent_id' => $parent->id, 'title' => 'A']);
+        $b = $this->task(['parent_id' => $parent->id, 'title' => 'B']);
+        $c = $this->task();
+        $this->setParent($c, $parent)->assertOk();
+        $this->assertSame(['A', 'B', 'T'], $parent->subtasks()->pluck('title')->all());
+
+        $this->actingAs($this->editor)->patchJson("/tasks/$b->id", ['position' => $a->fresh()->position - 1])->assertOk();
+        $this->actingAs($this->editor)->getJson("/tasks/$parent->id")->assertOk()->assertJsonPath('subtasks.*.title', ['B', 'A', 'T']);
+
+        // việc cá nhân không có position của dự án, việc con của nó vẫn đổi thứ tự được
+        $mine = $this->task(['project_id' => null]);
+        $x = $this->task(['parent_id' => $mine->id, 'title' => 'X']);
+        $y = $this->task(['parent_id' => $mine->id, 'title' => 'Y']);
+        $this->actingAs($this->editor)->patchJson("/tasks/$y->id", ['position' => $x->fresh()->position - 1])->assertOk();
+        $this->assertSame(['Y', 'X'], $mine->subtasks()->pluck('title')->all());
     }
 
     public function test_history_can_restore_the_old_parent(): void

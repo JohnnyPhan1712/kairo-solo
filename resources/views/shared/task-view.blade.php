@@ -260,164 +260,54 @@
                                 </div>
 
                                 {{-- One cell per visible column, in the view's order --}}
-                                <template x-for="c in visibleCols" :key="c.key">
-                                    <div class="{{ $cell }}" data-edit>
-                                        <template x-if="c.key === 'assignee'">
-                                            <x-popover class="w-full min-w-0" panel-class="w-60 p-1">
-                                                <x-slot:trigger>
-                                                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assignee">
-                                                        <x-avatar-js expr="t.assignee" :size="22" x-show="t.assignee" />
-                                                        <span x-show="t.assignee" class="truncate" x-text="t.assignee"></span>
-                                                        <span x-show="!t.assignee" class="inline-grid size-[22px] place-items-center rounded-full border border-dashed border-line-strong text-fg-3"><x-icon name="user" :size="12" /></span>
-                                                    </button>
-                                                </x-slot:trigger>
-                                                <ul role="listbox" aria-label="Assignee">
-                                                    <template x-for="n in $store.tasks.assignable(t.project)" :key="n">
-                                                        <li><button type="button" role="option" :aria-selected="t.assignee === n" class="{{ $item }}" @click="$store.tasks.setAssignee(t, n); close()">
-                                                            <x-avatar-js expr="n" :size="20" /><span x-text="n"></span><span class="ml-auto text-accent" x-show="t.assignee === n"><x-icon name="check" :size="14" /></span></button></li>
-                                                    </template>
-                                                    <li><button type="button" role="option" class="{{ $item }} text-fg-3" @click="$store.tasks.setAssignee(t, ''); close()"><x-icon name="user" :size="16" />Unassigned</button></li>
-                                                </ul>
-                                            </x-popover>
-                                        </template>
-                                        <template x-if="c.key === 'due'">
-                                            <x-date-picker x-model="t.due" task="t" class="w-full">
-                                                <x-slot:trigger>
-                                                    <button type="button" class="group/cell flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.dueTone(t)" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Due date">
-                                                        <span x-show="value" class="truncate" x-text="$store.tasks.fmtSpan(t)"></span>
-                                                        <x-icon name="calendar" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!value" />
-                                                    </button>
-                                                </x-slot:trigger>
-                                            </x-date-picker>
-                                        </template>
-                                        {{-- Planned (My tasks): the next time block from Schedule, or Missed. Bấm thì mở bộ chọn ngày/giờ kế hoạch
-                                             ngay tại ô (như ở panel), không chuyển sang Schedule. Việc không tự lên kế hoạch được (không phải của
-                                             mình, đã xong) chỉ hiện nhãn. A milestone is a date to reach, so it has none. --}}
-                                        <template x-if="c.key === 'plan' && !t.milestone">
-                                            <div class="w-full min-w-0">
-                                                <template x-if="t.assignee === $store.tasks.me && t.status !== 'done'">
-                                                    <x-date-picker :time="true" :past="false" plan-task="t" x-model="t.planned" max="$store.tasks.maxPlanDay(t)" placeholder="Planned date" class="w-full min-w-0">
-                                                        <x-slot:trigger>
-                                                            <button type="button" class="group/cell flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.plan(t).missed ? 'text-danger' : 'text-fg-2'" @click.stop="toggle()" :aria-expanded="open" :title="$store.tasks.plan(t).hint || 'Not planned'" :aria-label="'Planned: ' + ($store.tasks.plan(t).hint || 'not planned')">
-                                                                <x-icon name="calendar-x" :size="14" x-show="$store.tasks.plan(t).missed" />
-                                                                <span class="truncate" x-text="$store.tasks.plan(t).label || (t.planned ? $store.tasks.fmtDue(t.planned) : '')"></span>
-                                                                <x-icon name="calendar-plus" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!$store.tasks.plan(t).label && !t.planned" />
-                                                            </button>
-                                                        </x-slot:trigger>
-                                                    </x-date-picker>
-                                                </template>
-                                                <template x-if="!(t.assignee === $store.tasks.me && t.status !== 'done')">
-                                                    <span class="flex h-8 min-w-0 items-center gap-1.5 px-1.5 num" :class="$store.tasks.plan(t).missed ? 'text-danger' : 'text-fg-2'" :title="$store.tasks.plan(t).hint || ''">
-                                                        <x-icon name="calendar-x" :size="14" x-show="$store.tasks.plan(t).missed" /><span class="truncate" x-text="$store.tasks.plan(t).label"></span>
-                                                    </span>
-                                                </template>
-                                            </div>
-                                        </template>
-                                        {{-- Estimate (Đợt 17): popup chung với panel và Planner; chỉ việc mở của mình sửa được --}}
-                                        <template x-if="c.key === 'estimate' && !t.milestone">
-                                            <div class="w-full min-w-0">
-                                                <template x-if="t.assignee === $store.tasks.me && t.status !== 'done'">
-                                                    <x-estimate-picker class="w-full min-w-0" align="left">
-                                                        <x-slot:trigger>
-                                                            <button type="button" class="group/cell flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left num text-fg-2 hover:bg-hover" @click.stop="toggle(); $nextTick(() => $refs.estIn?.select())" :aria-expanded="open" aria-haspopup="dialog" aria-label="Estimate">
-                                                                <span class="truncate" x-text="$store.tasks.fmtMins(t.estimate)"></span>
-                                                                <x-icon name="hourglass" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!t.estimate" />
-                                                            </button>
-                                                        </x-slot:trigger>
-                                                    </x-estimate-picker>
-                                                </template>
-                                                <template x-if="!(t.assignee === $store.tasks.me && t.status !== 'done')">
-                                                    <span class="flex h-8 items-center px-1.5 num text-fg-3" x-text="$store.tasks.fmtMins(t.estimate)"></span>
-                                                </template>
-                                            </div>
-                                        </template>
-                                        {{-- Projects: the project of the task (a subtask's is its parent's and cannot change), empty for a personal task --}}
-                                        <template x-if="c.key === 'projects'">
-                                            <x-popover class="w-full min-w-0" panel-class="w-64 p-1">
-                                                <x-slot:trigger>
-                                                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Projects" :disabled="!!t.parent" :title="t.parent ? 'A subtask stays in the project of its parent task' : ''">
-                                                        <span x-show="t.project" class="inline-flex h-6 min-w-0 items-center gap-2 rounded-md bg-raised px-2" :data-route="$store.tasks.route(t.project)"><span class="dot-route shrink-0"></span><span class="truncate" x-text="$store.tasks.pname(t.project)"></span></span>
-                                                    </button>
-                                                </x-slot:trigger>
-                                                <ul role="listbox" aria-label="Projects">
-                                                    <li><button type="button" role="option" :aria-selected="!t.project" class="{{ $item }}" @click="$store.tasks.setProject(t, ''); close()"><x-icon name="lock" :size="15" class="text-fg-3" />Only me<span class="ml-auto text-accent" x-show="!t.project"><x-icon name="check" :size="14" /></span></button></li>
-                                                    <template x-for="p in $store.tasks.projects" :key="p.code">
-                                                        <li><button type="button" role="option" :aria-selected="t.project === p.code" class="{{ $item }}" :data-route="p.route" @click="$store.tasks.setProject(t, p.code); close()"><span class="dot-route"></span><span class="truncate" x-text="p.name"></span><span class="ml-auto text-accent" x-show="t.project === p.code"><x-icon name="check" :size="14" /></span></button></li>
-                                                    </template>
-                                                </ul>
-                                            </x-popover>
-                                        </template>
-                                        {{-- Task visibility (read only, follows Projects): See parent, Only me or Project members --}}
-                                        <template x-if="c.key === 'visibility'">
-                                            <span class="flex min-w-0 items-center gap-1.5 px-1.5 text-fg-2" :title="t.parent ? 'Visible to people who can see its parent task' : t.project ? 'Visible to the members of ' + $store.tasks.pname(t.project) : 'Only you can see this task'">
-                                                <x-icon-js expr="t.parent ? 'git-branch' : t.project ? 'users' : 'lock'" :size="14" class="shrink-0 text-fg-3" /><span class="truncate" x-text="$store.tasks.visibility(t)"></span>
-                                            </span>
-                                        </template>
-                                        <template x-if="c.key === 'createdBy'">
-                                            <span class="flex min-w-0 items-center gap-2 px-1.5"><x-avatar-js expr="t.createdBy" :size="20" /><span class="truncate text-fg-2" x-text="t.createdBy"></span></span>
-                                        </template>
-                                        <template x-if="c.key === 'created'"><span class="px-1.5 text-fg-2 num" x-text="$store.tasks.fmtDue(t.createdAt.slice(0, 10))"></span></template>
-                                        <template x-if="c.key === 'modified'"><span class="truncate px-1.5 text-fg-2 num" x-text="$store.tasks.fmtWhen(new Date(t.updatedAt))"></span></template>
-                                        <template x-if="c.key === 'completed'"><span class="px-1.5 text-fg-2 num" x-text="$store.tasks.fmtDue(t.completedAt.slice(0, 10))"></span></template>
-                                        <template x-if="c.key === 'files'">
-                                            <span x-show="t.files.length" class="flex items-center gap-1.5 px-1.5 text-fg-2 num"><x-icon name="paperclip" :size="14" class="text-fg-3" /><span x-text="t.files.length"></span></span>
-                                        </template>
-                                        <template x-if="c.key === 'blockedBy'"><x-dep-chips list="$store.tasks.blockers(t)" bad="$store.tasks.conflict(t, b)" class="px-1" /></template>
-                                        <template x-if="c.key === 'blocking'"><x-dep-chips list="$store.tasks.blocking(t)" bad="$store.tasks.conflict(b, t)" class="px-1" /></template>
-                                        {{-- a milestone is not work: no story points --}}
-                                        <template x-if="c.field && !(t.milestone && c.field.system === 'points')"><x-field-value field="c.field" task="t" /></template>
-                                    </div>
-                                </template>
+                                @include('shared.list-cells')
                                 <span class="h-full border-l border-line" aria-hidden="true"></span>
                             </div>
 
                             {{-- Subtasks (plan 2.3): indented rows under the task, then "Add subtask". They follow the parent and have no section. --}}
                             <template x-if="t.subtasks.length && subsOpen(t)">
                                 <div role="rowgroup" :aria-label="'Subtasks of ' + t.title">
-                                    <template x-for="s in t.subtasks" :key="s.id">
-                                        {{-- Đợt 13 (như Asana): bấm đúng chữ tên thì sửa tại chỗ; bấm chỗ khác trên hàng hoặc nút › thì mở panel của việc con --}}
-                                        <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" x-data="{ ed: false }"
-                                             :draggable="canOrder && !ed && !!$store.tasks.get(s.id)" @dragstart="drag = s.id; subDrag = true" @dragend="drag = over = rowOver = null; subDrag = false" :class="drag === s.id && 'opacity-50'"
-                                             @click="$event.target.closest('button, input, a, [data-edit]') || ($store.tasks.get(s.id) && (panel = s.id))">
-                                            <div class="flex min-w-0 items-center gap-2 pl-12 pr-2">
-                                                <button type="button" class="shrink-0 hover:text-ok" :class="s.done ? 'text-ok' : 'text-fg-3'" @click="s.done = !s.done" :aria-label="(s.done ? 'Mark as not done: ' : 'Mark complete: ') + s.title">
-                                                    <span x-show="!s.done"><x-icon name="circle" :size="15" /></span><span x-show="s.done" x-cloak><x-icon name="circle-check" :size="15" /></span>
-                                                </button>
-                                                <span x-show="!ed" data-edit class="cursor-text truncate rounded px-0.5 hover:bg-hover" :class="s.done && 'text-fg-3 line-through'" x-text="s.title" @click="ed = true; $nextTick(() => $refs.sub.focus())" title="Click to rename"></span>
-                                                <input x-ref="sub" x-show="ed" x-cloak class="min-w-0 flex-1 rounded border border-accent bg-bg px-1.5 py-0.5 text-[13px] focus:outline-none" :class="s.done && 'text-fg-3 line-through'" x-model.lazy="s.title" @keydown.enter.prevent="$el.blur()" @keydown.escape.stop="$el.blur()" @blur="ed = false" aria-label="Subtask title">
-                                                <button type="button" x-show="$store.tasks.get(s.id) && !ed" class="btn btn-quiet btn-icon btn-sm ml-auto shrink-0 opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100" @click="panel = s.id" :aria-label="'Open subtask ' + s.title" title="Open subtask details"><x-icon name="chevron-right" :size="15" /></button>
-                                            </div>
-                                            <template x-for="c in visibleCols" :key="c.key">
-                                                <div class="{{ $cell }}" data-edit>
-                                                    <template x-if="c.key === 'due'">
-                                                        <x-date-picker x-model="s.due" class="w-full">
+                                    <template x-for="s in $store.tasks.subsOf(t)" :key="s.id">
+                                        <div>
+                                            {{-- 2026-11-22 (Asana): a subtask is a full row: its own item in the store (t below shadows the parent), every
+                                                 column the List shows, selected by Ctrl/Shift+click, opened by a click on the row, renamed by a click
+                                                 on its name. Dropped on another subtask of its parent it moves above or below it (Move up / Move
+                                                 down in the grip menu too); onto another task it becomes that task's subtask, or out of any. --}}
+                                            <template x-if="Alpine.store('tasks').get(s.id)">
+                                                <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row"
+                                                     x-data="{ ed: false, get t() { return Alpine.store('tasks').get(s.id) } }"
+                                                     :draggable="canOrder && !ed" @dragstart="drag = t.id; subDrag = true" @dragend="drag = over = rowOver = null; subDrag = false"
+                                                     @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropSub(t)"
+                                                     :class="[drag === t.id && 'opacity-50', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
+                                                    <div class="flex min-w-0 items-center gap-1.5 pl-[26px] pr-2">
+                                                        <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
                                                             <x-slot:trigger>
-                                                                <button type="button" class="group/cell flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.dueTone({ due: s.due, status: s.done ? 'done' : 'todo' })" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Subtask due date">
-                                                                    <span x-show="value" class="truncate" x-text="$store.tasks.relDue(s.due)"></span>
-                                                                    <x-icon name="calendar" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!value" />
-                                                                </button>
+                                                                <button type="button" data-grip x-bind:data-grip="t.id" class="grid h-6 w-4 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/row:opacity-100 active:cursor-grabbing" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder ' + t.title" title="Drag to reorder, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
                                                             </x-slot:trigger>
-                                                        </x-date-picker>
-                                                    </template>
-                                                    <template x-if="c.key === 'assignee'">
-                                                        <x-popover class="w-full min-w-0" panel-class="w-56 p-1">
-                                                            <x-slot:trigger>
-                                                                <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Subtask assignee">
-                                                                    <x-avatar-js expr="s.assignee" :size="20" x-show="s.assignee" /><span x-show="s.assignee" class="truncate" x-text="s.assignee"></span>
-                                                                    <span x-show="!s.assignee" class="inline-grid size-5 place-items-center rounded-full border border-dashed border-line-strong text-fg-3"><x-icon name="user" :size="11" /></span>
-                                                                </button>
-                                                            </x-slot:trigger>
-                                                            <ul role="listbox" aria-label="Subtask assignee">
-                                                                <template x-for="n in $store.tasks.assignable(t.project)" :key="n">
-                                                                    <li><button type="button" role="option" :aria-selected="s.assignee === n" class="{{ $item }}" @click="s.assignee = n; close()"><x-avatar-js expr="n" :size="20" /><span x-text="n"></span><span class="ml-auto text-accent" x-show="s.assignee === n"><x-icon name="check" :size="14" /></span></button></li>
-                                                                </template>
-                                                                <li><button type="button" role="option" class="{{ $item }} text-fg-3" @click="s.assignee = ''; close()"><x-icon name="user" :size="16" />Unassigned</button></li>
-                                                            </ul>
+                                                            <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveSub(t, -1); close()"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button>
+                                                            <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveSub(t, 1); close()"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button>
                                                         </x-popover>
-                                                    </template>
+                                                        <span x-show="!canOrder" class="w-4 shrink-0"></span>
+                                                        <x-task-check :size="15" />
+                                                        <span x-show="!ed" data-edit class="ml-1 cursor-text truncate rounded px-0.5 hover:bg-hover" :class="t.status === 'done' ? 'text-fg-3 line-through' : 'text-fg'" x-text="t.title" @click="$event.ctrlKey || $event.metaKey || $event.shiftKey || (ed = true, focusIn('[data-sub-title]', true))" title="Click to rename"></span>
+                                                        <input data-sub-title x-show="ed" x-cloak data-edit :value="t.title" class="ml-1 min-w-0 flex-1 rounded border border-accent bg-bg px-1.5 py-0.5 text-[13px] focus:outline-none"
+                                                               @keydown.enter.prevent="$el.blur()" @keydown.escape.stop="$el.value = t.title; $el.blur()" @blur="ed = false; $el.value.trim() && $el.value.trim() !== t.title && (t.title = $el.value.trim())" aria-label="Subtask title">
+                                                        <button type="button" x-show="!ed" class="btn btn-quiet btn-icon btn-sm ml-auto shrink-0 opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100" @click="panel = t.id" :aria-label="'Open subtask ' + t.title" title="Open subtask details"><x-icon name="panel-right" :size="15" /></button>
+                                                    </div>
+                                                    @include('shared.list-cells')
+                                                    <span class="h-full border-l border-line" aria-hidden="true"></span>
                                                 </div>
                                             </template>
-                                            <span class="h-full border-l border-line" aria-hidden="true"></span>
+                                            {{-- Not saved yet (no item in the store): its name and due date until the save brings the item --}}
+                                            <template x-if="!Alpine.store('tasks').get(s.id)">
+                                                <div class="task-row grid h-9 items-center border-b border-line text-[13px]" :style="gridStyle" role="row">
+                                                    <div class="flex min-w-0 items-center gap-2 pl-12 pr-2 text-fg-2">
+                                                        <span class="shrink-0 text-fg-3"><x-icon name="circle" :size="15" /></span>
+                                                        <span class="truncate" x-text="s.title"></span>
+                                                        <span x-show="s.due" class="ml-auto shrink-0 text-[12px] text-fg-3 num" x-text="$store.tasks.fmtDue(s.due)"></span>
+                                                    </div>
+                                                </div>
+                                            </template>
                                         </div>
                                     </template>
                                     <form class="flex h-9 items-center border-b border-line pl-[73px]" @submit.prevent="$store.tasks.addSubtask(t, $el.elements.sub.value); $el.elements.sub.value = ''">

@@ -329,7 +329,7 @@
                 <div x-show="!t.parent && !descOnly">
                     <div class="flex items-center mb-1.5"><h3 class="text-[13px] font-semibold text-fg-2">Subtasks</h3><span class="ml-2 text-fg-3 text-[12px] num" x-show="t.subtasks.length" x-text="t.subtasks.filter((s) => s.done).length + '/' + t.subtasks.length"></span></div>
                     <ul class="flex flex-col">
-                        <template x-for="s in t.subtasks" :key="s.id">
+                        <template x-for="s in $store.tasks.subsOf(t)" :key="s.id">
                             <li class="group/sub flex items-center gap-2 h-9 border-b border-line">
                                 <input type="checkbox" class="check" x-model="s.done" :aria-label="'Done: ' + s.title">
                                 <input class="min-w-0 flex-1 bg-transparent border-0 p-0 text-[13px] focus:outline-none focus:ring-0" :class="s.done && 'text-fg-3 line-through'" x-model="s.title" aria-label="Subtask title">

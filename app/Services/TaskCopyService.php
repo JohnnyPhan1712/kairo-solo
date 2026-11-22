@@ -52,13 +52,14 @@ class TaskCopyService
             }
             $copy->save();
 
-            foreach ($source->subtasks()->orderBy('id')->get() as $sub) {
+            foreach ($source->subtasks as $sub) {
                 $child = new Task([
                     'title' => $sub->title,
                     'description' => $sub->description,
                     'creator_id' => $user->id,
                     'project_id' => $project?->id,
                     'parent_id' => $copy->id,
+                    'position' => $sub->position,
                     'assignee_id' => $mine($sub) ? $user->id : null,
                     'status' => Task::TODO,
                     'due_at' => $dates ? $sub->due_at : null,

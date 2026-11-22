@@ -86,9 +86,9 @@
                          its own drags (bar, ends, link dot), so the two never meet --}}
                     {{-- has .dp-open: only while the Dates picker is open (focus-within kept the row over the task panel); the picker opened in this cell sits over the sticky header (z-30) and the rows below --}}
                     <div data-tl-left class="group/tlrow sticky left-0 z-20 flex shrink-0 has-[.dp-open]:z-40 has-[[data-open]]:z-40 items-center border-r border-line text-[13px]" :style="'width:' + tlLeft + 'px'"
-                         :draggable="(r.kind === 'task' || r.kind === 'sub' && !!$store.tasks.get(r.s.id)) && canOrder" @dragstart="r.kind === 'task' ? (drag = r.t.id) : r.kind === 'sub' && (drag = r.s.id, subDrag = true)" @dragend="drag = over = rowOver = null; subDrag = false"
-                         @dragover.prevent="r.kind === 'task' && drag && rowAt($event, r.t, true)" @drop.prevent.stop="r.kind === 'task' ? dropRow(r.t, r.g, r.sg) : r.kind === 'subgroup' && drag && move(r.g.key, r.sg.key)"
-                         :class="[r.kind !== 'add' && 'border-b', r.t && (panel === r.t.id || pick === r.t.id || sel.includes(r.t.id)) ? 'bg-accent-soft' : r.kind === 'task' && tlHot === r.t.id ? 'bg-panel' : 'bg-bg', (r.kind === 'task' ? drag === r.t.id : r.kind === 'sub' && drag === r.s.id) && 'opacity-50', r.kind === 'task' && rowOver && rowOver.id === r.t.id && drag !== r.t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]">
+                         :draggable="r.kind === 'task' && canOrder" @dragstart="r.kind === 'task' && (drag = r.t.id, subDrag = !!r.sub)" @dragend="drag = over = rowOver = null; subDrag = false"
+                         @dragover.prevent="r.kind === 'task' && drag && rowAt($event, r.t, !r.sub)" @drop.prevent.stop="r.kind === 'task' ? (r.sub ? dropSub(r.t) : dropRow(r.t, r.g, r.sg)) : r.kind === 'subgroup' && drag && move(r.g.key, r.sg.key)"
+                         :class="[r.kind !== 'add' && 'border-b', r.kind === 'task' && (panel === r.t.id || pick === r.t.id || sel.includes(r.t.id)) ? 'bg-accent-soft' : r.kind === 'task' && tlHot === r.t.id ? 'bg-panel' : 'bg-bg', r.kind === 'task' && drag === r.t.id && 'opacity-50', r.kind === 'task' && rowOver && rowOver.id === r.t.id && drag !== r.t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]">
                         {{-- Group (a section by default): the arrow folds its tasks away, a section's name renames in place, like the List --}}
                         <template x-if="r.kind === 'group'">
                             <div class="flex min-w-0 flex-1 items-center gap-1 pl-2 pr-3 pt-1">
@@ -116,15 +116,23 @@
                         <template x-if="r.kind === 'task'">
                             <div class="flex h-full min-w-0 flex-1 items-center">
                                 {{-- Đợt 12: Ctrl/Cmd+click ô tên chọn thêm, Shift+click chọn dải --}}
-                                <div class="flex h-full min-w-0 flex-1 items-center gap-2 pl-1.5 pr-2" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, r.t)" @click="$event.target.closest('button, input, a') || rowClick($event, r.t)" @contextmenu.prevent="tlMenuAt($event, r.t)">
-                                    <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
+                                {{-- A subtask (sub) is indented so its check sits under its parent's name; it reorders among its parent's
+                                     subtasks (drag onto one, or Move up / Move down), or drags out of or into a parent --}}
+                                <div class="flex h-full min-w-0 flex-1 items-center gap-2 pr-2" :class="r.sub ? 'pl-[50px]' : 'pl-1.5'" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, r.t)" @click="$event.target.closest('button, input, a') || rowClick($event, r.t)" @contextmenu.prevent="tlMenuAt($event, r.t)">
+                                    <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder" x-bind:data-open="open ? '' : null">
                                         <x-slot:trigger>
                                             <button type="button" x-bind:data-grip="r.t.id" class="grid h-6 w-4 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/tlrow:opacity-100" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder ' + r.t.title" title="Drag to reorder, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
                                         </x-slot:trigger>
-                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(r.t, r.sg || r.g, -1); close()"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button>
-                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="moveBy(r.t, r.sg || r.g, 1); close()"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button>
+                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="r.sub ? moveSub(r.t, -1) : moveBy(r.t, r.sg || r.g, -1); close()"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button>
+                                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover" @click="r.sub ? moveSub(r.t, 1) : moveBy(r.t, r.sg || r.g, 1); close()"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button>
                                     </x-popover>
                                     <span x-show="!canOrder" class="w-4 shrink-0"></span>
+                                    {{-- The arrow shows or hides this task's subtasks (Options > Subtasks sets how they start), like the List --}}
+                                    <span x-show="!r.sub" class="-mx-1 grid w-5 shrink-0 place-items-center">
+                                        <button type="button" x-show="r.t.subtasks.length" class="grid size-5 place-items-center rounded text-fg-3 hover:bg-hover hover:text-fg" @click="toggle('subFlip', r.t.id)" :aria-expanded="subsOpen(r.t)" :aria-label="(subsOpen(r.t) ? 'Hide' : 'Show') + ' subtasks of ' + r.t.title">
+                                            <x-icon name="chevron-right" :size="14" class="transition-transform" x-bind:class="subsOpen(r.t) && 'rotate-90'" />
+                                        </button>
+                                    </span>
                                     <x-task-check task="r.t" />
                                     <button type="button" class="min-w-0 truncate text-left hover:underline" :class="r.t.status === 'done' && 'text-fg-3 line-through'" @mousedown="$event.shiftKey && $event.preventDefault()" @click="rowClick($event, r.t)" x-text="r.t.title"></button>
                                     {{-- Người phụ trách nằm trong cột Name, như Gantt của Asana: bấm để giao (người sửa được), viền nét đứt khi chưa giao --}}
@@ -180,7 +188,13 @@
                                 </template>
                             </div>
                         </template>
-                        {{-- A subtask (Options > Subtasks: Expanded): its name and due date; it opens its task --}}
+                        {{-- "Add subtask" under a task's open subtasks (like the List); the new one gets its own row once saved --}}
+                        <template x-if="r.kind === 'addsub'">
+                            <form class="flex h-full min-w-0 flex-1 items-center pr-2 pl-[74px]" @submit.prevent="$store.tasks.addSubtask(r.t, $el.elements.sub.value); $el.elements.sub.value = ''">
+                                <input name="sub" placeholder="Add subtask" :aria-label="'Add a subtask to ' + r.t.title" autocomplete="off" class="w-full border-0 bg-transparent p-0 text-[13px] placeholder:text-fg-3 focus:outline-none focus:ring-0">
+                            </form>
+                        </template>
+                        {{-- A subtask not saved yet (no item in the store): its name and due date --}}
                         <template x-if="r.kind === 'sub'">
                             <div class="flex h-full min-w-0 flex-1 items-center gap-2 pl-12 pr-2">
                                 <button type="button" class="shrink-0 hover:text-ok" :class="r.s.done ? 'text-ok' : 'text-fg-3'" @click="r.s.done = !r.s.done" :aria-label="(r.s.done ? 'Mark as not done: ' : 'Mark complete: ') + r.s.title">
@@ -200,7 +214,7 @@
                     </div>
 
                     <div class="pointer-events-none relative shrink-0" :class="r.kind !== 'add' && 'border-b border-line'" :style="'width:' + tlWidth + 'px'">
-                        <div x-show="r.t && (panel === r.t.id || pick === r.t.id || sel.includes(r.t.id))" class="absolute inset-0 bg-accent-soft/50"></div>
+                        <div x-show="r.kind === 'task' && (panel === r.t.id || pick === r.t.id || sel.includes(r.t.id))" class="absolute inset-0 bg-accent-soft/50"></div>
                         <div x-show="r.kind === 'task' && tlHot === r.t.id && panel !== r.t.id && pick !== r.t.id && !sel.includes(r.t.id)" class="absolute inset-0 bg-panel/60"></div>
                         {{-- A task with no date (Đợt 3, like Asana's Gantt): an outlined bar with a + follows the pointer along
                              the row; a click gives the task those days. Not for Viewers. --}}
@@ -209,7 +223,7 @@
                                 <span x-show="tlGhost && tlGhost.id === r.t.id" class="tl-ghost absolute top-1.5 grid h-6 place-items-center rounded-md text-accent" :style="tlGhost && tlGhost.id === r.t.id && 'left:' + tlX(tlGhost.from) + 'px; width:' + tlGhost.span * dayW + 'px'" :title="tlGhost && tlGhost.id === r.t.id && (tlGhost.span > 1 ? $store.tasks.fmtDue(tlGhost.from) + ' – ' : '') + $store.tasks.fmtDue(tlGhost.to)"><x-icon name="plus" :size="14" /></span>
                             </div>
                         </template>
-                        {{-- A subtask: a one-day bar on its due day (no start date, BR06) --}}
+                        {{-- A subtask not saved yet: a one-day bar on its due day --}}
                         <template x-if="r.kind === 'sub' && r.s.due">
                             <span class="tl-bar absolute top-2 h-5 rounded" :class="r.s.done && 'is-done'" :style="'left:' + tlX(r.s.due.slice(0, 10)) + 'px; width:' + dayW + 'px; min-width: 6px'" :title="r.s.title"></span>
                         </template>
@@ -228,9 +242,9 @@
                                 <span x-show="canOrder" class="tl-dot is-after -right-4" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this one"></span>
                             </button>
                         </template>
-                        {{-- A group's span (Asana's Gantt): a grey bracket from the first to the last day of its tasks --}}
-                        <template x-if="(r.kind === 'group' || r.kind === 'subgroup') && tlSpanBar(r.sg ? r.sg.tasks : r.g.tasks)">
-                            <span class="tl-span pointer-events-auto absolute" :class="r.kind === 'group' ? 'top-4' : 'top-3'" x-data="{ get b() { return tlSpanBar(r.sg ? r.sg.tasks : r.g.tasks) } }" :style="'left:' + b.x + 'px; width:' + b.w + 'px'" :title="(r.sg || r.g).label + ': ' + b.label"></span>
+                        {{-- A group's span (Asana's Gantt): a grey bracket from the first to the last day of its tasks and their subtasks --}}
+                        <template x-if="(r.kind === 'group' || r.kind === 'subgroup') && tlSpanBar(tlFamily(r.sg ? r.sg.tasks : r.g.tasks))">
+                            <span class="tl-span pointer-events-auto absolute" :class="r.kind === 'group' ? 'top-4' : 'top-3'" x-data="{ get b() { return tlSpanBar(tlFamily(r.sg ? r.sg.tasks : r.g.tasks)) } }" :style="'left:' + b.x + 'px; width:' + b.w + 'px'" :title="(r.sg || r.g).label + ': ' + b.label"></span>
                         </template>
                         {{-- The bar is out of view (Asana's Gantt): a round < or > at that edge scrolls to it --}}
                         <template x-if="r.kind === 'task' && tlOff(r.t)">

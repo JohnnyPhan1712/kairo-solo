@@ -77,7 +77,7 @@
          "+ Add subtask" opens a "Write a task name" row with a date and a person. Only who can edit the task changes them. --}}
     <div x-show="t.subtasks.length && boardSubsOpen(t)" x-cloak class="-mx-1 border-t border-line pt-1" data-card-edit>
         <ul class="flex flex-col" :aria-label="'Subtasks of ' + t.title">
-            <template x-for="s in t.subtasks" :key="s.id">
+            <template x-for="s in $store.tasks.subsOf(t)" :key="s.id">
                 <li class="group/sub flex h-7 min-w-0 items-center gap-1.5 rounded px-1 text-[12px] hover:bg-hover" x-data="{ ed: false }">
                     <button type="button" class="shrink-0 hover:text-ok" :class="s.done ? 'text-ok' : 'text-fg-3'" @click="s.done = !s.done" :disabled="!$store.tasks.canRestore(t)" :aria-label="(s.done ? 'Mark as not done: ' : 'Mark complete: ') + s.title">
                         <span x-show="!s.done"><x-icon name="circle" :size="13" /></span><span x-show="s.done" x-cloak><x-icon name="circle-check" :size="13" /></span>

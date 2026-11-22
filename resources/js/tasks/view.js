@@ -628,7 +628,8 @@ export default function register(Alpine, cfg) {
             dragged() {
                 const t = this.st.get(this.drag);
                 if (!t) return [];
-                return this.sel.length > 1 && this.sel.includes(t.id) ? this.visibleOrder.filter((x) => this.sel.includes(x.id)) : [t];
+                // Việc con đang chọn (Timeline) không đi theo khi kéo nhóm sang section khác: chúng theo việc cha
+                return this.sel.length > 1 && this.sel.includes(t.id) && !this.subDrag ? this.visibleOrder.filter((x) => this.sel.includes(x.id) && (this.mode === 'my' || !x.parent)) : [t];
             },
 
             // ---- custom order (BR22): drag a row or card onto another one, or Move up / Move down from the grip menu.
@@ -679,6 +680,32 @@ export default function register(Alpine, cfg) {
                 const lo = a ? a[k] : b ? b[k] - moving.length - 1 : 0;
                 const hi = b ? b[k] : lo + moving.length + 1;
                 moving.forEach((t, j) => (t[k] = lo + ((hi - lo) * (j + 1)) / (moving.length + 1)));
+            },
+            // 2026-11-22: thả một việc lên hàng việc con. Cùng cha: đổi thứ tự (trên hoặc dưới hàng đích); khác: thành việc con của cha đó
+            dropSub(target, over = this.rowOver) {
+                const t = this.st.get(this.drag);
+                this.drag = this.over = this.rowOver = null;
+                this.subDrag = false;
+                if (!t || t.id === target.id || !target.parent || t.id === target.parent.id) return; // việc cha thả lên việc con của chính nó: bỏ qua
+                if (t.parent?.id !== target.parent.id) return this.st.setParent(t, target.parent.id);
+                const rest = this.siblings(t).filter((x) => x.id !== t.id);
+                this.placeSub(t, rest, rest.findIndex((x) => x.id === target.id) + (over?.after ? 1 : 0));
+            },
+            // Việc con cùng cha (item riêng trong store) theo thứ tự; pos là thứ tự trong việc cha, ở cả My tasks
+            siblings(t) {
+                const p = this.st.get(t.parent.id);
+                return p ? this.st.subsOf(p).map((s) => this.st.get(s.id)).filter(Boolean) : [t];
+            },
+            placeSub(t, rest, i) {
+                const [a, b] = [rest[i - 1], rest[i]];
+                t.pos = a && b ? (a.pos + b.pos) / 2 : a ? a.pos + 1 : b ? b.pos - 1 : 0;
+            },
+            moveSub(t, d) {
+                const list = this.siblings(t);
+                const i = list.findIndex((x) => x.id === t.id) + d;
+                if (i < 0 || i >= list.length) return;
+                this.placeSub(t, list.filter((x) => x.id !== t.id), i);
+                this.$nextTick(() => document.querySelector(`[data-grip="${t.id}"]`)?.focus());
             },
             moveBy(t, g, d) {
                 if (this.sortKey !== 'custom') return this.orderHint();

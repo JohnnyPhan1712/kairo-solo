@@ -64,6 +64,8 @@ class TaskService
                 $values[$section->id] ??= $section->options[0]['id'];
                 $project ? $task->position = Task::nextPosition('project_id', $project->id, 'position')
                     : $task->my_position = Task::nextPosition('assignee_id', $user->id, 'my_position');
+            } else {
+                $task->position = Task::nextPosition('parent_id', $parent->id, 'position'); // cuối danh sách việc con (2026-11-22)
             }
             $task->field_values = $this->checkFieldValues($task, $user, $values) ?: null;
             if ($parent && $task->assignee_id) { // việc con được giao: vào My tasks người phụ trách ngay (Đợt 5; 2026-11-19 bỏ Pending)
@@ -97,7 +99,7 @@ class TaskService
             app(MentionService::class)->record($task, $user, $mentioned, MentionService::inHtml($task->description));
         }
         // BR22: position chung của dự án (Biên tập trở lên, đã qua Policy); my_position riêng của người phụ trách
-        if (array_key_exists('position', $data) && $task->project_id) {
+        if (array_key_exists('position', $data) && ($task->project_id || $task->parent_id)) { // việc con: thứ tự trong việc cha, kể cả việc cá nhân
             $task->position = $data['position'];
         }
         if (array_key_exists('my_position', $data) && $task->assignee_id === $user->id) {
@@ -246,7 +248,7 @@ class TaskService
             if ($task->project) { // section chỉ của việc cấp trên (BR09); ngày, kế hoạch, khối giờ giữ nguyên (việc con như việc, BR04)
                 $task->field_values = array_diff_key($task->field_values ?? [], [$this->editableSection($task->project, $user)->id => 0]) ?: null;
             }
-            $task->fill(['parent_id' => $parent->id, 'position' => null])->save();
+            $task->fill(['parent_id' => $parent->id, 'position' => Task::nextPosition('parent_id', $parent->id, 'position')])->save();
         });
     }
 
