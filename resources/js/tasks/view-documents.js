@@ -198,7 +198,7 @@ export default () => ({
     extOf(x) {
         return x.a.kind === 'link' ? '' : /\.[^.\s]{1,10}$/.exec(x.name)?.[0] || '';
     },
-    startRename(x) {
+    startDocRename(x) {
         this.renaming = x.key;
         this.$nextTick(() => {
             const el = [...document.querySelectorAll('[data-rename]')].find((e) => e.offsetParent);

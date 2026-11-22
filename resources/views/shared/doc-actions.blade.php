@@ -13,7 +13,7 @@
         </x-slot:trigger>
         {{-- toLeft: menu con mở sang trái nếu đủ chỗ (dòng List ở mép phải), không thì sang phải (thẻ Card sát sidebar) --}}
         <div x-data="{ sub: false, toLeft: true, openSub(v) { this.toLeft = this.$el.getBoundingClientRect().left > 240; this.sub = v } }" role="menu" :aria-label="'Actions for ' + x.name" @mouseleave="sub = false">
-            <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="sub = false" @click="close(); startRename(x)"><x-icon name="pencil" :size="15" class="text-fg-3" />Rename</button>
+            <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="sub = false" @click="close(); startDocRename(x)"><x-icon name="pencil" :size="15" class="text-fg-3" />Rename</button>
             <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="sub = false" @click="close(); copyFileLink(x)"><x-icon name="link" :size="15" class="text-fg-3" />Copy link</button>
             <div x-show="moveTargets(x).length" class="relative" @mouseenter="openSub(true)">
                 <button type="button" role="menuitem" class="{{ $row }}" @click="openSub(!sub)" :aria-expanded="sub" aria-haspopup="menu"><x-icon name="folder-input" :size="15" class="text-fg-3" />Move to<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
