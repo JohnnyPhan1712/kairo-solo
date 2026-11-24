@@ -56,6 +56,8 @@
             @endforeach
         </ul>
     </x-popover>
+    {{-- 2026-11-24, như Asana: con trỏ trong code block thì ẩn các nút định dạng chữ (không có tác dụng trong code) --}}
+    <div class="contents" x-show="!is('codeBlock')">
     {!! $sep !!}
     @foreach ($marks as [$mark, $label, $keys, $cmd])
         <button type="button" class="{{ $b }}" @click="run((c) => {{ $cmd }})" :aria-pressed="is('{{ $mark }}')" aria-label="{{ $label }}" title="{{ $label }} ({{ $keys }})" :disabled="!ready"><x-icon :name="$icons[$mark]" :size="16" /></button>
@@ -79,6 +81,7 @@
     @foreach ($after as [$mark, $label, $keys, $cmd])
         <button type="button" class="{{ $b }}" @click="run((c) => {{ $cmd }})" :aria-pressed="is('{{ $mark }}')" aria-label="{{ $label }}" title="{{ $label }} ({{ $keys }})" :disabled="!ready"><x-icon :name="$icons[$mark]" :size="16" /></button>
     @endforeach
+    </div>
     @if ($compact)
         <button type="button" class="{{ $b }}" @click="run((c) => c.toggleBulletList())" :aria-pressed="is('bulletList')" aria-label="Bulleted list" title="Bulleted list" :disabled="!ready"><x-icon name="list" :size="16" /></button>
         <x-popover panel-class="w-48 p-1" align="right">
@@ -147,6 +150,28 @@
                     <button type="button" role="menuitemradio" :aria-checked="block.current === t.key" class="{{ $item }}" @click="turnInto(t)">
                         <x-icon name="check" :size="14" class="text-fg-2" x-bind:class="block.current !== t.key && 'invisible'" /><x-icon-js expr="t.icon" :size="16" class="text-fg-3" /><span x-text="t.label"></span></button></li>
             </template>
+        </ul>
+    </div>
+</template>
+{{-- 2026-11-24: ngôn ngữ của code block (tiptap.js, Code), như Asana: ô tìm, None đầu tiên, dấu ✓ ở ngôn ngữ đang dùng --}}
+<template x-if="lang">
+    <div class="fixed z-50 w-56 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="lang.style"
+         @click.outside="$event.target.closest('.rte-code-lang') || (lang = null)" @keydown.escape.stop.prevent="lang = null; focus()">
+        <label class="flex h-8 items-center gap-2 rounded-md border border-accent bg-bg px-2">
+            <x-icon name="search" :size="14" class="text-fg-3" />
+            <input x-model="lang.q" @input="lang.i = 0" x-init="$nextTick(() => $el.focus({ preventScroll: true }))" placeholder="Search for a language…" aria-label="Search for a language"
+                   role="combobox" aria-controls="code-langs" :aria-activedescendant="'code-lang-' + lang.i" autocomplete="off"
+                   @keydown.arrow-down.prevent="langStep(1)" @keydown.arrow-up.prevent="langStep(-1)" @keydown.enter.prevent="pickLang(langList[lang.i])"
+                   class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] focus:ring-0 focus:outline-none">
+        </label>
+        <ul id="code-langs" role="listbox" aria-label="Language" class="mt-1 max-h-64 overflow-y-auto">
+            <template x-for="(l, i) in langList" :key="l.id">
+                <li :id="'code-lang-' + i" role="option" :aria-selected="lang.cur === l.id" x-effect="lang.i === i && $el.scrollIntoView({ block: 'nearest' })">
+                    <button type="button" tabindex="-1" class="{{ $item }}" :class="lang.i === i && 'bg-hover'" @mouseenter="lang.i = i" @click="pickLang(l)">
+                        <x-icon name="check" :size="14" class="text-fg-2" x-bind:class="lang.cur !== l.id && 'invisible'" /><span x-text="l.label"></span></button>
+                </li>
+            </template>
+            <li x-show="!langList.length" class="px-2 py-1.5 text-[12px] text-fg-3">No language matches</li>
         </ul>
     </div>
 </template>

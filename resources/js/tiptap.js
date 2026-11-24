@@ -11,6 +11,26 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import Suggestion from '@tiptap/suggestion';
 import { BlockMath, InlineMath } from '@tiptap/extension-mathematics';
+import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight';
+import { createLowlight } from 'lowlight';
+import plaintext from 'highlight.js/lib/languages/plaintext';
+import javascript from 'highlight.js/lib/languages/javascript';
+import typescript from 'highlight.js/lib/languages/typescript';
+import python from 'highlight.js/lib/languages/python';
+import java from 'highlight.js/lib/languages/java';
+import sql from 'highlight.js/lib/languages/sql';
+import xml from 'highlight.js/lib/languages/xml';
+import css from 'highlight.js/lib/languages/css';
+import json from 'highlight.js/lib/languages/json';
+import yaml from 'highlight.js/lib/languages/yaml';
+import bash from 'highlight.js/lib/languages/bash';
+import go from 'highlight.js/lib/languages/go';
+import csharp from 'highlight.js/lib/languages/csharp';
+import kotlin from 'highlight.js/lib/languages/kotlin';
+import scala from 'highlight.js/lib/languages/scala';
+import swift from 'highlight.js/lib/languages/swift';
+import cpp from 'highlight.js/lib/languages/cpp';
+import php from 'highlight.js/lib/languages/php';
 import { markdownHtml, pasteAsMarkdown } from './markdown-read.js';
 import { renderTex } from './tex.js';
 
@@ -158,6 +178,106 @@ const Picture = Image.extend({
                 deselectNode: () => dom.classList.remove('is-selected'),
                 stopEvent: (e) => !!e.target.closest?.('.rte-img-bar, .rte-img-dl, .rte-img-del'),
                 ignoreMutation: () => true,
+            };
+        };
+    },
+});
+
+// ---- 2026-11-24, code block như Asana: tô màu cú pháp (lowlight), số dòng, nền dòng đang gõ, Tab thụt 2 dấu cách; rê chuột
+// thì góc trên phải có ô ngôn ngữ và nút Copy. Danh sách ngôn ngữ theo Asana, thêm C++ và PHP (sinh viên hay dùng). "None"
+// lưu language = null và tô như chữ thường (không đoán ngôn ngữ). Mermaid chỉ là chữ thường, không vẽ sơ đồ.
+const lowlight = createLowlight({ plaintext, javascript, typescript, python, java, sql, xml, css, json, yaml, bash, go, csharp, kotlin, scala, swift, cpp, php });
+lowlight.registerAlias({ plaintext: ['mermaid', 'text', 'txt'], bash: ['shell'] });
+export const LANGS = [
+    ['plaintext', 'None'], ['javascript', 'JavaScript'], ['typescript', 'TypeScript'], ['python', 'Python'], ['java', 'Java'], ['sql', 'SQL'],
+    ['html', 'HTML'], ['xml', 'XML'], ['css', 'CSS'], ['json', 'JSON'], ['yaml', 'YAML'], ['bash', 'Shell'], ['go', 'Go'], ['csharp', 'C#'],
+    ['kotlin', 'Kotlin'], ['mermaid', 'Mermaid'], ['scala', 'Scala'], ['swift', 'Swift'], ['cpp', 'C++'], ['php', 'PHP'],
+].map(([id, label]) => ({ id, label }));
+// Tên ngắn (Markdown hay dùng) về id của danh sách, để hiện đúng tên và dấu ✓
+const LANG_ALIAS = { js: 'javascript', jsx: 'javascript', mjs: 'javascript', ts: 'typescript', tsx: 'typescript', py: 'python', sh: 'bash', zsh: 'bash', shell: 'bash', yml: 'yaml', cs: 'csharp', 'c#': 'csharp', kt: 'kotlin', 'c++': 'cpp', cc: 'cpp', golang: 'go', text: 'plaintext', txt: 'plaintext' };
+export const langId = (l) => (l ? LANG_ALIAS[l.toLowerCase()] || l.toLowerCase() : 'plaintext');
+const langLabel = (l) => LANGS.find((x) => x.id === langId(l))?.label || l; // ngôn ngữ lạ (từ Markdown) hiện nguyên tên
+
+const codeLineKey = new PluginKey('codeLine');
+const Code = CodeBlockLowlight.extend({
+    addOptions() {
+        return { ...this.parent?.(), pick: null }; // pick(pos, rect, langId): mở danh sách ngôn ngữ (editor.js)
+    },
+    // Dòng đang có con trỏ: decoration của khối mang số dòng (spec.line) cho node view tô nền
+    addProseMirrorPlugins() {
+        return [
+            ...(this.parent?.() || []),
+            new Plugin({
+                key: codeLineKey,
+                props: {
+                    decorations(state) {
+                        const { $head } = state.selection;
+                        if ($head.parent.type.name !== 'codeBlock') return null;
+                        const line = $head.parent.textBetween(0, $head.parentOffset).split('\n').length - 1;
+                        const pos = $head.before();
+                        return DecorationSet.create(state.doc, [Decoration.node(pos, pos + $head.parent.nodeSize, { class: 'is-active' }, { line })]);
+                    },
+                },
+            }),
+        ];
+    },
+    addNodeView() {
+        const pick = this.options.pick;
+        return ({ node, getPos, editor }) => {
+            const dom = make('div', 'rte-code');
+            const bar = make('div', 'rte-code-bar');
+            bar.contentEditable = 'false';
+            const lang = make('button', 'rte-code-lang');
+            lang.type = 'button';
+            const copy = make('button', 'rte-code-copy', icon('copy'));
+            copy.type = 'button';
+            copy.title = 'Copy code';
+            copy.setAttribute('aria-label', 'Copy code');
+            bar.append(lang, copy);
+            const body = make('div', 'rte-code-body');
+            const hl = make('div', 'rte-code-hl');
+            hl.hidden = true;
+            const nums = make('div', 'rte-code-nums');
+            nums.contentEditable = 'false';
+            nums.setAttribute('aria-hidden', 'true');
+            const pre = make('pre', '');
+            const code = make('code', '');
+            pre.append(code);
+            body.append(hl, nums, pre);
+            dom.append(bar, body);
+            let active = -1;
+            const draw = () => {
+                const label = langLabel(node.attrs.language);
+                lang.replaceChildren(document.createTextNode(label));
+                if (editor.isEditable) lang.insertAdjacentHTML('beforeend', icon('chevron-down', 14));
+                lang.disabled = !editor.isEditable;
+                lang.setAttribute('aria-label', 'Language: ' + label);
+                lang.title = editor.isEditable ? 'Change the language' : '';
+                const lines = node.textContent.split('\n').length;
+                if (nums.childElementCount !== lines) nums.innerHTML = Array.from({ length: lines }, (_, i) => `<div>${i + 1}</div>`).join('');
+                [...nums.children].forEach((d, i) => d.classList.toggle('is-active', i === active));
+                const row = nums.children[active];
+                hl.hidden = !row;
+                if (row) Object.assign(hl.style, { top: row.offsetTop + 'px', height: row.offsetHeight + 'px' });
+            };
+            lang.addEventListener('click', () => pick?.(getPos(), lang.getBoundingClientRect(), langId(node.attrs.language)));
+            copy.addEventListener('click', () => {
+                const say = (text) => dom.dispatchEvent(new CustomEvent('app-toast', { detail: text, bubbles: true }));
+                navigator.clipboard?.writeText(node.textContent).then(() => say('Code copied'), () => say('Could not copy'));
+            });
+            draw();
+            return {
+                dom,
+                contentDOM: code,
+                update(n, decorations) {
+                    if (n.type !== node.type) return false;
+                    node = n;
+                    active = decorations.find((d) => d.spec.line != null)?.spec.line ?? -1;
+                    draw();
+                    return true;
+                },
+                stopEvent: (e) => bar.contains(e.target),
+                ignoreMutation: (m) => m.type !== 'selection' && !code.contains(m.target),
             };
         };
     },
@@ -668,7 +788,9 @@ export function createEditor(o) {
             StarterKit.configure({
                 link: { defaultProtocol: 'https', isAllowedUri: (url, ctx) => url.startsWith('blob:') || ctx.defaultValidate(url) },
                 dropcursor: { class: 'rte-dropcursor', color: 'var(--accent)', width: 2 }, // ẩn khi kéo bằng nút 6 chấm (có vạch riêng)
+                codeBlock: false, // thay bằng Code (tô màu, số dòng, ô ngôn ngữ)
             }),
+            Code.configure({ lowlight, defaultLanguage: 'plaintext', enableTabIndentation: true, tabSize: 2, pick: o.codeLang }),
             Highlight,
             Picture,
             DragHandle.configure({ plus, menu: o.blockMenu }),

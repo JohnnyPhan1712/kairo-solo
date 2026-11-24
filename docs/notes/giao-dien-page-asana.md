@@ -58,3 +58,28 @@ Mức: **Thiếu** = Asana có, Kairo chưa; **Sai** = có mà hành xử khác;
 | 10 | Thu gọn theo tiêu đề | Tam giác thu gọn ở H1–H3 | Không có | Thiếu | Tính năng mới, chỉ ghi lại; làm khi bạn chọn |
 
 Chưa kiểm: thanh nổi khi bôi đen bên Kairo (thao tác nhấp đúp trong lần chạy không hiện thanh, cần thử lại bằng kéo chọn), bảng, ảnh, code block, giao diện sáng, màn hẹp.
+
+## Inline code và code block (khảo sát 2026-11-24)
+
+Ảnh: `.playwright-mcp/asana-10-code.png` đến `asana-13-js-hover.png`, `kairo-20-code.png`.
+
+| # | Thứ | Asana | Kairo | Mức | Đề xuất |
+|---|-----|-------|-------|-----|---------|
+| C1 | Inline code | Mono **14px như chữ thường**, chữ **vàng** `rgb(233,195,0)`, nền `rgb(43,43,43)`, **viền 1px** `rgb(66,66,66)`, bo 4px, đệm 2px 4px; gõ `` `x` `` ra luôn | Mono 0.86em (12.9px, nhỏ hơn chữ thường), cùng màu chữ thường, nền `--raised`, không viền; gõ `` `x` `` ra luôn | Lệch | 0.9em, chữ màu nhấn của Kairo (vàng `--warn`), thêm viền `--line` |
+| C2 | Cỡ chữ code block | 14px/24px | 0.82em (12.3px)/19.7px, quá nhỏ so với chữ 15px | Lệch | 0.88em, line-height 1.65 |
+| C3 | Nền code block | Sáng hơn nền trang một chút (`38` trên `30`), viền 1px, bo 4px, đệm dưới 24px | Tối hơn nền trang (`--rail`), viền, bo 6px | Lệch | Dùng `--raised` cho khớp inline code |
+| C4 | **Phím Tab** | Thụt vào 2 dấu cách, ở lại trong khối | **Con trỏ nhảy ra khỏi editor** (tới checkbox của checklist); phím gõ sau đó mất, phím cách tích/bỏ tích checklist | **Sai** | Tab chèn 2 dấu cách, Shift+Tab bỏ thụt (chỉ trong code block) |
+| C5 | Tô màu cú pháp + chọn ngôn ngữ | Có; 18 ngôn ngữ (None, JavaScript, TypeScript, Python, Java, SQL, HTML, XML, CSS, JSON, YAML, Shell, Go, C#, Kotlin, Mermaid, Scala, Swift), màu kiểu One Dark | Không; thuộc tính `language` có lưu (từ Markdown) nhưng không hiện, không đổi được | Thiếu | `@tiptap/extension-code-block-lowlight` + `lowlight` (gói mới), chỉ nạp vài ngôn ngữ phổ biến |
+| C6 | Thanh trên khối | Rê chuột: góc trên phải có **ô ngôn ngữ** + **nút Copy**; ngoài lề phải có **X** xóa khối. Bấm ô ngôn ngữ mở danh sách có **ô tìm "Search for a language…"** ở trên, None đứng đầu | Không có | Thiếu | Node view: ô ngôn ngữ (danh sách có ô tìm, None đầu tiên) + Copy (xóa khối đã có ở menu 6 chấm) |
+| C7 | Số dòng, tô dòng đang gõ | Có (CodeMirror), dòng đang gõ nền sáng | Không | Thiếu | Tùy chọn; làm bằng decoration, tốn công vừa |
+| C8 | Thu gọn theo khối lệnh, tự đóng ngoặc | Có (CodeMirror: tam giác ở dòng `{`, gõ `{` ra `{}`) | Không | Thiếu | Không nên làm: phải nhúng CodeMirror, nặng và dễ vỡ với ProseMirror |
+| C9 | Thanh công cụ khi con trỏ trong code | Thanh chính đổi còn Code block, Quote, ngôn ngữ, Copy | Vẫn đủ nút định dạng (đậm, nghiêng... không có tác dụng trong code) | Lệch | Ẩn nút định dạng chữ khi đang trong code block |
+
+### Đã làm C1–C7, C9 (2026-11-24); không làm C8
+
+- **Gói mới:** `@tiptap/extension-code-block-lowlight` 3.32.0 (khớp bộ Tiptap), `lowlight` 3, `highlight.js` 11. Chỉ nạp 18 ngữ pháp (`tiptap.js`, `createLowlight`); file editor (chỉ tải khi mở editor) lớn thêm vì phần này.
+- **Code** (`tiptap.js`): thay `codeBlock` của StarterKit; node view `.rte-code` gồm thanh (ô ngôn ngữ + Copy), cột số dòng, `pre > code`; plugin `codeLine` gắn số dòng đang gõ vào decoration để node view tô nền. Tab/Shift+Tab thụt 2 dấu cách (`enableTabIndentation`). Ngôn ngữ: theo Asana + C++, PHP; "None" lưu `language = null`, tô như chữ thường (`defaultLanguage: 'plaintext'`, không đoán); Mermaid là chữ thường; tên ngắn từ Markdown (`js`, `py`, `sh`...) đổi về id qua `LANG_ALIAS`.
+- **Ô ngôn ngữ** (`editor.js` `openLang`, `pickLang`; `editor-bar.blade.php`): ô tìm, ↑ ↓ Enter, Esc, dấu ✓.
+- **Thanh công cụ:** trong code block ô loại khối ghi "Code block", ẩn các nút định dạng chữ.
+- **Kiểm bằng Playwright:** số dòng, nền dòng đang gõ, Tab ở lại trong khối, Shift+Tab, tìm "scr" ra JavaScript/TypeScript, chọn xong tô màu, Copy chép đúng + toast "Code copied", page cũ có code `js` hiện "JavaScript" và tô màu.
+- **Chưa kiểm:** page chia sẻ chỉ đọc (ô ngôn ngữ tắt, Copy vẫn dùng được theo mã).

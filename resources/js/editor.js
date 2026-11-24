@@ -121,6 +121,7 @@ export default function register(Alpine) {
                     content: o.html ? asHtml(target[o.field]) : JSON.parse(JSON.stringify(target[o.field] || '')),
                     placeholder: o.placeholder || 'Type / for menu', // như Asana, chỉ hiện ở dòng đang gõ
                     blockMenu: (pos, r) => this.openBlock(pos, r),
+                    codeLang: (pos, r, cur) => this.openLang(pos, r, cur),
                     label: o.label || 'Text',
                     editable: !o.readOnly,
                     tick: () => this.tick++,
@@ -260,6 +261,7 @@ export default function register(Alpine) {
                 ed.view.nodeDOM(h.pos).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
             },
             get style() {
+                if (this.is('codeBlock')) return 'Code block'; // như Asana; nút định dạng chữ ẩn đi (editor-bar)
                 const level = [1, 2, 3].find((l) => this.is('heading', { level: l }));
                 return level ? 'Heading ' + level : 'Normal text'; // tên ngắn, không bị cắt trên thanh công cụ
             },
@@ -404,6 +406,33 @@ export default function register(Alpine) {
                 this.block = null;
                 const node = b && ed.state.doc.nodeAt(b.pos);
                 if (node) ed.chain().focus().deleteRange({ from: b.pos, to: b.pos + node.nodeSize }).run();
+            },
+
+            // ---- 2026-11-24, ngôn ngữ của code block (như Asana): ô tìm ở trên, None đầu tiên; ↑ ↓ Enter chọn, Esc đóng
+            lang: null, // { pos, cur, q, i, style }
+            get langList() {
+                const q = (this.lang?.q || '').trim().toLowerCase();
+                return (tip?.LANGS || []).filter((l) => l.label.toLowerCase().includes(q));
+            },
+            openLang(pos, r, cur) {
+                if (this.lang?.pos === pos) return (this.lang = null); // bấm lại ô thì đóng
+                const x = Math.max(8, Math.min(r.right - 224, innerWidth - 232));
+                this.lang = { pos, cur, q: '', i: 0, style: `left:${x}px;` + (r.bottom + 340 < innerHeight ? `top:${r.bottom + 6}px` : `bottom:${innerHeight - r.top + 6}px`) };
+            },
+            langStep(d) {
+                const n = this.langList.length;
+                if (n) this.lang.i = (this.lang.i + d + n) % n;
+            },
+            pickLang(l) {
+                const p = this.lang?.pos;
+                this.lang = null;
+                if (!ed || !l || p == null) return;
+                ed.chain().focus().command(({ tr }) => {
+                    const n = tr.doc.nodeAt(p);
+                    if (!n || n.type.name !== 'codeBlock') return false;
+                    tr.setNodeMarkup(p, null, { ...n.attrs, language: l.id === 'plaintext' ? null : l.id });
+                    return true;
+                }).run();
             },
 
             // ---- the "/" menu, next to the cursor (above it near the bottom of the window)

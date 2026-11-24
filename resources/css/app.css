@@ -879,24 +879,188 @@
         padding-left: 1em;
         color: var(--fg-2);
     }
+    /* 2026-11-24, inline code như Asana: gần cỡ chữ thường, chữ vàng (màu --warn của Kairo), nền và viền mảnh */
     .rte code {
-        padding: 0.1em 0.35em;
+        padding: 0.1em 0.3em;
+        border: 1px solid var(--line);
         border-radius: 4px;
         background: var(--raised);
+        color: var(--warn);
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 0.86em;
+        font-size: 0.9em;
     }
+    /* Code block đã lưu, vẽ bằng HTML (bình luận); trong editor là .rte-code bên dưới */
     .rte pre {
         overflow-x: auto;
         padding: 0.75em 1em;
         border: 1px solid var(--line);
         border-radius: 6px;
-        background: var(--rail);
+        background: var(--panel);
+        font-size: 0.88em;
+        line-height: 1.65;
     }
     .rte pre code {
         padding: 0;
+        border: 0;
         background: none;
-        font-size: 0.82em;
+        color: inherit;
+        font-size: inherit;
+    }
+    /* 2026-11-24, code block trong editor như Asana (tiptap.js, Code): nền sáng hơn trang, số dòng, nền dòng đang gõ,
+       khoảng trống trên cho thanh ngôn ngữ + Copy (hiện khi rê chuột hoặc con trỏ trong khối) */
+    .rte .rte-code {
+        position: relative;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--panel);
+    }
+    .rte-code-body {
+        position: relative;
+        isolation: isolate;
+        display: flex;
+        padding: 34px 0 14px;
+    }
+    .rte-code-nums,
+    .rte .rte-code pre {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.88em;
+        line-height: 1.65;
+    }
+    .rte-code-nums {
+        flex: none;
+        min-width: 2.6em;
+        padding: 0 10px 0 8px;
+        color: var(--fg-3);
+        text-align: right;
+        user-select: none;
+    }
+    .rte-code-nums .is-active {
+        color: var(--fg-2);
+    }
+    .rte .rte-code pre {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        padding: 0 16px 0 4px;
+        border: 0;
+        border-radius: 0;
+        background: none;
+    }
+    .rte-code-hl {
+        position: absolute;
+        z-index: -1;
+        left: 0;
+        right: 0;
+        background: color-mix(in oklch, var(--fg) 7%, transparent);
+        pointer-events: none;
+    }
+    .rte-code-hl[hidden] {
+        display: none;
+    }
+    .rte-code-bar {
+        position: absolute;
+        z-index: 2;
+        top: 4px;
+        right: 4px;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 2px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--raised);
+        opacity: 0;
+        transition: opacity 0.15s;
+    }
+    .rte-code:hover .rte-code-bar,
+    .rte-code.is-active .rte-code-bar,
+    .rte-code-bar:focus-within {
+        opacity: 1;
+    }
+    .rte-code-lang,
+    .rte-code-copy {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 24px;
+        border-radius: 4px;
+        color: var(--fg-2);
+        font-size: 12px;
+    }
+    .rte-code-lang {
+        padding: 0 6px 0 8px;
+    }
+    .rte-code-copy {
+        justify-content: center;
+        width: 26px;
+    }
+    .rte-code-lang:not(:disabled):hover,
+    .rte-code-copy:hover {
+        background: var(--hover);
+        color: var(--fg);
+    }
+    /* Gợi ý "Code" của dòng trống: Placeholder gắn vào khung ngoài, nên vẽ lại ở chỗ chữ */
+    .rte .rte-code.is-empty::before {
+        content: none;
+    }
+    .rte .rte-code.is-empty pre::before {
+        content: 'Code';
+        position: absolute;
+        color: var(--fg-3);
+        pointer-events: none;
+    }
+    /* Màu cú pháp (lowlight/highlight.js), theo bảng màu Kairo */
+    .rte .hljs-keyword,
+    .rte .hljs-selector-tag,
+    .rte .hljs-doctag {
+        color: oklch(0.76 0.13 310);
+    }
+    .rte .hljs-title,
+    .rte .hljs-section,
+    .rte .hljs-selector-id {
+        color: var(--accent-text);
+    }
+    .rte .hljs-string,
+    .rte .hljs-regexp,
+    .rte .hljs-addition,
+    .rte .hljs-meta .hljs-string {
+        color: var(--ok);
+    }
+    .rte .hljs-number,
+    .rte .hljs-literal,
+    .rte .hljs-symbol,
+    .rte .hljs-bullet {
+        color: oklch(0.8 0.12 60);
+    }
+    .rte .hljs-built_in,
+    .rte .hljs-type,
+    .rte .hljs-title.class_,
+    .rte .hljs-selector-class {
+        color: var(--warn);
+    }
+    .rte .hljs-variable,
+    .rte .hljs-template-variable,
+    .rte .hljs-name,
+    .rte .hljs-attr,
+    .rte .hljs-deletion {
+        color: var(--danger);
+    }
+    .rte .hljs-attribute,
+    .rte .hljs-meta,
+    .rte .hljs-operator,
+    .rte .hljs-link {
+        color: oklch(0.8 0.1 200);
+    }
+    .rte .hljs-comment,
+    .rte .hljs-quote {
+        color: var(--fg-3);
+        font-style: italic;
+    }
+    .rte .hljs-emphasis {
+        font-style: italic;
+    }
+    .rte .hljs-strong {
+        font-weight: 700;
     }
     .rte hr {
         margin: 1.3em 0;
