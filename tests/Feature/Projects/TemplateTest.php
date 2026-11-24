@@ -137,7 +137,7 @@ class TemplateTest extends TestCase
         $this->postJson('/field-templates', ['name' => 'EFFORT', 'type' => 'number'])->assertOk()->assertJson(['name' => 'EFFORT', 'type' => 'number', 'options' => []]);
         $this->postJson('/field-templates', $effort)->assertOk();
         $this->postJson('/field-templates', ['name' => 'Story points', 'type' => 'number'])->assertJsonValidationErrors('name');
-        $this->postJson('/field-templates', ['name' => 'Bad', 'type' => 'single_select', 'options' => [['name' => 'x', 'color' => 9]]])->assertJsonValidationErrors('options.0.color');
+        $this->postJson('/field-templates', ['name' => 'Bad', 'type' => 'single_select', 'options' => [['name' => 'x', 'color' => 17]]])->assertJsonValidationErrors('options.0.color');
 
         // Add field > Saved fields của My tasks và mọi dự án: chỉ mẫu của tôi, không còn Course, Task type, Labels
         $library = app(MyTasksService::class)->state($this->me)['library'];

@@ -43,6 +43,10 @@
                  x-effect="open ? $nextTick(() => $refs.add.focus()) : (q = '')">
             <input x-ref="add" x-show="$store.tasks.canAddOption({{ $f }})" x-model="q" class="input mb-1 h-8" placeholder="Add an option..." aria-label="Add an option" maxlength="100" autocomplete="off" @keydown.enter.prevent.stop="add()">
             <ul role="listbox" :aria-label="{{ $f }}.name" :aria-multiselectable="{{ $f }}.type === 'multi_select'">
+                {{-- "—" = để trống như Asana (Section thì không được trống) --}}
+                <li x-show="!{{ $f }}.system && !low"><button type="button" role="option" :aria-selected="![].concat({{ $v }} || []).length" class="{{ $item }}" aria-label="None"
+                            @click="$store.tasks.setValue({{ $task }}, {{ $f }}, {{ $f }}.type === 'multi_select' ? [] : ''); close()">
+                    <span class="px-1.5 text-fg-3">—</span><span class="ml-auto text-accent" x-show="![].concat({{ $v }} || []).length"><x-icon name="check" :size="14" /></span></button></li>
                 <template x-for="o in {{ $f }}.options" :key="o.id">
                     <li x-show="o.name.toLowerCase().includes(low)"><button type="button" role="option" :aria-selected="[].concat({{ $v }} || []).includes(o.id)" class="{{ $item }}"
                                 @click="{{ $f }}.type === 'multi_select' ? $store.tasks.toggleValue({{ $task }}, {{ $f }}, o.id) : ($store.tasks.setValue({{ $task }}, {{ $f }}, o.id), close())">
@@ -50,8 +54,11 @@
                 </template>
                 <li x-show="text && !{{ $f }}.options.some((o) => o.name.toLowerCase() === low)"><button type="button" class="{{ $item }}" @click="add()"><x-icon name="plus" :size="14" class="shrink-0 text-fg-3" /><span class="truncate">Create “<span x-text="text"></span>”</span></button></li>
                 <li x-show="!{{ $f }}.options.length && !$store.tasks.canAddOption({{ $f }})" class="px-2 py-1.5 text-[12px] text-fg-3">No options yet.</li>
-                <li x-show="!{{ $f }}.system && [].concat({{ $v }} || []).length" class="mt-1 border-t border-line pt-1"><button type="button" class="{{ $item }} text-fg-3" @click="$store.tasks.setValue({{ $task }}, {{ $f }}, {{ $f }}.type === 'multi_select' ? [] : ''); close()"><x-icon name="x" :size="14" />Clear</button></li>
             </ul>
+            @if ($cell)
+                {{-- Như Asana: đường kẻ rồi Edit options, mở hộp thoại Edit field như menu cột (ô List luôn nằm trong taskView) --}}
+                <div class="mt-1 border-t border-line pt-1"><button type="button" class="{{ $item }}" @click="close(); openField({{ $f }})"><x-icon name="pencil" :size="14" class="text-fg-3" />Edit options</button></div>
+            @endif
             </div>
         </x-popover>
     </template>

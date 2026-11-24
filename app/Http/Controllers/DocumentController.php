@@ -124,7 +124,7 @@ class DocumentController extends Controller
         $data = $request->validate([
             'scope' => ['required', 'string', 'max:20'],
             'name' => ['required', 'string', 'max:60'],
-            'color' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'color' => ['nullable', 'integer', 'min:1', 'max:16'],
         ]);
         $owner = $data['scope'] === 'my' ? $request->user() : Project::findOrFail($data['scope']);
         $owner instanceof Project && $this->authorize('edit', $owner);
@@ -143,7 +143,7 @@ class DocumentController extends Controller
             'options' => ['present', 'array', 'max:50'],
             'options.*.id' => ['required', 'string', 'max:20', 'distinct'],
             'options.*.name' => ['required', 'string', 'max:60'],
-            'options.*.color' => ['required', 'integer', 'min:1', 'max:12'],
+            'options.*.color' => ['required', 'integer', 'min:1', 'max:16'],
             'removed' => ['present', 'array', 'max:50'],
             'removed.*' => ['string', 'max:20'],
         ]);

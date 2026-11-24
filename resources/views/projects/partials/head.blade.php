@@ -40,12 +40,9 @@
                                     <div class="my-1 border-t border-line"></div>
                                     <div class="relative" @mouseenter="sub = 'color'">
                                         <button type="button" role="menuitem" class="{{ $row }}" @click="sub = sub === 'color' ? '' : 'color'" :aria-expanded="sub === 'color'" aria-haspopup="menu"><span class="dot-route ml-0.5 mr-0.5 size-3.5"></span>Set color<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
-                                        <div x-show="sub === 'color'" x-cloak class="{{ $fly }} flex gap-1.5 p-2" role="menu" aria-label="Project color">
-                                            @foreach (range(1, 6) as $c)
-                                                <button type="button" role="menuitemradio" :aria-checked="color === {{ $c }}" class="grid size-7 place-items-center rounded-md hover:bg-hover" @click="setColor({{ $c }}); close()" aria-label="Color {{ $c }}">
-                                                    <span class="route-{{ $c }} grid size-5 place-items-center rounded" style="background: var(--ink)"><x-icon name="check" :size="13" class="text-[var(--on-accent)]" x-show="color === {{ $c }}" /></span>
-                                                </button>
-                                            @endforeach
+                                        <div x-show="sub === 'color'" x-cloak class="{{ $fly }} p-3" role="menu" aria-label="Project color">
+                                            <p class="mb-2 text-[13px] font-semibold">Color</p>
+                                            <x-ink-grid value="color" pick="(c) => { setColor(c); close() }" />
                                         </div>
                                     </div>
                                     <div class="my-1 border-t border-line"></div>

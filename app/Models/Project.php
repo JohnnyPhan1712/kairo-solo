@@ -28,7 +28,11 @@ class Project extends Model
         return ['archived_at' => 'datetime', 'due_date' => 'date', 'doc_categories' => 'array', 'column_access' => 'array'];
     }
 
-    /** Màu (1–6) trong bảng màu của giao diện: màu đã chọn, chưa chọn thì suy từ id (rà soát H4). */
+    /** 16 màu (--r1..--r16 trong app.css) theo thứ tự sắc như bảng màu Asana; 1–6 là màu cũ nên dữ liệu sẵn có giữ nguyên. */
+    const INKS = [7 => 'Light gray', 8 => 'Red', 1 => 'Orange', 9 => 'Yellow-orange', 10 => 'Yellow', 2 => 'Yellow-green', 3 => 'Green', 11 => 'Blue-green',
+        4 => 'Aqua', 12 => 'Blue', 13 => 'Indigo', 5 => 'Purple', 14 => 'Magenta', 6 => 'Hot pink', 15 => 'Pink', 16 => 'Cool gray'];
+
+    /** Màu (1–16) trong bảng màu của giao diện: màu đã chọn, chưa chọn thì suy từ id (rà soát H4; giữ % 6 để dự án cũ không đổi màu). */
     protected function routeColor(): Attribute
     {
         return Attribute::get(fn () => (int) ($this->color ?: $this->id % 6 + 1));

@@ -120,6 +120,8 @@ export const matchOptions = (rule, value) => {
 };
 
 // The five field types a person can add (plan 2.1). Section is a single-select field the system makes (D2).
+// Màu tự gán cho tùy chọn hoặc nhóm thứ n: 14 màu có sắc theo thứ tự Project::INKS, bỏ hai màu xám (7, 16).
+export const autoInk = (n) => [8, 1, 9, 10, 2, 3, 11, 4, 12, 13, 5, 14, 6, 15][n % 14];
 export const FIELD_TYPES = {
     single_select: { label: 'Single-select', icon: 'circle-chevron-down' },
     multi_select: { label: 'Multi-select', icon: 'square-check' },

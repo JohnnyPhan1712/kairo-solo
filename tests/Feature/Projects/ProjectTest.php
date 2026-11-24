@@ -49,7 +49,7 @@ class ProjectTest extends TestCase
 
         $this->patchJson($url, ['due_date' => '2026-12-20', 'work_days' => 'business', 'color' => 4])->assertOk()
             ->assertJson(['due_date' => '2026-12-20', 'work_days' => 'business', 'color' => 4]);
-        $this->patchJson($url, ['color' => 7])->assertUnprocessable();
+        $this->patchJson($url, ['color' => 17])->assertUnprocessable();
         $this->actingAs($this->editor)->patchJson($url, ['due_date' => null])->assertForbidden();
         $this->assertSame('2026-12-20', $this->project->fresh()->due_date->toDateString());
     }

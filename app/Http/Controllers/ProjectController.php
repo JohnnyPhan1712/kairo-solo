@@ -63,7 +63,7 @@ class ProjectController extends Controller
             // Đợt 25: Project settings (Due date, Scheduling) và Set color
             'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'work_days' => ['sometimes', 'in:all,business'],
-            'color' => ['sometimes', 'integer', 'between:1,6'],
+            'color' => ['sometimes', 'integer', 'between:1,16'],
         ], ['name.max' => 'Keep the name under 100 characters.']));
 
         return response()->json(['name' => $project->name, 'archived' => (bool) $project->archived_at, 'dependency_shift' => $project->dependency_shift,

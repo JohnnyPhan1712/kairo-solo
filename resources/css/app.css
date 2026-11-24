@@ -45,6 +45,17 @@
     --r4: oklch(0.78 0.11 190);
     --r5: oklch(0.74 0.13 305);
     --r6: oklch(0.76 0.14 345);
+    /* 7-16: thêm cho đủ 16 màu như Asana (thứ tự hiển thị: Project::INKS) */
+    --r7: oklch(0.87 0.004 225);
+    --r8: oklch(0.72 0.13 32);
+    --r9: oklch(0.81 0.13 78);
+    --r10: oklch(0.87 0.16 98);
+    --r11: oklch(0.81 0.1 172);
+    --r12: oklch(0.78 0.1 262);
+    --r13: oklch(0.75 0.12 288);
+    --r14: oklch(0.86 0.09 322);
+    --r15: oklch(0.86 0.05 35);
+    --r16: oklch(0.7 0.008 225);
 }
 
 @theme inline {
@@ -146,13 +157,23 @@
 }
 
 @layer components {
-    /* Route ink: set data-route="1..6" on any element, children read --ink. */
+    /* Route ink: set data-route="1..16" on any element, children read --ink. */
     [data-route='1'], .route-1 { --ink: var(--r1); }
     [data-route='2'], .route-2 { --ink: var(--r2); }
     [data-route='3'], .route-3 { --ink: var(--r3); }
     [data-route='4'], .route-4 { --ink: var(--r4); }
     [data-route='5'], .route-5 { --ink: var(--r5); }
     [data-route='6'], .route-6 { --ink: var(--r6); }
+    [data-route='7'], .route-7 { --ink: var(--r7); }
+    [data-route='8'], .route-8 { --ink: var(--r8); }
+    [data-route='9'], .route-9 { --ink: var(--r9); }
+    [data-route='10'], .route-10 { --ink: var(--r10); }
+    [data-route='11'], .route-11 { --ink: var(--r11); }
+    [data-route='12'], .route-12 { --ink: var(--r12); }
+    [data-route='13'], .route-13 { --ink: var(--r13); }
+    [data-route='14'], .route-14 { --ink: var(--r14); }
+    [data-route='15'], .route-15 { --ink: var(--r15); }
+    [data-route='16'], .route-16 { --ink: var(--r16); }
 
     .chip-route {
         display: inline-flex;
@@ -202,7 +223,7 @@
     .proj-status[data-status='complete'] { --st: var(--on-accent); background: var(--ok); }
     .proj-status[data-status='dropped'] { --st: var(--fg-3); }
 
-    /* A person's avatar: one of 8 light fills picked from the name (avIndex), dark initials like Asana's. */
+    /* A person's avatar: one of the 14 non-gray inks picked from the name (avIndex), dark initials like Asana's. */
     .avatar {
         color: oklch(0.22 0.01 225);
         background: var(--av, var(--raised));
@@ -218,14 +239,20 @@
         content: ''; position: absolute; right: -1px; bottom: -1px; width: 38%; height: 38%; border-radius: 999px;
         background: var(--warn); box-shadow: 0 0 0 2px var(--bg);
     }
-    .avatar[data-av='0'] { --av: oklch(0.83 0.13 88); }
-    .avatar[data-av='1'] { --av: oklch(0.78 0.11 28); }
-    .avatar[data-av='2'] { --av: oklch(0.8 0.11 150); }
-    .avatar[data-av='3'] { --av: oklch(0.8 0.08 205); }
-    .avatar[data-av='4'] { --av: oklch(0.77 0.09 258); }
-    .avatar[data-av='5'] { --av: oklch(0.77 0.1 305); }
-    .avatar[data-av='6'] { --av: oklch(0.79 0.11 350); }
-    .avatar[data-av='7'] { --av: oklch(0.81 0.12 60); }
+    .avatar[data-av='0'] { --av: var(--r8); }
+    .avatar[data-av='1'] { --av: var(--r1); }
+    .avatar[data-av='2'] { --av: var(--r9); }
+    .avatar[data-av='3'] { --av: var(--r10); }
+    .avatar[data-av='4'] { --av: var(--r2); }
+    .avatar[data-av='5'] { --av: var(--r3); }
+    .avatar[data-av='6'] { --av: var(--r11); }
+    .avatar[data-av='7'] { --av: var(--r4); }
+    .avatar[data-av='8'] { --av: var(--r12); }
+    .avatar[data-av='9'] { --av: var(--r13); }
+    .avatar[data-av='10'] { --av: var(--r5); }
+    .avatar[data-av='11'] { --av: var(--r14); }
+    .avatar[data-av='12'] { --av: var(--r6); }
+    .avatar[data-av='13'] { --av: var(--r15); }
 
     .dot-route {
         display: inline-block;

@@ -21,7 +21,7 @@ class TimeBlockController extends Controller
     {
         $data = $request->validate(['from' => ['required', 'date'], 'to' => ['required', 'date', 'after:from']]);
 
-        return response()->json($request->user()->timeBlocks()->with('task.project:id,name')->whereHas('task')
+        return response()->json($request->user()->timeBlocks()->with('task.project:id,name,color')->whereHas('task')
             ->where('end_at', '>', Carbon::parse($data['from']))->where('start_at', '<', Carbon::parse($data['to']))
             ->get()->map(fn ($b) => $this->planner->event($b)));
     }
@@ -55,6 +55,6 @@ class TimeBlockController extends Controller
 
     private function row(TimeBlock $block): array
     {
-        return $this->planner->event($block->load('task.project:id,name')) + ['warnings' => $this->planner->warnings($block)];
+        return $this->planner->event($block->load('task.project:id,name,color')) + ['warnings' => $this->planner->warnings($block)];
     }
 }

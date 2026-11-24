@@ -3,6 +3,7 @@
 namespace Tests\Feature\Planner;
 
 use App\Models\CalendarSource;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeBlock;
 use App\Models\User;
@@ -47,6 +48,17 @@ class ScheduleTest extends TestCase
         $this->assertSame('week', $view['view']);
         $kinds = collect($view['events'])->map(fn ($e) => [$e['extendedProps']['kind'], $e['title']])->all();
         $this->assertEqualsCanonicalizing([['block', 'Essay'], ['busy', 'Lecture']], $kinds);
+    }
+
+    /** Khối giờ và việc chờ tô theo màu dự án đã chọn, kể cả màu 7–16 (bảng 16 màu như Asana). */
+    public function test_blocks_and_waiting_tasks_use_the_project_color(): void
+    {
+        $task = $this->task(['project_id' => Project::create(['name' => 'Blue one', 'color' => 12])->id]);
+        $task->timeBlocks()->create(['user_id' => $this->me->id, 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
+
+        $this->assertSame([12], collect($this->get('/schedule')->viewData('waiting'))->pluck('route')->all());
+        $this->assertSame(12, collect($this->get('/schedule')->viewData('cfg')['events'])->first()['extendedProps']['route']);
+        $this->getJson('/time-blocks?from='.now()->subDay()->toDateString().'&to='.now()->addDays(2)->toDateString())->assertJsonPath('0.extendedProps.route', 12);
     }
 
     /**
