@@ -124,6 +124,7 @@ export default function register(Alpine, cfg) {
                 // ?view=documents&page=3 opens that page from Documents (a document card links to its page this way)
                 const p = this.pages.find((x) => x.id === +params.get('page'));
                 if (p) this.openPage(p);
+                if (params.get('full') === '1' && this.page) this.setFull(true);
                 // A Viewer (or anyone in an archived project) can change a view on screen but never saves it (PUT /views)
                 window.taskSync?.showTabs(this.scope, this);
                 this.$watch('views', () => this.canSave && saveViews(this.scope, this));
@@ -171,6 +172,7 @@ export default function register(Alpine, cfg) {
                 this.st.splitPanel = v.type === 'calendar';
                 if (!this.drafts[v.id]) this.drafts[v.id] = this.mode === 'my' ? v.config : clone(v.config);
                 this.tabMenu = this.menu = this.pageId = this.drill = null;
+                this.pageFull = false;
                 this.embedEdit = false;
                 this.embedErr = '';
                 this.subFlip = [];

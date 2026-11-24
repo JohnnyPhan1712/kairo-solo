@@ -596,7 +596,10 @@
 {{-- P1 (2026-11-19): editor chỉ dựng khi đã tải nội dung page (view gọi taskSync.loadPage khi page hiện ra) --}}
 <div x-show="page && !page.loaded" x-cloak class="grid flex-1 place-items-center text-[13px] text-fg-3" role="status">Loading page…</div>
 <template x-for="p in (page && page.loaded ? [page] : [])" :key="p.id">
-    <div class="relative flex min-h-0 flex-1 flex-col" x-data="editor(p, { field: 'content', text: 'contentText', label: 'Page text', pageComments: true })">
+    {{-- 2026-11-24: Full screen phủ cả cửa sổ như panel việc (fixed inset-0); Esc thoát khi không có gì khác bắt Esc
+         (menu, ô tìm, Version history tự chặn hoặc đóng trước) --}}
+    <div class="relative flex min-h-0 flex-1 flex-col" :class="pageFull && '!fixed inset-0 z-40 bg-bg'" x-data="editor(p, { field: 'content', text: 'contentText', label: 'Page text', pageComments: true })"
+         @keydown.escape.window="pageFull && !$event.defaultPrevented && !$store.tasks.pageHist && setFull(false)">
         <div class="flex h-12 shrink-0 items-center gap-1 border-b border-line px-4">
             {{-- Đợt 23 (như Asana): nút quay lại chỉ có icon; bên phải là ô tìm, History (icon, rê chuột thấy lúc lưu) và "..." --}}
             <template x-if="type === 'documents'">
@@ -623,6 +626,9 @@
                     <button type="button" class="btn btn-quiet btn-icon size-6 shrink-0 p-0" :disabled="seekCount < 2" @click="seekGo(1)" aria-label="Next match" title="Next match (Enter)"><x-icon name="arrow-down" :size="14" /></button>
                     <button type="button" class="btn btn-quiet btn-icon size-6 shrink-0 p-0" @click="seekClose()" aria-label="Close search" title="Close (Esc)"><x-icon name="x" :size="14" /></button>
                 </div>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="setFull(!pageFull)" :aria-pressed="pageFull" :aria-label="pageFull ? 'Exit full screen' : 'Full screen'" :title="pageFull ? 'Exit full screen (Esc)' : 'Full screen'">
+                    <span x-show="!pageFull"><x-icon name="maximize-2" :size="16" /></span><span x-show="pageFull" x-cloak><x-icon name="minimize-2" :size="16" /></span>
+                </button>
                 @include('shared.page-menu', ['p' => 'p', 'head' => true])
             </div>
         </div>
@@ -676,7 +682,7 @@
             </article>
             {{-- Đợt 24, ngăn Comments như Asana: các luồng bình luận gắn chữ theo thứ tự trong page, lọc Open/Resolved;
                  bấm luồng thì cuộn tới chữ của nó và mở ô trả lời; chữ đã bị xóa thì luồng vẫn ở đây kèm đoạn trích --}}
-            <aside id="page-comments" x-show="cmt.open && p.scope !== 'my'" x-cloak class="sticky top-0 flex w-80 shrink-0 flex-col self-start border-l border-line bg-panel" style="height: calc(100vh - 11rem)" aria-label="Comments">
+            <aside id="page-comments" x-show="cmt.open && p.scope !== 'my'" x-cloak class="sticky top-0 flex w-80 shrink-0 flex-col self-start border-l border-line bg-panel" :style="'height: calc(100vh - ' + (pageFull ? '3rem' : '11rem') + ')'" aria-label="Comments">
                 <div class="flex h-11 shrink-0 items-center gap-1 border-b border-line px-3">
                     <x-popover panel-class="w-40 p-1">
                         <x-slot:trigger>

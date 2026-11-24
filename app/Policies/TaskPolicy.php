@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 
@@ -23,14 +22,12 @@ class TaskPolicy
         return $task->project_id ? (bool) $task->project?->isEditableBy($user) : $task->auditOwnerId() === $user->id;
     }
 
-    /** Biên tập xóa việc mình tạo, Chủ dự án xóa mọi việc (BR14). */
+    /**
+     * Chốt 2026-11-24, như mặc định của Asana: ai sửa được việc thì xóa được, kể cả việc người khác tạo. Xóa là xóa mềm:
+     * Undo ngay, Activity ghi lại, Chủ dự án bấm Restore ở Activity trong 30 ngày (BR40, BR41).
+     */
     public function delete(User $user, Task $task): bool
     {
-        if (! $task->project_id) {
-            return $task->auditOwnerId() === $user->id;
-        }
-
-        return $this->update($user, $task)
-            && ($task->creator_id === $user->id || $task->project->roleOf($user) === ProjectMember::OWNER);
+        return $this->update($user, $task);
     }
 }

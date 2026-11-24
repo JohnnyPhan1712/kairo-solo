@@ -265,7 +265,8 @@ class TaskService
         if ($task->parent_id) {
             $this->fail('project_id', 'Move the parent task instead.'); // BR04: việc con theo việc cha
         }
-        // Chốt 2026-10-31: đưa việc ra khỏi dự án như quyền xóa (BR14), Biên tập không lách xóa qua "Only me"
+        // Chốt 2026-10-31, giữ ở 2026-11-24 khi Biên tập đã xóa được mọi việc: việc ra khỏi dự án (về "Only me" hay sang dự
+        // án khác) thì Chủ dự án không thấy và không Restore được ở Activity như việc bị xóa, nên chỉ người tạo hoặc Chủ dự án
         $old = $task->project_id ? Project::find($task->project_id) : null;
         if ($old && $task->creator_id !== $user->id && $old->roleOf($user) !== ProjectMember::OWNER) {
             $this->fail('project_id', 'Only the person who created this task or the project owner can move it out of the project.');

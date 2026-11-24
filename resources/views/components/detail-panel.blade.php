@@ -62,9 +62,9 @@
                         <li class="my-1 border-t border-line" role="separator"></li>
                         <li x-show="!t.parent"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); Promise.resolve($store.tasks.duplicate(t)).then((c) => c && (panel = c.id))">
                             <x-icon name="copy" :size="15" class="text-fg-3" /><span>Duplicate task</span></button></li>
-                        <li class="my-1 border-t border-line"></li>
-                        {{-- Goes to Trash; the toast has Undo (UC37), so no confirm step --}}
-                        <li><button type="button" role="menuitem" class="{{ $row }} text-danger" @click="close(); $dispatch('app-toast', { text: '“' + t.title + '” deleted', undo: $store.tasks.remove(t), done: '“' + t.title + '” restored' }); panel = null; full = false">
+                        <li x-show="$store.tasks.canDoc(t.project)" class="my-1 border-t border-line"></li>
+                        {{-- Goes to Trash; the toast has Undo (UC37), so no confirm step. Chủ dự án và Biên tập xóa được (chốt 2026-11-24) --}}
+                        <li x-show="$store.tasks.canDoc(t.project)"><button type="button" role="menuitem" class="{{ $row }} text-danger" @click="close(); $dispatch('app-toast', { text: '“' + t.title + '” deleted', undo: $store.tasks.remove(t), done: '“' + t.title + '” restored' }); panel = null; full = false">
                             <x-icon name="trash-2" :size="15" />Delete task</button></li>
                     </ul>
                 </x-popover>
