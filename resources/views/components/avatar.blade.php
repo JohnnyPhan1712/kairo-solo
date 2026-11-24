@@ -7,4 +7,4 @@
         $h = ($h * 31 + mb_ord($ch)) % 9973;
     }
 @endphp
-<span {{ $attributes->merge(['class' => 'avatar inline-grid place-items-center rounded-full font-bold shrink-0']) }} data-av="{{ $h % 8 }}" data-person="{{ $name }}" x-data :data-away="window.avAway?.(@js($name)) ? '' : null" style="width: {{ $size }}px; height: {{ $size }}px; font-size: {{ round($size * 0.4) }}px" title="{{ $name }}">{{ $initials }}</span>
+<span {{ $attributes->merge(['class' => 'avatar inline-grid place-items-center rounded-full font-bold shrink-0']) }} data-av="{{ $h % 14 }}" data-person="{{ $name }}" x-data :data-away="window.avAway?.(@js($name)) ? '' : null" style="width: {{ $size }}px; height: {{ $size }}px; font-size: {{ round($size * 0.4) }}px" title="{{ $name }}">{{ $initials }}</span>

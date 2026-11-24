@@ -1003,7 +1003,15 @@
                         <ul class="flex flex-col gap-1.5">
                             <template x-for="(o, i) in fieldForm.options" :key="o.id">
                                 <li class="flex items-center gap-2" :data-route="o.color">
-                                    <button type="button" class="size-6 shrink-0 rounded-full" style="background: var(--ink)" @click="o.color = o.color % 6 + 1" :aria-label="'Change the color of ' + (o.name || 'option ' + (i + 1))" title="Change color"></button>
+                                    <x-popover class="shrink-0" panel-class="p-3">
+                                        <x-slot:trigger>
+                                            <button type="button" class="grid size-6 place-items-center rounded-full text-[oklch(0.2_0.01_225)]" style="background: var(--ink)" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Change the color of ' + (o.name || 'option ' + (i + 1))" title="Change color"><x-icon name="chevron-down" :size="14" /></button>
+                                        </x-slot:trigger>
+                                        <div role="menu" aria-label="Option color">
+                                            <p class="mb-2 text-[13px] font-semibold">Color</p>
+                                            <x-ink-grid value="o.color" pick="(c) => { o.color = c; close(); $root.querySelector('button').focus() }" />
+                                        </div>
+                                    </x-popover>
                                     <input data-option-input class="input" x-model="o.name" :aria-label="'Option ' + (i + 1)" placeholder="Option name" @keydown.enter.prevent="addOption()">
                                     <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="fieldForm.options.splice(i, 1)" :aria-label="'Remove option ' + (o.name || i + 1)" title="Remove option"><x-icon name="x" :size="14" /></button>
                                 </li>

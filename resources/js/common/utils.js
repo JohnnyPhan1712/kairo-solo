@@ -1,12 +1,12 @@
 // Small pure helpers every module may import (shared file, owner: Phát). Copied from tasks.js,
 // which stays untouched; `now` is a parameter here because the real app has no fixed "now".
 export const pad = (n) => String(n).padStart(2, '0');
-// The color of a person's avatar (0-7, .avatar[data-av]), from their name like the PHP side (components/avatar.blade.php):
+// The color of a person's avatar (0-13, .avatar[data-av]), from their name like the PHP side (components/avatar.blade.php):
 // everyone sees the same person in the same color without storing it.
 export const avIndex = (name) => {
     let h = 0;
     for (const ch of String(name || '')) h = (h * 31 + ch.codePointAt(0)) % 9973;
-    return h % 8;
+    return h % 14;
 };
 export const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const stamp = (d) => `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;

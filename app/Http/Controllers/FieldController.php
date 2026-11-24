@@ -119,7 +119,7 @@ class FieldController extends Controller
         return [
             'id' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9_-]+$/'],
             'name' => [$creating ? 'required' : 'sometimes', 'string', 'max:100'],
-            'color' => ['nullable', 'integer', 'between:1,6'],
+            'color' => ['nullable', 'integer', 'between:1,16'],
             'version' => ['nullable', 'string', 'max:40'],
         ];
     }
@@ -131,7 +131,7 @@ class FieldController extends Controller
             'options' => ['sometimes', 'array', 'max:100'],
             'options.*.id' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9_-]+$/'],
             'options.*.name' => ['required', 'string', 'max:100'],
-            'options.*.color' => ['nullable', 'integer', 'between:1,6'],
+            'options.*.color' => ['nullable', 'integer', 'between:1,16'],
         ];
     }
 }

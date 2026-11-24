@@ -32,7 +32,7 @@ class PlannerService
         $hours = $user->workingHours()->get()->mapWithKeys(fn ($h) => [$h->weekday => [substr($h->start_time, 0, 5), substr($h->end_time, 0, 5)]]);
         $sources = $user->calendarSources()->orderBy('name')->get()->keyBy('id');
 
-        $blocks = $user->timeBlocks()->with('task.project:id,name')->whereHas('task')
+        $blocks = $user->timeBlocks()->with('task.project:id,name,color')->whereHas('task')
             ->where('end_at', '>', $from)->where('start_at', '<', $to)->get()
             ->map(fn ($b) => $this->event($b));
         // FR33: sự kiện .ics là khối bận chỉ đọc theo màu nguồn; cả ngày thì ở hàng Due
@@ -40,7 +40,7 @@ class PlannerService
             ->map(fn ($e) => $this->busy($e, $sources[$e->source_id], $user));
 
         // FR27: việc todo của tôi (kể cả việc con, Đợt 5) trừ mốc, kể cả quá hạn
-        $waiting = Task::with('project:id,name')->where('assignee_id', $user->id)->where('status', Task::TODO)
+        $waiting = Task::with('project:id,name,color')->where('assignee_id', $user->id)->where('status', Task::TODO)
             ->where('is_milestone', false)->orderByRaw('due_at IS NULL')->orderBy('due_at')->get()
             ->map(fn ($t) => [
                 'id' => $t->id,
@@ -48,7 +48,7 @@ class PlannerService
                 'mins' => $t->estimate_minutes ?? 60,
                 'code' => $t->project_id ? (string) $t->project_id : '',
                 'chip' => $t->project ? $this->short($t->project->name) : null,
-                'route' => $this->color($t->project?->color, $t->project_id),
+                'route' => $t->project?->route_color ?? 4,
                 'due' => $t->due_at ? TaskDates::dueLabel($t->due_at, $user->timezone) : null,
                 'hoursLeft' => $t->due_at ? now()->diffInHours($t->due_at, false) : null,
             ]);
@@ -87,7 +87,7 @@ class PlannerService
             'start' => $b->start_at->toIso8601String(),
             'end' => $b->end_at->toIso8601String(),
             'extendedProps' => ['kind' => 'block', 'taskId' => $t->id, 'code' => $t->project ? $this->short($t->project->name) : '',
-                'route' => $this->color($t->project?->color, $t->project_id)],
+                'route' => $t->project?->route_color ?? 4],
         ];
     }
 
@@ -191,7 +191,7 @@ class PlannerService
         return Str::limit(strtok($name, ' ') ?: $name, 6, '');
     }
 
-    /** Màu 1–6 của giao diện (giống MyTasksService). */
+    /** Màu 1–6 của nguồn lịch (Calendar sources vẫn 6 màu); màu dự án đi qua Project::route_color (1–16). */
     private function color(?string $color, ?int $id = null): int
     {
         return in_array($color, ['1', '2', '3', '4', '5', '6'], true) ? (int) $color : ($id ? $id % 6 + 1 : 4);

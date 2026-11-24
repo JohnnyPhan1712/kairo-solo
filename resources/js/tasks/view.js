@@ -6,7 +6,7 @@ import timeline from './view-timeline.js';
 import select from './view-select.js';
 import documents from './view-documents.js';
 import dashboard from './view-dashboard.js';
-import { iso, clone, flip, FIELD_TYPES, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews } from './helpers.js';
+import { iso, clone, flip, FIELD_TYPES, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk } from './helpers.js';
 
 // Gộp object mà không gọi getter: spread {...p} sẽ chép giá trị getter thay vì chính getter.
 const mix = (o, ...more) => {
@@ -434,7 +434,7 @@ export default function register(Alpine, cfg) {
             },
             addOption(focus = true) {
                 const n = this.fieldForm.options.length;
-                this.fieldForm.options.push({ id: 'o' + Math.random().toString(36).slice(2, 7), name: '', color: (n % 6) + 1 });
+                this.fieldForm.options.push({ id: 'o' + Math.random().toString(36).slice(2, 7), name: '', color: autoInk(n) });
                 if (focus) this.$nextTick(() => [...root.querySelectorAll('[data-option-input]')].pop()?.focus());
             },
             saveField() {

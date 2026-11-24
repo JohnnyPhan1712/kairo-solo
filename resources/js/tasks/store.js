@@ -1,6 +1,6 @@
 // Store "tasks": việc, field, tệp, page, bình luận, lịch sử, mốc và phụ thuộc mà mọi màn hình cùng đọc (Đợt 20).
 import { fmtMins, parseMins } from '../planner-days.js';
-import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, toastOf } from './helpers.js';
+import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, toastOf, autoInk } from './helpers.js';
 
 export default function register(Alpine, cfg) {
     Alpine.store('tasks', {
@@ -127,7 +127,7 @@ export default function register(Alpine, cfg) {
         addOptionTo(t, f, name) {
             let o = f.options.find((x) => x.name.toLowerCase() === name.toLowerCase());
             if (!o) {
-                o = { id: 'o' + Math.random().toString(36).slice(2, 7), name, color: (f.options.length % 6) + 1 };
+                o = { id: 'o' + Math.random().toString(36).slice(2, 7), name, color: autoInk(f.options.length) };
                 window.taskSync.options(f, [...f.options, o]);
             }
             this.setValue(t, f, f.type === 'multi_select' ? [...new Set([...(t.values[f.id] || []), o.id])] : o.id);

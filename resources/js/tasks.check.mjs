@@ -74,6 +74,6 @@ for (const [d, want] of [
 
 // Avatar colors: the same value as components/avatar.blade.php computes in PHP (Vietnamese names included)
 const { avIndex } = await import('./common/utils.js');
-for (const [n, want] of [['Lan Nguyen', 6], ['Quan Tran', 1], ['Kairo Admin', 0], ['Trần Văn Á', 2], ['', 0], [null, 0]]) assert.equal(avIndex(n), want, String(n));
+for (const [n, want] of [['Lan Nguyen', 8], ['Quan Tran', 5], ['Kairo Admin', 12], ['Trần Văn Á', 0], ['', 0], [null, 0]]) assert.equal(avIndex(n), want, String(n));
 // 2026-11-22: bình luận mở đầu bằng khối công thức (<div data-type="block-math">) vẫn là HTML (store.isHtmlBody dùng chung hàm này)
 assert.ok(isHtml('<div data-type="block-math" data-latex="x"></div><p>a</p>') && isHtml('<p>a</p>') && !isHtml('plain <p> text') && !isHtml(''));

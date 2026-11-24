@@ -1,6 +1,6 @@
 // taskView: tab Documents, category tài liệu, Page (Đợt 20).
 import { pageFromMarkdown } from '../markdown.js';
-import { KIND_NAMES, isPageLink, newView, toastOf } from './helpers.js';
+import { KIND_NAMES, isPageLink, newView, toastOf, autoInk } from './helpers.js';
 
 export default () => ({
     // ---- Documents: grouped by file type, source, who attached it or (My tasks) the project (empty groups left
@@ -49,7 +49,7 @@ export default () => ({
         const hit = list.find((o) => o.name.toLowerCase() === name.toLowerCase());
         if (hit) return this.setCat(x, hit.id);
         // Rà soát L3 (Đợt 19): thêm một option; máy chủ trả danh sách mới nhất (có option người khác vừa thêm)
-        const r = await window.taskSync.addDocCategory(x.project || 'my', name, (list.length % 6) + 1);
+        const r = await window.taskSync.addDocCategory(x.project || 'my', name, autoInk(list.length));
         if (!r) return;
         if (x.project) this.st.project(x.project).docCategories = r.options;
         else this.st.docCategories = r.options;
