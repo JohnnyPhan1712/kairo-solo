@@ -682,7 +682,7 @@
             </article>
             {{-- Đợt 24, ngăn Comments như Asana: các luồng bình luận gắn chữ theo thứ tự trong page, lọc Open/Resolved;
                  bấm luồng thì cuộn tới chữ của nó và mở ô trả lời; chữ đã bị xóa thì luồng vẫn ở đây kèm đoạn trích --}}
-            <aside id="page-comments" x-show="cmt.open && p.scope !== 'my'" x-cloak class="sticky top-0 flex w-80 shrink-0 flex-col self-start border-l border-line bg-panel" :style="'height: calc(100vh - ' + (pageFull ? '3rem' : '11rem') + ')'" aria-label="Comments">
+            <aside id="page-comments" x-show="cmt.open && p.scope !== 'my'" x-cloak class="sticky top-0 flex w-80 shrink-0 flex-col self-start border-l border-line bg-panel" :style="{ height: 'calc(100vh - ' + (pageFull ? '3rem' : '11rem') + ')' }" aria-label="Comments">
                 <div class="flex h-11 shrink-0 items-center gap-1 border-b border-line px-3">
                     <x-popover panel-class="w-40 p-1">
                         <x-slot:trigger>

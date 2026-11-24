@@ -472,6 +472,7 @@ const DragHandle = Extension.create({
                     };
                     const end = () => {
                         moving = null;
+                        view.dragging = null; // ProseMirror chỉ tự xóa khi thả trong văn bản; thả ở lề thì còn, place() bỏ qua mãi và mất nút
                         line.hidden = true;
                         host.classList.remove('is-moving');
                         hide();
