@@ -221,7 +221,10 @@ class TaskTest extends TestCase
         $task = $this->projectTask();
         $this->actingAs($this->owner);
         $own = $this->postJson('/tasks', ['title' => 'Owner task', 'project_id' => $this->project->id])->json('id');
-        $this->actingAs($this->editor)->deleteJson("/tasks/$own")->assertForbidden(); // BR14: Biên tập chỉ xóa việc mình tạo
+        $this->actingAs($this->viewer)->deleteJson("/tasks/$own")->assertForbidden();
+        // Chốt 2026-11-24, như Asana: Biên tập xóa được cả việc người khác tạo
+        $this->actingAs($this->editor)->deleteJson("/tasks/$own")->assertOk();
+        $this->assertSoftDeleted('tasks', ['id' => $own]);
 
         $batch = $this->deleteJson("/tasks/$task->id")->assertOk()->json('batch_id');
         $this->assertSoftDeleted($task);
@@ -288,7 +291,7 @@ class TaskTest extends TestCase
         $this->assertSame(Task::TODO, $task->fresh()->status);
     }
 
-    /** Chốt 2026-10-31: đưa việc ra khỏi dự án (về Only me, sang dự án khác) như quyền xóa (BR14): người tạo hoặc Chủ dự án. */
+    /** Chốt 2026-10-31 (giữ ở 2026-11-24): đưa việc ra khỏi dự án (về Only me, sang dự án khác) chỉ người tạo hoặc Chủ dự án. */
     public function test_only_the_creator_or_the_owner_can_move_a_task_out_of_the_project(): void
     {
         $byOwner = Task::create(['creator_id' => $this->owner->id, 'project_id' => $this->project->id, 'title' => 'Owner made', 'status' => Task::TODO]);

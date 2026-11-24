@@ -50,12 +50,14 @@
         </x-slot:trigger>
         <ul role="listbox" aria-label="Text style">
             <li><button type="button" role="option" :aria-selected="style === 'Normal text'" class="{{ $item }}" @click="run((c) => c.setParagraph()); close()">Normal text</button></li>
-            {{-- Đợt 24: tên như Asana --}}
-            @foreach ([1 => ['Large heading', 'text-[19px] font-bold'], 2 => ['Medium heading', 'text-[16px] font-semibold'], 3 => ['Small heading', 'text-[14px] font-semibold']] as $level => [$name, $cls])
+            {{-- 2026-11-24: tên ngắn như menu Turn into của Asana, ô không bị cắt chữ --}}
+            @foreach ([1 => ['Heading 1', 'text-[19px] font-semibold'], 2 => ['Heading 2', 'text-[16px] font-semibold'], 3 => ['Heading 3', 'text-[14px] font-semibold']] as $level => [$name, $cls])
                 <li><button type="button" role="option" :aria-selected="style === '{{ $name }}'" class="{{ $item }} {{ $cls }}" @click="run((c) => c.setHeading({ level: {{ $level }} })); close()">{{ $name }}</button></li>
             @endforeach
         </ul>
     </x-popover>
+    {{-- 2026-11-24, như Asana: con trỏ trong code block thì ẩn các nút định dạng chữ (không có tác dụng trong code) --}}
+    <div class="contents" x-show="!is('codeBlock')">
     {!! $sep !!}
     @foreach ($marks as [$mark, $label, $keys, $cmd])
         <button type="button" class="{{ $b }}" @click="run((c) => {{ $cmd }})" :aria-pressed="is('{{ $mark }}')" aria-label="{{ $label }}" title="{{ $label }} ({{ $keys }})" :disabled="!ready"><x-icon :name="$icons[$mark]" :size="16" /></button>
@@ -79,6 +81,7 @@
     @foreach ($after as [$mark, $label, $keys, $cmd])
         <button type="button" class="{{ $b }}" @click="run((c) => {{ $cmd }})" :aria-pressed="is('{{ $mark }}')" aria-label="{{ $label }}" title="{{ $label }} ({{ $keys }})" :disabled="!ready"><x-icon :name="$icons[$mark]" :size="16" /></button>
     @endforeach
+    </div>
     @if ($compact)
         <button type="button" class="{{ $b }}" @click="run((c) => c.toggleBulletList())" :aria-pressed="is('bulletList')" aria-label="Bulleted list" title="Bulleted list" :disabled="!ready"><x-icon name="list" :size="16" /></button>
         <x-popover panel-class="w-48 p-1" align="right">
@@ -127,6 +130,50 @@
     </template>
     <li x-show="slash && !slash.items.length" class="px-2 py-1.5 text-[12px] text-fg-3" x-text="slash && slash.kind === 'mention' ? 'No member matches. Only members of this project can be mentioned.' : 'No block matches. Esc closes this menu.'"></li>
 </ul>
+{{-- 2026-11-24, menu nút 6 chấm như Asana: Turn into (menu con khi rê hoặc bấm), Duplicate, Delete. Bảng, ảnh, công thức
+     không đổi loại được nên không có Turn into. --}}
+<template x-if="block">
+    <div class="fixed z-50 flex gap-1" :class="block.up ? 'items-end' : 'items-start'" :style="block.style" @click.outside="$event.target.closest('.rte-handle') || (block = null)"
+         @keydown.escape.stop.prevent="closeBlock()" @keydown="blockKey($event)" x-init="$nextTick(() => [...$el.querySelectorAll('button')].find((b) => b.offsetParent)?.focus({ preventScroll: true }))">
+        <ul role="menu" aria-label="Block options" class="w-40 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+            <li x-show="block.current"><button type="button" role="menuitem" aria-haspopup="menu" :aria-expanded="block.turn" class="{{ $item }}" :class="block.turn && 'bg-hover'"
+                    @mouseenter="block.turn = true" @click="block.turn = true">
+                <x-icon name="type" :size="16" class="text-fg-3" />Turn into<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button></li>
+            <li><button type="button" role="menuitem" class="{{ $item }}" @mouseenter="block.turn = false" @click="duplicateBlock()"><x-icon name="copy-plus" :size="16" class="text-fg-3" />Duplicate</button></li>
+            <li class="my-1 border-t border-line" role="separator"></li>
+            <li><button type="button" role="menuitem" class="{{ $item }}" @mouseenter="block.turn = false" @click="deleteBlock()"><x-icon name="trash-2" :size="16" class="text-fg-3" />Delete</button></li>
+        </ul>
+        <ul x-show="block.turn" role="menu" aria-label="Turn into" class="w-48 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+            <template x-for="(t, i) in turns" :key="t.key">
+                <li><div x-show="i && turns[i - 1].group !== t.group" class="my-1 border-t border-line" role="separator"></div>
+                    <button type="button" role="menuitemradio" :aria-checked="block.current === t.key" class="{{ $item }}" @click="turnInto(t)">
+                        <x-icon name="check" :size="14" class="text-fg-2" x-bind:class="block.current !== t.key && 'invisible'" /><x-icon-js expr="t.icon" :size="16" class="text-fg-3" /><span x-text="t.label"></span></button></li>
+            </template>
+        </ul>
+    </div>
+</template>
+{{-- 2026-11-24: ngôn ngữ của code block (tiptap.js, Code), như Asana: ô tìm, None đầu tiên, dấu ✓ ở ngôn ngữ đang dùng --}}
+<template x-if="lang">
+    <div class="fixed z-50 w-56 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="lang.style"
+         @click.outside="$event.target.closest('.rte-code-lang') || (lang = null)" @keydown.escape.stop.prevent="lang = null; refocus()">
+        <label class="flex h-8 items-center gap-2 rounded-md border border-accent bg-bg px-2">
+            <x-icon name="search" :size="14" class="text-fg-3" />
+            <input x-model="lang.q" @input="lang.i = 0" x-init="$nextTick(() => $el.focus({ preventScroll: true }))" placeholder="Search for a language…" aria-label="Search for a language"
+                   role="combobox" aria-controls="code-langs" :aria-activedescendant="'code-lang-' + lang.i" autocomplete="off"
+                   @keydown.arrow-down.prevent="langStep(1)" @keydown.arrow-up.prevent="langStep(-1)" @keydown.enter.prevent="pickLang(langList[lang.i])"
+                   class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] focus:ring-0 focus:outline-none">
+        </label>
+        <ul id="code-langs" role="listbox" aria-label="Language" class="mt-1 max-h-64 overflow-y-auto">
+            <template x-for="(l, i) in langList" :key="l.id">
+                <li :id="'code-lang-' + i" role="option" :aria-selected="lang.cur === l.id" x-effect="lang.i === i && $el.scrollIntoView({ block: 'nearest' })">
+                    <button type="button" tabindex="-1" class="{{ $item }}" :class="lang.i === i && 'bg-hover'" @mouseenter="lang.i = i" @click="pickLang(l)">
+                        <x-icon name="check" :size="14" class="text-fg-2" x-bind:class="lang.cur !== l.id && 'invisible'" /><span x-text="l.label"></span></button>
+                </li>
+            </template>
+            <li x-show="!langList.length" class="px-2 py-1.5 text-[12px] text-fg-3">No language matches</li>
+        </ul>
+    </div>
+</template>
 {{-- Đợt 24: bảng emoji mở từ "/" Emoji, ở chỗ con trỏ --}}
 <template x-if="emojiAt">
     <div class="fixed z-50 rounded-lg border border-line-strong bg-raised p-2 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="emojiAt"

@@ -10,12 +10,13 @@ import { findEmoji } from './emoji.js';
 import { toMarkdown } from './markdown.js';
 import { isHtml, iso, webUrl } from './tasks/helpers.js';
 
+const LIST_NAMES = ['bulletList', 'orderedList', 'taskList'];
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const asHtml = (v) => (!v ? '' : isHtml(v) ? v : v.split('\n').map((l) => `<p>${esc(l)}</p>`).join(''));
 
 // The blocks of the "/" menu and of the + button: run gets a Tiptap chain; pick opens the file chooser instead.
-// Đợt 24, như Asana: tên Large/Medium/Small heading, nhóm có vạch chia (group), thêm Mention và Emoji.
-export const HEADINGS = { 1: 'Large heading', 2: 'Medium heading', 3: 'Small heading' };
+// Đợt 24, như Asana: nhóm có vạch chia (group), thêm Mention và Emoji. 2026-11-24: "Heading 1/2/3" cho khớp thanh công cụ và Turn into.
+export const HEADINGS = { 1: 'Heading 1', 2: 'Heading 2', 3: 'Heading 3' };
 const BLOCKS = [
     { key: 'h1 heading 1', label: HEADINGS[1], icon: 'heading-1', group: 1, run: (c) => c.toggleHeading({ level: 1 }) },
     { key: 'h2 heading 2', label: HEADINGS[2], icon: 'heading-2', group: 1, run: (c) => c.toggleHeading({ level: 2 }) },
@@ -33,6 +34,19 @@ const BLOCKS = [
     { key: 'inline equation math latex formula tex', label: 'Inline equation', icon: 'sigma', group: 4, math: 'inlineMath' },
     { key: 'image picture', label: 'Image', icon: 'image', group: 4, pick: 'image' },
     { key: 'file attachment', label: 'File', icon: 'paperclip', group: 4, pick: 'file' },
+];
+
+// 2026-11-24, menu 6 chấm như Asana: Turn into đổi khối dưới nút (clearNodes đưa về đoạn văn, ra khỏi danh sách/trích dẫn,
+// rồi đặt loại mới). Kairo có thêm Checklist.
+const TURN = [
+    { key: 'p', label: 'Paragraph', icon: 'pilcrow', group: 1, run: (c) => c.clearNodes() },
+    { key: 'h1', label: 'Heading 1', icon: 'heading-1', group: 1, run: (c) => c.clearNodes().setHeading({ level: 1 }) },
+    { key: 'h2', label: 'Heading 2', icon: 'heading-2', group: 1, run: (c) => c.clearNodes().setHeading({ level: 2 }) },
+    { key: 'h3', label: 'Heading 3', icon: 'heading-3', group: 1, run: (c) => c.clearNodes().setHeading({ level: 3 }) },
+    { key: 'bulletList', label: 'Bulleted list', icon: 'list', group: 2, run: (c) => c.clearNodes().toggleBulletList() },
+    { key: 'orderedList', label: 'Numbered list', icon: 'list-ordered', group: 2, run: (c) => c.clearNodes().toggleOrderedList() },
+    { key: 'taskList', label: 'Checklist', icon: 'list-todo', group: 2, run: (c) => c.clearNodes().toggleTaskList() },
+    { key: 'blockquote', label: 'Quote', icon: 'text-quote', group: 3, run: (c) => c.clearNodes().toggleBlockquote() },
 ];
 
 // Page templates (plan 2.8), offered while a page is empty, like Asana's row of templates.
@@ -67,6 +81,7 @@ export default function register(Alpine) {
         let editTimer = null;
         let dirty = false; // lazy: đã sửa từ lần lưu trước
         let saveTimer = null; // page (JSON): gom các phím gõ, lưu khi ngừng gõ
+        let blockNode = null; // khối của menu 6 chấm lúc mở (ngoài Alpine: node ProseMirror không bọc proxy)
         const flush = () => dirty && root && Alpine.$data(root).save?.();
         let last = target[o.field]; // giá trị đang hiện, để biết khi nó đổi từ ngoài (History, máy chủ)
         const st = () => Alpine.store('tasks');
@@ -105,7 +120,11 @@ export default function register(Alpine) {
                 ed = tip.createEditor({
                     element: root.querySelector('[data-editor-mount]'),
                     content: o.html ? asHtml(target[o.field]) : JSON.parse(JSON.stringify(target[o.field] || '')),
-                    placeholder: o.placeholder || 'Start typing, or type / for headings, lists, tables and images',
+                    placeholder: o.placeholder || 'Type / for menu', // như Asana, chỉ hiện ở dòng đang gõ
+                    // Như Asana: menu 6 chấm chỉ ở Page; ô mô tả bấm 6 chấm thì chọn khối; ô bình luận (có submit) không có 6 chấm
+                    blockMenu: o.html ? null : (pos, r) => this.openBlock(pos, r),
+                    handle: !o.submit,
+                    codeLang: (pos, r, cur) => this.openLang(pos, r, cur),
                     label: o.label || 'Text',
                     editable: !o.readOnly,
                     tick: () => this.tick++,
@@ -245,8 +264,9 @@ export default function register(Alpine) {
                 ed.view.nodeDOM(h.pos).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
             },
             get style() {
+                if (this.is('codeBlock')) return 'Code block'; // như Asana; nút định dạng chữ ẩn đi (editor-bar)
                 const level = [1, 2, 3].find((l) => this.is('heading', { level: l }));
-                return level ? HEADINGS[level] : 'Normal text';
+                return level ? 'Heading ' + level : 'Normal text'; // tên ngắn, không bị cắt trên thanh công cụ
             },
             run(fn) {
                 if (ed) fn(ed.chain().focus()).run();
@@ -348,6 +368,109 @@ export default function register(Alpine) {
             insertEmoji(e) {
                 this.emojiAt = null;
                 if (ed) ed.chain().focus().insertContent(e).run();
+            },
+
+            // ---- 2026-11-24, menu của nút 6 chấm (như Asana): bên trái nút, mép trên ngang nút; hẹp thì sang phải
+            block: null, // { pos, current (key của TURN, null: khối không đổi được như bảng, ảnh), style, turn (menu con mở) }
+            turns: TURN,
+            openBlock(pos, r) {
+                if (this.block?.pos === pos) return (this.block = null); // bấm lại nút thì đóng
+                const node = ed.state.doc.nodeAt(pos);
+                if (!node) return;
+                const $p = ed.state.doc.resolve(pos);
+                const name = node.type.name;
+                const current =
+                    name === 'paragraph' ? 'p'
+                    : name === 'heading' ? 'h' + node.attrs.level
+                    : name === 'listItem' || name === 'taskItem' ? $p.parent.type.name
+                    : LIST_NAMES.includes(name) || name === 'blockquote' ? name
+                    : null;
+                const x = r.left - 168 >= 8 ? r.left - 168 : r.right + 8;
+                const up = r.top + 140 >= innerHeight; // gần đáy: lật lên, menu con canh theo đáy (items-end) để menu chính không nhảy
+                blockNode = node;
+                this.block = { pos, current, up, turn: false, style: `left:${x}px;` + (up ? `bottom:${innerHeight - r.bottom}px` : `top:${r.top}px`) };
+            },
+            // Khối của menu, chỉ khi tài liệu chưa đổi chỗ đó từ lúc mở menu (vị trí cũ có thể đã trỏ sang khối khác)
+            takeBlock() {
+                const b = this.block;
+                this.block = null;
+                const node = b && ed?.state.doc.nodeAt(b.pos);
+                return node && node === blockNode ? { ...b, node } : null;
+            },
+            // Đóng menu, trả con trỏ về chỗ cũ trong editor (sau khi Alpine gỡ menu, kẻo tiêu điểm rơi về body)
+            closeBlock() {
+                this.block = null;
+                this.refocus();
+            },
+            // view.focus() ngay, không qua commands.focus (lệnh đó chờ requestAnimationFrame, có lúc bị trễ nên phím gõ rơi mất)
+            refocus() {
+                this.$nextTick(() => ed && !ed.isDestroyed && ed.view.focus());
+            },
+            // Con trỏ vào khối chữ đầu tiên của khối (đoạn trong mục danh sách, trích dẫn), rồi đổi loại
+            turnInto(t) {
+                const b = this.takeBlock();
+                if (!b || t.key === b.current) return this.refocus();
+                let at = b.node.isTextblock ? b.pos + 1 : null;
+                b.node.descendants((n, off) => (at === null && n.isTextblock ? ((at = b.pos + 2 + off), false) : at === null));
+                if (at !== null) t.run(ed.chain().focus().setTextSelection(at)).run();
+            },
+            duplicateBlock() {
+                const b = this.takeBlock();
+                if (b) ed.chain().focus().insertContentAt(b.pos + b.node.nodeSize, b.node.toJSON()).run();
+                else this.refocus();
+            },
+            deleteBlock() {
+                const b = this.takeBlock();
+                if (b) ed.chain().focus().deleteRange({ from: b.pos, to: b.pos + b.node.nodeSize }).run();
+                else this.refocus();
+            },
+            // Bàn phím trong menu 6 chấm: ↑ ↓ chuyển mục (vòng), → hoặc Enter ở Turn into mở menu con, ← quay về
+            blockKey(e) {
+                const ul = e.target.closest('ul');
+                const items = [...ul.querySelectorAll('[role^=menuitem]')].filter((b) => b.offsetParent);
+                const i = items.indexOf(e.target);
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus({ preventScroll: true });
+                } else if (e.key === 'ArrowLeft' && this.block?.turn && ul.getAttribute('aria-label') === 'Turn into') {
+                    e.preventDefault();
+                    this.block.turn = false;
+                    ul.parentElement.querySelector('[aria-haspopup=menu]')?.focus({ preventScroll: true });
+                } else if ((e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') && e.target.getAttribute('aria-haspopup') === 'menu') {
+                    e.preventDefault();
+                    this.block.turn = true;
+                    this.$nextTick(() => (ul.parentElement.querySelector('[role=menuitemradio][aria-checked=true]') || ul.parentElement.querySelector('[role=menuitemradio]'))?.focus({ preventScroll: true }));
+                }
+            },
+
+            // ---- 2026-11-24, ngôn ngữ của code block (như Asana): ô tìm ở trên, None đầu tiên; ↑ ↓ Enter chọn, Esc đóng
+            lang: null, // { pos, cur, q, i, style }
+            get langList() {
+                const q = (this.lang?.q || '').trim().toLowerCase();
+                // khớp đúng tên trước, rồi tên bắt đầu bằng chữ tìm ("java" ra Java trước JavaScript), rồi chỗ khác
+                const rank = (l) => { const s = l.label.toLowerCase(); return s === q ? 0 : s.startsWith(q) ? 1 : 2; };
+                return (tip?.LANGS || []).filter((l) => l.label.toLowerCase().includes(q)).sort((a, b) => (q ? rank(a) - rank(b) : 0));
+            },
+            openLang(pos, r, cur) {
+                if (this.lang?.pos === pos) return (this.lang = null); // bấm lại ô thì đóng
+                const x = Math.max(8, Math.min(r.right - 224, innerWidth - 232));
+                this.lang = { pos, cur, q: '', i: 0, style: `left:${x}px;` + (r.bottom + 340 < innerHeight ? `top:${r.bottom + 6}px` : `bottom:${innerHeight - r.top + 6}px`) };
+            },
+            langStep(d) {
+                const n = this.langList.length;
+                if (n) this.lang.i = (this.lang.i + d + n) % n;
+            },
+            pickLang(l) {
+                const p = this.lang?.pos;
+                this.lang = null;
+                if (!ed || !l || p == null) return this.refocus();
+                ed.commands.command(({ tr }) => {
+                    const n = tr.doc.nodeAt(p);
+                    if (!n || n.type.name !== 'codeBlock') return false;
+                    tr.setNodeMarkup(p, null, { ...n.attrs, language: l.id === 'plaintext' ? null : l.id });
+                    return true;
+                });
+                this.refocus();
             },
 
             // ---- the "/" menu, next to the cursor (above it near the bottom of the window)

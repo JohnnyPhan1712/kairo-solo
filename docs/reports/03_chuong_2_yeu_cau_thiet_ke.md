@@ -69,7 +69,7 @@ Chủ dự án, Biên tập, Chỉ xem không phải tác nhân riêng mà là v
 | Tạo, sửa, hoàn thành, giao việc; quản lý section, field, view (kể cả Save view), phụ thuộc, tài liệu và page của dự án; Import CSV | ✓ | ✓ | |
 | Sửa field bị giới hạn bằng Field access (giá trị trên việc, tên, option, xóa) | ✓ | ✓ (khi được chọn) | |
 | Đặt Field access cho field dự án | ✓ | | |
-| Xóa việc | ✓ | ✓ (việc do mình tạo) | |
+| Xóa việc | ✓ | ✓ | |
 | Hoàn tác ngay (Undo) | ✓ (thao tác của mình) | ✓ (thao tác của mình) | |
 | Undo import ở dòng Activity | ✓ (mọi lần nhập) | ✓ (lần mình nhập) | |
 | Khôi phục giá trị cũ từ History | ✓ | ✓ | |
@@ -150,7 +150,7 @@ Cột "Vai trò dự án" ghi vai trò tối thiểu khi use case tác động l
 | | UC06 | Hoàn thành, mở lại việc | Người dùng | Biên tập | US06 |
 | | UC07 | Thêm, sửa việc con | Người dùng | Biên tập | US02 |
 | | UC08 | Nối, gỡ phụ thuộc giữa việc | Người dùng | Biên tập | US03, US12 |
-| | UC09 | Xóa việc | Người dùng | Biên tập (việc mình tạo) | US32 |
+| | UC09 | Xóa việc | Người dùng | Biên tập | US32 |
 | | UC10 | Xem Inbox (thông báo): đánh dấu đã đọc, chưa đọc, Bookmark, Archive; mở việc từ thông báo | Người dùng | | US04, US05 |
 | Tổ chức việc | UC11 | Xem việc qua view List, Board, Calendar, Timeline; tìm, lọc, sắp xếp, nhóm; kéo thả để đổi section, giá trị field, ngày | Người dùng | Chỉ xem (kéo thả: Biên tập) | US06–US08, US11, US12 |
 | | UC12 | Thêm, đổi tên, xóa, sắp xếp tab view; chỉnh Options; Save view, Revert to last save | Người dùng | Biên tập (thay đổi tạm: Chỉ xem) | US10 |

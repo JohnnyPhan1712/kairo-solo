@@ -261,6 +261,15 @@ export default () => ({
         this.opts = null;
         history.replaceState(null, '', '?view=' + this.activeId + '&page=' + p.id);
     },
+    // 2026-11-24: Full screen của Page: page phủ cả cửa sổ (không phải F11), ẩn thanh bên, thanh trên, đầu dự án và tab;
+    // &full=1 trên địa chỉ để tải lại vẫn giữ. openView tắt nó (đổi tab, quay về Documents).
+    pageFull: false,
+    setFull(on) {
+        this.pageFull = on;
+        const u = new URL(location.href);
+        on ? u.searchParams.set('full', '1') : u.searchParams.delete('full');
+        history.replaceState(null, '', u.search || location.pathname);
+    },
     // Back from a page to the Documents list.
     closePage() {
         this.openView(this.activeId);

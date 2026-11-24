@@ -195,7 +195,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
 
 ### UC09. Xóa việc
 
-- **Tác nhân:** Người dùng (việc cá nhân); Biên tập (việc dự án do mình tạo), Chủ dự án (mọi việc của dự án).
+- **Tác nhân:** Người dùng (việc cá nhân); Chủ dự án và Biên tập (mọi việc của dự án, chốt 2026-11-24 như Asana).
 - **Mô tả:** Xóa một việc; xóa là xóa mềm nên hoàn tác hoặc khôi phục được.
 - **Tiền điều kiện:** Có quyền xóa việc (Bảng 2.3, BR14).
 - **Luồng chính:**
@@ -206,7 +206,7 @@ Mục lục: [Tài khoản](#tài-khoản) · [Việc](#việc) · [Tổ chức 
   - 3a. Bấm Undo khi thông báo còn hiện: việc và các mục cùng lô trở lại như cũ (UC37).
   - 3b. Phát hiện muộn: khôi phục từ Trash trong 30 ngày (UC40).
 - **Ngoại lệ:**
-  - 1b. Biên tập xóa việc người khác tạo: không có lựa chọn Delete; gọi thẳng thì 403.
+  - 1b. Chỉ xem hoặc dự án đã lưu trữ: không có lựa chọn Delete; gọi thẳng thì 403. Biên tập xóa nhầm việc của người khác: Chủ dự án bấm Restore ở dòng "deleted the task" trong Activity (BR41).
 - **Hậu điều kiện:** Việc nằm trong Trash; sự kiện `.ics` đã chuyển thành việc này chuyển lại được (BR32).
 - **Liên quan:** US32, US04; FR04, FR39, FR42; BR08, BR14, BR32, BR41. **Màn hình:** Chi tiết việc, My tasks, Chi tiết dự án.
 
