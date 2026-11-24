@@ -38,7 +38,7 @@
                     </x-slot:trigger>
                     <ul role="menu" aria-label="Task actions">
                         {{-- 2026-11-19, như Asana: Convert to › Task / Milestone / Subtask (mở hộp chọn việc cha); Remove as subtask --}}
-                        <li class="relative" x-data="{ conv: false }" @mouseenter="conv = true" @mouseleave="conv = false" @keydown.escape.stop="conv = false">
+                        <li x-show="$store.tasks.canDoc(t.project)" class="relative" x-data="{ conv: false }" @mouseenter="conv = true" @mouseleave="conv = false" @keydown.escape.stop="conv = false">
                             <button type="button" role="menuitem" class="{{ $row }}" aria-haspopup="menu" :aria-expanded="conv" @click="conv = !conv" @keydown.left.prevent="conv = true; $nextTick(() => $el.nextElementSibling.querySelector('button').focus())">
                                 <x-icon name="replace" :size="15" class="text-fg-3" /><span>Convert to</span><x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
                             <ul x-show="conv" x-cloak role="menu" aria-label="Convert to" class="absolute right-full top-0 mr-1 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
@@ -54,13 +54,13 @@
                         <li x-show="t.parent && $store.tasks.canDoc(t.project)"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $store.tasks.setParent(t, null)">
                             <x-icon name="list-x" :size="15" class="text-fg-3" /><span>Remove as subtask</span></button></li>
                         {{-- Đợt 24, như Asana: lối tắt tới Add subtask, Attach files; Copy task link; Print --}}
-                        <li x-show="!t.parent"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $nextTick(() => { const i = document.getElementById('sub-' + t.id); i.scrollIntoView({ block: 'center' }); i.focus() })">
+                        <li x-show="!t.parent && $store.tasks.canDoc(t.project)"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $nextTick(() => { const i = document.getElementById('sub-' + t.id); i.scrollIntoView({ block: 'center' }); i.focus() })">
                             <x-icon name="list-tree" :size="15" class="text-fg-3" /><span>Add subtask</span></button></li>
-                        <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $refs.upload.click()"><x-icon name="paperclip" :size="15" class="text-fg-3" /><span>Attach files</span></button></li>
+                        <li x-show="$store.tasks.canDoc(t.project)"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $refs.upload.click()"><x-icon name="paperclip" :size="15" class="text-fg-3" /><span>Attach files</span></button></li>
                         <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); navigator.clipboard.writeText(location.origin + location.pathname + '?task=' + t.id).then(() => $dispatch('app-toast', 'Task link copied'), () => $dispatch('app-toast', 'Could not copy the link'))"><x-icon name="link" :size="15" class="text-fg-3" /><span>Copy task link</span></button></li>
                         <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $store.tasks.printTask(t)"><x-icon name="printer" :size="15" class="text-fg-3" /><span>Print</span></button></li>
-                        <li class="my-1 border-t border-line" role="separator"></li>
-                        <li x-show="!t.parent"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); Promise.resolve($store.tasks.duplicate(t)).then((c) => c && (panel = c.id))">
+                        <li x-show="$store.tasks.canDoc(t.project)" class="my-1 border-t border-line" role="separator"></li>
+                        <li x-show="!t.parent && $store.tasks.canDoc(t.project)"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); Promise.resolve($store.tasks.duplicate(t)).then((c) => c && (panel = c.id))">
                             <x-icon name="copy" :size="15" class="text-fg-3" /><span>Duplicate task</span></button></li>
                         <li x-show="$store.tasks.canDoc(t.project)" class="my-1 border-t border-line"></li>
                         {{-- Goes to Trash; the toast has Undo (UC37), so no confirm step. Chủ dự án và Biên tập xóa được (chốt 2026-11-24) --}}
