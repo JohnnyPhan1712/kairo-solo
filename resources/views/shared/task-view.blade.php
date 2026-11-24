@@ -649,7 +649,8 @@
                     </ul>
                 </div>
             </nav>
-            <article class="mx-auto min-w-0 flex-1 px-8 pt-10 pb-40" :class="p.wide ? 'max-w-[1120px]' : 'max-w-3xl'">
+            {{-- 2026-11-24: rộng hơn trước (Asana ~1000px), vẫn giữ dòng chữ dễ đọc; Wide vẫn là 1120px --}}
+            <article class="mx-auto min-w-0 flex-1 px-8 pt-10 pb-40" :class="p.wide ? 'max-w-[1120px]' : 'max-w-[880px]'">
                 <div class="flex items-center gap-2">
                     <x-popover panel-class="w-52 p-2">
                         <x-slot:trigger>
@@ -661,9 +662,10 @@
                             @endforeach
                         </div>
                     </x-popover>
-                    <input data-page-title class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[30px] font-semibold tracking-tight focus:ring-0 focus:outline-none" x-model="p.title" @input="$store.tasks.touch(p)" @keydown.enter.prevent="focus('start')" placeholder="Untitled page" aria-label="Page title">
+                    <input data-page-title class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[30px] font-medium tracking-tight focus:ring-0 focus:outline-none" x-model="p.title" @input="$store.tasks.touch(p)" @keydown.enter.prevent="focus('start')" placeholder="Untitled page" aria-label="Page title">
                 </div>
-                <div data-editor-mount x-ignore class="rte rte-page mt-6 min-h-24 border-t border-line pt-6 text-[15px]"></div>
+                {{-- 2026-11-24, như Asana: không có vạch kẻ giữa tiêu đề và nội dung --}}
+                <div data-editor-mount x-ignore class="rte rte-page mt-8 min-h-24 text-[15px]"></div>
                 {{-- Templates while the page is empty, like Asana's row (plan 2.8) --}}
                 <div x-show="ready && empty && !blank" x-cloak class="mt-6 flex flex-wrap items-center gap-2">
                     <span class="mr-1 text-[12px] text-fg-3">Start from</span>

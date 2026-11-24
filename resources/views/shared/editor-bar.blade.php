@@ -50,8 +50,8 @@
         </x-slot:trigger>
         <ul role="listbox" aria-label="Text style">
             <li><button type="button" role="option" :aria-selected="style === 'Normal text'" class="{{ $item }}" @click="run((c) => c.setParagraph()); close()">Normal text</button></li>
-            {{-- Đợt 24: tên như Asana --}}
-            @foreach ([1 => ['Large heading', 'text-[19px] font-bold'], 2 => ['Medium heading', 'text-[16px] font-semibold'], 3 => ['Small heading', 'text-[14px] font-semibold']] as $level => [$name, $cls])
+            {{-- 2026-11-24: tên ngắn như menu Turn into của Asana, ô không bị cắt chữ --}}
+            @foreach ([1 => ['Heading 1', 'text-[19px] font-semibold'], 2 => ['Heading 2', 'text-[16px] font-semibold'], 3 => ['Heading 3', 'text-[14px] font-semibold']] as $level => [$name, $cls])
                 <li><button type="button" role="option" :aria-selected="style === '{{ $name }}'" class="{{ $item }} {{ $cls }}" @click="run((c) => c.setHeading({ level: {{ $level }} })); close()">{{ $name }}</button></li>
             @endforeach
         </ul>
@@ -127,6 +127,29 @@
     </template>
     <li x-show="slash && !slash.items.length" class="px-2 py-1.5 text-[12px] text-fg-3" x-text="slash && slash.kind === 'mention' ? 'No member matches. Only members of this project can be mentioned.' : 'No block matches. Esc closes this menu.'"></li>
 </ul>
+{{-- 2026-11-24, menu nút 6 chấm như Asana: Turn into (menu con khi rê hoặc bấm), Duplicate, Delete. Bảng, ảnh, công thức
+     không đổi loại được nên không có Turn into. --}}
+<template x-if="block">
+    <div class="fixed z-50 flex items-start gap-1" :style="block.style" @click.outside="$event.target.closest('.rte-handle') || (block = null)"
+         @keydown.escape.stop.prevent="block = null; focus()" x-init="$nextTick(() => $el.querySelector('button')?.focus({ preventScroll: true }))">
+        <ul role="menu" aria-label="Block options" class="w-40 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+            <li x-show="block.current"><button type="button" role="menuitem" aria-haspopup="menu" :aria-expanded="block.turn" class="{{ $item }}" :class="block.turn && 'bg-hover'"
+                    @mouseenter="block.turn = true" @click="block.turn = true" @keydown.arrow-right.prevent="block.turn = true; $nextTick(() => $el.closest('.fixed').querySelector('[role=menuitemradio]').focus({ preventScroll: true }))">
+                <x-icon name="type" :size="16" class="text-fg-3" />Turn into<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button></li>
+            <li><button type="button" role="menuitem" class="{{ $item }}" @mouseenter="block.turn = false" @click="duplicateBlock()"><x-icon name="copy-plus" :size="16" class="text-fg-3" />Duplicate</button></li>
+            <li class="my-1 border-t border-line" role="separator"></li>
+            <li><button type="button" role="menuitem" class="{{ $item }}" @mouseenter="block.turn = false" @click="deleteBlock()"><x-icon name="trash-2" :size="16" class="text-fg-3" />Delete</button></li>
+        </ul>
+        <ul x-show="block.turn" role="menu" aria-label="Turn into" class="w-48 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]"
+            @keydown.arrow-left.prevent="block.turn = false">
+            <template x-for="(t, i) in turns" :key="t.key">
+                <li><div x-show="i && turns[i - 1].group !== t.group" class="my-1 border-t border-line" role="separator"></div>
+                    <button type="button" role="menuitemradio" :aria-checked="block.current === t.key" class="{{ $item }}" @click="turnInto(t)">
+                        <x-icon name="check" :size="14" class="text-fg-2" x-bind:class="block.current !== t.key && 'invisible'" /><x-icon-js expr="t.icon" :size="16" class="text-fg-3" /><span x-text="t.label"></span></button></li>
+            </template>
+        </ul>
+    </div>
+</template>
 {{-- Đợt 24: bảng emoji mở từ "/" Emoji, ở chỗ con trỏ --}}
 <template x-if="emojiAt">
     <div class="fixed z-50 rounded-lg border border-line-strong bg-raised p-2 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="emojiAt"

@@ -165,14 +165,59 @@ const Picture = Image.extend({
 
 // Đợt 23, như Asana và Notion: rê chuột lên một khối (đoạn, tiêu đề, mục danh sách, bảng, ảnh) thì hiện nút 6 chấm bên
 // trái, kéo nút để đưa khối tới chỗ khác. Nút nằm trong khung chứa editor (.rte, position: relative).
+// 2026-11-24, như Asana: dòng trống đang gõ có nút + cả khi không rê chuột; bấm 6 chấm mở menu khối (menu(pos, rect):
+// Turn into, Duplicate, Delete); rê lên khối thì nền khối sáng nhẹ (.rte-hover); tiêu đề có nút thu gọn (.rte-fold, Fold).
 const LISTS = ['bulletList', 'orderedList', 'taskList'];
+
+// 2026-11-24, thu gọn theo tiêu đề như Asana: tiêu đề cấp ngoài cùng ẩn các khối sau nó tới tiêu đề cùng cấp hoặc lớn hơn.
+// shortcut: chỉ nhớ trong lúc page đang mở (không lưu), lưu theo người dùng nếu cần giữ qua lần mở sau
+const foldKey = new PluginKey('fold');
+const Fold = Extension.create({
+    name: 'fold',
+    addProseMirrorPlugins() {
+        return [
+            new Plugin({
+                key: foldKey,
+                state: {
+                    init: () => [],
+                    apply(tr, list, old, state) {
+                        const t = tr.getMeta(foldKey);
+                        let next = list.map((p) => tr.mapping.map(p)).filter((p) => state.doc.nodeAt(p)?.type.name === 'heading');
+                        if (t != null) next = next.includes(t) ? next.filter((p) => p !== t) : [...next, t];
+                        return next;
+                    },
+                },
+                props: {
+                    decorations(state) {
+                        const list = foldKey.getState(state);
+                        if (!list.length) return null;
+                        const deco = [];
+                        let level = 0; // cấp của tiêu đề đang thu gọn, 0 khi không
+                        state.doc.forEach((n, off) => {
+                            const head = n.type.name === 'heading';
+                            if (head && n.attrs.level <= level) level = 0;
+                            if (level) return deco.push(Decoration.node(off, off + n.nodeSize, { class: 'rte-folded' }));
+                            if (head && list.includes(off)) {
+                                level = n.attrs.level;
+                                deco.push(Decoration.node(off, off + n.nodeSize, { class: 'is-folded' }));
+                            }
+                        });
+                        return DecorationSet.create(state.doc, deco);
+                    },
+                },
+            }),
+        ];
+    },
+});
+
 const DragHandle = Extension.create({
     name: 'dragHandle',
-    addOptions: () => ({ plus: null }), // plus(pos): dòng trống hiện + thay 6 chấm, bấm để chèn khối (như Asana)
+    addOptions: () => ({ plus: null, menu: null }), // plus(pos): dòng trống hiện + thay 6 chấm, bấm để chèn khối (như Asana)
     addProseMirrorPlugins() {
         const editor = this.editor;
-        const plus = this.options.plus;
+        const { plus, menu } = this.options;
         let dropAt = null; // drop() của view bên dưới, cho handleDrop
+        let sync = null; // đặt lại nút theo con trỏ sau mỗi lần đổi trạng thái
         return [
             new Plugin({
                 view(view) {
@@ -180,9 +225,17 @@ const DragHandle = Extension.create({
                     const h = make('div', 'rte-handle', icon('grip-vertical'));
                     h.draggable = true;
                     h.hidden = true;
-                    h.title = 'Drag to move';
+                    h.setAttribute('role', 'button');
                     host.append(h);
+                    const bg = make('div', 'rte-hover');
+                    bg.hidden = true;
+                    host.append(bg);
+                    const fb = make('button', 'rte-fold');
+                    fb.type = 'button';
+                    fb.hidden = true;
+                    host.append(fb);
                     let at = null; // { pos, dom } của khối dưới con trỏ
+                    let hovering = false;
 
                     // Khối con của node chứa y; danh sách thì đi vào từng mục (mục lồng nhau thắng)
                     const hit = (parent, start, y) => {
@@ -208,8 +261,20 @@ const DragHandle = Extension.create({
                         return res;
                     };
                     const hide = () => {
-                        h.hidden = true;
+                        h.hidden = bg.hidden = fb.hidden = true;
                         at = null;
+                    };
+                    // Dòng trống đang gõ (đoạn văn cấp ngoài cùng): + đứng sẵn như Asana
+                    const cursor = () => {
+                        if (!plus || !editor.isEditable || !view.hasFocus()) return null;
+                        const { $from, empty } = view.state.selection;
+                        if (!empty || $from.depth !== 1 || $from.parent.type.name !== 'paragraph' || $from.parent.content.size) return null;
+                        const dom = view.nodeDOM($from.before());
+                        return dom instanceof HTMLElement ? { pos: $from.before(), dom } : null;
+                    };
+                    const rest = () => {
+                        const c = cursor();
+                        c ? show(c, false) : hide();
                     };
 
                     // Chỗ thả (Notion): mục danh sách thả trước/sau mục dưới con trỏ, khối khác (hoặc mục ra ngoài danh sách)
@@ -273,27 +338,45 @@ const DragHandle = Extension.create({
                     };
                     dropAt = (e) => drop(e);
                     const hostDrop = (e) => moving && !view.dom.contains(e.target) && drop(e); // thả vào lề, ngoài văn bản
-                    const place = (e) => {
-                        if (!editor.isEditable || view.dragging) return;
-                        if (e.target === h || h.contains(e.target)) return;
-                        at = hit(view.state.doc, 0, e.clientY);
-                        if (!at) return hide();
+                    // Đặt nút cạnh khối a; hover: chuột đang trên khối (thêm nền sáng và nút thu gọn của tiêu đề)
+                    const show = (a, hover) => {
+                        at = a;
                         const box = host.getBoundingClientRect();
                         const r = at.dom.getBoundingClientRect();
                         // mục danh sách: bên trái dấu đầu dòng (nằm trong lề của ul/ol)
                         const left = at.dom.tagName === 'LI' ? at.dom.parentElement.getBoundingClientRect().left : r.left;
                         const line = Math.min(r.height, parseFloat(getComputedStyle(at.dom).lineHeight) || 20);
+                        const top = r.top - box.top + (at.dom.classList.contains('rte-img') ? 4 : line / 2 - 11);
                         h.style.left = left - box.left - 24 + 'px';
-                        h.style.top = r.top - box.top + (at.dom.classList.contains('rte-img') ? 4 : line / 2 - 11) + 'px';
+                        h.style.top = top + 'px';
                         // mục có dấu đầu dòng đã có sẵn lề tới dấu, CSS lùi ít hơn khối thường (app.css, .rte-page)
                         h.classList.toggle('is-item', at.dom.tagName === 'LI' && at.dom.parentElement.dataset.type !== 'taskList');
                         look();
                         h.hidden = false;
+                        bg.hidden = !hover;
+                        if (hover) Object.assign(bg.style, { top: r.top - box.top - 3 + 'px', height: r.height + 6 + 'px', left: left - box.left - 48 + 'px', width: r.right - left + 56 + 'px' });
+                        const n = view.state.doc.nodeAt(at.pos);
+                        fb.hidden = !(hover && n?.type.name === 'heading' && n.content.size && view.state.doc.resolve(at.pos).depth === 0);
+                        if (!fb.hidden) {
+                            const folded = foldKey.getState(view.state).includes(at.pos);
+                            fb.innerHTML = icon(folded ? 'chevron-right' : 'chevron-down');
+                            fb.title = folded ? 'Expand section' : 'Collapse section';
+                            fb.setAttribute('aria-label', fb.title);
+                            fb.setAttribute('aria-expanded', String(!folded));
+                            Object.assign(fb.style, { left: r.left - box.left - 22 + 'px', top: top + 'px' });
+                        }
                     };
-                    // Dòng trống: + (bấm mở menu chèn khối), không kéo
+                    const place = (e) => {
+                        if (!editor.isEditable || view.dragging) return;
+                        if (h.contains(e.target) || fb.contains(e.target)) return;
+                        const a = hit(view.state.doc, 0, e.clientY);
+                        hovering = !!a;
+                        a ? show(a, true) : rest();
+                    };
+                    // Dòng trống: + (bấm mở menu chèn khối), không kéo. Như Asana: chỉ đoạn văn, tiêu đề trống vẫn là 6 chấm
                     const empty = () => {
                         const n = at && view.state.doc.nodeAt(at.pos);
-                        return !!(plus && n && n.isTextblock && !n.content.size);
+                        return !!(plus && n && n.type.name === 'paragraph' && !n.content.size);
                     };
                     let shown = '';
                     const look = () => {
@@ -302,11 +385,28 @@ const DragHandle = Extension.create({
                         shown = kind;
                         h.innerHTML = icon(kind);
                         h.draggable = kind !== 'plus';
-                        h.title = kind === 'plus' ? 'Insert a block' : 'Drag to move';
+                        h.title = kind === 'plus' ? 'Insert a block' : menu ? 'Drag to move, click for options' : 'Drag to move';
+                        h.setAttribute('aria-label', kind === 'plus' ? 'Insert a block' : 'Block options');
                     };
                     h.addEventListener('mousedown', (e) => empty() && e.preventDefault()); // giữ con trỏ trong văn bản
-                    h.addEventListener('click', () => empty() && plus(at.pos));
-                    const leave = (e) => !host.contains(e.relatedTarget) && hide();
+                    h.addEventListener('click', () => {
+                        if (!at) return;
+                        if (empty()) plus(at.pos);
+                        else if (menu) menu(at.pos, h.getBoundingClientRect());
+                    });
+                    fb.addEventListener('mousedown', (e) => e.preventDefault());
+                    fb.addEventListener('click', () => {
+                        if (!at) return;
+                        view.dispatch(view.state.tr.setMeta(foldKey, at.pos).setMeta('addToHistory', false));
+                        show(at, true);
+                    });
+                    const leave = (e) => {
+                        if (host.contains(e.relatedTarget)) return;
+                        hovering = false;
+                        rest();
+                    };
+                    sync = () => (hovering ? at && look() : !moving && rest()); // gõ chữ vào dòng trống thì + thành 6 chấm
+                    const blur = () => setTimeout(() => sync?.());
                     const start = (e) => {
                         if (!at) return e.preventDefault();
                         const sel = NodeSelection.create(view.state.doc, at.pos);
@@ -329,15 +429,22 @@ const DragHandle = Extension.create({
                     host.addEventListener('drop', hostDrop);
                     h.addEventListener('dragstart', start);
                     h.addEventListener('dragend', end);
+                    view.dom.addEventListener('focus', blur);
+                    view.dom.addEventListener('blur', blur);
                     return {
+                        update: () => sync(),
                         destroy() {
                             host.removeEventListener('mousemove', place);
                             host.removeEventListener('mouseleave', leave);
                             host.removeEventListener('dragover', over);
                             host.removeEventListener('drop', hostDrop);
+                            view.dom.removeEventListener('focus', blur);
+                            view.dom.removeEventListener('blur', blur);
                             h.remove();
+                            bg.remove();
+                            fb.remove();
                             line.remove();
-                            dropAt = null;
+                            dropAt = sync = null;
                         },
                     };
                 },
@@ -564,7 +671,8 @@ export function createEditor(o) {
             }),
             Highlight,
             Picture,
-            DragHandle.configure({ plus }),
+            DragHandle.configure({ plus, menu: o.blockMenu }),
+            Fold,
             Find,
             Mention,
             People,
@@ -573,7 +681,15 @@ export function createEditor(o) {
             TaskList,
             TaskItem.configure({ nested: true }),
             TableKit.configure({ table: { resizable: false } }),
-            Placeholder.configure({ placeholder: o.placeholder }),
+            // 2026-11-24, như Asana: dòng trống đang gõ gợi ý theo loại khối ("Heading 1" cùng cỡ tiêu đề), không phải câu dài
+            // (ô mô tả truyền hàm: gợi ý khác nhau khi đang gõ và khi không)
+            Placeholder.configure({
+                placeholder: (a) =>
+                    a.node.type.name === 'heading' ? 'Heading ' + a.node.attrs.level
+                    : a.node.type.name === 'codeBlock' ? 'Code'
+                    : typeof o.placeholder === 'function' ? o.placeholder(a)
+                    : o.placeholder,
+            }),
             Slash,
             // 2026-11-22: công thức; bấm vào thì mở ô sửa LaTeX của component (o.math), chỉ đọc thì không
             MathInline.configure({ onClick: (node, pos) => ed.isEditable && o.math?.(node, pos) }),
