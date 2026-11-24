@@ -6,7 +6,7 @@ import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
-import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state';
+import { NodeSelection, Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import Suggestion from '@tiptap/suggestion';
@@ -292,6 +292,21 @@ const LISTS = ['bulletList', 'orderedList', 'taskList'];
 // 2026-11-24, thu gọn theo tiêu đề như Asana: tiêu đề cấp ngoài cùng ẩn các khối sau nó tới tiêu đề cùng cấp hoặc lớn hơn.
 // shortcut: chỉ nhớ trong lúc page đang mở (không lưu), lưu theo người dùng nếu cần giữ qua lần mở sau
 const foldKey = new PluginKey('fold');
+// Vị trí tiêu đề thu gọn đang ẩn khối cấp ngoài cùng thứ idx, false khi khối đó đang hiện
+const hiddenBy = (doc, list, idx) => {
+    let level = 0;
+    let head = false;
+    for (let i = 0, off = 0; i <= idx && i < doc.childCount; off += doc.child(i).nodeSize, i++) {
+        const n = doc.child(i);
+        if (n.type.name === 'heading' && n.attrs.level <= level) level = 0;
+        if (level) {
+            if (i === idx) return head;
+            continue;
+        }
+        if (n.type.name === 'heading' && list.includes(off)) [level, head] = [n.attrs.level, off];
+    }
+    return false;
+};
 const Fold = Extension.create({
     name: 'fold',
     addProseMirrorPlugins() {
@@ -303,7 +318,11 @@ const Fold = Extension.create({
                     apply(tr, list, old, state) {
                         const t = tr.getMeta(foldKey);
                         let next = list.map((p) => tr.mapping.map(p)).filter((p) => state.doc.nodeAt(p)?.type.name === 'heading');
-                        if (t != null) next = next.includes(t) ? next.filter((p) => p !== t) : [...next, t];
+                        if (t != null) return next.includes(t) ? next.filter((p) => p !== t) : [...next, t];
+                        // Con trỏ đi vào phần đang ẩn (Enter ở cuối tiêu đề thu gọn, Outline, tìm kiếm): mở phần đó ra
+                        if (!tr.docChanged && !tr.selectionSet) return next;
+                        // tiêu đề thu gọn lồng nhau: mở dần từ ngoài vào tới khi khối có con trỏ hiện ra
+                        for (let hid; (hid = hiddenBy(state.doc, next, state.selection.$head.index(0))) !== false; ) next = next.filter((p) => p !== hid);
                         return next;
                     },
                 },
@@ -356,6 +375,7 @@ const DragHandle = Extension.create({
                     host.append(fb);
                     let at = null; // { pos, dom } của khối dưới con trỏ
                     let hovering = false;
+                    let lastY = 0; // chuột ở đâu, để tìm lại khối khi tài liệu đổi dưới chuột
 
                     // Khối con của node chứa y; danh sách thì đi vào từng mục (mục lồng nhau thắng)
                     const hit = (parent, start, y) => {
@@ -489,6 +509,7 @@ const DragHandle = Extension.create({
                     const place = (e) => {
                         if (!editor.isEditable || view.dragging) return;
                         if (h.contains(e.target) || fb.contains(e.target)) return;
+                        lastY = e.clientY;
                         const a = hit(view.state.doc, 0, e.clientY);
                         hovering = !!a;
                         a ? show(a, true) : rest();
@@ -511,8 +532,15 @@ const DragHandle = Extension.create({
                     h.addEventListener('mousedown', (e) => empty() && e.preventDefault()); // giữ con trỏ trong văn bản
                     h.addEventListener('click', () => {
                         if (!at) return;
-                        if (empty()) plus(at.pos);
-                        else if (menu) menu(at.pos, h.getBoundingClientRect());
+                        if (empty()) return plus(at.pos);
+                        if (menu) return menu(at.pos, h.getBoundingClientRect());
+                        // Không có menu (ô mô tả của việc), như Asana: bấm 6 chấm thì chọn cả khối, con trỏ ở lại trong ô
+                        const n = view.state.doc.nodeAt(at.pos);
+                        const { doc } = view.state;
+                        const sel = n.isAtom || n.type.name === 'table' ? NodeSelection.create(doc, at.pos) // ảnh, công thức, bảng: chọn cả khối
+                            : TextSelection.between(doc.resolve(at.pos + 1), doc.resolve(at.pos + n.nodeSize - 1));
+                        view.dispatch(view.state.tr.setSelection(sel));
+                        view.focus();
                     });
                     fb.addEventListener('mousedown', (e) => e.preventDefault());
                     fb.addEventListener('click', () => {
@@ -552,7 +580,15 @@ const DragHandle = Extension.create({
                     view.dom.addEventListener('focus', blur);
                     view.dom.addEventListener('blur', blur);
                     return {
-                        update: () => sync(),
+                        // Tài liệu đổi (gõ, xóa, Ctrl+A Delete) khi chuột đang trên khối: at.pos cũ có thể đã ra ngoài tài liệu, tìm lại khối dưới chuột
+                        update: (v, prev) => {
+                            if (hovering && !moving && v.state.doc !== prev.doc) {
+                                const a = hit(v.state.doc, 0, lastY);
+                                hovering = !!a;
+                                return a ? show(a, true) : rest();
+                            }
+                            sync();
+                        },
                         destroy() {
                             host.removeEventListener('mousemove', place);
                             host.removeEventListener('mouseleave', leave);
@@ -793,7 +829,8 @@ export function createEditor(o) {
             Code.configure({ lowlight, defaultLanguage: 'plaintext', enableTabIndentation: true, tabSize: 2, pick: o.codeLang }),
             Highlight,
             Picture,
-            DragHandle.configure({ plus, menu: o.blockMenu }),
+            // Ô bình luận như Asana: không có 6 chấm và nút + (o.handle === false)
+            ...(o.handle === false ? [] : [DragHandle.configure({ plus, menu: o.blockMenu })]),
             Fold,
             Find,
             Mention,

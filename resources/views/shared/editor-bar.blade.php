@@ -133,18 +133,17 @@
 {{-- 2026-11-24, menu nút 6 chấm như Asana: Turn into (menu con khi rê hoặc bấm), Duplicate, Delete. Bảng, ảnh, công thức
      không đổi loại được nên không có Turn into. --}}
 <template x-if="block">
-    <div class="fixed z-50 flex items-start gap-1" :style="block.style" @click.outside="$event.target.closest('.rte-handle') || (block = null)"
-         @keydown.escape.stop.prevent="block = null; focus()" x-init="$nextTick(() => $el.querySelector('button')?.focus({ preventScroll: true }))">
+    <div class="fixed z-50 flex gap-1" :class="block.up ? 'items-end' : 'items-start'" :style="block.style" @click.outside="$event.target.closest('.rte-handle') || (block = null)"
+         @keydown.escape.stop.prevent="closeBlock()" @keydown="blockKey($event)" x-init="$nextTick(() => [...$el.querySelectorAll('button')].find((b) => b.offsetParent)?.focus({ preventScroll: true }))">
         <ul role="menu" aria-label="Block options" class="w-40 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
             <li x-show="block.current"><button type="button" role="menuitem" aria-haspopup="menu" :aria-expanded="block.turn" class="{{ $item }}" :class="block.turn && 'bg-hover'"
-                    @mouseenter="block.turn = true" @click="block.turn = true" @keydown.arrow-right.prevent="block.turn = true; $nextTick(() => $el.closest('.fixed').querySelector('[role=menuitemradio]').focus({ preventScroll: true }))">
+                    @mouseenter="block.turn = true" @click="block.turn = true">
                 <x-icon name="type" :size="16" class="text-fg-3" />Turn into<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button></li>
             <li><button type="button" role="menuitem" class="{{ $item }}" @mouseenter="block.turn = false" @click="duplicateBlock()"><x-icon name="copy-plus" :size="16" class="text-fg-3" />Duplicate</button></li>
             <li class="my-1 border-t border-line" role="separator"></li>
             <li><button type="button" role="menuitem" class="{{ $item }}" @mouseenter="block.turn = false" @click="deleteBlock()"><x-icon name="trash-2" :size="16" class="text-fg-3" />Delete</button></li>
         </ul>
-        <ul x-show="block.turn" role="menu" aria-label="Turn into" class="w-48 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]"
-            @keydown.arrow-left.prevent="block.turn = false">
+        <ul x-show="block.turn" role="menu" aria-label="Turn into" class="w-48 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
             <template x-for="(t, i) in turns" :key="t.key">
                 <li><div x-show="i && turns[i - 1].group !== t.group" class="my-1 border-t border-line" role="separator"></div>
                     <button type="button" role="menuitemradio" :aria-checked="block.current === t.key" class="{{ $item }}" @click="turnInto(t)">
@@ -156,7 +155,7 @@
 {{-- 2026-11-24: ngôn ngữ của code block (tiptap.js, Code), như Asana: ô tìm, None đầu tiên, dấu ✓ ở ngôn ngữ đang dùng --}}
 <template x-if="lang">
     <div class="fixed z-50 w-56 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="lang.style"
-         @click.outside="$event.target.closest('.rte-code-lang') || (lang = null)" @keydown.escape.stop.prevent="lang = null; focus()">
+         @click.outside="$event.target.closest('.rte-code-lang') || (lang = null)" @keydown.escape.stop.prevent="lang = null; refocus()">
         <label class="flex h-8 items-center gap-2 rounded-md border border-accent bg-bg px-2">
             <x-icon name="search" :size="14" class="text-fg-3" />
             <input x-model="lang.q" @input="lang.i = 0" x-init="$nextTick(() => $el.focus({ preventScroll: true }))" placeholder="Search for a language…" aria-label="Search for a language"

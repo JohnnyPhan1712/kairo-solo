@@ -15,8 +15,8 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 const asHtml = (v) => (!v ? '' : isHtml(v) ? v : v.split('\n').map((l) => `<p>${esc(l)}</p>`).join(''));
 
 // The blocks of the "/" menu and of the + button: run gets a Tiptap chain; pick opens the file chooser instead.
-// Đợt 24, như Asana: tên Large/Medium/Small heading, nhóm có vạch chia (group), thêm Mention và Emoji.
-export const HEADINGS = { 1: 'Large heading', 2: 'Medium heading', 3: 'Small heading' };
+// Đợt 24, như Asana: nhóm có vạch chia (group), thêm Mention và Emoji. 2026-11-24: "Heading 1/2/3" cho khớp thanh công cụ và Turn into.
+export const HEADINGS = { 1: 'Heading 1', 2: 'Heading 2', 3: 'Heading 3' };
 const BLOCKS = [
     { key: 'h1 heading 1', label: HEADINGS[1], icon: 'heading-1', group: 1, run: (c) => c.toggleHeading({ level: 1 }) },
     { key: 'h2 heading 2', label: HEADINGS[2], icon: 'heading-2', group: 1, run: (c) => c.toggleHeading({ level: 2 }) },
@@ -81,6 +81,7 @@ export default function register(Alpine) {
         let editTimer = null;
         let dirty = false; // lazy: đã sửa từ lần lưu trước
         let saveTimer = null; // page (JSON): gom các phím gõ, lưu khi ngừng gõ
+        let blockNode = null; // khối của menu 6 chấm lúc mở (ngoài Alpine: node ProseMirror không bọc proxy)
         const flush = () => dirty && root && Alpine.$data(root).save?.();
         let last = target[o.field]; // giá trị đang hiện, để biết khi nó đổi từ ngoài (History, máy chủ)
         const st = () => Alpine.store('tasks');
@@ -120,7 +121,9 @@ export default function register(Alpine) {
                     element: root.querySelector('[data-editor-mount]'),
                     content: o.html ? asHtml(target[o.field]) : JSON.parse(JSON.stringify(target[o.field] || '')),
                     placeholder: o.placeholder || 'Type / for menu', // như Asana, chỉ hiện ở dòng đang gõ
-                    blockMenu: (pos, r) => this.openBlock(pos, r),
+                    // Như Asana: menu 6 chấm chỉ ở Page; ô mô tả bấm 6 chấm thì chọn khối; ô bình luận (có submit) không có 6 chấm
+                    blockMenu: o.html ? null : (pos, r) => this.openBlock(pos, r),
+                    handle: !o.submit,
                     codeLang: (pos, r, cur) => this.openLang(pos, r, cur),
                     label: o.label || 'Text',
                     editable: !o.readOnly,
@@ -383,36 +386,70 @@ export default function register(Alpine) {
                     : LIST_NAMES.includes(name) || name === 'blockquote' ? name
                     : null;
                 const x = r.left - 168 >= 8 ? r.left - 168 : r.right + 8;
-                this.block = { pos, current, turn: false, style: `left:${x}px;` + (r.top + 140 < innerHeight ? `top:${r.top}px` : `bottom:${innerHeight - r.bottom}px`) };
+                const up = r.top + 140 >= innerHeight; // gần đáy: lật lên, menu con canh theo đáy (items-end) để menu chính không nhảy
+                blockNode = node;
+                this.block = { pos, current, up, turn: false, style: `left:${x}px;` + (up ? `bottom:${innerHeight - r.bottom}px` : `top:${r.top}px`) };
+            },
+            // Khối của menu, chỉ khi tài liệu chưa đổi chỗ đó từ lúc mở menu (vị trí cũ có thể đã trỏ sang khối khác)
+            takeBlock() {
+                const b = this.block;
+                this.block = null;
+                const node = b && ed?.state.doc.nodeAt(b.pos);
+                return node && node === blockNode ? { ...b, node } : null;
+            },
+            // Đóng menu, trả con trỏ về chỗ cũ trong editor (sau khi Alpine gỡ menu, kẻo tiêu điểm rơi về body)
+            closeBlock() {
+                this.block = null;
+                this.refocus();
+            },
+            // view.focus() ngay, không qua commands.focus (lệnh đó chờ requestAnimationFrame, có lúc bị trễ nên phím gõ rơi mất)
+            refocus() {
+                this.$nextTick(() => ed && !ed.isDestroyed && ed.view.focus());
             },
             // Con trỏ vào khối chữ đầu tiên của khối (đoạn trong mục danh sách, trích dẫn), rồi đổi loại
             turnInto(t) {
-                const b = this.block;
-                this.block = null;
-                const node = b && ed.state.doc.nodeAt(b.pos);
-                if (!node || t.key === b.current) return ed?.commands.focus();
-                let at = node.isTextblock ? b.pos + 1 : null;
-                node.descendants((n, off) => (at === null && n.isTextblock ? ((at = b.pos + 2 + off), false) : at === null));
+                const b = this.takeBlock();
+                if (!b || t.key === b.current) return this.refocus();
+                let at = b.node.isTextblock ? b.pos + 1 : null;
+                b.node.descendants((n, off) => (at === null && n.isTextblock ? ((at = b.pos + 2 + off), false) : at === null));
                 if (at !== null) t.run(ed.chain().focus().setTextSelection(at)).run();
             },
             duplicateBlock() {
-                const b = this.block;
-                this.block = null;
-                const node = b && ed.state.doc.nodeAt(b.pos);
-                if (node) ed.chain().focus().insertContentAt(b.pos + node.nodeSize, node.toJSON()).run();
+                const b = this.takeBlock();
+                if (b) ed.chain().focus().insertContentAt(b.pos + b.node.nodeSize, b.node.toJSON()).run();
+                else this.refocus();
             },
             deleteBlock() {
-                const b = this.block;
-                this.block = null;
-                const node = b && ed.state.doc.nodeAt(b.pos);
-                if (node) ed.chain().focus().deleteRange({ from: b.pos, to: b.pos + node.nodeSize }).run();
+                const b = this.takeBlock();
+                if (b) ed.chain().focus().deleteRange({ from: b.pos, to: b.pos + b.node.nodeSize }).run();
+                else this.refocus();
+            },
+            // Bàn phím trong menu 6 chấm: ↑ ↓ chuyển mục (vòng), → hoặc Enter ở Turn into mở menu con, ← quay về
+            blockKey(e) {
+                const ul = e.target.closest('ul');
+                const items = [...ul.querySelectorAll('[role^=menuitem]')].filter((b) => b.offsetParent);
+                const i = items.indexOf(e.target);
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus({ preventScroll: true });
+                } else if (e.key === 'ArrowLeft' && this.block?.turn && ul.getAttribute('aria-label') === 'Turn into') {
+                    e.preventDefault();
+                    this.block.turn = false;
+                    ul.parentElement.querySelector('[aria-haspopup=menu]')?.focus({ preventScroll: true });
+                } else if ((e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') && e.target.getAttribute('aria-haspopup') === 'menu') {
+                    e.preventDefault();
+                    this.block.turn = true;
+                    this.$nextTick(() => (ul.parentElement.querySelector('[role=menuitemradio][aria-checked=true]') || ul.parentElement.querySelector('[role=menuitemradio]'))?.focus({ preventScroll: true }));
+                }
             },
 
             // ---- 2026-11-24, ngôn ngữ của code block (như Asana): ô tìm ở trên, None đầu tiên; ↑ ↓ Enter chọn, Esc đóng
             lang: null, // { pos, cur, q, i, style }
             get langList() {
                 const q = (this.lang?.q || '').trim().toLowerCase();
-                return (tip?.LANGS || []).filter((l) => l.label.toLowerCase().includes(q));
+                // khớp đúng tên trước, rồi tên bắt đầu bằng chữ tìm ("java" ra Java trước JavaScript), rồi chỗ khác
+                const rank = (l) => { const s = l.label.toLowerCase(); return s === q ? 0 : s.startsWith(q) ? 1 : 2; };
+                return (tip?.LANGS || []).filter((l) => l.label.toLowerCase().includes(q)).sort((a, b) => (q ? rank(a) - rank(b) : 0));
             },
             openLang(pos, r, cur) {
                 if (this.lang?.pos === pos) return (this.lang = null); // bấm lại ô thì đóng
@@ -426,13 +463,14 @@ export default function register(Alpine) {
             pickLang(l) {
                 const p = this.lang?.pos;
                 this.lang = null;
-                if (!ed || !l || p == null) return;
-                ed.chain().focus().command(({ tr }) => {
+                if (!ed || !l || p == null) return this.refocus();
+                ed.commands.command(({ tr }) => {
                     const n = tr.doc.nodeAt(p);
                     if (!n || n.type.name !== 'codeBlock') return false;
                     tr.setNodeMarkup(p, null, { ...n.attrs, language: l.id === 'plaintext' ? null : l.id });
                     return true;
-                }).run();
+                });
+                this.refocus();
             },
 
             // ---- the "/" menu, next to the cursor (above it near the bottom of the window)
