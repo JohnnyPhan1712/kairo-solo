@@ -34,19 +34,12 @@ class ProjectService
     }
 
     /**
-     * UC18: dự án tôi là thành viên, kèm vai trò, sao, chủ, tiến độ (việc cấp trên không phải mốc) và hạn gần nhất
-     * của việc còn mở. Dự án lưu trữ xếp cuối (giao diện sắp xếp tiếp).
+     * UC18: dự án tôi là thành viên, kèm vai trò, sao, chủ, Set status và hạn dự án. Dự án lưu trữ xếp cuối
+     * (giao diện sắp xếp tiếp).
      */
     public function listFor(User $user)
     {
-        $projects = $user->projects()->with(['members.user:id,name'])->get();
-        $tasks = Task::whereIn('project_id', $projects->pluck('id'))->whereNull('parent_id')
-            ->get(['id', 'project_id', 'status', 'is_milestone', 'due_at'])->groupBy('project_id');
-
-        return $projects->map(function (Project $p) use ($tasks, $user) {
-            $all = ($tasks[$p->id] ?? collect());
-            $work = $all->where('is_milestone', false);
-
+        return $user->projects()->with(['members.user:id,name'])->get()->map(function (Project $p) {
             return [
                 'id' => $p->id,
                 'name' => $p->name,
@@ -59,9 +52,6 @@ class ProjectService
                 'owner' => $p->members->firstWhere('role', ProjectMember::OWNER)?->user?->name,
                 'members' => $p->members->count(),
                 'member_names' => $p->members->map(fn ($m) => $m->user?->name)->filter()->values()->all(),
-                'done' => $work->where('status', Task::DONE)->count(),
-                'total' => $work->count(),
-                'due' => $all->where('status', '!=', Task::DONE)->whereNotNull('due_at')->min('due_at')?->tz($user->timezone)->toDateString(),
             ];
         })->sortBy([['archived', 'asc'], ['name', 'asc']])->values();
     }

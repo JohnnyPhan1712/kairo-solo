@@ -13,7 +13,7 @@ export default function register(Alpine) {
         starred: false,
         sort: 'name',
         menu: null,
-        sorts: { name: 'Name', due: 'Due soonest', progress: 'Progress' },
+        sorts: { name: 'Name', due: 'Due soonest', status: 'Status' },
         np: false,
         npName: '',
         npTpl: 'blank',
@@ -31,21 +31,29 @@ export default function register(Alpine) {
             } catch {}
             if (f) this.$nextTick(() => this.$dispatch('app-toast', f.batch ? { text: f.text, undo: async () => { await api('POST', `/undo/${f.batch}`); location.reload() }, done: f.done } : f.text));
         },
-        status(r) { return r.archived ? 'archived' : 'active' },
         activeFilters() { return Object.values(this.sel).reduce((n, a) => n + a.length, 0) + (this.starred ? 1 : 0) },
         toggle(k, v) { this.sel[k] = this.sel[k].includes(v) ? this.sel[k].filter((x) => x !== v) : [...this.sel[k], v] },
         match(r) {
             if (this.q.trim() && !r.name.toLowerCase().includes(this.q.trim().toLowerCase())) return false;
             if (this.starred && !r.starred) return false;
-            const d = { owner: r.owner, role: r.role, status: this.status(r) };
-            return Object.keys(this.sel).every((k) => !this.sel[k].length || this.sel[k].includes(d[k]));
+            // Menu Status có hai nhóm: Set status (hoặc 'none') và Active/Archived; mỗi nhóm có chọn thì phải khớp
+            const arch = (v) => v === 'active' || v === 'archived';
+            const d = { owner: [r.owner], role: [r.role], status: [r.status || 'none', r.archived ? 'archived' : 'active'] };
+            return Object.keys(this.sel).every((k) => (k === 'status' ? [arch, (v) => !arch(v)] : [() => true]).every((g) => {
+                const want = this.sel[k].filter(g);
+                return !want.length || want.some((v) => d[k].includes(v));
+            }));
         },
         // Dự án lưu trữ luôn xếp cuối; không có hạn xếp cuối trong phần còn lại
         get shown() {
-            const v = { name: (r) => r.name.toLowerCase(), due: (r) => r.due || '9999', progress: (r) => -(r.total ? r.done / r.total : 0) }[this.sort];
+            const order = ['on_track', 'at_risk', 'off_track', 'on_hold', 'complete', 'dropped']; // như menu Set status; chưa đặt xếp cuối
+            const v = {
+                name: (r) => r.name.toLowerCase(),
+                due: (r) => r.due_date || '9999',
+                status: (r) => (order.indexOf(r.status) + 7) % 7, // indexOf -1 (chưa đặt) thành 6
+            }[this.sort];
             return this.rows.filter((r) => this.match(r)).sort((a, b) => a.archived - b.archived || (v(a) > v(b)) - (v(a) < v(b)));
         },
-        pct(r) { return r.total ? Math.round((r.done / r.total) * 100) : 0 },
         clear() { this.q = ''; this.starred = false; this.sel = { owner: [], role: [], status: [] } },
         async run(request, ok) {
             try { ok(await request) } catch (e) { this.$dispatch('app-toast', { kind: 'error', text: e.message }) }

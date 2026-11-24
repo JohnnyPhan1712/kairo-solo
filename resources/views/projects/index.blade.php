@@ -1,13 +1,14 @@
 @php
     // Chép từ mockup/projects; hàng vẽ bằng x-for từ dữ liệu thật (ProjectService::listFor).
+    $statusLabels = ['on_track' => 'On track', 'at_risk' => 'At risk', 'off_track' => 'Off track', 'on_hold' => 'On hold', 'complete' => 'Complete', 'dropped' => 'Dropped'];
     $filters = [
         'owner' => ['Owner', $projects->pluck('owner')->filter()->unique()->mapWithKeys(fn ($o) => [$o => $o])->all()],
         'role' => ['Your role', ['owner' => 'Owner', 'editor' => 'Editor', 'viewer' => 'Viewer']],
-        'status' => ['Status', ['active' => 'Active', 'archived' => 'Archived']],
+        // Set status của dự án, rồi (sau đường kẻ) Active/Archived; hai nhóm lọc AND (projects.js match)
+        'status' => ['Status', $statusLabels + ['none' => 'No status', 'active' => 'Active', 'archived' => 'Archived']],
     ];
     $pop = 'panel-slide absolute z-40 left-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
     $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
-    $fmtDue = 'r.due ? new Date(r.due + "T00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "No date"';
 @endphp
 <x-app-shell title="Projects" active="projects">
     <x-page-head title="Projects" class="mb-4 border-b border-line">{{-- Đợt 26: đường kẻ dưới tiêu đề như Asana --}}
@@ -30,6 +31,7 @@
                     </button>
                     <ul x-cloak x-show="menu === '{{ $k }}'" role="listbox" aria-label="{{ $label }}" aria-multiselectable="true" class="{{ $pop }} min-w-48 p-1">
                         @foreach ($options as $value => $text)
+                            @if ($value === 'active')<li role="separator" class="my-1 border-t border-line"></li>@endif
                             <li><button type="button" role="option" class="{{ $item }}" :aria-selected="sel.{{ $k }}.includes(@js($value))" @click="toggle('{{ $k }}', @js($value))">
                                 {{ $text }}<span class="ml-auto text-accent" x-show="sel.{{ $k }}.includes(@js($value))" x-cloak><x-icon name="check" :size="14" /></span></button></li>
                         @endforeach
@@ -66,7 +68,7 @@
                             </a>
                         </td>
                         {{-- Đợt 25: nhãn Set status và Due date của dự án (đặt ở đầu trang dự án) --}}
-                        <td><span x-show="r.status" class="proj-status inline-flex h-6 items-center gap-1.5 rounded px-1.5 text-[12px] font-semibold" :data-status="r.status"><span class="size-2 rounded-full bg-current"></span><span x-text="{ on_track: 'On track', at_risk: 'At risk', off_track: 'Off track', on_hold: 'On hold', complete: 'Complete', dropped: 'Dropped' }[r.status]"></span></span></td>
+                        <td><span x-show="r.status" class="proj-status inline-flex h-6 items-center gap-1.5 rounded px-1.5 text-[12px] font-semibold" :data-status="r.status"><span class="size-2 rounded-full bg-current"></span><span x-text="@js($statusLabels)[r.status]"></span></span></td>
                         <td class="num text-fg-2" x-text="r.due_date ? new Date(r.due_date + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: r.due_date.slice(0, 4) == new Date().getFullYear() ? undefined : 'numeric' }) : ''"></td>
                         <td><span class="badge" :class="r.role === 'owner' && 'badge-accent'" x-text="r.role[0].toUpperCase() + r.role.slice(1)"></span></td>
                         <td>
