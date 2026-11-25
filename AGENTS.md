@@ -14,17 +14,20 @@
 - Nghiệp vụ: `docs/decision.md` được ưu tiên; sau đó bám theo `README.md`, `PRODUCT.md`, các chương trong `docs/reports/`, đề bài `docs/project_requrement.md` khi có mâu thuẫn.
 - Không đưa `.env` hay khóa bí mật vào commit.
 
-## Giao việc để tiết kiệm (Claude Code, được phép tự gọi agent phụ không cần hỏi)
-- Phiên chính (Opus) giữ phần cần suy nghĩ: hỏi người dùng, đề xuất, chọn phương án, lập kế hoạch, code logic khó và BR, duyệt kết quả.
-- `kairo-worker` (Sonnet): code theo đặc tả đã rõ, sửa hàng loạt theo mẫu, viết test theo mẫu. `kairo-scout` (Haiku, chỉ đọc): tìm code trên nhiều file, đọc log, chạy test và tóm tắt.
+## Agent phụ (Claude Code, được tự gọi không cần hỏi; agent ECC)
+- Phiên chính giữ phần cần suy nghĩ: hỏi người dùng, đề xuất, chọn phương án, lập kế hoạch, code, duyệt kết quả.
+- `Explore`: tìm code trên nhiều file khi chỉ cần kết luận. `tdd-guide`: tính năng, BR, lỗi cần viết test trước. `build-error-resolver`: build hoặc test vỡ hàng loạt.
+- `planner`: lập kế hoạch cho tính năng lớn, đụng nhiều module (không sửa code). `e2e-runner`: viết, chạy bộ test E2E cố định cho luồng chính (khác việc phiên chính tự mở trình duyệt kiểm).
+- Sau mỗi lần viết hoặc sửa code: `php-reviewer`; thêm `security-reviewer` khi đụng quyền, đăng nhập, upload, email-to-task, dữ liệu người dùng gửi lên. `silent-failure-hunter` khi rà soát định kỳ.
 - Thay đổi thấy được trên giao diện thì phiên chính tự mở trình duyệt kiểm đạt rồi mới báo người dùng kiểm tra. Xem web dùng Playwright hoặc trình duyệt trong app, không dùng Claude in Chrome.
-- Chỉ giao khi việc phải đọc nhiều file hoặc lặp nhiều lần; việc vài lần gọi công cụ thì tự làm. Giao kèm đặc tả đủ rõ (file, cách làm, tiêu chí xong), và kiểm lại diff trước khi báo xong. Agent khác không có agent phụ thì tự làm.
+- Việc vài lần gọi công cụ thì tự làm. Giao kèm đặc tả đủ rõ (file, cách làm, tiêu chí xong), kiểm lại diff trước khi báo xong. Agent khác không có agent phụ thì tự làm.
 
 ## Mục lục (chỉ đọc khi cần)
 - Việc đang làm, tồn đọng: `docs/progress.md`
-- Cách code giai đoạn 4 (đọc trước khi code): `docs/notes/kien-truc-code.md`
+- Cách code (đọc trước khi code): `docs/kien-truc-code.md`
+- Triển khai, vận hành bản online (đọc khi deploy): `docs/trien-khai.md`
 - Quyết định đã chốt và lý do: `docs/decision.md`
-- Ghi chú theo chủ đề: `docs/notes/_index.md`
+- `docs/notes/`: tài liệu người dùng lưu; chỉ đọc khi người dùng nhắc tên hoặc chủ đề, chỉ ghi khi được bảo
 - Báo cáo đồ án: file Word + mỗi phần một file `.md` (tiền tố số theo thứ tự Word) trong `docs/reports/`; sửa thẳng vào file Word
 - Assets (ảnh, logo, sơ đồ) cho báo cáo và artifacts: `docs/reports/assets/`
 - Rà soát: `/code-review`, `/ponytail-review` (code); skill `impeccable` (giao diện)
@@ -32,8 +35,8 @@
 
 ## Cách vận hành bộ nhớ
 - Đầu phiên: đọc `AGENTS.md`, rồi `docs/progress.md`.
-- Cuối phiên (hoặc ngay khi người dùng báo dừng / nghỉ / chốt phiên): tự động cập nhật `docs/progress.md`, thêm quyết định mới vào `docs/decision.md` (nếu có), cập nhật `docs/notes/` liên quan, rồi xuất tóm tắt bàn giao phiên (đã làm gì, trạng thái test/git, việc tiếp theo kèm model + effort đề xuất) mà không cần nhắc từng bước.
-- Kiến thức theo chủ đề: lưu vào `docs/notes/`, mỗi chủ đề một file, rồi thêm vào `docs/notes/_index.md`.
+- Cuối phiên (hoặc ngay khi người dùng báo dừng / nghỉ / chốt phiên): tự động cập nhật `docs/progress.md`, thêm quyết định mới vào `docs/decision.md` (nếu có), cập nhật `docs/kien-truc-code.md` nếu quy ước đổi, rồi xuất tóm tắt bàn giao phiên (đã làm gì, trạng thái test/git, việc tiếp theo kèm model + effort đề xuất) mà không cần nhắc từng bước.
+- Lưu vào `docs/notes/` chỉ khi người dùng bảo: mỗi chủ đề một file, thêm một dòng vào `docs/notes/_index.md`.
 - Khi mình nhắc lại một điều từ lần thứ 2 trở đi: đề xuất 1 dòng để thêm vào `AGENTS.md`, chỉ thêm khi mình đồng ý.
-- Giữ `AGENTS.md` dưới 50 dòng; nếu dài hơn, đề xuất tách chi tiết sang `docs/notes/`.
+- Giữ `AGENTS.md` dưới 50 dòng; nếu dài hơn, đề xuất tách chi tiết sang `docs/`.
 - Không viết quy tắc vào `CLAUDE.md` (chỉ là cầu nối `@AGENTS.md`).

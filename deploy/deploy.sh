@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Cập nhật bản online lên commit mới nhất của main. Chạy trên máy chủ, bằng user sở hữu thư mục app:
 #   sudo -u www-data bash /var/www/kairo/deploy/deploy.sh
-# Lần đầu cài đặt: xem docs/notes/trien-khai.md (mục 3).
+# Lần đầu cài đặt: xem docs/trien-khai.md (mục 3).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
