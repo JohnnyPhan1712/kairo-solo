@@ -65,7 +65,7 @@ class McpOAuthTest extends McpTestCase
         $id = $this->register($redirect)->json('client_id');
         $verifier = str_repeat('v', 64);
         $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
-        $query = http_build_query(['client_id' => $id, 'redirect_uri' => $redirect, 'response_type' => 'code', 'scope' => 'mcp:use',
+        $query = http_build_query(['client_id' => $id, 'redirect_uri' => $redirect, 'response_type' => 'code', // không xin scope: nhận mcp:use mặc định
             'state' => 'xyz', 'code_challenge' => $challenge, 'code_challenge_method' => 'S256']);
 
         $page = $this->actingAs($this->me)->get('/oauth/authorize?'.$query)->assertOk();

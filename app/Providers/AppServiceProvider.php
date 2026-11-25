@@ -46,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
         Passport::tokensExpireIn(now()->addHour());
         Passport::refreshTokensExpireIn(now()->addDays(90));
         Passport::authorizationView('mcp.authorize');
+        Passport::defaultScopes(['mcp:use']); // ứng dụng không xin scope vẫn nhận mcp:use, nếu không /mcp (CheckToken) trả 403
         // Ứng dụng tự đăng ký 10 lần/phút mỗi IP; gọi tool 120 lần/phút mỗi (người dùng, ứng dụng)
         RateLimiter::for('mcp-register', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
         RateLimiter::for('mcp', fn (Request $r) => Limit::perMinute(120)->by($r->user()?->id.'|'.$r->user()?->token()?->oauth_client_id));
