@@ -22,7 +22,7 @@
 
 ## Lộ trình (2026-11-25, theo thứ tự ưu tiên; quy trình ở `docs/plans/README.md`)
 1. **MCP cho Kairo**: bước 1–9/10 xong và đã gộp `main` (2026-11-26, commit `525165a`; 16 tool, OAuth, màn Cho phép, giới hạn, Settings › Apps). Người dùng đã thử Claude Code trên máy: đăng nhập OAuth và `get_schedule` chạy. Còn bước 10: deploy (`docs/trien-khai.md` mục 13: `passport:keys`), thêm connector ở claude.ai. `docs/plans/2026-11-25-mcp.md`
-2. **Meeting (ghi hình → AI tóm tắt thành biên bản)**: ý tưởng, chờ khảo sát; khảo sát Asana để sau (chưa chắc có tài khoản). `docs/plans/2026-11-25-meeting.md`
+2. **Meeting (bản chép lời Meet / tự ghi âm → Gemini viết biên bản, gợi ý việc)**: kế hoạch 9 bước **đã duyệt** (2026-11-26), chưa tạo nhánh `feat/meeting`; bước tiếp theo là bước 1 (dữ liệu + trang Meetings). Cần chuẩn bị: khóa Gemini (gói miễn phí), OAuth client Google Cloud cho bước 4. `docs/plans/2026-11-25-meeting.md`
 3. **Xuất ảnh Timeline**: ý tưởng. `docs/plans/2026-11-25-timeline-export.md`
 4. **Responsive mobile** (mức lướt xem được): ý tưởng. `docs/plans/2026-11-25-mobile.md`
 
