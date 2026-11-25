@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use LogicException;
 
 /** BR39: chỉ thêm, không sửa, không xóa. */
@@ -28,17 +30,20 @@ class AuditLog extends Model
         return ['old_values' => 'array', 'new_values' => 'array'];
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function project()
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }
 
-    public function auditable()
+    /** @return MorphTo<Model, $this> */
+    public function auditable(): MorphTo
     {
         return $this->morphTo();
     }

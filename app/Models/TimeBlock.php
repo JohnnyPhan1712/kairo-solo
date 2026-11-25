@@ -6,6 +6,7 @@ use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['task_id', 'user_id', 'start_at', 'end_at'])]
 #[WithoutTimestamps]
@@ -20,17 +21,20 @@ class TimeBlock extends Model
     {
         return Task::withTrashed()->find($this->task_id)?->project_id;
     }
+
     protected function casts(): array
     {
         return ['start_at' => 'datetime', 'end_at' => 'datetime'];
     }
 
-    public function task()
+    /** @return BelongsTo<Task, $this> */
+    public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

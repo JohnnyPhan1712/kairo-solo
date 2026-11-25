@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Thuộc đúng một trong task, message (CHECK ở CSDL). */
@@ -42,22 +43,26 @@ class Comment extends Model
         return ['mentions' => 'array', 'edited_at' => 'datetime', 'resolved_at' => 'datetime'];
     }
 
-    public function page()
+    /** @return BelongsTo<Page, $this> */
+    public function page(): BelongsTo
     {
         return $this->belongsTo(Page::class);
     }
 
-    public function task()
+    /** @return BelongsTo<Task, $this> */
+    public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
     }
 
-    public function message()
+    /** @return BelongsTo<Message, $this> */
+    public function message(): BelongsTo
     {
         return $this->belongsTo(Message::class);
     }
 
-    public function author()
+    /** @return BelongsTo<User, $this> */
+    public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'author_id');
     }

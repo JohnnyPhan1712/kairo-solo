@@ -1,0 +1,523 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Access to an undefined property Laravel\\Passport\\Token\:\:\$connected_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ConnectedAppController.php
+
+		-
+			message: '#^Access to an undefined property Laravel\\Passport\\Token\:\:\$used_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ConnectedAppController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/ConnectedAppController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/InboxController.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/MyTasksController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_if expects bool, Carbon\\Carbon\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/ProjectMemberController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Project\:\:\$route_color\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Project\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Task\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Parameter \#2 \$callback of method Illuminate\\Support\\Collection\<int,array\>\:\:when\(\) expects \(callable\(Illuminate\\Support\\Collection\<int, array\>, bool\)\: Illuminate\\Support\\Collection\<int, non\-empty\-array\>\)\|null, Closure\(mixed\)\: Illuminate\\Support\\Collection\<int, non\-empty\-array\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Mcp/Tools/GetNotificationsTool.php
+
+		-
+			message: '#^Parameter \#2 \$callback of method Illuminate\\Support\\Collection\<int,array\>\:\:when\(\) expects \(callable\(Illuminate\\Support\\Collection\<int, non\-empty\-array\>, mixed\)\: Illuminate\\Support\\Collection\<int, non\-empty\-array\>\)\|null, Closure\(mixed\)\: Illuminate\\Support\\Collection\<int, non\-empty\-array\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Mcp/Tools/GetNotificationsTool.php
+
+		-
+			message: '#^Method App\\Mcp\\Tools\\KairoTool\:\:findProject\(\) should return App\\Models\\Project but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Mcp/Tools/KairoTool.php
+
+		-
+			message: '#^Method App\\Mcp\\Tools\\KairoTool\:\:findTask\(\) should return App\\Models\\Task but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Mcp/Tools/KairoTool.php
+
+		-
+			message: '#^Method App\\Mcp\\Tools\\KairoTool\:\:user\(\) should return App\\Models\\User but returns Illuminate\\Contracts\\Auth\\Authenticatable\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Mcp/Tools/KairoTool.php
+
+		-
+			message: '#^Parameter \#1 \$task of static method App\\Services\\TaskPresenter\:\:brief\(\) expects App\\Models\\Task, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Mcp/Tools/KairoTool.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$project_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Attachment.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:auditOwnerId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Attachment.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$project_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Comment.php
+
+		-
+			message: '#^Call to an undefined static method App\\Models\\Field\:\:restored\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Models/Field.php
+
+		-
+			message: '#^Call to an undefined static method App\\Models\\ProjectInvitation\:\:restored\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Models/ProjectInvitation.php
+
+		-
+			message: '#^Call to an undefined static method App\\Models\\ProjectMember\:\:restored\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Models/ProjectMember.php
+
+		-
+			message: '#^Call to an undefined static method App\\Models\\TimeBlock\:\:restored\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Models/TimeBlock.php
+
+		-
+			message: '#^Call to an undefined static method App\\Models\\User\:\:restored\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$project\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Policies/CommentPolicy.php
+
+		-
+			message: '#^Access to an undefined property Laravel\\Passport\\Contracts\\ScopeAuthorizable\:\:\$oauth_client_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Task\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$field_values\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:auditContainer\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:auditFields\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:auditLogs\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:auditOwnerId\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:auditProjectId\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:auditValue\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:restore\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:trashed\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Call to an undefined static method Illuminate\\Database\\Eloquent\\Model\:\:onlyTrashed\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Parameter \#1 \$key of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\AuditLog\>\:\:contains\(\) expects App\\Models\\AuditLog\|\(callable\(App\\Models\\AuditLog, int\)\: bool\)\|int\|string, Closure\(mixed\)\: array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Parameter \#1 \$task of method App\\Services\\AuditService\:\:sectionOf\(\) expects App\\Models\\Task, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Parameter \#2 \$callback of method Illuminate\\Support\\Collection\<int,array\>\:\:when\(\) expects \(callable\(Illuminate\\Support\\Collection\<int, non\-empty\-array\>, string\)\: Illuminate\\Support\\Collection\<int, non\-empty\-array\>\)\|null, Closure\(mixed\)\: Illuminate\\Support\\Collection\<int, non\-empty\-array\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/AuditService.php
+
+		-
+			message: '#^Parameter \#1 \$on of method App\\Services\\CommentService\:\:members\(\) expects App\\Models\\Message\|App\\Models\\Page\|App\\Models\\Project\|App\\Models\\Task, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/CommentService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Services/CsvService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/CsvService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/DayReviewService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Attachment\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DocumentService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Page\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DocumentService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Project\:\:\$doc_categories\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DocumentService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$doc_categories\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DocumentService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Services/DocumentService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/DocumentService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EmailToTaskService.php
+
+		-
+			message: '#^Call to an undefined method Sabre\\VObject\\Node\:\:add\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: app/Services/IcsExportService.php
+
+		-
+			message: '#^Call to an undefined method Sabre\\VObject\\Document\:\:expand\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/IcsSyncService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/InboxService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/InboxService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Project\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MyTasksService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Project\:\:\$route_color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MyTasksService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Project\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/MyTasksService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Project\:\:\$route_color\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PlannerService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Task\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PlannerService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Task\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/PlannerService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>route_color" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/PlannerService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Project\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/ProjectService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Project\:\:\$route_color\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/ProjectService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Project\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 2
+			path: app/Services/ProjectService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,App\\Models\\ProjectMember\>\:\:filter\(\) expects \(callable\(App\\Models\\ProjectMember, int\)\: bool\)\|null, Closure\(mixed\)\: \(App\\Models\\User\|null\) given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ProjectService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:sortBy\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/ProjectService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>start_time" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ReminderService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Task\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/TaskCopyService.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Services/TaskCopyService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Task\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/TaskPresenter.php
+
+		-
+			message: '#^Parameter \#1 \$task of method App\\Services\\TaskPresenter\:\:present\(\) expects App\\Models\\Task, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/TaskPresenter.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Task\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/TaskService.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 3
+			path: app/Services/TaskService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>dependency_shift" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/TaskService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>options" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/TaskService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Support\\HigherOrderTapProxy\<mixed\>\:\:update\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/TemplateService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>childNodes" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Support/Html.php
+
+		-
+			message: '#^Property App\\Models\\Task\:\:\$start_date \(Carbon\\Carbon\|null\) does not accept string\|null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Support/TaskDates.php

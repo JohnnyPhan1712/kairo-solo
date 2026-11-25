@@ -9,6 +9,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable(['project_id', 'parent_id', 'creator_id', 'assignee_id', 'assigned_by', 'assigned_at', 'title', 'description', 'status', 'start_date', 'start_time', 'due_at', 'repeat', 'estimate_minutes', 'planned_on', 'is_milestone', 'position', 'my_position', 'source', 'source_ref', 'field_values', 'completed_at'])]
@@ -20,6 +25,7 @@ class Task extends Model
 
     // BR02: To do, Done (2026-11-19 bỏ Inbox, Pending như Asana: giao là vào thẳng My tasks)
     const TODO = 'todo';
+
     const DONE = 'done';
 
     protected array $audit = [
@@ -141,71 +147,96 @@ class Task extends Model
         ];
     }
 
-    public function project()
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }
 
-    public function parent()
+    /** @return BelongsTo<Task, $this> */
+    public function parent(): BelongsTo
     {
         return $this->belongsTo(Task::class, 'parent_id');
     }
 
-    public function subtasks()
+    /** @return HasMany<Task, $this> */
+    public function subtasks(): HasMany
     {
         return $this->hasMany(Task::class, 'parent_id')->orderBy('position')->orderBy('id'); // thứ tự trong việc cha (2026-11-22)
     }
 
-    public function creator()
+    /** @return BelongsTo<User, $this> */
+    public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'creator_id');
     }
 
-    public function assignee()
+    /** @return BelongsTo<User, $this> */
+    public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assignee_id');
     }
 
-    /** Rà soát D4: người đặt người phụ trách gần nhất (dòng "assigned" ở Inbox). */
-    public function assignedBy()
+    /**
+     * Rà soát D4: người đặt người phụ trách gần nhất (dòng "assigned" ở Inbox).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function assignedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_by');
     }
 
-    public function comments()
+    /** @return HasMany<Comment, $this> */
+    public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
     }
 
-    public function timeBlocks()
+    /** @return HasMany<TimeBlock, $this> */
+    public function timeBlocks(): HasMany
     {
         return $this->hasMany(TimeBlock::class);
     }
 
-    /** Các việc phải xong trước việc này (BR08). */
-    public function blockedBy()
+    /**
+     * Các việc phải xong trước việc này (BR08).
+     *
+     * @return BelongsToMany<Task, $this>
+     */
+    public function blockedBy(): BelongsToMany
     {
         return $this->belongsToMany(Task::class, 'task_dependencies', 'task_id', 'blocked_by_id');
     }
 
-    /** Các việc đang chờ việc này. */
-    public function blocking()
+    /**
+     * Các việc đang chờ việc này.
+     *
+     * @return BelongsToMany<Task, $this>
+     */
+    public function blocking(): BelongsToMany
     {
         return $this->belongsToMany(Task::class, 'task_dependencies', 'blocked_by_id', 'task_id');
     }
 
-    public function attachments()
+    /** @return MorphMany<Attachment, $this> */
+    public function attachments(): MorphMany
     {
         return $this->morphMany(Attachment::class, 'attachable');
     }
 
-    public function calendarEvent()
+    /** @return HasOne<CalendarEvent, $this> */
+    public function calendarEvent(): HasOne
     {
         return $this->hasOne(CalendarEvent::class);
     }
 
-    /** Email đã tạo việc này (UC31): Inbox hiện người gửi. */
-    public function inboundEmail()
+    /**
+     * Email đã tạo việc này (UC31): Inbox hiện người gửi.
+     *
+     * @return HasOne<InboundEmail, $this>
+     */
+    public function inboundEmail(): HasOne
     {
         return $this->hasOne(InboundEmail::class);
     }

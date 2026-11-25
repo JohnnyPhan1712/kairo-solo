@@ -6,6 +6,9 @@ use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Chủ dự án chỉ lưu ở project_members.role = owner (BR13). */
@@ -86,47 +89,56 @@ class Project extends Model
             && in_array($this->roleOf($user), [ProjectMember::OWNER, ProjectMember::EDITOR]);
     }
 
-    public function members()
+    /** @return HasMany<ProjectMember, $this> */
+    public function members(): HasMany
     {
         return $this->hasMany(ProjectMember::class);
     }
 
-    public function users()
+    /** @return BelongsToMany<User, $this> */
+    public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'project_members')->withPivot('role', 'starred');
     }
 
-    public function invitations()
+    /** @return HasMany<ProjectInvitation, $this> */
+    public function invitations(): HasMany
     {
         return $this->hasMany(ProjectInvitation::class);
     }
 
-    public function tasks()
+    /** @return HasMany<Task, $this> */
+    public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
     }
 
-    public function messages()
+    /** @return HasMany<Message, $this> */
+    public function messages(): HasMany
     {
         return $this->hasMany(Message::class);
     }
 
-    public function fields()
+    /** @return HasMany<Field, $this> */
+    public function fields(): HasMany
     {
         return $this->hasMany(Field::class);
     }
 
-    public function views()
+    /** @return HasMany<View, $this> */
+    public function views(): HasMany
     {
         return $this->hasMany(View::class);
     }
 
-    public function pages()
+    /** @return HasMany<Page, $this> */
+    public function pages(): HasMany
     {
         return $this->hasMany(Page::class);
     }
 
-    public function attachments()
+    /** @return MorphMany<Attachment, $this> */
+    public function attachments(): MorphMany
     {
         return $this->morphMany(Attachment::class, 'attachable');
     }

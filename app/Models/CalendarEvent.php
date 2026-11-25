@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['source_id', 'uid', 'recurrence_id', 'title', 'start_at', 'end_at', 'all_day', 'description', 'location', 'url', 'categories', 'organizer', 'attendees', 'task_id', 'hidden_at'])]
 #[WithoutTimestamps]
@@ -31,12 +32,14 @@ class CalendarEvent extends Model
         return preg_match('#https?://[^\s<>"\']+#i', (string) $this->description, $m) ? rtrim($m[0], '.,;:)]') : null;
     }
 
-    public function source()
+    /** @return BelongsTo<CalendarSource, $this> */
+    public function source(): BelongsTo
     {
         return $this->belongsTo(CalendarSource::class, 'source_id');
     }
 
-    public function task()
+    /** @return BelongsTo<Task, $this> */
+    public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
     }

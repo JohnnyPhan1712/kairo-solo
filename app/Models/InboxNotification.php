@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Thông báo trong Inbox (chốt 2026-11-19, như Asana): Activity là mọi dòng chưa lưu trữ, Bookmarks, Archive, @Mentioned.
@@ -27,12 +28,14 @@ class InboxNotification extends Model
         return ['data' => 'array', 'read_at' => 'datetime', 'bookmarked_at' => 'datetime', 'archived_at' => 'datetime'];
     }
 
-    public function task()
+    /** @return BelongsTo<Task, $this> */
+    public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
     }
 
-    public function actor()
+    /** @return BelongsTo<User, $this> */
+    public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_id');
     }
