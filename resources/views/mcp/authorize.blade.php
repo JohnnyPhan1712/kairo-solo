@@ -1,0 +1,37 @@
+{{-- MCP (2026-11-25): màn "Cho phép" của OAuth (Passport::authorizationView), thay màn mặc định của laravel/mcp; màu Kairo. --}}
+@php($redirect = parse_url(request()->query('redirect_uri', $client->redirect_uris[0] ?? ''), PHP_URL_HOST))
+<x-guest title="Allow access">
+    <h1 class="text-center text-[16px] font-semibold">{{ $client->name }} wants to access your Kairo</h1>
+    <p class="mt-1.5 text-center text-[13px] text-fg-3">Signed in as <span class="font-medium text-fg-2">{{ $user->email }}</span></p>
+
+    <div class="mt-5 rounded-md border border-line bg-bg px-4 py-3 text-[13px]">
+        <p class="font-medium">It will act as you, with your permissions, to:</p>
+        <ul class="mt-2 list-disc space-y-1 pl-5 text-fg-2">
+            <li>see your projects, tasks, comments, Inbox and schedule</li>
+            <li>create and edit tasks, comment, and mark notifications read</li>
+            <li>plan tasks and add or move time blocks</li>
+        </ul>
+        <p class="mt-2 text-fg-3">It cannot delete anything. You can disconnect it any time in Settings › Apps.</p>
+    </div>
+    @if ($redirect)
+        <p class="mt-3 break-all text-center text-[12px] text-fg-3">After you choose, you go back to {{ $redirect }}</p>
+    @endif
+
+    <div class="mt-5 flex gap-3">
+        <form method="POST" action="{{ route('passport.authorizations.deny') }}" class="flex-1">
+            @csrf
+            @method('DELETE')
+            <input type="hidden" name="state" value="">
+            <input type="hidden" name="client_id" value="{{ $client->getKey() }}">
+            <input type="hidden" name="auth_token" value="{{ $authToken }}">
+            <x-btn type="submit" class="!h-10 w-full">Deny</x-btn>
+        </form>
+        <form method="POST" action="{{ route('passport.authorizations.approve') }}" class="flex-1">
+            @csrf
+            <input type="hidden" name="state" value="">
+            <input type="hidden" name="client_id" value="{{ $client->getKey() }}">
+            <input type="hidden" name="auth_token" value="{{ $authToken }}">
+            <x-btn variant="primary" type="submit" class="!h-10 w-full">Allow</x-btn>
+        </form>
+    </div>
+</x-guest>

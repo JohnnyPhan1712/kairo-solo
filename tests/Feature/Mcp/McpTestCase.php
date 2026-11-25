@@ -19,6 +19,7 @@ abstract class McpTestCase extends TestCase
     use RefreshDatabase;
 
     protected User $me;
+
     protected User $other;
 
     protected function setUp(): void

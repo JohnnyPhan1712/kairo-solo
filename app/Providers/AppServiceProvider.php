@@ -4,7 +4,10 @@ namespace App\Providers;
 
 use App\Models;
 use App\Services\AuditService;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
@@ -41,6 +44,10 @@ class AppServiceProvider extends ServiceProvider
         // MCP: chìa khóa 1 giờ tự gia hạn; mỗi lần gia hạn cấp refresh token mới nên 90 ngày không dùng thì phải Cho phép lại
         Passport::tokensExpireIn(now()->addHour());
         Passport::refreshTokensExpireIn(now()->addDays(90));
+        Passport::authorizationView('mcp.authorize');
+        // Ứng dụng tự đăng ký 10 lần/phút mỗi IP; gọi tool 120 lần/phút mỗi (người dùng, ứng dụng)
+        RateLimiter::for('mcp-register', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
+        RateLimiter::for('mcp', fn (Request $r) => Limit::perMinute(120)->by($r->user()?->id.'|'.$r->user()?->token()?->oauth_client_id));
 
         // attachments.attachable_type, audit_logs.auditable_type lưu tên ngắn
         Relation::enforceMorphMap([

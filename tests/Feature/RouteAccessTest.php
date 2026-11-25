@@ -21,6 +21,10 @@ class RouteAccessTest extends TestCase
         'POST oauth/token',        // MCP (Passport): ứng dụng đổi mã lấy chìa khóa, xác thực bằng mã và client
         'GET|HEAD oauth/authorize', // MCP (Passport): tự chuyển khách sang đăng nhập; POST/DELETE vẫn phải có auth
         'GET|HEAD mcp', 'DELETE mcp', // laravel/mcp: luôn trả 405, chỉ POST /mcp làm việc (có auth:api)
+        // MCP (OAuth): Claude đọc thông tin máy chủ OAuth trước khi đăng nhập, rồi tự đăng ký (giới hạn 10 lần/phút)
+        '.well-known/oauth-protected-resource', '.well-known/oauth-authorization-server',
+        '.well-known/oauth-protected-resource/{path}', '.well-known/oauth-authorization-server/{path}',
+        'POST oauth/register',
     ];
 
     public function test_every_route_outside_the_public_list_requires_login(): void
