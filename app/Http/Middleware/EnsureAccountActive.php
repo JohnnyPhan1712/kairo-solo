@@ -12,6 +12,8 @@ class EnsureAccountActive
     public function handle(Request $request, Closure $next)
     {
         if ($request->user()?->is_locked) {
+            // MCP (guard api, không có session): chỉ từ chối
+            abort_unless($request->hasSession(), 403, 'This account has been locked.');
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
