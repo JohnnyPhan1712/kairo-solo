@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
+use Laravel\Passport\Contracts\OAuthenticatable;
+use Laravel\Passport\HasApiTokens;
 
 /** Tài khoản không bị xóa, chỉ bị khóa (BR43). role, is_locked, token chỉ gán tường minh. */
 #[Fillable([
@@ -22,10 +24,10 @@ use Illuminate\Support\Facades\DB;
     'must_change_password', // 2026-11-21: tài khoản do quản trị viên cấp, mật khẩu tự sinh
 ])]
 #[Hidden(['password', 'remember_token', 'inbox_token', 'calendar_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements OAuthenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use Auditable, HasFactory, Notifiable;
+    use Auditable, HasApiTokens, HasFactory, Notifiable; // HasApiTokens: OAuth cho MCP (2026-11-25)
 
     protected $attributes = ['timezone' => 'Asia/Ho_Chi_Minh'];
 

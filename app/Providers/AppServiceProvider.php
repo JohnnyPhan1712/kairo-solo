@@ -10,6 +10,7 @@ use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(AuditService::class); // giữ lô đang mở trong một request
+        Passport::$deviceCodeGrantEnabled = false; // MCP chỉ dùng authorization code, không cần đăng nhập bằng mã thiết bị
     }
 
     /**
@@ -35,6 +37,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Rà soát H1: dữ liệu khung trang tính ở composer, Blade không gọi service
         View::composer('components.app-shell', \App\View\Composers\AppShellComposer::class);
+
+        // MCP: chìa khóa 1 giờ tự gia hạn; mỗi lần gia hạn cấp refresh token mới nên 90 ngày không dùng thì phải Cho phép lại
+        Passport::tokensExpireIn(now()->addHour());
+        Passport::refreshTokensExpireIn(now()->addDays(90));
 
         // attachments.attachable_type, audit_logs.auditable_type lưu tên ngắn
         Relation::enforceMorphMap([
