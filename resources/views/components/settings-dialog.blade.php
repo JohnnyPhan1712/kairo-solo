@@ -12,6 +12,7 @@
         'schedule' => ['Schedule', ['/settings/schedule']], // Đợt 26: giờ làm việc rời khỏi Profile
         'navigation' => ['Navigation', ['/settings/navigation']], // Đợt 26
         'integrations' => ['Integrations', ['/calendar-sources', '/settings/calendar-export']],
+        'apps' => ['Apps', ['/settings/apps']], // MCP: ứng dụng đã kết nối (Claude)
     ];
 @endphp
 <div x-data="settingsDialog(@js(array_map(fn ($s) => $s[1], $sections)))" @open-settings.window="show($event.detail || 'profile')"

@@ -53,6 +53,39 @@ class McpOAuthTest extends McpTestCase
             ->assertSee($this->me->email)->assertSee('claude.ai');
     }
 
+    /** Luồng thật như Claude: đăng ký, Cho phép, đổi mã (PKCE) lấy chìa khóa, gọi tool, rồi Ngắt kết nối là chìa cũ bị từ chối. */
+    public function test_full_oauth_flow_then_disconnect(): void
+    {
+        if (! file_exists(storage_path('oauth-private.key'))) {
+            $this->markTestSkipped('Cần khóa Passport: php artisan passport:keys');
+        }
+        $redirect = 'http://localhost:33418/callback';
+        $id = $this->register($redirect)->json('client_id');
+        $verifier = str_repeat('v', 64);
+        $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+        $query = http_build_query(['client_id' => $id, 'redirect_uri' => $redirect, 'response_type' => 'code', 'scope' => 'mcp:use',
+            'state' => 'xyz', 'code_challenge' => $challenge, 'code_challenge_method' => 'S256']);
+
+        $page = $this->actingAs($this->me)->get('/oauth/authorize?'.$query)->assertOk();
+        $location = $this->post('/oauth/authorize', ['state' => '', 'client_id' => $id, 'auth_token' => $page->viewData('authToken')])->headers->get('Location');
+        parse_str(parse_url($location, PHP_URL_QUERY), $back);
+        $this->assertSame('xyz', $back['state']);
+
+        $token = $this->post('/oauth/token', ['grant_type' => 'authorization_code', 'client_id' => $id, 'redirect_uri' => $redirect,
+            'code_verifier' => $verifier, 'code' => $back['code']])->assertOk()->json('access_token');
+
+        $this->app['auth']->forgetGuards();
+        $call = fn () => $this->withToken($token)->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'get_me', 'arguments' => []]]);
+        $call()->assertOk()->assertJsonPath('result.structuredContent.user.id', $this->me->id);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->me)->get('/settings/apps?partial=1')->assertSee('Claude');
+        $this->delete("/settings/apps/$id")->assertRedirect();
+
+        $this->app['auth']->forgetGuards();
+        $call()->assertUnauthorized();
+    }
+
     public function test_tool_calls_are_limited_per_user_and_app(): void
     {
         [$a, $b] = [Client::factory()->create(), Client::factory()->create()];
