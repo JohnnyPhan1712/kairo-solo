@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Meeting;
+use App\Models\Project;
+use App\Services\MeetingService;
+use App\Services\ProjectService;
+use Illuminate\Http\Request;
+
+/** 2026-11-26, trang Meetings (như Asana AI Meetings): tab Upcoming / Past meetings, trang một meeting. */
+class MeetingController extends Controller
+{
+    public function __construct(private MeetingService $meetings) {}
+
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        return view('meetings.index', [
+            'meetings' => $this->meetings->visibleTo($user)->map(fn ($m) => $this->meetings->presentRow($m, $user))->values(),
+            'upcoming' => $this->meetings->upcoming($user)->map(fn ($e) => $this->meetings->presentEvent($e, $user))->values(),
+        ]);
+    }
+
+    public function show(Request $request, Meeting $meeting)
+    {
+        $this->authorize('view', $meeting);
+        $user = $request->user();
+
+        return view('meetings.show', [
+            'meeting' => $this->meetings->present($meeting, $user),
+            'projects' => app(ProjectService::class)->createChoices($user),
+        ]);
+    }
+
+    public function update(Request $request, Meeting $meeting)
+    {
+        $this->authorize('update', $meeting);
+        $data = $request->validate(['project_id' => ['present', 'nullable', 'integer', 'exists:projects,id']]);
+        $project = $data['project_id'] ? Project::findOrFail($data['project_id']) : null;
+
+        $this->meetings->setProject($meeting, $request->user(), $project);
+
+        return response()->json(['meeting' => $this->meetings->present($meeting->fresh(), $request->user())]);
+    }
+
+    public function destroy(Request $request, Meeting $meeting)
+    {
+        $this->authorize('delete', $meeting);
+
+        return response()->json(['batch' => $this->meetings->delete($meeting)]);
+    }
+}

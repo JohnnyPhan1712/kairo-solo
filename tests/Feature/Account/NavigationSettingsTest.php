@@ -27,10 +27,10 @@ class NavigationSettingsTest extends TestCase
 
     public function test_valid_order_is_saved_and_defaults_apply_otherwise(): void
     {
-        $this->assertSame(['inbox', 'my-tasks', 'planner', 'schedule', 'projects'], array_keys($this->me->navItems()));
-        $body = $this->nav(['projects', 'inbox', 'schedule', 'my-tasks', 'planner'], ['planner']);
+        $this->assertSame(['inbox', 'my-tasks', 'planner', 'schedule', 'projects', 'meetings'], array_keys($this->me->navItems()));
+        $body = $this->nav(['projects', 'inbox', 'schedule', 'my-tasks', 'planner', 'meetings'], ['planner']);
         $this->patchJson('/settings/navigation', $body)->assertOk()->assertJson(['ok' => true]);
-        $this->assertSame(['projects' => true, 'inbox' => true, 'schedule' => true, 'my-tasks' => true, 'planner' => false], $this->me->fresh()->navItems());
+        $this->assertSame(['projects' => true, 'inbox' => true, 'schedule' => true, 'my-tasks' => true, 'planner' => false, 'meetings' => true], $this->me->fresh()->navItems());
     }
 
     public function test_unknown_or_duplicate_keys_are_rejected(): void
@@ -46,15 +46,15 @@ class NavigationSettingsTest extends TestCase
         $this->get('/settings/navigation?partial=1')->assertOk()->assertSee('Navigation visibility and ordering')->assertDontSee('<html', false);
         $this->get('/settings/navigation')->assertRedirect('/my-tasks?settings=navigation');
 
-        $this->patchJson('/settings/navigation', $this->nav(['schedule', 'projects', 'inbox', 'my-tasks', 'planner'], ['inbox', 'planner']))->assertOk();
+        $this->patchJson('/settings/navigation', $this->nav(['schedule', 'projects', 'inbox', 'my-tasks', 'planner', 'meetings'], ['inbox', 'planner']))->assertOk();
         $html = $this->get('/my-tasks')->assertOk()->getContent();
         preg_match_all('/<li data-nav="([a-z-]+)"|<li data-more/', $html, $m);
-        $this->assertSame(['schedule', 'projects', 'my-tasks', 'data-more-placeholder', 'inbox', 'planner'], array_map(fn ($i) => $m[1][$i] ?: 'data-more-placeholder', array_keys($m[1])));
+        $this->assertSame(['schedule', 'projects', 'my-tasks', 'meetings', 'data-more-placeholder', 'inbox', 'planner'], array_map(fn ($i) => $m[1][$i] ?: 'data-more-placeholder', array_keys($m[1])));
     }
 
     public function test_a_hidden_current_page_opens_more(): void
     {
-        $this->patchJson('/settings/navigation', $this->nav(['inbox', 'my-tasks', 'planner', 'schedule', 'projects'], ['inbox']))->assertOk();
+        $this->patchJson('/settings/navigation', $this->nav(['inbox', 'my-tasks', 'planner', 'schedule', 'projects', 'meetings'], ['inbox']))->assertOk();
         $this->get('/inbox')->assertOk()->assertSee('x-data="{ more: true', false);
         $this->get('/my-tasks')->assertOk()->assertSee('x-data="{ more: false', false);
     }

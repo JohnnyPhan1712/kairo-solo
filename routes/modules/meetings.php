@@ -1,0 +1,17 @@
+<?php
+
+// 2026-11-26, Meeting (docs/plans/2026-11-25-meeting.md):
+//   GET           /meetings             trang Meetings (Upcoming, Past meetings)
+//   GET           /meetings/{meeting}   trang một meeting
+//   PATCH         /meetings/{meeting}   { project_id }: gắn dự án hoặc về cá nhân
+//   DELETE        /meetings/{meeting}
+
+use App\Http\Controllers\MeetingController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('auth')->group(function () {
+    Route::get('/meetings', [MeetingController::class, 'index'])->name('meetings');
+    Route::get('/meetings/{meeting}', [MeetingController::class, 'show'])->name('meetings.show');
+    Route::patch('/meetings/{meeting}', [MeetingController::class, 'update']);
+    Route::delete('/meetings/{meeting}', [MeetingController::class, 'destroy']);
+});

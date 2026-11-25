@@ -85,6 +85,7 @@ export default function register(Alpine) {
         const flush = () => dirty && root && Alpine.$data(root).save?.();
         let last = target[o.field]; // giá trị đang hiện, để biết khi nó đổi từ ngoài (History, máy chủ)
         const st = () => Alpine.store('tasks');
+        const blocks = o.files === false ? BLOCKS.filter((b) => !b.pick) : BLOCKS; // 2026-11-26: biên bản meeting không có tệp, ảnh
         const onRestore = (e) => {
             if (ed && !o.html && e.detail === target.id) {
                 ed.commands.setContent(JSON.parse(JSON.stringify(target[o.field] || '')), false);
@@ -104,7 +105,7 @@ export default function register(Alpine) {
             seek: { open: false, q: '', i: 0 }, // Đợt 23: Search this page
             // Đợt 24, bình luận gắn chữ của page dự án (o.pageComments): ngăn Comments, lọc, luồng đang chọn, luồng đang viết
             cmt: { open: false, filter: 'open', active: null, draft: null },
-            blocks: BLOCKS,
+            blocks,
             templates: TEMPLATES,
 
             async init() {
@@ -150,7 +151,7 @@ export default function register(Alpine) {
                         },
                     },
                     slash: o.simple ? null : {
-                        items: (q) => BLOCKS.filter((b) => (b.label + ' ' + b.key).toLowerCase().includes(q.toLowerCase())),
+                        items: (q) => blocks.filter((b) => (b.label + ' ' + b.key).toLowerCase().includes(q.toLowerCase())),
                         run: (item, chain) => this.insert(item, chain),
                         show: (props) => this.showSlash(props),
                         key: (e) => this.slashKey(e),
@@ -300,7 +301,7 @@ export default function register(Alpine) {
             // Files from the chooser, pasted or dropped (at pos): attachments of the page (or project), then an image or a
             // link to the file in the text.
             async insertFiles(list, pos) {
-                if (!ed || !list.length) return;
+                if (!ed || !list.length || o.files === false) return;
                 const owner = o.owner ? o.owner() : target; // ô bình luận: tệp thuộc việc, page hay dự án (Đợt 24)
                 const added = window.taskSync ? await window.taskSync.upload(owner, list, undefined, true) : st().upload(owner, list, undefined, true); // ảnh: inline
                 if (!added.length) return;

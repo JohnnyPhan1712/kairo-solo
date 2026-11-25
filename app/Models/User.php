@@ -111,6 +111,7 @@ class User extends Authenticatable implements OAuthenticatable
         'planner' => ['Planner', 'calendar-range', '/planner'],
         'schedule' => ['Schedule', 'calendar-days', '/schedule'],
         'projects' => ['Projects', 'folder-kanban', '/projects'],
+        'meetings' => ['Meetings', 'video', '/meetings'], // 2026-11-26
     ];
 
     /** Đợt 26: [khóa => hiện?] theo thứ tự đã lưu; bỏ khóa lạ, khóa còn thiếu thêm vào cuối (hiện). Chỗ duy nhất áp tùy chọn Navigation. */

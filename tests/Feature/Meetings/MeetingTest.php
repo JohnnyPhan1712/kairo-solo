@@ -1,0 +1,140 @@
+<?php
+
+namespace Tests\Feature\Meetings;
+
+use App\Models\Meeting;
+use App\Models\Page;
+use App\Models\Project;
+use App\Models\ProjectMember;
+use App\Models\User;
+use App\Services\DocumentService;
+use App\Services\ProjectService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** 2026-11-26, Meeting bước 1: quyền xem/sửa/xóa, trang Meetings, biên bản ẩn khỏi Documents. */
+class MeetingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $owner;
+
+    private User $editor;
+
+    private User $viewer;
+
+    private User $outsider;
+
+    private Project $project;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        [$this->owner, $this->editor, $this->viewer, $this->outsider] = User::factory()->count(4)->create(['timezone' => 'UTC'])->all();
+        $this->project = app(ProjectService::class)->create($this->owner, 'Group project');
+        $this->project->members()->createMany([
+            ['user_id' => $this->editor->id, 'role' => ProjectMember::EDITOR],
+            ['user_id' => $this->viewer->id, 'role' => ProjectMember::VIEWER],
+        ]);
+    }
+
+    private function meeting(User $by, ?Project $project = null, string $title = 'Weekly sync'): Meeting
+    {
+        $page = app(DocumentService::class)->createPage($project ?? $by, $by, ['title' => $title, 'icon' => 'video']);
+
+        return Meeting::create([
+            'user_id' => $by->id, 'project_id' => $project?->id, 'page_id' => $page->id, 'source' => 'meet', 'title' => $title,
+            'status' => 'ready', 'started_at' => now()->subHour(), 'ended_at' => now(),
+            'transcript' => [['s' => 'Lan', 't' => 3, 'x' => 'Hello']],
+        ]);
+    }
+
+    public function test_private_meeting_is_only_for_its_creator(): void
+    {
+        $m = $this->meeting($this->editor);
+
+        $this->actingAs($this->editor)->get("/meetings/{$m->id}")->assertOk()->assertSee('Weekly sync');
+        $this->actingAs($this->owner)->get("/meetings/{$m->id}")->assertForbidden();
+        $this->actingAs($this->owner)->get('/meetings')->assertOk()->assertDontSee('Weekly sync');
+    }
+
+    public function test_project_meeting_is_seen_by_members_only(): void
+    {
+        $m = $this->meeting($this->owner, $this->project, 'Sprint review');
+
+        foreach ([$this->editor, $this->viewer] as $u) {
+            $this->actingAs($u)->get('/meetings')->assertOk()->assertSee('Sprint review');
+            $this->actingAs($u)->get("/meetings/{$m->id}")->assertOk();
+        }
+        $this->actingAs($this->outsider)->get("/meetings/{$m->id}")->assertForbidden();
+        $this->actingAs($this->outsider)->get('/meetings')->assertDontSee('Sprint review');
+    }
+
+    public function test_moving_to_a_project_moves_the_minutes_and_needs_edit_rights(): void
+    {
+        $m = $this->meeting($this->editor);
+
+        $this->actingAs($this->editor)->patchJson("/meetings/{$m->id}", ['project_id' => $this->project->id])
+            ->assertOk()->assertJsonPath('meeting.project.id', $this->project->id);
+        $page = Page::find($m->page_id);
+        $this->assertSame($this->project->id, $page->project_id);
+        $this->assertNull($page->user_id);
+
+        // Viewer không sửa được; người khác người tạo không đưa về cá nhân được
+        $this->actingAs($this->viewer)->patchJson("/meetings/{$m->id}", ['project_id' => null])->assertForbidden();
+        $this->actingAs($this->owner)->patchJson("/meetings/{$m->id}", ['project_id' => null])->assertUnprocessable();
+
+        // Người tạo đưa về cá nhân: page về lại người tạo
+        $this->actingAs($this->editor)->patchJson("/meetings/{$m->id}", ['project_id' => null])->assertOk();
+        $this->assertSame($this->editor->id, $page->fresh()->user_id);
+        $this->assertNull($page->fresh()->project_id);
+    }
+
+    public function test_cannot_move_into_a_project_without_edit_rights(): void
+    {
+        $m = $this->meeting($this->viewer);
+
+        $this->actingAs($this->viewer)->patchJson("/meetings/{$m->id}", ['project_id' => $this->project->id])->assertUnprocessable();
+        $this->assertNull($m->fresh()->project_id);
+    }
+
+    public function test_delete_by_creator_or_project_owner_keeps_minutes_in_trash(): void
+    {
+        $m = $this->meeting($this->editor, $this->project);
+
+        $this->actingAs($this->viewer)->deleteJson("/meetings/{$m->id}")->assertForbidden();
+        $this->actingAs($this->owner)->deleteJson("/meetings/{$m->id}")->assertOk()->assertJsonStructure(['batch']);
+
+        $this->assertModelMissing($m);
+        $this->assertSoftDeleted('pages', ['id' => $m->page_id]);
+
+        $mine = $this->meeting($this->editor, $this->project, 'Mine');
+        $this->actingAs($this->editor)->deleteJson("/meetings/{$mine->id}")->assertOk();
+        $this->assertModelMissing($mine);
+    }
+
+    public function test_minutes_are_hidden_from_documents(): void
+    {
+        $this->meeting($this->owner, $this->project, 'Hidden minutes');
+        app(DocumentService::class)->createPage($this->project, $this->owner, ['title' => 'Normal page']);
+
+        $titles = collect($this->actingAs($this->owner)->getJson("/documents?project={$this->project->id}")->assertOk()->json('pages'))->pluck('title');
+        $this->assertContains('Normal page', $titles);
+        $this->assertNotContains('Hidden minutes', $titles);
+
+        $this->actingAs($this->owner)->get("/projects/{$this->project->id}")->assertOk()->assertDontSee('Hidden minutes');
+    }
+
+    public function test_upcoming_lists_my_timed_calendar_events(): void
+    {
+        $source = $this->owner->calendarSources()->create(['name' => 'Work', 'url' => 'https://93.184.216.34/c.ics', 'color' => '1']);
+        $source->events()->create(['uid' => 'a', 'title' => 'Design review', 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2),
+            'url' => 'https://meet.google.com/abc-defg-hij']);
+        $source->events()->create(['uid' => 'b', 'title' => 'Old standup', 'start_at' => now()->subHours(3), 'end_at' => now()->subHours(2)]);
+        $source->events()->create(['uid' => 'c', 'title' => 'Essay is due', 'start_at' => now()->addDay(), 'end_at' => now()->addDay()]);
+
+        $this->actingAs($this->owner)->get('/meetings')->assertOk()
+            ->assertSee('Design review')->assertDontSee('Old standup')->assertDontSee('Essay is due');
+        $this->actingAs($this->editor)->get('/meetings')->assertDontSee('Design review');
+    }
+}

@@ -76,7 +76,8 @@ class MyTasksService
 
         $projects = $user->projects()->with(['users:id,name,email', 'attachments.creator:id,name'])->orderBy('name')->get();
         // P1: không nạp nội dung page (tải khi mở, GET /pages/{id}), chỉ đoạn trích cho thẻ Documents
-        $pages = Page::where('user_id', $user->id)->orWhereIn('project_id', $projects->pluck('id'))
+        $pages = Page::where(fn ($q) => $q->where('user_id', $user->id)->orWhereIn('project_id', $projects->pluck('id')))
+            ->whereDoesntHave('meeting')
             ->select(['id', 'user_id', 'project_id', 'title', 'icon', 'category', 'wide', 'creator_id', 'created_at', 'updated_at'])
             ->selectRaw('LEFT(content_text, ?) AS content_text', [DocumentService::EXCERPT])
             ->with(['creator:id,name', 'attachments.creator:id,name'])->orderBy('id')->get();
