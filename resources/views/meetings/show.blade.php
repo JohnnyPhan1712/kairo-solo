@@ -47,6 +47,44 @@
             </section>
         </template>
 
+        {{-- Bước 3, như Asana: việc AI gợi ý là bản nháp; sửa tên, người, hạn rồi Add hoặc Dismiss từng việc, hay Add all --}}
+        <section x-show="m.suggestions.length || m.tasks.length" x-cloak class="mt-10" aria-labelledby="suggestions-title">
+            <div class="flex items-center gap-2">
+                <h2 id="suggestions-title" class="flex items-center gap-2 text-[13px] font-semibold text-fg-3"><x-icon name="list-todo" :size="15" />Suggested tasks
+                    <span class="num" x-show="m.suggestions.length" x-text="m.suggestions.length"></span></h2>
+                <button type="button" x-show="m.canEdit && m.suggestions.length > 1" class="btn btn-sm ml-auto" :disabled="busy" @click="add(m.suggestions)">Add all</button>
+            </div>
+            <ul x-show="m.suggestions.length" class="mt-2 divide-y divide-line rounded-lg border border-line">
+                <template x-for="s in m.suggestions" :key="s.id">
+                    <li class="flex flex-wrap items-center gap-2 px-3 py-2">
+                        <input class="input h-8 min-w-48 flex-1" x-model="s.title" :readonly="!m.canEdit" maxlength="255" aria-label="Task name">
+                        <select x-show="m.project" class="input h-8 w-44" x-model="s.assignee" :disabled="!m.canEdit" aria-label="Assignee">
+                            <option value="">No assignee</option>
+                            <template x-for="p in m.people" :key="p.id"><option :value="String(p.id)" x-text="p.name"></option></template>
+                        </select>
+                        <input type="date" class="input h-8 w-40" :value="(s.due || '').slice(0, 10)" :readonly="!m.canEdit" aria-label="Due date"
+                               @change="s.due = $event.target.value ? $event.target.value + (s.due.includes('T') ? s.due.slice(10) : '') : ''">
+                        <template x-if="m.canEdit">
+                            <div class="flex items-center gap-1">
+                                <button type="button" class="btn btn-primary btn-sm" :disabled="busy || !s.title.trim()" @click="add([s])">Add</button>
+                                <button type="button" class="btn btn-quiet btn-icon btn-sm" :disabled="busy" @click="dismiss(s)" :aria-label="'Dismiss ' + s.title" title="Dismiss"><x-icon name="x" :size="15" /></button>
+                            </div>
+                        </template>
+                    </li>
+                </template>
+            </ul>
+            <template x-if="m.tasks.length">
+                <div class="mt-4">
+                    <p class="text-[12px] font-semibold text-fg-3">Tasks from this meeting</p>
+                    <ul class="mt-1 space-y-1 text-[14px]">
+                        <template x-for="t in m.tasks" :key="t.id">
+                            <li class="flex items-center gap-2"><x-icon name="circle-check" :size="15" x-bind:class="t.done ? 'text-ok' : 'text-fg-3'" /><a :href="t.url" class="hover:underline" x-text="t.title"></a></li>
+                        </template>
+                    </ul>
+                </div>
+            </template>
+        </section>
+
         {{-- Show more: chi tiết và bản chép lời (chỉ đọc), như Asana --}}
         <button type="button" class="btn btn-quiet btn-sm mt-8" @click="more = !more" :aria-expanded="more" aria-controls="meeting-more">
             <x-icon name="chevron-down" :size="15" x-bind:class="more && 'rotate-180'" /><span x-text="more ? 'Show less' : 'Show more'"></span>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\ProcessMeeting;
 use App\Models\Meeting;
 use App\Models\Project;
+use App\Services\MeetingAiService;
 use App\Services\MeetingService;
 use App\Services\ProjectService;
 use Illuminate\Http\Request;
@@ -59,6 +60,30 @@ class MeetingController extends Controller
         }
         $meeting->update(['status' => 'processing', 'error' => null]);
         ProcessMeeting::dispatch($meeting);
+
+        return response()->json(['meeting' => $this->meetings->present($meeting->fresh(), $request->user())]);
+    }
+
+    /** Add (một gợi ý) / Add all: items là gợi ý đã sửa { id, title, assignee, due }. */
+    public function addSuggestions(Request $request, Meeting $meeting)
+    {
+        $this->authorize('update', $meeting);
+        $data = $request->validate([
+            'items' => ['required', 'array', 'min:1', 'max:'.MeetingAiService::MAX_SUGGESTIONS],
+            'items.*.id' => ['required', 'string', 'max:20', 'distinct'],
+            'items.*.title' => ['required', 'string', 'max:255'],
+            'items.*.assignee' => ['nullable', 'integer'],
+            'items.*.due' => ['nullable', 'string', 'regex:/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/'],
+        ]);
+        $made = $this->meetings->addSuggestions($meeting, $request->user(), $data['items']);
+
+        return response()->json(['created' => count($made), 'meeting' => $this->meetings->present($meeting->fresh(), $request->user())]);
+    }
+
+    public function dismissSuggestion(Request $request, Meeting $meeting, string $suggestion)
+    {
+        $this->authorize('update', $meeting);
+        $this->meetings->dismissSuggestion($meeting, $suggestion);
 
         return response()->json(['meeting' => $this->meetings->present($meeting->fresh(), $request->user())]);
     }

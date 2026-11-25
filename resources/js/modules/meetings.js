@@ -30,7 +30,11 @@ export default function register(Alpine) {
     // Trang một meeting: biên bản (Page) lưu khi ngừng gõ, gắn dự án, xóa
     // Trang này không có store "tasks": bỏ updatedAt của page để editor không gọi store.touch
     Alpine.data('meetingPage', (meeting, projects) => ({
-        m: { ...meeting, page: meeting.page && (({ updatedAt, ...p }) => p)(meeting.page) }, // eslint-disable-line no-unused-vars
+        m: {
+            ...meeting,
+            page: meeting.page && (({ updatedAt, ...p }) => p)(meeting.page), // eslint-disable-line no-unused-vars
+            suggestions: meeting.suggestions.map((s) => ({ ...s, assignee: s.assignee ? String(s.assignee) : '', due: s.due || '' })),
+        },
         projects,
         saving: false,
         timer: null,
@@ -84,6 +88,37 @@ export default function register(Alpine) {
             } catch (e) {
                 toast(this.$root, { kind: 'error', text: e.message });
             }
+        },
+        // ---- Bước 3: việc gợi ý. assignee giữ dạng chuỗi cho <select>; gửi số hoặc null
+        busy: false,
+        async add(list) {
+            this.busy = true;
+            try {
+                const items = list.map((s) => ({ id: s.id, title: s.title.trim(), assignee: s.assignee ? Number(s.assignee) : null, due: s.due || null }));
+                const { created, meeting } = await api('POST', `/meetings/${this.m.id}/suggestions`, { items });
+                this.sync(meeting);
+                toast(this.$root, created === 1 ? 'Task added' : created + ' tasks added');
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            } finally {
+                this.busy = false;
+            }
+        },
+        async dismiss(s) {
+            this.busy = true;
+            try {
+                this.sync((await api('DELETE', `/meetings/${this.m.id}/suggestions/${s.id}`)).meeting);
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            } finally {
+                this.busy = false;
+            }
+        },
+        // Giữ chữ đang sửa của các gợi ý còn lại; nhận danh sách việc đã tạo từ máy chủ
+        sync(meeting) {
+            const left = new Set(meeting.suggestions.map((s) => s.id));
+            this.m.suggestions = this.m.suggestions.filter((s) => left.has(s.id));
+            this.m.tasks = meeting.tasks;
         },
         async setProject(id) {
             try {

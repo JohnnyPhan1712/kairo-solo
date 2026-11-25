@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\CalendarEvent;
 use App\Models\Meeting;
 use App\Models\Project;
+use App\Models\ProjectMember;
+use App\Models\Task;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -17,7 +19,7 @@ class MeetingService
     /** Số sự kiện tối đa ở tab Upcoming. */
     const UPCOMING = 50;
 
-    public function __construct(private AuditService $audit, private DocumentService $docs) {}
+    public function __construct(private AuditService $audit, private DocumentService $docs, private TaskService $tasks) {}
 
     /** Số meeting tối đa ở tab Previous meetings. */
     const LIST_LIMIT = 300;
@@ -65,6 +67,55 @@ class MeetingService
             $page = $meeting->page;
             $meeting->delete();
             $page && $this->docs->deletePage($page);
+        });
+    }
+
+    /** Người gán được: thành viên không phải Viewer của dự án; meeting cá nhân chỉ người tạo. @return array<string, int> tên → id */
+    public function assignable(Meeting $meeting): array
+    {
+        $users = $meeting->project
+            ? $meeting->project->members()->where('role', '!=', ProjectMember::VIEWER)->with('user:id,name')->get()->pluck('user')->filter()
+            : collect([$meeting->user]);
+
+        return $users->mapWithKeys(fn (User $u) => [$u->name => $u->id])->all();
+    }
+
+    /**
+     * Bước 3, Add / Add all: tạo việc từ các gợi ý (đã sửa tên, người, hạn) vào dự án của meeting hoặc My tasks, mô tả có link về
+     * meeting, rồi bỏ các gợi ý đó. Khóa dòng meeting để hai người bấm cùng lúc không tạo trùng. @return array<int, Task>
+     */
+    public function addSuggestions(Meeting $meeting, User $actor, array $items): array
+    {
+        return DB::transaction(function () use ($meeting, $actor, $items) {
+            $meeting = Meeting::lockForUpdate()->findOrFail($meeting->id);
+            $left = collect($meeting->suggestions ?? [])->keyBy('id');
+            $link = '<p>From meeting <a href="'.e(url("/meetings/{$meeting->id}")).'">'.e($meeting->title).'</a></p>';
+            $made = [];
+            foreach ($items as $item) {
+                if (! $left->has($item['id'])) {
+                    $this->fail('items', 'This suggestion was already added or dismissed. Reload the page.');
+                }
+                $task = $this->tasks->create($actor, ['title' => $item['title'], 'description' => $link, 'project_id' => $meeting->project_id,
+                    'due' => $item['due'] ?? '']);
+                $task->forceFill(['source' => 'meeting', 'source_ref' => "meeting:{$meeting->id}"])->save();
+                if ($meeting->project_id && ! empty($item['assignee'])) { // BR04: việc dự án tạo xong mới giao
+                    $this->tasks->update($task, $actor, ['assignee_id' => (int) $item['assignee']]);
+                }
+                $made[] = $task;
+                $left->forget($item['id']);
+            }
+            $meeting->update(['suggestions' => $left->values()->all()]);
+
+            return $made;
+        });
+    }
+
+    /** Dismiss: bỏ một gợi ý. */
+    public function dismissSuggestion(Meeting $meeting, string $id): void
+    {
+        DB::transaction(function () use ($meeting, $id) {
+            $meeting = Meeting::lockForUpdate()->findOrFail($meeting->id);
+            $meeting->update(['suggestions' => collect($meeting->suggestions ?? [])->reject(fn ($s) => $s['id'] === $id)->values()->all()]);
         });
     }
 
@@ -119,6 +170,12 @@ class MeetingService
             'attendees' => $m->attendees ?? [],
             'transcript' => $m->transcript ?? [],
             'page' => $m->page ? $this->docs->presentPage($m->page, $viewer) : null,
+            'suggestions' => $m->suggestions ?? [],
+            'people' => collect($this->assignable($m))->map(fn ($id, $name) => ['id' => $id, 'name' => $name])->values()->all(),
+            // việc đã tạo từ meeting này mà người xem thấy được
+            'tasks' => Task::where('source_ref', "meeting:{$m->id}")->visibleTo($viewer)->orderBy('id')->get(['id', 'title', 'status', 'project_id'])
+                ->map(fn (Task $t) => ['id' => $t->id, 'title' => $t->title, 'done' => $t->status === Task::DONE,
+                    'url' => ($t->project_id ? "/projects/{$t->project_id}" : '/my-tasks')."?task={$t->id}"])->all(),
             'canEdit' => $viewer->can('update', $m),
             'canDelete' => $viewer->can('delete', $m),
             'canPrivate' => $m->user_id === $viewer->id,
