@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "e2e": "playwright test"
     },
     "devDependencies": {
         "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
@@ -12,6 +13,7 @@
         "@fullcalendar/daygrid": "^6.1.22",
         "@fullcalendar/interaction": "^6.1.22",
         "@fullcalendar/timegrid": "^6.1.22",
+        "@playwright/test": "1.63.0",
         "@tailwindcss/forms": "^0.5.2",
         "@tailwindcss/vite": "^4.0.0",
         "@tiptap/core": "^3.32.0",
