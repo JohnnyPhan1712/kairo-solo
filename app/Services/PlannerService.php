@@ -22,6 +22,7 @@ class PlannerService
 {
     // ponytail: nạp sẵn một khoảng cố định thay vì theo trang lịch đang xem; nới ra khi người dùng xem xa hơn
     const DAYS_BACK = 30;
+
     const DAYS_AHEAD = 90;
 
     /** cfg của data-planner, cột Waiting và bộ lọc nguồn lịch, đúng dạng planner/partials/grid đọc. */
@@ -173,6 +174,7 @@ class PlannerService
         if ($task->timeBlocks()->where('start_at', '<', $end)->where('end_at', '>', $start)->exists()) {
             throw ValidationException::withMessages(['start' => 'This task already has a time block then.']);
         }
+
         return DB::transaction(function () use ($task, $user, $start, $end) {
             $block = $task->timeBlocks()->create(['user_id' => $user->id, 'start_at' => $start, 'end_at' => $end]);
             $task->update(['planned_on' => null]); // kế hoạch có giờ thắng kế hoạch theo ngày

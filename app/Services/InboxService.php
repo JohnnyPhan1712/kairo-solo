@@ -46,7 +46,7 @@ class InboxService
                 'calendar' => 'New from your calendar', // loại cũ trước khi bỏ Inbox, Pending
                 'comment' => "$who commented",
                 'mention' => "$who mentioned you",
-                'unblocked' => "$who completed “".($d['done'] ?? 'a task')."”. You can start this task",
+                'unblocked' => "$who completed “".($d['done'] ?? 'a task').'”. You can start this task',
                 'added' => "$who added you to this project as ".(($d['role'] ?? '') === 'editor' ? 'an Editor' : 'a Viewer'),
                 default => '',
             };

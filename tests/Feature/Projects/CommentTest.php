@@ -17,9 +17,13 @@ class CommentTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $editor;
+
     private User $viewer;
+
     private Project $project;
+
     private Task $task;
 
     protected function setUp(): void

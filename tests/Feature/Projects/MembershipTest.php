@@ -25,7 +25,9 @@ class MembershipTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $editor;
+
     private Project $project;
 
     protected function setUp(): void
@@ -229,7 +231,7 @@ class MembershipTest extends TestCase
         // Request kia chèn dòng thành viên ngay sau khi request này kiểm trạng thái
         ProjectMember::creating(function (ProjectMember $m) use ($joiner) {
             if ($m->user_id === $joiner->id && ! ProjectMember::where('user_id', $joiner->id)->exists()) {
-                \Illuminate\Support\Facades\DB::table('project_members')->insert(['project_id' => $m->project_id, 'user_id' => $joiner->id, 'role' => 'viewer']);
+                DB::table('project_members')->insert(['project_id' => $m->project_id, 'user_id' => $joiner->id, 'role' => 'viewer']);
             }
         });
 

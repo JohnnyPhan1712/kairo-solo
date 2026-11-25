@@ -24,6 +24,7 @@ use Throwable;
 class MembershipService
 {
     const EMAIL_DAYS = 7; // BR17
+
     const MAX_PENDING = 100; // lời mời qua email đang chờ mỗi dự án (rà soát S2)
 
     public function __construct(private AuditService $audit) {}

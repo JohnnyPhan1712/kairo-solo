@@ -9,6 +9,7 @@ use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\View;
+use App\Services\MyTasksService;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,10 +25,13 @@ class AssignmentTest extends TestCase
     use RefreshDatabase;
 
     private const OLD_MIGRATION = 'migrations/2026_11_18_000200_add_pending_status_assigner_and_unique_keys.php';
+
     private const MIGRATION = 'migrations/2026_11_19_000500_drop_inbox_and_pending_status.php';
 
     private User $owner;
+
     private User $editor;
+
     private Project $project;
 
     protected function setUp(): void
@@ -56,7 +60,7 @@ class AssignmentTest extends TestCase
         $this->assertSame([Task::TODO, $this->owner->id, $section->options[0]['id']], [$task->status, $task->assigned_by, $task->field_values[$section->id]]);
         $this->assertNotNull($task->my_position);
         $this->assertSame([[$task->id, $this->owner->id]], $this->assigned($this->editor));
-        $state = app(\App\Services\MyTasksService::class)->state($this->editor);
+        $state = app(MyTasksService::class)->state($this->editor);
         $this->assertContains($task->id, collect($state['tasks'])->pluck('id')->all());
 
         // Việc con giao lúc tạo cũng vậy; tự nhận không có dòng

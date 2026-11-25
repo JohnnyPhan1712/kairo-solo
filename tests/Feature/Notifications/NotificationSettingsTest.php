@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Notifications;
 
+use App\Services\ReminderService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
 
 /** Settings → Notifications: UC34 (BR36, BR37). Thứ Năm 2026-11-05, giờ làm mặc định thứ Hai–thứ Sáu 08:00–17:00. */
@@ -39,8 +41,8 @@ class NotificationSettingsTest extends NotificationTestCase
         $this->patchJson('/settings/notifications', ['quiet_on' => true, 'quiet_from' => '12:00', 'quiet_to' => '13:30', 'quiet_days' => [3]])->assertOk();
 
         $me = $this->me->fresh();
-        $r = app(\App\Services\ReminderService::class);
-        $at = fn ($local) => \Carbon\Carbon::parse($local, 'Asia/Ho_Chi_Minh');
+        $r = app(ReminderService::class);
+        $at = fn ($local) => Carbon::parse($local, 'Asia/Ho_Chi_Minh');
         $this->assertTrue($r->allowedAt($me, $at('2026-11-05 11:59')));   // thứ Năm
         $this->assertFalse($r->allowedAt($me, $at('2026-11-05 12:30')));  // giữa khung không làm phiền
         $this->assertTrue($r->allowedAt($me, $at('2026-11-05 23:00')));

@@ -6,7 +6,6 @@ use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
-use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,7 +15,9 @@ class ProjectTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $editor;
+
     private Project $project;
 
     protected function setUp(): void

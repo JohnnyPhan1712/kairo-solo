@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\InboxNotification;
 use App\Models\Page;
 use App\Models\Task;
 use App\Models\User;
@@ -56,6 +57,6 @@ class MentionService
         ])->all());
         // 2026-11-19: @ trong mô tả việc, nội dung page cũng thành dòng @Mentioned trong Inbox
         $data = $on instanceof Task ? [] : ['title' => $on->title ?: 'Untitled page', 'url' => "/projects/{$on->project_id}?view=documents&page={$on->id}"];
-        $ids->each(fn ($id) => \App\Models\InboxNotification::send($id, 'mention', $on instanceof Task ? $on : null, $actor->id, $data));
+        $ids->each(fn ($id) => InboxNotification::send($id, 'mention', $on instanceof Task ? $on : null, $actor->id, $data));
     }
 }

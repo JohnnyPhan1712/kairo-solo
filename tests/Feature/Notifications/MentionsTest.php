@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Notifications;
 
+use App\Mail\NotificationMail;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\AuditService;
 use App\Services\CommentService;
 use App\Services\ProjectService;
 use Illuminate\Support\Facades\Mail;
@@ -18,13 +20,21 @@ use Illuminate\Support\Facades\Mail;
 class MentionsTest extends NotificationTestCase
 {
     private User $owner;
+
     private User $assignee;
+
     private User $talker;
+
     private User $bystander;
+
     private User $author;
+
     private User $viewer;
+
     private Project $project;
+
     private Task $task;
+
     private CommentService $comments;
 
     protected function setUp(): void
@@ -138,7 +148,7 @@ class MentionsTest extends NotificationTestCase
 
         $trashed = Task::create(['creator_id' => $this->owner->id, 'assignee_id' => $this->assignee->id, 'project_id' => $this->project->id, 'title' => 'Trashed', 'status' => Task::TODO]);
         $this->comments->add($trashed, $this->author, 'trashed-comment', []);
-        app(\App\Services\AuditService::class)->batch(fn () => $trashed->delete());
+        app(AuditService::class)->batch(fn () => $trashed->delete());
 
         $this->comments->add($this->task, $this->author, 'mention-of-a-former-member', [$this->talker->id]);
         $this->project->members()->where('user_id', $this->talker->id)->delete(); // rời dự án sau khi được nhắc
@@ -182,6 +192,6 @@ class MentionsTest extends NotificationTestCase
         $fake->failing = false;
         $this->at('2026-11-05 08:01');
         $this->runScheduler();
-        $this->assertCount(1, $fake->sent(\App\Mail\NotificationMail::class, fn ($m) => $m->kind === 'mentions' && $m->hasTo($this->assignee->email)));
+        $this->assertCount(1, $fake->sent(NotificationMail::class, fn ($m) => $m->kind === 'mentions' && $m->hasTo($this->assignee->email)));
     }
 }

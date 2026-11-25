@@ -21,8 +21,11 @@ class AuditAdversarialTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $editor;
+
     private Project $project;
+
     private AuditService $audit;
 
     protected function setUp(): void

@@ -13,6 +13,7 @@ use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\Html;
+use App\Support\TaskDates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\QueryException;
@@ -29,8 +30,11 @@ use LogicException;
 class AuditService
 {
     const MERGE_MINUTES = 5;    // BR39
+
     const UNDO_SECONDS = 60;    // toast 6 giây (FR39) + trễ mạng; quá hạn thì chỉ còn Trash (BR41)
+
     const TRASH_DAYS = 30;      // BR41
+
     const TRASHABLE = ['task', 'project', 'page', 'comment', 'message', 'attachment', 'calendar_source'];
 
     /** Đang tạo lại mục xóa hẳn khi Undo: sự kiện created ghi thành restored. */
@@ -164,6 +168,7 @@ class AuditService
 
             if ($key !== 'field_values') {
                 [$old[$key], $new[$key]] = [$before, $after];
+
                 continue;
             }
 
@@ -545,7 +550,7 @@ class AuditService
         if ($model instanceof Task && ! $model->parent_id) {
             $task = [
                 'assignee' => $model->assignee()->value('name') ?? '',
-                'due' => \App\Support\TaskDates::formatDue($model->due_at, $user->timezone),
+                'due' => TaskDates::formatDue($model->due_at, $user->timezone),
                 'description' => Html::plain($model->description), // Trash hiện chữ thuần (Đợt 14)
                 'subtasks' => $model->subtasks()->withTrashed()->orderBy('position')->pluck('title')->all(),
                 'comments' => $model->comments()->withTrashed()->with('author:id,name')->orderBy('id')->get()

@@ -18,8 +18,11 @@ use Carbon\Carbon;
 class TextMentionsAndPageCommentsTest extends NotificationTestCase
 {
     private User $owner;
+
     private User $editor;
+
     private User $viewer;
+
     private Project $project;
 
     protected function setUp(): void

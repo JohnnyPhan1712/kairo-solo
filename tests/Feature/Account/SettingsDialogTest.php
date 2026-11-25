@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Account;
 
-use App\Models\Project;
+use App\Models\InboxNotification;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
@@ -91,7 +91,7 @@ class SettingsDialogTest extends TestCase
 
         $this->getJson('/inbox/peek')->assertOk()->assertJson(['count' => 0, 'last' => null]);
         $task = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'title' => 'From email', 'status' => Task::TODO]);
-        \App\Models\InboxNotification::send($this->me->id, 'email_task', $task, $this->me->id);
+        InboxNotification::send($this->me->id, 'email_task', $task, $this->me->id);
         $this->getJson('/inbox/peek')->assertJson(['count' => 1, 'last' => ['title' => 'From email']]); // 2026-11-19: số thông báo chưa đọc
     }
 

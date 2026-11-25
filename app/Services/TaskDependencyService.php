@@ -46,7 +46,7 @@ class TaskDependencyService
     private function waitsFor(int $from, int $target): bool
     {
         $seen = [];
-        for ($frontier = [$from]; $frontier; ) {
+        for ($frontier = [$from]; $frontier;) {
             $next = DB::table('task_dependencies')->whereIn('task_id', $frontier)->pluck('blocked_by_id')->all();
             if (in_array($target, $next)) {
                 return true;

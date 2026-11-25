@@ -19,7 +19,9 @@ class DependencyShiftTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $editor;
+
     private Project $project;
 
     protected function setUp(): void

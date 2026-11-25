@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\Html;
+use Illuminate\Support\Str;
 
 /**
  * Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến. Bình luận của việc (UC19) và trả lời message (UC20)
@@ -29,7 +30,9 @@ class CommentService
     public function add(Task|Message|Page $on, User $author, string $body, array $mentions, ?string $thread = null, ?string $quote = null): Comment
     {
         $comment = Comment::create([
-            match (true) { $on instanceof Task => 'task_id', $on instanceof Page => 'page_id', default => 'message_id' } => $on->id,
+            match (true) {
+                $on instanceof Task => 'task_id', $on instanceof Page => 'page_id', default => 'message_id'
+            } => $on->id,
             'author_id' => $author->id,
             'body' => self::body($body),
             'mentions' => $this->members($on, $mentions),
@@ -65,7 +68,7 @@ class CommentService
      */
     private function notify(Task|Message|Page $on, User $author, string $body, array $mentions): void
     {
-        $data = ['excerpt' => \Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', Html::plain($body)), 160)];
+        $data = ['excerpt' => Str::limit(preg_replace('/\s+/', ' ', Html::plain($body)), 160)];
         $task = $on instanceof Task ? $on : null;
         if (! $task) {
             $data += $on instanceof Page

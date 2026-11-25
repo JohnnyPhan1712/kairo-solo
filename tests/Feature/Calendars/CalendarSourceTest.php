@@ -7,11 +7,14 @@ use App\Models\CalendarEvent;
 use App\Models\CalendarSource;
 use App\Models\InboxNotification;
 use App\Models\Task;
+use App\Models\TimeBlock;
 use App\Models\User;
 use App\Services\AuditService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
+use App\Services\ProjectService;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -139,7 +142,7 @@ class CalendarSourceTest extends TestCase
 
         $row = InboxNotification::where('user_id', $this->me->id)->sole();
         $this->assertSame(['calendar_batch', null], [$row->type, $row->task_id]);
-        $this->assertEquals(['source' => 'Moodle', 'count' => 2, 'url' => '/my-tasks'], \Illuminate\Support\Arr::except($row->data, 'titles'));
+        $this->assertEquals(['source' => 'Moodle', 'count' => 2, 'url' => '/my-tasks'], Arr::except($row->data, 'titles'));
         $this->assertEqualsCanonicalizing(['Quiz 4', 'Lab'], $row->data['titles']);
 
         // đồng bộ lại không có sự kiện mới: không thêm dòng
@@ -157,10 +160,10 @@ class CalendarSourceTest extends TestCase
     public function test_the_migration_plans_old_tasks_of_timed_events(): void
     {
         Http::fake(['*' => Http::response($this->ics([
-            $this->event('lab', $this->at(2, '080000'), 'Lab', 'DTEND'.$this->at(2, '100000')."
-"),
-            $this->event('moved', $this->at(3, '080000'), 'Moved', 'DTEND'.$this->at(3, '090000')."
-"),
+            $this->event('lab', $this->at(2, '080000'), 'Lab', 'DTEND'.$this->at(2, '100000').'
+'),
+            $this->event('moved', $this->at(3, '080000'), 'Moved', 'DTEND'.$this->at(3, '090000').'
+'),
         ]))]);
         $this->add();
         $old = fn (string $uid) => tap(Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::TODO, 'title' => $uid,
@@ -220,9 +223,9 @@ class CalendarSourceTest extends TestCase
         Http::fake(['*' => Http::response($this->ics([$this->event('a', $this->at(1), 'Quiz 4'), $this->event('b', $this->at(2), 'Assignment due'), $this->event('c', $this->at(3), 'Quiz extra')]))]);
         $source = $this->add(['kind' => 'task']);
 
-        $this->patchJson("/calendar-sources/{$source->id}", ['only_words' => "QUIZ
+        $this->patchJson("/calendar-sources/{$source->id}", ['only_words' => 'QUIZ
 
-"])->assertOk()->assertJsonPath('only_words', 'QUIZ');
+'])->assertOk()->assertJsonPath('only_words', 'QUIZ');
         $this->assertEqualsCanonicalizing(['Quiz 4', 'Quiz extra'], CalendarEvent::pluck('title')->all());
 
         $this->patchJson("/calendar-sources/{$source->id}", ['skip_words' => 'extra'])->assertOk();
@@ -246,7 +249,7 @@ class CalendarSourceTest extends TestCase
     public function test_sync_never_links_or_deletes_tasks_that_did_not_come_from_the_calendar(): void
     {
         $owner = User::factory()->create();
-        $project = app(\App\Services\ProjectService::class)->create($owner, 'Team');
+        $project = app(ProjectService::class)->create($owner, 'Team');
         $project->members()->create(['user_id' => $this->me->id, 'role' => 'editor']);
         $pending = Task::create(['creator_id' => $owner->id, 'assignee_id' => $this->me->id, 'project_id' => $project->id, 'status' => Task::TODO, 'title' => 'Quiz 4']);
         $mail = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'project_id' => $project->id, 'status' => Task::TODO, 'source' => 'email', 'title' => 'Assignment due']);
@@ -374,7 +377,7 @@ class CalendarSourceTest extends TestCase
         $this->assertSame($task->id, $lab->fresh()->task_id);
         $this->postJson('/calendar-events/'.CalendarEvent::where('uid', 'day')->value('id').'/convert')->assertCreated()->assertJsonPath('task.status', 'todo')
             ->assertJsonPath('block', null);
-        $this->assertSame(1, \App\Models\TimeBlock::count()); // cả ngày: chỉ hạn, không khối
+        $this->assertSame(1, TimeBlock::count()); // cả ngày: chỉ hạn, không khối
     }
 
     public function test_hiding_an_event_is_the_owners_choice_and_survives_a_sync(): void

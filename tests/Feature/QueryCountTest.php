@@ -11,6 +11,7 @@ use App\Services\MyTasksService;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /** Rà soát 2026-11-17, P1 + P2: số truy vấn của một trang không được tăng theo số việc. */
@@ -19,6 +20,7 @@ class QueryCountTest extends TestCase
     use RefreshDatabase;
 
     private User $me;
+
     private int $project;
 
     protected function setUp(): void
@@ -63,7 +65,7 @@ class QueryCountTest extends TestCase
         return count(DB::getQueryLog());
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('pages')]
+    #[DataProvider('pages')]
     public function test_query_count_does_not_grow_with_tasks(string $url, int $max): void
     {
         $this->seedTasks(8);
@@ -73,7 +75,8 @@ class QueryCountTest extends TestCase
         $many = $this->queries($url);
 
         fwrite(STDERR, "NUM $few $many
-"); $this->assertSame($few, $many, "$url: $few truy vấn với 8 việc, $many với 208 việc");
+");
+        $this->assertSame($few, $many, "$url: $few truy vấn với 8 việc, $many với 208 việc");
         $this->assertLessThanOrEqual($max, $many);
     }
 
@@ -109,7 +112,8 @@ class QueryCountTest extends TestCase
         $this->getJson('/trash')->assertJsonCount(1)->assertJsonPath('0.type', 'project');
 
         fwrite(STDERR, "NUM $few $many
-"); $this->assertSame($few, $many, "/trash: $few truy vấn với 4 việc, $many với 100 việc");
+");
+        $this->assertSame($few, $many, "/trash: $few truy vấn với 4 việc, $many với 100 việc");
     }
 
     /**

@@ -225,4 +225,3 @@ class MyTasksTest extends TestCase
         $this->patchJson('/views/list', ['scope' => 'my', 'config' => ['nameW' => 'wide']])->assertJsonValidationErrors('config.nameW');
     }
 }
-

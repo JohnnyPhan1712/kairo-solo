@@ -3,9 +3,9 @@
 namespace Tests\Feature\Calendars;
 
 use App\Models\CalendarEvent;
+use App\Models\CalendarSource;
 use App\Models\Task;
 use App\Models\User;
-use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -103,7 +103,7 @@ class EventDetailsTest extends TestCase
         $lines = "<p>Location: Room B1.10</p><p>Link: <a href=\"$url\">$url</a></p><p>Course: IS207.Q11, Web, Lab</p>";
 
         $this->actingAs($this->me);
-        \App\Models\CalendarSource::query()->update(['kind' => 'task']); // nguồn Event không Convert được (2026-11-19)
+        CalendarSource::query()->update(['kind' => 'task']); // nguồn Event không Convert được (2026-11-19)
         $convert = fn (string $uid) => $this->postJson('/calendar-events/'.CalendarEvent::where('uid', $uid)->value('id').'/convert');
 
         $convert('quiz@moodle')->assertCreated();

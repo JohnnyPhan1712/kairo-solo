@@ -70,10 +70,14 @@ return new class extends Migration
         foreach (['project_id', 'user_id'] as $owner) {
             DB::table('fields')->whereNotNull($owner)->whereNotNull('system_key')->groupBy($owner, 'system_key')->havingRaw('COUNT(*) > 1')
                 ->selectRaw("$owner AS owner, system_key, GROUP_CONCAT(id) AS ids")->get()
-                ->each(function ($r) use (&$found, $owner) { $found[] = "fields $owner=$r->owner system_key=$r->system_key: id $r->ids"; });
+                ->each(function ($r) use (&$found, $owner) {
+                    $found[] = "fields $owner=$r->owner system_key=$r->system_key: id $r->ids";
+                });
             DB::table('views')->whereNotNull($owner)->where('is_default', true)->groupBy($owner)->havingRaw('COUNT(*) > 1')
                 ->selectRaw("$owner AS owner, GROUP_CONCAT(id) AS ids")->get()
-                ->each(function ($r) use (&$found, $owner) { $found[] = "views $owner=$r->owner is_default: id $r->ids"; });
+                ->each(function ($r) use (&$found, $owner) {
+                    $found[] = "views $owner=$r->owner is_default: id $r->ids";
+                });
         }
         if ($found) {
             throw new RuntimeException("Duplicate rows block the new unique keys, fix them and migrate again:\n".implode("\n", $found));

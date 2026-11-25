@@ -8,6 +8,7 @@ use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\CsvService;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -18,13 +19,21 @@ class CsvExportTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $editor;
+
     private User $viewer;
+
     private Project $project;
+
     private Task $alpha;
+
     private Task $beta;
+
     private Task $gamma;
+
     private string $points;
+
     private Field $labels;
 
     protected function setUp(): void
@@ -175,7 +184,7 @@ class CsvExportTest extends TestCase
     public function test_cells_starting_with_tab_or_carriage_return_are_escaped_too(): void
     {
         // OWASP: = + - @ Tab CR đều mở đầu công thức trong Excel
-        $csv = app(\App\Services\CsvService::class)->csv([["\t=1+1", "\r=1+1", 'ok']]);
+        $csv = app(CsvService::class)->csv([["\t=1+1", "\r=1+1", 'ok']]);
         $this->assertSame("\xEF\xBB\xBF'\t=1+1,\"'\r=1+1\",ok", $csv);
     }
 

@@ -21,9 +21,13 @@ class CsvImportTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $editor;
+
     private User $viewer;
+
     private User $outsider;
+
     private Project $project;
 
     protected function setUp(): void
@@ -191,10 +195,10 @@ class CsvImportTest extends TestCase
         $this->actingAs($this->owner);
         $section = $this->section();
         $section->update(['options' => [...$section->options, $opt = Field::option('Doing')]]);
-        $csv = "Title,Assignee,Section
+        $csv = 'Title,Assignee,Section
 A,,
 B,lan@example.edu,Testing
-";
+';
         $editorName = $this->editor->name;
 
         $this->send($csv, ['default_section' => $opt['id'], 'default_assignee' => $editorName], 'import/confirm')->assertCreated()->assertJsonPath('count', 2);

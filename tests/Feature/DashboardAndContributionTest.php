@@ -20,9 +20,13 @@ class DashboardAndContributionTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $editor;
+
     private User $viewer;
+
     private User $outsider;
+
     private Project $project;
 
     protected function setUp(): void

@@ -4,6 +4,7 @@ namespace Tests\Feature\Tasks;
 
 use App\Models\Task;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -75,7 +76,7 @@ class RepeatTest extends TestCase
     public function test_repeat_kinds_move_the_due_date(): void
     {
         // 2026-11-20 là thứ Sáu; hạn cả ngày giữ là cả ngày. weekly:1,3 = thứ Hai, thứ Tư; periodic tính từ ngày xong
-        $this->travelTo(\Carbon\Carbon::parse('2026-11-22 10:00', 'Asia/Ho_Chi_Minh'));
+        $this->travelTo(Carbon::parse('2026-11-22 10:00', 'Asia/Ho_Chi_Minh'));
         foreach (['daily' => '2026-11-21', 'weekly:1,3' => '2026-11-23', 'weekly:5' => '2026-11-27', 'monthly' => '2026-12-20', 'yearly' => '2027-11-20', 'periodic:3' => '2026-11-25'] as $kind => $due) {
             $t = $this->task(['due' => '2026-11-20', 'repeat' => $kind]);
             $this->patchJson("/tasks/{$t['id']}/status", ['action' => 'complete'])->assertOk();

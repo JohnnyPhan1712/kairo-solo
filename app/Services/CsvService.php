@@ -18,16 +18,22 @@ use Illuminate\Validation\ValidationException;
 class CsvService
 {
     const MAX_BYTES = 1048576; // BR18: 1 MB, 500 dòng
+
     const MAX_ROWS = 500;
+
     const MAX_SECTIONS = 100;  // như FieldController
+
     const TARGETS = ['title', 'assignee', 'due', 'section', 'description', 'points'];
+
     // Tự ghép theo tên cột (bước 2 của hộp Import CSV, shared/import-dialog)
     const GUESS = ['title' => '/^(title|task|name|tên|việc)/u', 'assignee' => '/(assignee|owner|email|người)/u', 'due' => '/(due|deadline|hạn)/u',
         'section' => '/(section|stage|status|nhóm)/u', 'description' => '/(desc|note|mô tả)/u', 'points' => '/(point|sp$|điểm)/u'];
+
     // Cột của List theo thứ tự COLUMNS trong resources/js/tasks/helpers.js; không có Planned (BR12)
     const COLUMNS = ['assignee' => 'Assignee', 'due' => 'Due date', 'projects' => 'Project', 'visibility' => 'Task visibility', 'createdBy' => 'Created by',
         'created' => 'Created on', 'modified' => 'Last modified on', 'completed' => 'Completed on', 'blockedBy' => 'Blocked by',
         'blocking' => 'Blocking', 'files' => 'Attachments'];
+
     const ONLY = ['assignee' => 'project', 'projects' => 'my', 'visibility' => 'my', 'blockedBy' => 'project', 'blocking' => 'project'];
 
     public function __construct(private TaskService $tasks, private AuditService $audit) {}

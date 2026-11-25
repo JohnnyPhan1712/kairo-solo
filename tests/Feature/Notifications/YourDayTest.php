@@ -2,13 +2,14 @@
 
 namespace Tests\Feature\Notifications;
 
+use App\Mail\NotificationMail;
 use App\Models\CalendarEvent;
 use App\Models\CalendarSource;
 use App\Models\ProjectMember;
 use App\Models\Task;
+use App\Services\AuditService;
 use App\Services\CommentService;
 use App\Services\ProjectService;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 /** Email buổi sáng "Your day": UC35 bước 3 (BR37, BR43; NFR06). Thứ Năm 2026-11-05. */
@@ -91,7 +92,7 @@ class YourDayTest extends NotificationTestCase
         $event($source, 'Public holiday', '2026-11-04 17:00:00', true); // cả ngày 05/11 giờ địa phương
         $event($source, 'Tomorrow lecture', '2026-11-06 03:00:00');
         $event($gone, 'Event of trashed source', '2026-11-05 04:00:00');
-        app(\App\Services\AuditService::class)->batch(fn () => $gone->delete());
+        app(AuditService::class)->batch(fn () => $gone->delete());
 
         $block = $this->task('Write intro', null);
         $block->timeBlocks()->create(['user_id' => $this->me->id, 'start_at' => '2026-11-05 06:00:00', 'end_at' => '2026-11-05 07:00:00']); // 13:00–14:00
@@ -152,7 +153,7 @@ class YourDayTest extends NotificationTestCase
         $mail = $this->sent('your-day', $this->me)->sole();
         $mail->assertSeeInText('Essay');
         $mail->assertDontSeeInText('overnight-comment');
-        Mail::assertNotSent(\App\Mail\NotificationMail::class, fn ($m) => $m->kind === 'mentions');
+        Mail::assertNotSent(NotificationMail::class, fn ($m) => $m->kind === 'mentions');
     }
 
     public function test_a_failed_morning_email_is_retried(): void // UC35 4a
@@ -167,6 +168,6 @@ class YourDayTest extends NotificationTestCase
         $this->at('2026-11-05 08:01');
         $this->runScheduler();
         $this->assertSame('2026-11-05', $this->me->fresh()->daily_digest_sent_on->toDateString());
-        $this->assertCount(1, $fake->sent(\App\Mail\NotificationMail::class, fn ($m) => $m->kind === 'your-day'));
+        $this->assertCount(1, $fake->sent(NotificationMail::class, fn ($m) => $m->kind === 'your-day'));
     }
 }

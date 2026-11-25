@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\InboxNotification;
 use App\Services\InboxService;
+use App\Services\ReminderService;
 use Illuminate\Http\Request;
 
 /**
@@ -19,7 +20,7 @@ class InboxController extends Controller
             ->where(fn ($q) => $q->whereNull('task_id')->orWhereHas('task'));
         $last = (clone $q)->with('task:id,title')->latest('id')->first();
         // Đợt 26: quiet = đang Pause, nghỉ, hoặc trong lịch Do not disturb: trình duyệt không báo
-        $quiet = $user->notificationsPaused() || ! app(\App\Services\ReminderService::class)->allowedAt($user, now());
+        $quiet = $user->notificationsPaused() || ! app(ReminderService::class)->allowedAt($user, now());
 
         return response()->json(['count' => $q->count(), 'last' => $last ? ['id' => $last->id, 'title' => $last->task?->title ?? ($last->data['title'] ?? '')] : null, 'quiet' => $quiet]);
     }

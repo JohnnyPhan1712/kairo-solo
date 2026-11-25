@@ -5,11 +5,12 @@ namespace Tests\Feature\Notifications;
 use App\Mail\NotificationMail;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\TaskDates;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Collection;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\MailManager;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Testing\Fakes\MailFake;
 use Tests\TestCase;
@@ -51,7 +52,7 @@ abstract class NotificationTestCase extends TestCase
         $for ??= $this->me;
 
         return Task::create($attrs + ['creator_id' => $for->id, 'assignee_id' => $for->id, 'title' => $title, 'status' => Task::TODO,
-            'due_at' => $due ? \App\Support\TaskDates::parseDue($due, $for->timezone) : null]);
+            'due_at' => $due ? TaskDates::parseDue($due, $for->timezone) : null]);
     }
 
     protected function runScheduler(): void
@@ -68,7 +69,8 @@ abstract class NotificationTestCase extends TestCase
     /** Thay Mail::fake bằng bản ném lỗi khi gửi cho $user (đặt ->failing = false để hết lỗi). */
     protected function mailFailsFor(User $user): MailFake
     {
-        $fake = new class(new MailManager($this->app)) extends MailFake {
+        $fake = new class(new MailManager($this->app)) extends MailFake
+        {
             public bool $failing = true;
 
             public string $badEmail = '';

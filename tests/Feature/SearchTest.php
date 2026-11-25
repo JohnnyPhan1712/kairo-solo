@@ -17,6 +17,7 @@ class SearchTest extends TestCase
     use RefreshDatabase;
 
     private User $me;
+
     private User $other;
 
     protected function setUp(): void

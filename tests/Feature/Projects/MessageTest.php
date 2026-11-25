@@ -15,8 +15,11 @@ class MessageTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $editor;
+
     private User $viewer;
+
     private Project $project;
 
     protected function setUp(): void

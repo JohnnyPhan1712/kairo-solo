@@ -7,6 +7,7 @@ use App\Models\ProjectMember;
 use App\Models\User;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /** Nút + Create trên thanh trên: mục Message và Invite ẩn khi không có dự án phù hợp (Đợt 7). */
@@ -22,7 +23,7 @@ class CreateMenuTest extends TestCase
         return $project;
     }
 
-    private function page(User $u): \Illuminate\Testing\TestResponse
+    private function page(User $u): TestResponse
     {
         return $this->actingAs($u)->get('/projects')->assertOk()->assertSee('aria-label="Create"', false);
     }

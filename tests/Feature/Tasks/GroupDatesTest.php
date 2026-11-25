@@ -16,7 +16,9 @@ class GroupDatesTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $viewer;
+
     private Project $project;
 
     protected function setUp(): void

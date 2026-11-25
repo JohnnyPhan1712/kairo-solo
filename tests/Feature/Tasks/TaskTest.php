@@ -2,16 +2,17 @@
 
 namespace Tests\Feature\Tasks;
 
-use App\Models\AuditLog;
 use App\Models\Field;
+use App\Models\InboxNotification;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\TimeBlock;
 use App\Models\User;
+use App\Services\MyTasksService;
 use App\Services\ProjectService;
-use App\Support\TaskDates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /** Module việc và Inbox: UC04–UC10, BR01–BR08, BR28. */
@@ -20,8 +21,11 @@ class TaskTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $editor;
+
     private User $viewer;
+
     private Project $project;
 
     protected function setUp(): void
@@ -188,7 +192,7 @@ class TaskTest extends TestCase
             ->assertSee('You are all caught up')->assertSee('Manage notifications')->assertSee("open-settings', 'email'", false)->assertDontSee('Forward a deadline email');
 
         $mail = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Mail item', 'status' => Task::TODO, 'source' => 'email', 'description' => 'Body']);
-        \App\Models\InboxNotification::send($this->editor->id, 'email_task', $mail);
+        InboxNotification::send($this->editor->id, 'email_task', $mail);
         // 2026-11-19: mọi dòng một kiểu, không còn Convert, Accept/Decline, chọn nhiều, Needs action; ⋯ chỉ Mark as unread/read
         $html = $this->get('/inbox')->assertOk()->assertSee('Mail item')->assertSee('aria-expanded', false)->getContent();
         $main = strstr(strstr($html, '<main'), '</main>', true);
@@ -209,8 +213,8 @@ class TaskTest extends TestCase
         $this->editor->update(['timezone' => $tz]);
         foreach (['Now' => now(), 'Start of today' => now($tz)->startOfDay(), 'Yesterday' => now($tz)->startOfDay()->subMinute(), 'Old' => now()->subDays(9)] as $title => $at) {
             $t = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => $title, 'status' => Task::TODO, 'source' => 'email']);
-            \App\Models\InboxNotification::send($this->editor->id, 'email_task', $t);
-            \App\Models\InboxNotification::where('task_id', $t->id)->update(['created_at' => $at->utc()]);
+            InboxNotification::send($this->editor->id, 'email_task', $t);
+            InboxNotification::where('task_id', $t->id)->update(['created_at' => $at->utc()]);
         }
         $rows = collect($this->actingAs($this->editor)->get('/inbox')->assertOk()->viewData('rows'))->pluck('group', 'title');
         $this->assertEquals(['Now' => 0, 'Start of today' => 0, 'Yesterday' => 1, 'Old' => 2], $rows->all());
@@ -261,6 +265,7 @@ class TaskTest extends TestCase
         $this->actingAs($this->owner)->patchJson("/tasks/$task->id", ['field_values' => [$this->section($this->editor)->id => 'x']])
             ->assertJsonValidationErrors('field_values.'.$this->section($this->editor)->id);
     }
+
     /** BR22: position chung của dự án (Biên tập trở lên), my_position riêng người phụ trách; không ghi nhật ký (BR39). */
     public function test_custom_order_positions_follow_br42(): void
     {
@@ -284,7 +289,7 @@ class TaskTest extends TestCase
         $task = $this->projectTask();
         $this->patchJson("/tasks/$task->id/status", ['action' => 'complete'])->assertOk();
         $log = $task->auditLogs()->latest('id')->get()->first(fn ($l) => isset($l->old_values['status']));
-        \Illuminate\Support\Facades\DB::table('audit_logs')->where('id', $log->id) // như nhật ký trước 2026-11-19 (BR39: model không cho sửa)
+        DB::table('audit_logs')->where('id', $log->id) // như nhật ký trước 2026-11-19 (BR39: model không cho sửa)
             ->update(['old_values' => json_encode(['status' => 'pending'] + $log->old_values)]);
         $log->refresh();
         $this->postJson("/audit-logs/$log->id/restore", ['key' => 'status', 'confirm' => true])->assertOk();
@@ -336,7 +341,7 @@ class TaskTest extends TestCase
         $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertOk();
 
         // Giao diện bỏ Viewer khỏi danh sách chọn người (store.assignable đọc viewers)
-        $state = app(\App\Services\MyTasksService::class)->state($this->editor, $this->project);
+        $state = app(MyTasksService::class)->state($this->editor, $this->project);
         $this->assertEquals([$this->viewer->name], collect($state['projects'])->firstWhere('code', (string) $this->project->id)['viewers']->all());
     }
 

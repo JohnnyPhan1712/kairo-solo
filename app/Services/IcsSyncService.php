@@ -29,10 +29,15 @@ use Throwable;
 class IcsSyncService
 {
     const TIMEOUT = 10;              // giây (NFR04)
+
     const MAX_BYTES = 5 * 1024 * 1024;
+
     const MAX_REDIRECTS = 3;
+
     const DAYS_BACK = 7;             // BR31
+
     const DAYS_AHEAD = 90;
+
     const BATCH_TITLES = 5;          // dòng gộp calendar_batch ở Inbox chỉ kể tên vài việc đầu
 
     public function __construct(private TaskService $tasks) {}
@@ -103,7 +108,9 @@ class IcsSyncService
                 // progress trả true thì Guzzle dừng tải: chặn file quá 5 MB kể cả khi máy chủ không báo Content-Length
                 $res = Http::timeout(self::TIMEOUT)->connectTimeout(self::TIMEOUT)->withoutRedirecting()->withOptions([
                     'curl' => [CURLOPT_RESOLVE => ["$host:$port:{$ips[0]}"]],
-                    'progress' => function ($total, $done) use (&$tooBig) { return $tooBig = $done > self::MAX_BYTES; },
+                    'progress' => function ($total, $done) use (&$tooBig) {
+                        return $tooBig = $done > self::MAX_BYTES;
+                    },
                 ])->get($url);
             } catch (ConnectionException|TransferException) {
                 throw new RuntimeException($tooBig ? "The calendar from $host is larger than 5 MB." : "Kairo could not connect to $host. Check the link, or try again later.");

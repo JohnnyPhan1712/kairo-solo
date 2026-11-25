@@ -57,7 +57,7 @@ class AccountTest extends TestCase
         $this->assertStringContainsString('step: 2', $html);
         $this->assertMatchesRegularExpression('/id="l-pass"[^>]*\bautofocus\b/', $html);
         $this->assertDoesNotMatchRegularExpression('/id="l-email"[^>]*\bautofocus\b/', $html);
-        $this->assertStringContainsString('value="' . $user->email . '"', $html);
+        $this->assertStringContainsString('value="'.$user->email.'"', $html);
         $this->assertMatchesRegularExpression('/Log in\s*<\/button>/', $html); // Đợt 26: nhãn như Atlassian
     }
 
