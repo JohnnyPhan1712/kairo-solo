@@ -1,5 +1,6 @@
 {{-- MCP (2026-11-25): màn "Cho phép" của OAuth (Passport::authorizationView), thay màn mặc định của laravel/mcp; màu Kairo. --}}
-@php($redirect = parse_url(request()->query('redirect_uri', $client->redirect_uris[0] ?? ''), PHP_URL_HOST))
+@php($uri = request()->query('redirect_uri', $client->redirect_uris[0] ?? ''))
+@php($redirect = is_string($uri) ? (parse_url($uri, PHP_URL_HOST) ?: 'unknown') : 'unknown')
 <x-guest title="Allow access">
     <h1 class="text-center text-[16px] font-semibold">{{ $client->name }} wants to access your Kairo</h1>
     <p class="mt-1.5 text-center text-[13px] text-fg-3">Signed in as <span class="font-medium text-fg-2">{{ $user->email }}</span></p>

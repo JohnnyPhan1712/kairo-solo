@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Mcp;
 
+use Illuminate\Support\Facades\Artisan;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 
@@ -56,8 +57,9 @@ class McpOAuthTest extends McpTestCase
     /** Luồng thật như Claude: đăng ký, Cho phép, đổi mã (PKCE) lấy chìa khóa, gọi tool, rồi Ngắt kết nối là chìa cũ bị từ chối. */
     public function test_full_oauth_flow_then_disconnect(): void
     {
-        if (! file_exists(storage_path('oauth-private.key'))) {
-            $this->markTestSkipped('Cần khóa Passport: php artisan passport:keys');
+        // Khóa Passport không vào git: máy mới (clone, CI) thì tạo; máy đã có đủ hai khóa thì giữ nguyên để kết nối dev không mất
+        if (! file_exists(storage_path('oauth-private.key')) || ! file_exists(storage_path('oauth-public.key'))) {
+            Artisan::call('passport:keys', ['--force' => true]);
         }
         $redirect = 'http://localhost:33418/callback';
         $id = $this->register($redirect)->json('client_id');

@@ -36,13 +36,29 @@ class ConnectedAppsTest extends McpTestCase
         $this->actingAs($this->me)->get('/settings/apps')->assertRedirect('/my-tasks?settings=apps');
     }
 
+    public function test_expired_key_counts_only_while_its_refresh_token_works(): void
+    {
+        $renewable = Client::factory()->create(['name' => 'Renewable']);
+        $dead = Client::factory()->create(['name' => 'Dead refresh']);
+        $this->token($this->me, $renewable, ['created_at' => now()->subDays(5), 'expires_at' => now()->subDays(5)->addHour()]);
+        $old = $this->token($this->me, $dead, ['expires_at' => now()->subMinute()]);
+        DB::table('oauth_refresh_tokens')->where('access_token_id', $old->id)->update(['revoked' => true]);
+
+        $this->travelTo(now()); // diffForHumans tính từ lúc này
+        $this->actingAs($this->me)->get('/settings/apps?partial=1')->assertOk()
+            ->assertSee('Renewable')->assertDontSee('Dead refresh')
+            ->assertSee('Connected '.now()->subDays(5)->tz($this->me->timezone)->format('M j, Y'))->assertSee('Last used 5 days ago');
+    }
+
     public function test_disconnect_revokes_access_at_once(): void
     {
         $client = Client::factory()->create(['name' => 'Claude']);
         $token = $this->token($this->me, $client);
+        DB::table('oauth_auth_codes')->insert(['id' => Str::random(80), 'user_id' => $this->me->id, 'client_id' => $client->id, 'revoked' => false, 'expires_at' => now()->addMinutes(10)]);
 
         $this->actingAs($this->me)->delete("/settings/apps/{$client->id}")->assertRedirect();
         $this->assertTrue($token->fresh()->revoked);
+        $this->assertSame(0, DB::table('oauth_auth_codes')->where('revoked', false)->count()); // mã chưa đổi cũng mất hiệu lực
         $this->assertSame(0, DB::table('oauth_refresh_tokens')->where('access_token_id', $token->id)->where('revoked', false)->count());
         $this->actingAs($this->me)->get('/settings/apps?partial=1')->assertSee('No apps connected');
     }

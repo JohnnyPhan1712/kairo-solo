@@ -11,13 +11,10 @@
         @forelse ($apps as $app)
             <div class="flex items-center gap-4 rounded-md border border-line px-4 py-3">
                 <div class="min-w-0 flex-1">
-                    <p class="truncate text-[14px] font-medium">{{ $app->client?->name ?? 'Unknown app' }}</p>
-                    <p class="mt-0.5 text-[12px] text-fg-3">
-                        Connected {{ \Illuminate\Support\Carbon::parse($app->connected_at)->tz($tz)->format('M j, Y') }}
-                        · Last used {{ \Illuminate\Support\Carbon::parse($app->used_at)->diffForHumans() }}
-                    </p>
+                    <p class="truncate text-[14px] font-medium">{{ $app['name'] }}</p>
+                    <p class="mt-0.5 text-[12px] text-fg-3">Connected {{ $app['connected'] }} · Last used {{ $app['used']->diffForHumans() }}</p>
                 </div>
-                <form method="POST" action="{{ route('settings.apps.destroy', $app->client_id) }}">
+                <form method="POST" action="{{ route('settings.apps.destroy', $app['id']) }}">
                     @csrf
                     @method('DELETE')
                     <x-btn type="submit">Disconnect</x-btn>

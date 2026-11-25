@@ -4,13 +4,14 @@ namespace App\Providers;
 
 use App\Models;
 use App\Services\AuditService;
+use App\View\Composers\AppShellComposer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Passport;
@@ -39,7 +40,7 @@ class AppServiceProvider extends ServiceProvider
         Models\ProjectMember::deleted(fn () => Models\Project::forgetRoles());
 
         // Rà soát H1: dữ liệu khung trang tính ở composer, Blade không gọi service
-        View::composer('components.app-shell', \App\View\Composers\AppShellComposer::class);
+        View::composer('components.app-shell', AppShellComposer::class);
 
         // MCP: chìa khóa 1 giờ tự gia hạn; mỗi lần gia hạn cấp refresh token mới nên 90 ngày không dùng thì phải Cho phép lại
         Passport::tokensExpireIn(now()->addHour());
