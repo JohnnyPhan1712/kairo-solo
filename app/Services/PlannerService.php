@@ -76,6 +76,31 @@ class PlannerService
         ];
     }
 
+    /**
+     * Lịch [$from, $to) cho MCP get_schedule: khối giờ, giờ bận từ lịch ngoài (bỏ sự kiện ẩn), việc đặt vào ngày, việc tới hạn.
+     * $from, $to là đầu ngày theo múi giờ người dùng; giờ trả về cũng theo múi giờ đó.
+     */
+    public function agenda(User $user, Carbon $from, Carbon $to): array
+    {
+        $tz = $user->timezone;
+        $local = fn ($at) => $at?->copy()->tz($tz)->toIso8601String();
+        [$fromUtc, $toUtc] = [$from->copy()->utc(), $to->copy()->utc()];
+        $task = fn (Task $t) => ['id' => $t->id, 'title' => $t->title, 'project' => $t->project?->name, 'due' => TaskDates::formatDue($t->due_at, $tz)];
+        $mine = fn () => Task::with('project:id,name')->where('assignee_id', $user->id)->where('status', Task::TODO);
+
+        return [
+            'time_blocks' => $user->timeBlocks()->with('task.project:id,name')->whereHas('task')
+                ->where('start_at', '<', $toUtc)->where('end_at', '>', $fromUtc)->orderBy('start_at')->get()
+                ->map(fn ($b) => ['id' => $b->id, 'start' => $local($b->start_at), 'end' => $local($b->end_at), 'task' => $task($b->task)])->all(),
+            'busy' => CalendarEvent::whereIn('source_id', $user->calendarSources()->select('id'))->whereNull('hidden_at')->with('source:id,name')
+                ->where('start_at', '<', $toUtc)->whereRaw('COALESCE(end_at, start_at) >= ?', [$fromUtc])->orderBy('start_at')->get()
+                ->map(fn ($e) => ['title' => $e->title ?? 'Untitled event', 'start' => $local($e->start_at), 'end' => $e->isPoint() ? null : $local($e->end_at),
+                    'deadline' => $e->isPoint(), 'source' => $e->source?->name, 'location' => $e->location])->all(),
+            'planned_tasks' => $mine()->whereBetween('planned_on', [$from->toDateString(), $to->copy()->subDay()->toDateString()])->get()->map($task)->all(),
+            'due_tasks' => $mine()->where('due_at', '>=', $fromUtc)->where('due_at', '<', $toUtc)->orderBy('due_at')->get()->map($task)->all(),
+        ];
+    }
+
     /** Một khối giờ ở dạng sự kiện FullCalendar của planner.js. */
     public function event(TimeBlock $b): array
     {

@@ -29,5 +29,8 @@ class KairoServer extends Server
         Tools\GetProjectTasksTool::class,
         Tools\SearchTasksTool::class,
         Tools\GetTaskTool::class,
+        Tools\ListCommentsTool::class,
+        Tools\GetNotificationsTool::class,
+        Tools\GetScheduleTool::class,
     ];
 }

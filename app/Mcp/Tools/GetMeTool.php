@@ -18,7 +18,7 @@ class GetMeTool extends KairoTool
     {
         $user = $this->user($request);
 
-        return Response::structured(['user' => $user->only('id', 'name', 'email', 'timezone', 'week_start')
-            + ['today' => now($user->timezone)->toDateString()]]);
+        return Response::structured(['user' => $user->only('id', 'name', 'email', 'timezone')
+            + ['week_start' => (int) ($user->week_start ?? 1), 'today' => now($user->timezone)->toDateString()]]); // model mới tạo chưa nạp mặc định của DB
     }
 }
