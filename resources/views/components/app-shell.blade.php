@@ -99,7 +99,8 @@
         <x-popover class="border-t border-line p-2" panel-class="w-64 p-1">
             <x-slot:trigger>
                 <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-1.5 h-11 text-left hover:bg-hover" :class="'{{ $active }}' === 'settings' && 'bg-hover'"
-                        @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Account menu" title="{{ $u?->name }}">
+                        @click="toggle()" :aria-expanded="open" aria-haspopup="menu" title="{{ $u?->name }}">
+                    <span class="sr-only">Account menu</span>{{-- tên nút gồm cả tên, email đang hiện (WCAG 2.5.3) --}}
                     <x-avatar :name="$u?->name ?? ''" :size="28" />
                     <span class="mini-hide min-w-0 leading-tight">
                         <span class="block truncate font-semibold text-[13px]">{{ $u?->name }}</span>

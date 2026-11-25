@@ -165,6 +165,8 @@
 {{-- LIST --}}
 <div x-show="type === 'list'" class="min-h-0 flex-1 overflow-auto pb-24">
     <div class="px-6" :style="listMinWidth">
+        {{-- a11y (axe 2026-11-26): mọi thứ trong bảng là row > cell; section là rowgroup; ô "contents" giữ nguyên bố cục --}}
+        <div role="table" aria-label="Tasks">
         <div class="sticky top-0 z-10 grid h-9 items-center border-b border-line bg-bg text-[12px] text-fg-3" :style="gridStyle" role="row">
             <div class="relative flex h-full items-center pl-1.5" role="columnheader" :aria-sort="{ asc: 'ascending', desc: 'descending' }[sortDir('alpha')] || null">
                 <button type="button" class="-mx-1 flex h-7 items-center gap-1 rounded px-1 hover:bg-hover hover:text-fg-2" @click="cycleSort('alpha')" title="Sort by name">Name
@@ -173,7 +175,7 @@
                 <span class="absolute inset-y-0 -right-[3px] z-10 w-1.5 cursor-col-resize hover:bg-accent/40" @pointerdown.stop="colResize($event, null)" @dblclick.stop="delete cfg.nameW" @click.stop @dragstart.prevent aria-hidden="true" title="Drag to resize, double-click to fit"></span>
             </div>
             <template x-for="c in visibleCols" :key="c.key">@include('shared.col-head', $parts)</template>
-            <div class="relative flex h-full items-center justify-center border-l border-line" @click.outside="menu === 'addField' && (menu = null)" @keydown.escape.stop="menu = null">
+            <div class="relative flex h-full items-center justify-center border-l border-line" role="columnheader" @click.outside="menu === 'addField' && (menu = null)" @keydown.escape.stop="menu = null">
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggleMenu('addField')" :aria-expanded="menu === 'addField'" aria-haspopup="menu" aria-label="Add a field" title="Add a field"><x-icon name="plus" :size="15" /></button>
                 <div x-cloak x-show="menu === 'addField'" class="{{ $pop }} w-72 p-1">@include('shared.view-parts', ['part' => 'addField'] + $parts)</div>
             </div>
@@ -181,14 +183,15 @@
 
         {{-- "Add task" when the list is grouped by due date, project, assignee or nothing: the task goes to the first section. --}}
         <template x-if="adding === '_top'">
-            <div class="flex h-9 items-center border-b border-line pl-14">
+            <div class="flex h-9 items-center border-b border-line pl-14" role="row"><div role="cell" class="contents">
                 <input data-add-input x-model="draft" @paste="pasteTasks($event)" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="(addMs ? 'Write a milestone name' : 'Write a task name') + '. It goes to ' + sections[0].name" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
-            </div>
+            </div></div>
         </template>
 
         <template x-for="g in groups" :key="g.key">
-            <section @dragover.prevent="groupField && (over = g.key)" @dragleave.self="over = null" @drop.prevent="move(g.key)" :class="over === g.key && drag ? 'bg-accent-soft/30' : ''" :aria-label="g.label">
-                <div x-show="groupKey !== 'none'" class="group relative flex h-12 items-center border-b border-line pt-1" @click.outside="menu === 'sec:' + g.key && (menu = null)">
+            <section role="rowgroup" @dragover.prevent="groupField && (over = g.key)" @dragleave.self="over = null" @drop.prevent="move(g.key)" :class="over === g.key && drag ? 'bg-accent-soft/30' : ''" :aria-label="g.label">
+                <div x-show="groupKey !== 'none'" class="group relative flex h-12 items-center border-b border-line pt-1" role="row" @click.outside="menu === 'sec:' + g.key && (menu = null)">
+                    <div role="cell" class="contents">
                     <x-icon name="grip-vertical" :size="14" class="absolute -left-5 text-fg-3 opacity-0 group-hover:opacity-100" x-show="bySection" />
                     {{-- The arrow folds the group; a section's name is renamed in place by clicking it, like Asana --}}
                     <button type="button" class="grid size-6 place-items-center rounded hover:bg-hover" @click="toggle('collapsed', g.key)" :aria-expanded="!collapsed.includes(g.key)" :aria-label="'Toggle ' + g.label">
@@ -212,20 +215,21 @@
                             </div>
                         </div>
                     </template>
+                    </div>
                 </div>
 
                 <div x-show="!collapsed.includes(g.key) || groupKey === 'none'">
                     {{-- Subgroup (plan 7): a smaller heading inside the group; dropping a task here sets both fields --}}
                     <template x-for="sg in (g.subs || [null])" :key="sg ? sg.key : '_'">
                     <div @dragover.prevent="sg && subField && (over = g.key)" @drop.prevent.stop="sg ? move(g.key, sg.key) : move(g.key)">
-                    <div x-show="sg" class="flex h-9 items-center gap-1 border-b border-line pl-5">
+                    <div x-show="sg" class="flex h-9 items-center gap-1 border-b border-line pl-5" role="row"><div role="cell" class="contents">
                         <button type="button" class="grid size-5 place-items-center rounded hover:bg-hover" @click="toggle('collapsed', g.key + '/' + (sg && sg.key))" :aria-expanded="!collapsed.includes(g.key + '/' + (sg && sg.key))" :aria-label="'Toggle ' + (sg && sg.label)">
                             <x-icon name="chevron-down" :size="13" class="text-fg-3 transition-transform" x-bind:class="collapsed.includes(g.key + '/' + (sg && sg.key)) ? '-rotate-90' : ''" />
                         </button>
                         <span x-show="sg && sg.color" class="dot-route ml-1" :data-route="sg && sg.color"></span>
                         <h3 class="ml-1 text-[13px] font-semibold text-fg-2" x-text="sg && sg.label"></h3>
                         <span class="ml-1.5 text-[12px] text-fg-3 num" x-text="sg && sg.tasks.length"></span>
-                    </div>
+                    </div></div>
                     <template x-for="t in (sg ? (collapsed.includes(g.key + '/' + sg.key) ? [] : sg.tasks) : g.tasks)" :key="t.id">
                         <div>
                             {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR22) --}}
@@ -233,7 +237,7 @@
                                  @dragover.prevent="drag && rowAt($event, t, true)" @drop.prevent.stop="dropRow(t, g, sg)"
                                  :class="[drag === t.id && 'opacity-50', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
                                 {{-- Name: the arrow opens the subtasks, the circle completes the task, the text renames it, the icon (or the empty space) opens the details --}}
-                                <div class="-ml-4 flex min-w-0 items-center gap-1.5 pr-2">
+                                <div class="-ml-4 flex min-w-0 items-center gap-1.5 pr-2" role="cell">
                                     {{-- Đợt 25, Settings › Display › Show row numbers --}}
                                     <span x-show="$store.prefs?.rowNumbers" x-cloak class="w-6 shrink-0 text-right text-[11px] text-fg-3 num" x-text="$store.prefs?.rowNumbers ? rowNo[t.id] : ''"></span>
                                     <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
@@ -279,7 +283,7 @@
                                                      :draggable="canOrder && !ed" @dragstart="drag = t.id; subDrag = true" @dragend="drag = over = rowOver = null; subDrag = false"
                                                      @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropSub(t)"
                                                      :class="[drag === t.id && 'opacity-50', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
-                                                    <div class="flex min-w-0 items-center gap-1.5 pl-[26px] pr-2">
+                                                    <div class="flex min-w-0 items-center gap-1.5 pl-[26px] pr-2" role="cell">
                                                         <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
                                                             <x-slot:trigger>
                                                                 <button type="button" data-grip x-bind:data-grip="t.id" class="grid h-6 w-4 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/row:opacity-100 active:cursor-grabbing" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder ' + t.title" title="Drag to reorder, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
@@ -301,7 +305,7 @@
                                             {{-- Not saved yet (no item in the store): its name and due date until the save brings the item --}}
                                             <template x-if="!Alpine.store('tasks').get(s.id)">
                                                 <div class="task-row grid h-9 items-center border-b border-line text-[13px]" :style="gridStyle" role="row">
-                                                    <div class="flex min-w-0 items-center gap-2 pl-12 pr-2 text-fg-2">
+                                                    <div class="flex min-w-0 items-center gap-2 pl-12 pr-2 text-fg-2" role="cell">
                                                         <span class="shrink-0 text-fg-3"><x-icon name="circle" :size="15" /></span>
                                                         <span class="truncate" x-text="s.title"></span>
                                                         <span x-show="s.due" class="ml-auto shrink-0 text-[12px] text-fg-3 num" x-text="$store.tasks.fmtDue(s.due)"></span>
@@ -310,9 +314,9 @@
                                             </template>
                                         </div>
                                     </template>
-                                    <form class="flex h-9 items-center border-b border-line pl-[73px]" @submit.prevent="$store.tasks.addSubtask(t, $el.elements.sub.value); $el.elements.sub.value = ''">
+                                    <form class="flex h-9 items-center border-b border-line pl-[73px]" role="row" @submit.prevent="$store.tasks.addSubtask(t, $el.elements.sub.value); $el.elements.sub.value = ''"><div role="cell" class="contents">
                                         <input name="sub" placeholder="Add subtask" aria-label="Add a subtask" autocomplete="off" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
-                                    </form>
+                                    </div></form>
                                 </div>
                             </template>
                         </div>
@@ -320,7 +324,7 @@
                     </div>
                     </template>
 
-                    <div>
+                    <div role="row"><div role="cell">
                             <button type="button" x-show="adding !== g.key" class="flex h-9 w-full items-center pl-14 text-left text-fg-3 hover:text-fg-2" @click="startAdd(g.key)">Add task</button>
                             <div x-show="adding === g.key" x-cloak class="flex h-9 items-center pl-14">
                                 <input data-add-input x-model="draft" @paste="pasteTasks($event)" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
@@ -328,10 +332,11 @@
                             <div x-show="bySection && newSection && newSection.after === g.key" x-cloak class="pt-3">
                                 <input data-section-input x-model="draft" @keydown.enter.prevent="addSection()" @keydown.escape.stop="newSection = null; draft = ''" @blur="addSection()" placeholder="Section name, press Enter" aria-label="New section name" class="input ml-6 w-72">
                             </div>
-                    </div>
+                    </div></div>
                 </div>
             </section>
         </template>
+        </div>
 
         <button type="button" x-show="bySection" class="mt-3 flex h-10 items-center gap-2 text-[16px] font-semibold text-fg-3 hover:text-fg-2" @click="startSection(sections[sections.length - 1].id)"><x-icon name="plus" :size="16" />Add section</button>
         {{-- P1 (2026-11-19): việc đã xong nạp theo trang --}}
@@ -527,11 +532,13 @@
             <ul x-show="layout === 'grid' && !(g.label && collapsed.includes('d:' + g.key))" class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(14.5rem,1fr))]">
                 <template x-for="x in g.items" :key="x.key">
                     <li class="group relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-panel transition-colors hover:border-line-strong">
-                        <a :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" @click="fileClick($event, x)" class="block h-36 overflow-hidden border-b border-line bg-raised/60" :aria-label="'Open ' + x.name">
+                        <a :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" @click="fileClick($event, x)" class="block h-36 overflow-hidden border-b border-line bg-raised/60">
+                            <span class="sr-only" x-text="'Open ' + x.name"></span>
                             <template x-if="x.kind === 'image'"><img :src="x.url" alt="" class="size-full object-cover" loading="lazy"></template>
-                            <template x-if="x.page"><p class="m-4 line-clamp-6 text-[12px] leading-relaxed whitespace-pre-line text-fg-2" x-text="x.page.contentText || 'Empty page'"></p></template>
+                            {{-- Xem trước chỉ để nhìn (aria-hidden): tên của liên kết là span sr-only "Open <tên>", không dùng aria-label vì axe đòi tên chứa chữ đang hiện --}}
+                            <template x-if="x.page"><p aria-hidden="true" class="m-4 line-clamp-6 text-[12px] leading-relaxed whitespace-pre-line text-fg-2" x-text="x.page.contentText || 'Empty page'"></p></template>
                             <template x-if="!x.page && x.kind !== 'image'">
-                                <span class="flex size-full flex-col items-center justify-center gap-2 text-fg-3">
+                                <span aria-hidden="true" class="flex size-full flex-col items-center justify-center gap-2 text-fg-3">
                                     <x-icon-js expr="$store.tasks.fileIcon(x.a)" :size="34" />
                                     <span class="max-w-[90%] truncate text-[11px] font-bold tracking-wider uppercase" x-text="x.kind === 'link' ? $store.tasks.host(x.url) : x.name.split('.').pop()"></span>
                                 </span>

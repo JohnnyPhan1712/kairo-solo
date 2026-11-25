@@ -17,11 +17,12 @@
                 {{-- The four numbers. Big numbers use proportional digits (the page sets tabular ones). --}}
                 <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
                     <template x-for="c in dashCards" :key="c.label">
-                        <button type="button" class="{{ $card }} group flex min-h-36 flex-col p-5 text-left transition-colors hover:border-line-strong" @click="openDrill(c.label, c.list)" :aria-label="c.label + ': ' + c.list.length + '. Show these tasks'">
+                        <button type="button" class="{{ $card }} group flex min-h-36 flex-col p-5 text-left transition-colors hover:border-line-strong" @click="openDrill(c.label, c.list)">
                             <span class="text-[14px] font-semibold" x-text="c.label"></span>
                             <span class="my-auto self-center pt-3 pb-2 text-[44px] leading-none font-semibold [font-feature-settings:'tnum'_0] group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4"
                                   :class="c.bad && c.list.length ? 'text-danger' : 'group-hover:text-accent-text'" x-text="c.list.length"></span>
                             <span class="self-center text-center text-[12px] text-fg-3" x-text="c.hint"></span>
+                            <span class="sr-only">Show these tasks</span>{{-- tên nút là chính chữ trên thẻ (WCAG 2.5.3), không dùng aria-label --}}
                         </button>
                     </template>
                 </div>

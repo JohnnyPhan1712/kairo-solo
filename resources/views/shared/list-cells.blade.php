@@ -1,6 +1,6 @@
 {{-- One cell per visible column of a List row, in the view's order. `t` is the row's task: a task, or a subtask under its parent (2026-11-22). Included by shared/task-view; uses its $cell, $trig and $item. --}}
 <template x-for="c in visibleCols" :key="c.key">
-    <div class="{{ $cell }}" data-edit>
+    <div class="{{ $cell }}" data-edit role="cell">
         <template x-if="c.key === 'assignee'">
             <x-popover class="w-full min-w-0" panel-class="w-60 p-1">
                 <x-slot:trigger>
@@ -22,7 +22,8 @@
         <template x-if="c.key === 'due'">
             <x-date-picker x-model="t.due" task="t" class="w-full">
                 <x-slot:trigger>
-                    <button type="button" class="group/cell flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.dueTone(t)" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Due date">
+                    <button type="button" class="group/cell flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.dueTone(t)" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog">
+                        <span class="sr-only">Due date</span>
                         <span x-show="value" class="truncate" x-text="$store.tasks.fmtSpan(t)"></span>
                         <x-icon name="calendar" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!value" />
                     </button>
@@ -74,7 +75,8 @@
         <template x-if="c.key === 'projects'">
             <x-popover class="w-full min-w-0" panel-class="w-64 p-1">
                 <x-slot:trigger>
-                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Projects" :disabled="!!t.parent" :title="t.parent ? 'A subtask stays in the project of its parent task' : ''">
+                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :disabled="!!t.parent" :title="t.parent ? 'A subtask stays in the project of its parent task' : ''">
+                        <span class="sr-only">Projects</span>{{-- tên nút gồm cả chữ đang hiện (WCAG 2.5.3), không dùng aria-label --}}
                         <span x-show="t.project" class="inline-flex h-6 min-w-0 items-center gap-2 rounded-md bg-raised px-2" :data-route="$store.tasks.route(t.project)"><span class="dot-route shrink-0"></span><span class="truncate" x-text="$store.tasks.pname(t.project)"></span></span>
                     </button>
                 </x-slot:trigger>
