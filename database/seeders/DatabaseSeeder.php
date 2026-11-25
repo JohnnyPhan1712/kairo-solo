@@ -157,6 +157,10 @@ class DatabaseSeeder extends Seeder
         Meeting::create([
             'user_id' => $owner->id, 'project_id' => $project->id, 'page_id' => $minutes->id, 'source' => 'meet', 'title' => 'Sprint planning',
             'status' => 'ready', 'started_at' => $at(-1, '09:00'), 'ended_at' => $at(-1, '09:40'), 'attendees' => ['Lan Nguyen', 'Quan Tran', 'Phat Le'],
+            'suggestions' => [
+                ['id' => 'demoerd1', 'title' => 'Finish the ERD', 'assignee' => $editor->id, 'due' => $at(3, '17:00')->setTimezone(self::TZ)->format('Y-m-d')],
+                ['id' => 'demouc01', 'title' => 'Review the use cases', 'assignee' => $owner->id, 'due' => ''],
+            ],
             'transcript' => [
                 ['s' => 'Lan Nguyen', 't' => 5, 'x' => "Let's plan this sprint. The ERD has to be done before Friday."],
                 ['s' => 'Quan Tran', 't' => 21, 'x' => 'I can take the task list screens.'],
