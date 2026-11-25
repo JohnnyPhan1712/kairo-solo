@@ -1,5 +1,5 @@
-// ERD Kairo (24 bảng) — cùng nội dung với mục 2.2 chương 2.
-// Render: python docs/notes/reports/assets/chapter_02/erd_png.py (ra erd.png), hoặc dán vào https://dbdiagram.io.
+// ERD Kairo: các bảng nghiệp vụ, sửa cùng commit với migration. Bảng của framework và gói (sessions, jobs, cache, oauth_* của Passport) không vẽ.
+// Render: python docs/notes/reports/assets/chapter_02/erd_png.py (ra erd.png cạnh script), hoặc dán vào https://dbdiagram.io.
 
 Project kairo {
   database_type: 'MySQL'

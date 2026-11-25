@@ -26,6 +26,7 @@
 - Việc đang làm, tồn đọng: `docs/progress.md`
 - Cách code (đọc trước khi code): `docs/kien-truc-code.md`
 - Triển khai, vận hành bản online (đọc khi deploy): `docs/trien-khai.md`
+- CSDL (đọc khi đụng bảng, cột): `docs/erd.dbml`
 - Quyết định đã chốt và lý do: `docs/decision.md`
 - Việc lớn (nhiều module, nhiều phiên): kế hoạch ở `docs/plans/`, cách làm và mẫu ở `docs/plans/README.md`; PRD, `/prp-plan`, `blueprint` cũng lưu ở đó
 - `docs/notes/`: tài liệu người dùng lưu; chỉ đọc khi người dùng nhắc tên hoặc chủ đề, chỉ ghi khi được bảo

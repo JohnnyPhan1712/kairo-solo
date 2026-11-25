@@ -1,4 +1,4 @@
-# Xuất erd.png từ erd.dbml (nguồn duy nhất của ERD): dbml -> PlantUML (giữ kiểu ảnh cũ: nhóm tô màu, <<PK>>/<<FK>>,
+# Xuất erd.png từ docs/erd.dbml (nguồn duy nhất của ERD): dbml -> PlantUML (giữ kiểu ảnh cũ: nhóm tô màu, <<PK>>/<<FK>>,
 # * là NOT NULL) -> tools/plantuml.jar. Chạy ở gốc dự án: python docs/notes/reports/assets/chapter_02/erd_png.py [đường dẫn java]
 import re
 import subprocess
@@ -7,12 +7,12 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).parent
-ROOT = HERE.parents[3]
+ROOT = HERE.parents[4]  # gốc dự án (assets/chapter_02 nằm trong docs/notes/reports)
 JAVA = sys.argv[1] if len(sys.argv) > 1 else r'C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe'
 NAMES = {'tai_khoan': 'Tài khoản', 'du_an': 'Dự án', 'viec': 'Việc', 'to_chuc_viec': 'Tổ chức việc và mẫu',
          'tai_lieu': 'Tài liệu', 'lich_va_email': 'Lịch và email', 'lich_su': 'Nhật ký'}
 
-src = re.sub(r"note:\s*'(?:[^'\\]|\\.)*'", '', (HERE / 'erd.dbml').read_text(encoding='utf-8'))  # note có thể chứa [ ] ,
+src = re.sub(r"note:\s*'(?:[^'\\]|\\.)*'", '', (ROOT / 'docs' / 'erd.dbml').read_text(encoding='utf-8'))  # note có thể chứa [ ] ,
 tables = {m[1]: m[2] for m in re.finditer(r'^Table (\w+) \{\n(.*?)^\}', src, re.M | re.S)}
 groups = [(m[1], m[2], m[3].split()) for m in re.finditer(r'^TableGroup (\w+) \[color: (#\w+)\] \{(.*?)\}', src, re.M | re.S)]
 refs = re.findall(r'^Ref: (\w+)\.(\w+) ([<>-]) (\w+)\.(\w+)', src, re.M)
