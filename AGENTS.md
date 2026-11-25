@@ -27,6 +27,7 @@
 - Cách code (đọc trước khi code): `docs/kien-truc-code.md`
 - Triển khai, vận hành bản online (đọc khi deploy): `docs/trien-khai.md`
 - Quyết định đã chốt và lý do: `docs/decision.md`
+- Việc lớn (nhiều module, nhiều phiên): kế hoạch ở `docs/plans/`, cách làm và mẫu ở `docs/plans/README.md`; PRD, `/prp-plan`, `blueprint` cũng lưu ở đó
 - `docs/notes/`: tài liệu người dùng lưu; chỉ đọc khi người dùng nhắc tên hoặc chủ đề, chỉ ghi khi được bảo
 - Báo cáo đồ án: file Word + mỗi phần một file `.md` (tiền tố số theo thứ tự Word) trong `docs/reports/`; sửa thẳng vào file Word
 - Assets (ảnh, logo, sơ đồ) cho báo cáo và artifacts: `docs/reports/assets/`
@@ -35,7 +36,7 @@
 
 ## Cách vận hành bộ nhớ
 - Đầu phiên: đọc `AGENTS.md`, rồi `docs/progress.md`.
-- Cuối phiên (hoặc ngay khi người dùng báo dừng / nghỉ / chốt phiên): tự động cập nhật `docs/progress.md`, thêm quyết định mới vào `docs/decision.md` (nếu có), cập nhật `docs/kien-truc-code.md` nếu quy ước đổi, rồi xuất tóm tắt bàn giao phiên (đã làm gì, trạng thái test/git, việc tiếp theo kèm model + effort đề xuất) mà không cần nhắc từng bước.
+- Cuối phiên (hoặc ngay khi người dùng báo dừng / nghỉ / chốt phiên): tự động cập nhật `docs/progress.md` (và file kế hoạch đang làm ở `docs/plans/`), thêm quyết định mới vào `docs/decision.md` (nếu có), cập nhật `docs/kien-truc-code.md` nếu quy ước đổi, rồi xuất tóm tắt bàn giao phiên (đã làm gì, trạng thái test/git, việc tiếp theo kèm model + effort đề xuất) mà không cần nhắc từng bước.
 - Lưu vào `docs/notes/` chỉ khi người dùng bảo: mỗi chủ đề một file, thêm một dòng vào `docs/notes/_index.md`.
 - Khi mình nhắc lại một điều từ lần thứ 2 trở đi: đề xuất 1 dòng để thêm vào `AGENTS.md`, chỉ thêm khi mình đồng ý.
 - Giữ `AGENTS.md` dưới 50 dòng; nếu dài hơn, đề xuất tách chi tiết sang `docs/`.
