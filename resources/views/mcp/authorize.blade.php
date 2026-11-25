@@ -13,8 +13,13 @@
         </ul>
         <p class="mt-2 text-fg-3">It cannot delete anything. You can disconnect it any time in Settings › Apps.</p>
     </div>
-    @if ($redirect)
+    @if (in_array($redirect, ['claude.ai', 'claude.com'], true))
         <p class="mt-3 break-all text-center text-[12px] text-fg-3">After you choose, you go back to {{ $redirect }}</p>
+    @else
+        {{-- Tên ứng dụng do chính nó tự khai: ứng dụng chạy trên máy (Claude Code) thì nhắc chỉ cho phép khi mình vừa bấm kết nối --}}
+        <p class="mt-3 rounded-md border border-line bg-bg px-3 py-2 text-[12px] text-fg-2">
+            This is an app on your computer ({{ $redirect }}). Allow it only if you just started connecting Kairo from it.
+        </p>
     @endif
 
     <div class="mt-5 flex gap-3">

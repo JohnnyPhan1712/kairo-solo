@@ -26,6 +26,9 @@ class McpServerTest extends McpTestCase
         $names = collect($this->postJson('/mcp', $this->rpc('tools/list'))->assertOk()->json('result.tools'))->pluck('name');
         $this->assertContains('get_task', $names);
 
+        Passport::actingAs($this->me, []); // chìa không cấp cho MCP
+        $this->postJson('/mcp', $this->rpc('tools/list'))->assertForbidden();
+
         $this->me->forceFill(['is_locked' => true])->save();
         Passport::actingAs($this->me->fresh(), ['mcp:use']);
         $this->postJson('/mcp', $this->rpc('tools/list'))->assertForbidden();

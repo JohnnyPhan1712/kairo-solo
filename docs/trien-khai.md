@@ -148,3 +148,21 @@ Sau khi cập nhật nên thử: `/up` trả 200; đăng nhập; gửi một th�
 - Log: `tail -n 50 -f /var/www/kairo/storage/logs/laravel-$(date +%F).log` (`LOG_CHANNEL=daily`), `sudo tail -n 50 -f /var/log/nginx/error.log`, `journalctl -u kairo-queue -f`.
 - Dịch vụ: `sudo systemctl status nginx php8.4-fpm mysql kairo-queue` (`restart` để khởi động lại).
 - Cron: `sudo crontab -u www-data -l`; `cd /var/www/kairo && sudo -u www-data php artisan schedule:list`.
+
+## 13. MCP (Claude kết nối Kairo, 2026-11-26)
+
+Địa chỉ cho Claude: `https://kairo-mail.tech/mcp` (OAuth, Claude tự đăng ký; chỉ nhận chuyển về `claude.ai`, `claude.com`, `localhost` theo `config/mcp.php`).
+
+Lần deploy đầu có MCP (sau `deploy.sh`, vì cần gói và migration Passport):
+
+```bash
+php -m | grep -i sodium                                     # Passport cần ext-sodium; thiếu thì: sudo apt install php8.4-sodium && sudo systemctl restart php8.4-fpm
+cd /var/www/kairo && sudo -u www-data php artisan passport:keys   # tạo storage/oauth-*.key, KHÔNG đưa vào git
+sudo chmod 600 /var/www/kairo/storage/oauth-*.key
+curl -s https://kairo-mail.tech/.well-known/oauth-authorization-server   # phải ra JSON có registration_endpoint
+```
+
+- **Không chạy lại `passport:keys --force`**: khóa mới làm mọi kết nối của mọi người mất hiệu lực, ai cũng phải Cho phép lại.
+- Lộ khóa (`storage/oauth-private.key`): chạy `passport:keys --force` (mọi kết nối mất, người dùng kết nối lại). Một người nghi lộ chìa khóa: tự bấm Disconnect ở Settings › Apps.
+- Tool trả JSON thường (không stream) nên không cần tắt buffering của nginx cho `/mcp`; nginx đã cho qua `/.well-known/`.
+- Thêm vào claude.ai: Settings › Connectors › Add custom connector, URL như trên, rồi đăng nhập Kairo và bấm Allow (gói Free được 1 custom connector). Claude Code: `claude mcp add --transport http kairo https://kairo-mail.tech/mcp`, rồi `/mcp` để đăng nhập.

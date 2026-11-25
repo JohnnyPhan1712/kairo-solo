@@ -33,6 +33,7 @@ class ConnectedAppController extends Controller
             $all = Token::where('user_id', $request->user()->id)->where('client_id', $client);
             DB::table('oauth_refresh_tokens')->whereIn('access_token_id', (clone $all)->select('id'))->update(['revoked' => true]);
             $all->update(['revoked' => true]); // auth:api tra cột revoked mỗi request nên mất quyền ngay
+            DB::table('oauth_auth_codes')->where('user_id', $request->user()->id)->where('client_id', $client)->update(['revoked' => true]); // mã vừa cấp chưa đổi lấy chìa
         });
 
         return back()->with('status', 'App disconnected');
