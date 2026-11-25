@@ -71,6 +71,18 @@ class InboxService
         })->all();
     }
 
+    /** Đánh dấu đã đọc/chưa đọc, Bookmark, Archive một dòng (Archive thì cũng là đã đọc); tách từ InboxController::update cho MCP. */
+    public function set(InboxNotification $notification, array $data): void
+    {
+        foreach (['read' => 'read_at', 'bookmarked' => 'bookmarked_at', 'archived' => 'archived_at'] as $key => $col) {
+            if (array_key_exists($key, $data)) {
+                $notification->$col = $data[$key] ? ($notification->$col ?? now()) : null;
+            }
+        }
+        ! empty($data['archived']) && $notification->read_at ??= now();
+        $notification->save();
+    }
+
     /** Mark all as read, Archive all. */
     public function markAll(User $user, string $what): void
     {

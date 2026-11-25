@@ -34,5 +34,10 @@ class KairoServer extends Server
         Tools\GetScheduleTool::class,
         Tools\CreateTasksTool::class,
         Tools\UpdateTasksTool::class,
+        Tools\AddCommentTool::class,
+        Tools\UpdateNotificationsTool::class,
+        Tools\PlanTaskTool::class,
+        Tools\CreateTimeBlockTool::class,
+        Tools\MoveTimeBlockTool::class,
     ];
 }

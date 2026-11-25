@@ -4,9 +4,12 @@ namespace App\Mcp\Tools;
 
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\TimeBlock;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\PlannerService;
 use App\Services\TaskPresenter;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Builder;
@@ -69,6 +72,22 @@ abstract class KairoTool extends Tool
     protected static function itemSchema(JsonSchema $schema, array $properties): mixed
     {
         return $schema->array()->items($schema->object($properties))->min(1)->max(50)->description('1-50 tasks')->required();
+    }
+
+    const LOCAL_TIME = ['required', 'date_format:Y-m-d\TH:i'];
+
+    /** start, end của khối giờ: giờ địa phương của người dùng → [Carbon UTC, Carbon UTC]. */
+    protected function blockTimes(array $in, User $user): array
+    {
+        return [Carbon::createFromFormat('Y-m-d\TH:i', $in['start'], $user->timezone)->utc(), Carbon::createFromFormat('Y-m-d\TH:i', $in['end'], $user->timezone)->utc()];
+    }
+
+    protected function presentBlock(TimeBlock $block, User $user, PlannerService $planner): array
+    {
+        $local = fn ($at) => $at->copy()->tz($user->timezone)->toIso8601String();
+
+        return ['time_block' => ['id' => $block->id, 'task_id' => $block->task_id, 'start' => $local($block->start_at), 'end' => $local($block->end_at)],
+            'warnings' => $planner->warnings($block)]; // BR24: chồng giờ, khối sau hạn
     }
 
     /** Tham số limit dùng chung: mặc định $default, tối đa MAX. */
