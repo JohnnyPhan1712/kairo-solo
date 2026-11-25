@@ -50,11 +50,8 @@ jobs:
         run: php artisan test --coverage --min=0 | tee coverage.txt
       - run: tail -n 40 coverage.txt >> "$GITHUB_STEP_SUMMARY"
         if: always()
-      # shortcut: chưa chặn merge khi audit đỏ (lock hiện còn advisory); bỏ continue-on-error sau khi composer update.
       - run: composer audit
-        continue-on-error: true
       - run: npm audit --audit-level=high
-        continue-on-error: true
 
   e2e:
     runs-on: ubuntu-latest
