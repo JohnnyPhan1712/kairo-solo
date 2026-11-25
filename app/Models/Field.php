@@ -6,6 +6,7 @@ use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 /** Thuộc đúng một trong user (My tasks), project (CHECK ở CSDL). Giá trị nằm ở tasks.field_values theo id field. */
@@ -16,6 +17,7 @@ class Field extends Model
     use Auditable;
 
     const SECTION = 'section';
+
     const POINTS = 'points';
 
     // Đợt 20: ai sửa được field dự án (giá trị và định nghĩa)
@@ -56,12 +58,14 @@ class Field extends Model
         return substr(md5(json_encode($this->options ?? [])), 0, 12);
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function project()
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }

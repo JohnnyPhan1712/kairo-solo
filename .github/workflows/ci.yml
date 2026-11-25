@@ -44,6 +44,8 @@ jobs:
       # shortcut: ~90 file cũ còn lệch Pint (chủ yếu CRLF); chạy `pint` một lần rồi bỏ continue-on-error.
       - run: vendor/bin/pint --test
         continue-on-error: true
+      - name: Larastan (lỗi cũ nằm ở phpstan-baseline.neon, chỉ lỗi mới làm đỏ)
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
       - name: PHPUnit + độ phủ
         run: php artisan test --coverage --min=0 | tee coverage.txt
       - run: tail -n 40 coverage.txt >> "$GITHUB_STEP_SUMMARY"

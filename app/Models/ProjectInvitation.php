@@ -3,9 +3,10 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['project_id', 'email', 'role', 'token', 'invited_by', 'expires_at', 'accepted_at'])]
 #[Hidden(['token'])]
@@ -26,12 +27,14 @@ class ProjectInvitation extends Model
         return ['expires_at' => 'datetime', 'accepted_at' => 'datetime'];
     }
 
-    public function project()
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }
 
-    public function inviter()
+    /** @return BelongsTo<User, $this> */
+    public function inviter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'invited_by');
     }

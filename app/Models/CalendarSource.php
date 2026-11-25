@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** NFR05: link .ics chứa mã xác thực nên mã hóa khi lưu và không lộ ra JSON. */
@@ -60,12 +62,14 @@ class CalendarSource extends Model
         return $list->isEmpty() ? $whenEmpty : $list->contains(fn ($w) => mb_stripos((string) $title, $w) !== false);
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function events()
+    /** @return HasMany<CalendarEvent, $this> */
+    public function events(): HasMany
     {
         return $this->hasMany(CalendarEvent::class, 'source_id');
     }

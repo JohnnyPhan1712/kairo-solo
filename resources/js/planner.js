@@ -695,6 +695,7 @@ export default function initPlanner(root, sync = null) {
             else delete n.dataset.late;
             n.innerHTML = ICON_FLAG;
             n.removeAttribute('title'); // Đợt 26: rê chuột đã có bảng việc tới hạn, không cần tooltip trình duyệt
+            n.setAttribute('aria-label', `${list.length} ${list.length === 1 ? 'task' : 'tasks'} due${overdue ? ', overdue' : ''}`); // chỉ có icon: trình đọc màn hình cần tên
         });
         const overByDay = new Map();
         for (const c of dueChips) if (c.extendedProps.over) overByDay.set(c.start.slice(0, 10), (overByDay.get(c.start.slice(0, 10)) || 0) + 1);

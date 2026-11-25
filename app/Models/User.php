@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Models\Concerns\Auditable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
@@ -123,8 +126,12 @@ class User extends Authenticatable implements OAuthenticatable
         return $out + array_fill_keys(array_diff(array_keys(self::NAV), array_keys($out)), true);
     }
 
-    /** Đợt 25, Out of office: các khoảng ngày nghỉ. */
-    public function awayRanges()
+    /**
+     * Đợt 25, Out of office: các khoảng ngày nghỉ.
+     *
+     * @return HasMany<AwayRange, $this>
+     */
+    public function awayRanges(): HasMany
     {
         return $this->hasMany(AwayRange::class)->orderBy('start_date');
     }
@@ -151,68 +158,84 @@ class User extends Authenticatable implements OAuthenticatable
         return $this->role === 'admin';
     }
 
-    public function memberships()
+    /** @return HasMany<ProjectMember, $this> */
+    public function memberships(): HasMany
     {
         return $this->hasMany(ProjectMember::class);
     }
 
-    public function projects()
+    /** @return BelongsToMany<Project, $this> */
+    public function projects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class, 'project_members')->withPivot('role', 'starred');
     }
 
-    public function assignedTasks()
+    /** @return HasMany<Task, $this> */
+    public function assignedTasks(): HasMany
     {
         return $this->hasMany(Task::class, 'assignee_id');
     }
 
-    public function timeBlocks()
+    /** @return HasMany<TimeBlock, $this> */
+    public function timeBlocks(): HasMany
     {
         return $this->hasMany(TimeBlock::class);
     }
 
-    public function workingHours()
+    /** @return HasMany<WorkingHour, $this> */
+    public function workingHours(): HasMany
     {
         return $this->hasMany(WorkingHour::class);
     }
 
-    public function fields()
+    /** @return HasMany<Field, $this> */
+    public function fields(): HasMany
     {
         return $this->hasMany(Field::class);
     }
 
-    public function views()
+    /** @return HasMany<View, $this> */
+    public function views(): HasMany
     {
         return $this->hasMany(View::class);
     }
 
-    public function pages()
+    /** @return HasMany<Page, $this> */
+    public function pages(): HasMany
     {
         return $this->hasMany(Page::class);
     }
 
-    public function calendarSources()
+    /** @return HasMany<CalendarSource, $this> */
+    public function calendarSources(): HasMany
     {
         return $this->hasMany(CalendarSource::class);
     }
 
-    /** Mẫu dự án, mẫu thuộc tính do người này tự lưu (2026-11-05). */
-    public function projectTemplates()
+    /**
+     * Mẫu dự án, mẫu thuộc tính do người này tự lưu (2026-11-05).
+     *
+     * @return HasMany<ProjectTemplate, $this>
+     */
+    public function projectTemplates(): HasMany
     {
         return $this->hasMany(ProjectTemplate::class);
     }
 
-    public function fieldTemplates()
+    /** @return HasMany<FieldTemplate, $this> */
+    public function fieldTemplates(): HasMany
     {
         return $this->hasMany(FieldTemplate::class);
     }
 
-    public function attachments()
+    /** @return MorphMany<Attachment, $this> */
+    public function attachments(): MorphMany
     {
         return $this->morphMany(Attachment::class, 'attachable');
     }
 
-    public function inboundEmails()
+    /** @return HasMany<InboundEmail, $this> */
+    public function inboundEmails(): HasMany
     {
         return $this->hasMany(InboundEmail::class);
     }

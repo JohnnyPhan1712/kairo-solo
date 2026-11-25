@@ -5,6 +5,7 @@ namespace App\Models\Concerns;
 use App\Models\AuditLog;
 use App\Services\AuditService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * FR38: ghi audit_logs qua sự kiện model. Model khai báo:
@@ -126,7 +127,8 @@ trait Auditable
         return null;
     }
 
-    public function auditLogs()
+    /** @return MorphMany<AuditLog, $this> */
+    public function auditLogs(): MorphMany
     {
         return $this->morphMany(AuditLog::class, 'auditable');
     }

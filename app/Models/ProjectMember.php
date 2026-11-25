@@ -6,6 +6,7 @@ use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** owner_flag là cột sinh, không gán. */
 #[Fillable(['project_id', 'user_id', 'role', 'owner_flag', 'starred'])]
@@ -15,7 +16,9 @@ class ProjectMember extends Model
     use Auditable;
 
     const OWNER = 'owner';
+
     const EDITOR = 'editor';
+
     const VIEWER = 'viewer';
 
     protected array $audit = [
@@ -29,12 +32,14 @@ class ProjectMember extends Model
         return ['starred' => 'boolean'];
     }
 
-    public function project()
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
