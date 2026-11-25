@@ -20,7 +20,7 @@
 - Quy tắc ở `AGENTS.md` (`CLAUDE.md` chỉ là cầu nối). Trước khi code: đọc `docs/kien-truc-code.md`. Quyết định đã chốt: `docs/decision.md`.
 
 ## Lộ trình (2026-11-25, theo thứ tự ưu tiên; quy trình ở `docs/plans/README.md`)
-1. **MCP cho Kairo**: nhánh `feat/mcp`, bước 1–9/10 xong (16 tool, OAuth, màn Cho phép, giới hạn, Settings › Apps; chưa push, chưa gộp `main`). Còn bước 10: người dùng thử bằng Claude Code trên máy, gộp `main`, deploy (`docs/trien-khai.md` mục 13: `passport:keys`), thêm connector ở claude.ai. `docs/plans/2026-11-25-mcp.md`
+1. **MCP cho Kairo**: bước 1–9/10 xong và đã gộp `main` (2026-11-26, commit `525165a`; 16 tool, OAuth, màn Cho phép, giới hạn, Settings › Apps). Người dùng đã thử Claude Code trên máy: đăng nhập OAuth và `get_schedule` chạy. Còn bước 10: deploy (`docs/trien-khai.md` mục 13: `passport:keys`), thêm connector ở claude.ai. `docs/plans/2026-11-25-mcp.md`
 2. **Meeting (ghi hình → AI tóm tắt thành biên bản)**: ý tưởng, chờ khảo sát; khảo sát Asana để sau (chưa chắc có tài khoản). `docs/plans/2026-11-25-meeting.md`
 3. **Xuất ảnh Timeline**: ý tưởng. `docs/plans/2026-11-25-timeline-export.md`
 4. **Responsive mobile** (mức lướt xem được): ý tưởng. `docs/plans/2026-11-25-mobile.md`
