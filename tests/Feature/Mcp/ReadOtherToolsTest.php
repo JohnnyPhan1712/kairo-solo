@@ -62,6 +62,23 @@ class ReadOtherToolsTest extends McpTestCase
         $this->assertSame(['Planned today'], array_column($agenda['planned_tasks'], 'title'));
     }
 
+    public function test_agenda_shows_multi_day_events_and_hides_tasks_of_left_projects(): void
+    {
+        $day = Carbon::parse('2026-12-01', $this->me->timezone);
+        $source = CalendarSource::create(['user_id' => $this->me->id, 'name' => 'Uni', 'url' => 'https://x.test/a.ics']);
+        $source->events()->create(['uid' => 'trip', 'title' => 'Trip', 'all_day' => true, 'start_at' => $day->copy()->subDay()->utc(), 'end_at' => $day->copy()->addDays(2)->utc()]);
+        $source->events()->create(['uid' => 'late', 'title' => 'Ends at midnight', 'start_at' => $day->copy()->subHour()->utc(), 'end_at' => $day->copy()->utc()]);
+        $left = $this->project($this->other, 'Left');
+        $old = $this->task('Old project task', ['project_id' => $left->id, 'creator_id' => $this->other->id, 'due_at' => $day->copy()->setTime(9, 0)->utc()]);
+        $old->timeBlocks()->create(['user_id' => $this->me->id, 'start_at' => $day->copy()->setTime(9, 0)->utc(), 'end_at' => $day->copy()->setTime(10, 0)->utc()]);
+
+        $agenda = app(PlannerService::class)->agenda($this->me, $day, $day->copy()->addDay());
+        $this->assertSame(['Trip'], array_column($agenda['busy'], 'title'));
+        $this->assertFalse($agenda['busy'][0]['deadline']);
+        $this->assertTrue($agenda['busy'][0]['all_day']);
+        $this->assertSame([[], []], [$agenda['time_blocks'], $agenda['due_tasks']]);
+    }
+
     public function test_get_schedule_week_starts_on_users_week_start(): void
     {
         $this->me->forceFill(['week_start' => 1])->save(); // thứ Hai

@@ -86,16 +86,23 @@ class PlannerService
         $local = fn ($at) => $at?->copy()->tz($tz)->toIso8601String();
         [$fromUtc, $toUtc] = [$from->copy()->utc(), $to->copy()->utc()];
         $task = fn (Task $t) => ['id' => $t->id, 'title' => $t->title, 'project' => $t->project?->name, 'due' => TaskDates::formatDue($t->due_at, $tz)];
-        $mine = fn () => Task::with('project:id,name')->where('assignee_id', $user->id)->where('status', Task::TODO);
+        // visibleTo: rời dự án hoặc dự án vào Trash thì khối giờ cũ, việc còn giao không lộ ra
+        $mine = fn () => Task::visibleTo($user)->with('project:id,name')->where('assignee_id', $user->id)->where('status', Task::TODO);
 
         return [
-            'time_blocks' => $user->timeBlocks()->with('task.project:id,name')->whereHas('task')
+            'time_blocks' => $user->timeBlocks()->with('task.project:id,name')->whereHas('task', fn ($t) => $t->visibleTo($user))
                 ->where('start_at', '<', $toUtc)->where('end_at', '>', $fromUtc)->orderBy('start_at')->get()
                 ->map(fn ($b) => ['id' => $b->id, 'start' => $local($b->start_at), 'end' => $local($b->end_at), 'task' => $task($b->task)])->all(),
+            // Bắt đầu trong khoảng, hoặc bắt đầu trước mà kết thúc sau đầu khoảng (mốc hạn không có độ dài chỉ tính ngày bắt đầu)
             'busy' => CalendarEvent::whereIn('source_id', $user->calendarSources()->select('id'))->whereNull('hidden_at')->with('source:id,name')
-                ->where('start_at', '<', $toUtc)->whereRaw('COALESCE(end_at, start_at) >= ?', [$fromUtc])->orderBy('start_at')->get()
-                ->map(fn ($e) => ['title' => $e->title ?? 'Untitled event', 'start' => $local($e->start_at), 'end' => $e->isPoint() ? null : $local($e->end_at),
-                    'deadline' => $e->isPoint(), 'source' => $e->source?->name, 'location' => $e->location])->all(),
+                ->where('start_at', '<', $toUtc)->where(fn ($q) => $q->where('start_at', '>=', $fromUtc)->orWhere('end_at', '>', $fromUtc))
+                ->orderBy('start_at')->get()
+                ->map(function ($e) use ($local) {
+                    $deadline = ! $e->end_at || $e->end_at->lte($e->start_at); // không có độ dài: mốc hạn (hạn nộp Moodle)
+
+                    return ['title' => $e->title ?? 'Untitled event', 'start' => $local($e->start_at), 'end' => $deadline ? null : $local($e->end_at),
+                        'all_day' => (bool) $e->all_day, 'deadline' => $deadline, 'source' => $e->source?->name, 'location' => $e->location];
+                })->all(),
             'planned_tasks' => $mine()->whereBetween('planned_on', [$from->toDateString(), $to->copy()->subDay()->toDateString()])->get()->map($task)->all(),
             'due_tasks' => $mine()->where('due_at', '>=', $fromUtc)->where('due_at', '<', $toUtc)->orderBy('due_at')->get()->map($task)->all(),
         ];

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('search_tasks')]
-#[Description('Search tasks the user can see by words in the title, optionally within one project or only tasks assigned to the user.')]
+#[Description('Search tasks (and subtasks) the user can see by words in the title, optionally within one project or only tasks assigned to the user.')]
 #[IsReadOnly]
 class SearchTasksTool extends KairoTool
 {

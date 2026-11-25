@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_my_tasks')]
-#[Description('List tasks assigned to the user (My tasks) across all projects, incomplete first, by due date.')]
+#[Description('List tasks assigned to the user (My tasks) across all projects, including subtasks (parent_id set), incomplete first, by due date.')]
 #[IsReadOnly]
 class GetMyTasksTool extends KairoTool
 {

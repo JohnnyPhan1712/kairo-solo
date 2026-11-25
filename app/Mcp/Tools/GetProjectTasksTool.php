@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_project_tasks')]
-#[Description('List top-level tasks of a project, plus its members (id, name, role) so you know who tasks can be assigned to. Viewers cannot be assignees.')]
+#[Description('List top-level tasks of a project (subtasks are in get_task), plus its members (id, name, role) so you know who tasks can be assigned to. Viewers cannot be assignees.')]
 #[IsReadOnly]
 class GetProjectTasksTool extends KairoTool
 {
