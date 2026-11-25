@@ -23,6 +23,11 @@ class KairoServer extends Server
     public int $defaultPaginationLength = 50;
 
     protected array $tools = [
+        Tools\GetMeTool::class,
+        Tools\ListProjectsTool::class,
+        Tools\GetMyTasksTool::class,
+        Tools\GetProjectTasksTool::class,
+        Tools\SearchTasksTool::class,
         Tools\GetTaskTool::class,
     ];
 }

@@ -33,6 +33,14 @@ abstract class McpTestCase extends TestCase
         return KairoServer::actingAs($as ?? $this->me, 'api')->tool('App\\Mcp\\Tools\\'.Str::studly($tool).'Tool', $args);
     }
 
+    /** structuredContent của kết quả (TestResponse của laravel/mcp không có json()). */
+    protected function data(TestResponse $response, ?string $key = null): mixed
+    {
+        $response->assertOk();
+
+        return data_get((fn () => $this->structuredContent())->call($response), $key);
+    }
+
     protected function project(User $owner, string $name = 'Proj', ?User $member = null, string $role = ProjectMember::EDITOR): Project
     {
         $project = app(ProjectService::class)->create($owner, $name);

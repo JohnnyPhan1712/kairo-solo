@@ -36,6 +36,23 @@ class TaskPresenter
         return $ids ? Field::whereIn('id', $ids)->where(fn ($q) => $q->whereNotNull('project_id')->orWhere('user_id', $viewer->id))->pluck('id')->all() : [];
     }
 
+    /** Dạng gọn cho danh sách của MCP; cần nạp sẵn BRIEF_WITH. */
+    public const BRIEF_WITH = ['project:id,name', 'assignee:id,name'];
+
+    public static function brief(Task $task, User $viewer): array
+    {
+        return [
+            'id' => $task->id,
+            'title' => $task->title,
+            'status' => $task->status,
+            'due' => TaskDates::formatDue($task->due_at, $viewer->timezone),
+            'is_milestone' => (bool) $task->is_milestone,
+            'parent_id' => $task->parent_id,
+            'project' => $task->project?->only('id', 'name'),
+            'assignee' => $task->assignee?->only('id', 'name'),
+        ];
+    }
+
     /** $visible: field presentMany() đã lọc sẵn cho cả lô; gọi lẻ thì tự truy vấn. */
     public function present(Task $task, User $viewer, ?array $visible = null): array
     {
