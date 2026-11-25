@@ -29,13 +29,17 @@
             <x-icon name="mic" :size="16" class="text-danger" />This meeting is still being recorded.
         </div>
         <div x-show="m.status === 'failed'" x-cloak class="mt-6 flex items-start gap-2 rounded-lg border border-line bg-raised px-4 py-3 text-[13px]" role="alert">
-            <x-icon name="circle-alert" :size="16" class="mt-0.5 text-warn" /><span>Kairo couldn't write the minutes: <span x-text="m.error || 'unknown error'"></span></span>
+            <x-icon name="circle-alert" :size="16" class="mt-0.5 text-warn" /><span class="flex-1">Kairo couldn't write the minutes: <span x-text="m.error || 'unknown error'"></span></span>
+            <button type="button" x-show="m.canEdit && m.transcript.length" class="btn btn-sm" @click="regenerate()"><x-icon name="rotate-ccw" :size="14" />Try again</button>
         </div>
 
         {{-- Biên bản: editor của Page, không tệp/ảnh (meeting không có tab Files) --}}
         <template x-if="m.page">
             <section class="mt-8" aria-labelledby="minutes-title">
-                <h2 id="minutes-title" class="flex items-center gap-2 text-[13px] font-semibold text-fg-3"><x-icon name="sparkles" :size="15" />AI summary</h2>
+                <div class="flex items-center gap-2">
+                    <h2 id="minutes-title" class="flex items-center gap-2 text-[13px] font-semibold text-fg-3"><x-icon name="sparkles" :size="15" />AI summary</h2>
+                    <button type="button" x-show="m.canEdit && m.status === 'ready' && m.transcript.length" class="btn btn-quiet btn-sm ml-auto" @click="regenerate()"><x-icon name="refresh-cw" :size="14" />Regenerate</button>
+                </div>
                 <div x-data="editor(m.page, { field: 'content', text: 'contentText', label: 'Meeting minutes', placeholder: '', readOnly: !m.canEdit, files: false, code: null })">
                     <div x-show="m.canEdit && focused" x-cloak class="sticky top-0 z-10 mt-2 border-b border-line bg-bg px-1 py-1">@include('shared.editor-bar', ['compact' => true])</div>
                     <div data-editor-mount x-ignore class="rte rte-page mt-2 text-[15px]"></div>

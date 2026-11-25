@@ -3,6 +3,7 @@ import { api, keepAlive } from '../common/utils.js';
 
 const toast = (el, detail) => el.dispatchEvent(new CustomEvent('app-toast', { detail, bubbles: true }));
 const SAVE_DELAY = 600; // ms ngừng gõ thì lưu biên bản
+const POLL_MS = 5000; // đang chờ AI: hỏi lại trạng thái
 
 export default function register(Alpine) {
     // Tab Upcoming / Previous meetings như Asana; Previous lọc theo dự án ('' tất cả, 'private', hoặc id dự án)
@@ -35,6 +36,7 @@ export default function register(Alpine) {
         timer: null,
         more: false, // "Show more": chi tiết và bản chép lời (như Asana)
         init() {
+            this.poll();
             if (!this.m.page || !this.m.canEdit) return;
             let last = JSON.stringify(this.m.page.content);
             this.$watch('m.page', () => {
@@ -57,6 +59,30 @@ export default function register(Alpine) {
                 toast(this.$root, { kind: 'error', text: e.message });
             } finally {
                 this.saving = false;
+            }
+        },
+        // Đang chờ AI: hỏi lại mỗi 5 giây, xong (hoặc lỗi) thì tải lại trang để dựng editor với biên bản mới
+        poll() {
+            if (this.m.status !== 'processing') return;
+            setTimeout(async () => {
+                try {
+                    const { meeting } = await api('GET', `/meetings/${this.m.id}`);
+                    if (meeting.status !== 'processing') return location.reload();
+                } catch {
+                    // mất mạng: thử lại lần sau
+                }
+                this.poll();
+            }, POLL_MS);
+        },
+        async regenerate() {
+            if (this.m.page && !confirm('Write the minutes again from the transcript? Your edits stay in the version history of the old text.')) return;
+            try {
+                const { meeting } = await api('POST', `/meetings/${this.m.id}/regenerate`);
+                this.m.status = meeting.status;
+                this.m.error = null;
+                this.poll();
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
             }
         },
         async setProject(id) {

@@ -34,6 +34,12 @@ return [
         'domain' => env('INBOUND_EMAIL_DOMAIN', 'inbox.kairo.test'),
     ],
 
+    // 2026-11-26, Meeting: Gemini viết biên bản, gợi ý việc (gói miễn phí: dữ liệu được Google dùng cải thiện sản phẩm)
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

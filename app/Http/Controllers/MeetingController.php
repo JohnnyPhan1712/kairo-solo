@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ProcessMeeting;
 use App\Models\Meeting;
 use App\Models\Project;
 use App\Services\MeetingService;
 use App\Services\ProjectService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /** 2026-11-26, trang Meetings (như Asana AI Meetings): tab Upcoming / Past meetings, trang một meeting. */
 class MeetingController extends Controller
@@ -27,6 +29,9 @@ class MeetingController extends Controller
     {
         $this->authorize('view', $meeting);
         $user = $request->user();
+        if ($request->wantsJson()) { // trang đang chờ AI hỏi lại trạng thái
+            return response()->json(['meeting' => $this->meetings->present($meeting, $user)]);
+        }
 
         return view('meetings.show', [
             'meeting' => $this->meetings->present($meeting, $user),
@@ -41,6 +46,19 @@ class MeetingController extends Controller
         $project = $data['project_id'] ? Project::findOrFail($data['project_id']) : null;
 
         $this->meetings->setProject($meeting, $request->user(), $project);
+
+        return response()->json(['meeting' => $this->meetings->present($meeting->fresh(), $request->user())]);
+    }
+
+    /** Try again / Regenerate minutes: viết lại biên bản từ bản chép lời đã lưu. */
+    public function regenerate(Request $request, Meeting $meeting)
+    {
+        $this->authorize('update', $meeting);
+        if ($meeting->status === 'recording' || ! $meeting->transcript) {
+            throw ValidationException::withMessages(['meeting' => 'This meeting has no transcript yet.']);
+        }
+        $meeting->update(['status' => 'processing', 'error' => null]);
+        ProcessMeeting::dispatch($meeting);
 
         return response()->json(['meeting' => $this->meetings->present($meeting->fresh(), $request->user())]);
     }
