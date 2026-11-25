@@ -170,7 +170,7 @@ php artisan migrate:fresh --seed
 
 - Migration: `database/migrations/`
 - Seeder: `database/seeders/`
-- ERD: `docs/notes/reports/assets/chapter_02/erd.dbml`, mô tả ở mục 2.2 chương 2
+- ERD: `docs/erd.dbml`, mô tả ở mục 2.2 chương 2
 - File SQL dump nộp kèm: _TODO_
 
 ## 9. Tài khoản demo
@@ -323,7 +323,7 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 | `docs/notes/reports/` | Báo cáo: file Word (bản làm việc thật) và mỗi phần một file `.md` có tiền tố số |
 | [docs/decision.md](docs/decision.md) | Quyết định đã chốt, được ưu tiên khi tài liệu mâu thuẫn |
 | [docs/progress.md](docs/progress.md) | Việc đang làm, tồn đọng |
-| [docs/notes/](docs/notes/_index.md) | Ghi chú theo chủ đề: `dac-ta-use-case.md` (agent chỉ đọc khi được nhắc); cách code ở `docs/kien-truc-code.md`, triển khai ở `docs/trien-khai.md`; CSDL ở `docs/notes/reports/assets/chapter_02/erd.dbml` |
+| [docs/notes/](docs/notes/_index.md) | Ghi chú theo chủ đề: `dac-ta-use-case.md` (agent chỉ đọc khi được nhắc); cách code ở `docs/kien-truc-code.md`, triển khai ở `docs/trien-khai.md`; CSDL ở `docs/erd.dbml` |
 | `docs/archived/` | Lưu trữ, không dùng nữa (rà soát sản phẩm, rà soát CSDL, danh sách màn mockup, so sánh Asana, bản kế hoạch/tiến độ cũ…) |
 | [PRODUCT.md](PRODUCT.md) | Định hướng sản phẩm / UI |
 
