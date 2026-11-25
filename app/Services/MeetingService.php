@@ -19,12 +19,16 @@ class MeetingService
 
     public function __construct(private AuditService $audit, private DocumentService $docs) {}
 
-    /** Meeting xem được: của mình (cá nhân) và của các dự án mình tham gia, mới nhất trước. @return Collection<int, Meeting> */
+    /** Số meeting tối đa ở tab Previous meetings. */
+    const LIST_LIMIT = 300;
+
+    /** Meeting xem được: của mình (cá nhân) và của các dự án mình tham gia, mới nhất trước (không nạp cột JSON). @return Collection<int, Meeting> */
     public function visibleTo(User $user): Collection
     {
         return Meeting::where(fn ($q) => $q->where(fn ($q) => $q->whereNull('project_id')->where('user_id', $user->id))
             ->orWhereIn('project_id', $user->projects()->select('projects.id')))
-            ->with('project:id,name,color')->orderByDesc(DB::raw('COALESCE(started_at, created_at)'))->orderByDesc('id')->get();
+            ->select(['id', 'user_id', 'project_id', 'source', 'title', 'status', 'started_at', 'ended_at', 'created_at'])
+            ->with('project:id,name')->orderByDesc(DB::raw('COALESCE(started_at, created_at)'))->orderByDesc('id')->limit(self::LIST_LIMIT)->get();
     }
 
     /** Tab Upcoming (như Asana): sự kiện lịch của mình chưa kết thúc, có độ dài, không ẩn. @return Collection<int, CalendarEvent> */
@@ -47,13 +51,14 @@ class MeetingService
 
         return DB::transaction(function () use ($meeting, $project) {
             $meeting->update(['project_id' => $project?->id]);
-            $meeting->page?->update(['project_id' => $project?->id, 'user_id' => $project ? null : $meeting->user_id]);
+            // category là option riêng của từng nơi chứa (như DocumentService::movePage)
+            $meeting->page?->update(['project_id' => $project?->id, 'user_id' => $project ? null : $meeting->user_id, 'category' => null]);
 
             return $meeting;
         });
     }
 
-    /** Q10: xóa meeting; biên bản xóa mềm (Trash), việc đã tạo giữ nguyên. Trả batch_id cho Undo của Page. */
+    /** Q10: xóa meeting (bản chép lời, gợi ý mất hẳn); biên bản xóa mềm vào Trash, khôi phục thì thành page thường; việc đã tạo giữ nguyên. */
     public function delete(Meeting $meeting): string
     {
         return $this->audit->batch(function () use ($meeting) {

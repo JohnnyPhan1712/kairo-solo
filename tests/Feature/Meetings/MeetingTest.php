@@ -113,6 +113,15 @@ class MeetingTest extends TestCase
         $this->assertModelMissing($mine);
     }
 
+    public function test_minutes_cannot_be_moved_or_deleted_through_page_routes(): void
+    {
+        $m = $this->meeting($this->owner, $this->project);
+
+        $this->actingAs($this->editor)->postJson("/pages/{$m->page_id}/move", ['to' => 'my'])->assertUnprocessable();
+        $this->actingAs($this->editor)->deleteJson("/pages/{$m->page_id}")->assertUnprocessable();
+        $this->assertSame($this->project->id, Page::find($m->page_id)->project_id);
+    }
+
     public function test_minutes_are_hidden_from_documents(): void
     {
         $this->meeting($this->owner, $this->project, 'Hidden minutes');

@@ -9,6 +9,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\DocumentService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -101,6 +102,7 @@ class DocumentController extends Controller
     public function movePage(Request $request, Page $page)
     {
         $this->authorize('update', $page);
+        $this->notMinutes($page);
         $data = $request->validate(['to' => ['required', 'string', 'max:20']]);
         $batch = $this->docs->movePage($page, $request->user(), $data['to']);
 
@@ -237,8 +239,17 @@ class DocumentController extends Controller
     public function destroyPage(Page $page)
     {
         $this->authorize('update', $page);
+        $this->notMinutes($page);
 
         return response()->json(['batch_id' => $this->docs->deletePage($page)]);
+    }
+
+    /** 2026-11-26: biên bản đi theo meeting (dự án, xóa), không chuyển hay xóa riêng qua /pages. */
+    private function notMinutes(Page $page): void
+    {
+        if ($page->meeting()->exists()) {
+            throw ValidationException::withMessages(['page' => 'These are meeting minutes. Move or delete the meeting instead.']);
+        }
     }
 
     public function editingPage(Request $request, Page $page)

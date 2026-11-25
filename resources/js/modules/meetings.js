@@ -71,7 +71,7 @@ export default function register(Alpine) {
             }
         },
         async remove() {
-            if (!confirm('Delete this meeting? Its minutes go to Trash. Tasks made from it stay.')) return;
+            if (!confirm('Delete this meeting? Its transcript is deleted for good; the minutes go to Trash. Tasks made from it stay.')) return;
             try {
                 await api('DELETE', `/meetings/${this.m.id}`);
                 location.href = '/meetings?tab=previous';
