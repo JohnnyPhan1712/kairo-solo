@@ -43,7 +43,7 @@ class CreateTasksTool extends KairoTool
             }
             $task = $tasks->create($user, array_diff_key($data, ['assignee_id' => 0]));
             // BR04: việc dự án tạo ra chưa giao ai; giao ngay trong cùng savepoint như giao diện
-            if (($data['assignee_id'] ?? null) && $data['assignee_id'] !== $task->assignee_id) {
+            if (($data['assignee_id'] ?? null) && (int) $data['assignee_id'] !== $task->assignee_id) {
                 $tasks->update($task, $user, ['assignee_id' => $data['assignee_id']]);
             }
 

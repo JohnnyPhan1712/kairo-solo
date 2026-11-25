@@ -69,9 +69,11 @@ class WriteTaskToolsTest extends McpTestCase
             ['task_id' => $mine->id, 'title' => 'Final', 'completed' => true],
             ['task_id' => $readOnly->id, 'title' => 'Hacked'],
             ['task_id' => $private->id, 'title' => 'Hacked'],
+            ['task_id' => $mine->id, 'title' => ''],
+            ['task_id' => $mine->id, 'assignee_id' => ''], // "" là bỏ giao: việc cá nhân không bỏ giao được, lỗi riêng việc này
         ]]), 'results');
 
-        $this->assertSame([true, false, false], array_column($results, 'ok'));
+        $this->assertSame([true, false, false, false, false], array_column($results, 'ok'));
         $this->assertSame('You cannot edit this task.', $results[1]['error']);
         $this->assertSame('Task not found.', $results[2]['error']);
         $this->assertSame(['Final', Task::DONE], [$mine->fresh()->title, $mine->fresh()->status]);

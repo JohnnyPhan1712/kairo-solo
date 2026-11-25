@@ -26,7 +26,9 @@ class PlanTaskTool extends KairoTool
         }
         $tasks->update($task, $user, ['planned' => $in['date']]); // BR30 ở TaskDates::setPlanned
 
-        return Response::structured(['task' => TaskPresenter::brief($task->fresh(TaskPresenter::BRIEF_WITH), $user) + ['planned' => $task->fresh()->planned_on?->toDateString()]]);
+        $task = $task->fresh(TaskPresenter::BRIEF_WITH);
+
+        return Response::structured(['task' => TaskPresenter::brief($task, $user) + ['planned' => $task->planned_on?->toDateString()]]);
     }
 
     public function schema(JsonSchema $schema): array

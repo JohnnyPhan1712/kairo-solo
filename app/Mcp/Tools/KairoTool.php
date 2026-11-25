@@ -9,11 +9,11 @@ use App\Models\User;
 use App\Services\AuditService;
 use App\Services\PlannerService;
 use App\Services\TaskPresenter;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Tool;
@@ -58,10 +58,14 @@ abstract class KairoTool extends Tool
         $results = [];
         app(AuditService::class)->batch(function () use ($items, $fn, &$results) {
             foreach (array_values($items) as $i => $item) {
+                // Như ConvertEmptyStringsToNull của web: "" thành null để luật validate xét như giao diện (tên rỗng bị chặn)
+                $item = array_map(fn ($v) => $v === '' ? null : $v, $item);
                 try {
                     $results[] = ['index' => $i, 'ok' => true] + DB::transaction(fn () => $fn($item));
                 } catch (ValidationException $e) {
                     $results[] = ['index' => $i, 'ok' => false, 'error' => collect($e->errors())->flatten()->implode(' ')];
+                } catch (ModelNotFoundException) { // ví dụ dự án vừa bị xóa giữa chừng
+                    $results[] = ['index' => $i, 'ok' => false, 'error' => 'Not found.'];
                 }
             }
         });
