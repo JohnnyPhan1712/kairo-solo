@@ -75,6 +75,7 @@ class Gemini
     /** Tải một tệp lên Files API (resumable, một lần gửi) và chờ tới khi dùng được. @return array{name: string, uri: string, mimeType: string} */
     public function upload(string $path, string $mime): array
     {
+        $file = null;
         try {
             $start = $this->http()->withHeaders([
                 'X-Goog-Upload-Protocol' => 'resumable', 'X-Goog-Upload-Command' => 'start',
@@ -87,11 +88,14 @@ class Gemini
                 $file = $this->http()->get("v1beta/{$file['name']}")->throw()->json();
             }
         } catch (RequestException $e) {
+            isset($file['name']) && $this->deleteFile($file['name']);
             throw new RuntimeException('Could not upload the recording to Gemini ('.$e->response->status().').', previous: $e);
         } catch (ConnectionException $e) {
+            isset($file['name']) && $this->deleteFile($file['name']);
             throw new RuntimeException('Could not reach Gemini. Try again later.', previous: $e);
         }
         if (($file['state'] ?? 'ACTIVE') !== 'ACTIVE') {
+            isset($file['name']) && $this->deleteFile($file['name']);
             throw new RuntimeException('Gemini could not read the recording ('.($file['state'] ?? 'unknown').').');
         }
 

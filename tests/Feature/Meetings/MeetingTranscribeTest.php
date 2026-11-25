@@ -115,9 +115,9 @@ class MeetingTranscribeTest extends TestCase
     {
         Queue::fake();
         $stale = Meeting::create(['user_id' => $this->me->id, 'source' => 'recording', 'title' => 'Left open', 'status' => 'recording',
-            'started_at' => now()->subHour(), 'parts' => [['start' => 0, 'chunks' => 3]], 'last_chunk_at' => now()->subMinutes(11)]);
+            'started_at' => now()->subHour(), 'parts' => [['start' => 0, 'chunks' => 3]], 'last_chunk_at' => now()->subMinutes(31)]);
         $live = Meeting::create(['user_id' => $this->me->id, 'source' => 'recording', 'title' => 'Live', 'status' => 'recording',
-            'started_at' => now()->subHour(), 'parts' => [['start' => 0, 'chunks' => 3]], 'last_chunk_at' => now()->subMinute()]);
+            'started_at' => now()->subHour(), 'parts' => [['start' => 0, 'chunks' => 3]], 'last_chunk_at' => now()->subMinutes(20)]);
         $empty = Meeting::create(['user_id' => $this->me->id, 'source' => 'recording', 'title' => 'Never started', 'status' => 'recording',
             'started_at' => now()->subHours(2), 'parts' => [['start' => 0, 'chunks' => 0]]]);
         $empty->forceFill(['created_at' => now()->subHours(2)])->save();
@@ -127,5 +127,28 @@ class MeetingTranscribeTest extends TestCase
         $this->assertSame(['processing', 'recording'], [$stale->fresh()->status, $live->fresh()->status]);
         $this->assertModelMissing($empty);
         Queue::assertPushed(ProcessMeeting::class, 1);
+    }
+
+    public function test_try_again_skips_parts_already_transcribed(): void
+    {
+        $this->fake();
+        $m = $this->recording([['start' => 0, 'chunks' => 1, 'lines' => [['s' => 'Người 1', 't' => 1, 'x' => 'Đã chép']]], ['start' => 300, 'chunks' => 1]]);
+
+        app(MeetingAiService::class)->write($m);
+
+        $this->assertSame(['Đã chép', 'Xin chào'], array_column($m->fresh()->transcript, 'x'));
+        $this->assertCount(1, Http::recorded(fn (Request $r) => str_contains($r->url(), 'upload/v1beta/files'))); // phần 0 đã chép: chỉ tải phần 1
+    }
+
+    public function test_deleted_or_already_failed_meeting_is_skipped(): void
+    {
+        $this->fake();
+        $m = $this->recording();
+        $m->update(['status' => 'failed']);
+
+        app(MeetingAiService::class)->write($m);
+
+        $this->assertSame('failed', $m->fresh()->status);
+        Http::assertNothingSent();
     }
 }

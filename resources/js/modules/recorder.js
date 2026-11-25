@@ -151,6 +151,7 @@ export default function register(Alpine) {
                 try {
                     location.href = (await api('POST', `/meetings/${m.id}/finish`)).url;
                 } catch (e) {
+                    if (e.status === 403) return location.reload(); // đã kết thúc (lần trước mất phản hồi, hoặc cron): xem kết quả
                     this.state = 'paused';
                     toast(root, { kind: 'error', text: e.message });
                 }
@@ -170,6 +171,11 @@ export default function register(Alpine) {
                         const { next } = await api('POST', `/meetings/${m.id}/chunks`, fd);
                         this.offline = this.authLost = false;
                         this.queue = this.queue.filter((q) => q.part !== c.part || q.seq >= next);
+                        if (next < c.seq && !this.queue.some((q) => q.part === c.part && q.seq === next)) {
+                            // máy chủ chờ một đoạn đã không còn ở đây: không gửi lại được, bỏ phần còn lại của phần ghi này
+                            toast(root, { kind: 'error', text: 'Part of the recording was lost. Stop and start a new recording part.' });
+                            this.queue = this.queue.filter((q) => q.part !== c.part);
+                        }
                     } catch (e) {
                         if (e.status === 422 || e.status === 403) { // hết giới hạn, meeting không còn ghi: dừng hẳn
                             toast(root, { kind: 'error', text: e.message });

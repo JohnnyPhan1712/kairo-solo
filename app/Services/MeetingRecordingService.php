@@ -23,12 +23,21 @@ class MeetingRecordingService
 
     const MAX_SECONDS = 7200;
 
-    /** Một đoạn 30 giây Opus khoảng 120 KB; chặn đoạn lạ quá lớn. */
-    const MAX_CHUNK_KB = 5120;
+    /** Một đoạn 30 giây Opus 32 kbps khoảng 120 KB; chặn đoạn lạ quá lớn và tổng dung lượng (2 giờ ≈ 30 MB). */
+    const MAX_CHUNK_KB = 1024;
+
+    const MAX_BYTES = 64 * 1024 * 1024;
+
+    /** Số phần ghi tối đa (mỗi lần Ghi tiếp một phần). */
+    const MAX_PARTS = 100;
 
     /** Bắt đầu ghi: meeting cá nhân ở trạng thái recording, phần ghi 0. Gắn sự kiện lịch của chính mình thì lấy tên, người dự. */
     public function start(User $user, ?CalendarEvent $event): Meeting
     {
+        $open = Meeting::where('user_id', $user->id)->where('status', 'recording')->first();
+        if ($open) { // mỗi người một bản ghi đang mở: tránh tạo hàng loạt meeting rỗng
+            $this->fail('meeting', "You are already recording “{$open->title}”. Stop it first.");
+        }
         $tz = $user->timezone ?: config('app.timezone');
 
         return Meeting::create([
@@ -46,6 +55,9 @@ class MeetingRecordingService
             $m = $this->lockRecording($meeting);
             $this->checkTotal($m);
             $parts = $m->parts ?? [];
+            if (count($parts) >= self::MAX_PARTS) {
+                $this->fail('meeting', 'This recording has too many parts. Stop it to get the minutes.');
+            }
             $parts[] = ['start' => (int) $m->started_at->diffInSeconds(now()), 'chunks' => 0];
             $m->update(['parts' => $parts]);
 
@@ -67,12 +79,14 @@ class MeetingRecordingService
                 return $next;
             }
             $this->checkTotal($m);
-            $path = Storage::disk('local')->path($this->file($m, $part));
-            Storage::disk('local')->makeDirectory($this->dir($m));
-            if (file_put_contents($path, $file->get(), FILE_APPEND | LOCK_EX) === false) {
-                $this->fail('chunk', 'Could not save the recording on the server.');
+            $bytes = (int) ($parts[$part]['bytes'] ?? 0);
+            if (collect($parts)->sum('bytes') + $file->getSize() > self::MAX_BYTES) {
+                $this->fail('meeting', 'This recording is too large. Stop it to get the minutes.');
             }
+            Storage::disk('local')->makeDirectory($this->dir($m));
+            $this->write(Storage::disk('local')->path($this->file($m, $part)), $bytes, $file->get());
             $parts[$part]['chunks'] = $next + 1;
+            $parts[$part]['bytes'] = $bytes + $file->getSize();
             $m->update(['parts' => $parts, 'last_chunk_at' => now()]);
 
             return $next + 1;
@@ -97,6 +111,20 @@ class MeetingRecordingService
         $m && ProcessMeeting::dispatch($m);
 
         return $m;
+    }
+
+    /**
+     * Ghi đoạn vào sau $bytes byte đã xác nhận: cắt phần thừa của lần ghi trước bị hủy (transaction rollback) để đoạn gửi lại
+     * không bị nối hai lần.
+     */
+    private function write(string $path, int $bytes, string $data): void
+    {
+        $f = fopen($path, 'c+');
+        if (! $f || ! flock($f, LOCK_EX) || ! ftruncate($f, $bytes) || fseek($f, $bytes) !== 0 || fwrite($f, $data) !== strlen($data)) {
+            $f && fclose($f);
+            $this->fail('chunk', 'Could not save the recording on the server.');
+        }
+        fclose($f);
     }
 
     /** Số giây đã ghi (theo số đoạn). */

@@ -121,4 +121,27 @@ class MeetingRecordingTest extends TestCase
         $this->actingAs($this->me)->deleteJson("/meetings/{$m->id}")->assertOk();
         Storage::disk('local')->assertMissing("meetings/{$m->id}/part-0.webm");
     }
+
+    public function test_one_open_recording_per_person_and_size_caps(): void
+    {
+        $m = $this->start();
+        $this->actingAs($this->me)->postJson('/meetings/record')->assertUnprocessable();
+
+        $big = UploadedFile::fake()->create('chunk.webm', MeetingRecordingService::MAX_CHUNK_KB + 1);
+        $this->actingAs($this->me)->post("/meetings/{$m->id}/chunks", ['part' => 0, 'seq' => 0, 'chunk' => $big], ['Accept' => 'application/json'])->assertUnprocessable();
+
+        $m->update(['parts' => [['start' => 0, 'chunks' => 3, 'bytes' => MeetingRecordingService::MAX_BYTES - 2]]]);
+        $this->chunk($m, 0, 3, 'abc')->assertUnprocessable()->assertJsonPath('errors.meeting.0', 'This recording is too large. Stop it to get the minutes.');
+    }
+
+    public function test_a_resent_chunk_after_a_failed_save_is_not_written_twice(): void
+    {
+        $m = $this->start();
+        $this->chunk($m, 0, 0, 'AA')->assertOk();
+        // lần lưu đoạn 1 trước đó đã ghi byte vào tệp nhưng transaction bị hủy: đếm vẫn là 1 đoạn, 2 byte
+        Storage::disk('local')->append("meetings/{$m->id}/part-0.webm", 'BB', '');
+
+        $this->chunk($m, 0, 1, 'BB')->assertOk()->assertJson(['next' => 2]);
+        $this->assertSame('AABB', Storage::disk('local')->get("meetings/{$m->id}/part-0.webm"));
+    }
 }

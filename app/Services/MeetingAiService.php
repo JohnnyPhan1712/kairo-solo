@@ -54,16 +54,17 @@ class MeetingAiService
         private MeetingRecordingService $recording) {}
 
     /**
-     * Bước 8: chép lời từng phần ghi (một tệp một lần gọi), cộng lệch giờ của phần, lưu bản chép lời rồi xóa tệp âm thanh (Q12).
+     * Bước 8: chép lời từng phần ghi (một tệp một lần gọi), cộng lệch giờ của phần. Mỗi phần xong lưu ngay vào parts[i].lines
+     * (job bị dừng giữa chừng thì Try again chỉ chép phần còn lại); xong hết thì ghép bản chép lời, xóa tệp âm thanh (Q12).
      * Lỗi giữa chừng thì giữ tệp để Try again; tệp đã gửi Gemini luôn được xóa ở Gemini.
      */
     private function transcribe(Meeting $m): void
     {
         $disk = Storage::disk('local');
-        $lines = [];
-        foreach ($m->parts ?? [] as $i => $part) {
+        $parts = $m->parts ?? [];
+        foreach ($parts as $i => $part) {
             $path = $this->recording->file($m, $i);
-            if (! $part['chunks'] || ! $disk->exists($path)) {
+            if (isset($part['lines']) || ! $part['chunks'] || ! $disk->exists($path)) {
                 continue;
             }
             $file = $this->gemini->upload($disk->path($path), 'audio/webm');
@@ -73,12 +74,12 @@ class MeetingAiService
             } finally {
                 $this->gemini->deleteFile($file['name']);
             }
-            foreach ($out['transcript'] ?? [] as $l) {
-                if (is_array($l) && trim((string) ($l['text'] ?? '')) !== '') {
-                    $lines[] = ['s' => Str::limit(trim((string) ($l['speaker'] ?? '')), 60, '') ?: '?', 't' => (int) $part['start'] + max(0, (int) ($l['t'] ?? 0)), 'x' => trim((string) $l['text'])];
-                }
-            }
+            $parts[$i]['lines'] = collect($out['transcript'] ?? [])->filter(fn ($l) => is_array($l) && trim((string) ($l['text'] ?? '')) !== '')
+                ->map(fn ($l) => ['s' => Str::limit(trim((string) ($l['speaker'] ?? '')), 60, '') ?: '?',
+                    't' => (int) $part['start'] + max(0, (int) ($l['t'] ?? 0)), 'x' => trim((string) $l['text'])])->values()->all();
+            $m->update(['parts' => $parts]);
         }
+        $lines = collect($parts)->pluck('lines')->filter()->flatten(1)->sortBy('t')->values()->all();
         if (! $lines) {
             throw new \RuntimeException('Kairo could not hear any speech in the recording.');
         }
@@ -89,6 +90,10 @@ class MeetingAiService
     /** Viết (hoặc viết lại) biên bản; không ném lỗi: thất bại thì lưu status failed. */
     public function write(Meeting $meeting): void
     {
+        $meeting = $meeting->fresh(); // bị xóa, hoặc cron đã đánh lỗi trong lúc chờ hàng đợi: không làm gì
+        if (! $meeting || $meeting->status !== 'processing') {
+            return;
+        }
         try {
             if (! $meeting->transcript && $meeting->source === 'recording') {
                 $this->transcribe($meeting); // bước 8: tự ghi âm, chép lời trước
@@ -124,6 +129,9 @@ class MeetingAiService
     /** Ghi Page biên bản (tạo mới hoặc thêm phiên bản) và gợi ý đã làm sạch. */
     private function save(Meeting $m, array $out, array $people): void
     {
+        if (! Meeting::whereKey($m->id)->exists()) { // bị xóa trong lúc chờ Gemini: không tạo page mồ côi
+            return;
+        }
         $items = fn ($a) => array_slice(array_filter((array) $a, 'is_string'), 0, self::MAX_ITEMS);
         $doc = MeetingService::minutesDoc((string) ($out['summary'] ?? ''), $items($out['decisions'] ?? []), $items($out['open_questions'] ?? []));
         $byName = array_change_key_case($people);
