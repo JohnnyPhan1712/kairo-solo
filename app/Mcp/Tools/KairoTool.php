@@ -5,7 +5,9 @@ namespace App\Mcp\Tools;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\AuditService;
 use App\Services\TaskPresenter;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -41,6 +43,32 @@ abstract class KairoTool extends Tool
         }
 
         return $model;
+    }
+
+    /**
+     * Tool theo lô (create_tasks, update_tasks): mảng `tasks` 1–50 mục, cả lô chung một batch nhật ký; mỗi mục chạy trong
+     * savepoint riêng nên mục lỗi không để lại gì và không chặn mục khác. $fn trả phần thêm vào kết quả của mục.
+     */
+    protected function eachTask(Request $request, callable $fn): array
+    {
+        $items = $request->validate(['tasks' => 'required|array|min:1|max:50', 'tasks.*' => 'array'])['tasks'];
+        $results = [];
+        app(AuditService::class)->batch(function () use ($items, $fn, &$results) {
+            foreach (array_values($items) as $i => $item) {
+                try {
+                    $results[] = ['index' => $i, 'ok' => true] + DB::transaction(fn () => $fn($item));
+                } catch (ValidationException $e) {
+                    $results[] = ['index' => $i, 'ok' => false, 'error' => collect($e->errors())->flatten()->implode(' ')];
+                }
+            }
+        });
+
+        return ['results' => $results, 'succeeded' => count(array_filter(array_column($results, 'ok')))];
+    }
+
+    protected static function itemSchema(JsonSchema $schema, array $properties): mixed
+    {
+        return $schema->array()->items($schema->object($properties))->min(1)->max(50)->description('1-50 tasks')->required();
     }
 
     /** Tham số limit dùng chung: mặc định $default, tối đa MAX. */

@@ -32,5 +32,7 @@ class KairoServer extends Server
         Tools\ListCommentsTool::class,
         Tools\GetNotificationsTool::class,
         Tools\GetScheduleTool::class,
+        Tools\CreateTasksTool::class,
+        Tools\UpdateTasksTool::class,
     ];
 }
