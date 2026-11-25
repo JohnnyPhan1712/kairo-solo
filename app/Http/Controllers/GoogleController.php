@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GoogleConnection;
 use App\Services\GoogleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,7 +46,7 @@ class GoogleController extends Controller
 
     public function disconnect(Request $request): RedirectResponse
     {
-        $c = $request->user()->googleConnection;
+        $c = GoogleConnection::where('user_id', $request->user()->id)->first();
         if ($c) {
             $this->google->disconnect($c);
         }
