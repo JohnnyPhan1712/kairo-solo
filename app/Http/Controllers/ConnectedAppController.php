@@ -31,7 +31,7 @@ class ConnectedAppController extends Controller
                 'used' => Carbon::parse($t->used_at, 'UTC'),
             ])->sortByDesc('used')->values();
 
-        return view('account.apps', ['apps' => $apps]);
+        return view('account.apps', ['apps' => $apps, 'google' => $user->googleConnection]);
     }
 
     public function destroy(Request $request, string $client): RedirectResponse

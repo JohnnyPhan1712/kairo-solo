@@ -1,0 +1,116 @@
+<?php
+
+namespace Tests\Feature\Meetings;
+
+use App\Models\GoogleConnection;
+use App\Models\User;
+use App\Services\GoogleService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+use Tests\TestCase;
+
+/** 2026-11-26, Meeting bước 4: kết nối Google Meet bằng OAuth (state, phạm vi quyền, token mã hóa, gia hạn, thu hồi). */
+class GoogleConnectTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $me;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['app.url' => 'http://kairo.test', 'services.google.client_id' => 'cid.apps.googleusercontent.com', 'services.google.client_secret' => 'secret',
+            'services.google.redirect' => null]);
+        Http::preventStrayRequests();
+        $this->me = User::factory()->create();
+    }
+
+    private function idToken(string $email): string
+    {
+        $b64 = fn (array $a) => rtrim(strtr(base64_encode(json_encode($a)), '+/', '-_'), '=');
+
+        return $b64(['alg' => 'RS256']).'.'.$b64(['email' => $email]).'.sig';
+    }
+
+    private function tokenOk(?string $scope = null): array
+    {
+        return ['access_token' => 'at-1', 'refresh_token' => 'rt-1', 'expires_in' => 3599, 'id_token' => $this->idToken('huy@example.com'),
+            'scope' => $scope ?? 'openid https://www.googleapis.com/auth/userinfo.email '.GoogleService::MEET_SCOPE];
+    }
+
+    public function test_connect_sends_to_google_with_state_and_offline_access(): void
+    {
+        $res = $this->actingAs($this->me)->get('/google/connect')->assertRedirect();
+        $url = $res->headers->get('Location');
+        parse_str(parse_url($url, PHP_URL_QUERY), $q);
+
+        $this->assertStringStartsWith(GoogleService::AUTH_URL, $url);
+        $this->assertSame(['cid.apps.googleusercontent.com', 'http://kairo.test/google/callback', 'offline', 'consent'], [$q['client_id'], $q['redirect_uri'], $q['access_type'], $q['prompt']]);
+        $this->assertStringContainsString(GoogleService::MEET_SCOPE, $q['scope']);
+        $this->assertSame(session('google_state'), $q['state']);
+    }
+
+    public function test_callback_saves_encrypted_tokens(): void
+    {
+        Http::fake([GoogleService::TOKEN_URL => Http::response($this->tokenOk())]);
+
+        $this->actingAs($this->me)->withSession(['google_state' => 'abc'])->get('/google/callback?state=abc&code=the-code')
+            ->assertRedirect('/meetings?tab=previous');
+
+        $c = $this->me->googleConnection;
+        $this->assertSame(['huy@example.com', 'rt-1', 'at-1', false], [$c->email, $c->refresh_token, $c->access_token, $c->needs_reconnect]);
+        $this->assertStringNotContainsString('rt-1', DB::table('google_connections')->value('refresh_token'));
+        Http::assertSent(fn (Request $r) => $r['code'] === 'the-code' && $r['redirect_uri'] === 'http://kairo.test/google/callback' && $r['client_secret'] === 'secret');
+        $this->actingAs($this->me)->get('/meetings')->assertSee('Google Meet: huy@example.com')->assertDontSee('Connect Google Meet');
+        $this->actingAs($this->me)->get('/settings/apps?partial=1')->assertSee('huy@example.com');
+    }
+
+    public function test_bad_state_cancel_and_missing_scope_do_not_connect(): void
+    {
+        Http::fake([GoogleService::TOKEN_URL => Http::response($this->tokenOk('openid email'))]);
+
+        $this->actingAs($this->me)->withSession(['google_state' => 'abc'])->get('/google/callback?state=evil&code=x')->assertRedirect('/meetings');
+        $this->actingAs($this->me)->withSession(['google_state' => 'abc'])->get('/google/callback?state=abc&error=access_denied')->assertRedirect('/meetings');
+        Http::assertNothingSent();
+        $this->actingAs($this->me)->withSession(['google_state' => 'abc'])->get('/google/callback?state=abc&code=x')
+            ->assertRedirect('/meetings')->assertSessionHas('status.kind', 'error');
+
+        $this->assertNull($this->me->fresh()->googleConnection);
+        $this->actingAs($this->me)->get('/meetings')->assertSee('Connect Google Meet');
+    }
+
+    public function test_access_token_is_refreshed_and_a_revoked_grant_asks_to_reconnect(): void
+    {
+        $c = GoogleConnection::create(['user_id' => $this->me->id, 'email' => 'a@b.c', 'refresh_token' => 'rt', 'access_token' => 'old', 'expires_at' => now()->subMinute()]);
+        Http::fake([GoogleService::TOKEN_URL => Http::sequence()->push(['access_token' => 'new', 'expires_in' => 3600])->push(['error' => 'invalid_grant'], 400)]);
+        $google = app(GoogleService::class);
+
+        $this->assertSame('new', $google->accessToken($c));
+        $this->assertSame('new', $google->accessToken($c->fresh())); // còn hạn: không gọi lại
+
+        $c->update(['expires_at' => now()->subMinute()]);
+        try {
+            $google->accessToken($c);
+            $this->fail('expected an error');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('Connect Google Meet again', $e->getMessage());
+        }
+        $this->assertTrue($c->fresh()->needs_reconnect);
+        $this->actingAs($this->me)->get('/meetings')->assertSee('Reconnect');
+        Http::assertSentCount(2);
+    }
+
+    public function test_disconnect_revokes_and_deletes(): void
+    {
+        GoogleConnection::create(['user_id' => $this->me->id, 'email' => 'a@b.c', 'refresh_token' => 'rt-9']);
+        Http::fake([GoogleService::REVOKE_URL => Http::response([], 200)]);
+
+        $this->actingAs($this->me)->from('/meetings')->delete('/google')->assertRedirect('/meetings');
+
+        $this->assertNull($this->me->fresh()->googleConnection);
+        Http::assertSent(fn (Request $r) => $r->url() === GoogleService::REVOKE_URL && $r['token'] === 'rt-9');
+    }
+}

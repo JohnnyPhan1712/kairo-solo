@@ -400,6 +400,19 @@ Table meetings {
   }
 }
 
+Table google_connections {
+  id bigint [pk, increment]
+  user_id bigint [not null, unique, note: 'mỗi người một tài khoản Google']
+  email varchar(255) [not null]
+  refresh_token text [not null, note: 'mã hóa (encrypted cast)']
+  access_token text [note: 'mã hóa, sống khoảng 1 giờ']
+  expires_at timestamp
+  needs_reconnect boolean [not null, default: false, note: 'Google thu hồi quyền: báo kết nối lại']
+  imported_at timestamp [note: 'lần cuối hỏi Meet API']
+  created_at timestamp
+  updated_at timestamp
+}
+
 Table inbound_emails {
   id bigint [pk, increment]
   user_id bigint [not null]
@@ -475,6 +488,7 @@ Ref: inbox_notifications.actor_id > users.id [delete: set null]
 Ref: reminder_logs.task_id > tasks.id [delete: cascade]
 Ref: reminder_logs.user_id > users.id [delete: cascade]
 Ref: meetings.user_id > users.id [delete: cascade]
+Ref: google_connections.user_id > users.id [delete: cascade]
 Ref: meetings.project_id > projects.id [delete: set null]
 Ref: meetings.page_id > pages.id [delete: set null]
 Ref: meetings.calendar_event_id > calendar_events.id [delete: set null]
@@ -563,6 +577,7 @@ TableGroup lich_va_email [color: #4E9FB0] {
   calendar_events
   inbound_emails
   meetings
+  google_connections
 }
 
 TableGroup lich_su [color: #7F7F7F] {

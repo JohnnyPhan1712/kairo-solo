@@ -4,8 +4,32 @@
     $row = 'flex items-center gap-3 border-b border-line px-6 py-3 text-[14px]';
 @endphp
 <x-app-shell title="Meetings" active="meetings">
+    @if (session('status'))
+        <div x-data x-init="$dispatch('app-toast', @js(session('status')))"></div>
+    @endif
     <div class="w-full pb-24" x-data="meetingList(@js($meetings), @js($upcoming))">
-        <x-page-head title="Meetings" sub="Minutes and suggested tasks from your Google Meet transcripts and recordings." class="!pb-0" />
+        <x-page-head title="Meetings" sub="Minutes and suggested tasks from your Google Meet transcripts and recordings." class="!pb-0">
+            <x-slot:actions>
+                @if ($google)
+                    <span class="flex items-center gap-1.5 text-[13px] text-fg-3"><x-icon name="video" :size="15" />Google Meet: {{ $google->email }}</span>
+                    <form method="POST" action="{{ route('google.disconnect') }}" onsubmit="return confirm('Disconnect Google Meet? Kairo stops getting new transcripts. Meetings you have keep their minutes.')">
+                        @csrf
+                        @method('DELETE')
+                        <x-btn type="submit" size="sm">Disconnect</x-btn>
+                    </form>
+                @endif
+            </x-slot:actions>
+        </x-page-head>
+        {{-- Bước 4: chưa kết nối, hoặc Google đã thu hồi quyền --}}
+        @if (! $google || $google->needs_reconnect)
+            <div class="mx-6 mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-raised px-4 py-3 text-[13px]" @if ($google) role="alert" @endif>
+                <x-icon name="video" :size="17" class="{{ $google ? 'text-warn' : 'text-accent' }}" />
+                <span class="min-w-0 flex-1">{{ $google
+                    ? 'Google access to '.$google->email.' ended. Connect again so Kairo keeps getting your Meet transcripts.'
+                    : 'Connect Google Meet: after a call with Transcript on, Kairo writes the minutes and suggests tasks for you.' }}</span>
+                <x-btn variant="primary" size="sm" href="{{ url('/google/connect') }}">{{ $google ? 'Reconnect' : 'Connect Google Meet' }}</x-btn>
+            </div>
+        @endif
         <div role="tablist" aria-label="Meetings tabs" class="flex gap-1 border-b border-line px-6 pt-2">
             @foreach (['upcoming' => 'Upcoming', 'previous' => 'Previous meetings'] as $k => $label)
                 <button type="button" role="tab" :aria-selected="tab === '{{ $k }}'" :tabindex="tab === '{{ $k }}' ? 0 : -1" @click="go('{{ $k }}')"

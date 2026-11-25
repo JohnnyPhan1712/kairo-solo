@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -205,6 +206,12 @@ class User extends Authenticatable implements OAuthenticatable
     public function pages(): HasMany
     {
         return $this->hasMany(Page::class);
+    }
+
+    /** 2026-11-26, Meeting: tài khoản Google đã kết nối (đọc bản chép lời Meet). @return HasOne<GoogleConnection, $this> */
+    public function googleConnection(): HasOne
+    {
+        return $this->hasOne(GoogleConnection::class);
     }
 
     /** @return HasMany<CalendarSource, $this> */

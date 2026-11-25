@@ -23,6 +23,7 @@ class MeetingController extends Controller
         return view('meetings.index', [
             'meetings' => $this->meetings->visibleTo($user)->map(fn ($m) => $this->meetings->presentRow($m, $user))->values(),
             'upcoming' => $this->meetings->upcoming($user)->map(fn ($e) => $this->meetings->presentEvent($e, $user))->values(),
+            'google' => $user->googleConnection,
         ]);
     }
 
