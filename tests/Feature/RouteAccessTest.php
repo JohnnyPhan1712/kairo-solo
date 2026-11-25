@@ -7,7 +7,7 @@ use Tests\TestCase;
 
 /**
  * Mọi route cần đăng nhập phải có middleware auth (rà soát cuối giai đoạn 4: routes/modules/documents.php từng thiếu).
- * Route công khai phải nằm trong danh sách dưới, kèm lý do.
+ * Route công khai phải nằm trong danh sách dưới, kèm lý do (theo URI, hoặc "PHƯƠNG THỨC uri" khi chỉ một phương thức công khai).
  */
 class RouteAccessTest extends TestCase
 {
@@ -18,13 +18,20 @@ class RouteAccessTest extends TestCase
         'calendar/{token}.ics',    // UC33: xác thực bằng token
         'webhooks/inbound-email',  // UC31: xác thực chữ ký Mailgun
         'up', 'storage/{path}',    // của Laravel
+        'POST oauth/token',        // MCP (Passport): ứng dụng đổi mã lấy chìa khóa, xác thực bằng mã và client
+        'GET|HEAD oauth/authorize', // MCP (Passport): tự chuyển khách sang đăng nhập; POST/DELETE vẫn phải có auth
+        'GET|HEAD mcp', 'DELETE mcp', // laravel/mcp: luôn trả 405, chỉ POST /mcp làm việc (có auth:api)
+        // MCP (OAuth): Claude đọc thông tin máy chủ OAuth trước khi đăng nhập, rồi tự đăng ký (giới hạn 10 lần/phút)
+        '.well-known/oauth-protected-resource', '.well-known/oauth-authorization-server',
+        '.well-known/oauth-protected-resource/{path}', '.well-known/oauth-authorization-server/{path}',
+        'POST oauth/register',
     ];
 
     public function test_every_route_outside_the_public_list_requires_login(): void
     {
         $open = collect(Route::getRoutes()->getRoutes())
-            ->reject(fn ($r) => in_array($r->uri(), self::PUBLIC, true))
-            ->reject(fn ($r) => in_array('auth', $r->gatherMiddleware(), true))
+            ->reject(fn ($r) => in_array($r->uri(), self::PUBLIC, true) || in_array(implode('|', $r->methods()).' '.$r->uri(), self::PUBLIC, true))
+            ->reject(fn ($r) => collect($r->gatherMiddleware())->contains(fn ($m) => $m === 'auth' || str_starts_with($m, 'auth:')))
             ->map(fn ($r) => implode('|', $r->methods()).' '.$r->uri())->values()->all();
 
         $this->assertSame([], $open);

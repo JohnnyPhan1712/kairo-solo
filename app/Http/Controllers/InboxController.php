@@ -25,17 +25,10 @@ class InboxController extends Controller
     }
 
     /** 2026-11-19: đánh dấu đã đọc/chưa đọc, Bookmark, Archive một dòng. */
-    public function update(Request $request, InboxNotification $notification)
+    public function update(Request $request, InboxNotification $notification, InboxService $inbox)
     {
         abort_unless($notification->user_id === $request->user()->id, 404);
-        $data = $request->validate(['read' => 'sometimes|boolean', 'bookmarked' => 'sometimes|boolean', 'archived' => 'sometimes|boolean']);
-        foreach (['read' => 'read_at', 'bookmarked' => 'bookmarked_at', 'archived' => 'archived_at'] as $key => $col) {
-            if (array_key_exists($key, $data)) {
-                $notification->$col = $data[$key] ? ($notification->$col ?? now()) : null;
-            }
-        }
-        ! empty($data['archived']) && $notification->read_at ??= now();
-        $notification->save();
+        $inbox->set($notification, $request->validate(['read' => 'sometimes|boolean', 'bookmarked' => 'sometimes|boolean', 'archived' => 'sometimes|boolean']));
 
         return response()->json(['saved' => true]);
     }

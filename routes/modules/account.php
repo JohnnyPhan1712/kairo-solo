@@ -6,6 +6,7 @@
 //   Đăng ký, đăng nhập, đăng xuất: routes/auth.php (Breeze)
 //   Không có xóa tài khoản: tài khoản chỉ bị khóa (BR43)
 
+use App\Http\Controllers\ConnectedAppController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,4 +24,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings/navigation', [ProfileController::class, 'navigation'])->name('settings.navigation')->middleware('settings:navigation'); // Đợt 26
     Route::patch('/settings/navigation', [ProfileController::class, 'saveNavigation']);
     Route::put('/settings/away', [ProfileController::class, 'away'])->name('settings.away');
+    // MCP (2026-11-25): ứng dụng đã kết nối qua OAuth
+    Route::get('/settings/apps', [ConnectedAppController::class, 'index'])->name('settings.apps')->middleware('settings:apps');
+    Route::delete('/settings/apps/{client}', [ConnectedAppController::class, 'destroy'])->name('settings.apps.destroy');
 });

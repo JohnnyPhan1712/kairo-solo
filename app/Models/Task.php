@@ -6,6 +6,7 @@ use App\Models\Concerns\Auditable;
 use App\Services\AuditService;
 use App\Support\Html;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -101,6 +102,15 @@ class Task extends Model
     public function auditOwnerId(): ?int
     {
         return $this->assignee_id ?? $this->creator_id;
+    }
+
+    /** Việc $user thấy được (BR05, như TaskPolicy::view): dự án mình là thành viên (mọi vai trò) hoặc việc cá nhân của mình; xóa mềm tự bị loại. */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        $query->where(fn ($w) => $w
+            ->whereHas('project.members', fn ($m) => $m->where('user_id', $user->id))
+            ->orWhere(fn ($p) => $p->whereNull('project_id')
+                ->whereRaw('COALESCE(assignee_id, creator_id) = ?', [$user->id]))); // giống auditOwnerId()
     }
 
     public function auditContainer(): ?Model

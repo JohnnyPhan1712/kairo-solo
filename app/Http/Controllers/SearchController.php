@@ -28,12 +28,7 @@ class SearchController extends Controller
 
         $tasks = collect();
         if ($want('tasks')) {
-            // Chỉ việc của dự án mình là thành viên (mọi vai trò) hoặc việc cá nhân của mình (BR05, BR10); xóa mềm tự bị loại
-            $tasks = Task::query()
-                ->where(fn ($w) => $w
-                    ->whereHas('project.members', fn ($m) => $m->where('user_id', $user->id))
-                    ->orWhere(fn ($p) => $p->whereNull('project_id')
-                        ->whereRaw('COALESCE(assignee_id, creator_id) = ?', [$user->id]))) // giống Task::auditOwnerId()
+            $tasks = Task::visibleTo($user)
                 ->when($assignee,
                     // việc của người khác chỉ lấy trong dự án mình là thành viên
                     fn ($w) => $w->where('assignee_id', $assignee)->whereNotNull('project_id'),
