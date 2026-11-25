@@ -2,6 +2,8 @@
 
 Mỗi việc lớn (nhiều module, nhiều phiên) có một file `YYYY-MM-DD-<ten-viec>.md` ở đây. Agent đọc file khi `docs/progress.md` trỏ tới.
 
+File đi qua các trạng thái: **ý tưởng** (ghi lời người dùng + câu hỏi cần chốt) → **đang chốt** (grill bằng skill `grilling`, khảo sát) → **đã duyệt** (có các bước, người dùng đồng ý) → **đang làm** → gộp xong thì xóa. Chưa duyệt thì không code.
+
 - PRD (`/prp-prd`, chỉ khi ý tưởng còn mơ hồ) và kế hoạch (`planner`, `/prp-plan`, skill `blueprint`) đều lưu ở đây, không lưu vào `.claude/PRPs/` hay `plans/` như mặc định của ECC. PRD đặt tên `...-prd.md`.
 - Người dùng duyệt kế hoạch rồi mới code; code trên nhánh `feat/<ten-viec>`.
 - Xong bước nào đánh dấu `[x]` ngay; cuối phiên cập nhật cả file kế hoạch lẫn dòng trỏ trong `progress.md`.

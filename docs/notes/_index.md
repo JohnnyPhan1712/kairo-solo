@@ -5,3 +5,4 @@ Kho tài liệu người dùng muốn giữ lại. Agent **chỉ đọc khi ngư
 | File | Chủ đề | Cập nhật |
 |------|--------|----------|
 | [dac-ta-use-case.md](dac-ta-use-case.md) | Đặc tả 43 use case (tác nhân, luồng chính, thay thế, ngoại lệ, hậu điều kiện, mã liên quan), điểm cần chốt, bảng chọn sơ đồ | 2026-11-22 |
+| [reports/](reports/) | Báo cáo đồ án: file Word, mỗi chương một `.md`, assets (ảnh, ERD `assets/chapter_02/erd.dbml`); ngừng cập nhật từ 2026-11-25 | 2026-11-25 |

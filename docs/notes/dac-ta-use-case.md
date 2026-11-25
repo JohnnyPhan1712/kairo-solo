@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-11-19 (UC07 thêm đổi việc cha: Convert to › Subtask, Remove as subtask, kéo thả; UC10 viết lại thành Xem Inbox, bỏ Pending/Accept/phân loại theo chương 2; trước đó 2026-11-13: UC05, UC07, UC08, UC10, UC11, UC23–UC26 theo Đợt 12–14 và các bản sửa 11-12, 11-13; trước đó 2026-11-07: UC25–UC27, UC29, UC30 theo thiết kế Planner/Schedule (file đã xóa, xem git)) · Trạng thái: **đã duyệt** đặc tả và 4 điểm cần chốt (2026-10-27); bảng chọn sơ đồ (bước 2c) đã duyệt; sơ đồ đã vẽ xong (2026-10-28)
 
-Nguồn: chương 2 (`docs/reports/03_chuong_2_yeu_cau_thiet_ke.md`) gồm Bảng 2.3 (quyền), 2.4 (US), 2.5 (UC), 2.7 (FR), 2.9 (BR), 2.16 (route), 2.17 (màn hình). Khi đặc tả và chương 2 lệch nhau, **chương 2 đúng**; sửa đặc tả cho khớp.
+Nguồn: chương 2 (`docs/notes/reports/03_chuong_2_yeu_cau_thiet_ke.md`) gồm Bảng 2.3 (quyền), 2.4 (US), 2.5 (UC), 2.7 (FR), 2.9 (BR), 2.16 (route), 2.17 (màn hình). Khi đặc tả và chương 2 lệch nhau, **chương 2 đúng**; sửa đặc tả cho khớp.
 
 Cách đọc:
 
