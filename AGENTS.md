@@ -11,7 +11,7 @@
 - Viết bằng tiếng Việt; chỉ dùng tiếng Anh khi cần chú thích trong ngoặc ( ) hoặc khi nội dung bắt buộc viết bằng tiếng Anh.
 - Chỉ làm trong thư mục này. KHÔNG sửa, commit hay push gì ở `D:\Workspace\Projects\task-management-website` (bản của nhóm).
 - Không push lên repo của nhóm (`JohnnyPhan1712/task-management-website`) khi chưa được mình đồng ý rõ ràng.
-- Nghiệp vụ: `docs/decision.md` được ưu tiên; sau đó bám theo `README.md`, `PRODUCT.md`, các chương trong `docs/reports/`, đề bài `docs/project_requrement.md` khi có mâu thuẫn.
+- Nghiệp vụ: `docs/decision.md` được ưu tiên; sau đó bám theo `README.md`, `PRODUCT.md`, đề bài `docs/project_requrement.md` khi có mâu thuẫn.
 - Không đưa `.env` hay khóa bí mật vào commit.
 
 ## Agent phụ (Claude Code, được tự gọi không cần hỏi; agent ECC)
@@ -29,8 +29,7 @@
 - Quyết định đã chốt và lý do: `docs/decision.md`
 - Việc lớn (nhiều module, nhiều phiên): kế hoạch ở `docs/plans/`, cách làm và mẫu ở `docs/plans/README.md`; PRD, `/prp-plan`, `blueprint` cũng lưu ở đó
 - `docs/notes/`: tài liệu người dùng lưu; chỉ đọc khi người dùng nhắc tên hoặc chủ đề, chỉ ghi khi được bảo
-- Báo cáo đồ án: file Word + mỗi phần một file `.md` (tiền tố số theo thứ tự Word) trong `docs/reports/`; sửa thẳng vào file Word
-- Assets (ảnh, logo, sơ đồ) cho báo cáo và artifacts: `docs/reports/assets/`
+- Báo cáo đồ án (Word, các chương `.md`, assets): `docs/notes/reports/`, ngừng cập nhật từ 2026-11-25; như mọi thứ trong `docs/notes/`, chỉ đọc khi được nhắc
 - Rà soát: `/code-review`, `/ponytail-review` (code); skill `impeccable` (giao diện)
 - Lưu trữ: `docs/archived/` chỉ giữ tư liệu còn đúng (khảo sát, mẫu; không đọc trừ khi cần); tài liệu lỗi thời hoặc sai thì xóa hẳn (git còn lịch sử)
 

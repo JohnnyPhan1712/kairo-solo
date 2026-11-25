@@ -86,7 +86,7 @@ Hai điểm khác biệt:
 
 | Hạng mục | Trạng thái |
 | --- | --- |
-| Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trong `docs/reports/` (mục 15); báo cáo Word đang đồng bộ theo `.md` |
+| Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trong `docs/notes/reports/` (mục 15); báo cáo Word đang đồng bộ theo `.md` |
 | UI mockup (Blade tĩnh, dữ liệu giả lập) | Đã xóa 2026-11-17 khi trang thật thay hết; partial dùng chung ở `resources/views/shared/` |
 | Giai đoạn 4 (code) | Xong và đã rà soát cuối: tài khoản, Inbox, My tasks, dự án (List/Board/Timeline/Calendar), section/field, thành viên + lời mời, bình luận, Messages, Activity, Trash, nguồn lịch `.ics`, Schedule, xuất lịch, Tài liệu/Page, Dashboard + Đóng góp, Quản trị, Email-to-Task, Thông báo, Import/Export CSV + Undo import, mẫu dự án/thuộc tính tự lưu |
 | CSDL | 23 bảng nghiệp vụ theo ERD (gồm `project_templates`, `field_templates`, `mention_logs`, `away_ranges`), khóa ngoại, CHECK, cột sinh `owner_flag`; seeder demo |
@@ -170,7 +170,7 @@ php artisan migrate:fresh --seed
 
 - Migration: `database/migrations/`
 - Seeder: `database/seeders/`
-- ERD: `docs/reports/assets/chapter_02/erd.dbml`, mô tả ở mục 2.2 chương 2
+- ERD: `docs/notes/reports/assets/chapter_02/erd.dbml`, mô tả ở mục 2.2 chương 2
 - File SQL dump nộp kèm: _TODO_
 
 ## 9. Tài khoản demo
@@ -320,10 +320,10 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 | Tài liệu | Nội dung |
 | --- | --- |
 | [docs/project_requrement.md](docs/project_requrement.md) | Đề bài |
-| `docs/reports/` | Báo cáo: file Word (bản làm việc thật) và mỗi phần một file `.md` có tiền tố số |
+| `docs/notes/reports/` | Báo cáo: file Word (bản làm việc thật) và mỗi phần một file `.md` có tiền tố số |
 | [docs/decision.md](docs/decision.md) | Quyết định đã chốt, được ưu tiên khi tài liệu mâu thuẫn |
 | [docs/progress.md](docs/progress.md) | Việc đang làm, tồn đọng |
-| [docs/notes/](docs/notes/_index.md) | Ghi chú theo chủ đề: `dac-ta-use-case.md` (agent chỉ đọc khi được nhắc); cách code ở `docs/kien-truc-code.md`, triển khai ở `docs/trien-khai.md`; CSDL ở `docs/reports/assets/chapter_02/erd.dbml` |
+| [docs/notes/](docs/notes/_index.md) | Ghi chú theo chủ đề: `dac-ta-use-case.md` (agent chỉ đọc khi được nhắc); cách code ở `docs/kien-truc-code.md`, triển khai ở `docs/trien-khai.md`; CSDL ở `docs/notes/reports/assets/chapter_02/erd.dbml` |
 | `docs/archived/` | Lưu trữ, không dùng nữa (rà soát sản phẩm, rà soát CSDL, danh sách màn mockup, so sánh Asana, bản kế hoạch/tiến độ cũ…) |
 | [PRODUCT.md](PRODUCT.md) | Định hướng sản phẩm / UI |
 

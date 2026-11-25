@@ -1,5 +1,5 @@
 # Xuất erd.png từ erd.dbml (nguồn duy nhất của ERD): dbml -> PlantUML (giữ kiểu ảnh cũ: nhóm tô màu, <<PK>>/<<FK>>,
-# * là NOT NULL) -> tools/plantuml.jar. Chạy ở gốc dự án: python docs/reports/assets/chapter_02/erd_png.py [đường dẫn java]
+# * là NOT NULL) -> tools/plantuml.jar. Chạy ở gốc dự án: python docs/notes/reports/assets/chapter_02/erd_png.py [đường dẫn java]
 import re
 import subprocess
 import sys
