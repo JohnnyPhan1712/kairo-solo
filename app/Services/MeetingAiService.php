@@ -55,7 +55,9 @@ class MeetingAiService
             InboxNotification::send($meeting->user_id, 'meeting', data: ['title' => $meeting->title, 'url' => "/meetings/{$meeting->id}"]);
         } catch (Throwable $e) {
             report($e);
-            $meeting->update(['status' => 'failed', 'error' => Str::limit($e->getMessage(), 250)]);
+            // Chỉ câu lỗi do mình viết (RuntimeException) mới hiện cho người dùng; lỗi khác (SQL, tệp) có thể lộ dữ liệu
+            $why = $e instanceof \RuntimeException ? $e->getMessage() : 'Something went wrong. Try again.';
+            $meeting->update(['status' => 'failed', 'error' => Str::limit($why, 250)]);
             InboxNotification::send($meeting->user_id, 'meeting', data: ['title' => $meeting->title, 'url' => "/meetings/{$meeting->id}", 'failed' => true]);
         }
     }
@@ -64,10 +66,11 @@ class MeetingAiService
     {
         $tz = $m->user->timezone ?: config('app.timezone');
         $at = ($m->started_at ?? $m->created_at)->copy()->setTimezone($tz);
-        $lines = collect($m->transcript)->map(fn ($l) => sprintf('[%02d:%02d] %s: %s', intdiv((int) $l['t'], 60), (int) $l['t'] % 60, $l['s'], $l['x']));
+        $one = fn ($v) => preg_replace('/\s+/u', ' ', (string) $v); // tên, tiêu đề một dòng: không giả được dòng "People who can be assigned"
+        $lines = collect($m->transcript)->map(fn ($l) => sprintf('[%02d:%02d] %s: %s', intdiv((int) $l['t'], 60), (int) $l['t'] % 60, $one($l['s']), $l['x']));
 
-        return "Meeting: {$m->title}\nDate: {$at->format('l, Y-m-d H:i')} ({$tz})\n"
-            .'Attendees: '.(implode(', ', $m->attendees ?? []) ?: 'unknown')."\n"
+        return 'Meeting: '.$one($m->title)."\nDate: {$at->format('l, Y-m-d H:i')} ({$tz})\n"
+            .'Attendees: '.(implode(', ', array_map($one, $m->attendees ?? [])) ?: 'unknown')."\n"
             .'People who can be assigned: '.(implode(', ', $names) ?: 'none')."\n\nTranscript:\n".$lines->implode("\n");
     }
 

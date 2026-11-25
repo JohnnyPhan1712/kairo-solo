@@ -24,3 +24,6 @@ Schedule::command('calendars:sync')->everyFiveMinutes()->withoutOverlapping();
 
 // UC35: kiểm tra mỗi phút; chỉ gửi trong giờ làm việc từng người (BR37)
 Schedule::command('notifications:send')->everyMinute()->withoutOverlapping();
+
+// 2026-11-26, Meeting bước 5: bản chép lời Meet mới của người đã kết nối Google thành meeting + biên bản
+Schedule::command('meet:import')->everyTenMinutes()->withoutOverlapping();
