@@ -10,6 +10,10 @@
     <div class="w-full pb-24" x-data="meetingList(@js($meetings), @js($upcoming))">
         <x-page-head title="Meetings" sub="Minutes and suggested tasks from your Google Meet transcripts and recordings." class="!pb-0">
             <x-slot:actions>
+                {{-- Bước 7: tự ghi âm (Chrome, Edge trên máy tính) --}}
+                <div x-data="recordButton()" x-show="supported" x-cloak>
+                    <x-btn variant="primary" size="sm" icon="mic" @click="start()">Record now</x-btn>
+                </div>
                 @if ($google)
                     <span class="flex items-center gap-1.5 text-[13px] text-fg-3"><x-icon name="video" :size="15" />Google Meet: {{ $google->email }}</span>
                     <form method="POST" action="{{ route('google.disconnect') }}" onsubmit="return confirm('Disconnect Google Meet? Kairo stops getting new transcripts. Meetings you have keep their minutes.')">
@@ -47,6 +51,7 @@
                         <p class="text-[12px] text-fg-3"><span x-text="e.when"></span><span x-show="e.meet"> · Kairo gets the minutes when Transcript is on in Meet</span></p>
                     </div>
                     <a x-show="e.link" :href="e.link" target="_blank" rel="noopener noreferrer" class="btn btn-quiet btn-sm"><x-icon name="external-link" :size="14" />Open</a>
+                    <span x-data="recordButton()" x-show="supported" x-cloak><button type="button" class="btn btn-sm" @click="start(e.id)" :aria-label="'Record ' + e.title"><x-icon name="mic" :size="14" />Record</button></span>
                 </div>
             </template>
             <template x-if="!upcoming.length">

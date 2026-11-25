@@ -19,6 +19,12 @@ class MeetingPolicy
         return $meeting->project_id ? (bool) $meeting->project?->isEditableBy($user) : $meeting->user_id === $user->id;
     }
 
+    /** Bước 7: chỉ người đang ghi gửi đoạn ghi, Ghi tiếp, Kết thúc. */
+    public function record(User $user, Meeting $meeting): bool
+    {
+        return $meeting->user_id === $user->id && $meeting->status === 'recording';
+    }
+
     /** Người tạo (còn xem được), hoặc Chủ dự án với meeting của dự án. */
     public function delete(User $user, Meeting $meeting): bool
     {

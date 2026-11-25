@@ -22,6 +22,7 @@ class ProcessMeeting implements ShouldQueueAfterCommit
 
     public function handle(MeetingAiService $ai): void
     {
+        set_time_limit(0); // hàng đợi sync (máy dev) chạy trong request: chép lời âm thanh lâu hơn 30 giây mặc định
         $ai->write($this->meeting);
     }
 }

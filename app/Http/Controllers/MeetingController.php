@@ -56,7 +56,8 @@ class MeetingController extends Controller
     public function regenerate(Request $request, Meeting $meeting)
     {
         $this->authorize('update', $meeting);
-        if ($meeting->status === 'recording' || ! $meeting->transcript) {
+        $audio = $meeting->source === 'recording' && collect($meeting->parts)->sum('chunks'); // chép lời lỗi: tệp còn giữ (Q12)
+        if ($meeting->status === 'recording' || (! $meeting->transcript && ! $audio)) {
             throw ValidationException::withMessages(['meeting' => 'This meeting has no transcript yet.']);
         }
         $meeting->update(['status' => 'processing', 'error' => null]);

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** 2026-11-26, Meeting như Asana AI Meetings: bản chép lời, biên bản (Page ẩn khỏi Documents), việc gợi ý chờ duyệt. */
 #[Fillable(['user_id', 'project_id', 'page_id', 'calendar_event_id', 'source', 'external_id', 'title', 'started_at', 'ended_at',
-    'status', 'error', 'attendees', 'transcript', 'suggestions', 'last_chunk_at'])]
+    'status', 'error', 'attendees', 'transcript', 'suggestions', 'parts', 'last_chunk_at'])]
 class Meeting extends Model
 {
     const STATUSES = ['recording', 'processing', 'ready', 'failed'];
@@ -17,7 +17,7 @@ class Meeting extends Model
     {
         return [
             'started_at' => 'datetime', 'ended_at' => 'datetime', 'last_chunk_at' => 'datetime',
-            'attendees' => 'array', 'transcript' => 'array', 'suggestions' => 'array',
+            'attendees' => 'array', 'transcript' => 'array', 'suggestions' => 'array', 'parts' => 'array',
         ];
     }
 

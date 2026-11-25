@@ -37,7 +37,7 @@ return [
     // 2026-11-26, Meeting: Gemini viết biên bản, gợi ý việc (gói miễn phí: dữ liệu được Google dùng cải thiện sản phẩm)
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash,gemini-flash-latest,gemini-3.8-flash'), // danh sách: model quá tải thì sang model sau
     ],
 
     // 2026-11-26, Meeting bước 4: OAuth client (Web application) ở Google Cloud; redirect mặc định APP_URL/google/callback

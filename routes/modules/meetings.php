@@ -2,6 +2,10 @@
 
 // 2026-11-26, Meeting (docs/plans/2026-11-25-meeting.md):
 //   GET           /meetings             trang Meetings (Upcoming, Past meetings)
+//   POST          /meetings/record      { calendar_event_id? }: bắt đầu tự ghi âm (bước 7)
+//   POST          /meetings/{meeting}/parts    Ghi tiếp (phần ghi mới)
+//   POST          /meetings/{meeting}/chunks   { part, seq, chunk }: một đoạn 30 giây
+//   POST          /meetings/{meeting}/finish   kết thúc ghi, chép lời + viết biên bản
 //   GET           /meetings/{meeting}   trang một meeting
 //   PATCH         /meetings/{meeting}   { project_id }: gắn dự án hoặc về cá nhân
 //   POST          /meetings/{meeting}/regenerate   viết lại biên bản từ bản chép lời
@@ -10,10 +14,15 @@
 //   DELETE        /meetings/{meeting}
 
 use App\Http\Controllers\MeetingController;
+use App\Http\Controllers\MeetingRecordingController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
     Route::get('/meetings', [MeetingController::class, 'index'])->name('meetings');
+    Route::post('/meetings/record', [MeetingRecordingController::class, 'store'])->middleware('throttle:20,1');
+    Route::post('/meetings/{meeting}/parts', [MeetingRecordingController::class, 'part'])->middleware('throttle:20,1');
+    Route::post('/meetings/{meeting}/chunks', [MeetingRecordingController::class, 'chunk'])->middleware('throttle:60,1');
+    Route::post('/meetings/{meeting}/finish', [MeetingRecordingController::class, 'finish']);
     Route::get('/meetings/{meeting}', [MeetingController::class, 'show'])->name('meetings.show');
     Route::patch('/meetings/{meeting}', [MeetingController::class, 'update']);
     Route::post('/meetings/{meeting}/regenerate', [MeetingController::class, 'regenerate'])->middleware('throttle:10,1');

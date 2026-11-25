@@ -63,11 +63,14 @@ class MeetingService
     /** Q10: xóa meeting (bản chép lời, gợi ý mất hẳn); biên bản xóa mềm vào Trash, khôi phục thì thành page thường; việc đã tạo giữ nguyên. */
     public function delete(Meeting $meeting): string
     {
-        return $this->audit->batch(function () use ($meeting) {
+        $batch = $this->audit->batch(function () use ($meeting) {
             $page = $meeting->page;
             $meeting->delete();
             $page && $this->docs->deletePage($page);
         });
+        app(MeetingRecordingService::class)->deleteFiles($meeting); // tệp ghi âm (nếu còn) đi theo meeting, sau khi xóa xong
+
+        return $batch;
     }
 
     /** Người gán được: thành viên không phải Viewer của dự án; meeting cá nhân chỉ người tạo. @return array<string, int> tên → id */
@@ -179,6 +182,12 @@ class MeetingService
             'canEdit' => $viewer->can('update', $m),
             'canDelete' => $viewer->can('delete', $m),
             'canPrivate' => $m->user_id === $viewer->id,
+            // Bước 7: người đang ghi mở lại trang thì Ghi tiếp hoặc Kết thúc; giây đã ghi để đồng hồ chạy tiếp
+            'canRecord' => $viewer->can('record', $m),
+            'canRetry' => $m->status !== 'recording' && ($m->transcript || ($m->source === 'recording' && MeetingRecordingService::seconds($m) > 0)),
+            'recorded' => MeetingRecordingService::seconds($m),
+            'maxSeconds' => MeetingRecordingService::MAX_SECONDS,
+            'chunkSeconds' => MeetingRecordingService::CHUNK_SECONDS,
         ];
     }
 

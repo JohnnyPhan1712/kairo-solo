@@ -391,6 +391,7 @@ Table meetings {
   attendees json [note: 'tên người dự']
   transcript json [note: '[{ s: người nói, t: giây từ đầu, x: câu }]']
   suggestions json [note: 'việc AI gợi ý chưa Add/Dismiss']
+  parts json [note: 'tự ghi âm: [{ start: giây từ đầu meeting, chunks }], mỗi lần Ghi tiếp một phần (tệp WebM)']
   last_chunk_at timestamp [note: 'tự ghi âm: đoạn cuối nhận được']
   created_at timestamp
   updated_at timestamp
