@@ -1,6 +1,6 @@
 # Light mode
 
-- Nhánh: `feat/light-mode` · Bắt đầu: 2026-11-26 · Trạng thái: **xong code, chưa commit**
+- Nhánh: `feat/light-mode` · Bắt đầu: 2026-11-26 · Trạng thái: **xong, đã gộp `main`**
 - Ưu tiên: 4 (thay cho Xuất ảnh Timeline, người dùng bỏ 2026-11-26)
 - Ý tưởng: Kairo hiện chỉ có giao diện tối; thêm giao diện sáng.
 
@@ -26,4 +26,4 @@
 - Kiểm bằng trình duyệt trong app ở theme sáng: đăng nhập, My tasks (List), dự án (List, Board, Timeline, Calendar, panel việc), Schedule (tuần, tháng), Planner, Inbox, Projects, menu Create, Settings › Display (Light, Dark, System đổi theo máy ngay).
 - Axe bắt lỗi tương phản của `badge-ok`, ngày Due xanh, badge overlap/missed ở theme sáng → hạ ok/warn/danger về L 0.5.
 - Smoke E2E chạy mỗi trang ở cả hai theme (26 test xanh); PHPUnit 562/562.
-- Chưa xem kỹ: Page có khối code, Dashboard biểu đồ, Admin, trang lỗi.
+- Lượt 2: xem thêm Page (khối code, bảng, công thức), Dashboard, Messages, Meetings, trang 404, hộp Share, hovercard, chọn ngày, thanh chọn nhiều; sửa khối code (nền `--rail`), thanh tiến độ Dashboard và hàng xương Meetings (`bg-raised` trắng trùng thẻ → `bg-hover`). Admin chỉ kiểm bằng axe. E2E 33/33.
