@@ -55,7 +55,7 @@ class IcsSyncService
         if ($same) {
             throw new RuntimeException("This calendar is already added as ‘{$same->name}’.");
         }
-        $events = $this->parse($this->fetch($data['url']), $user->timezone);
+        $events = $this->parse($this->fetch($data['url']), $user->timezone, self::owners($data['url'], $user));
 
         return DB::transaction(function () use ($user, $data, $events) {
             $source = $user->calendarSources()->create($data);
@@ -69,7 +69,7 @@ class IcsSyncService
     public function sync(CalendarSource $source): bool
     {
         try {
-            $this->store($source, $this->parse($this->fetch($source->url), $source->user->timezone));
+            $this->store($source, $this->parse($this->fetch($source->url), $source->user->timezone, self::owners($source->url, $source->user)));
 
             return true;
         } catch (RuntimeException $e) {
@@ -147,10 +147,28 @@ class IcsSyncService
     }
 
     /**
+     * Bước 16 Meeting: email "chính mình" trong một lịch, để bỏ lời mời mình đã từ chối. Link iCal bí mật của Google có id lịch
+     * (`/calendar/ical/<email>/private-…`) là email chủ lịch, dùng nó; không có thì dùng email tài khoản Kairo. Không dùng email Google
+     * đã kết nối Meet: đó có thể là tài khoản khác, chính người mời (thử thật 2026-11-26). @return list<string> chữ thường
+     */
+    public static function owners(string $url, User $user): array
+    {
+        $parts = explode('/', (string) parse_url($url, PHP_URL_PATH));
+        $at = array_search('ical', $parts, true);
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $google = $host === 'google.com' || str_ends_with($host, '.google.com');
+        $id = $at !== false && $google ? mb_strtolower(urldecode($parts[$at + 1] ?? '')) : '';
+
+        return str_contains($id, '@') && ! str_ends_with($id, 'calendar.google.com') ? [$id] : [mb_strtolower($user->email)];
+    }
+
+    /**
      * BR31, NFR06: mở rộng sự kiện lặp trong 7 ngày trước đến 90 ngày sau, bỏ EXDATE, STATUS:CANCELLED; trùng
      * (UID, RECURRENCE-ID) thì giữ bản có mô tả. Trả về [khóa => thuộc tính calendar_events].
+     *
+     * @param  list<string>  $me  email chính mình (owners): sự kiện mình đã từ chối bị bỏ như sự kiện bị hủy
      */
-    public function parse(string $ics, string $tz): array
+    public function parse(string $ics, string $tz, array $me = []): array
     {
         $zone = new DateTimeZone($tz);
         $today = now($tz)->startOfDay();
@@ -163,7 +181,7 @@ class IcsSyncService
 
         $events = [];
         foreach ($cal->VEVENT ?? [] as $ev) {
-            if (! isset($ev->DTSTART, $ev->UID) || strtoupper((string) $ev->STATUS) === 'CANCELLED') {
+            if (! isset($ev->DTSTART, $ev->UID) || strtoupper((string) $ev->STATUS) === 'CANCELLED' || self::declined($ev, $me)) {
                 continue;
             }
             $start = Carbon::instance($ev->DTSTART->getDateTime($zone));
@@ -187,6 +205,13 @@ class IcsSyncService
         }
 
         return $events;
+    }
+
+    /** Bước 16 Meeting: mình (một email trong $me) trả lời No lời mời này; Google vẫn giữ sự kiện trong file với PARTSTAT=DECLINED. */
+    private static function declined($ev, array $me): bool
+    {
+        return $me && collect($ev->select('ATTENDEE'))->contains(fn ($p) => strtoupper((string) ($p['PARTSTAT'] ?? '')) === 'DECLINED'
+            && in_array(mb_strtolower(preg_replace('/^mailto:/i', '', trim((string) $p))), $me, true));
     }
 
     /**

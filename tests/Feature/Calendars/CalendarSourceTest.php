@@ -10,6 +10,7 @@ use App\Models\Task;
 use App\Models\TimeBlock;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\IcsSyncService;
 use App\Services\ProjectService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -118,6 +119,33 @@ class CalendarSourceTest extends TestCase
             ['Fake call', false, null],
         ], $rows);
         $this->assertSame('https://meet.google.com/qbb-mvvh-rbt', CalendarEvent::where('uid', 'a')->sole()->link()); // nút Join
+    }
+
+    public function test_invitations_i_declined_are_left_out(): void
+    {
+        $lines = fn (string ...$l) => implode("\r\n", $l)."\r\n";
+        $me = $this->me->email;
+        Http::fake(['*' => Http::response($this->ics([
+            // như lịch Google thật: lời mời đã bấm No vẫn nằm trong file, ATTENDEE của chủ lịch có PARTSTAT=DECLINED
+            $this->event('a', $this->at(1), 'Declined call', $lines('ORGANIZER:mailto:boss@example.com', 'X-GOOGLE-CONFERENCE:https://meet.google.com/umq-ndnj-wvk',
+                'ATTENDEE;PARTSTAT=DECLINED;CN='.$me.':mailto:'.strtoupper($me), 'ATTENDEE;PARTSTAT=ACCEPTED:mailto:boss@example.com')),
+            // người khác từ chối thì cuộc họp vẫn là của mình
+            $this->event('b', $this->at(2), 'Team sync', $lines('ORGANIZER:mailto:boss@example.com',
+                'ATTENDEE;PARTSTAT=ACCEPTED:mailto:'.$me, 'ATTENDEE;PARTSTAT=DECLINED:mailto:lan@example.com')),
+        ]))]);
+        $this->add();
+
+        $this->assertSame(['Team sync'], CalendarEvent::pluck('title')->all());
+    }
+
+    public function test_my_email_in_a_calendar_comes_from_the_google_ical_link(): void
+    {
+        $google = 'https://calendar.google.com/calendar/ical/Jo.Doe%40gmail.com/private-abc123/basic.ics';
+        $this->assertSame(['jo.doe@gmail.com'], IcsSyncService::owners($google, $this->me));
+        // lịch phụ của Google (id không phải email người) và link khác: email tài khoản Kairo
+        $group = 'https://calendar.google.com/calendar/ical/en.vietnamese%23holiday%40group.v.calendar.google.com/public/basic.ics';
+        $this->assertSame([strtolower($this->me->email)], IcsSyncService::owners($group, $this->me));
+        $this->assertSame([strtolower($this->me->email)], IcsSyncService::owners(self::URL, $this->me));
     }
 
     public function test_adding_a_link_that_is_already_added_is_refused(): void

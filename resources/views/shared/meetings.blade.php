@@ -77,6 +77,8 @@
                     <a x-show="e.link" :href="e.link" target="_blank" rel="noopener noreferrer" class="btn btn-quiet btn-sm" :aria-label="'Join ' + e.title"><x-icon name="external-link" :size="14" />Join</a>
                     {{-- như Start của Asana: chỉ từ 5 phút trước giờ họp tới hết giờ --}}
                     <span x-data="recordButton()" x-show="supported && canStart(e)" x-cloak><button type="button" class="btn btn-primary btn-sm" @click="start(e.id)" :aria-label="'Record ' + e.title"><x-icon name="mic" :size="14" />Record</button></span>
+                    {{-- Bước 16: ẩn sự kiện (chức năng ẩn của ngăn Lịch: thôi tính bận ở Planner), có Undo --}}
+                    <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="hide(e)" :aria-label="'Hide ' + e.title" title="Hide"><x-icon name="x" :size="15" /></button>
                 </div>
             </template>
             <button type="button" x-show="upcoming.length > upcomingShown.length || allUpcoming && upcoming.length > 5" class="h-9 w-full px-4 text-left text-[13px] text-fg-3 hover:bg-hover hover:text-fg-2"

@@ -86,6 +86,17 @@ export default function register(Alpine) {
                 toast(this.$root, { kind: 'error', text: e.message });
             }
         },
+        // Upcoming: ẩn sự kiện lịch (PATCH như "Hide this event" của ngăn Lịch), có Undo
+        async hide(e) {
+            const set = (hidden) => api('PATCH', `/calendar-events/${e.id}`, { hidden });
+            try {
+                await set(true);
+                this.upcoming = this.upcoming.filter((x) => x.id !== e.id);
+                toast(this.$root, { text: e.title + ' hidden', done: 'Restored', undo: async () => { await set(false); await this.load(); } });
+            } catch (err) {
+                toast(this.$root, { kind: 'error', text: err.message });
+            }
+        },
         async remove(r) {
             if (!confirm(`Delete “${r.title}”? Its transcript is deleted for good; the minutes go to Trash. Tasks made from it stay.`)) return;
             try {
