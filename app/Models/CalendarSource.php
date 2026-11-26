@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** NFR05: link .ics chứa mã xác thực nên mã hóa khi lưu và không lộ ra JSON. */
-#[Fillable(['user_id', 'name', 'url', 'color', 'kind', 'sync_minutes', 'skip_words', 'only_words', 'last_synced_at', 'last_error'])]
+#[Fillable(['user_id', 'name', 'url', 'google_calendar_id', 'color', 'kind', 'sync_minutes', 'skip_words', 'only_words', 'last_synced_at', 'last_error'])]
 #[Hidden(['url'])]
 class CalendarSource extends Model
 {

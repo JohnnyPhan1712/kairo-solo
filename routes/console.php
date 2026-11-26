@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\CalendarSource;
+use App\Models\GoogleConnection;
 use App\Models\Meeting;
 use App\Services\AuditService;
+use App\Services\GoogleCalendarPushService;
 use App\Services\IcsSyncService;
 use App\Services\MeetingRecordingService;
 use Illuminate\Support\Facades\Artisan;
@@ -23,6 +25,22 @@ Artisan::command('calendars:sync', function (IcsSyncService $ics) {
 })->purpose('Sync every calendar source from its .ics link');
 
 Schedule::command('calendars:sync')->everyFiveMinutes()->withoutOverlapping();
+
+// 2026-11-27, Google Calendar chiều ra: đối soát mỗi giờ phòng job lỡ (worker dừng, Google tạm lỗi, sự kiện bị xóa tay ở Google)
+Artisan::command('calendar:push', function (GoogleCalendarPushService $push) {
+    $done = 0;
+    GoogleConnection::where('push_calendar', true)->where('needs_reconnect', false)->with('user')->get()->filter(fn ($c) => $push->enabled($c))->each(function (GoogleConnection $c) use ($push, &$done) {
+        try {
+            $push->reconcile($c->user);
+            $done++;
+        } catch (Throwable $e) { // một người lỗi không chặn người khác
+            report($e);
+        }
+    });
+    $this->info("Reconciled $done Google calendars.");
+})->purpose('Write due dates to Google Calendar for everyone who turned it on');
+
+Schedule::command('calendar:push')->hourly()->withoutOverlapping();
 
 // UC35: kiểm tra mỗi phút; chỉ gửi trong giờ làm việc từng người (BR37)
 Schedule::command('notifications:send')->everyMinute()->withoutOverlapping();

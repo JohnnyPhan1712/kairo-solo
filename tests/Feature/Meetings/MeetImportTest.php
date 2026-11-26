@@ -29,7 +29,7 @@ class MeetImportTest extends TestCase
         Http::preventStrayRequests();
         Sleep::fake();
         $this->me = User::factory()->create(['name' => 'Lan Nguyen', 'timezone' => 'UTC']);
-        $this->google = GoogleConnection::create(['user_id' => $this->me->id, 'email' => 'lan@x.com', 'refresh_token' => 'rt',
+        $this->google = GoogleConnection::create(['user_id' => $this->me->id, 'email' => 'lan@x.com', 'scopes' => GoogleService::MEET_SCOPE, 'refresh_token' => 'rt',
             'access_token' => 'at', 'expires_at' => now()->addHour()]);
     }
 

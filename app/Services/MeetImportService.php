@@ -32,7 +32,7 @@ class MeetImportService
     /** Một người; trả số meeting mới. Lỗi của một cuộc họp không chặn các cuộc khác. */
     public function import(GoogleConnection $c): int
     {
-        if ($c->needs_reconnect) {
+        if ($c->needs_reconnect || ! $c->allows(GoogleService::MEET_SCOPE)) { // 2026-11-27: kết nối chỉ cho lịch thì bỏ qua
             return 0;
         }
         try {

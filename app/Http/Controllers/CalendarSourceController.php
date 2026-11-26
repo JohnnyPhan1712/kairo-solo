@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CalendarSource;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\GoogleCalendarService;
 use App\Services\IcsSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -33,7 +34,8 @@ class CalendarSourceController extends Controller
         try {
             $source = $this->ics->add($request->user(), $data);
         } catch (RuntimeException $e) {
-            throw ValidationException::withMessages(['url' => $e->getMessage()]); // UC28 2a: không lưu gì
+            // UC28 2a: không lưu gì
+            throw ValidationException::withMessages([isset($data['google_calendar_id']) ? 'google_calendar_id' : 'url' => $e->getMessage()]);
         }
 
         return response()->json($this->row($source, $request->user()), 201);
@@ -59,6 +61,33 @@ class CalendarSourceController extends Controller
         return response()->json(['batch_id' => $audit->batch(fn () => $source->delete())]);
     }
 
+    /** 2026-11-27: lịch Google để chọn ở Add a calendar; `added` = đã thêm (bằng API hoặc link iCal). Chưa cấp quyền: 422 kèm cách cấp. */
+    public function google(Request $request, GoogleCalendarService $google)
+    {
+        $user = $request->user();
+        try {
+            $list = $google->calendars($user);
+        } catch (RuntimeException $e) {
+            throw ValidationException::withMessages(['google' => $e->getMessage()]);
+        }
+        $added = $user->calendarSources()->get()->map(fn ($s) => IcsSyncService::calendarId($s))->filter()->all();
+
+        return response()->json(array_map(fn ($c) => $c + ['added' => in_array(mb_strtolower($c['id']), $added, true)], $list));
+    }
+
+    /** 2026-11-27: nguồn link iCal của Google chuyển sang đọc qua Calendar API (giữ sự kiện, việc, meeting đã gắn). */
+    public function switchToGoogle(Request $request, CalendarSource $source)
+    {
+        $this->authorize('manage', $source);
+        try {
+            $this->ics->switchToGoogle($source);
+        } catch (RuntimeException $e) {
+            throw ValidationException::withMessages(['google' => $e->getMessage()]);
+        }
+
+        return response()->json($this->row($source->fresh(), $request->user()));
+    }
+
     /** UC29: đồng bộ ngay; lỗi nằm trong error của dòng trả về. */
     public function sync(Request $request, CalendarSource $source)
     {
@@ -79,7 +108,10 @@ class CalendarSourceController extends Controller
             'only_words' => ['sometimes', 'nullable', 'string', 'max:1000'], // Đợt 26
             'kind' => ['sometimes', 'in:event,task'], // rà soát N1; đổi tên 2026-11-19
             'sync_minutes' => ['sometimes', 'integer', 'in:5,15,30,60'], // rà soát N2
-        ] + ($creating ? ['url' => ['required', 'string', 'max:2048', 'url:http,https']] : []);
+        ] + ($creating ? [
+            'url' => ['required_without:google_calendar_id', 'prohibits:google_calendar_id', 'string', 'max:2048', 'url:http,https'],
+            'google_calendar_id' => ['sometimes', 'string', 'max:255'], // 2026-11-27: lịch Google đọc qua Calendar API
+        ] : []);
     }
 
     /** Một nguồn cho trang Settings và ngăn Lịch: chỉ tên máy chủ, không bao giờ link (NFR05); sự kiện từ hôm nay. */
@@ -91,7 +123,9 @@ class CalendarSourceController extends Controller
         return [
             'id' => $s->id,
             'name' => $s->name,
-            'host' => $this->ics->host($s->url),
+            'host' => $this->ics->host($s),
+            'google' => (bool) $s->google_calendar_id,
+            'switchable' => ! $s->google_calendar_id && IcsSyncService::googleId($s->url) !== null, // link iCal của Google
             'color' => (int) ($s->color ?: 4),
             'skip_words' => $s->skip_words ?? '',
             'only_words' => $s->only_words ?? '',

@@ -28,7 +28,7 @@ async function syncAll(ids, onRow) {
 
 export default function register(Alpine) {
     // Settings → Calendar sources (UC28)
-    const blank = () => ({ name: '', url: '', color: 4, kind: 'event', sync_minutes: 30, only_words: '', skip_words: '' }); // rà soát N2: course 5, calendar 30
+    const blank = () => ({ name: '', url: '', google_calendar_id: '', color: 4, kind: 'event', sync_minutes: 30, only_words: '', skip_words: '' }); // rà soát N2: course 5, calendar 30
     Alpine.data('calendarSources', (rows, open = false) => ({
         rows,
         form: blank(),
@@ -36,15 +36,30 @@ export default function register(Alpine) {
         showAdd: open || !rows.length,
         errors: {},
         adding: false,
+        mode: 'link', // 2026-11-27: 'google' = chọn lịch Google (Calendar API)
+        google: null, // danh sách lịch Google, null = đang tải
+        googleError: '',
         edit: null, // { id, name, color, kind, sync_minutes, only_words, skip_words } của dòng đang sửa
         busy: [],
         ago,
 
+        async loadGoogle() {
+            this.googleError = '';
+            try {
+                this.google = await api('GET', '/calendar-sources/google');
+            } catch (e) {
+                this.google = [];
+                this.googleError = e.errors?.google?.[0] || e.message;
+            }
+        },
         async add() {
             this.adding = true;
             this.errors = {};
+            const { url, google_calendar_id, ...rest } = this.form;
             try {
-                this.rows.push(await api('POST', '/calendar-sources', this.form));
+                this.rows.push(await api('POST', '/calendar-sources', this.mode === 'google' ? { ...rest, google_calendar_id } : { ...rest, url }));
+                this.google = null;
+                this.mode = 'link';
                 this.rows.sort((a, b) => a.name.localeCompare(b.name));
                 toast(this.$el, this.form.name + ' added');
                 this.form = blank();
@@ -53,6 +68,18 @@ export default function register(Alpine) {
                 this.errors = e.errors || { url: [e.message] }; // UC28 2a: lỗi kèm tên máy chủ
             } finally {
                 this.adding = false;
+            }
+        },
+        // 2026-11-27: link iCal của Google sang Calendar API, giữ sự kiện cũ
+        async switchToGoogle(s) {
+            this.busy = [s.id];
+            try {
+                this.put(await api('POST', `/calendar-sources/${s.id}/google`));
+                toast(this.$el, s.name + ' now syncs through Google');
+            } catch (e) {
+                toast(this.$el, { kind: 'error', text: e.errors?.google?.[0] || e.message });
+            } finally {
+                this.busy = [];
             }
         },
         async save() {

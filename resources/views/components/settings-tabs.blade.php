@@ -6,7 +6,6 @@
         'schedule' => ['Schedule', 'clock', '/settings/schedule'], // Đợt 26
         'sources' => ['Calendar sources', 'calendar-sync', '/calendar-sources'],
         'email' => ['Inbox address', 'mail', '/settings/inbox-address'],
-        'export' => ['Calendar export', 'link', '/settings/calendar-export'],
         'reminders' => ['Notifications', 'bell', '/settings/notifications'],
     ];
 @endphp

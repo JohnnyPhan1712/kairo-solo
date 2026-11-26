@@ -28,12 +28,13 @@
                             <p class="text-[12px] text-fg-3 truncate" x-text="s.host + ' · ' + (s.kind === 'task' ? 'Task' : 'Event') + ' · Synced ' + ago(s.synced_at)"></p>
                         </div>
                         <span x-show="s.error" x-cloak class="badge badge-warn"><x-icon name="triangle-alert" :size="12" />Sync failed</span>
-                        <x-popover align="right" panel-class="w-44 p-1">
+                        <x-popover align="right" panel-class="w-56 p-1">
                             <x-slot:trigger>
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" x-bind:aria-label="'Options for ' + s.name"><x-icon name="ellipsis" :size="16" /></button>
                             </x-slot:trigger>
                             <ul role="menu">
                                 <li><button type="button" role="menuitem" class="nav-item w-full" :disabled="busy.includes(s.id)" @click="close(); sync([s.id])"><x-icon name="refresh-cw" :size="16" />Sync now</button></li>
+                                <li x-show="s.switchable"><button type="button" role="menuitem" class="nav-item w-full" :disabled="busy.includes(s.id)" @click="close(); switchToGoogle(s)"><x-icon name="arrow-right" :size="16" />Sync through Google</button></li>
                                 <li><button type="button" role="menuitem" class="nav-item w-full" @click="close(); edit = { id: s.id, name: s.name, color: s.color, kind: s.kind, sync_minutes: s.sync_minutes, only_words: s.only_words, skip_words: s.skip_words }"><x-icon name="pencil" :size="16" />Edit</button></li>
                                 <li><button type="button" role="menuitem" class="nav-item w-full" @click="close(); remove(s)"><x-icon name="trash-2" :size="16" />Delete</button></li>
                             </ul>
@@ -64,10 +65,31 @@
 
         {{-- UC28: thêm tại chỗ, không popup --}}
         <form x-show="showAdd" x-cloak @submit.prevent="add()" @keydown.escape.stop="rows.length && (showAdd = false)" class="mt-3 flex flex-col gap-3 max-w-[520px]" aria-label="Add a calendar">
-            <div class="flex flex-col gap-1.5">
+            {{-- 2026-11-27: lịch Google chọn từ danh sách (đọc qua Calendar API), lịch khác dán link .ics --}}
+            <label class="flex flex-col gap-1.5 text-[13px] font-semibold text-fg-2">From
+                <select class="input h-9 w-56 font-normal" x-model="mode" @change="mode === 'google' && loadGoogle()">
+                    <option value="link">A link (.ics)</option>
+                    <option value="google">My Google calendars</option>
+                </select>
+            </label>
+            <div class="flex flex-col gap-1.5" x-show="mode === 'link'">
                 <label for="src-url" class="text-[13px] font-semibold text-fg-2">Link (.ics)</label>
-                <input id="src-url" class="input" type="url" placeholder="https://courses.example.edu/calendar/export.ics" x-model="form.url" required :aria-invalid="!!errors.url">
+                <input id="src-url" class="input" type="url" placeholder="https://courses.example.edu/calendar/export.ics" x-model="form.url" :required="mode === 'link'" :aria-invalid="!!errors.url">
                 <p x-show="errors.url" x-cloak class="text-[12px] text-danger" x-text="errors.url?.[0]"></p>
+            </div>
+            <div class="flex flex-col gap-1.5" x-show="mode === 'google'" x-cloak>
+                <label for="src-google" class="text-[13px] font-semibold text-fg-2">Google calendar</label>
+                <p x-show="google === null" class="text-[13px] text-fg-3">Loading your calendars…</p>
+                <select id="src-google" x-show="google?.length" class="input h-9 font-normal" x-model="form.google_calendar_id" :required="mode === 'google'"
+                        @change="form.name ||= google.find((c) => c.id === form.google_calendar_id)?.name || ''" :aria-invalid="!!errors.google_calendar_id">
+                    <option value="">Choose a calendar</option>
+                    <template x-for="c in google || []" :key="c.id">
+                        <option :value="c.id" :disabled="c.added" x-text="c.name + (c.primary ? ' (main)' : '') + (c.added ? ' · added' : '')"></option>
+                    </template>
+                </select>
+                <p x-show="errors.google_calendar_id" x-cloak class="text-[12px] text-danger" x-text="errors.google_calendar_id?.[0]"></p>
+                <p x-show="googleError" x-cloak class="text-[13px] text-fg-2"><span x-text="googleError"></span>
+                    <a href="{{ url('/google/connect?back=calendars') }}" target="_top" class="text-accent-text underline">Connect Google</a></p>
             </div>
             <div class="flex flex-col gap-1.5">
                 <label for="src-name" class="text-[13px] font-semibold text-fg-2">Name</label>
@@ -86,7 +108,7 @@
                 <textarea class="input min-h-16 py-1.5 font-normal" rows="2" maxlength="1000" x-model="form.skip_words" placeholder="One phrase per line"></textarea>
             </label>
             <div class="flex gap-2">
-                <x-btn variant="primary" icon="plus" type="submit" size="sm" x-bind:disabled="adding"><span x-text="adding ? 'Checking the link…' : 'Add calendar'">Add calendar</span></x-btn>
+                <x-btn variant="primary" icon="plus" type="submit" size="sm" x-bind:disabled="adding"><span x-text="adding ? (mode === 'google' ? 'Reading the calendar…' : 'Checking the link…') : 'Add calendar'">Add calendar</span></x-btn>
                 <x-btn size="sm" x-show="rows.length" @click="showAdd = false">Cancel</x-btn>
             </div>
         </form>

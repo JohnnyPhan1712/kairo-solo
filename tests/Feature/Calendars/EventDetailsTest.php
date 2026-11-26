@@ -63,7 +63,7 @@ class EventDetailsTest extends TestCase
 
         $e = CalendarEvent::sole();
         $this->assertSame([
-            'Room B1.10', 'https://courses.uit.edu.vn/mod/quiz/view.php?id=7&a=1', 'IS207.Q11, Web, Lab', 'Dr. Nguyen', 'An, binh@uit.edu.vn',
+            'Room B1.10', 'https://courses.uit.edu.vn/mod/quiz/view.php?id=7&a=1', 'IS207.Q11, Web, Lab', 'Dr. Nguyen', 'An, binh', // không có tên: phần trước @ (2026-11-27, email không ra giao diện)
         ], [$e->location, $e->url, $e->categories, $e->organizer, $e->attendees]);
         // Bước 14 Meeting: email người dự (chữ thường) để khớp tài khoản Kairo
         $this->assertSame('an@uit.edu.vn,binh@uit.edu.vn', $e->attendee_emails);
