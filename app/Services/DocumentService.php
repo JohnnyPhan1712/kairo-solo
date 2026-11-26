@@ -214,22 +214,29 @@ class DocumentService
             $copy = $this->createPage($page->project ?? $page->user, $actor, ['title' => $title, 'icon' => $page->icon]);
             $copy->wide = $page->wide;
             if ($withContent && $page->content) {
-                $json = json_encode($page->content);
-                foreach ($page->attachments()->where('inline', true)->get() as $a) {
-                    if (! $a->path || ! str_contains($json, '"\/attachments\/'.$a->id.'"')) {
-                        continue;
-                    }
-                    $path = 'attachments/'.Str::random(40).'.'.pathinfo($a->path, PATHINFO_EXTENSION);
-                    Storage::copy($a->path, $path);
-                    $new = $copy->attachments()->create(['creator_id' => $actor->id, 'kind' => 'file', 'inline' => true, 'name' => $a->name, 'path' => $path, 'mime_type' => $a->mime_type, 'size' => $a->size]);
-                    $json = str_replace('"\/attachments\/'.$a->id.'"', '"\/attachments\/'.$new->id.'"', $json);
-                }
-                $copy->content = json_decode($json, true);
+                $copy->content = $this->copyInlineImages($page, $copy, $actor, $page->content);
             }
             $copy->save();
 
             return $copy;
         });
+    }
+
+    /** Ảnh trong văn bản của $from mà $content dùng: chép thành tệp mới của $to và đổi link, để $to không phụ thuộc $from bị xóa. */
+    public function copyInlineImages(Page $from, Page $to, User $actor, array $content): array
+    {
+        $json = json_encode($content);
+        foreach ($from->attachments()->where('inline', true)->get() as $a) {
+            if (! $a->path || ! str_contains($json, '"\/attachments\/'.$a->id.'"')) {
+                continue;
+            }
+            $path = 'attachments/'.Str::random(40).'.'.pathinfo($a->path, PATHINFO_EXTENSION);
+            Storage::copy($a->path, $path);
+            $new = $to->attachments()->create(['creator_id' => $actor->id, 'kind' => 'file', 'inline' => true, 'name' => $a->name, 'path' => $path, 'mime_type' => $a->mime_type, 'size' => $a->size]);
+            $json = str_replace('"\/attachments\/'.$a->id.'"', '"\/attachments\/'.$new->id.'"', $json);
+        }
+
+        return json_decode($json, true);
     }
 
     // ---------- Category (Đợt 19) ----------
@@ -321,10 +328,25 @@ class DocumentService
         });
     }
 
-    public function deletePage(Page $page): string
+    /**
+     * $replacement (MCP 2b, page mới cùng nơi, nơi gọi kiểm): link đính kèm tới page cũ và tab Page chuyển sang page mới
+     * thay vì mất. Attachment không tự ghi lần sửa nên ghi tay để Undo trả link về; tab không có nhật ký nên giữ page mới.
+     */
+    public function deletePage(Page $page, ?Page $replacement = null): string
     {
-        return $this->audit->batch(function () use ($page) {
-            View::where('type', 'page')->whereIn('config->page', [$page->id, (string) $page->id])->delete();
+        return $this->audit->batch(function () use ($page, $replacement) {
+            $tabs = View::where('type', 'page')->whereIn('config->page', [$page->id, (string) $page->id]);
+            if (! $replacement) {
+                $tabs->delete();
+            } else {
+                $tabs->get()->each(fn (View $v) => $v->update(['config' => ['page' => $replacement->id] + $v->config]));
+                Attachment::where('kind', 'link')->where('url', self::pageLink($page))->get()->each(function (Attachment $a) use ($page, $replacement) {
+                    $old = $a->only('url', 'name');
+                    $named = $a->name === mb_substr($page->title ?: 'Untitled page', 0, 255); // tên tự đặt của link thì giữ
+                    $a->update(['url' => self::pageLink($replacement)] + ($named ? ['name' => mb_substr($replacement->title ?: 'Untitled page', 0, 255)] : []));
+                    $this->audit->record($a, 'updated', $old, $a->only('url', 'name'));
+                });
+            }
             $page->delete();
         });
     }

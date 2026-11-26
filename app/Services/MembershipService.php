@@ -36,41 +36,54 @@ class MembershipService
      */
     public function invite(Project $project, User $by, array $emails, string $role): array
     {
-        $result = ['invited' => [], 'added' => [], 'invalid' => [], 'skipped' => [], 'unknown' => [], 'failed' => []];
-        $members = $project->users()->pluck('email')->map(fn ($e) => strtolower($e))->all();
-        $emails = array_unique(array_map(fn ($e) => strtolower(trim($e)), $emails));
+        $result = ['invited' => [], 'added' => [], 'failed' => []] + $this->sort($project, $emails);
         // Rà soát S2: kiểm trước khi gửi thư nào. Đếm cả địa chỉ sẽ bị bỏ qua (sai, đã là thành viên) nên có thể từ chối hơi sớm khi gần đầy.
         $left = self::MAX_PENDING - $project->invitations()->whereNotNull('email')->whereNull('accepted_at')->where('expires_at', '>', now())->count();
-        if (count($emails) > $left) {
+        if (array_sum(array_map('count', array_intersect_key($result, array_flip(['add', 'invite', 'invalid', 'skipped', 'unknown'])))) > $left) {
             throw ValidationException::withMessages(['emails' => 'A project can have '.self::MAX_PENDING.' pending invitations. '
                 .($left > 0 ? "You can send $left more." : 'Revoke some before inviting more people.')]);
         }
+        foreach ($result['add'] as $email => $account) {
+            if ($this->add($project, $by, $account, $role)) {
+                $result['added'][] = $account;
+            } else {
+                $result['skipped'][] = $email;
+            }
+        }
+        foreach ($result['invite'] as $email) {
+            $invitation = $project->invitations()->create([
+                'email' => $email, 'role' => $role, 'token' => User::newToken(), 'invited_by' => $by->id,
+                'expires_at' => now()->addDays(self::EMAIL_DAYS),
+            ]);
+            $result['invited'][] = $invitation;
+            try {
+                Mail::to($email)->queue(new ProjectInvitationMail($invitation)); // rà soát P4: worker gửi, lỗi SMTP vào failed_jobs
+            } catch (Throwable) {
+                $result['failed'][] = $invitation->id; // UC17 2b: không vào được hàng đợi; lời mời vẫn dùng được, gửi link trực tiếp
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Phân loại email trước khi mời (dùng chung cho invite và bản xem trước của MCP): invalid (sai), unknown (chưa có tài
+     * khoản khi tắt đăng ký), skipped (đã là thành viên hoặc có lời mời chờ), add (email => User, thêm thẳng), invite (gửi thư).
+     */
+    public function sort(Project $project, array $emails): array
+    {
+        $result = ['invalid' => [], 'unknown' => [], 'skipped' => [], 'add' => [], 'invite' => []];
+        $members = $project->users()->pluck('email')->map(fn ($e) => strtolower($e))->all();
+        $emails = array_unique(array_map(fn ($e) => strtolower(trim($e)), $emails));
         $accounts = User::whereIn('email', $emails)->get()->keyBy(fn (User $u) => strtolower($u->email));
         foreach ($emails as $email) {
-            if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $result['invalid'][] = $email;
-            } elseif (! config('app.registration') && ! $accounts->has($email)) {
-                $result['unknown'][] = $email;
-            } elseif (in_array($email, $members) || $this->pendingFor($project, $email)) {
-                $result['skipped'][] = $email;
-            } elseif ($accounts->has($email)) {
-                if ($this->add($project, $by, $accounts[$email], $role)) {
-                    $result['added'][] = $accounts[$email];
-                } else {
-                    $result['skipped'][] = $email;
-                }
-            } else {
-                $invitation = $project->invitations()->create([
-                    'email' => $email, 'role' => $role, 'token' => User::newToken(), 'invited_by' => $by->id,
-                    'expires_at' => now()->addDays(self::EMAIL_DAYS),
-                ]);
-                $result['invited'][] = $invitation;
-                try {
-                    Mail::to($email)->queue(new ProjectInvitationMail($invitation)); // rà soát P4: worker gửi, lỗi SMTP vào failed_jobs
-                } catch (Throwable) {
-                    $result['failed'][] = $invitation->id; // UC17 2b: không vào được hàng đợi; lời mời vẫn dùng được, gửi link trực tiếp
-                }
-            }
+            match (true) {
+                ! filter_var($email, FILTER_VALIDATE_EMAIL) => $result['invalid'][] = $email,
+                ! config('app.registration') && ! $accounts->has($email) => $result['unknown'][] = $email,
+                in_array($email, $members) || $this->pendingFor($project, $email) => $result['skipped'][] = $email,
+                $accounts->has($email) => $result['add'][$email] = $accounts[$email],
+                default => $result['invite'][] = $email,
+            };
         }
 
         return $result;
