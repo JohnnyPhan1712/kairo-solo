@@ -14,7 +14,7 @@
         'starred' => (bool) $project->members()->where('user_id', auth()->id())->value('starred'),
         'due' => $project->due_date?->toDateString(), 'workDays' => $project->work_days, 'archived' => (bool) $project->archived_at,
     ]))">
-    <div class="flex items-end justify-between gap-4 px-6 pt-5">
+    <div class="flex items-end justify-between gap-4 px-6 pt-5 max-md:flex-wrap max-md:gap-y-2">
         <div class="min-w-0">
             <h1 class="flex min-w-0 items-center gap-1.5 text-xl font-semibold tracking-tight">
                 <span class="dot-route mr-1"></span>
