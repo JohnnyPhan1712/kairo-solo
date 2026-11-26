@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Jobs\PushGoogleCalendar;
 use App\Models;
 use App\Services\AuditService;
 use App\View\Composers\AppShellComposer;
@@ -38,6 +39,17 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(JobProcessing::class, fn () => Models\Project::forgetRoles()); // queue worker sống lâu (P4)
         Models\ProjectMember::saved(fn () => Models\Project::forgetRoles());
         Models\ProjectMember::deleted(fn () => Models\Project::forgetRoles());
+
+        // 2026-11-27, Google Calendar chiều ra: Due, Planned có giờ đổi thì ghi lại lịch chính (job bỏ qua người chưa bật)
+        Models\TimeBlock::saved(fn (Models\TimeBlock $b) => PushGoogleCalendar::for($b->user_id));
+        Models\TimeBlock::deleted(fn (Models\TimeBlock $b) => PushGoogleCalendar::for($b->user_id));
+        Models\Task::saved(function (Models\Task $t) {
+            if ($t->wasRecentlyCreated || $t->wasChanged(['title', 'due_at', 'status', 'assignee_id', 'deleted_at'])) {
+                PushGoogleCalendar::for($t->assignee_id);
+                $t->wasChanged('assignee_id') && PushGoogleCalendar::for($t->getOriginal('assignee_id'));
+            }
+        });
+        Models\Task::deleted(fn (Models\Task $t) => PushGoogleCalendar::for($t->assignee_id)); // vào Trash, xóa hẳn
 
         // Rà soát H1: dữ liệu khung trang tính ở composer, Blade không gọi service
         View::composer('components.app-shell', AppShellComposer::class);

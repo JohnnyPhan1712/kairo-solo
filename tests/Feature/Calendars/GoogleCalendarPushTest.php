@@ -1,0 +1,153 @@
+<?php
+
+namespace Tests\Feature\Calendars;
+
+use App\Jobs\PushGoogleCalendar;
+use App\Models\GoogleConnection;
+use App\Models\Task;
+use App\Models\TimeBlock;
+use App\Models\User;
+use App\Services\AuditService;
+use App\Services\GoogleCalendarPushService;
+use App\Services\GoogleCalendarService;
+use App\Services\GoogleService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
+
+/** 2026-11-27, Google Calendar hai chiều, chiều ra: Due + Planned có giờ lên lịch chính, chỉ đụng sự kiện có dấu Kairo. */
+class GoogleCalendarPushTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $me;
+
+    private array $remote = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Http::preventStrayRequests();
+        $this->me = User::factory()->create(['timezone' => 'Asia/Ho_Chi_Minh']);
+        GoogleConnection::create(['user_id' => $this->me->id, 'email' => 'me@gmail.com', 'refresh_token' => 'rt', 'access_token' => 'at',
+            'expires_at' => now()->addHour(), 'scopes' => implode(' ', GoogleService::SCOPES), 'push_calendar' => true]);
+        Http::fake([
+            GoogleCalendarService::API.'/users/me/calendarList*' => Http::response(['items' => [['id' => 'me@gmail.com', 'summary' => 'Me', 'primary' => true]]]),
+            GoogleCalendarService::API.'/calendars/primary/events*' => fn (Request $r) => $r->method() === 'GET' ? Http::response(['items' => $this->remote]) : Http::response(['id' => 'new']),
+            GoogleCalendarService::API.'/calendars/me%40gmail.com/events*' => Http::response(['items' => []]),
+        ]);
+    }
+
+    private function task(array $attrs = []): Task
+    {
+        return Task::create($attrs + ['title' => 'Write ERD', 'creator_id' => $this->me->id, 'assignee_id' => $this->me->id, 'status' => Task::TODO]);
+    }
+
+    private function sent(string $method): array
+    {
+        return Http::recorded(fn (Request $r) => $r->method() === $method && str_contains($r->url(), '/calendars/primary/events'))->map(fn ($p) => $p[0])->values()->all();
+    }
+
+    public function test_due_and_timed_planned_times_are_what_kairo_writes(): void
+    {
+        Queue::fake();
+        $timed = $this->task(['due_at' => now()->addDays(2)->setTime(9, 0)]);
+        $allDay = $this->task(['title' => 'Report', 'due_at' => now('Asia/Ho_Chi_Minh')->addDays(3)->setTime(23, 59, 59)->utc()]);
+        $this->task(['title' => 'Done', 'status' => Task::DONE, 'due_at' => now()->addDay()]);
+        $this->task(['title' => 'Far', 'due_at' => now()->addDays(200)]);
+        $this->task(['title' => 'Planned by day only', 'planned_on' => now()->addDay()->toDateString()]);
+        $block = TimeBlock::create(['task_id' => $timed->id, 'user_id' => $this->me->id, 'start_at' => now()->addDay()->setTime(7, 0), 'end_at' => now()->addDay()->setTime(8, 30)]);
+        $trashed = $this->task(['title' => 'Trashed']);
+        TimeBlock::create(['task_id' => $trashed->id, 'user_id' => $this->me->id, 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHour()]);
+        app(AuditService::class)->batch(fn () => $trashed->delete());
+
+        $want = app(GoogleCalendarPushService::class)->desired($this->me);
+
+        $this->assertEqualsCanonicalizing(["due:$timed->id", "due:$allDay->id", "block:$block->id"], array_keys($want));
+        $this->assertSame('Due: Write ERD', $want["due:$timed->id"]['summary']);
+        $this->assertSame('transparent', $want["due:$timed->id"]['transparency']); // hạn không chiếm giờ
+        $this->assertSame(['date' => now('Asia/Ho_Chi_Minh')->addDays(3)->toDateString()], $want["due:$allDay->id"]['start']);
+        $b = $want["block:$block->id"];
+        $this->assertSame(['Write ERD', 'opaque', false], [$b['summary'], $b['transparency'], $b['reminders']['useDefault']]);
+        $this->assertSame(now()->addDay()->setTime(7, 0)->tz('Asia/Ho_Chi_Minh')->toRfc3339String(), $b['start']['dateTime']);
+        $this->assertSame(["block:$block->id", '1'], [$b['extendedProperties']['private'][GoogleCalendarService::MARK], $b['extendedProperties']['private']['kairoApp']]);
+        $this->assertStringContainsString("/my-tasks?task=$timed->id", $b['description']);
+    }
+
+    public function test_reconcile_adds_changes_and_removes_only_kairo_events(): void
+    {
+        Queue::fake();
+        $t = $this->task(['due_at' => now()->addDays(2)->setTime(9, 0)]);
+        $block = TimeBlock::create(['task_id' => $t->id, 'user_id' => $this->me->id, 'start_at' => now()->addDay()->setTime(7, 0), 'end_at' => now()->addDay()->setTime(8, 0)]);
+        $want = app(GoogleCalendarPushService::class)->desired($this->me);
+        $mark = fn ($key, $h) => ['extendedProperties' => ['private' => [GoogleCalendarService::MARK => $key, 'kairoApp' => '1', 'h' => $h]]];
+        $this->remote = [
+            ['id' => 'e1'] + $mark("due:$t->id", $want["due:$t->id"]['extendedProperties']['private']['h']), // đúng rồi: không gọi
+            ['id' => 'e2'] + $mark('block:999', 'x'), // khối đã xóa
+            ['id' => 'e3', 'summary' => 'My dentist'], // sự kiện của người dùng (lọt vào kết quả cũng không bị đụng)
+        ];
+
+        $this->assertSame([1, 0, 1], app(GoogleCalendarPushService::class)->reconcile($this->me));
+
+        $this->assertSame("block:$block->id", $this->sent('POST')[0]['extendedProperties']['private'][GoogleCalendarService::MARK]);
+        $this->assertCount(1, $deleted = $this->sent('DELETE'));
+        $this->assertStringEndsWith('/events/e2', $deleted[0]->url());
+        $this->assertSame([], $this->sent('PUT'));
+        $this->assertTrue(collect($this->sent('GET'))->contains(fn (Request $r) => $r['privateExtendedProperty'] === 'kairoApp=1'));
+
+        $this->remote[0]['extendedProperties']['private']['h'] = 'stale';
+        app(GoogleCalendarPushService::class)->reconcile($this->me);
+        $this->assertStringEndsWith('/events/e1', $this->sent('PUT')[0]->url());
+    }
+
+    public function test_changes_queue_one_push_only_for_people_who_turned_it_on(): void
+    {
+        Queue::fake();
+        $t = $this->task(['due_at' => now()->addDay()]);
+        TimeBlock::create(['task_id' => $t->id, 'user_id' => $this->me->id, 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
+        Queue::assertPushed(PushGoogleCalendar::class, fn ($job) => $job->userId === $this->me->id && $job->delay !== null);
+
+        $other = User::factory()->create();
+        Queue::fake();
+        Task::create(['title' => 'Theirs', 'creator_id' => $other->id, 'assignee_id' => $other->id, 'status' => Task::TODO, 'due_at' => now()->addDay()]);
+        Queue::assertNothingPushed();
+    }
+
+    public function test_turning_on_switches_the_main_calendar_ical_source_and_turning_off_removes_kairo_events(): void
+    {
+        Queue::fake();
+        $this->me->googleConnection->update(['push_calendar' => false]);
+        $source = $this->me->calendarSources()->create(['name' => 'Main', 'url' => 'https://calendar.google.com/calendar/ical/me%40gmail.com/private-x/basic.ics', 'kind' => 'event']);
+        $t = $this->task(['due_at' => now()->addDays(2)]);
+
+        $this->actingAs($this->me)->from('/settings/apps')->post('/google/calendar-push', ['on' => 1])->assertRedirect('/settings/apps')
+            ->assertSessionHas('status', fn ($s) => str_contains($s, '1 added'));
+        $this->assertTrue($this->me->googleConnection->fresh()->push_calendar);
+        $this->assertSame('me@gmail.com', $source->fresh()->google_calendar_id); // không còn đọc lại sự kiện Kairo qua file iCal
+
+        $this->remote = [['id' => 'e9', 'extendedProperties' => ['private' => [GoogleCalendarService::MARK => "due:$t->id", 'kairoApp' => '1', 'h' => 'h']]]];
+        $this->post('/google/calendar-push', ['on' => 0])->assertSessionHas('status', 'Removed 1 Kairo events from Google Calendar.');
+        $this->assertFalse($this->me->googleConnection->fresh()->push_calendar);
+    }
+
+    public function test_turning_on_needs_write_access(): void
+    {
+        $this->me->googleConnection->update(['push_calendar' => false, 'scopes' => GoogleService::CALENDAR_READ_SCOPE]);
+        $this->actingAs($this->me)->post('/google/calendar-push', ['on' => 1])->assertSessionHas('status.kind', 'error');
+        $this->assertFalse($this->me->googleConnection->fresh()->push_calendar);
+        Http::assertNothingSent();
+    }
+
+    public function test_disconnecting_removes_kairo_events_first(): void
+    {
+        Http::fake([GoogleService::REVOKE_URL => Http::response([])]);
+        $this->remote = [['id' => 'e5', 'extendedProperties' => ['private' => [GoogleCalendarService::MARK => 'due:1', 'kairoApp' => '1', 'h' => 'h']]]];
+
+        $this->actingAs($this->me)->delete('/google')->assertSessionHas('status', 'Google disconnected');
+
+        $this->assertCount(1, $this->sent('DELETE'));
+        $this->assertNull($this->me->fresh()->googleConnection);
+    }
+}

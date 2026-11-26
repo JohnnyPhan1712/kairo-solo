@@ -207,7 +207,11 @@ class User extends Authenticatable implements OAuthenticatable
         return $this->hasMany(Page::class);
     }
 
-    /** 2026-11-26, Meeting: tài khoản Google đã kết nối (đọc bản chép lời Meet). @return HasOne<GoogleConnection, $this> */
+    /**
+     * 2026-11-26, Meeting: tài khoản Google đã kết nối (bản chép lời Meet; 2026-11-27: lịch Google).
+     *
+     * @return HasOne<GoogleConnection, $this>
+     */
     public function googleConnection(): HasOne
     {
         return $this->hasOne(GoogleConnection::class);

@@ -3,11 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\GoogleConnection;
+use App\Services\GoogleCalendarPushService;
+use App\Services\GoogleCalendarService;
 use App\Services\GoogleService;
+use App\Services\IcsSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 /** 2026-11-26, Meeting bước 4: Kết nối / ngắt kết nối Google Meet. Không có Policy: chỉ đụng kết nối của người đăng nhập. */
 class GoogleController extends Controller
@@ -50,13 +54,48 @@ class GoogleController extends Controller
         return redirect($back)->with('status', "Google connected ({$c->email}).");
     }
 
-    public function disconnect(Request $request): RedirectResponse
+    /**
+     * 2026-11-27: bật, tắt ghi Due + Planned có giờ lên lịch chính. Bật: nguồn link iCal của lịch chính chuyển sang Calendar API
+     * trước (file iCal không mang dấu Kairo, đọc vào sẽ trùng); lỗi thì không bật. Tắt: xóa các sự kiện Kairo đã ghi.
+     */
+    public function push(Request $request, IcsSyncService $ics, GoogleCalendarService $calendar, GoogleCalendarPushService $push): RedirectResponse
+    {
+        $user = $request->user();
+        $c = GoogleConnection::where('user_id', $user->id)->firstOrFail();
+        $on = $request->boolean('on');
+        try {
+            if ($on) {
+                if (! $c->allows(GoogleService::CALENDAR_WRITE_SCOPE)) {
+                    throw new RuntimeException('Allow Kairo to write to your Google Calendar first (Allow the rest).');
+                }
+                $primary = mb_strtolower($c->allows(GoogleService::CALENDAR_LIST_SCOPE)
+                    ? (collect($calendar->calendars($user))->firstWhere('primary', true)['id'] ?? $c->email) : $c->email);
+                $user->calendarSources()->get()->filter(fn ($s) => ! $s->google_calendar_id && IcsSyncService::googleId($s->url) === $primary)
+                    ->each(fn ($s) => $ics->switchToGoogle($s));
+            }
+            $c->update(['push_calendar' => $on]);
+            [$added, , $removed] = $push->reconcile($user);
+        } catch (RuntimeException $e) {
+            return back()->with('status', ['kind' => 'error', 'text' => $e->getMessage()]);
+        }
+
+        return back()->with('status', $on ? "Google Calendar now shows your Due and Planned times ($added added)." : "Removed $removed Kairo events from Google Calendar.");
+    }
+
+    public function disconnect(Request $request, GoogleCalendarPushService $push): RedirectResponse
     {
         $c = GoogleConnection::where('user_id', $request->user()->id)->first();
         if ($c) {
+            if ($c->push_calendar) { // dọn sự kiện Kairo trước khi mất quyền; lỗi mạng thì vẫn ngắt
+                $c->update(['push_calendar' => false]);
+                try {
+                    $push->reconcile($request->user());
+                } catch (RuntimeException) {
+                }
+            }
             $this->google->disconnect($c);
         }
 
-        return back()->with('status', 'Google Meet disconnected');
+        return back()->with('status', 'Google disconnected');
     }
 }

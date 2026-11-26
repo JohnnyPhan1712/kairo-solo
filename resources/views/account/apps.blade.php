@@ -64,5 +64,19 @@
                 </form>
             @endif
         </div>
+        {{-- 2026-11-27: ghi Due + Planned có giờ lên lịch chính (thay Calendar export .ics) --}}
+        @if ($google && $google->allows(\App\Services\GoogleService::CALENDAR_WRITE_SCOPE) && ! $google->needs_reconnect)
+            <form method="POST" action="{{ route('google.push') }}" class="flex items-center gap-4 rounded-md border border-line px-4 py-3">
+                @csrf
+                <input type="hidden" name="on" value="{{ $google->push_calendar ? 0 : 1 }}">
+                <div class="min-w-0 flex-1">
+                    <p class="text-[14px] font-medium">Show my schedule in Google Calendar</p>
+                    <p class="mt-0.5 text-[12px] text-fg-3">{{ $google->push_calendar
+                        ? 'On. Your Due dates and Planned times are on your main Google calendar; Planned times show you as busy. Changes reach Google in about a minute.'
+                        : 'Adds your Due dates and Planned times to your main Google calendar, so others see when you are busy. Turning it off removes them.' }}</p>
+                </div>
+                <x-btn type="submit" :variant="$google->push_calendar ? null : 'primary'">{{ $google->push_calendar ? 'Turn off' : 'Turn on' }}</x-btn>
+            </form>
+        @endif
     </div>
 </x-app-shell>
