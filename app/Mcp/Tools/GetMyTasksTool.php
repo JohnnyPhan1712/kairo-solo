@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_my_tasks')]
-#[Description('List tasks assigned to the user (My tasks) across all projects, including subtasks (parent_id set), incomplete first, by due date.')]
+#[Description('List tasks assigned to the user (My tasks) across all projects, including subtasks (parent_id set), incomplete first, by due date. Also returns the user\'s own My tasks fields (section included) for field_values.')]
 #[IsReadOnly]
 class GetMyTasksTool extends KairoTool
 {
@@ -22,7 +22,7 @@ class GetMyTasksTool extends KairoTool
         $done = $request->validate(['include_completed' => 'nullable|boolean'])['include_completed'] ?? false;
         $query = Task::visibleTo($user)->where('assignee_id', $user->id)->when(! $done, fn ($q) => $q->where('status', Task::TODO));
 
-        return Response::structured($this->briefTasks($query, $this->limit($request), $user));
+        return Response::structured(['fields' => $this->fields($user, $user)] + $this->briefTasks($query, $this->limit($request), $user));
     }
 
     public function schema(JsonSchema $schema): array

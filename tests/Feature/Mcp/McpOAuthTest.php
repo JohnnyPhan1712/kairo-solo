@@ -50,7 +50,7 @@ class McpOAuthTest extends McpTestCase
 
         $this->get('/oauth/authorize?'.$query)->assertRedirect(route('login'));
         $this->actingAs($this->me)->get('/oauth/authorize?'.$query)->assertOk()
-            ->assertSee('Claude wants to access your Kairo')->assertSee('It cannot delete anything')
+            ->assertSee('Claude wants to access your Kairo')->assertSee('Anything it deletes goes to your Trash for 30 days')
             ->assertSee($this->me->email)->assertSee('claude.ai');
     }
 

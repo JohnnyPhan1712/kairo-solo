@@ -2,6 +2,8 @@
 
 namespace App\Mcp\Tools;
 
+use App\Http\Requests\TaskRequest;
+use App\Models\Field;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeBlock;
@@ -9,6 +11,7 @@ use App\Models\User;
 use App\Services\AuditService;
 use App\Services\PlannerService;
 use App\Services\TaskPresenter;
+use App\Support\TaskDates;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -57,7 +60,7 @@ abstract class KairoTool extends Tool
     {
         $items = $request->validate(['tasks' => 'required|array|min:1|max:50', 'tasks.*' => 'array'])['tasks'];
         $results = [];
-        app(AuditService::class)->batch(function () use ($items, $fn, &$results) {
+        $batch = app(AuditService::class)->batch(function () use ($items, $fn, &$results) {
             foreach (array_values($items) as $i => $item) {
                 // Như ConvertEmptyStringsToNull của web: "" thành null để luật validate xét như giao diện (tên rỗng bị chặn)
                 $item = array_map(fn ($v) => $v === '' ? null : $v, $item);
@@ -71,7 +74,59 @@ abstract class KairoTool extends Tool
             }
         });
 
-        return ['results' => $results, 'succeeded' => count(array_filter(array_column($results, 'ok')))];
+        $succeeded = count(array_filter(array_column($results, 'ok')));
+
+        return ['results' => $results, 'succeeded' => $succeeded] + ($succeeded ? ['batch_id' => $batch] : []); // batch_id cho undo
+    }
+
+    /**
+     * Field của dự án hoặc field cá nhân của chính người dùng (My tasks), để agent đặt field_values. Field cá nhân của người
+     * khác không bao giờ vào đây (BR10).
+     */
+    protected function fields(Project|User $owner, User $viewer): array
+    {
+        return $owner->fields()->with('project')->orderBy('position')->get()->map(fn (Field $f) => [
+            'id' => $f->id,
+            'name' => $f->name,
+            'type' => $f->type,
+            'is_section' => $f->system_key === Field::SECTION,
+            'editable' => $f->editableBy($viewer),
+        ] + (str_ends_with($f->type, 'select') ? ['options' => array_map(fn ($o) => ['id' => $o['id'], 'name' => $o['name']], $f->options ?? [])] : []))->all();
+    }
+
+    /** Cột chung của create_tasks, update_tasks; luật chép từ TaskRequest. */
+    protected static function taskRules(): array
+    {
+        return [
+            'due' => ['sometimes', 'nullable', ...TaskRequest::DATE],
+            'start' => ['sometimes', 'nullable', ...TaskRequest::DATE],
+            'estimate' => ['sometimes', 'nullable', 'integer', 'min:5', 'max:1440'],
+            'repeat' => ['sometimes', 'nullable', 'string', 'max:32', 'regex:'.TaskDates::REPEAT_RULE],
+            'is_milestone' => ['sometimes', 'boolean'],
+            'field_values' => ['sometimes', 'array'],
+        ];
+    }
+
+    /** start của MCP là start_date của TaskService. */
+    protected static function serviceData(array $data, array $keys): array
+    {
+        if (array_key_exists('start', $data)) {
+            $data['start_date'] = $data['start'];
+        }
+
+        return array_intersect_key($data, array_flip($keys));
+    }
+
+    protected static function taskSchema(JsonSchema $schema): array
+    {
+        return [
+            'due' => $schema->string()->description('"YYYY-MM-DD" or "YYYY-MM-DDTHH:MM" in the user\'s timezone; null to clear'),
+            'start' => $schema->string()->description('Start date, same format as due, not after the due date (needs a due date); null to clear'),
+            'estimate' => $schema->integer()->description('Estimated minutes, 5-1440 (only for tasks assigned to the user)'),
+            'repeat' => $schema->string()->description('"daily", "weekly:<days>" (0 = Sunday ... 6 = Saturday, e.g. "weekly:1,3"), "monthly", "yearly" or "periodic:<n>" (n days after completion); needs a due date; null to stop'),
+            'is_milestone' => $schema->boolean()->description('Milestones have no start date, estimate or time blocks'),
+            'field_values' => $schema->object()->description('{"<field id>": value} using "fields" from get_project_tasks / get_my_tasks: an option id for single_select (the section is one), an array of option ids for multi_select, a number, text, or "YYYY-MM-DD"; null clears a field'),
+        ];
     }
 
     protected static function itemSchema(JsonSchema $schema, array $properties): mixed
@@ -107,10 +162,11 @@ abstract class KairoTool extends Tool
     }
 
     /** Việc ở dạng gọn (chưa xong trước, hạn gần trước, không hạn sau cùng), lấy thêm một dòng để biết còn nữa không. */
-    protected function briefTasks(Builder $query, int $limit, User $user): array
+    protected function briefTasks(Builder $query, int $limit, User $user, ?string $newestBy = null): array
     {
         $rows = $query->with(TaskPresenter::BRIEF_WITH)
-            ->orderByRaw("status = 'done'")->orderByRaw('due_at IS NULL')->orderBy('due_at')->orderBy('id')
+            ->when($newestBy, fn ($q, $col) => $q->orderByDesc($col)->orderByDesc('id'), // search_tasks sort: mới nhất trước
+                fn ($q) => $q->orderByRaw("status = 'done'")->orderByRaw('due_at IS NULL')->orderBy('due_at')->orderBy('id'))
             ->limit($limit + 1)->get();
 
         return [

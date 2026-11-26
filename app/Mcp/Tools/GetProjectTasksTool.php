@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_project_tasks')]
-#[Description('List top-level tasks of a project (subtasks are in get_task), plus its members (id, name, role) so you know who tasks can be assigned to. Viewers cannot be assignees.')]
+#[Description('List top-level tasks of a project (subtasks are in get_task), plus its members (id, name, role) so you know who tasks can be assigned to, and its fields (section included, with option ids) for field_values. Viewers cannot be assignees.')]
 #[IsReadOnly]
 class GetProjectTasksTool extends KairoTool
 {
@@ -28,6 +28,7 @@ class GetProjectTasksTool extends KairoTool
             'project' => $project->only('id', 'name') + ['archived' => (bool) $project->archived_at, 'role' => $project->roleOf($user)],
             'members' => $project->members()->with('user:id,name')->get()
                 ->map(fn ($m) => ['id' => $m->user_id, 'name' => $m->user?->name, 'role' => $m->role])->all(),
+            'fields' => $this->fields($project, $user),
         ] + $this->briefTasks($query, $this->limit($request), $user));
     }
 

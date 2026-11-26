@@ -9,10 +9,10 @@
         <p class="font-medium">It will act as you, with your permissions, to:</p>
         <ul class="mt-2 list-disc space-y-1 pl-5 text-fg-2">
             <li>see your projects, tasks, comments, Inbox and schedule</li>
-            <li>create and edit tasks, comment, and mark notifications read</li>
-            <li>plan tasks and add or move time blocks</li>
+            <li>create, edit and delete tasks, comment, and mark notifications read</li>
+            <li>plan tasks and add, move or remove time blocks</li>
         </ul>
-        <p class="mt-2 text-fg-3">It cannot delete anything. You can disconnect it any time in Settings › Apps.</p>
+        <p class="mt-2 text-fg-3">Anything it deletes goes to your Trash for 30 days. You can disconnect it any time in Settings › Apps.</p>
     </div>
     @if (in_array($redirect, ['claude.ai', 'claude.com'], true))
         <p class="mt-3 break-all text-center text-[12px] text-fg-3">After you choose, you go back to {{ $redirect }}</p>

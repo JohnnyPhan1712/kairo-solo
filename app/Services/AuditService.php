@@ -33,6 +33,8 @@ class AuditService
 
     const UNDO_SECONDS = 60;    // toast 6 giây (FR39) + trễ mạng; quá hạn thì chỉ còn Trash (BR41)
 
+    const MCP_UNDO_SECONDS = 600; // tool undo của MCP (2026-11-26)
+
     const TRASH_DAYS = 30;      // BR41
 
     const TRASHABLE = ['task', 'project', 'page', 'comment', 'message', 'attachment', 'calendar_source'];
@@ -215,18 +217,27 @@ class AuditService
 
     // ---------- Undo (UC37) ----------
 
-    public function undo(string $batch, User $user): string
+    /**
+     * $within: MCP cho 10 phút (MCP_UNDO_SECONDS) vì người dùng đọc kết quả rồi mới bảo gỡ; cửa sổ dài thì thêm chặn: mục
+     * trong lô đã có thay đổi sau lô (của bất kỳ ai, kể cả một lần undo trước) thì từ chối, không ghi đè.
+     */
+    public function undo(string $batch, User $user, int $within = self::UNDO_SECONDS): string
     {
         $logs = AuditLog::where('batch_id', $batch)->orderBy('id')->get();
         abort_if($logs->isEmpty(), 404);
+        $long = $within > self::UNDO_SECONDS; // MCP: cửa sổ dài thì chặn chặt hơn
+        // Gỡ Import xóa cả lô, bất cứ lúc nào, không lấy lại được: chỉ làm trên web (có hộp xác nhận)
+        abort_if($long && $logs->contains(fn ($l) => in_array($l->action, ['imported', 'import_undone'])), 403, 'Imports can only be undone in Kairo.');
         if ($import = $logs->firstWhere('action', 'imported')) {
             return $this->undoImport($import, $logs, $user);
         }
         // Gỡ import không hoàn tác lại được (dòng Import đã ghi Undone); việc lấy lại từng cái ở Trash
         abort_if($logs->contains('action', 'import_undone'), 422, 'An undone import cannot be brought back. Restore the tasks from Trash.');
         $root = $logs->first();
-        abort_unless($root->user_id === $user->id && $root->created_at->gt(now()->subSeconds(self::UNDO_SECONDS)), 403);
-        $this->abortIfBlocked($root, $this->find($root->auditable_type, $root->auditable_id), $user);
+        abort_unless($root->user_id === $user->id && $root->created_at->gt(now()->subSeconds($within)), 403);
+        $items = $long ? $logs->unique('project_id') : collect([$root]); // lô MCP có thể trải nhiều dự án: xét quyền dòng đầu của mỗi dự án
+        $items->each(fn ($l) => $this->abortIfBlocked($l, $this->find($l->auditable_type, $l->auditable_id), $user));
+        abort_if($long && $this->changedSince($logs), 409, 'Something in it was changed after, so it cannot be undone. Restore single values from History in Kairo.');
 
         return $this->safely(fn () => $this->batch(fn () => $logs->reverse()->each(fn ($log) => $this->reverse($log))));
     }
@@ -277,6 +288,20 @@ class AuditService
     }
 
     /** Dữ liệu đã đổi khiến không tạo lại được (ví dụ thành viên đã được thêm lại): báo lỗi thay vì 500. */
+    /** Mục của lô có dòng nhật ký sau lô, hoặc việc của lô có thêm bình luận, việc con sau lô (undo tạo việc sẽ xóa kèm chúng). */
+    private function changedSince(Collection $logs): bool
+    {
+        $items = $logs->map(fn ($l) => [$l->auditable_type, $l->auditable_id])->unique(fn ($i) => implode(':', $i));
+        $tasks = $logs->where('auditable_type', 'task')->pluck('auditable_id')->unique()->all();
+        $after = $logs->first()->created_at;
+
+        return AuditLog::where('id', '>', $logs->max('id'))
+            ->where(fn ($q) => $items->each(fn ($i) => $q->orWhere(fn ($q) => $q->where('auditable_type', $i[0])->where('auditable_id', $i[1]))))
+            ->exists()
+            || ($tasks && (Comment::whereIn('task_id', $tasks)->where('created_at', '>', $after)->exists()
+                || Task::whereIn('parent_id', $tasks)->whereNotIn('id', $tasks)->where('created_at', '>', $after)->exists()));
+    }
+
     private function safely(callable $fn): string
     {
         try {
