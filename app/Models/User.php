@@ -27,7 +27,7 @@ use Laravel\Passport\HasApiTokens;
     'day_review',
     'must_change_password', // 2026-11-21: tài khoản do quản trị viên cấp, mật khẩu tự sinh
 ])]
-#[Hidden(['password', 'remember_token', 'inbox_token', 'calendar_token'])]
+#[Hidden(['password', 'remember_token', 'inbox_token'])]
 class User extends Authenticatable implements OAuthenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -48,7 +48,6 @@ class User extends Authenticatable implements OAuthenticatable
         // NFR05, NFR12: token ngẫu nhiên, chữ thường để dùng được trong địa chỉ email
         static::creating(function (User $user) {
             $user->inbox_token ??= self::newToken();
-            $user->calendar_token ??= self::newToken();
         });
 
         // UC01: dữ liệu mặc định của tài khoản mới

@@ -227,8 +227,8 @@ Mỗi file chỉ có một người phụ trách, ghi ở đầu file. Chỉ s�
 | `projects` | UC16–20 |  | `ProjectController`, `ProjectMemberController`, `CommentController`, `MessageController`, `TemplateController`; `ProjectService`, `TemplateService`, `MembershipService`, `CommentService`; `ProjectPolicy`, `CommentPolicy`, `MessagePolicy` |
 | `documents` | UC23–24 |  | `DocumentController` (tệp, link, page); `DocumentService`; `AttachmentPolicy`, `PagePolicy` |
 | `planner` | UC25–27 |  | `PlannerController`, `TimeBlockController`; `PlannerService`; `TimeBlockPolicy` |
-| `calendars` | UC28–30 |  | `CalendarSourceController`, `CalendarEventController`; `IcsSyncService`; `CalendarSourcePolicy`; lệnh `calendars:sync` (`routes/console.php`, chạy tuần tự, chưa qua hàng đợi) |
-| `email` | UC31–33 |  | `InboundEmailController`, `InboxAddressController`, `CalendarExportController`; `EmailToTaskService`, `IcsExportService` |
+| `calendars` | UC28–30 |  | `CalendarSourceController`, `CalendarEventController`; `IcsSyncService`, `GoogleCalendarService` (đọc lịch Google qua API), `GoogleCalendarPushService` + job `PushGoogleCalendar` (ghi Due, Planned có giờ lên lịch chính); `CalendarSourcePolicy`; lệnh `calendars:sync`, `calendar:push` (`routes/console.php`) |
+| `email` | UC31 |  | `InboundEmailController`, `InboxAddressController`; `EmailToTaskService` (UC32, UC33 xuất lịch `.ics` bỏ 2026-11-27, thay bằng ghi thẳng lên Google Calendar) |
 | `notifications` | UC34–36 |  | `NotificationController`, `MyTasksController@dashboard`; `ReminderService`, `DigestService` (email buổi sáng, @mention), `MyTasksService`; lệnh `notifications:send` |
 | `csv` | UC15, UC21 |  | `MyTasksController@export`, `ProjectController@import`/`confirmImport`; `CsvService` |
 | `invitations` | UC22 |  | `InvitationController`; `MembershipService` (lời mời, invite link) |

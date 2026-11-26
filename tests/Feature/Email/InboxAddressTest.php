@@ -77,13 +77,11 @@ class InboxAddressTest extends TestCase
     public function test_generating_a_new_address_stops_the_old_one(): void
     {
         $old = $this->me->inbox_token;
-        $calendar = $this->me->calendar_token;
 
         $this->actingAs($this->me)->from('/settings/inbox-address?partial=1')->post('/settings/inbox-address')->assertRedirect('/settings/inbox-address?partial=1');
 
         $new = $this->me->fresh()->inbox_token;
         $this->assertNotSame($old, $new);
-        $this->assertSame($calendar, $this->me->fresh()->calendar_token);   // link xuất lịch không đổi theo
         $this->deliver("$old@in.kairo.test", 'To the old address');
         $this->assertSame(0, Task::count());
         $this->deliver("$new@in.kairo.test", 'To the new address');

@@ -24,7 +24,6 @@ class DataLayerTest extends TestCase
         $this->assertSame(['list', 'board', 'calendar', 'dashboard', 'documents', 'meetings'], $user->views()->orderBy('position')->pluck('type')->all());
         $this->assertSame([1, 2, 3, 4, 5], $user->workingHours()->orderBy('weekday')->pluck('weekday')->all());
         $this->assertSame(40, strlen($user->inbox_token));
-        $this->assertNotSame($user->inbox_token, $user->calendar_token);
     }
 
     public function test_course_template_creates_owner_sections_tabs_and_milestones(): void

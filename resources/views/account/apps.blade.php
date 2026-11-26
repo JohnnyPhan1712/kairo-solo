@@ -73,7 +73,8 @@
                     <p class="text-[14px] font-medium">Show my schedule in Google Calendar</p>
                     <p class="mt-0.5 text-[12px] text-fg-3">{{ $google->push_calendar
                         ? 'On. Your Due dates and Planned times are on your main Google calendar; Planned times show you as busy. Changes reach Google in about a minute.'
-                        : 'Adds your Due dates and Planned times to your main Google calendar, so others see when you are busy. Turning it off removes them.' }}</p>
+                        : 'Adds your Due dates and Planned times to your main Google calendar, so others see when you are busy. Turning it off removes them.' }}
+                        Subscribed to Kairo's old calendar link (.ics)? Remove it from Google Calendar, it no longer works.</p>
                 </div>
                 <x-btn type="submit" :variant="$google->push_calendar ? null : 'primary'">{{ $google->push_calendar ? 'Turn off' : 'Turn on' }}</x-btn>
             </form>
