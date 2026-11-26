@@ -7,7 +7,7 @@
      Both only change classes on the same elements, so text being typed (title, description, a comment) stays. --}}
 <aside x-cloak x-show="panel && $store.tasks.items.some((t) => t.id === panel)" x-data="panelSize" :style="style" @resize.window="panel && (vw = innerWidth)" x-effect="panel === null && (full = false)"
        class="panel-slide max-w-full border-l border-line bg-panel flex flex-col min-h-0"
-       :class="full ? 'fixed inset-0 z-40 ' + (layout === 'narrow' ? '!bg-bg px-4 pt-3 ' : '') + 'shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]' : $store.tasks.splitPanel ? 'relative shrink-0 h-full z-20' : 'fixed right-0 bottom-0 top-12 z-30 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]'" aria-label="Task details">
+       :class="full ? 'fixed inset-0 z-40 ' + (layout === 'narrow' ? '!bg-bg px-4 pt-3 ' : '') + 'shadow-[-18px_0_40px_-20px_var(--shade)]' : $store.tasks.splitPanel ? 'relative shrink-0 h-full z-20' : 'fixed right-0 bottom-0 top-12 z-30 shadow-[-18px_0_40px_-20px_var(--shade)]'" aria-label="Task details">
     <div x-show="!full" role="separator" aria-orientation="vertical" aria-label="Resize task details" tabindex="0" :aria-valuenow="w" aria-valuemin="440"
          class="absolute inset-y-0 -left-[3px] z-10 w-1.5 cursor-col-resize hover:bg-accent/40 focus-visible:bg-accent/60 focus-visible:outline-none"
          @pointerdown="grab($event)" @keydown.left.prevent="nudge(40)" @keydown.right.prevent="nudge(-40)" title="Drag to resize"></div>
@@ -41,7 +41,7 @@
                         <li x-show="$store.tasks.canDoc(t.project)" class="relative" x-data="{ conv: false }" @mouseenter="conv = true" @mouseleave="conv = false" @keydown.escape.stop="conv = false">
                             <button type="button" role="menuitem" class="{{ $row }}" aria-haspopup="menu" :aria-expanded="conv" @click="conv = !conv" @keydown.left.prevent="conv = true; $nextTick(() => $el.nextElementSibling.querySelector('button').focus())">
                                 <x-icon name="replace" :size="15" class="text-fg-3" /><span>Convert to</span><x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
-                            <ul x-show="conv" x-cloak role="menu" aria-label="Convert to" class="absolute right-full top-0 mr-1 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+                            <ul x-show="conv" x-cloak role="menu" aria-label="Convert to" class="absolute right-full top-0 mr-1 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]">
                                 <li><button type="button" role="menuitemradio" :aria-checked="!t.milestone && !t.parent" class="{{ $row }}" @click="close(); t.parent ? $store.tasks.setParent(t, null) : t.milestone && ($store.tasks.setMilestone(t, false), $dispatch('app-toast', '“' + t.title + '” is a task again'))">
                                     <span class="w-[15px] text-accent"><x-icon name="check" :size="15" x-show="!t.milestone && !t.parent" /></span><x-icon name="circle-check" :size="15" class="text-fg-3" />Task</button></li>
                                 <li><button type="button" role="menuitemradio" :aria-checked="t.milestone" class="{{ $row }}" @click="close(); t.milestone || ($store.tasks.setMilestone(t, true), $dispatch('app-toast', '“' + t.title + '” is now a milestone'))">
@@ -98,7 +98,7 @@
                         <div x-show="!ask" class="relative mt-1.5">
                             <input x-ref="q" x-model="q" @input.debounce.250ms="search()" @keydown.down.prevent="hi = Math.min(hi + 1, list.length - 1)" @keydown.up.prevent="hi = Math.max(hi - 1, 0)" @keydown.enter.prevent="list[hi] && pick(list[hi])"
                                    class="input" placeholder="Find a task" aria-label="Find the parent task" autocomplete="off" role="combobox" :aria-controls="'parent-list-' + t.id" :aria-expanded="list.length > 0">
-                            <ul :id="'parent-list-' + t.id" role="listbox" aria-label="Tasks" class="absolute left-0 top-full z-30 mt-1 max-h-64 w-full max-w-[440px] overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+                            <ul :id="'parent-list-' + t.id" role="listbox" aria-label="Tasks" class="absolute left-0 top-full z-30 mt-1 max-h-64 w-full max-w-[440px] overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]">
                                 <template x-for="(x, i) in list" :key="x.id">
                                     <li><button type="button" role="option" :aria-selected="i === hi" class="flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] hover:bg-hover" :class="i === hi && 'bg-hover'" @mouseenter="hi = i" @click="pick(x)">
                                         <x-icon-js expr="x.milestone ? 'diamond' : 'circle-check'" :size="15" class="text-fg-3" /><span class="min-w-0 truncate" x-text="x.title"></span>

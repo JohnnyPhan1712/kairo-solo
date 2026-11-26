@@ -35,7 +35,7 @@
     <template x-if="cur">
         <div x-transition:enter="transition duration-150" x-transition:enter-start="opacity-0 translate-y-1"
              @mouseenter="hold()" @mouseleave="go()" @focusin="hold()" @focusout="go()"
-             class="flex items-center gap-2 rounded-md border border-line-strong bg-raised py-2 pl-3.5 text-[13px] shadow-[0_10px_28px_-8px_oklch(0_0_0/0.7)]"
+             class="flex items-center gap-2 rounded-md border border-line-strong bg-raised py-2 pl-3.5 text-[13px] shadow-[0_10px_28px_-8px_var(--shade)]"
              :class="cur.kind === 'ok' ? 'pr-3.5' : 'pr-1.5'">
             <template x-if="cur.kind === 'ok'"><x-icon name="circle-check" :size="15" class="shrink-0 text-ok" /></template>
             <template x-if="cur.kind === 'undo'"><x-icon name="trash-2" :size="15" class="shrink-0 text-fg-3" /></template>

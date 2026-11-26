@@ -6,7 +6,7 @@
      (BR18). Sits inside taskView. --}}
 <template x-if="act">
     <aside id="project-activity" aria-label="Project activity" @keydown.escape.window="act = false" x-transition:enter.duration.150ms
-           class="panel-slide fixed top-12 right-0 bottom-0 z-30 flex w-[440px] max-w-full min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]"
+           class="panel-slide fixed top-12 right-0 bottom-0 z-30 flex w-[440px] max-w-full min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_var(--shade)]"
            x-data="{ rows: [], more: null, who: actWho, shown: 10, state: 'loading', ask: null, timer: null,
             load() {
                 this.state = 'loading'; clearTimeout(this.timer);

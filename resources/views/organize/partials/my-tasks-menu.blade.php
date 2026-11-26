@@ -15,7 +15,7 @@
             <button type="button" role="menuitem" class="{{ $row }}" @click="close(); mail = true">Add tasks via email</button>
             <div class="relative" @mouseenter="sub = true" @mouseleave="sub = false">
                 <button type="button" role="menuitem" class="{{ $row }}" @click="sub = !sub" :aria-expanded="sub" aria-haspopup="menu">Sync/Export<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
-                <div x-show="sub" x-cloak class="absolute left-full top-0 ml-1 w-60 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" role="menu" aria-label="Sync/Export">
+                <div x-show="sub" x-cloak class="absolute left-full top-0 ml-1 w-60 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" role="menu" aria-label="Sync/Export">
                     <button type="button" role="menuitem" class="{{ $row }}" @click="close(); $dispatch('open-settings', 'apps')"><x-icon name="calendar" :size="15" class="text-fg-3" />Google Calendar</button>
                     <button type="button" role="menuitem" class="{{ $row }}" @click="close(); exp = { rows: 'all', cols: 'all', subs: false }">CSV</button>
                     <button type="button" role="menuitem" class="{{ $row }}" @click="close(); printView()">Print</button>
@@ -27,7 +27,7 @@
     {{-- Như hộp "Add tasks via email" của Asana --}}
     <template x-if="mail">
         <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="mail = false" @keydown.escape.window="mail = false" x-init="$nextTick(() => $el.querySelector('button').focus())">
-            <section role="dialog" aria-modal="true" aria-labelledby="mail-title" class="panel-slide w-[540px] max-w-full rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">
+            <section role="dialog" aria-modal="true" aria-labelledby="mail-title" class="panel-slide w-[540px] max-w-full rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
                 <div class="flex items-center border-b border-line px-6 py-4">
                     <h2 id="mail-title" class="text-[17px] font-semibold">Add tasks via email</h2>
                     <button type="button" class="btn btn-quiet btn-icon ml-auto" @click="mail = false" aria-label="Close"><x-icon name="x" :size="16" /></button>

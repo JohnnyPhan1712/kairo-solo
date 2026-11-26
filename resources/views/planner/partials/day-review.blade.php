@@ -10,7 +10,7 @@
     $act = 'btn btn-quiet btn-icon btn-sm';
 @endphp
 <div x-data="dayReview(@js($review))" x-show="open" x-cloak class="fixed inset-0 z-[60] grid place-items-center bg-black/55 p-4" @keydown.escape.stop="close()" @mousedown.self="close()">
-    <section class="panel-slide flex max-h-[85vh] w-full max-w-[720px] flex-col rounded-lg border border-line-strong bg-panel shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" role="dialog" aria-modal="true" aria-labelledby="day-review-title">
+    <section class="panel-slide flex max-h-[85vh] w-full max-w-[720px] flex-col rounded-lg border border-line-strong bg-panel shadow-[0_18px_40px_-10px_var(--shade)]" role="dialog" aria-modal="true" aria-labelledby="day-review-title">
         <header class="flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-5">
             <x-icon name="bell" :size="18" />
             <h2 id="day-review-title" class="text-[16px] font-semibold">Your day</h2>

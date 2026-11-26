@@ -2,7 +2,7 @@
      ($project set) also gets Timeline. Documents and Page tabs: plan 2.7, 2.8; Dashboard: _dashboard (plan 2.6); Messages: _messages. Must sit inside x-data="taskView({ mode, code })"
      (Alpine.data('taskView') in resources/js/tasks/view.js and view-*.js holds all the state and the actions). --}}
 @php
-    $pop = 'panel-slide absolute z-40 right-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
+    $pop = 'panel-slide absolute z-40 right-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_var(--shade)]';
     $popLeft = str_replace('right-0', 'left-0', $pop);
     $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
     $trig = 'flex h-8 w-full min-w-0 items-center gap-1 rounded px-1.5 text-left hover:bg-hover';
@@ -735,7 +735,7 @@
                 </div>
             </aside>
             {{-- Bóng nhỏ trên chữ đang bôi đen (như Asana): Copy as Markdown, Create task, Add comment --}}
-            <template x-if="bubble"><div :style="bubble" class="fixed z-40 flex items-center gap-0.5 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_8px_24px_-8px_oklch(0_0_0/0.7)]" role="toolbar" aria-label="Selected text" @mousedown.prevent>
+            <template x-if="bubble"><div :style="bubble" class="fixed z-40 flex items-center gap-0.5 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_8px_24px_-8px_var(--shade)]" role="toolbar" aria-label="Selected text" @mousedown.prevent>
                 <button type="button" class="tb-btn" @click="copyMarkdown()" aria-label="Copy as Markdown" title="Copy as Markdown"><x-icon name="copy" :size="16" /></button>
                 <button type="button" x-show="canCreateTask" class="tb-btn" @click="taskFromSelection()" aria-label="Create task" title="Create task"><x-icon name="circle-check" :size="16" /></button>
                 <button type="button" x-show="canComment" class="tb-btn" @click="startComment()" aria-label="Add comment" title="Add comment"><x-icon name="message-square" :size="16" /></button>
@@ -744,7 +744,7 @@
         {{-- Page History (UC38): one row per save (saves within 5 minutes count as one), newest first. View shows that
              version read-only; Restore this version puts it back as a new save, so nothing is lost (BR40). --}}
         <aside id="page-history" x-show="$store.tasks.pageHist" x-cloak x-transition:enter.duration.150ms aria-label="Page history"
-               class="absolute inset-y-0 right-0 z-30 flex w-[380px] max-w-full flex-col border-l border-line-strong bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.8)]"
+               class="absolute inset-y-0 right-0 z-30 flex w-[380px] max-w-full flex-col border-l border-line-strong bg-panel shadow-[-18px_0_40px_-20px_var(--shade)]"
                @keydown.escape.window="$store.tasks.pageHist && ($store.tasks.pageHist = false)"
                x-effect="$store.tasks.pageHist ? (state === 'idle' && load()) : (state = 'idle')"
                x-data="{ view: null, ask: null, state: 'idle', timer: null,
@@ -816,7 +816,7 @@
 @include('shared.import-dialog')
 
 {{-- Options (plan 2.2): a side panel like Asana's, in the place of the task details --}}
-<aside id="view-options" x-cloak x-show="opts" class="panel-slide fixed top-12 right-0 bottom-0 z-30 flex w-[400px] min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="View options" @keydown.escape.window="opts = null">
+<aside id="view-options" x-cloak x-show="opts" class="panel-slide fixed top-12 right-0 bottom-0 z-30 flex w-[400px] min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_var(--shade)]" aria-label="View options" @keydown.escape.window="opts = null">
     <div class="flex h-12 shrink-0 items-center gap-2 border-b border-line px-5">
         <button type="button" x-show="opts !== 'main'" class="btn btn-quiet btn-icon btn-sm -ml-1.5" @click="opts = 'main'; menu = null" aria-label="Back to options"><x-icon name="arrow-left" :size="16" /></button>
         <h2 class="truncate text-[15px] font-semibold" x-text="{ main: active.name, columns: 'Show/hide columns', tlColumns: 'Show/hide columns', cardFields: 'Show/hide fields', layout: 'Layout options', filters: 'Filters', sorts: 'Sorts', groups: 'Groups' }[opts]"></h2>
@@ -973,7 +973,7 @@
 {{-- Add or edit a field (five types; select types have colored options) --}}
 <div x-cloak x-show="fieldForm" class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @keydown.escape.stop="fieldForm = null" @mousedown.self="fieldForm = null">
     <template x-if="fieldForm">
-        <form class="panel-slide w-full max-w-[28rem] rounded-lg border border-line-strong bg-panel shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" role="dialog" aria-modal="true" aria-labelledby="field-dialog-title" @submit.prevent="saveField()">
+        <form class="panel-slide w-full max-w-[28rem] rounded-lg border border-line-strong bg-panel shadow-[0_18px_40px_-10px_var(--shade)]" role="dialog" aria-modal="true" aria-labelledby="field-dialog-title" @submit.prevent="saveField()">
             <div class="flex h-12 items-center gap-2 border-b border-line px-5">
                 <h2 id="field-dialog-title" class="text-[15px] font-semibold" x-text="fieldForm.id ? 'Edit field' : 'Add field'"></h2>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="fieldForm = null" aria-label="Close"><x-icon name="x" :size="16" /></button>

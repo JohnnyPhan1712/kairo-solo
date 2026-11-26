@@ -3,9 +3,9 @@
      cài đặt. Dự án: meeting của dự án, Add meeting gắn meeting cá nhân vào. Bảng: Date, Time, Participants, Tasks (+ Project ở
      My tasks), menu ⋯ từng dòng. Dữ liệu tải khi mở tab (GET /meetings, modules/meetings.js meetingList). Sits inside taskView. --}}
 @php
-    $mPop = 'panel-slide absolute z-40 right-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
+    $mPop = 'panel-slide absolute z-40 right-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_var(--shade)]';
     $mItem = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
-    $dialog = 'panel-slide mx-auto w-[480px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]';
+    $dialog = 'panel-slide mx-auto w-[480px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_var(--shade)]';
     $overlay = 'fixed inset-0 z-50 grid place-items-start bg-black/55 pt-[14vh]';
 @endphp
 <template x-if="type === 'meetings'">
@@ -116,7 +116,7 @@
             {{-- Hàng xương lúc tải (như Asana) --}}
             <template x-if="!loaded">
                 <div role="status" aria-label="Loading meetings">
-                    <template x-for="i in 3" :key="i"><div class="flex h-12 items-center border-b border-line px-6"><span class="h-3 animate-pulse rounded bg-raised" :style="'width:' + (16 + i * 6) + '%'"></span></div></template>
+                    <template x-for="i in 3" :key="i"><div class="flex h-12 items-center border-b border-line px-6"><span class="h-3 animate-pulse rounded bg-hover" :style="'width:' + (16 + i * 6) + '%'"></span></div></template>
                 </div>
             </template>
             <template x-for="r in shown" :key="r.id">

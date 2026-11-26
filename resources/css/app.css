@@ -56,7 +56,47 @@
     --r14: oklch(0.86 0.09 322);
     --r15: oklch(0.86 0.05 35);
     --r16: oklch(0.7 0.008 225);
+
+    --shade: oklch(0 0 0 / 0.8); /* drop shadows of menus, popovers, dialogs */
 }
+
+/* Light mode (2026-11-26): same tokens, light values. data-theme is set by views/shared/theme.blade.php.
+   Route inks stay light: they are fills under dark text (.opt, .avatar), so they read in both themes. */
+[data-theme='light'] {
+    color-scheme: light;
+
+    --bg: oklch(0.99 0.002 225);
+    --rail: oklch(0.965 0.004 225);
+    --panel: oklch(1 0 0);
+    --raised: oklch(1 0 0);
+    --hover: oklch(0.948 0.006 225);
+    --line: oklch(0.905 0.006 225);
+    --line-strong: oklch(0.8 0.009 225);
+
+    --fg: oklch(0.24 0.012 225);
+    --fg-2: oklch(0.42 0.012 225);
+    --fg-3: oklch(0.52 0.012 225);
+
+    --accent: oklch(0.55 0.16 254);
+    --on-accent: oklch(0.99 0 0);
+    --accent-soft: oklch(0.935 0.035 248);
+    --accent-text: oklch(0.48 0.15 254);
+
+    --ok: oklch(0.5 0.13 150);
+    --warn: oklch(0.5 0.12 62);
+    --danger: oklch(0.5 0.19 25);
+
+    --r7: oklch(0.82 0.006 225);
+
+    --shade: oklch(0.25 0.02 225 / 0.2);
+}
+[data-theme='light'] ::selection { background: oklch(0.86 0.06 248); }
+[data-theme='light'] .chip-route { color: color-mix(in oklch, var(--ink, var(--fg-2)), black 45%); }
+[data-theme='light'] .rte pre { background: var(--rail); } /* panel is white like the page in light */
+[data-theme='light'] .fc .fc-dayGridMonth-view .fc-day-past { background: color-mix(in oklch, var(--bg) 96%, black); }
+[data-theme='light'] .rte :is(.hljs-keyword, .hljs-selector-tag, .hljs-doctag) { color: oklch(0.5 0.17 310); }
+[data-theme='light'] .rte :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet) { color: oklch(0.55 0.14 55); }
+[data-theme='light'] .rte :is(.hljs-attribute, .hljs-meta, .hljs-operator, .hljs-link) { color: oklch(0.5 0.1 200); }
 
 @theme inline {
     --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
@@ -1149,7 +1189,7 @@
         border: 1px solid var(--line-strong);
         background: var(--raised);
         color: var(--fg-2);
-        box-shadow: 0 4px 12px -4px oklch(0 0 0 / 0.5);
+        box-shadow: 0 4px 12px -4px color-mix(in oklch, var(--shade), transparent 40%);
     }
     .rte-img-del {
         top: 0;
@@ -1563,7 +1603,7 @@
     box-shadow:
         inset 3px 0 0 var(--ink, var(--accent)),
         inset 0 0 0 1px var(--line-strong),
-        0 1px 2px oklch(0 0 0 / 0.35);
+        0 1px 2px color-mix(in oklch, var(--shade), transparent 40%);
 }
 .fc .is-block:hover .fc-ev .remove {
     display: inline-flex;
@@ -1660,7 +1700,7 @@
     border-style: solid;
     border-color: var(--accent);
     background: var(--raised);
-    box-shadow: 0 8px 24px oklch(0 0 0 / 0.45);
+    box-shadow: 0 8px 24px color-mix(in oklch, var(--shade), transparent 40%);
 }
 .slot-ghost-time {
     position: absolute;
@@ -1791,7 +1831,7 @@
     border: 1px solid var(--line-strong);
     border-radius: 8px;
     background: var(--raised);
-    box-shadow: 0 10px 28px oklch(0 0 0 / 0.5);
+    box-shadow: 0 10px 28px color-mix(in oklch, var(--shade), transparent 40%);
 }
 .due-popover[hidden] {
     display: none;
@@ -1844,7 +1884,7 @@
 .fc .fc-event-dragging .fc-ev {
     box-shadow:
         inset 0 0 0 1px var(--accent),
-        0 6px 14px oklch(0 0 0 / 0.45);
+        0 6px 14px color-mix(in oklch, var(--shade), transparent 40%);
 }
 .fc .fc-event-mirror .fc-ev {
     background: var(--accent-soft);

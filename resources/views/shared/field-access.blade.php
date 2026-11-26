@@ -3,7 +3,7 @@
      Sits inside taskView (accessForm, saveAccess). --}}
 <div x-cloak x-show="accessForm" class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @keydown.escape.stop="accessForm = null" @mousedown.self="accessForm = null">
     <template x-if="accessForm">
-        <form class="panel-slide w-full max-w-[28rem] rounded-lg border border-line-strong bg-panel shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" role="dialog" aria-modal="true" aria-labelledby="access-dialog-title" @submit.prevent="saveAccess()">
+        <form class="panel-slide w-full max-w-[28rem] rounded-lg border border-line-strong bg-panel shadow-[0_18px_40px_-10px_var(--shade)]" role="dialog" aria-modal="true" aria-labelledby="access-dialog-title" @submit.prevent="saveAccess()">
             <div class="flex h-12 items-center gap-2 border-b border-line px-5">
                 <h2 id="access-dialog-title" class="truncate text-[15px] font-semibold" x-text="'Field access: ' + accessForm.f.name"></h2>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="accessForm = null" aria-label="Close"><x-icon name="x" :size="16" /></button>

@@ -7,7 +7,7 @@
 @endphp
 <template x-if="settings">
     <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="settings = null" @keydown.escape.window="settings = null">
-        <section role="dialog" aria-modal="true" aria-labelledby="ps-title" class="panel-slide flex h-[min(740px,90vh)] w-[960px] max-w-full flex-col rounded-xl border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">
+        <section role="dialog" aria-modal="true" aria-labelledby="ps-title" class="panel-slide flex h-[min(740px,90vh)] w-[960px] max-w-full flex-col rounded-xl border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
             <div class="flex items-center border-b border-line px-8 py-5">
                 <h2 id="ps-title" class="text-[20px] font-semibold">Project settings</h2>
                 <button type="button" class="btn btn-quiet btn-icon ml-auto" @click="settings = null" aria-label="Close"><x-icon name="x" :size="18" /></button>

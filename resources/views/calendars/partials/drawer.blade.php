@@ -4,7 +4,7 @@
      ở modules/calendars.js. Sự kiện kiểu hạn (point) có nút + (Convert, UC30); sự kiện có độ dài chỉ là giờ bận. Ẩn/bỏ ẩn
      từng sự kiện; "Show hidden" dùng chung với Planner, Schedule qua store planner (2026-11-07). --}}
 <aside x-cloak x-show="drawer" x-data="calendarDrawer" x-effect="drawer && load()"
-       class="panel-slide fixed top-12 right-0 bottom-0 z-30 w-[440px] border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="Calendars">
+       class="panel-slide fixed top-12 right-0 bottom-0 z-30 w-[440px] border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_var(--shade)]" aria-label="Calendars">
     {{-- Đợt 26 như SP: nút › ở mép trái giữa ngăn để thu ngăn lại --}}
     <button type="button" class="absolute left-0 top-1/2 z-20 grid h-12 w-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-md border border-line-strong bg-raised text-fg-2 hover:text-fg" @click="drawer = false" aria-label="Hide calendars" title="Hide calendars"><x-icon name="chevron-right" :size="14" /></button>
     {{-- Đợt 26 như SP: không có hàng tiêu đề; nút + (thêm lịch) nằm cuối hàng tab, mở Settings › Integrations --}}

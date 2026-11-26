@@ -69,6 +69,7 @@ Cập nhật: 2026-11-15 · Commit cuối: xem `git log -1` · Test: `php artisa
 
 - Test: `php artisan test` (MySQL `kairo_solo_test`, RefreshDatabase). Seed thử trên DB test: `DB_DATABASE=kairo_solo_test php artisan migrate:fresh --seed`.
 - Giao diện: `npm run build`, rồi `preview_start` tên `kairo` (cổng 8001 thường bận vì người dùng chạy server riêng, sẽ tự sang 8003). Đăng nhập `owner@kairo.test` / `password` (4 tài khoản demo, README mục 9).
+- Màu: chỉ dùng biến ở `:root` của `app.css` (`bg-panel`, `text-fg-2`, `text-ok`...); theme sáng ghi đè ở `[data-theme='light']`. Bóng đổ dùng `var(--shade)` (`shadow-[0_8px_24px_-8px_var(--shade)]`), không viết `oklch(0 0 0/…)`. Trang in giữ màu giấy.
 - Alpine không nhận câu lệnh `try` mở đầu trong `x-effect`/`x-init` dạng biểu thức (SyntaxError "Unexpected token try"): đưa vào một hàm trong `x-data`.
 - Khung trình duyệt bị ẩn thì `requestAnimationFrame` không chạy: Alpine treo bước ẩn của `x-show` (thấy cả khung loading lẫn dữ liệu). Không phải lỗi code; kiểm bằng dữ liệu (`Alpine.$data`) thay vì ảnh chụp.
 - Khung trình duyệt hay không vẽ được (screenshot timeout): điều khiển bằng `javascript_tool`, ví dụ `Alpine.$data(document.querySelector('[x-data^="shareDialog"]'))`, `Alpine.store('tasks')`. Lỗi mạng xem bằng `read_network_requests`.

@@ -15,7 +15,7 @@
     {{-- x-if: mỗi dòng việc có vài bộ chọn ngày, dựng sẵn bảng (~460 phần tử) cho tất cả làm DOM lên hàng trăm nghìn --}}
     <template x-if="open">
     <div x-cloak x-show="open" x-ref="pop" role="dialog" aria-label="Choose a date" :style="pos"
-         class="panel-slide fixed z-50 w-[300px] overflow-hidden rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+         class="panel-slide fixed z-50 w-[300px] overflow-hidden rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_var(--shade)]">
         {{-- Dates: + Start date (or the start box) | the due date. Type DD/MM/YY or click a day; the box in focus takes it. --}}
         <div class="flex items-center gap-2 px-3 pt-3">
             <button type="button" x-show="canStart && !draft.hasStart" class="btn btn-quiet btn-sm -ml-1 flex-1 justify-start text-fg-3" @click="addStart()"><x-icon name="plus" :size="14" />Start date</button>

@@ -1,7 +1,7 @@
 @php
     // 2026-11-19: Inbox kiểu Asana (Activity, Bookmarks, Archive, @Mentioned). $rows dựng sẵn ở InboxService::feed; tab, lọc, xếp,
     // đánh dấu chạy trên trình duyệt (modules/tasks.js, component inbox).
-    $pop = 'panel-slide absolute z-40 left-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
+    $pop = 'panel-slide absolute z-40 left-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_var(--shade)]';
     $chip = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line-strong text-[13px] text-fg-2 hover:bg-hover aria-pressed:bg-accent-soft aria-pressed:!border-accent aria-pressed:!text-fg';
     $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
     $icons = ['email_task' => 'mail', 'email_project' => 'mail', 'email_issue' => 'triangle-alert', 'assigned' => 'user-plus', 'calendar_batch' => 'calendar-days', 'calendar' => 'calendar-days',

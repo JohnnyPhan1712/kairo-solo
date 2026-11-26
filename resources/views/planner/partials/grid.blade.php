@@ -60,7 +60,7 @@
              Convert: POST /calendar-events/{event}/convert (one task per event at most, UC30). Hide: off Planner and Schedule. --}}
         @php($mi = 'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] hover:bg-hover')
         <template x-if="busy">
-            <div role="menu" class="panel-slide fixed z-50 w-52 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :aria-label="busy.title"
+            <div role="menu" class="panel-slide fixed z-50 w-52 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" :aria-label="busy.title"
                  :style="`left:${Math.min(busy.x ?? 200, innerWidth - 216)}px;top:${Math.min((busy.y ?? 200) + 6, innerHeight - 140)}px`"
                  x-init="setTimeout(() => $el.querySelector('[role=menuitem]')?.focus())"
                  @click.outside="$event.target.closest('.fc-event') || (busy = null)" @keydown.escape.window="busy = null" @scroll.window="busy = null">
@@ -78,7 +78,7 @@
     @include('planner.partials.unscheduled', ['id' => 'sch-tray'])
 
     {{-- A click on an empty slot of the grid (planner.js dateClick): a task of mine with a block at that time --}}
-    <div x-cloak x-show="quick" role="dialog" aria-label="New task at this time" class="panel-slide fixed z-40 w-72 rounded-lg border border-line-strong bg-raised p-2 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]"
+    <div x-cloak x-show="quick" role="dialog" aria-label="New task at this time" class="panel-slide fixed z-40 w-72 rounded-lg border border-line-strong bg-raised p-2 shadow-[0_18px_40px_-10px_var(--shade)]"
          :style="quick && `top:${Math.min(quick.y + 8, innerHeight - 96)}px;left:${Math.max(8, Math.min(quick.x, innerWidth - 296))}px`">
         <p class="mb-1.5 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="alarm-clock" :size="13" /><span class="num" x-text="quick && quick.label"></span></p>
         <input x-ref="quick" x-model="quickTitle" class="input" placeholder="Task title, then Enter" aria-label="Task title"

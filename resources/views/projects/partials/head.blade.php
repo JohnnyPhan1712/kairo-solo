@@ -6,7 +6,7 @@
     $owner = $role === 'owner';
     $editable = in_array($role, ['owner', 'editor'], true) && ! $project->archived_at;
     $row = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
-    $fly = 'absolute left-full top-0 ml-1 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
+    $fly = 'absolute left-full top-0 ml-1 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]';
     $statuses = ['on_track' => 'On track', 'at_risk' => 'At risk', 'off_track' => 'Off track', 'on_hold' => 'On hold', 'complete' => 'Complete', 'dropped' => 'Dropped'];
 @endphp
 <div :data-route="color" class="shrink-0" x-data="projectHead(@js([
@@ -144,7 +144,7 @@
     <template x-if="tpl !== null">
         <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="tpl = null" @keydown.escape.window="tpl = null">
             <form role="dialog" aria-modal="true" aria-labelledby="tpl-title" @submit.prevent="saveTemplate()" x-init="$nextTick(() => $refs.tplName.select())"
-                  class="panel-slide flex w-[420px] max-w-full flex-col gap-3 rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">
+                  class="panel-slide flex w-[420px] max-w-full flex-col gap-3 rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_var(--shade)]">
                 <h2 id="tpl-title" class="text-[15px] font-semibold">Save as template</h2>
                 <p class="text-[12px] text-fg-3">Keeps the sections, fields, saved views and milestones (without dates), not the tasks or members. Only you see your templates. Saving under the name of one you have replaces it.</p>
                 <label class="flex flex-col gap-1"><span class="text-[12px] font-semibold text-fg-3">Template name</span>

@@ -17,9 +17,10 @@ const BASELINE = 'tests/e2e/a11y-baseline.json';
 const UPDATE = process.env.A11Y_UPDATE === '1';
 const readBaseline = () => (existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : {});
 
-for (const [role, path] of PAGES) {
-    test.describe(`${role} ${path}`, () => {
-        test.use({ storageState: authFile(role) });
+// Light mode (2026-11-26): theme mặc định theo hệ điều hành, nên chạy mỗi trang ở cả hai theme (tương phản khác nhau).
+for (const [role, path] of PAGES) for (const colorScheme of ['light', 'dark']) {
+    test.describe(`${role} ${path} ${colorScheme}`, () => {
+        test.use({ storageState: authFile(role), colorScheme });
 
         test('mở được, không lỗi 5xx, không lỗi console, không lỗi a11y mới', async ({ page }) => {
             const problems = [];

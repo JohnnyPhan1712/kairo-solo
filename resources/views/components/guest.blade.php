@@ -9,11 +9,12 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title }} · {{ config('app.name', 'Kairo') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    @include('shared.theme')
     @vite(['resources/css/app.css', 'resources/js/kairo.js'])
 </head>
 <body class="min-h-full bg-bg text-fg">
 <div class="min-h-screen flex items-center justify-center px-4 py-10">
-    <main class="w-full max-w-[400px] rounded-lg border border-line bg-panel px-6 pt-9 pb-5 shadow-[0_24px_60px_-24px_oklch(0_0_0/0.7)] sm:px-10">
+    <main class="w-full max-w-[400px] rounded-lg border border-line bg-panel px-6 pt-9 pb-5 shadow-[0_24px_60px_-24px_var(--shade)] sm:px-10">
         <a href="{{ url('/') }}" class="flex items-center justify-center gap-2.5">
             <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="13" height="5" rx="1.5" fill="var(--r1)"/><rect x="2" y="10" width="20" height="5" rx="1.5" fill="var(--accent)"/><rect x="8" y="17" width="14" height="4" rx="1.5" fill="var(--r4)"/></svg>
             <span class="text-[26px] font-bold tracking-tight">{{ config('app.name', 'Kairo') }}</span>
