@@ -6,7 +6,7 @@
     <div class="flex max-w-[640px] flex-col gap-4 px-6 py-5">
         <div>
             <h2 class="text-[15px] font-semibold">Connected apps</h2>
-            <p class="mt-0.5 text-[13px] text-fg-2">Apps like Claude that you allowed to use Kairo for you. They act with your permissions and cannot delete anything.</p>
+            <p class="mt-0.5 text-[13px] text-fg-2">Apps like Claude that you allowed to use Kairo for you. They act with your permissions; anything they delete goes to your Trash for 30 days.</p>
         </div>
         @forelse ($apps as $app)
             <div class="flex items-center gap-4 rounded-md border border-line px-4 py-3">
