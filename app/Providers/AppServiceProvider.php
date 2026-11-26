@@ -44,7 +44,8 @@ class AppServiceProvider extends ServiceProvider
         Models\TimeBlock::saved(fn (Models\TimeBlock $b) => PushGoogleCalendar::for($b->user_id));
         Models\TimeBlock::deleted(fn (Models\TimeBlock $b) => PushGoogleCalendar::for($b->user_id));
         Models\Task::saved(function (Models\Task $t) {
-            if ($t->wasRecentlyCreated || $t->wasChanged(['title', 'due_at', 'status', 'assignee_id', 'deleted_at'])) {
+            // khối giờ chỉ của người phụ trách (BR30) nên báo người phụ trách là đủ
+            if ($t->wasRecentlyCreated || $t->wasChanged(['title', 'due_at', 'status', 'assignee_id', 'project_id', 'deleted_at'])) {
                 PushGoogleCalendar::for($t->assignee_id);
                 $t->wasChanged('assignee_id') && PushGoogleCalendar::for($t->getOriginal('assignee_id'));
             }

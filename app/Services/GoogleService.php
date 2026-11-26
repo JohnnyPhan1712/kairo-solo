@@ -78,12 +78,15 @@ class GoogleService
         // Đổi sang tài khoản Google khác: thu hồi quyền của tài khoản cũ. Cùng tài khoản thì không: token mới thuộc cùng một lần
         // cho phép, thu hồi token cũ sẽ thu hồi luôn token mới
         if ($old && mb_strtolower($old->email) !== mb_strtolower($email)) {
+            $this->clearCalendar($old, $user);
             $this->revoke($old->refresh_token);
         }
+        $keepPush = $old && $old->push_calendar && in_array(self::CALENDAR_WRITE_SCOPE, $granted, true) && mb_strtolower($old->email) === mb_strtolower($email);
 
         return GoogleConnection::updateOrCreate(['user_id' => $user->id], [
             'email' => $email,
             'scopes' => implode(' ', $granted),
+            'push_calendar' => $keepPush,
             'refresh_token' => $res['refresh_token'],
             'access_token' => $res['access_token'],
             'expires_at' => now()->addSeconds((int) ($res['expires_in'] ?? 0)),
@@ -115,6 +118,19 @@ class GoogleService
         $c->update(['access_token' => $res->json('access_token'), 'expires_at' => now()->addSeconds((int) $res->json('expires_in', 0))]);
 
         return $res->json('access_token');
+    }
+
+    /** Đổi tài khoản Google: xóa sự kiện Kairo đã ghi trên lịch của tài khoản cũ (lỗi thì bỏ qua: tài khoản cũ sắp bị thu hồi). */
+    private function clearCalendar(GoogleConnection $old, User $user): void
+    {
+        if (! $old->push_calendar) {
+            return;
+        }
+        $old->update(['push_calendar' => false]);
+        try {
+            app(GoogleCalendarPushService::class)->reconcile($user);
+        } catch (RuntimeException) {
+        }
     }
 
     /** Ngắt kết nối: thu hồi ở Google (lỗi mạng thì vẫn xóa ở Kairo), rồi xóa token. */

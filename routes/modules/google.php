@@ -13,5 +13,5 @@ Route::middleware('auth')->group(function () {
     Route::get('/google/connect', [GoogleController::class, 'connect'])->middleware('throttle:10,1');
     Route::get('/google/callback', [GoogleController::class, 'callback'])->middleware('throttle:10,1');
     Route::post('/google/calendar-push', [GoogleController::class, 'push'])->name('google.push')->middleware('throttle:10,1');
-    Route::delete('/google', [GoogleController::class, 'disconnect'])->name('google.disconnect');
+    Route::delete('/google', [GoogleController::class, 'disconnect'])->name('google.disconnect')->middleware('throttle:10,1');
 });

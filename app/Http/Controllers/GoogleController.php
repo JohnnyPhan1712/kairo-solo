@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\PushGoogleCalendar;
 use App\Models\GoogleConnection;
 use App\Services\GoogleCalendarPushService;
 use App\Services\GoogleCalendarService;
@@ -23,7 +24,7 @@ class GoogleController extends Controller
 
     public function connect(Request $request): RedirectResponse
     {
-        $back = self::BACK[(string) $request->query('back')] ?? self::BACK['meetings'];
+        $back = self::BACK[is_string($request->query('back')) ? $request->query('back') : ''] ?? self::BACK['meetings'];
         if (! config('services.google.client_id') || ! config('services.google.client_secret')) {
             return redirect($back)->with('status', ['kind' => 'error', 'text' => 'Google sign-in is not set up on this server (GOOGLE_CLIENT_ID).']);
         }
@@ -56,7 +57,8 @@ class GoogleController extends Controller
 
     /**
      * 2026-11-27: bật, tắt ghi Due + Planned có giờ lên lịch chính. Bật: nguồn link iCal của lịch chính chuyển sang Calendar API
-     * trước (file iCal không mang dấu Kairo, đọc vào sẽ trùng); lỗi thì không bật. Tắt: xóa các sự kiện Kairo đã ghi.
+     * trước (file iCal không mang dấu Kairo, đọc vào sẽ trùng), rồi job ghi (nhiều sự kiện thì lâu hơn một request). Tắt: xóa ngay
+     * các sự kiện Kairo đã ghi; lỗi thì để bật lại như cũ để còn dọn được.
      */
     public function push(Request $request, IcsSyncService $ics, GoogleCalendarService $calendar, GoogleCalendarPushService $push): RedirectResponse
     {
@@ -68,29 +70,39 @@ class GoogleController extends Controller
                 if (! $c->allows(GoogleService::CALENDAR_WRITE_SCOPE)) {
                     throw new RuntimeException('Allow Kairo to write to your Google Calendar first (Allow the rest).');
                 }
-                $primary = mb_strtolower($c->allows(GoogleService::CALENDAR_LIST_SCOPE)
-                    ? (collect($calendar->calendars($user))->firstWhere('primary', true)['id'] ?? $c->email) : $c->email);
-                $user->calendarSources()->get()->filter(fn ($s) => ! $s->google_calendar_id && IcsSyncService::googleId($s->url) === $primary)
-                    ->each(fn ($s) => $ics->switchToGoogle($s));
+                $list = $c->allows(GoogleService::CALENDAR_LIST_SCOPE) ? $calendar->calendars($user) : null;
+                $primary = mb_strtolower($list ? (collect($list)->firstWhere('primary', true)['id'] ?? $c->email) : $c->email);
+                $user->calendarSources()->with('user')->get()->filter(fn ($s) => ! $s->google_calendar_id && IcsSyncService::googleId($s->url) === $primary)
+                    ->each(fn ($s) => $ics->switchToGoogle($s, $list));
+                $c->update(['push_calendar' => true]);
+                PushGoogleCalendar::dispatch($user->id);
+
+                return back()->with('status', 'Kairo is adding your Due and Planned times to Google Calendar. They show up in a minute or so.');
             }
-            $c->update(['push_calendar' => $on]);
-            [$added, , $removed] = $push->reconcile($user);
+            $c->update(['push_calendar' => false]);
+            [, , $removed] = $push->reconcile($user);
         } catch (RuntimeException $e) {
+            $on || $c->update(['push_calendar' => true]);
+
             return back()->with('status', ['kind' => 'error', 'text' => $e->getMessage()]);
         }
 
-        return back()->with('status', $on ? "Google Calendar now shows your Due and Planned times ($added added)." : "Removed $removed Kairo events from Google Calendar.");
+        return back()->with('status', "Removed $removed Kairo events from Google Calendar.");
     }
 
     public function disconnect(Request $request, GoogleCalendarPushService $push): RedirectResponse
     {
         $c = GoogleConnection::where('user_id', $request->user()->id)->first();
         if ($c) {
-            if ($c->push_calendar) { // dọn sự kiện Kairo trước khi mất quyền; lỗi mạng thì vẫn ngắt
+            // dọn sự kiện Kairo trước khi mất quyền; không dọn được thì giữ kết nối (ngắt rồi Kairo không xóa được nữa)
+            if ($push->enabled($c)) {
                 $c->update(['push_calendar' => false]);
                 try {
                     $push->reconcile($request->user());
-                } catch (RuntimeException) {
+                } catch (RuntimeException $e) {
+                    $c->update(['push_calendar' => true]);
+
+                    return back()->with('status', ['kind' => 'error', 'text' => 'Kairo could not remove its events from your Google Calendar ('.$e->getMessage().'). Google is still connected; try again.']);
                 }
             }
             $this->google->disconnect($c);

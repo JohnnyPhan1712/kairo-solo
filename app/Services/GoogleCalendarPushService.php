@@ -15,8 +15,8 @@ use RuntimeException;
 
 /**
  * 2026-11-27, Google Calendar hai chiều, chiều ra (thay Calendar export .ics): ghi Due của việc `todo` mình phụ trách và Planned có
- * giờ (khối giờ) lên lịch chính Google. Kairo là gốc: mỗi lần đối soát so tập mong muốn với các sự kiện có dấu Kairo trên lịch
- * rồi thêm, sửa, xóa; không có bảng ánh xạ. Chỉ đụng sự kiện có dấu (`kairo` = khóa, `kairoApp` = 1 để lọc), không bao giờ sự
+ * giờ (khối giờ) lên lịch chính Google. Mỗi lần đối soát so tập mong muốn với các sự kiện có dấu Kairo trên lịch rồi thêm, sửa,
+ * xóa; không có bảng ánh xạ. Sự kiện Kairo bị xóa ở Google thì tạo lại; bị sửa ở Google thì chỉ ghi đè khi nội dung ở Kairo đổi (băm `h`). Chỉ đụng sự kiện có dấu (`kairo` = khóa, `kairoApp` = 1 để lọc), không bao giờ sự
  * kiện của người dùng. Planned chỉ có ngày không ghi (người dùng chốt: sự kiện cả ngày cho mỗi việc làm rối lịch).
  */
 class GoogleCalendarPushService
@@ -99,7 +99,8 @@ class GoogleCalendarPushService
     {
         $body = $when + [
             'summary' => mb_substr($title, 0, 250),
-            'description' => 'Open in Kairo: '.url(($task->project_id ? "/projects/$task->project_id" : '/my-tasks')."?task=$task->id"),
+            // APP_URL, không url(): request, job, lệnh cho cùng một link (khác thì băm đổi, sửa lại mọi sự kiện)
+            'description' => 'Open in Kairo: '.rtrim((string) config('app.url'), '/').($task->project_id ? "/projects/$task->project_id" : '/my-tasks')."?task=$task->id",
             'transparency' => $transparency, // opaque: người khác thấy mình bận
             'reminders' => ['useDefault' => false], // Kairo đã tự nhắc (BR36, BR37)
         ];
@@ -127,11 +128,10 @@ class GoogleCalendarPushService
                 }
             }
             if (! $token = $res->json('nextPageToken')) {
-                break;
+                return $have;
             }
         }
-
-        return $have;
+        throw new RuntimeException('Too many Kairo events in your Google Calendar to check.'); // thiếu trang thì thêm trùng
     }
 
     private function send(PendingRequest $http, string $method, string $path, array $body = []): void

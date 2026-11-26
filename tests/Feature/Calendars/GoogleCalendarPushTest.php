@@ -26,6 +26,8 @@ class GoogleCalendarPushTest extends TestCase
 
     private array $remote = [];
 
+    private bool $down = false; // Google trả 503 (Http::fake gọi lần hai không thay stub cũ)
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -35,7 +37,8 @@ class GoogleCalendarPushTest extends TestCase
             'expires_at' => now()->addHour(), 'scopes' => implode(' ', GoogleService::SCOPES), 'push_calendar' => true]);
         Http::fake([
             GoogleCalendarService::API.'/users/me/calendarList*' => Http::response(['items' => [['id' => 'me@gmail.com', 'summary' => 'Me', 'primary' => true]]]),
-            GoogleCalendarService::API.'/calendars/primary/events*' => fn (Request $r) => $r->method() === 'GET' ? Http::response(['items' => $this->remote]) : Http::response(['id' => 'new']),
+            GoogleCalendarService::API.'/calendars/primary/events*' => fn (Request $r) => $this->down ? Http::response([], 503)
+                : ($r->method() === 'GET' ? Http::response(['items' => $this->remote]) : Http::response(['id' => 'new'])),
             GoogleCalendarService::API.'/calendars/me%40gmail.com/events*' => Http::response(['items' => []]),
         ]);
     }
@@ -104,6 +107,7 @@ class GoogleCalendarPushTest extends TestCase
 
     public function test_changes_queue_one_push_only_for_people_who_turned_it_on(): void
     {
+        config(['queue.default' => 'database']); // như máy chủ: hàng đợi có trễ; sync chạy sau khi trả lời
         Queue::fake();
         $t = $this->task(['due_at' => now()->addDay()]);
         TimeBlock::create(['task_id' => $t->id, 'user_id' => $this->me->id, 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
@@ -123,13 +127,32 @@ class GoogleCalendarPushTest extends TestCase
         $t = $this->task(['due_at' => now()->addDays(2)]);
 
         $this->actingAs($this->me)->from('/settings/apps')->post('/google/calendar-push', ['on' => 1])->assertRedirect('/settings/apps')
-            ->assertSessionHas('status', fn ($s) => str_contains($s, '1 added'));
+            ->assertSessionHas('status', fn ($s) => str_contains($s, 'adding'));
         $this->assertTrue($this->me->googleConnection->fresh()->push_calendar);
+        Queue::assertPushed(PushGoogleCalendar::class); // ghi trong job: nhiều sự kiện thì lâu hơn một request
         $this->assertSame('me@gmail.com', $source->fresh()->google_calendar_id); // không còn đọc lại sự kiện Kairo qua file iCal
 
         $this->remote = [['id' => 'e9', 'extendedProperties' => ['private' => [GoogleCalendarService::MARK => "due:$t->id", 'kairoApp' => '1', 'h' => 'h']]]];
         $this->post('/google/calendar-push', ['on' => 0])->assertSessionHas('status', 'Removed 1 Kairo events from Google Calendar.');
         $this->assertFalse($this->me->googleConnection->fresh()->push_calendar);
+    }
+
+    public function test_a_failed_turn_off_stays_on_and_a_failed_disconnect_keeps_google(): void
+    {
+        $this->down = true;
+
+        $this->actingAs($this->me)->post('/google/calendar-push', ['on' => 0])->assertSessionHas('status.kind', 'error');
+        $this->assertTrue($this->me->googleConnection->fresh()->push_calendar); // còn bật để dọn được lần sau
+
+        $this->delete('/google')->assertSessionHas('status.kind', 'error');
+        $this->assertNotNull($this->me->fresh()->googleConnection);
+        Http::assertNotSent(fn (Request $r) => $r->url() === GoogleService::REVOKE_URL);
+    }
+
+    public function test_the_main_calendar_ical_link_cannot_be_added_while_kairo_writes_to_it(): void
+    {
+        $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'Main', 'url' => 'https://calendar.google.com/calendar/ical/me%40gmail.com/private-x/basic.ics'])
+            ->assertStatus(422)->assertJsonPath('errors.url.0', fn ($m) => str_contains($m, 'My Google calendars'));
     }
 
     public function test_turning_on_needs_write_access(): void

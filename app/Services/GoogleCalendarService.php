@@ -71,18 +71,20 @@ class GoogleCalendarService
                 }
             }
             if (! $token = $res->json('nextPageToken')) {
-                break;
+                return $events;
             }
         }
-
-        return $events;
+        // thiếu trang thì store() sẽ xóa nhầm sự kiện ở trang sau: báo lỗi, giữ sự kiện cũ
+        throw new RuntimeException('This Google calendar has too many events for Kairo to read.');
     }
 
     /** Một sự kiện API thành dòng calendar_events; null khi bỏ. */
     private function row(array $ev, string $tz): ?array
     {
         $self = collect($ev['attendees'] ?? [])->firstWhere('self', true);
+        // workingLocation (Home/Office), birthday không phải sự kiện có trong file iCal: bỏ để giống nguồn link
         if (($ev['status'] ?? '') === 'cancelled' || isset($ev['extendedProperties']['private'][self::MARK])
+            || in_array($ev['eventType'] ?? 'default', ['workingLocation', 'birthday'], true)
             || ($self['responseStatus'] ?? '') === 'declined' || empty($ev['iCalUID']) || empty($ev['start'])) {
             return null;
         }
@@ -99,7 +101,7 @@ class GoogleCalendarService
         $description = trim(html_entity_decode(strip_tags(preg_replace('#<br\s*/?>|</(p|div|li)>#i', "\n", (string) ($ev['description'] ?? ''))), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $links = collect($ev['conferenceData']['entryPoints'] ?? [])->where('entryPointType', 'video')->pluck('uri')->implode(' ');
         $conf = IcsSyncService::callLink(($ev['hangoutLink'] ?? '').' '.$links.' '.($ev['location'] ?? '').' '.$description);
-        $name = fn ($p) => trim((string) ($p['displayName'] ?? '')) ?: (string) ($p['email'] ?? '');
+        $name = fn ($p) => trim((string) ($p['displayName'] ?? '')) ?: IcsSyncService::noEmail((string) ($p['email'] ?? ''));
 
         return [
             'uid' => Str::limit((string) $ev['iCalUID'], 255, ''),

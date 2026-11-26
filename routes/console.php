@@ -29,7 +29,7 @@ Schedule::command('calendars:sync')->everyFiveMinutes()->withoutOverlapping();
 // 2026-11-27, Google Calendar chiều ra: đối soát mỗi giờ phòng job lỡ (worker dừng, Google tạm lỗi, sự kiện bị xóa tay ở Google)
 Artisan::command('calendar:push', function (GoogleCalendarPushService $push) {
     $done = 0;
-    GoogleConnection::where('push_calendar', true)->where('needs_reconnect', false)->with('user')->get()->each(function (GoogleConnection $c) use ($push, &$done) {
+    GoogleConnection::where('push_calendar', true)->where('needs_reconnect', false)->with('user')->get()->filter(fn ($c) => $push->enabled($c))->each(function (GoogleConnection $c) use ($push, &$done) {
         try {
             $push->reconcile($c->user);
             $done++;

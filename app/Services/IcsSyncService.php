@@ -61,6 +61,10 @@ class IcsSyncService
         if ($same) {
             throw new RuntimeException("This calendar is already added as ‘{$same->name}’.");
         }
+        $push = $user->googleConnection;
+        if ($google === null && $id !== null && $push?->push_calendar && $id === mb_strtolower($push->email)) {
+            throw new RuntimeException('Kairo writes your schedule to this calendar. Add it from My Google calendars instead, so Kairo does not read its own events back.');
+        }
         if ($google !== null) {
             if (! collect($this->google->calendars($user))->contains('id', $google)) {
                 throw new RuntimeException('This Google calendar is not in your calendar list.');
@@ -102,10 +106,10 @@ class IcsSyncService
      * 2026-11-27: nguồn link iCal của Google chuyển sang đọc qua Calendar API tại chỗ. `iCalUID` của API trùng UID của file nên
      * sự kiện cũ khớp khóa, giữ nguyên dòng (đã ẩn, việc đã tạo, meeting đã ghép). Đọc thử trước: lỗi thì không đổi gì.
      */
-    public function switchToGoogle(CalendarSource $source): void
+    public function switchToGoogle(CalendarSource $source, ?array $calendars = null): void
     {
         $id = $source->google_calendar_id ? null : self::googleId($source->url);
-        $calendar = $id === null ? null : collect($this->google->calendars($source->user))->first(fn ($c) => mb_strtolower($c['id']) === $id);
+        $calendar = $id === null ? null : collect($calendars ?? $this->google->calendars($source->user))->first(fn ($c) => mb_strtolower($c['id']) === $id);
         if (! $calendar) {
             throw new RuntimeException('This calendar is not in the calendar list of the Google account connected in Settings › Apps.');
         }
@@ -304,7 +308,7 @@ class IcsSyncService
         $person = function ($p) {
             $email = preg_replace('/^mailto:/i', '', trim((string) $p));
 
-            return trim((string) ($p['CN'] ?? '')) ?: $email;
+            return trim((string) ($p['CN'] ?? '')) ?: self::noEmail($email);
         };
         $url = trim((string) $ev->URL);
         $safe = preg_match('#^https?://[^\s]+$#i', $url) && strlen($url) <= 2048;
@@ -334,6 +338,12 @@ class IcsSyncService
             ->map($mail)->filter(fn ($e) => $e !== '' && $e !== $organizer)->isNotEmpty();
 
         return ['conference_url' => $conf, 'is_meeting' => $conf !== null || $guests];
+    }
+
+    /** 2026-11-27: tên hiện của người không có tên: phần trước @ (email chỉ lưu ở attendee_emails, không ra giao diện, Gemini). */
+    public static function noEmail(string $email): string
+    {
+        return str_contains($email, '@') ? strstr($email, '@', true) : $email;
     }
 
     /** Link phòng họp đầu tiên (Meet, Zoom, Teams) trong chữ, đã giải mã thực thể HTML; dùng chung với GoogleCalendarService. */

@@ -71,6 +71,7 @@ class GoogleCalendarTest extends TestCase
             ['iCalUID' => 'gone@google.com', 'status' => 'cancelled', 'summary' => 'Gone', 'start' => ['dateTime' => $this->at(1)]],
             ['iCalUID' => 'no@google.com', 'summary' => 'Declined', 'start' => ['dateTime' => $this->at(1)], 'end' => ['dateTime' => $this->at(1, '12:00')],
                 'attendees' => [['email' => 'me@gmail.com', 'self' => true, 'responseStatus' => 'declined']]],
+            ['iCalUID' => 'home@google.com', 'eventType' => 'workingLocation', 'summary' => 'Home', 'start' => ['date' => now()->toDateString()]],
             ['iCalUID' => 'k@google.com', 'summary' => 'Write ERD', 'start' => ['dateTime' => $this->at(1)], 'end' => ['dateTime' => $this->at(1, '12:00')],
                 'extendedProperties' => ['private' => [GoogleCalendarService::MARK => 'block:1']]],
         ];
@@ -109,6 +110,7 @@ class GoogleCalendarTest extends TestCase
         $call = $events['call@google.com'];
         $this->assertSame([true, 'https://meet.google.com/abc-defg-hij', 'Agenda & notes', 'Boss'], [$call->is_meeting, $call->conference_url, $call->description, $call->organizer]);
         $this->assertSame('boss@x.com,me@gmail.com,room@resource.calendar.google.com', $call->attendee_emails);
+        $this->assertSame('Boss, me, room', $call->attendees); // không có tên thì phần trước @: email không ra giao diện
         $this->assertSame(now('Asia/Ho_Chi_Minh')->addDays(1)->format('Y-m-d').' 03:00', $call->start_at->format('Y-m-d H:i'));
         $trip = $events['trip@google.com'];
         $this->assertTrue($trip->all_day);

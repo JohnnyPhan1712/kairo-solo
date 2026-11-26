@@ -37,7 +37,7 @@
         @endphp
         <div class="mt-4">
             <h2 class="text-[15px] font-semibold">Google</h2>
-            <p class="mt-0.5 text-[13px] text-fg-2">Kairo reads your Meet transcripts and calendars, and writes your Due and Planned times to your Google Calendar. It cannot see recordings, join calls or change events it did not create.</p>
+            <p class="mt-0.5 text-[13px] text-fg-2">Kairo reads your Meet transcripts and calendars, and writes your Due and Planned times to your Google Calendar. It cannot see recordings or join calls, and it only changes the calendar events it created.</p>
         </div>
         <div class="flex items-center gap-4 rounded-md border border-line px-4 py-3">
             <div class="min-w-0 flex-1">
@@ -74,7 +74,7 @@
                     <p class="mt-0.5 text-[12px] text-fg-3">{{ $google->push_calendar
                         ? 'On. Your Due dates and Planned times are on your main Google calendar; Planned times show you as busy. Changes reach Google in about a minute.'
                         : 'Adds your Due dates and Planned times to your main Google calendar, so others see when you are busy. Turning it off removes them.' }}
-                        Subscribed to Kairo's old calendar link (.ics)? Remove it from Google Calendar, it no longer works.</p>
+                        Task names show to anyone who can see your calendar's event details. Subscribed to Kairo's old calendar link (.ics)? Remove it from Google Calendar, it no longer works.</p>
                 </div>
                 <x-btn type="submit" :variant="$google->push_calendar ? null : 'primary'">{{ $google->push_calendar ? 'Turn off' : 'Turn on' }}</x-btn>
             </form>

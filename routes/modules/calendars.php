@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(function () {
     Route::get('/calendar-sources', [CalendarSourceController::class, 'index'])->name('calendar-sources')->middleware('settings:integrations');
     Route::get('/calendar-sources/google', [CalendarSourceController::class, 'google'])->middleware('throttle:20,1');
-    Route::post('/calendar-sources', [CalendarSourceController::class, 'store']);
+    Route::post('/calendar-sources', [CalendarSourceController::class, 'store'])->middleware('throttle:20,1'); // gọi máy chủ ngoài
     Route::patch('/calendar-sources/{source}', [CalendarSourceController::class, 'update']);
     Route::delete('/calendar-sources/{source}', [CalendarSourceController::class, 'destroy']);
     Route::post('/calendar-sources/{source}/google', [CalendarSourceController::class, 'switchToGoogle'])->middleware('throttle:10,1');
