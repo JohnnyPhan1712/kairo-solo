@@ -141,7 +141,11 @@ export default () => ({
     get sortKey() {
         return (this.sortRules[0] || {}).key || (this.type === 'documents' ? 'new' : 'custom');
     },
-    // Sorted some other way than the default: the toolbar says so.
+    // The toolbar badge "Sorts: n": Documents is always sorted (Newest first by default), a task view only when sorted.
+    get sortCount() {
+        return this.type === 'documents' ? 1 : this.sortRules.length;
+    },
+    // Sorted some other way than the default: the ✕ that goes back to it shows.
     get sortSet() {
         return this.type === 'documents' ? this.sortKey !== 'new' : this.sortRules.length > 0;
     },
@@ -241,9 +245,10 @@ export default () => ({
     get groupKey() {
         return this.groupOptions[this.cfg.group] ? this.cfg.group : this.groupList[0][0];
     },
-    // The toolbar badge: how many levels differ from the plain view (Sections by default, or no group at all).
+    // The toolbar badge (Asana's "Groups: n"): how many levels group the view, the default Sections included; the ✕
+    // shows only when there is something to clear (groupCleared).
     get groupCount() {
-        if (this.groupKey === 'none' || (this.groupKey === this.groupList[0][0] && !this.subKey)) return 0;
+        if (this.groupKey === 'none') return 0;
         return this.subKey ? 2 : 1;
     },
     // Nothing left to clear: the state clearGroup(false) leads to.
