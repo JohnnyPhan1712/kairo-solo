@@ -72,6 +72,27 @@ abstract class KairoTool extends Tool
         return $owner;
     }
 
+    /** Khoảng ngày from..to (Y-m-d theo múi giờ người dùng, mặc định hôm nay và 7 ngày), tối đa $maxDays ngày. */
+    protected function dayRange(Request $request, User $user, int $maxDays): array
+    {
+        $in = $request->validate(['from' => 'nullable|date_format:Y-m-d', 'to' => 'nullable|date_format:Y-m-d']);
+        $from = $in['from'] ?? now($user->timezone)->toDateString();
+        $to = $in['to'] ?? Carbon::parse($from)->addDays(6)->toDateString();
+        if ($to < $from || Carbon::parse($from)->diffInDays(Carbon::parse($to)) >= $maxDays) {
+            throw ValidationException::withMessages(['to' => "Give a range of 1 to $maxDays days, to not before from."]);
+        }
+
+        return [$from, $to];
+    }
+
+    protected static function rangeSchema(JsonSchema $schema): array
+    {
+        return [
+            'from' => $schema->string()->description('First day "YYYY-MM-DD" (default today)'),
+            'to' => $schema->string()->description('Last day "YYYY-MM-DD" (default 7 days from from)'),
+        ];
+    }
+
     protected static function ownerSchema(JsonSchema $schema): array
     {
         return [
