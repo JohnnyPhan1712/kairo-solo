@@ -25,7 +25,7 @@
             }
         },
         key(e) {
-            if (!this.cur || this.cur.kind !== 'undo' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+            if (!this.cur || this.cur.kind !== 'undo' || !(e.ctrlKey || e.metaKey) || e.shiftKey || (e.key || '').toLowerCase() !== 'z') return;
             if (e.target.closest('input, textarea, select, [contenteditable]')) return;
             e.preventDefault();
             this.undo();

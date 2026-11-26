@@ -14,7 +14,7 @@
             {{-- Chuyển: section của nơi đang xem, rồi dự án --}}
             <x-popover panel-class="w-60 max-h-80 overflow-y-auto p-1 text-fg">
                 <x-slot:trigger>
-                    <button type="button" class="{{ $b }}" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Move to a section or project" title="Move"><x-icon name="folder-input" :size="16" /></button>
+                    <button type="button" data-sc="project" class="{{ $b }}" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Move to a section or project" title="Move"><x-icon name="folder-input" :size="16" /></button>
                 </x-slot:trigger>
                 <ul role="menu" aria-label="Move">
                     <li class="px-2 pt-1 pb-1 text-[12px] font-semibold text-fg-3">Section</li>
@@ -30,7 +30,7 @@
             </x-popover>
             <x-popover panel-class="w-60 max-h-80 overflow-y-auto p-1 text-fg">
                 <x-slot:trigger>
-                    <button type="button" class="{{ $b }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assign" title="Assign"><x-icon name="user-plus" :size="16" /></button>
+                    <button type="button" data-sc="assign" class="{{ $b }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assign" title="Assign"><x-icon name="user-plus" :size="16" /></button>
                 </x-slot:trigger>
                 <ul role="listbox" aria-label="Assign to">
                     <template x-for="n in bulkPeople" :key="n">
@@ -41,10 +41,10 @@
             </x-popover>
             <x-date-picker x-model="bulkDue" :time="false" class="inline-block text-fg">
                 <x-slot:trigger>
-                    <button type="button" class="{{ $b }}" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Set due date" title="Set due date"><x-icon name="calendar" :size="16" /></button>
+                    <button type="button" data-sc="due" class="{{ $b }}" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Set due date" title="Set due date"><x-icon name="calendar" :size="16" /></button>
                 </x-slot:trigger>
             </x-date-picker>
-            <button type="button" class="{{ $b }}" @click="bulkDelete()" aria-label="Delete" title="Delete"><x-icon name="trash-2" :size="16" /></button>
+            <button type="button" data-sc="delete" class="{{ $b }}" @click="bulkDelete()" aria-label="Delete" title="Delete"><x-icon name="trash-2" :size="16" /></button>
         </span>
     </template>
     <x-popover panel-class="w-52 p-1 text-fg">

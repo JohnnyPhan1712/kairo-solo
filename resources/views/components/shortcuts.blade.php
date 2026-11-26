@@ -1,6 +1,7 @@
 {{-- Đợt 25: bảng Keyboard Shortcuts như Asana (phủ cả màn, ba cột; màu Kairo). Mở bằng Ctrl+/ hoặc nút ? ở đáy sidebar
      (sự kiện open-shortcuts). Chỉ liệt kê phím chạy thật: modules/shortcuts.js, các phím mặc định của editor (Tiptap),
-     Enter/Ctrl+click/Shift+click của danh sách việc. 'Mod' là Ctrl, trên Mac là ⌘. --}}
+     Enter/Ctrl+click/Shift+click của danh sách việc. 'Mod' là Ctrl, trên Mac là ⌘. Tab+D/M/A/P/Del (2026-11-27): việc đang
+     chọn (thanh Selected tasks) trước, không thì việc đang mở. --}}
 @php
     $cols = [
         [
@@ -12,6 +13,11 @@
                 ['Jump to task description', ['Tab', 'R']],
                 ['Comment on task', ['Tab', 'C']],
                 ['Add subtask', ['Tab', 'S']],
+                ['Set due date', ['Tab', 'D']],
+                ['Assign to me', ['Tab', 'M']],
+                ['Assign task', ['Tab', 'A']],
+                ['Move to a project', ['Tab', 'P']],
+                ['Delete task', ['Tab', 'Del']],
             ],
             'Task Actions' => [
                 ['Create a new task (while naming one)', ['↵ Enter']],
@@ -53,6 +59,7 @@
                 ['Jump to Home (Schedule)', ['Tab', 'H']],
                 ['Show/hide sidebar', ['Tab', 'O']],
                 ['Search tasks and projects', ['Mod', 'K']],
+                ['Search (like Asana)', ['Tab', '/']],
                 ['Keyboard shortcuts', ['Mod', '/']],
             ],
         ],

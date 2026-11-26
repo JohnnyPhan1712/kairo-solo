@@ -64,7 +64,7 @@
                             <x-icon name="copy" :size="15" class="text-fg-3" /><span>Duplicate task</span></button></li>
                         <li x-show="$store.tasks.canDoc(t.project)" class="my-1 border-t border-line"></li>
                         {{-- Goes to Trash; the toast has Undo (UC37), so no confirm step. Chủ dự án và Biên tập xóa được (chốt 2026-11-24) --}}
-                        <li x-show="$store.tasks.canDoc(t.project)"><button type="button" role="menuitem" class="{{ $row }} text-danger" @click="close(); $dispatch('app-toast', { text: '“' + t.title + '” deleted', undo: $store.tasks.remove(t), done: '“' + t.title + '” restored' }); panel = null; full = false">
+                        <li x-show="$store.tasks.canDoc(t.project)"><button type="button" role="menuitem" data-sc="delete" class="{{ $row }} text-danger" @click="close(); $dispatch('app-toast', { text: '“' + t.title + '” deleted', undo: $store.tasks.remove(t), done: '“' + t.title + '” restored' }); panel = null; full = false">
                             <x-icon name="trash-2" :size="15" />Delete task</button></li>
                     </ul>
                 </x-popover>
@@ -144,7 +144,7 @@
                         <template x-if="t.project">
                             <x-popover class="min-w-0" panel-class="w-60 p-1">
                                 <x-slot:trigger>
-                                    <button type="button" class="flex h-8 items-center gap-2 rounded-md px-1.5 hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assignee">
+                                    <button type="button" data-sc="assign" class="flex h-8 items-center gap-2 rounded-md px-1.5 hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assignee">
                                         <x-avatar-js expr="t.assignee" :size="20" x-show="t.assignee" />
                                         <span x-text="t.assignee || 'Unassigned'" :class="!t.assignee && 'text-fg-3'"></span>
                                         <span x-show="window.avAway?.(t.assignee)" x-cloak class="flex items-center gap-1 text-fg-3"><x-icon name="bell-off" :size="13" />(away)</span>
@@ -175,7 +175,7 @@
                         <x-date-picker x-model="t.due" task="t" class="inline-block">
                             <x-slot:trigger>
                                 <div class="flex items-center gap-1">
-                                    <button type="button" class="flex h-8 items-center gap-2 rounded-md border border-line-strong bg-bg px-2.5 num hover:border-fg-3" :class="$store.tasks.isOverdue(t) && 'text-danger'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Due date">
+                                    <button type="button" data-sc="due" class="flex h-8 items-center gap-2 rounded-md border border-line-strong bg-bg px-2.5 num hover:border-fg-3" :class="$store.tasks.isOverdue(t) && 'text-danger'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Due date">
                                         <x-icon name="calendar" :size="14" class="text-fg-3" />
                                         <span x-text="value ? $store.tasks.fmtSpan(t) : 'No due date'" :class="!value && 'text-fg-3'"></span>
                                     </button>
@@ -228,7 +228,7 @@
                                 <template x-if="b.scope === (t.project || 'my')">
                                     <x-popover class="min-w-0" panel-class="w-64 p-1">
                                         <x-slot:trigger>
-                                            <button type="button" class="flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 hover:bg-hover disabled:hover:bg-transparent" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Project" :disabled="!!t.parent" :title="t.parent ? 'A subtask stays in the project of its parent task' : ''">
+                                            <button type="button" data-sc="project" class="flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 hover:bg-hover disabled:hover:bg-transparent" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Project" :disabled="!!t.parent" :title="t.parent ? 'A subtask stays in the project of its parent task' : ''">
                                                 <span x-show="t.project" class="dot-route shrink-0" :data-route="$store.tasks.route(t.project)"></span>
                                                 <x-icon name="list-checks" :size="14" class="text-fg-3" x-show="!t.project" />
                                                 <span class="truncate font-medium" x-text="t.project ? $store.tasks.pname(t.project) : 'My tasks'"></span>
