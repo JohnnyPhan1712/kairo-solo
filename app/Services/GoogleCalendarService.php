@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\GoogleConnection;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -31,12 +33,24 @@ class GoogleCalendarService
     /** Kết nối Google của $user có $scope, kèm client đã gắn token; không có thì báo cách cấp quyền. */
     public function client(User $user, string $scope): PendingRequest
     {
+        return self::request(Http::getFacadeRoot(), $this->token($user, $scope));
+    }
+
+    /** Access token của kết nối Google có $scope (dùng chung cho client và các lệnh gửi song song). */
+    public function token(User $user, string $scope): string
+    {
         $c = GoogleConnection::where('user_id', $user->id)->first();
         if (! $c || $c->needs_reconnect || ! $c->allows($scope)) {
             throw new RuntimeException('Kairo has no access to your Google Calendar. Connect Google in Settings › Apps and allow calendar access.');
         }
 
-        return Http::withToken($this->google->accessToken($c))->baseUrl(self::API)->timeout(20)->acceptJson();
+        return $this->google->accessToken($c);
+    }
+
+    /** Một request tới Calendar API từ $factory (Http hoặc Pool của Http::pool). */
+    public static function request(Factory|Pool $factory, string $token): PendingRequest
+    {
+        return $factory->withToken($token)->baseUrl(self::API)->timeout(20)->acceptJson();
     }
 
     /** @return list<array{id: string, name: string, primary: bool}> lịch người dùng thấy, lịch chính đứng đầu */

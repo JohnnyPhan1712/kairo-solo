@@ -75,7 +75,7 @@ class GoogleController extends Controller
                 $user->calendarSources()->with('user')->get()->filter(fn ($s) => ! $s->google_calendar_id && IcsSyncService::googleId($s->url) === $primary)
                     ->each(fn ($s) => $ics->switchToGoogle($s, $list));
                 $c->update(['push_calendar' => true]);
-                PushGoogleCalendar::dispatch($user->id);
+                PushGoogleCalendar::send($user->id);
 
                 return back()->with('status', 'Kairo is adding your due dates to Google Calendar. They show up in a minute or so.');
             }

@@ -57,16 +57,17 @@
                 <x-btn variant="primary" href="{{ url('/google/connect?back=apps') }}" target="_top">{{ ! $google ? 'Connect' : ($google->needs_reconnect ? 'Reconnect' : 'Allow the rest') }}</x-btn>
             @endif
             @if ($google)
-                <form method="POST" action="{{ route('google.disconnect') }}">
+                <form method="POST" action="{{ route('google.disconnect') }}" x-data="{ busy: false }" @submit="busy = true">
                     @csrf
                     @method('DELETE')
-                    <x-btn type="submit">Disconnect</x-btn>
+                    {{-- Ngắt kết nối dọn cả sự kiện Kairo trên Google: hiện đang xử lý để người dùng không bấm lại --}}
+                    <x-btn type="submit" x-bind:disabled="busy" x-bind:aria-busy="busy"><span x-text="busy ? 'Disconnecting…' : 'Disconnect'">Disconnect</span></x-btn>
                 </form>
             @endif
         </div>
         {{-- 2026-11-27: ghi Due lên lịch chính (thay Calendar export .ics) --}}
         @if ($google && $google->allows(\App\Services\GoogleService::CALENDAR_WRITE_SCOPE) && ! $google->needs_reconnect)
-            <form method="POST" action="{{ route('google.push') }}" class="flex items-center gap-4 rounded-md border border-line px-4 py-3">
+            <form method="POST" action="{{ route('google.push') }}" class="flex items-center gap-4 rounded-md border border-line px-4 py-3" x-data="{ busy: false }" @submit="busy = true">
                 @csrf
                 <input type="hidden" name="on" value="{{ $google->push_calendar ? 0 : 1 }}">
                 <div class="min-w-0 flex-1">
@@ -76,7 +77,9 @@
                         : 'Adds your open tasks with a due date to your main Google calendar. They do not mark you as busy. Turning it off removes them.' }}
                         Task names show to anyone who can see your calendar's event details. Subscribed to Kairo's old calendar link (.ics)? Remove it from Google Calendar, it no longer works.</p>
                 </div>
-                <x-btn type="submit" :variant="$google->push_calendar ? null : 'primary'">{{ $google->push_calendar ? 'Turn off' : 'Turn on' }}</x-btn>
+                <x-btn type="submit" :variant="$google->push_calendar ? null : 'primary'" x-bind:disabled="busy" x-bind:aria-busy="busy">
+                    <span x-text="busy ? @js($google->push_calendar ? 'Removing…' : 'Turning on…') : @js($google->push_calendar ? 'Turn off' : 'Turn on')">{{ $google->push_calendar ? 'Turn off' : 'Turn on' }}</span>
+                </x-btn>
             </form>
         @endif
     </div>

@@ -7,9 +7,11 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\TaskDates;
 use Carbon\CarbonInterface;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
@@ -28,6 +30,8 @@ class GoogleCalendarPushService
 
     const EVENTS = '/calendars/primary/events';
 
+    const PARALLEL = 8; // lệnh gửi cùng lúc: 40 sự kiện hết khoảng 1–2 giây thay vì 40 lần nối nhau
+
     public function __construct(private GoogleCalendarService $google) {}
 
     /** Người dùng đã bật ghi lịch và còn quyền ghi. */
@@ -41,27 +45,25 @@ class GoogleCalendarPushService
     {
         // đọc lại kết nối: quan hệ đã nạp trên $user có thể cũ (vừa bật, tắt trong cùng request)
         $want = $this->enabled(GoogleConnection::where('user_id', $user->id)->first()) ? $this->desired($user) : [];
-        $http = $this->google->client($user, GoogleService::CALENDAR_WRITE_SCOPE);
-        $have = $this->existing($http);
-        $counts = [0, 0, 0];
+        $token = $this->google->token($user, GoogleService::CALENDAR_WRITE_SCOPE);
+        $have = $this->existing(GoogleCalendarService::request(Http::getFacadeRoot(), $token));
+        $ops = [];
         foreach ($want as $key => $body) {
             $old = isset($have[$key]) ? array_shift($have[$key]) : null;
             if (! $old) {
-                $this->send($http, 'post', self::EVENTS, $body);
-                $counts[0]++;
+                $ops[] = ['post', self::EVENTS, $body];
             } elseif (($old['extendedProperties']['private']['h'] ?? '') !== $body['extendedProperties']['private']['h']) {
-                $this->send($http, 'put', self::EVENTS.'/'.rawurlencode($old['id']), $body);
-                $counts[1]++;
+                $ops[] = ['put', self::EVENTS.'/'.rawurlencode($old['id']), $body];
             }
         }
         foreach ($have as $left) { // không còn mong muốn, hoặc bản trùng do hai lần đối soát chạy chồng
             foreach ($left as $old) {
-                $this->send($http, 'delete', self::EVENTS.'/'.rawurlencode($old['id']));
-                $counts[2]++;
+                $ops[] = ['delete', self::EVENTS.'/'.rawurlencode($old['id']), []];
             }
         }
+        $this->sendAll($token, $ops);
 
-        return $counts;
+        return array_map(fn ($m) => count(array_filter($ops, fn ($op) => $op[0] === $m)), ['post', 'put', 'delete']);
     }
 
     /** @return array<string, array> khóa `due:{task}` => thân sự kiện Google */
@@ -127,16 +129,21 @@ class GoogleCalendarPushService
         throw new RuntimeException('Too many Kairo events in your Google Calendar to check.'); // thiếu trang thì thêm trùng
     }
 
-    private function send(PendingRequest $http, string $method, string $path, array $body = []): void
+    /** Gửi các lệnh [method, path, body] song song (PARALLEL lệnh một lúc); lệnh nào lỗi thì báo sau khi cả nhóm xong. */
+    private function sendAll(string $token, array $ops): void
     {
-        try {
-            $res = $http->{$method}($path, $body);
-        } catch (ConnectionException) {
-            throw new RuntimeException('Could not reach Google Calendar.');
-        }
-        // xóa sự kiện đã bị xóa ở Google (404, 410) coi như xong
-        if ($res->failed() && ! ($method === 'delete' && in_array($res->status(), [404, 410], true))) {
-            throw new RuntimeException('Google Calendar refused the change ('.$res->status().').');
+        foreach (array_chunk($ops, self::PARALLEL) as $chunk) {
+            $results = Http::pool(fn (Pool $pool) => array_map(
+                fn ($op) => GoogleCalendarService::request($pool, $token)->{$op[0]}($op[1], $op[2]), $chunk));
+            foreach ($results as $i => $res) {
+                if (! $res instanceof Response) {
+                    throw new RuntimeException('Could not reach Google Calendar.');
+                }
+                // xóa sự kiện đã bị xóa ở Google (404, 410) coi như xong
+                if ($res->failed() && ! ($chunk[$i][0] === 'delete' && in_array($res->status(), [404, 410], true))) {
+                    throw new RuntimeException('Google Calendar refused the change ('.$res->status().').');
+                }
+            }
         }
     }
 }

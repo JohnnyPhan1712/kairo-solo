@@ -40,11 +40,15 @@ class PushGoogleCalendar implements ShouldBeUniqueUntilProcessing, ShouldQueueAf
      */
     public static function for(?int $userId): void
     {
-        if (! $userId || ! GoogleConnection::where('user_id', $userId)->where('push_calendar', true)->exists()) {
-            return;
+        if ($userId && GoogleConnection::where('user_id', $userId)->where('push_calendar', true)->exists()) {
+            static::send($userId, self::DELAY_SECONDS);
         }
-        // hàng đợi sync (máy dev) bỏ qua delay và chạy ngay trong request: chạy sau khi đã trả lời
-        config('queue.default') === 'sync' ? static::dispatchAfterResponse($userId) : static::dispatch($userId)->delay(now()->addSeconds(self::DELAY_SECONDS));
+    }
+
+    /** Không đặt tên queue(): Laravel coi phương thức queue() của job là cách tự đưa vào hàng đợi. Hàng đợi sync (máy dev) bỏ qua delay và chạy ngay trong request: chạy sau khi đã trả lời để người dùng không phải chờ. */
+    public static function send(int $userId, int $delay = 0): void
+    {
+        config('queue.default') === 'sync' ? static::dispatchAfterResponse($userId) : static::dispatch($userId)->delay(now()->addSeconds($delay));
     }
 
     public function handle(GoogleCalendarPushService $push): void

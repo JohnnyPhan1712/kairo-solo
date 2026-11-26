@@ -123,6 +123,7 @@ class GoogleCalendarPushTest extends TestCase
 
     public function test_turning_on_switches_the_main_calendar_ical_source_and_turning_off_removes_kairo_events(): void
     {
+        config(['queue.default' => 'database']); // hàng đợi sync chạy job sau khi trả lời, Queue::fake không thấy
         Queue::fake();
         $this->me->googleConnection->update(['push_calendar' => false]);
         $source = $this->me->calendarSources()->create(['name' => 'Main', 'url' => 'https://calendar.google.com/calendar/ical/me%40gmail.com/private-x/basic.ics', 'kind' => 'event']);
