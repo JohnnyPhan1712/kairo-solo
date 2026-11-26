@@ -18,7 +18,7 @@ use RuntimeException;
  * 2026-11-27, Google Calendar hai chiều, chiều ra (thay Calendar export .ics): ghi **Due** của việc `todo` mình phụ trách lên lịch
  * chính Google. Planned (cả theo ngày lẫn khối giờ) không ghi: người dùng chốt chỉ hạn chót. Mỗi lần đối soát so tập mong muốn với
  * các sự kiện có dấu Kairo trên lịch rồi thêm, sửa, xóa; không có bảng ánh xạ. Sự kiện Kairo bị xóa ở Google thì tạo lại; bị sửa
- * ở Google thì chỉ ghi đè khi nội dung ở Kairo đổi (băm `h`). Chỉ đụng sự kiện có dấu (`kairo` = khóa, `kairoApp` = 1 để lọc).
+ * ở Google (kéo, đổi tên) thì ghi đè lại theo Kairo: không đồng bộ ngược. Chỉ đụng sự kiện có dấu (`kairo` = khóa, `kairoApp` = 1 để lọc).
  */
 class GoogleCalendarPushService
 {
@@ -52,7 +52,7 @@ class GoogleCalendarPushService
             $old = isset($have[$key]) ? array_shift($have[$key]) : null;
             if (! $old) {
                 $ops[] = ['post', self::EVENTS, $body];
-            } elseif (($old['extendedProperties']['private']['h'] ?? '') !== $body['extendedProperties']['private']['h']) {
+            } elseif (! $this->same($old, $body)) {
                 $ops[] = ['put', self::EVENTS.'/'.rawurlencode($old['id']), $body];
             }
         }
@@ -127,6 +127,21 @@ class GoogleCalendarPushService
             }
         }
         throw new RuntimeException('Too many Kairo events in your Google Calendar to check.'); // thiếu trang thì thêm trùng
+    }
+
+    /**
+     * Kairo luôn thắng (người dùng chốt 2026-11-27, không đồng bộ ngược): so cả nội dung đang có trên Google, không chỉ băm `h`, để
+     * sự kiện bị kéo, đổi tên, sửa tay ở Google được trả về theo Kairo ở lần đối soát sau (chậm nhất mỗi giờ).
+     */
+    private function same(array $old, array $body): bool
+    {
+        // giờ so theo thời điểm (Google có thể trả múi giờ khác lúc ghi), ngày cả ngày so chuỗi
+        $at = fn (array $t) => isset($t['date']) ? 'd'.$t['date'] : (isset($t['dateTime']) ? 't'.Carbon::parse($t['dateTime'])->getTimestamp() : '');
+
+        return ($old['extendedProperties']['private']['h'] ?? '') === $body['extendedProperties']['private']['h']
+            && ($old['summary'] ?? '') === $body['summary'] && ($old['description'] ?? '') === $body['description']
+            && ($old['transparency'] ?? 'opaque') === $body['transparency']
+            && $at($old['start'] ?? []) === $at($body['start']) && $at($old['end'] ?? []) === $at($body['end']);
     }
 
     /** Gửi các lệnh [method, path, body] song song (PARALLEL lệnh một lúc); lệnh nào lỗi thì báo sau khi cả nhóm xong. */

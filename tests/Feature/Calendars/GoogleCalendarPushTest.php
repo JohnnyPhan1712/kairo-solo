@@ -86,7 +86,7 @@ class GoogleCalendarPushTest extends TestCase
         $want = app(GoogleCalendarPushService::class)->desired($this->me);
         $mark = fn ($key, $h) => ['extendedProperties' => ['private' => [GoogleCalendarService::MARK => $key, 'kairoApp' => '1', 'h' => $h]]];
         $this->remote = [
-            ['id' => 'e1'] + $mark("due:$t->id", $want["due:$t->id"]['extendedProperties']['private']['h']), // đúng rồi: không gọi
+            ['id' => 'e1', 'start' => ['dateTime' => now()->addDays(2)->setTime(8, 45)->tz('America/New_York')->toRfc3339String()]] + $want["due:$t->id"], // đúng rồi (giờ ghi theo múi khác): không gọi
             ['id' => 'e2'] + $mark('due:999', 'x'), // việc đã xóa hay đã xong
             ['id' => 'e3', 'summary' => 'My dentist'], // sự kiện của người dùng (lọt vào kết quả cũng không bị đụng)
         ];
@@ -99,9 +99,11 @@ class GoogleCalendarPushTest extends TestCase
         $this->assertSame([], $this->sent('PUT'));
         $this->assertTrue(collect($this->sent('GET'))->contains(fn (Request $r) => $r['privateExtendedProperty'] === 'kairoApp=1'));
 
-        $this->remote[0]['extendedProperties']['private']['h'] = 'stale';
+        // Kairo luôn thắng: người dùng kéo sự kiện sang ngày khác trên Google (băm không đổi) thì bị trả về
+        $this->remote[0]['start'] = ['dateTime' => now()->addDays(3)->toRfc3339String()];
         app(GoogleCalendarPushService::class)->reconcile($this->me);
         $this->assertStringEndsWith('/events/e1', $this->sent('PUT')[0]->url());
+        $this->assertSame($want["due:$t->id"]['start'], $this->sent('PUT')[0]['start']);
     }
 
     public function test_changes_queue_one_push_only_for_people_who_turned_it_on(): void
