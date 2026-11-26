@@ -12,6 +12,20 @@
                      $dispatch('app-toast', 'Saved');
                  } catch { $dispatch('app-toast', { kind: 'error', text: 'Could not save. Try again.' }) }
              } }">
+        {{-- Light mode: lưu trên trình duyệt này (kairo.theme), không lưu máy chủ; System = theo hệ điều hành --}}
+        <label class="flex items-center justify-between gap-4 border-b border-line py-3"
+               x-data="{ theme: (() => { try { return localStorage.getItem('kairo.theme') || 'system' } catch { return 'system' } })(),
+                   setTheme() {
+                       try { this.theme === 'system' ? localStorage.removeItem('kairo.theme') : localStorage.setItem('kairo.theme', this.theme) } catch {}
+                       window.kairoTheme();
+                   } }">
+            <span class="block font-semibold">Theme</span>
+            <select class="input h-9 w-44" x-model="theme" @change="setTheme()">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="system">System</option>
+            </select>
+        </label>
         <label class="flex items-center justify-between gap-4 border-b border-line py-3">
             <span class="block font-semibold">First day of the week</span>
             <select class="input h-9 w-44" @change="save('week_start', +$event.target.value)">

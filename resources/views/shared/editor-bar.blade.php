@@ -117,7 +117,7 @@
 
 {{-- The "/" menu (the same blocks, filtered by what follows the slash; arrows and Enter pick one) --}}
 {{-- Đợt 24: cùng khung cho danh sách "@" (người, có avatar); khối có vạch chia nhóm như Asana --}}
-<ul x-cloak x-show="slash" role="listbox" :aria-label="slash && slash.kind === 'mention' ? 'Mention a member' : 'Insert a block'" class="fixed z-50 max-h-80 w-60 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="slash && slash.pos">
+<ul x-cloak x-show="slash" role="listbox" :aria-label="slash && slash.kind === 'mention' ? 'Mention a member' : 'Insert a block'" class="fixed z-50 max-h-80 w-60 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" :style="slash && slash.pos">
     <template x-for="(it, i) in (slash ? slash.items : [])" :key="it.key">
         <li role="option" :aria-selected="slash.i === i" x-effect="slash && slash.i === i && $el.scrollIntoView({ block: 'nearest' })">
             <div x-show="i && slash.items[i - 1].group !== it.group" class="my-1 border-t border-line" role="separator"></div>
@@ -135,7 +135,7 @@
 <template x-if="block">
     <div class="fixed z-50 flex gap-1" :class="block.up ? 'items-end' : 'items-start'" :style="block.style" @click.outside="$event.target.closest('.rte-handle') || (block = null)"
          @keydown.escape.stop.prevent="closeBlock()" @keydown="blockKey($event)" x-init="$nextTick(() => [...$el.querySelectorAll('button')].find((b) => b.offsetParent)?.focus({ preventScroll: true }))">
-        <ul role="menu" aria-label="Block options" class="w-40 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+        <ul role="menu" aria-label="Block options" class="w-40 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]">
             <li x-show="block.current"><button type="button" role="menuitem" aria-haspopup="menu" :aria-expanded="block.turn" class="{{ $item }}" :class="block.turn && 'bg-hover'"
                     @mouseenter="block.turn = true" @click="block.turn = true">
                 <x-icon name="type" :size="16" class="text-fg-3" />Turn into<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button></li>
@@ -143,7 +143,7 @@
             <li class="my-1 border-t border-line" role="separator"></li>
             <li><button type="button" role="menuitem" class="{{ $item }}" @mouseenter="block.turn = false" @click="deleteBlock()"><x-icon name="trash-2" :size="16" class="text-fg-3" />Delete</button></li>
         </ul>
-        <ul x-show="block.turn" role="menu" aria-label="Turn into" class="w-48 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+        <ul x-show="block.turn" role="menu" aria-label="Turn into" class="w-48 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]">
             <template x-for="(t, i) in turns" :key="t.key">
                 <li><div x-show="i && turns[i - 1].group !== t.group" class="my-1 border-t border-line" role="separator"></div>
                     <button type="button" role="menuitemradio" :aria-checked="block.current === t.key" class="{{ $item }}" @click="turnInto(t)">
@@ -154,7 +154,7 @@
 </template>
 {{-- 2026-11-24: ngôn ngữ của code block (tiptap.js, Code), như Asana: ô tìm, None đầu tiên, dấu ✓ ở ngôn ngữ đang dùng --}}
 <template x-if="lang">
-    <div class="fixed z-50 w-56 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="lang.style"
+    <div class="fixed z-50 w-56 rounded-md border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" :style="lang.style"
          @click.outside="$event.target.closest('.rte-code-lang') || (lang = null)" @keydown.escape.stop.prevent="lang = null; refocus()">
         <label class="flex h-8 items-center gap-2 rounded-md border border-accent bg-bg px-2">
             <x-icon name="search" :size="14" class="text-fg-3" />
@@ -176,14 +176,14 @@
 </template>
 {{-- Đợt 24: bảng emoji mở từ "/" Emoji, ở chỗ con trỏ --}}
 <template x-if="emojiAt">
-    <div class="fixed z-50 rounded-lg border border-line-strong bg-raised p-2 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="emojiAt"
+    <div class="fixed z-50 rounded-lg border border-line-strong bg-raised p-2 shadow-[0_18px_40px_-10px_var(--shade)]" :style="emojiAt"
          @click.outside="emojiAt = null" @keydown.escape.stop="emojiAt = null; focus('end')">
         <x-emoji-picker pick="insertEmoji(e)" />
     </div>
 </template>
 {{-- 2026-11-22: sửa công thức (LaTeX), xem trước bằng KaTeX; Enter lưu, Shift+Enter xuống dòng, Esc hủy. Tối đa 2000 ký tự như máy chủ (Html) giữ --}}
 <template x-if="math">
-    <div class="fixed z-50 w-80 rounded-lg border border-line-strong bg-raised p-2 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :style="math.style" role="dialog" aria-label="Edit equation"
+    <div class="fixed z-50 w-80 rounded-lg border border-line-strong bg-raised p-2 shadow-[0_18px_40px_-10px_var(--shade)]" :style="math.style" role="dialog" aria-label="Edit equation"
          @click.outside="saveMath()" @keydown.escape.stop.prevent="closeMath()">
         <textarea x-model="math.latex" x-init="$nextTick(() => $el.focus())" rows="2" maxlength="2000" spellcheck="false" class="input w-full resize-y py-1.5 font-mono text-[13px]"
                   aria-label="LaTeX" placeholder="e.g. \frac{a}{b} or x^2 + y^2 = r^2" @keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); saveMath() }"></textarea>

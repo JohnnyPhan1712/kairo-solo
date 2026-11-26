@@ -7,7 +7,7 @@
         // Set status của dự án, rồi (sau đường kẻ) Active/Archived; hai nhóm lọc AND (projects.js match)
         'status' => ['Status', $statusLabels + ['none' => 'No status', 'active' => 'Active', 'archived' => 'Archived']],
     ];
-    $pop = 'panel-slide absolute z-40 left-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
+    $pop = 'panel-slide absolute z-40 left-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_var(--shade)]';
     $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
 @endphp
 <x-app-shell title="Projects" active="projects">
@@ -104,7 +104,7 @@
 
         {{-- New project (UC16): tên và Blank hoặc một mẫu tự lưu (2026-11-05, thay mẫu cố định BR19); không giữ liên kết với mẫu. --}}
         <div x-cloak x-show="np" x-transition.opacity.duration.150ms class="fixed inset-0 z-50 bg-black/55" @click.self="np = false" @keydown.escape.stop="np = false">
-            <section role="dialog" aria-modal="true" aria-labelledby="np-title" class="panel-slide mx-auto mt-[8vh] w-[600px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">
+            <section role="dialog" aria-modal="true" aria-labelledby="np-title" class="panel-slide mx-auto mt-[8vh] w-[600px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
                 <header class="flex h-14 items-center gap-2 border-b border-line px-5">
                     <h2 id="np-title" class="text-[15px] font-semibold">New project</h2>
                     <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="np = false" aria-label="Close"><x-icon name="x" :size="16" /></button>

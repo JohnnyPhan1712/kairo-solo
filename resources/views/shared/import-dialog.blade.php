@@ -107,7 +107,7 @@
                 this.$dispatch('app-toast', { kind: 'error', text: e.message });
             }).finally(() => (this.busy = false));
         } }">
-    <section role="dialog" aria-modal="true" aria-labelledby="imp-title" class="panel-slide mx-auto mt-[5vh] grid h-[86vh] w-[1120px] max-w-[calc(100%-2rem)] grid-cols-1 overflow-hidden rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)] md:grid-cols-[400px_1fr]">
+    <section role="dialog" aria-modal="true" aria-labelledby="imp-title" class="panel-slide mx-auto mt-[5vh] grid h-[86vh] w-[1120px] max-w-[calc(100%-2rem)] grid-cols-1 overflow-hidden rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)] md:grid-cols-[400px_1fr]">
         {{-- Left: the steps --}}
         <div class="flex min-h-0 flex-col overflow-y-auto border-line p-6 md:border-r">
             <button type="button" class="btn btn-quiet btn-icon btn-sm -ml-1.5 self-start" @click="imp = false" aria-label="Close"><x-icon name="x" :size="16" /></button>
@@ -224,7 +224,7 @@
 {{-- Đợt 25: dán nhiều dòng vào ô Add task (taskView.pasteTasks) --}}
 <template x-if="pasteAsk">
 <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="pasteCancel()" @keydown.escape.window="pasteCancel()" x-init="$nextTick(() => $el.querySelector('.btn-primary')?.focus())">
-    <section role="alertdialog" aria-modal="true" aria-labelledby="paste-title" class="panel-slide w-[420px] max-w-full rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">
+    <section role="alertdialog" aria-modal="true" aria-labelledby="paste-title" class="panel-slide w-[420px] max-w-full rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_var(--shade)]">
         <h2 id="paste-title" class="text-[15px] font-semibold" x-text="'Create ' + pasteAsk.lines.length + ' tasks?'"></h2>
         <p class="mt-2 text-[13px] text-fg-2">Each pasted line becomes a task in this group.</p>
         <ul class="mt-3 max-h-40 overflow-y-auto rounded-md border border-line px-3 py-2 text-[13px]">
@@ -242,7 +242,7 @@
 <template x-if="exp">
 <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="exp = null" @keydown.escape.window="exp = null" @keydown.tab="$store.tasks.trapTab($event, $el)"
      x-init="$nextTick(() => $el.querySelector('select, input, button')?.focus())" x-transition.opacity.duration.150ms>
-    <section role="dialog" aria-modal="true" aria-labelledby="exp-title" class="panel-slide w-[440px] max-w-full rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">
+    <section role="dialog" aria-modal="true" aria-labelledby="exp-title" class="panel-slide w-[440px] max-w-full rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_var(--shade)]">
         <h2 id="exp-title" class="text-[15px] font-semibold">Export CSV</h2>
         <div class="mt-4 flex flex-col gap-3 text-[13px]">
             <label class="flex items-center gap-3">Rows

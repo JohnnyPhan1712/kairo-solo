@@ -66,7 +66,7 @@
     </div>
 
     {{-- A task in Trash, read only: the band says who deleted it and when it goes for good; History reads but restores nothing. --}}
-    <aside x-cloak x-show="items.some((i) => i.key === panel)" class="panel-slide fixed bottom-0 right-0 top-12 z-30 flex w-[440px] max-w-full min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_oklch(0_0_0/0.75)]" aria-label="Deleted task, read only">
+    <aside x-cloak x-show="items.some((i) => i.key === panel)" class="panel-slide fixed bottom-0 right-0 top-12 z-30 flex w-[440px] max-w-full min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_var(--shade)]" aria-label="Deleted task, read only">
         <template x-for="i in items.filter((i) => i.task)" :key="i.key">
             <section x-show="panel === i.key" x-data="{ t: { id: i.id, title: i.name, project: i.project_id ? String(i.project_id) : '', values: {}, deleted: true, ...i.task } }" class="flex h-full min-h-0 flex-col">
                 <div class="flex h-12 shrink-0 items-center gap-2 border-b border-line px-5">

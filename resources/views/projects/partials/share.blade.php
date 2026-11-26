@@ -2,7 +2,7 @@
      (modules/projects.js). Đặt trong phần tử có x-data { share } (đầu trang dự án); cần $project. --}}
 <div x-cloak x-show="share" x-transition.opacity.duration.150ms class="fixed inset-0 z-50 bg-black/55" @click.self="share = false"
      x-data="shareDialog({{ $project->id }})" x-effect="if (share) { load(); $nextTick(() => ($refs.email || $refs.close).focus()) }">
-    <section role="dialog" aria-label="Share {{ $project->name }}" class="panel-slide mx-auto mt-[6vh] w-[560px] max-w-[calc(100%-3rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]">
+    <section role="dialog" aria-label="Share {{ $project->name }}" class="panel-slide mx-auto mt-[6vh] w-[560px] max-w-[calc(100%-3rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
         <header class="flex items-center gap-2 h-14 px-5 border-b border-line">
             <h2 class="text-[15px] font-semibold truncate">Share {{ $project->name }}</h2>
             <button type="button" x-ref="close" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="share = false" aria-label="Close"><x-icon name="x" :size="16" /></button>

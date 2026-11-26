@@ -57,7 +57,7 @@
     </template>
     <div class="relative mt-4" x-data="{ more: false }" @click.outside="more = false" @keydown.escape.stop="more = false">
         <button type="button" class="btn btn-quiet btn-sm -ml-2" @click="more = !more" :aria-expanded="more" aria-haspopup="menu" :disabled="filterRows.length === filterDefs.length"><x-icon name="plus" :size="14" />Add filter<x-icon name="chevron-down" :size="14" /></button>
-        <ul x-cloak x-show="more" role="menu" aria-label="Filter by" class="panel-slide absolute left-0 top-full z-50 mt-1.5 max-h-80 min-w-52 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]">
+        <ul x-cloak x-show="more" role="menu" aria-label="Filter by" class="panel-slide absolute left-0 top-full z-50 mt-1.5 max-h-80 min-w-52 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]">
             <template x-for="d in filterDefs.filter((d) => !(d.key in cfg.filters))" :key="d.key">
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="addFilter(d.key); more = false"><x-icon-js expr="d.icon" :size="15" class="text-fg-3" /><span x-text="d.label"></span></button></li>
             </template>

@@ -17,7 +17,7 @@
             <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="sub = false" @click="close(); copyFileLink(x)"><x-icon name="link" :size="15" class="text-fg-3" />Copy link</button>
             <div x-show="moveTargets(x).length" class="relative" @mouseenter="openSub(true)">
                 <button type="button" role="menuitem" class="{{ $row }}" @click="openSub(!sub)" :aria-expanded="sub" aria-haspopup="menu"><x-icon name="folder-input" :size="15" class="text-fg-3" />Move to<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
-                <div x-show="sub" x-cloak class="absolute top-0 max-h-72 w-56 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]" :class="toLeft ? 'right-full mr-1' : 'left-full ml-1'" role="menu" aria-label="Move to">
+                <div x-show="sub" x-cloak class="absolute top-0 max-h-72 w-56 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" :class="toLeft ? 'right-full mr-1' : 'left-full ml-1'" role="menu" aria-label="Move to">
                     <template x-for="t in moveTargets(x)" :key="t.to">
                         <button type="button" role="menuitem" class="{{ $row }}" @click="close(); moveFile(x, t.to)">
                             <template x-if="t.route"><span class="dot-route ml-0.5 mr-0.5 shrink-0" :data-route="t.route"></span></template>

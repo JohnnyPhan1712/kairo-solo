@@ -3,7 +3,7 @@
 @php
     // $choices nhận từ app-shell (App\View\Composers\AppShellComposer, rà soát H1)
     $dlg = 'fixed inset-0 z-50 bg-black/55';
-    $box = 'panel-slide mx-auto mt-[10vh] w-[480px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]';
+    $box = 'panel-slide mx-auto mt-[10vh] w-[480px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]';
 @endphp
 @if ($choices !== null)
 <div class="shrink-0" x-data="createMenu(@js($choices))" @quick-add.window="openTask()">
@@ -80,7 +80,7 @@
 
     {{-- Message: khung soạn nổi góc dưới phải như Asana "Draft message"; người được @mention nhận email như hiện có --}}
     <template x-if="msg"><form role="dialog" aria-label="Draft message" @submit.prevent="sendMessage()" @keydown.escape.stop="msg = null"
-          class="fixed bottom-0 right-6 z-40 flex flex-col rounded-t-lg border border-b-0 border-line-strong bg-panel shadow-[0_-8px_30px_-8px_oklch(0_0_0/0.7)] max-w-[calc(100vw-1rem)]"
+          class="fixed bottom-0 right-6 z-40 flex flex-col rounded-t-lg border border-b-0 border-line-strong bg-panel shadow-[0_-8px_30px_-8px_var(--shade)] max-w-[calc(100vw-1rem)]"
           :class="msg?.big ? 'w-[720px] h-[70vh]' : 'w-[440px]'">
         <header class="flex h-10 shrink-0 items-center gap-1 border-b border-line px-3.5">
             <h2 class="text-[13px] font-semibold">Draft message</h2>
