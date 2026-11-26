@@ -43,19 +43,33 @@ class IcsSyncService
     /** Bước 15 Meeting: link phòng họp trực tuyến (Meet, Zoom, Teams) trong URL, LOCATION, DESCRIPTION. */
     const CALL_LINK = '#https://(?:[a-z0-9-]+\.)*(?:meet\.google\.com|zoom\.us|teams\.microsoft\.com|teams\.live\.com)/[^\s<>"\'\\\\]+#i';
 
-    public function __construct(private TaskService $tasks) {}
+    public function __construct(private TaskService $tasks, private GoogleCalendarService $google) {}
 
     // ---------- Thêm nguồn, đồng bộ (UC28, UC29) ----------
 
-    /** UC28: tải thử trước; lỗi thì ném RuntimeException (thông báo chỉ có tên máy chủ), không lưu gì. */
+    /**
+     * UC28: tải thử trước; lỗi thì ném RuntimeException (thông báo chỉ có tên máy chủ), không lưu gì. 2026-11-27: nguồn Google
+     * (`google_calendar_id`, chọn từ danh sách lịch) đọc qua Calendar API; một lịch Google chỉ thêm một lần, dù bằng link iCal hay API.
+     */
     public function add(User $user, array $data): CalendarSource
     {
+        $google = $data['google_calendar_id'] ?? null;
+        $id = $google !== null ? mb_strtolower($google) : self::googleId($data['url']);
         // link mã hóa (NFR05) nên so trong PHP; mỗi người ít nguồn
-        $same = $user->calendarSources()->get()->first(fn (CalendarSource $s) => trim($s->url) === trim($data['url']));
+        $same = $user->calendarSources()->get()->first(fn (CalendarSource $s) => ($google === null && trim((string) $s->url) === trim($data['url']))
+            || ($id !== null && self::calendarId($s) === $id));
         if ($same) {
             throw new RuntimeException("This calendar is already added as ‘{$same->name}’.");
         }
-        $events = $this->parse($this->fetch($data['url']), $user->timezone, self::owners($data['url'], $user));
+        if ($google !== null) {
+            if (! collect($this->google->calendars($user))->contains('id', $google)) {
+                throw new RuntimeException('This Google calendar is not in your calendar list.');
+            }
+            $data['url'] = null;
+            $events = $this->google->events($user, $google);
+        } else {
+            $events = $this->parse($this->fetch($data['url']), $user->timezone, self::owners($data['url'], $user));
+        }
 
         return DB::transaction(function () use ($user, $data, $events) {
             $source = $user->calendarSources()->create($data);
@@ -69,22 +83,44 @@ class IcsSyncService
     public function sync(CalendarSource $source): bool
     {
         try {
-            $this->store($source, $this->parse($this->fetch($source->url), $source->user->timezone, self::owners($source->url, $source->user)));
+            $this->store($source, $source->google_calendar_id
+                ? $this->google->events($source->user, $source->google_calendar_id)
+                : $this->parse($this->fetch($source->url), $source->user->timezone, self::owners($source->url, $source->user)));
 
             return true;
         } catch (RuntimeException $e) {
             $source->update(['last_error' => $e->getMessage().' Your earlier events are kept.']); // UC29 2a–3a
         } catch (Throwable) {
             // Không report(): thông báo của thư viện có thể chứa link (NFR05)
-            $source->update(['last_error' => 'Syncing '.$this->host($source->url).' failed. Your earlier events are kept.']);
+            $source->update(['last_error' => 'Syncing '.$this->host($source).' failed. Your earlier events are kept.']);
         }
 
         return false;
     }
 
-    public function host(string $url): string
+    /** Tên hiện cho nguồn (NFR05: chỉ tên máy chủ, không bao giờ link). */
+    public function host(CalendarSource $source): string
     {
-        return (string) parse_url($url, PHP_URL_HOST);
+        return $source->google_calendar_id ? 'Google Calendar' : (string) parse_url((string) $source->url, PHP_URL_HOST);
+    }
+
+    /** 2026-11-27: id lịch Google trong link iCal bí mật (`calendar.google.com/calendar/ical/<id>/private-…/basic.ics`); link khác: null. */
+    public static function googleId(?string $url): ?string
+    {
+        $host = strtolower((string) parse_url((string) $url, PHP_URL_HOST));
+        if ($host !== 'google.com' && ! str_ends_with($host, '.google.com')) {
+            return null;
+        }
+        $parts = explode('/', (string) parse_url((string) $url, PHP_URL_PATH));
+        $at = array_search('ical', $parts, true);
+
+        return $at !== false && ($parts[$at + 1] ?? '') !== '' ? mb_strtolower(urldecode($parts[$at + 1])) : null;
+    }
+
+    /** Id lịch Google của một nguồn (đọc qua API hoặc link iCal của Google); nguồn khác: null. */
+    public static function calendarId(CalendarSource $source): ?string
+    {
+        return $source->google_calendar_id ? mb_strtolower($source->google_calendar_id) : self::googleId($source->url);
     }
 
     /**
@@ -153,11 +189,7 @@ class IcsSyncService
      */
     public static function owners(string $url, User $user): array
     {
-        $parts = explode('/', (string) parse_url($url, PHP_URL_PATH));
-        $at = array_search('ical', $parts, true);
-        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
-        $google = $host === 'google.com' || str_ends_with($host, '.google.com');
-        $id = $at !== false && $google ? mb_strtolower(urldecode($parts[$at + 1] ?? '')) : '';
+        $id = (string) self::googleId($url);
 
         return str_contains($id, '@') && ! str_ends_with($id, 'calendar.google.com') ? [$id] : [mb_strtolower($user->email)];
     }
@@ -225,12 +257,17 @@ class IcsSyncService
         return ($max ? Str::limit($s, $max, '') : mb_strcut($s, 0, 60000)) ?: null;
     }
 
-    /** Bước 14 Meeting: email người dự để khớp tài khoản Kairo; chữ thường, chỉ email hợp lệ, cắt theo từng email (không gãy giữa chừng). */
+    /** Bước 14 Meeting: email người dự để khớp tài khoản Kairo. */
     private static function emails($ev): ?string
     {
+        return self::emailList(collect($ev->select('ATTENDEE'))->map(fn ($p) => preg_replace('/^mailto:/i', '', trim((string) $p))));
+    }
+
+    /** Chữ thường, chỉ email hợp lệ, cắt theo từng email (không gãy giữa chừng), tối đa 2000 ký tự; dùng chung với GoogleCalendarService. */
+    public static function emailList(iterable $emails): ?string
+    {
         $out = '';
-        foreach (collect($ev->select('ATTENDEE'))->map(fn ($p) => mb_strtolower(preg_replace('/^mailto:/i', '', trim((string) $p))))
-            ->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL))->unique() as $e) {
+        foreach (collect($emails)->map(fn ($e) => mb_strtolower(trim((string) $e)))->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL))->unique() as $e) {
             if (strlen($out) + strlen($e) + 1 > 2000) {
                 break;
             }
@@ -272,14 +309,21 @@ class IcsSyncService
      */
     private static function meeting($ev): array
     {
-        $text = html_entity_decode($ev->{'X-GOOGLE-CONFERENCE'}.' '.$ev->URL.' '.$ev->LOCATION.' '.$ev->DESCRIPTION, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $conf = preg_match(self::CALL_LINK, $text, $m) && strlen($m[0]) <= 500 ? rtrim($m[0], '.,;:)]') : null;
+        $conf = self::callLink($ev->{'X-GOOGLE-CONFERENCE'}.' '.$ev->URL.' '.$ev->LOCATION.' '.$ev->DESCRIPTION);
         $mail = fn ($p) => mb_strtolower(preg_replace('/^mailto:/i', '', trim((string) $p)));
         $organizer = isset($ev->ORGANIZER) ? $mail($ev->ORGANIZER) : null;
         $guests = collect($ev->select('ATTENDEE'))->reject(fn ($p) => in_array(strtoupper((string) ($p['CUTYPE'] ?? '')), ['ROOM', 'RESOURCE'], true))
             ->map($mail)->filter(fn ($e) => $e !== '' && $e !== $organizer)->isNotEmpty();
 
         return ['conference_url' => $conf, 'is_meeting' => $conf !== null || $guests];
+    }
+
+    /** Link phòng họp đầu tiên (Meet, Zoom, Teams) trong chữ, đã giải mã thực thể HTML; dùng chung với GoogleCalendarService. */
+    public static function callLink(string $text): ?string
+    {
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return preg_match(self::CALL_LINK, $text, $m) && strlen($m[0]) <= 500 ? rtrim($m[0], '.,;:)]') : null;
     }
 
     /**
