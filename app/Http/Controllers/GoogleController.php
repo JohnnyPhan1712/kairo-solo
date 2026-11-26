@@ -12,15 +12,20 @@ use Illuminate\Validation\ValidationException;
 /** 2026-11-26, Meeting bước 4: Kết nối / ngắt kết nối Google Meet. Không có Policy: chỉ đụng kết nối của người đăng nhập. */
 class GoogleController extends Controller
 {
+    /** 2026-11-27: trang quay về sau khi Google trả lời (`?back=`); chỉ các trang này, không nhận URL tùy ý (open redirect). */
+    const BACK = ['meetings' => '/my-tasks?view=meetings', 'apps' => '/settings/apps', 'calendars' => '/calendar-sources'];
+
     public function __construct(private GoogleService $google) {}
 
     public function connect(Request $request): RedirectResponse
     {
+        $back = self::BACK[(string) $request->query('back')] ?? self::BACK['meetings'];
         if (! config('services.google.client_id') || ! config('services.google.client_secret')) {
-            return redirect('/my-tasks?view=meetings')->with('status', ['kind' => 'error', 'text' => 'Google sign-in is not set up on this server (GOOGLE_CLIENT_ID).']);
+            return redirect($back)->with('status', ['kind' => 'error', 'text' => 'Google sign-in is not set up on this server (GOOGLE_CLIENT_ID).']);
         }
         $state = Str::random(40);
         $request->session()->put('google_state', $state);
+        $request->session()->put('google_back', $back);
 
         return redirect()->away($this->google->authUrl($state));
     }
@@ -29,19 +34,20 @@ class GoogleController extends Controller
     public function callback(Request $request): RedirectResponse
     {
         $state = $request->session()->pull('google_state');
+        $back = $request->session()->pull('google_back', self::BACK['meetings']);
         if (! $state || ! is_string($request->query('state')) || ! hash_equals($state, $request->query('state'))) {
-            return redirect('/my-tasks?view=meetings')->with('status', ['kind' => 'error', 'text' => 'That Google sign-in link expired. Try connecting again.']);
+            return redirect($back)->with('status', ['kind' => 'error', 'text' => 'That Google sign-in link expired. Try connecting again.']);
         }
         if ($request->query('error') || ! is_string($request->query('code'))) {
-            return redirect('/my-tasks?view=meetings')->with('status', 'Google Meet was not connected');
+            return redirect($back)->with('status', 'Google was not connected');
         }
         try {
             $c = $this->google->connect($request->user(), $request->query('code'));
         } catch (ValidationException $e) {
-            return redirect('/my-tasks?view=meetings')->with('status', ['kind' => 'error', 'text' => $e->getMessage()]);
+            return redirect($back)->with('status', ['kind' => 'error', 'text' => $e->getMessage()]);
         }
 
-        return redirect('/my-tasks?view=meetings')->with('status', "Google Meet connected ({$c->email}). New transcripts show up here a few minutes after a call.");
+        return redirect($back)->with('status', "Google connected ({$c->email}).");
     }
 
     public function disconnect(Request $request): RedirectResponse

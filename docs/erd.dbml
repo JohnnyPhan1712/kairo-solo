@@ -339,7 +339,8 @@ Table calendar_sources {
   id bigint [pk, increment]
   user_id bigint [not null]
   name varchar(255) [not null]
-  url text [not null, note: 'mã hóa khi lưu']
+  url text [note: 'mã hóa khi lưu; null khi đọc qua Google Calendar API']
+  google_calendar_id varchar(255) [note: 'id lịch Google: đọc qua Calendar API thay link (2026-11-27)']
   color varchar(20)
   kind varchar(10) [not null, default: 'event', note: 'event: chỉ giờ bận, không Convert; task: mọi sự kiện mới thành việc (BR32)']
   sync_minutes smallint [not null, default: 15, note: '5, 15, 30, 60; nguồn mới: task 5, event 30']
@@ -405,10 +406,12 @@ Table google_connections {
   id bigint [pk, increment]
   user_id bigint [not null, unique, note: 'mỗi người một tài khoản Google']
   email varchar(255) [not null]
+  scopes text [note: 'scope Google đã cấp, cách nhau bằng dấu cách']
   refresh_token text [not null, note: 'mã hóa (encrypted cast)']
   access_token text [note: 'mã hóa, sống khoảng 1 giờ']
   expires_at timestamp
   needs_reconnect boolean [not null, default: false, note: 'Google thu hồi quyền: báo kết nối lại']
+  push_calendar boolean [not null, default: false, note: 'ghi Due, Planned có giờ lên lịch chính Google']
   imported_at timestamp [note: 'lần cuối hỏi Meet API']
   created_at timestamp
   updated_at timestamp

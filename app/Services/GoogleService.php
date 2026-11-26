@@ -24,6 +24,15 @@ class GoogleService
 
     const MEET_SCOPE = 'https://www.googleapis.com/auth/meetings.space.readonly';
 
+    /** 2026-11-27, Google Calendar: danh sách lịch, đọc sự kiện (chiều vào), ghi Due + Planned có giờ lên lịch chính (chiều ra). */
+    const CALENDAR_LIST_SCOPE = 'https://www.googleapis.com/auth/calendar.calendarlist.readonly';
+
+    const CALENDAR_READ_SCOPE = 'https://www.googleapis.com/auth/calendar.events.readonly';
+
+    const CALENDAR_WRITE_SCOPE = 'https://www.googleapis.com/auth/calendar.events.owned';
+
+    const SCOPES = [self::MEET_SCOPE, self::CALENDAR_LIST_SCOPE, self::CALENDAR_READ_SCOPE, self::CALENDAR_WRITE_SCOPE];
+
     /** Gia hạn access token khi còn dưới số giây này. */
     const REFRESH_MARGIN = 60;
 
@@ -38,19 +47,24 @@ class GoogleService
             'client_id' => config('services.google.client_id'),
             'redirect_uri' => $this->redirectUri(),
             'response_type' => 'code',
-            'scope' => 'openid email '.self::MEET_SCOPE,
+            'scope' => 'openid email '.implode(' ', self::SCOPES),
             'access_type' => 'offline',
+            'include_granted_scopes' => 'true', // cấp thêm quyền giữ các quyền đã cấp
             'prompt' => 'consent', // luôn có refresh token, kể cả lần kết nối lại
             'state' => $state,
         ]);
     }
 
-    /** Đổi mã cấp quyền lấy token, lưu kết nối của $user (ghi đè kết nối cũ). */
+    /**
+     * Đổi mã cấp quyền lấy token, lưu kết nối của $user (ghi đè kết nối cũ). Google cho bỏ tick từng quyền: cần ít nhất quyền
+     * Meet hoặc quyền đọc lịch; quyền được cấp lưu ở `scopes`, mỗi tính năng tự kiểm (GoogleConnection::allows).
+     */
     public function connect(User $user, string $code): GoogleConnection
     {
         $res = $this->token(['code' => $code, 'grant_type' => 'authorization_code', 'redirect_uri' => $this->redirectUri()]);
-        if (! in_array(self::MEET_SCOPE, explode(' ', $res['scope'] ?? ''), true)) {
-            $this->fail('Kairo needs permission to read your Google Meet transcripts. Connect again and keep that box ticked.');
+        $granted = array_values(array_intersect(self::SCOPES, explode(' ', $res['scope'] ?? '')));
+        if (! array_intersect([self::MEET_SCOPE, self::CALENDAR_READ_SCOPE], $granted)) {
+            $this->fail('Kairo needs permission to read your Google Meet transcripts or your calendar. Connect again and keep those boxes ticked.');
         }
         if (empty($res['refresh_token'])) {
             $this->fail('Google did not give Kairo lasting access. Connect again.');
@@ -58,11 +72,18 @@ class GoogleService
         // id_token đến thẳng từ Google qua TLS: đọc email trong phần payload là đủ
         $claims = json_decode(base64_decode(strtr(explode('.', $res['id_token'] ?? '')[1] ?? '', '-_', '+/')), true) ?: [];
 
+        $email = mb_substr((string) ($claims['email'] ?? 'Google account'), 0, 255);
+
         $old = GoogleConnection::where('user_id', $user->id)->first();
-        $old && $this->revoke($old->refresh_token); // kết nối lại: quyền cũ ở Google không còn dùng
+        // Đổi sang tài khoản Google khác: thu hồi quyền của tài khoản cũ. Cùng tài khoản thì không: token mới thuộc cùng một lần
+        // cho phép, thu hồi token cũ sẽ thu hồi luôn token mới
+        if ($old && mb_strtolower($old->email) !== mb_strtolower($email)) {
+            $this->revoke($old->refresh_token);
+        }
 
         return GoogleConnection::updateOrCreate(['user_id' => $user->id], [
-            'email' => mb_substr((string) ($claims['email'] ?? 'Google account'), 0, 255),
+            'email' => $email,
+            'scopes' => implode(' ', $granted),
             'refresh_token' => $res['refresh_token'],
             'access_token' => $res['access_token'],
             'expires_at' => now()->addSeconds((int) ($res['expires_in'] ?? 0)),
@@ -86,7 +107,7 @@ class GoogleService
         }
         if ($res->json('error') === 'invalid_grant') {
             $c->update(['needs_reconnect' => true, 'access_token' => null]);
-            throw new ReconnectNeeded('Google access ended. Connect Google Meet again.');
+            throw new ReconnectNeeded('Google access ended. Connect Google again in Settings › Apps.');
         }
         if ($res->failed() || ! $res->json('access_token')) {
             throw new RuntimeException('Google could not renew access ('.($res->json('error') ?? $res->status()).'). Kairo tries again later.');

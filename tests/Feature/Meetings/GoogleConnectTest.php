@@ -96,11 +96,48 @@ class GoogleConnectTest extends TestCase
             $google->accessToken($c);
             $this->fail('expected an error');
         } catch (RuntimeException $e) {
-            $this->assertStringContainsString('Connect Google Meet again', $e->getMessage());
+            $this->assertStringContainsString('Connect Google again', $e->getMessage());
         }
         $this->assertTrue($c->fresh()->needs_reconnect);
         $this->actingAs($this->me)->getJson('/meetings')->assertJsonPath('google.reconnect', true);
         Http::assertSentCount(2);
+    }
+
+    public function test_granted_scopes_are_stored_and_calendar_only_is_enough(): void
+    {
+        $cal = GoogleService::CALENDAR_LIST_SCOPE.' '.GoogleService::CALENDAR_READ_SCOPE;
+        Http::fake([GoogleService::TOKEN_URL => Http::response($this->tokenOk('openid email '.$cal.' https://evil.example/scope'))]);
+
+        $res = $this->actingAs($this->me)->get('/google/connect?back=apps');
+        parse_str(parse_url($res->headers->get('Location'), PHP_URL_QUERY), $q);
+        $this->assertSame('true', $q['include_granted_scopes']);
+        $this->assertStringContainsString(GoogleService::CALENDAR_WRITE_SCOPE, $q['scope']);
+
+        $this->get('/google/callback?state='.$q['state'].'&code=x')->assertRedirect('/settings/apps');
+        $c = $this->me->googleConnection;
+        $this->assertSame($cal, $c->scopes); // chỉ giữ scope Kairo xin
+        $this->assertTrue($c->allows(GoogleService::CALENDAR_READ_SCOPE));
+        $this->assertFalse($c->allows(GoogleService::MEET_SCOPE));
+        $this->get('/settings/apps?partial=1')->assertSee('Allow the rest');
+    }
+
+    public function test_back_only_goes_to_known_pages(): void
+    {
+        $this->actingAs($this->me)->get('/google/connect?back=https://evil.example');
+        $this->assertSame('/my-tasks?view=meetings', session('google_back'));
+    }
+
+    public function test_reconnecting_the_same_account_keeps_the_grant_and_another_account_revokes_the_old_one(): void
+    {
+        GoogleConnection::create(['user_id' => $this->me->id, 'email' => 'HUY@example.com', 'refresh_token' => 'rt-old']);
+        Http::fake([GoogleService::TOKEN_URL => Http::response($this->tokenOk()), GoogleService::REVOKE_URL => Http::response([])]);
+
+        app(GoogleService::class)->connect($this->me, 'x');
+        Http::assertNotSent(fn (Request $r) => $r->url() === GoogleService::REVOKE_URL); // cùng tài khoản: thu hồi sẽ giết token mới
+
+        $this->me->googleConnection->update(['email' => 'other@example.com', 'refresh_token' => 'rt-other']);
+        app(GoogleService::class)->connect($this->me, 'y');
+        Http::assertSent(fn (Request $r) => $r->url() === GoogleService::REVOKE_URL && $r['token'] === 'rt-other');
     }
 
     public function test_disconnect_revokes_and_deletes(): void
