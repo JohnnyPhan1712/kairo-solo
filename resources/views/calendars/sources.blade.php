@@ -28,12 +28,13 @@
                             <p class="text-[12px] text-fg-3 truncate" x-text="s.host + ' · ' + (s.kind === 'task' ? 'Task' : 'Event') + ' · Synced ' + ago(s.synced_at)"></p>
                         </div>
                         <span x-show="s.error" x-cloak class="badge badge-warn"><x-icon name="triangle-alert" :size="12" />Sync failed</span>
-                        <x-popover align="right" panel-class="w-44 p-1">
+                        <x-popover align="right" panel-class="w-56 p-1">
                             <x-slot:trigger>
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" x-bind:aria-label="'Options for ' + s.name"><x-icon name="ellipsis" :size="16" /></button>
                             </x-slot:trigger>
                             <ul role="menu">
                                 <li><button type="button" role="menuitem" class="nav-item w-full" :disabled="busy.includes(s.id)" @click="close(); sync([s.id])"><x-icon name="refresh-cw" :size="16" />Sync now</button></li>
+                                <li x-show="s.switchable"><button type="button" role="menuitem" class="nav-item w-full" :disabled="busy.includes(s.id)" @click="close(); switchToGoogle(s)"><x-icon name="arrow-right" :size="16" />Sync through Google</button></li>
                                 <li><button type="button" role="menuitem" class="nav-item w-full" @click="close(); edit = { id: s.id, name: s.name, color: s.color, kind: s.kind, sync_minutes: s.sync_minutes, only_words: s.only_words, skip_words: s.skip_words }"><x-icon name="pencil" :size="16" />Edit</button></li>
                                 <li><button type="button" role="menuitem" class="nav-item w-full" @click="close(); remove(s)"><x-icon name="trash-2" :size="16" />Delete</button></li>
                             </ul>

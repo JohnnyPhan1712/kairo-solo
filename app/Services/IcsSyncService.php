@@ -98,6 +98,24 @@ class IcsSyncService
         return false;
     }
 
+    /**
+     * 2026-11-27: nguồn link iCal của Google chuyển sang đọc qua Calendar API tại chỗ. `iCalUID` của API trùng UID của file nên
+     * sự kiện cũ khớp khóa, giữ nguyên dòng (đã ẩn, việc đã tạo, meeting đã ghép). Đọc thử trước: lỗi thì không đổi gì.
+     */
+    public function switchToGoogle(CalendarSource $source): void
+    {
+        $id = $source->google_calendar_id ? null : self::googleId($source->url);
+        $calendar = $id === null ? null : collect($this->google->calendars($source->user))->first(fn ($c) => mb_strtolower($c['id']) === $id);
+        if (! $calendar) {
+            throw new RuntimeException('This calendar is not in the calendar list of the Google account connected in Settings › Apps.');
+        }
+        $events = $this->google->events($source->user, $calendar['id']);
+        DB::transaction(function () use ($source, $calendar, $events) {
+            $source->update(['google_calendar_id' => $calendar['id'], 'url' => null]);
+            $this->store($source, $events);
+        });
+    }
+
     /** Tên hiện cho nguồn (NFR05: chỉ tên máy chủ, không bao giờ link). */
     public function host(CalendarSource $source): string
     {

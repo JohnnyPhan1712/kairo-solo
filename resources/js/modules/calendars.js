@@ -70,6 +70,18 @@ export default function register(Alpine) {
                 this.adding = false;
             }
         },
+        // 2026-11-27: link iCal của Google sang Calendar API, giữ sự kiện cũ
+        async switchToGoogle(s) {
+            this.busy = [s.id];
+            try {
+                this.put(await api('POST', `/calendar-sources/${s.id}/google`));
+                toast(this.$el, s.name + ' now syncs through Google');
+            } catch (e) {
+                toast(this.$el, { kind: 'error', text: e.errors?.google?.[0] || e.message });
+            } finally {
+                this.busy = [];
+            }
+        },
         async save() {
             const { id, ...body } = this.edit;
             try {

@@ -148,6 +148,40 @@ class GoogleCalendarTest extends TestCase
         $this->assertStringContainsString('Connect Google in Settings › Apps', $source->fresh()->last_error);
     }
 
+    public function test_a_google_ical_source_switches_to_the_api_and_keeps_its_events(): void
+    {
+        $source = $this->me->calendarSources()->create(['name' => 'Phan Johnny', 'url' => self::ICAL, 'kind' => 'event']);
+        $other = $this->me->calendarSources()->create(['name' => 'Moodle', 'url' => 'https://93.184.216.34/export.ics', 'kind' => 'event']);
+        $kept = $source->events()->create(['uid' => 'call@google.com', 'recurrence_id' => '', 'title' => 'Old title', 'start_at' => now()->addDay()]);
+        $kept->update(['hidden_at' => now()]);
+        $source->events()->create(['uid' => 'gone@ical', 'recurrence_id' => '', 'title' => 'Gone', 'start_at' => now()->addDay()]);
+        $this->fake($this->events());
+
+        $this->actingAs($this->me)->getJson('/calendar-sources')->assertJsonPath('0.switchable', false)->assertJsonPath('1.switchable', true);
+        $this->postJson("/calendar-sources/{$other->id}/google")->assertStatus(422); // không phải lịch Google
+        $this->postJson("/calendar-sources/{$source->id}/google")->assertOk()->assertJsonPath('host', 'Google Calendar')->assertJsonPath('switchable', false);
+
+        $source->refresh();
+        $this->assertSame(['me@gmail.com', null], [$source->google_calendar_id, $source->url]);
+        $same = $source->events()->where('uid', 'call@google.com')->first();
+        $this->assertSame([$kept->id, 'Design review'], [$same->id, $same->title]); // cùng dòng, nội dung mới
+        $this->assertNotNull($same->hidden_at);
+        $this->assertFalse($source->events()->where('uid', 'gone@ical')->exists());
+
+        $stranger = User::factory()->create();
+        $this->actingAs($stranger)->postJson("/calendar-sources/{$other->id}/google")->assertForbidden();
+    }
+
+    public function test_switching_fails_without_changes_when_the_calendar_is_not_in_the_list(): void
+    {
+        $source = $this->me->calendarSources()->create(['name' => 'Friend', 'url' => str_replace('me%40gmail.com', 'friend%40gmail.com', self::ICAL), 'kind' => 'event']);
+        $this->fake([]);
+
+        $this->actingAs($this->me)->postJson("/calendar-sources/{$source->id}/google")->assertStatus(422)
+            ->assertJsonPath('errors.google.0', fn ($m) => str_contains($m, 'not in the calendar list'));
+        $this->assertNull($source->fresh()->google_calendar_id);
+    }
+
     /** Khóa sự kiện của API trùng của ICS (cả lần lặp) để nguồn iCal chuyển sang API giữ nguyên dòng. */
     public function test_event_keys_match_the_ical_feed_for_recurring_events(): void
     {
