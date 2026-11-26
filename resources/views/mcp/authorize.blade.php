@@ -8,8 +8,9 @@
     <div class="mt-5 rounded-md border border-line bg-bg px-4 py-3 text-[13px]">
         <p class="font-medium">It will act as you, with your permissions, to:</p>
         <ul class="mt-2 list-disc space-y-1 pl-5 text-fg-2">
-            <li>see your projects, tasks, comments, Inbox and schedule</li>
-            <li>create, edit and delete tasks, comment, and mark notifications read</li>
+            <li>see your projects, tasks, pages, comments, Inbox and schedule</li>
+            <li>create, edit and delete tasks and pages, comment, and mark notifications read</li>
+            <li>create and update projects, post messages, and add members after you confirm</li>
             <li>plan tasks and add, move or remove time blocks</li>
         </ul>
         <p class="mt-2 text-fg-3">Anything it deletes goes to your Trash for 30 days. You can disconnect it any time in Settings › Apps.</p>

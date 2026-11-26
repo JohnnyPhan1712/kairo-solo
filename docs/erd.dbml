@@ -300,6 +300,7 @@ Table pages {
   position int [not null]
   wide boolean [not null, default: false, note: 'độ rộng Wide']
   category varchar(20) [note: 'id option trong doc_categories']
+  based_on_id bigint [note: 'MCP create_page based_on: page gốc; delete_page chỉ chuyển link của page gốc sang page này']
   creator_id bigint [not null]
   created_at timestamp
   updated_at timestamp

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Thuộc đúng một trong user (page cá nhân), project (CHECK ở CSDL). */
-#[Fillable(['user_id', 'project_id', 'title', 'icon', 'content', 'content_text', 'position', 'creator_id', 'category', 'wide'])]
+#[Fillable(['user_id', 'project_id', 'title', 'icon', 'content', 'content_text', 'position', 'creator_id', 'category', 'wide', 'based_on_id'])]
 class Page extends Model
 {
     use Auditable, SoftDeletes {

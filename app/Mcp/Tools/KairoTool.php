@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Http\Requests\TaskRequest;
 use App\Models\Field;
+use App\Models\Page;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeBlock;
@@ -41,6 +42,43 @@ abstract class KairoTool extends Tool
     protected function findProject(int $id, User $user, string $ability = 'view'): Project
     {
         return $this->found(Project::find($id), $user, $ability, 'project_id', 'Project not found.');
+    }
+
+    protected function findPage(int $id, User $user, string $ability = 'view'): Page
+    {
+        return $this->found(Page::find($id), $user, $ability, 'page_id', 'Page not found.');
+    }
+
+    /**
+     * Chủ của đính kèm: một trong task_id, page_id, project_id, không có thì Documents của My tasks. $need 'update': quyền
+     * như DocumentController (sửa việc, sửa page, Biên tập dự án).
+     */
+    protected function attachmentOwner(Request $request, User $user, string $need): Task|Page|Project|User
+    {
+        $in = array_filter($request->validate(['task_id' => 'nullable|integer|min:1', 'page_id' => 'nullable|integer|min:1', 'project_id' => 'nullable|integer|min:1']), fn ($v) => $v !== null);
+        if (count($in) > 1) {
+            throw ValidationException::withMessages(['task_id' => 'Give only one of task_id, page_id, project_id.']);
+        }
+        $owner = match (key($in)) {
+            'task_id' => $this->findTask($in['task_id'], $user),
+            'page_id' => $this->findPage($in['page_id'], $user),
+            'project_id' => $this->findProject($in['project_id'], $user),
+            default => $user,
+        };
+        if ($need === 'update' && ! $owner instanceof User && $user->cannot($owner instanceof Project ? 'edit' : 'update', $owner)) {
+            throw ValidationException::withMessages([(string) key($in) => 'You cannot add to this '.strtolower(class_basename($owner)).'.']);
+        }
+
+        return $owner;
+    }
+
+    protected static function ownerSchema(JsonSchema $schema): array
+    {
+        return [
+            'task_id' => $schema->integer(),
+            'page_id' => $schema->integer(),
+            'project_id' => $schema->integer()->description('The project\'s Documents'),
+        ];
     }
 
     private function found(?Model $model, User $user, string $ability, string $key, string $message): Model
