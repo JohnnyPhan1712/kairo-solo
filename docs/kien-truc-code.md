@@ -80,6 +80,7 @@ Cập nhật: 2026-11-15 · Commit cuối: xem `git log -1` · Test: `php artisa
 
 ## 5. Lỗi đã gặp, tránh lặp lại
 
+- Đo độ phủ trên máy Windows (2026-11-26): tải `php_pcov` khớp `php -i` (NTS, VS17, x64) từ `downloads.php.net/~windows/pecl/releases/pcov/`, nạp tạm bằng `php -d extension=<thư mục>/php_pcov.dll -d pcov.enabled=1 -d pcov.directory=app vendor/bin/phpunit --coverage-text` (không sửa `php.ini`; PHPUnit 12 không đo qua phpdbg). Lần đo 2026-11-26: 97,36% số dòng toàn dự án.
 - Máy ảo cloud (2026-11-03): `apt-get install mariadb-server` rồi `service mariadb start` (khởi động lại worker thì phải start lại), tạo DB `kairo_solo_test` và user `kairo_solo`, `.env` cục bộ `DB_CONNECTION=mysql`. `php artisan test` làm rỗng `kairo_solo_test` (RefreshDatabase): seed lại (`DB_DATABASE=kairo_solo_test php artisan migrate:fresh --seed`) trước mỗi lần thử bằng Playwright. Playwright chạy bằng script Node `require('playwright')` (đăng nhập hai bước: `#l-email`, Continue, `#l-pass`, Log in); `timezoneId` của context để thử múi giờ trình duyệt khác Profile.
 - Blade có hai thuộc tính cùng tên trên một thẻ (hai `:class`) thì trình duyệt bỏ cái sau, không báo lỗi: `MyTasksTest::test_rendered_views_have_no_duplicate_attributes` bắt lỗi này. Hàm thuần của `tasks.js` (`moveKey`, `webUrl`, `fileKind`) kiểm bằng `node resources/js/tasks.check.mjs`.
 - `$request->validate()` có luật cho khóa con (`tabs.*.config.zoom`) thì `validated()` chỉ còn các khóa con có luật: mọi khóa muốn giữ phải có ít nhất `nullable`.
