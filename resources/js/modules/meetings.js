@@ -4,26 +4,47 @@ import { api, keepAlive } from '../common/utils.js';
 const toast = (el, detail) => el.dispatchEvent(new CustomEvent('app-toast', { detail, bubbles: true }));
 const SAVE_DELAY = 600; // ms ngừng gõ thì lưu biên bản
 const POLL_MS = 5000; // đang chờ AI: hỏi lại trạng thái
+// ?tab=previous đọc lúc nạp trang: taskView ghi lại URL (?view=…) trước khi view Meetings dựng; chỉ dùng cho lần mở đầu
+let startTab = new URLSearchParams(location.search).get('tab');
 
 export default function register(Alpine) {
-    // Tab Upcoming / Previous meetings như Asana; Previous lọc theo dự án ('' tất cả, 'private', hoặc id dự án)
-    Alpine.data('meetingList', (rows, upcoming) => ({
-        rows,
-        upcoming,
-        tab: new URLSearchParams(location.search).get('tab') === 'previous' ? 'previous' : 'upcoming',
-        project: '',
+    // View Meetings (shared/meetings.blade.php) của My tasks (pid null: tab Upcoming / Previous meetings, lọc theo dự án '' tất cả,
+    // 'private' hoặc id) hoặc của dự án pid. Dữ liệu tải khi view mở (GET /meetings?project=).
+    Alpine.data('meetingList', (pid) => ({
+        pid,
+        loaded: false,
+        rows: [],
+        upcoming: [],
+        google: null,
+        canRecord: false,
+        tab: startTab === 'previous' ? 'previous' : 'upcoming',
+        filter: '',
+        sort: 'new',
+        async init() {
+            if (this.tab === 'previous') this.go('previous'); // giữ ?tab=previous trên URL sau khi taskView ghi lại
+            startTab = null;
+            try {
+                const d = await api('GET', '/meetings' + (pid ? '?project=' + encodeURIComponent(pid) : ''));
+                Object.assign(this, { rows: d.meetings, upcoming: d.upcoming, google: d.google, canRecord: d.canRecord, loaded: true });
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            }
+        },
         get projects() {
             const seen = new Map();
             this.rows.forEach((r) => r.project && seen.set(String(r.project.id), r.project.name));
             return [...seen].sort((a, b) => a[1].localeCompare(b[1]));
         },
         get shown() {
-            if (!this.project) return this.rows;
-            return this.rows.filter((r) => (this.project === 'private' ? !r.project : String(r.project?.id) === this.project));
+            const f = this.filter;
+            const rows = f ? this.rows.filter((r) => (f === 'private' ? !r.project : String(r.project?.id) === f)) : this.rows;
+            return this.sort === 'old' ? [...rows].reverse() : rows; // máy chủ trả mới nhất trước
         },
         go(tab) {
             this.tab = tab;
-            history.replaceState(null, '', tab === 'previous' ? '?tab=previous' : location.pathname);
+            const q = new URLSearchParams(location.search);
+            tab === 'previous' ? q.set('tab', 'previous') : q.delete('tab');
+            history.replaceState(history.state, '', '?' + q);
         },
     }));
 
@@ -39,6 +60,10 @@ export default function register(Alpine) {
         saving: false,
         timer: null,
         more: false, // "Show more": chi tiết và bản chép lời (như Asana)
+        // Nút quay lại, sau khi xóa: view Meetings nơi meeting thuộc (giống MeetingService::viewUrl)
+        get back() {
+            return this.m.project ? `/projects/${this.m.project.id}?view=meetings` : '/my-tasks?view=meetings&tab=previous';
+        },
         init() {
             this.poll();
             if (!this.m.page || !this.m.canEdit) return;
@@ -135,7 +160,7 @@ export default function register(Alpine) {
             if (!confirm('Delete this meeting? Its transcript is deleted for good; the minutes go to Trash. Tasks made from it stay.')) return;
             try {
                 await api('DELETE', `/meetings/${this.m.id}`);
-                location.href = '/meetings?tab=previous';
+                location.href = this.back;
             } catch (e) {
                 toast(this.$root, { kind: 'error', text: e.message });
             }

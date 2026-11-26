@@ -12,7 +12,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** 2026-11-26, Meeting bước 1: quyền xem/sửa/xóa, trang Meetings, biên bản ẩn khỏi Documents. */
+/** 2026-11-26, Meeting bước 1: quyền xem/sửa/xóa, view Meetings (bước 10), biên bản ẩn khỏi Documents. */
 class MeetingTest extends TestCase
 {
     use RefreshDatabase;
@@ -55,7 +55,7 @@ class MeetingTest extends TestCase
 
         $this->actingAs($this->editor)->get("/meetings/{$m->id}")->assertOk()->assertSee('Weekly sync');
         $this->actingAs($this->owner)->get("/meetings/{$m->id}")->assertForbidden();
-        $this->actingAs($this->owner)->get('/meetings')->assertOk()->assertDontSee('Weekly sync');
+        $this->actingAs($this->owner)->getJson('/meetings')->assertOk()->assertJsonMissing(['title' => 'Weekly sync']);
     }
 
     public function test_project_meeting_is_seen_by_members_only(): void
@@ -63,11 +63,11 @@ class MeetingTest extends TestCase
         $m = $this->meeting($this->owner, $this->project, 'Sprint review');
 
         foreach ([$this->editor, $this->viewer] as $u) {
-            $this->actingAs($u)->get('/meetings')->assertOk()->assertSee('Sprint review');
+            $this->actingAs($u)->getJson('/meetings')->assertOk()->assertJsonPath('meetings.0.title', 'Sprint review');
             $this->actingAs($u)->get("/meetings/{$m->id}")->assertOk();
         }
         $this->actingAs($this->outsider)->get("/meetings/{$m->id}")->assertForbidden();
-        $this->actingAs($this->outsider)->get('/meetings')->assertDontSee('Sprint review');
+        $this->actingAs($this->outsider)->getJson('/meetings')->assertJsonMissing(['title' => 'Sprint review']);
     }
 
     public function test_moving_to_a_project_moves_the_minutes_and_needs_edit_rights(): void
@@ -142,8 +142,32 @@ class MeetingTest extends TestCase
         $source->events()->create(['uid' => 'b', 'title' => 'Old standup', 'start_at' => now()->subHours(3), 'end_at' => now()->subHours(2)]);
         $source->events()->create(['uid' => 'c', 'title' => 'Essay is due', 'start_at' => now()->addDay(), 'end_at' => now()->addDay()]);
 
-        $this->actingAs($this->owner)->get('/meetings')->assertOk()
-            ->assertSee('Design review')->assertDontSee('Old standup')->assertDontSee('Essay is due');
-        $this->actingAs($this->editor)->get('/meetings')->assertDontSee('Design review');
+        $this->actingAs($this->owner)->getJson('/meetings')->assertOk()->assertJsonCount(1, 'upcoming')->assertJsonPath('upcoming.0.title', 'Design review');
+        $this->actingAs($this->editor)->getJson('/meetings')->assertJsonCount(0, 'upcoming');
+        // view Meetings của dự án không có tab Upcoming
+        $this->actingAs($this->owner)->getJson("/meetings?project={$this->project->id}")->assertJsonCount(0, 'upcoming');
+    }
+
+    public function test_meetings_view_of_a_project_lists_only_its_meetings(): void
+    {
+        $this->meeting($this->owner, $this->project, 'Sprint review');
+        $this->meeting($this->owner, null, 'My own notes');
+        $other = app(ProjectService::class)->create($this->owner, 'Other project');
+        $this->meeting($this->owner, $other, 'Other sync');
+
+        $this->actingAs($this->owner)->getJson("/meetings?project={$this->project->id}")->assertOk()
+            ->assertJsonCount(1, 'meetings')->assertJsonPath('meetings.0.title', 'Sprint review')->assertJsonPath('canRecord', true);
+        $this->actingAs($this->owner)->getJson('/meetings')->assertJsonCount(3, 'meetings')->assertJsonPath('canRecord', true);
+        $this->actingAs($this->viewer)->getJson("/meetings?project={$this->project->id}")->assertOk()->assertJsonPath('canRecord', false);
+        $this->actingAs($this->outsider)->getJson("/meetings?project={$this->project->id}")->assertForbidden();
+    }
+
+    public function test_meetings_page_moved_into_my_tasks_and_every_place_has_the_view(): void
+    {
+        $this->actingAs($this->owner)->get('/meetings')->assertRedirect('/my-tasks?view=meetings');
+        $this->actingAs($this->owner)->get('/meetings?tab=previous')->assertRedirect('/my-tasks?view=meetings&tab=previous');
+        $this->assertTrue($this->project->views()->where('type', 'meetings')->exists());
+        $this->assertTrue($this->owner->views()->where('type', 'meetings')->exists());
+        $this->assertArrayNotHasKey('meetings', $this->owner->navItems());
     }
 }

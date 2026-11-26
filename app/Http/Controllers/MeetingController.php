@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\ProcessMeeting;
+use App\Models\GoogleConnection;
 use App\Models\Meeting;
 use App\Models\Project;
 use App\Services\MeetingAiService;
@@ -16,14 +17,26 @@ class MeetingController extends Controller
 {
     public function __construct(private MeetingService $meetings) {}
 
+    /**
+     * Dữ liệu của view Meetings (2026-11-26: thay trang Meetings ở thanh bên): ?project=id là view của dự án đó, không có là của
+     * My tasks (thêm tab Upcoming). Mở thẳng /meetings trên trình duyệt thì sang view Meetings của My tasks.
+     */
     public function index(Request $request)
     {
+        if (! $request->wantsJson()) {
+            return redirect('/my-tasks?view=meetings'.($request->query('tab') === 'previous' ? '&tab=previous' : ''));
+        }
         $user = $request->user();
+        $project = $request->filled('project') ? Project::findOrFail((int) $request->query('project')) : null;
+        $project && $this->authorize('view', $project);
+        $google = GoogleConnection::where('user_id', $user->id)->first();
 
-        return view('meetings.index', [
-            'meetings' => $this->meetings->visibleTo($user)->map(fn ($m) => $this->meetings->presentRow($m, $user))->values(),
-            'upcoming' => $this->meetings->upcoming($user)->map(fn ($e) => $this->meetings->presentEvent($e, $user))->values(),
-            'google' => $user->googleConnection,
+        return response()->json([
+            'meetings' => $this->meetings->visibleTo($user, $project)->map(fn ($m) => $this->meetings->presentRow($m, $user))->values(),
+            'upcoming' => $project ? [] : $this->meetings->upcoming($user)->map(fn ($e) => $this->meetings->presentEvent($e, $user))->values(),
+            'google' => $google ? ['email' => $google->email, 'reconnect' => (bool) $google->needs_reconnect] : null,
+            // Record now: ở My tasks luôn được; ở dự án cần quyền sửa (Viewer, dự án lưu trữ thì không)
+            'canRecord' => ! $project || $project->isEditableBy($user),
         ]);
     }
 

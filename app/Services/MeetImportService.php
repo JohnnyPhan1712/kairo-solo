@@ -38,7 +38,7 @@ class MeetImportService
         try {
             $http = Http::withToken($this->google->accessToken($c))->baseUrl(self::API)->timeout(30)->retry(2, 1000, throw: false);
         } catch (ReconnectNeeded) { // vừa mất quyền: báo một lần (lần sau needs_reconnect đã bật); lỗi tạm thì ném lên lệnh
-            InboxNotification::send($c->user_id, 'meeting', data: ['title' => 'Google Meet', 'url' => '/meetings', 'reconnect' => true]);
+            InboxNotification::send($c->user_id, 'meeting', data: ['title' => 'Google Meet', 'url' => '/my-tasks?view=meetings', 'reconnect' => true]);
 
             return 0;
         }

@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\CalendarEvent;
 use App\Models\Meeting;
+use App\Models\Project;
 use App\Services\MeetingRecordingService;
+use App\Services\MeetingService;
 use Illuminate\Http\Request;
 
 /** 2026-11-26, Meeting bước 7: tự ghi âm trong trình duyệt (bắt đầu, đoạn 30 giây, Ghi tiếp, Kết thúc). */
@@ -16,10 +18,12 @@ class MeetingRecordingController extends Controller
     public function store(Request $request)
     {
         $user = $request->user();
-        $data = $request->validate(['calendar_event_id' => ['nullable', 'integer']]);
+        $data = $request->validate(['calendar_event_id' => ['nullable', 'integer'], 'project_id' => ['nullable', 'integer']]);
         $event = empty($data['calendar_event_id']) ? null
             : CalendarEvent::whereIn('source_id', $user->calendarSources()->select('id'))->findOrFail($data['calendar_event_id']);
-        $meeting = $this->rec->start($user, $event);
+        $project = empty($data['project_id']) ? null : Project::findOrFail($data['project_id']);
+        $project && $this->authorize('view', $project); // người ngoài: 403, không lộ dự án qua lỗi 422
+        $meeting = $this->rec->start($user, $event, $project);
 
         return response()->json(['url' => "/meetings/{$meeting->id}?record=1"], 201);
     }
@@ -47,8 +51,9 @@ class MeetingRecordingController extends Controller
     public function finish(Request $request, Meeting $meeting)
     {
         $this->authorize('record', $meeting);
+        $project = $meeting->project_id; // bản ghi rỗng thì meeting bị xóa: về view Meetings nơi nó thuộc
         $m = $this->rec->finish($meeting);
 
-        return response()->json(['url' => $m ? "/meetings/{$m->id}" : '/meetings?tab=previous']);
+        return response()->json(['url' => $m ? "/meetings/{$m->id}" : MeetingService::viewUrl($project)]);
     }
 }

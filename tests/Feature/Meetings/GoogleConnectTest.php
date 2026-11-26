@@ -58,13 +58,13 @@ class GoogleConnectTest extends TestCase
         Http::fake([GoogleService::TOKEN_URL => Http::response($this->tokenOk())]);
 
         $this->actingAs($this->me)->withSession(['google_state' => 'abc'])->get('/google/callback?state=abc&code=the-code')
-            ->assertRedirect('/meetings?tab=previous');
+            ->assertRedirect('/my-tasks?view=meetings&tab=previous');
 
         $c = $this->me->googleConnection;
         $this->assertSame(['huy@example.com', 'rt-1', 'at-1', false], [$c->email, $c->refresh_token, $c->access_token, $c->needs_reconnect]);
         $this->assertStringNotContainsString('rt-1', DB::table('google_connections')->value('refresh_token'));
         Http::assertSent(fn (Request $r) => $r['code'] === 'the-code' && $r['redirect_uri'] === 'http://kairo.test/google/callback' && $r['client_secret'] === 'secret');
-        $this->actingAs($this->me)->get('/meetings')->assertSee('Google Meet: huy@example.com')->assertDontSee('Connect Google Meet');
+        $this->actingAs($this->me)->getJson('/meetings')->assertJsonPath('google', ['email' => 'huy@example.com', 'reconnect' => false]);
         $this->actingAs($this->me)->get('/settings/apps?partial=1')->assertSee('huy@example.com');
     }
 
@@ -72,14 +72,14 @@ class GoogleConnectTest extends TestCase
     {
         Http::fake([GoogleService::TOKEN_URL => Http::response($this->tokenOk('openid email'))]);
 
-        $this->actingAs($this->me)->withSession(['google_state' => 'abc'])->get('/google/callback?state=evil&code=x')->assertRedirect('/meetings');
-        $this->actingAs($this->me)->withSession(['google_state' => 'abc'])->get('/google/callback?state=abc&error=access_denied')->assertRedirect('/meetings');
+        $this->actingAs($this->me)->withSession(['google_state' => 'abc'])->get('/google/callback?state=evil&code=x')->assertRedirect('/my-tasks?view=meetings');
+        $this->actingAs($this->me)->withSession(['google_state' => 'abc'])->get('/google/callback?state=abc&error=access_denied')->assertRedirect('/my-tasks?view=meetings');
         Http::assertNothingSent();
         $this->actingAs($this->me)->withSession(['google_state' => 'abc'])->get('/google/callback?state=abc&code=x')
-            ->assertRedirect('/meetings')->assertSessionHas('status.kind', 'error');
+            ->assertRedirect('/my-tasks?view=meetings')->assertSessionHas('status.kind', 'error');
 
         $this->assertNull($this->me->fresh()->googleConnection);
-        $this->actingAs($this->me)->get('/meetings')->assertSee('Connect Google Meet');
+        $this->actingAs($this->me)->getJson('/meetings')->assertJsonPath('google', null);
     }
 
     public function test_access_token_is_refreshed_and_a_revoked_grant_asks_to_reconnect(): void
@@ -99,7 +99,7 @@ class GoogleConnectTest extends TestCase
             $this->assertStringContainsString('Connect Google Meet again', $e->getMessage());
         }
         $this->assertTrue($c->fresh()->needs_reconnect);
-        $this->actingAs($this->me)->get('/meetings')->assertSee('Reconnect');
+        $this->actingAs($this->me)->getJson('/meetings')->assertJsonPath('google.reconnect', true);
         Http::assertSentCount(2);
     }
 
@@ -108,7 +108,7 @@ class GoogleConnectTest extends TestCase
         GoogleConnection::create(['user_id' => $this->me->id, 'email' => 'a@b.c', 'refresh_token' => 'rt-9']);
         Http::fake([GoogleService::REVOKE_URL => Http::response([], 200)]);
 
-        $this->actingAs($this->me)->from('/meetings')->delete('/google')->assertRedirect('/meetings');
+        $this->actingAs($this->me)->from('/settings/apps')->delete('/google')->assertRedirect('/settings/apps');
 
         $this->assertNull($this->me->fresh()->googleConnection);
         Http::assertSent(fn (Request $r) => $r->url() === GoogleService::REVOKE_URL && $r['token'] === 'rt-9');

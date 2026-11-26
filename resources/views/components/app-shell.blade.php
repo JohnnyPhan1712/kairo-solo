@@ -38,7 +38,7 @@
         'circle-chevron-down', 'square-check', 'hash', 'type', 'user', 'calendar-clock', 'eye', 'clock', 'pencil', 'circle-check', 'circle', 'calendar-range', 'folder-kanban',
         'diamond', 'hourglass', 'circle-minus', 'image', 'file', 'link', 'notebook-pen', 'folder', 'users', 'heading-1', 'heading-2', 'heading-3', 'list-ordered',
         'list-todo', 'table', 'separator-horizontal', 'text-quote', 'square-code', 'git-branch', 'lock', 'globe', 'play', 'presentation', 'sheet', 'pen-tool', 'palette', 'external-link', 'tag', 'download', 'grip-vertical', 'x', 'sigma',
-        'plus', 'at-sign', 'smile', 'pilcrow', 'chevron-right', 'chevron-down', 'copy'] as $i)
+        'plus', 'at-sign', 'smile', 'pilcrow', 'chevron-right', 'chevron-down', 'copy', 'video'] as $i)
         <symbol id="i-{{ $i }}" viewBox="0 0 24 24">{!! preg_match('/<svg[^>]*>(.*)<\/svg>/s', file_get_contents(resource_path("svg/icons/$i.svg")), $m) ? $m[1] : '' !!}</symbol>
     @endforeach
 </svg>

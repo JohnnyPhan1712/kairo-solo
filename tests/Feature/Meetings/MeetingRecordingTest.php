@@ -4,8 +4,10 @@ namespace Tests\Feature\Meetings;
 
 use App\Jobs\ProcessMeeting;
 use App\Models\Meeting;
+use App\Models\ProjectMember;
 use App\Models\User;
 use App\Services\MeetingRecordingService;
+use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
@@ -99,7 +101,7 @@ class MeetingRecordingTest extends TestCase
     public function test_finish_queues_the_minutes_or_drops_an_empty_recording(): void
     {
         $empty = $this->start();
-        $this->actingAs($this->me)->postJson("/meetings/{$empty->id}/finish")->assertOk()->assertJson(['url' => '/meetings?tab=previous']);
+        $this->actingAs($this->me)->postJson("/meetings/{$empty->id}/finish")->assertOk()->assertJson(['url' => '/my-tasks?view=meetings&tab=previous']);
         $this->assertModelMissing($empty);
 
         $m = $this->start();
@@ -143,5 +145,23 @@ class MeetingRecordingTest extends TestCase
 
         $this->chunk($m, 0, 1, 'BB')->assertOk()->assertJson(['next' => 2]);
         $this->assertSame('AABB', Storage::disk('local')->get("meetings/{$m->id}/part-0.webm"));
+    }
+
+    public function test_record_now_in_a_project_view_belongs_to_that_project(): void
+    {
+        $project = app(ProjectService::class)->create($this->me, 'Group project');
+        $viewer = User::factory()->create();
+        $project->members()->create(['user_id' => $viewer->id, 'role' => ProjectMember::VIEWER]);
+
+        $this->actingAs($this->me)->postJson('/meetings/record', ['project_id' => $project->id])->assertCreated();
+        $m = Meeting::latest('id')->first();
+        $this->assertSame($project->id, $m->project_id);
+        // bản ghi rỗng bị xóa: về view Meetings của dự án
+        $this->actingAs($this->me)->postJson("/meetings/{$m->id}/finish")->assertOk()->assertJson(['url' => "/projects/{$project->id}?view=meetings"]);
+
+        $this->actingAs($viewer)->postJson('/meetings/record', ['project_id' => $project->id])->assertUnprocessable()->assertJsonValidationErrors('project_id');
+        $this->actingAs(User::factory()->create())->postJson('/meetings/record', ['project_id' => $project->id])->assertForbidden();
+        $project->update(['archived_at' => now()]);
+        $this->actingAs($this->me)->postJson('/meetings/record', ['project_id' => $project->id])->assertUnprocessable();
     }
 }

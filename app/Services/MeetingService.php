@@ -24,11 +24,20 @@ class MeetingService
     /** Số meeting tối đa ở tab Previous meetings. */
     const LIST_LIMIT = 300;
 
-    /** Meeting xem được: của mình (cá nhân) và của các dự án mình tham gia, mới nhất trước (không nạp cột JSON). @return Collection<int, Meeting> */
-    public function visibleTo(User $user): Collection
+    /** View Meetings của dự án, hoặc của My tasks (tab Previous meetings) khi meeting cá nhân. */
+    public static function viewUrl(?int $projectId): string
     {
-        return Meeting::where(fn ($q) => $q->where(fn ($q) => $q->whereNull('project_id')->where('user_id', $user->id))
-            ->orWhereIn('project_id', $user->projects()->select('projects.id')))
+        return $projectId ? "/projects/$projectId?view=meetings" : '/my-tasks?view=meetings&tab=previous';
+    }
+
+    /**
+     * View Meetings: của My tasks là meeting cá nhân của mình + của các dự án mình tham gia; của một dự án chỉ meeting dự án đó
+     * (người gọi đã kiểm quyền xem dự án). Mới nhất trước, không nạp cột JSON. @return Collection<int, Meeting>
+     */
+    public function visibleTo(User $user, ?Project $project = null): Collection
+    {
+        return Meeting::where(fn ($q) => $project ? $q->where('project_id', $project->id)
+            : $q->where(fn ($q) => $q->whereNull('project_id')->where('user_id', $user->id))->orWhereIn('project_id', $user->projects()->select('projects.id')))
             ->select(['id', 'user_id', 'project_id', 'source', 'title', 'status', 'started_at', 'ended_at', 'created_at'])
             ->with('project:id,name')->orderByDesc(DB::raw('COALESCE(started_at, created_at)'))->orderByDesc('id')->limit(self::LIST_LIMIT)->get();
     }

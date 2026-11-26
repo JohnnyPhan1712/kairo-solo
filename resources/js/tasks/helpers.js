@@ -143,13 +143,14 @@ export const VIEW_TYPES = {
     dashboard: { label: 'Dashboard', icon: 'layout-dashboard', hint: 'Charts made from your tasks' },
     messages: { label: 'Messages', icon: 'message-square', hint: 'Talk with the team about the project', project: true },
     embed: { label: 'Embed', icon: 'globe', hint: 'Add external content to see it here', project: true, many: true },
+    meetings: { label: 'Meetings', icon: 'video', hint: 'Minutes and suggested tasks from your meetings' }, // 2026-11-26
 };
 // Đợt 19: nguồn tab Embed nhúng được (khớp App\Support\Embed): tên, gợi ý, icon
 export const EMBED_SOURCES = [['YouTube', 'Add a video', 'play'], ['Vimeo', 'Add a video', 'play'], ['Google Docs', 'Add a document', 'file-text'], ['Google Sheets', 'Add a spreadsheet', 'sheet'],
     ['Google Slides', 'Add a deck', 'presentation'], ['Figma', 'Add designs', 'pen-tool'], ['Canva', 'Add designs', 'palette'], ['Loom', 'Add a Loom', 'play']];
 export const DEFAULT_TABS = {
-    my: ['list', 'board', 'calendar', 'dashboard', 'documents'],
-    project: ['list', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages'],
+    my: ['list', 'board', 'calendar', 'dashboard', 'documents', 'meetings'],
+    project: ['list', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings'],
 };
 // Tabs saved before Documents and Page tabs: Files became Documents; the Pages list and Overview are gone. A config key
 // the saved tab lacks takes its default.

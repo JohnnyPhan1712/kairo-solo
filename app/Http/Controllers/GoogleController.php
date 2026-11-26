@@ -17,7 +17,7 @@ class GoogleController extends Controller
     public function connect(Request $request): RedirectResponse
     {
         if (! config('services.google.client_id') || ! config('services.google.client_secret')) {
-            return redirect('/meetings')->with('status', ['kind' => 'error', 'text' => 'Google sign-in is not set up on this server (GOOGLE_CLIENT_ID).']);
+            return redirect('/my-tasks?view=meetings')->with('status', ['kind' => 'error', 'text' => 'Google sign-in is not set up on this server (GOOGLE_CLIENT_ID).']);
         }
         $state = Str::random(40);
         $request->session()->put('google_state', $state);
@@ -30,18 +30,18 @@ class GoogleController extends Controller
     {
         $state = $request->session()->pull('google_state');
         if (! $state || ! is_string($request->query('state')) || ! hash_equals($state, $request->query('state'))) {
-            return redirect('/meetings')->with('status', ['kind' => 'error', 'text' => 'That Google sign-in link expired. Try connecting again.']);
+            return redirect('/my-tasks?view=meetings')->with('status', ['kind' => 'error', 'text' => 'That Google sign-in link expired. Try connecting again.']);
         }
         if ($request->query('error') || ! is_string($request->query('code'))) {
-            return redirect('/meetings')->with('status', 'Google Meet was not connected');
+            return redirect('/my-tasks?view=meetings')->with('status', 'Google Meet was not connected');
         }
         try {
             $c = $this->google->connect($request->user(), $request->query('code'));
         } catch (ValidationException $e) {
-            return redirect('/meetings')->with('status', ['kind' => 'error', 'text' => $e->getMessage()]);
+            return redirect('/my-tasks?view=meetings')->with('status', ['kind' => 'error', 'text' => $e->getMessage()]);
         }
 
-        return redirect('/meetings?tab=previous')->with('status', "Google Meet connected ({$c->email}). New transcripts show up here a few minutes after a call.");
+        return redirect('/my-tasks?view=meetings&tab=previous')->with('status', "Google Meet connected ({$c->email}). New transcripts show up here a few minutes after a call.");
     }
 
     public function disconnect(Request $request): RedirectResponse

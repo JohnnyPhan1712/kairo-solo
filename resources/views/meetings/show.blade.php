@@ -1,9 +1,9 @@
 {{-- 2026-11-26, một meeting như Asana: tên, giờ, dự án; biên bản AI (Page, sửa được, không có History, Comments); "Show more"
      mở chi tiết và bản chép lời chỉ đọc. Logic ở modules/meetings.js (meetingPage). --}}
-<x-app-shell :title="$meeting['title']" active="meetings">
+<x-app-shell :title="$meeting['title']" :active="$meeting['project'] ? 'project:'.$meeting['project']['id'] : 'my-tasks'">
     <div class="mx-auto w-full max-w-[848px] px-6 pb-24" x-data="meetingPage(@js($meeting), @js($projects))">
         <div class="flex items-center gap-2 pt-6">
-            <a href="{{ url('/meetings?tab=previous') }}" class="btn btn-quiet btn-sm"><x-icon name="arrow-left" :size="15" />Meetings</a>
+            <a :href="back" class="btn btn-quiet btn-sm"><x-icon name="arrow-left" :size="15" /><span x-text="m.project ? m.project.name : 'My tasks'"></span></a>
             <span class="ml-auto text-[12px] text-fg-3" x-show="saving" role="status">Saving…</span>
             <template x-if="m.canDelete">
                 <button type="button" class="btn btn-quiet btn-sm" @click="remove()"><x-icon name="trash-2" :size="15" />Delete</button>

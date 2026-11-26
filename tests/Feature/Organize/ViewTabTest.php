@@ -35,7 +35,7 @@ class ViewTabTest extends TestCase
             ->assertOk()->assertJsonPath('tabs.1.id', 'vb');
 
         $keys = $project->views()->orderBy('position')->get()->map(fn ($v) => $v->config['key'] ?? $v->type)->all();
-        $this->assertSame(['list', 'vb', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'va'], $keys);
+        $this->assertSame(['list', 'vb', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings', 'va'], $keys);
         $this->assertNotSame($version, $this->getJson('/projects/'.$project->id)->json('views.'.$scope.'.version'));
     }
 
@@ -50,7 +50,7 @@ class ViewTabTest extends TestCase
 
         $this->actingAs($editor)->patchJson('/views/board', ['scope' => $scope, 'name' => 'Cards', 'version' => $stale])->assertStatus(409);
         $this->deleteJson('/views/board', ['scope' => $scope, 'version' => $stale])->assertStatus(409);
-        $this->putJson('/views/order', ['scope' => $scope, 'ids' => ['board', 'list', 'timeline', 'calendar', 'dashboard', 'documents', 'messages'], 'version' => $stale])->assertStatus(409);
+        $this->putJson('/views/order', ['scope' => $scope, 'ids' => ['board', 'list', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings'], 'version' => $stale])->assertStatus(409);
         $this->assertSame('Kanban', $project->views()->where('type', 'board')->sole()->name);
 
         $this->patchJson('/views/board', ['scope' => $scope, 'name' => 'Cards', 'version' => $fresh])->assertOk()->assertJsonPath('tabs.1.name', 'Cards');
@@ -64,11 +64,11 @@ class ViewTabTest extends TestCase
         $this->actingAs($owner);
 
         $this->deleteJson('/views/calendar', ['scope' => $scope])->assertOk();
-        $this->putJson('/views/order', ['scope' => $scope, 'ids' => ['board', 'list', 'timeline', 'dashboard', 'documents', 'messages']])->assertOk();
+        $this->putJson('/views/order', ['scope' => $scope, 'ids' => ['board', 'list', 'timeline', 'dashboard', 'documents', 'messages', 'meetings']])->assertOk();
         $this->patchJson('/views/board', ['scope' => $scope, 'default' => true, 'config' => ['zoom' => 'month']])->assertOk()->assertJsonPath('def', 'board');
 
         $after = $project->views()->orderBy('position')->get();
-        $this->assertSame(['board', 'list', 'timeline', 'dashboard', 'documents', 'messages'], $after->pluck('type')->all());
+        $this->assertSame(['board', 'list', 'timeline', 'dashboard', 'documents', 'messages', 'meetings'], $after->pluck('type')->all());
         $this->assertEquals($ids->except('calendar')->sort()->values(), $after->pluck('id')->sort()->values()); // cùng dòng, không tạo lại
         $this->assertSame([true, false], [$after[0]->is_default, $after[1]->is_default]);
         $this->assertSame(['key' => 'board', 'zoom' => 'month'], $after[0]->config);

@@ -5,9 +5,14 @@ import { authFile } from './env.js';
 // Không gọi Google, Gemini: dữ liệu đã có sẵn trong DB E2E.
 test.use({ storageState: authFile('owner') });
 
-test('biên bản hiện ở Meetings, Add một gợi ý thành việc của dự án, Dismiss gợi ý còn lại', async ({ page }) => {
-    await page.goto('/meetings?tab=previous');
+test('biên bản hiện ở view Meetings, Add một gợi ý thành việc của dự án, Dismiss gợi ý còn lại', async ({ page }) => {
+    // My tasks gom meeting của mọi dự án mình tham gia (tab Previous meetings)
+    await page.goto('/my-tasks?view=meetings&tab=previous');
+    await expect(page.getByRole('link', { name: /Sprint planning/ })).toBeVisible();
+
+    await page.goto('/projects/1?view=meetings');
     await page.getByRole('link', { name: /Sprint planning/ }).click();
+    await expect(page.locator('main a[href="/projects/1?view=meetings"]')).toBeVisible(); // nút quay lại về view của dự án
 
     await expect(page.getByRole('heading', { name: 'Sprint planning' })).toBeVisible();
     await expect(page.getByText('AI summary')).toBeVisible();

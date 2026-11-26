@@ -2,6 +2,9 @@
      window.taskState (MyTasksService), thay đổi được modules/organize.js đồng bộ về máy chủ. --}}
 <x-app-shell title="My tasks" active="my-tasks">
     <script>window.taskState = @js($state);</script>
+    @if (session('status'))
+        <div x-data x-init="$dispatch('app-toast', @js(session('status')))"></div>
+    @endif
     <div class="h-full flex flex-col" x-data="taskView({ mode: 'my', schedule: '{{ url('/schedule') }}' })">
         <div class="flex items-center gap-2 px-6 pt-5 shrink-0">
             <x-avatar :name="auth()->user()->name" :size="32" />
