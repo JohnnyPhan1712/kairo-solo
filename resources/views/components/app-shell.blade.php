@@ -29,8 +29,8 @@
         <script>window.kairoPrefs = @js($prefs); window.kairoPeople = @js($people);</script>
     @endif
 </head>
-<body class="h-full overflow-hidden bg-bg text-fg" x-init="$watch('panel', (v) => v && (day = drawer = false))" x-data="{ panel: null, drawer: false, day: (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"
-      @keydown.escape.window="panel = null; drawer = false">
+<body class="h-full overflow-hidden bg-bg text-fg" x-init="$watch('panel', (v) => v && (day = drawer = false)); $watch('nav', (v) => v ? $nextTick(() => $refs.rail.querySelector('a')?.focus()) : $refs.rail.contains(document.activeElement) && $refs.navBtn.focus())" x-data="{ panel: null, drawer: false, nav: false, day: (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"
+      @keydown.escape.window="panel = null; drawer = false; nav = false">
 @if ($nowPanel)<script>window.taskState = @js($nowState);</script>@endif
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">Skip to content</a>
 {{-- Icons picked from Alpine state (tab icons, field types, columns) for <x-icon-js>. --}}
@@ -44,13 +44,15 @@
     @endforeach
 </svg>
 <div class="flex h-full">
-    <aside class="rail shrink-0 bg-rail border-r border-line flex flex-col" aria-label="Primary">
+    {{-- Điện thoại (dưới 768px): thanh bên ẩn, nút ☰ ở thanh trên mở nó trượt đè lên nội dung (CSS .rail-open) --}}
+    <div x-cloak x-show="nav" class="fixed inset-0 z-40 bg-black/55 md:hidden" @click="nav = false"></div>
+    <aside x-ref="rail" class="rail shrink-0 bg-rail border-r border-line flex flex-col" :class="nav && 'rail-open'" aria-label="Primary">
         <div class="flex items-center h-12 px-2 border-b border-line">
             <a href="{{ url('/schedule') }}" class="mini-hide flex items-center gap-2.5 px-2">
                 <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="13" height="5" rx="1.5" fill="var(--r1)"/><rect x="2" y="10" width="20" height="5" rx="1.5" fill="var(--accent)"/><rect x="8" y="17" width="14" height="4" rx="1.5" fill="var(--r4)"/></svg>
                 <span class="font-bold tracking-tight text-[15px]">{{ config('app.name', 'Kairo') }}</span>
             </a>
-            <button type="button" class="rail-toggle btn btn-quiet btn-icon ml-auto" x-data="{ mini: document.documentElement.hasAttribute('data-mini') }"
+            <button type="button" class="rail-toggle btn btn-quiet btn-icon ml-auto max-md:hidden" x-data="{ mini: document.documentElement.hasAttribute('data-mini') }"
                     @click="mini = !mini; document.documentElement.toggleAttribute('data-mini', mini); try { localStorage.setItem('kairo.mini', mini ? '1' : '0') } catch {}"
                     :aria-label="mini ? 'Expand sidebar' : 'Collapse sidebar'" :title="mini ? 'Expand sidebar' : 'Collapse sidebar'" :aria-expanded="!mini">
                 <x-icon name="panel-left-close" :size="18" class="mini-hide" /><x-icon name="panel-left-open" :size="18" class="mini-only" />
@@ -140,10 +142,11 @@
     </aside>
 
     <div class="flex-1 min-w-0 flex flex-col">
-        <header class="h-12 shrink-0 flex items-center gap-2 px-6 border-b border-line bg-bg">
+        <header class="h-12 shrink-0 flex items-center gap-2 px-3 md:px-6 border-b border-line bg-bg">
+            <button type="button" x-ref="navBtn" class="btn btn-quiet btn-icon md:hidden" @click="nav = true" :aria-expanded="nav" aria-label="Open menu" title="Menu"><x-icon name="menu" :size="18" /></button>
             @include('create.partials.top-bar')
             {{-- Tìm việc và dự án của mình (GET /search, modules/search.js): gõ là lọc (chip chưa gõ: cả loại đó), ↑ ↓ Enter hoặc chuột, Esc đóng --}}
-            <div class="relative w-[340px] max-w-full" x-data="topbarSearch" @click.outside="open = false">
+            <div class="relative min-w-0 flex-1 md:flex-none md:w-[340px]" x-data="topbarSearch" @click.outside="open = false">
                 <x-icon name="search" :size="15" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
                 <input type="text" class="input pl-8" placeholder="Search" maxlength="100" autocomplete="off" aria-label="Search tasks and projects"
                        role="combobox" aria-autocomplete="list" aria-controls="topbar-search-list" :aria-expanded="box" :aria-activedescendant="active >= 0 && box ? flat[active]?.dom : null"

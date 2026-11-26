@@ -12,7 +12,7 @@
 @endphp
 
 {{-- Tabs (plan D12): a click opens a tab, a click on the open tab shows its menu; drag to reorder; + adds a view. --}}
-<nav class="mt-3 flex shrink-0 items-center gap-1 border-b border-line px-3.5" aria-label="Views">
+<nav class="mt-3 flex shrink-0 items-center gap-1 border-b border-line px-3.5 max-md:flex-wrap" aria-label="Views">
     <template x-for="v in views" :key="v.id">
         <div class="relative" :draggable="tabRename !== v.id" @dragstart="tabDrag = v.id" @dragend="tabDrag = null" @dragover.prevent @drop.prevent="dropTab(v.id)"
              @click.outside="tabMenu === v.id && (tabMenu = null)" @keydown.escape.stop="tabMenu = null" :class="tabDrag === v.id && 'opacity-50'">
@@ -55,7 +55,7 @@
 </nav>
 
 {{-- Toolbar (List, Board, Calendar and Timeline; Documents too) --}}
-<div x-show="tooled" class="flex h-12 shrink-0 items-center gap-1 border-b border-line px-6" role="toolbar" :aria-label="forTasks ? 'Task tools' : 'Document tools'">
+<div x-show="tooled" class="flex h-12 shrink-0 items-center gap-1 border-b border-line px-6 max-md:h-auto max-md:min-h-12 max-md:flex-wrap max-md:px-4 max-md:py-1.5" role="toolbar" :aria-label="forTasks ? 'Task tools' : 'Document tools'">
     {{-- Documents: upload to this place (the project, or mine in My tasks), add a link or a new page (plan 2.7) --}}
     <div x-show="type === 'documents'" class="relative mr-2 inline-flex" @click.outside="menu === 'addFile' && (menu = null)" @keydown.escape.stop="menu === 'addFile' && (menu = null)">
         <button type="button" class="btn btn-primary btn-sm rounded-r-none" @click="$refs.upload.click()"><x-icon name="plus" :size="15" />Add</button>
@@ -260,7 +260,7 @@
                                     <input x-show="editing === t.id" x-cloak data-title-input data-edit x-model="draft" @keydown.enter.prevent="commitEdit(t)" @keydown.escape.stop="editing = null; draft = ''" @blur="commitEdit(t)"
                                            class="ml-1 min-w-0 flex-1 rounded border border-accent bg-bg px-1.5 py-0.5 text-[13px] focus:outline-none" aria-label="Task title">
                                     <button type="button" x-show="t.subtasks.length" class="flex shrink-0 items-center gap-1 rounded px-1 text-[12px] text-fg-3 num hover:bg-hover hover:text-fg-2" @click="toggle('subFlip', t.id)" :title="subCount(t) + ' subtasks done'"><span x-text="subCount(t)"></span><x-icon name="list-checks" :size="13" /></button>
-                                    <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto shrink-0 opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100" @click="panel = t.id" aria-label="Open details" title="Open details"><x-icon name="panel-right" :size="15" /></button>
+                                    <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto shrink-0 opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100" @click="panel = t.id" aria-label="Open details" title="Open details"><x-icon name="panel-right" :size="15" /></button>
                                 </div>
 
                                 {{-- One cell per visible column, in the view's order --}}
@@ -296,7 +296,7 @@
                                                         <span x-show="!ed" data-edit class="ml-1 cursor-text truncate rounded px-0.5 hover:bg-hover" :class="t.status === 'done' ? 'text-fg-3 line-through' : 'text-fg'" x-text="t.title" @click="$event.ctrlKey || $event.metaKey || $event.shiftKey || (ed = true, focusIn('[data-sub-title]', true))" title="Click to rename"></span>
                                                         <input data-sub-title x-show="ed" x-cloak data-edit :value="t.title" class="ml-1 min-w-0 flex-1 rounded border border-accent bg-bg px-1.5 py-0.5 text-[13px] focus:outline-none"
                                                                @keydown.enter.prevent="$el.blur()" @keydown.escape.stop="$el.value = t.title; $el.blur()" @blur="ed = false; $el.value.trim() && $el.value.trim() !== t.title && (t.title = $el.value.trim())" aria-label="Subtask title">
-                                                        <button type="button" x-show="!ed" class="btn btn-quiet btn-icon btn-sm ml-auto shrink-0 opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100" @click="panel = t.id" :aria-label="'Open subtask ' + t.title" title="Open subtask details"><x-icon name="panel-right" :size="15" /></button>
+                                                        <button type="button" x-show="!ed" class="btn btn-quiet btn-icon btn-sm ml-auto shrink-0 opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100" @click="panel = t.id" :aria-label="'Open subtask ' + t.title" title="Open subtask details"><x-icon name="panel-right" :size="15" /></button>
                                                     </div>
                                                     @include('shared.list-cells')
                                                     <span class="h-full border-l border-line" aria-hidden="true"></span>
@@ -615,7 +615,8 @@
                     <span class="mx-1 h-5 w-px bg-line" aria-hidden="true"></span>
                 </div>
             </template>
-            @include('shared.editor-bar')
+            {{-- Điện thoại: chỉ lướt xem và sửa nhẹ, thanh định dạng ẩn cho các nút bên phải đủ chỗ --}}
+            <div class="contents max-md:hidden">@include('shared.editor-bar')</div>
             <div class="ml-auto flex shrink-0 items-center gap-1 pl-2">
                 {{-- Đợt 24: bình luận gắn chữ (page dự án) --}}
                 <button type="button" x-show="p.scope !== 'my'" class="btn btn-quiet btn-sm" :class="cmt.open && 'bg-hover text-fg'" @click="cmt.open = !cmt.open" :aria-expanded="cmt.open" aria-controls="page-comments">
@@ -649,7 +650,7 @@
         </div>
         <div class="flex min-h-0 flex-1 overflow-y-auto">
             {{-- Outline (Asana's): the page's headings, a click jumps to one. Folds to a button; the browser remembers which. --}}
-            <nav class="sticky top-0 shrink-0 self-start pt-8 pl-4" :class="outlineOpen ? 'w-60' : 'w-14'" aria-label="Outline">
+            <nav class="sticky top-0 shrink-0 self-start pt-8 pl-4 max-md:hidden" :class="outlineOpen ? 'w-60' : 'w-14'" aria-label="Outline">
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggleOutline()" :aria-expanded="outlineOpen" :aria-label="outlineOpen ? 'Hide the outline' : 'Show the outline'" :title="outlineOpen ? 'Hide the outline' : 'Show the outline'">
                     <x-icon name="panel-left-close" :size="16" x-show="outlineOpen" /><x-icon name="panel-left-open" :size="16" x-show="!outlineOpen" x-cloak />
                 </button>
@@ -663,7 +664,7 @@
                 </div>
             </nav>
             {{-- 2026-11-24: rộng hơn trước (Asana ~1000px), vẫn giữ dòng chữ dễ đọc; Wide vẫn là 1120px --}}
-            <article class="mx-auto min-w-0 flex-1 px-8 pt-10 pb-40" :class="p.wide ? 'max-w-[1120px]' : 'max-w-[880px]'">
+            <article class="mx-auto min-w-0 flex-1 px-8 pt-10 pb-40 max-md:px-4 max-md:pt-6" :class="p.wide ? 'max-w-[1120px]' : 'max-w-[880px]'">
                 <div class="flex items-center gap-2">
                     <x-popover panel-class="w-52 p-2">
                         <x-slot:trigger>

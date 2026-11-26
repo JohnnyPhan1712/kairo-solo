@@ -21,12 +21,12 @@
             </template>
         </div>
 
-        <div class="flex items-center gap-1 border-b border-line px-6 py-2" role="toolbar" aria-label="Filter, sort and density">
+        <div class="flex items-center gap-1 border-b border-line px-6 py-2 max-md:flex-wrap max-md:px-4" role="toolbar" aria-label="Filter, sort and density">
             <div class="relative" @keydown.escape.stop="menu = null" @click.outside="menu === 'filter' && (menu = null)">
                 <button type="button" class="qa-btn" :data-set="sel.length ? '' : null" :aria-expanded="menu === 'filter'" aria-haspopup="dialog" @click="menu = menu === 'filter' ? null : 'filter'">
                     <x-icon name="filter" :size="16" />Filter<span x-show="sel.length" x-cloak class="badge badge-accent" x-text="sel.length"></span>
                 </button>
-                <div x-cloak x-show="menu === 'filter'" role="dialog" aria-label="Filters" class="{{ $pop }} w-[440px] p-4">
+                <div x-cloak x-show="menu === 'filter'" role="dialog" aria-label="Filters" class="{{ $pop }} w-[440px] max-w-[calc(100vw-2rem)] p-4">
                     <div class="flex items-center">
                         <h2 class="text-[15px] font-semibold">Filters</h2>
                         <button type="button" class="btn btn-quiet btn-sm ml-auto" :disabled="!sel.length" @click="sel = []">Clear</button>
