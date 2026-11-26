@@ -5,6 +5,28 @@ import { authFile } from './env.js';
 // Không gọi Google, Gemini: dữ liệu đã có sẵn trong DB E2E.
 test.use({ storageState: authFile('owner') });
 
+// Bước 14–16: Upcoming chỉ hiện cuộc họp (sự kiện có link Meet của seeder), Join, ẩn kèm Undo; nút lịch mở Settings tại chỗ
+test('Upcoming chỉ hiện cuộc họp, ẩn rồi Undo, Manage calendars mở Settings ngay trên view', async ({ page }) => {
+    await page.goto('/my-tasks?view=meetings');
+    const up = page.getByRole('region', { name: /Upcoming meetings/ });
+    await expect(up.getByText('Design review')).toBeVisible();
+    await expect(up.getByText('IS207 Lecture')).toHaveCount(0); // buổi học không có link họp, không có khách mời
+    await expect(up.getByRole('link', { name: 'Join Design review' })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
+
+    await up.getByRole('button', { name: 'Hide Design review' }).click();
+    await expect(up.getByText('Design review')).toHaveCount(0);
+    await page.getByRole('button', { name: /^Undo/ }).click();
+    await expect(up.getByText('Design review')).toBeVisible();
+
+    // Upcoming trống (đã có lịch): Manage calendars mở hộp Settings › Integrations, không rời view Meetings
+    await up.getByRole('button', { name: 'Hide Design review' }).click();
+    await up.getByRole('button', { name: 'Manage calendars' }).click();
+    await expect(page.getByRole('dialog', { name: 'Settings' }).getByText('UIT Courses')).toBeVisible();
+    await expect(page).toHaveURL(/view=meetings/);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+z'); // toast Undo còn giữ: trả sự kiện về cho các test sau
+});
+
 test('biên bản hiện ở view Meetings, Add một gợi ý thành việc của dự án, Dismiss gợi ý còn lại', async ({ page }) => {
     // My tasks gom meeting của mọi dự án mình tham gia (tab Previous meetings)
     await page.goto('/my-tasks?view=meetings');
@@ -40,6 +62,8 @@ test('biên bản hiện ở view Meetings, Add một gợi ý thành việc c�
 
     // Show transcript: bản chép lời chỉ đọc, thu gọn mặc định
     await page.goto('/meetings/1');
+    await expect(page.getByText("Let's plan this sprint.", { exact: false })).toBeHidden(); // thu gọn mặc định
     await page.getByRole('button', { name: 'Show transcript' }).click();
     await expect(page.getByText("Let's plan this sprint.", { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Hide transcript' })).toHaveAttribute('aria-expanded', 'true');
 });

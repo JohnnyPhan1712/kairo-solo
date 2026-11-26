@@ -140,7 +140,10 @@ class MeetingTest extends TestCase
     {
         $source = $this->owner->calendarSources()->create(['name' => 'Work', 'url' => 'https://93.184.216.34/c.ics', 'color' => '1']);
         $source->events()->create(['uid' => 'a', 'title' => 'Design review', 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2),
-            'url' => 'https://meet.google.com/abc-defg-hij', 'is_meeting' => true]);
+            'url' => 'https://meet.google.com/abc-defg-hij', 'conference_url' => 'https://meet.google.com/abc-defg-hij', 'is_meeting' => true]);
+        // có khách mời nhưng không có link họp: là cuộc họp, link trong mô tả chỉ là "Open" (có thể là link lạ của người mời)
+        $source->events()->create(['uid' => 'g', 'title' => 'Invite from a stranger', 'start_at' => now()->addHours(3), 'end_at' => now()->addHours(4),
+            'description' => 'See https://evil.example/login', 'is_meeting' => true]);
         // sự kiện có giờ nhưng không có link họp, không có khách mời: không phải cuộc họp
         $source->events()->create(['uid' => 'z', 'title' => 'Lecture B3.10', 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
         $source->events()->create(['uid' => 'b', 'title' => 'Old standup', 'start_at' => now()->subHours(3), 'end_at' => now()->subHours(2)]);
@@ -149,7 +152,8 @@ class MeetingTest extends TestCase
         $this->owner->calendarSources()->create(['name' => 'Moodle', 'url' => 'https://93.184.216.34/m.ics', 'color' => '2', 'kind' => 'task'])
             ->events()->create(['uid' => 'd', 'title' => 'Lab session', 'start_at' => now()->addHour(), 'end_at' => now()->addHours(3), 'is_meeting' => true]);
 
-        $this->actingAs($this->owner)->getJson('/meetings')->assertOk()->assertJsonCount(1, 'upcoming')->assertJsonPath('upcoming.0.title', 'Design review')
+        $this->actingAs($this->owner)->getJson('/meetings')->assertOk()->assertJsonCount(2, 'upcoming')->assertJsonPath('upcoming.0.title', 'Design review')
+            ->assertJsonPath('upcoming.0.call', true)->assertJsonPath('upcoming.1.call', false)->assertJsonPath('upcoming.1.link', 'https://evil.example/login')
             ->assertJsonPath('sources', ['Work']);
         $this->actingAs($this->editor)->getJson('/meetings')->assertJsonCount(0, 'upcoming');
         // view Meetings của dự án không có tab Upcoming
@@ -204,7 +208,7 @@ class MeetingTest extends TestCase
         $this->editor->update(['name' => 'Lan Nguyen', 'email' => 'lan@example.com']);
         $this->outsider->update(['name' => 'Stranger Danger', 'email' => 'out@example.com']); // có tài khoản nhưng không chung dự án
         $event = $this->owner->calendarSources()->create(['name' => 'Work', 'url' => 'https://93.184.216.34/c.ics', 'color' => '1'])->events()->create([
-            'uid' => 'a', 'title' => 'Design sync', 'start_at' => now()->subHour(), 'end_at' => now(), 'attendee_emails' => 'lan@example.com,guest@other.org,out@example.com']);
+            'uid' => 'a', 'title' => 'Design sync', 'start_at' => now()->subHour(), 'end_at' => now(), 'attendee_emails' => 'lan@example.com,guest@other.org,out@example.com', 'organizer' => 'boss@corp.example']);
         $m = $this->meeting($this->owner, $this->project, 'Design sync');
         // Ghi âm: người dự lấy từ lịch (email khi không có tên); Meet: tên Google khác tên Kairo vẫn hiện riêng
         $m->update(['calendar_event_id' => $event->id, 'attendees' => ['LAN@example.com', 'guest@other.org', 'out@example.com', 'Quan']]);
@@ -214,6 +218,7 @@ class MeetingTest extends TestCase
         $row = collect($this->actingAs($this->owner)->getJson("/meetings?project={$this->project->id}")->json('meetings'))->firstWhere('id', $m->id);
         $this->assertSame($expected, $row['participants']);
         $this->assertSame($expected, $this->actingAs($this->viewer)->getJson("/meetings/{$m->id}")->json('meeting.participants'));
+        $this->assertSame('boss', $this->actingAs($this->viewer)->getJson("/meetings/{$m->id}")->json('meeting.organizer')); // người tổ chức chỉ có email
         $this->assertSame($expected, app(MeetingService::class)->participants($m->fresh()->load('calendarEvent'))); // lời nhắc Gemini: theo người tạo
         // không có sự kiện lịch: chỉ có tên
         $m->update(['calendar_event_id' => null]);

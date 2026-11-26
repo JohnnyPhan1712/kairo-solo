@@ -20,7 +20,7 @@ class AdminUsersTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->admin = User::factory()->create(['name' => 'Ops Admin', 'role' => 'admin']);
+        $this->admin = User::factory()->create(['name' => 'Ops Admin', 'email' => 'ops@example.org', 'role' => 'admin']); // email cố định: email ngẫu nhiên có "lan" làm phép tìm q=Lan lẫn admin
     }
 
     private function lock(User $target, bool $locked = true)

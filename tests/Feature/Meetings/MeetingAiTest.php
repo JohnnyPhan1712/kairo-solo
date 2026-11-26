@@ -97,6 +97,21 @@ class MeetingAiTest extends TestCase
             && str_contains($r['contents'][0]['parts'][0]['text'], '[01:10] Quan Tran: OK.'));
     }
 
+    public function test_prompt_names_attendees_by_their_kairo_name_never_by_email(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->answer())]);
+        $this->editor->update(['email' => 'quan.t@example.com']);
+        $event = $this->owner->calendarSources()->create(['name' => 'Work', 'url' => 'https://93.184.216.34/c.ics', 'color' => '1'])->events()->create([
+            'uid' => 'a', 'title' => 'Sprint planning', 'start_at' => now()->subHour(), 'end_at' => now(), 'attendee_emails' => 'quan.t@example.com,guest@other.org']);
+        // Meet chỉ cho tên Google (khác tên Kairo) hoặc email; lịch có email nên Gemini thấy "Quan Tran" để gán việc
+        $m = $this->meeting(['calendar_event_id' => $event->id, 'attendees' => ['quan.t@example.com', 'guest@other.org']]);
+
+        app(MeetingAiService::class)->write($m);
+
+        Http::assertSent(fn (Request $r) => str_contains($r['contents'][0]['parts'][0]['text'], 'Attendees: Quan Tran, guest')
+            && ! str_contains($r['contents'][0]['parts'][0]['text'], '@'));
+    }
+
     public function test_retries_busy_model_then_succeeds(): void
     {
         Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()->push(['error' => ['message' => 'high demand']], 503)->push($this->answer())]);

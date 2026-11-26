@@ -148,6 +148,10 @@ class DatabaseSeeder extends Seeder
             'url' => 'https://courses.example.edu/mod/assign/view.php?id=42', 'categories' => 'IS207.Q11', 'description' => 'Submit the ERD and the use case list.',
             'task_id' => $personal(['title' => 'Assignment 3 due', 'source' => 'ics', 'due_at' => $at(5, '23:00'), 'my_position' => 4, 'field_values' => [$ownerSec->id => $ownerSec->options[0]['id']]])->id]);
 
+        // Cuộc họp có Google Meet (như sự kiện Google Calendar: X-GOOGLE-CONFERENCE): hiện ở Upcoming của view Meetings
+        $source->events()->create(['uid' => 'demo-design-review@calendar', 'title' => 'Design review', 'start_at' => $at(6, '16:00'), 'end_at' => $at(6, '16:45'),
+            'conference_url' => 'https://meet.google.com/abc-defg-hij', 'is_meeting' => true]);
+
         // ---------- Meeting mẫu (2026-11-26): biên bản AI của một buổi họp Meet trong dự án ----------
         $minutes = app(DocumentService::class)->createPage($project, $owner, ['title' => 'Sprint planning', 'icon' => 'video', 'content' => MeetingService::minutesDoc(
             'The team agreed to finish the ERD this week and split the UI work. Quan takes the task list screens; Lan reviews the use cases.',

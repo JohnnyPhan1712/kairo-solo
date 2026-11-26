@@ -77,7 +77,7 @@ class MeetImportTest extends TestCase
         $this->fakeApis();
         $source = $this->me->calendarSources()->create(['name' => 'Work', 'url' => 'https://93.184.216.34/c.ics', 'color' => '1']);
         $event = $source->events()->create(['uid' => 'e1', 'title' => 'Design review', 'start_at' => now()->subHour(), 'end_at' => now(),
-            'description' => 'Join: https://meet.google.com/abc-defg-hij']);
+            'conference_url' => 'https://meet.google.com/abc-defg-hij']); // bước 15: link họp lưu riêng lúc đồng bộ lịch
 
         $this->artisan('meet:import')->assertSuccessful()->expectsOutput('1 new meeting(s)');
         $this->artisan('meet:import')->assertSuccessful()->expectsOutput('0 new meeting(s)');

@@ -56,7 +56,8 @@ class MeetingSuggestionsTest extends TestCase
 
         $this->actingAs($this->editor)->postJson("/meetings/{$m->id}/suggestions", ['items' => [
             ['id' => 's1', 'title' => 'Finish the ERD v2', 'assignee' => $this->owner->id, 'due' => '2026-11-27'],
-        ]])->assertOk()->assertJsonPath('created', 1)->assertJsonCount(2, 'meeting.suggestions')->assertJsonPath('meeting.tasks.0.title', 'Finish the ERD v2');
+        ]])->assertOk()->assertJsonPath('created', 1)->assertJsonCount(2, 'meeting.suggestions')->assertJsonPath('meeting.tasks.0.title', 'Finish the ERD v2')
+            ->assertJsonPath('meeting.tasks.0.assignee', $this->owner->name)->assertJsonPath('meeting.tasks.0.due', 'Nov 27'); // dòng việc như Inbox
 
         $task = Task::where('source_ref', "meeting:{$m->id}")->sole();
         $this->assertSame([$this->project->id, $this->owner->id, 'meeting'], [$task->project_id, $task->assignee_id, $task->source]);

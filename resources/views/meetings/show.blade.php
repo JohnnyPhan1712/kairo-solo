@@ -4,7 +4,7 @@
 @php($group = 'flex items-center gap-2 border-b border-line pt-6 pb-2 text-[14px] font-medium text-fg-2')
 <x-app-shell :title="$meeting['title']" :active="$meeting['project'] ? 'project:'.$meeting['project']['id'] : 'my-tasks'">
     <div class="w-full pb-24" x-data="meetingPage(@js($meeting), @js($projects))">
-        <div class="flex items-end justify-between gap-4 border-b border-line px-6 pt-5 pb-4">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line px-6 pt-5 pb-4">
             <div class="min-w-0">
                 <a :href="back" class="inline-flex items-center gap-1 text-[13px] text-fg-3 hover:text-fg-2"><x-icon name="arrow-left" :size="14" /><span x-text="m.project ? m.project.name : 'My tasks'"></span></a>
                 <h1 class="mt-1 text-xl font-semibold leading-tight tracking-tight text-fg" x-text="m.title"></h1>
@@ -22,7 +22,7 @@
         <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line px-6 py-2 text-[13px] text-fg-3">
             <span class="flex items-center gap-1.5"><x-icon name="calendar-days" :size="15" /><span x-text="m.when"></span></span>
             <label class="flex items-center gap-1.5"><x-icon name="folder-kanban" :size="15" /><span class="sr-only">Project</span>
-                <select class="input h-8 w-56" :disabled="!m.canEdit" @change="setProject($event.target.value)">
+                <select class="input h-8 w-56 max-w-full" :disabled="!m.canEdit" @change="setProject($event.target.value)">
                     <option value="" :selected="!m.project" :disabled="!m.canPrivate">Private (only me)</option>
                     <template x-if="m.project && !projects.some((p) => p.id === m.project.id)"><option :value="m.project.id" selected x-text="m.project.name"></option></template>
                     <template x-for="p in projects" :key="p.id"><option :value="p.id" :selected="m.project?.id === p.id" x-text="p.name"></option></template>

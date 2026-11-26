@@ -188,9 +188,15 @@ class MeetingService
         $known = $matched->map(fn ($e) => $byEmail[$e])->unique()->values();
         $skip = $known->map(fn ($n) => mb_strtolower($n))->merge($matched)->all();
         $rest = collect($m->attendees ?? [])->map(fn ($n) => trim((string) $n))->reject(fn ($n) => $n === '' || in_array(mb_strtolower($n), $skip, true))
-            ->map(fn ($n) => filter_var($n, FILTER_VALIDATE_EMAIL) ? strstr($n, '@', true) : $n);
+            ->map(fn ($n) => self::noEmail($n));
 
         return $known->merge($rest)->unique()->values()->all();
+    }
+
+    /** Email không ra giao diện hay Gemini: chỉ giữ phần trước @. */
+    private static function noEmail(string $n): string
+    {
+        return filter_var($n, FILTER_VALIDATE_EMAIL) ? strstr($n, '@', true) : $n;
     }
 
     /** @return list<string> email chữ thường của sự kiện lịch đi kèm (chỉ khi đã nạp quan hệ, tránh truy vấn từng dòng) */
@@ -250,7 +256,7 @@ class MeetingService
 
         return $this->presentRow($m, $viewer) + [
             'error' => $m->error,
-            'organizer' => $event?->organizer,
+            'organizer' => $event?->organizer ? self::noEmail($event->organizer) : null,
             'link' => $event?->link(),
             'transcript' => $m->transcript ?? [],
             'page' => $m->page ? $this->docs->presentPage($m->page, $viewer) : null,
@@ -281,7 +287,8 @@ class MeetingService
             'title' => $e->title,
             'when' => $this->when($e->start_at, $e->end_at, $viewer),
             'link' => $link,
-            'meet' => (bool) ($link && str_contains($link, 'meet.google.com/')),
+            // "Join" chỉ cho link họp đã kiểm máy chủ (Meet/Zoom/Teams); link khác trong mô tả chỉ là "Open" (lời mời lạ có thể gài link lừa)
+            'call' => (bool) $e->conference_url,
             'start' => $e->start_at->toIso8601String(), // nút Record chỉ hiện từ 5 phút trước giờ họp (như Start của Asana)
             'end' => $e->end_at->toIso8601String(),
         ];
