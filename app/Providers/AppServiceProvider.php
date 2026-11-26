@@ -40,11 +40,8 @@ class AppServiceProvider extends ServiceProvider
         Models\ProjectMember::saved(fn () => Models\Project::forgetRoles());
         Models\ProjectMember::deleted(fn () => Models\Project::forgetRoles());
 
-        // 2026-11-27, Google Calendar chiều ra: Due, Planned có giờ đổi thì ghi lại lịch chính (job bỏ qua người chưa bật)
-        Models\TimeBlock::saved(fn (Models\TimeBlock $b) => PushGoogleCalendar::for($b->user_id));
-        Models\TimeBlock::deleted(fn (Models\TimeBlock $b) => PushGoogleCalendar::for($b->user_id));
+        // 2026-11-27, Google Calendar chiều ra: Due đổi thì ghi lại lịch chính (job bỏ qua người chưa bật)
         Models\Task::saved(function (Models\Task $t) {
-            // khối giờ chỉ của người phụ trách (BR30) nên báo người phụ trách là đủ
             if ($t->wasRecentlyCreated || $t->wasChanged(['title', 'due_at', 'status', 'assignee_id', 'project_id', 'deleted_at'])) {
                 PushGoogleCalendar::for($t->assignee_id);
                 $t->wasChanged('assignee_id') && PushGoogleCalendar::for($t->getOriginal('assignee_id'));

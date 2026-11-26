@@ -26,18 +26,18 @@
             </p>
         @endforelse
 
-        {{-- 2026-11-26, Meeting bước 4: bản chép lời Meet; 2026-11-27: thêm lịch Google (đọc sự kiện, ghi Due + Planned có giờ) --}}
+        {{-- 2026-11-26, Meeting bước 4: bản chép lời Meet; 2026-11-27: thêm lịch Google (đọc sự kiện, ghi Due) --}}
         @php
             $perms = [
                 [\App\Services\GoogleService::MEET_SCOPE, 'Meet transcripts', 'minutes and suggested tasks after your calls'],
                 [\App\Services\GoogleService::CALENDAR_READ_SCOPE, 'Read calendar', 'add your Google calendars in Integrations'],
-                [\App\Services\GoogleService::CALENDAR_WRITE_SCOPE, 'Write calendar', 'show your Due and Planned times in Google Calendar'],
+                [\App\Services\GoogleService::CALENDAR_WRITE_SCOPE, 'Write calendar', 'show your due dates in Google Calendar'],
             ];
             $missing = $google && collect($perms)->contains(fn ($p) => ! $google->allows($p[0]));
         @endphp
         <div class="mt-4">
             <h2 class="text-[15px] font-semibold">Google</h2>
-            <p class="mt-0.5 text-[13px] text-fg-2">Kairo reads your Meet transcripts and calendars, and writes your Due and Planned times to your Google Calendar. It cannot see recordings or join calls, and it only changes the calendar events it created.</p>
+            <p class="mt-0.5 text-[13px] text-fg-2">Kairo reads your Meet transcripts and calendars, and writes your due dates to your Google Calendar. It cannot see recordings or join calls, and it only changes the calendar events it created.</p>
         </div>
         <div class="flex items-center gap-4 rounded-md border border-line px-4 py-3">
             <div class="min-w-0 flex-1">
@@ -64,16 +64,16 @@
                 </form>
             @endif
         </div>
-        {{-- 2026-11-27: ghi Due + Planned có giờ lên lịch chính (thay Calendar export .ics) --}}
+        {{-- 2026-11-27: ghi Due lên lịch chính (thay Calendar export .ics) --}}
         @if ($google && $google->allows(\App\Services\GoogleService::CALENDAR_WRITE_SCOPE) && ! $google->needs_reconnect)
             <form method="POST" action="{{ route('google.push') }}" class="flex items-center gap-4 rounded-md border border-line px-4 py-3">
                 @csrf
                 <input type="hidden" name="on" value="{{ $google->push_calendar ? 0 : 1 }}">
                 <div class="min-w-0 flex-1">
-                    <p class="text-[14px] font-medium">Show my schedule in Google Calendar</p>
+                    <p class="text-[14px] font-medium">Show my due dates in Google Calendar</p>
                     <p class="mt-0.5 text-[12px] text-fg-3">{{ $google->push_calendar
-                        ? 'On. Your Due dates and Planned times are on your main Google calendar; Planned times show you as busy. Changes reach Google in about a minute.'
-                        : 'Adds your Due dates and Planned times to your main Google calendar, so others see when you are busy. Turning it off removes them.' }}
+                        ? 'On. Your open tasks with a due date are on your main Google calendar (no time: all day; with a time: ending at that time). Changes reach Google in about a minute.'
+                        : 'Adds your open tasks with a due date to your main Google calendar. They do not mark you as busy. Turning it off removes them.' }}
                         Task names show to anyone who can see your calendar's event details. Subscribed to Kairo's old calendar link (.ics)? Remove it from Google Calendar, it no longer works.</p>
                 </div>
                 <x-btn type="submit" :variant="$google->push_calendar ? null : 'primary'">{{ $google->push_calendar ? 'Turn off' : 'Turn on' }}</x-btn>

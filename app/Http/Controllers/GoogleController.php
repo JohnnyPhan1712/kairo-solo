@@ -56,7 +56,7 @@ class GoogleController extends Controller
     }
 
     /**
-     * 2026-11-27: bật, tắt ghi Due + Planned có giờ lên lịch chính. Bật: nguồn link iCal của lịch chính chuyển sang Calendar API
+     * 2026-11-27: bật, tắt ghi Due lên lịch chính. Bật: nguồn link iCal của lịch chính chuyển sang Calendar API
      * trước (file iCal không mang dấu Kairo, đọc vào sẽ trùng), rồi job ghi (nhiều sự kiện thì lâu hơn một request). Tắt: xóa ngay
      * các sự kiện Kairo đã ghi; lỗi thì để bật lại như cũ để còn dọn được.
      */
@@ -77,7 +77,7 @@ class GoogleController extends Controller
                 $c->update(['push_calendar' => true]);
                 PushGoogleCalendar::dispatch($user->id);
 
-                return back()->with('status', 'Kairo is adding your Due and Planned times to Google Calendar. They show up in a minute or so.');
+                return back()->with('status', 'Kairo is adding your due dates to Google Calendar. They show up in a minute or so.');
             }
             $c->update(['push_calendar' => false]);
             [, , $removed] = $push->reconcile($user);

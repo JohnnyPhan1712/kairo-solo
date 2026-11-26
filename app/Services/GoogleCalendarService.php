@@ -21,7 +21,7 @@ class GoogleCalendarService
 {
     const API = 'https://www.googleapis.com/calendar/v3';
 
-    /** extendedProperties.private: dấu của sự kiện chính Kairo ghi ra (Due, Planned có giờ); đọc vào thì bỏ để không trùng. */
+    /** extendedProperties.private: dấu của sự kiện chính Kairo ghi ra (Due); đọc vào thì bỏ để không trùng. */
     const MARK = 'kairo';
 
     const MAX_PAGES = 10;

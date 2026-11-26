@@ -13,7 +13,7 @@ use Throwable;
 
 /**
  * 2026-11-27, Google Calendar chiều ra: đối soát lịch chính của một người ngoài request. Trễ 30 giây và duy nhất theo người tới
- * lúc bắt đầu chạy, nên kéo nhiều khối giờ liền nhau chỉ gọi Google một lần; thay đổi trong lúc đang chạy tạo lần chạy mới.
+ * lúc bắt đầu chạy, nên đổi hạn nhiều việc liền nhau chỉ gọi Google một lần; thay đổi trong lúc đang chạy tạo lần chạy mới.
  */
 class PushGoogleCalendar implements ShouldBeUniqueUntilProcessing, ShouldQueueAfterCommit
 {
@@ -35,7 +35,7 @@ class PushGoogleCalendar implements ShouldBeUniqueUntilProcessing, ShouldQueueAf
     }
 
     /**
-     * Gọi khi Due hay Planned có giờ của $userId đổi; không làm gì khi người đó chưa bật ghi lịch.
+     * Gọi khi Due của $userId đổi; không làm gì khi người đó chưa bật ghi lịch.
      * shortcut: mỗi lần lưu một truy vấn exists(), lưu hàng loạt thì nhiều truy vấn nhỏ; gom theo request khi thấy chậm.
      */
     public static function for(?int $userId): void

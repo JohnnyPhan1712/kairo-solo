@@ -67,3 +67,4 @@
 - php-reviewer, security-reviewer: không có CRITICAL; đã sửa: job trên hàng đợi sync chạy sau khi trả lời và không ném lỗi, link mô tả theo `APP_URL` (băm ổn định), bật qua job, tắt/ngắt kết nối lỗi thì giữ nguyên để dọn được, đổi tài khoản Google thì dọn lịch cũ trước khi thu hồi, giới hạn trang báo lỗi thay vì xóa nhầm, bỏ sự kiện `workingLocation`/`birthday`, tên người dự không có tên thì chỉ phần trước @ (cả ICS), chặn thêm link iCal của lịch chính khi đang ghi lịch, throttle.
 - Chưa kiểm thật với tài khoản Google (cần người dùng cấp quyền): khóa sự kiện lặp API khớp ICS mới kiểm bằng test.
 - Biết trước: sửa tay sự kiện Kairo trên Google chỉ bị ghi đè khi nội dung ở Kairo đổi; khối giờ của người khác người phụ trách (hiếm, BR30) cập nhật ở lần đối soát mỗi giờ.
+- **Đổi 2026-11-27 (người dùng chốt sau khi làm xong):** chiều ra chỉ ghi **Due**, bỏ Planned có giờ. Hạn chỉ có ngày: sự kiện cả ngày; hạn có giờ: sự kiện 15 phút kết thúc đúng giờ hạn; đều Free.

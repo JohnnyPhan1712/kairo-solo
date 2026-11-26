@@ -24,7 +24,7 @@ class GoogleService
 
     const MEET_SCOPE = 'https://www.googleapis.com/auth/meetings.space.readonly';
 
-    /** 2026-11-27, Google Calendar: danh sách lịch, đọc sự kiện (chiều vào), ghi Due + Planned có giờ lên lịch chính (chiều ra). */
+    /** 2026-11-27, Google Calendar: danh sách lịch, đọc sự kiện (chiều vào), ghi Due lên lịch chính (chiều ra). */
     const CALENDAR_LIST_SCOPE = 'https://www.googleapis.com/auth/calendar.calendarlist.readonly';
 
     const CALENDAR_READ_SCOPE = 'https://www.googleapis.com/auth/calendar.events.readonly';

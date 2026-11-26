@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\GoogleConnection;
 use App\Models\Task;
-use App\Models\TimeBlock;
 use App\Models\User;
 use App\Support\TaskDates;
 use Carbon\CarbonInterface;
@@ -14,10 +13,10 @@ use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
- * 2026-11-27, Google Calendar hai chiều, chiều ra (thay Calendar export .ics): ghi Due của việc `todo` mình phụ trách và Planned có
- * giờ (khối giờ) lên lịch chính Google. Mỗi lần đối soát so tập mong muốn với các sự kiện có dấu Kairo trên lịch rồi thêm, sửa,
- * xóa; không có bảng ánh xạ. Sự kiện Kairo bị xóa ở Google thì tạo lại; bị sửa ở Google thì chỉ ghi đè khi nội dung ở Kairo đổi (băm `h`). Chỉ đụng sự kiện có dấu (`kairo` = khóa, `kairoApp` = 1 để lọc), không bao giờ sự
- * kiện của người dùng. Planned chỉ có ngày không ghi (người dùng chốt: sự kiện cả ngày cho mỗi việc làm rối lịch).
+ * 2026-11-27, Google Calendar hai chiều, chiều ra (thay Calendar export .ics): ghi **Due** của việc `todo` mình phụ trách lên lịch
+ * chính Google. Planned (cả theo ngày lẫn khối giờ) không ghi: người dùng chốt chỉ hạn chót. Mỗi lần đối soát so tập mong muốn với
+ * các sự kiện có dấu Kairo trên lịch rồi thêm, sửa, xóa; không có bảng ánh xạ. Sự kiện Kairo bị xóa ở Google thì tạo lại; bị sửa
+ * ở Google thì chỉ ghi đè khi nội dung ở Kairo đổi (băm `h`). Chỉ đụng sự kiện có dấu (`kairo` = khóa, `kairoApp` = 1 để lọc).
  */
 class GoogleCalendarPushService
 {
@@ -25,7 +24,7 @@ class GoogleCalendarPushService
 
     const DAYS_AHEAD = 90;
 
-    const DUE_MINUTES = 15; // hạn có giờ: sự kiện ngắn tại hạn, như link export cũ
+    const DUE_MINUTES = 15; // hạn có giờ: sự kiện ngắn kết thúc đúng giờ hạn (hạn là điểm cuối)
 
     const EVENTS = '/calendars/primary/events';
 
@@ -65,7 +64,7 @@ class GoogleCalendarPushService
         return $counts;
     }
 
-    /** @return array<string, array> khóa (`due:{task}`, `block:{khối}`) => thân sự kiện Google */
+    /** @return array<string, array> khóa `due:{task}` => thân sự kiện Google */
     public function desired(User $user): array
     {
         $tz = $user->timezone;
@@ -79,29 +78,23 @@ class GoogleCalendarPushService
                 continue;
             }
             $local = TaskDates::formatDue($at, $tz);
+            // chỉ có ngày: sự kiện cả ngày (hàng trên cùng của ngày đó, như hạn trong Google Tasks); có giờ: 15 phút kết thúc đúng giờ hạn
             $when = strlen($local) === 10
-                ? ['start' => ['date' => $local], 'end' => ['date' => Carbon::parse($local)->addDay()->toDateString()]] // hạn cả ngày
-                : ['start' => $this->time($at, $tz), 'end' => $this->time($at->copy()->addMinutes(self::DUE_MINUTES), $tz)];
-            $out["due:$t->id"] = $this->body("due:$t->id", 'Due: '.$t->title, $when, $t, 'transparent'); // hạn là mốc, không chiếm giờ
-        }
-
-        // Planned có giờ: giữ cả khi việc đã xong (giờ đã làm); việc trong Trash thì bỏ (whereHas bỏ việc đã xóa mềm)
-        $blocks = TimeBlock::where('user_id', $user->id)->where('end_at', '>=', $from)->where('start_at', '<=', $to)
-            ->whereHas('task')->with('task:id,title,project_id')->get();
-        foreach ($blocks as $b) {
-            $out["block:$b->id"] = $this->body("block:$b->id", $b->task->title, ['start' => $this->time($b->start_at, $tz), 'end' => $this->time($b->end_at, $tz)], $b->task, 'opaque');
+                ? ['start' => ['date' => $local], 'end' => ['date' => Carbon::parse($local)->addDay()->toDateString()]]
+                : ['start' => $this->time($at->copy()->subMinutes(self::DUE_MINUTES), $tz), 'end' => $this->time($at, $tz)];
+            $out["due:$t->id"] = $this->body("due:$t->id", 'Due: '.$t->title, $when, $t);
         }
 
         return $out;
     }
 
-    private function body(string $key, string $title, array $when, Task $task, string $transparency): array
+    private function body(string $key, string $title, array $when, Task $task): array
     {
         $body = $when + [
             'summary' => mb_substr($title, 0, 250),
             // APP_URL, không url(): request, job, lệnh cho cùng một link (khác thì băm đổi, sửa lại mọi sự kiện)
             'description' => 'Open in Kairo: '.rtrim((string) config('app.url'), '/').($task->project_id ? "/projects/$task->project_id" : '/my-tasks')."?task=$task->id",
-            'transparency' => $transparency, // opaque: người khác thấy mình bận
+            'transparency' => 'transparent', // hạn là mốc, không chiếm giờ: không chặn ai mời họp
             'reminders' => ['useDefault' => false], // Kairo đã tự nhắc (BR36, BR37)
         ];
         $body['extendedProperties'] = ['private' => [GoogleCalendarService::MARK => $key, 'kairoApp' => '1', 'h' => md5(json_encode($body))]];

@@ -1,6 +1,6 @@
 {{-- Đợt 25: menu ⌄ cạnh "My tasks" như Asana (Add tasks via email, Sync/Export ›), bỏ Add tasks via AI và Google Sheets.
      Nằm trong taskView (mode my): CSV mở hộp Export đặt sẵn All tasks, All columns; Print là printView().
-     2026-11-27: bỏ link .ics; mục Google Calendar mở Settings › Apps (Kairo tự ghi Due, Planned có giờ lên lịch chính). --}}
+     2026-11-27: bỏ link .ics; mục Google Calendar mở Settings › Apps (Kairo tự ghi Due lên lịch chính). --}}
 @php
     $user = auth()->user();
     $address = \App\Services\EmailToTaskService::address($user);

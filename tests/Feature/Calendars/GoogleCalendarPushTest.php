@@ -53,7 +53,7 @@ class GoogleCalendarPushTest extends TestCase
         return Http::recorded(fn (Request $r) => $r->method() === $method && str_contains($r->url(), '/calendars/primary/events'))->map(fn ($p) => $p[0])->values()->all();
     }
 
-    public function test_due_and_timed_planned_times_are_what_kairo_writes(): void
+    public function test_only_due_dates_of_open_tasks_are_written(): void
     {
         Queue::fake();
         $timed = $this->task(['due_at' => now()->addDays(2)->setTime(9, 0)]);
@@ -61,40 +61,39 @@ class GoogleCalendarPushTest extends TestCase
         $this->task(['title' => 'Done', 'status' => Task::DONE, 'due_at' => now()->addDay()]);
         $this->task(['title' => 'Far', 'due_at' => now()->addDays(200)]);
         $this->task(['title' => 'Planned by day only', 'planned_on' => now()->addDay()->toDateString()]);
-        $block = TimeBlock::create(['task_id' => $timed->id, 'user_id' => $this->me->id, 'start_at' => now()->addDay()->setTime(7, 0), 'end_at' => now()->addDay()->setTime(8, 30)]);
-        $trashed = $this->task(['title' => 'Trashed']);
-        TimeBlock::create(['task_id' => $trashed->id, 'user_id' => $this->me->id, 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHour()]);
+        TimeBlock::create(['task_id' => $timed->id, 'user_id' => $this->me->id, 'start_at' => now()->addDay()->setTime(7, 0), 'end_at' => now()->addDay()->setTime(8, 30)]);
+        $trashed = $this->task(['title' => 'Trashed', 'due_at' => now()->addDay()]);
         app(AuditService::class)->batch(fn () => $trashed->delete());
 
         $want = app(GoogleCalendarPushService::class)->desired($this->me);
 
-        $this->assertEqualsCanonicalizing(["due:$timed->id", "due:$allDay->id", "block:$block->id"], array_keys($want));
-        $this->assertSame('Due: Write ERD', $want["due:$timed->id"]['summary']);
-        $this->assertSame('transparent', $want["due:$timed->id"]['transparency']); // hạn không chiếm giờ
-        $this->assertSame(['date' => now('Asia/Ho_Chi_Minh')->addDays(3)->toDateString()], $want["due:$allDay->id"]['start']);
-        $b = $want["block:$block->id"];
-        $this->assertSame(['Write ERD', 'opaque', false], [$b['summary'], $b['transparency'], $b['reminders']['useDefault']]);
-        $this->assertSame(now()->addDay()->setTime(7, 0)->tz('Asia/Ho_Chi_Minh')->toRfc3339String(), $b['start']['dateTime']);
-        $this->assertSame(["block:$block->id", '1'], [$b['extendedProperties']['private'][GoogleCalendarService::MARK], $b['extendedProperties']['private']['kairoApp']]);
-        $this->assertStringContainsString("/my-tasks?task=$timed->id", $b['description']);
+        $this->assertEqualsCanonicalizing(["due:$timed->id", "due:$allDay->id"], array_keys($want)); // Planned không ghi (người dùng chốt)
+        $d = $want["due:$timed->id"];
+        $this->assertSame(['Due: Write ERD', 'transparent', false], [$d['summary'], $d['transparency'], $d['reminders']['useDefault']]); // hạn không chiếm giờ
+        $this->assertSame(now()->addDays(2)->setTime(9, 0)->tz('Asia/Ho_Chi_Minh')->toRfc3339String(), $d['end']['dateTime']); // kết thúc đúng giờ hạn
+        $this->assertSame(now()->addDays(2)->setTime(8, 45)->tz('Asia/Ho_Chi_Minh')->toRfc3339String(), $d['start']['dateTime']);
+        $this->assertSame(["due:$timed->id", '1'], [$d['extendedProperties']['private'][GoogleCalendarService::MARK], $d['extendedProperties']['private']['kairoApp']]);
+        $this->assertStringContainsString("/my-tasks?task=$timed->id", $d['description']);
+        $day = now('Asia/Ho_Chi_Minh')->addDays(3);
+        $this->assertSame([['date' => $day->toDateString()], ['date' => $day->copy()->addDay()->toDateString()]], [$want["due:$allDay->id"]['start'], $want["due:$allDay->id"]['end']]); // cả ngày
     }
 
     public function test_reconcile_adds_changes_and_removes_only_kairo_events(): void
     {
         Queue::fake();
         $t = $this->task(['due_at' => now()->addDays(2)->setTime(9, 0)]);
-        $block = TimeBlock::create(['task_id' => $t->id, 'user_id' => $this->me->id, 'start_at' => now()->addDay()->setTime(7, 0), 'end_at' => now()->addDay()->setTime(8, 0)]);
+        $new = $this->task(['title' => 'New', 'due_at' => now()->addDays(3)]);
         $want = app(GoogleCalendarPushService::class)->desired($this->me);
         $mark = fn ($key, $h) => ['extendedProperties' => ['private' => [GoogleCalendarService::MARK => $key, 'kairoApp' => '1', 'h' => $h]]];
         $this->remote = [
             ['id' => 'e1'] + $mark("due:$t->id", $want["due:$t->id"]['extendedProperties']['private']['h']), // đúng rồi: không gọi
-            ['id' => 'e2'] + $mark('block:999', 'x'), // khối đã xóa
+            ['id' => 'e2'] + $mark('due:999', 'x'), // việc đã xóa hay đã xong
             ['id' => 'e3', 'summary' => 'My dentist'], // sự kiện của người dùng (lọt vào kết quả cũng không bị đụng)
         ];
 
         $this->assertSame([1, 0, 1], app(GoogleCalendarPushService::class)->reconcile($this->me));
 
-        $this->assertSame("block:$block->id", $this->sent('POST')[0]['extendedProperties']['private'][GoogleCalendarService::MARK]);
+        $this->assertSame("due:$new->id", $this->sent('POST')[0]['extendedProperties']['private'][GoogleCalendarService::MARK]);
         $this->assertCount(1, $deleted = $this->sent('DELETE'));
         $this->assertStringEndsWith('/events/e2', $deleted[0]->url());
         $this->assertSame([], $this->sent('PUT'));
@@ -110,8 +109,11 @@ class GoogleCalendarPushTest extends TestCase
         config(['queue.default' => 'database']); // như máy chủ: hàng đợi có trễ; sync chạy sau khi trả lời
         Queue::fake();
         $t = $this->task(['due_at' => now()->addDay()]);
-        TimeBlock::create(['task_id' => $t->id, 'user_id' => $this->me->id, 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
         Queue::assertPushed(PushGoogleCalendar::class, fn ($job) => $job->userId === $this->me->id && $job->delay !== null);
+
+        Queue::fake();
+        TimeBlock::create(['task_id' => $t->id, 'user_id' => $this->me->id, 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
+        Queue::assertNothingPushed(); // Planned không ghi lên Google
 
         $other = User::factory()->create();
         Queue::fake();

@@ -38,7 +38,7 @@ Artisan::command('calendar:push', function (GoogleCalendarPushService $push) {
         }
     });
     $this->info("Reconciled $done Google calendars.");
-})->purpose('Write Due and Planned times to Google Calendar for everyone who turned it on');
+})->purpose('Write due dates to Google Calendar for everyone who turned it on');
 
 Schedule::command('calendar:push')->hourly()->withoutOverlapping();
 
