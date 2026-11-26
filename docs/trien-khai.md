@@ -175,3 +175,9 @@ curl -s https://kairo-mail.tech/.well-known/oauth-authorization-server   # phả
 - **Cron (mục 8) đã đủ:** `schedule:run` chạy `meet:import` (mỗi 10 phút lấy bản chép lời Meet mới) và `meetings:close-stale` (mỗi 5 phút: bản ghi bỏ dở 30 phút thì tự kết thúc, meeting kẹt thành lỗi, âm thanh bản ghi lỗi quá 7 ngày thì xóa). Kiểm: `php artisan schedule:list`.
 - **Ổ đĩa:** âm thanh tự ghi nằm ở `storage/app/private/meetings/{id}/` (tối đa 64 MB mỗi bản ghi, thường khoảng 15 MB/giờ), xóa khi chép lời xong. Đoạn gửi lên 30 giây/lần, tối đa 1 MB, nằm dưới `upload_max_filesize` sẵn có.
 - **Ghi âm cần HTTPS** (trình duyệt chỉ cho `getDisplayMedia` trên trang an toàn hoặc localhost) và Chrome/Edge trên máy tính.
+## 15. Google Calendar hai chiều (2026-11-27)
+
+- **Google Cloud (cùng OAuth client của mục 14):** bật **Google Calendar API**; màn đồng ý thêm 3 scope `https://www.googleapis.com/auth/calendar.calendarlist.readonly`, `.../calendar.events.readonly`, `.../calendar.events.owned` (đều là quyền nhạy cảm: chế độ Testing vẫn dùng được với Test users, màn xin quyền có cảnh báo chưa xác minh). Không cần biến `.env` mới.
+- **Migration:** `2026_11_27_000100` (`google_connections.scopes`, `push_calendar`; `calendar_sources.google_calendar_id`, `url` cho phép null), `2026_11_27_000200` (bỏ `users.calendar_token`: link `/calendar/{token}.ics` cũ trả 404). Chạy bằng `migrate --force` trong `deploy.sh`.
+- **Queue worker (mục 9) bắt buộc:** ghi Due + Planned có giờ lên lịch chính chạy qua job `PushGoogleCalendar` (trễ 30 giây). Cron (mục 8) chạy thêm `calendar:push` mỗi giờ (đối soát phòng job lỡ) và `calendars:sync` như cũ (nguồn Google đọc qua API).
+- **Người dùng sau deploy:** Settings › Apps › Allow the rest (cấp quyền lịch), Settings › Integrations › menu ⋯ của lịch Google cũ › Sync through Google, Settings › Apps › Show my schedule in Google Calendar › Turn on; gỡ đăng ký link `.ics` cũ của Kairo trong Google Calendar.
