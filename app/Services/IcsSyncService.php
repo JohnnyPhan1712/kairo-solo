@@ -40,6 +40,9 @@ class IcsSyncService
 
     const BATCH_TITLES = 5;          // dòng gộp calendar_batch ở Inbox chỉ kể tên vài việc đầu
 
+    /** Bước 15 Meeting: link phòng họp trực tuyến (Meet, Zoom, Teams) trong URL, LOCATION, DESCRIPTION. */
+    const CALL_LINK = '#https://(?:[a-z0-9-]+\.)*(?:meet\.google\.com|zoom\.us|teams\.microsoft\.com|teams\.live\.com)/[^\s<>"\'\\\\]+#i';
+
     public function __construct(private TaskService $tasks) {}
 
     // ---------- Thêm nguồn, đồng bộ (UC28, UC29) ----------
@@ -234,7 +237,24 @@ class IcsSyncService
             'organizer' => isset($ev->ORGANIZER) ? self::text($person($ev->ORGANIZER), 255) : null,
             'attendees' => self::text(collect($ev->select('ATTENDEE'))->map($person)->filter()->unique()->implode(', '), 1000),
             'attendee_emails' => self::emails($ev),
-        ];
+        ] + self::meeting($ev);
+    }
+
+    /**
+     * Bước 15 Meeting: sự kiện là cuộc họp (hiện ở Upcoming) khi có link họp (X-GOOGLE-CONFERENCE của Google, hoặc link Meet, Zoom,
+     * Teams ở URL, LOCATION, DESCRIPTION) hoặc có khách mời ngoài người tổ chức (phòng họp đặt kèm không tính). Không đoán theo tên.
+     * Link chỉ nhận máy chủ Meet/Zoom/Teams kể cả ở X-GOOGLE-CONFERENCE: ICS là dữ liệu ngoài, nút Join không dẫn sang trang lạ.
+     */
+    private static function meeting($ev): array
+    {
+        $text = html_entity_decode($ev->{'X-GOOGLE-CONFERENCE'}.' '.$ev->URL.' '.$ev->LOCATION.' '.$ev->DESCRIPTION, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $conf = preg_match(self::CALL_LINK, $text, $m) && strlen($m[0]) <= 500 ? rtrim($m[0], '.,;:)]') : null;
+        $mail = fn ($p) => mb_strtolower(preg_replace('/^mailto:/i', '', trim((string) $p)));
+        $organizer = isset($ev->ORGANIZER) ? $mail($ev->ORGANIZER) : null;
+        $guests = collect($ev->select('ATTENDEE'))->reject(fn ($p) => in_array(strtoupper((string) ($p['CUTYPE'] ?? '')), ['ROOM', 'RESOURCE'], true))
+            ->map($mail)->filter(fn ($e) => $e !== '' && $e !== $organizer)->isNotEmpty();
+
+        return ['conference_url' => $conf, 'is_meeting' => $conf !== null || $guests];
     }
 
     /**

@@ -96,7 +96,7 @@ class MeetImportService
     {
         return CalendarEvent::whereIn('source_id', $c->user->calendarSources()->select('id'))
             ->whereBetween('start_at', [$start->copy()->subHours(2), $start->copy()->addHours(2)])
-            ->where(fn ($q) => $q->where('url', 'like', "%$code%")->orWhere('description', 'like', "%$code%"))
+            ->where(fn ($q) => $q->where('conference_url', 'like', "%$code%")->orWhere('url', 'like', "%$code%")->orWhere('description', 'like', "%$code%"))
             ->orderByRaw('ABS(TIMESTAMPDIFF(SECOND, start_at, ?))', [$start])->first();
     }
 

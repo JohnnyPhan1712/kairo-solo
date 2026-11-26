@@ -140,12 +140,14 @@ class MeetingTest extends TestCase
     {
         $source = $this->owner->calendarSources()->create(['name' => 'Work', 'url' => 'https://93.184.216.34/c.ics', 'color' => '1']);
         $source->events()->create(['uid' => 'a', 'title' => 'Design review', 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2),
-            'url' => 'https://meet.google.com/abc-defg-hij']);
+            'url' => 'https://meet.google.com/abc-defg-hij', 'is_meeting' => true]);
+        // sự kiện có giờ nhưng không có link họp, không có khách mời: không phải cuộc họp
+        $source->events()->create(['uid' => 'z', 'title' => 'Lecture B3.10', 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
         $source->events()->create(['uid' => 'b', 'title' => 'Old standup', 'start_at' => now()->subHours(3), 'end_at' => now()->subHours(2)]);
         $source->events()->create(['uid' => 'c', 'title' => 'Essay is due', 'start_at' => now()->addDay(), 'end_at' => now()->addDay()]);
         // nguồn kiểu Task (Moodle) đã thành việc: không phải cuộc họp
         $this->owner->calendarSources()->create(['name' => 'Moodle', 'url' => 'https://93.184.216.34/m.ics', 'color' => '2', 'kind' => 'task'])
-            ->events()->create(['uid' => 'd', 'title' => 'Lab session', 'start_at' => now()->addHour(), 'end_at' => now()->addHours(3)]);
+            ->events()->create(['uid' => 'd', 'title' => 'Lab session', 'start_at' => now()->addHour(), 'end_at' => now()->addHours(3), 'is_meeting' => true]);
 
         $this->actingAs($this->owner)->getJson('/meetings')->assertOk()->assertJsonCount(1, 'upcoming')->assertJsonPath('upcoming.0.title', 'Design review')
             ->assertJsonPath('sources', ['Work']);

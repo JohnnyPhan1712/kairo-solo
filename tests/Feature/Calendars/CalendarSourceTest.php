@@ -93,6 +93,33 @@ class CalendarSourceTest extends TestCase
         $this->assertSame(0, Task::count());
     }
 
+    public function test_meetings_are_events_with_a_call_link_or_guests(): void
+    {
+        $lines = fn (string ...$l) => implode("\r\n", $l)."\r\n";
+        Http::fake(['*' => Http::response($this->ics([
+            // Google Meet (như sự kiện thật của Google Calendar: mô tả theo ngôn ngữ người dùng, không có khách mời)
+            $this->event('a', $this->at(1), 'Testing Meeting', $lines('X-GOOGLE-CONFERENCE:https://meet.google.com/qbb-mvvh-rbt', 'DESCRIPTION:Tham gia qua Google Meet: https://meet.google.com/qbb-mvvh-rbt')),
+            $this->event('b', $this->at(2), 'Java lab (online)', $lines('DESCRIPTION:Join: https://teams.microsoft.com/l/meetup-join/19abc?a=1&amp;b=2. Thanks')),
+            $this->event('c', $this->at(3), 'Coffee chat', $lines('ORGANIZER:mailto:me@example.com', 'ATTENDEE:mailto:me@example.com', 'ATTENDEE;CN=Lan:mailto:lan@example.com')),
+            $this->event('d', $this->at(4), 'Focus time', $lines('ORGANIZER:mailto:me@example.com', 'ATTENDEE:mailto:me@example.com', 'ATTENDEE;CUTYPE=RESOURCE;CN=Room B3:mailto:room@resource.example.com')),
+            $this->event('e', $this->at(5), 'Lecture B3.10', $lines('DESCRIPTION:Room B3.10, see https://courses.uit.edu.vn/x')),
+            // ICS là dữ liệu ngoài: X-GOOGLE-CONFERENCE trỏ sang máy chủ lạ thì không thành nút Join
+            $this->event('f', $this->at(6), 'Fake call', $lines('X-GOOGLE-CONFERENCE:https://evil.example/meet.google.com/login')),
+        ]))]);
+        $this->add();
+
+        $rows = CalendarEvent::orderBy('uid')->get()->map(fn ($e) => [$e->title, $e->is_meeting, $e->conference_url])->all();
+        $this->assertSame([
+            ['Testing Meeting', true, 'https://meet.google.com/qbb-mvvh-rbt'],
+            ['Java lab (online)', true, 'https://teams.microsoft.com/l/meetup-join/19abc?a=1&b=2'],
+            ['Coffee chat', true, null],
+            ['Focus time', false, null], // chỉ mình và phòng họp
+            ['Lecture B3.10', false, null],
+            ['Fake call', false, null],
+        ], $rows);
+        $this->assertSame('https://meet.google.com/qbb-mvvh-rbt', CalendarEvent::where('uid', 'a')->sole()->link()); // nút Join
+    }
+
     public function test_adding_a_link_that_is_already_added_is_refused(): void
     {
         Http::fake(['*' => Http::response($this->calendar())]);

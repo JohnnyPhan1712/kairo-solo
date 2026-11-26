@@ -74,7 +74,7 @@
                         <p class="truncate font-medium" x-text="e.title"></p>
                         <p class="text-[12px] text-fg-3" x-text="e.when"></p>
                     </div>
-                    <a x-show="e.link" :href="e.link" target="_blank" rel="noopener noreferrer" class="btn btn-quiet btn-sm"><x-icon name="external-link" :size="14" />Open</a>
+                    <a x-show="e.link" :href="e.link" target="_blank" rel="noopener noreferrer" class="btn btn-quiet btn-sm" :aria-label="'Join ' + e.title"><x-icon name="external-link" :size="14" />Join</a>
                     {{-- như Start của Asana: chỉ từ 5 phút trước giờ họp tới hết giờ --}}
                     <span x-data="recordButton()" x-show="supported && canStart(e)" x-cloak><button type="button" class="btn btn-primary btn-sm" @click="start(e.id)" :aria-label="'Record ' + e.title"><x-icon name="mic" :size="14" />Record</button></span>
                 </div>
@@ -92,7 +92,7 @@
                 </template>
                 <template x-if="sources.length">
                     <div class="contents">
-                        <p x-text="'No upcoming meetings in ' + sources.join(', ') + '.'"></p>
+                        <p x-text="'No upcoming meetings in ' + sources.join(', ') + '. Events with a Meet, Zoom or Teams link, or with guests, show here.'"></p>
                         <button type="button" class="btn btn-sm" @click="$dispatch('open-settings', 'integrations')">Manage calendars</button>
                     </div>
                 </template>
@@ -231,7 +231,7 @@
                     <h3 class="mt-4 text-[14px] font-semibold">Calendar</h3>
                     <div class="mt-2 flex items-center gap-3 rounded-lg border border-line p-4 text-[13px]">
                         <x-icon name="calendar-days" :size="16" />
-                        <span class="min-w-0 flex-1 text-fg-3" x-text="sources.length ? 'Upcoming meetings come from ' + sources.join(', ') + '.' : 'No calendar added yet. Add an Event calendar to see upcoming meetings.'"></span>
+                        <span class="min-w-0 flex-1 text-fg-3" x-text="sources.length ? 'Upcoming meetings come from ' + sources.join(', ') + ': events with a Meet, Zoom or Teams link, or with guests.' : 'No calendar added yet. Add an Event calendar to see upcoming meetings.'"></span>
                         <button type="button" class="btn btn-sm" @click="settings = false; $dispatch('open-settings', sources.length ? 'integrations' : 'integrations?add=1')" x-text="sources.length ? 'Manage calendars' : 'Add a calendar'"></button>
                     </div>
                 </section>

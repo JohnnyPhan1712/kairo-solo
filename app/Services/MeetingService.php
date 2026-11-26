@@ -44,10 +44,13 @@ class MeetingService
             ->with(['project:id,name,archived_at,deleted_at', 'user:id,name', 'calendarEvent:id,attendee_emails'])->orderByDesc(DB::raw('COALESCE(started_at, created_at)'))->orderByDesc('id')->limit(self::LIST_LIMIT)->get();
     }
 
-    /** Upcoming (như Asana): sự kiện chưa kết thúc, có độ dài, không ẩn, của nguồn kiểu Event (nguồn Task đã thành việc). @return Collection<int, CalendarEvent> */
+    /**
+     * Upcoming (như Asana): cuộc họp chưa kết thúc, có độ dài, không ẩn, của nguồn kiểu Event (nguồn Task đã thành việc). Cuộc họp =
+     * có link Meet/Zoom/Teams hoặc có khách mời (`is_meeting`, đánh dấu lúc đồng bộ). @return Collection<int, CalendarEvent>
+     */
     public function upcoming(User $user): Collection
     {
-        return CalendarEvent::whereIn('source_id', $user->calendarSources()->where('kind', 'event')->select('id'))
+        return CalendarEvent::whereIn('source_id', $user->calendarSources()->where('kind', 'event')->select('id'))->where('is_meeting', true)
             ->whereNull('hidden_at')->where('all_day', false)->where('end_at', '>', now())->whereColumn('end_at', '>', 'start_at')
             ->orderBy('start_at')->limit(self::UPCOMING)->get();
     }
