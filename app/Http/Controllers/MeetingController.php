@@ -24,19 +24,27 @@ class MeetingController extends Controller
     public function index(Request $request)
     {
         if (! $request->wantsJson()) {
-            return redirect('/my-tasks?view=meetings'.($request->query('tab') === 'previous' ? '&tab=previous' : ''));
+            return redirect('/my-tasks?view=meetings');
         }
         $user = $request->user();
         $project = $request->filled('project') ? Project::findOrFail((int) $request->query('project')) : null;
         $project && $this->authorize('view', $project);
         $google = GoogleConnection::where('user_id', $user->id)->first();
+        // Record now, Add meeting: ở My tasks luôn được; ở dự án cần quyền sửa (Viewer, dự án lưu trữ thì không)
+        $canEdit = ! $project || $project->isEditableBy($user);
 
         return response()->json([
-            'meetings' => $this->meetings->visibleTo($user, $project)->map(fn ($m) => $this->meetings->presentRow($m, $user))->values(),
+            'meetings' => $this->meetings->presentRows($this->meetings->visibleTo($user, $project), $user),
             'upcoming' => $project ? [] : $this->meetings->upcoming($user)->map(fn ($e) => $this->meetings->presentEvent($e, $user))->values(),
             'google' => $google ? ['email' => $google->email, 'reconnect' => (bool) $google->needs_reconnect] : null,
-            // Record now: ở My tasks luôn được; ở dự án cần quyền sửa (Viewer, dự án lưu trữ thì không)
-            'canRecord' => ! $project || $project->isEditableBy($user),
+            'canRecord' => $canEdit,
+            // Menu ⋯ "Move to project": dự án mình sửa được
+            'choices' => collect(app(ProjectService::class)->createChoices($user))->map(fn ($p) => ['id' => $p['id'], 'name' => $p['name']])->values(),
+            // Add meeting (dự án, như "Add meeting recap" của Asana): meeting cá nhân của mình đã ghi xong
+            'mine' => $project && $canEdit ? $this->meetings->presentRows(Meeting::where('user_id', $user->id)->whereNull('project_id')
+                ->where('status', '!=', 'recording')->select(['id', 'user_id', 'project_id', 'source', 'title', 'status', 'started_at', 'ended_at', 'created_at'])
+                ->with('user:id,name')->latest('id')->limit(MeetingService::LIST_LIMIT)->get(), $user) : [],
+            'sources' => $project ? null : $user->calendarSources()->count(), // hộp cài đặt: số nguồn lịch
         ]);
     }
 

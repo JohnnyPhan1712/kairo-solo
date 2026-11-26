@@ -41,7 +41,7 @@ class GoogleController extends Controller
             return redirect('/my-tasks?view=meetings')->with('status', ['kind' => 'error', 'text' => $e->getMessage()]);
         }
 
-        return redirect('/my-tasks?view=meetings&tab=previous')->with('status', "Google Meet connected ({$c->email}). New transcripts show up here a few minutes after a call.");
+        return redirect('/my-tasks?view=meetings')->with('status', "Google Meet connected ({$c->email}). New transcripts show up here a few minutes after a call.");
     }
 
     public function disconnect(Request $request): RedirectResponse

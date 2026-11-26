@@ -1,8 +1,12 @@
-{{-- MEETINGS (2026-11-26, như view Meetings của Asana; thay trang Meetings ở thanh bên): biên bản cuộc họp của nơi này.
-     My tasks: meeting cá nhân + mọi dự án mình tham gia, thêm tab con Upcoming (sự kiện lịch .ics sắp tới) và lọc dự án; dự án: chỉ
-     meeting của dự án. Dữ liệu tải khi mở tab (GET /meetings, modules/meetings.js meetingList). Sits inside taskView. --}}
+{{-- MEETINGS (2026-11-26, như view Meetings và Home của Asana AI Meetings; thay trang Meetings ở thanh bên): biên bản của nơi này.
+     My tasks: khung Upcoming (sự kiện lịch .ics sắp tới) rồi mọi meeting cá nhân + của các dự án mình tham gia, bánh răng mở hộp
+     cài đặt. Dự án: meeting của dự án, Add meeting gắn meeting cá nhân vào. Bảng: Date, Time, Participants, Tasks (+ Project ở
+     My tasks), menu ⋯ từng dòng. Dữ liệu tải khi mở tab (GET /meetings, modules/meetings.js meetingList). Sits inside taskView. --}}
 @php
-    $row = 'flex items-center gap-3 border-b border-line px-6 py-2.5 text-[14px]';
+    $mPop = 'panel-slide absolute z-40 right-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_oklch(0_0_0/0.8)]';
+    $mItem = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
+    $dialog = 'panel-slide mx-auto w-[480px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_oklch(0_0_0/0.8)]';
+    $overlay = 'fixed inset-0 z-50 grid place-items-start bg-black/55 pt-[14vh]';
 @endphp
 <template x-if="type === 'meetings'">
     <div class="min-h-0 flex-1 overflow-auto pb-24" x-data="meetingList(mode === 'my' ? null : code)">
@@ -11,23 +15,44 @@
             <span x-data="recordButton()" x-show="supported && canRecord" x-cloak>
                 <x-btn size="sm" icon="mic" @click="start(null, pid)">Record now</x-btn>
             </span>
-            <div role="tablist" aria-label="Meetings tabs" x-show="!pid" class="ml-2 flex gap-1">
-                @foreach (['upcoming' => 'Upcoming', 'previous' => 'Previous meetings'] as $k => $label)
-                    <button type="button" role="tab" :aria-selected="tab === '{{ $k }}'" :tabindex="tab === '{{ $k }}' ? 0 : -1" @click="go('{{ $k }}')"
-                            class="h-8 rounded-md px-2.5 text-[13px] font-semibold text-fg-3 hover:bg-hover hover:text-fg-2 aria-selected:bg-raised aria-selected:text-fg">{{ $label }}</button>
-                @endforeach
-            </div>
-            <div class="ml-auto flex items-center gap-2" x-show="tab === 'previous' || pid">
-                <label x-show="!pid" class="flex items-center gap-2 text-[13px] text-fg-3">Project
-                    <select class="input h-8 w-48" x-model="filter">
-                        <option value="">All meetings</option>
-                        <option value="private">Private (only me)</option>
-                        <template x-for="[id, name] in projects" :key="id"><option :value="id" x-text="name"></option></template>
-                    </select>
-                </label>
-                <label class="flex items-center gap-2 text-[13px] text-fg-3">Sort
-                    <select class="input h-8 w-32" x-model="sort"><option value="new">Newest</option><option value="old">Oldest</option></select>
-                </label>
+            <x-btn x-show="pid && canRecord" x-cloak size="sm" icon="plus" @click="adding = true; pick = []">Add meeting</x-btn>
+
+            <div class="ml-auto flex items-center gap-1">
+                {{-- Filter: dự án (My tasks), người ghi (như Transcriber của Asana) --}}
+                <div class="relative flex items-center" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.stop="open = false">
+                    <button type="button" class="qa-btn" :class="filters && 'rounded-r-none pr-1.5'" :data-set="filters ? '' : null" @click="open = !open" :aria-expanded="open" aria-haspopup="dialog">
+                        <x-icon name="filter" :size="15" /><span x-text="filters ? 'Filters: ' + filters : 'Filter'"></span>
+                    </button>
+                    <button type="button" x-show="filters" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="byProject = byPerson = ''; open = false" aria-label="Clear filters" title="Clear filters"><x-icon name="x" :size="13" /></button>
+                    <div x-cloak x-show="open" role="dialog" aria-label="Filters" class="{{ $mPop }} flex w-72 flex-col gap-3 p-4">
+                        <h2 class="text-[15px] font-semibold">Filters</h2>
+                        <label x-show="!pid" class="flex flex-col gap-1 text-[12px] text-fg-3">Project
+                            <select class="input h-8" x-model="byProject">
+                                <option value="">All meetings</option>
+                                <option value="private">Private (only me)</option>
+                                <template x-for="[id, name] in projects" :key="id"><option :value="id" x-text="name"></option></template>
+                            </select>
+                        </label>
+                        <label class="flex flex-col gap-1 text-[12px] text-fg-3">Recorded by
+                            <select class="input h-8" x-model="byPerson">
+                                <option value="">Anyone</option>
+                                <option value="me">Me</option>
+                                <template x-for="n in people" :key="n"><option :value="n" x-text="n"></option></template>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+                <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.stop="open = false">
+                    <button type="button" class="qa-btn" :data-set="sort !== 'new' ? '' : null" @click="open = !open" :aria-expanded="open" aria-haspopup="listbox">
+                        <x-icon name="arrow-up-down" :size="15" /><span x-text="'Sort: ' + sorts[sort]"></span>
+                    </button>
+                    <ul x-cloak x-show="open" role="listbox" aria-label="Sort by" class="{{ $mPop }} min-w-48 p-1">
+                        <template x-for="[k, label] in Object.entries(sorts)" :key="k">
+                            <li><button type="button" role="option" :aria-selected="sort === k" class="{{ $mItem }}" :class="sort === k && 'font-semibold'" @click="sort = k; open = false"><span x-text="label"></span><span class="ml-auto text-accent" x-show="sort === k"><x-icon name="check" :size="14" /></span></button></li>
+                        </template>
+                    </ul>
+                </div>
+                <button type="button" x-show="!pid" class="btn btn-quiet btn-icon btn-sm" @click="settings = true" aria-label="Meeting settings" title="Meeting settings"><x-icon name="settings" :size="16" /></button>
             </div>
         </div>
 
@@ -39,51 +64,167 @@
             <a href="{{ url('/google/connect') }}" class="btn btn-primary btn-sm" x-text="google ? 'Reconnect' : 'Connect Google Meet'"></a>
         </div>
 
-        <p x-show="!loaded" class="px-6 py-6 text-[13px] text-fg-3" role="status">Loading meetings…</p>
-
-        {{-- Upcoming (chỉ My tasks): sự kiện có độ dài chưa kết thúc từ nguồn lịch của mình --}}
-        <section x-show="loaded && !pid && tab === 'upcoming'" x-cloak aria-label="Upcoming">
-            <template x-for="e in upcoming" :key="e.id">
-                <div class="{{ $row }}">
+        {{-- Upcoming (My tasks, như Home của Asana): sự kiện có độ dài chưa kết thúc từ nguồn lịch của mình --}}
+        <section x-show="loaded && !pid" x-cloak aria-labelledby="mt-upcoming" class="mx-6 mt-4 rounded-lg border border-line">
+            <h2 id="mt-upcoming" class="flex h-11 items-center gap-2 border-b border-line px-4 text-[14px] font-semibold">Upcoming meetings<span class="font-normal text-fg-3" x-show="upcoming.length" x-text="upcoming.length"></span></h2>
+            <template x-for="e in upcomingShown" :key="e.id">
+                <div class="flex items-center gap-3 border-b border-line px-4 py-2.5 text-[14px] last:border-b-0">
                     <x-icon name="calendar-days" :size="17" class="text-fg-3" />
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-medium" x-text="e.title"></p>
-                        <p class="text-[12px] text-fg-3"><span x-text="e.when"></span><span x-show="e.meet"> · Kairo gets the minutes when Transcript is on in Meet</span></p>
+                        <p class="text-[12px] text-fg-3" x-text="e.when"></p>
                     </div>
                     <a x-show="e.link" :href="e.link" target="_blank" rel="noopener noreferrer" class="btn btn-quiet btn-sm"><x-icon name="external-link" :size="14" />Open</a>
-                    <span x-data="recordButton()" x-show="supported" x-cloak><button type="button" class="btn btn-sm" @click="start(e.id)" :aria-label="'Record ' + e.title"><x-icon name="mic" :size="14" />Record</button></span>
+                    {{-- như Start của Asana: chỉ từ 5 phút trước giờ họp tới hết giờ --}}
+                    <span x-data="recordButton()" x-show="supported && canStart(e)" x-cloak><button type="button" class="btn btn-primary btn-sm" @click="start(e.id)" :aria-label="'Record ' + e.title"><x-icon name="mic" :size="14" />Record</button></span>
                 </div>
             </template>
-            <template x-if="!upcoming.length">
-                <x-empty icon="calendar-days" title="No upcoming meetings" text="Meetings from your calendar sources show here. Add a calendar in Settings › Integrations." />
-            </template>
-        </section>
-
-        {{-- Previous meetings: biên bản xem được --}}
-        <section x-show="loaded && (pid || tab === 'previous')" x-cloak aria-label="Previous meetings">
-            <div x-show="shown.length" class="flex h-9 items-center gap-3 border-b border-line px-6 text-[12px] font-semibold text-fg-3">
-                <span class="w-[17px]"></span><span class="flex-1">Meeting</span><span x-show="!pid" class="w-40 text-right">Project</span>
+            <button type="button" x-show="upcoming.length > upcomingShown.length || allUpcoming && upcoming.length > 5" class="h-9 w-full px-4 text-left text-[13px] text-fg-3 hover:bg-hover hover:text-fg-2"
+                    @click="allUpcoming = !allUpcoming" x-text="allUpcoming ? 'Show less' : 'Show all (' + upcoming.length + ')'"></button>
+            <div x-show="!upcoming.length" class="flex flex-col items-center gap-2 px-4 py-6 text-center text-[13px] text-fg-3">
+                <x-icon name="calendar-days" :size="20" />
+                <p>Meetings from your calendars show here, with Record 5 minutes before they start.</p>
+                <a href="{{ url('/calendar-sources') }}" class="btn btn-sm"><x-icon name="plus" :size="14" />Add a calendar</a>
             </div>
-            <template x-for="r in shown" :key="r.id">
-                <a :href="'/meetings/' + r.id" class="{{ $row }} hover:bg-hover">
-                    <span x-show="r.source === 'meet'"><x-icon name="video" :size="17" class="text-fg-3" /></span>
-                    <span x-show="r.source === 'recording'"><x-icon name="mic" :size="17" class="text-fg-3" /></span>
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate font-medium" x-text="r.title"></p>
-                        <p class="text-[12px] text-fg-3" x-text="r.when"></p>
-                    </div>
-                    <span x-show="r.status === 'recording'" class="badge badge-danger">Recording</span>
-                    <span x-show="r.status === 'processing'" class="badge badge-accent">Writing minutes…</span>
-                    <span x-show="r.status === 'failed'" class="badge badge-warn">Failed</span>
-                    <span x-show="!pid" class="w-40 truncate text-right text-[12px] text-fg-3" x-text="r.project ? r.project.name : 'Private'"></span>
-                </a>
-            </template>
-            <template x-if="!shown.length">
-                <div>
-                    <x-empty x-show="pid" icon="video" title="No meetings yet" text="Record a meeting here, or move one into this project from its page." />
-                    <x-empty x-show="!pid" icon="video" title="No meetings yet" text="After a Google Meet call with Transcript on, its minutes show here." />
+        </section>
+        <h2 x-show="!pid" class="px-6 pb-1 pt-6 text-[15px] font-semibold">Meetings</h2>
+
+        {{-- Bảng (như Asana): Meeting, Date, Time, Participants, Tasks, Project (My tasks), ⋯ --}}
+        <div role="table" aria-label="Meetings" :class="pid ? 'mt-0' : 'mt-1'">
+            <div role="row" class="flex h-9 items-center gap-3 border-b border-line px-6 text-[12px] font-semibold text-fg-3">
+                <span role="columnheader" class="min-w-0 flex-1 pl-7">Meeting</span>
+                <span role="columnheader" class="w-24 shrink-0">Date</span>
+                <span role="columnheader" class="hidden w-24 shrink-0 lg:block">Time</span>
+                <span role="columnheader" class="hidden w-28 shrink-0 lg:block">Participants</span>
+                <span role="columnheader" class="w-32 shrink-0">Tasks</span>
+                <span role="columnheader" x-show="!pid" class="hidden w-40 shrink-0 md:block">Project</span>
+                <span class="w-8 shrink-0"><span class="sr-only">Actions</span></span>
+            </div>
+            {{-- Hàng xương lúc tải (như Asana) --}}
+            <template x-if="!loaded">
+                <div role="status" aria-label="Loading meetings">
+                    <template x-for="i in 3" :key="i"><div class="flex h-12 items-center border-b border-line px-6"><span class="h-3 animate-pulse rounded bg-raised" :style="'width:' + (16 + i * 6) + '%'"></span></div></template>
                 </div>
             </template>
-        </section>
+            <template x-for="r in shown" :key="r.id">
+                <div role="row" class="flex min-h-12 items-center gap-3 border-b border-line px-6 py-1.5 text-[14px] hover:bg-hover">
+                    <span role="cell" class="flex min-w-0 flex-1"><a :href="'/meetings/' + r.id" class="flex min-w-0 flex-1 items-center gap-2.5">
+                        <span x-show="r.source === 'meet'" class="shrink-0" title="Google Meet transcript"><x-icon name="video" :size="17" class="text-fg-3" /></span>
+                        <span x-show="r.source === 'recording'" class="shrink-0" title="Recorded in Kairo"><x-icon name="mic" :size="17" class="text-fg-3" /></span>
+                        <span class="truncate font-medium" x-text="r.title"></span>
+                        <span x-show="r.status === 'recording'" class="badge badge-danger shrink-0">Recording</span>
+                        <span x-show="r.status === 'processing'" class="badge badge-accent shrink-0">Writing minutes…</span>
+                        <span x-show="r.status === 'failed'" class="badge badge-warn shrink-0">Failed</span>
+                    </a></span>
+                    <span role="cell" class="w-24 shrink-0 text-[13px] text-fg-2" x-text="r.date"></span>
+                    <span role="cell" class="hidden w-24 shrink-0 text-[13px] text-fg-2 lg:block" x-text="r.time"></span>
+                    <span role="cell" class="hidden w-28 shrink-0 items-center lg:flex" :aria-label="r.participants.join(', ') || 'No participants'">
+                        <template x-for="n in r.participants.slice(0, 3)" :key="n"><x-avatar-js expr="n" :size="22" class="-mr-1 ring-2 ring-bg" /></template>
+                        <span x-show="r.participants.length > 3" class="ml-2 text-[12px] text-fg-3" x-text="'+' + (r.participants.length - 3)"></span>
+                    </span>
+                    <span role="cell" class="w-32 shrink-0 text-[13px] text-fg-2">
+                        <span x-text="r.made ? r.made + (r.made === 1 ? ' task' : ' tasks') : (r.pending ? '' : '—')"></span><span x-show="r.made && r.pending" class="text-fg-3"> · </span><span x-show="r.pending" class="text-accent-text" x-text="r.pending + ' to review'"></span>
+                    </span>
+                    <span role="cell" x-show="!pid" class="hidden w-40 shrink-0 truncate text-[13px] text-fg-3 md:block" x-text="r.project ? r.project.name : 'Private'"></span>
+                    {{-- Menu ⋯ (như cột Actions của Asana) --}}
+                    <div role="cell" class="relative w-8 shrink-0" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.stop="open = false">
+                        <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Actions for ' + r.title"><x-icon name="ellipsis" :size="16" /></button>
+                        <ul x-cloak x-show="open" role="menu" :aria-label="r.title" class="{{ $mPop }} min-w-48 p-1">
+                            <li><a role="menuitem" :href="'/meetings/' + r.id" class="{{ $mItem }}"><x-icon name="external-link" :size="15" class="text-fg-3" />Open</a></li>
+                            <li x-show="r.canEdit && choices.some((c) => c.id !== r.project?.id)"><button type="button" role="menuitem" class="{{ $mItem }}" @click="open = false; moving = r; moveTo = ''"><x-icon name="folder-kanban" :size="15" class="text-fg-3" />Move to project…</button></li>
+                            <li x-show="r.canMakePrivate"><button type="button" role="menuitem" class="{{ $mItem }}" @click="open = false; move(r, null)"><x-icon name="lock" :size="15" class="text-fg-3" />Make private</button></li>
+                            <li x-show="r.canDelete" class="mt-1 border-t border-line pt-1"><button type="button" role="menuitem" class="{{ $mItem }} text-danger" @click="open = false; remove(r)"><x-icon name="trash-2" :size="15" />Delete</button></li>
+                        </ul>
+                    </div>
+                </div>
+            </template>
+            <template x-if="loaded && !shown.length">
+                <div>
+                    <x-empty x-show="filters" icon="filter" title="No meetings match these filters" text="Clear the filters to see every meeting." />
+                    <x-empty x-show="!filters && pid" icon="video" title="No meetings yet" text="Record a meeting here, or add one of your meetings to this project." />
+                    <x-empty x-show="!filters && !pid" icon="video" title="No meetings yet" text="Record a meeting, or connect Google Meet to get the minutes of your calls." />
+                </div>
+            </template>
+        </div>
+
+        {{-- Add meeting (dự án): chọn meeting cá nhân của mình để gắn vào dự án (như "Add meeting recap" của Asana) --}}
+        <template x-if="adding">
+            <div class="{{ $overlay }}" @click.self="adding = false" @keydown.escape.window="adding = false">
+                <section role="dialog" aria-modal="true" aria-labelledby="mt-add-title" class="{{ $dialog }}">
+                    <h2 id="mt-add-title" class="text-[15px] font-semibold">Add meeting</h2>
+                    <p class="mt-1 text-[13px] text-fg-3">Pick your private meetings to share with this project. Their minutes come along and every member can see them.</p>
+                    <ul class="mt-3 max-h-72 overflow-y-auto rounded-md border border-line" x-show="mine.length">
+                        <template x-for="r in mine" :key="r.id">
+                            <li><label class="flex cursor-pointer items-center gap-3 border-b border-line px-3 py-2 text-[13px] last:border-b-0 hover:bg-hover">
+                                <input type="checkbox" :value="r.id" x-model.number="pick">
+                                <span class="min-w-0 flex-1"><span class="block truncate font-medium" x-text="r.title"></span><span class="text-[12px] text-fg-3" x-text="r.when"></span></span>
+                            </label></li>
+                        </template>
+                    </ul>
+                    <p x-show="!mine.length" class="mt-3 rounded-md border border-line px-3 py-4 text-center text-[13px] text-fg-3">You have no private meetings to add.</p>
+                    <div class="mt-4 flex justify-end gap-2">
+                        <x-btn size="sm" @click="adding = false">Cancel</x-btn>
+                        <x-btn variant="primary" size="sm" x-bind:disabled="!pick.length" @click="addPicked()"><span x-text="pick.length > 1 ? 'Add ' + pick.length + ' meetings' : 'Add meeting'"></span></x-btn>
+                    </div>
+                </section>
+            </div>
+        </template>
+
+        {{-- Menu ⋯ › Move to project --}}
+        <template x-if="moving">
+            <div class="{{ $overlay }}" @click.self="moving = null" @keydown.escape.window="moving = null">
+                <section role="dialog" aria-modal="true" aria-labelledby="mt-move-title" class="{{ $dialog }}">
+                    <h2 id="mt-move-title" class="text-[15px] font-semibold">Move to project</h2>
+                    <p class="mt-1 truncate text-[13px] text-fg-3" x-text="moving.title"></p>
+                    <select class="input mt-3 h-9 w-full" x-model="moveTo" aria-label="Project">
+                        <option value="">Pick a project</option>
+                        <template x-for="c in choices.filter((c) => c.id !== moving.project?.id)" :key="c.id"><option :value="c.id" x-text="c.name"></option></template>
+                    </select>
+                    <div class="mt-4 flex justify-end gap-2">
+                        <x-btn size="sm" @click="moving = null">Cancel</x-btn>
+                        <x-btn variant="primary" size="sm" x-bind:disabled="!moveTo" @click="move(moving, moveTo)">Move</x-btn>
+                    </div>
+                </section>
+            </div>
+        </template>
+
+        {{-- Bánh răng (My tasks, như cài đặt AI Meetings của Asana): cách chép lời và nguồn lịch --}}
+        <template x-if="settings">
+            <div class="{{ $overlay }}" @click.self="settings = false" @keydown.escape.window="settings = false">
+                <section role="dialog" aria-modal="true" aria-labelledby="mt-set-title" class="{{ $dialog }} !w-[560px]">
+                    <div class="flex items-center"><h2 id="mt-set-title" class="text-[17px] font-semibold">Meeting settings</h2>
+                        <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="settings = false" aria-label="Close"><x-icon name="x" :size="16" /></button></div>
+
+                    <h3 class="mt-4 text-[14px] font-semibold">Transcription</h3>
+                    <div class="mt-2 rounded-lg border border-line p-4 text-[13px]">
+                        <p class="flex items-center gap-2 font-semibold"><x-icon name="video" :size="16" />Google Meet transcripts</p>
+                        <p class="mt-1 text-fg-3">After a call with Transcript on, Kairo gets the transcript and writes the minutes. Meet transcribes English, French, German, Italian, Japanese, Korean, Portuguese (Brazil) and Spanish, not Vietnamese: for a meeting in Vietnamese, use Record now.</p>
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                            <template x-if="google">
+                                <span class="flex items-center gap-2"><span :class="google.reconnect ? 'text-warn' : 'text-fg-2'" x-text="(google.reconnect ? 'Access ended: ' : 'Connected: ') + google.email"></span></span>
+                            </template>
+                            <a href="{{ url('/google/connect') }}" class="btn btn-sm" x-show="!google || google.reconnect" x-text="google ? 'Reconnect' : 'Connect Google Meet'"></a>
+                            <form x-show="google" method="POST" action="{{ route('google.disconnect') }}" onsubmit="return confirm('Disconnect Google Meet? Kairo stops getting new transcripts. Meetings you have keep their minutes.')">
+                                @csrf
+                                @method('DELETE')
+                                <x-btn type="submit" size="sm">Disconnect</x-btn>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="mt-2 rounded-lg border border-line p-4 text-[13px]" x-data="{ ok: window.MediaRecorder && !!navigator.mediaDevices?.getDisplayMedia }">
+                        <p class="flex items-center gap-2 font-semibold"><x-icon name="mic" :size="16" />Record in this browser</p>
+                        <p class="mt-1 text-fg-3">Record now captures the audio of your meeting tab and your microphone, in any language. Gemini transcribes it, then the audio is deleted. Works in Chrome and Edge on a computer.</p>
+                        <p class="mt-2" :class="ok ? 'text-fg-2' : 'text-warn'" x-text="ok ? 'This browser can record.' : 'This browser cannot record a meeting tab.'"></p>
+                    </div>
+
+                    <h3 class="mt-4 text-[14px] font-semibold">Calendar</h3>
+                    <div class="mt-2 flex items-center gap-3 rounded-lg border border-line p-4 text-[13px]">
+                        <x-icon name="calendar-days" :size="16" />
+                        <span class="min-w-0 flex-1 text-fg-3" x-text="'Upcoming meetings come from your calendar sources (' + sources + ' added).'"></span>
+                        <a href="{{ url('/calendar-sources') }}" class="btn btn-sm">Manage calendars</a>
+                    </div>
+                </section>
+            </div>
+        </template>
     </div>
 </template>

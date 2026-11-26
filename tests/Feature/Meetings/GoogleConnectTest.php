@@ -58,7 +58,7 @@ class GoogleConnectTest extends TestCase
         Http::fake([GoogleService::TOKEN_URL => Http::response($this->tokenOk())]);
 
         $this->actingAs($this->me)->withSession(['google_state' => 'abc'])->get('/google/callback?state=abc&code=the-code')
-            ->assertRedirect('/my-tasks?view=meetings&tab=previous');
+            ->assertRedirect('/my-tasks?view=meetings');
 
         $c = $this->me->googleConnection;
         $this->assertSame(['huy@example.com', 'rt-1', 'at-1', false], [$c->email, $c->refresh_token, $c->access_token, $c->needs_reconnect]);

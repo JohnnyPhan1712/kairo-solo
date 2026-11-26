@@ -7,8 +7,15 @@ test.use({ storageState: authFile('owner') });
 
 test('biên bản hiện ở view Meetings, Add một gợi ý thành việc của dự án, Dismiss gợi ý còn lại', async ({ page }) => {
     // My tasks gom meeting của mọi dự án mình tham gia (tab Previous meetings)
-    await page.goto('/my-tasks?view=meetings&tab=previous');
+    await page.goto('/my-tasks?view=meetings');
     await expect(page.getByRole('link', { name: /Sprint planning/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Upcoming meetings' })).toBeVisible(); // như Home của Asana
+    await page.getByRole('button', { name: 'Meeting settings' }).click();
+    await expect(page.getByText('not Vietnamese', { exact: false })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Actions for Sprint planning' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Open' })).toBeVisible();
+    await page.keyboard.press('Escape');
 
     await page.goto('/projects/1?view=meetings');
     await page.getByRole('link', { name: /Sprint planning/ }).click();
@@ -28,8 +35,8 @@ test('biên bản hiện ở view Meetings, Add một gợi ý thành việc c�
 
     // Việc mới nằm trong dự án và mở đúng panel
     await page.getByRole('link', { name: 'Finish the ERD (v2)' }).click();
-    await expect(page).toHaveURL(/\/projects\/\d+\?task=\d+/);
-    await expect(page.getByText('Finish the ERD (v2)').first()).toBeVisible();
+    await expect(page).toHaveURL(/\/projects\/1/); // ?task= mở panel rồi taskView ghi lại địa chỉ, nên kiểm panel
+    await expect(page.getByRole('complementary', { name: 'Task details' }).getByRole('textbox', { name: 'Task title' })).toHaveValue('Finish the ERD (v2)');
 
     // Show more: bản chép lời chỉ đọc
     await page.goto('/meetings/1');

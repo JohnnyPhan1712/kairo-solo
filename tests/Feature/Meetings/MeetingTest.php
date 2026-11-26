@@ -6,6 +6,7 @@ use App\Models\Meeting;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\ProjectMember;
+use App\Models\Task;
 use App\Models\User;
 use App\Services\DocumentService;
 use App\Services\ProjectService;
@@ -165,9 +166,40 @@ class MeetingTest extends TestCase
     public function test_meetings_page_moved_into_my_tasks_and_every_place_has_the_view(): void
     {
         $this->actingAs($this->owner)->get('/meetings')->assertRedirect('/my-tasks?view=meetings');
-        $this->actingAs($this->owner)->get('/meetings?tab=previous')->assertRedirect('/my-tasks?view=meetings&tab=previous');
+        $this->actingAs($this->owner)->get('/meetings?tab=previous')->assertRedirect('/my-tasks?view=meetings');
         $this->assertTrue($this->project->views()->where('type', 'meetings')->exists());
         $this->assertTrue($this->owner->views()->where('type', 'meetings')->exists());
         $this->assertArrayNotHasKey('meetings', $this->owner->navItems());
+    }
+
+    public function test_rows_have_columns_tasks_and_per_row_rights(): void
+    {
+        $mine = $this->meeting($this->editor, $this->project, 'Design sync');
+        $mine->update(['attendees' => ['Lan', 'Quan'], 'suggestions' => [['id' => 'a', 'title' => 'Draft ERD', 'assignee' => null, 'due' => '']]]);
+        Task::create(['creator_id' => $this->editor->id, 'project_id' => $this->project->id, 'title' => 'Draft ERD', 'status' => Task::TODO, 'source_ref' => "meeting:{$mine->id}"]);
+
+        $row = fn (User $u) => collect($this->actingAs($u)->getJson("/meetings?project={$this->project->id}")->assertOk()->json('meetings'))->firstWhere('id', $mine->id);
+        $r = $row($this->editor);
+        $this->assertSame([['Lan', 'Quan'], 1, 1, true, true, true], [$r['participants'], $r['made'], $r['pending'], $r['canEdit'], $r['canDelete'], $r['canMakePrivate']]);
+        // Chủ dự án xóa được, không làm riêng tư meeting của người khác; Viewer chỉ xem
+        $this->assertSame([true, true, false], [$row($this->owner)['canEdit'], $row($this->owner)['canDelete'], $row($this->owner)['canMakePrivate']]);
+        $this->assertSame([false, false, false], [$row($this->viewer)['canEdit'], $row($this->viewer)['canDelete'], $row($this->viewer)['canMakePrivate']]);
+        // việc cá nhân của người khác tạo từ meeting này: không đếm
+        Task::create(['creator_id' => $this->owner->id, 'title' => 'Private follow-up', 'status' => Task::TODO, 'source_ref' => "meeting:{$mine->id}"]);
+        $this->assertSame(1, $row($this->editor)['made']);
+        // bị hạ xuống Viewer: không còn Make private (PATCH sẽ 403)
+        $this->project->members()->where('user_id', $this->editor->id)->update(['role' => ProjectMember::VIEWER]);
+        $this->assertFalse($row($this->editor)['canMakePrivate']);
+    }
+
+    public function test_add_meeting_lists_my_private_meetings_only_where_i_can_edit(): void
+    {
+        $this->meeting($this->editor, null, 'My notes');
+        $this->meeting($this->owner, null, 'Owner notes');
+
+        $this->actingAs($this->editor)->getJson("/meetings?project={$this->project->id}")
+            ->assertJsonCount(1, 'mine')->assertJsonPath('mine.0.title', 'My notes')->assertJsonPath('choices.0.name', 'Group project');
+        $this->actingAs($this->viewer)->getJson("/meetings?project={$this->project->id}")->assertJsonCount(0, 'mine')->assertJsonCount(0, 'choices');
+        $this->actingAs($this->editor)->getJson('/meetings')->assertJsonCount(0, 'mine')->assertJsonPath('sources', 0);
     }
 }

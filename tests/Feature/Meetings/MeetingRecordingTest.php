@@ -101,7 +101,7 @@ class MeetingRecordingTest extends TestCase
     public function test_finish_queues_the_minutes_or_drops_an_empty_recording(): void
     {
         $empty = $this->start();
-        $this->actingAs($this->me)->postJson("/meetings/{$empty->id}/finish")->assertOk()->assertJson(['url' => '/my-tasks?view=meetings&tab=previous']);
+        $this->actingAs($this->me)->postJson("/meetings/{$empty->id}/finish")->assertOk()->assertJson(['url' => '/my-tasks?view=meetings']);
         $this->assertModelMissing($empty);
 
         $m = $this->start();

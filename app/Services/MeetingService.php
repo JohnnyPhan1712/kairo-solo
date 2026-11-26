@@ -24,22 +24,23 @@ class MeetingService
     /** Số meeting tối đa ở tab Previous meetings. */
     const LIST_LIMIT = 300;
 
-    /** View Meetings của dự án, hoặc của My tasks (tab Previous meetings) khi meeting cá nhân. */
+    /** View Meetings của dự án, hoặc của My tasks khi meeting cá nhân. */
     public static function viewUrl(?int $projectId): string
     {
-        return $projectId ? "/projects/$projectId?view=meetings" : '/my-tasks?view=meetings&tab=previous';
+        return $projectId ? "/projects/$projectId?view=meetings" : '/my-tasks?view=meetings';
     }
 
     /**
      * View Meetings: của My tasks là meeting cá nhân của mình + của các dự án mình tham gia; của một dự án chỉ meeting dự án đó
-     * (người gọi đã kiểm quyền xem dự án). Mới nhất trước, không nạp cột JSON. @return Collection<int, Meeting>
+     * (người gọi đã kiểm quyền xem dự án). Mới nhất trước; cột JSON chỉ lấy người dự và số gợi ý chờ duyệt. @return Collection<int, Meeting>
      */
     public function visibleTo(User $user, ?Project $project = null): Collection
     {
         return Meeting::where(fn ($q) => $project ? $q->where('project_id', $project->id)
             : $q->where(fn ($q) => $q->whereNull('project_id')->where('user_id', $user->id))->orWhereIn('project_id', $user->projects()->select('projects.id')))
-            ->select(['id', 'user_id', 'project_id', 'source', 'title', 'status', 'started_at', 'ended_at', 'created_at'])
-            ->with('project:id,name')->orderByDesc(DB::raw('COALESCE(started_at, created_at)'))->orderByDesc('id')->limit(self::LIST_LIMIT)->get();
+            ->select(['id', 'user_id', 'project_id', 'source', 'title', 'status', 'started_at', 'ended_at', 'created_at', 'attendees'])
+            ->selectRaw('COALESCE(JSON_LENGTH(suggestions), 0) AS pending')
+            ->with(['project:id,name,archived_at,deleted_at', 'user:id,name'])->orderByDesc(DB::raw('COALESCE(started_at, created_at)'))->orderByDesc('id')->limit(self::LIST_LIMIT)->get();
     }
 
     /** Tab Upcoming (như Asana): sự kiện lịch của mình chưa kết thúc, có độ dài, không ẩn. @return Collection<int, CalendarEvent> */
@@ -156,16 +157,38 @@ class MeetingService
 
     // ---------- Dữ liệu cho giao diện ----------
 
+    /** Bảng của view Meetings: dòng kèm số việc đã tạo từ mỗi meeting mà người xem thấy được (một truy vấn cho cả danh sách). @param Collection<int, Meeting> $meetings */
+    public function presentRows(Collection $meetings, User $viewer): array
+    {
+        $made = Task::visibleTo($viewer)->whereIn('source_ref', $meetings->map(fn ($m) => "meeting:{$m->id}"))
+            ->selectRaw('source_ref, COUNT(*) AS n')->groupBy('source_ref')->pluck('n', 'source_ref');
+
+        return $meetings->map(fn ($m) => $this->presentRow($m, $viewer) + ['made' => (int) ($made["meeting:{$m->id}"] ?? 0)])->values()->all();
+    }
+
     public function presentRow(Meeting $m, User $viewer): array
     {
+        $start = $m->started_at ?? $m->created_at;
+        $tz = $viewer->timezone ?: config('app.timezone');
+
         return [
             'id' => $m->id,
             'title' => $m->title,
             'source' => $m->source,
             'status' => $m->status,
-            'when' => $this->when($m->started_at ?? $m->created_at, $m->ended_at, $viewer),
-            'at' => ($m->started_at ?? $m->created_at)?->toIso8601String(),
+            'when' => $this->when($start, $m->ended_at, $viewer),
+            'date' => $start?->copy()->setTimezone($tz)->format('M j, Y'),
+            'time' => $start ? $start->copy()->setTimezone($tz)->format('H:i').($m->ended_at ? '–'.$m->ended_at->copy()->setTimezone($tz)->format('H:i') : '') : '',
+            'at' => $start?->toIso8601String(),
             'project' => $m->project ? ['id' => $m->project->id, 'name' => $m->project->name] : null,
+            'by' => $m->user?->name,
+            'mine' => $m->user_id === $viewer->id,
+            'participants' => $m->attendees ?? [],
+            // gợi ý chờ duyệt: danh sách lấy sẵn JSON_LENGTH (visibleTo), trang một meeting đếm từ cột
+            'pending' => (int) ($m->getAttributes()['pending'] ?? count($m->suggestions ?? [])),
+            'canEdit' => $viewer->can('update', $m),
+            'canDelete' => $viewer->can('delete', $m),
+            'canMakePrivate' => $m->user_id === $viewer->id && $m->project_id && $viewer->can('update', $m), // PATCH cần quyền sửa
         ];
     }
 
@@ -176,7 +199,6 @@ class MeetingService
 
         return $this->presentRow($m, $viewer) + [
             'error' => $m->error,
-            'by' => $m->user->name,
             'organizer' => $event?->organizer,
             'link' => $event?->link(),
             'attendees' => $m->attendees ?? [],
@@ -188,9 +210,7 @@ class MeetingService
             'tasks' => Task::where('source_ref', "meeting:{$m->id}")->visibleTo($viewer)->orderBy('id')->get(['id', 'title', 'status', 'project_id'])
                 ->map(fn (Task $t) => ['id' => $t->id, 'title' => $t->title, 'done' => $t->status === Task::DONE,
                     'url' => ($t->project_id ? "/projects/{$t->project_id}" : '/my-tasks')."?task={$t->id}"])->all(),
-            'canEdit' => $viewer->can('update', $m),
-            'canDelete' => $viewer->can('delete', $m),
-            'canPrivate' => $m->user_id === $viewer->id,
+            'canPrivate' => $m->user_id === $viewer->id, // ô chọn dự án của trang meeting: "Private" chỉ người tạo
             // Bước 7: người đang ghi mở lại trang thì Ghi tiếp hoặc Kết thúc; giây đã ghi để đồng hồ chạy tiếp
             'canRecord' => $viewer->can('record', $m),
             'canRetry' => $m->status !== 'recording' && ($m->transcript || ($m->source === 'recording' && MeetingRecordingService::seconds($m) > 0)),
@@ -210,6 +230,8 @@ class MeetingService
             'when' => $this->when($e->start_at, $e->end_at, $viewer),
             'link' => $link,
             'meet' => (bool) ($link && str_contains($link, 'meet.google.com/')),
+            'start' => $e->start_at->toIso8601String(), // nút Record chỉ hiện từ 5 phút trước giờ họp (như Start của Asana)
+            'end' => $e->end_at->toIso8601String(),
         ];
     }
 

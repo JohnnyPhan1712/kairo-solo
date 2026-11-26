@@ -8,7 +8,7 @@ import { authFile } from './env.js';
 const PAGES = [
     ['owner', '/my-tasks'], ['owner', '/inbox'], ['owner', '/planner'], ['owner', '/schedule'], ['owner', '/projects'],
     ['owner', '/my-tasks?view=documents'], ['owner', '/settings/account'], ['owner', '/settings/apps'], ['owner', '/dashboard'],
-    ['owner', '/my-tasks?view=meetings&tab=previous'], ['owner', '/projects/1?view=meetings'], ['owner', '/meetings/1'], // 2026-11-26: view Meetings, meeting mẫu của seeder
+    ['owner', '/my-tasks?view=meetings'], ['owner', '/projects/1?view=meetings'], ['owner', '/meetings/1'], // 2026-11-26: view Meetings, meeting mẫu của seeder
     ['admin', '/admin/users'],
 ];
 
