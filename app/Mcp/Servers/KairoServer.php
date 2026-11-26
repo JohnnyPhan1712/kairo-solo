@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Prompts;
 use App\Mcp\Tools;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
@@ -57,5 +58,21 @@ class KairoServer extends Server
         Tools\PlanTaskTool::class,
         Tools\CreateTimeBlockTool::class,
         Tools\MoveTimeBlockTool::class,
+        Tools\FindFreeTimeTool::class,
+        Tools\GetWorkloadTool::class,
+        Tools\ConvertCalendarEventTool::class,
+        Tools\SetAwayTool::class,
+        Tools\ListMeetingsTool::class,
+        Tools\GetMeetingTool::class,
+        Tools\AcceptMeetingSuggestionsTool::class,
+        Tools\GetProjectReportTool::class,
+    ];
+
+    // Đợt 3: lời dặn có sẵn (slash command trong Claude)
+    protected array $prompts = [
+        Prompts\PlanMyDayPrompt::class,
+        Prompts\WeeklyReviewPrompt::class,
+        Prompts\MeetingToTasksPrompt::class,
+        Prompts\ProjectReportPrompt::class,
     ];
 }

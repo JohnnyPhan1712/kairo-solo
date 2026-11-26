@@ -101,12 +101,132 @@ class PlannerService
                 ->map(function ($e) use ($local) {
                     $deadline = ! $e->end_at || $e->end_at->lte($e->start_at); // không có độ dài: mốc hạn (hạn nộp Moodle)
 
-                    return ['title' => $e->title ?? 'Untitled event', 'start' => $local($e->start_at), 'end' => $deadline ? null : $local($e->end_at),
+                    return ['event_id' => $e->id, 'title' => $e->title ?? 'Untitled event', 'start' => $local($e->start_at), 'end' => $deadline ? null : $local($e->end_at),
                         'all_day' => (bool) $e->all_day, 'deadline' => $deadline, 'source' => $e->source?->name, 'location' => $e->location];
                 })->all(),
             'planned_tasks' => $mine()->whereBetween('planned_on', [$from->toDateString(), $to->copy()->subDay()->toDateString()])->get()->map($task)->all(),
             'due_tasks' => $mine()->where('due_at', '>=', $fromUtc)->where('due_at', '<', $toUtc)->orderBy('due_at')->get()->map($task)->all(),
         ];
+    }
+
+    // ---------- Giờ trống, khối lượng (MCP đợt 3) ----------
+
+    /** Giờ làm việc mặc định khi người dùng chưa đặt (Settings › Schedule): T2–T6, 09:00–17:00. */
+    const DEFAULT_HOURS = ['09:00', '17:00'];
+
+    /**
+     * Các ngày [$from, $to] (Y-m-d, theo múi giờ người dùng): khung giờ làm việc (UTC, timestamp) hoặc null (ngày nghỉ, Out of office).
+     *
+     * @return array<string, array{0: int, 1: int}|null>
+     */
+    private function windows(User $user, string $from, string $to): array
+    {
+        $hours = $user->workingHours()->get()->mapWithKeys(fn ($h) => [$h->weekday => [substr($h->start_time, 0, 5), substr($h->end_time, 0, 5)]]);
+        $default = $hours->isEmpty();
+        $out = [];
+        for ($day = Carbon::parse($from, $user->timezone); $day->toDateString() <= $to; $day->addDay()) {
+            $date = $day->toDateString();
+            $h = $default ? ($day->isWeekday() ? self::DEFAULT_HOURS : null) : ($hours[$day->dayOfWeek] ?? null);
+            $out[$date] = $h && ! $user->awayOn($date)
+                ? [Carbon::parse("$date {$h[0]}", $user->timezone)->timestamp, Carbon::parse("$date {$h[1]}", $user->timezone)->timestamp]
+                : null;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Khoảng bận (timestamp) trong [$from, $to): sự kiện lịch không ẩn, có độ dài, chưa thành việc (như warnings) và khối giờ.
+     *
+     * @return array{events: array<int, array{0: int, 1: int}>, blocks: array<int, array{0: int, 1: int}>}
+     */
+    private function busyTimes(User $user, Carbon $from, Carbon $to): array
+    {
+        $span = fn ($rows) => $rows->map(fn ($r) => [$r->start_at->timestamp, $r->end_at->timestamp])->all();
+        [$from, $to] = [$from->copy()->utc(), $to->copy()->utc()]; // cột lưu UTC
+
+        return [
+            'events' => $span(CalendarEvent::whereIn('source_id', $user->calendarSources()->select('id'))->whereNull('hidden_at')->whereNull('task_id')
+                ->where('all_day', false)->whereColumn('end_at', '>', 'start_at')->where('start_at', '<', $to)->where('end_at', '>', $from)->get(['start_at', 'end_at'])),
+            'blocks' => $span($user->timeBlocks()->whereHas('task', fn ($t) => $t->visibleTo($user))
+                ->where('start_at', '<', $to)->where('end_at', '>', $from)->get(['start_at', 'end_at'])),
+        ];
+    }
+
+    /** [$a, $b) trừ các khoảng $busy: phần còn trống. */
+    public static function minus(int $a, int $b, array $busy): array
+    {
+        usort($busy, fn ($x, $y) => $x[0] <=> $y[0]);
+        $free = [];
+        foreach ($busy as [$s, $e]) {
+            if ($e <= $a || $s >= $b) {
+                continue;
+            }
+            $s > $a && $free[] = [$a, $s];
+            $a = max($a, $e);
+        }
+        $a < $b && $free[] = [$a, $b];
+
+        return $free;
+    }
+
+    private static function minutes(array $spans): int
+    {
+        return (int) array_sum(array_map(fn ($s) => intdiv($s[1] - $s[0], 60), $spans));
+    }
+
+    /** find_free_time: khoảng trống trong giờ làm việc từ bây giờ, dài ít nhất $min phút. */
+    public function freeTime(User $user, string $from, string $to, int $min): array
+    {
+        $windows = $this->windows($user, $from, $to);
+        $busy = $this->busyTimes($user, Carbon::parse($from, $user->timezone), Carbon::parse($to, $user->timezone)->addDay());
+        $local = fn (int $t) => Carbon::createFromTimestamp($t, $user->timezone)->format('Y-m-d\TH:i');
+        $slots = [];
+        foreach (array_filter($windows) as [$a, $b]) {
+            foreach (self::minus(max($a, now()->timestamp), $b, [...$busy['events'], ...$busy['blocks']]) as [$s, $e]) {
+                if ($e - $s >= $min * 60) {
+                    $slots[] = ['start' => $local($s), 'end' => $local($e), 'minutes' => intdiv($e - $s, 60)];
+                }
+            }
+        }
+
+        return ['slots' => $slots, 'days_off' => array_keys(array_filter($windows, fn ($w) => ! $w))];
+    }
+
+    /** get_workload: mỗi ngày giờ làm, giờ bận, khối đã xếp, ước tính việc đặt vào ngày chưa có khối, việc tới hạn, quá tải. */
+    public function workload(User $user, string $from, string $to): array
+    {
+        $tz = $user->timezone;
+        $start = Carbon::parse($from, $tz);
+        $end = Carbon::parse($to, $tz)->addDay();
+        $busy = $this->busyTimes($user, $start, $end);
+        $mine = Task::visibleTo($user)->where('assignee_id', $user->id)->where('status', Task::TODO);
+        $planned = (clone $mine)->where('is_milestone', false)->whereBetween('planned_on', [$from, $to])->withCount('timeBlocks')->get()
+            ->filter(fn ($t) => ! $t->time_blocks_count)->groupBy(fn ($t) => $t->planned_on->toDateString());
+        $due = (clone $mine)->where('due_at', '>=', $start->copy()->utc())->where('due_at', '<', $end->copy()->utc())->get(['id', 'due_at'])
+            ->groupBy(fn ($t) => $t->due_at->copy()->tz($tz)->toDateString());
+
+        $days = [];
+        foreach ($this->windows($user, $from, $to) as $date => $w) {
+            $working = $w ? intdiv($w[1] - $w[0], 60) : 0;
+            // phút bận trong giờ làm việc, gộp chỗ chồng nhau: làm việc − bận = trống
+            $taken = fn (array $spans) => $w ? $working - self::minutes(self::minus($w[0], $w[1], $spans)) : 0;
+            $free = $working - $taken([...$busy['events'], ...$busy['blocks']]);
+            $plannedMin = (int) collect($planned[$date] ?? [])->sum(fn ($t) => $t->estimate_minutes ?? 60); // 60 như cột Waiting của Planner
+            $days[] = [
+                'date' => $date,
+                'working_minutes' => $working,
+                'day_off' => ! $w, // không có giờ làm việc hoặc Out of office
+                'meeting_minutes' => $taken($busy['events']),
+                'time_block_minutes' => $taken($busy['blocks']),
+                'planned_unscheduled_minutes' => $plannedMin,
+                'free_minutes' => $free,
+                'tasks_due' => count($due[$date] ?? []),
+                'overloaded' => $w && $plannedMin > $free,
+            ];
+        }
+
+        return $days;
     }
 
     /** Một khối giờ ở dạng sự kiện FullCalendar của planner.js. */
