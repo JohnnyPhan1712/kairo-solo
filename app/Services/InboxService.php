@@ -48,6 +48,11 @@ class InboxService
                 'mention' => "$who mentioned you",
                 'unblocked' => "$who completed “".($d['done'] ?? 'a task').'”. You can start this task',
                 'added' => "$who added you to this project as ".(($d['role'] ?? '') === 'editor' ? 'an Editor' : 'a Viewer'),
+                'meeting' => match (true) {
+                    ! empty($d['reconnect']) => 'Google access ended. Connect Google Meet again so Kairo keeps getting your transcripts',
+                    ! empty($d['failed']) => "Kairo couldn't write the minutes of this meeting",
+                    default => 'Your meeting minutes are ready',
+                },
                 default => '',
             };
             if (! empty($d['skipped'])) {

@@ -124,7 +124,7 @@ class TemplateTest extends TestCase
         $this->postJson('/projects', ['name' => 'Fresh', 'template' => 'blank'])->assertCreated();
         $project = $this->me->projects()->where('name', 'Fresh')->sole();
         $this->assertSame(['Untitled section'], array_column($project->fields()->where('system_key', Field::SECTION)->sole()->options, 'name'));
-        $this->assertSame(7, $project->views()->count());
+        $this->assertSame(8, $project->views()->count());
         $this->assertSame(0, $project->tasks()->count());
         $this->get('/projects')->assertOk()->assertDontSee('For a class group project');
     }

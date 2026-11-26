@@ -810,6 +810,7 @@
 
 @include('shared.dashboard')
 @include('shared.messages')
+@include('shared.meetings')
 @include('shared.embed')
 @include('shared.activity')
 @include('shared.import-dialog')

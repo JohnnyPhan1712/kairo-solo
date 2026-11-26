@@ -34,7 +34,7 @@ class MyTasksTest extends TestCase
         $this->assertEqualsCanonicalizing(['Mine', 'Theirs', 'Given'], $state['tasks']->pluck('title')->all()); // việc chặn đi kèm để tính "bị chặn"
         $this->assertCount(2, array_unique($state['people']));
         $this->assertSame('todo', $given->fresh()->status);
-        $this->assertSame(['list', 'board', 'calendar', 'dashboard', 'documents'], $state['views']['my']['tabs']->pluck('type')->all());
+        $this->assertSame(['list', 'board', 'calendar', 'dashboard', 'documents', 'meetings'], $state['views']['my']['tabs']->pluck('type')->all());
     }
 
     public function test_tabs_are_saved_and_keep_their_keys(): void

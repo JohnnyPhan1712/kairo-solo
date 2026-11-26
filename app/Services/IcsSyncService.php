@@ -40,6 +40,9 @@ class IcsSyncService
 
     const BATCH_TITLES = 5;          // dòng gộp calendar_batch ở Inbox chỉ kể tên vài việc đầu
 
+    /** Bước 15 Meeting: link phòng họp trực tuyến (Meet, Zoom, Teams) trong URL, LOCATION, DESCRIPTION. */
+    const CALL_LINK = '#https://(?:[a-z0-9-]+\.)*(?:meet\.google\.com|zoom\.us|teams\.microsoft\.com|teams\.live\.com)/[^\s<>"\'\\\\]+#i';
+
     public function __construct(private TaskService $tasks) {}
 
     // ---------- Thêm nguồn, đồng bộ (UC28, UC29) ----------
@@ -47,7 +50,12 @@ class IcsSyncService
     /** UC28: tải thử trước; lỗi thì ném RuntimeException (thông báo chỉ có tên máy chủ), không lưu gì. */
     public function add(User $user, array $data): CalendarSource
     {
-        $events = $this->parse($this->fetch($data['url']), $user->timezone);
+        // link mã hóa (NFR05) nên so trong PHP; mỗi người ít nguồn
+        $same = $user->calendarSources()->get()->first(fn (CalendarSource $s) => trim($s->url) === trim($data['url']));
+        if ($same) {
+            throw new RuntimeException("This calendar is already added as ‘{$same->name}’.");
+        }
+        $events = $this->parse($this->fetch($data['url']), $user->timezone, self::owners($data['url'], $user));
 
         return DB::transaction(function () use ($user, $data, $events) {
             $source = $user->calendarSources()->create($data);
@@ -61,7 +69,7 @@ class IcsSyncService
     public function sync(CalendarSource $source): bool
     {
         try {
-            $this->store($source, $this->parse($this->fetch($source->url), $source->user->timezone));
+            $this->store($source, $this->parse($this->fetch($source->url), $source->user->timezone, self::owners($source->url, $source->user)));
 
             return true;
         } catch (RuntimeException $e) {
@@ -139,10 +147,28 @@ class IcsSyncService
     }
 
     /**
+     * Bước 16 Meeting: email "chính mình" trong một lịch, để bỏ lời mời mình đã từ chối. Link iCal bí mật của Google có id lịch
+     * (`/calendar/ical/<email>/private-…`) là email chủ lịch, dùng nó; không có thì dùng email tài khoản Kairo. Không dùng email Google
+     * đã kết nối Meet: đó có thể là tài khoản khác, chính người mời (thử thật 2026-11-26). @return list<string> chữ thường
+     */
+    public static function owners(string $url, User $user): array
+    {
+        $parts = explode('/', (string) parse_url($url, PHP_URL_PATH));
+        $at = array_search('ical', $parts, true);
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $google = $host === 'google.com' || str_ends_with($host, '.google.com');
+        $id = $at !== false && $google ? mb_strtolower(urldecode($parts[$at + 1] ?? '')) : '';
+
+        return str_contains($id, '@') && ! str_ends_with($id, 'calendar.google.com') ? [$id] : [mb_strtolower($user->email)];
+    }
+
+    /**
      * BR31, NFR06: mở rộng sự kiện lặp trong 7 ngày trước đến 90 ngày sau, bỏ EXDATE, STATUS:CANCELLED; trùng
      * (UID, RECURRENCE-ID) thì giữ bản có mô tả. Trả về [khóa => thuộc tính calendar_events].
+     *
+     * @param  list<string>  $me  email chính mình (owners): sự kiện mình đã từ chối bị bỏ như sự kiện bị hủy
      */
-    public function parse(string $ics, string $tz): array
+    public function parse(string $ics, string $tz, array $me = []): array
     {
         $zone = new DateTimeZone($tz);
         $today = now($tz)->startOfDay();
@@ -155,7 +181,7 @@ class IcsSyncService
 
         $events = [];
         foreach ($cal->VEVENT ?? [] as $ev) {
-            if (! isset($ev->DTSTART, $ev->UID) || strtoupper((string) $ev->STATUS) === 'CANCELLED') {
+            if (! isset($ev->DTSTART, $ev->UID) || strtoupper((string) $ev->STATUS) === 'CANCELLED' || self::declined($ev, $me)) {
                 continue;
             }
             $start = Carbon::instance($ev->DTSTART->getDateTime($zone));
@@ -181,6 +207,13 @@ class IcsSyncService
         return $events;
     }
 
+    /** Bước 16 Meeting: mình (một email trong $me) trả lời No lời mời này; Google vẫn giữ sự kiện trong file với PARTSTAT=DECLINED. */
+    private static function declined($ev, array $me): bool
+    {
+        return $me && collect($ev->select('ATTENDEE'))->contains(fn ($p) => strtoupper((string) ($p['PARTSTAT'] ?? '')) === 'DECLINED'
+            && in_array(mb_strtolower(preg_replace('/^mailto:/i', '', trim((string) $p))), $me, true));
+    }
+
     /**
      * Chữ của một thuộc tính: Moodle để nguyên thực thể HTML trong link (`&amp;` ở mục "Links:") nên giải mã một lần; giao
      * diện luôn escape khi in. $max = null là cột text (chừa chỗ cho dòng Location, Link, Course khi Convert).
@@ -192,8 +225,23 @@ class IcsSyncService
         return ($max ? Str::limit($s, $max, '') : mb_strcut($s, 0, 60000)) ?: null;
     }
 
+    /** Bước 14 Meeting: email người dự để khớp tài khoản Kairo; chữ thường, chỉ email hợp lệ, cắt theo từng email (không gãy giữa chừng). */
+    private static function emails($ev): ?string
+    {
+        $out = '';
+        foreach (collect($ev->select('ATTENDEE'))->map(fn ($p) => mb_strtolower(preg_replace('/^mailto:/i', '', trim((string) $p))))
+            ->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL))->unique() as $e) {
+            if (strlen($out) + strlen($e) + 1 > 2000) {
+                break;
+            }
+            $out .= ($out === '' ? '' : ',').$e;
+        }
+
+        return $out ?: null;
+    }
+
     /**
-     * LOCATION, URL (Moodle: link bài nộp), CATEGORIES (Moodle: tên môn), ORGANIZER, ATTENDEE (chỉ tên hoặc email).
+     * LOCATION, URL (Moodle: link bài nộp), CATEGORIES (Moodle: tên môn), ORGANIZER, ATTENDEE (tên hoặc email; email riêng ở attendee_emails).
      * URL chỉ giữ http/https và không cắt (link cắt dở là link hỏng). VALARM không lưu: Kairo nhắc theo BR36, BR37.
      */
     private function details($ev): array
@@ -213,7 +261,25 @@ class IcsSyncService
             'categories' => self::text($cats->implode(', '), 255),
             'organizer' => isset($ev->ORGANIZER) ? self::text($person($ev->ORGANIZER), 255) : null,
             'attendees' => self::text(collect($ev->select('ATTENDEE'))->map($person)->filter()->unique()->implode(', '), 1000),
-        ];
+            'attendee_emails' => self::emails($ev),
+        ] + self::meeting($ev);
+    }
+
+    /**
+     * Bước 15 Meeting: sự kiện là cuộc họp (hiện ở Upcoming) khi có link họp (X-GOOGLE-CONFERENCE của Google, hoặc link Meet, Zoom,
+     * Teams ở URL, LOCATION, DESCRIPTION) hoặc có khách mời ngoài người tổ chức (phòng họp đặt kèm không tính). Không đoán theo tên.
+     * Link chỉ nhận máy chủ Meet/Zoom/Teams kể cả ở X-GOOGLE-CONFERENCE: ICS là dữ liệu ngoài, nút Join không dẫn sang trang lạ.
+     */
+    private static function meeting($ev): array
+    {
+        $text = html_entity_decode($ev->{'X-GOOGLE-CONFERENCE'}.' '.$ev->URL.' '.$ev->LOCATION.' '.$ev->DESCRIPTION, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $conf = preg_match(self::CALL_LINK, $text, $m) && strlen($m[0]) <= 500 ? rtrim($m[0], '.,;:)]') : null;
+        $mail = fn ($p) => mb_strtolower(preg_replace('/^mailto:/i', '', trim((string) $p)));
+        $organizer = isset($ev->ORGANIZER) ? $mail($ev->ORGANIZER) : null;
+        $guests = collect($ev->select('ATTENDEE'))->reject(fn ($p) => in_array(strtoupper((string) ($p['CUTYPE'] ?? '')), ['ROOM', 'RESOURCE'], true))
+            ->map($mail)->filter(fn ($e) => $e !== '' && $e !== $organizer)->isNotEmpty();
+
+        return ['conference_url' => $conf, 'is_meeting' => $conf !== null || $guests];
     }
 
     /**

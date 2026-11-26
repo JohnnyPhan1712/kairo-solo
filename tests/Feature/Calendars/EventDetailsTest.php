@@ -65,6 +65,8 @@ class EventDetailsTest extends TestCase
         $this->assertSame([
             'Room B1.10', 'https://courses.uit.edu.vn/mod/quiz/view.php?id=7&a=1', 'IS207.Q11, Web, Lab', 'Dr. Nguyen', 'An, binh@uit.edu.vn',
         ], [$e->location, $e->url, $e->categories, $e->organizer, $e->attendees]);
+        // Bước 14 Meeting: email người dự (chữ thường) để khớp tài khoản Kairo
+        $this->assertSame('an@uit.edu.vn,binh@uit.edu.vn', $e->attendee_emails);
         // Thực thể HTML của Moodle được giải mã một lần (giao diện escape khi in)
         $this->assertStringContainsString('?id=1&listPosition=1', $e->description);
         $this->assertStringNotContainsString('&amp;', $e->description);

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -88,6 +89,12 @@ class Page extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'creator_id');
+    }
+
+    /** 2026-11-26: biên bản của một meeting thì không hiện ở Documents (như Asana, chỉ ở trang Meetings). @return HasOne<Meeting, $this> */
+    public function meeting(): HasOne
+    {
+        return $this->hasOne(Meeting::class);
     }
 
     /** @return MorphMany<Attachment, $this> */

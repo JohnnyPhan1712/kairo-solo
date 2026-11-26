@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\CalendarSource;
+use App\Models\Meeting;
 use App\Services\AuditService;
 use App\Services\IcsSyncService;
+use App\Services\MeetingRecordingService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -24,3 +26,28 @@ Schedule::command('calendars:sync')->everyFiveMinutes()->withoutOverlapping();
 
 // UC35: kiểm tra mỗi phút; chỉ gửi trong giờ làm việc từng người (BR37)
 Schedule::command('notifications:send')->everyMinute()->withoutOverlapping();
+
+// 2026-11-26, Meeting bước 5: bản chép lời Meet mới của người đã kết nối Google thành meeting + biên bản
+Schedule::command('meet:import')->everyTenMinutes()->withoutOverlapping();
+
+// Meeting bước 8 (Q14): bản ghi bỏ dở (30 phút không có đoạn mới: trình duyệt đã đóng, hoặc mất mạng quá lâu) tự kết thúc
+// và viết biên bản; chưa ghi được đoạn nào sau 1 giờ thì xóa. Meeting kẹt ở processing quá 30 phút (worker chết) thành failed
+// để bấm Try again. Âm thanh của bản ghi lỗi giữ 7 ngày cho Try again rồi xóa.
+Artisan::command('meetings:close-stale', function (MeetingRecordingService $rec) {
+    $stale = Meeting::where('status', 'recording')->where(fn ($q) => $q->where('last_chunk_at', '<', now()->subMinutes(30))
+        ->orWhere(fn ($q) => $q->whereNull('last_chunk_at')->where('created_at', '<', now()->subHour())))->get();
+    $stale->each(function (Meeting $m) use ($rec) {
+        try {
+            $rec->finish($m);
+        } catch (Throwable $e) { // người dùng vừa tự kết thúc: bỏ qua, làm tiếp meeting khác
+            report($e);
+        }
+    });
+    $stuck = Meeting::where('status', 'processing')->where('updated_at', '<', now()->subMinutes(30))
+        ->update(['status' => 'failed', 'error' => 'Writing the minutes took too long. Try again.']);
+    Meeting::where('status', 'failed')->where('source', 'recording')->where('updated_at', '<', now()->subDays(7))
+        ->each(fn (Meeting $m) => $rec->deleteFiles($m));
+    $this->info('Closed '.$stale->count().' stale recording(s).'.($stuck ? " Marked $stuck stuck meeting(s) as failed." : ''));
+})->purpose('Finish browser recordings that stopped sending audio');
+
+Schedule::command('meetings:close-stale')->everyFiveMinutes()->withoutOverlapping();

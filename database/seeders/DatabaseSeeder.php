@@ -4,9 +4,12 @@ namespace Database\Seeders;
 
 use App\Models\Field;
 use App\Models\InboundEmail;
+use App\Models\Meeting;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\DocumentService;
+use App\Services\MeetingService;
 use App\Services\ProjectService;
 use Illuminate\Database\Seeder;
 
@@ -144,5 +147,30 @@ class DatabaseSeeder extends Seeder
         $source->events()->create(['uid' => 'demo-assignment-1@courses', 'title' => 'Assignment 3 due', 'start_at' => $at(5, '23:00'), 'end_at' => $at(5, '23:59'),
             'url' => 'https://courses.example.edu/mod/assign/view.php?id=42', 'categories' => 'IS207.Q11', 'description' => 'Submit the ERD and the use case list.',
             'task_id' => $personal(['title' => 'Assignment 3 due', 'source' => 'ics', 'due_at' => $at(5, '23:00'), 'my_position' => 4, 'field_values' => [$ownerSec->id => $ownerSec->options[0]['id']]])->id]);
+
+        // Cuộc họp có Google Meet (như sự kiện Google Calendar: X-GOOGLE-CONFERENCE): hiện ở Upcoming của view Meetings
+        $source->events()->create(['uid' => 'demo-design-review@calendar', 'title' => 'Design review', 'start_at' => $at(6, '16:00'), 'end_at' => $at(6, '16:45'),
+            'conference_url' => 'https://meet.google.com/abc-defg-hij', 'is_meeting' => true]);
+
+        // ---------- Meeting mẫu (2026-11-26): biên bản AI của một buổi họp Meet trong dự án ----------
+        $minutes = app(DocumentService::class)->createPage($project, $owner, ['title' => 'Sprint planning', 'icon' => 'video', 'content' => MeetingService::minutesDoc(
+            'The team agreed to finish the ERD this week and split the UI work. Quan takes the task list screens; Lan reviews the use cases.',
+            ['Finish the ERD before Friday', 'Use Tailwind for all new screens'],
+            ['Do we need a mobile layout for the demo?'],
+        )]);
+        Meeting::create([
+            'user_id' => $owner->id, 'project_id' => $project->id, 'page_id' => $minutes->id, 'source' => 'meet', 'title' => 'Sprint planning',
+            'status' => 'ready', 'started_at' => $at(-1, '09:00'), 'ended_at' => $at(-1, '09:40'), 'attendees' => ['Lan Nguyen', 'Quan Tran', 'Phat Le'],
+            'suggestions' => [
+                ['id' => 'demoerd1', 'title' => 'Finish the ERD', 'assignee' => $editor->id, 'due' => $at(3, '17:00')->setTimezone(self::TZ)->format('Y-m-d')],
+                ['id' => 'demouc01', 'title' => 'Review the use cases', 'assignee' => $owner->id, 'due' => ''],
+            ],
+            'transcript' => [
+                ['s' => 'Lan Nguyen', 't' => 5, 'x' => "Let's plan this sprint. The ERD has to be done before Friday."],
+                ['s' => 'Quan Tran', 't' => 21, 'x' => 'I can take the task list screens.'],
+                ['s' => 'Phat Le', 't' => 40, 'x' => 'Should we also make a mobile layout for the demo?'],
+                ['s' => 'Lan Nguyen', 't' => 52, 'x' => "Not sure yet. I'll review the use cases and we decide next week."],
+            ],
+        ]);
     }
 }

@@ -10,6 +10,7 @@ use App\Models\Task;
 use App\Models\TimeBlock;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\IcsSyncService;
 use App\Services\ProjectService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -91,6 +92,72 @@ class CalendarSourceTest extends TestCase
 
         // BR32 (rà soát N1): nguồn calendar chỉ là giờ bận, không tạo việc nào, kể cả sự kiện cả ngày (Assignment due)
         $this->assertSame(0, Task::count());
+    }
+
+    public function test_meetings_are_events_with_a_call_link_or_guests(): void
+    {
+        $lines = fn (string ...$l) => implode("\r\n", $l)."\r\n";
+        Http::fake(['*' => Http::response($this->ics([
+            // Google Meet (như sự kiện thật của Google Calendar: mô tả theo ngôn ngữ người dùng, không có khách mời)
+            $this->event('a', $this->at(1), 'Testing Meeting', $lines('X-GOOGLE-CONFERENCE:https://meet.google.com/qbb-mvvh-rbt', 'DESCRIPTION:Tham gia qua Google Meet: https://meet.google.com/qbb-mvvh-rbt')),
+            $this->event('b', $this->at(2), 'Java lab (online)', $lines('DESCRIPTION:Join: https://teams.microsoft.com/l/meetup-join/19abc?a=1&amp;b=2. Thanks')),
+            $this->event('c', $this->at(3), 'Coffee chat', $lines('ORGANIZER:mailto:me@example.com', 'ATTENDEE:mailto:me@example.com', 'ATTENDEE;CN=Lan:mailto:lan@example.com')),
+            $this->event('d', $this->at(4), 'Focus time', $lines('ORGANIZER:mailto:me@example.com', 'ATTENDEE:mailto:me@example.com', 'ATTENDEE;CUTYPE=RESOURCE;CN=Room B3:mailto:room@resource.example.com')),
+            $this->event('e', $this->at(5), 'Lecture B3.10', $lines('DESCRIPTION:Room B3.10, see https://courses.uit.edu.vn/x')),
+            // ICS là dữ liệu ngoài: X-GOOGLE-CONFERENCE trỏ sang máy chủ lạ thì không thành nút Join
+            $this->event('f', $this->at(6), 'Fake call', $lines('X-GOOGLE-CONFERENCE:https://evil.example/meet.google.com/login')),
+        ]))]);
+        $this->add();
+
+        $rows = CalendarEvent::orderBy('uid')->get()->map(fn ($e) => [$e->title, $e->is_meeting, $e->conference_url])->all();
+        $this->assertSame([
+            ['Testing Meeting', true, 'https://meet.google.com/qbb-mvvh-rbt'],
+            ['Java lab (online)', true, 'https://teams.microsoft.com/l/meetup-join/19abc?a=1&b=2'],
+            ['Coffee chat', true, null],
+            ['Focus time', false, null], // chỉ mình và phòng họp
+            ['Lecture B3.10', false, null],
+            ['Fake call', false, null],
+        ], $rows);
+        $this->assertSame('https://meet.google.com/qbb-mvvh-rbt', CalendarEvent::where('uid', 'a')->sole()->link()); // nút Join
+    }
+
+    public function test_invitations_i_declined_are_left_out(): void
+    {
+        $lines = fn (string ...$l) => implode("\r\n", $l)."\r\n";
+        $me = $this->me->email;
+        Http::fake(['*' => Http::response($this->ics([
+            // như lịch Google thật: lời mời đã bấm No vẫn nằm trong file, ATTENDEE của chủ lịch có PARTSTAT=DECLINED
+            $this->event('a', $this->at(1), 'Declined call', $lines('ORGANIZER:mailto:boss@example.com', 'X-GOOGLE-CONFERENCE:https://meet.google.com/umq-ndnj-wvk',
+                'ATTENDEE;PARTSTAT=DECLINED;CN='.$me.':mailto:'.strtoupper($me), 'ATTENDEE;PARTSTAT=ACCEPTED:mailto:boss@example.com')),
+            // người khác từ chối thì cuộc họp vẫn là của mình
+            $this->event('b', $this->at(2), 'Team sync', $lines('ORGANIZER:mailto:boss@example.com',
+                'ATTENDEE;PARTSTAT=ACCEPTED:mailto:'.$me, 'ATTENDEE;PARTSTAT=DECLINED:mailto:lan@example.com')),
+        ]))]);
+        $this->add();
+
+        $this->assertSame(['Team sync'], CalendarEvent::pluck('title')->all());
+    }
+
+    public function test_my_email_in_a_calendar_comes_from_the_google_ical_link(): void
+    {
+        $google = 'https://calendar.google.com/calendar/ical/Jo.Doe%40gmail.com/private-abc123/basic.ics';
+        $this->assertSame(['jo.doe@gmail.com'], IcsSyncService::owners($google, $this->me));
+        // lịch phụ của Google (id không phải email người) và link khác: email tài khoản Kairo
+        $group = 'https://calendar.google.com/calendar/ical/en.vietnamese%23holiday%40group.v.calendar.google.com/public/basic.ics';
+        $this->assertSame([strtolower($this->me->email)], IcsSyncService::owners($group, $this->me));
+        $this->assertSame([strtolower($this->me->email)], IcsSyncService::owners(self::URL, $this->me));
+    }
+
+    public function test_adding_a_link_that_is_already_added_is_refused(): void
+    {
+        Http::fake(['*' => Http::response($this->calendar())]);
+        $this->add();
+
+        $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'Again', 'url' => ' '.self::URL.' '])
+            ->assertUnprocessable()->assertJsonPath('errors.url.0', 'This calendar is already added as ‘Moodle’.');
+        $this->assertSame(1, CalendarSource::count());
+        // người khác thêm cùng link thì được
+        $this->actingAs(User::factory()->create())->postJson('/calendar-sources', ['name' => 'Moodle', 'url' => self::URL])->assertCreated();
     }
 
     public function test_skip_words_leave_matching_events_out(): void

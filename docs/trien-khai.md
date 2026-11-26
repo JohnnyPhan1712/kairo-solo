@@ -166,3 +166,12 @@ curl -s https://kairo-mail.tech/.well-known/oauth-authorization-server   # phả
 - Lộ khóa (`storage/oauth-private.key`): chạy `passport:keys --force` (mọi kết nối mất, người dùng kết nối lại). Một người nghi lộ chìa khóa: tự bấm Disconnect ở Settings › Apps.
 - Tool trả JSON thường (không stream) nên không cần tắt buffering của nginx cho `/mcp`; nginx đã cho qua `/.well-known/`.
 - Thêm vào claude.ai: Settings › Connectors › Add custom connector, URL như trên, rồi đăng nhập Kairo và bấm Allow (gói Free được 1 custom connector). Claude Code: `claude mcp add --transport http kairo https://kairo-mail.tech/mcp`, rồi `/mcp` để đăng nhập.
+
+## 14. Meeting (biên bản cuộc họp bằng AI, 2026-11-26)
+
+- **`.env`:** `GEMINI_API_KEY` (Google AI Studio, dự án Google Cloud **không bật billing** thì là gói miễn phí; dữ liệu gói miễn phí được Google dùng cải thiện sản phẩm), `GEMINI_MODEL` (không đặt thì `gemini-3.5-flash,gemini-flash-latest,gemini-3.8-flash`: model quá tải thì sang model sau), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (OAuth client loại Web application), `DB_QUEUE_RETRY_AFTER=960` (mặc định trong `config/queue.php` cũng là 960; phải lớn hơn `ProcessMeeting::$timeout` 900 giây, không thì job chép lời dài bị chạy hai lần). Sửa xong `sudo -u www-data php artisan optimize`.
+- **Google Cloud:** bật Google Meet REST API; màn đồng ý External, trạng thái Testing (tối đa 100 test user, phải thêm email từng người dùng thử; quyền đã cấp có thể hết sau 7 ngày, khi đó Kairo báo "Reconnect"); scope `https://www.googleapis.com/auth/meetings.space.readonly`; redirect URI `https://kairo-mail.tech/google/callback` (máy dev: `http://127.0.0.1:8001/google/callback`, đúng `APP_URL`).
+- **Queue worker (mục 9) bắt buộc:** biên bản, chép lời ghi âm chạy qua hàng đợi (`ProcessMeeting`). Không có worker thì meeting kẹt ở "Writing minutes…", lệnh `meetings:close-stale` đánh lỗi sau 30 phút.
+- **Cron (mục 8) đã đủ:** `schedule:run` chạy `meet:import` (mỗi 10 phút lấy bản chép lời Meet mới) và `meetings:close-stale` (mỗi 5 phút: bản ghi bỏ dở 30 phút thì tự kết thúc, meeting kẹt thành lỗi, âm thanh bản ghi lỗi quá 7 ngày thì xóa). Kiểm: `php artisan schedule:list`.
+- **Ổ đĩa:** âm thanh tự ghi nằm ở `storage/app/private/meetings/{id}/` (tối đa 64 MB mỗi bản ghi, thường khoảng 15 MB/giờ), xóa khi chép lời xong. Đoạn gửi lên 30 giây/lần, tối đa 1 MB, nằm dưới `upload_max_filesize` sẵn có.
+- **Ghi âm cần HTTPS** (trình duyệt chỉ cho `getDisplayMedia` trên trang an toàn hoặc localhost) và Chrome/Edge trên máy tính.

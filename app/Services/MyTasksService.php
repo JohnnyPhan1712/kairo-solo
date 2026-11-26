@@ -26,7 +26,7 @@ class MyTasksService
 {
     // Biểu tượng tab theo kiểu view (giống VIEW_TYPES trong resources/js/tasks/helpers.js)
     const ICONS = ['list' => 'list', 'board' => 'columns-3', 'timeline' => 'chart-gantt', 'calendar' => 'calendar', 'page' => 'file-text',
-        'documents' => 'paperclip', 'dashboard' => 'layout-dashboard', 'messages' => 'message-square', 'embed' => 'globe'];
+        'documents' => 'paperclip', 'dashboard' => 'layout-dashboard', 'messages' => 'message-square', 'embed' => 'globe', 'meetings' => 'video'];
 
     /** P1 (2026-11-19): số việc đã xong mỗi lần nạp; trang đầu nằm trong state, trang sau qua GET /tasks/done. */
     const DONE_PAGE = 50;
@@ -76,7 +76,8 @@ class MyTasksService
 
         $projects = $user->projects()->with(['users:id,name,email', 'attachments.creator:id,name'])->orderBy('name')->get();
         // P1: không nạp nội dung page (tải khi mở, GET /pages/{id}), chỉ đoạn trích cho thẻ Documents
-        $pages = Page::where('user_id', $user->id)->orWhereIn('project_id', $projects->pluck('id'))
+        $pages = Page::where(fn ($q) => $q->where('user_id', $user->id)->orWhereIn('project_id', $projects->pluck('id')))
+            ->whereDoesntHave('meeting')
             ->select(['id', 'user_id', 'project_id', 'title', 'icon', 'category', 'wide', 'creator_id', 'created_at', 'updated_at'])
             ->selectRaw('LEFT(content_text, ?) AS content_text', [DocumentService::EXCERPT])
             ->with(['creator:id,name', 'attachments.creator:id,name'])->orderBy('id')->get();

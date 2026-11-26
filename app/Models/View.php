@@ -13,9 +13,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class View extends Model
 {
     // BR11: tab tạo sẵn
-    const MY_TASKS = ['list', 'board', 'calendar', 'dashboard', 'documents'];
+    const MY_TASKS = ['list', 'board', 'calendar', 'dashboard', 'documents', 'meetings'];
 
-    const PROJECT = ['list', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages'];
+    const PROJECT = ['list', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings'];
 
     protected function casts(): array
     {

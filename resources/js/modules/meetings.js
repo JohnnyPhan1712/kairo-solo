@@ -1,0 +1,244 @@
+// 2026-11-26, Meeting (docs/plans/2026-11-25-meeting.md): view Meetings (meetingList) và trang một meeting (meetingPage).
+import { api, keepAlive } from '../common/utils.js';
+
+const toast = (el, detail) => el.dispatchEvent(new CustomEvent('app-toast', { detail, bubbles: true }));
+const SAVE_DELAY = 600; // ms ngừng gõ thì lưu biên bản
+const POLL_MS = 5000; // đang chờ AI: hỏi lại trạng thái
+const START_EARLY = 5 * 60 * 1000; // ms: nút Record ở Upcoming hiện từ 5 phút trước giờ họp (như Start của Asana)
+const TICK_MS = 30000;
+const UPCOMING_SHOWN = 5; // khung Upcoming hiện vài cuộc họp gần nhất, còn lại sau "Show all"
+const SORTS = { new: 'Newest', old: 'Oldest', title: 'Title (A to Z)' };
+
+export default function register(Alpine) {
+    // View Meetings (shared/meetings.blade.php) của My tasks (pid null: khung Upcoming + mọi meeting, lọc dự án) hoặc của dự án pid
+    // (thêm Add meeting). Dữ liệu tải khi view mở (GET /meetings?project=); dòng theo MeetingService::presentRow.
+    Alpine.data('meetingList', (pid) => ({
+        pid,
+        loaded: false,
+        rows: [],
+        upcoming: [],
+        google: null,
+        canRecord: false,
+        choices: [], // dự án chuyển meeting tới được (menu ⋯)
+        mine: [], // meeting cá nhân của mình (Add meeting ở dự án)
+        sources: [], // tên lịch kiểu Event
+        byProject: '', // '' tất cả, 'private', hoặc id dự án
+        byPerson: '', // '' ai cũng được, 'me', hoặc tên người ghi
+        sort: 'new',
+        sorts: SORTS,
+        allUpcoming: false,
+        now: Date.now(),
+        settings: false, // hộp bánh răng (My tasks)
+        adding: false, // hộp Add meeting (dự án)
+        pick: [],
+        moving: null, // dòng đang chọn dự án để chuyển tới
+        moveTo: '',
+        tick: null,
+        init() {
+            this.load();
+            this.tick = setInterval(() => (this.now = Date.now()), TICK_MS);
+        },
+        destroy() {
+            clearInterval(this.tick); // rời tab Meetings (x-if gỡ view)
+        },
+        async load() {
+            try {
+                const d = await api('GET', '/meetings' + (pid ? '?project=' + encodeURIComponent(pid) : ''));
+                Object.assign(this, { rows: d.meetings, upcoming: d.upcoming, google: d.google, canRecord: d.canRecord, choices: d.choices, mine: d.mine, sources: d.sources, loaded: true });
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            }
+        },
+        get projects() {
+            const seen = new Map();
+            this.rows.forEach((r) => r.project && seen.set(String(r.project.id), r.project.name));
+            return [...seen].sort((a, b) => a[1].localeCompare(b[1]));
+        },
+        get people() {
+            return [...new Set(this.rows.filter((r) => !r.mine && r.by).map((r) => r.by))].sort();
+        },
+        get filters() {
+            return (this.byProject ? 1 : 0) + (this.byPerson ? 1 : 0);
+        },
+        get shown() {
+            const p = this.byProject;
+            const who = this.byPerson;
+            const rows = this.rows.filter((r) => (!p || (p === 'private' ? !r.project : String(r.project?.id) === p))
+                && (!who || (who === 'me' ? r.mine : r.by === who)));
+            if (this.sort === 'title') return [...rows].sort((a, b) => a.title.localeCompare(b.title));
+            return this.sort === 'old' ? [...rows].reverse() : rows; // máy chủ trả mới nhất trước
+        },
+        get upcomingShown() {
+            return this.allUpcoming ? this.upcoming : this.upcoming.slice(0, UPCOMING_SHOWN);
+        },
+        canStart(e) {
+            return this.now >= Date.parse(e.start) - START_EARLY && this.now < Date.parse(e.end);
+        },
+        // Menu ⋯: chuyển sang dự án khác, hoặc về cá nhân (projectId null; chỉ người tạo)
+        async move(r, projectId) {
+            this.moving = null;
+            try {
+                const { meeting } = await api('PATCH', `/meetings/${r.id}`, { project_id: projectId ? Number(projectId) : null });
+                if (pid && String(meeting.project?.id) !== String(pid)) this.rows = this.rows.filter((x) => x.id !== r.id);
+                else Object.assign(r, { project: meeting.project, canEdit: meeting.canEdit, canDelete: meeting.canDelete, canMakePrivate: r.mine && !!meeting.project && meeting.canEdit });
+                toast(this.$root, meeting.project ? 'Moved to ' + meeting.project.name : 'Meeting is now private');
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            }
+        },
+        // Upcoming: ẩn sự kiện lịch (PATCH như "Hide this event" của ngăn Lịch), có Undo
+        async hide(e) {
+            const set = (hidden) => api('PATCH', `/calendar-events/${e.id}`, { hidden });
+            try {
+                await set(true);
+                this.upcoming = this.upcoming.filter((x) => x.id !== e.id);
+                toast(this.$root, { text: e.title + ' hidden', done: 'Restored', undo: async () => { await set(false); await this.load(); } });
+            } catch (err) {
+                toast(this.$root, { kind: 'error', text: err.message });
+            }
+        },
+        async remove(r) {
+            if (!confirm(`Delete “${r.title}”? Its transcript is deleted for good; the minutes go to Trash. Tasks made from it stay.`)) return;
+            try {
+                await api('DELETE', `/meetings/${r.id}`);
+                this.rows = this.rows.filter((x) => x.id !== r.id);
+                toast(this.$root, 'Meeting deleted');
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            }
+        },
+        // Add meeting (dự án): gắn các meeting cá nhân đã chọn vào dự án này, biên bản đi theo
+        async addPicked() {
+            const ids = [...this.pick];
+            this.adding = false;
+            this.pick = [];
+            try {
+                for (const id of ids) await api('PATCH', `/meetings/${id}`, { project_id: Number(pid) });
+                toast(this.$root, ids.length === 1 ? 'Meeting added to this project' : ids.length + ' meetings added to this project');
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            }
+            await this.load();
+        },
+    }));
+
+    // Trang một meeting: biên bản (Page) lưu khi ngừng gõ, gắn dự án, xóa
+    // Trang này không có store "tasks": bỏ updatedAt của page để editor không gọi store.touch
+    Alpine.data('meetingPage', (meeting, projects) => ({
+        m: {
+            ...meeting,
+            page: meeting.page && (({ updatedAt, ...p }) => p)(meeting.page), // eslint-disable-line no-unused-vars
+            suggestions: meeting.suggestions.map((s) => ({ ...s, assignee: s.assignee ? String(s.assignee) : '', due: s.due || '' })),
+        },
+        projects,
+        saving: false,
+        timer: null,
+        showTranscript: false, // bản chép lời thu gọn mặc định (như Show more của Asana)
+        // Nút quay lại, sau khi xóa: view Meetings nơi meeting thuộc (giống MeetingService::viewUrl)
+        get back() {
+            return this.m.project ? `/projects/${this.m.project.id}?view=meetings` : '/my-tasks?view=meetings';
+        },
+        init() {
+            this.poll();
+            if (!this.m.page || !this.m.canEdit) return;
+            let last = JSON.stringify(this.m.page.content);
+            this.$watch('m.page', () => {
+                const now = JSON.stringify(this.m.page.content);
+                if (now === last) return;
+                last = now;
+                clearTimeout(this.timer);
+                this.timer = setTimeout(() => this.save(), SAVE_DELAY);
+            });
+            addEventListener('pagehide', () => this.timer && keepAlive(() => this.save()));
+        },
+        async save() {
+            clearTimeout(this.timer);
+            this.timer = null;
+            const p = this.m.page;
+            this.saving = true;
+            try {
+                await api('PATCH', `/pages/${p.id}`, { content: p.content, content_text: p.contentText });
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            } finally {
+                this.saving = false;
+            }
+        },
+        // Đang chờ AI: hỏi lại mỗi 5 giây, xong (hoặc lỗi) thì tải lại trang để dựng editor với biên bản mới
+        poll() {
+            if (this.m.status !== 'processing') return;
+            setTimeout(async () => {
+                try {
+                    const { meeting } = await api('GET', `/meetings/${this.m.id}`);
+                    if (meeting.status !== 'processing') return location.reload();
+                } catch {
+                    // mất mạng: thử lại lần sau
+                }
+                this.poll();
+            }, POLL_MS);
+        },
+        async regenerate() {
+            if (this.m.page && !confirm('Write the minutes again from the transcript? Your edits stay in the version history of the old text.')) return;
+            try {
+                const { meeting } = await api('POST', `/meetings/${this.m.id}/regenerate`);
+                this.m.status = meeting.status;
+                this.m.error = null;
+                this.poll();
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            }
+        },
+        // ---- Bước 3: việc gợi ý. assignee giữ dạng chuỗi cho <select>; gửi số hoặc null
+        busy: false,
+        async add(list) {
+            this.busy = true;
+            try {
+                const items = list.map((s) => ({ id: s.id, title: s.title.trim(), assignee: s.assignee ? Number(s.assignee) : null, due: s.due || null }));
+                const { created, meeting } = await api('POST', `/meetings/${this.m.id}/suggestions`, { items });
+                this.sync(meeting);
+                toast(this.$root, created === 1 ? 'Task added' : created + ' tasks added');
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            } finally {
+                this.busy = false;
+            }
+        },
+        async dismiss(s) {
+            this.busy = true;
+            try {
+                this.sync((await api('DELETE', `/meetings/${this.m.id}/suggestions/${s.id}`)).meeting);
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            } finally {
+                this.busy = false;
+            }
+        },
+        // Giữ chữ đang sửa của các gợi ý còn lại; nhận danh sách việc đã tạo từ máy chủ
+        sync(meeting) {
+            const left = new Set(meeting.suggestions.map((s) => s.id));
+            this.m.suggestions = this.m.suggestions.filter((s) => left.has(s.id));
+            this.m.tasks = meeting.tasks;
+        },
+        async setProject(id) {
+            try {
+                const { meeting } = await api('PATCH', `/meetings/${this.m.id}`, { project_id: id ? Number(id) : null });
+                this.m.project = meeting.project;
+                this.m.canEdit = meeting.canEdit;
+                this.m.canDelete = meeting.canDelete;
+                this.m.people = meeting.people; // người gán được đổi theo dự án mới
+                toast(this.$root, meeting.project ? 'Moved to ' + meeting.project.name : 'Meeting is now private');
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            }
+        },
+        async remove() {
+            if (!confirm('Delete this meeting? Its transcript is deleted for good; the minutes go to Trash. Tasks made from it stay.')) return;
+            try {
+                await api('DELETE', `/meetings/${this.m.id}`);
+                location.href = this.back;
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            }
+        },
+    }));
+}
