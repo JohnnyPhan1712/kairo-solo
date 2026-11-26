@@ -135,7 +135,7 @@ class PageMarkdown
     private function list(ListBlock $node): array
     {
         $items = iterator_to_array($node->children(), false);
-        $tasks = (bool) array_filter($items, fn ($i) => $this->marker($i));
+        $tasks = (bool) array_filter($items, fn (Node $i) => $this->marker($i) !== null);
         $content = array_map(function ($item) use ($tasks) {
             $blocks = $this->blocks($item);
             if (($blocks[0]['type'] ?? '') !== 'paragraph') { // schema của editor: mục danh sách bắt đầu bằng đoạn văn
@@ -399,6 +399,7 @@ class PageMarkdown
             'italic' => '*',
             'strike' => '~~',
             'link' => $opening ? '[' : ']('.(preg_match('/[\s()<>]/', $href = $mark['attrs']['href'] ?? '') ? '<'.str_replace(['<', '>'], ['%3C', '%3E'], $href).'>' : $href).')',
+            default => '', // lời gọi đã lọc còn 4 loại trên
         };
     }
 

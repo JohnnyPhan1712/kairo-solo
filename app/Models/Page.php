@@ -11,7 +11,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** Thuộc đúng một trong user (page cá nhân), project (CHECK ở CSDL). */
+/**
+ * Thuộc đúng một trong user (page cá nhân), project (CHECK ở CSDL).
+ *
+ * @property ?string $category cột thêm trong vòng lặp của migration 2026_11_15_000000 nên Larastan không tự đọc được
+ */
 #[Fillable(['user_id', 'project_id', 'title', 'icon', 'content', 'content_text', 'position', 'creator_id', 'category', 'wide', 'based_on_id'])]
 class Page extends Model
 {

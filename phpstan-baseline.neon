@@ -79,18 +79,6 @@ parameters:
 			path: app/Mcp/Tools/GetNotificationsTool.php
 
 		-
-			message: '#^Method App\\Mcp\\Tools\\KairoTool\:\:findProject\(\) should return App\\Models\\Project but returns Illuminate\\Database\\Eloquent\\Model\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Mcp/Tools/KairoTool.php
-
-		-
-			message: '#^Method App\\Mcp\\Tools\\KairoTool\:\:findTask\(\) should return App\\Models\\Task but returns Illuminate\\Database\\Eloquent\\Model\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Mcp/Tools/KairoTool.php
-
-		-
 			message: '#^Method App\\Mcp\\Tools\\KairoTool\:\:user\(\) should return App\\Models\\User but returns Illuminate\\Contracts\\Auth\\Authenticatable\|null\.$#'
 			identifier: return.type
 			count: 1
@@ -101,6 +89,12 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Mcp/Tools/KairoTool.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Project\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Mcp/Tools/SearchObjectsTool.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$project_id\.$#'
@@ -314,12 +308,6 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Attachment\:\:\$category\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/DocumentService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Page\:\:\$category\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/DocumentService.php

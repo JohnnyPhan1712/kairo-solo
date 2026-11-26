@@ -102,6 +102,12 @@ abstract class KairoTool extends Tool
         ];
     }
 
+    /**
+     * @template T of Model
+     *
+     * @param  T|null  $model
+     * @return T
+     */
     private function found(?Model $model, User $user, string $ability, string $key, string $message): Model
     {
         if (! $model || $user->cannot($ability, $model)) {
