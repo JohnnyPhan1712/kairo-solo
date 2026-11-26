@@ -16,7 +16,12 @@ export default () => ({
         }[k]?.(); // a task view's group (section, a field) means nothing here: Documents is computed under every view
         if (!defs) return list.length ? [{ key: 'all', label: '', items: list }] : [];
         const of = (x) => (k === 'category' ? this.catName(x) : x[{ kind: 'kind', source: 'src', by: 'by', project: 'project' }[k]]);
-        return defs.map(([key, label, color]) => ({ key, label, color, items: list.filter((x) => of(x) === key) })).filter((g) => g.items.length);
+        // Nhóm đã thu gọn xuống cuối (như cất đi), mở lại thì về chỗ cũ; sort ổn định nên giữ thứ tự trong mỗi phần.
+        const shut = (g) => this.collapsed.includes('d:' + g.key);
+        return defs
+            .map(([key, label, color]) => ({ key, label, color, items: list.filter((x) => of(x) === key) }))
+            .filter((g) => g.items.length)
+            .sort((a, b) => shut(a) - shut(b));
     },
 
     // ---- Documents (plan 2.7): the files and links of this place (the project, or mine in My tasks), of its tasks

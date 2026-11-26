@@ -134,14 +134,14 @@
         {{-- Sort (plan 6): "Sorts: n" with an ✕ that goes back to Custom order --}}
         <div x-show="type !== 'calendar'" class="relative flex items-center" @click.outside="menu === 'sort' && (menu = null)" @keydown.escape.stop="menu = null">
             <button type="button" class="qa-btn" :class="sortSet && type !== 'documents' && 'rounded-r-none pr-1.5'" :data-set="sortSet ? '' : null" @click="toggleMenu('sort')" :aria-expanded="menu === 'sort'" aria-haspopup="dialog">
-                <x-icon name="arrow-up-down" :size="15" /><span x-text="type === 'documents' ? 'Sort' : sortSet ? 'Sorts: ' + sortRules.length : 'Sort'"></span><span x-show="type === 'documents' && sortSet" x-cloak class="font-normal text-fg-3">: <span x-text="sorts[sortKey]"></span></span></button>
+                <x-icon name="arrow-up-down" :size="15" /><span x-text="type === 'documents' ? 'Sort: ' + sorts[sortKey] : sortSet ? 'Sorts: ' + sortRules.length : 'Sort'"></span></button>
             <button type="button" x-show="sortSet && type !== 'documents'" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="setSort([]); menu = null" aria-label="Clear sorts" title="Clear sorts"><x-icon name="x" :size="13" /></button>
             <div x-cloak x-show="menu === 'sort'" class="{{ $pop }}" :class="type === 'documents' ? 'min-w-52 p-1' : 'w-[30rem] p-4'">@include('shared.view-parts', ['part' => 'sorts', 'where' => 'tb'] + $parts)</div>
         </div>
 
         {{-- Group --}}
         <div x-show="type !== 'calendar'" class="relative flex items-center" @click.outside="menu === 'group' && (menu = null)" @keydown.escape.stop="menu = null">
-            <button type="button" class="qa-btn" :class="groupCount && 'rounded-r-none pr-1.5'" :data-set="groupCount ? '' : null" @click="toggleMenu('group')" :aria-expanded="menu === 'group'" aria-haspopup="dialog"><x-icon name="layers" :size="15" /><span x-text="groupCount ? 'Groups: ' + groupCount : 'Group'"></span></button>
+            <button type="button" class="qa-btn" :class="groupCount && 'rounded-r-none pr-1.5'" :data-set="groupCount ? '' : null" @click="toggleMenu('group')" :aria-expanded="menu === 'group'" aria-haspopup="dialog"><x-icon name="layers" :size="15" /><span x-text="groupCount > 1 ? 'Groups: ' + groupCount : groupKey === 'none' ? 'Group' : 'Group: ' + groupOptions[groupKey]"></span></button>
             <button type="button" x-show="groupCount" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="clearGroup(false); menu = null" aria-label="Clear groups" title="Clear groups"><x-icon name="x" :size="13" /></button>
             <div x-cloak x-show="menu === 'group'" role="dialog" aria-label="Groups" class="{{ $pop }}" :class="groupKey === 'none' ? 'w-52 p-1' : 'w-[30rem] p-4'">
                 <div x-show="groupKey !== 'none'" class="mb-3 flex items-center"><h2 class="text-[15px] font-semibold">Groups</h2><button type="button" class="btn btn-quiet btn-sm ml-auto" :disabled="groupCleared" @click="clearGroup(false); menu = null">Clear</button></div>
@@ -477,8 +477,8 @@
             <template x-for="t in noDate" :key="t.id">
                 <li class="flex cursor-grab items-center gap-2 rounded-md border border-line bg-panel px-2 py-1.5 text-[13px] active:cursor-grabbing" draggable="true" @dragstart="drag = t.id" @dragend="drag = over = grab = null" :class="drag === t.id && 'opacity-50'">
                     <x-icon name="grip-vertical" :size="14" class="shrink-0 text-fg-3" />
-                    <x-icon-js expr="t.milestone ? 'diamond' : 'circle'" :size="14" class="text-fg-3" />
-                    <button type="button" class="min-w-0 flex-1 truncate text-left" :class="t.status === 'done' && 'text-fg-3 line-through'" @click="panel = t.id" x-text="t.title"></button>
+                    <x-task-check :size="14" />
+                    <button type="button" class="min-w-0 flex-1 truncate text-left" @click="panel = t.id" x-text="t.title"></button>
                     <span x-show="mode === 'my'" class="dot-route shrink-0" :data-route="$store.tasks.route(t.project)" :title="$store.tasks.pname(t.project)"></span>
                     <x-avatar-js expr="t.assignee" :size="18" x-show="mode === 'project' && t.assignee" />
                 </li>
@@ -957,6 +957,7 @@
                         <span class="truncate font-medium" x-text="c.label"></span>
                         <span x-show="c.field && mode === 'my'" class="text-fg-3" title="Personal field: only you see it"><x-icon name="lock" :size="12" /></span>
                         <button type="button" x-show="c.field" class="btn btn-quiet btn-icon btn-sm opacity-0 focus-visible:opacity-100 group-hover:opacity-100" @click="openField(c.field)" :aria-label="'Edit the ' + c.label + ' field'" title="Edit field"><x-icon name="pencil" :size="14" /></button>
+                        <button type="button" x-show="type === 'documents' && c.key === 'category' && canEditCats" class="btn btn-quiet btn-icon btn-sm opacity-0 focus-visible:opacity-100 group-hover:opacity-100" @click="openCats()" aria-label="Edit the Category field" title="Edit field"><x-icon name="pencil" :size="14" /></button>
                         <input type="checkbox" role="switch" class="switch ml-auto" :checked="c.show" @change="toggleCol(c.key)" :aria-label="'Show ' + c.label">
                     </li>
                 </template>

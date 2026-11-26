@@ -52,7 +52,7 @@ class TemplateService
     {
         $c = $template->content;
         $section = $project->fields()->create(['name' => 'Section', 'type' => 'single_select', 'system_key' => Field::SECTION,
-            'options' => $c['sections'] ?: [Field::option('Untitled section')], 'position' => 0]);
+            'options' => $c['sections'] ?: [Field::option(Field::PROJECT_SECTIONS[0])], 'position' => 0]);
         $points = $project->fields()->create(Field::storyPoints());
         $map = [$c['section_id'] => (string) $section->id, $c['points_id'] => (string) $points->id];
         foreach ($c['fields'] ?? [] as $i => $f) {

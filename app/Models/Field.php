@@ -71,6 +71,11 @@ class Field extends Model
     }
 
     /** Field Section hệ thống; thứ tự option là thứ tự section (BR09). */
+    /** Section mặc định (2026-11-27, như Asana): My tasks của tài khoản mới, dự án Blank. Việc mới vào section đầu. */
+    public const MY_SECTIONS = ['Recently assigned', 'Do today', 'Do next week', 'Do later'];
+
+    public const PROJECT_SECTIONS = ['To do', 'Doing', 'Done'];
+
     public static function section(array $names): array
     {
         return [

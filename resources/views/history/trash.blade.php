@@ -10,20 +10,18 @@
     <script>window.taskState = @js($state);</script>
 <div class="flex h-full flex-col" x-data="trashPage(@js($items))">
 
-    <div class="flex items-end justify-between gap-4 px-6 pb-4 pt-5">
-        <div class="min-w-0">
-            <h1 class="text-xl font-semibold tracking-tight">Trash</h1>
-            <p class="mt-1 text-[13px] text-fg-3">What you deleted, in My tasks and in your projects. It stays here 30 days, then it is deleted for good. Something a teammate deleted is in their Trash; the project owner can also restore it from Activity.</p>
-        </div>
+    {{-- Bố cục như Inbox: tiêu đề, đường kẻ hết bề ngang, thanh công cụ, đường kẻ, rồi bảng. --}}
+    <x-page-head title="Trash" sub="What you deleted, in My tasks and in your projects. It stays here 30 days, then it is deleted for good. Something a teammate deleted is in their Trash; the project owner can also restore it from Activity." class="border-b border-line" />
+    <div class="flex items-center gap-2 border-b border-line px-6 py-2 max-md:flex-wrap max-md:px-4" role="toolbar" aria-label="Find and filter Trash">
+        <label class="relative max-md:w-full">
+            <x-icon name="search" :size="15" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
+            <input type="search" class="input w-64 pl-8 max-md:w-full" placeholder="Search by name" aria-label="Search Trash by name" x-model="q">
+        </label>
         <label class="sr-only" for="trash-place">Where</label>
-        <select id="trash-place" x-model="place" class="input w-56 shrink-0">
+        <select id="trash-place" x-model="place" class="input w-56 max-md:w-full">
             <option value="all">Everywhere</option>
             <template x-for="[k, n] in places" :key="k"><option :value="k" x-text="n"></option></template>
         </select>
-        <label class="relative shrink-0">
-            <x-icon name="search" :size="15" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
-            <input type="search" class="input w-64 pl-8" placeholder="Search by name" aria-label="Search Trash by name" x-model="q">
-        </label>
     </div>
 
     <div class="min-h-0 flex-1 overflow-auto px-6 pb-8">

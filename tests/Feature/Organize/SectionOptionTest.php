@@ -37,11 +37,11 @@ class SectionOptionTest extends TestCase
     {
         $me = User::factory()->create();
         $section = $me->fields()->sole();
-        $first = $section->options[0]['id'];
+        [$first, $rest] = [$section->options[0]['id'], array_slice(array_column($section->options, 'id'), 1)];
         $this->actingAs($me)->postJson("/fields/$section->id/options", ['id' => 'z', 'name' => 'Last'])->assertOk();
         $this->postJson("/fields/$section->id/options", ['id' => 'm', 'name' => 'Middle', 'after' => $first])->assertOk();
 
-        $this->assertSame([$first, 'm', 'z'], array_column($section->fresh()->options, 'id'));
+        $this->assertSame([$first, 'm', ...$rest, 'z'], array_column($section->fresh()->options, 'id'));
         $this->postJson("/fields/$section->id/options", ['name' => 'middle'])->assertJsonValidationErrors('options');
     }
 
@@ -66,6 +66,7 @@ class SectionOptionTest extends TestCase
     {
         $me = User::factory()->create();
         $section = $me->fields()->sole();
+        $section->update(['options' => array_slice($section->options, 0, 1)]); // chỉ còn một section để thử BR09
         $first = $section->options[0]['id'];
         $this->actingAs($me)->postJson("/fields/$section->id/options", ['id' => 'later', 'name' => 'Later'])->assertJson(['batch_id' => null]);
         $task = Task::create(['creator_id' => $me->id, 'assignee_id' => $me->id, 'title' => 'T', 'status' => Task::TODO,

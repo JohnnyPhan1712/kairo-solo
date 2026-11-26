@@ -52,7 +52,7 @@ class User extends Authenticatable implements OAuthenticatable
 
         // UC01: dữ liệu mặc định của tài khoản mới
         static::created(function (User $user) {
-            $user->fields()->create(Field::section(['Recently assigned']));
+            $user->fields()->create(Field::section(Field::MY_SECTIONS));
             $user->views()->createMany(View::defaults(View::MY_TASKS));
             $user->workingHours()->createMany(array_map(
                 fn ($weekday) => ['weekday' => $weekday, 'start_time' => '08:00', 'end_time' => '17:00'],

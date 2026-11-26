@@ -33,9 +33,9 @@ class ProjectToolsTest extends McpTestCase
         $team = $this->project($this->other, 'Team', $this->me);
 
         $this->mcp('update_project', ['project_id' => $team->id, 'name' => 'Renamed'])->assertHasErrors(['Only the project owner']);
-        $done = $this->data($this->mcp('update_project', ['project_id' => $team->id, 'status' => 'at_risk', 'add_sections' => ['Doing', 'Done']]));
+        $done = $this->data($this->mcp('update_project', ['project_id' => $team->id, 'status' => 'at_risk', 'add_sections' => ['Review', 'Blocked']]));
         $this->assertSame('at_risk', $team->fresh()->status);
-        $this->assertSame(['Untitled section', 'Doing', 'Done'], array_column(Field::sectionOf($team)->options, 'name'));
+        $this->assertSame([...Field::PROJECT_SECTIONS, 'Review', 'Blocked'], array_column(Field::sectionOf($team)->options, 'name'));
         $this->assertNotEmpty($done['batch_id']);
 
         $this->data($this->mcp('update_project', ['project_id' => $team->id, 'name' => 'Renamed', 'archived' => true], $this->other));

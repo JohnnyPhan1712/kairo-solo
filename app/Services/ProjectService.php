@@ -102,7 +102,7 @@ class ProjectService
             if ($template) {
                 [$section, $milestones] = $this->templates->apply($project, $template);
             } else {
-                $section = $project->fields()->create(Field::section(['Untitled section']));
+                $section = $project->fields()->create(Field::section(Field::PROJECT_SECTIONS));
                 $project->fields()->create(Field::storyPoints());
                 $milestones = [];
             }

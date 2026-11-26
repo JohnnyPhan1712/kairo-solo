@@ -56,7 +56,7 @@ class CsvImportTest extends TestCase
     {
         return "Title,Assignee,Due date,Section,Description,Story points\n"
             ."Write test cases,lan@example.edu,2026-11-02,Testing,,3\n"
-            ."Prepare slides,LAN@example.edu,05/11/2026 17:00,untitled SECTION,\"For the defense, 10 minutes\",2\n"
+            ."Prepare slides,LAN@example.edu,05/11/2026 17:00,to DO,\"For the defense, 10 minutes\",2\n"
             .",lan@example.edu,2026-11-05,,,1\n"
             ."Deploy,khoa@example.com,2026-11-06,Testing,,5\n"
             ."Fix navbar,huy@example.edu,2026-11-07,,,2\n"
@@ -168,8 +168,8 @@ class CsvImportTest extends TestCase
 
         // Section mới chỉ tạo một lần; section có sẵn dùng lại; Story points
         $section = $this->section();
-        $this->assertSame(['Untitled section', 'Testing'], array_column($section->options, 'name'));
-        $testing = $section->options[1]['id'];
+        $this->assertSame([...Field::PROJECT_SECTIONS, 'Testing'], array_column($section->options, 'name'));
+        $testing = $section->options[3]['id'];
         $points = $this->project->fields()->where('system_key', Field::POINTS)->value('id');
         $this->assertSame($testing, $tasks[0]->field_values[$section->id]);
         $this->assertSame($section->options[0]['id'], $tasks[1]->field_values[$section->id]);
@@ -286,7 +286,7 @@ B,lan@example.edu,Testing
         $this->assertSame($deletedD, $d->auditLogs()->where('action', 'deleted')->max('id')); // việc đã ở Trash giữ nguyên
         $this->assertNotSoftDeleted($other);
         // Testing bị gỡ; Docs còn việc ngoài lô nên giữ; Later thêm sau nên không bị đụng
-        $this->assertSame(['Untitled section', 'Docs', 'Later'], array_column($this->section()->options, 'name'));
+        $this->assertSame([...Field::PROJECT_SECTIONS, 'Docs', 'Later'], array_column($this->section()->options, 'name'));
         $this->assertDatabaseHas('audit_logs', ['action' => 'import_undone', 'auditable_type' => 'project', 'auditable_id' => $this->project->id]);
         // Mục vào Trash của người bấm Undo; Undo lần hai bị từ chối
         $this->assertEqualsCanonicalizing([$a->id, $b->id, $c->id, $d->id], collect($this->getJson('/trash')->json())->pluck('id')->all());

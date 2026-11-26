@@ -128,7 +128,8 @@ export default () => ({
         return el ? el.dataset.day : null;
     },
     get noDate() {
-        return this.tasks.filter((t) => !t.due && this.match(t));
+        // Only open tasks: a done one needs no date (Asana's tray does the same).
+        return this.tasks.filter((t) => !t.due && t.status !== 'done' && this.match(t));
     },
     // Drop on a day. A task from the "No date" tray gets that due date; a task on the calendar moves so that the day it
     // was picked up by lands there (start and due date move together; a due time stays).

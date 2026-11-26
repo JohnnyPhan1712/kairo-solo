@@ -96,7 +96,7 @@ class AuditAdversarialTest extends TestCase
 
         $this->actingAs($this->owner)->postJson("/undo/$batch")->assertOk();
         $this->assertSoftDeleted('tasks', ['title' => 'Imported']);
-        $this->assertSame(['Untitled section'], array_column($section->fresh()->options, 'name'));
+        $this->assertSame(Field::PROJECT_SECTIONS, array_column($section->fresh()->options, 'name'));
     }
 
     public function test_undo_fails_cleanly_when_data_changed_meanwhile(): void

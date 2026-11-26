@@ -165,8 +165,9 @@ export const migrateTab = (v) => {
 export const COLUMNS = {
     assignee: { label: 'Assignee', icon: 'user', w: '12rem', only: 'project', on: true },
     due: { label: 'Due date', icon: 'calendar', w: '9.5rem', on: true },
-    plan: { label: 'Planned', icon: 'calendar-clock', w: '9.5rem', only: 'my', on: true },
-    estimate: { label: 'Estimate', icon: 'hourglass', w: '7rem', only: 'my', on: true }, // Đợt 17: của người phụ trách
+    // Đợt 17: của người phụ trách (người khác thấy ô trống). on: 'my' = bật sẵn ở My tasks, dự án tự bật trong Show/hide columns
+    plan: { label: 'Planned', icon: 'calendar-clock', w: '9.5rem', on: 'my' },
+    estimate: { label: 'Estimate', icon: 'hourglass', w: '7rem', on: 'my' },
     // Like Asana's My tasks: Project (where the task is, a subtask's comes from its parent) apart from who can see it
     projects: { label: 'Project', icon: 'folder-kanban', w: '13rem', only: 'my', on: true },
     visibility: { label: 'Task visibility', icon: 'eye', w: '11rem', only: 'my', on: true },

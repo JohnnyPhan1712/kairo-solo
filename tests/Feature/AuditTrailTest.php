@@ -168,7 +168,7 @@ class AuditTrailTest extends TestCase
         $this->assertModelMissing($custom);
 
         $this->postJson("/undo/$batch")->assertOk();
-        $this->assertSame(['Untitled section', 'Review'], array_column($section->fresh()->options, 'name'));
+        $this->assertSame([...Field::PROJECT_SECTIONS, 'Review'], array_column($section->fresh()->options, 'name'));
         $this->assertSame('Size', Field::find($custom->id)?->name);
         $this->assertEquals([$section->id => $review, $custom->id => 'L'], $task->fresh()->field_values);
     }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Field;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
@@ -20,7 +21,7 @@ class DataLayerTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->assertSame(['Recently assigned'], array_column($user->fields()->sole()->options, 'name'));
+        $this->assertSame(Field::MY_SECTIONS, array_column($user->fields()->sole()->options, 'name'));
         $this->assertSame(['list', 'board', 'calendar', 'dashboard', 'documents', 'meetings'], $user->views()->orderBy('position')->pluck('type')->all());
         $this->assertSame([1, 2, 3, 4, 5], $user->workingHours()->orderBy('weekday')->pluck('weekday')->all());
         $this->assertSame(40, strlen($user->inbox_token));

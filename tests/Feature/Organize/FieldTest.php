@@ -44,16 +44,16 @@ class FieldTest extends TestCase
         $me = User::factory()->create();
         $section = $me->fields()->sole();
         $first = $section->options[0];
-        $this->actingAs($me)->patchJson("/fields/$section->id", ['options' => [$first, ['id' => 'later', 'name' => 'Later']]])
+        $this->actingAs($me)->patchJson("/fields/$section->id", ['options' => [...$section->options, ['id' => 'later', 'name' => 'Later']]])
             ->assertJson(['batch_id' => null]); // thêm section: không có gì để hoàn tác
         $task = Task::create(['creator_id' => $me->id, 'assignee_id' => $me->id, 'title' => 'T', 'status' => Task::TODO,
             'field_values' => [$section->id => 'later']]);
 
-        $batch = $this->patchJson("/fields/$section->id", ['options' => [$first]])->json('batch_id');
+        $batch = $this->patchJson("/fields/$section->id", ['options' => $section->options])->json('batch_id');
         $this->assertSame($first['id'], $task->fresh()->field_values[$section->id]);
 
         $this->postJson("/undo/$batch")->assertOk();
-        $this->assertSame(['Recently assigned', 'Later'], array_column($section->fresh()->options, 'name'));
+        $this->assertSame([...Field::MY_SECTIONS, 'Later'], array_column($section->fresh()->options, 'name'));
         $this->assertSame('later', $task->fresh()->field_values[$section->id]);
     }
 

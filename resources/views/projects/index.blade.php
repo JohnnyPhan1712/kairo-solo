@@ -120,8 +120,8 @@
                         <div class="grid max-h-[46vh] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
                             <label class="flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-[13px] transition-colors" :class="npTpl === 'blank' ? 'border-accent bg-accent-soft' : 'border-line-strong hover:border-fg-3'">
                                 <span class="flex items-center gap-2 font-semibold"><input type="radio" name="np-tpl" value="blank" x-model="npTpl" class="accent-[var(--accent)]"><x-icon name="square-dashed" :size="16" class="text-fg-3" />Blank</span>
-                                <span class="text-[12px] text-fg-3">One section to start. Add your own sections and fields.</span>
-                                <span class="flex flex-wrap gap-1"><span class="badge">Untitled section</span></span>
+                                <span class="text-[12px] text-fg-3">To do, Doing, Done to start. Add your own sections and fields.</span>
+                                <span class="flex flex-wrap gap-1">@foreach (\App\Models\Field::PROJECT_SECTIONS as $name)<span class="badge">{{ $name }}</span>@endforeach</span>
                             </label>
                             {{-- Mẫu của tôi: section, field, mốc; xóa hẳn sau khi hỏi xác nhận --}}
                             <template x-for="t in templates" :key="t.id">

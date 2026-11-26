@@ -120,6 +120,17 @@ export default function register(Alpine, cfg) {
                 };
                 addEventListener('mousedown', unpick, true);
                 addEventListener('contextmenu', unpick, true);
+                // Nhóm đã thu gọn (List, Board, Timeline, Documents) nhớ theo nơi (My tasks, từng dự án) trong trình duyệt này
+                const shutKey = 'kairo.collapsed.' + this.scope;
+                try {
+                    const saved = JSON.parse(localStorage.getItem(shutKey));
+                    if (Array.isArray(saved)) this.collapsed = saved.filter((k) => ['string', 'number'].includes(typeof k));
+                } catch {}
+                this.$watch('collapsed', (v) => {
+                    try {
+                        localStorage.setItem(shutKey, JSON.stringify(v));
+                    } catch {}
+                });
                 this.openView(this.activeId);
                 // ?view=documents&page=3 opens that page from Documents (a document card links to its page this way)
                 const p = this.pages.find((x) => x.id === +params.get('page'));
