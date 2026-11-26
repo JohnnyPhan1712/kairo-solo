@@ -122,7 +122,8 @@ class MeetingAiService
         $lines = collect($m->transcript)->map(fn ($l) => sprintf('[%02d:%02d] %s: %s', intdiv((int) $l['t'], 60), (int) $l['t'] % 60, $one($l['s']), $l['x']));
 
         return 'Meeting: '.$one($m->title)."\nDate: {$at->format('l, Y-m-d H:i')} ({$tz})\n"
-            .'Attendees: '.(implode(', ', array_map($one, $m->attendees ?? [])) ?: 'unknown')."\n"
+            // người dự đã khớp email thì mang tên Kairo, Gemini nối được "Huy" trong lời nói với "Huy Phan" được gán
+            .'Attendees: '.(implode(', ', array_map($one, $this->meetings->participants($m->loadMissing('calendarEvent')))) ?: 'unknown')."\n"
             .'People who can be assigned: '.(implode(', ', $names) ?: 'none')."\n\nTranscript:\n".$lines->implode("\n");
     }
 

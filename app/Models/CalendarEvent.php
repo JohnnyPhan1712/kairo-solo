@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['source_id', 'uid', 'recurrence_id', 'title', 'start_at', 'end_at', 'all_day', 'description', 'location', 'url', 'categories', 'organizer', 'attendees', 'task_id', 'hidden_at'])]
+#[Fillable(['source_id', 'uid', 'recurrence_id', 'title', 'start_at', 'end_at', 'all_day', 'description', 'location', 'url', 'categories', 'organizer', 'attendees', 'attendee_emails', 'task_id', 'hidden_at'])]
 #[WithoutTimestamps]
 class CalendarEvent extends Model
 {

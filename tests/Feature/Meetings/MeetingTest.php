@@ -9,6 +9,7 @@ use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\DocumentService;
+use App\Services\MeetingService;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -142,8 +143,12 @@ class MeetingTest extends TestCase
             'url' => 'https://meet.google.com/abc-defg-hij']);
         $source->events()->create(['uid' => 'b', 'title' => 'Old standup', 'start_at' => now()->subHours(3), 'end_at' => now()->subHours(2)]);
         $source->events()->create(['uid' => 'c', 'title' => 'Essay is due', 'start_at' => now()->addDay(), 'end_at' => now()->addDay()]);
+        // nguồn kiểu Task (Moodle) đã thành việc: không phải cuộc họp
+        $this->owner->calendarSources()->create(['name' => 'Moodle', 'url' => 'https://93.184.216.34/m.ics', 'color' => '2', 'kind' => 'task'])
+            ->events()->create(['uid' => 'd', 'title' => 'Lab session', 'start_at' => now()->addHour(), 'end_at' => now()->addHours(3)]);
 
-        $this->actingAs($this->owner)->getJson('/meetings')->assertOk()->assertJsonCount(1, 'upcoming')->assertJsonPath('upcoming.0.title', 'Design review');
+        $this->actingAs($this->owner)->getJson('/meetings')->assertOk()->assertJsonCount(1, 'upcoming')->assertJsonPath('upcoming.0.title', 'Design review')
+            ->assertJsonPath('sources', ['Work']);
         $this->actingAs($this->editor)->getJson('/meetings')->assertJsonCount(0, 'upcoming');
         // view Meetings của dự án không có tab Upcoming
         $this->actingAs($this->owner)->getJson("/meetings?project={$this->project->id}")->assertJsonCount(0, 'upcoming');
@@ -192,6 +197,27 @@ class MeetingTest extends TestCase
         $this->assertFalse($row($this->editor)['canMakePrivate']);
     }
 
+    public function test_participants_with_a_kairo_email_on_the_calendar_event_show_their_kairo_name(): void
+    {
+        $this->editor->update(['name' => 'Lan Nguyen', 'email' => 'lan@example.com']);
+        $this->outsider->update(['name' => 'Stranger Danger', 'email' => 'out@example.com']); // có tài khoản nhưng không chung dự án
+        $event = $this->owner->calendarSources()->create(['name' => 'Work', 'url' => 'https://93.184.216.34/c.ics', 'color' => '1'])->events()->create([
+            'uid' => 'a', 'title' => 'Design sync', 'start_at' => now()->subHour(), 'end_at' => now(), 'attendee_emails' => 'lan@example.com,guest@other.org,out@example.com']);
+        $m = $this->meeting($this->owner, $this->project, 'Design sync');
+        // Ghi âm: người dự lấy từ lịch (email khi không có tên); Meet: tên Google khác tên Kairo vẫn hiện riêng
+        $m->update(['calendar_event_id' => $event->id, 'attendees' => ['LAN@example.com', 'guest@other.org', 'out@example.com', 'Quan']]);
+
+        // khớp người cùng dự án; người lạ không lộ tên Kairo; email không ra giao diện (giữ phần trước @)
+        $expected = ['Lan Nguyen', 'guest', 'out', 'Quan'];
+        $row = collect($this->actingAs($this->owner)->getJson("/meetings?project={$this->project->id}")->json('meetings'))->firstWhere('id', $m->id);
+        $this->assertSame($expected, $row['participants']);
+        $this->assertSame($expected, $this->actingAs($this->viewer)->getJson("/meetings/{$m->id}")->json('meeting.participants'));
+        $this->assertSame($expected, app(MeetingService::class)->participants($m->fresh()->load('calendarEvent'))); // lời nhắc Gemini: theo người tạo
+        // không có sự kiện lịch: chỉ có tên
+        $m->update(['calendar_event_id' => null]);
+        $this->assertSame(['LAN', 'guest', 'out', 'Quan'], app(MeetingService::class)->participants($m->fresh()));
+    }
+
     public function test_add_meeting_lists_my_private_meetings_only_where_i_can_edit(): void
     {
         $this->meeting($this->editor, null, 'My notes');
@@ -200,6 +226,6 @@ class MeetingTest extends TestCase
         $this->actingAs($this->editor)->getJson("/meetings?project={$this->project->id}")
             ->assertJsonCount(1, 'mine')->assertJsonPath('mine.0.title', 'My notes')->assertJsonPath('choices.0.name', 'Group project');
         $this->actingAs($this->viewer)->getJson("/meetings?project={$this->project->id}")->assertJsonCount(0, 'mine')->assertJsonCount(0, 'choices');
-        $this->actingAs($this->editor)->getJson('/meetings')->assertJsonCount(0, 'mine')->assertJsonPath('sources', 0);
+        $this->actingAs($this->editor)->getJson('/meetings')->assertJsonCount(0, 'mine')->assertJsonPath('sources', []);
     }
 }

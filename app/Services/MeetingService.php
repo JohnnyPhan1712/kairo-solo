@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\TaskDates;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -38,15 +39,15 @@ class MeetingService
     {
         return Meeting::where(fn ($q) => $project ? $q->where('project_id', $project->id)
             : $q->where(fn ($q) => $q->whereNull('project_id')->where('user_id', $user->id))->orWhereIn('project_id', $user->projects()->select('projects.id')))
-            ->select(['id', 'user_id', 'project_id', 'source', 'title', 'status', 'started_at', 'ended_at', 'created_at', 'attendees'])
+            ->select(['id', 'user_id', 'project_id', 'calendar_event_id', 'source', 'title', 'status', 'started_at', 'ended_at', 'created_at', 'attendees'])
             ->selectRaw('COALESCE(JSON_LENGTH(suggestions), 0) AS pending')
-            ->with(['project:id,name,archived_at,deleted_at', 'user:id,name'])->orderByDesc(DB::raw('COALESCE(started_at, created_at)'))->orderByDesc('id')->limit(self::LIST_LIMIT)->get();
+            ->with(['project:id,name,archived_at,deleted_at', 'user:id,name', 'calendarEvent:id,attendee_emails'])->orderByDesc(DB::raw('COALESCE(started_at, created_at)'))->orderByDesc('id')->limit(self::LIST_LIMIT)->get();
     }
 
-    /** Tab Upcoming (như Asana): sự kiện lịch của mình chưa kết thúc, có độ dài, không ẩn. @return Collection<int, CalendarEvent> */
+    /** Upcoming (như Asana): sự kiện chưa kết thúc, có độ dài, không ẩn, của nguồn kiểu Event (nguồn Task đã thành việc). @return Collection<int, CalendarEvent> */
     public function upcoming(User $user): Collection
     {
-        return CalendarEvent::whereIn('source_id', $user->calendarSources()->select('id'))
+        return CalendarEvent::whereIn('source_id', $user->calendarSources()->where('kind', 'event')->select('id'))
             ->whereNull('hidden_at')->where('all_day', false)->where('end_at', '>', now())->whereColumn('end_at', '>', 'start_at')
             ->orderBy('start_at')->limit(self::UPCOMING)->get();
     }
@@ -163,10 +164,57 @@ class MeetingService
         $made = Task::visibleTo($viewer)->whereIn('source_ref', $meetings->map(fn ($m) => "meeting:{$m->id}"))
             ->selectRaw('source_ref, COUNT(*) AS n')->groupBy('source_ref')->pluck('n', 'source_ref');
 
-        return $meetings->map(fn ($m) => $this->presentRow($m, $viewer) + ['made' => (int) ($made["meeting:{$m->id}"] ?? 0)])->values()->all();
+        $byEmail = self::usersByEmail($meetings->flatMap(fn ($m) => self::emails($m))->unique()->values()->all(), $viewer);
+
+        return $meetings->map(fn ($m) => $this->presentRow($m, $viewer, $byEmail) + ['made' => (int) ($made["meeting:{$m->id}"] ?? 0)])->values()->all();
     }
 
-    public function presentRow(Meeting $m, User $viewer): array
+    /**
+     * Người dự (như Asana): email trên sự kiện lịch đi kèm trùng email một người cùng dự án với người xem thì hiện tên Kairo của
+     * người đó; còn lại giữ tên từ Meet hoặc lịch, bỏ tên, email của người đã khớp. Email không bao giờ ra giao diện hay Gemini:
+     * người dự chỉ có email thì giữ phần trước @. Không có sự kiện lịch thì chỉ có tên. @param Collection<string, string>|null
+     * $byEmail email chữ thường → tên (presentRows tra sẵn cho cả danh sách); null thì tự tra theo $viewer (mặc định người tạo).
+     *
+     * @return list<string>
+     */
+    public function participants(Meeting $m, ?Collection $byEmail = null, ?User $viewer = null): array
+    {
+        $emails = self::emails($m);
+        $byEmail ??= self::usersByEmail($emails, $viewer ?? $m->user);
+        $matched = collect($emails)->filter(fn ($e) => isset($byEmail[$e]));
+        $known = $matched->map(fn ($e) => $byEmail[$e])->unique()->values();
+        $skip = $known->map(fn ($n) => mb_strtolower($n))->merge($matched)->all();
+        $rest = collect($m->attendees ?? [])->map(fn ($n) => trim((string) $n))->reject(fn ($n) => $n === '' || in_array(mb_strtolower($n), $skip, true))
+            ->map(fn ($n) => filter_var($n, FILTER_VALIDATE_EMAIL) ? strstr($n, '@', true) : $n);
+
+        return $known->merge($rest)->unique()->values()->all();
+    }
+
+    /** @return list<string> email chữ thường của sự kiện lịch đi kèm (chỉ khi đã nạp quan hệ, tránh truy vấn từng dòng) */
+    private static function emails(Meeting $m): array
+    {
+        $raw = $m->relationLoaded('calendarEvent') ? $m->calendarEvent?->attendee_emails : null;
+
+        return $raw ? explode(',', $raw) : [];
+    }
+
+    /**
+     * Chỉ khớp người đã thấy được trong Kairo (chính mình, thành viên các dự án mình tham gia): lịch không dò được tên, tài khoản
+     * của người lạ. @param list<string> $emails @return Collection<string, string> email chữ thường → tên
+     */
+    private static function usersByEmail(array $emails, ?User $viewer): Collection
+    {
+        if (! $emails || ! $viewer) {
+            return collect();
+        }
+
+        return User::whereIn('email', $emails)
+            ->where(fn ($q) => $q->whereKey($viewer->id)->orWhereIn('id', ProjectMember::whereIn('project_id', $viewer->projects()->select('projects.id'))->select('user_id')))
+            ->pluck('name', 'email')->mapWithKeys(fn ($n, $e) => [mb_strtolower($e) => $n]);
+    }
+
+    /** @param Collection<string, string>|null $byEmail xem participants() */
+    public function presentRow(Meeting $m, User $viewer, ?Collection $byEmail = null): array
     {
         $start = $m->started_at ?? $m->created_at;
         $tz = $viewer->timezone ?: config('app.timezone');
@@ -183,7 +231,7 @@ class MeetingService
             'project' => $m->project ? ['id' => $m->project->id, 'name' => $m->project->name] : null,
             'by' => $m->user?->name,
             'mine' => $m->user_id === $viewer->id,
-            'participants' => $m->attendees ?? [],
+            'participants' => $this->participants($m, $byEmail, $viewer),
             // gợi ý chờ duyệt: danh sách lấy sẵn JSON_LENGTH (visibleTo), trang một meeting đếm từ cột
             'pending' => (int) ($m->getAttributes()['pending'] ?? count($m->suggestions ?? [])),
             'canEdit' => $viewer->can('update', $m),
@@ -201,14 +249,15 @@ class MeetingService
             'error' => $m->error,
             'organizer' => $event?->organizer,
             'link' => $event?->link(),
-            'attendees' => $m->attendees ?? [],
             'transcript' => $m->transcript ?? [],
             'page' => $m->page ? $this->docs->presentPage($m->page, $viewer) : null,
             'suggestions' => $m->suggestions ?? [],
             'people' => collect($this->assignable($m))->map(fn ($id, $name) => ['id' => $id, 'name' => $name])->values()->all(),
             // việc đã tạo từ meeting này mà người xem thấy được
-            'tasks' => Task::where('source_ref', "meeting:{$m->id}")->visibleTo($viewer)->orderBy('id')->get(['id', 'title', 'status', 'project_id'])
+            'tasks' => Task::where('source_ref', "meeting:{$m->id}")->visibleTo($viewer)->with('assignee:id,name')->orderBy('id')
+                ->get(['id', 'title', 'status', 'project_id', 'assignee_id', 'due_at'])
                 ->map(fn (Task $t) => ['id' => $t->id, 'title' => $t->title, 'done' => $t->status === Task::DONE,
+                    'assignee' => $t->assignee?->name, 'due' => $t->due_at ? TaskDates::dueLabel($t->due_at, $viewer->timezone ?: config('app.timezone')) : '',
                     'url' => ($t->project_id ? "/projects/{$t->project_id}" : '/my-tasks')."?task={$t->id}"])->all(),
             'canPrivate' => $m->user_id === $viewer->id, // ô chọn dự án của trang meeting: "Private" chỉ người tạo
             // Bước 7: người đang ghi mở lại trang thì Ghi tiếp hoặc Kết thúc; giây đã ghi để đồng hồ chạy tiếp

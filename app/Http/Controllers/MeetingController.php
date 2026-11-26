@@ -44,7 +44,8 @@ class MeetingController extends Controller
             'mine' => $project && $canEdit ? $this->meetings->presentRows(Meeting::where('user_id', $user->id)->whereNull('project_id')
                 ->where('status', '!=', 'recording')->select(['id', 'user_id', 'project_id', 'source', 'title', 'status', 'started_at', 'ended_at', 'created_at'])
                 ->with('user:id,name')->latest('id')->limit(MeetingService::LIST_LIMIT)->get(), $user) : [],
-            'sources' => $project ? null : $user->calendarSources()->count(), // hộp cài đặt: số nguồn lịch
+            // tên lịch kiểu Event (nơi Upcoming lấy sự kiện): ô Upcoming trống và hộp cài đặt
+            'sources' => $project ? [] : $user->calendarSources()->where('kind', 'event')->orderBy('name')->pluck('name'),
         ]);
     }
 

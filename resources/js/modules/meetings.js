@@ -21,7 +21,7 @@ export default function register(Alpine) {
         canRecord: false,
         choices: [], // dự án chuyển meeting tới được (menu ⋯)
         mine: [], // meeting cá nhân của mình (Add meeting ở dự án)
-        sources: 0,
+        sources: [], // tên lịch kiểu Event
         byProject: '', // '' tất cả, 'private', hoặc id dự án
         byPerson: '', // '' ai cũng được, 'me', hoặc tên người ghi
         sort: 'new',
@@ -122,7 +122,7 @@ export default function register(Alpine) {
         projects,
         saving: false,
         timer: null,
-        more: false, // "Show more": chi tiết và bản chép lời (như Asana)
+        showTranscript: false, // bản chép lời thu gọn mặc định (như Show more của Asana)
         // Nút quay lại, sau khi xóa: view Meetings nơi meeting thuộc (giống MeetingService::viewUrl)
         get back() {
             return this.m.project ? `/projects/${this.m.project.id}?view=meetings` : '/my-tasks?view=meetings';
@@ -214,6 +214,7 @@ export default function register(Alpine) {
                 this.m.project = meeting.project;
                 this.m.canEdit = meeting.canEdit;
                 this.m.canDelete = meeting.canDelete;
+                this.m.people = meeting.people; // người gán được đổi theo dự án mới
                 toast(this.$root, meeting.project ? 'Moved to ' + meeting.project.name : 'Meeting is now private');
             } catch (e) {
                 toast(this.$root, { kind: 'error', text: e.message });

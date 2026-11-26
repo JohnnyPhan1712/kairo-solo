@@ -38,8 +38,8 @@ test('biên bản hiện ở view Meetings, Add một gợi ý thành việc c�
     await expect(page).toHaveURL(/\/projects\/1/); // ?task= mở panel rồi taskView ghi lại địa chỉ, nên kiểm panel
     await expect(page.getByRole('complementary', { name: 'Task details' }).getByRole('textbox', { name: 'Task title' })).toHaveValue('Finish the ERD (v2)');
 
-    // Show more: bản chép lời chỉ đọc
+    // Show transcript: bản chép lời chỉ đọc, thu gọn mặc định
     await page.goto('/meetings/1');
-    await page.getByRole('button', { name: 'Show more' }).click();
+    await page.getByRole('button', { name: 'Show transcript' }).click();
     await expect(page.getByText("Let's plan this sprint.", { exact: false })).toBeVisible();
 });

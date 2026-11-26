@@ -93,6 +93,18 @@ class CalendarSourceTest extends TestCase
         $this->assertSame(0, Task::count());
     }
 
+    public function test_adding_a_link_that_is_already_added_is_refused(): void
+    {
+        Http::fake(['*' => Http::response($this->calendar())]);
+        $this->add();
+
+        $this->actingAs($this->me)->postJson('/calendar-sources', ['name' => 'Again', 'url' => ' '.self::URL.' '])
+            ->assertUnprocessable()->assertJsonPath('errors.url.0', 'This calendar is already added as ‘Moodle’.');
+        $this->assertSame(1, CalendarSource::count());
+        // người khác thêm cùng link thì được
+        $this->actingAs(User::factory()->create())->postJson('/calendar-sources', ['name' => 'Moodle', 'url' => self::URL])->assertCreated();
+    }
+
     public function test_skip_words_leave_matching_events_out(): void
     {
         Http::fake(['*' => Http::response($this->calendar())]);

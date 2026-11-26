@@ -83,8 +83,19 @@
                     @click="allUpcoming = !allUpcoming" x-text="allUpcoming ? 'Show less' : 'Show all (' + upcoming.length + ')'"></button>
             <div x-show="!upcoming.length" class="flex flex-col items-center gap-2 px-4 py-6 text-center text-[13px] text-fg-3">
                 <x-icon name="calendar-days" :size="20" />
-                <p>Meetings from your calendars show here, with Record 5 minutes before they start.</p>
-                <a href="{{ url('/calendar-sources') }}" class="btn btn-sm"><x-icon name="plus" :size="14" />Add a calendar</a>
+                {{-- Add mở hộp Settings › Integrations tại chỗ với form thêm (như nút + ở ngăn Lịch), không rời view --}}
+                <template x-if="!sources.length">
+                    <div class="contents">
+                        <p>Add a calendar to see your upcoming meetings here, with Record 5 minutes before they start.</p>
+                        <button type="button" class="btn btn-sm" @click="$dispatch('open-settings', 'integrations?add=1')"><x-icon name="plus" :size="14" />Add a calendar</button>
+                    </div>
+                </template>
+                <template x-if="sources.length">
+                    <div class="contents">
+                        <p x-text="'No upcoming meetings in ' + sources.join(', ') + '.'"></p>
+                        <button type="button" class="btn btn-sm" @click="$dispatch('open-settings', 'integrations')">Manage calendars</button>
+                    </div>
+                </template>
             </div>
         </section>
         <h2 x-show="!pid" class="px-6 pb-1 pt-6 text-[15px] font-semibold">Meetings</h2>
@@ -220,8 +231,8 @@
                     <h3 class="mt-4 text-[14px] font-semibold">Calendar</h3>
                     <div class="mt-2 flex items-center gap-3 rounded-lg border border-line p-4 text-[13px]">
                         <x-icon name="calendar-days" :size="16" />
-                        <span class="min-w-0 flex-1 text-fg-3" x-text="'Upcoming meetings come from your calendar sources (' + sources + ' added).'"></span>
-                        <a href="{{ url('/calendar-sources') }}" class="btn btn-sm">Manage calendars</a>
+                        <span class="min-w-0 flex-1 text-fg-3" x-text="sources.length ? 'Upcoming meetings come from ' + sources.join(', ') + '.' : 'No calendar added yet. Add an Event calendar to see upcoming meetings.'"></span>
+                        <button type="button" class="btn btn-sm" @click="settings = false; $dispatch('open-settings', sources.length ? 'integrations' : 'integrations?add=1')" x-text="sources.length ? 'Manage calendars' : 'Add a calendar'"></button>
                     </div>
                 </section>
             </div>

@@ -47,6 +47,11 @@ class IcsSyncService
     /** UC28: tải thử trước; lỗi thì ném RuntimeException (thông báo chỉ có tên máy chủ), không lưu gì. */
     public function add(User $user, array $data): CalendarSource
     {
+        // link mã hóa (NFR05) nên so trong PHP; mỗi người ít nguồn
+        $same = $user->calendarSources()->get()->first(fn (CalendarSource $s) => trim($s->url) === trim($data['url']));
+        if ($same) {
+            throw new RuntimeException("This calendar is already added as ‘{$same->name}’.");
+        }
         $events = $this->parse($this->fetch($data['url']), $user->timezone);
 
         return DB::transaction(function () use ($user, $data, $events) {
@@ -192,8 +197,23 @@ class IcsSyncService
         return ($max ? Str::limit($s, $max, '') : mb_strcut($s, 0, 60000)) ?: null;
     }
 
+    /** Bước 14 Meeting: email người dự để khớp tài khoản Kairo; chữ thường, chỉ email hợp lệ, cắt theo từng email (không gãy giữa chừng). */
+    private static function emails($ev): ?string
+    {
+        $out = '';
+        foreach (collect($ev->select('ATTENDEE'))->map(fn ($p) => mb_strtolower(preg_replace('/^mailto:/i', '', trim((string) $p))))
+            ->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL))->unique() as $e) {
+            if (strlen($out) + strlen($e) + 1 > 2000) {
+                break;
+            }
+            $out .= ($out === '' ? '' : ',').$e;
+        }
+
+        return $out ?: null;
+    }
+
     /**
-     * LOCATION, URL (Moodle: link bài nộp), CATEGORIES (Moodle: tên môn), ORGANIZER, ATTENDEE (chỉ tên hoặc email).
+     * LOCATION, URL (Moodle: link bài nộp), CATEGORIES (Moodle: tên môn), ORGANIZER, ATTENDEE (tên hoặc email; email riêng ở attendee_emails).
      * URL chỉ giữ http/https và không cắt (link cắt dở là link hỏng). VALARM không lưu: Kairo nhắc theo BR36, BR37.
      */
     private function details($ev): array
@@ -213,6 +233,7 @@ class IcsSyncService
             'categories' => self::text($cats->implode(', '), 255),
             'organizer' => isset($ev->ORGANIZER) ? self::text($person($ev->ORGANIZER), 255) : null,
             'attendees' => self::text(collect($ev->select('ATTENDEE'))->map($person)->filter()->unique()->implode(', '), 1000),
+            'attendee_emails' => self::emails($ev),
         ];
     }
 
