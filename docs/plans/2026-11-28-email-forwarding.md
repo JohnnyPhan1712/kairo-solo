@@ -1,0 +1,53 @@
+# Email forwarding kiểu Asana (địa chỉ chung, nhận ra người gửi)
+
+- Nhánh: `feat/email-forwarding` · Bắt đầu: 2026-11-28 · Trạng thái: **đã duyệt** (grilling 2026-11-28, chưa code)
+- Mục tiêu: địa chỉ dễ gõ tay `x@kairo-mail.tech` (My tasks) và `x+p12@kairo-mail.tech` (dự án), Kairo nhận ra người qua địa chỉ gửi có kiểm chữ ký thư.
+- Không làm: tự chuyển tiếp vào dự án, tên ngắn cho dự án, email thành Message, người theo dõi/CC, trả lời email thành bình luận, đăng nhập hoặc nhận thông báo bằng email phụ, Email Bridge cho người ngoài.
+
+## Đã chốt (chi tiết lý do ở `decision.md` 2026-11-28)
+- Q1. Mục đích: địa chỉ dễ gõ tay trên điện thoại.
+- Q2. **Giữ** địa chỉ có mã `{inbox_token}@...` cho My tasks (dùng cho quy tắc tự chuyển tiếp của Gmail, vì thư tự chuyển tiếp mang `From` của người gửi gốc).
+- Q3, Q9. Email phụ: tối đa 5, xác minh bằng link gửi tới chính email đó (hết hạn 24 giờ), duy nhất toàn hệ thống (không trùng `users.email` hay email phụ của người khác); **chỉ** để nhận ra người gửi thư.
+- Q4. Địa chỉ dự án `x+p{id}@...` (id trong link dự án, như `x+<id>@mail.asana.com` của Asana); người gửi phải là Biên tập trở lên, dự án chưa lưu trữ, không trong Trash.
+- Q11. **Bỏ** địa chỉ dự án có mã `{token}+p{id}@...`: thư tới đó bị bỏ im lặng (200), Settings không hiện nữa.
+- Q6. Gửi tới `x+p{id}@`: người đầu tiên ở **To** khớp tài khoản (email chính hoặc email phụ đã xác minh) là thành viên không phải Chỉ xem thì được giao; không khớp thì chưa giao như nay. Gửi tới `x@`: bỏ qua To (BR04). CC luôn bỏ qua.
+- Q7. Phần trước `@` của địa chỉ chung là `x` (biến `.env` `INBOUND_EMAIL_SHARED`, mặc định `x`).
+- Q8. Chỉ nhận ra người gửi khi thư **DKIM đạt với tên miền ký (`d=`) khớp tên miền `From`** (hoặc DMARC đạt nếu Mailgun gửi kết quả). SPF đạt thôi không đủ.
+- Q5. Thư tới địa chỉ chung không nhận ra người: đạt kiểm chữ ký nhưng email chưa gắn tài khoản thì gửi thư báo lỗi (hướng dẫn thêm email phụ), tối đa 5 thư mỗi địa chỉ mỗi ngày; không đạt kiểm chữ ký thì bỏ im lặng. Luôn trả 200 cho Mailgun.
+
+## Hiện trạng (khảo sát 2026-11-28)
+- `EmailToTaskService::receive` (`app/Services/EmailToTaskService.php:39`): tách `recipient` thành token và tag `p{id}`; token sai, tài khoản khóa, trùng Message-ID thì bỏ (200). Địa chỉ dự án dùng không được thì việc vào My tasks, dòng Inbox `email_issue`.
+- `InboundEmailController` (`app/Http/Controllers/InboundEmailController.php:18`): xác thực Mailgun, đọc `recipient`, `sender`, `subject`, `body-plain`, `stripped-text`, tệp. **Chưa đọc** `from`, `To`, `message-headers`.
+- Mailgun: `sender` là địa chỉ phong bì (envelope), `from` là ô From; `message-headers` (chuỗi JSON các cặp `[tên, giá trị]`) có `X-Mailgun-Spf`, `X-Mailgun-Dkim-Check-Result` (chỉ Pass/Fail, không nói tên miền ký); bản tin 05/2026 nói có thêm kết quả DMARC nhưng chưa rõ tên trường. Tên miền ký phải đọc từ `DKIM-Signature` (`d=`) hoặc `Authentication-Results`.
+- `gm.uit.edu.vn`: SPF Google, DKIM `google._domainkey`, DMARC `p=reject` (kiểm 2026-11-28): chuyển tiếp tay từ email UIT đạt kiểm chữ ký.
+
+## Các bước
+- [ ] 0. Thử thư thật trên bản online
+  - Bật tạm ghi `message-headers`, `from`, `To` của thư đến vào log (không ghi nội dung thư), gửi 4 thư tới địa chỉ có mã: Gmail cá nhân, email UIT (chuyển tiếp tay), thư tự chuyển tiếp qua quy tắc Gmail, thư giả `From` (gửi từ máy chủ SMTP khác ghi `From` là Gmail).
+  - Xong khi: biết chắc trường nào cho kết quả DKIM/DMARC và tên miền ký; ghi kết quả vào phần Hiện trạng; gỡ log. Opus 5.5, effort medium.
+- [ ] 1. Email phụ
+  - Bảng `user_emails` (`user_id`, `email` duy nhất, `verified_at`, timestamps; xóa theo user), migration + `erd.dbml`. `UserEmailService`: thêm (kiểm trùng cả `users.email`, tối đa 5), gửi link xác minh `URL::temporarySignedRoute` 24 giờ, gửi lại tối đa 3 lần/giờ, xóa. Đổi `users.email` sang email đã là email phụ của người khác thì chặn.
+  - Giao diện: Profile thêm mục "Other emails" (thêm, trạng thái chờ xác minh, gửi lại, xóa).
+  - File: `app/Models/UserEmail.php`, `app/Services/UserEmailService.php`, controller + route trong `routes/modules/account.php` (hoặc module đang chứa Profile), `account/profile.blade.php`, `mail/verify-email`.
+  - Xong khi: test thêm, trùng, quá 5, link hết hạn, link sai chữ ký, xóa; PHPUnit, Larastan, Pint. Opus 5.5, effort medium.
+- [ ] 2. Nhận ra người gửi và địa chỉ chung
+  - `InboundEmailController` đọc thêm `from`, `To`, `message-headers`. Lớp nhỏ `App\Support\MailAuth::sender(array $headers, string $from): ?string` trả email người gửi đã xác thực (Q8) hoặc null; có test với header thật lấy ở bước 0.
+  - `EmailToTaskService::receive`: phần trước `@` là `INBOUND_EMAIL_SHARED` (có hoặc không `+p{id}`) thì tìm người theo email đã xác thực (email chính hoặc email phụ đã xác minh, không khóa). Dự án theo Q4; không đủ quyền thì vào My tasks + dòng `email_issue` như hiện nay. Giao qua To theo Q6 (dùng `assign` với quyền của người gửi, `requireMember`). Không nhận ra người theo Q5 (thư báo lỗi gửi thẳng như mail cấp tài khoản, đếm bằng `RateLimiter`).
+  - Địa chỉ có mã: chỉ còn `{token}@...`; có tag `+...` thì bỏ (Q11).
+  - File: `InboundEmailController.php`, `EmailToTaskService.php`, `app/Support/MailAuth.php`, `config/services.php` (`inbound_email.shared`), `.env.example`, `mail/email-not-recognized`.
+  - Xong khi: test giả `From` không DKIM, DKIM đạt nhưng `d=` khác tên miền, email phụ chưa xác minh, tài khoản khóa, dự án không đủ quyền, To là thành viên/Chỉ xem/người lạ, giới hạn 5 thư báo lỗi, địa chỉ dự án có mã bị bỏ, địa chỉ có mã My tasks vẫn chạy. Opus 5.5, effort high.
+- [ ] 3. Giao diện Settings › Inbox address
+  - `x@...` hiện đầu (kèm "Send from: email chính + email phụ đã xác minh", link tới Profile); địa chỉ có mã bên dưới, ghi "For Gmail auto-forwarding rules", nút Generate a new address giữ nguyên; danh sách dự án chỉ hiện `x+p{id}@...`. "Recent emails" ghi thư tới địa chỉ nào.
+  - File: `email/inbox-address.blade.php`, `InboxAddressController`, `EmailToTaskService::address`.
+  - Xong khi: kiểm bằng trình duyệt cả hai theme; `InboxAddressTest` sửa theo. Sonnet 5.5, effort medium.
+- [ ] 4. Rà soát, tài liệu, deploy
+  - `security-reviewer` (bắt buộc), `php-reviewer`, `/code-review`; E2E smoke (a11y trang Profile, Inbox address).
+  - Tài liệu: `kien-truc-code.md` (dòng Email-to-Task), `trien-khai.md` (biến `INBOUND_EMAIL_SHARED`, Route Mailgun `.*@kairo-mail.tech` vẫn bắt `x@`; báo nhóm địa chỉ dự án có mã ngừng dùng), `progress.md`. Gộp `main`, deploy, gửi thử lại 4 thư ở bước 0.
+  - Xong khi: CI xanh, thư thật vào đúng chỗ trên bản online.
+
+## Rủi ro
+- Giả mạo `From`: chặn bằng DKIM khớp tên miền (Q8). Tên miền không ký DKIM thì không dùng được địa chỉ chung (vẫn dùng địa chỉ có mã).
+- Mailgun không gửi đủ thông tin chữ ký: bước 0 phát hiện; khi đó dừng và hỏi lại người dùng trước khi làm bước 2.
+- **Bỏ địa chỉ dự án có mã (Q11) làm mất thư im lặng** của ai đang dùng địa chỉ cũ: báo nhóm trước khi deploy, ghi ở `trien-khai.md`.
+- Thư báo lỗi (Q5) có thể bị dùng để gửi thư rác tới email của người khác: chỉ gửi khi thư đạt kiểm chữ ký (người nhận chính là người gửi thật), giới hạn 5 thư mỗi ngày.
+- Email phụ trùng email tài khoản khác: khóa duy nhất trên `user_emails.email` + kiểm `users.email` trong service; đổi email chính cũng phải kiểm.

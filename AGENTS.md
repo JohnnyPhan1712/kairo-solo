@@ -13,6 +13,7 @@
 - Không push lên repo của nhóm (`JohnnyPhan1712/task-management-website`) khi chưa được mình đồng ý rõ ràng.
 - Nghiệp vụ: `docs/decision.md` được ưu tiên; sau đó bám theo `README.md`, `PRODUCT.md`, đề bài `docs/project_requrement.md` khi có mâu thuẫn.
 - Không đưa `.env` hay khóa bí mật vào commit.
+- Việc đã duyệt kế hoạch: tự kiểm (test, review, trình duyệt) tới khi không còn lỗi rồi tự commit, gộp `main`, push; chỉ dừng hỏi khi cần quyết định nghiệp vụ chưa chốt hoặc khi deploy.
 
 ## Agent phụ (Claude Code, được tự gọi không cần hỏi; agent ECC)
 - Phiên chính giữ phần cần suy nghĩ: hỏi người dùng, đề xuất, chọn phương án, lập kế hoạch, code, duyệt kết quả.
