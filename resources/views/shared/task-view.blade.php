@@ -429,7 +429,8 @@
         </div>
         <div class="flex flex-1 flex-col" role="group" :aria-label="calTitle">
             <template x-for="w in calWeeks" :key="w.days[0].iso">
-                <div class="grid flex-1 border-b border-line" role="group" :aria-label="'Week of ' + $store.tasks.fmtDue(w.days[0].iso)"
+                {{-- flex-[1_0_auto]: a week with more lanes grows instead of being squeezed to an equal share (tasks spilled into the next week) --}}
+                <div class="grid flex-[1_0_auto] border-b border-line" role="group" :aria-label="'Week of ' + $store.tasks.fmtDue(w.days[0].iso)"
                      :style="calRows(w)"
                      @dragover.prevent="over = dayAt($event)" @drop.prevent="dropDay(dayAt($event))">
                     {{-- The days: lines, drop targets, the day number (month) and "Add task" --}}
@@ -456,6 +457,15 @@
                             <span x-show="mode === 'my'" class="dot-route shrink-0" :data-route="$store.tasks.route(it.t.project)" :title="$store.tasks.pname(it.t.project)"></span>
                             <x-avatar-js expr="it.t.assignee" :size="18" x-show="mode === 'project' && it.t.assignee" />
                         </div>
+                    </template>
+                    {{-- Month: "N more" under a day with folded tasks opens the whole week; "Show less" folds it back --}}
+                    {{-- x-if, not x-show: the string :style would wipe x-show's display:none --}}
+                    <template x-for="(n, c) in w.more" :key="c">
+                        <template x-if="n">
+                            <button type="button" class="mx-1 my-0.5 self-start rounded px-1.5 py-0.5 text-left text-[12px] text-fg-2 hover:bg-hover hover:text-fg"
+                                    :style="'grid-column: ' + (c + 1) + '; grid-row: ' + (w.lanes + 2)" :aria-expanded="w.open"
+                                    @click="calToggle(w)" x-text="w.open ? 'Show less' : n + ' more'"></button>
+                        </template>
                     </template>
                 </div>
             </template>

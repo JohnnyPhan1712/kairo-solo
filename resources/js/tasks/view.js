@@ -83,6 +83,7 @@ export default function register(Alpine, cfg) {
             calAt: iso(new Date(window.taskState ? window.taskState.now : Date.now())), // a day inside the week or month the Calendar shows
             tray: false, // the "No date" tray of the Calendar and the Timeline
             grab: null, // the day a Calendar task was picked up by
+            calOpen: [], // Calendar month: weeks opened by "N more" (first day of the week)
             tlNarrow: false, // the Timeline table shows only the names
             rowOver: null, // { id, after, nest }: the row or card a dragged task would be dropped above or below (BR22), or into (nest)
             subDrag: false, // 2026-11-19: kéo một hàng việc con dưới việc cha (List, Timeline): thả ra là bỏ làm việc con

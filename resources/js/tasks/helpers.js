@@ -33,6 +33,16 @@ export const dayIso = (n) => new Date(n * DAY).toISOString().slice(0, 10);
 export const TL_DAY_PX = { day: 40, week: 18, month: 5 };
 export const TL_DAYS = 280;
 export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Calendar month: a week shows at most this many lanes; the rest fold into "N more" under each day (Asana shows 4).
+export const CAL_LANES = 4;
+// A week's placed items folded to max lanes unless open: more[c] = items hidden on day column c (kept when open,
+// so "Show less" knows where to sit).
+export const calFold = (items, lanes, max, open) => {
+    const more = Array(7).fill(0);
+    if (lanes <= max) return { items, lanes, more, open: false };
+    for (const it of items) if (it.lane >= max) for (let c = it.col; c < it.col + it.span; c++) more[c]++;
+    return open ? { items, lanes, more, open } : { items: items.filter((it) => it.lane < max), lanes: max, more, open };
+};
 
 // A web address someone typed, as an absolute http(s) URL, or '' when it is not one. Links are only ever made from this,
 // so an href can never run javascript:.

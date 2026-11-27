@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { dateBucket, fileKind, filterRule, isHtml, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
+import { calFold, dateBucket, fileKind, filterRule, isHtml, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -77,3 +77,20 @@ const { avIndex } = await import('./common/utils.js');
 for (const [n, want] of [['Lan Nguyen', 8], ['Quan Tran', 5], ['Kairo Admin', 12], ['Trần Văn Á', 0], ['', 0], [null, 0]]) assert.equal(avIndex(n), want, String(n));
 // 2026-11-22: bình luận mở đầu bằng khối công thức (<div data-type="block-math">) vẫn là HTML (store.isHtmlBody dùng chung hàm này)
 assert.ok(isHtml('<div data-type="block-math" data-latex="x"></div><p>a</p>') && isHtml('<p>a</p>') && !isHtml('plain <p> text') && !isHtml(''));
+
+// 2026-11-28: Calendar tháng gập tuần quá 4 làn thành "N more" (như Asana); mở thì hiện đủ, vẫn giữ số để vẽ "Show less"
+{
+    const it = (lane, col, span = 1) => ({ lane, col, span });
+    const few = [it(0, 1), it(1, 1)];
+    assert.deepEqual(calFold(few, 2, 4, false), { items: few, lanes: 2, more: [0, 0, 0, 0, 0, 0, 0], open: false });
+    const many = [it(0, 1), it(1, 1), it(2, 1), it(3, 1), it(4, 1), it(5, 0, 3)];
+    const shut = calFold(many, 6, 4, false);
+    assert.equal(shut.lanes, 4);
+    assert.equal(shut.items.length, 4);
+    assert.deepEqual(shut.more, [1, 2, 1, 0, 0, 0, 0]);
+    const open = calFold(many, 6, 4, true);
+    assert.equal(open.items.length, 6);
+    assert.equal(open.lanes, 6);
+    assert.ok(open.open);
+    assert.equal(calFold(many, 6, Infinity, false).items.length, 6); // tuần (zoom week) không gập
+}

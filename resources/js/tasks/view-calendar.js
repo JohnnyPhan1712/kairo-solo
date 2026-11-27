@@ -1,5 +1,5 @@
 // taskView: tab Calendar (Đợt 20).
-import { iso, MONTHS, WEEKDAYS, DAY, dayNum, reduceMotion, mondayOf } from './helpers.js';
+import { iso, MONTHS, WEEKDAYS, DAY, dayNum, reduceMotion, mondayOf, CAL_LANES, calFold } from './helpers.js';
 
 export default () => ({
     // ---- Calendar (plan 2.4): tasks on their due date, a week or a month at a time, Monday first like Schedule.
@@ -114,13 +114,20 @@ export default () => ({
                     lanes[lane] = end;
                     return { t: s.t, col, span: end - col + 1, lane, cutL: s.from < a, cutR: s.to > b };
                 });
-            weeks.push({ days: wk, items, lanes: lanes.length });
+            weeks.push({ days: wk, ...calFold(items, lanes.length, this.zoom === 'month' ? CAL_LANES : Infinity, this.calOpen.includes(a)) });
         }
         return weeks;
     },
-    // Grid rows of a week: the day number (month) or a little space, one row per lane, then room for "Add task".
+    // Grid rows of a week: the day number (month) or a little space, one row per lane, the "N more" / "Show less" row,
+    // then room for "Add task".
     calRows(w) {
-        return `${this.calCols}; grid-template-rows: ${this.zoom === 'month' ? '2.25rem' : '0.375rem'} ${'auto '.repeat(w.lanes)}minmax(2.5rem, 1fr); min-height: ${this.zoom === 'month' ? '7.5rem' : '20rem'}`;
+        const more = w.more.some(Boolean) ? 'auto ' : '';
+        return `${this.calCols}; grid-template-rows: ${this.zoom === 'month' ? '2.25rem' : '0.375rem'} ${'auto '.repeat(w.lanes)}${more}minmax(2.5rem, 1fr); min-height: ${this.zoom === 'month' ? '7.5rem' : '20rem'}`;
+    },
+    // "N more" opens the whole week row in place, "Show less" folds it back (Asana's month calendar).
+    calToggle(w) {
+        const key = w.days[0].iso;
+        this.calOpen = w.open ? this.calOpen.filter((k) => k !== key) : [...this.calOpen, key];
     },
     // The day under the pointer (tasks lie over the days, so look through them).
     dayAt(e) {
