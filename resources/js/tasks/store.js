@@ -1,6 +1,6 @@
 // Store "tasks": việc, field, tệp, page, bình luận, lịch sử, mốc và phụ thuộc mà mọi màn hình cùng đọc (Đợt 20).
 import { fmtMins, parseMins } from '../planner-days.js';
-import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, toastOf, autoInk } from './helpers.js';
+import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, toastOf, autoInk, snapshot, changedOf } from './helpers.js';
 
 export default function register(Alpine, cfg) {
     Alpine.store('tasks', {
@@ -646,6 +646,30 @@ export default function register(Alpine, cfg) {
             t.assignee = name;
             this.fillSections(t);
             this.touch(t);
+        },
+        // Kế hoạch Undo bước 2: chạy change(), việc nào đổi khóa trong keys thì toast Undo trả lại (không gì đổi thì không toast).
+        // Toast "việc chờ dời theo" tới sau (organize.js shifted) gộp vào lastUndo: Undo đặt lại ngày của cả hai, không dời theo lần nữa.
+        undoable(tasks, keys, text, change) {
+            const snaps = snapshot(tasks, keys);
+            change();
+            const moved = changedOf(snaps);
+            if (!moved.length) return false;
+            const shifted = [];
+            const undo = async () => {
+                const sync = window.taskSync;
+                const dated = sync && shifted.length;
+                moved.forEach(({ t, was }) => {
+                    Object.entries(was).forEach(([k, v]) => (dated && (k === 'due' || k === 'start') ? sync.mirror(t, k, clone(v)) : (t[k] = clone(v))));
+                    this.touch(t);
+                });
+                if (dated) {
+                    const own = moved.filter(({ was }) => 'due' in was || 'start' in was).map(({ t }) => ({ task: t, before: { start_date: t.start || null, due: t.due || null } }));
+                    await sync.restoreShifted([...shifted, ...own]);
+                }
+            };
+            this.lastUndo = { at: Date.now(), text, undo, shifted };
+            toastOf({ text, undo, done: 'Undone' });
+            return true;
         },
         toast(text) {
             window.dispatchEvent(new CustomEvent('app-toast', { detail: text }));

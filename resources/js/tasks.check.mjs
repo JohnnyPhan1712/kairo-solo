@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { calFold, dateBucket, fileKind, filterRule, isHtml, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
+import { snapshot, changedOf, calFold, dateBucket, fileKind, filterRule, isHtml, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -94,3 +94,12 @@ assert.ok(isHtml('<div data-type="block-math" data-latex="x"></div><p>a</p>') &&
     assert.ok(open.open);
     assert.equal(calFold(many, 6, Infinity, false).items.length, 6); // tuần (zoom week) không gập
 }
+
+// Undo of an edit (Undo plan step 2): only tasks whose snapshotted keys changed count; the snapshot is a deep copy
+const ut = [{ id: 1, due: '2026-12-01', values: { 5: 'a' } }, { id: 2, due: '', values: {} }];
+const snaps = snapshot(ut, ['due', 'values']);
+ut[0].values[5] = 'b';
+assert.deepEqual(changedOf(snaps).map((s) => s.t.id), [1]);
+assert.equal(snaps[0].was.values[5], 'a');
+ut[0].values[5] = 'a';
+assert.equal(changedOf(snaps).length, 0);

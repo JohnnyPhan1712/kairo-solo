@@ -110,6 +110,11 @@ export default function register(Alpine) {
     function shifted(list) {
         if (!list?.length) return;
         list.forEach((s) => window.taskSync.adopt(s.task));
+        const last = st?.lastUndo; // vừa có toast Undo của thao tác gây ra lần dời này: gộp vào đó
+        if (last && Date.now() - last.at < 3000) {
+            last.shifted.push(...list);
+            return toast({ text: `${last.text} · ${list.length === 1 ? '1 waiting task' : list.length + ' waiting tasks'} moved with it`, undo: last.undo, done: 'Undone' });
+        }
         toast({
             text: list.length === 1 ? `“${list[0].task.title}” moved with the task it waits on` : `${list.length} waiting tasks moved with it`,
             undo: () => window.taskSync.restoreShifted(list),

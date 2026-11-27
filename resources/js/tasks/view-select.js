@@ -54,8 +54,7 @@ export default () => ({
     bulkSection(key, label) {
         // Việc con không có section của dự án (theo việc cha); ở My tasks thì có section riêng của tôi
         const list = this.selTasks.filter((t) => this.mode === 'my' || !t.parent);
-        list.forEach((t) => this.st.setValue(t, this.sectionField, key));
-        this.$dispatch('app-toast', `${list.length} tasks moved to ${label}`);
+        this.st.undoable(list, ['values'], `${list.length} tasks moved to ${label}`, () => list.forEach((t) => this.st.setValue(t, this.sectionField, key)));
     },
     bulkProject(code) {
         const list = this.selTasks.filter((t) => !t.parent); // việc con theo dự án của việc cha
@@ -70,17 +69,15 @@ export default () => ({
     },
     bulkAssign(name) {
         const list = this.selTasks;
-        list.forEach((t) => this.st.setAssignee(t, name));
-        this.$dispatch('app-toast', name ? `${list.length} tasks assigned to ${name}` : `${list.length} tasks unassigned`);
+        this.st.undoable(list, ['assignee', 'values', 'myPos', 'planned'], name ? `${list.length} tasks assigned to ${name}` : `${list.length} tasks unassigned`, () => list.forEach((t) => this.st.setAssignee(t, name)));
     },
     bulkSetDue(v) {
         const list = this.selTasks;
-        list.forEach((t) => {
+        this.st.undoable(list, ['due', 'start', 'repeat'], v ? `${list.length} tasks due ${this.st.fmtDue(v)}` : `${list.length} tasks have no due date now`, () => list.forEach((t) => {
             t.due = v;
             if (!v || (t.start && t.start.slice(0, 10) >= v.slice(0, 10))) t.start = '';
             this.st.touch(t);
-        });
-        this.$dispatch('app-toast', v ? `${list.length} tasks due ${this.st.fmtDue(v)}` : `${list.length} tasks have no due date now`);
+        }));
         // Về rỗng để lần sau chọn lại đúng ngày này vẫn áp dụng (dueSkip: lần đổi về rỗng này không phải người chọn)
         if (v) (this.dueSkip = true), (this.bulkDue = '');
     },
