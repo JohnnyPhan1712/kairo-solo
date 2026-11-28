@@ -161,17 +161,19 @@ export default () => ({
     tlSetDay(t) {
         const g = this.tlGhost;
         if (!this.canOrder || t.due || !g || g.id !== t.id) return;
-        t.due = g.to;
-        t.start = g.span > 1 ? g.from : '';
         this.tlGhost = null;
-        this.st.touch(t);
-        this.$dispatch('app-toast', '“' + t.title + (t.start ? '” now runs ' + this.st.fmtSpan(t) : '” is due ' + this.st.fmtDue(t.due)));
+        this.st.undoable([t], ['due', 'start'], () => this.st.datesText(t), () => {
+            t.due = g.to;
+            t.start = g.span > 1 ? g.from : '';
+            this.st.touch(t);
+        });
     },
     // The x on the Dates cell: no start or due date any more (the bar goes, the row takes a date again by a click).
     tlClear(t) {
-        t.due = t.start = '';
-        this.st.touch(t);
-        this.$dispatch('app-toast', '“' + t.title + '” has no dates now');
+        this.st.undoable([t], ['due', 'start'], '“' + t.title + '” has no dates now', () => {
+            t.due = t.start = '';
+            this.st.touch(t);
+        });
     },
     // A task from the "No date" tray dropped on the chart: due that day.
     tlDrop(e) {
@@ -179,8 +181,10 @@ export default () => ({
         this.drag = this.over = null;
         const x = e.clientX - this.$refs.tlChart.getBoundingClientRect().left;
         if (!this.canOrder || !t || t.due || x < 0 || e.target.closest('[data-tl-left]')) return;
-        t.due = dayIso(this.tlStart + Math.floor(x / this.dayW));
-        this.st.touch(t);
-        this.$dispatch('app-toast', '“' + t.title + '” is due ' + this.st.fmtDue(t.due));
+        const due = dayIso(this.tlStart + Math.floor(x / this.dayW));
+        this.st.undoable([t], ['due'], () => this.st.datesText(t), () => {
+            t.due = due;
+            this.st.touch(t);
+        });
     },
 });

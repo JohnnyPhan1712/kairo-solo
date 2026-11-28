@@ -135,6 +135,7 @@ export default () => ({
         e.preventDefault();
         const s = this.st.span(t);
         const [from0, to0, time, x0] = [dayNum(s.from), dayNum(s.to), t.due.slice(10), e.clientX];
+        const start0 = { start: t.start, due: t.due };
         let n = 0;
         const move = (ev) => {
             const k = Math.round((ev.clientX - x0) / this.dayW);
@@ -152,8 +153,10 @@ export default () => ({
             if (!n) return;
             this.tlSkip = true;
             setTimeout(() => (this.tlSkip = false));
-            this.st.touch(t);
-            this.$dispatch('app-toast', '“' + t.title + '”: ' + this.st.fmtSpan(t));
+            // Kéo xong mới chụp: trả về ngày lúc nhấn rồi đặt lại ngày mới trong undoable (Undo về đúng chỗ cũ)
+            const to = { start: t.start, due: t.due };
+            Object.assign(t, start0);
+            this.st.undoable([t], ['start', 'due'], () => '“' + t.title + '”: ' + this.st.fmtSpan(t), () => (Object.assign(t, to), this.st.touch(t)));
         };
         this.tlDrag = t.id;
         addEventListener('pointermove', move);

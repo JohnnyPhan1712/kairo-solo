@@ -633,10 +633,16 @@ export default function register(Alpine, cfg) {
                 this.subDrag = false;
                 if (out) return this.st.setParent(list[0], null).then((ok) => ok && this.move(to, sub, list));
                 if ([this.groupField, sub && this.subField].some((f) => f && f.locked)) return this.$dispatch('app-toast', this.st.lockHint([this.groupField, this.subField].find((f) => f && f.locked)));
-                list.forEach((t) => {
+                const g = this.groups.find((x) => x.key === to);
+                const s = sub && (g?.subs || this.boardLanes || []).find((x) => x && x.key === sub);
+                this.st.undoable(list, ['values'], () => this.movedText(list, g, s), () => list.forEach((t) => {
                     if (this.groupField) this.st.setValue(t, this.groupField, to === '_none' ? '' : to);
                     if (sub && this.subField) this.st.setValue(t, this.subField, sub === '_none' ? '' : sub);
-                });
+                }));
+            },
+            // Câu của toast kéo sang nhóm khác (kế hoạch Undo bước 4)
+            movedText(list, g, s) {
+                return `${list.length === 1 ? '“' + list[0].title + '”' : list.length + ' tasks'} moved to ${[g?.label, s?.label].filter(Boolean).join(' · ')}`;
             },
             // Đợt 12: kéo một việc đang chọn thì kéo cả nhóm đã chọn (theo thứ tự hàng), như Asana
             dragged() {
@@ -675,9 +681,17 @@ export default function register(Alpine, cfg) {
                 if (!moving.length || moving.some((x) => x.id === target.id)) return;
                 if (over?.nest) return this.st.setParent(moving[0], target.parent ? target.parent.id : target.id);
                 if (out) return this.st.setParent(moving[0], null).then((ok) => ok && this.dropRow(target, g, s, moving, { after }));
-                let changed = false;
                 const locked = [this.groupField, s && this.subField].find((f) => f && f.locked);
                 if (locked && moving.some((t) => !g.tasks.some((x) => x.id === t.id) || (s && !s.tasks.some((x) => x.id === t.id)))) return this.$dispatch('app-toast', this.st.lockHint(locked));
+                const k = this.mode === 'my' ? 'myPos' : 'pos';
+                // Đổi nhóm (giá trị field) thì toast Undo trả cả nhóm lẫn thứ tự; chỉ đổi thứ tự trong nhóm thì không (Q2)
+                const regroup = moving.some((t) => (this.groupField && !g.tasks.some((x) => x.id === t.id)) || (s && this.subField && !s.tasks.some((x) => x.id === t.id)));
+                const run = () => this.placeRows(target, g, s, moving, after, k);
+                if (!regroup) return run();
+                this.st.undoable(moving, ['values', k], () => this.movedText(moving, g, s), run);
+            },
+            placeRows(target, g, s, moving, after, k) {
+                let changed = false;
                 moving.forEach((t) => {
                     const other = !g.tasks.some((x) => x.id === t.id);
                     const otherSub = !!s && !s.tasks.some((x) => x.id === t.id);
@@ -687,7 +701,6 @@ export default function register(Alpine, cfg) {
                 });
                 if (this.sortKey !== 'custom') return changed || this.orderHint();
                 // Các việc đang kéo nằm liền nhau ngay trên/dưới target, chia đều khoảng giữa hai việc đứng yên kề bên
-                const k = this.mode === 'my' ? 'myPos' : 'pos';
                 const rest = (s || g).tasks.filter((x) => !moving.includes(x));
                 const i = rest.findIndex((x) => x.id === target.id) + (after ? 1 : 0);
                 const [a, b] = [rest[i - 1], rest[i]];

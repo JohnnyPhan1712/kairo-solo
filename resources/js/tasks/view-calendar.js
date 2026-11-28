@@ -145,10 +145,11 @@ export default () => ({
         const n = t && t.due && day ? dayNum(day) - dayNum(this.grab || t.due) : 0;
         this.drag = this.over = this.grab = null;
         if (!t || !day || (t.due && !n)) return;
-        if (t.due) this.st.shiftDates(t, n);
-        else t.due = day;
-        this.st.touch(t);
-        this.$dispatch('app-toast', '“' + t.title + (t.start ? '” now runs ' + this.st.fmtSpan(t) : '” is due ' + this.st.fmtDue(t.due)));
+        this.st.undoable([t], ['due', 'start'], () => this.st.datesText(t), () => {
+            if (t.due) this.st.shiftDates(t, n);
+            else t.due = day;
+            this.st.touch(t);
+        });
     },
     addOnDay(day) {
         const title = this.draft.trim();

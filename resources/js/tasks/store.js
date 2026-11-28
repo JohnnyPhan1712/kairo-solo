@@ -649,11 +649,13 @@ export default function register(Alpine, cfg) {
         },
         // Kế hoạch Undo bước 2: chạy change(), việc nào đổi khóa trong keys thì toast Undo trả lại (không gì đổi thì không toast).
         // Toast "việc chờ dời theo" tới sau (organize.js shifted) gộp vào lastUndo: Undo đặt lại ngày của cả hai, không dời theo lần nữa.
+        // text có thể là hàm: đọc sau change() (câu theo ngày mới, kéo thả Calendar/Timeline)
         undoable(tasks, keys, text, change) {
             const snaps = snapshot(tasks, keys);
             change();
             const moved = changedOf(snaps);
             if (!moved.length) return false;
+            if (typeof text === 'function') text = text();
             const shifted = [];
             const undo = async () => {
                 const sync = window.taskSync;
@@ -670,6 +672,10 @@ export default function register(Alpine, cfg) {
             this.lastUndo = { at: Date.now(), text, undo, shifted };
             toastOf({ text, undo, done: 'Undone' });
             return true;
+        },
+        // Câu toast khi kéo đổi ngày (Calendar, Timeline)
+        datesText(t) {
+            return '“' + t.title + (t.start ? '” now runs ' + this.fmtSpan(t) : '” is due ' + this.fmtDue(t.due));
         },
         toast(text) {
             window.dispatchEvent(new CustomEvent('app-toast', { detail: text }));

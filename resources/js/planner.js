@@ -336,7 +336,17 @@ export default function initPlanner(root, sync = null) {
                 const back = () => ((quiet = true), info.revert(), (quiet = false));
                 const late = lateFor(e.extendedProps.taskId, e.end);
                 if (late) return back(), tooLate(late), refresh();
-                if (sync && e.id) sync.move(e, back);
+                if (sync && e.id) {
+                    sync.move(e, back);
+                    // Q2: Undo đặt lại giờ cũ trên lưới (quiet: không lưu lần nữa) rồi lưu giờ cũ; lỗi thì về giờ mới
+                    const [s0, e0, s1, e1] = [info.oldEvent.start, info.oldEvent.end, e.start, e.end];
+                    const set = (a, b) => ((quiet = true), e.setDates(a, b), (quiet = false), refresh());
+                    toast({
+                        text: +s1 !== +s0 ? `Moved “${e.title}” to ${tasks().fmtWhen(s1)}` : `Changed the length of “${e.title}”`,
+                        undo: () => (set(s0, e0), sync.move(e, () => set(s1, e1))),
+                        done: 'Time restored',
+                    });
+                }
             }
             refresh();
         },
