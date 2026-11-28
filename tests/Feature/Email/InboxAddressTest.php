@@ -8,9 +8,11 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\UserEmail;
 use App\Services\ProjectService;
+use App\Support\MailAuth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\SignedMail;
 use Tests\TestCase;
 
 /** Settings → Inbox address: UC32 (FR34, NFR05). */
@@ -27,6 +29,7 @@ class InboxAddressTest extends TestCase
         parent::setUp();
         config(['services.inbound_email.signing_key' => self::KEY, 'services.inbound_email.domain' => 'in.kairo.test']);
         Storage::fake('local');
+        $this->app->instance(MailAuth::class, SignedMail::trust());
         $this->me = User::factory()->create(['timezone' => 'Asia/Ho_Chi_Minh']);
     }
 
@@ -34,9 +37,11 @@ class InboxAddressTest extends TestCase
     {
         $ts = (string) now()->timestamp;
         $token = Str::random(50);
-        $this->post('/webhooks/inbound-email', ['recipient' => $to, 'sender' => 'office@example.edu', 'subject' => $subject,
-            'Message-Id' => '<'.Str::random(12).'@x>', 'timestamp' => $ts, 'token' => $token, 'signature' => hash_hmac('sha256', $ts.$token, self::KEY),
-        ] + InboundEmailTest::signedBy($this->me->email, to: $to))->assertOk();
+        $this->post('/webhooks/inbound-email/mime', ['recipient' => $to, 'sender' => 'office@example.edu',
+            // địa chỉ chung: thư của chính mình; địa chỉ có mã: thư của văn phòng (đã xác thực thì ghi email ở From)
+            'body-mime' => SignedMail::raw(['From' => preg_match('/^x[+@]/', $to) ? $this->me->email : 'office@example.edu', 'To' => $to, 'Subject' => $subject]),
+            'timestamp' => $ts, 'token' => $token, 'signature' => hash_hmac('sha256', $ts.$token, self::KEY),
+        ])->assertOk();
     }
 
     public function test_the_shared_address_comes_first_with_the_emails_i_can_send_from(): void

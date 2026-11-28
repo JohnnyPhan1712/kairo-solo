@@ -25,7 +25,7 @@
 - Mailgun **không** ghi `X-Mailgun-Dkim-Check-Result`. Thư từ ngoài vào (Gmail, `gm.uit.edu.vn`) có `Authentication-Results: mxa.mailgun.org; dkim=pass header.d=gmail.com …; dmarc=pass … header.from=gmail.com` đứng đầu `message-headers`, kèm `X-Mailgun-Incoming: Yes`. `MailAuth` trên nhánh (dựa vào `X-Mailgun-Dkim-Check-Result`) sẽ bỏ mọi thư.
 - Gmail và email UIT ký `h=` gồm `from`, `to`, `cc` (ký cả khi không có Cc), `message-id`; mỗi thư một chữ ký, đúng một Message-ID. Bcc: To không có địa chỉ Kairo (đúng như luật Q12).
 - **Không tin được header của Mailgun:** thư gửi qua Mailgun SMTP (đường nội bộ của Mailgun) không được kiểm, không có `Authentication-Results` của Mailgun; thư tự chèn `Authentication-Results: mxa.mailgun.org; dkim=pass header.d=gmail.com`, `X-Mailgun-Incoming: Yes`, `DKIM-Signature d=gmail.com` giả thì tới Kairo nguyên vẹn, giống thư thật. Phong bì (`sender`) cũng đặt tùy ý. Ai có tài khoản Mailgun đều giả được người gửi.
-- Kết luận: nhận ra người gửi chỉ an toàn khi Kairo **tự kiểm chữ ký DKIM** trên thư gốc (raw MIME). Chờ người dùng chọn hướng; chưa gộp `main`.
+- Kết luận: nhận ra người gửi chỉ an toàn khi Kairo **tự kiểm chữ ký DKIM** trên thư gốc (raw MIME). Người dùng chọn hướng này (2026-11-29), làm ở bước 2b; chưa gộp `main`.
 
 ## Các bước
 - [x] 0. Thử thư thật trên bản online (xem Kết quả bước 0)
@@ -46,6 +46,12 @@
   - `x@...` hiện đầu (kèm "Send from: email chính + email phụ đã xác minh", link tới Profile); địa chỉ có mã bên dưới, ghi "For Gmail auto-forwarding rules", nút Generate a new address giữ nguyên; danh sách dự án chỉ hiện `x+p{id}@...`. "Recent emails" ghi thư tới địa chỉ nào.
   - File: `email/inbox-address.blade.php`, `InboxAddressController`, `EmailToTaskService::address`.
   - Xong khi: kiểm bằng trình duyệt cả hai theme; `InboxAddressTest` sửa theo. Sonnet 5.5, effort medium.
+- [x] 2b. Kairo tự kiểm DKIM trên thư gốc (chốt 2026-11-29 sau bước 0)
+  - Mailgun: URL chuyển tiếp kết thúc bằng `mime` thì gửi `body-mime` (thư gốc), vẫn ký HMAC, bỏ `body-plain`, `body-html` và tệp đính kèm ([tài liệu](https://documentation.mailgun.com/docs/mailgun/user-manual/receive-forward-store/receive-http)). Route mới `POST /webhooks/inbound-email/mime` cùng controller; route cũ giữ (thư không có `body-mime` thì không nhận ra người gửi, địa chỉ có mã vẫn chạy).
+  - Đọc MIME (tiêu đề, phần text/plain, tệp đính kèm) bằng `zbateson/mail-mime-parser`. Kiểm DKIM tự viết trong `MailAuth` theo RFC 6376 (`phpmailer/dkimvalidator` sai khi header gập dòng, thiếu `c=`, nhiều chữ ký): chỉ `rsa-sha256`, khóa ≥ 1024 bit, khóa lấy qua DNS `{s}._domainkey.{d}`; cần **một** chữ ký đạt có `d=` trùng đúng tên miền From, `h=` có `from`, ô To/Cc chứa địa chỉ Kairo, `message-id`, không `l=`, chưa hết hạn `x=`. Giữ luật đúng một From/Message-ID, tối đa một To/Cc.
+  - Test: thư mẫu ký bằng `dkimpy` (thư viện Python độc lập) với khóa thử, cả relaxed và simple, header gập dòng, ký thừa (`h=` có `cc` khi không có Cc); sửa header/thân, đổi khóa, `d=` khác, `rsa-sha1`, `l=` thì bị từ chối.
+  - Bản online: đổi URL chuyển tiếp trong route Mailgun sang `/webhooks/inbound-email/mime` (người dùng làm hoặc đồng ý), gửi lại thư thật (Gmail, UIT, thư giả qua Mailgun SMTP).
+  - Kết quả (2026-11-29): làm như trên; rà soát (security-reviewer, php-reviewer) thêm: tên header Kairo dùng viết khác (`T_o`, `Message_ID`, thư viện MIME gộp tên chỉ theo chữ số) thì bỏ thư; bắt ký `to`, `subject`, `content-type` (và `cc` khi có); thư mở đầu bằng khoảng trắng hay có byte NUL bị bỏ; `body-mime` không bị TrimStrings cắt; chuẩn hóa thân thư tuyến tính (regex lỗi từng làm thân thành rỗng); tệp tạm xóa cả khi lỗi; thư đã xác thực ghi người gửi là email ở From. PHPUnit 658 test, Larastan, Pint đạt. Còn: bước 6 thư thật (deploy nhánh lên bản online, đổi URL route Mailgun).
 - [ ] 4. Rà soát, tài liệu, deploy
   - `security-reviewer` (bắt buộc), `php-reviewer`, `/code-review`; E2E smoke (a11y trang Profile, Inbox address).
   - Tài liệu: `kien-truc-code.md` (dòng Email-to-Task), `trien-khai.md` (biến `INBOUND_EMAIL_SHARED`, Route Mailgun `.*@kairo-mail.tech` vẫn bắt `x@`; báo nhóm địa chỉ dự án có mã ngừng dùng), `progress.md`. Gộp `main`, deploy, gửi thử lại 4 thư ở bước 0.

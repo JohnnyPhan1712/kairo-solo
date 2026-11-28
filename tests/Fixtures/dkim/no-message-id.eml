@@ -1,0 +1,33 @@
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/simple; d=sender.test;
+ i=@sender.test; q=dns/txt; s=sel; t=1795891708; h=content-type : from
+ : to : cc : subject; bh=eVfDKg2LNmIBm5mEEy9SZycsoUqXwLJNu/g5sMDuHYw=;
+ b=mrozLoTDxyVigPw+6Ce+vhoFK9CoWc9wDe2wGmWtzy5siqwjAAjCVUJ/gSLc8zHuz/5io
+ gSyBRsbLzhlBMpCVS95+1hs9Fpk8riy2LUWc4SHsDV5HlIUz3NHMkuwpcOh+P6g03kJPn7O
+ IbjNdWeTLcvWJRorvUCIb/z8HAz2csvJ617xiaASGwfaCioTlvTAK8FtKk+A93ZBX9gfWcr
+ 9kw40yiPyNwp50UwyKaEUJ6CzO5z584j8cMmDzn0f5/DaE0EJtxWBl5J1mvoVfvsSuecgXa
+ W9KBZPrN7gx5dk0SOlnIKNAlk5n6HC3fPZzGjQJWUPKFMCiFNhL3wi/hxjvg==
+From: "Ana Tran (UIT)" <Ana@Sender.Test>
+To: Team <team@other.test>,
+	X+P3@Inbox.Kairo.Test
+Subject:   Lab   report	 due 
+Date: Sun, 29 Nov 2026 10:00:00 +0700
+Message-ID: <m1@sender.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Nộp báo cáo   trước thứ Sáu.  
+Cảm ơn	
+
+--b1
+Content-Type: text/plain; name="notes.txt"
+Content-Disposition: attachment; filename="notes.txt"
+Content-Transfer-Encoding: base64
+
+aGVsbG8gbm90ZXM=
+--b1--
+
+

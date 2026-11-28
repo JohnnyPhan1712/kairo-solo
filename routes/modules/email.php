@@ -4,7 +4,7 @@
 // Đường dẫn của module (bảng 2.16, chương 2):
 //   GET, POST    /settings/inbox-address
 //   Ngoài nhóm web (xem cuối file):
-//   POST         /webhooks/inbound-email   (xác thực chữ ký Mailgun)
+//   POST         /webhooks/inbound-email, /webhooks/inbound-email/mime   (xác thực chữ ký Mailgun)
 
 use App\Http\Controllers\InboundEmailController;
 use App\Http\Controllers\InboxAddressController;
@@ -18,4 +18,7 @@ Route::middleware('auth')->group(function () {
 // Webhook email không dùng session: gỡ cả nhóm web (session, cookie, CSRF, kiểm tra tài khoản khóa).
 // UC31, NFR05: tự xác thực chữ ký, timestamp, token dùng một lần trong controller
 Route::post('/webhooks/inbound-email', [InboundEmailController::class, 'receive'])->name('webhooks.inbound-email')
+    ->withoutMiddleware('web');
+// URL kết thúc bằng `mime`: Mailgun gửi thư gốc ở `body-mime` để Kairo tự kiểm DKIM (địa chỉ chung `x@`, BR103)
+Route::post('/webhooks/inbound-email/mime', [InboundEmailController::class, 'receive'])->name('webhooks.inbound-email.mime')
     ->withoutMiddleware('web');

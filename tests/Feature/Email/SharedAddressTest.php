@@ -11,11 +11,13 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\UserEmail;
 use App\Services\ProjectService;
+use App\Support\MailAuth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Tests\SignedMail;
 use Tests\TestCase;
 
 /** Địa chỉ chung `x@` / `x+p{id}@` (Email forwarding kiểu Asana, kế hoạch 2026-11-28 bước 2; Q4, Q5, Q6, Q8). */
@@ -33,20 +35,25 @@ class SharedAddressTest extends TestCase
         config(['services.inbound_email.signing_key' => self::KEY, 'services.inbound_email.domain' => 'in.kairo.test', 'services.inbound_email.shared' => 'x']);
         Storage::fake('local');
         Mail::fake();
+        $this->app->instance(MailAuth::class, SignedMail::trust());
         $this->me = User::factory()->create(['email' => 'me@gmail.com']);
     }
 
-    /** Thư tới $to do $from gửi; $signed: có chữ ký DKIM khớp tên miền. Ô To mặc định là $to; $over['To'], $over['Cc'] đổi được. */
+    /**
+     * Thư gốc tới $to do $from gửi, qua URL `mime`; $signed: có chữ ký DKIM thật của tên miền From. Ô To mặc định là $to;
+     * $over: 'To', 'Cc', 'subject', 'd' (tên miền ký khác), 'tamper' (sửa thân sau khi ký).
+     */
     private function send(string $to, string $from = 'me@gmail.com', bool $signed = true, array $over = []): TestResponse
     {
         $ts = (string) now()->timestamp;
         $token = Str::random(50);
-        $auth = $signed ? InboundEmailTest::signedBy($from, to: $over['To'] ?? $to, cc: $over['Cc'] ?? '')
-            : ['from' => $from, 'message-headers' => json_encode([['X-Mailgun-Spf', 'Pass'], ['From', $from], ['To', $to]])];
+        $headers = ['From' => "Someone <$from>", 'To' => $over['To'] ?? $to] + (isset($over['Cc']) ? ['Cc' => $over['Cc']] : [])
+            + ['Subject' => $over['subject'] ?? 'Lab report', 'Date' => now()->toRfc2822String()];
+        $raw = $signed ? SignedMail::raw($headers, d: $over['d'] ?? null) : SignedMail::unsigned($headers);
 
-        return $this->post('/webhooks/inbound-email', $over + $auth + [
-            'recipient' => $to, 'sender' => $from, 'subject' => $over['subject'] ?? 'Lab report', 'Message-Id' => '<'.Str::random(12).'@mail.gmail.com>',
-            'body-plain' => 'Hello', 'timestamp' => $ts, 'token' => $token, 'signature' => hash_hmac('sha256', $ts.$token, self::KEY),
+        return $this->post('/webhooks/inbound-email/mime', [
+            'recipient' => $to, 'sender' => $from, 'body-mime' => isset($over['tamper']) ? str_replace('Hello', 'Hellp', $raw) : $raw,
+            'timestamp' => $ts, 'token' => $token, 'signature' => hash_hmac('sha256', $ts.$token, self::KEY),
         ])->assertOk();
     }
 
@@ -82,8 +89,8 @@ class SharedAddressTest extends TestCase
     public function test_an_unsigned_or_forged_email_is_dropped_without_a_reply(): void
     {
         $this->send('x@in.kairo.test', signed: false);
-        $this->send('x@in.kairo.test', over: InboundEmailTest::signedBy('me@gmail.com', 'evil.example', to: 'x@in.kairo.test'));
-        $this->send('x@in.kairo.test', over: InboundEmailTest::signedBy('me@gmail.com', result: 'Fail', to: 'x@in.kairo.test'));
+        $this->send('x@in.kairo.test', over: ['d' => 'evil.example']);
+        $this->send('x@in.kairo.test', over: ['tamper' => true]);
 
         $this->assertSame([0, 0], [Task::count(), InboundEmail::count()]);
         Mail::assertNothingQueued();
