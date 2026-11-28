@@ -6,14 +6,14 @@
 - **Giai đoạn 6:** dùng thử, cải tiến theo yêu cầu người dùng gửi trong chat. Giai đoạn 1–5 xong. Báo cáo đồ án ngừng cập nhật từ 2026-11-25 (`docs/notes/reports/`); tính năng mới không đưa vào báo cáo.
 - **Mọi nhánh tính năng đã gộp `main`** (2026-11-28, `f5c5bf1`): MCP (41 tool, 4 prompt), Meeting, Google Calendar hai chiều (bỏ xuất lịch `.ics`), Light mode, responsive mobile, Page kiểu Asana, Markdown và KaTeX, mời thẳng, gói sửa giao diện 2026-11-27, phím tắt nhóm 1 và 2, Undo mở rộng, E2E Playwright + CI.
 - **Bản online** `https://kairo-mail.tech` (Azure, Mailgun; cách làm ở `docs/trien-khai.md`). **Deploy gần nhất `ea8b6f6` (2026-11-26)**: tới hết MCP đợt 3 và Meeting. **Chưa deploy** mọi thứ sau đó: Google Calendar hai chiều (bật Calendar API và 3 scope, mục 15 `trien-khai.md`; người dùng cấp lại quyền ở Settings › Apps), Light mode, mobile, gói giao diện 2026-11-27 (migration `2026_11_29_000100` không chạy ngược: sao lưu CSDL trước), Undo, phím tắt.
+- **Gantt và Calendar theo Asana đã gộp `main`** (2026-11-28, kế hoạch `docs/plans/2026-11-28-timeline-gantt.md`): tab Timeline đổi tên Gantt, zoom tới Years giữ ngày giữa, critical path, baseline từ nhật ký, Auto-schedule, Calendar Month cuộn liên tục. Migration mới `2026_11_29_000200` (đổi tên tab), chưa deploy.
 - Kiểm tra trên `main`: PHPUnit, Larastan (baseline), Pint, E2E và axe đều chạy trong CI; cách chạy ở `kien-truc-code.md` mục 4.
 
 ## Việc tiếp theo (đã duyệt, quy trình ở `docs/plans/README.md`)
-1. **Timeline và Calendar theo Asana:** `docs/plans/2026-11-28-timeline-gantt.md` (sửa lệch zoom, zoom xa, critical path, baseline, tự xếp lịch; Calendar Month cuộn liên tục).
-2. **Email forwarding kiểu Asana:** `docs/plans/2026-11-28-email-forwarding.md`; chỉ làm bước 1–3 trên nhánh, không gộp `main`.
-3. **Google Classroom:** không làm API; còn kiểm hạn, tên việc, link bài sau khi người dùng thêm lớp đầu tiên (cách dùng ở `nghiep-vu/tich-hop.md`).
-4. **Meeting:** thử lại một buổi Meet thật có chọn ngôn ngữ Tiếng Việt ở bảng Transcripts (lần thử 2026-11-26 Meet chép tiếng Việt thành tiếng Anh vô nghĩa; họp tiếng Việt thì dùng Record now).
-5. **Sản phẩm nộp chưa có:** slide, video demo, Project Hub, SQL dump, minh chứng kiểm thử (ảnh vào `docs/notes/reports/assets/`).
+1. **Email forwarding kiểu Asana:** `docs/plans/2026-11-28-email-forwarding.md`; chỉ làm bước 1–3 trên nhánh, không gộp `main`.
+2. **Google Classroom:** không làm API; còn kiểm hạn, tên việc, link bài sau khi người dùng thêm lớp đầu tiên (cách dùng ở `nghiep-vu/tich-hop.md`).
+3. **Meeting:** thử lại một buổi Meet thật có chọn ngôn ngữ Tiếng Việt ở bảng Transcripts (lần thử 2026-11-26 Meet chép tiếng Việt thành tiếng Anh vô nghĩa; họp tiếng Việt thì dùng Record now).
+4. **Sản phẩm nộp chưa có:** slide, video demo, Project Hub, SQL dump, minh chứng kiểm thử (ảnh vào `docs/notes/reports/assets/`).
 
 ## Để sau (chỉ làm khi người dùng tự báo, không xếp vào kế hoạch)
 - Hiệu năng đổi tab My tasks/Project (đã đo 150–950 ms vì List, Board, Timeline, Calendar luôn trong DOM): chỉ vẽ view đang mở (`x-if`, giữ vị trí cuộn).

@@ -26,7 +26,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
     Route::patch('/projects/{project}/star', [ProjectController::class, 'star']);
     Route::patch('/projects/{project}/status', [ProjectController::class, 'status']);
-    Route::get('/projects/{project}/baseline', [ProjectController::class, 'baseline']); // G4: Baseline của Gantt
+    Route::get('/projects/{project}/baseline', [ProjectController::class, 'baseline'])->middleware('throttle:30,1,baseline'); // G4: Baseline của Gantt (rà soát: đọc nhật ký nặng)
     Route::get('/projects/{project}/contribution/export', [ProjectController::class, 'exportContribution'])->name('projects.contribution.export');
     Route::post('/projects/{project}/import', [ProjectController::class, 'import']);
     Route::post('/projects/{project}/import/confirm', [ProjectController::class, 'confirmImport']);

@@ -73,6 +73,20 @@ class BaselineTest extends TestCase
         $this->assertEquals([$a => ['start' => '', 'due' => '']], $this->baseline('2030-03-02'));
     }
 
+    public function test_a_task_restored_from_trash_keeps_its_dates_of_that_day(): void
+    {
+        $this->travelTo('2030-03-01 03:00:00');
+        $a = $this->task('A', '2030-03-10', '2030-03-08');
+        $this->travelTo('2030-03-02 03:00:00');
+        $this->patchJson("/tasks/$a", ['due' => '2030-03-20', 'start_date' => '2030-03-18'])->assertOk();
+        $this->travel(10)->minutes();
+        $this->deleteJson("/tasks/$a")->assertOk();
+        $this->postJson("/trash/task/$a/restore")->assertOk();
+
+        $this->assertEquals([$a => ['start' => '2030-03-08', 'due' => '2030-03-10']], $this->baseline('2030-03-01'));
+        $this->assertEquals([$a => ['start' => '2030-03-18', 'due' => '2030-03-20']], $this->baseline('2030-03-02'));
+    }
+
     public function test_who_can_ask_and_which_dates(): void
     {
         $this->travelTo('2030-03-05 03:00:00');

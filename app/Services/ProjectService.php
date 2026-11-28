@@ -134,6 +134,8 @@ class ProjectService
      * người xem, dựng lại từ nhật ký (không có bảng riêng): giá trị hiện tại, trường nào có dòng nhật ký sau mốc thì lấy
      * giá trị cũ của dòng sớm nhất sau mốc. Việc tạo sau mốc không có; việc trong Trash không trả (Gantt không vẽ).
      * shortcut: dòng gộp 5 phút (BR39) bắt đầu trước nửa đêm và nối sau nửa đêm làm mốc đó lệch, chỉ trong 5 phút quanh mốc.
+     * shortcut: việc chuyển vào dự án sau mốc vẫn có (với ngày lúc đó), việc chuyển đi thì không; khi cần đúng tuyệt đối thì
+     * xét dòng nhật ký đổi project_id. Giờ bắt đầu (start_time) không dựng lại: thanh Gantt chỉ cần ngày.
      *
      * @return array<int, array{start: string, due: string}> id việc => ngày theo dạng của TaskPresenter
      */
@@ -145,14 +147,18 @@ class ProjectService
             ->mapWithKeys(fn (Task $t) => [$t->id => ['start_date' => $t->getRawOriginal('start_date'), 'due_at' => $t->getRawOriginal('due_at')]])
             ->all();
 
-        // Mới trước cũ: dòng sớm nhất sau mốc được ghi sau cùng
-        AuditLog::where('auditable_type', (new Task)->getMorphClass())->whereIn('auditable_id', array_keys($plan))
-            ->where('created_at', '>', $cutoff)->orderByDesc('created_at')->orderByDesc('id')
-            ->get(['auditable_id', 'old_values'])
-            ->each(function (AuditLog $log) use (&$plan) {
+        // Mới trước cũ (id tăng theo thời gian): dòng sớm nhất sau mốc được ghi sau cùng. Chỉ đọc dòng có đổi ngày, từng dòng
+        // một (rà soát: dự án lớn, lịch sử dài); việc của dự án lấy bằng truy vấn con thay vì danh sách id
+        AuditLog::where('auditable_type', (new Task)->getMorphClass())
+            ->whereIn('auditable_id', $project->tasks()->where('created_at', '<=', $cutoff)->select('id'))
+            ->where('created_at', '>', $cutoff)
+            ->whereRaw("JSON_CONTAINS_PATH(old_values, 'one', '$.start_date', '$.due_at')")
+            ->orderByDesc('id')->toBase()->select(['auditable_id', 'old_values'])->cursor()
+            ->each(function (object $log) use (&$plan) {
+                $old = json_decode($log->old_values, true);
                 foreach (['start_date', 'due_at'] as $key) {
-                    if (array_key_exists($key, $log->old_values ?? [])) {
-                        $plan[$log->auditable_id][$key] = $log->old_values[$key];
+                    if (isset($plan[$log->auditable_id]) && array_key_exists($key, $old)) {
+                        $plan[$log->auditable_id][$key] = $old[$key];
                     }
                 }
             });

@@ -17,6 +17,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        // Tab người dùng tự đặt tên "Gantt" cũng về "Timeline": chấp nhận, chỉ để lùi trên máy dev
         DB::table('views')->where('type', 'timeline')->where('name', 'Gantt')->update(['name' => 'Timeline']);
     }
 };
