@@ -122,6 +122,23 @@ class MoveUndoTest extends TestCase
         $this->assertCount(1, $task->blocking()->get());
     }
 
+    /** Undo đưa việc về dự án cũ: phải còn Biên tập ở đó (bị hạ xuống Xem, dự án bị lưu trữ thì 403, việc vẫn ở dự án mới). */
+    public function test_undo_needs_edit_access_to_the_old_project(): void
+    {
+        foreach (['demoted', 'archived'] as $case) {
+            $this->from->members()->where('user_id', $this->mate->id)->update(['role' => ProjectMember::EDITOR]); // vòng trước đã hạ
+            $task = $this->task("Mine $case", ['creator_id' => $this->mate->id]);
+            $to = app(ProjectService::class)->create($this->mate, "To $case");
+            $batch = $this->actingAs($this->mate)->patchJson("/tasks/$task->id", ['project_id' => $to->id])->assertOk()->json('batch_id');
+            $case === 'demoted'
+                ? $this->from->members()->where('user_id', $this->mate->id)->update(['role' => ProjectMember::VIEWER])
+                : $this->from->update(['archived_at' => now()]);
+
+            $this->postJson("/undo/$batch")->assertForbidden();
+            $this->assertSame($to->id, $task->fresh()->project_id);
+        }
+    }
+
     public function test_other_edits_have_no_batch_and_still_merge_in_history(): void
     {
         $task = $this->task('Draft');

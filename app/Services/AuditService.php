@@ -245,6 +245,12 @@ class AuditService
         abort_unless($root->user_id === $user->id && $root->created_at->gt(now()->subSeconds($within)), 403);
         $items = $long ? $logs->unique('project_id') : collect([$root]); // lô MCP có thể trải nhiều dự án: xét quyền dòng đầu của mỗi dự án
         $items->each(fn ($l) => $this->abortIfBlocked($l, $this->find($l->auditable_type, $l->auditable_id), $user));
+        // Undo chuyển dự án đưa việc về dự án cũ: dòng đầu chỉ xét dự án hiện tại, nên xét thêm quyền Biên tập ở dự án cũ
+        $moves = $logs->filter(fn ($l) => $l->action === 'updated' && array_key_exists('project_id', $l->new_values ?? []));
+        $moves->pluck('old_values.project_id')->filter()->unique()->each(function ($from) use ($user) {
+            abort_if($this->project($from) === null, 403, 'You cannot restore this item.');
+            $this->abortIfBlocked((new AuditLog)->forceFill(['auditable_type' => 'task', 'project_id' => $from]), null, $user);
+        });
         abort_if($long && $this->changedSince($logs), 409, 'Something in it was changed after, so it cannot be undone. Restore single values from History in Kairo.');
 
         return $this->safely(fn () => $this->batch(function () use ($logs, $batch) {

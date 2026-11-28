@@ -279,6 +279,12 @@ export const pending = () => {
             const w = m.get(key);
             if (w) m.delete(key), w.resolve(value);
         },
+        // Lấy lời hứa ra lúc gửi: thao tác sau đó chờ lần gửi sau, không nhận nhầm kết quả của lần này
+        take(key) {
+            const w = m.get(key);
+            m.delete(key);
+            return (value) => w?.resolve(value);
+        },
     };
 };
 export const toastOf = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));

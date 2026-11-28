@@ -164,8 +164,16 @@ export default function register(Alpine) {
 
         const url = `/tasks/${t.id}`;
         if (Object.keys(patch).length) {
-            const r = await api('PATCH', url, patch);
-            if ('project_id' in patch) moves.settle(t.id, r.batch_id); // toast chuyển dự án: lô để Undo (kế hoạch Undo bước 6)
+            // toast chuyển dự án: lô để Undo (kế hoạch Undo bước 6); lấy ra trước khi gửi để lần chuyển tiếp theo chờ lô của nó
+            const moved = 'project_id' in patch ? moves.take(t.id) : null;
+            let r;
+            try {
+                r = await api('PATCH', url, patch);
+            } catch (e) {
+                moved?.(null);
+                throw e;
+            }
+            moved?.(r.batch_id);
             shifted(r.shifted);
         }
         if (now.status !== before.status) {
