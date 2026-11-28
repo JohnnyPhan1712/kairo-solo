@@ -11,7 +11,7 @@
 - Viết bằng tiếng Việt; chỉ dùng tiếng Anh khi cần chú thích trong ngoặc ( ) hoặc khi nội dung bắt buộc viết bằng tiếng Anh.
 - Chỉ làm trong thư mục này. KHÔNG sửa, commit hay push gì ở `D:\Workspace\Projects\task-management-website` (bản của nhóm).
 - Không push lên repo của nhóm (`JohnnyPhan1712/task-management-website`) khi chưa được mình đồng ý rõ ràng.
-- Nghiệp vụ: `docs/decision.md` được ưu tiên; sau đó bám theo `README.md`, `PRODUCT.md`, đề bài `docs/project_requrement.md` khi có mâu thuẫn.
+- Nghiệp vụ: `docs/nghiep-vu/` được ưu tiên, rồi `docs/decision.md`, `README.md`, `PRODUCT.md`, đề bài `docs/project_requrement.md` khi có mâu thuẫn. Đổi hành vi module nào thì sửa file module đó trong cùng commit.
 - Không đưa `.env` hay khóa bí mật vào commit.
 - Việc đã duyệt kế hoạch: tự kiểm (test, review, trình duyệt) tới khi không còn lỗi rồi tự commit, gộp `main`, push; chỉ dừng hỏi khi cần quyết định nghiệp vụ chưa chốt hoặc khi deploy.
 
@@ -25,20 +25,21 @@
 
 ## Mục lục (chỉ đọc khi cần)
 - Việc đang làm, tồn đọng: `docs/progress.md`
+- Nghiệp vụ từng module (quy tắc, use case, file code, quyết định; đọc file của module sắp sửa): `docs/nghiep-vu/`, mục lục và quy tắc chung ở `docs/nghiep-vu/README.md`
 - Cách code (đọc trước khi code): `docs/kien-truc-code.md`
 - Triển khai, vận hành bản online (đọc khi deploy): `docs/trien-khai.md`
 - CSDL (đọc khi đụng bảng, cột): `docs/erd.dbml`
-- Quyết định đã chốt và lý do: `docs/decision.md`
+- Quyết định chung đã chốt (phạm vi, quy trình, công cụ, deploy, giao diện chung): `docs/decision.md`
 - Việc lớn (nhiều module, nhiều phiên): kế hoạch ở `docs/plans/`, cách làm và mẫu ở `docs/plans/README.md`; PRD, `/prp-plan`, `blueprint` cũng lưu ở đó
-- `docs/notes/`: tài liệu người dùng lưu; chỉ đọc khi người dùng nhắc tên hoặc chủ đề, chỉ ghi khi được bảo
+- `docs/notes/`: tài liệu người dùng lưu; chỉ đọc khi người dùng nhắc tên hoặc chủ đề (đường dẫn nằm trong file khác không tính là nhắc), chỉ ghi khi được bảo; tài liệu agent cần đọc thường xuyên để ở `docs/`, không để ở đây
 - Báo cáo đồ án (Word, các chương `.md`, assets): `docs/notes/reports/`, ngừng cập nhật từ 2026-11-25; như mọi thứ trong `docs/notes/`, chỉ đọc khi được nhắc
 - Rà soát: `/code-review`, `/ponytail-review` (code); skill `impeccable` (giao diện)
 - Lưu trữ: `docs/archived/` chỉ giữ tư liệu còn đúng (khảo sát, mẫu; không đọc trừ khi cần); tài liệu lỗi thời hoặc sai thì xóa hẳn (git còn lịch sử)
 
 ## Cách vận hành bộ nhớ
 - Đầu phiên: đọc `AGENTS.md`, rồi `docs/progress.md`.
-- Cuối phiên (hoặc ngay khi người dùng báo dừng / nghỉ / chốt phiên): tự động cập nhật `docs/progress.md` (và file kế hoạch đang làm ở `docs/plans/`), thêm quyết định mới vào `docs/decision.md` (nếu có), cập nhật `docs/kien-truc-code.md` nếu quy ước đổi, rồi xuất tóm tắt bàn giao phiên (đã làm gì, trạng thái test/git, việc tiếp theo kèm model + effort đề xuất) mà không cần nhắc từng bước.
-- Lưu vào `docs/notes/` chỉ khi người dùng bảo: mỗi chủ đề một file, thêm một dòng vào `docs/notes/_index.md`.
+- Cuối phiên (hoặc ngay khi người dùng báo dừng / nghỉ / chốt phiên): tự động cập nhật `docs/progress.md` (và file kế hoạch đang làm ở `docs/plans/`), thêm quyết định mới vào file module ở `docs/nghiep-vu/` hoặc `docs/decision.md` (nếu có), cập nhật `docs/kien-truc-code.md` nếu quy ước đổi, rồi xuất tóm tắt bàn giao phiên (đã làm gì, trạng thái test/git, việc tiếp theo kèm model + effort đề xuất) mà không cần nhắc từng bước.
+- Lưu vào `docs/notes/` chỉ khi người dùng bảo: mỗi chủ đề một file, tên file nói rõ chủ đề.
 - Khi mình nhắc lại một điều từ lần thứ 2 trở đi: đề xuất 1 dòng để thêm vào `AGENTS.md`, chỉ thêm khi mình đồng ý.
 - Giữ `AGENTS.md` dưới 50 dòng; nếu dài hơn, đề xuất tách chi tiết sang `docs/`.
 - Không viết quy tắc vào `CLAUDE.md` (chỉ là cầu nối `@AGENTS.md`).

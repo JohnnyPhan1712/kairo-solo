@@ -44,7 +44,7 @@
 - [ ] 4. G4: `GET /projects/{project}/baseline?date=` (`authorize('view')`) trả `{ task_id: { start, due } }` dựng từ `audit_logs` (đi ngược các dòng sau cuối ngày theo múi giờ người xem); config `timeline.baseline` (ngày) + `timeline.showBaseline`; hộp chọn ngày + Clear trong Options; vẽ thanh mờ. Test PHPUnit: đổi hạn sau ngày baseline, việc tạo sau, việc trong Trash, quyền. Opus 5.5, effort high.
 - [ ] 5. G5: khảo sát Asana Auto-schedule; công tắc `timeline.autoSchedule`; việc mới tạo trong Timeline nhận ngày theo cách Asana. Opus 5.5, effort medium.
 - [ ] 6. C1–C3 Calendar Month cuộn liên tục: `calDays`/`calWeeks` dựng theo khoảng tuần (cửa sổ quanh khung nhìn, nới khi cuộn tới mép, giữ vị trí khi nới phía trên); `calTitle` theo tuần ở đầu khung; `navStep`, `navToday` cuộn thay vì đổi `calAt` ở Month; hàng cao cố định, hàng mở theo số việc; kéo thả `dropDay`, "Add task" theo ngày, "N more" giữ nguyên. File: `tasks/view-calendar.js`, `shared/task-view.blade.php`, `tasks/helpers.js` (+ check Node). Kiểm hiệu năng: số phần tử DOM không tăng mãi khi cuộn xa. Opus 5.5, effort high.
-- [ ] 7. Rà soát (`php-reviewer`, `/code-review`, `impeccable`), E2E (zoom giữ tâm, baseline hiện, Calendar cuộn qua tháng và ‹ ›), `kien-truc-code.md`, `decision.md`, `progress.md`; gộp `main`.
+- [ ] 7. Rà soát (`php-reviewer`, `/code-review`, `impeccable`), E2E (zoom giữ tâm, baseline hiện, Calendar cuộn qua tháng và ‹ ›), `kien-truc-code.md`, `nghiep-vu/to-chuc-viec.md`, `progress.md`; gộp `main`.
 
 ## Rủi ro
 - Dựng baseline từ nhật ký chậm với dự án nhiều việc: một truy vấn lấy dòng `updated` của việc trong dự án sau ngày đó, xử lý ở PHP; cache theo (dự án, ngày) nếu cần.

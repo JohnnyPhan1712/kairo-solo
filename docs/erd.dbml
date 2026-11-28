@@ -13,6 +13,7 @@ Table users {
   name varchar(255) [not null]
   email varchar(255) [not null, unique]
   password varchar(255) [not null]
+  must_change_password boolean [not null, default: false, note: 'tài khoản do quản trị cấp: bắt đặt mật khẩu ở lần đăng nhập đầu (EnsurePasswordChanged)']
   role varchar(10) [not null, default: 'user', note: 'user | admin']
   is_locked boolean [not null, default: false]
   timezone varchar(64) [not null]
@@ -411,7 +412,7 @@ Table google_connections {
   access_token text [note: 'mã hóa, sống khoảng 1 giờ']
   expires_at timestamp
   needs_reconnect boolean [not null, default: false, note: 'Google thu hồi quyền: báo kết nối lại']
-  push_calendar boolean [not null, default: false, note: 'ghi Due, Planned có giờ lên lịch chính Google']
+  push_calendar boolean [not null, default: false, note: 'ghi hạn (Due) của việc lên lịch chính Google (Show my due dates)']
   imported_at timestamp [note: 'lần cuối hỏi Meet API']
   created_at timestamp
   updated_at timestamp

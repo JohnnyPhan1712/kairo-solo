@@ -4,7 +4,7 @@
 - Mục tiêu: địa chỉ dễ gõ tay `x@kairo-mail.tech` (My tasks) và `x+p12@kairo-mail.tech` (dự án), Kairo nhận ra người qua địa chỉ gửi có kiểm chữ ký thư.
 - Không làm: tự chuyển tiếp vào dự án, tên ngắn cho dự án, email thành Message, người theo dõi/CC, trả lời email thành bình luận, đăng nhập hoặc nhận thông báo bằng email phụ, Email Bridge cho người ngoài.
 
-## Đã chốt (chi tiết lý do ở `decision.md` 2026-11-28)
+## Đã chốt (chi tiết lý do ở mục Quyết định của `docs/nghiep-vu/tich-hop.md`)
 - Q1. Mục đích: địa chỉ dễ gõ tay trên điện thoại.
 - Q2. **Giữ** địa chỉ có mã `{inbox_token}@...` cho My tasks (dùng cho quy tắc tự chuyển tiếp của Gmail, vì thư tự chuyển tiếp mang `From` của người gửi gốc).
 - Q3, Q9. Email phụ: tối đa 5, xác minh bằng link gửi tới chính email đó (hết hạn 24 giờ), duy nhất toàn hệ thống (không trùng `users.email` hay email phụ của người khác); **chỉ** để nhận ra người gửi thư.

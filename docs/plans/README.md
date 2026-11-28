@@ -7,7 +7,7 @@ File đi qua các trạng thái: **ý tưởng** (ghi lời người dùng + câ
 - PRD (`/prp-prd`, chỉ khi ý tưởng còn mơ hồ) và kế hoạch (`planner`, `/prp-plan`, skill `blueprint`) đều lưu ở đây, không lưu vào `.claude/PRPs/` hay `plans/` như mặc định của ECC. PRD đặt tên `...-prd.md`.
 - Người dùng duyệt kế hoạch rồi mới code; code trên nhánh `feat/<ten-viec>`.
 - Xong bước nào đánh dấu `[x]` ngay; cuối phiên cập nhật cả file kế hoạch lẫn dòng trỏ trong `progress.md`.
-- Quyết định chốt trong lúc làm ghi vào `docs/decision.md`, không ghi ở đây.
+- Quyết định chốt trong lúc làm ghi vào mục Quyết định của file module ở `docs/nghiep-vu/` (quyết định chung vào `docs/decision.md`), không ghi ở đây; đổi hành vi thì sửa luôn quy tắc, use case của module.
 - Gộp vào `main` xong: tóm tắt vào `progress.md`, rồi xóa file kế hoạch (xem lại bằng `git log -- docs/plans/`).
 
 ## Mẫu

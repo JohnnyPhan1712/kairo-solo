@@ -86,7 +86,7 @@ Hai điểm khác biệt:
 
 | Hạng mục | Trạng thái |
 | --- | --- |
-| Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trong `docs/notes/reports/` (mục 15); báo cáo Word đang đồng bộ theo `.md` |
+| Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trong `docs/notes/reports/` (mục 15); báo cáo ngừng cập nhật từ 2026-11-25; đặc tả hiện hành ở `docs/nghiep-vu/` |
 | UI mockup (Blade tĩnh, dữ liệu giả lập) | Đã xóa 2026-11-17 khi trang thật thay hết; partial dùng chung ở `resources/views/shared/` |
 | Giai đoạn 4 (code) | Xong và đã rà soát cuối: tài khoản, Inbox, My tasks, dự án (List/Board/Timeline/Calendar), section/field, thành viên + lời mời, bình luận, Messages, Activity, Trash, nguồn lịch `.ics`, Schedule, xuất lịch, Tài liệu/Page, Dashboard + Đóng góp, Quản trị, Email-to-Task, Thông báo, Import/Export CSV + Undo import, mẫu dự án/thuộc tính tự lưu |
 | CSDL | 23 bảng nghiệp vụ theo ERD (gồm `project_templates`, `field_templates`, `mention_logs`, `away_ranges`), khóa ngoại, CHECK, cột sinh `owner_flag`; seeder demo |
@@ -320,11 +320,15 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 | Tài liệu | Nội dung |
 | --- | --- |
 | [docs/project_requrement.md](docs/project_requrement.md) | Đề bài |
-| `docs/notes/reports/` | Báo cáo: file Word (bản làm việc thật) và mỗi phần một file `.md` có tiền tố số |
-| [docs/decision.md](docs/decision.md) | Quyết định đã chốt, được ưu tiên khi tài liệu mâu thuẫn |
+| [docs/nghiep-vu/](docs/nghiep-vu/README.md) | Đặc tả sống theo module: quy tắc, use case, file code, quyết định; được ưu tiên khi tài liệu mâu thuẫn |
+| [docs/decision.md](docs/decision.md) | Quyết định chung: phạm vi, quy trình, công cụ, triển khai, giao diện chung |
 | [docs/progress.md](docs/progress.md) | Việc đang làm, tồn đọng |
-| [docs/notes/](docs/notes/_index.md) | Ghi chú theo chủ đề: `dac-ta-use-case.md` (agent chỉ đọc khi được nhắc); cách code ở `docs/kien-truc-code.md`, triển khai ở `docs/trien-khai.md`; CSDL ở `docs/erd.dbml` |
-| `docs/archived/` | Lưu trữ, không dùng nữa (rà soát sản phẩm, rà soát CSDL, danh sách màn mockup, so sánh Asana, bản kế hoạch/tiến độ cũ…) |
+| [docs/kien-truc-code.md](docs/kien-truc-code.md) | Quy ước code, cách kiểm tra, lỗi đã gặp |
+| [docs/erd.dbml](docs/erd.dbml) | CSDL |
+| [docs/trien-khai.md](docs/trien-khai.md) | Triển khai, vận hành bản online |
+| [docs/plans/](docs/plans/README.md) | Kế hoạch việc lớn |
+| `docs/notes/` | Tài liệu người dùng lưu; `reports/`: báo cáo đồ án (Word và các chương `.md`), ngừng cập nhật từ 2026-11-25 |
+| `docs/archived/` | Tư liệu khảo sát ứng dụng khác, mẫu sơ đồ |
 | [PRODUCT.md](PRODUCT.md) | Định hướng sản phẩm / UI |
 
 ## 16. AI Development Log
