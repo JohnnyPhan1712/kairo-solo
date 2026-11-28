@@ -1,6 +1,6 @@
 <?php
 
-// 2026-11-26, Meeting (docs/plans/2026-11-25-meeting.md):
+// 2026-11-26, Meeting (docs/nghiep-vu/meeting.md):
 //   GET           /meetings             trang Meetings (Upcoming, Past meetings)
 //   POST          /meetings/record      { calendar_event_id? }: bắt đầu tự ghi âm (bước 7)
 //   POST          /meetings/{meeting}/parts    Ghi tiếp (phần ghi mới)

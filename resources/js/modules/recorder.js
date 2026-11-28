@@ -1,4 +1,4 @@
-// 2026-11-26, Meeting bước 7: tự ghi âm trong trình duyệt (docs/plans/2026-11-25-meeting.md, Q12–Q15).
+// 2026-11-26, Meeting bước 7: tự ghi âm trong trình duyệt (docs/nghiep-vu/meeting.md, Q12–Q15).
 // Âm thanh tab họp (getDisplayMedia) + micro trộn bằng AudioContext, MediaRecorder cắt đoạn 30 giây; mỗi đoạn gửi lên máy chủ
 // theo thứ tự (part, seq). Mất mạng thì giữ đoạn trong bộ nhớ và gửi lại; tải lại trang thì "Continue recording" mở phần ghi mới.
 import { api } from '../common/utils.js';

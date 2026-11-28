@@ -1,4 +1,4 @@
-// 2026-11-26, Meeting (docs/plans/2026-11-25-meeting.md): view Meetings (meetingList) và trang một meeting (meetingPage).
+// 2026-11-26, Meeting (docs/nghiep-vu/meeting.md): view Meetings (meetingList) và trang một meeting (meetingPage).
 import { api, keepAlive } from '../common/utils.js';
 
 const toast = (el, detail) => el.dispatchEvent(new CustomEvent('app-toast', { detail, bubbles: true }));
