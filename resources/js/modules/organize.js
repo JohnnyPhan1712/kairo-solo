@@ -103,6 +103,8 @@ export default function register(Alpine) {
     const apply = (t, j, sent) => {
         const fresh = toStore(j);
         if (JSON.stringify(shape(t)) === sent) Object.assign(t, fresh);
+        // Đổi trong lúc gửi (vd. Undo về đúng bản cũ): watcher đã so với bản cũ nên không xếp hàng, phải xếp lại ở đây
+        else queue.add(t);
         synced.set(t.id, JSON.stringify(shape(fresh)));
     };
 
