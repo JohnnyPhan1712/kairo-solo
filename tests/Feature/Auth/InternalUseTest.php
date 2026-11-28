@@ -42,6 +42,7 @@ class InternalUseTest extends TestCase
             ->assertRedirect()->assertSessionHasNoErrors();
         $lan = User::where('email', 'lan@example.edu')->sole();
         $this->assertSame(['Lan Pham', 'user', false, true], [$lan->name, $lan->role, $lan->is_locked, $lan->must_change_password]);
+        $this->assertTrue($lan->hasVerifiedEmail()); // Q13: quản trị viên cấp cho đúng email, địa chỉ chung nhận ra ngay
         $this->assertSame(1, $lan->fields()->count());   // dữ liệu mặc định như đăng ký (User::created)
         $this->assertGreaterThan(0, $lan->views()->count());
         $this->assertSame(5, $lan->workingHours()->count());

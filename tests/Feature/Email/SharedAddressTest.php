@@ -36,12 +36,13 @@ class SharedAddressTest extends TestCase
         $this->me = User::factory()->create(['email' => 'me@gmail.com']);
     }
 
-    /** Thư tới $to do $from gửi; $signed: có chữ ký DKIM khớp tên miền. */
+    /** Thư tới $to do $from gửi; $signed: có chữ ký DKIM khớp tên miền. Ô To mặc định là $to; $over['To'], $over['Cc'] đổi được. */
     private function send(string $to, string $from = 'me@gmail.com', bool $signed = true, array $over = []): TestResponse
     {
         $ts = (string) now()->timestamp;
         $token = Str::random(50);
-        $auth = $signed ? InboundEmailTest::signedBy($from) : ['from' => $from, 'message-headers' => json_encode([['X-Mailgun-Spf', 'Pass'], ['From', $from]])];
+        $auth = $signed ? InboundEmailTest::signedBy($from, to: $over['To'] ?? $to, cc: $over['Cc'] ?? '')
+            : ['from' => $from, 'message-headers' => json_encode([['X-Mailgun-Spf', 'Pass'], ['From', $from], ['To', $to]])];
 
         return $this->post('/webhooks/inbound-email', $over + $auth + [
             'recipient' => $to, 'sender' => $from, 'subject' => $over['subject'] ?? 'Lab report', 'Message-Id' => '<'.Str::random(12).'@mail.gmail.com>',
@@ -81,11 +82,40 @@ class SharedAddressTest extends TestCase
     public function test_an_unsigned_or_forged_email_is_dropped_without_a_reply(): void
     {
         $this->send('x@in.kairo.test', signed: false);
-        $this->send('x@in.kairo.test', over: InboundEmailTest::signedBy('me@gmail.com', 'evil.example'));
-        $this->send('x@in.kairo.test', over: InboundEmailTest::signedBy('me@gmail.com', result: 'Fail'));
+        $this->send('x@in.kairo.test', over: InboundEmailTest::signedBy('me@gmail.com', 'evil.example', to: 'x@in.kairo.test'));
+        $this->send('x@in.kairo.test', over: InboundEmailTest::signedBy('me@gmail.com', result: 'Fail', to: 'x@in.kairo.test'));
 
         $this->assertSame([0, 0], [Task::count(), InboundEmail::count()]);
         Mail::assertNothingQueued();
+    }
+
+    public function test_kairo_must_be_in_to_or_cc_so_a_mail_someone_else_received_cannot_be_sent_on(): void
+    {
+        $project = $this->project();
+        $address = "x+p{$project->id}@in.kairo.test";
+
+        // Q12: thư mình gửi bạn, bạn gửi lại tới Kairo (phong bì đổi, chữ ký vẫn đạt); Bcc; thư gửi x@ bị đẩy sang dự án
+        $this->send('x@in.kairo.test', over: ['To' => 'friend@gmail.com']);
+        $this->send($address, over: ['To' => 'friend@gmail.com', 'Cc' => 'x@in.kairo.test']);
+
+        $this->assertSame([0, 0], [Task::count(), InboundEmail::count()]);
+        Mail::assertNothingQueued(); // không xác thực được: bỏ im lặng, không gửi thư hướng dẫn
+        // Cc địa chỉ dự án khi gửi cho người khác thì được
+        $this->send($address, over: ['To' => 'friend@gmail.com', 'Cc' => $address]);
+        $this->assertSame($project->id, Task::sole()->project_id);
+    }
+
+    public function test_an_unconfirmed_account_email_is_not_recognized_until_confirmed(): void
+    {
+        $this->me->forceFill(['email_verified_at' => null])->save(); // Q13: tài khoản tự đăng ký (email chưa ai xác nhận)
+
+        $this->send('x@in.kairo.test');
+        $this->assertSame(0, Task::count());
+        Mail::assertQueued(NotificationMail::class, fn ($m) => $m->kind === 'email-not-recognized' && $m->hasTo('me@gmail.com'));
+
+        $this->me->markEmailAsVerified();
+        $this->send('x@in.kairo.test');
+        $this->assertSame($this->me->id, Task::sole()->assignee_id);
     }
 
     public function test_an_unconfirmed_other_email_or_a_locked_account_is_not_recognized(): void
@@ -138,8 +168,8 @@ class SharedAddressTest extends TestCase
         $address = "x+p{$project->id}@in.kairo.test";
 
         // người đầu tiên có tài khoản quyết định: không giao được thì thôi, không xét người sau
-        $this->send($address, over: ['To' => 'viewer@uit.edu.vn, later@uit.edu.vn', 'subject' => 'A']);
-        $this->send($address, over: ['To' => 'outsider@uit.edu.vn', 'subject' => 'B']);
+        $this->send($address, over: ['To' => 'viewer@uit.edu.vn, later@uit.edu.vn', 'Cc' => $address, 'subject' => 'A']);
+        $this->send($address, over: ['To' => 'outsider@uit.edu.vn', 'Cc' => $address, 'subject' => 'B']);
         $this->send($address, over: ['subject' => 'C']);
 
         $this->assertSame([null], Task::where('source', 'email')->pluck('assignee_id')->unique()->values()->all());
@@ -150,7 +180,7 @@ class SharedAddressTest extends TestCase
     {
         $other = User::factory()->create(['email' => 'friend@gmail.com']);
 
-        $this->send('x@in.kairo.test', over: ['To' => 'friend@gmail.com']);
+        $this->send('x@in.kairo.test', over: ['To' => 'friend@gmail.com', 'Cc' => 'x@in.kairo.test']);
 
         $this->assertSame($this->me->id, Task::sole()->assignee_id); // BR04: việc cá nhân chỉ của mình
         $this->assertFalse(Task::where('assignee_id', $other->id)->exists());
@@ -161,7 +191,7 @@ class SharedAddressTest extends TestCase
         $project = $this->project(ProjectMember::VIEWER);
         $this->member($project, ProjectMember::EDITOR, 'ta@uit.edu.vn');
 
-        $this->send("x+p{$project->id}@in.kairo.test", over: ['To' => 'ta@uit.edu.vn']);
+        $this->send("x+p{$project->id}@in.kairo.test", over: ['To' => 'ta@uit.edu.vn', 'Cc' => "x+p{$project->id}@in.kairo.test"]);
 
         $task = Task::sole();
         $this->assertSame([null, $this->me->id], [$task->project_id, $task->assignee_id]);

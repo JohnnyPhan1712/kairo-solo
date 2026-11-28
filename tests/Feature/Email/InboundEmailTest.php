@@ -46,15 +46,16 @@ class InboundEmailTest extends TestCase
         return ($user ?? $this->me)->inbox_token.'@in.kairo.test';
     }
 
-    /** Trường của một thư gửi từ $email có chữ ký DKIM đạt, tên miền ký khớp (như Gmail gửi thẳng). */
-    public static function signedBy(string $email, ?string $d = null, string $result = 'Pass'): array
+    /** Trường của một thư gửi từ $email tới ô To $to (Cc $cc) có chữ ký DKIM đạt, tên miền ký khớp (như Gmail gửi thẳng). */
+    public static function signedBy(string $email, ?string $d = null, string $result = 'Pass', string $to = '', string $cc = ''): array
     {
         $d ??= substr($email, strrpos($email, '@') + 1);
 
-        return ['from' => $email, 'message-headers' => json_encode([
+        return ['from' => $email, 'To' => $to, 'message-headers' => json_encode(array_values(array_filter([
             ['X-Mailgun-Dkim-Check-Result', $result], ['X-Mailgun-Spf', 'Pass'], ['From', "Someone <$email>"],
-            ['DKIM-Signature', "v=1; a=rsa-sha256; c=relaxed/relaxed; d=$d; s=20230601; h=from:to:subject; bh=abc; b=xyz"],
-        ])];
+            $to === '' ? null : ['To', $to], $cc === '' ? null : ['Cc', $cc], ['Message-ID', '<'.md5($email.$to).'@mail.example>'],
+            ['DKIM-Signature', "v=1; a=rsa-sha256; c=relaxed/relaxed; d=$d; s=20230601; h=from:to:cc:subject:date:message-id; bh=abc; b=xyz"],
+        ])))];
     }
 
     /** Một lần gọi webhook đã ký đúng kiểu Mailgun; $over ghi đè trường, $files là tệp attachment-N. Mặc định thư do chính mình gửi. */
@@ -67,7 +68,8 @@ class InboundEmailTest extends TestCase
             'Message-Id' => '<'.Str::random(12).'@mail.example.edu>', 'body-plain' => 'Please revise section 3.',
             'timestamp' => $ts, 'token' => $token,
             'signature' => hash_hmac('sha256', (is_array($ts) ? '' : $ts).(is_array($token) ? '' : $token), self::KEY),
-        ] + self::signedBy($this->me->email);
+        ];
+        $fields += self::signedBy($this->me->email, to: is_string($fields['recipient']) ? $fields['recipient'] : '');
 
         return $this->call('POST', '/webhooks/inbound-email', $fields, [], $files);
     }

@@ -125,17 +125,13 @@ class OtherEmailsTest extends TestCase
         Mail::assertNothingQueued();
     }
 
-    public function test_primary_email_cannot_take_someone_elses_confirmed_email_and_absorbs_my_own(): void
+    public function test_the_sign_in_email_cannot_be_changed_in_profile(): void
     {
-        UserEmail::forceCreate(['user_id' => User::factory()->create()->id, 'email' => 'taken@example.org', 'verified_at' => now()]);
-        UserEmail::forceCreate(['user_id' => $this->me->id, 'email' => 'mine@example.org', 'verified_at' => now()]);
-        $profile = fn ($email) => $this->actingAs($this->me)->from('/profile')->patch('/profile', ['name' => 'Me', 'email' => $email]);
+        // Q13: email đăng nhập do quản trị viên cấp, không ai tự đặt email của người khác được
+        $this->actingAs($this->me)->from('/profile')->patch('/profile', ['name' => 'Me Again', 'email' => 'boss@example.org'])->assertSessionHasNoErrors();
 
-        $profile('taken@example.org')->assertSessionHasErrors('email');
-        $profile('mine@example.org')->assertSessionHasNoErrors();
-
-        $this->assertSame('mine@example.org', $this->me->fresh()->email);
-        $this->assertSame(['taken@example.org'], UserEmail::pluck('email')->all());
+        $this->assertSame(['Me Again', 'me@example.com'], [$this->me->fresh()->name, $this->me->fresh()->email]);
+        $this->get('/profile?partial=1')->assertSee('can’t be changed', false);
     }
 
     public function test_sign_up_cannot_use_a_confirmed_email_of_someone_else(): void
@@ -144,6 +140,13 @@ class OtherEmailsTest extends TestCase
 
         $this->post('/register', ['name' => 'X', 'email' => 'mine@example.org', 'password' => 'Secret-pass-123', 'password_confirmation' => 'Secret-pass-123'])
             ->assertSessionHasErrors('email');
+    }
+
+    public function test_signing_up_leaves_the_email_unconfirmed(): void
+    {
+        $this->post('/register', ['name' => 'X', 'email' => 'self@example.org', 'password' => 'Secret-pass-123', 'password_confirmation' => 'Secret-pass-123']);
+
+        $this->assertFalse(User::where('email', 'self@example.org')->sole()->hasVerifiedEmail());
     }
 
     public function test_a_link_for_an_email_that_became_someones_account_email_does_nothing(): void

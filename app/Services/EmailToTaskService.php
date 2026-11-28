@@ -136,11 +136,15 @@ class EmailToTaskService
         return $task;
     }
 
-    /** Tài khoản của một email: email chính hoặc email phụ đã xác minh; tài khoản khóa thì null trừ khi $withLocked. */
+    /**
+     * Tài khoản của một email: email chính đã xác nhận (Q13: quản trị viên cấp; tự đăng ký thì chưa) hoặc email phụ đã xác
+     * minh; tài khoản khóa thì null trừ khi $withLocked.
+     * shortcut: tài khoản tự đăng ký không có cách xác nhận email chính (bản online tắt đăng ký), bật REGISTRATION thì thêm link xác nhận.
+     */
     public static function accountOf(string $email, bool $withLocked = false): ?User
     {
         $email = strtolower($email);
-        $user = User::where('email', $email)->first()
+        $user = User::where('email', $email)->whereNotNull('email_verified_at')->first()
             ?? UserEmail::where('email', $email)->whereNotNull('verified_at')->first()?->user;
 
         return $user && ($withLocked || ! $user->is_locked) ? $user : null;

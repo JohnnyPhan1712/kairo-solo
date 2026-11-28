@@ -36,7 +36,7 @@ class InboxAddressTest extends TestCase
         $token = Str::random(50);
         $this->post('/webhooks/inbound-email', ['recipient' => $to, 'sender' => 'office@example.edu', 'subject' => $subject,
             'Message-Id' => '<'.Str::random(12).'@x>', 'timestamp' => $ts, 'token' => $token, 'signature' => hash_hmac('sha256', $ts.$token, self::KEY),
-        ] + InboundEmailTest::signedBy($this->me->email))->assertOk();
+        ] + InboundEmailTest::signedBy($this->me->email, to: $to))->assertOk();
     }
 
     public function test_the_shared_address_comes_first_with_the_emails_i_can_send_from(): void

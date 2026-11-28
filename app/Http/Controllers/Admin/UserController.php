@@ -50,6 +50,7 @@ class UserController extends Controller
         ], ['email.unique' => 'This email already has an account.']);
         $password = Str::password(12, symbols: false); // không ký tự đặc biệt: dễ gõ lại từ email
         $user = User::open($data + ['password' => $password, 'must_change_password' => true]);
+        $user->markEmailAsVerified(); // Q13: quản trị viên cấp tài khoản cho đúng email, mật khẩu gửi vào chính email đó
         try {
             // send, không queue: mật khẩu không nằm dạng chữ rõ trong bảng jobs/failed_jobs, và lỗi gửi thật báo được cho quản trị viên
             Mail::to($user->email)->send(new NotificationMail('account', 'Your Kairo account is ready', [

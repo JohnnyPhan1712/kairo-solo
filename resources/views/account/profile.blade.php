@@ -11,8 +11,10 @@
         <x-field label="Name" for="p-name" :error="$errors->first('name')">
             <input id="p-name" name="name" class="input" value="{{ old('name', $user->name) }}" required autocomplete="name" @error('name') aria-invalid="true" @enderror>
         </x-field>
-        <x-field label="Email" for="p-email" :error="$errors->first('email')">
-            <input id="p-email" name="email" class="input" type="email" value="{{ old('email', $user->email) }}" required autocomplete="email" @error('email') aria-invalid="true" @enderror>
+        {{-- Q13 (2026-11-29): email đăng nhập do quản trị viên cấp, không sửa ở đây; gửi thư từ email khác thì thêm ở Other emails --}}
+        <x-field label="Email" for="p-email">
+            <input id="p-email" class="input" type="email" value="{{ $user->email }}" readonly aria-describedby="p-email-help">
+            <p id="p-email-help" class="mt-1 text-[12px] text-fg-3">Your sign-in email can’t be changed. To send tasks from another email, add it under Other emails.</p>
         </x-field>
         <x-field label="About me" for="p-about" :error="$errors->first('about')">
             <textarea id="p-about" name="about" rows="3" maxlength="500" class="input h-auto py-2" placeholder="I usually work in the evenings. Feel free to give me a task with a due date anytime.">{{ old('about', $user->about) }}</textarea>

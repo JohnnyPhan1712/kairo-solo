@@ -14,7 +14,8 @@
                 <input class="input num text-[14px] !h-10 max-w-[460px]" readonly value="{{ $shared }}" aria-label="Inbox address" @focus="$el.select()">
                 <x-btn icon="copy" class="!h-10" @click="copy({{ \Illuminate\Support\Js::from($shared) }}, 'shared')"><span x-text="copied === 'shared' ? 'Copied' : 'Copy'"></span></x-btn>
             </div>
-            <p class="mt-2 text-[13px] text-fg-2">Send from <span class="font-medium">{{ $senders->join(', ', ' or ') }}</span> and the email becomes a task in My tasks.
+            <p class="mt-2 text-[13px] text-fg-2">@if ($senders->isNotEmpty())Send from <span class="font-medium">{{ $senders->join(', ', ' or ') }}</span> and the email becomes a task in My tasks.@endif
+                Put this address in To or Cc, not Bcc.
                 <a href="{{ route('profile.edit') }}" class="text-accent-text underline underline-offset-2 hover:no-underline">Add another email</a></p>
             <p class="mt-1 text-[13px] text-fg-2">To add the task to a project instead, put <span class="num">+p</span> and the project number before the @. It lands in the project’s first section, assigned to the first project member in To.@if ($projects->isNotEmpty()) Each address is ready to copy under Project addresses.@endif</p>
             <p class="mt-1 text-[12px] text-fg-3">Subject becomes the title, body the description, attachments the files (Re: and Fwd: dropped, files too large or the wrong type skipped).</p>

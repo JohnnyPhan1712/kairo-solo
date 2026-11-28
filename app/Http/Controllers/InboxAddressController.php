@@ -19,7 +19,8 @@ class InboxAddressController extends Controller
 
         return view('email.inbox-address', [
             'shared' => EmailToTaskService::shared(),
-            'senders' => $user->emails()->whereNotNull('verified_at')->orderBy('id')->pluck('email')->prepend($user->email),
+            'senders' => $user->emails()->whereNotNull('verified_at')->orderBy('id')->pluck('email')
+                ->when($user->hasVerifiedEmail(), fn ($list) => $list->prepend($user->email)),
             'address' => EmailToTaskService::address($user),
             'projects' => $user->projects()->whereNull('archived_at')
                 ->wherePivotIn('role', [ProjectMember::OWNER, ProjectMember::EDITOR])->orderBy('name')->get()

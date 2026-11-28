@@ -75,17 +75,11 @@ class UserEmailService
         return true;
     }
 
-    /** Email phụ đã xác minh của người khác: không dùng làm email chính hay email phụ được nữa (Q9). */
+    /** Email phụ đã xác minh của người khác: không dùng làm email chính (đăng ký, quản trị viên tạo) hay email phụ được nữa (Q9). */
     public static function takenBySomeoneElse(string $email, ?int $userId = null): bool
     {
         return UserEmail::where('email', mb_strtolower(trim($email)))->whereNotNull('verified_at')
             ->when($userId, fn ($q) => $q->where('user_id', '!=', $userId))->exists();
-    }
-
-    /** Email chính đổi sang một email phụ: bỏ dòng email phụ của mình và mọi dòng chưa xác minh của người khác. */
-    public static function primaryChanged(User $user): void
-    {
-        UserEmail::where('email', $user->email)->where(fn ($q) => $q->where('user_id', $user->id)->orWhereNull('verified_at'))->delete();
     }
 
     private function checkSends(string $email): void

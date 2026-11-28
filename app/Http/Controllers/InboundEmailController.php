@@ -26,16 +26,17 @@ class InboundEmailController extends Controller
         $plain = $field('body-plain') ?: trim(strip_tags(html_entity_decode($field('body-html'), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
         $headers = $this->headers($field('message-headers'));
         $to = collect($headers)->first(fn ($h) => strcasecmp($h[0], 'To') === 0)[1] ?? $field('To');
+        $recipient = strtolower(trim($field('recipient')));
 
         try {
             $service->receive(
-                strtolower(trim($field('recipient'))),
+                $recipient,
                 EmailToTaskService::messageKey($field('Message-Id'), $field('sender'), $subject, $plain),
                 $subject,
                 $field('sender'),
                 $field('stripped-text') ?: $plain,
                 array_filter(array_map(fn ($i) => $request->file("attachment-$i"), range(1, EmailToTaskService::MAX_FILES))),
-                MailAuth::sender($headers, $field('from')),
+                MailAuth::sender($headers, $recipient, $field('from')),
                 MailAuth::addresses($to),
             );
         } catch (Throwable $e) {
