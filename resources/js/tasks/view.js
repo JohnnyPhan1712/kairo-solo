@@ -120,13 +120,11 @@ export default function register(Alpine, cfg) {
                 root = this.$root;
                 // Đợt 26: đang chọn việc thì bấm chỗ khác (không giữ Ctrl/Cmd/Shift: việc khác, nút bất kỳ) hay bấm chuột phải là
                 // bỏ chọn; trừ thanh nổi "Selected tasks" và các menu, hộp nó mở
-                // 2026-11-29: hàng đang tô (pick, bấm một việc) cũng bỏ khi bấm chỗ không phải việc (vùng trống, nút của view);
-                // bấm trong panel việc, toast (Undo) thì giữ; đóng panel vẫn giữ
+                // Hàng đang tô (pick) thì giữ như Asana: chỉ đổi khi bấm việc khác hoặc Add task (startAdd), đóng panel vẫn tô
                 const unpick = (e) => {
-                    if (e.target.closest?.('[aria-label="Selected tasks"], [role=menu], [role=dialog], [x-ref=pop]')) return;
+                    if (!this.sel.length || e.target.closest?.('[aria-label="Selected tasks"], [role=menu], [role=dialog], [x-ref=pop]')) return;
                     if (e.type === 'mousedown' && (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey)) return;
-                    if (this.sel.length) this.sel = [];
-                    if (this.pick !== null && e.type === 'mousedown' && !e.target.closest?.('[data-row], [data-tl-left], .tl-bar, [aria-label="Task details"], [role=status]')) this.pick = null;
+                    this.sel = [];
                 };
                 addEventListener('mousedown', unpick, true);
                 addEventListener('contextmenu', unpick, true);
@@ -597,6 +595,7 @@ export default function register(Alpine, cfg) {
                 this.stopEditing();
                 this.addMs = false;
                 this.menu = null;
+                this.pick = null; // như Asana: tô chuyển sang ô nhập việc mới
                 // key: a group, or `group|lane` for a cell of a Board with swimlanes
                 const lane = String(key).includes('|') ? 'lane:' + String(key).split('|')[1] : null;
                 this.collapsed = this.collapsed.filter((k) => k !== key && k !== lane);

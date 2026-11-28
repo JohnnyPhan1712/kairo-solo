@@ -16,7 +16,13 @@
 ## 2. Quản lý chi phí
 - Lời người dùng: "Quản lý chi phí (cần phân tích sâu xem Asana hỗ trợ điều này như nào rồi lên kế hoạch phát triển)".
 - Việc trước khi grill: khảo sát Asana bằng Playwright (tài khoản người dùng đã đăng nhập) và tài liệu Asana: field kiểu Number/Currency có tổng ở chân cột, Time tracking (Estimated/Actual time), Budget của Portfolio/Project (gói Enterprise, nếu xem được), Reporting (biểu đồ tổng theo field). Ghi kết quả vào file này trước khi hỏi.
-- Đã có ở Kairo: field Number (kiểm xem có định dạng tiền tệ, tổng chân cột chưa), Estimate, Dashboard.
+- Khảo sát Asana (2026-11-29, tài liệu help.asana.com, developers.asana.com, forum; không đăng nhập):
+  - Lớp 1, field tiền trên việc (Starter+): Number có format Currency/Number/Percentage/Custom label/Unformatted, `precision` 0–6; mỗi field một `currency_code` (VND và USD là 2 field). Chân cột List tự Sum, đổi được Average/Min/Max/Count/None, có ở cuối mỗi section. Subtask tự cộng lên cha (forum, không tắt được). Dashboard: trục Y = Sum/Average field số.
+  - Time tracking (Advanced+): field Estimated time, Actual time; timer hoặc nhập tay, xem từng lần ghi; cộng subtask lên cha 1 cấp; chart estimated vs actual.
+  - Lớp 2, add-on Timesheets & Budgets (11/2025, trả thêm): budget project kiểu time (phút) hoặc cost (tiền); total đặt tay, estimate = estimated time × rate, actual = giờ log × rate; rate theo người theo project, chỉ project admin đặt và xem số tiền. Hiện ở thanh Overview, widget Time entries, cột portfolio. Chưa có: chi phí ngoài nhân công, tách billable/cost rate, budget định kỳ.
+  - Formula field, Rollup() (Advanced+); private field ẩn với người khác (Enterprise); khóa sửa giá trị theo project (Enterprise); portfolio rollup chỉ SUM.
+  - Kết luận: Asana không có "khoản chi", chi phí là số dẫn xuất (field tự nhập cộng lại, hoặc giờ × rate).
+- Đã có ở Kairo: field Number chỉ là số trơn (không format, không tổng chân cột); `edit_access` của field là quyền sửa, không ẩn; `tasks.estimate_minutes`; không có Actual time; khối giờ (TimeBlock) ghi thời gian đã lên lịch cho việc; Dashboard cố định, chỉ cộng Story points.
 - Cần chốt: chi phí gắn vào việc (field tiền) hay ngân sách dự án (Budget vs Actual), có tính tiền theo giờ làm (rate × giờ) không, đơn vị tiền (VND, một hay nhiều loại), ai được xem số tiền (field access).
 - Ước lượng: lớn, nhiều module (field, dự án, dashboard, báo cáo).
 
