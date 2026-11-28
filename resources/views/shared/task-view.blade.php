@@ -437,7 +437,9 @@
     {{-- Calendar: a task covers the days from its start date to its due date (or just its due date); a milestone shows a
          diamond. Each week stacks its tasks in lanes, so a task keeps one lane across the days it covers. Drag a task to
          move it (both dates move), or one from the "No date" tray onto a day to give it a due date. Each day has "Add task". --}}
-    <div x-show="type === 'calendar'" class="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">
+    {{-- C1: Month scrolls on (calScrolled); Week shows one week, no scrolling between weeks (Asana). No scroll anchoring:
+         calShow puts the weeks back itself when it draws them again --}}
+    <div x-show="type === 'calendar'" x-ref="cal" @scroll.passive="calScrolled()" class="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto [overflow-anchor:none]">
         <div class="sticky top-0 z-10 grid shrink-0 border-b border-line bg-bg" :style="calCols">
             <template x-for="d in calDays.slice(0, 7)" :key="d.wd">
                 <div class="border-r border-line px-3 py-2 last:border-r-0">
@@ -449,14 +451,14 @@
         <div class="flex flex-1 flex-col" role="group" :aria-label="calTitle">
             <template x-for="w in calWeeks" :key="w.days[0].iso">
                 {{-- flex-[1_0_auto]: a week with more lanes grows instead of being squeezed to an equal share (tasks spilled into the next week) --}}
-                <div class="grid flex-[1_0_auto] border-b border-line" role="group" :aria-label="'Week of ' + $store.tasks.fmtDue(w.days[0].iso)"
+                <div class="grid flex-[1_0_auto] border-b border-line" role="group" :data-week="w.days[0].iso" :aria-label="'Week of ' + $store.tasks.fmtDue(w.days[0].iso)"
                      :style="calRows(w)"
                      @dragover.prevent="over = dayAt($event)" @drop.prevent="dropDay(dayAt($event))">
                     {{-- The days: lines, drop targets, the day number (month) and "Add task" --}}
                     <template x-for="(d, i) in w.days" :key="d.iso">
                         <div :data-day="d.iso" class="group/cell flex min-w-0 flex-col" :aria-label="d.wd + ' ' + $store.tasks.fmtDue(d.iso)" :style="'grid-column: ' + (i + 1) + '; grid-row: 1 / -1'"
                              :class="[i < 6 && 'border-r border-line', over === d.iso && drag ? 'bg-accent-soft/30' : '', d.out && 'bg-panel/40']">
-                            <span x-show="zoom === 'month'" class="m-1.5 inline-grid size-6 place-items-center self-start rounded-md text-[12px] num" :class="d.today ? 'bg-accent font-semibold text-on-accent' : d.out ? 'text-fg-3' : 'text-fg-2'" x-text="d.day"></span>
+                            <span x-show="zoom === 'month'" class="m-1.5 inline-grid h-6 min-w-6 place-items-center self-start rounded-md px-1 text-[12px] num" :class="d.today ? 'bg-accent font-semibold text-on-accent' : d.out ? 'text-fg-3' : 'text-fg-2'" x-text="d.first ? d.first + ' 1' : d.day"></span>
                             <div class="mt-auto p-1.5">
                                 <button type="button" x-show="adding !== 'd:' + d.iso" class="flex h-7 w-full items-center justify-center gap-1 rounded-md text-[12px] text-fg-3 opacity-0 hover:bg-hover hover:text-fg-2 focus-visible:opacity-100 group-hover/cell:opacity-100" @click="startAdd('d:' + d.iso)"><x-icon name="plus" :size="13" />Add task</button>
                                 <input x-show="adding === 'd:' + d.iso" x-cloak data-add-input x-model="draft" @keydown.enter.prevent="addOnDay(d.iso)" @keydown.escape.stop="adding = null; draft = ''" @blur="addOnDay(d.iso)" :placeholder="addMs ? 'Milestone name' : 'Task name'" :aria-label="'New task due ' + $store.tasks.fmtDue(d.iso)" class="input h-7 text-[12px]">

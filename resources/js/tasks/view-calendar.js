@@ -1,5 +1,10 @@
 // taskView: tab Calendar (Đợt 20).
-import { iso, MONTHS, WEEKDAYS, DAY, dayNum, reduceMotion, mondayOf, CAL_LANES, calFold } from './helpers.js';
+import { iso, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, reduceMotion, mondayOf, CAL_LANES, calFold } from './helpers.js';
+
+// C1: Month scrolls on and on like Asana's, drawing CAL_WEEKS weeks from CAL_BEFORE weeks before the one it is drawn around
+const CAL_BEFORE = 6;
+const CAL_WEEKS = 18;
+let calHold = 0; // > 0 while the Calendar scrolls on its own (calGo): the month in the title stays as set
 
 export default () => ({
     // ---- Calendar (plan 2.4): tasks on their due date, a week or a month at a time, Monday first like Schedule.
@@ -8,6 +13,15 @@ export default () => ({
         return this.cfg.zoom || 'week';
     },
     get calDays() {
+        if (this.zoom === 'month') {
+            const w = this.calWin || this.calWinAt(this.calAt);
+            const today = iso(this.st.now);
+            const m = this.calAt.slice(0, 7);
+            return Array.from({ length: w.n * 7 }, (_, i) => {
+                const d = dayIso(w.from + i);
+                return { iso: d, day: +d.slice(8), wd: WEEKDAYS[(w.from + i + 4) % 7], today: d === today, out: d.slice(0, 7) !== m, first: d.endsWith('-01') && MONTHS[+d.slice(5, 7) - 1] };
+            });
+        }
         const a = new Date(this.calAt + 'T00:00');
         const first = this.zoom === 'week' ? mondayOf(a) : mondayOf(new Date(a.getFullYear(), a.getMonth(), 1));
         const last = this.zoom === 'week' ? 7 : Math.ceil((Math.round((new Date(a.getFullYear(), a.getMonth() + 1, 0) - first) / DAY) + 1) / 7) * 7;
@@ -40,6 +54,47 @@ export default () => ({
     setZoom(z) {
         this.cfg.zoom = z;
         if (this.type === 'timeline') this.tlRecenter();
+        else if (z === 'month') this.calGo(this.calAt);
+    },
+    // ---- C1: Month scrolls on. The weeks drawn (calWin, { from: day number of a Monday, n }) are drawn again around the
+    // week at the top when the scroll comes near either end, so the page never holds more than CAL_WEEKS weeks.
+    calWinAt(day) {
+        return { from: dayNum(iso(mondayOf(new Date(day + 'T00:00')))) - 7 * CAL_BEFORE, n: CAL_WEEKS };
+    },
+    // The week at the top of the scroll box (under the weekday names) and how far it sits above or below that line
+    calTop() {
+        const box = this.$refs.cal;
+        const line = box.getBoundingClientRect().top + box.firstElementChild.offsetHeight;
+        const el = [...box.querySelectorAll('[data-week]')].find((e) => e.getBoundingClientRect().bottom > line + 1);
+        return el && { day: el.dataset.week, off: el.getBoundingClientRect().top - line };
+    },
+    // Draw the weeks around day and put its week off px below the top line (0: at the top)
+    calShow(day, off = 0) {
+        this.calWin = this.calWinAt(day);
+        this.$nextTick(() => {
+            const box = this.$refs.cal;
+            const el = box?.querySelector(`[data-week="${iso(mondayOf(new Date(day + 'T00:00')))}"]`);
+            if (el) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.firstElementChild.offsetHeight - off;
+        });
+    },
+    // Today, ‹ › (Asana): day's week at the top, its month in the title
+    calGo(day) {
+        calHold++;
+        this.calAt = day.slice(0, 8) + '01';
+        this.calShow(day);
+        setTimeout(() => calHold--, 150);
+    },
+    // Scrolled: the title takes the month of the top week's Sunday (so the week of a 1st names that month); near an end,
+    // the weeks are drawn again around the top week, which stays where it is
+    calScrolled() {
+        if (this.zoom !== 'month' || !this.$refs.cal) return;
+        const top = this.calTop();
+        if (!top) return;
+        const sun = dayIso(dayNum(top.day) + 6);
+        if (!calHold && sun.slice(0, 7) !== this.calAt.slice(0, 7)) this.calAt = sun.slice(0, 8) + '01';
+        const box = this.$refs.cal;
+        const near = box.scrollTop < box.clientHeight || box.scrollHeight - box.scrollTop - box.clientHeight < box.clientHeight;
+        if (near && this.calWinAt(top.day).from !== this.calWin?.from) this.calShow(top.day, top.off);
     },
     // The chart's width or first day changes: scroll so that tlMid is in the middle again. The browser also scrolls on
     // its own when the chart gets narrower, and scroll events come a frame later, so tlMid is held for a moment.
@@ -60,11 +115,12 @@ export default () => ({
     navStep(n) {
         if (this.type === 'timeline') return this.$refs.tl.scrollBy({ left: n * { day: 7, week: 28, month: 91, quarter: 182, half: 365, year: 730 }[this.zoom] * this.dayW, behavior: reduceMotion() ? 'auto' : 'smooth' });
         const a = new Date(this.calAt + 'T00:00');
-        this.calAt = iso(this.zoom === 'week' ? new Date(a.getFullYear(), a.getMonth(), a.getDate() + 7 * n) : new Date(a.getFullYear(), a.getMonth() + n, 1));
+        if (this.zoom === 'month') return this.calGo(iso(new Date(a.getFullYear(), a.getMonth() + n, 1))); // to the week of the 1st
+        this.calAt = iso(new Date(a.getFullYear(), a.getMonth(), a.getDate() + 7 * n));
     },
     // Timeline: now a quarter of the way into the chart.
     navToday(smooth = true) {
-        if (this.type !== 'timeline') return (this.calAt = iso(this.st.now));
+        if (this.type !== 'timeline') return this.zoom === 'month' ? this.calGo(iso(this.st.now)) : (this.calAt = iso(this.st.now));
         const el = this.$refs.tl;
         el.scrollTo({ left: this.tlNowX - (el.clientWidth - this.tlLeft) / 4, behavior: smooth && !reduceMotion() ? 'smooth' : 'auto' });
         this.tlSeen();
@@ -144,7 +200,7 @@ export default () => ({
     // then room for "Add task".
     calRows(w) {
         const more = w.more.some(Boolean) ? 'auto ' : '';
-        return `${this.calCols}; grid-template-rows: ${this.zoom === 'month' ? '2.25rem' : '0.375rem'} ${'auto '.repeat(w.lanes)}${more}minmax(2.5rem, 1fr); min-height: ${this.zoom === 'month' ? '7.5rem' : '20rem'}`;
+        return `${this.calCols}; grid-template-rows: ${this.zoom === 'month' ? '2.25rem' : '0.375rem'} ${'auto '.repeat(w.lanes)}${more}minmax(2.5rem, 1fr); min-height: ${this.zoom === 'month' ? '13rem' : '20rem'}`; // C2: a month week fits 4 tasks and "N more"
     },
     // "N more" opens the whole week row in place, "Show less" folds it back (Asana's month calendar).
     calToggle(w) {

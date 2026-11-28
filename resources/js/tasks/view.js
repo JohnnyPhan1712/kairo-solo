@@ -84,6 +84,7 @@ export default function register(Alpine, cfg) {
             tray: false, // the "No date" tray of the Calendar (Gantt has none, like Asana's)
             grab: null, // the day a Calendar task was picked up by
             calOpen: [], // Calendar month: weeks opened by "N more" (first day of the week)
+            calWin: null, // Calendar month: the weeks drawn (calWinAt), null until it is shown
             tlNarrow: false, // the Timeline table shows only the names (P8: kept per place in this browser)
             rowOver: null, // { id, after, nest }: the row or card a dragged task would be dropped above or below (BR22), or into (nest)
             subDrag: false, // 2026-11-19: kéo một hàng việc con dưới việc cha (List, Timeline): thả ra là bỏ làm việc con
@@ -231,6 +232,7 @@ export default function register(Alpine, cfg) {
                 this.pick = null;
                 if (!this.tooled) this.opts = null;
                 if (v.type === 'timeline') this.$nextTick(() => this.navToday(false));
+                else if (v.type === 'calendar' && this.zoom === 'month') this.$nextTick(() => this.calGo(this.calAt));
                 history.replaceState(null, '', v.id === this.def ? location.pathname : '?view=' + v.id);
             },
             // The tabs as the server has them (rà soát L3): others' new, removed or renamed tabs; all: after a 409, their
@@ -584,7 +586,7 @@ export default function register(Alpine, cfg) {
             addTop(milestone = false) {
                 if (this.type === 'calendar') {
                     this.navToday();
-                    this.startAdd('d:' + this.calAt);
+                    this.startAdd('d:' + iso(this.st.now)); // Month keeps the 1st in calAt
                 } else this.startAdd(this.groupField && this.groups[0] ? this.groups[0].key : '_top');
                 this.addMs = milestone;
             },
