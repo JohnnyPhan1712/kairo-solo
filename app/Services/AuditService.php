@@ -252,6 +252,8 @@ class AuditService
             $this->abortIfBlocked((new AuditLog)->forceFill(['auditable_type' => 'task', 'project_id' => $from]), null, $user);
         });
         abort_if($long && $this->changedSince($logs), 409, 'Something in it was changed after, so it cannot be undone. Restore single values from History in Kairo.');
+        // Q5, Q7: web chỉ chặn khi người khác sửa xen giữa; sửa của chính mình (trình duyệt tự gửi tiếp) không chặn
+        abort_if(! $long && $this->changedSince($logs, $user->id), 409, "Someone changed this, so it can't be undone.");
 
         return $this->safely(fn () => $this->batch(function () use ($logs, $batch) {
             $hard = $this->untouchedRepeats($logs);
@@ -306,18 +308,22 @@ class AuditService
     }
 
     /** Dữ liệu đã đổi khiến không tạo lại được (ví dụ thành viên đã được thêm lại): báo lỗi thay vì 500. */
-    /** Mục của lô có dòng nhật ký sau lô, hoặc việc của lô có thêm bình luận, việc con sau lô (undo tạo việc sẽ xóa kèm chúng). */
-    private function changedSince(Collection $logs): bool
+    /**
+     * Mục của lô có dòng nhật ký sau lô, hoặc việc của lô có thêm bình luận, việc con sau lô (undo tạo việc sẽ xóa kèm chúng).
+     * $exceptUser: bỏ qua thay đổi của người này (dòng không có người làm, như việc nền, cũng bỏ qua: `!=` không khớp NULL).
+     */
+    private function changedSince(Collection $logs, ?int $exceptUser = null): bool
     {
-        $items = $logs->map(fn ($l) => [$l->auditable_type, $l->auditable_id])->unique(fn ($i) => implode(':', $i));
+        $by = fn (string $col) => fn ($q) => $exceptUser === null ? $q : $q->where($col, '!=', $exceptUser);
+        $items = $logs->groupBy('auditable_type')->map(fn ($l) => $l->pluck('auditable_id')->unique()->values()); // lô xóa dự án có thể rất nhiều mục
         $tasks = $logs->where('auditable_type', 'task')->pluck('auditable_id')->unique()->all();
-        $after = $logs->first()->created_at;
+        $after = $logs->first()->created_at; // dấu giờ theo giây: so `>=` để bình luận, việc con cùng giây với lô vẫn tính
 
-        return AuditLog::where('id', '>', $logs->max('id'))
-            ->where(fn ($q) => $items->each(fn ($i) => $q->orWhere(fn ($q) => $q->where('auditable_type', $i[0])->where('auditable_id', $i[1]))))
+        return AuditLog::where('id', '>', $logs->max('id'))->where($by('user_id'))
+            ->where(fn ($q) => $items->each(fn ($ids, $type) => $q->orWhere(fn ($q) => $q->where('auditable_type', $type)->whereIn('auditable_id', $ids))))
             ->exists()
-            || ($tasks && (Comment::whereIn('task_id', $tasks)->where('created_at', '>', $after)->exists()
-                || Task::whereIn('parent_id', $tasks)->whereNotIn('id', $tasks)->where('created_at', '>', $after)->exists()));
+            || ($tasks && (Comment::whereIn('task_id', $tasks)->where('created_at', '>=', $after)->where($by('author_id'))->exists()
+                || Task::whereIn('parent_id', $tasks)->whereNotIn('id', $tasks)->where('created_at', '>=', $after)->where($by('creator_id'))->exists()));
     }
 
     /**
