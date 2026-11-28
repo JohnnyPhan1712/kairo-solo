@@ -239,6 +239,11 @@
                         <template x-if="r.kind === 'sub' && r.s.due">
                             <span class="tl-bar absolute top-2 h-5 rounded" :class="r.s.done && 'is-done'" :style="'left:' + tlX(r.s.due.slice(0, 10)) + 'px; width:' + dayW + 'px; min-width: 6px'" :title="r.s.title"></span>
                         </template>
+                        {{-- G4: the plan on the baseline day (Options > Dependency settings), under the bar: a thin grey bar, or a grey diamond --}}
+                        <template x-if="r.kind === 'task' && tlBaseBar(r.t)">
+                            <span class="tl-base pointer-events-auto absolute" :class="tlBaseBar(r.t).ms ? 'is-ms top-[25px] size-2.5' : 'top-[31px] h-1 rounded-full'" :title="tlBaseBar(r.t).label"
+                                  :style="tlBaseBar(r.t).ms ? { left: tlBaseBar(r.t).x - 5 + 'px' } : { left: tlBaseBar(r.t).x + 'px', width: tlBaseBar(r.t).w + 'px' }"></span>
+                        </template>
                         {{-- A bar: drag it to move both dates, its ends to change one; the dot after it links a task that waits for it.
                              Its color: Options > Layout options > Color tasks by (the option's color), else the project's --}}
                         <template x-if="r.kind === 'task' && !r.t.milestone && tlBar(r.t)">

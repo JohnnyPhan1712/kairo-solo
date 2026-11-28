@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\Field;
 use App\Models\Project;
 use App\Models\ProjectMember;
@@ -9,6 +10,8 @@ use App\Models\ProjectTemplate;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\View;
+use App\Support\TaskDates;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -124,5 +127,39 @@ class ProjectService
 
             return $project;
         });
+    }
+
+    /**
+     * G4, Baseline của Gantt (như Asana): ngày bắt đầu và hạn của các việc trong dự án lúc hết ngày $date theo múi giờ
+     * người xem, dựng lại từ nhật ký (không có bảng riêng): giá trị hiện tại, trường nào có dòng nhật ký sau mốc thì lấy
+     * giá trị cũ của dòng sớm nhất sau mốc. Việc tạo sau mốc không có; việc trong Trash không trả (Gantt không vẽ).
+     * shortcut: dòng gộp 5 phút (BR39) bắt đầu trước nửa đêm và nối sau nửa đêm làm mốc đó lệch, chỉ trong 5 phút quanh mốc.
+     *
+     * @return array<int, array{start: string, due: string}> id việc => ngày theo dạng của TaskPresenter
+     */
+    public function baseline(Project $project, string $date, User $viewer): array
+    {
+        $tz = $viewer->timezone;
+        $cutoff = Carbon::parse($date, $tz)->endOfDay()->utc();
+        $plan = $project->tasks()->where('created_at', '<=', $cutoff)->get(['id', 'start_date', 'due_at'])
+            ->mapWithKeys(fn (Task $t) => [$t->id => ['start_date' => $t->getRawOriginal('start_date'), 'due_at' => $t->getRawOriginal('due_at')]])
+            ->all();
+
+        // Mới trước cũ: dòng sớm nhất sau mốc được ghi sau cùng
+        AuditLog::where('auditable_type', (new Task)->getMorphClass())->whereIn('auditable_id', array_keys($plan))
+            ->where('created_at', '>', $cutoff)->orderByDesc('created_at')->orderByDesc('id')
+            ->get(['auditable_id', 'old_values'])
+            ->each(function (AuditLog $log) use (&$plan) {
+                foreach (['start_date', 'due_at'] as $key) {
+                    if (array_key_exists($key, $log->old_values ?? [])) {
+                        $plan[$log->auditable_id][$key] = $log->old_values[$key];
+                    }
+                }
+            });
+
+        return array_map(fn (array $v) => [
+            'start' => $v['start_date'] ? substr($v['start_date'], 0, 10) : '',
+            'due' => TaskDates::formatDue($v['due_at'] ? Carbon::parse($v['due_at'], 'UTC') : null, $tz),
+        ], $plan);
     }
 }

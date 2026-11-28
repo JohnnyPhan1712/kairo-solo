@@ -96,6 +96,16 @@ class ProjectController extends Controller
         return response()->json(['starred' => $this->projects->toggleStar($project, $request->user())]);
     }
 
+    /** G4: kế hoạch của dự án lúc hết một ngày đã qua (Baseline của Gantt), ai xem được dự án đều xem được. */
+    public function baseline(Request $request, Project $project)
+    {
+        $this->authorize('view', $project);
+        $today = now($request->user()->timezone)->toDateString();
+        $date = $request->validate(['date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$today]])['date'];
+
+        return response()->json(['tasks' => (object) $this->projects->baseline($project, $date, $request->user())]);
+    }
+
     /** UC41, BR12, BR42: xuất minh chứng đóng góp (pdf = trang in được, csv = tải bảng CSV UTF-8 BOM). */
     public function exportContribution(Request $request, Project $project, MyTasksService $state)
     {

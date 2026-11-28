@@ -92,6 +92,18 @@ export default () => ({
         const x = this.tlX(s.from);
         return { x, w: Math.max(this.tlX(s.to) + this.dayW - x, 6) };
     },
+    get tlToday() {
+        return iso(this.st.now);
+    },
+    // G4: the task's dates on the baseline day as a thin grey bar (a diamond for a milestone); null when it had none
+    tlBaseBar(t) {
+        const b = this.tlOpts.showBaseline !== false && this.tlBase[t.id];
+        const s = b && this.st.span(b);
+        if (!s) return null;
+        const x = this.tlX(s.from);
+        const label = 'Baseline (' + this.st.fmtDue(this.tlOpts.baseline) + '): ' + (b.start ? this.st.fmtSpan(b) : this.st.fmtDue(b.due)); // not "Yesterday": a fixed day
+        return t.milestone ? { ms: true, x: this.tlX(s.to) + this.dayW / 2, label } : { x, w: Math.max(this.tlX(s.to) + this.dayW - x, 6), label };
+    },
     // One arrow per link, from the end of the task waited for to the start of the one that waits. With room it turns
     // down right after the first task, otherwise it loops back along the row border. bad: red (conflict).
     get tlArrows() {

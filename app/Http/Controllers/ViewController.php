@@ -34,7 +34,7 @@ class ViewController extends Controller
 
     private const NESTED = [
         'board' => ['cardSize', 'colorColumns', 'wrapTaskName', 'subtasks', 'fields'],
-        'timeline' => ['columns', 'colorBy', 'critical'],
+        'timeline' => ['columns', 'colorBy', 'critical', 'baseline', 'showBaseline'],
         'calendar' => ['colorBy', 'narrowWeekends'],
     ];
 
@@ -229,6 +229,8 @@ class ViewController extends Controller
             $p.'config.timeline.columns.*.show' => ['boolean'],
             $p.'config.timeline.colorBy' => ['nullable', 'string', 'max:40'], // '' = Theme color (màu dự án)
             $p.'config.timeline.critical' => ['boolean'], // G3: Highlight critical path
+            $p.'config.timeline.baseline' => ['nullable', 'date_format:Y-m-d'], // G4: ngày của baseline (GET /projects/{project}/baseline)
+            $p.'config.timeline.showBaseline' => ['boolean'],
             $p.'config.calendar' => ['nullable', 'array'],
             $p.'config.calendar.colorBy' => ['nullable', 'string', 'max:40'],
             $p.'config.calendar.narrowWeekends' => ['boolean'],

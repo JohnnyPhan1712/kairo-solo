@@ -851,6 +851,15 @@ export default function register(Alpine) {
                 return false;
             }
         },
+        // G4: kế hoạch lúc hết ngày date, { id: { start, due } }; lỗi thì báo và trả {} (Gantt không vẽ baseline)
+        async baseline(code, date) {
+            try {
+                return (await api('GET', `/projects/${code}/baseline?date=${date}`)).tasks;
+            } catch (e) {
+                fail(e);
+                return {};
+            }
+        },
         // Đợt 16: đặt lại ngày cũ của các việc đã bị dời theo, không dời theo lần nữa
         // Trả false khi máy chủ từ chối (đã báo lỗi)
         async restoreShifted(list) {

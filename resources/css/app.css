@@ -834,6 +834,14 @@
     .tl-span::after {
         right: 0;
     }
+    /* G4: the plan on the baseline day, under a bar or a milestone */
+    .tl-base {
+        background: color-mix(in oklab, var(--fg-3) 45%, var(--bg));
+    }
+    .tl-base.is-ms {
+        transform: rotate(45deg);
+        border-radius: 2px;
+    }
     /* A milestone's name over the grid and the today line */
     .tl-ms-name {
         text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 2px var(--bg);

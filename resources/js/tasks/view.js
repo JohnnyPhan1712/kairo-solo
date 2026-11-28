@@ -94,6 +94,7 @@ export default function register(Alpine, cfg) {
             tlHold: 0, // > 0 while the chart is laid out again (tlRecenter): scroll events do not move tlMid
             tlDates: { first: null, last: null }, // Gantt: the first and last day of the tasks' dates (tlAxis)
             tlCrit: { key: '', ids: [], links: [], end: null }, // G3: the critical path (criticalPath), empty when it is off
+            tlBase: {}, // G4: the plan on the baseline day, { id: { start, due } } (taskSync.baseline), {} when there is none
             tlMenu: null, // { t, x, y }: the right-click menu of a bar or a task's row
             tlBarHot: null, // id of the bar under the pointer: its dates show on the axis (Asana)
             pick: null, // the task last clicked: stays lit (and its dates on the Timeline axis) after its panel closes, like Asana
@@ -154,6 +155,16 @@ export default function register(Alpine, cfg) {
                     const cp = criticalPath(list.map((t) => ({ id: t.id, ...this.st.span(t), blockedBy: t.blockedBy })), on && this.project.workDays === 'business');
                     const key = [...cp.ids, '|', ...cp.links, cp.end].join();
                     if (key !== this.tlCrit.key) this.tlCrit = { key, ids: [...cp.ids], links: [...cp.links], end: cp.end };
+                });
+                // G4: baseline tải lại khi đổi ngày hay sang tab khác; lần tải cũ về muộn thì bỏ
+                let baseKey = '';
+                Alpine.effect(() => {
+                    const date = this.type === 'timeline' && this.mode === 'project' ? this.tlOpts.baseline : null;
+                    const key = date ? this.code + '|' + date : '';
+                    if (key === baseKey) return;
+                    baseKey = key;
+                    this.tlBase = {};
+                    if (date) window.taskSync?.baseline(this.code, date).then((m) => baseKey === key && (this.tlBase = m));
                 });
                 this.$watch('tlStart', () => this.type === 'timeline' && this.tlRecenter());
                 this.openView(this.activeId);

@@ -943,6 +943,16 @@
             {{-- G3: Highlight critical path, saved with the view (cfg.timeline.critical) --}}
             <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Highlight critical path</span><span class="block text-[12px] text-fg-3">The tasks that would push back the end of the project if they ran late.</span></span>
                 <input type="checkbox" role="switch" class="switch mt-1" :checked="!!tlOpts.critical" @change="setTl({ critical: $event.target.checked })"></label>
+            {{-- G4: Baseline như Asana: một ngày đã qua, lưu theo view (cfg.timeline.baseline); thanh xám là kế hoạch lúc hết ngày đó --}}
+            <div class="flex flex-col gap-2">
+                <div><span class="block text-[14px]">Baseline</span><span class="block text-[12px] text-fg-3">Compare the plan with how it was at the end of a past day.</span></div>
+                <div class="flex items-center gap-2">
+                    <input type="date" class="input h-8 w-44 num" :max="tlToday" :value="tlOpts.baseline || ''" @change="setTl({ baseline: $event.target.value || null })" aria-label="Baseline day">
+                    <button type="button" class="btn btn-sm" x-show="tlOpts.baseline" @click="setTl({ baseline: null })">Clear</button>
+                </div>
+                <label x-show="tlOpts.baseline" class="flex cursor-pointer items-center gap-3"><span class="flex-1 text-[14px]">Show baseline</span>
+                    <input type="checkbox" role="switch" class="switch" :checked="tlOpts.showBaseline !== false" @change="setTl({ showBaseline: $event.target.checked })"></label>
+            </div>
             {{-- Đợt 16, như "Dependency date shifting" của Asana (Project settings): cài cho cả dự án, chỉ Chủ dự án đổi --}}
             <template x-if="type === 'timeline' && mode !== 'my'">
                 <fieldset :disabled="project.role !== 'owner'">
