@@ -1,6 +1,6 @@
 # Email forwarding kiểu Asana (địa chỉ chung, nhận ra người gửi)
 
-- Nhánh: `feat/email-forwarding` · Bắt đầu: 2026-11-28 · Trạng thái: **bước 1–3 xong trên nhánh** (2026-11-28), chưa gộp `main`; còn bước 0 rồi bước 4
+- Nhánh: `feat/email-forwarding` · Bắt đầu: 2026-11-28 · Trạng thái: **đã gộp `main`, deploy 2026-11-29** (`9d9f891`); còn thử thư thật tới `x@` trên bản online sau khi đổi URL Mailgun
 - Mục tiêu: địa chỉ dễ gõ tay `x@kairo-mail.tech` (My tasks) và `x+p12@kairo-mail.tech` (dự án), Kairo nhận ra người qua địa chỉ gửi có kiểm chữ ký thư.
 - Không làm: tự chuyển tiếp vào dự án, tên ngắn cho dự án, email thành Message, người theo dõi/CC, trả lời email thành bình luận, đăng nhập hoặc nhận thông báo bằng email phụ, Email Bridge cho người ngoài.
 
@@ -53,7 +53,7 @@
   - Bản online: đổi URL chuyển tiếp trong route Mailgun sang `/webhooks/inbound-email/mime` (người dùng làm hoặc đồng ý), gửi lại thư thật (Gmail, UIT, thư giả qua Mailgun SMTP).
   - Kết quả (2026-11-29): làm như trên; rà soát (security-reviewer, php-reviewer) thêm: tên header Kairo dùng viết khác (`T_o`, `Message_ID`, thư viện MIME gộp tên chỉ theo chữ số) thì bỏ thư; bắt ký `to`, `subject`, `content-type` (và `cc` khi có); thư mở đầu bằng khoảng trắng hay có byte NUL bị bỏ; `body-mime` không bị TrimStrings cắt; chuẩn hóa thân thư tuyến tính (regex lỗi từng làm thân thành rỗng); tệp tạm xóa cả khi lỗi; thư đã xác thực ghi người gửi là email ở From. PHPUnit 658 test, Larastan, Pint đạt. Còn: bước 6 thư thật (deploy nhánh lên bản online, đổi URL route Mailgun).
   - Thư thật (2026-11-29, route tạm trên bản online ghi `body-mime`, Mailgun thêm tạm đích `/mime` bằng dấu phẩy; đã gỡ, đã xóa thư): 3 thư (Gmail, UIT, UIT kèm tệp) tới `x@`: Mailgun giữ nguyên byte (CRLF), `MailAuth` với DNS thật nhận ra đúng người gửi, dkimpy cũng đạt; sửa tiêu đề, thân hay đổi địa chỉ nhận thì không đạt. Gmail/UIT ký relaxed/relaxed, `h=` gồm content-type, to, subject, message-id, from, cc. Thư có `body-mime`, vẫn có `from`, `sender`, `subject`, `message-headers`, ký HMAC như cũ. `post_max_size` của PHP CLI trên máy chủ là 8M: kiểm và nâng PHP-FPM trước khi deploy.
-- [ ] 4. Rà soát, tài liệu, deploy
+- [x] 4. Rà soát, tài liệu, deploy (2026-11-29: gộp `main` `9d9f891`, PHPUnit 658, Larastan, E2E smoke 30/30; deploy, migrate; PHP-FPM `upload_max_filesize` 100M, `post_max_size` 110M; nginx `client_max_body_size` 25M → 110M; URL Mailgun đổi sang `/mime`)
   - `security-reviewer` (bắt buộc), `php-reviewer`, `/code-review`; E2E smoke (a11y trang Profile, Inbox address).
   - Tài liệu: `kien-truc-code.md` (dòng Email-to-Task), `trien-khai.md` (biến `INBOUND_EMAIL_SHARED`, Route Mailgun `.*@kairo-mail.tech` vẫn bắt `x@`; báo nhóm địa chỉ dự án có mã ngừng dùng), `progress.md`. Gộp `main`, deploy, gửi thử lại 4 thư ở bước 0.
   - Xong khi: CI xanh, thư thật vào đúng chỗ trên bản online.
