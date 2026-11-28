@@ -6,6 +6,7 @@ use App\Models\Attachment;
 use App\Models\AuditLog;
 use App\Models\Comment;
 use App\Models\Field;
+use App\Models\InboxNotification;
 use App\Models\Message;
 use App\Models\Page;
 use App\Models\Project;
@@ -21,6 +22,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use LogicException;
 
 /**
@@ -99,6 +101,12 @@ class AuditService
             $this->batch = null;
             $this->deleted = [];
         }
+    }
+
+    /** batch_id của lô đang mở (dòng Inbox ghi kèm để Undo xóa được, Q4); null khi không trong lô. */
+    public function batchId(): ?string
+    {
+        return $this->batch;
     }
 
     public function requireBatch(Model $model): void
@@ -237,9 +245,21 @@ class AuditService
         abort_unless($root->user_id === $user->id && $root->created_at->gt(now()->subSeconds($within)), 403);
         $items = $long ? $logs->unique('project_id') : collect([$root]); // lô MCP có thể trải nhiều dự án: xét quyền dòng đầu của mỗi dự án
         $items->each(fn ($l) => $this->abortIfBlocked($l, $this->find($l->auditable_type, $l->auditable_id), $user));
+        // Undo chuyển dự án đưa việc về dự án cũ: dòng đầu chỉ xét dự án hiện tại, nên xét thêm quyền Biên tập ở dự án cũ
+        $moves = $logs->filter(fn ($l) => $l->action === 'updated' && array_key_exists('project_id', $l->new_values ?? []));
+        $moves->pluck('old_values.project_id')->filter()->unique()->each(function ($from) use ($user) {
+            abort_if($this->project($from) === null, 403, 'You cannot restore this item.');
+            $this->abortIfBlocked((new AuditLog)->forceFill(['auditable_type' => 'task', 'project_id' => $from]), null, $user);
+        });
         abort_if($long && $this->changedSince($logs), 409, 'Something in it was changed after, so it cannot be undone. Restore single values from History in Kairo.');
+        // Q5, Q7: web chỉ chặn khi người khác sửa xen giữa; sửa của chính mình (trình duyệt tự gửi tiếp) không chặn
+        abort_if(! $long && $this->changedSince($logs, $user->id), 409, "Someone changed this, so it can't be undone.");
 
-        return $this->safely(fn () => $this->batch(fn () => $logs->reverse()->each(fn ($log) => $this->reverse($log))));
+        return $this->safely(fn () => $this->batch(function () use ($logs, $batch) {
+            $hard = $this->untouchedRepeats($logs);
+            $logs->reverse()->each(fn ($log) => $this->reverse($log, $log->auditable_type === 'task' && in_array($log->auditable_id, $hard)));
+            InboxNotification::where('type', 'unblocked')->where('data->batch_id', $batch)->delete(); // Q4
+        }));
     }
 
     /**
@@ -288,18 +308,48 @@ class AuditService
     }
 
     /** Dữ liệu đã đổi khiến không tạo lại được (ví dụ thành viên đã được thêm lại): báo lỗi thay vì 500. */
-    /** Mục của lô có dòng nhật ký sau lô, hoặc việc của lô có thêm bình luận, việc con sau lô (undo tạo việc sẽ xóa kèm chúng). */
-    private function changedSince(Collection $logs): bool
+    /**
+     * Mục của lô có dòng nhật ký sau lô, hoặc việc của lô có thêm bình luận, việc con sau lô (undo tạo việc sẽ xóa kèm chúng).
+     * $exceptUser: bỏ qua thay đổi của người này (dòng không có người làm, như việc nền, cũng bỏ qua: `!=` không khớp NULL).
+     */
+    private function changedSince(Collection $logs, ?int $exceptUser = null): bool
     {
-        $items = $logs->map(fn ($l) => [$l->auditable_type, $l->auditable_id])->unique(fn ($i) => implode(':', $i));
+        $by = fn (string $col) => fn ($q) => $exceptUser === null ? $q : $q->where($col, '!=', $exceptUser);
+        $items = $logs->groupBy('auditable_type')->map(fn ($l) => $l->pluck('auditable_id')->unique()->values()); // lô xóa dự án có thể rất nhiều mục
         $tasks = $logs->where('auditable_type', 'task')->pluck('auditable_id')->unique()->all();
-        $after = $logs->first()->created_at;
+        $after = $logs->first()->created_at; // dấu giờ theo giây: so `>=` để bình luận, việc con cùng giây với lô vẫn tính
 
-        return AuditLog::where('id', '>', $logs->max('id'))
-            ->where(fn ($q) => $items->each(fn ($i) => $q->orWhere(fn ($q) => $q->where('auditable_type', $i[0])->where('auditable_id', $i[1]))))
+        return AuditLog::where('id', '>', $logs->max('id'))->where($by('user_id'))
+            ->where(fn ($q) => $items->each(fn ($ids, $type) => $q->orWhere(fn ($q) => $q->where('auditable_type', $type)->whereIn('auditable_id', $ids))))
             ->exists()
-            || ($tasks && (Comment::whereIn('task_id', $tasks)->where('created_at', '>', $after)->exists()
-                || Task::whereIn('parent_id', $tasks)->whereNotIn('id', $tasks)->where('created_at', '>', $after)->exists()));
+            || ($tasks && (Comment::whereIn('task_id', $tasks)->where('created_at', '>=', $after)->where($by('author_id'))->exists()
+                || Task::whereIn('parent_id', $tasks)->whereNotIn('id', $tasks)->where('created_at', '>=', $after)->where($by('creator_id'))->exists()));
+    }
+
+    /**
+     * Q3: lần lặp kế tiếp sinh trong lô hoàn thành (cùng việc con của nó) còn nguyên thì Undo xóa hẳn, không để bản thừa trong
+     * Trash. Đã bị sửa, xong, bình luận, thêm tệp, việc con, khối giờ hay kế hoạch ngày thì vào Trash như Undo tạo việc.
+     *
+     * @return list<int> id việc được xóa hẳn
+     */
+    private function untouchedRepeats(Collection $logs): array
+    {
+        if (! $logs->contains('action', 'completed')) {
+            return [];
+        }
+        $created = $logs->where('auditable_type', 'task')->where('action', 'created')->pluck('auditable_id')->all();
+        $tasks = Task::whereIn('id', $created)->get()->keyBy('id');
+        $after = $logs->max('id');
+        $clean = fn (Task $t) => $t->status === Task::TODO && $t->planned_on === null
+            && ! AuditLog::where('auditable_type', 'task')->where('auditable_id', $t->id)->where('id', '>', $after)->exists()
+            && ! $t->comments()->withTrashed()->exists() && ! $t->attachments()->withTrashed()->exists() && ! $t->timeBlocks()->exists()
+            && ! Task::withTrashed()->where('parent_id', $t->id)->whereNotIn('id', $created)->exists();
+
+        // Cả nhà còn nguyên mới xóa hẳn: xóa hẳn việc cha kéo theo việc con (khóa ngoại cascade)
+        return $tasks->filter(fn (Task $t) => ! in_array($t->parent_id, $created))
+            ->flatMap(fn (Task $root) => ($family = $tasks->filter(fn (Task $t) => $t->id === $root->id || $t->parent_id === $root->id))
+                ->every($clean) ? $family->keys()->all() : [])
+            ->values()->all();
     }
 
     private function safely(callable $fn): string
@@ -311,16 +361,41 @@ class AuditService
         }
     }
 
-    private function reverse(AuditLog $log): void
+    private function reverse(AuditLog $log, bool $hard = false): void
     {
         $model = $this->find($log->auditable_type, $log->auditable_id);
 
         match ($log->action) {
             'deleted' => $this->undelete($log, $model),
-            'created' => $model && ! ($model->isSoftDeletable() && $model->trashed()) ? $model->delete() : null,
-            'updated', 'completed', 'reopened', 'moved' => $model ? $this->apply($model, $log->old_values ?? []) : null, // moved: page đổi nơi chứa (2026-11-21)
+            'created' => $model && ! ($model->isSoftDeletable() && $model->trashed()) ? ($hard ? $model->forceDelete() : $model->delete()) : null,
+            // moved: page đổi nơi chứa (2026-11-21); việc đổi dự án giữ position, my_position, planned_on cũ (kế hoạch Undo bước 6)
+            'updated', 'completed', 'reopened', 'moved' => $model ? $this->apply($model, $log->old_values ?? []) : null,
+            'dependency_added', 'dependency_removed' => $model instanceof Task ? $this->relink($model, $log) : null,
             default => null,
         };
+    }
+
+    /**
+     * Kế hoạch Undo bước 6: gỡ liên kết vừa thêm, gắn lại liên kết vừa gỡ khi hai việc còn (không trong Trash) và còn gắn
+     * được (cùng dự án, không thành vòng: TaskDependencyService::add); không gắn được thì bỏ qua, phần còn lại vẫn Undo.
+     */
+    private function relink(Task $task, AuditLog $log): void
+    {
+        $deps = app(TaskDependencyService::class);
+        $blocker = Task::find(($log->old_values ?? $log->new_values)['blocked_by_id'] ?? 0);
+        if ($log->action === 'dependency_added') {
+            $blocker ? $deps->remove($task, $blocker) : $task->blockedBy()->detach($log->new_values['blocked_by_id'] ?? 0);
+
+            return;
+        }
+        if (! $blocker || $task->trashed()) {
+            return;
+        }
+        try {
+            $deps->add($task, $blocker);
+        } catch (ValidationException) {
+            // đã gắn lại, khác dự án hoặc thành vòng
+        }
     }
 
     private function undelete(AuditLog $log, ?Model $model): void
@@ -359,7 +434,7 @@ class AuditService
                 } else {
                     $fv[$id] = $value;
                 }
-                $model->field_values = $fv;
+                $model->field_values = $fv ?: null; // như TaskService: không còn giá trị là null
             } else {
                 $model->setAttribute($key, $value);
             }

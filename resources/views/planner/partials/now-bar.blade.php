@@ -14,7 +14,7 @@
             <button type="button" class="truncate font-semibold hover:underline underline-offset-2" @click="panel = cur.t.id; drawer = false" x-text="cur.t.title" :title="'Open ' + cur.t.title"></button>
             <span class="badge shrink-0" x-show="active.length > 1" x-text="'+' + (active.length - 1)" :title="active.slice(1).map((b) => b.t.title).join(', ')"></span>
             <span class="num shrink-0 tabular-nums" :class="share > 0.25 ? 'text-fg-2' : 'text-warn'" x-text="left"></span>
-            <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0 hover:text-ok" @click="$dispatch('app-toast', '“' + cur.t.title + '” completed'); $store.tasks.toggleDone(cur.t)" :aria-label="'Mark complete: ' + cur.t.title" title="Mark complete"><x-icon name="circle-check" :size="16" /></button>
+            <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0 hover:text-ok" @click="$store.tasks.toggleDone(cur.t)" :aria-label="'Mark complete: ' + cur.t.title" title="Mark complete"><x-icon name="circle-check" :size="16" /></button>
         </div>
     </template>
     <template x-if="!cur && next">

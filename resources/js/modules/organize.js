@@ -7,6 +7,7 @@
 import registerTasks from '../tasks.js';
 import registerEditor from '../editor.js';
 import { api, iso, keepAlive, stamp } from '../common/utils.js';
+import { pending } from '../tasks/helpers.js';
 
 const local = (when) => (when ? stamp(new Date(when)) : '');
 const docText = (n) => {
@@ -162,10 +163,23 @@ export default function register(Alpine) {
         if (Object.keys(values).length) patch.field_values = values;
 
         const url = `/tasks/${t.id}`;
-        if (Object.keys(patch).length) shifted((await api('PATCH', url, patch)).shifted);
+        if (Object.keys(patch).length) {
+            // toast chuyển dự án: lô để Undo (kế hoạch Undo bước 6); lấy ra trước khi gửi để lần chuyển tiếp theo chờ lô của nó
+            const moved = 'project_id' in patch ? moves.take(t.id) : null;
+            let r;
+            try {
+                r = await api('PATCH', url, patch);
+            } catch (e) {
+                moved?.(null);
+                throw e;
+            }
+            moved?.(r.batch_id);
+            shifted(r.shifted);
+        }
         if (now.status !== before.status) {
             const r = await api('PATCH', url + '/status', { action: now.status === 'done' ? 'complete' : 'reopen' });
             if (r.next) window.taskSync.adopt(r.next); // việc lặp: lần kế tiếp (Đợt 9)
+            if (now.status === 'done') completions.settle(t.id, r); // toast "Task completed" có batch_id để Undo
         }
         for (const id of now.blockedBy.filter((x) => !before.blockedBy.includes(x))) await api('POST', url + '/dependencies', { blocked_by_id: id });
         for (const id of before.blockedBy.filter((x) => !now.blockedBy.includes(x))) await api('DELETE', `${url}/dependencies/${id}`);
@@ -189,6 +203,22 @@ export default function register(Alpine) {
         if (t.parent) await refresh(t.parent.id);
         else if (JSON.stringify(before.subtasks) !== JSON.stringify(now.subtasks))
             for (const id of new Set([...Object.keys(old).map(Number), ...t.subtasks.map((s) => s.id)])) await refresh(id);
+    }
+    // Kế hoạch Undo bước 5: toast hoàn thành chờ kết quả PATCH status; gửi lỗi hoặc việc đã mở lại trước khi gửi thì null
+    const completions = pending();
+    // Kế hoạch Undo bước 6: toast chuyển dự án chờ batch_id của PATCH đổi project_id; dự án đã như máy chủ giữ thì null
+    const moves = pending();
+    async function pushTask(t) {
+        const id = t.id; // việc mới đổi id tạm sang id thật trong push
+        try {
+            await push(t);
+        } catch (e) {
+            completions.settle(id, null), moves.settle(id, null);
+            throw e;
+        } finally {
+            if (t.status !== 'done') completions.settle(id, null), completions.settle(t.id, null);
+            if (t.project === JSON.parse(synced.get(t.id) ?? '{}').project) moves.settle(id, null), moves.settle(t.id, null);
+        }
     }
     // Lấy lại một việc từ máy chủ (thêm nếu chưa có, bỏ nếu đã xóa hoặc hết quyền); việc đang chờ gửi thì để yên
     async function refresh(id) {
@@ -418,7 +448,7 @@ export default function register(Alpine) {
         // field mới có id thật, option mới đã có ở máy chủ; không chờ khi không có gì (pagehide chỉ giữ request gửi ngay)
         if (ops) await Promise.all([fieldChain, ...chains.values()]);
         // Máy chủ từ chối: về đúng bản của máy chủ
-        await drain(queue, push, async (t) => {
+        await drain(queue, pushTask, async (t) => {
             if (synced.has(t.id)) await api('GET', `/tasks/${t.id}`).then((j) => Object.assign(t, toStore(j)) && remember(t), () => {});
         });
         await drain(pqueue, pushPage, async (p) => {
@@ -515,10 +545,22 @@ export default function register(Alpine) {
             if (confirm) await reload();
             return res;
         },
-        // UC37, UC39 4b: Undo cả lô (toast của Import, hoặc Undo import ở Activity), rồi lấy lại việc của trang
-        async undoBatch(batch) {
-            await api('POST', `/undo/${batch}`);
+        // UC37, UC39 4b: Undo cả lô (toast của Import, hoặc Undo import ở Activity), rồi lấy lại việc của trang.
+        // Nhiều lô (chuyển dự án hàng loạt): gỡ ngược thứ tự, lấy lại một lần
+        async undoBatch(...batches) {
+            for (const b of batches.reverse()) await api('POST', `/undo/${b}`);
             await reload();
+        },
+        // Kế hoạch Undo bước 6: batch_id của lần chuyển dự án đang chờ gửi của t, null khi không có gì để Undo
+        moved: (t) => moves.wait(t.id),
+        // Kế hoạch Undo bước 5: kết quả PATCH status complete của t ({ id, batch_id, next }), null khi không có gì để Undo
+        completed: (t) => completions.wait(t.id),
+        // Undo các lần hoàn thành (ngược thứ tự), bỏ lần lặp kế tiếp (Q3: máy chủ đã xóa hẳn) khỏi store, lấy lại việc
+        async undoDone(results) {
+            for (const r of [...results].reverse()) await api('POST', `/undo/${r.batch_id}`);
+            const gone = new Set(results.filter((r) => r.next).map((r) => r.next.id));
+            if (gone.size) st.items.splice(0, st.items.length, ...st.items.filter((t) => !gone.has(t.id) && !gone.has(t.parent?.id)));
+            for (const id of new Set(results.flatMap((r) => [r.id, r.parent?.id]).filter(Boolean))) await refresh(id); // việc con: dòng trong việc cha
         },
         // UC15, BR12: máy chủ dựng tệp từ id việc theo thứ tự đang hiện và khóa cột; trình duyệt chỉ tải về
         // Rà soát L4: gửi form POST (không phải link GET) để danh sách id dài không vượt giới hạn URL; tệp attachment nên trang không đổi
@@ -883,6 +925,7 @@ export default function register(Alpine) {
             case 'task.deleted': return said(r.kind === 'subtask' ? 'deleted the subtask' : 'deleted the task');
             case 'task.dependency_added': return said('linked a blocker to');
             case 'task.dependency_removed': return said('unlinked a blocker from');
+            case 'task.moved': return []; // chỗ cũ trong danh sách, để Undo chuyển dự án (đã có dòng đổi Project)
             case 'project.created': return said('created the project');
             // UC39 4b: act imported để shared/activity hiện Undo import (canUndo); tên tệp đứng sau câu nên câu không lặp lại tên
             case 'project.imported': return said(`imported ${tasksN(r.new?.count)} from`, { act: 'imported', kind: 'import', name: r.new?.file, n: r.new?.count, changed: r.changed, undone: r.undone, batch: r.batch_id });

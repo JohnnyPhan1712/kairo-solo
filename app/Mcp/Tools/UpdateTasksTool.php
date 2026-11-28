@@ -49,7 +49,7 @@ class UpdateTasksTool extends KairoTool
             }
             $next = null;
             if (array_key_exists('completed', $data) && $data['completed'] !== ($task->status === Task::DONE)) {
-                $next = $tasks->setStatus($task, $user, $data['completed'] ? 'complete' : 'reopen');
+                [$next] = $tasks->setStatus($task, $user, $data['completed'] ? 'complete' : 'reopen');
             }
 
             return ['task' => TaskPresenter::brief($task->fresh(TaskPresenter::BRIEF_WITH), $user), 'next_task_id' => $next?->id];

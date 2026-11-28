@@ -78,19 +78,37 @@ class TaskService
 
     // ---------- Sửa (UC05) ----------
 
-    /** Trả việc chờ bị dời theo (Đợt 16): [id => ['task' => Task, 'before' => ngày cũ]], controller trả kèm để giao diện cập nhật và hiện Undo. */
+    /**
+     * Trả [việc chờ bị dời theo (Đợt 16): [id => ['task' => Task, 'before' => ngày cũ]], batch_id]. batch_id chỉ có khi đổi dự
+     * án (kế hoạch Undo bước 6: toast "Moved to … · Undo" gỡ cả lô); sửa thường không mở lô để giữ gộp nhật ký 5 phút (BR39).
+     *
+     * @return array{0: array, 1: ?string}
+     */
     public function update(Task $task, User $user, array $data): array
     {
         $shifted = [];
-        DB::transaction(function () use ($task, $user, $data, &$shifted) {
+        $run = function () use ($task, $user, $data, &$shifted) {
             if (array_key_exists('field_values', $data)) { // Q8: khóa dòng, đọc lại để hai lần sửa hai field từ bản cũ không ghi đè nhau
                 $task->field_values = Task::whereKey($task->id)->lockForUpdate()->sole()->field_values;
                 $task->syncOriginalAttribute('field_values');
             }
             $this->edit($task, $user, $data, $shifted);
-        });
+        };
+        if (! array_key_exists('project_id', $data) || $data['project_id'] == $task->project_id) {
+            DB::transaction($run);
 
-        return $shifted;
+            return [$shifted, null];
+        }
+
+        return [$shifted, $this->audit->batch(function () use ($task, $run) {
+            // position, my_position, planned_on không ghi nhật ký (BR22, BR39): ghi riêng dòng "moved" như movePage để Undo về đúng chỗ
+            $place = fn (Task $t) => array_intersect_key($t->getAttributes(), array_flip(['position', 'my_position', 'planned_on']));
+            $from = $task->project_id;
+            $family = $task->subtasks()->get()->prepend($task);
+            $old = $family->map($place);
+            $run();
+            $family->each(fn (Task $t, $i) => $place($t->refresh()) == $old[$i] || $this->audit->record($t, 'moved', $old[$i], $place($t), $from));
+        })];
     }
 
     /** $shifted: việc đã dời theo trong thao tác này (mỗi việc dời một lần); $pinned: việc thao tác tự đặt ngày (moveDates). */
@@ -362,8 +380,13 @@ class TaskService
 
     // ---------- Trạng thái (UC06, UC10) ----------
 
-    /** complete, reopen (UC06). Trả lần kế tiếp vừa sinh khi hoàn thành việc lặp (Đợt 9), còn lại null. */
-    public function setStatus(Task $task, User $user, string $action): ?Task
+    /**
+     * complete, reopen (UC06). Trả [lần kế tiếp vừa sinh khi hoàn thành việc lặp (Đợt 9) hoặc null, batch_id]: khối giờ bị
+     * xóa, bị cắt, lần kế tiếp, dòng Inbox unblocked chung một lô để toast Undo trả lại hết (kế hoạch Undo bước 5).
+     *
+     * @return array{0: ?Task, 1: string}
+     */
+    public function setStatus(Task $task, User $user, string $action): array
     {
         $ok = match ($action) {
             'complete' => $task->status === Task::TODO,
@@ -373,8 +396,8 @@ class TaskService
             $this->fail('status', 'This task cannot do that now.');
         }
 
-        return DB::transaction(function () use ($task, $user, $action) {
-            $next = null;
+        $next = null;
+        $batch = $this->audit->batch(function () use ($task, $user, $action, &$next) {
             match ($action) {
                 'complete' => $next = $this->complete($task, $user),
                 'reopen' => $task->fill(['status' => Task::TODO, 'completed_at' => null]),
@@ -383,9 +406,9 @@ class TaskService
             if ($action === 'complete') {
                 $this->dependencies->notifyUnblocked($task, $user);
             }
-
-            return $next;
         });
+
+        return [$next, $batch];
     }
 
     /** BR28: hoàn thành trả lại giờ. Việc lặp (Đợt 9): sinh lần kế tiếp (trả về), việc vừa xong thôi lặp (như Asana). */
@@ -400,7 +423,10 @@ class TaskService
         $this->dropBlocks($task);
         $now = now();
         foreach ($task->timeBlocks()->where('start_at', '<=', $now)->where('end_at', '>', $now)->get() as $running) {
+            $end = $running->getRawOriginal('end_at');
             $running->update(['end_at' => max($now->copy()->ceilMinutes(15), $running->start_at->copy()->addMinutes(15))]);
+            // TimeBlock chỉ tự ghi lúc xóa: ghi tay giờ kết thúc cũ để Undo kéo dài lại khối đang chạy
+            $this->audit->record($running, 'updated', ['end_at' => $end], ['end_at' => $running->getRawOriginal('end_at')]);
         }
 
         return $next;
