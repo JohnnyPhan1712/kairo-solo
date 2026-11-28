@@ -13,6 +13,7 @@ export default function register(Alpine) {
         tab: 'activity',
         sel: [], // chip lọc: 'unread' ("và" với loại), loại ('email', 'assigned'...; giữa các loại là "hoặc")
         menu: null,
+        cur: -1, // chỉ số hàng đang chọn bằng bàn phím (phím tắt nhóm 2, P6)
         sort: 'new',
         sorts: { new: 'Newest', old: 'Oldest' },
         density: 'detailed',
@@ -24,6 +25,7 @@ export default function register(Alpine) {
         },
         go(k) {
             this.tab = k;
+            this.cur = -1;
             const u = new URL(location.href);
             k === 'activity' ? u.searchParams.delete('tab') : u.searchParams.set('tab', k);
             history.replaceState(null, '', u);
@@ -36,6 +38,7 @@ export default function register(Alpine) {
         set(key, v) {
             this[key] = v;
             this.menu = null;
+            this.cur = -1; // thứ tự, bộ lọc đổi: con trỏ cũ trỏ sang hàng khác
             if (key === 'density') try { localStorage.setItem('kairo.inbox.density', v) } catch {}
         },
         inTab() {
@@ -49,7 +52,7 @@ export default function register(Alpine) {
             return (!this.sel.includes('unread') || !r.read) && (!types.length || types.some((k) => this.has(r, k)));
         },
         n(k) { return this.inTab().filter((r) => this.has(r, k)).length },
-        toggle(k) { this.sel = this.sel.includes(k) ? this.sel.filter((x) => x !== k) : [...this.sel, k] },
+        toggle(k) { this.sel = this.sel.includes(k) ? this.sel.filter((x) => x !== k) : [...this.sel, k]; this.cur = -1 },
         shown() {
             const list = this.inTab().filter((r) => this.show(r)).sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.id - a.id));
             return this.sort === 'old' ? list.reverse() : list;
@@ -59,6 +62,24 @@ export default function register(Alpine) {
             const order = this.sort === 'old' ? [2, 1, 0] : [0, 1, 2];
             const list = this.shown();
             return order.map((g) => ({ g, label: labels[g], rows: list.filter((r) => r.group === g) })).filter((x) => x.rows.length);
+        },
+        curRow() { return this.shown().length ? this.groups().flatMap((g) => g.rows)[this.cur] : null },
+        // Phím Inbox như Asana: J/K đi hàng, Enter mở, E/I Archive, U về Inbox, A/D sang tab Activity/Archive; không toast
+        key(k) {
+            const n = this.groups().reduce((s, g) => s + g.rows.length, 0);
+            const r = this.curRow();
+            if (k === 'a' || k === 'd') return this.go(k === 'a' ? 'activity' : 'archive');
+            if (k === 'j' || k === 'k') this.cur = Math.max(0, Math.min(n - 1, this.cur + (k === 'j' ? 1 : -1)));
+            else if (!r) return;
+            else if (k === 'enter') return this.openRow(r);
+            else if ((k === 'e' || k === 'i') && !r.archived) {
+                this.mark(r, { archived: true });
+                if (!this.inTab().includes(r)) this.cur = Math.min(this.cur, n - 2); // rời tab: hàng kế tiếp trượt vào chỉ số cũ (Mentions, Bookmarks thì hàng còn đó)
+            } else if (k === 'u' && r.archived) {
+                this.mark(r, { archived: false });
+                if (!this.inTab().includes(r)) this.cur = Math.min(this.cur, n - 2);
+            }
+            this.$nextTick(() => this.$root.querySelector('[role=listitem][aria-current=true]')?.scrollIntoView({ block: 'nearest' }));
         },
         async run(request, ok) {
             try {

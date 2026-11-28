@@ -33,6 +33,7 @@ import cpp from 'highlight.js/lib/languages/cpp';
 import php from 'highlight.js/lib/languages/php';
 import { markdownHtml, pasteAsMarkdown } from './markdown-read.js';
 import { renderTex } from './tex.js';
+import { foldMatch, keep, recall } from './tasks/helpers.js';
 
 export { renderTex };
 
@@ -290,7 +291,8 @@ const Code = CodeBlockLowlight.extend({
 const LISTS = ['bulletList', 'orderedList', 'taskList'];
 
 // 2026-11-24, thu gọn theo tiêu đề như Asana: tiêu đề cấp ngoài cùng ẩn các khối sau nó tới tiêu đề cùng cấp hoặc lớn hơn.
-// shortcut: chỉ nhớ trong lúc page đang mở (không lưu), lưu theo người dùng nếu cần giữ qua lần mở sau
+// P8: o.fold là khóa localStorage (kairo.fold.<pageId>): nạp khi dựng editor (trạng thái plugin, không phải giao dịch, nên không
+// làm tài liệu "đã sửa"), lưu lại mỗi khi tiêu đề gập đổi (thứ tự + chữ, khớp bằng foldMatch)
 const foldKey = new PluginKey('fold');
 // Vị trí tiêu đề thu gọn đang ẩn khối cấp ngoài cùng thứ idx, false khi khối đó đang hiện
 const hiddenBy = (doc, list, idx) => {
@@ -307,14 +309,38 @@ const hiddenBy = (doc, list, idx) => {
     }
     return false;
 };
+// Tiêu đề cấp ngoài cùng của tài liệu: { pos, text }
+const heads = (doc) => {
+    const out = [];
+    doc.forEach((n, pos) => n.type.name === 'heading' && out.push({ pos, text: n.textContent }));
+    return out;
+};
+// Tiêu đề đang gập (vị trí trong list) như sẽ lưu: { i, text }
+const folded = (doc, list) => heads(doc).flatMap((h, i) => (list.includes(h.pos) ? [{ i, text: h.text }] : []));
 const Fold = Extension.create({
     name: 'fold',
+    addOptions: () => ({ store: null }),
     addProseMirrorPlugins() {
+        const { store } = this.options;
+        let saved = null; // chuỗi đã lưu sau cùng: chỉ ghi localStorage khi nó đổi
         return [
             new Plugin({
                 key: foldKey,
+                view: () => ({
+                    update(view) {
+                        if (!store) return;
+                        const v = folded(view.state.doc, foldKey.getState(view.state));
+                        const json = JSON.stringify(v);
+                        if (json !== saved) keep(store, v.length ? v : null);
+                        saved = json;
+                    },
+                }),
                 state: {
-                    init: () => [],
+                    init(config, state) {
+                        if (!store) return [];
+                        const hs = heads(state.doc);
+                        return foldMatch(hs.map((h) => h.text), recall(store)).map((i) => hs[i].pos);
+                    },
                     apply(tr, list, old, state) {
                         const t = tr.getMeta(foldKey);
                         let next = list.map((p) => tr.mapping.map(p)).filter((p) => state.doc.nodeAt(p)?.type.name === 'heading');
@@ -832,7 +858,7 @@ export function createEditor(o) {
             Picture,
             // Ô bình luận như Asana: không có 6 chấm và nút + (o.handle === false)
             ...(o.handle === false ? [] : [DragHandle.configure({ plus, menu: o.blockMenu })]),
-            Fold,
+            Fold.configure({ store: o.fold || null }),
             Find,
             Mention,
             People,
