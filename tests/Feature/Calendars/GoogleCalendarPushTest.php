@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
-/** 2026-11-27, Google Calendar hai chiều, chiều ra: Due + Planned có giờ lên lịch chính, chỉ đụng sự kiện có dấu Kairo. */
+/** 2026-11-27, Google Calendar hai chiều, chiều ra: hạn (Due) của việc lên lịch chính, chỉ đụng sự kiện có dấu Kairo. */
 class GoogleCalendarPushTest extends TestCase
 {
     use RefreshDatabase;
@@ -104,6 +104,18 @@ class GoogleCalendarPushTest extends TestCase
         app(GoogleCalendarPushService::class)->reconcile($this->me);
         $this->assertStringEndsWith('/events/e1', $this->sent('PUT')[0]->url());
         $this->assertSame($want["due:$t->id"]['start'], $this->sent('PUT')[0]['start']);
+    }
+
+    public function test_locked_accounts_are_not_written_to_google(): void // BR43
+    {
+        Queue::fake();
+        $this->task(['due_at' => now()->addDay()]);
+        $this->me->forceFill(['is_locked' => true])->save();
+
+        $this->artisan('calendar:push')->expectsOutputToContain('Reconciled 0')->assertSuccessful();
+        app()->call([new PushGoogleCalendar($this->me->id), 'handle']);
+
+        Http::assertNothingSent();
     }
 
     public function test_changes_queue_one_push_only_for_people_who_turned_it_on(): void

@@ -37,7 +37,10 @@ class PlannerService
             ->where('end_at', '>', $from)->where('start_at', '<', $to)->get()
             ->map(fn ($b) => $this->event($b));
         // FR33: sự kiện .ics là khối bận chỉ đọc theo màu nguồn; cả ngày thì ở hàng Due
-        $busy = CalendarEvent::whereIn('source_id', $sources->keys())->with('task:id,status,description')->get()
+        // NFR07: cùng khung ngày với khối giờ (như agenda())
+        $busy = CalendarEvent::whereIn('source_id', $sources->keys())->where('start_at', '<', $to)
+            ->where(fn ($q) => $q->where('start_at', '>=', $from)->orWhere('end_at', '>', $from))
+            ->with('task:id,status,description')->get()
             ->map(fn ($e) => $this->busy($e, $sources[$e->source_id], $user));
 
         // FR27: việc todo của tôi (kể cả việc con, Đợt 5) trừ mốc, kể cả quá hạn

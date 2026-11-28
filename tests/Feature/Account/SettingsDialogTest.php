@@ -51,6 +51,40 @@ class SettingsDialogTest extends TestCase
         $this->from($back)->post('/settings/logout-others', ['password' => 'new-password'])->assertRedirect($back)->assertSessionHas('status');
     }
 
+    public function test_log_out_other_sessions_ends_the_other_browsers_and_keeps_this_one(): void
+    {
+        $this->me->update(['password' => 'secret-pass']);
+        $this->get('/my-tasks')->assertOk();
+        $before = session('password_hash_web'); // phiên của máy khác mang dấu mật khẩu lúc nó đăng nhập
+
+        $this->post('/settings/logout-others', ['password' => 'secret-pass'])->assertSessionHas('status');
+        $this->get('/my-tasks')->assertOk(); // trình duyệt này vẫn đăng nhập
+
+        $this->withSession(['password_hash_web' => $before])->get('/my-tasks')->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_changing_my_password_keeps_this_browser_and_ends_the_others(): void
+    {
+        $this->me->update(['password' => 'old-password']);
+        $this->get('/my-tasks')->assertOk();
+        $before = session('password_hash_web');
+
+        $this->put('/settings/password', ['current_password' => 'old-password', 'password' => 'new-password', 'password_confirmation' => 'new-password']);
+        $this->get('/my-tasks')->assertOk();
+
+        $this->withSession(['password_hash_web' => $before])->get('/my-tasks')->assertRedirect('/login');
+    }
+
+    public function test_choosing_the_first_password_keeps_me_signed_in(): void // BR50
+    {
+        $this->me->forceFill(['password' => 'from-email', 'must_change_password' => true])->save();
+        $this->get('/first-password')->assertOk();
+
+        $this->post('/first-password', ['password' => 'my-own-pass', 'password_confirmation' => 'my-own-pass'])->assertRedirect('/');
+        $this->get('/my-tasks')->assertOk();
+    }
+
     public function test_display_and_about_me(): void
     {
         $this->patchJson('/settings/display', ['week_start' => 0, 'toast_seconds' => 10, 'compact' => true, 'row_numbers' => true])->assertOk();

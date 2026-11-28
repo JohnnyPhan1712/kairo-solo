@@ -275,14 +275,17 @@ class CsvService
     public function export(User $user, ?Project $project, array $ids, array $cols, bool $allRows, bool $allCols, bool $subtasks,
         ?string $groupHead = null, array $groupOf = []): array
     {
-        $place = $project ? $project->tasks()->whereNull('parent_id')
-            : Task::where('assignee_id', $user->id)->whereNull('parent_id');
-        $tasks = $place->with(['project:id,name', 'assignee:id,name', 'creator:id,name', 'blockedBy:id,title', 'blocking:id,title',
+        // My tasks: việc con mình phụ trách là dòng riêng như ở List (BR04)
+        $place = $project ? $project->tasks()->whereNull('parent_id') : Task::where('assignee_id', $user->id);
+        $tasks = $place->with(['parent:id,title', 'project:id,name', 'assignee:id,name', 'creator:id,name', 'blockedBy:id,title', 'blocking:id,title',
             'attachments:id,attachable_type,attachable_id,inline', 'subtasks.assignee:id,name', 'subtasks.creator:id,name', 'subtasks.attachments:id,attachable_type,attachable_id,inline'])
             ->orderBy($project ? 'position' : 'my_position')->get()->keyBy('id');
         $list = $tasks->only($ids)->sortBy(fn ($t) => array_search($t->id, $ids))->values();
         if ($allRows) {
             $list = $list->concat($tasks->except($ids)->values());
+        }
+        if ($subtasks) { // việc con đã nằm dưới việc cha có trong tệp thì không thành dòng riêng nữa
+            $list = $list->reject(fn (Task $t) => $t->parent_id && $list->contains('id', $t->parent_id))->values();
         }
 
         // Cột: có sẵn của nơi đó, Section, Story points, rồi field của nơi đó (field cá nhân của người khác không có, BR10)
@@ -312,12 +315,12 @@ class CsvService
             'files' => $t->attachments->reject->inline->count() ?: '',
             default => $this->fieldText($defs[$key], $t->field_values[$key] ?? null),
         };
-        $group = fn (Task $t, ?Task $parent) => $groupHead ? [$groupOf[($parent ?? $t)->id] ?? ''] : [];
+        $group = fn (Task $t, ?Task $parent) => $groupHead ? [$groupOf[$t->id] ?? ($parent ? $groupOf[$parent->id] ?? '' : '')] : [];
         $line = fn (Task $t, ?Task $parent) => [$t->title, ...$group($t, $parent), ...array_map(fn ($k) => $cell($t, $k), $keys), ...($subtasks ? [$parent?->title ?? ''] : [])];
 
         $rows = [['Name', ...($groupHead ? [$groupHead] : []), ...array_map(fn ($k) => is_string($defs[$k]) ? $defs[$k] : $defs[$k]->name, $keys), ...($subtasks ? ['Parent task'] : [])]];
         foreach ($list as $t) {
-            $rows[] = $line($t, null);
+            $rows[] = $line($t, $t->parent);
             foreach ($subtasks ? $t->subtasks : [] as $s) {
                 $rows[] = $line($s, $t); // BR12: việc con thành dòng riêng kèm Parent task
             }

@@ -81,7 +81,8 @@ class McpOAuthTest extends McpTestCase
         $call()->assertOk()->assertJsonPath('result.structuredContent.user.id', $this->me->id);
 
         $this->app['auth']->forgetGuards();
-        $this->actingAs($this->me)->get('/settings/apps?partial=1')->assertSee('Claude');
+        // lần gọi /mcp trước đã đổi guard mặc định sang api (Passport)
+        $this->actingAs($this->me, 'web')->get('/settings/apps?partial=1')->assertSee('Claude');
         $this->delete("/settings/apps/$id")->assertRedirect();
 
         $this->app['auth']->forgetGuards();

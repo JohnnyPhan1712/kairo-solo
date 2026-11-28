@@ -23,14 +23,11 @@
 - Đồng hồ tập trung (bấm giờ một việc, so với Estimate).
 - Hướng phát triển (ghi ở chương 6): field gộp trong cột JSON `tasks.field_values` (bảng `task_field_values` chỉ đáng khi cần lọc, báo cáo theo field ở máy chủ); hạn "cả ngày" mã hóa bằng giây thứ 59 (tách `due_date`, `due_time`).
 
-## Nghi lỗi khi viết `docs/nghiep-vu/` (2026-11-28, chỉ đọc code, chưa kiểm chạy; chờ người dùng chọn sửa)
-- `lap-ke-hoach`: nút "Put in first free slot", Reschedule, Reschedule all bị gỡ khỏi giao diện ở `2ef489e` không có quyết định; `nextSlot`, `reschedule`, `fillSlots` thành code chết; việc lỡ không có chỗ trên trang Schedule; `PlannerService::schedule` nạp sự kiện lịch không giới hạn ngày (NFR07); lưới Schedule cứng `firstDay: 1` không theo `weekStart`; `PlannerService::move` dời được khối của việc đã xong.
-- `tai-khoan`: `logoutOthers` gọi `Auth::logoutOtherDevices` nhưng không route nào có `auth.session`, phiên khác có thể không bị đăng xuất. `TaskCopyService::duplicate` chép `estimate_minutes` khi không chép người phụ trách.
-- `thong-bao`: `DigestService::yourDay` đặt `inbox_digest_sent_at` nên dòng "X assigned you" chưa vào email gom bị bỏ; email "hết bị chặn" rơi vào Do not disturb thì mất hẳn. `tai-lieu`: tự lưu page bị máy chủ từ chối thì thay chữ đang gõ bằng bản máy chủ.
-- `du-an`: Project settings ghi "Change owners in Share." nhưng không có chuyển chủ; email lời mời, "added" qua hàng đợi nên lỗi SMTP không báo được và không lọc người bị khóa; `CommentService::edit` có thể gắn "(edited)" khi không đổi; bình luận HTML rỗng (`<p></p>`) lọt `required`.
-- `tich-hop`: `calendar:push` và job `PushGoogleCalendar` không bỏ qua tài khoản bị khóa; chú thích cũ "Due + Planned" ở `routes/modules/google.php`, "xuất lịch" ở `InboundEmailController`, `EmailToTaskService`.
-- `to-chuc-viec`: Export CSV ở My tasks bỏ việc con mình phụ trách khi việc cha không phải của mình; tìm kiếm mở panel việc cha khi bấm việc con.
-- `lich-su`: Undo của sửa hàng loạt, kéo thả (`store.undoable`) gửi PATCH thường, không kiểm 409 như `POST /undo/{batch}`.
+## Nghi lỗi còn lại sau đợt sửa 2026-11-28 (nhánh `fix/nghi-loi`)
+Đã sửa trong đợt: Log out other sessions, Your day mất dòng giao việc, CSV My tasks thiếu việc con, "(edited)" khi không đổi, bình luận HTML rỗng, Duplicate chép ước tính, lưới Schedule không theo ngày đầu tuần, Schedule nạp sự kiện không giới hạn, Google push và email "added" cho tài khoản khóa, chữ "Change owners in Share.", code chết "Put in first free slot", chú thích cũ.
+- Cần người dùng quyết: `PlannerService::move` dời được khối của việc đã xong (BR23 chỉ cấm tạo; có thể là sửa giờ đã làm thật). Việc lỡ hạn không có chỗ riêng trên trang Schedule (khay "Plan for today" ở Planner có).
+- Thiết kế, không phải lỗi: page tự lưu bị máy chủ từ chối (403, 422) thì trả về bản máy chủ; email "unblocked" lúc Do not disturb thì bỏ (dòng Inbox vẫn có, có `shortcut:` trong `TaskDependencyService`); email lời mời, "added" qua hàng đợi nên lỗi SMTP vào `failed_jobs` (rà soát P4), lời mời vẫn dùng được.
+- Chưa kiểm chạy: tìm kiếm mở panel việc cha khi bấm việc con (`to-chuc-viec`); Undo của sửa hàng loạt, kéo thả (`store.undoable`) gửi PATCH thường, không kiểm 409 như `POST /undo/{batch}` (`lich-su`).
 
 ## Tồn đọng còn đúng
 - Người Chỉ xem vẫn thấy Convert to, Add subtask, Attach files, Duplicate task trong menu "…" của việc (gọi thì máy chủ chặn).

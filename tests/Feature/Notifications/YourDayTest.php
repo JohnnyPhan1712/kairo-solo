@@ -10,6 +10,7 @@ use App\Models\Task;
 use App\Services\AuditService;
 use App\Services\CommentService;
 use App\Services\ProjectService;
+use App\Services\TaskService;
 use Illuminate\Support\Facades\Mail;
 
 /** Email buổi sáng "Your day": UC35 bước 3 (BR37, BR43; NFR06). Thứ Năm 2026-11-05. */
@@ -136,6 +137,25 @@ class YourDayTest extends NotificationTestCase
         $this->at('2026-11-05 10:00');
         $this->runScheduler();
         $this->assertCount(0, $this->sent('mentions', $this->me)); // đã nằm trong email buổi sáng
+    }
+
+    public function test_work_assigned_overnight_is_in_the_morning_email_not_lost(): void // BR37
+    {
+        $other = $this->person();
+        $project = app(ProjectService::class)->create($this->me, 'Team');
+        $project->members()->create(['user_id' => $other->id, 'role' => ProjectMember::EDITOR]);
+        $lab = $this->task('Lab report', null, ['project_id' => $project->id, 'assignee_id' => null]);
+        $essay = $this->task('Essay', null, ['project_id' => $project->id]);
+        $this->me->forceFill(['created_at' => '2026-11-01 00:00:00'])->save();
+        $this->at('2026-11-04 20:00');
+        $this->actingAs($other);
+        app(TaskService::class)->update($lab, $other, ['assignee_id' => $this->me->id]);
+        app(CommentService::class)->add($essay, $other, 'overnight-comment', [$this->me->id]);
+
+        $this->at('2026-11-05 08:00');
+        $this->runScheduler();
+        // Email buổi sáng dời mốc của email gom, nên phải có luôn dòng giao việc, không thì dòng đó không bao giờ được gửi
+        $this->sent('your-day', $this->me)->sole()->assertSeeInText("{$other->name} assigned you \"Lab report\"");
     }
 
     public function test_morning_email_skips_mentions_when_that_switch_is_off(): void

@@ -56,7 +56,7 @@ class DigestService
             if (! array_filter($sections)) {
                 return false; // 3a: không có gì thì không gửi; ngày này coi như đã xử lý
             }
-            if ($sections['Mentions and replies'] || $sections['Completed']) {
+            if ($sections['Assigned to you'] || $sections['Mentions and replies'] || $sections['Completed']) {
                 User::whereKey($user->id)->update(['inbox_digest_sent_at' => $now]); // BR37: nội dung này không gửi lại ở email @mention
             }
             Mail::to($user)->send(new NotificationMail('your-day', 'Your day, '.$local->format('D M j'),
@@ -86,6 +86,8 @@ class DigestService
             'Schedule' => $busy->concat($blocks)->sortBy(0)->pluck(1)->values()->all(),
             'Due today' => (clone $open)->where('due_at', '>=', $start)->where('due_at', '<', $end)->orderBy('due_at')->get()->map(fn ($t) => $this->reminders->line($t, $tz))->all(),
             'Overdue' => (clone $open)->where('due_at', '<', $start)->orderBy('due_at')->get()->map(fn ($t) => $this->reminders->line($t, $tz))->all(),
+            // mốc email gom dời theo email này, nên mục nào email gom có thì ở đây cũng phải có (không thì mất hẳn)
+            'Assigned to you' => ($user->email_assigned ?? true) ? $this->assignedItems($user, $user->inbox_digest_sent_at ?? $user->created_at)->pluck(1)->all() : [],
             'Mentions and replies' => $this->mentionLines($user, $user->inbox_digest_sent_at ?? $user->created_at), // lọc theo hai công tắc
             // Đợt 26: email gom cũng có mục này; buổi sáng đưa vào luôn để mốc gửi dời đi không làm mất
             'Completed' => ($user->email_completed ?? true) ? $this->completedItems($user, $user->inbox_digest_sent_at ?? $user->created_at)->pluck(1)->all() : [],

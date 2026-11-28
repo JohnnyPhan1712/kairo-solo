@@ -1,7 +1,7 @@
 // Run: node resources/js/planner-days.check.mjs
 // The Planner board's day columns (2026-11-07): the three parts of a day, Planned / Available, From previous days.
 import assert from 'node:assert/strict';
-import { buildDays, dayLoad, fillSlots, fmtMins, parseMins } from './planner-days.js';
+import { buildDays, dayLoad, fmtMins, parseMins } from './planner-days.js';
 
 assert.equal(parseMins('90'), 90);
 assert.equal(parseMins('1h 15m'), 75);
@@ -89,17 +89,6 @@ assert.deepEqual(buildDays({ items, blocks, busy: busy.map((e) => (e.id === 'b4'
 const load = dayLoad({ day: new Date(now), items, blocks, busy, hours, me: 'me' });
 assert.deepEqual(load, { planned: today.planned, available: today.available, off: false });
 assert.deepEqual(dayLoad({ day: at('08T00:00'), items, blocks, busy, hours, me: 'me' }), { planned: 0, available: 0, off: true });
-
-const taken = [{ start: at('07T10:00'), end: at('07T11:00') }];
-
-// Đợt 21: việc dài cắt quanh vật cản (như SP), mỗi đoạn ≥ 30 phút, không quá hạn; vừa nguyên khối thì một đoạn
-const fill = (o) => (fillSlots({ hours, from: +at('07T09:00'), ...o }) || []).map((s) => [s.start.getHours() * 60 + s.start.getMinutes(), s.end.getHours() * 60 + s.end.getMinutes()]);
-assert.deepEqual(fill({ dur: 120, taken }), [[540, 600], [660, 720]]); // 09–10, lớp 10–11, 11–12
-assert.deepEqual(fill({ dur: 60, taken }), [[540, 600]]);
-const gap = [{ start: at('07T09:15'), end: at('07T10:00') }]; // 09:00–09:15 chỉ 15 phút: bỏ qua
-assert.deepEqual(fill({ dur: 60, taken: gap }), [[600, 660]]);
-assert.deepEqual(fill({ dur: 15, taken: gap }), [[540, 555]]); // việc 15 phút thì đoạn 15 phút được
-assert.equal(fillSlots({ hours, taken, from: +at('07T09:00'), dur: 120, until: +at('07T11:30') }), null); // không đủ trước hạn
 
 console.log('planner-days: ok');
 

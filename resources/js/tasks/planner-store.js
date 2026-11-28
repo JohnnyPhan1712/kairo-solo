@@ -38,7 +38,7 @@ export default function register(Alpine) {
         find(id) {
             return this.busy.find((b) => b.id === id);
         },
-        // "Hide this event": off the board and the grid, and no longer busy time. Undo, or "Show hidden" in the calendars drawer.
+        // "Hide this event": off the board and the grid, and no longer busy time. Undo, or the eye button in the calendars drawer.
         async hide(b, on = true) {
             if (!b) return;
             b.hidden = on;

@@ -29,7 +29,6 @@
                                 @foreach ($owners as $o)
                                     <span class="flex items-center gap-2"><x-avatar :name="$o" :size="24" /><span>{{ $o }}</span></span>
                                 @endforeach
-                                <span class="text-[12px] text-fg-3">Change owners in Share.</span>
                             </div>
                             <label class="flex flex-col gap-2"><span class="font-semibold text-fg-2">Due date</span>
                                 <span class="flex items-center gap-2">
