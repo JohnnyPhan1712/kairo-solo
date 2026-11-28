@@ -25,14 +25,14 @@ export const clock = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', min
 
 /**
  * Planned and Available of one day (BR26, 2026-11-07), the same on the board and on the grid (planner.js):
- * - Planned: estimates of my open tasks planned for the day without a block that day, plus the day's blocks, plus
+ * - Planned: estimates of my open tasks planned for the day without a block that day, plus the day's blocks of open tasks, plus
  *   (2026-11-19, như SP) the calendar events with a length that day, not hidden and not made into a task yet (a task made
  *   from an event has its own block)
  * - Available: the working hours of the day (busy time no longer comes off it: it shows in Planned)
  */
 export function dayLoad({ day, items, blocks = [], busy = [], hours = {}, me }) {
     const key = dayKey(day);
-    const ids = new Set(items.map((t) => t.id));
+    const ids = new Set(items.filter((t) => t.status !== 'done').map((t) => t.id)); // 2026-11-28 (như SP): Planned là phần còn phải làm
     const bl = blocks.filter((b) => ids.has(b.task) && dayKey(new Date(b.start)) === key);
     const blocked = new Set(bl.map((b) => b.task));
     const planned =
@@ -63,7 +63,9 @@ const isBusy = (e) => !e.hidden && !e.point && !e.converted && e.end;
 export function buildDays({ items, blocks = [], busy = [], hours = {}, now, me, days = 7, showHidden = false }) {
     const today = dayKey(now);
     const byId = new Map(items.map((t) => [t.id, t]));
-    const mine = items.filter((t) => t.assignee === me && t.status !== 'done');
+    // 2026-11-28 (như SP): việc đã xong ở lại đúng ngày (gạch ngang, không kéo), chỉ From previous days bỏ qua
+    const mineAll = items.filter((t) => t.assignee === me);
+    const mine = mineAll.filter((t) => t.status !== 'done');
     const bl = blocks.map((b) => ({ ...b, start: new Date(b.start), end: new Date(b.end) })).filter((b) => byId.has(b.task));
     const byTask = new Map();
     for (const b of bl) byTask.set(b.task, [...(byTask.get(b.task) || []), b]);
@@ -76,19 +78,19 @@ export function buildDays({ items, blocks = [], busy = [], hours = {}, now, me, 
         const key = dayKey(d);
         const pointsOfDay = shown.filter((e) => e.point && !e.converted && dayKey(e.start) === key);
         const unplanned = [
-            ...mine
+            ...mineAll
                 .filter((t) => t.planned === key && !(byTask.get(t.id) || []).some((b) => dayKey(b.start) === key))
-                .map((t) => ({ key: 'p' + t.id, kind: 'task', t, at: '', mins: t.estimate || 0, late: !!t.due && new Date(key + 'T00:00') >= dueAt(t.due) })),
+                .map((t) => ({ key: 'p' + t.id, kind: 'task', t, at: '', mins: t.estimate || 0, late: t.status !== 'done' && !!t.due && new Date(key + 'T00:00') >= dueAt(t.due) })),
             ...pointsOfDay.filter((e) => !e.at).map((e) => ({ key: 'e' + e.id, kind: 'busy', event: e, at: '', mins: null })),
         ];
         const timed = [
-            ...bl.filter((b) => dayKey(b.start) === key).map((b) => ({ key: 'b' + (b.id || b.task + '-' + +b.start), kind: 'block', id: b.id, t: byId.get(b.task), start: b.start, mins: span(b.start, b.end), late: !!byId.get(b.task).due && b.end > dueAt(byId.get(b.task).due) })),
+            ...bl.filter((b) => dayKey(b.start) === key).map((b) => ({ key: 'b' + (b.id || b.task + '-' + +b.start), kind: 'block', id: b.id, t: byId.get(b.task), start: b.start, mins: span(b.start, b.end), late: byId.get(b.task).status !== 'done' && !!byId.get(b.task).due && b.end > dueAt(byId.get(b.task).due) })),
             ...shown.filter((e) => !e.point && !e.converted && e.end && dayKey(e.start) === key).map((e) => ({ key: 'e' + e.id, kind: 'busy', event: e, start: e.start, mins: span(e.start, e.end) })),
         ]
             .sort((a, b) => a.start - b.start)
             .map((r) => ({ ...r, at: clock(r.start) }));
         const due = [
-            ...mine.filter((t) => t.due && t.due.slice(0, 10) === key).map((t) => ({ key: 'd' + t.id, kind: 'task', t, time: t.due.slice(11) })),
+            ...mineAll.filter((t) => t.due && t.due.slice(0, 10) === key).map((t) => ({ key: 'd' + t.id, kind: 'task', t, time: t.due.slice(11) })),
             // an Inbox item whose calendar event is hidden leaves the board with it
             ...pointsOfDay.filter((e) => e.at).map((e) => ({ key: 'e' + e.id, kind: 'busy', event: e, time: e.at })),
         ]

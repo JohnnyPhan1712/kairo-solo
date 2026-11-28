@@ -21,18 +21,21 @@ const task = (o) => ({ status: 'todo', assignee: 'me', planned: '', estimate: nu
 const items = [
     task({ id: 1, planned: '2026-11-07', estimate: 45 }), // part 1 today
     task({ id: 2, planned: '2026-11-07', estimate: 30 }), // planned today but has a block today: part 2 only
-    task({ id: 3, planned: '2026-11-07', status: 'done', estimate: 60 }), // done: nowhere
+    task({ id: 3, planned: '2026-11-07', status: 'done', estimate: 60 }), // done (2026-11-28, như SP): stays, struck, not in Planned
     task({ id: 4, planned: '2026-11-07', assignee: 'other', estimate: 60 }), // someone else's
     task({ id: 5, planned: '2026-11-05', estimate: 20 }), // planned before today: From previous days
     task({ id: 6 }), // its only block ended: missed
     task({ id: 7, due: '2026-11-08T23:55' }), // due tomorrow
     task({ id: 8, due: '2026-11-08' }), // due tomorrow, all day: after the timed one
     task({ id: 9, planned: '2026-11-06', estimate: 15 }), // planned yesterday but a block ahead: not "previous"
+    task({ id: 10, status: 'done' }), // done with a block today: stays in part 2, not in Planned
+    task({ id: 11, status: 'done', due: '2026-11-08' }), // done, due tomorrow: stays in Due
 ];
 const blocks = [
     { id: 'k1', task: 2, start: at('07T13:00'), end: at('07T14:30') },
     { id: 'k2', task: 6, start: at('06T09:00'), end: at('06T10:00') },
     { id: 'k3', task: 9, start: at('09T09:00'), end: at('09T09:30') },
+    { id: 'k4', task: 10, start: at('07T16:00'), end: at('07T17:00') },
 ];
 const busy = [
     { id: 'b1', title: 'Class', start: at('07T08:00'), end: at('07T10:00'), point: false, hidden: false }, // 1h inside 09:00–17:00
@@ -52,8 +55,8 @@ assert.equal(today.key, '2026-11-07');
 assert.equal(today.label, 'Sat 11/7');
 assert.deepEqual([today.name, sun.name, mon.name, mon.date], ['Today', 'Tomorrow', 'Mon', 'Nov 9']);
 assert.ok(today.today && !sun.today);
-assert.deepEqual(today.unplanned.map((r) => r.t.id), [1]);
-assert.deepEqual(today.timed.map((r) => r.key), ['eb1', 'eb3', 'bk1']); // by start time; the hidden one left out
+assert.deepEqual(today.unplanned.map((r) => r.t.id), [1, 3]);
+assert.deepEqual(today.timed.map((r) => r.key), ['eb1', 'eb3', 'bk1', 'bk4']); // by start time; the hidden one left out
 assert.equal(today.timed[2].mins, 90);
 assert.equal(today.timed[2].at, '1:00 PM');
 // 2026-11-19 (như SP): Planned = estimates of part 1 + blocks of part 2 + calendar events with a length (each event in full,
@@ -62,7 +65,7 @@ assert.equal(today.planned, 45 + 90 + 120 + 60);
 assert.equal(today.available, 8 * 60);
 assert.ok(sun.off);
 assert.equal(sun.available, 0);
-assert.deepEqual(sun.due.map((r) => r.key), ['eb4', 'd7', 'd8']); // 12:00, 23:55, all day; the converted event is a task now
+assert.deepEqual(sun.due.map((r) => r.key), ['eb4', 'd7', 'd8', 'd11']); // 12:00, 23:55, all day; the converted event is a task now
 assert.equal(sun.due[0].at, '12:00 PM');
 assert.equal(sun.due[2].at, 'All day');
 assert.deepEqual(sun.unplanned.map((r) => r.key), ['eb6']);
@@ -74,7 +77,7 @@ assert.ok(b.previous.items[1].missed);
 
 // Show hidden puts the hidden event back in part 2 but it still is not planned time
 const all = buildDays({ items, blocks, busy, hours, now, me: 'me', showHidden: true });
-assert.deepEqual(all.days[0].timed.map((r) => r.key), ['eb1', 'eb3', 'bk1', 'eb2']);
+assert.deepEqual(all.days[0].timed.map((r) => r.key), ['eb1', 'eb3', 'bk1', 'eb2', 'bk4']);
 assert.equal(all.days[0].planned, 45 + 90 + 120 + 60);
 
 // BR25: a plan left after the due date (the due date moved earlier) is flagged red, an earlier one is not
@@ -83,12 +86,16 @@ const late = buildDays({ items: [task({ id: 20, planned: '2026-11-09', due: '202
 assert.deepEqual(late.days.flatMap((d) => [...d.unplanned, ...d.timed]).map((r) => [r.key, r.late]), [['p21', false], ['p20', true], ['bk9', true]]);
 
 // An event that already is a task shows once, as the task row (no second calendar row)
-assert.deepEqual(buildDays({ items, blocks, busy: busy.map((e) => (e.id === 'b4' ? { ...e, converted: true } : e)), hours, now, me: 'me' }).days[1].due.map((r) => r.key), ['d7', 'd8']);
+assert.deepEqual(buildDays({ items, blocks, busy: busy.map((e) => (e.id === 'b4' ? { ...e, converted: true } : e)), hours, now, me: 'me' }).days[1].due.map((r) => r.key), ['d7', 'd8', 'd11']);
 
 // BR26: the grid reads the same Planned / Available as the board
 const load = dayLoad({ day: new Date(now), items, blocks, busy, hours, me: 'me' });
 assert.deepEqual(load, { planned: today.planned, available: today.available, off: false });
 assert.deepEqual(dayLoad({ day: at('08T00:00'), items, blocks, busy, hours, me: 'me' }), { planned: 0, available: 0, off: true });
+
+// done rows are not flagged "After due" (2026-11-28)
+const doneLate = buildDays({ items: [task({ id: 50, status: 'done', planned: '2026-11-07', due: '2026-11-07' })], blocks: [], hours, now, me: 'me' });
+assert.equal(doneLate.days[0].unplanned[0].late, false);
 
 console.log('planner-days: ok');
 
