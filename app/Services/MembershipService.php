@@ -98,6 +98,9 @@ class MembershipService
             return false;
         }
         InboxNotification::send($user->id, 'added', null, $by->id, ['project_id' => $project->id, 'project' => $project->name, 'role' => $role]);
+        if ($user->is_locked) { // BR43: tài khoản bị khóa không nhận email; mở khóa thì đã ở trong dự án
+            return true;
+        }
         try {
             Mail::to($user->email)->queue(new NotificationMail('added', "{$by->name} added you to {$project->name} on Kairo", [
                 'name' => $user->name, 'by' => $by->name, 'project' => $project->name,

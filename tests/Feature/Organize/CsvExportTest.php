@@ -172,6 +172,25 @@ class CsvExportTest extends TestCase
         $this->assertSame([['Name', 'Project', 'Task visibility'], ['Read notes', '', 'Only me'], ['Alpha', 'Demo Project', 'Project members'], ["'=Beta", 'Demo Project', 'Project members']], $rows); // Beta (giao cho tôi) nay cũng ở My tasks
     }
 
+    public function test_my_tasks_export_has_my_subtasks_once(): void
+    {
+        $own = Task::create(['creator_id' => $this->owner->id, 'assignee_id' => $this->owner->id, 'title' => 'Own', 'status' => Task::TODO]);
+        $ownSub = Task::create(['creator_id' => $this->owner->id, 'assignee_id' => $this->owner->id, 'parent_id' => $own->id, 'title' => 'Own sub', 'status' => Task::TODO]);
+        $sub = Task::where('title', 'Sub one')->sole(); // việc con mình phụ trách, việc cha (Alpha) của người khác
+        $this->actingAs($this->owner);
+        $q = ['rows' => 'view', 'columns' => 'shown', 'ids' => "$sub->id,$own->id,$ownSub->id", 'cols' => 'visibility'];
+
+        // My tasks hiện việc con mình phụ trách thành dòng riêng (BR04) nên tệp cũng có
+        $this->assertSame([['Name', 'Task visibility'], ['Sub one', 'See parent'], ['Own', 'Only me'], ['Own sub', 'See parent']],
+            $this->rows($q + ['subtasks' => 0]));
+        // Include subtasks: việc con của việc mình nằm dưới việc cha, không lặp; việc con lẻ ghi việc cha của nó
+        $this->assertSame([['Name', 'Task visibility', 'Parent task'], ['Sub one', 'See parent', 'Alpha'], ['Own', 'Only me', ''], ['Own sub', 'See parent', 'Own']],
+            $this->rows($q + ['subtasks' => 1]));
+        // việc cha bị bộ lọc bỏ thì việc con vẫn có dòng riêng
+        $this->assertSame([['Name', 'Task visibility', 'Parent task'], ['Own sub', 'See parent', 'Own']],
+            $this->rows(['ids' => (string) $ownSub->id, 'subtasks' => 1] + $q));
+    }
+
     public function test_export_respects_project_access(): void
     {
         $this->actingAs(User::factory()->create());

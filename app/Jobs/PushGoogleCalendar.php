@@ -54,7 +54,7 @@ class PushGoogleCalendar implements ShouldBeUniqueUntilProcessing, ShouldQueueAf
     public function handle(GoogleCalendarPushService $push): void
     {
         $user = User::find($this->userId);
-        if (! $user || ! $push->enabled($user->googleConnection)) {
+        if (! $user || $user->is_locked || ! $push->enabled($user->googleConnection)) { // BR43: tài khoản bị khóa không ghi lên Google
             return;
         }
         try {

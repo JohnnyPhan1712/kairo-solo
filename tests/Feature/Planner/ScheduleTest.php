@@ -42,6 +42,9 @@ class ScheduleTest extends TestCase
         $essay->timeBlocks()->create(['user_id' => $this->me->id, 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2)]);
         $source = CalendarSource::create(['user_id' => $this->me->id, 'name' => 'Timetable', 'url' => 'https://x.test/a.ics']);
         $source->events()->create(['uid' => 'u1', 'title' => 'Lecture', 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHours(2)]);
+        // NFR07: chỉ nạp sự kiện trong khung ngày như khối giờ (30 ngày trước, 90 ngày sau)
+        $source->events()->create(['uid' => 'u2', 'title' => 'Old lecture', 'start_at' => now()->subDays(60), 'end_at' => now()->subDays(60)->addHour()]);
+        $source->events()->create(['uid' => 'u3', 'title' => 'Far lecture', 'start_at' => now()->addDays(120), 'end_at' => null]);
 
         $view = $this->get('/schedule?view=week')->assertOk()->assertSee('data-planner', false)->viewData('cfg');
         $this->assertSame(['Essay'], collect($this->get('/schedule')->viewData('waiting'))->pluck('title')->all()); // FR27

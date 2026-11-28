@@ -11,6 +11,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\Html;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến. Bình luận của việc (UC19) và trả lời message (UC20)
@@ -23,7 +24,13 @@ class CommentService
     /** Đợt 24: bình luận soạn bằng editor là HTML (lọc như mô tả việc); S4: chữ thường có dạng thẻ thì thoát ký tự. */
     public static function body(string $body): string
     {
-        return Html::safe($body);
+        $body = Html::safe($body);
+        // UC19 3c: editor gửi "<p></p>" khi để trống; chỉ có ảnh vẫn là bình luận
+        if (trim(Html::plain($body)) === '' && ! str_contains($body, '<img')) {
+            throw ValidationException::withMessages(['body' => 'Write something first.']);
+        }
+
+        return $body;
     }
 
     /** $thread, $quote: bình luận gắn chữ của page (Đợt 24), luồng là id dấu tô trong nội dung page. */
@@ -119,8 +126,9 @@ class CommentService
     /** UC19 3a: đổi nội dung thì ghi edited_at (Auditable ghi dòng updated cho body). */
     public function edit(Comment $comment, string $body, array $mentions): Comment
     {
+        $body = self::body($body); // so bản đã lọc: lưu lại y nguyên thì không gắn "(edited)"
         if ($body !== $comment->body) {
-            $comment->update(['body' => self::body($body), 'mentions' => $this->members($comment->auditContainer(), $mentions), 'edited_at' => now()]);
+            $comment->update(['body' => $body, 'mentions' => $this->members($comment->auditContainer(), $mentions), 'edited_at' => now()]);
         }
 
         return $comment;

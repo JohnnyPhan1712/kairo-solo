@@ -206,6 +206,17 @@ class MembershipTest extends TestCase
         $this->assertNull(collect(app(InboxService::class)->feed($lan))->firstWhere('type', 'added'));
     }
 
+    public function test_a_locked_account_is_added_without_an_email(): void // BR43
+    {
+        Mail::fake();
+        $locked = User::factory()->create(['email' => 'locked@example.edu']);
+        $locked->forceFill(['is_locked' => true])->save();
+
+        $this->actingAs($this->owner)->postJson($this->url('/invitations'), ['emails' => ['locked@example.edu'], 'role' => 'viewer'])
+            ->assertOk()->assertJsonPath('added.0.id', $locked->id);
+        Mail::assertNothingQueued();
+    }
+
     /** 2026-11-21: thành viên tự rời dự án (việc về chưa giao như khi bị gỡ, Undo vào lại); Chủ dự án không rời được. */
     public function test_members_can_leave_a_project_but_the_owner_cannot(): void
     {

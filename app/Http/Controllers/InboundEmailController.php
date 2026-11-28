@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
- * Module Email-to-task, xuất lịch (UC31). Phụ trách: Phát. Webhook Mailgun Inbound Routes (ký HMAC-SHA256 trên timestamp + token),
+ * Module Email-to-task (UC31). Phụ trách: Phát. Webhook Mailgun Inbound Routes (ký HMAC-SHA256 trên timestamp + token),
  * ngoài nhóm web: không session, không CSRF (xem routes/modules/email.php).
  */
 class InboundEmailController extends Controller

@@ -2,8 +2,8 @@ import { Calendar } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin, { Draggable } from '@fullcalendar/interaction';
-import { planOf } from './tasks/helpers.js';
-import { clock, dayKey, dayLoad, fillSlots } from './planner-days.js';
+import { planOf, weekStart } from './tasks/helpers.js';
+import { clock, dayKey, dayLoad } from './planner-days.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -36,7 +36,6 @@ const busyTip = (e) => {
         'Calendar item. Click to convert to task or hide it.',
     ].filter(Boolean).join('\n');
 };
-const minutesBetween = (a, b) => Math.round((b - a) / 60000);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // The page's modes: the Planner board (2026-11-07) and the grid's Day and Week; no Month (decision 2026-10-27).
@@ -230,7 +229,7 @@ export default function initPlanner(root, sync = null) {
             dayGridMonth: { dayMaxEvents: false, fixedWeekCount: true, dayCellContent: dayCell },
         },
         allDaySlot: false,
-        firstDay: 1,
+        firstDay: weekStart(), // Settings › Display
         businessHours: Object.entries(cfg.hours)
             .filter(([, h]) => h)
             .map(([d, h]) => ({ daysOfWeek: [+d], startTime: h[0], endTime: h[1] })),
@@ -771,33 +770,6 @@ export default function initPlanner(root, sync = null) {
         const shell = window.Alpine.$data(document.body);
         if (shell) shell.panel = Number(b.dataset.openDueTask);
     });
-
-    // First free slot from now (or from the day shown in Day view), ending before the due date of a task that is not
-    // overdue yet; says so when there is none.
-    function nextSlot(dur, title, id) {
-        const shown = cal.view.type === 'timeGridDay' ? new Date(cal.getDate()).setHours(0, 0, 0, 0) : 0;
-        const t = tasks().get(id);
-        const due = t && tasks().dueDate(t.due);
-        const until = due && due > now() ? +due : Infinity;
-        const from = Math.max(+now(), shown);
-        // Đợt 21: cắt quanh vật cản như SP (lịch bận, khối khác)
-        const slots = fillSlots({ dur, from, until, hours: cfg.hours, taken: [...cal.getEvents().filter(busyTime)] });
-        if (!slots) toast(until < +now() + 14 * 864e5 ? `No free slot before the due date for “${title}”` : `No free slot in the next two weeks for “${title}”`);
-        return slots;
-    }
-
-    // Reschedule a missed task: its missed block moves to the first free slot from now, same length (no copy is left
-    // behind, so the day's "planned" hours are not counted twice).
-    function reschedule(id) {
-        const miss = cal.getEvents().find((e) => e.extendedProps.taskId === id && e.extendedProps.missed);
-        if (!miss) return null;
-        const slots = nextSlot(minutesBetween(miss.start, miss.end), miss.title, id);
-        if (!slots) return null;
-        // Đợt 21: khối lỡ dời tới đoạn đầu; phần còn lại thành khối mới của cùng việc
-        miss.setDates(slots[0].start, slots[0].end);
-        for (const s of slots.slice(1)) cal.addEvent({ title: miss.title, start: s.start, end: s.end, extendedProps: { kind: 'block', code: miss.extendedProps.code, route: miss.extendedProps.route, taskId: id } });
-        return slots[0].start;
-    }
 
     // A task completed anywhere (details panel, the bar above) frees its time: blocks that have not started are
     // deleted, and the block under way is cut to now (rounded up to the 15-minute step), so finishing early gives the

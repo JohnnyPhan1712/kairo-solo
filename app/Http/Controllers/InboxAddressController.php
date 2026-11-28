@@ -8,7 +8,7 @@ use App\Services\EmailToTaskService;
 use Illuminate\Http\Request;
 
 /**
- * Module Email-to-task, xuất lịch (UC32). Phụ trách: Phát. Settings → Inbox address: xem, chép, tạo lại địa chỉ nhận email;
+ * Module Email-to-task (UC32). Phụ trách: Phát. Settings → Inbox address: xem, chép, tạo lại địa chỉ nhận email;
  * địa chỉ của từng dự án mình Biên tập được (chốt 2026-11-04).
  */
 class InboxAddressController extends Controller

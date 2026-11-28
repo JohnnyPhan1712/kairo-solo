@@ -8,6 +8,7 @@ use App\Http\Middleware\SettingsPage;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Session\Middleware\AuthenticateSession;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,7 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [EnsureAccountActive::class, EnsurePasswordChanged::class, NoStoreHtml::class]);
+        // AuthenticateSession: phiên mang dấu mật khẩu cũ thì bị đăng xuất (Log out other sessions, đổi mật khẩu ở máy khác)
+        $middleware->web(append: [AuthenticateSession::class, EnsureAccountActive::class, EnsurePasswordChanged::class, NoStoreHtml::class]);
         $middleware->alias(['admin' => EnsureUserIsAdmin::class, 'settings' => SettingsPage::class]);
         // Nội dung page là JSON của editor: khoảng trắng ở đầu, cuối mỗi đoạn chữ là nội dung thật ("intro " trước chữ đậm)
         $middleware->trimStrings(except: [fn ($request) => $request->is('pages', 'pages/*') && $request->has('content')]);

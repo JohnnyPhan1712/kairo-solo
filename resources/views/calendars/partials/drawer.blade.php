@@ -1,8 +1,8 @@
 {{-- Phụ trách: Khang. Ngăn Lịch bên phải, mở bằng nút Lịch (biến drawer của <body>).
      Shell thật (components/app-shell.blade.php) đã @include file này; chỉ sửa ở đây, không sửa shell.
      Mockup: components/calendar-drawer.blade.php. Dữ liệu GET /calendar-sources, nạp mỗi lần mở; logic calendarDrawer
-     ở modules/calendars.js. Sự kiện kiểu hạn (point) có nút + (Convert, UC30); sự kiện có độ dài chỉ là giờ bận. Ẩn/bỏ ẩn
-     từng sự kiện; "Show hidden" dùng chung với Planner, Schedule qua store planner (2026-11-07). --}}
+     ở modules/calendars.js. Sự kiện của nguồn Task có nút + (Convert, UC30); nguồn Event chỉ là giờ bận. Nút mắt ẩn/bỏ ẩn
+     từng sự kiện khỏi Planner, Schedule qua store planner (sự kiện ẩn vẫn ở danh sách này, mờ đi). --}}
 <aside x-cloak x-show="drawer" x-data="calendarDrawer" x-effect="drawer && load()"
        class="panel-slide fixed top-12 right-0 bottom-0 z-30 w-[440px] max-w-full border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_var(--shade)]" aria-label="Calendars">
     {{-- Đợt 26 như SP: nút › ở mép trái giữa ngăn để thu ngăn lại --}}

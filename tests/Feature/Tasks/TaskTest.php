@@ -374,6 +374,11 @@ class TaskTest extends TestCase
             ->assertJsonPath('subtasks.0.title', 'Part A');
         $copy = Task::findOrFail($res->json('id'));
         $this->assertSame(5, $copy->field_values[$points->id]);
+
+        // Người khác nhân bản: bản sao chưa giao ai nên không mang ước lượng của người phụ trách cũ
+        $other = Task::findOrFail($this->actingAs($this->owner)->postJson("/tasks/$task->id/duplicate")->assertCreated()->json('id'));
+        $this->assertNull($other->assignee_id);
+        $this->assertNull($other->estimate_minutes);
     }
 
     /** Rà soát L4: nhân bản không vượt Field access (cột Due, field bị khóa); việc con tự nhận vào My tasks như khi tạo. */

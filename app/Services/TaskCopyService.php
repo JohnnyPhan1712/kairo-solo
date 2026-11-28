@@ -35,7 +35,7 @@ class TaskCopyService
                 'start_date' => $dates ? $source->start_date : null,
                 'start_time' => $dates ? $source->start_time : null,
                 'due_at' => $dates ? $source->due_at : null,
-                'estimate_minutes' => $source->estimate_minutes,
+                'estimate_minutes' => $assigneeId ? $source->estimate_minutes : null, // ước lượng là của người phụ trách (Đợt 17)
                 'position' => $project ? Task::nextPosition('project_id', $project->id, 'position') : 0,
                 'my_position' => $assigneeId ? Task::nextPosition('assignee_id', $user->id, 'my_position') : 0,
             ]);

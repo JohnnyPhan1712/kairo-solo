@@ -77,6 +77,21 @@ class CommentTest extends TestCase
         $this->patchJson("/comments/$id", ['body' => 'third'])->assertForbidden();
     }
 
+    public function test_saving_the_same_text_again_is_not_an_edit(): void
+    {
+        $raw = '<p onclick="x()">same</p>'; // bộ lọc HTML bỏ onclick nên bản lưu khác chữ gửi lên
+        $id = $this->actingAs($this->editor)->postJson($this->url(), ['body' => $raw])->json('id');
+
+        $this->patchJson("/comments/$id", ['body' => $raw])->assertOk()->assertJson(['edited' => false]);
+    }
+
+    public function test_an_empty_editor_paragraph_is_an_empty_comment(): void // UC19 3c
+    {
+        $this->actingAs($this->editor)->postJson($this->url(), ['body' => '<p></p><p> </p>'])->assertJsonValidationErrors('body');
+        $id = $this->postJson($this->url(), ['body' => '<p><img src="/attachments/1" alt="shot"></p>'])->assertCreated()->json('id'); // chỉ ảnh vẫn là bình luận
+        $this->patchJson("/comments/$id", ['body' => '<p></p>'])->assertJsonValidationErrors('body');
+    }
+
     public function test_delete_is_soft_and_undo_brings_it_back(): void
     {
         $id = $this->actingAs($this->editor)->postJson($this->url(), ['body' => 'oops'])->json('id');

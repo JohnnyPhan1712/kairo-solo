@@ -48,38 +48,6 @@ export function dayLoad({ day, items, blocks = [], busy = [], hours = {}, me }) 
 const isBusy = (e) => !e.hidden && !e.point && !e.converted && e.end;
 
 /**
- * Đợt 21 (như SP): xếp `dur` phút vào các khoảng trống liên tiếp từ `from`, trong giờ làm việc, tránh `taken`, kết thúc
- * trước `until` (hạn); mỗi đoạn ít nhất `min` phút (trừ đoạn cuối khi phần còn lại ngắn hơn). Trả mảng { start, end }
- * (một phần tử khi vừa nguyên khối), null khi không đủ chỗ trong hai tuần.
- * ponytail: quét từng bước 15 phút, đủ cho vài chục sự kiện trong hai tuần.
- */
-export function fillSlots({ dur, from, until = Infinity, hours = {}, taken = [], min = 30 }) {
-    const STEP = 900000;
-    const out = [];
-    let left = dur * 60000;
-    let run = null; // [start, end] của khoảng trống đang gom
-    const close = () => {
-        if (!run) return;
-        const len = Math.min(run[1] - run[0], left);
-        if (len >= Math.min(min * 60000, left)) {
-            out.push({ start: new Date(run[0]), end: new Date(run[0] + len) });
-            left -= len;
-        }
-        run = null;
-    };
-    for (let t = Math.ceil(from / STEP) * STEP, i = 0; left > 0 && i < 14 * 96; i++, t += STEP) {
-        const h = hours[new Date(t).getDay()];
-        const free = t + STEP <= until && h && t >= new Date(t).setHours(0, toMin(h[0]), 0, 0) && t + STEP <= new Date(t).setHours(0, toMin(h[1]), 0, 0) && !taken.some((o) => +o.start < t + STEP && +o.end > t);
-        if (!free) close();
-        else if (run) run[1] = t + STEP;
-        else run = [t, t + STEP];
-        if (run && run[1] - run[0] >= left) close();
-    }
-    close();
-    return left > 0 ? null : out;
-}
-
-/**
  * The board: "From previous days" and one column per day from today. Each row is { key, kind: 'task' | 'block' | 'busy',
  * t (task), event (busy), id (block), at (time label), mins }.
  * - unplanned: my open tasks planned for that day without a block that day (their estimate counts in Planned), then the
