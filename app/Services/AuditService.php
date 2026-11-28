@@ -22,6 +22,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use LogicException;
 
 /**
@@ -355,9 +356,34 @@ class AuditService
         match ($log->action) {
             'deleted' => $this->undelete($log, $model),
             'created' => $model && ! ($model->isSoftDeletable() && $model->trashed()) ? ($hard ? $model->forceDelete() : $model->delete()) : null,
-            'updated', 'completed', 'reopened', 'moved' => $model ? $this->apply($model, $log->old_values ?? []) : null, // moved: page đổi nơi chứa (2026-11-21)
+            // moved: page đổi nơi chứa (2026-11-21); việc đổi dự án giữ position, my_position, planned_on cũ (kế hoạch Undo bước 6)
+            'updated', 'completed', 'reopened', 'moved' => $model ? $this->apply($model, $log->old_values ?? []) : null,
+            'dependency_added', 'dependency_removed' => $model instanceof Task ? $this->relink($model, $log) : null,
             default => null,
         };
+    }
+
+    /**
+     * Kế hoạch Undo bước 6: gỡ liên kết vừa thêm, gắn lại liên kết vừa gỡ khi hai việc còn (không trong Trash) và còn gắn
+     * được (cùng dự án, không thành vòng: TaskDependencyService::add); không gắn được thì bỏ qua, phần còn lại vẫn Undo.
+     */
+    private function relink(Task $task, AuditLog $log): void
+    {
+        $deps = app(TaskDependencyService::class);
+        $blocker = Task::find(($log->old_values ?? $log->new_values)['blocked_by_id'] ?? 0);
+        if ($log->action === 'dependency_added') {
+            $blocker ? $deps->remove($task, $blocker) : $task->blockedBy()->detach($log->new_values['blocked_by_id'] ?? 0);
+
+            return;
+        }
+        if (! $blocker || $task->trashed()) {
+            return;
+        }
+        try {
+            $deps->add($task, $blocker);
+        } catch (ValidationException) {
+            // đã gắn lại, khác dự án hoặc thành vòng
+        }
     }
 
     private function undelete(AuditLog $log, ?Model $model): void
@@ -396,7 +422,7 @@ class AuditService
                 } else {
                     $fv[$id] = $value;
                 }
-                $model->field_values = $fv;
+                $model->field_values = $fv ?: null; // như TaskService: không còn giá trị là null
             } else {
                 $model->setAttribute($key, $value);
             }

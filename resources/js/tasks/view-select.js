@@ -57,9 +57,10 @@ export default () => ({
         this.st.undoable(list, ['values'], `${list.length} tasks moved to ${label}`, () => list.forEach((t) => this.st.setValue(t, this.sectionField, key)));
     },
     bulkProject(code) {
-        const list = this.selTasks.filter((t) => !t.parent); // việc con theo dự án của việc cha
-        list.forEach((t) => this.st.setProject(t, code));
-        this.$dispatch('app-toast', `${list.length} tasks moved to ${code ? this.st.pname(code) : 'Only me'}`);
+        // việc con theo dự án của việc cha; một toast Undo cho cả nhóm (kế hoạch Undo bước 6)
+        const moves = this.selTasks.filter((t) => !t.parent).map((t) => this.st.setProject(t, code, true)).filter(Boolean);
+        const n = moves.length;
+        if (n) this.st.moveToast(moves, `${n} task${n === 1 ? '' : 's'} moved to ${code ? this.st.pname(code) : 'Only me'}`);
         if (this.mode === 'project') this.sel = this.sel.filter((id) => this.st.get(id)?.project === this.code);
     },
     // Người giao được cho mọi việc đang chọn

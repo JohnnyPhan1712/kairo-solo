@@ -647,8 +647,10 @@ export default function register(Alpine, cfg) {
         // Moving a task to another project (or to "Only me"): the old project's field values and its links to the old
         // project's tasks stay behind, the assignee and subtask people must be members, the task lands in the new project's
         // first section. A milestone stays one (a personal task can be a milestone too).
-        setProject(t, code) {
-            if (code === t.project) return;
+        // Undo plan step 6: shows "Moved to … · Undo" (quiet: the caller shows one toast, bulkProject); returns { t, sent }.
+        setProject(t, code, quiet = false) {
+            if (code === t.project) return null;
+            const sent = window.taskSync?.moved(t);
             this.scopeFields(t.project).forEach((f) => delete t.values[f.id]);
             t.blockedBy = [];
             this.items.forEach((o) => o.blockedBy.includes(t.id) && (o.blockedBy = o.blockedBy.filter((id) => id !== t.id)));
@@ -660,6 +662,20 @@ export default function register(Alpine, cfg) {
             });
             this.fillSections(t);
             this.touch(t);
+            const move = { t, sent };
+            if (!quiet) this.moveToast([move], `“${t.title}” moved to ${code ? this.pname(code) : 'Only me'}`);
+            return move;
+        },
+        // Undo waits for the PATCHes, then the server takes back each move (newest first: links, people, blocks, place)
+        moveToast(list, text) {
+            const sync = window.taskSync;
+            if (!sync) return toastOf(text);
+            const undo = async () => {
+                const batches = (await Promise.all(list.map((m) => m.sent))).filter(Boolean);
+                if (!batches.length) throw new Error('Nothing to undo: the task was not moved');
+                await sync.undoBatch(...batches);
+            };
+            toastOf({ text, undo, done: 'Undone' });
         },
         // BR03 (2026-11-19, như Asana): giao là vào thẳng My tasks người được giao, họ thấy dòng "assigned" ở Inbox.
         setAssignee(t, name) {

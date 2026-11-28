@@ -64,9 +64,11 @@ class TaskController extends Controller
     public function update(TaskRequest $request, Task $task)
     {
         $this->authorize('update', $task);
-        $shifted = $this->tasks->update($task, $request->user(), $request->validated());
+        // batch_id: chỉ khi đổi dự án, cho toast "Moved to … · Undo" (kế hoạch Undo bước 6)
+        [$shifted, $batch] = $this->tasks->update($task, $request->user(), $request->validated());
 
-        return response()->json($this->presenter->present($task->fresh(), $request->user()) + ['shifted' => $this->shifted($shifted, $request->user())]);
+        return response()->json($this->presenter->present($task->fresh(), $request->user())
+            + ['shifted' => $this->shifted($shifted, $request->user()), 'batch_id' => $batch]);
     }
 
     /** 2026-11-19: Convert to › Subtask, Remove as subtask, kéo thả một việc vào việc khác. */

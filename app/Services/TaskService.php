@@ -78,19 +78,37 @@ class TaskService
 
     // ---------- Sửa (UC05) ----------
 
-    /** Trả việc chờ bị dời theo (Đợt 16): [id => ['task' => Task, 'before' => ngày cũ]], controller trả kèm để giao diện cập nhật và hiện Undo. */
+    /**
+     * Trả [việc chờ bị dời theo (Đợt 16): [id => ['task' => Task, 'before' => ngày cũ]], batch_id]. batch_id chỉ có khi đổi dự
+     * án (kế hoạch Undo bước 6: toast "Moved to … · Undo" gỡ cả lô); sửa thường không mở lô để giữ gộp nhật ký 5 phút (BR39).
+     *
+     * @return array{0: array, 1: ?string}
+     */
     public function update(Task $task, User $user, array $data): array
     {
         $shifted = [];
-        DB::transaction(function () use ($task, $user, $data, &$shifted) {
+        $run = function () use ($task, $user, $data, &$shifted) {
             if (array_key_exists('field_values', $data)) { // Q8: khóa dòng, đọc lại để hai lần sửa hai field từ bản cũ không ghi đè nhau
                 $task->field_values = Task::whereKey($task->id)->lockForUpdate()->sole()->field_values;
                 $task->syncOriginalAttribute('field_values');
             }
             $this->edit($task, $user, $data, $shifted);
-        });
+        };
+        if (! array_key_exists('project_id', $data) || $data['project_id'] == $task->project_id) {
+            DB::transaction($run);
 
-        return $shifted;
+            return [$shifted, null];
+        }
+
+        return [$shifted, $this->audit->batch(function () use ($task, $run) {
+            // position, my_position, planned_on không ghi nhật ký (BR22, BR39): ghi riêng dòng "moved" như movePage để Undo về đúng chỗ
+            $place = fn (Task $t) => array_intersect_key($t->getAttributes(), array_flip(['position', 'my_position', 'planned_on']));
+            $from = $task->project_id;
+            $family = $task->subtasks()->get()->prepend($task);
+            $old = $family->map($place);
+            $run();
+            $family->each(fn (Task $t, $i) => $place($t->refresh()) == $old[$i] || $this->audit->record($t, 'moved', $old[$i], $place($t), $from));
+        })];
     }
 
     /** $shifted: việc đã dời theo trong thao tác này (mỗi việc dời một lần); $pinned: việc thao tác tự đặt ngày (moveDates). */
