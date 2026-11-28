@@ -120,10 +120,13 @@ export default function register(Alpine, cfg) {
                 root = this.$root;
                 // Đợt 26: đang chọn việc thì bấm chỗ khác (không giữ Ctrl/Cmd/Shift: việc khác, nút bất kỳ) hay bấm chuột phải là
                 // bỏ chọn; trừ thanh nổi "Selected tasks" và các menu, hộp nó mở
+                // 2026-11-29: hàng đang tô (pick, bấm một việc) cũng bỏ khi bấm chỗ không phải việc (vùng trống, nút của view);
+                // bấm trong panel việc, toast (Undo) thì giữ; đóng panel vẫn giữ
                 const unpick = (e) => {
-                    if (!this.sel.length || e.target.closest?.('[aria-label="Selected tasks"], [role=menu], [role=dialog], [x-ref=pop]')) return;
+                    if (e.target.closest?.('[aria-label="Selected tasks"], [role=menu], [role=dialog], [x-ref=pop]')) return;
                     if (e.type === 'mousedown' && (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey)) return;
-                    this.sel = [];
+                    if (this.sel.length) this.sel = [];
+                    if (this.pick !== null && e.type === 'mousedown' && !e.target.closest?.('[data-row], [data-tl-left], .tl-bar, [aria-label="Task details"], [role=status]')) this.pick = null;
                 };
                 addEventListener('mousedown', unpick, true);
                 addEventListener('contextmenu', unpick, true);
