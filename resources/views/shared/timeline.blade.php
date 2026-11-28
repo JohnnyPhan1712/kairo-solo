@@ -4,9 +4,9 @@
      to move it, its ends to change a date, the dot after it onto a task that should wait for it; hover an arrow to remove
      it. One scroll box: the table sticks to the left, the dates to the top. Sits inside taskView (tasks/view-timeline.js). --}}
 <div x-show="type === 'timeline'" x-ref="tl" class="relative min-h-0 min-w-0 flex-1 overflow-auto select-none" :data-route="$store.tasks.route(code)"
-     @dragover.prevent @drop.prevent="tlDrop($event)" @scroll.passive="tlSeen()" @resize.window.debounce="tlSeen()">
+     @scroll.passive="tlSeen()" @resize.window.debounce="tlSeen()">
     <div class="relative flex min-h-full flex-col" :style="'width:' + (tlLeft + tlWidth) + 'px'">
-        {{-- Header: the column names; months over days or weeks (years over months when zoomed out) --}}
+        {{-- Header: the column names; months over days or weeks, quarters over months, years over quarters (tlHead) --}}
         <div class="sticky top-0 z-30 flex h-[3.25rem] border-b border-line bg-bg">
             {{-- z-20: over the date badges and the selection band when a bar runs past the left edge --}}
             <div data-tl-left class="sticky left-0 z-20 flex shrink-0 items-center border-r border-line bg-bg text-[12px] text-fg-3" :style="'width:' + tlLeft + 'px'">
@@ -38,6 +38,9 @@
                     <div class="absolute bottom-0 h-7 truncate border-l border-line px-1.5 pt-1.5 num" :class="r.off ? 'text-fg-3/60' : 'text-fg-3'" :style="'left:' + r.x + 'px; width:' + r.w + 'px'" x-text="r.label"></div>
                 </template>
                 <span x-show="tlNowX >= tlVx" class="absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent" :style="'left:' + tlNowX + 'px'"></span>
+                <template x-if="tlCrit.end">
+                    <span class="absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-warn" :style="'left:' + (tlX(tlCrit.end) + dayW) + 'px'" :title="'Critical path ends ' + $store.tasks.fmtDue(tlCrit.end)"></span>
+                </template>
                 {{-- Đợt 12: dải xanh từ ngày đầu tới ngày cuối của các việc đang chọn --}}
                 <span x-show="tlSelBand" class="absolute bottom-0 h-1.5 rounded-t-sm bg-accent/70" :style="tlSelBand && 'left:' + tlSelBand.x + 'px; width:' + tlSelBand.w + 'px'"></span>
                 {{-- The hovered, dragged or picked bar's dates (Asana's Gantt): one blue band over the weeks, as wide as the bar,
@@ -58,18 +61,27 @@
                     <div class="absolute inset-y-0 bg-raised/35" :style="'left:' + x + 'px; width:' + 2 * dayW + 'px'"></div>
                 </template>
                 {{-- Weeks: a faint line per day under the line per week (Asana) --}}
-                <div x-show="zoom === 'week'" class="absolute inset-0" :style="'background-image: repeating-linear-gradient(to right, color-mix(in oklab, var(--line) 45%, transparent) 0 1px, transparent 1px ' + dayW + 'px)'"></div>
+                {{-- :style as an object: a string would replace the display:none that x-show sets --}}
+                <div x-show="zoom === 'week'" class="absolute inset-0" :style="{ backgroundImage: 'repeating-linear-gradient(to right, color-mix(in oklab, var(--line) 45%, transparent) 0 1px, transparent 1px ' + dayW + 'px)' }"></div>
+                {{-- Half-year, Years: a faint line per month under the quarters (Asana) --}}
+                <template x-for="x in tlHead.fine" :key="'f' + x">
+                    <div class="absolute inset-y-0 w-px bg-line/45" :style="'left:' + x + 'px'"></div>
+                </template>
                 <template x-for="r in tlHead.bottom" :key="'l' + r.k">
                     <div class="absolute inset-y-0 w-px bg-line" :style="'left:' + r.x + 'px'"></div>
                 </template>
                 <div class="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-accent/70" :style="'left:' + tlNowX + 'px'"></div>
+                {{-- G3: the end of the critical path, where the project ends (Asana: a yellow line) --}}
+                <template x-if="tlCrit.end">
+                    <div class="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-warn" :style="'left:' + (tlX(tlCrit.end) + dayW) + 'px'"></div>
+                </template>
             </div>
 
             {{-- Arrows, under the bars: one svg each (x-for cannot sit inside an svg). The arrow under the pointer thickens;
                  a click removes that link (plan 2.5). --}}
             <div x-ref="tlChart" class="pointer-events-none absolute inset-y-0" :style="'left:' + tlLeft + 'px; width:' + tlWidth + 'px'">
                 <template x-for="a in tlArrows" :key="a.key">
-                    <svg class="tl-dep absolute inset-0 size-full overflow-visible" :class="[a.bad && 'is-bad', tlHot && (a.t.id === tlHot || a.b.id === tlHot) && 'is-hot']" aria-hidden="true">
+                    <svg class="tl-dep absolute inset-0 size-full overflow-visible" :class="[a.bad && 'is-bad', tlHot && (a.t.id === tlHot || a.b.id === tlHot) && 'is-hot', tlCrit.links.includes(a.key) && 'is-critical']" aria-hidden="true">
                         <path class="tl-line" :d="a.d"></path>
                         <path class="tl-head" :d="a.head"></path>
                         <path class="tl-hit" :d="a.d" @click="canOrder && ($store.tasks.removeDep(a.t, a.b), $dispatch('app-toast', '“' + a.t.title + '” no longer waits for “' + a.b.title + '”'))">
@@ -227,11 +239,16 @@
                         <template x-if="r.kind === 'sub' && r.s.due">
                             <span class="tl-bar absolute top-2 h-5 rounded" :class="r.s.done && 'is-done'" :style="'left:' + tlX(r.s.due.slice(0, 10)) + 'px; width:' + dayW + 'px; min-width: 6px'" :title="r.s.title"></span>
                         </template>
+                        {{-- G4: the plan on the baseline day (Options > Dependency settings), under the bar: a thin grey bar, or a grey diamond --}}
+                        <template x-if="r.kind === 'task' && tlBaseBar(r.t)">
+                            <span class="tl-base pointer-events-auto absolute" :class="tlBaseBar(r.t).ms ? 'is-ms top-[25px] size-2.5' : 'top-[31px] h-1 rounded-full'" :title="tlBaseBar(r.t).label"
+                                  :style="tlBaseBar(r.t).ms ? { left: tlBaseBar(r.t).x - 5 + 'px' } : { left: tlBaseBar(r.t).x + 'px', width: tlBaseBar(r.t).w + 'px' }"></span>
+                        </template>
                         {{-- A bar: drag it to move both dates, its ends to change one; the dot after it links a task that waits for it.
                              Its color: Options > Layout options > Color tasks by (the option's color), else the project's --}}
                         <template x-if="r.kind === 'task' && !r.t.milestone && tlBar(r.t)">
                             <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-bar group/bar pointer-events-auto absolute top-1.5 flex h-6 items-center rounded-md"
-                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', (sel.includes(r.t.id) || pick === r.t.id || panel === r.t.id) && 'is-selected']"
+                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', (sel.includes(r.t.id) || pick === r.t.id || panel === r.t.id) && 'is-selected', tlCrit.ids.includes(r.t.id) && 'is-critical']"
                                     :style="'left:' + tlBar(r.t).x + 'px; width:' + tlBar(r.t).w + 'px'"
                                     @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" @contextmenu.prevent="tlMenuAt($event, r.t)" @pointerenter="tlBarHot = r.t.id" @pointerleave="tlBarHot === r.t.id && (tlBarHot = null)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + '. Open details'" :title="r.t.title">
                                 {{-- Hovered (Asana's Gantt): a grip inside each end, a dot on each side; the one before links a task this
@@ -257,7 +274,7 @@
                         {{-- A milestone: a diamond on its due day; it only moves (no dots, no grips: drag the whole diamond) --}}
                         <template x-if="r.kind === 'task' && r.t.milestone && tlBar(r.t)">
                             <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-ms group/bar pointer-events-auto absolute top-[9px] size-[18px]"
-                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', (sel.includes(r.t.id) || pick === r.t.id || panel === r.t.id) && 'is-selected']"
+                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', (sel.includes(r.t.id) || pick === r.t.id || panel === r.t.id) && 'is-selected', tlCrit.ids.includes(r.t.id) && 'is-critical']"
                                     :style="'left:' + (tlBar(r.t).x - 9) + 'px'"
                                     @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" @contextmenu.prevent="tlMenuAt($event, r.t)" @pointerenter="tlBarHot = r.t.id" @pointerleave="tlBarHot === r.t.id && (tlBarHot = null)" :aria-label="'Milestone ' + r.t.title + ', ' + $store.tasks.fmtDue(r.t.due) + '. Open details'">
                                 <span class="tl-ms-shape"></span>
@@ -299,7 +316,7 @@
             </template>
 
             {{-- The link being drawn, over the bars --}}
-            <svg x-show="tlLink" class="pointer-events-none absolute inset-y-0 z-10 h-full overflow-visible" :style="'left:' + tlLeft + 'px; width:' + tlWidth + 'px'" aria-hidden="true">
+            <svg x-show="tlLink" class="pointer-events-none absolute inset-y-0 z-10 h-full overflow-visible" :style="{ left: tlLeft + 'px', width: tlWidth + 'px' }" aria-hidden="true">
                 <line class="tl-temp" :x1="tlLink && tlLink.x1" :y1="tlLink && tlLink.y1" :x2="tlLink && tlLink.x2" :y2="tlLink && tlLink.y2"></line>
             </svg>
         </div>

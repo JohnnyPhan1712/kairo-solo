@@ -1,20 +1,28 @@
 // taskView: tab Timeline (Đợt 20).
-import { iso, MONTHS, dayNum, dayIso, TL_DAY_PX, TL_DAYS, mondayOf } from './helpers.js';
+import { iso, dayNum, dayIso, TL_DAY_PX, tlAxis, tlHeader, autoDates, DATE_GROUPS } from './helpers.js';
+
+let head = { key: null, v: null }; // tlHead: one taskView per page, so one header to keep
 
 export default () => ({
-    // ---- Timeline (plan 2.5). x is in pixels from the first day drawn (tlStart, a Monday 8 weeks before this week).
+    // ---- Timeline (tab Gantt, plan 2.5). x is in pixels from the first day drawn (tlStart, a Monday; tlAxis).
     get dayW() {
         return TL_DAY_PX[this.zoom] || TL_DAY_PX.week;
     },
+    get tlAx() {
+        return tlAxis(dayNum(iso(this.st.now)), this.tlDates.first, this.tlDates.last, this.dayW);
+    },
     get tlStart() {
-        return dayNum(iso(mondayOf(this.st.now))) - 56;
+        return this.tlAx.from;
+    },
+    get tlDays() {
+        return this.tlAx.days;
     },
     // The table: the name (272px) and the columns shown; folded, the names only.
     get tlLeft() {
         return this.tlNarrow ? 260 : 272 + this.tlShown.reduce((w, c) => w + c.w, 0);
     },
     get tlWidth() {
-        return TL_DAYS * this.dayW;
+        return this.tlDays * this.dayW;
     },
     tlX(day) {
         return (dayNum(day) - this.tlStart) * this.dayW;
@@ -23,29 +31,15 @@ export default () => ({
         const n = this.st.now;
         return this.tlX(iso(n)) + ((n.getHours() * 60 + n.getMinutes()) / 1440) * this.dayW;
     },
-    // Header: months over days or weeks; years over months when zoomed out. off = a weekend day.
+    // The header (tlHeader), made again only when the axis or the zoom changes: several bindings read it on every render
     get tlHead() {
-        const day = (i) => dayIso(this.tlStart + i);
-        const mon = (i, long) => MONTHS[+day(i).slice(5, 7) - 1].slice(0, long ? 99 : 3);
-        const runs = (key, label) => {
-            const out = [];
-            for (let i = 0; i < TL_DAYS; i++) {
-                const k = key(i);
-                const last = out[out.length - 1];
-                if (last && last.k === k) last.w += this.dayW;
-                else out.push({ k, x: i * this.dayW, w: this.dayW, label: label(i), off: this.zoom === 'day' && i % 7 > 4 });
-            }
-            return out;
-        };
-        const month = (i) => day(i).slice(0, 7);
-        if (this.zoom === 'month') return { top: runs((i) => day(i).slice(0, 4), (i) => day(i).slice(0, 4)), bottom: runs(month, (i) => mon(i)) };
-        const top = runs(month, (i) => mon(i, true) + ' ' + day(i).slice(0, 4));
-        if (this.zoom === 'day') return { top, bottom: runs((i) => i, (i) => +day(i).slice(8)) };
-        return { top, bottom: runs((i) => Math.floor(i / 7), (i) => `${+day(i).slice(8)} – ${+day(i + 6).slice(8)}`) };
+        const key = [this.tlStart, this.tlDays, this.zoom].join();
+        if (head.key !== key) head = { key, v: tlHeader(this.tlStart, this.tlDays, this.zoom, this.dayW) };
+        return head.v;
     },
     // x of each Saturday (weekends are shaded when the days are wide enough to see).
     get tlWeekends() {
-        return this.zoom === 'month' ? [] : Array.from({ length: Math.floor(TL_DAYS / 7) }, (_, w) => (w * 7 + 5) * this.dayW);
+        return this.dayW < 10 ? [] : Array.from({ length: Math.floor(this.tlDays / 7) }, (_, w) => (w * 7 + 5) * this.dayW);
     },
     // Rows top to bottom with their y: a group (section by default, or what Group picks), its tasks, and its
     // "Add task" row when the group is a section or a single-select option (heights match h-10 and h-9).
@@ -97,6 +91,28 @@ export default () => ({
         if (t.milestone) return { ms: true, x: this.tlX(s.to) + this.dayW / 2 };
         const x = this.tlX(s.from);
         return { x, w: Math.max(this.tlX(s.to) + this.dayW - x, 6) };
+    },
+    get tlToday() {
+        return iso(this.st.now);
+    },
+    // G5: Options > Dependency settings > Auto-schedule tasks: a task added on the Gantt takes dates from the task above
+    // it in its group (autoDates); not for milestones, nor when grouped by a date (Asana)
+    tlAutoDates(t) {
+        if (this.type !== 'timeline' || this.mode !== 'project' || !this.tlOpts.autoSchedule || t.milestone) return;
+        if (this.groupKey === 'due' || DATE_GROUPS[this.groupKey]) return;
+        const list = this.groups.find((g) => g.tasks.some((x) => x.id === t.id))?.tasks || [];
+        const above = list[list.findIndex((x) => x.id === t.id) - 1];
+        const d = autoDates(above && (above.due || ''), this.tlToday, this.project.workDays === 'business');
+        if (d) Object.assign(this.st.get(t.id), d);
+    },
+    // G4: the task's dates on the baseline day as a thin grey bar (a diamond for a milestone); null when it had none
+    tlBaseBar(t) {
+        const b = this.tlOpts.showBaseline !== false && this.tlBase[t.id];
+        const s = b && this.st.span(b);
+        if (!s) return null;
+        const x = this.tlX(s.from);
+        const label = 'Baseline (' + this.st.fmtDue(this.tlOpts.baseline) + '): ' + (b.start ? this.st.fmtSpan(b) : this.st.fmtDue(b.due)); // not "Yesterday": a fixed day
+        return t.milestone ? { ms: true, x: this.tlX(s.to) + this.dayW / 2, label } : { x, w: Math.max(this.tlX(s.to) + this.dayW - x, 6), label };
     },
     // One arrow per link, from the end of the task waited for to the start of the one that waits. With room it turns
     // down right after the first task, otherwise it loops back along the row border. bad: red (conflict).

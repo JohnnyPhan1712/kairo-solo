@@ -725,6 +725,13 @@
         background: color-mix(in oklab, var(--accent) 22%, var(--bg));
         box-shadow: inset 0 0 0 1.5px var(--accent);
     }
+    /* G3: on the critical path (Asana: a yellow outline; Kairo's --warn) */
+    .tl-bar.is-critical {
+        box-shadow: inset 0 0 0 2px var(--warn);
+    }
+    .tl-ms.is-critical .tl-ms-shape {
+        box-shadow: inset 0 0 0 2px var(--warn);
+    }
     .tl-bar.is-hot .tl-edge::after {
         content: '';
         position: absolute;
@@ -798,6 +805,13 @@
     .tl-dep.is-hot:not(.is-bad) .tl-head {
         fill: var(--accent);
     }
+    .tl-dep.is-critical:not(.is-bad) .tl-line {
+        stroke: var(--warn);
+        stroke-width: 2;
+    }
+    .tl-dep.is-critical:not(.is-bad) .tl-head {
+        fill: var(--warn);
+    }
     /* A group's span (Asana): a grey bar with a short hook down at each end */
     .tl-span {
         height: 5px;
@@ -819,6 +833,14 @@
     }
     .tl-span::after {
         right: 0;
+    }
+    /* G4: the plan on the baseline day, under a bar or a milestone */
+    .tl-base {
+        background: color-mix(in oklab, var(--fg-3) 45%, var(--bg));
+    }
+    .tl-base.is-ms {
+        transform: rotate(45deg);
+        border-radius: 2px;
     }
     /* A milestone's name over the grid and the today line */
     .tl-ms-name {

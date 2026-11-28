@@ -6,7 +6,7 @@ import timeline from './view-timeline.js';
 import select from './view-select.js';
 import documents from './view-documents.js';
 import dashboard from './view-dashboard.js';
-import { iso, clone, flip, FIELD_TYPES, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk, recall, keep } from './helpers.js';
+import { iso, dayNum, criticalPath, clone, flip, FIELD_TYPES, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk, recall, keep } from './helpers.js';
 
 // Gộp object mà không gọi getter: spread {...p} sẽ chép giá trị getter thay vì chính getter.
 const mix = (o, ...more) => {
@@ -81,15 +81,21 @@ export default function register(Alpine, cfg) {
             sortDrag: null, // index of the Sorts row being dragged
             listDrag: null, // key of the Board field or Timeline column being dragged in Options
             calAt: iso(new Date(window.taskState ? window.taskState.now : Date.now())), // a day inside the week or month the Calendar shows
-            tray: false, // the "No date" tray of the Calendar and the Timeline
+            tray: false, // the "No date" tray of the Calendar (Gantt has none, like Asana's)
             grab: null, // the day a Calendar task was picked up by
             calOpen: [], // Calendar month: weeks opened by "N more" (first day of the week)
+            calWin: null, // Calendar month: the weeks drawn (calWinAt), null until it is shown
             tlNarrow: false, // the Timeline table shows only the names (P8: kept per place in this browser)
             rowOver: null, // { id, after, nest }: the row or card a dragged task would be dropped above or below (BR22), or into (nest)
             subDrag: false, // 2026-11-19: kéo một hàng việc con dưới việc cha (List, Timeline): thả ra là bỏ làm việc con
             tlDrag: null, // id of the task whose bar is being dragged
             tlVx: 0, // Timeline: scrollLeft and clientWidth of the scroll box (bars out of view get a < or > button)
             tlVw: 0,
+            tlMid: null, // Gantt: the day (a day number, with a fraction) in the middle of the chart, kept across zooms (G1)
+            tlHold: 0, // > 0 while the chart is laid out again (tlRecenter): scroll events do not move tlMid
+            tlDates: { first: null, last: null }, // Gantt: the first and last day of the tasks' dates (tlAxis)
+            tlCrit: { key: '', ids: [], links: [], end: null }, // G3: the critical path (criticalPath), empty when it is off
+            tlBase: {}, // G4: the plan on the baseline day, { id: { start, due } } (taskSync.baseline), {} when there is none
             tlMenu: null, // { t, x, y }: the right-click menu of a bar or a task's row
             tlBarHot: null, // id of the bar under the pointer: its dates show on the axis (Asana)
             pick: null, // the task last clicked: stays lit (and its dates on the Timeline axis) after its panel closes, like Asana
@@ -135,6 +141,33 @@ export default function register(Alpine, cfg) {
                 const narrowKey = 'kairo.tlNarrow.' + this.scope;
                 this.tlNarrow = recall(narrowKey) === true;
                 this.$watch('tlNarrow', (v) => keep(narrowKey, v || null));
+                // Gantt: ngày đầu, ngày cuối của các việc tính lại khi ngày đổi, không tính mỗi lần vẽ một thanh; trục đổi
+                // (kéo thanh ra ngoài trục, đổi zoom) thì giữ ngày ở giữa khung
+                Alpine.effect(() => {
+                    const spans = this.tlFamily(this.tasks).map((t) => this.st.span(t)).filter(Boolean);
+                    const first = spans.length ? Math.min(...spans.map((s) => dayNum(s.from))) : null;
+                    const last = spans.length ? Math.max(...spans.map((s) => dayNum(s.to))) : null;
+                    if (first !== this.tlDates.first || last !== this.tlDates.last) this.tlDates = { first, last };
+                });
+                // G3: đường găng khi bật Highlight critical path (tính lại khi ngày, phụ thuộc hay ngày làm việc của dự án đổi)
+                Alpine.effect(() => {
+                    const on = this.type === 'timeline' && this.mode === 'project' && this.tlOpts.critical;
+                    const list = on ? this.tlFamily(this.tasks).filter((t) => t.due) : [];
+                    const cp = criticalPath(list.map((t) => ({ id: t.id, ...this.st.span(t), blockedBy: t.blockedBy })), on && this.project.workDays === 'business');
+                    const key = [...cp.ids, '|', ...cp.links, cp.end].join();
+                    if (key !== this.tlCrit.key) this.tlCrit = { key, ids: [...cp.ids], links: [...cp.links], end: cp.end };
+                });
+                // G4: baseline tải lại khi đổi ngày hay sang tab khác; lần tải cũ về muộn thì bỏ
+                let baseKey = '';
+                Alpine.effect(() => {
+                    const date = this.type === 'timeline' && this.mode === 'project' ? this.tlOpts.baseline : null;
+                    const key = date ? this.code + '|' + date : '';
+                    if (key === baseKey) return;
+                    baseKey = key;
+                    this.tlBase = {};
+                    if (date) window.taskSync?.baseline(this.code, date).then((m) => baseKey === key && (this.tlBase = m));
+                });
+                this.$watch('tlStart', () => this.type === 'timeline' && this.tlRecenter());
                 this.openView(this.activeId);
                 // ?view=documents&page=3 opens that page from Documents (a document card links to its page this way)
                 const p = this.pages.find((x) => x.id === +params.get('page'));
@@ -199,6 +232,7 @@ export default function register(Alpine, cfg) {
                 this.pick = null;
                 if (!this.tooled) this.opts = null;
                 if (v.type === 'timeline') this.$nextTick(() => this.navToday(false));
+                else if (v.type === 'calendar' && this.zoom === 'month') this.$nextTick(() => this.calGo(this.calAt));
                 history.replaceState(null, '', v.id === this.def ? location.pathname : '?view=' + v.id);
             },
             // The tabs as the server has them (rà soát L3): others' new, removed or renamed tabs; all: after a 409, their
@@ -372,7 +406,7 @@ export default function register(Alpine, cfg) {
             get tooled() {
                 return this.forTasks || (this.type === 'documents' && !this.page);
             },
-            // Calendar and Timeline place tasks by date: no Sort or Group, a zoom, a "No date" tray.
+            // Calendar and Gantt place tasks by date: a zoom; the Calendar also has a "No date" tray.
             get dated() {
                 return this.type === 'calendar' || this.type === 'timeline';
             },
@@ -552,7 +586,7 @@ export default function register(Alpine, cfg) {
             addTop(milestone = false) {
                 if (this.type === 'calendar') {
                     this.navToday();
-                    this.startAdd('d:' + this.calAt);
+                    this.startAdd('d:' + iso(this.st.now)); // Month keeps the 1st in calAt
                 } else this.startAdd(this.groupField && this.groups[0] ? this.groups[0].key : '_top');
                 this.addMs = milestone;
             },
@@ -609,6 +643,7 @@ export default function register(Alpine, cfg) {
                 // My tasks nhóm theo Project: thêm trong nhóm một dự án thì việc thuộc dự án đó, giao cho mình (như Asana)
                 const inProject = this.mode === 'my' && this.groupKey === 'project' && gk && gk !== '_me' ? { project: gk, assignee: this.st.me } : {};
                 const t = this.st.create({ title, values, ...this.newWhere, ...inProject });
+                this.tlAutoDates(t);
                 if (quiet) return t;
                 const where = inProject.project ? this.st.pname(gk) : f ? (f.options.find((o) => o.id === gk) || { name: 'No ' + f.name }).name : this.sections[0].name;
                 this.$dispatch('app-toast', 'Added ' + (t.milestone ? 'milestone ' : '') + '“' + title + '” to ' + where + (t.milestone ? '. Give it a due date' : ''));

@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
+import { tlAxis, tlHeader, criticalPath, autoDates, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -136,3 +136,62 @@ assert.deepEqual(foldMatch(['New', 'A', 'B'], [{ i: 1, text: 'B' }]), [2]); // t
 assert.deepEqual(foldMatch(['X', 'A', 'X', 'X'], [{ i: 3, text: 'X' }, { i: 0, text: 'X' }]), [3, 0]);
 assert.deepEqual(foldMatch(['A', 'C'], [{ i: 1, text: 'B' }]), []); // B đổi tên: không gập nhầm C
 assert.deepEqual(foldMatch(['A'], 'junk'), []);
+
+// Gantt (G2): the axis starts on a Monday before today and the first task, ends after the last one, and is about
+// three screens wide at every zoom.
+{
+    const today = dayNum('2026-11-28');
+    const mon = (n) => new Date(n * 864e5).getUTCDay() === 1;
+    const a = tlAxis(today, null, null, 40);
+    assert.equal(a.from, dayNum('2026-09-28')); // 8 weeks before this Monday, as before
+    assert.equal(a.days, 280);
+    const y = tlAxis(today, dayNum('2020-01-10'), dayNum('2030-06-01'), 1);
+    assert.ok(mon(y.from) && y.from <= dayNum('2020-01-10') - 960);
+    assert.ok(y.from + y.days >= dayNum('2030-06-01') + 960 && y.days >= 4800);
+    for (const px of [40, 24, 12, 4, 2, 1]) {
+        const z = tlAxis(today, today + 3, today + 9, px);
+        assert.ok(mon(z.from) && z.from < today && z.days * px >= 4800 * 0.99, 'px ' + px);
+    }
+}
+{
+    const from = dayNum('2026-09-28');
+    const m = tlHeader(from, 120, 'month', 12);
+    assert.deepEqual(m.top.map((r) => r.label), ['Q3 2026', 'Q4 2026', 'Q1 2027']);
+    assert.deepEqual(m.bottom.slice(0, 2).map((r) => [r.label, r.x, r.w]), [['September', 0, 36], ['October', 36, 372]]);
+    const y = tlHeader(dayNum('2025-12-29'), 400, 'year', 1);
+    assert.deepEqual(y.top.map((r) => r.label), ['2025', '2026', '2027']);
+    assert.deepEqual(y.bottom.map((r) => r.label), ['Q4', 'Q1', 'Q2', 'Q3', 'Q4', 'Q1']);
+    assert.equal(y.fine.length, 15); // Dec 2025 … Feb 2027
+    const w = tlHeader(from, 14, 'week', 24);
+    assert.deepEqual(w.bottom.map((r) => r.label), ['28 – 4', '5 – 11']);
+    assert.deepEqual(tlHeader(from, 7, 'day', 40).bottom.map((r) => r.off), [false, false, false, false, false, true, true]);
+}
+
+// G3: critical path. A → B → D ends last; C waits for A with free days between (slack), E ends earlier.
+{
+    const t = (id, from, to, blockedBy = []) => ({ id, from, to, blockedBy });
+    const items = [t(1, '2026-12-01', '2026-12-04'), t(2, '2026-12-05', '2026-12-10', [1]), t(3, '2026-12-08', '2026-12-09', [1]), t(4, '2026-12-11', '2026-12-18', [2, 3]), t(5, '2026-12-01', '2026-12-02')];
+    const cp = criticalPath(items, false);
+    assert.deepEqual([...cp.ids].sort(), [1, 2, 4]);
+    assert.deepEqual([...cp.links].sort(), ['1-2', '2-4']);
+    assert.equal(cp.end, '2026-12-18');
+    // Friday Dec 4 → Monday Dec 7: tight only when weekends do not count
+    const wk = [t(1, '2026-12-01', '2026-12-04'), t(2, '2026-12-07', '2026-12-09', [1])];
+    assert.deepEqual([...criticalPath(wk, true).ids].sort(), [1, 2]);
+    assert.deepEqual([...criticalPath(wk, false).ids], [2]);
+    // a clash (starts before the other is due) is on the path; ties at the end all count; nothing: empty
+    assert.deepEqual([...criticalPath([t(1, '2026-12-01', '2026-12-08'), t(2, '2026-12-05', '2026-12-08', [1]), t(3, '2026-12-08', '2026-12-08')], false).ids].sort(), [1, 2, 3]);
+    assert.deepEqual(criticalPath([], false), { ids: new Set(), links: new Set(), end: null });
+    // a loop in bad data stops
+    assert.deepEqual([...criticalPath([t(1, '2026-12-01', '2026-12-02', [2]), t(2, '2026-12-02', '2026-12-02', [1])], false).ids].sort(), [1, 2]);
+}
+
+// G5: auto-schedule, as Asana gave on 2026-11-28 (Saturday): after Wed Dec 2 → Thu Dec 3 – Mon Dec 7, then Dec 8 – 10;
+// first in a group → Mon Nov 30 – Dec 2; the task above has no date → none
+{
+    assert.deepEqual(autoDates('2026-12-02', '2026-11-28', true), { start: '2026-12-03', due: '2026-12-07' });
+    assert.deepEqual(autoDates('2026-12-07T17:00', '2026-11-28', true), { start: '2026-12-08', due: '2026-12-10' });
+    assert.deepEqual(autoDates(undefined, '2026-11-28', true), { start: '2026-11-30', due: '2026-12-02' });
+    assert.deepEqual(autoDates('2026-12-02', '2026-11-28', false), { start: '2026-12-03', due: '2026-12-05' });
+    assert.equal(autoDates('', '2026-11-28', true), null);
+}

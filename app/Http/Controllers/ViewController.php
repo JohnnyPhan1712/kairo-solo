@@ -34,7 +34,7 @@ class ViewController extends Controller
 
     private const NESTED = [
         'board' => ['cardSize', 'colorColumns', 'wrapTaskName', 'subtasks', 'fields'],
-        'timeline' => ['columns', 'colorBy'],
+        'timeline' => ['columns', 'colorBy', 'critical', 'baseline', 'showBaseline', 'autoSchedule'],
         'calendar' => ['colorBy', 'narrowWeekends'],
     ];
 
@@ -163,7 +163,7 @@ class ViewController extends Controller
         $problem = match (true) {
             ! $types->contains('list') => 'Keep at least one List tab.',
             $types->filter(fn ($t) => in_array($t, ['dashboard', 'messages', 'meetings']))->duplicates()->isNotEmpty() => 'There can be only one Dashboard, one Messages and one Meetings tab.',
-            ! $project && $types->intersect(['timeline', 'messages', 'embed'])->isNotEmpty() => 'Timeline, Messages and Embed are project tabs.',
+            ! $project && $types->intersect(['timeline', 'messages', 'embed'])->isNotEmpty() => 'Gantt, Messages and Embed are project tabs.',
             $views->contains(fn ($v) => $v->type === 'embed' && filled($v->config['url'] ?? null) && ! Embed::src($v->config['url'])) => self::BAD_LINK,
             default => null,
         };
@@ -203,7 +203,7 @@ class ViewController extends Controller
             $p.'config.subgroup' => ['nullable', 'string', 'max:40'],
             $p.'config.layout' => ['nullable', 'in:grid,list'],
             $p.'config.page' => ['nullable', 'integer'],
-            $p.'config.zoom' => ['nullable', 'in:day,week,month'],
+            $p.'config.zoom' => ['nullable', 'in:day,week,month,quarter,half,year'],
             $p.'config.subtasks' => ['nullable', 'in:collapsed,expanded'],
             $p.'config.groupDir' => ['nullable', 'in:custom,asc,desc'],
             $p.'config.subgroupDir' => ['nullable', 'in:custom,asc,desc'],
@@ -228,6 +228,10 @@ class ViewController extends Controller
             $p.'config.timeline.columns.*.key' => ['required', 'string', 'max:40'],
             $p.'config.timeline.columns.*.show' => ['boolean'],
             $p.'config.timeline.colorBy' => ['nullable', 'string', 'max:40'], // '' = Theme color (màu dự án)
+            $p.'config.timeline.critical' => ['boolean'], // G3: Highlight critical path
+            $p.'config.timeline.baseline' => ['nullable', 'date_format:Y-m-d'], // G4: ngày của baseline (GET /projects/{project}/baseline)
+            $p.'config.timeline.showBaseline' => ['boolean'],
+            $p.'config.timeline.autoSchedule' => ['boolean'], // G5: Auto-schedule tasks
             $p.'config.calendar' => ['nullable', 'array'],
             $p.'config.calendar.colorBy' => ['nullable', 'string', 'max:40'],
             $p.'config.calendar.narrowWeekends' => ['boolean'],

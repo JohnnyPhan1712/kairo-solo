@@ -140,6 +140,7 @@ export default function register(Alpine) {
             const split = (keep) => Object.fromEntries(Object.entries(now.values).filter(([k]) => mine.has(String(k)) !== keep));
             let j = await api('POST', '/tasks', {
                 title: now.title.trim() || 'Untitled task', project_id: now.project ? +now.project : null, due: now.due || null,
+                ...(now.start ? { start_date: now.start } : {}), // G5: Auto-schedule gives a new task both dates
                 is_milestone: now.milestone, field_values: later ? split(true) : now.values, estimate: now.estimate, ...(now.planned ? { planned: now.planned } : {}),
             });
             if (later && !j.assignee) j = await api('PATCH', `/tasks/${j.id}`, { assignee_id: person(now.assignee), field_values: split(false) });
@@ -849,6 +850,15 @@ export default function register(Alpine) {
             } catch (e) {
                 fail(e);
                 return false;
+            }
+        },
+        // G4: kế hoạch lúc hết ngày date, { id: { start, due } }; lỗi thì báo và trả {} (Gantt không vẽ baseline)
+        async baseline(code, date) {
+            try {
+                return (await api('GET', `/projects/${code}/baseline?date=${date}`)).tasks;
+            } catch (e) {
+                fail(e);
+                return {};
             }
         },
         // Đợt 16: đặt lại ngày cũ của các việc đã bị dời theo, không dời theo lần nữa

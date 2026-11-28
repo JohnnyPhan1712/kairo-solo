@@ -121,7 +121,8 @@ class MyTasksTest extends TestCase
         $this->assertEquals(['zoom' => 'month', 'calendar' => ['colorBy' => 'section', 'narrowWeekends' => false]], $saved[2]['config']);
 
         $save('list', ['board' => ['cardSize' => 'huge']])->assertJsonValidationErrors('config.board.cardSize');
-        $save('list', ['zoom' => 'year'])->assertJsonValidationErrors('config.zoom');
+        $save('list', ['zoom' => 'decade'])->assertJsonValidationErrors('config.zoom');
+        $save('list', ['zoom' => 'year'])->assertOk(); // G2: Quarters, Half-year, Years của Gantt
         $save('list', ['columns' => [['key' => 'due', 'show' => true, 'w' => 'wide']]])->assertJsonValidationErrors('config.columns.0.w'); // ngoài khoảng thì được đưa về khoảng, chỉ từ chối khi không phải số
     }
 
@@ -147,19 +148,22 @@ class MyTasksTest extends TestCase
     {
         $owner = User::factory()->create();
         $project = app(ProjectService::class)->create($owner, 'Team');
-        $timeline = ['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42', 'cardSize' => 'large'];
+        $timeline = ['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42', 'critical' => true, 'baseline' => '2026-11-20', 'showBaseline' => false, 'autoSchedule' => true, 'cardSize' => 'large'];
         $save = fn (array $tl) => $this->patchJson('/views/timeline', ['scope' => (string) $project->id, 'config' => ['timeline' => $tl]]);
 
         $this->actingAs($owner);
         $save($timeline)->assertOk();
         $config = $project->views()->where('type', 'timeline')->sole()->config;
         // khóa lạ bị bỏ; assertEquals vì cột JSON của MySQL sắp lại thứ tự khóa
-        $this->assertEquals(['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42'], $config['timeline']);
+        $this->assertEquals(['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42', 'critical' => true, 'baseline' => '2026-11-20', 'showBaseline' => false, 'autoSchedule' => true], $config['timeline']); // G3, G4, G5
 
         // Theme color: chuỗi rỗng lưu thành null (trình duyệt đọc lại là Theme color)
         $save(['colorBy' => ''])->assertOk();
         $this->assertNull($project->views()->where('type', 'timeline')->sole()->config['timeline']['colorBy']);
         $save(['colorBy' => str_repeat('x', 41)])->assertJsonValidationErrors('config.timeline.colorBy');
+        $save(['critical' => 'yes'])->assertJsonValidationErrors('config.timeline.critical');
+        $save(['autoSchedule' => 'on'])->assertJsonValidationErrors('config.timeline.autoSchedule');
+        $save(['baseline' => '20/11/2026'])->assertJsonValidationErrors('config.timeline.baseline');
     }
 
     /** Mục 5, 9–11: Viewer đổi được panel Options ở trình duyệt nhưng không lưu được cấu hình dùng chung. */

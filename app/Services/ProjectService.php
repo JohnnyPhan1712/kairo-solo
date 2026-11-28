@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\Field;
 use App\Models\Project;
 use App\Models\ProjectMember;
@@ -9,6 +10,8 @@ use App\Models\ProjectTemplate;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\View;
+use App\Support\TaskDates;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -124,5 +127,45 @@ class ProjectService
 
             return $project;
         });
+    }
+
+    /**
+     * G4, Baseline của Gantt (như Asana): ngày bắt đầu và hạn của các việc trong dự án lúc hết ngày $date theo múi giờ
+     * người xem, dựng lại từ nhật ký (không có bảng riêng): giá trị hiện tại, trường nào có dòng nhật ký sau mốc thì lấy
+     * giá trị cũ của dòng sớm nhất sau mốc. Việc tạo sau mốc không có; việc trong Trash không trả (Gantt không vẽ).
+     * shortcut: dòng gộp 5 phút (BR39) bắt đầu trước nửa đêm và nối sau nửa đêm làm mốc đó lệch, chỉ trong 5 phút quanh mốc.
+     * shortcut: việc chuyển vào dự án sau mốc vẫn có (với ngày lúc đó), việc chuyển đi thì không; khi cần đúng tuyệt đối thì
+     * xét dòng nhật ký đổi project_id. Giờ bắt đầu (start_time) không dựng lại: thanh Gantt chỉ cần ngày.
+     *
+     * @return array<int, array{start: string, due: string}> id việc => ngày theo dạng của TaskPresenter
+     */
+    public function baseline(Project $project, string $date, User $viewer): array
+    {
+        $tz = $viewer->timezone;
+        $cutoff = Carbon::parse($date, $tz)->endOfDay()->utc();
+        $plan = $project->tasks()->where('created_at', '<=', $cutoff)->get(['id', 'start_date', 'due_at'])
+            ->mapWithKeys(fn (Task $t) => [$t->id => ['start_date' => $t->getRawOriginal('start_date'), 'due_at' => $t->getRawOriginal('due_at')]])
+            ->all();
+
+        // Mới trước cũ (id tăng theo thời gian): dòng sớm nhất sau mốc được ghi sau cùng. Chỉ đọc dòng có đổi ngày, từng dòng
+        // một (rà soát: dự án lớn, lịch sử dài); việc của dự án lấy bằng truy vấn con thay vì danh sách id
+        AuditLog::where('auditable_type', (new Task)->getMorphClass())
+            ->whereIn('auditable_id', $project->tasks()->where('created_at', '<=', $cutoff)->select('id'))
+            ->where('created_at', '>', $cutoff)
+            ->whereRaw("JSON_CONTAINS_PATH(old_values, 'one', '$.start_date', '$.due_at')")
+            ->orderByDesc('id')->toBase()->select(['auditable_id', 'old_values'])->cursor()
+            ->each(function (object $log) use (&$plan) {
+                $old = json_decode($log->old_values, true);
+                foreach (['start_date', 'due_at'] as $key) {
+                    if (isset($plan[$log->auditable_id]) && array_key_exists($key, $old)) {
+                        $plan[$log->auditable_id][$key] = $old[$key];
+                    }
+                }
+            });
+
+        return array_map(fn (array $v) => [
+            'start' => $v['start_date'] ? substr($v['start_date'], 0, 10) : '',
+            'due' => TaskDates::formatDue($v['due_at'] ? Carbon::parse($v['due_at'], 'UTC') : null, $tz),
+        ], $plan);
     }
 }

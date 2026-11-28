@@ -1,6 +1,6 @@
 # Timeline và Calendar theo Asana: sửa lỗi và tính năng còn thiếu
 
-- Nhánh: `feat/timeline-gantt` · Bắt đầu: 2026-11-28 · Trạng thái: **đã duyệt** (grilling 2026-11-28, khảo sát Asana thật bằng Playwright; chưa code) · Làm sau `feat/phim-tat-2` (cùng đụng `view.js`, `view-timeline.js`)
+- Nhánh: `feat/timeline-gantt` · Bắt đầu: 2026-11-28 · Trạng thái: **xong 2026-11-28**, đã duyệt (grilling 2026-11-28, khảo sát Asana thật bằng Playwright; chưa code) · Làm sau `feat/phim-tat-2` (cùng đụng `view.js`, `view-timeline.js`)
 - Mục tiêu: Timeline (tương ứng Gantt của Asana) không lệch khi đổi zoom, có zoom xa, đường găng, baseline, tự xếp lịch việc mới.
 - Không làm: Workload, Portfolio, Goals, Forms, Rules.
 - Tự kiểm tới khi hết lỗi rồi commit, gộp `main`, push (`AGENTS.md`).
@@ -38,15 +38,21 @@
 - L1 (G1): Days, Today, sang Months rồi về Weeks/Days: tâm lệch khoảng 13 ngày. Nguyên nhân: ở Months trục 280 × 5px ngắn hơn khung nên `scrollLeft` bị kẹp, lần đổi sau lấy tâm sai.
 
 ## Các bước
-- [ ] 1. G1: giữ ngày tâm trong state (cập nhật khi cuộn, `navToday`, `tlJump`), `setZoom` dùng ngày đó. Check Node cho phép tính. Opus 5.5, effort low.
-- [ ] 2. G2: khảo sát Asana ở Quarters/Half-year/Years; thêm mức zoom (`TL_DAY_PX`, `zooms`, header năm/quý); `TL_DAYS` theo khoảng ngày của việc (tối thiểu như nay) để Months trở lên cuộn được; nút − +. Opus 5.5, effort medium.
-- [ ] 3. G3: hàm thuần `criticalPath(tasks)` (chuỗi phụ thuộc dài nhất kết thúc ở việc có hạn muộn nhất, theo ngày làm việc nếu dự án bật) ở `helpers.js` + check Node; tô đỏ thanh và mũi tên; công tắc `timeline.critical`. Opus 5.5, effort high.
-- [ ] 4. G4: `GET /projects/{project}/baseline?date=` (`authorize('view')`) trả `{ task_id: { start, due } }` dựng từ `audit_logs` (đi ngược các dòng sau cuối ngày theo múi giờ người xem); config `timeline.baseline` (ngày) + `timeline.showBaseline`; hộp chọn ngày + Clear trong Options; vẽ thanh mờ. Test PHPUnit: đổi hạn sau ngày baseline, việc tạo sau, việc trong Trash, quyền. Opus 5.5, effort high.
-- [ ] 5. G5: khảo sát Asana Auto-schedule; công tắc `timeline.autoSchedule`; việc mới tạo trong Timeline nhận ngày theo cách Asana. Opus 5.5, effort medium.
-- [ ] 6. C1–C3 Calendar Month cuộn liên tục: `calDays`/`calWeeks` dựng theo khoảng tuần (cửa sổ quanh khung nhìn, nới khi cuộn tới mép, giữ vị trí khi nới phía trên); `calTitle` theo tuần ở đầu khung; `navStep`, `navToday` cuộn thay vì đổi `calAt` ở Month; hàng cao cố định, hàng mở theo số việc; kéo thả `dropDay`, "Add task" theo ngày, "N more" giữ nguyên. File: `tasks/view-calendar.js`, `shared/task-view.blade.php`, `tasks/helpers.js` (+ check Node). Kiểm hiệu năng: số phần tử DOM không tăng mãi khi cuộn xa. Opus 5.5, effort high.
-- [ ] 7. Rà soát (`php-reviewer`, `/code-review`, `impeccable`), E2E (zoom giữ tâm, baseline hiện, Calendar cuộn qua tháng và ‹ ›), `kien-truc-code.md`, `nghiep-vu/to-chuc-viec.md`, `progress.md`; gộp `main`.
+- [x] 1. G1: giữ ngày tâm trong state (cập nhật khi cuộn, `navToday`, `tlJump`), `setZoom` dùng ngày đó. Check Node cho phép tính. Opus 5.5, effort low.
+- [x] 2. G2: khảo sát Asana ở Quarters/Half-year/Years; thêm mức zoom (`TL_DAY_PX`, `zooms`, header năm/quý); `TL_DAYS` theo khoảng ngày của việc (tối thiểu như nay) để Months trở lên cuộn được; nút − +. Opus 5.5, effort medium.
+- [x] 3. G3: hàm thuần `criticalPath(tasks)` (chuỗi phụ thuộc dài nhất kết thúc ở việc có hạn muộn nhất, theo ngày làm việc nếu dự án bật) ở `helpers.js` + check Node; tô đỏ thanh và mũi tên; công tắc `timeline.critical`. Opus 5.5, effort high.
+- [x] 4. G4: `GET /projects/{project}/baseline?date=` (`authorize('view')`) trả `{ task_id: { start, due } }` dựng từ `audit_logs` (đi ngược các dòng sau cuối ngày theo múi giờ người xem); config `timeline.baseline` (ngày) + `timeline.showBaseline`; hộp chọn ngày + Clear trong Options; vẽ thanh mờ. Test PHPUnit: đổi hạn sau ngày baseline, việc tạo sau, việc trong Trash, quyền. Opus 5.5, effort high.
+- [x] 5. G5: khảo sát Asana Auto-schedule; công tắc `timeline.autoSchedule`; việc mới tạo trong Timeline nhận ngày theo cách Asana. Opus 5.5, effort medium.
+- [x] 6. C1–C3 Calendar Month cuộn liên tục: `calDays`/`calWeeks` dựng theo khoảng tuần (cửa sổ quanh khung nhìn, nới khi cuộn tới mép, giữ vị trí khi nới phía trên); `calTitle` theo tuần ở đầu khung; `navStep`, `navToday` cuộn thay vì đổi `calAt` ở Month; hàng cao cố định, hàng mở theo số việc; kéo thả `dropDay`, "Add task" theo ngày, "N more" giữ nguyên. File: `tasks/view-calendar.js`, `shared/task-view.blade.php`, `tasks/helpers.js` (+ check Node). Kiểm hiệu năng: số phần tử DOM không tăng mãi khi cuộn xa. Opus 5.5, effort high.
+- [x] 7. Rà soát (`php-reviewer`, `/code-review`, `impeccable`), E2E (zoom giữ tâm, baseline hiện, Calendar cuộn qua tháng và ‹ ›), `kien-truc-code.md`, `nghiep-vu/to-chuc-viec.md`, `progress.md`; gộp `main`.
 
 ## Rủi ro
 - Dựng baseline từ nhật ký chậm với dự án nhiều việc: một truy vấn lấy dòng `updated` của việc trong dự án sau ngày đó, xử lý ở PHP; cache theo (dự án, ngày) nếu cần.
 - Nhật ký gộp 5 phút (BR39) không ảnh hưởng vì chỉ cần giá trị cũ của dòng đầu sau ngày baseline.
 - Đường găng với phụ thuộc vòng: `TaskDependencyService` đã chặn vòng; hàm vẫn phải dừng an toàn.
+
+## Kết quả (2026-11-28)
+- Xong G1–G5, C1–C3; tab Timeline đổi tên Gantt, bỏ nút No date ở Gantt (Asana không có).
+- Auto-schedule theo Asana thật (thử trên "Work requests"): việc mới bắt đầu ngày làm việc sau hạn của việc ngay trên, dài 3 ngày làm việc; đầu section thì từ hôm nay (Asana: thứ Bảy → thứ Hai); việc trên không có ngày thì không gán.
+- Rà soát: `security-reviewer` không có lỗi nặng; `php-reviewer` báo truy vấn baseline nặng: đã lọc dòng có đổi ngày bằng SQL, đọc từng dòng, truy vấn con, throttle 30/phút.
+- Chưa so hình thanh baseline với Asana (dự án Asana thử chưa có lịch sử ngày trước).
