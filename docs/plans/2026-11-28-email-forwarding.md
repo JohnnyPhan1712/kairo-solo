@@ -21,8 +21,14 @@
 - Mailgun: `sender` là địa chỉ phong bì (envelope), `from` là ô From; `message-headers` (chuỗi JSON các cặp `[tên, giá trị]`) có `X-Mailgun-Spf`, `X-Mailgun-Dkim-Check-Result` (chỉ Pass/Fail, không nói tên miền ký); bản tin 05/2026 nói có thêm kết quả DMARC nhưng chưa rõ tên trường. Tên miền ký phải đọc từ `DKIM-Signature` (`d=`) hoặc `Authentication-Results`.
 - `gm.uit.edu.vn`: SPF Google, DKIM `google._domainkey`, DMARC `p=reject` (kiểm 2026-11-28): chuyển tiếp tay từ email UIT đạt kiểm chữ ký.
 
+## Kết quả bước 0 (2026-11-29, thư thật trên bản online, log tạm đã gỡ)
+- Mailgun **không** ghi `X-Mailgun-Dkim-Check-Result`. Thư từ ngoài vào (Gmail, `gm.uit.edu.vn`) có `Authentication-Results: mxa.mailgun.org; dkim=pass header.d=gmail.com …; dmarc=pass … header.from=gmail.com` đứng đầu `message-headers`, kèm `X-Mailgun-Incoming: Yes`. `MailAuth` trên nhánh (dựa vào `X-Mailgun-Dkim-Check-Result`) sẽ bỏ mọi thư.
+- Gmail và email UIT ký `h=` gồm `from`, `to`, `cc` (ký cả khi không có Cc), `message-id`; mỗi thư một chữ ký, đúng một Message-ID. Bcc: To không có địa chỉ Kairo (đúng như luật Q12).
+- **Không tin được header của Mailgun:** thư gửi qua Mailgun SMTP (đường nội bộ của Mailgun) không được kiểm, không có `Authentication-Results` của Mailgun; thư tự chèn `Authentication-Results: mxa.mailgun.org; dkim=pass header.d=gmail.com`, `X-Mailgun-Incoming: Yes`, `DKIM-Signature d=gmail.com` giả thì tới Kairo nguyên vẹn, giống thư thật. Phong bì (`sender`) cũng đặt tùy ý. Ai có tài khoản Mailgun đều giả được người gửi.
+- Kết luận: nhận ra người gửi chỉ an toàn khi Kairo **tự kiểm chữ ký DKIM** trên thư gốc (raw MIME). Chờ người dùng chọn hướng; chưa gộp `main`.
+
 ## Các bước
-- [ ] 0. Thử thư thật trên bản online
+- [x] 0. Thử thư thật trên bản online (xem Kết quả bước 0)
   - Bật tạm ghi `message-headers`, `from`, `To` của thư đến vào log (không ghi nội dung thư), gửi 4 thư tới địa chỉ có mã: Gmail cá nhân, email UIT (chuyển tiếp tay), thư tự chuyển tiếp qua quy tắc Gmail, thư giả `From` (gửi từ máy chủ SMTP khác ghi `From` là Gmail).
   - Xong khi: biết chắc trường nào cho kết quả DKIM/DMARC và tên miền ký; ghi kết quả vào phần Hiện trạng; gỡ log. Opus 5.5, effort medium.
 - [x] 1. Email phụ
