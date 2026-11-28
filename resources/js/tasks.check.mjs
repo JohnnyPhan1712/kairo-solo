@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
+import { foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -120,11 +120,19 @@ assert.deepEqual(await first, { batch_id: 'b1' });
 assert.notEqual(waits.wait(7), first);
 waits.settle(8, 'nobody waits');
 
-// Phím tắt nhóm 2: thứ tự hàng List cho ↑/↓: bỏ nhóm, nhóm con thu gọn; việc con đang mở ngay sau việc cha; việc hiện hai lần tính một
+// Phím tắt nhóm 2: thứ tự hàng List cho ↑/↓: bỏ nhóm, nhóm con thu gọn; việc con đang mở ngay sau việc cha; việc con có
+// hàng riêng (9, cả 4 trong nhóm thu gọn) chỉ tính hàng riêng, việc con không có hàng riêng (8) đứng dưới việc cha
 const tk = (id, subs = []) => ({ id, subs });
 const order = listOrder(
-    [{ key: 'a', tasks: [tk(1, [tk(9)]), tk(2)] }, { key: 'b', tasks: [tk(3)] }, { key: 'c', subs: [{ key: 'x', tasks: [tk(4)] }, { key: 'y', tasks: [tk(5), tk(9)] }], tasks: [] }],
+    [{ key: 'a', tasks: [tk(1, [tk(9), tk(8), tk(4)]), tk(2)] }, { key: 'b', tasks: [tk(3)] }, { key: 'c', subs: [{ key: 'x', tasks: [tk(4)] }, { key: 'y', tasks: [tk(5), tk(9)] }], tasks: [] }],
     (k) => k === 'b' || k === 'c/x',
     (t) => t.subs,
 );
-assert.deepEqual(order.map((t) => t.id), [1, 9, 2, 5]);
+assert.deepEqual(order.map((t) => t.id), [1, 8, 2, 5, 9]);
+
+// P8: tiêu đề gập khớp theo chữ, trùng chữ thì gần thứ tự cũ nhất, mất chữ thì bỏ
+assert.deepEqual(foldMatch(['A', 'B', 'C'], [{ i: 1, text: 'B' }]), [1]);
+assert.deepEqual(foldMatch(['New', 'A', 'B'], [{ i: 1, text: 'B' }]), [2]); // thêm tiêu đề phía trên: vẫn gập B
+assert.deepEqual(foldMatch(['X', 'A', 'X', 'X'], [{ i: 3, text: 'X' }, { i: 0, text: 'X' }]), [3, 0]);
+assert.deepEqual(foldMatch(['A', 'C'], [{ i: 1, text: 'B' }]), []); // B đổi tên: không gập nhầm C
+assert.deepEqual(foldMatch(['A'], 'junk'), []);

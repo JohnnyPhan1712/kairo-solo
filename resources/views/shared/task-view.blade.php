@@ -233,11 +233,11 @@
                     <template x-if="addAt && addAt.top === groupKeyOf(g, sg)">@include('shared.add-at-row', ['pad' => 'pl-14'])</template>
                     <template x-for="t in (sg ? (collapsed.includes(g.key + '/' + sg.key) ? [] : sg.tasks) : g.tasks)" :key="t.id">
                         <div>
-                            <template x-if="addAt && !addAt.sub && addAt.t && addAt.t.id === t.id && addAt.above">@include('shared.add-at-row', ['pad' => 'pl-14'])</template>
+                            <template x-if="addAt && addAt.t && addAt.t.id === t.id && addAt.above">@include('shared.add-at-row', ['pad' => 'pl-14'])</template>
                             {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR22) --}}
-                            <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" :data-row="t.id" :aria-selected="pick === t.id || sel.includes(t.id)" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
+                            <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" :data-row="t.id" :aria-current="(panel ?? pick) === t.id && 'true'" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
                                  @dragover.prevent="drag && rowAt($event, t, true)" @drop.prevent.stop="dropRow(t, g, sg)"
-                                 :class="[drag === t.id && 'opacity-50', pick === t.id && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
+                                 :class="[drag === t.id && 'opacity-50', (panel ?? pick) === t.id && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
                                 {{-- Name: the arrow opens the subtasks, the circle completes the task, the text renames it, the icon (or the empty space) opens the details --}}
                                 <div class="-ml-4 flex min-w-0 items-center gap-1.5 pr-2" role="cell">
                                     {{-- Đợt 25, Settings › Display › Show row numbers --}}
@@ -259,7 +259,7 @@
                                     <span x-show="editing !== t.id" data-edit class="ml-1 cursor-text truncate rounded px-0.5 hover:bg-hover" :class="t.status === 'done' ? 'text-fg-3 line-through' : 'text-fg'" x-text="t.title" @click="$event.ctrlKey || $event.metaKey || $event.shiftKey || startEdit(t)" title="Click to rename"></span>
                                     {{-- A subtask in My tasks (round 5, like Asana): its parent in grey; it opens the subtask itself --}}
                                     <button type="button" x-show="t.parent && editing !== t.id" x-cloak class="ml-1.5 flex min-w-0 shrink items-center gap-0.5 rounded bg-raised px-1.5 text-[12px] text-fg-3 hover:text-fg-2" @click="panel = t.id" :title="t.parent && 'Subtask of ' + t.parent.title"><x-icon name="chevron-left" :size="12" class="shrink-0" /><span class="truncate" x-text="t.parent?.title"></span></button>
-                                    <input x-show="editing === t.id" x-cloak data-title-input data-edit x-model="draft" @keydown.enter.prevent="$event.isComposing || newRow(t, $event.shiftKey, false)" @keydown.escape.stop="editing = null; draft = ''" @blur="commitEdit(t)"
+                                    <input x-show="editing === t.id" x-cloak data-title-input data-edit x-model="draft" @keydown.enter.prevent="$event.isComposing || $event.keyCode === 229 || newRow(t, $event.shiftKey, false)" @keydown.escape.stop="editing = null; draft = ''" @blur="commitEdit(t)"
                                            class="ml-1 min-w-0 flex-1 rounded border border-accent bg-bg px-1.5 py-0.5 text-[13px] focus:outline-none" aria-label="Task title">
                                     <button type="button" x-show="t.subtasks.length" class="flex shrink-0 items-center gap-1 rounded px-1 text-[12px] text-fg-3 num hover:bg-hover hover:text-fg-2" @click="toggle('subFlip', t.id)" :title="subCount(t) + ' subtasks done'"><span x-text="subCount(t)"></span><x-icon name="list-checks" :size="13" /></button>
                                     <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto shrink-0 opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100" @click="panel = t.id" aria-label="Open details" title="Open details"><x-icon name="panel-right" :size="15" /></button>
@@ -275,17 +275,16 @@
                                 <div role="rowgroup" :aria-label="'Subtasks of ' + t.title">
                                     <template x-for="s in $store.tasks.subsOf(t)" :key="s.id">
                                         <div>
-                                            <template x-if="addAt && addAt.sub && addAt.t && addAt.t.id === s.id && addAt.above">@include('shared.add-at-row', ['pad' => 'pl-[73px]'])</template>
                                             {{-- 2026-11-22 (Asana): a subtask is a full row: its own item in the store (t below shadows the parent), every
                                                  column the List shows, selected by Ctrl/Shift+click, opened by a click on the row, renamed by a click
                                                  on its name. Dropped on another subtask of its parent it moves above or below it (Move up / Move
                                                  down in the grip menu too); onto another task it becomes that task's subtask, or out of any. --}}
                                             <template x-if="Alpine.store('tasks').get(s.id)">
                                                 <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row"
-                                                     x-data="{ get t() { return Alpine.store('tasks').get(s.id) } }" :data-row="t.id" :aria-selected="pick === t.id || sel.includes(t.id)"
+                                                     x-data="{ get t() { return Alpine.store('tasks').get(s.id) }, get cur() { return (panel ?? pick) === s.id && !(mode === 'my' && this.t.assignee === $store.tasks.me) } }" :data-row="t.id" :aria-current="cur && 'true'"
                                                      :draggable="canOrder && editing !== 's' + t.id" @dragstart="drag = t.id; subDrag = true" @dragend="drag = over = rowOver = null; subDrag = false"
                                                      @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropSub(t)"
-                                                     :class="[drag === t.id && 'opacity-50', pick === t.id && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
+                                                     :class="[drag === t.id && 'opacity-50', cur && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
                                                     <div class="flex min-w-0 items-center gap-1.5 pl-[26px] pr-2" role="cell">
                                                         <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
                                                             <x-slot:trigger>
@@ -298,7 +297,7 @@
                                                         <x-task-check :size="15" />
                                                         <span x-show="editing !== 's' + t.id" data-edit class="ml-1 cursor-text truncate rounded px-0.5 hover:bg-hover" :class="t.status === 'done' ? 'text-fg-3 line-through' : 'text-fg'" x-text="t.title" @click="$event.ctrlKey || $event.metaKey || $event.shiftKey || startEdit(t, true)" title="Click to rename"></span>
                                                         <input data-title-input x-show="editing === 's' + t.id" x-cloak data-edit x-model="draft" class="ml-1 min-w-0 flex-1 rounded border border-accent bg-bg px-1.5 py-0.5 text-[13px] focus:outline-none"
-                                                               @keydown.enter.prevent="$event.isComposing || newRow(t, $event.shiftKey, true)" @keydown.escape.stop="editing = null; draft = ''" @blur="commitEdit(t)" aria-label="Subtask title">
+                                                               @keydown.enter.prevent="$event.isComposing || $event.keyCode === 229 || newRow(t, $event.shiftKey, true)" @keydown.escape.stop="editing = null; draft = ''" @blur="commitEdit(t)" aria-label="Subtask title">
                                                         <button type="button" x-show="editing !== 's' + t.id" class="btn btn-quiet btn-icon btn-sm ml-auto shrink-0 opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100" @click="panel = t.id" :aria-label="'Open subtask ' + t.title" title="Open subtask details"><x-icon name="panel-right" :size="15" /></button>
                                                     </div>
                                                     @include('shared.list-cells')
@@ -315,7 +314,6 @@
                                                     </div>
                                                 </div>
                                             </template>
-                                            <template x-if="addAt && addAt.sub && addAt.t && addAt.t.id === s.id && !addAt.above">@include('shared.add-at-row', ['pad' => 'pl-[73px]'])</template>
                                         </div>
                                     </template>
                                     <form class="flex h-9 items-center border-b border-line pl-[73px]" role="row" @submit.prevent="$store.tasks.addSubtask(t, $el.elements.sub.value); $el.elements.sub.value = ''"><div role="cell" class="contents">
@@ -323,7 +321,7 @@
                                     </div></form>
                                 </div>
                             </template>
-                            <template x-if="addAt && !addAt.sub && addAt.t && addAt.t.id === t.id && !addAt.above">@include('shared.add-at-row', ['pad' => 'pl-14'])</template>
+                            <template x-if="addAt && addAt.t && addAt.t.id === t.id && !addAt.above">@include('shared.add-at-row', ['pad' => 'pl-14'])</template>
                         </div>
                     </template>
                     </div>

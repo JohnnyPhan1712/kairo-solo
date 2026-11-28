@@ -5,6 +5,32 @@ export const iso =(d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 export const stamp = (d) => `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 export const clone = (o) => JSON.parse(JSON.stringify(o));
 export const flip = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+// P8: trạng thái thu gọn nhớ trong trình duyệt này; localStorage có thể bị chặn (chế độ riêng tư) hay đầy. keep(k, null) xóa khóa
+export const recall = (key) => {
+    try {
+        return JSON.parse(localStorage.getItem(key));
+    } catch {
+        return null;
+    }
+};
+export const keep = (key, v) => {
+    try {
+        v == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(v));
+    } catch {}
+};
+// P8: tiêu đề Page đã gập lưu { i: thứ tự trong các tiêu đề, text }; khớp theo chữ, nhiều tiêu đề cùng chữ thì lấy cái gần i nhất,
+// không còn tiêu đề cùng chữ thì bỏ (thà mở ra còn hơn gập nhầm). heads: chữ các tiêu đề theo thứ tự; trả về thứ tự đã khớp
+export const foldMatch = (heads, saved) => {
+    const used = new Set();
+    for (const s of Array.isArray(saved) ? saved : []) {
+        let best = -1;
+        heads.forEach((t, i) => {
+            if (t === s?.text && !used.has(i) && (best < 0 || Math.abs(i - s.i) < Math.abs(best - s.i))) best = i;
+        });
+        if (best >= 0) used.add(best);
+    }
+    return [...used];
+};
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const DAY = 864e5;
@@ -45,14 +71,14 @@ export const calFold = (items, lanes, max, open) => {
 };
 
 // Phím tắt nhóm 2: thứ tự hàng List như đang vẽ. Bỏ nhóm, nhóm con đã thu gọn (shut(key)), việc con đang mở (open(t))
-// ngay sau việc cha; một việc hiện hai lần (việc con ở My tasks) chỉ tính lần đầu.
+// ngay sau việc cha. Việc con có hàng riêng (My tasks) thì chỉ tính hàng riêng, bỏ bản lồng dưới việc cha (kể cả khi
+// hàng riêng nằm trong nhóm thu gọn: Enter sửa tên ở hàng riêng).
 export const listOrder = (groups, shut, open) => {
-    const seen = new Set();
+    const own = new Set(groups.flatMap((g) => (g.subs ? g.subs.flatMap((s) => s.tasks) : g.tasks)).map((t) => t.id));
     return groups
         .filter((g) => !shut(String(g.key)))
         .flatMap((g) => (g.subs ? g.subs.filter((s) => !shut(g.key + '/' + s.key)).flatMap((s) => s.tasks) : g.tasks))
-        .flatMap((t) => [t, ...open(t)])
-        .filter((t) => !seen.has(t.id) && seen.add(t.id));
+        .flatMap((t) => [t, ...open(t).filter((s) => !own.has(s.id))]);
 };
 
 // A web address someone typed, as an absolute http(s) URL, or '' when it is not one. Links are only ever made from this,

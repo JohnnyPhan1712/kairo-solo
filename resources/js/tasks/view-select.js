@@ -10,8 +10,11 @@ export default () => ({
     // Thứ tự hàng đang hiện (để chọn dải và nối phụ thuộc theo thứ tự hàng)
     get visibleOrder() {
         if (this.type === 'timeline') return this.tlRows.filter((r) => r.kind === 'task').map((r) => r.t);
-        if (this.type !== 'list') return this.groups.filter((g) => this.groupKey === 'none' || !this.collapsed.includes(g.key)).flatMap((g) => g.tasks);
-        // List: cả việc con đang mở (hàng của chúng), như đang vẽ
+        return this.groups.filter((g) => this.groupKey === 'none' || !this.collapsed.includes(g.key)).flatMap((g) => g.tasks);
+    },
+    // Thứ tự hàng cho con trỏ bàn phím (phím tắt nhóm 2): List tính cả việc con đang mở, như đang vẽ
+    get cursorOrder() {
+        if (this.type !== 'list') return this.visibleOrder;
         const shut = (k) => (this.groupKey !== 'none' || k.includes('/')) && this.collapsed.some((c) => String(c) === k);
         const open = (t) => (t.subtasks.length && this.subsOpen(t) ? this.st.subsOf(t).map((s) => this.st.get(s.id)).filter(Boolean) : []);
         return listOrder(this.groups, shut, open);
@@ -51,21 +54,29 @@ export default () => ({
         if (!e.target.closest('[data-edit], button, input, select, textarea, a')) this.rowClick(e, t);
     },
     // ---- hàng đang chọn bằng bàn phím (phím tắt nhóm 2, như Asana; phím ở modules/shortcuts.js): pick là hàng tô viền.
-    // ↑/↓ đi theo visibleOrder, panel đang mở thì mở theo; Shift+↑/↓ chọn thêm (pickRange từ selAt).
+    // ↑/↓ đi theo cursorOrder, panel đang mở thì mở theo; Shift+↑/↓ chọn đúng dải từ selAt tới con trỏ (như Asana, lùi lại
+    // thì bỏ hàng vừa rời). Panel đang mở việc có hàng trong List thì việc đó là con trỏ (nút Open details, chip việc cha,
+    // ô tìm mở panel mà không đặt pick), không thì pick. Trả false khi không đi (phím giữ mặc định: cuộn trang).
+    cursorIn(list) {
+        return (this.panel !== null && list.find((x) => x.id === this.panel)) || list.find((x) => x.id === this.pick) || null;
+    },
     get cursor() {
-        const id = this.pick ?? this.panel;
-        return this.visibleOrder.find((x) => x.id === id) || null;
+        return this.cursorIn(this.cursorOrder);
     },
     cursorBy(d, extend = false) {
-        const list = this.visibleOrder;
-        const i = list.findIndex((x) => x.id === (this.pick ?? this.panel));
-        const t = list[i < 0 ? (d > 0 ? 0 : list.length - 1) : Math.max(0, Math.min(list.length - 1, i + d))];
-        if (!t) return;
-        if (!extend) return this.cursorTo(t);
-        if (!this.sel.length) this.selAt = list[i]?.id ?? t.id;
-        this.pickRange(t);
+        const list = this.cursorOrder;
+        const i = list.indexOf(this.cursorIn(list));
+        const j = i < 0 ? (d > 0 ? 0 : list.length - 1) : Math.max(0, Math.min(list.length - 1, i + d));
+        const t = list[j];
+        if (!t || (j === i && (!extend || this.sel.length))) return false;
+        if (!extend) return this.cursorTo(t), true;
+        if (!this.sel.length || !list.some((x) => x.id === this.selAt)) this.selAt = list[i]?.id ?? t.id;
+        const a = list.findIndex((x) => x.id === this.selAt);
+        this.sel = list.slice(Math.min(a, j), Math.max(a, j) + 1).map((x) => x.id);
+        this.panel = null;
         this.pick = t.id;
         this.scrollRow(t);
+        return true;
     },
     cursorTo(t) {
         this.sel = [];
@@ -80,11 +91,12 @@ export default () => ({
     nested(t) {
         return !this.tasks.some((x) => x.id === t.id);
     },
-    // Ctrl+Enter: hoàn thành rồi con trỏ xuống việc kế tiếp (P5); việc đã xong thì mở lại, con trỏ đứng yên
+    // Ctrl+Enter: hoàn thành rồi con trỏ xuống việc kế tiếp (P5); việc đã xong thì mở lại, con trỏ đứng yên. Panel đang mở
+    // việc không có hàng ở đây: false để shortcuts.js hoàn thành việc của panel như trước
     completeCursor() {
         const t = this.cursor;
-        if (!t) return false;
-        const list = this.visibleOrder;
+        if (!t || (this.panel !== null && t.id !== this.panel)) return false;
+        const list = this.cursorOrder;
         const next = list[list.indexOf(t) + 1];
         if (this.st.toggleDone(t) && next) this.cursorTo(next);
         return true;
@@ -100,9 +112,13 @@ export default () => ({
     // các hàng: { t, above, sub } (trên hoặc dưới hàng t; sub: hàng con) hoặc { top: khóa nhóm } (đầu nhóm). Ô nhập bám vào
     // hàng cũ, không bám vào việc vừa tạo: việc mới đổi id tạm sang id thật thì hàng của nó vẽ lại, ô nhập sẽ mất focus.
     addAt: null,
+    // Hàng việc con dưới việc cha (sub): việc con mới luôn đứng cuối danh sách việc con (TaskService::create), nên đưa focus
+    // vào ô "Add subtask" cuối danh sách đó, chính chỗ việc mới hiện ra. Hàng riêng của việc con (My tasks): việc mới thường.
     newRow(t, above, sub) {
         this.commitEdit(t);
-        this.startAddAt({ t, above, sub });
+        if (!sub) return this.startAddAt({ t, above });
+        const subs = [...document.querySelectorAll(`[data-row="${t.id}"]`)].map((el) => el.offsetParent && el.closest('[aria-label^="Subtasks of"]')).find(Boolean);
+        this.$nextTick(() => subs?.querySelector('input[name=sub]')?.focus());
     },
     startAddAt(a) {
         this.stopEditing();
@@ -131,14 +147,6 @@ export default () => ({
         this.draft = '';
         if (!at || !title) return;
         const ref = at.t && this.st.get(at.t.id);
-        if (ref?.parent) {
-            // việc con: thêm việc con cùng cha (đứng cuối danh sách việc con của cha)
-            const p = this.st.get(ref.parent.id);
-            if (!p) return this.st.toast('Open the parent task to add a subtask');
-            this.st.addSubtask(p, title);
-            if (shift !== null) this.startAddAt({ ...at, t: ref });
-            return;
-        }
         const spot = ref ? this.spotOf(ref) : this.spotOf(null, at.top);
         if (!spot) return;
         const i = ref ? spot.i + (at.above ? 0 : 1) : 0;
@@ -148,50 +156,56 @@ export default () => ({
         const t = made && this.st.get(made.id);
         if (!t) return;
         // sort không phải Custom: việc mới nằm theo sort
-        if (this.sortKey === 'custom') {
+        if (this.sortKey === 'custom' && this.canOrder) {
             this.place(t, spot.list, i);
             t.placed = this.mode === 'my' ? 'myPos' : 'pos'; // organize.js gửi chỗ đứng ngay sau khi tạo
         }
         if (shift === null) return;
         const [prev, next] = [spot.list[i - 1], spot.list[i]];
-        if (shift) return this.startAddAt(prev ? { t: prev, above: false, sub: false } : { top: spot.key });
-        if (next) return this.startAddAt({ t: next, above: true, sub: false });
+        if (shift) return this.startAddAt(prev ? { t: prev, above: false } : { top: spot.key });
+        if (next) return this.startAddAt({ t: next, above: true });
         this.startAdd(spot.key); // cuối nhóm: ô "Add task" sẵn có
     },
     // ---- Ctrl+↑/↓: lên/xuống một hàng, qua ranh giới nhóm; jump (Ctrl+Shift): sang đầu nhóm dưới / cuối nhóm trên (P3).
     // Đổi nhóm có toast Undo, đổi thứ tự trong nhóm thì không (Q2). Việc con: lên/xuống trong việc cha.
+    // Trả false khi không dời được gì (đầu/cuối danh sách): phím giữ mặc định
     moveCursor(d, jump = false) {
         const t = this.cursor;
-        if (!t || !this.canOrder) return;
-        if (this.sortKey !== 'custom') return this.st.toast('Switch to custom order to move tasks');
+        if (!t || !this.canOrder) return false;
+        if (this.sortKey !== 'custom') return this.st.toast('Switch to custom order to move tasks'), true;
         if (t.parent && this.nested(t)) {
             // như moveSub nhưng không đưa focus sang nút kéo (Enter sau đó vẫn sửa tên)
             const subs = this.siblings(t);
             const i = subs.findIndex((x) => x.id === t.id) + d;
-            if (!jump && i >= 0 && i < subs.length) this.placeSub(t, subs.filter((x) => x.id !== t.id), i);
-            return;
+            if (jump || i < 0 || i >= subs.length) return false;
+            this.placeSub(t, subs.filter((x) => x.id !== t.id), i);
+            return true;
         }
         const lists = this.moveLists;
         const li = lists.findIndex((l) => l.tasks.some((x) => x.id === t.id));
-        if (li < 0) return;
+        if (li < 0) return false;
         const i = lists[li].tasks.findIndex((x) => x.id === t.id) + d;
         if (!jump && i >= 0 && i < lists[li].tasks.length) {
             this.place(t, lists[li].tasks, i);
-            return this.scrollRow(t);
+            return this.scrollRow(t), true;
         }
         const to = lists[li + d];
-        if (!to) return;
+        if (!to) return false;
         const { g, sg } = lists[li];
-        const field = to.g !== g ? this.groupField : this.subField;
-        if (!field) return; // nhóm không theo field (hạn, người phụ trách...): không đổi nhóm bằng phím
-        if (field.locked) return this.st.toast(this.st.lockHint(field));
+        const setGroup = to.g !== g;
+        const setSub = to.sg && to.sg.key !== sg?.key && this.subField;
+        if (!(setGroup ? this.groupField : this.subField)) return false; // nhóm không theo field (hạn, người phụ trách...): không đổi nhóm bằng phím
+        // đổi cả nhóm lẫn nhóm con: field nào bị khóa thì không dời (tránh dời nửa chừng)
+        const locked = [setGroup && this.groupField, setSub && this.subField].find((f) => f?.locked);
+        if (locked) return this.st.toast(this.st.lockHint(locked)), true;
         const k = this.mode === 'my' ? 'myPos' : 'pos';
         this.st.undoable([t], ['values', k], () => this.movedText([t], to.g, to.sg), () => {
-            if (to.g !== g) this.st.setValue(t, this.groupField, to.g.key === '_none' ? '' : to.g.key);
-            if (to.sg && to.sg.key !== sg?.key && this.subField) this.st.setValue(t, this.subField, to.sg.key === '_none' ? '' : to.sg.key);
+            if (setGroup) this.st.setValue(t, this.groupField, to.g.key === '_none' ? '' : to.g.key);
+            if (setSub) this.st.setValue(t, this.subField, to.sg.key === '_none' ? '' : to.sg.key);
             this.place(t, to.tasks, d > 0 ? 0 : to.tasks.length);
         });
         this.scrollRow(t);
+        return true;
     },
     // Các nhóm (nhóm con) đang mở theo thứ tự hàng, cho Ctrl+↑/↓
     get moveLists() {

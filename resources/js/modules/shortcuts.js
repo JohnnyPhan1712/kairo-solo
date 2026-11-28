@@ -109,14 +109,18 @@ const TAB_KEYS = {
 };
 
 // Phím của List (P1–P3): ↑/↓ đi hàng, Shift chọn thêm, Ctrl dời việc, Ctrl+Shift sang nhóm khác; Enter sửa tên; Ctrl+Enter
-// hoàn thành rồi xuống việc kế tiếp. Trả true khi đã xử lý phím.
+// hoàn thành rồi xuống việc kế tiếp. Trả true khi đã xử lý phím. Chỉ khi focus ở trang (body) hoặc trên hàng List, không ở
+// nút, tab, thanh trượt, ô điều khiển khác hay panel chi tiết (phím của chúng giữ nguyên).
+const CONTROL = 'button, a[href], [tabindex], [role=button], [role=tab], [role=slider], [role=checkbox], [role=switch], summary';
 const listKeys = (e, mod) => {
+    const el = e.target;
+    if (el !== document.body && (!el.closest?.('[role=table][aria-label="Tasks"]') || el.closest(CONTROL))) return false;
     const v = listView();
     if (!v) return false;
     const d = { ArrowUp: -1, ArrowDown: 1 }[e.key];
-    if (d && mod) return v.moveCursor(d, e.shiftKey), true;
-    if (d) return v.cursorBy(d, e.shiftKey), true;
-    if (e.key !== 'Enter' || e.shiftKey || e.target.closest?.('button, a, [role=button]')) return false;
+    if (d) return mod ? v.moveCursor(d, e.shiftKey) : v.cursorBy(d, e.shiftKey);
+    if (e.key !== 'Enter' || e.shiftKey) return false;
+    if (e.repeat) return true; // giữ phím: không hoàn thành cả danh sách
     return mod ? v.completeCursor() : v.editCursor();
 };
 
@@ -151,7 +155,7 @@ export default function register() {
         if (!e.altKey && !typing(e) && listKeys(e, mod)) return e.preventDefault();
         if (!mod && !e.altKey && !typing(e) && inboxKeys(e)) return e.preventDefault();
         // Ctrl+Enter: Mark complete the open task (in a text box Ctrl+Enter sends the comment instead)
-        if (mod && e.key === 'Enter' && !typing(e)) {
+        if (mod && e.key === 'Enter' && !e.repeat && !typing(e)) {
             const b = inPanel('done');
             if (b) {
                 e.preventDefault();

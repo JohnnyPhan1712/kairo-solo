@@ -127,6 +127,7 @@ export default function register(Alpine) {
                     handle: !o.submit,
                     codeLang: (pos, r, cur) => this.openLang(pos, r, cur),
                     label: o.label || 'Text',
+                    fold: o.pageComments && target.id ? 'kairo.fold.' + target.id : null, // P8: page của dự án, My tasks nhớ tiêu đề đã gập
                     editable: !o.readOnly,
                     tick: () => this.tick++,
                     // Page (JSON) gom 300 ms: mỗi lần lưu chép cả tài liệu vào store và tuần tự hóa nó, gõ từng phím thì chậm

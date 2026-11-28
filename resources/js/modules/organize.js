@@ -143,12 +143,24 @@ export default function register(Alpine) {
                 is_milestone: now.milestone, field_values: later ? split(true) : now.values, estimate: now.estimate, ...(now.planned ? { planned: now.planned } : {}),
             });
             if (later && !j.assignee) j = await api('PATCH', `/tasks/${j.id}`, { assignee_id: person(now.assignee), field_values: split(false) });
-            // Phím tắt nhóm 2: việc tạo bằng Enter/Shift+Enter khi sửa tên đứng ngay dưới/trên một hàng (máy chủ đặt cuối)
-            if (t.placed) j = await api('PATCH', `/tasks/${j.id}`, { [t.placed === 'pos' ? 'position' : 'my_position']: now[t.placed] });
             const shell = Alpine.$data(document.body); // panel đang mở theo id tạm thì chuyển sang id thật
             if (shell.panel === t.id) shell.panel = j.id;
+            // hàng đang chọn, đang chọn nhiều của List theo id tạm cũng vậy (phím tắt nhóm 2)
+            document.querySelectorAll('[x-data^="taskView("]').forEach((el) => {
+                const v = Alpine.$data(el);
+                if (v.pick === t.id) v.pick = j.id;
+                if (v.selAt === t.id) v.selAt = j.id;
+                if (v.sel?.includes(t.id)) v.sel = v.sel.map((x) => (x === t.id ? j.id : x));
+            });
+            // Phím tắt nhóm 2: việc tạo bằng Enter/Shift+Enter đứng ngay dưới/trên một hàng; POST luôn đặt cuối (TaskService::create)
+            // nên giữ chỗ đứng trên trang: bản đã lưu là bản máy chủ, watcher thấy khác và gửi position bằng PATCH thường
+            // (lỗi thì như mọi lần sửa khác, không POST lại)
+            const placed = t.placed;
+            t.placed = null;
             t.id = j.id;
-            return apply(t, j, JSON.stringify(shape(t)));
+            apply(t, j, JSON.stringify(shape(t)));
+            if (placed) t[placed] = now[placed];
+            return;
         }
 
         const patch = {};

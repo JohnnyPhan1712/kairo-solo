@@ -34,7 +34,7 @@
 - [x] 3. Ctrl+↑/↓, Ctrl+Shift+↑/↓, Tab+N (P3, P4): `moveBy` qua ranh giới nhóm; sang đầu nhóm dưới / cuối nhóm trên; toast sort; Undo khi đổi nhóm qua `undoable`; Tab+N `startSection(nhóm của hàng)`. File: `tasks/view.js`, `modules/shortcuts.js`. Opus 5.5, effort low.
 - [x] 4. Inbox (P6): `cur` trong `inbox`, J/K, Enter, E/I, U (tab Archive), A/D; hàng có viền và `aria-current`. File: `modules/tasks.js`, `tasks/inbox.blade.php`, `modules/shortcuts.js`. Sonnet 5.5, effort low.
 - [x] 5. Tab+E, Tab+L, bảng phím tắt (P7): `data-sc="estimate"`, `data-sc="planned"` ở panel; thêm dòng mới vào `$cols`. Sonnet 5.5, effort low.
-- [ ] 6. Nhớ thu gọn (P8). File: `tasks/view.js`, `view-options.js`, `tiptap.js`, `editor.js`. Opus 5.5, effort medium.
+- [x] 6. Nhớ thu gọn (P8). File: `tasks/view.js`, `view-options.js`, `tiptap.js`, `editor.js`. Opus 5.5, effort medium.
 - [ ] 7. Rà soát (`/code-review`, skill `impeccable` cho viền hàng chọn), E2E bàn phím (đi hàng, Enter tạo việc, Ctrl+↓, Tab+N, Inbox E), smoke a11y; `kien-truc-code.md`, `decision.md`, `progress.md`; gộp `main`.
 
 ## Rủi ro

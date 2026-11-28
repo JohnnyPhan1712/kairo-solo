@@ -6,7 +6,7 @@ import timeline from './view-timeline.js';
 import select from './view-select.js';
 import documents from './view-documents.js';
 import dashboard from './view-dashboard.js';
-import { iso, clone, flip, FIELD_TYPES, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk } from './helpers.js';
+import { iso, clone, flip, FIELD_TYPES, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk, recall, keep } from './helpers.js';
 
 // Gộp object mà không gọi getter: spread {...p} sẽ chép giá trị getter thay vì chính getter.
 const mix = (o, ...more) => {
@@ -72,7 +72,7 @@ export default function register(Alpine, cfg) {
             renaming: null,
             editing: null, // id of the task whose title is being edited in the list
             collapsed: [],
-            subFlip: [], // tasks whose subtasks show the other way round from the view's setting (not saved)
+            subFlip: [], // tasks whose subtasks show the other way round from the view's setting (P8: kept per tab in this browser)
             drag: null,
             over: null,
             colDrag: null,
@@ -84,7 +84,7 @@ export default function register(Alpine, cfg) {
             tray: false, // the "No date" tray of the Calendar and the Timeline
             grab: null, // the day a Calendar task was picked up by
             calOpen: [], // Calendar month: weeks opened by "N more" (first day of the week)
-            tlNarrow: false, // the Timeline table shows only the names
+            tlNarrow: false, // the Timeline table shows only the names (P8: kept per place in this browser)
             rowOver: null, // { id, after, nest }: the row or card a dragged task would be dropped above or below (BR22), or into (nest)
             subDrag: false, // 2026-11-19: kéo một hàng việc con dưới việc cha (List, Timeline): thả ra là bỏ làm việc con
             tlDrag: null, // id of the task whose bar is being dragged
@@ -123,15 +123,18 @@ export default function register(Alpine, cfg) {
                 addEventListener('contextmenu', unpick, true);
                 // Nhóm đã thu gọn (List, Board, Timeline, Documents) nhớ theo nơi (My tasks, từng dự án) trong trình duyệt này
                 const shutKey = 'kairo.collapsed.' + this.scope;
-                try {
-                    const saved = JSON.parse(localStorage.getItem(shutKey));
-                    if (Array.isArray(saved)) this.collapsed = saved.filter((k) => ['string', 'number'].includes(typeof k));
-                } catch {}
-                this.$watch('collapsed', (v) => {
-                    try {
-                        localStorage.setItem(shutKey, JSON.stringify(v));
-                    } catch {}
+                const saved = recall(shutKey);
+                if (Array.isArray(saved)) this.collapsed = saved.filter((k) => ['string', 'number'].includes(typeof k));
+                this.$watch('collapsed', (v) => keep(shutKey, v));
+                // P8: mũi tên việc con nhớ theo từng tab (openView nạp lại), Timeline "chỉ hiện tên" theo nơi; việc đã xóa thì bỏ
+                // khỏi danh sách lúc lưu (việc đã xong chưa tải cũng bị bỏ: chỉ mất trạng thái mũi tên của nó)
+                this.$watch('subFlip', (v) => {
+                    const live = v.filter((id) => this.st.get(id));
+                    keep(this.flipKey, live.length ? live : null);
                 });
+                const narrowKey = 'kairo.tlNarrow.' + this.scope;
+                this.tlNarrow = recall(narrowKey) === true;
+                this.$watch('tlNarrow', (v) => keep(narrowKey, v || null));
                 this.openView(this.activeId);
                 // ?view=documents&page=3 opens that page from Documents (a document card links to its page this way)
                 const p = this.pages.find((x) => x.id === +params.get('page'));
@@ -161,6 +164,9 @@ export default function register(Alpine, cfg) {
             get scope() {
                 return this.mode === 'my' ? 'my' : this.code;
             },
+            get flipKey() {
+                return 'kairo.subflip.' + this.scope + '.' + this.activeId;
+            },
             get active() {
                 return this.views.find((v) => v.id === this.activeId) || this.views[0];
             },
@@ -187,7 +193,8 @@ export default function register(Alpine, cfg) {
                 this.pageFull = false;
                 this.embedEdit = false;
                 this.embedErr = '';
-                this.subFlip = [];
+                const flips = recall(this.flipKey);
+                this.subFlip = Array.isArray(flips) ? flips.filter((k) => ['string', 'number'].includes(typeof k)) : [];
                 this.sel = [];
                 this.pick = null;
                 if (!this.tooled) this.opts = null;
