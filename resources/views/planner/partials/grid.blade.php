@@ -51,6 +51,7 @@
                 <h2 data-range-title class="text-[17px] font-semibold leading-tight whitespace-nowrap"></h2>
                 <button type="button" class="qa-btn" :data-set="tray ? '' : null" @click="tray = !tray; if (tray) drawer = false" :aria-expanded="tray" aria-controls="sch-tray">
                     <span class="num">Unscheduled (<span x-text="$store.planner.unscheduled().length">0</span>)</span>
+                    <span x-show="$store.planner.previous().length" x-cloak class="num text-warn" x-text="'· ' + $store.planner.previous().length + ' from previous days'"></span>
                 </button>
             </div>
             @endunless

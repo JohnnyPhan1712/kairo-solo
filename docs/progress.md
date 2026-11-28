@@ -25,7 +25,6 @@
 
 ## Nghi lỗi còn lại sau đợt sửa 2026-11-28 (nhánh `fix/nghi-loi`)
 Đã sửa trong đợt: Log out other sessions, Your day mất dòng giao việc, CSV My tasks thiếu việc con, "(edited)" khi không đổi, bình luận HTML rỗng, Duplicate chép ước tính, lưới Schedule không theo ngày đầu tuần, Schedule nạp sự kiện không giới hạn, Google push và email "added" cho tài khoản khóa, chữ "Change owners in Share.", code chết "Put in first free slot", chú thích cũ.
-- Cần người dùng quyết: `PlannerService::move` dời được khối của việc đã xong (BR23 chỉ cấm tạo; có thể là sửa giờ đã làm thật). Việc lỡ hạn không có chỗ riêng trên trang Schedule (khay "Plan for today" ở Planner có).
 - Thiết kế, không phải lỗi: page tự lưu bị máy chủ từ chối (403, 422) thì trả về bản máy chủ; email "unblocked" lúc Do not disturb thì bỏ (dòng Inbox vẫn có, có `shortcut:` trong `TaskDependencyService`); email lời mời, "added" qua hàng đợi nên lỗi SMTP vào `failed_jobs` (rà soát P4), lời mời vẫn dùng được.
 - Chưa kiểm chạy: tìm kiếm mở panel việc cha khi bấm việc con (`to-chuc-viec`); Undo của sửa hàng loạt, kéo thả (`store.undoable`) gửi PATCH thường, không kiểm 409 như `POST /undo/{batch}` (`lich-su`).
 

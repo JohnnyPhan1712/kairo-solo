@@ -44,3 +44,45 @@ test('Planner: kéo việc chưa xếp lịch vào ngày, đặt giờ thành kh
     await expect(blockRow(columns(page).nth(2))).toHaveCount(1);
     await expect(blockRow(columns(page).nth(1))).toHaveCount(0);
 });
+
+test('Schedule: việc lỡ nằm ở mục From previous days của khay, kéo vào lưới ngày mai thành khối', async ({ page }) => {
+    const title = uniq('E2E overdue');
+    await createMyTask(page, title);
+
+    // Việc định làm từ tuần trước mà chưa xong = việc lỡ (BR27)
+    await page.goto('/schedule?view=day');
+    const saved = page.waitForResponse(isPatch(/\/tasks\/\d+$/));
+    await page.evaluate((t) => {
+        const st = window.Alpine.store('tasks');
+        const task = st.items.find((x) => x.title === t);
+        const d = new Date(st.now);
+        d.setDate(d.getDate() - 7);
+        task.planned = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        st.touch(task);
+    }, title);
+    expect((await saved).ok()).toBeTruthy();
+
+    await expect(page.getByRole('button', { name: /^Unscheduled \(\d+\) · \d+ from previous days/ })).toBeVisible();
+    await page.getByRole('button', { name: /^Unscheduled/ }).click();
+    const tray = page.getByRole('complementary', { name: 'Unscheduled tasks' });
+    await tray.getByRole('button', { name: /^From previous days/ }).click();
+    const row = tray.getByRole('listitem').filter({ hasText: title });
+    await expect(row).toHaveCount(1);
+
+    // Kéo bằng chuột (Draggable của FullCalendar) vào ô 10:00 ngày mai
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    const block = page.waitForResponse((r) => r.request().method() === 'POST' && /\/time-blocks$/.test(r.url()));
+    const from = await row.boundingBox();
+    const slot = page.locator('.fc-timegrid-slot-lane[data-time="10:00:00"]');
+    await slot.scrollIntoViewIfNeeded();
+    const to = await slot.boundingBox();
+    await page.mouse.move(from.x + 60, from.y + 12); // giữa tên việc, tránh ô tick
+    await page.mouse.down();
+    await page.mouse.move(from.x + 30, from.y + 30, { steps: 5 });
+    await page.mouse.move(to.x + to.width / 2, to.y + 4, { steps: 15 });
+    await page.mouse.up();
+    expect((await block).ok()).toBeTruthy();
+    const onGrid = page.locator('.fc-event').filter({ hasText: title });
+    await expect(onGrid).toHaveCount(1);
+    await expect(row).toHaveCount(0);
+});

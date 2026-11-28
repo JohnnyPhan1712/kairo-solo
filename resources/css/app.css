@@ -1864,15 +1864,6 @@
 .fc .is-missed .fc-ev .miss {
     color: var(--danger);
 }
-.fc .is-done .fc-ev {
-    opacity: 0.6;
-}
-.fc .is-done .fc-ev-title {
-    text-decoration: line-through;
-}
-.fc .is-done .fc-ev .tick {
-    color: var(--ok);
-}
 .fc .has-overlap .fc-ev {
     box-shadow: inset 3px 0 0 var(--ink, var(--accent)), inset 0 0 0 1.5px var(--warn);
 }
