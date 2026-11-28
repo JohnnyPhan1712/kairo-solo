@@ -71,7 +71,9 @@ const TAB_KEYS = {
     n: () => listView()?.sectionAfterCursor(),
     enter: () => {
         const v = listView();
-        if (v?.cursor) v.panel = v.cursor.id;
+        if (!v?.cursor) return;
+        v.panel = v.cursor.id;
+        if (document.activeElement?.closest?.('[role=table][aria-label="Tasks"]')) document.activeElement.blur(); // Tab đã đưa focus vào nút của hàng: trả về trang để ↑/↓ chạy tiếp
     },
     q: () => window.dispatchEvent(new CustomEvent('quick-add')),
     d: () => press('due'),
@@ -129,7 +131,9 @@ const inboxKeys = (e) => {
     const k = e.key.toLowerCase();
     if (e.shiftKey || !/^(j|k|e|i|u|a|d|enter)$/.test(k) || (k === 'enter' && e.target.closest?.('button, a, [role=button]'))) return false;
     const el = document.querySelector('[x-data^="inbox("]');
-    return !!el && (window.Alpine.$data(el).key(k), true);
+    if (!el) return false;
+    if (!e.repeat || k === 'j' || k === 'k') window.Alpine.$data(el).key(k); // giữ E/U/Enter: không lưu trữ cả tab
+    return true;
 };
 
 export default function register() {

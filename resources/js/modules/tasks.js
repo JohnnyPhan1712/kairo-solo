@@ -38,6 +38,7 @@ export default function register(Alpine) {
         set(key, v) {
             this[key] = v;
             this.menu = null;
+            this.cur = -1; // thứ tự, bộ lọc đổi: con trỏ cũ trỏ sang hàng khác
             if (key === 'density') try { localStorage.setItem('kairo.inbox.density', v) } catch {}
         },
         inTab() {
@@ -51,7 +52,7 @@ export default function register(Alpine) {
             return (!this.sel.includes('unread') || !r.read) && (!types.length || types.some((k) => this.has(r, k)));
         },
         n(k) { return this.inTab().filter((r) => this.has(r, k)).length },
-        toggle(k) { this.sel = this.sel.includes(k) ? this.sel.filter((x) => x !== k) : [...this.sel, k] },
+        toggle(k) { this.sel = this.sel.includes(k) ? this.sel.filter((x) => x !== k) : [...this.sel, k]; this.cur = -1 },
         shown() {
             const list = this.inTab().filter((r) => this.show(r)).sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.id - a.id));
             return this.sort === 'old' ? list.reverse() : list;
@@ -73,10 +74,10 @@ export default function register(Alpine) {
             else if (k === 'enter') return this.openRow(r);
             else if ((k === 'e' || k === 'i') && !r.archived) {
                 this.mark(r, { archived: true });
-                this.cur = Math.min(this.cur, n - 2); // hàng kế tiếp trượt vào đúng chỉ số cũ
+                if (!this.inTab().includes(r)) this.cur = Math.min(this.cur, n - 2); // rời tab: hàng kế tiếp trượt vào chỉ số cũ (Mentions, Bookmarks thì hàng còn đó)
             } else if (k === 'u' && r.archived) {
                 this.mark(r, { archived: false });
-                this.cur = Math.min(this.cur, n - 2);
+                if (!this.inTab().includes(r)) this.cur = Math.min(this.cur, n - 2);
             }
             this.$nextTick(() => this.$root.querySelector('[role=listitem][aria-current=true]')?.scrollIntoView({ block: 'nearest' }));
         },
