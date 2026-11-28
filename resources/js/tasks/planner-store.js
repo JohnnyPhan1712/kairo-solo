@@ -2,6 +2,9 @@
 import { buildDays, clock, fmtMins, parseMins } from '../planner-days.js';
 import { iso, toastOf } from './helpers.js';
 
+// The tray's Filter (Project, Calendar)
+const matches = (filter, t) => (!filter.projects.length || filter.projects.includes(t.project)) && (!filter.calendars.length || filter.calendars.includes(t.calendar));
+
 export default function register(Alpine) {
     // Planner and Schedule (2026-11-07): what the board, the grid (planner.js) and the calendars drawer share. `busy` holds
     // the page's calendar events (cfg.events of kind busy) with their Hide flag; `grid` is the handle planner.js sets once
@@ -72,14 +75,19 @@ export default function register(Alpine) {
         unscheduled({ filter = { projects: [], calendars: [] }, sort = 'due' } = {}) {
             const st = Alpine.store('tasks');
             const today = iso(st.now);
-            const prev = new Set(buildDays({ items: st.items, blocks: st.blocks, now: st.now, me: st.me, days: 1 }).previous.items.map((r) => r.t.id));
-            const keep = (t) => (!filter.projects.length || filter.projects.includes(t.project)) && (!filter.calendars.length || filter.calendars.includes(t.calendar));
+            const prev = new Set(this.previous().map((t) => t.id));
             const dueMs = (t) => +(st.dueDate(t.due) || Infinity);
             const cmp = (x, y) => (x > y) - (x < y);
             const key = { alpha: (t) => (t.title || '').toLowerCase(), project: (t) => (t.project ? st.pname(t.project).toLowerCase() : '~') }[sort];
             return st.items
-                .filter((t) => t.assignee === st.me && t.status !== 'done' && !t.milestone && !(t.planned && t.planned >= today) && !st.plan(t).ahead && !prev.has(t.id) && keep(t))
+                .filter((t) => t.assignee === st.me && t.status !== 'done' && !t.milestone && !(t.planned && t.planned >= today) && !st.plan(t).ahead && !prev.has(t.id) && matches(filter, t))
                 .sort((a, b) => (key && cmp(key(a), key(b))) || cmp(dueMs(a), dueMs(b)));
+        },
+        // Planner's "From previous days" (BR27): planned before today, or the last block ended before today; on Schedule
+        // it is the top part of the tray (2026-11-28, như SP)
+        previous({ filter = { projects: [], calendars: [] } } = {}) {
+            const st = Alpine.store('tasks');
+            return buildDays({ items: st.items, blocks: st.blocks, now: st.now, me: st.me, days: 1 }).previous.items.map((r) => r.t).filter((t) => matches(filter, t));
         },
         // Plan a task for today; it flows into today's free time on Schedule
         planToday(t) {

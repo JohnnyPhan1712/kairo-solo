@@ -11,7 +11,8 @@
        x-data="{ filter: { projects: [], calendars: [] }, sort: 'due', menu: null,
                  flip(key, v) { const l = this.filter[key]; this.filter[key] = l.includes(v) ? l.filter((x) => x !== v) : [...l, v] },
                  get filters() { return this.filter.projects.length + this.filter.calendars.length },
-                 get list() { return this.$store.planner.unscheduled({ filter: this.filter, sort: this.sort }) } }">
+                 get list() { return this.$store.planner.unscheduled({ filter: this.filter, sort: this.sort }) },
+                 lateOpen: false, get late() { return {{ $board ? '[]' : 'this.$store.planner.previous({ filter: this.filter })' }} } }">
     <div class="px-4 pt-3 pb-2.5 border-b border-line flex flex-col gap-2">
         <div class="flex items-center gap-2">
             <h2 class="text-[14px] font-semibold">Unscheduled</h2>
@@ -62,24 +63,21 @@
         </div>
     </div>
     <ul data-waiting class="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-1">
-        <template x-for="t in list" :key="t.id">
-            <li draggable="true" :data-task="t.id" :data-title="t.title" :data-chip="t.project" :data-route="$store.tasks.route(t.project)"
-                @if ($board) @dragstart="drag($event, { kind: 'task', t })" @dragend="dragTask = null; over = null" @endif
-                class="group relative flex items-start gap-2 border-b border-line/60 px-2 py-2 row-hover cursor-grab active:cursor-grabbing select-none">
-                <x-task-check task="t" class="mt-px" />
-                <div class="min-w-0 flex-1">
-                    <button type="button" class="block max-w-full text-left text-[13px] font-medium leading-snug [overflow-wrap:anywhere] hover:underline underline-offset-2"
-                            x-text="t.title" @click="panel = t.id; drawer = false" :title="'Open ' + t.title"></button>
-                    <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-fg-3">
-                        <span x-show="t.project" class="inline-flex min-w-0 max-w-[150px] items-center gap-1" :data-route="$store.tasks.route(t.project)"><span class="size-1.5 shrink-0 rounded-full bg-[var(--ink)]"></span><span class="truncate" x-text="$store.tasks.pname(t.project)"></span></span>
-                        <span x-show="t.calendarName" class="inline-flex min-w-0 max-w-[150px] items-center gap-1"><x-icon name="calendar" :size="11" class="shrink-0" /><span class="truncate" x-text="t.calendarName"></span></span>
-                        <span x-show="!t.project" class="inline-flex items-center gap-1"><x-icon name="list-checks" :size="11" />My tasks</span>
-                        <span x-show="t.due" class="num inline-flex items-center gap-1" :class="$store.tasks.isOverdue(t) && 'text-danger'"><x-icon name="flag" :size="11" /><span x-text="$store.tasks.fmtDue(t.due)"></span></span>
-                    </div>
-                </div>
-                <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0 opacity-60 group-hover:opacity-100 focus-visible:opacity-100" @click="$store.planner.planToday(t)" :aria-label="'Plan “' + t.title + '” for today'" title="Plan for today"><x-icon name="calendar-plus" :size="15" /></button>
+        @unless ($board)
+            {{-- 2026-11-28 (như SP): "From previous days" của Planner (so với ngày kế hoạch, không phải hạn nên không gọi Overdue), thu gọn; kéo vào lưới để xếp lại --}}
+            <li x-show="late.length" class="border-b border-line/60">
+                <button type="button" class="flex h-9 w-full items-center gap-1.5 px-2 text-left text-[13px] font-semibold text-fg-2 hover:bg-hover rounded-md"
+                        @click="lateOpen = !lateOpen" :aria-expanded="lateOpen" :aria-label="'From previous days, ' + late.length">
+                    <x-icon name="chevron-right" :size="14" class="transition-transform" ::class="lateOpen && 'rotate-90'" />From previous days<span class="badge badge-warn num" x-text="late.length"></span>
+                </button>
             </li>
+            <template x-for="t in (lateOpen ? late : [])" :key="'o' + t.id">
+                @include('planner.partials.tray-card')
+            </template>
+        @endunless
+        <template x-for="t in list" :key="t.id">
+            @include('planner.partials.tray-card')
         </template>
-        <li x-show="!list.length" class="px-2 py-3 text-[13px] text-fg-3" x-text="filters ? 'No task here matches the filter.' : 'Every open task has a plan.'"></li>
+        <li x-show="!list.length && !late.length" class="px-2 py-3 text-[13px] text-fg-3" x-text="filters ? 'No task here matches the filter.' : 'Every open task has a plan.'"></li>
     </ul>
 </aside>

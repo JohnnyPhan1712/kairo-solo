@@ -60,8 +60,6 @@ const ICON_DIAMOND =
     '<svg class="flag" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/></svg>';
 const ICON_PLAN =
     '<svg class="flag" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>';
-const ICON_TICK =
-    '<svg class="tick" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
 const ICON_CAL =
     '<svg class="shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>';
 const ICON_TASK =
@@ -129,7 +127,7 @@ export default function initPlanner(root, sync = null) {
         if (arg.view.type === 'dayGridMonth') {
             node.className = 'fc-ev fc-ev-compact';
             node.title = p.kind === 'busy' ? busyTip(arg.event) : `${arg.event.title} (${hhmm(arg.event.start)} to ${hhmm(arg.event.end)})`;
-            const icon = p.kind === 'busy' ? ICON_CAL : p.done ? ICON_TICK : p.missed ? ICON_MISS : ICON_TASK;
+            const icon = p.kind === 'busy' ? ICON_CAL : p.missed ? ICON_MISS : ICON_TASK;
             // SP's month: a big icon with the start time tucked under it ("9:30"), the name in normal weight
             const allDay = arg.event.allDay || p.origAllDay;
             const t = arg.event.start;
@@ -144,11 +142,11 @@ export default function initPlanner(root, sync = null) {
         if (p.late && due) node.title = `Scheduled after its due date (${due.label})`;
         if (p.missed) node.title = 'Missed: this time has passed and the task is not completed';
         const time = p.kind === 'busy' && p.point ? (p.at ? `Due ${p.at}` : 'All day') : `${hhmm(arg.event.start)} to ${hhmm(arg.event.end)}`;
-        const state = p.missed ? ' · missed' : p.done ? ' · done' : p.kind === 'planned' ? ' · planned' : '';
+        const state = p.missed ? ' · missed' : p.kind === 'planned' ? ' · planned' : '';
         const remove = p.kind === 'block' ? `<button type="button" class="remove" aria-label="Remove block" style="margin-left:auto">${ICON_X}</button>` : '';
         node.innerHTML =
             `<div class="fc-ev-top">${p.code ? `<span class="chip-route">${esc(p.code)}</span>` : ''}` +
-            `<span class="fc-ev-title">${esc(arg.event.title)}</span>${p.kind === 'block' ? ICON_WARN + (p.missed ? ICON_MISS : '') + (p.done ? ICON_TICK : '') : p.kind === 'planned' ? ICON_PLAN + (p.over ? '<span class="over-mark" aria-label="Past Work end">!</span>' : '') : ''}${remove}</div>` +
+            `<span class="fc-ev-title">${esc(arg.event.title)}</span>${p.kind === 'block' ? ICON_WARN + (p.missed ? ICON_MISS : '') : p.kind === 'planned' ? ICON_PLAN + (p.over ? '<span class="over-mark" aria-label="Past Work end">!</span>' : '') : ''}${remove}</div>` +
             `<div class="fc-ev-time num">${p.kind === 'busy' ? esc([time, p.location, p.course].filter(Boolean).join(' · ') + (p.location || p.course ? '' : ' · busy, read-only')) : time + state}</div>`;
         const rm = node.querySelector('.remove');
         if (rm) {
@@ -257,7 +255,6 @@ export default function initPlanner(root, sync = null) {
             if (p.overlap) c.push('has-overlap');
             if (p.late) c.push('is-late');
             if (p.missed) c.push('is-missed');
-            if (p.done) c.push('is-done');
             return c;
         },
         eventContent: (arg) => ({ domNodes: [renderEvent(arg)] }),
@@ -615,17 +612,23 @@ export default function initPlanner(root, sync = null) {
         if (guard) return;
         guard = true;
         syncPast();
+        // 2026-11-28 (như SP): khối của việc đã xong rời lưới; store vẫn giữ để mở lại việc thì khối hiện lại
+        const all = cal.getEvents().filter((e) => e.extendedProps.kind === 'block');
+        all.forEach((e) => {
+            const display = tasks().get(e.extendedProps.taskId)?.status === 'done' ? 'none' : 'auto';
+            if (e.display !== display) e.setProp('display', display);
+        });
         const timed = cal.getEvents().filter(busyTime);
         const blocks = timed.filter((e) => e.extendedProps.kind === 'block');
         // The store keeps the plan for the "now" bar in the top bar, the Planned column and the Planner board.
-        tasks().blocks = blocks.map((e) => ({ id: e.id, task: e.extendedProps.taskId, start: e.start, end: e.end }));
+        tasks().blocks = all.map((e) => ({ id: e.id, task: e.extendedProps.taskId, start: e.start, end: e.end }));
         const inView = (e) => e.start >= cal.view.currentStart && e.start < cal.view.currentEnd;
         const flag = (e, key, on) => {
             if (Boolean(e.extendedProps[key]) !== on) e.setExtendedProp(key, on);
         };
 
         // Blocks per task. The last block of an open task with nothing planned after it is "missed" (nothing is moved
-        // for the user); blocks of a completed task are "done".
+        // for the user); blocks of a completed task are not on the grid.
         const byTask = new Map();
         blocks.forEach((e) => byTask.set(e.extendedProps.taskId, [...(byTask.get(e.extendedProps.taskId) || []), e]));
         const missedBlock = new Map();
@@ -639,13 +642,11 @@ export default function initPlanner(root, sync = null) {
         let missed = 0;
         blocks.forEach((e) => {
             const id = e.extendedProps.taskId;
-            const t = tasks().get(id);
-            const done = Boolean(t && t.status === 'done');
             const miss = missedBlock.get(id) === e;
             const over = timed.some((o) => o !== e && o.start < e.end && o.end > e.start);
             // Warning only, never a block: a time block that ends after the task's due date.
             const due = dueOf(e);
-            const isLate = Boolean(!done && due && e.end > due.at);
+            const isLate = Boolean(due && e.end > due.at);
             if (inView(e)) {
                 if (over) overlaps++;
                 if (isLate) late++;
@@ -653,7 +654,6 @@ export default function initPlanner(root, sync = null) {
             }
             flag(e, 'overlap', over);
             flag(e, 'late', isLate);
-            flag(e, 'done', done);
             flag(e, 'missed', miss);
         });
 
