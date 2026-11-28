@@ -1,6 +1,6 @@
 // Store "tasks": việc, field, tệp, page, bình luận, lịch sử, mốc và phụ thuộc mà mọi màn hình cùng đọc (Đợt 20).
 import { fmtMins, parseMins } from '../planner-days.js';
-import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, toastOf, autoInk } from './helpers.js';
+import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, toastOf, autoInk, snapshot, changedOf, undoValues } from './helpers.js';
 
 export default function register(Alpine, cfg) {
     Alpine.store('tasks', {
@@ -646,6 +646,40 @@ export default function register(Alpine, cfg) {
             t.assignee = name;
             this.fillSections(t);
             this.touch(t);
+        },
+        // Kế hoạch Undo bước 2: chạy change(), việc nào đổi khóa trong keys thì toast Undo trả lại (không gì đổi thì không toast).
+        // Toast "việc chờ dời theo" tới sau (organize.js shifted) gộp vào lastUndo: Undo đặt lại ngày của cả hai, không dời theo lần nữa.
+        // text có thể là hàm: đọc sau change() (câu theo ngày mới, kéo thả Calendar/Timeline)
+        undoable(tasks, keys, text, change) {
+            const snaps = snapshot(tasks, keys);
+            change();
+            const moved = changedOf(snaps);
+            if (!moved.length) return false;
+            if (typeof text === 'function') text = text();
+            moved.forEach((m) => 'values' in m.was && (m.now = clone(m.t.values ?? {})));
+            const shifted = [];
+            const undo = async () => {
+                const sync = window.taskSync;
+                const dated = sync && shifted.length;
+                const dateKey = (k) => dated && (k === 'due' || k === 'start');
+                const cur = moved.map(({ t, was }) => [t, Object.keys(was).filter(dateKey).map((k) => [k, t[k]])]);
+                moved.forEach(({ t, was, now }) => {
+                    Object.entries(was).forEach(([k, v]) => (dateKey(k) ? sync.mirror(t, k, clone(v)) : (t[k] = k === 'values' ? undoValues(t.values, v, now) : clone(v))));
+                    this.touch(t);
+                });
+                if (dated) {
+                    const own = moved.filter(({ was }) => 'due' in was || 'start' in was).map(({ t }) => ({ task: t, before: { start_date: t.start || null, due: t.due || null } }));
+                    // Máy chủ từ chối (đã báo lỗi): ngày trong store về như máy chủ đang giữ
+                    if (!(await sync.restoreShifted([...shifted, ...own]))) cur.forEach(([t, kv]) => kv.forEach(([k, v]) => sync.mirror(t, k, v)));
+                }
+            };
+            this.lastUndo = { at: Date.now(), text, undo, shifted };
+            toastOf({ text, undo, done: 'Undone' });
+            return true;
+        },
+        // Câu toast khi kéo đổi ngày (Calendar, Timeline)
+        datesText(t) {
+            return '“' + t.title + (t.start ? '” now runs ' + this.fmtSpan(t) : '” is due ' + this.fmtDue(t.due));
         },
         toast(text) {
             window.dispatchEvent(new CustomEvent('app-toast', { detail: text }));

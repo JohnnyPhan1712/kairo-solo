@@ -83,6 +83,10 @@ class TaskService
     {
         $shifted = [];
         DB::transaction(function () use ($task, $user, $data, &$shifted) {
+            if (array_key_exists('field_values', $data)) { // Q8: khóa dòng, đọc lại để hai lần sửa hai field từ bản cũ không ghi đè nhau
+                $task->field_values = Task::whereKey($task->id)->lockForUpdate()->sole()->field_values;
+                $task->syncOriginalAttribute('field_values');
+            }
             $this->edit($task, $user, $data, $shifted);
         });
 

@@ -250,4 +250,17 @@ export const clampW = (w, lo, hi) => Math.min(hi, Math.max(lo, Math.round(w)));
 export const saveViews = (scope, view) => window.taskSync.saveViews(scope, view);
 
 // A toast (the app-toast event of the page): a text, or { kind, text, done, undo }
+// Undo của thao tác sửa (kế hoạch Undo bước 2): chụp các khóa của từng việc trước khi đổi, rồi lọc việc thật sự đã đổi
+export const snapshot = (tasks, keys) => tasks.map((t) => ({ t, was: clone(Object.fromEntries(keys.map((k) => [k, t[k] ?? null]))) }));
+export const changedOf = (snaps) => snaps.filter(({ t, was }) => Object.keys(was).some((k) => JSON.stringify(t[k] ?? null) !== JSON.stringify(was[k])));
+// Undo của values: chỉ trả lại field thao tác đã đổi (was → now), field người dùng sửa sau đó giữ nguyên
+export const undoValues = (cur, was, now) => {
+    const out = { ...cur };
+    new Set([...Object.keys(was || {}), ...Object.keys(now || {})]).forEach((k) => {
+        if (JSON.stringify(was?.[k]) === JSON.stringify(now?.[k])) return;
+        if (was?.[k] === undefined) delete out[k];
+        else out[k] = clone(was[k]);
+    });
+    return out;
+};
 export const toastOf = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));

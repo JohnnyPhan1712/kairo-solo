@@ -54,8 +54,7 @@ export default () => ({
     bulkSection(key, label) {
         // Việc con không có section của dự án (theo việc cha); ở My tasks thì có section riêng của tôi
         const list = this.selTasks.filter((t) => this.mode === 'my' || !t.parent);
-        list.forEach((t) => this.st.setValue(t, this.sectionField, key));
-        this.$dispatch('app-toast', `${list.length} tasks moved to ${label}`);
+        this.st.undoable(list, ['values'], `${list.length} tasks moved to ${label}`, () => list.forEach((t) => this.st.setValue(t, this.sectionField, key)));
     },
     bulkProject(code) {
         const list = this.selTasks.filter((t) => !t.parent); // việc con theo dự án của việc cha
@@ -70,17 +69,15 @@ export default () => ({
     },
     bulkAssign(name) {
         const list = this.selTasks;
-        list.forEach((t) => this.st.setAssignee(t, name));
-        this.$dispatch('app-toast', name ? `${list.length} tasks assigned to ${name}` : `${list.length} tasks unassigned`);
+        this.st.undoable(list, ['assignee', 'values', 'myPos', 'planned'], name ? `${list.length} tasks assigned to ${name}` : `${list.length} tasks unassigned`, () => list.forEach((t) => this.st.setAssignee(t, name)));
     },
     bulkSetDue(v) {
         const list = this.selTasks;
-        list.forEach((t) => {
+        this.st.undoable(list, ['due', 'start', 'repeat'], v ? `${list.length} tasks due ${this.st.fmtDue(v)}` : `${list.length} tasks have no due date now`, () => list.forEach((t) => {
             t.due = v;
             if (!v || (t.start && t.start.slice(0, 10) >= v.slice(0, 10))) t.start = '';
             this.st.touch(t);
-        });
-        this.$dispatch('app-toast', v ? `${list.length} tasks due ${this.st.fmtDue(v)}` : `${list.length} tasks have no due date now`);
+        }));
         // Về rỗng để lần sau chọn lại đúng ngày này vẫn áp dụng (dueSkip: lần đổi về rỗng này không phải người chọn)
         if (v) (this.dueSkip = true), (this.bulkDue = '');
     },
@@ -164,17 +161,19 @@ export default () => ({
     tlSetDay(t) {
         const g = this.tlGhost;
         if (!this.canOrder || t.due || !g || g.id !== t.id) return;
-        t.due = g.to;
-        t.start = g.span > 1 ? g.from : '';
         this.tlGhost = null;
-        this.st.touch(t);
-        this.$dispatch('app-toast', '“' + t.title + (t.start ? '” now runs ' + this.st.fmtSpan(t) : '” is due ' + this.st.fmtDue(t.due)));
+        this.st.undoable([t], ['due', 'start'], () => this.st.datesText(t), () => {
+            t.due = g.to;
+            t.start = g.span > 1 ? g.from : '';
+            this.st.touch(t);
+        });
     },
     // The x on the Dates cell: no start or due date any more (the bar goes, the row takes a date again by a click).
     tlClear(t) {
-        t.due = t.start = '';
-        this.st.touch(t);
-        this.$dispatch('app-toast', '“' + t.title + '” has no dates now');
+        this.st.undoable([t], ['due', 'start'], '“' + t.title + '” has no dates now', () => {
+            t.due = t.start = '';
+            this.st.touch(t);
+        });
     },
     // A task from the "No date" tray dropped on the chart: due that day.
     tlDrop(e) {
@@ -182,8 +181,10 @@ export default () => ({
         this.drag = this.over = null;
         const x = e.clientX - this.$refs.tlChart.getBoundingClientRect().left;
         if (!this.canOrder || !t || t.due || x < 0 || e.target.closest('[data-tl-left]')) return;
-        t.due = dayIso(this.tlStart + Math.floor(x / this.dayW));
-        this.st.touch(t);
-        this.$dispatch('app-toast', '“' + t.title + '” is due ' + this.st.fmtDue(t.due));
+        const due = dayIso(this.tlStart + Math.floor(x / this.dayW));
+        this.st.undoable([t], ['due'], () => this.st.datesText(t), () => {
+            t.due = due;
+            this.st.touch(t);
+        });
     },
 });

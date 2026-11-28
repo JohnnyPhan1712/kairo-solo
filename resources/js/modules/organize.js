@@ -103,6 +103,8 @@ export default function register(Alpine) {
     const apply = (t, j, sent) => {
         const fresh = toStore(j);
         if (JSON.stringify(shape(t)) === sent) Object.assign(t, fresh);
+        // Đổi trong lúc gửi (vd. Undo về đúng bản cũ): watcher đã so với bản cũ nên không xếp hàng, phải xếp lại ở đây
+        else queue.add(t);
         synced.set(t.id, JSON.stringify(shape(fresh)));
     };
 
@@ -110,6 +112,11 @@ export default function register(Alpine) {
     function shifted(list) {
         if (!list?.length) return;
         list.forEach((s) => window.taskSync.adopt(s.task));
+        const last = st?.lastUndo; // vừa có toast Undo của thao tác gây ra lần dời này: gộp vào đó
+        if (last && Date.now() - last.at < 3000) {
+            last.shifted.push(...list);
+            return toast({ text: `${last.text} · ${list.length === 1 ? '1 waiting task' : list.length + ' waiting tasks'} moved with it`, undo: last.undo, done: 'Undone' });
+        }
         toast({
             text: list.length === 1 ? `“${list[0].task.title}” moved with the task it waits on` : `${list.length} waiting tasks moved with it`,
             undo: () => window.taskSync.restoreShifted(list),
@@ -789,10 +796,17 @@ export default function register(Alpine) {
             }
         },
         // Đợt 16: đặt lại ngày cũ của các việc đã bị dời theo, không dời theo lần nữa
+        // Trả false khi máy chủ từ chối (đã báo lỗi)
         async restoreShifted(list) {
-            if (!list?.length) return;
-            const res = await api('PATCH', '/tasks/dates', { shift: false, tasks: list.map((s) => ({ id: s.task.id, ...s.before })) });
-            res.tasks.forEach((j) => this.adopt(j));
+            if (!list?.length) return true;
+            try {
+                const res = await api('PATCH', '/tasks/dates', { shift: false, tasks: list.map((s) => ({ id: s.task.id, ...s.before })) });
+                res.tasks.forEach((j) => this.adopt(j));
+                return true;
+            } catch (e) {
+                fail(e);
+                return false;
+            }
         },
         mirror(t, key, value) {
             if (synced.has(t.id)) synced.set(t.id, JSON.stringify({ ...JSON.parse(synced.get(t.id)), [key]: value }));

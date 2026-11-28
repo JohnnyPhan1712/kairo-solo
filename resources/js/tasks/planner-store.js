@@ -211,12 +211,14 @@ export default function register(Alpine) {
                 const end = new Date(+s + dur);
                 const t = st.get(b.task), due = t && st.dueDate(t.due);
                 if (due && due > st.now && end > due) return toastOf({ kind: 'error', text: `“${t.title}” is due ${st.fmtDue(t.due)}: plan it to end before then` });
-                b.start = s.toISOString();
-                b.end = end.toISOString();
-                return window.plannerSync?.move({ id: b.id, start: s, end }, () => {
-                    b.start = oldStart;
-                    b.end = oldEnd;
-                });
+                // Q2: Undo lưu lại giờ cũ; máy chủ từ chối thì khối về giờ đang lưu trước đó
+                const put = (a, z) => {
+                    const was = [b.start, b.end];
+                    [b.start, b.end] = [a.toISOString(), z.toISOString()];
+                    window.plannerSync?.move({ id: b.id, start: a, end: z }, () => ([b.start, b.end] = was));
+                };
+                put(s, end);
+                return t && toastOf({ text: `Moved “${t.title}” to ${st.fmtWhen(s)}`, undo: () => put(new Date(oldStart), new Date(oldEnd)), done: 'Time restored' });
             }
             const t = st.get(Number(p.task));
             if (!t || t.planned === key) return;
@@ -224,8 +226,10 @@ export default function register(Alpine) {
             // the server's rule too (TaskDates::setPlanned): the day starts before the due date, unless it is overdue
             const due = st.dueDate(t.due);
             if (due && due > st.now && new Date(key + 'T00:00') >= due) return toastOf({ kind: 'error', text: `Plan “${t.title}” before its due date (${st.fmtDue(t.due)})` });
-            t.planned = key;
-            st.touch(t);
+            st.undoable([t], ['planned'], `Planned “${t.title}” for ${st.fmtDue(key)}`, () => {
+                t.planned = key;
+                st.touch(t);
+            });
         },
     }));
 }

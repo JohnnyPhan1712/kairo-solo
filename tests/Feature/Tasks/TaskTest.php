@@ -11,6 +11,7 @@ use App\Models\TimeBlock;
 use App\Models\User;
 use App\Services\MyTasksService;
 use App\Services\ProjectService;
+use App\Services\TaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -132,6 +133,19 @@ class TaskTest extends TestCase
         $this->assertCount(1, $task->timeBlocks()->get());
         $this->assertArrayNotHasKey($ownerSection->id, $task->fresh()->field_values);
         $this->assertArrayHasKey($this->section($this->editor)->id, $task->fresh()->field_values);
+    }
+
+    public function test_two_edits_of_different_fields_from_a_stale_copy_keep_both_values(): void
+    {
+        $points = $this->project->fields()->where('system_key', Field::POINTS)->sole();
+        $task = $this->projectTask();
+        $section = $task->field_values[$this->section($this->project)->id];
+        [$a, $b] = [$task->fresh(), $task->fresh()];
+
+        app(TaskService::class)->update($a, $this->editor, ['field_values' => [$points->id => 5]]);
+        app(TaskService::class)->update($b, $this->editor, ['field_values' => [$this->section($this->project)->id => $section]]);
+
+        $this->assertSame(5, $task->fresh()->field_values[$points->id]);
     }
 
     public function test_moving_to_another_project_resets_what_no_longer_fits(): void
