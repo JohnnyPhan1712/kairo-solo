@@ -121,7 +121,8 @@ class MyTasksTest extends TestCase
         $this->assertEquals(['zoom' => 'month', 'calendar' => ['colorBy' => 'section', 'narrowWeekends' => false]], $saved[2]['config']);
 
         $save('list', ['board' => ['cardSize' => 'huge']])->assertJsonValidationErrors('config.board.cardSize');
-        $save('list', ['zoom' => 'year'])->assertJsonValidationErrors('config.zoom');
+        $save('list', ['zoom' => 'decade'])->assertJsonValidationErrors('config.zoom');
+        $save('list', ['zoom' => 'year'])->assertOk(); // G2: Quarters, Half-year, Years của Gantt
         $save('list', ['columns' => [['key' => 'due', 'show' => true, 'w' => 'wide']]])->assertJsonValidationErrors('config.columns.0.w'); // ngoài khoảng thì được đưa về khoảng, chỉ từ chối khi không phải số
     }
 

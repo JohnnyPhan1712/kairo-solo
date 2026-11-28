@@ -28,18 +28,37 @@ export default () => ({
         return a.slice(0, 7) === b.slice(0, 7) ? `${name(a)} ${a.slice(0, 4)}` : `${name(a)} – ${name(b)} ${b.slice(0, 4)}`;
     },
     get zooms() {
-        return this.type === 'timeline' ? { day: 'Days', week: 'Weeks', month: 'Months' } : { week: 'Week', month: 'Month' };
+        return this.type === 'timeline' ? { day: 'Days', week: 'Weeks', month: 'Months', quarter: 'Quarters', half: 'Half-year', year: 'Years' } : { week: 'Week', month: 'Month' };
     },
-    // Timeline: the day in the middle stays in the middle.
+    // Gantt's − and +: the next zoom out or in (null at the end)
+    zoomBy(n) {
+        const keys = Object.keys(this.zooms);
+        return keys[keys.indexOf(this.zoom) + n] || null;
+    },
+    // Timeline: the day in the middle stays in the middle (G1: kept in tlMid, so a zoom where the chart cannot scroll
+    // that far does not move it).
     setZoom(z) {
-        const el = this.type === 'timeline' && this.$refs.tl;
-        const mid = el && (el.scrollLeft + (el.clientWidth - this.tlLeft) / 2) / this.dayW;
         this.cfg.zoom = z;
-        if (el) this.$nextTick(() => (el.scrollLeft = mid * this.dayW - (el.clientWidth - this.tlLeft) / 2));
+        if (this.type === 'timeline') this.tlRecenter();
     },
-    // Calendar: the week or month before or after. Timeline: scroll a week, four weeks or a quarter.
+    // The chart's width or first day changes: scroll so that tlMid is in the middle again. The browser also scrolls on
+    // its own when the chart gets narrower, and scroll events come a frame later, so tlMid is held for a moment.
+    tlRecenter() {
+        this.tlHold++;
+        this.$nextTick(() => {
+            this.tlCenter();
+            setTimeout(() => (this.tlCenter(), this.tlHold--), 100);
+        });
+    },
+    tlCenter() {
+        const el = this.$refs.tl;
+        if (!el || this.tlMid === null) return;
+        el.scrollLeft = Math.round((this.tlMid - this.tlStart) * this.dayW - (el.clientWidth - this.tlLeft) / 2);
+        [this.tlVx, this.tlVw] = [el.scrollLeft, el.clientWidth];
+    },
+    // Calendar: the week or month before or after. Timeline: scroll a week, four weeks, a quarter, half a year or a year.
     navStep(n) {
-        if (this.type === 'timeline') return this.$refs.tl.scrollBy({ left: n * { day: 7, week: 28, month: 91 }[this.zoom] * this.dayW, behavior: reduceMotion() ? 'auto' : 'smooth' });
+        if (this.type === 'timeline') return this.$refs.tl.scrollBy({ left: n * { day: 7, week: 28, month: 91, quarter: 182, half: 365, year: 730 }[this.zoom] * this.dayW, behavior: reduceMotion() ? 'auto' : 'smooth' });
         const a = new Date(this.calAt + 'T00:00');
         this.calAt = iso(this.zoom === 'week' ? new Date(a.getFullYear(), a.getMonth(), a.getDate() + 7 * n) : new Date(a.getFullYear(), a.getMonth() + n, 1));
     },
@@ -52,7 +71,10 @@ export default () => ({
     },
     tlSeen() {
         const el = this.$refs.tl;
-        if (el) [this.tlVx, this.tlVw] = [el.scrollLeft, el.clientWidth];
+        if (!el) return;
+        [this.tlVx, this.tlVw] = [el.scrollLeft, el.clientWidth];
+        if (this.tlHold) return;
+        this.tlMid = this.tlStart + (el.scrollLeft + (el.clientWidth - this.tlLeft) / 2) / this.dayW;
     },
     // A bar wholly out of view: -1 left of it, 1 right of it, 0 in view (or no bar)
     tlOff(t) {

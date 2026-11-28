@@ -6,7 +6,7 @@ import timeline from './view-timeline.js';
 import select from './view-select.js';
 import documents from './view-documents.js';
 import dashboard from './view-dashboard.js';
-import { iso, clone, flip, FIELD_TYPES, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk, recall, keep } from './helpers.js';
+import { iso, dayNum, clone, flip, FIELD_TYPES, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk, recall, keep } from './helpers.js';
 
 // Gộp object mà không gọi getter: spread {...p} sẽ chép giá trị getter thay vì chính getter.
 const mix = (o, ...more) => {
@@ -90,6 +90,9 @@ export default function register(Alpine, cfg) {
             tlDrag: null, // id of the task whose bar is being dragged
             tlVx: 0, // Timeline: scrollLeft and clientWidth of the scroll box (bars out of view get a < or > button)
             tlVw: 0,
+            tlMid: null, // Gantt: the day (a day number, with a fraction) in the middle of the chart, kept across zooms (G1)
+            tlHold: 0, // > 0 while the chart is laid out again (tlRecenter): scroll events do not move tlMid
+            tlDates: { first: null, last: null }, // Gantt: the first and last day of the tasks' dates (tlAxis)
             tlMenu: null, // { t, x, y }: the right-click menu of a bar or a task's row
             tlBarHot: null, // id of the bar under the pointer: its dates show on the axis (Asana)
             pick: null, // the task last clicked: stays lit (and its dates on the Timeline axis) after its panel closes, like Asana
@@ -135,6 +138,15 @@ export default function register(Alpine, cfg) {
                 const narrowKey = 'kairo.tlNarrow.' + this.scope;
                 this.tlNarrow = recall(narrowKey) === true;
                 this.$watch('tlNarrow', (v) => keep(narrowKey, v || null));
+                // Gantt: ngày đầu, ngày cuối của các việc tính lại khi ngày đổi, không tính mỗi lần vẽ một thanh; trục đổi
+                // (kéo thanh ra ngoài trục, đổi zoom) thì giữ ngày ở giữa khung
+                Alpine.effect(() => {
+                    const spans = this.tlFamily(this.tasks).map((t) => this.st.span(t)).filter(Boolean);
+                    const first = spans.length ? Math.min(...spans.map((s) => dayNum(s.from))) : null;
+                    const last = spans.length ? Math.max(...spans.map((s) => dayNum(s.to))) : null;
+                    if (first !== this.tlDates.first || last !== this.tlDates.last) this.tlDates = { first, last };
+                });
+                this.$watch('tlStart', () => this.type === 'timeline' && this.tlRecenter());
                 this.openView(this.activeId);
                 // ?view=documents&page=3 opens that page from Documents (a document card links to its page this way)
                 const p = this.pages.find((x) => x.id === +params.get('page'));

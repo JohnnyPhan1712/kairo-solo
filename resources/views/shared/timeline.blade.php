@@ -6,7 +6,7 @@
 <div x-show="type === 'timeline'" x-ref="tl" class="relative min-h-0 min-w-0 flex-1 overflow-auto select-none" :data-route="$store.tasks.route(code)"
      @dragover.prevent @drop.prevent="tlDrop($event)" @scroll.passive="tlSeen()" @resize.window.debounce="tlSeen()">
     <div class="relative flex min-h-full flex-col" :style="'width:' + (tlLeft + tlWidth) + 'px'">
-        {{-- Header: the column names; months over days or weeks (years over months when zoomed out) --}}
+        {{-- Header: the column names; months over days or weeks, quarters over months, years over quarters (tlHead) --}}
         <div class="sticky top-0 z-30 flex h-[3.25rem] border-b border-line bg-bg">
             {{-- z-20: over the date badges and the selection band when a bar runs past the left edge --}}
             <div data-tl-left class="sticky left-0 z-20 flex shrink-0 items-center border-r border-line bg-bg text-[12px] text-fg-3" :style="'width:' + tlLeft + 'px'">
@@ -58,7 +58,12 @@
                     <div class="absolute inset-y-0 bg-raised/35" :style="'left:' + x + 'px; width:' + 2 * dayW + 'px'"></div>
                 </template>
                 {{-- Weeks: a faint line per day under the line per week (Asana) --}}
-                <div x-show="zoom === 'week'" class="absolute inset-0" :style="'background-image: repeating-linear-gradient(to right, color-mix(in oklab, var(--line) 45%, transparent) 0 1px, transparent 1px ' + dayW + 'px)'"></div>
+                {{-- :style as an object: a string would replace the display:none that x-show sets --}}
+                <div x-show="zoom === 'week'" class="absolute inset-0" :style="{ backgroundImage: 'repeating-linear-gradient(to right, color-mix(in oklab, var(--line) 45%, transparent) 0 1px, transparent 1px ' + dayW + 'px)' }"></div>
+                {{-- Half-year, Years: a faint line per month under the quarters (Asana) --}}
+                <template x-for="x in tlHead.fine" :key="'f' + x">
+                    <div class="absolute inset-y-0 w-px bg-line/45" :style="'left:' + x + 'px'"></div>
+                </template>
                 <template x-for="r in tlHead.bottom" :key="'l' + r.k">
                     <div class="absolute inset-y-0 w-px bg-line" :style="'left:' + r.x + 'px'"></div>
                 </template>
@@ -299,7 +304,7 @@
             </template>
 
             {{-- The link being drawn, over the bars --}}
-            <svg x-show="tlLink" class="pointer-events-none absolute inset-y-0 z-10 h-full overflow-visible" :style="'left:' + tlLeft + 'px; width:' + tlWidth + 'px'" aria-hidden="true">
+            <svg x-show="tlLink" class="pointer-events-none absolute inset-y-0 z-10 h-full overflow-visible" :style="{ left: tlLeft + 'px', width: tlWidth + 'px' }" aria-hidden="true">
                 <line class="tl-temp" :x1="tlLink && tlLink.x1" :y1="tlLink && tlLink.y1" :x2="tlLink && tlLink.x2" :y2="tlLink && tlLink.y2"></line>
             </svg>
         </div>

@@ -54,10 +54,44 @@ export const dateBucket = (d, now) => {
 // 'YYYY-MM-DD' <-> a whole day number (UTC, so the gap between two dates is always a whole number of days).
 export const dayNum = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DAY;
 export const dayIso = (n) => new Date(n * DAY).toISOString().slice(0, 10);
-// Timeline: pixels per day for each zoom, and how many days it draws (from 8 weeks before today).
-// ponytail: a fixed 40-week window; widen it, or grow it while scrolling, if projects run longer than a semester.
-export const TL_DAY_PX = { day: 40, week: 18, month: 5 };
-export const TL_DAYS = 280;
+// Gantt (type 'timeline'): pixels per day for each zoom, đo theo Gantt của Asana (2026-11-28).
+export const TL_DAY_PX = { day: 40, week: 24, month: 12, quarter: 4, half: 2, year: 1 };
+// Gantt: the days drawn, as day numbers { from, days }. from is a Monday (weekends are shaded from it). At least about
+// three screens wide (280 days zoomed in), from a fifth of that before today and before the first task, to as far
+// after the last task. first, last: day numbers of the tasks' dates, or null without any.
+export const tlAxis = (today, first, last, px) => {
+    const span = Math.max(280, Math.ceil(4800 / px));
+    const pad = Math.ceil(span / 5);
+    const start = Math.min(today, first ?? today) - pad;
+    const from = start - ((start + 3) % 7); // day 0 (1970-01-01) was a Thursday, so Mondays are 4 mod 7
+    return { from, days: Math.max(span, (last ?? today) + pad - from) };
+};
+// Gantt's header, like Asana's: month over days or weeks, quarter over months (Months, Quarters), year over quarters
+// (Half-year, Years). Each run is { k, x, w, label, off } (off: a weekend day); fine: x of a faint line per month under
+// the quarters. One pass over the days, each day's date made once (Years draws some 5000 days).
+export const tlHeader = (from, days, zoom, px) => {
+    const d = Array.from({ length: days + 7 }, (_, i) => dayIso(from + i));
+    const mon = (i) => MONTHS[+d[i].slice(5, 7) - 1];
+    const year = (i) => d[i].slice(0, 4);
+    const q = (i) => 'Q' + Math.ceil(+d[i].slice(5, 7) / 3);
+    const month = (i) => d[i].slice(0, 7);
+    const quarter = (i) => year(i) + q(i);
+    const runs = (key, label) => {
+        const out = [];
+        for (let i = 0; i < days; i++) {
+            const k = key(i);
+            const last = out[out.length - 1];
+            if (last && last.k === k) last.w += px;
+            else out.push({ k, x: i * px, w: px, label: label(i), off: zoom === 'day' && i % 7 > 4 });
+        }
+        return out;
+    };
+    if (zoom === 'half' || zoom === 'year') return { top: runs(year, year), bottom: runs(quarter, q), fine: runs(month, () => '').map((r) => r.x) };
+    if (zoom === 'month' || zoom === 'quarter') return { top: runs(quarter, (i) => q(i) + ' ' + year(i)), bottom: runs(month, mon), fine: [] };
+    const top = runs(month, (i) => mon(i) + ' ' + year(i));
+    if (zoom === 'day') return { top, bottom: runs((i) => i, (i) => +d[i].slice(8)), fine: [] };
+    return { top, bottom: runs((i) => Math.floor(i / 7), (i) => `${+d[i].slice(8)} – ${+d[i + 6].slice(8)}`), fine: [] };
+};
 export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Calendar month: a week shows at most this many lanes; the rest fold into "N more" under each day (Asana shows 4).
 export const CAL_LANES = 4;
@@ -183,7 +217,7 @@ export const FIELD_TYPES = {
 export const VIEW_TYPES = {
     list: { label: 'List', icon: 'list', hint: 'Organize tasks in a table', many: true },
     board: { label: 'Board', icon: 'columns-3', hint: 'Track work in a Kanban view', many: true },
-    timeline: { label: 'Timeline', icon: 'chart-gantt', hint: 'Plan dates and dependencies', project: true, many: true },
+    timeline: { label: 'Gantt', icon: 'chart-gantt', hint: 'Plan dates and dependencies', project: true, many: true },
     calendar: { label: 'Calendar', icon: 'calendar', hint: 'Plan weekly or monthly work', many: true },
     page: { label: 'Page', icon: 'file-text', hint: 'Write notes, a brief or meeting minutes', many: true, single: true },
     documents: { label: 'Documents', icon: 'paperclip', hint: 'Every file, link and page in one place', many: true },

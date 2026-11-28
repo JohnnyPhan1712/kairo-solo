@@ -111,7 +111,22 @@
         <template x-if="dated">
             <div class="mr-1 flex items-center gap-1">
                 <button type="button" class="qa-btn" :data-set="tray ? '' : null" @click="tray = !tray" :aria-expanded="tray" aria-controls="cal-tray"><span class="num" x-text="'No date (' + noDate.length + ')'"></span></button>
-                <div class="flex items-center gap-1 rounded-md bg-raised p-0.5 text-[12px]" role="group" aria-label="Zoom">
+                {{-- Gantt (G2): the zoom in a menu, − and + step out and in, like Asana --}}
+                <div x-show="type === 'timeline'" class="flex items-center gap-0.5">
+                    <x-popover panel-class="w-36 p-1" align="right">
+                        <x-slot:trigger>
+                            <button type="button" class="qa-btn" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Zoom: ' + zooms[zoom]"><span x-text="zooms[zoom]"></span></button>
+                        </x-slot:trigger>
+                        <ul role="menu" aria-label="Zoom">
+                            <template x-for="(label, z) in zooms" :key="z">
+                                <li><button type="button" role="menuitemradio" :aria-checked="zoom === z" class="flex h-8 w-full items-center rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="setZoom(z); close()"><span x-text="label"></span><span x-show="zoom === z" class="ml-auto text-accent"><x-icon name="check" :size="14" /></span></button></li>
+                            </template>
+                        </ul>
+                    </x-popover>
+                    <button type="button" class="btn btn-quiet btn-icon btn-sm" :disabled="!zoomBy(1)" @click="setZoom(zoomBy(1))" aria-label="Zoom out" title="Zoom out"><x-icon name="minus" :size="15" /></button>
+                    <button type="button" class="btn btn-quiet btn-icon btn-sm" :disabled="!zoomBy(-1)" @click="setZoom(zoomBy(-1))" aria-label="Zoom in" title="Zoom in"><x-icon name="plus" :size="15" /></button>
+                </div>
+                <div x-show="type === 'calendar'" class="flex items-center gap-1 rounded-md bg-raised p-0.5 text-[12px]" role="group" aria-label="Zoom">
                     <template x-for="(label, z) in zooms" :key="z">
                         <button type="button" class="rounded px-2.5 py-0.5" :class="zoom === z ? 'bg-hover font-semibold' : 'text-fg-2 hover:text-fg'" :aria-pressed="zoom === z" @click="setZoom(z)" x-text="label"></button>
                     </template>
