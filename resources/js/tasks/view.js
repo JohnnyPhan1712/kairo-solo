@@ -6,7 +6,7 @@ import timeline from './view-timeline.js';
 import select from './view-select.js';
 import documents from './view-documents.js';
 import dashboard from './view-dashboard.js';
-import { iso, dayNum, clone, flip, FIELD_TYPES, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk, recall, keep } from './helpers.js';
+import { iso, dayNum, criticalPath, clone, flip, FIELD_TYPES, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk, recall, keep } from './helpers.js';
 
 // Gộp object mà không gọi getter: spread {...p} sẽ chép giá trị getter thay vì chính getter.
 const mix = (o, ...more) => {
@@ -81,7 +81,7 @@ export default function register(Alpine, cfg) {
             sortDrag: null, // index of the Sorts row being dragged
             listDrag: null, // key of the Board field or Timeline column being dragged in Options
             calAt: iso(new Date(window.taskState ? window.taskState.now : Date.now())), // a day inside the week or month the Calendar shows
-            tray: false, // the "No date" tray of the Calendar and the Timeline
+            tray: false, // the "No date" tray of the Calendar (Gantt has none, like Asana's)
             grab: null, // the day a Calendar task was picked up by
             calOpen: [], // Calendar month: weeks opened by "N more" (first day of the week)
             tlNarrow: false, // the Timeline table shows only the names (P8: kept per place in this browser)
@@ -93,6 +93,7 @@ export default function register(Alpine, cfg) {
             tlMid: null, // Gantt: the day (a day number, with a fraction) in the middle of the chart, kept across zooms (G1)
             tlHold: 0, // > 0 while the chart is laid out again (tlRecenter): scroll events do not move tlMid
             tlDates: { first: null, last: null }, // Gantt: the first and last day of the tasks' dates (tlAxis)
+            tlCrit: { key: '', ids: [], links: [], end: null }, // G3: the critical path (criticalPath), empty when it is off
             tlMenu: null, // { t, x, y }: the right-click menu of a bar or a task's row
             tlBarHot: null, // id of the bar under the pointer: its dates show on the axis (Asana)
             pick: null, // the task last clicked: stays lit (and its dates on the Timeline axis) after its panel closes, like Asana
@@ -145,6 +146,14 @@ export default function register(Alpine, cfg) {
                     const first = spans.length ? Math.min(...spans.map((s) => dayNum(s.from))) : null;
                     const last = spans.length ? Math.max(...spans.map((s) => dayNum(s.to))) : null;
                     if (first !== this.tlDates.first || last !== this.tlDates.last) this.tlDates = { first, last };
+                });
+                // G3: đường găng khi bật Highlight critical path (tính lại khi ngày, phụ thuộc hay ngày làm việc của dự án đổi)
+                Alpine.effect(() => {
+                    const on = this.type === 'timeline' && this.mode === 'project' && this.tlOpts.critical;
+                    const list = on ? this.tlFamily(this.tasks).filter((t) => t.due) : [];
+                    const cp = criticalPath(list.map((t) => ({ id: t.id, ...this.st.span(t), blockedBy: t.blockedBy })), on && this.project.workDays === 'business');
+                    const key = [...cp.ids, '|', ...cp.links, cp.end].join();
+                    if (key !== this.tlCrit.key) this.tlCrit = { key, ids: [...cp.ids], links: [...cp.links], end: cp.end };
                 });
                 this.$watch('tlStart', () => this.type === 'timeline' && this.tlRecenter());
                 this.openView(this.activeId);
@@ -384,7 +393,7 @@ export default function register(Alpine, cfg) {
             get tooled() {
                 return this.forTasks || (this.type === 'documents' && !this.page);
             },
-            // Calendar and Timeline place tasks by date: no Sort or Group, a zoom, a "No date" tray.
+            // Calendar and Gantt place tasks by date: a zoom; the Calendar also has a "No date" tray.
             get dated() {
                 return this.type === 'calendar' || this.type === 'timeline';
             },

@@ -66,6 +66,34 @@ export const tlAxis = (today, first, last, px) => {
     const from = start - ((start + 3) % 7); // day 0 (1970-01-01) was a Thursday, so Mondays are 4 mod 7
     return { from, days: Math.max(span, (last ?? today) + pad - from) };
 };
+// G3, Asana's "Highlight critical path": the tasks that would make the last one end later if they ran a day late. From
+// the tasks that end last, back through each task it waits for when no free day lies between that one's due date and
+// this one's start (only Monday to Friday count when business; a clash counts too). items: [{ id, from, to, blockedBy }]
+// with dates 'YYYY-MM-DD' (tasks without dates left out). Returns { ids, links ('waitedFor-waiting', as tlArrows keys),
+// end }. Links never loop (the server refuses them), but each task is visited once anyway.
+export const criticalPath = (items, business) => {
+    const by = new Map(items.map((x) => [x.id, x]));
+    const end = items.reduce((m, x) => (x.to > m ? x.to : m), '');
+    const tight = (a, b) => {
+        for (let d = dayNum(a) + 1; d < dayNum(b); d++) if (!business || (d % 7 !== 2 && d % 7 !== 3)) return false; // day 0 was a Thursday
+        return true;
+    };
+    const ids = new Set();
+    const links = new Set();
+    const todo = items.filter((x) => x.to === end);
+    while (todo.length) {
+        const t = todo.pop();
+        if (ids.has(t.id)) continue;
+        ids.add(t.id);
+        for (const id of t.blockedBy) {
+            const b = by.get(id);
+            if (!b || !tight(b.to, t.from)) continue;
+            links.add(b.id + '-' + t.id);
+            todo.push(b);
+        }
+    }
+    return { ids, links, end: end || null };
+};
 // Gantt's header, like Asana's: month over days or weeks, quarter over months (Months, Quarters), year over quarters
 // (Half-year, Years). Each run is { k, x, w, label, off } (off: a weekend day); fine: x of a faint line per month under
 // the quarters. One pass over the days, each day's date made once (Years draws some 5000 days).

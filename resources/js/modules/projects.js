@@ -290,7 +290,11 @@ export default function register(Alpine) {
             this.patch(`/projects/${this.id}`, { due_date: v }, (r) => (this.due = r.due_date));
         },
         setWorkDays(v) {
-            this.patch(`/projects/${this.id}`, { work_days: v }, (r) => (this.workDays = r.work_days));
+            this.patch(`/projects/${this.id}`, { work_days: v }, (r) => {
+                this.workDays = r.work_days;
+                const p = Alpine.store('tasks')?.project?.(String(this.id)); // G3: đường găng trên Gantt của trang này
+                if (p) p.workDays = r.work_days;
+            });
         },
         async saveTemplate() {
             const n = (this.tpl || '').trim();

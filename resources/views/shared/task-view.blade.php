@@ -110,7 +110,8 @@
         </div>
         <template x-if="dated">
             <div class="mr-1 flex items-center gap-1">
-                <button type="button" class="qa-btn" :data-set="tray ? '' : null" @click="tray = !tray" :aria-expanded="tray" aria-controls="cal-tray"><span class="num" x-text="'No date (' + noDate.length + ')'"></span></button>
+                {{-- Calendar only: Asana's Gantt has no "No date" button (a task with no date keeps its row; a click on it sets a date) --}}
+                <button type="button" x-show="type === 'calendar'" class="qa-btn" :data-set="tray ? '' : null" @click="tray = !tray" :aria-expanded="tray" aria-controls="cal-tray"><span class="num" x-text="'No date (' + noDate.length + ')'"></span></button>
                 {{-- Gantt (G2): the zoom in a menu, − and + step out and in, like Asana --}}
                 <div x-show="type === 'timeline'" class="flex items-center gap-0.5">
                     <x-popover panel-class="w-36 p-1" align="right">
@@ -431,7 +432,7 @@
     <x-empty x-show="total === 0 && (activeFilters || q)" x-cloak icon="filter" title="No tasks match these filters" text="Clear the filters to see all the tasks."><x-btn size="sm" @click="clearFilters()">Clear filters</x-btn></x-empty>
 </div>
 
-{{-- CALENDAR (plan 2.4) and TIMELINE (plan 2.5) share the "No date" tray on the right. --}}
+{{-- CALENDAR (plan 2.4) with the "No date" tray on the right, and GANTT (type timeline, plan 2.5). --}}
 <div x-show="dated" x-cloak class="flex min-h-0 flex-1">
     {{-- Calendar: a task covers the days from its start date to its due date (or just its due date); a milestone shows a
          diamond. Each week stacks its tasks in lanes, so a task keeps one lane across the days it covers. Drag a task to
@@ -494,13 +495,13 @@
         @include('shared.timeline')
     @endif
 
-    {{-- No date: tasks without a due date (with the view's filters). Drag one onto a day, or onto the Timeline. --}}
-    <aside id="cal-tray" x-show="tray" x-cloak class="flex w-72 shrink-0 flex-col border-l border-line" aria-label="Tasks with no date">
+    {{-- No date: tasks without a due date (with the view's filters). Drag one onto a day. --}}
+    <aside id="cal-tray" x-show="tray && type === 'calendar'" x-cloak class="flex w-72 shrink-0 flex-col border-l border-line" aria-label="Tasks with no date">
         <div class="flex h-11 shrink-0 items-center gap-2 border-b border-line px-4">
             <h2 class="text-[14px] font-semibold">No date</h2><span class="badge num" x-text="noDate.length"></span>
             <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="tray = false" aria-label="Close No date"><x-icon name="x" :size="15" /></button>
         </div>
-        <p class="px-4 pt-3 text-[12px] text-fg-3" x-text="type === 'timeline' ? 'Drag a task onto the timeline to give it a date.' : 'Drag a task onto a day to give it a due date.'"></p>
+        <p class="px-4 pt-3 text-[12px] text-fg-3">Drag a task onto a day to give it a due date.</p>
         <ul class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-3">
             <template x-for="t in noDate" :key="t.id">
                 <li class="flex cursor-grab items-center gap-2 rounded-md border border-line bg-panel px-2 py-1.5 text-[13px] active:cursor-grabbing" draggable="true" @dragstart="drag = t.id" @dragend="drag = over = grab = null" :class="drag === t.id && 'opacity-50'">
@@ -848,7 +849,7 @@
 <aside id="view-options" x-cloak x-show="opts" class="panel-slide fixed top-12 right-0 bottom-0 z-30 flex w-[400px] min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_var(--shade)]" aria-label="View options" @keydown.escape.window="opts = null">
     <div class="flex h-12 shrink-0 items-center gap-2 border-b border-line px-5">
         <button type="button" x-show="opts !== 'main'" class="btn btn-quiet btn-icon btn-sm -ml-1.5" @click="opts = 'main'; menu = null" aria-label="Back to options"><x-icon name="arrow-left" :size="16" /></button>
-        <h2 class="truncate text-[15px] font-semibold" x-text="{ main: active.name, columns: 'Show/hide columns', tlColumns: 'Show/hide columns', cardFields: 'Show/hide fields', layout: 'Layout options', filters: 'Filters', sorts: 'Sorts', groups: 'Groups' }[opts]"></h2>
+        <h2 class="truncate text-[15px] font-semibold" x-text="{ main: active.name, columns: 'Show/hide columns', tlColumns: 'Show/hide columns', cardFields: 'Show/hide fields', layout: 'Layout options', deps: 'Dependency settings', filters: 'Filters', sorts: 'Sorts', groups: 'Groups' }[opts]"></h2>
         <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="opts = null" aria-label="Close options" title="Close options"><x-icon name="arrow-right-to-line" :size="16" /></button>
     </div>
 
@@ -861,6 +862,8 @@
             {{-- Board, Calendar and Timeline: Layout options (Timeline: only Color tasks by, 2026-11-05); Calendar and Timeline: the zoom (plans 9, 10, 11) --}}
             <div x-show="type === 'board' || dated" class="mt-4 flex flex-col">
                 <button type="button" x-show="type === 'board' || type === 'calendar' || type === 'timeline'" class="{{ $optRow }}" @click="opts = 'layout'"><x-icon name="palette" :size="17" class="text-fg-3" />Layout options<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
+                {{-- Gantt, like Asana: Dependency settings (date shifting, critical path; baseline and auto-schedule come next) --}}
+                <button type="button" x-show="type === 'timeline' && mode !== 'my'" class="{{ $optRow }}" @click="opts = 'deps'"><x-icon name="git-branch" :size="17" class="text-fg-3" />Dependency settings<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
                 <label x-show="dated" class="{{ $optRow }} cursor-pointer"><x-icon name="zoom-in" :size="17" class="text-fg-3" />Zoom
                     <select class="input ml-auto h-8 w-32" aria-label="Zoom" @change="setZoom($event.target.value)">
                         <template x-for="(label, z) in zooms" :key="z"><option :value="z" x-text="label" :selected="zoom === z"></option></template>
@@ -933,9 +936,16 @@
                     </ul>
                 </div>
             </template>
+        </div>
+
+        {{-- Gantt: Dependency settings, grouped like Asana's (Options > Dependency settings) --}}
+        <div x-show="opts === 'deps'" class="flex flex-col gap-5">
+            {{-- G3: Highlight critical path, saved with the view (cfg.timeline.critical) --}}
+            <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Highlight critical path</span><span class="block text-[12px] text-fg-3">The tasks that would push back the end of the project if they ran late.</span></span>
+                <input type="checkbox" role="switch" class="switch mt-1" :checked="!!tlOpts.critical" @change="setTl({ critical: $event.target.checked })"></label>
             {{-- Đợt 16, như "Dependency date shifting" của Asana (Project settings): cài cho cả dự án, chỉ Chủ dự án đổi --}}
             <template x-if="type === 'timeline' && mode !== 'my'">
-                <fieldset class="mt-5" :disabled="project.role !== 'owner'">
+                <fieldset :disabled="project.role !== 'owner'">
                     <legend class="mb-1.5 block text-[12px] font-semibold text-fg-3">When a task's dates change, the tasks waiting on it</legend>
                     <template x-for="[k, label, hint] in [['maintain', 'Move with it', 'Keep the same gap: they move by the same number of days, earlier or later.'], ['consume', 'Move only on a clash', 'Use up the gap first; when a task would start before the one it waits on is due, it moves to the next day.'], ['none', 'Stay put', 'Nothing moves; clashing dates turn red.']]" :key="k">
                         <label class="flex cursor-pointer items-start gap-2.5 rounded-md px-1 py-1.5 hover:bg-hover">

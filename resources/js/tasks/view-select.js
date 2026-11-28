@@ -353,16 +353,4 @@ export default () => ({
             this.st.touch(t);
         });
     },
-    // A task from the "No date" tray dropped on the chart: due that day.
-    tlDrop(e) {
-        const t = this.st.get(this.drag);
-        this.drag = this.over = null;
-        const x = e.clientX - this.$refs.tlChart.getBoundingClientRect().left;
-        if (!this.canOrder || !t || t.due || x < 0 || e.target.closest('[data-tl-left]')) return;
-        const due = dayIso(this.tlStart + Math.floor(x / this.dayW));
-        this.st.undoable([t], ['due'], () => this.st.datesText(t), () => {
-            t.due = due;
-            this.st.touch(t);
-        });
-    },
 });

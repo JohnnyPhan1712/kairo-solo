@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { tlAxis, tlHeader, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
+import { tlAxis, tlHeader, criticalPath, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -165,4 +165,23 @@ assert.deepEqual(foldMatch(['A'], 'junk'), []);
     const w = tlHeader(from, 14, 'week', 24);
     assert.deepEqual(w.bottom.map((r) => r.label), ['28 – 4', '5 – 11']);
     assert.deepEqual(tlHeader(from, 7, 'day', 40).bottom.map((r) => r.off), [false, false, false, false, false, true, true]);
+}
+
+// G3: critical path. A → B → D ends last; C waits for A with free days between (slack), E ends earlier.
+{
+    const t = (id, from, to, blockedBy = []) => ({ id, from, to, blockedBy });
+    const items = [t(1, '2026-12-01', '2026-12-04'), t(2, '2026-12-05', '2026-12-10', [1]), t(3, '2026-12-08', '2026-12-09', [1]), t(4, '2026-12-11', '2026-12-18', [2, 3]), t(5, '2026-12-01', '2026-12-02')];
+    const cp = criticalPath(items, false);
+    assert.deepEqual([...cp.ids].sort(), [1, 2, 4]);
+    assert.deepEqual([...cp.links].sort(), ['1-2', '2-4']);
+    assert.equal(cp.end, '2026-12-18');
+    // Friday Dec 4 → Monday Dec 7: tight only when weekends do not count
+    const wk = [t(1, '2026-12-01', '2026-12-04'), t(2, '2026-12-07', '2026-12-09', [1])];
+    assert.deepEqual([...criticalPath(wk, true).ids].sort(), [1, 2]);
+    assert.deepEqual([...criticalPath(wk, false).ids], [2]);
+    // a clash (starts before the other is due) is on the path; ties at the end all count; nothing: empty
+    assert.deepEqual([...criticalPath([t(1, '2026-12-01', '2026-12-08'), t(2, '2026-12-05', '2026-12-08', [1]), t(3, '2026-12-08', '2026-12-08')], false).ids].sort(), [1, 2, 3]);
+    assert.deepEqual(criticalPath([], false), { ids: new Set(), links: new Set(), end: null });
+    // a loop in bad data stops
+    assert.deepEqual([...criticalPath([t(1, '2026-12-01', '2026-12-02', [2]), t(2, '2026-12-02', '2026-12-02', [1])], false).ids].sort(), [1, 2]);
 }

@@ -101,6 +101,7 @@ class MyTasksService
                 'route' => $p->route_color,
                 'role' => $p->pivot->role,
                 'shift' => $p->dependency_shift ?? 'none', // Đợt 16: dời theo phụ thuộc
+                'workDays' => $p->work_days ?? 'all', // G3: đường găng chỉ đếm ngày làm việc khi 'business'
                 'columns' => $this->columnAccess($p, $user), // Đợt 20: Field access của Assignee, Due date
                 'archived' => (bool) $p->archived_at,
                 'members' => $p->users->map(fn ($u) => $people[$u->id])->values(),
