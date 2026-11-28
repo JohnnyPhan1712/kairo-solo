@@ -9,3 +9,6 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# thư mẫu ký DKIM: giữ nguyên byte (CRLF), không đổi xuống dòng
+tests/Fixtures/dkim/*.eml -text

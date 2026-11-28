@@ -249,4 +249,10 @@ class User extends Authenticatable implements OAuthenticatable
     {
         return $this->hasMany(InboundEmail::class);
     }
+
+    /** @return HasMany<UserEmail, $this> email phụ (Email forwarding kiểu Asana) */
+    public function emails(): HasMany
+    {
+        return $this->hasMany(UserEmail::class);
+    }
 }

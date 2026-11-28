@@ -41,7 +41,8 @@ class DocumentService
     /** $inline: ảnh chèn vào văn bản (Đợt 23), không hiện ở Attachments, Documents; tệp khác luôn là tệp đính kèm. */
     public function upload(Task|Page|Project|User $owner, User $actor, UploadedFile $file, bool $inline = false): Attachment
     {
-        $ext = Str::lower(pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION) ?: $file->getClientOriginalExtension());
+        // bỏ dấu chấm, khoảng trắng cuối tên: `x.php.` hay `x.php ` vẫn là .php
+        $ext = Str::lower(pathinfo(rtrim($file->getClientOriginalName(), ". \t"), PATHINFO_EXTENSION) ?: $file->getClientOriginalExtension());
         if (in_array($ext, self::BLOCKED_EXT, true)) {
             $this->fail('file', 'Executable and script files (.php, .exe, .js, .html, .svg...) are not allowed.');
         }

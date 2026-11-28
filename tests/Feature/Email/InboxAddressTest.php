@@ -6,10 +6,13 @@ use App\Models\InboundEmail;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\UserEmail;
 use App\Services\ProjectService;
+use App\Support\MailAuth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\SignedMail;
 use Tests\TestCase;
 
 /** Settings → Inbox address: UC32 (FR34, NFR05). */
@@ -26,6 +29,7 @@ class InboxAddressTest extends TestCase
         parent::setUp();
         config(['services.inbound_email.signing_key' => self::KEY, 'services.inbound_email.domain' => 'in.kairo.test']);
         Storage::fake('local');
+        $this->app->instance(MailAuth::class, SignedMail::trust());
         $this->me = User::factory()->create(['timezone' => 'Asia/Ho_Chi_Minh']);
     }
 
@@ -33,8 +37,24 @@ class InboxAddressTest extends TestCase
     {
         $ts = (string) now()->timestamp;
         $token = Str::random(50);
-        $this->post('/webhooks/inbound-email', ['recipient' => $to, 'sender' => 'office@example.edu', 'subject' => $subject,
-            'Message-Id' => '<'.Str::random(12).'@x>', 'timestamp' => $ts, 'token' => $token, 'signature' => hash_hmac('sha256', $ts.$token, self::KEY)])->assertOk();
+        $this->post('/webhooks/inbound-email/mime', ['recipient' => $to, 'sender' => 'office@example.edu',
+            // địa chỉ chung: thư của chính mình; địa chỉ có mã: thư của văn phòng (đã xác thực thì ghi email ở From)
+            'body-mime' => SignedMail::raw(['From' => preg_match('/^x[+@]/', $to) ? $this->me->email : 'office@example.edu', 'To' => $to, 'Subject' => $subject]),
+            'timestamp' => $ts, 'token' => $token, 'signature' => hash_hmac('sha256', $ts.$token, self::KEY),
+        ])->assertOk();
+    }
+
+    public function test_the_shared_address_comes_first_with_the_emails_i_can_send_from(): void
+    {
+        UserEmail::forceCreate(['user_id' => $this->me->id, 'email' => 'me@uit.edu.vn', 'verified_at' => now()]);
+        UserEmail::forceCreate(['user_id' => $this->me->id, 'email' => 'pending@uit.edu.vn']);
+        $this->deliver('x@in.kairo.test', 'Sent to the shared address');
+        $this->deliver($this->me->inbox_token.'@in.kairo.test', 'Sent to the private address');
+
+        $this->actingAs($this->me)->get('/settings/inbox-address?partial=1')->assertOk()
+            ->assertSeeInOrder(['x@in.kairo.test', $this->me->email.' or me@uit.edu.vn', 'For Gmail auto-forwarding rules', $this->me->inbox_token.'@in.kairo.test'])
+            ->assertDontSee('pending@uit.edu.vn')
+            ->assertSeeInOrder(['Sent to the private address', 'Private address', 'Sent to the shared address', 'x@in.kairo.test']);
     }
 
     public function test_guests_are_sent_to_sign_in(): void
@@ -109,13 +129,13 @@ class InboxAddressTest extends TestCase
         ProjectMember::create(['project_id' => $viewer->id, 'user_id' => $this->me->id, 'role' => ProjectMember::VIEWER]);
         $archived = $projects->create($this->me, 'Old term');
         $archived->forceFill(['archived_at' => now()])->save();
-        $token = $this->me->inbox_token;
-        $this->deliver("$token+p{$mine->id}@in.kairo.test", 'Into the thesis');
-        $this->deliver("$token+p{$viewer->id}@in.kairo.test", 'Back to my tasks');
+        $this->deliver("x+p{$mine->id}@in.kairo.test", 'Into the thesis');
+        $this->deliver("x+p{$viewer->id}@in.kairo.test", 'Back to my tasks');
 
+        // Q11: địa chỉ dự án có mã không hiện nữa
         $this->actingAs($this->me)->get('/settings/inbox-address?partial=1')->assertOk()
-            ->assertSee("$token+p{$mine->id}@in.kairo.test")->assertSee("$token+p{$editor->id}@in.kairo.test")
-            ->assertDontSee("+p{$viewer->id}@")->assertDontSee("+p{$archived->id}@")
+            ->assertSee("x+p{$mine->id}@in.kairo.test")->assertSee("x+p{$editor->id}@in.kairo.test")
+            ->assertDontSee('Read only club')->assertDontSee('Old term')->assertDontSee($this->me->inbox_token.'+p')
             ->assertSee('Added to Thesis')->assertSee('Added to My tasks');
     }
 }

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\AuditService;
 use App\Services\DocumentService;
 use App\Services\ProjectService;
+use App\Support\MailAuth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
+use Tests\SignedMail;
 use Tests\TestCase;
 
 /** Email thành việc qua webhook Mailgun: UC31 (BR33, BR43, NFR05, NFR08). */
@@ -38,6 +40,7 @@ class InboundEmailTest extends TestCase
         parent::setUp();
         config(['services.inbound_email.signing_key' => self::KEY, 'services.inbound_email.domain' => 'in.kairo.test']);
         Storage::fake('local');
+        $this->app->instance(MailAuth::class, SignedMail::trust());
         $this->me = User::factory()->create();
     }
 
@@ -46,7 +49,7 @@ class InboundEmailTest extends TestCase
         return ($user ?? $this->me)->inbox_token.'@in.kairo.test';
     }
 
-    /** Một lần gọi webhook đã ký đúng kiểu Mailgun; $over ghi đè trường, $files là tệp attachment-N. */
+    /** Một lần gọi webhook đã ký đúng kiểu Mailgun; $over ghi đè trường, $files là tệp attachment-N. Mặc định thư do chính mình gửi. */
     private function mail(array $over = [], array $files = []): TestResponse
     {
         $ts = $over['timestamp'] ?? (string) now()->timestamp;
@@ -57,6 +60,10 @@ class InboundEmailTest extends TestCase
             'timestamp' => $ts, 'token' => $token,
             'signature' => hash_hmac('sha256', (is_array($ts) ? '' : $ts).(is_array($token) ? '' : $token), self::KEY),
         ];
+        // địa chỉ chung x@ / x+p{id}@: thư gốc có chữ ký DKIM thật của chính mình (BR103)
+        if (is_string($fields['recipient']) && preg_match('/^x[+@]/i', $fields['recipient'])) {
+            $fields['body-mime'] ??= SignedMail::raw(['From' => $this->me->email, 'To' => $fields['recipient'], 'Subject' => (string) $fields['subject']]);
+        }
 
         return $this->call('POST', '/webhooks/inbound-email', $fields, [], $files);
     }
@@ -110,7 +117,7 @@ class InboundEmailTest extends TestCase
 
     private function projectAddress(Project|string $project): string
     {
-        return $this->me->inbox_token.'+'.(is_string($project) ? $project : 'p'.$project->id).'@in.kairo.test';
+        return 'x+'.(is_string($project) ? $project : 'p'.$project->id).'@in.kairo.test';
     }
 
     #[DataProvider('editors')]
@@ -165,17 +172,20 @@ class InboundEmailTest extends TestCase
     public function test_inbox_row_shows_who_sent_the_email_and_why_it_went_to_my_tasks(): void
     {
         $this->mail(['recipient' => $this->projectAddress('p999999'), 'sender' => 'Dr. Nguyen <nguyen@uit.edu.vn>'])->assertOk();
+        // thư đã xác thực: ghi email người gửi thật ở From, không ghi phong bì `sender` của Mailgun
 
-        $row = $this->actingAs($this->me)->get('/inbox')->assertOk()->assertDontSee('<nguyen@', false)->viewData('rows')[0]; // hiện bằng x-text
+        $row = $this->actingAs($this->me)->get('/inbox')->assertOk()->viewData('rows')[0];
         $this->assertSame('email_issue', $row['type']);
-        $this->assertStringStartsWith('Email from Dr. Nguyen <nguyen@uit.edu.vn>', $row['text']);
+        $this->assertStringStartsWith('Email from '.$this->me->email.':', $row['text']);
         $this->assertStringEndsWith('can no longer add tasks, so it went to My tasks', $row['text']);
     }
 
-    public function test_project_address_of_someone_else_token_is_still_skipped(): void
+    public function test_project_addresses_with_a_token_are_retired(): void
     {
         $project = $this->project();
 
+        // Q11: thư tới `{token}+p{id}@` bỏ im lặng, kể cả token đúng; `nobody+p..` cũng vậy
+        $this->mail(['recipient' => $this->me->inbox_token.'+p'.$project->id.'@in.kairo.test'])->assertOk();
         $this->mail(['recipient' => 'nobody+p'.$project->id.'@in.kairo.test'])->assertOk();
 
         $this->assertSame([0, 0], [Task::count(), InboundEmail::count()]);
@@ -397,6 +407,53 @@ class InboundEmailTest extends TestCase
         $this->assertSame(['form.pdf', 'guide.docx'], $files->pluck('name')->all());
         $this->assertSame($this->me->id, $files[0]->creator_id);
         Storage::disk('local')->assertExists($files[0]->path);
+    }
+
+    public function test_a_raw_mime_email_gives_its_subject_text_and_attachments(): void
+    {
+        $part = fn (string $head, string $body) => "--b\r\n$head\r\n\r\n$body\r\n";
+        $raw = SignedMail::unsigned(['From' => 'Dr <dr@uit.edu.vn>', 'To' => $this->address(), 'MIME-Version' => '1.0',
+            'Subject' => '=?UTF-8?B?'.base64_encode('Góp ý đề cương').'?=', 'Content-Type' => 'multipart/mixed; boundary="b"'],
+            $part("Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit", 'Sửa mục 3.')
+            .$part("Content-Type: application/pdf; name=\"form.pdf\"\r\nContent-Disposition: attachment; filename=\"form.pdf\"\r\nContent-Transfer-Encoding: base64",
+                base64_encode("%PDF-1.4\n%%EOF\n"))
+            .$part("Content-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=\"setup.exe\"", 'MZ')."--b--\r\n");
+        $before = glob(sys_get_temp_dir().'/kairo-mail-*') ?: [];
+
+        $this->mail(['body-mime' => $raw, 'subject' => 'ignored', 'body-plain' => 'ignored'])->assertOk();
+
+        $task = $this->tasksOf($this->me)->sole();
+        $this->assertSame(['Góp ý đề cương', 'Sửa mục 3.'], [$task->title, $task->description]);
+        $files = Attachment::where('attachable_id', $task->id)->where('attachable_type', 'task')->get();
+        $this->assertSame(['form.pdf'], $files->pluck('name')->all()); // .exe bị bỏ như tệp Mailgun gửi
+        Storage::disk('local')->assertExists($files[0]->path);
+        $this->assertSame($before, glob(sys_get_temp_dir().'/kairo-mail-*') ?: []); // tệp tạm đã xóa
+        // HTML-only: bỏ thẻ
+        $html = SignedMail::unsigned(['From' => 'dr@uit.edu.vn', 'To' => $this->address(), 'Content-Type' => 'text/html; charset=utf-8'], '<p>Hello &amp; <b>world</b></p>');
+        $this->mail(['body-mime' => $html])->assertOk();
+        $this->assertSame('Hello & world', Task::latest('id')->first()->description);
+    }
+
+    public function test_a_failure_while_reading_the_raw_email_keeps_the_token_and_leaves_no_temp_file(): void
+    {
+        $this->app->instance(MailAuth::class, new MailAuth(fn () => throw new RuntimeException('DNS down')));
+        $raw = SignedMail::raw(['From' => $this->me->email, 'To' => 'x@in.kairo.test', 'Content-Type' => 'multipart/mixed; boundary="b"'],
+            "--b\r\nContent-Type: text/plain\r\n\r\nHi\r\n--b\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=\"a.pdf\"\r\n\r\n%PDF-1.4\r\n--b--\r\n");
+        $over = ['recipient' => 'x@in.kairo.test', 'body-mime' => $raw, 'timestamp' => (string) now()->timestamp, 'token' => Str::random(50)];
+        $before = glob(sys_get_temp_dir().'/kairo-mail-*') ?: [];
+
+        $this->withoutExceptionHandling();
+        try {
+            $this->mail($over);
+            $this->fail('expected the DNS error');
+        } catch (RuntimeException) {
+        }
+        $this->assertSame($before, glob(sys_get_temp_dir().'/kairo-mail-*') ?: []);
+
+        // Mailgun gửi lại đúng yêu cầu đó: token chưa bị đốt
+        $this->app->instance(MailAuth::class, SignedMail::trust());
+        $this->mail($over)->assertOk();
+        $this->assertSame('Hi', Task::where('source', 'email')->sole()->description);
     }
 
     public function test_only_the_first_ten_attachments_are_read(): void

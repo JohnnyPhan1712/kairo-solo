@@ -1,9 +1,10 @@
 {{-- Đợt 25: menu ⌄ cạnh "My tasks" như Asana (Add tasks via email, Sync/Export ›), bỏ Add tasks via AI và Google Sheets.
      Nằm trong taskView (mode my): CSV mở hộp Export đặt sẵn All tasks, All columns; Print là printView().
-     2026-11-27: bỏ link .ics; mục Google Calendar mở Settings › Apps (Kairo tự ghi Due lên lịch chính). --}}
+     2026-11-27: bỏ link .ics; mục Google Calendar mở Settings › Apps (Kairo tự ghi Due lên lịch chính).
+     2026-11-28: địa chỉ chung x@ như Asana (nhận ra người qua email gửi); địa chỉ có mã ở Settings › Inbox address. --}}
 @php
     $user = auth()->user();
-    $address = \App\Services\EmailToTaskService::address($user);
+    $address = \App\Services\EmailToTaskService::shared();
     $row = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
 @endphp
 <div x-data="{ mail: false, copied: false, copy(v) { navigator.clipboard.writeText(v).then(() => { this.copied = true; setTimeout(() => this.copied = false, 1600) }) } }" class="flex items-center">
@@ -40,6 +41,7 @@
                         <li>The subject will be the task name</li>
                         <li>The body will be the task description</li>
                         <li>All email attachments will be attached to the task</li>
+                        <li>Send it from {{ $user->email }} or another email you confirmed in Settings › Profile, with this address in To or Cc (not Bcc)</li>
                         <li>Each project has its own address too, to add the task straight to that project</li>
                     </ul>
                     <a href="{{ url('/settings/inbox-address') }}" class="mt-4 inline-block text-accent-text hover:underline">Learn more</a>

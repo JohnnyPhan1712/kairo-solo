@@ -21,17 +21,12 @@ class ProfileController extends Controller
 {
     public function edit(Request $request): View
     {
-        return view('account.profile', ['user' => $request->user()]);
+        return view('account.profile', ['user' => $request->user(), 'emails' => $request->user()->emails()->orderBy('id')->get()]);
     }
 
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $user = $request->user();
-        $user->fill($request->safe()->only(['name', 'email', 'about']));
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
-        $user->save();
+        $request->user()->update($request->validated()); // email không sửa ở đây (Q13)
 
         return back()->with('status', 'Profile saved');
     }

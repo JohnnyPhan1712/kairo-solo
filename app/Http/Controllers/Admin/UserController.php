@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\NotificationMail;
 use App\Models\User;
 use App\Services\AdminUserService;
+use App\Services\UserEmailService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -44,10 +45,12 @@ class UserController extends Controller
         $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class,
+                fn ($attr, $value, $fail) => UserEmailService::takenBySomeoneElse((string) $value) && $fail('The email has already been taken.')],
         ], ['email.unique' => 'This email already has an account.']);
         $password = Str::password(12, symbols: false); // không ký tự đặc biệt: dễ gõ lại từ email
         $user = User::open($data + ['password' => $password, 'must_change_password' => true]);
+        $user->markEmailAsVerified(); // Q13: quản trị viên cấp tài khoản cho đúng email, mật khẩu gửi vào chính email đó
         try {
             // send, không queue: mật khẩu không nằm dạng chữ rõ trong bảng jobs/failed_jobs, và lỗi gửi thật báo được cho quản trị viên
             Mail::to($user->email)->send(new NotificationMail('account', 'Your Kairo account is ready', [

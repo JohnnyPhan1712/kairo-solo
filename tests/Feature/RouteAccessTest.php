@@ -15,7 +15,7 @@ class RouteAccessTest extends TestCase
         '/',                       // chuyển sang /schedule, khách bị chuyển tiếp sang đăng nhập
         'login', 'login/check', 'register', 'forgot-password', 'reset-password', 'reset-password/{token}', // middleware guest; register, login/check 404 khi tắt đăng ký
         'invitations/{token}',     // UC22: khách xem lời mời rồi đăng nhập hoặc đăng ký
-        'webhooks/inbound-email',  // UC31: xác thực chữ ký Mailgun
+        'webhooks/inbound-email', 'webhooks/inbound-email/mime', // UC31: xác thực chữ ký Mailgun
         'up', 'storage/{path}',    // của Laravel
         'POST oauth/token',        // MCP (Passport): ứng dụng đổi mã lấy chìa khóa, xác thực bằng mã và client
         'GET|HEAD oauth/authorize', // MCP (Passport): tự chuyển khách sang đăng nhập; POST/DELETE vẫn phải có auth

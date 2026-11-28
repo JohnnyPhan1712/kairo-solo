@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'message_id', 'subject', 'sender', 'received_at', 'task_id'])]
+#[Fillable(['user_id', 'message_id', 'subject', 'sender', 'recipient', 'received_at', 'task_id'])]
 #[WithoutTimestamps]
 class InboundEmail extends Model
 {
