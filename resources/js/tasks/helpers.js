@@ -263,4 +263,22 @@ export const undoValues = (cur, was, now) => {
     });
     return out;
 };
+// Kế hoạch Undo bước 5: lời hứa theo khóa (id việc), giải một lần; toast "Task completed" chờ PATCH status xong mới Undo
+export const pending = () => {
+    const m = new Map();
+    return {
+        wait(key) {
+            if (!m.has(key)) {
+                let resolve;
+                const p = new Promise((r) => (resolve = r));
+                m.set(key, { p, resolve });
+            }
+            return m.get(key).p;
+        },
+        settle(key, value) {
+            const w = m.get(key);
+            if (w) m.delete(key), w.resolve(value);
+        },
+    };
+};
 export const toastOf = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));

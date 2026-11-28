@@ -6,6 +6,7 @@ use App\Models\Attachment;
 use App\Models\AuditLog;
 use App\Models\Comment;
 use App\Models\Field;
+use App\Models\InboxNotification;
 use App\Models\Message;
 use App\Models\Page;
 use App\Models\Project;
@@ -99,6 +100,12 @@ class AuditService
             $this->batch = null;
             $this->deleted = [];
         }
+    }
+
+    /** batch_id của lô đang mở (dòng Inbox ghi kèm để Undo xóa được, Q4); null khi không trong lô. */
+    public function batchId(): ?string
+    {
+        return $this->batch;
     }
 
     public function requireBatch(Model $model): void
@@ -239,7 +246,11 @@ class AuditService
         $items->each(fn ($l) => $this->abortIfBlocked($l, $this->find($l->auditable_type, $l->auditable_id), $user));
         abort_if($long && $this->changedSince($logs), 409, 'Something in it was changed after, so it cannot be undone. Restore single values from History in Kairo.');
 
-        return $this->safely(fn () => $this->batch(fn () => $logs->reverse()->each(fn ($log) => $this->reverse($log))));
+        return $this->safely(fn () => $this->batch(function () use ($logs, $batch) {
+            $hard = $this->untouchedRepeats($logs);
+            $logs->reverse()->each(fn ($log) => $this->reverse($log, $log->auditable_type === 'task' && in_array($log->auditable_id, $hard)));
+            InboxNotification::where('type', 'unblocked')->where('data->batch_id', $batch)->delete(); // Q4
+        }));
     }
 
     /**
@@ -302,6 +313,32 @@ class AuditService
                 || Task::whereIn('parent_id', $tasks)->whereNotIn('id', $tasks)->where('created_at', '>', $after)->exists()));
     }
 
+    /**
+     * Q3: lần lặp kế tiếp sinh trong lô hoàn thành (cùng việc con của nó) còn nguyên thì Undo xóa hẳn, không để bản thừa trong
+     * Trash. Đã bị sửa, xong, bình luận, thêm tệp, việc con, khối giờ hay kế hoạch ngày thì vào Trash như Undo tạo việc.
+     *
+     * @return list<int> id việc được xóa hẳn
+     */
+    private function untouchedRepeats(Collection $logs): array
+    {
+        if (! $logs->contains('action', 'completed')) {
+            return [];
+        }
+        $created = $logs->where('auditable_type', 'task')->where('action', 'created')->pluck('auditable_id')->all();
+        $tasks = Task::whereIn('id', $created)->get()->keyBy('id');
+        $after = $logs->max('id');
+        $clean = fn (Task $t) => $t->status === Task::TODO && $t->planned_on === null
+            && ! AuditLog::where('auditable_type', 'task')->where('auditable_id', $t->id)->where('id', '>', $after)->exists()
+            && ! $t->comments()->withTrashed()->exists() && ! $t->attachments()->withTrashed()->exists() && ! $t->timeBlocks()->exists()
+            && ! Task::withTrashed()->where('parent_id', $t->id)->whereNotIn('id', $created)->exists();
+
+        // Cả nhà còn nguyên mới xóa hẳn: xóa hẳn việc cha kéo theo việc con (khóa ngoại cascade)
+        return $tasks->filter(fn (Task $t) => ! in_array($t->parent_id, $created))
+            ->flatMap(fn (Task $root) => ($family = $tasks->filter(fn (Task $t) => $t->id === $root->id || $t->parent_id === $root->id))
+                ->every($clean) ? $family->keys()->all() : [])
+            ->values()->all();
+    }
+
     private function safely(callable $fn): string
     {
         try {
@@ -311,13 +348,13 @@ class AuditService
         }
     }
 
-    private function reverse(AuditLog $log): void
+    private function reverse(AuditLog $log, bool $hard = false): void
     {
         $model = $this->find($log->auditable_type, $log->auditable_id);
 
         match ($log->action) {
             'deleted' => $this->undelete($log, $model),
-            'created' => $model && ! ($model->isSoftDeletable() && $model->trashed()) ? $model->delete() : null,
+            'created' => $model && ! ($model->isSoftDeletable() && $model->trashed()) ? ($hard ? $model->forceDelete() : $model->delete()) : null,
             'updated', 'completed', 'reopened', 'moved' => $model ? $this->apply($model, $log->old_values ?? []) : null, // moved: page đổi nơi chứa (2026-11-21)
             default => null,
         };

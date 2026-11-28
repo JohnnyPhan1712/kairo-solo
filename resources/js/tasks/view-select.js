@@ -89,8 +89,7 @@ export default () => ({
     },
     bulkComplete() {
         const list = this.selTasks.filter((t) => t.status !== 'done');
-        list.forEach((t) => this.st.toggleDone(t));
-        this.$dispatch('app-toast', `${list.length} tasks completed`);
+        if (list.length) this.st.doneToast(list.map((t) => this.st.toggleDone(t, true)), list.length === 1 ? 'Task completed' : `${list.length} tasks completed`);
     },
     async bulkCopyLinks() {
         const links = this.sel.map((id) => `${location.origin}${location.pathname}?task=${id}`).join('\n');

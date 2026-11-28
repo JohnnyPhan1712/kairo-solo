@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { snapshot, changedOf, undoValues, calFold, dateBucket, fileKind, filterRule, isHtml, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
+import { snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -109,3 +109,13 @@ const cur = { 5: 'b', 7: 'later', 9: 'new' };
 assert.deepEqual(undoValues(cur, { 5: 'a', 7: 'x' }, { 5: 'b', 7: 'x', 9: 'new' }), { 5: 'a', 7: 'later' });
 assert.deepEqual(cur, { 5: 'b', 7: 'later', 9: 'new' });
 assert.deepEqual(undoValues({ 5: ['p'] }, {}, {}), { 5: ['p'] });
+
+// Completion Undo (Undo plan step 5): one promise per task, settled once (a later settle is ignored), a fresh one after
+const waits = pending();
+const first = waits.wait(7);
+assert.equal(waits.wait(7), first);
+waits.settle(7, { batch_id: 'b1' });
+waits.settle(7, null);
+assert.deepEqual(await first, { batch_id: 'b1' });
+assert.notEqual(waits.wait(7), first);
+waits.settle(8, 'nobody waits');

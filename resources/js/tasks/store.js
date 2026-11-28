@@ -610,8 +610,11 @@ export default function register(Alpine, cfg) {
             // Deleted on the server; Undo calls POST /undo/{batch} before putting it back
             return window.taskSync.remove(t, back);
         },
-        toggleDone(t) {
+        // Q1 (kế hoạch Undo bước 5): tick hoàn thành hiện toast Undo (quiet: người gọi gộp một toast, bulkComplete); bỏ tick
+        // thì không. Trả { t, blocks, sent } của lần hoàn thành cho doneToast, null khi bỏ tick.
+        toggleDone(t, quiet = false) {
             const log = this.histOf(t); // before the change, or the made-up history would already hold it
+            const blocks = this.blocks.filter((b) => b.task === t.id).map((b) => ({ ...b }));
             t.status = t.status === 'done' ? 'todo' : 'done';
             t.completedAt = t.status === 'done' ? stamp(this.now) : '';
             if (t.status === 'done' && !Alpine.store('planner')?.grid) {
@@ -622,6 +625,24 @@ export default function register(Alpine, cfg) {
             }
             this.touch(t);
             log.unshift({ id: 'h' + ++this.seq, by: this.me, at: stamp(this.now), action: t.status === 'done' ? 'completed' : 'reopened', fresh: true });
+            if (t.status !== 'done') return null;
+            const done = { t, blocks, sent: window.taskSync?.completed(t) };
+            if (!quiet) this.doneToast([done], 'Task completed');
+            return done;
+        },
+        // Undo chờ PATCH status xong rồi gỡ lô trên máy chủ (trạng thái, lặp lại, khối giờ, lần kế tiếp, Inbox); khối giờ trên
+        // trang về như lúc tick (có lưới Schedule thì lưới giữ khối). Không có máy chủ (bản thử) thì chỉ bỏ tick.
+        doneToast(list, text) {
+            const undo = async () => {
+                const sync = window.taskSync;
+                const ok = sync ? (await Promise.all(list.map((d) => d.sent))).map((r, i) => r && { r, d: list[i] }).filter(Boolean) : list.map((d) => ({ d }));
+                if (!ok.length) throw new Error('Nothing to undo: the task was not saved as completed');
+                if (sync) await sync.undoDone(ok.map((x) => x.r));
+                else ok.forEach(({ d }) => d.t.status === 'done' && ((d.t.status = 'todo'), (d.t.completedAt = ''), this.touch(d.t)));
+                const grid = Alpine.store('planner')?.grid;
+                ok.forEach(({ d }) => d.blocks.forEach((b) => (grid ? grid.adopt(b) : (this.blocks = [...this.blocks.filter((x) => String(x.id) !== String(b.id)), b]))));
+            };
+            toastOf({ text, undo, done: 'Undone' });
         },
         // Moving a task to another project (or to "Only me"): the old project's field values and its links to the old
         // project's tasks stay behind, the assignee and subtask people must be members, the task lands in the new project's

@@ -362,8 +362,13 @@ class TaskService
 
     // ---------- Trạng thái (UC06, UC10) ----------
 
-    /** complete, reopen (UC06). Trả lần kế tiếp vừa sinh khi hoàn thành việc lặp (Đợt 9), còn lại null. */
-    public function setStatus(Task $task, User $user, string $action): ?Task
+    /**
+     * complete, reopen (UC06). Trả [lần kế tiếp vừa sinh khi hoàn thành việc lặp (Đợt 9) hoặc null, batch_id]: khối giờ bị
+     * xóa, bị cắt, lần kế tiếp, dòng Inbox unblocked chung một lô để toast Undo trả lại hết (kế hoạch Undo bước 5).
+     *
+     * @return array{0: ?Task, 1: string}
+     */
+    public function setStatus(Task $task, User $user, string $action): array
     {
         $ok = match ($action) {
             'complete' => $task->status === Task::TODO,
@@ -373,8 +378,8 @@ class TaskService
             $this->fail('status', 'This task cannot do that now.');
         }
 
-        return DB::transaction(function () use ($task, $user, $action) {
-            $next = null;
+        $next = null;
+        $batch = $this->audit->batch(function () use ($task, $user, $action, &$next) {
             match ($action) {
                 'complete' => $next = $this->complete($task, $user),
                 'reopen' => $task->fill(['status' => Task::TODO, 'completed_at' => null]),
@@ -383,9 +388,9 @@ class TaskService
             if ($action === 'complete') {
                 $this->dependencies->notifyUnblocked($task, $user);
             }
-
-            return $next;
         });
+
+        return [$next, $batch];
     }
 
     /** BR28: hoàn thành trả lại giờ. Việc lặp (Đợt 9): sinh lần kế tiếp (trả về), việc vừa xong thôi lặp (như Asana). */
@@ -400,7 +405,10 @@ class TaskService
         $this->dropBlocks($task);
         $now = now();
         foreach ($task->timeBlocks()->where('start_at', '<=', $now)->where('end_at', '>', $now)->get() as $running) {
+            $end = $running->getRawOriginal('end_at');
             $running->update(['end_at' => max($now->copy()->ceilMinutes(15), $running->start_at->copy()->addMinutes(15))]);
+            // TimeBlock chỉ tự ghi lúc xóa: ghi tay giờ kết thúc cũ để Undo kéo dài lại khối đang chạy
+            $this->audit->record($running, 'updated', ['end_at' => $end], ['end_at' => $running->getRawOriginal('end_at')]);
         }
 
         return $next;

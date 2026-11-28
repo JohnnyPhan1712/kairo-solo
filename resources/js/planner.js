@@ -832,12 +832,14 @@ export default function initPlanner(root, sync = null) {
 
     // What the board does to blocks goes through the grid, so eventChange saves it (sync.move) and puts it back when refused
     pl.grid = {
-        // 2026-11-19: khối máy chủ vừa tạo (Convert sự kiện): chỉ đặt lên lưới, không gửi lại; refresh() chép vào store
+        // 2026-11-19: khối máy chủ vừa tạo (Convert sự kiện): chỉ đặt lên lưới, không gửi lại; refresh() chép vào store.
+        // Undo hoàn thành (kế hoạch Undo bước 5): khối đã có (bị cắt) thì về đúng giờ máy chủ vừa trả lại
         adopt(b) {
-            if (cal.getEventById(b.id)) return;
+            const had = cal.getEventById(b.id);
             const t = tasks().get(b.task);
             quiet = true;
-            cal.addEvent({ id: b.id, title: t?.title || '', start: b.start, end: b.end, extendedProps: { kind: 'block', code: '', route: tasks().route(t?.project || ''), taskId: b.task } });
+            if (had) had.setDates(b.start, b.end);
+            else cal.addEvent({ id: b.id, title: t?.title || '', start: b.start, end: b.end, extendedProps: { kind: 'block', code: '', route: tasks().route(t?.project || ''), taskId: b.task } });
             quiet = false;
             refresh();
         },

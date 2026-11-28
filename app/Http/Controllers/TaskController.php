@@ -120,9 +120,10 @@ class TaskController extends Controller
     {
         $action = $request->validate(['action' => ['required', 'in:complete,reopen']])['action'];
         $this->authorize('update', $task);
-        $next = $this->tasks->setStatus($task, $request->user(), $action); // việc lặp: lần kế tiếp vừa sinh (Đợt 9)
+        // việc lặp: lần kế tiếp vừa sinh (Đợt 9); batch_id cho toast "Task completed · Undo" (kế hoạch Undo bước 5)
+        [$next, $batch] = $this->tasks->setStatus($task, $request->user(), $action);
 
-        return response()->json($this->presenter->present($task->fresh(), $request->user())
+        return response()->json($this->presenter->present($task->fresh(), $request->user()) + ['batch_id' => $batch]
             + ($next ? ['next' => $this->presenter->present($next->fresh(), $request->user())] : []));
     }
 
