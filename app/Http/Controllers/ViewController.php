@@ -34,7 +34,7 @@ class ViewController extends Controller
 
     private const NESTED = [
         'board' => ['cardSize', 'colorColumns', 'wrapTaskName', 'subtasks', 'fields'],
-        'timeline' => ['columns', 'colorBy', 'critical', 'baseline', 'showBaseline', 'autoSchedule'],
+        'timeline' => ['columns', 'colorBy', 'critical', 'baseline', 'showBaseline', 'autoSchedule', 'widths'],
         'calendar' => ['colorBy', 'narrowWeekends'],
     ];
 
@@ -232,6 +232,8 @@ class ViewController extends Controller
             $p.'config.timeline.baseline' => ['nullable', 'date_format:Y-m-d'], // G4: ngày của baseline (GET /projects/{project}/baseline)
             $p.'config.timeline.showBaseline' => ['boolean'],
             $p.'config.timeline.autoSchedule' => ['boolean'], // G5: Auto-schedule tasks
+            $p.'config.timeline.widths' => ['nullable', 'array', 'max:10'], // độ rộng Name (khóa name) và từng cột của Gantt
+            $p.'config.timeline.widths.*' => ['integer', 'min:1', 'max:100000'],
             $p.'config.calendar' => ['nullable', 'array'],
             $p.'config.calendar.colorBy' => ['nullable', 'string', 'max:40'],
             $p.'config.calendar.narrowWeekends' => ['boolean'],
@@ -264,6 +266,12 @@ class ViewController extends Controller
         }
         if (isset($config['nameW'])) {
             $config['nameW'] = $clamp($config['nameW'], 'name');
+        }
+        if (is_array($config['timeline']['widths'] ?? null)) {
+            // chỉ Name và các cột của bảng Gantt (TL_COLUMNS ở resources/js/tasks/helpers.js)
+            $widths = Arr::only($config['timeline']['widths'], ['name', 'dates', 'duration', 'blockedBy', 'blocking']);
+            $config['timeline']['widths'] = array_map(fn ($w) => $clamp($w, 'col'), Arr::except($widths, 'name'))
+                + (isset($widths['name']) ? ['name' => $clamp($widths['name'], 'name')] : []);
         }
 
         return $config;

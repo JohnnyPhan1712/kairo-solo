@@ -17,9 +17,9 @@ export default () => ({
     get tlDays() {
         return this.tlAx.days;
     },
-    // The table: the name (272px) and the columns shown; folded, the names only.
+    // The table: the name (272px, or dragged: cfg.timeline.widths.name) and the columns shown; folded, the names only.
     get tlLeft() {
-        return this.tlNarrow ? 260 : 272 + this.tlShown.reduce((w, c) => w + c.w, 0);
+        return this.tlNarrow ? 260 : (this.cfg.timeline?.widths?.name || 272) + this.tlShown.reduce((w, c) => w + c.w, 0);
     },
     get tlWidth() {
         return this.tlDays * this.dayW;

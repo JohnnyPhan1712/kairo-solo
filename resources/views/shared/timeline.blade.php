@@ -10,14 +10,15 @@
         <div class="sticky top-0 z-30 flex h-[3.25rem] border-b border-line bg-bg">
             {{-- z-20: over the date badges and the selection band when a bar runs past the left edge --}}
             <div data-tl-left class="sticky left-0 z-20 flex shrink-0 items-center border-r border-line bg-bg text-[12px] text-fg-3" :style="'width:' + tlLeft + 'px'">
-                <span class="min-w-0 flex-1 pl-6">Name</span>
+                <span class="relative min-w-0 flex-1 self-stretch pl-6 leading-[3.25rem]">Name<span x-show="!tlNarrow" class="absolute inset-y-0 -right-[3px] z-10 w-1.5 cursor-col-resize hover:bg-accent/40" @pointerdown.stop="tlResize($event, 'name')" @dblclick.stop="tlFit('name')" @click.stop aria-hidden="true" title="Drag to resize, double-click to reset"></span></span>
                 {{-- The columns Options > Show/hide columns keeps (cfg.timeline), in its order --}}
                 <span x-show="!tlNarrow" class="flex shrink-0 self-stretch">
                     <template x-for="c in tlShown" :key="c.key">
-                        <span class="flex items-center border-l border-line" :class="c.key === 'assignee' ? 'justify-center' : 'px-2'" :style="'width:' + c.w + 'px'" :title="c.label">
+                        <span class="relative flex items-center border-l border-line" :class="c.key === 'assignee' ? 'justify-center' : 'px-2'" :style="'width:' + c.w + 'px'" :title="c.label">
                             <span class="truncate">
                                 <span x-show="c.key !== 'assignee'" x-text="c.label"></span><span x-show="c.key === 'assignee'"><x-icon name="user" :size="14" /><span class="sr-only">Assignee</span></span>
                             </span>
+                            <span x-show="!tlNarrow" class="absolute inset-y-0 -right-[3px] z-10 w-1.5 cursor-col-resize hover:bg-accent/40" @pointerdown.stop="tlResize($event, c.key)" @dblclick.stop="tlFit(c.key)" @click.stop aria-hidden="true" title="Drag to resize, double-click to reset"></span>
                         </span>
                     </template>
                 </span>

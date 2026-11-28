@@ -164,6 +164,11 @@ class MyTasksTest extends TestCase
         $save(['critical' => 'yes'])->assertJsonValidationErrors('config.timeline.critical');
         $save(['autoSchedule' => 'on'])->assertJsonValidationErrors('config.timeline.autoSchedule');
         $save(['baseline' => '20/11/2026'])->assertJsonValidationErrors('config.timeline.baseline');
+
+        // 2026-11-29: kéo độ rộng Name và cột của Gantt, kẹp như List (Name 240–800, cột 80–600)
+        $save(['widths' => ['name' => 5000, 'dates' => 10, 'blockedBy' => 200, 'junk' => 300]])->assertOk();
+        $this->assertEquals(['name' => 800, 'dates' => 80, 'blockedBy' => 200], $project->views()->where('type', 'timeline')->sole()->config['timeline']['widths']);
+        $save(['widths' => ['dates' => 'wide']])->assertJsonValidationErrors('config.timeline.widths.dates');
     }
 
     /** Mục 5, 9–11: Viewer đổi được panel Options ở trình duyệt nhưng không lưu được cấu hình dùng chung. */

@@ -100,8 +100,17 @@
         <template x-if="c.key === 'created'"><span class="px-1.5 text-fg-2 num" x-text="$store.tasks.fmtDue(t.createdAt.slice(0, 10))"></span></template>
         <template x-if="c.key === 'modified'"><span class="truncate px-1.5 text-fg-2 num" x-text="$store.tasks.fmtWhen(new Date(t.updatedAt))"></span></template>
         <template x-if="c.key === 'completed'"><span class="px-1.5 text-fg-2 num" x-text="$store.tasks.fmtDue(t.completedAt.slice(0, 10))"></span></template>
+        {{-- 2026-11-29 (như Asana): thêm tệp ngay ở cột, bấm để chọn hoặc thả tệp vào ô; xem, xóa vẫn ở panel việc --}}
         <template x-if="c.key === 'files'">
-            <span x-show="t.files.length" class="flex items-center gap-1.5 px-1.5 text-fg-2 num"><x-icon name="paperclip" :size="14" class="text-fg-3" /><span x-text="t.files.length"></span></span>
+            <div class="group/files flex w-full min-w-0" x-data="{ over: false }"
+                 @dragover="$event.dataTransfer.types.includes('Files') && ($event.preventDefault(), $event.stopPropagation(), over = true)" @dragleave="over = false"
+                 @drop="$event.dataTransfer.files.length && ($event.preventDefault(), $event.stopPropagation(), over = false, $store.tasks.upload(t, $event.dataTransfer.files))">
+                <button type="button" class="{{ $trig }}" :class="over && 'ring-2 ring-accent'" @click="$refs.colUpload.click()" :aria-label="'Attach files to ' + t.title" title="Attach files (or drop them here)">
+                    <span x-show="t.files.length" class="flex items-center gap-1.5 text-fg-2 num"><x-icon name="paperclip" :size="14" class="text-fg-3" /><span x-text="t.files.length"></span></span>
+                    <span class="ml-auto text-fg-3 opacity-0 group-hover/files:opacity-100 group-focus-within/files:opacity-100"><x-icon name="plus" :size="14" /></span>
+                </button>
+                <input type="file" multiple class="hidden" x-ref="colUpload" tabindex="-1" aria-hidden="true" @change="$store.tasks.upload(t, $event.target.files); $event.target.value = ''">
+            </div>
         </template>
         <template x-if="c.key === 'blockedBy'"><x-dep-chips list="$store.tasks.blockers(t)" bad="$store.tasks.conflict(t, b)" class="px-1" /></template>
         <template x-if="c.key === 'blocking'"><x-dep-chips list="$store.tasks.blocking(t)" bad="$store.tasks.conflict(b, t)" class="px-1" /></template>

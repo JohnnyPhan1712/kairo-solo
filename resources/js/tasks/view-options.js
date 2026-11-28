@@ -485,13 +485,27 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
     },
     // Drag the right edge of a heading (plan 3.4): COL_MIN–COL_MAX, or NAME_MIN–NAME_MAX for Name (c = null).
     colResize(e, c) {
+        this.dragWidth(e, c
+            ? (w) => this.setCols(this.colList.map((x) => (x.key === c.key ? { ...x, px: clampW(w, COL_MIN, COL_MAX) } : x)))
+            : (w) => (this.cfg.nameW = clampW(w, NAME_MIN, NAME_MAX)));
+    },
+    // Gantt: drag the right edge of Name (key 'name') or a column; widths in cfg.timeline.widths, same bounds as the List
+    tlResize(e, key) {
+        const [lo, hi] = key === 'name' ? [NAME_MIN, NAME_MAX] : [COL_MIN, COL_MAX];
+        const from = key === 'name' ? this.cfg.timeline?.widths?.name || 272 : this.tlShown.find((c) => c.key === key).w; // not the box: it counts the border
+        this.dragWidth(e, (w) => this.setTl({ widths: { ...(this.cfg.timeline || {}).widths, [key]: clampW(w, lo, hi) } }), from);
+    },
+    tlFit(key) {
+        const { [key]: _, ...widths } = (this.cfg.timeline || {}).widths || {};
+        this.setTl({ widths });
+    },
+    // A drag on the edge of a heading (its parent): set(width in px) on every move
+    dragWidth(e, set, from) {
         if (e.button !== 0) return;
         e.preventDefault();
-        const [x0, w0] = [e.clientX, e.currentTarget.parentElement.getBoundingClientRect().width];
+        const [x0, w0] = [e.clientX, from ?? e.currentTarget.parentElement.getBoundingClientRect().width];
         this.colSizing = true;
-        const move = c
-            ? (ev) => this.setCols(this.colList.map((x) => (x.key === c.key ? { ...x, px: clampW(w0 + ev.clientX - x0, COL_MIN, COL_MAX) } : x)))
-            : (ev) => (this.cfg.nameW = clampW(w0 + ev.clientX - x0, NAME_MIN, NAME_MAX));
+        const move = (ev) => set(w0 + ev.clientX - x0);
         const up = () => {
             removeEventListener('pointermove', move);
             removeEventListener('pointerup', up);
@@ -559,7 +573,8 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         return merged(TL_COLUMNS, (this.cfg.timeline || {}).columns);
     },
     get tlShown() {
-        return this.tlCols.filter((c) => c.show);
+        const widths = (this.cfg.timeline || {}).widths || {};
+        return this.tlCols.filter((c) => c.show).map((c) => ({ ...c, w: widths[c.key] || c.w }));
     },
     // Days from the start date (or the due date) to the due date
     duration(t) {

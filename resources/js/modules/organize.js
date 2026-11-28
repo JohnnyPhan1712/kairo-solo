@@ -635,7 +635,7 @@ export default function register(Alpine) {
         // inline (Đợt 23): ảnh chèn vào văn bản, máy chủ lưu nhưng không là tệp đính kèm nên không vào owner.files
         async upload(owner, files, where, inline = false) {
             const added = [];
-            for (const f of files) {
+            for (const f of [...files]) { // a copy: the caller empties the input's live FileList right after calling
                 const fd = new FormData();
                 fd.append('file', f);
                 if (owner.code) fd.append('project_id', owner.code);

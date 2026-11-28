@@ -42,10 +42,12 @@
                         </label>
                     </div>
                 </div>
-                <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.stop="open = false">
-                    <button type="button" class="qa-btn" :data-set="sort !== 'new' ? '' : null" @click="open = !open" :aria-expanded="open" aria-haspopup="listbox">
-                        <x-icon name="arrow-up-down" :size="15" /><span x-text="'Sort: ' + sorts[sort]"></span>
+                {{-- "Sorts: 1" kèm ✕ về Newest, như Sort của các view khác --}}
+                <div class="relative flex items-center" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.stop="open = false">
+                    <button type="button" class="qa-btn" :class="sort !== 'new' && 'rounded-r-none pr-1.5'" :data-set="sort !== 'new' ? '' : null" @click="open = !open" :aria-expanded="open" aria-haspopup="listbox" :title="'Sort: ' + sorts[sort]">
+                        <x-icon name="arrow-up-down" :size="15" /><span x-text="sort !== 'new' ? 'Sorts: 1' : 'Sort'"></span>
                     </button>
+                    <button type="button" x-show="sort !== 'new'" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="sort = 'new'; open = false" aria-label="Clear sort" title="Clear sort"><x-icon name="x" :size="13" /></button>
                     <ul x-cloak x-show="open" role="listbox" aria-label="Sort by" class="{{ $mPop }} min-w-48 p-1">
                         <template x-for="[k, label] in Object.entries(sorts)" :key="k">
                             <li><button type="button" role="option" :aria-selected="sort === k" class="{{ $mItem }}" :class="sort === k && 'font-semibold'" @click="sort = k; open = false"><span x-text="label"></span><span class="ml-auto text-accent" x-show="sort === k"><x-icon name="check" :size="14" /></span></button></li>
@@ -103,14 +105,14 @@
         <h2 x-show="!pid" class="px-6 pb-1 pt-6 text-[15px] font-semibold">Meetings</h2>
 
         {{-- Bảng (như Asana): Meeting, Date, Time, Participants, Tasks, Project (My tasks), ⋯ --}}
-        <div role="table" aria-label="Meetings" :class="pid ? 'mt-0' : 'mt-1'">
+        <div role="table" aria-label="Meetings" class="lg:min-w-[50rem]" :class="pid ? 'mt-0' : 'mt-1'">
             <div role="row" class="flex h-9 items-center gap-3 border-b border-line px-6 text-[12px] font-semibold text-fg-3">
-                <span role="columnheader" class="min-w-0 flex-1 pl-7 lg:max-w-[30rem]">Meeting</span>
-                <span role="columnheader" class="w-28 shrink-0">Date</span>
-                <span role="columnheader" class="hidden w-24 shrink-0 lg:block">Time</span>
-                <span role="columnheader" class="hidden w-28 shrink-0 lg:block">Participants</span>
-                <span role="columnheader" class="w-36 shrink-0">Tasks</span>
-                <span role="columnheader" x-show="!pid" class="hidden w-48 shrink-0 md:block">Project</span>
+                <span role="columnheader" class="min-w-32 flex-[2] lg:min-w-48 pl-7">Meeting</span>
+                <span role="columnheader" class="min-w-28 flex-1">Date</span>
+                <span role="columnheader" class="hidden min-w-24 flex-1 lg:block">Time</span>
+                <span role="columnheader" class="hidden min-w-28 flex-1 lg:block">Participants</span>
+                <span role="columnheader" class="min-w-36 flex-1">Tasks</span>
+                <span role="columnheader" x-show="!pid" class="hidden min-w-48 flex-1 md:block">Project</span>
                 <span class="ml-auto w-8 shrink-0"><span class="sr-only">Actions</span></span>
             </div>
             {{-- Hàng xương lúc tải (như Asana) --}}
@@ -121,7 +123,7 @@
             </template>
             <template x-for="r in shown" :key="r.id">
                 <div role="row" class="flex min-h-12 items-center gap-3 border-b border-line px-6 py-1.5 text-[14px] hover:bg-hover">
-                    <span role="cell" class="flex min-w-0 flex-1 lg:max-w-[30rem]"><a :href="'/meetings/' + r.id" class="flex min-w-0 flex-1 items-center gap-2.5">
+                    <span role="cell" class="flex min-w-32 flex-[2] lg:min-w-48"><a :href="'/meetings/' + r.id" class="flex min-w-0 flex-1 items-center gap-2.5">
                         <span x-show="r.source === 'meet'" class="shrink-0" title="Google Meet transcript"><x-icon name="video" :size="17" class="text-fg-3" /></span>
                         <span x-show="r.source === 'recording'" class="shrink-0" title="Recorded in Kairo"><x-icon name="mic" :size="17" class="text-fg-3" /></span>
                         <span class="truncate font-medium" x-text="r.title"></span>
@@ -129,16 +131,16 @@
                         <span x-show="r.status === 'processing'" class="badge badge-accent shrink-0">Writing minutes…</span>
                         <span x-show="r.status === 'failed'" class="badge badge-warn shrink-0">Failed</span>
                     </a></span>
-                    <span role="cell" class="w-28 shrink-0 text-[13px] text-fg-2" x-text="r.date"></span>
-                    <span role="cell" class="hidden w-24 shrink-0 text-[13px] text-fg-2 lg:block" x-text="r.time"></span>
-                    <span role="cell" class="hidden w-28 shrink-0 items-center lg:flex" :aria-label="r.participants.join(', ') || 'No participants'">
+                    <span role="cell" class="min-w-28 flex-1 text-[13px] text-fg-2" x-text="r.date"></span>
+                    <span role="cell" class="hidden min-w-24 flex-1 text-[13px] text-fg-2 lg:block" x-text="r.time"></span>
+                    <span role="cell" class="hidden min-w-28 flex-1 items-center lg:flex" :aria-label="r.participants.join(', ') || 'No participants'">
                         <template x-for="n in r.participants.slice(0, 3)" :key="n"><x-avatar-js expr="n" :size="22" class="-mr-1 ring-2 ring-bg" /></template>
                         <span x-show="r.participants.length > 3" class="ml-2 text-[12px] text-fg-3" x-text="'+' + (r.participants.length - 3)"></span>
                     </span>
-                    <span role="cell" class="w-36 shrink-0 text-[13px] text-fg-2">
+                    <span role="cell" class="min-w-36 flex-1 text-[13px] text-fg-2">
                         <span x-text="r.made ? r.made + (r.made === 1 ? ' task' : ' tasks') : (r.pending ? '' : '—')"></span><span x-show="r.made && r.pending" class="text-fg-3"> · </span><span x-show="r.pending" class="text-accent-text" x-text="r.pending + ' to review'"></span>
                     </span>
-                    <span role="cell" x-show="!pid" class="hidden w-48 shrink-0 truncate text-[13px] text-fg-3 md:block" x-text="r.project ? r.project.name : 'Private'"></span>
+                    <span role="cell" x-show="!pid" class="hidden min-w-48 flex-1 truncate text-[13px] text-fg-3 md:block" x-text="r.project ? r.project.name : 'Private'"></span>
                     {{-- Menu ⋯ (như cột Actions của Asana) --}}
                     <div role="cell" class="relative ml-auto w-8 shrink-0" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.stop="open = false">
                         <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Actions for ' + r.title"><x-icon name="ellipsis" :size="16" /></button>
