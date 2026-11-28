@@ -14,6 +14,8 @@
                 ['Comment on task', ['Tab', 'C']],
                 ['Add subtask', ['Tab', 'S']],
                 ['Set due date', ['Tab', 'D']],
+                ['Set estimate', ['Tab', 'E']],
+                ['Set planned date', ['Tab', 'L']],
                 ['Assign to me', ['Tab', 'M']],
                 ['Assign task', ['Tab', 'A']],
                 ['Move to a project', ['Tab', 'P']],
@@ -62,6 +64,15 @@
             'My tasks' => [
                 ['Jump to My tasks', ['Tab', 'Z']],
                 ['Jump to Inbox', ['Tab', 'I']],
+            ],
+            'Inbox' => [
+                ['Next / previous notification', ['J', 'K']],
+                ['Open the selected notification', ['↵ Enter']],
+                ['Archive', ['E']],
+                ['Archive (alternative)', ['I']],
+                ['Move back to Inbox (Archive tab)', ['U']],
+                ['Go to Activity tab', ['A']],
+                ['Go to Archive tab', ['D']],
             ],
             'Other' => [
                 ['Jump to Home (Schedule)', ['Tab', 'H']],

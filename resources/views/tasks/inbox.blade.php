@@ -71,7 +71,7 @@
                     <div class="px-6"><p class="mx-auto max-w-[900px] border-b border-line pt-5 pb-2 text-[14px] font-medium text-fg-2" x-text="grp.label"></p></div>
                     <template x-for="r in grp.rows" :key="r.id">
                         <div role="listitem" class="group relative px-6" :data-id="r.id"
-                             :class="r.url && 'cursor-pointer hover:bg-hover'"
+                             :class="[r.url && 'cursor-pointer hover:bg-hover', curRow() === r && 'row-cursor']" :aria-current="curRow() === r ? 'true' : null"
                              @click="$event.target.closest('button, a, input') || String(window.getSelection()) || openRow(r)">
                             <div class="mx-auto flex max-w-[900px] items-start gap-3 border-b border-line" :class="density === 'compact' ? 'py-2' : 'py-3.5'">
                                 <span class="mt-0.5 shrink-0 text-fg-3">

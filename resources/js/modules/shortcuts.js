@@ -75,6 +75,8 @@ const TAB_KEYS = {
     },
     q: () => window.dispatchEvent(new CustomEvent('quick-add')),
     d: () => press('due'),
+    e: () => press('estimate'),
+    l: () => press('planned'),
     m: assignToMe,
     a: () => press('assign'),
     p: () => press('project'),
@@ -118,6 +120,14 @@ const listKeys = (e, mod) => {
     return mod ? v.completeCursor() : v.editCursor();
 };
 
+// Inbox (P6): component inbox, chỉ khi trang có danh sách thông báo
+const inboxKeys = (e) => {
+    const k = e.key.toLowerCase();
+    if (e.shiftKey || !/^(j|k|e|i|u|a|d|enter)$/.test(k) || (k === 'enter' && e.target.closest?.('button, a, [role=button]'))) return false;
+    const el = document.querySelector('[x-data^="inbox("]');
+    return !!el && (window.Alpine.$data(el).key(k), true);
+};
+
 export default function register() {
     let tab = false;
     addEventListener('blur', () => (tab = false));
@@ -139,6 +149,7 @@ export default function register() {
             return;
         }
         if (!e.altKey && !typing(e) && listKeys(e, mod)) return e.preventDefault();
+        if (!mod && !e.altKey && !typing(e) && inboxKeys(e)) return e.preventDefault();
         // Ctrl+Enter: Mark complete the open task (in a text box Ctrl+Enter sends the comment instead)
         if (mod && e.key === 'Enter' && !typing(e)) {
             const b = inPanel('done');

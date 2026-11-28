@@ -32,8 +32,8 @@
 - [x] 1. Hàng đang chọn bằng bàn phím (P1, P5): `cursorBy(d)` theo `visibleOrder` (bỏ nhóm thu gọn, có việc con đang mở), cuộn vào tầm nhìn, panel đang mở thì mở theo; Shift dùng `pickRange`; Esc đóng panel giữ `pick`; Ctrl+Enter xong thì `cursorBy(1)`. Hàng có `aria-selected`, viền focus rõ ở cả hai theme. Hàm `typing(e)` dùng chung để bỏ qua khi đang gõ. File: `tasks/view.js`, `view-select.js`, `modules/shortcuts.js`, `shared/task-view.blade.php`. Opus 5.5, effort medium.
 - [x] 2. Enter, Shift+Enter, Tab+Enter (P2): Enter trên hàng chọn vào sửa tên; trong ô sửa tên Enter/Shift+Enter tạo việc cùng nhóm, đặt `pos`/`myPos` giữa hai hàng bằng `place()` (sort không Custom thì việc mới nằm theo sort); việc con tạo việc con cùng cha. File: `tasks/view.js`, `shared/task-view.blade.php`. Opus 5.5, effort medium.
 - [x] 3. Ctrl+↑/↓, Ctrl+Shift+↑/↓, Tab+N (P3, P4): `moveBy` qua ranh giới nhóm; sang đầu nhóm dưới / cuối nhóm trên; toast sort; Undo khi đổi nhóm qua `undoable`; Tab+N `startSection(nhóm của hàng)`. File: `tasks/view.js`, `modules/shortcuts.js`. Opus 5.5, effort low.
-- [ ] 4. Inbox (P6): `cur` trong `inbox`, J/K, Enter, E/I, U (tab Archive), A/D; hàng có viền và `aria-current`. File: `modules/tasks.js`, `tasks/inbox.blade.php`, `modules/shortcuts.js`. Sonnet 5.5, effort low.
-- [ ] 5. Tab+E, Tab+L, bảng phím tắt (P7): `data-sc="estimate"`, `data-sc="planned"` ở panel; thêm dòng mới vào `$cols`. Sonnet 5.5, effort low.
+- [x] 4. Inbox (P6): `cur` trong `inbox`, J/K, Enter, E/I, U (tab Archive), A/D; hàng có viền và `aria-current`. File: `modules/tasks.js`, `tasks/inbox.blade.php`, `modules/shortcuts.js`. Sonnet 5.5, effort low.
+- [x] 5. Tab+E, Tab+L, bảng phím tắt (P7): `data-sc="estimate"`, `data-sc="planned"` ở panel; thêm dòng mới vào `$cols`. Sonnet 5.5, effort low.
 - [ ] 6. Nhớ thu gọn (P8). File: `tasks/view.js`, `view-options.js`, `tiptap.js`, `editor.js`. Opus 5.5, effort medium.
 - [ ] 7. Rà soát (`/code-review`, skill `impeccable` cho viền hàng chọn), E2E bàn phím (đi hàng, Enter tạo việc, Ctrl+↓, Tab+N, Inbox E), smoke a11y; `kien-truc-code.md`, `decision.md`, `progress.md`; gộp `main`.
 

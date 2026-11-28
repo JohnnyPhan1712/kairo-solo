@@ -192,7 +192,7 @@
                         <x-date-picker :time="true" :past="false" plan-task="t" x-model="t.planned" max="$store.tasks.maxPlanDay(t)" placeholder="Planned date" class="inline-block">
                             <x-slot:trigger>
                                 <div class="flex items-center gap-1">
-                                    <button type="button" class="flex h-8 items-center gap-2 rounded-md border border-line-strong bg-bg px-2.5 num hover:border-fg-3" :class="$store.tasks.plan(t).missed && !value && 'text-danger'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Planned date">
+                                    <button type="button" data-sc="planned" class="flex h-8 items-center gap-2 rounded-md border border-line-strong bg-bg px-2.5 num hover:border-fg-3" :class="$store.tasks.plan(t).missed && !value && 'text-danger'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Planned date">
                                         <x-icon name="calendar-clock" :size="14" class="text-fg-3" />
                                         <span x-text="$store.tasks.plan(t).label && !$store.tasks.plan(t).missed ? $store.tasks.plan(t).label : (value ? $store.tasks.fmtDue(value) : ($store.tasks.plan(t).label || 'Not planned'))" :class="!value && !$store.tasks.plan(t).label && 'text-fg-3'"></span>
                                     </button>
@@ -206,7 +206,7 @@
                     <dd x-show="!t.milestone && t.estimate && t.assignee === $store.tasks.me" class="min-w-0">
                         <x-estimate-picker>
                             <x-slot:trigger>
-                                <button type="button" class="flex h-8 items-center gap-2 rounded-md px-2.5 num hover:bg-hover" @click="toggle(); $nextTick(() => $refs.estIn?.select())" :aria-expanded="open" aria-haspopup="dialog" aria-label="Estimate">
+                                <button type="button" data-sc="estimate" class="flex h-8 items-center gap-2 rounded-md px-2.5 num hover:bg-hover" @click="toggle(); $nextTick(() => $refs.estIn?.select())" :aria-expanded="open" aria-haspopup="dialog" aria-label="Estimate">
                                     <x-icon name="hourglass" :size="14" class="text-fg-3" /><span x-text="$store.tasks.fmtMins(t.estimate)"></span>
                                 </button>
                             </x-slot:trigger>
