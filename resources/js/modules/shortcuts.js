@@ -3,7 +3,15 @@
 // Phần tử đích có data-sc trong panel việc đang mở (detail-panel), nút Create (create.js nghe quick-add).
 const visible = (el) => el && el.offsetParent !== null;
 const inPanel = (sc) => [...document.querySelectorAll(`[data-sc="${sc}"]`)].find(visible);
-const typing = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+const shown = (el) => el.getClientRects().length > 0; // cả phần tử position: fixed (offsetParent luôn null)
+// Phím tắt nhóm 2: đang gõ (ô nhập, editor Tiptap, danh sách @mention) hoặc đang mở popover, menu, hộp thoại thì phím
+// điều hướng để yên cho chúng
+export const typing = (e) => {
+    const el = e.target;
+    if (el?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el?.tagName)) return true;
+    if (el?.closest?.('.ProseMirror, [role=dialog], [role=menu], [role=listbox], [x-ref=pop]')) return true;
+    return [...document.querySelectorAll('[aria-modal=true], [role=menu], [role=listbox], [x-ref=pop]')].some(shown);
+};
 const go = (path) => location.pathname !== path && (location.href = path);
 // 2026-11-27, như Asana: đang chọn nhiều việc (thanh nổi "Selected tasks") thì phím tác động lên các việc đã chọn,
 // không thì lên việc đang mở trong panel. Thanh nổi là position: fixed nên không xét offsetParent của chính nó.
@@ -53,7 +61,18 @@ const deleteTask = () => {
     [...document.querySelectorAll('[data-sc="delete"]')].find((el) => window.Alpine.$data(el).t?.id === t.id)?.click();
 };
 
+// List (My tasks, dự án) đang hiện: component taskView của nó
+const listView = () => {
+    const el = [...document.querySelectorAll('[role=table][aria-label="Tasks"]')].find(visible);
+    return el ? window.Alpine.$data(el) : null;
+};
+
 const TAB_KEYS = {
+    n: () => listView()?.sectionAfterCursor(),
+    enter: () => {
+        const v = listView();
+        if (v?.cursor) v.panel = v.cursor.id;
+    },
     q: () => window.dispatchEvent(new CustomEvent('quick-add')),
     d: () => press('due'),
     m: assignToMe,
@@ -87,6 +106,18 @@ const TAB_KEYS = {
     },
 };
 
+// Phím của List (P1–P3): ↑/↓ đi hàng, Shift chọn thêm, Ctrl dời việc, Ctrl+Shift sang nhóm khác; Enter sửa tên; Ctrl+Enter
+// hoàn thành rồi xuống việc kế tiếp. Trả true khi đã xử lý phím.
+const listKeys = (e, mod) => {
+    const v = listView();
+    if (!v) return false;
+    const d = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    if (d && mod) return v.moveCursor(d, e.shiftKey), true;
+    if (d) return v.cursorBy(d, e.shiftKey), true;
+    if (e.key !== 'Enter' || e.shiftKey || e.target.closest?.('button, a, [role=button]')) return false;
+    return mod ? v.completeCursor() : v.editCursor();
+};
+
 export default function register() {
     let tab = false;
     addEventListener('blur', () => (tab = false));
@@ -107,8 +138,9 @@ export default function register() {
             if (focusSearch()) e.preventDefault();
             return;
         }
+        if (!e.altKey && !typing(e) && listKeys(e, mod)) return e.preventDefault();
         // Ctrl+Enter: Mark complete the open task (in a text box Ctrl+Enter sends the comment instead)
-        if (mod && e.key === 'Enter' && !typing(e.target)) {
+        if (mod && e.key === 'Enter' && !typing(e)) {
             const b = inPanel('done');
             if (b) {
                 e.preventDefault();

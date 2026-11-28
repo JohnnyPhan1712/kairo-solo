@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
+import { snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -119,3 +119,12 @@ waits.settle(7, null);
 assert.deepEqual(await first, { batch_id: 'b1' });
 assert.notEqual(waits.wait(7), first);
 waits.settle(8, 'nobody waits');
+
+// Phím tắt nhóm 2: thứ tự hàng List cho ↑/↓: bỏ nhóm, nhóm con thu gọn; việc con đang mở ngay sau việc cha; việc hiện hai lần tính một
+const tk = (id, subs = []) => ({ id, subs });
+const order = listOrder(
+    [{ key: 'a', tasks: [tk(1, [tk(9)]), tk(2)] }, { key: 'b', tasks: [tk(3)] }, { key: 'c', subs: [{ key: 'x', tasks: [tk(4)] }, { key: 'y', tasks: [tk(5), tk(9)] }], tasks: [] }],
+    (k) => k === 'b' || k === 'c/x',
+    (t) => t.subs,
+);
+assert.deepEqual(order.map((t) => t.id), [1, 9, 2, 5]);

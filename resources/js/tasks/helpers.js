@@ -44,6 +44,17 @@ export const calFold = (items, lanes, max, open) => {
     return open ? { items, lanes, more, open } : { items: items.filter((it) => it.lane < max), lanes: max, more, open };
 };
 
+// Phím tắt nhóm 2: thứ tự hàng List như đang vẽ. Bỏ nhóm, nhóm con đã thu gọn (shut(key)), việc con đang mở (open(t))
+// ngay sau việc cha; một việc hiện hai lần (việc con ở My tasks) chỉ tính lần đầu.
+export const listOrder = (groups, shut, open) => {
+    const seen = new Set();
+    return groups
+        .filter((g) => !shut(String(g.key)))
+        .flatMap((g) => (g.subs ? g.subs.filter((s) => !shut(g.key + '/' + s.key)).flatMap((s) => s.tasks) : g.tasks))
+        .flatMap((t) => [t, ...open(t)])
+        .filter((t) => !seen.has(t.id) && seen.add(t.id));
+};
+
 // A web address someone typed, as an absolute http(s) URL, or '' when it is not one. Links are only ever made from this,
 // so an href can never run javascript:.
 export const webUrl = (s) => {

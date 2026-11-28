@@ -1,5 +1,5 @@
-// taskView: chọn nhiều việc và thanh thao tác hàng loạt (Đợt 20).
-import { iso, MONTHS, dayNum, dayIso } from './helpers.js';
+// taskView: chọn nhiều việc, thanh thao tác hàng loạt (Đợt 20), hàng đang chọn bằng bàn phím (phím tắt nhóm 2).
+import { iso, MONTHS, dayNum, dayIso, listOrder } from './helpers.js';
 
 export default () => ({
     // ---- chọn nhiều (Đợt 12, như Asana): Ctrl/Cmd+click thêm hoặc bỏ, Shift+click chọn dải (List, Timeline;
@@ -10,7 +10,11 @@ export default () => ({
     // Thứ tự hàng đang hiện (để chọn dải và nối phụ thuộc theo thứ tự hàng)
     get visibleOrder() {
         if (this.type === 'timeline') return this.tlRows.filter((r) => r.kind === 'task').map((r) => r.t);
-        return this.groups.filter((g) => this.groupKey === 'none' || !this.collapsed.includes(g.key)).flatMap((g) => g.tasks);
+        if (this.type !== 'list') return this.groups.filter((g) => this.groupKey === 'none' || !this.collapsed.includes(g.key)).flatMap((g) => g.tasks);
+        // List: cả việc con đang mở (hàng của chúng), như đang vẽ
+        const shut = (k) => (this.groupKey !== 'none' || k.includes('/')) && this.collapsed.some((c) => String(c) === k);
+        const open = (t) => (t.subtasks.length && this.subsOpen(t) ? this.st.subsOf(t).map((s) => this.st.get(s.id)).filter(Boolean) : []);
+        return listOrder(this.groups, shut, open);
     },
     pickRow(t) {
         if (!this.sel.length && this.panel && this.panel !== t.id && this.visibleOrder.some((x) => x.id === this.panel)) this.sel = [this.panel];
@@ -45,6 +49,166 @@ export default () => ({
     // Hàng List: bấm thường vào ô sửa được (data-edit), nút, ô nhập thì để chúng làm việc của mình
     listClick(e, t) {
         if (!e.target.closest('[data-edit], button, input, select, textarea, a')) this.rowClick(e, t);
+    },
+    // ---- hàng đang chọn bằng bàn phím (phím tắt nhóm 2, như Asana; phím ở modules/shortcuts.js): pick là hàng tô viền.
+    // ↑/↓ đi theo visibleOrder, panel đang mở thì mở theo; Shift+↑/↓ chọn thêm (pickRange từ selAt).
+    get cursor() {
+        const id = this.pick ?? this.panel;
+        return this.visibleOrder.find((x) => x.id === id) || null;
+    },
+    cursorBy(d, extend = false) {
+        const list = this.visibleOrder;
+        const i = list.findIndex((x) => x.id === (this.pick ?? this.panel));
+        const t = list[i < 0 ? (d > 0 ? 0 : list.length - 1) : Math.max(0, Math.min(list.length - 1, i + d))];
+        if (!t) return;
+        if (!extend) return this.cursorTo(t);
+        if (!this.sel.length) this.selAt = list[i]?.id ?? t.id;
+        this.pickRange(t);
+        this.pick = t.id;
+        this.scrollRow(t);
+    },
+    cursorTo(t) {
+        this.sel = [];
+        this.pick = this.selAt = t.id;
+        if (this.panel !== null) this.panel = t.id;
+        this.scrollRow(t);
+    },
+    scrollRow(t) {
+        this.$nextTick(() => [...document.querySelectorAll(`[data-row="${t.id}"]`)].find((el) => el.offsetParent)?.scrollIntoView({ block: 'nearest' }));
+    },
+    // Hàng con (dưới việc cha) hay hàng riêng của việc (My tasks có hàng riêng cho việc con của mình)
+    nested(t) {
+        return !this.tasks.some((x) => x.id === t.id);
+    },
+    // Ctrl+Enter: hoàn thành rồi con trỏ xuống việc kế tiếp (P5); việc đã xong thì mở lại, con trỏ đứng yên
+    completeCursor() {
+        const t = this.cursor;
+        if (!t) return false;
+        const list = this.visibleOrder;
+        const next = list[list.indexOf(t) + 1];
+        if (this.st.toggleDone(t) && next) this.cursorTo(next);
+        return true;
+    },
+    // Enter (panel đóng): sửa tên hàng đang chọn
+    editCursor() {
+        const t = this.cursor;
+        if (!t || this.panel !== null) return false;
+        this.startEdit(t, this.nested(t));
+        return true;
+    },
+    // ---- Enter / Shift+Enter khi đang sửa tên: việc mới ngay dưới / ngay trên, cùng nhóm (P2). addAt là ô nhập chen giữa
+    // các hàng: { t, above, sub } (trên hoặc dưới hàng t; sub: hàng con) hoặc { top: khóa nhóm } (đầu nhóm). Ô nhập bám vào
+    // hàng cũ, không bám vào việc vừa tạo: việc mới đổi id tạm sang id thật thì hàng của nó vẽ lại, ô nhập sẽ mất focus.
+    addAt: null,
+    newRow(t, above, sub) {
+        this.commitEdit(t);
+        this.startAddAt({ t, above, sub });
+    },
+    startAddAt(a) {
+        this.stopEditing();
+        this.addAt = a;
+        this.focusIn('[data-add-at]');
+    },
+    groupKeyOf(g, sg) {
+        return sg ? g.key + '|' + sg.key : String(g.key);
+    },
+    // Nhóm (và nhóm con) chứa việc t, hoặc nhóm có khóa key; list là việc của nhóm theo thứ tự hàng
+    spotOf(t, key) {
+        for (const g of this.groups) {
+            for (const sg of g.subs || [null]) {
+                const list = sg ? sg.tasks : g.tasks;
+                const i = t ? list.findIndex((x) => x.id === t.id) : this.groupKeyOf(g, sg) === key ? 0 : -1;
+                if (i >= 0) return { key: this.groupKeyOf(g, sg), list, i };
+            }
+        }
+        return null;
+    },
+    // shift: null (blur) thì không mở ô tiếp; true/false (Shift+Enter/Enter trong ô): ô tiếp ở trên/dưới việc vừa tạo
+    addHere(shift) {
+        const at = this.addAt;
+        const title = this.draft.trim();
+        this.addAt = null;
+        this.draft = '';
+        if (!at || !title) return;
+        const ref = at.t && this.st.get(at.t.id);
+        if (ref?.parent) {
+            // việc con: thêm việc con cùng cha (đứng cuối danh sách việc con của cha)
+            const p = this.st.get(ref.parent.id);
+            if (!p) return this.st.toast('Open the parent task to add a subtask');
+            this.st.addSubtask(p, title);
+            if (shift !== null) this.startAddAt({ ...at, t: ref });
+            return;
+        }
+        const spot = ref ? this.spotOf(ref) : this.spotOf(null, at.top);
+        if (!spot) return;
+        const i = ref ? spot.i + (at.above ? 0 : 1) : 0;
+        this.adding = spot.key;
+        this.draft = title;
+        const made = this.addTask(false, true);
+        const t = made && this.st.get(made.id);
+        if (!t) return;
+        // sort không phải Custom: việc mới nằm theo sort
+        if (this.sortKey === 'custom') {
+            this.place(t, spot.list, i);
+            t.placed = this.mode === 'my' ? 'myPos' : 'pos'; // organize.js gửi chỗ đứng ngay sau khi tạo
+        }
+        if (shift === null) return;
+        const [prev, next] = [spot.list[i - 1], spot.list[i]];
+        if (shift) return this.startAddAt(prev ? { t: prev, above: false, sub: false } : { top: spot.key });
+        if (next) return this.startAddAt({ t: next, above: true, sub: false });
+        this.startAdd(spot.key); // cuối nhóm: ô "Add task" sẵn có
+    },
+    // ---- Ctrl+↑/↓: lên/xuống một hàng, qua ranh giới nhóm; jump (Ctrl+Shift): sang đầu nhóm dưới / cuối nhóm trên (P3).
+    // Đổi nhóm có toast Undo, đổi thứ tự trong nhóm thì không (Q2). Việc con: lên/xuống trong việc cha.
+    moveCursor(d, jump = false) {
+        const t = this.cursor;
+        if (!t || !this.canOrder) return;
+        if (this.sortKey !== 'custom') return this.st.toast('Switch to custom order to move tasks');
+        if (t.parent && this.nested(t)) {
+            // như moveSub nhưng không đưa focus sang nút kéo (Enter sau đó vẫn sửa tên)
+            const subs = this.siblings(t);
+            const i = subs.findIndex((x) => x.id === t.id) + d;
+            if (!jump && i >= 0 && i < subs.length) this.placeSub(t, subs.filter((x) => x.id !== t.id), i);
+            return;
+        }
+        const lists = this.moveLists;
+        const li = lists.findIndex((l) => l.tasks.some((x) => x.id === t.id));
+        if (li < 0) return;
+        const i = lists[li].tasks.findIndex((x) => x.id === t.id) + d;
+        if (!jump && i >= 0 && i < lists[li].tasks.length) {
+            this.place(t, lists[li].tasks, i);
+            return this.scrollRow(t);
+        }
+        const to = lists[li + d];
+        if (!to) return;
+        const { g, sg } = lists[li];
+        const field = to.g !== g ? this.groupField : this.subField;
+        if (!field) return; // nhóm không theo field (hạn, người phụ trách...): không đổi nhóm bằng phím
+        if (field.locked) return this.st.toast(this.st.lockHint(field));
+        const k = this.mode === 'my' ? 'myPos' : 'pos';
+        this.st.undoable([t], ['values', k], () => this.movedText([t], to.g, to.sg), () => {
+            if (to.g !== g) this.st.setValue(t, this.groupField, to.g.key === '_none' ? '' : to.g.key);
+            if (to.sg && to.sg.key !== sg?.key && this.subField) this.st.setValue(t, this.subField, to.sg.key === '_none' ? '' : to.sg.key);
+            this.place(t, to.tasks, d > 0 ? 0 : to.tasks.length);
+        });
+        this.scrollRow(t);
+    },
+    // Các nhóm (nhóm con) đang mở theo thứ tự hàng, cho Ctrl+↑/↓
+    get moveLists() {
+        const shut = (k) => this.collapsed.some((c) => String(c) === k);
+        return this.groups
+            .filter((g) => this.groupKey === 'none' || !shut(String(g.key)))
+            .flatMap((g) => (g.subs || [null]).filter((sg) => !sg || !shut(g.key + '/' + sg.key)).map((sg) => ({ g, sg, tasks: sg ? sg.tasks : g.tasks })));
+    },
+    // Tab+N: section mới ngay sau section của hàng đang chọn (P4), không có hàng thì sau section cuối
+    sectionAfterCursor() {
+        if (this.type !== 'list' || !this.bySection || !this.canOrder) return;
+        const t = this.cursor;
+        const id = t && (t.parent && this.nested(t) ? t.parent.id : t.id);
+        const g = this.groups.find((x) => x.tasks.some((y) => y.id === id)) || this.groups[this.groups.length - 1];
+        if (!g) return;
+        this.collapsed = this.collapsed.filter((k) => k !== g.key);
+        this.startSection(g.key);
     },
     // Dải xanh trên trục ngày: từ ngày đầu tới ngày cuối của các việc đang chọn
     get tlSelBand() {

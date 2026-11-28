@@ -575,6 +575,12 @@
     .row-hover:hover {
         background: color-mix(in oklch, var(--hover) 70%, transparent);
     }
+    /* Phím tắt nhóm 2: hàng đang chọn của List (↑/↓, bấm hàng); --accent đổi theo theme nên rõ ở cả sáng lẫn tối */
+    .row-cursor {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+        background: color-mix(in oklch, var(--accent-soft) 55%, transparent);
+    }
 
     .skeleton {
         background: linear-gradient(90deg, var(--raised) 25%, var(--hover) 50%, var(--raised) 75%);

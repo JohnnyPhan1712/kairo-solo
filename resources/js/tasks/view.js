@@ -536,7 +536,7 @@ export default function register(Alpine, cfg) {
                 this.$nextTick(() => go(30));
             },
             stopEditing() {
-                this.adding = this.newSection = this.renaming = this.editing = this.tabRename = null;
+                this.adding = this.newSection = this.renaming = this.editing = this.tabRename = this.addAt = null;
                 this.draft = '';
             },
 
@@ -613,14 +613,15 @@ export default function register(Alpine, cfg) {
                     this.focusIn('[data-add-input]');
                 }
             },
-            startEdit(t) {
+            // sub: hàng việc con dưới việc cha (khóa 's' + id), để hàng riêng của cùng việc con ở My tasks không mở ô theo
+            startEdit(t, sub = false) {
                 this.stopEditing();
-                this.editing = t.id;
+                this.editing = sub ? 's' + t.id : t.id;
                 this.draft = t.title;
                 this.focusIn('[data-title-input]', true);
             },
             commitEdit(t) {
-                if (this.editing !== t.id) return;
+                if (this.editing !== t.id && this.editing !== 's' + t.id) return;
                 const title = this.draft.trim();
                 if (title) t.title = title;
                 this.editing = null;

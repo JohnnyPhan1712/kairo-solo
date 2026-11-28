@@ -143,6 +143,8 @@ export default function register(Alpine) {
                 is_milestone: now.milestone, field_values: later ? split(true) : now.values, estimate: now.estimate, ...(now.planned ? { planned: now.planned } : {}),
             });
             if (later && !j.assignee) j = await api('PATCH', `/tasks/${j.id}`, { assignee_id: person(now.assignee), field_values: split(false) });
+            // Phím tắt nhóm 2: việc tạo bằng Enter/Shift+Enter khi sửa tên đứng ngay dưới/trên một hàng (máy chủ đặt cuối)
+            if (t.placed) j = await api('PATCH', `/tasks/${j.id}`, { [t.placed === 'pos' ? 'position' : 'my_position']: now[t.placed] });
             const shell = Alpine.$data(document.body); // panel đang mở theo id tạm thì chuyển sang id thật
             if (shell.panel === t.id) shell.panel = j.id;
             t.id = j.id;
