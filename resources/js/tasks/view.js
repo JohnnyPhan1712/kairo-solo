@@ -641,6 +641,7 @@ export default function register(Alpine, cfg) {
                 // My tasks nhóm theo Project: thêm trong nhóm một dự án thì việc thuộc dự án đó, giao cho mình (như Asana)
                 const inProject = this.mode === 'my' && this.groupKey === 'project' && gk && gk !== '_me' ? { project: gk, assignee: this.st.me } : {};
                 const t = this.st.create({ title, values, ...this.newWhere, ...inProject });
+                this.tlAutoDates(t);
                 if (quiet) return t;
                 const where = inProject.project ? this.st.pname(gk) : f ? (f.options.find((o) => o.id === gk) || { name: 'No ' + f.name }).name : this.sections[0].name;
                 this.$dispatch('app-toast', 'Added ' + (t.milestone ? 'milestone ' : '') + '“' + title + '” to ' + where + (t.milestone ? '. Give it a due date' : ''));

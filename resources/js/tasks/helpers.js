@@ -66,6 +66,18 @@ export const tlAxis = (today, first, last, px) => {
     const from = start - ((start + 3) % 7); // day 0 (1970-01-01) was a Thursday, so Mondays are 4 mod 7
     return { from, days: Math.max(span, (last ?? today) + pad - from) };
 };
+// G5, Asana's "Auto-schedule tasks" (surveyed 2026-11-28): a new task starts the day after the task above it is due, or
+// today when nothing is above it, and runs 3 days; with business only Monday to Friday count (a weekend start moves to
+// Monday). aboveDue: undefined = no task above; '' = the task above has no date, so neither does the new one (null).
+export const autoDates = (aboveDue, today, business) => {
+    if (aboveDue === '') return null;
+    const off = (n) => business && (n % 7 === 2 || n % 7 === 3); // day 0 is a Thursday
+    let n = aboveDue === undefined ? dayNum(today) : dayNum(aboveDue.slice(0, 10)) + 1;
+    while (off(n)) n++;
+    const start = n;
+    for (let left = 2; left; ) if (!off(++n)) left--;
+    return { start: dayIso(start), due: dayIso(n) };
+};
 // G3, Asana's "Highlight critical path": the tasks that would make the last one end later if they ran a day late. From
 // the tasks that end last, back through each task it waits for when no free day lies between that one's due date and
 // this one's start (only Monday to Friday count when business; a clash counts too). items: [{ id, from, to, blockedBy }]

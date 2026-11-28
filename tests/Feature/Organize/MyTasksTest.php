@@ -148,20 +148,21 @@ class MyTasksTest extends TestCase
     {
         $owner = User::factory()->create();
         $project = app(ProjectService::class)->create($owner, 'Team');
-        $timeline = ['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42', 'critical' => true, 'baseline' => '2026-11-20', 'showBaseline' => false, 'cardSize' => 'large'];
+        $timeline = ['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42', 'critical' => true, 'baseline' => '2026-11-20', 'showBaseline' => false, 'autoSchedule' => true, 'cardSize' => 'large'];
         $save = fn (array $tl) => $this->patchJson('/views/timeline', ['scope' => (string) $project->id, 'config' => ['timeline' => $tl]]);
 
         $this->actingAs($owner);
         $save($timeline)->assertOk();
         $config = $project->views()->where('type', 'timeline')->sole()->config;
         // khóa lạ bị bỏ; assertEquals vì cột JSON của MySQL sắp lại thứ tự khóa
-        $this->assertEquals(['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42', 'critical' => true, 'baseline' => '2026-11-20', 'showBaseline' => false], $config['timeline']); // G3, G4
+        $this->assertEquals(['columns' => [['key' => 'due', 'show' => true]], 'colorBy' => '42', 'critical' => true, 'baseline' => '2026-11-20', 'showBaseline' => false, 'autoSchedule' => true], $config['timeline']); // G3, G4, G5
 
         // Theme color: chuỗi rỗng lưu thành null (trình duyệt đọc lại là Theme color)
         $save(['colorBy' => ''])->assertOk();
         $this->assertNull($project->views()->where('type', 'timeline')->sole()->config['timeline']['colorBy']);
         $save(['colorBy' => str_repeat('x', 41)])->assertJsonValidationErrors('config.timeline.colorBy');
         $save(['critical' => 'yes'])->assertJsonValidationErrors('config.timeline.critical');
+        $save(['autoSchedule' => 'on'])->assertJsonValidationErrors('config.timeline.autoSchedule');
         $save(['baseline' => '20/11/2026'])->assertJsonValidationErrors('config.timeline.baseline');
     }
 

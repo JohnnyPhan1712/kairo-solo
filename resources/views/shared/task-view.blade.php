@@ -940,6 +940,9 @@
 
         {{-- Gantt: Dependency settings, grouped like Asana's (Options > Dependency settings) --}}
         <div x-show="opts === 'deps'" class="flex flex-col gap-5">
+            {{-- G5: Auto-schedule tasks như Asana, mặc định tắt, lưu theo view (cfg.timeline.autoSchedule) --}}
+            <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Auto-schedule tasks</span><span class="block text-[12px] text-fg-3">Give new tasks dates right after the task above them, except when grouped by start or due date.</span></span>
+                <input type="checkbox" role="switch" class="switch mt-1" :checked="!!tlOpts.autoSchedule" @change="setTl({ autoSchedule: $event.target.checked })"></label>
             {{-- G3: Highlight critical path, saved with the view (cfg.timeline.critical) --}}
             <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Highlight critical path</span><span class="block text-[12px] text-fg-3">The tasks that would push back the end of the project if they ran late.</span></span>
                 <input type="checkbox" role="switch" class="switch mt-1" :checked="!!tlOpts.critical" @change="setTl({ critical: $event.target.checked })"></label>

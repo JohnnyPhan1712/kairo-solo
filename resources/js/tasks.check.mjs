@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { tlAxis, tlHeader, criticalPath, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
+import { tlAxis, tlHeader, criticalPath, autoDates, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -184,4 +184,14 @@ assert.deepEqual(foldMatch(['A'], 'junk'), []);
     assert.deepEqual(criticalPath([], false), { ids: new Set(), links: new Set(), end: null });
     // a loop in bad data stops
     assert.deepEqual([...criticalPath([t(1, '2026-12-01', '2026-12-02', [2]), t(2, '2026-12-02', '2026-12-02', [1])], false).ids].sort(), [1, 2]);
+}
+
+// G5: auto-schedule, as Asana gave on 2026-11-28 (Saturday): after Wed Dec 2 → Thu Dec 3 – Mon Dec 7, then Dec 8 – 10;
+// first in a group → Mon Nov 30 – Dec 2; the task above has no date → none
+{
+    assert.deepEqual(autoDates('2026-12-02', '2026-11-28', true), { start: '2026-12-03', due: '2026-12-07' });
+    assert.deepEqual(autoDates('2026-12-07T17:00', '2026-11-28', true), { start: '2026-12-08', due: '2026-12-10' });
+    assert.deepEqual(autoDates(undefined, '2026-11-28', true), { start: '2026-11-30', due: '2026-12-02' });
+    assert.deepEqual(autoDates('2026-12-02', '2026-11-28', false), { start: '2026-12-03', due: '2026-12-05' });
+    assert.equal(autoDates('', '2026-11-28', true), null);
 }

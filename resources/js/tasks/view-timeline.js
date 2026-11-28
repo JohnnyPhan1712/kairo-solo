@@ -1,5 +1,5 @@
 // taskView: tab Timeline (Đợt 20).
-import { iso, dayNum, dayIso, TL_DAY_PX, tlAxis, tlHeader } from './helpers.js';
+import { iso, dayNum, dayIso, TL_DAY_PX, tlAxis, tlHeader, autoDates, DATE_GROUPS } from './helpers.js';
 
 let head = { key: null, v: null }; // tlHead: one taskView per page, so one header to keep
 
@@ -94,6 +94,16 @@ export default () => ({
     },
     get tlToday() {
         return iso(this.st.now);
+    },
+    // G5: Options > Dependency settings > Auto-schedule tasks: a task added on the Gantt takes dates from the task above
+    // it in its group (autoDates); not for milestones, nor when grouped by a date (Asana)
+    tlAutoDates(t) {
+        if (this.type !== 'timeline' || this.mode !== 'project' || !this.tlOpts.autoSchedule || t.milestone) return;
+        if (this.groupKey === 'due' || DATE_GROUPS[this.groupKey]) return;
+        const list = this.groups.find((g) => g.tasks.some((x) => x.id === t.id))?.tasks || [];
+        const above = list[list.findIndex((x) => x.id === t.id) - 1];
+        const d = autoDates(above && (above.due || ''), this.tlToday, this.project.workDays === 'business');
+        if (d) Object.assign(this.st.get(t.id), d);
     },
     // G4: the task's dates on the baseline day as a thin grey bar (a diamond for a milestone); null when it had none
     tlBaseBar(t) {
