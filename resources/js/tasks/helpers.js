@@ -109,6 +109,11 @@ export const criticalPath = (items, business) => {
 // Gantt's header, like Asana's: month over days or weeks, quarter over months (Months, Quarters), year over quarters
 // (Half-year, Years). Each run is { k, x, w, label, off } (off: a weekend day); fine: x of a faint line per month under
 // the quarters. One pass over the days, each day's date made once (Years draws some 5000 days).
+// ISO week number of the week holding day number n (the week of its Thursday; day 0 is a Thursday)
+export const isoWeek = (n) => {
+    const thu = n - ((n + 3) % 7) + 3;
+    return Math.floor((thu - dayNum(dayIso(thu).slice(0, 4) + '-01-01')) / 7) + 1;
+};
 export const tlHeader = (from, days, zoom, px) => {
     const d = Array.from({ length: days + 7 }, (_, i) => dayIso(from + i));
     const mon = (i) => MONTHS[+d[i].slice(5, 7) - 1];
@@ -127,10 +132,14 @@ export const tlHeader = (from, days, zoom, px) => {
         return out;
     };
     if (zoom === 'half' || zoom === 'year') return { top: runs(year, year), bottom: runs(quarter, q), fine: runs(month, () => '').map((r) => r.x) };
-    if (zoom === 'month' || zoom === 'quarter') return { top: runs(quarter, (i) => q(i) + ' ' + year(i)), bottom: runs(month, mon), fine: [] };
+    // Months: a faint line each Monday too (Asana); from is a Monday (tlAxis)
+    const weeks = zoom === 'month' ? Array.from({ length: Math.ceil(days / 7) }, (_, w) => w * 7 * px) : [];
+    if (zoom === 'month' || zoom === 'quarter') return { top: runs(quarter, (i) => q(i) + ' ' + year(i)), bottom: runs(month, mon), fine: weeks };
     const top = runs(month, (i) => mon(i) + ' ' + year(i));
     if (zoom === 'day') return { top, bottom: runs((i) => i, (i) => +d[i].slice(8)), fine: [] };
-    return { top, bottom: runs((i) => Math.floor(i / 7), (i) => `${+d[i].slice(8)} – ${+d[i + 6].slice(8)}`), fine: [] };
+    // Weeks (Asana): "W52" then the days, the month's name before them when the week runs into the next month
+    const span = (i) => (d[i].slice(5, 7) === d[i + 6].slice(5, 7) ? '' : mon(i).slice(0, 3) + ' ') + `${+d[i].slice(8)} – ${+d[i + 6].slice(8)}`;
+    return { top, bottom: runs((i) => Math.floor(i / 7), span).map((r) => ({ ...r, wk: 'W' + isoWeek(from + r.x / px) })), fine: [] };
 };
 export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Calendar month: a week shows at most this many lanes; the rest fold into "N more" under each day (Asana shows 4).

@@ -952,7 +952,14 @@
             <div class="flex flex-col gap-2">
                 <div><span class="block text-[14px]">Baseline</span><span class="block text-[12px] text-fg-3">Compare the plan with how it was at the end of a past day.</span></div>
                 <div class="flex items-center gap-2">
-                    <input type="date" class="input h-8 w-44 num" :max="tlToday" :value="tlOpts.baseline || ''" @change="setTl({ baseline: $event.target.value || null })" aria-label="Baseline day">
+                    {{-- Asana: a button that opens the date picker; only past days and today --}}
+                    <x-date-picker :time="false" x-model="tlBaseDay" max="tlToday" placeholder="Baseline day" class="inline-block">
+                        <x-slot:trigger>
+                            <button type="button" class="flex h-8 items-center gap-2 rounded-md border border-line-strong bg-bg px-2.5 num hover:border-fg-3" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Baseline day">
+                                <x-icon name="calendar" :size="14" class="text-fg-3" /><span :class="!value && 'text-fg-3'" x-text="value ? $store.tasks.fmtDue(value) : 'Set baseline'"></span>
+                            </button>
+                        </x-slot:trigger>
+                    </x-date-picker>
                     <button type="button" class="btn btn-sm" x-show="tlOpts.baseline" @click="setTl({ baseline: null })">Clear</button>
                 </div>
                 <label x-show="tlOpts.baseline" class="flex cursor-pointer items-center gap-3"><span class="flex-1 text-[14px]">Show baseline</span>

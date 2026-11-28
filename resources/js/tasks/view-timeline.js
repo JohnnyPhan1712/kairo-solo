@@ -95,15 +95,30 @@ export default () => ({
     get tlToday() {
         return iso(this.st.now);
     },
+    // G4: the Baseline day for the house date picker (x-model); '' = none
+    get tlBaseDay() {
+        return this.tlOpts.baseline || '';
+    },
+    set tlBaseDay(v) {
+        this.setTl({ baseline: v || null });
+    },
     // G5: Options > Dependency settings > Auto-schedule tasks: a task added on the Gantt takes dates from the task above
     // it in its group (autoDates); not for milestones, nor when grouped by a date (Asana)
+    tlAutoOn(ms) {
+        return this.type === 'timeline' && this.mode === 'project' && this.tlOpts.autoSchedule && !ms && this.groupKey !== 'due' && !DATE_GROUPS[this.groupKey];
+    },
+    tlAutoAfter(above) { return autoDates(above && (above.due || ''), this.tlToday, this.project.workDays === 'business'); },
     tlAutoDates(t) {
-        if (this.type !== 'timeline' || this.mode !== 'project' || !this.tlOpts.autoSchedule || t.milestone) return;
-        if (this.groupKey === 'due' || DATE_GROUPS[this.groupKey]) return;
+        if (!this.tlAutoOn(t.milestone)) return;
+        // the last other task of its group, as tlAutoNext previews (with a Sort the new task may not land last)
         const list = this.groups.find((g) => g.tasks.some((x) => x.id === t.id))?.tasks || [];
-        const above = list[list.findIndex((x) => x.id === t.id) - 1];
-        const d = autoDates(above && (above.due || ''), this.tlToday, this.project.workDays === 'business');
+        const d = this.tlAutoAfter(list.filter((x) => x.id !== t.id).at(-1));
         if (d) Object.assign(this.st.get(t.id), d);
+    },
+    // The dates the task being typed in group g's Add task row will get (a grey preview); null when none
+    tlAutoNext(g) {
+        const d = this.adding === g.key && this.tlAutoOn(this.addMs) && this.tlAutoAfter(g.tasks.at(-1));
+        return d ? { label: this.st.fmtSpan(d), x: this.tlX(d.start), w: (dayNum(d.due) - dayNum(d.start) + 1) * this.dayW } : null;
     },
     // G4: the task's dates on the baseline day as a thin grey bar (a diamond for a milestone); null when it had none
     tlBaseBar(t) {

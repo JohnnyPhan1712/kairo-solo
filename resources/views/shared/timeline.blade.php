@@ -35,7 +35,7 @@
                     </div>
                 </template>
                 <template x-for="r in tlHead.bottom" :key="'b' + r.k">
-                    <div class="absolute bottom-0 h-7 truncate border-l border-line px-1.5 pt-1.5 num" :class="r.off ? 'text-fg-3/60' : 'text-fg-3'" :style="'left:' + r.x + 'px; width:' + r.w + 'px'" x-text="r.label"></div>
+                    <div class="absolute bottom-0 h-7 truncate border-l border-line px-1.5 pt-1.5 num" :class="r.off ? 'text-fg-3/60' : 'text-fg-3'" :style="'left:' + r.x + 'px; width:' + r.w + 'px'"><span x-show="r.wk" class="mr-1.5 text-fg-3/60" x-text="r.wk"></span><span x-text="r.label"></span></div>
                 </template>
                 <span x-show="tlNowX >= tlVx" class="absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent" :style="'left:' + tlNowX + 'px'"></span>
                 <template x-if="tlCrit.end">
@@ -58,12 +58,12 @@
             {{-- Chart background: weekends, a line per day, week or month, and now --}}
             <div class="pointer-events-none absolute inset-y-0" :style="'left:' + tlLeft + 'px; width:' + tlWidth + 'px'" aria-hidden="true">
                 <template x-for="x in tlWeekends" :key="x">
-                    <div class="absolute inset-y-0 bg-raised/35" :style="'left:' + x + 'px; width:' + 2 * dayW + 'px'"></div>
+                    <div class="absolute inset-y-0 bg-line/30" :style="'left:' + x + 'px; width:' + 2 * dayW + 'px'"></div>
                 </template>
                 {{-- Weeks: a faint line per day under the line per week (Asana) --}}
                 {{-- :style as an object: a string would replace the display:none that x-show sets --}}
                 <div x-show="zoom === 'week'" class="absolute inset-0" :style="{ backgroundImage: 'repeating-linear-gradient(to right, color-mix(in oklab, var(--line) 45%, transparent) 0 1px, transparent 1px ' + dayW + 'px)' }"></div>
-                {{-- Half-year, Years: a faint line per month under the quarters (Asana) --}}
+                {{-- Months: a faint line per week; Half-year, Years: per month under the quarters (Asana) --}}
                 <template x-for="x in tlHead.fine" :key="'f' + x">
                     <div class="absolute inset-y-0 w-px bg-line/45" :style="'left:' + x + 'px'"></div>
                 </template>
@@ -221,6 +221,8 @@
                             <div class="flex min-w-0 flex-1 items-center pl-12">
                                 <button type="button" x-show="adding !== r.g.key" class="h-9 w-full text-left text-fg-3 hover:text-fg-2" @click="startAdd(r.g.key)">Add task</button>
                                 <input x-show="adding === r.g.key" x-cloak data-add-input x-model="draft" @paste="pasteTasks($event)" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
+                                {{-- Auto-schedule (Options > Dependency settings): the dates the new task will get --}}
+                                <span x-show="tlAutoNext(r.g)" class="shrink-0 pr-3 pl-2 text-[12px] text-fg-3 num" x-text="tlAutoNext(r.g)?.label"></span>
                             </div>
                         </template>
                     </div>
@@ -235,14 +237,18 @@
                                 <span x-show="tlGhost && tlGhost.id === r.t.id" class="tl-ghost absolute top-1.5 grid h-6 place-items-center rounded-md text-accent" :style="tlGhost && tlGhost.id === r.t.id && 'left:' + tlX(tlGhost.from) + 'px; width:' + tlGhost.span * dayW + 'px'" :title="tlGhost && tlGhost.id === r.t.id && (tlGhost.span > 1 ? $store.tasks.fmtDue(tlGhost.from) + ' – ' : '') + $store.tasks.fmtDue(tlGhost.to)"><x-icon name="plus" :size="14" /></span>
                             </div>
                         </template>
+                        <template x-for="a in r.kind === 'add' ? [tlAutoNext(r.g)].filter(Boolean) : []" :key="'auto'">
+                            <span class="tl-ghost absolute top-1.5 h-6 rounded-md" :style="'left:' + a.x + 'px; width:' + a.w + 'px'"></span>
+                        </template>
                         {{-- A subtask not saved yet: a one-day bar on its due day --}}
                         <template x-if="r.kind === 'sub' && r.s.due">
                             <span class="tl-bar absolute top-2 h-5 rounded" :class="r.s.done && 'is-done'" :style="'left:' + tlX(r.s.due.slice(0, 10)) + 'px; width:' + dayW + 'px; min-width: 6px'" :title="r.s.title"></span>
                         </template>
                         {{-- G4: the plan on the baseline day (Options > Dependency settings), under the bar: a thin grey bar, or a grey diamond --}}
-                        <template x-if="r.kind === 'task' && tlBaseBar(r.t)">
-                            <span class="tl-base pointer-events-auto absolute" :class="tlBaseBar(r.t).ms ? 'is-ms top-[25px] size-2.5' : 'top-[31px] h-1 rounded-full'" :title="tlBaseBar(r.t).label"
-                                  :style="tlBaseBar(r.t).ms ? { left: tlBaseBar(r.t).x - 5 + 'px' } : { left: tlBaseBar(r.t).x + 'px', width: tlBaseBar(r.t).w + 'px' }"></span>
+                        {{-- x-for over one item, not x-if: the bindings read b, so they never run on a null after the baseline changes --}}
+                        <template x-for="b in r.kind === 'task' ? [tlBaseBar(r.t)].filter(Boolean) : []" :key="'base'">
+                            <span class="tl-base pointer-events-auto absolute" :class="b.ms ? 'is-ms top-[25px] size-2.5' : 'top-[31px] h-1 rounded-full'" :title="b.label"
+                                  :style="b.ms ? { left: b.x - 5 + 'px' } : { left: b.x + 'px', width: b.w + 'px' }"></span>
                         </template>
                         {{-- A bar: drag it to move both dates, its ends to change one; the dot after it links a task that waits for it.
                              Its color: Options > Layout options > Color tasks by (the option's color), else the project's --}}
