@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { tlAxis, tlHeader, criticalPath, autoDates, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
+import { tlAxis, tlHeader, isoWeek, criticalPath, autoDates, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -163,7 +163,7 @@ assert.deepEqual(foldMatch(['A'], 'junk'), []);
     assert.deepEqual(y.bottom.map((r) => r.label), ['Q4', 'Q1', 'Q2', 'Q3', 'Q4', 'Q1']);
     assert.equal(y.fine.length, 15); // Dec 2025 … Feb 2027
     const w = tlHeader(from, 14, 'week', 24);
-    assert.deepEqual(w.bottom.map((r) => r.label), ['28 – 4', '5 – 11']);
+    assert.deepEqual(w.bottom.map((r) => r.label), ['Sep 28 – 4', '5 – 11']);
     assert.deepEqual(tlHeader(from, 7, 'day', 40).bottom.map((r) => r.off), [false, false, false, false, false, true, true]);
 }
 
@@ -194,4 +194,16 @@ assert.deepEqual(foldMatch(['A'], 'junk'), []);
     assert.deepEqual(autoDates(undefined, '2026-11-28', true), { start: '2026-11-30', due: '2026-12-02' });
     assert.deepEqual(autoDates('2026-12-02', '2026-11-28', false), { start: '2026-12-03', due: '2026-12-05' });
     assert.equal(autoDates('', '2026-11-28', true), null);
+}
+
+// Gantt Weeks like Asana: ISO week numbers (2026 has a W53), the month before a week that runs into the next one
+{
+    assert.equal(isoWeek(dayNum('2026-12-21')), 52);
+    assert.equal(isoWeek(dayNum('2026-12-28')), 53);
+    assert.equal(isoWeek(dayNum('2027-01-03')), 53);
+    assert.equal(isoWeek(dayNum('2027-01-04')), 1);
+    assert.equal(isoWeek(dayNum('2026-01-01')), 1);
+    const h = tlHeader(dayNum('2026-11-23'), 21, 'week', 24);
+    assert.deepEqual(h.bottom.map((r) => [r.wk, r.label]), [['W48', '23 – 29'], ['W49', 'Nov 30 – 6'], ['W50', '7 – 13']]);
+    assert.deepEqual(tlHeader(dayNum('2026-11-23'), 21, 'month', 12).fine, [0, 84, 168]);
 }
