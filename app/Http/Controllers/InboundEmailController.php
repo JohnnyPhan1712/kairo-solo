@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\EmailToTaskService;
+use App\Support\MailAuth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
@@ -23,6 +24,8 @@ class InboundEmailController extends Controller
         $field = fn (string $name) => mb_scrub($this->text($request, $name));
         $subject = $field('subject');
         $plain = $field('body-plain') ?: trim(strip_tags(html_entity_decode($field('body-html'), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+        $headers = $this->headers($field('message-headers'));
+        $to = collect($headers)->first(fn ($h) => strcasecmp($h[0], 'To') === 0)[1] ?? $field('To');
 
         try {
             $service->receive(
@@ -32,6 +35,8 @@ class InboundEmailController extends Controller
                 $field('sender'),
                 $field('stripped-text') ?: $plain,
                 array_filter(array_map(fn ($i) => $request->file("attachment-$i"), range(1, EmailToTaskService::MAX_FILES))),
+                MailAuth::sender($headers, $field('from')),
+                MailAuth::addresses($to),
             );
         } catch (Throwable $e) {
             Cache::forget($this->usedKey($token)); // lần lỗi không đốt token: Mailgun gửi lại đúng yêu cầu này được
@@ -54,6 +59,19 @@ class InboundEmailController extends Controller
         abort_unless($valid && Cache::add($this->usedKey($token), 1, self::MAX_AGE * 2), 401);
 
         return $token;
+    }
+
+    /**
+     * `message-headers` của Mailgun: chuỗi JSON các cặp [tên, giá trị]; phần tử sai dạng bỏ qua.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    private function headers(string $json): array
+    {
+        $list = json_decode($json, true);
+
+        return is_array($list) ? array_values(array_filter($list, fn ($h) => is_array($h) && array_is_list($h) && count($h) === 2
+            && is_string($h[0]) && is_string($h[1]))) : [];
     }
 
     private function text(Request $request, string $name): string

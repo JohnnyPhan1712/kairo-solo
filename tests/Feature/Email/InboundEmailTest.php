@@ -46,7 +46,18 @@ class InboundEmailTest extends TestCase
         return ($user ?? $this->me)->inbox_token.'@in.kairo.test';
     }
 
-    /** Một lần gọi webhook đã ký đúng kiểu Mailgun; $over ghi đè trường, $files là tệp attachment-N. */
+    /** Trường của một thư gửi từ $email có chữ ký DKIM đạt, tên miền ký khớp (như Gmail gửi thẳng). */
+    public static function signedBy(string $email, ?string $d = null, string $result = 'Pass'): array
+    {
+        $d ??= substr($email, strrpos($email, '@') + 1);
+
+        return ['from' => $email, 'message-headers' => json_encode([
+            ['X-Mailgun-Dkim-Check-Result', $result], ['X-Mailgun-Spf', 'Pass'], ['From', "Someone <$email>"],
+            ['DKIM-Signature', "v=1; a=rsa-sha256; c=relaxed/relaxed; d=$d; s=20230601; h=from:to:subject; bh=abc; b=xyz"],
+        ])];
+    }
+
+    /** Một lần gọi webhook đã ký đúng kiểu Mailgun; $over ghi đè trường, $files là tệp attachment-N. Mặc định thư do chính mình gửi. */
     private function mail(array $over = [], array $files = []): TestResponse
     {
         $ts = $over['timestamp'] ?? (string) now()->timestamp;
@@ -56,7 +67,7 @@ class InboundEmailTest extends TestCase
             'Message-Id' => '<'.Str::random(12).'@mail.example.edu>', 'body-plain' => 'Please revise section 3.',
             'timestamp' => $ts, 'token' => $token,
             'signature' => hash_hmac('sha256', (is_array($ts) ? '' : $ts).(is_array($token) ? '' : $token), self::KEY),
-        ];
+        ] + self::signedBy($this->me->email);
 
         return $this->call('POST', '/webhooks/inbound-email', $fields, [], $files);
     }
@@ -110,7 +121,7 @@ class InboundEmailTest extends TestCase
 
     private function projectAddress(Project|string $project): string
     {
-        return $this->me->inbox_token.'+'.(is_string($project) ? $project : 'p'.$project->id).'@in.kairo.test';
+        return 'x+'.(is_string($project) ? $project : 'p'.$project->id).'@in.kairo.test';
     }
 
     #[DataProvider('editors')]
@@ -172,10 +183,12 @@ class InboundEmailTest extends TestCase
         $this->assertStringEndsWith('can no longer add tasks, so it went to My tasks', $row['text']);
     }
 
-    public function test_project_address_of_someone_else_token_is_still_skipped(): void
+    public function test_project_addresses_with_a_token_are_retired(): void
     {
         $project = $this->project();
 
+        // Q11: thư tới `{token}+p{id}@` bỏ im lặng, kể cả token đúng; `nobody+p..` cũng vậy
+        $this->mail(['recipient' => $this->me->inbox_token.'+p'.$project->id.'@in.kairo.test'])->assertOk();
         $this->mail(['recipient' => 'nobody+p'.$project->id.'@in.kairo.test'])->assertOk();
 
         $this->assertSame([0, 0], [Task::count(), InboundEmail::count()]);

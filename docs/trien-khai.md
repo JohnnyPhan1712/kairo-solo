@@ -45,7 +45,7 @@ Luồng request: trình duyệt → DNS Name.com → NSG Azure → UFW → nginx
 - **Gửi (SMTP):** domain `mg.kairo-mail.tech`, máy `smtp.mailgun.org` cổng 587 (TLS), tài khoản `postmaster@mg.kairo-mail.tech`, mật khẩu `<lấy hoặc đặt lại ở Mailgun › Sending › Domain settings › SMTP credentials>`, thư đi từ `no-reply@kairo-mail.tech`.
 - **Nhận (Email-to-Task):** Receiving › Routes có route `match_recipient(".*@inbox.kairo-mail.tech")`, hành động Forward tới `https://kairo-mail.tech/webhooks/inbound-email`.
 - **Khóa ký webhook:** Settings › API Security › HTTP webhook signing key, điền vào `MAILGUN_WEBHOOK_SIGNING_KEY`. Webhook kiểm chữ ký, timestamp và token dùng một lần (`InboundEmailController`).
-- Địa chỉ người dùng: `{token}@inbox.kairo-mail.tech` (My tasks), thêm `+p{id}` là vào dự án (việc chưa giao).
+- Địa chỉ người dùng: `{token}@inbox.kairo-mail.tech` (My tasks, cho quy tắc tự chuyển tiếp của Gmail). Từ nhánh `feat/email-forwarding` (chưa deploy): thêm địa chỉ chung `x@inbox.kairo-mail.tech` (My tasks) và `x+p{id}@…` (dự án), nhận người qua chữ ký DKIM; route `.*@inbox.kairo-mail.tech` vẫn bắt nên không đổi Mailgun. Địa chỉ `{token}+p{id}@…` **ngừng nhận** (bỏ im lặng): báo nhóm trước khi deploy. Deploy nhánh này cần `php artisan migrate` (bảng `user_emails`, cột `inbound_emails.recipient`) và `INBOUND_EMAIL_SHARED=x` (mặc định `x`, không đặt cũng được).
 
 ## 5. MySQL
 

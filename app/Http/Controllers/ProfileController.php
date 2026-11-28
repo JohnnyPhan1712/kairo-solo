@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\ScheduleUpdateRequest;
 use App\Models\User;
+use App\Services\UserEmailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,17 +22,22 @@ class ProfileController extends Controller
 {
     public function edit(Request $request): View
     {
-        return view('account.profile', ['user' => $request->user()]);
+        return view('account.profile', ['user' => $request->user(), 'emails' => $request->user()->emails()->orderBy('id')->get()]);
     }
 
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
         $user->fill($request->safe()->only(['name', 'email', 'about']));
-        if ($user->isDirty('email')) {
+        $changed = $user->isDirty('email');
+        if ($changed) {
             $user->email_verified_at = null;
         }
-        $user->save();
+        // cùng một giao dịch: không bao giờ còn một email vừa là email chính vừa là email phụ (thư sẽ vào nhầm người)
+        DB::transaction(function () use ($user, $changed) {
+            $user->save();
+            $changed && UserEmailService::primaryChanged($user);
+        });
 
         return back()->with('status', 'Profile saved');
     }

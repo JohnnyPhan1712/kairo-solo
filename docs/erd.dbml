@@ -424,11 +424,21 @@ Table inbound_emails {
   message_id varchar(255) [not null]
   subject varchar(255)
   sender varchar(255)
+  recipient varchar(255) [note: 'địa chỉ đã gửi tới (x@, x+p{id}@ hoặc địa chỉ có mã), null với thư cũ']
   received_at timestamp [not null]
   task_id bigint
   Indexes {
     (user_id, message_id) [unique]
   }
+}
+
+Table user_emails {
+  id bigint [pk, increment]
+  user_id bigint [not null, note: 'xóa theo user']
+  email varchar(255) [not null, unique, note: 'email phụ, chỉ để nhận ra người gửi thư tới địa chỉ chung (BR103)']
+  verified_at timestamp [note: 'null là chờ xác minh']
+  created_at timestamp
+  updated_at timestamp
 }
 
 // ---------- Mẫu do người dùng tự lưu (2026-11-05, BR19, FR16) ----------
@@ -533,6 +543,7 @@ Ref: calendar_sources.user_id > users.id [delete: cascade]
 Ref: calendar_events.source_id > calendar_sources.id [delete: cascade]
 Ref: calendar_events.task_id - tasks.id [delete: set null]
 Ref: inbound_emails.user_id > users.id [delete: cascade]
+Ref: user_emails.user_id > users.id [delete: cascade]
 Ref: inbound_emails.task_id > tasks.id [delete: set null]
 
 Ref: audit_logs.user_id > users.id [delete: set null]

@@ -32,6 +32,7 @@ return [
     'inbound_email' => [
         'signing_key' => env('MAILGUN_WEBHOOK_SIGNING_KEY'),
         'domain' => env('INBOUND_EMAIL_DOMAIN', 'inbox.kairo.test'),
+        'shared' => env('INBOUND_EMAIL_SHARED', 'x'), // địa chỉ chung `x@domain` (Email forwarding kiểu Asana, Q7)
     ],
 
     // 2026-11-26, Meeting: Gemini viết biên bản, gợi ý việc (gói miễn phí: dữ liệu được Google dùng cải thiện sản phẩm)

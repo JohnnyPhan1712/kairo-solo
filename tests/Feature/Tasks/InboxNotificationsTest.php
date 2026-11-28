@@ -38,7 +38,7 @@ class InboxNotificationsTest extends TestCase
 
     private function mail(string $recipient, string $subject, array $files = []): ?Task
     {
-        return app(EmailToTaskService::class)->receive($recipient, '<'.$subject.'@x>', $subject, 'An <an@uit.edu.vn>', 'Body', $files);
+        return app(EmailToTaskService::class)->receive($recipient, '<'.$subject.'@x>', $subject, 'An <an@uit.edu.vn>', 'Body', $files, $this->editor->email);
     }
 
     /** Mỗi email một dòng: vào My tasks, vào dự án, địa chỉ dự án không dùng được (vào My tasks, kèm lý do); tệp bị bỏ thì nói số tệp. Dòng mới là chưa đọc. */
@@ -46,9 +46,9 @@ class InboxNotificationsTest extends TestCase
     {
         $address = EmailToTaskService::address($this->editor);
         $mine = $this->mail($address, 'Fwd: Quote Q4', [UploadedFile::fake()->create('ok.pdf', 10), UploadedFile::fake()->create('run.exe', 10)]);
-        $this->mail(EmailToTaskService::address($this->editor, $this->project), 'Spec');
+        $this->mail(EmailToTaskService::shared($this->project), 'Spec');
         $this->project->update(['archived_at' => now()]);
-        $late = $this->mail(EmailToTaskService::address($this->editor, $this->project), 'Late spec');
+        $late = $this->mail(EmailToTaskService::shared($this->project), 'Late spec');
         $this->assertSame([Task::TODO, null, $this->editor->id], [$late->status, $late->project_id, $late->assignee_id]);
         $this->assertNotNull($late->my_position);
 

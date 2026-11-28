@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\UserEmailService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,8 @@ class RegisteredUserController extends Controller
         abort_unless(config('app.registration'), 404);
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class,
+                fn ($attr, $value, $fail) => UserEmailService::takenBySomeoneElse((string) $value) && $fail('The email has already been taken.')],
             'password' => ['required', Rules\Password::defaults()], // Đợt 26: không nhập lại, có nút hiện mật khẩu
             'timezone' => ['nullable', 'timezone:all_with_bc'], // Chrome có thể báo tên cũ như Asia/Saigon
         ], ['email.unique' => 'This email is already registered. Sign in instead?']);

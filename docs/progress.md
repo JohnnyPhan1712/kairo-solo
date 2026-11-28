@@ -12,7 +12,7 @@
 - Kiểm tra trên `main`: PHPUnit, Larastan (baseline), Pint, E2E và axe đều chạy trong CI; cách chạy ở `kien-truc-code.md` mục 4.
 
 ## Việc tiếp theo (đã duyệt, quy trình ở `docs/plans/README.md`)
-1. **Email forwarding kiểu Asana:** `docs/plans/2026-11-28-email-forwarding.md`; chỉ làm bước 1–3 trên nhánh, không gộp `main`.
+1. **Email forwarding kiểu Asana:** `docs/plans/2026-11-28-email-forwarding.md`. Bước 1–3 xong trên nhánh `feat/email-forwarding` (đã push, **chưa gộp `main`**): địa chỉ chung `x@`, `x+p{id}@`, email phụ ở Profile, nhận người qua DKIM, giao qua To. Tiếp: bước 0 (thử 4 thư thật trên bản online, cần quyền deploy và người dùng gửi thư), sửa `MailAuth` theo header thật, rồi bước 4 (gộp `main`, deploy, báo nhóm địa chỉ dự án có mã ngừng dùng).
 2. **Google Classroom:** không làm API; còn kiểm hạn, tên việc, link bài sau khi người dùng thêm lớp đầu tiên (cách dùng ở `nghiep-vu/tich-hop.md`).
 3. **Meeting:** thử lại một buổi Meet thật có chọn ngôn ngữ Tiếng Việt ở bảng Transcripts (lần thử 2026-11-26 Meet chép tiếng Việt thành tiếng Anh vô nghĩa; họp tiếng Việt thì dùng Record now).
 4. **Sản phẩm nộp chưa có:** slide, video demo, Project Hub, SQL dump, minh chứng kiểm thử (ảnh vào `docs/notes/reports/assets/`).
