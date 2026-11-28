@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { snapshot, changedOf, calFold, dateBucket, fileKind, filterRule, isHtml, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
+import { snapshot, changedOf, undoValues, calFold, dateBucket, fileKind, filterRule, isHtml, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -103,3 +103,9 @@ assert.deepEqual(changedOf(snaps).map((s) => s.t.id), [1]);
 assert.equal(snaps[0].was.values[5], 'a');
 ut[0].values[5] = 'a';
 assert.equal(changedOf(snaps).length, 0);
+
+// Undo of values: only the fields the action changed go back; a field edited while the toast showed stays, the original object is untouched
+const cur = { 5: 'b', 7: 'later', 9: 'new' };
+assert.deepEqual(undoValues(cur, { 5: 'a', 7: 'x' }, { 5: 'b', 7: 'x', 9: 'new' }), { 5: 'a', 7: 'later' });
+assert.deepEqual(cur, { 5: 'b', 7: 'later', 9: 'new' });
+assert.deepEqual(undoValues({ 5: ['p'] }, {}, {}), { 5: ['p'] });

@@ -796,10 +796,17 @@ export default function register(Alpine) {
             }
         },
         // Đợt 16: đặt lại ngày cũ của các việc đã bị dời theo, không dời theo lần nữa
+        // Trả false khi máy chủ từ chối (đã báo lỗi)
         async restoreShifted(list) {
-            if (!list?.length) return;
-            const res = await api('PATCH', '/tasks/dates', { shift: false, tasks: list.map((s) => ({ id: s.task.id, ...s.before })) });
-            res.tasks.forEach((j) => this.adopt(j));
+            if (!list?.length) return true;
+            try {
+                const res = await api('PATCH', '/tasks/dates', { shift: false, tasks: list.map((s) => ({ id: s.task.id, ...s.before })) });
+                res.tasks.forEach((j) => this.adopt(j));
+                return true;
+            } catch (e) {
+                fail(e);
+                return false;
+            }
         },
         mirror(t, key, value) {
             if (synced.has(t.id)) synced.set(t.id, JSON.stringify({ ...JSON.parse(synced.get(t.id)), [key]: value }));

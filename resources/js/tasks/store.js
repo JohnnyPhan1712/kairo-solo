@@ -1,6 +1,6 @@
 // Store "tasks": việc, field, tệp, page, bình luận, lịch sử, mốc và phụ thuộc mà mọi màn hình cùng đọc (Đợt 20).
 import { fmtMins, parseMins } from '../planner-days.js';
-import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, toastOf, autoInk, snapshot, changedOf } from './helpers.js';
+import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, toastOf, autoInk, snapshot, changedOf, undoValues } from './helpers.js';
 
 export default function register(Alpine, cfg) {
     Alpine.store('tasks', {
@@ -656,17 +656,21 @@ export default function register(Alpine, cfg) {
             const moved = changedOf(snaps);
             if (!moved.length) return false;
             if (typeof text === 'function') text = text();
+            moved.forEach((m) => 'values' in m.was && (m.now = clone(m.t.values ?? {})));
             const shifted = [];
             const undo = async () => {
                 const sync = window.taskSync;
                 const dated = sync && shifted.length;
-                moved.forEach(({ t, was }) => {
-                    Object.entries(was).forEach(([k, v]) => (dated && (k === 'due' || k === 'start') ? sync.mirror(t, k, clone(v)) : (t[k] = clone(v))));
+                const dateKey = (k) => dated && (k === 'due' || k === 'start');
+                const cur = moved.map(({ t, was }) => [t, Object.keys(was).filter(dateKey).map((k) => [k, t[k]])]);
+                moved.forEach(({ t, was, now }) => {
+                    Object.entries(was).forEach(([k, v]) => (dateKey(k) ? sync.mirror(t, k, clone(v)) : (t[k] = k === 'values' ? undoValues(t.values, v, now) : clone(v))));
                     this.touch(t);
                 });
                 if (dated) {
                     const own = moved.filter(({ was }) => 'due' in was || 'start' in was).map(({ t }) => ({ task: t, before: { start_date: t.start || null, due: t.due || null } }));
-                    await sync.restoreShifted([...shifted, ...own]);
+                    // Máy chủ từ chối (đã báo lỗi): ngày trong store về như máy chủ đang giữ
+                    if (!(await sync.restoreShifted([...shifted, ...own]))) cur.forEach(([t, kv]) => kv.forEach(([k, v]) => sync.mirror(t, k, v)));
                 }
             };
             this.lastUndo = { at: Date.now(), text, undo, shifted };
