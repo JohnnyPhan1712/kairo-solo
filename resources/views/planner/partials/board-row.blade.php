@@ -5,7 +5,7 @@
     $due ??= false;
     $mi = 'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] hover:bg-hover';
 @endphp
-<li class="relative flex items-start gap-2 border-b border-line/60 px-2 py-2 row-hover" :class="[canDrag(r) && 'cursor-grab active:cursor-grabbing', r.event && 'cursor-pointer']"
+<li class="relative flex items-start gap-2 border-b border-line/60 px-2 py-2 row-hover" :class="[canDrag(r) && 'cursor-grab active:cursor-grabbing', r.event && 'cursor-pointer', r.t?.status === 'done' && 'opacity-60']"
     x-data="{ menu: false }" @click.outside="menu = false" @keydown.escape.stop="menu = false"
     @click="r.event && !$event.target.closest('[role=menu]') && (menu = !menu)"
     :draggable="canDrag(r) ? 'true' : 'false'" @dragstart="drag($event, r)">

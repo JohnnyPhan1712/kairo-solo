@@ -162,7 +162,7 @@ export default function register(Alpine) {
             return r.kind === 'block' || r.kind === 'busy' ? r.mins : r.t && !r.t.milestone ? r.t.estimate : null;
         },
         lenEditable(r) {
-            return r.kind === 'block' ? !!r.id : r.kind === 'task' && !r.t.milestone && r.t.status !== 'done';
+            return r.t?.status !== 'done' && (r.kind === 'block' ? !!r.id : r.kind === 'task' && !r.t.milestone);
         },
         editLen(r) {
             this.edit = r.key;
