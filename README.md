@@ -328,7 +328,7 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 | [docs/trien-khai.md](docs/trien-khai.md) | Triển khai, vận hành bản online |
 | [docs/plans/](docs/plans/README.md) | Kế hoạch việc lớn |
 | `docs/notes/` | Tài liệu người dùng lưu; `reports/`: báo cáo đồ án (Word và các chương `.md`), ngừng cập nhật từ 2026-11-25 |
-| `docs/archived/` | Tư liệu khảo sát ứng dụng khác, mẫu sơ đồ |
+| `docs/notes/archived/` | Tư liệu khảo sát ứng dụng khác, mẫu sơ đồ |
 | [PRODUCT.md](PRODUCT.md) | Định hướng sản phẩm / UI |
 
 ## 16. AI Development Log

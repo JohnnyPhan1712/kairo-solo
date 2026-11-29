@@ -34,7 +34,7 @@
 - `docs/notes/`: tài liệu người dùng lưu; chỉ đọc khi người dùng nhắc tên hoặc chủ đề (đường dẫn nằm trong file khác không tính là nhắc), chỉ ghi khi được bảo; tài liệu agent cần đọc thường xuyên để ở `docs/`, không để ở đây
 - Báo cáo đồ án (Word, các chương `.md`, assets): `docs/notes/reports/`, ngừng cập nhật từ 2026-11-25; như mọi thứ trong `docs/notes/`, chỉ đọc khi được nhắc
 - Rà soát: `/code-review`, `/ponytail-review` (code); skill `impeccable` (giao diện)
-- Lưu trữ: `docs/archived/` chỉ giữ tư liệu còn đúng (khảo sát, mẫu; không đọc trừ khi cần); tài liệu lỗi thời hoặc sai thì xóa hẳn (git còn lịch sử)
+- Lưu trữ: `docs/notes/archived/` chỉ giữ tư liệu còn đúng (khảo sát, mẫu; không đọc trừ khi cần); tài liệu lỗi thời hoặc sai thì xóa hẳn (git còn lịch sử)
 
 ## Cách vận hành bộ nhớ
 - Đầu phiên: đọc `AGENTS.md`, rồi `docs/progress.md`.
