@@ -25,7 +25,7 @@ class OtherEmailsTest extends TestCase
 
     private function add(string $address, ?User $as = null)
     {
-        return $this->actingAs($as ?? $this->me)->from('/profile')->post('/settings/emails', ['address' => $address]);
+        return $this->actingAs($as ?? $this->me)->from('/settings/account')->post('/settings/emails', ['address' => $address]);
     }
 
     /** Link trong thư xác minh gửi tới $address gần nhất. */
@@ -39,7 +39,7 @@ class OtherEmailsTest extends TestCase
 
     public function test_the_link_confirms_the_email_only_for_the_account_that_added_it(): void
     {
-        $this->add('  Me.Phone@Example.org ')->assertRedirect('/profile')->assertSessionHasNoErrors();
+        $this->add('  Me.Phone@Example.org ')->assertRedirect('/settings/account')->assertSessionHasNoErrors();
         $row = UserEmail::sole();
         $this->assertSame(['me.phone@example.org', $this->me->id, null], [$row->email, $row->user_id, $row->verified_at]);
         $link = $this->link('me.phone@example.org');
@@ -52,9 +52,9 @@ class OtherEmailsTest extends TestCase
         $this->actingAs(User::factory()->create())->get($link)->assertNotFound();
         $this->assertNull($row->fresh()->verified_at);
 
-        $this->actingAs($this->me)->get($link)->assertRedirect('/profile');
+        $this->actingAs($this->me)->get($link)->assertRedirect('/settings/account');
         $this->assertNotNull($row->fresh()->verified_at);
-        $this->get('/profile?partial=1')->assertSee('me.phone@example.org')->assertSee('Confirmed');
+        $this->get('/settings/account?partial=1')->assertSee('me.phone@example.org')->assertSee('Confirmed');
     }
 
     public function test_an_email_in_use_cannot_be_added(): void
@@ -88,7 +88,7 @@ class OtherEmailsTest extends TestCase
             $this->add("me$i@example.org")->assertSessionHasNoErrors();
         }
         $this->add('me6@example.org')->assertSessionHasErrors(['address' => 'You can add up to 5 emails.']);
-        $this->get('/profile?partial=1')->assertDontSee('Add another email');
+        $this->get('/settings/account?partial=1')->assertDontSee('Add new email');
     }
 
     public function test_an_expired_or_altered_link_does_not_confirm(): void
@@ -131,7 +131,7 @@ class OtherEmailsTest extends TestCase
         $this->actingAs($this->me)->from('/profile')->patch('/profile', ['name' => 'Me Again', 'email' => 'boss@example.org'])->assertSessionHasNoErrors();
 
         $this->assertSame(['Me Again', 'me@example.com'], [$this->me->fresh()->name, $this->me->fresh()->email]);
-        $this->get('/profile?partial=1')->assertSee('can’t be changed', false);
+        $this->get('/profile?partial=1')->assertSee('id="p-email"', false)->assertSee('readonly', false);
     }
 
     public function test_sign_up_cannot_use_a_confirmed_email_of_someone_else(): void
@@ -155,7 +155,7 @@ class OtherEmailsTest extends TestCase
         $link = $this->link('later@example.org');
         User::factory()->create(['email' => 'later@example.org']);
 
-        $this->get($link)->assertRedirect('/profile')->assertSessionHas('status', 'This email now belongs to another Kairo account');
+        $this->get($link)->assertRedirect('/settings/account')->assertSessionHas('status', 'This email now belongs to another Kairo account');
         $this->assertSame(0, UserEmail::count());
     }
 }

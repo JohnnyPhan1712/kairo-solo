@@ -178,7 +178,7 @@ class EmailToTaskService
         RateLimiter::hit($key, 86400);
         RateLimiter::hit('email-not-recognized', 86400);
         Mail::to($from)->queue(new NotificationMail('email-not-recognized', 'Kairo could not add your email', [
-            'email' => $from, 'recipient' => $recipient, 'subject' => mb_substr($subject, 0, 255) ?: 'No subject', 'url' => route('profile.edit'),
+            'email' => $from, 'recipient' => $recipient, 'subject' => mb_substr($subject, 0, 255) ?: 'No subject', 'url' => route('settings.account'),
         ]));
     }
 

@@ -6,18 +6,19 @@
     $kindAndSync = fn ($model, $onKind = '') => '<div class="flex flex-wrap gap-3">'
         .'<label class="flex flex-col gap-1.5 text-[13px] font-semibold text-fg-2">Type<select class="input h-9 w-44 font-normal" :value="'.$model.'?.kind" @change="'.$model.'.kind = $event.target.value'.$onKind.'"><option value="event">Event</option><option value="task">Task</option></select></label>'
         .'<label class="flex flex-col gap-1.5 text-[13px] font-semibold text-fg-2">Sync every<select class="input h-9 w-44 font-normal" :value="'.$model.'?.sync_minutes" @change="'.$model.'.sync_minutes = +$event.target.value"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></label>'
-        .'</div><p class="-mt-1.5 text-[12px] text-fg-3" x-text="'.$model.'?.kind === `task` ? `Every new event becomes a task in My tasks, planned at its time.` : `Events are busy time only. They do not become tasks.`"></p>';
+        .'</div>';
     $colors = fn ($model, $size) => collect([1, 2, 3, 4, 5, 6])->map(fn ($r) => '<label class="cursor-pointer" data-route="'.$r.'"><input type="radio" class="peer sr-only" value="'.$r.'" :checked="'.$model.'?.color === '.$r.'" @change="'.$model.'.color = '.$r.'" aria-label="Ink '.$r.'"><span class="block size-'.$size.' rounded-md bg-[var(--ink)] peer-checked:ring-2 peer-checked:ring-fg peer-checked:ring-offset-2 peer-checked:ring-offset-panel peer-focus-visible:outline-2 peer-focus-visible:outline-accent"></span></label>')->implode('');
 @endphp
 <x-app-shell title="Calendar sources" active="settings">
     <x-settings-tabs active="sources" />
     {{-- ?add=1 (nút + ở ngăn Calendars, menu + Create > Calendar link): form thêm mở sẵn, focus ô dán link --}}
-    <div x-data="calendarSources(@js($rows), @js(request()->has('add')))" x-init="showAdd && $nextTick(() => document.getElementById('src-url')?.focus())" class="px-6 py-5 max-w-[1040px]">
+    <div x-data="calendarSources(@js($rows), @js(request()->has('add')))" x-init="showAdd && $nextTick(() => document.getElementById('src-url')?.focus())" class="px-6 py-5 max-w-[680px] text-[13px]">
         <div class="flex items-center gap-3 mb-2">
             <h2 class="text-[15px] font-semibold">Calendars</h2>
             <x-btn size="sm" icon="refresh-cw" class="ml-auto" x-bind:disabled="!rows.length || busy.length" @click="sync(rows.map((r) => r.id))">Sync all</x-btn>
         </div>
 
+        <p x-show="!rows.length" class="text-fg-3">No calendars yet</p>
         <ul>
             <template x-for="s in rows" :key="s.id">
                 <li class="border-b border-line py-2.5" :data-route="s.color">
@@ -64,7 +65,7 @@
         <x-btn size="sm" icon="plus" class="mt-3" x-show="!showAdd" @click="showAdd = true; $nextTick(() => document.getElementById('src-url')?.focus())">Add calendar</x-btn>
 
         {{-- UC28: thêm tại chỗ, không popup --}}
-        <form x-show="showAdd" x-cloak @submit.prevent="add()" @keydown.escape.stop="rows.length && (showAdd = false)" class="mt-3 flex flex-col gap-3 max-w-[520px]" aria-label="Add a calendar">
+        <form x-show="showAdd" x-cloak @submit.prevent="add()" @keydown.escape.stop="showAdd = false" class="mt-3 flex flex-col gap-3 max-w-[520px]" aria-label="Add a calendar">
             {{-- 2026-11-27: lịch Google chọn từ danh sách (đọc qua Calendar API), lịch khác dán link .ics --}}
             <label class="flex flex-col gap-1.5 text-[13px] font-semibold text-fg-2">From
                 <select class="input h-9 w-56 font-normal" x-model="mode" @change="mode === 'google' && loadGoogle()">
@@ -109,7 +110,7 @@
             </label>
             <div class="flex gap-2">
                 <x-btn variant="primary" icon="plus" type="submit" size="sm" x-bind:disabled="adding"><span x-text="adding ? (mode === 'google' ? 'Reading the calendar…' : 'Checking the link…') : 'Add calendar'">Add calendar</span></x-btn>
-                <x-btn size="sm" x-show="rows.length" @click="showAdd = false">Cancel</x-btn>
+                <x-btn size="sm" @click="showAdd = false">Cancel</x-btn>
             </div>
         </form>
     </div>

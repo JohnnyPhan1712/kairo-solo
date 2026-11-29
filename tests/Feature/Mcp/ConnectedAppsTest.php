@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 use Laravel\Passport\Token;
 
-/** Bước 9: Settings › Apps liệt kê ứng dụng đã kết nối, Ngắt kết nối là mất quyền ngay. */
+/** Bước 9: Settings › Integrations liệt kê ứng dụng đã kết nối, Ngắt kết nối là mất quyền ngay. */
 class ConnectedAppsTest extends McpTestCase
 {
     private function token(User $user, Client $client, array $attrs = []): Token
@@ -33,7 +33,7 @@ class ConnectedAppsTest extends McpTestCase
         $this->actingAs($this->me)->get('/settings/apps?partial=1')->assertOk()
             ->assertSee('Claude Code')->assertDontSee('Gone app')->assertDontSee('Their app')->assertSee('Disconnect');
         // Mở thẳng link: về My tasks kèm hộp Settings ở mục Apps
-        $this->actingAs($this->me)->get('/settings/apps')->assertRedirect('/my-tasks?settings=apps');
+        $this->actingAs($this->me)->get('/settings/apps')->assertRedirect('/my-tasks?settings=integrations');
     }
 
     public function test_expired_key_counts_only_while_its_refresh_token_works(): void

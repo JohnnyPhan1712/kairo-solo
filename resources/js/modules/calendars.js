@@ -32,8 +32,8 @@ export default function register(Alpine) {
     Alpine.data('calendarSources', (rows, open = false) => ({
         rows,
         form: blank(),
-        // Đợt 26: form thêm mở tại chỗ; mở sẵn khi chưa có nguồn nào hoặc có ?add=1
-        showAdd: open || !rows.length,
+        // Đợt 26: form thêm mở tại chỗ; 2026-11-29: chỉ mở sẵn khi có ?add=1 (Integrations gọn như Asana, bấm Add calendar mới mở)
+        showAdd: open,
         errors: {},
         adding: false,
         mode: 'link', // 2026-11-27: 'google' = chọn lịch Google (Calendar API)

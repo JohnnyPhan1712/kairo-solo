@@ -12,7 +12,7 @@ use Illuminate\View\View;
 use Laravel\Passport\Token;
 
 /**
- * MCP (2026-11-25): Settings › Apps, ứng dụng (Claude...) đã được Cho phép truy cập Kairo qua OAuth; Ngắt kết nối thu hồi ngay.
+ * MCP (2026-11-25): Settings › Integrations, ứng dụng (Claude...) đã được Cho phép truy cập Kairo qua OAuth; Ngắt kết nối thu hồi ngay.
  * Không có Policy: mọi truy vấn lọc theo user_id của người đăng nhập.
  */
 class ConnectedAppController extends Controller

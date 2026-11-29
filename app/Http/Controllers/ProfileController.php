@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\ScheduleUpdateRequest;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,14 +22,15 @@ class ProfileController extends Controller
 {
     public function edit(Request $request): View
     {
-        return view('account.profile', ['user' => $request->user(), 'emails' => $request->user()->emails()->orderBy('id')->get()]);
+        return view('account.profile', ['user' => $request->user()]);
     }
 
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(ProfileUpdateRequest $request): RedirectResponse|JsonResponse
     {
         $request->user()->update($request->validated()); // email không sửa ở đây (Q13)
 
-        return back()->with('status', 'Profile saved');
+        // 2026-11-29: hộp Settings lưu khi rời ô như Asana (JSON, không vẽ lại phần thân)
+        return $request->wantsJson() ? response()->json(['saved' => true]) : back()->with('status', 'Profile saved');
     }
 
     /** Settings › Schedule (Đợt 26): giờ làm việc từng ngày và giờ nghỉ trưa, chỉ phục vụ Schedule/Planner. */
@@ -40,7 +42,7 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function saveSchedule(ScheduleUpdateRequest $request): RedirectResponse
+    public function saveSchedule(ScheduleUpdateRequest $request): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         $data = $request->validated();
@@ -52,13 +54,13 @@ class ProfileController extends Controller
                 ->values()->all());
         });
 
-        return back()->with('status', 'Working hours saved');
+        return $request->wantsJson() ? response()->json(['saved' => true]) : back()->with('status', 'Working hours saved');
     }
 
-    /** Settings › Account: đổi mật khẩu, đăng xuất ở nơi khác. */
-    public function account(): View
+    /** Settings › Account: Manage emails (email phụ, 2026-11-29 dời từ Profile như Asana), đổi mật khẩu, đăng xuất ở nơi khác. */
+    public function account(Request $request): View
     {
-        return view('account.account');
+        return view('account.account', ['user' => $request->user(), 'emails' => $request->user()->emails()->orderBy('id')->get()]);
     }
 
     public function password(Request $request): RedirectResponse

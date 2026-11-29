@@ -120,7 +120,7 @@ class GoogleService
         }
         if ($res->json('error') === 'invalid_grant') {
             $c->update(['needs_reconnect' => true, 'access_token' => null]);
-            throw new ReconnectNeeded('Google access ended. Connect Google again in Settings › Apps.');
+            throw new ReconnectNeeded('Google access ended. Connect Google again in Settings › Integrations.');
         }
         if ($res->failed() || ! $res->json('access_token')) {
             throw new RuntimeException('Google could not renew access ('.($res->json('error') ?? $res->status()).'). Kairo tries again later.');

@@ -41,7 +41,7 @@ class GoogleCalendarService
     {
         $c = GoogleConnection::where('user_id', $user->id)->first();
         if (! $c || $c->needs_reconnect || ! $c->allows($scope)) {
-            throw new RuntimeException('Kairo has no access to your Google Calendar. Connect Google in Settings › Apps and allow calendar access.');
+            throw new RuntimeException('Kairo has no access to your Google Calendar. Connect Google in Settings › Integrations and allow calendar access.');
         }
 
         return $this->google->accessToken($c);

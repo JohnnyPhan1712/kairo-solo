@@ -111,7 +111,7 @@ class IcsSyncService
         $id = $source->google_calendar_id ? null : self::googleId($source->url);
         $calendar = $id === null ? null : collect($calendars ?? $this->google->calendars($source->user))->first(fn ($c) => mb_strtolower($c['id']) === $id);
         if (! $calendar) {
-            throw new RuntimeException('This calendar is not in the calendar list of the Google account connected in Settings › Apps.');
+            throw new RuntimeException('This calendar is not in the calendar list of the Google account connected in Settings › Integrations.');
         }
         $events = $this->google->events($source->user, $calendar['id']);
         DB::transaction(function () use ($source, $calendar, $events) {

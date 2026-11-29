@@ -92,7 +92,7 @@ class GoogleCalendarTest extends TestCase
     public function test_calendar_list_without_calendar_access_explains_how_to_allow_it(): void
     {
         $this->me->googleConnection->update(['scopes' => GoogleService::MEET_SCOPE]);
-        $this->actingAs($this->me)->getJson('/calendar-sources/google')->assertStatus(422)->assertJsonPath('errors.google.0', fn ($m) => str_contains($m, 'Settings › Apps'));
+        $this->actingAs($this->me)->getJson('/calendar-sources/google')->assertStatus(422)->assertJsonPath('errors.google.0', fn ($m) => str_contains($m, 'Settings › Integrations'));
         Http::assertNothingSent();
     }
 
@@ -147,7 +147,7 @@ class GoogleCalendarTest extends TestCase
 
         $this->me->googleConnection->update(['scopes' => GoogleService::MEET_SCOPE]); // bỏ quyền lịch
         app(IcsSyncService::class)->sync($source);
-        $this->assertStringContainsString('Connect Google in Settings › Apps', $source->fresh()->last_error);
+        $this->assertStringContainsString('Connect Google in Settings › Integrations', $source->fresh()->last_error);
     }
 
     public function test_a_google_ical_source_switches_to_the_api_and_keeps_its_events(): void

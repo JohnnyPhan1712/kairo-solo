@@ -1,5 +1,5 @@
 # MCP
-Cập nhật: 2026-11-28 · Route: `routes/ai.php` (`/mcp`, OAuth), `routes/modules/account.php` (Settings › Apps)
+Cập nhật: 2026-11-28 · Route: `routes/ai.php` (`/mcp`, OAuth), `routes/modules/account.php` (Settings › Integrations)
 
 MCP server để ứng dụng AI (Claude Code, claude.ai, Claude Desktop, điện thoại) làm thay người dùng những việc đang làm tay trên web. Địa chỉ, cách thêm connector, deploy khóa Passport: `docs/trien-khai.md` mục 13.
 
@@ -57,9 +57,9 @@ MCP server để ứng dụng AI (Claude Code, claude.ai, Claude Desktop, điệ
 
 ### UC60. Ngắt kết nối ứng dụng
 - Tác nhân: Người dùng · Tiền điều kiện: đã cho phép ít nhất một ứng dụng.
-- Luồng chính: 1. Người dùng mở Settings › Apps. 2. Hệ thống liệt kê ứng dụng còn chìa dùng được (chưa hết hạn hoặc còn refresh token): tên, ngày kết nối (chìa cũ nhất còn trong bảng), lần dùng cuối (chìa mới nhất, lệch tối đa 1 giờ). 3. Người dùng bấm Disconnect. 4. Hệ thống thu hồi mọi access token, refresh token và mã cấp quyền chưa dùng của ứng dụng đó; mất quyền ngay; "App disconnected".
+- Luồng chính: 1. Người dùng mở Settings › Integrations. 2. Hệ thống liệt kê ứng dụng còn chìa dùng được (chưa hết hạn hoặc còn refresh token): tên, ngày kết nối (chìa cũ nhất còn trong bảng), lần dùng cuối (chìa mới nhất, lệch tối đa 1 giờ). 3. Người dùng bấm Disconnect. 4. Hệ thống thu hồi mọi access token, refresh token và mã cấp quyền chưa dùng của ứng dụng đó; mất quyền ngay; "App disconnected".
 - Ngoại lệ: 3a. Ứng dụng không phải của mình hoặc không còn chìa: 404.
-- Liên quan: BR82; Màn hình: Settings › Apps (cùng mục với kết nối Google).
+- Liên quan: BR82; Màn hình: Settings › Integrations › Authorized integrations (cùng mục với kết nối Google).
 
 ## Tool (41, `KairoServer::$tools`)
 Đọc (`#[IsReadOnly]`):
@@ -112,7 +112,7 @@ Ghi:
 | Tool | `Mcp/Tools/*Tool` kế thừa `KairoTool` (`findTask`/`findProject`/`findPage` gộp lỗi không có và không quyền; `briefTasks` + `TaskPresenter::brief`; `eachTask` lô và savepoint; `taskRules`/`taskSchema`/`serviceData` cột chung của tạo, sửa việc, `start` → `start_date`; `fields()`), `Task::scopeVisibleTo` (dùng chung `SearchController`), `PlannerService::agenda`, `freeTime`, `workload`, `InboxService::set`, `MembershipService::sort`, `DocumentService::deletePage($page, $replacement)`, `AuditService::undo(..., MCP_UNDO_SECONDS)`, `Support/PageMarkdown` (`league/commonmark` GFM → JSON Tiptap, JSON → Markdown) | | `Mcp/ReadTaskToolsTest`, `WriteTaskToolsTest`, `TaskColumnsToolsTest`, `SearchAndStoriesToolsTest`, `DeleteUndoToolsTest`, `ProjectToolsTest`, `PageToolsTest`, `ReadOtherToolsTest`, `WriteOtherToolsTest`, `PhaseThreeToolsTest` (`McpTestCase::mcp('tên_tool', [...])`, `data()` đọc structuredContent) |
 | Prompt | `Mcp/Prompts/PlanMyDayPrompt`, `WeeklyReviewPrompt`, `MeetingToTasksPrompt`, `ProjectReportPrompt` | | `Mcp/PhaseThreeToolsTest` |
 | OAuth, Cho phép | Passport (guard `api`, khóa `storage/oauth-*.key` không vào git), `config/mcp.php` (`redirect_domains`) | `mcp/authorize` | `Mcp/McpOAuthTest` (đi trọn luồng, cần khóa), e2e `mcp-oauth.spec.js` |
-| Settings › Apps | `ConnectedAppController` (`index`, `destroy`; không Policy, mọi truy vấn lọc theo người đăng nhập) | `account/apps`, mục `apps` của `components/settings-dialog` | `Mcp/ConnectedAppsTest` |
+| Settings › Integrations | `ConnectedAppController` (`index`, `destroy`; không Policy, mọi truy vấn lọc theo người đăng nhập) | `account/apps` (phần đầu mục `integrations` của `components/settings-dialog`) | `Mcp/ConnectedAppsTest` |
 
 Thêm tool mới: thêm lớp vào `KairoServer::$tools`, gọi Service, Policy có sẵn, không viết luật riêng; tool xóa gắn `#[IsDestructive]`.
 

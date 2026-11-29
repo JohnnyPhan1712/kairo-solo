@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Đợt 26: Settings › Navigation (thứ tự, ẩn/hiện mục sidebar, mục ẩn nằm sau More). */
+/** Đợt 26: Settings › Navigation (thứ tự, ẩn/hiện mục sidebar, 2026-11-29: mục ẩn biến mất hẳn, không có More). */
 class NavigationSettingsTest extends TestCase
 {
     use RefreshDatabase;
@@ -48,14 +48,15 @@ class NavigationSettingsTest extends TestCase
 
         $this->patchJson('/settings/navigation', $this->nav(['schedule', 'projects', 'inbox', 'my-tasks', 'planner'], ['inbox', 'planner']))->assertOk();
         $html = $this->get('/my-tasks')->assertOk()->getContent();
-        preg_match_all('/<li data-nav="([a-z-]+)"|<li data-more/', $html, $m);
-        $this->assertSame(['schedule', 'projects', 'my-tasks', 'data-more-placeholder', 'inbox', 'planner'], array_map(fn ($i) => $m[1][$i] ?: 'data-more-placeholder', array_keys($m[1])));
+        preg_match_all('/<li data-nav="([a-z-]+)"\s*(hidden)?/', $html, $m);
+        $this->assertSame(['schedule', 'projects', 'inbox', 'my-tasks', 'planner'], $m[1]); // thứ tự đã lưu
+        $this->assertSame(['', '', 'hidden', '', 'hidden'], $m[2]); // 2026-11-29 (Q6): mục ẩn biến mất hẳn
+        $this->assertStringNotContainsString('data-more', $html);
     }
 
-    public function test_a_hidden_current_page_opens_more(): void
+    public function test_a_hidden_page_still_opens_by_its_address(): void
     {
         $this->patchJson('/settings/navigation', $this->nav(['inbox', 'my-tasks', 'planner', 'schedule', 'projects'], ['inbox']))->assertOk();
-        $this->get('/inbox')->assertOk()->assertSee('x-data="{ more: true', false);
-        $this->get('/my-tasks')->assertOk()->assertSee('x-data="{ more: false', false);
+        $this->assertMatchesRegularExpression('/<li data-nav="inbox"\s*hidden/', $this->get('/inbox')->assertOk()->getContent());
     }
 }

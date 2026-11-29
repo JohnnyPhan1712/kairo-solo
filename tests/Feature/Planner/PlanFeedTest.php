@@ -37,7 +37,7 @@ class PlanFeedTest extends TestCase
 
     private function link(): string
     {
-        $this->actingAs($this->me)->post('/settings/plan-calendar')->assertRedirect('/settings/apps');
+        $this->actingAs($this->me)->from('/settings/schedule?partial=1')->post('/settings/plan-calendar')->assertRedirect('/settings/schedule?partial=1')->assertSessionHas('status');
 
         return '/ical/'.$this->me->id.'/'.$this->me->fresh()->calendar_token.'.ics';
     }
@@ -95,10 +95,10 @@ class PlanFeedTest extends TestCase
         $this->get($new)->assertNotFound();
     }
 
-    public function test_apps_page_shows_the_link_only_after_it_is_created(): void
+    public function test_schedule_page_shows_the_link_only_after_it_is_created(): void
     {
-        $this->actingAs($this->me)->get('/settings/apps?partial=1')->assertOk()->assertSee('Create link')->assertDontSee('/ical/');
+        $this->actingAs($this->me)->get('/settings/schedule?partial=1')->assertOk()->assertSee('Create link')->assertDontSee('/ical/');
         $link = $this->link();
-        $this->actingAs($this->me->fresh())->get('/settings/apps?partial=1')->assertSee(url($link))->assertSee('Reset link');
+        $this->actingAs($this->me->fresh())->get('/settings/schedule?partial=1')->assertSee(url($link))->assertSee('Reset link');
     }
 }
