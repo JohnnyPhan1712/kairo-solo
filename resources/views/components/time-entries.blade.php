@@ -8,7 +8,7 @@
         <div role="dialog" aria-label="Time entries" class="text-[13px]" @click.stop x-data="timeEntries({{ $task }})">
             <p class="mb-2 flex items-baseline gap-2"><span class="text-[12px] font-semibold text-fg-3">Actual time</span>
                 <span class="ml-auto num"><span class="font-semibold" x-text="fmt({{ $task }}.actual) || '0m'"></span><span class="text-fg-3" x-show="{{ $task }}.estimate" x-text="' of ' + fmt({{ $task }}.estimate) + ' estimated'"></span></span></p>
-            <form x-show="canLog" class="flex items-center gap-2" @submit.prevent="add()">
+            <form x-show="canLog && !edit" class="flex items-center gap-2" @submit.prevent="add()">
                 <input x-ref="len" x-init="canLog && $nextTick(() => $el.focus())" x-model="len" class="input !h-8 min-w-0 flex-1 num" placeholder="e.g. 1h 30m" aria-label="Time spent, for example 1h 30m">
                 <input type="date" x-model="date" :max="today" class="input !h-8 w-32 num" aria-label="Date of the work">
                 <x-btn size="sm" variant="primary" type="submit" ::disabled="busy">Log</x-btn>
