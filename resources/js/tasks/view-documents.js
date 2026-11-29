@@ -4,9 +4,8 @@ import { KIND_NAMES, isPageLink, newView, toastOf, autoInk } from './helpers.js'
 
 export default () => ({
     // ---- Documents: grouped by file type, source, who attached it or (My tasks) the project (empty groups left
-    // out), or one group without a heading.
-    groupItems(list) {
-        const k = this.groupKey;
+    // out), or one group without a heading. Also the subgroups (2026-11-29, like List's): k = subKey, pre = 'd:<group>/'.
+    groupItems(list, k = this.groupKey, pre = 'd:') {
         const defs = {
             kind: () => Object.entries(KIND_NAMES),
             source: () => this.sources.map((s) => [s.id, s.name]),
@@ -17,7 +16,7 @@ export default () => ({
         if (!defs) return list.length ? [{ key: 'all', label: '', items: list }] : [];
         const of = (x) => (k === 'category' ? this.catName(x) : x[{ kind: 'kind', source: 'src', by: 'by', project: 'project' }[k]]);
         // Nhóm đã thu gọn xuống cuối (như cất đi), mở lại thì về chỗ cũ; sort ổn định nên giữ thứ tự trong mỗi phần.
-        const shut = (g) => this.collapsed.includes('d:' + g.key);
+        const shut = (g) => this.collapsed.includes(pre + g.key);
         return defs
             .map(([key, label, color]) => ({ key, label, color, items: list.filter((x) => of(x) === key) }))
             .filter((g) => g.items.length)
@@ -158,7 +157,8 @@ export default () => ({
         const kind = (a, b) => KIND_NAMES[a.kind].localeCompare(KIND_NAMES[b.kind]);
         const by = { new: (a, b) => b.at.localeCompare(a.at), old: (a, b) => a.at.localeCompare(b.at), name: (a, b) => a.name.localeCompare(b.name), by: (a, b) => (a.by || '').localeCompare(b.by || ''), project: (a, b) => pname(a).localeCompare(pname(b)), category: cat, kind }[this.sortKey];
         const desc = this.docSortDir === 'desc' && !['new', 'old'].includes(this.sortKey);
-        return this.groupItems(list.sort(desc ? (a, b) => by(b, a) : by));
+        const groups = this.groupItems(list.sort(desc ? (a, b) => by(b, a) : by));
+        return this.subKey ? groups.map((g) => ({ ...g, subs: this.groupItems(g.items, this.subKey, 'd:' + g.key + '/') })) : groups;
     },
     // Open a file or link in a new tab; a page opens in the editor. href also works in a new tab.
     fileHref(x) {

@@ -258,10 +258,10 @@ export default () => ({
     get bySection() {
         return this.groupKey === 'section';
     },
-    // Subgroup (plan 7; List, Board, Timeline since 2026-11-05): any other way of grouping, inside each group. Board
-    // takes it from its own groupList (Sections and single-select fields), so its subgroups are swimlanes.
+    // Subgroup (plan 7; List, Board, Timeline since 2026-11-05, Documents since 2026-11-29): any other way of grouping,
+    // inside each group. Board takes it from its own groupList (Sections and single-select fields), so its subgroups are swimlanes.
     get subgroupList() {
-        if (!['list', 'board', 'timeline'].includes(this.type) || this.groupKey === 'none') return [];
+        if (!['list', 'board', 'timeline', 'documents'].includes(this.type) || this.groupKey === 'none') return [];
         return this.groupList.filter(([k]) => k !== 'none' && k !== this.groupKey);
     },
     get subgroupOptions() {
