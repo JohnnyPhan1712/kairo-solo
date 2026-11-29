@@ -7,6 +7,7 @@ use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -97,9 +98,7 @@ class TimeEntryService
             ])->all(),
             'actual' => $actual->sum(),
             'estimated' => $estimated?->sum(),
-            'elsewhere' => $range ? null : (int) $logged()->leftJoin('tasks', 'tasks.id', 'time_entries.task_id')
-                ->where(fn ($q) => $q->whereNull('tasks.id')->orWhereNotNull('tasks.deleted_at')->orWhereNull('tasks.project_id')->orWhere('tasks.project_id', '!=', $project->id))
-                ->sum('minutes'),
+            'elsewhere' => $range ? null : (int) self::elsewhere($logged(), $project)->sum('minutes'),
             'weeks' => collect(range(0, self::WEEKS - 1))->map(function (int $i) use ($from, $byDay) {
                 $start = $from->copy()->addWeeks($i);
                 $end = $start->copy()->addDays(6)->toDateString();
@@ -119,6 +118,18 @@ class TimeEntryService
         return $project->tasks()->where('is_milestone', false)->whereNotNull('estimate_minutes')
             ->groupBy(DB::raw('coalesce(assignee_id, 0)'))->selectRaw('coalesce(assignee_id, 0) as who, sum(estimate_minutes) as m')
             ->toBase()->pluck('m', 'who')->map(fn ($m) => (int) $m);
+    }
+
+    /**
+     * Phần giờ của việc đã xóa hoặc đã chuyển đi (C5).
+     *
+     * @param  Builder<TimeEntry>  $entries
+     * @return Builder<TimeEntry>
+     */
+    public static function elsewhere(Builder $entries, Project $project): Builder
+    {
+        return $entries->leftJoin('tasks', 'tasks.id', 'time_entries.task_id')
+            ->where(fn ($q) => $q->whereNull('tasks.id')->orWhereNotNull('tasks.deleted_at')->orWhereNull('tasks.project_id')->orWhere('tasks.project_id', '!=', $project->id));
     }
 
     /**

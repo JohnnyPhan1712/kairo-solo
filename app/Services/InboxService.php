@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\InboxNotification;
+use App\Models\ProjectMember;
 use App\Models\User;
 
 /** Inbox kiểu Asana (UC10, 2026-11-19): danh sách thông báo; không còn mục chờ xử lý (bỏ Inbox, Pending). */
@@ -24,9 +25,13 @@ class InboxService
             ->with(['actor:id,name', 'task.project:id,name'])
             ->latest()->latest('id')->limit(self::FEED_LIMIT)->get()
             ->filter(fn ($n) => ! $n->task || $user->can('view', $n->task))->values();
-        // "added": bỏ dòng của dự án mình đã rời, đã bị gỡ hoặc dự án đã xóa
-        $mine = $rows->contains('type', 'added') ? $user->memberships()->whereHas('project')->pluck('project_id')->all() : []; // whereHas: dự án trong Trash
-        $rows = $rows->reject(fn ($n) => $n->type === 'added' && ! in_array($n->data['project_id'] ?? 0, $mine))->values();
+        // "added", "budget": bỏ dòng của dự án mình đã rời, đã bị gỡ hoặc dự án đã xóa
+        $mine = $rows->whereIn('type', ['added', 'budget'])->isNotEmpty() ? $user->memberships()->whereHas('project')->pluck('role', 'project_id') : collect(); // whereHas: dự án trong Trash
+        $rows = $rows->reject(fn ($n) => match ($n->type) {
+            'added' => ! $mine->has($n->data['project_id'] ?? 0),
+            'budget' => $mine->get($n->data['project_id'] ?? 0) !== ProjectMember::OWNER, // G2: không còn là Chủ dự án thì không thấy
+            default => false,
+        })->values();
         $tz = $user->timezone;
         $now = now($tz);
 
@@ -48,6 +53,7 @@ class InboxService
                 'mention' => "$who mentioned you",
                 'unblocked' => "$who completed “".($d['done'] ?? 'a task').'”. You can start this task',
                 'added' => "$who added you to this project as ".(($d['role'] ?? '') === 'editor' ? 'an Editor' : 'a Viewer'),
+                'budget' => 'The cost of logged time reached '.($d['percent'] ?? 100).'% of the budget',
                 'meeting' => match (true) {
                     ! empty($d['reconnect']) => 'Google access ended. Connect Google Meet again so Kairo keeps getting your transcripts',
                     ! empty($d['failed']) => "Kairo couldn't write the minutes of this meeting",

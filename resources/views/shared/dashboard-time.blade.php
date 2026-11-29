@@ -1,6 +1,11 @@
 {{-- Dashboard › Time by member và Hours per week (BR38, BR105): chỉ giờ, mọi thành viên xem; số từ GET /projects/{project}/time
      (Alpine.data('dashTime'), tasks/view-time.js). Nằm trong shared/dashboard (biến $card, $head, $sub, $th). --}}
-<div class="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" x-data="dashTime(code)">
+@php $money = ($role ?? '') === 'owner'; @endphp
+<div x-data="dashTime(code, @js($money))">
+@if ($money)
+    <template x-if="b"><div>@include('shared.dashboard-budget')</div></template>
+@endif
+<div class="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
     <section class="{{ $card }} flex min-w-0 flex-col" aria-labelledby="dash-time">
         <div class="flex flex-wrap items-start gap-3 px-5 pt-4 pb-3">
             <div class="min-w-0 flex-1 basis-60">
@@ -22,8 +27,9 @@
                     <tr class="border-y border-line">
                         <th scope="col" class="{{ $th }} pl-5 text-left">Member</th>
                         <th scope="col" class="{{ $th }} w-2/5 text-left max-md:hidden"><span class="sr-only">Actual against estimated</span></th>
-                        <th scope="col" class="{{ $th }} text-right">Actual</th>
-                        <th scope="col" x-show="period === 'all'" class="{{ $th }} pr-5 text-right">Estimated</th>
+                        <th scope="col" class="{{ $th }} text-right last:pr-5">Actual</th>
+                        <th scope="col" x-show="period === 'all'" class="{{ $th }} text-right last:pr-5">Estimated</th>
+                        @if ($money)<th scope="col" x-show="b" class="{{ $th }} pr-5 text-right">Cost</th>@endif
                     </tr>
                 </thead>
                 <tbody>
@@ -44,7 +50,8 @@
                                 </span>
                             </td>
                             <td class="px-3 text-right whitespace-nowrap num"><span x-text="r.id ? hours(r.actual) : ''"></span><span x-show="r.over" class="block text-[12px] text-danger" x-text="hours(r.over) + ' over'"></span></td>
-                            <td x-show="period === 'all'" class="px-3 pr-5 text-right whitespace-nowrap num" :class="r.estimated ? '' : 'text-fg-3'" x-text="r.estimated ? hours(r.estimated) : '–'"></td>
+                            <td x-show="period === 'all'" class="px-3 text-right whitespace-nowrap num last:pr-5" :class="r.estimated ? '' : 'text-fg-3'" x-text="r.estimated ? hours(r.estimated) : '–'"></td>
+                            @if ($money)<td x-show="b" class="px-3 pr-5 text-right whitespace-nowrap num"><span x-text="b && r.id ? cost(r.id) : ''"></span><span x-show="b && r.id && !r.idle && !cost(r.id)" class="text-[12px] text-fg-3">No rate</span></td>@endif
                         </tr>
                     </template>
                 </tbody>
@@ -53,7 +60,8 @@
                         <th scope="row" class="px-3 pl-5 text-left">Total</th>
                         <td class="max-md:hidden"></td>
                         <td class="px-3 text-right whitespace-nowrap num" x-text="data ? hours(data.actual) : ''"></td>
-                        <td x-show="period === 'all'" class="px-3 pr-5 text-right whitespace-nowrap num" x-text="data?.estimated ? hours(data.estimated) : '–'"></td>
+                        <td x-show="period === 'all'" class="px-3 text-right whitespace-nowrap num last:pr-5" x-text="data?.estimated ? hours(data.estimated) : '–'"></td>
+                        @if ($money)<td x-show="b" class="px-3 pr-5 text-right whitespace-nowrap num" x-text="b ? cost() : ''"></td>@endif
                     </tr>
                 </tfoot>
             </table>
@@ -69,4 +77,5 @@
         <p class="{{ $sub }}">Time the whole team logged in the last 8 weeks, Monday to Sunday.</p>
         <x-dash-columns class="mt-5" rows="weeks" :cols="8" caption="Hours logged per week, the last 8 weeks" />
     </section>
+</div>
 </div>

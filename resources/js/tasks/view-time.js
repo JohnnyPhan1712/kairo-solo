@@ -2,6 +2,7 @@
 import { api } from '../common/utils.js';
 import { fmtMins } from '../planner-days.js';
 import { WEEKDAYS } from './helpers.js';
+import { money } from './view-budget.js';
 
 const hours = (m) => fmtMins(m) || '0h';
 const short = (m) => (m ? +(m / 60).toFixed(1) + 'h' : ''); // nhãn đầu cột
@@ -53,8 +54,10 @@ export const live = (Alpine, c, watch) => {
 export const taskSign = (st, code) => st.items.filter((t) => t.project === code).map((t) => `${t.id}:${t.estimate}:${t.assignee}:${t.milestone}:${t.status}`).join();
 
 export default function register(Alpine) {
-    Alpine.data('dashTime', (code) => ({
+    // owner: kèm tiền (BR106) từ một câu hỏi riêng chỉ Chủ dự án được trả lời; b null khi không phải hoặc Budget tắt
+    Alpine.data('dashTime', (code, owner = false) => ({
         data: null,
+        b: null,
         failed: false,
         period: 'all',
         all: false, // hiện cả người không có giờ
@@ -66,8 +69,8 @@ export default function register(Alpine) {
         async load() {
             const period = this.period;
             try {
-                const j = await api('GET', `/projects/${code}/time?period=${period}`);
-                if (period === this.period) [this.data, this.failed] = [j, false];
+                const [j, b] = await Promise.all([api('GET', `/projects/${code}/time?period=${period}`), owner ? api('GET', `/projects/${code}/budget?period=${period}`).catch(() => null) : null]); // vừa thôi làm Chủ dự án: vẫn còn số giờ
+                if (period === this.period) [this.data, this.b, this.failed] = [j, b?.enabled ? b : null, false];
             } catch {
                 this.failed = true;
             }
@@ -78,6 +81,12 @@ export default function register(Alpine) {
         },
         get rows() {
             return this.data ? memberRows(this.data.people, window.taskState?.people) : [];
+        },
+        // Tiền của một người, '' khi chưa có đơn giá; cả kỳ khi không truyền người
+        cost(id) {
+            if (!id) return money(this.b.people.reduce((s, p) => s + +p.cost, 0), this.b.currency);
+            const p = this.b.people.find((x) => x.id === id);
+            return p?.rate ? money(p.cost, this.b.currency) : '';
         },
         get shown() {
             return this.all ? this.rows : this.rows.filter((r) => !r.idle);

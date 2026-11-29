@@ -6,6 +6,7 @@ import registerStore from './tasks/store.js';
 import registerPlanner from './tasks/planner-store.js';
 import registerWidgets from './tasks/widgets.js';
 import registerTime from './tasks/time-entries.js';
+import registerBudget from './tasks/view-budget.js';
 import registerDashTime from './tasks/view-time.js';
 import registerView from './tasks/view.js';
 
@@ -16,5 +17,6 @@ export default function register(Alpine) {
     registerWidgets(Alpine);
     registerTime(Alpine);
     registerDashTime(Alpine);
+    registerBudget(Alpine);
     registerView(Alpine, cfg);
 }

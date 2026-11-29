@@ -65,13 +65,56 @@
                             </select></label>
                     </div>
 
-                    {{-- Time & budget: công tắc Time tracking (BR105) --}}
+                    {{-- Time & budget: công tắc Time tracking (BR105), Budget, đơn giá (BR106, chỉ Chủ dự án; Alpine.data('budgetForm'), tasks/view-budget.js) --}}
                     <div x-show="settings === 'time'" x-cloak class="flex max-w-2xl flex-col gap-7">
                         <label class="flex cursor-pointer items-start gap-4">
                             <span class="min-w-0 flex-1"><span class="block text-[16px] font-semibold">Time tracking</span>
                                 <span class="mt-1 block text-fg-2">Members log the time they spend on tasks. The List gets an Actual time column and the Dashboard shows time by member. Turning it off hides the logged time and keeps it.</span></span>
                             <input type="checkbox" role="switch" class="switch mt-1" :checked="timeTracking" @change="setTimeTracking($event.target.checked)" aria-label="Time tracking">
                         </label>
+                        <template x-if="settings === 'time'">
+                            <div class="flex flex-col gap-7 border-t border-line pt-7" x-data="budgetForm(id)">
+                                <label class="flex items-start gap-4" :class="timeTracking && 'cursor-pointer'">
+                                    <span class="min-w-0 flex-1"><span class="block text-[16px] font-semibold">Budget</span>
+                                        <span class="mt-1 block text-fg-2">Compare the cost of the time with a budget on the Dashboard. Only the project owner sees the budget, the rates and the costs.<span x-show="!timeTracking"> Turn on Time tracking first.</span></span></span>
+                                    <input type="checkbox" role="switch" class="switch mt-1" :checked="b?.enabled && timeTracking" :disabled="!b || !timeTracking" @change="save({ enabled: $event.target.checked })" aria-label="Budget">
+                                </label>
+                                <p x-show="failed" role="alert">The budget could not be loaded. <button type="button" class="text-accent-text hover:underline" @click="load()">Try again</button></p>
+                                <template x-if="b?.enabled && timeTracking">
+                                    <div class="flex flex-col gap-7">
+                                        <div class="grid grid-cols-2 gap-x-6 gap-y-4 max-md:grid-cols-1">
+                                            <label class="flex flex-col gap-1.5"><span class="font-semibold text-fg-2">Budget amount</span>
+                                                <input type="number" min="0" step="any" class="input h-9 num" :value="b.amount ? +b.amount : ''" placeholder="No budget yet" @change="save({ amount: num($event.target.value) })">
+                                                <span class="text-[12px] text-fg-3 num" x-text="b.amount ? money(b.amount, b.currency) : 'For the whole project.'"></span></label>
+                                            <label class="flex flex-col gap-1.5"><span class="font-semibold text-fg-2">Currency</span>
+                                                <select class="input h-9" @change="save({ currency: $event.target.value })">
+                                                    @foreach (\App\Models\ProjectBudget::CURRENCIES as $c)<option value="{{ $c }}" :selected="b.currency === '{{ $c }}'">{{ $c }}</option>@endforeach
+                                                </select>
+                                                <span class="text-[12px] text-fg-3">Amounts are not converted.</span></label>
+                                            <label class="flex flex-col gap-1.5"><span class="font-semibold text-fg-2">Notify me at</span>
+                                                <span class="flex items-center gap-2"><input type="number" min="1" max="99" class="input h-9 w-24 num" :value="b.alert_percent" @change="save({ alert_percent: $event.target.value })" aria-label="Notify me at this percent of the budget">% of the budget</span>
+                                                <span class="text-[12px] text-fg-3">And again at 100%, in the Inbox.</span></label>
+                                        </div>
+                                        <div>
+                                            <h3 class="text-[14px] font-semibold">People and rates</h3>
+                                            <p class="mt-0.5 text-[12px] text-fg-3">Cost per hour. Changing a rate recalculates all logged time.</p>
+                                            <ul class="mt-3 divide-y divide-line border-y border-line">
+                                                <template x-for="p in b.people" :key="p.id">
+                                                    <li class="flex min-h-12 items-center gap-3 py-1.5">
+                                                        <x-avatar-js expr="person(p)" :size="24" />
+                                                        <span class="min-w-0 flex-1 truncate" x-text="person(p)"></span>
+                                                        <span x-show="p.former" class="badge shrink-0">Former member</span>
+                                                        <span x-show="b.no_rate.includes(p.id)" class="badge badge-warn shrink-0"><x-icon name="triangle-alert" :size="12" />Has time, no rate</span>
+                                                        <input type="number" min="0" step="any" class="input h-8 w-32 text-right num" :value="p.rate === null ? '' : +p.rate" placeholder="No rate" :aria-label="'Hourly rate of ' + person(p)" @change="save({ rates: { [p.id]: num($event.target.value) } })">
+                                                        <span class="w-14 text-[12px] text-fg-3" x-text="b.currency + ' / h'"></span>
+                                                    </li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
                     </div>
                 </div>
             </div>

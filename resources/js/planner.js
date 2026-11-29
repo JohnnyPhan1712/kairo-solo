@@ -360,6 +360,7 @@ export default function initPlanner(root, sync = null) {
             root.querySelectorAll('[data-range-title]').forEach((n) => (n.textContent = (today ? 'Today · ' : '') + info.view.title));
             syncViewButtons();
             syncWorkLines();
+            gridEl.querySelectorAll('.fc-timegrid-cols [role=row]').forEach((r) => (r.tabIndex = 0)); // tuần trống vẫn cuộn được bằng phím (khung cuộn nằm trong ô trình bày, không nhận focus được)
             setTimeout(refresh, 0);
         },
     });

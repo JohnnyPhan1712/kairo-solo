@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\InboxNotification;
+use App\Models\ProjectMember;
 use App\Services\InboxService;
 use App\Services\ReminderService;
 use Illuminate\Http\Request;
@@ -17,12 +18,15 @@ class InboxController extends Controller
     {
         $user = $request->user();
         $q = InboxNotification::where('user_id', $user->id)->whereNull('read_at')->whereNull('archived_at')
-            ->where(fn ($q) => $q->whereNull('task_id')->orWhereHas('task'));
+            ->where(fn ($q) => $q->whereNull('task_id')->orWhereHas('task'))
+            // như InboxService::feed: dòng budget chỉ Chủ dự án còn thấy
+            ->where(fn ($q) => $q->where('type', '!=', 'budget')
+                ->orWhereIn('data->project_id', $user->memberships()->where('role', ProjectMember::OWNER)->whereHas('project')->pluck('project_id')));
         $last = (clone $q)->with('task:id,title')->latest('id')->first();
         // Đợt 26: quiet = đang Pause, nghỉ, hoặc trong lịch Do not disturb: trình duyệt không báo
         $quiet = $user->notificationsPaused() || ! app(ReminderService::class)->allowedAt($user, now());
 
-        return response()->json(['count' => $q->count(), 'last' => $last ? ['id' => $last->id, 'title' => $last->task?->title ?? ($last->data['title'] ?? '')] : null, 'quiet' => $quiet]);
+        return response()->json(['count' => $q->count(), 'last' => $last ? ['id' => $last->id, 'title' => $last->task?->title ?? ($last->data['title'] ?? $last->data['project'] ?? '')] : null, 'quiet' => $quiet]);
     }
 
     /** 2026-11-19: đánh dấu đã đọc/chưa đọc, Bookmark, Archive một dòng. */
