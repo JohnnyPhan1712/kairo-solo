@@ -25,6 +25,8 @@ Table users {
   daily_digest_sent_on date [note: 'chống gửi hai lần trong ngày']
   mention_digest boolean [not null, default: true, note: 'email @mention và trả lời (UC34)']
   notify_unblocked boolean [not null, default: true, note: 'email khi việc đang chờ đã xong']
+  timesheet_reminder boolean [not null, default: true, note: 'nhắc Inbox nộp timesheet (BR108)']
+  timesheet_reminded_on date [note: 'thứ Hai của tuần đã nhắc']
   email_assigned boolean [not null, default: true, note: 'email khi được giao việc']
   email_comments boolean [not null, default: true, note: 'email bình luận']
   email_completed boolean [not null, default: true, note: 'email khi việc hoàn thành']

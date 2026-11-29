@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\InboxNotification;
 use App\Models\ProjectMember;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 
 /** Inbox kiểu Asana (UC10, 2026-11-19): danh sách thông báo; không còn mục chờ xử lý (bỏ Inbox, Pending). */
 class InboxService
@@ -54,6 +55,7 @@ class InboxService
                 'unblocked' => "$who completed “".($d['done'] ?? 'a task').'”. You can start this task',
                 'added' => "$who added you to this project as ".(($d['role'] ?? '') === 'editor' ? 'an Editor' : 'a Viewer'),
                 'budget' => 'The cost of logged time reached '.($d['percent'] ?? 100).'% of the budget',
+                'timesheet' => 'Submit your timesheet for the week of '.CarbonImmutable::parse($d['week'])->format('M j'),
                 'meeting' => match (true) {
                     ! empty($d['reconnect']) => 'Google access ended. Connect Google Meet again so Kairo keeps getting your transcripts',
                     ! empty($d['failed']) => "Kairo couldn't write the minutes of this meeting",

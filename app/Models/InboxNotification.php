@@ -18,8 +18,9 @@ class InboxNotification extends Model
      * calendar_batch: một lần đồng bộ nguồn lịch loại Task có việc mới (một dòng gộp, task_id rỗng). `calendar` là loại cũ.
      * added (2026-11-21): được thêm vào dự án (task_id rỗng, data: project_id, project, role).
      * budget (2026-11-30, BR107): chi phí chạm mức của budget (task_id, actor rỗng; data: project_id, project, percent, url).
+     * timesheet (2026-11-30, BR108): nhắc nộp timesheet (task_id, actor rỗng; data: title, week, url).
      */
-    const TYPES = ['email_task', 'email_project', 'email_issue', 'assigned', 'calendar_batch', 'comment', 'mention', 'unblocked', 'added', 'meeting', 'budget'];
+    const TYPES = ['email_task', 'email_project', 'email_issue', 'assigned', 'calendar_batch', 'comment', 'mention', 'unblocked', 'added', 'meeting', 'budget', 'timesheet'];
 
     /** Mỗi việc chỉ một dòng của loại này cho một người: báo lại thì đưa dòng cũ lên đầu, chưa đọc, ra khỏi Archive. */
     const ONE_PER_TASK = ['email_task', 'email_project', 'email_issue', 'assigned', 'unblocked'];

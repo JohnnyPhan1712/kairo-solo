@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Time;
 
+use App\Models\InboxNotification;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
@@ -9,6 +10,7 @@ use App\Models\TimeEntry;
 use App\Models\TimesheetSubmission;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\InboxService;
 use App\Services\MembershipService;
 use App\Services\ProjectService;
 use App\Services\TimeEntryService;
@@ -227,6 +229,78 @@ class TimesheetTest extends TestCase
         $this->travelTo('2026-11-22 17:30:00'); // đã thứ Hai ở Việt Nam
         $this->postJson('/timesheets/2026-11-23')->assertOk();
         $this->deleteJson('/timesheets/2026-11-09')->assertOk(); // chưa nộp mà thu hồi: không sao
+    }
+
+    /** @return list<string> tuần đã nhắc */
+    private function reminded(?User $user = null): array
+    {
+        $this->artisan('notifications:send')->assertSuccessful();
+
+        return InboxNotification::where('type', 'timesheet')->where('user_id', ($user ?? $this->editor)->id)->orderBy('id')->get()->map(fn ($n) => $n->data['week'])->all();
+    }
+
+    public function test_people_with_work_are_reminded_once_a_week_from_friday_16_local_time(): void
+    {
+        $this->makeTask('Mine', ['assignee_id' => $this->editor->id]);
+        $this->travelTo('2026-11-20 08:59:00'); // thứ Sáu 15:59 ở Việt Nam
+        $this->assertSame([], $this->reminded());
+        $this->travelTo('2026-11-20 09:00:00');
+        $this->assertSame([self::WEEK], $this->reminded());
+        $this->travelTo('2026-11-22 16:59:00');
+        $this->assertSame([self::WEEK], $this->reminded());
+        $this->travelTo('2026-11-22 17:00:00'); // thứ Hai
+        $this->assertSame([self::WEEK], $this->reminded());
+        $this->travelTo('2026-11-27 09:00:00');
+        $this->assertSame([self::WEEK, '2026-11-23'], $this->reminded());
+        $this->assertSame([[], []], [$this->reminded($this->owner), $this->reminded($this->viewer)]); // không có việc, hoặc chỉ xem
+
+        $row = app(InboxService::class)->feed($this->editor)[0];
+        $this->assertSame(['Timesheet', '/timesheets?week=2026-11-23', 'Submit your timesheet for the week of Nov 23'], [$row['title'], $row['url'], $row['text']]);
+    }
+
+    public function test_the_reminder_follows_the_timezone_of_the_person(): void
+    {
+        $this->editor->update(['timezone' => 'America/New_York']);
+        $this->entry();
+        $this->travelTo('2026-11-20 20:59:00');
+        $this->assertSame([], $this->reminded());
+        $this->travelTo('2026-11-23 04:59:00'); // còn Chủ nhật 23:59 ở New York
+        $this->assertSame([self::WEEK], $this->reminded());
+    }
+
+    public function test_no_reminder_when_submitted_turned_off_paused_or_nothing_to_do(): void
+    {
+        $task = $this->makeTask('Mine', ['assignee_id' => $this->editor->id]);
+        $this->travelTo('2026-11-20 10:00:00');
+        $this->submit();
+        $this->assertSame([], $this->reminded());
+        TimesheetSubmission::query()->delete();
+        $this->actingAs($this->editor)->patchJson('/settings/notifications', ['timesheet_reminder' => false])->assertOk();
+        $this->assertSame([], $this->reminded());
+        $this->editor->update(['timesheet_reminder' => true, 'notify_paused_until' => now()->addHour()]);
+        $this->assertSame([], $this->reminded());
+        $this->editor->update(['notify_paused_until' => null]);
+        $this->project->update(['time_tracking' => false]);
+        $this->assertSame([], $this->reminded());
+        $this->project->update(['time_tracking' => true]);
+        $task->update(['status' => Task::DONE]);
+        $this->assertSame([], $this->reminded());
+        $this->entry();
+        $this->assertSame([self::WEEK], $this->reminded()); // đã ghi giờ trong tuần
+    }
+
+    public function test_the_page_and_the_sidebar_item_are_for_people_who_can_log_time(): void
+    {
+        foreach ([[$this->owner, true], [$this->editor, true], [$this->viewer, false]] as [$user, $shown]) {
+            $this->assertSame($shown, isset($user->navItems()['timesheets']));
+            $this->actingAs($user)->get('/timesheets?week=nope&user[]=x')->assertOk();
+        }
+        $nav = fn (User $u) => array_map(fn ($k) => ['key' => $k, 'on' => true], array_keys($u->navItems()));
+        $this->actingAs($this->viewer)->patchJson('/settings/navigation', ['nav' => $nav($this->viewer)])->assertOk();
+        $this->patchJson('/settings/navigation', ['nav' => $nav($this->owner)])->assertUnprocessable();
+        $this->actingAs($this->owner)->patchJson('/settings/navigation', ['nav' => $nav($this->owner)])->assertOk();
+        $this->project->update(['archived_at' => now()]);
+        $this->assertFalse(isset($this->owner->navItems()['timesheets']));
     }
 
     public function test_the_dashboard_tells_only_owners_who_submitted_the_last_due_week(): void

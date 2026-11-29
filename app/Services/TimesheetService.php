@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\InboxNotification;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
@@ -127,9 +128,39 @@ class TimesheetService
     {
         $now = now($viewer->timezone);
         $monday = $now->copy()->startOfWeek(CarbonInterface::MONDAY);
-        $week = ($now->gte($monday->copy()->addDays(4)->setTime(self::DUE_HOUR, 0)) ? $monday : $monday->subWeek())->toDateString();
+        $week = ($now->gte($this->dueAt($monday)) ? $monday : $monday->subWeek())->toDateString();
 
         return ['week' => $week, 'submitted' => TimesheetSubmission::where('week', $week)->whereIn('user_id', $userIds)->pluck('user_id')->values()->all()];
+    }
+
+    /**
+     * Nhắc Inbox một lần mỗi tuần, từ thứ Sáu 16:00 tới hết Chủ nhật giờ địa phương: chưa nộp, chưa tắt, và tuần này có việc
+     * (đang phụ trách việc chưa xong, hoặc đã ghi giờ) ở dự án ghi giờ được.
+     */
+    public function remind(User $user): void
+    {
+        $now = now($user->timezone);
+        $monday = $now->copy()->startOfWeek(CarbonInterface::MONDAY);
+        $week = $monday->toDateString();
+        if (! $user->timesheet_reminder || $user->timesheet_reminded_on === $week || $now->lt($this->dueAt($monday))) {
+            return;
+        }
+        $projects = $this->projectIds($user);
+        if ($projects->isEmpty() || TimesheetSubmission::where('user_id', $user->id)->where('week', $week)->exists()
+            || (Task::where('assignee_id', $user->id)->whereIn('project_id', $projects)->where('is_milestone', false)->where('status', '!=', Task::DONE)->doesntExist()
+                && TimeEntry::where('user_id', $user->id)->whereIn('project_id', $projects)->whereBetween('spent_on', [$week, $monday->copy()->addDays(6)->toDateString()])->doesntExist())) {
+            return;
+        }
+        DB::transaction(function () use ($user, $week) {
+            // giành quyền nhắc: lần chạy chồng không có dòng nào được cập nhật
+            $won = User::whereKey($user->id)->where(fn ($q) => $q->whereNull('timesheet_reminded_on')->orWhere('timesheet_reminded_on', '!=', $week))->update(['timesheet_reminded_on' => $week]);
+            $won && InboxNotification::send($user->id, 'timesheet', data: ['title' => 'Timesheet', 'week' => $week, 'url' => "/timesheets?week=$week"]);
+        });
+    }
+
+    private function dueAt(CarbonInterface $monday): CarbonInterface
+    {
+        return $monday->copy()->addDays(4)->setTime(self::DUE_HOUR, 0);
     }
 
     /**
