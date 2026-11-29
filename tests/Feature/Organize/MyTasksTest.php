@@ -245,4 +245,17 @@ class MyTasksTest extends TestCase
         $this->assertSame([250, 800], [$saved()['columns'][0]['w'], $saved()['nameW']]);
         $this->patchJson('/views/list', ['scope' => 'my', 'config' => ['nameW' => 'wide']])->assertJsonValidationErrors('config.nameW');
     }
+
+    /** Dòng tổng ở hàng Add task (như Asana): cách tính theo cột và Hide subtask totals lưu theo view; cách tính lạ bị từ chối. */
+    public function test_section_totals_are_saved_with_the_view(): void
+    {
+        $me = User::factory()->create();
+        $tab = fn (array $config) => ['scope' => 'my', 'config' => $config];
+
+        $this->actingAs($me)->patchJson('/views/list', $tab(['totals' => ['actual' => 'avg', '12' => 'max'], 'subTotals' => false]))->assertOk();
+        $config = app(MyTasksService::class)->state($me)['views']['my']['tabs'][0]['config'];
+        $this->assertEquals(['actual' => 'avg', '12' => 'max'], $config['totals']);
+        $this->assertFalse($config['subTotals']);
+        $this->patchJson('/views/list', $tab(['totals' => ['actual' => 'median']]))->assertJsonValidationErrors('config.totals.actual');
+    }
 }

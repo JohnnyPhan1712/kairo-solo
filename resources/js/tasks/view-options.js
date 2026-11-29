@@ -1,5 +1,5 @@
 // taskView: Filter, Sort, Group, cột của List, tùy chọn Board, Timeline, Calendar, việc con (Đợt 20).
-import { iso, flip, DAY, DATE_GROUPS, dateBucket, dayNum, mondayOf, filterRule, FILTER_OPS, DATE_PRESETS, ruleActive, matchDate, matchOptions, FIELD_TYPES, COLUMNS, DOC_COLUMNS, KIND_NAMES, TL_COLUMNS, moveKey, merged, CARD_SIZES, NAME_MIN, NAME_MAX, COL_MIN, COL_MAX, clampW } from './helpers.js';
+import { iso, flip, DAY, DATE_GROUPS, dateBucket, dayNum, mondayOf, filterRule, FILTER_OPS, DATE_PRESETS, ruleActive, matchDate, matchOptions, FIELD_TYPES, COLUMNS, DOC_COLUMNS, KIND_NAMES, TL_COLUMNS, moveKey, merged, CARD_SIZES, NAME_MIN, NAME_MAX, COL_MIN, COL_MAX, clampW, AGGREGATES, aggregate } from './helpers.js';
 
 export default () => ({
     // ---- filters: quick filters, then the rows of "Add filter" (filterDefs), each an operator and its choices.
@@ -396,7 +396,7 @@ export default () => ({
             due: () => (human ? (t.start ? st.fmtDue(t.start) + ' – ' : '') + st.fmtDue(t.due) : (t.start ? t.start + '/' : '') + t.due),
             plan: () => '',
             estimate: () => st.fmtMins(t.estimate),
-            actual: () => (st.timed(t) ? st.fmtMins(t.actual) : ''),
+            actual: () => (st.timed(t) ? st.fmtSpent(t.actual) : ''),
             projects: () => (t.project ? st.pname(t.project) : ''),
             visibility: () => st.visibility(t),
             createdBy: () => t.createdBy,
@@ -657,7 +657,28 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
     },
     // Như Asana: việc cha đang thu gọn hiện tổng phút của nó và mọi việc con (Estimated, Actual); mở ra thì mỗi dòng giờ riêng
     rolled(t, key) {
-        return t.subtasks.length && !this.subsOpen(t) ? this.st.sumMins(t, key) : t[key] || 0;
+        return t.subtasks.length && !this.subsOpen(t) && this.cfg.subTotals !== false ? this.st.sumMins(t, key) : t[key] || 0;
+    },
+    // Dòng tổng ở hàng Add task cuối mỗi nhóm (như Asana): Estimated, Actual, field số; mặc định Sum. Lưu theo view: cfg.totals[cột],
+    // cfg.subTotals (false = Hide subtask totals: dòng việc cha và tổng chỉ tính giờ của chính việc)
+    aggregates: AGGREGATES,
+    totalable(c) {
+        return c.key === 'estimate' || c.key === 'actual' || c.field?.type === 'number';
+    },
+    totalKind(c) {
+        return (this.cfg.totals || {})[c.key] || 'sum';
+    },
+    setTotal(c, kind) {
+        this.cfg.totals = { ...(this.cfg.totals || {}), [c.key]: kind };
+    },
+    total(g, c) {
+        const kind = this.totalKind(c);
+        const subs = this.cfg.subTotals !== false;
+        const val = (t) => (c.field ? t.values[c.key] : c.key === 'actual' && !this.st.timed(t) ? null : (subs ? this.st.sumMins(t, c.key) : t[c.key]) || null);
+        const v = aggregate(g.tasks.map(val), kind);
+        if (v === null) return '';
+        if (kind === 'count') return String(v);
+        return c.field ? (+v.toFixed(2)).toLocaleString('en-US') : (c.key === 'actual' ? this.st.fmtSpent : this.st.fmtMins)(Math.round(v)) || '0m';
     },
     setSubtasks(v) {
         this.cfg.subtasks = v;

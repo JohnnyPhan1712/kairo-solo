@@ -183,6 +183,14 @@ export const FILE_ICONS = { image: 'image', pdf: 'file-text', file: 'file', link
 export const isHtml = (v) => /^\s*<(p|h[1-6]|ul|ol|blockquote|pre|table|hr|img|div)[\s>\/]/i.test(v || '');
 // Liên kết tới một Page trong Kairo (Đợt 14): đường dẫn trong site có ?page=
 export const isPageLink = (url) => /^\/pages\/\d+\/view$/.test(url || '');
+// Dòng tổng cuối section (như Asana): kiểu tính và kết quả của các giá trị có số; không có giá trị nào hoặc None thì null
+export const AGGREGATES = { none: 'None', sum: 'Sum', avg: 'Average', count: 'Count', min: 'Minimum', max: 'Maximum' };
+export const aggregate = (vals, kind) => {
+    vals = vals.filter((v) => v !== null && v !== undefined && v !== '' && !Number.isNaN(+v)).map(Number);
+    if (!vals.length || !AGGREGATES[kind] || kind === 'none') return null;
+    const sum = vals.reduce((a, b) => a + b, 0);
+    return { sum, avg: sum / vals.length, count: vals.length, min: Math.min(...vals), max: Math.max(...vals) }[kind];
+};
 export const fmtSize = (n) => (n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
 
 // Where an open task stands in the plan, from its time blocks ({ start, end } as Dates). Schedule and My tasks share

@@ -344,11 +344,40 @@
                     </div>
                     </template>
 
-                    <div role="row"><div role="cell">
+                    {{-- Hàng Add task kiêm dòng tổng của nhóm (như Asana): Estimated, Actual, field số có "SUM 1h 20m", bấm chọn cách tính --}}
+                    <div role="row" class="grid items-center" :style="gridStyle">
+                        <div role="cell" class="min-w-0">
                             <button type="button" x-show="adding !== g.key" class="flex h-9 w-full items-center pl-14 text-left text-fg-3 hover:text-fg-2" @click="startAdd(g.key)">Add task</button>
                             <div x-show="adding === g.key" x-cloak class="flex h-9 items-center pl-14">
                                 <input data-add-input x-model="draft" @paste="pasteTasks($event)" @keydown.enter.prevent="addTask(true)" @keydown.escape.stop="adding = null; draft = ''" @blur="$el.offsetParent && addTask()" :placeholder="addMs ? 'Write a milestone name' : 'Write a task name'" aria-label="Task name" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
                             </div>
+                        </div>
+                        <template x-for="c in visibleCols" :key="c.key">
+                            <div role="cell" class="flex h-9 min-w-0 items-center px-1">
+                                <template x-if="totalable(c)">
+                                    <x-popover class="w-full min-w-0" panel-class="w-56 p-1" align="right">
+                                        <x-slot:trigger>
+                                            <button type="button" class="group/tot flex h-8 w-full min-w-0 items-center justify-end gap-2 rounded px-1.5 text-[13px] num hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="menu">
+                                                <span class="sr-only" x-text="c.label + ' total:'"></span>
+                                                <span class="text-[11px] font-semibold tracking-wide uppercase text-fg-3" :class="!total(g, c) && 'opacity-0 group-hover/tot:opacity-100 group-focus-visible/tot:opacity-100'" x-text="{ none: 'None', avg: 'Avg' }[totalKind(c)] || totalKind(c)"></span>
+                                                <span class="truncate font-semibold" x-text="total(g, c)"></span>
+                                            </button>
+                                        </x-slot:trigger>
+                                        <ul role="menu" :aria-label="c.label + ' total'">
+                                            <template x-for="[k, label] in Object.entries(aggregates)" :key="k">
+                                                <li><button type="button" role="menuitemradio" :aria-checked="totalKind(c) === k" class="{{ $item }}" @click="setTotal(c, k); close()"><span x-text="label"></span><span class="ml-auto text-accent" x-show="totalKind(c) === k"><x-icon name="check" :size="14" /></span></button></li>
+                                            </template>
+                                            <template x-if="!c.field">
+                                                <li class="mt-1 border-t border-line pt-1"><button type="button" role="menuitem" class="{{ $item }}" @click="cfg.subTotals = cfg.subTotals === false; close()" x-text="cfg.subTotals === false ? 'Show subtask totals' : 'Hide subtask totals'"></button></li>
+                                            </template>
+                                        </ul>
+                                    </x-popover>
+                                </template>
+                            </div>
+                        </template>
+                        <span role="cell"></span>
+                    </div>
+                    <div role="row"><div role="cell">
                             <div x-show="bySection && newSection && newSection.after === g.key" x-cloak class="pt-3">
                                 <input data-section-input x-model="draft" @keydown.enter.prevent="addSection()" @keydown.escape.stop="newSection = null; draft = ''" @blur="addSection()" placeholder="Section name, press Enter" aria-label="New section name" class="input ml-6 w-72">
                             </div>

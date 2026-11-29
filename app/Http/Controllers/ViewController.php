@@ -23,7 +23,7 @@ class ViewController extends Controller
      * subHideEmpty), cột, việc con, zoom, bố cục
      * Documents, Page ghim; board theo mục 9.4, timeline (cột bảng trái, tô màu), calendar (tô màu, thu hẹp cuối tuần).
      */
-    private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'hideEmpty', 'subHideEmpty', 'columns', 'nameW', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar', 'url'];
+    private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'hideEmpty', 'subHideEmpty', 'columns', 'nameW', 'totals', 'subTotals', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar', 'url'];
 
     /** Độ rộng cột kiểu Asana (px), khớp COL_MIN/COL_MAX, NAME_MIN/NAME_MAX của `resources/js/tasks/helpers.js`. */
     private const WIDTHS = ['col' => [80, 600], 'name' => [240, 800]];
@@ -215,6 +215,10 @@ class ViewController extends Controller
             // Độ rộng cột: số nguyên, đưa về trong khoảng WIDTHS ở config() (tab cũ lưu 60–2000px vẫn lưu lại được)
             $p.'config.columns.*.w' => ['nullable', 'integer', 'min:1', 'max:100000'],
             $p.'config.nameW' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            // Dòng tổng ở hàng Add task: cách tính theo cột (estimate, actual, id field số), Hide subtask totals
+            $p.'config.totals' => ['nullable', 'array', 'max:300'],
+            $p.'config.totals.*' => ['in:none,sum,avg,count,min,max'],
+            $p.'config.subTotals' => ['boolean'],
             $p.'config.board' => ['nullable', 'array'],
             $p.'config.board.cardSize' => ['nullable', 'in:small,medium,large'],
             $p.'config.board.colorColumns' => ['boolean'],

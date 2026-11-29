@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { tlAxis, tlHeader, isoWeek, criticalPath, autoDates, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
+import { aggregate, tlAxis, tlHeader, isoWeek, criticalPath, autoDates, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -207,3 +207,13 @@ assert.deepEqual(foldMatch(['A'], 'junk'), []);
     assert.deepEqual(h.bottom.map((r) => [r.wk, r.label]), [['W48', '23 – 29'], ['W49', 'Nov 30 – 6'], ['W50', '7 – 13']]);
     assert.deepEqual(tlHeader(dayNum('2026-11-23'), 21, 'month', 12).fine, [0, 84, 168]);
 }
+
+// Dòng tổng cuối section: bỏ ô trống; Count đếm ô có số; None hoặc không có số thì null
+assert.equal(aggregate([30, null, 90, ''], 'sum'), 120);
+assert.equal(aggregate([30, 90], 'avg'), 60);
+assert.equal(aggregate([0, 30, null], 'count'), 2);
+assert.equal(aggregate(['2', 5, -1], 'min'), -1);
+assert.equal(aggregate([2, 5], 'max'), 5);
+assert.equal(aggregate([2, 5], 'none'), null);
+assert.equal(aggregate([null, ''], 'sum'), null);
+assert.equal(aggregate([1], 'bogus'), null);
