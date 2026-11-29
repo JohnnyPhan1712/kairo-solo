@@ -98,12 +98,14 @@
                             </section>
 
                             {{-- Upcoming milestones: open ones, soonest first, with what they still wait for --}}
-                            <section class="{{ $card }} flex flex-col" aria-labelledby="dash-ms">
+                            {{-- Cao bằng Task completion (xl: khung tuyệt đối không kéo dài hàng), dài hơn thì cuộn --}}
+                            <section class="{{ $card }} relative overflow-hidden" aria-labelledby="dash-ms">
+                              <div class="flex flex-col max-xl:max-h-96 xl:absolute xl:inset-0">
                                 <div class="px-5 pt-4 pb-3">
                                     <h2 id="dash-ms" class="{{ $head }}">Upcoming milestones</h2>
                                     <p class="{{ $sub }}">At risk: still waiting for a task that is overdue or due too late, or due within 7 days.</p>
                                 </div>
-                                <ul class="border-t border-line">
+                                <ul x-show="milestoneRows.length" class="min-h-0 overflow-y-auto border-t border-line" tabindex="0" aria-labelledby="dash-ms">
                                     <template x-for="r in milestoneRows" :key="r.m.id">
                                         <li class="border-b border-line last:border-b-0">
                                             <button type="button" class="row-hover flex w-full items-start gap-3 px-5 py-3 text-left" @click="panel = r.m.id">
@@ -122,6 +124,7 @@
                                     </template>
                                 </ul>
                                 <p x-show="!milestoneRows.length" class="px-5 py-4 text-[13px] text-fg-3">No open milestones. Add one with Add task, then Milestone.</p>
+                              </div>
                             </section>
                         </div>
 

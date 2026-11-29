@@ -6,12 +6,9 @@
 @endphp
 <div class="mb-4 grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" x-data="dashBudget()">
     <section class="{{ $card }} flex min-w-0 flex-col" aria-labelledby="dash-budget">
-        <div class="flex flex-wrap items-start gap-3 px-5 pt-4 pb-3">
-            <div class="min-w-0 flex-1 basis-60">
-                <h2 id="dash-budget" class="{{ $head }}">Budget</h2>
-                <p class="{{ $sub }}">Time multiplied by each person's hourly rate. Only the project owner sees money.</p>
-            </div>
-            <x-btn size="sm" icon="settings" @click="openBudgetSettings()">Time &amp; budget</x-btn>
+        <div class="px-5 pt-4 pb-3">
+            <h2 id="dash-budget" class="{{ $head }}">Budget</h2>
+            <p class="{{ $sub }}">Time multiplied by each person's hourly rate. Only the project owner sees money.</p>
         </div>
         <div class="grid grid-cols-2 gap-x-6 gap-y-4 px-5 pt-1 md:grid-cols-4">
             <div class="{{ $figure }}"><span class="text-[12px] text-fg-3">Budget</span>

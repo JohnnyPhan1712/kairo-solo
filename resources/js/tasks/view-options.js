@@ -123,7 +123,7 @@ export default () => ({
     // [key, label] in menu order (see groupList)
     get sortList() {
         if (this.type === 'documents') return [['new', 'Newest first'], ['old', 'Oldest first'], ['name', 'Name'], ['by', 'Attached by'], ['kind', 'File type'], ['category', 'Category'], ...(this.mode === 'my' ? [['project', 'Project']] : [])];
-        const built = [['start', 'Start date'], ['due', 'Due date'], ['alpha', 'Alphabetical'], this.mode === 'my' ? ['project', 'Project'] : ['assignee', 'Assignee'], ['created', 'Created on'], ['modified', 'Last modified on'], ['completed', 'Completed on']];
+        const built = [['start', 'Start date'], ['due', 'Due date'], ['alpha', 'Alphabetical'], this.mode === 'my' ? ['project', 'Project'] : ['assignee', 'Assignee'], ['created', 'Created on'], ['modified', 'Last modified on'], ['completed', 'Completed on'], ['estimate', 'Estimated time'], ...(this.colList.some((c) => c.key === 'actual') ? [['actual', 'Actual time']] : [])];
         return [...built, ...[this.pointsField, ...this.customFields].filter((f) => f && f.type !== 'multi_select').map((f) => [f.id, f.name])];
     },
     get sorts() {
@@ -204,6 +204,8 @@ export default () => ({
                 created: (t) => t.createdAt,
                 modified: (t) => t.updatedAt,
                 completed: (t) => t.completedAt || null,
+                estimate: (t) => t.estimate || null,
+                actual: (t) => t.actual || null,
             }[k];
             if (by || !f) return by;
             return (t) => {
