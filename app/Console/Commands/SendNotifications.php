@@ -21,11 +21,7 @@ class SendNotifications extends Command
     // ponytail: gửi tuần tự từng người trong lệnh, chưa qua hàng đợi; chuyển sang queue khi số người dùng lớn
     public function handle(ReminderService $reminders, DigestService $digests, BudgetService $budgets): int
     {
-        try {
-            $budgets->alerts(); // Inbox, ngoài vòng lặp người dùng: Pause notifications không làm mất
-        } catch (\Throwable $e) {
-            report($e);
-        }
+        $budgets->alerts(); // Inbox, ngoài vòng lặp người dùng: Pause notifications không làm mất
         $sent = 0;
         foreach (User::where('is_locked', false)->with('workingHours', 'awayRanges')->lazyById() as $user) {
             if ($user->notificationsPaused()) {

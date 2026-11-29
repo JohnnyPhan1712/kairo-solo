@@ -67,6 +67,7 @@ export default function register(Alpine) {
     Alpine.data('budgetForm', (id) => ({
         b: null,
         failed: false,
+        sent: 0,
         money,
         init() {
             this.load();
@@ -80,11 +81,13 @@ export default function register(Alpine) {
         },
         async save(data) {
             try {
-                this.b = await api('PUT', `/projects/${id}/budget`, data);
+                const n = ++this.sent;
+                const b = await api('PUT', `/projects/${id}/budget`, data);
+                if (n === this.sent) this.b = b; // sửa hai ô liền nhau: chỉ nhận câu trả lời của lần sau
                 timeChanged();
             } catch (e) {
                 this.$dispatch('app-toast', { kind: 'error', text: e.message });
-                this.b = { ...this.b }; // vẽ lại ô theo số đã lưu
+                this.load(); // vẽ lại ô theo số đã lưu
             }
         },
         // Ô số: '' là bỏ trống

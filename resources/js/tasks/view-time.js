@@ -69,7 +69,7 @@ export default function register(Alpine) {
         async load() {
             const period = this.period;
             try {
-                const [j, b] = await Promise.all([api('GET', `/projects/${code}/time?period=${period}`), owner ? api('GET', `/projects/${code}/budget?period=${period}`) : null]);
+                const [j, b] = await Promise.all([api('GET', `/projects/${code}/time?period=${period}`), owner ? api('GET', `/projects/${code}/budget?period=${period}`).catch(() => null) : null]); // vừa thôi làm Chủ dự án: vẫn còn số giờ
                 if (period === this.period) [this.data, this.b, this.failed] = [j, b?.enabled ? b : null, false];
             } catch {
                 this.failed = true;

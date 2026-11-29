@@ -92,21 +92,31 @@ class BudgetService
     {
         $open = ProjectBudget::where('enabled', true)->whereNotNull('amount')->where('alerted', '<', 100)
             ->whereIn('project_id', Project::where('time_tracking', true)->whereNull('archived_at')->select('id'))->get();
+        $projects = Project::whereKey($open->modelKeys())->get()->keyBy('id');
         foreach ($open as $budget) {
-            $project = Project::find($budget->project_id);
-            $level = $project ? $this->level($project, $budget) : 0;
-            if ($level <= $budget->alerted) {
-                continue;
+            try {
+                $projects->has($budget->project_id) && $this->alert($projects[$budget->project_id], $budget);
+            } catch (\Throwable $e) {
+                report($e); // một dự án lỗi không chặn các dự án sau
             }
-            DB::transaction(function () use ($project, $budget, $level) {
-                // giành quyền báo: lần chạy chồng, hoặc budget vừa đổi, thì không có dòng nào được cập nhật
-                $won = ProjectBudget::whereKey($budget->project_id)->where('alerted', $budget->alerted)->where('amount', $budget->amount)
-                    ->where('alert_percent', $budget->alert_percent)->update(['alerted' => $level]);
-                foreach ($won ? $project->users()->wherePivot('role', ProjectMember::OWNER)->where('is_locked', false)->get(['users.id']) : [] as $owner) {
-                    InboxNotification::send($owner->id, 'budget', data: ['project_id' => $project->id, 'project' => $project->name, 'percent' => $level, 'url' => "/projects/{$project->id}?view=dashboard"]);
-                }
-            });
         }
+    }
+
+    private function alert(Project $project, ProjectBudget $budget): void
+    {
+        $level = $this->level($project, $budget);
+        $owners = $level > $budget->alerted ? $project->users()->wherePivot('role', ProjectMember::OWNER)->where('is_locked', false)->get(['users.id']) : [];
+        if (! count($owners)) {
+            return; // không có ai nhận thì chưa tính là đã báo
+        }
+        DB::transaction(function () use ($project, $budget, $level, $owners) {
+            // giành quyền báo: lần chạy chồng, hoặc budget vừa đổi, thì không có dòng nào được cập nhật
+            $won = ProjectBudget::whereKey($budget->project_id)->where('alerted', $budget->alerted)->where('amount', $budget->amount)
+                ->where('alert_percent', $budget->alert_percent)->update(['alerted' => $level]);
+            foreach ($won ? $owners : [] as $owner) {
+                InboxNotification::send($owner->id, 'budget', data: ['project_id' => $project->id, 'project' => $project->name, 'percent' => $level, 'url' => "/projects/{$project->id}?view=dashboard"]);
+            }
+        });
     }
 
     private function level(Project $project, ProjectBudget $budget): int

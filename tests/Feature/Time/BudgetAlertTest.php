@@ -113,6 +113,8 @@ class BudgetAlertTest extends TestCase
         $this->owner->forceFill(['is_locked' => true])->save();
         $this->log(3);
         $this->assertSame([80], $this->alerted());
+        $this->owner->forceFill(['is_locked' => false])->save(); // mở khóa: mức chưa ai nhận thì báo tiếp
+        $this->assertSame([80, 100], $this->alerted());
     }
 
     public function test_two_runs_at_once_do_not_announce_twice(): void
@@ -136,7 +138,9 @@ class BudgetAlertTest extends TestCase
         $this->log(9);
         $this->alerted();
         $this->assertCount(1, app(InboxService::class)->feed($this->owner));
+        $this->actingAs($this->owner)->getJson('/inbox/peek')->assertJson(['count' => 1, 'last' => ['title' => 'Team']]);
         $this->project->members()->where('user_id', $this->owner->id)->update(['role' => ProjectMember::EDITOR]);
         $this->assertSame([], app(InboxService::class)->feed($this->owner));
+        $this->getJson('/inbox/peek')->assertJson(['count' => 0, 'last' => null]);
     }
 }
