@@ -889,6 +889,7 @@
 @include('shared.dashboard')
 @include('shared.messages')
 @include('shared.meetings')
+@include('shared.timesheets')
 @include('shared.embed')
 @include('shared.activity')
 @include('shared.import-dialog')
@@ -936,6 +937,11 @@
             {{-- Export what the List shows (decision 2026-10-28). Đợt 25: Import CSV ở menu ⌄ của dự án (như Asana); Export cả dự án cũng ở đó --}}
             <div x-show="type === 'list'" class="mt-3 flex flex-col border-t border-line pt-3">
                 <button type="button" class="{{ $optRow }}" @click="exp = { rows: 'view', cols: 'shown', subs: false }"><x-icon name="download" :size="17" class="text-fg-3" />Export this view (CSV)<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
+            </div>
+            {{-- 2026-11-30, như Asana: Time tracking của My tasks, Actual time cho mọi việc mình phụ trách (BR105); dự án bật ở Settings của dự án --}}
+            <div x-show="mode === 'my'" class="mt-3 flex flex-col border-t border-line pt-3">
+                <label class="{{ $optRow }} cursor-pointer" title="Log actual time on every task assigned to you"><x-icon name="timer" :size="17" class="text-fg-3" />Time tracking
+                    <input type="checkbox" role="switch" class="switch ml-auto" :checked="!!window.kairoPrefs?.timeTracking" @change="setMyTracking($event.target.checked)" aria-label="Time tracking"></label>
             </div>
             <p class="mt-4 text-[12px] text-fg-3" x-text="mode === 'my' ? 'Changes to this view are saved as you make them.' : canSave ? 'Changes stay yours until you press Save view. Then every project member sees them.' : 'You can change this view for yourself; it goes back when you reload. Only owners and editors can save it.'"></p>
         </div>

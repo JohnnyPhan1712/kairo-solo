@@ -110,9 +110,10 @@ export default function register(Alpine, cfg) {
         canEstimate(t) {
             return this.canRestore(t) && !this.colLocked(t.project, 'estimate');
         },
-        // BR105: việc của dự án bật Time tracking có Actual time; ghi giờ khi sửa được việc
+        // BR105: việc của dự án bật Time tracking, hoặc việc mình phụ trách khi bật Time tracking của My tasks (như Asana; khớp
+        // Task::tracksTimeFor) có Actual time; ghi giờ khi sửa được việc
         timed(t) {
-            return !!(this.project(t.project) || {}).timeTracking;
+            return !!(this.project(t.project) || {}).timeTracking || (!!window.kairoPrefs?.timeTracking && t.assignee === this.me);
         },
         canLog(t) {
             return this.timed(t) && this.canRestore(t);

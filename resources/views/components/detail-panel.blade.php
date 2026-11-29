@@ -364,7 +364,11 @@
                         <template x-for="s in $store.tasks.subsOf(t)" :key="s.id">
                             <li class="group/sub flex items-center gap-2 h-9 border-b border-line">
                                 <input type="checkbox" class="check" x-model="s.done" :aria-label="'Done: ' + s.title">
-                                <input class="min-w-0 flex-1 bg-transparent border-0 p-0 text-[13px] focus:outline-none focus:ring-0" :class="s.done && 'text-fg-3 line-through'" x-model="s.title" aria-label="Subtask title">
+                                {{-- Như Asana: số comment ngay sau tên ("Tên 1 💬"), không nằm lẫn với ngày, avatar bên phải --}}
+                                <span class="flex min-w-0 flex-1 items-center gap-1.5">
+                                    <input class="min-w-8 max-w-full bg-transparent border-0 p-0 text-[13px] [field-sizing:content] focus:outline-none focus:ring-0" :class="s.done && 'text-fg-3 line-through'" x-model="s.title" aria-label="Subtask title">
+                                    <span x-show="s.comments" class="flex shrink-0 items-center gap-1 text-[12px] text-fg-3 num" :title="s.comments + (s.comments === 1 ? ' comment' : ' comments')"><span x-text="s.comments"></span><x-icon name="message-square" :size="13" /><span class="sr-only">comments</span></span>
+                                </span>
                                 <x-date-picker x-model="s.due" align="right">
                                     <x-slot:trigger>
                                         <button type="button" class="flex h-7 items-center gap-1 rounded px-1.5 text-[12px] num hover:bg-hover" :class="value ? 'text-fg-2' : 'text-fg-3 opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Subtask due date">
@@ -389,7 +393,6 @@
                                         </ul>
                                     </x-popover>
                                 </template>
-                                <span x-show="s.comments" class="flex shrink-0 items-center gap-0.5 text-[12px] text-fg-3 num" :title="s.comments + (s.comments === 1 ? ' comment' : ' comments')"><x-icon name="message-square" :size="12" /><span x-text="s.comments"></span></span>
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100" @click="t.subtasks = t.subtasks.filter((x) => x.id !== s.id)" :aria-label="'Remove subtask ' + s.title"><x-icon name="x" :size="14" /></button>
                                 {{-- Round 5: a subtask is a full task with its own panel (once saved, so it has its own item) --}}
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm" x-show="$store.tasks.get(s.id)" @click="panel = s.id" :aria-label="'Open subtask ' + s.title" title="Open subtask details"><x-icon name="chevron-right" :size="14" /></button>

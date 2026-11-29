@@ -324,4 +324,61 @@ class TimesheetTest extends TestCase
         $this->travelTo('2026-11-20 09:00:00');
         $this->assertSame([self::WEEK, [$this->editor->id]], [$status($this->owner)['week'], $status($this->owner)['submitted']]);
     }
+
+    public function test_project_tab_is_my_own_week_in_that_project(): void
+    {
+        $other = $this->makeProject('Other');
+        $this->entry();
+        $this->entry(['project_id' => $other->id, 'task_id' => null]);
+        $this->entry(['user_id' => $this->owner->id]);
+
+        $j = $this->actingAs($this->editor)->getJson('/timesheets/2026-11-18?project='.$this->project->id)->assertOk()->json();
+        $this->assertSame(['Team'], array_column($j['projects'], 'name'));
+        $this->assertSame([60], array_column($j['projects'][0]['rows'][0]['entries'], 'minutes')); // không có giờ của Chủ dự án
+
+        $this->actingAs($this->owner)->getJson("/timesheets/2026-11-18?project={$this->project->id}&user={$this->editor->id}")->assertForbidden();
+        $this->actingAs(User::factory()->create())->getJson('/timesheets/2026-11-18?project='.$this->project->id)->assertForbidden();
+    }
+
+    public function test_my_tasks_time_tracking_logs_time_on_any_task_i_am_assigned(): void
+    {
+        $off = $this->makeProject('Off');
+        $off->update(['time_tracking' => false]);
+        $task = Task::create(['creator_id' => $this->owner->id, 'project_id' => $off->id, 'title' => 'Spec', 'status' => Task::TODO, 'assignee_id' => $this->editor->id]);
+        $private = Task::create(['creator_id' => $this->editor->id, 'title' => 'Read', 'status' => Task::TODO, 'assignee_id' => $this->editor->id, 'planned_on' => '2026-11-17']);
+
+        // Tắt: không ghi được ở dự án đang tắt, việc riêng; không có trang Timesheets
+        $this->actingAs($this->editor)->postJson("/tasks/$task->id/time", ['minutes' => 30])->assertForbidden();
+        $this->actingAs($this->editor)->postJson("/tasks/$private->id/time", ['minutes' => 30])->assertForbidden();
+
+        $this->editor->update(['time_tracking' => true]);
+        $this->actingAs($this->editor)->postJson("/tasks/$task->id/time", ['minutes' => 30])->assertCreated()->assertJsonPath('actual', 30);
+        $this->actingAs($this->editor)->postJson("/tasks/$private->id/time", ['minutes' => 45])->assertCreated()->assertJsonPath('actual', 45);
+        $this->assertNull(TimeEntry::where('task_id', $private->id)->value('project_id'));
+        // Việc không phụ trách ở dự án tắt: không; người khác trong dự án tắt không thấy giờ
+        $this->actingAs($this->owner)->postJson("/tasks/$task->id/time", ['minutes' => 30])->assertForbidden();
+        $this->actingAs($this->owner)->getJson("/tasks/$task->id/time")->assertForbidden();
+
+        $week = $this->week($this->editor);
+        $this->assertSame(['My tasks', 'Off'], collect($week['projects'])->pluck('name')->sort()->values()->all());
+        $mine = collect($week['projects'])->firstWhere('name', 'My tasks');
+        $this->assertSame(['my', 'Read', [45], true], [$mine['id'], $mine['rows'][0]['title'], array_column($mine['rows'][0]['entries'], 'minutes'), $mine['rows'][0]['can_log']]);
+
+        // Tắt lại: giờ vẫn còn nhưng ẩn, như tắt ở dự án
+        $this->editor->update(['time_tracking' => false]);
+        $this->assertSame([], $this->week($this->editor)['projects']);
+        $this->assertSame(1, TimeEntry::where('task_id', $private->id)->count());
+    }
+
+    public function test_time_review_shows_each_person_on_my_projects_by_day(): void
+    {
+        $this->entry(['minutes' => 30, 'spent_on' => '2026-11-16']);
+        $this->entry(['minutes' => 15, 'spent_on' => '2026-11-16']);
+        TimesheetSubmission::create(['user_id' => $this->editor->id, 'week' => self::WEEK, 'submitted_at' => now()]);
+
+        $j = $this->actingAs($this->owner)->getJson('/timesheets/2026-11-18/review')->assertOk()->json();
+        $editor = collect($j['people'])->firstWhere('id', $this->editor->id);
+        $this->assertSame([self::WEEK, true, 'Team', [45, 0, 0, 0, 0, 0, 0]], [$j['week'], $editor['submitted'], $editor['projects'][0]['name'], $editor['projects'][0]['days']]);
+        $this->assertSame([], $this->actingAs($this->editor)->getJson('/timesheets/2026-11-18/review')->json('people')); // không làm chủ dự án nào
+    }
 }

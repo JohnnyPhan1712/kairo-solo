@@ -95,6 +95,7 @@ class ProfileController extends Controller
             'toast_seconds' => ['sometimes', 'nullable', 'in:5,10,20'],
             'compact' => ['sometimes', 'boolean'],
             'row_numbers' => ['sometimes', 'boolean'],
+            'time_tracking' => ['sometimes', 'boolean'], // 2026-11-30: công tắc ở Options của My tasks
             'timezone' => ['sometimes', 'timezone:all_with_bc'], // Chrome có thể báo tên cũ như Asia/Saigon
         ]));
 

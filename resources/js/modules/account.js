@@ -32,7 +32,7 @@ export default function register(Alpine) {
         document.documentElement.toggleAttribute('data-compact', !!prefs().compact);
         document.documentElement.toggleAttribute('data-rownums', !!prefs().rowNumbers);
     };
-    const KEYS = { week_start: 'weekStart', toast_seconds: 'toastSeconds', compact: 'compact', row_numbers: 'rowNumbers' };
+    const KEYS = { week_start: 'weekStart', toast_seconds: 'toastSeconds', compact: 'compact', row_numbers: 'rowNumbers', time_tracking: 'timeTracking' };
     addEventListener('prefs-changed', (e) => {
         for (const [k, v] of Object.entries(e.detail)) if (KEYS[k]) window.kairoPrefs = { ...prefs(), [KEYS[k]]: v };
         Object.assign(Alpine.store('prefs'), { rowNumbers: !!prefs().rowNumbers, compact: !!prefs().compact });

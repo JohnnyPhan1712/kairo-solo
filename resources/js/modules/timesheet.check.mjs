@@ -24,14 +24,19 @@ const data = {
     ],
 };
 const g = grid(data, [{ project: 1, task: 5, title: 'Write' }, { project: 1, task: 7, title: 'New' }, { project: 2, name: 'Other', task: 8, title: 'Else' }]);
-assert.deepEqual(g.projects.map((p) => p.rows.map((r) => r.title)), [['Write', 'Milestone-ish', 'New'], ['Time you logged there'], ['Else']]);
+assert.deepEqual(g.groups.map((p) => p.rows.map((r) => r.title)), [['Write', 'Milestone-ish', 'New'], ['Time you logged there'], ['Else']]);
 assert.deepEqual(data.projects[0].rows.length, 2); // không đổi dữ liệu máy chủ
-const [write, other, fresh] = g.projects[0].rows;
+const [write, other, fresh] = g.groups[0].rows;
 assert.deepEqual(write.cells.map((c) => c.edit), [true, false, true, false, false, false, false]); // thứ Tư là hôm nay; sau đó là tương lai
 assert.deepEqual([write.cells[1].many, write.cells[1].minutes, write.total], [true, 45, 105]);
 assert.ok(other.cells.every((c) => !c.edit));
 assert.equal(fresh.cells[2].edit, true);
 assert.deepEqual(g.days.map((d) => d.total), [80, 45, 10, 0, 0, 0, 0]);
-assert.deepEqual([g.total, g.projects[0].total, g.days[2].today, g.days[0].name, g.days[0].date], [135, 115, true, 'Mon', 'Nov 16']);
+assert.deepEqual([g.total, g.groups[0].total, g.days[2].today, g.days[0].name, g.days[0].date], [135, 115, true, 'Mon', 'Nov 16']);
 
 console.log('timesheet.check: ok');
+
+// Show weekends tắt: 5 cột ngày, tổng vẫn cả tuần
+const w = grid(data, [], false);
+assert.deepEqual([w.days.length, w.groups[0].rows[0].cells.length, w.total], [5, 5, g.total]);
+console.log('timesheet.check weekends: ok');

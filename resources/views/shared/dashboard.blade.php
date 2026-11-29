@@ -253,7 +253,7 @@
                             @endforeach
                         </div>
 
-                        <div class="grid gap-4" :class="$store.tasks.projects.some((p) => p.timeTracking) && 'xl:grid-cols-2'">
+                        <div class="grid gap-4" :class="($store.tasks.projects.some((p) => p.timeTracking) || window.kairoPrefs?.timeTracking) && 'xl:grid-cols-2'">
                             {{-- Completed per day: one column per day, the value on its cap; a column opens its tasks --}}
                             <section class="{{ $card }} min-w-0 p-5" aria-labelledby="dash-daily">
                                 <h2 id="dash-daily" class="{{ $head }}">Completed per day</h2>
@@ -261,7 +261,7 @@
                                 <x-dash-columns class="mt-5" rows="daily" :cols="14" caption="Tasks completed per day, the last 14 days" pick="openDrill('Completed on ' + d.label, d.list)" />
                             </section>
                             {{-- Time logged per day (DB5): giờ của mình, khi mình ở dự án bật Time tracking --}}
-                            <template x-if="$store.tasks.projects.some((p) => p.timeTracking)">
+                            <template x-if="($store.tasks.projects.some((p) => p.timeTracking) || window.kairoPrefs?.timeTracking)">
                                 <section class="{{ $card }} min-w-0 p-5" aria-labelledby="dash-logged" x-data="dashDaily()">
                                     <h2 id="dash-logged" class="{{ $head }}">Time logged per day</h2>
                                     <p class="{{ $sub }}" x-text="failed ? 'The time could not be loaded. Reload the page to try again.' : 'Time I logged on tasks in the last 14 days.'"></p>

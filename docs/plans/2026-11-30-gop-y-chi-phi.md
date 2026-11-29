@@ -31,4 +31,6 @@
 ## Quyết định đã chốt trong chat (2026-11-30)
 - Milestone có giờ như Asana (người dùng gửi ảnh). Q2–Q7: đúng như các bước trên.
 - Đồng hồ: mỗi người một cái; bấm việc khác thì cái cũ dừng và lưu; chạy khi đóng trình duyệt; dưới 1 phút không lưu; qua nửa đêm chia theo ngày; quá 12 giờ tự dừng, báo Inbox; nộp tuần thì dừng trước; tuần đã nộp không bấm được. Bản code thêm: quá 24 giờ/ngày thì cắt, rời dự án thì không lưu, cả hai có `note`.
+- 2026-11-30 (chiều, sau khi Asana mở Timesheets thật): tab Timesheets của dự án là My timesheet lọc theo dự án ("only visible to you"), không phải lưới của mọi người; xem tuần người khác ở tab Time review của trang Timesheets (thẻ từng người: dự án × ngày, Submitted/Not submitted, View timesheet). Ẩn thứ Bảy, Chủ nhật (Show weekends). Bấm ô mở bảng Actual time của ngày đó.
+- 2026-11-30: My tasks có công tắc Time tracking riêng như Asana, áp cho mọi việc mình phụ trách (kể cả việc ở dự án đang tắt; giờ đó chưa vào Budget, Timesheet của dự án cho tới khi dự án bật). Estimated vẫn luôn có (Schedule dùng). Ô Estimated, Actual trong panel giữ ở khung chung.
 - SUM, việc con, Estimated giữ popup hiện tại. Không tạo hay sửa dữ liệu trong Asana, chỉ xem.

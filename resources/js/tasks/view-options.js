@@ -1,5 +1,6 @@
 // taskView: Filter, Sort, Group, cột của List, tùy chọn Board, Timeline, Calendar, việc con (Đợt 20).
-import { iso, flip, DAY, DATE_GROUPS, dateBucket, dayNum, mondayOf, filterRule, FILTER_OPS, DATE_PRESETS, ruleActive, matchDate, matchOptions, FIELD_TYPES, COLUMNS, DOC_COLUMNS, KIND_NAMES, TL_COLUMNS, moveKey, merged, CARD_SIZES, NAME_MIN, NAME_MAX, COL_MIN, COL_MAX, clampW, AGGREGATES, aggregate } from './helpers.js';
+import { api } from '../common/utils.js';
+import { iso, flip, DAY, DATE_GROUPS, dateBucket, dayNum, mondayOf, filterRule, FILTER_OPS, DATE_PRESETS, ruleActive, matchDate, matchOptions, FIELD_TYPES, COLUMNS, DOC_COLUMNS, KIND_NAMES, TL_COLUMNS, moveKey, merged, CARD_SIZES, NAME_MIN, NAME_MAX, COL_MIN, COL_MAX, clampW, AGGREGATES, aggregate, toastOf } from './helpers.js';
 
 export default () => ({
     // ---- filters: quick filters, then the rows of "Add filter" (filterDefs), each an operator and its choices.
@@ -363,10 +364,12 @@ export default () => ({
     get columnDefs() {
         const custom = this.customFields.map((f) => ({ key: f.id, label: f.name, icon: FIELD_TYPES[f.type].icon, w: f.type === 'multi_select' ? '12rem' : '10rem', on: f.type === 'single_select', field: f }));
         if (this.type === 'documents') return Object.entries(DOC_COLUMNS).filter(([, c]) => !c.only || c.only === this.mode).map(([key, c]) => ({ key, ...c }));
-        // BR105: dự án bật Time tracking thì hiện sẵn Estimated, Actual; không thì không có cột Actual. My tasks có khi một dự án bật
-        const timed = this.mode === 'project' ? this.project.timeTracking : this.st.projects.some((p) => p.timeTracking);
+        // BR105: dự án bật Time tracking (My tasks: bật Time tracking của My tasks) thì hiện sẵn Estimated, Actual; không thì không
+        // có cột Actual. My tasks còn có cột Actual khi một dự án bật
+        const own = this.mode === 'project' ? this.project.timeTracking : window.kairoPrefs?.timeTracking;
+        const timed = own || (this.mode === 'my' && this.st.projects.some((p) => p.timeTracking));
         const built = Object.entries(COLUMNS).filter(([key, c]) => (!c.only || c.only === this.mode) && (key !== 'actual' || timed))
-            .map(([key, c]) => ({ key, ...c, on: c.on === true || c.on === this.mode || (timed && this.mode === 'project' && ['estimate', 'actual'].includes(key)) }));
+            .map(([key, c]) => ({ key, ...c, on: c.on === true || c.on === this.mode || (own && ['estimate', 'actual'].includes(key)) }));
         const [sec, pts] = [this.sectionField, this.pointsField];
         const points = pts ? [{ key: pts.id, label: pts.name, icon: FIELD_TYPES.number.icon, w: '8rem', field: pts }] : [];
         return [...built, { key: sec.id, label: sec.name, icon: FIELD_TYPES.single_select.icon, w: '11rem', field: sec }, ...points, ...custom];
@@ -683,5 +686,14 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
     setSubtasks(v) {
         this.cfg.subtasks = v;
         this.subFlip = [];
+    },
+    // 2026-11-30, như Asana: Time tracking của My tasks; tải lại trang để có số giờ, cột, mục Timesheets ở sidebar
+    async setMyTracking(on) {
+        try {
+            await api('PATCH', '/settings/display', { time_tracking: on });
+            location.reload();
+        } catch (e) {
+            toastOf({ kind: 'error', text: e.message });
+        }
     },
 });

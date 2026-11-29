@@ -31,10 +31,11 @@ class TaskPresenter
         return $tasks->toBase()->map(fn ($t) => $this->present($t, $viewer, $visible));
     }
 
-    /** D3: giờ ghi cho dự án hiện tại của việc. */
+    /** D3: giờ ghi cho dự án hiện tại của việc (việc riêng: giờ ghi khi chưa thuộc dự án nào). */
     public static function loadActual(Task|EloquentCollection $tasks): void
     {
-        $tasks->loadSum(['timeEntries as actual_minutes' => fn ($q) => $q->whereColumn('time_entries.project_id', 'tasks.project_id')], 'minutes');
+        $tasks->loadSum(['timeEntries as actual_minutes' => fn ($q) => $q->where(fn ($w) => $w->whereColumn('time_entries.project_id', 'tasks.project_id')
+            ->orWhere(fn ($n) => $n->whereNull('time_entries.project_id')->whereNull('tasks.project_id')))], 'minutes');
     }
 
     /** BR10: field cá nhân của người khác không gửi xuống. */
@@ -64,7 +65,7 @@ class TaskPresenter
     public function present(Task $task, User $viewer, ?array $visible = null): array
     {
         $task->loadMissing(self::relations());
-        $timed = (bool) $task->project?->time_tracking;
+        $timed = $task->tracksTimeFor($viewer);
         $timed && ! array_key_exists('actual_minutes', $task->getAttributes()) && self::loadActual($task);
         $tz = $viewer->timezone;
         $mine = (int) $task->assignee_id === $viewer->id;
@@ -80,7 +81,7 @@ class TaskPresenter
             'repeat' => $task->repeat ?? '',
             'due' => TaskDates::formatDue($task->due_at, $tz),
             'estimate' => $task->estimate_minutes, // G4: của việc, mọi người xem được việc đều thấy
-            'actual' => $timed ? (int) $task->getAttribute('actual_minutes') : null, // BR105: dự án tắt Time tracking, việc cá nhân: không có
+            'actual' => $timed ? (int) $task->getAttribute('actual_minutes') : null, // BR105: không có khi việc không ghi giờ với người xem
             // Đợt 17: Planned là của người phụ trách, người khác không nhận
             'planned' => $mine ? ($task->planned_on?->toDateString() ?? '') : '',
             'project' => $task->project?->only('id', 'name'),

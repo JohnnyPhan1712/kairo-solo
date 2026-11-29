@@ -46,7 +46,7 @@ class ViewController extends Controller
         $data = $request->validate($this->configRules('tab.') + [
             'scope' => ['required', 'string', 'max:20'],
             'tab.id' => ['required', 'string', 'max:40'],
-            'tab.type' => ['required', 'in:list,board,timeline,calendar,page,documents,dashboard,messages,embed,meetings'],
+            'tab.type' => ['required', 'in:list,board,timeline,calendar,page,documents,dashboard,messages,embed,meetings,timesheets'],
             'tab.name' => ['required', 'string', 'max:255'],
             'after' => ['nullable', 'string', 'max:40'],
         ]);
@@ -162,8 +162,8 @@ class ViewController extends Controller
         $types = $views->pluck('type');
         $problem = match (true) {
             ! $types->contains('list') => 'Keep at least one List tab.',
-            $types->filter(fn ($t) => in_array($t, ['dashboard', 'messages', 'meetings']))->duplicates()->isNotEmpty() => 'There can be only one Dashboard, one Messages and one Meetings tab.',
-            ! $project && $types->intersect(['timeline', 'messages', 'embed'])->isNotEmpty() => 'Gantt, Messages and Embed are project tabs.',
+            $types->filter(fn ($t) => in_array($t, ['dashboard', 'messages', 'meetings', 'timesheets']))->duplicates()->isNotEmpty() => 'There can be only one Dashboard, Messages, Meetings and Timesheets tab.',
+            ! $project && $types->intersect(['timeline', 'messages', 'embed', 'timesheets'])->isNotEmpty() => 'Gantt, Messages, Embed and Timesheets are project tabs.',
             $views->contains(fn ($v) => $v->type === 'embed' && filled($v->config['url'] ?? null) && ! Embed::src($v->config['url'])) => self::BAD_LINK,
             default => null,
         };

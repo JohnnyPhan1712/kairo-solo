@@ -152,7 +152,7 @@ class TimeEntryService
     }
 
     /**
-     * Giờ của mình mỗi ngày, 14 ngày tới hôm nay, ở dự án bật Time tracking (Dashboard My tasks, DB5).
+     * Giờ của mình mỗi ngày, 14 ngày tới hôm nay (Dashboard My tasks, DB5; giờ nào hiện: TimesheetService::shown).
      *
      * @return list<array{day: string, minutes: int}>
      */
@@ -160,8 +160,7 @@ class TimeEntryService
     {
         $today = now($user->timezone);
         $from = $today->copy()->subDays(self::DAYS - 1);
-        $byDay = TimeEntry::where('user_id', $user->id)->where('spent_on', '>=', $from->toDateString())
-            ->whereHas('project', fn ($q) => $q->where('time_tracking', true))
+        $byDay = TimeEntry::where('user_id', $user->id)->where('spent_on', '>=', $from->toDateString())->where($this->timesheets->shown($user))
             ->groupBy('spent_on')->selectRaw('spent_on, sum(minutes) as m')->toBase()->pluck('m', 'spent_on');
 
         return array_map(fn (int $i) => ['day' => $day = $from->copy()->addDays($i)->toDateString(), 'minutes' => (int) ($byDay[$day] ?? 0)], range(0, self::DAYS - 1));

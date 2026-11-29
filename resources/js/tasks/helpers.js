@@ -282,6 +282,7 @@ export const VIEW_TYPES = {
     messages: { label: 'Messages', icon: 'message-square', hint: 'Talk with the team about the project', project: true },
     embed: { label: 'Embed', icon: 'globe', hint: 'Add external content to see it here', project: true, many: true },
     meetings: { label: 'Meetings', icon: 'video', hint: 'Minutes and suggested tasks from your meetings' }, // 2026-11-26
+    timesheets: { label: 'Timesheets', icon: 'clock', hint: 'Track time spent on tasks in this project', project: true, timed: true }, // 2026-11-30, chỉ dự án bật Time tracking
 };
 // Đợt 19: nguồn tab Embed nhúng được (khớp App\Support\Embed): tên, gợi ý, icon
 export const EMBED_SOURCES = [['YouTube', 'Add a video', 'play'], ['Vimeo', 'Add a video', 'play'], ['Google Docs', 'Add a document', 'file-text'], ['Google Sheets', 'Add a spreadsheet', 'sheet'],

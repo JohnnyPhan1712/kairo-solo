@@ -31,7 +31,7 @@ class TimerService
         return [
             'task' => $timer->task_id,
             'title' => $task->title ?? 'Timer', // việc đã xóa, đã rời dự án: không lộ tên
-            'url' => $task?->project_id ? "/projects/{$task->project_id}?task=".($task->parent_id ?? $task->id) : null,
+            'url' => $task ? ($task->project_id ? "/projects/{$task->project_id}" : '/my-tasks').'?task='.($task->parent_id ?? $task->id) : null,
             'started_at' => $timer->started_at->toIso8601String(),
         ];
     }
@@ -111,13 +111,12 @@ class TimerService
     {
         $timer->delete();
         $task = $timer->task;
-        $project = $task?->project;
         $end = CarbonImmutable::now()->min(CarbonImmutable::instance($timer->started_at)->addHours(self::MAX_HOURS));
         $minutes = 0;
         $note = null;
         $days = self::split(CarbonImmutable::instance($timer->started_at)->tz($user->timezone), $end);
-        if (! $project?->time_tracking || ! $project->isEditableBy($user)) {
-            $note = $days ? 'You can no longer log time in this project, so this time was not saved.' : null;
+        if (! $task || ! $user->can('create', [TimeEntry::class, $task])) {
+            $note = $days ? 'You can no longer log time on this task, so this time was not saved.' : null;
             $days = [];
         }
         foreach ($days as $day => $m) {
@@ -132,7 +131,7 @@ class TimerService
         }
 
         return ['task' => $timer->task_id, 'minutes' => $minutes, 'note' => $note,
-            'actual' => $project && $user->can('view', $task) ? (int) TimeEntry::where('task_id', $task->id)->where('project_id', $project->id)->sum('minutes') : 0];
+            'actual' => $task && $user->can('view', $task) ? (int) TimeEntry::where('task_id', $task->id)->where('project_id', $task->project_id)->sum('minutes') : 0];
     }
 
     /**

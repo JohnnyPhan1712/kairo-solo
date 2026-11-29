@@ -204,6 +204,12 @@ class Task extends Model
         return $this->hasMany(TimeEntry::class);
     }
 
+    /** BR105: việc có Actual time với $user khi dự án bật Time tracking, hoặc $user bật Time tracking của My tasks và phụ trách việc (như Asana). */
+    public function tracksTimeFor(User $user): bool
+    {
+        return (bool) $this->project?->time_tracking || ($user->time_tracking && (int) $this->assignee_id === $user->id);
+    }
+
     /**
      * Các việc phải xong trước việc này (BR08).
      *
