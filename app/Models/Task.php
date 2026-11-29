@@ -198,6 +198,12 @@ class Task extends Model
         return $this->hasMany(TimeBlock::class);
     }
 
+    /** @return HasMany<TimeEntry, $this> */
+    public function timeEntries(): HasMany
+    {
+        return $this->hasMany(TimeEntry::class);
+    }
+
     /**
      * Các việc phải xong trước việc này (BR08).
      *

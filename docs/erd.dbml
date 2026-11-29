@@ -99,7 +99,8 @@ Table projects {
   archived_at timestamp
   dependency_shift varchar(16) [not null, default: 'none', note: 'dời theo phụ thuộc: none | maintain | consume']
   work_days varchar(10) [not null, default: 'all', note: 'all | business (T2–T6)']
-  column_access json [note: 'quyền sửa cột có sẵn (Assignee, Due date)']
+  time_tracking boolean [not null, default: false, note: 'bật ghi giờ (BR105)']
+  column_access json [note: 'quyền sửa cột có sẵn (Assignee, Due date, Estimated time)']
   doc_categories json [note: 'danh mục Documents của dự án [{id, name, color}]']
   created_at timestamp
   updated_at timestamp
@@ -256,6 +257,21 @@ Table time_blocks {
   end_at datetime [not null, note: 'CHECK end_at > start_at']
   Indexes {
     (user_id, start_at)
+  }
+}
+
+Table time_entries {
+  id bigint [pk, increment]
+  task_id bigint [note: 'null khi việc bị xóa hẳn']
+  project_id bigint [not null, note: 'dự án của việc lúc ghi, không đổi khi việc chuyển đi (BR105)']
+  user_id bigint [not null, note: 'người ghi']
+  minutes smallint [not null, note: '1–1440']
+  spent_on date [not null]
+  created_at timestamp
+  updated_at timestamp
+  Indexes {
+    (project_id, spent_on)
+    (user_id, spent_on)
   }
 }
 
@@ -529,6 +545,9 @@ Ref: task_dependencies.task_id > tasks.id [delete: cascade]
 Ref: task_dependencies.blocked_by_id > tasks.id [delete: cascade]
 Ref: time_blocks.task_id > tasks.id [delete: cascade]
 Ref: time_blocks.user_id > users.id [delete: cascade]
+Ref: time_entries.task_id > tasks.id [delete: set null]
+Ref: time_entries.project_id > projects.id [delete: cascade]
+Ref: time_entries.user_id > users.id [delete: restrict]
 
 Ref: fields.user_id > users.id [delete: cascade]
 Ref: fields.project_id > projects.id [delete: cascade]
@@ -575,6 +594,7 @@ TableGroup viec [color: #C9863D] {
   tasks
   task_dependencies
   time_blocks
+  time_entries
 }
 
 TableGroup to_chuc_viec [color: #9A7BC4] {

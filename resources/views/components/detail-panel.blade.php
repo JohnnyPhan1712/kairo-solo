@@ -201,21 +201,35 @@
                             </x-slot:trigger>
                         </x-date-picker>
                     </dd>
-                    {{-- Estimated time (Đợt 17, G4): của việc, chỉ hiện khi đã có; đặt lần đầu ở cột Estimated time của List hoặc dòng Planner --}}
-                    <dt x-show="!t.milestone && t.estimate" class="text-fg-3">Estimated</dt>
-                    <dd x-show="!t.milestone && t.estimate" class="min-w-0">
+                    {{-- Estimated time (Đợt 17, G4): của việc; dự án bật Time tracking thì luôn hiện, không thì chỉ khi đã có (đặt lần đầu ở cột
+                         Estimated time của List hoặc dòng Planner) --}}
+                    <dt x-show="!t.milestone && (t.estimate || $store.tasks.timed(t))" class="text-fg-3">Estimated</dt>
+                    <dd x-show="!t.milestone && (t.estimate || $store.tasks.timed(t))" class="min-w-0">
                         <template x-if="$store.tasks.canEstimate(t)">
                             <x-estimate-picker>
                                 <x-slot:trigger>
                                     <button type="button" data-sc="estimate" class="flex h-8 items-center gap-2 rounded-md px-2.5 num hover:bg-hover" @click="toggle(); $nextTick(() => $refs.estIn?.select())" :aria-expanded="open" aria-haspopup="dialog">
-                                        <x-icon name="hourglass" :size="14" class="text-fg-3" /><span class="sr-only">Estimated time</span><span x-text="$store.tasks.fmtMins(t.estimate)"></span>
+                                        <x-icon name="hourglass" :size="14" class="text-fg-3" /><span class="sr-only">Estimated time</span><span x-text="$store.tasks.fmtMins(t.estimate) || 'No estimate'" :class="!t.estimate && 'text-fg-3'"></span>
                                     </button>
                                 </x-slot:trigger>
                             </x-estimate-picker>
                         </template>
                         <template x-if="!$store.tasks.canEstimate(t)">
-                            <span class="flex h-8 items-center gap-2 px-2.5 num text-fg-2" :title="$store.tasks.colLocked(t.project, 'estimate') ? $store.tasks.colHint(t.project, 'estimate') : null"><x-icon name="hourglass" :size="14" class="text-fg-3" /><span x-text="$store.tasks.fmtMins(t.estimate)"></span></span>
+                            <span class="flex h-8 items-center gap-2 px-2.5 num text-fg-2" :title="$store.tasks.colLocked(t.project, 'estimate') ? $store.tasks.colHint(t.project, 'estimate') : null"><x-icon name="hourglass" :size="14" class="text-fg-3" /><span x-text="$store.tasks.fmtMins(t.estimate) || 'No estimate'"></span></span>
                         </template>
+                    </dd>
+                    {{-- Actual time (BR105) --}}
+                    <dt x-show="$store.tasks.timed(t)" class="text-fg-3">Actual</dt>
+                    <dd x-show="$store.tasks.timed(t)" class="min-w-0">
+                        <x-time-entries>
+                            <x-slot:trigger>
+                                <button type="button" class="flex h-8 items-center gap-2 rounded-md px-2.5 num hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog">
+                                    <x-icon name="clock" :size="14" class="text-fg-3" /><span class="sr-only">Actual time</span>
+                                    <span x-text="$store.tasks.fmtMins(t.actual) || ($store.tasks.canLog(t) ? 'Log time' : 'No time logged')" :class="!t.actual && 'text-fg-3'"></span>
+                                    <span x-show="t.estimate && t.actual > t.estimate" class="text-[12px] text-danger" x-text="$store.tasks.fmtMins(t.actual - t.estimate) + ' over'"></span>
+                                </button>
+                            </x-slot:trigger>
+                        </x-time-entries>
                     </dd>
                 </dl>
 

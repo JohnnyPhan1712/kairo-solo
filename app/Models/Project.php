@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Chủ dự án chỉ lưu ở project_members.role = owner (BR13). */
-#[Fillable(['name', 'color', 'status', 'due_date', 'archived_at', 'dependency_shift', 'work_days', 'doc_categories', 'column_access'])]
+#[Fillable(['name', 'color', 'status', 'due_date', 'archived_at', 'dependency_shift', 'work_days', 'time_tracking', 'doc_categories', 'column_access'])]
 class Project extends Model
 {
     use Auditable, SoftDeletes;
@@ -28,7 +28,7 @@ class Project extends Model
 
     protected function casts(): array
     {
-        return ['archived_at' => 'datetime', 'due_date' => 'date', 'doc_categories' => 'array', 'column_access' => 'array'];
+        return ['archived_at' => 'datetime', 'due_date' => 'date', 'time_tracking' => 'boolean', 'doc_categories' => 'array', 'column_access' => 'array'];
     }
 
     /** 16 màu (--r1..--r16 trong app.css) theo thứ tự sắc như bảng màu Asana; 1–6 là màu cũ nên dữ liệu sẵn có giữ nguyên. */

@@ -68,7 +68,7 @@ class ProjectService
         if (array_key_exists('dependency_shift', $data)) {
             $project->dependency_shift = $data['dependency_shift']; // Đợt 16
         }
-        foreach (['due_date', 'work_days', 'color'] as $key) { // Đợt 25
+        foreach (['due_date', 'work_days', 'color', 'time_tracking'] as $key) { // Đợt 25, BR105
             if (array_key_exists($key, $data)) {
                 $project->$key = $data[$key];
             }

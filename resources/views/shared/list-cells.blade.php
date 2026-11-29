@@ -72,6 +72,18 @@
                 </template>
             </div>
         </template>
+        {{-- Actual time (BR105): mở các lần ghi giờ; người xem cũng mở được để đọc --}}
+        <template x-if="c.key === 'actual' && $store.tasks.timed(t)">
+            <x-time-entries class="w-full min-w-0" align="left">
+                <x-slot:trigger>
+                    <button type="button" class="group/cell flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="t.estimate && t.actual > t.estimate ? 'text-danger' : 'text-fg-2'" @click.stop="toggle()" :aria-expanded="open" aria-haspopup="dialog" :title="t.estimate && t.actual > t.estimate ? $store.tasks.fmtMins(t.actual - t.estimate) + ' over the estimate' : null">
+                        <span class="sr-only">Actual time</span>
+                        <span class="truncate" x-text="$store.tasks.fmtMins(t.actual)"></span>
+                        <x-icon name="clock" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!t.actual && $store.tasks.canLog(t)" />
+                    </button>
+                </x-slot:trigger>
+            </x-time-entries>
+        </template>
         {{-- Projects: the project of the task (a subtask's is its parent's and cannot change), empty for a personal task --}}
         <template x-if="c.key === 'projects'">
             <x-popover class="w-full min-w-0" panel-class="w-64 p-1">

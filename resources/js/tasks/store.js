@@ -110,6 +110,13 @@ export default function register(Alpine, cfg) {
         canEstimate(t) {
             return !t.milestone && this.canRestore(t) && !this.colLocked(t.project, 'estimate');
         },
+        // BR105: việc của dự án bật Time tracking (trừ mốc) có Actual time; ghi giờ khi sửa được việc
+        timed(t) {
+            return !t.milestone && !!(this.project(t.project) || {}).timeTracking;
+        },
+        canLog(t) {
+            return this.timed(t) && this.canRestore(t);
+        },
         isOwner(code) {
             return (this.project(code) || {}).role === 'owner' && this.canTalk(code);
         },

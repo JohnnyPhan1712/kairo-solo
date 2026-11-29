@@ -6,6 +6,7 @@ use App\Models\Field;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
+use App\Models\TimeEntry;
 use App\Models\User;
 use App\Services\AuditService;
 use App\Services\CsvService;
@@ -189,6 +190,25 @@ class CsvExportTest extends TestCase
         // việc cha bị bộ lọc bỏ thì việc con vẫn có dòng riêng
         $this->assertSame([['Name', 'Task visibility', 'Parent task'], ['Own sub', 'See parent', 'Own']],
             $this->rows(['ids' => (string) $ownSub->id, 'subtasks' => 1] + $q));
+    }
+
+    /** BR105, D12: cột Actual time (giờ dạng số) chỉ có khi dự án bật Time tracking, chỉ tính giờ ghi cho dự án này. */
+    public function test_actual_time_is_exported_only_for_projects_with_time_tracking(): void
+    {
+        $sub = $this->alpha->subtasks()->sole();
+        $log = fn (Task $t, int $minutes) => TimeEntry::create(['task_id' => $t->id, 'project_id' => $this->project->id, 'user_id' => $this->editor->id,
+            'minutes' => $minutes, 'spent_on' => '2026-11-01']);
+        [$log($this->alpha, 60), $log($this->alpha, 30), $log($sub, 15)];
+        $q = $this->q(['ids' => (string) $this->alpha->id, 'cols' => 'actual', 'subtasks' => 1]);
+
+        $this->actingAs($this->owner);
+        $this->assertNotContains('Actual time (hours)', $this->rows(['columns' => 'all'] + $q)[0]);
+        $this->project->update(['time_tracking' => true]);
+        $rows = $this->rows($q);
+        $col = array_search('Actual time (hours)', $rows[0]);
+        $this->assertSame(['1.5', '0.25'], [$rows[1][$col], $rows[2][$col]]);
+        $rows = $this->actingAs($this->editor)->rows(['project' => '', 'ids' => (string) $this->alpha->id] + $q);
+        $this->assertSame('1.5', $rows[1][array_search('Actual time (hours)', $rows[0])]);
     }
 
     public function test_export_respects_project_access(): void

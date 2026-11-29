@@ -71,6 +71,7 @@ class AppServiceProvider extends ServiceProvider
             'comment' => Models\Comment::class,
             'task' => Models\Task::class,
             'time_block' => Models\TimeBlock::class,
+            'time_entry' => Models\TimeEntry::class,
             'field' => Models\Field::class,
             'view' => Models\View::class,
             'page' => Models\Page::class,

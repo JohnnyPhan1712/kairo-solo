@@ -299,6 +299,7 @@ export const COLUMNS = {
     plan: { label: 'Planned', icon: 'calendar-clock', w: '9.5rem', on: 'my' },
     // G4: của việc, mọi người xem được việc đều thấy
     estimate: { label: 'Estimated time', icon: 'hourglass', w: '8.5rem', on: 'my' },
+    actual: { label: 'Actual time', icon: 'clock', w: '8.5rem' }, // BR105: chỉ khi dự án bật Time tracking (columnDefs)
     // Like Asana's My tasks: Project (where the task is, a subtask's comes from its parent) apart from who can see it
     projects: { label: 'Project', icon: 'folder-kanban', w: '13rem', only: 'my', on: true },
     visibility: { label: 'Task visibility', icon: 'eye', w: '11rem', only: 'my', on: true },
