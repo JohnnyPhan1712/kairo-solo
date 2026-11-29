@@ -104,7 +104,11 @@ export default function register(Alpine, cfg) {
             return !!(code && (this.colRule(code, key) || {}).locked);
         },
         colHint(code, key) {
-            return this.lockHint({ access: (this.colRule(code, key) || {}).access, name: key === 'due' ? 'the dates' : 'the assignee' });
+            return this.lockHint({ access: (this.colRule(code, key) || {}).access, name: { due: 'the dates', assignee: 'the assignee', estimate: 'the estimate' }[key] });
+        },
+        // G4, C2: ai sửa được việc thì đặt được Estimate, trừ khi cột bị khóa; mốc không có
+        canEstimate(t) {
+            return !t.milestone && this.canRestore(t) && !this.colLocked(t.project, 'estimate');
         },
         isOwner(code) {
             return (this.project(code) || {}).role === 'owner' && this.canTalk(code);
@@ -306,7 +310,7 @@ export default function register(Alpine, cfg) {
             return newest ? rows : rows.reverse();
         },
         histLabel(key) {
-            return { title: 'Title', description: 'Description', start: 'Start date', due: 'Due date', assignee: 'Assignee', project: 'Project', parent: 'Parent task', milestone: 'Milestone', estimate: 'Estimate' }[key] || (this.field(key) || {}).name || 'A field';
+            return { title: 'Title', description: 'Description', start: 'Start date', due: 'Due date', assignee: 'Assignee', project: 'Project', parent: 'Parent task', milestone: 'Milestone', estimate: 'Estimated time' }[key] || (this.field(key) || {}).name || 'A field';
         },
         histValue(key, v) {
             if (v === '' || v == null || (Array.isArray(v) && !v.length)) return { start: 'No start date', due: 'No due date', assignee: 'Unassigned', estimate: 'No estimate', parent: 'No parent task' }[key] || 'Empty';
@@ -412,6 +416,7 @@ export default function register(Alpine, cfg) {
         fmtMins,
         // Estimate ở panel (el: ô nhập hoặc { value } của nút chọn nhanh): gõ 45m, 1h 30m hoặc 90; để trống là bỏ; ngoài 5 phút đến 24 giờ thì trả lại giá trị cũ
         setEstimate(t, el) {
+            if (this.colLocked(t.project, 'estimate')) return toastOf({ kind: 'error', text: this.colHint(t.project, 'estimate') });
             const m = parseMins(el.value);
             if (m !== null && !(m >= 5 && m <= 1440)) {
                 el.value = fmtMins(t.estimate);

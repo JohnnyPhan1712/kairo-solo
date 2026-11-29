@@ -7,6 +7,7 @@ use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\TimeBlock;
 use App\Models\User;
+use App\Services\MembershipService;
 use App\Services\PlannerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -168,7 +169,8 @@ class PlanningTest extends TestCase
         $this->actingAs($other)->patchJson("/tasks/$task->id", ['planned' => null])->assertOk()->assertJson(['planned' => '']);
     }
 
-    public function test_planned_and_estimate_are_only_sent_to_and_set_by_the_assignee(): void
+    /** G4 (2026-11-29): Planned là của người phụ trách, Estimate là của việc (mọi thành viên thấy, ai sửa được việc thì sửa được). */
+    public function test_planned_belongs_to_the_assignee_and_estimate_to_the_task(): void
     {
         $other = User::factory()->create(['timezone' => 'Asia/Ho_Chi_Minh']);
         $project = $this->courseProject($this->me, 'Demo');
@@ -176,15 +178,69 @@ class PlanningTest extends TestCase
         $task = Task::create(['creator_id' => $this->me->id, 'assignee_id' => $other->id, 'project_id' => $project->id,
             'title' => 'Theirs', 'status' => Task::TODO, 'planned_on' => $this->day(1), 'estimate_minutes' => 45]);
 
-        // Đợt 17: Chủ dự án không nhận, không đổi được Planned, Estimate của người khác
-        $this->getJson("/tasks/$task->id")->assertOk()->assertJson(['estimate' => null, 'planned' => '']);
-        $this->patchJson("/tasks/$task->id", ['estimate' => 30])->assertJsonValidationErrors('estimate');
-        $this->assertSame(45, $task->fresh()->estimate_minutes);
-        $this->actingAs($other)->getJson("/tasks/$task->id")->assertJson(['estimate' => 45, 'planned' => $this->day(1)]);
+        $this->getJson("/tasks/$task->id")->assertOk()->assertJson(['estimate' => 45, 'planned' => '']);
+        $this->patchJson("/tasks/$task->id", ['planned' => $this->day(2)])->assertJsonValidationErrors('planned');
+        $this->patchJson("/tasks/$task->id", ['estimate' => 30])->assertOk()->assertJson(['estimate' => 30]);
+        $this->actingAs($other)->getJson("/tasks/$task->id")->assertJson(['estimate' => 30, 'planned' => $this->day(1)]);
 
-        // Giao lại: ước lượng cũng là của người cũ
-        $this->actingAs($this->me)->patchJson("/tasks/$task->id", ['assignee_id' => $this->me->id])->assertOk();
-        $this->assertNull($task->fresh()->estimate_minutes);
+        // Giao lại, bỏ giao: kế hoạch của người cũ mất, ước lượng ở lại với việc
+        $this->actingAs($this->me)->patchJson("/tasks/$task->id", ['assignee_id' => $this->me->id])->assertOk()->assertJson(['estimate' => 30]);
+        $this->assertNull($task->fresh()->planned_on);
+        $this->patchJson("/tasks/$task->id", ['assignee_id' => null])->assertOk()->assertJson(['estimate' => 30]);
+        $this->patchJson("/tasks/$task->id", ['estimate' => 60])->assertOk(); // việc chưa giao
+    }
+
+    public function test_estimate_stays_when_the_assignee_leaves_or_the_task_comes_back_from_trash(): void
+    {
+        $other = User::factory()->create();
+        $project = $this->courseProject($this->me, 'Demo');
+        $project->members()->create(['user_id' => $other->id, 'role' => ProjectMember::EDITOR]);
+        $make = fn () => Task::create(['creator_id' => $this->me->id, 'assignee_id' => $other->id, 'project_id' => $project->id,
+            'title' => 'Theirs', 'status' => Task::TODO, 'planned_on' => $this->day(1), 'estimate_minutes' => 45]);
+        [$kept, $trashed] = [$make(), $make()];
+        $batch = $this->deleteJson("/tasks/$trashed->id")->assertOk()->json('batch_id');
+
+        app(MembershipService::class)->remove($project->members()->where('user_id', $other->id)->sole());
+        $this->postJson("/undo/$batch")->assertOk();
+
+        foreach ([$kept->fresh(), $trashed->fresh()] as $t) {
+            $this->assertSame([null, null, 45], [$t->assignee_id, $t->planned_on, $t->estimate_minutes]);
+        }
+    }
+
+    /** C2: Chủ dự án khóa cột Estimate; người bị khóa, người xem, người ngoài đều không sửa được qua mọi lối. */
+    public function test_estimate_column_can_be_locked_like_the_due_date(): void
+    {
+        [$editor, $chosen, $viewer, $outsider] = User::factory()->count(4)->create()->all();
+        $project = $this->courseProject($this->me, 'Demo');
+        foreach ([[$editor, ProjectMember::EDITOR], [$chosen, ProjectMember::EDITOR], [$viewer, ProjectMember::VIEWER]] as [$u, $role]) {
+            $project->members()->create(['user_id' => $u->id, 'role' => $role]);
+        }
+        $task = Task::create(['creator_id' => $this->me->id, 'project_id' => $project->id, 'assignee_id' => $editor->id, 'title' => 'T', 'status' => Task::TODO]);
+        $this->patchJson("/tasks/$task->id", ['estimate' => 30])->assertOk();
+        $this->travel(6)->minutes();
+        $this->patchJson("/tasks/$task->id", ['estimate' => 45])->assertOk();
+        $log = AuditLog::where('auditable_type', 'task')->where('auditable_id', $task->id)->where('action', 'updated')->latest('id')->first();
+        $this->putJson("/projects/$project->id/columns/estimate/access", ['edit_access' => 'selected', 'editor_ids' => [$chosen->id]])->assertOk();
+
+        $this->actingAs($editor)->patchJson("/tasks/$task->id", ['estimate' => 60])->assertJsonValidationErrors('estimate');
+        $this->patchJson("/tasks/$task->id", ['estimate' => null])->assertJsonValidationErrors('estimate');
+        $this->postJson("/audit-logs/$log->id/restore", ['key' => 'estimate_minutes', 'confirm' => true])->assertStatus(422);
+        $this->postJson('/tasks', ['title' => 'New', 'project_id' => $project->id, 'estimate' => 60])->assertJsonValidationErrors('estimate');
+        $this->patchJson("/tasks/$task->id", ['planned' => $this->day(1), 'estimate' => 45])->assertOk(); // giá trị không đổi: kế hoạch vẫn chạy
+        $this->postJson("/tasks/$task->id/duplicate")->assertCreated()->assertJson(['estimate' => null]);
+        $this->actingAs($viewer)->patchJson("/tasks/$task->id", ['estimate' => 60])->assertForbidden();
+        $this->getJson("/tasks/$task->id")->assertJson(['estimate' => 45]);
+        $this->actingAs($outsider)->patchJson("/tasks/$task->id", ['estimate' => 60])->assertForbidden();
+        $this->getJson("/tasks/$task->id")->assertForbidden();
+
+        $this->actingAs($chosen)->patchJson("/tasks/$task->id", ['estimate' => 60])->assertOk();
+        $this->actingAs($this->me)->patchJson("/tasks/$task->id", ['estimate' => 75])->assertOk();
+
+        // mốc không có ước lượng; bỏ mốc thì giá trị cũ hiện lại
+        $this->patchJson("/tasks/$task->id", ['is_milestone' => true])->assertOk()->assertJson(['estimate' => null]);
+        $this->patchJson("/tasks/$task->id", ['estimate' => 30])->assertJsonValidationErrors('estimate');
+        $this->patchJson("/tasks/$task->id", ['is_milestone' => false])->assertOk()->assertJson(['estimate' => 75]);
     }
 
     public function test_a_time_block_cannot_be_in_the_past_or_on_top_of_another_block_of_the_task(): void

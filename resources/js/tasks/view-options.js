@@ -390,6 +390,7 @@ export default () => ({
             assignee: () => t.assignee || '',
             due: () => (human ? (t.start ? st.fmtDue(t.start) + ' – ' : '') + st.fmtDue(t.due) : (t.start ? t.start + '/' : '') + t.due),
             plan: () => '',
+            estimate: () => (t.milestone ? '' : st.fmtMins(t.estimate)),
             projects: () => (t.project ? st.pname(t.project) : ''),
             visibility: () => st.visibility(t),
             createdBy: () => t.createdBy,
@@ -426,7 +427,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         this.menu = null;
     },
     exportList(o = { rows: 'view', cols: 'shown', subs: false }) {
-        const cols = (o.cols === 'all' ? this.colList : this.visibleCols).filter((c) => c.key !== 'plan' && c.key !== 'estimate');
+        const cols = (o.cols === 'all' ? this.colList : this.visibleCols).filter((c) => c.key !== 'plan');
         const rows = o.rows === 'all' ? this.sorted(this.tasks) : this.groups.flatMap((g) => g.tasks);
         // Đợt 25: the current view, grouped: a column with each task's group ("To do › Frontend" with a subgroup)
         const grouped = o.rows === 'view' && this.groupKey !== 'none';

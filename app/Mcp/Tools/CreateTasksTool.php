@@ -42,17 +42,11 @@ class CreateTasksTool extends KairoTool
                     throw ValidationException::withMessages(['project_id' => 'You cannot add tasks to this project (viewer or archived).']);
                 }
             }
-            $task = $tasks->create($user, self::serviceData($data, ['title', 'description', 'project_id', 'parent_id', 'due', 'start_date', 'repeat', 'is_milestone', 'field_values']));
-            // BR04: việc dự án tạo ra chưa giao ai; giao ngay trong cùng savepoint như giao diện. Ước tính là của người
-            // phụ trách nên đặt sau khi giao (TaskDates::setPlanned)
-            $after = [];
+            $task = $tasks->create($user, self::serviceData($data, ['title', 'description', 'project_id', 'parent_id', 'due', 'start_date', 'repeat', 'estimate', 'is_milestone', 'field_values']));
+            // BR04: việc dự án tạo ra chưa giao ai; giao ngay trong cùng savepoint như giao diện
             if (($data['assignee_id'] ?? null) && (int) $data['assignee_id'] !== $task->assignee_id) {
-                $after['assignee_id'] = $data['assignee_id'];
+                $tasks->update($task, $user, ['assignee_id' => $data['assignee_id']]);
             }
-            if (isset($data['estimate'])) {
-                $after['estimate'] = $data['estimate'];
-            }
-            $after && $tasks->update($task, $user, $after);
 
             return ['task' => TaskPresenter::brief($task->fresh(TaskPresenter::BRIEF_WITH), $user)];
         }));

@@ -30,7 +30,7 @@ class CsvService
         'section' => '/(section|stage|status|nhóm)/u', 'description' => '/(desc|note|mô tả)/u', 'points' => '/(point|sp$|điểm)/u'];
 
     // Cột của List theo thứ tự COLUMNS trong resources/js/tasks/helpers.js; không có Planned (BR12)
-    const COLUMNS = ['assignee' => 'Assignee', 'due' => 'Due date', 'projects' => 'Project', 'visibility' => 'Task visibility', 'createdBy' => 'Created by',
+    const COLUMNS = ['assignee' => 'Assignee', 'due' => 'Due date', 'estimate' => 'Estimated time (hours)', 'projects' => 'Project', 'visibility' => 'Task visibility', 'createdBy' => 'Created by',
         'created' => 'Created on', 'modified' => 'Last modified on', 'completed' => 'Completed on', 'blockedBy' => 'Blocked by',
         'blocking' => 'Blocking', 'files' => 'Attachments'];
 
@@ -304,6 +304,7 @@ class CsvService
         $cell = fn (Task $t, string $key) => match ($key) {
             'assignee' => $t->assignee?->name ?? '',
             'due' => ($t->start_date ? $t->start_date->toDateString().'/' : '').TaskDates::formatDue($t->due_at, $tz),
+            'estimate' => $t->is_milestone || ! $t->estimate_minutes ? '' : round($t->estimate_minutes / 60, 2), // D12: giờ dạng số để cộng được trong bảng tính
             'projects' => $t->project?->name ?? '',
             'visibility' => $t->parent_id ? 'See parent' : ($t->project_id ? 'Project members' : 'Only me'), // như List (tasks/store.js visibility)
             'createdBy' => $t->creator?->name ?? '',

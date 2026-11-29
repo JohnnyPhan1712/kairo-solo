@@ -22,6 +22,7 @@ class TaskCopyService
             $project = $source->project;
             // Rà soát L4: cột bị khóa bằng Field access thì bản sao không mang người phụ trách, ngày của cột đó
             $dates = ! $project || $project->columnEditableBy($user, 'due');
+            $estimate = ! $project || $project->columnEditableBy($user, 'estimate'); // D11
             $mine = fn (Task $t) => ! $project || ($t->assignee_id === $user->id && $project->columnEditableBy($user, 'assignee'));
             $assigneeId = $mine($source) ? $user->id : null;
             $copy = new Task([
@@ -35,7 +36,7 @@ class TaskCopyService
                 'start_date' => $dates ? $source->start_date : null,
                 'start_time' => $dates ? $source->start_time : null,
                 'due_at' => $dates ? $source->due_at : null,
-                'estimate_minutes' => $assigneeId ? $source->estimate_minutes : null, // ước lượng là của người phụ trách (Đợt 17)
+                'estimate_minutes' => $estimate ? $source->estimate_minutes : null,
                 'position' => $project ? Task::nextPosition('project_id', $project->id, 'position') : 0,
                 'my_position' => $assigneeId ? Task::nextPosition('assignee_id', $user->id, 'my_position') : 0,
             ]);
@@ -63,6 +64,7 @@ class TaskCopyService
                     'assignee_id' => $mine($sub) ? $user->id : null,
                     'status' => Task::TODO,
                     'due_at' => $dates ? $sub->due_at : null,
+                    'estimate_minutes' => $estimate ? $sub->estimate_minutes : null,
                 ]);
                 $child->assignee_id && $child->putInMyTasks($user); // như việc con tự nhận khi tạo (Đợt 5)
                 $child->save();
@@ -105,6 +107,7 @@ class TaskCopyService
             'start_date' => $task->start_date?->copy()->addDays($days),
             'start_time' => $task->start_time,
             'repeat' => $task->repeat,
+            'estimate_minutes' => $task->estimate_minutes,
         ])->save();
 
         return $copy;

@@ -41,10 +41,10 @@ class Project extends Model
         return Attribute::get(fn () => (int) ($this->color ?: $this->id % 6 + 1));
     }
 
-    /** Cột có sẵn của việc khóa được bằng Field access (Đợt 20, như Asana: Assignee, Due date; Name thì không). */
-    const LOCKABLE = ['assignee', 'due'];
+    /** Cột có sẵn của việc khóa được bằng Field access (Đợt 20, như Asana: Assignee, Due date, C2: Estimated time; Name thì không). */
+    const LOCKABLE = ['assignee', 'due', 'estimate'];
 
-    /** Đợt 20: sửa được cột có sẵn `assignee` | `due` theo Field access (quyền Biên tập đã kiểm ở Policy). */
+    /** Đợt 20: sửa được cột có sẵn (LOCKABLE) theo Field access (quyền Biên tập đã kiểm ở Policy). */
     public function columnEditableBy(User $user, string $key): bool
     {
         $rule = $this->column_access[$key] ?? null;

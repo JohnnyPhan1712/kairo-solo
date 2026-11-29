@@ -26,7 +26,7 @@ class TaskColumnsToolsTest extends McpTestCase
             ['title' => 'Estimate when unassigned', 'project_id' => $team->id, 'estimate' => 30],
         ]]));
 
-        $this->assertSame([true, true, false, false, false], array_column($data['results'], 'ok'));
+        $this->assertSame([true, true, false, false, true], array_column($data['results'], 'ok'));
         $this->assertNotEmpty($data['batch_id']);
         $full = Task::where('title', 'Full')->first();
         $this->assertSame(['2026-12-08', '09:00', 'weekly:1,3', 90, $later], [

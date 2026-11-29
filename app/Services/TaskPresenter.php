@@ -70,8 +70,8 @@ class TaskPresenter
             'start' => TaskDates::formatStart($task) ?? '',
             'repeat' => $task->repeat ?? '',
             'due' => TaskDates::formatDue($task->due_at, $tz),
-            // Đợt 17: Planned, Estimate là của người phụ trách, người khác không nhận
-            'estimate' => $mine ? $task->estimate_minutes : null,
+            'estimate' => $task->is_milestone ? null : $task->estimate_minutes, // G4: của việc, mọi người xem được việc đều thấy
+            // Đợt 17: Planned là của người phụ trách, người khác không nhận
             'planned' => $mine ? ($task->planned_on?->toDateString() ?? '') : '',
             'project' => $task->project?->only('id', 'name'),
             'parent_id' => $task->parent_id,

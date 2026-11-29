@@ -141,7 +141,7 @@ export default function register(Alpine) {
             let j = await api('POST', '/tasks', {
                 title: now.title.trim() || 'Untitled task', project_id: now.project ? +now.project : null, due: now.due || null,
                 ...(now.start ? { start_date: now.start } : {}), // G5: Auto-schedule gives a new task both dates
-                is_milestone: now.milestone, field_values: later ? split(true) : now.values, estimate: now.estimate, ...(now.planned ? { planned: now.planned } : {}),
+                is_milestone: now.milestone, field_values: later ? split(true) : now.values, estimate: now.milestone ? null : now.estimate, ...(now.planned ? { planned: now.planned } : {}),
             });
             if (later && !j.assignee) j = await api('PATCH', `/tasks/${j.id}`, { assignee_id: person(now.assignee), field_values: split(false) });
             const shell = Alpine.$data(document.body); // panel đang mở theo id tạm thì chuyển sang id thật

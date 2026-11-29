@@ -142,7 +142,7 @@ class CsvExportTest extends TestCase
 
         $head = $this->rows($this->q(['ids' => (string) $this->alpha->id, 'cols' => "due,{$this->labels->id}", 'columns' => 'all']))[0];
 
-        $this->assertSame(['Name', 'Due date', 'Labels', 'Assignee', 'Created by', 'Created on', 'Last modified on', 'Completed on',
+        $this->assertSame(['Name', 'Due date', 'Labels', 'Assignee', 'Estimated time (hours)', 'Created by', 'Created on', 'Last modified on', 'Completed on',
             'Blocked by', 'Blocking', 'Attachments', 'Section', 'Story points'], $head);
     }
 
