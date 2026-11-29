@@ -51,7 +51,7 @@
                                     </span>
                                 </template>
                                 <span class="ml-auto num text-fg-3" x-text="e.date === today ? 'Today' : $store.tasks.fmtDue(e.date)"></span>
-                                <span class="ml-2" :title="who(e)"><x-avatar-js expr="who(e)" :size="24" /></span>
+                                <span class="ml-2"><x-avatar-js expr="who(e)" :size="24" /></span>
                             </div>
                             <template x-if="edit?.id === e.id">
                                 <form class="flex items-center gap-2 py-2" @submit.prevent="saveEdit()" @keydown.escape.stop="edit = null">

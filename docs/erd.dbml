@@ -26,7 +26,10 @@ Table users {
   mention_digest boolean [not null, default: true, note: 'email @mention và trả lời (UC34)']
   notify_unblocked boolean [not null, default: true, note: 'email khi việc đang chờ đã xong']
   timesheet_reminder boolean [not null, default: true, note: 'nhắc Inbox nộp timesheet (BR108)']
+  timesheet_remind_day tinyint [not null, default: 5, note: 'ngày nhắc, ISO 1 thứ Hai … 7 Chủ nhật']
+  timesheet_remind_at time [not null, default: '16:00', note: 'giờ nhắc, giờ địa phương']
   timesheet_reminded_on date [note: 'thứ Hai của tuần đã nhắc']
+  time_tracking boolean [not null, default: false, note: 'Time tracking của My tasks: ghi giờ mọi việc mình phụ trách (BR105)']
   email_assigned boolean [not null, default: true, note: 'email khi được giao việc']
   email_comments boolean [not null, default: true, note: 'email bình luận']
   email_completed boolean [not null, default: true, note: 'email khi việc hoàn thành']
@@ -265,7 +268,7 @@ Table time_blocks {
 Table time_entries {
   id bigint [pk, increment]
   task_id bigint [note: 'null khi việc bị xóa hẳn']
-  project_id bigint [not null, note: 'dự án của việc lúc ghi, không đổi khi việc chuyển đi (BR105)']
+  project_id bigint [note: 'dự án của việc lúc ghi, không đổi khi việc chuyển đi (BR105); null: việc riêng, ghi qua Time tracking của My tasks']
   user_id bigint [not null, note: 'người ghi']
   minutes smallint [not null, note: '1–1440']
   spent_on date [not null]
@@ -274,6 +277,15 @@ Table time_entries {
   Indexes {
     (project_id, spent_on)
     (user_id, spent_on)
+  }
+}
+
+Table timers {
+  user_id bigint [pk, note: 'mỗi người tối đa một đồng hồ; có dòng là đang chạy (BR109)']
+  task_id bigint [not null]
+  started_at timestamp [not null]
+  Indexes {
+    started_at
   }
 }
 

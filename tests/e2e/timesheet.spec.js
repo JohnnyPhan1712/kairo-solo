@@ -103,6 +103,15 @@ test('nhân viên nhập lưới, nộp, khóa, thu hồi; sếp xem, sửa sau 
         await expect(row(page).locator('td').last()).toHaveText('3h 30m');
         await expect(page.getByRole('button', { name: 'Recall' })).toBeHidden();
 
+        // Time review: thẻ từng người ở dự án mình làm chủ, View timesheet về tuần của người đó
+        await page.getByRole('tab', { name: 'Time review' }).click();
+        const card = page.getByRole('region', { name: 'Timesheet of Quan Tran' });
+        await expect(card.getByText('Submitted', { exact: true })).toBeVisible();
+        await expect(card.locator('tfoot td').last()).toHaveText(/\d/);
+        await axe(page);
+        await card.getByRole('button', { name: 'View timesheet' }).click();
+        await expect(page.getByRole('button', { name: 'Back to my timesheet' })).toBeVisible();
+
         // thu hồi thì sửa lại được; màn hình hẹp chỉ cuộn trong bảng
         await ep.goto(url);
         await ep.getByRole('button', { name: 'Recall' }).click();
