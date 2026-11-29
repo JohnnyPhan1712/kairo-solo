@@ -44,42 +44,56 @@ test('nhân viên ghi, sửa, xóa, Undo giờ; sếp thấy ở List và Dashbo
         await ep.goto('/projects/1');
         const row = ep.getByRole('row').filter({ hasText: title });
         const cell = row.getByRole('button', { name: 'Actual time' });
-        const dialog = ep.getByRole('dialog', { name: 'Time entries' });
-        await cell.click();
+        const dialog = ep.getByRole('dialog', { name: 'Actual time' });
+        await cell.click(); // chưa có lần ghi: mở thẳng form Add time (như Asana)
         await dialog.getByLabel('Time spent, for example 1h 30m').fill('1h 30m');
         const logged = sent(ep, 'POST', /\/tasks\/\d+\/time$/);
-        await dialog.getByRole('button', { name: 'Log' }).click();
+        await dialog.getByRole('button', { name: 'Add time' }).click();
         expect((await logged).status()).toBe(201);
+        await expect(dialog).toBeHidden(); // thêm xong popup đóng
         await expect(cell).toContainText('1h 30m');
-        await expect(dialog.getByRole('button', { name: 'Log' })).toBeEnabled();
+        await cell.click();
+        await expect(dialog.getByRole('button', { name: 'Start timer' })).toBeVisible();
         await ep.mouse.move(0, 0); // bỏ rê chuột, nút hết chuyển màu
         await ep.waitForTimeout(300);
-        await axe(ep, '[role=dialog][aria-label="Time entries"]');
+        await axe(ep, '[role=dialog][aria-label="Actual time"]');
 
         await dialog.getByRole('button', { name: /^Edit 1h 30m/ }).click();
         await dialog.getByLabel('Time spent', { exact: true }).fill('2h');
         const edited = sent(ep, 'PATCH', /\/time\/\d+$/);
         await dialog.getByRole('button', { name: 'Save' }).click();
         expect((await edited).ok()).toBeTruthy();
-        await expect(cell).toContainText('2h');
+        await expect(cell).toContainText('2h 00m');
 
         const deleted = sent(ep, 'DELETE', /\/time\/\d+$/);
-        await dialog.getByRole('button', { name: /^Delete 2h/ }).click();
+        await dialog.getByRole('button', { name: /^Delete 2h 00m/ }).click();
         expect((await deleted).ok()).toBeTruthy();
         await expect(cell).not.toContainText('2h');
         const undone = sent(ep, 'POST', /\/undo\/[\w-]+$/);
         await ep.locator('[role=status][aria-live=polite].fixed').getByRole('button', { name: /Undo/ }).click();
         expect((await undone).ok()).toBeTruthy();
         await ep.reload();
-        await expect(cell).toContainText('2h');
+        await expect(cell).toContainText('2h 00m');
+
+        // Đồng hồ (BR109): ▷ ở ô, thẻ dưới góc phải, dừng dưới 1 phút thì không lưu
+        await row.hover();
+        const started = sent(ep, 'POST', /\/tasks\/\d+\/timer$/);
+        await row.getByRole('button', { name: 'Start timer for ' + title }).click();
+        expect((await started).ok()).toBeTruthy();
+        await expect(ep.getByRole('button', { name: /^Timer:/ })).toContainText(title);
+        const stopped = sent(ep, 'DELETE', /\/timer\?task=\d+$/);
+        await ep.getByRole('button', { name: 'Stop timer', exact: true }).click();
+        expect((await stopped).ok()).toBeTruthy();
+        await expect(ep.getByText('Less than a minute, so no time was recorded')).toBeVisible();
+        await expect(ep.getByRole('button', { name: /^Timer:/ })).toBeHidden();
 
         // Viewer thấy giờ, không có ô ghi, nút sửa
         const vp = await viewer.newPage();
         await vp.goto('/projects/1');
         await vp.getByRole('row').filter({ hasText: title }).getByRole('button', { name: 'Actual time' }).click();
-        const seen = vp.getByRole('dialog', { name: 'Time entries' });
-        await expect(seen).toContainText('Quan Tran');
-        await expect(seen.getByRole('button', { name: 'Log' })).toBeHidden();
+        const seen = vp.getByRole('dialog', { name: 'Actual time' });
+        await expect(seen.getByTitle('Quan Tran')).toBeVisible();
+        await expect(seen.getByRole('button', { name: /Add time|Start timer/ })).toHaveCount(0);
         await expect(seen.getByRole('button', { name: /^(Edit|Delete)/ })).toHaveCount(0);
     } finally {
         await editor.close();

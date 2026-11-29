@@ -35,6 +35,7 @@ class TimeEntryService
     public function of(?Task $task, User $viewer): array
     {
         $entries = $task ? TimeEntry::where('task_id', $task->id)->where('project_id', $task->project_id)
+            ->when(! $task->project?->time_tracking, fn ($q) => $q->where('user_id', $viewer->id)) // dự án tắt, việc riêng: chỉ giờ của mình
             ->with(['user:id,name', 'project', 'task'])->orderByDesc('spent_on')->orderByDesc('id')->get() : collect();
 
         $submitted = TimesheetSubmission::where('user_id', $viewer->id)->pluck('week')->flip(); // BR108: tuần mình đã nộp
@@ -53,10 +54,6 @@ class TimeEntryService
 
     public function log(Task $task, User $user, int $minutes, ?string $date = null): TimeEntry
     {
-        if ($task->is_milestone) {
-            throw ValidationException::withMessages(['minutes' => 'Milestones have no time entries.']);
-        }
-
         return DB::transaction(fn () => TimeEntry::create(['task_id' => $task->id, 'project_id' => $task->project_id, 'user_id' => $user->id,
             'minutes' => $minutes, 'spent_on' => $date ?? now($user->timezone)->toDateString()]), self::ATTEMPTS);
     }
@@ -118,13 +115,13 @@ class TimeEntryService
     }
 
     /**
-     * Phút ước tính theo người phụ trách (khóa 0: chưa giao): mọi việc chưa xóa trừ mốc, xong hay chưa, việc cha và việc con tính riêng.
+     * Phút ước tính theo người phụ trách (khóa 0: chưa giao): mọi việc chưa xóa, cả milestone, xong hay chưa, việc cha và việc con tính riêng.
      *
      * @return Collection<int, int>
      */
     public static function estimates(Project $project): Collection
     {
-        return $project->tasks()->where('is_milestone', false)->whereNotNull('estimate_minutes')
+        return $project->tasks()->whereNotNull('estimate_minutes')
             ->groupBy(DB::raw('coalesce(assignee_id, 0)'))->selectRaw('coalesce(assignee_id, 0) as who, sum(estimate_minutes) as m')
             ->toBase()->pluck('m', 'who')->map(fn ($m) => (int) $m);
     }
@@ -156,7 +153,7 @@ class TimeEntryService
     }
 
     /**
-     * Giờ của mình mỗi ngày, 14 ngày tới hôm nay, ở dự án bật Time tracking (Dashboard My tasks, DB5).
+     * Giờ của mình mỗi ngày, 14 ngày tới hôm nay (Dashboard My tasks, DB5; giờ nào hiện: TimesheetService::shown).
      *
      * @return list<array{day: string, minutes: int}>
      */
@@ -164,8 +161,7 @@ class TimeEntryService
     {
         $today = now($user->timezone);
         $from = $today->copy()->subDays(self::DAYS - 1);
-        $byDay = TimeEntry::where('user_id', $user->id)->where('spent_on', '>=', $from->toDateString())
-            ->whereHas('project', fn ($q) => $q->where('time_tracking', true))
+        $byDay = TimeEntry::where('user_id', $user->id)->where('spent_on', '>=', $from->toDateString())->where($this->timesheets->shown($user))
             ->groupBy('spent_on')->selectRaw('spent_on, sum(minutes) as m')->toBase()->pluck('m', 'spent_on');
 
         return array_map(fn (int $i) => ['day' => $day = $from->copy()->addDays($i)->toDateString(), 'minutes' => (int) ($byDay[$day] ?? 0)], range(0, self::DAYS - 1));

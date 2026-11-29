@@ -19,8 +19,9 @@ class InboxNotification extends Model
      * added (2026-11-21): được thêm vào dự án (task_id rỗng, data: project_id, project, role).
      * budget (2026-11-30, BR107): chi phí chạm mức của budget (task_id, actor rỗng; data: project_id, project, percent, url).
      * timesheet (2026-11-30, BR108): nhắc nộp timesheet (task_id, actor rỗng; data: title, week, url).
+     * timer (2026-11-30, BR109): đồng hồ chạy 12 giờ tự dừng (data: minutes, note).
      */
-    const TYPES = ['email_task', 'email_project', 'email_issue', 'assigned', 'calendar_batch', 'comment', 'mention', 'unblocked', 'added', 'meeting', 'budget', 'timesheet'];
+    const TYPES = ['email_task', 'email_project', 'email_issue', 'assigned', 'calendar_batch', 'comment', 'mention', 'unblocked', 'added', 'meeting', 'budget', 'timesheet', 'timer'];
 
     /** Mỗi việc chỉ một dòng của loại này cho một người: báo lại thì đưa dòng cũ lên đầu, chưa đọc, ra khỏi Archive. */
     const ONE_PER_TASK = ['email_task', 'email_project', 'email_issue', 'assigned', 'unblocked'];

@@ -189,7 +189,7 @@ abstract class KairoTool extends Tool
             'start' => $schema->string()->description('Start date, same format as due, not after the due date (needs a due date); null to clear'),
             'estimate' => $schema->integer()->description('Estimated minutes of the task, 5-1440; everyone who sees the task sees it'),
             'repeat' => $schema->string()->description('"daily", "weekly:<days>" (0 = Sunday ... 6 = Saturday, e.g. "weekly:1,3"), "monthly", "yearly" or "periodic:<n>" (n days after completion); needs a due date; null to stop'),
-            'is_milestone' => $schema->boolean()->description('Milestones have no start date, estimate or time blocks'),
+            'is_milestone' => $schema->boolean()->description('Milestones have no start date or time blocks'),
             'field_values' => $schema->object()->description('{"<field id>": value} using "fields" from get_project_tasks / get_my_tasks: an option id for single_select (the section is one), an array of option ids for multi_select, a number, text, or "YYYY-MM-DD"; null clears a field'),
         ];
     }

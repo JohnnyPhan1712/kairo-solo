@@ -12,6 +12,7 @@
 - Kiểm tra trên `main`: PHPUnit, Larastan (baseline), Pint, E2E và axe đều chạy trong CI; cách chạy ở `kien-truc-code.md` mục 4.
 
 ## Việc tiếp theo (đã duyệt, quy trình ở `docs/plans/README.md`)
+0. **Góp ý chi phí 2026-11-30 (học Asana), đã gộp `main`, chưa deploy:** mốc có Estimated, Actual; ô Actual và bảng Add time như Asana; đồng hồ (BR109, UC71); dòng tổng cuối nhóm; thẻ dưới góc phải thay Now bar; Time tracking riêng của My tasks (mọi việc mình phụ trách, cả việc riêng); Timesheets có My timesheet, Time review, Show weekends, view Timesheets trong dự án; nhắc nộp theo ngày, giờ mỗi người chọn. Migration `2026_11_30_000800` (timers), `000900` (cột users, `time_entries.project_id` được trống). Còn khác Asana: bấm ô Timesheets chưa mở bảng Actual time (vẫn gõ thẳng vào ô).
 1. **Email forwarding kiểu Asana:** `docs/plans/2026-11-28-email-forwarding.md`. **Đã gộp `main` và deploy 2026-11-29** (`9d9f891`, URL Mailgun đổi sang `/webhooks/inbound-email/mime`, PHP-FPM và nginx nâng giới hạn 110M). Còn: thử một thư thật tới `x@` trên bản online; báo nhóm địa chỉ dự án có mã ngừng nhận. Đã làm: địa chỉ chung `x@`, `x+p{id}@`, email phụ ở Profile, nhận người qua DKIM, giao qua To; 2026-11-29 thêm: địa chỉ Kairo phải ở To/Cc đã ký (bỏ Bcc), khóa sửa email ở Profile, chỉ nhận email chính đã xác nhận. Bước 0 xong 2026-11-29: header Mailgun giả được qua đường nội bộ Mailgun, `MailAuth` hiện tại không dùng được (kết quả trong kế hoạch); người dùng chọn Kairo tự kiểm DKIM trên thư gốc: bước 2b xong trên nhánh (route `/webhooks/inbound-email/mime`, `MailAuth` theo RFC 6376, test với thư ký bằng dkimpy); thư thật đã đạt (3 thư Gmail/UIT qua route tạm, 2026-11-29).
 2. **Google Classroom:** không làm API; còn kiểm hạn, tên việc, link bài sau khi người dùng thêm lớp đầu tiên (cách dùng ở `nghiep-vu/tich-hop.md`).
 3. **Meeting:** thử lại một buổi Meet thật có chọn ngôn ngữ Tiếng Việt ở bảng Transcripts (lần thử 2026-11-26 Meet chép tiếng Việt thành tiếng Anh vô nghĩa; họp tiếng Việt thì dùng Record now).
@@ -24,7 +25,6 @@
 - Embed link trong editor (menu "/"); dự án đã có tab Embed.
 - Đăng nhập Google: người dùng tạo OAuth Client ID (redirect `/auth/google/callback`), agent cài `laravel/socialite`, gắn tài khoản theo email.
 - Schedule tự dàn theo estimate ("Plan my day", "Replan from now"); tra cách Super Productivity làm trước.
-- Đồng hồ tập trung (bấm giờ một việc, so với Estimate).
 - Hướng phát triển (ghi ở chương 6): field gộp trong cột JSON `tasks.field_values` (bảng `task_field_values` chỉ đáng khi cần lọc, báo cáo theo field ở máy chủ); hạn "cả ngày" mã hóa bằng giây thứ 59 (tách `due_date`, `due_time`).
 
 ## Nghi lỗi còn lại sau đợt sửa 2026-11-28 (nhánh `fix/nghi-loi`)

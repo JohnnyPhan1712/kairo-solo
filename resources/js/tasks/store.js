@@ -1,5 +1,5 @@
 // Store "tasks": việc, field, tệp, page, bình luận, lịch sử, mốc và phụ thuộc mà mọi màn hình cùng đọc (Đợt 20).
-import { fmtMins, parseMins } from '../planner-days.js';
+import { fmtMins, fmtSpent, parseMins } from '../planner-days.js';
 import { pickDrive } from './drive.js';
 import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, toastOf, autoInk, snapshot, changedOf, undoValues } from './helpers.js';
 
@@ -106,13 +106,14 @@ export default function register(Alpine, cfg) {
         colHint(code, key) {
             return this.lockHint({ access: (this.colRule(code, key) || {}).access, name: { due: 'the dates', assignee: 'the assignee', estimate: 'the estimate' }[key] });
         },
-        // G4, C2: ai sửa được việc thì đặt được Estimate, trừ khi cột bị khóa; mốc không có
+        // G4, C2: ai sửa được việc thì đặt được Estimate, trừ khi cột bị khóa; cả milestone (như Asana)
         canEstimate(t) {
-            return !t.milestone && this.canRestore(t) && !this.colLocked(t.project, 'estimate');
+            return this.canRestore(t) && !this.colLocked(t.project, 'estimate');
         },
-        // BR105: việc của dự án bật Time tracking (trừ mốc) có Actual time; ghi giờ khi sửa được việc
+        // BR105: việc của dự án bật Time tracking, hoặc việc mình phụ trách khi bật Time tracking của My tasks (như Asana; khớp
+        // Task::tracksTimeFor) có Actual time; ghi giờ khi sửa được việc
         timed(t) {
-            return !t.milestone && !!(this.project(t.project) || {}).timeTracking;
+            return !!(this.project(t.project) || {}).timeTracking || (!!window.kairoPrefs?.timeTracking && t.assignee === this.me);
         },
         canLog(t) {
             return this.timed(t) && this.canRestore(t);
@@ -421,6 +422,7 @@ export default function register(Alpine, cfg) {
             return { from: (t.start ? t.start.slice(0, 10) : '') || to, to };
         },
         fmtMins,
+        fmtSpent,
         // Estimate ở panel (el: ô nhập hoặc { value } của nút chọn nhanh): gõ 45m, 1h 30m hoặc 90; để trống là bỏ; ngoài 5 phút đến 24 giờ thì trả lại giá trị cũ
         setEstimate(t, el) {
             if (this.colLocked(t.project, 'estimate')) return toastOf({ kind: 'error', text: this.colHint(t.project, 'estimate') });
@@ -778,6 +780,10 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
         subsOf(t) {
             const at = (s) => this.get(s.id)?.pos ?? 1e15;
             return [...t.subtasks].sort((a, b) => at(a) - at(b));
+        },
+        // Phút của việc và mọi việc con của nó (key: estimate, actual)
+        sumMins(t, key) {
+            return (t[key] || 0) + t.subtasks.reduce((n, s) => n + (this.get(s.id) ? this.sumMins(this.get(s.id), key) : 0), 0);
         },
         addSubtask(t, title, over = {}) {
             title = title.trim();

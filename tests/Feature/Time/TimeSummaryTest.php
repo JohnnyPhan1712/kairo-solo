@@ -57,7 +57,7 @@ class TimeSummaryTest extends TestCase
         $a = $this->task(['assignee_id' => $this->editor->id, 'estimate_minutes' => 120]);
         $this->task(['assignee_id' => $this->editor->id, 'estimate_minutes' => 30, 'parent_id' => $a->id, 'status' => Task::DONE]); // việc con, đã xong vẫn tính
         $this->task(['estimate_minutes' => 60]); // chưa giao
-        $this->task(['assignee_id' => $this->editor->id, 'estimate_minutes' => 999, 'is_milestone' => true]);
+        $this->task(['assignee_id' => $this->editor->id, 'estimate_minutes' => 15, 'is_milestone' => true]); // milestone cũng tính
         $trashed = $this->task(['assignee_id' => $this->editor->id, 'estimate_minutes' => 500]);
         $moved = $this->task();
 
@@ -74,8 +74,8 @@ class TimeSummaryTest extends TestCase
 
         $url = "/projects/{$this->project->id}/time";
         $all = $this->actingAs($this->viewer)->getJson($url)->assertOk()->json();
-        $this->assertEquals([$this->editor->id => [90, 150], $this->owner->id => [30, 0], $gone->id => [45, 0], 0 => [0, 60]], $this->people($all));
-        $this->assertSame([165, 210, 60], [$all['actual'], $all['estimated'], $all['elsewhere']]);
+        $this->assertEquals([$this->editor->id => [90, 165], $this->owner->id => [30, 0], $gone->id => [45, 0], 0 => [0, 60]], $this->people($all));
+        $this->assertSame([165, 225, 60], [$all['actual'], $all['estimated'], $all['elsewhere']]);
         $this->assertSame([true], collect($all['people'])->where('former', true)->pluck('former')->values()->all());
         $this->assertCount(8, $all['weeks']);
         $this->assertSame([['day' => '2026-11-09', 'minutes' => 15], ['day' => '2026-11-16', 'minutes' => 90]], array_slice($all['weeks'], -2));

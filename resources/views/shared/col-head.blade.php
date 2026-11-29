@@ -52,7 +52,7 @@
                     <button type="button" role="menuitem" x-show="subgroupOptions[colGroup(c)]" class="{{ $item }}" @click="cfg.subgroup = colGroup(c); close()">Subgroup by this column</button>
                 </li>
             </template>
-            <li class="my-1 border-t border-line"></li>
+            <li x-show="colSort(c) || colFilter(c) || colGroup(c)" class="my-1 border-t border-line"></li>
             <li x-show="type !== 'documents'"><button type="button" role="menuitem" class="{{ $item }}" @click="close(); opts = 'columns'; panel = null; act = false"><x-icon name="plus" :size="15" class="text-fg-3" />Add column</button></li>
             <li><button type="button" role="menuitem" class="{{ $item }}" @click="sub = sub === 'move' ? '' : 'move'" :aria-expanded="sub === 'move'"><x-icon name="arrow-right" :size="15" class="text-fg-3" />Move column<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button></li>
             <template x-if="sub === 'move'">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\ScheduleUpdateRequest;
+use App\Services\TimerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,13 +89,17 @@ class ProfileController extends Controller
         return view('account.display', ['user' => $request->user()]);
     }
 
-    public function saveDisplay(Request $request)
+    public function saveDisplay(Request $request, TimerService $timers)
     {
+        if ($request->user()->time_tracking && $request->has('time_tracking') && ! $request->boolean('time_tracking')) {
+            $timers->stop($request->user()); // tắt Time tracking của My tasks: lưu giờ đồng hồ đang đếm trước khi mất quyền ghi
+        }
         $request->user()->update($request->validate([
             'week_start' => ['sometimes', 'in:0,1'],
             'toast_seconds' => ['sometimes', 'nullable', 'in:5,10,20'],
             'compact' => ['sometimes', 'boolean'],
             'row_numbers' => ['sometimes', 'boolean'],
+            'time_tracking' => ['sometimes', 'boolean'], // 2026-11-30: công tắc ở Options của My tasks
             'timezone' => ['sometimes', 'timezone:all_with_bc'], // Chrome có thể báo tên cũ như Asia/Saigon
         ]));
 

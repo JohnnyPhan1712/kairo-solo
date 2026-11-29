@@ -5,7 +5,7 @@
 @endphp
 {{-- Width: drag the left edge (440px to half the window, kept in this browser); ⤢ makes it full screen in two columns.
      Both only change classes on the same elements, so text being typed (title, description, a comment) stays. --}}
-<aside x-cloak x-show="panel && $store.tasks.items.some((t) => t.id === panel)" x-data="panelSize" :style="style" @resize.window="panel && (vw = innerWidth)" x-effect="panel === null && (full = false)"
+<aside x-cloak x-show="panel && $store.tasks.items.some((t) => t.id === panel)" x-data="panelSize" :style="style" @resize.window="panel && (vw = innerWidth)" x-effect="panel === null && (full = false)" @panel-full.window="full = true"
        class="panel-slide max-w-full border-l border-line bg-panel flex flex-col min-h-0"
        :class="full ? 'fixed inset-0 z-40 ' + (layout === 'narrow' ? '!bg-bg px-4 pt-3 ' : '') + 'shadow-[-18px_0_40px_-20px_var(--shade)]' : $store.tasks.splitPanel ? 'relative shrink-0 h-full z-20' : 'fixed right-0 bottom-0 top-12 z-30 shadow-[-18px_0_40px_-20px_var(--shade)]'" aria-label="Task details">
     <div x-show="!full" role="separator" aria-orientation="vertical" aria-label="Resize task details" tabindex="0" :aria-valuenow="w" aria-valuemin="440"
@@ -203,8 +203,8 @@
                     </dd>
                     {{-- Estimated time (Đợt 17, G4): của việc; dự án bật Time tracking thì luôn hiện, không thì chỉ khi đã có (đặt lần đầu ở cột
                          Estimated time của List hoặc dòng Planner) --}}
-                    <dt x-show="!t.milestone && (t.estimate || $store.tasks.timed(t))" class="text-fg-3">Estimated</dt>
-                    <dd x-show="!t.milestone && (t.estimate || $store.tasks.timed(t))" class="min-w-0">
+                    <dt x-show="t.estimate || $store.tasks.timed(t)" class="text-fg-3">Estimated</dt>
+                    <dd x-show="t.estimate || $store.tasks.timed(t)" class="min-w-0">
                         <template x-if="$store.tasks.canEstimate(t)">
                             <x-estimate-picker>
                                 <x-slot:trigger>
@@ -218,18 +218,31 @@
                             <span class="flex h-8 items-center gap-2 px-2.5 num text-fg-2" :title="$store.tasks.colLocked(t.project, 'estimate') ? $store.tasks.colHint(t.project, 'estimate') : null"><x-icon name="hourglass" :size="14" class="text-fg-3" /><span x-text="$store.tasks.fmtMins(t.estimate) || 'No estimate'"></span></span>
                         </template>
                     </dd>
-                    {{-- Actual time (BR105) --}}
+                    {{-- Actual time (BR105, BR109) như Asana: số giờ (hoặc "Add actual time") mở danh sách, "+" mở thẳng form, "▷ Start timer";
+                         đồng hồ đang chạy ở việc này thì chỉ còn chấm đỏ + thời gian, bấm là dừng --}}
                     <dt x-show="$store.tasks.timed(t)" class="text-fg-3">Actual</dt>
-                    <dd x-show="$store.tasks.timed(t)" class="min-w-0">
-                        <x-time-entries>
-                            <x-slot:trigger>
-                                <button type="button" class="flex h-8 items-center gap-2 rounded-md px-2.5 num hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog">
-                                    <x-icon name="clock" :size="14" class="text-fg-3" /><span class="sr-only">Actual time</span>
-                                    <span x-text="$store.tasks.fmtMins(t.actual) || ($store.tasks.canLog(t) ? 'Log time' : 'No time logged')" :class="!t.actual && 'text-fg-3'"></span>
-                                    <span x-show="t.estimate && t.actual > t.estimate" class="text-[12px] text-danger" x-text="$store.tasks.fmtMins(t.actual - t.estimate) + ' over'"></span>
-                                </button>
-                            </x-slot:trigger>
-                        </x-time-entries>
+                    <dd x-show="$store.tasks.timed(t)" class="flex min-w-0 items-center gap-1">
+                        <template x-if="$store.timer.on(t)">
+                            <button type="button" class="flex h-8 items-center gap-2 rounded-md px-2.5 font-semibold num hover:bg-hover" @click="$store.timer.stop()" :disabled="$store.timer.busy" title="Stop timer">
+                                <x-timer-dot /><span class="sr-only">Stop timer,</span><span x-text="$store.timer.elapsed"></span>
+                            </button>
+                        </template>
+                        <template x-if="!$store.timer.on(t)">
+                            <div class="flex min-w-0 items-center gap-1">
+                                <x-time-entries>
+                                    <x-slot:trigger>
+                                        <div class="flex items-center gap-1">
+                                            <button type="button" class="flex h-8 items-center gap-2 rounded-md px-2.5 num hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog">
+                                                <x-icon name="timer" :size="14" class="text-fg-3" /><span class="sr-only">Actual time</span>
+                                                <span x-text="$store.tasks.fmtSpent(t.actual) || ($store.tasks.canLog(t) ? 'Add actual time' : 'No time recorded')" :class="!t.actual ? 'text-fg-3' : t.estimate && t.actual > t.estimate && 'text-danger'" :title="t.estimate && t.actual > t.estimate ? $store.tasks.fmtMins(t.actual - t.estimate) + ' over the estimate' : null"></span>
+                                            </button>
+                                            <button type="button" x-show="$store.tasks.canLog(t)" class="btn btn-quiet btn-icon btn-sm" @click="open || ($store.timer.addForm = true); open ? close() : toggle()" aria-label="Add time" title="Add time"><x-icon name="plus" :size="15" /></button>
+                                        </div>
+                                    </x-slot:trigger>
+                                </x-time-entries>
+                                <button type="button" x-show="$store.tasks.canLog(t)" class="btn btn-quiet btn-sm" :disabled="$store.timer.busy" @click="$store.timer.start(t)"><x-icon name="circle-play" :size="14" />Start timer</button>
+                            </div>
+                        </template>
                     </dd>
                 </dl>
 
@@ -351,7 +364,11 @@
                         <template x-for="s in $store.tasks.subsOf(t)" :key="s.id">
                             <li class="group/sub flex items-center gap-2 h-9 border-b border-line">
                                 <input type="checkbox" class="check" x-model="s.done" :aria-label="'Done: ' + s.title">
-                                <input class="min-w-0 flex-1 bg-transparent border-0 p-0 text-[13px] focus:outline-none focus:ring-0" :class="s.done && 'text-fg-3 line-through'" x-model="s.title" aria-label="Subtask title">
+                                {{-- Như Asana: số comment ngay sau tên ("Tên 1 💬"), không nằm lẫn với ngày, avatar bên phải --}}
+                                <span class="flex min-w-0 flex-1 items-center gap-1.5">
+                                    <input class="min-w-8 max-w-full bg-transparent border-0 p-0 text-[13px] [field-sizing:content] focus:outline-none focus:ring-0" :class="s.done && 'text-fg-3 line-through'" x-model="s.title" aria-label="Subtask title">
+                                    <span x-show="s.comments" class="flex shrink-0 items-center gap-1 text-[12px] text-fg-3 num" :title="s.comments + (s.comments === 1 ? ' comment' : ' comments')"><span x-text="s.comments"></span><x-icon name="message-square" :size="13" /><span class="sr-only">comments</span></span>
+                                </span>
                                 <x-date-picker x-model="s.due" align="right">
                                     <x-slot:trigger>
                                         <button type="button" class="flex h-7 items-center gap-1 rounded px-1.5 text-[12px] num hover:bg-hover" :class="value ? 'text-fg-2' : 'text-fg-3 opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Subtask due date">
@@ -376,7 +393,6 @@
                                         </ul>
                                     </x-popover>
                                 </template>
-                                <span x-show="s.comments" class="flex shrink-0 items-center gap-0.5 text-[12px] text-fg-3 num" :title="s.comments + (s.comments === 1 ? ' comment' : ' comments')"><x-icon name="message-square" :size="12" /><span x-text="s.comments"></span></span>
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100" @click="t.subtasks = t.subtasks.filter((x) => x.id !== s.id)" :aria-label="'Remove subtask ' + s.title"><x-icon name="x" :size="14" /></button>
                                 {{-- Round 5: a subtask is a full task with its own panel (once saved, so it has its own item) --}}
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm" x-show="$store.tasks.get(s.id)" @click="panel = s.id" :aria-label="'Open subtask ' + s.title" title="Open subtask details"><x-icon name="chevron-right" :size="14" /></button>

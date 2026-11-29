@@ -619,6 +619,31 @@ export default function register(Alpine) {
                 Object.assign(document.createElement('a'), { href: url, download: name + '.md' }).click();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
             },
+            // 2026-11-30, Export as PDF: trang in như đang thấy (công thức, ảnh, bảng), giấy trắng; hộp in của trình duyệt lưu PDF
+            exportPdf() {
+                if (!ed) return;
+                const w = window.open('', '_blank');
+                if (!w) return this.$dispatch('app-toast', 'Allow pop-ups to export as PDF');
+                const doc = w.document;
+                doc.write('<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"></head><body></body></html>');
+                doc.close();
+                doc.title = target.title || 'Untitled page';
+                const base = Object.assign(doc.createElement('base'), { href: location.origin + '/' });
+                const css = [...document.querySelectorAll('link[rel=stylesheet], style')].map((n) => doc.importNode(n, true));
+                const own = Object.assign(doc.createElement('style'), { textContent: 'html,body{background:#fff;height:auto;overflow:visible}body{max-width:820px;margin:24px auto;padding:0 16px}.rte button{display:none}@media print{body{margin:0;max-width:none;padding:0}}@page{margin:16mm}' });
+                doc.head.append(base, ...css, own);
+                const body = Object.assign(doc.createElement('div'), { className: 'rte rte-page text-[15px]' });
+                const text = doc.importNode(ed.view.dom, true);
+                const boxes = ed.view.dom.querySelectorAll('input[type=checkbox]'); // bản sao không giữ trạng thái đã đánh dấu
+                text.querySelectorAll('input[type=checkbox]').forEach((n, i) => (n.checked = boxes[i].checked));
+                text.removeAttribute('contenteditable');
+                text.removeAttribute('tabindex');
+                body.append(text);
+                doc.body.append(Object.assign(doc.createElement('h1'), { className: 'mb-6 text-[28px] font-medium leading-tight', textContent: doc.title }), body);
+                // chờ CSS, phông, ảnh rồi mới in
+                const loaded = [...css, ...doc.images].filter((n) => n.tagName === 'LINK' || (n.tagName === 'IMG' && !n.complete)).map((n) => new Promise((ok) => (n.onload = n.onerror = ok)));
+                Promise.race([Promise.all(loaded).then(() => doc.fonts.ready), new Promise((ok) => setTimeout(ok, 5000))]).then(() => !w.closed && w.print());
+            },
 
             // ---- links: http(s) only (webUrl). With nothing selected the address itself becomes the link text.
             openLink() {

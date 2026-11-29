@@ -54,33 +54,46 @@
             </div>
         </template>
         {{-- Estimated time (Đợt 17, G4): popup chung với panel và Planner; ai sửa được việc thì sửa được, trừ khi cột bị khóa --}}
-        <template x-if="c.key === 'estimate' && !t.milestone">
+        <template x-if="c.key === 'estimate'">
             <div class="w-full min-w-0">
                 <template x-if="$store.tasks.canEstimate(t)">
                     <x-estimate-picker class="w-full min-w-0" align="left">
                         <x-slot:trigger>
                             <button type="button" class="group/cell flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left num text-fg-2 hover:bg-hover" @click.stop="toggle(); $nextTick(() => $refs.estIn?.select())" :aria-expanded="open" aria-haspopup="dialog">
                                 <span class="sr-only">Estimated time</span>
-                                <span class="truncate" x-text="$store.tasks.fmtMins(t.estimate)"></span>
+                                <span class="truncate" x-text="$store.tasks.fmtMins(rolled(t, 'estimate'))"></span>
                                 <x-icon name="hourglass" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!t.estimate" />
                             </button>
                         </x-slot:trigger>
                     </x-estimate-picker>
                 </template>
                 <template x-if="!$store.tasks.canEstimate(t)">
-                    <span class="flex h-8 items-center px-1.5 num text-fg-3" x-text="$store.tasks.fmtMins(t.estimate)" :title="$store.tasks.colLocked(t.project, 'estimate') ? $store.tasks.colHint(t.project, 'estimate') : null"></span>
+                    <span class="flex h-8 items-center px-1.5 num text-fg-3" x-text="$store.tasks.fmtMins(rolled(t, 'estimate'))" :title="$store.tasks.colLocked(t.project, 'estimate') ? $store.tasks.colHint(t.project, 'estimate') : null"></span>
                 </template>
             </div>
         </template>
-        {{-- Actual time (BR105): mở các lần ghi giờ; người xem cũng mở được để đọc --}}
+        {{-- Actual time (BR105, BR109) như Asana: rê hiện ▷ (Start timer) bên trái, ∨ bên phải; đồng hồ đang chạy ở việc này thì chỉ còn chấm đỏ
+             + thời gian, bấm là dừng. Việc cha đang thu gọn cộng giờ việc con (rolled). Người xem cũng mở được để đọc. --}}
         <template x-if="c.key === 'actual' && $store.tasks.timed(t)">
             <x-time-entries class="w-full min-w-0" align="left">
                 <x-slot:trigger>
-                    <button type="button" class="group/cell flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="t.estimate && t.actual > t.estimate ? 'text-danger' : 'text-fg-2'" @click.stop="toggle()" :aria-expanded="open" aria-haspopup="dialog" :title="t.estimate && t.actual > t.estimate ? $store.tasks.fmtMins(t.actual - t.estimate) + ' over the estimate' : null">
-                        <span class="sr-only">Actual time</span>
-                        <span class="truncate" x-text="$store.tasks.fmtMins(t.actual)"></span>
-                        <x-icon name="clock" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!t.actual && $store.tasks.canLog(t)" />
-                    </button>
+                    <div class="group/cell flex h-8 w-full min-w-0 items-center rounded px-1" :class="!$store.timer.on(t) && 'hover:bg-hover'">
+                        <template x-if="$store.timer.on(t)">
+                            <button type="button" class="flex h-6 shrink-0 items-center gap-1.5 rounded-full px-1.5 font-semibold num text-fg hover:bg-hover" @click.stop="$store.timer.stop()" :disabled="$store.timer.busy" title="Stop timer">
+                                <x-timer-dot /><span class="sr-only">Stop timer,</span><span x-text="$store.timer.elapsed"></span>
+                            </button>
+                        </template>
+                        <template x-if="!$store.timer.on(t)">
+                            <div class="contents">
+                                <button type="button" x-show="$store.tasks.canLog(t)" class="grid size-6 shrink-0 place-items-center rounded-full text-fg-3 opacity-0 hover:text-fg focus-visible:opacity-100 group-hover/cell:opacity-100 pointer-coarse:opacity-100" @click.stop="$store.timer.start(t)" :disabled="$store.timer.busy" :aria-label="'Start timer for ' + t.title" title="Start timer"><x-icon name="circle-play" :size="16" /></button>
+                                <button type="button" class="flex h-8 min-w-0 flex-1 items-center gap-1 px-1 text-left num" :class="rolled(t, 'estimate') && rolled(t, 'actual') > rolled(t, 'estimate') ? 'text-danger' : 'text-fg-2'" @click.stop="toggle()" :aria-expanded="open" aria-haspopup="dialog" :title="rolled(t, 'estimate') && rolled(t, 'actual') > rolled(t, 'estimate') ? $store.tasks.fmtMins(rolled(t, 'actual') - rolled(t, 'estimate')) + ' over the estimate' : null">
+                                    <span class="sr-only">Actual time</span>
+                                    <span class="ml-auto truncate" x-text="$store.tasks.fmtSpent(rolled(t, 'actual'))"></span>
+                                    <x-icon name="chevron-down" :size="14" class="shrink-0 text-fg-3 opacity-0 group-hover/cell:opacity-100" />
+                                </button>
+                            </div>
+                        </template>
+                    </div>
                 </x-slot:trigger>
             </x-time-entries>
         </template>

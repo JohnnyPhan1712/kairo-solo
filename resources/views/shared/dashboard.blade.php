@@ -98,12 +98,14 @@
                             </section>
 
                             {{-- Upcoming milestones: open ones, soonest first, with what they still wait for --}}
-                            <section class="{{ $card }} flex flex-col" aria-labelledby="dash-ms">
+                            {{-- Cao bằng Task completion (xl: khung tuyệt đối không kéo dài hàng), dài hơn thì cuộn --}}
+                            <section class="{{ $card }} relative overflow-hidden" aria-labelledby="dash-ms">
+                              <div class="flex flex-col max-xl:max-h-96 xl:absolute xl:inset-0">
                                 <div class="px-5 pt-4 pb-3">
                                     <h2 id="dash-ms" class="{{ $head }}">Upcoming milestones</h2>
                                     <p class="{{ $sub }}">At risk: still waiting for a task that is overdue or due too late, or due within 7 days.</p>
                                 </div>
-                                <ul class="border-t border-line">
+                                <ul x-show="milestoneRows.length" class="min-h-0 overflow-y-auto border-t border-line" tabindex="0" aria-labelledby="dash-ms">
                                     <template x-for="r in milestoneRows" :key="r.m.id">
                                         <li class="border-b border-line last:border-b-0">
                                             <button type="button" class="row-hover flex w-full items-start gap-3 px-5 py-3 text-left" @click="panel = r.m.id">
@@ -122,6 +124,7 @@
                                     </template>
                                 </ul>
                                 <p x-show="!milestoneRows.length" class="px-5 py-4 text-[13px] text-fg-3">No open milestones. Add one with Add task, then Milestone.</p>
+                              </div>
                             </section>
                         </div>
 
@@ -250,7 +253,7 @@
                             @endforeach
                         </div>
 
-                        <div class="grid gap-4" :class="$store.tasks.projects.some((p) => p.timeTracking) && 'xl:grid-cols-2'">
+                        <div class="grid gap-4" :class="($store.tasks.projects.some((p) => p.timeTracking) || window.kairoPrefs?.timeTracking) && 'xl:grid-cols-2'">
                             {{-- Completed per day: one column per day, the value on its cap; a column opens its tasks --}}
                             <section class="{{ $card }} min-w-0 p-5" aria-labelledby="dash-daily">
                                 <h2 id="dash-daily" class="{{ $head }}">Completed per day</h2>
@@ -258,7 +261,7 @@
                                 <x-dash-columns class="mt-5" rows="daily" :cols="14" caption="Tasks completed per day, the last 14 days" pick="openDrill('Completed on ' + d.label, d.list)" />
                             </section>
                             {{-- Time logged per day (DB5): giờ của mình, khi mình ở dự án bật Time tracking --}}
-                            <template x-if="$store.tasks.projects.some((p) => p.timeTracking)">
+                            <template x-if="($store.tasks.projects.some((p) => p.timeTracking) || window.kairoPrefs?.timeTracking)">
                                 <section class="{{ $card }} min-w-0 p-5" aria-labelledby="dash-logged" x-data="dashDaily()">
                                     <h2 id="dash-logged" class="{{ $head }}">Time logged per day</h2>
                                     <p class="{{ $sub }}" x-text="failed ? 'The time could not be loaded. Reload the page to try again.' : 'Time I logged on tasks in the last 14 days.'"></p>

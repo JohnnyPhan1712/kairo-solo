@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Project;
 use App\Models\TimesheetSubmission;
 use App\Models\User;
 use App\Services\TimesheetService;
@@ -25,20 +26,30 @@ class TimesheetController extends Controller
             'user' => $request->integer('user') ?: $me->id,
             'me' => $me->id,
             'today' => $today,
-            'projects' => $this->timesheets->projectIds($me)->all(),
+            'tracks' => $this->timesheets->tracks($me),
             'people' => (object) $this->timesheets->people($me)->all(),
         ]]);
     }
 
-    /** Tuần của mình, hoặc của người trong dự án mình làm chủ (?user=). */
+    /** Tuần của mình, hoặc của người trong dự án mình làm chủ (?user=); ?project=: tab Timesheets của dự án (chỉ tuần của mình). */
     public function show(Request $request, string $week)
     {
         $viewer = $request->user();
-        $id = $request->validate(['user' => ['sometimes', 'integer']])['user'] ?? $viewer->id;
-        $person = User::find($id);
+        $in = $request->validate(['user' => ['sometimes', 'integer'], 'project' => ['sometimes', 'integer']]);
+        $person = User::find($in['user'] ?? $viewer->id);
         abort_unless($person && $this->timesheets->canView($viewer, $person), 403); // người không có thật cũng 403
+        if (isset($in['project'])) {
+            $project = Project::find($in['project']);
+            abort_unless($person->is($viewer) && $project && $viewer->can('view', $project), 403);
+        }
 
-        return response()->json($this->timesheets->week($person, $viewer, self::monday($week)));
+        return response()->json($this->timesheets->week($person, $viewer, self::monday($week), $in['project'] ?? null));
+    }
+
+    /** Time review: thẻ từng người trong dự án mình làm chủ. */
+    public function review(Request $request, string $week)
+    {
+        return response()->json(['week' => $week = self::monday($week), 'people' => $this->timesheets->review($request->user(), $week)]);
     }
 
     public function submit(Request $request, string $week)

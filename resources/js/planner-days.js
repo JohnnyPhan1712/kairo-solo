@@ -13,10 +13,14 @@ export const dueAt = (due) => (due ? new Date(due.length > 10 ? due : due + 'T23
 
 // "1h 15m", "45m", "2h"; '' for nothing
 export const fmtMins = (m) => (m > 0 ? [Math.floor(m / 60) && `${Math.floor(m / 60)}h`, m % 60 && `${m % 60}m`].filter(Boolean).join(' ') : '');
-// A length someone typed: "90", "45m", "2h", "1h 15m", "1h15" → minutes; '' → null; anything else → NaN
+// Giờ đã làm như Asana: phút luôn 2 chữ số ("1h 05m", "01m"); 0 → ''
+export const fmtSpent = (m) => (m > 0 ? (m >= 60 ? `${Math.floor(m / 60)}h ` : '') + `${String(m % 60).padStart(2, '0')}m` : '');
+// A length someone typed: "90", "45m", "2h", "1h 15m", "1h15", "01:30" (hh:mm, gợi ý của Add time) → minutes; '' → null; anything else → NaN
 export const parseMins = (s) => {
     s = String(s ?? '').trim().toLowerCase();
     if (!s) return null;
+    const hm = s.match(/^(\d+):([0-5]\d)$/);
+    if (hm) return +hm[1] * 60 + +hm[2];
     const m = s.match(/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m?)?$/);
     return m && (m[1] || m[2]) ? (+m[1] || 0) * 60 + (+m[2] || 0) : NaN;
 };

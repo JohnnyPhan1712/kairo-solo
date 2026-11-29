@@ -237,10 +237,9 @@ class PlanningTest extends TestCase
         $this->actingAs($chosen)->patchJson("/tasks/$task->id", ['estimate' => 60])->assertOk();
         $this->actingAs($this->me)->patchJson("/tasks/$task->id", ['estimate' => 75])->assertOk();
 
-        // mốc không có ước lượng; bỏ mốc thì giá trị cũ hiện lại
-        $this->patchJson("/tasks/$task->id", ['is_milestone' => true])->assertOk()->assertJson(['estimate' => null]);
-        $this->patchJson("/tasks/$task->id", ['estimate' => 30])->assertJsonValidationErrors('estimate');
-        $this->patchJson("/tasks/$task->id", ['is_milestone' => false])->assertOk()->assertJson(['estimate' => 75]);
+        // milestone cũng có ước lượng (như Asana), không có kế hoạch
+        $this->patchJson("/tasks/$task->id", ['is_milestone' => true])->assertOk()->assertJson(['estimate' => 75, 'planned' => '']);
+        $this->patchJson("/tasks/$task->id", ['estimate' => 30])->assertOk()->assertJson(['estimate' => 30]);
     }
 
     public function test_a_time_block_cannot_be_in_the_past_or_on_top_of_another_block_of_the_task(): void

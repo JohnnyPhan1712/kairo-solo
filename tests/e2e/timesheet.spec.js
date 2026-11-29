@@ -73,7 +73,7 @@ test('nhân viên nhập lưới, nộp, khóa, thu hồi; sếp xem, sửa sau 
         await expect(row(ep).locator('td').last()).toHaveText('3h 30m');
         await axe(ep);
 
-        // nộp thì lưới và popup Time entries của List đều khóa
+        // nộp thì lưới và popup Actual time của List đều khóa
         await cell(ep, 'Wed').fill('30m'); // đang gõ mà bấm Submit: ô được lưu trước
         const submitted = sent(ep, 'POST', /\/timesheets\/[\d-]+$/);
         await ep.getByRole('button', { name: 'Submit', exact: true }).click();
@@ -85,8 +85,8 @@ test('nhân viên nhập lưới, nộp, khóa, thu hồi; sếp xem, sửa sau 
         const url = ep.url();
         await ep.goto('/projects/1');
         await ep.getByRole('row').filter({ hasText: title }).getByRole('button', { name: 'Actual time' }).click();
-        const list = ep.getByRole('dialog', { name: 'Time entries' });
-        await expect(list.getByRole('list', { name: 'Logged time' }).getByRole('listitem')).toHaveCount(3);
+        const list = ep.getByRole('dialog', { name: 'Actual time' });
+        await expect(list.getByRole('list', { name: 'Recorded time' }).getByRole('listitem')).toHaveCount(3);
         await expect(list.getByRole('button', { name: /^Edit/ })).toHaveCount(0);
 
         // sếp: cột Timesheet của Dashboard mở tuần của nhân viên, sửa được giờ dù đã nộp
@@ -102,6 +102,15 @@ test('nhân viên nhập lưới, nộp, khóa, thu hồi; sếp xem, sửa sau 
         expect((await edited).ok()).toBeTruthy();
         await expect(row(page).locator('td').last()).toHaveText('3h 30m');
         await expect(page.getByRole('button', { name: 'Recall' })).toBeHidden();
+
+        // Time review: thẻ từng người ở dự án mình làm chủ, View timesheet về tuần của người đó
+        await page.getByRole('tab', { name: 'Time review' }).click();
+        const card = page.getByRole('region', { name: 'Timesheet of Quan Tran' });
+        await expect(card.getByText('Submitted', { exact: true })).toBeVisible();
+        await expect(card.locator('tfoot td').last()).toHaveText(/\d/);
+        await axe(page);
+        await card.getByRole('button', { name: 'View timesheet' }).click();
+        await expect(page.getByRole('button', { name: 'Back to my timesheet' })).toBeVisible();
 
         // thu hồi thì sửa lại được; màn hình hẹp chỉ cuộn trong bảng
         await ep.goto(url);

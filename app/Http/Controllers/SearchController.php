@@ -37,7 +37,7 @@ class SearchController extends Controller
                         ? $w->where('assignee_id', $user->id)->where('status', '!=', Task::DONE)
                         : $w->where('title', 'like', $like))
                 // Timesheets › Add task: chỉ việc ghi giờ được (BR105)
-                ->when($in['time'] ?? null, fn ($w) => $w->whereIn('project_id', app(TimesheetService::class)->projectIds($user))->where('is_milestone', false))
+                ->when($in['time'] ?? null, fn ($w) => $w->where(app(TimesheetService::class)->loggable($user)))
                 ->with('project:id,name,archived_at,color', 'parent:id,title', 'assignee:id,name')
                 ->orderByRaw("status = 'done'")->latest('id')->limit(self::LIMIT)->get()
                 ->map(function (Task $t) use ($user) {

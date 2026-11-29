@@ -62,8 +62,8 @@ class BudgetTest extends TestCase
     public function test_budget_estimated_actual_and_a_rate_change_recalculates_all_of_it(): void
     {
         $a = $this->task(['assignee_id' => $this->owner->id, 'estimate_minutes' => 1200]);
-        $this->task(['assignee_id' => $this->editor->id, 'estimate_minutes' => 1200, 'parent_id' => $a->id, 'status' => Task::DONE]);
-        $this->task(['assignee_id' => $this->editor->id, 'estimate_minutes' => 999, 'is_milestone' => true]);
+        $this->task(['assignee_id' => $this->editor->id, 'estimate_minutes' => 1140, 'parent_id' => $a->id, 'status' => Task::DONE]);
+        $this->task(['assignee_id' => $this->editor->id, 'estimate_minutes' => 60, 'is_milestone' => true]);
         foreach (['2026-11-02', '2026-11-03'] as $day) {
             $this->log($a, $this->owner, 600, $day);
         }
