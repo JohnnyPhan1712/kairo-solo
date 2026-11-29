@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Services\TimeEntryService;
@@ -42,6 +43,22 @@ class TimeEntryController extends Controller
         $batch = $this->time->delete($entry);
 
         return response()->json(['batch_id' => $batch] + $this->time->of($this->shownTask($request, $entry), $request->user()));
+    }
+
+    /** Khối Time của Dashboard dự án: chỉ giờ, mọi thành viên. */
+    public function summary(Request $request, Project $project)
+    {
+        $this->authorize('view', $project);
+        abort_unless($project->time_tracking, 403);
+        $period = $request->validate(['period' => ['sometimes', 'in:'.implode(',', TimeEntryService::PERIODS)]])['period'] ?? 'all';
+
+        return response()->json($this->time->summary($project, $request->user(), $period));
+    }
+
+    /** Dashboard My tasks: giờ của mình mỗi ngày. */
+    public function daily(Request $request)
+    {
+        return response()->json($this->time->daily($request->user()));
     }
 
     /** Việc đã chuyển sang dự án người này không xem được thì không trả giờ của nó. */

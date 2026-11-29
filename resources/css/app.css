@@ -615,9 +615,42 @@
         }
     }
 
+    /* Dashboard (DB8): cột, thanh, đường chạy vào một lần khi mở */
+    @keyframes dash-grow {
+        from {
+            transform: scaleY(0);
+        }
+    }
+    @keyframes dash-grow-x {
+        from {
+            transform: scaleX(0);
+        }
+    }
+    @keyframes dash-draw {
+        from {
+            clip-path: inset(-6px 100% -6px -6px);
+        }
+        to {
+            clip-path: inset(-6px);
+        }
+    }
+    .dash-grow {
+        animation: dash-grow 0.5s ease-out;
+        transform-origin: bottom;
+    }
+    .dash-grow-x {
+        animation: dash-grow-x 0.5s ease-out;
+        transform-origin: left;
+    }
+    .dash-draw {
+        animation: dash-draw 0.5s ease-out;
+    }
     @media (prefers-reduced-motion: reduce) {
         .panel-slide,
         .skeleton,
+        .dash-grow,
+        .dash-grow-x,
+        .dash-draw,
         .hist-new {
             animation: none;
         }

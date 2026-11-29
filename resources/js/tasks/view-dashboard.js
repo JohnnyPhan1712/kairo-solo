@@ -34,17 +34,21 @@ export default () => ({
         const w = this.work;
         const open = w.filter((t) => t.status !== 'done');
         const late = open.filter((t) => this.st.isOverdue(t));
-        if (this.mode === 'project')
+        const soon = { label: 'Due in 7 days', hint: 'From today to ' + this.st.fmtDue(this.dayFrom(7)), list: open.filter((t) => this.dueSoon(t)) };
+        if (this.mode === 'project') {
+            const done = w.filter((t) => t.status === 'done');
+            const pct = w.length ? Math.round((done.length / w.length) * 100) : 0;
             return [
-                { label: 'Completed tasks', hint: 'Marked complete', list: w.filter((t) => t.status === 'done') },
-                { label: 'Incomplete tasks', hint: 'Still to do', list: open },
-                { label: 'Overdue tasks', hint: 'Incomplete, past the due date', list: late, bad: true },
-                { label: 'Total tasks', hint: 'Milestones are not counted', list: w },
+                { label: 'Progress', title: 'Completed tasks', value: pct + '%', pct, hint: w.length ? `${done.length} of ${w.length} tasks completed` : 'No tasks in this project yet', list: done },
+                { label: 'Incomplete', title: 'Incomplete tasks', hint: 'Still to do', list: open },
+                { label: 'Overdue', title: 'Overdue tasks', hint: 'Incomplete, past the due date', list: late, bad: true },
+                soon,
             ];
+        }
         const from = this.dayFrom(-6);
         return [
             { label: 'Overdue', hint: 'Incomplete, past the due date', list: late, bad: true },
-            { label: 'Due in 7 days', hint: 'From today to ' + this.st.fmtDue(this.dayFrom(7)), list: open.filter((t) => this.dueSoon(t)) },
+            soon,
             { label: 'Missed blocks', hint: 'Planned in Schedule, not completed', list: open.filter((t) => this.st.plan(t).missed), bad: true },
             { label: 'Completed in 7 days', hint: 'From ' + this.st.fmtDue(from) + ' to today', list: w.filter((t) => t.completedAt.slice(0, 10) >= from) },
         ];
@@ -71,7 +75,11 @@ export default () => ({
             return { day, list: this.work.filter((t) => t.completedAt.slice(0, 10) === day) };
         });
         const most = Math.max(1, ...days.map((d) => d.list.length));
-        return days.map((d) => ({ ...d, h: (d.list.length / most) * 100, wd: WEEKDAYS[new Date(d.day + 'T00:00').getDay()], n: +d.day.slice(8) }));
+        return days.map((d, i) => {
+            const wd = WEEKDAYS[new Date(d.day + 'T00:00').getDay()];
+            const n = d.list.length;
+            return { ...d, key: d.day, h: (n / most) * 100, label: `${wd}, ${this.st.fmtDue(d.day)}`, cap: n || '', text: n + ' completed', now: i === 13, foot: i === 13 ? 'Today' : wd, sub: +d.day.slice(8) };
+        });
     },
     // Project: task completion over the last 28 days (a burn-up). Each day: the tasks there were (created by then) and
     // how many of them were completed; the gap between the two is the work still open. For an SVG whose x is the day

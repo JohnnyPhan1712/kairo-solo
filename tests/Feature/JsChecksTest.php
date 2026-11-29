@@ -13,6 +13,7 @@ class JsChecksTest extends TestCase
     {
         return [
             'tasks/helpers.js (webUrl, fileKind, moveKey)' => ['resources/js/tasks.check.mjs'],
+            'Dashboard, khối Time (columns, memberRows)' => ['resources/js/tasks/view-time.check.mjs'],
             'tìm kiếm thanh trên (tên dự án)' => ['resources/js/modules/search.check.mjs'],
             'cột ngày của Planner (buildDays, parseMins)' => ['resources/js/planner-days.check.mjs'],
             'Export as Markdown của Page (toMarkdown)' => ['resources/js/markdown.check.mjs'],

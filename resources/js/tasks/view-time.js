@@ -1,0 +1,116 @@
+// Khối Time của Dashboard (BR38, BR105): số giờ lấy từ máy chủ theo dự án của lần ghi (gồm việc đã xóa, chuyển đi), không cộng từ store.
+import { api } from '../common/utils.js';
+import { fmtMins } from '../planner-days.js';
+import { WEEKDAYS } from './helpers.js';
+
+const hours = (m) => fmtMins(m) || '0h';
+const short = (m) => (m ? +(m / 60).toFixed(1) + 'h' : ''); // nhãn đầu cột
+
+// Cột của x-dash-columns từ [{ day, minutes }]; names(day, i) → { label, foot, sub }
+export const columns = (days, names) => {
+    const most = Math.max(1, ...days.map((d) => d.minutes));
+    return days.map((d, i) => ({ key: d.day, value: d.minutes, cap: short(d.minutes), text: hours(d.minutes), h: (d.minutes / most) * 100, now: i === days.length - 1, ...names(d.day, i) }));
+};
+
+// Dòng của bảng Time by member: w, mark là % theo số lớn nhất; over là phút vượt ước tính; people: id → nhãn duy nhất trong trang
+export const memberRows = (people, labels = {}) => {
+    const most = Math.max(1, ...people.map((p) => Math.max(p.actual, p.estimated || 0)));
+    return people
+        .map((p) => ({
+            ...p,
+            label: p.id ? labels[p.id] || p.name : 'Unassigned',
+            idle: !p.actual && !p.estimated,
+            w: (p.actual / most) * 100,
+            mark: p.estimated ? (p.estimated / most) * 100 : null,
+            over: p.estimated ? Math.max(0, p.actual - p.estimated) : 0,
+        }))
+        .sort((a, b) => !a.id - !b.id || a.label.localeCompare(b.label));
+};
+
+// Gọi load() ngay, sau mỗi lần ghi giờ và (watch) sau khi việc đổi thứ ảnh hưởng số liệu, chờ máy chủ nhận xong thay đổi
+export const live = (Alpine, c, watch) => {
+    const later = (ms) => {
+        clearTimeout(c.timer);
+        c.timer = setTimeout(() => c.load(), ms);
+    };
+    const changed = () => later(200);
+    addEventListener('time-changed', changed);
+    let seen = null;
+    const effect = watch && Alpine.effect(() => {
+        const now = watch();
+        if (seen !== null && seen !== now) later(1500);
+        seen = now;
+    });
+    c.load();
+    return () => {
+        clearTimeout(c.timer);
+        removeEventListener('time-changed', changed);
+        effect && Alpine.release(effect);
+    };
+};
+
+// Những gì của việc làm đổi Estimated, số thiếu
+export const taskSign = (st, code) => st.items.filter((t) => t.project === code).map((t) => `${t.id}:${t.estimate}:${t.assignee}:${t.milestone}:${t.status}`).join();
+
+export default function register(Alpine) {
+    Alpine.data('dashTime', (code) => ({
+        data: null,
+        failed: false,
+        period: 'all',
+        all: false, // hiện cả người không có giờ
+        hours,
+        init() {
+            const st = Alpine.store('tasks');
+            this.destroy = live(Alpine, this, () => taskSign(st, code));
+        },
+        async load() {
+            const period = this.period;
+            try {
+                const j = await api('GET', `/projects/${code}/time?period=${period}`);
+                if (period === this.period) [this.data, this.failed] = [j, false];
+            } catch {
+                this.failed = true;
+            }
+        },
+        setPeriod(p) {
+            this.period = p;
+            this.load();
+        },
+        get rows() {
+            return this.data ? memberRows(this.data.people, window.taskState?.people) : [];
+        },
+        get shown() {
+            return this.all ? this.rows : this.rows.filter((r) => !r.idle);
+        },
+        get idle() {
+            return this.rows.filter((r) => r.idle).length;
+        },
+        get weeks() {
+            const st = Alpine.store('tasks');
+            return columns(this.data?.weeks || [], (day, i) => ({ label: 'Week of ' + st.fmtDue(day), foot: i === 7 ? 'This week' : st.fmtDue(day) }));
+        },
+    }));
+
+    // Dashboard My tasks: giờ của mình mỗi ngày
+    Alpine.data('dashDaily', () => ({
+        days: [],
+        failed: false,
+        init() {
+            this.destroy = live(Alpine, this);
+        },
+        async load() {
+            try {
+                [this.days, this.failed] = [await api('GET', '/time/daily'), false];
+            } catch {
+                this.failed = true;
+            }
+        },
+        get cols() {
+            const st = Alpine.store('tasks');
+            return columns(this.days, (day, i) => {
+                const wd = WEEKDAYS[new Date(day + 'T00:00').getDay()];
+                return { label: `${wd}, ${st.fmtDue(day)}`, foot: i === 13 ? 'Today' : wd, sub: +day.slice(8) };
+            });
+        },
+    }));
+}
