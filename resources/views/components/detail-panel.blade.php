@@ -218,18 +218,25 @@
                             <span class="flex h-8 items-center gap-2 px-2.5 num text-fg-2" :title="$store.tasks.colLocked(t.project, 'estimate') ? $store.tasks.colHint(t.project, 'estimate') : null"><x-icon name="hourglass" :size="14" class="text-fg-3" /><span x-text="$store.tasks.fmtMins(t.estimate) || 'No estimate'"></span></span>
                         </template>
                     </dd>
-                    {{-- Actual time (BR105) --}}
+                    {{-- Actual time (BR105, BR109) như Asana: "Add actual time ∨" mở danh sách, "+" mở thẳng form, "▷ Start timer" (đang chạy: Stop) --}}
                     <dt x-show="$store.tasks.timed(t)" class="text-fg-3">Actual</dt>
-                    <dd x-show="$store.tasks.timed(t)" class="min-w-0">
+                    <dd x-show="$store.tasks.timed(t)" class="flex min-w-0 items-center gap-1">
                         <x-time-entries>
                             <x-slot:trigger>
-                                <button type="button" class="flex h-8 items-center gap-2 rounded-md px-2.5 num hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog">
-                                    <x-icon name="clock" :size="14" class="text-fg-3" /><span class="sr-only">Actual time</span>
-                                    <span x-text="$store.tasks.fmtMins(t.actual) || ($store.tasks.canLog(t) ? 'Log time' : 'No time logged')" :class="!t.actual && 'text-fg-3'"></span>
-                                    <span x-show="t.estimate && t.actual > t.estimate" class="text-[12px] text-danger" x-text="$store.tasks.fmtMins(t.actual - t.estimate) + ' over'"></span>
-                                </button>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" class="flex h-8 items-center gap-2 rounded-md px-2.5 num hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog">
+                                        <x-icon name="clock" :size="14" class="text-fg-3" /><span class="sr-only">Actual time</span>
+                                        <span x-text="$store.tasks.fmtMins(t.actual) || ($store.tasks.canLog(t) ? 'Add actual time' : 'No time logged')" :class="!t.actual ? 'text-fg-3' : t.estimate && t.actual > t.estimate && 'text-danger'" :title="t.estimate && t.actual > t.estimate ? $store.tasks.fmtMins(t.actual - t.estimate) + ' over the estimate' : null"></span>
+                                        <x-icon name="chevron-down" :size="14" class="text-fg-3" />
+                                    </button>
+                                    <button type="button" x-show="$store.tasks.canLog(t)" class="btn btn-quiet btn-icon btn-sm" @click="open || ($store.timer.addForm = true); open ? close() : toggle()" aria-label="Add time" title="Add time"><x-icon name="plus" :size="15" /></button>
+                                </div>
                             </x-slot:trigger>
                         </x-time-entries>
+                        <button type="button" x-show="$store.tasks.canLog(t)" class="btn btn-sm" :disabled="$store.timer.busy" @click="$store.timer.toggle(t)">
+                            <span x-show="!$store.timer.on(t)" class="contents"><x-icon name="play" :size="13" />Start timer</span>
+                            <span x-show="$store.timer.on(t)" x-cloak class="contents"><x-timer-dot /><span class="num" x-text="$store.timer.elapsed"></span>Stop</span>
+                        </button>
                     </dd>
                 </dl>
 

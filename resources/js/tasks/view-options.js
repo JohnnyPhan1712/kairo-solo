@@ -655,6 +655,10 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
     subsOpen(t) {
         return (this.cfg.subtasks === 'expanded') !== this.subFlip.includes(t.id);
     },
+    // Như Asana: việc cha đang thu gọn hiện tổng phút của nó và mọi việc con (Estimated, Actual); mở ra thì mỗi dòng giờ riêng
+    rolled(t, key) {
+        return t.subtasks.length && !this.subsOpen(t) ? this.st.sumMins(t, key) : t[key] || 0;
+    },
     setSubtasks(v) {
         this.cfg.subtasks = v;
         this.subFlip = [];

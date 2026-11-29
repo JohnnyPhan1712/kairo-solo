@@ -26,7 +26,7 @@
     @vite(['resources/css/app.css', 'resources/js/kairo.js'])
     {{-- Đợt 25: tùy chọn của mình (Display, Notifications, Out of office) và người cùng dự án (hovercard, đang nghỉ) --}}
     @if ($u)
-        <script>window.kairoPrefs = @js($prefs); window.kairoPeople = @js($people);</script>
+        <script>window.kairoPrefs = @js($prefs); window.kairoPeople = @js($people); window.kairoTimer = @js($timer);</script>
     @endif
 </head>
 <body class="h-full overflow-hidden bg-bg text-fg" x-init="$watch('panel', (v) => v && (day = drawer = false)); $watch('nav', (v) => v ? $nextTick(() => $refs.rail.querySelector('a')?.focus()) : $refs.rail.contains(document.activeElement) && $refs.navBtn.focus())" x-data="{ panel: null, drawer: false, nav: false, day: (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"

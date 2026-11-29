@@ -779,6 +779,10 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
             const at = (s) => this.get(s.id)?.pos ?? 1e15;
             return [...t.subtasks].sort((a, b) => at(a) - at(b));
         },
+        // Phút của việc và mọi việc con của nó (key: estimate, actual)
+        sumMins(t, key) {
+            return (t[key] || 0) + t.subtasks.reduce((n, s) => n + (this.get(s.id) ? this.sumMins(this.get(s.id), key) : 0), 0);
+        },
         addSubtask(t, title, over = {}) {
             title = title.trim();
             if (title) t.subtasks.push({ id: ++this.seq, title, done: false, due: '', assignee: '', ...over });
