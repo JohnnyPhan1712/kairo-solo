@@ -40,7 +40,7 @@
             <template x-if="cur.kind === 'ok'"><x-icon name="circle-check" :size="15" class="shrink-0 text-ok" /></template>
             <template x-if="cur.kind === 'undo'"><x-icon name="trash-2" :size="15" class="shrink-0 text-fg-3" /></template>
             <template x-if="cur.kind === 'error'"><x-icon name="circle-minus" :size="15" class="shrink-0 text-fg-2" /></template>
-            <span x-text="cur.text"></span>
+            <span class="flex flex-col"><span x-text="cur.text"></span><span x-show="cur.sub" class="text-[12px] text-fg-3" x-text="cur.sub"></span></span>
             {{-- { text, href }: liên kết mở thứ vừa tạo (nút + Create) --}}
             <a x-show="cur.href" :href="cur.href" class="btn btn-quiet btn-sm font-semibold text-accent-text">Open</a>
             <template x-if="cur.kind === 'undo'">

@@ -1,7 +1,7 @@
 // Popup Actual time (UC68, BR105) và đồng hồ (UC71, BR109) như Asana: ghi, sửa, xóa giờ của một việc; nạp khi mở.
 // Ô Actual time của List và dòng Actual của panel dùng chung.
 import { api } from '../common/utils.js';
-import { fmtMins, parseMins } from '../planner-days.js';
+import { fmtSpent, parseMins } from '../planner-days.js';
 import { toastOf } from './helpers.js';
 
 const fail = (e) => toastOf({ kind: 'error', text: e.message });
@@ -28,9 +28,10 @@ export default function register(Alpine) {
             return this.cur?.task === t.id;
         },
         get elapsed() {
-            return this.cur ? fmtMins(Math.floor((this.now - Date.parse(this.cur.started_at)) / 60000)) || '0m' : '';
+            return this.cur ? fmtSpent(Math.floor((this.now - Date.parse(this.cur.started_at)) / 60000)) || '00m' : '';
         },
         take(j) {
+            const was = this.cur;
             this.cur = j.timer;
             this.now = Date.now();
             const s = j.stopped;
@@ -38,7 +39,8 @@ export default function register(Alpine) {
             const t = Alpine.store('tasks').get(s.task);
             if (t) t.actual = s.actual;
             timeChanged(s.task);
-            toastOf(s.note ? { kind: 'error', text: s.note } : { text: s.minutes ? `${fmtMins(s.minutes)} logged` : 'Less than a minute, so no time was logged' });
+            const sub = t?.title || (was?.task === s.task ? was.title : '');
+            toastOf(s.note ? { kind: 'error', text: s.note, sub } : { text: s.minutes ? `${fmtSpent(s.minutes)} recorded` : 'Less than a minute, so no time was recorded', sub });
         },
         async send(method, url) {
             if (this.busy) return;
@@ -73,8 +75,9 @@ export default function register(Alpine) {
         date: '',
         edit: null, // { id, len, date } của dòng đang sửa
         busy: false,
-        fmt: fmtMins,
-        quick: ['15m', '30m', '45m', '1h', '2h'],
+        fmt: fmtSpent,
+        sug: false, // gợi ý thời lượng thả xuống dưới ô (như Asana)
+        quick: [['15 min', '00:15'], ['30 min', '00:30'], ['45 min', '00:45'], ['1 hour', '01:00'], ['2 hours', '02:00']],
         init() {
             this.date = this.today;
             this.form = timer.addForm && this.canLog;
@@ -120,14 +123,15 @@ export default function register(Alpine) {
                 this.busy = false;
             }
         },
+        // Thêm xong thì popup đóng (như Asana): trả true để template gọi close()
         async add() {
             const minutes = loggedMins(this.len);
-            if (!minutes || !(await this.send('POST', `/tasks/${t.id}/time`, { minutes, date: this.date || this.today }))) return this.$refs.len?.focus();
-            this.form = false;
-            this.$nextTick(() => this.$root.querySelector('[data-add]')?.focus()); // form biến mất: giữ focus trong popup, Esc không đóng panel
+            if (minutes && (await this.send('POST', `/tasks/${t.id}/time`, { minutes, date: this.date || this.today }))) return true;
+            this.$refs.len?.focus();
+            return false;
         },
         startEdit(e) {
-            this.edit = { id: e.id, len: fmtMins(e.minutes), date: e.date };
+            this.edit = { id: e.id, len: fmtSpent(e.minutes), date: e.date };
         },
         async saveEdit() {
             const minutes = loggedMins(this.edit.len);
@@ -141,7 +145,7 @@ export default function register(Alpine) {
                 this.take(j);
                 timeChanged();
                 toastOf({
-                    text: `${fmtMins(e.minutes)} deleted`, done: 'Restored',
+                    text: `${fmtSpent(e.minutes)} deleted`, done: 'Restored',
                     undo: async () => {
                         await api('POST', `/undo/${j.batch_id}`);
                         this.take(await api('GET', `/tasks/${t.id}/time`));

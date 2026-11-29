@@ -1,7 +1,7 @@
 // Run: node resources/js/planner-days.check.mjs
 // The Planner board's day columns (2026-11-07): the three parts of a day, Planned / Available, From previous days.
 import assert from 'node:assert/strict';
-import { buildDays, dayLoad, fmtMins, parseMins } from './planner-days.js';
+import { buildDays, dayLoad, fmtMins, fmtSpent, parseMins } from './planner-days.js';
 
 assert.equal(parseMins('90'), 90);
 assert.equal(parseMins('1h 15m'), 75);
@@ -103,3 +103,12 @@ console.log('planner-days: ok');
 const lateToday = buildDays({ items: [task({ id: 40 })], blocks: [{ id: 'k9', task: 40, start: at('07T08:00'), end: at('07T09:00') }], hours, now, me: 'me' });
 assert.equal(lateToday.previous.items.length, 0);
 assert.equal(lateToday.days[0].timed.length, 1);
+
+// Giờ đã làm kiểu Asana; ô Add time nhận hh:mm
+assert.equal(parseMins('00:15'), 15);
+assert.equal(parseMins('1:30'), 90);
+assert.ok(Number.isNaN(parseMins('1:75')));
+assert.equal(fmtSpent(65), '1h 05m');
+assert.equal(fmtSpent(1), '01m');
+assert.equal(fmtSpent(120), '2h 00m');
+assert.equal(fmtSpent(0), '');

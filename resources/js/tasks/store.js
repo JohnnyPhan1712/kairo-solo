@@ -1,5 +1,5 @@
 // Store "tasks": việc, field, tệp, page, bình luận, lịch sử, mốc và phụ thuộc mà mọi màn hình cùng đọc (Đợt 20).
-import { fmtMins, parseMins } from '../planner-days.js';
+import { fmtMins, fmtSpent, parseMins } from '../planner-days.js';
 import { pickDrive } from './drive.js';
 import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, toastOf, autoInk, snapshot, changedOf, undoValues } from './helpers.js';
 
@@ -421,6 +421,7 @@ export default function register(Alpine, cfg) {
             return { from: (t.start ? t.start.slice(0, 10) : '') || to, to };
         },
         fmtMins,
+        fmtSpent,
         // Estimate ở panel (el: ô nhập hoặc { value } của nút chọn nhanh): gõ 45m, 1h 30m hoặc 90; để trống là bỏ; ngoài 5 phút đến 24 giờ thì trả lại giá trị cũ
         setEstimate(t, el) {
             if (this.colLocked(t.project, 'estimate')) return toastOf({ kind: 'error', text: this.colHint(t.project, 'estimate') });
