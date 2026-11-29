@@ -8,6 +8,7 @@ use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\TaskDates;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -30,7 +31,7 @@ class CsvService
         'section' => '/(section|stage|status|nhóm)/u', 'description' => '/(desc|note|mô tả)/u', 'points' => '/(point|sp$|điểm)/u'];
 
     // Cột của List theo thứ tự COLUMNS trong resources/js/tasks/helpers.js; không có Planned (BR12)
-    const COLUMNS = ['assignee' => 'Assignee', 'due' => 'Due date', 'projects' => 'Project', 'visibility' => 'Task visibility', 'createdBy' => 'Created by',
+    const COLUMNS = ['assignee' => 'Assignee', 'due' => 'Due date', 'estimate' => 'Estimated time (hours)', 'actual' => 'Actual time (hours)', 'projects' => 'Project', 'visibility' => 'Task visibility', 'createdBy' => 'Created by',
         'created' => 'Created on', 'modified' => 'Last modified on', 'completed' => 'Completed on', 'blockedBy' => 'Blocked by',
         'blocking' => 'Blocking', 'files' => 'Attachments'];
 
@@ -277,8 +278,8 @@ class CsvService
     {
         // My tasks: việc con mình phụ trách là dòng riêng như ở List (BR04)
         $place = $project ? $project->tasks()->whereNull('parent_id') : Task::where('assignee_id', $user->id);
-        $tasks = $place->with(['parent:id,title', 'project:id,name', 'assignee:id,name', 'creator:id,name', 'blockedBy:id,title', 'blocking:id,title',
-            'attachments:id,attachable_type,attachable_id,inline', 'subtasks.assignee:id,name', 'subtasks.creator:id,name', 'subtasks.attachments:id,attachable_type,attachable_id,inline'])
+        $tasks = $place->with(['parent:id,title', 'project:id,name,time_tracking', 'assignee:id,name', 'creator:id,name', 'blockedBy:id,title', 'blocking:id,title',
+            'attachments:id,attachable_type,attachable_id,inline', 'subtasks.project:id,name,time_tracking', 'subtasks.assignee:id,name', 'subtasks.creator:id,name', 'subtasks.attachments:id,attachable_type,attachable_id,inline'])
             ->orderBy($project ? 'position' : 'my_position')->get()->keyBy('id');
         $list = $tasks->only($ids)->sortBy(fn ($t) => array_search($t->id, $ids))->values();
         if ($allRows) {
@@ -291,6 +292,9 @@ class CsvService
         // Cột: có sẵn của nơi đó, Section, Story points, rồi field của nơi đó (field cá nhân của người khác không có, BR10)
         $fields = ($project ?? $user)->fields()->orderBy('position')->get();
         $defs = array_filter(self::COLUMNS, fn ($k) => ! isset(self::ONLY[$k]) || self::ONLY[$k] === ($project ? 'project' : 'my'), ARRAY_FILTER_USE_KEY);
+        if ($project && ! $project->time_tracking) {
+            unset($defs['actual']); // BR105
+        }
         foreach ($fields->sortBy(fn ($f) => [$f->system_key === Field::SECTION ? 0 : ($f->system_key === Field::POINTS ? 1 : 2), $f->position]) as $f) {
             $defs[(string) $f->id] = $f;
         }
@@ -299,11 +303,18 @@ class CsvService
             $keys = array_values(array_unique([...$keys, ...array_map('strval', array_keys($defs))]));
         }
 
+        if (in_array('actual', $keys)) {
+            TaskPresenter::loadActual($tasks);
+            TaskPresenter::loadActual(new EloquentCollection($tasks->flatMap->subtasks->all()));
+        }
+
         $tz = $user->timezone;
         $stamp = fn ($at) => $at?->copy()->tz($tz)->format('Y-m-d\TH:i') ?? '';
         $cell = fn (Task $t, string $key) => match ($key) {
             'assignee' => $t->assignee?->name ?? '',
             'due' => ($t->start_date ? $t->start_date->toDateString().'/' : '').TaskDates::formatDue($t->due_at, $tz),
+            'estimate' => $t->is_milestone || ! $t->estimate_minutes ? '' : round($t->estimate_minutes / 60, 2), // D12: giờ dạng số để cộng được trong bảng tính
+            'actual' => $t->is_milestone || ! $t->project?->time_tracking || ! $t->getAttribute('actual_minutes') ? '' : round($t->getAttribute('actual_minutes') / 60, 2),
             'projects' => $t->project?->name ?? '',
             'visibility' => $t->parent_id ? 'See parent' : ($t->project_id ? 'Project members' : 'Only me'), // như List (tasks/store.js visibility)
             'createdBy' => $t->creator?->name ?? '',

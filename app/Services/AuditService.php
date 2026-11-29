@@ -12,6 +12,7 @@ use App\Models\Page;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
+use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\Html;
 use App\Support\TaskDates;
@@ -342,7 +343,7 @@ class AuditService
         $after = $logs->max('id');
         $clean = fn (Task $t) => $t->status === Task::TODO && $t->planned_on === null
             && ! AuditLog::where('auditable_type', 'task')->where('auditable_id', $t->id)->where('id', '>', $after)->exists()
-            && ! $t->comments()->withTrashed()->exists() && ! $t->attachments()->withTrashed()->exists() && ! $t->timeBlocks()->exists()
+            && ! $t->comments()->withTrashed()->exists() && ! $t->attachments()->withTrashed()->exists() && ! $t->timeBlocks()->exists() && ! $t->timeEntries()->exists()
             && ! Task::withTrashed()->where('parent_id', $t->id)->whereNotIn('id', $created)->exists();
 
         // Cả nhà còn nguyên mới xóa hẳn: xóa hẳn việc cha kéo theo việc con (khóa ngoại cascade)
@@ -542,7 +543,8 @@ class AuditService
     private function subject(AuditLog $l, ?Model $m): array
     {
         $v = ($l->old_values ?? []) + ($l->new_values ?? []);
-        $c = $m instanceof Comment || $m instanceof Attachment ? $m->auditContainer() : null;
+        $m ??= $this->deletedEntry($l);
+        $c = $m instanceof Comment || $m instanceof Attachment || $m instanceof TimeEntry ? $m->auditContainer() : null;
         $on = $c && ! ($c instanceof Project) ? $c : $m; // ponytail: mỗi dòng bình luận, tệp, thành viên một truy vấn; 50 dòng/trang
         $name = $l->auditable_type === 'project_member' ? User::find($m->user_id ?? $v['user_id'] ?? null)?->name
             : $on?->title ?? $on?->name ?? $on?->email ?? $v['title'] ?? $v['name'] ?? $v['email'] ?? null;
@@ -553,6 +555,12 @@ class AuditService
             'ref' => $task ? ($task->parent_id ?: $task->id) : $on?->getKey(),
             'name' => ($name ?: null) ?? ($l->auditable_type === 'page' || $on instanceof Page ? 'Untitled page' : ''),
         ];
+    }
+
+    /** Giờ đã xóa hẳn: dựng lại từ nhật ký để biết thuộc việc nào. */
+    private function deletedEntry(AuditLog $log): ?TimeEntry
+    {
+        return $log->auditable_type === 'time_entry' && $log->action === 'deleted' ? (new TimeEntry)->setRawAttributes($log->old_values ?? []) : null;
     }
 
     private function row(AuditLog $l): array
@@ -723,6 +731,7 @@ class AuditService
     /** Nơi chứa (việc cha, việc, message, dự án) đang trong Trash thì phải khôi phục nó trước (BR41). */
     private function containerReason(AuditLog $log, ?Model $model): ?string
     {
+        $model ??= $this->deletedEntry($log);
         if (($container = $model?->auditContainer()) && $container->isSoftDeletable() && $container->trashed()) {
             return 'Restore the '.Str::lower(Str::headline(class_basename($container))).' first.';
         }

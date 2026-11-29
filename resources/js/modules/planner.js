@@ -64,11 +64,14 @@ const sync = {
         const st = window.Alpine.store('tasks');
         let j = null;
         try {
-            // việc dự án tạo ra chưa giao ai: nhận về mình rồi mới đặt Planned, Estimate (của người phụ trách, Đợt 17)
-            j = await api('POST', '/tasks', { title, project_id: project ? +project : null, ...(!project ? { estimate, ...(planned ? { planned } : {}) } : {}) });
+            // cột Estimated time bị khóa: việc vẫn tạo, không mang ước lượng
+            const est = st.colLocked(project, 'estimate') ? null : estimate;
+            if (est !== estimate) fail({ message: st.colHint(project, 'estimate') });
+            // việc dự án tạo ra chưa giao ai: nhận về mình rồi mới đặt Planned (của người phụ trách, Đợt 17)
+            j = await api('POST', '/tasks', { title, project_id: project ? +project : null, estimate: est, ...(!project && planned ? { planned } : {}) });
             if (project) {
                 j = await api('PATCH', `/tasks/${j.id}`, { assignee_id: window.taskState.meId });
-                if (planned || estimate) j = await api('PATCH', `/tasks/${j.id}`, { estimate, ...(planned ? { planned } : {}) });
+                if (planned) j = await api('PATCH', `/tasks/${j.id}`, { planned });
             }
         } catch (e) {
             fail(e);

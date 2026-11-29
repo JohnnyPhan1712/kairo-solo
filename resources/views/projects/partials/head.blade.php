@@ -12,7 +12,7 @@
 <div :data-route="color" class="shrink-0" x-data="projectHead(@js([
         'id' => $project->id, 'name' => $project->name, 'color' => $project->route_color, 'status' => $project->status,
         'starred' => (bool) $project->members()->where('user_id', auth()->id())->value('starred'),
-        'due' => $project->due_date?->toDateString(), 'workDays' => $project->work_days, 'archived' => (bool) $project->archived_at,
+        'due' => $project->due_date?->toDateString(), 'workDays' => $project->work_days, 'timeTracking' => $project->time_tracking, 'archived' => (bool) $project->archived_at,
     ]))">
     <div class="flex items-end justify-between gap-4 px-6 pt-5 max-md:flex-wrap max-md:gap-y-2">
         <div class="min-w-0">

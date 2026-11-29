@@ -17,7 +17,7 @@ class TaskPresenter
     /** Quan hệ present() cần; nạp theo lô ở presentMany(), nạp lẻ (loadMissing) khi gọi một việc. */
     private static function relations(): array
     {
-        return ['project:id,name', 'assignee:id,name', 'creator:id,name', 'calendarEvent.source:id,name', 'parent:id,title',
+        return ['project:id,name,time_tracking', 'assignee:id,name', 'creator:id,name', 'calendarEvent.source:id,name', 'parent:id,title',
             'subtasks' => fn ($q) => $q->withCount('comments'), 'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status', 'attachments.creator:id,name'];
     }
 
@@ -25,9 +25,16 @@ class TaskPresenter
     public function presentMany(EloquentCollection $tasks, User $viewer): Collection
     {
         $tasks->loadMissing(self::relations())->loadCount('comments');
+        self::loadActual($tasks);
         $visible = $this->visibleFields($tasks->flatMap(fn ($t) => array_keys($t->field_values ?? []))->unique()->all(), $viewer);
 
         return $tasks->toBase()->map(fn ($t) => $this->present($t, $viewer, $visible));
+    }
+
+    /** D3: giờ ghi cho dự án hiện tại của việc. */
+    public static function loadActual(Task|EloquentCollection $tasks): void
+    {
+        $tasks->loadSum(['timeEntries as actual_minutes' => fn ($q) => $q->whereColumn('time_entries.project_id', 'tasks.project_id')], 'minutes');
     }
 
     /** BR10: field cá nhân của người khác không gửi xuống. */
@@ -57,6 +64,8 @@ class TaskPresenter
     public function present(Task $task, User $viewer, ?array $visible = null): array
     {
         $task->loadMissing(self::relations());
+        $timed = $task->project?->time_tracking && ! $task->is_milestone;
+        $timed && ! array_key_exists('actual_minutes', $task->getAttributes()) && self::loadActual($task);
         $tz = $viewer->timezone;
         $mine = (int) $task->assignee_id === $viewer->id;
         $visible ??= $this->visibleFields(array_keys($task->field_values ?? []), $viewer);
@@ -70,8 +79,9 @@ class TaskPresenter
             'start' => TaskDates::formatStart($task) ?? '',
             'repeat' => $task->repeat ?? '',
             'due' => TaskDates::formatDue($task->due_at, $tz),
-            // Đợt 17: Planned, Estimate là của người phụ trách, người khác không nhận
-            'estimate' => $mine ? $task->estimate_minutes : null,
+            'estimate' => $task->is_milestone ? null : $task->estimate_minutes, // G4: của việc, mọi người xem được việc đều thấy
+            'actual' => $timed ? (int) $task->getAttribute('actual_minutes') : null, // BR105: dự án tắt Time tracking, việc cá nhân, mốc: không có
+            // Đợt 17: Planned là của người phụ trách, người khác không nhận
             'planned' => $mine ? ($task->planned_on?->toDateString() ?? '') : '',
             'project' => $task->project?->only('id', 'name'),
             'parent_id' => $task->parent_id,

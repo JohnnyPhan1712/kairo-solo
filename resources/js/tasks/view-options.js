@@ -361,7 +361,10 @@ export default () => ({
     get columnDefs() {
         const custom = this.customFields.map((f) => ({ key: f.id, label: f.name, icon: FIELD_TYPES[f.type].icon, w: f.type === 'multi_select' ? '12rem' : '10rem', on: f.type === 'single_select', field: f }));
         if (this.type === 'documents') return Object.entries(DOC_COLUMNS).filter(([, c]) => !c.only || c.only === this.mode).map(([key, c]) => ({ key, ...c }));
-        const built = Object.entries(COLUMNS).filter(([, c]) => !c.only || c.only === this.mode).map(([key, c]) => ({ key, ...c, on: c.on === true || c.on === this.mode }));
+        // BR105: dự án bật Time tracking thì hiện sẵn Estimated, Actual; không thì không có cột Actual. My tasks có khi một dự án bật
+        const timed = this.mode === 'project' ? this.project.timeTracking : this.st.projects.some((p) => p.timeTracking);
+        const built = Object.entries(COLUMNS).filter(([key, c]) => (!c.only || c.only === this.mode) && (key !== 'actual' || timed))
+            .map(([key, c]) => ({ key, ...c, on: c.on === true || c.on === this.mode || (timed && this.mode === 'project' && ['estimate', 'actual'].includes(key)) }));
         const [sec, pts] = [this.sectionField, this.pointsField];
         const points = pts ? [{ key: pts.id, label: pts.name, icon: FIELD_TYPES.number.icon, w: '8rem', field: pts }] : [];
         return [...built, { key: sec.id, label: sec.name, icon: FIELD_TYPES.single_select.icon, w: '11rem', field: sec }, ...points, ...custom];
@@ -390,6 +393,8 @@ export default () => ({
             assignee: () => t.assignee || '',
             due: () => (human ? (t.start ? st.fmtDue(t.start) + ' – ' : '') + st.fmtDue(t.due) : (t.start ? t.start + '/' : '') + t.due),
             plan: () => '',
+            estimate: () => (t.milestone ? '' : st.fmtMins(t.estimate)),
+            actual: () => (st.timed(t) ? st.fmtMins(t.actual) : ''),
             projects: () => (t.project ? st.pname(t.project) : ''),
             visibility: () => st.visibility(t),
             createdBy: () => t.createdBy,
@@ -426,7 +431,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         this.menu = null;
     },
     exportList(o = { rows: 'view', cols: 'shown', subs: false }) {
-        const cols = (o.cols === 'all' ? this.colList : this.visibleCols).filter((c) => c.key !== 'plan' && c.key !== 'estimate');
+        const cols = (o.cols === 'all' ? this.colList : this.visibleCols).filter((c) => c.key !== 'plan');
         const rows = o.rows === 'all' ? this.sorted(this.tasks) : this.groups.flatMap((g) => g.tasks);
         // Đợt 25: the current view, grouped: a column with each task's group ("To do › Frontend" with a subgroup)
         const grouped = o.rows === 'view' && this.groupKey !== 'none';

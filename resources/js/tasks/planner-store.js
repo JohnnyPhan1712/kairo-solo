@@ -174,7 +174,7 @@ export default function register(Alpine) {
             this.edit = null;
             const st = Alpine.store('tasks');
             const m = parseMins(this.len);
-            if (m === null && r.kind === 'task') return r.t.estimate !== null && ((r.t.estimate = null), st.touch(r.t));
+            if (r.kind === 'task') return st.setEstimate(r.t, { value: this.len });
             if (!(m >= 5 && m <= 1440)) return toastOf({ kind: 'error', text: LEN_HINT });
             if (r.kind === 'block') {
                 const grid = Alpine.store('planner').grid;
@@ -187,7 +187,6 @@ export default function register(Alpine) {
                 b.end = end.toISOString();
                 return window.plannerSync?.move({ id: b.id, start, end }, () => (b.end = old));
             }
-            if (r.t.estimate !== m) (r.t.estimate = m), st.touch(r.t);
         },
         canDrag(r) {
             return (r.kind === 'task' || (r.kind === 'block' && !!r.id)) && r.t.status !== 'done' && !r.t.milestone;

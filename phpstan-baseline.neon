@@ -139,6 +139,12 @@ parameters:
 			path: app/Models/TimeBlock.php
 
 		-
+			message: '#^Call to an undefined static method App\\Models\\TimeEntry\:\:restored\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Models/TimeEntry.php
+
+		-
 			message: '#^Call to an undefined static method App\\Models\\User\:\:restored\(\)\.$#'
 			identifier: staticMethod.notFound
 			count: 1

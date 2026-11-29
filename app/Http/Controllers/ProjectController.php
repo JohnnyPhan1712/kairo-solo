@@ -63,11 +63,12 @@ class ProjectController extends Controller
             // Đợt 25: Project settings (Due date, Scheduling) và Set color
             'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'work_days' => ['sometimes', 'in:all,business'],
+            'time_tracking' => ['sometimes', 'boolean'], // BR105
             'color' => ['sometimes', 'integer', 'between:1,16'],
         ], ['name.max' => 'Keep the name under 100 characters.']));
 
         return response()->json(['name' => $project->name, 'archived' => (bool) $project->archived_at, 'dependency_shift' => $project->dependency_shift,
-            'due_date' => $project->due_date?->toDateString(), 'work_days' => $project->work_days, 'color' => $project->color]);
+            'due_date' => $project->due_date?->toDateString(), 'work_days' => $project->work_days, 'time_tracking' => $project->time_tracking, 'color' => $project->color]);
     }
 
     /** Đợt 25, Set status như Asana: chỉ là nhãn; chủ dự án và editor đổi được (dự án lưu trữ thì không). */

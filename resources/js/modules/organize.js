@@ -50,6 +50,7 @@ export default function register(Alpine) {
         repeat: j.repeat || '', // daily | weekdays | weekly | monthly | yearly (Đợt 9)
         planned: j.planned || '', // ngày định làm, chưa có giờ (Planner, 2026-11-07)
         estimate: j.estimate ?? null, // phút
+        actual: j.actual || 0, // phút đã ghi (BR105), chỉ dùng khi store.timed(t)
         source: j.source || '',
         assignee: label(j.assignee),
         milestone: j.is_milestone,
@@ -141,7 +142,7 @@ export default function register(Alpine) {
             let j = await api('POST', '/tasks', {
                 title: now.title.trim() || 'Untitled task', project_id: now.project ? +now.project : null, due: now.due || null,
                 ...(now.start ? { start_date: now.start } : {}), // G5: Auto-schedule gives a new task both dates
-                is_milestone: now.milestone, field_values: later ? split(true) : now.values, estimate: now.estimate, ...(now.planned ? { planned: now.planned } : {}),
+                is_milestone: now.milestone, field_values: later ? split(true) : now.values, estimate: now.milestone ? null : now.estimate, ...(now.planned ? { planned: now.planned } : {}),
             });
             if (later && !j.assignee) j = await api('PATCH', `/tasks/${j.id}`, { assignee_id: person(now.assignee), field_values: split(false) });
             const shell = Alpine.$data(document.body); // panel đang mở theo id tạm thì chuyển sang id thật
@@ -339,6 +340,7 @@ export default function register(Alpine) {
             if (p) {
                 if (pj.files) p.files = pj.files.map(toFile);
                 p.former = pj.former || [];
+                p.timeTracking = pj.timeTracking;
                 p.counts = pj.counts || {};
             }
         }
@@ -560,6 +562,7 @@ export default function register(Alpine) {
             if (confirm) await reload();
             return res;
         },
+        reload,
         // UC37, UC39 4b: Undo cả lô (toast của Import, hoặc Undo import ở Activity), rồi lấy lại việc của trang.
         // Nhiều lô (chuyển dự án hàng loạt): gỡ ngược thứ tự, lấy lại một lần
         async undoBatch(...batches) {
@@ -962,6 +965,11 @@ export default function register(Alpine) {
             case 'project_member.deleted': return self ? said('left the project', { name: '' }) : said('removed');
             case 'project_invitation.created': return r.name ? said('invited') : said('turned on an invite link', { name: '' });
             case 'project_invitation.deleted': return r.name ? said('revoked the invitation for') : said('turned off an invite link', { name: '' });
+            case 'time_entry.updated':
+                return said(r.new?.minutes ? 'changed logged time on' : 'moved logged time on', { plain: true,
+                    ...(r.new?.minutes ? { old: st.fmtMins(+r.old.minutes), new: st.fmtMins(+r.new.minutes) } : { old: st.fmtDue(String(r.old.spent_on).slice(0, 10)), new: st.fmtDue(String(r.new.spent_on).slice(0, 10)) }) });
+            case 'time_entry.deleted': return said(`deleted ${st.fmtMins(+r.old.minutes)} logged${self ? '' : ` by ${state.people[r.old.user_id] || 'someone'}`} on`);
+            case 'time_entry.restored': return said('restored logged time on');
             case 'comment.updated': return said('edited a comment on');
             case 'comment.deleted': return said('deleted a comment on');
             case 'page.created': return said('created the page');

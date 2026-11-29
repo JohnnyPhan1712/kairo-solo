@@ -216,7 +216,7 @@ export default function register(Alpine) {
     // Đầu trang dự án (projects/partials/head): đổi tên tại chỗ (UC16 1a); Đợt 25 như Asana: ☆, Set status, menu ⌄
     // (Set color, Copy link, Save as template, Archive, Delete) và Project settings (Due date, Work days).
     Alpine.data('projectHead', (p) => ({
-        ...p, // id, name, color, status, starred, due, workDays, archived
+        ...p, // id, name, color, status, starred, due, workDays, timeTracking, archived
         tpl: null, // Save as template: tên đang gõ, null khi hộp đóng
         sure: false, // menu ⌄ đang hỏi lại Delete project
         settings: null, // tab đang mở của Project settings
@@ -294,6 +294,15 @@ export default function register(Alpine) {
                 this.workDays = r.work_days;
                 const p = Alpine.store('tasks')?.project?.(String(this.id)); // G3: đường găng trên Gantt của trang này
                 if (p) p.workDays = r.work_days;
+            });
+        },
+        // BR105: cột Actual, dòng panel, khối Time hiện hoặc ẩn ngay; tải lại việc để có số giờ
+        setTimeTracking(v) {
+            this.patch(`/projects/${this.id}`, { time_tracking: v }, (r) => {
+                this.timeTracking = r.time_tracking;
+                const p = Alpine.store('tasks')?.project?.(String(this.id));
+                if (p) p.timeTracking = r.time_tracking;
+                window.taskSync?.reload().catch(() => {});
             });
         },
         async saveTemplate() {

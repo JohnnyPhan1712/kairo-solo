@@ -340,8 +340,8 @@ class TaskTest extends TestCase
         $this->actingAs($this->owner)->patchJson("/tasks/$parent->id", ['project_id' => null])->assertOk();
 
         $this->assertSame(0, TimeBlock::where('user_id', $this->editor->id)->count());
-        foreach ([$plain->fresh(), $planned->fresh()] as $t) {
-            $this->assertSame([null, $this->owner->id, Task::TODO, null, null], [$t->project_id, $t->assignee_id, $t->status, $t->planned_on, $t->estimate_minutes]);
+        foreach ([[null, $plain->fresh()], [30, $planned->fresh()]] as [$estimate, $t]) {
+            $this->assertSame([null, $this->owner->id, Task::TODO, null, $estimate], [$t->project_id, $t->assignee_id, $t->status, $t->planned_on, $t->estimate_minutes]);
         }
     }
 
@@ -364,8 +364,8 @@ class TaskTest extends TestCase
     {
         $points = $this->project->fields()->where('system_key', Field::POINTS)->sole();
         $task = $this->projectTask(['title' => 'Lab 3', 'description' => 'Read spec', 'due' => '2026-11-20', 'field_values' => [$points->id => 5]]);
-        $task->update(['assignee_id' => $this->editor->id, 'estimate_minutes' => 45]); // ước lượng là của người phụ trách (Đợt 17)
-        $this->postJson('/tasks', ['title' => 'Part A', 'parent_id' => $task->id, 'due' => '2026-11-18'])->assertCreated();
+        $task->update(['assignee_id' => $this->editor->id, 'estimate_minutes' => 45]);
+        $this->postJson('/tasks', ['title' => 'Part A', 'parent_id' => $task->id, 'due' => '2026-11-18', 'estimate' => 15])->assertCreated();
 
         $this->actingAs($this->viewer)->postJson("/tasks/$task->id/duplicate")->assertForbidden();
         $res = $this->actingAs($this->editor)->postJson("/tasks/$task->id/duplicate")->assertCreated()
@@ -374,11 +374,12 @@ class TaskTest extends TestCase
             ->assertJsonPath('subtasks.0.title', 'Part A');
         $copy = Task::findOrFail($res->json('id'));
         $this->assertSame(5, $copy->field_values[$points->id]);
+        $this->assertSame(15, $copy->subtasks()->sole()->estimate_minutes);
 
-        // Người khác nhân bản: bản sao chưa giao ai nên không mang ước lượng của người phụ trách cũ
+        // Người khác nhân bản: bản sao chưa giao ai, ước lượng là của việc nên vẫn mang theo (D11)
         $other = Task::findOrFail($this->actingAs($this->owner)->postJson("/tasks/$task->id/duplicate")->assertCreated()->json('id'));
         $this->assertNull($other->assignee_id);
-        $this->assertNull($other->estimate_minutes);
+        $this->assertSame(45, $other->estimate_minutes);
     }
 
     /** Rà soát L4: nhân bản không vượt Field access (cột Due, field bị khóa); việc con tự nhận vào My tasks như khi tạo. */

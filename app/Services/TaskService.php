@@ -54,6 +54,7 @@ class TaskService
         if ($project) { // Đợt 20: việc mới mang người phụ trách, ngày của cột bị khóa
             $task->assignee_id && $this->guardColumn($project, $user, 'assignee');
             ($task->due_at || $task->start_date) && $this->guardColumn($project, $user, 'due');
+            $task->estimate_minutes && $this->guardColumn($project, $user, 'estimate');
         }
 
         return DB::transaction(function () use ($task, $user, $project, $parent, $data) {
@@ -148,6 +149,9 @@ class TaskService
             $this->guardColumn($task->project, $user, 'due');
         }
         TaskDates::setPlanned($task, $user, $data);
+        if ($task->project && $task->isDirty('estimate_minutes')) {
+            $this->guardColumn($task->project, $user, 'estimate');
+        }
         if (array_key_exists('field_values', $data)) {
             $set = array_filter($data['field_values'], fn ($v) => $v !== null && $v !== []);
             $this->checkFieldValues($task, $user, $set);
@@ -356,7 +360,6 @@ class TaskService
         }
         if ($old !== $assigneeId) {
             $task->planned_on = null; // kế hoạch ngày là của người phụ trách cũ (như khối giờ, BR03)
-            $task->estimate_minutes = null; // ước lượng cũng của người cũ (Đợt 17)
             $task->my_position = null; // thứ tự My tasks của người cũ: người mới nhận ở cuối danh sách của họ
         }
         // 2026-11-19 (bỏ Pending, như Asana): giao là vào thẳng My tasks người được giao, dòng "assigned" ở Inbox (Task::booted)
@@ -518,11 +521,12 @@ class TaskService
         return $values;
     }
 
-    /** Đợt 20: Field access của cột có sẵn (Assignee, Due date); Import CSV cũng dùng. */
+    /** Đợt 20: Field access của cột có sẵn (Project::LOCKABLE); Import CSV cũng dùng. */
     public function guardColumn(Project $project, User $user, string $key): void
     {
         if (! $project->columnEditableBy($user, $key)) {
-            $this->fail($key === 'due' ? 'due' : 'assignee_id', 'Only the project owner and the people they chose can change the '.($key === 'due' ? 'dates' : 'assignee').' here.');
+            [$input, $name] = ['assignee' => ['assignee_id', 'assignee'], 'due' => ['due', 'dates'], 'estimate' => ['estimate', 'estimate']][$key];
+            $this->fail($input, "Only the project owner and the people they chose can change the $name here.");
         }
     }
 
