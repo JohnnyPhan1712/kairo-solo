@@ -275,6 +275,29 @@ Table time_entries {
   }
 }
 
+Table project_budgets {
+  project_id bigint [pk]
+  enabled boolean [not null, default: false]
+  amount decimal(15,2) [note: 'chưa nhập thì null; chỉ Chủ dự án thấy (BR106)']
+  currency char(3) [not null, default: 'VND', note: 'VND, USD, EUR; không quy đổi']
+  alert_percent tinyint [not null, default: 80, note: '1–99']
+  alerted tinyint [not null, default: 0, note: 'mức đã báo Inbox: 0, alert_percent, 100 (BR107)']
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table project_rates {
+  id bigint [pk, increment]
+  project_id bigint [not null]
+  user_id bigint [not null]
+  rate decimal(12,2) [not null, note: 'tiền mỗi giờ; người rời dự án vẫn giữ']
+  created_at timestamp
+  updated_at timestamp
+  Indexes {
+    (project_id, user_id) [unique]
+  }
+}
+
 // ---------- Tổ chức việc ----------
 
 Table fields {
@@ -548,6 +571,9 @@ Ref: time_blocks.user_id > users.id [delete: cascade]
 Ref: time_entries.task_id > tasks.id [delete: set null]
 Ref: time_entries.project_id > projects.id [delete: cascade]
 Ref: time_entries.user_id > users.id [delete: restrict]
+Ref: project_budgets.project_id - projects.id [delete: cascade]
+Ref: project_rates.project_id > projects.id [delete: cascade]
+Ref: project_rates.user_id > users.id [delete: cascade]
 
 Ref: fields.user_id > users.id [delete: cascade]
 Ref: fields.project_id > projects.id [delete: cascade]
@@ -595,6 +621,8 @@ TableGroup viec [color: #C9863D] {
   task_dependencies
   time_blocks
   time_entries
+  project_budgets
+  project_rates
 }
 
 TableGroup to_chuc_viec [color: #9A7BC4] {
