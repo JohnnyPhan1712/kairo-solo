@@ -1,6 +1,6 @@
 # Quản lý chi phí theo Asana (bản đầy đủ, gác lại)
 
-- Nhánh: chưa tạo (mỗi giai đoạn một nhánh `feat/<giai-doan>`, một lần gộp `main`) · Bắt đầu grill: 2026-11-29 · Trạng thái: **ý tưởng, gác lại** 2026-11-29 (bản đang làm là bản gọn `2026-11-29-quan-ly-chi-phi.md`; không xếp vào kế hoạch tới khi người dùng nhắc; Q19, Q23, Q28–Q32 chưa trả lời)
+- Nhánh: chưa tạo (mỗi giai đoạn một nhánh `feat/<giai-doan>`, một lần gộp `main`) · Bắt đầu grill: 2026-11-29 · Trạng thái: **ý tưởng, gác lại** 2026-11-29 (bản gọn đã làm xong 2026-11-30, `docs/nghiep-vu/chi-phi.md`; không xếp vào kế hoạch tới khi người dùng nhắc; Q19, Q23, Q28–Q32 chưa trả lời)
 - Mục tiêu: theo dõi chi phí dự án kiểu Asana: field tiền trên việc cộng tổng, ghi giờ thực tế (Time tracking), sau đó ngân sách dự án Budget vs Actual.
 - Không làm: sổ khoản chi riêng (Asana không có), chi tiêu cá nhân, quy đổi tỷ giá, field Timer cho người dùng tự tạo, format Duration cho Number, nới Estimate quá 24 giờ.
 

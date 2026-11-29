@@ -47,8 +47,8 @@ export const grid = (data, added = []) => {
 };
 
 export default function register(Alpine) {
-    // projects: id dự án ghi giờ được; people: id → tên người xem được (Chủ dự án)
-    Alpine.data('timesheet', ({ week, user, me, today, projects, people }) => ({
+    // people: id → tên người xem được (Chủ dự án)
+    Alpine.data('timesheet', ({ week, user, me, today, people }) => ({
         week: monday(week),
         user,
         people: Object.entries(people).map(([id, name]) => ({ id: +id, name })).sort((a, b) => a.name.localeCompare(b.name)),
@@ -57,6 +57,7 @@ export default function register(Alpine) {
         added: [],
         busy: false,
         seq: 0,
+        queue: Promise.resolve(), // lưu lần lượt; Submit chờ ô vừa gõ lưu xong
         q: '',
         found: null,
         fmt: fmtMins,
@@ -77,7 +78,7 @@ export default function register(Alpine) {
             return this.data && grid(this.data, this.added);
         },
         get submittedOn() {
-            return this.data?.submitted_at ? fmtDue(new Date(this.data.submitted_at).toLocaleDateString('en-CA')) : '';
+            return this.data?.submitted_at ? fmtDue(new Date(this.data.submitted_at).toLocaleDateString('en-CA', { timeZone: window.kairoPrefs?.timezone })) : '';
         },
         async load() {
             const n = ++this.seq;
@@ -102,12 +103,17 @@ export default function register(Alpine) {
         paint(el, text) {
             if (document.activeElement !== el) el.value = text;
         },
-        async save(el, row, day, entry) {
-            const old = entry ? fmtMins(entry.minutes) : '';
+        save(el, row, day, entry) {
             const text = el.value.trim();
+            this.queue = this.queue.then(() => this.write(el, row, day, entry, text));
+        },
+        async write(el, row, day, entry, text) {
+            // gõ lại ô trống trước khi lần lưu trước xong: lần ghi đó nay đã có
+            entry ||= this.data?.projects.flatMap((p) => p.rows).find((r) => r.task && r.task === row.task)?.entries.find((e) => e.date === day);
+            const old = entry ? fmtMins(entry.minutes) : '';
             const minutes = text ? loggedMins(text) : 0;
             if (minutes === null || (!minutes && !entry) || minutes === entry?.minutes) {
-                el.value = old;
+                this.paint(el, old);
                 return;
             }
             try {
@@ -117,20 +123,21 @@ export default function register(Alpine) {
                     const { batch_id: batch } = await api('DELETE', `/time/${entry.id}`);
                     toastOf({ text: `${old} deleted`, done: 'Restored', undo: async () => (await api('POST', `/undo/${batch}`), timeChanged()) });
                 }
-                if (minutes) el.value = fmtMins(minutes);
+                if (minutes) this.paint(el, fmtMins(minutes));
             } catch (e) {
-                el.value = old;
+                this.paint(el, old);
                 toastOf({ kind: 'error', text: e.message });
             }
-            timeChanged(); // nạp lại cả trang này
+            await this.load();
         },
         async submit(method) {
             if (this.busy) return;
             this.busy = true;
-            const n = ++this.seq;
+            const { week } = this;
             try {
-                const j = await api(method, `/timesheets/${this.week}`);
-                if (n === this.seq) this.data = j;
+                await this.queue;
+                const j = await api(method, `/timesheets/${week}`);
+                if (week === this.week && this.own) [this.data, this.seq] = [j, this.seq + 1]; // lần nạp dở dang là bản trước khi nộp
                 toastOf({ text: method === 'POST' ? 'Timesheet submitted' : 'Timesheet recalled' });
             } catch (e) {
                 toastOf({ kind: 'error', text: e.message });
@@ -143,9 +150,9 @@ export default function register(Alpine) {
         async find() {
             const q = this.q;
             try {
-                const { tasks } = await api('GET', `/search?type=tasks&q=${encodeURIComponent(q)}`);
+                const { tasks } = await api('GET', `/search?type=tasks&time=1&q=${encodeURIComponent(q)}`);
                 const has = new Set(this.sheet?.projects.flatMap((p) => p.rows.map((r) => r.task)));
-                if (q === this.q) this.found = tasks.filter((t) => projects.includes(t.project) && !t.milestone && !has.has(t.id));
+                if (q === this.q) this.found = tasks.filter((t) => !has.has(t.id));
             } catch (e) {
                 toastOf({ kind: 'error', text: e.message });
             }

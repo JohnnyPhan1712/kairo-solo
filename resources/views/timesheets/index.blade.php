@@ -106,7 +106,7 @@
         </template>
 
         @if ($config['projects'])
-            <div x-show="own && data && !data.submitted_at" x-cloak class="px-6 py-3 max-md:px-4">
+            <div x-show="own && data && !data.submitted_at && week <= now" x-cloak class="px-6 py-3 max-md:px-4">
                 <x-popover panel-class="w-80 max-w-[calc(100vw-1rem)] p-2">
                     <x-slot:trigger><x-btn variant="quiet" icon="plus" aria-haspopup="dialog" ::aria-expanded="open" @click="toggle(); open && (q = '', find(), $nextTick(() => $refs.find.focus()))">Add task</x-btn></x-slot:trigger>
                     <div role="dialog" aria-label="Add a task to this week">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Task;
 use App\Models\User;
+use App\Services\TimesheetService;
 use App\Support\TaskDates;
 use Illuminate\Http\Request;
 
@@ -15,7 +16,7 @@ class SearchController extends Controller
 
     public function __invoke(Request $request)
     {
-        $in = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'type' => ['nullable', 'in:tasks,projects,people'], 'assignee' => ['nullable', 'integer']]);
+        $in = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'type' => ['nullable', 'in:tasks,projects,people'], 'assignee' => ['nullable', 'integer'], 'time' => ['nullable', 'boolean']]);
         $q = trim($in['q'] ?? '');
         $type = $in['type'] ?? null;
         $assignee = $in['assignee'] ?? null; // việc của một người (thay cho q)
@@ -35,6 +36,8 @@ class SearchController extends Controller
                     fn ($w) => $q === ''
                         ? $w->where('assignee_id', $user->id)->where('status', '!=', Task::DONE)
                         : $w->where('title', 'like', $like))
+                // Timesheets › Add task: chỉ việc ghi giờ được (BR105)
+                ->when($in['time'] ?? null, fn ($w) => $w->whereIn('project_id', app(TimesheetService::class)->projectIds($user))->where('is_milestone', false))
                 ->with('project:id,name,archived_at,color', 'parent:id,title', 'assignee:id,name')
                 ->orderByRaw("status = 'done'")->latest('id')->limit(self::LIMIT)->get()
                 ->map(function (Task $t) use ($user) {

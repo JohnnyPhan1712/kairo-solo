@@ -107,7 +107,7 @@ class TimeEntryService
             'actual' => $actual->sum(),
             'estimated' => $estimated?->sum(),
             'elsewhere' => $range ? null : (int) self::elsewhere($logged(), $project)->sum('minutes'),
-            'timesheet' => $project->roleOf($viewer) === ProjectMember::OWNER ? $this->timesheets->status($ids, $viewer) : null,
+            'timesheet' => $project->roleOf($viewer) === ProjectMember::OWNER ? $this->timesheets->status($workers->merge($logged()->distinct()->pluck('user_id'))->unique(), $viewer) : null,
             'weeks' => collect(range(0, self::WEEKS - 1))->map(function (int $i) use ($from, $byDay) {
                 $start = $from->copy()->addWeeks($i);
                 $end = $start->copy()->addDays(6)->toDateString();

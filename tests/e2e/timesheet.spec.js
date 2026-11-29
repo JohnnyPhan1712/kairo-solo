@@ -74,17 +74,19 @@ test('nhân viên nhập lưới, nộp, khóa, thu hồi; sếp xem, sửa sau 
         await axe(ep);
 
         // nộp thì lưới và popup Time entries của List đều khóa
+        await cell(ep, 'Wed').fill('30m'); // đang gõ mà bấm Submit: ô được lưu trước
         const submitted = sent(ep, 'POST', /\/timesheets\/[\d-]+$/);
         await ep.getByRole('button', { name: 'Submit', exact: true }).click();
         expect((await submitted).ok()).toBeTruthy();
         await expect(ep.getByText('This week is locked.')).toBeVisible();
         await expect(row(ep).getByRole('textbox')).toHaveCount(0);
+        await expect(row(ep).locator('td').last()).toHaveText('4h');
         await axe(ep);
         const url = ep.url();
         await ep.goto('/projects/1');
         await ep.getByRole('row').filter({ hasText: title }).getByRole('button', { name: 'Actual time' }).click();
         const list = ep.getByRole('dialog', { name: 'Time entries' });
-        await expect(list.getByRole('list', { name: 'Logged time' }).getByRole('listitem')).toHaveCount(2);
+        await expect(list.getByRole('list', { name: 'Logged time' }).getByRole('listitem')).toHaveCount(3);
         await expect(list.getByRole('button', { name: /^Edit/ })).toHaveCount(0);
 
         // sếp: cột Timesheet của Dashboard mở tuần của nhân viên, sửa được giờ dù đã nộp
@@ -98,7 +100,7 @@ test('nhân viên nhập lưới, nộp, khóa, thu hồi; sếp xem, sửa sau 
         await cell(page, 'Mon').fill('1h');
         await cell(page, 'Mon').press('Enter');
         expect((await edited).ok()).toBeTruthy();
-        await expect(row(page).locator('td').last()).toHaveText('3h');
+        await expect(row(page).locator('td').last()).toHaveText('3h 30m');
         await expect(page.getByRole('button', { name: 'Recall' })).toBeHidden();
 
         // thu hồi thì sửa lại được; màn hình hẹp chỉ cuộn trong bảng

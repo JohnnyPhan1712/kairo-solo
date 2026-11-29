@@ -303,15 +303,25 @@ class TimesheetTest extends TestCase
         $this->assertFalse(isset($this->owner->navItems()['timesheets']));
     }
 
+    public function test_add_task_finds_only_tasks_that_take_time(): void
+    {
+        $off = app(ProjectService::class)->create($this->owner, 'Off');
+        $this->makeTask('Write off', ['project_id' => $off->id]);
+        $this->makeTask('Write milestone', ['is_milestone' => true]);
+        $titles = fn (User $as) => $this->actingAs($as)->getJson('/search?type=tasks&time=1&q=Write')->assertOk()->json('tasks.*.title');
+        $this->assertSame(['Write'], $titles($this->owner));
+        $this->assertSame([], $titles($this->viewer));
+    }
+
     public function test_the_dashboard_tells_only_owners_who_submitted_the_last_due_week(): void
     {
         $this->submit();
         $status = fn (User $as) => app(TimeEntryService::class)->summary($this->project, $as, 'all')['timesheet'];
-        $this->assertSame(['week' => '2026-11-09', 'submitted' => []], $status($this->owner));
+        $this->assertSame(['week' => '2026-11-09', 'people' => [$this->owner->id, $this->editor->id], 'submitted' => []], $status($this->owner)); // Viewer không có giờ: không có timesheet
         $this->assertNull($status($this->editor));
         $this->travelTo('2026-11-20 08:59:00'); // thứ Sáu 15:59
         $this->assertSame('2026-11-09', $status($this->owner)['week']);
         $this->travelTo('2026-11-20 09:00:00');
-        $this->assertSame(['week' => self::WEEK, 'submitted' => [$this->editor->id]], $status($this->owner));
+        $this->assertSame([self::WEEK, [$this->editor->id]], [$status($this->owner)['week'], $status($this->owner)['submitted']]);
     }
 }

@@ -119,10 +119,10 @@ class TimesheetService
     }
 
     /**
-     * Cột Timesheet của Dashboard (chỉ Chủ dự án): tuần gần nhất đã tới hạn nộp và ai đã nộp.
+     * Cột Timesheet của Dashboard (chỉ Chủ dự án): tuần gần nhất đã tới hạn nộp và ai trong $userIds đã nộp.
      *
      * @param  Collection<int, int|string>  $userIds
-     * @return array{week: string, submitted: list<int>}
+     * @return array{week: string, people: list<int|string>, submitted: list<int>}
      */
     public function status(Collection $userIds, User $viewer): array
     {
@@ -130,12 +130,14 @@ class TimesheetService
         $monday = $now->copy()->startOfWeek(CarbonInterface::MONDAY);
         $week = ($now->gte($this->dueAt($monday)) ? $monday : $monday->subWeek())->toDateString();
 
-        return ['week' => $week, 'submitted' => TimesheetSubmission::where('week', $week)->whereIn('user_id', $userIds)->pluck('user_id')->values()->all()];
+        return ['week' => $week, 'people' => $userIds->values()->all(), 'submitted' => TimesheetSubmission::where('week', $week)->whereIn('user_id', $userIds)->pluck('user_id')->values()->all()];
     }
 
     /**
      * Nhắc Inbox một lần mỗi tuần, từ thứ Sáu 16:00 tới hết Chủ nhật giờ địa phương: chưa nộp, chưa tắt, và tuần này có việc
      * (đang phụ trách việc chưa xong, hoặc đã ghi giờ) ở dự án ghi giờ được.
+     *
+     * shortcut: cuối tuần mỗi phút hỏi lại người chưa được nhắc (1–4 truy vấn mỗi người); nhiều người dùng thì lọc trước bằng một câu.
      */
     public function remind(User $user): void
     {
