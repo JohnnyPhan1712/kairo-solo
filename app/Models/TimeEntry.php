@@ -20,6 +20,7 @@ class TimeEntry extends Model
     protected static function booted(): void
     {
         static::saving(fn (TimeEntry $entry) => app(TimeEntryService::class)->check($entry)); // gồm cả Undo tạo lại
+        static::deleting(fn (TimeEntry $entry) => app(TimeEntryService::class)->checkUnlocked($entry, User::whereKey($entry->user_id)->lockForUpdate()->firstOrFail()));
     }
 
     public function auditContainer(): ?Model

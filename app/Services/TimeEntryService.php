@@ -3,12 +3,15 @@
 namespace App\Services;
 
 use App\Models\Project;
+use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\TimesheetSubmission;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -23,13 +26,15 @@ class TimeEntryService
 
     const DAYS = 14;
 
-    public function __construct(private AuditService $audit) {}
+    public function __construct(private AuditService $audit, private TimesheetService $timesheets) {}
 
     /** Giờ đã ghi cho dự án hiện tại của việc (D3), mới nhất trước, kèm tổng. */
     public function of(?Task $task, User $viewer): array
     {
         $entries = $task ? TimeEntry::where('task_id', $task->id)->where('project_id', $task->project_id)
             ->with(['user:id,name', 'project', 'task'])->orderByDesc('spent_on')->orderByDesc('id')->get() : collect();
+
+        $submitted = TimesheetSubmission::where('user_id', $viewer->id)->pluck('week')->flip(); // BR108: tuần mình đã nộp
 
         return [
             'actual' => $entries->sum('minutes'),
@@ -38,7 +43,7 @@ class TimeEntryService
                 'user' => $e->user->only('id', 'name'),
                 'minutes' => $e->minutes,
                 'date' => $e->spent_on->toDateString(),
-                'can_update' => $viewer->can('update', $e),
+                'can_update' => $viewer->can('update', $e) && ! ($e->user_id === $viewer->id && $submitted->has(TimesheetSubmission::monday($e->spent_on->toDateString()))),
             ])->all(),
         ];
     }
@@ -99,6 +104,7 @@ class TimeEntryService
             'actual' => $actual->sum(),
             'estimated' => $estimated?->sum(),
             'elsewhere' => $range ? null : (int) self::elsewhere($logged(), $project)->sum('minutes'),
+            'timesheet' => $project->roleOf($viewer) === ProjectMember::OWNER ? $this->timesheets->status($ids, $viewer) : null,
             'weeks' => collect(range(0, self::WEEKS - 1))->map(function (int $i) use ($from, $byDay) {
                 $start = $from->copy()->addWeeks($i);
                 $end = $start->copy()->addDays(6)->toDateString();
@@ -170,6 +176,7 @@ class TimeEntryService
     {
         $user = User::whereKey($entry->user_id)->lockForUpdate()->firstOrFail();
         $day = $entry->spent_on->toDateString();
+        $this->checkUnlocked($entry, $user);
         if ($entry->isDirty('spent_on') && $day > now($user->timezone)->toDateString()) {
             throw ValidationException::withMessages(['date' => 'Time cannot be logged on a future date.']);
         }
@@ -177,6 +184,15 @@ class TimeEntryService
         if ($entry->minutes + $rest > self::DAY_MINUTES) {
             // không nói đã ghi bao nhiêu: Chủ dự án sửa hộ không được biết giờ ở dự án khác
             throw ValidationException::withMessages(['minutes' => 'One person can log up to 24 hours a day, across all projects.']);
+        }
+    }
+
+    /** D7, BR108: tuần đã nộp thì chính người đó không ghi, sửa, xóa được (cả ngày cũ lẫn ngày mới); Chủ dự án vẫn sửa, xóa giờ của người khác. */
+    public function checkUnlocked(TimeEntry $entry, User $user): void
+    {
+        $days = array_filter([$entry->spent_on, $entry->getOriginal('spent_on')]);
+        if (Auth::id() === $user->id && TimesheetSubmission::covers($user->id, ...array_map(fn ($d) => $d->toDateString(), $days))) {
+            throw ValidationException::withMessages(['date' => 'This timesheet is submitted. Recall it on the Timesheets page to change your time.']);
         }
     }
 }

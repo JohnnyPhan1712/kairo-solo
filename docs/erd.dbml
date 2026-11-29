@@ -286,6 +286,16 @@ Table project_budgets {
   updated_at timestamp
 }
 
+Table timesheet_submissions {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  week date [not null, note: 'thứ Hai; có dòng là đã nộp, thu hồi thì xóa (BR108)']
+  submitted_at timestamp [not null]
+  Indexes {
+    (user_id, week) [unique]
+  }
+}
+
 Table project_rates {
   id bigint [pk, increment]
   project_id bigint [not null]
@@ -574,6 +584,7 @@ Ref: time_entries.user_id > users.id [delete: restrict]
 Ref: project_budgets.project_id - projects.id [delete: cascade]
 Ref: project_rates.project_id > projects.id [delete: cascade]
 Ref: project_rates.user_id > users.id [delete: cascade]
+Ref: timesheet_submissions.user_id > users.id [delete: cascade]
 
 Ref: fields.user_id > users.id [delete: cascade]
 Ref: fields.project_id > projects.id [delete: cascade]
@@ -623,6 +634,7 @@ TableGroup viec [color: #C9863D] {
   time_entries
   project_budgets
   project_rates
+  timesheet_submissions
 }
 
 TableGroup to_chuc_viec [color: #9A7BC4] {
