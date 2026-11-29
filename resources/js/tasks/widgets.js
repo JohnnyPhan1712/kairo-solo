@@ -3,9 +3,9 @@ import { pad, iso, MONTHS, weekStart } from './helpers.js';
 import { api } from '../common/utils.js';
 
 export default function register(Alpine) {
-    // The "now" bar in the top bar: the time block of an open task under way, counting down to its end. Green while
-    // more than a quarter of the planned time is left, yellow after. Nothing under way: the next block. A missed block
-    // only shows in Schedule. The clock starts at the page's "now" and runs from there.
+    // Thẻ Schedule ở thanh dưới góc phải (BR29, như Asana): mỗi khối giờ đang chạy của việc chưa xong một thẻ, đếm ngược tới hết khối;
+    // xanh khi còn hơn một phần tư, vàng sau đó. Không có khối nào đang chạy: khối kế tiếp, chỉ trong 15 phút trước giờ. Khối lỡ chỉ ở
+    // Schedule. Đồng hồ bắt đầu từ "now" của trang rồi chạy theo máy.
     Alpine.data('nowBar', () => ({
         clock: +Alpine.store('tasks').now,
         init() {
@@ -23,24 +23,20 @@ export default function register(Alpine) {
             return this.plan.filter((b) => b.start <= this.clock).sort((a, b) => a.end - b.end);
         },
         get next() {
-            return this.plan.filter((b) => b.start > this.clock).sort((a, b) => a.start - b.start)[0] || null;
+            const b = this.plan.filter((x) => x.start > this.clock).sort((x, y) => x.start - y.start)[0];
+            return b && b.start - this.clock <= 15 * 60000 ? b : null;
         },
-        get cur() {
-            return this.active[0] || null;
+        share(b) {
+            return (b.end - this.clock) / (b.end - b.start);
         },
-        get share() {
-            const b = this.cur;
-            return b ? (b.end - this.clock) / (b.end - b.start) : 0;
-        },
-        get left() {
-            const s = Math.max(0, Math.floor((this.cur.end - this.clock) / 1000));
+        left(b) {
+            const s = Math.max(0, Math.floor((b.end - this.clock) / 1000));
             const p = (n) => String(n).padStart(2, '0');
             return `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
         },
-        get nextAt() {
-            const d = new Date(this.next.start);
-            const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-            return d.toDateString() === new Date(this.clock).toDateString() ? time : `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}, ${time}`;
+        at(b) {
+            const d = new Date(b.start);
+            return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
         },
     }));
 

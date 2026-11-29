@@ -30,7 +30,7 @@
     @endif
 </head>
 <body class="h-full overflow-hidden bg-bg text-fg" x-init="$watch('panel', (v) => v && (day = drawer = false)); $watch('nav', (v) => v ? $nextTick(() => $refs.rail.querySelector('a')?.focus()) : $refs.rail.contains(document.activeElement) && $refs.navBtn.focus())" x-data="{ panel: null, drawer: false, nav: false, day: (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"
-      @keydown.escape.window="panel = null; drawer = false; nav = false">
+      @keydown.escape.window="panel = null; drawer = false; nav = false" @open-task.window="panel = $event.detail; drawer = false; $nextTick(() => $dispatch('panel-full'))">
 @if ($nowPanel)<script>window.taskState = @js($nowState);</script>@endif
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">Skip to content</a>
 {{-- Icons picked from Alpine state (tab icons, field types, columns) for <x-icon-js>. --}}
@@ -170,7 +170,6 @@
                 <x-icon name="trash-2" :size="18" />
             </a>
             <div class="ml-auto flex items-center gap-1" role="toolbar" aria-label="Quick actions">
-                @include('planner.partials.now-bar')
                 @include('planner.partials.day-panel-button')
                 @include('calendars.partials.top-bar')
             </div>
@@ -189,6 +188,7 @@
 </div>
 {{-- $dispatch('app-toast', 'Saved') hoặc { text, undo, done } cho xóa kèm Undo 6 giây, Ctrl+Z (FR39) --}}
 @if ($review)@include('planner.partials.day-review')@endif
+@include('shared.dock')
 <x-toast />
 <x-shortcuts />
 <x-settings-dialog />

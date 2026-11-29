@@ -62,6 +62,12 @@ export default function register(Alpine) {
         toggle(t) {
             return this.on(t) ? this.stop() : this.start(t);
         },
+        // Bấm thẻ đồng hồ: trang có việc đó thì mở toàn trang, không thì sang trang dự án của việc
+        open() {
+            const c = this.cur;
+            if (Alpine.store('tasks').get(c.task)) window.dispatchEvent(new CustomEvent('open-task', { detail: c.task }));
+            else if (c.url) location.href = c.url;
+        },
     });
     const timer = Alpine.store('timer');
     setInterval(() => timer.cur && (timer.now = Date.now()), 1000);

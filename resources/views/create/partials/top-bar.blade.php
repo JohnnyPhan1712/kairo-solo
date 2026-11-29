@@ -78,11 +78,12 @@
         </section>
     </div>
 
-    {{-- Message: khung soạn nổi góc dưới phải như Asana "Draft message"; người được @mention nhận email như hiện có --}}
-    <template x-if="msg"><form role="dialog" aria-label="Draft message" @submit.prevent="sendMessage()" @keydown.escape.stop="msg = null"
-          class="fixed bottom-0 right-6 z-40 flex flex-col rounded-t-lg border border-b-0 border-line-strong bg-panel shadow-[0_-8px_30px_-8px_var(--shade)] max-w-[calc(100vw-1rem)]"
-          :class="msg?.big ? 'w-[720px] h-[70vh]' : 'w-[440px]'">
-        <header class="flex h-10 shrink-0 items-center gap-1 border-b border-line px-3.5">
+    {{-- Message: khung soạn như Asana "Draft message", nằm đầu thanh thẻ dưới góc phải (shared/dock, #dock-draft) cạnh thẻ đồng hồ;
+         người được @mention nhận email như hiện có --}}
+    <template x-teleport="#dock-draft"><div class="contents"><template x-if="msg"><form role="dialog" aria-label="Draft message" @submit.prevent="sendMessage()" @keydown.escape.stop="msg = null"
+          class="pointer-events-auto flex flex-col rounded-t-lg border border-b-0 border-line-strong bg-panel shadow-[0_-8px_30px_-8px_var(--shade)] max-w-[calc(100vw-1rem)]"
+          :class="msg?.min ? 'w-[300px]' : msg?.big ? 'w-[720px] h-[70vh]' : 'w-[440px]'">
+        <header class="flex h-12 shrink-0 items-center gap-1 border-b border-line px-3.5">
             <h2 class="text-[13px] font-semibold">Draft message</h2>
             <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="msg.min = !msg.min" :aria-label="msg?.min ? 'Restore' : 'Minimize'" :title="msg?.min ? 'Restore' : 'Minimize'"><x-icon name="chevron-down" :size="15" x-bind:class="msg?.min && 'rotate-180'" /></button>
             <button type="button" class="btn btn-quiet btn-icon btn-sm" x-show="!msg?.min" @click="msg.big = !msg.big" :aria-label="msg?.big ? 'Smaller' : 'Expand'" :title="msg?.big ? 'Smaller' : 'Expand'"><x-icon name="maximize-2" :size="14" /></button>
@@ -109,6 +110,6 @@
                 <button type="submit" class="btn btn-primary btn-sm ml-auto" :disabled="busy">Send</button>
             </div>
         </div>
-    </form></template>
+    </form></template></div></template>
 </div>
 @endif
