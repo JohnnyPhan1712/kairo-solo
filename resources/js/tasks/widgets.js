@@ -76,6 +76,7 @@ export default function register(Alpine) {
         open: false,
         pos: '',
         right: opts.right === true,
+        extraH: opts.extraH || 0, // chỗ chừa cho nội dung cao thêm sau khi mở (x-attach-menu: bước Attach a page)
         toggle() {
             this.open ? this.close() : this.show();
         },
