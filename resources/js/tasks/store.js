@@ -106,13 +106,13 @@ export default function register(Alpine, cfg) {
         colHint(code, key) {
             return this.lockHint({ access: (this.colRule(code, key) || {}).access, name: { due: 'the dates', assignee: 'the assignee', estimate: 'the estimate' }[key] });
         },
-        // G4, C2: ai sửa được việc thì đặt được Estimate, trừ khi cột bị khóa; mốc không có
+        // G4, C2: ai sửa được việc thì đặt được Estimate, trừ khi cột bị khóa; cả milestone (như Asana)
         canEstimate(t) {
-            return !t.milestone && this.canRestore(t) && !this.colLocked(t.project, 'estimate');
+            return this.canRestore(t) && !this.colLocked(t.project, 'estimate');
         },
-        // BR105: việc của dự án bật Time tracking (trừ mốc) có Actual time; ghi giờ khi sửa được việc
+        // BR105: việc của dự án bật Time tracking có Actual time; ghi giờ khi sửa được việc
         timed(t) {
-            return !t.milestone && !!(this.project(t.project) || {}).timeTracking;
+            return !!(this.project(t.project) || {}).timeTracking;
         },
         canLog(t) {
             return this.timed(t) && this.canRestore(t);

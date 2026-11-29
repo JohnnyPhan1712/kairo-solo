@@ -149,7 +149,7 @@ class TimesheetService
         }
         $projects = $this->projectIds($user);
         if ($projects->isEmpty() || TimesheetSubmission::where('user_id', $user->id)->where('week', $week)->exists()
-            || (Task::where('assignee_id', $user->id)->whereIn('project_id', $projects)->where('is_milestone', false)->where('status', '!=', Task::DONE)->doesntExist()
+            || (Task::where('assignee_id', $user->id)->whereIn('project_id', $projects)->where('status', '!=', Task::DONE)->doesntExist()
                 && TimeEntry::where('user_id', $user->id)->whereIn('project_id', $projects)->whereBetween('spent_on', [$week, $monday->copy()->addDays(6)->toDateString()])->doesntExist())) {
             return;
         }
@@ -177,7 +177,7 @@ class TimesheetService
             'title' => $task->title ?? ($project ? 'Deleted or moved tasks' : 'Time you logged there'),
             'done' => $task?->status === Task::DONE,
             'url' => $task ? route('projects.show', ['project' => $task->project_id, 'task' => $task->parent_id ?? $task->id]) : null,
-            'can_log' => $task && ! $task->is_milestone && $mine->contains($task->project_id),
+            'can_log' => $task && $mine->contains($task->project_id),
             'entries' => $entries,
         ];
     }
@@ -205,7 +205,7 @@ class TimesheetService
     {
         $from = CarbonImmutable::parse($week, $user->timezone);
 
-        return Task::where('assignee_id', $user->id)->whereIn('project_id', $projectIds)->where('is_milestone', false)
+        return Task::where('assignee_id', $user->id)->whereIn('project_id', $projectIds)
             ->where(fn ($q) => $q->where(fn ($q) => $q->where('due_at', '>=', $from->utc())->where('due_at', '<', $from->addWeek()->utc()))
                 ->orWhereBetween('planned_on', [$week, $from->addDays(6)->toDateString()]))
             ->with('project')->get();

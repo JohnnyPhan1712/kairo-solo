@@ -51,11 +51,11 @@ class BudgetService
                 'rate' => $rates[$id] ?? null, 'cost' => $cost[$id] ?? '0.00'])->values()->all(),
             'days' => $this->costed($project)->groupBy('spent_on')->orderBy('spent_on')->selectRaw('spent_on as day, '.self::MONEY)->toBase()->get()
                 ->map(fn ($d) => ['day' => $d->day, 'cost' => $d->money])->all(),
-            // Số thiếu: người có giờ chưa có đơn giá; việc chưa xong chưa có Estimate (trừ việc cha đã có việc con được ước tính); việc có Estimate chưa giao
+            // Số thiếu: người có giờ chưa có đơn giá; việc chưa xong chưa có Estimate (trừ milestone, việc cha đã có việc con được ước tính); việc có Estimate chưa giao
             'no_rate' => $this->worked($project)->diff($rates->keys())->values()->all(),
             'no_estimate' => $project->tasks()->where('is_milestone', false)->where('status', '!=', Task::DONE)->whereNull('estimate_minutes')
                 ->whereDoesntHave('subtasks', fn ($q) => $q->whereNotNull('estimate_minutes'))->pluck('tasks.id')->all(),
-            'unassigned' => $project->tasks()->where('is_milestone', false)->whereNotNull('estimate_minutes')->whereNull('assignee_id')->pluck('tasks.id')->all(),
+            'unassigned' => $project->tasks()->whereNotNull('estimate_minutes')->whereNull('assignee_id')->pluck('tasks.id')->all(),
         ];
     }
 
@@ -150,7 +150,7 @@ class BudgetService
 
     private function estimated(Project $project): string
     {
-        return $project->tasks()->where('is_milestone', false)->whereNotNull('estimate_minutes')
+        return $project->tasks()->whereNotNull('estimate_minutes')
             ->join('project_rates', fn ($j) => $j->on('project_rates.project_id', 'tasks.project_id')->on('project_rates.user_id', 'tasks.assignee_id'))
             ->selectRaw(str_replace('minutes', 'estimate_minutes', self::MONEY))->value('money');
     }

@@ -53,10 +53,6 @@ class TimeEntryService
 
     public function log(Task $task, User $user, int $minutes, ?string $date = null): TimeEntry
     {
-        if ($task->is_milestone) {
-            throw ValidationException::withMessages(['minutes' => 'Milestones have no time entries.']);
-        }
-
         return DB::transaction(fn () => TimeEntry::create(['task_id' => $task->id, 'project_id' => $task->project_id, 'user_id' => $user->id,
             'minutes' => $minutes, 'spent_on' => $date ?? now($user->timezone)->toDateString()]), self::ATTEMPTS);
     }
@@ -118,13 +114,13 @@ class TimeEntryService
     }
 
     /**
-     * Phút ước tính theo người phụ trách (khóa 0: chưa giao): mọi việc chưa xóa trừ mốc, xong hay chưa, việc cha và việc con tính riêng.
+     * Phút ước tính theo người phụ trách (khóa 0: chưa giao): mọi việc chưa xóa, cả milestone, xong hay chưa, việc cha và việc con tính riêng.
      *
      * @return Collection<int, int>
      */
     public static function estimates(Project $project): Collection
     {
-        return $project->tasks()->where('is_milestone', false)->whereNotNull('estimate_minutes')
+        return $project->tasks()->whereNotNull('estimate_minutes')
             ->groupBy(DB::raw('coalesce(assignee_id, 0)'))->selectRaw('coalesce(assignee_id, 0) as who, sum(estimate_minutes) as m')
             ->toBase()->pluck('m', 'who')->map(fn ($m) => (int) $m);
     }

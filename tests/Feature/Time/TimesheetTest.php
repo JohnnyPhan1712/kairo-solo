@@ -97,8 +97,8 @@ class TimesheetTest extends TestCase
         $week = $this->week($this->editor, null, '2026-11-20'); // ngày nào của tuần cũng được
         $this->assertSame([self::WEEK, '2026-11-18', null, true], [$week['week'], $week['today'], $week['submitted_at'], $week['own']]);
         $this->assertSame(['2026-11-16', '2026-11-22'], [$week['days'][0], $week['days'][6]]);
-        $this->assertSame(['Due Sunday', 'Planned', 'Write'], $this->titles($week));
-        $row = $week['projects'][0]['rows'][2];
+        $this->assertSame(['Due Sunday', 'Milestone', 'Planned', 'Write'], $this->titles($week));
+        $row = $week['projects'][0]['rows'][3];
         $this->assertSame([30, 45], array_column($row['entries'], 'minutes'));
         $this->assertTrue($row['can_log'] && $row['entries'][0]['can_update']);
     }
@@ -309,7 +309,7 @@ class TimesheetTest extends TestCase
         $this->makeTask('Write off', ['project_id' => $off->id]);
         $this->makeTask('Write milestone', ['is_milestone' => true]);
         $titles = fn (User $as) => $this->actingAs($as)->getJson('/search?type=tasks&time=1&q=Write')->assertOk()->json('tasks.*.title');
-        $this->assertSame(['Write'], $titles($this->owner));
+        $this->assertSame(['Write milestone', 'Write'], $titles($this->owner));
         $this->assertSame([], $titles($this->viewer));
     }
 

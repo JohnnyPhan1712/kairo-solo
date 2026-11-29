@@ -89,7 +89,7 @@ class TimeEntryTest extends TestCase
         $this->actingAs($this->editor)->postJson($this->url($personal), ['minutes' => 30])->assertForbidden();
         $this->getJson($this->url($personal))->assertForbidden();
         $milestone = $this->makeTask(['is_milestone' => true]);
-        $this->postJson($this->url($milestone), ['minutes' => 30])->assertJsonValidationErrors('minutes');
+        $this->postJson($this->url($milestone), ['minutes' => 30])->assertCreated();
         $this->postJson($this->url($this->makeTask(['parent_id' => $this->task->id])), ['minutes' => 30])->assertCreated();
         $this->postJson($this->url($this->makeTask(['status' => Task::DONE])), ['minutes' => 30])->assertCreated();
 

@@ -102,15 +102,12 @@ class TaskDates
 
     /**
      * Thời lượng ước tính (của việc: ai sửa được việc thì đặt được, cột khóa được bằng Field access ở TaskService, G4
-     * 2026-11-29; mốc không có) và BR23 mở rộng (2026-11-07): chỉ việc todo, không phải mốc, mình phụ trách mới có ngày kế
+     * 2026-11-29; cả milestone, 2026-11-30) và BR23 mở rộng (2026-11-07): chỉ việc todo, không phải mốc, mình phụ trách mới có ngày kế
      * hoạch; ngày đó (00:00 theo múi giờ người dùng) phải trước hạn, trừ việc đã quá hạn. Chỉ người phụ trách đặt hoặc bỏ.
      */
     public static function setPlanned(Task $task, User $user, array $data): void
     {
         if (array_key_exists('estimate', $data) && $data['estimate'] !== $task->estimate_minutes) {
-            if ($task->is_milestone && $data['estimate']) {
-                self::fail('estimate', 'Milestones have no estimate.');
-            }
             $task->estimate_minutes = $data['estimate'];
         }
         $planned = ($data['planned'] ?? null) ?: null;

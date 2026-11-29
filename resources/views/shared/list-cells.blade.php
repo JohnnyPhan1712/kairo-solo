@@ -54,7 +54,7 @@
             </div>
         </template>
         {{-- Estimated time (Đợt 17, G4): popup chung với panel và Planner; ai sửa được việc thì sửa được, trừ khi cột bị khóa --}}
-        <template x-if="c.key === 'estimate' && !t.milestone">
+        <template x-if="c.key === 'estimate'">
             <div class="w-full min-w-0">
                 <template x-if="$store.tasks.canEstimate(t)">
                     <x-estimate-picker class="w-full min-w-0" align="left">

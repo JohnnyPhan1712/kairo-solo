@@ -64,7 +64,7 @@ class TaskPresenter
     public function present(Task $task, User $viewer, ?array $visible = null): array
     {
         $task->loadMissing(self::relations());
-        $timed = $task->project?->time_tracking && ! $task->is_milestone;
+        $timed = (bool) $task->project?->time_tracking;
         $timed && ! array_key_exists('actual_minutes', $task->getAttributes()) && self::loadActual($task);
         $tz = $viewer->timezone;
         $mine = (int) $task->assignee_id === $viewer->id;
@@ -79,8 +79,8 @@ class TaskPresenter
             'start' => TaskDates::formatStart($task) ?? '',
             'repeat' => $task->repeat ?? '',
             'due' => TaskDates::formatDue($task->due_at, $tz),
-            'estimate' => $task->is_milestone ? null : $task->estimate_minutes, // G4: của việc, mọi người xem được việc đều thấy
-            'actual' => $timed ? (int) $task->getAttribute('actual_minutes') : null, // BR105: dự án tắt Time tracking, việc cá nhân, mốc: không có
+            'estimate' => $task->estimate_minutes, // G4: của việc, mọi người xem được việc đều thấy
+            'actual' => $timed ? (int) $task->getAttribute('actual_minutes') : null, // BR105: dự án tắt Time tracking, việc cá nhân: không có
             // Đợt 17: Planned là của người phụ trách, người khác không nhận
             'planned' => $mine ? ($task->planned_on?->toDateString() ?? '') : '',
             'project' => $task->project?->only('id', 'name'),

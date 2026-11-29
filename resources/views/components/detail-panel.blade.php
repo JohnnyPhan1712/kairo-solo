@@ -203,8 +203,8 @@
                     </dd>
                     {{-- Estimated time (Đợt 17, G4): của việc; dự án bật Time tracking thì luôn hiện, không thì chỉ khi đã có (đặt lần đầu ở cột
                          Estimated time của List hoặc dòng Planner) --}}
-                    <dt x-show="!t.milestone && (t.estimate || $store.tasks.timed(t))" class="text-fg-3">Estimated</dt>
-                    <dd x-show="!t.milestone && (t.estimate || $store.tasks.timed(t))" class="min-w-0">
+                    <dt x-show="t.estimate || $store.tasks.timed(t)" class="text-fg-3">Estimated</dt>
+                    <dd x-show="t.estimate || $store.tasks.timed(t)" class="min-w-0">
                         <template x-if="$store.tasks.canEstimate(t)">
                             <x-estimate-picker>
                                 <x-slot:trigger>
