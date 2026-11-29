@@ -46,6 +46,9 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI'),
+        // 2026-11-29, Google Picker (gắn tệp Drive): API key giới hạn theo HTTP referrer, app_id = số project Google Cloud
+        'api_key' => env('GOOGLE_API_KEY'),
+        'app_id' => env('GOOGLE_APP_ID'),
     ],
 
     'slack' => [

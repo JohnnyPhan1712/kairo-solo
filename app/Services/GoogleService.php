@@ -33,6 +33,15 @@ class GoogleService
 
     const SCOPES = [self::MEET_SCOPE, self::CALENDAR_LIST_SCOPE, self::CALENDAR_READ_SCOPE, self::CALENDAR_WRITE_SCOPE];
 
+    /**
+     * 2026-11-29: gắn tệp Google Drive bằng Picker. Chỉ tệp người dùng tự chọn (không phải qua xác minh app của Google);
+     * không nằm trong SCOPES: chỉ xin khi người dùng bấm Google Drive lần đầu (như Asana).
+     */
+    const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+
+    /** Mọi quyền Kairo biết: Google trả về cả quyền đã cấp trước (include_granted_scopes). */
+    const KNOWN_SCOPES = [...self::SCOPES, self::DRIVE_SCOPE];
+
     /** Gia hạn access token khi còn dưới số giây này. */
     const REFRESH_MARGIN = 60;
 
@@ -41,13 +50,14 @@ class GoogleService
         return config('services.google.redirect') ?: rtrim(config('app.url'), '/').'/google/callback';
     }
 
-    public function authUrl(string $state): string
+    /** @param  list<string>  $scopes  quyền xin lần này (Drive xin riêng, quyền đã cấp vẫn giữ) */
+    public function authUrl(string $state, array $scopes = self::SCOPES): string
     {
         return self::AUTH_URL.'?'.http_build_query([
             'client_id' => config('services.google.client_id'),
             'redirect_uri' => $this->redirectUri(),
             'response_type' => 'code',
-            'scope' => 'openid email '.implode(' ', self::SCOPES),
+            'scope' => 'openid email '.implode(' ', $scopes),
             'access_type' => 'offline',
             'include_granted_scopes' => 'true', // cấp thêm quyền giữ các quyền đã cấp
             'prompt' => 'consent', // luôn có refresh token, kể cả lần kết nối lại
@@ -57,14 +67,14 @@ class GoogleService
 
     /**
      * Đổi mã cấp quyền lấy token, lưu kết nối của $user (ghi đè kết nối cũ). Google cho bỏ tick từng quyền: cần ít nhất quyền
-     * Meet hoặc quyền đọc lịch; quyền được cấp lưu ở `scopes`, mỗi tính năng tự kiểm (GoogleConnection::allows).
+     * Meet, quyền đọc lịch hoặc quyền Drive; quyền được cấp lưu ở `scopes`, mỗi tính năng tự kiểm (GoogleConnection::allows).
      */
     public function connect(User $user, string $code): GoogleConnection
     {
         $res = $this->token(['code' => $code, 'grant_type' => 'authorization_code', 'redirect_uri' => $this->redirectUri()]);
-        $granted = array_values(array_intersect(self::SCOPES, explode(' ', $res['scope'] ?? '')));
-        if (! array_intersect([self::MEET_SCOPE, self::CALENDAR_READ_SCOPE], $granted)) {
-            $this->fail('Kairo needs permission to read your Google Meet transcripts or your calendar. Connect again and keep those boxes ticked.');
+        $granted = array_values(array_intersect(self::KNOWN_SCOPES, explode(' ', $res['scope'] ?? '')));
+        if (! array_intersect([self::MEET_SCOPE, self::CALENDAR_READ_SCOPE, self::DRIVE_SCOPE], $granted)) {
+            $this->fail('Kairo needs at least one of the permissions you were asked for. Connect again and keep the boxes ticked.');
         }
         if (empty($res['refresh_token'])) {
             $this->fail('Google did not give Kairo lasting access. Connect again.');

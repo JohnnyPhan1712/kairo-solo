@@ -62,6 +62,7 @@
         <button type="button" class="btn btn-primary btn-sm rounded-l-none border-l border-l-black/25 px-1.5" @click="toggleMenu('addFile')" :aria-expanded="menu === 'addFile'" aria-haspopup="dialog" aria-label="Upload, add a link or a page" title="Upload, add a link or a page"><x-icon name="chevron-down" :size="15" /></button>
         <div x-cloak x-show="menu === 'addFile'" role="dialog" aria-label="Add a file, a link or a page" class="{{ $popLeft }} w-80 p-1">
             <button type="button" class="{{ $item }}" @click="menu = null; $refs.upload.click()"><x-icon name="upload" :size="15" class="text-fg-3" />Upload a file<span class="ml-auto text-[12px] text-fg-3">or drop it on the page</span></button>
+            <button type="button" class="{{ $item }}" @click="menu = null; $store.tasks.pickDrive($store.tasks.owner(scope))"><x-icon name="google-drive" :size="15" />Google Drive<span class="ml-auto text-[12px] text-fg-3">link files you pick</span></button>
             <button type="button" class="{{ $item }}" @click="newPage()"><x-icon name="file-text" :size="15" class="text-fg-3" />New page<span class="ml-auto text-[12px] text-fg-3">notes, a brief</span></button>
             {{-- Đợt 14: gắn một Page cá nhân của mình vào dự án dưới dạng liên kết; Page vẫn thuộc mình --}}
             <template x-if="mode === 'project' && $store.tasks.pages.some((p) => p.scope === 'my')">
