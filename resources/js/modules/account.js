@@ -70,7 +70,7 @@ export default function register(Alpine) {
         async show(s) {
             const [name, q] = s.split('?'); // 'integrations?add=1': query cho phần thân
             if (q) this.extra = q;
-            s = name;
+            s = name === 'apps' ? 'integrations' : name; // 2026-11-29: mục Apps gộp vào Integrations, link cũ vẫn mở đúng chỗ
             if (!urls[s]) s = 'profile';
             this.sec = s;
             this.loading = true;

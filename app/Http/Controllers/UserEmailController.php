@@ -7,7 +7,7 @@ use App\Services\UserEmailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** Settings › Profile › Other emails (Email forwarding kiểu Asana, 2026-11-28): thêm, gửi lại link, xóa, xác minh email phụ. */
+/** Settings › Account › Manage emails (Email forwarding kiểu Asana, 2026-11-28): thêm, gửi lại link, xóa, xác minh email phụ. */
 class UserEmailController extends Controller
 {
     public function __construct(private UserEmailService $emails) {}
@@ -38,7 +38,7 @@ class UserEmailController extends Controller
     {
         $ok = $this->emails->verify($this->mine($request, $userEmail));
 
-        return redirect()->route('profile.edit')
+        return redirect()->route('settings.account')
             ->with('status', $ok ? "{$userEmail->email} is confirmed" : 'This email now belongs to another Kairo account');
     }
 

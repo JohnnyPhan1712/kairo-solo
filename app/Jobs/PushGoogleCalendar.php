@@ -60,7 +60,7 @@ class PushGoogleCalendar implements ShouldBeUniqueUntilProcessing, ShouldQueueAf
         try {
             $push->reconcile($user);
         } catch (ReconnectNeeded) {
-            // mất quyền: Settings › Apps đã báo kết nối lại; lần đối soát mỗi giờ thử lại sau khi kết nối
+            // mất quyền: Settings › Integrations đã báo kết nối lại; lần đối soát mỗi giờ thử lại sau khi kết nối
         } catch (Throwable $e) {
             report($e); // Google tạm lỗi: lần đối soát mỗi giờ làm lại; không để lỗi lan ra request lưu việc (hàng đợi sync)
         }

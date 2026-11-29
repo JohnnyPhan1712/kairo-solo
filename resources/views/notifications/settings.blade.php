@@ -1,6 +1,6 @@
 {{-- Settings → Notifications (UC34, FR36). Công tắc lưu ngay (UC34 bước 3) nên không có nút Save.
      Đợt 26 như Asana: Browser notifications; Email notifications chia nhóm Updates on your work / Communication / Summaries,
-     nhãn ngắn không mô tả; Do not disturb có Pause và lịch riêng (khung giờ + ngày nghỉ). Giờ làm việc nay ở Settings › Schedule. --}}
+     nhãn ngắn không mô tả; 2026-11-29: các thẻ đóng sẵn như Asana; Do not disturb có Pause và lịch riêng (khung giờ + ngày nghỉ). Giờ làm việc nay ở Settings › Schedule. --}}
 @php
     $stages = [['remind_week_before', '7 days before'], ['remind_day_before', '1 day before'], ['remind_hour_before', '1 hour before'], ['remind_at_due', 'When due']];
     $groups = [
@@ -38,7 +38,7 @@
             <input type="checkbox" role="switch" class="switch" x-show="s.browser_notify && perm === 'granted'" x-cloak :checked="s.browser_notify" @change="save('browser_notify', $event.target.checked)" aria-label="Browser notifications">
         </section>
 
-        <details open class="group {{ $box }}">
+        <details class="group {{ $box }}">
             <summary class="flex cursor-pointer list-none items-center gap-4 p-4">
                 <x-icon name="mail" :size="22" class="shrink-0 text-fg-3" />
                 <span class="min-w-0 flex-1 font-semibold">Email notifications</span>
@@ -59,27 +59,26 @@
                                 </div>
                             @else
                                 <label class="flex cursor-pointer items-center gap-3 text-[13px]"><input type="checkbox" class="check" :checked="s.{{ $k }}" @change="save('{{ $k }}', $event.target.checked)">{{ $label }}</label>
-                                @if ($k === 'day_review')
-                                    <p class="-mt-1 pl-7 text-[12px] text-fg-3">Show Today, Missed and Due soon the first time you open Kairo each day.</p>
-                                @endif
                             @endif
                         @endforeach
                     </fieldset>
                 @endforeach
                 <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4 text-[12px] text-fg-3">
-                    <span class="min-w-0 flex-1">Emails go to {{ $user->email }}.</span>
+                    <span class="min-w-0 flex-1"><span class="block font-semibold text-fg-2">Preferred notification email</span>{{ $user->email }}</span>
                     <x-btn size="sm" icon="mail" x-bind:disabled="sending" @click="test()"><span x-text="sending ? 'Sending…' : 'Send a test email'"></span></x-btn>
                 </div>
             </div>
         </details>
 
         {{-- Do not disturb (Asana): Pause notifications + Schedule (khung giờ, ngày nghỉ); áp cho email và thông báo trình duyệt --}}
-        <section class="{{ $box }} flex flex-col gap-4 p-4">
-            <div class="flex items-center gap-4">
+        <details class="group {{ $box }}">
+            <summary class="flex cursor-pointer list-none items-center gap-4 p-4">
                 <x-icon name="bell-off" :size="22" class="shrink-0 text-fg-3" />
-                <h2 class="min-w-0 flex-1 font-semibold">Do not disturb</h2>
-            </div>
-            <div class="flex flex-wrap items-center gap-3 pl-[38px]">
+                <span class="min-w-0 flex-1 font-semibold">Do not disturb</span>
+                <x-icon name="chevron-down" :size="16" class="text-fg-3 transition-transform group-open:rotate-180" />
+            </summary>
+            <div class="flex flex-col gap-4 border-t border-line p-4">
+            <div class="flex flex-wrap items-center gap-3">
                 <template x-if="!s.paused">
                     <x-popover panel-class="w-56 p-1">
                         <x-slot:trigger>
@@ -97,7 +96,7 @@
                         <button type="button" class="btn btn-sm" @click="pause(null)">Resume</button></p>
                 </template>
             </div>
-            <div class="flex flex-col gap-3 pl-[38px] text-[13px]">
+            <div class="flex flex-col gap-3 text-[13px]">
                 <p class="font-semibold">Schedule</p>
                 <div class="flex flex-wrap items-center gap-2">
                     <label class="flex cursor-pointer items-center gap-3"><input type="checkbox" class="check" :checked="s.quiet_on" @change="save('quiet_on', $event.target.checked)">Do not notify me from:</label>
@@ -116,6 +115,7 @@
                     @endforeach
                 </div>
             </div>
-        </section>
+            </div>
+        </details>
     </div>
 </x-app-shell>

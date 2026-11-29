@@ -1,6 +1,6 @@
 {{-- Đợt 25: menu ⌄ cạnh "My tasks" như Asana (Add tasks via email, Sync/Export ›), bỏ Add tasks via AI và Google Sheets.
      Nằm trong taskView (mode my): CSV mở hộp Export đặt sẵn All tasks, All columns; Print là printView().
-     2026-11-27: bỏ link .ics; mục Google Calendar mở Settings › Apps (Kairo tự ghi Due lên lịch chính).
+     2026-11-27: bỏ link .ics; mục Google Calendar mở Settings › Integrations (Kairo tự ghi Due lên lịch chính).
      2026-11-28: địa chỉ chung x@ như Asana (nhận ra người qua email gửi); địa chỉ có mã ở Settings › Inbox address. --}}
 @php
     $user = auth()->user();
@@ -17,7 +17,7 @@
             <div class="relative" @mouseenter="sub = true" @mouseleave="sub = false">
                 <button type="button" role="menuitem" class="{{ $row }}" @click="sub = !sub" :aria-expanded="sub" aria-haspopup="menu">Sync/Export<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
                 <div x-show="sub" x-cloak class="absolute left-full top-0 ml-1 w-60 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" role="menu" aria-label="Sync/Export">
-                    <button type="button" role="menuitem" class="{{ $row }}" @click="close(); $dispatch('open-settings', 'apps')"><x-icon name="calendar" :size="15" class="text-fg-3" />Google Calendar</button>
+                    <button type="button" role="menuitem" class="{{ $row }}" @click="close(); $dispatch('open-settings', 'integrations')"><x-icon name="calendar" :size="15" class="text-fg-3" />Google Calendar</button>
                     <button type="button" role="menuitem" class="{{ $row }}" @click="close(); exp = { rows: 'all', cols: 'all', subs: false }">CSV</button>
                     <button type="button" role="menuitem" class="{{ $row }}" @click="close(); printView()">Print</button>
                 </div>
@@ -41,7 +41,7 @@
                         <li>The subject will be the task name</li>
                         <li>The body will be the task description</li>
                         <li>All email attachments will be attached to the task</li>
-                        <li>Send it from {{ $user->email }} or another email you confirmed in Settings › Profile, with this address in To or Cc (not Bcc)</li>
+                        <li>Send it from {{ $user->email }} or another email you confirmed in Settings › Account, with this address in To or Cc (not Bcc)</li>
                         <li>Each project has its own address too, to add the task straight to that project</li>
                     </ul>
                     <a href="{{ url('/settings/inbox-address') }}" class="mt-4 inline-block text-accent-text hover:underline">Learn more</a>

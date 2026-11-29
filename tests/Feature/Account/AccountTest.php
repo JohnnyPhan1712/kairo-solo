@@ -122,6 +122,19 @@ class AccountTest extends TestCase
         $this->assertTrue(Hash::check('new-password', $user->fresh()->password));
     }
 
+    /** 2026-11-29: hộp Settings lưu Profile khi rời ô và Schedule khi đổi, bằng JSON (không nút Save) */
+    public function test_profile_and_schedule_save_as_json_from_the_dialog(): void
+    {
+        $user = User::factory()->create(['name' => 'Old']);
+        $this->actingAs($user)->patchJson('/profile', ['name' => '', 'about' => 'x'])->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->patchJson('/profile', ['name' => 'New', 'about' => 'Hi'])->assertOk()->assertJson(['saved' => true]);
+        $this->assertSame(['New', 'Hi'], [$user->fresh()->name, $user->fresh()->about]);
+
+        $this->patchJson('/settings/schedule', ['hours' => [2 => ['start' => '10:00', 'end' => '09:00']]])->assertUnprocessable();
+        $this->patchJson('/settings/schedule', ['hours' => [2 => ['start' => '09:00', 'end' => '11:30']]])->assertOk()->assertJson(['saved' => true]);
+        $this->assertSame([2 => '09:00:00'], $user->workingHours()->pluck('start_time', 'weekday')->all());
+    }
+
     public function test_accounts_cannot_be_deleted(): void
     {
         $user = User::factory()->create();

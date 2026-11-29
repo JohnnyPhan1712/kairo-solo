@@ -13,7 +13,7 @@
             <li>create and update projects, post messages, and add members after you confirm</li>
             <li>plan tasks, add, move or remove time blocks, and set your Out of office days</li>
         </ul>
-        <p class="mt-2 text-fg-3">Anything it deletes goes to your Trash for 30 days. You can disconnect it any time in Settings › Apps.</p>
+        <p class="mt-2 text-fg-3">Anything it deletes goes to your Trash for 30 days. You can disconnect it any time in Settings › Integrations.</p>
     </div>
     @if (in_array($redirect, ['claude.ai', 'claude.com'], true))
         <p class="mt-3 break-all text-center text-[12px] text-fg-3">After you choose, you go back to {{ $redirect }}</p>

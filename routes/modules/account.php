@@ -35,6 +35,6 @@ Route::middleware('auth')->group(function () {
     // người khác thêm cùng email rồi để chủ hộp thư bấm cũng không được); chưa đăng nhập thì đăng nhập xong quay lại link
     Route::get('/settings/emails/{userEmail}/verify', [UserEmailController::class, 'verify'])->name('emails.verify')->middleware('signed');
     // MCP (2026-11-25): ứng dụng đã kết nối qua OAuth
-    Route::get('/settings/apps', [ConnectedAppController::class, 'index'])->name('settings.apps')->middleware('settings:apps');
+    Route::get('/settings/apps', [ConnectedAppController::class, 'index'])->name('settings.apps')->middleware('settings:integrations');
     Route::delete('/settings/apps/{client}', [ConnectedAppController::class, 'destroy'])->name('settings.apps.destroy');
 });

@@ -11,7 +11,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Crypt;
 
 /**
- * Link iCal của lịch kế hoạch (BR34, 2026-11-29). Settings › Apps tạo hoặc đổi link (link cũ hết hiệu lực ngay);
+ * Link iCal của lịch kế hoạch (BR34, 2026-11-29). Settings › Schedule tạo hoặc đổi link (link cũ hết hiệu lực ngay);
  * GET /ical/{user}/{token}.ics cho ứng dụng lịch ngoài, không session (NFR12).
  */
 class PlanFeedController extends Controller
@@ -20,7 +20,7 @@ class PlanFeedController extends Controller
     {
         $request->user()->forceFill(['calendar_token' => User::newToken()])->save();
 
-        return redirect()->route('settings.apps')->with('status', 'New link ready. Copy it into your calendar app.');
+        return back()->with('status', 'New link ready. Copy it into your calendar app.');
     }
 
     /** Sai token, chưa tạo link, tài khoản bị khóa: đều 404 như không tồn tại. */

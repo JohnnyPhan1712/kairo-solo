@@ -52,7 +52,7 @@ class InboxAddressTest extends TestCase
         $this->deliver($this->me->inbox_token.'@in.kairo.test', 'Sent to the private address');
 
         $this->actingAs($this->me)->get('/settings/inbox-address?partial=1')->assertOk()
-            ->assertSeeInOrder(['x@in.kairo.test', $this->me->email.' or me@uit.edu.vn', 'For Gmail auto-forwarding rules', $this->me->inbox_token.'@in.kairo.test'])
+            ->assertSeeInOrder(['x@in.kairo.test', 'Emails sent from', $this->me->email, 'me@uit.edu.vn', 'For Gmail auto-forwarding rules', $this->me->inbox_token.'@in.kairo.test'])
             ->assertDontSee('pending@uit.edu.vn')
             ->assertSeeInOrder(['Sent to the private address', 'Private address', 'Sent to the shared address', 'x@in.kairo.test']);
     }

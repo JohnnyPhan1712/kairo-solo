@@ -1,28 +1,30 @@
 {{-- Settings → Inbox address (UC32, FR34, UC31). Như Email forwarding của Asana (2026-11-28): địa chỉ chung dễ gõ `x@` nhận ra
-     người qua email gửi (email chính, email phụ đã xác minh ở Profile; kiểm chữ ký DKIM), `x+p<id>` cho dự án (giao cho người đầu
+     người qua email gửi (email chính, email phụ đã xác minh ở Account; kiểm chữ ký DKIM), `x+p<id>` cho dự án (giao cho người đầu
      tiên ở To nhận việc được). Địa chỉ có mã bí mật bên dưới cho quy tắc tự chuyển tiếp của Gmail (thư tự chuyển tiếp mang From
      của người gửi gốc); tạo lại thì địa chỉ cũ ngừng nhận. Mất quyền dự án thì việc vào My tasks kèm lý do ở Inbox (2026-11-19). --}}
 <x-app-shell title="Inbox address" active="settings">
     <x-settings-tabs active="email" />
-    <x-page-head title="Inbox address" sub="Send or forward an email here and it becomes a task." />
     @if (session('status'))
         <div x-data x-init="$dispatch('app-toast', @js(session('status')))"></div>
     @endif
-    <div class="px-6 pb-8 max-w-[900px] flex flex-col gap-8" x-data="{ copied: null, confirm: false, copy(text, key) { navigator.clipboard.writeText(text).then(() => { this.copied = key; setTimeout(() => this.copied = null, 1800) }, () => {}) } }">
-        <section aria-label="Your address">
-            <div class="flex items-center gap-2">
-                <input class="input num text-[14px] !h-10 max-w-[460px]" readonly value="{{ $shared }}" aria-label="Inbox address" @focus="$el.select()">
-                <x-btn icon="copy" class="!h-10" @click="copy({{ \Illuminate\Support\Js::from($shared) }}, 'shared')"><span x-text="copied === 'shared' ? 'Copied' : 'Copy'"></span></x-btn>
-            </div>
-            <p class="mt-2 text-[13px] text-fg-2">@if ($senders->isNotEmpty())Send from <span class="font-medium">{{ $senders->join(', ', ' or ') }}</span> and the email becomes a task in My tasks.@endif
-                Put this address in To or Cc, not Bcc.
-                <a href="{{ route('profile.edit') }}" class="text-accent-text underline underline-offset-2 hover:no-underline">Add another email</a></p>
-            <p class="mt-1 text-[13px] text-fg-2">To add the task to a project instead, put <span class="num">+p</span> and the project number before the @. It lands in the project’s first section, assigned to the first project member in To.@if ($projects->isNotEmpty()) Each address is ready to copy under Project addresses.@endif</p>
-            <p class="mt-1 text-[12px] text-fg-3">Subject becomes the title, body the description, attachments the files (Re: and Fwd: dropped, files too large or the wrong type skipped).</p>
+    {{-- 2026-11-29: chữ và bố cục theo Email forwarding của Asana; bảng email gửi, thêm bớt email ở Settings › Account --}}
+    <div class="px-6 py-5 pb-8 max-w-[680px] flex flex-col gap-8 text-[13px]" x-data="{ copied: null, confirm: false, copy(text, key) { navigator.clipboard.writeText(text).then(() => { this.copied = key; setTimeout(() => this.copied = null, 1800) }, () => {}) } }">
+        <section aria-label="Your address" class="flex flex-col gap-3">
+            <p>You can create tasks from email addresses associated with Kairo.</p>
+            <p class="flex flex-wrap items-center gap-x-1.5 gap-y-1">Create tasks by emailing <span class="num font-semibold">{{ $shared }}</span>
+                <x-btn size="sm" variant="quiet" icon="copy" aria-label="Copy address" @click="copy({{ \Illuminate\Support\Js::from($shared) }}, 'shared')"><span x-text="copied === 'shared' ? 'Copied' : 'Copy'"></span></x-btn>
+                Tasks emailed will appear in your My tasks list.</p>
+            <ul class="list-disc pl-5 text-fg-2 [&>li]:mt-1">
+                <li>The subject line will be the task name</li>
+                <li>The body will be the task description</li>
+                <li>All email attachments will be attached to the task</li>
+                <li>Put the address in To or Cc, not Bcc</li>
+                <li>Add <span class="num">+p</span> and the project number before the @ to create the task in that project</li>
+            </ul>
         </section>
 
         @if ($projects->isNotEmpty())
-            <details class="group rounded-md border border-line max-w-[760px] -mt-4">
+            <details class="group rounded-md border border-line -mt-4">
                 <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-[13px] font-semibold">
                     <span class="flex-1">Project addresses ({{ $projects->count() }})</span>
                     <x-icon name="chevron-down" :size="16" class="text-fg-3 transition-transform group-open:rotate-180" />
@@ -43,15 +45,29 @@
             </details>
         @endif
 
+        <section aria-label="Emails sent from">
+            <table class="tbl">
+                <thead><tr><th>Emails sent from</th><th>Create tasks in</th></tr></thead>
+                <tbody>
+                    @forelse ($senders as $email)
+                        <tr><td>{{ $email }}</td><td class="text-fg-2">My tasks</td></tr>
+                    @empty
+                        <tr><td colspan="2" class="text-fg-3">No confirmed email yet</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+            <p class="mt-2 text-fg-2">Add or remove emails from the <button type="button" class="text-accent-text underline underline-offset-2 hover:no-underline" @click="$dispatch('open-settings', 'account')">Account tab</button>.</p>
+        </section>
+
         {{-- Địa chỉ có mã: thư tự chuyển tiếp không qua kiểm người gửi, nên địa chỉ là bí mật --}}
         <section aria-labelledby="auto-forward">
             <h2 id="auto-forward" class="text-[15px] font-semibold">For Gmail auto-forwarding rules</h2>
-            <p class="mt-0.5 mb-2 text-[13px] text-fg-2">Automatically forwarded emails keep the original sender, so use this private address in a forwarding rule instead. Its tasks go to My tasks.</p>
+            <div class="mb-2"></div>
             <div class="flex items-center gap-2">
                 <input class="input num text-[14px] !h-10 max-w-[460px]" readonly value="{{ $address }}" aria-label="Private forwarding address" @focus="$el.select()">
                 <x-btn icon="copy" class="!h-10" @click="copy({{ \Illuminate\Support\Js::from($address) }}, 'me')"><span x-text="copied === 'me' ? 'Copied' : 'Copy'"></span></x-btn>
             </div>
-            <p class="mt-2 text-[12px] text-fg-3">Anyone who knows this address can add tasks for you, so treat it like a password.
+            <p class="mt-2 text-[12px] text-fg-3">Anyone with this address can add tasks for you.
                 <button type="button" class="text-accent-text underline underline-offset-2 hover:no-underline" x-show="!confirm" @click="confirm = true">Generate a new address</button></p>
             <form method="POST" action="{{ route('inbox-address') }}" x-cloak x-show="confirm" class="mt-3 flex items-center gap-3 rounded-md border border-line bg-panel px-3 py-2.5 w-fit">
                 @csrf
@@ -64,7 +80,7 @@
         <section aria-label="Recent emails">
             <h2 class="text-[15px] font-semibold mb-2">Recent emails</h2>
             @if ($emails->isEmpty())
-                <p class="text-[13px] text-fg-2">Nothing yet. Forward an email to the address above and it will show up here.</p>
+                <p class="text-fg-3">No emails yet</p>
             @else
                 <table class="tbl">
                     <thead><tr><th>Subject</th><th>From</th><th>To</th><th>Received</th><th>Result</th></tr></thead>

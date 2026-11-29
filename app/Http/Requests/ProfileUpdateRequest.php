@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * UC03: hồ sơ; đổi mật khẩu chỉ qua PUT /settings/password (ProfileController::password) (Đợt 26: múi giờ tự theo trình duyệt;
  * giờ làm việc sang ScheduleUpdateRequest). Email đăng nhập không sửa được (Q13, 2026-11-29): do quản trị viên cấp; gửi thư từ
- * email khác thì thêm ở Other emails.
+ * email khác thì thêm ở Settings › Account › Manage emails.
  */
 class ProfileUpdateRequest extends FormRequest
 {

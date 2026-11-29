@@ -11,12 +11,12 @@
         'display' => ['Display', ['/settings/display']],
         'schedule' => ['Schedule', ['/settings/schedule']], // Đợt 26: giờ làm việc rời khỏi Profile
         'navigation' => ['Navigation', ['/settings/navigation']], // Đợt 26
-        'integrations' => ['Integrations', ['/calendar-sources']],
-        'apps' => ['Apps', ['/settings/apps']], // MCP: ứng dụng đã kết nối (Claude)
+        // 2026-11-29 (Q1): Asana không có mục Apps; ứng dụng đã cho phép, Google, link iCal và nguồn lịch chung một mục
+        'integrations' => ['Integrations', ['/settings/apps', '/calendar-sources']],
     ];
 @endphp
 <div x-data="settingsDialog(@js(array_map(fn ($s) => $s[1], $sections)))" @open-settings.window="show($event.detail || 'profile')"
-     @keydown.escape.window="sec && !$event.defaultPrevented && close()">
+     @keydown.escape.window="sec && !$event.defaultPrevented && !document.querySelector('[data-sub-dialog]') && close()">
     <template x-if="sec">
         <div class="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" @mousedown.self="close()">
             <section role="dialog" aria-modal="true" aria-labelledby="set-title" class="panel-slide flex h-[min(860px,92vh)] w-[1000px] max-w-full flex-col rounded-xl border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
@@ -25,9 +25,9 @@
                     <button type="button" class="btn btn-quiet btn-icon ml-auto" @click="close()" aria-label="Close"><x-icon name="x" :size="18" /></button>
                 </div>
                 <div class="flex min-h-0 flex-1">
-                    <nav class="w-56 shrink-0 border-r border-line py-3" aria-label="Settings">
+                    <nav class="flex w-56 shrink-0 flex-col gap-0.5 border-r border-line px-4 py-3" aria-label="Settings">
                         @foreach ($sections as $k => [$label])
-                            <button type="button" class="relative flex h-9 w-full items-center px-8 text-left text-[14px] hover:text-fg" :class="sec === '{{ $k }}' ? 'font-semibold text-fg before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-fg' : 'text-fg-2'"
+                            <button type="button" class="flex h-8 w-full items-center rounded-md px-3 text-left text-[14px]" :class="sec === '{{ $k }}' ? 'bg-accent-soft font-semibold text-accent-text' : 'text-fg-2 hover:bg-hover hover:text-fg'"
                                     :aria-current="sec === '{{ $k }}' ? 'page' : null" @click="show('{{ $k }}')">{{ $label }}</button>
                         @endforeach
                     </nav>
