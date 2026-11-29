@@ -5,6 +5,7 @@ namespace App\View\Composers;
 use App\Services\DayReviewService;
 use App\Services\MyTasksService;
 use App\Services\ProjectService;
+use App\Services\TimerService;
 use App\Support\People;
 use Illuminate\View\View;
 
@@ -14,7 +15,7 @@ use Illuminate\View\View;
  */
 class AppShellComposer
 {
-    public function __construct(private MyTasksService $myTasks, private DayReviewService $reviews, private ProjectService $projects) {}
+    public function __construct(private MyTasksService $myTasks, private DayReviewService $reviews, private ProjectService $projects, private TimerService $timers) {}
 
     public function compose(View $view): void
     {
@@ -34,6 +35,7 @@ class AppShellComposer
             // Đợt 25: tùy chọn của mình (Display, Notifications, Out of office) và người cùng dự án (hovercard, đang nghỉ)
             'prefs' => People::prefs($u) + ['paused' => $u->notificationsPaused()],
             'people' => People::of($u),
+            'timer' => $this->timers->running($u), // BR109: thẻ đồng hồ ở góc dưới
             'choices' => $this->projects->createChoices($u), // Đợt 7: nút + Create (create/partials/top-bar)
         ]);
     }

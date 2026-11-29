@@ -109,6 +109,7 @@ class TimesheetService
         }
         DB::transaction(function () use ($user, $week) {
             User::whereKey($user->id)->lockForUpdate()->firstOrFail(); // cùng khóa với TimeEntryService: không có giờ lọt vào lúc nộp
+            app(TimerService::class)->stopFor($user, $week);
             TimesheetSubmission::firstOrCreate(['user_id' => $user->id, 'week' => $week], ['submitted_at' => now()]);
         });
     }

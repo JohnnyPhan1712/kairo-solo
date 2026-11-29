@@ -13,11 +13,22 @@
 
 ## Các bước
 - [x] 0. Góp ý nhỏ: nút Budget, milestone cuộn, menu cột (Sort), Export as PDF
-- [ ] 1. Milestone có Estimated, Actual (Planned, khối giờ vẫn không; "việc chưa có Estimate" vẫn bỏ qua milestone)
-- [ ] 2. Đồng hồ: mỗi người một cái (bảng `timers`), bấm việc khác thì cái cũ dừng và lưu; dưới 1 phút không lưu; qua nửa đêm chia theo ngày; quá 12 giờ tự dừng, báo Inbox; nộp tuần thì dừng trước
-- [ ] 3. Ô và bảng Actual như Asana; việc cha thu gọn cộng giờ việc con (Estimated và Actual)
-- [ ] 4. Dòng SUM cuối section cho Estimated, Actual, field số; lưu theo view
-- [ ] 5. Thẻ dưới góc phải: Draft message, đồng hồ, việc đang tới giờ (bỏ Now bar khỏi thanh trên); bấm mở việc toàn trang; Next chỉ trong 15 phút trước giờ
-- [ ] 6. View Timesheets trong dự án bật Time tracking: người › việc × 7 ngày
-- [ ] 7. Nhắc nộp: mỗi người chọn bật/tắt, ngày, giờ (mặc định thứ Sáu 16:00)
-- [ ] 8. Test, review, E2E, tài liệu, gộp main
+- [x] 1. Milestone có Estimated, Actual (Planned, khối giờ vẫn không; "việc chưa có Estimate" vẫn bỏ qua milestone) — b049071
+- [x] 2. Đồng hồ, phía máy chủ (BR109, UC71): bảng `timers` (migration `2026_11_30_000800`, đã chạy ở DB dev), `Timer`, `TimerService` (start, stop, stopFor, stopForgotten, running), `TimerController`; `POST /tasks/{task}/timer`, `GET|DELETE /timer?task=`, trả `{ timer: {task, title, url, started_at}|null, stopped: {task, minutes, note, actual}|null }`; loại Inbox `timer`; `TimerTest` 11 test. `AppShellComposer` đã truyền `timer` nhưng `app-shell.blade.php` chưa in ra (làm ở bước 3)
+- [ ] 3. Ô và bảng Actual như Asana
+  - Store Alpine cho đồng hồ (in `$timer` ra `window`, nhịp 1 giây, nạp lại `GET /timer` khi quay lại tab); dừng xong thì gán `t.actual = stopped.actual`, `timeChanged()`, toast `stopped.note` (minutes 0 và không note: báo dưới 1 phút nên không lưu)
+  - Ô List: rê hiện ▷ và ∨; đang chạy: chấm vuông + `34m`, bấm là dừng; bấm ô mở danh sách (bút, thùng rác cạnh số phút khi rê; ngày, avatar bên phải), vạch, `30m Total`, Start timer, Add time (ô `hh mm`, gợi ý 15m, 30m, 45m, 1h, 2h, Today, Cancel / Add time); trống thì mở thẳng form
+  - Panel: `Add actual time ∨`, `+`, `▷ Start timer` (hoặc Stop)
+  - Việc cha đang thu gọn cộng Estimated và Actual của việc con, mở ra thì tách riêng
+  - File: `components/time-entries.blade.php`, `resources/js/tasks/time-entries.js`, `shared/list-cells.blade.php` (ô Actual), `components/detail-panel.blade.php` (dòng Estimated, Actual), `components/estimate-picker.blade.php`, `store.js` (`timed`, `canLog`, `canEstimate`); thêm icon (timer, square) vào `resources/svg/icons/`
+- [ ] 4. Dòng SUM cuối mỗi section: menu None/Sum/Average/Count/Minimum/Maximum, Show/Hide subtask totals; cho Estimated, Actual, field số; lưu theo view (KEYS ở `ViewController.php`; hàm tính có `.check.mjs`)
+- [ ] 5. Thanh thẻ dưới góc phải: Draft message (`create/partials/top-bar.blade.php`), đồng hồ (Stop), mỗi việc đang tới giờ một thẻ (giữ Mark complete, đếm ngược); bỏ `planner/partials/now-bar` khỏi thanh trên (`app-shell.blade.php`, `widgets.js` `nowBar`); bấm thẻ mở việc toàn trang (`panel = id; full = true` ở `detail-panel`); Next chỉ trong 15 phút trước giờ; không che toast, mobile
+- [ ] 6. View Timesheets trong dự án bật Time tracking (nút "+"): lưới tuần theo người rồi từng việc × 7 ngày; ai cũng xem, chỉ sửa giờ của mình, Chủ dự án sửa giờ đã ghi của mọi người (tuần đã nộp vẫn khóa với chính người đó); giữ trang Timesheets ở sidebar
+  - File: `app/Models/View.php` (PROJECT types), `helpers.js` (~282), `MyTasksService::ICONS`, `ViewController.php` (KEYS ~26, mỗi dự án một cái ~165), `TimesheetService`, `modules/timesheet.js`
+- [ ] 7. Nhắc nộp: mỗi người chọn bật/tắt, ngày, giờ ở Settings › Notifications, mặc định thứ Sáu 16:00 (cột mới ở `users`, migration `2026_11_30_000900`; `TimesheetService::dueAt/remind/status`, `NotificationController`, `notifications/settings.blade.php`)
+- [ ] 8. Kiểm và gộp: Pint, Larastan, build, full PHPUnit, `.check.mjs`, E2E (cả axe), Playwright, `php-reviewer` + `security-reviewer`; tài liệu: `chi-phi.md` (BR105, BR107, BR108, thêm BR109, UC71, quyết định milestone có giờ, có đồng hồ), `lap-ke-hoach.md` (BR29/BR30 Now bar thành thẻ, milestone có ước tính), `thong-bao.md`, `README.md` nghiệp vụ (số kế tiếp), `decision.md` (Now bar), `erd.dbml` (timers, cột users), `progress.md` (bỏ "Đồng hồ tập trung" ở Để sau); xóa file này; gộp `main`, push `origin`, CI xanh
+
+## Quyết định đã chốt trong chat (2026-11-30)
+- Milestone có giờ như Asana (người dùng gửi ảnh). Q2–Q7: đúng như các bước trên.
+- Đồng hồ: mỗi người một cái; bấm việc khác thì cái cũ dừng và lưu; chạy khi đóng trình duyệt; dưới 1 phút không lưu; qua nửa đêm chia theo ngày; quá 12 giờ tự dừng, báo Inbox; nộp tuần thì dừng trước; tuần đã nộp không bấm được. Bản code thêm: quá 24 giờ/ngày thì cắt, rời dự án thì không lưu, cả hai có `note`.
+- SUM, việc con, Estimated giữ popup hiện tại. Không tạo hay sửa dữ liệu trong Asana, chỉ xem.

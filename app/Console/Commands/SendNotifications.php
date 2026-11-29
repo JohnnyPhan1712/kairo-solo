@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\BudgetService;
 use App\Services\DigestService;
 use App\Services\ReminderService;
+use App\Services\TimerService;
 use App\Services\TimesheetService;
 use Illuminate\Console\Command;
 
@@ -20,8 +21,9 @@ class SendNotifications extends Command
     protected $description = 'Gửi email nhắc hạn, email buổi sáng, email gom và email quá hạn hằng tuần (Scheduler chạy mỗi phút)';
 
     // ponytail: gửi tuần tự từng người trong lệnh, chưa qua hàng đợi; chuyển sang queue khi số người dùng lớn
-    public function handle(ReminderService $reminders, DigestService $digests, BudgetService $budgets, TimesheetService $timesheets): int
+    public function handle(ReminderService $reminders, DigestService $digests, BudgetService $budgets, TimesheetService $timesheets, TimerService $timers): int
     {
+        $timers->stopForgotten(); // BR109
         $budgets->alerts(); // Inbox, ngoài vòng lặp người dùng: Pause notifications không làm mất
         $sent = 0;
         foreach (User::where('is_locked', false)->with('workingHours', 'awayRanges')->lazyById() as $user) {
