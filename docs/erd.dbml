@@ -48,6 +48,7 @@ Table users {
   nav json [note: 'thứ tự và ẩn/hiện mục thanh bên [{key, on}]']
   doc_categories json [note: 'danh mục Documents của My tasks [{id, name, color}]']
   inbox_token varchar(64) [not null, unique, note: 'địa chỉ nhận email']
+  calendar_token text [note: 'link iCal lịch kế hoạch (BR34), mã hóa; null = chưa tạo']
   created_at timestamp
   updated_at timestamp
   Note: 'Tài khoản không bị xóa, chỉ bị khóa (BR43)'

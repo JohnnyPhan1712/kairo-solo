@@ -26,6 +26,32 @@
             </p>
         @endforelse
 
+        {{-- 2026-11-29, BR34: link iCal của lịch kế hoạch (khối giờ, việc định làm trong ngày); Reset thu hồi link cũ ngay --}}
+        @php
+            $planToken = auth()->user()->calendar_token;
+            $planUrl = $planToken ? route('plan-feed', ['user' => auth()->id(), 'token' => $planToken]) : null;
+        @endphp
+        <div class="mt-4">
+            <h2 class="text-[15px] font-semibold">Subscribe to your plan in a calendar app</h2>
+            <p class="mt-0.5 text-[13px] text-fg-2">A private link to your time blocks and the tasks you planned for a day, from 30 days ago to 90 days ahead. Add it in Google Calendar (Other calendars › From URL), Apple Calendar or Outlook. Due dates are not in it.</p>
+        </div>
+        <div class="flex flex-col gap-3 rounded-md border border-line px-4 py-3">
+            @if ($planToken)
+                <div class="flex items-center gap-2" x-data>
+                    <label class="sr-only" for="plan-link">Calendar link</label>
+                    <input id="plan-link" type="text" readonly value="{{ $planUrl }}" x-ref="link" class="input h-8 min-w-0 flex-1 text-[12px]" @focus="$el.select()">
+                    <x-btn type="button" @click="navigator.clipboard?.writeText($refs.link.value).then(() => $dispatch('app-toast', 'Link copied'), () => $dispatch('app-toast', 'Could not copy the link'))"><x-icon name="copy" :size="14" />Copy</x-btn>
+                </div>
+            @endif
+            <div class="flex items-center gap-4">
+                <p class="min-w-0 flex-1 text-[12px] text-fg-3">Anyone with the link can see the names of these tasks, so keep it to yourself. Google Calendar refreshes it every 8 to 24 hours, so changes show up late there.</p>
+                <form method="POST" action="{{ route('plan-feed.regenerate') }}" @if ($planToken) x-data @submit="confirm('Reset the link? The old one stops working right away, and calendar apps that use it must subscribe to the new one.') || $event.preventDefault()" @endif>
+                    @csrf
+                    <x-btn type="submit" :variant="$planToken ? null : 'primary'">{{ $planToken ? 'Reset link' : 'Create link' }}</x-btn>
+                </form>
+            </div>
+        </div>
+
         {{-- 2026-11-26, Meeting bước 4: bản chép lời Meet; 2026-11-27: thêm lịch Google (đọc sự kiện, ghi Due) --}}
         @php
             $perms = [
@@ -75,7 +101,7 @@
                     <p class="mt-0.5 text-[12px] text-fg-3">{{ $google->push_calendar
                         ? 'On. Your open tasks with a due date are on your main Google calendar (no time: all day; with a time: ending at that time). Changes reach Google in about a minute.'
                         : 'Adds your open tasks with a due date to your main Google calendar. They do not mark you as busy. Turning it off removes them.' }}
-                        Task names show to anyone who can see your calendar's event details. Subscribed to Kairo's old calendar link (.ics)? Remove it from Google Calendar, it no longer works.</p>
+                        Task names show to anyone who can see your calendar's event details.</p>
                 </div>
                 <x-btn type="submit" :variant="$google->push_calendar ? null : 'primary'" x-bind:disabled="busy" x-bind:aria-busy="busy">
                     <span x-text="busy ? @js($google->push_calendar ? 'Removing…' : 'Turning on…') : @js($google->push_calendar ? 'Turn off' : 'Turn on')">{{ $google->push_calendar ? 'Turn off' : 'Turn on' }}</span>

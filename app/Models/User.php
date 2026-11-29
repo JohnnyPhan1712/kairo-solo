@@ -27,7 +27,7 @@ use Laravel\Passport\HasApiTokens;
     'day_review',
     'must_change_password', // 2026-11-21: tài khoản do quản trị viên cấp, mật khẩu tự sinh
 ])]
-#[Hidden(['password', 'remember_token', 'inbox_token'])]
+#[Hidden(['password', 'remember_token', 'inbox_token', 'calendar_token'])]
 class User extends Authenticatable implements OAuthenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -84,6 +84,7 @@ class User extends Authenticatable implements OAuthenticatable
             'password' => 'hashed',
             'must_change_password' => 'boolean', // 2026-11-21
             'is_locked' => 'boolean',
+            'calendar_token' => 'encrypted', // 2026-11-29: link iCal lịch kế hoạch (NFR05)
             'doc_categories' => 'array',
             'remind_day_before' => 'boolean',
             'remind_hour_before' => 'boolean',
