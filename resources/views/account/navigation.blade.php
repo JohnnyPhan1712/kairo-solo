@@ -27,7 +27,7 @@
              } }">
         <h2 class="mb-2 font-semibold">Navigation visibility and ordering</h2>
         <div class="flex flex-col">
-            @foreach (\App\Models\User::NAV as $key => [$label, $icon])
+            @foreach (array_intersect_key(\App\Models\User::NAV, $items) as $key => [$label, $icon])
                 <div class="flex items-center gap-3 border-b border-line py-2.5 outline-none focus-visible:bg-hover" draggable="true" tabindex="0" data-key="{{ $key }}"
                      :style="{ order: idx('{{ $key }}') }" :class="drag === '{{ $key }}' && 'opacity-50'"
                      @dragstart="drag = '{{ $key }}'; $event.dataTransfer.effectAllowed = 'move'; $event.dataTransfer.setData('text/plain', '{{ $key }}')"

@@ -1,7 +1,7 @@
-# Chi phí (ghi giờ, budget)
+# Chi phí (ghi giờ, budget, timesheet)
 Cập nhật: 2026-11-30 · Route: `routes/modules/time.php`
 
-Chủ dự án kiểm soát giờ làm của từng người: Estimated để lên kế hoạch, Actual để đối chiếu. Kế hoạch giai đoạn timesheet: `docs/plans/2026-11-29-quan-ly-chi-phi.md`.
+Chủ dự án kiểm soát giờ làm của từng người: Estimated để lên kế hoạch, Actual để đối chiếu; timesheet để biết ai đã ghi đủ.
 
 ## Quy tắc
 - **BR105. Ghi giờ.**
@@ -20,12 +20,19 @@ Chủ dự án kiểm soát giờ làm của từng người: Estimated để l�
   - Số thiếu nêu ở khối: người có giờ chưa có đơn giá; việc chưa xong chưa có Estimate (trừ việc cha đã có việc con được ước tính); việc có Estimate chưa giao.
   - Thanh và Cost over time luôn cả dự án; cột Cost của Time by member theo kỳ đang chọn.
 - **BR107. Cảnh báo budget.** Mỗi phút (`notifications:send`), dự án bật Time tracking và Budget, đã nhập số, chưa lưu trữ, chưa xóa: Actual đạt ngưỡng (mặc định 80%, đặt 1–99) rồi 100% thì báo Inbox của Chủ dự án (không kèm số tiền), mỗi mức một lần, nhảy qua cả hai chỉ báo 100%; đổi budget hoặc ngưỡng thì tính lại. Pause notifications không làm mất; tài khoản khóa không nhận; thôi làm Chủ dự án thì không thấy dòng đó nữa. Estimated vượt Budget chỉ tô đỏ, không báo.
+- **BR108. Timesheet.**
+  - Trang **Timesheets** (mục ở thanh bên chỉ hiện khi mình là Chủ dự án hoặc Editor của ít nhất một dự án bật Time tracking, chưa lưu trữ): lưới việc × 7 ngày, tuần thứ Hai tới Chủ nhật cho mọi người, nhóm theo dự án. Dòng sẵn: việc đã có giờ trong tuần, việc mình phụ trách có hạn hoặc ngày kế hoạch trong tuần; thêm việc khác bằng Add task. Mỗi ô lưu ngay, là lần ghi của BR105 (cùng luật, cùng Undo); ô có nhiều lần ghi mở danh sách.
+  - Việc đã xóa hoặc chuyển đi gộp một dòng không tên; dự án đã rời gộp "Projects you left", không lộ tên, không sửa được. Dự án tắt Time tracking, đã xóa thì không hiện; dự án lưu trữ chỉ xem.
+  - Một tuần là **Draft** hoặc **Submitted**; không duyệt. Nộp được tuần này và tuần cũ, kể cả tuần trống; không nộp tuần tương lai. Nộp rồi thì **chính người đó** không ghi, sửa, xóa (cả ở panel việc, Undo, đổi ngày vào hoặc ra khỏi tuần) tới khi **Recall** (lúc nào cũng được); Chủ dự án vẫn sửa, xóa giờ của người khác ở dự án mình.
+  - Chủ dự án xem tuần của người ghi giờ được, hoặc đã có giờ, ở dự án mình làm chủ: chỉ thấy giờ ở các dự án đó, kèm Submitted/Not submitted của tuần; không thấy kế hoạch riêng. Người khác: 403.
+  - Time by member của Dashboard có cột **Timesheet** (chỉ Chủ dự án): tuần gần nhất đã tới hạn (thứ Sáu 16:00 giờ người xem), bấm mở tuần của người đó.
+  - **Nhắc** ở Inbox một lần mỗi tuần, từ thứ Sáu 16:00 tới hết Chủ nhật giờ địa phương, cho người chưa nộp mà có việc chưa xong phụ trách hoặc có giờ trong tuần ở dự án ghi giờ được; tắt ở Settings › Notifications › Timesheet reminder; Pause, Out of office thì bỏ lượt (hết Pause trong khoảng đó thì nhắc).
 - Estimate của việc: BR30 (`lap-ke-hoach.md`). Dashboard: BR38 (`thong-bao.md`).
 
 ## Use case
 ### UC68. Ghi giờ đã làm
 - Tác nhân: Chủ dự án, Editor · Tiền điều kiện: dự án bật Time tracking, sửa được việc.
-- Luồng chính: 1. Bấm ô Actual time ở List hoặc dòng Actual ở panel việc. 2. Hệ thống mở Time entries: các lần ghi của mọi người, tổng trên Estimate. 3. Gõ thời lượng (`1h 30m`, `90m`, `1.5h`), chọn ngày, bấm Log. 4. Hệ thống lưu, ô Actual, Dashboard cập nhật.
+- Luồng chính: 1. Bấm ô Actual time ở List hoặc dòng Actual ở panel việc. 2. Hệ thống mở Time entries: các lần ghi của mọi người, tổng trên Estimate. 3. Gõ thời lượng (`1h 30m`, `45m`, `90`), chọn ngày, bấm Log. 4. Hệ thống lưu, ô Actual, Dashboard cập nhật.
 - Rẽ nhánh: 2a. Viewer hoặc dự án lưu trữ: chỉ xem. 3a. Sửa hoặc xóa một lần ghi của mình (Chủ dự án: của mọi người); xóa có Undo.
 - Ngoại lệ: 3b. Thời lượng sai, ngày tương lai, quá 24 giờ một ngày: báo lỗi, không lưu.
 - Liên quan: BR105, BR39; Màn hình: List, panel việc, popup Time entries.
@@ -37,12 +44,20 @@ Chủ dự án kiểm soát giờ làm của từng người: Estimated để l�
 - Ngoại lệ: 2a. Số không hợp lệ: báo lỗi, ô trở về giá trị đã lưu. 1a. Không phải Chủ dự án: không có tab, khối, cột; gọi thẳng trả 403.
 - Liên quan: BR106, BR107, BR38; Màn hình: Project settings, Dashboard, Inbox.
 
+### UC70. Nộp timesheet tuần
+- Tác nhân: Chủ dự án, Editor · Tiền điều kiện: có dự án bật Time tracking, chưa lưu trữ.
+- Luồng chính: 1. Mở Timesheets. 2. Gõ giờ vào ô của việc và ngày (mũi tên đổi tuần, This week về tuần này). 3. Bấm Submit. 4. Hệ thống khóa tuần, hiện Submitted.
+- Rẽ nhánh: 2a. Việc chưa có dòng: Add task. 2b. Xóa trắng ô: xóa lần ghi, có Undo. 4a. Recall để sửa lại. 1a. Chủ dự án chọn người (hoặc bấm cột Timesheet ở Dashboard) để xem, sửa giờ ở dự án của mình.
+- Ngoại lệ: 2c. Thời lượng sai, quá 24 giờ một ngày: báo lỗi, ô về như cũ. 3a. Tuần tương lai: không có nút Submit.
+- Liên quan: BR108, BR105; Màn hình: Timesheets, Dashboard, Inbox, Settings › Notifications.
+
 ## File code
 | Phần | Máy chủ | Giao diện | Test |
 |---|---|---|---|
 | Ghi giờ | `TimeEntryController`, `TimeEntryService` (`of`, `log`, `edit`, `delete`, `check`), `TimeEntryPolicy`, `Models/TimeEntry`, `TaskPresenter::loadActual`, `AuditService::deletedEntry` | `components/time-entries`, `tasks/time-entries.js`, `shared/list-cells`, `components/detail-panel`, `projects/partials/settings` (tab Time & budget) | `Time/TimeEntryTest`, `CsvExportTest`, `e2e/time.spec.js` |
 | Dashboard | `TimeEntryService::summary`, `estimates`, `daily` | `shared/dashboard-time`, `components/dash-columns`, `tasks/view-time.js` | `Time/TimeSummaryTest`, `view-time.check.mjs`, `e2e/time.spec.js` |
 | Budget | `BudgetController`, `BudgetService` (`summary`, `update`, `alerts`), `Models/ProjectBudget`, `Models/ProjectRate` (bảng riêng, không quan hệ từ Project), `InboxService`, `SendNotifications` | `shared/dashboard-budget`, `tasks/view-budget.js`, `projects/partials/settings` | `Time/BudgetTest` (gồm quét mọi lối lộ tiền), `Time/BudgetAlertTest`, `view-budget.check.mjs`, `e2e/budget.spec.js` |
+| Timesheet | `TimesheetController`, `TimesheetService` (`week`, `submit`, `recall`, `people`, `status`, `remind`), `Models/TimesheetSubmission`, khóa ở `TimeEntryService::checkUnlocked`, `User::navItems` | `timesheets/index`, `modules/timesheet.js`, `shared/dashboard-time`, `notifications/settings` | `Time/TimesheetTest`, `timesheet.check.mjs`, `e2e/timesheet.spec.js` |
 
 ## Quyết định
 | Ngày | Quyết định | Lý do | Đã loại |
@@ -51,3 +66,4 @@ Chủ dự án kiểm soát giờ làm của từng người: Estimated để l�
 | 2026-11-29 | Giờ của nhau mọi thành viên thấy; mọi thứ về tiền chỉ Chủ dự án | Giờ giúp nhóm phối hợp, đơn giá là chuyện riêng | Chỉ thấy giờ của mình |
 | 2026-11-30 | Time logged per day gồm cả giờ mình ghi ở dự án đã rời; mốc tuần, tháng của Time by member theo múi giờ người xem | Đúng tổng giờ của mình; mỗi người thấy "tuần này" của mình | Lọc theo dự án còn là thành viên |
 | 2026-11-30 | Một đơn giá mỗi người mỗi dự án, đổi thì tính lại giờ cũ; không quy đổi tiền; không dự báo | Như Asana, ít số phải giữ | Đơn giá theo ngày hiệu lực, tỷ giá, dự báo lúc xong, trang gom nhiều dự án |
+| 2026-11-30 | Timesheet mức đơn giản của Asana: nộp là khóa, thu hồi được, không duyệt; nhắc thứ Sáu 16:00 | Chủ dự án chỉ cần biết ai đã ghi đủ | Duyệt, từ chối; giờ không gắn việc; tuần theo First day of the week cá nhân |

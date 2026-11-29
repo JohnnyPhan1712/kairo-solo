@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Services\TimesheetService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -21,7 +22,7 @@ use Laravel\Passport\HasApiTokens;
 /** Tài khoản không bị xóa, chỉ bị khóa (BR43). role, is_locked, token chỉ gán tường minh. */
 #[Fillable([
     'name', 'email', 'password', 'timezone',
-    'remind_week_before', 'remind_day_before', 'remind_hour_before', 'remind_at_due', 'daily_digest', 'mention_digest', 'notify_unblocked',
+    'remind_week_before', 'remind_day_before', 'remind_hour_before', 'remind_at_due', 'daily_digest', 'mention_digest', 'notify_unblocked', 'timesheet_reminder', 'timesheet_reminded_on',
     'about', 'week_start', 'toast_seconds', 'compact', 'row_numbers', 'notify_paused_until', 'browser_notify', 'away_pause', // Đợt 25
     'nav', 'quiet_on', 'quiet_from', 'quiet_to', 'quiet_days', 'email_assigned', 'email_comments', 'email_completed', 'weekly_overdue', // Đợt 26
     'day_review',
@@ -90,6 +91,7 @@ class User extends Authenticatable implements OAuthenticatable
             'remind_hour_before' => 'boolean',
             'remind_at_due' => 'boolean',
             'notify_unblocked' => 'boolean',
+            'timesheet_reminder' => 'boolean',
             'remind_week_before' => 'boolean',
             'daily_digest' => 'boolean',
             'mention_digest' => 'boolean',
@@ -112,6 +114,7 @@ class User extends Authenticatable implements OAuthenticatable
         'planner' => ['Planner', 'calendar-range', '/planner'],
         'schedule' => ['Schedule', 'calendar-days', '/schedule'],
         'projects' => ['Projects', 'folder-kanban', '/projects'],
+        'timesheets' => ['Timesheets', 'clock', '/timesheets'],
     ];
 
     /** Đợt 26: [khóa => hiện?] theo thứ tự đã lưu; bỏ khóa lạ, khóa còn thiếu thêm vào cuối (hiện). Chỗ duy nhất áp tùy chọn Navigation. */
@@ -124,7 +127,12 @@ class User extends Authenticatable implements OAuthenticatable
             }
         }
 
-        return $out + array_fill_keys(array_diff(array_keys(self::NAV), array_keys($out)), true);
+        $out += array_fill_keys(array_diff(array_keys(self::NAV), array_keys($out)), true);
+        if (app(TimesheetService::class)->projectIds($this)->isEmpty()) {
+            unset($out['timesheets']); // D9: không có dự án nào ghi giờ được
+        }
+
+        return $out;
     }
 
     /**

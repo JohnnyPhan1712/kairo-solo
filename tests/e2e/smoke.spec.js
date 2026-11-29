@@ -10,6 +10,7 @@ const PAGES = [
     ['owner', '/my-tasks?view=documents'], ['owner', '/settings/account'], ['owner', '/settings/apps'], ['owner', '/dashboard'],
     ['owner', '/my-tasks?view=meetings'], ['owner', '/projects/1?view=meetings'], ['owner', '/meetings/1'], // 2026-11-26: view Meetings, meeting mẫu của seeder
     ['owner', '/profile'], ['owner', '/settings/inbox-address'], // 2026-11-28: địa chỉ chung (Email forwarding); 2026-11-29 email phụ ở /settings/account
+    ['owner', '/timesheets'],
     ['admin', '/admin/users'],
 ];
 

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\ScheduleUpdateRequest;
-use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -110,9 +109,10 @@ class ProfileController extends Controller
 
     public function saveNavigation(Request $request)
     {
+        $keys = array_keys($request->user()->navItems());
         $data = $request->validate([
-            'nav' => ['required', 'array', 'size:'.count(User::NAV)],
-            'nav.*.key' => ['required', 'string', 'distinct', Rule::in(array_keys(User::NAV))],
+            'nav' => ['required', 'array', 'size:'.count($keys)],
+            'nav.*.key' => ['required', 'string', 'distinct', Rule::in($keys)],
             'nav.*.on' => ['required', 'boolean'],
         ]);
         $request->user()->update(['nav' => array_map(fn ($r) => ['key' => $r['key'], 'on' => (bool) $r['on']], $data['nav'])]);

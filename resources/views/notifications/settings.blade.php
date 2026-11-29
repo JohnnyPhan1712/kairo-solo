@@ -70,6 +70,18 @@
             </div>
         </details>
 
+        @if (isset($user->navItems()['timesheets']))
+            {{-- BR108: chỉ khi có dự án ghi giờ được --}}
+            <section class="{{ $box }} flex items-center gap-4 p-4">
+                <x-icon name="clock" :size="22" class="shrink-0 text-fg-3" />
+                <div class="min-w-0 flex-1">
+                    <h2 class="font-semibold">Timesheet reminder</h2>
+                    <p class="mt-0.5 text-[12px] text-fg-3">In your Inbox on Friday at 16:00, when you have not submitted this week.</p>
+                </div>
+                <input type="checkbox" role="switch" class="switch" :checked="s.timesheet_reminder" @change="save('timesheet_reminder', $event.target.checked)" aria-label="Timesheet reminder">
+            </section>
+        @endif
+
         {{-- Do not disturb (Asana): Pause notifications + Schedule (khung giờ, ngày nghỉ); áp cho email và thông báo trình duyệt --}}
         <details class="group {{ $box }}">
             <summary class="flex cursor-pointer list-none items-center gap-4 p-4">

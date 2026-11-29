@@ -5,9 +5,11 @@
 //   PATCH, DELETE /time/{entry}
 //   GET           /projects/{project}/time?period=all|week|month, /time/daily (Dashboard)
 //   GET, PUT      /projects/{project}/budget?period= (chỉ Chủ dự án)
+//   GET           /timesheets?week=&user= (trang); GET, POST, DELETE /timesheets/{week}?user= (xem, nộp, thu hồi)
 
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\TimeEntryController;
+use App\Http\Controllers\TimesheetController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
@@ -19,4 +21,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/time/daily', [TimeEntryController::class, 'daily']);
     Route::patch('/time/{entry}', [TimeEntryController::class, 'update']);
     Route::delete('/time/{entry}', [TimeEntryController::class, 'destroy']);
+    Route::get('/timesheets', [TimesheetController::class, 'index'])->name('timesheets');
+    Route::get('/timesheets/{week}', [TimesheetController::class, 'show']);
+    Route::post('/timesheets/{week}', [TimesheetController::class, 'submit']);
+    Route::delete('/timesheets/{week}', [TimesheetController::class, 'recall']);
 });
