@@ -5,7 +5,7 @@ Nguồn đúng nhất về hành vi của sản phẩm: quy tắc (BR), use case
 ## Cách dùng
 - Làm module nào đọc file module đó; quy tắc chung (tác nhân, phân quyền, lỗi chung, yêu cầu phi chức năng) ở file này.
 - Đổi hành vi của module thì sửa file module **trong cùng commit** với code (như `docs/erd.dbml`). Quyết định mới của module ghi vào mục "Quyết định" của file đó; quyết định chung (phạm vi, quy trình, công cụ, deploy, giao diện chung) ghi vào `docs/decision.md`.
-- Mã giữ nguyên để tra lại được (BR01–BR43, UC01–UC43 từ chương 2; BR44–BR102, UC44–UC66 thêm 2026-11-28); quy tắc, use case mới đánh số tiếp (BR106…, UC69…). Mã bị bỏ thì ghi "(bỏ YYYY-MM-DD, lý do)", không dùng lại số.
+- Mã giữ nguyên để tra lại được (BR01–BR43, UC01–UC43 từ chương 2; BR44–BR102, UC44–UC66 thêm 2026-11-28); quy tắc, use case mới đánh số tiếp (BR108…, UC70…). Mã bị bỏ thì ghi "(bỏ YYYY-MM-DD, lý do)", không dùng lại số.
 - Mã FR, US, NFR trong mục "Liên quan" là nhãn của chương 2 báo cáo; NFR xem bảng dưới.
 - Quyết định bị thay thế: sửa thẳng quy tắc, xóa dòng quyết định cũ, dòng mới ghi "thay quyết định ngày X" (git còn bản cũ).
 
@@ -48,7 +48,7 @@ Cập nhật: YYYY-MM-DD · Route: `routes/modules/<file>.php`
 | [quan-tri.md](quan-tri.md) | Quản lý, khóa tài khoản, nhật ký thao tác | UC42–43 | BR43, BR79–81 |
 | [mcp.md](mcp.md) | MCP server cho trợ lý AI: OAuth, tool, giới hạn | UC54–60 | BR82–92 |
 | [meeting.md](meeting.md) | Bản chép lời Meet, ghi âm, biên bản và gợi ý việc bằng Gemini | UC61–66 | BR93–102 |
-| [chi-phi.md](chi-phi.md) | Time tracking: ghi giờ, Actual time | UC68 | BR105 |
+| [chi-phi.md](chi-phi.md) | Time tracking: ghi giờ, Actual time; budget, đơn giá, cảnh báo | UC68–69 | BR105–107 |
 
 ## Tác nhân
 
@@ -57,7 +57,7 @@ Cập nhật: YYYY-MM-DD · Route: `routes/modules/<file>.php`
 | Khách | Người | Chưa đăng nhập; đăng ký, đăng nhập, mở link mời vào dự án (phải đăng nhập hoặc đăng ký mới tham gia được) |
 | Người dùng | Người | Đã đăng nhập; toàn quyền với việc cá nhân, cài đặt, nguồn lịch, kết nối Google, địa chỉ email nhận việc của mình; quyền trong từng dự án theo vai trò |
 | Quản trị viên | Người | Người dùng có thêm quyền quản lý tài khoản và xem nhật ký thao tác (chỉ siêu dữ liệu, không nội dung) |
-| Bộ lập lịch (Scheduler, `routes/console.php`) | Hệ thống | Mỗi phút: `notifications:send` (nhắc, email buổi sáng, @mention gom lại). Mỗi 5 phút: `calendars:sync` (nguồn `.ics` tới lượt), `meetings:close-stale`. Mỗi 10 phút: `meet:import`. Mỗi giờ: `calendar:push` (đối soát Google Calendar chiều ra). Mỗi ngày: `trash:purge` (xóa hẳn mục trong Trash quá 30 ngày) |
+| Bộ lập lịch (Scheduler, `routes/console.php`) | Hệ thống | Mỗi phút: `notifications:send` (nhắc, email buổi sáng, @mention gom lại, cảnh báo budget). Mỗi 5 phút: `calendars:sync` (nguồn `.ics` tới lượt), `meetings:close-stale`. Mỗi 10 phút: `meet:import`. Mỗi giờ: `calendar:push` (đối soát Google Calendar chiều ra). Mỗi ngày: `trash:purge` (xóa hẳn mục trong Trash quá 30 ngày) |
 | Máy chủ nguồn `.ics` | Ngoài | Trả tệp lịch qua HTTP(S) khi được đồng bộ |
 | Google (Calendar API, Meet API) | Ngoài | Đọc, ghi lịch Google của người đã kết nối; trả bản chép lời Meet |
 | Mailgun | Ngoài | Gửi email nhận được tới hệ thống qua webhook (Inbound Routes); gửi email đi |

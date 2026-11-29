@@ -24,6 +24,7 @@ class BudgetController extends Controller
     public function update(Request $request, Project $project)
     {
         $this->authorize('manage', $project);
+        abort_if((bool) $project->archived_at, 403, 'Archived projects are read-only.');
         $this->budgets->update($project, $request->validate([
             'enabled' => ['sometimes', 'boolean'],
             'amount' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999999'],

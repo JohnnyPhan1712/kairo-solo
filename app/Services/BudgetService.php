@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\InboxNotification;
 use App\Models\Project;
 use App\Models\ProjectBudget;
 use App\Models\ProjectMember;
@@ -73,7 +74,8 @@ class BudgetService
             throw ValidationException::withMessages(['rates' => 'Set rates only for people who work on this project.']);
         }
         DB::transaction(function () use ($project, $data, $rates) {
-            $budget = ProjectBudget::firstOrCreate(['project_id' => $project->id])->fill(array_diff_key($data, ['rates' => 1]));
+            ProjectBudget::firstOrCreate(['project_id' => $project->id]);
+            $budget = ProjectBudget::lockForUpdate()->findOrFail($project->id)->fill(array_diff_key($data, ['rates' => 1]));
             if ($budget->isDirty(['amount', 'alert_percent'])) {
                 $budget->alerted = 0; // C9: đổi budget hoặc ngưỡng thì tính lại
             }
@@ -83,6 +85,41 @@ class BudgetService
                 $rate === null ? ProjectRate::where($row)->delete() : ProjectRate::updateOrCreate($row, ['rate' => $rate]);
             }
         });
+    }
+
+    /** C9, BR107: Actual chạm ngưỡng hoặc 100% budget thì báo Inbox của Chủ dự án, mỗi mức một lần; nhảy qua cả hai chỉ báo 100%. */
+    public function alerts(): void
+    {
+        $open = ProjectBudget::where('enabled', true)->whereNotNull('amount')->where('alerted', '<', 100)
+            ->whereIn('project_id', Project::where('time_tracking', true)->whereNull('archived_at')->select('id'))->get();
+        foreach ($open as $budget) {
+            $project = Project::find($budget->project_id);
+            $level = $project ? $this->level($project, $budget) : 0;
+            if ($level <= $budget->alerted) {
+                continue;
+            }
+            DB::transaction(function () use ($project, $budget, $level) {
+                // giành quyền báo: lần chạy chồng, hoặc budget vừa đổi, thì không có dòng nào được cập nhật
+                $won = ProjectBudget::whereKey($budget->project_id)->where('alerted', $budget->alerted)->where('amount', $budget->amount)
+                    ->where('alert_percent', $budget->alert_percent)->update(['alerted' => $level]);
+                foreach ($won ? $project->users()->wherePivot('role', ProjectMember::OWNER)->where('is_locked', false)->get(['users.id']) : [] as $owner) {
+                    InboxNotification::send($owner->id, 'budget', data: ['project_id' => $project->id, 'project' => $project->name, 'percent' => $level, 'url' => "/projects/{$project->id}?view=dashboard"]);
+                }
+            });
+        }
+    }
+
+    private function level(Project $project, ProjectBudget $budget): int
+    {
+        $units = 'coalesce(sum(minutes * rate), 0)';
+        $row = $this->costed($project)->toBase()->selectRaw("$units >= cast(? as decimal(15, 2)) * 60 as full, $units * 100 >= cast(? as decimal(15, 2)) * 60 * {$budget->alert_percent} as near",
+            [$budget->amount, $budget->amount])->first();
+
+        return match (true) {
+            (bool) $row?->full => 100,
+            (bool) $row?->near => $budget->alert_percent,
+            default => 0,
+        };
     }
 
     private function budget(Project $project): ProjectBudget

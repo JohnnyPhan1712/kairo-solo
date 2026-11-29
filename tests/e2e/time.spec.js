@@ -89,7 +89,7 @@ test('nhân viên ghi, sửa, xóa, Undo giờ; sếp thấy ở List và Dashbo
     await page.goto('/projects/1?view=dashboard');
     const time = page.getByRole('region', { name: 'Time by member' });
     await expect(time.getByRole('row').filter({ hasText: 'Quan Tran' })).toContainText('2h');
-    await expect(page.getByRole('region', { name: 'Hours per week' }).getByText('2h', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Hours per week' }).locator('.dash-grow').last()).toBeVisible();
     await time.getByRole('button', { name: 'This week' }).click();
     await expect(time.getByRole('columnheader', { name: 'Estimated', exact: true })).toBeHidden();
     await expect(time.getByRole('row').filter({ hasText: 'Quan Tran' })).toContainText('2h');

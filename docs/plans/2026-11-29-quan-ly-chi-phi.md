@@ -105,18 +105,18 @@ Mỗi bước: test trước (PHPUnit, `*.check.mjs` cho hàm JS thuần), rồi
 - [x] 1e. Tài liệu, gộp: file mới `docs/nghiep-vu/chi-phi.md` (BR105 ghi giờ, UC68), mục lục `README.md`, `progress.md`; kiểm toàn bộ, gộp, push.
 
 ### Giai đoạn 2 · `feat/budget`
-- [ ] 2a. Budget, đơn giá, phía máy chủ
+- [x] 2a. Budget, đơn giá, phía máy chủ
   - Bối cảnh: bảng riêng để không lộ qua model `Project`: `project_budgets` (`project_id` khóa chính, `amount` decimal(15,2) null, `currency` VND|USD|EUR, `enabled`, `alert_percent` 1–99 mặc định 80, `alerted` mức đã báo) và `project_rates` (`project_id`, `user_id` duy nhất, `rate` decimal(12,2) ≥ 0). Không `Auditable` (G2). `BudgetService::summary($project, $period)` là chỗ tính duy nhất (thẻ, cảnh báo). Route `GET/PUT /projects/{project}/budget` `authorize('manage')`; danh sách người: thành viên owner, editor + người đã có giờ hoặc đơn giá. Đổi loại tiền không quy đổi.
   - File: migration, `Models/{ProjectBudget,ProjectRate}`, `Services/BudgetService`, `Http/Controllers/BudgetController`, `routes/modules/time.php`, `erd.dbml`.
   - Xong khi: khớp ví dụ Estimated 9.000.000, Actual 8.500.000, Remaining 1.500.000 trên Budget 10.000.000; đổi đơn giá tính lại hết; chưa có đơn giá = 0 + cảnh báo; việc chuyển, xóa, người rời vẫn tính; tuần, tháng theo `spent_on`; một test quét mọi lối của người không phải owner (state, `GET /projects/{id}`, Dashboard, Activity, History, MCP, mẫu dự án, CSV, tìm kiếm) không thấy số tiền nào.
-- [ ] 2b. Khối Budget và tab Time & budget (DB1, DB2, DB4, DB8)
+- [x] 2b. Khối Budget và tab Time & budget (DB1, DB2, DB4, DB8)
   - Bối cảnh: khối ngay dưới bốn số (chỉ owner, tải `GET …/budget` khi mở tab và sau khi giờ đổi, không nằm trong `window.taskState`): Budget, Estimated, Actual, Remaining (hoặc Over budget), thanh Actual với vạch Estimated, dòng số thiếu bấm mở danh sách, câu giờ của "deleted or moved tasks", biểu đồ Cost over time. Cột Cost của Time by member lấy từ cùng câu trả lời này (không trộn vào `/time`). Công tắc Budget là `project_budgets.enabled`. Tab settings: Budget, Currency, Notify me at …%, People and rates (kèm câu "Changing a rate recalculates all logged time").
   - File: `shared/{dashboard,dashboard-budget}`, `tasks/view-budget.js`, `projects/partials/settings`, `modules/projects.js`.
   - Xong khi: E2E sếp đặt budget, đơn giá, thấy vượt; nhân viên không thấy khối, cột Cost; bật Budget mà chưa nhập số thì khối có nút mở tab Time & budget; định dạng tiền VND không số lẻ.
-- [ ] 2c. Cảnh báo Inbox (C9)
+- [x] 2c. Cảnh báo Inbox (C9)
   - Bối cảnh: `InboxNotification::TYPES` thêm `budget` (data: project_id, project, percent; actor null); `InboxService` viết câu và bỏ dòng khi người nhận không còn là owner; `SendNotifications` gọi `BudgetService::alerts()` một lần mỗi lượt cho dự án bật Time tracking và Budget, đã nhập số, chưa lưu trữ, chưa xóa (chạy ngoài vòng lặp người dùng để Pause notifications không làm mất); nhảy qua cả hai mức thì chỉ báo 100%; giành quyền báo bằng UPDATE có điều kiện.
   - Xong khi: test mỗi mức một lần, đổi budget/ngưỡng báo lại, hai lần chạy chồng không trùng, tài khoản khóa không nhận.
-- [ ] 2d. Tài liệu (BR106 budget, BR107 cảnh báo, UC69, `thong-bao.md`), kiểm toàn bộ, gộp, push.
+- [x] 2d. Tài liệu (BR106 budget, BR107 cảnh báo, UC69, `thong-bao.md`), kiểm toàn bộ, gộp, push.
 
 ### Giai đoạn 3 · `feat/timesheet`
 - [ ] 3a. Timesheet, phía máy chủ

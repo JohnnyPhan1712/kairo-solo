@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Services\BudgetService;
 use App\Services\DigestService;
 use App\Services\ReminderService;
 use Illuminate\Console\Command;
@@ -18,8 +19,13 @@ class SendNotifications extends Command
     protected $description = 'Gửi email nhắc hạn, email buổi sáng, email gom và email quá hạn hằng tuần (Scheduler chạy mỗi phút)';
 
     // ponytail: gửi tuần tự từng người trong lệnh, chưa qua hàng đợi; chuyển sang queue khi số người dùng lớn
-    public function handle(ReminderService $reminders, DigestService $digests): int
+    public function handle(ReminderService $reminders, DigestService $digests, BudgetService $budgets): int
     {
+        try {
+            $budgets->alerts(); // Inbox, ngoài vòng lặp người dùng: Pause notifications không làm mất
+        } catch (\Throwable $e) {
+            report($e);
+        }
         $sent = 0;
         foreach (User::where('is_locked', false)->with('workingHours', 'awayRanges')->lazyById() as $user) {
             if ($user->notificationsPaused()) {

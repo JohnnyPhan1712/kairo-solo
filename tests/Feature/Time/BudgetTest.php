@@ -142,7 +142,7 @@ class BudgetTest extends TestCase
         $this->project->update(['time_tracking' => false]);
         $this->save(['enabled' => true])->assertJsonValidationErrorFor('enabled');
         $this->project->update(['time_tracking' => true]);
-        foreach ([['amount' => 0], ['amount' => -1], ['amount' => '1.234'], ['amount' => 'abc'], ['amount' => 1e15], ['currency' => 'JPY'], ['alert_percent' => 0], ['alert_percent' => 100],
+        foreach ([['enabled' => null], ['currency' => null], ['alert_percent' => null], ['rates' => null], ['amount' => 0], ['amount' => -1], ['amount' => '1.234'], ['amount' => 'abc'], ['amount' => 1e15], ['currency' => 'JPY'], ['alert_percent' => 0], ['alert_percent' => 100],
             ['rates' => 'x'], ['rates' => [$this->editor->id => -1]], ['rates' => [$this->editor->id => '1.234']], ['rates' => [$this->editor->id => 1e11]], ['rates' => [$this->viewer->id => 5]],
             ['rates' => [User::factory()->create()->id => 5]], ['rates' => ['abc' => 5]]] as $bad) {
             $this->save($bad)->assertUnprocessable();
@@ -153,6 +153,10 @@ class BudgetTest extends TestCase
         $j = $this->save(['amount' => null, 'rates' => [$this->editor->id => null]])->assertOk()->json(); // bỏ trống
         $this->assertNull($j['amount']);
         $this->assertSame(0, ProjectRate::count());
+
+        $this->project->update(['archived_at' => now()]);
+        $this->save(['amount' => 5])->assertForbidden();
+        $this->getJson($this->url)->assertOk();
     }
 
     /** G2, C1: mọi lối của người không phải Chủ dự án không thấy số tiền nào; Activity cũng không có. */
