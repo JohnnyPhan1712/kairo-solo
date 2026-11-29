@@ -71,14 +71,14 @@ class TimesheetService
         $entries = TimeEntry::where('user_id', $person->id)->whereBetween('spent_on', [$days[0], $days[6]])
             ->when($own, fn ($q) => $q->where($this->shown($person)), fn ($q) => $q->whereIn('project_id', $this->owned($viewer)->select('id')))
             ->when($project, fn ($q) => $q->where('project_id', $project))
-            ->with(['project', 'task'])->orderBy('id')->get();
+            ->with(['project', 'task.project'])->orderBy('id')->get();
         $open = $own && ! $submission; // ô trống gõ được: tuần của mình chưa nộp
 
         $groups = [];
         foreach ($entries as $e) {
             // dự án đã rời: không lộ tên dự án, tên việc; không có dự án: giờ ghi qua My tasks
             $place = ! $e->project_id ? 'my' : ($e->project?->roleOf($viewer) ? $e->project_id : 0);
-            $task = $place !== 0 && $e->task && $e->task->project_id === $e->project_id ? $e->task : null;
+            $task = $place !== 0 && $e->task && $e->task->project_id === $e->project_id && ($place !== 'my' || $e->task->assignee_id === $person->id) ? $e->task : null; // việc riêng đã sang người khác: không lộ tên
             $groups[$place] ??= ['project' => $place ? ($place === 'my' ? null : $e->project) : null, 'my' => $place === 'my', 'rows' => []];
             $groups[$place]['rows'][$task->id ?? 0] ??= ['task' => $task, 'entries' => []];
             $groups[$place]['rows'][$task->id ?? 0]['entries'][] = ['id' => $e->id, 'date' => $e->spent_on->toDateString(), 'minutes' => $e->minutes,
@@ -98,7 +98,7 @@ class TimesheetService
             'today' => now($person->timezone)->toDateString(),
             'submitted_at' => $submission?->submitted_at->toIso8601String(),
             'projects' => self::sorted(array_map(fn (array $g) => [
-                'id' => $g['project']?->id ?? ($g['my'] ? 'my' : null),
+                'id' => $g['project']->id ?? ($g['my'] ? 'my' : null),
                 'name' => $g['my'] ? 'My tasks' : $g['project']->name ?? 'Projects you left',
                 'route' => $g['project']?->getAttribute('route_color'),
                 'rows' => self::sorted(array_map(fn (array $r) => $this->row($r['task'], $r['entries'], $g['project'] || $g['my'], $open && $r['task'] && $viewer->can('create', [TimeEntry::class, $r['task']])), $g['rows']), 'task', 'title'),

@@ -25,17 +25,21 @@ class TaskPresenter
     public function presentMany(EloquentCollection $tasks, User $viewer): Collection
     {
         $tasks->loadMissing(self::relations())->loadCount('comments');
-        self::loadActual($tasks);
+        self::loadActual($tasks, $viewer);
         $visible = $this->visibleFields($tasks->flatMap(fn ($t) => array_keys($t->field_values ?? []))->unique()->all(), $viewer);
 
         return $tasks->toBase()->map(fn ($t) => $this->present($t, $viewer, $visible));
     }
 
-    /** D3: giờ ghi cho dự án hiện tại của việc (việc riêng: giờ ghi khi chưa thuộc dự án nào). */
-    public static function loadActual(Task|EloquentCollection $tasks): void
+    /**
+     * D3: giờ ghi cho dự án hiện tại của việc (việc riêng: giờ ghi khi chưa thuộc dự án nào). Dự án tắt Time tracking hoặc việc
+     * riêng (Time tracking của My tasks): chỉ giờ của $viewer, như TimeEntryService::of.
+     */
+    public static function loadActual(Task|EloquentCollection $tasks, User $viewer): void
     {
-        $tasks->loadSum(['timeEntries as actual_minutes' => fn ($q) => $q->where(fn ($w) => $w->whereColumn('time_entries.project_id', 'tasks.project_id')
-            ->orWhere(fn ($n) => $n->whereNull('time_entries.project_id')->whereNull('tasks.project_id')))], 'minutes');
+        $tasks->loadSum(['timeEntries as actual_minutes' => fn ($q) => $q
+            ->where(fn ($w) => $w->whereColumn('time_entries.project_id', 'tasks.project_id')->orWhere(fn ($n) => $n->whereNull('time_entries.project_id')->whereNull('tasks.project_id')))
+            ->where(fn ($w) => $w->where('time_entries.user_id', $viewer->id)->orWhereHas('project', fn ($p) => $p->where('time_tracking', true)))], 'minutes');
     }
 
     /** BR10: field cá nhân của người khác không gửi xuống. */
@@ -66,7 +70,7 @@ class TaskPresenter
     {
         $task->loadMissing(self::relations());
         $timed = $task->tracksTimeFor($viewer);
-        $timed && ! array_key_exists('actual_minutes', $task->getAttributes()) && self::loadActual($task);
+        $timed && ! array_key_exists('actual_minutes', $task->getAttributes()) && self::loadActual($task, $viewer);
         $tz = $viewer->timezone;
         $mine = (int) $task->assignee_id === $viewer->id;
         $visible ??= $this->visibleFields(array_keys($task->field_values ?? []), $viewer);

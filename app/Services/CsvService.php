@@ -304,8 +304,8 @@ class CsvService
         }
 
         if (in_array('actual', $keys)) {
-            TaskPresenter::loadActual($tasks);
-            TaskPresenter::loadActual(new EloquentCollection($tasks->flatMap->subtasks->all()));
+            TaskPresenter::loadActual($tasks, $user);
+            TaskPresenter::loadActual(new EloquentCollection($tasks->flatMap->subtasks->all()), $user);
         }
 
         $tz = $user->timezone;
@@ -314,7 +314,7 @@ class CsvService
             'assignee' => $t->assignee?->name ?? '',
             'due' => ($t->start_date ? $t->start_date->toDateString().'/' : '').TaskDates::formatDue($t->due_at, $tz),
             'estimate' => ! $t->estimate_minutes ? '' : round($t->estimate_minutes / 60, 2), // D12: giờ dạng số để cộng được trong bảng tính
-            'actual' => ! $t->project?->time_tracking || ! $t->getAttribute('actual_minutes') ? '' : round($t->getAttribute('actual_minutes') / 60, 2),
+            'actual' => ! $t->tracksTimeFor($user) || ! $t->getAttribute('actual_minutes') ? '' : round($t->getAttribute('actual_minutes') / 60, 2),
             'projects' => $t->project?->name ?? '',
             'visibility' => $t->parent_id ? 'See parent' : ($t->project_id ? 'Project members' : 'Only me'), // như List (tasks/store.js visibility)
             'createdBy' => $t->creator?->name ?? '',

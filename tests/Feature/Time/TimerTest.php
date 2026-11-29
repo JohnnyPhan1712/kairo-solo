@@ -173,4 +173,16 @@ class TimerTest extends TestCase
         $this->deleteJson('/timer')->assertJson(['stopped' => ['minutes' => 10]]);
         $this->assertSame(['2026-11-18' => 10], $this->logged());
     }
+
+    public function test_turning_off_my_tasks_time_tracking_saves_the_running_timer_first(): void
+    {
+        $this->editor->update(['time_tracking' => true]);
+        $mine = Task::create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Read', 'status' => Task::TODO]);
+        $this->start($mine)->assertSuccessful();
+        $this->travel(10)->minutes();
+        $this->patchJson('/settings/display', ['time_tracking' => false])->assertOk();
+        $this->assertNull(Timer::find($this->editor->id));
+        $this->assertSame(['2026-11-18' => 10], $this->logged());
+        $this->assertNull(TimeEntry::first()->project_id);
+    }
 }

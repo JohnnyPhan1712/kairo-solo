@@ -363,7 +363,8 @@ class TimesheetTest extends TestCase
         $this->actingAs($this->editor)->postJson("/tasks/$private->id/time", ['minutes' => 30])->assertForbidden();
 
         $this->editor->update(['time_tracking' => true]);
-        $this->actingAs($this->editor)->postJson("/tasks/$task->id/time", ['minutes' => 30])->assertCreated()->assertJsonPath('actual', 30);
+        $this->entry(['task_id' => $task->id, 'project_id' => $off->id, 'user_id' => $this->owner->id, 'minutes' => 20]); // ghi lúc dự án còn bật: dự án tắt thì mình chỉ thấy giờ mình
+        $this->actingAs($this->editor)->postJson("/tasks/$task->id/time", ['minutes' => 30])->assertCreated()->assertJsonPath('actual', 30)->assertJsonCount(1, 'entries');
         $this->actingAs($this->editor)->postJson("/tasks/$private->id/time", ['minutes' => 45])->assertCreated()->assertJsonPath('actual', 45);
         $this->assertNull(TimeEntry::where('task_id', $private->id)->value('project_id'));
         // Việc không phụ trách ở dự án tắt: không; người khác trong dự án tắt không thấy giờ
@@ -379,6 +380,14 @@ class TimesheetTest extends TestCase
         $this->editor->update(['time_tracking' => false]);
         $this->assertSame([], $this->week($this->editor)['projects']);
         $this->assertSame(1, TimeEntry::where('task_id', $private->id)->count());
+
+        // Việc riêng đã sang người khác (qua dự án rồi về việc riêng): người cũ không thấy tên, người mới không cộng giờ người cũ
+        $this->editor->update(['time_tracking' => true]);
+        $this->owner->update(['time_tracking' => true]);
+        $private->update(['assignee_id' => $this->owner->id, 'creator_id' => $this->owner->id]);
+        $mine = collect($this->week($this->editor)['projects'])->firstWhere('name', 'My tasks');
+        $this->assertSame('Deleted or moved tasks', $mine['rows'][0]['title']);
+        $this->actingAs($this->owner)->postJson("/tasks/$private->id/time", ['minutes' => 5])->assertCreated()->assertJsonPath('actual', 5);
     }
 
     public function test_time_review_shows_each_person_on_my_projects_by_day(): void

@@ -35,6 +35,7 @@ class TimeEntryService
     public function of(?Task $task, User $viewer): array
     {
         $entries = $task ? TimeEntry::where('task_id', $task->id)->where('project_id', $task->project_id)
+            ->when(! $task->project?->time_tracking, fn ($q) => $q->where('user_id', $viewer->id)) // dự án tắt, việc riêng: chỉ giờ của mình
             ->with(['user:id,name', 'project', 'task'])->orderByDesc('spent_on')->orderByDesc('id')->get() : collect();
 
         $submitted = TimesheetSubmission::where('user_id', $viewer->id)->pluck('week')->flip(); // BR108: tuần mình đã nộp

@@ -98,6 +98,7 @@ class TimerService
                 }, TimeEntryService::ATTEMPTS);
             } catch (\Throwable $e) {
                 report($e);
+                Timer::whereKey($timer->user_id)->where('started_at', $timer->started_at)->delete(); // không lưu được thì bỏ, khỏi kẹt start/stop và báo lại mỗi phút
             }
         }
     }
@@ -131,7 +132,7 @@ class TimerService
         }
 
         return ['task' => $timer->task_id, 'minutes' => $minutes, 'note' => $note,
-            'actual' => $task && $user->can('view', $task) ? (int) TimeEntry::where('task_id', $task->id)->where('project_id', $task->project_id)->sum('minutes') : 0];
+            'actual' => $task && $user->can('view', $task) ? (int) TimeEntry::where('task_id', $task->id)->where('project_id', $task->project_id)->when(! $task->project?->time_tracking, fn ($q) => $q->where('user_id', $user->id))->sum('minutes') : 0];
     }
 
     /**
