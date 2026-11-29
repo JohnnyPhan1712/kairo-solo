@@ -143,6 +143,18 @@ class MyTasksTest extends TestCase
         $save('board', ['subgroupDir' => 'sideways'])->assertJsonValidationErrors('config.subgroupDir');
     }
 
+    /** 2026-11-29: Documents có nhóm con như List (File type › Attached by), Save view giữ cả ở Grid lẫn List. */
+    public function test_documents_keep_their_subgroup_after_save_view(): void
+    {
+        $owner = User::factory()->create();
+        $project = app(ProjectService::class)->create($owner, 'Team');
+        $this->actingAs($owner);
+        $this->patchJson('/views/documents', ['scope' => (string) $project->id, 'config' => ['group' => 'kind', 'subgroup' => 'by', 'layout' => 'grid']])->assertOk();
+
+        $config = $project->views()->where('type', 'documents')->first()->config;
+        $this->assertSame(['kind', 'by', 'grid'], [$config['group'], $config['subgroup'], $config['layout']]);
+    }
+
     /** 2026-11-05: Timeline có Layout options chỉ gồm Color tasks by (cfg.timeline.colorBy), giữ khi Save view và tải lại. */
     public function test_timeline_color_by_is_saved_with_the_project_view(): void
     {

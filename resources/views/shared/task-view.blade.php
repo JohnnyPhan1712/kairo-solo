@@ -559,9 +559,22 @@
                 <h2 class="cursor-pointer text-[15px] font-semibold" x-text="g.label" @click="toggle('collapsed', 'd:' + g.key)"></h2><span class="text-[12px] text-fg-3 num" x-text="g.items.length"></span>
             </div>
 
+            {{-- 2026-11-29, Subgroup như List của Task: tiêu đề nhỏ trong nhóm, thu gọn riêng (khóa 'd:<nhóm>/<nhóm con>'); không có nhóm con thì s là chính nhóm --}}
+            <template x-for="s in (g.subs || [g])" :key="s.key">
+            <div x-show="!(g.label && collapsed.includes('d:' + g.key))" :class="g.subs && layout === 'grid' && 'mb-4'">
+            <div x-show="g.subs" class="flex items-center gap-1" :class="layout === 'list' ? 'h-9 border-b border-line pl-5' : 'mb-2 pl-1'">
+                <button type="button" class="grid size-5 place-items-center rounded hover:bg-hover" @click="toggle('collapsed', 'd:' + g.key + '/' + s.key)" :aria-expanded="!collapsed.includes('d:' + g.key + '/' + s.key)" :aria-label="'Toggle ' + s.label">
+                    <x-icon name="chevron-down" :size="13" class="text-fg-3 transition-transform" x-bind:class="collapsed.includes('d:' + g.key + '/' + s.key) ? '-rotate-90' : ''" />
+                </button>
+                <span x-show="s.color" class="dot-route ml-1" :data-route="s.color"></span>
+                <h3 class="ml-1 cursor-pointer text-[13px] font-semibold text-fg-2" x-text="s.label" @click="toggle('collapsed', 'd:' + g.key + '/' + s.key)"></h3>
+                <span class="ml-1.5 text-[12px] text-fg-3 num" x-text="s.items.length"></span>
+            </div>
+            <div x-show="!(g.subs && collapsed.includes('d:' + g.key + '/' + s.key))">
+
             {{-- Cards: a preview (the image, the first lines of a page, or the kind of file), the name, where it is from --}}
-            <ul x-show="layout === 'grid' && !(g.label && collapsed.includes('d:' + g.key))" class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(14.5rem,1fr))]">
-                <template x-for="x in g.items" :key="x.key">
+            <ul x-show="layout === 'grid'" class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(14.5rem,1fr))]">
+                <template x-for="x in s.items" :key="x.key">
                     <li class="group relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-panel transition-colors hover:border-line-strong">
                         <a :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" @click="fileClick($event, x)" class="block h-36 overflow-hidden border-b border-line bg-raised/60">
                             <span class="sr-only" x-text="'Open ' + x.name"></span>
@@ -593,8 +606,8 @@
             </ul>
 
             {{-- Rows: the view's columns --}}
-            <div x-show="layout === 'list' && !(g.label && collapsed.includes('d:' + g.key))" role="rowgroup" :aria-label="g.label || 'Documents'" class="text-[13px]">
-                <template x-for="x in g.items" :key="x.key">
+            <div x-show="layout === 'list'" role="rowgroup" :aria-label="(g.subs ? g.label + ' › ' + s.label : g.label) || 'Documents'" class="text-[13px]">
+                <template x-for="x in s.items" :key="x.key">
                     <div class="group/row row-hover grid h-10 items-center border-b border-line" :style="gridStyle" role="row">
                         <a role="cell" x-show="renaming !== x.key" :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" @click="fileClick($event, x)" class="flex min-w-0 items-center gap-2 pl-1.5 pr-3">
                             <x-icon-js expr="x.page ? x.page.icon : $store.tasks.fileIcon(x.a)" :size="16" class="text-fg-3" /><span class="truncate font-medium hover:underline" :class="x.page && !x.page.title && 'text-fg-3'" x-text="x.name"></span>
@@ -621,6 +634,9 @@
                     </div>
                 </template>
             </div>
+            </div>
+            </div>
+            </template>
         </section>
     </template>
     <x-empty x-show="!fileItems.length" x-cloak icon="paperclip" title="No documents yet" class="mt-10"
