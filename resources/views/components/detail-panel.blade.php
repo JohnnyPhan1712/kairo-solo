@@ -14,7 +14,7 @@
     {{-- Chỉ dựng section của việc đang mở: dựng sẵn mỗi việc một bản (kèm editor) làm tab ngốn hàng GB RAM --}}
     <template x-for="t in $store.tasks.items.filter((x) => x.id === panel)" :key="t.id">
         <section x-show="panel === t.id" class="flex flex-col min-h-0 h-full" :class="full && layout === 'narrow' && 'mx-auto w-full max-w-[52rem] rounded-t-lg border border-b-0 border-line bg-panel'" :data-route="$store.tasks.route(t.project)"
-                 x-data="{ newest: false, sub: '', dep: '', dq: '', lnk: false, lurl: '', lname: '', pg: false, pq: '', fold: {}, tab: t.project ? 'comments' : 'history',
+                 x-data="{ newest: false, sub: '', dep: '', dq: '', fold: {}, tab: t.project ? 'comments' : 'history',
                      flip() { if (t.project) { this.tab = this.tab === 'comments' ? 'history' : 'comments'; this.$nextTick(() => this.$root.querySelector('[role=tab][aria-selected=true]').focus()) } } }"
                  x-effect="!t.project && (tab = 'history')">
             <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
@@ -377,20 +377,11 @@
                     <div class="flex items-center gap-1.5 mb-2">
                         <h3 class="text-[13px] font-semibold text-fg-2">Attachments</h3>
                         <span x-show="t.files.length" class="rounded bg-hover px-1.5 text-[12px] text-fg-2 num" x-text="t.files.length"></span>
-                        <x-popover panel-class="w-48 p-1">
+                        <x-attach-menu owner="t">
                             <x-slot:trigger>
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Add an attachment" title="Add an attachment"><x-icon name="plus" :size="15" /></button>
                             </x-slot:trigger>
-                            <ul role="menu" aria-label="Add an attachment">
-                                <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $refs.upload.click()"><x-icon name="upload" :size="15" class="text-fg-3" />Upload a file</button></li>
-                                <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); lnk = true; pg = false; $nextTick(() => $refs.linkUrl.focus())"><x-icon name="link" :size="15" class="text-fg-3" />Add a link</button></li>
-                                {{-- 2026-11-29: chọn tệp Drive bằng Google Picker, lưu thành link --}}
-                                <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $store.tasks.pickDrive(t)"><x-icon name="google-drive" :size="15" />Google Drive</button></li>
-                                {{-- Đợt 14 (như "Attach knowledge" của Asana): Page cá nhân của mình hoặc Page của chính dự án này, lưu thành liên kết;
-                                     gắn là chia sẻ chỉ đọc cho người xem được việc --}}
-                                <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); pg = true; lnk = false; pq = ''; $nextTick(() => $refs.pageQ.focus())"><x-icon name="file-text" :size="15" class="text-fg-3" />Attach a page</button></li>
-                            </ul>
-                        </x-popover>
+                        </x-attach-menu>
                         <input type="file" multiple class="hidden" x-ref="upload" tabindex="-1" aria-hidden="true" @change="$store.tasks.upload(t, $event.target.files); $event.target.value = ''">
                     </div>
                     <ul x-show="t.files.length" class="flex flex-wrap gap-2" aria-label="Attachments"
@@ -420,26 +411,6 @@
                         </template>
                         <li><button type="button" class="grid h-[76px] w-[76px] place-items-center rounded-md border border-dashed border-line-strong text-fg-3 transition-colors hover:border-fg-3 hover:text-fg" @click="$refs.upload.click()" aria-label="Upload a file" title="Upload a file"><x-icon name="plus" :size="22" /></button></li>
                     </ul>
-                    <form x-show="lnk" x-cloak class="mt-2 flex flex-col gap-2" @keydown.escape.stop="lnk = false"
-                          @submit.prevent="if ($store.tasks.addLink(t, lurl, lname)) { lnk = false; lurl = lname = '' } else $dispatch('app-toast', 'Enter a web address, such as https://example.com')">
-                        <input x-ref="linkUrl" class="input" x-model="lurl" placeholder="https://…" aria-label="Link address" autocomplete="off">
-                        <div class="flex gap-2">
-                            <input class="input" x-model="lname" placeholder="Title (optional)" aria-label="Link title" autocomplete="off">
-                            <x-btn size="sm" @click="lnk = false">Cancel</x-btn><x-btn variant="primary" size="sm" type="submit">Add</x-btn>
-                        </div>
-                    </form>
-                    <div x-show="pg" x-cloak class="mt-2 rounded-md border border-line-strong p-1" @keydown.escape.stop="pg = false">
-                        <input x-ref="pageQ" class="input mb-1" x-model="pq" placeholder="Find a page" aria-label="Find a page to attach" autocomplete="off">
-                        <ul class="max-h-56 overflow-y-auto" role="listbox" aria-label="Pages">
-                            <template x-for="p in $store.tasks.pages.filter((p) => (p.scope === 'my' || p.scope === t.project) && (p.title || 'Untitled page').toLowerCase().includes(pq.trim().toLowerCase()))" :key="p.id">
-                                <li><button type="button" role="option" class="{{ $row }}" @click="$store.tasks.attachPage(t, p); pg = false">
-                                    <x-icon-js expr="p.icon || 'file-text'" :size="15" class="text-fg-3" /><span class="min-w-0 truncate" x-text="p.title || 'Untitled page'"></span>
-                                    <span class="ml-auto shrink-0 text-[12px] text-fg-3" x-text="p.scope === 'my' ? 'My tasks' : $store.tasks.pname(p.scope)"></span>
-                                </button></li>
-                            </template>
-                        </ul>
-                        <p x-show="!$store.tasks.pages.length" class="px-2 py-1.5 text-[12px] text-fg-3">No pages yet. Make one in Documents.</p>
-                    </div>
                 </div>
             </div>
 

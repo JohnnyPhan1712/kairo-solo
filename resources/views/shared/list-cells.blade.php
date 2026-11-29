@@ -100,18 +100,20 @@
         <template x-if="c.key === 'created'"><span class="px-1.5 text-fg-2 num" x-text="$store.tasks.fmtDue(t.createdAt.slice(0, 10))"></span></template>
         <template x-if="c.key === 'modified'"><span class="truncate px-1.5 text-fg-2 num" x-text="$store.tasks.fmtWhen(new Date(t.updatedAt))"></span></template>
         <template x-if="c.key === 'completed'"><span class="px-1.5 text-fg-2 num" x-text="$store.tasks.fmtDue(t.completedAt.slice(0, 10))"></span></template>
-        {{-- 2026-11-29 (như Asana): thêm tệp ngay ở cột, bấm để chọn hoặc thả tệp vào ô; xem, xóa vẫn ở panel việc --}}
+        {{-- 2026-11-29 (như Asana): thêm tệp ngay ở cột, rê chuột thấy +, bấm mở menu 4 lựa chọn như panel việc (x-attach-menu), hoặc thả
+             tệp vào ô; xem, tải, xóa vẫn ở panel việc. Người Chỉ xem chỉ thấy số tệp. --}}
         <template x-if="c.key === 'files'">
             <div class="group/files flex w-full min-w-0" x-data="{ over: false }"
-                 @dragover="$event.dataTransfer.types.includes('Files') && ($event.preventDefault(), $event.stopPropagation(), over = true)" @dragleave="over = false"
-                 @drop="$event.dataTransfer.files.length && ($event.preventDefault(), $event.stopPropagation(), over = false, $store.tasks.upload(t, $event.dataTransfer.files))">
-                <button type="button" class="{{ $trig }}" :class="over && 'ring-2 ring-accent'" @click="$refs.colUpload.click()" :aria-label="'Attach files to ' + t.title" title="Attach files (or drop them here)">
-                    <span x-show="t.files.length" class="flex items-center gap-1.5 text-fg-2 num"><x-icon name="paperclip" :size="14" class="text-fg-3" /><span x-text="t.files.length"></span></span>
-                    <span class="ml-auto text-fg-3 opacity-0 group-hover/files:opacity-100 group-focus-within/files:opacity-100"><x-icon name="plus" :size="14" /></span>
-                </button>
-                {{-- 2026-11-29: gắn tệp Drive (Picker), hiện khi rê chuột như nút + --}}
-                <button type="button" class="shrink-0 px-1 opacity-0 group-hover/files:opacity-100 focus-visible:opacity-100 group-focus-within/files:opacity-100" @click="$store.tasks.pickDrive(t)" :aria-label="'Attach from Google Drive to ' + t.title" title="Attach from Google Drive"><x-icon name="google-drive" :size="14" /></button>
-                <input type="file" multiple class="hidden" x-ref="colUpload" tabindex="-1" aria-hidden="true" @change="$store.tasks.upload(t, $event.target.files); $event.target.value = ''">
+                 @dragover="$store.tasks.canDoc(t.project) && $event.dataTransfer.types.includes('Files') && ($event.preventDefault(), $event.stopPropagation(), over = true)" @dragleave="over = false"
+                 @drop="$store.tasks.canDoc(t.project) && $event.dataTransfer.files.length && ($event.preventDefault(), $event.stopPropagation(), over = false, $store.tasks.upload(t, $event.dataTransfer.files))">
+                <x-attach-menu owner="t" class="w-full min-w-0">
+                    <x-slot:trigger>
+                        <button type="button" class="{{ $trig }}" :class="over && 'ring-2 ring-accent'" :disabled="!$store.tasks.canDoc(t.project)" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Add an attachment to ' + t.title" title="Add an attachment (or drop files here)">
+                            <span x-show="t.files.length" class="flex items-center gap-1.5 text-fg-2 num"><x-icon name="paperclip" :size="14" class="text-fg-3" /><span x-text="t.files.length"></span></span>
+                            <span x-show="$store.tasks.canDoc(t.project)" class="ml-auto text-fg-3 opacity-0 group-hover/files:opacity-100 group-focus-within/files:opacity-100"><x-icon name="plus" :size="14" /></span>
+                        </button>
+                    </x-slot:trigger>
+                </x-attach-menu>
             </div>
         </template>
         <template x-if="c.key === 'blockedBy'"><x-dep-chips list="$store.tasks.blockers(t)" bad="$store.tasks.conflict(t, b)" class="px-1" /></template>
