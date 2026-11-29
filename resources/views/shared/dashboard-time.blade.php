@@ -29,7 +29,8 @@
                         <th scope="col" class="{{ $th }} w-2/5 text-left max-md:hidden"><span class="sr-only">Actual against estimated</span></th>
                         <th scope="col" class="{{ $th }} text-right last:pr-5">Actual</th>
                         <th scope="col" x-show="period === 'all'" class="{{ $th }} text-right last:pr-5">Estimated</th>
-                        @if ($money)<th scope="col" x-show="b" class="{{ $th }} pr-5 text-right">Cost</th>@endif
+                        @if ($money)<th scope="col" x-show="b" class="{{ $th }} text-right">Cost</th>
+                            <th scope="col" class="{{ $th }} pr-5 text-left"><span class="block">Timesheet</span><span class="block font-normal whitespace-nowrap" x-text="data?.timesheet ? weekLabel(data.timesheet.week).replace(/, \d+$/, '') : ''"></span></th>@endif
                     </tr>
                 </thead>
                 <tbody>
@@ -51,7 +52,10 @@
                             </td>
                             <td class="px-3 text-right whitespace-nowrap num"><span x-text="r.id ? hours(r.actual) : ''"></span><span x-show="r.over" class="block text-[12px] text-danger" x-text="hours(r.over) + ' over'"></span></td>
                             <td x-show="period === 'all'" class="px-3 text-right whitespace-nowrap num last:pr-5" :class="r.estimated ? '' : 'text-fg-3'" x-text="r.estimated ? hours(r.estimated) : '–'"></td>
-                            @if ($money)<td x-show="b" class="px-3 pr-5 text-right whitespace-nowrap num"><span x-text="b && r.id ? cost(r.id) : ''"></span><span x-show="b && r.id && !r.idle && !cost(r.id)" class="text-[12px] text-fg-3">No rate</span></td>@endif
+                            @if ($money)<td x-show="b" class="px-3 text-right whitespace-nowrap num"><span x-text="b && r.id ? cost(r.id) : ''"></span><span x-show="b && r.id && !r.idle && !cost(r.id)" class="text-[12px] text-fg-3">No rate</span></td>
+                            <td class="px-3 pr-5 text-left whitespace-nowrap">
+                                <template x-if="r.id && data.timesheet"><a class="inline-flex items-center gap-1 text-[12px] hover:underline underline-offset-2" :class="submitted(r.id) ? 'text-fg-2' : 'text-fg-3'" :href="`/timesheets?week=${data.timesheet.week}&user=${r.id}`"><x-icon name="circle-check" :size="13" x-show="submitted(r.id)" class="text-ok" /><span x-text="submitted(r.id) ? 'Submitted' : 'Not submitted'"></span><span class="sr-only" x-text="', timesheet of ' + r.label"></span></a></template>
+                            </td>@endif
                         </tr>
                     </template>
                 </tbody>
@@ -61,7 +65,7 @@
                         <td class="max-md:hidden"></td>
                         <td class="px-3 text-right whitespace-nowrap num" x-text="data ? hours(data.actual) : ''"></td>
                         <td x-show="period === 'all'" class="px-3 text-right whitespace-nowrap num last:pr-5" x-text="data?.estimated ? hours(data.estimated) : '–'"></td>
-                        @if ($money)<td x-show="b" class="px-3 pr-5 text-right whitespace-nowrap num" x-text="b ? cost() : ''"></td>@endif
+                        @if ($money)<td x-show="b" class="px-3 text-right whitespace-nowrap num" x-text="b ? cost() : ''"></td><td></td>@endif
                     </tr>
                 </tfoot>
             </table>

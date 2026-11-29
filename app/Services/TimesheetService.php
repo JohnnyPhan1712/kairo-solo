@@ -8,6 +8,7 @@ use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TimesheetSubmission;
 use App\Models\User;
+use App\Support\People;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,16 +36,16 @@ class TimesheetService
     /**
      * Những người mình xem được tuần (D8): ghi giờ được, hoặc đã có giờ, ở dự án mình làm chủ và bật Time tracking.
      *
-     * @return Collection<int, string> id => tên
+     * @return Collection<int, string> id => nhãn
      */
     public function people(User $viewer): Collection
     {
         $owned = $this->owned($viewer)->pluck('id');
 
-        return User::whereKeyNot($viewer->id)->where(fn ($q) => $q
+        return collect(People::labels(User::whereKeyNot($viewer->id)->where(fn ($q) => $q
             ->whereHas('memberships', fn ($m) => $m->whereIn('project_id', $owned)->where('role', '!=', ProjectMember::VIEWER))
             ->orWhereIn('id', TimeEntry::whereIn('project_id', $owned)->select('user_id')))
-            ->orderBy('name')->pluck('name', 'id');
+            ->get(['id', 'name', 'email'])));
     }
 
     public function canView(User $viewer, User $person): bool

@@ -13,6 +13,23 @@ class TimesheetController extends Controller
 {
     public function __construct(private TimesheetService $timesheets) {}
 
+    /** Trang: tuần, người lấy từ URL; số liệu tải riêng (show). */
+    public function index(Request $request)
+    {
+        $me = $request->user();
+        $today = now($me->timezone)->toDateString();
+        $week = $request->query('week');
+
+        return view('timesheets.index', ['config' => [
+            'week' => is_string($week) && CarbonImmutable::hasFormat($week, 'Y-m-d') ? $week : $today,
+            'user' => $request->integer('user') ?: $me->id,
+            'me' => $me->id,
+            'today' => $today,
+            'projects' => $this->timesheets->projectIds($me)->all(),
+            'people' => (object) $this->timesheets->people($me)->all(),
+        ]]);
+    }
+
     /** Tuần của mình, hoặc của người trong dự án mình làm chủ (?user=). */
     public function show(Request $request, string $week)
     {

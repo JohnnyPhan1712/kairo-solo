@@ -26,6 +26,9 @@ class TimeEntryService
 
     const DAYS = 14;
 
+    /** Hai người ghi cùng lúc có thể khóa chéo khoảng trống của chỉ mục: MySQL báo deadlock thì thử lại. */
+    const ATTEMPTS = 3;
+
     public function __construct(private AuditService $audit, private TimesheetService $timesheets) {}
 
     /** Giờ đã ghi cho dự án hiện tại của việc (D3), mới nhất trước, kèm tổng. */
@@ -55,14 +58,14 @@ class TimeEntryService
         }
 
         return DB::transaction(fn () => TimeEntry::create(['task_id' => $task->id, 'project_id' => $task->project_id, 'user_id' => $user->id,
-            'minutes' => $minutes, 'spent_on' => $date ?? now($user->timezone)->toDateString()]));
+            'minutes' => $minutes, 'spent_on' => $date ?? now($user->timezone)->toDateString()]), self::ATTEMPTS);
     }
 
     /** @param array{minutes?: int, date?: string} $data */
     public function edit(TimeEntry $entry, array $data): void
     {
         $entry->fill(['minutes' => $data['minutes'] ?? $entry->minutes, 'spent_on' => $data['date'] ?? $entry->spent_on]);
-        DB::transaction(fn () => $entry->save());
+        DB::transaction(fn () => $entry->save(), self::ATTEMPTS);
     }
 
     /** Trả batch_id cho Undo. */

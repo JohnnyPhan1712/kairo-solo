@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Services\TimesheetService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -112,6 +113,7 @@ class User extends Authenticatable implements OAuthenticatable
         'planner' => ['Planner', 'calendar-range', '/planner'],
         'schedule' => ['Schedule', 'calendar-days', '/schedule'],
         'projects' => ['Projects', 'folder-kanban', '/projects'],
+        'timesheets' => ['Timesheets', 'clock', '/timesheets'],
     ];
 
     /** Đợt 26: [khóa => hiện?] theo thứ tự đã lưu; bỏ khóa lạ, khóa còn thiếu thêm vào cuối (hiện). Chỗ duy nhất áp tùy chọn Navigation. */
@@ -124,7 +126,12 @@ class User extends Authenticatable implements OAuthenticatable
             }
         }
 
-        return $out + array_fill_keys(array_diff(array_keys(self::NAV), array_keys($out)), true);
+        $out += array_fill_keys(array_diff(array_keys(self::NAV), array_keys($out)), true);
+        if (app(TimesheetService::class)->projectIds($this)->isEmpty()) {
+            unset($out['timesheets']); // D9: không có dự án nào ghi giờ được
+        }
+
+        return $out;
     }
 
     /**
