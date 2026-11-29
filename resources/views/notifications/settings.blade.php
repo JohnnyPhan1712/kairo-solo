@@ -72,13 +72,26 @@
 
         @if (isset($user->navItems()['timesheets']))
             {{-- BR108: chỉ khi có dự án ghi giờ được --}}
-            <section class="{{ $box }} flex items-center gap-4 p-4">
-                <x-icon name="clock" :size="22" class="shrink-0 text-fg-3" />
-                <div class="min-w-0 flex-1">
-                    <h2 class="font-semibold">Timesheet reminder</h2>
-                    <p class="mt-0.5 text-[12px] text-fg-3">In your Inbox on Friday at 16:00, when you have not submitted this week.</p>
+            {{-- 2026-11-30: mỗi người chọn ngày, giờ (mặc định thứ Sáu 16:00) --}}
+            <section class="{{ $box }} flex flex-col gap-3 p-4">
+                <div class="flex items-center gap-4">
+                    <x-icon name="clock" :size="22" class="shrink-0 text-fg-3" />
+                    <div class="min-w-0 flex-1">
+                        <h2 class="font-semibold">Timesheet reminder</h2>
+                        <p class="mt-0.5 text-[12px] text-fg-3">In your Inbox when you have not submitted this week.</p>
+                    </div>
+                    <input type="checkbox" role="switch" class="switch" :checked="s.timesheet_reminder" @change="save('timesheet_reminder', $event.target.checked)" aria-label="Timesheet reminder">
                 </div>
-                <input type="checkbox" role="switch" class="switch" :checked="s.timesheet_reminder" @change="save('timesheet_reminder', $event.target.checked)" aria-label="Timesheet reminder">
+                <div x-show="s.timesheet_reminder" class="flex flex-wrap items-center gap-2 pl-[38px] text-[13px]">
+                    <span>Remind me on</span>
+                    <select class="input h-8 w-32" @change="save('timesheet_remind_day', +$event.target.value)" aria-label="Reminder day">
+                        @foreach ([1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'] as $n => $d)<option value="{{ $n }}" :selected="s.timesheet_remind_day === {{ $n }}">{{ $d }}</option>@endforeach
+                    </select>
+                    <span>at</span>
+                    <select class="input h-8 w-24" @change="save('timesheet_remind_at', $event.target.value)" aria-label="Reminder time">
+                        @foreach ($times as $t)<option value="{{ $t }}" :selected="s.timesheet_remind_at === '{{ $t }}'">{{ $t }}</option>@endforeach
+                    </select>
+                </div>
             </section>
         @endif
 

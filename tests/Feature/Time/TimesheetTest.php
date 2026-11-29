@@ -258,6 +258,17 @@ class TimesheetTest extends TestCase
         $this->assertSame(['Timesheet', '/timesheets?week=2026-11-23', 'Submit your timesheet for the week of Nov 23'], [$row['title'], $row['url'], $row['text']]);
     }
 
+    public function test_each_person_picks_the_reminder_day_and_time(): void
+    {
+        $this->makeTask('Mine', ['assignee_id' => $this->editor->id]);
+        $this->actingAs($this->editor)->patchJson('/settings/notifications', ['timesheet_remind_day' => 4, 'timesheet_remind_at' => '09:30'])->assertOk();
+        $this->actingAs($this->editor)->patchJson('/settings/notifications', ['timesheet_remind_day' => 8])->assertUnprocessable();
+        $this->travelTo('2026-11-19 02:29:00'); // thứ Năm 9:29 ở Việt Nam
+        $this->assertSame([], $this->reminded());
+        $this->travelTo('2026-11-19 02:30:00');
+        $this->assertSame([self::WEEK], $this->reminded());
+    }
+
     public function test_the_reminder_follows_the_timezone_of_the_person(): void
     {
         $this->editor->update(['timezone' => 'America/New_York']);

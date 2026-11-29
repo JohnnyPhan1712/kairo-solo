@@ -28,6 +28,9 @@ class NotificationController extends Controller
                 'quiet_from' => substr($user->quiet_from ?? '17:00', 0, 5),
                 'quiet_to' => substr($user->quiet_to ?? '09:00', 0, 5),
                 'quiet_days' => array_map('intval', $user->quiet_days ?? []),
+                // 2026-11-30: ngày (ISO 1–7), giờ nhắc nộp timesheet
+                'timesheet_remind_day' => $user->timesheet_remind_day ?? 5,
+                'timesheet_remind_at' => substr($user->timesheet_remind_at ?? '16:00', 0, 5),
             ],
         ]);
     }
@@ -44,6 +47,8 @@ class NotificationController extends Controller
             'quiet_to' => 'sometimes|date_format:H:i',
             'quiet_days' => 'sometimes|array|max:7',
             'quiet_days.*' => 'integer|between:0,6|distinct',
+            'timesheet_remind_day' => 'sometimes|integer|between:1,7',
+            'timesheet_remind_at' => 'sometimes|date_format:H:i',
         ]));
 
         return response()->json(['saved' => true]);

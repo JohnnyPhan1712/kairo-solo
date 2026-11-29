@@ -20,8 +20,10 @@ use Illuminate\Validation\ValidationException;
 /** Timesheet tuần (UC70, BR108): lưới giờ của một người, nộp thì khóa, thu hồi được; không duyệt. Khóa ở TimeEntryService. */
 class TimesheetService
 {
-    /** Tới hạn nộp: thứ Sáu, giờ địa phương. */
-    const DUE_HOUR = 16;
+    /** Tới hạn nộp mặc định (cột Timesheet của Dashboard, nhắc khi người đó chưa chọn): thứ Sáu 16:00 giờ địa phương. */
+    const DUE_DAY = 5;
+
+    const DUE_AT = '16:00';
 
     /**
      * Dự án mình ghi giờ được (D9): bật Time tracking, chưa lưu trữ, mình là Chủ dự án hoặc Editor.
@@ -198,8 +200,8 @@ class TimesheetService
     }
 
     /**
-     * Nhắc Inbox một lần mỗi tuần, từ thứ Sáu 16:00 tới hết Chủ nhật giờ địa phương: chưa nộp, chưa tắt, và tuần này có việc
-     * (đang phụ trách việc chưa xong, hoặc đã ghi giờ) ở dự án ghi giờ được.
+     * Nhắc Inbox một lần mỗi tuần, từ ngày, giờ người đó chọn (mặc định thứ Sáu 16:00) tới hết Chủ nhật giờ địa phương: chưa nộp,
+     * chưa tắt, và tuần này có việc (đang phụ trách việc chưa xong ghi giờ được, hoặc đã ghi giờ).
      *
      * shortcut: cuối tuần mỗi phút hỏi lại người chưa được nhắc (1–4 truy vấn mỗi người); nhiều người dùng thì lọc trước bằng một câu.
      */
@@ -208,13 +210,12 @@ class TimesheetService
         $now = now($user->timezone);
         $monday = $now->copy()->startOfWeek(CarbonInterface::MONDAY);
         $week = $monday->toDateString();
-        if (! $user->timesheet_reminder || $user->timesheet_reminded_on === $week || $now->lt($this->dueAt($monday))) {
+        if (! $user->timesheet_reminder || $user->timesheet_reminded_on === $week || $now->lt($this->dueAt($monday, $user))) {
             return;
         }
-        $projects = $this->projectIds($user);
-        if ($projects->isEmpty() || TimesheetSubmission::where('user_id', $user->id)->where('week', $week)->exists()
-            || (Task::where('assignee_id', $user->id)->whereIn('project_id', $projects)->where('status', '!=', Task::DONE)->doesntExist()
-                && TimeEntry::where('user_id', $user->id)->whereIn('project_id', $projects)->whereBetween('spent_on', [$week, $monday->copy()->addDays(6)->toDateString()])->doesntExist())) {
+        if (! $this->tracks($user) || TimesheetSubmission::where('user_id', $user->id)->where('week', $week)->exists()
+            || (Task::where('assignee_id', $user->id)->where($this->loggable($user))->where('status', '!=', Task::DONE)->doesntExist()
+                && TimeEntry::where('user_id', $user->id)->where($this->shown($user))->whereBetween('spent_on', [$week, $monday->copy()->addDays(6)->toDateString()])->doesntExist())) {
             return;
         }
         DB::transaction(function () use ($user, $week) {
@@ -224,9 +225,11 @@ class TimesheetService
         });
     }
 
-    private function dueAt(CarbonInterface $monday): CarbonInterface
+    /** Tới hạn nộp của tuần: ngày, giờ $user chọn ở Settings › Notifications (ISO 1–7), mặc định thứ Sáu 16:00. */
+    private function dueAt(CarbonInterface $monday, ?User $user = null): CarbonInterface
     {
-        return $monday->copy()->addDays(4)->setTime(self::DUE_HOUR, 0);
+        return $monday->copy()->addDays(($user->timesheet_remind_day ?? self::DUE_DAY) - 1)
+            ->setTimeFromTimeString(substr($user->timesheet_remind_at ?? self::DUE_AT, 0, 5));
     }
 
     /**
