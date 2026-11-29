@@ -8,6 +8,8 @@ use App\Services\GoogleCalendarPushService;
 use App\Services\GoogleCalendarService;
 use App\Services\GoogleService;
 use App\Services\IcsSyncService;
+use App\Services\ReconnectNeeded;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -22,9 +24,21 @@ class GoogleController extends Controller
 
     public function __construct(private GoogleService $google) {}
 
+    /**
+     * 2026-11-29: `?return=` là đường dẫn nội bộ (một `/` đầu, không `//`, `\`, khoảng trắng; không trỏ lại /google/) thì trả về,
+     * không thì null: chống open redirect và vòng lặp xin quyền.
+     */
+    private function safeReturn(Request $request): ?string
+    {
+        $r = $request->query('return');
+
+        return is_string($r) && strlen($r) <= 500 && preg_match('#^/(?![/\\\\]|google/)[^\s\\\\]*$#D', $r) ? $r : null;
+    }
+
+    /** 2026-11-29: `?drive=1&return=/đường-dẫn` xin riêng quyền Drive (Picker) rồi quay về đúng trang đang mở. */
     public function connect(Request $request): RedirectResponse
     {
-        $back = self::BACK[is_string($request->query('back')) ? $request->query('back') : ''] ?? self::BACK['meetings'];
+        $back = $this->safeReturn($request) ?? self::BACK[is_string($request->query('back')) ? $request->query('back') : ''] ?? self::BACK['meetings'];
         if (! config('services.google.client_id') || ! config('services.google.client_secret')) {
             return redirect($back)->with('status', ['kind' => 'error', 'text' => 'Google sign-in is not set up on this server (GOOGLE_CLIENT_ID).']);
         }
@@ -32,7 +46,33 @@ class GoogleController extends Controller
         $request->session()->put('google_state', $state);
         $request->session()->put('google_back', $back);
 
-        return redirect()->away($this->google->authUrl($state));
+        return redirect()->away($this->google->authUrl($state, $request->boolean('drive') ? [GoogleService::DRIVE_SCOPE] : GoogleService::SCOPES));
+    }
+
+    /**
+     * 2026-11-29: token ngắn hạn cho Google Picker (chỉ chính chủ, không bao giờ trả refresh token). Chưa kết nối, chưa cho
+     * quyền Drive hoặc cần kết nối lại thì 409 kèm URL xin quyền (trình duyệt chuyển sang đó, xong quay về `return`).
+     */
+    public function driveToken(Request $request): JsonResponse
+    {
+        if (! config('services.google.api_key') || ! config('services.google.app_id')) {
+            return response()->json(['message' => 'Google Drive is not set up on this server (GOOGLE_API_KEY).'], 503);
+        }
+        $c = GoogleConnection::where('user_id', $request->user()->id)->first();
+        $connect = fn () => response()->json(['connect' => '/google/connect?'.http_build_query(['drive' => 1, 'return' => $this->safeReturn($request) ?? '/'])], 409);
+        if (! $c || $c->needs_reconnect || ! $c->allows(GoogleService::DRIVE_SCOPE)) {
+            return $connect();
+        }
+        try {
+            $token = $this->google->accessToken($c);
+        } catch (ReconnectNeeded) {
+            return $connect();
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 502);
+        }
+
+        return response()->json(['token' => $token, 'apiKey' => config('services.google.api_key'), 'appId' => config('services.google.app_id')])
+            ->header('Cache-Control', 'no-store');
     }
 
     /** Google gửi về ?code=&state= (hoặc ?error=access_denied khi người dùng bấm Hủy). */

@@ -384,6 +384,8 @@
                             <ul role="menu" aria-label="Add an attachment">
                                 <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $refs.upload.click()"><x-icon name="upload" :size="15" class="text-fg-3" />Upload a file</button></li>
                                 <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); lnk = true; pg = false; $nextTick(() => $refs.linkUrl.focus())"><x-icon name="link" :size="15" class="text-fg-3" />Add a link</button></li>
+                                {{-- 2026-11-29: chọn tệp Drive bằng Google Picker, lưu thành link --}}
+                                <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); $store.tasks.pickDrive(t)"><x-icon name="google-drive" :size="15" />Google Drive</button></li>
                                 {{-- Đợt 14 (như "Attach knowledge" của Asana): Page cá nhân của mình hoặc Page của chính dự án này, lưu thành liên kết;
                                      gắn là chia sẻ chỉ đọc cho người xem được việc --}}
                                 <li><button type="button" role="menuitem" class="{{ $row }}" @click="close(); pg = true; lnk = false; pq = ''; $nextTick(() => $refs.pageQ.focus())"><x-icon name="file-text" :size="15" class="text-fg-3" />Attach a page</button></li>

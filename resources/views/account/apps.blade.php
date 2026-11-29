@@ -60,10 +60,12 @@
                 [\App\Services\GoogleService::CALENDAR_WRITE_SCOPE, 'Write calendar', 'show your due dates in Google Calendar'],
             ];
             $missing = $google && collect($perms)->contains(fn ($p) => ! $google->allows($p[0]));
+            // 2026-11-29: Drive chỉ xin khi bấm Google Drive lần đầu, nên không tính vào "Allow the rest"
+            $perms[] = [\App\Services\GoogleService::DRIVE_SCOPE, 'Google Drive', 'attach files you pick (asked the first time you use it)'];
         @endphp
         <div class="mt-4">
             <h2 class="text-[15px] font-semibold">Google</h2>
-            <p class="mt-0.5 text-[13px] text-fg-2">Kairo reads your Meet transcripts and calendars, and writes your due dates to your Google Calendar. It cannot see recordings or join calls, and it only changes the calendar events it created.</p>
+            <p class="mt-0.5 text-[13px] text-fg-2">Kairo reads your Meet transcripts and calendars, and writes your due dates to your Google Calendar. With Google Drive it only sees the files you pick to attach. It cannot see recordings or join calls, and it only changes the calendar events it created.</p>
         </div>
         <div class="flex items-center gap-4 rounded-md border border-line px-4 py-3">
             <div class="min-w-0 flex-1">

@@ -1,5 +1,6 @@
 // Store "tasks": việc, field, tệp, page, bình luận, lịch sử, mốc và phụ thuộc mà mọi màn hình cùng đọc (Đợt 20).
 import { fmtMins, parseMins } from '../planner-days.js';
+import { pickDrive } from './drive.js';
 import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, toastOf, autoInk, snapshot, changedOf, undoValues } from './helpers.js';
 
 export default function register(Alpine, cfg) {
@@ -155,7 +156,10 @@ export default function register(Alpine, cfg) {
         },
         fileKind,
         fileIcon(a) {
-            return a.kind === 'link' && isPageLink(a.url) ? 'file-text' : FILE_ICONS[fileKind(a)];
+            if (a.kind === 'link' && isPageLink(a.url)) return 'file-text';
+            // 2026-11-29: một logo Drive chung cho link Drive, Docs (chọn bằng Picker hoặc dán tay)
+            if (a.kind === 'link' && /^https:\/\/(drive|docs)\.google\.com\//.test(a.url || '')) return 'google-drive';
+            return FILE_ICONS[fileKind(a)];
         },
         fmtSize,
         host(url) {
@@ -186,6 +190,17 @@ export default function register(Alpine, cfg) {
             const a = this.attach(owner, { kind: 'link', name: (name || '').trim() || href, url: href });
             window.taskSync?.addLink(owner, a);
             return a;
+        },
+        // 2026-11-29: chọn tệp Drive (nhiều tệp một lần), lưu mỗi tệp thành link; xin quyền xong quay về đúng việc đang mở
+        async pickDrive(owner) {
+            const back = new URL(location.href);
+            if ('status' in owner) back.searchParams.set('task', owner.id);
+            try {
+                const docs = (await pickDrive(back.pathname + back.search)).filter((d) => this.addLink(owner, d.url, d.name));
+                if (docs.length) this.toast(docs.length === 1 ? '“' + docs[0].name + '” attached' : docs.length + ' files attached');
+            } catch (e) {
+                toastOf({ kind: 'error', text: e.message });
+            }
         },
         detach(owner, a) {
             const at = owner.files.indexOf(a);

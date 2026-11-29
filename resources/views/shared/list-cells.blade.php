@@ -109,6 +109,8 @@
                     <span x-show="t.files.length" class="flex items-center gap-1.5 text-fg-2 num"><x-icon name="paperclip" :size="14" class="text-fg-3" /><span x-text="t.files.length"></span></span>
                     <span class="ml-auto text-fg-3 opacity-0 group-hover/files:opacity-100 group-focus-within/files:opacity-100"><x-icon name="plus" :size="14" /></span>
                 </button>
+                {{-- 2026-11-29: gắn tệp Drive (Picker), hiện khi rê chuột như nút + --}}
+                <button type="button" class="shrink-0 px-1 opacity-0 group-hover/files:opacity-100 focus-visible:opacity-100 group-focus-within/files:opacity-100" @click="$store.tasks.pickDrive(t)" :aria-label="'Attach from Google Drive to ' + t.title" title="Attach from Google Drive"><x-icon name="google-drive" :size="14" /></button>
                 <input type="file" multiple class="hidden" x-ref="colUpload" tabindex="-1" aria-hidden="true" @change="$store.tasks.upload(t, $event.target.files); $event.target.value = ''">
             </div>
         </template>
