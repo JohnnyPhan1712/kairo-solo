@@ -6,7 +6,7 @@
 // việc con) và lấy lại bản của máy chủ, nên các ô x-model của view không phải sửa. Người được nhận diện bằng nhãn (state.people).
 import registerTasks from '../tasks.js';
 import registerEditor from '../editor.js';
-import { savePage, copyMine, choices } from './page-conflict.js';
+import { savePage, saveOnExit, copyMine, choices } from './page-conflict.js';
 import { api, iso, keepAlive, stamp } from '../common/utils.js';
 import { pending } from '../tasks/helpers.js';
 
@@ -273,15 +273,23 @@ export default function register(Alpine) {
         ...st.items.flatMap((t) => t.files || []),
         ...st.pages.flatMap((p) => p.files || []),
     ];
+    const sending = new Map(); // page đang gửi -> bản đang gửi (pagehide gửi nốt phần gõ thêm)
+    const pagePatch = (now, before) => {
+        const patch = {};
+        for (const [k, name] of [['title', 'title'], ['icon', 'icon'], ['content', 'content'], ['contentText', 'content_text'], ['wide', 'wide']])
+            if (JSON.stringify(now[k]) !== JSON.stringify(before[k])) patch[name] = now[k];
+        return patch;
+    };
     async function pushPage(p) {
         if (p.conflict) return; // BR21: dừng tự lưu tới khi người sửa chọn
         const sent = pshape(p);
         const now = JSON.parse(sent);
         const before = psynced.has(p.id) ? JSON.parse(psynced.get(p.id)) : {};
-        const patch = {};
-        for (const [k, name] of [['title', 'title'], ['icon', 'icon'], ['content', 'content'], ['contentText', 'content_text'], ['wide', 'wide']])
-            if (JSON.stringify(now[k]) !== JSON.stringify(before[k])) patch[name] = now[k];
-        if (Object.keys(patch).length) await savePage(p, patch);
+        const patch = pagePatch(now, before);
+        if (Object.keys(patch).length) {
+            sending.set(p, sent);
+            await savePage(p, patch).finally(() => sending.delete(p));
+        }
         p.unsaved = false;
         psynced.set(p.id, sent);
     }
@@ -1056,6 +1064,10 @@ export default function register(Alpine) {
         const tabs = pendingTabs;
         pendingTabs = null;
         keepAlive(() => {
+            for (const [p, sent] of sending) {
+                const patch = pagePatch(JSON.parse(pshape(p)), JSON.parse(sent));
+                if (Object.keys(patch).length) saveOnExit(p, patch);
+            }
             flush();
             tabs?.();
         });

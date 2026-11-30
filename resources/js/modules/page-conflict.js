@@ -30,6 +30,9 @@ export async function savePage(p, patch) {
     }
 }
 
+// Đóng trang trong lúc lần lưu trước chưa xong: gửi ngay phần gõ thêm, nối sau bản mà lần lưu đó sẽ tạo (p.next)
+export const saveOnExit = (p, patch) => p.conflict || api('PATCH', `/pages/${p.id}`, { ...patch, version: p.next || (p.version ?? null), next_version: token() }).catch(() => {});
+
 // Chữ đang sửa (đã gom tới lúc bấm) thành page mới; trả page mới
 export const copyMine = async (p) => (await api('POST', `/pages/${p.id}/duplicate`, {
     title: (p.title || 'Untitled page').slice(0, 240) + ' (my version)',

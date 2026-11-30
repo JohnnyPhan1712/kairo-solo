@@ -1,6 +1,6 @@
 // 2026-11-26, Meeting (docs/nghiep-vu/meeting.md): view Meetings (meetingList) và trang một meeting (meetingPage).
 import { api, keepAlive } from '../common/utils.js';
-import { savePage, copyMine, choices } from './page-conflict.js';
+import { savePage, saveOnExit, copyMine, choices } from './page-conflict.js';
 
 const toast = (el, detail) => el.dispatchEvent(new CustomEvent('app-toast', { detail, bubbles: true }));
 const SAVE_DELAY = 600; // ms ngừng gõ thì lưu biên bản
@@ -152,7 +152,10 @@ export default function register(Alpine) {
                 clearTimeout(this.timer);
                 this.timer = setTimeout(() => this.save(), SAVE_DELAY);
             });
-            addEventListener('pagehide', () => this.timer && keepAlive(() => this.save()));
+            addEventListener('pagehide', () => {
+                const p = this.m.page;
+                if (this.timer || this.again) keepAlive(() => (this.saving ? saveOnExit(p, { content: p.content, content_text: p.contentText }) : this.save()));
+            });
             // BR21: mất mạng thì giữ chữ, có mạng gửi lại; xung đột thì hỏi ở hộp thoại
             addEventListener('online', () => this.unsaved && this.save());
             addEventListener('beforeunload', (e) => (this.m.page.conflict || this.unsaved) && e.preventDefault());
