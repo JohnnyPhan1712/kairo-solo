@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\BudgetService;
 use App\Services\DigestService;
 use App\Services\ReminderService;
+use App\Services\StatusUpdateService;
 use App\Services\TimerService;
 use App\Services\TimesheetService;
 use Illuminate\Console\Command;
@@ -21,7 +22,7 @@ class SendNotifications extends Command
     protected $description = 'Gửi email nhắc hạn, email buổi sáng, email gom và email quá hạn hằng tuần (Scheduler chạy mỗi phút)';
 
     // ponytail: gửi tuần tự từng người trong lệnh, chưa qua hàng đợi; chuyển sang queue khi số người dùng lớn
-    public function handle(ReminderService $reminders, DigestService $digests, BudgetService $budgets, TimesheetService $timesheets, TimerService $timers): int
+    public function handle(ReminderService $reminders, DigestService $digests, BudgetService $budgets, TimesheetService $timesheets, TimerService $timers, StatusUpdateService $statuses): int
     {
         $timers->stopForgotten(); // BR109
         $budgets->alerts(); // Inbox, ngoài vòng lặp người dùng: Pause notifications không làm mất
@@ -30,7 +31,7 @@ class SendNotifications extends Command
             if ($user->notificationsPaused()) {
                 continue; // Đợt 25: Pause notifications, hoặc đang nghỉ (Out of office) và chọn dừng email
             }
-            foreach ([$reminders->send(...), $digests->yourDay(...), $digests->mentions(...), $digests->weeklyOverdue(...), $timesheets->remind(...)] as $send) {
+            foreach ([$reminders->send(...), $digests->yourDay(...), $digests->mentions(...), $digests->weeklyOverdue(...), $timesheets->remind(...), $statuses->remind(...)] as $send) {
                 try {
                     $sent += (int) $send($user);
                 } catch (\Throwable $e) {

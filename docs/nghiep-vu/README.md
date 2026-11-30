@@ -5,7 +5,7 @@ Nguồn đúng nhất về hành vi của sản phẩm: quy tắc (BR), use case
 ## Cách dùng
 - Làm module nào đọc file module đó; quy tắc chung (tác nhân, phân quyền, lỗi chung, yêu cầu phi chức năng) ở file này.
 - Đổi hành vi của module thì sửa file module **trong cùng commit** với code (như `docs/erd.dbml`). Quyết định mới của module ghi vào mục "Quyết định" của file đó; quyết định chung (phạm vi, quy trình, công cụ, deploy, giao diện chung) ghi vào `docs/decision.md`.
-- Mã giữ nguyên để tra lại được (BR01–BR43, UC01–UC43 từ chương 2; BR44–BR102, UC44–UC66 thêm 2026-11-28); quy tắc, use case mới đánh số tiếp (BR114…, UC73…). Mã bị bỏ thì ghi "(bỏ YYYY-MM-DD, lý do)", không dùng lại số.
+- Mã giữ nguyên để tra lại được (BR01–BR43, UC01–UC43 từ chương 2; BR44–BR102, UC44–UC66 thêm 2026-11-28); quy tắc, use case mới đánh số tiếp (BR115…, UC73…). Mã bị bỏ thì ghi "(bỏ YYYY-MM-DD, lý do)", không dùng lại số.
 - Mã FR, US, NFR trong mục "Liên quan" là nhãn của chương 2 báo cáo; NFR xem bảng dưới.
 - Quyết định bị thay thế: sửa thẳng quy tắc, xóa dòng quyết định cũ, dòng mới ghi "thay quyết định ngày X" (git còn bản cũ).
 
@@ -39,7 +39,7 @@ Cập nhật: YYYY-MM-DD · Route: `routes/modules/<file>.php`
 | [tai-khoan.md](tai-khoan.md) | Đăng ký, đăng nhập, mật khẩu, hồ sơ, múi giờ, giờ làm việc, Settings, Out of office | UC01–03 | BR44–54 |
 | [viec.md](viec.md) | Việc, mốc, việc con, phụ thuộc, xóa, giao việc, Inbox, + Create, giờ bắt đầu, lặp lại | UC04–10, UC44–45 | BR01–08, BR55–58 |
 | [to-chuc-viec.md](to-chuc-viec.md) | My tasks, view và tab, lọc, sắp xếp, nhóm, section, field, Export CSV, tìm kiếm, phím tắt, Timeline | UC11–15, UC46–47 | BR09–12, BR22, BR59–60 |
-| [du-an.md](du-an.md) | Dự án, thành viên, lời mời, bình luận, Messages, Import CSV, mẫu | UC16–22, UC48–49 | BR13–19, BR61–62 |
+| [du-an.md](du-an.md) | Dự án, thành viên, lời mời, bình luận, Messages, Import CSV, mẫu | UC16–22, UC48–49 | BR13–19, BR61–62, BR110, BR114 |
 | [tai-lieu.md](tai-lieu.md) | Tệp, link, page | UC23–24 | BR20–21, BR63–66 |
 | [lap-ke-hoach.md](lap-ke-hoach.md) | Planner, Schedule, khối giờ, ước tính, ngày kế hoạch | UC25–27, UC50 | BR23–30, BR67–69 |
 | [tich-hop.md](tich-hop.md) | Nguồn `.ics`, Google Calendar hai chiều, sự kiện thành việc, Email-to-Task, Google Classroom qua lịch, gắn tệp Google Drive | UC28–33, UC51–53, UC67 | BR31–35, BR70–74, BR103, BR104 |

@@ -1,57 +1,6 @@
-{{-- BR110 (2026-11-30): hộp soạn và hộp đọc cập nhật trạng thái như Asana (màu Kairo). Dữ liệu, lệnh: $store.overview
+{{-- BR110 (2026-11-30): hộp đọc cập nhật trạng thái như Asana (màu Kairo); soạn, sửa ở trang riêng (projects/status-draft, BR114). Dữ liệu, lệnh: $store.overview
      (modules/projects.js). Nằm trong projectHead, trong taskView (st, code). Cần $statuses, $editable từ head. --}}
 @php $chip = 'proj-status inline-flex h-6 shrink-0 items-center gap-1.5 rounded px-1.5 text-[12px] font-semibold'; @endphp
-@if ($editable)
-    <template x-if="$store.overview.form">
-        <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" x-data="{ discard: false, close() { $store.overview.dirty ? (this.discard = true) : $store.overview.closeForm() } }" @keydown.escape="close()">
-            <form role="dialog" aria-modal="true" aria-label="Status update" @submit.prevent="$store.overview.save(name)" @keydown.tab="st.trapTab($event, $el)"
-                  class="panel-slide flex max-h-[calc(100dvh-32px)] w-[760px] max-w-full flex-col rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
-                <header class="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3 text-[13px]">
-                    <span class="dot-route"></span><span class="truncate text-fg-2" x-text="name"></span><x-icon name="chevron-right" :size="14" class="text-fg-3" /><span class="font-semibold">Status update</span>
-                    <span class="ml-auto text-[12px] text-fg-3" x-show="!$store.overview.form.id" x-text="((n) => n + (n === 1 ? ' person' : ' people') + ' will be notified')($store.overview.members.length - 1)"></span>
-                    <button type="submit" class="btn btn-primary btn-sm" :disabled="$store.overview.busy" x-text="$store.overview.form.id ? 'Save changes' : 'Post'"></button>
-                    <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="close()" aria-label="Close" title="Close"><x-icon name="x" :size="16" /></button>
-                </header>
-                <div class="min-h-0 flex-1 overflow-y-auto px-8 py-6 max-md:px-5">
-                    <input class="w-full bg-transparent text-[22px] font-semibold tracking-tight placeholder:text-fg-3 focus:outline-none" x-model="$store.overview.form.title" x-init="$nextTick(() => $el.focus())" maxlength="255"
-                           :required="!!$store.overview.form.id" :placeholder="$store.overview.defaultTitle(name)" aria-label="Title">
-                    <dl class="mt-4 grid grid-cols-[96px_1fr] items-center gap-y-2 text-[13px]">
-                        <dt class="text-fg-3">Status</dt>
-                        <dd>
-                            <x-popover panel-class="w-48 p-1.5">
-                                <x-slot:trigger>
-                                    <button type="button" class="{{ $chip }}" :data-status="$store.overview.form.status" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Status">
-                                        <span class="size-2 rounded-full bg-current"></span><span x-text="$store.overview.labels[$store.overview.form.status]"></span><x-icon name="chevron-down" :size="13" /></button>
-                                </x-slot:trigger>
-                                <ul role="menu" aria-label="Status" class="flex flex-col gap-0.5">
-                                    @foreach ($statuses as $k => $label)
-                                        <li><button type="button" role="menuitemradio" :aria-checked="$store.overview.form.status === '{{ $k }}'" class="flex w-full rounded-md px-1.5 py-1 hover:bg-hover" @click="$store.overview.form.status = '{{ $k }}'; close()"><span class="{{ $chip }}" data-status="{{ $k }}"><span class="size-2 rounded-full bg-current"></span>{{ $label }}</span></button></li>
-                                    @endforeach
-                                </ul>
-                            </x-popover>
-                        </dd>
-                        <dt class="text-fg-3">Owner</dt>
-                        <dd class="flex items-center gap-2" x-data="{ get who() { return ($store.overview.members.find((m) => m.role === 'owner') || {}).name || '' } }"><x-avatar-js expr="who" :size="22" /><span x-text="who"></span></dd>
-                        <dt class="text-fg-3" x-show="due">Due date</dt>
-                        <dd x-show="due" x-text="due && new Date(due + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })"></dd>
-                    </dl>
-                    <div class="relative mt-5 rounded-lg border border-line transition-colors focus-within:border-accent"
-                         x-data="editor($store.overview.form, { field: 'body', html: true, label: 'Status update', code, owner: () => st.project(code), submit: () => $store.overview.save(name),
-                                 placeholder: ({ editor }) => editor.isFocused ? 'Type / for menu' : 'How is this project going?' })"
-                         @focusin="focused = true" @focusout="leave($event)">
-                        <div x-show="focused" x-cloak class="border-b border-line px-1 py-1">@include('shared.editor-bar', ['compact' => true])</div>
-                        <div data-editor-mount x-ignore class="rte min-h-56 cursor-text px-3 py-2 text-[14px]"></div>
-                    </div>
-                </div>
-                <footer x-show="discard" x-cloak class="flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3 text-[13px]" role="alert">
-                    <span class="mr-auto">Discard what you wrote?</span>
-                    <x-btn size="sm" @click="discard = false">Keep editing</x-btn><x-btn variant="danger" size="sm" @click="$store.overview.closeForm()">Discard</x-btn>
-                </footer>
-            </form>
-        </div>
-    </template>
-@endif
-
 <template x-if="$store.overview.open && $store.overview.current">
     <div class="fixed inset-0 z-40 grid place-items-center bg-black/55 p-4" @click.self="$store.overview.close()" @keydown.escape="$store.overview.close()">
         <section role="dialog" aria-modal="true" :aria-label="'Status of ' + name" tabindex="-1" x-init="$nextTick(() => $el.focus())" @keydown.tab="st.trapTab($event, $el)" x-data="{ ask: false, get u() { return $store.overview.current || {} } }"
@@ -88,8 +37,11 @@
                     <dl class="mt-4 grid grid-cols-[96px_1fr] items-center gap-y-2 text-[13px]">
                         <dt class="text-fg-3">Status</dt><dd><span class="{{ $chip }}" :data-status="u.status"><span class="size-2 rounded-full bg-current"></span><span x-text="$store.overview.labels[u.status]"></span></span></dd>
                         <dt class="text-fg-3">Project</dt><dd class="flex items-center gap-1.5"><span class="dot-route"></span><span x-text="name"></span></dd>
+                        <dt class="text-fg-3" x-show="u.fields?.includes('owner')">Owner</dt><dd x-show="u.fields?.includes('owner')" x-text="$store.overview.members.find((m) => m.role === 'owner')?.name"></dd>
+                        <dt class="text-fg-3" x-show="due && u.fields?.includes('dates')">Dates</dt><dd x-show="due && u.fields?.includes('dates')" x-text="due && new Date(due + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })"></dd>
                     </dl>
                     <div class="rte cmt mt-5 break-words text-[14px]" x-html="u.body" x-effect="u.body; $nextTick(() => window.kairoTex($el, u.body))"></div>
+                    @include('projects.partials.status-highlights', ['list' => 'u.highlights || []', 'project' => 'id'])
                 </article>
             </div>
         </section>

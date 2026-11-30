@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\StatusUpdate;
 use App\Services\InboxService;
+use Illuminate\Testing\TestResponse;
 use Tests\Feature\Mcp\McpTestCase;
 
 /** BR110 (2026-11-30): bài cập nhật trạng thái, mô tả dự án, dữ liệu Overview. $me là Chủ dự án, $other là thành viên. */
@@ -23,7 +24,20 @@ class StatusUpdateTest extends McpTestCase
 
     private function send(string $status = 'at_risk', array $more = []): StatusUpdate
     {
-        return StatusUpdate::findOrFail($this->postJson("/projects/{$this->team->id}/status-updates", ['status' => $status] + $more)->assertCreated()->json('id'));
+        $draft = $this->postJson("/projects/{$this->team->id}/status-drafts", ['status' => $status])->assertCreated()->json('id');
+
+        return StatusUpdate::findOrFail($this->postJson("/status-drafts/$draft/post", $more)->assertOk()->json('id'));
+    }
+
+    /** Sửa bài đã đăng: nháp của bài rồi Save changes. */
+    private function edit(int $id, array $data): TestResponse
+    {
+        $open = $this->postJson("/status-updates/$id/draft");
+        if ($open->status() !== 200) {
+            return $open;
+        }
+
+        return $this->postJson(parse_url($open->json('url'), PHP_URL_PATH).'/post', $data);
     }
 
     private function member(): ProjectMember
@@ -54,7 +68,7 @@ class StatusUpdateTest extends McpTestCase
     {
         $first = $this->send('on_track');
         $last = $this->send('off_track');
-        $this->patchJson("/status-updates/{$last->id}", ['status' => 'on_hold'])->assertOk()->assertJsonPath('edited', true);
+        $this->edit($last->id, ['status' => 'on_hold'])->assertOk()->assertJsonPath('edited', true);
         $this->assertSame('on_hold', $this->team->fresh()->status);
         $this->assertSame(2, InboxNotification::where('type', 'status')->count()); // sửa không báo lại
 
@@ -73,30 +87,33 @@ class StatusUpdateTest extends McpTestCase
     public function test_only_editors_post_and_only_the_author_or_owner_changes_a_post(): void
     {
         $mine = $this->send();
-        $theirs = $this->actingAs($this->other)->postJson("/projects/{$this->team->id}/status-updates", ['status' => 'complete'])->assertCreated()->json('id');
-        $this->patchJson("/status-updates/{$mine->id}", ['title' => 'x'])->assertForbidden();
+        $this->actingAs($this->other);
+        $theirs = $this->send('complete')->id;
+        $this->edit($mine->id, ['title' => 'x'])->assertForbidden();
         $this->deleteJson("/status-updates/{$mine->id}")->assertForbidden();
-        $this->patchJson("/status-updates/$theirs", ['title' => 'Done'])->assertOk();
-        $this->actingAs($this->me)->patchJson("/status-updates/$theirs", ['title' => 'Owner'])->assertOk();
+        $this->edit($theirs, ['title' => 'Done'])->assertOk()->assertJsonPath('title', 'Done');
+        $this->actingAs($this->me);
+        $this->edit($theirs, ['title' => 'Owner'])->assertOk()->assertJsonPath('by', $this->other->name);
 
         foreach ([ProjectMember::COMMENTER, ProjectMember::VIEWER] as $role) {
             $this->member()->update(['role' => $role]);
-            $this->actingAs($this->other)->postJson("/projects/{$this->team->id}/status-updates", ['status' => 'complete'])->assertForbidden();
-            $this->patchJson("/status-updates/$theirs", ['title' => 'x'])->assertForbidden();
+            $this->actingAs($this->other)->postJson("/projects/{$this->team->id}/status-drafts", ['status' => 'complete'])->assertForbidden();
+            $this->edit($theirs, ['title' => 'x'])->assertForbidden();
             $this->patchJson("/projects/{$this->team->id}/description", ['description' => 'x'])->assertForbidden();
             $this->get("/projects/{$this->team->id}")->assertOk();
         }
         $this->team->update(['archived_at' => now()]);
-        $this->actingAs($this->me)->postJson("/projects/{$this->team->id}/status-updates", ['status' => 'complete'])->assertForbidden();
+        $this->actingAs($this->me)->postJson("/projects/{$this->team->id}/status-drafts", ['status' => 'complete'])->assertForbidden();
         $this->deleteJson("/status-updates/{$mine->id}")->assertForbidden();
     }
 
     public function test_rejects_bad_input_and_outsiders(): void
     {
-        $url = "/projects/{$this->team->id}/status-updates";
+        $url = "/projects/{$this->team->id}/status-drafts";
         $this->postJson($url, ['status' => null])->assertUnprocessable();
         $this->postJson($url, ['status' => 'nope'])->assertUnprocessable();
-        $this->postJson($url, ['status' => 'at_risk', 'title' => str_repeat('a', 256)])->assertUnprocessable();
+        $draft = $this->postJson($url, ['status' => 'at_risk'])->json('id');
+        $this->postJson("/status-drafts/$draft/post", ['title' => str_repeat('a', 256)])->assertUnprocessable();
         $this->deleteJson("/projects/{$this->team->id}/members/{$this->other->id}")->assertOk();
         $this->actingAs($this->other)->postJson($url, ['status' => 'at_risk'])->assertForbidden();
     }
