@@ -8,7 +8,10 @@ use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\TaskDates;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -24,11 +27,22 @@ class CsvService
 
     const MAX_SECTIONS = 100;  // như FieldController
 
-    const TARGETS = ['title', 'assignee', 'due', 'section', 'description', 'points'];
+    const TARGETS = ['title', 'assignee', 'start', 'due', 'section', 'description', 'points', 'estimate', 'parent'];
 
-    // Tự ghép theo tên cột (bước 2 của hộp Import CSV, shared/import-dialog)
-    const GUESS = ['title' => '/^(title|task|name|tên|việc)/u', 'assignee' => '/(assignee|owner|email|người)/u', 'due' => '/(due|deadline|hạn)/u',
-        'section' => '/(section|stage|status|nhóm)/u', 'description' => '/(desc|note|mô tả)/u', 'points' => '/(point|sp$|điểm)/u'];
+    // BR111: nhãn đích như Asana (Start date, Estimated time, Subtask of); field của dự án thêm theo tên, khóa "f<id>"
+    const LABELS = ['title' => 'Title', 'assignee' => 'Assignee', 'start' => 'Start date', 'due' => 'Due date', 'section' => 'Section',
+        'description' => 'Description', 'points' => 'Story points', 'estimate' => 'Estimated time', 'parent' => 'Subtask of'];
+
+    // Gợi ý giá trị dưới mỗi cột đã ghép (Asana: "Values must be ...")
+    const HINTS = ['assignee' => 'Email or name of a member', 'start' => 'YYYY-MM-DD or DD/MM/YYYY', 'due' => 'YYYY-MM-DD or DD/MM/YYYY, time HH:MM optional',
+        'section' => 'New names add sections', 'points' => 'A number, 0 or more', 'estimate' => '1.5, 1:30 or 1h 30m, up to 24 hours',
+        'parent' => 'Title of a row above', 'single_select' => 'One of its options', 'multi_select' => 'Its options, split by ;',
+        'number' => 'A number', 'text' => 'Up to 1000 characters', 'date' => 'YYYY-MM-DD or DD/MM/YYYY', 'people' => 'Emails or names of members, split by ;'];
+
+    // Tự ghép theo tên cột (bước 2 của hộp Import CSV, shared/import-dialog); tên trùng tên field thì ghép vào field đó trước
+    const GUESS = ['title' => '/^(title|name|task( name)?|card name|tên( việc)?|việc)$/u', 'assignee' => '/(assignee|owner|email|người)/u', 'start' => '/^(start|bắt đầu)/u',
+        'due' => '/(due|deadline|hạn)/u', 'section' => '/(section|stage|status|list name|nhóm)/u', 'description' => '/(desc|note|mô tả)/u',
+        'points' => '/(point|sp$|điểm)/u', 'estimate' => '/(estimat|ước tính)/u', 'parent' => '/(parent|subtask of|việc cha)/u'];
 
     // Cột của List theo thứ tự COLUMNS trong resources/js/tasks/helpers.js; không có Planned (BR12)
     const COLUMNS = ['assignee' => 'Assignee', 'due' => 'Due date', 'estimate' => 'Estimated time (hours)', 'actual' => 'Actual time (hours)', 'projects' => 'Project', 'visibility' => 'Task visibility', 'createdBy' => 'Created by',
@@ -42,26 +56,33 @@ class CsvService
     // ---------- Import (UC21) ----------
 
     /** UC21 2–3, 4a: đọc, ghép cột (không gửi map thì tự đoán), kiểm từng dòng; chưa ghi gì. */
-    public function preview(Project $project, string $text, ?array $map, array $defaults = []): array
+    public function preview(Project $project, User $user, string $text, ?array $map, array $defaults = []): array
     {
-        $check = $this->check($project, $text, $map, $defaults);
+        $check = $this->check($project, $user, $text, $map, $defaults);
         unset($check['values']);
 
         return $check;
     }
 
+    /** BR111: dự án vừa tạo bằng New project › Import CSV; lần nhập đầu tiên vào nó ghi new_project để Undo import đưa cả dự án vào Trash. */
+    public static function markNewProject(Project $project, User $user): void
+    {
+        Cache::put("csv-project:$project->id", $user->id, now()->addDay());
+    }
+
     /** UC21 5: kiểm lại toàn bộ, rồi tạo việc cho mọi dòng hợp lệ trong một lô kèm dòng "imported" của dự án. */
     public function import(Project $project, User $user, string $text, ?array $map, string $name, array $defaults = []): array
     {
-        $check = $this->check($project, $text, $map, $defaults);
+        $check = $this->check($project, $user, $text, $map, $defaults);
         $values = array_filter($check['values']);
         if (! $values) {
             $this->fail('file', 'There are no rows to import. Fix the rows marked in the preview.'); // UC21 4b
         }
         $skipped = count($check['rows']) - count($values);
+        $newProject = Cache::pull("csv-project:$project->id") === $user->id && ! $project->tasks()->withTrashed()->exists();
 
-        $batch = $this->audit->batch(function () use ($project, $user, $values, $skipped, $name) {
-            $this->audit->record($project, 'imported', null, ['count' => count($values), 'skipped' => $skipped, 'file' => $name]);
+        $batch = $this->audit->batch(function () use ($project, $user, $values, $skipped, $name, $newProject) {
+            $this->audit->record($project, 'imported', null, ['count' => count($values), 'skipped' => $skipped, 'file' => $name] + ($newProject ? ['new_project' => true] : []));
 
             // Section mới (BR18): đọc lại trong giao dịch để không tạo trùng với section vừa được thêm
             $section = $project->fields()->where('system_key', Field::SECTION)->lockForUpdate()->firstOrFail();
@@ -78,14 +99,12 @@ class CsvService
             }
             $points = $project->fields()->where('system_key', Field::POINTS)->value('id');
 
-            foreach ($values as $v) {
-                $this->createTask($user, $project, [
-                    'title' => $v['title'],
-                    'description' => $v['description'],
-                    'assignee_id' => $v['assignee_id'],
-                    'due' => $v['due'],
-                    'field_values' => [$section->id => $v['section'] === '' ? $options[0]['id'] : $byName[Str::lower($v['section'])]]
-                        + ($points && $v['points'] !== null ? [$points => $v['points']] : []),
+            $made = [];
+            foreach ($values as $n => $v) {
+                $parent = $v['parent'] === null ? null : $made[$v['parent']]; // BR111: việc cha là một dòng phía trên, đã tạo
+                $place = $parent ? [] : [$section->id => $v['section'] === '' ? $options[0]['id'] : $byName[Str::lower($v['section'])]];
+                $made[$n] = $this->createTask($user, $project, $parent, $v + [
+                    'field_values' => $place + $v['fields'] + ($points && $v['points'] !== null ? [$points => $v['points']] : []),
                 ]);
             }
         });
@@ -96,37 +115,49 @@ class CsvService
     /**
      * BR18: việc nhập vào todo ngay với người phụ trách trong tệp (người nhập chủ động phân công); dữ liệu đã kiểm ở check(), chạy trong lô Import. Chuyển từ TaskService::import (rà soát H2).
      */
-    private function createTask(User $user, Project $project, array $data): void
+    private function createTask(User $user, Project $project, ?Task $parent, array $data): Task
     {
         $task = new Task([
             'title' => $data['title'],
             'description' => $data['description'],
             'creator_id' => $user->id,
             'project_id' => $project->id,
+            'parent_id' => $parent?->id,
             'assignee_id' => $data['assignee_id'],
             'status' => Task::TODO,
             'source' => 'csv',
-            'position' => Task::nextPosition('project_id', $project->id, 'position'),
-            'field_values' => $data['field_values'],
+            'position' => $parent ? Task::nextPosition('parent_id', $parent->id, 'position') : Task::nextPosition('project_id', $project->id, 'position'),
+            'field_values' => $data['field_values'] ?: null,
         ]);
-        $task->due_at = TaskDates::parseDue($data['due'], $user->timezone);
+        $task->estimate_minutes = $data['estimate'] ?: null;
+        TaskDates::setDates($task, $user, ['due' => $data['due'], 'start_date' => $data['start'] ?: null]); // BR06: đã kiểm ở check()
         $task->assignee_id && $this->tasks->guardColumn($project, $user, 'assignee'); // Đợt 20
-        $task->due_at && $this->tasks->guardColumn($project, $user, 'due');
+        ($task->due_at || $task->start_date) && $this->tasks->guardColumn($project, $user, 'due');
+        $task->estimate_minutes && $this->tasks->guardColumn($project, $user, 'estimate');
         $task->save();
         if ($task->assignee_id) {
             // Lưu lần hai để section My tasks của người phụ trách (field cá nhân) không vào nhật ký của dự án (BR10)
             $task->putInMyTasks($task->assignee);
             $task->save();
         }
+
+        return $task;
     }
 
     /** Bảng xem trước: dòng, ghép cột, lỗi từng dòng (UC21 3a), section sẽ tạo, số dòng hợp lệ; values là dòng đã đọc để nhập. */
     /** $defaults (Đợt 25): ['section' => id lựa chọn Section, 'assignee' => tên thành viên] cho dòng để trống ô đó. */
-    private function check(Project $project, string $text, ?array $map, array $defaults = []): array
+    private function check(Project $project, User $user, string $text, ?array $map, array $defaults = []): array
     {
         [$head, $rows] = $this->read($text);
+        // BR111: field của dự án mà người nhập sửa được là đích "f<id>"; Story points bị khóa thì không có đích đó
+        $fields = $project->fields()->whereNull('system_key')->orderBy('position')->get()
+            ->filter(fn (Field $f) => $f->editableBy($user))->keyBy(fn (Field $f) => "f$f->id");
+        $targets = self::LABELS + $fields->map(fn (Field $f) => $f->name)->all();
+        if (! $project->fields()->where('system_key', Field::POINTS)->first()?->editableBy($user)) {
+            unset($targets['points']);
+        }
         if ($map === null) {
-            $map = $this->guess($head);
+            $map = $this->guess($head, $fields, $targets);
             if (! in_array('title', $map, true)) {
                 $this->fail('file', 'No column is called Title. The first row must name the columns, and one of them must be the task title.');
             }
@@ -136,10 +167,19 @@ class CsvService
             if (count($used) !== count(array_unique($used))) {
                 $this->fail('map', 'Each field can be matched to one column only.');
             }
+            if (array_diff($used, array_keys($targets))) {
+                $this->fail('map', 'A column is matched to a field you can’t edit in this project. Choose another field or Don’t import.');
+            }
         }
 
-        $members = $project->members()->with('user:id,email,name')->get()
-            ->mapWithKeys(fn ($m) => [Str::lower($m->user->email) => $m])->all();
+        $members = $project->members()->with('user:id,email,name')->get()->filter(fn ($m) => (bool) $m->user);
+        $byEmail = $members->keyBy(fn ($m) => Str::lower($m->user->email))->all();
+        // Email hoặc tên (Export của Kairo ghi tên) của đúng một thành viên
+        $person = function (string $v) use ($byEmail, $members): ?ProjectMember {
+            $named = $members->filter(fn ($m) => $m->user->name === $v);
+
+            return $byEmail[Str::lower($v)] ?? ($named->count() === 1 ? $named->first() : null);
+        };
         $options = $project->fields()->where('system_key', Field::SECTION)->value('options') ?? [];
         $sections = array_map(fn ($o) => Str::lower($o['name']), $options);
         $defSection = '';
@@ -148,46 +188,170 @@ class CsvService
         }
         $defMember = null;
         if (($defaults['assignee'] ?? null) !== null) {
-            $named = collect($members)->filter(fn ($m) => $m->user->name === $defaults['assignee']);
+            $named = $members->filter(fn ($m) => $m->user->name === $defaults['assignee']);
             $named->count() === 1 || $this->fail('default_assignee', "{$defaults['assignee']} is not one member of this project. Use the Assignee column instead.");
             $defMember = $named->first();
             in_array($defMember->role, ProjectMember::WORKERS) || $this->fail('default_assignee', "{$defaults['assignee']} is a {$defMember->role} and can’t be given tasks");
         }
         $new = [];
-        $problems = $values = [];
+        $problems = $values = $titles = [];
 
         foreach ($rows as $row) {
             $get = fn ($key) => ($i = array_search($key, $map, true)) === false ? '' : $row[$i];
-            [$title, $email, $due, $section, $desc, $pts] = array_map($get, self::TARGETS);
-            $section = $section === '' ? $defSection : $section;
-            $member = $email === '' ? $defMember : $members[Str::lower($email)] ?? false;
-            $date = $due === '' ? '' : $this->date($due);
+            [$title, $who, $start, $due, $section, $desc, $pts, $est, $parent] = array_map($get, self::TARGETS);
+            if ($start === '' && preg_match('#^(\d{4}-\d{2}-\d{2})/(.+)$#', $due, $m)) {
+                [$start, $due] = [$m[1], $m[2]]; // Export của Kairo ghi "bắt đầu/hạn" ở cột Due date
+            }
+            $section = $parent !== '' ? '' : ($section === '' ? $defSection : $section); // việc con không có section (BR04)
+            $member = $who === '' ? $defMember : ($person($who) ?? false);
+            $date = $due === '' ? '' : $this->date($due, $user->timezone);
+            $from = $start === '' ? '' : $this->date($start, $user->timezone);
+            $minutes = $est === '' ? 0 : $this->minutes($est);
+            [$fieldValues, $fieldProblem] = $this->fieldValues($fields, $map, $row, $person);
             $isNew = $section !== '' && ! in_array(Str::lower($section), $sections) && ! isset($new[Str::lower($section)]);
 
             $problem = match (true) {
                 $title === '' => 'Title is empty',
                 mb_strlen($title) > 255 => 'Title is longer than 255 characters',
-                $member === false => "$email is not a member of this project",
-                $member && ! in_array($member->role, ProjectMember::WORKERS) => "$email is a {$member->role} and can’t be given tasks", // BR18
+                $member === false => "$who is not a member of this project",
+                $member && ! in_array($member->role, ProjectMember::WORKERS) => "$who is a {$member->role} and can’t be given tasks", // BR18
                 $date === null => "Due date $due is not a date (use YYYY-MM-DD or DD/MM/YYYY)",
+                $from === null => "Start date $start is not a date (use YYYY-MM-DD or DD/MM/YYYY)",
+                $from !== '' && $date === '' => 'Set a due date before a start date', // BR06
+                $from !== '' && substr($from, 0, 10) > substr($date, 0, 10) => 'The start date must not be after the due date',
+                $minutes === null => "Estimated time $est is not a time (use 1.5, 1:30 or 1h 30m)",
+                $minutes === false => 'Estimated time must be between 5 minutes and 24 hours',
                 $pts !== '' && ! preg_match('/^\d+(\.\d+)?$/', $pts) => 'Story points must be a number, 0 or more',
                 strlen($desc) > 65535 => 'Description is too long',
                 mb_strlen($section) > 100 => 'Section name is longer than 100 characters',
                 $isNew && count($sections) + count($new) >= self::MAX_SECTIONS => 'This project already has '.self::MAX_SECTIONS.' sections',
-                default => '',
+                default => $fieldProblem,
             };
             if ($problem === '' && $isNew) {
                 $new[Str::lower($section)] = $section;
             }
+            $titles[] = Str::lower($title);
             $problems[] = $problem;
             $values[] = $problem !== '' ? null : [
-                'title' => $title, 'description' => $desc === '' ? null : $desc, 'assignee_id' => $member?->user_id,
-                'due' => $date, 'section' => $section, 'points' => $pts === '' ? null : $pts + 0,
+                'title' => $title, 'description' => $desc === '' ? null : $desc, 'assignee_id' => $member?->user_id, 'start' => $from,
+                'due' => $date, 'section' => $section, 'points' => $pts === '' ? null : $pts + 0, 'estimate' => $minutes,
+                'parent' => $parent, 'fields' => $fieldValues,
             ];
         }
+        $this->checkParents($values, $problems, $titles);
 
-        return ['head' => $head, 'rows' => $rows, 'map' => $map, 'problems' => $problems,
-            'new_sections' => array_values($new), 'ready' => count(array_filter($values)), 'values' => $values];
+        return ['head' => $head, 'rows' => $rows, 'map' => $map, 'targets' => $targets, 'hints' => $this->hints($fields),
+            'problems' => $problems, 'new_sections' => array_values($new), 'ready' => count(array_filter($values)), 'values' => $values];
+    }
+
+    /**
+     * BR111: Subtask of là tiêu đề của đúng một dòng phía trên (như Asana: "Values must be names of tasks", chỉ trong tệp), dòng đó
+     * nhập được và không phải việc con (BR04 một cấp). Đổi tên việc cha trong values thành số thứ tự dòng.
+     */
+    private function checkParents(array &$values, array &$problems, array $titles): void
+    {
+        foreach ($values as $n => $v) {
+            if ($v === null || $v['parent'] === '') {
+                $v === null || $values[$n]['parent'] = null;
+
+                continue;
+            }
+            $name = $v['parent'];
+            $above = array_keys(array_slice($titles, 0, $n, true), Str::lower($name), true);
+            $problems[$n] = match (true) {
+                ! $above => "No row above is called $name (Subtask of)",
+                count($above) > 1 => "More than one row is called $name. Rename one so Kairo knows the parent",
+                $values[$above[0]] === null => "The row of $name has a problem, so this subtask can’t be imported",
+                $values[$above[0]]['parent'] !== null => "$name is a subtask. Subtasks can’t have their own subtasks",
+                default => '',
+            };
+            $values[$n] = $problems[$n] === '' ? ['parent' => $above[0]] + $v : null;
+        }
+    }
+
+    /** Gợi ý giá trị của từng đích (field theo kiểu). */
+    private function hints(Collection $fields): array
+    {
+        return array_intersect_key(self::HINTS, self::LABELS) + $fields->map(fn (Field $f) => self::HINTS[$f->type] ?? '')->all();
+    }
+
+    /**
+     * Giá trị các cột field của một dòng (đích "f<id>"), cùng kiểu với TaskService::checkFieldValues; lỗi đầu tiên nếu có.
+     *
+     * @return array{0: array<string, mixed>, 1: string}
+     */
+    private function fieldValues(Collection $fields, array $map, array $row, callable $person): array
+    {
+        $out = [];
+        foreach ($fields as $key => $f) {
+            $i = array_search($key, $map, true);
+            if ($i === false || $row[$i] === '') {
+                continue;
+            }
+            [$value, $problem] = $this->fieldValue($f, $row[$i], $person);
+            if ($problem !== '') {
+                return [[], $problem];
+            }
+            $out[(string) $f->id] = $value;
+        }
+
+        return [$out, ''];
+    }
+
+    /**
+     * Option theo tên (không phân biệt hoa thường; giá trị lạ là lỗi, như Asana "Values must match single-select options"),
+     * nhiều giá trị nối bằng ";" như Export, người theo email hoặc tên.
+     *
+     * @return array{0: mixed, 1: string}
+     */
+    private function fieldValue(Field $f, string $v, callable $person): array
+    {
+        $options = [];
+        foreach ($f->options ?? [] as $o) {
+            $options[Str::lower($o['name'])] ??= $o['id'];
+        }
+        $list = array_values(array_filter(array_map('trim', explode(';', $v)), fn (string $x) => $x !== ''));
+        switch ($f->type) {
+            case 'single_select':
+                return isset($options[Str::lower($v)]) ? [$options[Str::lower($v)], ''] : [null, "$v is not an option of $f->name"];
+            case 'multi_select':
+                $bad = collect($list)->first(fn ($x) => ! isset($options[Str::lower($x)]));
+
+                return $bad === null ? [array_values(array_unique(array_map(fn ($x) => $options[Str::lower($x)], $list))), ''] : [null, "$bad is not an option of $f->name"];
+            case 'people':
+                $bad = collect($list)->first(fn ($x) => ! $person($x));
+
+                return $bad === null ? [array_values(array_unique(array_map(fn ($x) => (string) $person($x)->user_id, $list))), ''] : [null, "$bad is not a member of this project"];
+            case 'number':
+                return is_numeric($v) ? [$v + 0, ''] : [null, "$f->name must be a number"];
+            case 'date':
+                $d = $this->date($v);
+
+                return $d !== null && strlen($d) === 10 ? [$d, ''] : [null, "$f->name: $v is not a date (use YYYY-MM-DD or DD/MM/YYYY)"];
+            default: // text
+                return mb_strlen($v) <= 1000 ? [$v, ''] : [null, "$f->name is longer than 1000 characters"];
+        }
+    }
+
+    /**
+     * Estimated time: giờ thập phân (Export của Kairo ghi 1.5), 1:30, 1h 30m, 2 hr 15 min, 45m (như Asana). Trả phút; 0 là không có;
+     * null khi không đọc được; false khi ngoài 5 phút–24 giờ như ô Estimate.
+     */
+    private function minutes(string $v): int|false|null
+    {
+        $v = Str::lower($v);
+        $m = match (true) {
+            (bool) preg_match('/^\d+(?:[.,]\d+)?$/', $v) => (float) str_replace(',', '.', $v) * 60,
+            (bool) preg_match('/^(\d+):([0-5]\d)$/', $v, $x) => (int) $x[1] * 60 + (int) $x[2],
+            (bool) preg_match('/^(?=\d)(?:(\d+(?:\.\d+)?)\s*h(?:rs?|ours?)?)?\s*(?:(\d+)\s*m(?:ins?|inutes?)?)?$/', $v, $x) => (float) ($x[1] ?? 0) * 60 + (int) ($x[2] ?? 0),
+            default => null,
+        };
+        if ($m === null) {
+            return null;
+        }
+        $m = (int) round($m);
+
+        return $m === 0 ? 0 : ($m >= 5 && $m <= 1440 ? $m : false);
     }
 
     /** BR18: tối đa 1 MB và 500 dòng, UTF-8 (có hoặc không BOM), dấu phẩy hoặc chấm phẩy, dòng đầu là tên cột. */
@@ -238,23 +402,31 @@ class CsvService
         return preg_match("/^'[=+\-@\t\r]/", $c) ? substr($c, 1) : $c;
     }
 
-    /** Mỗi đích chỉ ghép một cột (cột đầu tiên khớp). */
-    private function guess(array $head): array
+    /** Mỗi đích chỉ ghép một cột (cột đầu tiên khớp); tên cột trùng tên field (Export của Kairo) thì ghép vào field đó. */
+    private function guess(array $head, Collection $fields, array $targets): array
     {
+        $byName = $fields->mapWithKeys(fn (Field $f, string $k) => [mb_strtolower($f->name) => $k])->all();
+        $guess = array_intersect_key(self::GUESS, $targets);
         $map = [];
         foreach ($head as $h) {
             $h = mb_strtolower(trim($h));
-            $hit = collect(self::GUESS)->search(fn ($re) => preg_match($re, $h));
+            $hit = $byName[$h] ?? collect($guess)->search(fn ($re) => preg_match($re, $h));
             $map[] = $hit && ! in_array($hit, $map, true) ? $hit : null;
         }
 
         return $map;
     }
 
-    /** Due date: YYYY-MM-DD hoặc DD/MM/YYYY, có thể kèm HH:MM; trả dạng hạn của giao diện, null khi sai. */
-    private function date(string $d): ?string
+    /**
+     * Due date: YYYY-MM-DD hoặc DD/MM/YYYY, có thể kèm HH:MM (giây bỏ qua); giờ UTC dạng ISO có "Z" (Trello) đổi sang múi giờ người
+     * nhập. Trả dạng hạn của giao diện, null khi sai.
+     */
+    private function date(string $d, string $tz = 'UTC'): ?string
     {
-        if (! preg_match('#^(?:(\d{4})-(\d{2})-(\d{2})|(\d{2})/(\d{2})/(\d{4}))(?:[ T](\d{2}):(\d{2}))?$#', $d, $m)) {
+        if (preg_match('#^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z$#', $d)) {
+            return Carbon::parse($d)->tz($tz)->format('Y-m-d\TH:i');
+        }
+        if (! preg_match('#^(?:(\d{4})-(\d{2})-(\d{2})|(\d{2})/(\d{2})/(\d{4}))(?:[ T](\d{2}):(\d{2})(?::\d{2})?)?$#', $d, $m)) {
             return null;
         }
         [$y, $mo, $day] = $m[1] !== '' ? [$m[1], $m[2], $m[3]] : [$m[6], $m[5], $m[4]];

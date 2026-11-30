@@ -110,7 +110,7 @@ class CsvImportTest extends TestCase
         $this->send($csv, ['map' => ['', 'assignee', '']], 'import/confirm')->assertStatus(422);
         // Một đích chỉ ghép một cột
         $this->send($csv, ['map' => ['title', 'title', '']])->assertJsonValidationErrors('map');
-        $this->send($csv, ['map' => ['title', 'owner', '']])->assertJsonValidationErrors('map.1');
+        $this->send($csv, ['map' => ['title', 'owner', '']])->assertJsonValidationErrors('map'); // đích lạ (không phải TARGETS hay field sửa được)
     }
 
     public function test_files_that_cannot_be_read_are_refused_before_mapping(): void

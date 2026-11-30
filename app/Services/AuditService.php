@@ -304,6 +304,9 @@ class AuditService
             }
 
             $this->record($project, 'import_undone', null, ['batch_id' => $import->batch_id, 'count' => $tasks->count(), 'file' => $import->new_values['file'] ?? null]);
+            if ($import->new_values['new_project'] ?? false) {
+                $project->delete(); // BR111: dự án tạo để nhập CSV vào Trash cùng lần gỡ
+            }
         }));
     }
 
