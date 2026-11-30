@@ -7,6 +7,7 @@ use App\Models\ProjectMember;
 use App\Models\User;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /** Messages của dự án: UC20 (BR16, BR40, BR41). */
@@ -49,6 +50,27 @@ class MessageTest extends TestCase
         $this->postJson($this->url(), ['title' => str_repeat('a', 256), 'body' => 'x'])->assertJsonValidationErrors('title');
 
         $this->actingAs($this->viewer)->getJson($this->url())->assertOk()->assertJsonCount(1)->assertJsonPath('0.title', 'Kickoff');
+    }
+
+    public function test_body_is_written_in_the_editor_and_cleaned_like_a_comment(): void
+    {
+        // 2026-11-30: thân message soạn bằng editor như trả lời; máy chủ lọc HTML, trống thì báo lỗi; chữ thường (MCP, message cũ) giữ nguyên
+        $html = $this->actingAs($this->editor)->postJson($this->url(), ['title' => 'Plan', 'body' => '<p><strong>Read</strong> this<script>alert(1)</script></p>'])
+            ->assertCreated()->json('body');
+        $this->assertSame('<p><strong>Read</strong> this</p>', $html);
+        $this->postJson($this->url(), ['title' => 'Empty', 'body' => '<p></p>'])->assertJsonValidationErrors('body');
+        $this->postJson($this->url(), ['title' => 'Plain', 'body' => "line one\nline two"])->assertCreated()->assertJsonPath('body', "line one\nline two");
+    }
+
+    public function test_old_unfiltered_bodies_are_cleaned_once(): void
+    {
+        // Message cũ lưu nguyên văn giờ hiện bằng x-html nếu mở đầu bằng thẻ khối: migration lọc một lần
+        $id = $this->send($this->editor, 'Old');
+        DB::table('messages')->where('id', $id)->update(['body' => '<p onclick="x()">hi<img src=x onerror=alert(1)></p>']);
+        $plain = $this->send($this->editor, 'Plain');
+        (require database_path('migrations/2026_11_30_001000_clean_message_and_comment_bodies.php'))->up();
+        $this->assertSame('<p>hi<img></p>', DB::table('messages')->where('id', $id)->value('body'));
+        $this->assertSame('text', DB::table('messages')->where('id', $plain)->value('body'));
     }
 
     public function test_viewers_outsiders_and_archived_projects_only_read(): void

@@ -12,17 +12,12 @@ export default function register(Alpine) {
         task: { ...BLANK_TASK },
         err: '',
         busy: false,
-        msg: null, // khung soạn Message: { to, subject, body, min, big }, null khi đóng
+        msg: null, // khung soạn Message: { to, subject, body (HTML của editor), min, big }, null khi đóng
 
         get owned() { return this.projects.filter((p) => p.role === 'owner') },
         get pickList() { return this.kind === 'invite' ? this.owned : this.projects },
         get people() { return this.projects.find((p) => String(p.id) === String(this.task.project))?.people ?? [] },
         get to() { return this.projects.find((p) => String(p.id) === String(this.msg?.to)) },
-        // "@" + đầu tên ở cuối nội dung: gợi ý thành viên của dự án đã chọn (cùng luật với comment-box)
-        get picks() {
-            const m = /(?:^|\s)@([^@\n]{0,20})$/.exec(this.msg?.body ?? '');
-            return m && this.to ? this.to.people.filter((u) => u.name.toLowerCase().startsWith(m[1].toLowerCase())) : [];
-        },
 
         fail(e) { this.err = e.message },
         close() { this.dlg = null; this.err = ''; this.busy = false },
@@ -78,18 +73,14 @@ export default function register(Alpine) {
             this.err = '';
             this.$nextTick(() => (this.msg.to ? this.$refs.subject : this.$refs.to).focus());
         },
-        take(name) {
-            this.msg.body = this.msg.body.replace(/@([^@\n]{0,20})$/, '@' + name + ' ');
-            this.$refs.body.focus();
-        },
         async sendMessage() {
             const m = this.msg;
-            if (!m.to || !m.subject.trim() || !m.body.trim()) return (this.err = !m.to ? 'Pick the project to send to.' : !m.subject.trim() ? 'Add a subject.' : 'Write the message.');
+            if (!m.to || !m.subject.trim() || !m.body) return (this.err = !m.to ? 'Pick the project to send to.' : !m.subject.trim() ? 'Add a subject.' : 'Write the message.');
             this.busy = true;
             const to = this.to;
             try {
                 const mentions = to.people.filter((u) => m.body.includes('@' + u.name)).map((u) => u.id);
-                await api('POST', `/projects/${to.id}/messages`, { title: m.subject.trim(), body: m.body.trim(), mentions });
+                await api('POST', `/projects/${to.id}/messages`, { title: m.subject.trim(), body: m.body, mentions });
                 this.msg = null;
                 this.err = '';
                 this.$dispatch('app-toast', { text: `Message sent to ${to.name}`, href: `/projects/${to.id}?view=messages` });

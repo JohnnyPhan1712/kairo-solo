@@ -168,7 +168,7 @@ class DigestService
 
         $messages = Message::where('created_at', '>', $since)->where('author_id', '!=', $user->id)->whereHas('project', $member)
             ->with('author:id,name', 'project:id,name')->get()
-            ->map(fn ($m) => [$m->created_at, "{$m->author->name} posted \"{$m->title}\" in {$m->project->name}: ".$excerpt($m->body), false]);
+            ->map(fn ($m) => [$m->created_at, "{$m->author->name} posted \"{$m->title}\" in {$m->project->name}: ".$excerpt(Html::plain($m->body)), false]);
 
         // Đợt 24: @ trong mô tả việc, nội dung page, và bình luận gắn chữ của page (người tạo page, người đã viết trong luồng)
         $inText = DB::table('mention_logs')->where('user_id', $user->id)->where('created_at', '>', $since)->get()

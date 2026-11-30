@@ -34,7 +34,7 @@ class PostMessageTool extends KairoTool
         return [
             'project_id' => $schema->integer()->required(),
             'title' => $schema->string()->description('Subject')->required(),
-            'body' => $schema->string()->description('Plain text')->required(),
+            'body' => $schema->string()->description('Message, HTML or plain text')->required(),
             'mentions' => $schema->array()->items($schema->integer())->description('User ids of project members to mention'),
         ];
     }
