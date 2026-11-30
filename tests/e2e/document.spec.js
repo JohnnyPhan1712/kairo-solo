@@ -92,3 +92,139 @@ test('Page: kéo khung từ chỗ trống chọn nhiều khối, Delete xóa, Es
     await expect(editor.getByText(b)).toHaveCount(0);
     await expect(editor.locator('li', { hasText: c })).toBeVisible();
 });
+
+// 2026-11-30, như Notion: kéo nút 6 chấm của một khối đang chọn thì cả nhóm đi theo và vẫn được chọn
+test('Page: kéo nút 6 chấm của nhóm đang chọn thì cả nhóm đổi chỗ, Ctrl+Z trả lại', async ({ page }) => {
+    await page.goto('/my-tasks?view=documents');
+    await page.getByRole('button', { name: 'Upload, add a link or a page' }).click();
+    await page.getByRole('button', { name: /^New page/ }).click();
+    const editor = page.getByRole('textbox', { name: 'Page text' });
+    await editor.click();
+    const [a, b, c, d, e] = ['Một', 'Hai', 'Ba', 'Bốn', 'Năm'].map((t) => uniq(t));
+    // đoạn a; chấm b, c; đoạn d; số e
+    await editor.pressSequentially(a);
+    await editor.press('Enter');
+    await editor.pressSequentially('- ' + b);
+    await editor.press('Enter');
+    await editor.pressSequentially(c);
+    await editor.press('Enter');
+    await editor.press('Enter');
+    await editor.pressSequentially(d);
+    await editor.press('Enter');
+    await editor.pressSequentially('1. ' + e);
+
+    const box = await editor.boundingBox();
+    const rect = (t) => editor.getByText(t).boundingBox();
+    const mid = async (t) => { const r = await rect(t); return r.y + r.height / 2; };
+    const order = async () => (await editor.evaluate((el, ts) => ts.map((t) => [t.split(' ')[0], el.innerText.indexOf(t)]), [a, b, c, d, e])).sort((x, y) => x[1] - y[1]).map((x) => x[0]).join(' ');
+    const pick = async (from, to) => {
+        await page.mouse.move(box.x - 70, await mid(from));
+        await page.mouse.down();
+        await page.mouse.move(box.x + 60, await mid(to), { steps: 10 });
+        await page.mouse.up();
+    };
+    // kéo thật bằng chuột nút 6 chấm của khối chứa from, thả ở y
+    const drag = async (from, y) => {
+        await page.mouse.move(box.x + 30, await mid(from), { steps: 3 });
+        const h = await page.locator('.rte-page > .rte-handle').boundingBox();
+        await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2, { steps: 3 });
+        await page.mouse.down();
+        await page.mouse.move(box.x + 40, y - 6, { steps: 8 });
+        await page.mouse.move(box.x + 40, y, { steps: 3 });
+        await page.mouse.up();
+    };
+    const picked = editor.locator('.is-picked');
+
+    // đoạn a và mục b xuống cuối trang: mục vẫn là mục, vẫn chọn ở chỗ mới
+    await pick(a, b);
+    await expect(picked).toHaveCount(2);
+    let r = await rect(e);
+    await drag(a, r.y + r.height + 3);
+    await expect.poll(order).toBe('Ba Bốn Năm Một Hai');
+    await expect(picked).toHaveCount(2);
+    await expect(editor.locator('ul li', { hasText: b })).toBeVisible();
+    await expect(editor.locator('ul li', { hasText: c })).toBeVisible();
+    await page.keyboard.press('Control+z');
+    await expect.poll(order).toBe('Một Hai Ba Bốn Năm');
+
+    // thả lại trong nhóm thì không đổi gì; kéo khối ngoài nhóm thì chỉ khối đó đi
+    await pick(a, b);
+    await drag(a, await mid(b));
+    await expect.poll(order).toBe('Một Hai Ba Bốn Năm');
+    r = await rect(a);
+    await drag(d, r.y + 3);
+    await expect.poll(order).toBe('Bốn Một Hai Ba Năm');
+    await page.keyboard.press('Control+z');
+    await expect.poll(order).toBe('Một Hai Ba Bốn Năm');
+
+    // toàn mục cùng loại: thả giữa các mục của danh sách số (b, c vào trước e)
+    await pick(b, c);
+    await expect(picked).toHaveCount(2);
+    r = await rect(e);
+    await drag(c, r.y + 2);
+    await expect.poll(order).toBe('Một Bốn Hai Ba Năm');
+    await expect(editor.locator('ol > li')).toHaveCount(3);
+    await expect(editor.locator('ul')).toHaveCount(0);
+    await page.keyboard.press('Control+z');
+
+    // xóa vắt qua hai danh sách khác loại: phần còn lại giữ loại của nó
+    await pick(c, d);
+    await page.keyboard.press('Delete');
+    await expect(editor.locator('ul > li')).toHaveText([b]);
+    await expect(editor.locator('ol > li')).toHaveText([e]);
+});
+
+// 2026-11-30: kéo quanh tiêu đề thu gọn: phần ẩn đi cùng tiêu đề, thả sau tiêu đề là sau phần ẩn, tiêu đề khác không bị gập theo
+test('Page: kéo nhóm có tiêu đề thu gọn', async ({ page }) => {
+    await page.goto('/my-tasks?view=documents');
+    await page.getByRole('button', { name: 'Upload, add a link or a page' }).click();
+    await page.getByRole('button', { name: /^New page/ }).click();
+    const editor = page.getByRole('textbox', { name: 'Page text' });
+    await editor.click();
+    const [h, x, h2, y] = ['Đầu', 'Ẩn', 'Kế', 'Cuối'].map((t) => uniq(t));
+    await editor.pressSequentially('# ' + h);
+    await editor.press('Enter');
+    await editor.pressSequentially(x);
+    await editor.press('Enter');
+    await editor.pressSequentially('# ' + h2);
+    await editor.press('Enter');
+    await editor.pressSequentially(y);
+
+    const box = await editor.boundingBox();
+    const rect = (t) => editor.getByText(t).boundingBox();
+    const order = async () => (await editor.evaluate((el, ts) => ts.map((t) => [t.split(' ')[0], el.textContent.indexOf(t)]), [h, x, h2, y])).sort((a, b) => a[1] - b[1]).map((a) => a[0]).join(' ');
+    const over = async (t) => {
+        const r = await rect(t);
+        await page.mouse.move(box.x + 30, r.y + r.height / 2, { steps: 3 });
+    };
+    const drag = async (from, to) => {
+        await over(from);
+        const b = await page.locator('.rte-page > .rte-handle').boundingBox();
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 3 });
+        await page.mouse.down();
+        await page.mouse.move(box.x + 40, to - 6, { steps: 8 });
+        await page.mouse.move(box.x + 40, to, { steps: 3 });
+        await page.mouse.up();
+    };
+    await over(h);
+    await page.locator('.rte-page > .rte-fold').click();
+    await expect(editor.getByText(x)).toBeHidden();
+
+    // y thả dưới tiêu đề thu gọn: sau phần ẩn, tiêu đề vẫn gập
+    let r = await rect(h);
+    await drag(y, r.y + r.height - 3);
+    await expect.poll(order).toBe('Đầu Ẩn Cuối Kế');
+    await page.keyboard.press('Control+z');
+    await expect.poll(order).toBe('Đầu Ẩn Kế Cuối');
+
+    // khung qua tiêu đề thu gọn lấy cả phần ẩn; kéo đi thì tiêu đề kế không bị gập
+    r = await rect(h);
+    await page.mouse.move(box.x - 70, r.y + r.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, r.y + r.height / 2, { steps: 10 });
+    await page.mouse.up();
+    r = await rect(y);
+    await drag(h, r.y + r.height + 3);
+    await expect.poll(order).toBe('Kế Cuối Đầu Ẩn');
+    await expect(editor.getByText(y)).toBeVisible();
+});

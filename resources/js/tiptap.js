@@ -6,6 +6,7 @@ import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
+import { Fragment, Slice } from '@tiptap/pm/model';
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
@@ -343,7 +344,8 @@ const Fold = Extension.create({
                     },
                     apply(tr, list, old, state) {
                         const t = tr.getMeta(foldKey);
-                        let next = list.map((p) => tr.mapping.map(p)).filter((p) => state.doc.nodeAt(p)?.type.name === 'heading');
+                        // tiêu đề bị xóa hay kéo đi: bỏ khỏi danh sách, đừng để rơi sang tiêu đề kế tiếp (đổi cấp tiêu đề thì ruột còn nguyên)
+                        let next = list.filter((p) => !tr.mapping.mapResult(p + 1).deletedAcross).map((p) => tr.mapping.map(p)).filter((p) => state.doc.nodeAt(p)?.type.name === 'heading');
                         if (t != null) return next.includes(t) ? next.filter((p) => p !== t) : [...next, t];
                         // Con trỏ đi vào phần đang ẩn (Enter ở cuối tiêu đề thu gọn, Outline, tìm kiếm): mở phần đó ra
                         if (!tr.docChanged && !tr.selectionSet) return next;
@@ -448,7 +450,7 @@ const DragHandle = Extension.create({
                     const line = make('div', 'rte-dropline');
                     line.hidden = true;
                     host.append(line);
-                    let moving = null; // { pos, node, list } khối đang kéo
+                    let moving = null; // khối đang kéo { pos, list, itemType }; nhóm đang chọn thêm { group (runs), end, items, blocks }
                     const spot = (y) => {
                         const box = host.getBoundingClientRect();
                         const at = (pos, dom, after) => {
@@ -456,17 +458,20 @@ const DragHandle = Extension.create({
                             return { pos, top: (after ? r.bottom : r.top) - box.top, left: r.left - box.left, width: r.width };
                         };
                         const over = moving.list && hit(view.state.doc, 0, y);
-                        if (over && over.item) {
+                        if (over && over.item && view.state.doc.nodeAt(over.pos).type === moving.itemType) {
                             const r = over.dom.getBoundingClientRect();
                             const after = y > r.top + r.height / 2;
                             return { ...at(over.pos, over.dom, after), pos: after ? over.pos + view.state.doc.nodeAt(over.pos).nodeSize : over.pos, list: false };
                         }
                         let res = null;
+                        let last = false; // khối hiện ngay trước đang là chỗ thả (sau nó)
                         view.state.doc.forEach((n, off) => {
                             const dom = view.nodeDOM(off);
                             if (!(dom instanceof HTMLElement)) return;
                             const r = dom.getBoundingClientRect();
-                            if (!res || y > r.top + r.height / 2) res = y > r.top + r.height / 2 ? { ...at(off, dom, true), pos: off + n.nodeSize } : at(off, dom, false);
+                            if (!r.height) return last && (res.pos = off + n.nodeSize); // thả sau tiêu đề thu gọn: sau cả phần đang ẩn
+                            last = y > r.top + r.height / 2;
+                            if (!res || last) res = last ? { ...at(off, dom, true), pos: off + n.nodeSize } : at(off, dom, false);
                         });
                         return res && { ...res, list: !!moving.list };
                     };
@@ -485,13 +490,20 @@ const DragHandle = Extension.create({
                         if (!s) return false;
                         e.preventDefault();
                         const node = view.state.doc.nodeAt(m.pos);
-                        if (s.pos >= m.pos && s.pos <= m.pos + node.nodeSize) return true; // thả lại chỗ cũ
-                        const tr = view.state.tr.deleteRange(m.pos, m.pos + node.nodeSize);
+                        const stop = m.group ? m.end : m.pos + node.nodeSize;
+                        if (s.pos >= m.pos && s.pos <= stop) return true; // thả lại chỗ cũ
+                        const tr = m.group ? removeRuns(view.state.tr, m.group) : view.state.tr.deleteRange(m.pos, stop);
                         const to = tr.mapping.map(s.pos);
-                        tr.insert(to, s.list ? m.list.create(null, node) : node); // mục đưa ra ngoài thành danh sách riêng
-                        try {
-                            tr.setSelection(NodeSelection.create(tr.doc, s.list ? to + 1 : to));
-                        } catch {}
+                        if (m.group) {
+                            const content = Fragment.from(m.list && !s.list ? m.items : m.blocks); // giữa các mục cùng loại: chèn mục
+                            tr.insert(to, content).setSelection(Selection.near(tr.doc.resolve(to)));
+                            tr.setMeta(pickKey, picked(units(tr.doc).filter((u) => u.pos >= to && u.end <= to + content.size))); // vẫn chọn nhóm ở chỗ mới
+                        } else {
+                            tr.insert(to, s.list ? m.list.create(null, node) : node); // mục đưa ra ngoài thành danh sách riêng
+                            try {
+                                tr.setSelection(NodeSelection.create(tr.doc, s.list ? to + 1 : to));
+                            } catch {}
+                        }
                         view.dispatch(tr.scrollIntoView());
                         view.focus();
                         return true;
@@ -584,9 +596,13 @@ const DragHandle = Extension.create({
                     const blur = () => setTimeout(() => sync?.());
                     const start = (e) => {
                         if (!at) return e.preventDefault();
-                        const sel = NodeSelection.create(view.state.doc, at.pos);
-                        view.dispatch(view.state.tr.setSelection(sel));
-                        const slice = sel.content();
+                        // như Notion: nút 6 chấm của một khối đang chọn (BoxSelect) thì cả nhóm đi theo
+                        const p = pickKey.getState(view.state);
+                        const group = p && at.pos >= p.from && at.pos < p.to ? runs(view.state.doc, p.units) : null;
+                        const blocks = group?.flatMap((r) => (r.list ? [r.list.type.create(r.list.attrs, r.nodes)] : r.nodes));
+                        const sel = group ? null : NodeSelection.create(view.state.doc, at.pos);
+                        if (sel) view.dispatch(view.state.tr.setSelection(sel));
+                        const slice = sel ? sel.content() : new Slice(Fragment.from(blocks), 0, 0);
                         const { dom, text } = view.serializeForClipboard(slice);
                         e.dataTransfer.clearData();
                         e.dataTransfer.setData('text/html', dom.innerHTML);
@@ -594,8 +610,14 @@ const DragHandle = Extension.create({
                         e.dataTransfer.effectAllowed = 'copyMove';
                         e.dataTransfer.setDragImage(at.dom, 0, 0);
                         view.dragging = { slice, move: true, node: sel };
-                        const $p = view.state.doc.resolve(at.pos);
-                        moving = { pos: at.pos, list: at.item ? $p.parent.type : null };
+                        if (group) {
+                            const type = group[0].list?.type;
+                            const items = group.flatMap((r) => r.nodes);
+                            // toàn mục của cùng một loại danh sách thì thả được giữa các mục như kéo một mục
+                            moving = { group, pos: group[0].from, end: group.at(-1).to, blocks, items, itemType: items[0].type, list: type && group.every((r) => r.list?.type === type) ? type : null };
+                        } else {
+                            moving = { pos: at.pos, list: at.item ? view.state.doc.resolve(at.pos).parent.type : null, itemType: view.state.doc.nodeAt(at.pos).type };
+                        }
                         host.classList.add('is-moving');
                     };
                     host.addEventListener('mousemove', place);
@@ -639,30 +661,52 @@ const DragHandle = Extension.create({
 });
 
 // 2026-11-30, như Notion: giữ chuột ở chỗ trống của Page (lề, ngoài chữ) rồi kéo thành khung, các khối khung chạm vào được chọn
-// (mục danh sách tính từng mục). Đang chọn: Delete/Backspace xóa, Ctrl+C/X chép/cắt, Esc hoặc bấm chỗ khác thì bỏ chọn.
+// (mục danh sách tính từng mục). Đang chọn: Delete/Backspace xóa, Ctrl+C/X chép/cắt, kéo nút 6 chấm của một khối
+// trong nhóm thì cả nhóm đổi chỗ (DragHandle), Esc hoặc bấm chỗ khác thì bỏ chọn.
 // Chỉ bật khi editor nằm trong vùng có data-box-select (task-view.blade.php, Page).
 const pickKey = new PluginKey('boxSelect');
+// Các khối chọn được, theo thứ tự trong tài liệu: khối cấp ngoài cùng, danh sách thì từng mục của nó
+const units = (doc) => {
+    const out = [];
+    doc.forEach((n, off) => {
+        if (LISTS.includes(n.type.name)) n.forEach((item, o) => out.push({ pos: off + 1 + o, end: off + 1 + o + item.nodeSize }));
+        else out.push({ pos: off, end: off + n.nodeSize });
+    });
+    return out;
+};
+const picked = (list) => (list.length ? { from: list[0].pos, to: list.at(-1).end, units: list } : null);
+// Các khối đang chọn gom thành đoạn liền nhau cùng nơi chứa: { from, to, list (danh sách chứa, null là cấp ngoài cùng), nodes };
+// chọn hết mục của danh sách thì đoạn là cả danh sách
+const runs = (doc, list) => {
+    const out = [];
+    for (const u of list) {
+        const $p = doc.resolve(u.pos);
+        const at = $p.depth ? $p.before() : -1;
+        if (out.at(-1)?.at !== at) out.push({ at, list: $p.depth ? $p.parent : null, from: u.pos, nodes: [] });
+        Object.assign(out.at(-1), { to: u.end }).nodes.push(doc.nodeAt(u.pos));
+    }
+    return out.map((r) => (r.list?.childCount === r.nodes.length ? { ...r, from: r.at, to: r.at + r.list.nodeSize } : r));
+};
+// Xóa từng đoạn, từ cuối lên: hai danh sách ở hai đầu không bị nối vào nhau
+const removeRuns = (tr, list) => list.reduceRight((t, r) => t.delete(r.from, r.to), tr);
+const removePicked = (view, p) => view.dispatch(removeRuns(view.state.tr, runs(view.state.doc, p.units)).scrollIntoView());
 const BoxSelect = Extension.create({
     name: 'boxSelect',
     addProseMirrorPlugins() {
         const editor = this.editor;
-        // Các khối chọn được, theo thứ tự trong tài liệu: khối cấp ngoài cùng, danh sách thì từng mục của nó
-        const units = (doc) => {
-            const out = [];
-            doc.forEach((n, off) => {
-                if (LISTS.includes(n.type.name)) n.forEach((item, o) => out.push({ pos: off + 1 + o, end: off + 1 + o + item.nodeSize }));
-                else out.push({ pos: off, end: off + n.nodeSize });
-            });
-            return out;
-        };
         const clear = (view) => pickKey.getState(view.state) && view.dispatch(view.state.tr.setMeta(pickKey, null));
         return [
             new Plugin({
                 key: pickKey,
                 state: {
                     init: () => null,
-                    // { from, to, units }: bỏ chọn khi tài liệu hoặc con trỏ đổi
-                    apply: (tr, v) => (tr.getMeta(pickKey) !== undefined ? tr.getMeta(pickKey) : tr.docChanged || tr.selectionSet ? null : v),
+                    // { from, to, units }: bỏ chọn khi tài liệu hoặc con trỏ đổi (trừ đoạn trống cuối trang editor tự thêm sau khi thả nhóm)
+                    apply: (tr, v) => {
+                        if (tr.getMeta(pickKey) !== undefined) return tr.getMeta(pickKey);
+                        if (!tr.docChanged && !tr.selectionSet) return v;
+                        if (!v || !tr.getMeta('appendedTransaction')) return null;
+                        return picked(v.units.map((u) => ({ pos: tr.mapping.map(u.pos), end: tr.mapping.map(u.end, -1) })));
+                    },
                 },
                 props: {
                     decorations: (state) => {
@@ -675,7 +719,7 @@ const BoxSelect = Extension.create({
                         if (!p) return false;
                         if (e.key === 'Escape') return clear(view), true;
                         if (e.key !== 'Backspace' && e.key !== 'Delete') return false;
-                        view.dispatch(view.state.tr.deleteRange(p.from, p.to).scrollIntoView());
+                        removePicked(view, p);
                         return true;
                     },
                     handleDOMEvents: {
@@ -714,7 +758,7 @@ const BoxSelect = Extension.create({
                         const now = pickKey.getState(view.state);
                         const same = now ? list.length && now.from === list[0].pos && now.to === list.at(-1).end : !list.length;
                         if (same) return;
-                        const tr = view.state.tr.setMeta(pickKey, list.length ? { from: list[0].pos, to: list.at(-1).end, units: list } : null);
+                        const tr = view.state.tr.setMeta(pickKey, picked(list));
                         if (list.length) tr.setSelection(Selection.near(tr.doc.resolve(list[0].pos)));
                         view.dispatch(tr.setMeta('addToHistory', false));
                     };
@@ -778,7 +822,7 @@ const copy = (view, e, cut) => {
     const { dom, text } = view.serializeForClipboard(view.state.doc.slice(p.from, p.to));
     e.clipboardData.setData('text/html', dom.innerHTML);
     e.clipboardData.setData('text/plain', text);
-    if (cut) view.dispatch(view.state.tr.deleteRange(p.from, p.to).scrollIntoView());
+    if (cut) removePicked(view, p);
     return true;
 };
 
