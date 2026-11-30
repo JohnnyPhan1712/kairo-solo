@@ -356,7 +356,7 @@ class TaskTest extends TestCase
 
         // Giao diện bỏ Viewer khỏi danh sách chọn người (store.assignable đọc viewers)
         $state = app(MyTasksService::class)->state($this->editor, $this->project);
-        $this->assertEquals([$this->viewer->name], collect($state['projects'])->firstWhere('code', (string) $this->project->id)['viewers']->all());
+        $this->assertEquals([$this->viewer->name], collect($state['projects'])->firstWhere('code', (string) $this->project->id)['readers']->all());
     }
 
     /** Mục #13 (2026-11-08): nhân bản việc kèm việc con (1 cấp) và giá trị field; Viewer không nhân bản việc dự án. */

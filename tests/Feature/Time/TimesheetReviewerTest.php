@@ -143,14 +143,16 @@ class TimesheetReviewerTest extends TestCase
     public function test_only_the_assigned_reviewer_decides_and_gets_the_notice(): void
     {
         $this->assign($this->boss);
-        $this->actingAs($this->editor)->postJson('/timesheets/'.self::WEEK)->assertOk();
+        $this->actingAs($this->editor)->postJson('/timesheets/'.self::WEEK, ['note' => 'For the boss'])->assertOk();
         $this->assertSame([$this->boss->id], InboxNotification::where('type', 'timesheet_status')->pluck('user_id')->all());
 
         $this->decide($this->owner, 'approve')->assertForbidden(); // Chủ dự án xem như cũ, không duyệt
         $card = $this->card($this->owner);
         $this->assertSame([false, 'submitted', false], [$card['can_review'], $card['status'], $card['elsewhere']]);
         $this->assertSame(['Joint', 'Secret team'], collect($card['projects'])->pluck('name')->sort()->values()->all());
-        $this->assertFalse($this->getJson('/timesheets/'.self::WEEK.'?user='.$this->editor->id)->assertOk()->json('reviewable'));
+        $week = $this->getJson('/timesheets/'.self::WEEK.'?user='.$this->editor->id)->assertOk()->json();
+        $this->assertSame([false, null, null], [$week['reviewable'], $week['note'], $card['note']]); // ghi chú cho người duyệt
+        $this->assertSame('For the boss', $this->card($this->boss)['note']);
         $this->decide($this->admin, 'approve')->assertForbidden();
 
         $this->decide($this->boss, 'approve')->assertOk();

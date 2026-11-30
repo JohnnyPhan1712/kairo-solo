@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Attachment;
+use App\Models\Comment;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\Task;
@@ -209,6 +210,9 @@ class DocumentService
     {
         DB::transaction(function () use ($page, $actor, $thread, $mark) {
             $page->setRawAttributes(Page::lockForUpdate()->findOrFail($page->id)->getAttributes(), true);
+            // Chỉ tô luồng mới: không thêm đoạn tô vào luồng của người khác
+            abort_if(Comment::withTrashed()->where('page_id', $page->id)->where('thread', $thread)->exists()
+                || str_contains((string) json_encode($page->content), '"thread":"'.$thread.'"'), 422, 'This thread already exists.');
             $at = 0;
             $seen = '';
             $content = $this->markNode($page->content ?? [], $thread, (int) $mark['from'], (int) $mark['to'], $at, $seen);

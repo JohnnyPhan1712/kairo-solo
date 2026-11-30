@@ -94,6 +94,7 @@ class CommenterTest extends McpTestCase
         $post(['from' => 10, 'to' => 14, 'text' => 'éx=1'], 't2')->assertCreated(); // chữ mã không mang dấu tô được
         $this->assertStringNotContainsString('t2', json_encode($page->fresh()->content['content'][1]));
         $this->postJson("/pages/$page->id/comments", ['body' => 'again', 'thread' => 't1'])->assertCreated();
+        $post(['from' => 0, 'to' => 2, 'text' => 'Đọ'], 't1')->assertUnprocessable(); // luồng đã có: không tô thêm
 
         $this->team->members()->where('user_id', $this->other->id)->update(['role' => ProjectMember::VIEWER]);
         $post(['from' => 0, 'to' => 2, 'text' => 'Đọ'], 't3')->assertForbidden();
@@ -108,6 +109,12 @@ class CommenterTest extends McpTestCase
         $this->patchJson("/projects/{$this->team->id}/members/{$this->other->id}", ['role' => 'commenter'])->assertNoContent();
         $this->assertNull($this->work->fresh()->assignee_id);
         $this->assertSame('commenter', $this->team->fresh()->roleOf($this->other));
+
+        // chuyển việc tới dự án mà người phụ trách chỉ là Commenter: về người chuyển
+        $from = $this->project($this->me, 'From', $this->other);
+        $job = $this->task('Job', ['project_id' => $from->id, 'assignee_id' => $this->other->id]);
+        $this->patchJson("/tasks/$job->id", ['project_id' => $this->team->id])->assertOk();
+        $this->assertSame($this->me->id, $job->fresh()->assignee_id);
     }
 
     public function test_invitations_links_and_mcp(): void

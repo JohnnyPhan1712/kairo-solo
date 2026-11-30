@@ -305,8 +305,8 @@ class TaskService
         $values = array_diff_key($task->field_values ?? [], array_flip($oldFields)); // BR10: bỏ field của dự án cũ
         $task->project_id = $new?->id;
 
-        // Người phụ trách không thuộc dự án mới (hoặc về Only me) thì về người đang thao tác
-        if (! $new || ($task->assignee_id && ! $new->roleOf(User::find($task->assignee_id)))) {
+        // Người phụ trách không làm được ở dự án mới: Biên tập trở lên (hoặc về Only me) thì về người đang thao tác
+        if (! $new || ($task->assignee_id && ! in_array($new->roleOf(User::find($task->assignee_id)), ProjectMember::WORKERS, true))) {
             $task->field_values = $values;
             $this->assign($task, $user, $user->id, force: true);
             $values = $task->field_values ?? [];
@@ -333,7 +333,7 @@ class TaskService
                 if ($sub->assignee_id !== $user->id) {
                     $this->assign($sub, $user, $user->id, force: true); // việc cá nhân: việc con chỉ giao cho chính mình (BR04)
                 }
-            } elseif ($sub->assignee_id && ! $new->roleOf(User::find($sub->assignee_id))) {
+            } elseif ($sub->assignee_id && ! in_array($new->roleOf(User::find($sub->assignee_id)), ProjectMember::WORKERS, true)) {
                 $this->assign($sub, $user, null);
             }
             $sub->save();

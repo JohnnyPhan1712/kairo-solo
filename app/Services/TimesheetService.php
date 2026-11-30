@@ -186,7 +186,7 @@ class TimesheetService
             'full' => $full,
             'elsewhere' => $reviewable && ! $full && $this->elsewhere($viewer, [$person->id], $week)->isNotEmpty(),
             'prepopulate' => $own ? $person->timesheet_prepopulate : null,
-        ] + self::state($sub) + [
+        ] + self::state($sub, $own || ($this->assigned(collect([$person->id]))[$person->id] ?? $viewer->id) === $viewer->id) + [
             'projects' => self::sorted(array_map(fn (array $g) => $this->group($g, $viewer, $own && ! $locked, $own && ! $locked), array_values($groups)), 'id', 'name'),
         ];
     }
@@ -298,16 +298,16 @@ class TimesheetService
      *
      * @return array<string, mixed>
      */
-    private static function state(?Sub $sub): array
+    private static function state(?Sub $sub, bool $notes = true): array
     {
         return [
             'status' => $sub?->status,
             'submitted_at' => $sub?->submitted_at->toIso8601String(),
-            'note' => $sub?->note,
+            'note' => $notes ? $sub?->note : null, // người nộp và người duyệt; Chủ dự án chỉ xem giờ thì không
             'submitted_by' => $sub && $sub->submitted_by !== $sub->user_id ? $sub->submitter?->name : null,
             'reviewed_by' => $sub?->reviewer?->name,
             'reviewed_at' => $sub?->reviewed_at?->toIso8601String(),
-            'review_note' => $sub?->review_note,
+            'review_note' => $notes ? $sub?->review_note : null,
         ];
     }
 
@@ -373,7 +373,7 @@ class TimesheetService
             'me' => $id === $viewer->id,
             'can_review' => ($assigned[$id] ?? $viewer->id) === $viewer->id,
             'elsewhere' => $id !== $viewer->id && ! isset($assigned[$id]) && $elsewhere->contains($id),
-        ] + self::state($subs[$id] ?? null) + [
+        ] + self::state($subs[$id] ?? null, $id === $viewer->id || ($assigned[$id] ?? $viewer->id) === $viewer->id) + [
             'projects' => self::sorted(($entries[$id] ?? collect())->groupBy('project_id')->map(fn (Collection $es) => [
                 'id' => $es[0]->project_id ?? 'my',
                 'name' => $es[0]->project->name ?? 'My tasks',
