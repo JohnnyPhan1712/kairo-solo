@@ -72,7 +72,7 @@
                 </template>
             </div>
         </template>
-        {{-- Actual time (BR105, BR109) như Asana: rê hiện ▷ (Start timer) bên trái, ∨ bên phải; đồng hồ đang chạy ở việc này thì chỉ còn chấm đỏ
+        {{-- Actual time (BR07.01, BR07.02) như Asana: rê hiện ▷ (Start timer) bên trái, ∨ bên phải; đồng hồ đang chạy ở việc này thì chỉ còn chấm đỏ
              + thời gian, bấm là dừng. Việc cha đang thu gọn cộng giờ việc con (rolled). Người xem cũng mở được để đọc. --}}
         <template x-if="c.key === 'actual' && $store.tasks.timed(t)">
             <x-time-entries class="w-full min-w-0" align="left">

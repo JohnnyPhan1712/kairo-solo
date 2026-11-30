@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Module My tasks (UC11). Dựng window.taskState theo đúng dạng store "tasks" (resources/js/tasks/store.js)
+ * Module My tasks (UC03.01). Dựng window.taskState theo đúng dạng store "tasks" (resources/js/tasks/store.js)
  * mà shared/task-view đọc; resources/js/modules/organize.js đổi việc (dạng TaskPresenter::present)
  * sang dạng store và đồng bộ thay đổi về máy chủ. Người được nhận diện bằng nhãn duy nhất trong trang (people: id → nhãn).
  */
@@ -102,7 +102,7 @@ class MyTasksService
                 'role' => $p->pivot->role,
                 'shift' => $p->dependency_shift ?? 'none', // Đợt 16: dời theo phụ thuộc
                 'workDays' => $p->work_days ?? 'all', // G3: đường găng chỉ đếm ngày làm việc khi 'business'
-                'timeTracking' => $p->time_tracking, // BR105
+                'timeTracking' => $p->time_tracking, // BR07.01
                 'columns' => $this->columnAccess($p, $user), // Đợt 20: Field access của Assignee, Due date
                 'archived' => (bool) $p->archived_at,
                 'members' => $p->users->map(fn ($u) => $people[$u->id])->values(),
@@ -120,7 +120,7 @@ class MyTasksService
             'library' => $user->fieldTemplates()->orderBy('name')->get()->map(TemplateService::libraryItem(...))->values(),
             'pages' => $pages->map(fn ($p) => $this->docs->presentPage($p, $user, full: false))->values(),
             'messages' => $project ? $this->comments->messages($project) : [],
-            'overview' => $project ? app(StatusUpdateService::class)->overview($project, $user) : null, // BR110
+            'overview' => $project ? app(StatusUpdateService::class)->overview($project, $user) : null, // BR04.07
             'docCategories' => $user->doc_categories ?? [], // Đợt 19: Category của Documents ở My tasks
             'myFiles' => $myFiles->map(fn ($a) => $this->docs->presentAttachment($a, $user))->values(),
             'history' => (object) [],
@@ -158,7 +158,7 @@ class MyTasksService
             'id' => (string) $f->id, // chuỗi: khóa trong field_values và trong cấu hình cột của tab đều là chuỗi
             'scope' => $f->project_id ? (string) $f->project_id : 'my',
             'system' => $f->system_key ?? '',
-            // field đã có ở nơi này thì mẫu cùng tên không hiện lại trong Saved fields (UC14); nhận ra theo tên
+            // field đã có ở nơi này thì mẫu cùng tên không hiện lại trong Saved fields (UC03.04); nhận ra theo tên
             'lib' => mb_strtolower($f->name),
             'name' => $f->name,
             'type' => $f->type,
@@ -193,7 +193,7 @@ class MyTasksService
         return substr(md5(json_encode($views->map(fn (View $v) => [$v->id, $v->name, $v->type, $v->config, $v->position, $v->is_default]))), 0, 12);
     }
 
-    /** BR42: số lần cập nhật (việc, page), số bình luận/message/trả lời còn hiện và người đã rời dự án (Former member). */
+    /** BR12.08: số lần cập nhật (việc, page), số bình luận/message/trả lời còn hiện và người đã rời dự án (Former member). */
     public function contribution(Project $project): array
     {
         $updates = AuditLog::where('project_id', $project->id)
@@ -234,14 +234,14 @@ class MyTasksService
         ];
     }
 
-    /** UC41, BR42: bảng Contribution đầy đủ của dự án (dùng cho trang in Evidence, xuất CSV và JSON Dashboard). */
+    /** UC12.05, BR12.08: bảng Contribution đầy đủ của dự án (dùng cho trang in Evidence, xuất CSV và JSON Dashboard). */
     public function contributionTable(Project $project): array
     {
         $members = $project->users()->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
         $contrib = $this->contribution($project);
         $people = People::labels($members->merge($contrib['users']));
 
-        $work = $project->tasks()->where('is_milestone', false)->get(); // BR42: kể cả việc con, tính cho người phụ trách của chính nó
+        $work = $project->tasks()->where('is_milestone', false)->get(); // BR12.08: kể cả việc con, tính cho người phụ trách của chính nó
         $ptsField = $project->fields()->where('system_key', Field::POINTS)->first();
         $pts = fn (Task $t) => $ptsField ? max(0, (int) ($t->field_values[$ptsField->id] ?? 0)) : 0;
         $usesPoints = $work->contains(fn ($t) => $pts($t) > 0);
@@ -292,7 +292,7 @@ class MyTasksService
         ];
     }
 
-    /** UC36, BR38: số liệu Dashboard của My tasks hoặc của dự án (JSON), mỗi số kèm danh sách id việc đứng sau nó. */
+    /** UC11.03, BR11.03: số liệu Dashboard của My tasks hoặc của dự án (JSON), mỗi số kèm danh sách id việc đứng sau nó. */
     public function dashboard(User $user, ?Project $project = null): array
     {
         $now = now();

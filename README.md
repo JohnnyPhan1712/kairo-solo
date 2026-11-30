@@ -221,19 +221,19 @@ Mỗi file chỉ có một người phụ trách, ghi ở đầu file. Chỉ s�
 
 | Module (tên trong file) | Use case | Phụ trách | File |
 | --- | --- | --- | --- |
-| `account` | UC01–03 |  | `ProfileController` (Breeze), `routes/auth.php`, `Middleware/EnsureAccountActive` |
-| `tasks` | UC04–10 |  | `InboxController`, `TaskController`, `TaskDependencyController`, `SearchController`; `TaskService`, `TaskPresenter`, `TaskDependencyService`, `TaskCopyService`, `InboxService`; `TaskPolicy` |
-| `organize` | UC11–14 |  | `MyTasksController`, `ViewController`, `FieldController`; `MyTasksService`, `FieldService`; `FieldPolicy` (quyền lưu tab kiểm trong `ViewController`) |
-| `projects` | UC16–20 |  | `ProjectController`, `ProjectMemberController`, `CommentController`, `MessageController`, `TemplateController`; `ProjectService`, `TemplateService`, `MembershipService`, `CommentService`; `ProjectPolicy`, `CommentPolicy`, `MessagePolicy` |
-| `documents` | UC23–24 |  | `DocumentController` (tệp, link, page); `DocumentService`; `AttachmentPolicy`, `PagePolicy` |
-| `planner` | UC25–27 |  | `PlannerController`, `TimeBlockController`; `PlannerService`; `TimeBlockPolicy` |
-| `calendars` | UC28–30 |  | `CalendarSourceController`, `CalendarEventController`; `IcsSyncService`, `GoogleCalendarService` (đọc lịch Google qua API), `GoogleCalendarPushService` + job `PushGoogleCalendar` (ghi Due lên lịch chính); `CalendarSourcePolicy`; lệnh `calendars:sync`, `calendar:push` (`routes/console.php`) |
-| `email` | UC31 |  | `InboundEmailController`, `InboxAddressController`; `EmailToTaskService` (UC32, UC33 xuất lịch `.ics` bỏ 2026-11-27, thay bằng ghi thẳng lên Google Calendar) |
-| `notifications` | UC34–36 |  | `NotificationController`, `MyTasksController@dashboard`; `ReminderService`, `DigestService` (email buổi sáng, @mention), `MyTasksService`; lệnh `notifications:send` |
-| `csv` | UC15, UC21 |  | `MyTasksController@export`, `ProjectController@import`/`confirmImport`; `CsvService` |
-| `invitations` | UC22 |  | `InvitationController`; `MembershipService` (lời mời, invite link) |
-| `history` | UC37–41 |  | `AuditController` (Undo, History, Activity, Trash), `ProjectController@exportContribution`; trait `Models/Concerns/Auditable`, `AuditService`, `MyTasksService` (Contribution); lệnh `trash:purge` |
-| `admin` | UC42–43 |  | `Admin\UserController`, `Admin\AuditLogController` (chỉ siêu dữ liệu của `audit_logs`); `Middleware/EnsureUserIsAdmin` |
+| `account` | UC01.01–UC01.03 |  | `ProfileController` (Breeze), `routes/auth.php`, `Middleware/EnsureAccountActive` |
+| `tasks` | UC02.01, UC02.03–UC02.06, UC02.08–UC02.09 |  | `InboxController`, `TaskController`, `TaskDependencyController`, `SearchController`; `TaskService`, `TaskPresenter`, `TaskDependencyService`, `TaskCopyService`, `InboxService`; `TaskPolicy` |
+| `organize` | UC03.01–UC03.04 |  | `MyTasksController`, `ViewController`, `FieldController`; `MyTasksService`, `FieldService`; `FieldPolicy` (quyền lưu tab kiểm trong `ViewController`) |
+| `projects` | UC04.01–UC04.03, UC04.07–UC04.08 |  | `ProjectController`, `ProjectMemberController`, `CommentController`, `MessageController`, `TemplateController`; `ProjectService`, `TemplateService`, `MembershipService`, `CommentService`; `ProjectPolicy`, `CommentPolicy`, `MessagePolicy` |
+| `documents` | UC05.01–UC05.02 |  | `DocumentController` (tệp, link, page); `DocumentService`; `AttachmentPolicy`, `PagePolicy` |
+| `planner` | UC06.01–UC06.03 |  | `PlannerController`, `TimeBlockController`; `PlannerService`; `TimeBlockPolicy` |
+| `calendars` | UC09.01–UC09.03 |  | `CalendarSourceController`, `CalendarEventController`; `IcsSyncService`, `GoogleCalendarService` (đọc lịch Google qua API), `GoogleCalendarPushService` + job `PushGoogleCalendar` (ghi Due lên lịch chính); `CalendarSourcePolicy`; lệnh `calendars:sync`, `calendar:push` (`routes/console.php`) |
+| `email` | UC09.08 |  | `InboundEmailController`, `InboxAddressController`; `EmailToTaskService` (UC09.09, UC09.07 xuất lịch `.ics` bỏ 2026-11-27, thay bằng ghi thẳng lên Google Calendar) |
+| `notifications` | UC11.01–UC11.03 |  | `NotificationController`, `MyTasksController@dashboard`; `ReminderService`, `DigestService` (email buổi sáng, @mention), `MyTasksService`; lệnh `notifications:send` |
+| `csv` | UC03.05, UC04.09 |  | `MyTasksController@export`, `ProjectController@import`/`confirmImport`; `CsvService` |
+| `invitations` | UC04.04 |  | `InvitationController`; `MembershipService` (lời mời, invite link) |
+| `history` | UC12.01–UC12.05 |  | `AuditController` (Undo, History, Activity, Trash), `ProjectController@exportContribution`; trait `Models/Concerns/Auditable`, `AuditService`, `MyTasksService` (Contribution); lệnh `trash:purge` |
+| `admin` | UC13.01–UC13.02 |  | `Admin\UserController`, `Admin\AuditLogController` (chỉ siêu dữ liệu của `audit_logs`); `Middleware/EnsureUserIsAdmin` |
 
 Ngoài các class trên, mỗi module có: `routes/modules/<module>.php`, `resources/views/<module>/`, `resources/js/modules/<module>.js`, `tests/Feature/<Module>/`. Model, migration, seeder (`app/Models/`, `database/`) chỉ Phát sửa.
 
@@ -311,7 +311,7 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 - Nhánh chính: `main`, không commit thẳng vào đây.
 - Mỗi người một nhánh: `feature/phat`, `feature/quan`, `feature/chien`, `feature/the-anh`, `feature/khang`. Trước khi code: `git checkout feature/<tên>`.
 - Merge: Phát merge các nhánh vào `main` vào thứ Sáu 06/11, 13/11, 20/11 và lần cuối 23/11; mọi người push trước 17:00 hôm đó. Sau mỗi lần merge, cập nhật nhánh của mình: `git checkout feature/<tên>` rồi `git merge main`.
-- Commit: mỗi commit một việc, ghi ngắn việc đã làm kèm mã UC, ví dụ `UC26 lưu khối giờ khi kéo vào lịch`.
+- Commit: mỗi commit một việc, ghi ngắn việc đã làm kèm mã UC, ví dụ `UC06.02 lưu khối giờ khi kéo vào lịch`.
 - Review: mỗi Pull Request cần ít nhất 1 thành viên khác duyệt khi khả thi
 - Mỗi thành viên commit bằng tài khoản riêng
 

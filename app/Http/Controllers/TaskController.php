@@ -12,13 +12,13 @@ use App\Services\TaskService;
 use Illuminate\Http\Request;
 
 /**
- * Module Việc và Inbox (UC04–UC10). Phụ trách: Quân. JSON cho panel việc, dòng List, Inbox.
+ * Module Việc và Inbox (UC02.01, UC02.03–UC02.06, UC02.08–UC02.09). Phụ trách: Quân. JSON cho panel việc, dòng List, Inbox.
  */
 class TaskController extends Controller
 {
     public function __construct(private TaskService $tasks, private TaskPresenter $presenter) {}
 
-    /** UC04, UC07: Add task, Milestone, Add subtask. */
+    /** UC02.01, UC02.05: Add task, Milestone, Add subtask. */
     public function store(TaskRequest $request)
     {
         $data = $request->validated();
@@ -60,7 +60,7 @@ class TaskController extends Controller
         return response()->json(['tasks' => $this->presenter->presentMany($tasks, $user)->values(), 'next' => $next, 'more' => (bool) $next]);
     }
 
-    /** UC05: tự lưu từng thay đổi từ panel hoặc ô của dòng. */
+    /** UC02.03: tự lưu từng thay đổi từ panel hoặc ô của dòng. */
     public function update(TaskRequest $request, Task $task)
     {
         $this->authorize('update', $task);
@@ -106,7 +106,7 @@ class TaskController extends Controller
         return collect($shifted)->map(fn ($s) => ['task' => $this->presenter->present($s['task']->fresh(), $user), 'before' => $s['before']])->values()->all();
     }
 
-    /** UC09: trả batch_id cho thông báo Undo (UC37). */
+    /** UC02.08: trả batch_id cho thông báo Undo (UC12.01). */
     public function destroy(Task $task)
     {
         $this->authorize('delete', $task);
@@ -117,7 +117,7 @@ class TaskController extends Controller
         ]);
     }
 
-    /** UC06: complete, reopen. */
+    /** UC02.04: complete, reopen. */
     public function status(Request $request, Task $task)
     {
         $action = $request->validate(['action' => ['required', 'in:complete,reopen']])['action'];

@@ -24,7 +24,7 @@ class PlanTaskTool extends KairoTool
         if ($user->cannot('update', $task)) {
             throw ValidationException::withMessages(['task_id' => 'You cannot edit this task.']);
         }
-        $tasks->update($task, $user, ['planned' => $in['date']]); // BR30 ở TaskDates::setPlanned
+        $tasks->update($task, $user, ['planned' => $in['date']]); // BR06.01 ở TaskDates::setPlanned
 
         $task = $task->fresh(TaskPresenter::BRIEF_WITH);
 

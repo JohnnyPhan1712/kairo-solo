@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-/** Collaborator của việc (2026-12-01, như Asana; BR05, `viec.md`). */
+/** Collaborator của việc (2026-12-01, như Asana; BR02.05, `02-viec.md`). */
 class CollaboratorTest extends TestCase
 {
     use RefreshDatabase;
@@ -81,7 +81,7 @@ class CollaboratorTest extends TestCase
         $this->postJson($this->url(), ['user_id' => 999999])->assertJsonValidationErrors('user_id');
         $this->assertSame([], $this->ids($mine));
 
-        // Dự án lưu trữ: chỉ đọc, không ai Join được (BR116)
+        // Dự án lưu trữ: chỉ đọc, không ai Join được (BR02.04)
         $this->project->update(['archived_at' => now()]);
         $this->actingAs($this->viewer)->postJson($this->url(), ['user_id' => $this->viewer->id])->assertForbidden();
     }

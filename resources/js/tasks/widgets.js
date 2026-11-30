@@ -3,7 +3,7 @@ import { pad, iso, MONTHS, weekStart } from './helpers.js';
 import { api } from '../common/utils.js';
 
 export default function register(Alpine) {
-    // Thẻ Schedule ở thanh dưới góc phải (BR29, như Asana): mỗi khối giờ đang chạy của việc chưa xong một thẻ, đếm ngược tới hết khối;
+    // Thẻ Schedule ở thanh dưới góc phải (BR06.11, như Asana): mỗi khối giờ đang chạy của việc chưa xong một thẻ, đếm ngược tới hết khối;
     // xanh khi còn hơn một phần tư, vàng sau đó. Không có khối nào đang chạy: khối kế tiếp, chỉ trong 15 phút trước giờ. Khối lỡ chỉ ở
     // Schedule. Đồng hồ bắt đầu từ "now" của trang rồi chạy theo máy.
     Alpine.data('nowBar', () => ({
@@ -92,7 +92,7 @@ export default function register(Alpine) {
 
     // 2026-11-19, như Convert to › Subtask của Asana: thanh tìm việc cha dưới thanh đầu panel (sự kiện parent-picker, detail là việc).
     // Ô trống: việc cấp trên cùng nơi đang có trong store; gõ từ 2 ký tự: GET /search (mọi việc mình thấy). Cha ở nơi khác
-    // thì hỏi một dòng trước (việc đi theo dự án của cha, mất field và phụ thuộc của nơi cũ, BR08, BR10).
+    // thì hỏi một dòng trước (việc đi theo dự án của cha, mất field và phụ thuộc của nơi cũ, BR02.11, BR03.04).
     const placeOf = (x) => String(x.project ?? '');
     Alpine.data('parentPicker', () => ({
         t: null,
@@ -191,7 +191,7 @@ export default function register(Alpine) {
 
     // Date (and optional time) picker (plan 2, like Asana's). The value is one string, '' | 'YYYY-MM-DD' |
     // 'YYYY-MM-DDTHH:MM', bound with x-model; every pick applies at once. With `task` (the due date of a task) it also
-    // sets the start date (date only, BR06; none for a milestone) and shows the range (decision 2026-10-28). The box in
+    // sets the start date (date only, BR02.06; none for a milestone) and shows the range (decision 2026-10-28). The box in
     // focus (edge) takes the next day picked. "Today" is today in the Profile's time zone (taskState.tz).
     const SLOTS = Array.from({ length: 48 }, (_, i) => `${pad(Math.floor(i / 2))}:${i % 2 ? '30' : '00'}`);
     Alpine.data('datePicker', (opts = {}) => ({
@@ -368,7 +368,7 @@ export default function register(Alpine) {
             this.value = d.date ? (this.withTime && d.time ? `${d.date}T${d.time}` : d.date) : '';
             const t = this.task && this.task();
             if (t) {
-                t.due = this.value; // directly too, so the start date never meets the old due date (the BR06 check clears it)
+                t.due = this.value; // directly too, so the start date never meets the old due date (the BR02.06 check clears it)
                 t.start = d.date && d.hasStart && d.start && d.start < d.date ? (d.timeOn && d.startTime ? `${d.start}T${d.startTime}` : d.start) : '';
             }
         },

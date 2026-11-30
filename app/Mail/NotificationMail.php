@@ -7,7 +7,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
 /**
- * Module Thông báo (UC34, UC35). Một lớp cho bốn loại email chữ thường: $kind chọn view `mail.{kind}`
+ * Module Thông báo (UC11.01, UC11.02). Một lớp cho bốn loại email chữ thường: $kind chọn view `mail.{kind}`
  * (reminders, your-day, mentions, test); $data là dữ liệu đã dựng sẵn thành chuỗi.
  */
 class NotificationMail extends Mailable

@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** 2026-11-26, Meeting (docs/nghiep-vu/meeting.md): danh sách, gắn dự án, xóa, dạng JSON cho giao diện. */
+/** 2026-11-26, Meeting (docs/nghiep-vu/08-meeting.md): danh sách, gắn dự án, xóa, dạng JSON cho giao diện. */
 class MeetingService
 {
     /** Số sự kiện tối đa ở tab Upcoming. */
@@ -115,7 +115,7 @@ class MeetingService
                 $task = $this->tasks->create($actor, ['title' => $item['title'], 'description' => $link, 'project_id' => $meeting->project_id,
                     'due' => $item['due'] ?? '']);
                 $task->forceFill(['source' => 'meeting', 'source_ref' => "meeting:{$meeting->id}"])->save();
-                if ($meeting->project_id && ! empty($item['assignee'])) { // BR04: việc dự án tạo xong mới giao
+                if ($meeting->project_id && ! empty($item['assignee'])) { // BR02.09: việc dự án tạo xong mới giao
                     $this->tasks->update($task, $actor, ['assignee_id' => (int) $item['assignee']]);
                 }
                 $made[] = $task;

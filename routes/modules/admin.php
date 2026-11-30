@@ -1,11 +1,11 @@
 <?php
 
-// Module Quản trị (UC42–UC43). Phụ trách: Phát.
+// Module Quản trị (UC13.01–UC13.02). Phụ trách: Phát.
 // Đường dẫn của module (bảng 2.16, chương 2):
 //   GET, POST    /admin/users
 //   PATCH        /admin/users/{user}
-//   PUT          /admin/users/{user}/reviewer (BR108)
-//   PUT          /admin/projects/{project}/owner (UC72, chủ bị khóa)
+//   PUT          /admin/users/{user}/reviewer (BR07.05)
+//   PUT          /admin/projects/{project}/owner (UC04.06, chủ bị khóa)
 //   GET          /admin/audit-logs
 
 use App\Http\Controllers\Admin\AuditLogController;

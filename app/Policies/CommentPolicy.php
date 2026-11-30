@@ -8,7 +8,7 @@ use App\Models\Task;
 use App\Models\User;
 
 /**
- * Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến. BR16: chỉ việc dự án có bình luận; mọi thành viên đọc,
+ * Module Dự án, bình luận, Messages (UC04.01–UC04.03, UC04.07–UC04.08). Phụ trách: Chiến. BR04.06: chỉ việc dự án có bình luận; mọi thành viên đọc,
  * Commenter trở lên viết ở dự án chưa lưu trữ; chỉ người viết sửa, xóa (khi còn là Commenter trở lên).
  */
 class CommentPolicy

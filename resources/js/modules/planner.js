@@ -1,4 +1,4 @@
-// Module Lập kế hoạch (UC25–UC27). Phụ trách: Khang.
+// Module Lập kế hoạch (UC06.01–UC06.03). Phụ trách: Khang.
 // Trang Schedule dùng lưới resources/js/planner.js và planner/partials/grid với dữ liệu của
 // PlannerService::schedule; file này truyền vào `sync` để khối giờ lưu về máy chủ (/time-blocks) và Convert to task gọi
 // /calendar-events/{event}/convert. Thanh đang làm (nowBar) có sẵn cùng store "tasks" (tasks/widgets.js).
@@ -15,7 +15,7 @@ const mirror = (fn) => {
 };
 
 const sync = {
-    // UC26: máy chủ từ chối (việc không còn todo, là mốc...) thì gỡ khối khỏi lưới. Tạo được thì máy chủ đã bỏ ngày kế hoạch
+    // UC06.02: máy chủ từ chối (việc không còn todo, là mốc...) thì gỡ khối khỏi lưới. Tạo được thì máy chủ đã bỏ ngày kế hoạch
     // (PlannerService::create): store theo đó mà không gửi PATCH; bị từ chối thì kế hoạch ngày vẫn còn
     add(e) {
         api('POST', '/time-blocks', { task_id: e.extendedProps.taskId, ...times(e) }).then((j) => {
@@ -28,14 +28,14 @@ const sync = {
             fail(err);
         });
     },
-    // UC27: dời, đổi độ dài; lỗi thì khối về chỗ cũ (2d)
+    // UC06.03: dời, đổi độ dài; lỗi thì khối về chỗ cũ (2d)
     move(e, revert) {
         api('PATCH', `/time-blocks/${e.id}`, times(e)).then(() => mirror((s) => Object.assign(s.blocks.find((x) => String(x.id) === String(e.id)) || {}, times(e)))).catch((err) => {
             revert();
             fail(err);
         });
     },
-    // UC27, US32: xóa hẳn nhưng Undo được trong lúc toast còn hiện; restore() đặt khối lại lên lưới
+    // UC06.03, US32: xóa hẳn nhưng Undo được trong lúc toast còn hiện; restore() đặt khối lại lên lưới
     remove(e, restore) {
         api('DELETE', `/time-blocks/${e.id}`).then(({ batch_id }) => (mirror((s) => (s.blocks = s.blocks.filter((x) => String(x.id) !== String(e.id)))), window.dispatchEvent(new CustomEvent('app-toast', {
             detail: { text: `Block removed: “${e.title}”`, undo: async () => { await api('POST', `/undo/${batch_id}`); restore(); }, done: 'Restored' },
@@ -44,7 +44,7 @@ const sync = {
             fail(err);
         });
     },
-    // UC30 từ một sự kiện lịch: trả { task, created } (đã có việc thì created false), lỗi thì null
+    // UC09.03 từ một sự kiện lịch: trả { task, created } (đã có việc thì created false), lỗi thì null
     async convert(busy) {
         try {
             const res = await api('POST', `/calendar-events/${busy.eventId}/convert`);

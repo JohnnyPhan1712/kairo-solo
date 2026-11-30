@@ -9,7 +9,7 @@ use App\Models\Task;
 use App\Models\User;
 use Tests\Feature\Mcp\McpTestCase;
 
-/** Field People (2026-11-30; BR10): giá trị là id thành viên, người rời dự án giữ ở giá trị cũ nhưng không chọn mới được. */
+/** Field People (2026-11-30; BR03.04): giá trị là id thành viên, người rời dự án giữ ở giá trị cũ nhưng không chọn mới được. */
 class PeopleFieldTest extends McpTestCase
 {
     private Project $team;

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Budget, đơn giá, chi phí của dự án (BR106): chỉ Chủ dự án. Mọi số tiền tính ở đây, bằng SQL trên số nguyên phút × DECIMAL,
+ * Budget, đơn giá, chi phí của dự án (BR07.03): chỉ Chủ dự án. Mọi số tiền tính ở đây, bằng SQL trên số nguyên phút × DECIMAL,
  * cộng xong mới chia 60, trả ra dạng chuỗi 2 số lẻ. Budget theo giờ: cùng các số, tính bằng phút nguyên, không nhân đơn giá.
  */
 class BudgetService
@@ -95,7 +95,7 @@ class BudgetService
         });
     }
 
-    /** C9, BR107: Actual chạm ngưỡng hoặc 100% budget thì báo Inbox của Chủ dự án, mỗi mức một lần; nhảy qua cả hai chỉ báo 100%. */
+    /** C9, BR07.04: Actual chạm ngưỡng hoặc 100% budget thì báo Inbox của Chủ dự án, mỗi mức một lần; nhảy qua cả hai chỉ báo 100%. */
     public function alerts(): void
     {
         $open = ProjectBudget::where('enabled', true)->where('alerted', '<', 100)

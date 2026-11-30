@@ -64,7 +64,7 @@ class TaskColumnsToolsTest extends McpTestCase
         $this->assertNull($locked->fresh()->repeat);
         $mine->refresh();
         $this->assertTrue($mine->is_milestone);
-        $this->assertNull($mine->planned_on); // BR07: mốc không có kế hoạch, khối giờ
+        $this->assertNull($mine->planned_on); // BR02.10: mốc không có kế hoạch, khối giờ
         $this->assertSame(0, TimeBlock::where('task_id', $mine->id)->count());
     }
 
@@ -74,7 +74,7 @@ class TaskColumnsToolsTest extends McpTestCase
         $b = $this->project($this->me, 'B');
         $foreign = $this->project($this->other, 'Foreign');
         $task = $this->task('Move me', ['project_id' => $a->id]);
-        $parentInB = $this->task('Parent B', ['project_id' => $b->id, 'position' => 1]); // việc thật luôn có position (BR22)
+        $parentInB = $this->task('Parent B', ['project_id' => $b->id, 'position' => 1]); // việc thật luôn có position (BR03.02)
         $foreignParent = $this->task('Foreign parent', ['project_id' => $foreign->id, 'creator_id' => $this->other->id, 'assignee_id' => $this->other->id]);
 
         $results = $this->data($this->mcp('update_tasks', ['tasks' => [

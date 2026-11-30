@@ -28,7 +28,7 @@ export const parseMins = (s) => {
 export const clock = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
 /**
- * Planned and Available of one day (BR26, 2026-11-07), the same on the board and on the grid (planner.js):
+ * Planned and Available of one day (BR06.06, 2026-11-07), the same on the board and on the grid (planner.js):
  * - Planned: estimates of my open tasks planned for the day without a block that day, plus the day's blocks of open tasks, plus
  *   (2026-11-19, như SP) the calendar events with a length that day, not hidden and not made into a task yet (a task made
  *   from an event has its own block)
@@ -61,8 +61,8 @@ const isBusy = (e) => !e.hidden && !e.point && !e.converted && e.end;
  *   and deadline-like calendar events with a time not made into a task yet (only to look at)
  * - name ('Today', 'Tomorrow', 'Wed'), date ('Nov 12') and count (rows of the day) for the column header
  * - planned, available: dayLoad
- * - late (red, BR25): a plan that ends after the task's due date, left after the due date moved earlier
- * - previous: my open tasks planned before today, or whose last block ended before today with nothing planned after (missed, BR27)
+ * - late (red, BR06.04): a plan that ends after the task's due date, left after the due date moved earlier
+ * - previous: my open tasks planned before today, or whose last block ended before today with nothing planned after (missed, BR06.07)
  */
 export function buildDays({ items, blocks = [], busy = [], hours = {}, now, me, days = 7, showHidden = false }) {
     const today = dayKey(now);

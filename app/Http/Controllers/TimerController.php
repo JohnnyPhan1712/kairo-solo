@@ -7,7 +7,7 @@ use App\Models\TimeEntry;
 use App\Services\TimerService;
 use Illuminate\Http\Request;
 
-/** Đồng hồ ghi giờ (UC71, BR109). Mỗi câu trả lời: đồng hồ đang chạy của mình và cái vừa dừng. */
+/** Đồng hồ ghi giờ (UC07.02, BR07.02). Mỗi câu trả lời: đồng hồ đang chạy của mình và cái vừa dừng. */
 class TimerController extends Controller
 {
     public function __construct(private TimerService $timers) {}

@@ -330,7 +330,7 @@ export default () => ({
     },
     // A task with no date (like Asana's Gantt, Đợt 3): an outlined bar with a + follows the pointer along its row, about
     // 36px wide (one day zoomed in, a week zoomed out); a click gives the task those days as start and due date
-    // (one day: a due date only, BR06). A milestone gets one day.
+    // (one day: a due date only, BR02.06). A milestone gets one day.
     tlHover(e, t) {
         const span = t.milestone ? 1 : Math.max(1, Math.round(36 / this.dayW));
         const at = this.tlStart + Math.floor((e.clientX - this.$refs.tlChart.getBoundingClientRect().left) / this.dayW);

@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// BR115: nhãn "Used today" của thẻ mẫu ở Template gallery
+// BR04.14: nhãn "Used today" của thẻ mẫu ở Template gallery
 return new class extends Migration
 {
     public function up(): void

@@ -1,4 +1,4 @@
-{{-- Admin → Audit log (UC43, FR45, BR39). Chép từ mockup/audit; lọc là form GET, phân trang ở máy chủ.
+{{-- Admin → Audit log (UC13.02, FR45, BR12.01). Chép từ mockup/audit; lọc là form GET, phân trang ở máy chủ.
      Chỉ siêu dữ liệu: không tiêu đề, giá trị cũ, mới, cũng không liên kết vào việc. Chỉ đọc. --}}
 @php
     $filtering = collect($filters)->filter()->isNotEmpty();

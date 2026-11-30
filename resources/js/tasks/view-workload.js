@@ -1,4 +1,4 @@
-// taskView: tab Workload (BR113, như Asana Workload). Tải công việc tính ở đây từ việc của dự án (kèm Filter của view); máy chủ chỉ
+// taskView: tab Workload (BR04.11, như Asana Workload). Tải công việc tính ở đây từ việc của dự án (kèm Filter của view); máy chủ chỉ
 // trả sức chứa, Out of office, Actual time, đơn giá: GET /projects/{id}/workload?from=&to=.
 import { api } from '../common/utils.js';
 import { iso, dayNum, dayIso, MONTHS, WEEKDAYS, reduceMotion } from './helpers.js';

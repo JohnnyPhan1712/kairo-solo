@@ -47,7 +47,7 @@ export const fileKind = (a) => (a.kind === 'link' ? 'link' : /\.(png|jpe?g|gif|w
 export const fmtSize = (n) => (n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
 
 // Where an open task stands in the plan, from its time blocks ({ start, end } as Dates). Schedule, My tasks and the
-// Dashboard share this one rule (BR27): `ahead` is the next block that has not ended yet (it may be under way); a task
+// Dashboard share this one rule (BR06.07): `ahead` is the next block that has not ended yet (it may be under way); a task
 // is `missed` when every block has ended, and the miss is the last one.
 export const planOf = (blocks, now) => {
     const ahead = blocks.filter((b) => b.end > now).sort((a, b) => a.start - b.start)[0] || null;

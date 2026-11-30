@@ -254,7 +254,7 @@
                     <template x-for="t in (sg ? (collapsed.includes(g.key + '/' + sg.key) ? [] : sg.tasks) : g.tasks)" :key="t.id">
                         <div>
                             <template x-if="addAt && addAt.t && addAt.t.id === t.id && addAt.above">@include('shared.add-at-row', ['pad' => 'pl-14'])</template>
-                            {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR22) --}}
+                            {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR03.02) --}}
                             <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[12px]" :style="gridStyle" role="row" :data-row="t.id" :aria-current="(panel ?? pick) === t.id && 'true'" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
                                  @dragover.prevent="drag && rowAt($event, t, true)" @drop.prevent.stop="dropRow(t, g, sg)"
                                  :class="[drag === t.id && 'opacity-50', (panel ?? pick) === t.id && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
@@ -722,7 +722,7 @@
                 @include('shared.page-menu', ['p' => 'p', 'head' => true])
             </div>
         </div>
-        {{-- BR21: no live co-editing. Someone else with the page open in edit mode shows here; you can still edit; saving
+        {{-- BR05.02: no live co-editing. Someone else with the page open in edit mode shows here; you can still edit; saving
              over a newer version asks what to keep (page-conflict). Project pages only (a My tasks page is yours alone). --}}
         <div x-show="p.scope !== 'my' && $store.tasks.editorsOf(p).length" x-cloak x-transition:enter.duration.150ms role="status"
              class="flex shrink-0 items-center gap-2.5 border-b border-line bg-raised px-4 py-2 text-[13px]">
@@ -829,8 +829,8 @@
                 <button type="button" x-show="canComment" class="tb-btn" @click="startComment()" aria-label="Add comment" title="Add comment"><x-icon name="message-square" :size="16" /></button>
             </div></template>
         </div>
-        {{-- Page History (UC38): one row per save (saves within 5 minutes count as one), newest first. View shows that
-             version read-only; Restore this version puts it back as a new save, so nothing is lost (BR40). --}}
+        {{-- Page History (UC12.02): one row per save (saves within 5 minutes count as one), newest first. View shows that
+             version read-only; Restore this version puts it back as a new save, so nothing is lost (BR12.04). --}}
         <aside id="page-history" x-show="$store.tasks.pageHist" x-cloak x-transition:enter.duration.150ms aria-label="Page history"
                class="absolute inset-y-0 right-0 z-30 flex w-[380px] max-w-full flex-col border-l border-line-strong bg-panel shadow-[-18px_0_40px_-20px_var(--shade)]"
                @keydown.escape.window="$store.tasks.pageHist && ($store.tasks.pageHist = false)"
@@ -951,7 +951,7 @@
             <div x-show="type === 'list'" class="mt-3 flex flex-col border-t border-line pt-3">
                 <button type="button" class="{{ $optRow }}" @click="exp = { rows: 'view', cols: 'shown', subs: false }"><x-icon name="download" :size="17" class="text-fg-3" />Export this view (CSV)<x-icon name="chevron-right" :size="16" class="ml-auto text-fg-3" /></button>
             </div>
-            {{-- 2026-11-30, như Asana: Time tracking của My tasks, Actual time cho mọi việc mình phụ trách (BR105); dự án bật ở Settings của dự án --}}
+            {{-- 2026-11-30, như Asana: Time tracking của My tasks, Actual time cho mọi việc mình phụ trách (BR07.01); dự án bật ở Settings của dự án --}}
             <div x-show="mode === 'my'" class="mt-3 flex flex-col border-t border-line pt-3">
                 <label class="{{ $optRow }} cursor-pointer" title="Log actual time on every task assigned to you"><x-icon name="timer" :size="17" class="text-fg-3" />Time tracking
                     <input type="checkbox" role="switch" class="switch ml-auto" :checked="!!window.kairoPrefs?.timeTracking" @change="setMyTracking($event.target.checked)" aria-label="Time tracking"></label>

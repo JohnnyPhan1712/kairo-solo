@@ -1,4 +1,4 @@
-// 2026-11-26, Meeting (docs/nghiep-vu/meeting.md): view Meetings (meetingList) và trang một meeting (meetingPage).
+// 2026-11-26, Meeting (docs/nghiep-vu/08-meeting.md): view Meetings (meetingList) và trang một meeting (meetingPage).
 import { api, keepAlive } from '../common/utils.js';
 import { savePage, saveOnExit, copyMine, choices } from './page-conflict.js';
 
@@ -156,7 +156,7 @@ export default function register(Alpine) {
                 const p = this.m.page;
                 if (this.timer || this.again) keepAlive(() => (this.saving ? saveOnExit(p, { content: p.content, content_text: p.contentText }) : this.save()));
             });
-            // BR21: mất mạng thì giữ chữ, có mạng gửi lại; xung đột thì hỏi ở hộp thoại
+            // BR05.02: mất mạng thì giữ chữ, có mạng gửi lại; xung đột thì hỏi ở hộp thoại
             addEventListener('online', () => this.unsaved && this.save());
             addEventListener('beforeunload', (e) => (this.m.page.conflict || this.unsaved) && e.preventDefault());
             const fresh = () => {

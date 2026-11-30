@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Đồng hồ ghi giờ: UC71 (BR109). */
+/** Đồng hồ ghi giờ: UC07.02 (BR07.02). */
 class TimerTest extends TestCase
 {
     use RefreshDatabase;

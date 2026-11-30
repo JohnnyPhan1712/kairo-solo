@@ -1,4 +1,4 @@
-{{-- Dashboard › Budget (BR106, DB1, DB4): chỉ Chủ dự án, khi Budget bật. Nằm trong dashTime (`b` là GET /projects/{project}/budget);
+{{-- Dashboard › Budget (BR07.03, DB1, DB4): chỉ Chủ dự án, khi Budget bật. Nằm trong dashTime (`b` là GET /projects/{project}/budget);
      tasks/view-budget.js. Biến $card, $head, $sub của shared/dashboard. --}}
 @php
     $figure = 'flex min-w-0 flex-col';

@@ -54,9 +54,9 @@ class AuditAdversarialTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson("/projects/{$this->project->id}/activity")->assertForbidden();
     }
 
-    public function test_restoring_project_follows_br05_and_never_uses_another_projects_field(): void
+    public function test_restoring_project_follows_access_rules_and_never_uses_another_projects_field(): void
     {
-        // Đưa việc về "Only me" bằng Restore làm đúng như sửa thường (BR05): thành việc cá nhân của người thao tác,
+        // Đưa việc về "Only me" bằng Restore làm đúng như sửa thường (BR02.05): thành việc cá nhân của người thao tác,
         // không thành việc cá nhân của người khác (người khác không thấy được nữa). Người thao tác là người tạo việc vì chỉ
         // người tạo hoặc Chủ dự án được đưa việc ra khỏi dự án (chốt 2026-10-31)
         $this->actingAs($this->owner);
@@ -85,7 +85,7 @@ class AuditAdversarialTest extends TestCase
         $section = $this->project->fields()->where('system_key', Field::SECTION)->sole();
         $batch = $this->audit->batch(function () use ($section) {
             $this->audit->record($this->project, 'imported', null, ['count' => 1]);
-            $section->update(['options' => [...$section->options, Field::option('From CSV')]]); // section mới (BR18)
+            $section->update(['options' => [...$section->options, Field::option('From CSV')]]); // section mới (BR04.09)
             $this->project->tasks()->create(['creator_id' => $this->editor->id, 'title' => 'Imported', 'status' => Task::TODO]);
         });
         $this->travel(2)->hours();

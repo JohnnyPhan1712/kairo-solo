@@ -66,7 +66,7 @@ class SectionOptionTest extends TestCase
     {
         $me = User::factory()->create();
         $section = $me->fields()->sole();
-        $section->update(['options' => array_slice($section->options, 0, 1)]); // chỉ còn một section để thử BR09
+        $section->update(['options' => array_slice($section->options, 0, 1)]); // chỉ còn một section để thử BR03.03
         $first = $section->options[0]['id'];
         $this->actingAs($me)->postJson("/fields/$section->id/options", ['id' => 'later', 'name' => 'Later'])->assertJson(['batch_id' => null]);
         $task = Task::create(['creator_id' => $me->id, 'assignee_id' => $me->id, 'title' => 'T', 'status' => Task::TODO,
@@ -74,7 +74,7 @@ class SectionOptionTest extends TestCase
 
         $batch = $this->deleteJson("/fields/$section->id/options/later", ['version' => $section->fresh()->version()])->assertOk()->json('batch_id');
         $this->assertSame($first, $task->fresh()->field_values[$section->id]);
-        $this->deleteJson("/fields/$section->id/options/$first")->assertJsonValidationErrors('options'); // BR09: giữ một section
+        $this->deleteJson("/fields/$section->id/options/$first")->assertJsonValidationErrors('options'); // BR03.03: giữ một section
 
         $this->postJson("/undo/$batch")->assertOk();
         $this->assertSame([$first, 'later'], array_column($section->fresh()->options, 'id'));
@@ -92,7 +92,7 @@ class SectionOptionTest extends TestCase
         $this->patchJson("/fields/$section->id/options/{$section->options[0]['id']}", ['name' => 'Mine'])->assertForbidden();
     }
 
-    /** Đợt 19: option của field thường đi cùng endpoint; bỏ option thì giá trị thành trống (BR10), Undo trả lại. */
+    /** Đợt 19: option của field thường đi cùng endpoint; bỏ option thì giá trị thành trống (BR03.04), Undo trả lại. */
     public function test_options_of_a_plain_select_field_are_changed_one_by_one(): void
     {
         $me = User::factory()->create();

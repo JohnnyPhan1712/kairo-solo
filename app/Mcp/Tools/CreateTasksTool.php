@@ -43,7 +43,7 @@ class CreateTasksTool extends KairoTool
                 }
             }
             $task = $tasks->create($user, self::serviceData($data, ['title', 'description', 'project_id', 'parent_id', 'due', 'start_date', 'repeat', 'estimate', 'is_milestone', 'field_values']));
-            // BR04: việc dự án tạo ra chưa giao ai; giao ngay trong cùng savepoint như giao diện
+            // BR02.09: việc dự án tạo ra chưa giao ai; giao ngay trong cùng savepoint như giao diện
             if (($data['assignee_id'] ?? null) && (int) $data['assignee_id'] !== $task->assignee_id) {
                 $tasks->update($task, $user, ['assignee_id' => $data['assignee_id']]);
             }

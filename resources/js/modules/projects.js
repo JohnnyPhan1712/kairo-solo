@@ -1,4 +1,4 @@
-// Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến.
+// Module Dự án, bình luận, Messages (UC04.01–UC04.03, UC04.07–UC04.08). Phụ trách: Chiến.
 // Chép từ mockup: mockup/projects (danh sách, New project), store "stars" của app.js (thay bằng starred của máy chủ).
 import { api, iso, dayNum, dayIso, DAY } from '../common/utils.js';
 import { DEFAULT_TABS, VIEW_TYPES } from '../tasks/helpers.js';
@@ -20,12 +20,12 @@ const blankForm = () => ({
     role: 'editor',
     views: [...DEFAULT_TABS.project],
     first: 'list', // tab mở đầu tiên của dự án
-    start: iso(new Date()), // BR112: ngày bắt đầu để tính hạn của việc trong mẫu, trống thì việc không có ngày
+    start: iso(new Date()), // BR04.13: ngày bắt đầu để tính hạn của việc trong mẫu, trống thì việc không có ngày
 });
 const VIEW_ORDER = [...DEFAULT_TABS.project, 'timesheets', 'workload']; // khớp View::CHOICES
 
 export default function register(Alpine) {
-    // Danh sách dự án (UC16, UC18). rows: ProjectService::listFor
+    // Danh sách dự án (UC04.01, UC04.02). rows: ProjectService::listFor
     Alpine.data('projectList', (rows) => ({
         rows,
         q: '',
@@ -81,7 +81,7 @@ export default function register(Alpine) {
                 this.$dispatch('app-toast', archived ? `${r.name} archived. It is read-only now` : `${r.name} is active again`);
             });
         },
-        // Xóa ngay kèm Undo (UC16 1c): dự án cùng việc, message vào Trash của tôi
+        // Xóa ngay kèm Undo (UC04.01 1c): dự án cùng việc, message vào Trash của tôi
         remove(r) {
             this.menu = null;
             this.run(api('DELETE', `/projects/${r.id}`), (res) => {
@@ -101,7 +101,7 @@ export default function register(Alpine) {
         },
     }));
 
-    // Template gallery và các bước tạo dự án (BR115, như Asana). Bước nằm ở # của địa chỉ để nút Back của trình duyệt đi được:
+    // Template gallery và các bước tạo dự án (BR04.14, như Asana). Bước nằm ở # của địa chỉ để nút Back của trình duyệt đi được:
     // '' gallery | blank, views (dự án trống) | import | t{id} xem mẫu | u{id} dùng mẫu
     Alpine.data('newProject', (templates, me) => ({
         templates,
@@ -241,7 +241,7 @@ export default function register(Alpine) {
         },
     }));
 
-    // Hộp Share (UC17, BR13, BR17): mở thì tải thành viên, lời mời chờ, invite link; người không phải Chủ dự án chỉ xem
+    // Hộp Share (UC04.03, BR04.01, BR04.02): mở thì tải thành viên, lời mời chờ, invite link; người không phải Chủ dự án chỉ xem
     // danh sách thành viên. Mỗi email kiểm tra riêng, email sai không chặn email khác.
     Alpine.data('shareDialog', (id) => ({
         loaded: false,
@@ -323,7 +323,7 @@ export default function register(Alpine) {
                 this.fail(e);
             }
         },
-        // Chỉ Biên tập thành Chủ dự án được (BR13); dự án đã lưu trữ chỉ còn việc chuyển chủ
+        // Chỉ Biên tập thành Chủ dự án được (BR04.01); dự án đã lưu trữ chỉ còn việc chuyển chủ
         rolesFor(m) { return [...(this.transfer && m.role === 'editor' ? ['owner'] : []), ...(this.owner ? ['editor', 'commenter', 'viewer'] : [])] },
         async makeOwner(m) {
             try {
@@ -346,7 +346,7 @@ export default function register(Alpine) {
         label(role) { return this.roles[role]?.[0] ?? role },
     }));
 
-    // BR110: cập nhật trạng thái, tab Overview (StatusUpdateService::overview); chỉ ở trang dự án
+    // BR04.07: cập nhật trạng thái, tab Overview (StatusUpdateService::overview); chỉ ở trang dự án
     const toast = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));
     const overview = window.taskState?.overview;
     let saving = Promise.resolve(); // lưu mô tả lần lượt, lần sau không bị lần trước đè
@@ -377,7 +377,7 @@ export default function register(Alpine) {
                 { key: 'c', at: this.created.at, text: 'Project created', by: this.created.by },
             ].sort((a, b) => new Date(b.at) - new Date(a.at));
         },
-        // BR114: chọn trạng thái thì tạo nháp rồi mở trang soạn toàn màn hình; sửa bài cũng ở trang đó
+        // BR04.08: chọn trạng thái thì tạo nháp rồi mở trang soạn toàn màn hình; sửa bài cũng ở trang đó
         write(status) {
             return this.compose(`/projects/${overview.project}/status-drafts`, { status: status || 'on_track' });
         },
@@ -431,12 +431,12 @@ export default function register(Alpine) {
         },
     });
 
-    // Đầu trang dự án (projects/partials/head): đổi tên tại chỗ (UC16 1a); Đợt 25 như Asana: ☆, Set status, menu ⌄
+    // Đầu trang dự án (projects/partials/head): đổi tên tại chỗ (UC04.01 1a); Đợt 25 như Asana: ☆, Set status, menu ⌄
     // (Set color, Copy link, Save as template, Archive, Delete) và Project settings (Due date, Work days).
     Alpine.data('projectHead', (p) => ({
         ...p, // id, name, color, starred, due, workDays, timeTracking, archived
         tpl: null, // Save as template: tên đang gõ, null khi hộp đóng
-        tplTasks: true, // BR112: chép cả việc chưa xong
+        tplTasks: true, // BR04.13: chép cả việc chưa xong
         sure: false, // menu ⌄ đang hỏi lại Delete project
         settings: null, // tab đang mở của Project settings
         init() {
@@ -489,7 +489,7 @@ export default function register(Alpine) {
             }
         },
         // 2026-11-21: tự rời dự án (đã hỏi lại trong menu); về trang Projects kèm toast. Không có Undo: rời rồi thì mất quyền
-        // khôi phục (BR15), Chủ dự án thêm lại
+        // khôi phục (BR04.04), Chủ dự án thêm lại
         async leave() {
             try {
                 await api('DELETE', `/projects/${this.id}/membership`);
@@ -515,7 +515,7 @@ export default function register(Alpine) {
                 if (p) p.workDays = r.work_days;
             });
         },
-        // BR105: cột Actual, dòng panel, khối Time hiện hoặc ẩn ngay; tải lại việc để có số giờ
+        // BR07.01: cột Actual, dòng panel, khối Time hiện hoặc ẩn ngay; tải lại việc để có số giờ
         setTimeTracking(v) {
             this.patch(`/projects/${this.id}`, { time_tracking: v }, (r) => {
                 this.timeTracking = r.time_tracking;

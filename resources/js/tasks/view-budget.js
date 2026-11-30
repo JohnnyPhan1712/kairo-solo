@@ -1,4 +1,4 @@
-// Budget của dự án (BR106, chỉ Chủ dự án): số tiền tính ở máy chủ (GET /projects/{id}/budget, chuỗi 2 số lẻ), ở đây chỉ định dạng và vẽ.
+// Budget của dự án (BR07.03, chỉ Chủ dự án): số tiền tính ở máy chủ (GET /projects/{id}/budget, chuỗi 2 số lẻ), ở đây chỉ định dạng và vẽ.
 import { api, dayIso, dayNum, iso } from '../common/utils.js';
 import { fmtMins } from '../planner-days.js';
 import { timeChanged } from './time-entries.js';

@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 use Illuminate\Queue\SerializesModels;
 
-/** UC17 bước 2: email chứa link /invitations/{token}, hạn 7 ngày (BR17). Rà soát P4: luôn qua hàng đợi, sau khi commit. */
+/** UC04.03 bước 2: email chứa link /invitations/{token}, hạn 7 ngày (BR04.02). Rà soát P4: luôn qua hàng đợi, sau khi commit. */
 #[DeleteWhenMissingModels] // lời mời đã thu hồi trước khi worker gửi: bỏ job, không vào failed_jobs
 class ProjectInvitationMail extends Mailable implements ShouldQueueAfterCommit
 {

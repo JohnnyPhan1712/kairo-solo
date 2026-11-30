@@ -1,4 +1,4 @@
-{{-- Ô xem trước của New project (BR115): khung xương của tab đang chọn (`shown`), tên, màu, tab của dự án --}}
+{{-- Ô xem trước của New project (BR04.14): khung xương của tab đang chọn (`shown`), tên, màu, tab của dự án --}}
 @php
     $bar = 'rounded-full bg-line-strong/70';
     $c = ['var(--r8)', 'var(--r3)', 'var(--r12)', 'var(--r5)', 'var(--r10)'];

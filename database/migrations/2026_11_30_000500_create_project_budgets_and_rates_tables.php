@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// 2026-11-29, quản lý chi phí: budget, đơn giá (BR106). Bảng riêng để tiền không đi theo model Project; không ghi nhật ký.
+// 2026-11-29, quản lý chi phí: budget, đơn giá (BR07.03). Bảng riêng để tiền không đi theo model Project; không ghi nhật ký.
 return new class extends Migration
 {
     public function up(): void

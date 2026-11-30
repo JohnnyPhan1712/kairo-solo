@@ -1,4 +1,4 @@
-// Timesheets như Asana (UC70, BR108): My timesheet (lưới việc × ngày của một tuần; bấm ô mở danh sách lần ghi hoặc form Add time;
+// Timesheets như Asana (UC07.04, BR07.05): My timesheet (lưới việc × ngày của một tuần; bấm ô mở danh sách lần ghi hoặc form Add time;
 // General work on project; dòng thêm tay, bỏ đi lưu ở máy chủ; nộp kèm ghi chú, thu hồi) và Time review (thẻ từng người mình duyệt:
 // duyệt, từ chối, thu hồi duyệt, nộp hộ; lọc, xếp). Tab Timesheets của dự án (shared/timesheets.blade.php) dùng chung lưới.
 // Show weekends, lọc của Time review, dải "only visible to you": nhớ ở trình duyệt này.

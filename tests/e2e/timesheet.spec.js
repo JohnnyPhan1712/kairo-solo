@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { authFile } from './env.js';
 import { uniq } from './helpers.js';
 
-// Timesheets (UC70, BR108). Dự án 1 của seeder: owner, editor. Dùng tuần trước để cả bảy ngày đều ghi được.
+// Timesheets (UC07.04, BR07.05). Dự án 1 của seeder: owner, editor. Dùng tuần trước để cả bảy ngày đều ghi được.
 const PROJECT = 'IS207 Course project';
 test.use({ storageState: authFile('owner') });
 

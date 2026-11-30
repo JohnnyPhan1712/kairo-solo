@@ -64,7 +64,7 @@ class GoogleCalendarService
     }
 
     /**
-     * Sự kiện của lịch $calendarId từ 7 ngày trước tới 90 ngày sau (BR31), lặp đã mở thành từng lần (singleEvents). Bỏ sự kiện đã
+     * Sự kiện của lịch $calendarId từ 7 ngày trước tới 90 ngày sau (BR09.01), lặp đã mở thành từng lần (singleEvents). Bỏ sự kiện đã
      * hủy, sự kiện Kairo tự ghi (MARK) và lời mời chính mình đã từ chối (attendee `self`, chính xác hơn dò email như ICS).
      *
      * @return array<string, array<string, mixed>> [uid\nrecurrence_id => thuộc tính calendar_events]

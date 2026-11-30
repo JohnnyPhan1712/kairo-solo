@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * Thuộc đúng một trong task, message (CHECK ở CSDL).
  *
- * @property ?string $body_text chữ thuần để tìm kiếm (BR59)
+ * @property ?string $body_text chữ thuần để tìm kiếm (BR03.06)
  */
 #[Fillable(['task_id', 'message_id', 'page_id', 'thread', 'quote', 'author_id', 'body', 'mentions', 'edited_at', 'resolved_at'])]
 #[Hidden(['body_text'])]
@@ -42,7 +42,7 @@ class Comment extends Model
 
     protected static function booted(): void
     {
-        // BR59: chữ thuần để trang kết quả tìm kiếm khớp nội dung
+        // BR03.06: chữ thuần để trang kết quả tìm kiếm khớp nội dung
         static::saving(function (Comment $m) {
             if ($m->isDirty('body')) {
                 $m->body_text = Html::searchText($m->body);

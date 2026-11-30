@@ -19,7 +19,7 @@
             <h1 class="flex min-w-0 items-center gap-1.5 text-xl font-semibold tracking-tight">
                 <span class="dot-route mr-1"></span>
                 @if ($owner)
-                    {{-- UC16 1a: Chủ dự án đổi tên tại chỗ --}}
+                    {{-- UC04.01 1a: Chủ dự án đổi tên tại chỗ --}}
                     <button type="button" x-show="!editing" class="-mx-1 truncate rounded px-1 hover:bg-hover" @click="start()" title="Rename the project" x-text="name"></button>
                     <input x-show="editing" x-cloak x-ref="name" x-model="draft" maxlength="100" class="input h-9 w-80 text-xl font-semibold" aria-label="Project name"
                            @keydown.enter.prevent="save()" @keydown.escape.stop="editing = false" @blur="save()">
@@ -107,7 +107,7 @@
                     <x-icon name="star" :size="16" x-bind:class="starred && 'fill-current'" />
                 </button>
 
-                {{-- Set status như Asana (BR110, BR114): bài mới nhất, soạn bài với trạng thái đã chọn (trang riêng), nháp; người chỉ xem đọc bài mới nhất --}}
+                {{-- Set status như Asana (BR04.07, BR04.08): bài mới nhất, soạn bài với trạng thái đã chọn (trang riêng), nháp; người chỉ xem đọc bài mới nhất --}}
                 <x-popover panel-class="w-64 p-1.5" class="text-[13px] font-normal tracking-normal">
                     <x-slot:trigger>
                         <button type="button" class="ml-1 flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[13px] font-semibold hover:bg-hover" :class="$store.overview.status ? 'proj-status' : 'text-fg-3 hover:text-fg-2'" :data-status="$store.overview.status"
@@ -167,7 +167,7 @@
                 <p class="text-[12px] text-fg-3">Keeps the sections, fields, saved views and milestones. Only you see your templates. Saving under the name of one you have replaces it.</p>
                 <label class="flex flex-col gap-1"><span class="text-[12px] font-semibold text-fg-3">Template name</span>
                     <input x-ref="tplName" x-model="tpl" maxlength="100" class="input h-9" required></label>
-                {{-- BR112: như Asana, việc chưa xong kèm ngày tương đối; Asana không cho chọn, Kairo chọn được (chốt 2026-11-30) --}}
+                {{-- BR04.13: như Asana, việc chưa xong kèm ngày tương đối; Asana không cho chọn, Kairo chọn được (chốt 2026-11-30) --}}
                 <label class="flex items-start gap-2 text-[13px]"><input type="checkbox" x-model="tplTasks" class="mt-0.5 accent-[var(--accent)]">
                     <span>Include tasks<span class="block text-[12px] text-fg-3">Open tasks and subtasks, with due dates counted from the project start. Not copied: completed tasks, assignees, files, comments.</span></span></label>
                 <div class="flex justify-end gap-2">

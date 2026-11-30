@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// UC34: công tắc email @mention và trả lời (cùng nhóm cột thông báo của users)
+// UC11.01: công tắc email @mention và trả lời (cùng nhóm cột thông báo của users)
 return new class extends Migration
 {
     public function up(): void

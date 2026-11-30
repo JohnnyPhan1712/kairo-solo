@@ -10,7 +10,7 @@ const api = (page, method, url, body) => page.evaluate(async ([m, u, b]) => {
     return r.json();
 }, [method, url, body]);
 
-test('BR116: thêm collaborator ở hộp Members, người được thêm thấy Inbox rồi Leave task', async ({ page, browser }) => {
+test('BR02.04: thêm collaborator ở hộp Members, người được thêm thấy Inbox rồi Leave task', async ({ page, browser }) => {
     const title = uniq('E2E collaborator');
     await page.goto('/projects/1');
     const task = await api(page, 'POST', '/tasks', { title, project_id: 1 });

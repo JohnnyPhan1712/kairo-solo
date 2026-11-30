@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Timesheets như Asana (2026-11-30): Billing, Description, General work on project, duyệt, dòng tự thêm, Export CSV (BR105, BR108). */
+/** Timesheets như Asana (2026-11-30): Billing, Description, General work on project, duyệt, dòng tự thêm, Export CSV (BR07.01, BR07.05). */
 class TimesheetApprovalTest extends TestCase
 {
     use RefreshDatabase;

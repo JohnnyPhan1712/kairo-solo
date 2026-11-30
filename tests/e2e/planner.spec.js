@@ -49,7 +49,7 @@ test('Schedule: việc lỡ nằm ở mục From previous days của khay, kéo 
     const title = uniq('E2E overdue');
     await createMyTask(page, title);
 
-    // Việc định làm từ tuần trước mà chưa xong = việc lỡ (BR27)
+    // Việc định làm từ tuần trước mà chưa xong = việc lỡ (BR06.07)
     await page.goto('/schedule?view=day');
     const saved = page.waitForResponse(isPatch(/\/tasks\/\d+$/));
     await page.evaluate((t) => {

@@ -14,13 +14,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Tài liệu và Page (UC23, UC24, BR20, BR41, BR21). Phụ trách: Ân.
+ * Module Tài liệu và Page (UC05.01, UC05.02, BR05.01, BR12.07, BR05.02). Phụ trách: Ân.
  */
 class DocumentController extends Controller
 {
     public function __construct(private DocumentService $docs) {}
 
-    // ---------- Tab Documents & Tệp đính kèm (UC23) ----------
+    // ---------- Tab Documents & Tệp đính kèm (UC05.01) ----------
 
     public function index(Request $request)
     {
@@ -162,7 +162,7 @@ class DocumentController extends Controller
         return response()->json(['batch_id' => $this->docs->deleteAttachment($attachment)]);
     }
 
-    // ---------- Page (UC24, BR21) ----------
+    // ---------- Page (UC05.02, BR05.02) ----------
 
     /** S5: nội dung page (JSON của editor) tối đa 1 MB. */
     private static function maxContent(string $attr, mixed $value, \Closure $fail): void
@@ -217,7 +217,7 @@ class DocumentController extends Controller
             'content_text' => ['sometimes', 'nullable', 'string', 'max:1048576'], // cắt còn 64 KB ở Page::booted()
             'category' => ['sometimes', 'nullable', 'string', 'max:20'], // Đợt 19
             'wide' => ['sometimes', 'boolean'], // Đợt 23: Width options
-            'version' => ['sometimes', 'nullable', 'string', 'max:12'], // BR21
+            'version' => ['sometimes', 'nullable', 'string', 'max:12'], // BR05.02
             'next_version' => ['sometimes', 'nullable', 'alpha_num:ascii', 'size:12'],
         ]);
 
@@ -233,7 +233,7 @@ class DocumentController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'content' => ['sometimes', 'boolean'],
-            'doc' => ['sometimes', 'array', self::maxContent(...)], // BR21: chép bản đang sửa
+            'doc' => ['sometimes', 'array', self::maxContent(...)], // BR05.02: chép bản đang sửa
         ]);
 
         return response()->json(['page' => $this->docs->presentPage($this->docs->duplicatePage($page, $request->user(), trim($data['title']), $data['content'] ?? true, $data['doc'] ?? null), $request->user())], 201);

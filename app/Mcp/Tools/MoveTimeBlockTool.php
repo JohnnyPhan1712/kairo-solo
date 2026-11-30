@@ -25,7 +25,7 @@ class MoveTimeBlockTool extends KairoTool
         if (! $block || $user->cannot('manage', $block) || ! $block->task || $user->cannot('view', $block->task)) { // khối cũ của dự án đã rời
             throw ValidationException::withMessages(['block_id' => 'Time block not found.']);
         }
-        if (filter_var($in['remove'] ?? false, FILTER_VALIDATE_BOOLEAN)) { // như TimeBlockController::destroy: xóa hẳn (BR41), có nhật ký nên undo được
+        if (filter_var($in['remove'] ?? false, FILTER_VALIDATE_BOOLEAN)) { // như TimeBlockController::destroy: xóa hẳn (BR12.07), có nhật ký nên undo được
             return Response::structured(['removed' => $block->id, 'batch_id' => $audit->batch(fn () => $block->delete())]);
         }
         $in += $request->validate(['start' => self::LOCAL_TIME, 'end' => self::LOCAL_TIME]);

@@ -1,4 +1,4 @@
-{{-- Schedule (UC25–UC27, màn mở mặc định). Dùng lại planner/partials/grid với dữ liệu của PlannerService::schedule; lưới
+{{-- Schedule (UC06.01–UC06.03, màn mở mặc định). Dùng lại planner/partials/grid với dữ liệu của PlannerService::schedule; lưới
      là resources/js/planner.js, móc lưu về máy chủ ở modules/planner.js. window.taskState (My tasks) cho store "tasks":
      panel chi tiết, hàng Due, bộ lọc Waiting, thanh đang làm. --}}
 <x-app-shell title="Schedule" active="schedule">

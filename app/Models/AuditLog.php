@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use LogicException;
 
-/** BR39: chỉ thêm, không sửa, không xóa. */
+/** BR12.01: chỉ thêm, không sửa, không xóa. */
 #[Fillable(['user_id', 'project_id', 'action', 'auditable_type', 'auditable_id', 'old_values', 'new_values', 'batch_id', 'ip', 'user_agent'])]
 class AuditLog extends Model
 {
@@ -21,8 +21,8 @@ class AuditLog extends Model
     protected static function booted(): void
     {
         // Ngoại lệ duy nhất là gộp 5 phút trong AuditService (ghi thẳng bằng query builder)
-        static::updating(fn () => throw new LogicException('audit_logs chỉ thêm, không sửa (BR39).'));
-        static::deleting(fn () => throw new LogicException('audit_logs chỉ thêm, không xóa (BR39).'));
+        static::updating(fn () => throw new LogicException('audit_logs chỉ thêm, không sửa (BR12.01).'));
+        static::deleting(fn () => throw new LogicException('audit_logs chỉ thêm, không xóa (BR12.01).'));
     }
 
     protected function casts(): array

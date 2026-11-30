@@ -12,7 +12,7 @@ use App\Services\StatusUpdateService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** BR114: trang soạn bài cập nhật trạng thái (toàn màn hình), bản nháp, mục nổi bật, nhắc thứ Sáu. */
+/** BR04.08: trang soạn bài cập nhật trạng thái (toàn màn hình), bản nháp, mục nổi bật, nhắc thứ Sáu. */
 class StatusDraftController extends Controller
 {
     public function __construct(private StatusUpdateService $updates, private StatusHighlightService $highlights) {}

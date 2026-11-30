@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** BR114 (2026-11-30): bản nháp của bài cập nhật trạng thái, mục nổi bật (Highlights) và field ẩn của bài, nhắc thứ Sáu. */
+/** BR04.08 (2026-11-30): bản nháp của bài cập nhật trạng thái, mục nổi bật (Highlights) và field ẩn của bài, nhắc thứ Sáu. */
 return new class extends Migration
 {
     public function up(): void

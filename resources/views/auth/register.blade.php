@@ -1,4 +1,4 @@
-{{-- UC01. Đợt 26 như Atlassian: bước 1 "Sign up to continue" (email; đã có tài khoản thì sang Log in kèm email đó), bước 2
+{{-- UC01.01. Đợt 26 như Atlassian: bước 1 "Sign up to continue" (email; đã có tài khoản thì sang Log in kèm email đó), bước 2
      "Finish setting up your account" (họ tên, mật khẩu có nút hiện). Một POST /register. Múi giờ lấy từ trình duyệt. --}}
 <x-guest title="Sign up">
     <noscript><style>@layer base { [x-cloak] { display: block !important; } .flex[x-cloak] { display: flex !important; } .js-only { display: none !important; } }</style></noscript>

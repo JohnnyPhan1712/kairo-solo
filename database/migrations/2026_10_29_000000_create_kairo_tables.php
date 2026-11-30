@@ -34,7 +34,7 @@ return new class extends Migration
             $table->foreignId('project_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('role', 10);
-            // BR13: CSDL chặn hai chủ trong một dự án
+            // BR04.01: CSDL chặn hai chủ trong một dự án
             $table->tinyInteger('owner_flag')->nullable()->storedAs("IF(role = 'owner', 1, NULL)");
             $table->boolean('starred')->default(false);
             $table->unique(['project_id', 'user_id']);
@@ -81,7 +81,7 @@ return new class extends Migration
             $table->date('start_date')->nullable();
             $table->dateTime('due_at')->nullable();
             $table->boolean('is_milestone')->default(false);
-            $table->double('position')->nullable(); // BR22: kéo thả đặt giữa hai việc nên cần số lẻ
+            $table->double('position')->nullable(); // BR03.02: kéo thả đặt giữa hai việc nên cần số lẻ
             $table->double('my_position')->nullable();
             $table->string('source', 10)->default('manual');
             $table->string('source_ref')->nullable();
@@ -278,10 +278,10 @@ return new class extends Migration
             'views' => [$oneOwner],
             'pages' => [$oneOwner],
             'tasks' => [
-                // BR06: ngày của due_at tính theo múi giờ người dùng nên phép so chính xác nằm ở ứng dụng;
+                // BR02.06: ngày của due_at tính theo múi giờ người dùng nên phép so chính xác nằm ở ứng dụng;
                 // CSDL chặn theo cận rộng nhất (UTC+14) để không bao giờ từ chối dữ liệu đúng.
                 'start_date IS NULL OR (due_at IS NOT NULL AND start_date <= DATE(DATE_ADD(due_at, INTERVAL 14 HOUR)))',
-                'NOT is_milestone OR start_date IS NULL', // BR07
+                'NOT is_milestone OR start_date IS NULL', // BR02.10
             ],
         ] as $table => $checks) {
             foreach ($checks as $i => $expr) {

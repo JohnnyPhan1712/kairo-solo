@@ -14,7 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use LogicException;
 use Tests\TestCase;
 
-/** Lịch sử và khôi phục (UC37–UC40, BR39–BR41). */
+/** Lịch sử và khôi phục (UC12.01–UC12.04, BR12.01, BR12.04, BR12.07). */
 class AuditTrailTest extends TestCase
 {
     use RefreshDatabase;
@@ -75,7 +75,7 @@ class AuditTrailTest extends TestCase
 
         $personal = $this->editor->fields()->sole();
         $task->update(['field_values' => [$personal->id => $personal->options[0]['id']]]);
-        $this->assertCount(0, $this->logs($task)); // BR10
+        $this->assertCount(0, $this->logs($task)); // BR03.04
     }
 
     public function test_created_and_deleted_snapshots_leave_out_personal_field_values(): void
@@ -87,7 +87,7 @@ class AuditTrailTest extends TestCase
         $task = $this->task(['assignee_id' => $this->editor->id, 'field_values' => $values]);
         $this->audit->batch(fn () => $task->delete());
 
-        // BR10: Activity, History của cả nhóm không thấy field cá nhân; field dự án vẫn ghi
+        // BR03.04: Activity, History của cả nhóm không thấy field cá nhân; field dự án vẫn ghi
         foreach (['created' => 'new_values', 'deleted' => 'old_values'] as $action => $column) {
             $this->assertSame([(string) $section->id => $section->options[0]['id']], $this->logs($task, $action)[0]->$column['field_values']);
         }
@@ -108,7 +108,7 @@ class AuditTrailTest extends TestCase
         $this->patchJson("/tasks/$toOther->id", ['project_id' => $other->id])->assertOk();
         $this->patchJson("/tasks/$toMe->id", ['project_id' => null])->assertOk();
 
-        // BR39: dự án mất việc thấy ai chuyển đi đâu
+        // BR12.01: dự án mất việc thấy ai chuyển đi đâu
         $rows = collect($this->actingAs($this->owner)->getJson("/projects/{$this->project->id}/activity")->assertOk()->json('data'))
             ->where('action', 'updated')->pluck('object_id')->all();
         $this->assertEqualsCanonicalizing([$toOther->id, $toMe->id], $rows);
@@ -159,7 +159,7 @@ class AuditTrailTest extends TestCase
         $custom = $this->project->fields()->create(['name' => 'Size', 'type' => 'text', 'position' => 2]);
         $task = $this->task(['field_values' => [$section->id => $review, $custom->id => 'L']]);
 
-        // Xóa section Review: việc về section đầu; xóa field Size: giá trị bị bỏ (BR09, BR10)
+        // Xóa section Review: việc về section đầu; xóa field Size: giá trị bị bỏ (BR03.03, BR03.04)
         $batch = $this->audit->batch(function () use ($section, $custom, $task, $first) {
             $section->update(['options' => array_slice($section->options, 0, 1)]);
             $custom->delete();
@@ -189,7 +189,7 @@ class AuditTrailTest extends TestCase
 
         $this->actingAs($this->viewer)->postJson("/audit-logs/$first->id/restore", ['key' => 'title', 'confirm' => true])->assertForbidden();
 
-        // Người phụ trách cũ đã rời dự án (BR40)
+        // Người phụ trách cũ đã rời dự án (BR12.04)
         $this->actingAs($this->owner);
         $task->update(['assignee_id' => $this->owner->id]);
         $this->audit->batch(fn () => $this->project->members()->where('user_id', $this->editor->id)->first()->delete());
@@ -226,7 +226,7 @@ class AuditTrailTest extends TestCase
         $this->deleteJson("/comments/$id");
         $gone = $this->task(['title' => 'Old survey']);
         $this->audit->batch(fn () => $gone->delete());
-        $gone->forceDelete(); // đã dọn khỏi Trash: tên lấy từ old_values (BR39)
+        $gone->forceDelete(); // đã dọn khỏi Trash: tên lấy từ old_values (BR12.01)
         $this->project->members()->where('user_id', $this->viewer->id)->first()->update(['role' => ProjectMember::EDITOR]);
 
         $rows = collect($this->getJson("/projects/{$this->project->id}/activity")->assertOk()->json('data'))
@@ -235,7 +235,7 @@ class AuditTrailTest extends TestCase
         $this->assertContains(['comment', 'deleted', 'task', $task->id, 'Report'], $rows);
         $this->assertContains(['task', 'deleted', 'task', null, 'Old survey'], $rows);
         $this->assertContains(['project_member', 'updated', 'project_member', $this->project->members()->where('user_id', $this->viewer->id)->value('id'), $this->viewer->name], $rows);
-        // Lọc theo người (UC39 bước 3)
+        // Lọc theo người (UC12.03 bước 3)
         $this->getJson("/projects/{$this->project->id}/activity?user={$this->owner->id}")->assertJsonCount(0, 'data');
     }
 

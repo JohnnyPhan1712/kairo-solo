@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Tests\SignedMail;
 use Tests\TestCase;
 
-/** Settings → Inbox address: UC32 (FR34, NFR05). */
+/** Settings → Inbox address: UC09.09 (FR34, NFR05). */
 class InboxAddressTest extends TestCase
 {
     use RefreshDatabase;

@@ -14,7 +14,7 @@ use App\Services\TimesheetService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Người duyệt timesheet do quản trị viên chỉ định (2026-11-30, BR108): xem cả tuần, dự án không tham gia chỉ có tên và số giờ. */
+/** Người duyệt timesheet do quản trị viên chỉ định (2026-11-30, BR07.05): xem cả tuần, dự án không tham gia chỉ có tên và số giờ. */
 class TimesheetReviewerTest extends TestCase
 {
     use RefreshDatabase;

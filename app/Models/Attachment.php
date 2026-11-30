@@ -29,7 +29,7 @@ class Attachment extends Model
 
     protected static function booted(): void
     {
-        // BR41: xóa hẳn khỏi Trash thì xóa cả tệp trên đĩa
+        // BR12.07: xóa hẳn khỏi Trash thì xóa cả tệp trên đĩa
         static::forceDeleted(fn (Attachment $a) => $a->path && Storage::delete($a->path));
     }
 

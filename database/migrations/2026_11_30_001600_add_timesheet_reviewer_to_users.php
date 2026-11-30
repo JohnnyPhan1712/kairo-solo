@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Người duyệt timesheet do quản trị viên chỉ định (BR108, 2026-11-30); trống là Chủ dự án duyệt như cũ
+// Người duyệt timesheet do quản trị viên chỉ định (BR07.05, 2026-11-30); trống là Chủ dự án duyệt như cũ
 return new class extends Migration
 {
     public function up(): void

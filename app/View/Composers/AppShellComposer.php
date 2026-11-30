@@ -35,7 +35,7 @@ class AppShellComposer
             // Đợt 25: tùy chọn của mình (Display, Notifications, Out of office) và người cùng dự án (hovercard, đang nghỉ)
             'prefs' => People::prefs($u) + ['paused' => $u->notificationsPaused()],
             'people' => People::of($u),
-            'timer' => $this->timers->running($u), // BR109: thẻ đồng hồ ở góc dưới
+            'timer' => $this->timers->running($u), // BR07.02: thẻ đồng hồ ở góc dưới
             'choices' => $this->projects->createChoices($u), // Đợt 7: nút + Create (create/partials/top-bar)
         ]);
     }

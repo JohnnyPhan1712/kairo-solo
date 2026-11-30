@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Email-to-task (UC31). Phụ trách: Phát. Email thành một việc trong My tasks, hoặc việc trong một dự án (chốt 2026-11-04;
- * BR33, BR43). Hai loại địa chỉ (Email forwarding kiểu Asana, 2026-11-28): địa chỉ có mã `{token}@...` của từng người (cho quy tắc
+ * Module Email-to-task (UC09.08). Phụ trách: Phát. Email thành một việc trong My tasks, hoặc việc trong một dự án (chốt 2026-11-04;
+ * BR09.10, BR13.03). Hai loại địa chỉ (Email forwarding kiểu Asana, 2026-11-28): địa chỉ có mã `{token}@...` của từng người (cho quy tắc
  * tự chuyển tiếp của Gmail), và địa chỉ chung `x@...` / `x+p{id}@...` nhận ra người qua email gửi đã xác thực (MailAuth).
  */
 class EmailToTaskService
@@ -45,7 +45,7 @@ class EmailToTaskService
 
     /**
      * Trả việc mới, hoặc null khi bỏ qua (địa chỉ lạ, tài khoản khóa, email đã xử lý). Bản ghi email được ghi trước, không kiểm
-     * tra trước: hai lần gọi cùng lúc thì lần sau vướng khóa duy nhất (user_id, message_id) và hoàn tác (BR33, NFR08).
+     * tra trước: hai lần gọi cùng lúc thì lần sau vướng khóa duy nhất (user_id, message_id) và hoàn tác (BR09.10, NFR08).
      * Địa chỉ dự án mà không còn quyền Biên tập, dự án lưu trữ, trong Trash hay mã sai thì việc vào My tasks (dòng Inbox ghi lý do), email không mất.
      * $from: email người gửi đã xác thực (MailAuth::sender), null khi không xác thực được; $to: các địa chỉ trong ô To (Q6).
      *
@@ -110,7 +110,7 @@ class EmailToTaskService
     }
 
     /**
-     * UC31 (chốt 2026-11-04): email người dùng tự chuyển tiếp là việc đã phân loại nên vào todo ngay, giao cho chính họ.
+     * UC09.08 (chốt 2026-11-04): email người dùng tự chuyển tiếp là việc đã phân loại nên vào todo ngay, giao cho chính họ.
      * Có dự án thì vào section đầu, cuối danh sách của dự án, chưa giao (N4).
      * Chuyển từ TaskService::fromEmail (rà soát H2).
      */

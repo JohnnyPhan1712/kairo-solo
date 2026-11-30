@@ -1,7 +1,7 @@
 @props(['list', 'code', 'url' => 'null', 'label' => 'Comment', 'placeholder' => 'Add a comment or @mention a teammate', 'box' => true, 'owner' => 'null', 'newest' => 'false'])
 {{-- Comments of a task (t.comments) or replies to a message (m.replies): a flat list, oldest first, then the box to write.
      Each one is drawn by comment-item (HTML from the editor since Đợt 24, plain text before). Only the writer edits or
-     deletes a comment; a viewer of the project only reads (BR16). $list, $code and $url (where the real app POSTs a new
+     deletes a comment; a viewer of the project only reads (BR04.06). $list, $code and $url (where the real app POSTs a new
      comment) are Alpine expressions; $newest (Alpine) turns the order round. --}}
 <div class="flex flex-col gap-3">
     <ul x-show="{{ $list }}.length" class="flex flex-col gap-3">

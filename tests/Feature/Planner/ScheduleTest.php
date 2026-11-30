@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Schedule và khối giờ: UC25–UC27 (BR23–BR25, BR28). */
+/** Schedule và khối giờ: UC06.01–UC06.03 (BR06.02–BR06.04, BR06.05). */
 class ScheduleTest extends TestCase
 {
     use RefreshDatabase;
@@ -108,14 +108,14 @@ class ScheduleTest extends TestCase
         $essay = $this->task(['due_at' => now()->addHours(3)]);
         $start = now()->addHours(2)->startOfHour();
 
-        // BR25 (2026-11-07): kết thúc sau hạn bị chặn; việc đã quá hạn vẫn xếp được, kèm late; BR24: chồng khối chỉ cảnh báo
+        // BR06.04 (2026-11-07): kết thúc sau hạn bị chặn; việc đã quá hạn vẫn xếp được, kèm late; BR06.03: chồng khối chỉ cảnh báo
         $this->block($essay, $start->toIso8601String(), $start->copy()->addHours(2)->toIso8601String())->assertJsonValidationErrors('end');
         $this->block($essay, $start->toIso8601String(), $start->copy()->addHour()->toIso8601String())->assertCreated()->assertJsonMissingPath('warnings.0');
         $late = $this->task(['title' => 'Late', 'due_at' => now()->subHour()]);
         $this->block($late, $start->toIso8601String(), $start->copy()->addHours(2)->toIso8601String())->assertCreated()->assertJsonPath('warnings', ['overlap', 'late']);
 
-        $this->block($essay, $start->toIso8601String(), $start->toIso8601String())->assertJsonValidationErrors('end'); // BR23
-        foreach ([['is_milestone' => true], ['status' => Task::DONE], ['assignee_id' => null]] as $attrs) { // BR23: chỉ việc mình phụ trách
+        $this->block($essay, $start->toIso8601String(), $start->toIso8601String())->assertJsonValidationErrors('end'); // BR06.02
+        foreach ([['is_milestone' => true], ['status' => Task::DONE], ['assignee_id' => null]] as $attrs) { // BR06.02: chỉ việc mình phụ trách
             $this->block($this->task($attrs), $start->toIso8601String(), $start->copy()->addHour()->toIso8601String())->assertJsonValidationErrors('task_id');
         }
         $theirs = Task::create(['creator_id' => ($other = User::factory()->create())->id, 'assignee_id' => $other->id, 'title' => 'X', 'status' => Task::TODO]);
@@ -145,7 +145,7 @@ class ScheduleTest extends TestCase
         $this->block($task, now()->addDay()->toIso8601String(), now()->addDay()->addHour()->toIso8601String());
 
         $this->patchJson("/tasks/$task->id/status", ['action' => 'complete'])->assertOk();
-        $left = TimeBlock::sole(); // BR28: khối chưa bắt đầu bị xóa, khối đang chạy cắt về bây giờ (làm tròn 15 phút)
+        $left = TimeBlock::sole(); // BR06.05: khối chưa bắt đầu bị xóa, khối đang chạy cắt về bây giờ (làm tròn 15 phút)
         $this->assertTrue($left->end_at->lte(now()->addMinutes(15)));
     }
 }

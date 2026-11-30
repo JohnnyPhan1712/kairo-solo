@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
-/** Quản trị: danh sách, khóa, mở khóa tài khoản. UC42 (BR43, BR39). */
+/** Quản trị: danh sách, khóa, mở khóa tài khoản. UC13.01 (BR13.03, BR12.01). */
 class AdminUsersTest extends TestCase
 {
     use RefreshDatabase;
@@ -29,7 +29,7 @@ class AdminUsersTest extends TestCase
         return $this->actingAs($this->admin)->patch("/admin/users/{$target->id}", ['is_locked' => $locked]);
     }
 
-    /** UC72: quản trị viên chỉ chuyển được dự án của tài khoản đang bị khóa, cho Biên tập còn hoạt động. */
+    /** UC04.06: quản trị viên chỉ chuyển được dự án của tài khoản đang bị khóa, cho Biên tập còn hoạt động. */
     public function test_admin_hands_over_projects_of_a_locked_owner_only(): void
     {
         [$owner, $editor, $viewer] = User::factory()->count(3)->create()->all();

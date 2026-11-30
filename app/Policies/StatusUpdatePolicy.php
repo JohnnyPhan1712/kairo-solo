@@ -6,7 +6,7 @@ use App\Models\ProjectMember;
 use App\Models\StatusUpdate;
 use App\Models\User;
 
-/** BR110: người viết và Chủ dự án sửa, xóa (còn sửa được dự án). Đăng: ProjectPolicy::edit. */
+/** BR04.07: người viết và Chủ dự án sửa, xóa (còn sửa được dự án). Đăng: ProjectPolicy::edit. */
 class StatusUpdatePolicy
 {
     public function update(User $user, StatusUpdate $update): bool

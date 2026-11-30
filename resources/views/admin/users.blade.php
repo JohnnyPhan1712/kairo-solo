@@ -1,6 +1,6 @@
-{{-- Admin → Users (UC42, BR43). Lọc là form GET, khóa là PATCH /admin/users/{user}, Create user là POST /admin/users
+{{-- Admin → Users (UC13.01, BR13.03). Lọc là form GET, khóa là PATCH /admin/users/{user}, Create user là POST /admin/users
      (dùng nội bộ, rà soát S3; 2026-11-21: chỉ tên + email, mật khẩu tự sinh gửi qua email, lần đầu phải đổi).
-     Người duyệt timesheet (BR108): hộp chọn chung, PUT /admin/users/{user}/reviewer. --}}
+     Người duyệt timesheet (BR07.05): hộp chọn chung, PUT /admin/users/{user}/reviewer. --}}
 @php $filtering = collect($filters)->filter()->isNotEmpty(); @endphp
 <x-app-shell title="Admin: users" active="admin-users">
     @include('admin.partials.console-tabs', ['active' => 'admin-users'])

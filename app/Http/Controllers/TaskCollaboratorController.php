@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Collaborator của việc (2026-12-01, như Asana; BR05): thêm, bỏ người khác cần quyền bình luận; tự Join task, Leave task chỉ
+ * Collaborator của việc (2026-12-01, như Asana; BR02.05): thêm, bỏ người khác cần quyền bình luận; tự Join task, Leave task chỉ
  * cần xem được việc. Trả batch_id cho toast Undo.
  */
 class TaskCollaboratorController extends Controller

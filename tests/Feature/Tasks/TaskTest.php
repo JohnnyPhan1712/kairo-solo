@@ -16,7 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Module việc và Inbox: UC04–UC10, BR01–BR08, BR28. */
+/** Module việc và Inbox: UC02.01, UC02.03–UC02.06, UC02.08–UC02.09, BR02.01–BR02.03, BR02.05–BR02.06, BR02.09–BR02.11, BR06.05. */
 class TaskTest extends TestCase
 {
     use RefreshDatabase;
@@ -74,7 +74,7 @@ class TaskTest extends TestCase
             ->assertJsonValidationErrors('assignee_id');
         $this->postJson('/tasks', ['title' => 's', 'parent_id' => $task->id, 'assignee_id' => $this->owner->id])->assertCreated();
         $sub = Task::latest('id')->first();
-        $this->assertSame([$this->project->id, Task::TODO], [$sub->project_id, $sub->status]); // giao người khác: todo, vào My tasks của họ (BR03, 2026-11-19)
+        $this->assertSame([$this->project->id, Task::TODO], [$sub->project_id, $sub->status]); // giao người khác: todo, vào My tasks của họ (BR02.03, 2026-11-19)
         $this->assertNotNull($sub->my_position);
         $this->postJson('/tasks', ['title' => 'mine', 'parent_id' => $task->id, 'assignee_id' => $this->editor->id])->assertCreated();
         $mine = Task::latest('id')->first();
@@ -111,10 +111,10 @@ class TaskTest extends TestCase
         $this->patchJson($url, ['due' => '2026-11-03T06:00', 'start_date' => '2026-10-30'])->assertJson(['due' => '2026-11-03T06:00', 'start' => '2026-10-30']);
         $this->patchJson($url, ['due' => '2026-10-29'])->assertJson(['start' => '']); // hạn dời lên trước ngày bắt đầu
         $this->patchJson($url, ['due' => '2026-11-03', 'start_date' => '2026-11-01'])->assertOk();
-        $this->patchJson($url, ['is_milestone' => true])->assertJson(['start' => '', 'is_milestone' => true]); // BR07
+        $this->patchJson($url, ['is_milestone' => true])->assertJson(['start' => '', 'is_milestone' => true]); // BR02.10
     }
 
-    /** BR03 (2026-11-19): giao người khác là todo, vào My tasks của họ ngay; giao lại thì phần của người cũ bị bỏ. */
+    /** BR02.03 (2026-11-19): giao người khác là todo, vào My tasks của họ ngay; giao lại thì phần của người cũ bị bỏ. */
     public function test_assigning_someone_else_puts_it_in_their_my_tasks(): void
     {
         $task = $this->projectTask();
@@ -280,8 +280,8 @@ class TaskTest extends TestCase
             ->assertJsonValidationErrors('field_values.'.$this->section($this->editor)->id);
     }
 
-    /** BR22: position chung của dự án (Biên tập trở lên), my_position riêng người phụ trách; không ghi nhật ký (BR39). */
-    public function test_custom_order_positions_follow_br42(): void
+    /** BR03.02: position chung của dự án (Biên tập trở lên), my_position riêng người phụ trách; không ghi nhật ký (BR12.01). */
+    public function test_custom_order_positions_follow_drag(): void
     {
         $task = $this->projectTask();
         $this->patchJson("/tasks/$task->id", ['assignee_id' => $this->owner->id])->assertOk();
@@ -297,13 +297,13 @@ class TaskTest extends TestCase
         $this->assertEquals([7, $before], [$task->fresh()->position, $task->auditLogs()->count()]);
     }
 
-    /** BR02 (2026-11-19): nhật ký cũ còn trạng thái pending; Restore value đưa về todo, không ghi lại trạng thái đã bỏ. */
+    /** BR02.02 (2026-11-19): nhật ký cũ còn trạng thái pending; Restore value đưa về todo, không ghi lại trạng thái đã bỏ. */
     public function test_restoring_an_old_pending_status_gives_todo(): void
     {
         $task = $this->projectTask();
         $this->patchJson("/tasks/$task->id/status", ['action' => 'complete'])->assertOk();
         $log = $task->auditLogs()->latest('id')->get()->first(fn ($l) => isset($l->old_values['status']));
-        DB::table('audit_logs')->where('id', $log->id) // như nhật ký trước 2026-11-19 (BR39: model không cho sửa)
+        DB::table('audit_logs')->where('id', $log->id) // như nhật ký trước 2026-11-19 (BR12.01: model không cho sửa)
             ->update(['old_values' => json_encode(['status' => 'pending'] + $log->old_values)]);
         $log->refresh();
         $this->postJson("/audit-logs/$log->id/restore", ['key' => 'status', 'confirm' => true])->assertOk();
@@ -345,7 +345,7 @@ class TaskTest extends TestCase
         }
     }
 
-    /** Chốt 2026-10-31: không giao việc cho thành viên Chỉ xem (khớp BR18 của Import). */
+    /** Chốt 2026-10-31: không giao việc cho thành viên Chỉ xem (khớp BR04.09 của Import). */
     public function test_viewers_cannot_be_given_tasks_or_subtasks(): void
     {
         $task = $this->projectTask();

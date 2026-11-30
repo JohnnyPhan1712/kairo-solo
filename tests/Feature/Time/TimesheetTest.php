@@ -17,7 +17,7 @@ use App\Services\TimeEntryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Timesheet tuần: UC70 (BR108). */
+/** Timesheet tuần: UC07.04 (BR07.05). */
 class TimesheetTest extends TestCase
 {
     use RefreshDatabase;

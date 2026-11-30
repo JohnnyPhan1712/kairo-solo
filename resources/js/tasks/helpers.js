@@ -324,7 +324,7 @@ export const FIELD_TYPES = {
 // A Page tab is one page pinned to the tab bar (config.page, like an Asana Page tab): adding one makes a new page,
 // removing it only unpins the page. Removing a Documents or the Dashboard tab deletes nothing either.
 export const VIEW_TYPES = {
-    overview: { label: 'Overview', icon: 'info', hint: 'Align your team on project details', project: true }, // BR110
+    overview: { label: 'Overview', icon: 'info', hint: 'Align your team on project details', project: true }, // BR04.07
     list: { label: 'List', icon: 'list', hint: 'Organize tasks in a table', many: true },
     board: { label: 'Board', icon: 'columns-3', hint: 'Track work in a Kanban view', many: true },
     timeline: { label: 'Gantt', icon: 'chart-gantt', hint: 'Plan dates and dependencies', project: true, many: true },
@@ -336,7 +336,7 @@ export const VIEW_TYPES = {
     embed: { label: 'Embed', icon: 'globe', hint: 'Add external content to see it here', project: true, many: true },
     meetings: { label: 'Meetings', icon: 'video', hint: 'Minutes and suggested tasks from your meetings' }, // 2026-11-26
     timesheets: { label: 'Timesheets', icon: 'clock', hint: 'Track time spent on tasks in this project', project: true, timed: true }, // 2026-11-30, chỉ dự án bật Time tracking
-    workload: { label: 'Workload', icon: 'gauge', hint: 'See how busy your team is based on tasks and subtasks', project: true }, // BR113
+    workload: { label: 'Workload', icon: 'gauge', hint: 'See how busy your team is based on tasks and subtasks', project: true }, // BR04.11
 };
 // Đợt 19: nguồn tab Embed nhúng được (khớp App\Support\Embed): tên, gợi ý, icon
 export const EMBED_SOURCES = [['YouTube', 'Add a video', 'play'], ['Vimeo', 'Add a video', 'play'], ['Google Docs', 'Add a document', 'file-text'], ['Google Sheets', 'Add a spreadsheet', 'sheet'],
@@ -364,7 +364,7 @@ export const COLUMNS = {
     plan: { label: 'Planned', icon: 'calendar-clock', w: '9.5rem', on: 'my' },
     // G4: của việc, mọi người xem được việc đều thấy
     estimate: { label: 'Estimated time', icon: 'hourglass', w: '8.5rem', on: 'my' },
-    actual: { label: 'Actual time', icon: 'clock', w: '8.5rem' }, // BR105: chỉ khi dự án bật Time tracking (columnDefs)
+    actual: { label: 'Actual time', icon: 'clock', w: '8.5rem' }, // BR07.01: chỉ khi dự án bật Time tracking (columnDefs)
     // Like Asana's My tasks: Project (where the task is, a subtask's comes from its parent) apart from who can see it
     projects: { label: 'Project', icon: 'folder-kanban', w: '13rem', only: 'my', on: true },
     visibility: { label: 'Task visibility', icon: 'eye', w: '11rem', only: 'my', on: true },

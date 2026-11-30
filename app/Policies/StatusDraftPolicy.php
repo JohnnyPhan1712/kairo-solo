@@ -5,7 +5,7 @@ namespace App\Policies;
 use App\Models\StatusDraft;
 use App\Models\User;
 
-/** BR114: bản nháp chỉ người viết và người cùng soạn (còn sửa được dự án) xem, sửa, đăng; nháp sửa bài thì phải còn sửa được bài. */
+/** BR04.08: bản nháp chỉ người viết và người cùng soạn (còn sửa được dự án) xem, sửa, đăng; nháp sửa bài thì phải còn sửa được bài. */
 class StatusDraftPolicy
 {
     public function edit(User $user, StatusDraft $draft): bool

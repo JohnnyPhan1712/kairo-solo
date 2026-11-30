@@ -14,7 +14,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Ghi giờ: UC68 (BR105). */
+/** Ghi giờ: UC07.01 (BR07.01). */
 class TimeEntryTest extends TestCase
 {
     use RefreshDatabase;

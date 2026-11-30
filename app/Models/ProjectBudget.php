@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-/** Budget của một dự án (BR106), chỉ Chủ dự án thấy: không Auditable, không có quan hệ từ Project để không lọt ra ngoài. */
+/** Budget của một dự án (BR07.03), chỉ Chủ dự án thấy: không Auditable, không có quan hệ từ Project để không lọt ra ngoài. */
 #[Fillable(['project_id', 'enabled', 'kind', 'amount', 'minutes', 'entries', 'currency', 'alert_percent', 'alerted'])]
 class ProjectBudget extends Model
 {

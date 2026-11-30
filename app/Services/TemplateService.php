@@ -16,14 +16,14 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Mẫu do người dùng tự lưu (2026-11-05, thay BR19 mẫu cố định trong mã). Mẫu là của riêng người lưu, không gắn với dự án hay
+ * Mẫu do người dùng tự lưu (2026-11-05, thay BR04.12 mẫu cố định trong mã). Mẫu là của riêng người lưu, không gắn với dự án hay
  * field gốc: sửa, xóa dự án gốc không đổi mẫu, dự án tạo từ mẫu cũng không giữ liên kết. Lưu lại cùng tên là cập nhật mẫu.
  */
 class TemplateService
 {
     const MAX = 50; // mỗi người, mỗi loại mẫu
 
-    const MAX_TASKS = 500; // BR112
+    const MAX_TASKS = 500; // BR04.13
 
     private const TYPE_NAMES = ['single_select' => 'Single-select', 'multi_select' => 'Multi-select', 'number' => 'Number', 'text' => 'Text', 'date' => 'Date', 'people' => 'People'];
 
@@ -31,7 +31,7 @@ class TemplateService
 
     /**
      * Section (cả màu và id option), field dự án, Work days, tab kèm cấu hình; tên các mốc (không ngày), hoặc khi $withTasks
-     * (BR112) mọi việc chưa xong kèm ngày tương đối. Không chép thành viên, người phụ trách, tệp.
+     * (BR04.13) mọi việc chưa xong kèm ngày tương đối. Không chép thành viên, người phụ trách, tệp.
      */
     public function saveProject(User $user, Project $project, string $name, bool $withTasks = false): ProjectTemplate
     {
@@ -60,7 +60,7 @@ class TemplateService
     }
 
     /**
-     * BR112, như Asana: việc chưa xong (việc cha trước con, việc con của việc cha đã xong thì bỏ), ngày thành số ngày sau
+     * BR04.13, như Asana: việc chưa xong (việc cha trước con, việc con của việc cha đã xong thì bỏ), ngày thành số ngày sau
      * mốc chuẩn (ngày sớm nhất của các việc, Kairo chưa có ngày bắt đầu dự án), đếm ngày làm việc khi Work days = business.
      * Bỏ người phụ trách, giá trị field People, Date, ảnh và link tệp trong mô tả; phụ thuộc giữa các việc được chép giữ lại.
      * shortcut: business đếm T2–T6 nên ngày cuối tuần dồn sang thứ Hai (bắt đầu T7, hạn T2 thành cùng ngày, mất ngày bắt đầu), như Asana.
@@ -94,7 +94,7 @@ class TemplateService
     }
 
     /**
-     * Dựng section, field, tab, mốc (hoặc việc, BR112) của dự án mới theo mẫu. Id field cũ trong cấu hình tab (nhóm, cột,
+     * Dựng section, field, tab, mốc (hoặc việc, BR04.13) của dự án mới theo mẫu. Id field cũ trong cấu hình tab (nhóm, cột,
      * sort, tô màu, lọc) và trong giá trị field của việc đổi sang id field mới; id option giữ nguyên nên lọc theo option vẫn đúng.
      */
     public function apply(Project $project, ProjectTemplate $template, ?User $owner = null, ?string $start = null): array
@@ -112,7 +112,7 @@ class TemplateService
         unset($map['']);
         $views = collect($c['views'] ?? [])->values();
         if ($views->isNotEmpty() && ! $views->contains('type', 'overview')) {
-            $views->prepend(['name' => 'Overview', 'type' => 'overview', 'config' => [], 'is_default' => false]); // mẫu lưu trước BR110
+            $views->prepend(['name' => 'Overview', 'type' => 'overview', 'config' => [], 'is_default' => false]); // mẫu lưu trước BR04.07
         }
         foreach ($views as $i => $v) {
             $project->views()->create(['name' => $v['name'], 'type' => $v['type'], 'config' => $this->remap($v['config'], $map),
@@ -125,7 +125,7 @@ class TemplateService
         return [$section, $c['milestones'] ?? []];
     }
 
-    /** BR112: không có ngày bắt đầu thì việc không có ngày (chốt 2026-11-30); ngày giờ theo múi giờ người tạo dự án. */
+    /** BR04.13: không có ngày bắt đầu thì việc không có ngày (chốt 2026-11-30); ngày giờ theo múi giờ người tạo dự án. */
     private function applyTasks(Project $project, array $rows, array $map, User $owner, ?string $start, bool $business): void
     {
         $day = fn (?int $n) => $start === null || $n === null ? null : ($business ? Carbon::parse($start)->addWeekdays($n) : Carbon::parse($start)->addDays($n))->toDateString();

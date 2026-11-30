@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Timesheet tuần (UC70, BR108) như Asana: lưới giờ của một người, dòng tự thêm hoặc bỏ đi (TimesheetRowService), nộp, duyệt, từ chối,
+ * Timesheet tuần (UC07.04, BR07.05) như Asana: lưới giờ của một người, dòng tự thêm hoặc bỏ đi (TimesheetRowService), nộp, duyệt, từ chối,
  * thu hồi. Khóa giờ ở TimeEntryService. Người duyệt là người quản trị viên chỉ định (User::timesheetReviewer, xem cả tuần); chưa có thì
  * là Chủ dự án của dự án bật Time tracking mà người đó ghi giờ được hoặc đã có giờ.
  */

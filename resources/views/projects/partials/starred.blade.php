@@ -1,4 +1,4 @@
-{{-- Phụ trách: Chiến. Mục Starred trên thanh bên: dự án tôi đã gắn sao, chưa lưu trữ (UC18).
+{{-- Phụ trách: Chiến. Mục Starred trên thanh bên: dự án tôi đã gắn sao, chưa lưu trữ (UC04.02).
      Trang gắn hoặc gỡ sao thì $dispatch('star-changed', { id, name, route, starred }). --}}
 @php
     $starredProjects = auth()->user()?->projects()->wherePivot('starred', true)->whereNull('archived_at')->orderBy('name')->get()

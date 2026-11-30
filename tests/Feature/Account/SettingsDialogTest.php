@@ -76,7 +76,7 @@ class SettingsDialogTest extends TestCase
         $this->withSession(['password_hash_web' => $before])->get('/my-tasks')->assertRedirect('/login');
     }
 
-    public function test_choosing_the_first_password_keeps_me_signed_in(): void // BR50
+    public function test_choosing_the_first_password_keeps_me_signed_in(): void // BR01.04
     {
         $this->me->forceFill(['password' => 'from-email', 'must_change_password' => true])->save();
         $this->get('/first-password')->assertOk();

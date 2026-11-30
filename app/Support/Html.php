@@ -107,7 +107,7 @@ class Html
         return trim(preg_replace("/\n{2,}/", "\n", html_entity_decode(strip_tags($v), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
     }
 
-    /** BR59: chữ thuần để tìm kiếm (tasks.description_text, comments.body_text, messages.body_text), cắt vừa cột TEXT 64 KB. */
+    /** BR03.06: chữ thuần để tìm kiếm (tasks.description_text, comments.body_text, messages.body_text), cắt vừa cột TEXT 64 KB. */
     public static function searchText(?string $v): ?string
     {
         $v = self::plain($v);

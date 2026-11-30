@@ -388,7 +388,7 @@ export default () => ({
     get columnDefs() {
         const custom = this.customFields.map((f) => ({ key: f.id, label: f.name, icon: FIELD_TYPES[f.type].icon, w: f.type === 'multi_select' ? '12rem' : '10rem', on: f.type === 'single_select', field: f }));
         if (this.type === 'documents') return Object.entries(DOC_COLUMNS).filter(([, c]) => !c.only || c.only === this.mode).map(([key, c]) => ({ key, ...c }));
-        // BR105: dự án bật Time tracking (My tasks: bật Time tracking của My tasks) thì hiện sẵn Estimated, Actual; không thì không
+        // BR07.01: dự án bật Time tracking (My tasks: bật Time tracking của My tasks) thì hiện sẵn Estimated, Actual; không thì không
         // có cột Actual. My tasks còn có cột Actual khi một dự án bật
         const own = this.mode === 'project' ? this.project.timeTracking : window.kairoPrefs?.timeTracking;
         const timed = own || (this.mode === 'my' && this.st.projects.some((p) => p.timeTracking));
@@ -411,7 +411,7 @@ export default () => ({
     get visibleCols() {
         return this.colList.filter((c) => c.show);
     },
-    // Export CSV of the List (UC15, FR17): the tasks that match (or all of them), in the order on screen, with the
+    // Export CSV of the List (UC03.05, FR17): the tasks that match (or all of them), in the order on screen, with the
     // columns shown (or all); dates in ISO 8601; subtasks on their own rows after their task when asked for.
     // A cell as text: ISO dates for a CSV, or as the List writes them for Print (human)
     cellText(t, c, human = false) {
@@ -468,7 +468,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         const groupOf = {};
         if (grouped) for (const g of this.groups) for (const x of g.subs || [{ tasks: g.tasks }]) for (const t of x.tasks) groupOf[t.id] = x.label ? g.label + ' › ' + x.label : g.label;
         const groupHead = grouped ? this.groupOptions[this.groupKey] + (this.subKey ? ' › ' + this.subgroupOptions[this.subKey] : '') : '';
-        // The server builds the file from the tasks in this order and these columns (BR12)
+        // The server builds the file from the tasks in this order and these columns (BR03.05)
         const names = [...new Set(Object.values(groupOf))];
         window.taskSync.exportCsv({ project: this.mode === 'my' ? '' : this.code, rows: o.rows, columns: o.cols, subtasks: o.subs ? 1 : 0,
             ids: rows.map((t) => t.id).join(','), cols: cols.map((c) => c.key).join(','),

@@ -53,11 +53,11 @@ class SubtaskParentTest extends TestCase
         $after = $this->task(['field_values' => [$this->section($this->project)->id => $review]]);
         $task = $this->task(['start_date' => '2026-12-01', 'due' => '2026-12-03']);
 
-        $this->setParent($task, $parent)->assertOk()->assertJson(['parent' => ['id' => $parent->id], 'start' => '2026-12-01']); // việc con giữ ngày (BR04)
+        $this->setParent($task, $parent)->assertOk()->assertJson(['parent' => ['id' => $parent->id], 'start' => '2026-12-01']); // việc con giữ ngày (BR02.09)
         $task->refresh();
         $this->assertSame($parent->id, $task->parent_id);
         $this->assertEquals(1, $task->position); // cuối danh sách việc con của cha (2026-11-22)
-        $this->assertArrayNotHasKey($this->section($this->project)->id, $task->field_values ?? []); // BR09: section chỉ của việc cấp trên
+        $this->assertArrayNotHasKey($this->section($this->project)->id, $task->field_values ?? []); // BR03.03: section chỉ của việc cấp trên
         $this->assertNotNull($task->due_at);
         $this->assertSame($parent->id, $task->auditLogs()->latest('id')->first()->new_values['parent_id']); // History
 
@@ -103,7 +103,7 @@ class SubtaskParentTest extends TestCase
 
         $other = $this->courseProject($this->editor, 'Other');
         $byOwner = $this->task([], $this->owner);
-        // Biên tập không tạo việc này thì không đưa ra khỏi dự án (BR05, chốt 2026-10-31)
+        // Biên tập không tạo việc này thì không đưa ra khỏi dự án (BR02.05, chốt 2026-10-31)
         $this->setParent($byOwner, $this->task(['project_id' => $other->id]))->assertStatus(422);
         $this->assertNull($byOwner->fresh()->parent_id);
 

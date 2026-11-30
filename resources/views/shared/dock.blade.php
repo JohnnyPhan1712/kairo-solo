@@ -1,4 +1,4 @@
-{{-- Thanh thẻ dưới góc phải như Asana (BR29, BR109): Draft message (teleport từ create/partials/top-bar vào #dock-draft), mỗi việc đang
+{{-- Thanh thẻ dưới góc phải như Asana (BR06.11, BR07.02): Draft message (teleport từ create/partials/top-bar vào #dock-draft), mỗi việc đang
      tới giờ trong Schedule một thẻ (vòng thời gian, còn lại, Mark complete), Next chỉ trong 15 phút trước giờ, đồng hồ đang đếm (Stop).
      Bấm tên trên thẻ mở việc toàn trang (sự kiện open-task ở app-shell). Dữ liệu: Alpine.data('nowBar') (tasks/widgets.js), store
      'timer' (tasks/time-entries.js). --}}

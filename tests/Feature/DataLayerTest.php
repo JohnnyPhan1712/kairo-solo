@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Dữ liệu mặc định (UC01, UC16) và ràng buộc CSDL theo ERD. */
+/** Dữ liệu mặc định (UC01.01, UC04.01) và ràng buộc CSDL theo ERD. */
 class DataLayerTest extends TestCase
 {
     use RefreshDatabase;
@@ -47,12 +47,12 @@ class DataLayerTest extends TestCase
         $task = Task::create(['creator_id' => $owner->id, 'title' => 'A', 'status' => Task::TODO]);
 
         $rejects = [
-            'BR13 hai chủ' => fn () => $project->members()->create(['user_id' => User::factory()->create()->id, 'role' => 'owner']),
+            'BR04.01 hai chủ' => fn () => $project->members()->create(['user_id' => User::factory()->create()->id, 'role' => 'owner']),
             'bình luận không có chủ' => fn () => DB::table('comments')->insert(['author_id' => $owner->id, 'body' => 'x']),
-            'BR06 ngày bắt đầu khi chưa có hạn' => fn () => $task->update(['start_date' => '2026-11-01']),
-            'BR06 ngày bắt đầu sau hạn' => fn () => $task->update(['start_date' => '2026-11-05', 'due_at' => '2026-11-01 10:00']),
-            'BR07 mốc có ngày bắt đầu' => fn () => $task->update(['is_milestone' => true, 'start_date' => '2026-11-01', 'due_at' => '2026-11-02 10:00']),
-            'BR08 tự chờ chính mình' => fn () => $task->blockedBy()->attach($task->id),
+            'BR02.06 ngày bắt đầu khi chưa có hạn' => fn () => $task->update(['start_date' => '2026-11-01']),
+            'BR02.06 ngày bắt đầu sau hạn' => fn () => $task->update(['start_date' => '2026-11-05', 'due_at' => '2026-11-01 10:00']),
+            'BR02.10 mốc có ngày bắt đầu' => fn () => $task->update(['is_milestone' => true, 'start_date' => '2026-11-01', 'due_at' => '2026-11-02 10:00']),
+            'BR02.11 tự chờ chính mình' => fn () => $task->blockedBy()->attach($task->id),
             'khối giờ kết thúc trước bắt đầu' => fn () => $owner->timeBlocks()->create(['task_id' => $task->id, 'start_at' => '2026-11-01 10:00', 'end_at' => '2026-11-01 09:00']),
             'field thuộc cả hai chủ' => fn () => DB::table('fields')->insert(['user_id' => $owner->id, 'project_id' => $project->id, 'name' => 'x', 'type' => 'text', 'position' => 9]),
         ];

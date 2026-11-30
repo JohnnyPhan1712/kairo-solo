@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Đợt 9 (2026-11-11): giờ bắt đầu (giờ địa phương như start_date) và việc lặp lại kiểu Asana (BR06 sửa).
+// Đợt 9 (2026-11-11): giờ bắt đầu (giờ địa phương như start_date) và việc lặp lại kiểu Asana (BR02.06 sửa).
 return new class extends Migration
 {
     public function up(): void

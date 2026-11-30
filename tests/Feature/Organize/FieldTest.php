@@ -10,7 +10,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Section và field (UC13, UC14; BR09, BR10, BR40). */
+/** Section và field (UC03.03, UC03.04; BR03.03, BR03.04, BR12.04). */
 class FieldTest extends TestCase
 {
     use RefreshDatabase;
@@ -39,7 +39,7 @@ class FieldTest extends TestCase
         $this->patchJson("/fields/$section->id", ['options' => []])->assertJsonValidationErrors('options');
     }
 
-    /** BR10: định dạng của field Number chỉ đổi cách hiện; kiểu khác, field hệ thống không có. */
+    /** BR03.04: định dạng của field Number chỉ đổi cách hiện; kiểu khác, field hệ thống không có. */
     public function test_number_fields_have_a_format(): void
     {
         $me = User::factory()->create();

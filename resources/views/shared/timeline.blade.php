@@ -95,7 +95,7 @@
             <template x-for="r in tlRows" :key="r.key">
                 <div class="flex" :class="r.kind === 'group' ? 'h-10' : 'h-9'" @pointerenter="r.kind === 'task' && (tlHot = r.t.id)" @pointerleave="r.kind === 'task' && tlHot === r.t.id && (tlHot = null)">
                     {{-- The open task's row is lit across the table and the chart (plan 5) --}}
-                    {{-- Custom order (BR22): a task's cell on the left drags up or down, like a List row; the chart on the right keeps
+                    {{-- Custom order (BR03.02): a task's cell on the left drags up or down, like a List row; the chart on the right keeps
                          its own drags (bar, ends, link dot), so the two never meet --}}
                     {{-- has .dp-open: only while the Dates picker is open (focus-within kept the row over the task panel); the picker opened in this cell sits over the sticky header (z-30) and the rows below --}}
                     <div data-tl-left class="group/tlrow sticky left-0 z-20 flex shrink-0 has-[.dp-open]:z-40 has-[[data-open]]:z-40 items-center border-r border-line text-[13px]" :style="'width:' + tlLeft + 'px'"
@@ -319,7 +319,7 @@
                     <li x-show="canOrder"><button type="button" role="menuitem" class="tl-menu-item" @click="(t => ($store.tasks.setMilestone(t, !t.milestone), $dispatch('app-toast', t.milestone ? '“' + t.title + '” is now a milestone' : '“' + t.title + '” is a task again')))(tlMenu.t)"><x-icon name="diamond" :size="15" class="text-fg-3" /><span x-text="tlMenu.t.milestone ? 'Convert to task' : 'Convert to milestone'"></span></button></li>
                     <li x-show="canOrder && tlMenu.t.due"><button type="button" role="menuitem" class="tl-menu-item" @click="tlClear(tlMenu.t)"><x-icon name="calendar-x" :size="15" class="text-fg-3" />Clear dates</button></li>
                     <li><button type="button" role="menuitem" class="tl-menu-item" @click="tlCopyLink(tlMenu.t)"><x-icon name="link" :size="15" class="text-fg-3" />Copy task link</button></li>
-                    {{-- Goes to Trash with Undo in the toast (UC37), like the details panel --}}
+                    {{-- Goes to Trash with Undo in the toast (UC12.01), like the details panel --}}
                     <li x-show="canOrder" class="my-1 border-t border-line"></li>
                     <li x-show="canOrder"><button type="button" role="menuitem" class="tl-menu-item text-danger" @click="(t => ($dispatch('app-toast', { text: '“' + t.title + '” deleted', undo: $store.tasks.remove(t), done: '“' + t.title + '” restored' }), panel === t.id && (panel = null)))(tlMenu.t)"><x-icon name="trash-2" :size="15" />Delete task</button></li>
                 </ul>

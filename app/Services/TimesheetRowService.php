@@ -15,7 +15,7 @@ use Illuminate\Support\LazyCollection;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Dòng của My timesheet như Asana (BR108): Add project, Add task, Remove from timesheet (chỉ dòng chưa có giờ), Copy tasks (từ tuần
+ * Dòng của My timesheet như Asana (BR07.05): Add project, Add task, Remove from timesheet (chỉ dòng chưa có giờ), Copy tasks (từ tuần
  * trước), Clear timesheet (bỏ mọi dòng chưa có giờ); Export CSV. Tuần đang In review hoặc đã duyệt thì không đổi dòng được.
  */
 class TimesheetRowService

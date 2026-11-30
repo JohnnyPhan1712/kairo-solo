@@ -77,10 +77,10 @@ export default function initPlanner(root, sync = null) {
     const toast = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));
     const set = (sel, fn) => root.querySelectorAll(sel).forEach(fn);
     let guard = false;
-    let quiet = false; // changes that only mirror the server (BR28 after a task is completed): not sent back
+    let quiet = false; // changes that only mirror the server (BR06.05 after a task is completed): not sent back
     const pl = window.Alpine.store('planner'); // calendar events with their Hide flag, shared with the board and the drawer
     pl.load(cfg);
-    // BR25 (chốt Q3, 2026-11-07): a block ends before its task's due date, unless the task is already overdue. The server
+    // BR06.04 (chốt Q3, 2026-11-07): a block ends before its task's due date, unless the task is already overdue. The server
     // refuses it too; checking here saves the round trip and the jump back.
     const lateFor = (id, end) => {
         const t = tasks().get(id);
@@ -658,7 +658,7 @@ export default function initPlanner(root, sync = null) {
             flag(e, 'missed', miss);
         });
 
-        // Planned and Available per day as on the Planner board (BR26, dayLoad): estimates of tasks planned for the day
+        // Planned and Available per day as on the Planner board (BR06.06, dayLoad): estimates of tasks planned for the day
         // without a block + the blocks; working hours minus busy calendar time that is not hidden
         const loadOf = (d) => dayLoad({ day: typeof d === 'string' ? new Date(d + 'T00:00') : d, items: tasks().items, blocks: tasks().blocks, busy: pl.busy, hours: cfg.hours, me: tasks().me });
         // Totals over the range being shown
@@ -778,7 +778,7 @@ export default function initPlanner(root, sync = null) {
     // plan state is re-checked whenever a task changes, because Alpine tracks what refresh() reads from the store.
     window.Alpine.effect(() => {
         const cut = new Date(Math.ceil(+now() / 900000) * 900000);
-        quiet = true; // the server does the same when the task is completed (TaskService, BR28)
+        quiet = true; // the server does the same when the task is completed (TaskService, BR06.05)
         cal.getEvents().forEach((e) => {
             const t = e.extendedProps.kind === 'block' && tasks().get(e.extendedProps.taskId);
             if (!t || t.status !== 'done') return;

@@ -1,6 +1,6 @@
 @php
     // planner/schedule and planner/embed pass $cfg, $waiting and $calendars from PlannerService::schedule. An Unscheduled
-    // row: id, title, mins, code (project, '' = My tasks), chip, route, due (label) and hoursLeft (to colour it, BR25).
+    // row: id, title, mins, code (project, '' = My tasks), chip, route, due (label) and hoursLeft (to colour it, BR06.04).
     $view = $cfg['view'];
 @endphp
 {{-- data-mode: day | week | month. $store.planner.startMode() picks it (?view=, else the last one used, else Week);
@@ -58,7 +58,7 @@
         </div>
 
         {{-- Busy event menu at the click, like the Planner board's (2026-11-15); details stay in the block's tooltip.
-             Convert: POST /calendar-events/{event}/convert (one task per event at most, UC30). Hide: off Planner and Schedule. --}}
+             Convert: POST /calendar-events/{event}/convert (one task per event at most, UC09.03). Hide: off Planner and Schedule. --}}
         @php($mi = 'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] hover:bg-hover')
         <template x-if="busy">
             <div role="menu" class="panel-slide fixed z-50 w-52 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" :aria-label="busy.title"

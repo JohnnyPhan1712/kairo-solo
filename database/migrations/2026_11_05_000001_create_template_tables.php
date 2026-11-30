@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Mẫu do người dùng tự lưu (2026-11-05, thay BR19 mẫu cố định trong mã): mẫu dự án và mẫu thuộc tính, của riêng từng người
+// Mẫu do người dùng tự lưu (2026-11-05, thay BR04.12 mẫu cố định trong mã): mẫu dự án và mẫu thuộc tính, của riêng từng người
 return new class extends Migration
 {
     public function up(): void

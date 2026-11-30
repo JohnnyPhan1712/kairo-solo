@@ -15,7 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
-/** Import CSV vào dự án và Undo import (UC21, UC37, UC39 4b; BR18, BR40). */
+/** Import CSV vào dự án và Undo import (UC04.09, UC12.01, UC12.03 4b; BR04.09, BR12.04). */
 class CsvImportTest extends TestCase
 {
     use RefreshDatabase;
@@ -105,7 +105,7 @@ class CsvImportTest extends TestCase
         $res = $this->send($csv, ['map' => ['', '', 'title']])->assertOk()->json();
         $this->assertSame([null, null, 'title'], $res['map']);
         $this->assertSame(1, $res['ready']);
-        // Không ghép cột nào với Title: mọi dòng lỗi, nhập bị từ chối (UC21 4b)
+        // Không ghép cột nào với Title: mọi dòng lỗi, nhập bị từ chối (UC04.09 4b)
         $this->assertSame(0, $this->send($csv, ['map' => ['', 'assignee', '']])->json('ready'));
         $this->send($csv, ['map' => ['', 'assignee', '']], 'import/confirm')->assertStatus(422);
         // Một đích chỉ ghép một cột
@@ -147,7 +147,7 @@ class CsvImportTest extends TestCase
     public function test_confirm_imports_valid_rows_as_one_batch_without_inbox_or_email(): void
     {
         Mail::fake();
-        $this->editor->update(['is_locked' => true]); // BR43 chặn đăng nhập, email; vẫn là thành viên nhận việc
+        $this->editor->update(['is_locked' => true]); // BR13.03 chặn đăng nhập, email; vẫn là thành viên nhận việc
         $this->actingAs($this->owner);
 
         $res = $this->send($this->sample(), ['name' => 'sprint.csv'], 'import/confirm')->assertCreated()->json();
@@ -156,7 +156,7 @@ class CsvImportTest extends TestCase
         $this->assertSame(5, $res['skipped']);
         $tasks = $this->project->tasks()->orderBy('position')->get();
         $this->assertSame(['Write test cases', 'Prepare slides', 'Write the guide'], $tasks->pluck('title')->all());
-        $this->assertSame([Task::TODO], $tasks->pluck('status')->unique()->values()->all()); // không Pending (ngoại lệ BR03)
+        $this->assertSame([Task::TODO], $tasks->pluck('status')->unique()->values()->all()); // không Pending (ngoại lệ BR02.03)
         $this->assertSame([$this->editor->id, $this->editor->id, null], $tasks->pluck('assignee_id')->all());
         $this->assertSame(['csv'], $tasks->pluck('source')->unique()->values()->all());
 
@@ -180,7 +180,7 @@ class CsvImportTest extends TestCase
         $this->assertSame($mine->options[0]['id'], $tasks[0]->field_values[$mine->id]);
         $this->assertNotNull($tasks[0]->my_position);
 
-        // Một lô: dòng imported của dự án, section, các việc; field cá nhân không vào nhật ký (BR10)
+        // Một lô: dòng imported của dự án, section, các việc; field cá nhân không vào nhật ký (BR03.04)
         $batch = AuditLog::where('batch_id', $res['batch_id'])->get();
         $this->assertSame(['imported' => 1, 'updated' => 1, 'created' => 3], $batch->countBy('action')->all());
         $this->assertEquals(['count' => 3, 'skipped' => 5, 'file' => 'sprint.csv'], $batch->firstWhere('action', 'imported')->new_values);
@@ -240,7 +240,7 @@ B,lan@example.edu,Testing
             $this->actingAs($this->outsider);
             $this->send($csv, [], $path)->assertForbidden();
         }
-        $this->project->update(['archived_at' => now()]); // BR15
+        $this->project->update(['archived_at' => now()]); // BR04.04
         $this->actingAs($this->owner);
         $this->send($csv)->assertForbidden();
         $this->send($csv, [], 'import/confirm')->assertForbidden();
@@ -253,7 +253,7 @@ B,lan@example.edu,Testing
         $this->assertSame(0, Task::withTrashed()->count());
     }
 
-    /** Lô nhập kèm những thay đổi sau đó, như UC39 4b gặp ngoài thực tế. */
+    /** Lô nhập kèm những thay đổi sau đó, như UC12.03 4b gặp ngoài thực tế. */
     private function importThenChange(): array
     {
         $this->actingAs($this->editor);

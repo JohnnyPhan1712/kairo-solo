@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Một tuần (thứ Hai) đã nộp của một người (BR108), như Asana: `submitted` (In review, người nộp chỉ xem), `approved` (khóa cả người
+ * Một tuần (thứ Hai) đã nộp của một người (BR07.05), như Asana: `submitted` (In review, người nộp chỉ xem), `approved` (khóa cả người
  * nộp lẫn người duyệt tới khi Recall approval), `rejected` (người nộp sửa và nộp lại). Không có dòng là Draft (Not submitted).
  */
 #[Fillable(['user_id', 'week', 'status', 'note', 'submitted_by', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note'])]

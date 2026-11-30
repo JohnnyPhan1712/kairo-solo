@@ -1,5 +1,5 @@
 @props(['model' => 'f'])
-{{-- Form một lần ghi giờ như Asana (BR105): ô thời lượng (gợi ý thả xuống), ngày, avatar; Billing, Description; nút ở slot. Dùng ở
+{{-- Form một lần ghi giờ như Asana (BR07.01): ô thời lượng (gợi ý thả xuống), ngày, avatar; Billing, Description; nút ở slot. Dùng ở
      popup Actual time của việc và ô của My timesheet. Cần trong x-data: {{ $model }} = { len, date, bill, description }, sug, quick
      (timeFormBits của tasks/time-entries.js), today; ô thời lượng là x-ref="len". --}}
 <div class="flex flex-col gap-3">

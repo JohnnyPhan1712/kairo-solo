@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// BR21 (2026-11-30): mã phiên bản của tiêu đề + nội dung page; trống là page chưa đổi từ khi có cột này
+// BR05.02 (2026-11-30): mã phiên bản của tiêu đề + nội dung page; trống là page chưa đổi từ khi có cột này
 return new class extends Migration
 {
     public function up(): void

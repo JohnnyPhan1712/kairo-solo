@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// 2026-11-27: bỏ Calendar export .ics (UC32, UC33): Kairo ghi thẳng Due, Planned có giờ lên Google Calendar; link cũ trả 404.
+// 2026-11-27: bỏ Calendar export .ics (UC09.09, UC09.07): Kairo ghi thẳng Due, Planned có giờ lên Google Calendar; link cũ trả 404.
 return new class extends Migration
 {
     public function up(): void

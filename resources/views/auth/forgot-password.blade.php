@@ -1,4 +1,4 @@
-{{-- UC02 1a: email không tồn tại vẫn hiện cùng thông báo (PasswordResetLinkController). --}}
+{{-- UC01.02 1a: email không tồn tại vẫn hiện cùng thông báo (PasswordResetLinkController). --}}
 <x-guest title="Reset password">
     <h1 class="text-center text-[16px] font-semibold">Can't log in?</h1>
     <p class="mt-2 text-center text-[13px] text-fg-3">We'll send a recovery link to your email.</p>

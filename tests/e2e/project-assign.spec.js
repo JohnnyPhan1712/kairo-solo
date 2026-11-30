@@ -15,7 +15,7 @@ test('owner giao việc trong dự án cho editor, editor thấy dòng assigned 
     await name.press('Enter');
     expect((await created).ok()).toBeTruthy();
 
-    // BR04: việc mới trong dự án chưa có người phụ trách; giao cho editor bằng ô Assignee.
+    // BR02.09: việc mới trong dự án chưa có người phụ trách; giao cho editor bằng ô Assignee.
     const row = page.getByRole('row').filter({ hasText: title });
     await row.getByRole('button', { name: 'Assignee' }).click();
     const assigned = page.waitForResponse((r) => r.request().method() === 'PATCH' && /\/tasks\/\d+$/.test(r.url()));

@@ -8,7 +8,7 @@ use App\Models\TimeEntry;
 use App\Services\TimeEntryService;
 use Illuminate\Http\Request;
 
-/** Ghi giờ của việc dự án (UC68, BR105). Mỗi câu trả lời là danh sách mới nhất của việc kèm tổng. */
+/** Ghi giờ của việc dự án (UC07.01, BR07.01). Mỗi câu trả lời là danh sách mới nhất của việc kèm tổng. */
 class TimeEntryController extends Controller
 {
     public function __construct(private TimeEntryService $time) {}

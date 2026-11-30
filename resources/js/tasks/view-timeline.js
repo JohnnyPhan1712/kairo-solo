@@ -58,7 +58,7 @@ export default () => ({
                     if (this.collapsed.includes(g.key + '/' + sg.key)) continue;
                 }
                 for (const t of sg ? sg.tasks : g.tasks) {
-                    rows.push({ key: t.id, kind: 'task', t, g, sg, y }); // g, sg: the group and subgroup, for reordering (BR22)
+                    rows.push({ key: t.id, kind: 'task', t, g, sg, y }); // g, sg: the group and subgroup, for reordering (BR03.02)
                     y += 36;
                     if (!t.subtasks.length || !this.subsOpen(t)) continue;
                     // 2026-11-22 (Asana's Gantt): a subtask is a task row of its own (bar, ends, link dots, arrows, columns),
@@ -201,7 +201,7 @@ export default () => ({
         if (!this.tlSkip) this.rowClick(e, t, false);
     },
     // Đợt 12: kéo một thanh đang chọn thì cả nhóm dời cùng số ngày. Thả xong mới kiểm: phụ thuộc mới bị ngược
-    // (việc bắt đầu trước khi việc nó chờ tới hạn) hoặc hạn mới sớm hơn khối giờ sắp tới (BR25) thì cả nhóm về chỗ cũ.
+    // (việc bắt đầu trước khi việc nó chờ tới hạn) hoặc hạn mới sớm hơn khối giờ sắp tới (BR06.04) thì cả nhóm về chỗ cũ.
     tlGroupDown(e, t) {
         e.preventDefault();
         const list = this.selTasks.filter((x) => x.due);
@@ -271,7 +271,7 @@ export default () => ({
             const [a, b] = clash.split('-').map((id) => this.st.get(+id));
             return `“${a.title}” would start before “${b.title}” is due.`;
         }
-        // BR25: một khối giờ sắp tới kết thúc sau hạn mới
+        // BR06.04: một khối giờ sắp tới kết thúc sau hạn mới
         const late = list.find((x) => this.st.blocks.some((b) => b.task === x.id && new Date(b.end) > this.st.now && new Date(b.end) > this.st.dueDate(x.due)));
         return late ? `“${late.title}” has a time block planned after its new due date.` : '';
     },

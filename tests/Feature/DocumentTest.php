@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** Tài liệu, tệp đính kèm và Page (UC23, UC24, UC38; BR20, BR41, BR21). */
+/** Tài liệu, tệp đính kèm và Page (UC05.01, UC05.02, UC12.02; BR05.01, BR12.07, BR05.02). */
 class DocumentTest extends TestCase
 {
     use RefreshDatabase;
@@ -70,7 +70,7 @@ class DocumentTest extends TestCase
         $linkId = $this->postJson('/documents', ['url' => 'https://laravel.com/docs', 'name' => 'Laravel Docs'])
             ->assertCreated()->assertJsonPath('attachment.kind', 'link')->json('attachment.id');
 
-        // Xem/tải tệp qua route kiểm quyền (BR20)
+        // Xem/tải tệp qua route kiểm quyền (BR05.01)
         $this->actingAs($this->viewer)->get("/attachments/$attId")
             ->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->actingAs($this->viewer)->get("/attachments/$projAtt")
@@ -95,7 +95,7 @@ class DocumentTest extends TestCase
         $this->postJson("/tasks/{$task->id}/attachments", ['file' => $tooBig])
             ->assertUnprocessable()->assertJsonValidationErrors('file');
 
-        // Định dạng thực thi / kịch bản bị chặn (BR20)
+        // Định dạng thực thi / kịch bản bị chặn (BR05.01)
         foreach (['shell.php', 'app.exe', 'script.js', 'page.html', 'xss.svg'] as $bad) {
             $file = UploadedFile::fake()->create($bad, 10);
             $this->postJson('/documents', ['file' => $file])
@@ -112,7 +112,7 @@ class DocumentTest extends TestCase
         $this->actingAs($this->editor);
         $write = fn (string $body) => tap(tempnam(sys_get_temp_dir(), 'kairo'), fn ($p) => file_put_contents($p, $body));
 
-        // SVG có script đội tên .png và kiểu image/png do trình duyệt khai: nội dung là SVG nên bị chặn (BR20)
+        // SVG có script đội tên .png và kiểu image/png do trình duyệt khai: nội dung là SVG nên bị chặn (BR05.01)
         $svg = new UploadedFile($write('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(document.domain)</script></svg>'), 'cat.png', 'image/png', null, true);
         $this->postJson('/documents', ['file' => $svg])->assertUnprocessable()->assertJsonValidationErrors('file');
         $html = new UploadedFile($write('<!DOCTYPE html><html><body><script>alert(1)</script></body></html>'), 'notes.pdf', 'application/pdf', null, true);
@@ -164,7 +164,7 @@ class DocumentTest extends TestCase
         $this->getJson("/pages/{$page->id}")->assertForbidden();
         $this->get("/attachments/$attId")->assertForbidden();
 
-        // Dự án đã lưu trữ chỉ đọc (BR15)
+        // Dự án đã lưu trữ chỉ đọc (BR04.04)
         $this->project->update(['archived_at' => now()]);
         $this->actingAs($this->owner);
         $this->postJson('/pages', ['project_id' => $this->project->id])->assertForbidden();
@@ -180,7 +180,7 @@ class DocumentTest extends TestCase
         ])->assertCreated()->json('attachment.id');
         $att = Attachment::findOrFail($attId);
 
-        // Xóa mềm giữ tệp trên đĩa và trả batch_id để Undo (BR20, UC37)
+        // Xóa mềm giữ tệp trên đĩa và trả batch_id để Undo (BR05.01, UC12.01)
         $batch = $this->deleteJson("/tasks/{$task->id}/attachments/$attId")->assertOk()->json('batch_id');
         $this->assertSoftDeleted($att);
         Storage::assertExists($att->path);
@@ -188,7 +188,7 @@ class DocumentTest extends TestCase
         $this->postJson("/undo/$batch")->assertOk();
         $this->assertNotSoftDeleted($att);
 
-        // Xóa dự án kéo theo page và tệp của page; dọn Trash sau 30 ngày xóa hẳn tệp trên đĩa (BR41)
+        // Xóa dự án kéo theo page và tệp của page; dọn Trash sau 30 ngày xóa hẳn tệp trên đĩa (BR12.07)
         $page = $this->project->pages()->create(['creator_id' => $this->editor->id, 'title' => 'Spec']);
         $pageAttId = $this->postJson("/pages/{$page->id}/attachments", [
             'file' => UploadedFile::fake()->create('diagram.png', 40, 'image/png'),
@@ -246,7 +246,7 @@ class DocumentTest extends TestCase
         $this->actingAs($this->editor);
         $pageId = $this->postJson('/pages', ['project_id' => $this->project->id, 'title' => 'Draft'])->assertCreated()->json('page.id');
 
-        // Hai lần tự lưu trong 5 phút của cùng người gộp làm 1 dòng (BR39, BR21)
+        // Hai lần tự lưu trong 5 phút của cùng người gộp làm 1 dòng (BR12.01, BR05.02)
         $v1 = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'First draft']]]]];
         $v2 = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Refined first draft']]]]];
         $this->patchJson("/pages/$pageId", ['content' => $v1])->assertOk();
@@ -260,7 +260,7 @@ class DocumentTest extends TestCase
         $history = $this->getJson("/pages/$pageId/history")->assertOk()->json('data');
         $this->assertCount(3, $history); // [v3 (updated), v2 (updated), created]
 
-        // Khôi phục về bản v2: tạo dòng mới, không xóa lịch sử cũ (UC38, BR40)
+        // Khôi phục về bản v2: tạo dòng mới, không xóa lịch sử cũ (UC12.02, BR12.04)
         $this->postJson("/audit-logs/{$history[1]['id']}/restore", ['confirm' => true])->assertOk();
         $page = Page::findOrFail($pageId);
         $this->assertSame('Draft', $page->title);

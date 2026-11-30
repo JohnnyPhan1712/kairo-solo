@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
-/** BR114: mục nổi bật của bài cập nhật trạng thái: ảnh chụp số liệu lúc thêm (máy chủ tự tính, không nhận số từ trình duyệt). */
+/** BR04.08: mục nổi bật của bài cập nhật trạng thái: ảnh chụp số liệu lúc thêm (máy chủ tự tính, không nhận số từ trình duyệt). */
 class StatusHighlightService
 {
     const LISTS = ['milestones', 'tasks'];

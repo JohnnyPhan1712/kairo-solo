@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Link iCal của lịch kế hoạch (BR34, 2026-11-29): khối giờ và planned_on của chính chủ link. */
+/** Link iCal của lịch kế hoạch (BR09.09, 2026-11-29): khối giờ và planned_on của chính chủ link. */
 class PlanFeedTest extends TestCase
 {
     use RefreshDatabase;

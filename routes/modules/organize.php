@@ -1,13 +1,13 @@
 <?php
 
-// Module Tổ chức việc (UC11–UC14). Phụ trách: Chiến.
+// Module Tổ chức việc (UC03.01–UC03.04). Phụ trách: Chiến.
 // Đường dẫn của module (bảng 2.16, chương 2):
 //   GET          /my-tasks?view={view}
 //   POST /views; PATCH, DELETE /views/{key}; PUT /views/order  (rà soát L3: một tab mỗi request, kèm version, xem ViewController)
 //   POST         /embeds/check           (Đợt 19: kiểm link của tab Embed, trả link nhúng)
 //   POST, PATCH, DELETE  /fields, /fields/{field}; PUT /fields/{field}/access (Đợt 20, Chủ dự án)
 //   POST         /field-templates; DELETE /field-templates/{template} (mẫu thuộc tính tự lưu, 2026-11-05)
-//   POST         /tasks/export  project, rows=view|all, columns=shown|all, subtasks=0|1, ids, cols (UC15; POST để danh sách id dài không vượt giới hạn URL)
+//   POST         /tasks/export  project, rows=view|all, columns=shown|all, subtasks=0|1, ids, cols (UC03.05; POST để danh sách id dài không vượt giới hạn URL)
 
 use App\Http\Controllers\FieldController;
 use App\Http\Controllers\MyTasksController;

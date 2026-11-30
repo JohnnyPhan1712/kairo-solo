@@ -10,14 +10,14 @@ use App\Services\MeetingRecordingService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
-// BR41: xóa hẳn mục quá 30 ngày trong Trash, mỗi ngày một lần
+// BR12.07: xóa hẳn mục quá 30 ngày trong Trash, mỗi ngày một lần
 Artisan::command('trash:purge', function (AuditService $audit) {
     $this->info('Purged '.$audit->purgeTrash().' items.');
 })->purpose('Permanently delete items in Trash older than 30 days');
 
 Schedule::command('trash:purge')->daily();
 
-// UC29: mỗi 5 phút đồng bộ các nguồn còn hoạt động (chủ nguồn không bị khóa) đã tới lượt theo sync_minutes (rà soát N2)
+// UC09.02: mỗi 5 phút đồng bộ các nguồn còn hoạt động (chủ nguồn không bị khóa) đã tới lượt theo sync_minutes (rà soát N2)
 // ponytail: chạy tuần tự trong lệnh, chưa qua hàng đợi; tách thành job khi nhiều người dùng
 Artisan::command('calendars:sync', function (IcsSyncService $ics) {
     $sources = CalendarSource::whereHas('user', fn ($q) => $q->where('is_locked', false))->get()->filter->isDue();
@@ -42,7 +42,7 @@ Artisan::command('calendar:push', function (GoogleCalendarPushService $push) {
 
 Schedule::command('calendar:push')->hourly()->withoutOverlapping();
 
-// UC35: kiểm tra mỗi phút; chỉ gửi trong giờ làm việc từng người (BR37)
+// UC11.02: kiểm tra mỗi phút; chỉ gửi trong giờ làm việc từng người (BR11.02)
 Schedule::command('notifications:send')->everyMinute()->withoutOverlapping();
 
 // 2026-11-26, Meeting bước 5: bản chép lời Meet mới của người đã kết nối Google thành meeting + biên bản

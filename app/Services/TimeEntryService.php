@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** Luật ghi giờ (BR105); quyền ở TimeEntryPolicy. */
+/** Luật ghi giờ (BR07.01); quyền ở TimeEntryPolicy. */
 class TimeEntryService
 {
     const DAY_MINUTES = 1440;
@@ -38,7 +38,7 @@ class TimeEntryService
             ->when(! $task->project?->time_tracking, fn ($q) => $q->where('user_id', $viewer->id)) // dự án tắt, việc riêng: chỉ giờ của mình
             ->with(['user:id,name', 'project', 'task'])->orderByDesc('spent_on')->orderByDesc('id')->get() : collect();
 
-        // BR108: tuần khóa (của mình: In review hoặc đã duyệt; của người khác: đã duyệt)
+        // BR07.05: tuần khóa (của mình: In review hoặc đã duyệt; của người khác: đã duyệt)
         $locked = TimesheetSubmission::whereIn('user_id', $entries->pluck('user_id')->unique())->whereIn('status', TimesheetSubmission::LOCKS_SELF)
             ->get(['user_id', 'week', 'status'])->mapWithKeys(fn ($s) => ["$s->user_id:$s->week" => $s->status]);
 
@@ -105,7 +105,7 @@ class TimeEntryService
     }
 
     /**
-     * Khối Time của Dashboard dự án (BR38), chỉ giờ: theo người (giờ ghi trong kỳ; ước tính của việc chưa xóa, chỉ khi cả dự án), theo
+     * Khối Time của Dashboard dự án (BR11.03), chỉ giờ: theo người (giờ ghi trong kỳ; ước tính của việc chưa xóa, chỉ khi cả dự án), theo
      * tuần, và phần giờ của việc đã xóa hoặc chuyển đi (C5). id null là việc chưa giao.
      *
      * @return array<string, mixed>
@@ -217,7 +217,7 @@ class TimeEntryService
     }
 
     /**
-     * D7, BR108 (như Asana): tuần đang In review thì chính người đó không ghi, sửa, xóa được (cả ngày cũ lẫn ngày mới), Chủ dự án vẫn
+     * D7, BR07.05 (như Asana): tuần đang In review thì chính người đó không ghi, sửa, xóa được (cả ngày cũ lẫn ngày mới), Chủ dự án vẫn
      * sửa, xóa giờ của người khác; tuần đã duyệt thì không ai sửa được tới khi Recall approval.
      */
     public function checkUnlocked(TimeEntry $entry, User $user): void

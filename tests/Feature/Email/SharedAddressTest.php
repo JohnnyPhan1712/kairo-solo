@@ -189,7 +189,7 @@ class SharedAddressTest extends TestCase
 
         $this->send('x@in.kairo.test', over: ['To' => 'friend@gmail.com', 'Cc' => 'x@in.kairo.test']);
 
-        $this->assertSame($this->me->id, Task::sole()->assignee_id); // BR04: việc cá nhân chỉ của mình
+        $this->assertSame($this->me->id, Task::sole()->assignee_id); // BR02.09: việc cá nhân chỉ của mình
         $this->assertFalse(Task::where('assignee_id', $other->id)->exists());
     }
 

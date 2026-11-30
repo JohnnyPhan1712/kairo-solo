@@ -1,5 +1,5 @@
 {{-- Đợt 7: nút + Create bên trái ô tìm kiếm của thanh trên. Logic: modules/create.js (createMenu). Mục không có quyền thì ẩn:
-     Message cần dự án mình Biên tập hoặc sở hữu, Invite cần dự án mình sở hữu. Project (Template gallery, BR115) và Calendar link (?add=1) chỉ là liên kết. --}}
+     Message cần dự án mình Biên tập hoặc sở hữu, Invite cần dự án mình sở hữu. Project (Template gallery, BR04.14) và Calendar link (?add=1) chỉ là liên kết. --}}
 @php
     // $choices nhận từ app-shell (App\View\Composers\AppShellComposer, rà soát H1)
     $dlg = 'fixed inset-0 z-50 bg-black/55';
@@ -27,7 +27,7 @@
         </ul>
     </x-popover>
 
-    {{-- Task: thêm nhanh; việc dự án giao người sau khi tạo (BR04) --}}
+    {{-- Task: thêm nhanh; việc dự án giao người sau khi tạo (BR02.09) --}}
     <div x-cloak x-show="dlg === 'task'" x-transition.opacity.duration.150ms class="{{ $dlg }}" @click.self="close()" @keydown.escape.stop="close()">
         <section role="dialog" aria-modal="true" aria-labelledby="cr-task-title" class="{{ $box }}">
             <header class="flex h-14 items-center gap-2 border-b border-line px-5">
