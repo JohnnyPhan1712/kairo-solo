@@ -17,11 +17,13 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Budget, đơn giá, chi phí của dự án (BR106): chỉ Chủ dự án. Mọi số tiền tính ở đây, bằng SQL trên số nguyên phút × DECIMAL,
- * cộng xong mới chia 60, trả ra dạng chuỗi 2 số lẻ.
+ * cộng xong mới chia 60, trả ra dạng chuỗi 2 số lẻ. Budget theo giờ: cùng các số, tính bằng phút nguyên, không nhân đơn giá.
  */
 class BudgetService
 {
     private const MONEY = 'cast(coalesce(sum(minutes * rate), 0) / 60 as decimal(20, 2)) as money';
+
+    private const TIME = 'cast(coalesce(sum(minutes), 0) as signed) as money';
 
     /**
      * Budget, Estimated, Actual của cả dự án; tiền theo người trong kỳ; Actual theo ngày; và những số còn thiếu.
@@ -31,31 +33,35 @@ class BudgetService
     public function summary(Project $project, User $viewer, string $period = 'all'): array
     {
         $budget = $this->budget($project);
+        $sum = $budget->isTime() ? self::TIME : self::MONEY;
         $range = TimeEntryService::range($period, now($viewer->timezone));
         $rates = ProjectRate::where('project_id', $project->id)->pluck('rate', 'user_id');
         $members = $project->members()->pluck('user_id')->flip();
         $cost = $this->costed($project)->when($range, fn ($q) => $q->whereBetween('spent_on', $range))
-            ->groupBy('time_entries.user_id')->selectRaw('time_entries.user_id as who, '.self::MONEY)->toBase()->pluck('money', 'who');
+            ->groupBy('time_entries.user_id')->selectRaw('time_entries.user_id as who, '.$sum)->toBase()->pluck('money', 'who');
         $elsewhere = fn () => TimeEntryService::elsewhere($this->costed($project), $project);
 
         return [
             'enabled' => $budget->enabled,
+            'kind' => $budget->kind,
             'amount' => $budget->amount,
+            'minutes' => $budget->minutes,
+            'total' => $budget->total(),
             'currency' => $budget->currency,
             'alert_percent' => $budget->alert_percent,
-            'estimated' => $this->estimated($project),
-            'actual' => $this->costed($project)->selectRaw(self::MONEY)->value('money'),
-            'elsewhere' => $elsewhere()->selectRaw(self::MONEY)->value('money'),
+            'estimated' => $this->estimated($project, $budget),
+            'actual' => $this->costed($project)->selectRaw($sum)->value('money'),
+            'elsewhere' => $elsewhere()->selectRaw($sum)->value('money'),
             'elsewhere_minutes' => (int) $elsewhere()->sum('minutes'),
             'people' => $this->people($project)->map(fn (string $name, int $id) => ['id' => $id, 'name' => $name, 'former' => ! $members->has($id),
-                'rate' => $rates[$id] ?? null, 'cost' => $cost[$id] ?? '0.00'])->values()->all(),
-            'days' => $this->costed($project)->groupBy('spent_on')->orderBy('spent_on')->selectRaw('spent_on as day, '.self::MONEY)->toBase()->get()
+                'rate' => $rates[$id] ?? null, 'cost' => $cost[$id] ?? ($budget->isTime() ? 0 : '0.00')])->values()->all(),
+            'days' => $this->costed($project)->groupBy('spent_on')->orderBy('spent_on')->selectRaw('spent_on as day, '.$sum)->toBase()->get()
                 ->map(fn ($d) => ['day' => $d->day, 'cost' => $d->money])->all(),
-            // Số thiếu: người có giờ chưa có đơn giá; việc chưa xong chưa có Estimate (trừ milestone, việc cha đã có việc con được ước tính); việc có Estimate chưa giao
-            'no_rate' => $this->worked($project)->diff($rates->keys())->values()->all(),
+            // Số thiếu (hai dòng về người chỉ của kiểu tiền): người có giờ chưa có đơn giá; việc chưa xong chưa có Estimate (trừ milestone, việc cha đã có việc con được ước tính); việc có Estimate chưa giao
+            'no_rate' => $budget->isTime() ? [] : $this->worked($project)->diff($rates->keys())->values()->all(),
             'no_estimate' => $project->tasks()->where('is_milestone', false)->where('status', '!=', Task::DONE)->whereNull('estimate_minutes')
                 ->whereDoesntHave('subtasks', fn ($q) => $q->whereNotNull('estimate_minutes'))->pluck('tasks.id')->all(),
-            'unassigned' => $project->tasks()->whereNotNull('estimate_minutes')->whereNull('assignee_id')->pluck('tasks.id')->all(),
+            'unassigned' => $budget->isTime() ? [] : $project->tasks()->whereNotNull('estimate_minutes')->whereNull('assignee_id')->pluck('tasks.id')->all(),
         ];
     }
 
@@ -76,8 +82,8 @@ class BudgetService
         DB::transaction(function () use ($project, $data, $rates) {
             ProjectBudget::firstOrCreate(['project_id' => $project->id]);
             $budget = ProjectBudget::lockForUpdate()->findOrFail($project->id)->fill(array_diff_key($data, ['rates' => 1]));
-            if ($budget->isDirty(['amount', 'alert_percent'])) {
-                $budget->alerted = 0; // C9: đổi budget hoặc ngưỡng thì tính lại
+            if ($budget->isDirty(['kind', 'alert_percent', $budget->isTime() ? 'minutes' : 'amount'])) {
+                $budget->alerted = 0; // C9: đổi kiểu, budget đang dùng hoặc ngưỡng thì tính lại
             }
             $budget->save();
             foreach ($rates as $id => $rate) {
@@ -90,8 +96,9 @@ class BudgetService
     /** C9, BR107: Actual chạm ngưỡng hoặc 100% budget thì báo Inbox của Chủ dự án, mỗi mức một lần; nhảy qua cả hai chỉ báo 100%. */
     public function alerts(): void
     {
-        $open = ProjectBudget::where('enabled', true)->whereNotNull('amount')->where('alerted', '<', 100)
-            ->whereIn('project_id', Project::where('time_tracking', true)->whereNull('archived_at')->select('id'))->get();
+        $open = ProjectBudget::where('enabled', true)->where('alerted', '<', 100)
+            ->whereIn('project_id', Project::where('time_tracking', true)->whereNull('archived_at')->select('id'))->get()
+            ->filter(fn (ProjectBudget $b) => $b->total() !== null);
         $projects = Project::whereKey($open->modelKeys())->get()->keyBy('id');
         foreach ($open as $budget) {
             try {
@@ -111,19 +118,18 @@ class BudgetService
         }
         DB::transaction(function () use ($project, $budget, $level, $owners) {
             // giành quyền báo: lần chạy chồng, hoặc budget vừa đổi, thì không có dòng nào được cập nhật
-            $won = ProjectBudget::whereKey($budget->project_id)->where('alerted', $budget->alerted)->where('amount', $budget->amount)
-                ->where('alert_percent', $budget->alert_percent)->update(['alerted' => $level]);
+            $won = ProjectBudget::whereKey($budget->project_id)->where($budget->only(['alerted', 'kind', 'amount', 'minutes', 'alert_percent']))->update(['alerted' => $level]);
             foreach ($won ? $owners : [] as $owner) {
-                InboxNotification::send($owner->id, 'budget', data: ['project_id' => $project->id, 'project' => $project->name, 'percent' => $level, 'url' => "/projects/{$project->id}?view=dashboard"]);
+                InboxNotification::send($owner->id, 'budget', data: ['project_id' => $project->id, 'project' => $project->name, 'kind' => $budget->kind, 'percent' => $level, 'url' => "/projects/{$project->id}?view=dashboard"]);
             }
         });
     }
 
     private function level(Project $project, ProjectBudget $budget): int
     {
-        $units = 'coalesce(sum(minutes * rate), 0)';
-        $row = $this->costed($project)->toBase()->selectRaw("$units >= cast(? as decimal(15, 2)) * 60 as full, $units * 100 >= cast(? as decimal(15, 2)) * 60 * {$budget->alert_percent} as near",
-            [$budget->amount, $budget->amount])->first();
+        [$units, $per] = $budget->isTime() ? ['coalesce(sum(minutes), 0)', 1] : ['coalesce(sum(minutes * rate), 0)', 60];
+        $row = $this->costed($project)->toBase()->selectRaw("$units >= cast(? as decimal(15, 2)) * $per as full, $units * 100 >= cast(? as decimal(15, 2)) * $per * {$budget->alert_percent} as near",
+            [$budget->total(), $budget->total()])->first();
 
         return match (true) {
             (bool) $row?->full => 100,
@@ -148,8 +154,12 @@ class BudgetService
             ->on('project_rates.project_id', 'time_entries.project_id')->on('project_rates.user_id', 'time_entries.user_id'));
     }
 
-    private function estimated(Project $project): string
+    private function estimated(Project $project, ProjectBudget $budget): int|string
     {
+        if ($budget->isTime()) {
+            return (int) $project->tasks()->sum('estimate_minutes');
+        }
+
         return $project->tasks()->whereNotNull('estimate_minutes')
             ->join('project_rates', fn ($j) => $j->on('project_rates.project_id', 'tasks.project_id')->on('project_rates.user_id', 'tasks.assignee_id'))
             ->selectRaw(str_replace('minutes', 'estimate_minutes', self::MONEY))->value('money');

@@ -17,7 +17,7 @@ class InboxNotification extends Model
      * email_task: email vào My tasks; email_project: vào dự án; email_issue: địa chỉ dự án không dùng được nên vào My tasks;
      * calendar_batch: một lần đồng bộ nguồn lịch loại Task có việc mới (một dòng gộp, task_id rỗng). `calendar` là loại cũ.
      * added (2026-11-21): được thêm vào dự án (task_id rỗng, data: project_id, project, role); role = owner: được chuyển làm Chủ dự án.
-     * budget (2026-11-30, BR107): chi phí chạm mức của budget (task_id, actor rỗng; data: project_id, project, percent, url).
+     * budget (2026-11-30, BR107): chi phí hoặc giờ chạm mức của budget (task_id, actor rỗng; data: project_id, project, kind, percent, url).
      * timesheet (2026-11-30, BR108): nhắc nộp timesheet (task_id, actor rỗng; data: title, week, url).
      * message (2026-11-30, BR16): message mới hoặc trả lời (task_id rỗng; data: title, url, message_id, project, reply).
      * timer (2026-11-30, BR109): đồng hồ chạy 12 giờ tự dừng (data: minutes, note).

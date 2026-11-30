@@ -159,6 +159,28 @@ class BudgetTest extends TestCase
         $this->getJson($this->url)->assertOk();
     }
 
+    public function test_a_time_budget_counts_minutes_and_each_type_keeps_its_own_number(): void
+    {
+        $t = $this->task(['assignee_id' => $this->editor->id, 'estimate_minutes' => 90]);
+        $this->task(['estimate_minutes' => 30]); // chưa giao: giờ vẫn tính
+        $this->log($t, $this->editor, 65, '2026-11-02');
+        $this->log($t, $this->owner, 25);
+        $cost = $this->save(['enabled' => true, 'amount' => 500, 'rates' => [$this->editor->id => 60]])->assertOk()->json();
+        $this->assertSame(['cost', '500.00', null, '500.00'], [$cost['kind'], $cost['amount'], $cost['minutes'], $cost['total']]);
+
+        $time = $this->save(['kind' => 'time', 'minutes' => 120])->assertOk()->json();
+        $this->assertSame([120, 120, 90], [$time['total'], $time['estimated'], $time['actual']]);
+        $this->assertSame([['day' => '2026-11-02', 'cost' => 65], ['day' => '2026-11-18', 'cost' => 25]], $time['days']);
+        $this->assertSame([[], []], [$time['no_rate'], $time['unassigned']]);
+
+        $back = $this->save(['kind' => 'cost'])->assertOk()->json();
+        $this->assertSame(['500.00', 120, '65.00'], [$back['total'], $back['minutes'], $back['actual']]);
+        foreach ([['kind' => 'x'], ['kind' => null], ['minutes' => 0], ['minutes' => 1.5], ['minutes' => 60000001]] as $bad) {
+            $this->save($bad)->assertUnprocessable();
+        }
+        $this->actingAs($this->editor)->putJson($this->url, ['kind' => 'time'])->assertForbidden();
+    }
+
     /** G2, C1: mọi lối của người không phải Chủ dự án không thấy số tiền nào; Activity cũng không có. */
     public function test_nobody_but_the_owner_sees_money(): void
     {

@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 8/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 9/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -97,11 +97,12 @@
   - Đã xem Asana (2026-11-30): menu vai trò ở Share (Project admin, Editor, Commenter, Viewer và mô tả từng vai trò, lấy nguyên văn); bài trợ giúp individual-project-permissions (Commenter bình luận việc, message; không gửi message, tệp, status, sửa, hoàn thành, field, share). Không có tài khoản thứ hai để mở màn hình Commenter. Cố ý khác: Asana giao việc cho Commenter được, Kairo không.
   - Xong khi: test quyền từng route cho Commenter; không có nút sửa thừa trên giao diện; người Chỉ xem cũ không đổi.
 
-- [ ] 9. **Budget theo giờ hoặc tiền** † (`feat/budget-time`; effort high)
+- [x] 9. **Budget theo giờ hoặc tiền** † (`feat/budget-time`; effort high)
   - Chốt: mỗi dự án chọn một kiểu, chuyển qua lại, mỗi kiểu giữ số budget riêng; cảnh báo chạy cho kiểu đang chọn; chỉ Chủ dự án thấy.
   - Bối cảnh: lấy lại Q17 của `2026-11-29-quan-ly-chi-phi-day-du.md` (chỉ phần này và Workload được mở). `ProjectBudget` thêm kiểu và số giờ (phút nguyên); dự án cũ là tiền. `BudgetService` (`summary`, `alerts`, `alert`, `level`): kiểu giờ không nhân đơn giá; đổi kiểu thì đặt lại `alerted`; điều kiện giành quyền báo gồm cả kiểu. Tiền: giữ nguyên số học. Giờ không tính "người chưa có đơn giá".
   - File: migration, `ProjectBudget`, `BudgetService`, `BudgetController`, Project settings › Time & budget, `view-budget.js`, `shared/dashboard`; BR106, BR107.
   - Asana: Project settings/menu dự án › Budget (add-on có thể thiếu: quy tắc 6).
+  - Đã xem Asana (2026-11-30): bản thử không có add-on (menu dự án, Customize, Add tab không có Budget). Bài tracking-project-budgets-and-progress-with-timesheets-and-budgets-add-on và ảnh: hộp Project budget settings (Choosing a budget type: Costs hoặc Time; Actual costs với Included time entries; Set notifications: If actual costs exceed … of …), thanh "10% of budget used, $545.00 of $5,000.00, $4,455.00 remaining". Làm theo: ô Budget type, đổi qua lại, ẩn People and rates khi Time. Cố ý khác: giữ khối Budget ở Dashboard và tab Time & budget đang có; chưa có so với Estimated khi cảnh báo.
   - Xong khi: test chuyển kiểu giữ số, cảnh báo 80/100 ở cả hai kiểu, không lộ cho người khác.
 
 - [ ] 10. **Billable trong Budget** (`feat/budget-billable`; effort medium; sau bước 9)

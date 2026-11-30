@@ -76,17 +76,25 @@
                             <div class="flex flex-col gap-7 border-t border-line pt-7" x-data="budgetForm(id)">
                                 <label class="flex items-start gap-4" :class="timeTracking && 'cursor-pointer'">
                                     <span class="min-w-0 flex-1"><span class="block text-[16px] font-semibold">Budget</span>
-                                        <span class="mt-1 block text-fg-2">Compare the cost of the time with a budget on the Dashboard. Only the project owner sees the budget, the rates and the costs.<span x-show="!timeTracking"> Turn on Time tracking first.</span></span></span>
+                                        <span class="mt-1 block text-fg-2">Compare the logged time, or its cost, with a budget on the Dashboard. Only the project owner sees the budget, the rates and the costs.<span x-show="!timeTracking"> Turn on Time tracking first.</span></span></span>
                                     <input type="checkbox" role="switch" class="switch mt-1" :checked="b?.enabled && timeTracking" :disabled="!b || !timeTracking" @change="save({ enabled: $event.target.checked })" aria-label="Budget">
                                 </label>
                                 <p x-show="failed" role="alert">The budget could not be loaded. <button type="button" class="text-accent-text hover:underline" @click="load()">Try again</button></p>
                                 <template x-if="b?.enabled && timeTracking">
                                     <div class="flex flex-col gap-7">
                                         <div class="grid grid-cols-2 gap-x-6 gap-y-4 max-md:grid-cols-1">
-                                            <label class="flex flex-col gap-1.5"><span class="font-semibold text-fg-2">Budget amount</span>
+                                            <label class="flex flex-col gap-1.5"><span class="font-semibold text-fg-2">Budget type</span>
+                                                <select class="input h-9" @change="save({ kind: $event.target.value })">
+                                                    <option value="cost" :selected="b.kind === 'cost'">Costs</option><option value="time" :selected="b.kind === 'time'">Time</option>
+                                                </select>
+                                                <span class="text-[12px] text-fg-3">Each type keeps its own budget.</span></label>
+                                            <label x-show="b.kind === 'time'" class="flex flex-col gap-1.5"><span class="font-semibold text-fg-2">Budgeted hours</span>
+                                                <input type="number" min="0" step="any" class="input h-9 num" :value="b.minutes ? +(b.minutes / 60).toFixed(2) : ''" placeholder="No budget yet" @change="save({ minutes: $event.target.value === '' ? null : Math.round($event.target.value * 60) })">
+                                                <span class="text-[12px] text-fg-3 num" x-text="hours(b.minutes) || 'For the whole project.'"></span></label>
+                                            <label x-show="b.kind === 'cost'" class="flex flex-col gap-1.5"><span class="font-semibold text-fg-2">Budget amount</span>
                                                 <input type="number" min="0" step="any" class="input h-9 num" :value="b.amount ? +b.amount : ''" placeholder="No budget yet" @change="save({ amount: num($event.target.value) })">
                                                 <span class="text-[12px] text-fg-3 num" x-text="b.amount ? money(b.amount, b.currency) : 'For the whole project.'"></span></label>
-                                            <label class="flex flex-col gap-1.5"><span class="font-semibold text-fg-2">Currency</span>
+                                            <label x-show="b.kind === 'cost'" class="flex flex-col gap-1.5"><span class="font-semibold text-fg-2">Currency</span>
                                                 <select class="input h-9" @change="save({ currency: $event.target.value })">
                                                     @foreach (\App\Models\ProjectBudget::CURRENCIES as $c)<option value="{{ $c }}" :selected="b.currency === '{{ $c }}'">{{ $c }}</option>@endforeach
                                                 </select>
@@ -95,7 +103,7 @@
                                                 <span class="flex items-center gap-2"><input type="number" min="1" max="99" class="input h-9 w-24 num" :value="b.alert_percent" @change="save({ alert_percent: $event.target.value })" aria-label="Notify me at this percent of the budget">% of the budget</span>
                                                 <span class="text-[12px] text-fg-3">And again at 100%, in the Inbox.</span></label>
                                         </div>
-                                        <div>
+                                        <div x-show="b.kind === 'cost'">
                                             <h3 class="text-[14px] font-semibold">People and rates</h3>
                                             <p class="mt-0.5 text-[12px] text-fg-3">Cost per hour. Changing a rate recalculates all logged time.</p>
                                             <ul class="mt-3 divide-y divide-line border-y border-line">

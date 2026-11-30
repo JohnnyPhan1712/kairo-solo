@@ -296,7 +296,9 @@ Table timers {
 Table project_budgets {
   project_id bigint [pk]
   enabled boolean [not null, default: false]
+  kind varchar(4) [not null, default: 'cost', note: 'cost | time (BR106)']
   amount decimal(15,2) [note: 'chưa nhập thì null; chỉ Chủ dự án thấy (BR106)']
+  minutes int [note: 'budget theo giờ, unsigned; chưa nhập thì null']
   currency char(3) [not null, default: 'VND', note: 'VND, USD, EUR; không quy đổi']
   alert_percent tinyint [not null, default: 80, note: '1–99']
   alerted tinyint [not null, default: 0, note: 'mức đã báo Inbox: 0, alert_percent, 100 (BR107)']

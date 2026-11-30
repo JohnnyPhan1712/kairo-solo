@@ -93,6 +93,26 @@ class BudgetAlertTest extends TestCase
         $this->assertSame([80, 85, 100], $this->alerted());
     }
 
+    public function test_a_time_budget_is_announced_on_its_own_hours_and_switching_starts_again(): void
+    {
+        $this->log(9); // 900 = 90% của budget tiền
+        $this->assertSame([80], $this->alerted());
+        $put = fn (array $data) => $this->actingAs($this->owner)->putJson("/projects/{$this->project->id}/budget", $data)->assertOk();
+        $put(['minutes' => 1200]); // số của kiểu không dùng: không tính lại
+        $this->assertSame([80], $this->alerted());
+        $put(['kind' => 'time']); // 540 phút = 45%
+        $this->assertSame([80], $this->alerted());
+        $this->log(7); // 960 = đúng 80%
+        $this->assertSame([80, 80], $this->alerted());
+        $this->assertSame('Logged time reached 80% of the budget', app(InboxService::class)->feed($this->owner)[0]['text']);
+        $this->log(4);
+        $this->assertSame([80, 80, 100], $this->alerted());
+        $put(['minutes' => null]);
+        $this->assertSame([80, 80, 100], $this->alerted());
+        $put(['kind' => 'cost']);
+        $this->assertSame([80, 80, 100, 100], $this->alerted());
+    }
+
     public function test_nothing_is_announced_while_it_is_off_archived_deleted_or_without_an_amount(): void
     {
         $this->log(12);
