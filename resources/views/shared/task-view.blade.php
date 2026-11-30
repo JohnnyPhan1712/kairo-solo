@@ -898,6 +898,7 @@
 @include('shared.messages')
 @include('shared.meetings')
 @include('shared.timesheets')
+@include('shared.workload')
 @include('shared.embed')
 @include('shared.activity')
 @include('shared.import-dialog')

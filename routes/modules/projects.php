@@ -32,6 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/status-updates/{update}', [StatusUpdateController::class, 'update'])->middleware('throttle:30,1,status-edit');
     Route::delete('/status-updates/{update}', [StatusUpdateController::class, 'destroy'])->middleware('throttle:30,1,status-edit');
     Route::patch('/projects/{project}/description', [StatusUpdateController::class, 'description'])->middleware('throttle:60,1,description');
+    Route::get('/projects/{project}/workload', [ProjectController::class, 'workload'])->middleware('throttle:60,1,workload'); // BR113
     Route::get('/projects/{project}/baseline', [ProjectController::class, 'baseline'])->middleware('throttle:30,1,baseline'); // G4: Baseline của Gantt (rà soát: đọc nhật ký nặng)
     Route::get('/projects/{project}/contribution/export', [ProjectController::class, 'exportContribution'])->name('projects.contribution.export');
     Route::post('/projects/{project}/import', [ProjectController::class, 'import']);

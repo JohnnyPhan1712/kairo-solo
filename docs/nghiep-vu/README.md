@@ -5,7 +5,7 @@ Nguồn đúng nhất về hành vi của sản phẩm: quy tắc (BR), use case
 ## Cách dùng
 - Làm module nào đọc file module đó; quy tắc chung (tác nhân, phân quyền, lỗi chung, yêu cầu phi chức năng) ở file này.
 - Đổi hành vi của module thì sửa file module **trong cùng commit** với code (như `docs/erd.dbml`). Quyết định mới của module ghi vào mục "Quyết định" của file đó; quyết định chung (phạm vi, quy trình, công cụ, deploy, giao diện chung) ghi vào `docs/decision.md`.
-- Mã giữ nguyên để tra lại được (BR01–BR43, UC01–UC43 từ chương 2; BR44–BR102, UC44–UC66 thêm 2026-11-28); quy tắc, use case mới đánh số tiếp (BR113…, UC73…). Mã bị bỏ thì ghi "(bỏ YYYY-MM-DD, lý do)", không dùng lại số.
+- Mã giữ nguyên để tra lại được (BR01–BR43, UC01–UC43 từ chương 2; BR44–BR102, UC44–UC66 thêm 2026-11-28); quy tắc, use case mới đánh số tiếp (BR114…, UC73…). Mã bị bỏ thì ghi "(bỏ YYYY-MM-DD, lý do)", không dùng lại số.
 - Mã FR, US, NFR trong mục "Liên quan" là nhãn của chương 2 báo cáo; NFR xem bảng dưới.
 - Quyết định bị thay thế: sửa thẳng quy tắc, xóa dòng quyết định cũ, dòng mới ghi "thay quyết định ngày X" (git còn bản cũ).
 
