@@ -619,9 +619,9 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         return n + (n === 1 ? ' day' : ' days');
     },
 
-    // ---- Calendar options (plan 11): color tasks by a field with colors, narrow weekends; in cfg.calendar
+    // ---- Calendar options (plan 11): color tasks by a field with colors, narrow weekends, show subtasks (project); in cfg.calendar
     get calOpts() {
-        return { colorBy: '', narrowWeekends: true, ...this.cfg.calendar };
+        return { colorBy: '', narrowWeekends: true, subtasks: true, ...this.cfg.calendar };
     },
     setCal(patch) {
         this.cfg.calendar = { ...this.calOpts, ...patch };

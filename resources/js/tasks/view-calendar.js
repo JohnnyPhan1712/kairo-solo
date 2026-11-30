@@ -168,12 +168,16 @@ export default () => ({
         const [x, w] = b.ms ? [b.x - 9, 18] : [b.x, b.w];
         this.$refs.tl.scrollTo({ left: x - Math.max(48, (vw - w) / 2), behavior: reduceMotion() ? 'auto' : 'smooth' });
     },
+    // A project's Calendar also places its subtasks with a date (2026-11-30); My tasks has mine among its tasks already.
+    get calTasks() {
+        return this.mode === 'project' && this.calOpts.subtasks ? this.st.items.filter((t) => t.project === this.code) : this.tasks;
+    },
     // The weeks shown, each with its tasks placed in lanes: a task covers the columns from its start date (or its due
     // date) to its due date, cut at the week's edges, and takes the first lane free on all of them. Earlier and longer
     // tasks first, then by due time (a date without a time after the timed ones).
     get calWeeks() {
         const days = this.calDays;
-        const spans = this.tasks
+        const spans = this.calTasks
             .filter((t) => t.due && this.match(t))
             .map((t) => ({ t, ...this.st.span(t) }))
             .sort((x, y) => x.from.localeCompare(y.from) || y.to.localeCompare(x.to) || this.st.dueDate(x.t.due) - this.st.dueDate(y.t.due));

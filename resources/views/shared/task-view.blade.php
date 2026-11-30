@@ -505,6 +505,7 @@
                              :class="[calColor(it.t) && 'cal-filled', $store.tasks.isOverdue(it.t) ? 'border-danger/50' : 'border-line hover:border-line-strong', drag === it.t.id && 'opacity-50', it.cutL && 'ml-0 rounded-l-none border-l-0', it.cutR && 'mr-0 rounded-r-none border-r-0']">
                             <x-task-check task="it.t" :size="14" />
                             <button type="button" class="min-w-0 flex-1 truncate text-left font-medium" :class="[it.t.status === 'done' && 'text-fg-3 line-through', $store.tasks.isOverdue(it.t) && 'text-danger']" @click="panel = it.t.id" :title="it.t.title + ', ' + $store.tasks.fmtSpan(it.t)" x-text="it.t.title"></button>
+                            <button type="button" x-show="it.t.parent" :class="!calColor(it.t) && 'bg-raised'" class="flex min-w-0 max-w-[45%] items-center gap-0.5 rounded px-1 text-[11px] text-fg-3 hover:text-fg-2" @click="panel = it.t.id" :title="it.t.parent && 'Subtask of ' + it.t.parent.title"><x-icon name="chevron-left" :size="11" class="shrink-0" /><span class="truncate" x-text="it.t.parent?.title"></span></button>
                             <span x-show="it.t.due.length > 10 && !it.cutR" class="shrink-0 text-[11px] text-fg-3 num" x-text="it.t.due.slice(11)"></span>
                             <span x-show="mode === 'my'" class="dot-route shrink-0" :data-route="$store.tasks.route(it.t.project)" :title="$store.tasks.pname(it.t.project)"></span>
                             <x-avatar-js expr="it.t.assignee" :size="18" x-show="mode === 'project' && it.t.assignee" />
@@ -975,6 +976,8 @@
                         </select></label>
                     <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Narrow weekends</span><span class="block text-[12px] text-fg-3">Saturday and Sunday take less room, the weekdays more.</span></span>
                         <input type="checkbox" role="switch" class="switch mt-1" :checked="calOpts.narrowWeekends" @change="setCal({ narrowWeekends: $event.target.checked })"></label>
+                    <label x-show="mode === 'project'" class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Show subtasks</span><span class="block text-[12px] text-fg-3">Subtasks with a due date show next to the tasks.</span></span>
+                        <input type="checkbox" role="switch" class="switch mt-1" :checked="calOpts.subtasks" @change="setCal({ subtasks: $event.target.checked })"></label>
                 </div>
             </template>
             {{-- Timeline, like Asana: one menu, Theme color (the project's color) or a single-select field; a task without a value keeps the theme color --}}

@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 6/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 7/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -79,7 +79,7 @@
   - Đã xem Asana (2026-11-30): People chọn **nhiều người** (chip tên + ✕, gõ để tìm, danh sách avatar + tên + email); hộp Add field chỉ có tên; ô List hiện avatar, panel hiện chip tên; lọc contains any, contains all, doesn't contain any, doesn't contain all, is empty, is not empty, có mục Me; nhóm mỗi người một nhóm có avatar, cuối là Nobody. Chưa xem được nhóm khi có nhiều người (tránh báo người thật). Thiết kế: coi như multi_select mà option là thành viên dự án; việc có nhiều người thì nhóm theo tổ hợp tên.
   - Xong khi: test người ngoài dự án (422), người rời, nhật ký và Undo, CSV, MCP, mẫu.
 
-- [ ] 7. **Việc con ở Calendar dự án** (`feat/calendar-subtasks`; effort medium)
+- [x] 7. **Việc con ở Calendar dự án** (`feat/calendar-subtasks`; effort medium)
   - Chốt: Calendar dự án hiện việc con có hạn kèm nhãn việc cha, bật tắt ở Options.
   - Bối cảnh: `view.js` (~420) lọc `!t.parent` ở dự án; My tasks đã có nhãn `‹ việc cha`. Công tắc lưu ở `views.config.calendar`; mặc định và vị trí theo Asana lúc xem, không có mục tương đương thì mặc định bật. Chỉ Calendar, List, Board, Gantt, Dashboard không đổi. Kéo dời ngày việc con dùng đường sẵn có.
   - File: `view.js`, `view-calendar.js`, `view-options.js`, `shared/task-view`, `ViewController`.

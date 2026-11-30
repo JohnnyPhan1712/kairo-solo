@@ -113,12 +113,12 @@ class MyTasksTest extends TestCase
         $this->actingAs($me);
         $save('list', ['sort' => [], 'evil' => '<script>', 'board' => $board + ['extra' => 1]])->assertOk();
         $save('board', ['board' => $board])->assertOk();
-        $save('calendar', ['zoom' => 'month', 'calendar' => ['colorBy' => 'section', 'narrowWeekends' => false, 'x' => 1]])->assertOk();
+        $save('calendar', ['zoom' => 'month', 'calendar' => ['colorBy' => 'section', 'narrowWeekends' => false, 'subtasks' => false, 'x' => 1]])->assertOk();
 
         $saved = app(MyTasksService::class)->state($me)['views']['my']['tabs'];
         $this->assertEquals(['sort' => [], 'board' => $board], $saved[0]['config']);
         $this->assertEquals(['board' => $board], $saved[1]['config']);
-        $this->assertEquals(['zoom' => 'month', 'calendar' => ['colorBy' => 'section', 'narrowWeekends' => false]], $saved[2]['config']);
+        $this->assertEquals(['zoom' => 'month', 'calendar' => ['colorBy' => 'section', 'narrowWeekends' => false, 'subtasks' => false]], $saved[2]['config']);
 
         $save('list', ['board' => ['cardSize' => 'huge']])->assertJsonValidationErrors('config.board.cardSize');
         $save('list', ['zoom' => 'decade'])->assertJsonValidationErrors('config.zoom');

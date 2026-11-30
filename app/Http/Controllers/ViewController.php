@@ -35,7 +35,7 @@ class ViewController extends Controller
     private const NESTED = [
         'board' => ['cardSize', 'colorColumns', 'wrapTaskName', 'subtasks', 'fields'],
         'timeline' => ['columns', 'colorBy', 'critical', 'baseline', 'showBaseline', 'autoSchedule', 'widths'],
-        'calendar' => ['colorBy', 'narrowWeekends'],
+        'calendar' => ['colorBy', 'narrowWeekends', 'subtasks'],
     ];
 
     public function __construct(private MyTasksService $state) {}
@@ -241,6 +241,7 @@ class ViewController extends Controller
             $p.'config.calendar' => ['nullable', 'array'],
             $p.'config.calendar.colorBy' => ['nullable', 'string', 'max:40'],
             $p.'config.calendar.narrowWeekends' => ['boolean'],
+            $p.'config.calendar.subtasks' => ['boolean'],
             $p.'config.url' => ['nullable', 'string', 'max:2048'], // Đợt 19: link gốc của tab Embed
         ];
     }
