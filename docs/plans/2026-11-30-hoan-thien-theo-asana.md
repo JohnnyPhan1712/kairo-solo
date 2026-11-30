@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 0/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 1/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -33,12 +33,12 @@
 
 ### Đợt 1. Sửa chỗ sai và rủi ro
 
-- [ ] 1. **Chuyển quyền Chủ dự án** † (`feat/owner-transfer`; effort high)
+- [x] 1. **Chuyển quyền Chủ dự án** † (`feat/owner-transfer`; effort high)
   - Chốt: Chủ dự án chuyển cho một Biên tập (tài khoản không khóa), chủ cũ thành Biên tập và rời được. Admin chuyển được **chỉ khi tài khoản chủ bị khóa**, cho một Biên tập của dự án đó.
   - Bối cảnh: chủ chỉ lưu ở `project_members.role`, cột sinh `owner_flag` + khóa duy nhất chặn hai chủ, nên phải hạ chủ cũ trước rồi nâng chủ mới trong một giao dịch có khóa dòng. `roleOf` nhớ theo request: gọi `Project::forgetRoles`. Phần theo chủ phải sang người mới: budget, đơn giá, duyệt timesheet, Field access mức `owner`, email-to-task, MCP. Field access mức `selected` phải giữ quyền hợp lý cho chủ cũ.
   - Admin chỉ thấy siêu dữ liệu (BR81): danh sách chỉ hiện tên dự án và Biên tập, không nội dung; ghi nhật ký. Dự án lưu trữ vẫn chuyển được.
   - File: `MembershipService`, `ProjectMemberController`, `ProjectPolicy`, `AdminUserService`, `Admin/UserController`, `projects/partials/share.blade.php`, `modules/projects.js`, trang Admin › Users.
-  - Asana: Share/Manage project members, chuyển Project owner, hộp xác nhận. Phần admin khi chủ bị khóa: Asana không có.
+  - Đã xem Asana (2026-11-30, hộp Share dự án Test): vai trò là nút chữ kèm ⌄, mở menu từng vai trò in đậm + mô tả, dấu ✓ ở vai trò đang chọn; ô mời cùng menu; cuối menu thành viên là dòng đỏ rời dự án. Làm theo: menu và mô tả vai trò. Khác: Asana cho nhiều Project admin nên đổi ngay không hỏi; Kairo một chủ nên hỏi lại trong menu. Phần admin: Asana không có.
   - Xong khi: test hai yêu cầu chuyển đồng thời, người nhận không phải Biên tập hoặc bị khóa, admin khi chủ chưa khóa (403), chủ cũ rời được, thông báo Inbox người nhận, nhật ký đúng.
 
 - [ ] 2. **Contribution tính việc con** (`feat/contribution-subtasks`; effort medium)

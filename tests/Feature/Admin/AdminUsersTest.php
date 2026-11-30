@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\AdminUserService;
+use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +27,27 @@ class AdminUsersTest extends TestCase
     private function lock(User $target, bool $locked = true)
     {
         return $this->actingAs($this->admin)->patch("/admin/users/{$target->id}", ['is_locked' => $locked]);
+    }
+
+    /** UC72: quản trị viên chỉ chuyển được dự án của tài khoản đang bị khóa, cho Biên tập còn hoạt động. */
+    public function test_admin_hands_over_projects_of_a_locked_owner_only(): void
+    {
+        [$owner, $editor, $viewer] = User::factory()->count(3)->create()->all();
+        $project = app(ProjectService::class)->create($owner, 'Orphan project');
+        $project->members()->createMany([['user_id' => $editor->id, 'role' => 'editor'], ['user_id' => $viewer->id, 'role' => 'viewer']]);
+        $put = fn (User $to) => $this->actingAs($this->admin)->put("/admin/projects/{$project->id}/owner", ['user_id' => $to->id]);
+
+        $put($editor)->assertForbidden(); // chủ chưa bị khóa
+        $this->get('/admin/users')->assertDontSee('Orphan project');
+        $this->lock($owner);
+        $this->get('/admin/users')->assertSee('Orphan project')->assertSee('New owner of Orphan project');
+        $this->actingAs($editor)->put("/admin/projects/{$project->id}/owner", ['user_id' => $editor->id])->assertForbidden();
+        $put($viewer)->assertSessionHasErrors('user_id');
+        $put($editor)->assertRedirect()->assertSessionHas('status');
+
+        $this->assertSame(['editor', 'owner'], [$project->roleOf($owner), $project->roleOf($editor)]);
+        $this->assertDatabaseHas('audit_logs', ['user_id' => $this->admin->id, 'auditable_type' => 'project_member', 'action' => 'updated', 'project_id' => $project->id]);
+        $put($viewer)->assertForbidden();
     }
 
     public function test_only_administrators_open_the_admin_pages(): void

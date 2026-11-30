@@ -19,8 +19,14 @@
                 <form @submit.prevent="if (emails.length) invite()" class="flex items-center gap-2">
                     <label class="sr-only" for="share-email">Email addresses</label>
                     <input id="share-email" x-ref="email" x-model="text" type="text" class="input flex-1" placeholder="Add people by email, one or several" autocomplete="off" :aria-invalid="problems.length ? 'true' : null" aria-describedby="share-feedback">
-                    <label class="sr-only" for="share-role">Role</label>
-                    <select id="share-role" x-model="role" class="input w-28"><option value="editor">Editor</option><option value="viewer">Viewer</option></select>
+                    <x-popover id="share-role" panel-class="w-72 p-1" align="right">
+                        <x-slot:trigger><button type="button" class="btn btn-quiet" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Role: ' + label(role)"><span x-text="label(role)"></span><x-icon name="chevron-down" :size="14" /></button></x-slot:trigger>
+                        <div role="menu" aria-label="Role">
+                            <template x-for="r in ['editor', 'viewer']" :key="r">
+                                <button type="button" role="menuitemradio" :aria-checked="role === r" class="role-item" @click="role = r; close()"><span class="w-4 shrink-0"><x-icon name="check" :size="14" x-show="role === r" /></span><span><b x-text="label(r)"></b><small x-text="roles[r][1]"></small></span></button>
+                            </template>
+                        </div>
+                    </x-popover>
                     <button type="submit" class="btn btn-primary" :disabled="!emails.length">Invite</button>
                 </form>
                 <div id="share-feedback" aria-live="polite">
@@ -28,7 +34,7 @@
                     <template x-for="e in skipped" :key="e"><p class="mt-1.5 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="info" :size="14" /><span x-text="e + ' is already in the project or has an invitation waiting.'"></span></p></template>
                     <template x-for="e in unknown" :key="e"><p class="mt-1.5 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="info" :size="14" /><span x-text="e + ' has no Kairo account yet. Ask an administrator to create one, then invite again.'"></span></p></template>
                 </div>
-                <p class="mt-1.5 text-[12px] text-fg-3">People with a Kairo account join right away and get an email and an Inbox notification.@if (config('app.registration')) Others get an email with a link, good for 7 days.@else Only people with a Kairo account can be invited.@endif Editors can change tasks, Viewers can only read.</p>
+                <p class="mt-1.5 text-[12px] text-fg-3">People with a Kairo account join right away and get an email and an Inbox notification.@if (config('app.registration')) Others get an email with a link, good for 7 days.@else Only people with a Kairo account can be invited.@endif</p>
             </div>
 
             {{-- Invite link: mỗi vai trò một link, dùng tới khi tắt hoặc tạo lại --}}
@@ -90,20 +96,32 @@
                                 <p class="text-[12px] text-fg-3 truncate" x-text="m.email"></p>
                             </div>
                             <span x-show="m.role === 'owner'" class="badge badge-accent"><x-icon name="key-round" :size="12" />Owner</span>
-                            <span x-show="m.role !== 'owner' && !owner" class="badge" x-text="label(m.role)"></span>
-                            <div class="flex items-center gap-2" x-show="m.role !== 'owner' && owner && ask !== m.id">
-                                <select class="input w-28" :aria-label="'Role of ' + m.name" :value="m.role" @change="setRole(m, $event.target.value)"><option value="editor">Editor</option><option value="viewer">Viewer</option></select>
-                                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="ask = m.id" :aria-label="'Remove ' + m.name" title="Remove from project"><x-icon name="trash-2" :size="15" /></button>
-                            </div>
-                            <div class="flex items-center gap-2" x-show="owner && ask === m.id" x-cloak>
-                                <span class="text-[12px] text-fg-2">Remove?</span>
-                                <x-btn size="sm" variant="danger" @click="remove(m)">Remove</x-btn>
-                                <x-btn size="sm" @click="ask = null">Cancel</x-btn>
-                            </div>
+                            <span x-show="m.role !== 'owner' && !owner && !transfer" class="badge" x-text="label(m.role)"></span>
+                            {{-- 2026-11-30, như Asana: nút vai trò mở menu các vai trò kèm mô tả, cuối là Remove --}}
+                            <template x-if="m.role !== 'owner' && (owner || transfer)">
+                                <x-popover panel-class="w-72 p-1" align="right" x-effect="if (!open) ask = null">
+                                    <x-slot:trigger><button type="button" class="btn btn-quiet btn-sm" @click="ask = null; toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Role of ' + m.name + ': ' + label(m.role)"><span x-text="label(m.role)"></span><x-icon name="chevron-down" :size="14" /></button></x-slot:trigger>
+                                    <div x-show="!ask" role="menu" :aria-label="'Role of ' + m.name">
+                                        <template x-for="r in rolesFor(m)" :key="r">
+                                            <button type="button" role="menuitemradio" :aria-checked="m.role === r" class="role-item" @click="r === 'owner' ? (ask = 'owner') : (close(), r !== m.role && setRole(m, r))"><span class="w-4 shrink-0"><x-icon name="check" :size="14" x-show="m.role === r" /></span><span><b x-text="label(r)"></b><small x-text="roles[r][1]"></small></span></button>
+                                        </template>
+                                        <button type="button" role="menuitem" x-show="owner" class="role-item text-danger" @click="ask = 'remove'"><span class="w-4 shrink-0"><x-icon name="log-out" :size="14" /></span><span><b>Remove from project</b></span></button>
+                                    </div>
+                                    <div x-show="ask" class="p-2 text-[13px]">
+                                        <p class="font-semibold" x-text="ask === 'owner' ? `Make ${m.name} the owner?` : `Remove ${m.name}?`"></p>
+                                        <p class="mt-1 text-fg-2" x-text="ask === 'owner' ? 'You become an Editor. Only the new owner can change this back.' : 'Tasks assigned to them here become unassigned.'"></p>
+                                        <div class="mt-3 flex justify-end gap-2">
+                                            <x-btn size="sm" variant="quiet" @click="ask = null">Cancel</x-btn>
+                                            <x-btn size="sm" variant="primary" x-show="ask === 'owner'" @click="makeOwner(m)">Make owner</x-btn>
+                                            <x-btn size="sm" variant="danger" x-show="ask === 'remove'" @click="remove(m)">Remove</x-btn>
+                                        </div>
+                                    </div>
+                                </x-popover>
+                            </template>
                         </li>
                     </template>
                 </ul>
-                <p class="mt-3 flex items-start gap-2 text-[12px] text-fg-3"><x-icon name="info" :size="14" class="mt-px shrink-0" /><span>A project has exactly one owner, who cannot be removed or demoted. Only the owner can invite people or change roles. Other members can leave from the project menu. Tasks given to someone who is removed or leaves become unassigned.</span></p>
+                <p class="mt-3 flex items-start gap-2 text-[12px] text-fg-3"><x-icon name="info" :size="14" class="mt-px shrink-0" /><span>A project has exactly one owner, who invites people, changes roles and can make an Editor the owner. Other members can leave from the project menu. Tasks given to someone who is removed or leaves become unassigned.</span></p>
             </div>
         </div>
 

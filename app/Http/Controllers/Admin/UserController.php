@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Mail\NotificationMail;
+use App\Models\Project;
+use App\Models\ProjectMember;
 use App\Models\User;
 use App\Services\AdminUserService;
+use App\Services\MembershipService;
 use App\Services\UserEmailService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -32,6 +35,10 @@ class UserController extends Controller
             ->when($f['status'] ?? null, fn ($q, $status) => $q->where('is_locked', $status === 'locked'))
             ->orderBy('name')->orderBy('id')
             ->paginate(self::PER_PAGE)->withQueryString();
+
+        // UC72: tài khoản bị khóa mà còn là Chủ dự án thì quản trị viên chuyển dự án cho một Biên tập (chỉ tên dự án, tên người)
+        $users->getCollection()->where('is_locked', true)->load(['memberships' => fn ($q) => $q->where('role', ProjectMember::OWNER)->whereHas('project')
+            ->with(['project:id,name', 'project.members' => fn ($q) => $q->where('role', ProjectMember::EDITOR)->whereRelation('user', 'is_locked', false)->with('user:id,name')])]);
 
         return view('admin.users', ['users' => $users, 'filters' => $f]);
     }
@@ -69,5 +76,14 @@ class UserController extends Controller
         $accounts->setLocked($user, $request->user(), $data['is_locked']);
 
         return back()->with('status', ($data['is_locked'] ? 'Locked ' : 'Unlocked ').$user->name);
+    }
+
+    /** UC72: chỉ khi tài khoản Chủ dự án đang bị khóa. */
+    public function transferProject(Request $request, Project $project, MembershipService $members)
+    {
+        $id = $request->validate(['user_id' => ['required', 'integer']])['user_id'];
+        $members->transfer($project, $id, $request->user(), byAdmin: true);
+
+        return back()->with('status', User::whereKey($id)->value('name').' now owns '.$project->name);
     }
 }

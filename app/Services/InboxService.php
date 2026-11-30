@@ -53,7 +53,8 @@ class InboxService
                 'comment' => "$who commented",
                 'mention' => "$who mentioned you",
                 'unblocked' => "$who completed “".($d['done'] ?? 'a task').'”. You can start this task',
-                'added' => "$who added you to this project as ".(($d['role'] ?? '') === 'editor' ? 'an Editor' : 'a Viewer'),
+                'added' => ($d['role'] ?? '') === 'owner' ? "$who made you the owner of this project"
+                    : "$who added you to this project as ".(($d['role'] ?? '') === 'editor' ? 'an Editor' : 'a Viewer'),
                 'budget' => 'The cost of logged time reached '.($d['percent'] ?? 100).'% of the budget',
                 'timesheet' => 'Submit your timesheet for the week of '.CarbonImmutable::parse($d['week'])->format('M j'),
                 'timesheet_status' => self::timesheetText($who, $d),

@@ -21,8 +21,8 @@
     @if (session('status'))
         <div x-data x-init="$dispatch('app-toast', @js(session('status')))"></div>
     @endif
-    @if ($errors->has('is_locked'))
-        <div x-data x-init="$dispatch('app-toast', { kind: 'error', text: @js($errors->first('is_locked')) })"></div>
+    @if ($errors->hasAny(['is_locked', 'user_id']))
+        <div x-data x-init="$dispatch('app-toast', { kind: 'error', text: @js($errors->first('is_locked') ?: $errors->first('user_id')) })"></div>
     @endif
     <div class="px-6 pt-5 pb-8">
         {{-- Không tiêu đề "Users" (đã có tab); Create user nằm cuối hàng lọc --}}
@@ -69,6 +69,31 @@
                                 @endunless
                             </td>
                         </tr>
+                        @if ($u->is_locked && $u->memberships->isNotEmpty())
+                            <tr>
+                                <td colspan="6" class="!pt-0">
+                                    <div class="ml-[38px] flex max-w-[640px] flex-col gap-2 rounded-md border border-line bg-panel p-3">
+                                        <p class="text-[12px] text-fg-2">This locked account still owns {{ $u->memberships->count() === 1 ? 'a project' : $u->memberships->count().' projects' }}. Make one of the Editors the owner.</p>
+                                        @foreach ($u->memberships as $m)
+                                            <form method="POST" action="{{ url("/admin/projects/{$m->project_id}/owner") }}" class="flex items-center gap-2">
+                                                @csrf
+                                                @method('PUT')
+                                                <span class="min-w-0 flex-1 truncate text-[13px] font-semibold">{{ $m->project->name }}</span>
+                                                @if ($m->project->members->isEmpty())
+                                                    <span class="text-[12px] text-fg-3">No active Editor to take over</span>
+                                                @else
+                                                    <select name="user_id" class="input w-48" aria-label="New owner of {{ $m->project->name }}" required>
+                                                        <option value="">Choose a new owner</option>
+                                                        @foreach ($m->project->members->sortBy('user.name') as $e)<option value="{{ $e->user_id }}">{{ $e->user->name }}</option>@endforeach
+                                                    </select>
+                                                    <x-btn type="submit" size="sm" icon="key-round">Make owner</x-btn>
+                                                @endif
+                                            </form>
+                                        @endforeach
+                                    </div>
+                                </td>
+                            </tr>
+                        @endif
                     @endforeach
                 </tbody>
             </table>

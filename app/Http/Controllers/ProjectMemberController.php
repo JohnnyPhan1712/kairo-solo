@@ -24,6 +24,7 @@ class ProjectMemberController extends Controller
 
         return response()->json([
             'owner' => $owner,
+            'transfer' => $request->user()->can('manage', $project), // cả dự án đã lưu trữ
             'members' => $project->members()->with('user:id,name,email')->get()->map(fn ($m) => [
                 'id' => $m->user_id, 'name' => $m->user->name, 'email' => $m->user->email, 'role' => $m->role,
             ])->sortBy([fn ($a, $b) => ($b['role'] === 'owner') <=> ($a['role'] === 'owner'), fn ($a, $b) => $a['name'] <=> $b['name']])->values(),
@@ -86,6 +87,15 @@ class ProjectMemberController extends Controller
         $this->manage($project);
 
         return response()->json(['batch_id' => $this->members->remove($project->members()->where('user_id', $user->id)->firstOrFail())]);
+    }
+
+    /** UC72: chuyển Chủ dự án (cả dự án đã lưu trữ). */
+    public function transfer(Request $request, Project $project)
+    {
+        $this->authorize('manage', $project);
+        $this->members->transfer($project, $request->validate(['user_id' => ['required', 'integer']])['user_id'], $request->user());
+
+        return response()->noContent();
     }
 
     /** 2026-11-21: tự rời dự án (cả dự án đã lưu trữ). */

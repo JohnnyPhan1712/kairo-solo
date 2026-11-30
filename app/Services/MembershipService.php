@@ -144,10 +144,11 @@ class MembershipService
     /** UC17 1b; BR13: không hạ vai trò Chủ dự án. Hạ xuống Viewer thì việc đang giao về chưa giao như khi gỡ (rà soát L4). */
     public function changeRole(ProjectMember $member, string $role): void
     {
-        if ($member->role === ProjectMember::OWNER) {
-            throw ValidationException::withMessages(['role' => 'The owner cannot be demoted. A project always has one owner.']);
-        }
         $this->audit->batch(function () use ($member, $role) {
+            $member = $this->locked($member); // đọc lại trong giao dịch: người này có thể vừa thành Chủ dự án (transfer)
+            if ($member->role === ProjectMember::OWNER) {
+                throw ValidationException::withMessages(['role' => 'The owner cannot be demoted. A project always has one owner.']);
+            }
             if ($role === ProjectMember::VIEWER) {
                 $this->unassign($member);
             }
@@ -161,11 +162,11 @@ class MembershipService
      */
     public function remove(ProjectMember $member): string
     {
-        if ($member->role === ProjectMember::OWNER) {
-            throw ValidationException::withMessages(['member' => 'The owner cannot be removed. A project always has one owner.']);
-        }
-
         return $this->audit->batch(function () use ($member) {
+            $member = $this->locked($member);
+            if ($member->role === ProjectMember::OWNER) {
+                throw ValidationException::withMessages(['member' => 'The owner cannot be removed. A project always has one owner.']);
+            }
             $this->unassign($member);
             // Rà soát L4: bỏ họ khỏi Field access của field và của cột có sẵn
             $id = $member->user_id;
@@ -191,10 +192,35 @@ class MembershipService
     {
         $member = $project->members()->where('user_id', $user->id)->firstOrFail();
         if ($member->role === ProjectMember::OWNER) {
-            throw ValidationException::withMessages(['member' => 'The owner cannot leave. Archive or delete the project instead.']);
+            throw ValidationException::withMessages(['member' => 'The owner cannot leave. Make another Editor the owner first.']);
         }
 
         return $this->remove($member);
+    }
+
+    /**
+     * BR13, UC72: chuyển Chủ dự án cho một Biên tập, chủ cũ thành Biên tập. Người chuyển là Chủ dự án; $byAdmin: quản trị
+     * viên, chỉ khi tài khoản Chủ dự án đang bị khóa. Không Undo (chủ cũ đã hết quyền; AuditService::undo chặn).
+     */
+    public function transfer(Project $project, int $toId, User $by, bool $byAdmin = false): void
+    {
+        $this->audit->batch(function () use ($project, $toId, $by, $byAdmin) {
+            $members = $project->members()->orderBy('id')->lockForUpdate()->get();
+            $from = $members->firstWhere('role', ProjectMember::OWNER);
+            abort_unless($from && ($byAdmin ? (bool) $from->user()->value('is_locked') : $from->user_id === $by->id), 403);
+            $to = $members->firstWhere('user_id', $toId);
+            if ($to?->role !== ProjectMember::EDITOR || $to->user()->value('is_locked')) {
+                throw ValidationException::withMessages(['user_id' => 'Choose an Editor of this project whose account is active.']);
+            }
+            $from->update(['role' => ProjectMember::EDITOR]); // trước: khóa duy nhất của owner_flag không cho hai chủ
+            $to->update(['role' => ProjectMember::OWNER]);
+            InboxNotification::send($to->user_id, 'added', null, $by->id, ['project_id' => $project->id, 'project' => $project->name, 'role' => ProjectMember::OWNER]);
+        });
+    }
+
+    private function locked(ProjectMember $member): ProjectMember
+    {
+        return ProjectMember::whereKey($member->id)->lockForUpdate()->firstOrFail();
     }
 
     /** Việc (kể cả việc con) đang giao cho thành viên về chưa giao; khối giờ chưa bắt đầu, section/field riêng của họ bị bỏ. */

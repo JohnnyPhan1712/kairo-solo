@@ -4,6 +4,7 @@
 // Đường dẫn của module (bảng 2.16, chương 2):
 //   GET, POST    /admin/users
 //   PATCH        /admin/users/{user}
+//   PUT          /admin/projects/{project}/owner (UC72, chủ bị khóa)
 //   GET          /admin/audit-logs
 
 use App\Http\Controllers\Admin\AuditLogController;
@@ -14,5 +15,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/users', [UserController::class, 'index'])->name('admin.users');
     Route::post('/users', [UserController::class, 'store']);
     Route::patch('/users/{user}', [UserController::class, 'update']);
+    Route::put('/projects/{project}/owner', [UserController::class, 'transferProject']);
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('admin.audit-logs');
 });

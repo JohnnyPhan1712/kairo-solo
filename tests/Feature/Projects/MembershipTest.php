@@ -17,6 +17,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /** Thành viên và lời mời: UC17, UC22 (BR13, BR17). */
@@ -41,6 +42,61 @@ class MembershipTest extends TestCase
     private function url(string $path = ''): string
     {
         return "/projects/{$this->project->id}$path";
+    }
+
+    /** UC72: Chủ dự án chuyển cho Biên tập, thành Biên tập và rời được; hai lần chuyển thì lần sau bị chặn. */
+    public function test_owner_hands_the_project_to_an_editor(): void
+    {
+        $viewer = User::factory()->create();
+        $locked = User::factory()->create(['is_locked' => true]);
+        $this->project->members()->createMany([['user_id' => $viewer->id, 'role' => 'viewer'], ['user_id' => $locked->id, 'role' => 'editor']]);
+        $put = fn (User $by, int $to) => $this->actingAs($by)->putJson($this->url('/owner'), ['user_id' => $to]);
+
+        $put($this->editor, $this->editor->id)->assertForbidden();
+        foreach ([$viewer->id, $locked->id, $this->owner->id, User::factory()->create()->id, 'x'] as $id) {
+            $this->actingAs($this->owner)->putJson($this->url('/owner'), ['user_id' => $id])->assertJsonValidationErrors('user_id');
+        }
+        $this->project->update(['archived_at' => now()]); // dự án lưu trữ vẫn chuyển được
+        $this->getJson($this->url('/members'))->assertJson(['owner' => false, 'transfer' => true]);
+        $put($this->owner, $this->editor->id)->assertNoContent();
+
+        $this->assertSame(['editor', 'owner'], [$this->project->roleOf($this->owner), $this->project->roleOf($this->editor)]);
+        $this->assertSame(1, $this->project->members()->where('role', 'owner')->count());
+        $put($this->owner, $this->editor->id)->assertForbidden();
+        $this->assertStringContainsString('made you the owner', app(InboxService::class)->feed($this->editor)[0]['text']);
+
+        $batch = DB::table('audit_logs')->where('auditable_type', 'project_member')->latest('id')->value('batch_id');
+        $this->actingAs($this->owner)->postJson("/undo/$batch")->assertForbidden(); // không Undo lấy lại được quyền
+        $this->assertSame('owner', $this->project->roleOf($this->editor));
+        $this->deleteJson($this->url('/membership'))->assertOk();
+        $this->assertNull($this->project->roleOf($this->owner));
+    }
+
+    /** Undo lô cũ (thêm, đổi vai trò) không gỡ, không hạ được người nay đã là Chủ dự án. */
+    public function test_undoing_an_older_role_change_cannot_touch_the_new_owner(): void
+    {
+        $this->actingAs($this->owner)->patchJson($this->url("/members/{$this->editor->id}"), ['role' => 'viewer'])->assertNoContent();
+        $this->patchJson($this->url("/members/{$this->editor->id}"), ['role' => 'editor'])->assertNoContent();
+        $batch = DB::table('audit_logs')->where('auditable_type', 'project_member')->latest('id')->value('batch_id');
+        $this->putJson($this->url('/owner'), ['user_id' => $this->editor->id])->assertNoContent();
+        $this->postJson("/undo/$batch")->assertForbidden();
+        $this->assertSame('owner', $this->project->roleOf($this->editor));
+    }
+
+    /** Yêu cầu đã qua kiểm quyền trước khi người kia thành chủ: không hạ, không gỡ được chủ mới. */
+    public function test_a_stale_request_cannot_demote_or_remove_the_new_owner(): void
+    {
+        $stale = $this->project->members()->where('user_id', $this->editor->id)->first();
+        $service = app(MembershipService::class);
+        $service->transfer($this->project, $this->editor->id, $this->owner);
+        foreach ([fn () => $service->changeRole($stale, 'viewer'), fn () => $service->remove($stale)] as $try) {
+            try {
+                $try();
+                $this->fail('expected a refusal');
+            } catch (ValidationException) {
+            }
+        }
+        $this->assertSame('owner', $this->project->roleOf($this->editor));
     }
 
     /** Rà soát S2: mời qua email tối đa 10 request mỗi phút mỗi người, và mỗi dự án tối đa 100 lời mời đang chờ. */

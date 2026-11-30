@@ -130,6 +130,12 @@ export default function register(Alpine) {
     Alpine.data('shareDialog', (id) => ({
         loaded: false,
         owner: false,
+        transfer: false, // chuyển được Chủ dự án (cả dự án đã lưu trữ)
+        roles: {
+            owner: ['Owner', 'Full access to change settings, modify, or delete the project.'],
+            editor: ['Editor', 'Can add, edit, and delete anything in the project.'],
+            viewer: ['Viewer', 'Can view, but can\'t add comments or edit the project.'],
+        },
         members: [],
         pending: [],
         links: { editor: null, viewer: null },
@@ -139,13 +145,13 @@ export default function register(Alpine) {
         skipped: [],
         unknown: [],
         resetting: null,
-        ask: null,
+        ask: null, // menu vai trò đang hỏi lại: 'owner' | 'remove'
         base: `/projects/${id}`,
         get emails() { return this.text.split(/[\s,;]+/).filter(Boolean) },
         async load() {
             try {
                 const d = await api('GET', this.base + '/members');
-                Object.assign(this, { owner: d.owner, members: d.members, pending: d.pending, links: { editor: null, viewer: null, ...d.links }, loaded: true });
+                Object.assign(this, { owner: d.owner, transfer: d.transfer, members: d.members, pending: d.pending, links: { editor: null, viewer: null, ...d.links }, loaded: true });
             } catch (e) {
                 this.fail(e);
             }
@@ -200,6 +206,16 @@ export default function register(Alpine) {
                 this.fail(e);
             }
         },
+        // Chỉ Biên tập thành Chủ dự án được (BR13); dự án đã lưu trữ chỉ còn việc chuyển chủ
+        rolesFor(m) { return [...(this.transfer && m.role === 'editor' ? ['owner'] : []), ...(this.owner ? ['editor', 'viewer'] : [])] },
+        async makeOwner(m) {
+            try {
+                await api('PUT', `${this.base}/owner`, { user_id: m.id });
+                location.href = `${this.base}?share`; // quyền của mình đổi nên tải lại cả trang, mở lại hộp Share
+            } catch (e) {
+                this.fail(e);
+            }
+        },
         async remove(m) {
             try {
                 await api('DELETE', `${this.base}/members/${m.id}`);
@@ -210,7 +226,7 @@ export default function register(Alpine) {
                 this.fail(e);
             }
         },
-        label(role) { return role === 'editor' ? 'Editor' : 'Viewer' },
+        label(role) { return this.roles[role]?.[0] ?? role },
     }));
 
     // Đầu trang dự án (projects/partials/head): đổi tên tại chỗ (UC16 1a); Đợt 25 như Asana: ☆, Set status, menu ⌄

@@ -242,6 +242,10 @@ class AuditService
         }
         // Gỡ import không hoàn tác lại được (dòng Import đã ghi Undone); việc lấy lại từng cái ở Trash
         abort_if($logs->contains('action', 'import_undone'), 422, 'An undone import cannot be brought back. Restore the tasks from Trash.');
+        // BR13: không Undo lô chuyển chủ, cũng không Undo lô cũ (mời, đổi vai trò) của người nay là Chủ dự án
+        $members = $logs->where('auditable_type', 'project_member');
+        abort_if($members->contains(fn ($l) => $l->action === 'updated' && in_array(ProjectMember::OWNER, [$l->old_values['role'] ?? null, $l->new_values['role'] ?? null], true))
+            || ($members->isNotEmpty() && ProjectMember::whereIn('id', $members->pluck('auditable_id'))->where('role', ProjectMember::OWNER)->exists()), 403, 'A change of owner cannot be undone.');
         $root = $logs->first();
         abort_unless($root->user_id === $user->id && $root->created_at->gt(now()->subSeconds($within)), 403);
         $items = $long ? $logs->unique('project_id') : collect([$root]); // lô MCP có thể trải nhiều dự án: xét quyền dòng đầu của mỗi dự án
