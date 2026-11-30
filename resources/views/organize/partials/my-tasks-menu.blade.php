@@ -42,7 +42,7 @@
                         <li>The body will be the task description</li>
                         <li>All email attachments will be attached to the task</li>
                         <li>Send it from {{ $user->email }} or another email you confirmed in Settings › Account, with this address in To or Cc (not Bcc)</li>
-                        <li>Each project has its own address too, to add the task straight to that project</li>
+                        <li>Each project has its own address too, in the project's menu › Add tasks via email</li>
                     </ul>
                     <a href="{{ url('/settings/inbox-address') }}" class="mt-4 inline-block text-accent-text hover:underline">Learn more</a>
                 </div>
