@@ -10,22 +10,23 @@
 /* ---------------------------------------------------------------
    Tokens. Dark is the default. A light theme later only needs to
    override these variables under [data-theme='light'].
-   Three neutral layers share a faint green-blue cast (hue 225).
+   Dark neutrals are plain grey like Notion (2026-12-01); light ones
+   keep a faint cast (hue 225).
    --------------------------------------------------------------- */
 :root {
     color-scheme: dark;
 
-    --bg: oklch(0.185 0.01 225);
-    --rail: oklch(0.158 0.01 225);
-    --panel: oklch(0.225 0.011 225);
-    --raised: oklch(0.265 0.012 225);
-    --hover: oklch(0.295 0.013 225);
-    --line: oklch(0.33 0.012 225);
-    --line-strong: oklch(0.44 0.013 225);
+    --bg: oklch(0.213 0 0);
+    --rail: oklch(0.244 0 0);
+    --panel: oklch(0.252 0 0);
+    --raised: oklch(0.272 0 0);
+    --hover: oklch(0.304 0 0);
+    --line: oklch(0.328 0 0);
+    --line-strong: oklch(0.438 0 0);
 
-    --fg: oklch(0.955 0.004 225);
-    --fg-2: oklch(0.79 0.008 225);
-    --fg-3: oklch(0.685 0.01 225);
+    --fg: oklch(0.924 0.001 106);
+    --fg-2: oklch(0.783 0.002 106);
+    --fg-3: oklch(0.698 0.002 106);
 
     --accent: oklch(0.74 0.12 248);
     --on-accent: oklch(0.2 0.02 250);
@@ -162,7 +163,8 @@
         caret-color: var(--accent);
     }
 
-    ::placeholder {
+    :root input::placeholder,
+    :root textarea::placeholder { /* :root beats the blue-grey of the forms plugin */
         color: var(--fg-3);
         opacity: 1;
     }
