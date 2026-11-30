@@ -46,7 +46,8 @@ class TemplateService
             ])->values()->all(),
             'work_days' => $project->work_days ?? 'all',
             'milestones' => $withTasks ? [] : $project->tasks()->where('is_milestone', true)->whereNull('parent_id')->orderBy('position')->pluck('title')->all(),
-            'tasks' => $withTasks ? $this->taskContent($user, $project, array_keys($people)) : [],
+            // Giá trị People (người) và Date (ngày tuyệt đối của dự án gốc) không chép
+            'tasks' => $withTasks ? $this->taskContent($user, $project, $fields->whereIn('type', ['people', 'date'])->map(fn (Field $f) => (string) $f->id)->all()) : [],
             'views' => $project->views()->orderBy('position')->get()->map(fn ($v) => [
                 // Page ghim là page của dự án gốc: không mang sang
                 'name' => $v->name, 'type' => $v->type, 'config' => collect($v->config ?? [])->except('page')->map(fn ($c, $k) => $k === 'filters' && is_array($c) ? array_diff_key($c, $people) : $c)->all(), 'is_default' => (bool) $v->is_default,
@@ -59,9 +60,10 @@ class TemplateService
     /**
      * BR112, như Asana: việc chưa xong (việc cha trước con, việc con của việc cha đã xong thì bỏ), ngày thành số ngày sau
      * mốc chuẩn (ngày sớm nhất của các việc, Kairo chưa có ngày bắt đầu dự án), đếm ngày làm việc khi Work days = business.
-     * Bỏ người phụ trách, giá trị field People, ảnh và link tệp trong mô tả; phụ thuộc giữa các việc được chép giữ lại.
+     * Bỏ người phụ trách, giá trị field People, Date, ảnh và link tệp trong mô tả; phụ thuộc giữa các việc được chép giữ lại.
+     * shortcut: business đếm T2–T6 nên ngày cuối tuần dồn sang thứ Hai (bắt đầu T7, hạn T2 thành cùng ngày, mất ngày bắt đầu), như Asana.
      */
-    private function taskContent(User $user, Project $project, array $people): array
+    private function taskContent(User $user, Project $project, array $skip): array
     {
         $tasks = $project->tasks()->where('status', '!=', Task::DONE)->orderByRaw('parent_id IS NOT NULL')->orderBy('position')->orderBy('id')->get();
         $parents = $tasks->whereNull('parent_id')->pluck('id')->flip();
@@ -84,7 +86,7 @@ class TemplateService
             'start' => $offset($t->start_date?->toDateString()), 'start_time' => $t->start_time ? substr($t->start_time, 0, 5) : null,
             'due' => $offset(substr($due($t), 0, 10)), 'due_time' => substr($due($t), 11) ?: null,
             'repeat' => $t->repeat, 'estimate' => $t->estimate_minutes,
-            'fields' => array_diff_key($t->field_values ?? [], array_flip($people)),
+            'fields' => array_diff_key($t->field_values ?? [], array_flip($skip)),
             'blocked_by' => $deps->get($t->id)?->pluck('blocked_by_id')->all() ?? [],
         ])->all();
     }
@@ -145,11 +147,8 @@ class TemplateService
             $task->save();
             $made[$r['id']] = $task;
         }
-        foreach ($rows as $r) {
-            if ($r['blocked_by']) {
-                $made[$r['id']]->blockedBy()->attach(array_map(fn ($b) => $made[$b]->id, $r['blocked_by']));
-            }
-        }
+        $deps = collect($rows)->flatMap(fn ($r) => array_map(fn ($b) => ['task_id' => $made[$r['id']]->id, 'blocked_by_id' => $made[$b]->id], $r['blocked_by']));
+        DB::table('task_dependencies')->insert($deps->all()); // một câu lệnh cho cả mẫu
     }
 
     /** Thay id field cũ (giá trị hoặc khóa là chuỗi id đó) bằng id mới, ở mọi tầng của cấu hình. */

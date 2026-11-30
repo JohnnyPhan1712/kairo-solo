@@ -22,7 +22,7 @@ class CreateProjectTool extends KairoTool
     public function handle(Request $request, ProjectService $projects, AuditService $audit): ResponseFactory
     {
         $user = $this->user($request);
-        $in = $request->validate(['name' => 'required|string|max:100', 'template_id' => 'nullable|integer', 'start_date' => 'nullable|date_format:Y-m-d']);
+        $in = $request->validate(['name' => 'required|string|max:100', 'template_id' => 'nullable|integer', 'start_date' => 'nullable|date_format:Y-m-d|after:2000-01-01|before:2100-01-01']);
         $template = null;
         if ($in['template_id'] ?? null) { // như ProjectController::store: chỉ mẫu của chính mình
             $template = $user->projectTemplates()->find($in['template_id'])

@@ -54,11 +54,12 @@ class TemplateTasksTest extends TestCase
     public function test_tasks_come_back_with_dates_counted_from_the_chosen_start_in_work_days(): void
     {
         $people = $this->source->fields()->create(['name' => 'Reviewers', 'type' => 'people', 'position' => 3]);
+        $review = $this->source->fields()->create(['name' => 'Review on', 'type' => 'date', 'position' => 4]);
         $doing = $this->section($this->source)->options[1]['id'];
         $high = $this->prio->options[0]['id'];
         $a = $this->task('Plan', ['start' => '2026-11-30', 'due' => '2026-12-02T15:00', 'assignee_id' => $this->me->id, 'estimate_minutes' => 90, 'repeat' => null,
             'description' => '<p>Read this <img src="/attachments/5/raw" alt="x"> and <a href="/attachments/5">spec.pdf</a></p>',
-            'field_values' => [$this->section($this->source)->id => $doing, $this->prio->id => $high, $people->id => [(string) $this->me->id]]]);
+            'field_values' => [$this->section($this->source)->id => $doing, $this->prio->id => $high, $people->id => [(string) $this->me->id], $review->id => '2026-12-03']]);
         $this->task('Plan detail', ['parent_id' => $a->id, 'due' => '2026-12-01', 'estimate_minutes' => 60]);
         $this->task('Shipped', ['status' => 'done', 'completed_at' => now(), 'due' => '2026-12-01']);
         $gone = $this->task('Thrown away', ['due' => '2026-12-01']);
@@ -94,6 +95,7 @@ class TemplateTasksTest extends TestCase
         $this->assertSame($high, $tasks['Plan']->field_values[$prio->id]);
         $this->assertSame($doing, $tasks['Plan']->field_values[$this->section($new)->id]);
         $this->assertArrayNotHasKey($copyPeople->id, $tasks['Plan']->field_values);
+        $this->assertArrayNotHasKey($new->fields()->where('name', 'Review on')->value('id'), $tasks['Plan']->field_values);
         $this->assertStringNotContainsString('<img', $tasks['Plan']->description);
         $this->assertStringNotContainsString('/attachments/', $tasks['Plan']->description);
         $this->assertStringContainsString('spec.pdf', $tasks['Plan']->description);
