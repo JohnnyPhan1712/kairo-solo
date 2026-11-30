@@ -38,6 +38,15 @@ class ProjectToolsTest extends McpTestCase
         $this->assertSame([...Field::PROJECT_SECTIONS, 'Review', 'Blocked'], array_column(Field::sectionOf($team)->options, 'name'));
         $this->assertNotEmpty($done['batch_id']);
 
+        // BR110: trạng thái là một bài cập nhật, Undo gỡ bài
+        $post = $this->data($this->mcp('update_project', ['project_id' => $team->id, 'status' => 'off_track', 'status_text' => 'Late <b>again</b>']));
+        $latest = $this->data($this->mcp('get_project', ['project_id' => $team->id]))['status_update'];
+        $this->assertSame(['off_track', 'Late <b>again</b>'], [$latest['status'], $latest['text']]);
+        $this->mcp('undo', ['batch_id' => $post['batch_id']]);
+        $this->assertSame('at_risk', $team->fresh()->status);
+        $this->mcp('update_project', ['project_id' => $team->id, 'status' => null])->assertHasErrors();
+        $this->mcp('update_project', ['project_id' => $team->id, 'status_text' => 'No label'])->assertHasErrors(); // không có status thì bài không được đăng
+
         $this->data($this->mcp('update_project', ['project_id' => $team->id, 'name' => 'Renamed', 'archived' => true], $this->other));
         $this->assertSame('Renamed', $team->fresh()->name);
         $this->mcp('update_project', ['project_id' => $team->id, 'status' => 'on_track'])->assertHasErrors(); // lưu trữ: chỉ đọc

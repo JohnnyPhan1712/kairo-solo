@@ -324,6 +324,7 @@ export const FIELD_TYPES = {
 // A Page tab is one page pinned to the tab bar (config.page, like an Asana Page tab): adding one makes a new page,
 // removing it only unpins the page. Removing a Documents or the Dashboard tab deletes nothing either.
 export const VIEW_TYPES = {
+    overview: { label: 'Overview', icon: 'info', hint: 'Align your team on project details', project: true }, // BR110
     list: { label: 'List', icon: 'list', hint: 'Organize tasks in a table', many: true },
     board: { label: 'Board', icon: 'columns-3', hint: 'Track work in a Kanban view', many: true },
     timeline: { label: 'Gantt', icon: 'chart-gantt', hint: 'Plan dates and dependencies', project: true, many: true },
@@ -341,12 +342,12 @@ export const EMBED_SOURCES = [['YouTube', 'Add a video', 'play'], ['Vimeo', 'Add
     ['Google Slides', 'Add a deck', 'presentation'], ['Figma', 'Add designs', 'pen-tool'], ['Canva', 'Add designs', 'palette'], ['Loom', 'Add a Loom', 'play']];
 export const DEFAULT_TABS = {
     my: ['list', 'board', 'calendar', 'dashboard', 'documents', 'meetings'],
-    project: ['list', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings'],
+    project: ['overview', 'list', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings'],
 };
-// Tabs saved before Documents and Page tabs: Files became Documents; the Pages list and Overview are gone. A config key
+// Tabs saved before Documents and Page tabs: Files became Documents; the Pages list is gone. A config key
 // the saved tab lacks takes its default.
 export const migrateTab = (v) => {
-    if (['pages', 'overview', 'activity'].includes(v.type)) return null; // Activity is a panel now (decision 2026-10-28)
+    if (['pages', 'activity'].includes(v.type)) return null; // Activity is a panel now (decision 2026-10-28)
     const docs = v.type === 'files' ? { type: 'documents', name: v.name === 'Files' ? 'Documents' : v.name } : {};
     // An empty object comes back from the server as [], and field ids as its indexes would leave holes
     const filters = Object.fromEntries(Object.entries(v.config?.filters || {}).filter(([, r]) => r));

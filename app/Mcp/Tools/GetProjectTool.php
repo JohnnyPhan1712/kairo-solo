@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Support\Html;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -11,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_project')]
-#[Description('Get one project: settings (status, due date, color, work days, archived), the user\'s role, members with role and email, fields with option ids (the section is one) and its tabs. Tasks are in get_project_tasks.')]
+#[Description('Get one project: settings (status, due date, color, work days, archived, description), the latest status update, the user\'s role, members with role and email, fields with option ids (the section is one) and its tabs. Tasks are in get_project_tasks.')]
 #[IsReadOnly]
 class GetProjectTool extends KairoTool
 {
@@ -25,7 +26,10 @@ class GetProjectTool extends KairoTool
                 'due_date' => $project->due_date?->toDateString(),
                 'archived' => (bool) $project->archived_at,
                 'role' => $project->roleOf($user),
+                'description' => Html::plain($project->description),
             ],
+            'status_update' => ($u = $project->statusUpdates()->with('author:id,name')->latest('id')->first())
+                ? $u->only('title', 'status') + ['text' => Html::plain($u->body), 'author' => $u->author?->name, 'at' => $u->created_at->toIso8601String()] : null,
             'members' => $project->members()->with('user:id,name,email')->get()
                 ->map(fn ($m) => ['id' => $m->user_id, 'name' => $m->user?->name, 'email' => $m->user?->email, 'role' => $m->role])->all(),
             'fields' => $this->fields($project, $user),

@@ -71,16 +71,6 @@ class ProjectController extends Controller
             'due_date' => $project->due_date?->toDateString(), 'work_days' => $project->work_days, 'time_tracking' => $project->time_tracking, 'color' => $project->color]);
     }
 
-    /** Đợt 25, Set status như Asana: chỉ là nhãn; chủ dự án và editor đổi được (dự án lưu trữ thì không). */
-    public function status(Request $request, Project $project)
-    {
-        $this->authorize('edit', $project);
-        $status = $request->validate(['status' => ['present', 'nullable', 'in:'.implode(',', Project::STATUSES)]])['status'];
-        $project->update(['status' => $status]);
-
-        return response()->json(['status' => $project->status]);
-    }
-
     /** UC16 1c: trả batch_id cho Undo. */
     public function destroy(Project $project)
     {

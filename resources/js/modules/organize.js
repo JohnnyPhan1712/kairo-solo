@@ -1024,7 +1024,12 @@ export default function register(Alpine) {
             case 'project.import_undone': return said(`undid the import of ${tasksN(r.new?.count)} from`, { act: 'undid', kind: 'import', name: r.new?.file, n: r.new?.count });
             case 'project.updated':
                 return r.new && 'name' in r.new ? said('renamed the project', { name: '', plain: true, old: r.old.name, new: r.new.name })
-                    : said(r.new?.archived_at ? 'archived the project' : 'unarchived the project');
+                    : r.new && 'archived_at' in r.new ? said(r.new.archived_at ? 'archived the project' : 'unarchived the project')
+                    : said(`changed the project ${[['status', 'status'], ['due_date', 'due date'], ['color', 'color']].filter(([k]) => r.new && k in r.new).map(([, v]) => v).join(' and ') || 'settings'}`, { name: '' });
+            case 'status_update.created': return said('posted the status update');
+            case 'status_update.updated': return said('edited the status update');
+            case 'status_update.deleted': return said('deleted the status update');
+            case 'status_update.restored': return said('restored the status update');
             case 'project_member.created': return self ? said('joined the project', { name: '' }) : said('added');
             case 'project_member.updated': return said('changed the role of', { act: 'role', old: ROLE[r.old?.role], new: ROLE[r.new?.role] });
             case 'project_member.deleted': return self ? said('left the project', { name: '' }) : said('removed');

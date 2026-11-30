@@ -33,8 +33,9 @@
             },
             // What the row's name opens, if anything (UC39 step 4, 4a, 4c).
             canOpen(r) {
-                if (r.state || !['task', 'subtask', 'page', 'message'].includes(r.kind)) return false;
+                if (r.state || !['task', 'subtask', 'page', 'message', 'status_update'].includes(r.kind)) return false;
                 if (!window.taskSync) return true;
+                if (r.kind === 'status_update') return this.$store.overview.updates.some((u) => u.id === r.ref);
                 return r.kind === 'page' ? this.st.pages.some((p) => p.id === r.ref) : r.kind === 'message' ? this.st.messages.some((m) => m.id === r.ref) : !!this.st.get(r.ref);
             },
             older() {
@@ -45,6 +46,7 @@
                 this.act = false;
                 if (r.kind === 'task' || r.kind === 'subtask') return (this.panel = r.ref);
                 if (r.kind === 'page') return this.openPage(this.st.pages.find((p) => p.id === r.ref));
+                if (r.kind === 'status_update') return this.$store.overview.show(r.ref);
                 if (r.kind === 'message') {
                     const m = this.views.find((v) => v.type === 'messages');
                     if (m) this.openView(m.id);

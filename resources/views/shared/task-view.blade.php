@@ -894,6 +894,7 @@
 </template>
 
 @include('shared.dashboard')
+@include('shared.overview')
 @include('shared.messages')
 @include('shared.meetings')
 @include('shared.timesheets')

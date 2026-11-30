@@ -46,7 +46,7 @@ class ViewController extends Controller
         $data = $request->validate($this->configRules('tab.') + [
             'scope' => ['required', 'string', 'max:20'],
             'tab.id' => ['required', 'string', 'max:40'],
-            'tab.type' => ['required', 'in:list,board,timeline,calendar,page,documents,dashboard,messages,embed,meetings,timesheets'],
+            'tab.type' => ['required', 'in:list,board,timeline,calendar,page,documents,dashboard,messages,embed,meetings,timesheets,overview'],
             'tab.name' => ['required', 'string', 'max:255'],
             'after' => ['nullable', 'string', 'max:40'],
         ]);
@@ -156,14 +156,14 @@ class ViewController extends Controller
         return response()->json($this->state->tabs($owner->views()->orderBy('position')->get()));
     }
 
-    /** BR11: luôn còn một List; Dashboard, Messages tối đa một; Timeline, Messages, Embed chỉ ở dự án; Embed chỉ giữ link nhúng được. */
+    /** BR11: luôn còn một List; Overview, Dashboard, Messages, Meetings, Timesheets tối đa một; Overview, Timeline, Messages, Embed chỉ ở dự án; Embed chỉ giữ link nhúng được. */
     private function check(Collection $views, ?Project $project): void
     {
         $types = $views->pluck('type');
         $problem = match (true) {
             ! $types->contains('list') => 'Keep at least one List tab.',
-            $types->filter(fn ($t) => in_array($t, ['dashboard', 'messages', 'meetings', 'timesheets']))->duplicates()->isNotEmpty() => 'There can be only one Dashboard, Messages, Meetings and Timesheets tab.',
-            ! $project && $types->intersect(['timeline', 'messages', 'embed', 'timesheets'])->isNotEmpty() => 'Gantt, Messages, Embed and Timesheets are project tabs.',
+            $types->filter(fn ($t) => in_array($t, ['overview', 'dashboard', 'messages', 'meetings', 'timesheets']))->duplicates()->isNotEmpty() => 'There can be only one Overview, Dashboard, Messages, Meetings and Timesheets tab.',
+            ! $project && $types->intersect(['overview', 'timeline', 'messages', 'embed', 'timesheets'])->isNotEmpty() => 'Overview, Gantt, Messages, Embed and Timesheets are project tabs.',
             $views->contains(fn ($v) => $v->type === 'embed' && filled($v->config['url'] ?? null) && ! Embed::src($v->config['url'])) => self::BAD_LINK,
             default => null,
         };

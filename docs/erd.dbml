@@ -101,7 +101,8 @@ Table projects {
   id bigint [pk, increment]
   name varchar(100) [not null, note: 'tối đa 100 ký tự (UC16)']
   color varchar(20)
-  status varchar(16) [note: 'nhãn Set status của dự án']
+  status varchar(16) [note: 'nhãn của bài cập nhật mới nhất (BR110)']
+  description mediumtext [note: 'mô tả dự án, HTML đã lọc']
   due_date date [note: 'hạn của cả dự án']
   archived_at timestamp
   dependency_shift varchar(16) [not null, default: 'none', note: 'dời theo phụ thuộc: none | maintain | consume']
@@ -140,6 +141,19 @@ Table project_invitations {
   created_at timestamp
 
   Note: 'BR17: mỗi email một lời mời đang chờ trong một dự án; mỗi dự án tối đa một invite link đang bật cho mỗi vai trò. Kiểm tra trong MembershipService (MySQL không có chỉ mục duy nhất có điều kiện)'
+}
+
+Table status_updates {
+  id bigint [pk, increment]
+  project_id bigint [not null]
+  author_id bigint [not null]
+  status varchar(20) [not null, note: 'on_track | at_risk | off_track | on_hold | complete | dropped']
+  title varchar(255) [not null]
+  body mediumtext [note: 'HTML đã lọc']
+  edited_at timestamp
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
 }
 
 Table messages {
@@ -606,6 +620,8 @@ Ref: project_members.user_id > users.id [delete: cascade]
 Ref: project_invitations.project_id > projects.id [delete: cascade]
 Ref: project_invitations.invited_by > users.id [delete: restrict]
 Ref: messages.project_id > projects.id [delete: cascade]
+Ref: status_updates.project_id > projects.id [delete: cascade]
+Ref: status_updates.author_id > users.id
 Ref: messages.author_id > users.id [delete: restrict]
 Ref: comments.task_id > tasks.id [delete: cascade]
 Ref: comments.message_id > messages.id [delete: cascade]

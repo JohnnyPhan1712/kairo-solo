@@ -61,7 +61,11 @@ class TemplateService
                 'options' => $f['options'], 'format' => $f['format'] ?? null, 'position' => $i + 2])->id;
         }
         unset($map['']);
-        foreach (collect($c['views'] ?? [])->values() as $i => $v) {
+        $views = collect($c['views'] ?? [])->values();
+        if ($views->isNotEmpty() && ! $views->contains('type', 'overview')) {
+            $views->prepend(['name' => 'Overview', 'type' => 'overview', 'config' => [], 'is_default' => false]); // mẫu lưu trước BR110
+        }
+        foreach ($views as $i => $v) {
             $project->views()->create(['name' => $v['name'], 'type' => $v['type'], 'config' => $this->remap($v['config'], $map),
                 'position' => $i, 'is_default' => $v['is_default']]);
         }

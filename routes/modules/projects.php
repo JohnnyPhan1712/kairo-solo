@@ -8,6 +8,7 @@
 //   GET, POST    /tasks/{task}/comments; PATCH, DELETE /comments/{comment} (UC19)
 //   GET, POST    /projects/{project}/messages; DELETE /messages/{message}; POST /messages/{message}/comments (UC20)
 //   POST         /projects/{project}/import, /projects/{project}/import/confirm (UC21)
+//   POST         /projects/{project}/status-updates; PATCH, DELETE /status-updates/{update}; PATCH /projects/{project}/description (BR110)
 //   POST         /projects/{project}/template; DELETE /project-templates/{template} (mẫu dự án tự lưu, 2026-11-05)
 
 use App\Http\Controllers\CommentController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMemberController;
+use App\Http\Controllers\StatusUpdateController;
 use App\Http\Controllers\TemplateController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,7 +27,11 @@ Route::middleware('auth')->group(function () {
     Route::patch('/projects/{project}', [ProjectController::class, 'update']);
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
     Route::patch('/projects/{project}/star', [ProjectController::class, 'star']);
-    Route::patch('/projects/{project}/status', [ProjectController::class, 'status']);
+    // BR110: cập nhật trạng thái, mô tả dự án (Overview)
+    Route::post('/projects/{project}/status-updates', [StatusUpdateController::class, 'store'])->middleware('throttle:6,1,status-updates'); // mỗi bài báo Inbox mọi thành viên
+    Route::patch('/status-updates/{update}', [StatusUpdateController::class, 'update'])->middleware('throttle:30,1,status-edit');
+    Route::delete('/status-updates/{update}', [StatusUpdateController::class, 'destroy'])->middleware('throttle:30,1,status-edit');
+    Route::patch('/projects/{project}/description', [StatusUpdateController::class, 'description'])->middleware('throttle:60,1,description');
     Route::get('/projects/{project}/baseline', [ProjectController::class, 'baseline'])->middleware('throttle:30,1,baseline'); // G4: Baseline của Gantt (rà soát: đọc nhật ký nặng)
     Route::get('/projects/{project}/contribution/export', [ProjectController::class, 'exportContribution'])->name('projects.contribution.export');
     Route::post('/projects/{project}/import', [ProjectController::class, 'import']);

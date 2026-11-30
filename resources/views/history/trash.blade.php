@@ -3,8 +3,8 @@
      chỉ đọc: History chỉ xem (t.deleted nên không có Restore this value). --}}
 @php
     $types = ['task' => ['Task', 'square-check'], 'subtask' => ['Subtask', 'corner-down-right'], 'page' => ['Page', 'file-text'], 'comment' => ['Comment', 'message-square'],
-        'message' => ['Message', 'message-square'], 'file' => ['File', 'paperclip'], 'link' => ['Link', 'link'], 'project' => ['Project', 'folder-kanban'], 'calendar_source' => ['Calendar', 'calendar']];
-    $wherePrefix = ['task' => 'in', 'subtask' => 'of', 'page' => 'in', 'comment' => 'on', 'message' => 'in', 'file' => 'on', 'link' => 'on', 'project' => 'in', 'calendar_source' => 'in'];
+        'message' => ['Message', 'message-square'], 'status_update' => ['Status update', 'info'], 'file' => ['File', 'paperclip'], 'link' => ['Link', 'link'], 'project' => ['Project', 'folder-kanban'], 'calendar_source' => ['Calendar', 'calendar']];
+    $wherePrefix = ['task' => 'in', 'subtask' => 'of', 'page' => 'in', 'comment' => 'on', 'message' => 'in', 'status_update' => 'in', 'file' => 'on', 'link' => 'on', 'project' => 'in', 'calendar_source' => 'in'];
 @endphp
 <x-app-shell title="Trash" active="trash">
     <script>window.taskState = @js($state);</script>

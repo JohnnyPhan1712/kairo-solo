@@ -36,18 +36,14 @@ class ProjectTest extends TestCase
         $this->get('/projects')->assertOk()->assertSee('Mine')->assertSee('Team');
     }
 
-    /** Đợt 25: Set status (chủ dự án, editor), Project settings và Set color (chỉ chủ dự án). */
-    public function test_status_settings_and_color(): void
+    /** Đợt 25: Project settings và Set color (chỉ chủ dự án). */
+    public function test_settings_and_color(): void
     {
         $viewer = User::factory()->create();
         $this->project->members()->create(['user_id' => $viewer->id, 'role' => ProjectMember::VIEWER]);
         $url = "/projects/{$this->project->id}";
 
-        $this->actingAs($this->editor)->patchJson("$url/status", ['status' => 'at_risk'])->assertOk()->assertJsonPath('status', 'at_risk');
-        $this->actingAs($viewer)->patchJson("$url/status", ['status' => 'on_track'])->assertForbidden();
-        $this->actingAs($this->owner)->patchJson("$url/status", ['status' => 'great'])->assertUnprocessable();
-        $this->patchJson("$url/status", ['status' => null])->assertOk()->assertJsonPath('status', null);
-
+        $this->actingAs($this->owner);
         $this->patchJson($url, ['due_date' => '2026-12-20', 'work_days' => 'business', 'color' => 4])->assertOk()
             ->assertJson(['due_date' => '2026-12-20', 'work_days' => 'business', 'color' => 4]);
         $this->patchJson($url, ['color' => 17])->assertUnprocessable();

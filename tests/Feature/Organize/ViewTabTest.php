@@ -32,10 +32,10 @@ class ViewTabTest extends TestCase
 
         // người kia vẫn cầm danh sách cũ (không có va): thêm không kiểm version
         $this->actingAs($editor)->postJson('/views', ['scope' => $scope, 'tab' => ['id' => 'vb', 'type' => 'list', 'name' => 'Theirs'], 'after' => 'list'])
-            ->assertOk()->assertJsonPath('tabs.1.id', 'vb');
+            ->assertOk()->assertJsonPath('tabs.2.id', 'vb');
 
         $keys = $project->views()->orderBy('position')->get()->map(fn ($v) => $v->config['key'] ?? $v->type)->all();
-        $this->assertSame(['list', 'vb', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings', 'va'], $keys);
+        $this->assertSame(['overview', 'list', 'vb', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings', 'va'], $keys);
         $this->assertNotSame($version, $this->getJson('/projects/'.$project->id)->json('views.'.$scope.'.version'));
     }
 
@@ -50,10 +50,10 @@ class ViewTabTest extends TestCase
 
         $this->actingAs($editor)->patchJson('/views/board', ['scope' => $scope, 'name' => 'Cards', 'version' => $stale])->assertStatus(409);
         $this->deleteJson('/views/board', ['scope' => $scope, 'version' => $stale])->assertStatus(409);
-        $this->putJson('/views/order', ['scope' => $scope, 'ids' => ['board', 'list', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings'], 'version' => $stale])->assertStatus(409);
+        $this->putJson('/views/order', ['scope' => $scope, 'ids' => ['overview', 'board', 'list', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings'], 'version' => $stale])->assertStatus(409);
         $this->assertSame('Kanban', $project->views()->where('type', 'board')->sole()->name);
 
-        $this->patchJson('/views/board', ['scope' => $scope, 'name' => 'Cards', 'version' => $fresh])->assertOk()->assertJsonPath('tabs.1.name', 'Cards');
+        $this->patchJson('/views/board', ['scope' => $scope, 'name' => 'Cards', 'version' => $fresh])->assertOk()->assertJsonPath('tabs.2.name', 'Cards');
     }
 
     public function test_each_change_touches_one_tab_and_keeps_the_others_rows(): void
@@ -64,14 +64,14 @@ class ViewTabTest extends TestCase
         $this->actingAs($owner);
 
         $this->deleteJson('/views/calendar', ['scope' => $scope])->assertOk();
-        $this->putJson('/views/order', ['scope' => $scope, 'ids' => ['board', 'list', 'timeline', 'dashboard', 'documents', 'messages', 'meetings']])->assertOk();
+        $this->putJson('/views/order', ['scope' => $scope, 'ids' => ['overview', 'board', 'list', 'timeline', 'dashboard', 'documents', 'messages', 'meetings']])->assertOk();
         $this->patchJson('/views/board', ['scope' => $scope, 'default' => true, 'config' => ['zoom' => 'month']])->assertOk()->assertJsonPath('def', 'board');
 
         $after = $project->views()->orderBy('position')->get();
-        $this->assertSame(['board', 'list', 'timeline', 'dashboard', 'documents', 'messages', 'meetings'], $after->pluck('type')->all());
+        $this->assertSame(['overview', 'board', 'list', 'timeline', 'dashboard', 'documents', 'messages', 'meetings'], $after->pluck('type')->all());
         $this->assertEquals($ids->except('calendar')->sort()->values(), $after->pluck('id')->sort()->values()); // cùng dòng, không tạo lại
-        $this->assertSame([true, false], [$after[0]->is_default, $after[1]->is_default]);
-        $this->assertSame(['key' => 'board', 'zoom' => 'month'], $after[0]->config);
+        $this->assertSame([true, false], [$after[1]->is_default, $after[2]->is_default]);
+        $this->assertSame(['key' => 'board', 'zoom' => 'month'], $after[1]->config);
 
         // thứ tự phải gồm đúng các tab đang có (thiếu hoặc lạ là danh sách đã cũ)
         $this->putJson('/views/order', ['scope' => $scope, 'ids' => ['board', 'list']])->assertStatus(409);

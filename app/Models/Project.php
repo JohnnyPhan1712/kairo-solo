@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Html;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -12,23 +13,33 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Chủ dự án chỉ lưu ở project_members.role = owner (BR13). */
-#[Fillable(['name', 'color', 'status', 'due_date', 'archived_at', 'dependency_shift', 'work_days', 'time_tracking', 'doc_categories', 'column_access'])]
+#[Fillable(['name', 'color', 'status', 'description', 'due_date', 'archived_at', 'dependency_shift', 'work_days', 'time_tracking', 'doc_categories', 'column_access'])]
 class Project extends Model
 {
     use Auditable, SoftDeletes;
 
-    /** Đợt 25: nhãn Set status (như Asana), null là chưa đặt. */
+    /** Nhãn Set status như Asana, null là chưa đặt; từ 2026-11-30 theo bài cập nhật mới nhất (StatusUpdate, BR110). */
     const STATUSES = ['on_track', 'at_risk', 'off_track', 'on_hold', 'complete', 'dropped'];
 
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
         'fields' => ['name', 'archived_at', 'status', 'due_date', 'color'],
-        'cascade' => ['tasks', 'messages', 'pages', 'attachments'], // BR14, BR41
+        'cascade' => ['tasks', 'messages', 'statusUpdates', 'pages', 'attachments'], // BR14, BR41
     ];
 
     protected function casts(): array
     {
         return ['archived_at' => 'datetime', 'due_date' => 'date', 'time_tracking' => 'boolean', 'doc_categories' => 'array', 'column_access' => 'array'];
+    }
+
+    /**
+     * Mô tả dự án (Overview): HTML của editor, lọc như mô tả việc.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function description(): Attribute
+    {
+        return Attribute::set(fn (?string $v) => Html::description($v));
     }
 
     /** 16 màu (--r1..--r16 trong app.css) theo thứ tự sắc như bảng màu Asana; 1–6 là màu cũ nên dữ liệu sẵn có giữ nguyên. */
@@ -124,6 +135,12 @@ class Project extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(Message::class);
+    }
+
+    /** @return HasMany<StatusUpdate, $this> */
+    public function statusUpdates(): HasMany
+    {
+        return $this->hasMany(StatusUpdate::class);
     }
 
     /** @return HasMany<Field, $this> */

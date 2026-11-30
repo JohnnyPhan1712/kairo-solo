@@ -2,7 +2,7 @@
      Chỉ siêu dữ liệu: không tiêu đề, giá trị cũ, mới, cũng không liên kết vào việc. Chỉ đọc. --}}
 @php
     $filtering = collect($filters)->filter()->isNotEmpty();
-    $types = ['task' => 'Task', 'project' => 'Project', 'project_member' => 'Member', 'project_invitation' => 'Invitation', 'page' => 'Page', 'message' => 'Message',
+    $types = ['task' => 'Task', 'project' => 'Project', 'project_member' => 'Member', 'project_invitation' => 'Invitation', 'page' => 'Page', 'message' => 'Message', 'status_update' => 'Status update',
         'comment' => 'Comment', 'attachment' => 'File', 'calendar_source' => 'Calendar source', 'time_block' => 'Time block', 'field' => 'Field', 'view' => 'View', 'user' => 'Account'];
 @endphp
 <x-app-shell title="Admin: audit log" active="audit">

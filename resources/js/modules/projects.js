@@ -230,10 +230,123 @@ export default function register(Alpine) {
         label(role) { return this.roles[role]?.[0] ?? role },
     }));
 
+    // BR110: cập nhật trạng thái, tab Overview (StatusUpdateService::overview); chỉ ở trang dự án
+    const toast = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));
+    const overview = window.taskState?.overview;
+    const EMPTY_BODY = '<h2>Summary</h2><p></p><h2>Next steps</h2><p></p>';
+    const trimBody = (html) => html.replace(/<h2>(?:Summary|Next steps)<\/h2>(?:<p>(?:<br[^>]*>)?<\/p>)*(?=<h2>|$)/g, ''); // mục để trống không lên bài
+    if (overview) Alpine.store('overview', {
+        ...overview, // description, members, updates (mới trước), created, status
+        labels: { on_track: 'On track', at_risk: 'At risk', off_track: 'Off track', on_hold: 'On hold', complete: 'Complete', dropped: 'Dropped' },
+        roles: { owner: 'Project owner', editor: 'Editor', commenter: 'Commenter', viewer: 'Viewer' },
+        form: null, // bài đang soạn hoặc sửa
+        open: null, // id bài đang đọc
+        busy: false,
+        saved: overview.description,
+        start: '', // bài lúc mở hộp soạn, để biết đã gõ gì chưa
+        from: null, // chỗ trả focus khi đóng hộp
+        init() {
+            const id = +new URLSearchParams(location.search).get('status'); // ?status=3 (Inbox, Copy link) mở bài đó
+            if (id && !this.updates.some((u) => u.id === id)) return setTimeout(() => toast('That status update is no longer here'), 500);
+            this.open = id || null;
+        },
+        get current() {
+            return this.updates.find((u) => u.id === this.open);
+        },
+        get latest() {
+            return this.updates[0];
+        },
+        get dirty() {
+            return this.form && JSON.stringify(this.form) !== this.start;
+        },
+        get activity() {
+            return [
+                ...this.updates.map((u) => ({ key: 'u' + u.id, at: u.at, u })),
+                ...this.members.filter((m) => m.at && m.role !== 'owner').map((m) => ({ key: 'm' + m.id, at: m.at, icon: 'user-plus', text: `${m.name} joined` })),
+                { key: 'c', at: this.created.at, icon: 'folder-kanban', text: 'Project created', by: this.created.by },
+            ].sort((a, b) => new Date(b.at) - new Date(a.at));
+        },
+        defaultTitle(name) {
+            return `${name} - ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+        },
+        compose(form) {
+            this.from = document.activeElement;
+            this.open = null;
+            this.start = JSON.stringify(form);
+            this.form = form;
+        },
+        write(status) {
+            this.compose({ id: null, title: '', status: status || 'on_track', body: EMPTY_BODY });
+        },
+        edit(u) {
+            this.compose({ id: u.id, title: u.title, status: u.status, body: u.body });
+        },
+        closeForm() {
+            this.form = null;
+            this.from?.isConnected && this.from.focus();
+        },
+        show(id) {
+            this.from = document.activeElement;
+            this.open = id;
+        },
+        close() {
+            this.open = null;
+            this.from?.isConnected && this.from.focus();
+        },
+        sync() {
+            this.status = this.latest?.status ?? null;
+        },
+        async save(name) {
+            const f = this.form;
+            if (!f || this.busy) return;
+            this.busy = true;
+            try {
+                const data = { title: f.title.trim() || this.defaultTitle(name).slice(0, 255), status: f.status, body: trimBody(f.body) };
+                const u = f.id ? await api('PATCH', `/status-updates/${f.id}`, data) : await api('POST', `/projects/${overview.project}/status-updates`, data);
+                this.updates = f.id ? this.updates.map((x) => (x.id === u.id ? u : x)) : [u, ...this.updates];
+                this.sync();
+                this.closeForm();
+                toast(f.id ? 'Status update saved' : 'Status update posted');
+            } catch (e) {
+                toast({ kind: 'error', text: e.message });
+            } finally {
+                this.busy = false;
+            }
+        },
+        async remove(u) {
+            try {
+                const { batch_id } = await api('DELETE', `/status-updates/${u.id}`);
+                this.updates = this.updates.filter((x) => x.id !== u.id);
+                this.close();
+                this.sync();
+                toast({ text: 'Status update deleted', done: 'Status update restored', undo: async () => {
+                    await api('POST', `/undo/${batch_id}`);
+                    this.updates = [...this.updates, u].sort((a, b) => b.id - a.id);
+                    this.sync();
+                } });
+            } catch (e) {
+                toast({ kind: 'error', text: e.message });
+            }
+        },
+        copyLink(project, id) {
+            navigator.clipboard.writeText(`${location.origin}/projects/${project}?status=${id}`).then(() => toast('Status update link copied'), () => toast('Could not copy the link'));
+        },
+        async saveDescription(code) {
+            if (this.description === this.saved) return;
+            const sent = this.description;
+            try {
+                await api('PATCH', `/projects/${code}/description`, { description: sent });
+                this.saved = sent;
+            } catch (e) {
+                toast({ kind: 'error', text: e.message });
+            }
+        },
+    });
+
     // Đầu trang dự án (projects/partials/head): đổi tên tại chỗ (UC16 1a); Đợt 25 như Asana: ☆, Set status, menu ⌄
     // (Set color, Copy link, Save as template, Archive, Delete) và Project settings (Due date, Work days).
     Alpine.data('projectHead', (p) => ({
-        ...p, // id, name, color, status, starred, due, workDays, timeTracking, archived
+        ...p, // id, name, color, starred, due, workDays, timeTracking, archived
         tpl: null, // Save as template: tên đang gõ, null khi hộp đóng
         sure: false, // menu ⌄ đang hỏi lại Delete project
         settings: null, // tab đang mở của Project settings
@@ -257,9 +370,6 @@ export default function register(Alpine) {
                 if (s) s.route = r.color; // việc, Timeline, Calendar đọc màu của dự án ở đây
                 if (this.starred) this.$dispatch('star-changed', { ...this.route, starred: true });
             });
-        },
-        setStatus(v) {
-            this.patch(`/projects/${this.id}/status`, { status: v }, (r) => (this.status = r.status));
         },
         star() {
             this.patch(`/projects/${this.id}/star`, {}, ({ starred }) => {

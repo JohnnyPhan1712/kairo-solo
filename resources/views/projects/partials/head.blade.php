@@ -10,7 +10,7 @@
     $statuses = ['on_track' => 'On track', 'at_risk' => 'At risk', 'off_track' => 'Off track', 'on_hold' => 'On hold', 'complete' => 'Complete', 'dropped' => 'Dropped'];
 @endphp
 <div :data-route="color" class="shrink-0" x-data="projectHead(@js([
-        'id' => $project->id, 'name' => $project->name, 'color' => $project->route_color, 'status' => $project->status,
+        'id' => $project->id, 'name' => $project->name, 'color' => $project->route_color,
         'starred' => (bool) $project->members()->where('user_id', auth()->id())->value('starred'),
         'due' => $project->due_date?->toDateString(), 'workDays' => $project->work_days, 'timeTracking' => $project->time_tracking, 'archived' => (bool) $project->archived_at,
     ]))" @if ($owner) @open-project-settings.window="openSettings($event.detail)" @endif>
@@ -107,31 +107,40 @@
                     <x-icon name="star" :size="16" x-bind:class="starred && 'fill-current'" />
                 </button>
 
-                {{-- Set status: chỉ là nhãn (chốt Đợt 25) --}}
-                <x-popover panel-class="w-48 p-1.5" class="text-[13px] font-normal tracking-normal">
+                {{-- Set status như Asana (BR110): bài mới nhất, rồi soạn bài với trạng thái đã chọn; người chỉ xem đọc bài mới nhất --}}
+                <x-popover panel-class="w-64 p-1.5" class="text-[13px] font-normal tracking-normal">
                     <x-slot:trigger>
-                        <button type="button" class="ml-1 flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold hover:bg-hover" :class="status ? 'proj-status' : 'text-fg-3 hover:text-fg-2'" :data-status="status"
-                                @click="toggle()" :aria-expanded="open" aria-haspopup="menu" @disabled(! $editable) :title="@js($editable ? 'Set status' : 'Only owners and editors set the status')">
-                            <span x-show="!status"><x-icon name="circle" :size="14" /></span><span x-show="status" class="size-2 rounded-full bg-current"></span>
-                            <span x-text="status ? {{ \Illuminate\Support\Js::from($statuses) }}[status] : 'Set status'"></span>
+                        <button type="button" class="ml-1 flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[13px] font-semibold hover:bg-hover" :class="$store.overview.status ? 'proj-status' : 'text-fg-3 hover:text-fg-2'" :data-status="$store.overview.status"
+                                @click="toggle()" :aria-expanded="open" aria-haspopup="menu" @unless ($editable) :disabled="!$store.overview.latest" @endunless title="{{ $editable ? 'Set status' : 'Project status' }}">
+                            <span x-show="!$store.overview.status"><x-icon name="circle" :size="14" /></span><span x-show="$store.overview.status" class="size-2 rounded-full bg-current"></span>
+                            <span x-text="$store.overview.labels[$store.overview.status] || '{{ $editable ? 'Set status' : 'No status' }}'"></span>
                             @if ($editable)<x-icon name="chevron-down" :size="14" />@endif
                         </button>
                     </x-slot:trigger>
                     <ul role="menu" aria-label="Project status" class="flex flex-col gap-0.5">
+                        <li x-show="$store.overview.latest">
+                            <p class="px-1.5 pb-1 pt-0.5 text-[11px] font-semibold text-fg-3">Last update</p>
+                            <button type="button" role="menuitem" class="flex w-full flex-col items-start rounded-md px-1.5 py-1.5 text-left hover:bg-hover" @click="close(); $store.overview.show($store.overview.latest.id)">
+                                <span class="w-full truncate font-semibold" x-text="$store.overview.latest?.title"></span>
+                                <span class="text-[12px] text-fg-3" x-text="$store.overview.latest && $store.overview.latest.by + ' · ' + st.fmtWhen(new Date($store.overview.latest.at))"></span>
+                            </button>
+                        </li>
+                        @if ($editable)
+                        <li x-show="$store.overview.latest" class="mt-1 border-t border-line px-1.5 pb-1 pt-2 text-[11px] font-semibold text-fg-3">Draft an update</li>
                         @foreach ($statuses as $k => $label)
                             @if ($k === 'complete')<li class="my-1 border-t border-line" role="separator"></li>@endif
-                            <li><button type="button" role="menuitemradio" :aria-checked="status === '{{ $k }}'" class="flex w-full items-center rounded-md px-1.5 py-1 hover:bg-hover" @click="setStatus('{{ $k }}'); close()">
+                            <li><button type="button" role="menuitem" class="flex w-full items-center rounded-md px-1.5 py-1 hover:bg-hover" @click="close(); $store.overview.write('{{ $k }}')">
                                 <span class="proj-status inline-flex h-6 items-center gap-1.5 rounded px-1.5 text-[12px] font-semibold" data-status="{{ $k }}">
                                     @if ($k === 'complete')<x-icon name="check" :size="13" />@else<span class="size-2 rounded-full bg-current"></span>@endif{{ $label }}</span>
                             </button></li>
                         @endforeach
-                        <li x-show="status" class="mt-1 border-t border-line pt-1"><button type="button" role="menuitem" class="{{ $row }} text-fg-2" @click="setStatus(null); close()">Clear status</button></li>
+                        @endif
                     </ul>
                 </x-popover>
                 @if ($project->archived_at)<span class="badge ml-1"><x-icon name="lock" :size="11" />Archived · read-only</span>@endif
             </h1>
         </div>
-        <div class="flex items-center gap-2" x-data="{ share: @js(request()->has('share')) }" @keydown.escape.window="share = false">
+        <div class="flex items-center gap-2" x-data="{ share: @js(request()->has('share')) }" @open-share.window="share = true" @keydown.escape.window="share = false">
             <div class="flex -space-x-1.5" aria-label="Members">
                 @foreach ($members as $m)<x-avatar :name="$m->name" :size="26" class="ring-2 ring-bg" />@endforeach
             </div>
@@ -158,6 +167,7 @@
         </div>
     </template>
 
+    @include('projects.partials.status')
     @if ($owner)
         @include('projects.partials.settings')
     @endif
