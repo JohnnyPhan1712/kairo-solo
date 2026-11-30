@@ -17,7 +17,7 @@ export default () => ({
         const optOps = ['is', 'not', 'empty', 'notEmpty'];
         const opt = (key, label, icon, options, ops = optOps) => ({ key, label, icon, kind: 'option', ops, options });
         const date = (key, label, icon, presets = 'ahead') => ({ key, label, icon, kind: 'date', ops: KIND_OPS.date, presets: DATE_PRESETS[presets] });
-        const defs = (fields) => fields.map((f) => (f.type === 'date' ? date(f.id, f.name, 'calendar') : KIND_OPS[f.type] ? { key: f.id, label: f.name, icon: FIELD_TYPES[f.type].icon, kind: f.type, ops: KIND_OPS[f.type], options: [] } : opt(f.id, f.name, FIELD_TYPES[f.type].icon, f.options)));
+        const defs = (fields) => fields.map((f) => (f.type === 'date' ? date(f.id, f.name, 'calendar') : f.type === 'people' ? { ...opt(f.id, f.name, 'user', [{ id: 'me', name: 'Me' }, ...this.st.pickList(f)], KIND_OPS.people), people: true } : KIND_OPS[f.type] ? { key: f.id, label: f.name, icon: FIELD_TYPES[f.type].icon, kind: f.type, ops: KIND_OPS[f.type], options: [] } : opt(f.id, f.name, FIELD_TYPES[f.type].icon, f.options)));
         const projectOpt = opt('project', 'Project', 'folder-kanban', [{ id: '', name: 'Only me' }, ...this.st.projects.map((p) => ({ id: p.code, name: p.name, color: p.route }))], ['is', 'not']);
         if (this.type === 'documents')
             return [
@@ -116,7 +116,12 @@ export default () => ({
     rowsMatch(get) {
         const today = iso(this.st.now);
         const by = { date: matchDate, number: matchNumber, text: matchText };
-        return this.filterRows.every((d) => (by[d.kind] || matchOptions)(this.cfg.filters[d.key], get(d.key), today));
+        return this.filterRows.every((d) => {
+            const rule = filterRule(this.cfg.filters[d.key]);
+            // A People row keeps "Me" as it is, so a shared view shows each viewer their own
+            const r = d.people ? { ...rule, v: rule.v.map((x) => (x === 'me' ? this.st.meId : x)) } : rule;
+            return (by[d.kind] || matchOptions)(r, get(d.key), today);
+        });
     },
 
     // ---- sort (plan 6): rules { key, dir }, the first decides and the next ones break ties; none = Custom order
@@ -213,6 +218,7 @@ export default () => ({
             return (t) => {
                 const v = t.values[f.id];
                 if (f.type === 'single_select') return f.options.findIndex((o) => o.id === v) + 1 || null;
+                if (f.type === 'people') return this.peopleLabel(f, v).toLowerCase() || null;
                 if (f.type === 'number') return v === '' || v == null ? null : +v;
                 return v ? String(v).toLowerCase() : null;
             };
@@ -235,7 +241,8 @@ export default () => ({
     // Files: the source or a field; Pages: a field. The first one is the default.
     // [key, label, icon] in menu order (as Asana's): field ids are numbers, which an object would list first.
     get groupList() {
-        const fields = this.customFields.filter((f) => f.type === 'single_select').map((f) => [f.id, f.name, 'circle-chevron-down']);
+        const single = this.customFields.filter((f) => f.type === 'single_select').map((f) => [f.id, f.name, 'circle-chevron-down']);
+        const fields = this.type === 'board' ? single : [...single, ...this.customFields.filter((f) => f.type === 'people').map((f) => [f.id, f.name, 'user'])];
         if (this.type === 'documents') return [['none', 'None'], ['kind', 'File type'], ['source', 'Attachment source'], ['by', 'Attached by'], ['category', 'Category'], ...(this.mode === 'my' ? [['project', 'Project']] : [])];
         if (this.type === 'board') return [['section', 'Sections', 'list'], ...fields];
         const my = this.mode === 'my';
@@ -274,6 +281,14 @@ export default () => ({
     get subKey() {
         return this.subgroupOptions[this.cfg.subgroup] ? this.cfg.subgroup : '';
     },
+    peopleLabel(f, v) {
+        return this.st.options(f, [].concat(v || [])).map((o) => o.name).sort((a, b) => a.localeCompare(b)).join(', ');
+    },
+    // The value a group stands for, set on a task dropped or added in it
+    groupValue(f, key) {
+        if (key === '_none') return f.type === 'people' ? [] : '';
+        return f.type === 'people' ? key.split(',') : key;
+    },
     // The single-select field a key groups by (Sections is one): dragging or adding a task sets it.
     fieldOf(key) {
         return key === 'section' ? this.sectionField : this.st.field(key) || null;
@@ -298,6 +313,14 @@ export default () => ({
         const make = (defs, of) => defs.map(([key, label, color]) => ({ key, label, color, tasks: all.filter((t) => of(t) === key) }));
         const f = this.fieldOf(key);
         let g;
+        if (f?.type === 'people') {
+            // One group per person (several people: per set of them, so a drop gives that same set), then Nobody (Asana)
+            const of = (t) => [].concat(t.values[f.id] || []).filter(Boolean).sort().join(',') || '_none';
+            const keys = [...new Set(all.map(of))].filter((k) => k !== '_none');
+            const list = make(keys.map((k) => [k, this.peopleLabel(f, k.split(','))]), of).map((x) => ({ ...x, people: this.st.options(f, x.key.split(',')).map((o) => o.name) }));
+            list.sort((a, b) => a.label.localeCompare(b.label) * (dir === 'desc' ? -1 : 1));
+            return [...list, ...make([['_none', 'Nobody']], of)];
+        }
         if (f) {
             const defs = f.options.map((o) => [o.id, o.name, o.color]);
             g = make(f.system ? defs : [...defs, ['_none', 'No ' + f.name]], (t) => (f.options.some((o) => o.id === t.values[f.id]) ? t.values[f.id] : '_none'));
@@ -573,7 +596,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
     cardValue(t, f) {
         const v = t.values[f.id];
         if (v == null || v === '' || (Array.isArray(v) && !v.length) || (t.milestone && f.system === 'points')) return [];
-        if (f.type.endsWith('select')) return this.st.options(f, [].concat(v)).map((o) => ({ name: o.name, color: o.color }));
+        if (f.type.endsWith('select') || f.type === 'people') return this.st.options(f, [].concat(v)).map((o) => ({ name: o.name, color: o.color }));
         return [{ name: f.type === 'date' ? this.st.fmtDue(v) : f.type === 'number' ? fmtNumber(v, f.format) : String(v), color: 0 }];
     },
     boardSubsOpen(t) {

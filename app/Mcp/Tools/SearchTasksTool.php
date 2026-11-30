@@ -69,8 +69,8 @@ class SearchTasksTool extends KairoTool
             throw ValidationException::withMessages(['field' => 'Field not found.']);
         }
         $column = "field_values->{$field->id}";
-        $field->type === 'multi_select'
-            ? $query->whereJsonContains($column, $filter['value'])
+        in_array($field->type, ['multi_select', 'people'], true)
+            ? $query->whereJsonContains($column, is_scalar($filter['value']) ? (string) $filter['value'] : '')
             : $query->where($column, is_scalar($filter['value']) ? (string) $filter['value'] : '');
     }
 
@@ -86,7 +86,7 @@ class SearchTasksTool extends KairoTool
             'overdue' => $schema->boolean()->description('Only open tasks past their due time'),
             'field' => $schema->object([
                 'id' => $schema->integer()->required(),
-                'value' => $schema->string()->description('An option id for select fields (a multi_select matches when it contains it), or the exact number, text or date')->required(),
+                'value' => $schema->string()->description('An option id for select fields (a multi_select matches when it contains it), a user id for people fields (same), or the exact number, text or date')->required(),
             ])->description('Only tasks whose field has this value; field ids come from get_project_tasks / get_my_tasks'),
             'completed_since' => $schema->string()->description('Only tasks completed on or after "YYYY-MM-DD" (includes completed tasks)'),
             'include_completed' => $schema->boolean()->description('Also return completed tasks (default false)'),

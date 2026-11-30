@@ -200,8 +200,8 @@ export default () => ({
         if (locked) return this.st.toast(this.st.lockHint(locked)), true;
         const k = this.mode === 'my' ? 'myPos' : 'pos';
         this.st.undoable([t], ['values', k], () => this.movedText([t], to.g, to.sg), () => {
-            if (setGroup) this.st.setValue(t, this.groupField, to.g.key === '_none' ? '' : to.g.key);
-            if (setSub) this.st.setValue(t, this.subField, to.sg.key === '_none' ? '' : to.sg.key);
+            if (setGroup) this.st.setValue(t, this.groupField, this.groupValue(this.groupField, to.g.key));
+            if (setSub) this.st.setValue(t, this.subField, this.groupValue(this.subField, to.sg.key));
             this.place(t, to.tasks, d > 0 ? 0 : to.tasks.length);
         });
         this.scrollRow(t);

@@ -154,7 +154,7 @@ class TaskService
         }
         if (array_key_exists('field_values', $data)) {
             $set = array_filter($data['field_values'], fn ($v) => $v !== null && $v !== []);
-            $this->checkFieldValues($task, $user, $set);
+            $set = $this->checkFieldValues($task, $user, $set);
             // Đợt 20: bỏ giá trị của field bị giới hạn cũng cần quyền
             Field::whereIn('id', array_keys(array_diff_key($data['field_values'], $set)))->whereNotNull('project_id')->get()
                 ->each(fn (Field $f) => $f->editableBy($user) || $this->fail("field_values.$f->id", 'Only the project owner and the people they chose can edit '.$f->name.'.'));
@@ -504,12 +504,17 @@ class TaskService
             if ($allowed && $field->project_id && ! $field->editableBy($user)) {
                 $this->fail("field_values.$id", 'Only the project owner and the people they chose can edit '.$field->name.'.');
             }
+            if ($field?->type === 'people' && is_array($value)) { // id người dạng chuỗi, không trùng
+                $value = $values[$id] = array_values(array_unique(array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $value)));
+            }
             $options = array_column($field?->options ?? [], 'id');
             $valid = match ($field?->type) {
                 'single_select' => is_string($value) && in_array($value, $options),
                 'multi_select' => is_array($value) && ! array_diff($value, $options),
                 'number' => is_numeric($value) && ($field->system_key !== Field::POINTS || $value >= 0),
                 'text' => is_string($value) && mb_strlen($value) <= 1000,
+                // Người đã rời dự án thì giữ được giá trị cũ, không chọn mới được
+                'people' => is_array($value) && ! array_diff($value, $field->peopleIds(), (array) ($task->field_values[$id] ?? [])),
                 'date' => is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value),
                 default => false,
             };

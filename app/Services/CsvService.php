@@ -303,6 +303,8 @@ class CsvService
             $keys = array_values(array_unique([...$keys, ...array_map('strval', array_keys($defs))]));
         }
 
+        $peopleKeys = array_filter($keys, fn ($k) => $defs[$k] instanceof Field && $defs[$k]->type === 'people');
+        $names = $peopleKeys ? User::whereIn('id', $tasks->toBase()->concat($tasks->flatMap->subtasks)->flatMap(fn (Task $t) => collect($peopleKeys)->flatMap(fn ($k) => $t->field_values[$k] ?? [])))->pluck('name', 'id')->all() : [];
         if (in_array('actual', $keys)) {
             TaskPresenter::loadActual($tasks, $user);
             TaskPresenter::loadActual(new EloquentCollection($tasks->flatMap->subtasks->all()), $user);
@@ -324,7 +326,7 @@ class CsvService
             'blockedBy' => $t->blockedBy->pluck('title')->implode('; '),
             'blocking' => $t->blocking->pluck('title')->implode('; '),
             'files' => $t->attachments->reject->inline->count() ?: '',
-            default => $this->fieldText($defs[$key], $t->field_values[$key] ?? null),
+            default => $this->fieldText($defs[$key], $t->field_values[$key] ?? null, $names),
         };
         $group = fn (Task $t, ?Task $parent) => $groupHead ? [$groupOf[$t->id] ?? ($parent ? $groupOf[$parent->id] ?? '' : '')] : [];
         $line = fn (Task $t, ?Task $parent) => [$t->title, ...$group($t, $parent), ...array_map(fn ($k) => $cell($t, $k), $keys), ...($subtasks ? [$parent?->title ?? ''] : [])];
@@ -341,14 +343,18 @@ class CsvService
         return [Str::slug($place).'-'.now()->tz($tz)->toDateString().'.csv', $this->csv($rows)];
     }
 
-    /** Giá trị field ở dạng chữ: tên option, nhiều option nối bằng "; " (BR12). */
-    private function fieldText(Field $field, mixed $v): string
+    /**
+     * Giá trị field ở dạng chữ: tên option, tên người, nhiều giá trị nối bằng "; " (BR12).
+     *
+     * @param  array<int|string, string>  $people
+     */
+    private function fieldText(Field $field, mixed $v, array $people): string
     {
-        $names = array_column($field->options ?? [], 'name', 'id');
+        $names = $field->type === 'people' ? $people : array_column($field->options ?? [], 'name', 'id');
 
         return match ($field->type) {
             'single_select' => $names[$v] ?? '',
-            'multi_select' => implode('; ', array_filter(array_map(fn ($id) => $names[$id] ?? null, (array) $v))),
+            'multi_select', 'people' => implode('; ', array_filter(array_map(fn ($id) => $names[$id] ?? null, (array) $v))),
             default => (string) ($v ?? ''),
         };
     }

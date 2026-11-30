@@ -215,6 +215,7 @@
                         <x-icon name="chevron-down" :size="14" class="text-fg-3 transition-transform" x-bind:class="collapsed.includes(g.key) ? '-rotate-90' : ''" />
                     </button>
                     <span x-show="g.color && !bySection" class="dot-route ml-1" :data-route="g.color"></span>
+                    <template x-for="n in g.people || []" :key="n"><span class="ml-1 inline-flex"><x-avatar-js expr="n" :size="22" /></span></template>
                     <h2 x-show="renaming !== g.key" class="ml-1 rounded px-1 text-[16px] font-semibold" :class="bySection && 'cursor-text hover:bg-hover'" x-text="g.label" @click="bySection ? startRename(sections.find(s => s.id === g.key)) : toggle('collapsed', g.key)" :title="bySection ? 'Click to rename' : null"></h2>
                     <input data-rename-input x-show="renaming === g.key" x-cloak x-model="draft" @keydown.enter.prevent="rename()" @keydown.escape.stop="renaming = null; draft = ''" @blur="rename()" class="input ml-2 w-60" aria-label="Section name">
                     <span class="ml-2 text-[12px] text-fg-3 num" x-text="g.tasks.length"></span>

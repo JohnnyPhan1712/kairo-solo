@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { aggregate, tlAxis, tlHeader, isoWeek, criticalPath, autoDates, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, fmtNumber, isHtml, listOrder, matchDate, matchNumber, matchOptions, matchText, moveKey, parseNumber, ruleActive, webUrl } from './tasks/helpers.js';
+import { aggregate, tlAxis, tlHeader, isoWeek, criticalPath, autoDates, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, fmtNumber, isHtml, listOrder, matchDate, matchNumber, matchOptions, matchText, migrateTab, moveKey, parseNumber, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -58,6 +58,14 @@ assert.equal(matchOptions({ op: 'is', v: ['o2'] }, ['o1', 'o2']), true); // mult
 assert.equal(matchOptions({ op: 'empty' }, []), true);
 assert.equal(matchOptions({ op: 'notEmpty' }, 'o1'), true);
 assert.equal(matchOptions({ op: 'not', v: [] }, 'o1'), true);
+assert.equal(matchOptions({ op: 'any', v: ['1', '2'] }, ['2', '3']), true);
+assert.equal(matchOptions({ op: 'all', v: ['1', '2'] }, ['2', '3']), false);
+assert.equal(matchOptions({ op: 'all', v: ['1', '2'] }, ['2', '1', '3']), true);
+assert.equal(matchOptions({ op: 'notAny', v: ['1', '2'] }, ['3']), true);
+assert.equal(matchOptions({ op: 'notAll', v: ['1', '2'] }, ['2']), true);
+assert.equal(matchOptions({ op: 'notAny', v: ['1'] }, undefined), true);
+assert.deepEqual(migrateTab({ type: 'list', config: { filters: [] } }).config.filters, {});
+assert.deepEqual(migrateTab({ type: 'list', config: { filters: [null, null, { op: 'is', v: ['a'] }] } }).config.filters, { 2: { op: 'is', v: ['a'] } });
 // Number and Text rows (2026-11-30): empty, 0 and negative values
 const num = (rule, vals) => vals.filter((v) => matchNumber(rule, v));
 const vals = ['', null, 0, -2, 5, 2.5];

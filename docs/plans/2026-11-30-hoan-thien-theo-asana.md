@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 5/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 6/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -72,7 +72,7 @@
   - Đã xem Asana (2026-11-30): hộp Add field có Format (Number 1,000.0 · Percent · Currency · Custom label · None), Decimal places 0–6, Example bên phải; mặc định Number 1 số lẻ, Percent 0, Currency 2 và thêm ô Currency. Ô hiện "$1,234.50" căn phải, khi sửa là số thô; dòng tổng cùng định dạng. Add filter không có Number, Text nên dùng toán tử đã chốt trong bố cục dòng lọc của Kairo; bỏ Custom label. Thiết kế: cột JSON `format` {kind, decimals, currency} ở `fields` và `field_templates`, trống là None; tiền tệ dùng `ProjectBudget::CURRENCIES`; field hệ thống không có định dạng.
   - Xong khi: lọc đúng cả giá trị trống, 0, số âm; Save view giữ lọc; mẫu dự án và mẫu field giữ định dạng.
 
-- [ ] 6. **Field People** † (`feat/field-people`; effort high)
+- [x] 6. **Field People** † (`feat/field-people`; effort high)
   - Chốt: field chọn thành viên dự án; lọc và nhóm được. Không đổi quyền xem việc, không đổi người phụ trách. Chọn một hay nhiều người: theo Asana lúc xem.
   - Bối cảnh: kiểu mới trong `FieldService::TYPES`; giá trị là id người, máy chủ chỉ nhận thành viên hiện tại. Người rời dự án: giá trị cũ giữ, hiện như Former member, không chọn mới được. Field cá nhân: chỉ người chung dự án, nếu Asana không có thì chỉ làm ở dự án. Chuyển dự án bỏ giá trị như BR10. Nhóm khi nhiều người: theo Asana lúc xem.
   - File: như bước 5, thêm `TaskService` (kiểm giá trị), `TaskPresenter`, `CsvService`, `TemplateService` (mẫu không chép người), MCP, `AuditService` (nhãn lịch sử).

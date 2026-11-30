@@ -19,7 +19,10 @@
             <template x-if="{{ $f }}.type.endsWith('select')">
                 <span class="flex min-w-0 gap-1"><template x-for="o in $store.tasks.options({{ $f }}, [].concat({{ $v }} || []))" :key="o.id"><span class="opt" :data-route="o.color" x-text="o.name"></span></template></span>
             </template>
-            <span x-show="!{{ $f }}.type.endsWith('select')" class="truncate text-fg-2" :class="{{ $f }}.type === 'number' && 'num'" x-text="{{ $f }}.type === 'number' ? $store.tasks.fmtNum({{ $f }}, {{ $v }}) : {{ $v }} ?? ''"></span>
+            <template x-if="{{ $f }}.type === 'people'">
+                <span class="flex min-w-0 gap-1"><template x-for="o in $store.tasks.options({{ $f }}, [].concat({{ $v }} || []))" :key="o.id"><x-avatar-js expr="o.name" :size="22" /></template></span>
+            </template>
+            <span x-show="!{{ $f }}.type.endsWith('select') && {{ $f }}.type !== 'people'" class="truncate text-fg-2" :class="{{ $f }}.type === 'number' && 'num'" x-text="{{ $f }}.type === 'number' ? $store.tasks.fmtNum({{ $f }}, {{ $v }}) : {{ $v }} ?? ''"></span>
             <x-icon name="lock" :size="12" class="ml-auto shrink-0 text-fg-3" />
             <span class="sr-only" x-text="$store.tasks.lockHint({{ $f }})"></span>
         </div>
@@ -59,6 +62,35 @@
                 {{-- Như Asana: đường kẻ rồi Edit options, mở hộp thoại Edit field như menu cột (ô List luôn nằm trong taskView) --}}
                 <div class="mt-1 border-t border-line pt-1"><button type="button" class="{{ $item }}" @click="close(); openField({{ $f }})"><x-icon name="pencil" :size="14" class="text-fg-3" />Edit options</button></div>
             @endif
+            </div>
+        </x-popover>
+    </template>
+
+    {{-- People (2026-11-30, like Asana): avatars in a List cell, name chips in the panel; type to find, pick any number --}}
+    <template x-if="!{{ $f }}.locked && ({{ $f }}.type === 'people')">
+        <x-popover class="w-full min-w-0" panel-class="w-64 p-1">
+            <x-slot:trigger>
+                <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="{{ $f }}.name + ': ' + ($store.tasks.options({{ $f }}, [].concat({{ $v }} || [])).map((o) => o.name).join(', ') || 'nobody')">
+                    @if ($cell)
+                        <template x-for="o in $store.tasks.options({{ $f }}, [].concat({{ $v }} || [])).slice(0, 4)" :key="o.id"><x-avatar-js expr="o.name" :size="22" /></template>
+                        <span x-show="[].concat({{ $v }} || []).length > 4" class="num text-[12px] text-fg-3" x-text="'+' + ([].concat({{ $v }} || []).length - 4)"></span>
+                        <x-icon name="user" :size="14" class="{{ $empty }}" x-show="![].concat({{ $v }} || []).length" />
+                    @else
+                        <template x-for="o in $store.tasks.options({{ $f }}, [].concat({{ $v }} || []))" :key="o.id"><span class="inline-flex h-6 max-w-full items-center gap-1.5 rounded-md bg-raised pl-1 pr-2 text-[13px]"><x-avatar-js expr="o.name" :size="18" /><span class="truncate" x-text="o.name"></span></span></template>
+                        <span x-show="![].concat({{ $v }} || []).length" class="{{ $empty }}">—</span>
+                    @endif
+                </button>
+            </x-slot:trigger>
+            <div x-data="{ q: '', get found() { const on = [].concat({{ $v }} || []); const all = $store.tasks.pickList({{ $f }}); return [...$store.tasks.options({{ $f }}, on).filter((o) => !all.some((x) => x.id === o.id)), ...all].filter((o) => o.name.toLowerCase().includes(this.q.trim().toLowerCase())) } }"
+                 x-effect="open ? $nextTick(() => $refs.find.focus()) : (q = '')">
+                <input x-ref="find" x-model="q" class="input mb-1 h-8" placeholder="Name..." aria-label="Find a person" maxlength="100" autocomplete="off" @keydown.enter.prevent.stop="found.length && q.trim() && ($store.tasks.toggleValue({{ $task }}, {{ $f }}, found[0].id), q = '')">
+                <ul role="listbox" :aria-label="{{ $f }}.name" aria-multiselectable="true" class="max-h-64 overflow-auto">
+                    <template x-for="o in found" :key="o.id">
+                        <li><button type="button" role="option" :aria-selected="[].concat({{ $v }} || []).includes(o.id)" class="{{ $item }}" @click="$store.tasks.toggleValue({{ $task }}, {{ $f }}, o.id)">
+                            <x-avatar-js expr="o.name" :size="20" /><span class="truncate" x-text="o.name"></span><span class="ml-auto text-accent" x-show="[].concat({{ $v }} || []).includes(o.id)"><x-icon name="check" :size="14" /></span></button></li>
+                    </template>
+                    <li x-show="!found.length" class="px-2 py-1.5 text-[12px] text-fg-3">No one by that name.</li>
+                </ul>
             </div>
         </x-popover>
     </template>

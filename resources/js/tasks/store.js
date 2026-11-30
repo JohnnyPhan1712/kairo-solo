@@ -6,6 +6,7 @@ import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, we
 export default function register(Alpine, cfg) {
     Alpine.store('tasks', {
         me: cfg.me,
+        meId: String(cfg.meId ?? ''),
         now: new Date(cfg.now),
         items: cfg.tasks,
         doneNext: cfg.doneNext ?? null, // P1 (2026-11-19): con trỏ trang việc đã xong kế tiếp, null là đã nạp hết
@@ -84,7 +85,18 @@ export default function register(Alpine, cfg) {
         option(f, id) {
             return f.options.find((o) => o.id === id);
         },
+        // What a People field can hold: the project's members; a personal field: everyone I share a project with
+        pickList(f) {
+            if (f.type !== 'people') return f.options;
+            const names = f.scope === 'my' ? [this.me, ...this.projects.flatMap((p) => p.members)] : this.members(f.scope);
+            return Object.entries(this.people).filter(([, name]) => names.includes(name)).map(([id, name]) => ({ id, name, color: 0 })).sort((a, b) => a.name.localeCompare(b.name));
+        },
         options(f, ids) {
+            if (f.type === 'people') {
+                const list = this.pickList(f);
+                // Someone who left the project stays in the value
+                return (ids || []).filter(Boolean).map((id) => list.find((o) => o.id === id) || { id, name: this.people[id] ? this.people[id] + ' (former member)' : 'Former member', color: 0 });
+            }
             return f.options.filter((o) => (ids || []).includes(o.id));
         },
         setValue(t, f, v) {
@@ -336,7 +348,7 @@ export default function register(Alpine, cfg) {
             // Đợt 14: mô tả là HTML của editor, History chỉ hiện chữ (DOMParser không chạy script)
             if (key === 'description' && /^\s*</.test(v)) return new DOMParser().parseFromString(v, 'text/html').body.textContent || 'Empty';
             const f = this.field(key);
-            if (f && f.options && f.options.length) return this.options(f, [].concat(v)).map((o) => o.name).join(', ') || 'A deleted option';
+            if (f && (f.type === 'people' || f.options?.length)) return this.options(f, [].concat(v)).map((o) => o.name).join(', ') || 'A deleted option';
             return f?.type === 'number' ? fmtNumber(v, f.format) : String(v);
         },
         // Export CSV (UC15, BR12): UTF-8 with a BOM so Excel reads the accents; a cell that starts like a formula gets a
@@ -367,6 +379,7 @@ export default function register(Alpine, cfg) {
             const v = row.old;
             if (row.key === 'assignee' && v && !this.members(t.project).includes(v)) return `${v} is no longer a member of this project.`;
             const f = this.field(row.key);
+            if (f?.type === 'people') return [].concat(v || []).some((id) => !this.pickList(f).some((o) => o.id === id)) ? 'Someone in it is no longer a member.' : '';
             if (f && f.options && f.options.length && [].concat(v).some((id) => id && !this.option(f, id))) return 'That option was deleted from the field.';
             return '';
         },

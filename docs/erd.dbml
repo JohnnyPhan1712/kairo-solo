@@ -351,7 +351,7 @@ Table fields {
   user_id bigint [note: 'field cá nhân; đúng một trong user_id, project_id']
   project_id bigint [note: 'field dự án']
   name varchar(255) [not null]
-  type varchar(20) [not null, note: 'single_select | multi_select | number | text | date']
+  type varchar(20) [not null, note: 'single_select | multi_select | number | text | date | people']
   options json [note: '[{id, name, color}]']
   format json [note: 'field Number: {kind: number | percent | currency, decimals, currency}; trống là hiện nguyên số']
   system_key varchar(20) [note: 'section | points | NULL']

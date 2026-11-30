@@ -651,14 +651,14 @@ export default function register(Alpine, cfg) {
                 const [gk, sk] = String(key).split('|'); // sk: the swimlane of a Board cell
                 const f = key === '_top' ? null : this.groupField;
                 // Đợt 20: field bị khóa thì việc mới không nhận giá trị của nhóm (máy chủ sẽ từ chối)
-                const values = f && !f.locked && gk !== '_none' ? { [f.id]: gk } : {};
-                if (sk !== undefined && this.subField && !this.subField.locked && sk !== '_none') values[this.subField.id] = sk;
+                const values = f && !f.locked && gk !== '_none' ? { [f.id]: this.groupValue(f, gk) } : {};
+                if (sk !== undefined && this.subField && !this.subField.locked && sk !== '_none') values[this.subField.id] = this.groupValue(this.subField, sk);
                 // My tasks nhóm theo Project: thêm trong nhóm một dự án thì việc thuộc dự án đó, giao cho mình (như Asana)
                 const inProject = this.mode === 'my' && this.groupKey === 'project' && gk && gk !== '_me' ? { project: gk, assignee: this.st.me } : {};
                 const t = this.st.create({ title, values, ...this.newWhere, ...inProject });
                 this.tlAutoDates(t);
                 if (quiet) return t;
-                const where = inProject.project ? this.st.pname(gk) : f ? (f.options.find((o) => o.id === gk) || { name: 'No ' + f.name }).name : this.sections[0].name;
+                const where = inProject.project ? this.st.pname(gk) : f ? this.groups.find((g) => g.key === gk)?.label || 'No ' + f.name : this.sections[0].name;
                 this.$dispatch('app-toast', 'Added ' + (t.milestone ? 'milestone ' : '') + '“' + title + '” to ' + where + (t.milestone ? '. Give it a due date' : ''));
                 // A new milestone has no date yet: open it so the due date is the next thing to set (as from the Overview).
                 if (t.milestone) this.panel = t.id;
@@ -692,8 +692,8 @@ export default function register(Alpine, cfg) {
                 const g = this.groups.find((x) => x.key === to);
                 const s = sub && (g?.subs || this.boardLanes || []).find((x) => x && x.key === sub);
                 this.st.undoable(list, ['values'], () => this.movedText(list, g, s), () => list.forEach((t) => {
-                    if (this.groupField) this.st.setValue(t, this.groupField, to === '_none' ? '' : to);
-                    if (sub && this.subField) this.st.setValue(t, this.subField, sub === '_none' ? '' : sub);
+                    if (this.groupField) this.st.setValue(t, this.groupField, this.groupValue(this.groupField, to));
+                    if (sub && this.subField) this.st.setValue(t, this.subField, this.groupValue(this.subField, sub));
                 }));
             },
             // Câu của toast kéo sang nhóm khác (kế hoạch Undo bước 4)
@@ -751,8 +751,8 @@ export default function register(Alpine, cfg) {
                 moving.forEach((t) => {
                     const other = !g.tasks.some((x) => x.id === t.id);
                     const otherSub = !!s && !s.tasks.some((x) => x.id === t.id);
-                    if (other && this.groupField) this.st.setValue(t, this.groupField, g.key === '_none' ? '' : g.key);
-                    if (otherSub && this.subField) this.st.setValue(t, this.subField, s.key === '_none' ? '' : s.key);
+                    if (other && this.groupField) this.st.setValue(t, this.groupField, this.groupValue(this.groupField, g.key));
+                    if (otherSub && this.subField) this.st.setValue(t, this.subField, this.groupValue(this.subField, s.key));
                     changed = changed || other || otherSub;
                 });
                 if (this.sortKey !== 'custom') return changed || this.orderHint();

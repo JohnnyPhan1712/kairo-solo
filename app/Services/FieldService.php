@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  */
 class FieldService
 {
-    const TYPES = ['single_select', 'multi_select', 'number', 'text', 'date'];
+    const TYPES = ['single_select', 'multi_select', 'number', 'text', 'date', 'people'];
 
     /** Cách hiện của field Number; chỉ đổi cách hiện, giá trị lưu vẫn là số. */
     const FORMATS = ['number', 'percent', 'currency'];

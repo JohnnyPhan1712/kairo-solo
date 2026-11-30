@@ -213,12 +213,13 @@ export const mondayOf = (d) => {
 // ---- Add filter rows (like Asana, Đợt 3). A row is { op, v, date, from, to }; an older saved row is a plain list of
 // option ids, read as "is" that list. op: is, not, empty, notEmpty, and for dates also between, notBetween.
 export const filterRule = (r) => (Array.isArray(r) ? { op: 'is', v: r } : { op: 'is', v: [], ...r });
-export const FILTER_OPS = { is: 'is', not: 'is not', gt: 'is greater than', lt: 'is less than', contains: 'contains', notContains: 'does not contain', empty: 'is empty', notEmpty: 'is not empty', between: 'is between', notBetween: 'is not between' };
+export const FILTER_OPS = { is: 'is', not: 'is not', any: 'contains any', all: 'contains all', notAny: 'does not contain any', notAll: 'does not contain all', gt: 'is greater than', lt: 'is less than', contains: 'contains', notContains: 'does not contain', empty: 'is empty', notEmpty: 'is not empty', between: 'is between', notBetween: 'is not between' };
 // The operators of each kind of row (an option row lists its own). Number and Text: 2026-11-30, as decided; Asana's list filter has neither.
 export const KIND_OPS = {
     date: ['is', 'not', 'empty', 'notEmpty', 'between', 'notBetween'],
     number: ['is', 'not', 'gt', 'lt', 'between', 'empty', 'notEmpty'],
     text: ['contains', 'notContains', 'empty', 'notEmpty'],
+    people: ['any', 'all', 'notAny', 'notAll', 'empty', 'notEmpty'], // Asana's
 };
 // Dates ahead (start, due) and behind (created, modified, completed) get Asana's presets; `specific` takes a date.
 export const DATE_PRESETS = {
@@ -261,8 +262,8 @@ export const matchOptions = (rule, value) => {
     if (r.op === 'empty') return !have.length;
     if (r.op === 'notEmpty') return have.length > 0;
     if (!r.v.length) return true;
-    const hit = r.v.some((x) => (x === '' ? !have.length : have.includes(x)));
-    return r.op === 'not' ? !hit : hit;
+    const hit = r.v[r.op === 'all' || r.op === 'notAll' ? 'every' : 'some']((x) => (x === '' ? !have.length : have.includes(x)));
+    return ['not', 'notAny', 'notAll'].includes(r.op) ? !hit : hit;
 };
 
 // A number row: r.n (or r.from, r.to) is what was typed, so '0' filters and '' does not. A task with no value is never "is",
@@ -307,7 +308,7 @@ export const parseNumber = (s) => {
     return Number.isFinite(+s) ? +s : null;
 };
 
-// The five field types a person can add (plan 2.1). Section is a single-select field the system makes (D2).
+// The six field types a person can add (plan 2.1). Section is a single-select field the system makes (D2).
 // Màu tự gán cho tùy chọn hoặc nhóm thứ n: 14 màu có sắc theo thứ tự Project::INKS, bỏ hai màu xám (7, 16).
 export const autoInk = (n) => [8, 1, 9, 10, 2, 3, 11, 4, 12, 13, 5, 14, 6, 15][n % 14];
 export const FIELD_TYPES = {
@@ -316,6 +317,7 @@ export const FIELD_TYPES = {
     number: { label: 'Number', icon: 'hash' },
     text: { label: 'Text', icon: 'type' },
     date: { label: 'Date', icon: 'calendar' },
+    people: { label: 'People', icon: 'user' },
 };
 
 // Tab types (D12). `many`: can be added again and again; the others show fixed content, so one of each at most.
@@ -346,7 +348,9 @@ export const DEFAULT_TABS = {
 export const migrateTab = (v) => {
     if (['pages', 'overview', 'activity'].includes(v.type)) return null; // Activity is a panel now (decision 2026-10-28)
     const docs = v.type === 'files' ? { type: 'documents', name: v.name === 'Files' ? 'Documents' : v.name } : {};
-    return { ...v, ...docs, config: { ...newConfig(), ...v.config } };
+    // An empty object comes back from the server as [], and field ids as its indexes would leave holes
+    const filters = Object.fromEntries(Object.entries(v.config?.filters || {}).filter(([, r]) => r));
+    return { ...v, ...docs, config: { ...newConfig(), ...v.config, filters } };
 };
 
 // Columns that are real task columns (plan 2.1); custom fields come after them. only: My tasks or a project.

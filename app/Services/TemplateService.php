@@ -18,7 +18,7 @@ class TemplateService
 {
     const MAX = 50; // mỗi người, mỗi loại mẫu
 
-    private const TYPE_NAMES = ['single_select' => 'Single-select', 'multi_select' => 'Multi-select', 'number' => 'Number', 'text' => 'Text', 'date' => 'Date'];
+    private const TYPE_NAMES = ['single_select' => 'Single-select', 'multi_select' => 'Multi-select', 'number' => 'Number', 'text' => 'Text', 'date' => 'Date', 'people' => 'People'];
 
     // ---------- Mẫu dự án ----------
 
@@ -27,6 +27,7 @@ class TemplateService
     {
         $fields = $project->fields()->orderBy('position')->get();
         $section = $fields->firstWhere('system_key', Field::SECTION);
+        $people = $fields->where('type', 'people')->map(fn (Field $f) => (string) $f->id)->flip()->all(); // mẫu không chép người: bỏ lọc theo field People
         $content = [
             'section_id' => (string) $section->id,
             'points_id' => (string) $fields->firstWhere('system_key', Field::POINTS)?->id,
@@ -37,7 +38,7 @@ class TemplateService
             'milestones' => $project->tasks()->where('is_milestone', true)->whereNull('parent_id')->orderBy('position')->pluck('title')->all(),
             'views' => $project->views()->orderBy('position')->get()->map(fn ($v) => [
                 // Page ghim là page của dự án gốc: không mang sang
-                'name' => $v->name, 'type' => $v->type, 'config' => collect($v->config ?? [])->except('page')->all(), 'is_default' => (bool) $v->is_default,
+                'name' => $v->name, 'type' => $v->type, 'config' => collect($v->config ?? [])->except('page')->map(fn ($c, $k) => $k === 'filters' && is_array($c) ? array_diff_key($c, $people) : $c)->all(), 'is_default' => (bool) $v->is_default,
             ])->all(),
         ];
 
@@ -81,7 +82,8 @@ class TemplateService
         $list = array_is_list($value);
         $out = [];
         foreach ($value as $k => $v) {
-            $out[! $list && isset($map[(string) $k]) ? $map[(string) $k] : $k] = $this->remap($v, $map);
+            $typed = ! $list && in_array($k, ['n', 'from', 'to', 'text'], true); // số, chữ gõ ở dòng lọc, không phải id field
+            $out[! $list && isset($map[(string) $k]) ? $map[(string) $k] : $k] = $typed ? $v : $this->remap($v, $map);
         }
 
         return $out;

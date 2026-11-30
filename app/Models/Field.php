@@ -52,6 +52,21 @@ class Field extends Model
             || ($this->edit_access === 'selected' && in_array($user->id, $this->editor_ids ?? [], true));
     }
 
+    /**
+     * Field People: id người chọn được (2026-11-30). Field dự án: thành viên hiện tại, kể cả Chỉ xem. Field cá nhân: mình và
+     * người đang chung dự án với mình.
+     *
+     * @return list<string>
+     */
+    public function peopleIds(): array
+    {
+        $ids = $this->project_id
+            ? ProjectMember::where('project_id', $this->project_id)->pluck('user_id')
+            : ProjectMember::whereIn('project_id', $this->user->projects()->select('projects.id'))->pluck('user_id')->push($this->user_id);
+
+        return $ids->unique()->map(strval(...))->values()->all();
+    }
+
     /** Rà soát L3: mã phiên bản của danh sách option (bảng fields không có updated_at); trình duyệt gửi lại, lệch thì 409. */
     public function version(): string
     {
