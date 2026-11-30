@@ -8,14 +8,17 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Một lần ghi giờ (BR105): `project_id` là dự án của việc lúc ghi, không đổi khi việc chuyển đi. */
-#[Fillable(['task_id', 'project_id', 'user_id', 'minutes', 'spent_on'])]
+/**
+ * Một lần ghi giờ (BR105): `project_id` là dự án của việc lúc ghi, không đổi khi việc chuyển đi. `general`: giờ chung của dự án
+ * (General work on project, không gắn việc). `billable` null là chưa chọn (Choose if billable).
+ */
+#[Fillable(['task_id', 'project_id', 'user_id', 'minutes', 'spent_on', 'billable', 'description', 'general'])]
 class TimeEntry extends Model
 {
     use Auditable;
 
     // D5: ghi mới không vào Activity; xóa hẳn, Undo tạo lại
-    protected array $audit = ['events' => ['updated', 'deleted'], 'fields' => ['minutes', 'spent_on']];
+    protected array $audit = ['events' => ['updated', 'deleted'], 'fields' => ['minutes', 'spent_on', 'billable', 'description']];
 
     protected static function booted(): void
     {
@@ -25,12 +28,12 @@ class TimeEntry extends Model
 
     public function auditContainer(): ?Model
     {
-        return $this->task_id ? Task::withTrashed()->find($this->task_id) : null;
+        return $this->task_id ? Task::withTrashed()->find($this->task_id) : ($this->general ? $this->project : null);
     }
 
     protected function casts(): array
     {
-        return ['minutes' => 'integer', 'spent_on' => 'date'];
+        return ['minutes' => 'integer', 'spent_on' => 'date', 'billable' => 'boolean', 'general' => 'boolean'];
     }
 
     /** @return BelongsTo<Task, $this> */

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\TimesheetSubmission;
 use App\Models\User;
+use App\Services\TimesheetRowService;
 use App\Services\TimesheetService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -28,6 +29,11 @@ class TimesheetController extends Controller
             'today' => $today,
             'tracks' => $this->timesheets->tracks($me),
             'people' => (object) $this->timesheets->people($me)->all(),
+            'reviewer' => $this->timesheets->owned($me)->exists(), // Time review, Export submitters' time entries
+            // + Add project: dự án ghi giờ được (D9), My tasks khi bật Time tracking của My tasks
+            'loggable' => collect($me->time_tracking ? [['id' => 'my', 'name' => 'My tasks', 'route' => null]] : [])->concat(
+                Project::whereIn('id', $this->timesheets->projectIds($me))->orderBy('name')->get(['id', 'name', 'color'])
+                    ->map(fn (Project $p) => ['id' => $p->id, 'name' => $p->name, 'route' => $p->getAttribute('route_color')])),
         ]]);
     }
 
@@ -52,18 +58,84 @@ class TimesheetController extends Controller
         return response()->json(['week' => $week = self::monday($week), 'people' => $this->timesheets->review($request->user(), $week)]);
     }
 
+    /** Nộp tuần của mình, kèm ghi chú cho người duyệt (như Asana). */
     public function submit(Request $request, string $week)
     {
-        $this->timesheets->submit($request->user(), $week = self::monday($week));
+        $in = $request->validate(['note' => ['nullable', 'string', 'max:2000']]);
+        $this->timesheets->submit($request->user(), $week = self::monday($week), $in['note'] ?? null);
 
-        return response()->json($this->timesheets->week($request->user(), $request->user(), $week));
+        return $this->fresh($request, $week);
     }
 
     public function recall(Request $request, string $week)
     {
         $this->timesheets->recall($request->user(), $week = self::monday($week));
 
-        return response()->json($this->timesheets->week($request->user(), $request->user(), $week));
+        return $this->fresh($request, $week);
+    }
+
+    /** Người duyệt (Chủ dự án): approve, reject, recall (thu hồi duyệt hoặc từ chối), submit (nộp hộ). */
+    public function decide(Request $request, string $week)
+    {
+        $in = $request->validate(['user' => ['required', 'integer'], 'action' => ['required', 'in:approve,reject,recall,submit'],
+            'note' => ['nullable', 'string', 'max:2000']]);
+        $person = User::whereKey($in['user'])->firstOr(fn () => abort(403));
+        $this->timesheets->decide($request->user(), $person, $week = self::monday($week), $in['action'], $in['note'] ?? null);
+
+        return response()->json(['week' => $week, 'people' => $this->timesheets->review($request->user(), $week)]);
+    }
+
+    /** Add project, Add task (POST), Remove from timesheet (DELETE): {project: id|'my', task?}. */
+    public function rows(Request $request, string $week, TimesheetRowService $rows)
+    {
+        $in = $request->validate(['project' => ['required', 'regex:/^(my|\d+)$/'], 'task' => ['nullable', 'integer']]);
+        $project = $in['project'] === 'my' ? 'my' : (int) $in['project'];
+        $request->isMethod('delete') ? $rows->remove($request->user(), $week = self::monday($week), $project, $in['task'] ?? null)
+            : $rows->add($request->user(), $week = self::monday($week), $project, $in['task'] ?? null);
+
+        return $this->fresh($request, $week);
+    }
+
+    /** Copy tasks (từ tuần trước), Clear timesheet. */
+    public function bulk(Request $request, string $week, string $action, TimesheetRowService $rows)
+    {
+        $project = $this->scope($request);
+        $rows->{$action}($request->user(), $week = self::monday($week), $project);
+
+        return $this->fresh($request, $week);
+    }
+
+    /** Timesheets settings: Prepopulate (tự thêm việc mình phụ trách tới hạn trong tuần). */
+    public function settings(Request $request)
+    {
+        $in = $request->validate(['prepopulate' => ['required', 'boolean']]);
+        $request->user()->update(['timesheet_prepopulate' => $in['prepopulate']]);
+
+        return response()->noContent();
+    }
+
+    public function export(Request $request, TimesheetRowService $rows)
+    {
+        $in = $request->validate(['scope' => ['required', 'in:mine,reviews'], 'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
+        [$file, $body] = $rows->export($request->user(), $in['scope'], $in['from'], $in['to']);
+
+        return response($body, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"$file\""]);
+    }
+
+    /** Tuần mới của mình sau khi đổi; ?project=: tab Timesheets của dự án. */
+    private function fresh(Request $request, string $week)
+    {
+        return response()->json($this->timesheets->week($request->user(), $request->user(), $week, $this->scope($request)));
+    }
+
+    /** ?project= của tab Timesheets: dự án mình xem được. */
+    private function scope(Request $request): ?int
+    {
+        $id = (int) $request->query('project') ?: null; // chỉ ?project= của URL: thân của /rows cũng có project
+        abort_if($id && (! ($project = Project::find($id)) || ! $request->user()->can('view', $project)), 403);
+
+        return $id;
     }
 
     private static function monday(string $week): string

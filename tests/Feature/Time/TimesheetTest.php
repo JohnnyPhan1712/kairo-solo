@@ -72,7 +72,13 @@ class TimesheetTest extends TestCase
     /** @return list<string> */
     private function titles(array $week): array
     {
-        return collect($week['projects'])->flatMap(fn ($p) => array_column($p['rows'], 'title'))->all();
+        return collect($week['projects'])->flatMap(fn ($p) => array_column(array_filter($p['rows'], fn ($r) => $r['kind'] !== 'general'), 'title'))->values()->all();
+    }
+
+    /** Dòng của nhóm theo tên (mỗi dự án bật Time tracking có thêm dòng General work on project ở đầu). */
+    private function row(array $week, string $title, int $group = 0): array
+    {
+        return collect($week['projects'][$group]['rows'])->firstWhere('title', $title);
     }
 
     private function submit(?User $user = null, string $week = self::WEEK): void
@@ -98,7 +104,7 @@ class TimesheetTest extends TestCase
         $this->assertSame([self::WEEK, '2026-11-18', null, true], [$week['week'], $week['today'], $week['submitted_at'], $week['own']]);
         $this->assertSame(['2026-11-16', '2026-11-22'], [$week['days'][0], $week['days'][6]]);
         $this->assertSame(['Due Sunday', 'Milestone', 'Planned', 'Write'], $this->titles($week));
-        $row = $week['projects'][0]['rows'][3];
+        $row = $this->row($week, 'Write');
         $this->assertSame([30, 45], array_column($row['entries'], 'minutes'));
         $this->assertTrue($row['can_log'] && $row['entries'][0]['can_update']);
     }
@@ -117,7 +123,8 @@ class TimesheetTest extends TestCase
 
         $week = $this->week($this->editor);
         $this->assertSame(['Archived'], array_column($week['projects'], 'name'));
-        $this->assertFalse($week['projects'][0]['rows'][0]['entries'][0]['can_update']);
+        $this->assertFalse($this->row($week, 'Deleted or moved tasks')['entries'][0]['can_update']);
+        $this->assertFalse($this->row($week, 'General work on project')['can_log']); // dự án lưu trữ: không ghi thêm
     }
 
     public function test_time_on_a_project_i_left_stays_without_any_name(): void
@@ -141,9 +148,9 @@ class TimesheetTest extends TestCase
         app(AuditService::class)->batch(fn () => $this->task->delete());
 
         $body = $this->actingAs($this->editor)->getJson('/timesheets/'.self::WEEK)->assertOk()->assertDontSee('Secret move')->assertDontSee('Hidden');
-        $this->assertSame('Deleted or moved tasks', $body->json('projects.0.rows.0.title'));
-        $this->assertSame([10, 20], array_column($body->json('projects.0.rows.0.entries'), 'minutes'));
-        $this->assertFalse($body->json('projects.0.rows.0.can_log'));
+        $row = $this->row($body->json(), 'Deleted or moved tasks');
+        $this->assertSame([10, 20], array_column($row['entries'], 'minutes'));
+        $this->assertFalse($row['can_log']);
     }
 
     public function test_an_owner_sees_only_the_time_on_their_projects(): void
@@ -158,8 +165,8 @@ class TimesheetTest extends TestCase
         $body = $this->actingAs($this->owner)->getJson('/timesheets/'.self::WEEK."?user={$this->editor->id}")->assertOk()->assertDontSee('Private');
         $this->assertSame(['Write'], $this->titles($body->json())); // kế hoạch riêng của người khác không lộ
         $this->assertNotNull($body->json('submitted_at'));
-        $this->assertFalse($body->json('own') || $body->json('projects.0.rows.0.can_log'));
-        $this->assertTrue($body->json('projects.0.rows.0.entries.0.can_update')); // Chủ dự án vẫn sửa được sau khi nộp
+        $this->assertFalse($body->json('own') || $this->row($body->json(), 'Write')['can_log']);
+        $this->assertTrue($this->row($body->json(), 'Write')['entries'][0]['can_update']); // Chủ dự án vẫn sửa được khi đang In review
     }
 
     public function test_strangers_and_non_owners_cannot_open_the_week_of_others(): void
@@ -183,7 +190,7 @@ class TimesheetTest extends TestCase
         $entry = $this->entry();
         $later = $this->entry(['spent_on' => '2026-11-15']);
         $this->submit();
-        $this->assertFalse($this->week($this->editor)['projects'][0]['rows'][0]['can_log']);
+        $this->assertFalse($this->row($this->week($this->editor), 'Write')['can_log']);
 
         $log = fn (string $day) => $this->actingAs($this->editor)->postJson("/tasks/{$this->task->id}/time", ['minutes' => 5, 'date' => $day]);
         $log('2026-11-16')->assertUnprocessable();
@@ -328,12 +335,12 @@ class TimesheetTest extends TestCase
     {
         $this->submit();
         $status = fn (User $as) => app(TimeEntryService::class)->summary($this->project, $as, 'all')['timesheet'];
-        $this->assertSame(['week' => '2026-11-09', 'people' => [$this->owner->id, $this->editor->id], 'submitted' => []], $status($this->owner)); // Viewer không có giờ: không có timesheet
+        $this->assertEquals(['week' => '2026-11-09', 'people' => [$this->owner->id, $this->editor->id], 'status' => (object) []], $status($this->owner)); // Viewer không có giờ: không có timesheet
         $this->assertNull($status($this->editor));
         $this->travelTo('2026-11-20 08:59:00'); // thứ Sáu 15:59
         $this->assertSame('2026-11-09', $status($this->owner)['week']);
         $this->travelTo('2026-11-20 09:00:00');
-        $this->assertSame([self::WEEK, [$this->editor->id]], [$status($this->owner)['week'], $status($this->owner)['submitted']]);
+        $this->assertEquals([self::WEEK, (object) [$this->editor->id => 'submitted']], [$status($this->owner)['week'], $status($this->owner)['status']]);
     }
 
     public function test_project_tab_is_my_own_week_in_that_project(): void
@@ -345,7 +352,7 @@ class TimesheetTest extends TestCase
 
         $j = $this->actingAs($this->editor)->getJson('/timesheets/2026-11-18?project='.$this->project->id)->assertOk()->json();
         $this->assertSame(['Team'], array_column($j['projects'], 'name'));
-        $this->assertSame([60], array_column($j['projects'][0]['rows'][0]['entries'], 'minutes')); // không có giờ của Chủ dự án
+        $this->assertSame([60], array_column($this->row($j, 'Write')['entries'], 'minutes')); // không có giờ của Chủ dự án
 
         $this->actingAs($this->owner)->getJson("/timesheets/2026-11-18?project={$this->project->id}&user={$this->editor->id}")->assertForbidden();
         $this->actingAs(User::factory()->create())->getJson('/timesheets/2026-11-18?project='.$this->project->id)->assertForbidden();
@@ -374,7 +381,7 @@ class TimesheetTest extends TestCase
         $week = $this->week($this->editor);
         $this->assertSame(['My tasks', 'Off'], collect($week['projects'])->pluck('name')->sort()->values()->all());
         $mine = collect($week['projects'])->firstWhere('name', 'My tasks');
-        $this->assertSame(['my', 'Read', [45], true], [$mine['id'], $mine['rows'][0]['title'], array_column($mine['rows'][0]['entries'], 'minutes'), $mine['rows'][0]['can_log']]);
+        $this->assertSame(['my', 'Read', [45], true], [$mine['id'], $mine['rows'][0]['title'], array_column($mine['rows'][0]['entries'], 'minutes'), $mine['rows'][0]['can_log']]); // My tasks: không có General work
 
         // Tắt lại: giờ vẫn còn nhưng ẩn, như tắt ở dự án
         $this->editor->update(['time_tracking' => false]);
@@ -398,7 +405,8 @@ class TimesheetTest extends TestCase
 
         $j = $this->actingAs($this->owner)->getJson('/timesheets/2026-11-18/review')->assertOk()->json();
         $editor = collect($j['people'])->firstWhere('id', $this->editor->id);
-        $this->assertSame([self::WEEK, true, 'Team', [45, 0, 0, 0, 0, 0, 0]], [$j['week'], $editor['submitted'], $editor['projects'][0]['name'], $editor['projects'][0]['days']]);
+        $this->assertSame([self::WEEK, 'submitted', 'Team', [45, 0, 0, 0, 0, 0, 0]], [$j['week'], $editor['status'], $editor['projects'][0]['name'], $editor['projects'][0]['days']]);
+        $this->assertTrue(collect($j['people'])->firstWhere('id', $this->owner->id)['me']); // Chủ dự án duyệt cả tuần của mình
         $this->assertSame([], $this->actingAs($this->editor)->getJson('/timesheets/2026-11-18/review')->json('people')); // không làm chủ dự án nào
     }
 }

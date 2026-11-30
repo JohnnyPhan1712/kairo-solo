@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\TimeEntry;
@@ -24,6 +25,12 @@ class TimeEntryPolicy
         return $task->tracksTimeFor($user) && ($task->project ? $task->project->isEditableBy($user) : (int) $task->assignee_id === $user->id);
     }
 
+    /** General work on project: dự án bật Time tracking mình sửa được. */
+    public function createGeneral(User $user, Project $project): bool
+    {
+        return $project->time_tracking && $project->isEditableBy($user);
+    }
+
     /** Sửa và xóa cùng một luật; xét dự án của lần ghi, không phải dự án hiện tại của việc. */
     public function update(User $user, TimeEntry $entry): bool
     {
@@ -32,6 +39,6 @@ class TimeEntryPolicy
             ? ($project ? $project->isEditableBy($user) && ($project->time_tracking || $user->time_tracking) : $user->time_tracking)
             : $project?->time_tracking && $project->isEditableBy($user) && $project->roleOf($user) === ProjectMember::OWNER;
 
-        return $allowed && (! $entry->task_id || $entry->task);
+        return $allowed && ($entry->general || ! $entry->task_id || $entry->task);
     }
 }

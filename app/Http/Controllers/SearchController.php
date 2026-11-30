@@ -16,10 +16,12 @@ class SearchController extends Controller
 
     public function __invoke(Request $request)
     {
-        $in = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'type' => ['nullable', 'in:tasks,projects,people'], 'assignee' => ['nullable', 'integer'], 'time' => ['nullable', 'boolean']]);
+        $in = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'type' => ['nullable', 'in:tasks,projects,people'], 'assignee' => ['nullable', 'integer'], 'time' => ['nullable', 'boolean'],
+            'project' => ['nullable', 'regex:/^(my|\d+)$/']]); // project: Timesheets › Add task của một nhóm (my: My tasks)
         $q = trim($in['q'] ?? '');
         $type = $in['type'] ?? null;
         $assignee = $in['assignee'] ?? null; // việc của một người (thay cho q)
+        $in['project'] = ($in['time'] ?? null) ? $in['project'] ?? null : null;
         $user = $request->user();
         if (! $assignee && $q === '' && ! $type) {
             return response()->json(['tasks' => [], 'projects' => [], 'people' => []]);
@@ -34,10 +36,11 @@ class SearchController extends Controller
                     // việc của người khác chỉ lấy trong dự án mình là thành viên
                     fn ($w) => $w->where('assignee_id', $assignee)->whereNotNull('project_id'),
                     fn ($w) => $q === ''
-                        ? $w->where('assignee_id', $user->id)->where('status', '!=', Task::DONE)
+                        ? $w->when(! $in['project'], fn ($m) => $m->where('assignee_id', $user->id))->where('status', '!=', Task::DONE)
                         : $w->where('title', 'like', $like))
                 // Timesheets › Add task: chỉ việc ghi giờ được (BR105)
                 ->when($in['time'] ?? null, fn ($w) => $w->where(app(TimesheetService::class)->loggable($user)))
+                ->when($in['project'], fn ($w, $p) => $p === 'my' ? $w->whereNull('project_id') : $w->where('project_id', (int) $p))
                 ->with('project:id,name,archived_at,color', 'parent:id,title', 'assignee:id,name')
                 ->orderByRaw("status = 'done'")->latest('id')->limit(self::LIMIT)->get()
                 ->map(function (Task $t) use ($user) {

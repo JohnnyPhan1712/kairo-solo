@@ -23,10 +23,18 @@ class TimeEntryController extends Controller
     public function store(Request $request, Task $task)
     {
         $this->authorize('create', [TimeEntry::class, $task]);
-        $data = $this->validated($request, 'required');
-        $this->time->log($task, $request->user(), $data['minutes'], $data['date'] ?? null);
+        $this->time->log($task, $request->user(), $this->validated($request, 'required'));
 
         return response()->json($this->time->of($task, $request->user()), 201);
+    }
+
+    /** General work on project (Timesheets): trả lần ghi vừa tạo. */
+    public function storeGeneral(Request $request, Project $project)
+    {
+        $this->authorize('createGeneral', [TimeEntry::class, $project]);
+        $entry = $this->time->logGeneral($project, $request->user(), $this->validated($request, 'required'));
+
+        return response()->json(['id' => $entry->id], 201);
     }
 
     public function update(Request $request, TimeEntry $entry)
@@ -72,6 +80,8 @@ class TimeEntryController extends Controller
         return $request->validate([
             'minutes' => [$minutes, 'integer', 'between:1,'.TimeEntryService::DAY_MINUTES],
             'date' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:2000-01-01'],
-        ], ['minutes.*' => 'Enter a time between 1 minute and 24 hours.', 'date.*' => 'Choose a valid date.']);
+            'billable' => ['sometimes', 'nullable', 'boolean'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:500'],
+        ], ['minutes.*' => 'Enter a time between 1 minute and 24 hours.', 'date.*' => 'Choose a valid date.', 'description.*' => 'Keep the description under 500 characters.']);
     }
 }

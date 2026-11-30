@@ -2,7 +2,7 @@
 import { api } from '../common/utils.js';
 import { fmtMins } from '../planner-days.js';
 import { WEEKDAYS } from './helpers.js';
-import { weekLabel } from '../modules/timesheet.js';
+import { statusLabel, weekLabel } from '../modules/timesheet.js';
 import { money } from './view-budget.js';
 
 const hours = (m) => fmtMins(m) || '0h';
@@ -64,6 +64,7 @@ export default function register(Alpine) {
         all: false, // hiện cả người không có giờ
         hours,
         weekLabel,
+        statusLabel,
         init() {
             const st = Alpine.store('tasks');
             this.destroy = live(Alpine, this, () => taskSign(st, code));
@@ -91,7 +92,7 @@ export default function register(Alpine) {
             return p?.rate ? money(p.cost, this.b.currency) : '';
         },
         submitted(id) {
-            return this.data.timesheet.submitted.includes(id);
+            return this.data.timesheet.status[id] || null; // null: Not submitted
         },
         get shown() {
             return this.all ? this.rows : this.rows.filter((r) => !r.idle);

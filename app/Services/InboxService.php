@@ -56,6 +56,7 @@ class InboxService
                 'added' => "$who added you to this project as ".(($d['role'] ?? '') === 'editor' ? 'an Editor' : 'a Viewer'),
                 'budget' => 'The cost of logged time reached '.($d['percent'] ?? 100).'% of the budget',
                 'timesheet' => 'Submit your timesheet for the week of '.CarbonImmutable::parse($d['week'])->format('M j'),
+                'timesheet_status' => self::timesheetText($who, $d),
                 'timer' => 'Your timer stopped after 12 hours. '.($d['note'] ?? 'Check the time it saved'),
                 'meeting' => match (true) {
                     ! empty($d['reconnect']) => 'Google access ended. Connect Google Meet again so Kairo keeps getting your transcripts',
@@ -102,5 +103,20 @@ class InboxService
     {
         InboxNotification::where('user_id', $user->id)->whereNull($what === 'read' ? 'read_at' : 'archived_at')
             ->update($what === 'read' ? ['read_at' => now()] : ['archived_at' => now(), 'read_at' => now()]);
+    }
+
+    /** Timesheet như Asana: người duyệt nhận khi có người nộp; người nộp nhận khi được duyệt, bị từ chối, thu hồi duyệt, nộp hộ. */
+    private static function timesheetText(string $who, array $d): string
+    {
+        $week = 'the week of '.CarbonImmutable::parse($d['week'])->format('M j');
+
+        return match ($d['status'] ?? '') {
+            'submitted' => "$who submitted ".($who === ($d['person'] ?? null) ? 'their' : ($d['person'] ?? 'a')."'s")." timesheet for $week",
+            'submitted_for' => "$who submitted your timesheet for $week",
+            'approved' => "$who approved your timesheet for $week",
+            'rejected' => "$who rejected your timesheet for $week",
+            'recalled' => "$who recalled the approval of your timesheet for $week",
+            default => '',
+        };
     }
 }

@@ -23,7 +23,7 @@ use Laravel\Passport\HasApiTokens;
 #[Fillable([
     'name', 'email', 'password', 'timezone',
     'remind_week_before', 'remind_day_before', 'remind_hour_before', 'remind_at_due', 'daily_digest', 'mention_digest', 'notify_unblocked', 'timesheet_reminder', 'timesheet_reminded_on',
-    'time_tracking', 'timesheet_remind_day', 'timesheet_remind_at', // 2026-11-30
+    'time_tracking', 'timesheet_remind_day', 'timesheet_remind_at', 'timesheet_prepopulate', // 2026-11-30
     'about', 'week_start', 'toast_seconds', 'compact', 'row_numbers', 'notify_paused_until', 'browser_notify', 'away_pause', // Đợt 25
     'nav', 'quiet_on', 'quiet_from', 'quiet_to', 'quiet_days', 'email_assigned', 'email_comments', 'email_completed', 'weekly_overdue', // Đợt 26
     'day_review',
@@ -94,6 +94,7 @@ class User extends Authenticatable implements OAuthenticatable
             'notify_unblocked' => 'boolean',
             'timesheet_reminder' => 'boolean',
             'time_tracking' => 'boolean',
+            'timesheet_prepopulate' => 'boolean',
             'timesheet_remind_day' => 'integer',
             'remind_week_before' => 'boolean',
             'daily_digest' => 'boolean',

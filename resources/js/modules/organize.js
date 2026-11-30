@@ -966,6 +966,7 @@ export default function register(Alpine) {
             case 'project_invitation.created': return r.name ? said('invited') : said('turned on an invite link', { name: '' });
             case 'project_invitation.deleted': return r.name ? said('revoked the invitation for') : said('turned off an invite link', { name: '' });
             case 'time_entry.updated':
+                if (!r.new?.minutes && !r.new?.spent_on) return said('edited logged time on'); // Billing, Description
                 return said(r.new?.minutes ? 'changed logged time on' : 'moved logged time on', { plain: true,
                     ...(r.new?.minutes ? { old: st.fmtMins(+r.old.minutes), new: st.fmtMins(+r.new.minutes) } : { old: st.fmtDue(String(r.old.spent_on).slice(0, 10)), new: st.fmtDue(String(r.new.spent_on).slice(0, 10)) }) });
             case 'time_entry.deleted': return said(`deleted ${st.fmtMins(+r.old.minutes)} logged${self ? '' : ` by ${state.people[r.old.user_id] || 'someone'}`} on`);
