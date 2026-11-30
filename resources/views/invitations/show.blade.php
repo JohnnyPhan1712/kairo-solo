@@ -33,7 +33,7 @@
                 <div class="flex items-center gap-2.5 rounded-md bg-raised px-3 py-2 text-[13px]">
                     <x-avatar :name="auth()->user()->name" :size="24" /><p class="min-w-0 text-fg-2">Joining as <span class="font-semibold text-fg">{{ auth()->user()->name }}</span> <span class="text-fg-3">({{ auth()->user()->email }})</span></p>
                 </div>
-                <button type="submit" class="btn btn-primary !h-10 mt-4 w-full" :disabled="joining"><span x-text="joining ? 'Joining…' : 'Join project'">Join project</span></button>
+                <button type="submit" class="btn btn-primary !h-10 mt-4 w-full text-[14px]" :disabled="joining"><span x-text="joining ? 'Joining…' : 'Join project'">Join project</span></button>
                 <p class="mt-3 text-[13px] text-fg-3">Not you? <a href="{{ route('login') }}" class="text-accent-text hover:underline underline-offset-2" onclick="event.preventDefault(); document.getElementById('switch-account').submit()">Sign in with another account</a></p>
             </form>
             <form id="switch-account" method="POST" action="{{ route('logout') }}" class="hidden">@csrf</form>

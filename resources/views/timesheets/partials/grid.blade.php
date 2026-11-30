@@ -7,7 +7,7 @@
     $day = 'border-l border-line px-1 text-right';
     $sum = 'border-l border-line px-3 text-right whitespace-nowrap num';
     $head = 'border-l border-line px-3 text-left font-normal whitespace-nowrap';
-    $btn = 'group/cell relative flex h-9 w-full items-center justify-end rounded-md pr-2 text-[13px] num hover:bg-hover disabled:pointer-events-none aria-expanded:bg-accent-soft aria-expanded:ring-1 aria-expanded:ring-accent';
+    $btn = 'group/cell relative flex h-7 w-full items-center justify-end rounded-md pr-2 text-[13px] num hover:bg-hover disabled:pointer-events-none aria-expanded:bg-accent-soft aria-expanded:ring-1 aria-expanded:ring-accent';
     $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover disabled:text-fg-3 disabled:hover:bg-transparent';
 @endphp
 <template x-if="sheet && sheet.groups.length">
@@ -19,20 +19,20 @@
                 <template x-for="d in sheet.days" :key="d.day"><col></template>
                 <col><col>
             </colgroup>
-            <thead class="text-[13px] text-fg-3">
+            <thead class="text-[12px] text-fg-3">
                 <tr>
-                    <th scope="col" class="{{ $name }} h-11 border-y border-line bg-bg font-normal">Name</th>
+                    <th scope="col" class="{{ $name }} h-9 border-y border-line bg-bg font-normal">Name</th>
                     <template x-for="d in sheet.days" :key="d.day">
-                        <th scope="col" class="{{ $head }} h-11 border-y" :class="d.today && 'border-t-2 border-t-accent'" :aria-current="d.today ? 'date' : null" x-text="d.label"></th>
+                        <th scope="col" class="{{ $head }} h-9 border-y" :class="d.today && 'border-t-2 border-t-accent'" :aria-current="d.today ? 'date' : null" x-text="d.label"></th>
                     </template>
-                    <th scope="col" class="{{ $head }} h-11 border-y">Billable time</th>
-                    <th scope="col" class="{{ $head }} h-11 border-y border-r">Total time</th>
+                    <th scope="col" class="{{ $head }} h-9 border-y">Billable time</th>
+                    <th scope="col" class="{{ $head }} h-9 border-y border-r">Total time</th>
                 </tr>
             </thead>
             <template x-for="g in sheet.groups" :key="g.key">
                 <tbody>
                     <tr class="group/proj">
-                        <th scope="rowgroup" class="{{ $name }} h-11 border-b border-line bg-bg text-[14px] font-normal">
+                        <th scope="rowgroup" class="{{ $name }} h-9 border-b border-line bg-bg text-[13px] font-normal">
                             <div class="-ml-2 flex min-w-0 items-center gap-1.5">
                                 <button type="button" class="grid size-6 shrink-0 place-items-center rounded text-fg-3 hover:bg-hover" @click="shut[g.key] = !shut[g.key]" :aria-expanded="!shut[g.key]" :aria-label="(shut[g.key] ? 'Expand ' : 'Collapse ') + g.name">
                                     <x-icon name="chevron-down" :size="14" class="transition-transform" ::class="shut[g.key] && '-rotate-90'" />
@@ -53,13 +53,13 @@
                                 </span>
                             </div>
                         </th>
-                        <template x-for="(m, i) in g.days" :key="i"><td class="{{ $day }} h-11 border-b pr-3 num" x-text="hm(m)"></td></template>
-                        <td class="{{ $sum }} h-11 border-b font-semibold" x-text="hm(g.billable)"></td>
-                        <td class="{{ $sum }} h-11 border-b border-r font-semibold" x-text="hm(g.total)"></td>
+                        <template x-for="(m, i) in g.days" :key="i"><td class="{{ $day }} h-9 border-b pr-3 num" x-text="hm(m)"></td></template>
+                        <td class="{{ $sum }} h-9 border-b font-semibold" x-text="hm(g.billable)"></td>
+                        <td class="{{ $sum }} h-9 border-b border-r font-semibold" x-text="hm(g.total)"></td>
                     </tr>
                     <template x-for="r in g.rows" :key="r.key">
                         <tr x-show="!shut[g.key]" class="group/row">
-                            <th scope="row" class="{{ $name }} h-11 border-b border-line bg-bg font-normal">
+                            <th scope="row" class="{{ $name }} h-9 border-b border-line bg-bg font-normal">
                                 <div class="flex min-w-0 items-center gap-2 pl-6 max-md:pl-2">
                                     <span x-show="r.kind !== 'general'" class="shrink-0 text-fg-3" :class="{ 'text-success': r.done || r.milestone }" aria-hidden="true">
                                         <template x-if="r.kind === 'task' && r.milestone"><x-icon name="diamond" :size="14" /></template>
@@ -67,9 +67,9 @@
                                         <template x-if="r.kind === 'gone' || r.kind === 'hidden'"><x-icon name="circle-dashed" :size="14" /></template>
                                     </span>
                                     <template x-if="r.kind === 'task'">
-                                        <a :href="r.url" class="truncate text-[14px] hover:text-accent-text hover:underline underline-offset-2" @click="openTask(r, $event)" x-text="r.title" :title="r.title"></a>
+                                        <a :href="r.url" class="truncate text-[13px] hover:text-accent-text hover:underline underline-offset-2" @click="openTask(r, $event)" x-text="r.title" :title="r.title"></a>
                                     </template>
-                                    <template x-if="r.kind !== 'task'"><span class="truncate text-[14px] text-fg-3" x-text="r.title" :title="r.title"></span></template>
+                                    <template x-if="r.kind !== 'task'"><span class="truncate text-[13px] text-fg-3" x-text="r.title" :title="r.title"></span></template>
                                     <span class="ml-auto flex shrink-0 opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
                                         <template x-if="editable && r.kind === 'task'">
                                             <x-popover panel-class="w-64 p-1" align="right">
@@ -85,7 +85,7 @@
                                 </div>
                             </th>
                             <template x-for="(c, i) in r.cells" :key="c.day">
-                                <td class="{{ $day }} h-11 border-b">
+                                <td class="{{ $day }} h-9 border-b">
                                     <x-popover stay panel-class="w-[420px] max-w-[calc(100vw-1rem)] px-4 py-3" align="right" :extra-h="110">
                                         <x-slot:trigger>
                                             <button type="button" class="{{ $btn }}" :disabled="!c.open" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog"
@@ -100,15 +100,15 @@
                                     </x-popover>
                                 </td>
                             </template>
-                            <td class="{{ $sum }} h-11 border-b" x-text="hm(r.billable)"></td>
-                            <td class="{{ $sum }} h-11 border-b border-r" x-text="hm(r.total)"></td>
+                            <td class="{{ $sum }} h-9 border-b" x-text="hm(r.billable)"></td>
+                            <td class="{{ $sum }} h-9 border-b border-r" x-text="hm(r.total)"></td>
                         </tr>
                     </template>
                     <tr x-show="!shut[g.key] && editable && g.id !== null">
-                        <th scope="row" class="{{ $name }} h-10 border-b border-line bg-bg font-normal">
+                        <th scope="row" class="{{ $name }} h-9 border-b border-line bg-bg font-normal">
                             <x-popover panel-class="w-80 max-w-[calc(100vw-1rem)] p-2">
                                 <x-slot:trigger>
-                                    <button type="button" class="ml-6 flex h-8 items-center gap-1.5 rounded-md px-2 text-fg-3 hover:bg-hover hover:text-fg max-md:ml-2" aria-haspopup="dialog" :aria-expanded="open"
+                                    <button type="button" class="ml-6 flex h-7 items-center gap-1.5 rounded-md px-2 text-fg-3 hover:bg-hover hover:text-fg max-md:ml-2" aria-haspopup="dialog" :aria-expanded="open"
                                             @click="toggle(); open && (findQ = '', found = null, find(g), $nextTick(() => $el.closest('[x-data]').querySelector('input')?.focus()))"><x-icon name="plus" :size="14" />Add task</button>
                                 </x-slot:trigger>
                                 <div role="dialog" :aria-label="'Add a task of ' + g.name">

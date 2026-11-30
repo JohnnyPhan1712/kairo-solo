@@ -139,7 +139,7 @@
                 </div>
 
                 <dl x-show="!descOnly" class="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-y-2.5 items-center text-[13px]">
-                    <dt class="text-fg-3">Assignee</dt>
+                    <dt class="text-fg-3 text-[12px]">Assignee</dt>
                     <dd class="flex items-center gap-2 min-w-0">
                         <template x-if="t.project">
                             <x-popover class="min-w-0" panel-class="w-60 p-1">
@@ -170,7 +170,7 @@
 
                     {{-- Due date: one property with one picker (decision 2026-10-28). Its Start date switch adds the start
                          date (BR06), so the task covers several days in Calendar and Timeline; a milestone has none. --}}
-                    <dt class="text-fg-3">Due date</dt>
+                    <dt class="text-fg-3 text-[12px]">Due date</dt>
                     <dd>
                         <x-date-picker x-model="t.due" task="t" class="inline-block">
                             <x-slot:trigger>
@@ -187,7 +187,7 @@
 
                     {{-- Planned (2026-11-08): planned date (or date + time block) for open tasks assigned to me. Đợt 17: chỉ hiện khi đã có kế hoạch;
                          đặt lần đầu ở cột Planned của My tasks, Planner hoặc Schedule. Người khác không thấy (máy chủ không gửi). --}}
-                    <dt x-show="!t.milestone && t.assignee === $store.tasks.me && (t.planned || $store.tasks.plan(t).label)" class="text-fg-3">Planned</dt>
+                    <dt x-show="!t.milestone && t.assignee === $store.tasks.me && (t.planned || $store.tasks.plan(t).label)" class="text-fg-3 text-[12px]">Planned</dt>
                     <dd x-show="!t.milestone && t.assignee === $store.tasks.me && (t.planned || $store.tasks.plan(t).label)" class="flex flex-wrap items-center gap-2 min-w-0">
                         <x-date-picker :time="true" :past="false" plan-task="t" x-model="t.planned" max="$store.tasks.maxPlanDay(t)" placeholder="Planned date" class="inline-block">
                             <x-slot:trigger>
@@ -203,7 +203,7 @@
                     </dd>
                     {{-- Estimated time (Đợt 17, G4): của việc; dự án bật Time tracking thì luôn hiện, không thì chỉ khi đã có (đặt lần đầu ở cột
                          Estimated time của List hoặc dòng Planner) --}}
-                    <dt x-show="t.estimate || $store.tasks.timed(t)" class="text-fg-3">Estimated</dt>
+                    <dt x-show="t.estimate || $store.tasks.timed(t)" class="text-fg-3 text-[12px]">Estimated</dt>
                     <dd x-show="t.estimate || $store.tasks.timed(t)" class="min-w-0">
                         <template x-if="$store.tasks.canEstimate(t)">
                             <x-estimate-picker>
@@ -220,7 +220,7 @@
                     </dd>
                     {{-- Actual time (BR105, BR109) như Asana: số giờ (hoặc "Add actual time") mở danh sách, "+" mở thẳng form, "▷ Start timer";
                          đồng hồ đang chạy ở việc này thì chỉ còn chấm đỏ + thời gian, bấm là dừng --}}
-                    <dt x-show="$store.tasks.timed(t)" class="text-fg-3">Actual</dt>
+                    <dt x-show="$store.tasks.timed(t)" class="text-fg-3 text-[12px]">Actual</dt>
                     <dd x-show="$store.tasks.timed(t)" class="flex min-w-0 items-center gap-1">
                         <template x-if="$store.timer.on(t)">
                             <button type="button" class="flex h-8 items-center gap-2 rounded-md px-2.5 font-semibold num hover:bg-hover" @click="$store.timer.stop()" :disabled="$store.timer.busy" title="Stop timer">
@@ -299,7 +299,7 @@
                             <dl x-show="!fold[b.scope] && b.fields.length" class="grid grid-cols-[40%_minmax(0,1fr)] border-y border-line">
                                 <template x-for="(f, i) in b.fields" :key="f.id">
                                     <div class="contents">
-                                        <dt class="flex min-h-9 min-w-0 items-center gap-2 border-r border-line px-2 text-fg-3" :class="i && 'border-t'"><x-icon-js expr="$store.tasks.fieldIcon(f)" :size="14" /><span class="truncate" x-text="f.name"></span><span x-show="f.scope === 'my' && t.project" title="Only you see this field"><x-icon name="lock" :size="11" /></span></dt>
+                                        <dt class="flex min-h-9 min-w-0 items-center gap-2 border-r border-line px-2 text-fg-3 text-[12px]" :class="i && 'border-t'"><x-icon-js expr="$store.tasks.fieldIcon(f)" :size="14" /><span class="truncate" x-text="f.name"></span><span x-show="f.scope === 'my' && t.project" title="Only you see this field"><x-icon name="lock" :size="11" /></span></dt>
                                         <dd class="flex min-h-9 min-w-0 items-center px-1" :class="i && 'border-t border-line'"><x-field-value field="f" task="t" variant="panel" /></dd>
                                     </div>
                                 </template>

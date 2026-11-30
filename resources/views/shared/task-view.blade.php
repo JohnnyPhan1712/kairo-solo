@@ -8,11 +8,11 @@
     $trig = 'flex h-8 w-full min-w-0 items-center gap-1 rounded px-1.5 text-left hover:bg-hover';
     $cell = 'flex h-full min-w-0 items-center border-l border-line px-1';
     $parts = ['pop' => $pop, 'item' => $item];
-    $optRow = 'flex w-full items-center gap-3 h-11 px-2 -mx-2 rounded-md text-[14px] text-left hover:bg-hover';
+    $optRow = 'flex w-full items-center gap-3 h-9 px-2 -mx-2 rounded-md text-[13px] text-left hover:bg-hover';
 @endphp
 
 {{-- Tabs (plan D12): a click opens a tab, a click on the open tab shows its menu; drag to reorder; + adds a view. --}}
-<nav class="mt-3 flex shrink-0 items-center gap-1 border-b border-line px-3.5 max-md:flex-wrap" aria-label="Views">
+<nav class="mt-1 flex shrink-0 items-center gap-1 border-b border-line px-3.5 max-md:flex-wrap" aria-label="Views">
     <template x-for="v in views" :key="v.id">
         <div class="relative" :draggable="canSave && tabRename !== v.id" @dragstart="tabDrag = v.id" @dragend="tabDrag = null" @dragover.prevent @drop.prevent="dropTab(v.id)"
              @click.outside="tabMenu === v.id && (tabMenu = null)" @keydown.escape.stop="tabMenu = null" :class="tabDrag === v.id && 'opacity-50'">
@@ -255,7 +255,7 @@
                         <div>
                             <template x-if="addAt && addAt.t && addAt.t.id === t.id && addAt.above">@include('shared.add-at-row', ['pad' => 'pl-14'])</template>
                             {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR22) --}}
-                            <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row" :data-row="t.id" :aria-current="(panel ?? pick) === t.id && 'true'" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
+                            <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[12px]" :style="gridStyle" role="row" :data-row="t.id" :aria-current="(panel ?? pick) === t.id && 'true'" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
                                  @dragover.prevent="drag && rowAt($event, t, true)" @drop.prevent.stop="dropRow(t, g, sg)"
                                  :class="[drag === t.id && 'opacity-50', (panel ?? pick) === t.id && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
                                 {{-- Name: the arrow opens the subtasks, the circle completes the task, the text renames it, the icon (or the empty space) opens the details --}}
@@ -276,7 +276,7 @@
                                         </button>
                                     </span>
                                     <x-task-check :size="17" />
-                                    <span x-show="editing !== t.id" data-edit class="ml-1 cursor-text truncate rounded px-0.5 hover:bg-hover" :class="t.status === 'done' ? 'text-fg-3 line-through' : 'text-fg'" x-text="t.title" @click="$event.ctrlKey || $event.metaKey || $event.shiftKey || startEdit(t)" title="Click to rename"></span>
+                                    <span x-show="editing !== t.id" data-edit class="ml-1 cursor-text truncate rounded px-0.5 text-[13px] hover:bg-hover" :class="t.status === 'done' ? 'text-fg-3 line-through' : 'text-fg'" x-text="t.title" @click="$event.ctrlKey || $event.metaKey || $event.shiftKey || startEdit(t)" title="Click to rename"></span>
                                     {{-- A subtask in My tasks (round 5, like Asana): its parent in grey; it opens the subtask itself --}}
                                     <button type="button" x-show="t.parent && editing !== t.id" x-cloak class="ml-1.5 flex min-w-0 shrink items-center gap-0.5 rounded bg-raised px-1.5 text-[12px] text-fg-3 hover:text-fg-2" @click="panel = t.id" :title="t.parent && 'Subtask of ' + t.parent.title"><x-icon name="chevron-left" :size="12" class="shrink-0" /><span class="truncate" x-text="t.parent?.title"></span></button>
                                     <input x-show="editing === t.id" x-cloak data-title-input data-edit x-model="draft" @keydown.enter.prevent="$event.isComposing || $event.keyCode === 229 || newRow(t, $event.shiftKey, false)" @keydown.escape.stop="editing = null; draft = ''" @blur="commitEdit(t)"
@@ -300,7 +300,7 @@
                                                  on its name. Dropped on another subtask of its parent it moves above or below it (Move up / Move
                                                  down in the grip menu too); onto another task it becomes that task's subtask, or out of any. --}}
                                             <template x-if="Alpine.store('tasks').get(s.id)">
-                                                <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[13px]" :style="gridStyle" role="row"
+                                                <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[12px]" :style="gridStyle" role="row"
                                                      x-data="{ get t() { return Alpine.store('tasks').get(s.id) }, get cur() { return (panel ?? pick) === s.id && !(mode === 'my' && this.t.assignee === $store.tasks.me) } }" :data-row="t.id" :aria-current="cur && 'true'"
                                                      :draggable="canOrder && editing !== 's' + t.id" @dragstart="drag = t.id; subDrag = true" @dragend="drag = over = rowOver = null; subDrag = false"
                                                      @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropSub(t)"
@@ -315,7 +315,7 @@
                                                         </x-popover>
                                                         <span x-show="!canOrder" class="w-4 shrink-0"></span>
                                                         <x-task-check :size="15" />
-                                                        <span x-show="editing !== 's' + t.id" data-edit class="ml-1 cursor-text truncate rounded px-0.5 hover:bg-hover" :class="t.status === 'done' ? 'text-fg-3 line-through' : 'text-fg'" x-text="t.title" @click="$event.ctrlKey || $event.metaKey || $event.shiftKey || startEdit(t, true)" title="Click to rename"></span>
+                                                        <span x-show="editing !== 's' + t.id" data-edit class="ml-1 cursor-text truncate rounded px-0.5 text-[13px] hover:bg-hover" :class="t.status === 'done' ? 'text-fg-3 line-through' : 'text-fg'" x-text="t.title" @click="$event.ctrlKey || $event.metaKey || $event.shiftKey || startEdit(t, true)" title="Click to rename"></span>
                                                         <input data-title-input x-show="editing === 's' + t.id" x-cloak data-edit x-model="draft" class="ml-1 min-w-0 flex-1 rounded border border-accent bg-bg px-1.5 py-0.5 text-[13px] focus:outline-none"
                                                                @keydown.enter.prevent="$event.isComposing || $event.keyCode === 229 || newRow(t, $event.shiftKey, true)" @keydown.escape.stop="editing = null; draft = ''" @blur="commitEdit(t)" aria-label="Subtask title">
                                                         <button type="button" x-show="editing !== 's' + t.id" class="btn btn-quiet btn-icon btn-sm ml-auto shrink-0 opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100" @click="panel = t.id" :aria-label="'Open subtask ' + t.title" title="Open subtask details"><x-icon name="panel-right" :size="15" /></button>
@@ -326,7 +326,7 @@
                                             </template>
                                             {{-- Not saved yet (no item in the store): its name and due date until the save brings the item --}}
                                             <template x-if="!Alpine.store('tasks').get(s.id)">
-                                                <div class="task-row grid h-9 items-center border-b border-line text-[13px]" :style="gridStyle" role="row">
+                                                <div class="task-row grid h-9 items-center border-b border-line text-[12px]" :style="gridStyle" role="row">
                                                     <div class="flex min-w-0 items-center gap-2 pl-12 pr-2 text-fg-2" role="cell">
                                                         <span class="shrink-0 text-fg-3"><x-icon name="circle" :size="15" /></span>
                                                         <span class="truncate" x-text="s.title"></span>
@@ -642,7 +642,7 @@
             {{-- Rows: the view's columns --}}
             <div x-show="layout === 'list'" role="rowgroup" :aria-label="(g.subs ? g.label + ' › ' + s.label : g.label) || 'Documents'" class="text-[13px]">
                 <template x-for="x in s.items" :key="x.key">
-                    <div class="group/row row-hover grid h-10 items-center border-b border-line" :style="gridStyle" role="row">
+                    <div class="group/row row-hover grid h-9 items-center border-b border-line" :style="gridStyle" role="row">
                         <a role="cell" x-show="renaming !== x.key" :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" @click="fileClick($event, x)" class="flex min-w-0 items-center gap-2 pl-1.5 pr-3">
                             <x-icon-js expr="x.page ? x.page.icon : $store.tasks.fileIcon(x.a)" :size="16" class="text-fg-3" /><span class="truncate font-medium hover:underline" :class="x.page && !x.page.title && 'text-fg-3'" x-text="x.name"></span>
                         </a>
@@ -966,9 +966,9 @@
                         <select class="input h-9" @change="setBoard({ cardSize: $event.target.value })">
                             @foreach (['small' => 'Small', 'medium' => 'Medium', 'large' => 'Large'] as $v => $l)<option value="{{ $v }}" :selected="board.cardSize === '{{ $v }}'">{{ $l }}</option>@endforeach
                         </select></label>
-                    <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Color board columns</span><span class="block text-[12px] text-fg-3">Column color will match the field option. Only supported for fields with color.</span></span>
+                    <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[13px]">Color board columns</span><span class="block text-[12px] text-fg-3">Column color will match the field option. Only supported for fields with color.</span></span>
                         <input type="checkbox" role="switch" class="switch mt-1" :checked="board.colorColumns" @change="setBoard({ colorColumns: $event.target.checked })"></label>
-                    <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Wrap task name</span><span class="block text-[12px] text-fg-3">Long names go on to more lines instead of being cut.</span></span>
+                    <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[13px]">Wrap task name</span><span class="block text-[12px] text-fg-3">Long names go on to more lines instead of being cut.</span></span>
                         <input type="checkbox" role="switch" class="switch mt-1" :checked="board.wrapTaskName" @change="setBoard({ wrapTaskName: $event.target.checked })"></label>
                 </div>
             </template>
@@ -979,9 +979,9 @@
                             <option value="" :selected="!calOpts.colorBy">None</option>
                             <template x-for="[k, label] in colorFields" :key="k"><option :value="k" x-text="label" :selected="calOpts.colorBy === k"></option></template>
                         </select></label>
-                    <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Narrow weekends</span><span class="block text-[12px] text-fg-3">Saturday and Sunday take less room, the weekdays more.</span></span>
+                    <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[13px]">Narrow weekends</span><span class="block text-[12px] text-fg-3">Saturday and Sunday take less room, the weekdays more.</span></span>
                         <input type="checkbox" role="switch" class="switch mt-1" :checked="calOpts.narrowWeekends" @change="setCal({ narrowWeekends: $event.target.checked })"></label>
-                    <label x-show="mode === 'project'" class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Show subtasks</span><span class="block text-[12px] text-fg-3">Subtasks with a due date show next to the tasks.</span></span>
+                    <label x-show="mode === 'project'" class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[13px]">Show subtasks</span><span class="block text-[12px] text-fg-3">Subtasks with a due date show next to the tasks.</span></span>
                         <input type="checkbox" role="switch" class="switch mt-1" :checked="calOpts.subtasks" @change="setCal({ subtasks: $event.target.checked })"></label>
                 </div>
             </template>
@@ -1009,14 +1009,14 @@
         {{-- Gantt: Dependency settings, grouped like Asana's (Options > Dependency settings) --}}
         <div x-show="opts === 'deps'" class="flex flex-col gap-5">
             {{-- G5: Auto-schedule tasks như Asana, mặc định tắt, lưu theo view (cfg.timeline.autoSchedule) --}}
-            <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Auto-schedule tasks</span><span class="block text-[12px] text-fg-3">Give new tasks dates right after the task above them, except when grouped by start or due date.</span></span>
+            <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[13px]">Auto-schedule tasks</span><span class="block text-[12px] text-fg-3">Give new tasks dates right after the task above them, except when grouped by start or due date.</span></span>
                 <input type="checkbox" role="switch" class="switch mt-1" :checked="!!tlOpts.autoSchedule" @change="setTl({ autoSchedule: $event.target.checked })"></label>
             {{-- G3: Highlight critical path, saved with the view (cfg.timeline.critical) --}}
-            <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[14px]">Highlight critical path</span><span class="block text-[12px] text-fg-3">The tasks that would push back the end of the project if they ran late.</span></span>
+            <label class="flex cursor-pointer items-start gap-3"><span class="min-w-0 flex-1"><span class="block text-[13px]">Highlight critical path</span><span class="block text-[12px] text-fg-3">The tasks that would push back the end of the project if they ran late.</span></span>
                 <input type="checkbox" role="switch" class="switch mt-1" :checked="!!tlOpts.critical" @change="setTl({ critical: $event.target.checked })"></label>
             {{-- G4: Baseline như Asana: một ngày đã qua, lưu theo view (cfg.timeline.baseline); thanh xám là kế hoạch lúc hết ngày đó --}}
             <div class="flex flex-col gap-2">
-                <div><span class="block text-[14px]">Baseline</span><span class="block text-[12px] text-fg-3">Compare the plan with how it was at the end of a past day.</span></div>
+                <div><span class="block text-[13px]">Baseline</span><span class="block text-[12px] text-fg-3">Compare the plan with how it was at the end of a past day.</span></div>
                 <div class="flex items-center gap-2">
                     {{-- Asana: a button that opens the date picker; only past days and today --}}
                     <x-date-picker :time="false" x-model="tlBaseDay" max="tlToday" placeholder="Baseline day" class="inline-block">
@@ -1028,7 +1028,7 @@
                     </x-date-picker>
                     <button type="button" class="btn btn-sm" x-show="tlOpts.baseline" @click="setTl({ baseline: null })">Clear</button>
                 </div>
-                <label x-show="tlOpts.baseline" class="flex cursor-pointer items-center gap-3"><span class="flex-1 text-[14px]">Show baseline</span>
+                <label x-show="tlOpts.baseline" class="flex cursor-pointer items-center gap-3"><span class="flex-1 text-[13px]">Show baseline</span>
                     <input type="checkbox" role="switch" class="switch" :checked="tlOpts.showBaseline !== false" @change="setTl({ showBaseline: $event.target.checked })"></label>
             </div>
             {{-- Đợt 16, như "Dependency date shifting" của Asana (Project settings): cài cho cả dự án, chỉ Chủ dự án đổi --}}
@@ -1038,7 +1038,7 @@
                     <template x-for="[k, label, hint] in [['maintain', 'Move with it', 'Keep the same gap: they move by the same number of days, earlier or later.'], ['consume', 'Move only on a clash', 'Use up the gap first; when a task would start before the one it waits on is due, it moves to the next day.'], ['none', 'Stay put', 'Nothing moves; clashing dates turn red.']]" :key="k">
                         <label class="flex cursor-pointer items-start gap-2.5 rounded-md px-1 py-1.5 hover:bg-hover">
                             <input type="radio" name="dep-shift" class="mt-1 accent-[var(--accent)]" :value="k" :checked="(project.shift || 'none') === k" @change="setShift(k)">
-                            <span class="min-w-0"><span class="block text-[14px]" x-text="label"></span><span class="block text-[12px] text-fg-3" x-text="hint"></span></span>
+                            <span class="min-w-0"><span class="block text-[13px]" x-text="label"></span><span class="block text-[12px] text-fg-3" x-text="hint"></span></span>
                         </label>
                     </template>
                     <p x-show="project.role !== 'owner'" class="mt-1 text-[12px] text-fg-3">Only the project owner can change this. It applies to everyone in the project.</p>
@@ -1057,7 +1057,7 @@
                 </div>
                 <ul class="mt-3 flex flex-col" aria-label="{{ $aria }}">
                     <template x-for="c in listOf('{{ $kind }}')" :key="c.key">
-                        <li class="flex h-11 items-center gap-2.5 border-b border-line text-[13px]" draggable="true" @dragstart="listDrag = c.key" @dragend="listDrag = null" @dragover.prevent @drop.prevent="dropIn('{{ $kind }}', c.key)" :class="listDrag === c.key && 'opacity-50'">
+                        <li class="flex h-9 items-center gap-2.5 border-b border-line text-[13px]" draggable="true" @dragstart="listDrag = c.key" @dragend="listDrag = null" @dragover.prevent @drop.prevent="dropIn('{{ $kind }}', c.key)" :class="listDrag === c.key && 'opacity-50'">
                             <x-icon name="grip-vertical" :size="14" class="cursor-grab text-fg-3" />
                             <x-icon-js expr="c.icon" :size="15" class="text-fg-3" />
                             <span class="truncate font-medium" x-text="c.label"></span>
@@ -1075,9 +1075,9 @@
                 <button type="button" class="btn btn-sm ml-auto" x-show="type !== 'documents'" @click="openField('single_select')"><x-icon name="plus" :size="14" />Add</button>
             </div>
             <ul class="mt-3 flex flex-col" aria-label="Columns">
-                <li class="flex h-11 items-center gap-2.5 border-b border-line pl-6 text-[13px] text-fg-3"><x-icon name="lock" :size="15" />Name<span class="ml-auto text-[12px]">Always shown</span></li>
+                <li class="flex h-9 items-center gap-2.5 border-b border-line pl-6 text-[13px] text-fg-3"><x-icon name="lock" :size="15" />Name<span class="ml-auto text-[12px]">Always shown</span></li>
                 <template x-for="c in colList" :key="c.key">
-                    <li class="group flex h-11 items-center gap-2.5 border-b border-line text-[13px]" draggable="true" @dragstart="colDrag = c.key" @dragend="colDrag = null" @dragover.prevent @drop.prevent="dropCol(c.key)" :class="colDrag === c.key && 'opacity-50'">
+                    <li class="group flex h-9 items-center gap-2.5 border-b border-line text-[13px]" draggable="true" @dragstart="colDrag = c.key" @dragend="colDrag = null" @dragover.prevent @drop.prevent="dropCol(c.key)" :class="colDrag === c.key && 'opacity-50'">
                         <x-icon name="grip-vertical" :size="14" class="cursor-grab text-fg-3" />
                         <x-icon-js expr="c.icon" :size="15" class="text-fg-3" />
                         <span class="truncate font-medium" x-text="c.label"></span>

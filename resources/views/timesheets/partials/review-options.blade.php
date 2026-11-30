@@ -1,6 +1,6 @@
 {{-- Panel Options của Time review như Asana: mở bên phải, đè lên cuối hàng công cụ và thẻ; Show weekends, Open timesheet cards by
      default, People, Sorts (trang con). Esc hoặc nút mũi tên đóng. --}}
-@php $row = 'flex h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[14px] hover:bg-hover'; @endphp
+@php $row = 'flex h-9 w-full items-center gap-3 rounded-md px-2 text-left text-[13px] hover:bg-hover'; @endphp
 <aside id="review-options" x-cloak x-show="opts && tab === 'review'" class="absolute inset-y-0 right-0 z-20 w-[400px] max-w-full border-l border-line bg-bg shadow-[-18px_0_40px_-20px_var(--shade)]" aria-label="Time review options"
        x-init="$watch('opts', (v, was) => $nextTick(() => v ? was || $refs.optsTitle.focus() : $refs.optsBtn.focus()))" @keydown.escape.window="opts = null">
     <div class="panel-slide sticky top-0">

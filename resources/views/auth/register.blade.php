@@ -33,8 +33,8 @@
                     </div>
                 </x-field>
             </div>
-            <x-btn variant="primary" type="button" class="js-only !h-10 w-full" x-show="step === 1" x-cloak @click="next()" x-bind:disabled="busy">Sign up</x-btn>
-            <x-btn variant="primary" type="submit" class="!h-10 w-full" x-show="step === 2" x-cloak>Continue</x-btn>
+            <x-btn variant="primary" type="button" class="js-only !h-10 w-full text-[14px]" x-show="step === 1" x-cloak @click="next()" x-bind:disabled="busy">Sign up</x-btn>
+            <x-btn variant="primary" type="submit" class="!h-10 w-full text-[14px]" x-show="step === 2" x-cloak>Continue</x-btn>
         </form>
     </div>
     <x-slot:footer>
