@@ -377,6 +377,7 @@ const Fold = Extension.create({
     },
 });
 
+const NO_IMAGE = Object.assign(new window.Image(), { src: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' });
 const DragHandle = Extension.create({
     name: 'dragHandle',
     addOptions: () => ({ plus: null, menu: null }), // plus(pos): dòng trống hiện + thay 6 chấm, bấm để chèn khối (như Asana)
@@ -508,7 +509,49 @@ const DragHandle = Extension.create({
                         view.focus();
                         return true;
                     };
+                    // Hình mờ như Notion: bản sao các khối đang kéo, đúng cỡ chữ và bề rộng, đi theo con trỏ.
+                    // Không dùng ảnh kéo của trình duyệt: Chrome cắt và làm nhạt ảnh lớn, chỉ chụp được một phần tử
+                    let ghost = null; // { el, x, y (con trỏ lúc bắt đầu kéo) }
+                    const follow = (e) => (ghost.el.style.transform = `translate(${e.clientX - ghost.x}px, ${e.clientY - ghost.y}px)`);
+                    const lift = (doms, e) => {
+                        land();
+                        const el = make('div', host.className + ' rte-ghost');
+                        const body = make('div', view.dom.className);
+                        el.append(body);
+                        el.setAttribute('aria-hidden', 'true');
+                        const src = doms.map((d) => (d.tagName === 'LI' ? d.parentElement : d)); // mục đi kèm danh sách chứa nó
+                        doms.forEach((d, i) => {
+                            const copy = d.cloneNode(true);
+                            if (src[i] === d) return body.append(copy);
+                            if (src[i] !== src[i - 1]) {
+                                const list = src[i].cloneNode(false);
+                                if (list.tagName === 'OL') list.start = src[i].start + [...src[i].children].indexOf(d);
+                                body.append(list);
+                            }
+                            body.lastElementChild.append(copy);
+                        });
+                        body.classList.remove('is-picking');
+                        for (const n of body.querySelectorAll('*')) {
+                            n.classList.remove('is-picked', 'ProseMirror-selectednode', 'is-selected');
+                            n.removeAttribute('id');
+                            if (n.tagName === 'IFRAME') n.removeAttribute('src'); // không tải lại nội dung nhúng
+                        }
+                        const r = src.map((d) => d.getBoundingClientRect());
+                        const left = Math.min(...r.map((b) => b.left));
+                        const { color, fontSize } = getComputedStyle(view.dom);
+                        Object.assign(el.style, { left: left + 'px', top: doms[0].getBoundingClientRect().top + 'px', width: Math.max(...r.map((b) => b.right)) - left + 'px', color, fontSize });
+                        document.body.append(el);
+                        ghost = { el, x: e.clientX, y: e.clientY };
+                        document.addEventListener('dragover', follow);
+                        e.dataTransfer.setDragImage(NO_IMAGE, 0, 0);
+                    };
+                    const land = () => {
+                        document.removeEventListener('dragover', follow);
+                        ghost?.el.remove();
+                        ghost = null;
+                    };
                     const end = () => {
+                        land();
                         moving = null;
                         view.dragging = null; // ProseMirror chỉ tự xóa khi thả trong văn bản; thả ở lề thì còn, place() bỏ qua mãi và mất nút
                         line.hidden = true;
@@ -608,7 +651,9 @@ const DragHandle = Extension.create({
                         e.dataTransfer.setData('text/html', dom.innerHTML);
                         e.dataTransfer.setData('text/plain', text);
                         e.dataTransfer.effectAllowed = 'copyMove';
-                        e.dataTransfer.setDragImage(at.dom, 0, 0);
+                        // Nhóm quá dài: 50 khối đầu đã cao hơn màn hình; mọi khối của nhóm đang bị ẩn (trong tiêu đề gập) thì lấy khối có nút
+                        const shown = group ? p.units.map((u) => view.nodeDOM(u.pos)).filter((d) => d instanceof HTMLElement && d.getClientRects().length).slice(0, 50) : [];
+                        lift(shown.length ? shown : [at.dom], e);
                         view.dragging = { slice, move: true, node: sel };
                         if (group) {
                             const type = group[0].list?.type;
@@ -643,6 +688,7 @@ const DragHandle = Extension.create({
                             host.removeEventListener('mouseleave', leave);
                             host.removeEventListener('dragover', over);
                             host.removeEventListener('drop', hostDrop);
+                            land();
                             view.dom.removeEventListener('focus', blur);
                             view.dom.removeEventListener('blur', blur);
                             h.remove();

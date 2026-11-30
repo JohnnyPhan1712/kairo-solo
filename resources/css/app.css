@@ -1497,6 +1497,25 @@
     .rte.is-boxing > .rte-fold {
         display: none;
     }
+    /* Hình mờ đi theo con trỏ khi kéo khối (tiptap.js, DragHandle) */
+    .rte-ghost {
+        position: fixed !important;
+        z-index: 100;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        opacity: 0.4;
+        pointer-events: none;
+    }
+    .rte-ghost > .ProseMirror {
+        min-height: 0;
+        padding: 0;
+    }
+    .rte-ghost > .ProseMirror > :first-child {
+        margin-top: 0;
+    }
     .rte-dropline {
         position: absolute;
         z-index: 5;

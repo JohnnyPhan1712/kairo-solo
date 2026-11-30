@@ -124,22 +124,31 @@ test('Page: kéo nút 6 chấm của nhóm đang chọn thì cả nhóm đổi c
         await page.mouse.up();
     };
     // kéo thật bằng chuột nút 6 chấm của khối chứa from, thả ở y
-    const drag = async (from, y) => {
+    const drag = async (from, y, shown) => {
         await page.mouse.move(box.x + 30, await mid(from), { steps: 3 });
         const h = await page.locator('.rte-page > .rte-handle').boundingBox();
         await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2, { steps: 3 });
         await page.mouse.down();
         await page.mouse.move(box.x + 40, y - 6, { steps: 8 });
         await page.mouse.move(box.x + 40, y, { steps: 3 });
+        if (shown) { // hình mờ các khối đang kéo đi theo con trỏ, không màu chọn
+            await expect(ghost).toHaveText(shown.join(''));
+            await expect(ghost.locator('.is-picked')).toHaveCount(0);
+            const g = await ghost.boundingBox();
+            const r = await rect(from);
+            expect(Math.abs(g.y + g.height / 2 - r.y - r.height / 2)).toBeGreaterThan(20);
+        }
         await page.mouse.up();
+        await expect(ghost).toHaveCount(0);
     };
+    const ghost = page.locator('.rte-ghost');
     const picked = editor.locator('.is-picked');
 
     // đoạn a và mục b xuống cuối trang: mục vẫn là mục, vẫn chọn ở chỗ mới
     await pick(a, b);
     await expect(picked).toHaveCount(2);
     let r = await rect(e);
-    await drag(a, r.y + r.height + 3);
+    await drag(a, r.y + r.height + 3, [a, b]);
     await expect.poll(order).toBe('Ba Bốn Năm Một Hai');
     await expect(picked).toHaveCount(2);
     await expect(editor.locator('ul li', { hasText: b })).toBeVisible();
@@ -152,7 +161,7 @@ test('Page: kéo nút 6 chấm của nhóm đang chọn thì cả nhóm đổi c
     await drag(a, await mid(b));
     await expect.poll(order).toBe('Một Hai Ba Bốn Năm');
     r = await rect(a);
-    await drag(d, r.y + 3);
+    await drag(d, r.y + 3, [d]);
     await expect.poll(order).toBe('Bốn Một Hai Ba Năm');
     await page.keyboard.press('Control+z');
     await expect.poll(order).toBe('Một Hai Ba Bốn Năm');
