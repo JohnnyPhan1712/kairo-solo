@@ -12,7 +12,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** Chủ dự án chỉ lưu ở project_members.role = owner (BR13). */
+/**
+ * Chủ dự án chỉ lưu ở project_members.role = owner (BR13).
+ *
+ * @property-read int $route_color
+ */
 #[Fillable(['name', 'color', 'status', 'description', 'due_date', 'archived_at', 'dependency_shift', 'work_days', 'time_tracking', 'doc_categories', 'column_access'])]
 class Project extends Model
 {

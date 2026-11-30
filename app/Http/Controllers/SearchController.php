@@ -4,9 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Task;
 use App\Models\User;
+use App\Services\SearchService;
 use App\Services\TimesheetService;
-use App\Support\TaskDates;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /** Ô tìm kiếm trên thanh trên: việc, dự án, người của người dùng. Đợt 26: tham số type, assignee; mỗi loại tối đa 20.
  * Lọc từ 1 ký tự; q rỗng kèm type thì liệt kê cả loại đó (việc: việc chưa xong giao cho mình). */
@@ -43,25 +44,7 @@ class SearchController extends Controller
                 ->when($in['project'], fn ($w, $p) => $p === 'my' ? $w->whereNull('project_id') : $w->where('project_id', (int) $p))
                 ->with('project:id,name,archived_at,color', 'parent:id,title', 'assignee:id,name')
                 ->orderByRaw("status = 'done'")->latest('id')->limit(self::LIMIT)->get()
-                ->map(function (Task $t) use ($user) {
-                    // Việc con mở panel của việc cha
-                    $top = ['task' => $t->parent_id ?? $t->id];
-
-                    return [
-                        'id' => $t->id,
-                        'title' => $t->title,
-                        'place' => $t->project?->name ?? 'My tasks',
-                        'project' => $t->project_id, // ô chọn việc cha (2026-11-19) so nơi của hai việc
-                        'milestone' => (bool) $t->is_milestone,
-                        'parent' => $t->parent?->title,
-                        'done' => $t->status === Task::DONE,
-                        'archived' => (bool) $t->project?->archived_at,
-                        'assignee' => $t->assignee?->name,
-                        'due' => TaskDates::formatDue($t->due_at, $user->timezone) ?: null,
-                        'route' => $t->project ? $t->project->route_color : null,
-                        'url' => $t->project_id ? route('projects.show', ['project' => $t->project_id] + $top) : route('my-tasks', $top),
-                    ];
-                });
+                ->map(fn (Task $t) => SearchService::taskRow($t, $user));
         }
 
         $projects = collect();
@@ -83,5 +66,29 @@ class SearchController extends Controller
         }
 
         return response()->json(['tasks' => $tasks, 'projects' => $projects, 'people' => $people]);
+    }
+
+    /** BR59: trang kết quả (Enter ở ô tìm kiếm, "View all results"), như trang "search results" của Asana. */
+    public function results(Request $request, SearchService $search)
+    {
+        $day = ['nullable', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'];
+        $in = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'type' => ['nullable', Rule::in(SearchService::TYPES)],
+            'project' => ['nullable', 'regex:/^(my|\d+)$/'], 'assignee' => ['nullable', 'regex:/^(me|none|\d+)$/'], 'status' => ['nullable', 'in:all,open,done'],
+            'due' => ['nullable', 'in:any,yesterday,today,tomorrow,last7,next7,range,none'], 'from' => $day, 'to' => [...$day, 'after_or_equal:from'],
+            'title_only' => ['nullable', 'boolean'], 'sort' => ['nullable', 'in:relevance,due,modified,created']]);
+        $in['type'] ??= 'tasks';
+        if (($in['due'] ?? null) === 'range' && ! (isset($in['from']) && isset($in['to']))) {
+            $in['due'] = 'any'; // Date range chưa đủ hai ngày: chưa lọc
+        }
+        $user = $request->user();
+        $ids = $user->projects()->pluck('projects.id');
+
+        return view('search.results', [
+            'in' => $in,
+            'data' => trim($in['q'] ?? '') === '' ? null : $search->results($user, $in),
+            'projects' => $user->projects()->orderBy('projects.name')->get(['projects.id', 'projects.name']),
+            // Cùng phạm vi App\Support\People::of: mình và người chung dự án
+            'people' => User::where(fn ($w) => $w->whereKeyNot($user->id)->whereHas('memberships', fn ($m) => $m->whereIn('project_id', $ids)))->orderBy('name')->get(['id', 'name']),
+        ]);
     }
 }

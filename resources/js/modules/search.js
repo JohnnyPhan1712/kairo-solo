@@ -18,6 +18,16 @@ const remember = (item) => {
 };
 
 export default function register(Alpine) {
+    // BR59, trang kết quả (search/results): đổi một bộ lọc là tải lại trang; Date range đợi đủ hai ngày
+    Alpine.data('searchFilters', (due) => ({
+        due,
+        go(e) {
+            const f = this.$el;
+            if (e.target.name === 'due' && this.due === 'range') return;
+            if (e.target.type === 'date' && !(f.elements.from?.value && f.elements.to?.value)) return;
+            f.requestSubmit();
+        },
+    }));
     Alpine.data('topbarSearch', () => ({
         q: '',
         open: false,
@@ -33,6 +43,8 @@ export default function register(Alpine) {
         timer: null,
 
         init() {
+            // Trang kết quả (BR59): ô giữ từ khóa đang xem, như Asana
+            if (location.pathname === '/search/results') this.q = new URLSearchParams(location.search).get('q') || '';
             // Trang dự án: ghi dự án vào Recents khi tải
             const m = location.pathname.match(/^\/projects\/(\d+)\/?$/);
             const p = m && window.taskState?.projects?.find((x) => x.code === m[1]);
@@ -155,6 +167,9 @@ export default function register(Alpine) {
             }
             remember({ type: r.kind, id: r.id, title: r.title, sub: r.place, url: r.url, route: r.route ?? null, done: !!r.done });
         },
+        viewAll() {
+            location.href = '/search/results?' + new URLSearchParams({ q: this.term, type: this.chip === 'projects' ? 'projects' : 'tasks' });
+        },
         reset() {
             this.open = false;
             this.active = -1;
@@ -166,9 +181,12 @@ export default function register(Alpine) {
             this.active = this.active < 0 ? (d > 0 ? 0 : n - 1) : (this.active + d + n) % n;
             this.$nextTick(() => document.getElementById(this.flat[this.active].dom)?.scrollIntoView({ block: 'nearest' }));
         },
-        go() {
+        go(e) {
             // Chưa gõ gì (Recents, danh sách theo chip) thì phải chọn dòng bằng ↑ ↓ trước, tránh nhảy trang khi bấm Enter nhầm
-            const r = this.flat[this.term || this.person ? Math.max(this.active, 0) : this.active];
+            if (e?.isComposing || e?.keyCode === 229) return; // Enter chốt chữ của bộ gõ (IME), không phải mở kết quả
+            // BR59 (như Asana "Enter to view all results"): đã gõ chữ mà chưa chọn dòng thì sang trang kết quả
+            if (this.term && !this.person && this.active < 0) return this.viewAll();
+            const r = this.flat[this.person ? Math.max(this.active, 0) : this.active];
             if (!this.open || !r) return;
             if (r.kind === 'person') return this.pickPerson(r);
             this.pick(r);

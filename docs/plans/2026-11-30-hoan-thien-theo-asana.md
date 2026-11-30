@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 16/16 (còn bước 12 chờ người dùng chọn)
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, xong** 16/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -124,14 +124,15 @@
 
 ### Đợt 4. Dùng hằng ngày
 
-- [ ] 12. **Tìm kiếm nội dung và bộ lọc** † (`feat/search-content`; effort high)
+- [x] 12. **Tìm kiếm nội dung và bộ lọc** † (`feat/search-content`; effort high)
   - Chốt: tìm thêm trong mô tả, bình luận, message, page; lọc theo dự án, người phụ trách, trạng thái, hạn. Không có lưu tìm kiếm và trang kết quả riêng, trừ khi Asana dùng trang kết quả cho đúng phần này (hỏi người dùng).
   - Bối cảnh: `SearchController` chỉ `LIKE` tiêu đề, tối đa 20 mỗi nhóm; ô này còn dùng cho chọn việc cha, Timesheets Add task (`time`, `project`): không đổi các lối đó. Quyền: việc theo `Task::visibleTo`, page theo `PagePolicy::view` (kể cả chia sẻ qua link), message theo dự án, bình luận theo nơi chứa, bỏ biên bản meeting mình không thấy. Nội dung là HTML: tìm trên chữ thuần (`pages.content_text` đã có); mô tả, bình luận, message cần cách lọc thẻ không cho kết quả giả, chọn lúc làm và đo trên dữ liệu lớn.
   - File: `SearchController` (tách `SearchService`), `modules/search.js`, `components/app-shell`, test; BR59.
   - Asana: ô tìm kiếm, các tab kết quả, bộ lọc, đoạn khớp, phím.
-  - Đã xem Asana (2026-11-30): ô thả xuống chỉ tìm tiêu đề (chip Tasks, Projects, People, More; Recents; Saved searches) và dòng "Enter to view all results". Khớp trong mô tả, bình luận chỉ ra ở **trang kết quả** `/search`: tiêu đề `"từ" search results`, tab theo loại kèm số (Tasks, Messages, Projects, Pages…; việc khớp bình luận nằm ở Tasks), hàng lọc Located, Assignee, Collaborators, Due date, More filters, Title only, Sort, View; bảng Task name, Assignee, Due date, Projects; không có đoạn khớp. Nút Filters trong ô mở biểu mẫu ngay tại chỗ: Type, Located (Anywhere, In any of these projects…), Status (All, Incomplete, Closed), Assigned to, Due date (Any date, Specific date, Yesterday, Today, Tomorrow, Within the last/next, Date range), Reset filters, Search (sang trang kết quả). **Chờ người dùng chọn**: trang kết quả như Asana, hay kết quả ngay trong ô.
+  - Đã xem Asana (2026-11-30): ô thả xuống chỉ tìm tiêu đề (chip Tasks, Projects, People, More; Recents; Saved searches) và dòng "Enter to view all results". Khớp trong mô tả, bình luận chỉ ra ở **trang kết quả** `/search`: tiêu đề `"từ" search results`, tab theo loại kèm số (Tasks, Messages, Projects, Pages…; việc khớp bình luận nằm ở Tasks), hàng lọc Located, Assignee, Collaborators, Due date, More filters, Title only, Sort, View; bảng Task name, Assignee, Due date, Projects; không có đoạn khớp. Nút Filters trong ô mở biểu mẫu ngay tại chỗ: Type, Located (Anywhere, In any of these projects…), Status (All, Incomplete, Closed), Assigned to, Due date (Any date, Specific date, Yesterday, Today, Tomorrow, Within the last/next, Date range), Reset filters, Search (sang trang kết quả). Người dùng chọn trang kết quả như Asana (2026-11-30). Xem lại trang kết quả trước khi code: Sort có Relevance, Assignee, Project, Due date, Last modified, Creation time, Completion date, Likes; tab rỗng hiện kính lúp "There isn’t anything here", "Try clearing your filters or switching types to see more results", Adjust filters; ô tìm giữ từ khóa. Làm theo: tiêu đề, tab kèm số (Tasks, Messages, Projects, Pages), hàng lọc Located, Assignee, Due date, Status (Asana để trong More filters), Title only, Sort (Relevance, Due date, Last modified, Creation time), bảng Task name, Assignee, Due date, Projects, trạng thái rỗng, "View all results" và Enter. Cố ý khác: bộ lọc là ô chọn (select) thay vì popover; bấm việc mở ở nơi chứa thay vì panel trên trang; không lưu tìm kiếm, Collaborators, Tags, View khác List.
   - Cách lưu đã chọn: cột chữ thuần `tasks.description_text`, `comments.body_text`, `messages.body_text` ghi ở hook `saving` bằng `Html::plain` như `pages.content_text`, migration chạy bù.
   - Xong khi: test rò rỉ cho từng loại (người ngoài, đã rời, Trash, Only me), từ có `%`, `_`, dấu tiếng Việt; tốc độ đo và ghi lại.
+  - Đã đo (2026-11-30, MySQL 8.4 máy dev): 20.000 việc (mô tả 80 từ) + 20.000 bình luận, một lần tìm (đếm 4 tab + 100 dòng) 0,2–0,55 s; chưa cần FULLTEXT.
 
 - [x] 13. **Cập nhật trạng thái và Overview** † (`feat/project-status`; effort high)
   - Chốt: đặt trạng thái kèm bài viết, lịch sử, báo Inbox thành viên; tab Overview có mô tả dự án, vai trò thành viên, cập nhật gần nhất. Chưa có biểu đồ trong bài, mục nổi bật, nhắc hằng tuần.

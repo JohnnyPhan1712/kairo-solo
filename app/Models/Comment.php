@@ -3,13 +3,20 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Html;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** Thuộc đúng một trong task, message (CHECK ở CSDL). */
+/**
+ * Thuộc đúng một trong task, message (CHECK ở CSDL).
+ *
+ * @property ?string $body_text chữ thuần để tìm kiếm (BR59)
+ */
 #[Fillable(['task_id', 'message_id', 'page_id', 'thread', 'quote', 'author_id', 'body', 'mentions', 'edited_at', 'resolved_at'])]
+#[Hidden(['body_text'])]
 class Comment extends Model
 {
     use Auditable, SoftDeletes;
@@ -31,6 +38,16 @@ class Comment extends Model
     public function auditProjectId(): ?int
     {
         return $this->auditContainer()?->project_id;
+    }
+
+    protected static function booted(): void
+    {
+        // BR59: chữ thuần để trang kết quả tìm kiếm khớp nội dung
+        static::saving(function (Comment $m) {
+            if ($m->isDirty('body')) {
+                $m->body_text = Html::searchText($m->body);
+            }
+        });
     }
 
     public function auditOwnerId(): ?int

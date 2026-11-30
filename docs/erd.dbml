@@ -162,6 +162,7 @@ Table messages {
   author_id bigint [not null]
   title varchar(255) [not null]
   body text [not null]
+  body_text text [note: 'chữ thuần của body để tìm kiếm (BR59), model ghi ở saving']
   mentions json [note: 'mảng user_id được nhắc']
   edited_at timestamp
   last_activity_at timestamp [note: 'message hoặc trả lời mới nhất']
@@ -182,6 +183,7 @@ Table comments {
   quote text [note: 'đoạn chữ lúc bình luận (comment của page)']
   author_id bigint [not null]
   body text [not null]
+  body_text text [note: 'chữ thuần của body để tìm kiếm (BR59)']
   mentions json
   edited_at timestamp
   resolved_at timestamp [note: 'đã giải quyết; ở bình luận đầu luồng']
@@ -237,6 +239,7 @@ Table tasks {
   assigned_at timestamp [note: 'lúc đặt người phụ trách']
   title varchar(255) [not null]
   description text
+  description_text text [note: 'chữ thuần của description để tìm kiếm (BR59)']
   status varchar(10) [not null, note: 'todo | done; CHECK tasks_chk_3']
   start_date date [note: 'không sau ngày của due_at; mốc thì NULL']
   start_time time [note: 'giờ bắt đầu, chỉ có khi có start_date']

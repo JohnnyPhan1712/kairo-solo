@@ -127,7 +127,7 @@
                 <input type="text" class="input pl-8" placeholder="Search" maxlength="100" autocomplete="off" aria-label="Search tasks and projects"
                        role="combobox" aria-autocomplete="list" aria-controls="topbar-search-list" :aria-expanded="box" :aria-activedescendant="active >= 0 && box ? flat[active]?.dom : null"
                        x-model="q" @input="type()" @focus="show()" @click="show()"
-                       @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)" @keydown.enter.prevent="go()" @keydown.escape="box && ($event.stopPropagation(), open = false)">
+                       @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)" @keydown.enter.prevent="go($event)" @keydown.escape="box && ($event.stopPropagation(), open = false)">
                 <div x-cloak x-show="box" class="absolute left-0 right-0 top-full z-40 mt-1 max-h-[60vh] overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]">
                     {{-- Đợt 26 (như Asana): chip lọc loại (mỗi lúc một chip), Recents khi chưa gõ, "Show more", bấm người để xem việc họ phụ trách --}}
                     <div class="flex flex-wrap items-center gap-1.5 px-2 pt-1.5 pb-1" x-show="!person">
@@ -162,6 +162,11 @@
                         </template>
                     </div>
                     <p role="status" class="px-2.5 py-2 text-[13px] text-fg-3" :class="error && 'text-danger'" x-show="msg" x-text="msg"></p>
+                    {{-- BR59 (như Asana): trang kết quả tìm cả mô tả, bình luận, message, page; Enter khi chưa chọn dòng cũng sang đây --}}
+                    <a x-show="term && !person" :href="'/search/results?q=' + encodeURIComponent(term)" @click.prevent="viewAll()"
+                       class="mt-1 flex items-center gap-2 rounded-md border-t border-line px-2.5 py-2 text-[13px] text-fg-2 hover:bg-hover">
+                        <x-icon name="search" :size="15" class="text-fg-3" /><span>View all results</span><kbd class="ml-auto text-[11px] text-fg-3">Enter</kbd>
+                    </a>
                 </div>
             </div>
             <a href="{{ url('/trash') }}" aria-current="{{ $cur('trash') }}"
