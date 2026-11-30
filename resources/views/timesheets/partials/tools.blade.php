@@ -1,7 +1,7 @@
 {{-- Show weekends, Search this view và "…" của My timesheet như Asana ("…": Timesheets settings với Prepopulate, Clear timesheet) --}}
 @php $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover disabled:text-fg-3 disabled:hover:bg-transparent'; @endphp
 <div class="flex items-center gap-1">
-    <span class="flex items-center gap-1 border-r border-line pr-2 mr-1">@include('timesheets.partials.weekends')<span class="text-fg-3" title="Saturday and Sunday. The totals always count the whole week."><x-icon name="info" :size="14" /></span></span>
+    <span class="mr-1">@include('timesheets.partials.weekends')</span>
     <button type="button" x-show="!searching && !q" class="btn btn-quiet btn-icon" @click="searching = true; $nextTick(() => $refs.search.focus())" aria-label="Search this view" title="Search"><x-icon name="search" :size="16" /></button>
     <label x-show="searching || q" x-cloak class="flex h-8 w-56 items-center gap-1.5 rounded-md border border-line-strong px-2 focus-within:border-accent max-md:w-40">
         <x-icon name="search" :size="14" class="text-fg-3" />

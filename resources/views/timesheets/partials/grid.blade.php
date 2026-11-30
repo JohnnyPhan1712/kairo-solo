@@ -21,12 +21,12 @@
             </colgroup>
             <thead class="text-[13px] text-fg-3">
                 <tr>
-                    <th scope="col" class="{{ $name }} h-11 border-b border-line bg-bg font-normal">Name</th>
+                    <th scope="col" class="{{ $name }} h-11 border-y border-line bg-bg font-normal">Name</th>
                     <template x-for="d in sheet.days" :key="d.day">
-                        <th scope="col" class="{{ $head }} h-11 border-b" :class="d.today && 'border-t-2 border-t-accent'" :aria-current="d.today ? 'date' : null" x-text="d.label"></th>
+                        <th scope="col" class="{{ $head }} h-11 border-y" :class="d.today && 'border-t-2 border-t-accent'" :aria-current="d.today ? 'date' : null" x-text="d.label"></th>
                     </template>
-                    <th scope="col" class="{{ $head }} h-11 border-b">Billable time</th>
-                    <th scope="col" class="{{ $head }} h-11 border-b border-r">Total time</th>
+                    <th scope="col" class="{{ $head }} h-11 border-y">Billable time</th>
+                    <th scope="col" class="{{ $head }} h-11 border-y border-r">Total time</th>
                 </tr>
             </thead>
             <template x-for="g in sheet.groups" :key="g.key">
@@ -83,7 +83,7 @@
                             </th>
                             <template x-for="(c, i) in r.cells" :key="c.day">
                                 <td class="{{ $day }} h-11 border-b">
-                                    <x-popover panel-class="w-[420px] max-w-[calc(100vw-1rem)] px-4 py-3" align="right">
+                                    <x-popover panel-class="w-[420px] max-w-[calc(100vw-1rem)] px-4 py-3" align="right" :extra-h="110">
                                         <x-slot:trigger>
                                             <button type="button" class="{{ $btn }}" :disabled="!c.open" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog"
                                                     :aria-label="(c.minutes ? hm(c.minutes) : 'No time') + ', ' + r.title + ', ' + sheet.days[i].label">

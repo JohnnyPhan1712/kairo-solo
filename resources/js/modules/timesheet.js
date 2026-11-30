@@ -74,6 +74,7 @@ export const grid = (data, weekends = true, q = '') => {
     };
 };
 
+const SORTS = { name: 'Alphabetical', total: 'Total time', billable: 'Billable time', status: 'Status' };
 // Time review: thẻ đã lọc (Status, People), xếp (Alphabetical, Total time, Billable time, Status), ngày theo Show weekends
 export const reviewCards = (people, { status = [], who = [], sort = 'name' } = {}, weekends = true) => {
     const n = weekends ? 7 : 5;
@@ -145,6 +146,8 @@ export default function register(Alpine) {
         tab: 'mine', // mine (tuần đang xem), review (Time review)
         review: null,
         rv: recall('review', { status: [], who: [], sort: 'name', open: true }), // lọc, xếp của Time review
+        sorts: SORTS,
+        opts: null, // panel Options của Time review: main, sorts
         opened: {}, // thẻ Time review đang mở khác mặc định
         note: '', // Submit, Reject, Submit on behalf
         found: null, // + Add task

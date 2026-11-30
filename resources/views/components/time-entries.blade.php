@@ -3,7 +3,8 @@
      bên phải), vạch ngăn, "Total", Start timer, Add time. Add time và bút thay cả popup bằng form (x-time-form: thời lượng, ngày, Billing,
      Description; sửa thì thêm Delete time, Save changes); lưu xong thì popup đóng; chưa có lần ghi nào thì mở thẳng form. Người ghi hoặc Chủ dự án sửa, xóa (kèm Undo); người xem chỉ đọc.
      Trigger là slot, dùng được `open`, `toggle()`. Nội dung chỉ dựng khi mở (mỗi dòng của List có một popup). --}}
-<x-popover panel-class="w-[440px] max-w-[calc(100vw-1rem)] px-4 py-3" :align="$align" {{ $attributes }}>
+{{-- extra-h: bảng mở lúc còn "Loading…", sau đó cao thêm (form, danh sách dài nhất) --}}
+<x-popover panel-class="w-[440px] max-w-[calc(100vw-1rem)] px-4 py-3" :align="$align" :extra-h="210" {{ $attributes }}>
     <x-slot:trigger>{{ $trigger }}</x-slot:trigger>
     <template x-if="open">
         <div role="dialog" aria-label="Actual time" class="text-[13px]" @click.stop x-data="timeEntries({{ $task }})" @time-changed.window="$event.detail === {{ $task }}.id && load()">

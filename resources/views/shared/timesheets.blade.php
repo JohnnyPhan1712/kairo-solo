@@ -8,9 +8,9 @@
             <a :href="'/timesheets?week=' + week" class="btn btn-sm ml-auto">Go to my timesheets</a>
             <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="hideBanner()" aria-label="Hide this message" title="Hide"><x-icon name="x" :size="14" /></button>
         </p>
+        <div class="border-b border-line px-6 py-2 max-md:px-4"><span class="inline-flex h-8 items-center rounded-full bg-accent-soft px-3 text-[13px] font-semibold">My timesheet</span></div>
         <div class="flex flex-wrap items-center gap-2 px-6 py-3 max-md:px-4" role="toolbar" aria-label="Week">
-            <span class="inline-flex h-8 items-center rounded-full bg-accent-soft px-3 text-[13px] font-semibold">My timesheet</span>
-            @include('timesheets.partials.week-nav')
+            <div class="-ml-2">@include('timesheets.partials.week-nav')</div>
             <span x-show="data?.status" x-cloak class="inline-flex h-7 items-center rounded-md border border-line-strong px-2 text-[12px] font-semibold" x-text="statusLabel(data?.status)"></span>
             <div class="ml-auto">@include('timesheets.partials.tools')</div>
         </div>
