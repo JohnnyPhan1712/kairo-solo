@@ -19,9 +19,12 @@
 - [x] 4. **Overview: Project budget, Milestones, Project description ở Settings** †
   - Đã xem Asana (2026-11-30): cột giữa 750px, tiêu đề mục 20px, các mục cách nhau ~48px; Project budget là khung viền cao 142px (câu giữa, nút chữ Set up budget mở hộp Project budget settings), đã đặt thì "$0 spent", thanh 36px, "-% of total budget used", dòng dưới; Milestones có nút + cạnh tiêu đề, hàng 36px kẻ trên dưới (hình thoi, tên, ngày, người); cột phải Activity 368px, chấm nối vạch. Project settings › Project details: Name, Owner, Due date, kẻ, Project description, kẻ, Connected portfolios.
   - Cố ý khác: Set up budget mở Project settings › Time & budget sẵn có; chỉ Chủ dự án thấy mục budget (BR106); giữ nút Update status ở Activity; Activity không có dòng thêm section; không có goals, portfolios, Key resources, Associated team. (`feat/overview-asana`; 3.5)
-- [ ] 5. **Template gallery và các bước tạo dự án trống** † (`feat/template-gallery`; 3.7)
+- [x] 5. **Template gallery và các bước tạo dự án trống** † (`feat/template-gallery`; 3.7)
+  - Đã xem Asana (2026-11-30): gallery (thanh 64px; thẻ mẫu 324×360, rê thì nền xanh; Used today, avatar; Start something new); bấm mẫu mở trang xem trước (trái 560px: Created by, tên, Used today, Use template, Edit; phải xem trước, Description/Usage); Use template ra New project (Template, Project name sẵn tên mẫu, Privacy, Share with, Choose a start date, Create project; phải là khung xương có tên và tab); Blank project: New project (Project name báo "Project name is required.", Project access, Share with, Set up with Asana AI, Continue) › Choose views for your project (Asana recommended đã chọn năm tab, List bắt buộc; Popular; Show more views mở Other; xem trước theo tab đang rê; Back, Create project) › vào List của dự án. Import: "First, tell us about your project" (tên, Privacy, Select file to import).
+  - Cố ý khác: bước 1 có Color, Work days (Asana không hỏi), không có Privacy, AI; chín tab mặc định của Kairo chọn sẵn cả; có Open the project on; thẻ có số việc, mốc; trang mẫu liệt kê section, tab, field thay Description/Usage; không có Edit, yêu thích, danh mục, Templates for you. Kairo không có mẫu dựng sẵn (bỏ 2026-11-05) nên Your templates chỉ là mẫu của mình.
 - [ ] 6. **Cỡ chữ, kích thước gọn như Asana** (`feat/compact-type`; 3.6)
 - [ ] 7. **Kiểm cuối đợt**, cập nhật `progress.md`
 
 ## Câu hỏi gom cho người dùng
+- (bước 5) Kairo không còn mẫu dựng sẵn từ 2026-11-05: có muốn thêm lại vài mẫu Kairo (vd. Đồ án môn học) vào Template gallery không? Chưa làm, chờ trả lời.
 - (bước 2) Asana có "Draft with AI" ở cuối trang Status update. Kairo có Gemini: có làm không? Chưa làm, chờ trả lời.

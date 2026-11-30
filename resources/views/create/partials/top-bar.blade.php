@@ -1,5 +1,5 @@
 {{-- Đợt 7: nút + Create bên trái ô tìm kiếm của thanh trên. Logic: modules/create.js (createMenu). Mục không có quyền thì ẩn:
-     Message cần dự án mình Biên tập hoặc sở hữu, Invite cần dự án mình sở hữu. Project và Calendar link chỉ là liên kết kèm ?new=1, ?add=1. --}}
+     Message cần dự án mình Biên tập hoặc sở hữu, Invite cần dự án mình sở hữu. Project (Template gallery, BR115) và Calendar link (?add=1) chỉ là liên kết. --}}
 @php
     // $choices nhận từ app-shell (App\View\Composers\AppShellComposer, rà soát H1)
     $dlg = 'fixed inset-0 z-50 bg-black/55';
@@ -15,7 +15,7 @@
         </x-slot:trigger>
         <ul role="menu" aria-label="Create">
             <li><button type="button" role="menuitem" class="nav-item w-full" @click="close(); openTask()"><x-icon name="square-check" :size="17" />Task</button></li>
-            <li><a role="menuitem" class="nav-item" href="{{ route('projects.index', ['new' => 1]) }}"><x-icon name="folder-kanban" :size="17" />Project</a></li>
+            <li><a role="menuitem" class="nav-item" href="{{ route('projects.create') }}"><x-icon name="folder-kanban" :size="17" />Project</a></li>
             <li><button type="button" role="menuitem" class="nav-item w-full" @click="close(); openPick('page')"><x-icon name="file-text" :size="17" />Page</button></li>
             @if ($choices)
                 <li><button type="button" role="menuitem" class="nav-item w-full" @click="close(); openMessage()"><x-icon name="message-square" :size="17" />Message</button></li>

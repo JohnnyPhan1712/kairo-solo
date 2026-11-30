@@ -11,6 +11,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\View;
 use App\Support\TaskDates;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -96,14 +97,18 @@ class ProjectService
     /**
      * UC16: tạo dự án, người tạo là Chủ dự án. Blank: một section, Story points, tab mặc định; từ mẫu của chính người tạo
      * (2026-11-05, thay BR19): section, field, tab, mốc chưa có hạn theo mẫu. Không giữ liên kết với mẫu.
+     *
+     * @param  array{color?: int, work_days?: string, views?: list<string>, default_view?: string}  $setup  BR115, bước thiết lập; mẫu có work_days, tab riêng
      */
-    public function create(User $owner, string $name, ?ProjectTemplate $template = null, ?string $start = null): Project
+    public function create(User $owner, string $name, ?ProjectTemplate $template = null, ?string $start = null, array $setup = []): Project
     {
-        return DB::transaction(function () use ($owner, $name, $template, $start) {
-            $project = Project::create(['name' => $name]);
+        return DB::transaction(function () use ($owner, $name, $template, $start, $setup) {
+            $views = isset($setup['views']) ? array_values(array_intersect(View::CHOICES, [...$setup['views'], 'list'])) : View::PROJECT; // BR11: luôn có List
+            $project = Project::create(['name' => $name, 'time_tracking' => ! $template && in_array('timesheets', $views, true)] + Arr::only($setup, ['color', 'work_days']));
             $project->members()->create(['user_id' => $owner->id, 'role' => ProjectMember::OWNER]);
             if ($template) {
                 [$section, $milestones] = $this->templates->apply($project, $template, $owner, $start);
+                $template->update(['used_at' => now()]);
             } else {
                 $section = $project->fields()->create(Field::section(Field::PROJECT_SECTIONS));
                 $project->fields()->create(Field::storyPoints());
@@ -111,7 +116,7 @@ class ProjectService
             }
             // BR11: tab của mẫu luôn có List (lấy từ một dự án thật); mẫu không có tab nào thì dùng tab mặc định
             if (! $project->views()->exists()) {
-                $project->views()->createMany(View::defaults(View::PROJECT));
+                $project->views()->createMany(View::defaults($views, $setup['default_view'] ?? 'list'));
             }
 
             foreach ($milestones as $i => $title) {
