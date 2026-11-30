@@ -69,21 +69,21 @@
   - Chốt: lọc Number (bằng, khác, lớn hơn, nhỏ hơn, trong khoảng, trống, không trống), Text (chứa, không chứa, trống, không trống); Number có kiểu số, %, tiền tệ, số chữ số thập phân. Toán tử cụ thể lấy theo Asana lúc xem.
   - Bối cảnh: lọc chạy ở trình duyệt (`helpers.js` `FILTER_OPS`, `filterRule`; `view-options.js`). Định dạng là cột mới của `fields` (JSON), giá trị lưu vẫn là số; field cũ giữ cách hiện hiện tại. Dòng tổng (`view-options.js` `total`) hiện theo định dạng. Story points giữ nguyên. CSV xuất số thô. Máy chủ kiểm `views.config` chấp nhận điều kiện mới.
   - File: `Field`, `FieldService`, `FieldController`, `ViewController` (`KEYS`), `TemplateService`, `field_templates`, `helpers.js`, `view-options.js`, `shared/col-head`, `components/field-value`, `tasks.check.mjs`, MCP `fields`.
-  - Asana: hộp tạo, sửa field Number và Text; Add filter; cách hiện ở List, panel, Board; menu tổng cột.
+  - Đã xem Asana (2026-11-30): hộp Add field có Format (Number 1,000.0 · Percent · Currency · Custom label · None), Decimal places 0–6, Example bên phải; mặc định Number 1 số lẻ, Percent 0, Currency 2 và thêm ô Currency. Ô hiện "$1,234.50" căn phải, khi sửa là số thô; dòng tổng cùng định dạng. Add filter không có Number, Text nên dùng toán tử đã chốt trong bố cục dòng lọc của Kairo; bỏ Custom label. Thiết kế: cột JSON `format` {kind, decimals, currency} ở `fields` và `field_templates`, trống là None; tiền tệ dùng `ProjectBudget::CURRENCIES`; field hệ thống không có định dạng.
   - Xong khi: lọc đúng cả giá trị trống, 0, số âm; Save view giữ lọc; mẫu dự án và mẫu field giữ định dạng.
 
 - [ ] 6. **Field People** † (`feat/field-people`; effort high)
   - Chốt: field chọn thành viên dự án; lọc và nhóm được. Không đổi quyền xem việc, không đổi người phụ trách. Chọn một hay nhiều người: theo Asana lúc xem.
   - Bối cảnh: kiểu mới trong `FieldService::TYPES`; giá trị là id người, máy chủ chỉ nhận thành viên hiện tại. Người rời dự án: giá trị cũ giữ, hiện như Former member, không chọn mới được. Field cá nhân: chỉ người chung dự án, nếu Asana không có thì chỉ làm ở dự án. Chuyển dự án bỏ giá trị như BR10. Nhóm khi nhiều người: theo Asana lúc xem.
   - File: như bước 5, thêm `TaskService` (kiểm giá trị), `TaskPresenter`, `CsvService`, `TemplateService` (mẫu không chép người), MCP, `AuditService` (nhãn lịch sử).
-  - Asana: tạo field People, ô chọn ở List, panel, Board; lọc, nhóm, sắp xếp theo field đó; xóa người.
+  - Đã xem Asana (2026-11-30): People chọn **nhiều người** (chip tên + ✕, gõ để tìm, danh sách avatar + tên + email); hộp Add field chỉ có tên; ô List hiện avatar, panel hiện chip tên; lọc contains any, contains all, doesn't contain any, doesn't contain all, is empty, is not empty, có mục Me; nhóm mỗi người một nhóm có avatar, cuối là Nobody. Chưa xem được nhóm khi có nhiều người (tránh báo người thật). Thiết kế: coi như multi_select mà option là thành viên dự án; việc có nhiều người thì nhóm theo tổ hợp tên.
   - Xong khi: test người ngoài dự án (422), người rời, nhật ký và Undo, CSV, MCP, mẫu.
 
 - [ ] 7. **Việc con ở Calendar dự án** (`feat/calendar-subtasks`; effort medium)
   - Chốt: Calendar dự án hiện việc con có hạn kèm nhãn việc cha, bật tắt ở Options.
   - Bối cảnh: `view.js` (~420) lọc `!t.parent` ở dự án; My tasks đã có nhãn `‹ việc cha`. Công tắc lưu ở `views.config.calendar`; mặc định và vị trí theo Asana lúc xem, không có mục tương đương thì mặc định bật. Chỉ Calendar, List, Board, Gantt, Dashboard không đổi. Kéo dời ngày việc con dùng đường sẵn có.
   - File: `view.js`, `view-calendar.js`, `view-options.js`, `shared/task-view`, `ViewController`.
-  - Asana: việc con (kể cả việc con thêm vào dự án) ở Calendar, Options của Calendar.
+  - Đã xem Asana (2026-11-30): Options của Calendar › Layout options chỉ có Color tasks by, Show weekends, Show multi-day tasks, không có mục việc con; nên công tắc Show subtasks đặt cùng hàng các công tắc này, mặc định bật.
   - Xong khi: bật tắt, kéo, lọc, màu, "N more" đúng; không trùng dòng với việc cha.
 
 ### Đợt 3. Quyền và chi phí
