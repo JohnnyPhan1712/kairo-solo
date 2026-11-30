@@ -1,36 +1,42 @@
 // Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến.
 // Chép từ mockup: mockup/projects (danh sách, New project), store "stars" của app.js (thay bằng starred của máy chủ).
 import { api, iso, dayNum, dayIso, DAY } from '../common/utils.js';
+import { DEFAULT_TABS, VIEW_TYPES } from '../tasks/helpers.js';
+
+// Toast chờ từ trang trước: vừa xóa, rời dự án (kèm Undo, hiện ở Projects), vừa mời người lúc tạo dự án (hiện ở dự án mới)
+const showFlash = (c) => {
+    let f = null;
+    try {
+        f = JSON.parse(sessionStorage.getItem('kairo.flash'));
+        sessionStorage.removeItem('kairo.flash');
+    } catch {}
+    if (f) c.$nextTick(() => c.$dispatch('app-toast', f.batch ? { text: f.text, undo: async () => { await api('POST', `/undo/${f.batch}`); location.reload() }, done: f.done } : f.text));
+};
+const blankForm = () => ({
+    name: '',
+    color: 1 + Math.floor(Math.random() * 6), // như màu mặc định suy từ id của dự án
+    workDays: 'all',
+    emails: '',
+    role: 'editor',
+    views: [...DEFAULT_TABS.project],
+    first: 'list', // tab mở đầu tiên của dự án
+    start: iso(new Date()), // BR112: ngày bắt đầu để tính hạn của việc trong mẫu, trống thì việc không có ngày
+});
+const VIEW_ORDER = [...DEFAULT_TABS.project, 'timesheets', 'workload']; // khớp View::CHOICES
 
 export default function register(Alpine) {
     // Danh sách dự án (UC16, UC18). rows: ProjectService::listFor
-    Alpine.data('projectList', (rows, templates = []) => ({
+    Alpine.data('projectList', (rows) => ({
         rows,
-        templates, // mẫu dự án tự lưu (2026-11-05): TemplateController::presentProject
-        tplAsk: null, // mẫu đang hỏi xác nhận xóa
         q: '',
         sel: { owner: [], role: [], status: [] },
         starred: false,
         sort: 'name',
         menu: null,
         sorts: { name: 'Name', due: 'Due soonest', status: 'Status' },
-        np: false,
-        npName: '',
-        npTpl: 'blank',
-        npStart: '', // BR112: ngày bắt đầu để tính hạn của việc trong mẫu, trống thì việc không có ngày
-        npErr: '',
-        npBusy: false,
-        npFail: false,
 
         init() {
-            if (new URLSearchParams(location.search).has('new')) this.openNew(); // + Create > Project
-            // Đợt 25: vừa xóa dự án từ menu ⌄ của nó: toast kèm Undo ở đây
-            let f = null;
-            try {
-                f = JSON.parse(sessionStorage.getItem('kairo.flash'));
-                sessionStorage.removeItem('kairo.flash');
-            } catch {}
-            if (f) this.$nextTick(() => this.$dispatch('app-toast', f.batch ? { text: f.text, undo: async () => { await api('POST', `/undo/${f.batch}`); location.reload() }, done: f.done } : f.text));
+            showFlash(this);
         },
         activeFilters() { return Object.values(this.sel).reduce((n, a) => n + a.length, 0) + (this.starred ? 1 : 0) },
         toggle(k, v) { this.sel[k] = this.sel[k].includes(v) ? this.sel[k].filter((x) => x !== v) : [...this.sel[k], v] },
@@ -93,49 +99,144 @@ export default function register(Alpine) {
                 });
             });
         },
+    }));
 
-        // New project (UC16): tên và Blank hoặc một mẫu tự lưu; tạo xong mở trang dự án
-        get npTemplate() {
-            return this.templates.find((t) => String(t.id) === this.npTpl);
+    // Template gallery và các bước tạo dự án (BR115, như Asana). Bước nằm ở # của địa chỉ để nút Back của trình duyệt đi được:
+    // '' gallery | blank, views (dự án trống) | import | t{id} xem mẫu | u{id} dùng mẫu
+    Alpine.data('newProject', (templates, me) => ({
+        templates,
+        me,
+        step: '',
+        ...blankForm(),
+        roles: { editor: 'Editor', commenter: 'Commenter', viewer: 'Viewer' },
+        hover: null,
+        more: false,
+        err: '',
+        busy: false,
+        fail: '',
+        ask: false, // đang hỏi xóa mẫu
+        groups: [
+            ['Kairo recommended', ['overview', 'list', 'board', 'timeline', 'dashboard']],
+            ['Popular', ['calendar', 'meetings', 'workload', 'timesheets']],
+            ['Other', ['documents', 'messages']],
+        ],
+        types: VIEW_TYPES,
+        init() {
+            const read = () => {
+                const id = location.hash.slice(1);
+                const t = this.templates.find((x) => ['t' + x.id, 'u' + x.id].includes(id));
+                this.step = t || ['blank', 'import'].includes(id) || (id === 'views' && this.name.trim()) ? id : '';
+                Object.assign(this, { err: '', fail: '', ask: false, hover: null });
+                if (id.startsWith('u') && t) this.name = t.name;
+                else if (!this.step) Object.assign(this, blankForm()); // về gallery: bắt đầu lại
+                this.$nextTick(() => {
+                    const el = this.$root.querySelector('[data-name]');
+                    el ? (el.focus(), el.select()) : this.$root.querySelector('h1')?.focus();
+                });
+            };
+            addEventListener('hashchange', read);
+            read();
+        },
+        go(step) {
+            location.hash = step;
+        },
+        get tpl() {
+            return /^[tu]\d/.test(this.step) ? this.templates.find((t) => String(t.id) === this.step.slice(1)) : null;
+        },
+        used(t) {
+            if (!t.used) return 'Not used yet';
+            const n = dayNum(iso(new Date())) - dayNum(iso(new Date(t.used)));
+            return n <= 0 ? 'Used today' : n === 1 ? 'Used yesterday' : n < 31 ? `Used ${n} days ago` : 'Used ' + new Date(t.used).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        },
+        // "12 tasks, 3 milestones", hoặc các mốc của mẫu lưu không kèm việc
+        summary(t) {
+            const many = (n, one) => n && `${n} ${one}${n === 1 ? '' : 's'}`;
+            const m = t.milestones.length;
+            return [many(t.tasks && t.tasks - m, 'task'), many(m, 'milestone')].filter(Boolean).join(', ') || 'No tasks';
+        },
+        // Tab hiện ở ô xem trước, theo thứ tự máy chủ tạo
+        get tabs() {
+            return this.tpl ? this.tpl.views : VIEW_ORDER.filter((k) => this.views.includes(k) || k === this.hover).map((k) => VIEW_TYPES[k].label);
+        },
+        get shown() {
+            return this.step === 'views' ? this.hover || this.first : 'list';
+        },
+        toggleView(k) {
+            if (k === 'list') return;
+            this.views = this.views.includes(k) ? this.views.filter((x) => x !== k) : [...this.views, k];
+            if (!this.views.includes(this.first)) this.first = 'list';
+        },
+        get picked() {
+            return VIEW_ORDER.filter((k) => this.views.includes(k));
+        },
+        get list() {
+            return this.emails.split(/[\s,;]+/).filter(Boolean);
+        },
+        // Tên, email sai thì ở lại bước này
+        check() {
+            const name = this.name.trim();
+            const bad = this.list.find((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
+            this.err = !name ? 'Project name is required.' : name.length > 100 ? 'Keep the name under 100 characters.' : '';
+            this.fail = bad ? `“${bad}” is not a valid email address.` : this.list.length > 50 ? 'You can invite up to 50 people at once.' : '';
+            if (this.err) this.$root.querySelector('[data-name]').focus();
+            return !this.err && !this.fail;
+        },
+        next() {
+            if (this.check()) this.go('views');
         },
         // Như Asana Use template: "Tasks will be scheduled from Today to Dec 8."; đếm ngày làm việc khi mẫu theo T2–T6
-        get npRange() {
-            const t = this.npTemplate;
-            if (!t?.tasks || !this.npStart) return '';
-            let n = dayNum(this.npStart);
+        get range() {
+            const t = this.tpl;
+            if (!t?.tasks || !this.start) return '';
+            let n = dayNum(this.start);
             let left = t.span;
             if (t.work_days !== 'business') n += left;
             while (t.work_days === 'business' && left > 0) if (new Date(++n * DAY).getUTCDay() % 6) left--;
-            const fmt = (s) => (s === iso(new Date()) ? 'Today' : new Date(s + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: s.slice(0, 4) === this.npStart.slice(0, 4) ? undefined : 'numeric' }));
-            return `Tasks will be scheduled from ${fmt(this.npStart)} to ${fmt(dayIso(n))}.`;
+            const fmt = (s) => (s === iso(new Date()) ? 'Today' : new Date(s + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: s.slice(0, 4) === this.start.slice(0, 4) ? undefined : 'numeric' }));
+            return `Tasks will be scheduled from ${fmt(this.start)} to ${fmt(dayIso(n))}.`;
         },
-        openNew() {
-            Object.assign(this, { np: true, npName: '', npTpl: 'blank', npStart: iso(new Date()), npErr: '', npFail: false, tplAsk: null });
-            this.$nextTick(() => this.$refs.npName.focus());
+        async create() {
+            if (this.busy || !this.check()) return;
+            this.busy = true;
+            const t = this.tpl;
+            const body = this.step === 'import' ? { template: 'csv' }
+                : t ? { template: String(t.id), color: this.color, start: t.tasks ? this.start || null : null }
+                : { template: 'blank', color: this.color, work_days: this.workDays, views: this.views, default_view: this.first };
+            let made;
+            try {
+                made = await api('POST', '/projects', { name: this.name.trim(), ...body });
+            } catch (e) {
+                this.fail = e.message || 'The project could not be created. Check your connection and try again.';
+                this.busy = false;
+                return;
+            }
+            // Đã tạo: từ đây lỗi gì cũng mở dự án, không cho bấm tạo lần nữa
+            try {
+                if (this.list.length && this.step !== 'import') {
+                    const text = await api('POST', `/projects/${made.id}/invitations`, { emails: this.list, role: this.role }).then(
+                        (r) => [
+                            r.added.length && `Added ${r.added.length === 1 ? r.added[0].name : r.added.length + ' people'}`,
+                            r.invited.length && `Invited ${r.invited.length === 1 ? r.invited[0].email : r.invited.length + ' people'}`,
+                            r.unknown.length && `${r.unknown.join(', ')} ${r.unknown.length === 1 ? 'has' : 'have'} no Kairo account yet`,
+                            r.invalid.length && `${r.invalid.join(', ')} could not be invited`,
+                        ].filter(Boolean).join('. '),
+                        (e) => `The project was created, but nobody was invited: ${e.message}`,
+                    );
+                    if (text) sessionStorage.setItem('kairo.flash', JSON.stringify({ text }));
+                }
+            } finally {
+                location.href = made.url;
+            }
         },
         // Xóa hẳn một mẫu của mình (hỏi xác nhận trước; dự án đã tạo từ mẫu không bị ảnh hưởng)
-        async deleteTemplate(t) {
+        async remove(t) {
             try {
                 await api('DELETE', `/project-templates/${t.id}`);
                 this.templates = this.templates.filter((x) => x.id !== t.id);
-                if (this.npTpl === String(t.id)) this.npTpl = 'blank';
                 this.$dispatch('app-toast', `Template “${t.name}” deleted`);
+                location.replace('#');
             } catch (e) {
                 this.$dispatch('app-toast', { kind: 'error', text: e.message });
-            }
-            this.tplAsk = null;
-        },
-        async createProject() {
-            const name = this.npName.trim();
-            this.npErr = !name ? 'Give the project a name.' : name.length > 100 ? 'Keep the name under 100 characters.' : '';
-            if (this.npErr) return this.$refs.npName.focus();
-            this.npBusy = true;
-            this.npFail = false;
-            try {
-                location.href = (await api('POST', '/projects', { name, template: this.npTpl, start: this.npTemplate?.tasks ? this.npStart || null : null })).url;
-            } catch {
-                this.npFail = true;
-                this.npBusy = false;
             }
         },
     }));
@@ -338,6 +439,9 @@ export default function register(Alpine) {
         tplTasks: true, // BR112: chép cả việc chưa xong
         sure: false, // menu ⌄ đang hỏi lại Delete project
         settings: null, // tab đang mở của Project settings
+        init() {
+            showFlash(this);
+        },
         get route() {
             return { id: this.id, name: this.name, route: this.color };
         },

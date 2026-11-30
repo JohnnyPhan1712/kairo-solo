@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\View;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -34,6 +35,29 @@ class ProjectTest extends TestCase
         $this->get($url)->assertOk()->assertSee('window.taskState', false);
         $this->postJson('/projects', ['name' => str_repeat('x', 101), 'template' => 'blank'])->assertJsonValidationErrors('name');
         $this->get('/projects')->assertOk()->assertSee('Mine')->assertSee('Team');
+    }
+
+    /** BR115: bước thiết lập của dự án trống. */
+    public function test_blank_project_takes_the_setup_steps(): void
+    {
+        $this->actingAs($this->owner)->get('/projects/new')->assertOk()->assertSee('Template gallery');
+        $id = $this->postJson('/projects', ['name' => 'Set up', 'template' => 'blank', 'color' => 12, 'work_days' => 'business', 'views' => ['workload', 'board', 'timesheets'], 'default_view' => 'board'])->assertCreated()->json('id');
+        $project = Project::find($id);
+        $this->assertSame([12, 'business', true], [$project->route_color, $project->work_days, $project->time_tracking]);
+        $this->assertSame(['list', 'board', 'timesheets', 'workload'], $project->views()->orderBy('position')->pluck('type')->all());
+        $this->assertSame('board', $project->views()->where('is_default', true)->sole()->type);
+
+        foreach ([['color' => 17], ['work_days' => 'never'], ['views' => ['page']], ['views' => ['list'], 'default_view' => 'board']] as $bad) {
+            $this->postJson('/projects', ['name' => 'Bad', 'template' => 'blank'] + $bad)->assertUnprocessable();
+        }
+        $only = Project::find($this->postJson('/projects', ['name' => 'List only', 'template' => 'blank', 'views' => ['list', 'list']])->assertCreated()->json('id'));
+        $this->assertSame(['list'], $only->views()->pluck('type')->all());
+        // ✕ về trang trước cùng web, không thì về Projects
+        $this->get('/projects/new', ['referer' => url('/inbox')])->assertSee('href="'.url('/inbox').'"', false);
+        $this->get('/projects/new', ['referer' => 'https://evil.test/x'])->assertDontSee('evil.test');
+        // Không gửi bước thiết lập (Import CSV, MCP): như trước
+        $plain = Project::find($this->postJson('/projects', ['name' => 'Plain', 'template' => 'csv'])->assertCreated()->json('id'));
+        $this->assertSame([View::PROJECT, false, 'list'], [$plain->views()->orderBy('position')->pluck('type')->all(), $plain->time_tracking, $plain->views()->where('is_default', true)->sole()->type]);
     }
 
     /** Đợt 25: Project settings và Set color (chỉ chủ dự án). */

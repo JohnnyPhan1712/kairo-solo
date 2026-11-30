@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Projects;
 
+use App\Http\Controllers\TemplateController;
 use App\Models\Field;
 use App\Models\ProjectMember;
 use App\Models\ProjectTemplate;
@@ -57,11 +58,17 @@ class TemplateTest extends TestCase
 
         $tpl = $this->postJson("/projects/$source->id/template", ['name' => 'Course project'])->assertCreated()
             ->assertJson(['name' => 'Course project', 'sections' => ['Backlog', 'Doing', 'Done'], 'fields' => ['Effort'], 'milestones' => ['Proposal', 'Final defense']])->json('id');
-        $this->get('/projects')->assertOk()->assertSee('Course project');
+        $this->get('/projects/new')->assertOk()->assertSee('Course project');
 
-        $url = $this->postJson('/projects', ['name' => 'IS208', 'template' => (string) $tpl])->assertCreated()->json('url');
+        $card = TemplateController::presentProject(ProjectTemplate::find($tpl));
+        $this->assertSame([null, ['Backlog', 'Doing', 'Done'], ['Proposal', 'Final defense'], ['List', 'Sprint board', 'Timeline']],
+            [$card['used'], array_column($card['preview'], 'name'), array_column($card['preview'][0]['rows'], 'title'), $card['views']]); // BR115
+        // work_days, views là của mẫu: gửi kèm cũng bỏ qua; màu thì nhận
+        $url = $this->postJson('/projects', ['name' => 'IS208', 'template' => (string) $tpl, 'color' => 9, 'work_days' => 'business', 'views' => ['timesheets']])->assertCreated()->json('url');
+        $this->assertNotNull(ProjectTemplate::find($tpl)->used_at);
         $new = $this->me->projects()->where('name', 'IS208')->sole();
         $this->get($url)->assertOk();
+        $this->assertSame([9, 'all', false], [$new->route_color, $new->work_days, $new->time_tracking]);
 
         $section = $new->fields()->where('system_key', Field::SECTION)->sole();
         $this->assertSame(['Backlog', 'Doing', 'Done'], array_column($section->options, 'name'));

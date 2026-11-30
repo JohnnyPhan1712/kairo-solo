@@ -580,6 +580,7 @@ Table project_templates {
   user_id bigint [not null, note: 'chỉ người lưu thấy, dùng, xóa']
   name varchar(100) [not null]
   content json [not null, note: 'section, field dự án, Work days, tên mốc, tab kèm config; tasks: việc chưa xong kèm ngày tương đối (BR112)']
+  used_at timestamp [note: 'lần gần nhất tạo dự án từ mẫu (BR115)']
   created_at timestamp
   updated_at timestamp
   Indexes {

@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Models\View;
 use App\Services\CsvService;
 use App\Services\MyTasksService;
 use App\Services\ProjectService;
 use App\Services\TaskService;
 use App\Services\WorkloadService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
 
 /**
  * Module Dự án (UC16, UC18, UC21). Phụ trách: Chiến.
@@ -19,8 +22,18 @@ class ProjectController extends Controller
 
     public function index(Request $request)
     {
-        return view('projects.index', ['projects' => $this->projects->listFor($request->user()),
-            'templates' => $request->user()->projectTemplates()->latest('updated_at')->get()->map(TemplateController::presentProject(...))->all()]);
+        return view('projects.index', ['projects' => $this->projects->listFor($request->user())]);
+    }
+
+    /** BR115: Template gallery và các bước tạo dự án, toàn màn hình như Asana. */
+    public function create(Request $request)
+    {
+        $from = url()->previous();
+
+        return view('projects.create', [
+            'templates' => $request->user()->projectTemplates()->latest('updated_at')->get()->map(TemplateController::presentProject(...))->all(),
+            'back' => str_starts_with($from, url('/').'/') && ! str_starts_with($from, route('projects.create')) ? $from : route('projects.index'),
+        ]);
     }
 
     /** UC16: tạo xong thì mở trang dự án. */
@@ -33,9 +46,16 @@ class ProjectController extends Controller
             'template' => ['required', fn ($a, $v, $fail) => in_array($v, ['blank', 'csv'], true) || (is_scalar($v) && ctype_digit((string) $v) && (clone $mine)->whereKey($v)->exists())
                 ?: $fail('Start from Blank or one of your templates.')],
             'start' => ['nullable', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'], // BR112: ngày bắt đầu để tính hạn của việc trong mẫu
+            // BR115: bước thiết lập
+            'color' => ['sometimes', 'integer', 'between:1,16'],
+            'work_days' => ['sometimes', 'in:all,business'],
+            'views' => ['sometimes', 'array', 'max:'.count(View::CHOICES)],
+            'views.*' => ['string', Rule::in(View::CHOICES)],
+            'default_view' => ['sometimes', 'string', fn ($a, $v, $fail) => in_array($v, [...(array) $request->input('views', View::PROJECT), 'list'], true) ?: $fail('Open the project on one of its views.')],
         ], ['name.max' => 'Keep the name under 100 characters.']);
         $template = in_array($data['template'], ['blank', 'csv'], true) ? null : $mine->find($data['template']);
-        $project = $this->projects->create($request->user(), trim($data['name']), $template, $data['start'] ?? null);
+        $project = $this->projects->create($request->user(), trim($data['name']), $template, $data['start'] ?? null,
+            Arr::only($data, ['color', ...$template ? [] : ['work_days', 'views', 'default_view']]));
         if ($data['template'] === 'csv') { // BR111: New project › Import CSV mở hộp Import ngay trên dự án mới
             CsvService::markNewProject($project, $request->user());
         }

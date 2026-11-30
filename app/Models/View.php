@@ -17,6 +17,9 @@ class View extends Model
 
     const PROJECT = ['overview', 'list', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings'];
 
+    // BR115: tab chọn được khi tạo dự án trống (theo thứ tự này)
+    const CHOICES = [...self::PROJECT, 'timesheets', 'workload'];
+
     protected function casts(): array
     {
         return ['config' => 'array', 'is_default' => 'boolean'];
@@ -34,11 +37,11 @@ class View extends Model
         return $this->belongsTo(Project::class);
     }
 
-    /** Thuộc tính các tab mặc định, List là mặc định (Overview đứng trước như Asana). */
-    public static function defaults(array $types): array
+    /** Thuộc tính các tab mặc định, mở ở List nếu không chọn tab khác (Overview đứng trước như Asana). */
+    public static function defaults(array $types, string $default = 'list'): array
     {
         return array_map(
-            fn ($type, $i) => ['name' => ucfirst($type), 'type' => $type, 'position' => $i, 'is_default' => $type === 'list'],
+            fn ($type, $i) => ['name' => $type === 'timeline' ? 'Gantt' : ucfirst($type), 'type' => $type, 'position' => $i, 'is_default' => $type === $default],
             $types,
             array_keys($types),
         );

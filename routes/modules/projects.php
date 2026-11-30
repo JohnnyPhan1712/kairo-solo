@@ -2,7 +2,7 @@
 
 // Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến.
 // Đường dẫn của module (bảng 2.16, chương 2):
-//   GET, POST    /projects
+//   GET, POST    /projects; GET /projects/new (Template gallery, BR115)
 //   GET, PATCH, DELETE  /projects/{project}?view={view}
 //   PATCH        /projects/{project}/star
 //   GET, POST    /tasks/{task}/comments; PATCH, DELETE /comments/{comment} (UC19)
@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(function () {
     Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::post('/projects', [ProjectController::class, 'store']);
+    Route::get('/projects/new', [ProjectController::class, 'create'])->name('projects.create');
     Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
     Route::patch('/projects/{project}', [ProjectController::class, 'update']);
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
