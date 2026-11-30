@@ -55,7 +55,7 @@
                     <div class="min-w-0 flex-1">
                         <p class="flex min-h-[26px] items-baseline gap-1.5 pt-[3px] text-[13px]">
                             <span class="min-w-0"><span class="font-semibold" x-text="r.by || 'Kairo'"></span>
-                                <span class="text-fg-2" x-text="{ created: 'created this task', deleted: 'deleted this task', completed: 'marked it complete', reopened: 'marked it incomplete', restored: 'restored ' + $store.tasks.histLabel(r.key), updated: 'changed ' + $store.tasks.histLabel(r.key) }[r.action]"></span></span>
+                                <span class="text-fg-2" x-text="{ created: 'created this task', deleted: 'deleted this task', completed: 'marked it complete', reopened: 'marked it incomplete', restored: 'restored ' + $store.tasks.histLabel(r.key), updated: 'changed ' + $store.tasks.histLabel(r.key) }[r.action] ?? (r.text === 'joined' ? 'joined this task' : r.text === 'left' ? 'left this task' : r.text)"></span></span>
                             <time class="ml-auto shrink-0 text-[12px] text-fg-3 num" :datetime="r.at" x-text="$store.tasks.fmtWhen(new Date(r.at))"></time>
                         </p>
 

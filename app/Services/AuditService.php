@@ -264,7 +264,7 @@ class AuditService
         return $this->safely(fn () => $this->batch(function () use ($logs, $batch) {
             $hard = $this->untouchedRepeats($logs);
             $logs->reverse()->each(fn ($log) => $this->reverse($log, $log->auditable_type === 'task' && in_array($log->auditable_id, $hard)));
-            InboxNotification::where('type', 'unblocked')->where('data->batch_id', $batch)->delete(); // Q4
+            InboxNotification::whereIn('type', ['unblocked', 'completed', 'collaborator', 'attachment'])->where('data->batch_id', $batch)->delete(); // Q4; 2026-12-01 dòng collaborator
         }));
     }
 
@@ -383,6 +383,9 @@ class AuditService
             // moved: page đổi nơi chứa (2026-11-21); việc đổi dự án giữ position, my_position, planned_on cũ (kế hoạch Undo bước 6)
             'updated', 'completed', 'reopened', 'moved' => $model ? $this->apply($model, $log->old_values ?? []) : null,
             'dependency_added', 'dependency_removed' => $model instanceof Task ? $this->relink($model, $log) : null,
+            // 2026-12-01: gỡ người vừa thêm; thêm lại người vừa bỏ khi còn là thành viên (follow lọc)
+            'collaborator_added' => DB::table('task_collaborators')->where(['task_id' => $log->auditable_id, 'user_id' => $log->new_values['user_id'] ?? 0])->delete(),
+            'collaborator_removed' => $model instanceof Task && ! $model->trashed() ? app(CollaboratorService::class)->follow($model, [$log->old_values['user_id'] ?? null]) : null,
             default => null,
         };
     }
@@ -458,6 +461,9 @@ class AuditService
             $model->completed_at = $model->status === Task::DONE ? now() : null;
         }
         $model->save();
+        if ($model instanceof Task && $model->wasChanged('project_id')) { // Undo, Restore đổi dự án: như TaskService::move (BR116)
+            app(CollaboratorService::class)->moved([$model->id], $model->project_id);
+        }
     }
 
     // ---------- Restore this value / version (UC38) ----------

@@ -44,6 +44,7 @@ class InboundEmailController extends Controller
                 $mail['files'],
                 $mail['from'],
                 $mail['to'],
+                $mail['cc'],
             );
         } catch (Throwable $e) {
             Cache::forget($this->usedKey($token)); // lần lỗi không đốt token: Mailgun gửi lại đúng yêu cầu này được
@@ -62,7 +63,7 @@ class InboundEmailController extends Controller
      * Thư Mailgun đã tách sẵn: không có thư gốc nên không kiểm được chữ ký, không nhận ra người gửi (địa chỉ có mã vẫn chạy).
      *
      * @param  callable(string): string  $field
-     * @return array{id: string, subject: string, plain: string, files: list<UploadedFile>, from: null, to: list<string>}
+     * @return array{id: string, subject: string, plain: string, files: list<UploadedFile>, from: null, to: list<string>, cc: list<string>}
      */
     private function fromFields(Request $request, callable $field): array
     {
@@ -71,7 +72,7 @@ class InboundEmailController extends Controller
             'plain' => $field('body-plain') ?: $this->strip($field('body-html')),
             'files' => array_values(array_filter(array_map(fn ($i) => $request->file("attachment-$i"), range(1, EmailToTaskService::MAX_FILES)),
                 fn ($f) => $f instanceof UploadedFile)),
-            'from' => null, 'to' => [],
+            'from' => null, 'to' => [], 'cc' => [],
         ];
     }
 
@@ -82,7 +83,7 @@ class InboundEmailController extends Controller
      * là các dòng đã ký khi người gửi được xác thực.
      *
      * @param  list<string>  $temp  đường dẫn tệp tạm đã tạo, để controller xóa
-     * @return array{id: string, subject: string, plain: string, files: list<UploadedFile>, from: ?string, to: list<string>}
+     * @return array{id: string, subject: string, plain: string, files: list<UploadedFile>, from: ?string, to: list<string>, cc: list<string>}
      */
     private function fromMime(string $raw, string $recipient, MailAuth $auth, array &$temp): array
     {
@@ -95,6 +96,7 @@ class InboundEmailController extends Controller
             'files' => $this->attachments($message, $temp),
             'from' => $auth->sender($raw, $recipient),
             'to' => MailAuth::addresses($header('To')),
+            'cc' => MailAuth::addresses($header('Cc')), // 2026-12-01: người CC là thành viên thành collaborator
         ];
     }
 

@@ -5,7 +5,7 @@
     $chip = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line-strong text-[13px] text-fg-2 hover:bg-hover aria-pressed:bg-accent-soft aria-pressed:!border-accent aria-pressed:!text-fg';
     $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
     $icons = ['email_task' => 'mail', 'email_project' => 'mail', 'email_issue' => 'triangle-alert', 'assigned' => 'user-plus', 'calendar_batch' => 'calendar-days', 'calendar' => 'calendar-days',
-        'comment' => 'message-circle', 'mention' => 'at-sign', 'message' => 'message-square', 'status' => 'info', 'status_reminder' => 'info', 'unblocked' => 'circle-check', 'added' => 'folder-input', 'meeting' => 'video', 'budget' => 'wallet', 'timesheet' => 'clock', 'timesheet_status' => 'clock', 'timer' => 'clock'];
+        'comment' => 'message-circle', 'mention' => 'at-sign', 'message' => 'message-square', 'status' => 'info', 'status_reminder' => 'info', 'unblocked' => 'circle-check', 'added' => 'folder-input', 'meeting' => 'video', 'budget' => 'wallet', 'timesheet' => 'clock', 'timesheet_status' => 'clock', 'timer' => 'clock', 'collaborator' => 'users', 'completed' => 'circle-check', 'attachment' => 'paperclip'];
 @endphp
 <x-app-shell title="Inbox" active="inbox">
     <div class="w-full pb-24" x-data="inbox(@js($rows))">

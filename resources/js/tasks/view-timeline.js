@@ -64,9 +64,13 @@ export default () => ({
                     // 2026-11-22 (Asana's Gantt): a subtask is a task row of its own (bar, ends, link dots, arrows, columns),
                     // indented under its parent; sub: true keeps it out of the section order. One not yet saved (no item
                     // in the store) shows its name only. Then "Add subtask".
-                    for (const s of this.st.subsOf(t)) {
+                    for (const s of this.subsShown(t)) {
                         const full = this.st.get(s.id);
                         rows.push(full ? { key: 's' + s.id, kind: 'task', t: full, sub: true, g, sg, y } : { key: 's' + s.id, kind: 'sub', t, s, g, y });
+                        y += 36;
+                    }
+                    if (this.subsHidden(t)) {
+                        rows.push({ key: 'ms' + t.id, kind: 'moresubs', t, g, y });
                         y += 36;
                     }
                     if (this.canOrder) {

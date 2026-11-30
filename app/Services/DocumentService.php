@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Attachment;
 use App\Models\Comment;
+use App\Models\InboxNotification;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\Task;
@@ -57,7 +58,7 @@ class DocumentService
             $this->fail('file', 'Executable and script files (.php, .exe, .js, .html, .svg...) are not allowed.');
         }
 
-        return $owner->attachments()->create([
+        return $this->notify($owner, $actor, $owner->attachments()->create([
             'creator_id' => $actor->id,
             'kind' => 'file',
             'inline' => $inline && str_starts_with($mime, 'image/'),
@@ -65,7 +66,19 @@ class DocumentService
             'path' => $file->store('attachments'),
             'mime_type' => $mime,
             'size' => $file->getSize(),
-        ]);
+        ]));
+    }
+
+    /** 2026-12-01, như Asana: tệp, link mới (không phải ảnh trong văn bản) của việc dự án báo collaborator. */
+    private function notify(Task|Page|Project|User $owner, User $actor, Attachment $file): Attachment
+    {
+        if ($owner instanceof Task && ! $file->inline) {
+            foreach (CollaboratorService::recipients($owner, $actor->id) as $id) {
+                InboxNotification::send($id, 'attachment', $owner, $actor->id, ['name' => $file->name, 'batch_id' => $this->audit->batchId()]);
+            }
+        }
+
+        return $file;
     }
 
     public function addLink(Task|Page|Project|User $owner, User $actor, string $url, ?string $name = null): Attachment
@@ -76,12 +89,12 @@ class DocumentService
         }
         $label = trim((string) $name) ?: (parse_url($url, PHP_URL_HOST) ?: $url);
 
-        return $owner->attachments()->create([
+        return $this->notify($owner, $actor, $owner->attachments()->create([
             'creator_id' => $actor->id,
             'kind' => 'link',
             'name' => mb_substr($label, 0, 255),
             'url' => mb_substr($url, 0, 1000),
-        ]);
+        ]));
     }
 
     /**

@@ -62,10 +62,12 @@ class SearchService
         $tz = $user->timezone;
         $place = $in['project'] ?? null;
         $who = $in['assignee'] ?? null;
+        $follower = $in['collaborator'] ?? null; // 2026-12-01, như Asana: lọc Collaborators
 
         return Task::visibleTo($user)->where(fn ($w) => $this->text($w, $like, $titleOnly, 'description_text'))
             ->when($place, fn ($w) => $place === 'my' ? $w->whereNull('project_id') : $w->where('project_id', (int) $place))
             ->when($who, fn ($w) => $who === 'none' ? $w->whereNull('assignee_id') : $w->where('assignee_id', $who === 'me' ? $user->id : (int) $who))
+            ->when($follower, fn ($w) => $w->whereHas('collaborators', fn ($c) => $c->whereKey($follower === 'me' ? $user->id : (int) $follower)))
             ->when(($in['status'] ?? 'all') !== 'all', fn ($w) => $w->where('status', $in['status'] === 'done' ? '=' : '!=', Task::DONE))
             ->when($this->dueRange($in, $tz), fn ($w, $r) => $r === 'none' ? $w->whereNull('due_at') : $w->whereBetween('due_at', $r));
     }

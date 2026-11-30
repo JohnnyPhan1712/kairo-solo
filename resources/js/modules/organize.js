@@ -54,6 +54,7 @@ export default function register(Alpine) {
         actual: j.actual || 0, // phút đã ghi (BR105), chỉ dùng khi store.timed(t)
         source: j.source || '',
         assignee: label(j.assignee),
+        collaborators: (j.collaborators || []).map(label), // 2026-12-01, như Asana: người theo dõi việc dự án (BR05)
         milestone: j.is_milestone,
         blockedBy: j.blocked_by.map((b) => b.id),
         values: { ...j.field_values },
@@ -86,7 +87,7 @@ export default function register(Alpine) {
     // Những gì đồng bộ về máy chủ; so chuỗi JSON để biết việc đã đổi
     const shape = (t) => ({
         title: t.title, description: t.description, start: t.start, due: t.due, repeat: t.repeat || '', planned: t.planned || '', estimate: t.estimate ?? null, project: t.project, assignee: t.assignee,
-        milestone: t.milestone, status: t.status, values: t.values, blockedBy: [...t.blockedBy].sort(),
+        milestone: t.milestone, status: t.status, values: t.values, blockedBy: [...t.blockedBy].sort(), collaborators: [...t.collaborators].sort(),
         subtasks: t.subtasks.map(({ id, title, done, due, assignee }) => ({ id, title, done, due, assignee })), pos: t.pos, myPos: t.myPos,
     });
     const synced = new Map();
@@ -200,6 +201,8 @@ export default function register(Alpine) {
         }
         for (const id of now.blockedBy.filter((x) => !before.blockedBy.includes(x))) await api('POST', url + '/dependencies', { blocked_by_id: id });
         for (const id of before.blockedBy.filter((x) => !now.blockedBy.includes(x))) await api('DELETE', `${url}/dependencies/${id}`);
+        for (const n of now.collaborators.filter((x) => !before.collaborators.includes(x))) await api('POST', url + '/collaborators', { user_id: person(n) });
+        for (const n of before.collaborators.filter((x) => !now.collaborators.includes(x))) await api('DELETE', `${url}/collaborators/${person(n)}`);
 
         // Việc con (UC07): thêm, sửa, hoàn thành, bỏ
         const old = Object.fromEntries(before.subtasks.map((s) => [s.id, s]));
@@ -997,6 +1000,7 @@ export default function register(Alpine) {
             const rows = await api('GET', `/tasks/${t.id}/history`);
             st.history[t.id] = rows.flatMap((r) => {
                 const base = { log: r.id, by: label(r.user) || 'System', at: local(r.at), action: r.action };
+                if (r.action.startsWith('collaborator_')) return [{ id: 'h' + r.id, ...base, text: collabText(r, ' as a collaborator') }];
                 if (!['updated', 'completed', 'reopened'].includes(r.action)) return ['created', 'restored'].includes(r.action) ? [{ id: 'h' + r.id, ...base }] : [];
                 if (r.action !== 'updated') return [{ id: 'h' + r.id, ...base }];
                 return Object.keys(r.new || r.old || {}).filter((k) => k !== 'status').map((k) => ({
@@ -1013,6 +1017,12 @@ export default function register(Alpine) {
     };
     // Dòng Activity (UC39): verb là câu đứng giữa người làm và tên đối tượng; không có verb thì shared/activity tự đặt câu theo act
     // (việc: created, completed, reopened, restored, updated). Việc sửa nhiều trường tách mỗi trường một dòng như History.
+    // Thêm, bỏ collaborator (2026-12-01): tự làm là Join / Leave như Asana
+    const collabText = (r, tail) => {
+        const id = (r.new || r.old)?.user_id;
+        const self = r.user?.id === id;
+        return r.action.endsWith('added') ? (self ? 'joined' : `added ${state.people[id] || 'someone'}${tail}`) : (self ? 'left' : `removed ${state.people[id] || 'someone'}${tail}`);
+    };
     const STATE = { in_trash: 'trash', permanently_deleted: 'gone', restored: 'restored' };
     const tasksN = (n) => `${n} task${n === 1 ? '' : 's'}`;
     const ROLE = { owner: 'Owner', editor: 'Editor', commenter: 'Commenter', viewer: 'Viewer' };
@@ -1030,6 +1040,7 @@ export default function register(Alpine) {
             case 'task.deleted': return said(r.kind === 'subtask' ? 'deleted the subtask' : 'deleted the task');
             case 'task.dependency_added': return said('linked a blocker to');
             case 'task.dependency_removed': return said('unlinked a blocker from');
+            case 'task.collaborator_added': case 'task.collaborator_removed': return said(collabText(r, r.action.endsWith('added') ? ' as a collaborator on' : ' as a collaborator from'));
             case 'task.moved': return []; // chỗ cũ trong danh sách, để Undo chuyển dự án (đã có dòng đổi Project)
             case 'project.created': return said('created the project');
             // UC39 4b: act imported để shared/activity hiện Undo import (canUndo); tên tệp đứng sau câu nên câu không lặp lại tên

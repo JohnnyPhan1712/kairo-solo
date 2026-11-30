@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Services\AuditService;
+use App\Services\CollaboratorService;
 use App\Support\Html;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -89,6 +90,12 @@ class Task extends Model
         static::saved(function (Task $task) {
             if ($task->assignee_id && $task->assigned_by && ($task->wasRecentlyCreated || $task->wasChanged('assignee_id'))) {
                 InboxNotification::send($task->assignee_id, 'assigned', $task, $task->assigned_by);
+            }
+            // 2026-12-01, như Asana: người tạo, người phụ trách (mọi đường tạo, giao) tự thành collaborator; người cũ giữ.
+            // Lần lưu tạo không có getChanges (chỉ UPDATE mới ghi), nên lần lưu sau của cùng bản không theo dõi lại người tạo
+            $created = $task->wasRecentlyCreated && ! $task->getChanges();
+            if ($task->project_id && ($created || $task->wasChanged('assignee_id'))) {
+                app(CollaboratorService::class)->follow($task, [$created ? $task->creator_id : null, $task->assignee_id]);
             }
         });
     }
@@ -214,6 +221,16 @@ class Task extends Model
     public function tracksTimeFor(User $user): bool
     {
         return (bool) $this->project?->time_tracking || ($user->time_tracking && (int) $this->assignee_id === $user->id);
+    }
+
+    /**
+     * Collaborator (BR116, như Asana), chỉ việc dự án.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function collaborators(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'task_collaborators');
     }
 
     /**

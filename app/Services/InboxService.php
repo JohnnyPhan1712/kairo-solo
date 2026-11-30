@@ -63,6 +63,10 @@ class InboxService
                 'status' => "$who set the status of ".($d['project'] ?? 'a project').' to '.ucfirst(str_replace('_', ' ', $d['status'] ?? '')),
                 'status_reminder' => 'Time to post a status update for '.($d['project'] ?? 'your project'),
                 'unblocked' => "$who completed “".($d['done'] ?? 'a task').'”. You can start this task',
+                // 2026-12-01, như Asana (collaborator)
+                'collaborator' => "$who added you as a collaborator",
+                'completed' => "$who completed this task",
+                'attachment' => "$who attached “".($d['name'] ?? 'a file').'”',
                 'added' => ($d['role'] ?? '') === 'owner' ? "$who made you the owner of this project"
                     : "$who added you to this project as ".ProjectMember::as($d['role'] ?? ProjectMember::VIEWER),
                 'budget' => (($d['kind'] ?? '') === 'time' ? 'Logged time' : 'The cost of logged time').' reached '.($d['percent'] ?? 100).'% of the budget',

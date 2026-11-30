@@ -201,6 +201,9 @@
                                 </template>
                             </div>
                         </template>
+                        <template x-if="r.kind === 'moresubs'">
+                            <div class="flex h-full min-w-0 flex-1 items-center pl-[74px]">@include('shared.more-subs', ['t' => 'r.t'])</div>
+                        </template>
                         {{-- "Add subtask" under a task's open subtasks (like the List); the new one gets its own row once saved --}}
                         <template x-if="r.kind === 'addsub'">
                             <form class="flex h-full min-w-0 flex-1 items-center pr-2 pl-[74px]" @submit.prevent="$store.tasks.addSubtask(r.t, $el.elements.sub.value); $el.elements.sub.value = ''">

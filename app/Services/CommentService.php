@@ -49,6 +49,9 @@ class CommentService
         if ($on instanceof Message) {
             $on->update(['last_activity_at' => now()]); // UC20 1a: trả lời đưa message lên đầu
         }
+        if ($on instanceof Task) {
+            app(CollaboratorService::class)->follow($on, [$author->id, ...$comment->mentions ?? []]); // 2026-12-01, như Asana
+        }
         $this->notify($on, $author, $comment->body, $comment->mentions ?? [], true);
 
         return $comment;
@@ -70,8 +73,8 @@ class CommentService
     }
 
     /**
-     * 2026-11-19, Inbox: người được nhắc nhận dòng @mention; bình luận trên việc dự án còn báo người phụ trách, người tạo,
-     * người đã bình luận (BR16, như email gom). Message mới báo mọi thành viên; trả lời ($reply) báo người viết message và
+     * 2026-11-19, Inbox: người được nhắc nhận dòng @mention; bình luận trên việc dự án còn báo collaborator của việc
+     * (2026-12-01; trước đó người phụ trách, người tạo, người đã bình luận) (BR16, như email gom). Message mới báo mọi thành viên; trả lời ($reply) báo người viết message và
      * người đã trả lời (2026-11-30). Page chỉ báo người được nhắc.
      */
     private function notify(Task|Message|Page $on, User $author, string $body, array $mentions, bool $reply = false): void
@@ -94,9 +97,8 @@ class CommentService
         if (! $task?->project) {
             return; // việc "Only me" không có thành viên nào khác
         }
-        $others = Comment::where('task_id', $task->id)->pluck('author_id')->push($task->assignee_id, $task->creator_id)
-            ->filter()->unique()->diff([...$mentions, $author->id]);
-        $task->project->members()->whereIn('user_id', $others)->pluck('user_id')
+        // 2026-12-01, như Asana: collaborator của việc (người được @ đã có dòng mention)
+        collect(CollaboratorService::recipients($task, $author->id))->diff($mentions)
             ->each(fn ($id) => InboxNotification::send($id, 'comment', $task, $author->id, $data));
     }
 

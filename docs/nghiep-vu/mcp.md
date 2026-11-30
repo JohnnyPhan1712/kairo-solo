@@ -92,7 +92,7 @@ Ghi:
 - `create_page`, `update_page`, `delete_page` (`#[IsDestructive]`): xem BR89.
 - `add_link`: gắn link http(s) vào việc, page, dự án hoặc Documents của My tasks.
 - `create_tasks`: 1–50 việc ở My tasks, dự án hoặc làm việc con, kèm người phụ trách, ngày, field, phụ thuộc.
-- `update_tasks`: sửa 1–50 việc (chỉ trường gửi lên; null để xóa): tên, mô tả (thay cả), ngày, lặp, ước tính, mốc, field, người phụ trách, dự án, việc cha, danh sách việc chờ, hoàn thành, mở lại.
+- `update_tasks`: sửa 1–50 việc (chỉ trường gửi lên; null để xóa): tên, mô tả (thay cả), ngày, lặp, ước tính, mốc, field, người phụ trách, dự án, việc cha, danh sách việc chờ, hoàn thành, mở lại; `add_collaborators`, `remove_collaborators` (BR116: chỉ đổi collaborator thì Commenter cũng làm được, tự thêm, bỏ mình chỉ cần xem được việc). `get_task` trả `collaborators`.
 - `duplicate_task`: nhân bản việc cấp trên tại chỗ, tên "<title> (copy)".
 - `delete_task` (`#[IsDestructive]`): một việc vào Trash.
 - `undo`: xem BR87.

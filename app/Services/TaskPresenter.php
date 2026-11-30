@@ -18,7 +18,7 @@ class TaskPresenter
     private static function relations(): array
     {
         return ['project:id,name,time_tracking', 'assignee:id,name', 'creator:id,name', 'calendarEvent.source:id,name', 'parent:id,title',
-            'subtasks' => fn ($q) => $q->withCount('comments'), 'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status', 'attachments.creator:id,name'];
+            'subtasks' => fn ($q) => $q->withCount('comments'), 'subtasks.assignee:id,name', 'blockedBy:id,title,status,due_at', 'blocking:id,title,status', 'attachments.creator:id,name', 'collaborators:id,name'];
     }
 
     /** Rà soát P1: present() cho cả danh sách với số truy vấn không đổi theo số việc; kết quả giống gọi present() từng việc. */
@@ -93,6 +93,7 @@ class TaskPresenter
             'parent' => $task->parent?->only('id', 'title'), // nhãn và breadcrumb ‹ việc cha (Đợt 5)
             'assignee' => $task->assignee?->only('id', 'name'),
             'creator' => $task->creator?->only('id', 'name'),
+            'collaborators' => $task->collaborators->map(fn ($u) => $u->only('id', 'name'))->values()->all(), // 2026-12-01, như Asana
             'source' => $task->source,
             'calendar_source_id' => $task->calendarEvent?->source_id,
             'from' => $task->calendarEvent?->source?->name,
@@ -115,6 +116,7 @@ class TaskPresenter
             'can' => [
                 'update' => $viewer->can('update', $task),
                 'delete' => $viewer->can('delete', $task),
+                'collaborate' => $viewer->can('collaborate', $task),
             ],
         ];
     }

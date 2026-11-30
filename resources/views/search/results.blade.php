@@ -51,6 +51,12 @@
                     <option value="none" @selected(($in['assignee'] ?? '') === 'none')>No assignee</option>
                     @foreach ($people as $p)<option value="{{ $p->id }}" @selected(($in['assignee'] ?? '') == $p->id)>{{ $p->name }}</option>@endforeach
                 </select>
+                <label class="sr-only" for="sr-collaborator">Collaborators</label>
+                <select id="sr-collaborator" name="collaborator" class="{{ $sel }}">
+                    <option value="">Collaborators: anyone</option>
+                    <option value="me" @selected(($in['collaborator'] ?? '') === 'me')>Me</option>
+                    @foreach ($people as $p)<option value="{{ $p->id }}" @selected(($in['collaborator'] ?? '') == $p->id)>{{ $p->name }}</option>@endforeach
+                </select>
                 <label class="sr-only" for="sr-status">Status</label>
                 <select id="sr-status" name="status" class="{{ $sel }}">
                     @foreach (['all' => 'Status: all', 'open' => 'Incomplete', 'done' => 'Completed'] as $k => $label)<option value="{{ $k }}" @selected(($in['status'] ?? 'all') === $k)>{{ $label }}</option>@endforeach

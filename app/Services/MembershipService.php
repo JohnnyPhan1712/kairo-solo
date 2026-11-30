@@ -168,6 +168,9 @@ class MembershipService
                 throw ValidationException::withMessages(['member' => 'The owner cannot be removed. A project always has one owner.']);
             }
             $this->unassign($member);
+            // 2026-12-01: hết là collaborator ở việc của dự án này
+            // shortcut: Undo việc gỡ thành viên không trả lại collaborator (không ghi nhật ký từng dòng); họ tự Join task lại
+            app(CollaboratorService::class)->leaveProject($member->project_id, $member->user_id);
             // Rà soát L4: bỏ họ khỏi Field access của field và của cột có sẵn
             $id = $member->user_id;
             Field::where('project_id', $member->project_id)->whereJsonContains('editor_ids', $id)->get()

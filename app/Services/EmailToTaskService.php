@@ -29,7 +29,7 @@ class EmailToTaskService
 
     const NOT_RECOGNIZED_PER_DAY = 5; // thư báo "chưa nhận ra bạn" mỗi địa chỉ mỗi ngày (Q5)
 
-    public function __construct(private DocumentService $documents, private AuditService $audit) {}
+    public function __construct(private DocumentService $documents, private AuditService $audit, private CollaboratorService $collaborators) {}
 
     /** Địa chỉ có mã của một người, vào My tasks (bí mật, tạo lại được). */
     public static function address(User $user): string
@@ -52,7 +52,7 @@ class EmailToTaskService
      * @param  array<int, UploadedFile>  $files
      * @param  list<string>  $to
      */
-    public function receive(string $recipient, string $messageId, string $subject, string $sender, string $body, array $files, ?string $from = null, array $to = []): ?Task
+    public function receive(string $recipient, string $messageId, string $subject, string $sender, string $body, array $files, ?string $from = null, array $to = [], array $cc = []): ?Task
     {
         [$local, $tag] = explode('+', strtolower(strstr($recipient, '@', true) ?: ''), 2) + [1 => null];
         $shared = strtolower((string) config('services.inbound_email.shared'));
@@ -77,7 +77,7 @@ class EmailToTaskService
 
         try {
             // nhật ký và người giao ghi đúng chủ địa chỉ (Activity của dự án); webhook không có người đăng nhập (rà soát H1)
-            return $this->audit->as($user, fn () => DB::transaction(function () use ($user, $project, $issue, $assignee, $recipient, $messageId, $subject, $sender, $body, $files) {
+            return $this->audit->as($user, fn () => DB::transaction(function () use ($user, $project, $issue, $assignee, $recipient, $messageId, $subject, $sender, $body, $files, $cc) {
                 $email = InboundEmail::create([
                     'user_id' => $user->id, 'message_id' => $messageId, 'subject' => mb_substr($subject, 0, 255),
                     'sender' => mb_substr($sender, 0, 255), 'recipient' => mb_substr($recipient, 0, 255), 'received_at' => now(),
@@ -87,7 +87,6 @@ class EmailToTaskService
                     'description' => $body === '' ? null : mb_strcut($body, 0, 60000), // cột text 65.535 byte
                 ]);
                 $email->update(['task_id' => $task->id]);
-
                 $skipped = max(0, count($files) - self::MAX_FILES);
                 foreach (array_slice($files, 0, self::MAX_FILES) as $file) {
                     try {
@@ -95,6 +94,9 @@ class EmailToTaskService
                     } catch (ValidationException) {
                         $skipped++; // 5a: sai loại hoặc quá lớn thì bỏ tệp, vẫn giữ việc
                     }
+                }
+                if ($project && ! $issue) { // sau tệp: người CC không nhận mỗi tệp một dòng "attached" của việc vừa tạo
+                    $this->collaborators->follow($task, $this->accounts($cc)); // 2026-12-01, như Asana: CC là thành viên thành collaborator
                 }
                 // 2026-11-19: mỗi email một dòng ở Inbox (Activity); địa chỉ dự án không dùng được thì nói vì sao, tệp bị bỏ thì nói số tệp
                 InboxNotification::send($user->id, $issue ? 'email_issue' : ($project ? 'email_project' : 'email_task'), $task, null,
@@ -165,6 +167,19 @@ class EmailToTaskService
         }
 
         return null;
+    }
+
+    /**
+     * Tài khoản của các địa chỉ (bỏ địa chỉ của Kairo); follow() chỉ giữ thành viên dự án.
+     *
+     * @param  list<string>  $addresses
+     * @return list<int>
+     */
+    private function accounts(array $addresses): array
+    {
+        $ours = '@'.strtolower((string) config('services.inbound_email.domain'));
+
+        return array_values(array_filter(array_map(fn ($a) => str_ends_with($a, $ours) ? null : self::accountOf($a)?->id, array_slice($addresses, 0, 50))));
     }
 
     /** Q5: thư báo lỗi chỉ gửi tới email đã xác thực (người gửi thật), tối đa 5 thư mỗi địa chỉ mỗi ngày, không kèm nội dung thư. */

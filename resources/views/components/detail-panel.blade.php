@@ -21,8 +21,45 @@
                 <button type="button" data-sc="done" class="btn" :disabled="!$store.tasks.canRestore(t)" :class="t.status === 'done' && 'btn-primary'" :aria-pressed="t.status === 'done'" @click="$store.tasks.toggleDone(t)">
                     <x-icon name="check" :size="15" /><span x-text="t.status === 'done' ? 'Completed' : 'Mark complete'"></span>
                 </button>
+                <span class="ml-auto"></span>
+                {{-- 2026-12-01, như Asana: collaborator (BR05) là chồng avatar ở thanh đầu; bấm mở hộp Members: ô chọn thành viên dự án
+                     dạng chip, ✕ bỏ người, Join / Leave task. Commenter trở lên thêm, bỏ người khác; ai xem được việc cũng tự Join, Leave --}}
+                <template x-if="t.project && !t.deleted">
+                    <x-popover align="right" panel-class="w-80 p-3" :stay="true">
+                        <x-slot:trigger>
+                            <button type="button" class="flex h-8 items-center rounded-md px-1.5 hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" :aria-label="'Collaborators: ' + (t.collaborators.join(', ') || 'none')" title="Collaborators">
+                                <span class="flex pl-1.5"><template x-for="n in t.collaborators.slice(0, 3)" :key="n"><x-avatar-js expr="n" :size="22" class="-ml-1.5 ring-2 ring-panel" /></template></span>
+                                <span x-show="t.collaborators.length > 3" class="ml-1 text-[12px] text-fg-3" x-text="'+' + (t.collaborators.length - 3)"></span>
+                                <span class="ml-1 grid size-[22px] place-items-center rounded-full border border-dashed border-line-strong text-fg-3"><x-icon name="plus" :size="12" /></span>
+                            </button>
+                        </x-slot:trigger>
+                        <div x-data="{ q: '', get mine() { return t.collaborators.includes($store.tasks.me) }, get can() { return $store.tasks.canComment(t.project) },
+                                get left() { return $store.tasks.members(t.project).filter((n) => !t.collaborators.includes(n) && n.toLowerCase().includes(this.q.trim().toLowerCase())) },
+                                add(n) { t.collaborators.push(n); this.q = ''; this.$refs.who.focus() } }">
+                            <div class="mb-2 flex items-center justify-between">
+                                <h3 class="text-[14px] font-semibold">Members</h3>
+                                <button type="button" class="btn btn-quiet btn-sm" @click="mine ? t.collaborators.splice(t.collaborators.indexOf($store.tasks.me), 1) : t.collaborators.push($store.tasks.me)">
+                                    <x-icon name="bell" :size="14" /><span x-text="mine ? 'Leave task' : 'Join task'"></span></button>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1 rounded-md border border-line p-1 focus-within:border-accent" @click="can && $refs.who.focus()">
+                                <template x-for="n in t.collaborators" :key="n">
+                                    <span class="flex items-center gap-1 rounded-full bg-hover py-0.5 pl-0.5 pr-1 text-[12px]"><x-avatar-js expr="n" :size="18" /><span x-text="n"></span>
+                                        <button type="button" x-show="can || n === $store.tasks.me" class="grid size-4 place-items-center rounded-full text-fg-3 hover:text-fg" @click.stop="t.collaborators.splice(t.collaborators.indexOf(n), 1)" :aria-label="'Remove ' + n"><x-icon name="x" :size="11" /></button></span>
+                                </template>
+                                <input x-show="can" x-ref="who" x-model="q" class="min-w-24 flex-1 border-0 bg-transparent px-1 py-0.5 text-[13px] focus:outline-none focus:ring-0" placeholder="Add a project member" aria-label="Add a collaborator"
+                                       @keydown.enter.prevent="left[0] && add(left[0])" @keydown.backspace="!q && can && t.collaborators.pop()">
+                            </div>
+                            <ul x-show="can && q.trim()" class="mt-1 max-h-48 overflow-auto" role="listbox" aria-label="Project members">
+                                <template x-for="n in left" :key="n">
+                                    <li><button type="button" role="option" class="{{ $row }}" @click="add(n)"><x-avatar-js expr="n" :size="20" /><span x-text="n"></span></button></li>
+                                </template>
+                                <li x-show="!left.length" class="px-2 py-1.5 text-[13px] text-fg-3">No project member matches.</li>
+                            </ul>
+                        </div>
+                    </x-popover>
+                </template>
                 {{-- Như Asana: ai xem được việc là nút ở thanh đầu (thay dòng "Visible to…"), Copy link ngay cạnh --}}
-                <x-popover class="ml-auto" align="right" panel-class="w-64 p-3">
+                <x-popover align="right" panel-class="w-64 p-3">
                     <x-slot:trigger>
                         <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" :aria-label="t.project ? 'Who can see this task: project members' : 'Who can see this task: only you'" :title="t.project ? 'Visible to project members' : 'Only you can see this task'">
                             <span x-show="t.project"><x-icon name="users" :size="15" /></span><span x-show="!t.project"><x-icon name="lock" :size="15" /></span>
@@ -481,6 +518,9 @@
             <div x-show="t.project && !descOnly" data-sc="comment" class="border-t border-line bg-panel px-5 py-3" :class="wide && 'border-l'" @focusin="tab = 'comments'">
                 {{-- Đợt 24: ô soạn bằng editor chỉ dựng cho việc đang mở (panel dựng một khối cho mỗi việc) --}}
                 <template x-if="panel === t.id"><div><x-comment-box list="t.comments" code="t.project" url="'/tasks/' + t.id + '/comments'" owner="t" /></div></template>
+                {{-- Như Asana: dưới ô bình luận báo số người sẽ nhận (collaborator trừ mình; người được @ cũng nhận) --}}
+                <p class="mt-1.5 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="bell" :size="13" />
+                    <span x-text="((n) => n === 1 ? '1 person will be notified' : (n || 'No') + ' people will be notified')(t.collaborators.filter((n) => n !== $store.tasks.me).length)"></span></p>
             </div>
             </div>
         </section>

@@ -16,7 +16,7 @@ export default () => ({
     get cursorOrder() {
         if (this.type !== 'list') return this.visibleOrder;
         const shut = (k) => (this.groupKey !== 'none' || k.includes('/')) && this.collapsed.some((c) => String(c) === k);
-        const open = (t) => (t.subtasks.length && this.subsOpen(t) ? this.st.subsOf(t).map((s) => this.st.get(s.id)).filter(Boolean) : []);
+        const open = (t) => (t.subtasks.length && this.subsOpen(t) ? this.subsShown(t).map((s) => this.st.get(s.id)).filter(Boolean) : []);
         return listOrder(this.groups, shut, open);
     },
     pickRow(t) {

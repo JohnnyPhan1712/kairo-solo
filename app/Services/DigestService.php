@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Mail\NotificationMail;
+use App\Models\Attachment;
 use App\Models\AuditLog;
 use App\Models\CalendarEvent;
 use App\Models\Comment;
@@ -154,9 +155,13 @@ class DigestService
         $spoke = fn ($column) => fn ($q) => $q->selectRaw('1')->from('comments as mine')->whereColumn("mine.$column", "comments.$column")
             ->where('mine.author_id', $user->id)->whereColumn('mine.id', '<', 'comments.id')->whereNull('mine.deleted_at');
 
+        // 2026-12-01: việc dự án báo collaborator (như Asana); người theo dõi sau một bình luận không nhận ngược (chạy bù để trống lúc)
+        $following = fn ($task, $at) => fn ($q) => $q->selectRaw('1')->from('task_collaborators as tc')->whereColumn('tc.task_id', $task)
+            ->where('tc.user_id', $user->id)->where(fn ($w) => $w->whereNull('tc.created_at')->orWhereColumn('tc.created_at', '<=', $at));
+
         $onTasks = Comment::whereNotNull('task_id')->where('created_at', '>', $since)->where('author_id', '!=', $user->id)
             ->whereHas('task', fn ($t) => $t->whereHas('project', $member))
-            ->where(fn ($q) => $mentioned($q)->orWhereHas('task', fn ($t) => $t->where('assignee_id', $user->id)->orWhere('creator_id', $user->id))->orWhereExists($spoke('task_id')))
+            ->where(fn ($q) => $mentioned($q)->orWhereExists($following('comments.task_id', 'comments.created_at')))
             ->with('author:id,name', 'task:id,title')->get()
             ->map(fn ($c) => [$c->created_at, $c->author->name.($isMentioned($c) ? ' mentioned you in a comment on' : ' commented on')." \"{$c->task->title}\": ".$excerpt(Html::plain($c->body)), $isMentioned($c)]);
 
@@ -189,7 +194,20 @@ class DigestService
             ->with('author:id,name', 'page:id,title')->get()
             ->map(fn ($c) => [$c->created_at, $c->author->name.($isMentioned($c) ? ' mentioned you in a comment on the page' : ' commented on the page').' "'.($c->page->title ?: 'Untitled page').'": '.$excerpt(Html::plain($c->body)), $isMentioned($c)]);
 
-        return $onTasks->concat($replies)->concat($messages)->concat($inText)->concat($onPages)
+        // 2026-12-01 (collaborator, như Asana): tệp, link mới của việc mình theo dõi; được thêm làm collaborator
+        $files = Attachment::where('attachable_type', 'task')->where('inline', false)->where('created_at', '>', $since)->where('creator_id', '!=', $user->id)
+            ->whereExists($following('attachments.attachable_id', 'attachments.created_at'))
+            ->whereIn('attachable_id', Task::whereHas('project', $member)->select('id'))
+            ->with('creator:id,name', 'attachable:id,title')->get()
+            ->map(fn ($a) => [$a->created_at, ($a->creator->name ?? 'Someone')." attached \"{$a->name}\" to \"{$a->attachable?->getAttribute('title')}\"", false]);
+        $added = AuditLog::where('auditable_type', 'task')->where('action', 'collaborator_added')->where('new_values->user_id', $user->id)
+            ->whereNotNull('user_id')->where('user_id', '!=', $user->id)->where('created_at', '>', $since)
+            ->whereIn('auditable_id', Task::whereHas('project', $member)->select('id'))
+            ->whereIn('auditable_id', DB::table('task_collaborators')->where('user_id', $user->id)->select('task_id'))
+            ->with('user:id,name', 'auditable:id,title')->get()
+            ->map(fn ($l) => [$l->created_at, "{$l->user->name} added you as a collaborator on \"{$l->auditable?->getAttribute('title')}\"", false]);
+
+        return $onTasks->concat($replies)->concat($messages)->concat($inText)->concat($onPages)->concat($files)->concat($added)
             ->filter(fn ($i) => $i[2] ? ($user->mention_digest ?? true) : ($user->email_comments ?? true))
             ->sortBy(0)->map(fn ($i) => [$i[0], $i[1]])->values();
     }
@@ -207,15 +225,22 @@ class DigestService
     }
 
     /**
-     * Đợt 26 "When work you assigned is completed": việc mình tạo, người khác phụ trách, xong sau $since.
-     * ponytail: người giao lấy theo người tạo như mục "Tasks you assigned…" của email buổi sáng
+     * Đợt 26 "When work you assigned is completed"; 2026-12-01 như Asana: việc dự án mình là collaborator (người tạo luôn là
+     * collaborator) do người khác hoàn thành sau $since, còn xong, mình còn là thành viên. Người hoàn thành lấy từ nhật ký.
      */
     private function completedItems(User $user, CarbonInterface $since): Collection
     {
-        return Task::where('creator_id', $user->id)->whereNotNull('assignee_id')->where('assignee_id', '!=', $user->id)
-            ->where('status', Task::DONE)->where('completed_at', '>', $since)->with('assignee:id,name', 'project:id,name')->get()
-            ->map(fn ($t) => [$t->completed_at, "{$t->assignee->name} completed \"{$t->title}\"".($t->project ? " in {$t->project->name}" : '')])
-            ->values();
+        // lần hoàn thành gần nhất của mỗi việc (của bất kỳ ai), rồi mới bỏ lần do chính mình
+        $logs = AuditLog::where('auditable_type', 'task')->where('action', 'completed')->where('created_at', '>', $since)
+            ->whereIn('auditable_id', DB::table('task_collaborators')->where('user_id', $user->id)->select('task_id'))
+            ->with('user:id,name')->latest('id')->get()->unique('auditable_id')
+            ->filter(fn ($l) => $l->user && $l->user_id !== $user->id);
+        $tasks = Task::with('project:id,name')->whereKey($logs->pluck('auditable_id'))->where('status', Task::DONE)
+            ->whereHas('project', fn ($p) => $p->whereHas('members', fn ($m) => $m->where('user_id', $user->id)))->get()->keyBy('id');
+
+        return $logs->filter(fn ($l) => $tasks->has($l->auditable_id))
+            ->map(fn ($l) => [$l->created_at, "{$l->user->name} completed \"{$tasks[$l->auditable_id]->title}\" in {$tasks[$l->auditable_id]->project->name}"])
+            ->sortBy(0)->values();
     }
 
     // ---------- Email quá hạn hằng tuần (Đợt 26, như "Weekly overdue tasks" của Asana) ----------
