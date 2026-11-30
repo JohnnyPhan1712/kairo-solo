@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 11/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 12/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -133,12 +133,12 @@
   - Cách lưu đã chọn: cột chữ thuần `tasks.description_text`, `comments.body_text`, `messages.body_text` ghi ở hook `saving` bằng `Html::plain` như `pages.content_text`, migration chạy bù.
   - Xong khi: test rò rỉ cho từng loại (người ngoài, đã rời, Trash, Only me), từ có `%`, `_`, dấu tiếng Việt; tốc độ đo và ghi lại.
 
-- [ ] 13. **Cập nhật trạng thái và Overview** † (`feat/project-status`; effort high)
+- [x] 13. **Cập nhật trạng thái và Overview** † (`feat/project-status`; effort high)
   - Chốt: đặt trạng thái kèm bài viết, lịch sử, báo Inbox thành viên; tab Overview có mô tả dự án, vai trò thành viên, cập nhật gần nhất. Chưa có biểu đồ trong bài, mục nổi bật, nhắc hằng tuần.
   - Bối cảnh: `projects.status` và `ProjectController::status` đang là nhãn; bài cập nhật là bảng mới, nhãn hiện tại là của bài mới nhất. Vẫn cho đặt nhãn nhanh nếu Asana cho. Nội dung bài và mô tả lọc bằng `Html::safe`/`description`. View mới `overview` (một lần mỗi dự án, thêm vào bộ tab mặc định và migration thêm tab cho dự án cũ theo mẫu `2026_11_26_000300`). Xóa, sửa bài: người viết và Chủ dự án. Inbox loại `status`.
   - File: migration, model, `ProjectService`, `ProjectController`, `View`, `head.blade.php`, view Overview, `InboxService`, MCP `get_project`, `UpdateProjectTool`; BR11, BR61.
   - Asana: Set status › đăng cập nhật, trang cập nhật, lịch sử, tab Overview (mô tả, Project roles, Key resources: chỉ lấy phần đã chốt).
-  - **Dở dang (nhánh `feat/project-status`, chưa gộp `main`)**: backend xong và có test: bảng `status_updates`, `projects.description` (migration `001700`), `StatusUpdate*`, route `/projects/{project}/status-updates`, `/status-updates/{update}`, `/projects/{project}/description`, loại view `overview`, Inbox `status`, Trash, MCP, `state()['overview']`. Đã bỏ route đặt nhãn nhanh `PATCH /projects/{project}/status` và Clear status (Asana không có), nên nút Set status ở giao diện đang hỏng tới khi viết lại. Còn: giao diện (menu Set status, hộp soạn bài, hộp Status of X, tab Overview; mở `?status=ID`), `helpers.js` (`VIEW_TYPES`, `DEFAULT_TABS`, `migrateTab` đang bỏ loại `overview`), icon Inbox, Activity (`organize.js` activityRows: `status_update.*`; `project.updated` đổi status, due, color đang hiện nhầm "unarchived"), nhãn loại ở trang Trash và nhật ký admin, test MCP `get_project`, docs (BR110 mới, BR11, BR61, UC16 1g, `erd.dbml`), kiểm trình duyệt.
+  - Đã xem Asana (2026-11-30): chọn trạng thái mở thẳng hộp soạn (không đặt nhãn nhanh), tiêu đề mặc định "Test - Nov 30", Summary, Next steps; menu có Last update; hộp Status of X; Overview hai cột. Làm theo. Trạng thái: xong trên nhánh, **chưa gộp `main`** (gộp cùng đợt 4, 5).
   - Cố ý không làm: bình luận và cảm xúc ở bài, mục nổi bật, nháp, nhắc hằng tuần, Key resources, Milestones, Portfolio.
   - Xong khi: test quyền, lưu trữ chỉ đọc, Trash và Undo; tab mới không phá tab cũ, mẫu dự án.
 

@@ -91,7 +91,7 @@ class UpdateProjectTool extends KairoTool
         $batch = $audit->batch(function () use ($project, $in, $settings, $roles, $projects, $fields, $members, $user, &$result) {
             $settings && $projects->update($project, $settings);
             if (array_key_exists('status', $in)) {
-                app(StatusUpdateService::class)->send($project, $user, ['status' => $in['status'], 'body' => nl2br(e($in['status_text'] ?? ''))]); // BR110
+                app(StatusUpdateService::class)->send($project, $user, ['status' => $in['status'], 'body' => filled($in['status_text'] ?? null) ? '<p>'.nl2br(e($in['status_text'])).'</p>' : null]); // BR110
             }
             foreach ($in['add_sections'] ?? [] as $name) {
                 $section = Field::sectionOf($project);

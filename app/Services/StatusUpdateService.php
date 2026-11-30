@@ -65,7 +65,7 @@ class StatusUpdateService
         $order = array_flip([ProjectMember::OWNER, ProjectMember::EDITOR, ProjectMember::COMMENTER, ProjectMember::VIEWER]);
 
         return [
-            'description' => (string) $project->description,
+            'project' => $project->id, 'status' => $project->status, 'description' => (string) $project->description,
             'members' => $members->filter(fn ($m) => (bool) $m->user)
                 ->sortBy(fn ($m) => [$order[$m->role] ?? 9, mb_strtolower($m->user->name)])
                 ->map(fn ($m) => ['id' => $m->user_id, 'name' => $m->user->name, 'role' => $m->role, 'at' => isset($joined[$m->id]) ? CarbonImmutable::parse($joined[$m->id])->toIso8601String() : null])->values()->all(),
