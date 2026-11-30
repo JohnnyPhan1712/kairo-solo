@@ -98,6 +98,19 @@ class TemplateTest extends TestCase
         $this->assertSame('Effort', $copy->fresh()->name);
     }
 
+    /** 2026-12-01, như Asana: mẫu giữ Time tracking (Budget, đơn giá không); mẫu lưu trước đó vẫn tắt. */
+    public function test_a_template_keeps_time_tracking(): void
+    {
+        [$source] = $this->builtProject();
+        $source->update(['time_tracking' => true]);
+        $tpl = $this->postJson("/projects/$source->id/template", ['name' => 'Tracked'])->assertCreated()->json('id');
+        $old = $this->me->projectTemplates()->create(['name' => 'Old', 'content' => array_diff_key(ProjectTemplate::find($tpl)->content, ['time_tracking' => 1])]);
+
+        $this->postJson('/projects', ['name' => 'A', 'template' => (string) $tpl])->assertCreated();
+        $this->postJson('/projects', ['name' => 'B', 'template' => (string) $old->id])->assertCreated();
+        $this->assertSame([true, false], [$this->me->projects()->where('name', 'A')->sole()->time_tracking, $this->me->projects()->where('name', 'B')->sole()->time_tracking]);
+    }
+
     public function test_saving_again_under_the_same_name_replaces_the_template(): void
     {
         [$source] = $this->builtProject();
