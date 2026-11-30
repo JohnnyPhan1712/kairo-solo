@@ -75,7 +75,7 @@ class Task extends Model
         // Rà soát D4: người giao, lúc giao là người làm lần đổi người phụ trách gần nhất (như audit_logs.user_id trước đây)
         static::saving(function (Task $task) {
             if ($task->isDirty('description')) {
-                $task->description_text = Html::searchText($task->getAttributes()['description'] ?? null); // BR59: tìm trong mô tả
+                $task->description_text = Html::searchText($task->getAttributes()['description'] ?? null); // BR59: tìm trong mô tả; shortcut: ghi mô tả bằng DB::table, update hàng loạt, saveQuietly thì cột này cũ, khi thêm đường ghi như vậy thì tự gọi Html::searchText
             }
             if ($task->isDirty('assignee_id')) {
                 $task->assigned_by = $task->assignee_id ? app(AuditService::class)->actorId() : null;

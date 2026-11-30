@@ -155,4 +155,29 @@ class SearchResultsTest extends TestCase
         $this->assertArrayNotHasKey('description_text', $t->fresh()->toArray());
         $this->assertNull(Html::searchText('<p> </p>'));
     }
+
+    public function test_message_replies_count_and_edits_refresh_the_plain_text(): void
+    {
+        $msg = $this->project->messages()->create(['author_id' => $this->lan->id, 'title' => 'Weekly', 'body' => '<p>old words</p>', 'last_activity_at' => now()]);
+        $reply = $msg->comments()->create(['author_id' => $this->owner->id, 'body' => '<p>vendor contract</p>']);
+        $this->assertSame(['Weekly'], $this->titles(['q' => 'vendor', 'type' => 'messages']));
+        $this->assertSame([], $this->titles(['q' => 'vendor', 'type' => 'messages', 'title_only' => 1]));
+
+        $msg->update(['body' => '<p>new words</p>']);
+        $this->assertSame([], $this->titles(['q' => 'old words', 'type' => 'messages']));
+        app(AuditService::class)->batch(fn () => $reply->delete());
+        $this->assertSame([], $this->titles(['q' => 'vendor', 'type' => 'messages']));
+    }
+
+    public function test_subtasks_open_their_parent_and_more_filters_work(): void
+    {
+        $parent = $this->task('Parent', ['assignee_id' => $this->lan->id]);
+        $this->task('Child step', ['parent_id' => $parent->id]);
+        $row = $this->search(['q' => 'child'])['rows'][0];
+        $this->assertSame('Parent', $row['parent']);
+        $this->assertStringEndsWith("?task={$parent->id}", $row['url']);
+        $this->assertSame(['Child step'], $this->titles(['q' => 'e', 'assignee' => 'none', 'status' => 'open']));
+        $this->assertSame(['Parent'], $this->titles(['q' => 'e', 'assignee' => $this->lan->id, 'due' => 'range'])); // range chưa đủ ngày: chưa lọc
+        $this->get('/search/results?q=e&due=range&from=2026-12-02&to=2026-12-01')->assertSessionHasErrors('to');
+    }
 }

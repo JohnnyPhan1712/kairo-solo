@@ -181,8 +181,9 @@ export default function register(Alpine) {
             this.active = this.active < 0 ? (d > 0 ? 0 : n - 1) : (this.active + d + n) % n;
             this.$nextTick(() => document.getElementById(this.flat[this.active].dom)?.scrollIntoView({ block: 'nearest' }));
         },
-        go() {
+        go(e) {
             // Chưa gõ gì (Recents, danh sách theo chip) thì phải chọn dòng bằng ↑ ↓ trước, tránh nhảy trang khi bấm Enter nhầm
+            if (e?.isComposing || e?.keyCode === 229) return; // Enter chốt chữ của bộ gõ (IME), không phải mở kết quả
             // BR59 (như Asana "Enter to view all results"): đã gõ chữ mà chưa chọn dòng thì sang trang kết quả
             if (this.term && !this.person && this.active < 0) return this.viewAll();
             const r = this.flat[this.person ? Math.max(this.active, 0) : this.active];

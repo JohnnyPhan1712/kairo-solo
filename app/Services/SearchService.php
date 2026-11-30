@@ -100,7 +100,7 @@ class SearchService
         return Attachment::where('kind', 'link')->where('url', 'like', '/pages/%/view')
             ->where(fn ($w) => $w->where(fn ($t) => $t->where('attachable_type', 'task')->whereIn('attachable_id', Task::visibleTo($user)->select('id')))
                 ->orWhere(fn ($p) => $p->where('attachable_type', 'project')->whereIn('attachable_id', $projects)))
-            ->pluck('url')->map(fn ($u) => (int) preg_replace('#\D#', '', $u))->unique()->values()->all();
+            ->distinct()->pluck('url')->map(fn ($u) => preg_match('#^/pages/(\d+)/view$#', $u, $m) ? (int) $m[1] : null)->filter()->values()->all();
     }
 
     private function rows(string $type, $query, User $user, string $like, string $sort): array

@@ -74,9 +74,12 @@ class SearchController extends Controller
         $day = ['nullable', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'];
         $in = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'type' => ['nullable', Rule::in(SearchService::TYPES)],
             'project' => ['nullable', 'regex:/^(my|\d+)$/'], 'assignee' => ['nullable', 'regex:/^(me|none|\d+)$/'], 'status' => ['nullable', 'in:all,open,done'],
-            'due' => ['nullable', 'in:any,yesterday,today,tomorrow,last7,next7,range,none'], 'from' => $day, 'to' => $day,
+            'due' => ['nullable', 'in:any,yesterday,today,tomorrow,last7,next7,range,none'], 'from' => $day, 'to' => [...$day, 'after_or_equal:from'],
             'title_only' => ['nullable', 'boolean'], 'sort' => ['nullable', 'in:relevance,due,modified,created']]);
         $in['type'] ??= 'tasks';
+        if (($in['due'] ?? null) === 'range' && ! (isset($in['from']) && isset($in['to']))) {
+            $in['due'] = 'any'; // Date range chưa đủ hai ngày: chưa lọc
+        }
         $user = $request->user();
         $ids = $user->projects()->pluck('projects.id');
 
