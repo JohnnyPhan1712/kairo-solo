@@ -4,7 +4,8 @@
 
 ## Đang ở đâu
 
-- **Góp ý sau kế hoạch Asana, xong 7/7 (2026-11-30, đã gộp `main`, push, chưa deploy),** `docs/plans/2026-11-30-gop-y-theo-asana.md`: Timesheets mở panel tại chỗ, ngày tương lai (BR105); Status update toàn trang có nháp (BR114); Workload theo ngày (BR113); Overview có Project budget, Milestones (BR110); Template gallery `/projects/new` và các bước tạo dự án (BR115); kích thước gọn như Asana (nút, thanh công cụ 28px). Deploy: chạy migrate (tới `2026_11_30_002000`). PHPUnit 822, E2E 67/67 kèm axe, Larastan, Pint đạt. Chờ người dùng trả lời 2 câu hỏi gom ở file kế hoạch (Draft with AI, mẫu dựng sẵn).
+- **Góp ý sau kế hoạch Asana, xong 7/7 (2026-11-30, đã gộp `main`, push, chưa deploy),** `docs/plans/2026-11-30-gop-y-theo-asana.md`: Timesheets mở panel tại chỗ, ngày tương lai (BR105); Status update toàn trang có nháp (BR114); Workload theo ngày (BR113); Overview có Project budget, Milestones (BR110); Template gallery `/projects/new` và các bước tạo dự án (BR115); kích thước gọn như Asana (nút, thanh công cụ 28px). Deploy: chạy migrate (tới `2026_11_30_002000`). PHPUnit 822, E2E 67/67 kèm axe, Larastan, Pint đạt. Draft with AI: người dùng chốt để sau; còn chờ trả lời câu mẫu dựng sẵn ở file kế hoạch.
+- **Page: hình mờ khi kéo nút 6 chấm như Notion (2026-11-30, nhánh `feat/page-drag-ghost`, đã gộp `main`, push, chưa deploy):** 3b1 ở `nghiep-vu/tai-lieu.md`; `document.spec` 4/4. `docs/notes/so-sanh-kairo-voi-asana.md` cập nhật tới `909a8de`.
 - **Timesheets như Asana (2026-11-30, nhánh `feat/timesheet-asana`, đã gộp `main`, chưa deploy):** ô mở popup lần ghi (Billing, Description), General work on project, dòng theo tuần (+ Add project, + Add task, Copy tasks, Clear, Prepopulate), nộp kèm ghi chú, Approve, Reject, Recall approval, Submit on behalf, Export CSV, Inbox `timesheet_status`; trang Timesheets và tab của dự án (BR105, BR108, UC70). Migration `2026_11_30_001100` chỉ thêm bảng, cột; tuần đã nộp trước đó thành In review. Không làm: xem dòng quyết định 2026-11-30 cuối `nghiep-vu/chi-phi.md`. PHPUnit đặt `memory_limit` 512M ở `phpunit.xml` (cả bộ chạm 128M).
 - **Timesheets xử lý rủi ro (2026-11-30, nhánh `fix/timesheet-risks`, đã gộp `main`, chưa deploy):** đổi dòng chạy trong khóa của người (không còn dòng trùng khi bấm song song, không đổi dòng sau khi nộp), Export CSV gửi dần từng dòng, người duyệt được báo tuần còn giờ ở dự án mình không làm chủ.
 - **Bố cục Timesheets như Asana (2026-11-30, nhánh `feat/timesheet-layout-asana`, đã gộp `main`, chưa deploy):** ngày nằm giữa ‹ ›, Time review một hàng công cụ và panel Options, đường kẻ thẻ và lưới theo ảnh Asana; view Timesheets của dự án: nhãn My timesheet lên hàng riêng.
@@ -29,6 +30,7 @@
 6. **Sản phẩm nộp chưa có:** slide, video demo, Project Hub, SQL dump, minh chứng kiểm thử (ảnh vào `docs/notes/reports/assets/`).
 
 ## Để sau (chỉ làm khi người dùng tự báo, không xếp vào kế hoạch)
+- Draft with AI ở trang soạn Status update (2026-11-30).
 - Hiệu năng đổi tab My tasks/Project (đã đo 150–950 ms vì List, Board, Timeline, Calendar luôn trong DOM): chỉ vẽ view đang mở (`x-if`, giữ vị trí cuộn).
 - Embed link trong editor (menu "/"); dự án đã có tab Embed.
 - Đăng nhập Google: người dùng tạo OAuth Client ID (redirect `/auth/google/callback`), agent cài `laravel/socialite`, gắn tài khoản theo email.
