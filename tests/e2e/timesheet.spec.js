@@ -172,6 +172,21 @@ test('nhân viên thêm dòng, ghi giờ, nộp, thu hồi; sếp duyệt, thu h
         await expect(card.getByText('Note from Quan Tran: All done')).toBeVisible();
         await expect(card.locator('tfoot td').last()).toHaveText('3h 15m');
         await axe(page);
+        // Options như Asana: panel bên phải; Show weekends, thẻ mở sẵn, Sorts (trang con), Esc đóng
+        await page.getByRole('button', { name: 'Options', exact: true }).click();
+        const panel = page.getByRole('complementary', { name: 'Time review options' });
+        await panel.getByLabel('Show weekends').check();
+        await expect(card.getByRole('columnheader', { name: /^Sun/ })).toBeVisible();
+        await panel.getByLabel('Show weekends').uncheck();
+        await panel.getByLabel('Open timesheet cards by default').uncheck();
+        await expect(card.locator('tfoot')).toBeHidden();
+        await panel.getByLabel('Open timesheet cards by default').check();
+        await axe(page);
+        await panel.getByRole('button', { name: 'Sorts' }).click();
+        await panel.getByRole('menuitemradio', { name: 'Total time' }).click();
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(page.getByRole('button', { name: 'Sort: Total time' })).toBeVisible();
         await decide('To review', 'Approve');
         await expect(card.getByRole('button', { name: 'Approved' })).toBeVisible();
         await card.getByRole('button', { name: 'View timesheet' }).click();

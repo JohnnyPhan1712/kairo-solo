@@ -6,7 +6,7 @@
         <button type="button" class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong px-2.5 text-[13px] font-semibold hover:bg-hover"
                 :class="{ 'text-accent-text': {{ $status }} === 'submitted', 'text-success': {{ $status }} === 'approved', 'text-danger': {{ $status }} === 'rejected' }"
                 @click="toggle(); note = ''" :aria-expanded="open" aria-haspopup="menu">
-            <x-icon name="circle-check" :size="14" /><span x-text="statusLabel({{ $status }}, false)"></span><x-icon name="chevron-down" :size="13" class="text-fg-3" />
+            <span x-text="statusLabel({{ $status }}, false)"></span><x-icon name="chevron-down" :size="13" class="text-fg-3" />
         </button>
     </x-slot:trigger>
     <div x-data="{ act: '' }" x-effect="open || (act = '')" class="text-[13px]">
