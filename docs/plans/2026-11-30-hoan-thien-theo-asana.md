@@ -83,7 +83,7 @@
   - Chốt: Calendar dự án hiện việc con có hạn kèm nhãn việc cha, bật tắt ở Options.
   - Bối cảnh: `view.js` (~420) lọc `!t.parent` ở dự án; My tasks đã có nhãn `‹ việc cha`. Công tắc lưu ở `views.config.calendar`; mặc định và vị trí theo Asana lúc xem, không có mục tương đương thì mặc định bật. Chỉ Calendar, List, Board, Gantt, Dashboard không đổi. Kéo dời ngày việc con dùng đường sẵn có.
   - File: `view.js`, `view-calendar.js`, `view-options.js`, `shared/task-view`, `ViewController`.
-  - Đã xem Asana (2026-11-30): Options của Calendar › Layout options chỉ có Color tasks by, Show weekends, Show multi-day tasks, không có mục việc con; nên công tắc Show subtasks đặt cùng hàng các công tắc này, mặc định bật.
+  - Đã xem Asana (2026-11-30): Options của Calendar › Layout options chỉ có Color tasks by, Show weekends, Show multi-day tasks, không có mục việc con; nên công tắc Show subtasks đặt cùng hàng các công tắc này, mặc định bật. Thẻ sang tuần khác: Week vát mũi nhọn rộng nửa chiều cao, Month cắt phẳng (người dùng chỉ ra, đã làm theo).
   - Xong khi: bật tắt, kéo, lọc, màu, "N more" đúng; không trùng dòng với việc cha.
 
 ### Đợt 3. Quyền và chi phí

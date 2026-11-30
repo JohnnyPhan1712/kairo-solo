@@ -251,8 +251,21 @@
     }
 
     /* Đợt 26: Calendar tô màu theo trường select như Asana: cả thẻ nền màu của tùy chọn, chữ tối như .opt */
-    .cal-filled { background: var(--ink) !important; border-color: transparent !important; color: oklch(0.2 0.01 225); }
+    .cal-filled, .cal-filled.cal-point { background: var(--ink) !important; border-color: transparent !important; color: oklch(0.2 0.01 225); }
     .cal-filled :is(button, span):not(.avatar) { color: inherit !important; }
+    /* Calendar Week: việc sang tuần khác có đầu nhọn như Asana. clip-path cắt cả viền nên viền là nền ngoài, ::before là nền trong. */
+    .cal-point {
+        --l: 0px; --r: 0px;
+        position: relative;
+        isolation: isolate;
+        border-color: transparent !important;
+        background: var(--edge, var(--line)) !important;
+        clip-path: polygon(var(--l) 0, calc(100% - var(--r)) 0, 100% 50%, calc(100% - var(--r)) 100%, var(--l) 100%, 0 50%);
+    }
+    .cal-point.border-danger\/50 { --edge: color-mix(in oklch, var(--danger) 50%, var(--panel)); }
+    .cal-point-l { --l: 0.875rem; padding-left: 1.125rem !important; }
+    .cal-point-r { --r: 0.875rem; padding-right: 1.125rem !important; }
+    .cal-point:not(.cal-filled)::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 5px; background: var(--panel); clip-path: inherit; }
 
     /* Đợt 25, Set status của dự án (như Asana): chữ và nền nhạt theo màu trạng thái của Kairo. */
     .proj-status { color: var(--st, var(--fg-2)); background: color-mix(in oklch, var(--st, var(--fg-3)) 16%, transparent); }

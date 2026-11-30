@@ -496,13 +496,13 @@
                             </div>
                         </div>
                     </template>
-                    {{-- The tasks, one lane each; cut flat where they go on into the week before or after --}}
+                    {{-- The tasks, one lane each; where they go on into the week before or after: a point in the week view, cut flat in the month (as Asana) --}}
                     <template x-for="it in w.items" :key="it.t.id">
                         <div class="mx-1 my-0.5 flex min-w-0 cursor-grab items-center gap-1.5 rounded-md border bg-panel px-1.5 py-1 text-[12px] active:cursor-grabbing" draggable="true"
                              @dragstart="drag = it.t.id; grab = dayAt($event)" @dragend="drag = over = grab = null"
                              :style="'grid-column: ' + (it.col + 1) + ' / span ' + it.span + '; grid-row: ' + (it.lane + 2)"
                              :data-route="calColor(it.t)"
-                             :class="[calColor(it.t) && 'cal-filled', $store.tasks.isOverdue(it.t) ? 'border-danger/50' : 'border-line hover:border-line-strong', drag === it.t.id && 'opacity-50', it.cutL && 'ml-0 rounded-l-none border-l-0', it.cutR && 'mr-0 rounded-r-none border-r-0']">
+                             :class="[calColor(it.t) && 'cal-filled', $store.tasks.isOverdue(it.t) ? 'border-danger/50' : 'border-line hover:border-line-strong', drag === it.t.id && 'opacity-50', it.cutL && 'ml-0', it.cutR && 'mr-0', zoom === 'week' ? [it.cutL && 'cal-point cal-point-l', it.cutR && 'cal-point cal-point-r'] : [it.cutL && 'rounded-l-none border-l-0', it.cutR && 'rounded-r-none border-r-0']].flat()">
                             <x-task-check task="it.t" :size="14" />
                             <button type="button" class="min-w-0 flex-1 truncate text-left font-medium" :class="[it.t.status === 'done' && 'text-fg-3 line-through', $store.tasks.isOverdue(it.t) && 'text-danger']" @click="panel = it.t.id" :title="it.t.title + ', ' + $store.tasks.fmtSpan(it.t)" x-text="it.t.title"></button>
                             <button type="button" x-show="it.t.parent" :class="!calColor(it.t) && 'bg-raised'" class="flex min-w-0 max-w-[45%] items-center gap-0.5 rounded px-1 text-[11px] text-fg-3 hover:text-fg-2" @click="panel = it.t.id" :title="it.t.parent && 'Subtask of ' + it.t.parent.title"><x-icon name="chevron-left" :size="11" class="shrink-0" /><span class="truncate" x-text="it.t.parent?.title"></span></button>
