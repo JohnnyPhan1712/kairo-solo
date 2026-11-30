@@ -77,11 +77,16 @@ Các giá trị cố định: `APP_URL=https://kairo-mail.tech`, `APP_DEBUG=fals
 
 ```
 * * * * * cd /var/www/kairo && php artisan schedule:run >> /dev/null 2>&1
-30 3 * * * mysqldump --single-transaction kairo | gzip > /var/backups/kairo/kairo-$(date +\%a).sql.gz
+30 3 * * * mysqldump --single-transaction --no-tablespaces kairo | gzip > /var/backups/kairo/kairo-$(date +\%a).sql.gz
 ```
 
 - Dòng 1: nhắc hạn, email "Your day", email gom, đồng bộ `.ics` theo tần suất từng nguồn, dọn Trash.
-- Dòng 2: sao lưu CSDL 03:30 mỗi đêm, giữ 7 bản xoay theo thứ. Cần `sudo mkdir -p /var/backups/kairo && sudo chown www-data /var/backups/kairo` và `/var/www/.my.cnf` (`[client]`, `user=kairo`, `password=<...>`; chủ `www-data`, `chmod 600`). Nên tải bản sao lưu về máy định kỳ.
+- Dòng 2: sao lưu CSDL 03:30 UTC (10:30 giờ Việt Nam) mỗi ngày, giữ 7 bản xoay theo thứ (`--no-tablespaces`: tài khoản `kairo` không có quyền PROCESS). Cần thư mục và `/var/www/.my.cnf` lấy mật khẩu từ `.env` (sửa 2026-12-01: trước đó thiếu cả hai nên cron chưa tạo bản nào):
+  ```bash
+  sudo install -d -o www-data -g www-data -m 700 /var/backups/kairo
+  sudo -H -u www-data bash -c 'umask 077; cd /var/www/kairo; v(){ grep "^$1=" .env | cut -d= -f2- | sed "s/^\"//; s/\"$//"; }; printf "[client]\nuser=%s\npassword=\"%s\"\n" "$(v DB_USERNAME)" "$(v DB_PASSWORD)" > /var/www/.my.cnf'
+  ```
+  Thử: `sudo -H -u www-data bash -c 'mysqldump --single-transaction --no-tablespaces kairo | gzip > /var/backups/kairo/kairo-thu.sql.gz' && sudo zcat /var/backups/kairo/kairo-thu.sql.gz | tail -1` phải ra `-- Dump completed`. Nên tải bản sao lưu về máy định kỳ.
 
 ## 9. Queue worker (email lời mời, email "hết bị chặn")
 
