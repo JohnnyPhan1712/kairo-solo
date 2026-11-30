@@ -1,5 +1,5 @@
-{{-- Đợt 25: Project settings như Asana (hộp, cột tab trái), chỉ chủ dự án: Project details (Name, Owner chỉ xem, Due date),
-     Dependencies (cách dời ngày, cùng giá trị với Timeline › Layout options), Scheduling (Work days), Time & budget (BR105). Không có Description,
+{{-- Đợt 25: Project settings như Asana (hộp, cột tab trái), chỉ chủ dự án: Project details (Name, Owner chỉ xem, Due date, Project description),
+     Dependencies (cách dời ngày, cùng giá trị với Timeline › Layout options), Scheduling (Work days), Time & budget (BR105). Không có
      Portfolios, Notifications (chốt với người dùng). Lưu ngay khi đổi như Asana. Nằm trong projectHead (và taskView). --}}
 @php
     $owners = $project->users()->wherePivot('role', \App\Models\ProjectMember::OWNER)->orderBy('name')->pluck('name');
@@ -38,6 +38,10 @@
                                 <span x-show="!due" class="text-[12px] text-fg-3">No due date</span>
                             </label>
                         </div>
+                        <section aria-labelledby="ps-desc">
+                            <h3 id="ps-desc" class="mb-2 text-[16px] font-semibold">Project description</h3>
+                            @include('shared.project-description', ['box' => 'border-line-strong', 'min' => 'min-h-32'])
+                        </section>
                     </div>
 
                     {{-- Dependencies: cùng giá trị với Timeline › Layout options (setShift của taskView) --}}
