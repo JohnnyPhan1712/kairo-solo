@@ -49,7 +49,7 @@ class CommentService
         if ($on instanceof Message) {
             $on->update(['last_activity_at' => now()]); // UC20 1a: trả lời đưa message lên đầu
         }
-        $this->notify($on, $author, $comment->body, $comment->mentions ?? []);
+        $this->notify($on, $author, $comment->body, $comment->mentions ?? [], true);
 
         return $comment;
     }
@@ -71,19 +71,25 @@ class CommentService
 
     /**
      * 2026-11-19, Inbox: người được nhắc nhận dòng @mention; bình luận trên việc dự án còn báo người phụ trách, người tạo,
-     * người đã bình luận (BR16, như email gom). Message, page chỉ báo người được nhắc.
+     * người đã bình luận (BR16, như email gom). Message mới báo mọi thành viên; trả lời ($reply) báo người viết message và
+     * người đã trả lời (2026-11-30). Page chỉ báo người được nhắc.
      */
-    private function notify(Task|Message|Page $on, User $author, string $body, array $mentions): void
+    private function notify(Task|Message|Page $on, User $author, string $body, array $mentions, bool $reply = false): void
     {
         $data = ['excerpt' => Str::limit(preg_replace('/\s+/', ' ', Html::plain($body)), 160)];
         $task = $on instanceof Task ? $on : null;
         if (! $task) {
             $data += $on instanceof Page
                 ? ['title' => $on->title ?: 'Untitled page', 'url' => "/projects/{$on->project_id}?view=documents&page={$on->id}"]
-                : ['title' => $on->title, 'url' => "/projects/{$on->project_id}?view=messages"];
+                : ['title' => $on->title, 'url' => "/projects/{$on->project_id}?view=messages&message={$on->id}", 'message_id' => $on->id, 'project' => $on->project->name, 'reply' => $reply];
         }
         foreach ($mentions as $id) {
             InboxNotification::send($id, 'mention', $task, $author->id, $data);
+        }
+        if ($on instanceof Message) {
+            $on->project->members()->whereNotIn('user_id', [...$mentions, $author->id])
+                ->when($reply, fn ($q) => $q->whereIn('user_id', $on->comments()->pluck('author_id')->push($on->author_id)))
+                ->pluck('user_id')->each(fn ($id) => InboxNotification::send($id, 'message', null, $author->id, $data));
         }
         if (! $task?->project) {
             return; // việc "Only me" không có thành viên nào khác

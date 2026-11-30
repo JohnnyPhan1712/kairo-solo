@@ -43,6 +43,7 @@ export default function register(Alpine, cfg) {
             mode: conf.mode,
             code: conf.code || '',
             evidenceUrl: conf.evidence || '',
+            openMsg: +params.get('message') || null, // ?view=messages&message=3 (Inbox) scrolls to that message
             act: false, // the Activity panel of the project is open (UC39)
             imp: false, // the Import CSV dialog is open (UC21)
             exp: null, // the Export CSV dialog: { rows: 'view' | 'all', cols: 'shown' | 'all', subs } (UC15)

@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 2/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 3/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -48,11 +48,11 @@
   - Asana không có.
   - Xong khi: người chỉ làm việc con có số đúng ở Dashboard, CSV, bản in, MCP; Progress không đổi.
 
-- [ ] 3. **Message báo Inbox** (`feat/message-inbox`; effort medium)
+- [x] 3. **Message báo Inbox** (`feat/message-inbox`; effort medium)
   - Chốt: tin mới báo mọi thành viên (trừ người viết); trả lời báo người viết tin, người đã trả lời, người được @. Người được @ chỉ nhận dòng `mention`, không nhận hai dòng.
   - Bối cảnh: `CommentService::send` và `notify` hiện chỉ báo `mention` cho message; `InboxNotification::TYPES` thêm `message`; `InboxService`, Filter của Inbox, ẩn dòng khi rời dự án, xóa tin, tin trong Trash. Email gom (BR37) giữ nguyên. MCP `post_message` đi cùng đường.
   - File: `CommentService`, `InboxNotification`, `InboxService`, view Inbox, `modules` inbox; BR16, BR58.
-  - Asana: gửi message cho dự án và trả lời, xem dòng Inbox, khung chi tiết, nhãn lọc.
+  - Đã xem Asana (2026-11-30, trang Inbox; một tài khoản nên không tự gây được tin của người khác, xem dòng message có sẵn của Asana): biểu tượng bóng thoại + tiêu đề message, dòng dưới tên người gửi · thời gian, rồi đoạn trích; bộ lọc là chip. Làm theo: đúng ba dòng đó (Kairo đã cùng bố cục cho mention), thêm chip Messages.
   - Xong khi: test người nhận từng trường hợp, không trùng dòng, tin xóa thì dòng ẩn; bấm dòng mở đúng message.
 
 - [ ] 4. **Page báo xung đột khi lưu** † (`feat/page-conflict`; effort high)

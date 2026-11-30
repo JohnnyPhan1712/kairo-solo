@@ -5,7 +5,7 @@
     $chip = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line-strong text-[13px] text-fg-2 hover:bg-hover aria-pressed:bg-accent-soft aria-pressed:!border-accent aria-pressed:!text-fg';
     $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
     $icons = ['email_task' => 'mail', 'email_project' => 'mail', 'email_issue' => 'triangle-alert', 'assigned' => 'user-plus', 'calendar_batch' => 'calendar-days', 'calendar' => 'calendar-days',
-        'comment' => 'message-circle', 'mention' => 'at-sign', 'unblocked' => 'circle-check', 'added' => 'folder-input', 'meeting' => 'video', 'budget' => 'wallet', 'timesheet' => 'clock', 'timesheet_status' => 'clock', 'timer' => 'clock'];
+        'comment' => 'message-circle', 'mention' => 'at-sign', 'message' => 'message-square', 'unblocked' => 'circle-check', 'added' => 'folder-input', 'meeting' => 'video', 'budget' => 'wallet', 'timesheet' => 'clock', 'timesheet_status' => 'clock', 'timer' => 'clock'];
 @endphp
 <x-app-shell title="Inbox" active="inbox">
     <div class="w-full pb-24" x-data="inbox(@js($rows))">
@@ -37,7 +37,7 @@
                     </div>
                     <p class="mt-4 mb-2 text-[12px] font-semibold text-fg-3">Type</p>
                     <div class="flex flex-wrap gap-2">
-                        @foreach (['email' => ['Email', 'mail'], 'assigned' => ['Assigned to me', 'user-plus'], 'calendar' => ['Calendar', 'calendar-days'], 'comment' => ['Comments', 'message-circle'], 'mention' => ['Mentions', 'at-sign'], 'unblocked' => ['Unblocked', 'circle-check'], 'added' => ['Added to projects', 'folder-input'], 'meeting' => ['Meetings', 'video']] as $k => [$text, $icon])
+                        @foreach (['email' => ['Email', 'mail'], 'assigned' => ['Assigned to me', 'user-plus'], 'calendar' => ['Calendar', 'calendar-days'], 'comment' => ['Comments', 'message-circle'], 'mention' => ['Mentions', 'at-sign'], 'message' => ['Messages', 'message-square'], 'unblocked' => ['Unblocked', 'circle-check'], 'added' => ['Added to projects', 'folder-input'], 'meeting' => ['Meetings', 'video']] as $k => [$text, $icon])
                             <button type="button" class="{{ $chip }}" :aria-pressed="sel.includes('{{ $k }}')" @click="toggle('{{ $k }}')"><x-icon :name="$icon" :size="15" />{{ $text }}<span class="num text-[12px] text-fg-3" x-text="n('{{ $k }}')"></span></button>
                         @endforeach
                     </div>
@@ -113,7 +113,7 @@
         <x-empty x-show="!shown().length && sel.length && inTab().length" x-cloak icon="filter" title="No notifications match these filters" text="Clear the filters to see everything in this tab."><x-btn size="sm" @click="sel = []">Clear filters</x-btn></x-empty>
         <template x-if="!inTab().length">
             <div>
-                <x-empty x-show="tab === 'activity'" icon="inbox" title="You are all caught up" text="Tasks your forwarded emails add, tasks someone gives you, new tasks from your calendars, comments and mentions show up here.">
+                <x-empty x-show="tab === 'activity'" icon="inbox" title="You are all caught up" text="Tasks your forwarded emails add, tasks someone gives you, new tasks from your calendars, comments, messages and mentions show up here.">
                     <x-btn size="sm" icon="mail" @click="$dispatch('open-settings', 'email')">Inbox address</x-btn>
                 </x-empty>
                 <x-empty x-show="tab === 'bookmarks'" icon="bookmark" title="No bookmarks yet" text="Bookmark a notification to keep it here." />

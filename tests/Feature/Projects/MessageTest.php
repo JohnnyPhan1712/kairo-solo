@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Projects;
 
+use App\Models\InboxNotification;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\User;
+use App\Services\InboxService;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +62,33 @@ class MessageTest extends TestCase
         $this->assertSame('<p><strong>Read</strong> this</p>', $html);
         $this->postJson($this->url(), ['title' => 'Empty', 'body' => '<p></p>'])->assertJsonValidationErrors('body');
         $this->postJson($this->url(), ['title' => 'Plain', 'body' => "line one\nline two"])->assertCreated()->assertJsonPath('body', "line one\nline two");
+    }
+
+    /** BR16: message mới báo mọi thành viên; trả lời báo người viết, người đã trả lời; người được @ chỉ nhận dòng mention. */
+    public function test_messages_and_replies_leave_inbox_rows(): void
+    {
+        $outsider = User::factory()->create();
+        $types = fn (User $u) => InboxNotification::where('user_id', $u->id)->orderBy('id')->pluck('type')->all();
+        $feed = fn (User $u) => app(InboxService::class)->feed($u);
+        $id = $this->actingAs($this->editor)->postJson($this->url(), ['title' => 'Plan', 'body' => 'hi', 'mentions' => [$this->owner->id]])->assertCreated()->json('id');
+        $this->assertSame([['mention'], [], ['message'], []], [$types($this->owner), $types($this->editor), $types($this->viewer), $types($outsider)]);
+        $this->assertSame(["{$this->editor->name} sent a message in Team", 'Plan', "/projects/{$this->project->id}?view=messages&message=$id", 'hi'], [$feed($this->viewer)[0]['text'], $feed($this->viewer)[0]['title'], $feed($this->viewer)[0]['url'], $feed($this->viewer)[0]['excerpt']]);
+
+        $this->actingAs($this->owner)->postJson("/messages/$id/comments", ['body' => 'ok'])->assertCreated();
+        $this->assertSame(['message'], $types($this->editor)); // người viết message
+        $this->assertSame(['message'], $types($this->viewer)); // chưa trả lời: không báo
+        $this->assertSame("{$this->owner->name} replied in Team", $feed($this->editor)[0]['text']);
+        $this->actingAs($this->editor)->postJson("/messages/$id/comments", ['body' => 'thanks'])->assertCreated();
+        $this->assertSame(['mention', 'message'], $types($this->owner)); // đã trả lời
+
+        // Message vào Trash, rời dự án: dòng ẩn, số chưa đọc cũng bỏ; Undo thì hiện lại
+        $batch = $this->deleteJson("/messages/$id")->assertOk()->json('batch_id');
+        $this->assertSame([], $feed($this->owner));
+        $this->actingAs($this->owner)->getJson('/inbox/peek')->assertJsonPath('count', 0);
+        $this->actingAs($this->editor)->postJson("/undo/$batch")->assertOk();
+        $this->assertCount(2, $feed($this->owner));
+        $this->project->members()->where('user_id', $this->viewer->id)->delete();
+        $this->assertSame([], $feed($this->viewer));
     }
 
     public function test_old_unfiltered_bodies_are_cleaned_once(): void

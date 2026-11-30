@@ -22,6 +22,8 @@ class InboxController extends Controller
             // như InboxService::feed: dòng budget chỉ Chủ dự án còn thấy
             ->where(fn ($q) => $q->where('type', '!=', 'budget')
                 ->orWhereIn('data->project_id', $user->memberships()->where('role', ProjectMember::OWNER)->whereHas('project')->pluck('project_id')));
+        $gone = InboxService::hiddenMessages($user, (clone $q)->whereIn('type', ['message', 'mention'])->get(['id', 'data']));
+        $gone && $q->where(fn ($q) => $q->whereNull('data->message_id')->orWhereNotIn('data->message_id', $gone));
         $last = (clone $q)->with('task:id,title')->latest('id')->first();
         // Đợt 26: quiet = đang Pause, nghỉ, hoặc trong lịch Do not disturb: trình duyệt không báo
         $quiet = $user->notificationsPaused() || ! app(ReminderService::class)->allowedAt($user, now());

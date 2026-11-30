@@ -45,7 +45,7 @@
             </template>
 
             <template x-for="m in st.projectMessages(code)" :key="m.id">
-                <article class="rounded-lg border border-line bg-panel" :aria-label="m.title">
+                <article class="rounded-lg border border-line bg-panel" :class="openMsg === m.id && 'hist-new'" :aria-label="m.title" x-init="openMsg === m.id && $nextTick(() => $el.scrollIntoView({ block: 'start' }))">
                     <header class="flex items-center gap-2 border-b border-line px-4 py-2 text-[12px] text-fg-3">
                         <x-icon name="users" :size="13" /><span x-text="'Visible to the members of ' + st.pname(code)"></span>
                         <template x-if="m.by === st.me && st.canTalk(code)">

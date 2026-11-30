@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\InboxNotification;
+use App\Models\Message;
 use App\Models\ProjectMember;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 
 /** Inbox kiểu Asana (UC10, 2026-11-19): danh sách thông báo; không còn mục chờ xử lý (bỏ Inbox, Pending). */
 class InboxService
@@ -28,7 +30,9 @@ class InboxService
             ->filter(fn ($n) => ! $n->task || $user->can('view', $n->task))->values();
         // "added", "budget": bỏ dòng của dự án mình đã rời, đã bị gỡ hoặc dự án đã xóa
         $mine = $rows->whereIn('type', ['added', 'budget'])->isNotEmpty() ? $user->memberships()->whereHas('project')->pluck('role', 'project_id') : collect(); // whereHas: dự án trong Trash
+        $gone = self::hiddenMessages($user, $rows);
         $rows = $rows->reject(fn ($n) => match ($n->type) {
+            'message', 'mention' => in_array($n->data['message_id'] ?? null, $gone, true),
             'added' => ! $mine->has($n->data['project_id'] ?? 0),
             'budget' => $mine->get($n->data['project_id'] ?? 0) !== ProjectMember::OWNER, // G2: không còn là Chủ dự án thì không thấy
             default => false,
@@ -52,6 +56,7 @@ class InboxService
                 'calendar' => 'New from your calendar', // loại cũ trước khi bỏ Inbox, Pending
                 'comment' => "$who commented",
                 'mention' => "$who mentioned you",
+                'message' => "$who ".(! empty($d['reply']) ? 'replied' : 'sent a message').(isset($d['project']) ? " in {$d['project']}" : ''),
                 'unblocked' => "$who completed “".($d['done'] ?? 'a task').'”. You can start this task',
                 'added' => ($d['role'] ?? '') === 'owner' ? "$who made you the owner of this project"
                     : "$who added you to this project as ".(($d['role'] ?? '') === 'editor' ? 'an Editor' : 'a Viewer'),
@@ -85,6 +90,19 @@ class InboxService
                 'read' => (bool) $n->read_at, 'bookmarked' => (bool) $n->bookmarked_at, 'archived' => (bool) $n->archived_at,
             ];
         })->all();
+    }
+
+    /**
+     * Message của các dòng mà $user không còn xem được: đã rời dự án, message hoặc dự án trong Trash.
+     *
+     * @param  Collection<int, InboxNotification>  $rows
+     * @return list<int>
+     */
+    public static function hiddenMessages(User $user, Collection $rows): array
+    {
+        $ids = $rows->map(fn ($n) => $n->data['message_id'] ?? null)->filter()->unique()->values();
+
+        return $ids->isEmpty() ? [] : $ids->diff(Message::whereIn('id', $ids)->whereIn('project_id', $user->memberships()->whereHas('project')->select('project_id'))->pluck('id'))->values()->all();
     }
 
     /** Đánh dấu đã đọc/chưa đọc, Bookmark, Archive một dòng (Archive thì cũng là đã đọc); tách từ InboxController::update cho MCP. */
