@@ -21,6 +21,7 @@
 - `planner`: lập kế hoạch cho tính năng lớn, đụng nhiều module (không sửa code). `e2e-runner`: viết, chạy bộ test E2E cố định cho luồng chính (khác việc phiên chính tự mở trình duyệt kiểm).
 - Sau mỗi lần viết hoặc sửa code: `php-reviewer`; thêm `security-reviewer` khi đụng quyền, đăng nhập, upload, email-to-task, dữ liệu người dùng gửi lên. `silent-failure-hunter` khi rà soát định kỳ.
 - Thay đổi thấy được trên giao diện thì phiên chính tự mở trình duyệt kiểm đạt rồi mới báo người dùng kiểm tra. Xem web dùng Playwright hoặc trình duyệt trong app, không dùng Claude in Chrome.
+- Làm tính năng Asana đã có: mở Asana bằng Playwright dùng thử ngay trước khi code, học theo UX/UI, bố cục, không tự chế (chi tiết: kế hoạch đang làm ở `docs/plans/`).
 - Việc vài lần gọi công cụ thì tự làm. Giao kèm đặc tả đủ rõ (file, cách làm, tiêu chí xong), kiểm lại diff trước khi báo xong. Agent khác không có agent phụ thì tự làm.
 
 ## Mục lục (chỉ đọc khi cần)

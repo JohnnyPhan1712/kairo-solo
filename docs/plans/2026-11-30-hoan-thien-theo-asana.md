@@ -1,0 +1,172 @@
+# Hoàn thiện các phần còn dở so với Asana (16 mục)
+
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 0/16
+- Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
+- Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
+
+## Quy tắc tham khảo Asana (bắt buộc, người dùng yêu cầu 2026-11-30)
+
+Áp cho mọi bước có dòng **Asana**. Bước ghi "Asana không có" thì theo mẫu giao diện sẵn có của Kairo.
+
+1. **Tới bước nào dùng thử bước đó.** Ngay trước khi code một bước, mở Asana bằng Playwright, tự thao tác đúng tính năng đó: tạo, sửa, xóa, mở mọi menu, popup, trạng thái trống, lỗi, phím tắt. Không khảo sát gộp nhiều bước một lần, không dùng trí nhớ, khảo sát cũ hay ảnh của bước khác thay cho lần xem này.
+2. **Dữ liệu Asana được tạo, sửa, xóa thoải mái, không cần khôi phục.** Ngoại lệ: không mời hay gửi tin cho người thật, không mua hoặc bật dùng thử gói trả phí, không đổi mật khẩu, email hay xóa tài khoản; cần những việc đó thì hỏi người dùng.
+3. **Học theo, không tự chế.** Bố cục, thứ tự mục, nhãn chữ, cách mở, luồng thao tác, trạng thái rỗng và lỗi làm giống Asana; màu theo token của Kairo. Phần Asana có mà ngoài phạm vi đã chốt ở bước thì bỏ, không tự nghĩ cái thay thế. Kairo thiếu dữ liệu để làm giống, hoặc Asana khác lựa chọn đã chốt, thì hỏi người dùng (gom câu hỏi, làm phần không phụ thuộc trước).
+4. **Ghi lại ngay** dưới bước đó, mục "Đã xem Asana": ngày, màn hình đã thử, các điểm sẽ làm theo, điểm cố ý khác và lý do. Chưa có mục này thì chưa được code giao diện của bước. Ảnh chụp để ở thư mục tạm, không commit.
+5. **Chưa đăng nhập:** để cửa sổ Playwright ở trang đăng nhập, báo người dùng đăng nhập (không tự nhập mật khẩu, không qua CAPTCHA thay). Trong lúc chờ làm bước không cần Asana. Quá **15 phút** chưa đăng nhập thì bỏ qua: ghi bước vào "Chờ làm sau" bên dưới, sang bước kế, báo lại trong tóm tắt. Hết các bước khác thì quay lại kiểm đăng nhập một lần; vẫn chưa được thì dừng và báo.
+6. **Tài khoản không có tính năng** (thiếu gói, add-on): đọc bài `help.asana.com` của đúng tính năng (thân bài nằm trong shadow DOM, đọc bằng cách duyệt `shadowRoot`). Bài và ảnh đủ rõ bố cục thì làm theo, ghi nguồn; không đủ rõ thì cũng đưa vào "Chờ làm sau", không tự đoán.
+7. **So lại sau khi làm:** chạy Kairo bằng Playwright, đối chiếu từng điểm ở "Đã xem Asana", cả Light và Dark, rồi mới đánh dấu xong.
+
+### Chờ làm sau
+
+| Bước | Lý do | Ngày |
+|---|---|---|
+
+## Cách làm chung mỗi bước
+
+- Đọc file module ở `docs/nghiep-vu/` và `docs/kien-truc-code.md` trước. Đổi hành vi thì sửa quy tắc, use case, ma trận quyền và thêm dòng Quyết định trong cùng commit; đụng cột, bảng thì sửa `docs/erd.dbml`. Mã mới: BR110…, UC72….
+- Viết test trước (`tdd-guide`). Migration chỉ thêm, dữ liệu cũ giữ nguyên hành vi.
+- Đối chiếu đủ nơi đọc ghi: web, MCP, CSV, nhật ký và Undo, tìm kiếm, mẫu, nhân bản.
+- Xong khi (chung): PHPUnit, `*.check.mjs`, Larastan, Pint, E2E smoke và axe đạt; `php-reviewer` (thêm `security-reviewer` ở bước ghi †); kiểm trình duyệt theo quy tắc Asana 7; không còn lỗi thì commit, gộp `main`, push, đánh dấu `[x]`, cập nhật `progress.md`.
+- Số dòng, tên hàm dưới đây khảo sát ngày 2026-11-30; kiểm lại trước khi sửa.
+
+## Các bước
+
+### Đợt 1. Sửa chỗ sai và rủi ro
+
+- [ ] 1. **Chuyển quyền Chủ dự án** † (`feat/owner-transfer`; effort high)
+  - Chốt: Chủ dự án chuyển cho một Biên tập (tài khoản không khóa), chủ cũ thành Biên tập và rời được. Admin chuyển được **chỉ khi tài khoản chủ bị khóa**, cho một Biên tập của dự án đó.
+  - Bối cảnh: chủ chỉ lưu ở `project_members.role`, cột sinh `owner_flag` + khóa duy nhất chặn hai chủ, nên phải hạ chủ cũ trước rồi nâng chủ mới trong một giao dịch có khóa dòng. `roleOf` nhớ theo request: gọi `Project::forgetRoles`. Phần theo chủ phải sang người mới: budget, đơn giá, duyệt timesheet, Field access mức `owner`, email-to-task, MCP. Field access mức `selected` phải giữ quyền hợp lý cho chủ cũ.
+  - Admin chỉ thấy siêu dữ liệu (BR81): danh sách chỉ hiện tên dự án và Biên tập, không nội dung; ghi nhật ký. Dự án lưu trữ vẫn chuyển được.
+  - File: `MembershipService`, `ProjectMemberController`, `ProjectPolicy`, `AdminUserService`, `Admin/UserController`, `projects/partials/share.blade.php`, `modules/projects.js`, trang Admin › Users.
+  - Asana: Share/Manage project members, chuyển Project owner, hộp xác nhận. Phần admin khi chủ bị khóa: Asana không có.
+  - Xong khi: test hai yêu cầu chuyển đồng thời, người nhận không phải Biên tập hoặc bị khóa, admin khi chủ chưa khóa (403), chủ cũ rời được, thông báo Inbox người nhận, nhật ký đúng.
+
+- [ ] 2. **Contribution tính việc con** (`feat/contribution-subtasks`; effort medium)
+  - Chốt: Assigned, Done, Share, Story points của Contribution tính cả việc con theo người phụ trách từng việc con; Progress, biểu đồ, các số còn lại vẫn chỉ đếm việc cấp trên.
+  - Bối cảnh: `MyTasksService::contributionTable` lọc `whereNull('parent_id')`; `get_project_report` (MCP), Export CSV Contribution và `projects/evidence` dùng cùng hàm. Danh sách mở từ một số phải gồm việc con. Bỏ việc con của mốc hay việc cha đã xóa. Tránh tính trùng điểm: mỗi việc, mỗi việc con tính điểm của chính nó.
+  - File: `MyTasksService`, `shared/dashboard`, `tasks/view-dashboard.js`, test Contribution; BR38, BR42.
+  - Asana không có.
+  - Xong khi: người chỉ làm việc con có số đúng ở Dashboard, CSV, bản in, MCP; Progress không đổi.
+
+- [ ] 3. **Message báo Inbox** (`feat/message-inbox`; effort medium)
+  - Chốt: tin mới báo mọi thành viên (trừ người viết); trả lời báo người viết tin, người đã trả lời, người được @. Người được @ chỉ nhận dòng `mention`, không nhận hai dòng.
+  - Bối cảnh: `CommentService::send` và `notify` hiện chỉ báo `mention` cho message; `InboxNotification::TYPES` thêm `message`; `InboxService`, Filter của Inbox, ẩn dòng khi rời dự án, xóa tin, tin trong Trash. Email gom (BR37) giữ nguyên. MCP `post_message` đi cùng đường.
+  - File: `CommentService`, `InboxNotification`, `InboxService`, view Inbox, `modules` inbox; BR16, BR58.
+  - Asana: gửi message cho dự án và trả lời, xem dòng Inbox, khung chi tiết, nhãn lọc.
+  - Xong khi: test người nhận từng trường hợp, không trùng dòng, tin xóa thì dòng ẩn; bấm dòng mở đúng message.
+
+- [ ] 4. **Page báo xung đột khi lưu** † (`feat/page-conflict`; effort high)
+  - Chốt: lưu trên bản cũ thì máy chủ từ chối; người sửa chọn lấy bản mới, ghi đè, hoặc chép phần của mình ra page mới. Không sửa đồng thời.
+  - Bối cảnh: `PATCH /pages/{page}` (`DocumentController::updatePage`, `DocumentService::updatePage`) không kiểm bản; trình duyệt gửi ở `organize.js` `pushPage`, `meetings.js` cũng ghi nội dung page. Section và tab đã có mẫu version + 409. Chỉ kiểm xung đột khi đổi nội dung hoặc tiêu đề; icon, wide, category không chặn. So và ghi trong một giao dịch khóa dòng. Các lần tự lưu liên tiếp của cùng một người không được tự báo xung đột: mỗi phản hồi trả version mới, các request của một page chạy nối tiếp. Đã có Undo, Restore, MCP `update_page` đổi nội dung: version phải đổi theo.
+  - Trong lúc chờ chọn: ngừng tự lưu, giữ chữ trong editor, cảnh báo khi rời trang.
+  - File: `DocumentController`, `DocumentService`, `Page`, `organize.js`, `meetings.js`, `UpdatePageTool`; BR21.
+  - Asana không có (Asana sửa đồng thời): hộp theo mẫu hộp thoại của Kairo.
+  - Xong khi: E2E hai trình duyệt cùng sửa, ba lựa chọn đều đúng, không mất chữ; gõ nhanh một mình không báo nhầm; mất mạng rồi có lại vẫn đúng.
+
+### Đợt 2. Field và lịch
+
+- [ ] 5. **Field Number, Text: lọc và định dạng** (`feat/field-filter-format`; effort medium)
+  - Chốt: lọc Number (bằng, khác, lớn hơn, nhỏ hơn, trong khoảng, trống, không trống), Text (chứa, không chứa, trống, không trống); Number có kiểu số, %, tiền tệ, số chữ số thập phân. Toán tử cụ thể lấy theo Asana lúc xem.
+  - Bối cảnh: lọc chạy ở trình duyệt (`helpers.js` `FILTER_OPS`, `filterRule`; `view-options.js`). Định dạng là cột mới của `fields` (JSON), giá trị lưu vẫn là số; field cũ giữ cách hiện hiện tại. Dòng tổng (`view-options.js` `total`) hiện theo định dạng. Story points giữ nguyên. CSV xuất số thô. Máy chủ kiểm `views.config` chấp nhận điều kiện mới.
+  - File: `Field`, `FieldService`, `FieldController`, `ViewController` (`KEYS`), `TemplateService`, `field_templates`, `helpers.js`, `view-options.js`, `shared/col-head`, `components/field-value`, `tasks.check.mjs`, MCP `fields`.
+  - Asana: hộp tạo, sửa field Number và Text; Add filter; cách hiện ở List, panel, Board; menu tổng cột.
+  - Xong khi: lọc đúng cả giá trị trống, 0, số âm; Save view giữ lọc; mẫu dự án và mẫu field giữ định dạng.
+
+- [ ] 6. **Field People** † (`feat/field-people`; effort high)
+  - Chốt: field chọn thành viên dự án; lọc và nhóm được. Không đổi quyền xem việc, không đổi người phụ trách. Chọn một hay nhiều người: theo Asana lúc xem.
+  - Bối cảnh: kiểu mới trong `FieldService::TYPES`; giá trị là id người, máy chủ chỉ nhận thành viên hiện tại. Người rời dự án: giá trị cũ giữ, hiện như Former member, không chọn mới được. Field cá nhân: chỉ người chung dự án, nếu Asana không có thì chỉ làm ở dự án. Chuyển dự án bỏ giá trị như BR10. Nhóm khi nhiều người: theo Asana lúc xem.
+  - File: như bước 5, thêm `TaskService` (kiểm giá trị), `TaskPresenter`, `CsvService`, `TemplateService` (mẫu không chép người), MCP, `AuditService` (nhãn lịch sử).
+  - Asana: tạo field People, ô chọn ở List, panel, Board; lọc, nhóm, sắp xếp theo field đó; xóa người.
+  - Xong khi: test người ngoài dự án (422), người rời, nhật ký và Undo, CSV, MCP, mẫu.
+
+- [ ] 7. **Việc con ở Calendar dự án** (`feat/calendar-subtasks`; effort medium)
+  - Chốt: Calendar dự án hiện việc con có hạn kèm nhãn việc cha, bật tắt ở Options.
+  - Bối cảnh: `view.js` (~420) lọc `!t.parent` ở dự án; My tasks đã có nhãn `‹ việc cha`. Công tắc lưu ở `views.config.calendar`; mặc định và vị trí theo Asana lúc xem, không có mục tương đương thì mặc định bật. Chỉ Calendar, List, Board, Gantt, Dashboard không đổi. Kéo dời ngày việc con dùng đường sẵn có.
+  - File: `view.js`, `view-calendar.js`, `view-options.js`, `shared/task-view`, `ViewController`.
+  - Asana: việc con (kể cả việc con thêm vào dự án) ở Calendar, Options của Calendar.
+  - Xong khi: bật tắt, kéo, lọc, màu, "N more" đúng; không trùng dòng với việc cha.
+
+### Đợt 3. Quyền và chi phí
+
+- [ ] 8. **Vai trò Commenter** † (`feat/commenter`; effort high)
+  - Chốt: vai trò thứ tư: xem, bình luận việc và page, trả lời message, được @; sửa, xóa bình luận của mình; không sửa việc. Không gửi message mới. Chỉ xem không đổi.
+  - Bối cảnh: `project_members.role` và lời mời `varchar(10)`, `commenter` vừa. Thêm `Project::canCommentBy`, **không** nới `isEditableBy`. Nhiều chỗ lấy "người làm được việc" bằng `role != VIEWER` (`TaskService`, `TimesheetService`, `BudgetService`, `MeetingService`, `ProjectService`, `CsvService`, `MyTasksService` `viewers`): Commenter phải bị loại như Viewer (không được giao việc, ghi giờ, Field access, gán trong meeting). Đổi về danh sách vai trò được phép (OWNER, EDITOR). Hạ Biên tập xuống Commenter bỏ việc đang giao như xuống Chỉ xem (BR13).
+  - Bình luận đòi đính tệp, ảnh: xem quyền tệp của Asana rồi theo; máy chủ chặn rõ.
+  - File: `ProjectMember`, `Project`, `CommentPolicy`, `MessagePolicy`, `AttachmentPolicy`, `MembershipService`, `AuditService` (Undo, restore), `share.blade.php`, `projects/index`, `invitations/show`, `mail/invitation`, `store.js` (`canTalk`), `components/comment-box`, MCP; ma trận quyền ở `nghiep-vu/README.md`.
+  - Asana: Share với Commenter, màn hình dự án và panel việc bằng tài khoản Commenter. Cần tài khoản thứ hai của người dùng; không có thì xem bằng Share và bài trợ giúp.
+  - Xong khi: test quyền từng route cho Commenter; không có nút sửa thừa trên giao diện; người Chỉ xem cũ không đổi.
+
+- [ ] 9. **Budget theo giờ hoặc tiền** † (`feat/budget-time`; effort high)
+  - Chốt: mỗi dự án chọn một kiểu, chuyển qua lại, mỗi kiểu giữ số budget riêng; cảnh báo chạy cho kiểu đang chọn; chỉ Chủ dự án thấy.
+  - Bối cảnh: lấy lại Q17 của `2026-11-29-quan-ly-chi-phi-day-du.md` (chỉ phần này và Workload được mở). `ProjectBudget` thêm kiểu và số giờ (phút nguyên); dự án cũ là tiền. `BudgetService` (`summary`, `alerts`, `alert`, `level`): kiểu giờ không nhân đơn giá; đổi kiểu thì đặt lại `alerted`; điều kiện giành quyền báo gồm cả kiểu. Tiền: giữ nguyên số học. Giờ không tính "người chưa có đơn giá".
+  - File: migration, `ProjectBudget`, `BudgetService`, `BudgetController`, Project settings › Time & budget, `view-budget.js`, `shared/dashboard`; BR106, BR107.
+  - Asana: Project settings/menu dự án › Budget (add-on có thể thiếu: quy tắc 6).
+  - Xong khi: test chuyển kiểu giữ số, cảnh báo 80/100 ở cả hai kiểu, không lộ cho người khác.
+
+- [ ] 10. **Billable trong Budget** (`feat/budget-billable`; effort medium; sau bước 9)
+  - Chốt: Chủ dự án chọn Actual của Budget tính tất cả giờ (mặc định), chỉ Billable, hoặc chỉ Non-billable; áp cho cả giờ và tiền.
+  - Bối cảnh: mục Billing của lần ghi gồm Choose if billable (chưa chọn): "chỉ Billable" và "chỉ Non-billable" đều không tính giờ chưa chọn, ghi rõ số giờ đó ở khối Budget. Lọc ở `BudgetService::costed` để summary, Cost over time, cảnh báo cùng một luật; cột Cost của Time by member cùng luật. Estimated không đổi. Đổi lựa chọn thì đặt lại `alerted`.
+  - Asana: cấu hình Actual costs trong Budget (quy tắc 6 nếu thiếu add-on).
+  - Xong khi: ba lựa chọn cho số khớp nhau ở mọi nơi; mặc định không đổi số cũ.
+
+- [ ] 11. **Chỉ định người duyệt timesheet** † (`feat/timesheet-reviewers`; effort high)
+  - Chốt: admin gán người duyệt cho từng người nộp như Asana; chưa gán thì vẫn là Chủ dự án như hiện tại. Thay quyết định "người duyệt là Chủ dự án" trong `chi-phi.md`.
+  - Chốt 2026-11-30: người được gán xem cả tuần, kể cả giờ ở dự án họ không tham gia; ở các dự án đó chỉ thấy số giờ và tên dự án, không thấy tên việc, không mở được việc (nới BR108).
+  - Bối cảnh: `TimesheetService::people`, `canView`, `canReview`, `reviewers`, `review`, `decide`, `shown`. Có người gán thì Chủ dự án xem giờ dự án của mình như cũ nhưng không duyệt. Người được gán không gán chính mình; bị khóa thì quay về Chủ dự án; đổi người lúc tuần đang In review thì người mới duyệt.
+  - Export, cột Timesheet ở Dashboard, Submit on behalf, Recall approval, Inbox theo cùng luật.
+  - File: migration, `TimesheetService`, `TimesheetController`, Admin › Users, `timesheet.js`; BR108.
+  - Asana: Admin console › Timesheets › reviewer, Time review (add-on có thể thiếu: quy tắc 6).
+  - Xong khi: test người được gán, người thay, khóa tài khoản, không gán; không lộ giờ cho người khác.
+
+### Đợt 4. Dùng hằng ngày
+
+- [ ] 12. **Tìm kiếm nội dung và bộ lọc** † (`feat/search-content`; effort high)
+  - Chốt: tìm thêm trong mô tả, bình luận, message, page; lọc theo dự án, người phụ trách, trạng thái, hạn. Không có lưu tìm kiếm và trang kết quả riêng, trừ khi Asana dùng trang kết quả cho đúng phần này (hỏi người dùng).
+  - Bối cảnh: `SearchController` chỉ `LIKE` tiêu đề, tối đa 20 mỗi nhóm; ô này còn dùng cho chọn việc cha, Timesheets Add task (`time`, `project`): không đổi các lối đó. Quyền: việc theo `Task::visibleTo`, page theo `PagePolicy::view` (kể cả chia sẻ qua link), message theo dự án, bình luận theo nơi chứa, bỏ biên bản meeting mình không thấy. Nội dung là HTML: tìm trên chữ thuần (`pages.content_text` đã có); mô tả, bình luận, message cần cách lọc thẻ không cho kết quả giả, chọn lúc làm và đo trên dữ liệu lớn.
+  - File: `SearchController` (tách `SearchService`), `modules/search.js`, `components/app-shell`, test; BR59.
+  - Asana: ô tìm kiếm, các tab kết quả, bộ lọc, đoạn khớp, phím.
+  - Xong khi: test rò rỉ cho từng loại (người ngoài, đã rời, Trash, Only me), từ có `%`, `_`, dấu tiếng Việt; tốc độ đo và ghi lại.
+
+- [ ] 13. **Cập nhật trạng thái và Overview** † (`feat/project-status`; effort high)
+  - Chốt: đặt trạng thái kèm bài viết, lịch sử, báo Inbox thành viên; tab Overview có mô tả dự án, vai trò thành viên, cập nhật gần nhất. Chưa có biểu đồ trong bài, mục nổi bật, nhắc hằng tuần.
+  - Bối cảnh: `projects.status` và `ProjectController::status` đang là nhãn; bài cập nhật là bảng mới, nhãn hiện tại là của bài mới nhất. Vẫn cho đặt nhãn nhanh nếu Asana cho. Nội dung bài và mô tả lọc bằng `Html::safe`/`description`. View mới `overview` (một lần mỗi dự án, thêm vào bộ tab mặc định và migration thêm tab cho dự án cũ theo mẫu `2026_11_26_000300`). Xóa, sửa bài: người viết và Chủ dự án. Inbox loại `status`.
+  - File: migration, model, `ProjectService`, `ProjectController`, `View`, `head.blade.php`, view Overview, `InboxService`, MCP `get_project`, `UpdateProjectTool`; BR11, BR61.
+  - Asana: Set status › đăng cập nhật, trang cập nhật, lịch sử, tab Overview (mô tả, Project roles, Key resources: chỉ lấy phần đã chốt).
+  - Xong khi: test quyền, lưu trữ chỉ đọc, Trash và Undo; tab mới không phá tab cũ, mẫu dự án.
+
+- [ ] 14. **Import CSV mở rộng** † (`feat/csv-import`; effort high; sau bước 5, 6)
+  - Chốt: thêm cột field có sẵn, Start date, Parent task, Estimated time; tạo dự án mới từ CSV. Không tự tạo field.
+  - Bối cảnh: `CsvService` (`TARGETS`, `GUESS`, `check`, `createTask`); tệp Kairo xuất phải nhập lại được: Start date, cột tên cách nhóm, Estimated time (giờ thập phân), Parent task theo tên. Trùng tên việc cha, việc cha đứng sau, việc cha là việc con: báo lỗi theo dòng. Giới hạn 500 dòng, 1 MB giữ. Field access kiểm mọi cột field. Giá trị option lạ: theo Asana lúc xem. Tạo dự án mới nằm cùng lô Undo hay không: Undo xóa luôn dự án vừa tạo.
+  - File: `CsvService`, `ProjectController`, `shared/import-dialog`, `modules/projects.js`, hộp New project; BR18, BR12.
+  - Asana: CSV importer (Create project › Import, Add via CSV), bước ghép cột, xem trước, báo lỗi.
+  - Xong khi: xuất rồi nhập lại bằng tệp Kairo giữ đủ cột trên; thử tệp xuất từ Trello, ClickUp; test quyền, Undo.
+
+### Đợt 5. Việc lớn
+
+- [ ] 15. **Mẫu dự án có việc** (`feat/template-tasks`; effort high; sau bước 5, 6)
+  - Chốt: lúc lưu chọn có chép việc, việc con, mô tả, phụ thuộc, hạn tương đối; tạo dự án thì chọn ngày bắt đầu để hạn tự tính, không chọn thì để trống hạn. Không chép người phụ trách; mẫu vẫn của riêng người lưu. Thay quyết định 2026-11-05 (mẫu không chép việc).
+  - Bối cảnh: `TemplateService::saveProject`, `apply` lưu JSON `content`; mẫu cũ phải chạy nguyên. Mốc chuẩn khi lưu: theo Asana lúc xem (ngày bắt đầu dự án; Kairo chưa có thì ngày sớm nhất của việc). Giữ khoảng ngày bắt đầu–hạn, giờ hạn, lặp lại, ước tính, section, thứ tự, giá trị field (id option giữ; People bỏ). Cuối tuần theo Work days. Việc đã xong và việc trong Trash không chép. Mô tả có ảnh hay tệp: không chép tệp, bỏ ảnh. Mọi thành viên kể cả Chỉ xem lưu được mẫu: nội dung chỉ gồm thứ họ xem được; field bị khóa vẫn chép giá trị.
+  - File: `TemplateService`, `TemplateController`, `ProjectService`, hộp New project và Save as template; BR19.
+  - Asana: Save as template, trình sửa mẫu, ngày tương đối, Use template.
+  - Xong khi: test mẫu cũ, hạn qua cuối tuần và năm nhuận, phụ thuộc, việc con, múi giờ, giới hạn số việc (chốt lúc làm, đề xuất 500).
+
+- [ ] 16. **Tab Workload trong dự án** † (`feat/workload`; effort high)
+  - Chốt: mỗi người một hàng theo tuần, cộng Estimated time so với giờ làm việc, vượt thì tô đỏ; chỉ tính việc của dự án đang mở (không theo Q22 nhiều dự án).
+  - Bối cảnh: tool `get_workload` chỉ là kế hoạch của **chính người gọi**, không dùng lại được cho nhóm. Lấy Q26, Q27 của kế hoạch chi phí gác lại: chia đều ước tính trên ngày làm từ bắt đầu tới hạn, không có ngày bắt đầu thì dồn ngày hạn; việc con theo người phụ trách của nó; việc chưa giao một hàng Unassigned; việc chưa hạn hoặc chưa có ước tính nêu số và mở danh sách. Sức chứa từ `working_hours` của từng người, ngày Out of office hiện theo Asana (Asana không trừ, chốt lúc xem). Chỉ việc chưa xong, trừ mốc. Không lộ khối giờ, kế hoạch riêng của người khác.
+  - Kéo đổi người, ngày: chỉ làm khi Asana có và người xem được sửa; không thì chỉ xem.
+  - File: `View` (kiểu `workload`, một lần mỗi dự án, thêm bằng nút +), `WorkloadService` hoặc hàm thuần ở trình duyệt, `view-workload.js`, `shared/task-view`, test, `*.check.mjs`.
+  - Asana: tab Workload của dự án và Portfolio (gói A có thể thiếu: quy tắc 6).
+  - Xong khi: test chia giờ qua cuối tuần, giờ làm, múi giờ, việc con, Unassigned, quyền xem; tải nhanh với 500 việc.
+
+## Cần người dùng
+
+- Đăng nhập Asana trong cửa sổ Playwright khi agent báo; có tài khoản thứ hai để xem vai trò Commenter thì càng tốt.
+
+## Rủi ro
+
+- **Quyền (bước 1, 6, 8, 11, 12):** sót một đường ghi là lộ hoặc lách quyền. Giảm bằng test theo ma trận vai trò và `security-reviewer`.
+- **Vai trò mới (bước 8):** nhiều chỗ ngầm hiểu "không phải Viewer là làm được việc"; đổi sang danh sách cho phép trước khi thêm vai trò.
+- **Xung đột page (bước 4):** báo nhầm khi gõ nhanh làm hỏng trải nghiệm, nên E2E gõ nhanh là tiêu chí bắt buộc.
+- **Số đã báo (bước 2, 9, 10):** Contribution đổi số cho dự án cũ; budget mặc định không đổi.
+- **Asana đổi giao diện hoặc thiếu gói:** theo quy tắc 6, không đoán.
+- **Migration:** tất cả chỉ thêm; sao lưu CSDL trước khi deploy.
