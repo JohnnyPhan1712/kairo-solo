@@ -113,6 +113,7 @@ export default () => ({
     },
     // Calendar: the week or month before or after. Timeline: scroll a week, four weeks, a quarter, half a year or a year.
     navStep(n) {
+        if (this.type === 'workload') return this.wlStep(n);
         if (this.type === 'timeline') return this.$refs.tl.scrollBy({ left: n * { day: 7, week: 28, month: 91, quarter: 182, half: 365, year: 730 }[this.zoom] * this.dayW, behavior: reduceMotion() ? 'auto' : 'smooth' });
         const a = new Date(this.calAt + 'T00:00');
         if (this.zoom === 'month') return this.calGo(iso(new Date(a.getFullYear(), a.getMonth() + n, 1))); // to the week of the 1st
@@ -120,6 +121,7 @@ export default () => ({
     },
     // Timeline: now a quarter of the way into the chart.
     navToday(smooth = true) {
+        if (this.type === 'workload') return this.wlGo(this.wlToday);
         if (this.type !== 'timeline') return this.zoom === 'month' ? this.calGo(iso(this.st.now)) : (this.calAt = iso(this.st.now));
         const el = this.$refs.tl;
         el.scrollTo({ left: this.tlNowX - (el.clientWidth - this.tlLeft) / 4, behavior: smooth && !reduceMotion() ? 'smooth' : 'auto' });

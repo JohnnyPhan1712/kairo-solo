@@ -21,9 +21,9 @@ class ViewController extends Controller
     /**
      * Khóa được lưu trong config của tab (khóa khác bị bỏ): lọc, sort nhiều cấp, nhóm 2 tầng (kèm ẩn nhóm rỗng: hideEmpty,
      * subHideEmpty), cột, việc con, zoom, bố cục
-     * Documents, Page ghim; board theo mục 9.4, timeline (cột bảng trái, tô màu), calendar (tô màu, thu hẹp cuối tuần).
+     * Documents, Page ghim; board theo mục 9.4, timeline (cột bảng trái, tô màu), calendar (tô màu, thu hẹp cuối tuần), workload (BR113).
      */
-    private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'hideEmpty', 'subHideEmpty', 'columns', 'nameW', 'totals', 'subTotals', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar', 'url'];
+    private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'hideEmpty', 'subHideEmpty', 'columns', 'nameW', 'totals', 'subTotals', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar', 'workload', 'url'];
 
     /** Độ rộng cột kiểu Asana (px), khớp COL_MIN/COL_MAX, NAME_MIN/NAME_MAX của `resources/js/tasks/helpers.js`. */
     private const WIDTHS = ['col' => [80, 600], 'name' => [240, 800]];
@@ -36,6 +36,7 @@ class ViewController extends Controller
         'board' => ['cardSize', 'colorColumns', 'wrapTaskName', 'subtasks', 'fields'],
         'timeline' => ['columns', 'colorBy', 'critical', 'baseline', 'showBaseline', 'autoSchedule', 'widths'],
         'calendar' => ['colorBy', 'narrowWeekends', 'subtasks'],
+        'workload' => ['zoom', 'effort', 'compare', 'cost', 'sort'],
     ];
 
     public function __construct(private MyTasksService $state) {}
@@ -242,6 +243,12 @@ class ViewController extends Controller
             $p.'config.calendar.colorBy' => ['nullable', 'string', 'max:40'],
             $p.'config.calendar.narrowWeekends' => ['boolean'],
             $p.'config.calendar.subtasks' => ['boolean'],
+            $p.'config.workload' => ['nullable', 'array'],
+            $p.'config.workload.zoom' => ['nullable', 'in:large,small,week,month'],
+            $p.'config.workload.effort' => ['nullable', 'in:estimate,count,actual'],
+            $p.'config.workload.compare' => ['boolean'],
+            $p.'config.workload.cost' => ['boolean'],
+            $p.'config.workload.sort' => ['nullable', 'in:name'],
             $p.'config.url' => ['nullable', 'string', 'max:2048'], // Đợt 19: link gốc của tab Embed
         ];
     }

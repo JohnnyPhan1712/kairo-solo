@@ -6,6 +6,7 @@ import timeline from './view-timeline.js';
 import select from './view-select.js';
 import documents from './view-documents.js';
 import dashboard from './view-dashboard.js';
+import workload from './view-workload.js';
 import { iso, dayNum, criticalPath, clone, flip, FIELD_TYPES, NUMBER_FORMATS, fmtNumber, newFormat, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk, recall, keep } from './helpers.js';
 
 // Gộp object mà không gọi getter: spread {...p} sẽ chép giá trị getter thay vì chính getter.
@@ -171,6 +172,10 @@ export default function register(Alpine, cfg) {
                     if (date) window.taskSync?.baseline(this.code, date).then((m) => baseKey === key && (this.tlBase = m));
                 });
                 this.$watch('tlStart', () => this.type === 'timeline' && this.tlRecenter());
+                // BR113: Workload dựng lại khi việc, bộ lọc hay khung đổi; đóng panel thì tải lại (Actual time, giờ làm có thể vừa đổi)
+                Alpine.effect(() => this.type === 'workload' && this.wlBuild());
+                this.$watch('wlRange', () => this.wlLoad());
+                this.$watch('panel', (id) => id === null && this.wlLoad());
                 this.openView(this.activeId);
                 // ?view=documents&page=3 opens that page from Documents (a document card links to its page this way)
                 const p = this.pages.find((x) => x.id === +params.get('page'));
@@ -179,10 +184,10 @@ export default function register(Alpine, cfg) {
                 // A Viewer (or anyone in an archived project) can change a view on screen but never saves it (PUT /views)
                 window.taskSync?.showTabs(this.scope, this);
                 this.$watch('views', () => this.canSave && saveViews(this.scope, this));
-                // P1 (2026-11-19): nội dung page tải khi page hiện ra; Dashboard cần đủ việc đã xong nên nạp tới hết
+                // P1 (2026-11-19): nội dung page tải khi page hiện ra; Dashboard, Workload cần đủ việc đã xong nên nạp tới hết
                 const need = () => {
                     if (this.page) window.taskSync?.loadPage(this.page);
-                    if (this.type === 'dashboard' && this.st.doneNext) window.taskSync?.loadDone(this.scope, true);
+                    if (['dashboard', 'workload'].includes(this.type) && this.st.doneNext) window.taskSync?.loadDone(this.scope, true);
                 };
                 this.$watch('page', need);
                 this.$watch('type', need);
@@ -234,7 +239,7 @@ export default function register(Alpine, cfg) {
                 this.sel = [];
                 this.pick = null;
                 if (!this.tooled) this.opts = null;
-                if (v.type === 'timeline') this.$nextTick(() => this.navToday(false));
+                if (v.type === 'timeline' || v.type === 'workload') this.$nextTick(() => this.navToday(false));
                 else if (v.type === 'calendar' && this.zoom === 'month') this.$nextTick(() => this.calGo(this.calAt));
                 history.replaceState(null, '', v.id === this.def ? location.pathname : '?view=' + v.id);
             },
@@ -404,7 +409,7 @@ export default function register(Alpine, cfg) {
             // The views of tasks. Files and Pages show other things but share the toolbar's Filter, Sort, Group and Options
             // (the getters below answer for the view on screen); an open page has the editor's toolbar instead.
             get forTasks() {
-                return ['list', 'board', 'calendar', 'timeline'].includes(this.type);
+                return ['list', 'board', 'calendar', 'timeline', 'workload'].includes(this.type);
             },
             // Documents has the toolbar too, but not while one of its pages is open in the editor.
             get tooled() {
@@ -601,7 +606,8 @@ export default function register(Alpine, cfg) {
                 if (this.type === 'calendar') {
                     this.navToday();
                     this.startAdd('d:' + iso(this.st.now)); // Month keeps the 1st in calAt
-                } else this.startAdd(this.groupField && this.groups[0] ? this.groups[0].key : '_top');
+                } else if (this.type === 'workload') this.startAdd('_top');
+                else this.startAdd(this.groupField && this.groups[0] ? this.groups[0].key : '_top');
                 this.addMs = milestone;
             },
             startAdd(key) {
@@ -851,6 +857,6 @@ export default function register(Alpine, cfg) {
                 this.saveOptions(this.sectionField, rest, () => moved.forEach((t) => (t.values[this.skey] = rest[0].id)));
                 this.$dispatch('app-toast', '“' + s.name + '” deleted. Its tasks moved to ' + rest[0].name);
             },
-        }, options(), calendar(), timeline(), select(), documents(), dashboard());
+        }, options(), calendar(), timeline(), select(), documents(), dashboard(), workload());
     });
 }
