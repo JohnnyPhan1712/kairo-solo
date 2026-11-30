@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 12/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 14/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -142,11 +142,12 @@
   - Cố ý không làm: bình luận và cảm xúc ở bài, mục nổi bật, nháp, nhắc hằng tuần, Key resources, Milestones, Portfolio.
   - Xong khi: test quyền, lưu trữ chỉ đọc, Trash và Undo; tab mới không phá tab cũ, mẫu dự án.
 
-- [ ] 14. **Import CSV mở rộng** † (`feat/csv-import`; effort high; sau bước 5, 6)
+- [x] 14. **Import CSV mở rộng** † (`feat/csv-import`; effort high; sau bước 5, 6)
   - Chốt: thêm cột field có sẵn, Start date, Parent task, Estimated time; tạo dự án mới từ CSV. Không tự tạo field.
   - Bối cảnh: `CsvService` (`TARGETS`, `GUESS`, `check`, `createTask`); tệp Kairo xuất phải nhập lại được: Start date, cột tên cách nhóm, Estimated time (giờ thập phân), Parent task theo tên. Trùng tên việc cha, việc cha đứng sau, việc cha là việc con: báo lỗi theo dòng. Giới hạn 500 dòng, 1 MB giữ. Field access kiểm mọi cột field. Giá trị option lạ: theo Asana lúc xem. Tạo dự án mới nằm cùng lô Undo hay không: Undo xóa luôn dự án vừa tạo.
   - File: `CsvService`, `ProjectController`, `shared/import-dialog`, `modules/projects.js`, hộp New project; BR18, BR12.
   - Asana: CSV importer (Create project › Import, Add via CSV), bước ghép cột, xem trước, báo lỗi.
+  - Đã xem Asana (2026-11-30, dự án Test: Actions › Import › CSV hai lần, Create project › Import): tải tệp xong hiện ngay bảng xem trước "Importing N rows as tasks", Make changes cho đổi đích bằng menu ở đầu từng cột; mỗi đích có dòng gợi ý ("Values must be in date format", "Values must be names of tasks", "Use time format … (x, xx:yy, x hr y min, xh ym)", "Values must match single-select options") và bị tắt khi giá trị của cột không khớp hoặc "Already mapped to another column"; "N column ignored" mở danh sách chọn cột; cột lạ được tạo thành field mới (Single-select, Multi-select, Text); Estimated time 2.5 thành 2h 30m; Subtask of chỉ nhận tên việc trong tệp; Create project › Import: "First, tell us about your project" (Project name, Privacy, Select file to import) rồi cùng trình nhập. Làm theo: tên đích Start date, Estimated time, Subtask of; gợi ý giá trị dưới ô ghép; các dạng giờ; option phải khớp; Subtask of trong tệp; nút Select file to import khi tạo dự án. Cố ý khác: giữ hộp hai cột và báo lỗi từng dòng của Kairo (BR18) thay vì tắt cả cột; không tự tạo field, option (đã chốt); không có Privacy (dự án Kairo luôn riêng thành viên).
   - Xong khi: xuất rồi nhập lại bằng tệp Kairo giữ đủ cột trên; thử tệp xuất từ Trello, ClickUp; test quyền, Undo.
 
 ### Đợt 5. Việc lớn

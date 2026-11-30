@@ -29,13 +29,16 @@ class ProjectController extends Controller
         $mine = $request->user()->projectTemplates();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'template' => ['required', fn ($a, $v, $fail) => $v === 'blank' || (is_scalar($v) && ctype_digit((string) $v) && (clone $mine)->whereKey($v)->exists())
+            'template' => ['required', fn ($a, $v, $fail) => in_array($v, ['blank', 'csv'], true) || (is_scalar($v) && ctype_digit((string) $v) && (clone $mine)->whereKey($v)->exists())
                 ?: $fail('Start from Blank or one of your templates.')],
         ], ['name.max' => 'Keep the name under 100 characters.']);
-        $template = $data['template'] === 'blank' ? null : $mine->find($data['template']);
+        $template = in_array($data['template'], ['blank', 'csv'], true) ? null : $mine->find($data['template']);
         $project = $this->projects->create($request->user(), trim($data['name']), $template);
+        if ($data['template'] === 'csv') { // BR111: New project › Import CSV mở hộp Import ngay trên dự án mới
+            CsvService::markNewProject($project, $request->user());
+        }
 
-        return response()->json(['id' => $project->id, 'url' => route('projects.show', $project)], 201);
+        return response()->json(['id' => $project->id, 'url' => route('projects.show', $project).($data['template'] === 'csv' ? '?import=csv' : '')], 201);
     }
 
     /** Trang dự án: shared/task-view (taskView mode project); JSON khi tải lại sau Undo. */
@@ -134,7 +137,7 @@ class ProjectController extends Controller
         $this->authorize('edit', $project);
         [$text, $map, , $defaults] = $this->csvInput($request);
 
-        return response()->json($csv->preview($project, $text, $map, $defaults));
+        return response()->json($csv->preview($project, $request->user(), $text, $map, $defaults));
     }
 
     /** UC21 5–6: nhập các dòng hợp lệ trong một lô; trả batch_id cho Undo. */
@@ -153,7 +156,7 @@ class ProjectController extends Controller
             'file' => ['required_without:text', 'nullable', 'file', 'max:1024', 'extensions:csv,txt'],
             'text' => ['required_without:file', 'nullable', 'string'],
             'map' => ['nullable', 'array', 'max:200'],
-            'map.*' => ['nullable', 'in:'.implode(',', CsvService::TARGETS)],
+            'map.*' => ['nullable', 'string', 'max:20'], // CsvService::TARGETS hoặc field "f<id>", kiểm ở CsvService
             'name' => ['nullable', 'string', 'max:255'],
             // Đợt 25: dòng để trống Section/Assignee thì dùng giá trị này (hộp Import điền sẵn theo bộ lọc của view)
             'default_section' => ['nullable', 'string', 'max:40'],

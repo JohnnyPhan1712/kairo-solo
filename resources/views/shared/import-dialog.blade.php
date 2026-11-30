@@ -12,13 +12,13 @@
         . "Fix navbar on mobile,huy.le@example.edu,31/11/2026,,,2\n"
         . "Code review round 2,lan.pham@example.edu,2026-11-08,Review,,-1\n"
         . "Write the user guide,minh.tran@example.edu,,Docs,Short guide for the TA,3\n";
-    $targets = ['' => "Don't import", 'title' => 'Title', 'assignee' => 'Assignee', 'due' => 'Due date', 'section' => 'Section', 'description' => 'Description', 'points' => 'Story points'];
+    $targets = ['' => "Don't import"] + \App\Services\CsvService::LABELS; // máy chủ gửi thêm field của dự án sau bước đọc (BR111)
 @endphp
 <template x-if="imp">
 <div class="fixed inset-0 z-50 bg-black/55" @click.self="imp = false" @keydown.escape.window="imp = false" @keydown.tab="$store.tasks.trapTab($event, $el)"
      x-init="defaults(); $nextTick(() => $el.querySelector('section button')?.focus())" x-transition.opacity.duration.150ms
      x-data="{ step: 1, text: '', fileName: '', file: null, srv: null, err: '', head: [], rows: [], map: [], busy: false, failed: false,
-        targets: @js($targets), sample: @js($sample),
+        targets: @js($targets), hints: {}, sample: @js($sample),
         // Đợt 25: dòng để trống Section/Assignee thì dùng hai giá trị này, điền sẵn theo bộ lọc của view (lọc đúng một section,
         // đúng một người hoặc Just my tasks), sửa được trước khi nhập
         defSection: '', defAssignee: '',
@@ -63,6 +63,7 @@
             this.busy = true;
             return window.taskSync.importCsv(this.code, this.form(map)).then((p) => {
                 this.srv = p; this.head = p.head; this.rows = p.rows; this.map = p.map.map((m) => m || '');
+                this.targets = { '': this.targets[''], ...p.targets }; this.hints = p.hints || {};
                 return true;
             }, (e) => {
                 const msg = (e.errors && Object.values(e.errors)[0][0]) || e.message;
@@ -144,9 +145,12 @@
                                 <li class="flex items-center gap-2 text-[13px]">
                                     <span class="min-w-0 flex-1 truncate" :class="!map[i] && 'text-fg-3 line-through'" x-text="h || 'Column ' + (i + 1)"></span>
                                     <x-icon name="arrow-right" :size="14" class="shrink-0 text-fg-3" />
-                                    <select class="input h-8 w-40 py-0 text-[13px]" :aria-label="'Import ' + (h || 'column ' + (i + 1)) + ' as'" @change="setMap(i, $event.target.value)">
-                                        <template x-for="(label, k) in targets" :key="k"><option :value="k" x-text="label" :selected="map[i] === k"></option></template>
-                                    </select>
+                                    <span class="flex w-40 shrink-0 flex-col gap-0.5">
+                                        <select class="input h-8 w-full py-0 text-[13px]" :aria-label="'Import ' + (h || 'column ' + (i + 1)) + ' as'" @change="setMap(i, $event.target.value)">
+                                            <template x-for="(label, k) in targets" :key="k"><option :value="k" x-text="label" :selected="map[i] === k"></option></template>
+                                        </select>
+                                        <span x-show="hints[map[i]]" class="text-[11px] leading-tight text-fg-3" x-text="hints[map[i]]"></span>
+                                    </span>
                                 </li>
                             </template>
                         </ul>
@@ -172,7 +176,7 @@
                             </select></label>
                         <p class="text-[12px] text-fg-3">Filled in from the filters of this view.</p>
                     </div>
-                    <p class="text-[12px] text-fg-3">Tasks start in To do with the assignee from the file. The import is one entry in Activity, where it can be undone later.</p>
+                    <p class="text-[12px] text-fg-3">Tasks start in To do with the assignee from the file. Subtask of puts a row under a row above it. The import is one entry in Activity, where it can be undone later.</p>
                     <div x-show="failed" role="alert" class="flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3 text-[13px]">
                         <x-icon name="triangle-alert" :size="15" class="mt-0.5 text-warn" /><span>Nothing was imported: the server could not save the rows. Try again.</span>
                     </div>
@@ -186,7 +190,7 @@
         </div>
 
         {{-- Right: what will be imported --}}
-        <div class="flex min-h-[320px] flex-col border-t border-line bg-bg p-6 md:min-h-0 md:border-t-0">
+        <div class="flex min-h-[320px] min-w-0 flex-col border-t border-line bg-bg p-6 md:min-h-0 md:border-t-0">
             <div class="flex items-center gap-2.5 border-b border-line pb-3">
                 <x-icon name="table" :size="20" class="text-fg-3" />
                 <p class="text-[17px] font-semibold" x-text="step === 2 ? 'Preview · ' + rows.length + ' rows' : raw.length ? 'Your rows' : 'New tasks'"></p>

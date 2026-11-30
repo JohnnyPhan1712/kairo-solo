@@ -626,7 +626,10 @@ export default function register(Alpine) {
         // UC37, UC39 4b: Undo cả lô (toast của Import, hoặc Undo import ở Activity), rồi lấy lại việc của trang.
         // Nhiều lô (chuyển dự án hàng loạt): gỡ ngược thứ tự, lấy lại một lần
         async undoBatch(...batches) {
-            for (const b of batches.reverse()) await api('POST', `/undo/${b}`);
+            for (const b of batches.reverse()) {
+                const res = await api('POST', `/undo/${b}`);
+                if (res?.redirect) return void (location.href = res.redirect); // BR111: dự án tạo từ CSV đã vào Trash
+            }
             await reload();
         },
         // Kế hoạch Undo bước 6: batch_id của lần chuyển dự án đang chờ gửi của t, null khi không có gì để Undo

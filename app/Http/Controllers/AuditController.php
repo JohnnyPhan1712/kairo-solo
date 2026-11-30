@@ -20,8 +20,11 @@ class AuditController extends Controller
     public function undo(Request $request, string $batch)
     {
         $this->audit->undo($batch, $request->user());
+        // BR111: gỡ import của dự án tạo từ CSV đưa dự án vào Trash: trình duyệt về trang Projects
+        $import = AuditLog::where(['batch_id' => $batch, 'action' => 'imported'])->first();
+        $gone = ($import?->new_values['new_project'] ?? false) && Project::onlyTrashed()->whereKey($import->project_id)->exists();
 
-        return response()->json(['message' => 'Restored']);
+        return response()->json(['message' => 'Restored', 'redirect' => $gone ? '/projects' : null]);
     }
 
     public function restore(Request $request, AuditLog $log)

@@ -45,7 +45,7 @@ export default function register(Alpine, cfg) {
             evidenceUrl: conf.evidence || '',
             openMsg: +params.get('message') || null, // ?view=messages&message=3 (Inbox) scrolls to that message
             act: false, // the Activity panel of the project is open (UC39)
-            imp: false, // the Import CSV dialog is open (UC21)
+            imp: conf.mode === 'project' && params.get('import') === 'csv', // the Import CSV dialog is open (UC21); New project › Import CSV opens it (BR111)
             exp: null, // the Export CSV dialog: { rows: 'view' | 'all', cols: 'shown' | 'all', subs } (UC15)
             actWho: '', // the person Activity opens filtered to (from a Contribution row)
             types: VIEW_TYPES,

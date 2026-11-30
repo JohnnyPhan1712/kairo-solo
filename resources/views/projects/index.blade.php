@@ -123,6 +123,11 @@
                                 <span class="text-[12px] text-fg-3">To do, Doing, Done to start. Add your own sections and fields.</span>
                                 <span class="flex flex-wrap gap-1">@foreach (\App\Models\Field::PROJECT_SECTIONS as $name)<span class="badge">{{ $name }}</span>@endforeach</span>
                             </label>
+                            {{-- BR111: như nút Import của Asana ở Create project; dự án trống rồi mở hộp Import CSV --}}
+                            <label class="flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-[13px] transition-colors" :class="npTpl === 'csv' ? 'border-accent bg-accent-soft' : 'border-line-strong hover:border-fg-3'">
+                                <span class="flex items-center gap-2 font-semibold"><input type="radio" name="np-tpl" value="csv" x-model="npTpl" class="accent-[var(--accent)]"><x-icon name="table" :size="16" class="text-fg-3" />Import CSV</span>
+                                <span class="text-[12px] text-fg-3">Tasks from a spreadsheet. You choose the file and match the columns next.</span>
+                            </label>
                             {{-- Mẫu của tôi: section, field, mốc; xóa hẳn sau khi hỏi xác nhận --}}
                             <template x-for="t in templates" :key="t.id">
                                 <div class="relative flex flex-col gap-2 rounded-lg border p-3 text-[13px] transition-colors" :class="npTpl === String(t.id) ? 'border-accent bg-accent-soft' : 'border-line-strong hover:border-fg-3'">
@@ -146,7 +151,7 @@
                     </div>
                     <div class="flex items-center justify-end gap-2">
                         <button type="button" class="btn btn-quiet" @click="np = false">Cancel</button>
-                        <button type="submit" class="btn btn-primary" :disabled="npBusy"><span x-text="npBusy ? 'Creating…' : npFail ? 'Try again' : 'Create project'"></span></button>
+                        <button type="submit" class="btn btn-primary" :disabled="npBusy"><span x-text="npBusy ? 'Creating…' : npFail ? 'Try again' : npTpl === 'csv' ? 'Select file to import' : 'Create project'"></span></button>
                     </div>
                 </form>
             </section>

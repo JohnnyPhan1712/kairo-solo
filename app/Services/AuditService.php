@@ -275,7 +275,7 @@ class AuditService
      */
     private function undoImport(AuditLog $import, Collection $logs, User $user): string
     {
-        $project = $this->project($import->project_id);
+        $project = $this->project($import->project_id) ?? abort(404);
         abort_unless($import->user_id === $user->id || $project->roleOf($user) === ProjectMember::OWNER, 403);
         $reason = match (true) {
             $project->trashed() => 'Restore the project first.',
@@ -286,7 +286,7 @@ class AuditService
         abort_if((bool) $reason, 403, (string) $reason);
         abort_if($this->importUndone($import), 422, 'This import was already undone.');
 
-        return $this->safely(fn () => $this->batch(function () use ($import, $logs, $project) {
+        return $this->safely(fn () => $this->batch(function () use ($import, $logs, $project, $user) {
             $tasks = Task::whereIn('id', $logs->where('auditable_type', 'task')->where('action', 'created')->pluck('auditable_id'))
                 ->where('project_id', $project->id)->get();
             $tasks->each->delete();
@@ -304,6 +304,12 @@ class AuditService
             }
 
             $this->record($project, 'import_undone', null, ['batch_id' => $import->batch_id, 'count' => $tasks->count(), 'file' => $import->new_values['file'] ?? null]);
+            // BR111: dự án tạo để nhập CSV vào Trash cùng lần gỡ, chỉ khi người gỡ đang là Chủ dự án và dự án chưa có gì ngoài lô
+            $untouched = $project->roleOf($user) === ProjectMember::OWNER && $project->members()->count() === 1
+                && ! Task::withTrashed()->where('project_id', $project->id)->whereNotIn('id', $tasks->pluck('id'))->exists();
+            if (($import->new_values['new_project'] ?? false) && $untouched) {
+                $project->delete();
+            }
         }));
     }
 
