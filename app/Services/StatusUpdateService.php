@@ -61,7 +61,7 @@ class StatusUpdateService
     {
         $created = AuditLog::where(['auditable_type' => 'project', 'auditable_id' => $project->id, 'action' => 'created'])->with('user:id,name')->first();
         $members = $project->members()->with('user:id,name')->get();
-        $joined = AuditLog::where(['auditable_type' => 'project_member', 'action' => 'created'])->whereIn('auditable_id', $members->pluck('id'))->pluck('created_at', 'auditable_id');
+        $joined = AuditLog::where(['auditable_type' => 'project_member', 'action' => 'created'])->whereIn('auditable_id', $members->pluck('id'))->orderBy('id')->pluck('created_at', 'auditable_id');
         $order = array_flip([ProjectMember::OWNER, ProjectMember::EDITOR, ProjectMember::COMMENTER, ProjectMember::VIEWER]);
 
         return [

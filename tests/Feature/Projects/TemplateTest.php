@@ -76,7 +76,8 @@ class TemplateTest extends TestCase
         $this->assertSame(ProjectMember::OWNER, $new->roleOf($this->me));
         // Tab và cấu hình: id field cũ đổi sang id mới, Page ghim của dự án gốc bỏ
         $views = $new->views()->orderBy('position')->get();
-        $this->assertSame(['List', 'Sprint board', 'Timeline'], $views->pluck('name')->all());
+        $this->assertSame(['Overview', 'List', 'Sprint board', 'Timeline'], $views->pluck('name')->all()); // mẫu không có Overview (lưu trước BR110) được thêm
+        $views = $views->slice(1)->values();
         $this->assertTrue($views[1]->is_default);
         $id = (string) $copy->id;
         // assertEquals: cột JSON của MySQL sắp lại thứ tự khóa

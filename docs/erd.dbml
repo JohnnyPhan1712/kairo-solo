@@ -102,7 +102,7 @@ Table projects {
   name varchar(100) [not null, note: 'tối đa 100 ký tự (UC16)']
   color varchar(20)
   status varchar(16) [note: 'nhãn của bài cập nhật mới nhất (BR110)']
-  description text [note: 'mô tả dự án, HTML đã lọc']
+  description mediumtext [note: 'mô tả dự án, HTML đã lọc']
   due_date date [note: 'hạn của cả dự án']
   archived_at timestamp
   dependency_shift varchar(16) [not null, default: 'none', note: 'dời theo phụ thuộc: none | maintain | consume']
@@ -149,7 +149,7 @@ Table status_updates {
   author_id bigint [not null]
   status varchar(20) [not null, note: 'on_track | at_risk | off_track | on_hold | complete | dropped']
   title varchar(255) [not null]
-  body text [note: 'HTML đã lọc']
+  body mediumtext [note: 'HTML đã lọc']
   edited_at timestamp
   created_at timestamp
   updated_at timestamp

@@ -19,12 +19,19 @@ return new class extends Migration
             $table->foreignId('author_id')->constrained('users');
             $table->string('status', 20);
             $table->string('title');
-            $table->text('body')->nullable();
+            $table->mediumText('body')->nullable(); // 60000 ký tự tiếng Việt vượt 64 KB của text
             $table->timestamp('edited_at')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });
-        Schema::table('projects', fn (Blueprint $table) => $table->text('description')->nullable()->after('status'));
+        Schema::table('projects', fn (Blueprint $table) => $table->mediumText('description')->nullable()->after('status'));
+
+        // Dự án đã có nhãn (Set status cũ) có một bài để hộp Status of X không trống và bài sau không xóa mất nhãn
+        $owners = DB::table('project_members')->where('role', 'owner')->pluck('user_id', 'project_id');
+        DB::table('projects')->whereNotNull('status')->orderBy('id')->each(function ($p) use ($owners) {
+            isset($owners[$p->id]) && DB::table('status_updates')->insert(['project_id' => $p->id, 'author_id' => $owners[$p->id], 'status' => $p->status,
+                'title' => $p->name.' - '.date('M j', strtotime($p->updated_at ?? 'now')), 'created_at' => $p->updated_at, 'updated_at' => $p->updated_at]);
+        });
 
         $projects = DB::table('views')->whereNotNull('project_id')->groupBy('project_id')
             ->havingRaw("SUM(type = 'overview') = 0")->pluck('project_id');

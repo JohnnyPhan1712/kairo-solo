@@ -45,6 +45,7 @@ class ProjectToolsTest extends McpTestCase
         $this->mcp('undo', ['batch_id' => $post['batch_id']]);
         $this->assertSame('at_risk', $team->fresh()->status);
         $this->mcp('update_project', ['project_id' => $team->id, 'status' => null])->assertHasErrors();
+        $this->mcp('update_project', ['project_id' => $team->id, 'status_text' => 'No label'])->assertHasErrors(); // không có status thì bài không được đăng
 
         $this->data($this->mcp('update_project', ['project_id' => $team->id, 'name' => 'Renamed', 'archived' => true], $this->other));
         $this->assertSame('Renamed', $team->fresh()->name);

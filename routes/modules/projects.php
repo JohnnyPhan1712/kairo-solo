@@ -28,10 +28,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
     Route::patch('/projects/{project}/star', [ProjectController::class, 'star']);
     // BR110: cập nhật trạng thái, mô tả dự án (Overview)
-    Route::post('/projects/{project}/status-updates', [StatusUpdateController::class, 'store'])->middleware('throttle:30,1,status-updates');
-    Route::patch('/status-updates/{update}', [StatusUpdateController::class, 'update']);
-    Route::delete('/status-updates/{update}', [StatusUpdateController::class, 'destroy']);
-    Route::patch('/projects/{project}/description', [StatusUpdateController::class, 'description']);
+    Route::post('/projects/{project}/status-updates', [StatusUpdateController::class, 'store'])->middleware('throttle:6,1,status-updates'); // mỗi bài báo Inbox mọi thành viên
+    Route::patch('/status-updates/{update}', [StatusUpdateController::class, 'update'])->middleware('throttle:30,1,status-edit');
+    Route::delete('/status-updates/{update}', [StatusUpdateController::class, 'destroy'])->middleware('throttle:30,1,status-edit');
+    Route::patch('/projects/{project}/description', [StatusUpdateController::class, 'description'])->middleware('throttle:60,1,description');
     Route::get('/projects/{project}/baseline', [ProjectController::class, 'baseline'])->middleware('throttle:30,1,baseline'); // G4: Baseline của Gantt (rà soát: đọc nhật ký nặng)
     Route::get('/projects/{project}/contribution/export', [ProjectController::class, 'exportContribution'])->name('projects.contribution.export');
     Route::post('/projects/{project}/import', [ProjectController::class, 'import']);
