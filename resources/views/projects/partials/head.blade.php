@@ -156,9 +156,12 @@
             <form role="dialog" aria-modal="true" aria-labelledby="tpl-title" @submit.prevent="saveTemplate()" x-init="$nextTick(() => $refs.tplName.select())"
                   class="panel-slide flex w-[420px] max-w-full flex-col gap-3 rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_var(--shade)]">
                 <h2 id="tpl-title" class="text-[15px] font-semibold">Save as template</h2>
-                <p class="text-[12px] text-fg-3">Keeps the sections, fields, saved views and milestones (without dates), not the tasks or members. Only you see your templates. Saving under the name of one you have replaces it.</p>
+                <p class="text-[12px] text-fg-3">Keeps the sections, fields, saved views and milestones. Only you see your templates. Saving under the name of one you have replaces it.</p>
                 <label class="flex flex-col gap-1"><span class="text-[12px] font-semibold text-fg-3">Template name</span>
                     <input x-ref="tplName" x-model="tpl" maxlength="100" class="input h-9" required></label>
+                {{-- BR112: như Asana, việc chưa xong kèm ngày tương đối; Asana không cho chọn, Kairo chọn được (chốt 2026-11-30) --}}
+                <label class="flex items-start gap-2 text-[13px]"><input type="checkbox" x-model="tplTasks" class="mt-0.5 accent-[var(--accent)]">
+                    <span>Include tasks<span class="block text-[12px] text-fg-3">Open tasks and subtasks, with due dates counted from the project start. Not copied: completed tasks, assignees, files, comments.</span></span></label>
                 <div class="flex justify-end gap-2">
                     <button type="button" class="btn btn-quiet btn-sm" @click="tpl = null">Cancel</button>
                     <button type="submit" class="btn btn-primary btn-sm" :disabled="!tpl || !tpl.trim()">Save template</button>

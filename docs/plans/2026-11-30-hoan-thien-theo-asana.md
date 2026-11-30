@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 14/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 15/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -152,11 +152,12 @@
 
 ### Đợt 5. Việc lớn
 
-- [ ] 15. **Mẫu dự án có việc** (`feat/template-tasks`; effort high; sau bước 5, 6)
+- [x] 15. **Mẫu dự án có việc** (`feat/template-tasks`; effort high; sau bước 5, 6)
   - Chốt: lúc lưu chọn có chép việc, việc con, mô tả, phụ thuộc, hạn tương đối; tạo dự án thì chọn ngày bắt đầu để hạn tự tính, không chọn thì để trống hạn. Không chép người phụ trách; mẫu vẫn của riêng người lưu. Thay quyết định 2026-11-05 (mẫu không chép việc).
   - Bối cảnh: `TemplateService::saveProject`, `apply` lưu JSON `content`; mẫu cũ phải chạy nguyên. Mốc chuẩn khi lưu: theo Asana lúc xem (ngày bắt đầu dự án; Kairo chưa có thì ngày sớm nhất của việc). Giữ khoảng ngày bắt đầu–hạn, giờ hạn, lặp lại, ước tính, section, thứ tự, giá trị field (id option giữ; People bỏ). Cuối tuần theo Work days. Việc đã xong và việc trong Trash không chép. Mô tả có ảnh hay tệp: không chép tệp, bỏ ảnh. Mọi thành viên kể cả Chỉ xem lưu được mẫu: nội dung chỉ gồm thứ họ xem được; field bị khóa vẫn chép giá trị.
   - File: `TemplateService`, `TemplateController`, `ProjectService`, hộp New project và Save as template; BR19.
   - Asana: Save as template, trình sửa mẫu, ngày tương đối, Use template.
+  - Đã xem Asana (2026-11-30, dự án Test: Actions › Save as template, trình sửa mẫu, Use template, Create project): Save as template mở trang New template (Title of template, Select a team, Template access, Create template) kèm ghi chú "The following will not be copied to your templates: Apps, any completed tasks, Notes & Dashboard tab contents", không có lựa chọn chép gì; mẫu giữ section, việc, việc con, ước tính, giá trị field, mốc, bỏ người phụ trách; hạn hiện tương đối "N days after" / "On project start date", sửa bằng ô "Due date [n] days [after]", "Due date rule: After project start date"; Use template: New project (Template, Project name, Privacy, Share with) và "Choose a start date for your project" mặc định hôm nay, dòng "Tasks will be scheduled from Today to Dec 8."; "6 days after" từ T2 30/11 thành 8/12 (đếm ngày làm việc, bỏ cuối tuần). Làm theo: chép việc chưa xong, việc con, ước tính, field (bỏ People), không người phụ trách; ngày lưu thành số ngày sau ngày bắt đầu dự án; New project có ô ngày bắt đầu mặc định hôm nay và dòng "Tasks will be scheduled from … to …"; đếm theo Work days của dự án gốc. Cố ý khác: giữ hộp Save as template nhỏ của Kairo, thêm ô chọn "Include tasks" (chốt: lúc lưu chọn có chép việc); không có trình sửa mẫu, Team, Template access (mẫu Kairo là của riêng người lưu, sửa bằng cách lưu lại cùng tên); xóa ô ngày bắt đầu thì việc không có hạn (chốt).
   - Xong khi: test mẫu cũ, hạn qua cuối tuần và năm nhuận, phụ thuộc, việc con, múi giờ, giới hạn số việc (chốt lúc làm, đề xuất 500).
 
 - [ ] 16. **Tab Workload trong dự án** † (`feat/workload`; effort high)

@@ -135,7 +135,8 @@
                                     <button type="button" class="btn btn-quiet btn-icon btn-sm absolute right-1.5 top-1.5" @click="tplAsk = t.id" :aria-label="'Delete the template ' + t.name" title="Delete template"><x-icon name="trash-2" :size="14" /></button>
                                     <span class="flex flex-wrap gap-1"><template x-for="s in t.sections" :key="s"><span class="badge" x-text="s"></span></template></span>
                                     <span x-show="t.fields.length" class="text-[12px] text-fg-3" x-text="'Fields: ' + t.fields.join(', ')"></span>
-                                    <span x-show="t.milestones.length" class="flex flex-col gap-0.5 text-[12px] text-fg-2"><template x-for="m in t.milestones" :key="m"><span class="flex items-center gap-1.5"><x-icon name="diamond" :size="12" class="text-fg-3" /><span x-text="m"></span><span class="text-fg-3">· no due date</span></span></template></span>
+                                    <span x-show="t.tasks" class="flex items-center gap-1.5 text-[12px] text-fg-2"><x-icon name="circle-check" :size="12" class="text-fg-3" /><span x-text="t.tasks === 1 ? '1 task' : t.tasks + ' tasks'"></span></span>
+                                    <span x-show="t.milestones.length" class="flex flex-col gap-0.5 text-[12px] text-fg-2"><template x-for="m in t.milestones" :key="m"><span class="flex items-center gap-1.5"><x-icon name="diamond" :size="12" class="text-fg-3" /><span x-text="m"></span><span x-show="!t.tasks" class="text-fg-3">· no due date</span></span></template></span>
                                     <div x-show="tplAsk === t.id" x-cloak role="alert" class="flex items-center gap-2 border-t border-line pt-2 text-[12px]">
                                         <span class="text-fg-2">Delete this template? Projects made from it stay.</span>
                                         <button type="button" class="btn btn-quiet btn-sm ml-auto" @click="tplAsk = null">Keep</button>
@@ -146,6 +147,12 @@
                         </div>
                         <p class="mt-2 text-[12px] text-fg-3" x-text="templates.length ? 'Every project also gets Story points. You are its owner.' : 'To make a template, open a project you have set up and choose Save as template. Every project also gets Story points. You are its owner.'"></p>
                     </fieldset>
+                    {{-- BR112: như Asana Use template "Choose a start date for your project"; xóa ngày thì việc không có hạn --}}
+                    <div x-show="npTemplate?.tasks" x-cloak class="flex flex-col gap-1.5">
+                        <label for="np-start" class="text-[13px] font-semibold text-fg-2">Choose a start date for your project</label>
+                        <input id="np-start" type="date" x-model="npStart" class="input w-44" aria-describedby="np-range">
+                        <p id="np-range" class="text-[12px] text-fg-3" x-text="npRange || 'No start date: the tasks will have no due dates.'"></p>
+                    </div>
                     <div x-show="npFail" x-cloak role="alert" class="flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3 text-[13px]">
                         <x-icon name="triangle-alert" :size="15" class="mt-0.5 text-warn" /><span>The project could not be created. Nothing was saved. Check your connection and try again.</span>
                     </div>

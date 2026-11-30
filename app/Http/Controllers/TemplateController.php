@@ -20,8 +20,8 @@ class TemplateController extends Controller
     public function saveProject(Request $request, Project $project)
     {
         $this->authorize('view', $project);
-        $name = $request->validate(['name' => ['required', 'string', 'max:100']], ['name.max' => 'Keep the name under 100 characters.'])['name'];
-        $template = $this->templates->saveProject($request->user(), $project, $name);
+        $data = $request->validate(['name' => ['required', 'string', 'max:100'], 'tasks' => ['sometimes', 'boolean']], ['name.max' => 'Keep the name under 100 characters.']);
+        $template = $this->templates->saveProject($request->user(), $project, $data['name'], (bool) ($data['tasks'] ?? false));
 
         return response()->json($this->presentProject($template), $template->wasRecentlyCreated ? 201 : 200);
     }
@@ -61,12 +61,15 @@ class TemplateController extends Controller
         return response()->noContent();
     }
 
-    /** Thẻ "Start from" của hộp New project: tên, section, số field, mốc. */
+    /** Thẻ "Start from" của hộp New project: tên, section, số field, mốc; số việc, số ngày từ ngày bắt đầu tới ngày xa nhất (BR112). */
     public static function presentProject(ProjectTemplate $t): array
     {
         $c = $t->content;
+        $tasks = collect($c['tasks'] ?? []);
 
         return ['id' => $t->id, 'name' => $t->name, 'sections' => array_column($c['sections'] ?? [], 'name'),
-            'fields' => array_column($c['fields'] ?? [], 'name'), 'milestones' => $c['milestones'] ?? []];
+            'fields' => array_column($c['fields'] ?? [], 'name'),
+            'milestones' => ($c['milestones'] ?? []) ?: $tasks->where('milestone', true)->whereNull('parent')->pluck('title')->all(),
+            'tasks' => $tasks->count(), 'span' => (int) $tasks->flatMap(fn ($r) => [$r['start'], $r['due']])->max(), 'work_days' => $c['work_days'] ?? 'all'];
     }
 }

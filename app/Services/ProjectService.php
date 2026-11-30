@@ -97,13 +97,13 @@ class ProjectService
      * UC16: tạo dự án, người tạo là Chủ dự án. Blank: một section, Story points, tab mặc định; từ mẫu của chính người tạo
      * (2026-11-05, thay BR19): section, field, tab, mốc chưa có hạn theo mẫu. Không giữ liên kết với mẫu.
      */
-    public function create(User $owner, string $name, ?ProjectTemplate $template = null): Project
+    public function create(User $owner, string $name, ?ProjectTemplate $template = null, ?string $start = null): Project
     {
-        return DB::transaction(function () use ($owner, $name, $template) {
+        return DB::transaction(function () use ($owner, $name, $template, $start) {
             $project = Project::create(['name' => $name]);
             $project->members()->create(['user_id' => $owner->id, 'role' => ProjectMember::OWNER]);
             if ($template) {
-                [$section, $milestones] = $this->templates->apply($project, $template);
+                [$section, $milestones] = $this->templates->apply($project, $template, $owner, $start);
             } else {
                 $section = $project->fields()->create(Field::section(Field::PROJECT_SECTIONS));
                 $project->fields()->create(Field::storyPoints());
