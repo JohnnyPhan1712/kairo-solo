@@ -54,7 +54,7 @@
                             <td x-show="period === 'all'" class="px-3 text-right whitespace-nowrap num last:pr-5" :class="r.estimated ? '' : 'text-fg-3'" x-text="r.estimated ? hours(r.estimated) : '–'"></td>
                             @if ($money)<td x-show="b" class="px-3 text-right whitespace-nowrap num"><span x-text="b && r.id ? cost(r.id) : ''"></span><span x-show="b && r.id && !r.idle && !cost(r.id)" class="text-[12px] text-fg-3">No rate</span></td>
                             <td class="px-3 pr-5 text-left whitespace-nowrap">
-                                <template x-if="data.timesheet?.people.includes(r.id)"><a class="inline-flex items-center gap-1 text-[12px] hover:underline underline-offset-2" :class="submitted(r.id) ? 'text-fg-2' : 'text-fg-3'" :href="`/timesheets?week=${data.timesheet.week}&user=${r.id}`"><x-icon name="circle-check" :size="13" x-show="submitted(r.id)" class="text-ok" /><span x-text="submitted(r.id) ? 'Submitted' : 'Not submitted'"></span><span class="sr-only" x-text="', timesheet of ' + r.label"></span></a></template>
+                                <template x-if="data.timesheet?.people.includes(r.id)"><a class="inline-flex items-center gap-1 text-[12px] hover:underline underline-offset-2" :class="submitted(r.id) ? 'text-fg-2' : 'text-fg-3'" :href="`/timesheets?week=${data.timesheet.week}&user=${r.id}`"><x-icon name="circle-check" :size="13" x-show="submitted(r.id)" ::class="submitted(r.id) === 'rejected' ? 'text-danger' : 'text-ok'" /><span x-text="statusLabel(submitted(r.id), false)"></span><span class="sr-only" x-text="', timesheet of ' + r.label"></span></a></template>
                             </td>@endif
                         </tr>
                     </template>

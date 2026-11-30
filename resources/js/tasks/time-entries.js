@@ -14,6 +14,15 @@ export const loggedMins = (text) => {
     return null;
 };
 
+// Form ghi giờ dùng chung (components/time-form): gợi ý thời lượng; f = { len, date, bill: '' | '1' | '0', description }
+export const QUICK = [['15 min', '00:15'], ['30 min', '00:30'], ['45 min', '00:45'], ['1 hour', '01:00'], ['2 hours', '02:00']];
+export const blankForm = (date, e = null) => ({ len: e ? fmtSpent(e.minutes) : '', date: e?.date || date, bill: e?.billable == null ? '' : e.billable ? '1' : '0', description: e?.description || '' });
+// Thân gửi lên máy chủ; thời lượng sai thì null (đã báo)
+export const formBody = (f) => {
+    const minutes = loggedMins(f.len);
+    return minutes && { minutes, date: f.date, billable: f.bill === '' ? null : f.bill === '1', description: f.description.trim() || null };
+};
+
 // Dashboard, Timesheets đang mở tính lại; task: popup Actual time của việc đó nạp lại (đồng hồ vừa lưu giờ)
 export const timeChanged = (task = null) => window.dispatchEvent(new CustomEvent('time-changed', { detail: task }));
 
@@ -76,17 +85,16 @@ export default function register(Alpine) {
     Alpine.data('timeEntries', (t) => ({
         state: 'loading', // loading, ready, error
         list: [],
-        form: false, // đang hiện form Add time
-        len: '',
-        date: '',
-        edit: null, // { id, len, date } của dòng đang sửa
+        form: null, // null, 'add', 'edit'
+        f: blankForm(''),
+        edit: null, // lần ghi đang sửa
         busy: false,
         fmt: fmtSpent,
         sug: false, // gợi ý thời lượng thả xuống dưới ô (như Asana)
-        quick: [['15 min', '00:15'], ['30 min', '00:30'], ['45 min', '00:45'], ['1 hour', '01:00'], ['2 hours', '02:00']],
+        quick: QUICK,
         init() {
-            this.date = this.today;
-            this.form = timer.addForm && this.canLog;
+            this.f = blankForm(this.today);
+            if (timer.addForm && this.canLog) this.openForm();
             timer.addForm = false;
             this.load(true);
         },
@@ -110,10 +118,15 @@ export default function register(Alpine) {
             }, () => (this.state = 'error'));
         },
         openForm() {
-            this.form = true;
-            this.len = '';
-            this.date = this.today;
+            [this.form, this.edit, this.f] = ['add', null, blankForm(this.today)];
             this.$nextTick(() => this.$refs.len?.focus());
+        },
+        startEdit(e) {
+            [this.form, this.edit, this.f] = ['edit', e, blankForm(this.today, e)];
+            this.$nextTick(() => this.$refs.len?.select());
+        },
+        cancel() {
+            [this.form, this.edit] = [null, null];
         },
         async send(method, url, body) {
             if (this.busy) return false;
@@ -129,22 +142,19 @@ export default function register(Alpine) {
                 this.busy = false;
             }
         },
-        // Thêm xong thì popup đóng (như Asana): trả true để template gọi close()
+        // Lưu xong thì popup đóng (như Asana): trả true để template gọi close()
         async add() {
-            const minutes = loggedMins(this.len);
-            if (minutes && (await this.send('POST', `/tasks/${t.id}/time`, { minutes, date: this.date || this.today }))) return true;
+            const body = formBody(this.f);
+            if (body && (await this.send('POST', `/tasks/${t.id}/time`, body))) return true;
             this.$refs.len?.focus();
             return false;
         },
-        startEdit(e) {
-            this.edit = { id: e.id, len: fmtSpent(e.minutes), date: e.date };
-        },
         async saveEdit() {
-            const minutes = loggedMins(this.edit.len);
-            if (minutes && (await this.send('PATCH', `/time/${this.edit.id}`, { minutes, date: this.edit.date }))) this.edit = null;
+            const body = formBody(this.f);
+            return !!body && this.send('PATCH', `/time/${this.edit.id}`, body);
         },
         async remove(e) {
-            if (this.busy) return;
+            if (this.busy) return false;
             this.busy = true;
             try {
                 const j = await api('DELETE', `/time/${e.id}`);
@@ -158,8 +168,10 @@ export default function register(Alpine) {
                         timeChanged();
                     },
                 });
+                return true;
             } catch (err) {
                 fail(err);
+                return false;
             } finally {
                 this.busy = false;
             }

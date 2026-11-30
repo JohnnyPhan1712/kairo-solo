@@ -126,7 +126,7 @@ class TimerService
                 $note = 'One person can log up to 24 hours a day, so part of this time was not saved.';
             }
             if (($m = min($m, $free)) > 0) {
-                $this->time->log($task, $user, $m, $day);
+                $this->time->log($task, $user, ['minutes' => $m, 'date' => $day]);
                 $minutes += $m;
             }
         }

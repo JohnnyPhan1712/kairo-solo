@@ -545,7 +545,7 @@ class AuditService
         $v = ($l->old_values ?? []) + ($l->new_values ?? []);
         $m ??= $this->deletedEntry($l);
         $c = $m instanceof Comment || $m instanceof Attachment || $m instanceof TimeEntry ? $m->auditContainer() : null;
-        $on = $c && ! ($c instanceof Project) ? $c : $m; // ponytail: mỗi dòng bình luận, tệp, thành viên một truy vấn; 50 dòng/trang
+        $on = $c && (! ($c instanceof Project) || $m instanceof TimeEntry) ? $c : $m; // giờ chung: tên dự án. ponytail: mỗi dòng bình luận, tệp, thành viên một truy vấn; 50 dòng/trang
         $name = $l->auditable_type === 'project_member' ? User::find($m->user_id ?? $v['user_id'] ?? null)?->name
             : $on?->title ?? $on?->name ?? $on?->email ?? $v['title'] ?? $v['name'] ?? $v['email'] ?? null;
         $task = $on instanceof Task ? $on : null;
@@ -571,11 +571,17 @@ class AuditService
             'action' => $l->action,
             'type' => $l->auditable_type,
             'object_id' => $l->auditable_id,
-            'old' => $l->old_values,
-            'new' => $l->new_values,
+            'old' => $this->shownValues($l, $l->old_values),
+            'new' => $this->shownValues($l, $l->new_values),
             'batch_id' => $l->batch_id,
             'at' => $l->created_at->toIso8601String(),
         ];
+    }
+
+    /** Mô tả lần ghi giờ chỉ xem ở Timesheets và popup Actual time (BR105), không qua Activity. */
+    private function shownValues(AuditLog $l, ?array $values): ?array
+    {
+        return $l->auditable_type === 'time_entry' && $values ? array_diff_key($values, ['description' => true]) : $values;
     }
 
     // ---------- Trash (UC40) ----------

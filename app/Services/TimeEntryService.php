@@ -38,7 +38,9 @@ class TimeEntryService
             ->when(! $task->project?->time_tracking, fn ($q) => $q->where('user_id', $viewer->id)) // dự án tắt, việc riêng: chỉ giờ của mình
             ->with(['user:id,name', 'project', 'task'])->orderByDesc('spent_on')->orderByDesc('id')->get() : collect();
 
-        $submitted = TimesheetSubmission::where('user_id', $viewer->id)->pluck('week')->flip(); // BR108: tuần mình đã nộp
+        // BR108: tuần khóa (của mình: In review hoặc đã duyệt; của người khác: đã duyệt)
+        $locked = TimesheetSubmission::whereIn('user_id', $entries->pluck('user_id')->unique())->whereIn('status', TimesheetSubmission::LOCKS_SELF)
+            ->get(['user_id', 'week', 'status'])->mapWithKeys(fn ($s) => ["$s->user_id:$s->week" => $s->status]);
 
         return [
             'actual' => $entries->sum('minutes'),
@@ -47,22 +49,53 @@ class TimeEntryService
                 'user' => $e->user->only('id', 'name'),
                 'minutes' => $e->minutes,
                 'date' => $e->spent_on->toDateString(),
-                'can_update' => $viewer->can('update', $e) && ! ($e->user_id === $viewer->id && $submitted->has(TimesheetSubmission::monday($e->spent_on->toDateString()))),
+                'billable' => $e->billable,
+                'description' => $e->description,
+                'can_update' => $viewer->can('update', $e) && ! in_array($locked[$e->user_id.':'.TimesheetSubmission::monday($e->spent_on->toDateString())] ?? null,
+                    $e->user_id === $viewer->id ? TimesheetSubmission::LOCKS_SELF : [TimesheetSubmission::APPROVED], true),
             ])->all(),
         ];
     }
 
-    public function log(Task $task, User $user, int $minutes, ?string $date = null): TimeEntry
+    /** @param array{minutes: int, date?: string, billable?: ?bool, description?: ?string} $data */
+    public function log(Task $task, User $user, array $data): TimeEntry
     {
-        return DB::transaction(fn () => TimeEntry::create(['task_id' => $task->id, 'project_id' => $task->project_id, 'user_id' => $user->id,
-            'minutes' => $minutes, 'spent_on' => $date ?? now($user->timezone)->toDateString()]), self::ATTEMPTS);
+        return $this->create(['task_id' => $task->id, 'project_id' => $task->project_id], $user, $data);
     }
 
-    /** @param array{minutes?: int, date?: string} $data */
+    /**
+     * General work on project (như Asana): giờ cho dự án, không gắn việc.
+     *
+     * @param  array{minutes: int, date?: string, billable?: ?bool, description?: ?string}  $data
+     */
+    public function logGeneral(Project $project, User $user, array $data): TimeEntry
+    {
+        return $this->create(['project_id' => $project->id, 'general' => true], $user, $data);
+    }
+
+    /** @param array{minutes?: int, date?: string, billable?: ?bool, description?: ?string} $data */
     public function edit(TimeEntry $entry, array $data): void
     {
-        $entry->fill(['minutes' => $data['minutes'] ?? $entry->minutes, 'spent_on' => $data['date'] ?? $entry->spent_on]);
+        $entry->fill(['minutes' => $data['minutes'] ?? $entry->minutes, 'spent_on' => $data['date'] ?? $entry->spent_on]
+            + array_intersect_key(self::details($data), $data));
         DB::transaction(fn () => $entry->save(), self::ATTEMPTS);
+    }
+
+    /** @param array<string, mixed> $where */
+    private function create(array $where, User $user, array $data): TimeEntry
+    {
+        return DB::transaction(fn () => TimeEntry::create($where + ['user_id' => $user->id, 'minutes' => $data['minutes'],
+            'spent_on' => $data['date'] ?? now($user->timezone)->toDateString()] + self::details($data)), self::ATTEMPTS);
+    }
+
+    /**
+     * Billing, Description: chuỗi trắng là không có.
+     *
+     * @return array{billable: ?bool, description: ?string}
+     */
+    private static function details(array $data): array
+    {
+        return ['billable' => $data['billable'] ?? null, 'description' => trim((string) ($data['description'] ?? '')) ?: null];
     }
 
     /** Trả batch_id cho Undo. */
@@ -134,7 +167,7 @@ class TimeEntryService
      */
     public static function elsewhere(Builder $entries, Project $project): Builder
     {
-        return $entries->leftJoin('tasks', 'tasks.id', 'time_entries.task_id')
+        return $entries->leftJoin('tasks', 'tasks.id', 'time_entries.task_id')->where('time_entries.general', false) // giờ chung không thuộc việc nào
             ->where(fn ($q) => $q->whereNull('tasks.id')->orWhereNotNull('tasks.deleted_at')->orWhereNull('tasks.project_id')->orWhere('tasks.project_id', '!=', $project->id));
     }
 
@@ -186,12 +219,18 @@ class TimeEntryService
         }
     }
 
-    /** D7, BR108: tuần đã nộp thì chính người đó không ghi, sửa, xóa được (cả ngày cũ lẫn ngày mới); Chủ dự án vẫn sửa, xóa giờ của người khác. */
+    /**
+     * D7, BR108 (như Asana): tuần đang In review thì chính người đó không ghi, sửa, xóa được (cả ngày cũ lẫn ngày mới), Chủ dự án vẫn
+     * sửa, xóa giờ của người khác; tuần đã duyệt thì không ai sửa được tới khi Recall approval.
+     */
     public function checkUnlocked(TimeEntry $entry, User $user): void
     {
-        $days = array_filter([$entry->spent_on, $entry->getOriginal('spent_on')]);
-        if (Auth::id() === $user->id && TimesheetSubmission::covers($user->id, ...array_map(fn ($d) => $d->toDateString(), $days))) {
-            throw ValidationException::withMessages(['date' => 'This timesheet is submitted. Recall it on the Timesheets page to change your time.']);
+        $days = array_map(fn ($d) => $d->toDateString(), array_filter([$entry->spent_on, $entry->getOriginal('spent_on')]));
+        $lock = TimesheetSubmission::lockOf($user->id, Auth::id() === $user->id, ...$days);
+        if ($lock) {
+            throw ValidationException::withMessages(['date' => $lock === TimesheetSubmission::APPROVED
+                ? 'This timesheet is approved. Its reviewer can recall the approval on the Time review tab.'
+                : 'This timesheet is submitted. Recall it on the Timesheets page to change your time.']);
         }
     }
 }

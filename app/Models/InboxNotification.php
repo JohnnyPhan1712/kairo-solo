@@ -21,7 +21,7 @@ class InboxNotification extends Model
      * timesheet (2026-11-30, BR108): nhắc nộp timesheet (task_id, actor rỗng; data: title, week, url).
      * timer (2026-11-30, BR109): đồng hồ chạy 12 giờ tự dừng (data: minutes, note).
      */
-    const TYPES = ['email_task', 'email_project', 'email_issue', 'assigned', 'calendar_batch', 'comment', 'mention', 'unblocked', 'added', 'meeting', 'budget', 'timesheet', 'timer'];
+    const TYPES = ['email_task', 'email_project', 'email_issue', 'assigned', 'calendar_batch', 'comment', 'mention', 'unblocked', 'added', 'meeting', 'budget', 'timesheet', 'timesheet_status', 'timer'];
 
     /** Mỗi việc chỉ một dòng của loại này cho một người: báo lại thì đưa dòng cũ lên đầu, chưa đọc, ra khỏi Archive. */
     const ONE_PER_TASK = ['email_task', 'email_project', 'email_issue', 'assigned', 'unblocked'];

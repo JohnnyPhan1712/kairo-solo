@@ -59,12 +59,14 @@ test('nhân viên ghi, sửa, xóa, Undo giờ; sếp thấy ở List và Dashbo
         await axe(ep, '[role=dialog][aria-label="Actual time"]');
 
         await dialog.getByRole('button', { name: /^Edit 1h 30m/ }).click();
-        await dialog.getByLabel('Time spent', { exact: true }).fill('2h');
+        await dialog.getByLabel('Time spent, for example 1h 30m').fill('2h');
         const edited = sent(ep, 'PATCH', /\/time\/\d+$/);
         await dialog.getByRole('button', { name: 'Save' }).click();
         expect((await edited).ok()).toBeTruthy();
+        await expect(dialog).toBeHidden(); // sửa xong popup đóng
         await expect(cell).toContainText('2h 00m');
 
+        await cell.click();
         const deleted = sent(ep, 'DELETE', /\/time\/\d+$/);
         await dialog.getByRole('button', { name: /^Delete 2h 00m/ }).click();
         expect((await deleted).ok()).toBeTruthy();
