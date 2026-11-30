@@ -16,6 +16,7 @@ class RouteAccessTest extends TestCase
         'login', 'login/check', 'register', 'forgot-password', 'reset-password', 'reset-password/{token}', // middleware guest; register, login/check 404 khi tắt đăng ký
         'invitations/{token}',     // UC22: khách xem lời mời rồi đăng nhập hoặc đăng ký
         'webhooks/inbound-email', 'webhooks/inbound-email/mime', // UC31: xác thực chữ ký Mailgun
+        'POST mcp-uploads/{token}', // MCP create_upload_link: link ký dùng một lần, kiểm quyền trong controller
         'ical/{user}/{token}.ics', // BR34: ứng dụng lịch ngoài, xác thực bằng token trong link
         'up', 'storage/{path}',    // của Laravel
         'POST oauth/token',        // MCP (Passport): ứng dụng đổi mã lấy chìa khóa, xác thực bằng mã và client
