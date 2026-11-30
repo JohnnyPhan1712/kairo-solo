@@ -56,7 +56,7 @@
     </table>
 
     <div class="mt-6 border-t border-[#d9dce3] pt-3 text-[12px] leading-relaxed text-[#4b5060]">
-        <p><strong class="text-[#16181d]">Figures are calculated from the system's activity log.</strong> Assigned counts the tasks given to the person now (a reassigned task counts for its current assignee); Done, the ones of those that are complete; Updates, the changes they made to the project's tasks and pages (edits within 5 minutes count once); Comments, their comments, messages and replies still there. Kairo gives no score and no ranking.</p>
+        <p><strong class="text-[#16181d]">Figures are calculated from the system's activity log.</strong> Assigned counts the tasks and subtasks given to the person now (a reassigned task counts for its current assignee); Done, the ones of those that are complete; Updates, the changes they made to the project's tasks and pages (edits within 5 minutes count once); Comments, their comments, messages and replies still there. Kairo gives no score and no ranking.</p>
     </div>
 </main>
 </body>

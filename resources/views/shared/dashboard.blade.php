@@ -149,9 +149,9 @@
                                     <thead class="text-[12px] text-fg-3">
                                         <tr class="border-y border-line">
                                             <th scope="col" class="{{ $th }} pl-5 text-left">Member</th>
-                                            <th scope="col" class="{{ $th }} w-28 text-right">Tasks done</th>
+                                            <th scope="col" class="{{ $th }} w-28 text-right" title="Tasks and subtasks assigned to them now">Tasks done</th>
                                             <th scope="col" x-show="usesPoints" class="{{ $th }} w-80 pl-6 text-left">Story points done</th>
-                                            <th scope="col" class="{{ $th }} w-24 text-right" :title="usesPoints ? 'Their story points out of all the story points of the project' : 'Their tasks out of all the tasks of the project'">Share</th>
+                                            <th scope="col" class="{{ $th }} w-24 text-right" :title="usesPoints ? 'Their story points out of all the story points of the project' : 'Their tasks and subtasks out of all the tasks and subtasks of the project'">Share</th>
                                             <th scope="col" class="{{ $th }} w-24 text-right" title="Changes they made to the project's tasks and pages, as the activity log counts them">Updates</th>
                                             <th scope="col" class="{{ $th }} w-24 text-right" title="Comments, messages and replies they wrote that are still there">Comments</th>
                                             <th scope="col" class="{{ $th }} w-24 text-right">Overdue</th>
@@ -298,6 +298,7 @@
                             <div class="flex min-w-0 items-center gap-2 pr-2 pl-1.5" role="cell">
                                 <x-task-check :size="16" />
                                 <span class="truncate" :class="t.status === 'done' ? 'text-fg-3 line-through' : 'text-fg'" x-text="t.title"></span>
+                                <template x-if="t.parent && mode === 'project'"><span class="shrink-0 max-w-[40%] truncate text-[12px] text-fg-3" x-text="'‹ ' + ($store.tasks.get(t.parent)?.title || '')"></span></template>
                             </div>
                             <div class="flex h-full min-w-0 items-center border-l border-line px-2" role="cell">
                                 <template x-if="mode === 'my'">

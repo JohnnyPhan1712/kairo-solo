@@ -4,9 +4,13 @@ import { iso, WEEKDAYS, dayNum, dayIso } from './helpers.js';
 export default () => ({
     // ---- Dashboard (plan 2.6): ready-made, worked out from the tasks on every change (nothing is stored), as the queries
     // of a server would. Only tasks count: a milestone is a date to reach, not work, so it has its own list (project)
-    // and no part in the numbers. Subtasks do not count either.
+    // and no part in the numbers. Subtasks count only in Contribution.
     get work() {
         return this.tasks.filter((t) => !t.milestone);
+    },
+    // Contribution (BR42): subtasks too, each for its own assignee.
+    get teamWork() {
+        return this.st.items.filter((t) => t.project === this.code && !t.milestone);
     },
     get pointsField() {
         return (this.mode === 'project' && this.st.pointsField(this.code)) || null;
@@ -18,7 +22,7 @@ export default () => ({
     },
     // Once a task here has story points the work is weighed by them; until then the Dashboard counts tasks.
     get usesPoints() {
-        return this.work.some((t) => this.pts(t));
+        return this.teamWork.some((t) => this.pts(t));
     },
     // 'YYYY-MM-DD' n days from today.
     dayFrom(n) {
@@ -101,7 +105,7 @@ export default () => ({
     // the Contribution table (BR42): someone who left keeps a row as a former member; "Unassigned" shows while a task
     // has nobody. w = story points bar against the most.
     get team() {
-        const w = this.work;
+        const w = this.teamWork;
         const p = this.st.project(this.code) || {};
         const counts = p.counts || {};
         const sum = (list) => list.reduce((s, t) => s + this.pts(t), 0);

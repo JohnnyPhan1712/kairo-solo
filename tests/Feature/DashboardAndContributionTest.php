@@ -195,6 +195,28 @@ class DashboardAndContributionTest extends TestCase
             ->assertJsonFragment(['name' => $this->editor->name]);
     }
 
+    /** BR42: Contribution tính cả việc con theo người phụ trách của nó (không tính mốc); các thẻ vẫn chỉ đếm việc cấp trên. */
+    public function test_contribution_counts_subtasks_for_their_own_assignee(): void
+    {
+        $sp = $this->project->fields()->where('system_key', Field::POINTS)->sole();
+        $tasks = app(TaskService::class);
+        $make = fn (array $data) => $tasks->create($this->owner, $data + ['project_id' => $this->project->id]);
+        $top = $make(['title' => 'Top', 'assignee_id' => $this->owner->id, 'field_values' => [$sp->id => 5]]);
+        $sub = $make(['title' => 'Sub', 'parent_id' => $top->id, 'assignee_id' => $this->editor->id, 'field_values' => [$sp->id => 3]]);
+        $make(['title' => 'Other sub', 'parent_id' => $top->id]);
+        $tasks->update($top, $this->owner, ['assignee_id' => $this->owner->id]);
+        $tasks->update($sub, $this->owner, ['assignee_id' => $this->editor->id]);
+        $tasks->setStatus($sub, $this->owner, 'complete');
+
+        $dash = $this->actingAs($this->viewer)->getJson("/dashboard?project={$this->project->id}")->assertOk()->json();
+        $rows = collect($dash['contribution']['rows'])->keyBy('name');
+        $this->assertSame([1, 1, 3, 3, 38], [$rows[$this->editor->name]['assigned'], $rows[$this->editor->name]['done'], $rows[$this->editor->name]['points'], $rows[$this->editor->name]['total_points'], $rows[$this->editor->name]['share']]);
+        $this->assertSame([1, 0, 5], [$rows[$this->owner->name]['assigned'], $rows[$this->owner->name]['done'], $rows[$this->owner->name]['total_points']]);
+        $this->assertSame(1, $rows['']['assigned']);
+        $this->assertSame([3, 1, 8], [$dash['contribution']['total']['assigned'], $dash['contribution']['total']['done'], $dash['contribution']['total']['total_points']]);
+        $this->assertSame([[$top->id], []], [$dash['cards']['total'], $dash['cards']['completed']]);
+    }
+
     public function test_export_contribution_as_pdf_html_and_csv_with_formula_escaping_and_permissions(): void
     {
         // Đặt tên thành viên bắt đầu bằng dấu '=' để kiểm thử chống CSV formula injection (BR12)

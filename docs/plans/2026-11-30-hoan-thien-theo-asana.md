@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 1/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 2/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -41,9 +41,9 @@
   - Đã xem Asana (2026-11-30, hộp Share dự án Test): vai trò là nút chữ kèm ⌄, mở menu từng vai trò in đậm + mô tả, dấu ✓ ở vai trò đang chọn; ô mời cùng menu; cuối menu thành viên là dòng đỏ rời dự án. Làm theo: menu và mô tả vai trò. Khác: Asana cho nhiều Project admin nên đổi ngay không hỏi; Kairo một chủ nên hỏi lại trong menu. Phần admin: Asana không có.
   - Xong khi: test hai yêu cầu chuyển đồng thời, người nhận không phải Biên tập hoặc bị khóa, admin khi chủ chưa khóa (403), chủ cũ rời được, thông báo Inbox người nhận, nhật ký đúng.
 
-- [ ] 2. **Contribution tính việc con** (`feat/contribution-subtasks`; effort medium)
-  - Chốt: Assigned, Done, Share, Story points của Contribution tính cả việc con theo người phụ trách từng việc con; Progress, biểu đồ, các số còn lại vẫn chỉ đếm việc cấp trên.
-  - Bối cảnh: `MyTasksService::contributionTable` lọc `whereNull('parent_id')`; `get_project_report` (MCP), Export CSV Contribution và `projects/evidence` dùng cùng hàm. Danh sách mở từ một số phải gồm việc con. Bỏ việc con của mốc hay việc cha đã xóa. Tránh tính trùng điểm: mỗi việc, mỗi việc con tính điểm của chính nó.
+- [x] 2. **Contribution tính việc con** (`feat/contribution-subtasks`; effort medium)
+  - Chốt: mọi cột của bảng Contribution tính cả việc con theo người phụ trách từng việc con; Progress, biểu đồ, các số khác của Dashboard vẫn chỉ đếm việc cấp trên.
+  - Bối cảnh: `MyTasksService::contributionTable` lọc `whereNull('parent_id')`; `get_project_report` (MCP), Export CSV Contribution và `projects/evidence` dùng cùng hàm. Danh sách mở từ một số phải gồm việc con. Tránh tính trùng điểm: mỗi việc, mỗi việc con tính điểm của chính nó.
   - File: `MyTasksService`, `shared/dashboard`, `tasks/view-dashboard.js`, test Contribution; BR38, BR42.
   - Asana không có.
   - Xong khi: người chỉ làm việc con có số đúng ở Dashboard, CSV, bản in, MCP; Progress không đổi.

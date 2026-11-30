@@ -239,7 +239,7 @@ class MyTasksService
         $contrib = $this->contribution($project);
         $people = People::labels($members->merge($contrib['users']));
 
-        $work = $project->tasks()->whereNull('parent_id')->where('is_milestone', false)->get();
+        $work = $project->tasks()->where('is_milestone', false)->get(); // BR42: kể cả việc con, tính cho người phụ trách của chính nó
         $ptsField = $project->fields()->where('system_key', Field::POINTS)->first();
         $pts = fn (Task $t) => $ptsField ? max(0, (int) ($t->field_values[$ptsField->id] ?? 0)) : 0;
         $usesPoints = $work->contains(fn ($t) => $pts($t) > 0);
