@@ -1,6 +1,6 @@
 {{-- Đợt 25: đầu trang dự án như Asana: ● Tên ⌄ ☆ ○ Set status ⌄ | thành viên, Activity, Share (màu Kairo).
      Menu ⌄ (thứ tự Asana, bỏ Manage permissions, Duplicate, Portfolio, Create table): Edit project settings, Set color ›,
-     Copy project link, Save as template, Import › CSV, Export or sync › (Project tasks CSV, Print), Archive, Delete project.
+     Copy project link, Save as template, Import › CSV, Add tasks via email (Chủ dự án, Editor; 2026-11-30), Export or sync › (Project tasks CSV, Print), Archive, Delete project.
      Nằm trong taskView (imp, exp, printView, setShift, project). Dữ liệu: projectHead trong modules/projects.js. --}}
 @php
     $owner = $role === 'owner';
@@ -57,6 +57,7 @@
                                             <button type="button" role="menuitem" class="{{ $row }}" @click="close(); imp = true"><x-icon name="table" :size="15" class="text-fg-3" />CSV</button>
                                         </div>
                                     </div>
+                                    <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="sub = ''" @click="close(); $dispatch('project-email')"><x-icon name="mail" :size="15" class="text-fg-3" />Add tasks via email</button>
                                 @endif
                                 <div class="relative" @mouseenter="sub = 'export'">
                                     <button type="button" role="menuitem" class="{{ $row }}" @click="sub = sub === 'export' ? '' : 'export'" :aria-expanded="sub === 'export'" aria-haspopup="menu"><x-icon name="file-down" :size="15" class="text-fg-3" />Export or sync<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
@@ -159,5 +160,8 @@
 
     @if ($owner)
         @include('projects.partials.settings')
+    @endif
+    @if ($editable)
+        @include('projects.partials.email-dialog')
     @endif
 </div>

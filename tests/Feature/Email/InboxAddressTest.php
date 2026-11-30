@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Email;
 
-use App\Models\InboundEmail;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
@@ -49,12 +48,11 @@ class InboxAddressTest extends TestCase
         UserEmail::forceCreate(['user_id' => $this->me->id, 'email' => 'me@uit.edu.vn', 'verified_at' => now()]);
         UserEmail::forceCreate(['user_id' => $this->me->id, 'email' => 'pending@uit.edu.vn']);
         $this->deliver('x@in.kairo.test', 'Sent to the shared address');
-        $this->deliver($this->me->inbox_token.'@in.kairo.test', 'Sent to the private address');
 
+        // 2026-11-30, gọn như Asana: không còn Recent emails (Inbox đã báo từng email), địa chỉ dự án ở menu của dự án
         $this->actingAs($this->me)->get('/settings/inbox-address?partial=1')->assertOk()
-            ->assertSeeInOrder(['x@in.kairo.test', 'Emails sent from', $this->me->email, 'me@uit.edu.vn', 'For Gmail auto-forwarding rules', $this->me->inbox_token.'@in.kairo.test'])
-            ->assertDontSee('pending@uit.edu.vn')
-            ->assertSeeInOrder(['Sent to the private address', 'Private address', 'Sent to the shared address', 'x@in.kairo.test']);
+            ->assertSeeInOrder(['x@in.kairo.test', 'Emails sent from', $this->me->email, 'me@uit.edu.vn', 'Advanced', 'For Gmail auto-forwarding rules', $this->me->inbox_token.'@in.kairo.test'])
+            ->assertDontSee('pending@uit.edu.vn')->assertDontSee('Recent emails')->assertDontSee('Sent to the shared address')->assertDontSee('Project addresses');
     }
 
     public function test_guests_are_sent_to_sign_in(): void
@@ -64,34 +62,12 @@ class InboxAddressTest extends TestCase
         $this->assertNotNull($this->me->fresh()->inbox_token);
     }
 
-    public function test_page_shows_my_own_address_and_only_my_recent_emails(): void
+    public function test_page_shows_only_my_own_private_address(): void
     {
         $other = User::factory()->create();
-        $this->deliver($this->me->inbox_token.'@in.kairo.test', 'Scholarship form deadline');
-        $this->deliver($other->inbox_token.'@in.kairo.test', 'Someone else secret');
 
         $this->actingAs($this->me)->get('/settings/inbox-address?partial=1')->assertOk()
-            ->assertSee($this->me->inbox_token.'@in.kairo.test')
-            ->assertSee('Scholarship form deadline')->assertSee('office@example.edu')->assertSee('Added to My tasks')
-            ->assertDontSee($other->inbox_token)->assertDontSee('Someone else secret');
-    }
-
-    public function test_a_task_that_was_removed_for_good_shows_as_deleted(): void
-    {
-        $this->deliver($this->me->inbox_token.'@in.kairo.test');
-        InboundEmail::sole()->update(['task_id' => null]);   // khóa ngoại set null khi việc bị xóa hẳn
-
-        $this->actingAs($this->me)->get('/settings/inbox-address?partial=1')->assertOk()->assertSee('Task deleted')->assertDontSee('Task created');
-    }
-
-    public function test_only_the_ten_latest_emails_are_listed(): void
-    {
-        foreach (range(1, 12) as $i) {
-            InboundEmail::create(['user_id' => $this->me->id, 'message_id' => "<$i@x>", 'subject' => "Mail number $i", 'received_at' => now()->addMinutes($i)]);
-        }
-
-        $this->actingAs($this->me)->get('/settings/inbox-address?partial=1')->assertSee('Mail number 12')->assertSee('Mail number 3')
-            ->assertDontSee('Mail number 2<')->assertDontSee('Mail number 1<');
+            ->assertSee($this->me->inbox_token.'@in.kairo.test')->assertDontSee($other->inbox_token);
     }
 
     public function test_generating_a_new_address_stops_the_old_one(): void
@@ -119,7 +95,7 @@ class InboxAddressTest extends TestCase
         $this->assertSame($before, $other->fresh()->inbox_token);
     }
 
-    public function test_page_lists_an_address_for_each_project_i_can_edit_and_where_each_email_went(): void
+    public function test_each_project_shows_its_address_to_owners_and_editors_only(): void
     {
         $projects = app(ProjectService::class);
         $mine = $projects->create($this->me, 'Thesis');
@@ -129,13 +105,11 @@ class InboxAddressTest extends TestCase
         ProjectMember::create(['project_id' => $viewer->id, 'user_id' => $this->me->id, 'role' => ProjectMember::VIEWER]);
         $archived = $projects->create($this->me, 'Old term');
         $archived->forceFill(['archived_at' => now()])->save();
-        $this->deliver("x+p{$mine->id}@in.kairo.test", 'Into the thesis');
-        $this->deliver("x+p{$viewer->id}@in.kairo.test", 'Back to my tasks');
 
-        // Q11: địa chỉ dự án có mã không hiện nữa
-        $this->actingAs($this->me)->get('/settings/inbox-address?partial=1')->assertOk()
-            ->assertSee("x+p{$mine->id}@in.kairo.test")->assertSee("x+p{$editor->id}@in.kairo.test")
-            ->assertDontSee('Read only club')->assertDontSee('Old term')->assertDontSee($this->me->inbox_token.'+p')
-            ->assertSee('Added to Thesis')->assertSee('Added to My tasks');
+        $this->actingAs($this->me)->get("/projects/$mine->id")->assertOk()->assertSee('Add tasks via email')->assertSee("x+p{$mine->id}@in.kairo.test");
+        $this->get("/projects/$editor->id")->assertOk()->assertSee("x+p{$editor->id}@in.kairo.test");
+        $this->get("/projects/$viewer->id")->assertOk()->assertDontSee("x+p{$viewer->id}@");
+        $this->get("/projects/$archived->id")->assertOk()->assertDontSee("x+p{$archived->id}@");
+        $this->get('/settings/inbox-address?partial=1')->assertDontSee("x+p{$mine->id}@");
     }
 }

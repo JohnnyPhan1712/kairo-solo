@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ProjectMember;
 use App\Models\User;
 use App\Services\EmailToTaskService;
 use Illuminate\Http\Request;
 
 /**
- * Module Email-to-task (UC32). Phụ trách: Phát. Settings → Inbox address: địa chỉ chung `x@` (gửi từ email chính hay email phụ
- * đã xác minh) và của từng dự án mình Biên tập được `x+p{id}@`; địa chỉ có mã cho quy tắc tự chuyển tiếp, tạo lại được (2026-11-28).
+ * Module Email-to-task (UC32). Phụ trách: Phát. Settings → Email forwarding: địa chỉ chung `x@` (gửi từ email chính hay email phụ
+ * đã xác minh); địa chỉ có mã cho quy tắc tự chuyển tiếp, tạo lại được (2026-11-28). Địa chỉ dự án ở menu của dự án (2026-11-30).
  */
 class InboxAddressController extends Controller
 {
@@ -22,11 +21,6 @@ class InboxAddressController extends Controller
             'senders' => $user->emails()->whereNotNull('verified_at')->orderBy('id')->pluck('email')
                 ->when($user->hasVerifiedEmail(), fn ($list) => $list->prepend($user->email)),
             'address' => EmailToTaskService::address($user),
-            'projects' => $user->projects()->whereNull('archived_at')
-                ->wherePivotIn('role', [ProjectMember::OWNER, ProjectMember::EDITOR])->orderBy('name')->get()
-                ->map(fn ($p) => ['name' => $p->name, 'address' => EmailToTaskService::shared($p)]),
-            'emails' => $user->inboundEmails()->with('task.project')->latest('received_at')->latest('id')->limit(10)->get(),
-            'tz' => $user->timezone,
         ]);
     }
 

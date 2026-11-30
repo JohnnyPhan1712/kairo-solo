@@ -256,12 +256,6 @@ class User extends Authenticatable implements OAuthenticatable
         return $this->morphMany(Attachment::class, 'attachable');
     }
 
-    /** @return HasMany<InboundEmail, $this> */
-    public function inboundEmails(): HasMany
-    {
-        return $this->hasMany(InboundEmail::class);
-    }
-
     /** @return HasMany<UserEmail, $this> email phụ (Email forwarding kiểu Asana) */
     public function emails(): HasMany
     {
