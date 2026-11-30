@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Models\Task;
 use App\Models\User;
+use App\Services\CollaboratorService;
 use App\Services\TaskDependencyService;
 use App\Services\TaskPresenter;
 use App\Services\TaskService;
@@ -17,14 +18,14 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('update_tasks')]
-#[Description('Update 1-50 tasks: title, description (replaces the whole description), dates, repeat, estimate, milestone, field values (section included), assignee, project, parent, the tasks it waits for, or completed/reopened. Only the fields you send change; send null to clear. Completing a repeating task creates its next occurrence. The batch_id can be passed to undo.')]
+#[Description('Update 1-50 tasks: title, description (replaces the whole description), dates, repeat, estimate, milestone, field values (section included), assignee, project, parent, the tasks it waits for, collaborators (project members who follow the task), or completed/reopened. Only the fields you send change; send null to clear. Completing a repeating task creates its next occurrence. The batch_id can be passed to undo.')]
 class UpdateTasksTool extends KairoTool
 {
-    public function handle(Request $request, TaskService $tasks, TaskDependencyService $dependencies): ResponseFactory
+    public function handle(Request $request, TaskService $tasks, TaskDependencyService $dependencies, CollaboratorService $collaborators): ResponseFactory
     {
         $user = $this->user($request);
 
-        return Response::structured($this->eachTask($request, function (array $item) use ($user, $tasks, $dependencies) {
+        return Response::structured($this->eachTask($request, function (array $item) use ($user, $tasks, $dependencies, $collaborators) {
             $data = Validator::make($item, [
                 'task_id' => ['required', 'integer'],
                 'title' => ['sometimes', 'string', 'max:255'],
@@ -35,9 +36,15 @@ class UpdateTasksTool extends KairoTool
                 'blocked_by' => ['sometimes', 'nullable', 'array', 'max:50'],
                 'blocked_by.*' => ['integer', 'distinct'],
                 'completed' => ['sometimes', 'boolean'],
+                'add_collaborators' => ['sometimes', 'array', 'max:50'],
+                'add_collaborators.*' => ['integer'],
+                'remove_collaborators' => ['sometimes', 'array', 'max:50'],
+                'remove_collaborators.*' => ['integer'],
             ] + self::taskRules())->validate();
             $task = $this->findTask($data['task_id'], $user);
-            if ($user->cannot('update', $task)) {
+            $this->setCollaborators($task, $user, $data, $collaborators);
+            // chỉ đổi collaborator thì như web: Commenter cũng làm được (BR05), không cần quyền sửa việc
+            if (array_diff(array_keys($data), ['task_id', 'add_collaborators', 'remove_collaborators']) && $user->cannot('update', $task)) {
                 throw ValidationException::withMessages(['task_id' => 'You cannot edit this task.']);
             }
             if (array_key_exists('parent_id', $data)) { // trước khi sửa cột: chuyển việc cha có thể đổi dự án
@@ -54,6 +61,22 @@ class UpdateTasksTool extends KairoTool
 
             return ['task' => TaskPresenter::brief($task->fresh(TaskPresenter::BRIEF_WITH), $user), 'next_task_id' => $next?->id];
         }));
+    }
+
+    /** Như hộp Members trên web: thêm, bỏ người khác cần quyền bình luận; tự thêm, tự bỏ mình chỉ cần xem được việc. */
+    private function setCollaborators(Task $task, User $user, array $data, CollaboratorService $collaborators): void
+    {
+        foreach ([...$data['add_collaborators'] ?? [], ...$data['remove_collaborators'] ?? []] as $id) {
+            if ($user->cannot('collaborate', [$task, (int) $id])) {
+                throw ValidationException::withMessages(['task_id' => 'You cannot change who follows this task.']);
+            }
+        }
+        foreach ($data['add_collaborators'] ?? [] as $id) {
+            $collaborators->add($task, User::find($id) ?? throw ValidationException::withMessages(['add_collaborators' => 'Only members of this project can be collaborators.']));
+        }
+        foreach ($data['remove_collaborators'] ?? [] as $id) {
+            $collaborators->remove($task, (int) $id);
+        }
     }
 
     /** Đặt cả danh sách việc chặn (như Asana): thiếu trong danh sách thì gỡ, mới thì thêm; luật ở TaskDependencyService (BR08). */
@@ -79,6 +102,8 @@ class UpdateTasksTool extends KairoTool
             'parent_id' => $schema->integer()->description('Make it a subtask of this task, or null to make it a top-level task'),
             'blocked_by' => $schema->array()->items($schema->integer())->description('The full list of task ids (same project) this task waits for; ids missing from the list are unlinked, [] removes all'),
             'completed' => $schema->boolean()->description('true to complete, false to reopen'),
+            'add_collaborators' => $schema->array()->items($schema->integer())->description('User ids of project members to add as collaborators: they get Inbox and email updates on comments, files and completion'),
+            'remove_collaborators' => $schema->array()->items($schema->integer())->description('User ids to remove as collaborators'),
         ] + self::taskSchema($schema))];
     }
 }

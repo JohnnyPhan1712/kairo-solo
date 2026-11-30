@@ -647,7 +647,7 @@ export default function register(Alpine, cfg) {
         },
         create(over) {
             const at = stamp(this.now);
-            const t = { id: ++this.seq, title: '', project: '', status: 'todo', start: '', due: '', planned: '', estimate: null, assignee: this.me, milestone: false, blockedBy: [], subtasks: [], description: '', files: [], comments: [], createdBy: this.me, createdAt: at, updatedAt: at, completedAt: '', ...over, values: { ...over.values } };
+            const t = { id: ++this.seq, title: '', project: '', status: 'todo', start: '', due: '', planned: '', estimate: null, assignee: this.me, milestone: false, blockedBy: [], collaborators: [], subtasks: [], description: '', files: [], comments: [], createdBy: this.me, createdAt: at, updatedAt: at, completedAt: '', ...over, values: { ...over.values } };
             this.fillSections(t);
             t.pos = t.myPos = Math.max(0, ...this.items.map((x) => Math.max(x.pos, x.myPos))) + 1; // a new task goes last
             this.items.push(t);

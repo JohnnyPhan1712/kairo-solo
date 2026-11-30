@@ -293,7 +293,7 @@
                             {{-- Subtasks (plan 2.3): indented rows under the task, then "Add subtask". They follow the parent and have no section. --}}
                             <template x-if="t.subtasks.length && subsOpen(t)">
                                 <div role="rowgroup" :aria-label="'Subtasks of ' + t.title">
-                                    <template x-for="s in $store.tasks.subsOf(t)" :key="s.id">
+                                    <template x-for="s in subsShown(t)" :key="s.id">
                                         <div>
                                             {{-- 2026-11-22 (Asana): a subtask is a full row: its own item in the store (t below shadows the parent), every
                                                  column the List shows, selected by Ctrl/Shift+click, opened by a click on the row, renamed by a click
@@ -336,6 +336,7 @@
                                             </template>
                                         </div>
                                     </template>
+                                    <div x-show="subsHidden(t)" class="flex h-9 items-center border-b border-line pl-[73px]" role="row">@include('shared.more-subs', ['t' => 't'])</div>
                                     <form x-show="canOrder" class="flex h-9 items-center border-b border-line pl-[73px]" role="row" @submit.prevent="$store.tasks.addSubtask(t, $el.elements.sub.value); $el.elements.sub.value = ''"><div role="cell" class="contents">
                                         <input name="sub" placeholder="Add subtask" aria-label="Add a subtask" autocomplete="off" class="w-full border-0 bg-transparent p-0 text-[13px] focus:outline-none focus:ring-0">
                                     </div></form>

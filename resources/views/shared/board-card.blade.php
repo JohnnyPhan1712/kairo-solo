@@ -77,7 +77,7 @@
          "+ Add subtask" opens a "Write a task name" row with a date and a person. Only who can edit the task changes them. --}}
     <div x-show="t.subtasks.length && boardSubsOpen(t)" x-cloak class="-mx-1 border-t border-line pt-1" data-card-edit>
         <ul class="flex flex-col" :aria-label="'Subtasks of ' + t.title">
-            <template x-for="s in $store.tasks.subsOf(t)" :key="s.id">
+            <template x-for="s in subsShown(t)" :key="s.id">
                 <li class="group/sub flex h-7 min-w-0 items-center gap-1.5 rounded px-1 text-[12px] hover:bg-hover" x-data="{ ed: false }">
                     <button type="button" class="shrink-0 hover:text-ok" :class="s.done ? 'text-ok' : 'text-fg-3'" @click="s.done = !s.done" :disabled="!$store.tasks.canRestore(t)" :aria-label="(s.done ? 'Mark as not done: ' : 'Mark complete: ') + s.title">
                         <span x-show="!s.done"><x-icon name="circle" :size="13" /></span><span x-show="s.done" x-cloak><x-icon name="circle-check" :size="13" /></span>
@@ -98,6 +98,7 @@
                 </li>
             </template>
         </ul>
+        <div x-show="subsHidden(t)" class="flex h-7 items-center px-1">@include('shared.more-subs', ['t' => 't'])</div>
         <template x-if="$store.tasks.canRestore(t)">
             <div x-data="{ adding: false, title: '', due: '', who: '' }">
                 <button type="button" x-show="!adding" class="flex h-7 w-full items-center gap-1.5 rounded px-1 text-[12px] text-fg-3 hover:bg-hover hover:text-fg-2" @click="adding = true; $nextTick(() => $refs.add.focus())"><x-icon name="plus" :size="13" />Add subtask</button>

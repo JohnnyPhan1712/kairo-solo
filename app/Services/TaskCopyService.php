@@ -109,6 +109,8 @@ class TaskCopyService
             'repeat' => $task->repeat,
             'estimate_minutes' => $task->estimate_minutes,
         ])->save();
+        // như Asana: lần kế tiếp giữ người theo dõi (follow chỉ giữ người còn là thành viên)
+        app(CollaboratorService::class)->follow($copy, DB::table('task_collaborators')->where('task_id', $task->id)->pluck('user_id'));
 
         return $copy;
     }

@@ -296,6 +296,15 @@ Table task_dependencies {
   }
 }
 
+Table task_collaborators {
+  task_id bigint [pk, note: 'việc dự án (BR116, 2026-12-01); xóa việc thì xóa theo']
+  user_id bigint [pk, note: 'thành viên dự án theo dõi việc']
+  created_at datetime [note: 'rỗng: chạy bù lúc thêm bảng, email gom coi như theo dõi từ đầu']
+  Indexes {
+    user_id
+  }
+}
+
 Table time_blocks {
   id bigint [pk, increment]
   task_id bigint [not null]
@@ -656,6 +665,8 @@ Ref: messages.author_id > users.id [delete: restrict]
 Ref: comments.task_id > tasks.id [delete: cascade]
 Ref: comments.message_id > messages.id [delete: cascade]
 Ref: comments.page_id > pages.id [delete: cascade]
+Ref: task_collaborators.task_id > tasks.id [delete: cascade]
+Ref: task_collaborators.user_id > users.id [delete: cascade]
 Ref: comments.author_id > users.id [delete: restrict]
 
 Ref: tasks.project_id > projects.id [delete: cascade]

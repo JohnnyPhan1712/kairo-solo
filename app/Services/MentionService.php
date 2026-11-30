@@ -51,6 +51,9 @@ class MentionService
             return;
         }
         $ids = $project->members()->whereIn('user_id', $new)->pluck('user_id');
+        if ($on instanceof Task) {
+            app(CollaboratorService::class)->follow($on, $ids); // 2026-12-01: người được @ trong mô tả thành collaborator
+        }
         DB::table('mention_logs')->insert($ids->map(fn ($id) => [
             'user_id' => $id, 'actor_id' => $actor->id, 'mentionable_type' => $on instanceof Task ? 'task' : 'page',
             'mentionable_id' => $on->id, 'created_at' => now(),

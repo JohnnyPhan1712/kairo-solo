@@ -23,11 +23,13 @@ class InboxNotification extends Model
      * status (2026-11-30, BR110): bài cập nhật trạng thái mới (task_id rỗng; data: project_id, project, update_id, title, status, url, excerpt).
      * status_reminder (2026-11-30, BR114): nhắc viết bài cập nhật trạng thái thứ Sáu (data: project_id, project, url).
      * timer (2026-11-30, BR109): đồng hồ chạy 12 giờ tự dừng (data: minutes, note).
+     * collaborator, completed, attachment (2026-12-01, như Asana): được thêm làm collaborator; việc mình theo dõi đã xong; có tệp mới
+     * (data: name).
      */
-    const TYPES = ['email_task', 'email_project', 'email_issue', 'assigned', 'calendar_batch', 'comment', 'mention', 'message', 'status', 'status_reminder', 'unblocked', 'added', 'meeting', 'budget', 'timesheet', 'timesheet_status', 'timer'];
+    const TYPES = ['email_task', 'email_project', 'email_issue', 'assigned', 'calendar_batch', 'comment', 'mention', 'message', 'status', 'status_reminder', 'unblocked', 'added', 'meeting', 'budget', 'timesheet', 'timesheet_status', 'timer', 'collaborator', 'completed', 'attachment'];
 
     /** Mỗi việc chỉ một dòng của loại này cho một người: báo lại thì đưa dòng cũ lên đầu, chưa đọc, ra khỏi Archive. */
-    const ONE_PER_TASK = ['email_task', 'email_project', 'email_issue', 'assigned', 'unblocked'];
+    const ONE_PER_TASK = ['email_task', 'email_project', 'email_issue', 'assigned', 'unblocked', 'collaborator', 'completed'];
 
     protected function casts(): array
     {

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CalendarEvent;
 use App\Models\Field;
+use App\Models\InboxNotification;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
@@ -338,6 +339,7 @@ class TaskService
             }
             $sub->save();
         }
+        app(CollaboratorService::class)->moved([$task->id, ...$task->subtasks->modelKeys()], $new?->id); // 2026-12-01
     }
 
     /** BR03, BR04: đặt người phụ trách. force: do BR05 đặt lại khi đổi dự án. */
@@ -408,6 +410,10 @@ class TaskService
             $task->save();
             if ($action === 'complete') {
                 $this->dependencies->notifyUnblocked($task, $user);
+                // 2026-12-01, như Asana: collaborator được báo việc xong (Undo xóa dòng theo batch_id)
+                foreach (CollaboratorService::recipients($task, $user->id) as $id) {
+                    InboxNotification::send($id, 'completed', $task, $user->id, ['batch_id' => $this->audit->batchId()]);
+                }
             }
         });
 

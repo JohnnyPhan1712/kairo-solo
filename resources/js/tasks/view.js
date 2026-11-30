@@ -75,6 +75,7 @@ export default function register(Alpine, cfg) {
             renaming: null,
             editing: null, // id of the task whose title is being edited in the list
             collapsed: [],
+            moreSubs: [], // việc cha đã bấm "Load more subtasks": hiện cả việc con bộ lọc ẩn (2026-12-01)
             subFlip: [], // tasks whose subtasks show the other way round from the view's setting (P8: kept per tab in this browser)
             drag: null,
             over: null,

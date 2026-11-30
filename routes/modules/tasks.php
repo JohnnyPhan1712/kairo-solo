@@ -10,8 +10,10 @@
 //   PATCH        /tasks/{task}/status
 //   PATCH        /tasks/{task}/parent (2026-11-19: Convert to › Subtask, Remove as subtask)
 //   POST, DELETE /tasks/{task}/dependencies, /tasks/{task}/dependencies/{blocker}
+//   POST, DELETE /tasks/{task}/collaborators, /tasks/{task}/collaborators/{user} (2026-12-01)
 
 use App\Http\Controllers\InboxController;
+use App\Http\Controllers\TaskCollaboratorController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskDependencyController;
 use Illuminate\Support\Facades\Route;
@@ -32,4 +34,6 @@ Route::middleware('auth')->group(function () {
     Route::patch('/tasks/{task}/parent', [TaskController::class, 'parent'])->whereNumber('task');
     Route::post('/tasks/{task}/dependencies', [TaskDependencyController::class, 'store']);
     Route::delete('/tasks/{task}/dependencies/{blocker}', [TaskDependencyController::class, 'destroy']);
+    Route::post('/tasks/{task}/collaborators', [TaskCollaboratorController::class, 'store'])->whereNumber('task'); // 2026-12-01
+    Route::delete('/tasks/{task}/collaborators/{user}', [TaskCollaboratorController::class, 'destroy'])->whereNumber(['task', 'user']);
 });

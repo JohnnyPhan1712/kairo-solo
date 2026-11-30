@@ -141,6 +141,7 @@ class SearchResultsTest extends TestCase
 
         $this->assertSame(['Ship today'], $this->titles(['q' => 'ship', 'assignee' => $this->lan->id]));
         $this->assertSame(['Ship done'], $this->titles(['q' => 'ship', 'status' => 'done']));
+        $this->assertSame(['Ship today'], $this->titles(['q' => 'ship', 'collaborator' => $this->lan->id])); // người phụ trách tự theo dõi
         $this->assertSame(['Ship mine'], $this->titles(['q' => 'ship', 'project' => 'my']));
         $this->assertSame(['Ship today'], $this->titles(['q' => 'ship', 'due' => 'today']));
         $this->assertSame(['Ship today'], $this->titles(['q' => 'ship', 'due' => 'range', 'from' => now()->subDay()->toDateString(), 'to' => now()->addDay()->toDateString()]));

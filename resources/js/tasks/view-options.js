@@ -683,6 +683,15 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
     subsOpen(t) {
         return (this.cfg.subtasks === 'expanded') !== this.subFlip.includes(t.id);
     },
+    // 2026-12-01, như Asana: việc con (List, Board, Gantt) cũng qua bộ lọc; việc con bị ẩn gom thành dòng "Load more subtasks",
+    // bấm thì hiện hết. Việc cha không khớp thì cả cây ẩn (đã có: chỉ việc cha khớp mới vẽ). My tasks giữ nguyên.
+    subsShown(t) {
+        const all = this.st.subsOf(t);
+        return this.mode === 'my' || this.moreSubs.includes(t.id) ? all : all.filter((s) => !this.st.get(s.id) || this.match(this.st.get(s.id)));
+    },
+    subsHidden(t) {
+        return t.subtasks.length - this.subsShown(t).length;
+    },
     // Như Asana: việc cha đang thu gọn hiện tổng phút của nó và mọi việc con (Estimated, Actual); mở ra thì mỗi dòng giờ riêng
     rolled(t, key) {
         return t.subtasks.length && !this.subsOpen(t) && this.cfg.subTotals !== false ? this.st.sumMins(t, key) : t[key] || 0;

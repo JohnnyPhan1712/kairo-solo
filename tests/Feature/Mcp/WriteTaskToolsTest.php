@@ -95,4 +95,26 @@ class WriteTaskToolsTest extends McpTestCase
         $this->assertNull($task->fresh()->assignee_id);
         $this->assertSame(Task::TODO, $task->fresh()->status);
     }
+
+    public function test_update_tasks_adds_and_removes_collaborators_like_the_members_box(): void
+    {
+        $team = $this->project($this->me, 'Team', $this->other, ProjectMember::VIEWER);
+        $task = $this->task('Report', ['project_id' => $team->id]);
+        $outsider = User::factory()->create();
+
+        $results = $this->data($this->mcp('update_tasks', ['tasks' => [
+            ['task_id' => $task->id, 'add_collaborators' => [$this->other->id]],
+            ['task_id' => $task->id, 'add_collaborators' => [$outsider->id]],
+        ]]), 'results');
+        $this->assertSame([true, false], array_column($results, 'ok'));
+        $this->assertTrue($task->collaborators()->whereKey($this->other->id)->exists());
+
+        // Viewer: tự rời được, không bỏ được người khác
+        $results = $this->data($this->mcp('update_tasks', ['tasks' => [
+            ['task_id' => $task->id, 'remove_collaborators' => [$this->me->id]],
+            ['task_id' => $task->id, 'remove_collaborators' => [$this->other->id]],
+        ]], $this->other), 'results');
+        $this->assertSame([false, true], array_column($results, 'ok'));
+        $this->assertSame([$this->me->id], $task->collaborators()->pluck('users.id')->all());
+    }
 }
