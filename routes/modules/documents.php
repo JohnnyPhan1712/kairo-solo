@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\McpUploadController;
 use Illuminate\Support\Facades\Route;
 
 // Module Tài liệu và Page (UC23, UC24; BR20, BR21) — Phụ trách: Ân
@@ -30,3 +31,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/pages/{page}/move', [DocumentController::class, 'movePage']); // 2026-11-21: Move to…
     Route::post('/pages/{page}/editing', [DocumentController::class, 'editingPage']);
 });
+
+// 2026-12-01: link tải tệp của tool MCP `create_upload_link` (agent chạy curl, không phiên): gỡ nhóm web như webhook email;
+// link ký + mã dùng một lần là chìa khóa (McpUploadController)
+Route::post('/mcp-uploads/{token}', McpUploadController::class)->name('mcp.upload')
+    ->where('token', '[A-Za-z0-9]{40}')->withoutMiddleware('web')->middleware('throttle:mcp-upload');

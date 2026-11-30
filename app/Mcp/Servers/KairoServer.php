@@ -40,6 +40,7 @@ class KairoServer extends Server
         Tools\DeletePageTool::class,
         Tools\GetAttachmentsTool::class,
         Tools\AddLinkTool::class,
+        Tools\CreateUploadLinkTool::class,
         Tools\GetMyTasksTool::class,
         Tools\GetProjectTasksTool::class,
         Tools\SearchTasksTool::class,
