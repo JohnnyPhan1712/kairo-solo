@@ -18,7 +18,7 @@
                     @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Column menu: ' + c.label"><x-icon name="chevron-down" :size="14" /></button>
         </x-slot:trigger>
         <ul role="menu" :aria-label="c.label + ' column'" x-data="{ sub: '' }" x-effect="open || (sub = '')">
-            <template x-if="c.field && !c.field.locked">
+            <template x-if="c.field && $store.tasks.canField(c.field)">
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="close(); openField(c.field)"><x-icon name="pencil" :size="15" class="text-fg-3" />Edit field</button></li>
             </template>
             {{-- 2026-11-19: Category của Documents (danh sách option của nơi này; My tasks: của My files) --}}
@@ -62,7 +62,7 @@
                 </li>
             </template>
             <li><button type="button" role="menuitem" class="{{ $item }}" @click="toggleCol(c.key, false); close()"><x-icon name="eye" :size="15" class="text-fg-3" />Hide column</button></li>
-            <template x-if="c.field && !c.field.system && !c.field.locked">
+            <template x-if="c.field && !c.field.system && $store.tasks.canField(c.field)">
                 <li class="mt-1 border-t border-line pt-1"><button type="button" role="menuitem" class="{{ $item }} text-danger" @click="close(); askDeleteField(c.field)"><x-icon name="trash-2" :size="15" />Delete field</button></li>
             </template>
         </ul>

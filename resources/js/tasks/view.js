@@ -214,7 +214,7 @@ export default function register(Alpine, cfg) {
             },
             // Who can save the tabs: me in My tasks, owners and editors of a project that is not archived.
             get canSave() {
-                return this.mode === 'my' || this.st.canTalk(this.code);
+                return this.mode === 'my' || this.st.canEdit(this.code);
             },
             // A project view has unsaved changes: show "Save view".
             get dirty() {
@@ -250,6 +250,7 @@ export default function register(Alpine, cfg) {
             // Click a tab to open it; click the open tab for its menu (like Asana).
             tabClick(v) {
                 if (v.id !== this.activeId) return this.openView(v.id);
+                if (!this.canSave) return;
                 this.tabMenu = this.tabMenu === v.id ? null : v.id;
             },
             // The + menu: List, Board, Calendar, Timeline any number of times; the others only when they were removed.
@@ -461,7 +462,7 @@ export default function register(Alpine, cfg) {
             // Người chọn được: Biên tập của dự án (Chủ dự án luôn sửa được, Chỉ xem không bao giờ)
             get accessEditors() {
                 const p = this.st.project(this.code) || {};
-                return (p.members || []).filter((n) => !(p.viewers || []).includes(n) && n !== this.st.me);
+                return (p.members || []).filter((n) => !(p.readers || []).includes(n) && n !== this.st.me);
             },
             async saveAccess() {
                 const { f, access, editors } = this.accessForm;
@@ -596,6 +597,7 @@ export default function register(Alpine, cfg) {
             // ---- tasks
             // The toolbar "Add task": into the first group when the tasks are grouped by a field, else a row above the list.
             addTop(milestone = false) {
+                if (!this.canOrder) return;
                 if (this.type === 'calendar') {
                     this.navToday();
                     this.startAdd('d:' + iso(this.st.now)); // Month keeps the 1st in calAt
@@ -603,6 +605,7 @@ export default function register(Alpine, cfg) {
                 this.addMs = milestone;
             },
             startAdd(key) {
+                if (!this.canOrder) return;
                 this.stopEditing();
                 this.addMs = false;
                 this.menu = null;
@@ -670,6 +673,7 @@ export default function register(Alpine, cfg) {
             },
             // sub: hàng việc con dưới việc cha (khóa 's' + id), để hàng riêng của cùng việc con ở My tasks không mở ô theo
             startEdit(t, sub = false) {
+                if (!this.st.canRestore(t)) return void (this.panel = t.id); // chỉ đọc: bấm tên mở chi tiết
                 this.stopEditing();
                 this.editing = sub ? 's' + t.id : t.id;
                 this.draft = t.title;
@@ -711,7 +715,7 @@ export default function register(Alpine, cfg) {
             // ---- custom order (BR22): drag a row or card onto another one, or Move up / Move down from the grip menu.
             // The project order is shared, so only owners and editors change it; My tasks is mine.
             get canOrder() {
-                return this.mode === 'my' || this.st.canTalk(this.code);
+                return this.mode === 'my' || this.st.canEdit(this.code);
             },
             orderHint() {
                 this.$dispatch('app-toast', `Sorted by ${this.sorts[this.sortKey]}. Clear the sort to drag tasks into your own order.`);
@@ -806,6 +810,7 @@ export default function register(Alpine, cfg) {
                 window.taskSync.options(f, next, move);
             },
             startSection(after) {
+                if (!this.canOrder) return;
                 this.stopEditing();
                 this.menu = null;
                 this.newSection = { after };

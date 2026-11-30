@@ -35,7 +35,7 @@ class AcceptMeetingSuggestionsTool extends KairoTool
             throw ValidationException::withMessages(['meeting_id' => 'Meeting not found.']);
         }
         if ($user->cannot('update', $meeting)) {
-            throw ValidationException::withMessages(['meeting_id' => 'You cannot add tasks from this meeting (viewer or archived project).']);
+            throw ValidationException::withMessages(['meeting_id' => 'You cannot add tasks from this meeting (not an editor, or archived project).']);
         }
         $known = collect($meeting->suggestions ?? [])->keyBy('id');
         $items = array_map(function ($item) use ($known) {

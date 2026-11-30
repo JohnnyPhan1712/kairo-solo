@@ -134,11 +134,12 @@ export default function register(Alpine) {
         roles: {
             owner: ['Owner', 'Full access to change settings, modify, or delete the project.'],
             editor: ['Editor', 'Can add, edit, and delete anything in the project.'],
+            commenter: ['Commenter', 'Can comment, but can\'t edit anything in the project.'],
             viewer: ['Viewer', 'Can view, but can\'t add comments or edit the project.'],
         },
         members: [],
         pending: [],
-        links: { editor: null, viewer: null },
+        links: { editor: null, commenter: null, viewer: null },
         text: '',
         role: 'editor',
         problems: [],
@@ -151,7 +152,7 @@ export default function register(Alpine) {
         async load() {
             try {
                 const d = await api('GET', this.base + '/members');
-                Object.assign(this, { owner: d.owner, transfer: d.transfer, members: d.members, pending: d.pending, links: { editor: null, viewer: null, ...d.links }, loaded: true });
+                Object.assign(this, { owner: d.owner, transfer: d.transfer, members: d.members, pending: d.pending, links: { editor: null, commenter: null, viewer: null, ...d.links }, loaded: true });
             } catch (e) {
                 this.fail(e);
             }
@@ -200,14 +201,14 @@ export default function register(Alpine) {
             m.role = role;
             try {
                 await api('PATCH', `${this.base}/members/${m.id}`, { role });
-                this.$dispatch('app-toast', `${m.name} is now ${role === 'editor' ? 'an Editor' : 'a Viewer'}`);
+                this.$dispatch('app-toast', `${m.name} is now ${role === 'editor' ? 'an' : 'a'} ${this.label(role)}`);
             } catch (e) {
                 m.role = was;
                 this.fail(e);
             }
         },
         // Chỉ Biên tập thành Chủ dự án được (BR13); dự án đã lưu trữ chỉ còn việc chuyển chủ
-        rolesFor(m) { return [...(this.transfer && m.role === 'editor' ? ['owner'] : []), ...(this.owner ? ['editor', 'viewer'] : [])] },
+        rolesFor(m) { return [...(this.transfer && m.role === 'editor' ? ['owner'] : []), ...(this.owner ? ['editor', 'commenter', 'viewer'] : [])] },
         async makeOwner(m) {
             try {
                 await api('PUT', `${this.base}/owner`, { user_id: m.id });

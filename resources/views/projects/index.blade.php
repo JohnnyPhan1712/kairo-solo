@@ -3,7 +3,7 @@
     $statusLabels = ['on_track' => 'On track', 'at_risk' => 'At risk', 'off_track' => 'Off track', 'on_hold' => 'On hold', 'complete' => 'Complete', 'dropped' => 'Dropped'];
     $filters = [
         'owner' => ['Owner', $projects->pluck('owner')->filter()->unique()->mapWithKeys(fn ($o) => [$o => $o])->all()],
-        'role' => ['Your role', ['owner' => 'Owner', 'editor' => 'Editor', 'viewer' => 'Viewer']],
+        'role' => ['Your role', ['owner' => 'Owner', 'editor' => 'Editor', 'commenter' => 'Commenter', 'viewer' => 'Viewer']],
         // Set status của dự án, rồi (sau đường kẻ) Active/Archived; hai nhóm lọc AND (projects.js match)
         'status' => ['Status', $statusLabels + ['none' => 'No status', 'active' => 'Active', 'archived' => 'Archived']],
     ];

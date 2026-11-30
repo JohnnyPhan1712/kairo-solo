@@ -10,7 +10,7 @@
                  $dispatch('app-toast', 'Message sent to the members of ' + st.pname(code));
              } }">
         <div class="mx-auto flex max-w-[760px] flex-col gap-4 px-6 pt-5 pb-24">
-            <template x-if="st.canTalk(code)">
+            <template x-if="st.canEdit(code)">
                 <div class="rounded-lg border border-line bg-panel">
                     <button type="button" x-show="!writing" class="flex h-14 w-full items-center gap-3 px-4 text-left text-[14px] text-fg-3 hover:text-fg-2" @click="writing = true">
                         <x-avatar-js expr="st.me" :size="28" />Send message to members
@@ -48,7 +48,7 @@
                 <article class="rounded-lg border border-line bg-panel" :class="openMsg === m.id && 'hist-new'" :aria-label="m.title" x-init="openMsg === m.id && $nextTick(() => $el.scrollIntoView({ block: 'start' }))">
                     <header class="flex items-center gap-2 border-b border-line px-4 py-2 text-[12px] text-fg-3">
                         <x-icon name="users" :size="13" /><span x-text="'Visible to the members of ' + st.pname(code)"></span>
-                        <template x-if="m.by === st.me && st.canTalk(code)">
+                        <template x-if="m.by === st.me && st.canEdit(code)">
                             <span class="ml-auto flex items-center gap-2">
                                 <button type="button" x-show="ask !== m.id" class="btn btn-quiet btn-icon btn-sm" @click="ask = m.id" :aria-label="'Delete message ' + m.title" title="Delete message"><x-icon name="trash-2" :size="14" /></button>
                                 <span x-show="ask === m.id" class="flex items-center gap-2 text-fg-2">Delete it and its replies?

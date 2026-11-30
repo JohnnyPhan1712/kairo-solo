@@ -10,7 +10,7 @@
             </div>
             <fieldset class="flex flex-col gap-1 p-5">
                 <legend class="mb-2 text-[13px] text-fg-2">Who can edit this field and its values on tasks</legend>
-                <template x-for="o in [['all', 'Project members', 'Owners and editors (viewers never edit)'], ['owner', 'Only the project owner', 'Others see a lock on the field'], ['selected', 'Project owner and chosen members', 'Pick editors who can change it']]" :key="o[0]">
+                <template x-for="o in [['all', 'Project members', 'Owners and editors (commenters and viewers never edit)'], ['owner', 'Only the project owner', 'Others see a lock on the field'], ['selected', 'Project owner and chosen members', 'Pick editors who can change it']]" :key="o[0]">
                     <label class="flex cursor-pointer items-start gap-3 rounded-md p-2 hover:bg-hover">
                         <input type="radio" class="mt-1" name="access" :value="o[0]" x-model="accessForm.access">
                         <span><span class="block text-[13px] font-semibold" x-text="o[1]"></span><span class="block text-[12px] text-fg-3" x-text="o[2]"></span></span>

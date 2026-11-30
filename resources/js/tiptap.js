@@ -939,6 +939,18 @@ export function lookComments(editor, open, active) {
     editor.view.dispatch(editor.state.tr.setMeta(lookKey, { open, active }).setMeta('addToHistory', false));
 }
 // Vị trí đầu tiên của chữ thuộc luồng (để cuộn tới), null khi chữ đã bị xóa
+// Đoạn chữ from..to đếm theo ký tự qua các text node (máy chủ đếm cùng cách, DocumentService::markNode)
+export function textSpan(doc, from, to) {
+    const span = { from: 0, to: 0, text: '' };
+    doc.descendants((n, pos) => {
+        if (!n.isText) return;
+        const cut = (at) => n.text.slice(0, Math.max(0, at - pos));
+        span.from += [...cut(from)].length;
+        span.to += [...cut(to)].length;
+        span.text += n.text.slice(Math.max(0, from - pos), Math.max(0, to - pos));
+    });
+    return span;
+}
 export function threadPos(doc, thread) {
     let at = null;
     doc.descendants((n, pos) => {

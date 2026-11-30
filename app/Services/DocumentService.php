@@ -201,6 +201,56 @@ class DocumentService
         });
     }
 
+    /**
+     * BR16, bình luận gắn chữ của Commenter (không có quyền lưu page): tô luồng $thread lên đoạn chữ từ ký tự from tới to,
+     * đếm qua các text node theo thứ tự trong page. Chữ ở đó không còn như người viết thấy thì từ chối (409).
+     */
+    public function markThread(Page $page, User $actor, string $thread, array $mark): void
+    {
+        DB::transaction(function () use ($page, $actor, $thread, $mark) {
+            $page->setRawAttributes(Page::lockForUpdate()->findOrFail($page->id)->getAttributes(), true);
+            $at = 0;
+            $seen = '';
+            $content = $this->markNode($page->content ?? [], $thread, (int) $mark['from'], (int) $mark['to'], $at, $seen);
+            if (Str::trim($seen) === '' || Str::trim($seen) !== Str::trim($mark['text'])) {
+                abort(409, 'This page was changed meanwhile. Reload it and select the text again.');
+            }
+            $this->writePage($page, $actor, ['content' => $content]);
+        });
+    }
+
+    private function markNode(array $node, string $thread, int $from, int $to, int &$at, string &$seen): array
+    {
+        $out = [];
+        foreach ($node['content'] ?? [] as $child) {
+            if (($child['type'] ?? '') !== 'text') {
+                $out[] = $this->markNode($child, $thread, $from, $to, $at, $seen);
+
+                continue;
+            }
+            $text = (string) $child['text'];
+            [$a, $b] = [max($from - $at, 0), min($to - $at, mb_strlen($text))];
+            $at += mb_strlen($text);
+            // Mã không mang dấu tô được (codeBlock, mark code loại mọi mark khác)
+            $plain = ($node['type'] ?? '') === 'codeBlock' || in_array('code', array_column($child['marks'] ?? [], 'type'));
+            if ($b <= $a || $plain) {
+                $seen .= $b > $a ? mb_substr($text, $a, $b - $a) : '';
+                $out[] = $child;
+
+                continue;
+            }
+            $seen .= mb_substr($text, $a, $b - $a);
+            $marked = [...$child['marks'] ?? [], ['type' => 'comment', 'attrs' => ['thread' => $thread]]];
+            foreach ([[0, $a, null], [$a, $b, $marked], [$b, mb_strlen($text), null]] as [$i, $j, $marks]) {
+                if ($j > $i) {
+                    $out[] = ['text' => mb_substr($text, $i, $j - $i)] + ($marks ? ['marks' => $marks] : []) + $child;
+                }
+            }
+        }
+
+        return isset($node['content']) ? ['content' => $out] + $node : $node;
+    }
+
     private function pageConflict(Page $page, User $actor): JsonResponse
     {
         $last = $page->auditLogs()->with('user:id,name')->latest('id')->first();

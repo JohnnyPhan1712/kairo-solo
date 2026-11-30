@@ -22,7 +22,7 @@
                     <x-popover id="share-role" panel-class="w-72 p-1" align="right">
                         <x-slot:trigger><button type="button" class="btn btn-quiet" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Role: ' + label(role)"><span x-text="label(role)"></span><x-icon name="chevron-down" :size="14" /></button></x-slot:trigger>
                         <div role="menu" aria-label="Role">
-                            <template x-for="r in ['editor', 'viewer']" :key="r">
+                            <template x-for="r in ['editor', 'commenter', 'viewer']" :key="r">
                                 <button type="button" role="menuitemradio" :aria-checked="role === r" class="role-item" @click="role = r; close()"><span class="w-4 shrink-0"><x-icon name="check" :size="14" x-show="role === r" /></span><span><b x-text="label(r)"></b><small x-text="roles[r][1]"></small></span></button>
                             </template>
                         </div>
@@ -41,7 +41,7 @@
             <div x-show="loaded && owner" class="px-5 py-4 border-b border-line">
                 <h3 class="text-[13px] font-semibold">Invite link</h3>
                 <p class="mt-0.5 text-[12px] text-fg-3">Send it in a chat. People sign in @if (config('app.registration'))or create an account @endif first, then join.</p>
-                @foreach (['editor' => 'can change tasks', 'viewer' => 'can only read'] as $r => $what)
+                @foreach (['editor' => 'can change tasks', 'commenter' => 'can comment', 'viewer' => 'can only read'] as $r => $what)
                     <div class="mt-3">
                         <div class="flex items-center gap-2.5">
                             <input type="checkbox" role="switch" class="switch" :checked="!!links.{{ $r }}" aria-label="{{ ucfirst($r) }} link" @change="setLink('{{ $r }}', links.{{ $r }} ? 'off' : 'on')">

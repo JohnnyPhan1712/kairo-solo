@@ -770,8 +770,13 @@ class AuditService
         }
         $role = $project->roleOf($user);
 
-        return ($isProject ? $role === ProjectMember::OWNER : in_array($role, [ProjectMember::OWNER, ProjectMember::EDITOR]))
-            ? null : 'You no longer have edit access to this project.';
+        $ok = match (true) {
+            $isProject => $role === ProjectMember::OWNER,
+            $role === ProjectMember::COMMENTER && $log->auditable_type === 'comment' => ($model->author_id ?? $log->user_id) === $user->id, // BR16: bình luận của mình
+            default => in_array($role, ProjectMember::WORKERS),
+        };
+
+        return $ok ? null : 'You no longer have edit access to this project.';
     }
 
     // ---------- Tiện ích ----------

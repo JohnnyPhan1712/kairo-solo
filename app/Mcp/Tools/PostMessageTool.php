@@ -23,7 +23,7 @@ class PostMessageTool extends KairoTool
             'mentions' => 'nullable|array|max:100', 'mentions.*' => 'integer']);
         $project = $this->findProject($in['project_id'], $user);
         if ($user->cannot('edit', $project)) {
-            throw ValidationException::withMessages(['project_id' => 'You cannot post in this project (viewer or archived).']);
+            throw ValidationException::withMessages(['project_id' => 'You cannot post in this project (not an editor, or archived).']);
         }
 
         return Response::structured(['message' => $comments->presentMessage($comments->send($project, $user, $in['title'], $in['body'], $in['mentions'] ?? []))]);

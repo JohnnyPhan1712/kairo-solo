@@ -104,7 +104,7 @@ class MembershipService
         try {
             Mail::to($user->email)->queue(new NotificationMail('added', "{$by->name} added you to {$project->name} on Kairo", [
                 'name' => $user->name, 'by' => $by->name, 'project' => $project->name,
-                'as' => $role === ProjectMember::EDITOR ? 'an Editor' : 'a Viewer', 'url' => route('projects.show', $project),
+                'as' => ProjectMember::as($role), 'url' => route('projects.show', $project),
             ]));
         } catch (Throwable) {
             // như lời mời (UC17 2b): đã vào dự án và có dòng Inbox; thư không vào được hàng đợi thì thôi
@@ -141,7 +141,7 @@ class MembershipService
         });
     }
 
-    /** UC17 1b; BR13: không hạ vai trò Chủ dự án. Hạ xuống Viewer thì việc đang giao về chưa giao như khi gỡ (rà soát L4). */
+    /** UC17 1b; BR13: không hạ vai trò Chủ dự án. Hạ xuống Commenter, Viewer thì việc đang giao về chưa giao như khi gỡ (rà soát L4). */
     public function changeRole(ProjectMember $member, string $role): void
     {
         $this->audit->batch(function () use ($member, $role) {
@@ -149,7 +149,7 @@ class MembershipService
             if ($member->role === ProjectMember::OWNER) {
                 throw ValidationException::withMessages(['role' => 'The owner cannot be demoted. A project always has one owner.']);
             }
-            if ($role === ProjectMember::VIEWER) {
+            if (! in_array($role, ProjectMember::WORKERS)) {
                 $this->unassign($member);
             }
             $member->update(['role' => $role]);

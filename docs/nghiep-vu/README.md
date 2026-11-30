@@ -64,29 +64,31 @@ Cập nhật: YYYY-MM-DD · Route: `routes/modules/<file>.php`
 | Gemini | Ngoài | Viết biên bản, gợi ý việc từ bản chép lời |
 | Ứng dụng MCP (Claude…) | Ngoài | Gọi tool của Kairo thay người dùng sau khi được cho phép qua OAuth |
 
-Chủ dự án, Biên tập, Chỉ xem là **vai trò** của Người dùng trong từng dự án, không phải tác nhân riêng.
+Chủ dự án, Biên tập, Bình luận (Commenter), Chỉ xem là **vai trò** của Người dùng trong từng dự án, không phải tác nhân riêng.
 
 ## Ma trận phân quyền trong dự án
 
-| Chức năng | Chủ dự án | Biên tập | Chỉ xem |
-|---|:-:|:-:|:-:|
-| Xem dự án, việc và mọi view (kể cả Dashboard, Documents, Page, Messages), đọc bình luận | ✓ | ✓ | ✓ |
-| Xem History, Activity, bảng Contribution; Export CSV, xuất minh chứng đóng góp | ✓ | ✓ | ✓ |
-| Bình luận việc, gửi và trả lời message; sửa, xóa bình luận và xóa message của chính mình | ✓ | ✓ | |
-| Tạo, sửa, hoàn thành, giao việc; quản lý section, field, view (kể cả Save view), phụ thuộc, tài liệu và page; Import CSV | ✓ | ✓ | |
-| Sửa field bị giới hạn bằng Field access (giá trị trên việc, tên, option, xóa) | ✓ | ✓ (khi được chọn) | |
-| Đặt Field access cho field dự án | ✓ | | |
-| Xóa việc | ✓ | ✓ | |
-| Hoàn tác ngay (Undo) | ✓ (thao tác của mình) | ✓ (thao tác của mình) | |
-| Undo import ở dòng Activity | ✓ (mọi lần nhập) | ✓ (lần mình nhập) | |
-| Khôi phục giá trị cũ từ History | ✓ | ✓ | |
-| Khôi phục từ Trash (Trash của mỗi người chỉ có mục người đó xóa) | ✓ (mục do mình xóa) | ✓ (mục do mình xóa) | |
-| Restore mục người khác xóa, từ dòng xóa trong Activity | ✓ | | |
-| Sửa thông tin, lưu trữ, xóa dự án | ✓ | | |
-| Mời (email hoặc link), thu hồi lời mời, đổi vai trò, gỡ thành viên | ✓ | | |
+| Chức năng | Chủ dự án | Biên tập | Bình luận | Chỉ xem |
+|---|:-:|:-:|:-:|:-:|
+| Xem dự án, việc và mọi view (kể cả Dashboard, Documents, Page, Messages), đọc bình luận | ✓ | ✓ | ✓ | ✓ |
+| Xem History, Activity, bảng Contribution; Export CSV, xuất minh chứng đóng góp | ✓ | ✓ | ✓ | ✓ |
+| Bình luận việc và page, trả lời message; sửa, xóa (kèm Undo) bình luận của chính mình | ✓ | ✓ | ✓ | |
+| Gửi message mới, xóa message của chính mình; đính tệp, ảnh vào bình luận; Resolve luồng ở page | ✓ | ✓ | | |
+| Tạo, sửa, hoàn thành, giao việc; quản lý section, field, view (kể cả Save view), phụ thuộc, tài liệu và page; Import CSV | ✓ | ✓ | | |
+| Sửa field bị giới hạn bằng Field access (giá trị trên việc, tên, option, xóa) | ✓ | ✓ (khi được chọn) | | |
+| Đặt Field access cho field dự án | ✓ | | | |
+| Xóa việc | ✓ | ✓ | | |
+| Hoàn tác ngay (Undo) | ✓ (thao tác của mình) | ✓ (thao tác của mình) | | |
+| Undo import ở dòng Activity | ✓ (mọi lần nhập) | ✓ (lần mình nhập) | | |
+| Khôi phục giá trị cũ từ History | ✓ | ✓ | | |
+| Khôi phục từ Trash (Trash của mỗi người chỉ có mục người đó xóa) | ✓ (mục do mình xóa) | ✓ (mục do mình xóa) | | |
+| Restore mục người khác xóa, từ dòng xóa trong Activity | ✓ | | | |
+| Sửa thông tin, lưu trữ, xóa dự án | ✓ | | | |
+| Mời (email hoặc link), thu hồi lời mời, đổi vai trò, gỡ thành viên | ✓ | | | |
 
 - Việc cá nhân (không thuộc dự án) chỉ người phụ trách xem được.
-- Người Chỉ xem vẫn lọc, sắp xếp, nhóm trong view của dự án cho riêng mình (thay đổi tạm, BR11) nhưng không lưu view.
+- Người Bình luận ngoài phần bình luận ở trên giống hệt Chỉ xem: chỗ nào ở các file module ghi Chỉ xem (Viewer) không sửa, không được giao việc, không ghi giờ thì Bình luận cũng vậy. Code lấy người làm được việc bằng `ProjectMember::WORKERS`, không viết "khác Viewer".
+- Người Chỉ xem, Bình luận vẫn lọc, sắp xếp, nhóm trong view của dự án cho riêng mình (thay đổi tạm, BR11) nhưng không lưu view.
 - Quản trị viên **không** xem nội dung việc của người khác, kể cả trong nhật ký.
 - Mọi kiểm tra quyền ở máy chủ bằng Policy, không dựa vào ẩn hiện nút; mọi thao tác khôi phục cũng ghi nhật ký.
 

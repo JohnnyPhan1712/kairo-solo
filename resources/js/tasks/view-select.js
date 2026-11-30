@@ -121,6 +121,7 @@ export default () => ({
         this.$nextTick(() => subs?.querySelector('input[name=sub]')?.focus());
     },
     startAddAt(a) {
+        if (!this.canOrder) return;
         this.stopEditing();
         this.addAt = a;
         this.focusIn('[data-add-at]');

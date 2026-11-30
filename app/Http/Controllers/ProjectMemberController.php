@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use App\Models\ProjectInvitation;
+use App\Models\ProjectMember;
 use App\Models\User;
 use App\Services\MembershipService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Module Dự án (UC17): hộp Share. Ai trong dự án cũng xem được danh sách thành viên; mời, đổi vai trò, gỡ: Chủ dự án
@@ -43,7 +45,7 @@ class ProjectMemberController extends Controller
     public function store(Request $request, Project $project)
     {
         $this->manage($project);
-        $data = $request->validate(['emails' => ['required', 'array', 'max:50'], 'emails.*' => ['string', 'max:255'], 'role' => ['required', 'in:editor,viewer']]);
+        $data = $request->validate(['emails' => ['required', 'array', 'max:50'], 'emails.*' => ['string', 'max:255'], 'role' => ['required', Rule::in(ProjectMember::GIVEN)]]);
         $result = $this->members->invite($project, $request->user(), $data['emails'], $data['role']);
 
         return response()->json([
@@ -68,7 +70,7 @@ class ProjectMemberController extends Controller
     public function link(Request $request, Project $project)
     {
         $this->manage($project);
-        $data = $request->validate(['role' => ['required', 'in:editor,viewer'], 'action' => ['required', 'in:on,reset,off']]);
+        $data = $request->validate(['role' => ['required', Rule::in(ProjectMember::GIVEN)], 'action' => ['required', 'in:on,reset,off']]);
         $link = $this->members->link($project, $request->user(), $data['role'], $data['action']);
 
         return response()->json(['url' => $link ? route('invitations.show', $link->token) : null]);
@@ -77,7 +79,7 @@ class ProjectMemberController extends Controller
     public function update(Request $request, Project $project, User $user)
     {
         $this->manage($project);
-        $this->members->changeRole($project->members()->where('user_id', $user->id)->firstOrFail(), $request->validate(['role' => ['required', 'in:editor,viewer']])['role']);
+        $this->members->changeRole($project->members()->where('user_id', $user->id)->firstOrFail(), $request->validate(['role' => ['required', Rule::in(ProjectMember::GIVEN)]])['role']);
 
         return response()->noContent();
     }

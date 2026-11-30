@@ -1,4 +1,4 @@
-{{ $invitation->inviter->name }} invited you to join "{{ $invitation->project->name }}" on Kairo as {{ $invitation->role === 'editor' ? 'an Editor' : 'a Viewer' }}.
+{{ $invitation->inviter->name }} invited you to join "{{ $invitation->project->name }}" on Kairo as {{ App\Models\ProjectMember::as($invitation->role) }}.
 
 Join the project:
 {{ route('invitations.show', $invitation->token) }}

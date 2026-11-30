@@ -1,7 +1,7 @@
 @php
     // UC22, FR21, BR17. Chép từ mockup/invite; trạng thái do MembershipService::check quyết định.
     $by = $invitation?->inviter?->name ?? 'the project owner';
-    $roleName = $invitation?->role === 'editor' ? 'Editor' : 'Viewer';
+    $roleName = ucfirst($invitation->role ?? 'viewer');
     $refusal = [
         'missing' => ['This invitation link does not work', 'It was withdrawn, replaced by a new link, or never existed.', 'Ask the person who sent it for a new invitation or invite link.'],
         'expired' => ['The invitation has expired', 'Invitations by email are good for 7 days.', "Ask $by to invite you again."],
@@ -23,7 +23,7 @@
             </div>
         </div>
         <p class="mt-3 max-w-[400px] text-[13px] text-fg-3">
-            {{ $roleName === 'Editor' ? 'Editors can create and change tasks, pages and files.' : 'Viewers can read everything but cannot change anything.' }}
+            {{ ['Editor' => 'Editors can create and change tasks, pages and files.', 'Commenter' => 'Commenters can read everything, comment and reply to messages, but cannot change anything else.', 'Viewer' => 'Viewers can read everything but cannot change anything.'][$roleName] }}
             Everyone in the project sees your name and your tasks in it.
         </p>
 

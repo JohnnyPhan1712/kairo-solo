@@ -36,7 +36,7 @@ class TimesheetService
      */
     public function projectIds(User $user): Collection
     {
-        return $user->memberships()->whereIn('role', [ProjectMember::OWNER, ProjectMember::EDITOR])
+        return $user->memberships()->whereIn('role', ProjectMember::WORKERS)
             ->whereHas('project', fn ($q) => $q->where('time_tracking', true)->whereNull('archived_at'))->pluck('project_id');
     }
 
@@ -51,7 +51,7 @@ class TimesheetService
         $owned = $this->owned($viewer)->pluck('id');
 
         return collect(People::labels(User::whereKeyNot($viewer->id)->where(fn ($q) => $q
-            ->whereHas('memberships', fn ($m) => $m->whereIn('project_id', $owned)->where('role', '!=', ProjectMember::VIEWER))
+            ->whereHas('memberships', fn ($m) => $m->whereIn('project_id', $owned)->whereIn('role', ProjectMember::WORKERS))
             ->orWhereIn('id', TimeEntry::whereIn('project_id', $owned)->when($week, fn ($e) => $e->whereBetween('spent_on', self::span($week)))->select('user_id')))
             ->get(['id', 'name', 'email'])));
     }
@@ -286,7 +286,7 @@ class TimesheetService
     public function loggable(User $user): \Closure
     {
         $projects = $this->projectIds($user);
-        $editable = $user->time_tracking ? $user->memberships()->whereIn('role', [ProjectMember::OWNER, ProjectMember::EDITOR])
+        $editable = $user->time_tracking ? $user->memberships()->whereIn('role', ProjectMember::WORKERS)
             ->whereHas('project', fn ($q) => $q->whereNull('archived_at'))->pluck('project_id') : collect();
 
         return fn (Builder $q) => $q->where(fn ($w) => $w->whereIn('project_id', $projects)
@@ -417,7 +417,7 @@ class TimesheetService
     public function reviewers(User $user, string $week): Collection
     {
         $projects = Project::where('time_tracking', true)->where(fn ($q) => $q
-            ->whereHas('members', fn ($m) => $m->where('user_id', $user->id)->where('role', '!=', ProjectMember::VIEWER))
+            ->whereHas('members', fn ($m) => $m->where('user_id', $user->id)->whereIn('role', ProjectMember::WORKERS))
             ->orWhereIn('id', TimeEntry::where('user_id', $user->id)->whereBetween('spent_on', self::span($week))->whereNotNull('project_id')->select('project_id')))->pluck('id');
 
         return ProjectMember::whereIn('project_id', $projects)->where('role', ProjectMember::OWNER)->where('user_id', '!=', $user->id)

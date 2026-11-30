@@ -27,7 +27,7 @@ class WriteTaskToolsTest extends McpTestCase
         ]]), 'results');
 
         $this->assertSame([true, true, false, false, false, false], array_column($results, 'ok'));
-        $this->assertStringContainsString('Viewers', $results[2]['error']);
+        $this->assertStringContainsString('viewers', $results[2]['error']);
         $this->assertSame('Project not found.', $results[3]['error']);
         $this->assertSame(['Personal', 'Team job'], Task::orderBy('id')->pluck('title')->all()); // việc lỗi không để lại gì
 

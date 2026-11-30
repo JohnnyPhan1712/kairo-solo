@@ -160,7 +160,7 @@ class EmailToTaskService
         $ours = '@'.strtolower((string) config('services.inbound_email.domain'));
         foreach ($to as $address) {
             if (! str_ends_with($address, $ours) && $user = self::accountOf($address)) {
-                return in_array($project->roleOf($user), [ProjectMember::OWNER, ProjectMember::EDITOR]) ? $user : null;
+                return in_array($project->roleOf($user), ProjectMember::WORKERS) ? $user : null;
             }
         }
 

@@ -14,7 +14,7 @@
 @endphp
 <div class="w-full min-w-0">
     {{-- Đợt 20: Field access, chỉ xem giá trị kèm ổ khóa và lý do --}}
-    <template x-if="{{ $f }}.locked">
+    <template x-if="$store.tasks.fieldLocked({{ $f }})">
         <div class="flex min-h-8 w-full min-w-0 items-center gap-1 overflow-hidden px-1.5" :title="$store.tasks.lockHint({{ $f }})">
             <template x-if="{{ $f }}.type.endsWith('select')">
                 <span class="flex min-w-0 gap-1"><template x-for="o in $store.tasks.options({{ $f }}, [].concat({{ $v }} || []))" :key="o.id"><span class="opt" :data-route="o.color" x-text="o.name"></span></template></span>
@@ -23,11 +23,11 @@
                 <span class="flex min-w-0 gap-1"><template x-for="o in $store.tasks.options({{ $f }}, [].concat({{ $v }} || []))" :key="o.id"><x-avatar-js expr="o.name" :size="22" /></template></span>
             </template>
             <span x-show="!{{ $f }}.type.endsWith('select') && {{ $f }}.type !== 'people'" class="truncate text-fg-2" :class="{{ $f }}.type === 'number' && 'num'" x-text="{{ $f }}.type === 'number' ? $store.tasks.fmtNum({{ $f }}, {{ $v }}) : {{ $v }} ?? ''"></span>
-            <x-icon name="lock" :size="12" class="ml-auto shrink-0 text-fg-3" />
+            <x-icon name="lock" :size="12" class="ml-auto shrink-0 text-fg-3" x-show="{{ $f }}.locked" />
             <span class="sr-only" x-text="$store.tasks.lockHint({{ $f }})"></span>
         </div>
     </template>
-    <template x-if="!{{ $f }}.locked && ({{ $f }}.type === 'single_select' || {{ $f }}.type === 'multi_select')">
+    <template x-if="!$store.tasks.fieldLocked({{ $f }}) && ({{ $f }}.type === 'single_select' || {{ $f }}.type === 'multi_select')">
         <x-popover class="w-full min-w-0" panel-class="w-60 p-1">
             <x-slot:trigger>
                 <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="{{ $f }}.name">
@@ -67,7 +67,7 @@
     </template>
 
     {{-- People (2026-11-30, like Asana): avatars in a List cell, name chips in the panel; type to find, pick any number --}}
-    <template x-if="!{{ $f }}.locked && ({{ $f }}.type === 'people')">
+    <template x-if="!$store.tasks.fieldLocked({{ $f }}) && ({{ $f }}.type === 'people')">
         <x-popover class="w-full min-w-0" panel-class="w-64 p-1">
             <x-slot:trigger>
                 <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="{{ $f }}.name + ': ' + ($store.tasks.options({{ $f }}, [].concat({{ $v }} || [])).map((o) => o.name).join(', ') || 'nobody')">
@@ -95,18 +95,18 @@
         </x-popover>
     </template>
 
-    <template x-if="!{{ $f }}.locked && ({{ $f }}.type === 'number')">
+    <template x-if="!$store.tasks.fieldLocked({{ $f }}) && ({{ $f }}.type === 'number')">
         {{-- Reads in the field's format (2026-11-30), edits as the plain number. Story points are never below 0 --}}
         <input inputmode="decimal" class="{{ $input }} num{{ $cell ? ' text-right' : '' }}" x-data="{ on: false }" :value="on ? {{ $v }} ?? '' : $store.tasks.fmtNum({{ $f }}, {{ $v }})" @focus="on = true" @blur="on = false"
                @change="$store.tasks.setNumber({{ $task }}, {{ $f }}, $event.target.value); $event.target.value = {{ $v }} ?? ''"
                :aria-label="{{ $f }}.name" placeholder="{{ $cell ? '' : '—' }}">
     </template>
 
-    <template x-if="!{{ $f }}.locked && ({{ $f }}.type === 'text')">
+    <template x-if="!$store.tasks.fieldLocked({{ $f }}) && ({{ $f }}.type === 'text')">
         <input class="{{ $input }}" :value="{{ $v }} ?? ''" @change="$store.tasks.setValue({{ $task }}, {{ $f }}, $event.target.value.trim())" :aria-label="{{ $f }}.name" placeholder="{{ $cell ? '' : '—' }}">
     </template>
 
-    <template x-if="!{{ $f }}.locked && ({{ $f }}.type === 'date')">
+    <template x-if="!$store.tasks.fieldLocked({{ $f }}) && ({{ $f }}.type === 'date')">
         <x-date-picker x-model="{{ $v }}" :time="false" placeholder="Date" class="w-full">
             <x-slot:trigger>
                 <button type="button" class="{{ $trig }} num" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" :aria-label="{{ $f }}.name">

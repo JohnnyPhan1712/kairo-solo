@@ -151,7 +151,7 @@ class CsvService
             $named = collect($members)->filter(fn ($m) => $m->user->name === $defaults['assignee']);
             $named->count() === 1 || $this->fail('default_assignee', "{$defaults['assignee']} is not one member of this project. Use the Assignee column instead.");
             $defMember = $named->first();
-            $defMember->role === ProjectMember::VIEWER && $this->fail('default_assignee', "{$defaults['assignee']} is a viewer and can’t be given tasks");
+            in_array($defMember->role, ProjectMember::WORKERS) || $this->fail('default_assignee', "{$defaults['assignee']} is a {$defMember->role} and can’t be given tasks");
         }
         $new = [];
         $problems = $values = [];
@@ -168,7 +168,7 @@ class CsvService
                 $title === '' => 'Title is empty',
                 mb_strlen($title) > 255 => 'Title is longer than 255 characters',
                 $member === false => "$email is not a member of this project",
-                $member?->role === ProjectMember::VIEWER => "$email is a viewer and can’t be given tasks", // BR18
+                $member && ! in_array($member->role, ProjectMember::WORKERS) => "$email is a {$member->role} and can’t be given tasks", // BR18
                 $date === null => "Due date $due is not a date (use YYYY-MM-DD or DD/MM/YYYY)",
                 $pts !== '' && ! preg_match('/^\d+(\.\d+)?$/', $pts) => 'Story points must be a number, 0 or more',
                 strlen($desc) > 65535 => 'Description is too long',

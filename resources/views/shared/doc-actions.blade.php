@@ -13,9 +13,9 @@
         </x-slot:trigger>
         {{-- toLeft: menu con mở sang trái nếu đủ chỗ (dòng List ở mép phải), không thì sang phải (thẻ Card sát sidebar) --}}
         <div x-data="{ sub: false, toLeft: true, openSub(v) { this.toLeft = this.$el.getBoundingClientRect().left > 240; this.sub = v } }" role="menu" :aria-label="'Actions for ' + x.name" @mouseleave="sub = false">
-            <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="sub = false" @click="close(); startDocRename(x)"><x-icon name="pencil" :size="15" class="text-fg-3" />Rename</button>
+            <button type="button" role="menuitem" x-show="$store.tasks.canDoc(x.project)" class="{{ $row }}" @mouseenter="sub = false" @click="close(); startDocRename(x)"><x-icon name="pencil" :size="15" class="text-fg-3" />Rename</button>
             <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="sub = false" @click="close(); copyFileLink(x)"><x-icon name="link" :size="15" class="text-fg-3" />Copy link</button>
-            <div x-show="moveTargets(x).length" class="relative" @mouseenter="openSub(true)">
+            <div x-show="$store.tasks.canDoc(x.project) && moveTargets(x).length" class="relative" @mouseenter="openSub(true)">
                 <button type="button" role="menuitem" class="{{ $row }}" @click="openSub(!sub)" :aria-expanded="sub" aria-haspopup="menu"><x-icon name="folder-input" :size="15" class="text-fg-3" />Move to<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
                 <div x-show="sub" x-cloak class="absolute top-0 max-h-72 w-56 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" :class="toLeft ? 'right-full mr-1' : 'left-full ml-1'" role="menu" aria-label="Move to">
                     <template x-for="t in moveTargets(x)" :key="t.to">
@@ -27,8 +27,8 @@
                     </template>
                 </div>
             </div>
-            <div class="my-1 border-t border-line" role="separator"></div>
-            <button type="button" role="menuitem" class="{{ $row }} text-danger" @mouseenter="sub = false" @click="close(); removeFile(x)"><x-icon name="trash-2" :size="15" />Remove</button>
+            <div x-show="$store.tasks.canDoc(x.project)" class="my-1 border-t border-line" role="separator"></div>
+            <button type="button" role="menuitem" x-show="$store.tasks.canDoc(x.project)" class="{{ $row }} text-danger" @mouseenter="sub = false" @click="close(); removeFile(x)"><x-icon name="trash-2" :size="15" />Remove</button>
         </div>
     </x-popover>
 </template>

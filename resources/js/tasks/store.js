@@ -36,7 +36,7 @@ export default function register(Alpine, cfg) {
             return code ? (this.project(code) || {}).docCategories || [] : this.docCategories;
         },
         canDoc(code) {
-            return !code || this.canTalk(code);
+            return !code || this.canEdit(code);
         },
         pname(code) {
             return code ? (this.project(code) || {}).name || code : 'Only me';
@@ -48,10 +48,10 @@ export default function register(Alpine, cfg) {
         members(code) {
             return (this.project(code) || { members: [this.me] }).members;
         },
-        // Viewers can't be given tasks (decided 2026-10-31, like BR18 of Import)
+        // Commenters and viewers can't be given tasks (decided 2026-10-31, like BR18 of Import)
         assignable(code) {
-            const viewers = (this.project(code) || {}).viewers || [];
-            return this.members(code).filter((n) => !viewers.includes(n));
+            const readers = (this.project(code) || {}).readers || [];
+            return this.members(code).filter((n) => !readers.includes(n));
         },
         initials(name) {
             return (name || '').split(' ').map((p) => p[0]).slice(0, 2).join('');
@@ -100,7 +100,7 @@ export default function register(Alpine, cfg) {
             return f.options.filter((o) => (ids || []).includes(o.id));
         },
         setValue(t, f, v) {
-            if (f.locked) return; // Đợt 20: máy chủ cũng chặn
+            if (this.fieldLocked(f)) return; // Đợt 20: máy chủ cũng chặn
             t.values[f.id] = v;
             this.touch(t);
         },
@@ -112,7 +112,16 @@ export default function register(Alpine, cfg) {
         },
         fmtNum: (f, v) => fmtNumber(v, f.format),
         // Đợt 20: Field access. locked = field dự án bị giới hạn mà mình không có quyền (máy chủ tính cho người xem)
+        // Đổi được field: tên, option, quyền (không tính giá trị)
+        canField(f) {
+            return !f.locked && (f.scope === 'my' || this.canEdit(f.scope));
+        },
+        // Giá trị chỉ xem: field bị giới hạn, hoặc mình không sửa được dự án (Commenter, Viewer, dự án đã lưu trữ)
+        fieldLocked(f) {
+            return !this.canField(f);
+        },
         lockHint(f) {
+            if (f.scope && !f.locked) return 'You can’t edit this project';
             return f.access === 'owner' ? 'Only the project owner can edit ' + f.name : 'Only the project owner and the people they chose can edit ' + f.name;
         },
         // Đợt 20 bổ sung: Field access của cột có sẵn (assignee, due) của dự án; máy chủ chặn, đây chỉ để báo sớm
@@ -120,9 +129,10 @@ export default function register(Alpine, cfg) {
             return ((this.project(code) || {}).columns || {})[key] || null;
         },
         colLocked(code, key) {
-            return !!(code && (this.colRule(code, key) || {}).locked);
+            return !!code && (!this.canEdit(code) || !!(this.colRule(code, key) || {}).locked);
         },
         colHint(code, key) {
+            if (!this.canEdit(code)) return 'You can’t edit this project';
             return this.lockHint({ access: (this.colRule(code, key) || {}).access, name: { due: 'the dates', assignee: 'the assignee', estimate: 'the estimate' }[key] });
         },
         // G4, C2: ai sửa được việc thì đặt được Estimate, trừ khi cột bị khóa; cả milestone (như Asana)
@@ -138,7 +148,7 @@ export default function register(Alpine, cfg) {
             return this.timed(t) && this.canRestore(t);
         },
         isOwner(code) {
-            return (this.project(code) || {}).role === 'owner' && this.canTalk(code);
+            return (this.project(code) || {}).role === 'owner' && this.canEdit(code);
         },
         toggleValue(t, f, id) {
             this.setValue(t, f, flip(t.values[f.id] || [], id));
@@ -153,7 +163,7 @@ export default function register(Alpine, cfg) {
         },
         // Same rule as FieldPolicy::manage. Section options are managed as sections.
         canAddOption(f) {
-            return !f.system && !f.locked && (f.scope === 'my' || this.canTalk(f.scope));
+            return !f.system && this.canField(f);
         },
         // Enter in a field's dropdown: picks the option of that name, or creates it (POST /fields/{field}/options) and picks it.
         addOptionTo(t, f, name) {
@@ -265,7 +275,7 @@ export default function register(Alpine, cfg) {
         },
 
         // ---- comments and messages. A comment is { id, by, at, body, mentions, edited } in a task's t.comments or a
-        // message's m.replies; only project tasks have them. The project owner and editors write; viewers only read.
+        // message's m.replies; only project tasks have them. The owner, editors and commenters write; viewers only read.
         // Keep Tab inside a dialog (aria-modal): wrap from the last focusable to the first and back.
         trapTab(e, root) {
             const f = [...root.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((el) => !el.disabled && el.offsetParent !== null);
@@ -274,9 +284,14 @@ export default function register(Alpine, cfg) {
             if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
             else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
         },
-        canTalk(code) {
+        canEdit(code) {
             const p = this.project(code);
-            return !!p && p.role !== 'viewer' && !p.archived; // an archived project is read-only (BR15)
+            return !!p && ['owner', 'editor'].includes(p.role) && !p.archived; // an archived project is read-only (BR15)
+        },
+        // BR16: Commenter cũng bình luận, trả lời message (không sửa gì khác)
+        canComment(code) {
+            const p = this.project(code);
+            return this.canEdit(code) || (p?.role === 'commenter' && !p.archived);
         },
         // Đợt 24: bình luận soạn bằng editor là HTML (bắt đầu bằng thẻ khối), bình luận cũ là chữ thường
         isHtmlBody: isHtml, // 2026-11-22: dùng chung với editor (bình luận mở đầu bằng khối công thức là <div>)
@@ -385,7 +400,7 @@ export default function register(Alpine, cfg) {
         },
         // A task in Trash shows its History but changes nothing until it is restored (UC40).
         canRestore(t) {
-            return !t.deleted && (!t.project || this.canTalk(t.project));
+            return !t.deleted && (!t.project || this.canEdit(t.project));
         },
         // Sets the old value back and logs it as a new row; no row is ever removed (BR40).
         restore(t, row) {
@@ -662,6 +677,7 @@ export default function register(Alpine, cfg) {
         // Q1 (kế hoạch Undo bước 5): tick hoàn thành hiện toast Undo (quiet: người gọi gộp một toast, bulkComplete); bỏ tick
         // thì không. Trả { t, blocks, sent } của lần hoàn thành cho doneToast, null khi bỏ tick.
         toggleDone(t, quiet = false) {
+            if (!this.canRestore(t)) return;
             const log = this.histOf(t); // before the change, or the made-up history would already hold it
             const blocks = this.blocks.filter((b) => b.task === t.id).map((b) => ({ ...b }));
             t.status = t.status === 'done' ? 'todo' : 'done';

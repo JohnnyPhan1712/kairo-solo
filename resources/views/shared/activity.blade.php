@@ -60,7 +60,7 @@
             },
             canUndo(r) {
                 const role = (this.st.project(this.code) || {}).role;
-                return r.act === 'imported' && !r.undone && role !== 'viewer' && (r.by === this.st.me || role === 'owner');
+                return r.act === 'imported' && !r.undone && this.st.canEdit(this.code) && (r.by === this.st.me || role === 'owner');
             },
             undoImport(r) {
                 if (window.taskSync) return window.taskSync.undoBatch(r.batch).then(() => { this.ask = null; this.$dispatch('app-toast', 'The imported tasks moved to Trash'); this.load() }, (e) => this.$dispatch('app-toast', { kind: 'error', text: e.message }));

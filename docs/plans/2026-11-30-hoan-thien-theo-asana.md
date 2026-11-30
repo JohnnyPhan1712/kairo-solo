@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 7/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 8/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -88,12 +88,13 @@
 
 ### Đợt 3. Quyền và chi phí
 
-- [ ] 8. **Vai trò Commenter** † (`feat/commenter`; effort high)
+- [x] 8. **Vai trò Commenter** † (`feat/commenter`; effort high)
   - Chốt: vai trò thứ tư: xem, bình luận việc và page, trả lời message, được @; sửa, xóa bình luận của mình; không sửa việc. Không gửi message mới. Chỉ xem không đổi.
   - Bối cảnh: `project_members.role` và lời mời `varchar(10)`, `commenter` vừa. Thêm `Project::canCommentBy`, **không** nới `isEditableBy`. Nhiều chỗ lấy "người làm được việc" bằng `role != VIEWER` (`TaskService`, `TimesheetService`, `BudgetService`, `MeetingService`, `ProjectService`, `CsvService`, `MyTasksService` `viewers`): Commenter phải bị loại như Viewer (không được giao việc, ghi giờ, Field access, gán trong meeting). Đổi về danh sách vai trò được phép (OWNER, EDITOR). Hạ Biên tập xuống Commenter bỏ việc đang giao như xuống Chỉ xem (BR13).
   - Bình luận đòi đính tệp, ảnh: xem quyền tệp của Asana rồi theo; máy chủ chặn rõ.
   - File: `ProjectMember`, `Project`, `CommentPolicy`, `MessagePolicy`, `AttachmentPolicy`, `MembershipService`, `AuditService` (Undo, restore), `share.blade.php`, `projects/index`, `invitations/show`, `mail/invitation`, `store.js` (`canTalk`), `components/comment-box`, MCP; ma trận quyền ở `nghiep-vu/README.md`.
   - Asana: Share với Commenter, màn hình dự án và panel việc bằng tài khoản Commenter. Cần tài khoản thứ hai của người dùng; không có thì xem bằng Share và bài trợ giúp.
+  - Đã xem Asana (2026-11-30): menu vai trò ở Share (Project admin, Editor, Commenter, Viewer và mô tả từng vai trò, lấy nguyên văn); bài trợ giúp individual-project-permissions (Commenter bình luận việc, message; không gửi message, tệp, status, sửa, hoàn thành, field, share). Không có tài khoản thứ hai để mở màn hình Commenter. Cố ý khác: Asana giao việc cho Commenter được, Kairo không.
   - Xong khi: test quyền từng route cho Commenter; không có nút sửa thừa trên giao diện; người Chỉ xem cũ không đổi.
 
 - [ ] 9. **Budget theo giờ hoặc tiền** † (`feat/budget-time`; effort high)

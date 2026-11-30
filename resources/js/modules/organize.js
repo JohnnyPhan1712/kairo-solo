@@ -75,7 +75,7 @@ export default function register(Alpine) {
     state.pages = (state.pages || []).map(toPage);
     // mentions không lấy từ máy chủ: store tính lại bằng mentionsIn mỗi lần thêm, sửa rồi mới gửi (commentBody)
     const toComment = (j) => ({ id: j.id, by: label(j.author), at: local(j.created_at), body: j.body, edited: j.edited, thread: j.thread || null, quote: j.quote || null, resolved: !!j.resolved });
-    const commentBody = (c) => ({ body: c.body, mentions: c.mentions.map((n) => idOf[n]).filter(Boolean), ...(c.thread ? { thread: c.thread, quote: c.quote || null } : {}) });
+    const commentBody = (c) => ({ body: c.body, mentions: c.mentions.map((n) => idOf[n]).filter(Boolean), ...(c.thread ? { thread: c.thread, quote: c.quote || null, ...(c.mark ? { mark: c.mark } : {}) } : {}) });
     // Message của tab Messages (UC20) ở dạng store: { id, project, by, at, title, body, replies }
     const toMessage = (j) => ({
         id: j.id, project: String(j.project_id), by: label(j.author), at: local(j.created_at), title: j.title, body: j.body,
@@ -822,7 +822,7 @@ export default function register(Alpine) {
             }
         },
         pingEditing(p, stop = false) {
-            if (!st.canTalk(p.scope)) return;
+            if (!st.canEdit(p.scope)) return;
             api('POST', `/pages/${p.id}/editing`, stop ? { stop: true } : {}).then((r) => {
                 p.editors = r.editors || [];
                 if (!stop && 'version' in r && r.version !== p.version) return refreshPage(p);
@@ -861,7 +861,11 @@ export default function register(Alpine) {
             const rows = await api('GET', `/tasks/${id}/comments`).catch(() => []);
             if (t.id === id) t.comments = rows.map(toComment);
         },
-        addComment: (list, c, url) => post(list, c, url, commentBody(c), toComment),
+        addComment: (list, c, url) => post(list, c, url, commentBody(c), toComment).then(() => {
+            // Luồng mới của Commenter: máy chủ tô chữ trong page (hoặc từ chối), lấy lại nội dung page
+            const p = c.mark && st.pages.find((x) => x.comments === list);
+            if (p) api('GET', `/pages/${p.id}`).then(({ page }) => adoptPage(p, page), () => {});
+        }),
         addMessage: (list, m) => post(list, m, `/projects/${m.project}/messages`, { title: m.title, ...commentBody(m) }, toMessage),
         editComment(c) {
             api('PATCH', `/comments/${c.id}`, commentBody(c)).then((j) => Object.assign(c, toComment(j)), fail);
@@ -998,7 +1002,7 @@ export default function register(Alpine) {
     // (việc: created, completed, reopened, restored, updated). Việc sửa nhiều trường tách mỗi trường một dòng như History.
     const STATE = { in_trash: 'trash', permanently_deleted: 'gone', restored: 'restored' };
     const tasksN = (n) => `${n} task${n === 1 ? '' : 's'}`;
-    const ROLE = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' };
+    const ROLE = { owner: 'Owner', editor: 'Editor', commenter: 'Commenter', viewer: 'Viewer' };
     function activityRows(r) {
         // act của shared/activity chỉ dành cho việc (updated vẽ dòng cũ → mới); loại khác dùng act riêng để không vẽ nhầm
         const row = { id: 'a' + r.id, by: label(r.user) || 'System', at: local(r.at), act: r.type === 'task' ? r.action : `${r.type}.${r.action}`, kind: r.kind, ref: r.ref,

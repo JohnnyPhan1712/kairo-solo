@@ -487,8 +487,8 @@ class TaskService
         if (! $role) {
             $this->fail('assignee_id', 'This person is not a member of the project.');
         }
-        if ($role === ProjectMember::VIEWER) {
-            $this->fail('assignee_id', 'Viewers can’t be given tasks. Make them an editor first.'); // chốt 2026-10-31, như BR18
+        if (! in_array($role, ProjectMember::WORKERS)) {
+            $this->fail('assignee_id', 'Commenters and viewers can’t be given tasks. Make them an editor first.'); // chốt 2026-10-31, như BR18
         }
     }
 

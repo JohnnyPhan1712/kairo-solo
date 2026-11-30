@@ -119,7 +119,7 @@ class TimeEntryService
         $estimated = $period === 'all' ? self::estimates($project) : null;
 
         $members = $project->users()->get(['users.id', 'users.name'])->keyBy('id');
-        $workers = $members->where('pivot.role', '!=', 'viewer')->keys();
+        $workers = $members->whereIn('pivot.role', ProjectMember::WORKERS)->keys();
         $ids = $workers->merge($actual->keys())->merge($estimated?->keys() ?? [])->unique()->values();
         $names = User::whereIn('id', $ids)->pluck('name', 'id');
 

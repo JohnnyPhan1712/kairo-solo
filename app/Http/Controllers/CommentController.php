@@ -7,7 +7,9 @@ use App\Models\Message;
 use App\Models\Page;
 use App\Models\Task;
 use App\Services\CommentService;
+use App\Services\DocumentService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến. Bình luận của việc dự án (UC19) và trả lời message
@@ -55,14 +57,26 @@ class CommentController extends Controller
         $data = $this->validated($request) + $request->validate([
             'thread' => ['required', 'string', 'max:36', 'regex:/^[A-Za-z0-9-]+$/'],
             'quote' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            // Commenter không lưu được page: máy chủ tự tô đoạn chữ của luồng mới (DocumentService::markThread)
+            'mark' => ['sometimes', 'array:from,to,text'],
+            'mark.from' => ['required_with:mark', 'integer', 'min:0'],
+            'mark.to' => ['required_with:mark', 'integer', 'gt:mark.from'],
+            'mark.text' => ['required_with:mark', 'string', 'max:1048576'],
         ]);
+        $comment = DB::transaction(function () use ($page, $request, $data) {
+            if (isset($data['mark'])) {
+                app(DocumentService::class)->markThread($page, $request->user(), $data['thread'], $data['mark']);
+            }
 
-        return response()->json($this->comments->present($this->comments->add($page, $request->user(), $data['body'], $data['mentions'] ?? [], $data['thread'], $data['quote'] ?? null)), 201);
+            return $this->comments->add($page, $request->user(), $data['body'], $data['mentions'] ?? [], $data['thread'], $data['quote'] ?? null);
+        });
+
+        return response()->json($this->comments->present($comment), 201);
     }
 
     public function pageResolve(Request $request, Page $page, string $thread)
     {
-        $this->authorize('createOnPage', [Comment::class, $page]);
+        $this->authorize('resolveOnPage', [Comment::class, $page]);
         $this->comments->resolve($page, $thread, $request->boolean('resolved', true));
 
         return response()->json(['resolved' => $request->boolean('resolved', true)]);

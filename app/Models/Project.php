@@ -86,7 +86,14 @@ class Project extends Model
     public function isEditableBy(?User $user): bool
     {
         return ! $this->archived_at && ! $this->trashed()
-            && in_array($this->roleOf($user), [ProjectMember::OWNER, ProjectMember::EDITOR]);
+            && in_array($this->roleOf($user), ProjectMember::WORKERS);
+    }
+
+    /** BR16: viết bình luận, trả lời message: thêm Commenter, dự án chưa lưu trữ, chưa xóa. */
+    public function canCommentBy(?User $user): bool
+    {
+        return $this->isEditableBy($user)
+            || (! $this->archived_at && ! $this->trashed() && $this->roleOf($user) === ProjectMember::COMMENTER);
     }
 
     /** @return HasMany<ProjectMember, $this> */

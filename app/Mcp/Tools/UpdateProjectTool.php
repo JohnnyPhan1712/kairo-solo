@@ -46,8 +46,8 @@ class UpdateProjectTool extends KairoTool
             'status' => 'sometimes|nullable|in:'.implode(',', Project::STATUSES),
             'add_sections' => 'sometimes|array|max:20', 'add_sections.*' => ['required', 'string', 'max:100', 'regex:/\S/'],
             'add_members' => 'sometimes|array', 'add_members.emails' => 'required_with:add_members|array|min:1|max:50',
-            'add_members.emails.*' => 'string|max:255', 'add_members.role' => 'required_with:add_members|in:editor,viewer',
-            'member_roles' => 'sometimes|array|max:50', 'member_roles.*.user_id' => 'required|integer', 'member_roles.*.role' => 'required|in:editor,viewer',
+            'add_members.emails.*' => 'string|max:255', 'add_members.role' => 'required_with:add_members|in:editor,commenter,viewer',
+            'member_roles' => 'sometimes|array|max:50', 'member_roles.*.user_id' => 'required|integer', 'member_roles.*.role' => 'required|in:editor,commenter,viewer',
             'confirm_token' => 'sometimes|string|max:64',
         ]);
         $project = $this->findProject($in['project_id'], $user);
@@ -61,7 +61,7 @@ class UpdateProjectTool extends KairoTool
             throw ValidationException::withMessages(['archived' => 'Archive or unarchive in a call of its own.']);
         }
         if ((array_key_exists('status', $in) || isset($in['add_sections'])) && $user->cannot('edit', $project)) {
-            throw ValidationException::withMessages(['project_id' => 'You cannot edit this project (viewer or archived).']);
+            throw ValidationException::withMessages(['project_id' => 'You cannot edit this project (not an editor, or archived).']);
         }
         if ($access) {
             if ($project->archived_at) {
@@ -174,11 +174,11 @@ class UpdateProjectTool extends KairoTool
             'add_sections' => $schema->array()->items($schema->string())->description('Section names to add at the end'),
             'add_members' => $schema->object([
                 'emails' => $schema->array()->items($schema->string())->required(),
-                'role' => $schema->string()->enum(['editor', 'viewer'])->required(),
+                'role' => $schema->string()->enum(ProjectMember::GIVEN)->required(),
             ])->description('People to add or invite (needs confirm)'),
             'member_roles' => $schema->array()->items($schema->object([
                 'user_id' => $schema->integer()->required(),
-                'role' => $schema->string()->enum(['editor', 'viewer'])->required(),
+                'role' => $schema->string()->enum(ProjectMember::GIVEN)->required(),
             ]))->description('Change roles of current members (needs confirm); the owner cannot change'),
             'confirm_token' => $schema->string()->description('From the preview of member changes; send it only after the user agreed'),
         ];

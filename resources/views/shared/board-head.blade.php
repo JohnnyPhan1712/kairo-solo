@@ -3,10 +3,10 @@
 <header class="group flex h-10 shrink-0 items-center gap-2 rounded-md border-t-[3px] bg-panel px-3" :data-route="board.colorColumns && g.color ? g.color : null"
         :class="board.colorColumns && g.color ? '![border-top-color:var(--ink)]' : 'border-t-line'" @click.outside="menu === 'bsec:' + g.key && (menu = null)">
     <span x-show="g.color && !bySection" class="dot-route" :data-route="g.color"></span>
-    <h2 x-show="renaming !== g.key" class="-mx-1 truncate rounded px-1 text-[14px] font-semibold" :class="bySection && 'cursor-text hover:bg-hover'" x-text="g.label" @click="bySection && startRename(sections.find(s => s.id === g.key))" :title="bySection ? 'Click to rename' : null"></h2>
+    <h2 x-show="renaming !== g.key" class="-mx-1 truncate rounded px-1 text-[14px] font-semibold" :class="bySection && canOrder && 'cursor-text hover:bg-hover'" x-text="g.label" @click="bySection && canOrder && startRename(sections.find(s => s.id === g.key))" :title="bySection && canOrder ? 'Click to rename' : null"></h2>
     <input data-rename-input x-show="renaming === g.key" x-cloak x-model="draft" @keydown.enter.prevent="rename()" @keydown.escape.stop="renaming = null; draft = ''" @blur="rename()" class="input h-7 w-40" aria-label="Section name">
     <span class="text-[12px] text-fg-3 num" x-text="g.tasks.length"></span>
-    <div class="ml-auto flex items-center opacity-0 focus-within:opacity-100 group-hover:opacity-100">
+    <div x-show="canOrder" class="ml-auto flex items-center opacity-0 focus-within:opacity-100 group-hover:opacity-100">
         <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="startAdd(boardLanes.length ? g.key + '|' + boardLanes[0].key : g.key)" :aria-label="'Add task to ' + g.label" title="Add task"><x-icon name="plus" :size="15" /></button>
         <div class="relative" x-show="bySection">
             <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggleMenu('bsec:' + g.key)" :aria-expanded="menu === 'bsec:' + g.key" aria-haspopup="menu" aria-label="More section actions" title="More section actions"><x-icon name="ellipsis" :size="16" /></button>

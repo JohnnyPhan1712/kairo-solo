@@ -508,15 +508,15 @@ export default function register(Alpine) {
                 this.tick;
                 if (!ed || !o.pageComments) return null;
                 const { from, to, empty } = ed.state.selection;
-                if (empty || !ed.view.hasFocus() || !ed.state.doc.textBetween(from, to, ' ').trim()) return null;
+                if (empty || (ed.isEditable && !ed.view.hasFocus()) || !ed.state.doc.textBetween(from, to, ' ').trim()) return null;
                 const a = ed.view.coordsAtPos(from);
                 return `left:${Math.max(8, Math.min(a.left, innerWidth - 260))}px;top:${Math.max(8, a.top - 46)}px`;
             },
             get canComment() {
-                return o.pageComments && target.scope !== 'my' && !o.readOnly && st().canTalk(target.scope);
+                return o.pageComments && target.scope !== 'my' && st().canComment(target.scope);
             },
-            get canCreateTask() {
-                return o.pageComments && !o.readOnly && (target.scope === 'my' || st().canTalk(target.scope));
+            get canEdit() {
+                return o.pageComments && !o.readOnly && (target.scope === 'my' || st().canEdit(target.scope));
             },
             // Các luồng: { thread, quote, comments, resolved, draft }, theo thứ tự chữ trong page (chữ đã xóa xếp cuối)
             get threads() {
@@ -531,7 +531,7 @@ export default function register(Alpine) {
                     t.resolved = !!c.resolved;
                 }
                 const d = this.cmt.draft;
-                if (d && !map.has(d.thread)) map.set(d.thread, { thread: d.thread, quote: d.quote, comments: [], resolved: false, draft: true });
+                if (d && !map.has(d.thread)) map.set(d.thread, { thread: d.thread, quote: d.quote, mark: d.mark, comments: [], resolved: false, draft: true });
                 const pos = (t) => (ed && tip.threadPos(ed.state.doc, t.thread)) ?? Infinity;
                 return [...map.values()].sort((a, b) => pos(a) - pos(b));
             },
@@ -551,8 +551,10 @@ export default function register(Alpine) {
                 const { from, to } = ed.state.selection;
                 const thread = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
                 this.cancelDraft();
-                ed.chain().setTextSelection({ from, to }).setMark('comment', { thread }).setTextSelection(to).run();
-                Object.assign(this.cmt, { open: true, filter: 'open', active: thread, draft: { thread, quote: ed.state.doc.textBetween(from, to, ' ').slice(0, 500) } });
+                // Commenter không lưu page: tô tại chỗ (không sinh lần lưu), máy chủ tô thật khi gửi bình luận đầu (DocumentService::markThread)
+                const mark = ed.isEditable ? null : tip.textSpan(ed.state.doc, from, to);
+                ed.chain().setTextSelection({ from, to }).setMark('comment', { thread }).setTextSelection(to).setMeta('preventUpdate', !!mark).run();
+                Object.assign(this.cmt, { open: true, filter: 'open', active: thread, draft: { thread, mark, quote: ed.state.doc.textBetween(from, to, ' ').slice(0, 500) } });
             },
             // Bỏ luồng đang viết dở: gỡ dấu tô của nó khỏi chữ
             cancelDraft() {
@@ -564,7 +566,7 @@ export default function register(Alpine) {
                 ed.state.doc.descendants((n, pos) => {
                     if (n.isText && n.marks.some((m) => m.type === type && m.attrs.thread === d.thread)) tr.removeMark(pos, pos + n.nodeSize, type.create({ thread: d.thread }));
                 });
-                if (tr.docChanged) ed.view.dispatch(tr);
+                if (tr.docChanged) ed.view.dispatch(tr.setMeta('preventUpdate', !ed.isEditable));
             },
             goThread(thread, scroll = true) {
                 Object.assign(this.cmt, { open: true, active: thread });

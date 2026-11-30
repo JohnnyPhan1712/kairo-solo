@@ -22,7 +22,7 @@ class DuplicateTaskTool extends KairoTool
         $user = $this->user($request);
         $task = $this->findTask($request->validate(['task_id' => 'required|integer'])['task_id'], $user);
         if ($task->project_id && $user->cannot('edit', $task->project)) { // như TaskController::duplicate
-            throw ValidationException::withMessages(['task_id' => 'You cannot add tasks to this project (viewer or archived).']);
+            throw ValidationException::withMessages(['task_id' => 'You cannot add tasks to this project (not an editor, or archived).']);
         }
         $copy = null;
         $batch = $audit->batch(function () use ($copies, $user, $task, &$copy) {

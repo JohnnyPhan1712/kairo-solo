@@ -10,7 +10,7 @@
         <p class="flex h-6 items-center gap-2 text-[12px] text-fg-3">
             <span class="truncate text-[13px] font-semibold text-fg" x-text="c.by"></span>
             <span class="shrink-0 num" x-text="$store.tasks.fmtWhen(new Date(c.at))"></span><span x-show="c.edited">(edited)</span>
-            <span x-show="c.by === $store.tasks.me && !editing && $store.tasks.canTalk({{ $code }})" class="ml-auto flex shrink-0 opacity-0 group-hover/cm:opacity-100 focus-within:opacity-100">
+            <span x-show="c.by === $store.tasks.me && !editing && $store.tasks.canComment({{ $code }})" class="ml-auto flex shrink-0 opacity-0 group-hover/cm:opacity-100 focus-within:opacity-100">
                 {{ $slot }}
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="cd.body = c.body; editing = true" aria-label="Edit comment" title="Edit"><x-icon name="pencil" :size="13" /></button>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="$dispatch('app-toast', { text: 'Comment deleted', undo: $store.tasks.removeComment({{ $list }}, c), done: 'Comment restored' })" aria-label="Delete comment" title="Delete"><x-icon name="trash-2" :size="13" /></button>
@@ -23,7 +23,7 @@
         <template x-if="editing">
             <div class="mt-1" @keydown.escape.stop="editing = false">
                 <div class="relative rounded-lg border border-accent bg-bg"
-                     x-data="editor(cd, { field: 'body', html: true, label: 'Edit comment', code: {{ $code }}, owner: () => ({{ $owner }}) || $store.tasks.project({{ $code }}), submit: () => save() })"
+                     x-data="editor(cd, { field: 'body', html: true, label: 'Edit comment', files: $store.tasks.canEdit({{ $code }}), code: {{ $code }}, owner: () => ({{ $owner }}) || $store.tasks.project({{ $code }}), submit: () => save() })"
                      x-effect="ready && focus('end')">
                     <div class="border-b border-line px-1 py-1">@include('shared.editor-bar', ['compact' => true, 'comment' => true])</div>
                     <div data-editor-mount x-ignore class="rte max-h-60 min-h-9 overflow-y-auto px-3 py-2 text-[13px]"></div>

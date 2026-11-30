@@ -18,7 +18,7 @@
                      flip() { if (t.project) { this.tab = this.tab === 'comments' ? 'history' : 'comments'; this.$nextTick(() => this.$root.querySelector('[role=tab][aria-selected=true]').focus()) } } }"
                  x-effect="!t.project && (tab = 'history')">
             <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
-                <button type="button" data-sc="done" class="btn" :class="t.status === 'done' && 'btn-primary'" :aria-pressed="t.status === 'done'" @click="$store.tasks.toggleDone(t)">
+                <button type="button" data-sc="done" class="btn" :disabled="!$store.tasks.canRestore(t)" :class="t.status === 'done' && 'btn-primary'" :aria-pressed="t.status === 'done'" @click="$store.tasks.toggleDone(t)">
                     <x-icon name="check" :size="15" /><span x-text="t.status === 'done' ? 'Completed' : 'Mark complete'"></span>
                 </button>
                 {{-- Như Asana: ai xem được việc là nút ở thanh đầu (thay dòng "Visible to…"), Copy link ngay cạnh --}}
@@ -132,7 +132,7 @@
                             @click="panel = t.parent.id" :title="t.parent && 'Open ' + t.parent.title"><x-icon name="chevron-left" :size="14" class="shrink-0" /><span class="truncate" x-text="t.parent?.title"></span></button>
                     <p x-show="t.milestone" class="mb-1 flex items-center gap-1.5 text-[13px] text-fg-3"><x-icon name="diamond" :size="14" />Milestone</p>
                     {{-- A long title (even one long word) wraps and the box grows; Enter leaves it, pasted line breaks become spaces --}}
-                    <textarea rows="1" class="block w-full resize-none overflow-hidden bg-transparent text-lg font-semibold tracking-tight border-0 p-0 [overflow-wrap:anywhere] [field-sizing:content] min-h-[1lh] focus:ring-0 focus:outline-none" x-model="t.title"
+                    <textarea rows="1" class="block w-full resize-none overflow-hidden bg-transparent text-lg font-semibold tracking-tight border-0 p-0 [overflow-wrap:anywhere] [field-sizing:content] min-h-[1lh] focus:ring-0 focus:outline-none" x-model="t.title" :readonly="!$store.tasks.canRestore(t)"
                               @input="/[\r\n]/.test($el.value) && (t.title = $el.value.replace(/\s*[\r\n]+\s*/g, ' '))" @keydown.enter.prevent="$el.blur()"
                               x-effect="t.title; w; full; panel === t.id && $nextTick(() => { $el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px' })"
                               :aria-label="t.milestone ? 'Milestone title' : 'Task title'"></textarea>
@@ -144,7 +144,7 @@
                         <template x-if="t.project">
                             <x-popover class="min-w-0" panel-class="w-60 p-1">
                                 <x-slot:trigger>
-                                    <button type="button" data-sc="assign" class="flex h-8 items-center gap-2 rounded-md px-1.5 hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assignee">
+                                    <button type="button" data-sc="assign" :disabled="!$store.tasks.canRestore(t)" class="flex h-8 items-center gap-2 rounded-md px-1.5 enabled:hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assignee">
                                         <x-avatar-js expr="t.assignee" :size="20" x-show="t.assignee" />
                                         <span x-text="t.assignee || 'Unassigned'" :class="!t.assignee && 'text-fg-3'"></span>
                                         <span x-show="window.avAway?.(t.assignee)" x-cloak class="flex items-center gap-1 text-fg-3"><x-icon name="bell-off" :size="13" />(away)</span>
@@ -175,11 +175,11 @@
                         <x-date-picker x-model="t.due" task="t" class="inline-block">
                             <x-slot:trigger>
                                 <div class="flex items-center gap-1">
-                                    <button type="button" data-sc="due" class="flex h-8 items-center gap-2 rounded-md border border-line-strong bg-bg px-2.5 num hover:border-fg-3" :class="$store.tasks.isOverdue(t) && 'text-danger'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Due date">
+                                    <button type="button" data-sc="due" :disabled="!$store.tasks.canRestore(t)" class="flex h-8 items-center gap-2 rounded-md border border-line-strong bg-bg px-2.5 num hover:border-fg-3" :class="$store.tasks.isOverdue(t) && 'text-danger'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Due date">
                                         <x-icon name="calendar" :size="14" class="text-fg-3" />
                                         <span x-text="value ? $store.tasks.fmtSpan(t) : 'No due date'" :class="!value && 'text-fg-3'"></span>
                                     </button>
-                                    <button type="button" x-show="value" x-cloak class="p-1 text-fg-3 hover:text-fg" @click="clear()" aria-label="Clear due date"><x-icon name="x" :size="14" /></button>
+                                    <button type="button" x-show="value && $store.tasks.canRestore(t)" x-cloak class="p-1 text-fg-3 hover:text-fg" @click="clear()" aria-label="Clear due date"><x-icon name="x" :size="14" /></button>
                                 </div>
                             </x-slot:trigger>
                         </x-date-picker>
@@ -260,7 +260,7 @@
                                 <template x-if="b.scope === (t.project || 'my')">
                                     <x-popover class="min-w-0" panel-class="w-64 p-1">
                                         <x-slot:trigger>
-                                            <button type="button" data-sc="project" class="flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 hover:bg-hover disabled:hover:bg-transparent" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Project" :disabled="!!t.parent" :title="t.parent ? 'A subtask stays in the project of its parent task' : ''">
+                                            <button type="button" data-sc="project" class="flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 hover:bg-hover disabled:hover:bg-transparent" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Project" :disabled="!!t.parent || !$store.tasks.canRestore(t)" :title="t.parent ? 'A subtask stays in the project of its parent task' : ''">
                                                 <span x-show="t.project" class="dot-route shrink-0" :data-route="$store.tasks.route(t.project)"></span>
                                                 <x-icon name="list-checks" :size="14" class="text-fg-3" x-show="!t.project" />
                                                 <span class="truncate font-medium" x-text="t.project ? $store.tasks.pname(t.project) : 'My tasks'"></span>
@@ -283,7 +283,7 @@
                                 <template x-if="(b.scope !== 'my' || t.assignee === $store.tasks.me) && $store.tasks.sectionField(b.scope)">
                                     <x-popover class="shrink-0" panel-class="w-52 p-1">
                                         <x-slot:trigger>
-                                            <button type="button" class="flex h-7 items-center gap-1 rounded-md px-1.5 text-[12px] text-fg-3 hover:bg-hover hover:text-fg-2" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="b.scope === 'my' ? 'Section in My tasks' : 'Section in the project'">
+                                            <button type="button" :disabled="b.scope !== 'my' && !$store.tasks.canRestore(t)" class="flex h-7 items-center gap-1 rounded-md px-1.5 text-[12px] text-fg-3 enabled:hover:bg-hover enabled:hover:text-fg-2" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :aria-label="b.scope === 'my' ? 'Section in My tasks' : 'Section in the project'">
                                                 <span class="max-w-[10rem] truncate" x-text="($store.tasks.sectionField(b.scope).options.find((s) => s.id === t.values[$store.tasks.sectionField(b.scope).id]) || {}).name || 'No section'"></span><x-icon name="chevron-down" :size="12" />
                                             </button>
                                         </x-slot:trigger>
@@ -310,7 +310,7 @@
 
                 {{-- Dependencies (D7), under Projects like Asana's: Blocked by in amber (it waits), Blocking in red (others wait
                      for it). The dates turn red when the waiting task starts before the other is due. Tasks of one project. --}}
-                <div x-show="t.project && !descOnly" class="flex min-w-0 flex-col text-[13px]">
+                <div x-show="t.project && !descOnly && ($store.tasks.canRestore(t) || $store.tasks.blockers(t).length || $store.tasks.blocking(t).length)" class="flex min-w-0 flex-col text-[13px]">
                     <h3 class="mb-1 font-semibold text-fg-2">Dependencies</h3>
                     <template x-for="[kind, list] in [['by', $store.tasks.blockers(t)], ['of', $store.tasks.blocking(t)]]" :key="kind">
                         <div x-show="list.length" class="mb-1 flex min-w-0 flex-col">
@@ -323,12 +323,12 @@
                                         <span class="ml-auto shrink-0 text-[12px] num" :class="(kind === 'by' ? $store.tasks.conflict(t, b) : $store.tasks.conflict(b, t)) ? 'text-danger' : 'text-fg-3'"
                                               :title="(kind === 'by' ? $store.tasks.conflict(t, b) : $store.tasks.conflict(b, t)) ? 'The dates overlap: the task that waits starts before this one is due' : ''" x-text="$store.tasks.fmtSpan(b)"></span>
                                     </button>
-                                    <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0 opacity-0 focus-visible:opacity-100 group-hover/dep:opacity-100" @click="kind === 'by' ? $store.tasks.removeDep(t, b) : $store.tasks.removeDep(b, t)" :aria-label="'Remove the link with ' + b.title" title="Remove dependency"><x-icon name="x" :size="14" /></button>
+                                    <button type="button" x-show="$store.tasks.canRestore(t)" class="btn btn-quiet btn-icon btn-sm shrink-0 opacity-0 focus-visible:opacity-100 group-hover/dep:opacity-100" @click="kind === 'by' ? $store.tasks.removeDep(t, b) : $store.tasks.removeDep(b, t)" :aria-label="'Remove the link with ' + b.title" title="Remove dependency"><x-icon name="x" :size="14" /></button>
                                 </div>
                             </template>
                         </div>
                     </template>
-                    <button type="button" x-show="!dep" class="btn btn-quiet btn-sm -ml-2 self-start text-fg-3" @click="dep = 'blockedBy'; dq = ''; $nextTick(() => $refs.dq.focus())"><x-icon name="plus" :size="14" />Add dependencies</button>
+                    <button type="button" x-show="!dep && $store.tasks.canRestore(t)" class="btn btn-quiet btn-sm -ml-2 self-start text-fg-3" @click="dep = 'blockedBy'; dq = ''; $nextTick(() => $refs.dq.focus())"><x-icon name="plus" :size="14" />Add dependencies</button>
                     <div x-show="dep" x-cloak class="flex flex-col gap-1" @keydown.escape.stop="dep = ''" @click.outside="dep = ''">
                         <div class="flex items-center gap-1.5">
                             <select class="input h-8 w-[7.5rem] shrink-0" x-model="dep" aria-label="Direction"><option value="blockedBy">Blocked by</option><option value="blocking">Blocking</option></select>
@@ -348,30 +348,31 @@
                      Chỉ dựng cho việc đang mở (panel dựng một khối cho mỗi việc). --}}
                 <div>
                     <h3 x-show="!descOnly" class="text-[13px] font-semibold text-fg-2 mb-1.5">Description</h3>
-                    <template x-if="panel === t.id">
-                        <div class="relative -mx-2 rounded-md border border-transparent hover:border-line" :class="focused && '!border-line-strong'"
-                             x-data="editor(t, { field: 'description', html: true, lazy: true, label: 'Description', placeholder: ({ editor }) => editor.isFocused ? 'Type / for menu' : t.milestone ? 'What does reaching this milestone mean?' : 'What is this task about?' })"
+                    <p x-show="!$store.tasks.canRestore(t) && !t.description" class="text-[13px] text-fg-3">No description</p>
+                    <template x-if="panel === t.id && ($store.tasks.canRestore(t) || t.description)">
+                        <div class="relative -mx-2 rounded-md border border-transparent" :class="$store.tasks.canRestore(t) && ['hover:border-line', focused && '!border-line-strong']"
+                             x-data="editor(t, { field: 'description', html: true, lazy: true, label: 'Description', readOnly: !$store.tasks.canRestore(t), placeholder: ({ editor }) => editor.isFocused ? 'Type / for menu' : t.milestone ? 'What does reaching this milestone mean?' : 'What is this task about?' })"
                              x-effect="sync(t.description)" @focusin="focused = true" @focusout="leave($event)">
-                            <div x-show="focused" x-cloak class="border-b border-line px-1 py-1">@include('shared.editor-bar', ['compact' => true])</div>
+                            <div x-show="focused && $store.tasks.canRestore(t)" x-cloak class="border-b border-line px-1 py-1">@include('shared.editor-bar', ['compact' => true])</div>
                             <div data-editor-mount data-sc="desc" x-ignore class="rte min-h-16 cursor-text px-2 py-1.5 text-[13px]"></div>
                         </div>
                     </template>
                 </div>
 
-                <div x-show="!t.parent && !descOnly">
+                <div x-show="!t.parent && !descOnly && (t.subtasks.length || $store.tasks.canRestore(t))">
                     <div class="flex items-center mb-1.5"><h3 class="text-[13px] font-semibold text-fg-2">Subtasks</h3><span class="ml-2 text-fg-3 text-[12px] num" x-show="t.subtasks.length" x-text="t.subtasks.filter((s) => s.done).length + '/' + t.subtasks.length"></span></div>
                     <ul class="flex flex-col">
                         <template x-for="s in $store.tasks.subsOf(t)" :key="s.id">
                             <li class="group/sub flex items-center gap-2 h-9 border-b border-line">
-                                <input type="checkbox" class="check" x-model="s.done" :aria-label="'Done: ' + s.title">
+                                <input type="checkbox" class="check" x-model="s.done" :disabled="!$store.tasks.canRestore(t)" :aria-label="'Done: ' + s.title">
                                 {{-- Như Asana: số comment ngay sau tên ("Tên 1 💬"), không nằm lẫn với ngày, avatar bên phải --}}
                                 <span class="flex min-w-0 flex-1 items-center gap-1.5">
-                                    <input class="min-w-8 max-w-full bg-transparent border-0 p-0 text-[13px] [field-sizing:content] focus:outline-none focus:ring-0" :class="s.done && 'text-fg-3 line-through'" x-model="s.title" aria-label="Subtask title">
+                                    <input class="min-w-8 max-w-full bg-transparent border-0 p-0 text-[13px] [field-sizing:content] focus:outline-none focus:ring-0" :class="s.done && 'text-fg-3 line-through'" x-model="s.title" :readonly="!$store.tasks.canRestore(t)" aria-label="Subtask title">
                                     <span x-show="s.comments" class="flex shrink-0 items-center gap-1 text-[12px] text-fg-3 num" :title="s.comments + (s.comments === 1 ? ' comment' : ' comments')"><span x-text="s.comments"></span><x-icon name="message-square" :size="13" /><span class="sr-only">comments</span></span>
                                 </span>
                                 <x-date-picker x-model="s.due" align="right">
                                     <x-slot:trigger>
-                                        <button type="button" class="flex h-7 items-center gap-1 rounded px-1.5 text-[12px] num hover:bg-hover" :class="value ? 'text-fg-2' : 'text-fg-3 opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Subtask due date">
+                                        <button type="button" :disabled="!$store.tasks.canRestore(t)" class="flex h-7 items-center gap-1 rounded px-1.5 text-[12px] num enabled:hover:bg-hover" :class="value ? 'text-fg-2' : 'text-fg-3 opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100'" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Subtask due date">
                                             <x-icon name="calendar" :size="13" /><span x-show="value" x-text="short"></span>
                                         </button>
                                     </x-slot:trigger>
@@ -379,7 +380,7 @@
                                 <template x-if="t.project">
                                     <x-popover align="right" panel-class="w-56 p-1">
                                         <x-slot:trigger>
-                                            <button type="button" class="flex h-7 items-center rounded px-1 hover:bg-hover" :class="!s.assignee && 'opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100'" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Subtask assignee">
+                                            <button type="button" :disabled="!$store.tasks.canRestore(t)" class="flex h-7 items-center rounded px-1 enabled:hover:bg-hover" :class="!s.assignee && 'opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100'" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Subtask assignee">
                                                 <x-avatar-js expr="s.assignee" :size="20" x-show="s.assignee" />
                                                 <span x-show="!s.assignee" class="inline-grid size-5 place-items-center rounded-full border border-dashed border-line-strong text-fg-3"><x-icon name="user" :size="11" /></span>
                                             </button>
@@ -393,26 +394,26 @@
                                         </ul>
                                     </x-popover>
                                 </template>
-                                <button type="button" class="btn btn-quiet btn-icon btn-sm opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100" @click="t.subtasks = t.subtasks.filter((x) => x.id !== s.id)" :aria-label="'Remove subtask ' + s.title"><x-icon name="x" :size="14" /></button>
+                                <button type="button" x-show="$store.tasks.canRestore(t)" class="btn btn-quiet btn-icon btn-sm opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100" @click="t.subtasks = t.subtasks.filter((x) => x.id !== s.id)" :aria-label="'Remove subtask ' + s.title"><x-icon name="x" :size="14" /></button>
                                 {{-- Round 5: a subtask is a full task with its own panel (once saved, so it has its own item) --}}
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm" x-show="$store.tasks.get(s.id)" @click="panel = s.id" :aria-label="'Open subtask ' + s.title" title="Open subtask details"><x-icon name="chevron-right" :size="14" /></button>
                             </li>
                         </template>
                     </ul>
-                    <form class="mt-2" @submit.prevent="$store.tasks.addSubtask(t, sub); sub = ''">
+                    <form x-show="$store.tasks.canRestore(t)" class="mt-2" @submit.prevent="$store.tasks.addSubtask(t, sub); sub = ''">
                         <label class="sr-only" :for="'sub-' + t.id">Add a subtask</label>
                         <input :id="'sub-' + t.id" data-sc="sub" x-model="sub" class="input" placeholder="Add a subtask, press Enter" autocomplete="off">
                     </form>
-                    <p class="mt-1.5 text-[12px] text-fg-3">One level of nesting is allowed. Each subtask can have its own due date and a person from the project.</p>
+                    <p x-show="$store.tasks.canRestore(t)" class="mt-1.5 text-[12px] text-fg-3">One level of nesting is allowed. Each subtask can have its own due date and a person from the project.</p>
                 </div>
 
                 {{-- Attachments (plan 2.7): files and links. They also show in the Files tab of the project and of My tasks. --}}
-                <div x-show="!descOnly">
+                <div x-show="!descOnly && (t.files.length || $store.tasks.canRestore(t))">
                     {{-- Đợt 23, như Asana: tiêu đề có số tệp và nút +; tệp là ô thu nhỏ (ảnh bấm để xem lớn), ∨ khi rê chuột có Download, Delete --}}
                     <div class="flex items-center gap-1.5 mb-2">
                         <h3 class="text-[13px] font-semibold text-fg-2">Attachments</h3>
                         <span x-show="t.files.length" class="rounded bg-hover px-1.5 text-[12px] text-fg-2 num" x-text="t.files.length"></span>
-                        <x-attach-menu owner="t">
+                        <x-attach-menu owner="t" x-show="$store.tasks.canRestore(t)">
                             <x-slot:trigger>
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Add an attachment" title="Add an attachment"><x-icon name="plus" :size="15" /></button>
                             </x-slot:trigger>
@@ -439,12 +440,12 @@
                                     </x-slot:trigger>
                                     <ul role="menu" :aria-label="'Actions for ' + a.name">
                                         <li x-show="a.kind === 'file'"><a role="menuitem" class="{{ $row }}" :href="a.url" :download="a.name" @click="close()"><x-icon name="download" :size="15" class="text-fg-3" />Download attachment</a></li>
-                                        <li><button type="button" role="menuitem" class="{{ $row }} text-danger" @click="close(); $dispatch('app-toast', { text: '“' + a.name + '” removed', undo: $store.tasks.detach(t, a) })"><x-icon name="trash-2" :size="15" />Delete attachment</button></li>
+                                        <li x-show="$store.tasks.canRestore(t)"><button type="button" role="menuitem" class="{{ $row }} text-danger" @click="close(); $dispatch('app-toast', { text: '“' + a.name + '” removed', undo: $store.tasks.detach(t, a) })"><x-icon name="trash-2" :size="15" />Delete attachment</button></li>
                                     </ul>
                                 </x-popover>
                             </li>
                         </template>
-                        <li><button type="button" class="grid h-[76px] w-[76px] place-items-center rounded-md border border-dashed border-line-strong text-fg-3 transition-colors hover:border-fg-3 hover:text-fg" @click="$refs.upload.click()" aria-label="Upload a file" title="Upload a file"><x-icon name="plus" :size="22" /></button></li>
+                        <li x-show="$store.tasks.canRestore(t)"><button type="button" class="grid h-[76px] w-[76px] place-items-center rounded-md border border-dashed border-line-strong text-fg-3 transition-colors hover:border-fg-3 hover:text-fg" @click="$refs.upload.click()" aria-label="Upload a file" title="Upload a file"><x-icon name="plus" :size="22" /></button></li>
                     </ul>
                 </div>
             </div>

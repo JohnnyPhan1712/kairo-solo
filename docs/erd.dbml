@@ -118,7 +118,7 @@ Table project_members {
   id bigint [pk, increment]
   project_id bigint [not null]
   user_id bigint [not null]
-  role varchar(10) [not null, note: 'owner | editor | viewer']
+  role varchar(10) [not null, note: 'owner | editor | commenter | viewer']
   owner_flag tinyint [note: 'cột sinh: 1 khi owner, ngược lại NULL']
   starred boolean [not null, default: false]
   Indexes {
@@ -131,7 +131,7 @@ Table project_invitations {
   id bigint [pk, increment]
   project_id bigint [not null]
   email varchar(255) [note: 'NULL với invite link']
-  role varchar(10) [not null, note: 'editor | viewer']
+  role varchar(10) [not null, note: 'editor | commenter | viewer']
   token varchar(64) [not null, unique]
   invited_by bigint [not null]
   expires_at timestamp [note: 'lời mời theo email; NULL với invite link']

@@ -4,7 +4,7 @@
         <template x-if="c.key === 'assignee'">
             <x-popover class="w-full min-w-0" panel-class="w-60 p-1">
                 <x-slot:trigger>
-                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assignee">
+                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :disabled="!$store.tasks.canRestore(t)" aria-label="Assignee">
                         <x-avatar-js expr="t.assignee" :size="22" x-show="t.assignee" />
                         <span x-show="t.assignee" class="truncate" x-text="t.assignee"></span>
                         <span x-show="!t.assignee" class="inline-grid size-[22px] place-items-center rounded-full border border-dashed border-line-strong text-fg-3"><x-icon name="user" :size="12" /></span>
@@ -22,7 +22,7 @@
         <template x-if="c.key === 'due'">
             <x-date-picker x-model="t.due" task="t" class="w-full">
                 <x-slot:trigger>
-                    <button type="button" class="group/cell flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left num hover:bg-hover" :class="$store.tasks.dueTone(t)" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog">
+                    <button type="button" class="group/cell flex h-8 w-full items-center gap-1.5 rounded px-1.5 text-left num enabled:hover:bg-hover" :class="$store.tasks.dueTone(t)" :disabled="!$store.tasks.canRestore(t)" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog">
                         <span class="sr-only">Due date</span>
                         <span x-show="value" class="truncate" x-text="$store.tasks.fmtSpan(t)"></span>
                         <x-icon name="calendar" :size="14" class="text-fg-3 opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" x-show="!value" />
@@ -101,7 +101,7 @@
         <template x-if="c.key === 'projects'">
             <x-popover class="w-full min-w-0" panel-class="w-64 p-1">
                 <x-slot:trigger>
-                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :disabled="!!t.parent" :title="t.parent ? 'A subtask stays in the project of its parent task' : ''">
+                    <button type="button" class="{{ $trig }}" @click="toggle()" :aria-expanded="open" aria-haspopup="listbox" :disabled="!!t.parent || !$store.tasks.canRestore(t)" :title="t.parent ? 'A subtask stays in the project of its parent task' : ''">
                         <span class="sr-only">Projects</span>{{-- tên nút gồm cả chữ đang hiện (WCAG 2.5.3), không dùng aria-label --}}
                         <span x-show="t.project" class="inline-flex h-6 min-w-0 items-center gap-2 rounded-md bg-raised px-2" :data-route="$store.tasks.route(t.project)"><span class="dot-route shrink-0"></span><span class="truncate" x-text="$store.tasks.pname(t.project)"></span></span>
                     </button>

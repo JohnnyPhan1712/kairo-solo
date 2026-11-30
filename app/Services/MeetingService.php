@@ -87,11 +87,11 @@ class MeetingService
         return $batch;
     }
 
-    /** Người gán được: thành viên không phải Viewer của dự án; meeting cá nhân chỉ người tạo. @return array<string, int> tên → id */
+    /** Người gán được: Chủ dự án, Editor của dự án; meeting cá nhân chỉ người tạo. @return array<string, int> tên → id */
     public function assignable(Meeting $meeting): array
     {
         $users = $meeting->project
-            ? $meeting->project->members()->where('role', '!=', ProjectMember::VIEWER)->with('user:id,name')->get()->pluck('user')->filter()
+            ? $meeting->project->members()->whereIn('role', ProjectMember::WORKERS)->with('user:id,name')->get()->pluck('user')->filter()
             : collect([$meeting->user]);
 
         return $users->mapWithKeys(fn (User $u) => [$u->name => $u->id])->all();

@@ -173,7 +173,7 @@ class BudgetService
      */
     private function people(Project $project): Collection
     {
-        $ids = $project->members()->where('role', '!=', ProjectMember::VIEWER)->pluck('user_id')
+        $ids = $project->members()->whereIn('role', ProjectMember::WORKERS)->pluck('user_id')
             ->merge($this->worked($project))->merge(ProjectRate::where('project_id', $project->id)->pluck('user_id'));
 
         return User::whereIn('id', $ids)->orderBy('name')->pluck('name', 'id');

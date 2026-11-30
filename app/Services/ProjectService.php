@@ -24,14 +24,14 @@ class ProjectService
     /** Menu + Create: dự án chưa lưu trữ tôi là Chủ dự án hoặc Biên tập, kèm thành viên giao việc được (không phải Viewer). */
     public function createChoices(User $user): array
     {
-        return $user->projects()->wherePivotIn('role', [ProjectMember::OWNER, ProjectMember::EDITOR])
+        return $user->projects()->wherePivotIn('role', ProjectMember::WORKERS)
             ->whereNull('projects.archived_at')->with('members.user:id,name')->orderBy('projects.name')->get()
             ->map(fn (Project $p) => [
                 'id' => $p->id,
                 'name' => $p->name,
                 'route' => $p->route_color,
                 'role' => $p->pivot->role,
-                'people' => $p->members->where('role', '!=', ProjectMember::VIEWER)->filter(fn ($m) => $m->user)
+                'people' => $p->members->whereIn('role', ProjectMember::WORKERS)->filter(fn ($m) => $m->user)
                     ->map(fn ($m) => ['id' => $m->user_id, 'name' => $m->user->name])->values()->all(),
             ])->values()->all();
     }

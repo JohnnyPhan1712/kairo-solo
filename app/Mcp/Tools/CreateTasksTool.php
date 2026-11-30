@@ -39,7 +39,7 @@ class CreateTasksTool extends KairoTool
                     throw ValidationException::withMessages(['project_id' => 'Project not found.']);
                 }
                 if ($user->cannot('edit', $project)) {
-                    throw ValidationException::withMessages(['project_id' => 'You cannot add tasks to this project (viewer or archived).']);
+                    throw ValidationException::withMessages(['project_id' => 'You cannot add tasks to this project (not an editor, or archived).']);
                 }
             }
             $task = $tasks->create($user, self::serviceData($data, ['title', 'description', 'project_id', 'parent_id', 'due', 'start_date', 'repeat', 'estimate', 'is_milestone', 'field_values']));
