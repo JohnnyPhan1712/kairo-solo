@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /** Budget của một dự án (BR106), chỉ Chủ dự án thấy: không Auditable, không có quan hệ từ Project để không lọt ra ngoài. */
-#[Fillable(['project_id', 'enabled', 'kind', 'amount', 'minutes', 'currency', 'alert_percent', 'alerted'])]
+#[Fillable(['project_id', 'enabled', 'kind', 'amount', 'minutes', 'entries', 'currency', 'alert_percent', 'alerted'])]
 class ProjectBudget extends Model
 {
     const COST = 'cost';
@@ -15,13 +15,15 @@ class ProjectBudget extends Model
 
     const KINDS = [self::COST, self::TIME];
 
+    const ENTRIES = ['all', 'billable', 'non_billable'];
+
     const CURRENCIES = ['VND', 'USD', 'EUR'];
 
     protected $primaryKey = 'project_id';
 
     public $incrementing = false;
 
-    protected $attributes = ['enabled' => false, 'kind' => self::COST, 'amount' => null, 'minutes' => null, 'currency' => 'VND', 'alert_percent' => 80, 'alerted' => 0];
+    protected $attributes = ['enabled' => false, 'kind' => self::COST, 'amount' => null, 'minutes' => null, 'entries' => 'all', 'currency' => 'VND', 'alert_percent' => 80, 'alerted' => 0];
 
     public function isTime(): bool
     {

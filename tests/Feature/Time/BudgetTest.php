@@ -48,9 +48,9 @@ class BudgetTest extends TestCase
         return Task::create($a + ['creator_id' => $this->owner->id, 'project_id' => $this->project->id, 'title' => 'T', 'status' => Task::TODO]);
     }
 
-    private function log(?Task $task, User $user, int $minutes, string $day = '2026-11-18'): void
+    private function log(?Task $task, User $user, int $minutes, string $day = '2026-11-18', ?bool $billable = null): void
     {
-        TimeEntry::create(['task_id' => $task?->id, 'project_id' => $this->project->id, 'user_id' => $user->id, 'minutes' => $minutes, 'spent_on' => $day]);
+        TimeEntry::create(['billable' => $billable, 'task_id' => $task?->id, 'project_id' => $this->project->id, 'user_id' => $user->id, 'minutes' => $minutes, 'spent_on' => $day]);
     }
 
     private function save(array $data)
@@ -179,6 +179,28 @@ class BudgetTest extends TestCase
             $this->save($bad)->assertUnprocessable();
         }
         $this->actingAs($this->editor)->putJson($this->url, ['kind' => 'time'])->assertForbidden();
+    }
+
+    public function test_actual_counts_only_the_included_time_everywhere(): void
+    {
+        $t = $this->task();
+        $this->log($t, $this->editor, 60, '2026-11-16', true);
+        $this->log(null, $this->editor, 30, '2026-11-17', true);
+        $this->log($t, $this->owner, 20, '2026-11-18', false);
+        $this->log($t, $this->owner, 10);
+        $j = $this->save(['enabled' => true, 'rates' => [$this->editor->id => 60, $this->owner->id => 60]])->assertOk()->json();
+        $this->assertSame(['all', '120.00', 0], [$j['entries'], $j['actual'], $j['unset_minutes']]);
+
+        foreach (['billable' => ['90.00', '30.00', '90.00', '0.00', 2], 'non_billable' => ['20.00', '0.00', '0.00', '20.00', 1]] as $entries => $want) {
+            $j = $this->save(['entries' => $entries])->assertOk()->json();
+            $this->assertSame($want, [$j['actual'], $j['elsewhere'], $this->cost($j, $this->editor), $this->cost($j, $this->owner), count($j['days'])], $entries);
+            $this->assertSame(10, $j['unset_minutes']);
+        }
+        $j = $this->save(['kind' => 'time', 'rates' => [$this->owner->id => null]])->json();
+        $this->assertSame([20, []], [$j['actual'], $j['no_rate']]);
+        $this->assertSame([$this->owner->id], $this->save(['kind' => 'cost'])->json('no_rate'));
+        $this->assertSame([], $this->save(['entries' => 'billable'])->json('no_rate')); // giờ không tính thì không đòi đơn giá
+        $this->save(['entries' => 'x'])->assertUnprocessable();
     }
 
     /** G2, C1: mọi lối của người không phải Chủ dự án không thấy số tiền nào; Activity cũng không có. */

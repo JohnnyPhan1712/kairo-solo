@@ -99,6 +99,11 @@
                                                     @foreach (\App\Models\ProjectBudget::CURRENCIES as $c)<option value="{{ $c }}" :selected="b.currency === '{{ $c }}'">{{ $c }}</option>@endforeach
                                                 </select>
                                                 <span class="text-[12px] text-fg-3">Amounts are not converted.</span></label>
+                                            <label class="flex flex-col gap-1.5"><span class="font-semibold text-fg-2">Included time entries</span>
+                                                <select class="input h-9" @change="save({ entries: $event.target.value })">
+                                                    <option value="all" :selected="b.entries === 'all'">All hours</option><option value="billable" :selected="b.entries === 'billable'">Billable hours</option><option value="non_billable" :selected="b.entries === 'non_billable'">Non-billable hours</option>
+                                                </select>
+                                                <span class="text-[12px] text-fg-3" x-text="b.kind === 'time' ? 'Choose what counts towards actual time.' : 'Choose what counts towards actual costs.'"></span></label>
                                             <label class="flex flex-col gap-1.5"><span class="font-semibold text-fg-2">Notify me at</span>
                                                 <span class="flex items-center gap-2"><input type="number" min="1" max="99" class="input h-9 w-24 num" :value="b.alert_percent" @change="save({ alert_percent: $event.target.value })" aria-label="Notify me at this percent of the budget">% of the budget</span>
                                                 <span class="text-[12px] text-fg-3">And again at 100%, in the Inbox.</span></label>

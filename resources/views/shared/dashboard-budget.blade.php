@@ -17,7 +17,7 @@
             <div class="{{ $figure }}" :title="time ? 'Every task with an estimate, subtasks too, done or not' : 'Every task with an estimate and an assignee, subtasks too, done or not'"><span class="text-[12px] text-fg-3">Estimated</span>
                 <span class="{{ $value }}" :class="b.total && +b.estimated > +b.total && 'text-danger'" x-text="show(b.estimated)"></span>
                 <span x-show="b.total && +b.estimated > +b.total" class="text-[12px] text-danger">Over budget</span></div>
-            <div class="{{ $figure }}" title="All time logged on this project"><span class="text-[12px] text-fg-3">Actual</span>
+            <div class="{{ $figure }}" :title="{ all: 'All time logged on this project', billable: 'Billable time logged on this project', non_billable: 'Non-billable time logged on this project' }[b.entries]"><span class="text-[12px] text-fg-3" x-text="{ all: 'Actual', billable: 'Actual (billable)', non_billable: 'Actual (non-billable)' }[b.entries]"></span>
                 <span class="{{ $value }}" :class="b.total && bar.left < 0 && 'text-danger'" x-text="show(b.actual)"></span>
                 <span x-show="b.total" class="text-[12px] text-fg-3 num" x-text="bar.used + '% of budget'"></span></div>
             <div class="{{ $figure }}" x-show="b.total"><span class="text-[12px]" :class="bar.left < 0 ? 'text-danger' : 'text-fg-3'" x-text="bar.left < 0 ? 'Over budget' : 'Remaining'"></span>

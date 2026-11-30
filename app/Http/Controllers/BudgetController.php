@@ -28,6 +28,7 @@ class BudgetController extends Controller
         $this->budgets->update($project, $request->validate([
             'enabled' => ['sometimes', 'boolean'],
             'kind' => ['sometimes', 'in:'.implode(',', ProjectBudget::KINDS)],
+            'entries' => ['sometimes', 'in:'.implode(',', ProjectBudget::ENTRIES)],
             'minutes' => ['sometimes', 'nullable', 'integer', 'between:1,60000000'],
             'amount' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999999'],
             'currency' => ['sometimes', 'in:'.implode(',', ProjectBudget::CURRENCIES)],

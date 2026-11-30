@@ -64,6 +64,7 @@ export default function register(Alpine) {
             const drill = (title, ids) => () => this.openDrill(title, ids.map((id) => ({ id })));
             return [
                 names.length && { text: `${names.join(', ')} ${names.length === 1 ? 'has' : 'have'} time but no hourly rate, so it costs nothing yet`, action: 'Set rates', go: () => this.openBudgetSettings() },
+                b.unset_minutes && { text: `${fmtMins(b.unset_minutes)} not marked billable or non-billable, so not in Actual`, action: 'Change included time', go: () => this.openBudgetSettings() },
                 b.no_estimate.length && { text: `${many(b.no_estimate.length, 'incomplete task')} without an estimate`, action: 'Show them', go: drill('Incomplete tasks without an estimate', b.no_estimate) },
                 b.unassigned.length && { text: `${many(b.unassigned.length, 'estimated task')} without an assignee, so not in Estimated`, action: 'Show them', go: drill('Estimated tasks without an assignee', b.unassigned) },
             ].filter(Boolean);

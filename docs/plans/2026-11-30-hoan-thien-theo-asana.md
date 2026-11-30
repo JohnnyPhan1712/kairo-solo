@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 9/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 10/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -105,10 +105,11 @@
   - Đã xem Asana (2026-11-30): bản thử không có add-on (menu dự án, Customize, Add tab không có Budget). Bài tracking-project-budgets-and-progress-with-timesheets-and-budgets-add-on và ảnh: hộp Project budget settings (Choosing a budget type: Costs hoặc Time; Actual costs với Included time entries; Set notifications: If actual costs exceed … of …), thanh "10% of budget used, $545.00 of $5,000.00, $4,455.00 remaining". Làm theo: ô Budget type, đổi qua lại, ẩn People and rates khi Time. Cố ý khác: giữ khối Budget ở Dashboard và tab Time & budget đang có; chưa có so với Estimated khi cảnh báo.
   - Xong khi: test chuyển kiểu giữ số, cảnh báo 80/100 ở cả hai kiểu, không lộ cho người khác.
 
-- [ ] 10. **Billable trong Budget** (`feat/budget-billable`; effort medium; sau bước 9)
+- [x] 10. **Billable trong Budget** (`feat/budget-billable`; effort medium; sau bước 9)
   - Chốt: Chủ dự án chọn Actual của Budget tính tất cả giờ (mặc định), chỉ Billable, hoặc chỉ Non-billable; áp cho cả giờ và tiền.
   - Bối cảnh: mục Billing của lần ghi gồm Choose if billable (chưa chọn): "chỉ Billable" và "chỉ Non-billable" đều không tính giờ chưa chọn, ghi rõ số giờ đó ở khối Budget. Lọc ở `BudgetService::costed` để summary, Cost over time, cảnh báo cùng một luật; cột Cost của Time by member cùng luật. Estimated không đổi. Đổi lựa chọn thì đặt lại `alerted`.
   - Asana: cấu hình Actual costs trong Budget (quy tắc 6 nếu thiếu add-on).
+  - Đã xem Asana (2026-11-30): cùng bài ở bước 9; ảnh hộp Project budget settings có ô Included time entries (Billable hours…), chú thích "Choose what counts towards actual costs". Làm theo nhãn, chú thích và vị trí cạnh Actual.
   - Xong khi: ba lựa chọn cho số khớp nhau ở mọi nơi; mặc định không đổi số cũ.
 
 - [ ] 11. **Chỉ định người duyệt timesheet** † (`feat/timesheet-reviewers`; effort high)

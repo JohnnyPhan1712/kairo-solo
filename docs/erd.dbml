@@ -299,6 +299,7 @@ Table project_budgets {
   kind varchar(4) [not null, default: 'cost', note: 'cost | time (BR106)']
   amount decimal(15,2) [note: 'chưa nhập thì null; chỉ Chủ dự án thấy (BR106)']
   minutes int [note: 'budget theo giờ, unsigned; chưa nhập thì null']
+  entries varchar(12) [not null, default: 'all', note: 'all | billable | non_billable: giờ tính vào Actual']
   currency char(3) [not null, default: 'VND', note: 'VND, USD, EUR; không quy đổi']
   alert_percent tinyint [not null, default: 80, note: '1–99']
   alerted tinyint [not null, default: 0, note: 'mức đã báo Inbox: 0, alert_percent, 100 (BR107)']

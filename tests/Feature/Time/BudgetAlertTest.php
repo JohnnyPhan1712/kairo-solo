@@ -113,6 +113,17 @@ class BudgetAlertTest extends TestCase
         $this->assertSame([80, 80, 100, 100], $this->alerted());
     }
 
+    public function test_only_included_time_counts_towards_the_alert(): void
+    {
+        $this->actingAs($this->owner)->putJson("/projects/{$this->project->id}/budget", ['entries' => 'billable'])->assertOk();
+        $this->log(12);
+        $this->assertSame([], $this->alerted());
+        TimeEntry::query()->update(['billable' => true]);
+        $this->assertSame([100], $this->alerted());
+        $this->putJson("/projects/{$this->project->id}/budget", ['entries' => 'all'])->assertOk(); // đổi giờ được tính: báo lại từ đầu
+        $this->assertSame([100, 100], $this->alerted());
+    }
+
     public function test_nothing_is_announced_while_it_is_off_archived_deleted_or_without_an_amount(): void
     {
         $this->log(12);
