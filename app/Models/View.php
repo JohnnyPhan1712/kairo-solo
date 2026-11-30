@@ -15,7 +15,7 @@ class View extends Model
     // BR11: tab tạo sẵn
     const MY_TASKS = ['list', 'board', 'calendar', 'dashboard', 'documents', 'meetings'];
 
-    const PROJECT = ['list', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings'];
+    const PROJECT = ['overview', 'list', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings'];
 
     protected function casts(): array
     {
@@ -34,11 +34,11 @@ class View extends Model
         return $this->belongsTo(Project::class);
     }
 
-    /** Thuộc tính các tab mặc định, tab đầu (List) là mặc định. */
+    /** Thuộc tính các tab mặc định, List là mặc định (Overview đứng trước như Asana). */
     public static function defaults(array $types): array
     {
         return array_map(
-            fn ($type, $i) => ['name' => ucfirst($type), 'type' => $type, 'position' => $i, 'is_default' => $i === 0],
+            fn ($type, $i) => ['name' => ucfirst($type), 'type' => $type, 'position' => $i, 'is_default' => $type === 'list'],
             $types,
             array_keys($types),
         );

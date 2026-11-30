@@ -81,7 +81,7 @@ class MyTasksTest extends TestCase
         ];
         $this->actingAs($owner)->patchJson('/views/list', ['scope' => (string) $project->id, 'config' => $config])->assertOk();
 
-        $saved = app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]['tabs'][0]['config'];
+        $saved = app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]['tabs'][1]['config'];
         $this->assertEquals($config, $saved);
     }
 
@@ -92,7 +92,7 @@ class MyTasksTest extends TestCase
         $config = ['group' => 'section', 'subgroup' => 'assignee', 'hideEmpty' => true, 'subHideEmpty' => false];
         $this->actingAs($owner)->patchJson('/views/list', ['scope' => (string) $project->id, 'config' => $config])->assertOk();
 
-        $saved = app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]['tabs'][0]['config'];
+        $saved = app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]['tabs'][1]['config'];
         $this->assertEquals($config, $saved);
     }
 

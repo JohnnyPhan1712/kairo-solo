@@ -36,7 +36,7 @@ class DataLayerTest extends TestCase
         $section = $project->fields()->where('system_key', 'section')->sole();
         $this->assertSame(['To do', 'In progress', 'Review', 'Done'], array_column($section->options, 'name'));
         $this->assertSame(1, $project->fields()->where('system_key', 'points')->count());
-        $this->assertSame(8, $project->views()->count());
+        $this->assertSame(9, $project->views()->count());
         $this->assertSame(4, $project->tasks()->where('is_milestone', true)->whereNull('due_at')->count());
     }
 

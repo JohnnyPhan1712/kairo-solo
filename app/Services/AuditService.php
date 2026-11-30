@@ -11,6 +11,7 @@ use App\Models\Message;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\ProjectMember;
+use App\Models\StatusUpdate;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -40,7 +41,7 @@ class AuditService
 
     const TRASH_DAYS = 30;      // BR41
 
-    const TRASHABLE = ['task', 'project', 'page', 'comment', 'message', 'attachment', 'calendar_source'];
+    const TRASHABLE = ['task', 'project', 'page', 'comment', 'message', 'status_update', 'attachment', 'calendar_source'];
 
     /** Đang tạo lại mục xóa hẳn khi Undo: sự kiện created ghi thành restored. */
     public bool $recreating = false;
@@ -653,13 +654,14 @@ class AuditService
         $where = match (true) {
             $kind === 'task' => $this->sectionOf($model),
             $model instanceof Message => 'Messages',
+            $model instanceof StatusUpdate => 'Overview',
             $model instanceof Page => 'Documents',
             default => $on?->title ?? $on?->name,
         };
         // Mục xóa kèm chung lô, cùng người xóa nên đã có trong $logs (rà soát P3)
         // ponytail: việc hiện chi tiết vẫn tốn vài truy vấn mỗi việc; Trash của một người ít mục nên chưa gom
         $names = ['task' => $model instanceof Task ? 'subtask' : 'task', 'comment' => $model instanceof Message ? 'reply' : 'comment',
-            'message' => 'message', 'attachment' => 'file', 'page' => 'page'];
+            'message' => 'message', 'status_update' => 'status update', 'attachment' => 'file', 'page' => 'page'];
         $with = $logs->where('batch_id', $log->batch_id)->where('id', '!=', $log->id)
             ->whereIn('auditable_type', array_keys($names))->sortBy('id')->countBy('auditable_type')
             ->map(fn ($n, $type) => $n.' '.Str::plural($names[$type], $n))->implode(', ');
@@ -709,7 +711,7 @@ class AuditService
     {
         $count = 0;
         // Tệp trước để mục cha xóa hẳn (cascade ở CSDL) không bỏ lại tệp trên đĩa
-        foreach (['attachment', 'comment', 'message', 'page', 'task', 'project', 'calendar_source'] as $type) {
+        foreach (['attachment', 'comment', 'message', 'status_update', 'page', 'task', 'project', 'calendar_source'] as $type) {
             Relation::getMorphedModel($type)::onlyTrashed()
                 ->where('deleted_at', '<', now()->subDays(self::TRASH_DAYS))
                 ->get() // không dùng each() (phân trang theo offset sẽ bỏ sót dòng khi vừa đọc vừa xóa)

@@ -26,7 +26,7 @@ class MyTasksService
 {
     // Biểu tượng tab theo kiểu view (giống VIEW_TYPES trong resources/js/tasks/helpers.js)
     const ICONS = ['list' => 'list', 'board' => 'columns-3', 'timeline' => 'chart-gantt', 'calendar' => 'calendar', 'page' => 'file-text',
-        'documents' => 'paperclip', 'dashboard' => 'layout-dashboard', 'messages' => 'message-square', 'embed' => 'globe', 'meetings' => 'video', 'timesheets' => 'clock'];
+        'documents' => 'paperclip', 'dashboard' => 'layout-dashboard', 'messages' => 'message-square', 'embed' => 'globe', 'meetings' => 'video', 'timesheets' => 'clock', 'overview' => 'clipboard-list'];
 
     /** P1 (2026-11-19): số việc đã xong mỗi lần nạp; trang đầu nằm trong state, trang sau qua GET /tasks/done. */
     const DONE_PAGE = 50;
@@ -120,6 +120,7 @@ class MyTasksService
             'library' => $user->fieldTemplates()->orderBy('name')->get()->map(TemplateService::libraryItem(...))->values(),
             'pages' => $pages->map(fn ($p) => $this->docs->presentPage($p, $user, full: false))->values(),
             'messages' => $project ? $this->comments->messages($project) : [],
+            'overview' => $project ? app(StatusUpdateService::class)->overview($project, $user) : null, // BR110
             'docCategories' => $user->doc_categories ?? [], // Đợt 19: Category của Documents ở My tasks
             'myFiles' => $myFiles->map(fn ($a) => $this->docs->presentAttachment($a, $user))->values(),
             'history' => (object) [],

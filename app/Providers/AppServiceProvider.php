@@ -68,6 +68,7 @@ class AppServiceProvider extends ServiceProvider
             'project_member' => Models\ProjectMember::class,
             'project_invitation' => Models\ProjectInvitation::class,
             'message' => Models\Message::class,
+            'status_update' => Models\StatusUpdate::class,
             'comment' => Models\Comment::class,
             'task' => Models\Task::class,
             'time_block' => Models\TimeBlock::class,

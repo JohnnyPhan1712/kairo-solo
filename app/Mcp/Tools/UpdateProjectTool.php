@@ -10,6 +10,7 @@ use App\Services\AuditService;
 use App\Services\FieldService;
 use App\Services\MembershipService;
 use App\Services\ProjectService;
+use App\Services\StatusUpdateService;
 use App\Services\TaskService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Cache;
@@ -23,7 +24,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('update_project')]
-#[Description('Update a project: settings (name, color, due date, work days, dependency shifting, archive; owner only), status label (editors too), add sections, add members or change member roles (owner only). Adding members or changing roles needs the user\'s explicit OK: call first without confirm_token to get a preview and a confirm_token (nothing changes), show the preview to the user, and only if they agree call again with the same arguments plus confirm_token. People with a Kairo account are added at once and emailed; others get an email invitation valid 7 days. Members cannot be removed here. The batch_id can be passed to undo.')]
+#[Description('Update a project: settings (name, color, due date, work days, dependency shifting, archive; owner only), post a status update (editors too), add sections, add members or change member roles (owner only). Adding members or changing roles needs the user\'s explicit OK: call first without confirm_token to get a preview and a confirm_token (nothing changes), show the preview to the user, and only if they agree call again with the same arguments plus confirm_token. People with a Kairo account are added at once and emailed; others get an email invitation valid 7 days. Members cannot be removed here. The batch_id can be passed to undo.')]
 class UpdateProjectTool extends KairoTool
 {
     const SETTINGS = ['name', 'color', 'due_date', 'work_days', 'dependency_shift', 'archived'];
@@ -43,7 +44,8 @@ class UpdateProjectTool extends KairoTool
             'name' => 'sometimes|required|string|max:100', 'color' => 'sometimes|integer|between:1,16',
             'due_date' => 'sometimes|nullable|date_format:Y-m-d', 'work_days' => 'sometimes|in:all,business',
             'dependency_shift' => 'sometimes|in:'.implode(',', TaskService::SHIFTS), 'archived' => 'sometimes|boolean',
-            'status' => 'sometimes|nullable|in:'.implode(',', Project::STATUSES),
+            'status' => 'sometimes|required|in:'.implode(',', Project::STATUSES),
+            'status_text' => 'sometimes|nullable|string|max:20000',
             'add_sections' => 'sometimes|array|max:20', 'add_sections.*' => ['required', 'string', 'max:100', 'regex:/\S/'],
             'add_members' => 'sometimes|array', 'add_members.emails' => 'required_with:add_members|array|min:1|max:50',
             'add_members.emails.*' => 'string|max:255', 'add_members.role' => 'required_with:add_members|in:editor,commenter,viewer',
@@ -89,7 +91,7 @@ class UpdateProjectTool extends KairoTool
         $batch = $audit->batch(function () use ($project, $in, $settings, $roles, $projects, $fields, $members, $user, &$result) {
             $settings && $projects->update($project, $settings);
             if (array_key_exists('status', $in)) {
-                $project->update(['status' => $in['status']]);
+                app(StatusUpdateService::class)->send($project, $user, ['status' => $in['status'], 'body' => nl2br(e($in['status_text'] ?? ''))]); // BR110
             }
             foreach ($in['add_sections'] ?? [] as $name) {
                 $section = Field::sectionOf($project);
@@ -170,7 +172,8 @@ class UpdateProjectTool extends KairoTool
             'work_days' => $schema->string()->enum(['all', 'business']),
             'dependency_shift' => $schema->string()->enum(TaskService::SHIFTS)->description('How waiting tasks move when a blocker\'s due date moves'),
             'archived' => $schema->boolean()->description('Archived projects are read-only'),
-            'status' => $schema->string()->enum(Project::STATUSES)->description('Status label, or null to clear'),
+            'status' => $schema->string()->enum(Project::STATUSES)->description('Posts a status update with this label; every other member gets an Inbox notice'),
+            'status_text' => $schema->string()->description('Plain text of the status update (with status)'),
             'add_sections' => $schema->array()->items($schema->string())->description('Section names to add at the end'),
             'add_members' => $schema->object([
                 'emails' => $schema->array()->items($schema->string())->required(),

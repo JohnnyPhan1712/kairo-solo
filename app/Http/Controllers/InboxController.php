@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\InboxNotification;
 use App\Models\ProjectMember;
+use App\Models\StatusUpdate;
 use App\Services\InboxService;
 use App\Services\ReminderService;
 use Illuminate\Http\Request;
@@ -24,6 +25,8 @@ class InboxController extends Controller
                 ->orWhereIn('data->project_id', $user->memberships()->where('role', ProjectMember::OWNER)->whereHas('project')->pluck('project_id')));
         $gone = InboxService::hiddenMessages($user, (clone $q)->whereIn('type', ['message', 'mention'])->get(['id', 'data']));
         $gone && $q->where(fn ($q) => $q->whereNull('data->message_id')->orWhereNotIn('data->message_id', $gone));
+        $old = InboxService::hiddenMessages($user, (clone $q)->where('type', 'status')->get(['id', 'data']), StatusUpdate::class, 'update_id');
+        $old && $q->where(fn ($q) => $q->where('type', '!=', 'status')->orWhereNotIn('data->update_id', $old));
         $last = (clone $q)->with('task:id,title')->latest('id')->first();
         // Đợt 26: quiet = đang Pause, nghỉ, hoặc trong lịch Do not disturb: trình duyệt không báo
         $quiet = $user->notificationsPaused() || ! app(ReminderService::class)->allowedAt($user, now());

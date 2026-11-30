@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\InboxNotification;
 use App\Models\Message;
 use App\Models\ProjectMember;
+use App\Models\StatusUpdate;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -31,8 +32,10 @@ class InboxService
         // "added", "budget": bỏ dòng của dự án mình đã rời, đã bị gỡ hoặc dự án đã xóa
         $mine = $rows->whereIn('type', ['added', 'budget'])->isNotEmpty() ? $user->memberships()->whereHas('project')->pluck('role', 'project_id') : collect(); // whereHas: dự án trong Trash
         $gone = self::hiddenMessages($user, $rows);
+        $old = self::hiddenMessages($user, $rows, StatusUpdate::class, 'update_id');
         $rows = $rows->reject(fn ($n) => match ($n->type) {
             'message', 'mention' => in_array($n->data['message_id'] ?? null, $gone, true),
+            'status' => in_array($n->data['update_id'] ?? null, $old, true),
             'added' => ! $mine->has($n->data['project_id'] ?? 0),
             'budget' => $mine->get($n->data['project_id'] ?? 0) !== ProjectMember::OWNER, // G2: không còn là Chủ dự án thì không thấy
             default => false,
@@ -57,6 +60,7 @@ class InboxService
                 'comment' => "$who commented",
                 'mention' => "$who mentioned you",
                 'message' => "$who ".(! empty($d['reply']) ? 'replied' : 'sent a message').(isset($d['project']) ? " in {$d['project']}" : ''),
+                'status' => "$who set the status of ".($d['project'] ?? 'a project').' to '.ucfirst(str_replace('_', ' ', $d['status'] ?? '')),
                 'unblocked' => "$who completed “".($d['done'] ?? 'a task').'”. You can start this task',
                 'added' => ($d['role'] ?? '') === 'owner' ? "$who made you the owner of this project"
                     : "$who added you to this project as ".ProjectMember::as($d['role'] ?? ProjectMember::VIEWER),
@@ -93,16 +97,17 @@ class InboxService
     }
 
     /**
-     * Message của các dòng mà $user không còn xem được: đã rời dự án, message hoặc dự án trong Trash.
+     * Message (hoặc bài cập nhật trạng thái) của các dòng mà $user không còn xem được: đã rời dự án, nó hoặc dự án trong Trash.
      *
      * @param  Collection<int, InboxNotification>  $rows
+     * @param  class-string<Message|StatusUpdate>  $class
      * @return list<int>
      */
-    public static function hiddenMessages(User $user, Collection $rows): array
+    public static function hiddenMessages(User $user, Collection $rows, string $class = Message::class, string $key = 'message_id'): array
     {
-        $ids = $rows->map(fn ($n) => $n->data['message_id'] ?? null)->filter()->unique()->values();
+        $ids = $rows->map(fn ($n) => $n->data[$key] ?? null)->filter()->unique()->values();
 
-        return $ids->isEmpty() ? [] : $ids->diff(Message::whereIn('id', $ids)->whereIn('project_id', $user->memberships()->whereHas('project')->select('project_id'))->pluck('id'))->values()->all();
+        return $ids->isEmpty() ? [] : $ids->diff($class::whereIn('id', $ids)->whereIn('project_id', $user->memberships()->whereHas('project')->select('project_id'))->pluck('id'))->values()->all();
     }
 
     /** Đánh dấu đã đọc/chưa đọc, Bookmark, Archive một dòng (Archive thì cũng là đã đọc); tách từ InboxController::update cho MCP. */
