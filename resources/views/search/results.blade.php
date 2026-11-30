@@ -19,7 +19,7 @@
 @endphp
 <x-app-shell title="Search" active="search">
 <div class="flex h-full flex-col">
-    <div class="px-6 pt-5 max-md:px-4">
+    <div class="px-6 pt-3 max-md:px-4">
         <h1 class="text-xl font-semibold tracking-tight text-fg">{{ $q === '' ? 'Search' : '"'.$q.'" search results' }}</h1>
         @if ($data)
             <nav class="mt-3 flex gap-1 overflow-x-auto border-b border-line" aria-label="Result types">

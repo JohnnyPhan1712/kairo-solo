@@ -63,7 +63,7 @@
         <nav class="flex-1 overflow-y-auto overflow-x-hidden px-2 py-3 flex flex-col gap-5">
             {{-- Đợt 26: thứ tự, ẩn/hiện theo Settings › Navigation (User::navItems). 2026-11-29 (Q6): mục ẩn biến mất hẳn, không có More
                  (vẫn mở được bằng URL, phím tắt, tìm kiếm); 'nav-changed' (từ Settings) dời, ẩn li tại chỗ. --}}
-            <ul class="flex flex-col gap-0.5" x-data @nav-changed.window="$event.detail.forEach(({ key, on }) => { const li = $el.querySelector(`[data-nav=${key}]`); li.hidden = !on; $el.append(li) })">
+            <ul class="flex flex-col" x-data @nav-changed.window="$event.detail.forEach(({ key, on }) => { const li = $el.querySelector(`[data-nav=${key}]`); li.hidden = !on; $el.append(li) })">
                 @foreach ($u ? $u->navItems() : array_fill_keys(array_keys(\App\Models\User::NAV), true) as $key => $on)
                     @php([$label, $icon, $path] = \App\Models\User::NAV[$key])
                     <li data-nav="{{ $key }}" @unless ($on) hidden @endunless><a class="nav-item" href="{{ url($path) }}" aria-current="{{ $cur($key) }}" title="{{ $label }}"><x-icon :name="$icon" :size="17" /><span class="nav-label">{{ $label }}</span></a></li>

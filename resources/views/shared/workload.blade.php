@@ -18,7 +18,7 @@
             </div>
         </template>
         HTML;
-    $left = 'sticky left-0 z-20 flex w-80 shrink-0 items-center gap-2 border-r border-line bg-bg pl-6 pr-3 text-[14px] max-md:w-44 max-md:pl-4';
+    $left = 'sticky left-0 z-20 flex w-80 shrink-0 items-center gap-2 border-r border-line bg-bg pl-6 pr-3 text-[13px] max-md:w-44 max-md:pl-4';
 @endphp
 <template x-if="type === 'workload'">
     <div class="flex min-h-0 flex-1">

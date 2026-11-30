@@ -32,8 +32,8 @@
             </x-field>
             <label class="flex items-center gap-2 text-[13px] text-fg-2"><input type="checkbox" name="remember" class="check" @checked(old('remember'))>Remember me</label>
         </div>
-        <x-btn variant="primary" type="button" class="js-only !h-10 w-full" x-show="step === 1" x-cloak @click="next()" x-bind:disabled="busy">Continue</x-btn>
-        <x-btn variant="primary" type="submit" class="!h-10 w-full" x-show="step === 2" x-cloak>Log in</x-btn>
+        <x-btn variant="primary" type="button" class="js-only !h-10 w-full text-[14px]" x-show="step === 1" x-cloak @click="next()" x-bind:disabled="busy">Continue</x-btn>
+        <x-btn variant="primary" type="submit" class="!h-10 w-full text-[14px]" x-show="step === 2" x-cloak>Log in</x-btn>
     </form>
     <x-slot:footer>
         <a href="{{ route('password.request') }}" class="text-accent-text underline underline-offset-2 hover:no-underline">Can't log in?</a>

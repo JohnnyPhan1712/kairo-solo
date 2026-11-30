@@ -2,12 +2,12 @@
      nộp kèm ghi chú, thu hồi) và Time review (người mình duyệt, hoặc ở dự án mình làm chủ: duyệt, từ chối, thu hồi duyệt, nộp hộ).
      modules/timesheet.js, timesheets/partials. --}}
 @php
-    $tab = 'flex h-9 items-center rounded-md px-3 text-[14px] font-semibold text-fg-2 hover:bg-hover hover:text-fg aria-selected:bg-accent-soft aria-selected:text-accent-text';
+    $tab = 'flex h-7 items-center rounded-md px-2 text-[13px] font-semibold text-fg-2 hover:bg-hover hover:text-fg aria-selected:bg-accent-soft aria-selected:text-accent-text';
     $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
 @endphp
 <x-app-shell title="Timesheets" active="timesheets">
     <div class="flex min-h-full w-full flex-col" x-data="timesheet(@js($config))">
-        <div class="flex items-center px-6 pt-5 pb-3 max-md:px-4">
+        <div class="flex items-center px-6 pt-3 pb-1 max-md:px-4">
             <x-popover panel-class="w-80 p-1">
                 <x-slot:trigger>
                     <button type="button" class="-ml-1 flex items-center gap-1 rounded-md px-1 text-xl font-semibold tracking-tight hover:bg-hover" @click="toggle()" :aria-expanded="open" aria-haspopup="menu">
@@ -20,12 +20,12 @@
                 </div>
             </x-popover>
         </div>
-        <div class="flex gap-2 border-b border-line px-6 pb-3 max-md:px-4" role="tablist" aria-label="Timesheets">
+        <div class="flex gap-2 border-b border-line px-6 pb-1 max-md:px-4" role="tablist" aria-label="Timesheets">
             <button type="button" role="tab" class="{{ $tab }}" :aria-selected="tab === 'mine'" @click="show('mine')">My timesheet</button>
             <button type="button" role="tab" x-show="reviewer" x-cloak class="{{ $tab }}" :aria-selected="tab === 'review'" @click="show('review')">Time review</button>
         </div>
         <div class="relative flex-1 pb-24">
-            <div class="flex min-h-14 flex-wrap items-center gap-2 px-6 py-2 max-md:px-4" :class="tab === 'review' && 'border-b border-line'" role="toolbar" aria-label="Week">
+            <div class="flex min-h-12 flex-wrap items-center gap-2 px-6 py-2 max-md:px-4" :class="tab === 'review' && 'border-b border-line'" role="toolbar" aria-label="Week">
                 <template x-if="tab === 'mine'">@include('timesheets.partials.add-project')</template>
                 <div :class="tab === 'review' && '-ml-2'">@include('timesheets.partials.week-nav')</div>
                 <span x-show="tab === 'mine' && !own && data" x-cloak class="ml-2 flex items-center gap-2 text-[13px] max-md:ml-0">

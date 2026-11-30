@@ -43,7 +43,7 @@
                 <tbody>
                     <template x-for="r in p.projects" :key="r.id">
                         <tr>
-                            <th scope="row" class="h-11 border-b border-line pl-4 pr-2 text-left text-[14px] font-normal"><span class="flex min-w-0 items-center gap-2"><span class="size-3 shrink-0 rounded-[3px]" :style="{ background: r.route ? 'var(--r' + r.route + ')' : 'var(--line-strong)' }"></span><a :href="r.url" class="truncate underline-offset-2" :class="r.url && 'hover:underline'" x-text="r.name"></a></span></th>
+                            <th scope="row" class="h-9 border-b border-line pl-4 pr-2 text-left text-[13px] font-normal"><span class="flex min-w-0 items-center gap-2"><span class="size-3 shrink-0 rounded-[3px]" :style="{ background: r.route ? 'var(--r' + r.route + ')' : 'var(--line-strong)' }"></span><a :href="r.url" class="truncate underline-offset-2" :class="r.url && 'hover:underline'" x-text="r.name"></a></span></th>
                             <template x-for="(m, i) in r.shown" :key="i"><td class="{{ $cell }} text-fg-2" :class="!m && 'text-fg-3'" x-text="hm(m)"></td></template>
                             <td class="{{ $cell }} text-fg-2" :class="!r.billable && 'text-fg-3'" x-text="hm(r.billable)"></td>
                             <td class="{{ $cell }} text-fg-2" x-text="hm(r.total)"></td>

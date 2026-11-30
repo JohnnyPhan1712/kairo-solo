@@ -14,14 +14,14 @@
                 <x-btn @click="$dispatch('open-settings', 'notifications')">Manage notifications</x-btn>
             </x-slot:actions>
         </x-page-head>
-        <div role="tablist" aria-label="Inbox tabs" class="flex gap-1 border-b border-line px-6 pt-2" @keydown.right.prevent="flip(1)" @keydown.left.prevent="flip(-1)">
+        <div role="tablist" aria-label="Inbox tabs" class="flex gap-1 border-b border-line px-6 pt-1" @keydown.right.prevent="flip(1)" @keydown.left.prevent="flip(-1)">
             <template x-for="(label, k) in tabs" :key="k">
                 <button type="button" role="tab" :aria-selected="tab === k" :tabindex="tab === k ? 0 : -1" @click="go(k)" x-text="label"
-                        class="-mb-px flex h-10 items-center border-b-2 border-transparent px-2.5 text-[14px] font-semibold text-fg-3 transition-colors duration-150 hover:text-fg-2 aria-selected:border-accent aria-selected:text-fg"></button>
+                        class="-mb-px flex h-9 items-center border-b-2 border-transparent px-2.5 text-[13px] font-semibold text-fg-3 transition-colors duration-150 hover:text-fg-2 aria-selected:border-accent aria-selected:text-fg"></button>
             </template>
         </div>
 
-        <div class="flex items-center gap-1 border-b border-line px-6 py-2 max-md:flex-wrap max-md:px-4" role="toolbar" aria-label="Filter, sort and density">
+        <div class="flex items-center gap-1 border-b border-line px-6 py-2.5 max-md:flex-wrap max-md:px-4" role="toolbar" aria-label="Filter, sort and density">
             <div class="relative" @keydown.escape.stop="menu = null" @click.outside="menu === 'filter' && (menu = null)">
                 <button type="button" class="qa-btn" :data-set="sel.length ? '' : null" :aria-expanded="menu === 'filter'" aria-haspopup="dialog" @click="menu = menu === 'filter' ? null : 'filter'">
                     <x-icon name="filter" :size="16" />Filter<span x-show="sel.length" x-cloak class="badge badge-accent" x-text="sel.length"></span>
@@ -68,12 +68,12 @@
         <div role="list" aria-label="Notifications">
             <template x-for="grp in groups()" :key="grp.g">
                 <div>
-                    <div class="px-6"><p class="mx-auto max-w-[900px] border-b border-line pt-5 pb-2 text-[14px] font-medium text-fg-2" x-text="grp.label"></p></div>
+                    <div class="px-6"><p class="mx-auto max-w-[800px] border-b border-line pt-4 pb-2 text-[13px] font-medium text-fg-2" x-text="grp.label"></p></div>
                     <template x-for="r in grp.rows" :key="r.id">
                         <div role="listitem" class="group relative px-6" :data-id="r.id"
                              :class="[r.url && 'cursor-pointer hover:bg-hover', curRow() === r && 'row-cursor']" :aria-current="curRow() === r ? 'true' : null"
                              @click="$event.target.closest('button, a, input') || String(window.getSelection()) || openRow(r)">
-                            <div class="mx-auto flex max-w-[900px] items-start gap-3 border-b border-line" :class="density === 'compact' ? 'py-2' : 'py-3.5'">
+                            <div class="mx-auto flex max-w-[800px] items-start gap-3 border-b border-line" :class="density === 'compact' ? 'py-2' : 'py-3'">
                                 <span class="mt-0.5 shrink-0 text-fg-3">
                                     @foreach ($icons as $type => $icon)
                                         <template x-if="r.type === '{{ $type }}'"><x-icon :name="$icon" :size="17" ::class="r.type === 'email_issue' && 'text-warn'" /></template>
@@ -81,11 +81,11 @@
                                 </span>
                                 <div class="min-w-0 flex-1">
                                     <p class="truncate text-[15px] text-fg" :class="r.read ? 'font-medium' : 'font-semibold'" :title="r.title" x-text="r.title"></p>
-                                    <p class="text-[13px] text-fg-3" :class="density === 'compact' && 'truncate'"><span x-text="r.text"></span> · <span class="num" x-text="r.ago"></span></p>
-                                    <p x-show="density === 'detailed' && r.excerpt" class="mt-1 text-[14px] text-fg-2 break-words line-clamp-3" x-text="r.excerpt"></p>
-                                    <ul x-show="density === 'detailed' && r.items?.length" class="mt-1 list-disc space-y-0.5 pl-5 text-[14px] text-fg-2 break-words marker:text-fg-3">
+                                    <p class="text-[12px] text-fg-3" :class="density === 'compact' && 'truncate'"><span x-text="r.text"></span> · <span class="num" x-text="r.ago"></span></p>
+                                    <p x-show="density === 'detailed' && r.excerpt" class="mt-1 text-[13px] text-fg-2 break-words line-clamp-3" x-text="r.excerpt"></p>
+                                    <ul x-show="density === 'detailed' && r.items?.length" class="mt-1 list-disc space-y-0.5 pl-5 text-[13px] text-fg-2 break-words marker:text-fg-3">
                                         <template x-for="(it, n) in r.items" :key="n"><li x-text="it"></li></template>
-                                        <li x-show="r.more" class="list-none -ml-5 text-[13px] text-fg-3" x-text="'and ' + r.more + ' more'"></li>
+                                        <li x-show="r.more" class="list-none -ml-5 text-[12px] text-fg-3" x-text="'and ' + r.more + ' more'"></li>
                                     </ul>
                                 </div>
                                 {{-- Như Asana: ⋯, Bookmark, Archive hiện khi rê chuột hoặc focus; màn hình cảm ứng luôn hiện --}}

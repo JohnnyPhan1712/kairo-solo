@@ -12,6 +12,6 @@
         <x-field label="Confirm password" for="n-pass2">
             <input id="n-pass2" name="password_confirmation" class="input" type="password" required autocomplete="new-password">
         </x-field>
-        <x-btn variant="primary" type="submit" class="!h-10 w-full">Reset password</x-btn>
+        <x-btn variant="primary" type="submit" class="!h-10 w-full text-[14px]">Reset password</x-btn>
     </form>
 </x-guest>

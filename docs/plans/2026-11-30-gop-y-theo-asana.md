@@ -1,6 +1,6 @@
 # Góp ý sau kế hoạch Asana (7 mục)
 
-- Nhánh: mỗi bước một nhánh ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**
+- Nhánh: mỗi bước một nhánh ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **xong 2026-11-30, đã gộp `main`, chưa deploy**
 - Mục tiêu: làm 7 góp ý người dùng gửi trong `docs/notes/2026-11-30-gop-y-sau-ke-hoach-asana.docx` (kèm ảnh), theo thứ tự mục 4 của file đó.
 - Không làm: Slack, approvals, Connected goals, portfolios, team, AI tạo mẫu, gợi ý theo vai trò, danh mục ngành; deploy (phải hỏi).
 - Cách làm (người dùng chốt): tới bước nào mở Asana bằng Playwright dùng thử rồi mới code, bố cục Asana, màu Kairo; mỗi bước test, sửa `docs/nghiep-vu/`, kiểm Light và Dark, `php-reviewer` (thêm `security-reviewer` khi đụng quyền hoặc dữ liệu gửi lên), commit, gộp `main`, push. Cuối đợt: PHPUnit, E2E, Larastan, Pint.
@@ -22,8 +22,28 @@
 - [x] 5. **Template gallery và các bước tạo dự án trống** † (`feat/template-gallery`; 3.7)
   - Đã xem Asana (2026-11-30): gallery (thanh 64px; thẻ mẫu 324×360, rê thì nền xanh; Used today, avatar; Start something new); bấm mẫu mở trang xem trước (trái 560px: Created by, tên, Used today, Use template, Edit; phải xem trước, Description/Usage); Use template ra New project (Template, Project name sẵn tên mẫu, Privacy, Share with, Choose a start date, Create project; phải là khung xương có tên và tab); Blank project: New project (Project name báo "Project name is required.", Project access, Share with, Set up with Asana AI, Continue) › Choose views for your project (Asana recommended đã chọn năm tab, List bắt buộc; Popular; Show more views mở Other; xem trước theo tab đang rê; Back, Create project) › vào List của dự án. Import: "First, tell us about your project" (tên, Privacy, Select file to import).
   - Cố ý khác: bước 1 có Color, Work days (Asana không hỏi), không có Privacy, AI; chín tab mặc định của Kairo chọn sẵn cả; có Open the project on; thẻ có số việc, mốc; trang mẫu liệt kê section, tab, field thay Description/Usage; không có Edit, yêu thích, danh mục, Templates for you. Kairo không có mẫu dựng sẵn (bỏ 2026-11-05) nên Your templates chỉ là mẫu của mình.
-- [ ] 6. **Cỡ chữ, kích thước gọn như Asana** (`feat/compact-type`; 3.6)
-- [ ] 7. **Kiểm cuối đợt**, cập nhật `progress.md`
+- [x] 6. **Cỡ chữ, kích thước gọn như Asana** (`feat/compact-type`; 3.6)
+  - Đã xem Asana (2026-11-30, đo `getComputedStyle` ở 1440×900: List, Board, Overview, Inbox, Home, panel việc). Chữ Asana là Segoe UI, rộng gần bằng Atkinson cùng cỡ (412 và 414px cho một câu 14px); thang chữ 10, 12, 14, 16, 20, 24. Chỗ Kairo to hơn là chiều cao và cỡ chữ của nút, thanh công cụ, đầu trang, ô List, chữ số:
+
+    | Chỗ | Asana | Kairo trước | Kairo sau |
+    |---|---|---|---|
+    | Thanh trên | 48 | 48 | 48 |
+    | Đầu trang dự án, My tasks, Inbox (tên + tab) | 84 (48→132) | 100 | 80 |
+    | Hàng tab | 28, chữ 14 | 36, 13 (Inbox 40, 14) | 36, 13 |
+    | Nút (Share, Manage notifications...) | 28, chữ 12 | 32, 13 | 28, 12 |
+    | Filter, Sort, Group, Options | 28, 12 | 36, 13 | 28, 12 |
+    | Hàng List | 36, tên 14, ô 12 | 36, tên 13, ô 13 | 36, tên 13, ô 12 |
+    | Tiêu đề cột List | 36, 12 | 36, 12 | 36, 12 |
+    | Hàng Timesheets | 36 | 44, tên 14 | 36, tên 13 |
+    | Mục thanh bên | 32 liền nhau, 14/400 | 32 cách 2, 14/500 | 32 liền nhau, 14/400 |
+    | Nhãn nhóm thanh bên | 12 thường | 11 đậm, chữ hoa | 12 thường |
+    | Inbox: cột, dòng phụ | 802, 12 | 900, 13 | 800, 12 |
+    | Panel việc: nhãn trường | 12 | 13 | 12 |
+    | Panel Options: dòng | không đo | 44, 14 | 36, 13 |
+    | Chữ số trong câu | theo font | ép bề rộng đều (rộng hơn ~10%) | theo font; số trong bảng (`.num`) vẫn đều |
+  - Cách sửa: class chung `.btn`, `.btn-sm`, `.btn-icon`, `.qa-btn`, `.nav-item`, `body` trong `app.css`; phần còn lại ở component (`page-head`, `app-shell`, `detail-panel`, `task-view`, lưới Timesheets).
+  - Cố ý khác: giữ font Atkinson và tab có icon, gạch chân (Asana: nền xanh, không icon); chữ nào của Kairo đã nhỏ hơn Asana thì giữ; nút ở trang đăng nhập 40px, chữ 14; ô nhập 32px; màn hình cảm ứng không đổi bố cục.
+- [x] 7. **Kiểm cuối đợt**, cập nhật `progress.md`: PHPUnit 822, E2E 67/67 (kèm axe Light, Dark), Larastan, Pint đạt
 
 ## Câu hỏi gom cho người dùng
 - (bước 5) Kairo không còn mẫu dựng sẵn từ 2026-11-05: có muốn thêm lại vài mẫu Kairo (vd. Đồ án môn học) vào Template gallery không? Chưa làm, chờ trả lời.

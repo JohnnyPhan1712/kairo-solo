@@ -8,11 +8,11 @@
 <div x-data="{ open: (() => { try { return localStorage.getItem('kairo.starredOpen') !== '0' } catch { return true } })(), list: @js($starredProjects) }"
      x-init="$watch('open', (v) => { try { localStorage.setItem('kairo.starredOpen', v ? '1' : '0') } catch {} })"
      @star-changed.window="list = list.filter((p) => p.id !== $event.detail.id); $event.detail.starred && list.push($event.detail); list.sort((a, b) => a.name.localeCompare(b.name))">
-    <button type="button" class="mini-hide flex w-full items-center gap-1 px-2.5 pb-1.5 text-[11px] font-bold tracking-wider uppercase text-fg-3 hover:text-fg-2" @click="open = !open" :aria-expanded="open">
+    <button type="button" class="mini-hide flex w-full items-center gap-1 px-2.5 pb-1.5 text-[12px] text-fg-3 hover:text-fg-2" @click="open = !open" :aria-expanded="open">
         <x-icon name="chevron-down" :size="13" x-bind:class="open ? '' : '-rotate-90'" />Starred
     </button>
     <div x-show="open">
-        <ul class="flex flex-col gap-0.5">
+        <ul class="flex flex-col">
             <template x-for="p in list" :key="p.id">
                 <li><a class="nav-item" :href="'{{ url('/projects') }}/' + p.id" :aria-current="@js($active ?? '') === 'project:' + p.id ? 'page' : 'false'" :data-route="p.route" :title="p.name"><span class="dot-route"></span><span class="nav-label truncate" x-text="p.name"></span></a></li>
             </template>

@@ -31,14 +31,14 @@
             <input type="hidden" name="state" value="">
             <input type="hidden" name="client_id" value="{{ $client->getKey() }}">
             <input type="hidden" name="auth_token" value="{{ $authToken }}">
-            <x-btn type="submit" class="!h-10 w-full">Deny</x-btn>
+            <x-btn type="submit" class="!h-10 w-full text-[14px]">Deny</x-btn>
         </form>
         <form method="POST" action="{{ route('passport.authorizations.approve') }}" class="flex-1">
             @csrf
             <input type="hidden" name="state" value="">
             <input type="hidden" name="client_id" value="{{ $client->getKey() }}">
             <input type="hidden" name="auth_token" value="{{ $authToken }}">
-            <x-btn variant="primary" type="submit" class="!h-10 w-full">Allow</x-btn>
+            <x-btn variant="primary" type="submit" class="!h-10 w-full text-[14px]">Allow</x-btn>
         </form>
     </div>
 </x-guest>

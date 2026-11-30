@@ -10,7 +10,7 @@
         <x-field label="Confirm password" for="f-pass2">
             <input id="f-pass2" name="password_confirmation" class="input" type="password" required autocomplete="new-password">
         </x-field>
-        <x-btn variant="primary" type="submit" class="!h-10 w-full">Save password</x-btn>
+        <x-btn variant="primary" type="submit" class="!h-10 w-full text-[14px]">Save password</x-btn>
     </form>
     <form method="POST" action="{{ route('logout') }}" class="mt-4 text-center">
         @csrf
