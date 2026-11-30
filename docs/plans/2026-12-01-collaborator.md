@@ -25,5 +25,11 @@
 6. Việc con có collaborator riêng không?
 7. Có Leave task, MCP (`get_task`, `update_tasks`), lọc/tìm theo Collaborators không?
 
+## Việc kèm: Filter áp cho việc con (lỗi so với Asana, thêm 2026-12-01)
+- Kairo: Filter (quick filter và All filters) chỉ xét việc cha; mở việc con dưới việc cha thì hiện đủ mọi việc con (`view-options.js` lọc từng việc, các view lấy việc con qua `st.subsOf(t)` không qua bộ lọc).
+- Asana (thử 2026-12-01, dự án Work requests): bật Just my tasks thì việc con không giao cho mình bị ẩn, chỗ đó hiện "Load more subtasks" (bấm thì hiện mọi việc con). Việc cha vẫn hiện khi chính nó khớp.
+- Sửa: việc con dưới việc cha cũng qua bộ lọc của view; việc con bị ẩn thì có dòng "Load more subtasks" để hiện hết. Còn phải thử Asana: việc cha không khớp mà việc con khớp thì có hiện không; Board, Gantt có lọc việc con không.
+- Sort: **không phải lỗi**. Asana cũng giữ việc con theo thứ tự kéo trong việc cha (thử Alphabetical A→Z: "cmm" vẫn đứng trước "aaa"), Kairo đã làm vậy (BR22). Không sửa.
+
 ## Các bước
 - (điền sau khi grill và khảo sát)
