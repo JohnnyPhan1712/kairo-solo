@@ -88,7 +88,9 @@ export default function register(Alpine) {
         const blocks = o.files === false ? BLOCKS.filter((b) => !b.pick) : BLOCKS; // 2026-11-26: biên bản meeting không có tệp, ảnh
         const onRestore = (e) => {
             if (ed && !o.html && e.detail === target.id) {
-                ed.commands.setContent(JSON.parse(JSON.stringify(target[o.field] || '')), false);
+                dirty = false; // chữ đang chờ lưu thuộc bản vừa bị thay
+                clearTimeout(saveTimer);
+                ed.commands.setContent(JSON.parse(JSON.stringify(target[o.field] || '')), { emitUpdate: false });
                 if (o.text) target[o.text] = ed.getText({ blockSeparator: '\n' }).replace(/\n\s*\n/g, '\n').trim();
                 ed.view.updateState(ed.state);
             }
@@ -201,7 +203,7 @@ export default function register(Alpine) {
             sync(v) {
                 if (!ed || this.focused || dirty || v === last) return;
                 last = v;
-                ed.commands.setContent(asHtml(v), false);
+                ed.commands.setContent(asHtml(v), { emitUpdate: false });
             },
             // Đợt 24: ô bình luận làm trống sau khi gửi; ids người được nhắc trong văn bản
             reset() {

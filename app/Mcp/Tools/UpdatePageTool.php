@@ -6,6 +6,7 @@ use App\Services\AuditService;
 use App\Services\DocumentService;
 use App\Support\PageMarkdown;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -36,9 +37,13 @@ class UpdatePageTool extends KairoTool
             $blocks = array_values(array_filter($page->content['content'] ?? [], fn ($b) => $b !== ['type' => 'paragraph'])); // bỏ đoạn trống
             $content = ['type' => 'doc', 'content' => [...$blocks, ...PageMarkdown::fromMarkdown($in['append_markdown'])['content']]];
             CreatePageTool::checkSize($content);
-            $data += ['content' => $content, 'content_text' => PageMarkdown::text($content)];
+            $data += ['content' => $content, 'content_text' => PageMarkdown::text($content), 'version' => $page->version];
         }
-        $batch = $audit->batch(fn () => $docs->updatePage($page, $user, $data));
+        try {
+            $batch = $audit->batch(fn () => $docs->updatePage($page, $user, $data));
+        } catch (HttpResponseException) { // BR21: có người vừa lưu giữa lúc đọc và ghi
+            throw ValidationException::withMessages(['page_id' => 'This page was just changed. Try again.']);
+        }
 
         return Response::structured(['page' => ['id' => $page->id, 'title' => $page->title], 'batch_id' => $batch]);
     }

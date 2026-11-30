@@ -384,6 +384,7 @@ Table pages {
   icon varchar(32)
   content json [note: 'tài liệu của editor']
   content_text text [note: 'văn bản thuần để tìm']
+  version varchar(12) [note: 'BR21: mã phiên bản của title + content, đổi mỗi lần ghi']
   position int [not null]
   wide boolean [not null, default: false, note: 'độ rộng Wide']
   category varchar(20) [note: 'id option trong doc_categories']

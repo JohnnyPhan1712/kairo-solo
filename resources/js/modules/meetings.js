@@ -1,5 +1,6 @@
 // 2026-11-26, Meeting (docs/nghiep-vu/meeting.md): view Meetings (meetingList) và trang một meeting (meetingPage).
 import { api, keepAlive } from '../common/utils.js';
+import { savePage, copyMine, choices } from './page-conflict.js';
 
 const toast = (el, detail) => el.dispatchEvent(new CustomEvent('app-toast', { detail, bubbles: true }));
 const SAVE_DELAY = 600; // ms ngừng gõ thì lưu biên bản
@@ -132,6 +133,8 @@ export default function register(Alpine) {
         },
         projects,
         saving: false,
+        unsaved: false, // lần lưu cuối bị lỗi
+        again: false, // có sửa trong lúc đang lưu
         timer: null,
         showTranscript: false, // bản chép lời thu gọn mặc định (như Show more của Asana)
         // Nút quay lại, sau khi xóa: view Meetings nơi meeting thuộc (giống MeetingService::viewUrl)
@@ -150,18 +153,41 @@ export default function register(Alpine) {
                 this.timer = setTimeout(() => this.save(), SAVE_DELAY);
             });
             addEventListener('pagehide', () => this.timer && keepAlive(() => this.save()));
+            // BR21: mất mạng thì giữ chữ, có mạng gửi lại; xung đột thì hỏi ở hộp thoại
+            addEventListener('online', () => this.unsaved && this.save());
+            addEventListener('beforeunload', (e) => (this.m.page.conflict || this.unsaved) && e.preventDefault());
+            const fresh = () => {
+                this.m.page.conflict = null;
+                this.unsaved = false;
+                location.reload();
+            };
+            Object.assign(choices, {
+                take: fresh,
+                copy: (p) => copyMine(p).then(fresh),
+                overwrite: (p) => {
+                    p.version = p.conflict.page.version;
+                    p.conflict = null;
+                    return this.save();
+                },
+            });
         },
         async save() {
             clearTimeout(this.timer);
             this.timer = null;
             const p = this.m.page;
+            if (p.conflict) return;
+            if (this.saving) return void (this.again = true); // các lần lưu đi lần lượt để luôn mang version mới
             this.saving = true;
             try {
-                await api('PATCH', `/pages/${p.id}`, { content: p.content, content_text: p.contentText });
+                await savePage(p, { content: p.content, content_text: p.contentText });
+                this.unsaved = false;
             } catch (e) {
+                if (e.shown) return;
+                this.unsaved = true;
                 toast(this.$root, { kind: 'error', text: e.message });
             } finally {
                 this.saving = false;
+                if (this.again) (this.again = false), this.save();
             }
         },
         // Đang chờ AI: hỏi lại mỗi 5 giây, xong (hoặc lỗi) thì tải lại trang để dựng editor với biên bản mới

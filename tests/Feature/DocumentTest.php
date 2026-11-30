@@ -296,14 +296,14 @@ class DocumentTest extends TestCase
         $this->actingAs($this->editor);
         $page = $this->project->pages()->create(['creator_id' => $this->editor->id, 'title' => 'Shared']);
 
-        $this->postJson("/pages/{$page->id}/editing")->assertOk()->assertExactJson(['editors' => []]);
+        $this->postJson("/pages/{$page->id}/editing")->assertOk()->assertJsonPath('editors', []);
 
         $this->actingAs($this->owner)->postJson("/pages/{$page->id}/editing")
-            ->assertOk()->assertExactJson(['editors' => [$this->editor->name]]);
+            ->assertOk()->assertJsonPath('editors', [$this->editor->name]);
 
         $this->actingAs($this->editor)->postJson("/pages/{$page->id}/editing", ['stop' => true])->assertOk();
         $this->actingAs($this->owner)->postJson("/pages/{$page->id}/editing")
-            ->assertOk()->assertExactJson(['editors' => []]);
+            ->assertOk()->assertJsonPath('editors', []);
     }
 
     /** Đợt 6: Documents không có custom field; page và tệp không nhận, không trả giá trị field. */

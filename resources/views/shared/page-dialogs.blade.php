@@ -1,3 +1,4 @@
+@include('shared.page-conflict')
 {{-- Đợt 23, hộp thoại của menu Page như Asana (pageDlg trong taskView): Attach page (tìm việc để gắn, danh sách việc đã
      gắn có Detach) và Duplicate page (tên, chép nội dung hay không). --}}
 <template x-if="pageDlg">

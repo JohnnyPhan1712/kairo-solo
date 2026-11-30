@@ -217,6 +217,8 @@ class DocumentController extends Controller
             'content_text' => ['sometimes', 'nullable', 'string', 'max:1048576'], // cắt còn 64 KB ở Page::booted()
             'category' => ['sometimes', 'nullable', 'string', 'max:20'], // Đợt 19
             'wide' => ['sometimes', 'boolean'], // Đợt 23: Width options
+            'version' => ['sometimes', 'nullable', 'string', 'max:12'], // BR21
+            'next_version' => ['sometimes', 'nullable', 'alpha_num:ascii', 'size:12'],
         ]);
 
         return response()->json([
@@ -231,9 +233,10 @@ class DocumentController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'content' => ['sometimes', 'boolean'],
+            'doc' => ['sometimes', 'array', self::maxContent(...)], // BR21: chép bản đang sửa
         ]);
 
-        return response()->json(['page' => $this->docs->presentPage($this->docs->duplicatePage($page, $request->user(), trim($data['title']), $data['content'] ?? true), $request->user())], 201);
+        return response()->json(['page' => $this->docs->presentPage($this->docs->duplicatePage($page, $request->user(), trim($data['title']), $data['content'] ?? true, $data['doc'] ?? null), $request->user())], 201);
     }
 
     public function destroyPage(Page $page)
@@ -256,7 +259,7 @@ class DocumentController extends Controller
     {
         $this->authorize('update', $page);
 
-        return response()->json(['editors' => $this->docs->editing($page, $request->user(), $request->boolean('stop'))]);
+        return response()->json(['editors' => $this->docs->editing($page, $request->user(), $request->boolean('stop')), 'version' => $page->version]);
     }
 
     private function storeFor(Request $request, Task|Page|Project|User $owner)

@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 3/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 4/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -55,7 +55,7 @@
   - Đã xem Asana (2026-11-30, trang Inbox; một tài khoản nên không tự gây được tin của người khác, xem dòng message có sẵn của Asana): biểu tượng bóng thoại + tiêu đề message, dòng dưới tên người gửi · thời gian, rồi đoạn trích; bộ lọc là chip. Làm theo: đúng ba dòng đó (Kairo đã cùng bố cục cho mention), thêm chip Messages.
   - Xong khi: test người nhận từng trường hợp, không trùng dòng, tin xóa thì dòng ẩn; bấm dòng mở đúng message.
 
-- [ ] 4. **Page báo xung đột khi lưu** † (`feat/page-conflict`; effort high)
+- [x] 4. **Page báo xung đột khi lưu** † (`feat/page-conflict`; effort high)
   - Chốt: lưu trên bản cũ thì máy chủ từ chối; người sửa chọn lấy bản mới, ghi đè, hoặc chép phần của mình ra page mới. Không sửa đồng thời.
   - Bối cảnh: `PATCH /pages/{page}` (`DocumentController::updatePage`, `DocumentService::updatePage`) không kiểm bản; trình duyệt gửi ở `organize.js` `pushPage`, `meetings.js` cũng ghi nội dung page. Section và tab đã có mẫu version + 409. Chỉ kiểm xung đột khi đổi nội dung hoặc tiêu đề; icon, wide, category không chặn. So và ghi trong một giao dịch khóa dòng. Các lần tự lưu liên tiếp của cùng một người không được tự báo xung đột: mỗi phản hồi trả version mới, các request của một page chạy nối tiếp. Đã có Undo, Restore, MCP `update_page` đổi nội dung: version phải đổi theo.
   - Trong lúc chờ chọn: ngừng tự lưu, giữ chữ trong editor, cảnh báo khi rời trang.

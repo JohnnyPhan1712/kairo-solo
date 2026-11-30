@@ -6,6 +6,7 @@
 // việc con) và lấy lại bản của máy chủ, nên các ô x-model của view không phải sửa. Người được nhận diện bằng nhãn (state.people).
 import registerTasks from '../tasks.js';
 import registerEditor from '../editor.js';
+import { savePage, copyMine, choices } from './page-conflict.js';
 import { api, iso, keepAlive, stamp } from '../common/utils.js';
 import { pending } from '../tasks/helpers.js';
 
@@ -32,7 +33,7 @@ export default function register(Alpine) {
     // khi mở (taskSync.loadPage). Page từ GET/POST /pages/{id} có đủ: loaded true.
     const toPage = (p) => ({
         id: p.id, scope: p.scope, title: p.title || '', icon: p.icon || 'file-text', loaded: p.content != null,
-        content: p.content || '', contentText: p.contentText || '', category: p.category || '', wide: !!p.wide,
+        content: p.content || '', contentText: p.contentText || '', category: p.category || '', wide: !!p.wide, version: p.version ?? null,
         files: (p.files || []).map(toFile), createdBy: state.people[p.creator_id] || p.createdBy || '',
         createdAt: local(p.createdAt) || p.createdAt, updatedAt: local(p.updatedAt) || p.updatedAt,
         editors: [],
@@ -254,7 +255,10 @@ export default function register(Alpine) {
     // Bản của máy chủ vào page đang có; bản danh sách (không nội dung) không xóa nội dung đã tải
     const mergePage = (p, j) => {
         const n = toPage(j);
-        if (!n.loaded && p.loaded) delete n.content, delete n.contentText, delete n.loaded;
+        if (!n.loaded && p.loaded) {
+            if (psynced.get(p.id) !== pshape(p)) return; // đang có chữ chưa lưu: giữ nguyên, lần lưu tự so phiên bản
+            delete n.content, delete n.contentText, delete n.loaded, delete n.version; // version đi với nội dung đang cầm
+        }
         Object.assign(p, n);
         rememberPage(p);
     };
@@ -270,15 +274,55 @@ export default function register(Alpine) {
         ...st.pages.flatMap((p) => p.files || []),
     ];
     async function pushPage(p) {
+        if (p.conflict) return; // BR21: dừng tự lưu tới khi người sửa chọn
         const sent = pshape(p);
         const now = JSON.parse(sent);
         const before = psynced.has(p.id) ? JSON.parse(psynced.get(p.id)) : {};
         const patch = {};
         for (const [k, name] of [['title', 'title'], ['icon', 'icon'], ['content', 'content'], ['contentText', 'content_text'], ['wide', 'wide']])
             if (JSON.stringify(now[k]) !== JSON.stringify(before[k])) patch[name] = now[k];
-        if (Object.keys(patch).length) await api('PATCH', `/pages/${p.id}`, patch);
+        if (Object.keys(patch).length) await savePage(p, patch);
+        p.unsaved = false;
         psynced.set(p.id, sent);
     }
+    // Bản của máy chủ thay hẳn bản đang mở, kể cả trong editor
+    const adoptPage = (p, j) => {
+        Object.assign(p, toPage(j), { editors: p.editors, conflict: null, next: null, unsaved: false });
+        rememberPage(p);
+        window.dispatchEvent(new CustomEvent('page-restored', { detail: p.id }));
+    };
+    // BR21: người khác vừa lưu mà mình chưa sửa gì và không đặt con trỏ trong page thì hiện luôn bản mới
+    const idle = (p) => p.loaded && !p.conflict && !busy.has(p) && psynced.get(p.id) === pshape(p) && !document.activeElement?.closest('[data-editor-mount], [data-page-title]');
+    async function refreshPage(p) {
+        if (!idle(p)) return;
+        const { page } = await api('GET', `/pages/${p.id}`);
+        if (idle(p)) adoptPage(p, page);
+    }
+    Object.assign(choices, {
+        async take(p) {
+            adoptPage(p, (await api('GET', `/pages/${p.id}`)).page);
+        },
+        async copy(p) {
+            const c = toPage(await copyMine(p));
+            st.pages.push(c);
+            rememberPage(c);
+            toast('Your version is saved as “' + c.title + '”');
+            await choices.take(p);
+            const view = [...document.querySelectorAll('[x-data]')].map((el) => Alpine.$data(el)).find((d) => d && 'openPage' in d);
+            if (view?.page?.id === p.id) view.openPage(c);
+        },
+        overwrite(p) {
+            p.version = p.conflict.page.version;
+            p.conflict = null;
+            pqueue.add(p);
+            return flush();
+        },
+    });
+    addEventListener('beforeunload', (e) => st.pages.some((p) => p.conflict || p.unsaved) && e.preventDefault());
+    addEventListener('online', () => {
+        st.pages.forEach((p) => p.unsaved && pqueue.add(p));
+        flush();
+    });
     async function pushFile(a) {
         const sent = ashape(a);
         const now = JSON.parse(sent);
@@ -454,8 +498,8 @@ export default function register(Alpine) {
             try {
                 await send(x);
             } catch (e) {
-                fail(e);
-                await recover(x);
+                if (!e.shown) fail(e);
+                await recover(x, e);
             } finally {
                 busy.delete(x);
             }
@@ -468,7 +512,10 @@ export default function register(Alpine) {
         await drain(queue, pushTask, async (t) => {
             if (synced.has(t.id)) await api('GET', `/tasks/${t.id}`).then((j) => Object.assign(t, toStore(j)) && remember(t), () => {});
         });
-        await drain(pqueue, pushPage, async (p) => {
+        await drain(pqueue, pushPage, async (p, e) => {
+            if (p.conflict) return;
+            // Mất mạng, máy chủ lỗi: giữ chữ ở editor, gửi lại khi có mạng hoặc khi gõ tiếp
+            if (!e.status || e.status >= 500 || [419, 429].includes(e.status)) return void (p.unsaved = true);
             if (psynced.has(p.id)) await api('GET', `/pages/${p.id}`).then(({ page }) => Object.assign(p, toPage(page)) && rememberPage(p), () => {});
         });
         await drain(fqueue, pushFile, () => reload().catch(() => {}));
@@ -763,7 +810,10 @@ export default function register(Alpine) {
         },
         pingEditing(p, stop = false) {
             if (!st.canTalk(p.scope)) return;
-            api('POST', `/pages/${p.id}/editing`, stop ? { stop: true } : {}).then((r) => (p.editors = r.editors || []), () => {});
+            api('POST', `/pages/${p.id}/editing`, stop ? { stop: true } : {}).then((r) => {
+                p.editors = r.editors || [];
+                if (!stop && 'version' in r && r.version !== p.version) return refreshPage(p);
+            }).catch(() => {});
         },
         // Rà soát P6: 20 phiên bản mỗi trang; next là trang kế tiếp (Show older)
         async pageHistory(p, page = 1) {
@@ -783,9 +833,7 @@ export default function register(Alpine) {
             try {
                 await api('POST', `/audit-logs/${r.id}/restore`, { confirm: true });
                 const { page } = await api('GET', `/pages/${p.id}`);
-                Object.assign(p, toPage(page));
-                rememberPage(p);
-                window.dispatchEvent(new CustomEvent('page-restored', { detail: p.id }));
+                adoptPage(p, page);
                 toast('Page restored to the version of ' + r.by);
                 return await this.pageHistory(p);
             } catch (e) {

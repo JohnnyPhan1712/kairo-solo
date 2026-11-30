@@ -717,13 +717,17 @@
                 @include('shared.page-menu', ['p' => 'p', 'head' => true])
             </div>
         </div>
-        {{-- BR21: no live co-editing. Someone else with the page open in edit mode shows here; you can still edit, the
-             last save wins and the earlier one stays in History. Project pages only (a My tasks page is yours alone). --}}
+        {{-- BR21: no live co-editing. Someone else with the page open in edit mode shows here; you can still edit; saving
+             over a newer version asks what to keep (page-conflict). Project pages only (a My tasks page is yours alone). --}}
         <div x-show="p.scope !== 'my' && $store.tasks.editorsOf(p).length" x-cloak x-transition:enter.duration.150ms role="status"
              class="flex shrink-0 items-center gap-2.5 border-b border-line bg-raised px-4 py-2 text-[13px]">
             <div class="flex -space-x-1.5"><template x-for="who in $store.tasks.editorsOf(p).slice(0, 2)" :key="who"><x-avatar-js expr="who" :size="22" class="ring-2 ring-raised" /></template></div>
             <span><span class="font-semibold" x-text="$store.tasks.editorsOf(p).length > 1 ? $store.tasks.editorsOf(p)[0] + ' and ' + ($store.tasks.editorsOf(p).length - 1) + ($store.tasks.editorsOf(p).length > 2 ? ' others are' : ' other are') : $store.tasks.editorsOf(p)[0] + ' is'"></span> editing this page.</span>
-            <span class="text-fg-3">You can still edit. Whoever saves last replaces the text; the earlier version stays in History.</span>
+            <span class="text-fg-3">You can still edit. If you both change it, whoever saves second chooses what to keep.</span>
+        </div>
+        <div x-show="p.conflict" x-cloak role="status" class="flex shrink-0 items-center gap-2.5 border-b border-line bg-raised px-4 py-2 text-[13px]">
+            <x-icon name="circle-alert" :size="16" class="shrink-0 text-warn" /><span class="flex-1">This page was changed elsewhere. Your text is not saved yet.</span>
+            <button type="button" class="btn btn-sm" @click="$store.pageConflict.show(p)">Choose what to keep</button>
         </div>
         {{-- data-box-select: giữ chuột ở chỗ trống rồi kéo khung chọn nhiều khối (tiptap.js, BoxSelect) --}}
         <div class="flex min-h-0 flex-1 overflow-y-auto" data-box-select>

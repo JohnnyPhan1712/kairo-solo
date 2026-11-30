@@ -10,10 +10,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 /**
  * Thuộc đúng một trong user (page cá nhân), project (CHECK ở CSDL).
  *
+ * @property ?string $version mã phiên bản của title + content (BR21), đổi ở mọi lần ghi
  * @property ?string $category cột thêm trong vòng lặp của migration 2026_11_15_000000 nên Larastan không tự đọc được
  */
 #[Fillable(['user_id', 'project_id', 'title', 'icon', 'content', 'content_text', 'position', 'creator_id', 'category', 'wide', 'based_on_id'])]
@@ -34,6 +36,9 @@ class Page extends Model
     {
         static::saving(function (Page $page) {
             $page->position ??= 0;
+            if ($page->isDirty(['title', 'content']) && ! $page->isDirty('version')) {
+                $page->version = Str::random(12);
+            }
             if ($page->isDirty('content') && ! $page->isDirty('content_text')) {
                 $page->content_text = self::extractText($page->content);
             }

@@ -101,6 +101,11 @@
         <template x-if="m.page">
             <section aria-labelledby="minutes-title">
                 <h2 id="minutes-title" class="{{ $group }}"><x-icon name="sparkles" :size="15" class="text-fg-3" />AI summary</h2>
+                <div x-show="m.page.conflict" x-cloak role="status" class="flex shrink-0 items-center gap-2.5 mt-2 rounded-md border border-line bg-raised px-4 py-2 text-[13px]">
+            <x-icon name="circle-alert" :size="16" class="shrink-0 text-warn" /><span class="flex-1">This page was changed elsewhere. Your text is not saved yet.</span>
+            <button type="button" class="btn btn-sm" @click="$store.pageConflict.show(m.page)">Choose what to keep</button>
+        </div>
+                @include('shared.page-conflict')
                 <div x-data="editor(m.page, { field: 'content', text: 'contentText', label: 'Meeting minutes', placeholder: '', readOnly: !m.canEdit, files: false, code: null })">
                     <div x-show="m.canEdit && focused" x-cloak class="sticky top-0 z-10 mt-2 border-b border-line bg-bg px-1 py-1">@include('shared.editor-bar', ['compact' => true])</div>
                     <div data-editor-mount x-ignore class="rte rte-page mt-2 text-[15px]"></div>

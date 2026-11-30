@@ -8,6 +8,8 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\View;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -179,7 +181,38 @@ class DocumentService
         return $page;
     }
 
+    /**
+     * BR21: có `version` (bản mà người sửa đang cầm) thì đổi title, content trên bản cũ bị từ chối (409 kèm bản hiện tại).
+     * `next_version` do trình duyệt đặt cho lần lưu này, nên mất phản hồi thì nó vẫn nhận ra lần lưu của chính mình.
+     */
     public function updatePage(Page $page, User $actor, array $data): Page
+    {
+        return DB::transaction(function () use ($page, $actor, $data) {
+            $page->setRawAttributes(Page::lockForUpdate()->findOrFail($page->id)->getAttributes(), true);
+            $text = array_key_exists('title', $data) || array_key_exists('content', $data);
+            if ($text && array_key_exists('version', $data) && $data['version'] !== $page->version) {
+                throw new HttpResponseException($this->pageConflict($page, $actor));
+            }
+            if ($text && ! empty($data['next_version'])) {
+                $page->version = $data['next_version'];
+            }
+
+            return $this->writePage($page, $actor, $data);
+        });
+    }
+
+    private function pageConflict(Page $page, User $actor): JsonResponse
+    {
+        $last = $page->auditLogs()->with('user:id,name')->latest('id')->first();
+
+        return response()->json([
+            'message' => 'This page was changed elsewhere, so your text is not saved yet.',
+            'page' => $this->presentPage($page, $actor),
+            'by' => $last?->user_id === $actor->id ? null : $last?->user?->name,
+        ], 409);
+    }
+
+    private function writePage(Page $page, User $actor, array $data): Page
     {
         if (array_key_exists('title', $data)) {
             $page->title = mb_substr(trim((string) $data['title']), 0, 255);
@@ -209,13 +242,14 @@ class DocumentService
      * Đợt 23, Duplicate page như Asana: page mới cùng nơi chứa, tên do người dùng đặt; có nội dung thì chép cả ảnh trong
      * văn bản thành tệp mới (bản sao không phụ thuộc page gốc bị xóa) và đổi link ảnh trong nội dung.
      */
-    public function duplicatePage(Page $page, User $actor, string $title, bool $withContent): Page
+    public function duplicatePage(Page $page, User $actor, string $title, bool $withContent, ?array $content = null): Page
     {
-        return DB::transaction(function () use ($page, $actor, $title, $withContent) {
+        return DB::transaction(function () use ($page, $actor, $title, $withContent, $content) {
             $copy = $this->createPage($page->project ?? $page->user, $actor, ['title' => $title, 'icon' => $page->icon]);
             $copy->wide = $page->wide;
-            if ($withContent && $page->content) {
-                $copy->content = $this->copyInlineImages($page, $copy, $actor, $page->content);
+            $content ??= $withContent ? $page->content : null; // BR21: bản đang sửa của người bị xung đột thay cho bản đã lưu
+            if ($content) {
+                $copy->content = $this->copyInlineImages($page, $copy, $actor, $content);
             }
             $copy->save();
 
@@ -406,6 +440,7 @@ class DocumentService
             'contentText' => $full ? ($p->content_text ?? '') : mb_substr($p->content_text ?? '', 0, self::EXCERPT),
             'files' => $p->attachments->reject->inline->map(fn ($a) => $this->presentAttachment($a, $viewer))->values()->all(),
             'wide' => (bool) $p->wide,
+            'version' => $p->version,
             'category' => $p->category ?? '',
             'createdBy' => $p->creator?->name ?? '',
             'creator_id' => $p->creator_id,
