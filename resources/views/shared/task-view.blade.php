@@ -725,7 +725,8 @@
             <span><span class="font-semibold" x-text="$store.tasks.editorsOf(p).length > 1 ? $store.tasks.editorsOf(p)[0] + ' and ' + ($store.tasks.editorsOf(p).length - 1) + ($store.tasks.editorsOf(p).length > 2 ? ' others are' : ' other are') : $store.tasks.editorsOf(p)[0] + ' is'"></span> editing this page.</span>
             <span class="text-fg-3">You can still edit. Whoever saves last replaces the text; the earlier version stays in History.</span>
         </div>
-        <div class="flex min-h-0 flex-1 overflow-y-auto">
+        {{-- data-box-select: giữ chuột ở chỗ trống rồi kéo khung chọn nhiều khối (tiptap.js, BoxSelect) --}}
+        <div class="flex min-h-0 flex-1 overflow-y-auto" data-box-select>
             {{-- Outline (Asana's): the page's headings, a click jumps to one. Folds to a button; the browser remembers which. --}}
             <nav class="sticky top-0 shrink-0 self-start pt-8 pl-4 max-md:hidden" :class="outlineOpen ? 'w-60' : 'w-14'" aria-label="Outline">
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggleOutline()" :aria-expanded="outlineOpen" :aria-label="outlineOpen ? 'Hide the outline' : 'Show the outline'" :title="outlineOpen ? 'Hide the outline' : 'Show the outline'">

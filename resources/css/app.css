@@ -1457,6 +1457,30 @@
     .rte .rte-find.is-current {
         background: color-mix(in oklch, var(--ok, oklch(0.7 0.15 150)) 65%, transparent);
     }
+    /* 2026-11-30, như Notion: khung kéo chọn nhiều khối của Page và các khối đang chọn (tiptap.js, BoxSelect) */
+    .rte-box {
+        position: fixed;
+        z-index: 60;
+        border: 1px solid color-mix(in oklch, var(--accent) 55%, transparent);
+        border-radius: 2px;
+        background: color-mix(in oklch, var(--accent) 12%, transparent);
+        pointer-events: none;
+    }
+    .rte-box[hidden] {
+        display: none;
+    }
+    .rte .is-picked {
+        border-radius: 4px;
+        background: color-mix(in oklch, var(--accent) 16%, transparent);
+    }
+    .rte .ProseMirror.is-picking {
+        caret-color: transparent;
+    }
+    .rte.is-boxing > .rte-handle,
+    .rte.is-boxing > .rte-hover,
+    .rte.is-boxing > .rte-fold {
+        display: none;
+    }
     .rte-dropline {
         position: absolute;
         z-index: 5;

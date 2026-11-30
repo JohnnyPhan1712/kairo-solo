@@ -6,7 +6,7 @@ import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
-import { NodeSelection, Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import Suggestion from '@tiptap/suggestion';
@@ -638,6 +638,150 @@ const DragHandle = Extension.create({
     },
 });
 
+// 2026-11-30, như Notion: giữ chuột ở chỗ trống của Page (lề, ngoài chữ) rồi kéo thành khung, các khối khung chạm vào được chọn
+// (mục danh sách tính từng mục). Đang chọn: Delete/Backspace xóa, Ctrl+C/X chép/cắt, Esc hoặc bấm chỗ khác thì bỏ chọn.
+// Chỉ bật khi editor nằm trong vùng có data-box-select (task-view.blade.php, Page).
+const pickKey = new PluginKey('boxSelect');
+const BoxSelect = Extension.create({
+    name: 'boxSelect',
+    addProseMirrorPlugins() {
+        const editor = this.editor;
+        // Các khối chọn được, theo thứ tự trong tài liệu: khối cấp ngoài cùng, danh sách thì từng mục của nó
+        const units = (doc) => {
+            const out = [];
+            doc.forEach((n, off) => {
+                if (LISTS.includes(n.type.name)) n.forEach((item, o) => out.push({ pos: off + 1 + o, end: off + 1 + o + item.nodeSize }));
+                else out.push({ pos: off, end: off + n.nodeSize });
+            });
+            return out;
+        };
+        const clear = (view) => pickKey.getState(view.state) && view.dispatch(view.state.tr.setMeta(pickKey, null));
+        return [
+            new Plugin({
+                key: pickKey,
+                state: {
+                    init: () => null,
+                    // { from, to, units }: bỏ chọn khi tài liệu hoặc con trỏ đổi
+                    apply: (tr, v) => (tr.getMeta(pickKey) !== undefined ? tr.getMeta(pickKey) : tr.docChanged || tr.selectionSet ? null : v),
+                },
+                props: {
+                    decorations: (state) => {
+                        const p = pickKey.getState(state);
+                        return p ? DecorationSet.create(state.doc, p.units.map((u) => Decoration.node(u.pos, u.end, { class: 'is-picked' }))) : null;
+                    },
+                    attributes: (state) => (pickKey.getState(state) ? { class: 'is-picking' } : {}),
+                    handleKeyDown: (view, e) => {
+                        const p = pickKey.getState(view.state);
+                        if (!p) return false;
+                        if (e.key === 'Escape') return clear(view), true;
+                        if (e.key !== 'Backspace' && e.key !== 'Delete') return false;
+                        view.dispatch(view.state.tr.deleteRange(p.from, p.to).scrollIntoView());
+                        return true;
+                    },
+                    handleDOMEvents: {
+                        mousedown: (view) => (clear(view), false), // bấm vào chữ đúng chỗ con trỏ cũ thì không có giao dịch đổi chọn
+                        copy: (view, e) => copy(view, e, false),
+                        cut: (view, e) => copy(view, e, true),
+                    },
+                },
+                view(view) {
+                    const area = view.dom.closest('[data-box-select]');
+                    if (!area) return {};
+                    const host = view.dom.parentElement;
+                    const box = make('div', 'rte-box');
+                    box.hidden = true;
+                    document.body.append(box);
+                    let drag = null; // { x, y (theo nội dung vùng cuộn), cx, cy, moved, raf }
+                    const SKIP = 'button, a, input, textarea, select, label, aside, [role=button], [role=menu], [role=dialog]';
+                    const pick = () => {
+                        const top = Math.min(drag.y - area.scrollTop, drag.cy), bottom = Math.max(drag.y - area.scrollTop, drag.cy);
+                        const left = Math.min(drag.x, drag.cx), right = Math.max(drag.x, drag.cx);
+                        Object.assign(box.style, { left: left + 'px', top: top + 'px', width: right - left + 'px', height: bottom - top + 'px' });
+                        const col = host.getBoundingClientRect(); // chạm cột chữ ở bất kỳ đâu theo chiều ngang (mục danh sách thụt vào)
+                        const hit = left <= col.right && right >= col.left;
+                        const all = units(view.state.doc);
+                        const rects = all.map((u) => {
+                            const d = view.nodeDOM(u.pos);
+                            return d instanceof HTMLElement ? d.getBoundingClientRect() : null;
+                        });
+                        const shown = (k) => rects[k] && rects[k].height;
+                        const on = all.map((u, k) => hit && shown(k) && rects[k].top <= bottom && rects[k].bottom >= top);
+                        const i = on.indexOf(true);
+                        let j = on.lastIndexOf(true);
+                        // khối ẩn sau tiêu đề đang thu gọn đi cùng tiêu đề, kẻo xóa tiêu đề mà phần thân lòi ra mục trên
+                        while (i >= 0 && j + 1 < all.length && !shown(j + 1)) j++;
+                        const list = i < 0 ? [] : all.slice(i, j + 1);
+                        const now = pickKey.getState(view.state);
+                        const same = now ? list.length && now.from === list[0].pos && now.to === list.at(-1).end : !list.length;
+                        if (same) return;
+                        const tr = view.state.tr.setMeta(pickKey, list.length ? { from: list[0].pos, to: list.at(-1).end, units: list } : null);
+                        if (list.length) tr.setSelection(Selection.near(tr.doc.resolve(list[0].pos)));
+                        view.dispatch(tr.setMeta('addToHistory', false));
+                    };
+                    // Kéo sát mép trên/dưới thì cuộn vùng theo
+                    const loop = () => {
+                        const r = area.getBoundingClientRect();
+                        const step = drag.cy > r.bottom - 40 ? 12 : drag.cy < r.top + 40 ? -12 : 0;
+                        if (step) area.scrollTop += step;
+                        pick();
+                        drag.raf = requestAnimationFrame(loop);
+                    };
+                    const down = (e) => {
+                        if (e.button !== 0 || !editor.isEditable || view.dom.contains(e.target) || e.target.closest(SKIP)) return;
+                        const a = area.getBoundingClientRect();
+                        if (e.clientX >= a.left + area.clientLeft + area.clientWidth || e.clientY >= a.top + area.clientTop + area.clientHeight) return; // thanh cuộn
+                        clear(view);
+                        e.preventDefault(); // không bôi đen chữ của trình duyệt
+                        drag = { x: e.clientX, y: e.clientY + area.scrollTop, cx: e.clientX, cy: e.clientY, moved: false };
+                        document.addEventListener('mousemove', move);
+                        document.addEventListener('mouseup', up);
+                    };
+                    const move = (e) => {
+                        Object.assign(drag, { cx: e.clientX, cy: e.clientY });
+                        if (drag.moved || Math.hypot(e.clientX - drag.x, e.clientY + area.scrollTop - drag.y) < 4) return;
+                        drag.moved = true;
+                        box.hidden = false;
+                        host.classList.add('is-boxing'); // ẩn nút 6 chấm, nền khối dưới chuột trong lúc kéo
+                        loop();
+                    };
+                    const stop = () => {
+                        document.removeEventListener('mousemove', move);
+                        document.removeEventListener('mouseup', up);
+                        cancelAnimationFrame(drag.raf);
+                        box.hidden = true;
+                        host.classList.remove('is-boxing');
+                    };
+                    const up = () => {
+                        if (drag.moved) pick(); // lần di chuột cuối có thể chưa kịp vẽ (thả ngay)
+                        stop();
+                        drag = null;
+                        if (pickKey.getState(view.state)) view.focus(); // phím Delete, Ctrl+C đi vào editor
+                    };
+                    area.addEventListener('mousedown', down);
+                    return {
+                        destroy() {
+                            area.removeEventListener('mousedown', down);
+                            if (drag) stop();
+                            box.remove();
+                        },
+                    };
+                },
+            }),
+        ];
+    },
+});
+// Chép (cắt) các khối đang chọn như ProseMirror tự chép: HTML cho editor, chữ thường cho chỗ khác
+const copy = (view, e, cut) => {
+    const p = pickKey.getState(view.state);
+    if (!p || !e.clipboardData) return false;
+    e.preventDefault();
+    const { dom, text } = view.serializeForClipboard(view.state.doc.slice(p.from, p.to));
+    e.clipboardData.setData('text/html', dom.innerHTML);
+    e.clipboardData.setData('text/plain', text);
+    if (cut) view.dispatch(view.state.tr.deleteRange(p.from, p.to).scrollIntoView());
+    return true;
+};
+
 // Đợt 23, Search this page như Asana: mọi chỗ khớp (không phân biệt hoa thường) được tô, chỗ đang chọn đậm hơn.
 // Tìm trong từng khối chữ, nên khớp được qua chỗ đổi kiểu chữ (đậm, link...).
 export function matches(doc, q) {
@@ -858,6 +1002,7 @@ export function createEditor(o) {
             Picture,
             // Ô bình luận như Asana: không có 6 chấm và nút + (o.handle === false)
             ...(o.handle === false ? [] : [DragHandle.configure({ plus, menu: o.blockMenu })]),
+            BoxSelect, // Page: kéo khung từ chỗ trống chọn nhiều khối (tự tắt nếu không có data-box-select)
             Fold.configure({ store: o.fold || null }),
             Find,
             Mention,
