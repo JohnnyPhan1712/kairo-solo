@@ -15,7 +15,8 @@ use Illuminate\Support\Collection;
  * BR113, tab Workload của dự án (như Asana Workload đo bằng Estimated time): mỗi người một hàng, cột là tuần (T2), ô là tổng
  * Estimated time của việc chưa xong trong dự án so với sức chứa (tổng giờ làm việc một tuần của người đó). Ước tính chia đều
  * trên các ngày làm việc của người phụ trách từ ngày bắt đầu tới ngày hạn (không có ngày bắt đầu thì dồn vào ngày hạn); ngày
- * đọc theo múi giờ người xem. Chỉ trả tổng giờ làm một tuần, không trả giờ làm từng ngày hay kế hoạch riêng.
+ * đọc theo múi giờ người xem. Chỉ trả tổng giờ làm một tuần và số ngày Out of office mỗi tuần (như Asana), không trả giờ làm
+ * từng ngày, khoảng ngày nghỉ hay kế hoạch riêng.
  */
 class WorkloadService
 {
@@ -60,11 +61,11 @@ class WorkloadService
     private function row(?int $id, string $name, ?Collection $hours, Collection $away, Carbon $start, Carbon $end): array
     {
         $days = $hours && $hours->isNotEmpty() ? $hours->pluck('weekday')->all() : self::WEEKDAYS;
-        $capacity = $id === null ? null : (int) ($hours ?? collect())->sum(fn ($h) => (strtotime($h->end_time) - strtotime($h->start_time)) / 60);
+        $capacity = $id === null || ! $hours?->isNotEmpty() ? null : (int) $hours->sum(fn ($h) => (strtotime($h->end_time) - strtotime($h->start_time)) / 60);
         $off = array_fill(0, self::WEEKS, 0);
         foreach ($away as $r) {
             for ($d = max($r->start_date, $start)->copy(); $d->lte(min($r->end_date, $end)); $d->addDay()) {
-                $off[intdiv((int) $start->diffInDays($d), 7)]++;
+                $off[intdiv((int) $start->diffInDays($d), 7)] += in_array($d->dayOfWeek, $days) ? 1 : 0; // chỉ đếm ngày làm việc
             }
         }
 
@@ -76,6 +77,7 @@ class WorkloadService
     {
         $due = Carbon::parse($t->due_at->copy()->tz($tz)->toDateString());
         $from = $t->start_date ? Carbon::parse($t->start_date->toDateString()) : $due->copy();
+        $from = min($from, $due)->copy(); // hạn đọc theo múi giờ người xem có thể sớm hơn ngày bắt đầu một ngày
         $out = array_fill(0, self::WEEKS, 0);
         if ($due->lt($start) || $from->gt($end)) {
             return $out;

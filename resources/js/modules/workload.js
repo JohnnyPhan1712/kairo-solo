@@ -58,7 +58,7 @@ export default function register(Alpine) {
             const load = this.hours(p.load[i]) || '0h';
             const cap = p.capacity === null ? '' : ` of ${this.hours(p.capacity) || '0h'}`;
             const away = p.away[i] ? `, out of office ${p.away[i]} ${p.away[i] === 1 ? 'day' : 'days'}` : '';
-            return `${p.name}, week of ${this.week(this.data.weeks[i])}: ${load}${cap}${away}`;
+            return `${p.name}, week of ${this.week(this.data.weeks[i])}: ${load}${cap}${this.over(p, i) ? ', over capacity' : ''}${away}`;
         },
     }));
 }

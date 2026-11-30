@@ -43,16 +43,17 @@
                                                 <template x-if="p.id"><x-avatar-js expr="p.name" :size="22" /></template>
                                                 <span class="min-w-0">
                                                     <span class="block truncate font-semibold" x-text="p.name"></span>
-                                                    <span class="block text-[12px] text-fg-3" x-text="p.capacity === null ? 'No capacity' : (hours(p.capacity) || '0h') + ' a week'"></span>
+                                                    <span class="block text-[12px] text-fg-3" x-text="p.capacity === null ? (p.id === null ? 'No capacity' : 'No working hours set') : (hours(p.capacity) || '0h') + ' a week'"></span>
                                                 </span>
                                             </button>
                                         </th>
                                         <template x-for="(m, i) in p.load" :key="i">
                                             <td class="px-1 py-1.5 align-middle" :title="tip(p, i)">
-                                                <div class="relative h-9 overflow-hidden rounded-md bg-raised" :class="over(p, i) && 'ring-1 ring-[var(--danger)]'">
+                                                <span class="sr-only" x-text="tip(p, i)"></span>
+                                                <div class="relative h-9 overflow-hidden rounded-md bg-raised" aria-hidden="true" :class="over(p, i) && 'ring-1 ring-[var(--danger)]'">
                                                     <div class="absolute inset-x-0 bottom-0" :class="over(p, i) ? 'bg-[color-mix(in_oklch,var(--danger)_35%,transparent)]' : 'bg-accent-soft'" :style="`height: ${over(p, i) ? 100 : fill(p, i)}%`"></div>
                                                     <span class="num relative flex h-full items-center justify-center text-[12px]" :class="over(p, i) ? 'font-semibold text-danger' : 'text-fg-2'" x-text="hours(m)"></span>
-                                                    <span x-show="p.away[i]" class="absolute right-1 top-0.5 text-fg-3" :aria-label="p.away[i] + ' days out of office'"><x-icon name="bell-off" :size="11" /></span>
+                                                    <span x-show="p.away[i]" class="absolute right-1 top-0.5 text-fg-3"><x-icon name="bell-off" :size="11" /></span>
                                                 </div>
                                             </td>
                                         </template>

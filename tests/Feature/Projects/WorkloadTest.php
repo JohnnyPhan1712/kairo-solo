@@ -75,7 +75,9 @@ class WorkloadTest extends TestCase
 
         $this->assertSame(360, $lan['capacity']);
         $this->assertSame(120, $lan['load'][0]);
-        $this->assertSame([0, 3], array_slice($lan['away'], 0, 2)); // Out of office chỉ hiện, không trừ sức chứa (như Asana)
+        $this->assertSame([0, 1], array_slice($lan['away'], 0, 2)); // chỉ đếm ngày làm (T4); Out of office chỉ hiện, không trừ sức chứa (như Asana)
+        $this->lan->workingHours()->delete();
+        $this->assertNull($this->row($this->load()->json(), $this->lan)['capacity']); // chưa đặt giờ làm: không tô vượt
     }
 
     public function test_due_dates_are_read_in_the_viewers_timezone(): void
