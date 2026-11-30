@@ -7,6 +7,7 @@ use App\Services\CsvService;
 use App\Services\MyTasksService;
 use App\Services\ProjectService;
 use App\Services\TaskService;
+use App\Services\WorkloadService;
 use Illuminate\Http\Request;
 
 /**
@@ -89,6 +90,15 @@ class ProjectController extends Controller
         $this->authorize('star', $project);
 
         return response()->json(['starred' => $this->projects->toggleStar($project, $request->user())]);
+    }
+
+    /** BR113: tab Workload, ai xem được dự án đều xem được (chỉ tổng giờ làm một tuần của từng người, không lộ lịch riêng). */
+    public function workload(Request $request, Project $project, WorkloadService $workload)
+    {
+        $this->authorize('view', $project);
+        $from = $request->validate(['from' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01']])['from'];
+
+        return response()->json($workload->show($project, $request->user(), $from));
     }
 
     /** G4: kế hoạch của dự án lúc hết một ngày đã qua (Baseline của Gantt), ai xem được dự án đều xem được. */

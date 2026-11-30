@@ -35,7 +35,7 @@
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">Skip to content</a>
 {{-- Icons picked from Alpine state (tab icons, field types, columns) for <x-icon-js>. --}}
 <svg xmlns="http://www.w3.org/2000/svg" style="position: absolute; width: 0; height: 0; overflow: hidden" aria-hidden="true">
-    @foreach (['list', 'columns-3', 'calendar', 'chart-gantt', 'info', 'user-plus', 'folder-kanban', 'layout-dashboard', 'message-square', 'paperclip', 'file-text', 'star', 'flag', 'target', 'book-open', 'graduation-cap',
+    @foreach (['list', 'columns-3', 'calendar', 'chart-gantt', 'gauge', 'info', 'user-plus', 'folder-kanban', 'layout-dashboard', 'message-square', 'paperclip', 'file-text', 'star', 'flag', 'target', 'book-open', 'graduation-cap',
         'circle-chevron-down', 'square-check', 'hash', 'type', 'user', 'calendar-clock', 'eye', 'clock', 'pencil', 'circle-check', 'circle', 'calendar-range', 'folder-kanban',
         'diamond', 'hourglass', 'circle-minus', 'image', 'file', 'link', 'notebook-pen', 'folder', 'users', 'heading-1', 'heading-2', 'heading-3', 'list-ordered',
         'list-todo', 'table', 'separator-horizontal', 'text-quote', 'square-code', 'git-branch', 'lock', 'globe', 'play', 'presentation', 'sheet', 'pen-tool', 'palette', 'external-link', 'tag', 'download', 'grip-vertical', 'x', 'sigma',

@@ -26,7 +26,7 @@ class MyTasksService
 {
     // Biểu tượng tab theo kiểu view (giống VIEW_TYPES trong resources/js/tasks/helpers.js)
     const ICONS = ['list' => 'list', 'board' => 'columns-3', 'timeline' => 'chart-gantt', 'calendar' => 'calendar', 'page' => 'file-text',
-        'documents' => 'paperclip', 'dashboard' => 'layout-dashboard', 'messages' => 'message-square', 'embed' => 'globe', 'meetings' => 'video', 'timesheets' => 'clock', 'overview' => 'info'];
+        'documents' => 'paperclip', 'dashboard' => 'layout-dashboard', 'messages' => 'message-square', 'embed' => 'globe', 'meetings' => 'video', 'timesheets' => 'clock', 'overview' => 'info', 'workload' => 'gauge'];
 
     /** P1 (2026-11-19): số việc đã xong mỗi lần nạp; trang đầu nằm trong state, trang sau qua GET /tasks/done. */
     const DONE_PAGE = 50;
