@@ -31,9 +31,10 @@ class ProjectController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'template' => ['required', fn ($a, $v, $fail) => in_array($v, ['blank', 'csv'], true) || (is_scalar($v) && ctype_digit((string) $v) && (clone $mine)->whereKey($v)->exists())
                 ?: $fail('Start from Blank or one of your templates.')],
+            'start' => ['nullable', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'], // BR112: ngày bắt đầu để tính hạn của việc trong mẫu
         ], ['name.max' => 'Keep the name under 100 characters.']);
         $template = in_array($data['template'], ['blank', 'csv'], true) ? null : $mine->find($data['template']);
-        $project = $this->projects->create($request->user(), trim($data['name']), $template);
+        $project = $this->projects->create($request->user(), trim($data['name']), $template, $data['start'] ?? null);
         if ($data['template'] === 'csv') { // BR111: New project › Import CSV mở hộp Import ngay trên dự án mới
             CsvService::markNewProject($project, $request->user());
         }

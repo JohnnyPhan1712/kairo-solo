@@ -1,6 +1,6 @@
 // Module Dự án, bình luận, Messages (UC16–UC20). Phụ trách: Chiến.
 // Chép từ mockup: mockup/projects (danh sách, New project), store "stars" của app.js (thay bằng starred của máy chủ).
-import { api } from '../common/utils.js';
+import { api, iso, dayNum, dayIso, DAY } from '../common/utils.js';
 
 export default function register(Alpine) {
     // Danh sách dự án (UC16, UC18). rows: ProjectService::listFor
@@ -17,6 +17,7 @@ export default function register(Alpine) {
         np: false,
         npName: '',
         npTpl: 'blank',
+        npStart: '', // BR112: ngày bắt đầu để tính hạn của việc trong mẫu, trống thì việc không có ngày
         npErr: '',
         npBusy: false,
         npFail: false,
@@ -94,8 +95,22 @@ export default function register(Alpine) {
         },
 
         // New project (UC16): tên và Blank hoặc một mẫu tự lưu; tạo xong mở trang dự án
+        get npTemplate() {
+            return this.templates.find((t) => String(t.id) === this.npTpl);
+        },
+        // Như Asana Use template: "Tasks will be scheduled from Today to Dec 8."; đếm ngày làm việc khi mẫu theo T2–T6
+        get npRange() {
+            const t = this.npTemplate;
+            if (!t?.tasks || !this.npStart) return '';
+            let n = dayNum(this.npStart);
+            let left = t.span;
+            if (t.work_days !== 'business') n += left;
+            while (t.work_days === 'business' && left > 0) if (new Date(++n * DAY).getUTCDay() % 6) left--;
+            const fmt = (s) => (s === iso(new Date()) ? 'Today' : new Date(s + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: s.slice(0, 4) === this.npStart.slice(0, 4) ? undefined : 'numeric' }));
+            return `Tasks will be scheduled from ${fmt(this.npStart)} to ${fmt(dayIso(n))}.`;
+        },
         openNew() {
-            Object.assign(this, { np: true, npName: '', npTpl: 'blank', npErr: '', npFail: false, tplAsk: null });
+            Object.assign(this, { np: true, npName: '', npTpl: 'blank', npStart: iso(new Date()), npErr: '', npFail: false, tplAsk: null });
             this.$nextTick(() => this.$refs.npName.focus());
         },
         // Xóa hẳn một mẫu của mình (hỏi xác nhận trước; dự án đã tạo từ mẫu không bị ảnh hưởng)
@@ -117,7 +132,7 @@ export default function register(Alpine) {
             this.npBusy = true;
             this.npFail = false;
             try {
-                location.href = (await api('POST', '/projects', { name, template: this.npTpl })).url;
+                location.href = (await api('POST', '/projects', { name, template: this.npTpl, start: this.npTemplate?.tasks ? this.npStart || null : null })).url;
             } catch {
                 this.npFail = true;
                 this.npBusy = false;
@@ -348,6 +363,7 @@ export default function register(Alpine) {
     Alpine.data('projectHead', (p) => ({
         ...p, // id, name, color, starred, due, workDays, timeTracking, archived
         tpl: null, // Save as template: tên đang gõ, null khi hộp đóng
+        tplTasks: true, // BR112: chép cả việc chưa xong
         sure: false, // menu ⌄ đang hỏi lại Delete project
         settings: null, // tab đang mở của Project settings
         get route() {
@@ -436,7 +452,7 @@ export default function register(Alpine) {
             const n = (this.tpl || '').trim();
             if (!n) return;
             try {
-                const t = await api('POST', `/projects/${this.id}/template`, { name: n });
+                const t = await api('POST', `/projects/${this.id}/template`, { name: n, tasks: this.tplTasks });
                 this.tpl = null;
                 this.$dispatch('app-toast', `Saved as template “${t.name}”. Pick it under Start from when you make a new project`);
             } catch (e) {

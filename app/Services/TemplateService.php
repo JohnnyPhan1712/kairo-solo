@@ -6,7 +6,11 @@ use App\Models\Field;
 use App\Models\FieldTemplate;
 use App\Models\Project;
 use App\Models\ProjectTemplate;
+use App\Models\Task;
 use App\Models\User;
+use App\Support\TaskDates;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -18,12 +22,17 @@ class TemplateService
 {
     const MAX = 50; // mỗi người, mỗi loại mẫu
 
+    const MAX_TASKS = 500; // BR112
+
     private const TYPE_NAMES = ['single_select' => 'Single-select', 'multi_select' => 'Multi-select', 'number' => 'Number', 'text' => 'Text', 'date' => 'Date', 'people' => 'People'];
 
     // ---------- Mẫu dự án ----------
 
-    /** Section (cả màu và id option), field dự án, tên các mốc (không ngày), tab kèm cấu hình. Không chép việc, thành viên, tệp. */
-    public function saveProject(User $user, Project $project, string $name): ProjectTemplate
+    /**
+     * Section (cả màu và id option), field dự án, Work days, tab kèm cấu hình; tên các mốc (không ngày), hoặc khi $withTasks
+     * (BR112) mọi việc chưa xong kèm ngày tương đối. Không chép thành viên, người phụ trách, tệp.
+     */
+    public function saveProject(User $user, Project $project, string $name, bool $withTasks = false): ProjectTemplate
     {
         $fields = $project->fields()->orderBy('position')->get();
         $section = $fields->firstWhere('system_key', Field::SECTION);
@@ -35,7 +44,10 @@ class TemplateService
             'fields' => $fields->whereNull('system_key')->map(fn (Field $f) => [
                 'id' => (string) $f->id, 'name' => $f->name, 'type' => $f->type, 'options' => $f->options, 'format' => $f->format,
             ])->values()->all(),
-            'milestones' => $project->tasks()->where('is_milestone', true)->whereNull('parent_id')->orderBy('position')->pluck('title')->all(),
+            'work_days' => $project->work_days ?? 'all',
+            'milestones' => $withTasks ? [] : $project->tasks()->where('is_milestone', true)->whereNull('parent_id')->orderBy('position')->pluck('title')->all(),
+            // Giá trị People (người) và Date (ngày tuyệt đối của dự án gốc) không chép
+            'tasks' => $withTasks ? $this->taskContent($user, $project, $fields->whereIn('type', ['people', 'date'])->map(fn (Field $f) => (string) $f->id)->all()) : [],
             'views' => $project->views()->orderBy('position')->get()->map(fn ($v) => [
                 // Page ghim là page của dự án gốc: không mang sang
                 'name' => $v->name, 'type' => $v->type, 'config' => collect($v->config ?? [])->except('page')->map(fn ($c, $k) => $k === 'filters' && is_array($c) ? array_diff_key($c, $people) : $c)->all(), 'is_default' => (bool) $v->is_default,
@@ -46,12 +58,49 @@ class TemplateService
     }
 
     /**
-     * Dựng section, field, tab, mốc của dự án mới theo mẫu. Id field cũ trong cấu hình tab (nhóm, cột, sort, tô màu, lọc) đổi
-     * sang id field mới; id option giữ nguyên nên lọc theo option vẫn đúng.
+     * BR112, như Asana: việc chưa xong (việc cha trước con, việc con của việc cha đã xong thì bỏ), ngày thành số ngày sau
+     * mốc chuẩn (ngày sớm nhất của các việc, Kairo chưa có ngày bắt đầu dự án), đếm ngày làm việc khi Work days = business.
+     * Bỏ người phụ trách, giá trị field People, Date, ảnh và link tệp trong mô tả; phụ thuộc giữa các việc được chép giữ lại.
+     * shortcut: business đếm T2–T6 nên ngày cuối tuần dồn sang thứ Hai (bắt đầu T7, hạn T2 thành cùng ngày, mất ngày bắt đầu), như Asana.
      */
-    public function apply(Project $project, ProjectTemplate $template): array
+    private function taskContent(User $user, Project $project, array $skip): array
+    {
+        $tasks = $project->tasks()->where('status', '!=', Task::DONE)->orderByRaw('parent_id IS NOT NULL')->orderBy('position')->orderBy('id')->get();
+        $parents = $tasks->whereNull('parent_id')->pluck('id')->flip();
+        $tasks = $tasks->filter(fn (Task $t) => $t->parent_id === null || isset($parents[$t->parent_id]))->values();
+        if ($tasks->count() > self::MAX_TASKS) {
+            throw ValidationException::withMessages(['tasks' => 'A template can hold up to '.self::MAX_TASKS." tasks. This project has {$tasks->count()} open tasks. Save it without tasks."]);
+        }
+        $tz = $user->timezone;
+        $due = fn (Task $t) => TaskDates::formatDue($t->due_at, $tz);
+        $base = $tasks->flatMap(fn (Task $t) => array_filter([$t->start_date?->toDateString(), substr($due($t), 0, 10)]))->min();
+        $business = $project->work_days === 'business';
+        $offset = fn (?string $d) => $d ? (int) ($business ? Carbon::parse($base)->diffInWeekdays(Carbon::parse($d)) : Carbon::parse($base)->diffInDays(Carbon::parse($d))) : null;
+        $ids = $tasks->pluck('id');
+        $deps = DB::table('task_dependencies')->whereIn('task_id', $ids)->whereIn('blocked_by_id', $ids)->get()->groupBy('task_id');
+        $files = ['#<img\b[^>]*>#i', '#<a\b[^>]*href="[^"]*/attachments/\d+[^"]*"[^>]*>(.*?)</a>#is']; // không chép tệp: bỏ ảnh, link tệp còn chữ
+
+        return $tasks->map(fn (Task $t) => [
+            'id' => $t->id, 'parent' => $t->parent_id, 'title' => $t->title, 'position' => $t->position, 'milestone' => (bool) $t->is_milestone,
+            'description' => preg_replace($files, ['', '$1'], (string) $t->getAttribute('description')) ?: null,
+            'start' => $offset($t->start_date?->toDateString()), 'start_time' => $t->start_time ? substr($t->start_time, 0, 5) : null,
+            'due' => $offset(substr($due($t), 0, 10)), 'due_time' => substr($due($t), 11) ?: null,
+            'repeat' => $t->repeat, 'estimate' => $t->estimate_minutes,
+            'fields' => array_diff_key($t->field_values ?? [], array_flip($skip)),
+            'blocked_by' => $deps->get($t->id)?->pluck('blocked_by_id')->all() ?? [],
+        ])->all();
+    }
+
+    /**
+     * Dựng section, field, tab, mốc (hoặc việc, BR112) của dự án mới theo mẫu. Id field cũ trong cấu hình tab (nhóm, cột,
+     * sort, tô màu, lọc) và trong giá trị field của việc đổi sang id field mới; id option giữ nguyên nên lọc theo option vẫn đúng.
+     */
+    public function apply(Project $project, ProjectTemplate $template, ?User $owner = null, ?string $start = null): array
     {
         $c = $template->content;
+        if (isset($c['work_days'])) {
+            $project->update(['work_days' => $c['work_days']]);
+        }
         $section = $project->fields()->create(['name' => 'Section', 'type' => 'single_select', 'system_key' => Field::SECTION,
             'options' => $c['sections'] ?: [Field::option(Field::PROJECT_SECTIONS[0])], 'position' => 0]);
         $points = $project->fields()->create(Field::storyPoints());
@@ -69,8 +118,37 @@ class TemplateService
             $project->views()->create(['name' => $v['name'], 'type' => $v['type'], 'config' => $this->remap($v['config'], $map),
                 'position' => $i, 'is_default' => $v['is_default']]);
         }
+        if ($owner && ! empty($c['tasks'])) {
+            $this->applyTasks($project, $c['tasks'], $map, $owner, $start, ($c['work_days'] ?? 'all') === 'business');
+        }
 
         return [$section, $c['milestones'] ?? []];
+    }
+
+    /** BR112: không có ngày bắt đầu thì việc không có ngày (chốt 2026-11-30); ngày giờ theo múi giờ người tạo dự án. */
+    private function applyTasks(Project $project, array $rows, array $map, User $owner, ?string $start, bool $business): void
+    {
+        $day = fn (?int $n) => $start === null || $n === null ? null : ($business ? Carbon::parse($start)->addWeekdays($n) : Carbon::parse($start)->addDays($n))->toDateString();
+        $made = [];
+        foreach ($rows as $r) { // việc cha đứng trước việc con (sắp lúc lưu)
+            $fields = [];
+            foreach ($r['fields'] as $k => $v) {
+                if (isset($map[(string) $k])) {
+                    $fields[$map[(string) $k]] = $v;
+                }
+            }
+            $task = new Task(['creator_id' => $owner->id, 'project_id' => $project->id, 'parent_id' => $r['parent'] ? $made[$r['parent']]->id : null,
+                'title' => $r['title'], 'description' => $r['description'], 'status' => Task::TODO, 'is_milestone' => $r['milestone'],
+                'position' => $r['position'], 'estimate_minutes' => $r['estimate'], 'field_values' => $fields ?: null]);
+            $due = $day($r['due']);
+            $begin = $due ? $day($r['start']) : null;
+            TaskDates::setDates($task, $owner, ['due' => $due ? $due.($r['due_time'] ? "T{$r['due_time']}" : '') : null,
+                'start_date' => $begin ? $begin.($r['start_time'] ? "T{$r['start_time']}" : '') : null, 'repeat' => $due ? $r['repeat'] : null]);
+            $task->save();
+            $made[$r['id']] = $task;
+        }
+        $deps = collect($rows)->flatMap(fn ($r) => array_map(fn ($b) => ['task_id' => $made[$r['id']]->id, 'blocked_by_id' => $made[$b]->id], $r['blocked_by']));
+        DB::table('task_dependencies')->insert($deps->all()); // một câu lệnh cho cả mẫu
     }
 
     /** Thay id field cũ (giá trị hoặc khóa là chuỗi id đó) bằng id mới, ở mọi tầng của cấu hình. */
