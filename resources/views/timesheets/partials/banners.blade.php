@@ -15,5 +15,5 @@
         <span><span x-text="'Rejected by ' + (data?.reviewed_by || 'a reviewer') + ' ' + when(data?.reviewed_at) + '.' + (own ? ' Change your time and submit it again.' : '')"></span>
             <span x-show="data?.review_note" class="mt-1 block text-fg-2" x-text="'Note: ' + data?.review_note"></span></span>
     </p>
-    <p x-show="!own" class="flex items-center gap-2 text-fg-2"><x-icon name="info" :size="14" class="text-fg-3" />Only the time on projects you own.</p>
+    <p x-show="!own" class="flex items-center gap-2 text-fg-2"><x-icon name="info" :size="14" class="text-fg-3" /><span x-text="'Only the time on projects you own.' + (data?.elsewhere ? ' This week also has time on other projects.' : '')"></span></p>
 </div>

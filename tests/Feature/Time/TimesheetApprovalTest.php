@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\InboxService;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /** Timesheets như Asana (2026-11-30): Billing, Description, General work on project, duyệt, dòng tự thêm, Export CSV (BR105, BR108). */
@@ -162,7 +163,7 @@ class TimesheetApprovalTest extends TestCase
         $this->assertFalse($json->json('reviewable'));
         $this->assertNotContains($this->editor->id, array_column($this->getJson('/timesheets/2026-11-09/review')->json('people'), 'id'));
         // đã rời dự án: Export không lộ tên dự án, tên việc
-        $csv = $this->actingAs($this->editor)->get('/timesheets/export?scope=mine&from=2026-11-16&to=2026-11-22')->assertOk()->getContent();
+        $csv = $this->actingAs($this->editor)->get('/timesheets/export?scope=mine&from=2026-11-16&to=2026-11-22')->assertOk()->streamedContent();
         $this->assertStringContainsString('Projects you left', $csv);
         $this->assertStringNotContainsString('Team', $csv);
         $this->assertStringNotContainsString('Write', $csv);
@@ -239,16 +240,44 @@ class TimesheetApprovalTest extends TestCase
         $this->log($this->owner, ['minutes' => 90, 'date' => '2026-11-16']);
         $csv = fn (User $as, string $scope, string $to = '2026-11-22') => $this->actingAs($as)->get("/timesheets/export?scope=$scope&from=2026-11-16&to=$to");
 
-        $mine = $csv($this->editor, 'mine')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8')->getContent();
+        $mine = $csv($this->editor, 'mine')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8')->streamedContent();
         $lines = explode("\r\n", ltrim($mine, "\xEF\xBB\xBF"));
         $this->assertSame('Date,Person,Project,Task,Time,Minutes,Billable,Description,Status', $lines[0]);
         $this->assertSame('2026-11-17,'.$this->editor->name.",Team,Write,0h 30m,30,Billable,'=cmd,Not submitted", $lines[1]); // chống CSV injection
         $this->assertCount(2, $lines);
 
-        $this->assertCount(3, explode("\r\n", $csv($this->owner, 'reviews')->assertOk()->getContent())); // cả mình và người mình duyệt
-        $this->assertCount(1, explode("\r\n", $csv($this->editor, 'reviews')->assertOk()->getContent())); // không làm chủ dự án nào
+        $this->assertCount(3, explode("\r\n", $csv($this->owner, 'reviews')->assertOk()->streamedContent())); // cả mình và người mình duyệt
+        $this->assertCount(1, explode("\r\n", $csv($this->editor, 'reviews')->assertOk()->streamedContent())); // không làm chủ dự án nào
         $this->actingAs($this->editor)->getJson('/timesheets/export?scope=mine&from=2026-11-16&to=2027-12-01')->assertUnprocessable();
         $this->actingAs($this->editor)->getJson('/timesheets/export?scope=all&from=2026-11-16&to=2026-11-22')->assertUnprocessable();
+    }
+
+    public function test_rows_change_under_the_same_lock_as_submit(): void
+    {
+        $locked = [];
+        DB::listen(function ($q) use (&$locked) {
+            if (str_contains($q->sql, 'for update') || str_contains($q->sql, '`timesheet_rows`')) {
+                $locked[] = str_contains($q->sql, 'for update') ? 'lock' : 'rows';
+            }
+        });
+        foreach (['', '/copy', '/clear'] as $i => $path) {
+            $locked = [];
+            $this->actingAs($this->editor)->postJson('/timesheets/'.self::WEEK.($path ?: '/rows'), $path ? [] : ['project' => $this->project->id, 'task' => $this->task->id])->assertOk();
+            $this->assertSame('lock', $locked[0] ?? null, $path);
+        }
+    }
+
+    public function test_the_reviewer_is_told_about_time_on_projects_they_do_not_own(): void
+    {
+        $this->log($this->editor);
+        $seen = fn () => [collect($this->actingAs($this->owner)->getJson('/timesheets/'.self::WEEK.'/review')->json('people'))->firstWhere('id', $this->editor->id)['elsewhere'],
+            $this->getJson('/timesheets/'.self::WEEK."?user={$this->editor->id}")->json('elsewhere')];
+        $this->assertSame([false, false], $seen());
+        $entry = TimeEntry::create(['user_id' => $this->editor->id, 'project_id' => null, 'minutes' => 10, 'spent_on' => self::WEEK]);
+        $this->assertSame([false, false], $seen()); // giờ việc riêng: không báo
+        $entry->update(['project_id' => app(ProjectService::class)->create($this->editor, 'Secret')->id]);
+        $this->assertSame([true, true], $seen());
+        $this->assertFalse($this->actingAs($this->editor)->getJson('/timesheets/'.self::WEEK)->json('elsewhere'));
     }
 
     public function test_a_rejected_week_is_still_reminded_and_counts_as_not_submitted(): void

@@ -1,4 +1,4 @@
-{{-- Ô trạng thái của người duyệt như Asana ($person, $status: biểu thức Alpine). Not submitted, Rejected › Submit on behalf (kèm
+{{-- Ô trạng thái của người duyệt như Asana ($person, $status, $elsewhere: biểu thức Alpine). Not submitted, Rejected › Submit on behalf (kèm
      note); To review › Approve, Reject (kèm note); Approved, Rejected › Recall approval. decide() trong modules/timesheet.js. --}}
 @php $item = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover'; @endphp
 <x-popover panel-class="w-72 max-w-[calc(100vw-1rem)] p-1" align="right">
@@ -10,6 +10,7 @@
         </button>
     </x-slot:trigger>
     <div x-data="{ act: '' }" x-effect="open || (act = '')" class="text-[13px]">
+        <p x-show="{{ $elsewhere }} && ({{ $status }} !== 'approved')" class="px-2 pb-1.5 pt-1 text-[12px] text-fg-3">This week also has time on projects you don’t own. You review the whole week.</p>
         <div x-show="!act" role="menu">
             <button type="button" role="menuitem" x-show="{{ $status }} === 'submitted'" class="{{ $item }}" @click="decide({{ $person }}, 'approve').then((ok) => ok && close())"><x-icon name="check" :size="14" />Approve</button>
             <button type="button" role="menuitem" x-show="{{ $status }} === 'submitted'" class="{{ $item }}" @click="act = 'reject'"><x-icon name="x" :size="14" />Reject…</button>
