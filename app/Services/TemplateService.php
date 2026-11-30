@@ -10,6 +10,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\TaskDates;
 use Carbon\Carbon;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -45,6 +46,7 @@ class TemplateService
                 'id' => (string) $f->id, 'name' => $f->name, 'type' => $f->type, 'options' => $f->options, 'format' => $f->format,
             ])->values()->all(),
             'work_days' => $project->work_days ?? 'all',
+            'time_tracking' => (bool) $project->time_tracking, // 2026-12-01, như Asana: mẫu giữ Time tracking, không giữ Budget, đơn giá
             'milestones' => $withTasks ? [] : $project->tasks()->where('is_milestone', true)->whereNull('parent_id')->orderBy('position')->pluck('title')->all(),
             // Giá trị People (người) và Date (ngày tuyệt đối của dự án gốc) không chép
             'tasks' => $withTasks ? $this->taskContent($user, $project, $fields->whereIn('type', ['people', 'date'])->map(fn (Field $f) => (string) $f->id)->all()) : [],
@@ -98,9 +100,7 @@ class TemplateService
     public function apply(Project $project, ProjectTemplate $template, ?User $owner = null, ?string $start = null): array
     {
         $c = $template->content;
-        if (isset($c['work_days'])) {
-            $project->update(['work_days' => $c['work_days']]);
-        }
+        $project->update(Arr::only($c, ['work_days', 'time_tracking'])); // mẫu lưu trước 2026-12-01 không có time_tracking: giữ tắt
         $section = $project->fields()->create(['name' => 'Section', 'type' => 'single_select', 'system_key' => Field::SECTION,
             'options' => $c['sections'] ?: [Field::option(Field::PROJECT_SECTIONS[0])], 'position' => 0]);
         $points = $project->fields()->create(Field::storyPoints());
