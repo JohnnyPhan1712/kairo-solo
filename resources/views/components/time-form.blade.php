@@ -14,7 +14,7 @@
                 </template>
             </ul>
         </div>
-        <x-date-picker x-model="{{ $model }}.date" :time="false" max="today" placeholder="Date of the work" class="shrink-0">
+        <x-date-picker x-model="{{ $model }}.date" :time="false" placeholder="Date of the work" class="shrink-0">
             <x-slot:trigger>
                 <button type="button" class="h-7 rounded-md px-2 text-[12px] font-semibold text-fg-3 num hover:bg-hover hover:text-fg-2" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog">
                     <span class="sr-only">Date of the work:</span><span x-text="!value || value === today ? 'Today' : $store.tasks.fmtDue(value)"></span>

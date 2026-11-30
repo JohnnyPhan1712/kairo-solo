@@ -26,6 +26,7 @@ export default function register(Alpine) {
     Alpine.data('popover', (opts = {}) => ({
         open: false,
         pos: '',
+        held: false, // x-popover stay: the last press was inside
         right: opts.right === true,
         toggle() {
             this.open ? this.close() : this.show();
@@ -34,6 +35,9 @@ export default function register(Alpine) {
             this.open = true;
             this.$dispatch('popover-open', this.$root); // Đợt 26: popup khác (popover, date picker) tự đóng
             this.$nextTick(() => place(this));
+        },
+        follow() {
+            place(this);
         },
         close() {
             this.open = false;

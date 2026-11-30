@@ -79,7 +79,7 @@ class TimeEntryController extends Controller
     {
         return $request->validate([
             'minutes' => [$minutes, 'integer', 'between:1,'.TimeEntryService::DAY_MINUTES],
-            'date' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:2000-01-01'],
+            'date' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:+1 year'],
             'billable' => ['sometimes', 'nullable', 'boolean'],
             'description' => ['sometimes', 'nullable', 'string', 'max:500'],
         ], ['minutes.*' => 'Enter a time between 1 minute and 24 hours.', 'date.*' => 'Choose a valid date.', 'description.*' => 'Keep the description under 500 characters.']);

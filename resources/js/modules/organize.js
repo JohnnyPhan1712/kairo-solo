@@ -539,6 +539,16 @@ export default function register(Alpine) {
     let saveTimer;
     window.taskSync = {
         options,
+        // app-shell gọi khi panel đổi: việc chưa nạp trên trang này (Timesheets, việc cha, việc con của nó) thì lấy về
+        async need(id) {
+            if (typeof id !== 'number' || st.get(id)) return;
+            await refresh(id);
+            const t = st.get(id);
+            if (t) return void (await Promise.all(t.subtasks.filter((s) => !st.get(s.id)).map((s) => refresh(s.id)))); // mở được từng việc con
+            const shell = Alpine.$data(document.body);
+            if (shell.panel === id) shell.panel = null;
+            fail(new Error('This task could not be opened.'));
+        },
         createField(f) {
             // body lấy ngay lúc tạo: option thêm sau đó đi đường optionOp (gửi trong body nữa thì trùng id)
             const body = { name: f.name, type: f.type, project_id: f.scope === 'my' ? null : +f.scope,

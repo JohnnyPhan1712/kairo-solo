@@ -29,7 +29,7 @@
         <script>window.kairoPrefs = @js($prefs); window.kairoPeople = @js($people); window.kairoTimer = @js($timer);</script>
     @endif
 </head>
-<body class="h-full overflow-hidden bg-bg text-fg" x-init="$watch('panel', (v) => v && (day = drawer = false)); $watch('nav', (v) => v ? $nextTick(() => $refs.rail.querySelector('a')?.focus()) : $refs.rail.contains(document.activeElement) && $refs.navBtn.focus())" x-data="{ panel: null, drawer: false, nav: false, day: (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"
+<body class="h-full overflow-hidden bg-bg text-fg" x-init="$watch('panel', (v) => { if (v) { day = drawer = false; window.taskSync?.need(v) } }); $watch('nav', (v) => v ? $nextTick(() => $refs.rail.querySelector('a')?.focus()) : $refs.rail.contains(document.activeElement) && $refs.navBtn.focus())" x-data="{ panel: null, drawer: false, nav: false, day: (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"
       @keydown.escape.window="panel = null; drawer = false; nav = false" @open-task.window="panel = $event.detail; drawer = false; $nextTick(() => $dispatch('panel-full'))">
 @if ($nowPanel)<script>window.taskState = @js($nowState);</script>@endif
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">Skip to content</a>

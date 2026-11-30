@@ -201,7 +201,7 @@ class TimeEntryService
     }
 
     /**
-     * D4, mọi lần lưu (ghi, sửa, Undo xóa) trong giao dịch của nơi gọi: không ngày tương lai theo múi giờ người ghi; một người một
+     * D4, mọi lần lưu (ghi, sửa, Undo xóa) trong giao dịch của nơi gọi (ngày nào cũng được, kể cả tương lai, như Asana): một người một
      * ngày tối đa 24 giờ ở mọi dự án, khóa dòng người ghi để hai lần ghi cùng lúc không vượt.
      */
     public function check(TimeEntry $entry): void
@@ -209,9 +209,6 @@ class TimeEntryService
         $user = User::whereKey($entry->user_id)->lockForUpdate()->firstOrFail();
         $day = $entry->spent_on->toDateString();
         $this->checkUnlocked($entry, $user);
-        if ($entry->isDirty('spent_on') && $day > now($user->timezone)->toDateString()) {
-            throw ValidationException::withMessages(['date' => 'Time cannot be logged on a future date.']);
-        }
         $rest = (int) TimeEntry::where('user_id', $user->id)->where('spent_on', $day)->whereKeyNot($entry->id)->lockForUpdate()->sum('minutes'); // đọc bản mới nhất, không theo snapshot của giao dịch
         if ($entry->minutes + $rest > self::DAY_MINUTES) {
             // không nói đã ghi bao nhiêu: Chủ dự án sửa hộ không được biết giờ ở dự án khác
