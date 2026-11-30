@@ -1,5 +1,5 @@
 {{-- Timesheets (UC70, BR108), như Asana: tiêu đề "Timesheets ˅" (Export CSV); My timesheet (lưới giờ một tuần, GET /timesheets/{week};
-     nộp kèm ghi chú, thu hồi) và Time review (người mình duyệt ở dự án mình làm chủ: duyệt, từ chối, thu hồi duyệt, nộp hộ).
+     nộp kèm ghi chú, thu hồi) và Time review (người mình duyệt, hoặc ở dự án mình làm chủ: duyệt, từ chối, thu hồi duyệt, nộp hộ).
      modules/timesheet.js, timesheets/partials. --}}
 @php
     $tab = 'flex h-9 items-center rounded-md px-3 text-[14px] font-semibold text-fg-2 hover:bg-hover hover:text-fg aria-selected:bg-accent-soft aria-selected:text-accent-text';
@@ -66,7 +66,7 @@
                     <div class="grid grid-cols-2 gap-3 px-6 py-5 text-[13px]">
                         <label class="flex flex-col gap-1"><span class="text-fg-3">From</span><input type="date" required class="input h-9 num" x-model="exportForm.from"></label>
                         <label class="flex flex-col gap-1"><span class="text-fg-3">To</span><input type="date" required class="input h-9 num" x-model="exportForm.to" :min="exportForm.from"></label>
-                        <p class="col-span-2 text-fg-3" x-text="exportForm.scope === 'mine' ? 'Every time entry you logged in these days, as a CSV file.' : 'The time people logged on projects you own in these days, as a CSV file.'"></p>
+                        <p class="col-span-2 text-fg-3" x-text="exportForm.scope === 'mine' ? 'Every time entry you logged in these days, as a CSV file.' : 'The time you can see in Time review in these days, as a CSV file.'"></p>
                     </div>
                     <div class="flex justify-end gap-2 border-t border-line px-6 py-4">
                         <x-btn @click="exportForm = null">Cancel</x-btn>

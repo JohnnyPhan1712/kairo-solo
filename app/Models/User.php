@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -37,8 +38,18 @@ class User extends Authenticatable implements OAuthenticatable
 
     protected $attributes = ['timezone' => 'Asia/Ho_Chi_Minh'];
 
-    // BR39: khóa, mở khóa tài khoản
-    protected array $audit = ['events' => ['updated'], 'fields' => ['is_locked']];
+    // BR39: khóa, mở khóa tài khoản; đổi người duyệt timesheet (BR108)
+    protected array $audit = ['events' => ['updated'], 'fields' => ['is_locked', 'timesheet_reviewer_id']];
+
+    /**
+     * Người duyệt timesheet do quản trị viên chỉ định (BR108); bị khóa thì coi như chưa chỉ định.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function timesheetReviewer(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'timesheet_reviewer_id')->where('is_locked', false);
+    }
 
     public function auditOwnerId(): ?int
     {
@@ -132,8 +143,8 @@ class User extends Authenticatable implements OAuthenticatable
         }
 
         $out += array_fill_keys(array_diff(array_keys(self::NAV), array_keys($out)), true);
-        if (! app(TimesheetService::class)->tracks($this)) {
-            unset($out['timesheets']); // D9: không ghi giờ được ở đâu
+        if (! app(TimesheetService::class)->tracks($this) && self::where('timesheet_reviewer_id', $this->id)->doesntExist()) {
+            unset($out['timesheets']); // D9: không ghi giờ được ở đâu, không duyệt của ai
         }
 
         return $out;

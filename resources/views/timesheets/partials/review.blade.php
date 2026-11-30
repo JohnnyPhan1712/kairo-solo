@@ -1,4 +1,4 @@
-{{-- Time review như Asana: mỗi người mình duyệt một thẻ (gồm mình khi làm chủ): View timesheet, ô trạng thái (review-actions), Billable
+{{-- Time review như Asana: mỗi người mình duyệt, hoặc xem được ở dự án mình làm chủ, một thẻ (gồm mình khi làm chủ; người đã có người duyệt khác: chỉ xem): View timesheet, ô trạng thái (review-actions), Billable
      time, Total time, dự án × ngày. Thanh công cụ ở review-bar, panel Options ở review-options. reviewCards() ở modules/timesheet.js. --}}
 @php
     // như Asana: tiêu đề cột canh trái, số canh phải; kẻ dọc chỉ ở các dòng dự án, dòng tổng không kẻ dọc
@@ -18,7 +18,8 @@
             <h3 class="min-w-0 truncate text-[15px] font-semibold" x-text="p.name + (p.me ? ' (you)' : '')"></h3>
             <button type="button" class="shrink-0 text-[13px] text-fg-3 hover:text-fg hover:underline underline-offset-2" @click="tab = 'mine'; go(week, p.id)" :aria-label="'View timesheet of ' + p.name">View timesheet</button>
             <div class="ml-auto flex items-center gap-6 whitespace-nowrap max-md:ml-0 max-md:gap-4">
-                @include('timesheets.partials.review-actions', ['person' => 'p.id', 'status' => 'p.status', 'elsewhere' => 'p.elsewhere'])
+                <template x-if="p.can_review"><div>@include('timesheets.partials.review-actions', ['person' => 'p.id', 'status' => 'p.status', 'elsewhere' => 'p.elsewhere'])</div></template>
+                <span x-show="!p.can_review" class="text-[13px] font-semibold" :class="{ 'text-accent-text': p.status === 'submitted', 'text-success': p.status === 'approved', 'text-danger': p.status === 'rejected' }" title="Another reviewer approves this timesheet" x-text="statusLabel(p.status)"></span>
                 <span class="border-l border-line pl-6 text-[12px] max-md:border-l-0 max-md:pl-0 text-fg-3">Billable time<span class="block text-[15px] font-semibold text-fg num" x-text="hm(p.billable)"></span></span>
                 <span class="text-[12px] text-fg-3">Total time<span class="block text-[15px] font-semibold text-fg num" x-text="hm(p.total)"></span></span>
             </div>
@@ -28,7 +29,7 @@
             <span x-show="p.review_note" class="block" x-text="'Review note: ' + p.review_note"></span>
         </p>
         <div x-show="cardOpen(p)" class="overflow-x-auto" tabindex="0" role="region" :aria-label="'Time of ' + p.name + ' by project and day'">
-            <p x-show="!p.projects.length" class="px-4 py-3 text-[13px] text-fg-3">No time on your projects this week.</p>
+            <p x-show="!p.projects.length" class="px-4 py-3 text-[13px] text-fg-3">No time this week.</p>
             <table x-show="p.projects.length" class="w-full table-fixed border-separate border-spacing-0 text-[13px]" :style="{ minWidth: 240 + reviewDays.length * 96 + 208 + 'px' }">
                 <colgroup><col class="w-[35%]"><template x-for="d in reviewDays" :key="d.day"><col></template><col><col></colgroup>
                 <thead class="text-fg-3">
@@ -42,7 +43,7 @@
                 <tbody>
                     <template x-for="r in p.projects" :key="r.id">
                         <tr>
-                            <th scope="row" class="h-11 border-b border-line pl-4 pr-2 text-left text-[14px] font-normal"><span class="flex min-w-0 items-center gap-2"><span class="size-3 shrink-0 rounded-[3px]" :style="{ background: r.route ? 'var(--r' + r.route + ')' : 'var(--line-strong)' }"></span><a :href="'/projects/' + r.id" class="truncate hover:underline underline-offset-2" x-text="r.name"></a></span></th>
+                            <th scope="row" class="h-11 border-b border-line pl-4 pr-2 text-left text-[14px] font-normal"><span class="flex min-w-0 items-center gap-2"><span class="size-3 shrink-0 rounded-[3px]" :style="{ background: r.route ? 'var(--r' + r.route + ')' : 'var(--line-strong)' }"></span><a :href="r.url" class="truncate underline-offset-2" :class="r.url && 'hover:underline'" x-text="r.name"></a></span></th>
                             <template x-for="(m, i) in r.shown" :key="i"><td class="{{ $cell }} text-fg-2" :class="!m && 'text-fg-3'" x-text="hm(m)"></td></template>
                             <td class="{{ $cell }} text-fg-2" :class="!r.billable && 'text-fg-3'" x-text="hm(r.billable)"></td>
                             <td class="{{ $cell }} text-fg-2" x-text="hm(r.total)"></td>

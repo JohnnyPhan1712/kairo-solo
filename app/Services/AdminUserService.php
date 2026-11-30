@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** Khóa, mở khóa tài khoản (UC42, BR43). Dòng nhật ký `locked`/`unlocked` do trait Auditable ghi (BR39). */
+/** Khóa, mở khóa tài khoản (UC42, BR43); chỉ định người duyệt timesheet (BR108). Dòng nhật ký `locked`/`unlocked` do trait Auditable ghi (BR39). */
 class AdminUserService
 {
     public function setLocked(User $target, User $actor, bool $locked): void
@@ -23,6 +23,15 @@ class AdminUserService
                 DB::table('sessions')->where('user_id', $target->id)->delete();
             }
         });
+    }
+
+    /** Người duyệt timesheet của $target; null: Chủ dự án duyệt. Không phải chính người đó, không phải tài khoản đang bị khóa. */
+    public function setReviewer(User $target, ?int $reviewer): void
+    {
+        if ($reviewer && ($reviewer === $target->id || User::whereKey($reviewer)->where('is_locked', false)->doesntExist())) {
+            throw ValidationException::withMessages(['reviewer_id' => 'Choose another active account as the reviewer.']);
+        }
+        $target->forceFill(['timesheet_reviewer_id' => $reviewer])->save();
     }
 
     private function assertCanLock(User $target, User $actor): void

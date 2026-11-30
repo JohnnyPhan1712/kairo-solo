@@ -64,7 +64,7 @@
                                     <span x-show="r.kind !== 'general'" class="shrink-0 text-fg-3" :class="{ 'text-success': r.done || r.milestone }" aria-hidden="true">
                                         <template x-if="r.kind === 'task' && r.milestone"><x-icon name="diamond" :size="14" /></template>
                                         <template x-if="r.kind === 'task' && !r.milestone"><x-icon name="circle-check" :size="14" /></template>
-                                        <template x-if="r.kind === 'gone'"><x-icon name="circle-dashed" :size="14" /></template>
+                                        <template x-if="r.kind === 'gone' || r.kind === 'hidden'"><x-icon name="circle-dashed" :size="14" /></template>
                                     </span>
                                     <span class="truncate text-[14px]" :class="r.kind !== 'task' && 'text-fg-3'" x-text="r.title" :title="r.title"></span>
                                     <span class="ml-auto flex shrink-0 opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">

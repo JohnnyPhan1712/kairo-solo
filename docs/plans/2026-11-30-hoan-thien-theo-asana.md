@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 10/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 11/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -112,13 +112,14 @@
   - Đã xem Asana (2026-11-30): cùng bài ở bước 9; ảnh hộp Project budget settings có ô Included time entries (Billable hours…), chú thích "Choose what counts towards actual costs". Làm theo nhãn, chú thích và vị trí cạnh Actual.
   - Xong khi: ba lựa chọn cho số khớp nhau ở mọi nơi; mặc định không đổi số cũ.
 
-- [ ] 11. **Chỉ định người duyệt timesheet** † (`feat/timesheet-reviewers`; effort high)
+- [x] 11. **Chỉ định người duyệt timesheet** † (`feat/timesheet-reviewers`; effort high)
   - Chốt: admin gán người duyệt cho từng người nộp như Asana; chưa gán thì vẫn là Chủ dự án như hiện tại. Thay quyết định "người duyệt là Chủ dự án" trong `chi-phi.md`.
   - Chốt 2026-11-30: người được gán xem cả tuần, kể cả giờ ở dự án họ không tham gia; ở các dự án đó chỉ thấy số giờ và tên dự án, không thấy tên việc, không mở được việc (nới BR108).
   - Bối cảnh: `TimesheetService::people`, `canView`, `canReview`, `reviewers`, `review`, `decide`, `shown`. Có người gán thì Chủ dự án xem giờ dự án của mình như cũ nhưng không duyệt. Người được gán không gán chính mình; bị khóa thì quay về Chủ dự án; đổi người lúc tuần đang In review thì người mới duyệt.
   - Export, cột Timesheet ở Dashboard, Submit on behalf, Recall approval, Inbox theo cùng luật.
   - File: migration, `TimesheetService`, `TimesheetController`, Admin › Users, `timesheet.js`; BR108.
   - Asana: Admin console › Timesheets › reviewer, Time review (add-on có thể thiếu: quy tắc 6).
+  - Đã xem Asana (2026-11-30): bản thử không có add-on; bài timesheets-and-budgets-add-on (Admin console › người dùng › Profile › Timesheet management › Reviewer; bảng Billable time and timesheets gán hàng loạt) và managing-timesheet-reviewers-and-approvals (Time review liệt kê người nộp của mình, xem giờ cả khi chưa nộp, To review › Approve, Reject, Recall approval). Làm theo: hộp Timesheet management chọn một Reviewer. Cố ý khác: cột ngay ở Admin › Users thay cho trang Profile; không gán hàng loạt; người duyệt không sửa giờ.
   - Xong khi: test người được gán, người thay, khóa tài khoản, không gán; không lộ giờ cho người khác.
 
 ### Đợt 4. Dùng hằng ngày

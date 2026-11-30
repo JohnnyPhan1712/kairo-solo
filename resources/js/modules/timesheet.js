@@ -218,7 +218,7 @@ export default function register(Alpine) {
                 const j = await api('GET', url);
                 if (n === this.seq) [this.data, this.error] = [j, ''];
             } catch (e) {
-                if (n === this.seq) [this.data, this.error] = [null, e.status === 403 ? 'You can only open the timesheets of people on projects you own.' : 'The timesheet could not be loaded.'];
+                if (n === this.seq) [this.data, this.error] = [null, e.status === 403 ? 'You can only open the timesheets of people you review, or on projects you own.' : 'The timesheet could not be loaded.'];
             }
         },
         async loadReview() {

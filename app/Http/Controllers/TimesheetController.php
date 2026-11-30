@@ -29,7 +29,7 @@ class TimesheetController extends Controller
             'today' => $today,
             'tracks' => $this->timesheets->tracks($me),
             'people' => (object) $this->timesheets->people($me)->all(),
-            'reviewer' => $this->timesheets->owned($me)->exists(), // Time review, Export submitters' time entries
+            'reviewer' => $this->timesheets->reviews($me), // Time review, Export submitters' time entries
             // + Add project: dự án ghi giờ được (D9), My tasks khi bật Time tracking của My tasks
             'loggable' => collect($me->time_tracking ? [['id' => 'my', 'name' => 'My tasks', 'route' => null]] : [])->concat(
                 Project::whereIn('id', $this->timesheets->projectIds($me))->orderBy('name')->get(['id', 'name', 'color'])
@@ -37,7 +37,7 @@ class TimesheetController extends Controller
         ]]);
     }
 
-    /** Tuần của mình, hoặc của người trong dự án mình làm chủ (?user=); ?project=: tab Timesheets của dự án (chỉ tuần của mình). */
+    /** Tuần của mình, hoặc của người mình duyệt, người trong dự án mình làm chủ (?user=); ?project=: tab Timesheets của dự án (chỉ tuần của mình). */
     public function show(Request $request, string $week)
     {
         $viewer = $request->user();
@@ -52,7 +52,7 @@ class TimesheetController extends Controller
         return response()->json($this->timesheets->week($person, $viewer, self::monday($week), $in['project'] ?? null));
     }
 
-    /** Time review: thẻ từng người trong dự án mình làm chủ. */
+    /** Time review: thẻ từng người mình duyệt, người trong dự án mình làm chủ. */
     public function review(Request $request, string $week)
     {
         return response()->json(['week' => $week = self::monday($week), 'people' => $this->timesheets->review($request->user(), $week)]);
@@ -74,7 +74,7 @@ class TimesheetController extends Controller
         return $this->fresh($request, $week);
     }
 
-    /** Người duyệt (Chủ dự án): approve, reject, recall (thu hồi duyệt hoặc từ chối), submit (nộp hộ). */
+    /** Người duyệt: approve, reject, recall (thu hồi duyệt hoặc từ chối), submit (nộp hộ). */
     public function decide(Request $request, string $week)
     {
         $in = $request->validate(['user' => ['required', 'integer'], 'action' => ['required', 'in:approve,reject,recall,submit'],

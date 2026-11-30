@@ -20,7 +20,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Timesheet tuần (UC70, BR108) như Asana: lưới giờ của một người, dòng tự thêm hoặc bỏ đi (TimesheetRowService), nộp, duyệt, từ chối,
- * thu hồi. Khóa giờ ở TimeEntryService. Người duyệt là Chủ dự án của dự án bật Time tracking mà người đó ghi giờ được hoặc đã có giờ.
+ * thu hồi. Khóa giờ ở TimeEntryService. Người duyệt là người quản trị viên chỉ định (User::timesheetReviewer, xem cả tuần); chưa có thì
+ * là Chủ dự án của dự án bật Time tracking mà người đó ghi giờ được hoặc đã có giờ.
  */
 class TimesheetService
 {
@@ -41,8 +42,8 @@ class TimesheetService
     }
 
     /**
-     * Những người mình xem được tuần (D8): ghi giờ được, hoặc đã có giờ ($week: giờ trong tuần đó), ở dự án mình làm chủ và bật Time
-     * tracking.
+     * Những người mình xem được tuần (D8): mình là người duyệt được chỉ định; hoặc họ ghi giờ được, hoặc đã có giờ ($week: giờ trong
+     * tuần đó), ở dự án mình làm chủ và bật Time tracking.
      *
      * @return Collection<int, string> id => nhãn
      */
@@ -52,6 +53,7 @@ class TimesheetService
 
         return collect(People::labels(User::whereKeyNot($viewer->id)->where(fn ($q) => $q
             ->whereHas('memberships', fn ($m) => $m->whereIn('project_id', $owned)->whereIn('role', ProjectMember::WORKERS))
+            ->orWhere('timesheet_reviewer_id', $viewer->id)
             ->orWhereIn('id', TimeEntry::whereIn('project_id', $owned)->when($week, fn ($e) => $e->whereBetween('spent_on', self::span($week)))->select('user_id')))
             ->get(['id', 'name', 'email'])));
     }
@@ -61,16 +63,62 @@ class TimesheetService
         return $person->is($viewer) || $this->people($viewer)->has($person->id);
     }
 
-    /** Duyệt được tuần của $person: làm chủ dự án (bật Time tracking) người đó ghi giờ được hoặc có giờ trong tuần; gồm chính mình. */
+    /** Có Time review: làm chủ dự án bật Time tracking, hoặc được chỉ định duyệt của ai đó. */
+    public function reviews(User $viewer): bool
+    {
+        return $this->owned($viewer)->exists() || User::where('timesheet_reviewer_id', $viewer->id)->exists();
+    }
+
+    /**
+     * Người duyệt được chỉ định (không bị khóa) của từng người: id => id người duyệt.
+     *
+     * @param  iterable<int>  $ids
+     * @return Collection<int, int>
+     */
+    private function assigned(iterable $ids): Collection
+    {
+        return User::whereIn('id', $ids)->whereHas('timesheetReviewer')->pluck('timesheet_reviewer_id', 'id');
+    }
+
+    /**
+     * Giờ của người khác mà $viewer được xem: ở dự án mình làm chủ, và cả tuần của người mình được chỉ định duyệt.
+     *
+     * @return \Closure(Builder<TimeEntry>): Builder<TimeEntry>
+     */
+    public function seen(User $viewer): \Closure
+    {
+        $reviewees = User::where('timesheet_reviewer_id', $viewer->id)->get(['id', 'time_tracking'])->groupBy(fn (User $u) => (int) $u->time_tracking);
+
+        return fn (Builder $q) => $q->where(function ($w) use ($viewer, $reviewees) {
+            $w->whereIn('project_id', $this->owned($viewer)->select('id'));
+            foreach ($reviewees as $group) { // shown() chỉ phụ thuộc công tắc Time tracking của My tasks
+                $w->orWhere(fn ($r) => $r->whereIn('user_id', $group->pluck('id'))->where($this->shown($group[0])));
+            }
+        });
+    }
+
+    /** $viewer chỉ biết số giờ của lần ghi (dự án mình không tham gia, việc riêng của người mình duyệt): không lộ tên việc, mô tả. */
+    public static function hidden(TimeEntry $e, User $viewer): bool
+    {
+        return $e->user_id !== $viewer->id && ! $e->project?->roleOf($viewer);
+    }
+
+    /** Duyệt được tuần của $person: người được chỉ định; chưa chỉ định thì làm chủ dự án (bật Time tracking) người đó ghi giờ được hoặc có giờ trong tuần; gồm chính mình. */
     public function canReview(User $viewer, User $person, string $week): bool
     {
+        $reviewer = $this->assigned([$person->id])->first();
+        if ($reviewer) {
+            return $reviewer === $viewer->id;
+        }
+
         return $person->is($viewer) ? $this->owned($viewer)->exists() : $this->people($viewer, $week)->has($person->id);
     }
 
     /**
      * Một tuần của $person cho $viewer xem. Tuần của mình: mọi giờ mình đã ghi (dự án bật Time tracking, hoặc ghi qua Time tracking
      * của My tasks), dòng mình tự thêm, việc mình phụ trách tới hạn trong tuần (Prepopulate, D10) trừ dòng đã bỏ; mỗi dự án có dòng
-     * General work on project; dự án đã rời không lộ tên. Tuần của người khác: chỉ giờ ở dự án mình làm chủ. $project: tab
+     * General work on project; dự án đã rời không lộ tên. Tuần của người khác: chỉ giờ ở dự án mình làm chủ; người mình được chỉ định
+     * duyệt thì cả tuần, dự án mình không tham gia chỉ có tên dự án và số giờ. $project: tab
      * Timesheets của dự án (My timesheet chỉ dự án đó, như Asana).
      *
      * @return array<string, mixed>
@@ -81,9 +129,10 @@ class TimesheetService
         $days = self::days($week);
         $sub = Sub::with('reviewer:id,name', 'submitter:id,name')->where('user_id', $person->id)->where('week', $week)->first();
         $reviewable = ! $own && $this->canReview($viewer, $person, $week);
+        $full = ! $own && $person->timesheet_reviewer_id === $viewer->id;
         $locked = in_array($sub?->status, $own ? Sub::LOCKS_SELF : [Sub::APPROVED], true);
         $entries = TimeEntry::where('user_id', $person->id)->whereBetween('spent_on', [$days[0], $days[6]])
-            ->when($own, fn ($q) => $q->where($this->shown($person)), fn ($q) => $q->whereIn('project_id', $this->owned($viewer)->select('id')))
+            ->when($own, fn ($q) => $q->where($this->shown($person)), fn ($q) => $q->where($this->seen($viewer)))
             ->when($project, fn ($q) => $q->where('project_id', $project))
             ->with(['project', 'task.project'])->orderBy('id')->get();
 
@@ -96,12 +145,13 @@ class TimesheetService
         };
         foreach ($entries as $e) {
             // dự án đã rời: không lộ tên dự án, tên việc; không có dự án: giờ ghi qua My tasks
-            $place = ! $e->project_id ? 'my' : ($e->project?->roleOf($viewer) ? $e->project_id : 0);
-            $task = $place !== 0 && $e->task && $e->task->project_id === $e->project_id && ($place !== 'my' || $e->task->assignee_id === $person->id) ? $e->task : null; // việc riêng đã sang người khác: không lộ tên
-            $kind = $e->general && $place ? 'general' : ($task ? 'task' : 'gone');
+            $hidden = self::hidden($e, $viewer);
+            $place = ! $e->project_id ? 'my' : ($hidden || $e->project?->roleOf($viewer) ? $e->project_id : 0);
+            $task = ! $hidden && $place !== 0 && $e->task && $e->task->project_id === $e->project_id && ($place !== 'my' || $e->task->assignee_id === $person->id) ? $e->task : null; // việc riêng đã sang người khác: không lộ tên
+            $kind = $hidden ? 'hidden' : ($e->general && $place ? 'general' : ($task ? 'task' : 'gone'));
             $key = $put($place, $place ? $e->project : null, $kind === 'task' ? "t$task->id" : $kind, $task, $kind);
             $groups[$place]['rows'][$key]['entries'][] = ['id' => $e->id, 'date' => $e->spent_on->toDateString(), 'minutes' => $e->minutes,
-                'billable' => $e->billable, 'description' => $e->description, 'can_update' => ! $locked && $viewer->can('update', $e)];
+                'billable' => $e->billable, 'description' => $hidden ? null : $e->description, 'can_update' => ! $locked && $viewer->can('update', $e)];
         }
         $removed = ['p' => [], 't' => []];
         if ($own) {
@@ -133,7 +183,8 @@ class TimesheetService
             'today' => now($person->timezone)->toDateString(),
             'locked' => $locked,
             'reviewable' => $reviewable,
-            'elsewhere' => $reviewable && $this->elsewhere($viewer, [$person->id], $week)->isNotEmpty(),
+            'full' => $full,
+            'elsewhere' => $reviewable && ! $full && $this->elsewhere($viewer, [$person->id], $week)->isNotEmpty(),
             'prepopulate' => $own ? $person->timesheet_prepopulate : null,
         ] + self::state($sub) + [
             'projects' => self::sorted(array_map(fn (array $g) => $this->group($g, $viewer, $own && ! $locked, $own && ! $locked), array_values($groups)), 'id', 'name'),
@@ -149,7 +200,7 @@ class TimesheetService
     private function group(array $g, User $viewer, bool $open, bool $editable): array
     {
         $p = $g['project'];
-        if ($p && $p->time_tracking) {
+        if ($p && $p->time_tracking && ! isset($g['rows']['hidden'])) {
             $g['rows']['general'] ??= ['task' => null, 'kind' => 'general', 'entries' => []];
         }
         $known = $p || $g['my'];
@@ -160,7 +211,7 @@ class TimesheetService
             'id' => $p->id ?? ($g['my'] ? 'my' : null),
             'name' => $g['my'] ? 'My tasks' : $p->name ?? 'Projects you left',
             'route' => $p?->getAttribute('route_color'),
-            'url' => $p ? route('projects.show', $p) : ($g['my'] ? '/my-tasks' : null),
+            'url' => isset($g['rows']['hidden']) ? null : ($p ? route('projects.show', $p) : ($g['my'] ? '/my-tasks' : null)),
             'removable' => $editable && $known && ! array_filter($rows, fn ($r) => $r['entries']),
             'rows' => $rows,
         ];
@@ -180,6 +231,7 @@ class TimesheetService
             'title' => match ($r['kind']) {
                 'general' => 'General work on project',
                 'task' => $task->title,
+                'hidden' => $p ? 'Time on this project' : 'Time on personal tasks',
                 default => $known ? 'Deleted or moved tasks' : 'Time you logged there',
             },
             'done' => $task?->status === Task::DONE,
@@ -295,8 +347,8 @@ class TimesheetService
     }
 
     /**
-     * Time review (như Asana): mỗi người mình duyệt được một thẻ (gồm chính mình khi làm chủ): giờ ở dự án mình làm chủ, theo dự
-     * án × ngày, Billable, trạng thái tuần.
+     * Time review (như Asana): mỗi người mình xem được một thẻ (gồm chính mình khi làm chủ): giờ mình xem được (seen), theo dự án ×
+     * ngày, Billable, trạng thái tuần. Người đã có người duyệt khác: thẻ chỉ xem (can_review false).
      *
      * @return list<array<string, mixed>>
      */
@@ -308,7 +360,10 @@ class TimesheetService
         }
         $days = self::days($week);
         $entries = TimeEntry::whereIn('user_id', $people->keys())->whereBetween('spent_on', [$days[0], $days[6]])
-            ->whereIn('project_id', $this->owned($viewer)->select('id'))->with('project')->get()->groupBy('user_id');
+            ->where(fn ($q) => $q->where(fn ($o) => $o->where('user_id', $viewer->id)->whereIn('project_id', $this->owned($viewer)->select('id')))
+                ->orWhere(fn ($o) => $o->where('user_id', '!=', $viewer->id)->where($this->seen($viewer))))
+            ->with('project')->get()->groupBy('user_id');
+        $assigned = $this->assigned($people->keys());
         $subs = Sub::where('week', $week)->whereIn('user_id', $people->keys())->with('reviewer:id,name', 'submitter:id,name')->get()->keyBy('user_id');
         $elsewhere = $this->elsewhere($viewer, $people->keys()->all(), $week);
 
@@ -316,12 +371,14 @@ class TimesheetService
             'id' => $id,
             'name' => $name,
             'me' => $id === $viewer->id,
-            'elsewhere' => $id !== $viewer->id && $elsewhere->contains($id),
+            'can_review' => ($assigned[$id] ?? $viewer->id) === $viewer->id,
+            'elsewhere' => $id !== $viewer->id && ! isset($assigned[$id]) && $elsewhere->contains($id),
         ] + self::state($subs[$id] ?? null) + [
             'projects' => self::sorted(($entries[$id] ?? collect())->groupBy('project_id')->map(fn (Collection $es) => [
-                'id' => $es[0]->project_id,
-                'name' => $es[0]->project->name,
-                'route' => $es[0]->project->getAttribute('route_color'),
+                'id' => $es[0]->project_id ?? 'my',
+                'name' => $es[0]->project->name ?? 'My tasks',
+                'route' => $es[0]->project?->getAttribute('route_color'),
+                'url' => $es[0]->project?->roleOf($viewer) ? route('projects.show', $es[0]->project) : null,
                 'days' => array_map(fn (string $d) => (int) $es->filter(fn (TimeEntry $e) => $e->spent_on->toDateString() === $d)->sum('minutes'), $days),
                 'billable' => (int) $es->where('billable', true)->sum('minutes'),
             ])->values()->all(), 'id', 'name'),
@@ -410,12 +467,16 @@ class TimesheetService
     }
 
     /**
-     * Chủ dự án duyệt được tuần của $user (trừ chính người đó), như canReview.
+     * Người duyệt được chỉ định của $user; chưa có thì Chủ dự án duyệt được tuần đó (trừ chính người đó), như canReview.
      *
      * @return Collection<int, int>
      */
     public function reviewers(User $user, string $week): Collection
     {
+        $assigned = $this->assigned([$user->id])->values();
+        if ($assigned->isNotEmpty()) {
+            return $assigned;
+        }
         $projects = Project::where('time_tracking', true)->where(fn ($q) => $q
             ->whereHas('members', fn ($m) => $m->where('user_id', $user->id)->whereIn('role', ProjectMember::WORKERS))
             ->orWhereIn('id', TimeEntry::where('user_id', $user->id)->whereBetween('spent_on', self::span($week))->whereNotNull('project_id')->select('project_id')))->pluck('id');

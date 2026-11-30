@@ -99,7 +99,7 @@ class TimesheetRowService
     }
 
     /**
-     * Export CSV (như Asana): giờ của mình (mine), hoặc của những người mình duyệt ở dự án mình làm chủ (reviews), trong [$from, $to].
+     * Export CSV (như Asana): giờ của mình (mine), hoặc giờ mình xem được ở Time review (reviews), trong [$from, $to].
      *
      * @return array{string, iterable<string>} [tên tệp, từng dòng]: đọc và gửi dần, không gom cả năm vào bộ nhớ
      */
@@ -112,7 +112,7 @@ class TimesheetRowService
         // shortcut: lazy() phân trang theo offset, giờ thêm hoặc xóa ngay lúc đang tải có thể lặp hoặc sót một dòng; cần chính xác thì khóa theo (spent_on, user_id, id)
         $entries = TimeEntry::whereBetween('spent_on', [$from, $to])
             ->when($scope === 'mine', fn ($q) => $q->where('user_id', $viewer->id)->where($this->timesheets->shown($viewer)),
-                fn ($q) => $q->whereIn('user_id', $people)->whereIn('project_id', $this->timesheets->owned($viewer)->select('id')))
+                fn ($q) => $q->whereIn('user_id', $people)->where($this->timesheets->seen($viewer)))
             ->with(['user:id,name', 'project:id,name', 'task'])->orderBy('spent_on')->orderBy('user_id')->orderBy('id')->lazy(500);
         $status = Sub::whereIn('user_id', $people)->whereBetween('week', [Sub::monday($from), $to])
             ->get(['user_id', 'week', 'status'])->mapWithKeys(fn ($s) => ["$s->user_id:$s->week" => $s->status]);
@@ -120,13 +120,14 @@ class TimesheetRowService
         $head = ['Date', 'Person', 'Project', 'Task', 'Time', 'Minutes', 'Billable', 'Description', 'Status'];
         $rows = $entries->map(function (TimeEntry $e) use ($viewer, $status) {
             // như week(): dự án đã rời, việc riêng đã sang người khác thì không lộ tên
-            $left = $e->project_id && ! $e->project?->roleOf($viewer);
-            $shown = ! $left && $e->task && $e->task->project_id === $e->project_id && ($e->project_id || $e->task->assignee_id === $viewer->id);
+            $hidden = TimesheetService::hidden($e, $viewer); // chỉ tên dự án và số giờ
+            $left = ! $hidden && $e->project_id && ! $e->project?->roleOf($viewer);
+            $shown = ! $hidden && ! $left && $e->task && $e->task->project_id === $e->project_id && ($e->project_id || $e->task->assignee_id === $viewer->id);
             $task = $shown ? $e->task->title : '';
 
-            return [$e->spent_on->toDateString(), $e->user->name, $left ? 'Projects you left' : $e->project->name ?? 'My tasks', $e->general ? 'General work on project' : $task,
+            return [$e->spent_on->toDateString(), $e->user->name, $left ? 'Projects you left' : $e->project->name ?? 'My tasks', $e->general && ! $hidden ? 'General work on project' : $task,
                 intdiv($e->minutes, 60).'h '.str_pad((string) ($e->minutes % 60), 2, '0', STR_PAD_LEFT).'m', $e->minutes,
-                $e->billable === null ? '' : ($e->billable ? 'Billable' : 'Non-billable'), (string) $e->description,
+                $e->billable === null ? '' : ($e->billable ? 'Billable' : 'Non-billable'), $hidden ? '' : (string) $e->description,
                 ucfirst($status[$e->user_id.':'.Sub::monday($e->spent_on->toDateString())] ?? 'not submitted')];
         });
 
