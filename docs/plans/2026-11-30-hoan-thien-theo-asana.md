@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 12/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 14/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -142,7 +142,7 @@
   - Cố ý không làm: bình luận và cảm xúc ở bài, mục nổi bật, nháp, nhắc hằng tuần, Key resources, Milestones, Portfolio.
   - Xong khi: test quyền, lưu trữ chỉ đọc, Trash và Undo; tab mới không phá tab cũ, mẫu dự án.
 
-- [ ] 14. **Import CSV mở rộng** † (`feat/csv-import`; effort high; sau bước 5, 6)
+- [x] 14. **Import CSV mở rộng** † (`feat/csv-import`; effort high; sau bước 5, 6)
   - Chốt: thêm cột field có sẵn, Start date, Parent task, Estimated time; tạo dự án mới từ CSV. Không tự tạo field.
   - Bối cảnh: `CsvService` (`TARGETS`, `GUESS`, `check`, `createTask`); tệp Kairo xuất phải nhập lại được: Start date, cột tên cách nhóm, Estimated time (giờ thập phân), Parent task theo tên. Trùng tên việc cha, việc cha đứng sau, việc cha là việc con: báo lỗi theo dòng. Giới hạn 500 dòng, 1 MB giữ. Field access kiểm mọi cột field. Giá trị option lạ: theo Asana lúc xem. Tạo dự án mới nằm cùng lô Undo hay không: Undo xóa luôn dự án vừa tạo.
   - File: `CsvService`, `ProjectController`, `shared/import-dialog`, `modules/projects.js`, hộp New project; BR18, BR12.

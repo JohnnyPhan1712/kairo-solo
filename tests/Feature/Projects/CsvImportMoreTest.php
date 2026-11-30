@@ -211,4 +211,31 @@ class CsvImportMoreTest extends TestCase
         $this->postJson("/undo/$batch")->assertOk()->assertJson(['redirect' => null]);
         $this->assertFalse($this->project->fresh()->trashed());
     }
+
+    public function test_locked_columns_and_bad_cells_fail_in_the_preview_not_at_import(): void
+    {
+        $this->project->update(['column_access' => ['estimate' => ['access' => 'owner'], 'due' => ['access' => 'owner']]]);
+        $this->actingAs($this->editor);
+        $res = $this->send("Title,Due date,Estimated time\nA,2026-12-01,2\n")->assertOk();
+        $this->assertSame(['title', null, null], $res->json('map'));
+        $this->assertArrayNotHasKey('estimate', $res->json('targets'));
+        $this->send("Title,Estimated time\nA,2\n", ['map' => ['title', 'estimate']])->assertUnprocessable()->assertJsonValidationErrors('map');
+
+        // Ngày ISO ngoài khoảng, số vô hạn: lỗi dòng thay vì 500
+        $this->actingAs($this->owner);
+        $rows = $this->send("Title,Due date,Cost\nA,2026-13-01T10:00:00Z,1\nB,2026-01-01T10:00:00Z,1e999\nC,2026-02-30T10:00Z,\n")->assertOk()->json('problems');
+        $this->assertNotSame('', $rows[0]);
+        $this->assertNotSame('', $rows[1]);
+        $this->assertNotSame('', $rows[2]);
+    }
+
+    public function test_undo_does_not_trash_a_csv_project_that_others_now_use(): void
+    {
+        $this->postJson('/projects', ['name' => 'From CSV', 'template' => 'csv'])->assertCreated();
+        $made = Project::where('name', 'From CSV')->firstOrFail();
+        $made->members()->create(['user_id' => $this->editor->id, 'role' => ProjectMember::EDITOR]);
+        $batch = $this->send("Title\nA\n", [], 'import/confirm', $made)->assertCreated()->json('batch_id');
+        $this->postJson("/undo/$batch")->assertOk()->assertJson(['redirect' => null]);
+        $this->assertFalse($made->fresh()->trashed());
+    }
 }

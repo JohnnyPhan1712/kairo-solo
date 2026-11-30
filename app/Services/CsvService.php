@@ -79,7 +79,7 @@ class CsvService
             $this->fail('file', 'There are no rows to import. Fix the rows marked in the preview.'); // UC21 4b
         }
         $skipped = count($check['rows']) - count($values);
-        $newProject = Cache::pull("csv-project:$project->id") === $user->id && ! $project->tasks()->withTrashed()->exists();
+        $newProject = Cache::get("csv-project:$project->id") === $user->id && ! $project->tasks()->withTrashed()->exists();
 
         $batch = $this->audit->batch(function () use ($project, $user, $values, $skipped, $name, $newProject) {
             $this->audit->record($project, 'imported', null, ['count' => count($values), 'skipped' => $skipped, 'file' => $name] + ($newProject ? ['new_project' => true] : []));
@@ -108,6 +108,7 @@ class CsvService
                 ]);
             }
         });
+        Cache::forget("csv-project:$project->id"); // chỉ sau khi lô đã lưu: lô lỗi thì lần nhập lại vẫn là dự án mới
 
         return ['count' => count($values), 'skipped' => $skipped, 'batch_id' => $batch];
     }
@@ -151,10 +152,16 @@ class CsvService
         [$head, $rows] = $this->read($text);
         // BR111: field của dự án mà người nhập sửa được là đích "f<id>"; Story points bị khóa thì không có đích đó
         $fields = $project->fields()->whereNull('system_key')->orderBy('position')->get()
-            ->filter(fn (Field $f) => $f->editableBy($user))->keyBy(fn (Field $f) => "f$f->id");
+            ->each(fn (Field $f) => $f->setRelation('project', $project))->filter(fn (Field $f) => $f->editableBy($user))->keyBy(fn (Field $f) => "f$f->id");
         $targets = self::LABELS + $fields->map(fn (Field $f) => $f->name)->all();
         if (! $project->fields()->where('system_key', Field::POINTS)->first()?->editableBy($user)) {
             unset($targets['points']);
+        }
+        // Cột bị khóa (Field access) bỏ khỏi đích như Story points, để xem trước không báo "sẵn sàng" rồi lô bị từ chối
+        foreach (['assignee' => ['assignee'], 'due' => ['start', 'due'], 'estimate' => ['estimate']] as $col => $keys) {
+            if (! $project->columnEditableBy($user, $col)) {
+                $targets = array_diff_key($targets, array_flip($keys));
+            }
         }
         if ($map === null) {
             $map = $this->guess($head, $fields, $targets);
@@ -175,11 +182,8 @@ class CsvService
         $members = $project->members()->with('user:id,email,name')->get()->filter(fn ($m) => (bool) $m->user);
         $byEmail = $members->keyBy(fn ($m) => Str::lower($m->user->email))->all();
         // Email hoặc tên (Export của Kairo ghi tên) của đúng một thành viên
-        $person = function (string $v) use ($byEmail, $members): ?ProjectMember {
-            $named = $members->filter(fn ($m) => $m->user->name === $v);
-
-            return $byEmail[Str::lower($v)] ?? ($named->count() === 1 ? $named->first() : null);
-        };
+        $byName = $members->groupBy(fn ($m) => $m->user->name)->all();
+        $person = fn (string $v): ?ProjectMember => $byEmail[Str::lower($v)] ?? (count($byName[$v] ?? []) === 1 ? $byName[$v]->first() : null);
         $options = $project->fields()->where('system_key', Field::SECTION)->value('options') ?? [];
         $sections = array_map(fn ($o) => Str::lower($o['name']), $options);
         $defSection = '';
@@ -319,11 +323,14 @@ class CsvService
 
                 return $bad === null ? [array_values(array_unique(array_map(fn ($x) => $options[Str::lower($x)], $list))), ''] : [null, "$bad is not an option of $f->name"];
             case 'people':
+                if (count($list) > 50) {
+                    return [null, "$f->name has more than 50 people"];
+                }
                 $bad = collect($list)->first(fn ($x) => ! $person($x));
 
                 return $bad === null ? [array_values(array_unique(array_map(fn ($x) => (string) $person($x)->user_id, $list))), ''] : [null, "$bad is not a member of this project"];
             case 'number':
-                return is_numeric($v) ? [$v + 0, ''] : [null, "$f->name must be a number"];
+                return is_numeric($v) && is_finite($v + 0) ? [$v + 0, ''] : [null, "$f->name must be a number"];
             case 'date':
                 $d = $this->date($v);
 
@@ -423,8 +430,8 @@ class CsvService
      */
     private function date(string $d, string $tz = 'UTC'): ?string
     {
-        if (preg_match('#^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z$#', $d)) {
-            return Carbon::parse($d)->tz($tz)->format('Y-m-d\TH:i');
+        if (preg_match('#^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?Z$#', $d, $z)) {
+            return $this->date("$z[1] $z[2]") === null ? null : Carbon::parse($d)->tz($tz)->format('Y-m-d\TH:i'); // kiểm khoảng trước khi Carbon ném lỗi
         }
         if (! preg_match('#^(?:(\d{4})-(\d{2})-(\d{2})|(\d{2})/(\d{2})/(\d{4}))(?:[ T](\d{2}):(\d{2})(?::\d{2})?)?$#', $d, $m)) {
             return null;
