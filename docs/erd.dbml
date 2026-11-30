@@ -123,6 +123,8 @@ Table project_members {
   role varchar(10) [not null, note: 'owner | editor | commenter | viewer']
   owner_flag tinyint [note: 'cột sinh: 1 khi owner, ngược lại NULL']
   starred boolean [not null, default: false]
+  status_reminder boolean [not null, default: false, note: 'BR114: nhắc viết bài thứ Sáu']
+  status_reminded_on date
   Indexes {
     (project_id, user_id) [unique]
     (project_id, owner_flag) [unique, note: 'tối đa một chủ']
@@ -150,10 +152,31 @@ Table status_updates {
   status varchar(20) [not null, note: 'on_track | at_risk | off_track | on_hold | complete | dropped']
   title varchar(255) [not null]
   body mediumtext [note: 'HTML đã lọc']
+  highlights json [note: 'BR114: mục nổi bật, ảnh chụp số liệu']
+  fields json [note: 'BR114: field hiện ở bài: owner, dates']
   edited_at timestamp
   created_at timestamp
   updated_at timestamp
   deleted_at timestamp
+}
+
+Table status_drafts {
+  id bigint [pk, increment]
+  project_id bigint [not null]
+  author_id bigint [not null]
+  update_id bigint [note: 'đang sửa bài đã đăng; null là bài mới']
+  status varchar(20) [not null]
+  title varchar(255) [not null, default: '']
+  body mediumtext [note: 'HTML đã lọc']
+  highlights json
+  fields json
+  collaborators json [note: 'id người cùng soạn']
+  base_at timestamp [note: 'edited_at của bài lúc chép']
+  created_at timestamp
+  updated_at timestamp
+  Indexes {
+    (update_id, author_id) [unique]
+  }
 }
 
 Table messages {
@@ -625,6 +648,9 @@ Ref: project_invitations.invited_by > users.id [delete: restrict]
 Ref: messages.project_id > projects.id [delete: cascade]
 Ref: status_updates.project_id > projects.id [delete: cascade]
 Ref: status_updates.author_id > users.id
+Ref: status_drafts.project_id > projects.id [delete: cascade]
+Ref: status_drafts.author_id > users.id [delete: cascade]
+Ref: status_drafts.update_id > status_updates.id [delete: cascade]
 Ref: messages.author_id > users.id [delete: restrict]
 Ref: comments.task_id > tasks.id [delete: cascade]
 Ref: comments.message_id > messages.id [delete: cascade]

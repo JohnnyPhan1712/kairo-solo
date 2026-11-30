@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** owner_flag là cột sinh, không gán. */
-#[Fillable(['project_id', 'user_id', 'role', 'owner_flag', 'starred'])]
+#[Fillable(['project_id', 'user_id', 'role', 'owner_flag', 'starred', 'status_reminder'])]
 #[WithoutTimestamps]
 class ProjectMember extends Model
 {
@@ -43,7 +43,7 @@ class ProjectMember extends Model
 
     protected function casts(): array
     {
-        return ['starred' => 'boolean'];
+        return ['starred' => 'boolean', 'status_reminder' => 'boolean', 'status_reminded_on' => 'date'];
     }
 
     /** @return BelongsTo<Project, $this> */

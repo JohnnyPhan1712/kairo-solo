@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** BR110: bài cập nhật trạng thái của dự án; nhãn của dự án (projects.status) là của bài mới nhất còn lại. */
-#[Fillable(['project_id', 'author_id', 'status', 'title', 'body', 'edited_at'])]
+#[Fillable(['project_id', 'author_id', 'status', 'title', 'body', 'highlights', 'fields', 'edited_at'])]
 class StatusUpdate extends Model
 {
     use Auditable, SoftDeletes;
@@ -42,7 +42,7 @@ class StatusUpdate extends Model
 
     protected function casts(): array
     {
-        return ['edited_at' => 'datetime'];
+        return ['edited_at' => 'datetime', 'highlights' => 'array', 'fields' => 'array'];
     }
 
     /** @return BelongsTo<Project, $this> */

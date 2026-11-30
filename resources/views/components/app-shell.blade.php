@@ -1,4 +1,4 @@
-@props(['title' => 'Kairo', 'active' => null, 'panel' => null])
+@props(['title' => 'Kairo', 'active' => null, 'panel' => null, 'bare' => false])
 {{-- The real app's frame (sidebar, top bar), copied from the mockup's components/shell.blade.php without MockData.
      Shared file, owner: Phát. The parts that belong to a module are @include'd from that module's views folder, so
      their owners edit their own file and never this one. Use: <x-app-shell title="Inbox" active="inbox">...</x-app-shell> --}}
@@ -46,6 +46,7 @@
 <div class="flex h-full">
     {{-- Điện thoại (dưới 768px): thanh bên ẩn, nút ☰ ở thanh trên mở nó trượt đè lên nội dung (CSS .rail-open) --}}
     <div x-cloak x-show="nav" class="fixed inset-0 z-40 bg-black/55 md:hidden" @click="nav = false"></div>
+    @unless ($bare){{-- bare: trang toàn màn hình, không thanh bên, thanh trên (BR114) --}}
     <aside x-ref="rail" class="rail shrink-0 bg-rail border-r border-line flex flex-col" :class="nav && 'rail-open'" aria-label="Primary">
         <div class="flex items-center h-12 px-2 border-b border-line">
             <a href="{{ url('/schedule') }}" class="mini-hide flex items-center gap-2.5 px-2">
@@ -116,8 +117,10 @@
             </ul>
         </x-popover>
     </aside>
+    @endunless
 
     <div class="flex-1 min-w-0 flex flex-col">
+        @unless ($bare)
         <header class="h-12 shrink-0 flex items-center gap-2 px-3 md:px-6 border-b border-line bg-bg">
             <button type="button" x-ref="navBtn" class="btn btn-quiet btn-icon md:hidden" @click="nav = true" :aria-expanded="nav" aria-label="Open menu" title="Menu"><x-icon name="menu" :size="18" /></button>
             @include('create.partials.top-bar')
@@ -179,21 +182,22 @@
                 @include('calendars.partials.top-bar')
             </div>
         </header>
+        @endunless
         <div class="flex-1 min-h-0 flex overflow-hidden relative">
             <main id="main" class="flex-1 min-w-0 min-h-0 overflow-auto">
                 {{ $slot }}
             </main>
             {{-- The task detail panel of the page (Quân), passed as <x-slot:panel>. --}}
             @if ($nowPanel) <x-detail-panel /> @else {{ $panel }} @endif
-            @include('planner.partials.day-panel', ['push' => in_array($active, ['my-tasks', 'planner'], true) || request()->routeIs('projects.show')])
+            @unless ($bare)@include('planner.partials.day-panel', ['push' => in_array($active, ['my-tasks', 'planner'], true) || request()->routeIs('projects.show')])@endunless
         </div>
     </div>
 
-    @include('calendars.partials.drawer')
+    @unless ($bare)@include('calendars.partials.drawer')@endunless
 </div>
 {{-- $dispatch('app-toast', 'Saved') hoặc { text, undo, done } cho xóa kèm Undo 6 giây, Ctrl+Z (FR39) --}}
 @if ($review)@include('planner.partials.day-review')@endif
-@include('shared.dock')
+@unless ($bare)@include('shared.dock')@endunless
 <x-toast />
 <x-shortcuts />
 <x-settings-dialog />

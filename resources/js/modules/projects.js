@@ -248,17 +248,13 @@ export default function register(Alpine) {
     // BR110: cập nhật trạng thái, tab Overview (StatusUpdateService::overview); chỉ ở trang dự án
     const toast = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));
     const overview = window.taskState?.overview;
-    const EMPTY_BODY = '<h2>Summary</h2><p></p><h2>Next steps</h2><p></p>';
-    const trimBody = (html) => html.replace(/<h2>(?:Summary|Next steps)<\/h2>(?:<p>(?:<br[^>]*>)?<\/p>)*(?=<h2>|$)/g, ''); // mục để trống không lên bài
     if (overview) Alpine.store('overview', {
         ...overview, // description, members, updates (mới trước), created, status
         labels: { on_track: 'On track', at_risk: 'At risk', off_track: 'Off track', on_hold: 'On hold', complete: 'Complete', dropped: 'Dropped' },
         roles: { owner: 'Project owner', editor: 'Editor', commenter: 'Commenter', viewer: 'Viewer' },
-        form: null, // bài đang soạn hoặc sửa
         open: null, // id bài đang đọc
         busy: false,
         saved: overview.description,
-        start: '', // bài lúc mở hộp soạn, để biết đã gõ gì chưa
         from: null, // chỗ trả focus khi đóng hộp
         init() {
             const id = +new URLSearchParams(location.search).get('status'); // ?status=3 (Inbox, Copy link) mở bài đó
@@ -271,9 +267,6 @@ export default function register(Alpine) {
         get latest() {
             return this.updates[0];
         },
-        get dirty() {
-            return this.form && JSON.stringify(this.form) !== this.start;
-        },
         get activity() {
             return [
                 ...this.updates.map((u) => ({ key: 'u' + u.id, at: u.at, u })),
@@ -281,24 +274,23 @@ export default function register(Alpine) {
                 { key: 'c', at: this.created.at, icon: 'folder-kanban', text: 'Project created', by: this.created.by },
             ].sort((a, b) => new Date(b.at) - new Date(a.at));
         },
-        defaultTitle(name) {
-            return `${name} - ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
-        },
-        compose(form) {
-            this.from = document.activeElement;
-            this.open = null;
-            this.start = JSON.stringify(form);
-            this.form = form;
-        },
+        // BR114: chọn trạng thái thì tạo nháp rồi mở trang soạn toàn màn hình; sửa bài cũng ở trang đó
         write(status) {
-            this.compose({ id: null, title: '', status: status || 'on_track', body: EMPTY_BODY });
+            return this.compose(`/projects/${overview.project}/status-drafts`, { status: status || 'on_track' });
         },
         edit(u) {
-            this.compose({ id: u.id, title: u.title, status: u.status, body: u.body });
+            return this.compose(`/status-updates/${u.id}/draft`);
         },
-        closeForm() {
-            this.form = null;
-            this.from?.isConnected && this.from.focus();
+        async compose(url, body) {
+            if (this.busy) return;
+            this.busy = true;
+            try {
+                location.href = (await api('POST', url, body)).url;
+            } catch (e) {
+                toast({ kind: 'error', text: e.message });
+            } finally {
+                this.busy = false;
+            }
         },
         show(id) {
             this.from = document.activeElement;
@@ -310,23 +302,6 @@ export default function register(Alpine) {
         },
         sync() {
             this.status = this.latest?.status ?? null;
-        },
-        async save(name) {
-            const f = this.form;
-            if (!f || this.busy) return;
-            this.busy = true;
-            try {
-                const data = { title: f.title.trim() || this.defaultTitle(name).slice(0, 255), status: f.status, body: trimBody(f.body) };
-                const u = f.id ? await api('PATCH', `/status-updates/${f.id}`, data) : await api('POST', `/projects/${overview.project}/status-updates`, data);
-                this.updates = f.id ? this.updates.map((x) => (x.id === u.id ? u : x)) : [u, ...this.updates];
-                this.sync();
-                this.closeForm();
-                toast(f.id ? 'Status update saved' : 'Status update posted');
-            } catch (e) {
-                toast({ kind: 'error', text: e.message });
-            } finally {
-                this.busy = false;
-            }
         },
         async remove(u) {
             try {

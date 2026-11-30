@@ -30,13 +30,13 @@ class InboxService
             ->latest()->latest('id')->limit(self::FEED_LIMIT)->get()
             ->filter(fn ($n) => ! $n->task || $user->can('view', $n->task))->values();
         // "added", "budget": bỏ dòng của dự án mình đã rời, đã bị gỡ hoặc dự án đã xóa
-        $mine = $rows->whereIn('type', ['added', 'budget'])->isNotEmpty() ? $user->memberships()->whereHas('project')->pluck('role', 'project_id') : collect(); // whereHas: dự án trong Trash
+        $mine = $rows->whereIn('type', ['added', 'budget', 'status_reminder'])->isNotEmpty() ? $user->memberships()->whereHas('project')->pluck('role', 'project_id') : collect(); // whereHas: dự án trong Trash
         $gone = self::hiddenMessages($user, $rows);
         $old = self::hiddenMessages($user, $rows, StatusUpdate::class, 'update_id');
         $rows = $rows->reject(fn ($n) => match ($n->type) {
             'message', 'mention' => in_array($n->data['message_id'] ?? null, $gone, true),
             'status' => in_array($n->data['update_id'] ?? null, $old, true),
-            'added' => ! $mine->has($n->data['project_id'] ?? 0),
+            'added', 'status_reminder' => ! $mine->has($n->data['project_id'] ?? 0),
             'budget' => $mine->get($n->data['project_id'] ?? 0) !== ProjectMember::OWNER, // G2: không còn là Chủ dự án thì không thấy
             default => false,
         })->values();
@@ -61,6 +61,7 @@ class InboxService
                 'mention' => "$who mentioned you",
                 'message' => "$who ".(! empty($d['reply']) ? 'replied' : 'sent a message').(isset($d['project']) ? " in {$d['project']}" : ''),
                 'status' => "$who set the status of ".($d['project'] ?? 'a project').' to '.ucfirst(str_replace('_', ' ', $d['status'] ?? '')),
+                'status_reminder' => 'Time to post a status update for '.($d['project'] ?? 'your project'),
                 'unblocked' => "$who completed “".($d['done'] ?? 'a task').'”. You can start this task',
                 'added' => ($d['role'] ?? '') === 'owner' ? "$who made you the owner of this project"
                     : "$who added you to this project as ".ProjectMember::as($d['role'] ?? ProjectMember::VIEWER),

@@ -107,7 +107,7 @@
                     <x-icon name="star" :size="16" x-bind:class="starred && 'fill-current'" />
                 </button>
 
-                {{-- Set status như Asana (BR110): bài mới nhất, rồi soạn bài với trạng thái đã chọn; người chỉ xem đọc bài mới nhất --}}
+                {{-- Set status như Asana (BR110, BR114): bài mới nhất, soạn bài với trạng thái đã chọn (trang riêng), nháp; người chỉ xem đọc bài mới nhất --}}
                 <x-popover panel-class="w-64 p-1.5" class="text-[13px] font-normal tracking-normal">
                     <x-slot:trigger>
                         <button type="button" class="ml-1 flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[13px] font-semibold hover:bg-hover" :class="$store.overview.status ? 'proj-status' : 'text-fg-3 hover:text-fg-2'" :data-status="$store.overview.status"
@@ -134,6 +134,14 @@
                                     @if ($k === 'complete')<x-icon name="check" :size="13" />@else<span class="size-2 rounded-full bg-current"></span>@endif{{ $label }}</span>
                             </button></li>
                         @endforeach
+                        <li class="relative mt-1 border-t border-line pt-1" x-show="$store.overview.drafts.length" x-data="{ sub: false }" @mouseenter="sub = true" @mouseleave="sub = false">
+                            <button type="button" role="menuitem" class="{{ $row }}" @click="sub = !sub" :aria-expanded="sub" aria-haspopup="menu">View drafts<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
+                            <ul x-show="sub" x-cloak class="{{ $fly }} max-h-72 w-64 overflow-y-auto" role="menu" aria-label="Drafts">
+                                <template x-for="d in $store.overview.drafts" :key="d.id">
+                                    <li><a role="menuitem" :href="'/status-drafts/' + d.id" class="flex flex-col rounded-md px-2 py-1.5 hover:bg-hover"><span class="truncate font-semibold" x-text="d.title || 'Status update - ' + new Date(d.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })"></span><span class="text-[12px] text-fg-3" x-text="'Created by ' + d.by"></span></a></li>
+                                </template>
+                            </ul>
+                        </li>
                         @endif
                     </ul>
                 </x-popover>
