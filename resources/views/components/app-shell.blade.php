@@ -162,6 +162,11 @@
                         </template>
                     </div>
                     <p role="status" class="px-2.5 py-2 text-[13px] text-fg-3" :class="error && 'text-danger'" x-show="msg" x-text="msg"></p>
+                    {{-- BR59 (như Asana): trang kết quả tìm cả mô tả, bình luận, message, page; Enter khi chưa chọn dòng cũng sang đây --}}
+                    <a x-show="term && !person" :href="'/search/results?q=' + encodeURIComponent(term)" @click.prevent="viewAll()"
+                       class="mt-1 flex items-center gap-2 rounded-md border-t border-line px-2.5 py-2 text-[13px] text-fg-2 hover:bg-hover">
+                        <x-icon name="search" :size="15" class="text-fg-3" /><span>View all results</span><kbd class="ml-auto text-[11px] text-fg-3">Enter</kbd>
+                    </a>
                 </div>
             </div>
             <a href="{{ url('/trash') }}" aria-current="{{ $cur('trash') }}"
