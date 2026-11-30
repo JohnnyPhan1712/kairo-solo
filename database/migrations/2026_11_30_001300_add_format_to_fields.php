@@ -9,15 +9,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        foreach (['fields', 'field_templates'] as $name) {
-            Schema::table($name, fn (Blueprint $table) => $table->json('format')->nullable()->after('options'));
-        }
+        Schema::table('fields', function (Blueprint $table) {
+            $table->json('format')->nullable()->after('options');
+        });
+        Schema::table('field_templates', function (Blueprint $table) {
+            $table->json('format')->nullable()->after('options');
+        });
     }
 
     public function down(): void
     {
-        foreach (['fields', 'field_templates'] as $name) {
-            Schema::table($name, fn (Blueprint $table) => $table->dropColumn('format'));
-        }
+        Schema::table('fields', function (Blueprint $table) {
+            $table->dropColumn('format');
+        });
+        Schema::table('field_templates', function (Blueprint $table) {
+            $table->dropColumn('format');
+        });
     }
 };
