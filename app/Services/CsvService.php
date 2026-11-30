@@ -356,6 +356,17 @@ class CsvService
     /** BR12: UTF-8 có BOM, dấu phẩy, dòng CRLF; ô bắt đầu bằng = + - @ Tab CR thêm dấu ' (chống CSV injection). */
     public function csv(array $rows): string
     {
+        return implode('', iterator_to_array($this->lines($rows), false));
+    }
+
+    /**
+     * Từng dòng của tệp CSV (BOM ở đầu, không xuống dòng ở cuối), để gửi dần.
+     *
+     * @param  iterable<array<int, mixed>>  $rows
+     * @return \Generator<int, string>
+     */
+    public function lines(iterable $rows): \Generator
+    {
         $esc = function ($v) {
             $s = (string) ($v ?? '');
             if (preg_match('/^[=+\-@\t\r]/', $s)) {
@@ -364,8 +375,11 @@ class CsvService
 
             return preg_match('/[",\n\r]/', $s) ? '"'.str_replace('"', '""', $s).'"' : $s;
         };
-
-        return "\xEF\xBB\xBF".implode("\r\n", array_map(fn ($r) => implode(',', array_map($esc, $r)), $rows));
+        $lead = "\xEF\xBB\xBF";
+        foreach ($rows as $r) {
+            yield $lead.implode(',', array_map($esc, $r));
+            $lead = "\r\n";
+        }
     }
 
     private function fail(string $key, string $message): never

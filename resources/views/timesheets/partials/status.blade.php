@@ -30,6 +30,6 @@
 </template>
 <template x-if="data && !own && data.reviewable">
     <div class="flex items-center gap-2">
-        @include('timesheets.partials.review-actions', ['person' => 'data.user.id', 'status' => 'data.status'])
+        @include('timesheets.partials.review-actions', ['person' => 'data.user.id', 'status' => 'data.status', 'elsewhere' => 'data.elsewhere'])
     </div>
 </template>

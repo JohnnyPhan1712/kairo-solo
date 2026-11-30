@@ -118,9 +118,13 @@ class TimesheetController extends Controller
     {
         $in = $request->validate(['scope' => ['required', 'in:mine,reviews'], 'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
-        [$file, $body] = $rows->export($request->user(), $in['scope'], $in['from'], $in['to']);
+        [$file, $lines] = $rows->export($request->user(), $in['scope'], $in['from'], $in['to']);
 
-        return response($body, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"$file\""]);
+        return response()->streamDownload(function () use ($lines) {
+            foreach ($lines as $line) {
+                echo $line;
+            }
+        }, $file, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /** Tuần mới của mình sau khi đổi; ?project=: tab Timesheets của dự án. */

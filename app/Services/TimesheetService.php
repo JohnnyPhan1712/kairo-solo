@@ -80,6 +80,7 @@ class TimesheetService
         $own = $person->is($viewer);
         $days = self::days($week);
         $sub = Sub::with('reviewer:id,name', 'submitter:id,name')->where('user_id', $person->id)->where('week', $week)->first();
+        $reviewable = ! $own && $this->canReview($viewer, $person, $week);
         $locked = in_array($sub?->status, $own ? Sub::LOCKS_SELF : [Sub::APPROVED], true);
         $entries = TimeEntry::where('user_id', $person->id)->whereBetween('spent_on', [$days[0], $days[6]])
             ->when($own, fn ($q) => $q->where($this->shown($person)), fn ($q) => $q->whereIn('project_id', $this->owned($viewer)->select('id')))
@@ -131,7 +132,8 @@ class TimesheetService
             'days' => $days,
             'today' => now($person->timezone)->toDateString(),
             'locked' => $locked,
-            'reviewable' => ! $own && $this->canReview($viewer, $person, $week),
+            'reviewable' => $reviewable,
+            'elsewhere' => $reviewable && $this->elsewhere($viewer, [$person->id], $week)->isNotEmpty(),
             'prepopulate' => $own ? $person->timesheet_prepopulate : null,
         ] + self::state($sub) + [
             'projects' => self::sorted(array_map(fn (array $g) => $this->group($g, $viewer, $own && ! $locked, $own && ! $locked), array_values($groups)), 'id', 'name'),
@@ -212,6 +214,19 @@ class TimesheetService
         $tasks = Task::whereIn('id', $added->pluck('task_id')->filter())->where($this->loggable($person))->with('project')->get();
 
         return [$removed, $projects, $tasks, $my];
+    }
+
+    /**
+     * Người có giờ trong tuần ở dự án $viewer không làm chủ (chỉ báo có, không lộ dự án, số giờ; giờ việc riêng thì không báo): duyệt
+     * là khóa cả phần đó (D8).
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, int>
+     */
+    private function elsewhere(User $viewer, array $ids, string $week): Collection
+    {
+        return TimeEntry::whereIn('user_id', $ids)->whereBetween('spent_on', self::span($week))
+            ->whereNotNull('project_id')->whereNotIn('project_id', $this->owned($viewer)->select('id'))->distinct()->pluck('user_id');
     }
 
     /** @return array{string, string} thứ Hai, Chủ nhật */
@@ -295,11 +310,13 @@ class TimesheetService
         $entries = TimeEntry::whereIn('user_id', $people->keys())->whereBetween('spent_on', [$days[0], $days[6]])
             ->whereIn('project_id', $this->owned($viewer)->select('id'))->with('project')->get()->groupBy('user_id');
         $subs = Sub::where('week', $week)->whereIn('user_id', $people->keys())->with('reviewer:id,name', 'submitter:id,name')->get()->keyBy('user_id');
+        $elsewhere = $this->elsewhere($viewer, $people->keys()->all(), $week);
 
         return $people->map(fn (string $name, int $id) => [
             'id' => $id,
             'name' => $name,
             'me' => $id === $viewer->id,
+            'elsewhere' => $id !== $viewer->id && $elsewhere->contains($id),
         ] + self::state($subs[$id] ?? null) + [
             'projects' => self::sorted(($entries[$id] ?? collect())->groupBy('project_id')->map(fn (Collection $es) => [
                 'id' => $es[0]->project_id,

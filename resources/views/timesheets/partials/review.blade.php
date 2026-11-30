@@ -18,7 +18,7 @@
             <h3 class="min-w-0 truncate text-[15px] font-semibold" x-text="p.name + (p.me ? ' (you)' : '')"></h3>
             <button type="button" class="shrink-0 text-[13px] text-fg-3 hover:text-fg hover:underline underline-offset-2" @click="tab = 'mine'; go(week, p.id)" :aria-label="'View timesheet of ' + p.name">View timesheet</button>
             <div class="ml-auto flex items-center gap-6 whitespace-nowrap max-md:ml-0 max-md:gap-4">
-                @include('timesheets.partials.review-actions', ['person' => 'p.id', 'status' => 'p.status'])
+                @include('timesheets.partials.review-actions', ['person' => 'p.id', 'status' => 'p.status', 'elsewhere' => 'p.elsewhere'])
                 <span class="border-l border-line pl-6 text-[12px] max-md:border-l-0 max-md:pl-0 text-fg-3">Billable time<span class="block text-[15px] font-semibold text-fg num" x-text="hm(p.billable)"></span></span>
                 <span class="text-[12px] text-fg-3">Total time<span class="block text-[15px] font-semibold text-fg num" x-text="hm(p.total)"></span></span>
             </div>
