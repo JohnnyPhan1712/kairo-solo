@@ -116,6 +116,31 @@ test('nhân viên thêm dòng, ghi giờ, nộp, thu hồi; sếp duyệt, thu h
         await main.getByRole('button', { name: 'Add project' }).click();
         await ep.getByRole('button', { name: 'Copy tasks' }).click();
         await expect(row(ep)).toBeVisible();
+
+        // tuần sau: ngày tương lai cũng ghi được; kéo từ trong popup ra ngoài không đóng popup
+        await ep.getByRole('button', { name: 'Next week' }).click();
+        await main.getByRole('button', { name: 'Add project' }).click();
+        await ep.getByRole('button', { name: 'Copy tasks' }).click();
+        await cell(ep, 'Fri').click();
+        await len(ep).fill('1h');
+        const box = await pop(ep).boundingBox();
+        await ep.mouse.move(box.x + 100, box.y + box.height - 4);
+        await ep.mouse.down();
+        await ep.mouse.move(box.x - 60, box.y + 40, { steps: 4 });
+        await ep.mouse.up();
+        await expect(pop(ep)).toBeVisible();
+        const early = sent(ep, 'POST', /\/tasks\/\d+\/time$/);
+        await pop(ep).getByRole('button', { name: 'Add time' }).click();
+        expect((await early).status()).toBe(201);
+        await expect(cell(ep, 'Fri')).toHaveText('1h 00m');
+
+        // tên việc mở panel ngay tại Timesheets
+        const at = ep.url();
+        await row(ep).getByRole('link', { name: title, exact: true }).click();
+        await expect(ep.getByRole('complementary', { name: 'Task details' })).toBeVisible();
+        expect(ep.url()).toBe(at);
+        await ep.keyboard.press('Escape');
+        await ep.getByRole('button', { name: 'Previous week' }).click();
         await ep.getByRole('button', { name: 'Previous week' }).click();
 
         // nộp kèm ghi chú: lưới và popup Actual time của List đều khóa
@@ -139,8 +164,8 @@ test('nhân viên thêm dòng, ghi giờ, nộp, thu hồi; sếp duyệt, thu h
         await ep.goto('/projects/1');
         await ep.getByRole('row').filter({ hasText: title }).getByRole('button', { name: 'Actual time' }).click();
         const list = ep.getByRole('dialog', { name: 'Actual time' });
-        await expect(list.getByRole('list', { name: 'Recorded time' }).getByRole('listitem')).toHaveCount(2);
-        await expect(list.getByRole('button', { name: /^Edit/ })).toHaveCount(0);
+        await expect(list.getByRole('list', { name: 'Recorded time' }).getByRole('listitem')).toHaveCount(3);
+        await expect(list.getByRole('button', { name: /^Edit/ })).toHaveCount(1); // chỉ lần ghi ở tuần chưa nộp
 
         // sếp: cột Timesheet của Dashboard mở tuần của nhân viên, sửa được giờ khi đang In review
         await page.goto('/projects/1?view=dashboard');

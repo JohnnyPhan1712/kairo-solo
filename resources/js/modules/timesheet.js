@@ -46,7 +46,7 @@ export const weekLabel = (week, today = week) => {
 export const statusLabel = (status, own = true) => ({ submitted: own ? 'In review' : 'To review', approved: 'Approved', rejected: 'Rejected' })[status] || 'Not submitted';
 
 // Lưới từ GET /timesheets/{week}: nhóm (dự án, My tasks, đã rời) có tổng từng ngày, Billable, Total; ô mở được khi có giờ hoặc ghi
-// được (không phải ngày tương lai). weekends false: bỏ cột thứ Bảy, Chủ nhật (tổng vẫn tính cả tuần). q: Search (lọc dòng theo tên
+// được (cả ngày tương lai, như Asana). weekends false: bỏ cột thứ Bảy, Chủ nhật (tổng vẫn tính cả tuần). q: Search (lọc dòng theo tên
 // việc hoặc tên dự án; tổng cuối bảng giữ nguyên như Asana).
 export const grid = (data, weekends = true, q = '') => {
     const days = weekends ? data.days : data.days.slice(0, 5);
@@ -61,7 +61,7 @@ export const grid = (data, weekends = true, q = '') => {
             ...r, group: g.id, key: `${key}-${r.kind === 'task' ? r.task : r.kind}`, total: sum(r.entries), billable: billed(r.entries),
             cells: days.map((day) => {
                 const list = r.entries.filter((e) => e.date === day);
-                return { day, entries: list, minutes: sum(list), open: list.length > 0 || (r.can_log && day <= data.today) };
+                return { day, entries: list, minutes: sum(list), open: list.length > 0 || r.can_log };
             }),
         }));
         return { ...g, key, rows, days: byDay(entries), total: sum(entries), billable: billed(entries), hit };
@@ -160,7 +160,10 @@ export default function register(Alpine) {
             this.jump = this.week;
             this.$watch('jump', (day) => this.pick(day));
             this.load();
-            addEventListener('time-changed', () => (this.tab === 'review' ? this.loadReview() : this.load()));
+            const fresh = () => (this.tab === 'review' ? this.loadReview() : this.load());
+            addEventListener('time-changed', fresh);
+            this.$store.tasks.splitPanel = true; // như Asana: panel việc nằm cạnh lưới
+            this.$watch('panel', (v, was) => was && !v && fresh()); // việc vừa sửa trong panel (tên, hoàn thành)
         },
         get own() {
             return this.user === me; // tab dự án không truyền cả hai: luôn là của mình
@@ -294,6 +297,12 @@ export default function register(Alpine) {
                 this.busy = false;
                 this.load();
             }
+        },
+        // Mở panel việc ngay tại đây (như Asana); Ctrl, Cmd + bấm mở trang của việc ở tab khác
+        openTask(row, e) {
+            if (e.ctrlKey || e.metaKey) return;
+            e.preventDefault();
+            this.panel = row.task;
         },
         // Dòng: Add project, Add task, Remove from timesheet, Copy tasks, Clear timesheet
         addRow(project, task = null) {

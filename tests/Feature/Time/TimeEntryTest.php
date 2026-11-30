@@ -159,17 +159,19 @@ class TimeEntryTest extends TestCase
         foreach ([null, 0, -5, 1441, 1.5, 'x'] as $bad) {
             $this->postJson($this->url(), ['minutes' => $bad])->assertJsonValidationErrors('minutes');
         }
-        foreach (['2026-11-20', '2026-13-40', 'today', '1999-12-31'] as $bad) {
+        foreach (['2026-13-40', 'today', '1999-12-31', '2027-12-31'] as $bad) {
             $this->postJson($this->url(), ['minutes' => 30, 'date' => $bad])->assertJsonValidationErrors('date');
         }
         $mine = $this->entry();
-        $this->patchJson("/time/$mine->id", ['date' => '2026-11-20'])->assertJsonValidationErrors('date');
         $this->patchJson("/time/$mine->id", ['minutes' => null])->assertJsonValidationErrors('minutes');
+    }
 
-        // ngày "hôm nay" theo múi giờ người ghi, kể cả khi Chủ dự án ở nơi khác sửa hộ
-        $this->owner->update(['timezone' => 'America/New_York']);
-        $this->actingAs($this->owner)->postJson($this->url(), ['minutes' => 30, 'date' => '2026-11-19'])->assertJsonValidationErrors('date');
-        $this->patchJson("/time/$mine->id", ['date' => '2026-11-19'])->assertOk();
+    public function test_time_can_be_logged_on_a_future_day_like_asana(): void
+    {
+        $this->actingAs($this->editor)->postJson($this->url(), ['minutes' => 60, 'date' => '2026-12-04'])->assertCreated()->assertJson(['actual' => 60]);
+        $mine = TimeEntry::sole();
+        $this->patchJson("/time/$mine->id", ['date' => '2027-01-08'])->assertOk();
+        $this->postJson($this->url(), ['minutes' => 1400, 'date' => '2027-01-08'])->assertJsonValidationErrors('minutes'); // vẫn 24 giờ một ngày
     }
 
     public function test_one_person_cannot_log_more_than_24_hours_a_day_across_projects(): void

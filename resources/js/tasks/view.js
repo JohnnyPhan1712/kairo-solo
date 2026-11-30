@@ -223,7 +223,7 @@ export default function register(Alpine, cfg) {
             openView(id) {
                 const v = this.views.find((x) => x.id === id) || this.views[0];
                 this.activeId = v.id;
-                this.st.splitPanel = v.type === 'calendar';
+                this.st.splitPanel = v.type === 'calendar' || v.type === 'timesheets';
                 if (!this.drafts[v.id]) this.drafts[v.id] = this.mode === 'my' ? v.config : clone(v.config);
                 this.tabMenu = this.menu = this.pageId = this.drill = null;
                 this.pageFull = false;

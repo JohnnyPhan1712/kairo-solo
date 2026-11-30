@@ -16,10 +16,10 @@ export const budgetBar = ({ total, estimated, actual }) => {
 
 const NICE = [1, 2, 2.5, 5, 10];
 const FOUR_WEEKS = 27;
-// Cost over time: Actual cộng dồn mỗi ngày, từ lần ghi đầu (ít nhất 4 tuần) tới hôm nay; y đo từ đỉnh thang (top)
+// Cost over time: Actual cộng dồn mỗi ngày, từ lần ghi đầu (ít nhất 4 tuần) tới hôm nay, hoặc lần ghi ở ngày tương lai sau cùng; y đo từ đỉnh thang (top)
 export const costLine = (days, total, today) => {
     const first = Math.min(dayNum(today) - FOUR_WEEKS, ...days.map((d) => dayNum(d.day)));
-    const n = dayNum(today) - first + 1;
+    const n = Math.max(dayNum(today), ...days.map((d) => dayNum(d.day))) - first + 1;
     const by = Object.fromEntries(days.map((d) => [d.day, +d.cost]));
     let sum = 0;
     const points = Array.from({ length: n }, (_, i) => {

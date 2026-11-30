@@ -29,7 +29,7 @@ const data = {
 const g = grid(data);
 const [general, write, read] = g.groups[0].rows;
 assert.deepEqual([general.key, write.key, g.groups[1].rows[0].key, write.group], ['1-general', '1-5', 'left-gone', 1]);
-assert.deepEqual(write.cells.map((c) => c.open), [true, true, true, false, false, false, false]); // thứ Tư là hôm nay; sau đó là tương lai
+assert.deepEqual(write.cells.map((c) => c.open), Array(7).fill(true)); // thứ Tư là hôm nay; ngày tương lai cũng ghi được
 assert.deepEqual(read.cells.map((c) => c.open), [false, false, true, false, false, false, false]); // không ghi được: chỉ ô có giờ
 assert.deepEqual([write.cells[1].minutes, write.cells[1].entries.length, write.total, write.billable], [45, 2, 105, 60]);
 assert.deepEqual([g.groups[0].days, g.groups[0].total, g.groups[0].billable], [[60, 45, 30, 0, 0, 0, 0], 135, 80]);

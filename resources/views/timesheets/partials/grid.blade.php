@@ -66,7 +66,10 @@
                                         <template x-if="r.kind === 'task' && !r.milestone"><x-icon name="circle-check" :size="14" /></template>
                                         <template x-if="r.kind === 'gone' || r.kind === 'hidden'"><x-icon name="circle-dashed" :size="14" /></template>
                                     </span>
-                                    <span class="truncate text-[14px]" :class="r.kind !== 'task' && 'text-fg-3'" x-text="r.title" :title="r.title"></span>
+                                    <template x-if="r.kind === 'task'">
+                                        <a :href="r.url" class="truncate text-[14px] hover:text-accent-text hover:underline underline-offset-2" @click="openTask(r, $event)" x-text="r.title" :title="r.title"></a>
+                                    </template>
+                                    <template x-if="r.kind !== 'task'"><span class="truncate text-[14px] text-fg-3" x-text="r.title" :title="r.title"></span></template>
                                     <span class="ml-auto flex shrink-0 opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
                                         <template x-if="editable && r.kind === 'task'">
                                             <x-popover panel-class="w-64 p-1" align="right">
@@ -77,13 +80,13 @@
                                                 </div>
                                             </x-popover>
                                         </template>
-                                        <a x-show="r.url" :href="r.url" class="btn btn-quiet btn-icon btn-sm" :aria-label="'Open ' + r.title" title="Open task"><x-icon name="chevron-right" :size="14" /></a>
+                                        <a x-show="r.url" :href="r.url" class="btn btn-quiet btn-icon btn-sm" @click="openTask(r, $event)" :aria-label="'Open ' + r.title" title="Open task"><x-icon name="chevron-right" :size="14" /></a>
                                     </span>
                                 </div>
                             </th>
                             <template x-for="(c, i) in r.cells" :key="c.day">
                                 <td class="{{ $day }} h-11 border-b">
-                                    <x-popover panel-class="w-[420px] max-w-[calc(100vw-1rem)] px-4 py-3" align="right" :extra-h="110">
+                                    <x-popover stay panel-class="w-[420px] max-w-[calc(100vw-1rem)] px-4 py-3" align="right" :extra-h="110">
                                         <x-slot:trigger>
                                             <button type="button" class="{{ $btn }}" :disabled="!c.open" @click="toggle()" :aria-expanded="open" aria-haspopup="dialog"
                                                     :aria-label="(c.minutes ? hm(c.minutes) : 'No time') + ', ' + r.title + ', ' + sheet.days[i].label">

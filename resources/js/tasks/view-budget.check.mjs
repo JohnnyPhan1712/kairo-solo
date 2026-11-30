@@ -20,6 +20,7 @@ assert.equal(line.points.at(-1).cost, 350);
 assert.equal(line.points.find((p) => p.day === '2026-11-10').cost, 300);
 assert.deepEqual([line.top, line.limit], [500, 20]);
 assert.equal(costLine([{ day: '2026-09-01', cost: '1' }], null, '2026-11-18').n, 79);
+assert.deepEqual(costLine([{ day: '2026-11-20', cost: '5' }], null, '2026-11-18').points.at(-1), { day: '2026-11-20', cost: 5 }); // giờ ghi trước cho ngày tương lai
 assert.equal(costLine([], null, '2026-11-18').top, 1);
 
 console.log('view-budget.check: ok');
