@@ -156,7 +156,8 @@ abstract class KairoTool extends Tool
             'type' => $f->type,
             'is_section' => $f->system_key === Field::SECTION,
             'editable' => $f->editableBy($viewer),
-        ] + (str_ends_with($f->type, 'select') ? ['options' => array_map(fn ($o) => ['id' => $o['id'], 'name' => $o['name']], $f->options ?? [])] : []))->all();
+        ] + (str_ends_with($f->type, 'select') ? ['options' => array_map(fn ($o) => ['id' => $o['id'], 'name' => $o['name']], $f->options ?? [])] : [])
+            + ($f->format ? ['format' => $f->format] : []))->all();
     }
 
     /** Cột chung của create_tasks, update_tasks; luật chép từ TaskRequest. */

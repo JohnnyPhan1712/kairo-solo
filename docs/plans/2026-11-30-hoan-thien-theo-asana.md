@@ -1,6 +1,6 @@
 # Hoàn thiện các phần còn dở so với Asana (16 mục)
 
-- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 4/16
+- Nhánh: mỗi bước một nhánh `feat/<tên>` ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**, 5/16
 - Mục tiêu: làm đủ các tính năng đã có nhưng còn dở, theo lựa chọn của người dùng 2026-11-30 (grill 20 mục, đối chiếu ở `docs/notes/so-sanh-kairo-voi-asana.md`).
 - Không làm (người dùng chốt 2026-11-30): phụ thuộc SS, FF, SF và khác dự án; nới ước tính quá 24 giờ; tùy chỉnh Dashboard; thư viện field chung. Deploy không nằm trong kế hoạch (phải hỏi).
 
@@ -65,7 +65,7 @@
 
 ### Đợt 2. Field và lịch
 
-- [ ] 5. **Field Number, Text: lọc và định dạng** (`feat/field-filter-format`; effort medium)
+- [x] 5. **Field Number, Text: lọc và định dạng** (`feat/field-filter-format`; effort medium)
   - Chốt: lọc Number (bằng, khác, lớn hơn, nhỏ hơn, trong khoảng, trống, không trống), Text (chứa, không chứa, trống, không trống); Number có kiểu số, %, tiền tệ, số chữ số thập phân. Toán tử cụ thể lấy theo Asana lúc xem.
   - Bối cảnh: lọc chạy ở trình duyệt (`helpers.js` `FILTER_OPS`, `filterRule`; `view-options.js`). Định dạng là cột mới của `fields` (JSON), giá trị lưu vẫn là số; field cũ giữ cách hiện hiện tại. Dòng tổng (`view-options.js` `total`) hiện theo định dạng. Story points giữ nguyên. CSV xuất số thô. Máy chủ kiểm `views.config` chấp nhận điều kiện mới.
   - File: `Field`, `FieldService`, `FieldController`, `ViewController` (`KEYS`), `TemplateService`, `field_templates`, `helpers.js`, `view-options.js`, `shared/col-head`, `components/field-value`, `tasks.check.mjs`, MCP `fields`.

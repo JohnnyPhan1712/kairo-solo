@@ -1,7 +1,7 @@
 // Store "tasks": việc, field, tệp, page, bình luận, lịch sử, mốc và phụ thuộc mà mọi màn hình cùng đọc (Đợt 20).
 import { fmtMins, fmtSpent, parseMins } from '../planner-days.js';
 import { pickDrive } from './drive.js';
-import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, toastOf, autoInk, snapshot, changedOf, undoValues } from './helpers.js';
+import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, fmtNumber, parseNumber, toastOf, autoInk, snapshot, changedOf, undoValues } from './helpers.js';
 
 export default function register(Alpine, cfg) {
     Alpine.store('tasks', {
@@ -92,6 +92,13 @@ export default function register(Alpine, cfg) {
             t.values[f.id] = v;
             this.touch(t);
         },
+        // A number typed in a cell; text that is not a number keeps the old value. Story points are never below 0
+        setNumber(t, f, text) {
+            const v = parseNumber(text);
+            if (v === null) return;
+            this.setValue(t, f, f.system === 'points' && v !== '' ? Math.max(0, v) : v);
+        },
+        fmtNum: (f, v) => fmtNumber(v, f.format),
         // Đợt 20: Field access. locked = field dự án bị giới hạn mà mình không có quyền (máy chủ tính cho người xem)
         lockHint(f) {
             return f.access === 'owner' ? 'Only the project owner can edit ' + f.name : 'Only the project owner and the people they chose can edit ' + f.name;
@@ -146,7 +153,7 @@ export default function register(Alpine, cfg) {
             this.setValue(t, f, f.type === 'multi_select' ? [...new Set([...(t.values[f.id] || []), o.id])] : o.id);
         },
         addField(scope, def) {
-            this.fields.push({ id: 'f' + ++this.seq, scope, lib: def.lib || '', name: def.name, type: def.type, options: clone(def.options || []) });
+            this.fields.push({ id: 'f' + ++this.seq, scope, lib: def.lib || '', name: def.name, type: def.type, options: clone(def.options || []), format: def.format ? { ...def.format } : null });
             const f = this.fields[this.fields.length - 1]; // the reactive one, which taskSync gives the real id
             window.taskSync.createField(f);
             return f;
@@ -330,7 +337,7 @@ export default function register(Alpine, cfg) {
             if (key === 'description' && /^\s*</.test(v)) return new DOMParser().parseFromString(v, 'text/html').body.textContent || 'Empty';
             const f = this.field(key);
             if (f && f.options && f.options.length) return this.options(f, [].concat(v)).map((o) => o.name).join(', ') || 'A deleted option';
-            return String(v);
+            return f?.type === 'number' ? fmtNumber(v, f.format) : String(v);
         },
         // Export CSV (UC15, BR12): UTF-8 with a BOM so Excel reads the accents; a cell that starts like a formula gets a
         // leading apostrophe. rows: arrays of cells, the first one the column names. Returns the file name.

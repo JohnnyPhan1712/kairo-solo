@@ -39,6 +39,30 @@ class FieldTest extends TestCase
         $this->patchJson("/fields/$section->id", ['options' => []])->assertJsonValidationErrors('options');
     }
 
+    /** BR10: định dạng của field Number chỉ đổi cách hiện; kiểu khác, field hệ thống không có. */
+    public function test_number_fields_have_a_format(): void
+    {
+        $me = User::factory()->create();
+        $usd = ['kind' => 'currency', 'decimals' => 2, 'currency' => 'USD'];
+        $this->actingAs($me);
+        $id = $this->postJson('/fields', ['name' => 'Cost', 'type' => 'number', 'format' => $usd])->assertCreated()->assertJsonPath('format.currency', 'USD')->json('id');
+        $this->assertEquals($usd, Field::find($id)->format);
+        $this->patchJson("/fields/$id", ['format' => ['kind' => 'percent', 'decimals' => 0, 'currency' => 'USD']])->assertOk();
+        $this->assertEquals(['kind' => 'percent', 'decimals' => 0], Field::find($id)->format);
+        $this->patchJson("/fields/$id", ['name' => 'Rate'])->assertOk();
+        $this->assertNotNull(Field::find($id)->format);
+        $this->patchJson("/fields/$id", ['format' => null])->assertOk();
+        $this->assertNull(Field::find($id)->format);
+
+        foreach ([['kind' => 'currency', 'decimals' => 2], ['kind' => 'currency', 'decimals' => 2, 'currency' => 'XXX'], ['kind' => 'number', 'decimals' => 7], ['kind' => 'lbs', 'decimals' => 0], ['kind' => 'number']] as $bad) {
+            $this->patchJson("/fields/$id", ['format' => $bad])->assertUnprocessable();
+        }
+        $this->postJson('/fields', ['name' => 'Note', 'type' => 'text', 'format' => $usd])->assertCreated()->assertJsonPath('format', null);
+        $this->patchJson('/fields/'.$me->fields()->where('name', 'Note')->value('id'), ['format' => $usd])->assertJsonValidationErrors('format');
+        $project = app(ProjectService::class)->create($me, 'Team');
+        $this->patchJson('/fields/'.$project->fields()->where('system_key', Field::POINTS)->value('id'), ['format' => $usd])->assertJsonValidationErrors('format');
+    }
+
     public function test_deleting_a_section_moves_its_tasks_and_undo_puts_them_back(): void
     {
         $me = User::factory()->create();

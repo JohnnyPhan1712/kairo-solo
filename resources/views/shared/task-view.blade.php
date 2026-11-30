@@ -1119,11 +1119,37 @@
                 <p x-show="fieldForm.system === 'section'" class="-mt-2 text-[12px] text-fg-3">Every task sits in one section. Its options are the sections, in order; a removed section's tasks move to the first one.</p>
                 <p x-show="fieldForm.system === 'points'" class="-mt-2 text-[12px] text-fg-3">How big a task is next to the others, often 1, 2, 3, 5 or 8. The Dashboard adds them up for each member to show who was given how much. Milestones have none.</p>
                 <x-field label="Type" for="field-type">
-                    <select id="field-type" class="input" :disabled="!!fieldForm.id" @change="fieldForm.type = $event.target.value; if (fieldForm.type.endsWith('select') && !fieldForm.options.length) addOption(false)">
+                    <select id="field-type" class="input" :disabled="!!fieldForm.id" @change="fieldForm.type = $event.target.value; if (fieldForm.type === 'number' && !fieldForm.format) setFormat('number'); if (fieldForm.type.endsWith('select') && !fieldForm.options.length) addOption(false)">
                         <template x-for="(t, k) in fieldTypes" :key="k"><option :value="k" x-text="t.label" :selected="fieldForm.type === k"></option></template>
                     </select>
                     <p x-show="fieldForm.id" class="text-[12px] text-fg-3">The type stays once the field exists.</p>
                 </x-field>
+                {{-- Format (2026-11-30, như hộp Add field của Asana): kiểu, tiền tệ, số chữ số thập phân, ví dụ --}}
+                <template x-if="fieldForm.type === 'number' && !fieldForm.system">
+                    <div class="flex flex-col gap-4">
+                        <x-field label="Format" for="field-format">
+                            <select id="field-format" class="input" @change="setFormat($event.target.value)">
+                                <template x-for="(t, k) in numberFormats" :key="k"><option :value="k" x-text="t[0]" :selected="(fieldForm.format?.kind || 'none') === k"></option></template>
+                            </select>
+                        </x-field>
+                        <div x-show="fieldForm.format" class="flex items-start gap-3">
+                            <template x-if="fieldForm.format?.kind === 'currency'">
+                                <x-field label="Currency" for="field-currency" class="w-28">
+                                    <select id="field-currency" class="input" x-model="fieldForm.format.currency">@foreach (\App\Models\ProjectBudget::CURRENCIES as $cur)<option value="{{ $cur }}">{{ $cur }}</option>@endforeach</select>
+                                </x-field>
+                            </template>
+                            <x-field label="Decimal places" for="field-decimals" class="w-32">
+                                <select id="field-decimals" class="input" @change="fieldForm.format.decimals = +$event.target.value">
+                                    <template x-for="n in 7" :key="n"><option :value="n - 1" x-text="n - 1" :selected="fieldForm.format?.decimals === n - 1"></option></template>
+                                </select>
+                            </x-field>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-[13px] font-semibold text-fg-2">Example</p>
+                                <p class="num mt-2.5 truncate text-[15px]" x-text="formatExample" aria-live="polite"></p>
+                            </div>
+                        </div>
+                    </div>
+                </template>
                 <template x-if="fieldForm.type.endsWith('select')">
                     <fieldset>
                         <legend class="mb-1.5 text-[13px] font-semibold text-fg-2">Options</legend>

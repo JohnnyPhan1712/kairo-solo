@@ -69,6 +69,7 @@ class TemplateTest extends TestCase
         $copy = $new->fields()->where('name', 'Effort')->sole();
         $this->assertNotSame($effort->id, $copy->id);
         $this->assertSame(array_column($effort->options, 'id'), array_column($copy->options, 'id')); // id option giữ nguyên
+        $this->assertNull($copy->format);
         // Mốc chưa có hạn, việc thường không chép, người tạo là Chủ dự án
         $this->assertSame(['Final defense', 'Proposal'], $new->tasks()->orderBy('title')->pluck('title')->all());
         $this->assertSame(0, $new->tasks()->whereNotNull('due_at')->count());
@@ -148,6 +149,15 @@ class TemplateTest extends TestCase
         // Dùng lại ở một dự án khác: tạo field bình thường từ mẫu
         $project = app(ProjectService::class)->create($this->me, 'IS208');
         $this->postJson('/fields', ['name' => 'Effort', 'type' => 'single_select', 'options' => $library[0]['options'], 'project_id' => $project->id])->assertCreated();
+
+        // Định dạng số đi theo mẫu field và mẫu dự án (2026-11-30)
+        $format = ['kind' => 'percent', 'decimals' => 1];
+        $this->postJson('/field-templates', ['name' => 'Done', 'type' => 'number', 'format' => $format])->assertCreated()->assertJsonPath('format.kind', 'percent');
+        $this->postJson('/fields', ['name' => 'Done', 'type' => 'number', 'format' => $format, 'project_id' => $project->id])->assertCreated();
+        $tpl = $this->postJson("/projects/$project->id/template", ['name' => 'With format'])->assertCreated()->json('id');
+        $this->postJson('/projects', ['name' => 'IS209', 'template' => (string) $tpl])->assertCreated();
+        $this->assertEquals($format, $this->me->projects()->where('name', 'IS209')->sole()->fields()->where('name', 'Done')->sole()->format);
+        $this->me->fieldTemplates()->where('name', 'Done')->delete();
 
         $id = $library[0]['id'];
         $this->actingAs(User::factory()->create())->deleteJson("/field-templates/$id")->assertNotFound();

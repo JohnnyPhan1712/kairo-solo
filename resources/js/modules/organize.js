@@ -542,7 +542,7 @@ export default function register(Alpine) {
         createField(f) {
             // body lấy ngay lúc tạo: option thêm sau đó đi đường optionOp (gửi trong body nữa thì trùng id)
             const body = { name: f.name, type: f.type, project_id: f.scope === 'my' ? null : +f.scope,
-                options: (f.options || []).map(({ id, name, color }) => ({ id, name, color })) };
+                options: (f.options || []).map(({ id, name, color }) => ({ id, name, color })), format: f.format };
             fieldOp(async () => {
                 const j = await api('POST', '/fields', body);
                 const from = f.id;
@@ -554,6 +554,11 @@ export default function register(Alpine) {
             if (f.name === name) return;
             f.name = name;
             fieldOp(() => api('PATCH', `/fields/${f.id}`, { name }));
+        },
+        formatField(f, format) {
+            if (JSON.stringify(f.format ?? null) === JSON.stringify(format ?? null)) return;
+            f.format = format;
+            fieldOp(() => api('PATCH', `/fields/${f.id}`, { format }));
         },
         deleteField(f, clear) {
             quietly(clear);
@@ -609,7 +614,7 @@ export default function register(Alpine) {
         setDocCategory: (kind, id, category) => api('PATCH', `/${kind}/${id}`, { category: category || null }).catch(fail),
         // Mẫu thuộc tính tự lưu (2026-11-05): lưu theo tên (trùng tên thì thay), bỏ khỏi danh sách
         saveFieldTemplate: (def) => api('POST', '/field-templates', { name: def.name, type: def.type,
-            options: (def.options || []).map(({ id, name, color }) => ({ id, name, color })) }),
+            options: (def.options || []).map(({ id, name, color }) => ({ id, name, color })), format: def.format }),
         forgetFieldTemplate: (id) => api('DELETE', `/field-templates/${id}`),
         // UC21: xem trước (máy chủ đọc, ghép cột, báo lỗi từng dòng) hoặc nhập; nhập xong lấy lại việc của trang
         async importCsv(code, body, confirm) {

@@ -6,7 +6,7 @@ import timeline from './view-timeline.js';
 import select from './view-select.js';
 import documents from './view-documents.js';
 import dashboard from './view-dashboard.js';
-import { iso, dayNum, criticalPath, clone, flip, FIELD_TYPES, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk, recall, keep } from './helpers.js';
+import { iso, dayNum, criticalPath, clone, flip, FIELD_TYPES, NUMBER_FORMATS, fmtNumber, newFormat, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk, recall, keep } from './helpers.js';
 
 // Gộp object mà không gọi getter: spread {...p} sẽ chép giá trị getter thay vì chính getter.
 const mix = (o, ...more) => {
@@ -50,6 +50,7 @@ export default function register(Alpine, cfg) {
             actWho: '', // the person Activity opens filtered to (from a Contribution row)
             types: VIEW_TYPES,
             fieldTypes: FIELD_TYPES,
+            numberFormats: NUMBER_FORMATS,
             views, // the tabs, as saved
             def, // the tab that opens first ("Set as default", project only)
             activeId: first.id,
@@ -477,7 +478,7 @@ export default function register(Alpine, cfg) {
                 this.menu = null;
                 this.fieldFor = '';
                 this.askDelete = false;
-                this.fieldForm = typeof f === 'string' ? { id: '', name: name.trim(), type: f, options: [], tab } : { id: f.id, system: f.system, name: f.name, type: f.type, options: clone(f.options), tab: 'new' };
+                this.fieldForm = typeof f === 'string' ? { id: '', name: name.trim(), type: f, options: [], format: newFormat(f), tab } : { id: f.id, system: f.system, name: f.name, type: f.type, options: clone(f.options), format: f.format ? { ...f.format } : null, tab: 'new' };
                 if (this.fieldForm.type.endsWith('select') && !this.fieldForm.options.length) this.addOption(false);
                 this.focusIn('[data-field-name]');
             },
@@ -486,6 +487,14 @@ export default function register(Alpine, cfg) {
                 el.value = which === 'group' ? this.groupKey : this.subKey;
                 this.openField('single_select');
                 this.fieldFor = which;
+            },
+            // Format of a number field (Asana's dialog): Number, Percent, Currency or None, the decimals and an example
+            setFormat(kind) {
+                this.fieldForm.format = newFormat('number', kind);
+            },
+            get formatExample() {
+                const f = this.fieldForm?.format;
+                return f ? fmtNumber(f.kind === 'percent' ? 100 : 1000, f) : '1000';
             },
             addOption(focus = true) {
                 const n = this.fieldForm.options.length;
@@ -502,6 +511,7 @@ export default function register(Alpine, cfg) {
                 if (form.id) {
                     const f = this.st.field(form.id);
                     window.taskSync.renameField(f, name);
+                    if (f.type === 'number' && !f.system) window.taskSync.formatField(f, form.format);
                     // A value whose option was removed is cleared (on tasks and pages); a task always has a section, so it
                     // goes to the first.
                     const ok = (id) => options.some((o) => o.id === id);
@@ -513,7 +523,7 @@ export default function register(Alpine, cfg) {
                     this.saveOptions(f, options, clear);
                     this.$dispatch('app-toast', 'Field saved');
                 } else {
-                    const f = this.st.addField(this.scope, { name, type: form.type, options });
+                    const f = this.st.addField(this.scope, { name, type: form.type, options, format: form.type === 'number' ? form.format : null });
                     this.showNewField(f);
                     // Added from Timeline > Color tasks by, Group or Add subgroup: use it there straight away (Asana)
                     if (f.type === 'single_select' && this.fieldFor === 'tlColor') this.setTl({ colorBy: f.id });
@@ -542,7 +552,7 @@ export default function register(Alpine, cfg) {
             },
             // 2026-11-05: keep a field (name, type, options with colors) among my saved fields; the same name replaces it
             async saveFieldTemplate(f) {
-                const def = { name: f.name, type: f.type, options: clone(f.options || []) };
+                const def = { name: f.name, type: f.type, options: clone(f.options || []), format: f.format };
                 try {
                     const item = await window.taskSync.saveFieldTemplate(def);
                     this.st.library = [...this.st.library.filter((l) => l.lib !== item.lib), item];

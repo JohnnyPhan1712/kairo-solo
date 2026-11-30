@@ -213,7 +213,13 @@ export const mondayOf = (d) => {
 // ---- Add filter rows (like Asana, Đợt 3). A row is { op, v, date, from, to }; an older saved row is a plain list of
 // option ids, read as "is" that list. op: is, not, empty, notEmpty, and for dates also between, notBetween.
 export const filterRule = (r) => (Array.isArray(r) ? { op: 'is', v: r } : { op: 'is', v: [], ...r });
-export const FILTER_OPS = { is: 'is', not: 'is not', empty: 'is empty', notEmpty: 'is not empty', between: 'is between', notBetween: 'is not between' };
+export const FILTER_OPS = { is: 'is', not: 'is not', gt: 'is greater than', lt: 'is less than', contains: 'contains', notContains: 'does not contain', empty: 'is empty', notEmpty: 'is not empty', between: 'is between', notBetween: 'is not between' };
+// The operators of each kind of row (an option row lists its own). Number and Text: 2026-11-30, as decided; Asana's list filter has neither.
+export const KIND_OPS = {
+    date: ['is', 'not', 'empty', 'notEmpty', 'between', 'notBetween'],
+    number: ['is', 'not', 'gt', 'lt', 'between', 'empty', 'notEmpty'],
+    text: ['contains', 'notContains', 'empty', 'notEmpty'],
+};
 // Dates ahead (start, due) and behind (created, modified, completed) get Asana's presets; `specific` takes a date.
 export const DATE_PRESETS = {
     ahead: [['past', 'Before today'], ['today', 'Today'], ['tomorrow', 'Tomorrow'], ['week', 'This week'], ['nextweek', 'Next week'], ['next14', 'Next 14 days'], ['specific', 'Specific date']],
@@ -231,7 +237,9 @@ export const ruleActive = (rule) => {
     const r = filterRule(rule);
     if (r.op === 'empty' || r.op === 'notEmpty') return true;
     if (r.op === 'between' || r.op === 'notBetween') return !!(r.from || r.to);
-    return r.v.some((p) => p !== 'specific' || r.date);
+    if (r.op === 'contains' || r.op === 'notContains') return !!(r.text || '').trim();
+    if (r.op === 'gt' || r.op === 'lt') return !!r.n;
+    return !!r.n || r.v.some((p) => p !== 'specific' || r.date);
 };
 // A date row against one value ('YYYY-MM-DD', maybe with a time, or ''). A task with no date is never "is" or "between"
 // anything, so it stays under "is not" and "is not between".
@@ -255,6 +263,48 @@ export const matchOptions = (rule, value) => {
     if (!r.v.length) return true;
     const hit = r.v.some((x) => (x === '' ? !have.length : have.includes(x)));
     return r.op === 'not' ? !hit : hit;
+};
+
+// A number row: r.n (or r.from, r.to) is what was typed, so '0' filters and '' does not. A task with no value is never "is",
+// "greater", "less" or "between" anything; it stays under "is not".
+export const matchNumber = (rule, value) => {
+    const r = filterRule(rule);
+    const none = value === '' || value === null || value === undefined;
+    if (r.op === 'empty') return none;
+    if (r.op === 'notEmpty') return !none;
+    if (!ruleActive(r)) return true;
+    const v = +value;
+    if (r.op === 'between') return !none && (!r.from || v >= +r.from) && (!r.to || v <= +r.to);
+    if (r.op === 'gt') return !none && v > +r.n;
+    if (r.op === 'lt') return !none && v < +r.n;
+    const hit = !none && v === +r.n;
+    return r.op === 'not' ? !hit : hit;
+};
+export const matchText = (rule, value) => {
+    const r = filterRule(rule);
+    const s = String(value ?? '').trim().toLowerCase();
+    if (r.op === 'empty') return !s;
+    if (r.op === 'notEmpty') return !!s;
+    if (!ruleActive(r)) return true;
+    const hit = s.includes(r.text.trim().toLowerCase());
+    return r.op === 'notContains' ? !hit : hit;
+};
+// How a Number field shows (Asana's Format): { kind, decimals, currency }; null = the number as it is. Only the display
+// changes: 50 in a percent field reads 50%.
+export const NUMBER_FORMATS = { number: ['Number', 1], percent: ['Percent', 0], currency: ['Currency', 2], none: ['None', 0] };
+export const newFormat = (type, kind = 'number') => (type !== 'number' || kind === 'none' ? null : { kind, decimals: NUMBER_FORMATS[kind][1], ...(kind === 'currency' && { currency: 'USD' }) });
+export const fmtNumber = (v, format) => {
+    if (v === '' || v === null || v === undefined) return '';
+    if (!format || Number.isNaN(+v)) return String(v);
+    const d = { minimumFractionDigits: format.decimals, maximumFractionDigits: format.decimals };
+    if (format.kind === 'currency') return (+v).toLocaleString('en-US', { style: 'currency', currency: format.currency, ...d });
+    return (+v).toLocaleString('en-US', d) + (format.kind === 'percent' ? '%' : '');
+};
+// What was typed in a number cell ("1,234.5", "$12", "50%") as a number; null when it is not one, '' when it was cleared.
+export const parseNumber = (s) => {
+    s = String(s).replace(/[,\s%$€₫]/g, '');
+    if (!s) return '';
+    return Number.isFinite(+s) ? +s : null;
 };
 
 // The five field types a person can add (plan 2.1). Section is a single-select field the system makes (D2).

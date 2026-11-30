@@ -132,6 +132,6 @@ class FieldController extends Controller
             'options.*.id' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9_-]+$/'],
             'options.*.name' => ['required', 'string', 'max:100'],
             'options.*.color' => ['nullable', 'integer', 'between:1,16'],
-        ];
+        ] + FieldService::formatRules();
     }
 }

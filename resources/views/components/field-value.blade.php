@@ -19,7 +19,7 @@
             <template x-if="{{ $f }}.type.endsWith('select')">
                 <span class="flex min-w-0 gap-1"><template x-for="o in $store.tasks.options({{ $f }}, [].concat({{ $v }} || []))" :key="o.id"><span class="opt" :data-route="o.color" x-text="o.name"></span></template></span>
             </template>
-            <span x-show="!{{ $f }}.type.endsWith('select')" class="truncate text-fg-2" :class="{{ $f }}.type === 'number' && 'num'" x-text="{{ $v }} ?? ''"></span>
+            <span x-show="!{{ $f }}.type.endsWith('select')" class="truncate text-fg-2" :class="{{ $f }}.type === 'number' && 'num'" x-text="{{ $f }}.type === 'number' ? $store.tasks.fmtNum({{ $f }}, {{ $v }}) : {{ $v }} ?? ''"></span>
             <x-icon name="lock" :size="12" class="ml-auto shrink-0 text-fg-3" />
             <span class="sr-only" x-text="$store.tasks.lockHint({{ $f }})"></span>
         </div>
@@ -64,9 +64,9 @@
     </template>
 
     <template x-if="!{{ $f }}.locked && ({{ $f }}.type === 'number')">
-        {{-- Story points are never below 0 --}}
-        <input type="number" class="{{ $input }} num" :value="{{ $v }} ?? ''" :min="{{ $f }}.system === 'points' ? 0 : null"
-               @change="$store.tasks.setValue({{ $task }}, {{ $f }}, $event.target.value === '' ? '' : {{ $f }}.system === 'points' ? Math.max(0, +$event.target.value) : +$event.target.value); $event.target.value = {{ $v }}"
+        {{-- Reads in the field's format (2026-11-30), edits as the plain number. Story points are never below 0 --}}
+        <input inputmode="decimal" class="{{ $input }} num{{ $cell ? ' text-right' : '' }}" x-data="{ on: false }" :value="on ? {{ $v }} ?? '' : $store.tasks.fmtNum({{ $f }}, {{ $v }})" @focus="on = true" @blur="on = false"
+               @change="$store.tasks.setNumber({{ $task }}, {{ $f }}, $event.target.value); $event.target.value = {{ $v }} ?? ''"
                :aria-label="{{ $f }}.name" placeholder="{{ $cell ? '' : '—' }}">
     </template>
 

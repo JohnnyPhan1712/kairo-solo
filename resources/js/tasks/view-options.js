@@ -1,6 +1,6 @@
 // taskView: Filter, Sort, Group, cột của List, tùy chọn Board, Timeline, Calendar, việc con (Đợt 20).
 import { api } from '../common/utils.js';
-import { iso, flip, DAY, DATE_GROUPS, dateBucket, dayNum, mondayOf, filterRule, FILTER_OPS, DATE_PRESETS, ruleActive, matchDate, matchOptions, FIELD_TYPES, COLUMNS, DOC_COLUMNS, KIND_NAMES, TL_COLUMNS, moveKey, merged, CARD_SIZES, NAME_MIN, NAME_MAX, COL_MIN, COL_MAX, clampW, AGGREGATES, aggregate, toastOf } from './helpers.js';
+import { iso, flip, DAY, DATE_GROUPS, dateBucket, dayNum, mondayOf, filterRule, FILTER_OPS, KIND_OPS, DATE_PRESETS, ruleActive, matchDate, matchNumber, matchOptions, matchText, fmtNumber, FIELD_TYPES, COLUMNS, DOC_COLUMNS, KIND_NAMES, TL_COLUMNS, moveKey, merged, CARD_SIZES, NAME_MIN, NAME_MAX, COL_MIN, COL_MAX, clampW, AGGREGATES, aggregate, toastOf } from './helpers.js';
 
 export default () => ({
     // ---- filters: quick filters, then the rows of "Add filter" (filterDefs), each an operator and its choices.
@@ -12,12 +12,12 @@ export default () => ({
         return [...q, ['week', 'Due this week', 'calendar'], ['nextweek', 'Due next week', 'calendar-range']];
     },
     // What "Add filter" offers (Asana's list, Đợt 3). kind: option (chips), date (presets or a range) or status (one of
-    // two); ops: the operators the row's menu shows.
+    // two), number or text (a field of that type); ops: the operators the row's menu shows.
     get filterDefs() {
         const optOps = ['is', 'not', 'empty', 'notEmpty'];
         const opt = (key, label, icon, options, ops = optOps) => ({ key, label, icon, kind: 'option', ops, options });
-        const date = (key, label, icon, presets = 'ahead') => ({ key, label, icon, kind: 'date', ops: Object.keys(FILTER_OPS), presets: DATE_PRESETS[presets] });
-        const defs = (fields) => fields.filter((f) => f.type.endsWith('select') || f.type === 'date').map((f) => (f.type === 'date' ? date(f.id, f.name, 'calendar') : opt(f.id, f.name, FIELD_TYPES[f.type].icon, f.options)));
+        const date = (key, label, icon, presets = 'ahead') => ({ key, label, icon, kind: 'date', ops: KIND_OPS.date, presets: DATE_PRESETS[presets] });
+        const defs = (fields) => fields.map((f) => (f.type === 'date' ? date(f.id, f.name, 'calendar') : KIND_OPS[f.type] ? { key: f.id, label: f.name, icon: FIELD_TYPES[f.type].icon, kind: f.type, ops: KIND_OPS[f.type], options: [] } : opt(f.id, f.name, FIELD_TYPES[f.type].icon, f.options)));
         const projectOpt = opt('project', 'Project', 'folder-kanban', [{ id: '', name: 'Only me' }, ...this.st.projects.map((p) => ({ id: p.code, name: p.name, color: p.route }))], ['is', 'not']);
         if (this.type === 'documents')
             return [
@@ -70,7 +70,7 @@ export default () => ({
     },
     addFilter(key) {
         const d = this.filterDefs.find((x) => x.key === key);
-        this.cfg.filters[key] = { op: 'is', v: d && d.kind === 'status' ? ['incomplete'] : [] };
+        this.cfg.filters[key] = { op: (d && d.ops[0]) || 'is', v: d && d.kind === 'status' ? ['incomplete'] : [] };
     },
     removeFilter(key) {
         delete this.cfg.filters[key];
@@ -115,7 +115,8 @@ export default () => ({
     // Every row must hold: an item's value (get(key) reads it) against the row's operator and choices.
     rowsMatch(get) {
         const today = iso(this.st.now);
-        return this.filterRows.every((d) => (d.kind === 'date' ? matchDate(this.cfg.filters[d.key], get(d.key), today) : matchOptions(this.cfg.filters[d.key], get(d.key))));
+        const by = { date: matchDate, number: matchNumber, text: matchText };
+        return this.filterRows.every((d) => (by[d.kind] || matchOptions)(this.cfg.filters[d.key], get(d.key), today));
     },
 
     // ---- sort (plan 6): rules { key, dir }, the first decides and the next ones break ties; none = Custom order
@@ -393,6 +394,7 @@ export default () => ({
     cellText(t, c, human = false) {
         const st = this.st;
         const ts = (v) => (!v ? '' : human ? st.fmtWhen(new Date(v)) : v.slice(0, 16));
+        if (c.field?.type === 'number' && !human) return String(t.values[c.key] ?? ''); // CSV: số thô
         if (c.field) return t.values[c.key] == null || t.values[c.key] === '' ? '' : st.histValue(c.key, t.values[c.key]);
         return {
             assignee: () => t.assignee || '',
@@ -572,7 +574,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         const v = t.values[f.id];
         if (v == null || v === '' || (Array.isArray(v) && !v.length) || (t.milestone && f.system === 'points')) return [];
         if (f.type.endsWith('select')) return this.st.options(f, [].concat(v)).map((o) => ({ name: o.name, color: o.color }));
-        return [{ name: f.type === 'date' ? this.st.fmtDue(v) : String(v), color: 0 }];
+        return [{ name: f.type === 'date' ? this.st.fmtDue(v) : f.type === 'number' ? fmtNumber(v, f.format) : String(v), color: 0 }];
     },
     boardSubsOpen(t) {
         return (this.board.subtasks === 'expanded') !== this.subFlip.includes(t.id);
@@ -681,6 +683,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         const v = aggregate(g.tasks.map(val), kind);
         if (v === null) return '';
         if (kind === 'count') return String(v);
+        if (c.field?.format) return fmtNumber(v, c.field.format);
         return c.field ? (+v.toFixed(2)).toLocaleString('en-US') : (c.key === 'actual' ? this.st.fmtSpent : this.st.fmtMins)(Math.round(v)) || '0m';
     },
     setSubtasks(v) {

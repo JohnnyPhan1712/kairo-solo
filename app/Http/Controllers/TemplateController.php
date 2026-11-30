@@ -47,7 +47,7 @@ class TemplateController extends Controller
             'options.*.id' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9_-]+$/'],
             'options.*.name' => ['required', 'string', 'max:100'],
             'options.*.color' => ['nullable', 'integer', 'between:1,16'],
-        ], ['name.max' => 'Keep the name under 100 characters.']);
+        ] + FieldService::formatRules(), ['name.max' => 'Keep the name under 100 characters.']);
         $template = $this->templates->saveField($request->user(), $data);
 
         return response()->json(TemplateService::libraryItem($template), $template->wasRecentlyCreated ? 201 : 200);

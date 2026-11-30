@@ -353,6 +353,7 @@ Table fields {
   name varchar(255) [not null]
   type varchar(20) [not null, note: 'single_select | multi_select | number | text | date']
   options json [note: '[{id, name, color}]']
+  format json [note: 'field Number: {kind: number | percent | currency, decimals, currency}; trống là hiện nguyên số']
   system_key varchar(20) [note: 'section | points | NULL']
   position int [not null]
   edit_access varchar(10) [not null, default: 'all', note: 'all | owner | selected']
@@ -548,6 +549,7 @@ Table field_templates {
   name varchar(100) [not null]
   type varchar(20) [not null]
   options json
+  format json
   created_at timestamp
   updated_at timestamp
   Indexes {

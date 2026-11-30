@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Field;
 use App\Models\Project;
+use App\Models\ProjectBudget;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,31 @@ class FieldService
 {
     const TYPES = ['single_select', 'multi_select', 'number', 'text', 'date'];
 
+    /** Cách hiện của field Number; chỉ đổi cách hiện, giá trị lưu vẫn là số. */
+    const FORMATS = ['number', 'percent', 'currency'];
+
     public function __construct(private AuditService $audit) {}
+
+    /** Luật của `format` ở request tạo, sửa field và lưu mẫu thuộc tính. */
+    public static function formatRules(): array
+    {
+        return [
+            'format' => ['sometimes', 'nullable', 'array:kind,decimals,currency'],
+            'format.kind' => ['required_with:format', 'in:'.implode(',', self::FORMATS)],
+            'format.decimals' => ['required_with:format', 'integer', 'between:0,6'],
+            'format.currency' => ['nullable', 'required_if:format.kind,currency', 'in:'.implode(',', ProjectBudget::CURRENCIES)],
+        ];
+    }
+
+    /** Chỉ giữ phần dùng tới: tiền tệ chỉ khi là currency, field không phải Number thì không có định dạng. */
+    public static function format(string $type, ?array $format): ?array
+    {
+        if ($type !== 'number' || ! $format) {
+            return null;
+        }
+
+        return ['kind' => $format['kind'], 'decimals' => (int) $format['decimals']] + ($format['kind'] === 'currency' ? ['currency' => $format['currency']] : []);
+    }
 
     public function create(Project|User $owner, array $data): Field
     {
@@ -29,6 +54,7 @@ class FieldService
             'name' => trim($data['name']),
             'type' => $data['type'],
             'options' => $select ? $this->options($data['options'] ?? []) : null,
+            'format' => self::format($data['type'], $data['format'] ?? null),
             'position' => (int) $owner->fields()->max('position') + 1,
         ]);
     }
@@ -43,6 +69,12 @@ class FieldService
             }
             $this->checkName($field->project ?? $field->user, $data['name'], $field->id);
             $changes['name'] = trim($data['name']);
+        }
+        if (array_key_exists('format', $data)) {
+            if ($field->type !== 'number' || $field->system_key) {
+                $this->fail('format', 'Only your own number fields have a format.');
+            }
+            $changes['format'] = self::format($field->type, $data['format']);
         }
         $removed = [];
         if (array_key_exists('options', $data)) {

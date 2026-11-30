@@ -32,7 +32,7 @@ class TemplateService
             'points_id' => (string) $fields->firstWhere('system_key', Field::POINTS)?->id,
             'sections' => $section->options,
             'fields' => $fields->whereNull('system_key')->map(fn (Field $f) => [
-                'id' => (string) $f->id, 'name' => $f->name, 'type' => $f->type, 'options' => $f->options,
+                'id' => (string) $f->id, 'name' => $f->name, 'type' => $f->type, 'options' => $f->options, 'format' => $f->format,
             ])->values()->all(),
             'milestones' => $project->tasks()->where('is_milestone', true)->whereNull('parent_id')->orderBy('position')->pluck('title')->all(),
             'views' => $project->views()->orderBy('position')->get()->map(fn ($v) => [
@@ -57,7 +57,7 @@ class TemplateService
         $map = [$c['section_id'] => (string) $section->id, $c['points_id'] => (string) $points->id];
         foreach ($c['fields'] ?? [] as $i => $f) {
             $map[$f['id']] = (string) $project->fields()->create(['name' => $f['name'], 'type' => $f['type'],
-                'options' => $f['options'], 'position' => $i + 2])->id;
+                'options' => $f['options'], 'format' => $f['format'] ?? null, 'position' => $i + 2])->id;
         }
         unset($map['']);
         foreach (collect($c['views'] ?? [])->values() as $i => $v) {
@@ -99,7 +99,7 @@ class TemplateService
         $select = str_ends_with($data['type'], 'select');
         $options = $select ? array_values(array_map(fn ($o) => ['id' => $o['id'] ?? Str::random(8), 'name' => trim($o['name']), 'color' => $o['color'] ?? null], $data['options'] ?? [])) : null;
 
-        return $this->upsert($user->fieldTemplates(), $name, ['type' => $data['type'], 'options' => $options]);
+        return $this->upsert($user->fieldTemplates(), $name, ['type' => $data['type'], 'options' => $options, 'format' => FieldService::format($data['type'], $data['format'] ?? null)]);
     }
 
     /** Dạng mục "Saved fields" trong menu Add field (lib: khóa so tên, field cùng tên đã có thì mục ẩn). */
@@ -107,7 +107,7 @@ class TemplateService
     {
         $n = count($t->options ?? []);
 
-        return ['id' => $t->id, 'lib' => mb_strtolower($t->name), 'name' => $t->name, 'type' => $t->type, 'options' => $t->options ?? [],
+        return ['id' => $t->id, 'lib' => mb_strtolower($t->name), 'name' => $t->name, 'type' => $t->type, 'options' => $t->options ?? [], 'format' => $t->format,
             'hint' => $n ? implode(', ', array_slice(array_column($t->options, 'name'), 0, 4)).($n > 4 ? ', …' : '') : self::TYPE_NAMES[$t->type] ?? $t->type];
     }
 

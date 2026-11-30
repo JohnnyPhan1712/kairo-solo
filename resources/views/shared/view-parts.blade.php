@@ -29,13 +29,13 @@
                 </select>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="removeFilter(d.key)" :aria-label="'Remove the ' + d.label + ' filter'" title="Remove filter"><x-icon name="x" :size="14" /></button>
             </div>
-            <div x-show="d.kind !== 'date' && !['empty', 'notEmpty'].includes(rule(d.key).op)" class="flex flex-wrap gap-2">
+            <div x-show="['option', 'status'].includes(d.kind) && !['empty', 'notEmpty'].includes(rule(d.key).op)" class="flex flex-wrap gap-2">
                 <template x-for="o in d.kind === 'date' ? [] : d.options" :key="o.id || '_'">
                     <button type="button" class="{{ $chip }}" :aria-pressed="rule(d.key).v.includes(o.id)" :class="rule(d.key).v.includes(o.id) && '{{ $on }}'" @click="toggleFilter(d.key, o.id)">
                         <span x-show="o.color" class="dot-route" :data-route="o.color"></span><span x-text="o.name"></span>
                     </button>
                 </template>
-                <p x-show="d.kind !== 'date' && !d.options.length" class="text-[12px] text-fg-3">Nothing to pick yet.</p>
+                <p x-show="d.kind !== 'date' && !d.options?.length" class="text-[12px] text-fg-3">Nothing to pick yet.</p>
             </div>
             <template x-if="d.kind === 'date' && ['is', 'not'].includes(rule(d.key).op)">
                 <div class="flex flex-wrap items-center gap-2">
@@ -44,6 +44,20 @@
                     </template>
                     <input x-show="rule(d.key).v.includes('specific')" type="date" class="input h-8 w-40" :value="rule(d.key).date || ''" @change="setRule(d.key, { date: $event.target.value })" :aria-label="d.label + ': specific date'">
                 </div>
+            </template>
+            {{-- Number and Text fields (2026-11-30): one box, or two for a range --}}
+            <template x-if="d.kind === 'number' && ['is', 'not', 'gt', 'lt'].includes(rule(d.key).op)">
+                <input type="number" step="any" class="input h-8 w-40" :value="rule(d.key).n || ''" @input="setRule(d.key, { n: $event.target.value })" :aria-label="d.label + ' ' + opLabel(rule(d.key).op)" placeholder="Number">
+            </template>
+            <template x-if="d.kind === 'number' && rule(d.key).op === 'between'">
+                <div class="flex flex-wrap items-center gap-2 text-[12px] text-fg-3">
+                    <input type="number" step="any" class="input h-8 w-32" :value="rule(d.key).from || ''" @input="setRule(d.key, { from: $event.target.value })" :aria-label="d.label + ' from'" placeholder="From">
+                    <span>and</span>
+                    <input type="number" step="any" class="input h-8 w-32" :value="rule(d.key).to || ''" @input="setRule(d.key, { to: $event.target.value })" :aria-label="d.label + ' to'" placeholder="To">
+                </div>
+            </template>
+            <template x-if="d.kind === 'text' && ['contains', 'notContains'].includes(rule(d.key).op)">
+                <input class="input h-8 w-64 max-w-full" :value="rule(d.key).text || ''" @input="setRule(d.key, { text: $event.target.value })" :aria-label="d.label + ' ' + opLabel(rule(d.key).op)" placeholder="Text" maxlength="255" autocomplete="off">
             </template>
             {{-- Custom range: either end may stay open --}}
             <template x-if="d.kind === 'date' && ['between', 'notBetween'].includes(rule(d.key).op)">

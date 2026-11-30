@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 /** Thuộc đúng một trong user (My tasks), project (CHECK ở CSDL). Giá trị nằm ở tasks.field_values theo id field. */
-#[Fillable(['user_id', 'project_id', 'name', 'type', 'options', 'system_key', 'position', 'edit_access', 'editor_ids'])]
+#[Fillable(['user_id', 'project_id', 'name', 'type', 'options', 'format', 'system_key', 'position', 'edit_access', 'editor_ids'])]
 #[WithoutTimestamps]
 class Field extends Model
 {
@@ -26,12 +26,12 @@ class Field extends Model
     // Thêm, đổi tên, xóa section/option là sửa options (BR39); xóa hẳn, Undo tạo lại từ old_values (BR40)
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
-        'fields' => ['name', 'options', 'edit_access', 'editor_ids'],
+        'fields' => ['name', 'options', 'format', 'edit_access', 'editor_ids'],
     ];
 
     protected function casts(): array
     {
-        return ['options' => 'array', 'editor_ids' => 'array'];
+        return ['options' => 'array', 'format' => 'array', 'editor_ids' => 'array'];
     }
 
     /**

@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { aggregate, tlAxis, tlHeader, isoWeek, criticalPath, autoDates, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, isHtml, listOrder, matchDate, matchOptions, moveKey, ruleActive, webUrl } from './tasks/helpers.js';
+import { aggregate, tlAxis, tlHeader, isoWeek, criticalPath, autoDates, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, fmtNumber, isHtml, listOrder, matchDate, matchNumber, matchOptions, matchText, moveKey, parseNumber, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -58,6 +58,30 @@ assert.equal(matchOptions({ op: 'is', v: ['o2'] }, ['o1', 'o2']), true); // mult
 assert.equal(matchOptions({ op: 'empty' }, []), true);
 assert.equal(matchOptions({ op: 'notEmpty' }, 'o1'), true);
 assert.equal(matchOptions({ op: 'not', v: [] }, 'o1'), true);
+// Number and Text rows (2026-11-30): empty, 0 and negative values
+const num = (rule, vals) => vals.filter((v) => matchNumber(rule, v));
+const vals = ['', null, 0, -2, 5, 2.5];
+assert.deepEqual(num({ op: 'is', n: '0' }, vals), [0]);
+assert.deepEqual(num({ op: 'not', n: '0' }, vals), ['', null, -2, 5, 2.5]);
+assert.deepEqual(num({ op: 'gt', n: '0' }, vals), [5, 2.5]);
+assert.deepEqual(num({ op: 'lt', n: '0' }, vals), [-2]);
+assert.deepEqual(num({ op: 'between', from: '-2', to: '2.5' }, vals), [0, -2, 2.5]);
+assert.deepEqual(num({ op: 'between', from: '0' }, vals), [0, 5, 2.5]); // an open end
+assert.deepEqual(num({ op: 'empty' }, vals), ['', null]);
+assert.deepEqual(num({ op: 'notEmpty' }, vals), [0, -2, 5, 2.5]);
+assert.deepEqual(num({ op: 'gt', n: '' }, vals), vals); // still being filled in
+assert.equal(ruleActive({ op: 'is', n: '0' }), true);
+assert.equal(matchText({ op: 'contains', text: ' ABC ' }, 'xabcx'), true);
+assert.equal(matchText({ op: 'notContains', text: 'abc' }, ''), true);
+assert.equal(matchText({ op: 'notContains', text: 'abc' }, 'ABC'), false);
+assert.equal(matchText({ op: 'empty' }, '  '), true);
+assert.equal(matchText({ op: 'contains', text: ' ' }, ''), true);
+assert.equal(fmtNumber(1234.5, { kind: 'currency', decimals: 2, currency: 'USD' }), '$1,234.50');
+assert.equal(fmtNumber(-50, { kind: 'percent', decimals: 0 }), '-50%');
+assert.equal(fmtNumber(1000, { kind: 'number', decimals: 1 }), '1,000.0');
+assert.equal(fmtNumber(0, null), '0');
+assert.equal(fmtNumber('', { kind: 'number', decimals: 1 }), '');
+assert.deepEqual(['1,234.5', '$12', '50%', '', 'abc', '-3'].map(parseNumber), [1234.5, 12, 50, '', null, -3]);
 
 console.log('tasks.check: ok');
 
