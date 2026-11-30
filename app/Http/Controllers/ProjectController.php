@@ -92,13 +92,15 @@ class ProjectController extends Controller
         return response()->json(['starred' => $this->projects->toggleStar($project, $request->user())]);
     }
 
-    /** BR113: tab Workload, ai xem được dự án đều xem được (chỉ tổng giờ làm một tuần của từng người, không lộ lịch riêng). */
+    /** BR113: tab Workload, ai xem được dự án đều xem được (thứ làm việc và tổng giờ một tuần, không lộ lịch riêng); đơn giá chỉ Chủ dự án. */
     public function workload(Request $request, Project $project, WorkloadService $workload)
     {
         $this->authorize('view', $project);
         $from = $request->validate(['from' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01']])['from'];
+        $last = now()->parse($from)->addDays(WorkloadService::MAX_DAYS)->toDateString();
+        $to = $request->validate(['to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from', 'before_or_equal:'.$last]])['to'];
 
-        return response()->json($workload->show($project, $request->user(), $from));
+        return response()->json($workload->show($project, $request->user(), $from, $to));
     }
 
     /** G4: kế hoạch của dự án lúc hết một ngày đã qua (Baseline của Gantt), ai xem được dự án đều xem được. */

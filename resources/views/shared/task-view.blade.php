@@ -55,7 +55,7 @@
 </nav>
 
 {{-- Toolbar (List, Board, Calendar and Timeline; Documents too) --}}
-<div x-show="tooled" class="flex h-12 shrink-0 items-center gap-1 border-b border-line px-6 max-md:h-auto max-md:min-h-12 max-md:flex-wrap max-md:px-4 max-md:py-1.5" role="toolbar" :aria-label="forTasks ? 'Task tools' : 'Document tools'">
+<div x-show="tooled" class="flex h-12 shrink-0 items-center gap-1 border-b border-line px-6 max-md:h-auto max-md:min-h-12 max-md:flex-wrap max-md:px-4 max-md:py-1.5" :class="type === 'workload' && '!h-auto min-h-12 flex-wrap py-1.5'" role="toolbar" :aria-label="forTasks ? 'Task tools' : 'Document tools'">
     {{-- Documents: upload to this place (the project, or mine in My tasks), add a link or a new page (plan 2.7) --}}
     <div x-show="type === 'documents' && canOrder" class="relative mr-2 inline-flex" @click.outside="menu === 'addFile' && (menu = null)" @keydown.escape.stop="menu === 'addFile' && (menu = null)">
         <button type="button" class="btn btn-primary btn-sm rounded-r-none" @click="$refs.upload.click()"><x-icon name="plus" :size="15" />Add</button>
@@ -96,7 +96,7 @@
     </div>
 
     {{-- Calendar and Timeline: previous / Today / next (Calendar also names the week or month shown) --}}
-    <div x-show="dated" x-cloak class="flex items-center gap-1">
+    <div x-show="dated || type === 'workload'" x-cloak class="flex items-center gap-1">
         <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="navStep(-1)" aria-label="Earlier" title="Earlier"><x-icon name="chevron-left" :size="16" /></button>
         <button type="button" class="btn btn-quiet btn-sm" @click="navToday()">Today</button>
         <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="navStep(1)" aria-label="Later" title="Later"><x-icon name="chevron-right" :size="16" /></button>
@@ -135,6 +135,7 @@
                 </div>
             </div>
         </template>
+        @if ($project ?? null)<template x-if="type === 'workload'">@include('shared.workload-tools')</template>@endif
         {{-- Filter: "Filters: n" with an ✕ that clears them, like Sort and Group (Asana) --}}
         <div class="relative flex items-center" @click.outside="menu === 'filter' && (menu = null)">
             <button type="button" class="qa-btn" :class="activeFilters && 'rounded-r-none pr-1.5'" :data-set="activeFilters ? '' : null" @click="toggleMenu('filter')" :aria-expanded="menu === 'filter'" aria-haspopup="dialog">
@@ -149,7 +150,7 @@
 
         {{-- Sort --}}
         {{-- Sort (plan 6): "Sorts: n" with an ✕ that goes back to Custom order --}}
-        <div x-show="type !== 'calendar'" class="relative flex items-center" @click.outside="menu === 'sort' && (menu = null)" @keydown.escape.stop="menu = null">
+        <div x-show="!['calendar', 'workload'].includes(type)" class="relative flex items-center" @click.outside="menu === 'sort' && (menu = null)" @keydown.escape.stop="menu = null">
             <button type="button" class="qa-btn" :class="sortSet && 'rounded-r-none pr-1.5'" :data-set="sortCount ? '' : null" @click="toggleMenu('sort')" :aria-expanded="menu === 'sort'" aria-haspopup="dialog">
                 <x-icon name="arrow-up-down" :size="15" /><span x-text="sortCount ? 'Sorts: ' + sortCount : 'Sort'"></span></button>
             <button type="button" x-show="sortSet" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="setSort([]); menu = null" aria-label="Clear sorts" title="Clear sorts"><x-icon name="x" :size="13" /></button>
@@ -157,7 +158,7 @@
         </div>
 
         {{-- Group --}}
-        <div x-show="type !== 'calendar'" class="relative flex items-center" @click.outside="menu === 'group' && (menu = null)" @keydown.escape.stop="menu = null">
+        <div x-show="!['calendar', 'workload'].includes(type)" class="relative flex items-center" @click.outside="menu === 'group' && (menu = null)" @keydown.escape.stop="menu = null">
             <button type="button" class="qa-btn" :class="!groupCleared && 'rounded-r-none pr-1.5'" :data-set="groupCount ? '' : null" @click="toggleMenu('group')" :aria-expanded="menu === 'group'" aria-haspopup="dialog"><x-icon name="layers" :size="15" /><span x-text="groupCount ? 'Groups: ' + groupCount : 'Group'"></span></button>
             <button type="button" x-show="!groupCleared" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="clearGroup(false); menu = null" aria-label="Clear groups" title="Clear groups"><x-icon name="x" :size="13" /></button>
             <div x-cloak x-show="menu === 'group'" role="dialog" aria-label="Groups" class="{{ $pop }}" :class="groupKey === 'none' ? 'w-52 p-1' : 'w-[30rem] p-4'">
@@ -166,6 +167,7 @@
             </div>
         </div>
 
+        @if ($project ?? null)<template x-if="type === 'workload'">@include('shared.workload-tools', ['after' => true])</template>@endif
         {{-- Options: the side panel with icon, name, columns, filters, sorts, groups, subtasks --}}
         <button type="button" class="qa-btn" @click="opts = opts ? null : 'main'; menu = null; panel = null; act = false" :aria-expanded="!!opts" aria-controls="view-options"><x-icon name="settings" :size="15" />Options</button>
 
@@ -928,13 +930,14 @@
                     </select>
                 </label>
             </div>
+            @if ($project ?? null)<template x-if="type === 'workload'">@include('shared.workload-options')</template>@endif
             <div class="mt-3 flex flex-col border-t border-line pt-3">
                 <button type="button" x-show="type === 'list' || type === 'documents'" class="{{ $optRow }}" @click="opts = 'columns'"><x-icon name="columns-3" :size="17" class="text-fg-3" />Show/hide columns<span class="ml-auto text-[13px] text-fg-3" x-text="hiddenCount + ' hidden'"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
                 <button type="button" x-show="type === 'timeline'" class="{{ $optRow }}" @click="opts = 'tlColumns'"><x-icon name="columns-3" :size="17" class="text-fg-3" />Show/hide columns<span class="ml-auto text-[13px] text-fg-3" x-text="(tlCols.length - tlShown.length) + ' hidden'"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
                 <button type="button" x-show="type === 'board'" class="{{ $optRow }}" @click="opts = 'cardFields'"><x-icon name="layout-grid" :size="17" class="text-fg-3" />Show/hide fields<span class="ml-auto text-[13px] text-fg-3" x-text="cardFields.filter((c) => !c.show).length + ' hidden'"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
                 <button type="button" class="{{ $optRow }}" @click="opts = 'filters'"><x-icon name="filter" :size="17" class="text-fg-3" />Filters<span class="ml-auto text-[13px] text-fg-3" x-text="activeFilters || ''"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
-                <button type="button" x-show="type !== 'calendar'" class="{{ $optRow }}" @click="opts = 'sorts'"><x-icon name="arrow-up-down" :size="17" class="text-fg-3" />Sorts<span class="ml-auto text-[13px] text-fg-3" x-text="type === 'documents' ? sorts[sortKey] : !sortSet ? 'None' : sortRules.length + (sortRules.length === 1 ? ' sort' : ' sorts')"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
-                <button type="button" x-show="type !== 'calendar'" class="{{ $optRow }}" @click="opts = 'groups'"><x-icon name="layers" :size="17" class="text-fg-3" />Groups<span class="ml-auto text-[13px] text-fg-3" x-text="groupOptions[groupKey]"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
+                <button type="button" x-show="!['calendar', 'workload'].includes(type)" class="{{ $optRow }}" @click="opts = 'sorts'"><x-icon name="arrow-up-down" :size="17" class="text-fg-3" />Sorts<span class="ml-auto text-[13px] text-fg-3" x-text="type === 'documents' ? sorts[sortKey] : !sortSet ? 'None' : sortRules.length + (sortRules.length === 1 ? ' sort' : ' sorts')"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
+                <button type="button" x-show="!['calendar', 'workload'].includes(type)" class="{{ $optRow }}" @click="opts = 'groups'"><x-icon name="layers" :size="17" class="text-fg-3" />Groups<span class="ml-auto text-[13px] text-fg-3" x-text="groupOptions[groupKey]"></span><x-icon name="chevron-right" :size="16" class="text-fg-3" /></button>
                 {{-- Only when some task has subtasks, like Asana. Board keeps it in cfg.board (9.4), List and Timeline in cfg.subtasks. --}}
                 <label x-show="['list', 'board', 'timeline'].includes(type) && hasSubtasks" class="{{ $optRow }} cursor-pointer"><x-icon name="list-checks" :size="17" class="text-fg-3" />Subtasks
                     <select class="input ml-auto h-8 w-32" aria-label="Subtasks" @change="type === 'board' ? (setBoard({ subtasks: $event.target.value }), subFlip = []) : setSubtasks($event.target.value)">
