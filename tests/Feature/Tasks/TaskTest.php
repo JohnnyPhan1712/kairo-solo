@@ -217,7 +217,7 @@ class TaskTest extends TestCase
         // Đợt 12: một cột kiểu Asana, không bảng, không ô tìm riêng (dùng ô tìm trên thanh trên)
         $this->assertSame(0, preg_match_all('/<th[\s>]/', $html));
         $this->assertStringNotContainsString('Search inbox', $html);
-        $this->assertStringContainsString('max-w-[900px]', $html);
+        $this->assertStringContainsString('max-w-[800px]', $html);
     }
 
     /** 2026-11-19 (như Asana): nhóm Today / Past 7 days / Earlier theo lúc đến, tính theo múi giờ Profile. */

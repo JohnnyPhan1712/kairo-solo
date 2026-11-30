@@ -1,6 +1,6 @@
 # Góp ý sau kế hoạch Asana (7 mục)
 
-- Nhánh: mỗi bước một nhánh ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **đã duyệt 2026-11-30, đang làm**
+- Nhánh: mỗi bước một nhánh ghi ở bước đó, xong thì gộp `main`, push · Bắt đầu: 2026-11-30 · Trạng thái: **xong 2026-11-30, đã gộp `main`, chưa deploy**
 - Mục tiêu: làm 7 góp ý người dùng gửi trong `docs/notes/2026-11-30-gop-y-sau-ke-hoach-asana.docx` (kèm ảnh), theo thứ tự mục 4 của file đó.
 - Không làm: Slack, approvals, Connected goals, portfolios, team, AI tạo mẫu, gợi ý theo vai trò, danh mục ngành; deploy (phải hỏi).
 - Cách làm (người dùng chốt): tới bước nào mở Asana bằng Playwright dùng thử rồi mới code, bố cục Asana, màu Kairo; mỗi bước test, sửa `docs/nghiep-vu/`, kiểm Light và Dark, `php-reviewer` (thêm `security-reviewer` khi đụng quyền hoặc dữ liệu gửi lên), commit, gộp `main`, push. Cuối đợt: PHPUnit, E2E, Larastan, Pint.
@@ -43,7 +43,7 @@
     | Chữ số trong câu | theo font | ép bề rộng đều (rộng hơn ~10%) | theo font; số trong bảng (`.num`) vẫn đều |
   - Cách sửa: class chung `.btn`, `.btn-sm`, `.btn-icon`, `.qa-btn`, `.nav-item`, `body` trong `app.css`; phần còn lại ở component (`page-head`, `app-shell`, `detail-panel`, `task-view`, lưới Timesheets).
   - Cố ý khác: giữ font Atkinson và tab có icon, gạch chân (Asana: nền xanh, không icon); chữ nào của Kairo đã nhỏ hơn Asana thì giữ; nút ở trang đăng nhập 40px, chữ 14; ô nhập 32px; màn hình cảm ứng không đổi bố cục.
-- [ ] 7. **Kiểm cuối đợt**, cập nhật `progress.md`
+- [x] 7. **Kiểm cuối đợt**, cập nhật `progress.md`: PHPUnit 822, E2E 67/67 (kèm axe Light, Dark), Larastan, Pint đạt
 
 ## Câu hỏi gom cho người dùng
 - (bước 5) Kairo không còn mẫu dựng sẵn từ 2026-11-05: có muốn thêm lại vài mẫu Kairo (vd. Đồ án môn học) vào Template gallery không? Chưa làm, chờ trả lời.
