@@ -60,11 +60,11 @@ class CommentService
         $message = $project->messages()->create([
             'author_id' => $author->id,
             'title' => $title,
-            'body' => $body,
+            'body' => self::body($body), // 2026-11-30: soạn bằng editor như trả lời; chữ thường (MCP, message cũ) giữ nguyên
             'mentions' => $this->members($project, $mentions),
             'last_activity_at' => now(),
         ]);
-        $this->notify($message, $author, $body, $message->mentions ?? []);
+        $this->notify($message, $author, $message->body, $message->mentions ?? []);
 
         return $message;
     }

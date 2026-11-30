@@ -88,7 +88,7 @@ MCP server để ứng dụng AI (Claude Code, claude.ai, Claude Desktop, điệ
 Ghi:
 - `create_project`: dự án mới (trống hoặc từ mẫu của mình).
 - `update_project`: thiết lập (Chủ dự án), nhãn trạng thái, thêm section (Biên tập), thêm thành viên, đổi vai trò (xác nhận 2 bước); lưu trữ phải gọi riêng.
-- `post_message`: đăng Message chữ thường cho cả dự án, mention bằng user id.
+- `post_message`: đăng Message (HTML lọc như bình luận hoặc chữ thường) cho cả dự án, mention bằng user id.
 - `create_page`, `update_page`, `delete_page` (`#[IsDestructive]`): xem BR89.
 - `add_link`: gắn link http(s) vào việc, page, dự án hoặc Documents của My tasks.
 - `create_tasks`: 1–50 việc ở My tasks, dự án hoặc làm việc con, kèm người phụ trách, ngày, field, phụ thuộc.

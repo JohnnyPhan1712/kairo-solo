@@ -96,18 +96,22 @@
                     <template x-for="p in projects" :key="p.id"><option :value="p.id" x-text="p.name"></option></template>
                 </select></label>
             <input x-ref="subject" x-model="msg.subject" class="input h-8" maxlength="255" placeholder="Add subject" aria-label="Subject" autocomplete="off" @input="err = ''">
-            <div class="relative flex min-h-0 flex-1 flex-col">
-                <textarea x-ref="body" x-model="msg.body" aria-label="Message" :rows="msg?.big ? 14 : 6" placeholder="Write a message, or @mention a teammate"
-                          class="input min-h-24 flex-1 resize-none py-2" @input="err = ''" @keydown.ctrl.enter.prevent="sendMessage()"></textarea>
-                <ul x-show="picks.length" x-cloak role="listbox" aria-label="Mention a member" class="absolute bottom-full left-0 mb-1 max-h-48 w-56 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-lg">
-                    <template x-for="u in picks" :key="u.id"><li role="option"><button type="button" class="nav-item w-full" @mousedown.prevent="take(u.name)"><x-avatar-js expr="u.name" :size="22" /><span class="truncate" x-text="u.name"></span></button></li></template>
-                </ul>
-            </div>
-            <p x-show="err && !dlg" x-cloak role="alert" class="flex items-center gap-1.5 text-[12px] text-danger"><x-icon name="circle-alert" :size="14" /><span x-text="err"></span></p>
-            <div class="flex items-center gap-2">
-                <button type="button" class="btn btn-quiet btn-icon btn-sm font-semibold text-fg-3" @click="msg.body += (msg.body && !/\s$/.test(msg.body) ? ' ' : '') + '@'; $refs.body.focus()" aria-label="Mention a teammate" title="Mention a teammate">@</button>
-                <span class="text-[11px] text-fg-3">Ctrl+Enter to send</span>
-                <button type="submit" class="btn btn-primary btn-sm ml-auto" :disabled="busy">Send</button>
+            {{-- 2026-11-30: thân soạn bằng editor như trả lời (đậm, danh sách, link, "/" menu, @ thành viên của dự án đã chọn); không đính tệp --}}
+            <div class="flex min-h-0 flex-1 flex-col gap-2"
+                 x-data="editor(msg, { field: 'body', html: true, files: false, label: 'Message', submit: () => sendMessage(),
+                         people: (q) => (to?.people ?? []).filter((u) => u.name.toLowerCase().includes((q || '').toLowerCase())).slice(0, 8).map((u) => ({ key: 'p:' + u.name, label: u.name, id: String(u.id), person: true })),
+                         placeholder: ({ editor }) => editor.isFocused ? 'Type / for menu' : 'Write a message, or @mention a teammate' })"
+                 @focusin="focused = true" @focusout="leave($event)" @input="err = ''">
+                <div class="relative flex min-h-24 flex-1 flex-col rounded-lg border border-line-strong bg-bg transition-colors focus-within:border-accent">
+                    <div x-show="focused" x-cloak class="border-b border-line px-1 py-1">@include('shared.editor-bar', ['compact' => true, 'comment' => true])</div>
+                    <div data-editor-mount x-ignore class="rte min-h-20 flex-1 cursor-text overflow-y-auto px-3 py-2 text-[13px]" :class="msg?.big ? 'max-h-none' : 'max-h-60'"></div>
+                </div>
+                <p x-show="err && !dlg" x-cloak role="alert" class="flex items-center gap-1.5 text-[12px] text-danger"><x-icon name="circle-alert" :size="14" /><span x-text="err"></span></p>
+                <div class="flex items-center gap-2">
+                    <button type="button" class="btn btn-quiet btn-icon btn-sm text-fg-3" @mousedown.prevent @click="run((c) => c.insertContent('@'))" aria-label="Mention a teammate" title="Mention a teammate"><x-icon name="at-sign" :size="15" /></button>
+                    <span class="text-[11px] text-fg-3">Ctrl+Enter to send</span>
+                    <button type="submit" class="btn btn-primary btn-sm ml-auto" :disabled="busy">Send</button>
+                </div>
             </div>
         </div>
     </form></template></div></template>

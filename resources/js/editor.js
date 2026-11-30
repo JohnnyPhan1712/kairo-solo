@@ -317,6 +317,7 @@ export default function register(Alpine) {
 
             // ---- Đợt 24: người nhắc được (thành viên dự án của việc hay page, trừ mình): { key, label, id }
             people(q) {
+                if (o.people) return o.people(q); // 2026-11-30: Draft message của nút Create, trang có thể không có store tasks
                 const code = o.code !== undefined ? o.code : target.project || (target.scope && target.scope !== 'my' ? target.scope : null);
                 if (!code) return [];
                 const s = (q || '').toLowerCase();
