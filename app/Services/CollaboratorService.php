@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Collaborator của việc dự án (2026-12-01, như Asana; BR05, `viec.md`): thành viên dự án theo dõi việc, nhận Inbox, email gom
+ * Collaborator của việc dự án (2026-12-01, như Asana; BR02.05, `02-viec.md`): thành viên dự án theo dõi việc, nhận Inbox, email gom
  * (bình luận, tệp, hoàn thành, được thêm). Việc "Only me" không có. Thêm, bỏ bằng tay ghi nhật ký (Undo được); tự thêm thì không.
  */
 class CollaboratorService

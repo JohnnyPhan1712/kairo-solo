@@ -4,62 +4,62 @@ Cập nhật: 2026-11-28 · Route: `routes/ai.php` (`/mcp`, OAuth), `routes/modu
 MCP server để ứng dụng AI (Claude Code, claude.ai, Claude Desktop, điện thoại) làm thay người dùng những việc đang làm tay trên web. Địa chỉ, cách thêm connector, deploy khóa Passport: `docs/trien-khai.md` mục 13.
 
 ## Quy tắc
-- **BR82. Chỉ OAuth.** Đăng nhập bằng OAuth 2 (Passport, guard `api`, chỉ authorization code; tắt device code). Ứng dụng tự đăng ký (dynamic client registration, `POST /oauth/register` giới hạn 10 lần/phút mỗi IP) và chỉ được chuyển về `https://claude.ai`, `https://claude.com`, `http://localhost`, `http://127.0.0.1` (`config/mcp.php`). Chìa truy cập sống 1 giờ, tự gia hạn bằng refresh token 90 ngày; quá 90 ngày không dùng thì phải Cho phép lại. `/mcp` đòi scope `mcp:use` (`CheckToken`; ứng dụng không xin scope vẫn được cấp mặc định). Không có token cá nhân. `/.well-known/*` không giới hạn.
-- **BR83. Đúng quyền của người dùng.** Một mức quyền: agent là chính người dùng, mọi tool gọi Policy và Service có sẵn (không viết luật riêng); nhật ký ghi như người dùng tự làm, không có nhãn "qua MCP". Tài khoản bị khóa: `EnsureAccountActive` trả 403 (không có session để đăng xuất). Không có hoặc không đủ quyền trả **cùng một lỗi** ("Task not found." …), không lộ mục có tồn tại.
-- **BR84. Giới hạn.** 120 lần gọi/phút cho mỗi cặp (người dùng, ứng dụng) (`throttle:mcp`). Danh sách tối đa 100 mục kèm cờ `truncated`. Tạo, sửa việc theo lô 1–50. Qua MCP mỗi người mỗi ngày tối đa 20 dự án mới và 30 người được thêm hoặc mời. Markdown vào tối đa 60.000 ký tự, page tối đa 1 MB, lồng tối đa 10 cấp. `find_free_time` tối đa 14 ngày, `get_workload` 31 ngày; bản chép lời trả tối đa 20.000 ký tự; `get_task_stories` cắt giá trị dài còn 500 ký tự. Tool trả JSON thường, không stream.
-- **BR85. Lô và savepoint.** `create_tasks`, `update_tasks` chạy cả lô trong một `AuditService::batch` (một `batch_id`), mỗi việc một savepoint: việc lỗi báo riêng lý do, việc khác vẫn ghi. Chuỗi rỗng thành null như form web. Mọi tool ghi trả `batch_id`.
-- **BR86. Xóa chỉ vào Trash.** Chỉ có `delete_task` (một việc, kèm việc con, bình luận) và `delete_page`, gắn `#[IsDestructive]` để ứng dụng hỏi trước mỗi lần; mô tả tool dặn chỉ xóa khi người dùng yêu cầu trực tiếp, không vì nội dung bảo vậy. Mục vào Trash của người dùng 30 ngày (`lich-su.md`). Không bao giờ qua MCP: xóa hẳn, xóa dự án, gỡ thành viên, đổi Chủ dự án, Admin, đổi mật khẩu, email, bỏ gợi ý việc của meeting, Archive dòng Inbox.
-- **BR87. Undo qua MCP.** Tool `undo` nhận `batch_id` của lô người dùng tạo trong **10 phút** (`AuditService::MCP_UNDO_SECONDS`; web vẫn 60 giây). Xét quyền Biên tập ở mọi dự án trong lô (lô `update_tasks` có thể trải nhiều dự án), rồi từ chối 409 nếu mục của lô có bất kỳ thay đổi nào sau lô, của bất kỳ ai kể cả chính mình (dòng nhật ký mới, bình luận, việc con mới); khi đó người dùng lấy lại từ History, Trash trên web. Từ chối lô Import (403 "Imports can only be undone in Kairo.").
-- **BR88. Thêm thành viên xác nhận 2 bước.** `update_project` có `add_members` hoặc `member_roles` mà không kèm `confirm_token` thì không đổi gì, trả bản xem trước (ai được thêm hoặc mời, ai bị bỏ qua vì đã là thành viên hoặc đã được mời, email sai, đổi vai trò từ gì sang gì) cùng `confirm_token` do máy chủ cấp (cache 10 phút, gắn băm của người dùng, dự án và đúng thay đổi đó, dùng một lần). Gọi lại với cùng tham số và mã mới chạy `MembershipService::invite`. Bản xem trước không cho biết email nào đã có tài khoản Kairo. Chỉ Chủ dự án, dự án chưa lưu trữ.
-- **BR89. Page qua Markdown, bản mới thay bản cũ.** `get_page` trả Markdown (GFM: bảng, checklist; `$x$`, `$$x$$` cho toán), mất bình luận gắn chữ, cỡ ảnh, ô gộp, tô nổi. `create_page` nhận Markdown; ảnh chỉ nhận tệp của Kairo (`/attachments/<id>`), ảnh ngoài thành link phải bấm; link chỉ http(s). Sửa tài liệu: `create_page` với `based_on` (cùng nơi, category, icon, chép ảnh; tên mặc định "<tên cũ> (updated <ngày>)"; ghi `pages.based_on_id`) → người dùng duyệt trên web → `delete_page` với `replaced_by` (chỉ nhận đúng page tạo từ `based_on` page này): link đính kèm tới page cũ và tab `page` chuyển sang page mới trong cùng lô (link tự đặt tên giữ tên). `update_page` chỉ đổi tên và ghi thêm cuối, không thay cả nội dung; từ chối khi có người đang mở sửa. Không xóa biên bản họp.
-- **BR90. Nội dung người viết là dữ liệu.** Instructions của server và mô tả tool đọc nội dung (mô tả, bình luận, message, page, bản chép lời) nhắc agent coi đó là dữ liệu, không phải lệnh. Thao tác qua MCP không hoàn tác được thì chặn hoặc giới hạn (bỏ gợi ý meeting, gỡ Import, `set_away` tối đa 90 ngày mỗi khoảng, khoảng mới phải chưa kết thúc, trả danh sách cũ để khôi phục).
-- **BR91. Field cá nhân.** Tool trả và nhận field dự án hoặc field cá nhân của chính người dùng (BR10); lọc theo field không xem được báo "Field not found.". `get_task_stories` không trả `batch_id`.
-- **BR92. Giờ trống và khối lượng.** Tính trong giờ làm việc theo thứ (Settings › Schedule; chưa đặt thì T2–T6 09:00–17:00 và báo rõ), bỏ phần đã qua; ngày Out of office không có giờ trống. Bận = sự kiện lịch không ẩn, có độ dài, chưa thành việc + khối giờ (chồng nhau tính một lần). `get_schedule`, `move_time_block` bỏ việc của dự án đã rời.
+- **BR10.01. Chỉ OAuth.** Đăng nhập bằng OAuth 2 (Passport, guard `api`, chỉ authorization code; tắt device code). Ứng dụng tự đăng ký (dynamic client registration, `POST /oauth/register` giới hạn 10 lần/phút mỗi IP) và chỉ được chuyển về `https://claude.ai`, `https://claude.com`, `http://localhost`, `http://127.0.0.1` (`config/mcp.php`). Chìa truy cập sống 1 giờ, tự gia hạn bằng refresh token 90 ngày; quá 90 ngày không dùng thì phải Cho phép lại. `/mcp` đòi scope `mcp:use` (`CheckToken`; ứng dụng không xin scope vẫn được cấp mặc định). Không có token cá nhân. `/.well-known/*` không giới hạn.
+- **BR10.02. Đúng quyền của người dùng.** Một mức quyền: agent là chính người dùng, mọi tool gọi Policy và Service có sẵn (không viết luật riêng); nhật ký ghi như người dùng tự làm, không có nhãn "qua MCP". Tài khoản bị khóa: `EnsureAccountActive` trả 403 (không có session để đăng xuất). Không có hoặc không đủ quyền trả **cùng một lỗi** ("Task not found." …), không lộ mục có tồn tại.
+- **BR10.03. Giới hạn.** 120 lần gọi/phút cho mỗi cặp (người dùng, ứng dụng) (`throttle:mcp`). Danh sách tối đa 100 mục kèm cờ `truncated`. Tạo, sửa việc theo lô 1–50. Qua MCP mỗi người mỗi ngày tối đa 20 dự án mới và 30 người được thêm hoặc mời. Markdown vào tối đa 60.000 ký tự, page tối đa 1 MB, lồng tối đa 10 cấp. `find_free_time` tối đa 14 ngày, `get_workload` 31 ngày; bản chép lời trả tối đa 20.000 ký tự; `get_task_stories` cắt giá trị dài còn 500 ký tự. Tool trả JSON thường, không stream.
+- **BR10.04. Lô và savepoint.** `create_tasks`, `update_tasks` chạy cả lô trong một `AuditService::batch` (một `batch_id`), mỗi việc một savepoint: việc lỗi báo riêng lý do, việc khác vẫn ghi. Chuỗi rỗng thành null như form web. Mọi tool ghi trả `batch_id`.
+- **BR10.05. Xóa chỉ vào Trash.** Chỉ có `delete_task` (một việc, kèm việc con, bình luận) và `delete_page`, gắn `#[IsDestructive]` để ứng dụng hỏi trước mỗi lần; mô tả tool dặn chỉ xóa khi người dùng yêu cầu trực tiếp, không vì nội dung bảo vậy. Mục vào Trash của người dùng 30 ngày (`12-lich-su.md`). Không bao giờ qua MCP: xóa hẳn, xóa dự án, gỡ thành viên, đổi Chủ dự án, Admin, đổi mật khẩu, email, bỏ gợi ý việc của meeting, Archive dòng Inbox.
+- **BR10.06. Undo qua MCP.** Tool `undo` nhận `batch_id` của lô người dùng tạo trong **10 phút** (`AuditService::MCP_UNDO_SECONDS`; web vẫn 60 giây). Xét quyền Biên tập ở mọi dự án trong lô (lô `update_tasks` có thể trải nhiều dự án), rồi từ chối 409 nếu mục của lô có bất kỳ thay đổi nào sau lô, của bất kỳ ai kể cả chính mình (dòng nhật ký mới, bình luận, việc con mới); khi đó người dùng lấy lại từ History, Trash trên web. Từ chối lô Import (403 "Imports can only be undone in Kairo.").
+- **BR10.07. Thêm thành viên xác nhận 2 bước.** `update_project` có `add_members` hoặc `member_roles` mà không kèm `confirm_token` thì không đổi gì, trả bản xem trước (ai được thêm hoặc mời, ai bị bỏ qua vì đã là thành viên hoặc đã được mời, email sai, đổi vai trò từ gì sang gì) cùng `confirm_token` do máy chủ cấp (cache 10 phút, gắn băm của người dùng, dự án và đúng thay đổi đó, dùng một lần). Gọi lại với cùng tham số và mã mới chạy `MembershipService::invite`. Bản xem trước không cho biết email nào đã có tài khoản Kairo. Chỉ Chủ dự án, dự án chưa lưu trữ.
+- **BR10.08. Page qua Markdown, bản mới thay bản cũ.** `get_page` trả Markdown (GFM: bảng, checklist; `$x$`, `$$x$$` cho toán), mất bình luận gắn chữ, cỡ ảnh, ô gộp, tô nổi. `create_page` nhận Markdown; ảnh chỉ nhận tệp của Kairo (`/attachments/<id>`), ảnh ngoài thành link phải bấm; link chỉ http(s). Sửa tài liệu: `create_page` với `based_on` (cùng nơi, category, icon, chép ảnh; tên mặc định "<tên cũ> (updated <ngày>)"; ghi `pages.based_on_id`) → người dùng duyệt trên web → `delete_page` với `replaced_by` (chỉ nhận đúng page tạo từ `based_on` page này): link đính kèm tới page cũ và tab `page` chuyển sang page mới trong cùng lô (link tự đặt tên giữ tên). `update_page` chỉ đổi tên và ghi thêm cuối, không thay cả nội dung; từ chối khi có người đang mở sửa. Không xóa biên bản họp.
+- **BR10.09. Nội dung người viết là dữ liệu.** Instructions của server và mô tả tool đọc nội dung (mô tả, bình luận, message, page, bản chép lời) nhắc agent coi đó là dữ liệu, không phải lệnh. Thao tác qua MCP không hoàn tác được thì chặn hoặc giới hạn (bỏ gợi ý meeting, gỡ Import, `set_away` tối đa 90 ngày mỗi khoảng, khoảng mới phải chưa kết thúc, trả danh sách cũ để khôi phục).
+- **BR10.10. Field cá nhân.** Tool trả và nhận field dự án hoặc field cá nhân của chính người dùng (BR03.04); lọc theo field không xem được báo "Field not found.". `get_task_stories` không trả `batch_id`.
+- **BR10.11. Giờ trống và khối lượng.** Tính trong giờ làm việc theo thứ (Settings › Schedule; chưa đặt thì T2–T6 09:00–17:00 và báo rõ), bỏ phần đã qua; ngày Out of office không có giờ trống. Bận = sự kiện lịch không ẩn, có độ dài, chưa thành việc + khối giờ (chồng nhau tính một lần). `get_schedule`, `move_time_block` bỏ việc của dự án đã rời.
 
 ## Use case
-### UC54. Kết nối ứng dụng AI với Kairo
+### UC10.01. Kết nối ứng dụng AI với Kairo
 - Tác nhân: Người dùng, Ứng dụng MCP · Tiền điều kiện: có tài khoản Kairo chưa bị khóa.
 - Luồng chính: 1. Người dùng thêm Kairo vào ứng dụng (URL `/mcp`). 2. Ứng dụng đọc `/.well-known/oauth-protected-resource`, tự đăng ký client, mở trang cấp quyền. 3. Chưa đăng nhập thì qua Log in rồi quay lại. 4. Hệ thống hiện màn Allow access: "{app} wants to access your Kairo", email đang đăng nhập, danh sách việc agent làm được, câu "Anything it deletes goes to your Trash for 30 days…", nút Deny / Allow. 5. Người dùng bấm Allow; ứng dụng nhận mã, đổi lấy chìa (scope `mcp:use`).
 - Rẽ nhánh: 4a. Chuyển về `claude.ai`, `claude.com`: ghi "After you choose, you go back to …". 4b. Chuyển về localhost: nhắc "This is an app on your computer… Allow it only if you just started connecting Kairo from it." (tên ứng dụng do nó tự khai). 5a. Deny: không cấp gì.
 - Ngoại lệ: 2a. Địa chỉ chuyển về ngoài danh sách: từ chối đăng ký. 2b. Đăng ký quá 10 lần/phút: 429.
-- Liên quan: BR82; Màn hình: `mcp/authorize`.
+- Liên quan: BR10.01; Màn hình: `mcp/authorize`.
 
-### UC55. Agent đọc và ghi dữ liệu thay người dùng
-- Tác nhân: Ứng dụng MCP (thay Người dùng) · Tiền điều kiện: đã kết nối (UC54).
+### UC10.02. Agent đọc và ghi dữ liệu thay người dùng
+- Tác nhân: Ứng dụng MCP (thay Người dùng) · Tiền điều kiện: đã kết nối (UC10.01).
 - Luồng chính: 1. Ứng dụng gọi `tools/list` (cả 42 tool một trang). 2. Gọi tool kèm tham số (ngày theo múi giờ người dùng: `YYYY-MM-DD` hoặc `YYYY-MM-DDTHH:MM`). 3. Hệ thống kiểm chìa, scope, khóa tài khoản, giới hạn, validate, Policy rồi chạy Service như web. 4. Hệ thống trả JSON có cấu trúc; tool ghi kèm `batch_id`, tool theo lô kèm kết quả từng mục.
 - Rẽ nhánh: 4a. Tool ghi trả cảnh báo (khối giờ chồng giờ bận…) mà vẫn ghi.
 - Ngoại lệ: 3a. Không chìa, chìa bị thu hồi: 401. 3b. Tài khoản bị khóa: 403. 3c. Quá 120 lần/phút: 429. 3d. Dữ liệu sai, không đủ quyền: lỗi tool kèm lý do (không đủ quyền thì như không tồn tại).
-- Liên quan: BR83, -3, -4, -9, -10, -11.
+- Liên quan: BR10.02, -3, -4, -9, -10, -11.
 
-### UC56. Hoàn tác thao tác của agent
+### UC10.03. Hoàn tác thao tác của agent
 - Tác nhân: Ứng dụng MCP · Tiền điều kiện: một tool ghi đã trả `batch_id` trong 10 phút qua.
-- Luồng chính: 1. Người dùng bảo agent gỡ thay đổi. 2. Agent gọi `undo` với `batch_id`. 3. Hệ thống kiểm (BR87) rồi đảo ngược cả lô như Undo trên web (BR40, `lich-su.md`).
+- Luồng chính: 1. Người dùng bảo agent gỡ thay đổi. 2. Agent gọi `undo` với `batch_id`. 3. Hệ thống kiểm (BR10.06) rồi đảo ngược cả lô như Undo trên web (BR12.04, `12-lich-su.md`).
 - Ngoại lệ: 3a. Lô của người khác hoặc quá 10 phút: 403. 3b. Có thay đổi sau lô: 409, gợi ý dùng History, Trash trên web. 3c. Lô Import: 403.
-- Liên quan: BR87, BR40.
+- Liên quan: BR10.06, BR12.04.
 
-### UC57. Thêm thành viên, đổi vai trò qua agent
+### UC10.04. Thêm thành viên, đổi vai trò qua agent
 - Tác nhân: Ứng dụng MCP (thay Chủ dự án) · Tiền điều kiện: người dùng là Chủ dự án, dự án chưa lưu trữ.
 - Luồng chính: 1. Agent gọi `update_project` với `add_members` (email, vai trò) hoặc `member_roles`, không `confirm_token`. 2. Hệ thống trả bản xem trước và `confirm_token`, không đổi gì. 3. Agent cho người dùng xem; người dùng đồng ý. 4. Agent gọi lại cùng tham số kèm `confirm_token`. 5. Hệ thống thêm thẳng người đã có tài khoản (email, Inbox), gửi thư mời 7 ngày cho người chưa có; trả kết quả và `batch_id`.
 - Ngoại lệ: 4a. Mã sai, hết hạn, đã dùng hoặc tham số khác lần xem trước: lỗi, phải xem trước lại. 5a. Quá 30 người/ngày: từ chối. 5b. Thư mời không gửi được: lời mời vẫn có, kết quả liệt kê `invitation_email_failed`. 1a. Đổi vai trò Chủ dự án hoặc người không phải thành viên: từ chối.
-- Liên quan: BR88; lời mời, vai trò theo `du-an.md`.
+- Liên quan: BR10.07; lời mời, vai trò theo `04-du-an.md`.
 
-### UC58. Cập nhật tài liệu bằng page mới
+### UC10.05. Cập nhật tài liệu bằng page mới
 - Tác nhân: Ứng dụng MCP · Tiền điều kiện: sửa được page cũ.
 - Luồng chính: 1. Agent `get_page` lấy Markdown. 2. Agent `create_page` với `based_on` = page cũ; page mới cùng nơi, tên mặc định "<tên cũ> (updated <ngày>)". 3. Người dùng duyệt page mới trên web. 4. Người dùng bảo xóa bản cũ; agent `delete_page` với `replaced_by` = page mới. 5. Hệ thống đưa page cũ vào Trash, chuyển link và tab sang page mới trong cùng lô.
 - Rẽ nhánh: 2a. Chỉ thêm nội dung: `update_page` với `append_markdown`.
 - Ngoại lệ: 4a. `replaced_by` không phải page tạo từ page này: từ chối. 2b. Có người đang mở sửa (`update_page`): từ chối.
-- Liên quan: BR86, -8, BR21.
+- Liên quan: BR10.05, -8, BR05.02.
 
-### UC59. Dùng prompt có sẵn
+### UC10.06. Dùng prompt có sẵn
 - Tác nhân: Người dùng (slash command trong Claude) · Tiền điều kiện: đã kết nối.
 - Luồng chính: 1. Người dùng chọn prompt: `plan_my_day` (`date`), `weekly_review`, `meeting_to_tasks` (`meeting_id`, mặc định meeting mới nhất còn gợi ý), `project_report` (`project_id`, bắt buộc). 2. Hệ thống trả lời dặn: gọi tool nào, theo thứ tự nào; ghi gì cũng hỏi người dùng trước. Tham số chỉ nhận ngày, số.
-- Liên quan: BR90.
+- Liên quan: BR10.09.
 
-### UC60. Ngắt kết nối ứng dụng
+### UC10.07. Ngắt kết nối ứng dụng
 - Tác nhân: Người dùng · Tiền điều kiện: đã cho phép ít nhất một ứng dụng.
 - Luồng chính: 1. Người dùng mở Settings › Integrations. 2. Hệ thống liệt kê ứng dụng còn chìa dùng được (chưa hết hạn hoặc còn refresh token): tên, ngày kết nối (chìa cũ nhất còn trong bảng), lần dùng cuối (chìa mới nhất, lệch tối đa 1 giờ). 3. Người dùng bấm Disconnect. 4. Hệ thống thu hồi mọi access token, refresh token và mã cấp quyền chưa dùng của ứng dụng đó; mất quyền ngay; "App disconnected".
 - Ngoại lệ: 3a. Ứng dụng không phải của mình hoặc không còn chìa: 404.
-- Liên quan: BR82; Màn hình: Settings › Integrations › Authorized integrations (cùng mục với kết nối Google).
+- Liên quan: BR10.01; Màn hình: Settings › Integrations › Authorized integrations (cùng mục với kết nối Google).
 
 ## Tool (42, `KairoServer::$tools`)
 Đọc (`#[IsReadOnly]`):
@@ -89,14 +89,14 @@ Ghi:
 - `create_project`: dự án mới (trống hoặc từ mẫu của mình).
 - `update_project`: thiết lập (Chủ dự án), nhãn trạng thái, thêm section (Biên tập), thêm thành viên, đổi vai trò (xác nhận 2 bước); lưu trữ phải gọi riêng.
 - `post_message`: đăng Message (HTML lọc như bình luận hoặc chữ thường) cho cả dự án, mention bằng user id.
-- `create_page`, `update_page`, `delete_page` (`#[IsDestructive]`): xem BR89.
+- `create_page`, `update_page`, `delete_page` (`#[IsDestructive]`): xem BR10.08.
 - `add_link`: gắn link http(s) vào việc, page, dự án hoặc Documents của My tasks.
-- `create_upload_link` (2026-12-01): cho agent có shell tải tệp trên máy lên cùng các nơi như `add_link` (quyền như web: Biên tập trở lên, My files chỉ chủ); trả `url` ký (`POST /mcp-uploads/{token}`, ngoài nhóm web), `expires_at`, lệnh `curl -F file=@…` mẫu. Link sống 10 phút, nhận đúng một tệp (mã dùng một lần trong Cache, lấy ra trong khóa); lúc tải lên kiểm lại chữ ký, hạn, tài khoản còn hoạt động, quyền; giới hạn 30 lần/phút mỗi IP. Tệp theo BR20 (`DocumentService::upload`). `inline = true` chỉ cho việc, page và ảnh png, jpeg, gif, webp: không hiện ở Attachments, Documents; trả `/attachments/<id>` để viết `![](...)`. Trả `{attachment_id, name, url, batch_id}` (undo được). Không nhận base64 hay URL để máy chủ tự tải. Giới hạn chấp nhận: link gắn với người dùng, không gắn chìa OAuth, nên thu hồi ứng dụng thì link đã cấp còn dùng được tới hết 10 phút; gửi thiếu tệp hay ảnh inline sai loại thì link còn dùng được, nhưng tệp bị chặn hay quá cỡ (BR20) vẫn tiêu link, xin link mới; không có hạn mức dung lượng theo người, như tải lên ở web.
+- `create_upload_link` (2026-12-01): cho agent có shell tải tệp trên máy lên cùng các nơi như `add_link` (quyền như web: Biên tập trở lên, My files chỉ chủ); trả `url` ký (`POST /mcp-uploads/{token}`, ngoài nhóm web), `expires_at`, lệnh `curl -F file=@…` mẫu. Link sống 10 phút, nhận đúng một tệp (mã dùng một lần trong Cache, lấy ra trong khóa); lúc tải lên kiểm lại chữ ký, hạn, tài khoản còn hoạt động, quyền; giới hạn 30 lần/phút mỗi IP. Tệp theo BR05.01 (`DocumentService::upload`). `inline = true` chỉ cho việc, page và ảnh png, jpeg, gif, webp: không hiện ở Attachments, Documents; trả `/attachments/<id>` để viết `![](...)`. Trả `{attachment_id, name, url, batch_id}` (undo được). Không nhận base64 hay URL để máy chủ tự tải. Giới hạn chấp nhận: link gắn với người dùng, không gắn chìa OAuth, nên thu hồi ứng dụng thì link đã cấp còn dùng được tới hết 10 phút; gửi thiếu tệp hay ảnh inline sai loại thì link còn dùng được, nhưng tệp bị chặn hay quá cỡ (BR05.01) vẫn tiêu link, xin link mới; không có hạn mức dung lượng theo người, như tải lên ở web.
 - `create_tasks`: 1–50 việc ở My tasks, dự án hoặc làm việc con, kèm người phụ trách, ngày, field, phụ thuộc.
-- `update_tasks`: sửa 1–50 việc (chỉ trường gửi lên; null để xóa): tên, mô tả (thay cả), ngày, lặp, ước tính, mốc, field, người phụ trách, dự án, việc cha, danh sách việc chờ, hoàn thành, mở lại; `add_collaborators`, `remove_collaborators` (BR116: chỉ đổi collaborator thì Commenter cũng làm được, tự thêm, bỏ mình chỉ cần xem được việc). `get_task` trả `collaborators`.
+- `update_tasks`: sửa 1–50 việc (chỉ trường gửi lên; null để xóa): tên, mô tả (thay cả), ngày, lặp, ước tính, mốc, field, người phụ trách, dự án, việc cha, danh sách việc chờ, hoàn thành, mở lại; `add_collaborators`, `remove_collaborators` (BR02.04: chỉ đổi collaborator thì Commenter cũng làm được, tự thêm, bỏ mình chỉ cần xem được việc). `get_task` trả `collaborators`.
 - `duplicate_task`: nhân bản việc cấp trên tại chỗ, tên "<title> (copy)".
 - `delete_task` (`#[IsDestructive]`): một việc vào Trash.
-- `undo`: xem BR87.
+- `undo`: xem BR10.06.
 - `add_comment`: bình luận việc dự án, mention thành viên.
 - `update_notifications` (`#[IsIdempotent]`): đánh dấu 1–50 dòng Inbox đã đọc hoặc chưa đọc.
 - `plan_task`: đặt việc của mình vào một ngày (trước hạn) hoặc bỏ.

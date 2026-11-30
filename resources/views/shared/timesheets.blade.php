@@ -1,4 +1,4 @@
-{{-- TIMESHEETS của dự án (như tab Timesheets của Asana; BR108): "My timesheet" chỉ dự án này, chỉ mình thấy (GET /timesheets/{week}?project=);
+{{-- TIMESHEETS của dự án (như tab Timesheets của Asana; BR07.05): "My timesheet" chỉ dự án này, chỉ mình thấy (GET /timesheets/{week}?project=);
      dải "only visible to you" có ✕ (nhớ ở trình duyệt), tuần, Search, "…"; nộp tuần và Time review ở trang Timesheets.
      Sits inside taskView; modules/timesheet.js, timesheets/partials. --}}
 <template x-if="type === 'timesheets'">

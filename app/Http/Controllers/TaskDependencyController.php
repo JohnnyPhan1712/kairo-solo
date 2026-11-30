@@ -8,7 +8,7 @@ use App\Services\TaskPresenter;
 use Illuminate\Http\Request;
 
 /**
- * Module Việc và Inbox (UC08, BR08). Phụ trách: Quân.
+ * Module Việc và Inbox (UC02.06, BR02.11). Phụ trách: Quân.
  */
 class TaskDependencyController extends Controller
 {

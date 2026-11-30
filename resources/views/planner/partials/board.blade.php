@@ -19,7 +19,7 @@
              between columns end with the content --}}
         <div class="flex-1 min-h-0 overflow-auto" x-ref="days">
             <div class="flex w-max min-h-0 items-stretch py-2">
-                {{-- Open tasks planned before today, or whose last block passed (BR27): drag them onto a day --}}
+                {{-- Open tasks planned before today, or whose last block passed (BR06.07): drag them onto a day --}}
                 <template x-if="view.previous.items.length">
                     <section class="w-[300px] shrink-0 flex flex-col px-2" aria-label="From previous days">
                         <header class="pt-2 pb-2 text-center">

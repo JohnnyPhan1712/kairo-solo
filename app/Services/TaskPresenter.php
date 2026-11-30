@@ -42,7 +42,7 @@ class TaskPresenter
             ->where(fn ($w) => $w->where('time_entries.user_id', $viewer->id)->orWhereHas('project', fn ($p) => $p->where('time_tracking', true)))], 'minutes');
     }
 
-    /** BR10: field cá nhân của người khác không gửi xuống. */
+    /** BR03.04: field cá nhân của người khác không gửi xuống. */
     private function visibleFields(array $ids, User $viewer): array
     {
         return $ids ? Field::whereIn('id', $ids)->where(fn ($q) => $q->whereNotNull('project_id')->orWhere('user_id', $viewer->id))->pluck('id')->all() : [];
@@ -85,7 +85,7 @@ class TaskPresenter
             'repeat' => $task->repeat ?? '',
             'due' => TaskDates::formatDue($task->due_at, $tz),
             'estimate' => $task->estimate_minutes, // G4: của việc, mọi người xem được việc đều thấy
-            'actual' => $timed ? (int) $task->getAttribute('actual_minutes') : null, // BR105: không có khi việc không ghi giờ với người xem
+            'actual' => $timed ? (int) $task->getAttribute('actual_minutes') : null, // BR07.01: không có khi việc không ghi giờ với người xem
             // Đợt 17: Planned là của người phụ trách, người khác không nhận
             'planned' => $mine ? ($task->planned_on?->toDateString() ?? '') : '',
             'project' => $task->project?->only('id', 'name'),

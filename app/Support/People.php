@@ -22,7 +22,7 @@ class People
             'compact' => (bool) $u->compact,
             'rowNumbers' => (bool) $u->row_numbers,
             'browserNotify' => (bool) $u->browser_notify,
-            'timeTracking' => (bool) $u->time_tracking, // 2026-11-30: Time tracking của My tasks (BR105)
+            'timeTracking' => (bool) $u->time_tracking, // 2026-11-30: Time tracking của My tasks (BR07.01)
             'away' => ProfileController::awayOf($u),
         ];
     }

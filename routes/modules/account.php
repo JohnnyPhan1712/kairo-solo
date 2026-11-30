@@ -1,11 +1,11 @@
 <?php
 
-// Module Tài khoản (UC01–UC03). Phụ trách: Phát.
+// Module Tài khoản (UC01.01–UC01.03). Phụ trách: Phát.
 // Đường dẫn của module (bảng 2.16, chương 2):
 //   GET, PATCH   /profile                (hồ sơ, mật khẩu, múi giờ, giờ làm việc)
 //   POST, DELETE /settings/emails        (email phụ; GET .../verify có chữ ký)
 //   Đăng ký, đăng nhập, đăng xuất: routes/auth.php (Breeze)
-//   Không có xóa tài khoản: tài khoản chỉ bị khóa (BR43)
+//   Không có xóa tài khoản: tài khoản chỉ bị khóa (BR13.03)
 
 use App\Http\Controllers\ConnectedAppController;
 use App\Http\Controllers\ProfileController;

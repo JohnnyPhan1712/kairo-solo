@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Services\DocumentService;
 
 /**
- * Module Tài liệu (UC24). Bảng 2.3, BR15, BR20.
+ * Module Tài liệu (UC05.02). Bảng 2.3, BR04.04, BR05.01.
  */
 class PagePolicy
 {

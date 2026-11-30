@@ -62,7 +62,7 @@ class TemplateController extends Controller
         return response()->noContent();
     }
 
-    /** Thẻ ở Template gallery (BR115): tên, section kèm vài việc (mốc) để xem trước, field, tab, mốc; số việc, số ngày từ ngày bắt đầu tới ngày xa nhất (BR112); lần dùng gần nhất. */
+    /** Thẻ ở Template gallery (BR04.14): tên, section kèm vài việc (mốc) để xem trước, field, tab, mốc; số việc, số ngày từ ngày bắt đầu tới ngày xa nhất (BR04.13); lần dùng gần nhất. */
     public static function presentProject(ProjectTemplate $t): array
     {
         $c = $t->content;

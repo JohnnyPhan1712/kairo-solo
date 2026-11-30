@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Chủ dự án chỉ lưu ở project_members.role = owner (BR13).
+ * Chủ dự án chỉ lưu ở project_members.role = owner (BR04.01).
  *
  * @property-read int $route_color
  */
@@ -22,13 +22,13 @@ class Project extends Model
 {
     use Auditable, SoftDeletes;
 
-    /** Nhãn Set status như Asana, null là chưa đặt; từ 2026-11-30 theo bài cập nhật mới nhất (StatusUpdate, BR110). */
+    /** Nhãn Set status như Asana, null là chưa đặt; từ 2026-11-30 theo bài cập nhật mới nhất (StatusUpdate, BR04.07). */
     const STATUSES = ['on_track', 'at_risk', 'off_track', 'on_hold', 'complete', 'dropped'];
 
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
         'fields' => ['name', 'archived_at', 'status', 'due_date', 'color'],
-        'cascade' => ['tasks', 'messages', 'statusUpdates', 'pages', 'attachments'], // BR14, BR41
+        'cascade' => ['tasks', 'messages', 'statusUpdates', 'pages', 'attachments'], // BR04.05, BR12.07
     ];
 
     protected function casts(): array
@@ -97,14 +97,14 @@ class Project extends Model
         return self::$roles[$key];
     }
 
-    /** Biên tập trở lên, dự án chưa lưu trữ, chưa xóa (Bảng 2.3, BR15). */
+    /** Biên tập trở lên, dự án chưa lưu trữ, chưa xóa (Bảng 2.3, BR04.04). */
     public function isEditableBy(?User $user): bool
     {
         return ! $this->archived_at && ! $this->trashed()
             && in_array($this->roleOf($user), ProjectMember::WORKERS);
     }
 
-    /** BR16: viết bình luận, trả lời message: thêm Commenter, dự án chưa lưu trữ, chưa xóa. */
+    /** BR04.06: viết bình luận, trả lời message: thêm Commenter, dự án chưa lưu trữ, chưa xóa. */
     public function canCommentBy(?User $user): bool
     {
         return $this->isEditableBy($user)

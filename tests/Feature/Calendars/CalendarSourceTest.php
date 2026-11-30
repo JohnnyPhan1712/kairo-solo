@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-/** Nguồn lịch .ics: UC28–UC30 (BR31, BR32, NFR04, NFR05, NFR08). */
+/** Nguồn lịch .ics: UC09.01–UC09.03 (BR09.01, BR09.03, NFR04, NFR05, NFR08). */
 class CalendarSourceTest extends TestCase
 {
     use RefreshDatabase;
@@ -90,7 +90,7 @@ class CalendarSourceTest extends TestCase
         $this->assertSame('Chapter 3', CalendarEvent::where('uid', 'a')->value('description'));
         $this->assertTrue(CalendarEvent::where('uid', 'b')->value('all_day'));
 
-        // BR32 (rà soát N1): nguồn calendar chỉ là giờ bận, không tạo việc nào, kể cả sự kiện cả ngày (Assignment due)
+        // BR09.03 (rà soát N1): nguồn calendar chỉ là giờ bận, không tạo việc nào, kể cả sự kiện cả ngày (Assignment due)
         $this->assertSame(0, Task::count());
     }
 
@@ -417,7 +417,7 @@ class CalendarSourceTest extends TestCase
 
     /**
      * Rà soát N1: nguồn Event không tạo việc nào (kể cả hạn, cả ngày); 2026-11-19: cũng không Convert được. Nguồn Task Convert mọi
-     * sự kiện: có độ dài thì ước lượng = độ dài, khối giờ đúng giờ sự kiện, hạn lúc kết thúc (BR25); cả ngày thì hạn cả ngày.
+     * sự kiện: có độ dài thì ước lượng = độ dài, khối giờ đúng giờ sự kiện, hạn lúc kết thúc (BR06.04); cả ngày thì hạn cả ngày.
      */
     public function test_an_event_calendar_makes_no_tasks_and_a_timed_event_converts_to_a_planned_task(): void
     {
@@ -437,7 +437,7 @@ class CalendarSourceTest extends TestCase
         $task = Task::sole();
         $this->assertSame(now()->addDays(2)->format('Y-m-d').' 10:00', $task->due_at->format('Y-m-d H:i')); // hạn lúc kết thúc
         $this->assertSame(120, $task->estimate_minutes);
-        $this->assertNull($task->start_date); // cùng ngày với hạn (BR07)
+        $this->assertNull($task->start_date); // cùng ngày với hạn (BR02.10)
         $block = $task->timeBlocks()->sole();
         $this->assertSame([$lab->start_at->toIso8601String(), $lab->end_at->toIso8601String()], [$block->start_at->toIso8601String(), $block->end_at->toIso8601String()]);
         $res->assertJsonPath('block.id', (string) $block->id);

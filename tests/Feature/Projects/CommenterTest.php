@@ -8,7 +8,7 @@ use App\Models\Task;
 use App\Models\User;
 use Tests\Feature\Mcp\McpTestCase;
 
-/** Vai trò Commenter (2026-11-30; BR13, BR16): xem, bình luận việc và page, trả lời message; không sửa gì khác, không được giao việc. */
+/** Vai trò Commenter (2026-11-30; BR04.01, BR04.06): xem, bình luận việc và page, trả lời message; không sửa gì khác, không được giao việc. */
 class CommenterTest extends McpTestCase
 {
     private Project $team;

@@ -15,7 +15,7 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
- * Module Tài khoản (UC03): hồ sơ, mật khẩu, múi giờ, giờ làm việc từng ngày. Đợt 25: các mục của hộp Settings
+ * Module Tài khoản (UC01.03): hồ sơ, mật khẩu, múi giờ, giờ làm việc từng ngày. Đợt 25: các mục của hộp Settings
  * (Profile, Account, Display) và Out of office; lưu xong quay lại trang trước (là phần thân hộp khi gửi từ hộp).
  */
 class ProfileController extends Controller

@@ -7,8 +7,8 @@ use App\Models\User;
 use Sabre\VObject\Component\VCalendar;
 
 /**
- * Link iCal của lịch kế hoạch (BR34, 2026-11-29): khối giờ và việc định làm trong ngày (planned_on) của chính chủ link, từ 30
- * ngày trước tới 90 ngày sau. Không có hạn (BR73 đã ghi thẳng lên Google), mô tả, bình luận, tệp của việc; không có việc trong
+ * Link iCal của lịch kế hoạch (BR09.09, 2026-11-29): khối giờ và việc định làm trong ngày (planned_on) của chính chủ link, từ 30
+ * ngày trước tới 90 ngày sau. Không có hạn (BR09.07 đã ghi thẳng lên Google), mô tả, bình luận, tệp của việc; không có việc trong
  * Trash hay của dự án mình đã rời (visibleTo). UID cố định để ứng dụng lịch cập nhật sự kiện thay vì nhân đôi.
  */
 class PlanFeedService

@@ -8,7 +8,7 @@ use App\Services\BudgetService;
 use App\Services\TimeEntryService;
 use Illuminate\Http\Request;
 
-/** Budget, đơn giá của dự án (UC69, BR106): chỉ Chủ dự án. */
+/** Budget, đơn giá của dự án (UC07.03, BR07.03): chỉ Chủ dự án. */
 class BudgetController extends Controller
 {
     public function __construct(private BudgetService $budgets) {}

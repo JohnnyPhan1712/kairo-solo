@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * FR38: ghi audit_logs qua sự kiện model. Model khai báo:
  *   protected array $audit = [
  *       'events'  => ['created', 'updated', 'deleted'],  // sự kiện được ghi (restored luôn ghi khi có deleted)
- *       'fields'  => ['title', ...],                     // trường được ghi khi sửa (BR39)
- *       'cascade' => ['subtasks', ...],                  // quan hệ xóa mềm kèm, chung lô (BR41)
+ *       'fields'  => ['title', ...],                     // trường được ghi khi sửa (BR12.01)
+ *       'cascade' => ['subtasks', ...],                  // quan hệ xóa mềm kèm, chung lô (BR12.07)
  *       'except'  => ['owner_flag'],                     // cột không lưu vào nhật ký (cột sinh, bí mật)
  *   ];
  */

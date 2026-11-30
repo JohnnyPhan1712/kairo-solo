@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Budget theo tiền hoặc theo giờ (BR106, 2026-11-30): mỗi kiểu giữ số riêng; dự án cũ là tiền
+// Budget theo tiền hoặc theo giờ (BR07.03, 2026-11-30): mỗi kiểu giữ số riêng; dự án cũ là tiền
 return new class extends Migration
 {
     public function up(): void

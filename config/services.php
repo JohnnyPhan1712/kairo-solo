@@ -28,7 +28,7 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    // UC31: Mailgun Inbound Routes chuyển email tới {inbox_token}@domain về webhook; khóa ký của Mailgun (NFR05)
+    // UC09.08: Mailgun Inbound Routes chuyển email tới {inbox_token}@domain về webhook; khóa ký của Mailgun (NFR05)
     'inbound_email' => [
         'signing_key' => env('MAILGUN_WEBHOOK_SIGNING_KEY'),
         'domain' => env('INBOUND_EMAIL_DOMAIN', 'inbox.kairo.test'),

@@ -23,15 +23,15 @@ Table users {
   remind_week_before boolean [not null, default: true]
   daily_digest boolean [not null, default: true, note: 'email buổi sáng "Your day"']
   daily_digest_sent_on date [note: 'chống gửi hai lần trong ngày']
-  mention_digest boolean [not null, default: true, note: 'email @mention và trả lời (UC34)']
+  mention_digest boolean [not null, default: true, note: 'email @mention và trả lời (UC11.01)']
   notify_unblocked boolean [not null, default: true, note: 'email khi việc đang chờ đã xong']
-  timesheet_reminder boolean [not null, default: true, note: 'nhắc Inbox nộp timesheet (BR108)']
+  timesheet_reminder boolean [not null, default: true, note: 'nhắc Inbox nộp timesheet (BR07.05)']
   timesheet_remind_day tinyint [not null, default: 5, note: 'ngày nhắc, ISO 1 thứ Hai … 7 Chủ nhật']
   timesheet_remind_at time [not null, default: '16:00', note: 'giờ nhắc, giờ địa phương']
   timesheet_prepopulate boolean [not null, default: true, note: 'Timesheets: tự thêm việc mình phụ trách tới hạn trong tuần']
-  timesheet_reviewer_id bigint [note: 'người duyệt timesheet do quản trị viên chỉ định; null: Chủ dự án duyệt (BR108)']
+  timesheet_reviewer_id bigint [note: 'người duyệt timesheet do quản trị viên chỉ định; null: Chủ dự án duyệt (BR07.05)']
   timesheet_reminded_on date [note: 'thứ Hai của tuần đã nhắc']
-  time_tracking boolean [not null, default: false, note: 'Time tracking của My tasks: ghi giờ mọi việc mình phụ trách (BR105)']
+  time_tracking boolean [not null, default: false, note: 'Time tracking của My tasks: ghi giờ mọi việc mình phụ trách (BR07.01)']
   email_assigned boolean [not null, default: true, note: 'email khi được giao việc']
   email_comments boolean [not null, default: true, note: 'email bình luận']
   email_completed boolean [not null, default: true, note: 'email khi việc hoàn thành']
@@ -55,10 +55,10 @@ Table users {
   nav json [note: 'thứ tự và ẩn/hiện mục thanh bên [{key, on}]']
   doc_categories json [note: 'danh mục Documents của My tasks [{id, name, color}]']
   inbox_token varchar(64) [not null, unique, note: 'địa chỉ nhận email']
-  calendar_token text [note: 'link iCal lịch kế hoạch (BR34), mã hóa; null = chưa tạo']
+  calendar_token text [note: 'link iCal lịch kế hoạch (BR09.09), mã hóa; null = chưa tạo']
   created_at timestamp
   updated_at timestamp
-  Note: 'Tài khoản không bị xóa, chỉ bị khóa (BR43)'
+  Note: 'Tài khoản không bị xóa, chỉ bị khóa (BR13.03)'
 }
 
 Table away_ranges {
@@ -99,21 +99,21 @@ Table reminder_logs {
 
 Table projects {
   id bigint [pk, increment]
-  name varchar(100) [not null, note: 'tối đa 100 ký tự (UC16)']
+  name varchar(100) [not null, note: 'tối đa 100 ký tự (UC04.01)']
   color varchar(20)
-  status varchar(16) [note: 'nhãn của bài cập nhật mới nhất (BR110)']
+  status varchar(16) [note: 'nhãn của bài cập nhật mới nhất (BR04.07)']
   description mediumtext [note: 'mô tả dự án, HTML đã lọc']
   due_date date [note: 'hạn của cả dự án']
   archived_at timestamp
   dependency_shift varchar(16) [not null, default: 'none', note: 'dời theo phụ thuộc: none | maintain | consume']
   work_days varchar(10) [not null, default: 'all', note: 'all | business (T2–T6)']
-  time_tracking boolean [not null, default: false, note: 'bật ghi giờ (BR105)']
+  time_tracking boolean [not null, default: false, note: 'bật ghi giờ (BR07.01)']
   column_access json [note: 'quyền sửa cột có sẵn (Assignee, Due date, Estimated time)']
   doc_categories json [note: 'danh mục Documents của dự án [{id, name, color}]']
   created_at timestamp
   updated_at timestamp
   deleted_at timestamp
-  Note: 'Chủ dự án chỉ lưu ở project_members.role (BR13)'
+  Note: 'Chủ dự án chỉ lưu ở project_members.role (BR04.01)'
 }
 
 Table project_members {
@@ -123,7 +123,7 @@ Table project_members {
   role varchar(10) [not null, note: 'owner | editor | commenter | viewer']
   owner_flag tinyint [note: 'cột sinh: 1 khi owner, ngược lại NULL']
   starred boolean [not null, default: false]
-  status_reminder boolean [not null, default: false, note: 'BR114: nhắc viết bài thứ Sáu']
+  status_reminder boolean [not null, default: false, note: 'BR04.08: nhắc viết bài thứ Sáu']
   status_reminded_on date
   Indexes {
     (project_id, user_id) [unique]
@@ -142,7 +142,7 @@ Table project_invitations {
   accepted_at timestamp
   created_at timestamp
 
-  Note: 'BR17: mỗi email một lời mời đang chờ trong một dự án; mỗi dự án tối đa một invite link đang bật cho mỗi vai trò. Kiểm tra trong MembershipService (MySQL không có chỉ mục duy nhất có điều kiện)'
+  Note: 'BR04.02: mỗi email một lời mời đang chờ trong một dự án; mỗi dự án tối đa một invite link đang bật cho mỗi vai trò. Kiểm tra trong MembershipService (MySQL không có chỉ mục duy nhất có điều kiện)'
 }
 
 Table status_updates {
@@ -152,8 +152,8 @@ Table status_updates {
   status varchar(20) [not null, note: 'on_track | at_risk | off_track | on_hold | complete | dropped']
   title varchar(255) [not null]
   body mediumtext [note: 'HTML đã lọc']
-  highlights json [note: 'BR114: mục nổi bật, ảnh chụp số liệu']
-  fields json [note: 'BR114: field hiện ở bài: owner, dates']
+  highlights json [note: 'BR04.08: mục nổi bật, ảnh chụp số liệu']
+  fields json [note: 'BR04.08: field hiện ở bài: owner, dates']
   edited_at timestamp
   created_at timestamp
   updated_at timestamp
@@ -185,7 +185,7 @@ Table messages {
   author_id bigint [not null]
   title varchar(255) [not null]
   body text [not null]
-  body_text text [note: 'chữ thuần của body để tìm kiếm (BR59), model ghi ở saving']
+  body_text text [note: 'chữ thuần của body để tìm kiếm (BR03.06), model ghi ở saving']
   mentions json [note: 'mảng user_id được nhắc']
   edited_at timestamp
   last_activity_at timestamp [note: 'message hoặc trả lời mới nhất']
@@ -206,7 +206,7 @@ Table comments {
   quote text [note: 'đoạn chữ lúc bình luận (comment của page)']
   author_id bigint [not null]
   body text [not null]
-  body_text text [note: 'chữ thuần của body để tìm kiếm (BR59)']
+  body_text text [note: 'chữ thuần của body để tìm kiếm (BR03.06)']
   mentions json
   edited_at timestamp
   resolved_at timestamp [note: 'đã giải quyết; ở bình luận đầu luồng']
@@ -258,21 +258,21 @@ Table tasks {
   parent_id bigint [note: 'việc con một cấp']
   creator_id bigint [not null]
   assignee_id bigint
-  assigned_by bigint [note: 'người đặt người phụ trách gần nhất; NULL khi chưa giao hoặc hệ thống giao (BR03)']
+  assigned_by bigint [note: 'người đặt người phụ trách gần nhất; NULL khi chưa giao hoặc hệ thống giao (BR02.03)']
   assigned_at timestamp [note: 'lúc đặt người phụ trách']
   title varchar(255) [not null]
   description text
-  description_text text [note: 'chữ thuần của description để tìm kiếm (BR59)']
+  description_text text [note: 'chữ thuần của description để tìm kiếm (BR03.06)']
   status varchar(10) [not null, note: 'todo | done; CHECK tasks_chk_3']
   start_date date [note: 'không sau ngày của due_at; mốc thì NULL']
   start_time time [note: 'giờ bắt đầu, chỉ có khi có start_date']
   due_at datetime
   repeat varchar(32) [note: 'daily | weekly:<thứ> | monthly | yearly | periodic:<n>']
-  estimate_minutes smallint [note: 'thời lượng ước tính, 5–1440 phút (BR30)']
-  planned_on date [note: 'ngày định làm, chưa có giờ; NULL khi giao lại, bỏ giao, thành mốc, tạo khối giờ (BR30)']
+  estimate_minutes smallint [note: 'thời lượng ước tính, 5–1440 phút (BR06.01)']
+  planned_on date [note: 'ngày định làm, chưa có giờ; NULL khi giao lại, bỏ giao, thành mốc, tạo khối giờ (BR06.01)']
   is_milestone boolean [not null, default: false]
-  position double [note: 'thứ tự tự xếp trong dự án (BR22); số lẻ khi kéo vào giữa hai việc']
-  my_position double [note: 'thứ tự trong My tasks của người phụ trách (BR22)']
+  position double [note: 'thứ tự tự xếp trong dự án (BR03.02); số lẻ khi kéo vào giữa hai việc']
+  my_position double [note: 'thứ tự trong My tasks của người phụ trách (BR03.02)']
   source varchar(10) [not null, default: 'manual', note: 'manual | ics | email']
   source_ref varchar(255)
   field_values json [note: 'khóa là id của field, gồm Section và Story points']
@@ -297,7 +297,7 @@ Table task_dependencies {
 }
 
 Table task_collaborators {
-  task_id bigint [pk, note: 'việc dự án (BR116, 2026-12-01); xóa việc thì xóa theo']
+  task_id bigint [pk, note: 'việc dự án (BR02.04, 2026-12-01); xóa việc thì xóa theo']
   user_id bigint [pk, note: 'thành viên dự án theo dõi việc']
   created_at datetime [note: 'rỗng: chạy bù lúc thêm bảng, email gom coi như theo dõi từ đầu']
   Indexes {
@@ -319,7 +319,7 @@ Table time_blocks {
 Table time_entries {
   id bigint [pk, increment]
   task_id bigint [note: 'null khi việc bị xóa hẳn']
-  project_id bigint [note: 'dự án của việc lúc ghi, không đổi khi việc chuyển đi (BR105); null: việc riêng, ghi qua Time tracking của My tasks']
+  project_id bigint [note: 'dự án của việc lúc ghi, không đổi khi việc chuyển đi (BR07.01); null: việc riêng, ghi qua Time tracking của My tasks']
   user_id bigint [not null, note: 'người ghi']
   minutes smallint [not null, note: '1–1440']
   spent_on date [not null]
@@ -335,7 +335,7 @@ Table time_entries {
 }
 
 Table timers {
-  user_id bigint [pk, note: 'mỗi người tối đa một đồng hồ; có dòng là đang chạy (BR109)']
+  user_id bigint [pk, note: 'mỗi người tối đa một đồng hồ; có dòng là đang chạy (BR07.02)']
   task_id bigint [not null]
   started_at timestamp [not null]
   Indexes {
@@ -346,13 +346,13 @@ Table timers {
 Table project_budgets {
   project_id bigint [pk]
   enabled boolean [not null, default: false]
-  kind varchar(4) [not null, default: 'cost', note: 'cost | time (BR106)']
-  amount decimal(15,2) [note: 'chưa nhập thì null; chỉ Chủ dự án thấy (BR106)']
+  kind varchar(4) [not null, default: 'cost', note: 'cost | time (BR07.03)']
+  amount decimal(15,2) [note: 'chưa nhập thì null; chỉ Chủ dự án thấy (BR07.03)']
   minutes int [note: 'budget theo giờ, unsigned; chưa nhập thì null']
   entries varchar(12) [not null, default: 'all', note: 'all | billable | non_billable: giờ tính vào Actual']
   currency char(3) [not null, default: 'VND', note: 'VND, USD, EUR; không quy đổi']
   alert_percent tinyint [not null, default: 80, note: '1–99']
-  alerted tinyint [not null, default: 0, note: 'mức đã báo Inbox: 0, alert_percent, 100 (BR107)']
+  alerted tinyint [not null, default: 0, note: 'mức đã báo Inbox: 0, alert_percent, 100 (BR07.04)']
   created_at timestamp
   updated_at timestamp
 }
@@ -360,7 +360,7 @@ Table project_budgets {
 Table timesheet_submissions {
   id bigint [pk, increment]
   user_id bigint [not null]
-  week date [not null, note: 'thứ Hai; không có dòng là chưa nộp, Recall submission thì xóa (BR108)']
+  week date [not null, note: 'thứ Hai; không có dòng là chưa nộp, Recall submission thì xóa (BR07.05)']
   status varchar(10) [not null, default: 'submitted', note: 'submitted (In review) | approved | rejected']
   note text [note: 'ghi chú của người nộp']
   submitted_by bigint [note: 'khác user_id: nộp hộ; null: nộp trước 2026-11-30']
@@ -438,7 +438,7 @@ Table pages {
   icon varchar(32)
   content json [note: 'tài liệu của editor']
   content_text text [note: 'văn bản thuần để tìm']
-  version varchar(12) [note: 'BR21: mã phiên bản của title + content, đổi mỗi lần ghi']
+  version varchar(12) [note: 'BR05.02: mã phiên bản của title + content, đổi mỗi lần ghi']
   position int [not null]
   wide boolean [not null, default: false, note: 'độ rộng Wide']
   category varchar(20) [note: 'id option trong doc_categories']
@@ -484,7 +484,7 @@ Table calendar_sources {
   url text [note: 'mã hóa khi lưu; null khi đọc qua Google Calendar API']
   google_calendar_id varchar(255) [note: 'id lịch Google: đọc qua Calendar API thay link (2026-11-27)']
   color varchar(20)
-  kind varchar(10) [not null, default: 'event', note: 'event: chỉ giờ bận, không Convert; task: mọi sự kiện mới thành việc (BR32)']
+  kind varchar(10) [not null, default: 'event', note: 'event: chỉ giờ bận, không Convert; task: mọi sự kiện mới thành việc (BR09.03)']
   sync_minutes smallint [not null, default: 15, note: '5, 15, 30, 60; nguồn mới: task 5, event 30']
   skip_words text [note: 'bỏ sự kiện có tiêu đề chứa cụm này, mỗi dòng một cụm']
   only_words text [note: 'chỉ giữ sự kiện chứa cụm này']
@@ -511,7 +511,7 @@ Table calendar_events {
   organizer varchar(255)
   attendees varchar(1000) [note: 'tên hoặc email, nối bằng dấu phẩy']
   task_id bigint [unique, note: 'việc đã chuyển từ sự kiện']
-  hidden_at timestamp [note: 'người dùng ẩn khỏi Planner và Schedule; đồng bộ lại vẫn giữ (BR35)']
+  hidden_at timestamp [note: 'người dùng ẩn khỏi Planner và Schedule; đồng bộ lại vẫn giữ (BR09.04)']
   Indexes {
     (source_id, uid, recurrence_id) [unique]
     (source_id, start_at)
@@ -576,20 +576,20 @@ Table inbound_emails {
 Table user_emails {
   id bigint [pk, increment]
   user_id bigint [not null, note: 'xóa theo user']
-  email varchar(255) [not null, unique, note: 'email phụ, chỉ để nhận ra người gửi thư tới địa chỉ chung (BR103)']
+  email varchar(255) [not null, unique, note: 'email phụ, chỉ để nhận ra người gửi thư tới địa chỉ chung (BR09.11)']
   verified_at timestamp [note: 'null là chờ xác minh']
   created_at timestamp
   updated_at timestamp
 }
 
-// ---------- Mẫu do người dùng tự lưu (2026-11-05, BR19, FR16) ----------
+// ---------- Mẫu do người dùng tự lưu (2026-11-05, BR04.12, FR16) ----------
 
 Table project_templates {
   id bigint [pk, increment]
   user_id bigint [not null, note: 'chỉ người lưu thấy, dùng, xóa']
   name varchar(100) [not null]
-  content json [not null, note: 'section, field dự án, Work days, tên mốc, tab kèm config; tasks: việc chưa xong kèm ngày tương đối (BR112)']
-  used_at timestamp [note: 'lần gần nhất tạo dự án từ mẫu (BR115)']
+  content json [not null, note: 'section, field dự án, Work days, tên mốc, tab kèm config; tasks: việc chưa xong kèm ngày tương đối (BR04.13)']
+  used_at timestamp [note: 'lần gần nhất tạo dự án từ mẫu (BR04.14)']
   created_at timestamp
   updated_at timestamp
   Indexes {

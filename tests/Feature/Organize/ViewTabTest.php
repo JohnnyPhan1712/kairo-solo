@@ -82,7 +82,7 @@ class ViewTabTest extends TestCase
         $this->deleteJson('/views/board', ['scope' => $scope])->assertOk()->assertJsonPath('def', 'list');
     }
 
-    public function test_tab_changes_keep_br11_and_permissions(): void
+    public function test_tab_changes_keep_view_rules_and_permissions(): void
     {
         [$owner, , $project] = $this->team();
         $scope = (string) $project->id;

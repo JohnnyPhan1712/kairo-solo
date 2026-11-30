@@ -1,4 +1,4 @@
-{{-- BR21: page đã đổi ở nơi khác trong lúc mình sửa (modules/page-conflict.js). Đóng hộp thì chữ vẫn ở editor, chưa lưu; thanh báo ở
+{{-- BR05.02: page đã đổi ở nơi khác trong lúc mình sửa (modules/page-conflict.js). Đóng hộp thì chữ vẫn ở editor, chưa lưu; thanh báo ở
      page mở lại hộp. --}}
 <template x-data x-if="$store.pageConflict.p && $store.pageConflict.p.conflict">
     <div class="fixed inset-0 z-50 grid place-items-start bg-black/55 pt-[12vh]" @click.self="$store.pageConflict.p = null" @keydown.escape.window.prevent="$store.pageConflict.p = null">

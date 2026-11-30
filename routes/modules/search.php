@@ -2,7 +2,7 @@
 
 // Ô tìm kiếm trên thanh trên (việc và dự án mình thấy được).
 //   GET  /search?q=
-//   GET  /search/results?q=&type= (trang kết quả, BR59)
+//   GET  /search/results?q=&type= (trang kết quả, BR03.06)
 
 use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;

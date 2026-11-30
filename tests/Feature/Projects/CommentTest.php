@@ -11,7 +11,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Bình luận của việc: UC19 (BR16, BR40). */
+/** Bình luận của việc: UC04.07 (BR04.06, BR12.04). */
 class CommentTest extends TestCase
 {
     use RefreshDatabase;
@@ -72,7 +72,7 @@ class CommentTest extends TestCase
         $this->actingAs($this->editor)->patchJson("/comments/$id", ['body' => 'second'])->assertOk()->assertJson(['body' => 'second', 'edited' => true]);
         $this->assertDatabaseHas('audit_logs', ['auditable_type' => 'comment', 'auditable_id' => $id, 'action' => 'updated']);
 
-        // Bị hạ xuống Chỉ xem thì không sửa được bình luận cũ của mình nữa (BR16)
+        // Bị hạ xuống Chỉ xem thì không sửa được bình luận cũ của mình nữa (BR04.06)
         $this->project->members()->where('user_id', $this->editor->id)->update(['role' => ProjectMember::VIEWER]);
         $this->patchJson("/comments/$id", ['body' => 'third'])->assertForbidden();
     }
@@ -85,7 +85,7 @@ class CommentTest extends TestCase
         $this->patchJson("/comments/$id", ['body' => $raw])->assertOk()->assertJson(['edited' => false]);
     }
 
-    public function test_an_empty_editor_paragraph_is_an_empty_comment(): void // UC19 3c
+    public function test_an_empty_editor_paragraph_is_an_empty_comment(): void // UC04.07 3c
     {
         $this->actingAs($this->editor)->postJson($this->url(), ['body' => '<p></p><p> </p>'])->assertJsonValidationErrors('body');
         $id = $this->postJson($this->url(), ['body' => '<p><img src="/attachments/1" alt="shot"></p>'])->assertCreated()->json('id'); // chỉ ảnh vẫn là bình luận

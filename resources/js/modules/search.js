@@ -18,7 +18,7 @@ const remember = (item) => {
 };
 
 export default function register(Alpine) {
-    // BR59, trang kết quả (search/results): đổi một bộ lọc là tải lại trang; Date range đợi đủ hai ngày
+    // BR03.06, trang kết quả (search/results): đổi một bộ lọc là tải lại trang; Date range đợi đủ hai ngày
     Alpine.data('searchFilters', (due) => ({
         due,
         go(e) {
@@ -43,7 +43,7 @@ export default function register(Alpine) {
         timer: null,
 
         init() {
-            // Trang kết quả (BR59): ô giữ từ khóa đang xem, như Asana
+            // Trang kết quả (BR03.06): ô giữ từ khóa đang xem, như Asana
             if (location.pathname === '/search/results') this.q = new URLSearchParams(location.search).get('q') || '';
             // Trang dự án: ghi dự án vào Recents khi tải
             const m = location.pathname.match(/^\/projects\/(\d+)\/?$/);
@@ -184,7 +184,7 @@ export default function register(Alpine) {
         go(e) {
             // Chưa gõ gì (Recents, danh sách theo chip) thì phải chọn dòng bằng ↑ ↓ trước, tránh nhảy trang khi bấm Enter nhầm
             if (e?.isComposing || e?.keyCode === 229) return; // Enter chốt chữ của bộ gõ (IME), không phải mở kết quả
-            // BR59 (như Asana "Enter to view all results"): đã gõ chữ mà chưa chọn dòng thì sang trang kết quả
+            // BR03.06 (như Asana "Enter to view all results"): đã gõ chữ mà chưa chọn dòng thì sang trang kết quả
             if (this.term && !this.person && this.active < 0) return this.viewAll();
             const r = this.flat[this.person ? Math.max(this.active, 0) : this.active];
             if (!this.open || !r) return;

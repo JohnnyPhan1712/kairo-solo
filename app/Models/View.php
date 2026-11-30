@@ -12,12 +12,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[WithoutTimestamps]
 class View extends Model
 {
-    // BR11: tab tạo sẵn
+    // BR03.01: tab tạo sẵn
     const MY_TASKS = ['list', 'board', 'calendar', 'dashboard', 'documents', 'meetings'];
 
     const PROJECT = ['overview', 'list', 'board', 'timeline', 'calendar', 'dashboard', 'documents', 'messages', 'meetings'];
 
-    // BR115: tab chọn được khi tạo dự án trống (theo thứ tự này)
+    // BR04.14: tab chọn được khi tạo dự án trống (theo thứ tự này)
     const CHOICES = [...self::PROJECT, 'timesheets', 'workload'];
 
     protected function casts(): array

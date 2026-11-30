@@ -63,7 +63,7 @@ class InboxNotificationsTest extends TestCase
         $this->getJson('/inbox/peek')->assertJson(['count' => 3, 'last' => ['title' => 'Late spec']]);
     }
 
-    /** BR03: việc được giao là một dòng thường, lưu trữ được, Archive all lưu trữ cả nó; giao lại thì dòng cũ lên đầu, chưa đọc. */
+    /** BR02.03: việc được giao là một dòng thường, lưu trữ được, Archive all lưu trữ cả nó; giao lại thì dòng cũ lên đầu, chưa đọc. */
     public function test_an_assigned_task_is_a_plain_row(): void
     {
         $task = Task::create(['creator_id' => $this->owner->id, 'title' => 'Fix form', 'project_id' => $this->project->id, 'status' => Task::TODO]);

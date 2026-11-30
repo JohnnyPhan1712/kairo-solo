@@ -1,5 +1,5 @@
 {{-- Đợt 25: Project settings như Asana (hộp, cột tab trái), chỉ chủ dự án: Project details (Name, Owner chỉ xem, Due date, Project description),
-     Dependencies (cách dời ngày, cùng giá trị với Timeline › Layout options), Scheduling (Work days), Time & budget (BR105). Không có
+     Dependencies (cách dời ngày, cùng giá trị với Timeline › Layout options), Scheduling (Work days), Time & budget (BR07.01). Không có
      Portfolios, Notifications (chốt với người dùng). Lưu ngay khi đổi như Asana. Nằm trong projectHead (và taskView). --}}
 @php
     $owners = $project->users()->wherePivot('role', \App\Models\ProjectMember::OWNER)->orderBy('name')->pluck('name');
@@ -69,7 +69,7 @@
                             </select></label>
                     </div>
 
-                    {{-- Time & budget: công tắc Time tracking (BR105), Budget, đơn giá (BR106, chỉ Chủ dự án; Alpine.data('budgetForm'), tasks/view-budget.js) --}}
+                    {{-- Time & budget: công tắc Time tracking (BR07.01), Budget, đơn giá (BR07.03, chỉ Chủ dự án; Alpine.data('budgetForm'), tasks/view-budget.js) --}}
                     <div x-show="settings === 'time'" x-cloak class="flex max-w-2xl flex-col gap-7">
                         <label class="flex cursor-pointer items-start gap-4">
                             <span class="min-w-0 flex-1"><span class="block text-[16px] font-semibold">Time tracking</span>

@@ -41,7 +41,7 @@ class UpdatePageTool extends KairoTool
         }
         try {
             $batch = $audit->batch(fn () => $docs->updatePage($page, $user, $data));
-        } catch (HttpResponseException) { // BR21: có người vừa lưu giữa lúc đọc và ghi
+        } catch (HttpResponseException) { // BR05.02: có người vừa lưu giữa lúc đọc và ghi
             throw ValidationException::withMessages(['page_id' => 'This page was just changed. Try again.']);
         }
 

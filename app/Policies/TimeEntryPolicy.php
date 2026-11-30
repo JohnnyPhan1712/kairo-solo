@@ -9,7 +9,7 @@ use App\Models\TimeEntry;
 use App\Models\User;
 
 /**
- * Ghi giờ (UC68, BR105): việc có Actual time với mình (Task::tracksTimeFor: dự án bật Time tracking, hoặc Time tracking của My tasks
+ * Ghi giờ (UC07.01, BR07.01): việc có Actual time với mình (Task::tracksTimeFor: dự án bật Time tracking, hoặc Time tracking của My tasks
  * và mình phụ trách); xem khi xem được việc, ghi khi sửa được việc (dự án chưa lưu trữ). Người ghi sửa, xóa giờ của mình; Chủ dự án
  * sửa, xóa giờ của mọi người ở dự án bật Time tracking; trừ khi việc đang trong Trash.
  */

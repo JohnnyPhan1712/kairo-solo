@@ -8,7 +8,7 @@ export default () => ({
     get work() {
         return this.tasks.filter((t) => !t.milestone);
     },
-    // Contribution (BR42): subtasks too, each for its own assignee.
+    // Contribution (BR12.08): subtasks too, each for its own assignee.
     get teamWork() {
         return this.st.items.filter((t) => t.project === this.code && !t.milestone);
     },
@@ -102,7 +102,7 @@ export default () => ({
     },
     // Project: what each member was given and has done (tasks and story points), what is overdue or due soon, and their
     // share of the work: of the story points, or of the tasks while nobody uses points. With Updates and Comments it is
-    // the Contribution table (BR42): someone who left keeps a row as a former member; "Unassigned" shows while a task
+    // the Contribution table (BR12.08): someone who left keeps a row as a former member; "Unassigned" shows while a task
     // has nobody. w = story points bar against the most.
     get team() {
         const w = this.teamWork;
@@ -123,18 +123,18 @@ export default () => ({
         const total = { ...row('Total', w), updates: rows.reduce((s, r) => s + r.updates, 0), comments: rows.reduce((s, r) => s + r.comments, 0) };
         return { rows: rows.map((r) => ({ ...r, w: (r.points / most) * 100 })), total, unsized: w.filter((t) => !this.pts(t)) };
     },
-    // Export CSV of the table (UC41, BR12): the same numbers as on screen, one row per person, then Total.
+    // Export CSV of the table (UC12.05, BR03.05): the same numbers as on screen, one row per person, then Total.
     exportTeam() {
         const head = ['Member', 'Former member', 'Assigned', 'Done', ...(this.usesPoints ? ['Story points done'] : []), 'Updates', 'Comments'];
         const line = (r) => [r.name || 'Unassigned', r.former ? 'yes' : '', r.list.length, r.done.length, ...(this.usesPoints ? [r.donePts] : []), r.updates, r.comments];
         const file = this.st.csv('contribution ' + this.st.pname(this.code), [head, ...this.team.rows.map(line), line(this.team.total)]);
         this.$dispatch('app-toast', 'Downloaded ' + file);
     },
-    // Export evidence (UC41): a printable page the server renders (ProjectController::exportContribution).
+    // Export evidence (UC12.05): a printable page the server renders (ProjectController::exportContribution).
     exportEvidence() {
         window.open(this.evidenceUrl, '_blank');
     },
-    // A member's name opens their tasks and a way to their lines in Activity (UC41 step 3).
+    // A member's name opens their tasks and a way to their lines in Activity (UC12.05 step 3).
     showActivity(name) {
         this.actWho = name || '';
         this.opts = this.panel = null;

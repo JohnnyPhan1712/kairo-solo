@@ -12,7 +12,7 @@ use App\Services\PlannerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Planner (2026-11-07): thời lượng ước tính, ngày kế hoạch (BR23 mở rộng), khối giờ không được kết thúc sau hạn (BR25). */
+/** Planner (2026-11-07): thời lượng ước tính, ngày kế hoạch (BR06.02 mở rộng), khối giờ không được kết thúc sau hạn (BR06.04). */
 class PlanningTest extends TestCase
 {
     use RefreshDatabase;
@@ -52,7 +52,7 @@ class PlanningTest extends TestCase
             $this->patchJson("/tasks/{$task['id']}", $bad)->assertJsonValidationErrors(array_key_first($bad));
         }
 
-        // Thời lượng vào nhật ký (Restore được), ngày kế hoạch thì không (như dời khối giờ, BR39)
+        // Thời lượng vào nhật ký (Restore được), ngày kế hoạch thì không (như dời khối giờ, BR12.01)
         $logs = AuditLog::where(['auditable_type' => 'task', 'auditable_id' => $task['id']])->get();
         $this->assertTrue($logs->contains(fn ($l) => array_key_exists('estimate_minutes', $l->new_values ?? [])));
         $this->assertFalse($logs->contains(fn ($l) => array_key_exists('planned_on', ($l->new_values ?? []) + ($l->old_values ?? []))));
@@ -138,7 +138,7 @@ class PlanningTest extends TestCase
         $mine = $make($this->me);
         $this->patchJson("/tasks/$mine->id", ['assignee_id' => null])->assertOk()->assertJson(['planned' => '']);
 
-        // Gỡ thành viên (BR13)
+        // Gỡ thành viên (BR04.01)
         $theirs = $make($other);
         $this->deleteJson("/projects/$project->id/members/$other->id")->assertOk();
         $this->assertNull($theirs->fresh()->planned_on);

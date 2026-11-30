@@ -48,7 +48,7 @@ class DayReviewService
 
         $todayList = $open->filter(fn (Task $t) => $dueDay($t) === $today || $t->planned_on?->toDateString() === $today
             || $t->timeBlocks->contains(fn ($b) => $b->start_at->copy()->tz($tz)->toDateString() === $today));
-        // BR27 như Dashboard: mọi khối đã qua; chưa có ngày kế hoạch từ hôm nay trở đi
+        // BR06.07 như Dashboard: mọi khối đã qua; chưa có ngày kế hoạch từ hôm nay trở đi
         $missed = $open->diff($todayList)->filter(fn (Task $t) => $t->timeBlocks->isNotEmpty() && $t->timeBlocks->every(fn ($b) => $b->end_at->lte($now))
             && ! ($t->planned_on && $t->planned_on->toDateString() >= $today));
         $last = $local->copy()->addDays(self::SOON_DAYS)->toDateString();
@@ -60,7 +60,7 @@ class DayReviewService
             'title' => $t->title,
             'when' => $when,
             'place' => $t->project?->name ?? 'My tasks',
-            'plan' => ! $t->is_milestone, // BR30: mốc không lên Planner
+            'plan' => ! $t->is_milestone, // BR06.01: mốc không lên Planner
         ];
         $due = fn (Task $t) => $t->due_at ? 'Due '.TaskDates::dueLabel($t->due_at, $tz) : '';
         $block = fn (Task $t) => ($b = $t->timeBlocks->sortByDesc('end_at')->first())

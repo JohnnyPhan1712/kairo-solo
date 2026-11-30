@@ -1,7 +1,7 @@
 @props(['comments' => 'false', 'newest' => 'true'])
-{{-- History tab of a task (UC38, FR40): its audit_logs, newest first, as GET /tasks/{task}/history returns them. A row reads
+{{-- History tab of a task (UC12.02, FR40): its audit_logs, newest first, as GET /tasks/{task}/history returns them. A row reads
      "who did what · when" over "old → new"; a description folds its previous version away. Restore this value sets the old
-     value back and adds a row (BR40): it asks first when the field changed again later, and says why when the value is no
+     value back and adds a row (BR12.04): it asks first when the field changed again later, and says why when the value is no
      longer valid. The owner and editors restore; a viewer only reads. Loads when first shown. Must sit inside a task (t) and the tabs' x-data (tab). $comments (Alpine): mix the
      task's comments in, as Asana's All activity; $newest (Alpine): newest first. --}}
 @php
@@ -83,7 +83,7 @@
                         <div x-show="open === r.id" x-cloak x-transition:enter="transition duration-150" x-transition:enter-start="opacity-0 -translate-y-1"
                              class="mt-2 max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-line bg-bg px-3 py-2 text-[13px] text-fg-2" x-text="r.old || 'Empty'"></div>
 
-                        {{-- UC38 3a: the field changed again later, so restoring overwrites that --}}
+                        {{-- UC12.02 3a: the field changed again later, so restoring overwrites that --}}
                         <div x-show="ask === r.id" x-cloak x-transition:enter="transition duration-150" x-transition:enter-start="opacity-0 -translate-y-1" role="group" :aria-label="'Confirm restoring ' + $store.tasks.histLabel(r.key)"
                              class="{{ $note }} border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))]" @keydown.escape.stop="ask = null">
                             <x-icon name="triangle-alert" :size="15" class="mt-0.5 text-warn" />
@@ -96,7 +96,7 @@
                             </div>
                         </div>
 
-                        {{-- UC38 4a: the old value is not valid any more --}}
+                        {{-- UC12.02 4a: the old value is not valid any more --}}
                         <div x-show="why === r.id" x-cloak x-transition:enter="transition duration-150" x-transition:enter-start="opacity-0 -translate-y-1" role="alert"
                              class="{{ $note }} border-line-strong bg-raised">
                             <x-icon name="circle-minus" :size="15" class="mt-0.5 text-fg-3" />

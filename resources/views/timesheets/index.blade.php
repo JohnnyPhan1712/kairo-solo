@@ -1,4 +1,4 @@
-{{-- Timesheets (UC70, BR108), như Asana: tiêu đề "Timesheets ˅" (Export CSV); My timesheet (lưới giờ một tuần, GET /timesheets/{week};
+{{-- Timesheets (UC07.04, BR07.05), như Asana: tiêu đề "Timesheets ˅" (Export CSV); My timesheet (lưới giờ một tuần, GET /timesheets/{week};
      nộp kèm ghi chú, thu hồi) và Time review (người mình duyệt, hoặc ở dự án mình làm chủ: duyệt, từ chối, thu hồi duyệt, nộp hộ).
      modules/timesheet.js, timesheets/partials. --}}
 @php

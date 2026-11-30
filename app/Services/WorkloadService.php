@@ -13,9 +13,9 @@ use App\Models\WorkingHour;
 use Illuminate\Support\Collection;
 
 /**
- * BR113, tab Workload của dự án: phần trình duyệt không có sẵn trong window.taskState. Mỗi thành viên giao việc được: thứ làm việc,
+ * BR04.11, tab Workload của dự án: phần trình duyệt không có sẵn trong window.taskState. Mỗi thành viên giao việc được: thứ làm việc,
  * tổng giờ làm một tuần (sức chứa), khoảng Out of office trong khung (như People::of); Actual time từng ngày của dự án bật Time
- * tracking; đơn giá chỉ cho Chủ dự án bật budget kiểu tiền (BR106). Tải công việc từng ngày tính ở tasks/view-workload.js.
+ * tracking; đơn giá chỉ cho Chủ dự án bật budget kiểu tiền (BR07.03). Tải công việc từng ngày tính ở tasks/view-workload.js.
  * Không trả giờ làm từng ngày, khối giờ hay kế hoạch riêng.
  */
 class WorkloadService

@@ -4,7 +4,7 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\McpUploadController;
 use Illuminate\Support\Facades\Route;
 
-// Module Tài liệu và Page (UC23, UC24; BR20, BR21) — Phụ trách: Ân
+// Module Tài liệu và Page (UC05.01, UC05.02; BR05.01, BR05.02) — Phụ trách: Ân
 
 Route::middleware('auth')->group(function () {
     Route::get('/documents', [DocumentController::class, 'index']);

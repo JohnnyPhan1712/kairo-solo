@@ -1,4 +1,4 @@
-{{-- BR110 (2026-11-30): hộp đọc cập nhật trạng thái như Asana (màu Kairo); soạn, sửa ở trang riêng (projects/status-draft, BR114). Dữ liệu, lệnh: $store.overview
+{{-- BR04.07 (2026-11-30): hộp đọc cập nhật trạng thái như Asana (màu Kairo); soạn, sửa ở trang riêng (projects/status-draft, BR04.08). Dữ liệu, lệnh: $store.overview
      (modules/projects.js). Nằm trong projectHead, trong taskView (st, code). Cần $statuses, $editable từ head. --}}
 @php $chip = 'proj-status inline-flex h-6 shrink-0 items-center gap-1.5 rounded px-1.5 text-[12px] font-semibold'; @endphp
 <template x-if="$store.overview.open && $store.overview.current">

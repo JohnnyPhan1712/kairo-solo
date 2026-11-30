@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Tổ chức việc (UC12, BR11): tab view của My tasks hoặc của dự án. Rà soát L3 (Đợt 18): mỗi request sửa một tab
+ * Module Tổ chức việc (UC03.02, BR03.01): tab view của My tasks hoặc của dự án. Rà soát L3 (Đợt 18): mỗi request sửa một tab
  * (thêm, đổi tên/cấu hình/mặc định, xóa) hoặc thứ tự, kèm version của danh sách; lệch thì 409, không ghi đè người khác.
  */
 class ViewController extends Controller
@@ -21,7 +21,7 @@ class ViewController extends Controller
     /**
      * Khóa được lưu trong config của tab (khóa khác bị bỏ): lọc, sort nhiều cấp, nhóm 2 tầng (kèm ẩn nhóm rỗng: hideEmpty,
      * subHideEmpty), cột, việc con, zoom, bố cục
-     * Documents, Page ghim; board theo mục 9.4, timeline (cột bảng trái, tô màu), calendar (tô màu, thu hẹp cuối tuần), workload (BR113).
+     * Documents, Page ghim; board theo mục 9.4, timeline (cột bảng trái, tô màu), calendar (tô màu, thu hẹp cuối tuần), workload (BR04.11).
      */
     private const KEYS = ['quick', 'filters', 'sort', 'group', 'groupDir', 'subgroup', 'subgroupDir', 'hideEmpty', 'subHideEmpty', 'columns', 'nameW', 'totals', 'subTotals', 'subtasks', 'zoom', 'layout', 'page', 'board', 'timeline', 'calendar', 'workload', 'url'];
 
@@ -128,7 +128,7 @@ class ViewController extends Controller
 
     /**
      * Khóa dòng chủ của các tab (dự án hoặc người dùng) để thay đổi cùng nơi đi lần lượt, kiểm version, cho $edit sửa danh
-     * sách (model View theo thứ tự), kiểm BR11 rồi lưu: chỉ ghi dòng đổi, xóa dòng bị bỏ. Trả danh sách mới kèm version.
+     * sách (model View theo thứ tự), kiểm BR03.01 rồi lưu: chỉ ghi dòng đổi, xóa dòng bị bỏ. Trả danh sách mới kèm version.
      */
     private function change(Request $request, string $scope, ?string $version, callable $edit)
     {
@@ -157,7 +157,7 @@ class ViewController extends Controller
         return response()->json($this->state->tabs($owner->views()->orderBy('position')->get()));
     }
 
-    /** BR11: luôn còn một List; Overview, Dashboard, Messages, Meetings, Timesheets, Workload tối đa một; Overview, Timeline, Messages, Embed, Workload chỉ ở dự án; Embed chỉ giữ link nhúng được. */
+    /** BR03.01: luôn còn một List; Overview, Dashboard, Messages, Meetings, Timesheets, Workload tối đa một; Overview, Timeline, Messages, Embed, Workload chỉ ở dự án; Embed chỉ giữ link nhúng được. */
     private function check(Collection $views, ?Project $project): void
     {
         $types = $views->pluck('type');

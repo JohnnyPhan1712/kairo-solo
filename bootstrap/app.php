@@ -21,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [AuthenticateSession::class, EnsureAccountActive::class, EnsurePasswordChanged::class, NoStoreHtml::class]);
         $middleware->alias(['admin' => EnsureUserIsAdmin::class, 'settings' => SettingsPage::class]);
         // Nội dung page là JSON của editor: khoảng trắng ở đầu, cuối mỗi đoạn chữ là nội dung thật ("intro " trước chữ đậm)
-        // body-mime: thư gốc phải giữ nguyên byte để kiểm chữ ký DKIM (BR103)
+        // body-mime: thư gốc phải giữ nguyên byte để kiểm chữ ký DKIM (BR09.11)
         $middleware->trimStrings(except: ['body-mime', fn ($request) => $request->is('pages', 'pages/*') && $request->has('content')]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

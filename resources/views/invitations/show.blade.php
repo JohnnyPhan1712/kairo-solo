@@ -1,5 +1,5 @@
 @php
-    // UC22, FR21, BR17. Chép từ mockup/invite; trạng thái do MembershipService::check quyết định.
+    // UC04.04, FR21, BR04.02. Chép từ mockup/invite; trạng thái do MembershipService::check quyết định.
     $by = $invitation?->inviter?->name ?? 'the project owner';
     $roleName = ucfirst($invitation->role ?? 'viewer');
     $refusal = [
@@ -38,7 +38,7 @@
             </form>
             <form id="switch-account" method="POST" action="{{ route('logout') }}" class="hidden">@csrf</form>
         @else
-            {{-- UC22 1a: chưa đăng nhập; xong thì quay lại trang này --}}
+            {{-- UC04.04 1a: chưa đăng nhập; xong thì quay lại trang này --}}
             <div class="mt-6 max-w-[400px]">
                 <div class="flex gap-2.5">
                     <a class="{{ $btn }} btn-primary flex-1" href="{{ route('login', array_filter(['email' => $invitation->email])) }}">Sign in to join</a>
@@ -48,7 +48,7 @@
             </div>
         @endif
     @elseif ($state === 'wrong')
-        {{-- UC22 2c: lời mời theo email chỉ cho đúng địa chỉ đó --}}
+        {{-- UC04.04 2c: lời mời theo email chỉ cho đúng địa chỉ đó --}}
         <div role="alert" class="max-w-[420px]">
             <span class="grid size-10 place-items-center rounded-lg bg-raised text-fg-3"><x-icon name="circle-minus" :size="20" /></span>
             <h1 class="mt-4 text-2xl font-semibold tracking-tight">This invitation is for another email</h1>
@@ -60,7 +60,7 @@
             </div>
         </div>
     @else
-        {{-- UC22 2b, 2d: chuyện gì đã xảy ra, rồi ai sửa được --}}
+        {{-- UC04.04 2b, 2d: chuyện gì đã xảy ra, rồi ai sửa được --}}
         <div role="alert" class="max-w-[420px]">
             <span class="grid size-10 place-items-center rounded-lg bg-raised text-fg-3"><x-icon name="circle-minus" :size="20" /></span>
             <h1 class="mt-4 text-2xl font-semibold tracking-tight">{{ $refusal[0] }}</h1>

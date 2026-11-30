@@ -1,4 +1,4 @@
-// Khối Time của Dashboard (BR38, BR105): số giờ lấy từ máy chủ theo dự án của lần ghi (gồm việc đã xóa, chuyển đi), không cộng từ store.
+// Khối Time của Dashboard (BR11.03, BR07.01): số giờ lấy từ máy chủ theo dự án của lần ghi (gồm việc đã xóa, chuyển đi), không cộng từ store.
 import { api } from '../common/utils.js';
 import { fmtMins } from '../planner-days.js';
 import { WEEKDAYS } from './helpers.js';
@@ -55,7 +55,7 @@ export const live = (Alpine, c, watch) => {
 export const taskSign = (st, code) => st.items.filter((t) => t.project === code).map((t) => `${t.id}:${t.estimate}:${t.assignee}:${t.milestone}:${t.status}`).join();
 
 export default function register(Alpine) {
-    // owner: kèm tiền (BR106) từ một câu hỏi riêng chỉ Chủ dự án được trả lời; b null khi không phải hoặc Budget tắt
+    // owner: kèm tiền (BR07.03) từ một câu hỏi riêng chỉ Chủ dự án được trả lời; b null khi không phải hoặc Budget tắt
     Alpine.data('dashTime', (code, owner = false) => ({
         data: null,
         b: null,
@@ -106,7 +106,7 @@ export default function register(Alpine) {
         },
     }));
 
-    // Overview › Project budget (BR110, chỉ Chủ dự án); trong taskView
+    // Overview › Project budget (BR04.07, chỉ Chủ dự án); trong taskView
     Alpine.data('ovBudget', (code) => ({
         b: null,
         failed: false,

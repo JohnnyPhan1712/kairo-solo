@@ -1,4 +1,4 @@
-{{-- Ô Project description (BR110): tab Overview và Project settings › Project details, cùng $store.overview.description (store tự lưu khi giá trị đổi) --}}
+{{-- Ô Project description (BR04.07): tab Overview và Project settings › Project details, cùng $store.overview.description (store tự lưu khi giá trị đổi) --}}
 <div>
     <template x-if="st.canEdit(code)">
         <div class="relative rounded-lg border transition-colors focus-within:border-accent {{ $box }}"

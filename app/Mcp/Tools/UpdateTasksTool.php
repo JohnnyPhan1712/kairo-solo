@@ -43,7 +43,7 @@ class UpdateTasksTool extends KairoTool
             ] + self::taskRules())->validate();
             $task = $this->findTask($data['task_id'], $user);
             $this->setCollaborators($task, $user, $data, $collaborators);
-            // chỉ đổi collaborator thì như web: Commenter cũng làm được (BR05), không cần quyền sửa việc
+            // chỉ đổi collaborator thì như web: Commenter cũng làm được (BR02.05), không cần quyền sửa việc
             if (array_diff(array_keys($data), ['task_id', 'add_collaborators', 'remove_collaborators']) && $user->cannot('update', $task)) {
                 throw ValidationException::withMessages(['task_id' => 'You cannot edit this task.']);
             }
@@ -79,7 +79,7 @@ class UpdateTasksTool extends KairoTool
         }
     }
 
-    /** Đặt cả danh sách việc chặn (như Asana): thiếu trong danh sách thì gỡ, mới thì thêm; luật ở TaskDependencyService (BR08). */
+    /** Đặt cả danh sách việc chặn (như Asana): thiếu trong danh sách thì gỡ, mới thì thêm; luật ở TaskDependencyService (BR02.11). */
     private function setBlockers(Task $task, User $user, array $ids, TaskDependencyService $dependencies): void
     {
         $current = $task->blockedBy()->pluck('tasks.id')->all();

@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// 2026-11-30, Timesheets giống Asana (BR105, BR108): lần ghi có Billing, Description, giờ chung của dự án (General work on project);
+// 2026-11-30, Timesheets giống Asana (BR07.01, BR07.05): lần ghi có Billing, Description, giờ chung của dự án (General work on project);
 // tuần có trạng thái duyệt (submitted = In review, approved, rejected) kèm ghi chú; dòng thêm tay hoặc bỏ khỏi timesheet lưu theo tuần;
 // công tắc tự thêm việc tới hạn trong tuần (Prepopulate, mặc định bật).
 return new class extends Migration

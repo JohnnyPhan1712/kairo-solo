@@ -6,11 +6,11 @@ use App\Models\Task;
 use App\Models\User;
 
 /**
- * Module Việc và Inbox (UC04–UC10). Phụ trách: Quân. Bảng 2.3, BR05, BR14, BR15.
+ * Module Việc và Inbox (UC02.01, UC02.03–UC02.06, UC02.08–UC02.09). Phụ trách: Quân. Bảng 2.3, BR02.05, BR04.05, BR04.04.
  */
 class TaskPolicy
 {
-    /** BR05: việc cá nhân chỉ người phụ trách thấy; việc dự án mọi thành viên thấy. */
+    /** BR02.05: việc cá nhân chỉ người phụ trách thấy; việc dự án mọi thành viên thấy. */
     public function view(User $user, Task $task): bool
     {
         return $task->project_id ? (bool) $task->project?->roleOf($user) : $task->auditOwnerId() === $user->id;
@@ -23,7 +23,7 @@ class TaskPolicy
     }
 
     /**
-     * 2026-12-01, như Asana (BR116): quyền bình luận trở lên thêm, bỏ collaborator khác; tự Join, Leave ($personId là mình)
+     * 2026-12-01, như Asana (BR02.04): quyền bình luận trở lên thêm, bỏ collaborator khác; tự Join, Leave ($personId là mình)
      * chỉ cần là thành viên. Dự án lưu trữ, trong Trash thì không ai đổi.
      */
     public function collaborate(User $user, Task $task, ?int $personId = null): bool
@@ -38,7 +38,7 @@ class TaskPolicy
 
     /**
      * Chốt 2026-11-24, như mặc định của Asana: ai sửa được việc thì xóa được, kể cả việc người khác tạo. Xóa là xóa mềm:
-     * Undo ngay, Activity ghi lại, Chủ dự án bấm Restore ở Activity trong 30 ngày (BR40, BR41).
+     * Undo ngay, Activity ghi lại, Chủ dự án bấm Restore ở Activity trong 30 ngày (BR12.04, BR12.07).
      */
     public function delete(User $user, Task $task): bool
     {

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
-/** Email nhắc theo hạn: UC35 (BR36, BR37, BR43; NFR06). Giờ làm mặc định thứ Hai–thứ Sáu 08:00–17:00. */
+/** Email nhắc theo hạn: UC11.02 (BR11.01, BR11.02, BR13.03; NFR06). Giờ làm mặc định thứ Hai–thứ Sáu 08:00–17:00. */
 class DueRemindersTest extends NotificationTestCase
 {
     private function stages(?int $userId = null): array
@@ -30,7 +30,7 @@ class DueRemindersTest extends NotificationTestCase
         }
     }
 
-    public function test_four_stages_go_out_at_the_times_of_br28(): void
+    public function test_four_stages_go_out_at_their_times(): void
     {
         $this->me->update(['quiet_days' => [0]]); // Đợt 26: thứ Bảy không còn là ngày nghỉ của Do not disturb
         $this->at('2026-10-28 16:00');
@@ -201,7 +201,7 @@ class DueRemindersTest extends NotificationTestCase
         $this->assertSame([], $this->stages($this->me->id));
     }
 
-    public function test_locked_accounts_get_nothing(): void // BR43
+    public function test_locked_accounts_get_nothing(): void // BR13.03
     {
         $this->task('Essay', '2026-11-05T18:00');
         $this->me->forceFill(['is_locked' => true])->save();
@@ -212,7 +212,7 @@ class DueRemindersTest extends NotificationTestCase
         Mail::assertNothingSent();
     }
 
-    public function test_a_failed_email_does_not_break_the_batch_and_is_retried(): void // UC35 4a
+    public function test_a_failed_email_does_not_break_the_batch_and_is_retried(): void // UC11.02 4a
     {
         $bad = $this->person();
         $this->task('Essay', '2026-11-05T12:00');

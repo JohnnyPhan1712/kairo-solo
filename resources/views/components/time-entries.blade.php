@@ -1,5 +1,5 @@
 @props(['task' => 't', 'align' => 'right'])
-{{-- Actual time (UC68, UC71, BR105, BR109), như Asana: các lần ghi (số phút, Billing, Description; bút và thùng rác khi rê; ngày, avatar
+{{-- Actual time (UC07.01, UC07.02, BR07.01, BR07.02), như Asana: các lần ghi (số phút, Billing, Description; bút và thùng rác khi rê; ngày, avatar
      bên phải), vạch ngăn, "Total", Start timer, Add time. Add time và bút thay cả popup bằng form (x-time-form: thời lượng, ngày, Billing,
      Description; sửa thì thêm Delete time, Save changes); lưu xong thì popup đóng; chưa có lần ghi nào thì mở thẳng form. Người ghi hoặc Chủ dự án sửa, xóa (kèm Undo); người xem chỉ đọc.
      Trigger là slot, dùng được `open`, `toggle()`. Nội dung chỉ dựng khi mở (mỗi dòng của List có một popup). --}}

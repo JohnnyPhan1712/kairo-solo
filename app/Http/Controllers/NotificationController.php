@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
-/** Module Thông báo (UC34). Settings → Notifications: công tắc lưu ngay (BR36, BR37) và gửi email thử. */
+/** Module Thông báo (UC11.01). Settings → Notifications: công tắc lưu ngay (BR11.01, BR11.02) và gửi email thử. */
 class NotificationController extends Controller
 {
     // Đợt 26: thêm 4 loại email như Asana
@@ -35,7 +35,7 @@ class NotificationController extends Controller
         ]);
     }
 
-    /** UC34 bước 3: chỉ nhận các công tắc, gửi ô nào cập nhật ô đó. */
+    /** UC11.01 bước 3: chỉ nhận các công tắc, gửi ô nào cập nhật ô đó. */
     public function update(Request $request)
     {
         // Đợt 25: thông báo trình duyệt; Pause notifications (Do not disturb) đến một lúc, null là bật lại
@@ -54,7 +54,7 @@ class NotificationController extends Controller
         return response()->json(['saved' => true]);
     }
 
-    /** UC34 3a, 3b: email mẫu tới chính địa chỉ của người dùng; gửi lỗi thì báo không gửi được. */
+    /** UC11.01 3a, 3b: email mẫu tới chính địa chỉ của người dùng; gửi lỗi thì báo không gửi được. */
     public function test(Request $request)
     {
         $user = $request->user();

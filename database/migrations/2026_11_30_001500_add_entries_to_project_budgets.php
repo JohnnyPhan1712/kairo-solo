@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Giờ nào tính vào Actual của budget (BR106, 2026-11-30): all | billable | non_billable; dự án cũ là all
+// Giờ nào tính vào Actual của budget (BR07.03, 2026-11-30): all | billable | non_billable; dự án cũ là all
 return new class extends Migration
 {
     public function up(): void

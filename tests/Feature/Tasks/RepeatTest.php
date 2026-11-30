@@ -8,7 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Đợt 9: giờ bắt đầu lưu ở máy chủ, việc lặp lại kiểu Asana (BR06 sửa). */
+/** Đợt 9: giờ bắt đầu lưu ở máy chủ, việc lặp lại kiểu Asana (BR02.06 sửa). */
 class RepeatTest extends TestCase
 {
     use RefreshDatabase;

@@ -1,4 +1,4 @@
-// Module Tổ chức việc (UC11–UC14). Phụ trách: Chiến.
+// Module Tổ chức việc (UC03.01–UC03.04). Phụ trách: Chiến.
 // Trang dùng store "tasks" và các view chung (resources/js/tasks.js và tasks/, shared/task-view, detail-panel).
 // Máy chủ gửi window.taskState (MyTasksService) với việc ở dạng TaskPresenter::present; file này đổi việc sang dạng store.
 // Danh sách (section, option, tab, category) và field gửi ngay tại thao tác (tasks/store.js, tasks/view.js gọi window.taskSync). Việc, page,
@@ -51,10 +51,10 @@ export default function register(Alpine) {
         repeat: j.repeat || '', // daily | weekdays | weekly | monthly | yearly (Đợt 9)
         planned: j.planned || '', // ngày định làm, chưa có giờ (Planner, 2026-11-07)
         estimate: j.estimate ?? null, // phút
-        actual: j.actual || 0, // phút đã ghi (BR105), chỉ dùng khi store.timed(t)
+        actual: j.actual || 0, // phút đã ghi (BR07.01), chỉ dùng khi store.timed(t)
         source: j.source || '',
         assignee: label(j.assignee),
-        collaborators: (j.collaborators || []).map(label), // 2026-12-01, như Asana: người theo dõi việc dự án (BR05)
+        collaborators: (j.collaborators || []).map(label), // 2026-12-01, như Asana: người theo dõi việc dự án (BR02.05)
         milestone: j.is_milestone,
         blockedBy: j.blocked_by.map((b) => b.id),
         values: { ...j.field_values },
@@ -77,7 +77,7 @@ export default function register(Alpine) {
     // mentions không lấy từ máy chủ: store tính lại bằng mentionsIn mỗi lần thêm, sửa rồi mới gửi (commentBody)
     const toComment = (j) => ({ id: j.id, by: label(j.author), at: local(j.created_at), body: j.body, edited: j.edited, thread: j.thread || null, quote: j.quote || null, resolved: !!j.resolved });
     const commentBody = (c) => ({ body: c.body, mentions: c.mentions.map((n) => idOf[n]).filter(Boolean), ...(c.thread ? { thread: c.thread, quote: c.quote || null, ...(c.mark ? { mark: c.mark } : {}) } : {}) });
-    // Message của tab Messages (UC20) ở dạng store: { id, project, by, at, title, body, replies }
+    // Message của tab Messages (UC04.08) ở dạng store: { id, project, by, at, title, body, replies }
     const toMessage = (j) => ({
         id: j.id, project: String(j.project_id), by: label(j.author), at: local(j.created_at), title: j.title, body: j.body,
         replies: j.replies.map(toComment),
@@ -128,7 +128,7 @@ export default function register(Alpine) {
         });
     }
 
-    // Các route của việc theo phần đã đổi (TaskService giữ BR03, BR05, BR06, BR08...)
+    // Các route của việc theo phần đã đổi (TaskService giữ BR02.03, BR02.05, BR02.06, BR02.11...)
     async function push(t) {
         const sent = JSON.stringify(shape(t));
         const now = JSON.parse(sent);
@@ -136,7 +136,7 @@ export default function register(Alpine) {
         const person = (name) => (name ? idOf[name] ?? null : null);
         if (!before) {
             // Việc mới thêm trên trang (store.create đặt id tạm)
-            // BR04: việc dự án tạo ra chưa giao ai. Thêm từ My tasks (nhóm theo Project) thì giao cho mình ngay sau đó, kèm
+            // BR02.09: việc dự án tạo ra chưa giao ai. Thêm từ My tasks (nhóm theo Project) thì giao cho mình ngay sau đó, kèm
             // giá trị field cá nhân (section My tasks), vì field cá nhân chỉ gắn được khi mình phụ trách
             const later = now.project && now.assignee;
             const mine = new Set(st.fields.filter((f) => f.scope === 'my').map((f) => String(f.id)));
@@ -204,7 +204,7 @@ export default function register(Alpine) {
         for (const n of now.collaborators.filter((x) => !before.collaborators.includes(x))) await api('POST', url + '/collaborators', { user_id: person(n) });
         for (const n of before.collaborators.filter((x) => !now.collaborators.includes(x))) await api('DELETE', `${url}/collaborators/${person(n)}`);
 
-        // Việc con (UC07): thêm, sửa, hoàn thành, bỏ
+        // Việc con (UC02.05): thêm, sửa, hoàn thành, bỏ
         const old = Object.fromEntries(before.subtasks.map((s) => [s.id, s]));
         for (const s of now.subtasks) {
             const o = old[s.id];
@@ -250,7 +250,7 @@ export default function register(Alpine) {
         else st.items.push({ ...toStore(j), comments: [] }), remember(st.get(id));
     }
 
-    // ---- Page và tệp (UC23, UC24): đồng bộ nội dung page và tên tệp (Documents không có custom field, Đợt 6)
+    // ---- Page và tệp (UC05.01, UC05.02): đồng bộ nội dung page và tên tệp (Documents không có custom field, Đợt 6)
     // P1: page chưa tải nội dung thì nội dung không nằm trong bản so (không bao giờ coi là đã đổi, không gửi)
     const pshape = (p) => JSON.stringify({ title: p.title, icon: p.icon, wide: !!p.wide, ...(p.loaded ? { content: p.content, contentText: p.contentText } : {}) });
     const psynced = new Map();
@@ -284,7 +284,7 @@ export default function register(Alpine) {
         return patch;
     };
     async function pushPage(p) {
-        if (p.conflict) return; // BR21: dừng tự lưu tới khi người sửa chọn
+        if (p.conflict) return; // BR05.02: dừng tự lưu tới khi người sửa chọn
         const sent = pshape(p);
         const now = JSON.parse(sent);
         const before = psynced.has(p.id) ? JSON.parse(psynced.get(p.id)) : {};
@@ -302,7 +302,7 @@ export default function register(Alpine) {
         rememberPage(p);
         window.dispatchEvent(new CustomEvent('page-restored', { detail: p.id }));
     };
-    // BR21: người khác vừa lưu mà mình chưa sửa gì và không đặt con trỏ trong page thì hiện luôn bản mới
+    // BR05.02: người khác vừa lưu mà mình chưa sửa gì và không đặt con trỏ trong page thì hiện luôn bản mới
     const idle = (p) => p.loaded && !p.conflict && !busy.has(p) && psynced.get(p.id) === pshape(p) && !document.activeElement?.closest('[data-editor-mount], [data-page-title]');
     async function refreshPage(p) {
         if (!idle(p)) return;
@@ -344,7 +344,7 @@ export default function register(Alpine) {
         asynced.set(a.id, sent);
     }
 
-    // ---- Field (UC14; rà soát P5, Đợt 19): tạo, đổi tên, xóa gửi ngay tại thao tác, lần lượt trong fieldChain; việc và
+    // ---- Field (UC03.04; rà soát P5, Đợt 19): tạo, đổi tên, xóa gửi ngay tại thao tác, lần lượt trong fieldChain; việc và
     // option chỉ gửi sau khi chuỗi này xong, nên giá trị của field mới luôn mang id thật.
     let fieldChain = Promise.resolve();
     let ops = 0; // lệnh field, option chưa xong
@@ -352,7 +352,7 @@ export default function register(Alpine) {
         fail(e);
         await reload().catch(() => {});
     }).finally(() => ops--)));
-    // Đổi giá trị việc mà máy chủ đã tự đổi cùng lô (BR09, BR10, UC14 1b): việc đang khớp bản đã lưu thì không sinh PATCH
+    // Đổi giá trị việc mà máy chủ đã tự đổi cùng lô (BR03.03, BR03.04, UC03.04 1b): việc đang khớp bản đã lưu thì không sinh PATCH
     const quietly = (change) => {
         const clean = st.items.filter((t) => synced.get(t.id) === JSON.stringify(shape(t)));
         change();
@@ -403,7 +403,7 @@ export default function register(Alpine) {
     }
     const undoToast = (text, batch) => toast({ text, undo: async () => { await api('POST', `/undo/${batch}`); await reload() }, done: 'Restored' });
 
-    // ---- Option của field chọn, kể cả Section (UC13, UC14; rà soát L3, Đợt 17, 19): mỗi thao tác một request ngay lúc
+    // ---- Option của field chọn, kể cả Section (UC03.03, UC03.04; rà soát L3, Đợt 17, 19): mỗi thao tác một request ngay lúc
     // làm, kèm version của field nên máy chủ không ghi đè thay đổi của người khác. Request của một field đi lần lượt (sau
     // fieldChain, field mới đã có id thật) để luôn gửi version mới nhất; hết hàng chờ thì lấy danh sách của máy chủ (có cả
     // option người khác vừa thêm). 409 hoặc lỗi: tải lại trang dữ liệu và báo.
@@ -414,7 +414,7 @@ export default function register(Alpine) {
             const r = await api(method, `/fields/${f.id}/options${path}`, { ...body, version: f.version });
             f.version = r.field.version;
             if (chains.get(f) === run) f.options.splice(0, f.options.length, ...r.field.options);
-            // UC13 3a: section bị xóa, việc đã về section đầu; option bị bỏ thì giá trị thành trống (BR09, BR10, BR40)
+            // UC03.03 3a: section bị xóa, việc đã về section đầu; option bị bỏ thì giá trị thành trống (BR03.03, BR03.04, BR12.04)
             if (r.batch_id) undoToast(f.system === 'section' ? 'Section deleted. Its tasks moved to the first section' : 'Options removed from tasks', r.batch_id);
         }).catch(async (e) => {
             toast(e.status === 409 ? e.message : { kind: 'error', text: e.message });
@@ -439,7 +439,7 @@ export default function register(Alpine) {
         });
     }
 
-    // ---- Tab view (UC12; rà soát L3, Đợt 18): so danh sách tab của trang với bản đã gửi (tabsSent) rồi gửi từng thay đổi
+    // ---- Tab view (UC03.02; rà soát L3, Đợt 18): so danh sách tab của trang với bản đã gửi (tabsSent) rồi gửi từng thay đổi
     // (thêm, đổi tên hoặc config, xóa, mặc định, thứ tự) kèm version, lần lượt theo nơi; không gửi lại cả danh sách.
     // Hết hàng chờ thì nhận tab người khác vừa thêm, xóa, đổi tên. 409 hoặc lỗi: lấy danh sách của máy chủ và báo.
     const holders = new Map(); // scope -> component taskView
@@ -575,7 +575,7 @@ export default function register(Alpine) {
         },
         deleteField(f, clear) {
             quietly(clear);
-            fieldOp(async () => undoToast('Field deleted from every task', (await api('DELETE', `/fields/${f.id}`)).batch_id)); // UC14 1b
+            fieldOp(async () => undoToast('Field deleted from every task', (await api('DELETE', `/fields/${f.id}`)).batch_id)); // UC03.04 1b
         },
         personId: (name) => idOf[name], // Đợt 24: id của thành viên cho mention trong editor
         async planBlock(t, start, end, b) {
@@ -596,7 +596,7 @@ export default function register(Alpine) {
             if (!id || String(id).startsWith('b')) return;
             await api('DELETE', `/time-blocks/${id}`).catch(fail);
         },
-        // UC12: tab trên trang lúc mở (tab chưa có ở máy chủ, như ?view=activity, được thêm ở lần đổi đầu tiên)
+        // UC03.02: tab trên trang lúc mở (tab chưa có ở máy chủ, như ?view=activity, được thêm ở lần đổi đầu tiên)
         showTabs(scope, view) {
             holders.set(scope, view);
             const known = new Set((window.taskState?.views?.[scope]?.tabs || []).map((t) => t.id));
@@ -605,7 +605,7 @@ export default function register(Alpine) {
             for (const id of [...s.tabs.keys()]) if (!known.has(id)) s.tabs.delete(id);
             tabsSent.set(scope, s);
         },
-        // UC12: tab đổi (My tasks mỗi khi đổi; dự án khi Save view): gom 600 ms rồi gửi từng thay đổi
+        // UC03.02: tab đổi (My tasks mỗi khi đổi; dự án khi Save view): gom 600 ms rồi gửi từng thay đổi
         saveViews(scope, view) {
             clearTimeout(saveTimer);
             pendingTabs = () => pushTabs(scope, view);
@@ -629,19 +629,19 @@ export default function register(Alpine) {
         saveFieldTemplate: (def) => api('POST', '/field-templates', { name: def.name, type: def.type,
             options: (def.options || []).map(({ id, name, color }) => ({ id, name, color })), format: def.format }),
         forgetFieldTemplate: (id) => api('DELETE', `/field-templates/${id}`),
-        // UC21: xem trước (máy chủ đọc, ghép cột, báo lỗi từng dòng) hoặc nhập; nhập xong lấy lại việc của trang
+        // UC04.09: xem trước (máy chủ đọc, ghép cột, báo lỗi từng dòng) hoặc nhập; nhập xong lấy lại việc của trang
         async importCsv(code, body, confirm) {
             const res = await api('POST', `/projects/${code}/import${confirm ? '/confirm' : ''}`, body);
             if (confirm) await reload();
             return res;
         },
         reload,
-        // UC37, UC39 4b: Undo cả lô (toast của Import, hoặc Undo import ở Activity), rồi lấy lại việc của trang.
+        // UC12.01, UC12.03 4b: Undo cả lô (toast của Import, hoặc Undo import ở Activity), rồi lấy lại việc của trang.
         // Nhiều lô (chuyển dự án hàng loạt): gỡ ngược thứ tự, lấy lại một lần
         async undoBatch(...batches) {
             for (const b of batches.reverse()) {
                 const res = await api('POST', `/undo/${b}`);
-                if (res?.redirect) return void (location.href = res.redirect); // BR111: dự án tạo từ CSV đã vào Trash
+                if (res?.redirect) return void (location.href = res.redirect); // BR04.10: dự án tạo từ CSV đã vào Trash
             }
             await reload();
         },
@@ -656,7 +656,7 @@ export default function register(Alpine) {
             if (gone.size) st.items.splice(0, st.items.length, ...st.items.filter((t) => !gone.has(t.id) && !gone.has(t.parent?.id)));
             for (const id of new Set(results.flatMap((r) => [r.id, r.parent?.id]).filter(Boolean))) await refresh(id); // việc con: dòng trong việc cha
         },
-        // UC15, BR12: máy chủ dựng tệp từ id việc theo thứ tự đang hiện và khóa cột; trình duyệt chỉ tải về
+        // UC03.05, BR03.05: máy chủ dựng tệp từ id việc theo thứ tự đang hiện và khóa cột; trình duyệt chỉ tải về
         // Rà soát L4: gửi form POST (không phải link GET) để danh sách id dài không vượt giới hạn URL; tệp attachment nên trang không đổi
         exportCsv(params) {
             const form = Object.assign(document.createElement('form'), { method: 'POST', action: '/tasks/export', hidden: true });
@@ -666,7 +666,7 @@ export default function register(Alpine) {
             form.submit();
             form.remove();
         },
-        // UC09, UC19 3b, UC23, UC24: xóa trên máy chủ; Undo gọi POST /undo/{batch} rồi trả về chỗ cũ (UC37)
+        // UC02.08, UC04.07 3b, UC05.01, UC05.02: xóa trên máy chủ; Undo gọi POST /undo/{batch} rồi trả về chỗ cũ (UC12.01)
         remove(t, back, url = `/tasks/${t.id}`) {
             const done = api('DELETE', url);
             done.catch((e) => { back(); fail(e) });
@@ -710,7 +710,7 @@ export default function register(Alpine) {
             });
             return true;
         },
-        // UC23: tải tệp hoặc gắn liên kết vào việc, page, dự án hoặc My files
+        // UC05.01: tải tệp hoặc gắn liên kết vào việc, page, dự án hoặc My files
         // inline (Đợt 23): ảnh chèn vào văn bản, máy chủ lưu nhưng không là tệp đính kèm nên không vào owner.files
         async upload(owner, files, where, inline = false) {
             const added = [];
@@ -791,7 +791,7 @@ export default function register(Alpine) {
                 (e) => (owner.files.splice(owner.files.indexOf(a), 1), fail(e)),
             );
         },
-        // UC24, BR21: tạo page, báo đang mở sửa, lịch sử phiên bản và khôi phục
+        // UC05.02, BR05.02: tạo page, báo đang mở sửa, lịch sử phiên bản và khôi phục
         async createPage(scope, extra = {}) { // extra: { title, content } (tệp .md tải lên Documents)
             try {
                 const { page } = await api('POST', '/pages', { project_id: scope === 'my' ? null : +scope, ...extra });
@@ -870,10 +870,10 @@ export default function register(Alpine) {
                 return null;
             }
         },
-        // UC19: chỉ đọc t.id, t.project trước await để x-effect của panel chỉ nạp lại khi đổi việc hoặc đổi dự án
+        // UC04.07: chỉ đọc t.id, t.project trước await để x-effect của panel chỉ nạp lại khi đổi việc hoặc đổi dự án
         async comments(t) {
             const id = t.id;
-            if (!t.project || !synced.has(id)) return void (t.comments = []); // việc cá nhân: bình luận ẩn (BR16)
+            if (!t.project || !synced.has(id)) return void (t.comments = []); // việc cá nhân: bình luận ẩn (BR04.06)
             const rows = await api('GET', `/tasks/${id}/comments`).catch(() => []);
             if (t.id === id) t.comments = rows.map(toComment);
         },
@@ -886,13 +886,13 @@ export default function register(Alpine) {
         editComment(c) {
             api('PATCH', `/comments/${c.id}`, commentBody(c)).then((j) => Object.assign(c, toComment(j)), fail);
         },
-        // UC39: một trang Activity (50 dòng) ở dạng dòng shared/activity đọc; next là trang kế tiếp (Show older)
+        // UC12.03: một trang Activity (50 dòng) ở dạng dòng shared/activity đọc; next là trang kế tiếp (Show older)
         async activity(code, who, page = 1) {
             const q = new URLSearchParams({ page, ...(idOf[who] ? { user: idOf[who] } : {}) });
             const res = await api('GET', `/projects/${code}/activity?${q}`);
             return { rows: res.data.flatMap(activityRows), next: res.next_page_url ? page + 1 : null };
         },
-        // BR41: Chủ dự án khôi phục mục người khác xóa, rồi lấy lại việc, message, page hoặc tệp vào trang
+        // BR12.07: Chủ dự án khôi phục mục người khác xóa, rồi lấy lại việc, message, page hoặc tệp vào trang
         async restoreItem(r, code) {
             await api('POST', `/trash/${r.type}/${r.obj}/restore`);
             if (r.kind === 'message') {
@@ -995,7 +995,7 @@ export default function register(Alpine) {
             remember(st.get(j.id));
             st.get(j.id).files.forEach(rememberFile);
         },
-        // UC38: History từ audit_logs, mỗi trường một dòng như store "tasks" đọc
+        // UC12.02: History từ audit_logs, mỗi trường một dòng như store "tasks" đọc
         async history(t) {
             const rows = await api('GET', `/tasks/${t.id}/history`);
             st.history[t.id] = rows.flatMap((r) => {
@@ -1015,7 +1015,7 @@ export default function register(Alpine) {
             await this.history(t);
         },
     };
-    // Dòng Activity (UC39): verb là câu đứng giữa người làm và tên đối tượng; không có verb thì shared/activity tự đặt câu theo act
+    // Dòng Activity (UC12.03): verb là câu đứng giữa người làm và tên đối tượng; không có verb thì shared/activity tự đặt câu theo act
     // (việc: created, completed, reopened, restored, updated). Việc sửa nhiều trường tách mỗi trường một dòng như History.
     // Thêm, bỏ collaborator (2026-12-01): tự làm là Join / Leave như Asana
     const collabText = (r, tail) => {
@@ -1043,7 +1043,7 @@ export default function register(Alpine) {
             case 'task.collaborator_added': case 'task.collaborator_removed': return said(collabText(r, r.action.endsWith('added') ? ' as a collaborator on' : ' as a collaborator from'));
             case 'task.moved': return []; // chỗ cũ trong danh sách, để Undo chuyển dự án (đã có dòng đổi Project)
             case 'project.created': return said('created the project');
-            // UC39 4b: act imported để shared/activity hiện Undo import (canUndo); tên tệp đứng sau câu nên câu không lặp lại tên
+            // UC12.03 4b: act imported để shared/activity hiện Undo import (canUndo); tên tệp đứng sau câu nên câu không lặp lại tên
             case 'project.imported': return said(`imported ${tasksN(r.new?.count)} from`, { act: 'imported', kind: 'import', name: r.new?.file, n: r.new?.count, changed: r.changed, undone: r.undone, batch: r.batch_id });
             case 'project.import_undone': return said(`undid the import of ${tasksN(r.new?.count)} from`, { act: 'undid', kind: 'import', name: r.new?.file, n: r.new?.count });
             case 'project.updated':

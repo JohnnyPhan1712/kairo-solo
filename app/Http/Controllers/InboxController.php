@@ -10,7 +10,7 @@ use App\Services\ReminderService;
 use Illuminate\Http\Request;
 
 /**
- * Module Việc và Inbox (UC10). Phụ trách: Quân.
+ * Module Việc và Inbox (UC02.09). Phụ trách: Quân.
  */
 class InboxController extends Controller
 {

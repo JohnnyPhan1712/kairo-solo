@@ -28,7 +28,7 @@ export default function register(Alpine) {
             this.dlg = 'task';
             this.$nextTick(() => this.$refs.title.focus());
         },
-        // BR04: việc dự án không được giao khi tạo, nên giao bằng một PATCH sau (như modules/planner.js createTask)
+        // BR02.09: việc dự án không được giao khi tạo, nên giao bằng một PATCH sau (như modules/planner.js createTask)
         async createTask() {
             const t = this.task;
             if (!t.title.trim()) return (this.err = 'Give the task a title.');

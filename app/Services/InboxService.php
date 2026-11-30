@@ -10,7 +10,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
-/** Inbox kiểu Asana (UC10, 2026-11-19): danh sách thông báo; không còn mục chờ xử lý (bỏ Inbox, Pending). */
+/** Inbox kiểu Asana (UC02.09, 2026-11-19): danh sách thông báo; không còn mục chờ xử lý (bỏ Inbox, Pending). */
 class InboxService
 {
     // shortcut: chỉ 300 thông báo mới nhất; cần xem cũ hơn thì thêm "Load more" theo con trỏ như việc đã xong

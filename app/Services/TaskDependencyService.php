@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Phụ thuộc giữa việc (UC08, BR08): thêm, gỡ liên kết và báo việc chờ đã mở (Đợt 16). Tách từ TaskService (rà soát H2);
+ * Phụ thuộc giữa việc (UC02.06, BR02.11): thêm, gỡ liên kết và báo việc chờ đã mở (Đợt 16). Tách từ TaskService (rà soát H2);
  * dời ngày theo phụ thuộc vẫn ở TaskService::update vì đi cùng lần sửa.
  */
 class TaskDependencyService
@@ -42,7 +42,7 @@ class TaskDependencyService
         }
     }
 
-    /** $from có (trực tiếp hoặc gián tiếp) chờ $target không (BR08). */
+    /** $from có (trực tiếp hoặc gián tiếp) chờ $target không (BR02.11). */
     private function waitsFor(int $from, int $target): bool
     {
         $seen = [];

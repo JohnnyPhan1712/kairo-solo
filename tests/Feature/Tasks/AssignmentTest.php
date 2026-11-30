@@ -48,7 +48,7 @@ class AssignmentTest extends TestCase
             ->map(fn ($n) => [$n->task_id, $n->actor_id])->all();
     }
 
-    /** BR03: giao người khác là todo, vào section đầu, cuối My tasks của họ, có dòng assigned; tự nhận không có dòng nào. */
+    /** BR02.03: giao người khác là todo, vào section đầu, cuối My tasks của họ, có dòng assigned; tự nhận không có dòng nào. */
     public function test_a_task_given_to_someone_goes_straight_to_their_my_tasks(): void
     {
         $this->actingAs($this->owner)->postJson('/tasks', ['title' => 'Given', 'project_id' => $this->project->id])->assertCreated();
@@ -78,7 +78,7 @@ class AssignmentTest extends TestCase
         $this->assertSame([null, null], [$task->fresh()->assigned_by, $task->fresh()->assigned_at]);
     }
 
-    /** BR02: CHECK của tasks chỉ còn todo, done. */
+    /** BR02.02: CHECK của tasks chỉ còn todo, done. */
     public function test_only_todo_and_done_are_statuses(): void
     {
         $make = fn (array $a) => fn () => Task::create($a + ['creator_id' => $this->owner->id, 'assignee_id' => $this->owner->id, 'title' => 'x']);

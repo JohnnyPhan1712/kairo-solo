@@ -17,7 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** BR59: trang kết quả tìm kiếm như Asana, khớp mô tả, bình luận, message, page; không lộ thứ mình không mở được. */
+/** BR03.06: trang kết quả tìm kiếm như Asana, khớp mô tả, bình luận, message, page; không lộ thứ mình không mở được. */
 class SearchResultsTest extends TestCase
 {
     use RefreshDatabase;

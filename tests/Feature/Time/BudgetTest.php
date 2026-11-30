@@ -16,7 +16,7 @@ use App\Services\TemplateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Budget, đơn giá của dự án: UC69 (BR106). */
+/** Budget, đơn giá của dự án: UC07.03 (BR07.03). */
 class BudgetTest extends TestCase
 {
     use RefreshDatabase;

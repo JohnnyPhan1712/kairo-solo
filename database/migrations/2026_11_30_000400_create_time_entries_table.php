@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// 2026-11-29, quản lý chi phí: giờ đã ghi (BR105). project_id là dự án của việc lúc ghi và không đổi nữa; việc bị xóa hẳn thì giờ ở lại.
+// 2026-11-29, quản lý chi phí: giờ đã ghi (BR07.01). project_id là dự án của việc lúc ghi và không đổi nữa; việc bị xóa hẳn thì giờ ở lại.
 return new class extends Migration
 {
     public function up(): void

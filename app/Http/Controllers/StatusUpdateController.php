@@ -7,7 +7,7 @@ use App\Models\StatusUpdate;
 use App\Services\StatusUpdateService;
 use Illuminate\Http\Request;
 
-/** BR110: xóa bài cập nhật trạng thái (soạn, sửa: StatusDraftController) và mô tả dự án ở Overview. */
+/** BR04.07: xóa bài cập nhật trạng thái (soạn, sửa: StatusDraftController) và mô tả dự án ở Overview. */
 class StatusUpdateController extends Controller
 {
     public function __construct(private StatusUpdateService $updates) {}

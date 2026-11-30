@@ -45,7 +45,7 @@ class CreateProjectTool extends KairoTool
         return [
             'name' => $schema->string()->description('Up to 100 characters')->required(),
             'template_id' => $schema->integer()->description('One of the user\'s templates; omit for a blank project'),
-            'start_date' => $schema->string()->description('YYYY-MM-DD, project start for a template with tasks (BR112)'),
+            'start_date' => $schema->string()->description('YYYY-MM-DD, project start for a template with tasks (BR04.13)'),
         ];
     }
 }

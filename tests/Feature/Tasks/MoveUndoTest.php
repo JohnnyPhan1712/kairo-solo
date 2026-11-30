@@ -145,6 +145,6 @@ class MoveUndoTest extends TestCase
         $this->patchJson("/tasks/$task->id", ['title' => 'Draft 2'])->assertOk()->assertJsonPath('batch_id', null);
         $this->patchJson("/tasks/$task->id", ['title' => 'Draft 3'])->assertOk();
 
-        $this->assertSame(1, $task->auditLogs()->where('action', 'updated')->count()); // BR39: gộp 5 phút
+        $this->assertSame(1, $task->auditLogs()->where('action', 'updated')->count()); // BR12.01: gộp 5 phút
     }
 }

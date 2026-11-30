@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { authFile } from './env.js';
 import { uniq } from './helpers.js';
 
-// Budget (UC69, BR106): chỉ sếp đặt và thấy. Dự án 1 của seeder.
+// Budget (UC07.03, BR07.03): chỉ sếp đặt và thấy. Dự án 1 của seeder.
 test.use({ storageState: authFile('owner') });
 
 const sent = (page, method, path) => page.waitForResponse((r) => r.request().method() === method && path.test(r.url()));

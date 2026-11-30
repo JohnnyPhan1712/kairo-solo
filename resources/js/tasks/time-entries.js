@@ -1,4 +1,4 @@
-// Popup Actual time (UC68, BR105) và đồng hồ (UC71, BR109) như Asana: ghi, sửa, xóa giờ của một việc; nạp khi mở.
+// Popup Actual time (UC07.01, BR07.01) và đồng hồ (UC07.02, BR07.02) như Asana: ghi, sửa, xóa giờ của một việc; nạp khi mở.
 // Ô Actual time của List và dòng Actual của panel dùng chung.
 import { api } from '../common/utils.js';
 import { fmtSpent, parseMins } from '../planner-days.js';
@@ -27,7 +27,7 @@ export const formBody = (f) => {
 export const timeChanged = (task = null) => window.dispatchEvent(new CustomEvent('time-changed', { detail: task }));
 
 export default function register(Alpine) {
-    // Đồng hồ của mình (BR109): máy chủ giữ (chạy cả khi đóng trình duyệt), trang chỉ đếm; quay lại tab thì hỏi lại máy chủ
+    // Đồng hồ của mình (BR07.02): máy chủ giữ (chạy cả khi đóng trình duyệt), trang chỉ đếm; quay lại tab thì hỏi lại máy chủ
     Alpine.store('timer', {
         cur: window.kairoTimer || null, // { task, title, url, started_at }
         now: Date.now(),

@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/schedule'); // khách bị chuyển sang đăng nhập (UC02)
+Route::redirect('/', '/schedule'); // khách bị chuyển sang đăng nhập (UC01.02)
 
 require __DIR__.'/auth.php';
 

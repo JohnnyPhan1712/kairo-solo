@@ -10,7 +10,7 @@ use App\Services\TimesheetService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
-/** Timesheet tuần (UC70, BR108). {week} là một ngày bất kỳ của tuần. */
+/** Timesheet tuần (UC07.04, BR07.05). {week} là một ngày bất kỳ của tuần. */
 class TimesheetController extends Controller
 {
     public function __construct(private TimesheetService $timesheets) {}

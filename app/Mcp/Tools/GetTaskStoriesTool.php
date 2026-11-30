@@ -25,7 +25,7 @@ class GetTaskStoriesTool extends KairoTool
         $task = $this->findTask($request->validate(['task_id' => 'required|integer'])['task_id'], $user);
         $limit = $this->limit($request);
 
-        // BR10: History đã bỏ thay đổi field cá nhân trên việc dự án khi ghi (AuditService::diff)
+        // BR03.04: History đã bỏ thay đổi field cá nhân trên việc dự án khi ghi (AuditService::diff)
         // batch_id không trả: agent chỉ undo lô của chính nó (rà soát bảo mật); giá trị dài (mô tả HTML) cắt bớt
         $short = fn ($values) => is_array($values) ? array_map(fn ($v) => is_string($v) ? mb_strimwidth($v, 0, self::VALUE_CHARS, '…') : $v, $values) : $values;
         $changes = collect($audit->history($task, $user))->map(fn ($row) => ['kind' => 'change', 'old' => $short($row['old']), 'new' => $short($row['new'])]

@@ -16,7 +16,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Cảnh báo budget ở Inbox của Chủ dự án (C9, BR107). */
+/** Cảnh báo budget ở Inbox của Chủ dự án (C9, BR07.04). */
 class BudgetAlertTest extends TestCase
 {
     use RefreshDatabase;

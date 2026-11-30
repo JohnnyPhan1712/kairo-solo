@@ -10,8 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 /**
- * Module Lập kế hoạch (UC26, UC27). Phụ trách: Khang. Khối giờ: tạo bằng kéo thả hoặc ô trống đầu tiên (trình duyệt tính
- * theo lưới đang có), dời, đổi độ dài, xóa. Trả kèm cảnh báo chồng giờ, sau hạn (BR24, BR25).
+ * Module Lập kế hoạch (UC06.02, UC06.03). Phụ trách: Khang. Khối giờ: tạo bằng kéo thả hoặc ô trống đầu tiên (trình duyệt tính
+ * theo lưới đang có), dời, đổi độ dài, xóa. Trả kèm cảnh báo chồng giờ, sau hạn (BR06.03, BR06.04).
  */
 class TimeBlockController extends Controller
 {
@@ -36,7 +36,7 @@ class TimeBlockController extends Controller
         return response()->json($this->row($block), 201);
     }
 
-    /** UC27: dời hoặc đổi độ dài (bước 15 phút do lưới lo). */
+    /** UC06.03: dời hoặc đổi độ dài (bước 15 phút do lưới lo). */
     public function update(Request $request, TimeBlock $block)
     {
         $this->authorize('manage', $block);
@@ -45,7 +45,7 @@ class TimeBlockController extends Controller
         return response()->json($this->row($this->planner->move($block, Carbon::parse($data['start']), Carbon::parse($data['end']))));
     }
 
-    /** UC27 1a, 2b: xóa hẳn (không vào Trash, BR41), có ghi nhật ký nên Undo được. */
+    /** UC06.03 1a, 2b: xóa hẳn (không vào Trash, BR12.07), có ghi nhật ký nên Undo được. */
     public function destroy(TimeBlock $block, AuditService $audit)
     {
         $this->authorize('manage', $block);

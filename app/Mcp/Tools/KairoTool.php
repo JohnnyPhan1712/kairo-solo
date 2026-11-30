@@ -146,7 +146,7 @@ abstract class KairoTool extends Tool
 
     /**
      * Field của dự án hoặc field cá nhân của chính người dùng (My tasks), để agent đặt field_values. Field cá nhân của người
-     * khác không bao giờ vào đây (BR10).
+     * khác không bao giờ vào đây (BR03.04).
      */
     protected function fields(Project|User $owner, User $viewer): array
     {
@@ -213,7 +213,7 @@ abstract class KairoTool extends Tool
         $local = fn ($at) => $at->copy()->tz($user->timezone)->toIso8601String();
 
         return ['time_block' => ['id' => $block->id, 'task_id' => $block->task_id, 'start' => $local($block->start_at), 'end' => $local($block->end_at)],
-            'warnings' => $planner->warnings($block)]; // BR24: chồng giờ, khối sau hạn
+            'warnings' => $planner->warnings($block)]; // BR06.03: chồng giờ, khối sau hạn
     }
 
     /** Tham số limit dùng chung: mặc định $default, tối đa MAX. */

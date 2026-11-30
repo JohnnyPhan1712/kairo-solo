@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Đồng hồ đang chạy của một người (BR109). */
+/** Đồng hồ đang chạy của một người (BR07.02). */
 #[Fillable(['user_id', 'task_id', 'started_at'])]
 class Timer extends Model
 {

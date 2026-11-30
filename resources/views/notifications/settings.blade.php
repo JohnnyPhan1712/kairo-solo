@@ -1,4 +1,4 @@
-{{-- Settings → Notifications (UC34, FR36). Công tắc lưu ngay (UC34 bước 3) nên không có nút Save.
+{{-- Settings → Notifications (UC11.01, FR36). Công tắc lưu ngay (UC11.01 bước 3) nên không có nút Save.
      Đợt 26 như Asana: Browser notifications; Email notifications chia nhóm Updates on your work / Communication / Summaries,
      nhãn ngắn không mô tả; 2026-11-29: các thẻ đóng sẵn như Asana; Do not disturb có Pause và lịch riêng (khung giờ + ngày nghỉ). Giờ làm việc nay ở Settings › Schedule. --}}
 @php
@@ -71,7 +71,7 @@
         </details>
 
         @if (isset($user->navItems()['timesheets']))
-            {{-- BR108: chỉ khi có dự án ghi giờ được --}}
+            {{-- BR07.05: chỉ khi có dự án ghi giờ được --}}
             {{-- 2026-11-30: mỗi người chọn ngày, giờ (mặc định thứ Sáu 16:00) --}}
             <section class="{{ $box }} flex flex-col gap-3 p-4">
                 <div class="flex items-center gap-4">

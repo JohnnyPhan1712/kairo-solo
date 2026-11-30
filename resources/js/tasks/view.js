@@ -45,9 +45,9 @@ export default function register(Alpine, cfg) {
             code: conf.code || '',
             evidenceUrl: conf.evidence || '',
             openMsg: +params.get('message') || null, // ?view=messages&message=3 (Inbox) scrolls to that message
-            act: false, // the Activity panel of the project is open (UC39)
-            imp: conf.mode === 'project' && params.get('import') === 'csv', // the Import CSV dialog is open (UC21); New project › Import CSV opens it (BR111)
-            exp: null, // the Export CSV dialog: { rows: 'view' | 'all', cols: 'shown' | 'all', subs } (UC15)
+            act: false, // the Activity panel of the project is open (UC12.03)
+            imp: conf.mode === 'project' && params.get('import') === 'csv', // the Import CSV dialog is open (UC04.09); New project › Import CSV opens it (BR04.10)
+            exp: null, // the Export CSV dialog: { rows: 'view' | 'all', cols: 'shown' | 'all', subs } (UC03.05)
             actWho: '', // the person Activity opens filtered to (from a Contribution row)
             types: VIEW_TYPES,
             fieldTypes: FIELD_TYPES,
@@ -90,7 +90,7 @@ export default function register(Alpine, cfg) {
             calOpen: [], // Calendar month: weeks opened by "N more" (first day of the week)
             calWin: null, // Calendar month: the weeks drawn (calWinAt), null until it is shown
             tlNarrow: false, // the Timeline table shows only the names (P8: kept per place in this browser)
-            rowOver: null, // { id, after, nest }: the row or card a dragged task would be dropped above or below (BR22), or into (nest)
+            rowOver: null, // { id, after, nest }: the row or card a dragged task would be dropped above or below (BR03.02), or into (nest)
             subDrag: false, // 2026-11-19: kéo một hàng việc con dưới việc cha (List, Timeline): thả ra là bỏ làm việc con
             tlDrag: null, // id of the task whose bar is being dragged
             tlVx: 0, // Timeline: scrollLeft and clientWidth of the scroll box (bars out of view get a < or > button)
@@ -173,7 +173,7 @@ export default function register(Alpine, cfg) {
                     if (date) window.taskSync?.baseline(this.code, date).then((m) => baseKey === key && (this.tlBase = m));
                 });
                 this.$watch('tlStart', () => this.type === 'timeline' && this.tlRecenter());
-                // BR113: Workload dựng lại khi việc, bộ lọc hay khung đổi; đóng panel thì tải lại (Actual time, giờ làm có thể vừa đổi)
+                // BR04.11: Workload dựng lại khi việc, bộ lọc hay khung đổi; đóng panel thì tải lại (Actual time, giờ làm có thể vừa đổi)
                 Alpine.effect(() => this.type === 'workload' && this.wlBuild());
                 this.$watch('wlRange', () => this.wlLoad());
                 this.$watch('panel', (id) => id === null && this.wlLoad());
@@ -627,7 +627,7 @@ export default function register(Alpine, cfg) {
             // My tasks it stays mine (a personal milestone), or it would leave the list it was added to.
             get newWhere() {
                 const ms = this.addMs ? { milestone: true } : {};
-                return this.mode === 'project' ? { project: this.code, assignee: '', ...ms } : ms; // BR04: a new project task has no one on it
+                return this.mode === 'project' ? { project: this.code, assignee: '', ...ms } : ms; // BR02.09: a new project task has no one on it
             },
             // keep (Enter): the input stays open under the new task for the next one, like Asana; blur or Esc closes it.
             // Đợt 25 (Asana: paste tasks, one per line): 2+ lines pasted into an Add task row ask first (pasteAsk), then each
@@ -719,7 +719,7 @@ export default function register(Alpine, cfg) {
                 return this.sel.length > 1 && this.sel.includes(t.id) && !this.subDrag ? this.visibleOrder.filter((x) => this.sel.includes(x.id) && (this.mode === 'my' || !x.parent)) : [t];
             },
 
-            // ---- custom order (BR22): drag a row or card onto another one, or Move up / Move down from the grip menu.
+            // ---- custom order (BR03.02): drag a row or card onto another one, or Move up / Move down from the grip menu.
             // The project order is shared, so only owners and editors change it; My tasks is mine.
             get canOrder() {
                 return this.mode === 'my' || this.st.canEdit(this.code);
@@ -849,7 +849,7 @@ export default function register(Alpine, cfg) {
                 this.renaming = null;
                 this.draft = '';
             },
-            // The field has no foreign key, so the app moves the section's tasks to the first section left (BR09).
+            // The field has no foreign key, so the app moves the section's tasks to the first section left (BR03.03).
             removeSection(s) {
                 this.menu = null;
                 if (this.sections.length < 2) return this.$dispatch('app-toast', 'Keep at least one section');

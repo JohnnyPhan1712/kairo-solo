@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** Đồng hồ ghi giờ như Asana (UC71, BR109): mỗi người một cái, chạy cả khi đóng trình duyệt; dừng thì thành lần ghi giờ. */
+/** Đồng hồ ghi giờ như Asana (UC07.02, BR07.02): mỗi người một cái, chạy cả khi đóng trình duyệt; dừng thì thành lần ghi giờ. */
 class TimerService
 {
     const MAX_HOURS = 12;

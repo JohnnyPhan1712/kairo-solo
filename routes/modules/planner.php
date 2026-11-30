@@ -1,6 +1,6 @@
 <?php
 
-// Module Lập kế hoạch (UC25–UC27). Phụ trách: Khang.
+// Module Lập kế hoạch (UC06.01–UC06.03). Phụ trách: Khang.
 // Đường dẫn của module (bảng 2.16, chương 2):
 //   GET          /planner
 //   GET          /schedule?view=day|week|month&date=&embed=
@@ -23,7 +23,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/time-blocks/{block}', [TimeBlockController::class, 'destroy']);
 });
 
-// 2026-11-29, link iCal của lịch kế hoạch (BR34): Settings › Schedule tạo, đổi link; ứng dụng lịch ngoài tải .ics không qua
+// 2026-11-29, link iCal của lịch kế hoạch (BR09.09): Settings › Schedule tạo, đổi link; ứng dụng lịch ngoài tải .ics không qua
 // nhóm web (không session, cookie, CSRF), xác thực bằng token trong link (NFR12)
 Route::post('/settings/plan-calendar', [PlanFeedController::class, 'regenerate'])->name('plan-feed.regenerate')->middleware(['auth', 'throttle:10,1']);
 Route::get('/ical/{user}/{token}.ics', [PlanFeedController::class, 'feed'])->whereNumber('user')->where('token', '[0-9a-f]{40}')->name('plan-feed')

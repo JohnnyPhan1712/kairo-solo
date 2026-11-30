@@ -48,7 +48,7 @@ export default function register(Alpine, cfg) {
         members(code) {
             return (this.project(code) || { members: [this.me] }).members;
         },
-        // Commenters and viewers can't be given tasks (decided 2026-10-31, like BR18 of Import)
+        // Commenters and viewers can't be given tasks (decided 2026-10-31, like BR04.09 of Import)
         assignable(code) {
             const readers = (this.project(code) || {}).readers || [];
             return this.members(code).filter((n) => !readers.includes(n));
@@ -139,7 +139,7 @@ export default function register(Alpine, cfg) {
         canEstimate(t) {
             return this.canRestore(t) && !this.colLocked(t.project, 'estimate');
         },
-        // BR105: việc của dự án bật Time tracking, hoặc việc mình phụ trách khi bật Time tracking của My tasks (như Asana; khớp
+        // BR07.01: việc của dự án bật Time tracking, hoặc việc mình phụ trách khi bật Time tracking của My tasks (như Asana; khớp
         // Task::tracksTimeFor) có Actual time; ghi giờ khi sửa được việc
         timed(t) {
             return !!(this.project(t.project) || {}).timeTracking || (!!window.kairoPrefs?.timeTracking && t.assignee === this.me);
@@ -180,7 +180,7 @@ export default function register(Alpine, cfg) {
             window.taskSync.createField(f);
             return f;
         },
-        // UC14 1b: the server clears the field on every task itself, so the tasks send nothing
+        // UC03.04 1b: the server clears the field on every task itself, so the tasks send nothing
         deleteField(f) {
             this.fields = this.fields.filter((x) => x.id !== f.id);
             window.taskSync.deleteField(f, () => this.valued().forEach((t) => delete t.values[f.id]));
@@ -286,9 +286,9 @@ export default function register(Alpine, cfg) {
         },
         canEdit(code) {
             const p = this.project(code);
-            return !!p && ['owner', 'editor'].includes(p.role) && !p.archived; // an archived project is read-only (BR15)
+            return !!p && ['owner', 'editor'].includes(p.role) && !p.archived; // an archived project is read-only (BR04.04)
         },
-        // BR16: Commenter cũng bình luận, trả lời message (không sửa gì khác)
+        // BR04.06: Commenter cũng bình luận, trả lời message (không sửa gì khác)
         canComment(code) {
             const p = this.project(code);
             return this.canEdit(code) || (p?.role === 'commenter' && !p.archived);
@@ -338,7 +338,7 @@ export default function register(Alpine, cfg) {
             return window.taskSync.remove(c, back, `/comments/${c.id}`);
         },
 
-        // ---- History (UC38): a task's audit_logs, newest first: { id, by, at, action, key, old, new }. action is created,
+        // ---- History (UC12.02): a task's audit_logs, newest first: { id, by, at, action, key, old, new }. action is created,
         // updated, completed, reopened or restored; key is title, description, start, due, assignee or a field id.
         history: cfg.history || {},
         histOf(t) {
@@ -366,7 +366,7 @@ export default function register(Alpine, cfg) {
             if (f && (f.type === 'people' || f.options?.length)) return this.options(f, [].concat(v)).map((o) => o.name).join(', ') || 'A deleted option';
             return f?.type === 'number' ? fmtNumber(v, f.format) : String(v);
         },
-        // Export CSV (UC15, BR12): UTF-8 with a BOM so Excel reads the accents; a cell that starts like a formula gets a
+        // Export CSV (UC03.05, BR03.05): UTF-8 with a BOM so Excel reads the accents; a cell that starts like a formula gets a
         // leading apostrophe. rows: arrays of cells, the first one the column names. Returns the file name.
         csv(place, rows) {
             const esc = (v) => {
@@ -384,12 +384,12 @@ export default function register(Alpine, cfg) {
         histNow(t, key) {
             return key in t ? t[key] : t.values[key];
         },
-        // The newest change of the same field when it came after this row: restoring then overwrites it (UC38 3a).
+        // The newest change of the same field when it came after this row: restoring then overwrites it (UC12.02 3a).
         histLater(t, row) {
             const last = this.histOf(t).find((r) => r.key === row.key);
             return last === row ? null : last;
         },
-        // Why the old value can no longer be set (UC38 4a), or ''.
+        // Why the old value can no longer be set (UC12.02 4a), or ''.
         histInvalid(t, row) {
             const v = row.old;
             if (row.key === 'assignee' && v && !this.members(t.project).includes(v)) return `${v} is no longer a member of this project.`;
@@ -398,11 +398,11 @@ export default function register(Alpine, cfg) {
             if (f && f.options && f.options.length && [].concat(v).some((id) => id && !this.option(f, id))) return 'That option was deleted from the field.';
             return '';
         },
-        // A task in Trash shows its History but changes nothing until it is restored (UC40).
+        // A task in Trash shows its History but changes nothing until it is restored (UC12.04).
         canRestore(t) {
             return !t.deleted && (!t.project || this.canEdit(t.project));
         },
-        // Sets the old value back and logs it as a new row; no row is ever removed (BR40).
+        // Sets the old value back and logs it as a new row; no row is ever removed (BR12.04).
         restore(t, row) {
             return window.taskSync.restore(t, row); // POST /audit-logs/{log}/restore (a promise)
         },
@@ -440,7 +440,7 @@ export default function register(Alpine, cfg) {
             const d = this.dueDate(t.due);
             return !!d && t.status !== 'done' && d < this.now;
         },
-        // BR30: the last day a task can be planned on (before its due date; a 00:00 due date means the day before)
+        // BR06.01: the last day a task can be planned on (before its due date; a 00:00 due date means the day before)
         // Task visibility (Asana): a subtask follows its parent; a personal task only its assignee sees; a project task its members.
         visibility(t) {
             return t.parent ? 'See parent' : t.project ? 'Project members' : 'Only me';
@@ -661,7 +661,7 @@ export default function register(Alpine, cfg) {
         setParent(t, parentId) {
             return window.taskSync?.setParent(t, parentId);
         },
-        // Its links go with it (task_dependencies cascade). Returns the Undo (UC37): the task and its links come back
+        // Its links go with it (task_dependencies cascade). Returns the Undo (UC12.01): the task and its links come back
         // where they were.
         remove(t) {
             const at = this.items.indexOf(t), waiting = this.items.filter((o) => o.blockedBy.includes(t.id));
@@ -742,7 +742,7 @@ export default function register(Alpine, cfg) {
             };
             toastOf({ text, undo, done: 'Undone' });
         },
-        // BR03 (2026-11-19, như Asana): giao là vào thẳng My tasks người được giao, họ thấy dòng "assigned" ở Inbox.
+        // BR02.03 (2026-11-19, như Asana): giao là vào thẳng My tasks người được giao, họ thấy dòng "assigned" ở Inbox.
         setAssignee(t, name) {
             if (this.colLocked(t.project, 'assignee')) return window.dispatchEvent(new CustomEvent('app-toast', { detail: { kind: 'error', text: this.colHint(t.project, 'assignee') } }));
             t.assignee = name;
@@ -828,11 +828,11 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
     });
 
     // The clock moves with the page: a page left open still finds free slots from the real now and turns ended blocks
-    // into "missed" (BR23, BR27). The server's now plus the time spent on the page, so the mock clock moves too.
+    // into "missed" (BR06.02, BR06.07). The server's now plus the time spent on the page, so the mock clock moves too.
     const skew = +Alpine.store('tasks').now - Date.now();
     setInterval(() => (Alpine.store('tasks').now = new Date(Date.now() + skew)), 60000);
 
-    // Custom order (BR22): pos is the order in the project (shared), myPos the order in the assignee's My tasks (own).
+    // Custom order (BR03.02): pos is the order in the project (shared), myPos the order in the assignee's My tasks (own).
     // The mock starts both from the order of the data.
     Alpine.store('tasks').items.forEach((t, i) => {
         t.pos ??= i;

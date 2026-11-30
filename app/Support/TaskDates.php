@@ -54,7 +54,7 @@ class TaskDates
     }
 
     /**
-     * BR06, BR07: ngày bắt đầu (kèm giờ bắt đầu tùy chọn, Đợt 9) chỉ khi có hạn, không sau ngày hạn; tự bỏ khi hạn đổi làm
+     * BR02.06, BR02.10: ngày bắt đầu (kèm giờ bắt đầu tùy chọn, Đợt 9) chỉ khi có hạn, không sau ngày hạn; tự bỏ khi hạn đổi làm
      * nó vô nghĩa. Lặp lại (Đợt 9) cần hạn: bỏ hạn thì bỏ lặp.
      */
     public static function setDates(Task $task, User $user, array $data): void
@@ -102,7 +102,7 @@ class TaskDates
 
     /**
      * Thời lượng ước tính (của việc: ai sửa được việc thì đặt được, cột khóa được bằng Field access ở TaskService, G4
-     * 2026-11-29; cả milestone, 2026-11-30) và BR23 mở rộng (2026-11-07): chỉ việc todo, không phải mốc, mình phụ trách mới có ngày kế
+     * 2026-11-29; cả milestone, 2026-11-30) và BR06.02 mở rộng (2026-11-07): chỉ việc todo, không phải mốc, mình phụ trách mới có ngày kế
      * hoạch; ngày đó (00:00 theo múi giờ người dùng) phải trước hạn, trừ việc đã quá hạn. Chỉ người phụ trách đặt hoặc bỏ.
      */
     public static function setPlanned(Task $task, User $user, array $data): void

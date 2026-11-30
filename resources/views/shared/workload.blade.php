@@ -1,4 +1,4 @@
-{{-- WORKLOAD (BR113, như tab Workload của Asana): lưới theo ngày (hoặc tuần, tháng), cuối tuần tô nền khác, chấm và vạch ở hôm nay;
+{{-- WORKLOAD (BR04.11, như tab Workload của Asana): lưới theo ngày (hoặc tuần, tháng), cuối tuần tô nền khác, chấm và vạch ở hôm nay;
      Total hours, mỗi người một hàng vẽ dạng vùng có số giờ trên đỉnh (phần vượt sức chứa tô đỏ), Unassigned; mở hàng để xem việc.
      Thanh công cụ ở task-view + workload-tools; số liệu ở tasks/view-workload.js. Nằm trong taskView. --}}
 @php

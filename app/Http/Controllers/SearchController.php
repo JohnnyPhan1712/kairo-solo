@@ -39,7 +39,7 @@ class SearchController extends Controller
                     fn ($w) => $q === ''
                         ? $w->when(! $in['project'], fn ($m) => $m->where('assignee_id', $user->id))->where('status', '!=', Task::DONE)
                         : $w->where('title', 'like', $like))
-                // Timesheets › Add task: chỉ việc ghi giờ được (BR105)
+                // Timesheets › Add task: chỉ việc ghi giờ được (BR07.01)
                 ->when($in['time'] ?? null, fn ($w) => $w->where(app(TimesheetService::class)->loggable($user)))
                 ->when($in['project'], fn ($w, $p) => $p === 'my' ? $w->whereNull('project_id') : $w->where('project_id', (int) $p))
                 ->with('project:id,name,archived_at,color', 'parent:id,title', 'assignee:id,name')
@@ -68,7 +68,7 @@ class SearchController extends Controller
         return response()->json(['tasks' => $tasks, 'projects' => $projects, 'people' => $people]);
     }
 
-    /** BR59: trang kết quả (Enter ở ô tìm kiếm, "View all results"), như trang "search results" của Asana. */
+    /** BR03.06: trang kết quả (Enter ở ô tìm kiếm, "View all results"), như trang "search results" của Asana. */
     public function results(Request $request, SearchService $search)
     {
         $day = ['nullable', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'];

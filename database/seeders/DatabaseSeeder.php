@@ -15,7 +15,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Dữ liệu demo (giả lập): 4 tài khoản admin/owner/editor/viewer, mật khẩu "password".
- * Không dùng WithoutModelEvents vì User::created tạo dữ liệu mặc định (UC01).
+ * Không dùng WithoutModelEvents vì User::created tạo dữ liệu mặc định (UC01.01).
  */
 class DatabaseSeeder extends Seeder
 {
@@ -102,7 +102,7 @@ class DatabaseSeeder extends Seeder
         // Mẫu thuộc tính Lan đã lưu: dùng lại Effort ở dự án khác qua Add field > Saved fields
         $owner->fieldTemplates()->create(['name' => 'Effort', 'type' => 'single_select', 'options' => $effort->options]);
 
-        $api->comments()->create(['author_id' => $owner->id, 'body' => "Please follow BR22 for ordering, @{$editor->name}.",
+        $api->comments()->create(['author_id' => $owner->id, 'body' => "Please follow BR03.02 for ordering, @{$editor->name}.",
             'mentions' => [$editor->id]]);
         $project->messages()->create(['author_id' => $owner->id, 'title' => 'Kickoff',
             'body' => 'Welcome! Midterm demo is in three weeks.', 'last_activity_at' => now()]);
@@ -121,7 +121,7 @@ class DatabaseSeeder extends Seeder
         $personal(['title' => 'Pay tuition fee', 'status' => Task::DONE, 'completed_at' => now()->subDay(),
             'my_position' => 2, 'field_values' => [$ownerSec->id => $ownerSec->options[0]['id']]]);
 
-        // ---------- Khối giờ (chỉ việc todo, BR23) ----------
+        // ---------- Khối giờ (chỉ việc todo, BR06.02) ----------
         $owner->timeBlocks()->createMany([
             ['task_id' => $quiz->id, 'start_at' => $at(0, '09:00'), 'end_at' => $at(0, '10:30')],
             ['task_id' => $ui->id, 'start_at' => $at(0, '14:00'), 'end_at' => $at(0, '16:00')],
@@ -143,7 +143,7 @@ class DatabaseSeeder extends Seeder
             'categories' => 'IS254.Q12', 'url' => 'https://courses.example.edu/mod/assign/view.php?id=77']);
         $source->events()->create(['uid' => 'demo-dataset@courses', 'title' => 'Nộp dataset (nhóm, bản cuối) is due', 'start_at' => $midnight(4), 'end_at' => $midnight(4),
             'categories' => 'IS403.Q11', 'url' => 'https://courses.example.edu/mod/assign/view.php?id=78']);
-        // BR32: nguồn loại Task đưa sự kiện thành việc gắn với sự kiện
+        // BR09.03: nguồn loại Task đưa sự kiện thành việc gắn với sự kiện
         $source->events()->create(['uid' => 'demo-assignment-1@courses', 'title' => 'Assignment 3 due', 'start_at' => $at(5, '23:00'), 'end_at' => $at(5, '23:59'),
             'url' => 'https://courses.example.edu/mod/assign/view.php?id=42', 'categories' => 'IS207.Q11', 'description' => 'Submit the ERD and the use case list.',
             'task_id' => $personal(['title' => 'Assignment 3 due', 'source' => 'ics', 'due_at' => $at(5, '23:00'), 'my_position' => 4, 'field_values' => [$ownerSec->id => $ownerSec->options[0]['id']]])->id]);

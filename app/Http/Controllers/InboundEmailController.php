@@ -14,9 +14,9 @@ use ZBateson\MailMimeParser\IMessage;
 use ZBateson\MailMimeParser\Message;
 
 /**
- * Module Email-to-task (UC31). Phụ trách: Phát. Webhook Mailgun Inbound Routes (ký HMAC-SHA256 trên timestamp + token),
+ * Module Email-to-task (UC09.08). Phụ trách: Phát. Webhook Mailgun Inbound Routes (ký HMAC-SHA256 trên timestamp + token),
  * ngoài nhóm web: không session, không CSRF (xem routes/modules/email.php). Hai dạng: trường đã tách (`body-plain`, tệp
- * `attachment-N`) hoặc thư gốc `body-mime` (URL kết thúc bằng `mime`); chỉ dạng thư gốc nhận ra người gửi (tự kiểm DKIM, BR103).
+ * `attachment-N`) hoặc thư gốc `body-mime` (URL kết thúc bằng `mime`); chỉ dạng thư gốc nhận ra người gửi (tự kiểm DKIM, BR09.11).
  */
 class InboundEmailController extends Controller
 {

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Một lần ghi giờ (BR105): `project_id` là dự án của việc lúc ghi, không đổi khi việc chuyển đi. `general`: giờ chung của dự án
+ * Một lần ghi giờ (BR07.01): `project_id` là dự án của việc lúc ghi, không đổi khi việc chuyển đi. `general`: giờ chung của dự án
  * (General work on project, không gắn việc). `billable` null là chưa chọn (Choose if billable).
  */
 #[Fillable(['task_id', 'project_id', 'user_id', 'minutes', 'spent_on', 'billable', 'description', 'general'])]

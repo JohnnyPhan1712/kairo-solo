@@ -61,7 +61,7 @@ class SearchTasksTool extends KairoTool
         return Response::structured($this->briefTasks($query, $this->limit($request, 20), $user, self::SORTS[$in['sort'] ?? ''] ?? null));
     }
 
-    /** Field của dự án hoặc field cá nhân của chính mình; field cá nhân của người khác coi như không có (BR10). */
+    /** Field của dự án hoặc field cá nhân của chính mình; field cá nhân của người khác coi như không có (BR03.04). */
     private function whereField(Builder $query, array $filter, User $user): void
     {
         $field = Field::find($filter['id']);

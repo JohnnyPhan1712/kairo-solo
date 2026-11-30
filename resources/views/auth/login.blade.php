@@ -1,4 +1,4 @@
-{{-- UC02. Đợt 26 như Atlassian: bước 1 email, máy chủ cho biết email đã có tài khoản chưa (POST /login/check); chưa có thì
+{{-- UC01.02. Đợt 26 như Atlassian: bước 1 email, máy chủ cho biết email đã có tài khoản chưa (POST /login/check); chưa có thì
      sang Sign up kèm email đó, có rồi thì bước 2 mật khẩu (email khóa lại, bút chì để sửa). Vẫn một POST /login; lỗi chung
      và chặn thử lại do LoginRequest. Logic authSteps ở modules/auth.js. --}}
 <x-guest title="Log in">

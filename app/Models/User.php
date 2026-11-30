@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
 
-/** Tài khoản không bị xóa, chỉ bị khóa (BR43). role, is_locked, token chỉ gán tường minh. */
+/** Tài khoản không bị xóa, chỉ bị khóa (BR13.03). role, is_locked, token chỉ gán tường minh. */
 #[Fillable([
     'name', 'email', 'password', 'timezone',
     'remind_week_before', 'remind_day_before', 'remind_hour_before', 'remind_at_due', 'daily_digest', 'mention_digest', 'notify_unblocked', 'timesheet_reminder', 'timesheet_reminded_on',
@@ -38,11 +38,11 @@ class User extends Authenticatable implements OAuthenticatable
 
     protected $attributes = ['timezone' => 'Asia/Ho_Chi_Minh'];
 
-    // BR39: khóa, mở khóa tài khoản; đổi người duyệt timesheet (BR108)
+    // BR12.01: khóa, mở khóa tài khoản; đổi người duyệt timesheet (BR07.05)
     protected array $audit = ['events' => ['updated'], 'fields' => ['is_locked', 'timesheet_reviewer_id']];
 
     /**
-     * Người duyệt timesheet do quản trị viên chỉ định (BR108); bị khóa thì coi như chưa chỉ định.
+     * Người duyệt timesheet do quản trị viên chỉ định (BR07.05); bị khóa thì coi như chưa chỉ định.
      *
      * @return BelongsTo<User, $this>
      */
@@ -63,7 +63,7 @@ class User extends Authenticatable implements OAuthenticatable
             $user->inbox_token ??= self::newToken();
         });
 
-        // UC01: dữ liệu mặc định của tài khoản mới
+        // UC01.01: dữ liệu mặc định của tài khoản mới
         static::created(function (User $user) {
             $user->fields()->create(Field::section(Field::MY_SECTIONS));
             $user->views()->createMany(View::defaults(View::MY_TASKS));
@@ -74,7 +74,7 @@ class User extends Authenticatable implements OAuthenticatable
         });
     }
 
-    /** UC01, UC42: tạo tài khoản; dữ liệu mặc định (User::created) cùng thành hoặc cùng hỏng. Đăng ký và quản trị viên cùng dùng. */
+    /** UC01.01, UC13.01: tạo tài khoản; dữ liệu mặc định (User::created) cùng thành hoặc cùng hỏng. Đăng ký và quản trị viên cùng dùng. */
     public static function open(array $attributes): self
     {
         return DB::transaction(fn () => self::create($attributes));

@@ -1,8 +1,8 @@
 {{-- The one toast of a screen, at the bottom (inside <x-app-shell>). $dispatch('app-toast', 'Saved') shows a note for a moment.
      A delete (or an import) passes { text, undo, done }: undo is the function that puts things back, done the note after
      it. That toast stays about 6 seconds, longer while the pointer or focus is on it, and offers Undo; Ctrl+Z does the
-     same while it shows, unless the cursor is in a field (so typing keeps its own undo) (UC37, BR40, FR39). A later toast
-     replaces it: what was deleted is then in Trash. Undo can fail when the place it lived in is gone (UC37 3a). --}}
+     same while it shows, unless the cursor is in a field (so typing keeps its own undo) (UC12.01, BR12.04, FR39). A later toast
+     replaces it: what was deleted is then in Trash. Undo can fail when the place it lived in is gone (UC12.01 3a). --}}
 <div x-data="{ cur: null, timer: null, left: 0, since: 0,
         show(d) {
             this.cur = typeof d === 'string' ? { text: d, kind: 'ok' } : { kind: d.undo ? 'undo' : 'ok', ...d };
@@ -12,7 +12,7 @@
         start(ms) { clearTimeout(this.timer); this.left = ms; this.since = Date.now(); this.timer = setTimeout(() => this.cur = null, ms) },
         hold() { if (this.cur && this.cur.kind !== 'ok') { clearTimeout(this.timer); this.left -= Date.now() - this.since } },
         go() { if (this.cur && this.cur.kind !== 'ok') this.start(Math.max(this.left, 1500)) },
-        // undo may return a promise (the real app calls POST /undo/{batch}); a rejection shows its reason (UC37 3a)
+        // undo may return a promise (the real app calls POST /undo/{batch}); a rejection shows its reason (UC12.01 3a)
         async undo() {
             const c = this.cur;
             if (!c || c.kind !== 'undo') return;

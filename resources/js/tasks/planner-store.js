@@ -61,7 +61,7 @@ export default function register(Alpine) {
                 }
             } } : `“${b.title}” shows again`);
         },
-        // A deadline-like event becomes a task of mine due when the event is (UC30); one that already is a task gives it back
+        // A deadline-like event becomes a task of mine due when the event is (UC09.03); one that already is a task gives it back
         async convert(b) {
             const r = window.plannerSync ? await window.plannerSync.convert(b) : { task: Alpine.store('tasks').create({ title: b.title, due: b.due, calendar: b.calendar }), created: true };
             if (!r) return false;
@@ -83,7 +83,7 @@ export default function register(Alpine) {
                 .filter((t) => t.assignee === st.me && t.status !== 'done' && !t.milestone && !(t.planned && t.planned >= today) && !st.plan(t).ahead && !prev.has(t.id) && matches(filter, t))
                 .sort((a, b) => (key && cmp(key(a), key(b))) || cmp(dueMs(a), dueMs(b)));
         },
-        // Planner's "From previous days" (BR27): planned before today, or the last block ended before today; on Schedule
+        // Planner's "From previous days" (BR06.07): planned before today, or the last block ended before today; on Schedule
         // it is the top part of the tray (2026-11-28, như SP)
         previous({ filter = { projects: [], calendars: [] } } = {}) {
             const st = Alpine.store('tasks');
@@ -115,7 +115,7 @@ export default function register(Alpine) {
         edit: null, // the row whose length is being typed
         len: '',
         over: null, // the column a row is dragged over
-        dragTask: null, // the task currently being dragged (for BR30 column dimming)
+        dragTask: null, // the task currently being dragged (for BR06.01 column dimming)
         fmt: fmtMins,
         clock,
         init() {
@@ -138,7 +138,7 @@ export default function register(Alpine) {
         get projects() {
             return Alpine.store('tasks').projects.filter((p) => ['owner', 'editor'].includes(p.role) && !p.archived);
         },
-        // BR30: whether day column `key` starts at or after the dragged task's future due date
+        // BR06.01: whether day column `key` starts at or after the dragged task's future due date
         offDay(key) {
             const st = Alpine.store('tasks');
             const due = this.dragTask && st.dueDate(this.dragTask.due);

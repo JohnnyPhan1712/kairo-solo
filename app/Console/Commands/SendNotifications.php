@@ -12,7 +12,7 @@ use App\Services\TimesheetService;
 use Illuminate\Console\Command;
 
 /**
- * Module Thông báo (UC35). Bộ lập lịch chạy mỗi phút (routes/console.php). Tài khoản bị khóa không nhận gì (BR43); mỗi
+ * Module Thông báo (UC11.02). Bộ lập lịch chạy mỗi phút (routes/console.php). Tài khoản bị khóa không nhận gì (BR13.03); mỗi
  * email gửi lỗi chỉ ghi lỗi rồi bỏ qua, các email khác vẫn đi và lần chạy sau thử lại.
  */
 class SendNotifications extends Command
@@ -24,7 +24,7 @@ class SendNotifications extends Command
     // ponytail: gửi tuần tự từng người trong lệnh, chưa qua hàng đợi; chuyển sang queue khi số người dùng lớn
     public function handle(ReminderService $reminders, DigestService $digests, BudgetService $budgets, TimesheetService $timesheets, TimerService $timers, StatusUpdateService $statuses): int
     {
-        $timers->stopForgotten(); // BR109
+        $timers->stopForgotten(); // BR07.02
         $budgets->alerts(); // Inbox, ngoài vòng lặp người dùng: Pause notifications không làm mất
         $sent = 0;
         foreach (User::where('is_locked', false)->with('workingHours', 'awayRanges')->lazyById() as $user) {

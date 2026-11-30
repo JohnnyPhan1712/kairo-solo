@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// 2026-11-30, nhắc nộp timesheet (BR108): công tắc và thứ Hai của tuần đã nhắc.
+// 2026-11-30, nhắc nộp timesheet (BR07.05): công tắc và thứ Hai của tuần đã nhắc.
 return new class extends Migration
 {
     public function up(): void

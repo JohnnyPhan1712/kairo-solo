@@ -16,7 +16,7 @@ class TaskRequest extends FormRequest
         $creating = $this->isMethod('post');
 
         return [
-            'title' => [$creating ? 'required' : 'sometimes', 'string', 'max:255'], // UC04 3a
+            'title' => [$creating ? 'required' : 'sometimes', 'string', 'max:255'], // UC02.01 3a
             'description' => ['sometimes', 'nullable', 'string', 'max:65535'],
             'project_id' => ['sometimes', 'nullable', 'integer'],
             'parent_id' => [$creating ? 'nullable' : 'prohibited', 'integer'],
@@ -28,7 +28,7 @@ class TaskRequest extends FormRequest
             'estimate' => ['sometimes', 'nullable', 'integer', 'min:5', 'max:1440'], // phút
             'planned' => ['sometimes', 'nullable', 'date_format:Y-m-d'], // ngày định làm, luật ở TaskDates::setPlanned
             'field_values' => ['sometimes', 'array'],
-            // BR22: thứ tự trong dự án, trong My tasks
+            // BR03.02: thứ tự trong dự án, trong My tasks
             'position' => ['sometimes', 'numeric'],
             'my_position' => ['sometimes', 'numeric'],
         ];

@@ -6,7 +6,7 @@ labels: gop-y
 ---
 
 **Loại:** Bổ sung tính năng | Chỉnh sửa giao diện | Liên kết tính năng | Bỏ bớt
-**Ở đâu:** (trang, view, UC; ví dụ Planner, My tasks List, UC25)
+**Ở đâu:** (trang, view, UC; ví dụ Planner, My tasks List, UC06.01)
 
 **Hiện tại:**
 (Kairo đang làm thế nào; ví dụ: Estimate chỉ chọn được trong Planner)

@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
-/** create_upload_link (2026-12-01, `nghiep-vu/mcp.md`): link ký 10 phút, một tệp, kiểm lại quyền lúc tải lên. */
+/** create_upload_link (2026-12-01, `nghiep-vu/10-mcp.md`): link ký 10 phút, một tệp, kiểm lại quyền lúc tải lên. */
 class UploadToolTest extends McpTestCase
 {
     protected function setUp(): void

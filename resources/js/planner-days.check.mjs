@@ -80,7 +80,7 @@ const all = buildDays({ items, blocks, busy, hours, now, me: 'me', showHidden: t
 assert.deepEqual(all.days[0].timed.map((r) => r.key), ['eb1', 'eb3', 'bk1', 'eb2', 'bk4']);
 assert.equal(all.days[0].planned, 45 + 90 + 120 + 60);
 
-// BR25: a plan left after the due date (the due date moved earlier) is flagged red, an earlier one is not
+// BR06.04: a plan left after the due date (the due date moved earlier) is flagged red, an earlier one is not
 const late = buildDays({ items: [task({ id: 20, planned: '2026-11-09', due: '2026-11-08T12:00' }), task({ id: 21, planned: '2026-11-08', due: '2026-11-08' }), task({ id: 22, due: '2026-11-09T09:15' })],
     blocks: [{ id: 'k9', task: 22, start: at('09T09:00'), end: at('09T09:30') }], now, me: 'me' });
 assert.deepEqual(late.days.flatMap((d) => [...d.unplanned, ...d.timed]).map((r) => [r.key, r.late]), [['p21', false], ['p20', true], ['bk9', true]]);
@@ -88,7 +88,7 @@ assert.deepEqual(late.days.flatMap((d) => [...d.unplanned, ...d.timed]).map((r) 
 // An event that already is a task shows once, as the task row (no second calendar row)
 assert.deepEqual(buildDays({ items, blocks, busy: busy.map((e) => (e.id === 'b4' ? { ...e, converted: true } : e)), hours, now, me: 'me' }).days[1].due.map((r) => r.key), ['d7', 'd8', 'd11']);
 
-// BR26: the grid reads the same Planned / Available as the board
+// BR06.06: the grid reads the same Planned / Available as the board
 const load = dayLoad({ day: new Date(now), items, blocks, busy, hours, me: 'me' });
 assert.deepEqual(load, { planned: today.planned, available: today.available, off: false });
 assert.deepEqual(dayLoad({ day: at('08T00:00'), items, blocks, busy, hours, me: 'me' }), { planned: 0, available: 0, off: true });

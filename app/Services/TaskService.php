@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Việc và Inbox (UC04–UC10). Phụ trách: Quân. Rà soát H2 tách: dạng JSON (TaskPresenter), ngày và luật ngày
+ * Module Việc và Inbox (UC02.01, UC02.03–UC02.06, UC02.08–UC02.09). Phụ trách: Quân. Rà soát H2 tách: dạng JSON (TaskPresenter), ngày và luật ngày
  * (App\Support\TaskDates), liên kết phụ thuộc (TaskDependencyService), Duplicate và việc lặp (TaskCopyService), Inbox
  * (InboxService), Import CSV (CsvService), Email to task (EmailToTaskService).
  */
@@ -26,13 +26,13 @@ class TaskService
 
     public function __construct(private AuditService $audit, private TaskDependencyService $dependencies, private TaskCopyService $copies) {}
 
-    // ---------- Tạo (UC04, UC07) ----------
+    // ---------- Tạo (UC02.01, UC02.05) ----------
 
     public function create(User $user, array $data): Task
     {
         $parent = isset($data['parent_id']) ? Task::findOrFail($data['parent_id']) : null;
         if ($parent?->parent_id) {
-            $this->fail('parent_id', 'Subtasks cannot have their own subtasks.'); // BR04: một cấp
+            $this->fail('parent_id', 'Subtasks cannot have their own subtasks.'); // BR02.09: một cấp
         }
         $project = ($projectId = $parent ? $parent->project_id : ($data['project_id'] ?? null)) ? Project::findOrFail($projectId) : null;
 
@@ -42,10 +42,10 @@ class TaskService
             'creator_id' => $user->id,
             'project_id' => $project?->id,
             'parent_id' => $parent?->id,
-            'status' => Task::TODO, // BR01: tự thêm thì todo ngay
+            'status' => Task::TODO, // BR02.01: tự thêm thì todo ngay
             'is_milestone' => (bool) ($data['is_milestone'] ?? false),
         ]);
-        // Dự án: việc cấp trên chưa giao ai, việc con giao được cho thành viên; việc cá nhân: người tạo (BR04, BR09)
+        // Dự án: việc cấp trên chưa giao ai, việc con giao được cho thành viên; việc cá nhân: người tạo (BR02.09, BR03.03)
         $task->assignee_id = ! $project ? $user->id : ($parent ? ($data['assignee_id'] ?? null) : null);
         if ($project && $task->assignee_id) {
             $this->requireMember($project, $task->assignee_id);
@@ -61,7 +61,7 @@ class TaskService
         return DB::transaction(function () use ($task, $user, $project, $parent, $data) {
             $values = $data['field_values'] ?? [];
             if (! $parent) {
-                $section = Field::sectionOf($project ?? $user); // vào section được chọn hoặc section đầu (BR09)
+                $section = Field::sectionOf($project ?? $user); // vào section được chọn hoặc section đầu (BR03.03)
                 $values[$section->id] ??= $section->options[0]['id'];
                 $project ? $task->position = Task::nextPosition('project_id', $project->id, 'position')
                     : $task->my_position = Task::nextPosition('assignee_id', $user->id, 'my_position');
@@ -78,11 +78,11 @@ class TaskService
         });
     }
 
-    // ---------- Sửa (UC05) ----------
+    // ---------- Sửa (UC02.03) ----------
 
     /**
      * Trả [việc chờ bị dời theo (Đợt 16): [id => ['task' => Task, 'before' => ngày cũ]], batch_id]. batch_id chỉ có khi đổi dự
-     * án (kế hoạch Undo bước 6: toast "Moved to … · Undo" gỡ cả lô); sửa thường không mở lô để giữ gộp nhật ký 5 phút (BR39).
+     * án (kế hoạch Undo bước 6: toast "Moved to … · Undo" gỡ cả lô); sửa thường không mở lô để giữ gộp nhật ký 5 phút (BR12.01).
      *
      * @return array{0: array, 1: ?string}
      */
@@ -103,7 +103,7 @@ class TaskService
         }
 
         return [$shifted, $this->audit->batch(function () use ($task, $run) {
-            // position, my_position, planned_on không ghi nhật ký (BR22, BR39): ghi riêng dòng "moved" như movePage để Undo về đúng chỗ
+            // position, my_position, planned_on không ghi nhật ký (BR03.02, BR12.01): ghi riêng dòng "moved" như movePage để Undo về đúng chỗ
             $place = fn (Task $t) => array_intersect_key($t->getAttributes(), array_flip(['position', 'my_position', 'planned_on']));
             $from = $task->project_id;
             $family = $task->subtasks()->get()->prepend($task);
@@ -121,7 +121,7 @@ class TaskService
         if ($task->isDirty('description')) {
             app(MentionService::class)->record($task, $user, $mentioned, MentionService::inHtml($task->description));
         }
-        // BR22: position chung của dự án (Biên tập trở lên, đã qua Policy); my_position riêng của người phụ trách
+        // BR03.02: position chung của dự án (Biên tập trở lên, đã qua Policy); my_position riêng của người phụ trách
         if (array_key_exists('position', $data) && ($task->project_id || $task->parent_id)) { // việc con: thứ tự trong việc cha, kể cả việc cá nhân
             $task->position = $data['position'];
         }
@@ -139,7 +139,7 @@ class TaskService
         if (array_key_exists('is_milestone', $data)) {
             $task->is_milestone = (bool) $data['is_milestone'];
             if ($task->is_milestone && $task->isDirty('is_milestone')) {
-                $this->dropBlocks($task); // BR07: mốc không có khối giờ, không có kế hoạch
+                $this->dropBlocks($task); // BR02.10: mốc không có khối giờ, không có kế hoạch
                 $task->planned_on = null;
             }
         }
@@ -204,14 +204,14 @@ class TaskService
             $start = $dep->start_date ? $move($dep->start_date, $days)->toDateString() : null;
             $this->edit($dep, $user, ['due' => TaskDates::formatDue($due, $tz), 'start_date' => TaskDates::formatStart($dep, $start)], $shifted, $pinned);
             if ($dep->due_at && $dep->timeBlocks()->where('end_at', '>', now())->where('end_at', '>', $dep->due_at)->exists()) {
-                $this->fail('due', "“{$dep->title}” would move and has a time block planned after its new due date."); // BR25
+                $this->fail('due', "“{$dep->title}” would move and has a time block planned after its new due date."); // BR06.04
             }
         }
     }
 
     /**
      * Đợt 12: dời ngày cả nhóm (kéo trên Timeline) trong một giao dịch. rows: [[Task, ['start_date' => , 'due' => ]]].
-     * BR25: hạn mới không được sớm hơn khối giờ chưa kết thúc của việc; việc nào lỗi thì cả nhóm không dời.
+     * BR06.04: hạn mới không được sớm hơn khối giờ chưa kết thúc của việc; việc nào lỗi thì cả nhóm không dời.
      * Trả [việc đã dời (bản mới), việc chờ bị dời theo như update()].
      */
     public function moveDates(User $user, array $rows, bool $shift = true): array
@@ -236,7 +236,7 @@ class TaskService
 
     /**
      * 2026-11-19, như Convert to › Subtask và Remove as subtask của Asana (kể cả kéo thả ở List, Timeline).
-     * Việc con luôn ở dự án của việc cha (BR04): cha ở nơi khác thì chuyển nơi như move() (BR05, BR10).
+     * Việc con luôn ở dự án của việc cha (BR02.09): cha ở nơi khác thì chuyển nơi như move() (BR02.05, BR03.04).
      * Bỏ làm việc con: về cùng section, ngay sau việc cha cũ.
      */
     public function setParent(Task $task, User $user, ?Task $parent): void
@@ -259,7 +259,7 @@ class TaskService
                 return;
             }
             if ($parent->id === $task->id || $parent->parent_id) {
-                $this->fail('parent_id', 'Subtasks cannot have their own subtasks.'); // BR04: một cấp
+                $this->fail('parent_id', 'Subtasks cannot have their own subtasks.'); // BR02.09: một cấp
             }
             if ($user->cannot('update', $parent)) { // kiểm ở đây vì Restore this value cũng đi qua hàm này
                 $this->fail('parent_id', 'You cannot add subtasks to that task.');
@@ -271,7 +271,7 @@ class TaskService
                 $task->parent_id = null; // move() chỉ nhận việc cấp trên
                 $this->move($task, $user, $parent->project_id);
             }
-            if ($task->project) { // section chỉ của việc cấp trên (BR09); ngày, kế hoạch, khối giờ giữ nguyên (việc con như việc, BR04)
+            if ($task->project) { // section chỉ của việc cấp trên (BR03.03); ngày, kế hoạch, khối giờ giữ nguyên (việc con như việc, BR02.09)
                 $task->field_values = array_diff_key($task->field_values ?? [], [$this->editableSection($task->project, $user)->id => 0]) ?: null;
             }
             $task->fill(['parent_id' => $parent->id, 'position' => Task::nextPosition('parent_id', $parent->id, 'position')])->save();
@@ -285,11 +285,11 @@ class TaskService
         return $section->editableBy($user) ? $section : $this->fail('parent_id', 'Only the project owner and the people they chose can edit '.$section->name.'.');
     }
 
-    /** BR05: đổi dự án hoặc chuyển về "Only me". */
+    /** BR02.05: đổi dự án hoặc chuyển về "Only me". */
     private function move(Task $task, User $user, ?int $projectId): void
     {
         if ($task->parent_id) {
-            $this->fail('project_id', 'Move the parent task instead.'); // BR04: việc con theo việc cha
+            $this->fail('project_id', 'Move the parent task instead.'); // BR02.09: việc con theo việc cha
         }
         // Chốt 2026-10-31, giữ ở 2026-11-24 khi Biên tập đã xóa được mọi việc: việc ra khỏi dự án (về "Only me" hay sang dự
         // án khác) thì Chủ dự án không thấy và không Restore được ở Activity như việc bị xóa, nên chỉ người tạo hoặc Chủ dự án
@@ -303,7 +303,7 @@ class TaskService
         }
 
         $oldFields = $task->project_id ? Field::where('project_id', $task->project_id)->pluck('id')->all() : [];
-        $values = array_diff_key($task->field_values ?? [], array_flip($oldFields)); // BR10: bỏ field của dự án cũ
+        $values = array_diff_key($task->field_values ?? [], array_flip($oldFields)); // BR03.04: bỏ field của dự án cũ
         $task->project_id = $new?->id;
 
         // Người phụ trách không làm được ở dự án mới: Biên tập trở lên (hoặc về Only me) thì về người đang thao tác
@@ -314,13 +314,13 @@ class TaskService
         }
         if ($new) {
             $section = Field::sectionOf($new);
-            $values[$section->id] = $section->options[0]['id']; // BR09: section đầu của dự án mới
+            $values[$section->id] = $section->options[0]['id']; // BR03.03: section đầu của dự án mới
             $task->position = Task::nextPosition('project_id', $new->id, 'position');
         }
         $task->field_values = $values ?: null;
 
         foreach ($task->blockedBy()->get() as $blocker) {
-            $this->dependencies->remove($task, $blocker); // BR08: gỡ mọi liên kết
+            $this->dependencies->remove($task, $blocker); // BR02.11: gỡ mọi liên kết
         }
         foreach ($task->blocking()->get() as $waiting) {
             $this->dependencies->remove($waiting, $task);
@@ -332,7 +332,7 @@ class TaskService
             $sub->field_values = array_diff_key($sub->field_values ?? [], array_flip($oldFields)) ?: null;
             if (! $new) {
                 if ($sub->assignee_id !== $user->id) {
-                    $this->assign($sub, $user, $user->id, force: true); // việc cá nhân: việc con chỉ giao cho chính mình (BR04)
+                    $this->assign($sub, $user, $user->id, force: true); // việc cá nhân: việc con chỉ giao cho chính mình (BR02.09)
                 }
             } elseif ($sub->assignee_id && ! in_array($new->roleOf(User::find($sub->assignee_id)), ProjectMember::WORKERS, true)) {
                 $this->assign($sub, $user, null);
@@ -342,7 +342,7 @@ class TaskService
         app(CollaboratorService::class)->moved([$task->id, ...$task->subtasks->modelKeys()], $new?->id); // 2026-12-01
     }
 
-    /** BR03, BR04: đặt người phụ trách. force: do BR05 đặt lại khi đổi dự án. */
+    /** BR02.03, BR02.09: đặt người phụ trách. force: do BR02.05 đặt lại khi đổi dự án. */
     private function assign(Task $task, User $user, ?int $assigneeId, bool $force = false): void
     {
         if (! $task->project_id && $assigneeId !== $user->id && ! $force) {
@@ -355,13 +355,13 @@ class TaskService
         $old = $task->assignee_id;
         $task->assignee_id = $assigneeId;
         if ($old) {
-            // Field cá nhân và khối giờ chưa bắt đầu của người cũ (BR03, BR10)
+            // Field cá nhân và khối giờ chưa bắt đầu của người cũ (BR02.03, BR03.04)
             $mine = Field::where('user_id', $old)->pluck('id')->all();
             $task->field_values = array_diff_key($task->field_values ?? [], array_flip($mine)) ?: null;
             $this->dropBlocks($task, $old);
         }
         if ($old !== $assigneeId) {
-            $task->planned_on = null; // kế hoạch ngày là của người phụ trách cũ (như khối giờ, BR03)
+            $task->planned_on = null; // kế hoạch ngày là của người phụ trách cũ (như khối giờ, BR02.03)
             $task->my_position = null; // thứ tự My tasks của người cũ: người mới nhận ở cuối danh sách của họ
         }
         // 2026-11-19 (bỏ Pending, như Asana): giao là vào thẳng My tasks người được giao, dòng "assigned" ở Inbox (Task::booted)
@@ -370,7 +370,7 @@ class TaskService
         }
     }
 
-    /** UC38 Restore this value: đặt lại một trường như khi sửa thường, nên giữ đủ BR03, BR05, BR06, BR10. */
+    /** UC12.02 Restore this value: đặt lại một trường như khi sửa thường, nên giữ đủ BR02.03, BR02.05, BR02.06, BR03.04. */
     public function restoreValue(Task $task, User $user, string $key, mixed $value): void
     {
         match (true) {
@@ -383,10 +383,10 @@ class TaskService
         };
     }
 
-    // ---------- Trạng thái (UC06, UC10) ----------
+    // ---------- Trạng thái (UC02.04, UC02.09) ----------
 
     /**
-     * complete, reopen (UC06). Trả [lần kế tiếp vừa sinh khi hoàn thành việc lặp (Đợt 9) hoặc null, batch_id]: khối giờ bị
+     * complete, reopen (UC02.04). Trả [lần kế tiếp vừa sinh khi hoàn thành việc lặp (Đợt 9) hoặc null, batch_id]: khối giờ bị
      * xóa, bị cắt, lần kế tiếp, dòng Inbox unblocked chung một lô để toast Undo trả lại hết (kế hoạch Undo bước 5).
      *
      * @return array{0: ?Task, 1: string}
@@ -420,7 +420,7 @@ class TaskService
         return [$next, $batch];
     }
 
-    /** BR28: hoàn thành trả lại giờ. Việc lặp (Đợt 9): sinh lần kế tiếp (trả về), việc vừa xong thôi lặp (như Asana). */
+    /** BR06.05: hoàn thành trả lại giờ. Việc lặp (Đợt 9): sinh lần kế tiếp (trả về), việc vừa xong thôi lặp (như Asana). */
     private function complete(Task $task, User $user): ?Task
     {
         $next = null;
@@ -441,19 +441,19 @@ class TaskService
         return $next;
     }
 
-    // ---------- Xóa (UC09) ----------
+    // ---------- Xóa (UC02.08) ----------
 
     /** Xóa mềm cùng việc con, bình luận, tệp trong một lô; trả batch_id cho nút Undo. */
     public function delete(Task $task): string
     {
-        // Liên kết phụ thuộc giữ lại để Undo khôi phục nguyên trạng; việc trong Trash không còn chặn ai (BR08)
+        // Liên kết phụ thuộc giữ lại để Undo khôi phục nguyên trạng; việc trong Trash không còn chặn ai (BR02.11)
         return $this->audit->batch(fn () => $task->delete());
     }
 
     // ---------- Tiện ích ----------
 
     /**
-     * Mục lịch rời Inbox (Convert, Convert vào dự án, UC30): chép địa điểm, link, tên môn vào cuối mô tả để không mất khi
+     * Mục lịch rời Inbox (Convert, Convert vào dự án, UC09.03): chép địa điểm, link, tên môn vào cuối mô tả để không mất khi
      * sự kiện bị xóa ở nguồn. Đã chép rồi thì không chép lại.
      */
     public function withEventDetails(?string $description, ?CalendarEvent $event): ?string
@@ -483,7 +483,7 @@ class TaskService
     {
         $blocks = $task->timeBlocks()->where('start_at', '>', now())->when($userId, fn ($q) => $q->where('user_id', $userId))->get();
         if ($blocks->isNotEmpty()) {
-            $this->audit->batch(fn () => $blocks->each->delete()); // BR39: xóa khối giờ được ghi
+            $this->audit->batch(fn () => $blocks->each->delete()); // BR12.01: xóa khối giờ được ghi
         }
     }
 
@@ -494,11 +494,11 @@ class TaskService
             $this->fail('assignee_id', 'This person is not a member of the project.');
         }
         if (! in_array($role, ProjectMember::WORKERS)) {
-            $this->fail('assignee_id', 'Commenters and viewers can’t be given tasks. Make them an editor first.'); // chốt 2026-10-31, như BR18
+            $this->fail('assignee_id', 'Commenters and viewers can’t be given tasks. Make them an editor first.'); // chốt 2026-10-31, như BR04.09
         }
     }
 
-    /** BR10: field của dự án (việc dự án), hoặc field cá nhân của chính mình trên việc mình phụ trách; giá trị đúng kiểu; Field access (Đợt 20). */
+    /** BR03.04: field của dự án (việc dự án), hoặc field cá nhân của chính mình trên việc mình phụ trách; giá trị đúng kiểu; Field access (Đợt 20). */
     private function checkFieldValues(Task $task, User $user, array $values): array
     {
         $fields = Field::whereIn('id', array_keys($values))->get()->keyBy('id');

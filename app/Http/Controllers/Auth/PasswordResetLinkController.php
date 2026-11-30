@@ -32,7 +32,7 @@ class PasswordResetLinkController extends Controller
 
         Password::sendResetLink($request->only('email'));
 
-        // UC02 1a: mọi trường hợp (kể cả không có tài khoản, bị giới hạn) cùng một thông báo để không lộ ai có tài khoản
+        // UC01.02 1a: mọi trường hợp (kể cả không có tài khoản, bị giới hạn) cùng một thông báo để không lộ ai có tài khoản
         return back()->with('status', 'If that email has an account, a reset link is on its way.');
     }
 }

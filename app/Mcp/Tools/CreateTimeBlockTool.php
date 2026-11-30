@@ -24,7 +24,7 @@ class CreateTimeBlockTool extends KairoTool
             throw ValidationException::withMessages(['task_id' => 'You cannot edit this task.']);
         }
 
-        return Response::structured($this->presentBlock($planner->create($user, $task, ...$this->blockTimes($in, $user)), $user, $planner)); // BR23, BR25 ở PlannerService
+        return Response::structured($this->presentBlock($planner->create($user, $task, ...$this->blockTimes($in, $user)), $user, $planner)); // BR06.02, BR06.04 ở PlannerService
     }
 
     public function schema(JsonSchema $schema): array
