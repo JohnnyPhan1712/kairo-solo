@@ -248,6 +248,7 @@ export default function register(Alpine) {
     // BR110: cập nhật trạng thái, tab Overview (StatusUpdateService::overview); chỉ ở trang dự án
     const toast = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));
     const overview = window.taskState?.overview;
+    let saving = Promise.resolve(); // lưu mô tả lần lượt, lần sau không bị lần trước đè
     if (overview) Alpine.store('overview', {
         ...overview, // description, members, updates (mới trước), created, status
         labels: { on_track: 'On track', at_risk: 'At risk', off_track: 'Off track', on_hold: 'On hold', complete: 'Complete', dropped: 'Dropped' },
@@ -257,6 +258,7 @@ export default function register(Alpine) {
         saved: overview.description,
         from: null, // chỗ trả focus khi đóng hộp
         init() {
+            Alpine.effect(() => this.saveDescription()); // ô mô tả lazy: giá trị đổi khi rời ô, đóng Project settings
             const id = +new URLSearchParams(location.search).get('status'); // ?status=3 (Inbox, Copy link) mở bài đó
             if (id && !this.updates.some((u) => u.id === id)) return setTimeout(() => toast('That status update is no longer here'), 500);
             this.open = id || null;
@@ -270,8 +272,8 @@ export default function register(Alpine) {
         get activity() {
             return [
                 ...this.updates.map((u) => ({ key: 'u' + u.id, at: u.at, u })),
-                ...this.members.filter((m) => m.at && m.role !== 'owner').map((m) => ({ key: 'm' + m.id, at: m.at, icon: 'user-plus', text: `${m.name} joined` })),
-                { key: 'c', at: this.created.at, icon: 'folder-kanban', text: 'Project created', by: this.created.by },
+                ...this.members.filter((m) => m.at && m.role !== 'owner').map((m) => ({ key: 'm' + m.id, at: m.at, text: `${m.name} joined`, who: m.name })),
+                { key: 'c', at: this.created.at, text: 'Project created', by: this.created.by },
             ].sort((a, b) => new Date(b.at) - new Date(a.at));
         },
         // BR114: chọn trạng thái thì tạo nháp rồi mở trang soạn toàn màn hình; sửa bài cũng ở trang đó
@@ -321,15 +323,10 @@ export default function register(Alpine) {
         copyLink(project, id) {
             navigator.clipboard.writeText(`${location.origin}/projects/${project}?status=${id}`).then(() => toast('Status update link copied'), () => toast('Could not copy the link'));
         },
-        async saveDescription(code) {
+        saveDescription() {
             if (this.description === this.saved) return;
-            const sent = this.description;
-            try {
-                await api('PATCH', `/projects/${code}/description`, { description: sent });
-                this.saved = sent;
-            } catch (e) {
-                toast({ kind: 'error', text: e.message });
-            }
+            const description = (this.saved = this.description);
+            saving = saving.then(() => api('PATCH', `/projects/${overview.project}/description`, { description })).catch((e) => toast({ kind: 'error', text: e.message }));
         },
     });
 

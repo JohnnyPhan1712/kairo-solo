@@ -106,6 +106,26 @@ export default function register(Alpine) {
         },
     }));
 
+    // Overview › Project budget (BR110, chỉ Chủ dự án); trong taskView
+    Alpine.data('ovBudget', (code) => ({
+        b: null,
+        failed: false,
+        init() {
+            const st = Alpine.store('tasks');
+            this.destroy = live(Alpine, this, () => taskSign(st, code));
+        },
+        async load() {
+            try {
+                [this.b, this.failed] = [await api('GET', `/projects/${code}/budget`), false];
+            } catch {
+                this.failed = true;
+            }
+        },
+        get on() {
+            return !!this.b?.enabled && this.project.timeTracking;
+        },
+    }));
+
     // Dashboard My tasks: giờ của mình mỗi ngày
     Alpine.data('dashDaily', () => ({
         days: [],

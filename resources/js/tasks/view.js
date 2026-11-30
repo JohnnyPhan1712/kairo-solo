@@ -184,10 +184,10 @@ export default function register(Alpine, cfg) {
                 // A Viewer (or anyone in an archived project) can change a view on screen but never saves it (PUT /views)
                 window.taskSync?.showTabs(this.scope, this);
                 this.$watch('views', () => this.canSave && saveViews(this.scope, this));
-                // P1 (2026-11-19): nội dung page tải khi page hiện ra; Dashboard, Workload cần đủ việc đã xong nên nạp tới hết
+                // P1 (2026-11-19): nội dung page tải khi page hiện ra; Dashboard, Workload, Overview (Milestones) cần đủ việc đã xong nên nạp tới hết
                 const need = () => {
                     if (this.page) window.taskSync?.loadPage(this.page);
-                    if (['dashboard', 'workload'].includes(this.type) && this.st.doneNext) window.taskSync?.loadDone(this.scope, true);
+                    if (['dashboard', 'workload', 'overview'].includes(this.type) && this.st.doneNext) window.taskSync?.loadDone(this.scope, true);
                 };
                 this.$watch('page', need);
                 this.$watch('type', need);
