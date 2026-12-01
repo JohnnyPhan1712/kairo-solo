@@ -13,7 +13,7 @@
         'id' => $project->id, 'name' => $project->name, 'color' => $project->route_color,
         'starred' => (bool) $project->members()->where('user_id', auth()->id())->value('starred'),
         'due' => $project->due_date?->toDateString(), 'workDays' => $project->work_days, 'timeTracking' => $project->time_tracking, 'archived' => (bool) $project->archived_at,
-    ]))" @if ($owner) @open-project-settings.window="openSettings($event.detail)" @endif>
+    ]))" @time-tracking-on.window="timeTracking = true" @if ($owner) @open-project-settings.window="openSettings($event.detail)" @endif>
     <div class="flex items-end justify-between gap-4 px-6 pt-3 max-md:flex-wrap max-md:gap-y-2">
         <div class="min-w-0">
             <h1 class="flex min-w-0 items-center gap-1.5 text-xl font-semibold tracking-tight">

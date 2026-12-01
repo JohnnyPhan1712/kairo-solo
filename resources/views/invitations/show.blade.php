@@ -56,7 +56,7 @@
             <p class="mt-1 text-[13px] text-fg-2">Sign in with the right account, or ask {{ $by }} for an invite link.</p>
             <div class="mt-6 flex gap-2.5">
                 <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit" class="{{ $btn }} btn-primary">Sign in with another account</button></form>
-                <a class="{{ $btn }}" href="{{ route('schedule') }}">Go to Schedule</a>
+                <a class="{{ $btn }}" href="{{ route('my-tasks') }}">Go to My tasks</a>
             </div>
         </div>
     @else
@@ -66,7 +66,7 @@
             <h1 class="mt-4 text-2xl font-semibold tracking-tight">{{ $refusal[0] }}</h1>
             <p class="mt-2 text-[13px] text-fg-2">{{ $refusal[1] }}</p>
             <p class="mt-1 text-[13px] text-fg-2">{{ $refusal[2] }}</p>
-            <a class="{{ $btn }} btn-primary mt-6" href="{{ route('schedule') }}">Go to Schedule</a>
+            <a class="{{ $btn }} btn-primary mt-6" href="{{ route('my-tasks') }}">Go to My tasks</a>
         </div>
     @endif
 </x-guest>

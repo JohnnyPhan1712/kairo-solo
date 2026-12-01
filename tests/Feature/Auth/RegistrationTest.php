@@ -36,6 +36,6 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('schedule', absolute: false));
+        $response->assertRedirect(route('my-tasks', absolute: false));
     }
 }

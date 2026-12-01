@@ -70,7 +70,7 @@
             </div>
         </details>
 
-        @if (isset($user->navItems()['timesheets']))
+        @if (app(\App\Services\TimesheetService::class)->tracks($user))
             {{-- BR07.05: chỉ khi có dự án ghi giờ được --}}
             {{-- 2026-11-30: mỗi người chọn ngày, giờ (mặc định thứ Sáu 16:00) --}}
             <section class="{{ $box }} flex flex-col gap-3 p-4">

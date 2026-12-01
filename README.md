@@ -130,7 +130,7 @@ php artisan db:seed
 composer run dev
 ```
 
-Mở http://127.0.0.1:8001 — trang gốc chuyển tới `/schedule` (khách chưa đăng nhập bị chuyển sang trang đăng nhập). Cổng 8001/5174 và cookie riêng để chạy song song được với bản của nhóm (8000/5173).
+Mở http://127.0.0.1:8001 — trang gốc chuyển tới `/my-tasks` (khách chưa đăng nhập bị chuyển sang trang đăng nhập). Cổng 8001/5174 và cookie riêng để chạy song song được với bản của nhóm (8000/5173).
 
 ## 7. Cấu hình môi trường
 

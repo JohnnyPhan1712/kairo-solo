@@ -286,11 +286,12 @@ export default function register(Alpine, cfg) {
             // tab's id and picking it opens it, so people always know where to get it back after removing it.
             get addTypes() {
                 return Object.entries(this.types)
-                    .filter(([k, t]) => (!t.project || this.mode === 'project') && (!t.timed || this.$store.tasks.project(this.code)?.timeTracking))
+                    .filter(([k, t]) => (!t.project || this.mode === 'project') && (!t.timed || this.tracking || this.st.isOwner(this.code)))
                     .map(([k, t]) => ({ type: k, ...t, tab: t.many ? null : (this.views.find((v) => v.type === k) || {}).id || null }));
             },
             // A Page tab is a new page of this place, pinned: its title is the tab's name (typed in the editor).
             async addView(type) {
+                if (this.types[type].timed && !this.tracking && !(await this.trackProject())) return; // như Asana: thêm Timesheets là bật Time tracking
                 if (type === 'page') {
                     const p = await window.taskSync.createPage(this.scope);
                     if (!p) return;
