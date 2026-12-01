@@ -1214,5 +1214,6 @@
     </template>
 </div>
 @include('shared.field-access')
+@include('shared.time-remove')
 @include('shared.bulk-bar')
 @include('shared.page-dialogs')

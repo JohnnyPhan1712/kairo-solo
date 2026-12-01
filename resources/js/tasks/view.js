@@ -64,6 +64,7 @@ export default function register(Alpine, cfg) {
             tabDrag: null,
             opts: null, // Options panel page: null (closed), main, columns, filters, sorts, groups
             fieldForm: null, // Add or Edit field dialog: { id, name, type, options }
+            askTime: false, // hộp Remove Actual time
             accessForm: null, // Đợt 20: hộp Field access { f, access, editors: [nhãn] }
             fieldFor: '', // the Add field dialog was opened from Timeline > Color tasks by ('tlColor'), Group ('group') or Add subgroup ('subgroup')
             askDelete: false,

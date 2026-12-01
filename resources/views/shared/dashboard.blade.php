@@ -228,11 +228,11 @@
                     <div class="flex flex-col gap-4">
                         <div class="grid gap-4 xl:grid-cols-2">
                             @foreach (['byProject' => ['Incomplete tasks by project', 'Tasks of mine still to do. Only me: tasks in no project.', 'dash-proj'], 'sectionBars' => ['Incomplete tasks by section', 'Tasks of mine still to do, by their section in My tasks.', 'dash-sec']] as $rows => [$title, $text, $id])
-                                    <section class="{{ $card }} p-5" aria-labelledby="{{ $id }}">
+                                    <section class="{{ $card }} p-5" aria-labelledby="{{ $id }}" x-data="{ all: false }">
                                         <h2 id="{{ $id }}" class="{{ $head }}">{{ $title }}</h2>
                                         <p class="{{ $sub }}">{{ $text }}</p>
                                         <ul class="mt-4 flex flex-col gap-0.5">
-                                            <template x-for="r in {{ $rows }}" :key="r.key || '_none'">
+                                            <template x-for="r in {{ $rows === 'byProject' ? '(all ? byProject : byProject.slice(0, 8))' : $rows }}" :key="r.key || '_none'">
                                                 <li>
                                                     <button type="button" class="group grid w-full grid-cols-[12rem_minmax(0,1fr)] max-md:grid-cols-[8rem_minmax(0,1fr)] items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent"
                                                             :disabled="!r.list.length" @click="openDrill('Incomplete: ' + r.label, r.list)" :aria-label="r.label + ': ' + r.list.length + ' incomplete' + (r.list.length ? '. Show them' : '')">
@@ -249,22 +249,30 @@
                                                 </li>
                                             </template>
                                         </ul>
+                                        @if ($rows === 'byProject')
+                                            <p x-show="!byProject.length" class="px-2 py-1.5 text-[13px] text-fg-3">Nothing left to do.</p>
+                                            <button type="button" x-show="byProject.length > 8" class="mt-1 ml-1 {{ $link }} text-[12px] text-accent-text" @click="all = !all" :aria-expanded="all" x-text="all ? 'Show less' : 'Show ' + (byProject.length - 8) + ' more'"></button>
+                                        @endif
                                     </section>
                             @endforeach
                         </div>
 
-                        <div class="grid gap-4" :class="($store.tasks.projects.some((p) => p.timeTracking) || window.kairoPrefs?.timeTracking) && 'xl:grid-cols-2'">
+                        <div class="grid gap-4" x-data="dashDaily()" :class="showTime && 'xl:grid-cols-2'">
                             {{-- Completed per day: one column per day, the value on its cap; a column opens its tasks --}}
                             <section class="{{ $card }} min-w-0 p-5" aria-labelledby="dash-daily">
                                 <h2 id="dash-daily" class="{{ $head }}">Completed per day</h2>
                                 <p class="{{ $sub }}">Tasks I marked complete in the last 14 days.</p>
                                 <x-dash-columns class="mt-5" rows="daily" :cols="14" caption="Tasks completed per day, the last 14 days" pick="openDrill('Completed on ' + d.label, d.list)" />
                             </section>
-                            {{-- Time logged per day (DB5): giờ của mình, khi mình ở dự án bật Time tracking --}}
-                            <template x-if="($store.tasks.projects.some((p) => p.timeTracking) || window.kairoPrefs?.timeTracking)">
-                                <section class="{{ $card }} min-w-0 p-5" aria-labelledby="dash-logged" x-data="dashDaily()">
-                                    <h2 id="dash-logged" class="{{ $head }}">Time logged per day</h2>
-                                    <p class="{{ $sub }}" x-text="failed ? 'The time could not be loaded. Reload the page to try again.' : 'Time I logged on tasks in the last 14 days.'"></p>
+                            {{-- Time logged per day (DB5): giờ của mình, khi ghi giờ được ở đâu đó hoặc đã có giờ --}}
+                            <template x-if="showTime">
+                                <section class="{{ $card }} min-w-0 p-5" aria-labelledby="dash-logged">
+                                    <div class="flex flex-wrap items-baseline gap-x-3">
+                                        <h2 id="dash-logged" class="{{ $head }}">Time logged per day</h2>
+                                        <span class="ml-auto text-[12px] text-fg-2" x-show="!failed">This week so far: <span class="font-semibold num" x-text="weekTotal"></span></span>
+                                        <a href="{{ url('/timesheets') }}" class="{{ $link }} text-[12px] text-accent-text">Open timesheet</a>
+                                    </div>
+                                    <p class="{{ $sub }}" x-text="failed ? 'The time could not be loaded. Reload the page to try again.' : 'Time I logged in the last 14 days.'"></p>
                                     <x-dash-columns class="mt-5" rows="cols" :cols="14" caption="Time I logged per day, the last 14 days" />
                                 </section>
                             </template>
