@@ -65,6 +65,9 @@
             <template x-if="c.field && !c.field.system && $store.tasks.canField(c.field)">
                 <li class="mt-1 border-t border-line pt-1"><button type="button" role="menuitem" class="{{ $item }} text-danger" @click="close(); askDeleteField(c.field)"><x-icon name="trash-2" :size="15" />Delete field</button></li>
             </template>
+            <template x-if="c.key === 'actual' && (mode === 'my' || (tracking && $store.tasks.isOwner(code)))">
+                <li class="mt-1 border-t border-line pt-1"><button type="button" role="menuitem" class="{{ $item }} text-danger" @click="close(); askTime = true"><x-icon name="trash-2" :size="15" />Delete field</button></li>
+            </template>
         </ul>
     </x-popover>
     <span class="absolute inset-y-0 -right-[3px] z-10 w-1.5 cursor-col-resize hover:bg-accent/40" @pointerdown.stop="colResize($event, c)" @click.stop @dragstart.prevent aria-hidden="true" title="Drag to resize"></span>

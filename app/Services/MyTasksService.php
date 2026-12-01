@@ -318,11 +318,10 @@ class MyTasksService
         }
 
         $work = Task::where('assignee_id', $user->id)
-            ->whereNull('parent_id')
             ->where('is_milestone', false)
-            ->with('timeBlocks')
+            ->with(['timeBlocks', 'project:id,archived_at'])
             ->get();
-        $open = $work->where('status', '!=', Task::DONE);
+        $open = $work->filter(fn (Task $t) => $t->status !== Task::DONE && ! $t->project?->archived_at); // BR11.03: dự án lưu trữ chỉ đọc
         $missed = $open->filter(function (Task $t) use ($user, $now) {
             $blocks = $t->timeBlocks->where('user_id', $user->id);
 

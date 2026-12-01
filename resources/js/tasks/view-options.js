@@ -723,9 +723,15 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         this.subFlip = [];
     },
     // 2026-11-30, như Asana: Time tracking của My tasks; tải lại trang để có số giờ, cột, mục Timesheets ở sidebar
-    async setMyTracking(on) {
+    // col: hiện hoặc ẩn cột Actual time luôn (cột đã lưu; chưa lưu thì mặc định theo công tắc); chờ lưu xong mới tải lại
+    async setMyTracking(on, col = false) {
         try {
             await api('PATCH', '/settings/display', { time_tracking: on });
+            if (col && this.cfg.columns?.some((c) => c.key === 'actual')) {
+                this.cfg.columns = this.cfg.columns.map((c) => (c.key === 'actual' ? { ...c, show: on } : c));
+                await this.$nextTick();
+                await window.taskSync?.flushViews(this.scope);
+            }
             location.reload();
         } catch (e) {
             toastOf({ kind: 'error', text: e.message });
@@ -735,15 +741,15 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
     get tracking() {
         return !!(this.mode === 'project' ? this.project?.timeTracking : window.kairoPrefs?.timeTracking);
     },
-    async trackProject() {
+    async trackProject(on = true) {
         try {
-            await api('PATCH', `/projects/${this.code}`, { time_tracking: true });
+            await api('PATCH', `/projects/${this.code}`, { time_tracking: on });
         } catch (e) {
             toastOf({ kind: 'error', text: e.message });
             return false;
         }
-        this.st.project(this.code).timeTracking = true;
-        this.$dispatch('time-tracking-on'); // công tắc ở Project settings (projectHead)
+        this.st.project(this.code).timeTracking = on;
+        dispatchEvent(new CustomEvent('time-tracking', { detail: on })); // không $dispatch: nút của hộp hỏi đã bị gỡ; // công tắc ở Project settings (projectHead)
         await window.taskSync?.reload().catch(() => {});
         return true;
     },
@@ -756,8 +762,15 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
     },
     async addTimeTracking() {
         this.menu = null;
-        if (this.mode === 'project' && !this.tracking && !(await this.trackProject())) return;
+        if (!this.tracking && this.mode === 'my') return this.setMyTracking(true, true);
+        if (!this.tracking && !(await this.trackProject())) return;
         if (this.colList.some((c) => c.key === 'actual' && !c.show)) this.toggleCol('actual', true);
-        if (this.mode === 'my' && !this.tracking) await this.setMyTracking(true);
+    },
+    // Delete field của cột Actual time; My tasks đang tắt mà có cột (một dự án bật): chỉ ẩn cột
+    async removeTime() {
+        this.askTime = false;
+        if (this.mode === 'project') return this.trackProject(false);
+        if (this.tracking) return this.setMyTracking(false, true);
+        this.toggleCol('actual', false);
     },
 });

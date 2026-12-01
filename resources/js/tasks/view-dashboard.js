@@ -4,9 +4,13 @@ import { iso, WEEKDAYS, dayNum, dayIso } from './helpers.js';
 export default () => ({
     // ---- Dashboard (plan 2.6): ready-made, worked out from the tasks on every change (nothing is stored), as the queries
     // of a server would. Only tasks count: a milestone is a date to reach, not work, so it has its own list (project)
-    // and no part in the numbers. Subtasks count only in Contribution.
+    // and no part in the numbers. Subtasks count in My tasks (each has its own row there) and in Contribution.
     get work() {
         return this.tasks.filter((t) => !t.milestone);
+    },
+    // Still to do (BR11.03): My tasks leaves out archived projects, where nothing can be completed.
+    get openWork() {
+        return this.work.filter((t) => t.status !== 'done' && !(this.mode === 'my' && this.st.project(t.project)?.archived));
     },
     // Contribution (BR12.08): subtasks too, each for its own assignee.
     get teamWork() {
@@ -36,7 +40,7 @@ export default () => ({
     // does not drop to 0 every Monday.
     get dashCards() {
         const w = this.work;
-        const open = w.filter((t) => t.status !== 'done');
+        const open = this.openWork;
         const late = open.filter((t) => this.st.isOverdue(t));
         const soon = { label: 'Due in 7 days', hint: 'From today to ' + this.st.fmtDue(this.dayFrom(7)), list: open.filter((t) => this.dueSoon(t)) };
         if (this.mode === 'project') {
@@ -61,13 +65,14 @@ export default () => ({
     // built in (the Dashboard cannot be set up, so it never counts by a field people add); a section people add is
     // one more bar. defs: [key, label, color, lock]; w = bar length against the longest.
     barRows(defs, of) {
-        const open = this.work.filter((t) => t.status !== 'done');
+        const open = this.openWork;
         const rows = defs.map(([key, label, color, lock]) => ({ key, label, color, lock, list: open.filter((t) => of(t) === key) }));
         const most = Math.max(1, ...rows.map((r) => r.list.length));
         return rows.map((r) => ({ ...r, w: (r.list.length / most) * 100 }));
     },
     get byProject() {
-        return this.barRows([...this.st.projects.map((p) => [p.code, p.name, p.route]), ['', 'Only me', 0, true]], (t) => t.project);
+        return this.barRows([...this.st.projects.map((p) => [p.code, p.name, p.route]), ['', 'Only me', 0, true]], (t) => t.project || '')
+            .filter((r) => r.list.length).sort((a, b) => b.list.length - a.list.length); // như Asana: chỉ nơi có việc của mình
     },
     get sectionBars() {
         return this.barRows(this.sections.map((o) => [o.id, o.name]), (t) => t.values[this.skey]);

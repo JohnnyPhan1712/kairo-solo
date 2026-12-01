@@ -42,7 +42,7 @@ class DashboardAndContributionTest extends TestCase
         ]);
     }
 
-    public function test_my_tasks_dashboard_computes_overdue_due_soon_missed_blocks_and_excludes_subtasks_milestones(): void
+    public function test_my_tasks_dashboard_computes_overdue_due_soon_missed_blocks_with_subtasks_and_without_milestones_or_archived_projects(): void
     {
         $this->actingAs($this->editor);
         $now = now();
@@ -80,12 +80,12 @@ class DashboardAndContributionTest extends TestCase
             'completed_at' => $now->copy()->subDays(2),
         ]);
 
-        // 4. Các mục phải bị loại khỏi thẻ đếm (BR11.03): subtask, milestone, hoàn thành quá 7 ngày
-        $this->project->tasks()->create([
+        // 4. Các mục phải bị loại khỏi thẻ đếm (BR11.03): milestone, hoàn thành quá 7 ngày, dự án lưu trữ; việc con giao cho mình thì đếm
+        $sub = $this->project->tasks()->create([
             'creator_id' => $this->editor->id,
             'assignee_id' => $this->editor->id,
             'parent_id' => $overdue->id,
-            'title' => 'Subtask should not count',
+            'title' => 'Subtask of mine counts',
             'status' => Task::TODO,
             'due_at' => $now->copy()->subDay(),
         ]);
@@ -105,13 +105,18 @@ class DashboardAndContributionTest extends TestCase
             'completed_at' => $now->copy()->subDays(10),
         ]);
 
+        $archived = app(ProjectService::class)->create($this->editor, 'Archived');
+        $archived->tasks()->create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Archived overdue', 'status' => Task::TODO, 'due_at' => $now->copy()->subDay()]);
+        $archivedDone = $archived->tasks()->create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Archived done', 'status' => Task::DONE, 'completed_at' => $now->copy()->subDay()]);
+        $archived->update(['archived_at' => $now]);
+
         $this->get('/dashboard')->assertRedirect('/my-tasks?view=dashboard'); // mở bằng trình duyệt: sang tab Dashboard, không hiện JSON
         $this->get("/dashboard?project={$this->project->id}")->assertRedirect("/projects/{$this->project->id}?view=dashboard");
         $res = $this->getJson('/dashboard')->assertOk()->json('cards');
-        $this->assertSame([$overdue->id], $res['overdue']);
+        $this->assertSame([$overdue->id, $sub->id], $res['overdue']);
         $this->assertSame([$dueSoonAndMissed->id], $res['due_soon']);
         $this->assertSame([$dueSoonAndMissed->id], $res['missed_blocks']);
-        $this->assertSame([$doneRecent->id], $res['completed_7d']);
+        $this->assertSame([$doneRecent->id, $archivedDone->id], $res['completed_7d']);
     }
 
     public function test_project_dashboard_and_contribution_counts_updates_comments_story_points_and_former_members(): void

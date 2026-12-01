@@ -615,6 +615,14 @@ export default function register(Alpine) {
                 send?.();
             }, 600);
         },
+        // Gửi ngay thay đổi tab đang gom, chờ máy chủ nhận (trước khi tải lại trang)
+        flushViews(scope) {
+            clearTimeout(saveTimer);
+            const send = pendingTabs;
+            pendingTabs = null;
+            send?.();
+            return tabChains.get(scope);
+        },
         // Đợt 19: máy chủ kiểm link tab Embed, trả link nhúng (422 kèm câu báo khi không nhúng được)
         checkEmbed: (url) => api('POST', '/embeds/check', { url }),
         // Đợt 20: Field access (Chủ dự án); trả field mới (access, editors, locked)

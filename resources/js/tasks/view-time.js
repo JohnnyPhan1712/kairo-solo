@@ -1,7 +1,7 @@
 // Khối Time của Dashboard (BR11.03, BR07.01): số giờ lấy từ máy chủ theo dự án của lần ghi (gồm việc đã xóa, chuyển đi), không cộng từ store.
 import { api } from '../common/utils.js';
 import { fmtMins } from '../planner-days.js';
-import { WEEKDAYS } from './helpers.js';
+import { WEEKDAYS, dayIso, dayNum } from './helpers.js';
 import { statusLabel, weekLabel } from '../modules/timesheet.js';
 import { money } from './view-budget.js';
 
@@ -12,6 +12,14 @@ const short = (m) => (m ? +(m / 60).toFixed(1) + 'h' : ''); // nhãn đầu cộ
 export const columns = (days, names) => {
     const most = Math.max(1, ...days.map((d) => d.minutes));
     return days.map((d, i) => ({ key: d.day, value: d.minutes, cap: short(d.minutes), text: hours(d.minutes), h: (d.minutes / most) * 100, now: i === days.length - 1, ...names(d.day, i) }));
+};
+
+// Phút từ thứ Hai (tuần của Timesheets) tới ngày cuối, là hôm nay; days: 14 ngày liền nhau
+export const weekMinutes = (days) => {
+    const today = days.at(-1)?.day;
+    if (!today) return 0;
+    const monday = dayIso(dayNum(today) - ((new Date(today + 'T00:00').getDay() + 6) % 7));
+    return days.reduce((s, d) => s + (d.day >= monday ? d.minutes : 0), 0);
 };
 
 // Dòng của bảng Time by member: w, mark là % theo số lớn nhất; over là phút vượt ước tính; people: id → nhãn duy nhất trong trang
@@ -139,6 +147,14 @@ export default function register(Alpine) {
             } catch {
                 this.failed = true;
             }
+        },
+        // Khối hiện khi mình ghi giờ được ở đâu đó, hoặc đã có giờ trong 14 ngày
+        get showTime() {
+            const st = Alpine.store('tasks');
+            return !!window.kairoPrefs?.timeTracking || st.projects.some((p) => p.timeTracking && st.canEdit(p.code)) || this.days.some((d) => d.minutes);
+        },
+        get weekTotal() {
+            return hours(weekMinutes(this.days));
         },
         get cols() {
             const st = Alpine.store('tasks');
