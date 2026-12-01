@@ -27,6 +27,11 @@ class EmbedTabTest extends TestCase
             ['https://www.figma.com/design/AbC/My-file', 'https://www.figma.com/embed?embed_host=kairo&url=https%3A%2F%2Fwww.figma.com%2Fdesign%2FAbC%2FMy-file'],
             ['https://www.canva.com/design/DAF1/abc/edit', 'https://www.canva.com/design/DAF1/abc/view?embed'],
             ['https://www.loom.com/share/0123abcd', 'https://www.loom.com/embed/0123abcd'],
+            ['https://www.tldraw.com/f/aB3_-x?d=v0.0.1200.800.page', 'https://www.tldraw.com/f/aB3_-x?embed=1'],
+            ['https://tldraw.com/f/aB3/', 'https://www.tldraw.com/f/aB3?embed=1'],
+            ['https://tldraw.com.evil.test/f/aB3', null],
+            ['https://www.tldraw.com/', null], // bảng nháp riêng từng máy, không chia sẻ được
+            ['https://www.tldraw.com/f/aB3/history', null],
             // không thuộc danh sách hoặc không phải https: không nhúng
             ['http://www.youtube.com/watch?v=dQw4w9WgXcQ', null],
             ['https://example.com/abc', null],

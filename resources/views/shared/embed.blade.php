@@ -14,7 +14,7 @@
             </template>
 
             <x-empty x-show="embedErr" icon="triangle-alert" title="That link doesn't seem to be working" class="m-auto"
-                     text="Try editing the embed link. Kairo embeds YouTube, Vimeo, Google Docs, Sheets and Slides, Figma, Canva and Loom." />
+                     text="Try editing the embed link. Kairo embeds YouTube, Vimeo, Google Docs, Sheets and Slides, Figma, Canva, Loom and tldraw." />
 
             <div x-show="!cfg.src && !embedErr" class="m-auto w-full max-w-[760px] px-6 py-10">
                 <h2 class="text-[15px] font-semibold">Add an embed</h2>
@@ -45,7 +45,7 @@
                 <p x-show="embedErr" class="text-[12px] text-danger" x-text="embedErr" role="alert"></p>
                 <div class="flex justify-end"><x-btn type="submit" variant="primary" size="sm" x-bind:disabled="embedBusy">Save</x-btn></div>
             </form>
-            <p class="mx-5 mt-auto mb-4 flex gap-2 rounded-md bg-raised p-3 text-[12px] text-fg-3"><x-icon name="info" :size="14" class="mt-0.5" />Supported: YouTube, Vimeo, Google Docs, Sheets and Slides (shared with the viewers), Figma, Canva, Loom.</p>
+            <p class="mx-5 mt-auto mb-4 flex gap-2 rounded-md bg-raised p-3 text-[12px] text-fg-3"><x-icon name="info" :size="14" class="mt-0.5" />Supported: YouTube, Vimeo, Google Docs, Sheets and Slides (shared with the viewers), Figma, Canva, Loom, tldraw (anyone with an editor link can draw).</p>
             <div class="flex justify-end border-t border-line px-5 py-3">
                 <x-btn size="sm" class="text-danger" x-bind:disabled="!cfg.url" @click="deleteEmbed()">Delete embed link</x-btn>
             </div>
