@@ -390,7 +390,7 @@ export default () => ({
         if (this.type === 'documents') return Object.entries(DOC_COLUMNS).filter(([, c]) => !c.only || c.only === this.mode).map(([key, c]) => ({ key, ...c }));
         // BR07.01: dự án bật Time tracking (My tasks: bật Time tracking của My tasks) thì hiện sẵn Estimated, Actual; không thì không
         // có cột Actual. My tasks còn có cột Actual khi một dự án bật
-        const own = this.mode === 'project' ? this.project.timeTracking : window.kairoPrefs?.timeTracking;
+        const own = this.tracking;
         const timed = own || (this.mode === 'my' && this.st.projects.some((p) => p.timeTracking));
         const built = Object.entries(COLUMNS).filter(([key, c]) => (!c.only || c.only === this.mode) && (key !== 'actual' || timed))
             .map(([key, c]) => ({ key, ...c, on: c.on === true || c.on === this.mode || (own && ['estimate', 'actual'].includes(key)) }));
@@ -730,5 +730,34 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         } catch (e) {
             toastOf({ kind: 'error', text: e.message });
         }
+    },
+    // BR07.01: Time tracking của chỗ này (dự án, hoặc My tasks)
+    get tracking() {
+        return !!(this.mode === 'project' ? this.project?.timeTracking : window.kairoPrefs?.timeTracking);
+    },
+    async trackProject() {
+        try {
+            await api('PATCH', `/projects/${this.code}`, { time_tracking: true });
+        } catch (e) {
+            toastOf({ kind: 'error', text: e.message });
+            return false;
+        }
+        this.st.project(this.code).timeTracking = true;
+        this.$dispatch('time-tracking-on'); // công tắc ở Project settings (projectHead)
+        await window.taskSync?.reload().catch(() => {});
+        return true;
+    },
+    // 2026-12-02, như Asana: dòng Time tracking ở nút + thêm field, bật một chạm và hiện cột Actual time
+    get trackingShown() {
+        return this.tracking && this.visibleCols.some((c) => c.key === 'actual');
+    },
+    get canTrack() {
+        return this.mode === 'my' || this.tracking || this.st.isOwner(this.code);
+    },
+    async addTimeTracking() {
+        this.menu = null;
+        if (this.mode === 'project' && !this.tracking && !(await this.trackProject())) return;
+        if (this.colList.some((c) => c.key === 'actual' && !c.show)) this.toggleCol('actual', true);
+        if (this.mode === 'my' && !this.tracking) await this.setMyTracking(true);
     },
 });

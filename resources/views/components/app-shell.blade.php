@@ -11,6 +11,7 @@
     $cur = fn (string $key) => $active === $key ? 'page' : 'false';
     // Rà soát H1: $nowState, $review, $prefs, $people, $choices do App\View\Composers\AppShellComposer tính
     $nowPanel = $nowState !== null;
+    $nav = $u ? $u->navItems() : array_fill_keys(array_keys(\App\Models\User::NAV), true);
 @endphp
 <!DOCTYPE html>
 <html lang="en" data-theme="dark" class="h-full" @if ($u?->compact) data-compact @endif @if ($u?->row_numbers) data-rownums @endif>
@@ -29,7 +30,7 @@
         <script>window.kairoPrefs = @js($prefs); window.kairoPeople = @js($people); window.kairoTimer = @js($timer);</script>
     @endif
 </head>
-<body class="h-full overflow-hidden bg-bg text-fg" x-init="$watch('panel', (v) => { if (v) { day = drawer = false; window.taskSync?.need(v) } }); $watch('nav', (v) => v ? $nextTick(() => $refs.rail.querySelector('a')?.focus()) : $refs.rail.contains(document.activeElement) && $refs.navBtn.focus())" x-data="{ panel: null, drawer: false, nav: false, day: (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"
+<body class="h-full overflow-hidden bg-bg text-fg" x-init="$watch('panel', (v) => { if (v) { day = drawer = false; window.taskSync?.need(v) } }); $watch('nav', (v) => v ? $nextTick(() => $refs.rail.querySelector('a')?.focus()) : $refs.rail.contains(document.activeElement) && $refs.navBtn.focus())" x-data="{ panel: null, drawer: false, nav: false, day: @js($nav['schedule']) && (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"
       @keydown.escape.window="panel = null; drawer = false; nav = false" @open-task.window="panel = $event.detail; drawer = false; $nextTick(() => $dispatch('panel-full'))">
 @if ($nowPanel)<script>window.taskState = @js($nowState);</script>@endif
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">Skip to content</a>
@@ -49,7 +50,7 @@
     @unless ($bare){{-- bare: trang toàn màn hình, không thanh bên, thanh trên (BR04.08) --}}
     <aside x-ref="rail" class="rail shrink-0 bg-rail border-r border-line flex flex-col" :class="nav && 'rail-open'" aria-label="Primary">
         <div class="flex items-center h-12 px-2 border-b border-line">
-            <a href="{{ url('/schedule') }}" class="mini-hide flex items-center gap-2.5 px-2">
+            <a href="{{ url('/my-tasks') }}" class="mini-hide flex items-center gap-2.5 px-2">
                 <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="13" height="5" rx="1.5" fill="var(--r1)"/><rect x="2" y="10" width="20" height="5" rx="1.5" fill="var(--accent)"/><rect x="8" y="17" width="14" height="4" rx="1.5" fill="var(--r4)"/></svg>
                 <span class="font-bold tracking-tight text-[15px]">{{ config('app.name', 'Kairo') }}</span>
             </a>
@@ -64,7 +65,7 @@
             {{-- Đợt 26: thứ tự, ẩn/hiện theo Settings › Navigation (User::navItems). 2026-11-29 (Q6): mục ẩn biến mất hẳn, không có More
                  (vẫn mở được bằng URL, phím tắt, tìm kiếm); 'nav-changed' (từ Settings) dời, ẩn li tại chỗ. --}}
             <ul class="flex flex-col" x-data @nav-changed.window="$event.detail.forEach(({ key, on }) => { const li = $el.querySelector(`[data-nav=${key}]`); li.hidden = !on; $el.append(li) })">
-                @foreach ($u ? $u->navItems() : array_fill_keys(array_keys(\App\Models\User::NAV), true) as $key => $on)
+                @foreach ($nav as $key => $on)
                     @php([$label, $icon, $path] = \App\Models\User::NAV[$key])
                     <li data-nav="{{ $key }}" @unless ($on) hidden @endunless><a class="nav-item" href="{{ url($path) }}" aria-current="{{ $cur($key) }}" title="{{ $label }}"><x-icon :name="$icon" :size="17" /><span class="nav-label">{{ $label }}</span></a></li>
                 @endforeach
@@ -178,7 +179,7 @@
                 <x-icon name="trash-2" :size="18" />
             </a>
             <div class="ml-auto flex items-center gap-1" role="toolbar" aria-label="Quick actions">
-                @include('planner.partials.day-panel-button')
+                @include('planner.partials.day-panel-button', ['on' => $nav['schedule']])
                 @include('calendars.partials.top-bar')
             </div>
         </header>

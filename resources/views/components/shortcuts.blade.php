@@ -75,7 +75,7 @@
                 ['Go to Archive tab', ['D']],
             ],
             'Other' => [
-                ['Jump to Home (Schedule)', ['Tab', 'H']],
+                ['Jump to Schedule', ['Tab', 'H']],
                 ['Show/hide sidebar', ['Tab', 'O']],
                 ['Search tasks and projects', ['Mod', 'K']],
                 ['Search (like Asana)', ['Tab', '/']],

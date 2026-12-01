@@ -189,6 +189,7 @@
             <template x-for="(t, k) in fieldTypes" :key="k">
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="openField(k, name)"><x-icon-js expr="t.icon" :size="15" class="text-fg-3" /><span x-text="t.label"></span></button></li>
             </template>
+            <li><button type="button" role="menuitem" class="{{ $item }} disabled:opacity-40" :disabled="trackingShown || !canTrack" :title="trackingShown ? 'Already in this list' : canTrack ? null : 'Only the project owner can turn on time tracking'" @click="addTimeTracking()"><x-icon name="timer" :size="15" class="text-fg-3" />Time tracking</button></li>
             <li class="my-1 border-t border-line"></li>
             <li><button type="button" role="menuitem" class="{{ $item }}" @click="openField('single_select', name, 'saved')"><x-icon name="bookmark" :size="15" class="text-fg-3" />Saved fields</button></li>
         </ul>

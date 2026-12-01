@@ -31,7 +31,7 @@ class AccountTest extends TestCase
     public function test_register_uses_browser_timezone_and_lands_on_schedule(): void
     {
         $this->post('/register', ['name' => 'Lan', 'email' => 'lan@example.edu', 'password' => 'password',
-            'password_confirmation' => 'password', 'timezone' => 'Europe/London'])->assertRedirect('/schedule');
+            'password_confirmation' => 'password', 'timezone' => 'Europe/London'])->assertRedirect('/my-tasks');
 
         $this->assertSame('Europe/London', User::firstWhere('email', 'lan@example.edu')->timezone);
         $this->post('/logout');

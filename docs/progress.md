@@ -4,6 +4,7 @@
 
 ## Đang ở đâu
 
+- **Bật Time tracking nhanh, trang mở đầu My tasks, Schedule ẩn cả nút thanh trên (2026-12-02, nhánh `feat/time-tracking-quick`, đã gộp `main`, chưa deploy):** dòng Time tracking ở nút + thêm field của List (My tasks, dự án); tab Timesheets luôn có cho Chủ dự án, chọn là bật; Timesheets luôn ở thanh bên; BR07.01, BR07.05. Không có migration; deploy cần build Vite.
 - **Ngăn Calendars: nút + luôn hiện, mép tab mờ cạnh + (2026-12-02, nhánh `feat/calendar-tabs-plus`, đã gộp `main`, chưa deploy):** chỉ sửa `calendars/partials/drawer`, thanh trượt giữ nguyên; deploy cần build Vite.
 - **Thanh tab nhiều tab cuộn ngang, hover nền bo như Asana (2026-12-02, nhánh `feat/tabs-overflow`, đã gộp `main`, chưa deploy):** `shared/task-view` (mép mờ, ‹ ›, menu tab `fixed`), `tabEdges`/`scrollTabs`/`showTab` ở `resources/js/tasks/view.js`. Trang không còn cuộn ngang khi 12–17 tab. Không có migration; deploy cần build Vite.
 - **Tab Embed nhận tldraw làm whiteboard (2026-12-02, nhánh `feat/embed-tldraw`, đã gộp `main`, chưa deploy):** `Embed::src` đổi `tldraw.com/f/…` sang `?embed=1` (BR05.06, lý do chọn ở `05-tai-lieu.md`). Không có migration; deploy cần build Vite. Đã kiểm khách ẩn danh thấy công cụ vẽ trong iframe Kairo; chưa thử hai khách cùng vẽ trong iframe (người dùng thử trên tldraw đạt). Khi bật CSP chặn thật ở nginx phải thêm `frame-src` cho mọi nguồn Embed.

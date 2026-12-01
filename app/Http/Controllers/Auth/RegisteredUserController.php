@@ -53,6 +53,6 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect()->intended(route('schedule', absolute: false)); // UC01.01 4a: đến từ link mời thì quay lại trang lời mời
+        return redirect()->intended(route('my-tasks', absolute: false)); // UC01.01 4a: đến từ link mời thì quay lại trang lời mời
     }
 }

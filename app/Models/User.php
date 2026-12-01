@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use App\Services\TimesheetService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -142,12 +141,7 @@ class User extends Authenticatable implements OAuthenticatable
             }
         }
 
-        $out += array_fill_keys(array_diff(array_keys(self::NAV), array_keys($out)), true);
-        if (! app(TimesheetService::class)->tracks($this) && self::where('timesheet_reviewer_id', $this->id)->doesntExist()) {
-            unset($out['timesheets']); // D9: không ghi giờ được ở đâu, không duyệt của ai
-        }
-
-        return $out;
+        return $out + array_fill_keys(array_keys(self::NAV), true);
     }
 
     /**

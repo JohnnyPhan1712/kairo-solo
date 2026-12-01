@@ -307,18 +307,14 @@ class TimesheetTest extends TestCase
         $this->assertSame([self::WEEK], $this->reminded()); // đã ghi giờ trong tuần
     }
 
-    public function test_the_page_and_the_sidebar_item_are_for_people_who_can_log_time(): void
+    public function test_the_page_and_the_sidebar_item_are_for_everyone_and_the_reminder_setting_for_people_who_log_time(): void
     {
-        foreach ([[$this->owner, true], [$this->editor, true], [$this->viewer, false]] as [$user, $shown]) {
-            $this->assertSame($shown, isset($user->navItems()['timesheets']));
+        foreach ([[$this->owner, true], [$this->editor, true], [$this->viewer, false]] as [$user, $logs]) {
+            $this->assertTrue($user->navItems()['timesheets']);
             $this->actingAs($user)->get('/timesheets?week=nope&user[]=x')->assertOk();
+            $page = $this->get('/settings/notifications?partial=1')->assertOk();
+            $logs ? $page->assertSee('Timesheet reminder') : $page->assertDontSee('Timesheet reminder');
         }
-        $nav = fn (User $u) => array_map(fn ($k) => ['key' => $k, 'on' => true], array_keys($u->navItems()));
-        $this->actingAs($this->viewer)->patchJson('/settings/navigation', ['nav' => $nav($this->viewer)])->assertOk();
-        $this->patchJson('/settings/navigation', ['nav' => $nav($this->owner)])->assertUnprocessable();
-        $this->actingAs($this->owner)->patchJson('/settings/navigation', ['nav' => $nav($this->owner)])->assertOk();
-        $this->project->update(['archived_at' => now()]);
-        $this->assertFalse(isset($this->owner->navItems()['timesheets']));
     }
 
     public function test_add_task_finds_only_tasks_that_take_time(): void
