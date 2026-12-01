@@ -11,20 +11,25 @@
     $optRow = 'flex w-full items-center gap-3 h-9 px-2 -mx-2 rounded-md text-[13px] text-left hover:bg-hover';
 @endphp
 
-{{-- Tabs (plan D12): a click opens a tab, a click on the open tab shows its menu; drag to reorder; + adds a view. --}}
-<nav class="mt-1 flex shrink-0 items-center gap-1 border-b border-line px-3.5 max-md:flex-wrap" aria-label="Views">
+{{-- Tabs (plan D12): a click opens a tab, a click on the open tab shows its menu; drag to reorder; + adds a view.
+     Too many tabs for the row: it scrolls, with faded ends and ‹ › before + (like Asana, 2026-12-02); a phone wraps them instead. --}}
+<nav class="mt-1 flex shrink-0 items-center gap-1 border-b border-line px-3.5 max-md:flex-wrap" aria-label="Views" @scroll.window.capture="tabMenu = null" @resize.window="tabMenu = null">
+    <div class="relative -mb-px flex min-w-0 max-md:contents">
+    <div x-ref="tabs" class="min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] max-md:contents" @scroll="tabEdges()"
+         x-init="new ResizeObserver(() => { tabEdges(); showTab() }).observe($el); new ResizeObserver(() => tabEdges()).observe($el.firstElementChild)" x-effect="showTab(activeId)">
+    <div class="flex w-max items-center gap-1 max-md:contents">
     <template x-for="v in views" :key="v.id">
         <div class="relative" :draggable="canSave && tabRename !== v.id" @dragstart="tabDrag = v.id" @dragend="tabDrag = null" @dragover.prevent @drop.prevent="dropTab(v.id)"
              @click.outside="tabMenu === v.id && (tabMenu = null)" @keydown.escape.stop="tabMenu = null" :class="tabDrag === v.id && 'opacity-50'">
-            <button type="button" x-show="tabRename !== v.id" @click="tabClick(v)" :aria-current="v.id === activeId ? 'page' : null"
+            <button type="button" x-show="tabRename !== v.id" @click="tabClick(v, $el)" :aria-current="v.id === activeId ? 'page' : null"
                     :aria-haspopup="canSave && v.id === activeId ? 'menu' : null" :aria-expanded="canSave && v.id === activeId ? tabMenu === v.id : null" :title="canSave && v.id === activeId ? 'Tab options' : null"
-                    :class="v.id === activeId ? 'border-accent text-fg' : 'border-transparent text-fg-3 hover:text-fg-2'"
-                    class="-mb-px flex h-9 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 text-[13px] font-semibold">
-                <x-icon-js expr="tabIcon(v)" :size="15" /><span class="max-w-48 truncate" x-text="tabName(v)"></span>
+                    :class="v.id === activeId ? 'border-accent text-fg' : 'border-transparent text-fg-3'"
+                    class="group flex h-9 items-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-semibold max-md:-mb-px focus-visible:-outline-offset-2">
+                <span class="flex h-7 items-center gap-1.5 rounded-md px-2 group-hover:bg-hover group-hover:text-fg"><x-icon-js expr="tabIcon(v)" :size="15" /><span class="max-w-48 truncate" x-text="tabName(v)"></span></span>
             </button>
             <input data-tab-input x-show="tabRename === v.id" x-cloak x-model="draft" @keydown.enter.prevent="commitTabRename()" @keydown.escape.stop="tabRename = null; draft = ''" @blur="commitTabRename()"
                    class="input my-0.5 h-8 w-36" aria-label="Tab name">
-            <ul x-cloak x-show="tabMenu === v.id" role="menu" :aria-label="tabName(v) + ' tab'" class="{{ $popLeft }} min-w-48 p-1">
+            <ul x-cloak x-show="tabMenu === v.id" role="menu" :aria-label="tabName(v) + ' tab'" :style="tabPos" class="{{ str_replace('absolute z-40 left-0 top-full mt-1.5', 'fixed z-40', $popLeft) }} w-56 p-1">
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="startTabRename(v)"><x-icon name="pencil" :size="15" class="text-fg-3" />Rename</button></li>
                 <li x-show="mode === 'project'"><button type="button" role="menuitem" class="{{ $item }} disabled:cursor-default disabled:text-fg-3 disabled:hover:bg-transparent" :disabled="def === v.id" @click="setDefault(v)"><x-icon name="star" :size="15" class="text-fg-3" /><span x-text="def === v.id ? 'Default view: opens first' : 'Set as default'"></span></button></li>
                 <li class="my-1 border-t border-line"></li>
@@ -34,6 +39,15 @@
             </ul>
         </div>
     </template>
+    </div>
+    </div>
+    <span x-cloak x-show="tabEdge.left" class="pointer-events-none absolute top-0 bottom-px left-0 w-10 bg-linear-to-r from-bg from-20% to-transparent"></span>
+    <span x-cloak x-show="tabEdge.right" class="pointer-events-none absolute top-0 bottom-px right-0 w-10 bg-linear-to-l from-bg from-20% to-transparent"></span>
+    </div>
+    <div x-cloak x-show="tabEdge.over" class="flex shrink-0 items-center gap-1">
+        <button type="button" class="btn btn-quiet btn-icon btn-sm aria-disabled:border-transparent aria-disabled:bg-transparent aria-disabled:opacity-40" :aria-disabled="!tabEdge.left" @click="scrollTabs(-1)" aria-label="Scroll tabs left"><x-icon name="chevron-left" :size="16" /></button>
+        <button type="button" class="btn btn-quiet btn-icon btn-sm aria-disabled:border-transparent aria-disabled:bg-transparent aria-disabled:opacity-40" :aria-disabled="!tabEdge.right" @click="scrollTabs(1)" aria-label="Scroll tabs right"><x-icon name="chevron-right" :size="16" /></button>
+    </div>
     {{-- A popover, so the menu stays on screen when the tabs reach the right edge --}}
     <x-popover panel-class="w-[34rem] p-3" x-show="canSave">
         <x-slot:trigger>
