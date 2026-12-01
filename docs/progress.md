@@ -4,6 +4,7 @@
 
 ## Đang ở đâu
 
+- **Ngăn Calendars: nút + luôn hiện, mép tab mờ cạnh + (2026-12-02, nhánh `feat/calendar-tabs-plus`, đã gộp `main`, chưa deploy):** chỉ sửa `calendars/partials/drawer`, thanh trượt giữ nguyên; deploy cần build Vite.
 - **Thanh tab nhiều tab cuộn ngang, hover nền bo như Asana (2026-12-02, nhánh `feat/tabs-overflow`, đã gộp `main`, chưa deploy):** `shared/task-view` (mép mờ, ‹ ›, menu tab `fixed`), `tabEdges`/`scrollTabs`/`showTab` ở `resources/js/tasks/view.js`. Trang không còn cuộn ngang khi 12–17 tab. Không có migration; deploy cần build Vite.
 - **Tab Embed nhận tldraw làm whiteboard (2026-12-02, nhánh `feat/embed-tldraw`, đã gộp `main`, chưa deploy):** `Embed::src` đổi `tldraw.com/f/…` sang `?embed=1` (BR05.06, lý do chọn ở `05-tai-lieu.md`). Không có migration; deploy cần build Vite. Đã kiểm khách ẩn danh thấy công cụ vẽ trong iframe Kairo; chưa thử hai khách cùng vẽ trong iframe (người dùng thử trên tldraw đạt). Khi bật CSP chặn thật ở nginx phải thêm `frame-src` cho mọi nguồn Embed.
 - **Sửa link xác nhận email phụ báo 403 (2026-12-02, nhánh `fix/verify-email-link`, đã gộp `main`, chưa deploy):** thư chữ thường in link bằng `{{ }}` nên `&` thành `&amp;`, mất chữ ký; đổi sang `{!! !!}`, test lấy link từ chữ trong thư. Không có migration. Sau deploy: bấm Resend link (thư cũ vẫn hỏng).

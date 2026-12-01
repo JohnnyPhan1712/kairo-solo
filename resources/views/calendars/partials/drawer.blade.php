@@ -13,7 +13,9 @@
         <x-btn variant="primary" icon="plus" @click="drawer = false; $dispatch('open-settings', 'integrations?add=1')" class="mt-3">Add a calendar</x-btn>
     </div>
 
-    <div x-show="sources?.length" class="flex border-b border-line shrink-0 px-2 overflow-x-auto" role="tablist" aria-label="Calendar sources">
+    {{-- Hàng tab cuộn riêng, nút + luôn hiện (2026-12-02). Khoảng đệm pr-6 nằm dưới mép mờ khi cuộn hết nên mép mờ không che tab cuối; 15px chừa chỗ thanh trượt --}}
+    <div x-show="sources?.length" class="flex border-b border-line shrink-0 pr-2">
+        <div class="flex min-w-0 overflow-x-auto pl-2 pr-6" role="tablist" aria-label="Calendar sources">
         <template x-for="s in sources || []" :key="s.id">
             <button type="button" role="tab" :data-route="s.color" :aria-selected="tab === s.id" @click="tab = s.id"
                     class="relative flex flex-col items-center gap-0.5 px-4 pt-2.5 pb-2 text-[12px] font-semibold text-fg-3 hover:text-fg aria-selected:text-fg after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent aria-selected:after:bg-accent">
@@ -22,7 +24,9 @@
                 <span class="max-w-[7rem] truncate" x-text="s.name"></span>
             </button>
         </template>
-        <button type="button" class="ml-1 grid w-12 shrink-0 place-items-center text-fg-3 hover:text-fg" @click="drawer = false; $dispatch('open-settings', 'integrations?add=1')" aria-label="Add a calendar" title="Add a calendar"><x-icon name="plus" :size="20" class="rounded-full ring-[1.5px] ring-current" /></button>
+        </div>
+        <span class="pointer-events-none relative -ml-10 mb-[15px] w-10 shrink-0 bg-linear-to-l from-panel from-20% to-transparent" aria-hidden="true"></span>
+        <button type="button" class="grid w-12 shrink-0 place-items-center text-fg-3 hover:text-fg" @click="drawer = false; $dispatch('open-settings', 'integrations?add=1')" aria-label="Add a calendar" title="Add a calendar"><x-icon name="plus" :size="20" class="rounded-full ring-[1.5px] ring-current" /></button>
     </div>
 
     <template x-for="s in sources || []" :key="s.id">
