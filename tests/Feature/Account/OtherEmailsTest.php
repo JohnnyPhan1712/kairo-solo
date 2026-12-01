@@ -34,7 +34,10 @@ class OtherEmailsTest extends TestCase
         $mail = Mail::queued(NotificationMail::class, fn ($m) => $m->kind === 'verify-email' && $m->hasTo($address))->last();
         $this->assertNotNull($mail, "no link sent to $address");
 
-        return $mail->data['url'];
+        // lấy từ chữ trong thư, không từ data: thư chữ thường mà mã hóa HTML (&amp;) thì link mất chữ ký
+        $this->assertSame(1, preg_match('~https?://\S+~', $mail->render(), $m));
+
+        return $m[0];
     }
 
     public function test_the_link_confirms_the_email_only_for_the_account_that_added_it(): void
