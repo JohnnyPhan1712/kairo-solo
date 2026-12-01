@@ -58,6 +58,8 @@ export default function register(Alpine, cfg) {
             pasteAsk: null, // Đợt 25: { key, draft, lines } while "Create N tasks?" is open
             drafts: {}, // tab id -> the config on screen: My tasks edits the saved one, a project a copy until "Save view"
             tabMenu: null,
+            tabPos: {}, // where the open tab menu sits: fixed, so the scrolling row does not cut it (an object: a string would undo x-show)
+            tabEdge: { over: false, left: false, right: false }, // the row overflows; tabs hidden on each side
             tabRename: null,
             tabDrag: null,
             opts: null, // Options panel page: null (closed), main, columns, filters, sorts, groups
@@ -254,10 +256,30 @@ export default function register(Alpine, cfg) {
                 if (all || !this.views.some((v) => v.id === this.activeId)) this.openView(this.views.some((v) => v.id === this.activeId) ? this.activeId : this.def);
             },
             // Click a tab to open it; click the open tab for its menu (like Asana).
-            tabClick(v) {
+            tabClick(v, el) {
                 if (v.id !== this.activeId) return this.openView(v.id);
                 if (!this.canSave) return;
+                const r = el.getBoundingClientRect();
+                this.tabPos = { top: r.bottom + 6 + 'px', left: Math.max(8, Math.min(r.left, innerWidth - 232)) + 'px' }; // 232: w-56 + 8
                 this.tabMenu = this.tabMenu === v.id ? null : v.id;
+            },
+            // The row of tabs when it overflows (like Asana): which ends hide tabs, one page per arrow, the open tab in sight.
+            tabEdges() {
+                const el = this.$refs.tabs, max = el.scrollWidth - el.clientWidth;
+                this.tabEdge = { over: max > 1, left: max > 1 && el.scrollLeft > 1, right: max > 1 && el.scrollLeft < max - 1 };
+            },
+            scrollTabs(dir) {
+                const el = this.$refs.tabs;
+                el.scrollBy({ left: dir * (el.clientWidth - 40), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            },
+            showTab() {
+                this.$nextTick(() => {
+                    const el = this.$refs.tabs, r = el?.getBoundingClientRect(), a = el?.querySelector('[aria-current]')?.getBoundingClientRect();
+                    if (!a) return;
+                    // not scrollIntoView: that also moves the page. 40: the faded end
+                    if (a.left < r.left + 40) el.scrollLeft -= r.left + 40 - a.left;
+                    else if (a.right > r.right - 40) el.scrollLeft += a.right - r.right + 40;
+                });
             },
             // The + menu: List, Board, Calendar, Timeline any number of times; the others only when they were removed.
             // A one-of-a-kind view (Dashboard, Messages) stays in the menu when it is already a tab: `tab` is that
