@@ -57,22 +57,12 @@ class PlannerService
                 'hoursLeft' => $t->due_at ? now()->diffInHours($t->due_at, false) : null,
             ]);
 
-        // Khung giờ của lưới: ít nhất 07:00–19:00, nới ra để thấy giờ làm việc, khối và sự kiện ngoài khung (hạn Moodle 23:55)
-        $hour = fn ($t) => (int) substr($t, 0, 2) + (int) substr($t, 3, 2) / 60;
-        $at = fn ($iso) => $hour(Carbon::parse($iso)->tz($user->timezone)->format('H:i'));
-        $edges = $blocks->concat($busy)->reject(fn ($e) => ($e['allDay'] ?? false) || ($e['extendedProps']['hidden'] ?? false)) // sự kiện ẩn không nới khung
-            ->flatMap(fn ($e) => [$s = $at($e['start']), ($end = $at($e['end'])) > $s ? $end : 24]) // qua nửa đêm: tới hết ngày
-            ->merge($hours->flatten()->map($hour));
-        $first = min(7, ...$edges);
-        $last = max(19, ...$edges);
-
         return [
             'cfg' => [
                 'view' => $view,
                 'date' => $date,
                 'now' => now()->toIso8601String(),
                 'hours' => collect(range(0, 6))->mapWithKeys(fn ($d) => [$d => $hours[$d] ?? null])->all(),
-                'slots' => [sprintf('%02d:00:00', floor($first)), sprintf('%02d:00:00', min(24, ceil($last)))],
                 'events' => $blocks->concat($busy)->values()->all(),
             ],
             'waiting' => $waiting->all(),

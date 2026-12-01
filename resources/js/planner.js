@@ -204,12 +204,9 @@ export default function initPlanner(root, sync = null) {
             extendedProps: { ...p, point: true, origAllDay: Boolean(e.allDay && !p.at) },
         };
     });
-    const hasMidnightBusy = gridEvents.some((e) => e.extendedProps?.kind === 'busy' && !e.extendedProps.converted && !e.extendedProps.hidden && new Date(e.start).getHours() < 7);
-    const minSlot = hasMidnightBusy ? '00:00:00' : (cfg.slots?.[0] ?? '07:00:00');
-    const maxSlot = cfg.slots?.[1] ?? '19:00:00';
+    // Lưới luôn đủ 00:00–24:00 (như SP), mở ra thì cuộn tới gần giờ làm việc (scrollTo)
     const slotMin = (s) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
-    const from = slotMin(minSlot);
-    const total = slotMin(maxSlot) - from;
+    const [from, total] = [0, 1440];
     let latestDueByDay = new Map();
 
     const cal = new Calendar(gridEl, {
@@ -231,9 +228,7 @@ export default function initPlanner(root, sync = null) {
         businessHours: Object.entries(cfg.hours)
             .filter(([, h]) => h)
             .map(([d, h]) => ({ daysOfWeek: [+d], startTime: h[0], endTime: h[1] })),
-        slotMinTime: minSlot,
         scrollTime: scrollTo(cfg),
-        slotMaxTime: maxSlot,
         slotDuration: '00:15:00',
         snapDuration: '00:15:00',
         slotLabelInterval: '01:00',

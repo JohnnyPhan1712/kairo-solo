@@ -87,7 +87,6 @@ class ScheduleTest extends TestCase
         $this->assertSame('IS254.Q12', $events['SAP is due']['extendedProps']['course']);
         $this->assertSame([false, null, 'Room B1.10', 'IS207', null], [$events['Lab']['allDay'], $events['Lab']['extendedProps']['at'],
             $events['Lab']['extendedProps']['location'], $events['Lab']['extendedProps']['course'], $events['Lab']['extendedProps']['url']]);
-        $this->assertSame('07:00:00', $this->get('/schedule')->viewData('cfg')['slots'][0]); // hạn 00:00 không nới lưới
         $this->assertSame([true, false, false], [$events['SAP is due']['extendedProps']['point'], $events['Lab']['extendedProps']['point'], $events['Lab']['extendedProps']['hidden']]);
 
         // Sự kiện ẩn vẫn gửi xuống (client lọc) nhưng không còn là giờ bận
