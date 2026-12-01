@@ -10,7 +10,7 @@ class Embed
 {
     /** Tên nguồn hiện ở trang trống của tab; khóa trùng `source()`. */
     const SOURCES = ['youtube' => 'YouTube', 'vimeo' => 'Vimeo', 'docs' => 'Google Docs', 'sheets' => 'Google Sheets', 'slides' => 'Google Slides',
-        'figma' => 'Figma', 'canva' => 'Canva', 'loom' => 'Loom'];
+        'figma' => 'Figma', 'canva' => 'Canva', 'loom' => 'Loom', 'tldraw' => 'tldraw'];
 
     public static function src(?string $url): ?string
     {
@@ -35,6 +35,8 @@ class Embed
             $host === 'figma.com' && preg_match("#^/(file|design|proto|board)/$id#", $path) => 'https://www.figma.com/embed?embed_host=kairo&url='.rawurlencode($url),
             $host === 'canva.com' && preg_match("#^/design/($id)/($id)#", $path, $m) => "https://www.canva.com/design/$m[1]/$m[2]/view?embed",
             $host === 'loom.com' && preg_match("#^/(?:share|embed)/($id)$#", $path, $m) => 'https://www.loom.com/embed/'.$m[1],
+            // ?embed=1 ẩn thanh bên của tldraw; bỏ ?d= (góc nhìn của người chép link)
+            $host === 'tldraw.com' && preg_match("#^/f/($id)/?$#", $path, $m) => "https://www.tldraw.com/f/$m[1]?embed=1",
             default => null,
         };
     }

@@ -28,7 +28,7 @@ class ViewController extends Controller
     /** Độ rộng cột kiểu Asana (px), khớp COL_MIN/COL_MAX, NAME_MIN/NAME_MAX của `resources/js/tasks/helpers.js`. */
     private const WIDTHS = ['col' => [80, 600], 'name' => [240, 800]];
 
-    private const BAD_LINK = "That link doesn't seem to be working. Use a YouTube, Vimeo, Google Docs, Sheets or Slides, Figma, Canva or Loom link.";
+    private const BAD_LINK = "That link doesn't seem to be working. Use a YouTube, Vimeo, Google Docs, Sheets or Slides, Figma, Canva, Loom or tldraw link.";
 
     private const STALE = 'Someone else changed these tabs. The latest tabs are loaded.';
 
