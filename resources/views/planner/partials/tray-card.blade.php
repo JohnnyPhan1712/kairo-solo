@@ -1,7 +1,7 @@
 {{-- One task card of the tray (unscheduled.blade.php): Unscheduled rows and, on Schedule, the "From previous days" rows. Alpine `t`. --}}
             <li draggable="true" :data-task="t.id" :data-title="t.title" :data-chip="t.project" :data-route="$store.tasks.route(t.project)"
                 @if ($board) @dragstart="drag($event, { kind: 'task', t })" @dragend="dragTask = null; over = null" @endif
-                class="group relative flex items-start gap-2 border-b border-line/60 px-2 py-2 row-hover cursor-grab active:cursor-grabbing select-none">
+                class="group relative flex items-start gap-2 {{ $late ?? false ? 'border-l-2 border-l-warn' : '' }} border-b border-line/60 px-2 py-2 row-hover cursor-grab active:cursor-grabbing select-none">
                 <x-task-check task="t" class="mt-px" />
                 <div class="min-w-0 flex-1">
                     <button type="button" class="block max-w-full text-left text-[13px] font-medium leading-snug [overflow-wrap:anywhere] hover:underline underline-offset-2"
