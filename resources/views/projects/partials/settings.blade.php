@@ -30,9 +30,9 @@
                                     <span class="flex items-center gap-2"><x-avatar :name="$o" :size="24" /><span>{{ $o }}</span></span>
                                 @endforeach
                             </div>
-                            <label class="flex flex-col gap-2"><span class="font-semibold text-fg-2">Due date</span>
+                            <div class="flex flex-col gap-2"><span class="font-semibold text-fg-2">Due date</span>
                                 <span class="flex items-center gap-2">
-                                    <input type="date" class="input h-9 w-48 num" :value="due || ''" @change="setDue($event.target.value || null)" aria-label="Project due date">
+                                    <x-date-field value="due" label="'Project due date'" placeholder="No due date" class="w-48" @change="setDue($event.target.value || null)" />
                                     <button type="button" x-show="due" class="btn btn-quiet btn-icon btn-sm" @click="setDue(null)" aria-label="Remove the due date" title="Remove"><x-icon name="x" :size="14" /></button>
                                 </span>
                                 <span x-show="!due" class="text-[12px] text-fg-3">No due date</span>

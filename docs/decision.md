@@ -69,6 +69,7 @@ Chỉ thêm khi đã chốt, không ghi ý định chưa chắc. Quyết định
 | Ngày | Quyết định | Lý do | Đã loại |
 |---|---|---|---|
 | 2026-10-27 | Giao diện tiếng Anh | Giữ như PRODUCT.md của nhóm | Tiếng Việt |
+| 2026-12-02 | **Giờ 24 giờ, ô ngày giờ của Kairo**: mọi giờ hiện kiểu 18:00; ô chọn ngày là bộ chọn ngày của Kairo (`x-date-field`), ô chọn giờ là danh sách 24 giờ | Ô của trình duyệt hiện SA/CH, dd/mm/yyyy và lịch tiếng Việt trong khi web tiếng Anh; Planner hiện 6:00 PM còn lưới hiện 18:00 | AM/PM như Asana; giữ ô của trình duyệt |
 | 2026-10-28 | Chuyển động tối thiểu (panel, toast, skeleton); `impeccable` polish là tùy chọn | Mức hiện tại đã ưng; thời gian gấp | Bước "Hiệu ứng" riêng |
 | 2026-11-11 | Now bar ở mọi view (kể cả Inbox, Projects, Settings); bấm Now bar mở panel chi tiết việc tại trang đang đứng, không nhảy sang Schedule | Người dùng muốn làm Now bar trước | Nhảy sang Schedule |
 | 2026-11-30 | **Kích thước gọn như Asana** (bảng đo ở `docs/plans/2026-11-30-gop-y-theo-asana.md` bước 6): nút và thanh công cụ 28px chữ 12, hàng List, Timesheets 36px (tên 13, ô 12), mục thanh bên 32px liền nhau, đầu trang 80px; giữ font Atkinson vì bề rộng gần bằng Segoe UI của Asana | Góp ý 3.6 của người dùng | Thu nhỏ cả `html` (chữ dưới 12px khó đọc); đổi font; tab nền xanh không icon |

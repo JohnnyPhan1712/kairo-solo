@@ -1,20 +1,20 @@
-@props(['time' => true, 'past' => true, 'align' => 'left', 'max' => null, 'task' => null, 'planTask' => null, 'placeholder' => 'Due date'])
+@props(['time' => true, 'past' => true, 'align' => 'left', 'min' => null, 'max' => null, 'task' => null, 'planTask' => null, 'placeholder' => 'Due date'])
 {{-- Date (and optional time) picker, like Asana's (plan 2). Bind it with x-model: the value is '' | 'YYYY-MM-DD' |
      'YYYY-MM-DDTHH:MM'. Every pick applies at once; Escape or a click outside closes it.
      The trigger is a named slot that can use `value`, `label`, `short`, `open`, `toggle()` and `clear()`.
-     `max`: an Alpine expression for the last day that can be picked ('YYYY-MM-DD').
+     `min`, `max`: Alpine expressions for the first and the last day that can be picked ('YYYY-MM-DD', '' for none).
      `task`: an Alpine expression for the task whose due date this is; the picker then also sets its start date (+ Start time)
      and shows the range (decision 2026-10-28).
      `planTask`: an Alpine expression for the task whose Planned date/time this is; picking a time schedules a time block.
      "Today" is today in the time zone of the Profile. Logic: Alpine.data('datePicker') in resources/js/tasks/widgets.js. --}}
-<div x-data="datePicker({ time: {{ $time ? 'true' : 'false' }}, past: {{ $past ? 'true' : 'false' }}, right: {{ $align === 'right' ? 'true' : 'false' }}, max: {{ $max ? "() => $max" : 'null' }}, task: {{ $task ? "() => $task" : 'null' }}, planTask: {{ $planTask ? "() => $planTask" : 'null' }} })" x-modelable="value" :class="open && 'dp-open'" @click.outside="open = false" @popover-open.window="open && !$el.contains($event.detail) && (open = false)" @keydown.escape.stop="open = false" @scroll.window.capture="open && !$refs.pop.contains($event.target) && (open = false)" @resize.window="open = false"
+<div x-data="datePicker({ time: {{ $time ? 'true' : 'false' }}, past: {{ $past ? 'true' : 'false' }}, right: {{ $align === 'right' ? 'true' : 'false' }}, min: {{ $min ? "() => $min" : 'null' }}, max: {{ $max ? "() => $max" : 'null' }}, task: {{ $task ? "() => $task" : 'null' }}, planTask: {{ $planTask ? "() => $planTask" : 'null' }} })" x-modelable="value" :class="open && 'dp-open'" @click.outside="open = false" @popover-open.window="open && !$el.contains($event.detail) && (open = false)" @keydown.escape.stop="open = false" @scroll.window.capture="open && !$refs.pop.contains($event.target) && (open = false)" @resize.window="open = false"
      {{ $attributes->merge(['class' => 'relative']) }}>
     {{ $trigger }}
 
     @php $box = 'flex h-8 min-w-0 flex-1 items-center rounded-md border bg-bg pl-2.5 pr-1 text-[13px] num'; @endphp
     {{-- x-if: mỗi dòng việc có vài bộ chọn ngày, dựng sẵn bảng (~460 phần tử) cho tất cả làm DOM lên hàng trăm nghìn --}}
     <template x-if="open">
-    <div x-cloak x-show="open" x-ref="pop" role="dialog" aria-label="Choose a date" :style="pos"
+    <div x-cloak x-show="open" x-ref="pop" role="dialog" aria-label="Choose a date" :style="pos" @change.stop
          class="panel-slide fixed z-50 w-[300px] overflow-hidden rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_var(--shade)]">
         {{-- Dates: + Start date (or the start box) | the due date. Type DD/MM/YY or click a day; the box in focus takes it. --}}
         <div class="flex items-center gap-2 px-3 pt-3">

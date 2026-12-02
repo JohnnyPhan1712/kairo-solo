@@ -201,8 +201,10 @@ export default function register(Alpine) {
         right: opts.right === true,
         withTime: opts.time !== false,
         allowPast: opts.past !== false,
+        min: opts.min || null, // () => 'YYYY-MM-DD', the first day that can be picked
         max: opts.max || null, // () => 'YYYY-MM-DD', the last day that can be picked
-        task: opts.task || null, // () => the task whose start date this picker also edits
+        picked: undefined, // x-date-field: the value the user just picked (apply), so a change event fires only for picks
+        ofTask: opts.task || null, // () => the task whose start date this picker also edits
         planTask: opts.planTask || null, // () => the task whose Planned date/time this picker edits
         slots: SLOTS,
         draft: { date: '', time: '', timeOn: false, start: '', startTime: '', hasStart: false, edge: 'due' },
@@ -261,19 +263,19 @@ export default function register(Alpine) {
             return Alpine.store('tasks').fmtDue(this.value);
         },
         get canStart() {
-            const t = this.task && this.task();
+            const t = this.ofTask && this.ofTask();
             return !!t && !t.milestone;
         },
         // Đợt 10: a milestone has its Due date box and, always under it, its Due time list; no Start date, no clock button
         get isMs() {
-            return !!(this.task && this.task()?.milestone);
+            return !!(this.ofTask && this.ofTask()?.milestone);
         },
         // Đợt 9: việc nào có hạn cũng lặp được, kể cả việc con (máy chủ bỏ lặp khi bỏ hạn)
         get canRepeat() {
-            return !!(this.task && this.task());
+            return !!(this.ofTask && this.ofTask());
         },
         setRepeat(v) {
-            const t = this.task && this.task();
+            const t = this.ofTask && this.ofTask();
             if (t) t.repeat = v;
         },
         // Chỗ dành sẵn cho mục Repeats khi chưa bật, để place() chọn hướng một lần lúc mở, bật lên không phải nhảy
@@ -282,7 +284,7 @@ export default function register(Alpine) {
         },
         // Chuỗi lặp (TaskDates::REPEAT_RULE) tách ra: kind, days (0 = CN) của weekly, n của periodic
         get rep() {
-            const [kind = '', arg = ''] = ((this.task && this.task()?.repeat) || '').split(':');
+            const [kind = '', arg = ''] = ((this.ofTask && this.ofTask()?.repeat) || '').split(':');
             return { kind, days: kind === 'weekly' ? arg.split(',').map(Number) : [], n: kind === 'periodic' ? +arg : 0 };
         },
         dow() {
@@ -327,7 +329,7 @@ export default function register(Alpine) {
         },
         toggle() {
             if (this.open) return (this.open = false);
-            const t = this.task && this.task();
+            const t = this.ofTask && this.ofTask();
             const st0 = Alpine.store('tasks');
             if (t && st0.colLocked(t.project, 'due')) return this.$dispatch('app-toast', { kind: 'error', text: st0.colHint(t.project, 'due') }); // Đợt 20
             const pt = this.planTask && this.planTask();
@@ -353,6 +355,8 @@ export default function register(Alpine) {
             const d = this.draft;
             const max = this.max && this.max(); // '' = không giới hạn
             if (max && d.date > max) d.date = max;
+            const min = this.min && this.min();
+            if (min && d.date && d.date < min) d.date = min;
             const pt = this.planTask && this.planTask();
             if (pt) {
                 if (d.date && this.withTime && d.time) {
@@ -366,7 +370,8 @@ export default function register(Alpine) {
                 return;
             }
             this.value = d.date ? (this.withTime && d.time ? `${d.date}T${d.time}` : d.date) : '';
-            const t = this.task && this.task();
+            this.picked = this.value;
+            const t = this.ofTask && this.ofTask();
             if (t) {
                 t.due = this.value; // directly too, so the start date never meets the old due date (the BR02.06 check clears it)
                 t.start = d.date && d.hasStart && d.start && d.start < d.date ? (d.timeOn && d.startTime ? `${d.start}T${d.startTime}` : d.start) : '';
@@ -441,7 +446,8 @@ export default function register(Alpine) {
         },
         off(c) {
             const max = this.max && this.max(); // '' = không giới hạn (việc chưa có hạn)
-            return (!this.allowPast && c.iso < this.today) || (!!max && c.iso > max);
+            const min = this.min && this.min();
+            return (!this.allowPast && c.iso < this.today) || (!!max && c.iso > max) || (!!min && c.iso < min);
         },
         // Clear: no start date, due date or time (the ✕ of the due box keeps the picker open).
         clear(close = true) {

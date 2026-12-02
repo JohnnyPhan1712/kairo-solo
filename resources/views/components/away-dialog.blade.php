@@ -13,9 +13,9 @@
                     <div class="grid grid-cols-[1fr_auto_1fr_2rem] items-center gap-x-2 border-b border-line pb-2 text-[12px] text-fg-3"><span>First day</span><span></span><span>Last day</span><span></span></div>
                     <template x-for="(r, i) in ranges" :key="i">
                         <div class="grid grid-cols-[1fr_auto_1fr_2rem] items-center gap-x-2">
-                            <input type="date" class="input h-9 num" x-model="r.start" aria-label="First day" @change="!r.end && (r.end = r.start)">
+                            <x-date-field x-model="r.start" label="'First day'" placeholder="First day" class="w-full" @change="!r.end && (r.end = r.start)" />
                             <span class="text-fg-3">–</span>
-                            <input type="date" class="input h-9 num" x-model="r.end" :min="r.start" aria-label="Last day">
+                            <x-date-field x-model="r.end" min="r.start" label="'Last day'" placeholder="Last day" class="w-full" />
                             <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="ranges.splice(i, 1)" aria-label="Remove this date range" title="Remove"><x-icon name="trash-2" :size="15" /></button>
                         </div>
                     </template>

@@ -40,8 +40,8 @@
                                                 <div role="menu" class="flex flex-col">
                                                     <button type="button" role="menuitem" class="flex h-8 items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="close(); plan(r, '{{ $key }}', data.tomorrow)">Tomorrow</button>
                                                     <button type="button" role="menuitem" class="flex h-8 items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="close(); plan(r, '{{ $key }}', nextWeek)">Next week</button>
-                                                    <label class="flex h-8 items-center gap-2 px-2 text-[13px] text-fg-2">Pick a date
-                                                        <input type="date" class="input h-7 flex-1 px-1 text-[12px]" :min="data.tomorrow" @change="$event.target.value && (close(), plan(r, '{{ $key }}', $event.target.value))"></label>
+                                                    <div class="flex h-8 items-center gap-2 px-2 text-[13px] text-fg-2">Pick a date
+                                                        <x-date-field min="data.tomorrow" label="'Pick a date'" placeholder="Date" size="h-7" class="flex-1" @change="$event.target.value && (close(), plan(r, '{{ $key }}', $event.target.value))" /></div>
                                                 </div>
                                             </x-popover>
                                         </template>
