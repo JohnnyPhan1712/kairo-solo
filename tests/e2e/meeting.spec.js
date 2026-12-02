@@ -91,3 +91,44 @@ test('biên bản hiện ở view Meetings, Add một gợi ý thành việc c�
     await expect(page.getByText("Let's plan this sprint.", { exact: false })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Hide transcript' })).toHaveAttribute('aria-expanded', 'true');
 });
+
+// Lọc Participants "contains any" (như Asana): chọn người dự thì chỉ còn meeting có người đó; Me là mình; chip ✕ bỏ chọn.
+// DB E2E chỉ có một meeting: thêm một dòng giả (người dự là người lạ) vào trả lời của GET /meetings để thấy dòng bị lọc đi.
+test('lọc meeting theo người dự', async ({ page }) => {
+    await page.route('**/meetings', async (route) => {
+        const res = await route.fetch();
+        const d = await res.json();
+        d.meetings.push({ ...d.meetings[0], id: 999999, title: 'Mentor call', participants: ['mentor'], mine: false });
+        await route.fulfill({ response: res, json: d });
+    });
+    await page.goto('/my-tasks?view=meetings');
+    const sprint = page.getByRole('row', { name: /Sprint planning/ });
+    const mentor = page.getByRole('row', { name: /Mentor call/ });
+    await expect(mentor).toBeVisible();
+    await page.getByRole('button', { name: 'Filter' }).click();
+    const box = page.getByRole('combobox', { name: /Participants/ });
+    const list = page.getByRole('listbox', { name: /Participants/ });
+    await box.fill('Quan');
+    await list.getByRole('option', { name: /Quan Tran/ }).click();
+    await expect(page.getByRole('button', { name: 'Filters: 1' })).toBeVisible();
+    await expect(sprint).toBeVisible();
+    await expect(mentor).toHaveCount(0);
+
+    // bàn phím: gõ, mũi tên, Enter thêm người thứ hai (contains any: cả hai dòng hiện)
+    await box.fill('ment');
+    await box.press('Enter');
+    await expect(mentor).toBeVisible();
+    await page.getByRole('button', { name: 'Remove Quan Tran' }).click();
+    await expect(sprint).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Remove mentor' }).click();
+    await box.fill('');
+    await expect(list.getByRole('option', { name: /Lan Nguyen/ })).toHaveCount(0); // chính mình: dòng Me
+    await list.getByRole('option', { name: 'Me', exact: true }).click();
+    await expect(sprint).toBeVisible();
+    await expect(mentor).toHaveCount(0);
+    await box.fill('nobody');
+    await expect(page.getByText('No matches')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(mentor).toBeVisible();
+});
