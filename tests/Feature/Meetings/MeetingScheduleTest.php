@@ -10,6 +10,7 @@ use App\Models\ProjectMeeting;
 use App\Models\ProjectMember;
 use App\Models\User;
 use App\Services\GoogleService;
+use App\Services\IcsSyncService;
 use App\Services\MeetingScheduleService;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -161,6 +162,126 @@ class MeetingScheduleTest extends TestCase
         $this->actingAs($this->editor)->postJson('/meetings/record', ['project_meeting_id' => $pm->id])->assertCreated();
         $m = Meeting::sole();
         $this->assertSame([$this->project->id, 'Planning', ['Lan Nguyen', 'Quan Tran']], [$m->project_id, $m->title, $m->attendees]);
+    }
+
+    private function planned(array $over = []): ProjectMeeting
+    {
+        return ProjectMeeting::create($over + ['project_id' => $this->project->id, 'user_id' => $this->owner->id, 'uid' => 'ev1@google.com', 'google_event_id' => 'ev1',
+            'title' => 'Weekly sync', 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHour(), 'conference_url' => 'https://meet.google.com/abc-defg-hij',
+            'agenda' => 'Chapter 3', 'attendees' => 'Lan Nguyen, Quan Tran', 'attendee_emails' => 'lan@kairo.test,quan@kairo.test']);
+    }
+
+    public function test_only_the_organizer_edits_and_cancels_a_kairo_meeting(): void
+    {
+        $this->connect($this->owner);
+        $this->connect($this->editor);
+        $pm = $this->planned();
+        // Google: khách ngoài dự án mà người lên lịch thêm ở Google giữ lại khi sửa
+        Http::fake(['www.googleapis.com/calendar/v3/*' => Http::response(['id' => 'ev1', 'hangoutLink' => 'https://meet.google.com/abc-defg-hij',
+            'attendees' => [['email' => 'g-lan@kairo.test', 'organizer' => true], ['email' => 'quan@kairo.test'], ['email' => 'boss@corp.example']]])]);
+
+        // cột Organizer, hộp Edit mở lại dữ liệu cũ (giờ người lên lịch: UTC+7)
+        $this->actingAs($this->owner)->getJson("/meetings?project={$this->project->id}")->assertJsonPath('upcoming.0.by', 'Lan Nguyen')
+            ->assertJsonPath('upcoming.0.canEdit', true)->assertJsonPath('upcoming.0.canRemove', false)
+            ->assertJsonPath('upcoming.0.form', ['title' => 'Weekly sync', 'date' => '2026-12-03', 'start' => '15:00', 'end' => '16:00', 'guests' => [$this->editor->id], 'meet' => true, 'agenda' => 'Chapter 3']);
+        $this->actingAs($this->editor)->getJson("/meetings?project={$this->project->id}")->assertJsonPath('upcoming.0.canEdit', false)
+            ->assertJsonPath('upcoming.0.canRemove', false)->assertJsonPath('upcoming.0.form', null);
+
+        $edit = ['title' => 'Weekly sync v2', 'date' => '2026-12-04', 'start' => '09:00', 'end' => '10:30', 'guests' => [$this->viewer->id], 'meet' => true, 'agenda' => ''];
+        $this->actingAs($this->editor)->patchJson("/meetings/upcoming/{$pm->id}", $edit)->assertJsonValidationErrors('project_id');
+        $this->actingAs($this->editor)->postJson("/meetings/upcoming/{$pm->id}/cancel")->assertJsonValidationErrors('project_id');
+        $this->actingAs($this->editor)->deleteJson("/meetings/upcoming/{$pm->id}")->assertJsonValidationErrors('project_id'); // Biên tập không bỏ được
+        $this->actingAs($this->outsider)->patchJson("/meetings/upcoming/{$pm->id}", $edit)->assertForbidden();
+        Http::assertNothingSent();
+
+        $this->actingAs($this->owner)->patchJson("/meetings/upcoming/{$pm->id}", $edit)->assertOk()
+            ->assertJsonPath('upcoming.when', 'Fri, Dec 4 · 09:00–10:30')->assertJsonPath('upcoming.people', ['Lan Nguyen', 'Phat Le']);
+        Http::assertSent(fn (Request $r) => $r->method() === 'PATCH' && str_contains($r->url(), '/calendars/primary/events/ev1?conferenceDataVersion=1&sendUpdates=all')
+            && $r['summary'] === 'Weekly sync v2' && array_column($r['attendees'], 'email') === ['phat@kairo.test', 'boss@corp.example']
+            && isset($r['description']) && ! isset($r['conferenceData'])); // Agenda đổi: gửi mô tả mới
+        $this->assertSame(['Weekly sync v2', null], [$pm->fresh()->title, $pm->fresh()->agenda]);
+
+        Http::fake(['*' => Http::response(null, 410)]); // đã xóa ở Google: coi như xong
+        $this->actingAs($this->owner)->postJson("/meetings/upcoming/{$pm->id}/cancel")->assertNoContent();
+        $this->assertSame(0, ProjectMeeting::count());
+    }
+
+    public function test_add_to_project_does_not_take_over_a_kairo_meeting(): void
+    {
+        $pm = $this->planned();
+        $event = $this->editor->calendarSources()->create(['name' => 'Work', 'url' => 'https://93.184.216.34/c.ics', 'color' => '1'])->events()->create([
+            'uid' => 'ev1@google.com', 'title' => 'Copy', 'start_at' => now()->addDay(), 'end_at' => now()->addDay()->addHour(), 'is_meeting' => true]);
+
+        $this->actingAs($this->editor)->postJson('/meetings/upcoming', ['calendar_event_id' => $event->id, 'project_id' => $this->project->id])->assertOk();
+        $this->assertSame([$this->owner->id, 'Weekly sync'], [$pm->fresh()->user_id, $pm->fresh()->title]);
+    }
+
+    public function test_editing_a_meeting_cancelled_in_google_says_so(): void
+    {
+        $this->connect($this->owner);
+        $pm = $this->planned();
+        Http::fake(['*' => Http::response(['status' => 'cancelled'])]);
+
+        $this->actingAs($this->owner)->patchJson("/meetings/upcoming/{$pm->id}", ['title' => 'X', 'date' => '2026-12-04', 'start' => '09:00', 'end' => '10:00', 'guests' => [], 'meet' => true])
+            ->assertJsonValidationErrors(['google' => 'This meeting was already cancelled in Google Calendar.']);
+        $this->assertNull($pm->fresh());
+        Http::assertSentCount(1); // không PATCH
+    }
+
+    public function test_cancel_deletes_the_google_event_and_tells_guests(): void
+    {
+        $this->connect($this->owner);
+        $pm = $this->planned();
+        Http::fake(['*' => Http::response(null, 204)]);
+
+        $this->actingAs($this->owner)->postJson("/meetings/upcoming/{$pm->id}/cancel")->assertNoContent();
+        Http::assertSent(fn (Request $r) => $r->method() === 'DELETE' && str_ends_with($r->url(), '/calendars/primary/events/ev1?sendUpdates=all'));
+        $this->assertSame(0, ProjectMeeting::count());
+
+        // Google từ chối: giữ nguyên ở dự án; Chủ dự án vẫn bỏ được cuộc họp của người khác (người đó rời nhóm, mất Google)
+        $pm = $this->planned(['user_id' => $this->editor->id]);
+        $this->actingAs($this->owner)->postJson("/meetings/upcoming/{$pm->id}/cancel")->assertJsonValidationErrors('project_id');
+        $this->actingAs($this->owner)->deleteJson("/meetings/upcoming/{$pm->id}")->assertNoContent();
+    }
+
+    public function test_sync_follows_google_and_drops_cancelled_meetings(): void
+    {
+        $this->connect($this->owner);
+        $moved = $this->planned();
+        $gone = $this->planned(['uid' => 'ev2@google.com', 'google_event_id' => 'ev2']);
+        $cancelled = $this->planned(['uid' => 'ev3@google.com', 'google_event_id' => 'ev3']);
+        $other = $this->planned(['uid' => 'ev4@google.com', 'google_event_id' => 'ev4', 'user_id' => $this->editor->id]); // chưa kết nối Google: giữ
+        $unsure = $this->planned(['uid' => 'ev5', 'google_event_id' => 'ev5']);
+        Http::fake([
+            '*/events/ev1' => Http::response(['summary' => 'Moved sync', 'start' => ['dateTime' => '2026-12-05T10:00:00+07:00'], 'end' => ['dateTime' => '2026-12-05T11:00:00+07:00'],
+                'attendees' => [['email' => 'g-lan@kairo.test', 'organizer' => true, 'self' => true], ['email' => 'phat@kairo.test', 'displayName' => 'Phat Le']]]),
+            '*/events/ev2' => Http::response(['error' => []], 404),
+            '*/events/ev5' => Http::response(['error' => []], 404), // 404 mà lịch này không thấy sự kiện đã xóa (nối Google khác): giữ
+            '*/events?iCalUID=ev2*' => Http::response(['items' => [['id' => 'ev2', 'status' => 'cancelled']]]),
+            '*/events?iCalUID=ev5*' => Http::response(['items' => []]),
+            '*/events/ev3' => Http::response(['status' => 'cancelled']),
+        ]);
+
+        $this->artisan('meetings:sync-planned')->expectsOutput('Updated 3 planned meeting(s).')->assertSuccessful();
+        $this->assertNull($gone->fresh());
+        $this->assertNull($cancelled->fresh());
+        $this->assertNotNull($other->fresh());
+        $this->assertNotNull($unsure->fresh());
+        $m = $moved->fresh();
+        $this->assertSame(['Moved sync', '2026-12-05 03:00:00', 'Lan Nguyen, Phat Le', 'lan@kairo.test,phat@kairo.test'],
+            [$m->title, $m->start_at->format('Y-m-d H:i:s'), $m->attendees, $m->attendee_emails]);
+    }
+
+    public function test_added_meeting_leaves_the_project_when_it_leaves_the_calendar(): void
+    {
+        $source = $this->editor->calendarSources()->create(['name' => 'Work', 'url' => 'https://93.184.216.34/c.ics', 'color' => '1']);
+        $source->events()->create(['uid' => 'u9', 'title' => 'Demo', 'start_at' => now()->addHour(), 'end_at' => now()->addHours(2), 'is_meeting' => true]);
+        $this->planned(['uid' => 'u9', 'google_event_id' => null, 'user_id' => $this->editor->id]);
+        $kept = $this->planned(['uid' => 'u9', 'google_event_id' => null, 'user_id' => $this->owner->id, 'project_id' => app(ProjectService::class)->create($this->owner, 'Other')->id]);
+        Http::fake(['*' => Http::response("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n")]);
+
+        $this->assertTrue(app(IcsSyncService::class)->sync($source));
+        $this->assertSame([$kept->id], ProjectMeeting::pluck('id')->all()); // chỉ cuộc họp do chính người này gắn vào
     }
 
     public function test_meet_transcript_of_a_planned_meeting_goes_to_the_project_once(): void

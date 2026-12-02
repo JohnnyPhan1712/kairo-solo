@@ -22,6 +22,7 @@ return new class extends Migration
             $table->timestamp('start_at');
             $table->timestamp('end_at');
             $table->string('conference_url', 500)->nullable();
+            $table->text('agenda')->nullable(); // Schedule meeting: mở lại hộp Edit
             $table->text('attendees')->nullable();
             $table->text('attendee_emails')->nullable();
             $table->timestamps();

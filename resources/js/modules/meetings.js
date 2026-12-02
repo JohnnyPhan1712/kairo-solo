@@ -40,7 +40,6 @@ export default function register(Alpine) {
         canSchedule: false, // dự án: nút Schedule meeting (Biên tập, đã kết nối Google có quyền ghi lịch)
         members: [], // khách mời chọn được: thành viên dự án trừ mình
         form: null, // hộp Schedule meeting đang mở
-        times: TIMES,
         saving: false,
         attaching: null, // Upcoming (My tasks): sự kiện đang chọn dự án để gắn vào
         attachTo: '',
@@ -99,11 +98,13 @@ export default function register(Alpine) {
                 toast(root, { kind: 'error', text: e.message });
             }
         },
-        // Schedule meeting (dự án, BR08.11): mặc định nửa giờ tới, dài 1 giờ, mời mọi thành viên, có link Meet
-        openSchedule() {
+        // Schedule meeting (dự án, BR08.11): mặc định nửa giờ tới, dài 1 giờ, mời mọi thành viên, có link Meet.
+        // e: Edit của người lên lịch (e.form là dữ liệu cũ; đã có link Meet thì giữ, ô Meet khóa)
+        openSchedule(e = null) {
             const d = new Date(Date.now() + 30 * 60 * 1000);
             const start = plus(pad(d.getHours()) + ':00', d.getMinutes() < 30 ? 30 : 60);
-            this.form = { title: '', today: iso(new Date()), date: iso(d), start, end: plus(start, 60), guests: this.members.map((m) => m.id), meet: true, agenda: '' };
+            this.form = e ? { ...e.form, guests: [...e.form.guests], id: e.id, hadMeet: e.form.meet, today: iso(new Date()) }
+                : { title: '', today: iso(new Date()), date: iso(d), start, end: plus(start, 60), guests: this.members.map((m) => m.id), meet: true, agenda: '' };
             this.$nextTick(() => this.$root.querySelector('#mt-sch-title')?.focus());
         },
         setStart(v) {
@@ -112,6 +113,10 @@ export default function register(Alpine) {
             this.form.end = plus(v, len);
         },
         mins: (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)),
+        // ô giờ bước 15 phút, cộng giờ đang có của cuộc họp (sửa ở Google có thể lệch bước, vd 09:47)
+        get times() {
+            return this.form ? [...new Set([...TIMES, this.form.start, this.form.end])].sort() : TIMES;
+        },
         get formError() {
             const f = this.form;
             if (!f.title.trim()) return 'Add a title';
@@ -122,15 +127,28 @@ export default function register(Alpine) {
         async schedule() {
             if (this.formError || this.saving) return;
             this.saving = true;
+            const { id, today, hadMeet, ...body } = this.form; // eslint-disable-line no-unused-vars
             try {
-                const { upcoming } = await api('POST', '/meetings/schedule', { project_id: Number(pid), ...this.form, title: this.form.title.trim() });
-                this.upcoming = [...this.upcoming, upcoming].sort((a, b) => a.start.localeCompare(b.start));
+                const { upcoming } = id ? await api('PATCH', `/meetings/upcoming/${id}`, { ...body, title: body.title.trim() })
+                    : await api('POST', '/meetings/schedule', { project_id: Number(pid), ...body, title: body.title.trim() });
+                this.upcoming = [...this.upcoming.filter((x) => x.id !== upcoming.id), upcoming].sort((a, b) => a.start.localeCompare(b.start));
                 this.form = null;
-                toast(this.$root, upcoming.title + ' scheduled. Invites are on their way.');
+                toast(this.$root, upcoming.title + (id ? ' updated. Guests get the change.' : ' scheduled. Invites are on their way.'));
             } catch (e) {
                 toast(this.$root, { kind: 'error', text: e.message });
             } finally {
                 this.saving = false;
+            }
+        },
+        // Cancel meeting (người lên lịch): xóa sự kiện Google, Google báo hủy cho khách mời
+        async cancelPlanned(e) {
+            if (!confirm(`Cancel “${e.title}”? It is deleted from Google Calendar and the guests get a cancellation.`)) return;
+            try {
+                await api('POST', `/meetings/upcoming/${e.id}/cancel`);
+                this.upcoming = this.upcoming.filter((x) => x.id !== e.id);
+                toast(this.$root, 'Meeting cancelled');
+            } catch (err) {
+                toast(this.$root, { kind: 'error', text: err.message });
             }
         },
         // Upcoming của dự án: bỏ khỏi dự án (sự kiện trên Google Calendar giữ nguyên)

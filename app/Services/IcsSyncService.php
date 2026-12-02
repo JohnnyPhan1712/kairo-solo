@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CalendarEvent;
 use App\Models\CalendarSource;
 use App\Models\InboxNotification;
+use App\Models\ProjectMeeting;
 use App\Models\Task;
 use App\Models\User;
 use DateTimeZone;
@@ -386,7 +387,15 @@ class IcsSyncService
                 InboxNotification::send($user->id, 'calendar_batch', null, null, ['source' => $source->name, 'count' => count($made),
                     'titles' => array_map(fn ($t) => $t->title, array_slice($made, 0, self::BATCH_TITLES)), 'url' => '/my-tasks']);
             }
+            // BR08.11: cuộc họp người này gắn vào dự án (Add to project) mà lịch không còn (hủy, từ chối) thì gỡ khỏi dự án
             CalendarEvent::whereKey($old->pluck('id'))->delete();
+            // shortcut: sự kiện bị bộ lọc từ của nguồn bỏ qua cũng tính là mất; đủ dùng vì lọc cuộc họp đã gắn dự án là hiếm
+            if ($old->isNotEmpty()) {
+                $still = CalendarEvent::whereIn('source_id', $user->calendarSources()->select('id'))->whereIn('uid', $old->pluck('uid')->unique())->get()
+                    ->map(fn ($e) => $e->uid."\n".$e->recurrence_id)->flip(); // còn ở lịch khác của người này thì giữ
+                ProjectMeeting::whereNull('google_event_id')->where('user_id', $user->id)->where('end_at', '>', now())->whereIn('uid', $old->pluck('uid')->unique())->get()
+                    ->filter(fn ($pm) => $old->has($key = $pm->uid."\n".$pm->recurrence_id) && ! $still->has($key))->each->delete();
+            }
             $source->update(['last_synced_at' => now(), 'last_error' => null]);
         });
     }

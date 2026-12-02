@@ -17,8 +17,37 @@ class MeetingScheduleController extends Controller
     /** Schedule meeting ở view Meetings của dự án. */
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'project_id' => ['required', 'integer'],
+        $data = $this->input($request, true);
+        $user = $request->user();
+        $project = Project::findOrFail($data['project_id']);
+        $this->authorize('view', $project); // người ngoài: 403, không lộ dự án qua lỗi 422
+        $pm = $this->schedule->schedule($user, $project, $this->meeting($data, $user->timezone));
+
+        return response()->json(['upcoming' => $this->schedule->present(collect([$pm->load('user:id,name')]), $project, $user)[0]], 201);
+    }
+
+    /** Edit (người lên lịch): sửa sự kiện Google, Google báo khách mời. */
+    public function update(Request $request, ProjectMeeting $projectMeeting)
+    {
+        $this->authorize('view', $projectMeeting->project);
+        $user = $request->user();
+        $pm = $this->schedule->update($user, $projectMeeting, $this->meeting($this->input($request, false), $user->timezone));
+
+        return response()->json(['upcoming' => $this->schedule->present(collect([$pm->load('user:id,name')]), $pm->project, $user)[0]]);
+    }
+
+    /** Cancel meeting (người lên lịch): xóa sự kiện Google, Google báo hủy cho khách mời. */
+    public function cancel(Request $request, ProjectMeeting $projectMeeting)
+    {
+        $this->authorize('view', $projectMeeting->project);
+        $this->schedule->cancel($request->user(), $projectMeeting);
+
+        return response()->noContent();
+    }
+
+    private function input(Request $request, bool $withProject): array
+    {
+        return $request->validate(($withProject ? ['project_id' => ['required', 'integer']] : []) + [
             'title' => ['required', 'string', 'max:255'],
             'date' => ['required', 'date_format:Y-m-d'],
             'start' => ['required', 'date_format:H:i'],
@@ -28,20 +57,21 @@ class MeetingScheduleController extends Controller
             'meet' => ['boolean'],
             'agenda' => ['nullable', 'string', 'max:'.MeetingScheduleService::MAX_AGENDA],
         ]);
-        $user = $request->user();
-        $project = Project::findOrFail($data['project_id']);
-        $this->authorize('view', $project); // người ngoài: 403, không lộ dự án qua lỗi 422
-        $tz = $user->timezone ?: config('app.timezone');
-        $pm = $this->schedule->schedule($user, $project, [
+    }
+
+    /** Dữ liệu hộp Schedule thành giờ theo múi giờ người lên lịch. */
+    private function meeting(array $data, ?string $tz): array
+    {
+        $tz = $tz ?: config('app.timezone');
+
+        return [
             'title' => trim($data['title']),
             'start' => Carbon::createFromFormat('Y-m-d H:i', $data['date'].' '.$data['start'], $tz),
             'end' => Carbon::createFromFormat('Y-m-d H:i', $data['date'].' '.$data['end'], $tz),
             'guests' => array_map('intval', $data['guests'] ?? []),
             'meet' => (bool) ($data['meet'] ?? true),
             'agenda' => isset($data['agenda']) ? trim($data['agenda']) : null,
-        ]);
-
-        return response()->json(['upcoming' => $this->schedule->present(collect([$pm->load('user:id,name')]), $project, $user)[0]], 201);
+        ];
     }
 
     /** Add to project ở Upcoming của My tasks: sự kiện trong lịch của chính mình. */
