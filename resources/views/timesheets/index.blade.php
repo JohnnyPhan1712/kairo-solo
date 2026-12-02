@@ -64,8 +64,8 @@
                         <button type="button" class="btn btn-quiet btn-icon ml-auto" @click="exportForm = null" aria-label="Close"><x-icon name="x" :size="16" /></button>
                     </div>
                     <div class="grid grid-cols-2 gap-3 px-6 py-5 text-[13px]">
-                        <label class="flex flex-col gap-1"><span class="text-fg-3">From</span><input type="date" required class="input h-9 num" x-model="exportForm.from"></label>
-                        <label class="flex flex-col gap-1"><span class="text-fg-3">To</span><input type="date" required class="input h-9 num" x-model="exportForm.to" :min="exportForm.from"></label>
+                        <div class="flex flex-col gap-1"><span class="text-fg-3">From</span><x-date-field x-model="exportForm.from" max="exportForm.to" label="'From'" class="w-full" /></div>
+                        <div class="flex flex-col gap-1"><span class="text-fg-3">To</span><x-date-field x-model="exportForm.to" min="exportForm.from" label="'To'" class="w-full" /></div>
                         <p class="col-span-2 text-fg-3" x-text="exportForm.scope === 'mine' ? 'Every time entry you logged in these days, as a CSV file.' : 'The time you can see in Time review in these days, as a CSV file.'"></p>
                     </div>
                     <div class="flex justify-end gap-2 border-t border-line px-6 py-4">

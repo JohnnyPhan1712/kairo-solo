@@ -69,9 +69,9 @@
                 </select>
                 <template x-if="due === 'range'">
                     <span class="flex items-center gap-1.5 text-[13px] text-fg-3">
-                        <input type="date" name="from" value="{{ $in['from'] ?? '' }}" class="input h-8 w-auto py-0 text-[13px]" aria-label="From">
+                        <x-date-field name="from" :value="json_encode($in['from'] ?? '')" label="'From'" placeholder="From" size="h-8" class="w-36" />
                         <span aria-hidden="true">–</span>
-                        <input type="date" name="to" value="{{ $in['to'] ?? '' }}" class="input h-8 w-auto py-0 text-[13px]" aria-label="To">
+                        <x-date-field name="to" :value="json_encode($in['to'] ?? '')" label="'To'" placeholder="To" size="h-8" class="w-36" />
                     </span>
                 </template>
             @endif

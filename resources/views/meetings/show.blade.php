@@ -128,8 +128,8 @@
                             <option value="">No assignee</option>
                             <template x-for="p in m.people" :key="p.id"><option :value="String(p.id)" x-text="p.name"></option></template>
                         </select>
-                        <input type="date" class="input h-8 w-40" :value="(s.due || '').slice(0, 10)" :readonly="!m.canEdit" aria-label="Due date"
-                               @change="s.due = $event.target.value ? $event.target.value + (s.due.includes('T') ? s.due.slice(10) : '') : ''">
+                        <x-date-field value="(s.due || '').slice(0, 10)" readonly="!m.canEdit" label="'Due date'" placeholder="Due date" size="h-8" class="w-40"
+                               @change="s.due = $event.target.value ? $event.target.value + ((s.due || '').includes('T') ? s.due.slice(10) : '') : ''" />
                         <template x-if="m.canEdit">
                             <div class="flex items-center gap-1">
                                 <button type="button" class="btn btn-primary btn-sm" :disabled="busy || !s.title.trim()" @click="add([s])">Add</button>

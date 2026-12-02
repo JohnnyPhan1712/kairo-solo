@@ -42,7 +42,7 @@
                     <template x-for="[p, label] in d.presets" :key="p">
                         <button type="button" class="{{ $chip }}" :aria-pressed="rule(d.key).v.includes(p)" :class="rule(d.key).v.includes(p) && '{{ $on }}'" @click="toggleFilter(d.key, p)" x-text="label"></button>
                     </template>
-                    <input x-show="rule(d.key).v.includes('specific')" type="date" class="input h-8 w-40" :value="rule(d.key).date || ''" @change="setRule(d.key, { date: $event.target.value })" :aria-label="d.label + ': specific date'">
+                    <x-date-field x-show="rule(d.key).v.includes('specific')" value="rule(d.key).date" label="d.label + ': specific date'" size="h-8" class="w-40" @change="setRule(d.key, { date: $event.target.value })" />
                 </div>
             </template>
             {{-- Number and Text fields (2026-11-30): one box, or two for a range --}}
@@ -62,9 +62,9 @@
             {{-- Custom range: either end may stay open --}}
             <template x-if="d.kind === 'date' && ['between', 'notBetween'].includes(rule(d.key).op)">
                 <div class="flex flex-wrap items-center gap-2 text-[12px] text-fg-3">
-                    <input type="date" class="input h-8 w-40" :value="rule(d.key).from || ''" :max="rule(d.key).to || null" @change="setRule(d.key, { from: $event.target.value })" :aria-label="d.label + ' from'">
+                    <x-date-field value="rule(d.key).from" max="rule(d.key).to || ''" label="d.label + ' from'" placeholder="Any" size="h-8" class="w-40" @change="setRule(d.key, { from: $event.target.value })" />
                     <span>and</span>
-                    <input type="date" class="input h-8 w-40" :value="rule(d.key).to || ''" :min="rule(d.key).from || null" @change="setRule(d.key, { to: $event.target.value })" :aria-label="d.label + ' to'">
+                    <x-date-field value="rule(d.key).to" min="rule(d.key).from || ''" label="d.label + ' to'" placeholder="Any" size="h-8" class="w-40" @change="setRule(d.key, { to: $event.target.value })" />
                 </div>
             </template>
         </div>

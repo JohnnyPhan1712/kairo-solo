@@ -38,8 +38,8 @@
                 <label class="flex flex-col gap-1.5"><span class="text-[13px] font-semibold text-fg-2">Title</span>
                     <input x-ref="title" x-model="task.title" class="input" maxlength="255" autocomplete="off" placeholder="What needs doing?" @input="err = ''"></label>
                 <div class="grid grid-cols-2 gap-3">
-                    <label class="flex flex-col gap-1.5"><span class="text-[13px] font-semibold text-fg-2">Due</span>
-                        <input type="date" x-model="task.due" class="input"></label>
+                    <div class="flex flex-col gap-1.5"><span class="text-[13px] font-semibold text-fg-2">Due</span>
+                        <x-date-field x-model="task.due" label="'Due'" placeholder="No due date" class="w-full" /></div>
                     <label class="flex flex-col gap-1.5"><span class="text-[13px] font-semibold text-fg-2">Project</span>
                         <select x-model="task.project" class="input" @change="task.assignee = ''">
                             <option value="">My tasks (Only me)</option>

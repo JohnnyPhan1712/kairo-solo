@@ -4,6 +4,7 @@
 
 ## Đang ở đâu
 
+- **Ô chọn ngày của Kairo thay ô date của trình duyệt (2026-12-02, nhánh `feat/date-pickers`, đã gộp `main`, chưa deploy):** `components/date-field` (15 chỗ: Out of office, Create task, Search, Audit log, Timesheets export, view filter, Project settings, tạo dự án, Meetings, Your day); quy ước ở `kien-truc-code.md`. Không có migration; deploy cần build Vite.
 - **Giờ nghỉ trưa, ô giờ 24 giờ (2026-12-02, nhánh `feat/lunch-break`, đã gộp `main`, chưa deploy):** BR01.08, BR06.06, BR06.09, BR10.11; `User::dayHours()`, `syncLunch` ở `planner.js`. **Có migration** (`users.lunch_from`, `lunch_to`); deploy cần build Vite.
 - **Lưới Schedule đủ 00:00–24:00 (2026-12-02, nhánh `feat/schedule-full-day`, đã gộp `main`, chưa deploy):** bỏ `slots` ở `PlannerService::schedule`, `planner.js`. Không có migration; deploy cần build Vite. Lunch break làm ở mục trên.
 - **Dashboard My tasks gọn lại, Delete field của cột Actual time (2026-12-02, nhánh `feat/my-dashboard`, đã gộp `main`, chưa deploy):** BR11.03, BR07.01; `shared/time-remove`, `taskSync.flushViews`. Không có migration; deploy cần build Vite.

@@ -21,8 +21,8 @@
                     <option value="">All actions</option>
                     @foreach ($actions as $a)<option value="{{ $a }}" @selected(($filters['action'] ?? '') === $a)>{{ $a }}</option>@endforeach
                 </select></label>
-            <label class="flex flex-col gap-1 text-[12px] text-fg-3">From<input type="date" name="from" class="input w-40" value="{{ $filters['from'] ?? '' }}" max="{{ $filters['to'] ?? '' }}" onchange="this.form.requestSubmit()"></label>
-            <label class="flex flex-col gap-1 text-[12px] text-fg-3">To<input type="date" name="to" class="input w-40" value="{{ $filters['to'] ?? '' }}" min="{{ $filters['from'] ?? '' }}" onchange="this.form.requestSubmit()"></label>
+            <div class="flex flex-col gap-1 text-[12px] text-fg-3">From<x-date-field name="from" class="w-40" :value="json_encode($filters['from'] ?? '')" :max="json_encode($filters['to'] ?? '')" label="'From'" placeholder="Any" onchange="this.closest('form').requestSubmit()" /></div>
+            <div class="flex flex-col gap-1 text-[12px] text-fg-3">To<x-date-field name="to" class="w-40" :value="json_encode($filters['to'] ?? '')" :min="json_encode($filters['from'] ?? '')" label="'To'" placeholder="Any" onchange="this.closest('form').requestSubmit()" /></div>
             @if ($filtering)<x-btn variant="quiet" :href="route('admin.audit-logs')">Clear filters</x-btn>@endif
         </form>
         @if ($errors->any())

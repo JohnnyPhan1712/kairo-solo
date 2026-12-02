@@ -125,8 +125,8 @@
                             <p id="np-share" class="text-[12px] text-fg-3">Only people you add can see this project.@if (config('app.registration')) People without an account get an email with a link.@else Only people with a Kairo account can be invited.@endif</p>
                         </div>
                         <div x-show="tpl?.tasks" class="flex flex-col gap-1.5">
-                            <label for="np-start" class="{{ $label }}">Choose a start date for your project</label>
-                            <input id="np-start" type="date" x-model="start" class="input h-9 num" aria-describedby="np-range">
+                            <p class="{{ $label }}">Choose a start date for your project</p>
+                            <x-date-field x-model="start" label="'Choose a start date for your project'" placeholder="No start date" class="w-full" />
                             <p id="np-range" class="text-[13px] text-fg-3" x-text="range || 'No start date: the tasks will have no due dates.'"></p>
                         </div>
                         <p x-show="fail" role="alert" class="flex items-start gap-1.5 text-[13px] text-danger"><x-icon name="circle-alert" :size="15" class="mt-0.5 shrink-0" /><span x-text="fail"></span></p>

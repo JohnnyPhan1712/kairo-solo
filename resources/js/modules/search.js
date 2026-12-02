@@ -24,7 +24,7 @@ export default function register(Alpine) {
         go(e) {
             const f = this.$el;
             if (e.target.name === 'due' && this.due === 'range') return;
-            if (e.target.type === 'date' && !(f.elements.from?.value && f.elements.to?.value)) return;
+            if (['from', 'to'].includes(e.target.name) && !(f.elements.from?.value && f.elements.to?.value)) return;
             f.requestSubmit();
         },
     }));
