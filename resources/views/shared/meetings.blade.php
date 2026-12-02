@@ -11,11 +11,13 @@
 <template x-if="type === 'meetings'">
     <div class="min-h-0 flex-1 overflow-auto pb-24" x-data="meetingList(mode === 'my' ? null : code)">
         <div class="flex h-12 items-center gap-2 border-b border-line px-6" role="toolbar" aria-label="Meeting tools">
+            {{-- BR08.11: lên lịch họp cho dự án (Asana không có): sự kiện Google Calendar mời thành viên, hiện ở Upcoming của dự án --}}
+            <x-btn x-show="pid && canRecord" x-cloak variant="primary" size="sm" icon="calendar-plus" @click="openSchedule()">Schedule meeting</x-btn>
             {{-- Tự ghi âm (Chrome, Edge trên máy tính); trong dự án thì meeting thuộc dự án đó --}}
             <span x-data="recordButton()" x-show="supported && canRecord" x-cloak>
                 <x-btn size="sm" icon="mic" @click="start(null, pid)">Record now</x-btn>
             </span>
-            <x-btn x-show="pid && canRecord" x-cloak size="sm" icon="plus" @click="adding = true; pick = []">Add meeting</x-btn>
+            <x-btn x-show="pid && canRecord" x-cloak size="sm" icon="plus" @click="adding = true; pick = []">Add meeting recap</x-btn>
 
             <div class="ml-auto flex items-center gap-1">
                 {{-- Filter: dự án (My tasks), người ghi (như Transcriber của Asana) --}}
@@ -66,6 +68,35 @@
             <a href="{{ url('/google/connect') }}" class="btn btn-primary btn-sm" x-text="google ? 'Reconnect' : 'Connect Google Meet'"></a>
         </div>
 
+        {{-- Upcoming của dự án (BR08.11): cuộc họp đã lên lịch hoặc gắn vào dự án, mọi thành viên thấy --}}
+        <section x-show="loaded && pid" x-cloak aria-labelledby="mt-p-upcoming" class="mx-6 mt-4 rounded-lg border border-line">
+            <h2 id="mt-p-upcoming" class="flex h-11 items-center gap-2 border-b border-line px-4 text-[14px] font-semibold">Upcoming meetings<span class="font-normal text-fg-3" x-show="upcoming.length" x-text="upcoming.length"></span></h2>
+            <template x-if="pid">
+                <div class="contents">
+                    <template x-for="e in upcomingShown" :key="e.id">
+                        <div class="flex items-center gap-3 border-b border-line px-4 py-2.5 text-[14px] last:border-b-0">
+                            <x-icon name="calendar-days" :size="17" class="text-fg-3" />
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate font-medium" x-text="e.title"></p>
+                                <p class="text-[12px] text-fg-3" x-text="e.when + (e.by ? ' · ' + e.by : '')"></p>
+                            </div>
+                            <span class="hidden shrink-0 items-center lg:flex" :aria-label="e.people.join(', ')">
+                                <template x-for="n in e.people.slice(0, 3)" :key="n"><x-avatar-js expr="n" :size="22" class="-mr-1 ring-2 ring-bg" /></template>
+                                <span x-show="e.people.length > 3" class="ml-2 text-[12px] text-fg-3" x-text="'+' + (e.people.length - 3)"></span>
+                            </span>
+                            <a x-show="e.link" :href="e.link" target="_blank" rel="noopener noreferrer" class="btn btn-quiet btn-sm" :aria-label="'Join ' + e.title"><x-icon name="external-link" :size="14" />Join</a>
+                            {{-- Record từ 5 phút trước giờ họp tới hết giờ; meeting ghi được vào thẳng dự án --}}
+                            <span x-data="recordButton()" x-show="supported && canRecord && canStart(e)" x-cloak><button type="button" class="btn btn-primary btn-sm" @click="start(e.event, pid, e.id)" :aria-label="'Record ' + e.title"><x-icon name="mic" :size="14" />Record</button></span>
+                            <button type="button" x-show="e.canRemove" class="btn btn-quiet btn-icon btn-sm" @click="unplan(e)" :aria-label="'Remove ' + e.title + ' from this project'" title="Remove from project"><x-icon name="x" :size="15" /></button>
+                        </div>
+                    </template>
+                </div>
+            </template>
+            <button type="button" x-show="upcoming.length > upcomingShown.length || allUpcoming && upcoming.length > 5" class="h-9 w-full px-4 text-left text-[13px] text-fg-3 hover:bg-hover hover:text-fg-2"
+                    @click="allUpcoming = !allUpcoming" x-text="allUpcoming ? 'Show less' : 'Show all (' + upcoming.length + ')'"></button>
+            <p x-show="!upcoming.length" class="px-4 py-6 text-center text-[13px] text-fg-3" x-text="canRecord ? 'No upcoming meetings. Schedule one, or add one from Upcoming meetings in My tasks.' : 'No upcoming meetings.'"></p>
+        </section>
+
         {{-- Upcoming (My tasks, như Home của Asana): sự kiện có độ dài chưa kết thúc từ nguồn lịch của mình --}}
         <section x-show="loaded && !pid" x-cloak aria-labelledby="mt-upcoming" class="mx-6 mt-4 rounded-lg border border-line">
             <h2 id="mt-upcoming" class="flex h-11 items-center gap-2 border-b border-line px-4 text-[14px] font-semibold">Upcoming meetings<span class="font-normal text-fg-3" x-show="upcoming.length" x-text="upcoming.length"></span></h2>
@@ -76,11 +107,19 @@
                         <p class="truncate font-medium" x-text="e.title"></p>
                         <p class="text-[12px] text-fg-3" x-text="e.when"></p>
                     </div>
+                    {{-- BR08.11: cuộc họp thuộc dự án nào (Add to project ở menu ⋯) --}}
+                    <a x-show="e.project" :href="e.project && '/projects/' + e.project.id + '?view=meetings'" class="hidden max-w-48 shrink-0 items-center gap-1.5 rounded-md border border-line px-2 py-0.5 text-[12px] text-fg-2 hover:bg-hover md:inline-flex"><x-icon name="folder-kanban" :size="13" class="shrink-0 text-fg-3" /><span class="truncate" x-text="e.project?.name"></span></a>
                     <a x-show="e.link" :href="e.link" target="_blank" rel="noopener noreferrer" class="btn btn-quiet btn-sm" :aria-label="(e.call ? 'Join ' : 'Open ') + e.title"><x-icon name="external-link" :size="14" /><span x-text="e.call ? 'Join' : 'Open'"></span></a>
                     {{-- như Start của Asana: chỉ từ 5 phút trước giờ họp tới hết giờ --}}
                     <span x-data="recordButton()" x-show="supported && canStart(e)" x-cloak><button type="button" class="btn btn-primary btn-sm" @click="start(e.id)" :aria-label="'Record ' + e.title"><x-icon name="mic" :size="14" />Record</button></span>
-                    {{-- Bước 16: ẩn sự kiện (chức năng ẩn của ngăn Lịch: thôi tính bận ở Planner), có Undo --}}
-                    <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="hide(e)" :aria-label="'Hide ' + e.title" title="Hide"><x-icon name="x" :size="15" /></button>
+                    {{-- Menu ⋯: Add to project (BR08.11); Hide (bước 16: chức năng ẩn của ngăn Lịch, thôi tính bận ở Planner, có Undo) --}}
+                    <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.stop="open = false">
+                        <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Actions for ' + e.title"><x-icon name="ellipsis" :size="16" /></button>
+                        <ul x-cloak x-show="open" role="menu" :aria-label="e.title" class="{{ $mPop }} min-w-48 p-1">
+                            <li x-show="!e.project && choices.length"><button type="button" role="menuitem" class="{{ $mItem }}" @click="open = false; attaching = e; attachTo = ''"><x-icon name="folder-kanban" :size="15" class="text-fg-3" />Add to project…</button></li>
+                            <li><button type="button" role="menuitem" class="{{ $mItem }}" @click="open = false; hide(e)"><x-icon name="eye-off" :size="15" class="text-fg-3" />Hide</button></li>
+                        </ul>
+                    </div>
                 </div>
             </template>
             <button type="button" x-show="upcoming.length > upcomingShown.length || allUpcoming && upcoming.length > 5" class="h-9 w-full px-4 text-left text-[13px] text-fg-3 hover:bg-hover hover:text-fg-2"
@@ -102,10 +141,10 @@
                 </template>
             </div>
         </section>
-        <h2 x-show="!pid" class="px-6 pb-1 pt-6 text-[15px] font-semibold">Meetings</h2>
+        <h2 x-show="loaded" class="px-6 pb-1 pt-6 text-[15px] font-semibold">Meetings</h2>
 
         {{-- Bảng (như Asana): Meeting, Date, Time, Participants, Tasks, Project (My tasks), ⋯ --}}
-        <div role="table" aria-label="Meetings" class="lg:min-w-[50rem]" :class="pid ? 'mt-0' : 'mt-1'">
+        <div role="table" aria-label="Meetings" class="mt-1 lg:min-w-[50rem]">
             <div role="row" class="flex h-9 items-center gap-3 border-b border-line px-6 text-[12px] font-semibold text-fg-3">
                 <span role="columnheader" class="min-w-32 flex-[2] lg:min-w-48 pl-7">Meeting</span>
                 <span role="columnheader" class="min-w-28 flex-1">Date</span>
@@ -166,7 +205,7 @@
         <template x-if="adding">
             <div class="{{ $overlay }}" @click.self="adding = false" @keydown.escape.window="adding = false">
                 <section role="dialog" aria-modal="true" aria-labelledby="mt-add-title" class="{{ $dialog }}">
-                    <h2 id="mt-add-title" class="text-[15px] font-semibold">Add meeting</h2>
+                    <h2 id="mt-add-title" class="text-[15px] font-semibold">Add meeting recap</h2>
                     <p class="mt-1 text-[13px] text-fg-3">Pick your private meetings to share with this project. Their minutes come along and every member can see them.</p>
                     <ul class="mt-3 max-h-72 overflow-y-auto rounded-md border border-line" x-show="mine.length">
                         <template x-for="r in mine" :key="r.id">
@@ -180,6 +219,74 @@
                     <div class="mt-4 flex justify-end gap-2">
                         <x-btn size="sm" @click="adding = false">Cancel</x-btn>
                         <x-btn variant="primary" size="sm" x-bind:disabled="!pick.length" @click="addPicked()"><span x-text="pick.length > 1 ? 'Add ' + pick.length + ' meetings' : 'Add meeting'"></span></x-btn>
+                    </div>
+                </section>
+            </div>
+        </template>
+
+        {{-- Schedule meeting (BR08.11): sự kiện trên Google Calendar của mình, mời thành viên dự án đã chọn --}}
+        <template x-if="form">
+            <div class="{{ $overlay }} !pt-[8vh]" @click.self="form = null" @keydown.escape.window="form = null">
+                <section role="dialog" aria-modal="true" aria-labelledby="mt-sch-h" class="{{ $dialog }} !w-[520px]">
+                    <div class="flex items-center"><h2 id="mt-sch-h" class="text-[17px] font-semibold">Schedule meeting</h2>
+                        <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="form = null" aria-label="Close"><x-icon name="x" :size="16" /></button></div>
+                    <template x-if="!canSchedule">
+                        <div class="mt-3 text-[13px]">
+                            <p class="text-fg-3" x-text="google?.reconnect ? 'Google access to ' + google.email + ' ended. Connect again so Kairo can put meetings on your Google Calendar.'
+                                : 'Connect Google so Kairo can put the meeting on your Google Calendar and send the invites.'"></p>
+                            <div class="mt-4 flex justify-end gap-2"><x-btn size="sm" @click="form = null">Cancel</x-btn><a href="{{ url('/google/connect') }}" class="btn btn-primary btn-sm" x-text="google ? 'Reconnect Google' : 'Connect Google'"></a></div>
+                        </div>
+                    </template>
+                    <template x-if="canSchedule">
+                        <form @submit.prevent="schedule()" class="text-[13px]">
+                            <p class="mt-1 text-fg-3">It goes on your Google Calendar and shows in this project's Upcoming meetings.</p>
+                            <label class="mt-4 flex flex-col gap-1 text-[12px] text-fg-3">Title<input id="mt-sch-title" class="input h-9 text-[14px] text-fg" x-model="form.title" maxlength="255" required></label>
+                            <div class="mt-3 flex items-end gap-2">
+                                <div class="flex min-w-0 flex-1 flex-col gap-1 text-[12px] text-fg-3"><span aria-hidden="true">Date</span><x-date-field x-model="form.date" min="form.today" label="'Date'" class="w-full" /></div>
+                                <label class="flex flex-col gap-1 text-[12px] text-fg-3">Start
+                                    <select class="input h-9 w-24 num text-fg" @change="setStart($event.target.value)"><template x-for="t in times" :key="t"><option :value="t" x-text="t" :selected="t === form.start"></option></template></select></label>
+                                <span class="pb-2 text-fg-3" aria-hidden="true">–</span>
+                                <label class="flex flex-col gap-1 text-[12px] text-fg-3">End
+                                    <select class="input h-9 w-24 num text-fg" @change="form.end = $event.target.value"><template x-for="t in times" :key="t"><option :value="t" x-text="t" :selected="t === form.end"></option></template></select></label>
+                            </div>
+                            <div class="mt-3 flex items-center justify-between text-[12px] text-fg-3"><span id="mt-sch-guests">Guests · project members</span>
+                                <button type="button" x-show="members.length" class="text-accent-text hover:underline" @click="form.guests = form.guests.length === members.length ? [] : members.map((m) => m.id)" x-text="form.guests.length === members.length ? 'Clear all' : 'Select all'"></button></div>
+                            <ul class="mt-1 max-h-48 overflow-y-auto rounded-md border border-line" aria-labelledby="mt-sch-guests" x-show="members.length">
+                                <template x-for="m in members" :key="m.id">
+                                    <li><label class="flex cursor-pointer items-center gap-3 border-b border-line px-3 py-2 last:border-b-0 hover:bg-hover">
+                                        <input type="checkbox" :value="m.id" x-model.number="form.guests"><x-avatar-js expr="m.name" :size="22" />
+                                        <span class="min-w-0 flex-1 truncate" x-text="m.name"></span><span class="text-[12px] text-fg-3" x-text="m.role"></span>
+                                    </label></li>
+                                </template>
+                            </ul>
+                            <p x-show="!members.length" class="mt-1 rounded-md border border-line px-3 py-3 text-center text-fg-3">This project has no other members to invite.</p>
+                            <label class="mt-3 flex items-center gap-2"><input type="checkbox" x-model="form.meet">Add a Google Meet link</label>
+                            <label class="mt-3 flex flex-col gap-1 text-[12px] text-fg-3">Agenda (optional)<textarea class="input min-h-16 py-2 text-[13px] text-fg" x-model="form.agenda" maxlength="5000" placeholder="What to cover"></textarea></label>
+                            <div class="mt-4 flex items-center gap-2">
+                                <span class="min-w-0 flex-1 truncate text-[12px] text-fg-3" role="status" x-text="formError || 'Invites are sent from ' + google.email"></span>
+                                <x-btn size="sm" @click="form = null">Cancel</x-btn>
+                                <x-btn type="submit" variant="primary" size="sm" x-bind:disabled="!!formError || saving"><span x-text="saving ? 'Scheduling…' : 'Schedule'"></span></x-btn>
+                            </div>
+                        </form>
+                    </template>
+                </section>
+            </div>
+        </template>
+
+        {{-- Upcoming (My tasks) › ⋯ › Add to project: cuộc họp hiện ở Upcoming của dự án, Record và bản chép lời Meet vào dự án --}}
+        <template x-if="attaching">
+            <div class="{{ $overlay }}" @click.self="attaching = null" @keydown.escape.window="attaching = null">
+                <section role="dialog" aria-modal="true" aria-labelledby="mt-att-title" class="{{ $dialog }}">
+                    <h2 id="mt-att-title" class="text-[15px] font-semibold">Add to project</h2>
+                    <p class="mt-1 truncate text-[13px] text-fg-3" x-text="attaching.title + ' · ' + attaching.when"></p>
+                    <p class="mt-2 text-[13px] text-fg-3">Every member sees it in the project's Upcoming meetings, and its recording or Meet transcript goes to the project.</p>
+                    <select class="input mt-3 h-9 w-full" x-model="attachTo" aria-label="Project">
+                        <option value="">Pick a project</option>
+                        <template x-for="c in choices" :key="c.id"><option :value="c.id" x-text="c.name"></option></template>
+                    </select>
+                    <div class="mt-4 flex justify-end gap-2">
+                        <x-btn size="sm" @click="attaching = null">Cancel</x-btn>
+                        <x-btn variant="primary" size="sm" x-bind:disabled="!attachTo" @click="attach()">Add</x-btn>
                     </div>
                 </section>
             </div>

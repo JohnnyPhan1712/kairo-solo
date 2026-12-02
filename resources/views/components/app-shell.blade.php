@@ -43,6 +43,8 @@
         'plus', 'at-sign', 'smile', 'pilcrow', 'chevron-right', 'chevron-down', 'copy', 'video', 'google-drive'] as $i)
         <symbol id="i-{{ $i }}" viewBox="0 0 24 24">{!! preg_match('/<svg[^>]*>(.*)<\/svg>/s', file_get_contents(resource_path("svg/icons/$i.svg")), $m) ? $m[1] : '' !!}</symbol>
     @endforeach
+    {{-- việc đã xong (task-check): vòng tô đặc, dấu check màu nền như Asana --}}
+    <symbol id="i-check-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m8.5 12 2.5 2.5 4.5-5" stroke="var(--panel)" stroke-width="2.25"/></symbol>
 </svg>
 <div class="flex h-full">
     {{-- Điện thoại (dưới 768px): thanh bên ẩn, nút ☰ ở thanh trên mở nó trượt đè lên nội dung (CSS .rail-open) --}}

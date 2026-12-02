@@ -6,7 +6,9 @@ use App\Jobs\ProcessMeeting;
 use App\Models\GoogleConnection;
 use App\Models\Meeting;
 use App\Models\Project;
+use App\Models\User;
 use App\Services\MeetingAiService;
+use App\Services\MeetingScheduleService;
 use App\Services\MeetingService;
 use App\Services\ProjectService;
 use Illuminate\Http\Request;
@@ -21,7 +23,7 @@ class MeetingController extends Controller
      * Dữ liệu của view Meetings (2026-11-26: thay trang Meetings ở thanh bên): ?project=id là view của dự án đó, không có là của
      * My tasks (thêm tab Upcoming). Mở thẳng /meetings trên trình duyệt thì sang view Meetings của My tasks.
      */
-    public function index(Request $request)
+    public function index(Request $request, MeetingScheduleService $schedule)
     {
         if (! $request->wantsJson()) {
             return redirect('/my-tasks?view=meetings');
@@ -35,7 +37,12 @@ class MeetingController extends Controller
 
         return response()->json([
             'meetings' => $this->meetings->presentRows($this->meetings->visibleTo($user, $project), $user),
-            'upcoming' => $project ? [] : $this->meetings->upcoming($user)->map(fn ($e) => $this->meetings->presentEvent($e, $user))->values(),
+            // BR08.11: dự án có Upcoming riêng (cuộc họp đã lên lịch, gắn vào); My tasks kèm nhãn dự án của từng cuộc họp
+            'upcoming' => $project ? $schedule->present($schedule->upcoming($project), $project, $user) : $this->myUpcoming($user, $schedule),
+            'canSchedule' => (bool) $project && $canEdit && MeetingScheduleService::canSchedule($google),
+            // hộp Schedule meeting: khách mời là thành viên dự án (trừ mình, người tổ chức)
+            'members' => $project && $canEdit ? $project->members()->where('user_id', '!=', $user->id)->with('user:id,name')->get()
+                ->filter->user->map(fn ($m) => ['id' => $m->user_id, 'name' => $m->user->name, 'role' => ucfirst($m->role)])->sortBy('name')->values() : [],
             'google' => $google ? ['email' => $google->email, 'reconnect' => (bool) $google->needs_reconnect] : null,
             'canRecord' => $canEdit,
             // Menu ⋯ "Move to project": dự án mình sửa được
@@ -47,6 +54,15 @@ class MeetingController extends Controller
             // tên lịch kiểu Event (nơi Upcoming lấy sự kiện): ô Upcoming trống và hộp cài đặt
             'sources' => $project ? [] : $user->calendarSources()->where('kind', 'event')->orderBy('name')->pluck('name'),
         ]);
+    }
+
+    /** Upcoming của My tasks, mỗi cuộc họp kèm dự án nó thuộc (nếu có). */
+    private function myUpcoming(User $user, MeetingScheduleService $schedule): array
+    {
+        $events = $this->meetings->upcoming($user);
+        $projects = $schedule->projectsOf($events, $user);
+
+        return $events->map(fn ($e) => $this->meetings->presentEvent($e, $user) + ['project' => $projects[$e->id] ?? null])->values()->all();
     }
 
     public function show(Request $request, Meeting $meeting)

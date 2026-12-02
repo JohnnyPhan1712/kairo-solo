@@ -1,5 +1,5 @@
 // 2026-11-26, Meeting (docs/nghiep-vu/08-meeting.md): view Meetings (meetingList) và trang một meeting (meetingPage).
-import { api, keepAlive } from '../common/utils.js';
+import { api, keepAlive, iso, pad } from '../common/utils.js';
 import { savePage, saveOnExit, copyMine, choices } from './page-conflict.js';
 
 const toast = (el, detail) => el.dispatchEvent(new CustomEvent('app-toast', { detail, bubbles: true }));
@@ -9,6 +9,9 @@ const START_EARLY = 5 * 60 * 1000; // ms: nút Record ở Upcoming hiện từ 5
 const TICK_MS = 30000;
 const UPCOMING_SHOWN = 5; // khung Upcoming hiện vài cuộc họp gần nhất, còn lại sau "Show all"
 const SORTS = { new: 'Newest', old: 'Oldest', title: 'Title (A to Z)' };
+const STEP = 15; // phút: ô giờ của Schedule meeting (select 24 giờ, kien-truc-code.md)
+const TIMES = Array.from({ length: (24 * 60) / STEP }, (_, i) => pad(Math.floor((i * STEP) / 60)) + ':' + pad((i * STEP) % 60));
+const plus = (t, mins) => { const m = Math.min(24 * 60 - STEP, Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) + mins); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
 
 export default function register(Alpine) {
     // View Meetings (shared/meetings.blade.php) của My tasks (pid null: khung Upcoming + mọi meeting, lọc dự án) hoặc của dự án pid
@@ -34,6 +37,13 @@ export default function register(Alpine) {
         pick: [],
         moving: null, // dòng đang chọn dự án để chuyển tới
         moveTo: '',
+        canSchedule: false, // dự án: nút Schedule meeting (Biên tập, đã kết nối Google có quyền ghi lịch)
+        members: [], // khách mời chọn được: thành viên dự án trừ mình
+        form: null, // hộp Schedule meeting đang mở
+        times: TIMES,
+        saving: false,
+        attaching: null, // Upcoming (My tasks): sự kiện đang chọn dự án để gắn vào
+        attachTo: '',
         tick: null,
         init() {
             this.load();
@@ -45,7 +55,8 @@ export default function register(Alpine) {
         async load() {
             try {
                 const d = await api('GET', '/meetings' + (pid ? '?project=' + encodeURIComponent(pid) : ''));
-                Object.assign(this, { rows: d.meetings, upcoming: d.upcoming, google: d.google, canRecord: d.canRecord, choices: d.choices, mine: d.mine, sources: d.sources, loaded: true });
+                Object.assign(this, { rows: d.meetings, upcoming: d.upcoming, google: d.google, canRecord: d.canRecord, choices: d.choices, mine: d.mine, sources: d.sources,
+                    canSchedule: d.canSchedule, members: d.members, loaded: true });
             } catch (e) {
                 toast(this.$root, { kind: 'error', text: e.message });
             }
@@ -77,14 +88,73 @@ export default function register(Alpine) {
         },
         // Menu ⋯: chuyển sang dự án khác, hoặc về cá nhân (projectId null; chỉ người tạo)
         async move(r, projectId) {
+            const root = this.$root; // gọi từ hộp Move to project: hộp đóng trước khi máy chủ trả lời
             this.moving = null;
             try {
                 const { meeting } = await api('PATCH', `/meetings/${r.id}`, { project_id: projectId ? Number(projectId) : null });
                 if (pid && String(meeting.project?.id) !== String(pid)) this.rows = this.rows.filter((x) => x.id !== r.id);
                 else Object.assign(r, { project: meeting.project, canEdit: meeting.canEdit, canDelete: meeting.canDelete, canMakePrivate: r.mine && !!meeting.project && meeting.canEdit });
-                toast(this.$root, meeting.project ? 'Moved to ' + meeting.project.name : 'Meeting is now private');
+                toast(root, meeting.project ? 'Moved to ' + meeting.project.name : 'Meeting is now private');
+            } catch (e) {
+                toast(root, { kind: 'error', text: e.message });
+            }
+        },
+        // Schedule meeting (dự án, BR08.11): mặc định nửa giờ tới, dài 1 giờ, mời mọi thành viên, có link Meet
+        openSchedule() {
+            const d = new Date(Date.now() + 30 * 60 * 1000);
+            const start = plus(pad(d.getHours()) + ':00', d.getMinutes() < 30 ? 30 : 60);
+            this.form = { title: '', today: iso(new Date()), date: iso(d), start, end: plus(start, 60), guests: this.members.map((m) => m.id), meet: true, agenda: '' };
+            this.$nextTick(() => this.$root.querySelector('#mt-sch-title')?.focus());
+        },
+        setStart(v) {
+            const len = Math.max(STEP, this.mins(this.form.end) - this.mins(this.form.start)); // dời giờ bắt đầu thì giữ độ dài
+            this.form.start = v;
+            this.form.end = plus(v, len);
+        },
+        mins: (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)),
+        get formError() {
+            const f = this.form;
+            if (!f.title.trim()) return 'Add a title';
+            if (!f.date) return 'Pick a date';
+            if (this.mins(f.end) <= this.mins(f.start)) return 'The meeting must end after it starts';
+            return '';
+        },
+        async schedule() {
+            if (this.formError || this.saving) return;
+            this.saving = true;
+            try {
+                const { upcoming } = await api('POST', '/meetings/schedule', { project_id: Number(pid), ...this.form, title: this.form.title.trim() });
+                this.upcoming = [...this.upcoming, upcoming].sort((a, b) => a.start.localeCompare(b.start));
+                this.form = null;
+                toast(this.$root, upcoming.title + ' scheduled. Invites are on their way.');
             } catch (e) {
                 toast(this.$root, { kind: 'error', text: e.message });
+            } finally {
+                this.saving = false;
+            }
+        },
+        // Upcoming của dự án: bỏ khỏi dự án (sự kiện trên Google Calendar giữ nguyên)
+        async unplan(e) {
+            if (!confirm(`Remove “${e.title}” from this project? It stays on everyone's Google Calendar.`)) return;
+            try {
+                await api('DELETE', `/meetings/upcoming/${e.id}`);
+                this.upcoming = this.upcoming.filter((x) => x.id !== e.id);
+                toast(this.$root, 'Removed from this project');
+            } catch (err) {
+                toast(this.$root, { kind: 'error', text: err.message });
+            }
+        },
+        // Upcoming của My tasks: Add to project…
+        async attach() {
+            const e = this.attaching;
+            const root = this.$root; // hộp đóng (x-if gỡ nút đã bấm) trước khi máy chủ trả lời
+            this.attaching = null;
+            try {
+                const { project } = await api('POST', '/meetings/upcoming', { calendar_event_id: e.id, project_id: Number(this.attachTo) });
+                e.project = project;
+                toast(root, 'Added to ' + project.name);
+            } catch (err) {
+                toast(root, { kind: 'error', text: err.message });
             }
         },
         // Upcoming: ẩn sự kiện lịch (PATCH như "Hide this event" của ngăn Lịch), có Undo

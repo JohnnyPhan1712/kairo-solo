@@ -13,18 +13,41 @@ test('Upcoming chỉ hiện cuộc họp, ẩn rồi Undo, Manage calendars mở
     await expect(up.getByText('IS207 Lecture')).toHaveCount(0); // buổi học không có link họp, không có khách mời
     await expect(up.getByRole('link', { name: 'Join Design review' })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
 
-    await up.getByRole('button', { name: 'Hide Design review' }).click();
+    await up.getByRole('button', { name: 'Actions for Design review' }).click();
+    await up.getByRole('menuitem', { name: 'Hide' }).click();
     await expect(up.getByText('Design review')).toHaveCount(0);
     await page.getByRole('button', { name: /^Undo/ }).click();
     await expect(up.getByText('Design review')).toBeVisible();
 
     // Upcoming trống (đã có lịch): Manage calendars mở hộp Settings › Integrations, không rời view Meetings
-    await up.getByRole('button', { name: 'Hide Design review' }).click();
+    await up.getByRole('button', { name: 'Actions for Design review' }).click();
+    await up.getByRole('menuitem', { name: 'Hide' }).click();
     await up.getByRole('button', { name: 'Manage calendars' }).click();
     await expect(page.getByRole('dialog', { name: 'Settings' }).getByText('UIT Courses')).toBeVisible();
     await expect(page).toHaveURL(/view=meetings/);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+z'); // toast Undo còn giữ: trả sự kiện về cho các test sau
+});
+
+// BR08.11: Add to project ở Upcoming của My tasks, cuộc họp hiện ở Upcoming của dự án, Biên tập bỏ ra được. Không gọi Google.
+test('Add to project đưa cuộc họp vào Upcoming của dự án, bỏ ra thì mất', async ({ page }) => {
+    await page.goto('/my-tasks?view=meetings');
+    const up = page.getByRole('region', { name: /Upcoming meetings/ });
+    await up.getByRole('button', { name: 'Actions for Design review' }).click();
+    await up.getByRole('menuitem', { name: 'Add to project…' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Add to project' });
+    await dlg.getByRole('combobox', { name: 'Project' }).selectOption({ index: 1 });
+    const name = (await dlg.getByRole('combobox', { name: 'Project' }).locator('option:checked').textContent()).trim();
+    await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(up.getByRole('link', { name })).toBeVisible(); // nhãn dự án trên dòng
+
+    await up.getByRole('link', { name }).click();
+    const pup = page.getByRole('region', { name: /Upcoming meetings/ });
+    await expect(pup.getByText('Design review')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Schedule meeting' })).toBeVisible();
+    page.once('dialog', (d) => d.accept());
+    await pup.getByRole('button', { name: 'Remove Design review from this project' }).click();
+    await expect(pup.getByText('Design review')).toHaveCount(0);
 });
 
 test('biên bản hiện ở view Meetings, Add một gợi ý thành việc của dự án, Dismiss gợi ý còn lại', async ({ page }) => {

@@ -51,7 +51,7 @@ Thứ tự dòng là thứ tự module; tên file, cột UC, BR do script ghi.
 | [05-tai-lieu.md](05-tai-lieu.md) | Tệp, link, page | UC05.01–UC05.02 | BR05.01–BR05.06 |
 | [06-lap-ke-hoach.md](06-lap-ke-hoach.md) | Planner, Schedule, khối giờ, ước tính, ngày kế hoạch | UC06.01–UC06.04 | BR06.01–BR06.11 |
 | [07-chi-phi.md](07-chi-phi.md) | Time tracking: ghi giờ, Actual time; budget, đơn giá, cảnh báo; timesheet | UC07.01–UC07.04 | BR07.01–BR07.05 |
-| [08-meeting.md](08-meeting.md) | Bản chép lời Meet, ghi âm, biên bản và gợi ý việc bằng Gemini | UC08.01–UC08.06 | BR08.01–BR08.10 |
+| [08-meeting.md](08-meeting.md) | Bản chép lời Meet, ghi âm, biên bản và gợi ý việc bằng Gemini | UC08.01–UC08.08 | BR08.01–BR08.11 |
 | [09-tich-hop.md](09-tich-hop.md) | Nguồn `.ics`, Google Calendar hai chiều, sự kiện thành việc, Email-to-Task, Google Classroom qua lịch, gắn tệp Google Drive | UC09.01–UC09.10 | BR09.01–BR09.12 |
 | [10-mcp.md](10-mcp.md) | MCP server cho trợ lý AI: OAuth, tool, giới hạn | UC10.01–UC10.07 | BR10.01–BR10.11 |
 | [11-thong-bao.md](11-thong-bao.md) | Cài đặt thông báo, email nhắc, email buổi sáng, @mention, Dashboard | UC11.01–UC11.03 | BR11.01–BR11.03 |

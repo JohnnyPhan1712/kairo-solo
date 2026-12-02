@@ -64,7 +64,7 @@
     </div>
     <ul data-waiting class="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-1">
         @unless ($board)
-            {{-- 2026-11-28 (như SP): "From previous days" của Planner (so với ngày kế hoạch, không phải hạn nên không gọi Overdue), thu gọn; kéo vào lưới để xếp lại. 2026-12-02: mở ra thì thẻ có vạch màu, nhóm dưới có tiêu đề Unscheduled; tiêu đề dính khi cuộn --}}
+            {{-- 2026-11-28 (như SP): "From previous days" của Planner (so với ngày kế hoạch, không phải hạn nên không gọi Overdue), thu gọn; kéo vào lưới để xếp lại. 2026-12-02: mở ra thì thẻ có vạch màu, vạch ngăn với phần còn lại; tiêu đề dính khi cuộn --}}
             <li x-show="late.length" class="border-b border-line/60 bg-bg" :class="lateOpen && 'sticky -top-1 z-10'">
                 <button type="button" class="flex h-9 w-full items-center gap-1.5 px-2 text-left text-[13px] font-semibold text-fg-2 hover:bg-hover rounded-md"
                         @click="lateOpen = !lateOpen" :aria-expanded="lateOpen" :aria-label="'From previous days, ' + late.length">
@@ -74,9 +74,8 @@
             <template x-for="t in (lateOpen ? late : [])" :key="'o' + t.id">
                 @include('planner.partials.tray-card', ['late' => true])
             </template>
-            <li x-show="lateOpen && late.length && list.length" x-cloak class="sticky -top-1 z-10 flex h-10 shrink-0 items-center gap-1.5 border-t-2 border-b border-t-line-strong border-b-line/60 bg-bg px-2 text-[13px] font-semibold text-fg-2" data-tray-rest>
-                Unscheduled<span class="badge num" x-text="list.length"></span>
-            </li>
+            {{-- chỉ một vạch ngăn nhóm From previous days với phần còn lại (tiêu đề Unscheduled lặp lại tiêu đề khay, người dùng bỏ 2026-12-02) --}}
+            <li x-show="lateOpen && late.length && list.length" x-cloak role="separator" class="my-2 border-t-2 border-line-strong" data-tray-rest></li>
         @endunless
         <template x-for="t in list" :key="t.id">
             @include('planner.partials.tray-card')

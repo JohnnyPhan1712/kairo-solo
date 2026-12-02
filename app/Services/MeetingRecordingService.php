@@ -6,6 +6,7 @@ use App\Jobs\ProcessMeeting;
 use App\Models\CalendarEvent;
 use App\Models\Meeting;
 use App\Models\Project;
+use App\Models\ProjectMeeting;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,8 @@ class MeetingRecordingService
 
     /** Bắt đầu ghi: meeting cá nhân ở trạng thái recording, phần ghi 0. Gắn sự kiện lịch của chính mình thì lấy tên, người dự. */
     /** $project: Record now trong view Meetings của dự án (người gọi đã kiểm quyền sửa), meeting và biên bản thuộc dự án đó. */
-    public function start(User $user, ?CalendarEvent $event, ?Project $project = null): Meeting
+    /** $planned: Record ở Upcoming của dự án (BR08.11): tên, người dự lấy từ cuộc họp đã lên lịch khi không có sự kiện lịch của mình. */
+    public function start(User $user, ?CalendarEvent $event, ?Project $project = null, ?ProjectMeeting $planned = null): Meeting
     {
         if ($project && ! $project->isEditableBy($user)) {
             $this->fail('project_id', 'You can only record in a project you can edit.');
@@ -47,8 +49,8 @@ class MeetingRecordingService
 
         return Meeting::create([
             'user_id' => $user->id, 'project_id' => $project?->id, 'calendar_event_id' => $event?->id, 'source' => 'recording', 'status' => 'recording',
-            'title' => $event?->title ?: 'Recording · '.now($tz)->format('M j, H:i'),
-            'attendees' => $event?->attendees ? array_values(array_filter(array_map('trim', explode(',', $event->attendees)))) : null,
+            'title' => $event?->title ?: $planned?->title ?: 'Recording · '.now($tz)->format('M j, H:i'),
+            'attendees' => ($names = $event?->attendees ?: $planned?->attendees) ? array_values(array_filter(array_map('trim', explode(',', $names)))) : null,
             'started_at' => now(), 'parts' => [['start' => 0, 'chunks' => 0]],
         ]);
     }
