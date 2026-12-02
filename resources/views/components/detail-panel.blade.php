@@ -18,7 +18,7 @@
                      flip() { if (t.project) { this.tab = this.tab === 'comments' ? 'history' : 'comments'; this.$nextTick(() => this.$root.querySelector('[role=tab][aria-selected=true]').focus()) } } }"
                  x-effect="!t.project && (tab = 'history')">
             <div class="flex items-center gap-2 h-12 px-5 border-b border-line shrink-0">
-                <button type="button" data-sc="done" class="btn" :disabled="!$store.tasks.canRestore(t)" :class="t.status === 'done' && 'btn-primary'" :aria-pressed="t.status === 'done'" @click="$store.tasks.toggleDone(t)">
+                <button type="button" data-sc="done" class="btn" :disabled="!$store.tasks.canRestore(t)" :class="t.status === 'done' && 'btn-done'" :aria-pressed="t.status === 'done'" @click="$store.tasks.toggleDone(t)">
                     <x-icon name="check" :size="15" /><span x-text="t.status === 'done' ? 'Completed' : 'Mark complete'"></span>
                 </button>
                 <span class="ml-auto"></span>

@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\CalendarEvent;
+use App\Models\Project;
+use App\Models\ProjectMeeting;
+use App\Services\MeetingScheduleService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+
+/** 2026-12-02, lên lịch họp cho dự án (BR08.11): Schedule meeting, Add to project, bỏ khỏi dự án. */
+class MeetingScheduleController extends Controller
+{
+    public function __construct(private MeetingScheduleService $schedule) {}
+
+    /** Schedule meeting ở view Meetings của dự án. */
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'project_id' => ['required', 'integer'],
+            'title' => ['required', 'string', 'max:255'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'start' => ['required', 'date_format:H:i'],
+            'end' => ['required', 'date_format:H:i'],
+            'guests' => ['array', 'max:200'],
+            'guests.*' => ['integer'],
+            'meet' => ['boolean'],
+            'agenda' => ['nullable', 'string', 'max:'.MeetingScheduleService::MAX_AGENDA],
+        ]);
+        $user = $request->user();
+        $project = Project::findOrFail($data['project_id']);
+        $this->authorize('view', $project); // người ngoài: 403, không lộ dự án qua lỗi 422
+        $tz = $user->timezone ?: config('app.timezone');
+        $pm = $this->schedule->schedule($user, $project, [
+            'title' => trim($data['title']),
+            'start' => Carbon::createFromFormat('Y-m-d H:i', $data['date'].' '.$data['start'], $tz),
+            'end' => Carbon::createFromFormat('Y-m-d H:i', $data['date'].' '.$data['end'], $tz),
+            'guests' => array_map('intval', $data['guests'] ?? []),
+            'meet' => (bool) ($data['meet'] ?? true),
+            'agenda' => isset($data['agenda']) ? trim($data['agenda']) : null,
+        ]);
+
+        return response()->json(['upcoming' => $this->schedule->present(collect([$pm->load('user:id,name')]), $project, $user)[0]], 201);
+    }
+
+    /** Add to project ở Upcoming của My tasks: sự kiện trong lịch của chính mình. */
+    public function attach(Request $request)
+    {
+        $data = $request->validate(['calendar_event_id' => ['required', 'integer'], 'project_id' => ['required', 'integer']]);
+        $user = $request->user();
+        $event = CalendarEvent::whereIn('source_id', $user->calendarSources()->select('id'))->findOrFail($data['calendar_event_id']);
+        $project = Project::findOrFail($data['project_id']);
+        $this->authorize('view', $project);
+        $this->schedule->attach($user, $event, $project);
+
+        return response()->json(['project' => ['id' => $project->id, 'name' => $project->name]]);
+    }
+
+    /** ✕ ở Upcoming của dự án: thôi hiện ở dự án, sự kiện trên Google Calendar giữ nguyên. */
+    public function destroy(Request $request, ProjectMeeting $projectMeeting)
+    {
+        $this->authorize('view', $projectMeeting->project);
+        $this->schedule->detach($request->user(), $projectMeeting);
+
+        return response()->noContent();
+    }
+}

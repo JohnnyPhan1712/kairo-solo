@@ -13,10 +13,13 @@ const toast = (el, detail) => el.dispatchEvent(new CustomEvent('app-toast', { de
 /** Trình duyệt ghi được âm thanh tab (Chrome, Edge trên máy tính). */
 export const canRecordHere = () => !!(navigator.mediaDevices?.getDisplayMedia && window.MediaRecorder?.isTypeSupported?.(MIME));
 
-/** "Record now" và nút Record ở tab Upcoming: tạo meeting đang ghi rồi mở trang của nó (hộp xin phép tự mở). projectId: Record now ở view Meetings của dự án. */
-export async function startMeeting(el, eventId = null, projectId = null) {
+/**
+ * "Record now" và nút Record ở tab Upcoming: tạo meeting đang ghi rồi mở trang của nó (hộp xin phép tự mở). projectId: Record now ở
+ * view Meetings của dự án; plannedId: Record ở Upcoming của dự án (cuộc họp đã lên lịch, BR08.11).
+ */
+export async function startMeeting(el, eventId = null, projectId = null, plannedId = null) {
     try {
-        const { url } = await api('POST', '/meetings/record', { calendar_event_id: eventId, project_id: projectId ? Number(projectId) : null });
+        const { url } = await api('POST', '/meetings/record', { calendar_event_id: eventId, project_id: projectId ? Number(projectId) : null, project_meeting_id: plannedId });
         location.href = url;
     } catch (e) {
         toast(el, { kind: 'error', text: e.message });
@@ -24,7 +27,7 @@ export async function startMeeting(el, eventId = null, projectId = null) {
 }
 
 export default function register(Alpine) {
-    Alpine.data('recordButton', () => ({ supported: canRecordHere(), start(eventId, projectId) { return startMeeting(this.$root, eventId, projectId); } }));
+    Alpine.data('recordButton', () => ({ supported: canRecordHere(), start(eventId, projectId, plannedId) { return startMeeting(this.$root, eventId, projectId, plannedId); } }));
 
     // Thanh ghi âm trên trang meeting. m: dạng MeetingService::present (canRecord, recorded, maxSeconds, chunkSeconds)
     Alpine.data('recorder', (m) => {

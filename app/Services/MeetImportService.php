@@ -80,8 +80,10 @@ class MeetImportService
 
         $code = $http->get($record['space'] ?? '')->throw()->json('meetingCode');
         $event = $code ? $this->event($c, $code, $start) : null;
+        // BR08.11: cuộc họp đã lên lịch cho dự án (khớp mã phòng) thì bản chép lời vào thẳng dự án
+        $project = $code ? app(MeetingScheduleService::class)->projectFor($c->user, null, $code, $start, $record['name']) : null;
         $meeting = Meeting::create([
-            'user_id' => $c->user_id, 'calendar_event_id' => $event?->id, 'source' => 'meet', 'external_id' => $record['name'],
+            'user_id' => $c->user_id, 'project_id' => $project?->id, 'calendar_event_id' => $event?->id, 'source' => 'meet', 'external_id' => $record['name'],
             'title' => $event?->title ?: 'Google Meet · '.$start->copy()->setTimezone($c->user->timezone)->format('M j, H:i'),
             'started_at' => $start, 'ended_at' => Carbon::parse($record['endTime']), 'status' => 'processing',
             'attendees' => $people->values()->unique()->values()->all(), 'transcript' => $lines,

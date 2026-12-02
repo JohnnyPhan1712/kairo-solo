@@ -12,13 +12,20 @@
 //   POST          /meetings/{meeting}/suggestions   { items: [{ id, title, assignee, due }] }: Add / Add all thành việc
 //   DELETE        /meetings/{meeting}/suggestions/{id}   Dismiss
 //   DELETE        /meetings/{meeting}
+//   POST          /meetings/schedule    { project_id, title, date, start, end, guests[], meet, agenda }: lên lịch họp cho dự án (BR08.11)
+//   POST          /meetings/upcoming    { calendar_event_id, project_id }: Add to project (Upcoming của My tasks)
+//   DELETE        /meetings/upcoming/{projectMeeting}   bỏ khỏi Upcoming của dự án
 
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MeetingRecordingController;
+use App\Http\Controllers\MeetingScheduleController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
     Route::get('/meetings', [MeetingController::class, 'index'])->name('meetings');
+    Route::post('/meetings/schedule', [MeetingScheduleController::class, 'store'])->middleware('throttle:20,1');
+    Route::post('/meetings/upcoming', [MeetingScheduleController::class, 'attach'])->middleware('throttle:60,1');
+    Route::delete('/meetings/upcoming/{projectMeeting}', [MeetingScheduleController::class, 'destroy'])->middleware('throttle:60,1');
     Route::post('/meetings/record', [MeetingRecordingController::class, 'store'])->middleware('throttle:20,1');
     Route::post('/meetings/{meeting}/parts', [MeetingRecordingController::class, 'part'])->middleware('throttle:20,1');
     Route::post('/meetings/{meeting}/chunks', [MeetingRecordingController::class, 'chunk'])->middleware('throttle:60,1');
