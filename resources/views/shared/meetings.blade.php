@@ -20,12 +20,12 @@
             <x-btn x-show="pid && canRecord" x-cloak size="sm" icon="plus" @click="adding = true; pick = []">Add meeting recap</x-btn>
 
             <div class="ml-auto flex items-center gap-1">
-                {{-- Filter: dự án (My tasks), người ghi (như Transcriber của Asana) --}}
+                {{-- Filter: dự án (My tasks), người ghi (như Transcriber của Asana), người dự (Participants contains any, như Asana) --}}
                 <div class="relative flex items-center" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.stop="open = false">
                     <button type="button" class="qa-btn" :class="filters && 'rounded-r-none pr-1.5'" :data-set="filters ? '' : null" @click="open = !open" :aria-expanded="open" aria-haspopup="dialog">
                         <x-icon name="filter" :size="15" /><span x-text="filters ? 'Filters: ' + filters : 'Filter'"></span>
                     </button>
-                    <button type="button" x-show="filters" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="byProject = byPerson = ''; open = false" aria-label="Clear filters" title="Clear filters"><x-icon name="x" :size="13" /></button>
+                    <button type="button" x-show="filters" x-cloak class="qa-btn rounded-l-none border-l-0 px-1.5" data-set @click="clearFilters(); open = false" aria-label="Clear filters" title="Clear filters"><x-icon name="x" :size="13" /></button>
                     <div x-cloak x-show="open" role="dialog" aria-label="Filters" class="{{ $mPop }} flex w-72 flex-col gap-3 p-4">
                         <h2 class="text-[15px] font-semibold">Filters</h2>
                         <label x-show="!pid" class="flex flex-col gap-1 text-[12px] text-fg-3">Project
@@ -42,6 +42,37 @@
                                 <template x-for="n in people" :key="n"><option :value="n" x-text="n"></option></template>
                             </select>
                         </label>
+                        <div class="flex flex-col gap-1 text-[12px] text-fg-3" x-data="{ list: false }" @click.outside="list = false" @focusout="$el.contains($event.relatedTarget) || (list = false)">
+                            <span id="mt-participants">Participants · contains any</span>
+                            <div class="input flex h-auto min-h-8 cursor-text flex-wrap items-center gap-1 py-1 focus-within:border-accent focus-within:shadow-[0_0_0_1px_var(--accent)]" @click="list = true; $refs.pq.focus()">
+                                <template x-for="n in byPeople" :key="n">
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-hover py-0.5 pr-1 pl-0.5 text-[12px] text-fg">
+                                        <x-avatar-js expr="n === 'me' ? window.kairoPrefs?.me : n" :size="18" /><span x-text="personLabel(n)"></span>
+                                        <button type="button" class="rounded-full p-0.5 hover:bg-line" @click.stop="togglePerson(n)" :aria-label="'Remove ' + personLabel(n)"><x-icon name="x" :size="11" /></button>
+                                    </span>
+                                </template>
+                                <input x-ref="pq" type="text" class="h-6 min-w-16 flex-1 border-0 bg-transparent p-0 text-[13px] text-fg shadow-none outline-none focus:ring-0 focus-visible:outline-none" x-model="peopleQuery"
+                                       @focus="list = true" @input="list = true; activePerson = 0"
+                                       @keydown.escape="list && ($event.stopPropagation(), list = false)"
+                                       @keydown.arrow-down.prevent="list = true; activePerson = Math.min(activePerson + 1, personOptions.length - 1)"
+                                       @keydown.arrow-up.prevent="activePerson = Math.max(activePerson - 1, 0)"
+                                       @keydown.enter.prevent="personOptions[activePerson] && togglePerson(personOptions[activePerson])"
+                                       @keydown.backspace="!peopleQuery && byPeople.length && togglePerson(byPeople[byPeople.length - 1])"
+                                       aria-labelledby="mt-participants" :placeholder="byPeople.length ? '' : 'Choose people'" role="combobox" aria-haspopup="listbox" aria-autocomplete="list"
+                                       :aria-expanded="list" aria-controls="mt-people" :aria-activedescendant="list && personOptions.length ? 'mt-person-' + activePerson : null">
+                            </div>
+                            <ul x-show="list" x-cloak id="mt-people" role="listbox" aria-labelledby="mt-participants" aria-multiselectable="true" class="max-h-56 overflow-y-auto rounded-md border border-line py-1">
+                                <template x-for="(n, i) in personOptions" :key="n">
+                                    <li role="option" :id="'mt-person-' + i" aria-selected="false" class="flex cursor-pointer items-center gap-2 px-2 py-1.5 text-[13px] text-fg hover:bg-hover"
+                                        :class="[i === activePerson && 'bg-hover', n === 'me' && 'border-t border-line']" @mouseenter="activePerson = i" @click="togglePerson(n)">
+                                        <template x-if="n === 'me'"><span class="flex items-center gap-2"><x-icon name="user" :size="18" class="text-fg-3" /><span>Me</span></span></template>
+                                        <template x-if="n !== 'me'"><span class="flex min-w-0 items-center gap-2"><x-avatar-js expr="n" :size="22" /><span class="truncate" x-text="n"></span>
+                                            <span class="truncate text-fg-3" x-text="window.kairoPeople?.[n]?.email || ''"></span></span></template>
+                                    </li>
+                                </template>
+                            </ul>
+                            <p x-show="list && !personOptions.length" x-cloak class="px-2 py-1.5 text-[13px] text-fg-3">No matches</p>
+                        </div>
                     </div>
                 </div>
                 {{-- "Sorts: 1" kèm ✕ về Newest, như Sort của các view khác --}}

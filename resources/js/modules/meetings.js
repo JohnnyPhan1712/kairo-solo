@@ -28,6 +28,9 @@ export default function register(Alpine) {
         sources: [], // tên lịch kiểu Event
         byProject: '', // '' tất cả, 'private', hoặc id dự án
         byPerson: '', // '' ai cũng được, 'me', hoặc tên người ghi
+        byPeople: [], // Participants "contains any" (như Asana): tên người dự, 'me' là mình
+        peopleQuery: '',
+        activePerson: 0, // dòng đang trỏ bằng phím mũi tên
         sort: 'new',
         sorts: SORTS,
         allUpcoming: false,
@@ -68,14 +71,40 @@ export default function register(Alpine) {
         get people() {
             return [...new Set(this.rows.filter((r) => !r.mine && r.by).map((r) => r.by))].sort();
         },
+        // người dự từ các meeting đang tải (cả người lạ: tên trong lời mời hoặc phần trước @); mình đứng riêng ở dòng Me
+        get attendees() {
+            const me = window.kairoPrefs?.me;
+            return [...new Set(this.rows.flatMap((r) => r.participants))].filter((n) => n !== me).sort((a, b) => a.localeCompare(b));
+        },
+        // danh sách chọn: người dự chưa chọn khớp ô gõ, cuối cùng là Me (khớp "me" hoặc tên mình)
+        get personOptions() {
+            const q = this.peopleQuery.trim().toLowerCase();
+            const hit = (n) => !q || n.toLowerCase().includes(q);
+            const rest = this.attendees.filter((n) => !this.byPeople.includes(n) && hit(n));
+            const me = !this.byPeople.includes('me') && (hit('me') || hit(window.kairoPrefs?.me || ''));
+            return me ? [...rest, 'me'] : rest;
+        },
+        personLabel(n) {
+            return n === 'me' ? 'Me' : n;
+        },
+        togglePerson(n) {
+            this.byPeople = this.byPeople.includes(n) ? this.byPeople.filter((x) => x !== n) : [...this.byPeople, n];
+            this.peopleQuery = '';
+            this.activePerson = 0;
+        },
+        clearFilters() {
+            Object.assign(this, { byProject: '', byPerson: '', byPeople: [], peopleQuery: '' });
+        },
         get filters() {
-            return (this.byProject ? 1 : 0) + (this.byPerson ? 1 : 0);
+            return (this.byProject ? 1 : 0) + (this.byPerson ? 1 : 0) + (this.byPeople.length ? 1 : 0);
         },
         get shown() {
             const p = this.byProject;
             const who = this.byPerson;
+            const any = this.byPeople.map((n) => (n === 'me' ? window.kairoPrefs?.me : n));
             const rows = this.rows.filter((r) => (!p || (p === 'private' ? !r.project : String(r.project?.id) === p))
-                && (!who || (who === 'me' ? r.mine : r.by === who)));
+                && (!who || (who === 'me' ? r.mine : r.by === who))
+                && (!any.length || r.participants.some((n) => any.includes(n))));
             if (this.sort === 'title') return [...rows].sort((a, b) => a.title.localeCompare(b.title));
             return this.sort === 'old' ? [...rows].reverse() : rows; // máy chủ trả mới nhất trước
         },
