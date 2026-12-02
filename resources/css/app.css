@@ -1899,6 +1899,21 @@
     line-height: 16px;
     letter-spacing: 0.02em;
 }
+/* Lunch break (BR01.08): a quiet band under the blocks, one label on the time axis */
+.lunch-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: color-mix(in oklch, var(--fg-3) 8%, transparent);
+    border-block: 1px dashed var(--line-strong);
+}
+.lunch-label {
+    z-index: 3;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
 /* Deadline badge (SP _schedule-deadline.scss style): circular orange badge on the day header / month cell */
 .over-badge {
     display: inline-flex;

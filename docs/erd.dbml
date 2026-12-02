@@ -47,6 +47,8 @@ Table users {
   away_pause boolean [not null, default: true, note: 'dừng email khi đang nghỉ (Out of office)']
   day_review boolean [not null, default: true, note: 'popup bắt đầu ngày (Start-of-day review)']
   day_review_on date [note: 'ngày popup bắt đầu ngày đã hiện']
+  lunch_from time [note: 'giờ nghỉ trưa, null là tắt (BR01.08)']
+  lunch_to time
   about text [note: 'Profile › About me']
   week_start tinyint [not null, default: 1, note: 'ngày đầu tuần: 1 thứ Hai, 0 Chủ nhật']
   toast_seconds tinyint [note: 'thời gian thông báo nổi; NULL = mặc định']

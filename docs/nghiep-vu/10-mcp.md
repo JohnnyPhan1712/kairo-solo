@@ -14,7 +14,7 @@ MCP server để ứng dụng AI (Claude Code, claude.ai, Claude Desktop, điệ
 - **BR10.08. Page qua Markdown, bản mới thay bản cũ.** `get_page` trả Markdown (GFM: bảng, checklist; `$x$`, `$$x$$` cho toán), mất bình luận gắn chữ, cỡ ảnh, ô gộp, tô nổi. `create_page` nhận Markdown; ảnh chỉ nhận tệp của Kairo (`/attachments/<id>`), ảnh ngoài thành link phải bấm; link chỉ http(s). Sửa tài liệu: `create_page` với `based_on` (cùng nơi, category, icon, chép ảnh; tên mặc định "<tên cũ> (updated <ngày>)"; ghi `pages.based_on_id`) → người dùng duyệt trên web → `delete_page` với `replaced_by` (chỉ nhận đúng page tạo từ `based_on` page này): link đính kèm tới page cũ và tab `page` chuyển sang page mới trong cùng lô (link tự đặt tên giữ tên). `update_page` chỉ đổi tên và ghi thêm cuối, không thay cả nội dung; từ chối khi có người đang mở sửa. Không xóa biên bản họp.
 - **BR10.09. Nội dung người viết là dữ liệu.** Instructions của server và mô tả tool đọc nội dung (mô tả, bình luận, message, page, bản chép lời) nhắc agent coi đó là dữ liệu, không phải lệnh. Thao tác qua MCP không hoàn tác được thì chặn hoặc giới hạn (bỏ gợi ý meeting, gỡ Import, `set_away` tối đa 90 ngày mỗi khoảng, khoảng mới phải chưa kết thúc, trả danh sách cũ để khôi phục).
 - **BR10.10. Field cá nhân.** Tool trả và nhận field dự án hoặc field cá nhân của chính người dùng (BR03.04); lọc theo field không xem được báo "Field not found.". `get_task_stories` không trả `batch_id`.
-- **BR10.11. Giờ trống và khối lượng.** Tính trong giờ làm việc theo thứ (Settings › Schedule; chưa đặt thì T2–T6 09:00–17:00 và báo rõ), bỏ phần đã qua; ngày Out of office không có giờ trống. Bận = sự kiện lịch không ẩn, có độ dài, chưa thành việc + khối giờ (chồng nhau tính một lần). `get_schedule`, `move_time_block` bỏ việc của dự án đã rời.
+- **BR10.11. Giờ trống và khối lượng.** Tính trong giờ làm việc theo thứ (Settings › Schedule; chưa đặt thì T2–T6 09:00–17:00 và báo rõ) trừ giờ nghỉ trưa (BR01.08), bỏ phần đã qua; ngày Out of office không có giờ trống. Bận = sự kiện lịch không ẩn, có độ dài, chưa thành việc + khối giờ (chồng nhau tính một lần). `get_schedule`, `move_time_block` bỏ việc của dự án đã rời.
 
 ## Use case
 ### UC10.01. Kết nối ứng dụng AI với Kairo
@@ -63,7 +63,7 @@ MCP server để ứng dụng AI (Claude Code, claude.ai, Claude Desktop, điệ
 
 ## Tool (42, `KairoServer::$tools`)
 Đọc (`#[IsReadOnly]`):
-- `get_me`: id, tên, email, múi giờ, ngày đầu tuần, giờ làm việc, Out of office.
+- `get_me`: id, tên, email, múi giờ, ngày đầu tuần, giờ làm việc, giờ nghỉ trưa (`lunch_break`), Out of office.
 - `list_projects`: dự án mình là thành viên kèm vai trò (lưu trữ xếp cuối) và mẫu dự án của mình.
 - `get_project`: thiết lập, vai trò của mình, thành viên kèm email, field kèm option id, tab.
 - `get_project_tasks`: việc cấp trên của dự án, thành viên (để giao), field.

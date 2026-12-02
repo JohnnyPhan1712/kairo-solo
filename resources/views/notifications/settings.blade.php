@@ -117,7 +117,7 @@
                     </x-popover>
                 </template>
                 <template x-if="s.paused">
-                    <p class="flex items-center gap-3 text-[13px]"><span>Paused until <span class="font-semibold" x-text="new Date(s.paused).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })"></span></span>
+                    <p class="flex items-center gap-3 text-[13px]"><span>Paused until <span class="font-semibold" x-text="new Date(s.paused).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })"></span></span>
                         <button type="button" class="btn btn-sm" @click="pause(null)">Resume</button></p>
                 </template>
             </div>

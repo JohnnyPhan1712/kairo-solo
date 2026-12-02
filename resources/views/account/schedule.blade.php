@@ -13,6 +13,7 @@
     $firstOn = $days->firstWhere('on', true) ?? $days->first();
     $start = $firstOn['s'] ?? '08:00';
     $end = $firstOn['e'] ?? '17:00';
+    $times = collect(range(0, 95))->map(fn ($i) => sprintf('%02d:%02d', intdiv($i, 4), $i % 4 * 15));
     $hourErr = collect($days)->pluck('error')->filter()->first();
 @endphp
 {{-- Settings › Schedule (hộp Settings, Đợt 26): giờ làm việc từng ngày, chuyển từ Profile.
@@ -23,13 +24,15 @@
         <div x-data x-init="$dispatch('app-toast', @js(session('status')))"></div>
     @endif
     <form class="px-6 py-5 max-w-[680px] flex flex-col gap-5" @submit.prevent
-          x-data="{ days: @js($days), start: @js($start), end: @js($end), err: @js($hourErr),
+          x-data="{ days: @js($days), start: @js($start), end: @js($end), lunch: @js((bool) $user->lunch_from),
+                    lunchFrom: @js(substr($user->lunch_from ?? '12:00', 0, 5)), lunchTo: @js(substr($user->lunch_to ?? '13:00', 0, 5)), err: @js($hourErr),
                     {{-- 2026-11-29: lưu ngay khi đổi, như các mục khác (không nút Save) --}}
                     async save() {
+                        this.err = '';
                         if (this.bad) return;
                         const hours = Object.fromEntries(this.days.filter((d) => d.on).map((d) => [d.d, { start: this.start, end: this.end }]));
                         try {
-                            const r = await fetch('{{ url('/settings/schedule') }}', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ hours }) });
+                            const r = await fetch('{{ url('/settings/schedule') }}', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ hours, lunch: this.lunch ? { start: this.lunchFrom, end: this.lunchTo } : null }) });
                             if (r.status === 422) { this.err = Object.values((await r.json()).errors || {})[0]?.[0] || 'Check these hours.'; return }
                             if (!r.ok) throw new Error();
                             this.err = '';
@@ -37,10 +40,15 @@
                         } catch { $dispatch('app-toast', { kind: 'error', text: 'Could not save. Try again.' }) }
                     },
                     mins(x) { const [h, m] = (x || '00:00').split(':').map(Number); return h * 60 + m },
-                    get dayLen() { return Math.max(0, this.mins(this.end) - this.mins(this.start)) },
+                    get dayLen() { return Math.max(0, this.mins(this.end) - this.mins(this.start) - (this.lunch ? this.mins(this.lunchTo) - this.mins(this.lunchFrom) : 0)) },
                     fmt(m) { return Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') },
                     get week() { return this.days.filter((d) => d.on).length * this.dayLen },
-                    get bad() { return this.days.some((d) => d.on) && !this.dayLen } }">
+                    get bad() {
+                        if (this.lunch && this.lunchTo <= this.lunchFrom) return 'Lunch break must end after it starts';
+                        if (!this.days.some((d) => d.on)) return '';
+                        if (this.end <= this.start) return 'End must be after start';
+                        return this.lunch && (this.lunchFrom < this.start || this.lunchTo > this.end) ? 'Lunch break must be within your working hours' : '';
+                    } }">
         <h2 class="text-[15px] font-semibold">Working hours</h2>
 
         <fieldset class="rounded-lg border border-line bg-panel p-4 flex flex-col gap-4">
@@ -59,16 +67,36 @@
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <label for="p-work-start" class="block text-[13px] text-fg-2 mb-1">Work Day Start *</label>
-                    <input id="p-work-start" class="input w-full num" type="time" step="900" x-model="start" @input="err = ''" @change="save()">
+                    <select id="p-work-start" class="input w-full num" x-model="start" @change="save()">@foreach ($times as $t)<option value="{{ $t }}">{{ $t }}</option>@endforeach</select>
                 </div>
                 <div>
                     <label for="p-work-end" class="block text-[13px] text-fg-2 mb-1">Work Day End *</label>
-                    <input id="p-work-end" class="input w-full num" type="time" step="900" x-model="end" @input="err = ''" @change="save()">
+                    <select id="p-work-end" class="input w-full num" x-model="end" @change="save()">@foreach ($times as $t)<option value="{{ $t }}">{{ $t }}</option>@endforeach</select>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-3 border-t border-line pt-4">
+                <div class="flex items-center gap-4">
+                    <div class="min-w-0 flex-1">
+                        <p class="text-[13px] font-semibold">Lunch break</p>
+                        <p class="mt-0.5 text-[12px] text-fg-3">Taken off your available time. Planned tasks without a time skip it on Schedule.</p>
+                    </div>
+                    <input type="checkbox" role="switch" class="switch" x-model="lunch" @change="save()" aria-label="Lunch break">
+                </div>
+                <div x-show="lunch" x-cloak class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="p-lunch-from" class="block text-[13px] text-fg-2 mb-1">Lunch Break Start *</label>
+                        <select id="p-lunch-from" class="input w-full num" x-model="lunchFrom" @change="save()">@foreach ($times as $t)<option value="{{ $t }}">{{ $t }}</option>@endforeach</select>
+                    </div>
+                    <div>
+                        <label for="p-lunch-to" class="block text-[13px] text-fg-2 mb-1">Lunch Break End *</label>
+                        <select id="p-lunch-to" class="input w-full num" x-model="lunchTo" @change="save()">@foreach ($times as $t)<option value="{{ $t }}">{{ $t }}</option>@endforeach</select>
+                    </div>
                 </div>
             </div>
 
             <p class="text-[13px]" :class="err || bad ? 'text-danger font-semibold' : 'text-fg-2'"
-               x-text="err || (bad ? 'End must be after start' : fmt(dayLen) + ' per working day · ' + fmt(week) + ' available per week')"></p>
+               x-text="err || (bad ? bad : fmt(dayLen) + ' per working day · ' + fmt(week) + ' available per week')"></p>
         </fieldset>
     </form>
     <div class="flex max-w-[680px] flex-col gap-4 px-6 pb-8">
