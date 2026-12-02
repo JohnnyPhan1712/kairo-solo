@@ -358,13 +358,14 @@
         color: var(--on-accent);
     }
     /* nút Completed của panel việc khi đã xong: xanh lá như Asana */
+    /* trộn in oklab: --panel xám không có hue, trộn in oklch kéo hue về đỏ nâu */
     .btn-done {
         color: var(--ok);
-        background: color-mix(in oklch, var(--ok) 14%, var(--panel));
-        border-color: color-mix(in oklch, var(--ok) 50%, transparent);
+        background: color-mix(in oklab, var(--ok) 18%, var(--panel));
+        border-color: color-mix(in oklab, var(--ok) 55%, var(--panel));
     }
     .btn-done:hover {
-        background: color-mix(in oklch, var(--ok) 22%, var(--panel));
+        background: color-mix(in oklab, var(--ok) 26%, var(--panel));
     }
     .btn-primary:hover {
         background: color-mix(in oklch, var(--accent), white 10%);

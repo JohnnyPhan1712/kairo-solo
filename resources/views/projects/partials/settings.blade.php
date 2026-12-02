@@ -36,7 +36,7 @@
                                     <button type="button" x-show="due" class="btn btn-quiet btn-icon btn-sm" @click="setDue(null)" aria-label="Remove the due date" title="Remove"><x-icon name="x" :size="14" /></button>
                                 </span>
                                 <span x-show="!due" class="text-[12px] text-fg-3">No due date</span>
-                            </label>
+                            </div>
                         </div>
                         <section aria-labelledby="ps-desc">
                             <h3 id="ps-desc" class="mb-2 text-[16px] font-semibold">Project description</h3>
