@@ -108,6 +108,26 @@ class AccountTest extends TestCase
         $this->assertCount(5, $user->workingHours); // không đổi gì
     }
 
+    public function test_lunch_break_is_optional_and_stays_within_working_hours(): void
+    {
+        $user = User::factory()->create();
+        $save = fn (array $data) => $this->actingAs($user)->patchJson('/settings/schedule', $data + ['hours' => $this->hours()]);
+        $save(['lunch' => ['start' => '12:00', 'end' => '13:00']])->assertOk();
+        $this->assertSame(['08:00', '17:00', ['12:00', '13:00']], $user->fresh()->dayHours()[1]);
+        $this->get('/settings/schedule?partial=1')->assertOk()->assertSee('Lunch break')->assertDontSee('type="time"', false); // giờ 24 giờ, không theo ngôn ngữ trình duyệt
+
+        $save([])->assertOk(); // không gửi thì giữ nguyên
+        foreach ([['07:00', '08:30'], ['16:30', '17:30'], ['13:00', '12:00'], ['12:10', '13:00']] as [$start, $end]) {
+            $save(['lunch' => ['start' => $start, 'end' => $end]])->assertUnprocessable();
+        }
+        $save(['lunch' => ['start' => '12:00']])->assertUnprocessable()->assertJsonValidationErrors('lunch.end');
+        $this->assertSame(['12:00', '13:00'], $user->fresh()->dayHours()[1][2]);
+
+        $this->patchJson('/settings/schedule', ['hours' => $this->hours([1 => ['13:00', '17:00']])])->assertUnprocessable(); // chỉ đổi giờ làm: vẫn kiểm nghỉ trưa đang lưu
+        $save(['lunch' => null])->assertOk();
+        $this->assertNull($user->fresh()->dayHours()[1][2]);
+    }
+
     public function test_password_change_needs_current_password(): void
     {
         $user = User::factory()->create();

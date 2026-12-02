@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
@@ -26,7 +27,7 @@ use Laravel\Passport\HasApiTokens;
     'time_tracking', 'timesheet_remind_day', 'timesheet_remind_at', 'timesheet_prepopulate', // 2026-11-30
     'about', 'week_start', 'toast_seconds', 'compact', 'row_numbers', 'notify_paused_until', 'browser_notify', 'away_pause', // Đợt 25
     'nav', 'quiet_on', 'quiet_from', 'quiet_to', 'quiet_days', 'email_assigned', 'email_comments', 'email_completed', 'weekly_overdue', // Đợt 26
-    'day_review',
+    'day_review', 'lunch_from', 'lunch_to', // BR01.08
     'must_change_password', // 2026-11-21: tài khoản do quản trị viên cấp, mật khẩu tự sinh
 ])]
 #[Hidden(['password', 'remember_token', 'inbox_token', 'calendar_token'])]
@@ -204,6 +205,37 @@ class User extends Authenticatable implements OAuthenticatable
     public function workingHours(): HasMany
     {
         return $this->hasMany(WorkingHour::class);
+    }
+
+    /**
+     * BR01.08: giờ làm từng thứ, [giờ bắt đầu, giờ kết thúc, giờ nghỉ trưa nằm trong giờ làm hoặc null], dạng H:i.
+     * $rows: các dòng working_hours đã nạp sẵn (eager load); không truyền thì đọc mới từ CSDL.
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection<int, WorkingHour>|null  $rows
+     * @return Collection<int, array{0: string, 1: string, 2: array{0: string, 1: string}|null}>
+     */
+    public function dayHours(?Collection $rows = null): Collection
+    {
+        return ($rows ?? $this->workingHours()->get())->mapWithKeys(function (WorkingHour $h) {
+            [$start, $end] = [substr($h->start_time, 0, 5), substr($h->end_time, 0, 5)];
+
+            return [$h->weekday => [$start, $end, $this->lunchWithin($start, $end)]];
+        });
+    }
+
+    /**
+     * Phần giờ nghỉ trưa nằm trong [$start, $end] (H:i), hoặc null khi tắt hay không chạm khung.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public function lunchWithin(string $start, string $end): ?array
+    {
+        if (! $this->lunch_from || ! $this->lunch_to) {
+            return null;
+        }
+        $lunch = [max($start, substr($this->lunch_from, 0, 5)), min($end, substr($this->lunch_to, 0, 5))];
+
+        return $lunch[0] < $lunch[1] ? $lunch : null;
     }
 
     /** @return HasMany<Field, $this> */

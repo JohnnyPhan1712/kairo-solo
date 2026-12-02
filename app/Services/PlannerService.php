@@ -30,7 +30,7 @@ class PlannerService
     {
         $from = now()->subDays(self::DAYS_BACK);
         $to = now()->addDays(self::DAYS_AHEAD);
-        $hours = $user->workingHours()->get()->mapWithKeys(fn ($h) => [$h->weekday => [substr($h->start_time, 0, 5), substr($h->end_time, 0, 5)]]);
+        $hours = $user->dayHours();
         $sources = $user->calendarSources()->orderBy('name')->get()->keyBy('id');
 
         $blocks = $user->timeBlocks()->with('task.project:id,name,color')->whereHas('task')
@@ -63,6 +63,7 @@ class PlannerService
                 'date' => $date,
                 'now' => now()->toIso8601String(),
                 'hours' => collect(range(0, 6))->mapWithKeys(fn ($d) => [$d => $hours[$d] ?? null])->all(),
+                'lunch' => $user->lunch_from ? [substr($user->lunch_from, 0, 5), substr($user->lunch_to, 0, 5)] : null, // BR01.08: cả tuần trên lưới
                 'events' => $blocks->concat($busy)->values()->all(),
             ],
             'waiting' => $waiting->all(),
@@ -108,21 +109,20 @@ class PlannerService
     const DEFAULT_HOURS = ['09:00', '17:00'];
 
     /**
-     * Các ngày [$from, $to] (Y-m-d, theo múi giờ người dùng): khung giờ làm việc (UTC, timestamp) hoặc null (ngày nghỉ, Out of office).
+     * Các ngày [$from, $to] (Y-m-d, theo múi giờ người dùng): khung giờ làm việc (UTC, timestamp) kèm giờ nghỉ trưa (BR01.08), hoặc null (ngày nghỉ, Out of office).
      *
-     * @return array<string, array{0: int, 1: int}|null>
+     * @return array<string, array{0: int, 1: int, 2: array<int, array{0: int, 1: int}>}|null>
      */
     private function windows(User $user, string $from, string $to): array
     {
-        $hours = $user->workingHours()->get()->mapWithKeys(fn ($h) => [$h->weekday => [substr($h->start_time, 0, 5), substr($h->end_time, 0, 5)]]);
+        $hours = $user->dayHours();
         $default = $hours->isEmpty();
         $out = [];
+        $at = fn (string $date, string $time) => Carbon::parse("$date $time", $user->timezone)->timestamp;
         for ($day = Carbon::parse($from, $user->timezone); $day->toDateString() <= $to; $day->addDay()) {
             $date = $day->toDateString();
-            $h = $default ? ($day->isWeekday() ? self::DEFAULT_HOURS : null) : ($hours[$day->dayOfWeek] ?? null);
-            $out[$date] = $h && ! $user->awayOn($date)
-                ? [Carbon::parse("$date {$h[0]}", $user->timezone)->timestamp, Carbon::parse("$date {$h[1]}", $user->timezone)->timestamp]
-                : null;
+            $h = $default ? ($day->isWeekday() ? [...self::DEFAULT_HOURS, $user->lunchWithin(...self::DEFAULT_HOURS)] : null) : ($hours[$day->dayOfWeek] ?? null);
+            $out[$date] = $h && ! $user->awayOn($date) ? [$at($date, $h[0]), $at($date, $h[1]), $h[2] ? [[$at($date, $h[2][0]), $at($date, $h[2][1])]] : []] : null;
         }
 
         return $out;
@@ -175,8 +175,8 @@ class PlannerService
         $busy = $this->busyTimes($user, Carbon::parse($from, $user->timezone), Carbon::parse($to, $user->timezone)->addDay());
         $local = fn (int $t) => Carbon::createFromTimestamp($t, $user->timezone)->format('Y-m-d\TH:i');
         $slots = [];
-        foreach (array_filter($windows) as [$a, $b]) {
-            foreach (self::minus(max($a, now()->timestamp), $b, [...$busy['events'], ...$busy['blocks']]) as [$s, $e]) {
+        foreach (array_filter($windows) as [$a, $b, $lunch]) {
+            foreach (self::minus(max($a, now()->timestamp), $b, [...$busy['events'], ...$busy['blocks'], ...$lunch]) as [$s, $e]) {
                 if ($e - $s >= $min * 60) {
                     $slots[] = ['start' => $local($s), 'end' => $local($e), 'minutes' => intdiv($e - $s, 60)];
                 }
@@ -201,9 +201,10 @@ class PlannerService
 
         $days = [];
         foreach ($this->windows($user, $from, $to) as $date => $w) {
-            $working = $w ? intdiv($w[1] - $w[0], 60) : 0;
-            // phút bận trong giờ làm việc, gộp chỗ chồng nhau: làm việc − bận = trống
-            $taken = fn (array $spans) => $w ? $working - self::minutes(self::minus($w[0], $w[1], $spans)) : 0;
+            $left = fn (array $spans) => $w ? self::minutes(self::minus($w[0], $w[1], [...$spans, ...$w[2]])) : 0;
+            $working = $left([]);
+            // phút bận trong giờ làm việc (trừ nghỉ trưa), gộp chỗ chồng nhau: làm việc − bận = trống
+            $taken = fn (array $spans) => $working - $left($spans);
             $free = $working - $taken([...$busy['events'], ...$busy['blocks']]);
             $plannedMin = (int) collect($planned[$date] ?? [])->sum(fn ($t) => $t->estimate_minutes ?? 60); // 60 như cột Waiting của Planner
             $days[] = [

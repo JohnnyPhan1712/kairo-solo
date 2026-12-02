@@ -9,7 +9,6 @@ use App\Models\ProjectMember;
 use App\Models\ProjectRate;
 use App\Models\TimeEntry;
 use App\Models\User;
-use App\Models\WorkingHour;
 use Illuminate\Support\Collection;
 
 /**
@@ -26,7 +25,7 @@ class WorkloadService
     public function show(Project $project, User $viewer, string $from, string $to): array
     {
         $members = $project->members()->whereIn('role', ProjectMember::WORKERS)
-            ->with(['user:id,name', 'user.workingHours', 'user.awayRanges' => fn ($q) => $q->where('end_date', '>=', $from)->where('start_date', '<=', $to)])
+            ->with(['user:id,name,lunch_from,lunch_to', 'user.workingHours', 'user.awayRanges' => fn ($q) => $q->where('end_date', '>=', $from)->where('start_date', '<=', $to)])
             ->get()->filter(fn (ProjectMember $m) => (bool) $m->user);
         $actual = ! $project->time_tracking ? [] : TimeEntry::where('project_id', $project->id)->whereBetween('spent_on', [$from, $to])
             ->groupBy('user_id', 'spent_on', 'task_id')->selectRaw('user_id, spent_on, task_id, sum(minutes) as m')->toBase()->get()
@@ -37,7 +36,7 @@ class WorkloadService
         $left = User::whereIn('id', array_diff(array_unique(array_column($actual, 0)), $members->pluck('user_id')->all()))->get(['id', 'name']); // đã ghi giờ, nay không còn là người làm
 
         return [
-            'people' => $members->map(fn (ProjectMember $m) => $this->person($m->user, $m->user->workingHours, $m->user->awayRanges))
+            'people' => $members->map(fn (ProjectMember $m) => $this->person($m->user, $m->user->dayHours($m->user->workingHours), $m->user->awayRanges))
                 ->concat($left->map(fn (User $u) => $this->person($u, collect(), collect()) + ['former' => true]))
                 ->map(fn (array $p) => $money ? $p + ['rate' => $rates[$p['id']] ?? null] : $p)->values()->all(),
             'actual' => $actual,
@@ -46,17 +45,19 @@ class WorkloadService
     }
 
     /**
-     * @param  Collection<int, WorkingHour>  $hours
+     * @param  Collection<int, array{0: string, 1: string, 2: array{0: string, 1: string}|null}>  $hours  User::dayHours()
      * @param  Collection<int, AwayRange>  $away
      * @return array<string, mixed>
      */
     private function person(User $user, Collection $hours, Collection $away): array
     {
+        $length = fn (array $span) => strtotime($span[1]) - strtotime($span[0]);
+
         return [
             'id' => $user->id,
             'name' => $user->name,
-            'days' => $hours->pluck('weekday')->all(),
-            'capacity' => $hours->isEmpty() ? null : (int) $hours->sum(fn (WorkingHour $h) => (strtotime($h->end_time) - strtotime($h->start_time)) / 60),
+            'days' => $hours->keys()->all(),
+            'capacity' => $hours->isEmpty() ? null : (int) $hours->sum(fn (array $h) => ($length($h) - ($h[2] ? $length($h[2]) : 0)) / 60),
             'away' => $away->map(fn (AwayRange $r) => [$r->start_date->toDateString(), $r->end_date->toDateString()])->values()->all(),
         ];
     }

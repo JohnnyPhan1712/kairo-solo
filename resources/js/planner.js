@@ -386,6 +386,23 @@ export default function initPlanner(root, sync = null) {
             line.innerHTML = `<span class="work-boundary-label">${label}</span>`;
             body.append(line);
         }
+        syncLunch(body);
+    }
+
+    // Giờ nghỉ trưa (BR01.08): dải mờ dưới các khối ở mọi cột ngày (cả ngày nghỉ), chữ Lunch một lần ở cột giờ; kéo thả vào vẫn được
+    function syncLunch(body) {
+        gridEl.querySelectorAll('.lunch-band, .lunch-label').forEach((n) => n.remove());
+        const at = (mins) => `${((mins - from) / total) * 100}%`;
+        const lunch = cfg.lunch?.map(slotMin);
+        if (!lunch) return;
+        gridEl.querySelectorAll('.fc-timegrid-col[data-date]').forEach((col) => {
+            const band = Object.assign(document.createElement('div'), { className: 'lunch-band' });
+            Object.assign(band.style, { top: at(lunch[0]), height: at(lunch[1] - lunch[0]) });
+            col.querySelector('.fc-timegrid-col-frame')?.append(band);
+        });
+        const tag = Object.assign(document.createElement('span'), { className: 'work-boundary-label lunch-label', textContent: 'Lunch' });
+        tag.style.top = at((lunch[0] + lunch[1]) / 2);
+        body.append(tag);
     }
     syncWorkLines();
 
@@ -529,11 +546,13 @@ export default function initPlanner(root, sync = null) {
         for (const [day, list] of byDay.entries()) {
             const dow = new Date(day + 'T00:00').getDay();
             const wh = cfg.hours?.[dow] || Object.values(cfg.hours || {}).find(Boolean) || ['08:00', '17:00'];
+            const lunch = cfg.lunch; // BR06.09: nhảy qua giờ nghỉ trưa, cả ngày nghỉ như dải trên lưới
             let cur = +new Date(`${day}T${wh[0]}`);
             const workEnd = +new Date(`${day}T${wh[1]}`);
             if (day === today) cur = Math.max(cur, Math.ceil(+now() / 900000) * 900000);
             const dayTaken = [...fixed.filter((e) => dayKey(e.start) === day && !e.extendedProps.point)]
                 .map((e) => [+e.start, +e.end])
+                .concat(lunch ? [lunch.map((hh) => +new Date(`${day}T${hh}`))] : [])
                 .sort((a, b) => a[0] - b[0]);
             for (const t of list) {
                 const dur = (t.estimate || 60) * 60000;

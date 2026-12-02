@@ -52,6 +52,9 @@ class ProfileController extends Controller
             $user->workingHours()->createMany(collect($data['hours'] ?? [])
                 ->map(fn ($h, $weekday) => ['weekday' => $weekday, 'start_time' => $h['start'], 'end_time' => $h['end']])
                 ->values()->all());
+            if (array_key_exists('lunch', $data)) {
+                $user->update(['lunch_from' => $data['lunch']['start'] ?? null, 'lunch_to' => $data['lunch']['end'] ?? null]);
+            }
         });
 
         return $request->wantsJson() ? response()->json(['saved' => true]) : back()->with('status', 'Working hours saved');

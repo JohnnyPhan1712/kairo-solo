@@ -58,7 +58,7 @@ assert.ok(today.today && !sun.today);
 assert.deepEqual(today.unplanned.map((r) => r.t.id), [1, 3]);
 assert.deepEqual(today.timed.map((r) => r.key), ['eb1', 'eb3', 'bk1', 'bk4']); // by start time; the hidden one left out
 assert.equal(today.timed[2].mins, 90);
-assert.equal(today.timed[2].at, '1:00 PM');
+assert.equal(today.timed[2].at, '13:00');
 // 2026-11-19 (như SP): Planned = estimates of part 1 + blocks of part 2 + calendar events with a length (each event in full,
 // not hidden, not converted); Available = the working hours, nothing taken off
 assert.equal(today.planned, 45 + 90 + 120 + 60);
@@ -66,7 +66,7 @@ assert.equal(today.available, 8 * 60);
 assert.ok(sun.off);
 assert.equal(sun.available, 0);
 assert.deepEqual(sun.due.map((r) => r.key), ['eb4', 'd7', 'd8', 'd11']); // 12:00, 23:55, all day; the converted event is a task now
-assert.equal(sun.due[0].at, '12:00 PM');
+assert.equal(sun.due[0].at, '12:00');
 assert.equal(sun.due[2].at, 'All day');
 assert.deepEqual(sun.unplanned.map((r) => r.key), ['eb6']);
 assert.deepEqual(mon.timed.map((r) => r.id), ['k3']);
@@ -96,6 +96,10 @@ assert.deepEqual(dayLoad({ day: at('08T00:00'), items, blocks, busy, hours, me: 
 // done rows are not flagged "After due" (2026-11-28)
 const doneLate = buildDays({ items: [task({ id: 50, status: 'done', planned: '2026-11-07', due: '2026-11-07' })], blocks: [], hours, now, me: 'me' });
 assert.equal(doneLate.days[0].unplanned[0].late, false);
+
+// lunch break (BR01.08): off Available
+const avail = (h) => dayLoad({ day: new Date(now), items, blocks, busy, hours: { 6: h }, me: 'me' }).available;
+assert.equal(avail(['08:00', '17:00', ['12:00', '13:00']]), avail(['08:00', '17:00']) - 60);
 
 console.log('planner-days: ok');
 

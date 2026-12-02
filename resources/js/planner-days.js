@@ -24,15 +24,15 @@ export const parseMins = (s) => {
     const m = s.match(/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m?)?$/);
     return m && (m[1] || m[2]) ? (+m[1] || 0) * 60 + (+m[2] || 0) : NaN;
 };
-// "6:00 PM", the time style of the board (Super Productivity's)
-export const clock = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+// "18:00": every time in Kairo is 24-hour (2026-12-02)
+export const clock = (d) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 /**
  * Planned and Available of one day (BR06.06, 2026-11-07), the same on the board and on the grid (planner.js):
  * - Planned: estimates of my open tasks planned for the day without a block that day, plus the day's blocks of open tasks, plus
  *   (2026-11-19, như SP) the calendar events with a length that day, not hidden and not made into a task yet (a task made
  *   from an event has its own block)
- * - Available: the working hours of the day (busy time no longer comes off it: it shows in Planned)
+ * - Available: the working hours of the day less the lunch break, hours[2] (busy time no longer comes off it: it shows in Planned)
  */
 export function dayLoad({ day, items, blocks = [], busy = [], hours = {}, me }) {
     const key = dayKey(day);
@@ -45,8 +45,9 @@ export function dayLoad({ day, items, blocks = [], busy = [], hours = {}, me }) 
         busy.filter((e) => isBusy(e) && dayKey(new Date(e.start)) === key).reduce((n, e) => n + span(new Date(e.start), new Date(e.end)), 0);
 
     const h = hours[day.getDay()] || null;
+    const len = ([a, b]) => toMin(b) - toMin(a);
     if (!h) return { planned, available: 0, off: true };
-    return { planned, available: Math.max(0, toMin(h[1]) - toMin(h[0])), off: false };
+    return { planned, available: Math.max(0, len(h) - (h[2] ? len(h[2]) : 0)), off: false };
 }
 // A calendar event that takes time on the board: has a length, not hidden, not made into a task yet
 const isBusy = (e) => !e.hidden && !e.point && !e.converted && e.end;
