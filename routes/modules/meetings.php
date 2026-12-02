@@ -14,7 +14,9 @@
 //   DELETE        /meetings/{meeting}
 //   POST          /meetings/schedule    { project_id, title, date, start, end, guests[], meet, agenda }: lên lịch họp cho dự án (BR08.11)
 //   POST          /meetings/upcoming    { calendar_event_id, project_id }: Add to project (Upcoming của My tasks)
-//   DELETE        /meetings/upcoming/{projectMeeting}   bỏ khỏi Upcoming của dự án
+//   PATCH         /meetings/upcoming/{projectMeeting}   Edit (người lên lịch): như /meetings/schedule, không project_id
+//   POST          /meetings/upcoming/{projectMeeting}/cancel   Cancel meeting (người lên lịch): xóa sự kiện Google
+//   DELETE        /meetings/upcoming/{projectMeeting}   bỏ khỏi Upcoming của dự án (sự kiện Google giữ nguyên)
 
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MeetingRecordingController;
@@ -25,6 +27,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/meetings', [MeetingController::class, 'index'])->name('meetings');
     Route::post('/meetings/schedule', [MeetingScheduleController::class, 'store'])->middleware('throttle:20,1');
     Route::post('/meetings/upcoming', [MeetingScheduleController::class, 'attach'])->middleware('throttle:60,1');
+    Route::patch('/meetings/upcoming/{projectMeeting}', [MeetingScheduleController::class, 'update'])->middleware('throttle:20,1');
+    Route::post('/meetings/upcoming/{projectMeeting}/cancel', [MeetingScheduleController::class, 'cancel'])->middleware('throttle:20,1');
     Route::delete('/meetings/upcoming/{projectMeeting}', [MeetingScheduleController::class, 'destroy'])->middleware('throttle:60,1');
     Route::post('/meetings/record', [MeetingRecordingController::class, 'store'])->middleware('throttle:20,1');
     Route::post('/meetings/{meeting}/parts', [MeetingRecordingController::class, 'part'])->middleware('throttle:20,1');

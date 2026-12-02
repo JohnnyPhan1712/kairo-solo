@@ -73,21 +73,37 @@
             <h2 id="mt-p-upcoming" class="flex h-11 items-center gap-2 border-b border-line px-4 text-[14px] font-semibold">Upcoming meetings<span class="font-normal text-fg-3" x-show="upcoming.length" x-text="upcoming.length"></span></h2>
             <template x-if="pid">
                 <div class="contents">
+                    {{-- cột Organizer (người dùng yêu cầu 2026-12-02): biết ai sửa, hủy được cuộc họp --}}
+                    <div x-show="upcoming.length" class="flex h-8 items-center gap-3 border-b border-line px-4 text-[12px] font-semibold text-fg-3" aria-hidden="true">
+                        <span class="min-w-0 flex-1 pl-[29px]">Meeting</span><span class="hidden w-40 shrink-0 md:block">Organizer</span><span class="hidden w-24 shrink-0 lg:block">Guests</span><span class="w-[178px] shrink-0"></span>
+                    </div>
                     <template x-for="e in upcomingShown" :key="e.id">
                         <div class="flex items-center gap-3 border-b border-line px-4 py-2.5 text-[14px] last:border-b-0">
                             <x-icon name="calendar-days" :size="17" class="text-fg-3" />
                             <div class="min-w-0 flex-1">
                                 <p class="truncate font-medium" x-text="e.title"></p>
-                                <p class="text-[12px] text-fg-3" x-text="e.when + (e.by ? ' · ' + e.by : '')"></p>
+                                <p class="text-[12px] text-fg-3" x-text="e.when"></p>
                             </div>
-                            <span class="hidden shrink-0 items-center lg:flex" :aria-label="e.people.join(', ')">
+                            <span class="hidden w-40 shrink-0 items-center gap-2 text-[13px] text-fg-2 md:flex" :title="e.scheduled ? 'Scheduled in Kairo by ' + e.by : 'Added from ' + e.by + '\'s calendar'">
+                                <template x-if="e.by"><x-avatar-js expr="e.by" :size="20" /></template><span class="truncate" x-text="(e.by || '—') + (e.canEdit ? ' (you)' : '')"></span></span>
+                            <span class="hidden w-24 shrink-0 items-center lg:flex" :aria-label="'Guests: ' + e.people.join(', ')">
                                 <template x-for="n in e.people.slice(0, 3)" :key="n"><x-avatar-js expr="n" :size="22" class="-mr-1 ring-2 ring-bg" /></template>
                                 <span x-show="e.people.length > 3" class="ml-2 text-[12px] text-fg-3" x-text="'+' + (e.people.length - 3)"></span>
                             </span>
+                            <span class="flex w-[178px] shrink-0 items-center justify-end gap-1">
                             <a x-show="e.link" :href="e.link" target="_blank" rel="noopener noreferrer" class="btn btn-quiet btn-sm" :aria-label="'Join ' + e.title"><x-icon name="external-link" :size="14" />Join</a>
                             {{-- Record từ 5 phút trước giờ họp tới hết giờ; meeting ghi được vào thẳng dự án --}}
                             <span x-data="recordButton()" x-show="supported && canRecord && canStart(e)" x-cloak><button type="button" class="btn btn-primary btn-sm" @click="start(e.event, pid, e.id)" :aria-label="'Record ' + e.title"><x-icon name="mic" :size="14" />Record</button></span>
-                            <button type="button" x-show="e.canRemove" class="btn btn-quiet btn-icon btn-sm" @click="unplan(e)" :aria-label="'Remove ' + e.title + ' from this project'" title="Remove from project"><x-icon name="x" :size="15" /></button>
+                            {{-- cách A: Edit, Cancel meeting chỉ người lên lịch; Remove from project: cuộc họp gắn vào, hoặc Chủ dự án --}}
+                            <div class="relative" x-show="e.canEdit || e.canRemove" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.stop="open = false">
+                                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Actions for ' + e.title"><x-icon name="ellipsis" :size="16" /></button>
+                                <ul x-cloak x-show="open" role="menu" :aria-label="e.title" class="{{ $mPop }} min-w-48 p-1">
+                                    <li x-show="e.canEdit"><button type="button" role="menuitem" class="{{ $mItem }}" @click="open = false; openSchedule(e)"><x-icon name="pencil" :size="15" class="text-fg-3" />Edit meeting…</button></li>
+                                    <li x-show="e.canEdit"><button type="button" role="menuitem" class="{{ $mItem }} text-danger" @click="open = false; cancelPlanned(e)"><x-icon name="x" :size="15" />Cancel meeting</button></li>
+                                    <li x-show="e.canRemove"><button type="button" role="menuitem" class="{{ $mItem }}" @click="open = false; unplan(e)"><x-icon name="x" :size="15" class="text-fg-3" />Remove from project</button></li>
+                                </ul>
+                            </div>
+                            </span>
                         </div>
                     </template>
                 </div>
@@ -228,7 +244,7 @@
         <template x-if="form">
             <div class="{{ $overlay }} !pt-[8vh]" @click.self="form = null" @keydown.escape.window="form = null">
                 <section role="dialog" aria-modal="true" aria-labelledby="mt-sch-h" class="{{ $dialog }} !w-[520px]">
-                    <div class="flex items-center"><h2 id="mt-sch-h" class="text-[17px] font-semibold">Schedule meeting</h2>
+                    <div class="flex items-center"><h2 id="mt-sch-h" class="text-[17px] font-semibold" x-text="form.id ? 'Edit meeting' : 'Schedule meeting'"></h2>
                         <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="form = null" aria-label="Close"><x-icon name="x" :size="16" /></button></div>
                     <template x-if="!canSchedule">
                         <div class="mt-3 text-[13px]">
@@ -239,7 +255,7 @@
                     </template>
                     <template x-if="canSchedule">
                         <form @submit.prevent="schedule()" class="text-[13px]">
-                            <p class="mt-1 text-fg-3">It goes on your Google Calendar and shows in this project's Upcoming meetings.</p>
+                            <p class="mt-1 text-fg-3" x-text="form.id ? 'Changes go to your Google Calendar and Google tells the guests.' : 'It goes on your Google Calendar and shows in this project\'s Upcoming meetings.'"></p>
                             <label class="mt-4 flex flex-col gap-1 text-[12px] text-fg-3">Title<input id="mt-sch-title" class="input h-9 text-[14px] text-fg" x-model="form.title" maxlength="255" required></label>
                             <div class="mt-3 flex items-end gap-2">
                                 <div class="flex min-w-0 flex-1 flex-col gap-1 text-[12px] text-fg-3"><span aria-hidden="true">Date</span><x-date-field x-model="form.date" min="form.today" label="'Date'" class="w-full" /></div>
@@ -260,12 +276,12 @@
                                 </template>
                             </ul>
                             <p x-show="!members.length" class="mt-1 rounded-md border border-line px-3 py-3 text-center text-fg-3">This project has no other members to invite.</p>
-                            <label class="mt-3 flex items-center gap-2"><input type="checkbox" x-model="form.meet">Add a Google Meet link</label>
+                            <label class="mt-3 flex items-center gap-2" :class="form.hadMeet && 'text-fg-3'"><input type="checkbox" x-model="form.meet" :disabled="form.hadMeet"><span x-text="form.hadMeet ? 'Has a Google Meet link' : 'Add a Google Meet link'"></span></label>
                             <label class="mt-3 flex flex-col gap-1 text-[12px] text-fg-3">Agenda (optional)<textarea class="input min-h-16 py-2 text-[13px] text-fg" x-model="form.agenda" maxlength="5000" placeholder="What to cover"></textarea></label>
                             <div class="mt-4 flex items-center gap-2">
                                 <span class="min-w-0 flex-1 truncate text-[12px] text-fg-3" role="status" x-text="formError || 'Invites are sent from ' + google.email"></span>
                                 <x-btn size="sm" @click="form = null">Cancel</x-btn>
-                                <x-btn type="submit" variant="primary" size="sm" x-bind:disabled="!!formError || saving"><span x-text="saving ? 'Scheduling…' : 'Schedule'"></span></x-btn>
+                                <x-btn type="submit" variant="primary" size="sm" x-bind:disabled="!!formError || saving"><span x-text="saving ? 'Saving…' : form.id ? 'Save' : 'Schedule'"></span></x-btn>
                             </div>
                         </form>
                     </template>

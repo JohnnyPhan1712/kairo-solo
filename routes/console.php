@@ -7,6 +7,7 @@ use App\Services\AuditService;
 use App\Services\GoogleCalendarPushService;
 use App\Services\IcsSyncService;
 use App\Services\MeetingRecordingService;
+use App\Services\MeetingScheduleService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -47,6 +48,13 @@ Schedule::command('notifications:send')->everyMinute()->withoutOverlapping();
 
 // 2026-11-26, Meeting bước 5: bản chép lời Meet mới của người đã kết nối Google thành meeting + biên bản
 Schedule::command('meet:import')->everyTenMinutes()->withoutOverlapping();
+
+// 2026-12-02, BR08.11: cuộc họp Kairo lên lịch theo Google (hủy ở Google thì gỡ khỏi dự án, sửa thì dự án thấy bản mới)
+Artisan::command('meetings:sync-planned', function (MeetingScheduleService $schedule) {
+    $this->info('Updated '.$schedule->sync().' planned meeting(s).');
+})->purpose('Follow Google Calendar changes to meetings scheduled from Kairo');
+
+Schedule::command('meetings:sync-planned')->everyFifteenMinutes()->withoutOverlapping();
 
 // Meeting bước 8 (Q14): bản ghi bỏ dở (30 phút không có đoạn mới: trình duyệt đã đóng, hoặc mất mạng quá lâu) tự kết thúc
 // và viết biên bản; chưa ghi được đoạn nào sau 1 giờ thì xóa. Meeting kẹt ở processing quá 30 phút (worker chết) thành failed

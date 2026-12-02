@@ -46,7 +46,8 @@ test('Add to project đưa cuộc họp vào Upcoming của dự án, bỏ ra th
     await expect(pup.getByText('Design review')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Schedule meeting' })).toBeVisible();
     page.once('dialog', (d) => d.accept());
-    await pup.getByRole('button', { name: 'Remove Design review from this project' }).click();
+    await pup.getByRole('button', { name: 'Actions for Design review' }).click();
+    await pup.getByRole('menuitem', { name: 'Remove from project' }).click();
     await expect(pup.getByText('Design review')).toHaveCount(0);
 });
 
