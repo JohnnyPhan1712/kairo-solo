@@ -1,0 +1,132 @@
+@startuml
+mainframe sd Seq_UC04.09_NhapViecTuCSVVaoDuAn
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng\n(Biên tập+)" as U #White
+boundary "Dialog_ImportCSV &\nPanel_Activity" as UI #White
+control "ProjectController /\nAuditController" as CTRL #White
+control "CsvService &\nAuditService" as SVC #White
+entity ": projects / fields" as DB_PF #White
+entity ": project_members" as DB_M #White
+entity ": tasks" as DB_T #White
+entity ": audit_logs" as DB_A #White
+
+group opt Tạo dự án mới từ CSV (Template gallery -> Import, BR04.10)
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Đặt tên dự án, chọn Import CSV\nvà bấm Select file to import
+    activate UI
+    UI -> CTRL: POST /projects (name, template = csv)
+    activate CTRL
+    CTRL -> DB_PF: Tạo dự án Blank mới và gắn dấu dự án mới từ CSV
+    activate DB_PF
+    DB_PF -->> CTRL: Dự án mới tạo
+    deactivate DB_PF
+    CTRL -->> UI: Mở trang dự án kèm hộp Dialog_ImportCSV
+    deactivate CTRL
+    deactivate UI
+end
+
+U -> UI: Mở Import CSV, tải tệp .csv/.txt (≤1MB, ≤500 dòng)\nhoặc dán nội dung, bấm 'Map CSV headers'
+activate UI
+UI -> CTRL: POST /projects/{project}/import\n(FormData tệp gốc, default_section, default_assignee)
+activate CTRL
+CTRL -> CTRL: Kiểm tra quyền Biên tập+ ở dự án chưa lưu trữ (403),\nkiểm định dạng, dung lượng, số dòng, có cột Title (422)
+CTRL -> SVC: preview() đọc bằng fgetcsv (không giữ tệp, không ghi DB)
+activate SVC
+SVC -> DB_PF: Đọc sections, fields dự án và kiểm Field access (guardColumn)
+activate DB_PF
+DB_PF -->> SVC: Danh sách đích hợp lệ (Start/Due date, Estimated time,\nSubtask of, Story points, field dự án được sửa)
+deactivate DB_PF
+SVC -> DB_M: Đọc danh sách thành viên (loại Chỉ xem khi giao việc)
+activate DB_M
+DB_M -->> SVC: Thành viên hợp lệ
+deactivate DB_M
+SVC -> SVC: Tự đoán ghép cột (bỏ dấu nháy đầu ô từ Export Kairo),\nkiểm từng dòng (BR04.09–BR04.10), đánh dấu dòng lỗi
+SVC -->> CTRL: Bảng ghép cột, xem trước từng dòng,\nsection mới và số dòng hợp lệ
+deactivate SVC
+CTRL -->> UI: Trả dữ liệu xem trước (hai cột)
+deactivate CTRL
+UI -->> U: Hiển thị bảng ghép cột (trái) và bảng xem trước (phải)
+deactivate UI
+
+group opt Đổi ghép cột hoặc giá trị mặc định Section / Assignee
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Đổi ánh xạ cột hoặc mặc định Section / Assignee
+    activate UI
+    UI -> CTRL: POST /projects/{project}/import (ánh xạ mới)
+    activate CTRL
+    CTRL -> SVC: Kiểm tra không ghép 2 cột vào cùng 1 đích (422)\nvà kiểm lại toàn bộ dòng xem trước
+    activate SVC
+    SVC -->> CTRL: Bảng xem trước cập nhật
+    deactivate SVC
+    CTRL -->> UI: Trả kết quả xem trước mới
+    deactivate CTRL
+    UI -->> U: Cập nhật bảng xem trước ngay lập tức
+    deactivate UI
+end
+
+U -> UI: Bấm Import (bật khi có ít nhất 1 dòng hợp lệ)
+activate UI
+UI -> CTRL: POST /projects/{project}/import/confirm\n(gửi lại nội dung CSV + ánh xạ cột + mặc định)
+activate CTRL
+CTRL -> SVC: import() chạy trong AuditService::batch
+activate SVC
+SVC -> DB_PF: Tạo các section mới chưa tồn tại (tối đa 100 section)
+activate DB_PF
+DB_PF -->> SVC: Danh sách section sau bổ sung
+deactivate DB_PF
+SVC -> DB_T: Tạo các việc hợp lệ (status = todo, source = csv)\nvà việc con 1 cấp (Subtask of); việc có Assignee\nvào thẳng My tasks (không tạo dòng Inbox)
+activate DB_T
+DB_T -->> SVC: Danh sách việc đã nhập
+deactivate DB_T
+SVC -> DB_A: Ghi một lô nhật ký gồm dòng 'imported'\n(kèm cờ new_project nếu là lần nhập đầu của dự án mới)
+activate DB_A
+DB_A -->> SVC: batch_id
+deactivate DB_A
+SVC -->> CTRL: Số việc nhập thành công + batch_id
+deactivate SVC
+CTRL -->> UI: Trả kết quả nhập (hoặc 422 nếu 0 dòng hợp lệ)
+deactivate CTRL
+UI -->> U: Mở tab List và hiện toast 'n tasks imported · Undo'
+deactivate UI
+
+group opt Hoàn tác lần nhập (Undo toast hoặc Undo import ở Activity, BR04.09–BR04.10)
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Người nhập (còn Biên tập+) hoặc Chủ dự án\nbấm Undo hoặc Undo import ở dòng Activity
+    activate UI
+    UI -> CTRL: POST /undo/{batch} [AuditController::undo]
+    activate CTRL
+    CTRL -> SVC: AuditService::undoImport()\n(kiểm dự án chưa lưu trữ/xóa và chưa gỡ lần trước)
+    activate SVC
+    SVC -> DB_T: Xóa mềm mọi việc của lô còn ở dự án\n(kể cả việc đã bị sửa sau khi nhập)
+    activate DB_T
+    DB_T -->> SVC: Số việc đã gỡ
+    deactivate DB_T
+    SVC -> DB_PF: Gỡ section lô đã tạo nếu không còn việc ngoài lô;\nnếu là new_project (Chủ dự án, 1 thành viên, không việc khác)\nthì đưa cả dự án vào Trash
+    activate DB_PF
+    DB_PF -->> SVC: Xác nhận dọn dẹp
+    deactivate DB_PF
+    SVC -> DB_A: Ghi dòng 'import_undone' (chặn gỡ lần hai,\nkhông thể Undo lại lần gỡ)
+    activate DB_A
+    DB_A -->> SVC: Xác nhận
+    deactivate DB_A
+    SVC -->> CTRL: Kết quả hoàn tác (+ redirect nếu gỡ cả dự án mới)
+    deactivate SVC
+    CTRL -->> UI: Trả kết quả hoàn tác
+    deactivate CTRL
+    UI -->> U: Tải lại List dự án (hoặc chuyển về /projects)
+    deactivate UI
+end
+
+@enduml

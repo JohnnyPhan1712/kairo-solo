@@ -1,0 +1,104 @@
+@startuml
+mainframe sd Seq_UC02.07_NhanBanViec
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng / Biên tập" as USER #White
+boundary "GUI_ChiTietViec" as PANEL #White
+control "TaskController" as CTRL #White
+control "TaskCopyService" as COPY_SVC #White
+control "TaskPresenter" as PRES #White
+entity ": fields" as DB_FIELD #White
+entity ": tasks" as DB_TASK #White
+entity ": task_collaborators" as DB_COL #White
+
+USER -> PANEL : Mở menu "..." trên panel việc gốc\nvà chọn Duplicate task
+activate PANEL
+PANEL -> CTRL : POST /tasks/{task}/duplicate
+activate CTRL
+CTRL -> CTRL : Kiểm quyền TaskPolicy::view trên việc gốc\nvà ProjectPolicy::edit nếu thuộc dự án
+deactivate CTRL
+deactivate PANEL
+
+group alt Kiểm tra quyền sửa nơi chứa và điều kiện việc cấp trên (BR02.12)
+    note over of USER: [Không đủ quyền sửa dự án hoặc dự án lưu trữ / trong Trash]
+    autonumber stop
+    USER -[hidden]-> DB_COL
+    autonumber resume "<b>##."
+    activate CTRL
+    CTRL -->> PANEL : Trả 403 Forbidden
+    deactivate CTRL
+    activate PANEL
+    PANEL -->> USER : Từ chối nhân bản việc
+    deactivate PANEL
+else
+    note over of USER: [Việc gốc là việc con (parent_id != null)]
+    autonumber stop
+    USER -[hidden]-> DB_COL
+    autonumber resume "<b>##."
+    activate CTRL
+    CTRL -> COPY_SVC : duplicate(user, source)
+    activate COPY_SVC
+    COPY_SVC -->> CTRL : Ném lỗi 422 "Only top-level tasks can be duplicated."
+    deactivate COPY_SVC
+    CTRL -->> PANEL : Trả 422 Unprocessable Entity
+    deactivate CTRL
+    activate PANEL
+    PANEL -->> USER : Báo không cho phép nhân bản riêng việc con
+    deactivate PANEL
+else
+    note over of USER: [Hợp lệ (việc cấp trên và đủ quyền sửa nơi chứa)]
+    autonumber stop
+    USER -[hidden]-> DB_COL
+    autonumber resume "<b>##."
+    activate CTRL
+    CTRL -> COPY_SVC : duplicate(user, source)\n[mở giao dịch DB]
+    activate COPY_SVC
+    COPY_SVC -> COPY_SVC : Kiểm Field access cột due, estimate, assignee (BR03.04):\ncột bị khóa thì bỏ giá trị trên bản sao, không từ chối;\nngười phụ trách chỉ giữ nếu việc gốc là của chính mình (BR02.12)
+    COPY_SVC -> DB_FIELD : Lấy các field người nhân bản có quyền sửa (editableBy)\nvà section mặc định của dự án / My tasks
+    activate DB_FIELD
+    DB_FIELD -->> COPY_SVC : Trả danh sách field hợp lệ và section
+    deactivate DB_FIELD
+    COPY_SVC -> DB_TASK : Tạo bản sao "[tiêu đề] (copy)" ở trạng thái todo\n(chép mô tả, cờ mốc, ngày/ước tính/field hợp lệ,\nđặt cuối danh sách)
+    activate DB_TASK
+    DB_TASK -->> COPY_SVC : Trả bản ghi việc bản sao (copy)
+    deactivate DB_TASK
+    COPY_SVC -> DB_COL : Nếu là việc dự án: không chép collaborator cũ (BR02.04),\nhook Task::saved tự thêm người nhân bản vào task_collaborators
+    activate DB_COL
+    DB_COL -->> COPY_SVC : Xác nhận lưu
+    deactivate DB_COL
+    deactivate COPY_SVC
+    deactivate CTRL
+
+    group loop Với mỗi việc con (một cấp) của việc gốc
+        autonumber stop
+        USER -[hidden]-> DB_COL
+        autonumber resume "<b>##."
+        activate COPY_SVC
+        COPY_SVC -> DB_TASK : Tạo bản sao việc con (status = todo, gắn parent_id = copy.id,\ngiữ assignee nếu là chính người nhân bản và không khóa cột)
+        activate DB_TASK
+        DB_TASK -->> COPY_SVC : Xác nhận lưu bản sao việc con
+        deactivate DB_TASK
+        deactivate COPY_SVC
+    end
+
+    activate COPY_SVC
+    COPY_SVC -->> CTRL : Commit giao dịch và trả bản sao (copy)
+    deactivate COPY_SVC
+    activate CTRL
+    CTRL -> PRES : present(copy, user)
+    activate PRES
+    PRES -->> CTRL : Trả JSON chi tiết bản sao mới
+    deactivate PRES
+    CTRL -->> PANEL : Trả 201 Created kèm dữ liệu bản sao
+    deactivate CTRL
+    activate PANEL
+    PANEL -> PANEL : Thêm bản sao vào $store.tasks\nvà chuyển panel sang hiển thị bản sao
+    PANEL -->> USER : Hiển thị chi tiết việc bản sao vừa tạo
+    deactivate PANEL
+end
+@enduml

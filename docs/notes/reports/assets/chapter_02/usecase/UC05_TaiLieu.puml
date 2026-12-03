@@ -1,0 +1,24 @@
+@startuml
+left to right direction
+skinparam dpi 150
+skinparam shadowing false
+skinparam backgroundColor #White
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam nodesep 30
+skinparam ranksep 65
+skinparam usecase {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+  ArrowColor #333333
+}
+
+usecase "<b>05. Quản lý tài liệu & Page</b>" as UC_Main
+usecase "<b>UC05.01</b>\nQuản lý tệp và link" as UC05_01
+usecase "<b>UC05.02</b>\nTạo, soạn, xóa page;\nghim thành tab" as UC05_02
+
+UC05_01 .up.> UC_Main : <<extend>>
+UC05_02 .up.> UC_Main : <<extend>>
+
+@enduml

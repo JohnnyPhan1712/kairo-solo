@@ -1,0 +1,35 @@
+@startuml
+left to right direction
+skinparam dpi 150
+skinparam shadowing false
+skinparam backgroundColor #White
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam nodesep 26
+skinparam ranksep 65
+skinparam usecase {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+  ArrowColor #333333
+}
+
+usecase "<b>03. Tổ chức việc & tìm kiếm</b>" as UC_Main
+usecase "<b>UC03.01</b>\nXem việc qua view;\ntìm, lọc, sắp xếp, nhóm; kéo thả" as UC03_01
+usecase "<b>UC03.02</b>\nQuản lý tab view,\nOptions, Save view" as UC03_02
+usecase "<b>UC03.03</b>\nThêm, đổi tên,\nxóa section" as UC03_03
+usecase "<b>UC03.04</b>\nThêm, sửa, xóa field;\nField access" as UC03_04
+usecase "<b>UC03.05</b>\nXuất danh sách\nviệc ra CSV" as UC03_05
+usecase "<b>UC03.06</b>\nTìm kiếm trên thanh trên" as UC03_06
+usecase "<b>UC03.07</b>\nDùng phím tắt" as UC03_07
+
+UC03_01 .up.> UC_Main : <<extend>>
+UC03_06 .up.> UC_Main : <<extend>>
+UC03_07 .up.> UC_Main : <<extend>>
+
+UC03_02 .up.> UC03_01 : <<extend>>
+UC03_03 .up.> UC03_01 : <<extend>>
+UC03_04 .up.> UC03_01 : <<extend>>
+UC03_05 .up.> UC03_01 : <<extend>>
+
+@enduml

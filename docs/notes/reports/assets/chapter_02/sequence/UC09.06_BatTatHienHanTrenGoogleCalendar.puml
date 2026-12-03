@@ -1,0 +1,176 @@
+@startuml
+mainframe sd Seq_UC09.06_BatTatHienHanTrenGoogleCalendar
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng /\nBộ lập lịch" as ACT #White
+boundary "GUI_SettingsIntegrations" as UI #White
+control "GoogleController" as CTRL #White
+control "PushGoogleCalendar\n(Queue Job)" as JOB #White
+control "GoogleCalendarPushService" as GPUSH #White
+actor "Google Calendar API" as GAPI #White
+entity ": google_connections" as DB_GC #White
+entity ": calendar_sources" as DB_SRC #White
+entity ": tasks" as DB_TSK #White
+
+group alt Luồng bật, đối soát định kỳ và tắt ghi hạn lên Google Calendar (BR09.07)
+    note over of ACT: [Người dùng bật Show my due dates in Google Calendar (Turn on)]
+    autonumber stop
+    ACT -[hidden]-> DB_TSK
+    autonumber resume "<b>##."
+
+    ACT -> UI: Bấm Turn on ở Settings › Integrations\n(Show my due dates in Google Calendar)
+    activate UI
+    UI -> CTRL: POST /google/calendar-push {on: true}
+    activate CTRL
+    CTRL -> DB_GC: Lấy kết nối Google của người dùng
+    activate DB_GC
+    DB_GC -->> CTRL: Bản ghi google_connections
+    deactivate DB_GC
+    CTRL -> CTRL: Kiểm tra quyền ghi calendar.events.owned
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kiểm tra quyền ghi lịch trên kết nối Google
+        note over of ACT: [Thiếu quyền ghi calendar.events.owned]
+        autonumber stop
+        ACT -[hidden]-> DB_TSK
+        autonumber resume "<b>##."
+
+        activate UI
+        activate CTRL
+        CTRL -->> UI: Chuyển hướng kèm thông báo cần bấm Allow the rest
+        deactivate CTRL
+        UI -->> ACT: Hiển thị yêu cầu cấp thêm quyền ghi lịch
+        deactivate UI
+        ref over ACT, DB_TSK : Seq_UC09.04_KetNoiCapQuyenNgatKetNoiGoogle (UC09.04): Cấp thêm quyền ghi Google Calendar
+    else
+        note over of ACT: [Đủ quyền ghi lịch]
+        autonumber stop
+        ACT -[hidden]-> DB_TSK
+        autonumber resume "<b>##."
+
+        activate CTRL
+        CTRL -> DB_SRC: Kiểm tra các nguồn lịch iCal của lịch chính\n(tránh Kairo đọc lại sự kiện do chính mình ghi)
+        activate DB_SRC
+        DB_SRC -->> CTRL: Nguồn link iCal trùng lịch chính (nếu có)
+        deactivate DB_SRC
+        deactivate CTRL
+
+        group opt Tồn tại nguồn link iCal của lịch chính
+            autonumber stop
+            ACT -[hidden]-> DB_TSK
+            autonumber resume "<b>##."
+            ref over ACT, DB_TSK : Seq_UC09.05_ChuyenNguonIcalGoogleSangCalendarAPI (UC09.05): Chuyển nguồn iCal lịch chính sang Calendar API trước
+        end
+
+        activate UI
+        activate CTRL
+        CTRL -> DB_GC: Cập nhật push_calendar = true
+        activate DB_GC
+        DB_GC -->> CTRL: Đã bật push_calendar
+        deactivate DB_GC
+        CTRL -> JOB: PushGoogleCalendar::send(user.id)\n(đưa job đối soát vào hàng đợi)
+        activate JOB
+        JOB -->> CTRL: Đã xếp lịch job
+        deactivate JOB
+        CTRL -->> UI: Chuyển hướng kèm thông báo\n"Kairo is adding your due dates to Google Calendar..."
+        deactivate CTRL
+        UI -->> ACT: Hiển thị trạng thái đang bật ghi hạn
+        deactivate UI
+    end
+else
+    note over of ACT: [Đối soát nền: việc thay đổi (job trễ 30s) hoặc lệnh calendar:push mỗi giờ]
+    autonumber stop
+    ACT -[hidden]-> DB_TSK
+    autonumber resume "<b>##."
+
+    ACT -> JOB: Kích hoạt PushGoogleCalendar (trễ 30s, duy nhất theo người)\nhoặc Bộ lập lịch chạy lệnh calendar:push mỗi giờ
+    activate JOB
+    JOB -> DB_GC: Kiểm tra push_calendar=true, needs_reconnect=false,\nđủ quyền ghi và tài khoản không bị khóa (BR13.03)
+    activate DB_GC
+    DB_GC -->> JOB: Kết nối đủ điều kiện đối soát
+    deactivate DB_GC
+    JOB -> GPUSH: reconcile(user)
+    activate GPUSH
+    GPUSH -> DB_TSK: desired(): lấy việc todo phụ trách có due_at\ntừ 7 ngày trước đến 90 ngày sau (chỉ Due, không Planned)
+    activate DB_TSK
+    DB_TSK -->> GPUSH: Danh sách việc cần ghi\n(khóa kairo=due:{task_id}, kairoApp=1, băm h)
+    deactivate DB_TSK
+    GPUSH -> GAPI: GET /calendars/primary/events\n(privateExtendedProperty=kairoApp=1, tối đa 10 trang)
+    activate GAPI
+    GAPI -->> GPUSH: Các sự kiện Kairo hiện có trên lịch chính
+    deactivate GAPI
+    GPUSH -> GPUSH: Đối chiếu tập mong muốn và hiện có (Kairo luôn thắng):\nlập lệnh POST (thêm), PUT (sửa khi khác nội dung/băm),\nDELETE (xóa thừa hoặc trùng)
+    GPUSH -> GAPI: sendAll(): gửi song song các lệnh POST/PUT/DELETE\ntheo nhóm 8 lệnh (Http::pool; 404/410 khi xóa coi như xong)
+    activate GAPI
+    GAPI -->> GPUSH: Kết quả đồng bộ (hoặc lỗi tạm / invalid_grant)
+    deactivate GAPI
+    GPUSH -->> JOB: Trả [số thêm, số sửa, số xóa] hoặc ngoại lệ\n(lỗi tạm/mất quyền được bỏ qua an toàn, chờ lượt mỗi giờ)
+    deactivate GPUSH
+    deactivate JOB
+else
+    note over of ACT: [Người dùng tắt Show my due dates in Google Calendar (Turn off)]
+    autonumber stop
+    ACT -[hidden]-> DB_TSK
+    autonumber resume "<b>##."
+
+    ACT -> UI: Bấm Turn off ở Settings › Integrations
+    activate UI
+    UI -> CTRL: POST /google/calendar-push {on: false}
+    activate CTRL
+    CTRL -> DB_GC: Đặt push_calendar = false
+    activate DB_GC
+    DB_GC -->> CTRL: Đã cập nhật
+    deactivate DB_GC
+    CTRL -> GPUSH: reconcile(user) (tập mong muốn rỗng)
+    activate GPUSH
+    GPUSH -> GAPI: Đọc sự kiện kairoApp=1 và gửi DELETE xóa toàn bộ
+    activate GAPI
+    GAPI -->> GPUSH: Kết quả xóa hoặc lỗi Google API
+    deactivate GAPI
+    deactivate GPUSH
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kết quả xóa sự kiện Kairo khi tắt
+        note over of ACT: [Xóa thành công]
+        autonumber stop
+        ACT -[hidden]-> DB_TSK
+        autonumber resume "<b>##."
+
+        activate UI
+        activate CTRL
+        activate GPUSH
+        GPUSH -->> CTRL: Trả về số sự kiện đã xóa (removed)
+        deactivate GPUSH
+        CTRL -->> UI: Chuyển hướng kèm\n"Removed N Kairo events from Google Calendar."
+        deactivate CTRL
+        UI -->> ACT: Hiển thị trạng thái đã tắt ghi hạn
+        deactivate UI
+    else
+        note over of ACT: [Xóa thất bại (lỗi mạng hoặc Google từ chối)]
+        autonumber stop
+        ACT -[hidden]-> DB_TSK
+        autonumber resume "<b>##."
+
+        activate UI
+        activate CTRL
+        activate GPUSH
+        GPUSH -->> CTRL: Ném RuntimeException
+        deactivate GPUSH
+        CTRL -> DB_GC: Đặt lại push_calendar = true\n(giữ bật để người dùng còn dọn được)
+        activate DB_GC
+        DB_GC -->> CTRL: Đã khôi phục trạng thái bật
+        deactivate DB_GC
+        CTRL -->> UI: Chuyển hướng kèm thông báo lỗi
+        deactivate CTRL
+        UI -->> ACT: Báo lỗi xóa sự kiện, giữ công tắc ở trạng thái bật
+        deactivate UI
+    end
+end
+@enduml

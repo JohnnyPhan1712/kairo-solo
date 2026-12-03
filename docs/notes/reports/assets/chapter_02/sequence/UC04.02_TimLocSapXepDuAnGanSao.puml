@@ -1,0 +1,89 @@
+@startuml
+mainframe sd Seq_UC04.02_TimLocSapXepDuAnGanSao
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as U #White
+boundary "GUI_Projects &\nSidebar_Starred" as UI #White
+control "ProjectController" as CTRL #White
+control "ProjectService" as SVC #White
+entity ": projects" as DB_P #White
+entity ": project_members" as DB_M #White
+
+U -> UI: Mở trang Projects (GET /projects)
+activate UI
+UI -> CTRL: GET /projects
+activate CTRL
+CTRL -> SVC: listFor(user)
+activate SVC
+SVC -> DB_M: Lấy danh sách dự án người dùng là thành viên\n(vai trò, cờ starred)
+activate DB_M
+DB_M -->> SVC: Các dòng project_members
+deactivate DB_M
+SVC -> DB_P: Lấy thông tin dự án\n(tên, chủ, status, due_date, archived_at, thành viên)
+activate DB_P
+DB_P -->> SVC: Danh sách dự án chưa xóa
+deactivate DB_P
+SVC -->> CTRL: Dữ liệu danh sách dự án
+deactivate SVC
+CTRL -->> UI: Trả trang HTML kèm dữ liệu danh sách
+deactivate CTRL
+UI -->> U: Hiển thị danh sách dự án\n(dự án lưu trữ xếp cuối)
+deactivate UI
+
+U -> UI: Tìm theo tên; lọc Owner, Your role,\nStatus (nhãn / Active / Archived), Starred;\nsắp xếp Name, Due soonest, Status
+activate UI
+UI -> UI: Lọc và sắp xếp trực tiếp trên trình duyệt\n(projects.js projectList; dự án lưu trữ luôn cuối)
+UI -->> U: Hiển thị kết quả lọc\n(không khớp: hiện thông báo kèm nút Clear)
+deactivate UI
+
+group opt Gắn sao hoặc bỏ gắn sao dự án (BR04.04)
+    autonumber stop
+    U -[hidden]-> DB_M
+    autonumber resume "<b>##."
+    U -> UI: Bấm biểu tượng sao trên dòng dự án\nhoặc đầu trang dự án
+    activate UI
+    UI -> CTRL: PATCH /projects/{project}/star
+    activate CTRL
+    CTRL -> CTRL: Kiểm tra ProjectPolicy::star\n(là thành viên và dự án chưa lưu trữ)
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kiểm tra điều kiện gắn sao
+        note over of U: [Dự án đang hoạt động và người dùng là thành viên]
+        autonumber stop
+        U -[hidden]-> DB_M
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -> SVC: toggleStar(project, user)
+        activate SVC
+        SVC -> DB_M: Đảo giá trị project_members.starred\ncủa riêng người dùng hiện tại
+        activate DB_M
+        DB_M -->> SVC: Trạng thái starred mới
+        deactivate DB_M
+        SVC -->> CTRL: Trạng thái starred mới
+        deactivate SVC
+        CTRL -->> UI: Trả JSON { starred }
+        deactivate CTRL
+        activate UI
+        UI -->> U: Cập nhật nút sao và thêm/gỡ dự án\ntại mục Starred trên thanh bên
+        deactivate UI
+    else
+        note over of U: [Dự án đã lưu trữ hoặc không phải thành viên]
+        autonumber stop
+        U -[hidden]-> DB_M
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -->> UI: 403 Forbidden\n('Archived projects are read-only.')
+        deactivate CTRL
+        activate UI
+        UI -->> U: Hiển thị thông báo lỗi, giữ nguyên trạng thái
+        deactivate UI
+    end
+end
+
+@enduml

@@ -1,0 +1,100 @@
+@startuml
+mainframe sd Seq_UC02.01_ThemViecHoacMoc
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng / Biên tập" as USER #White
+boundary "GUI_DanhSachViec" as UI #White
+control "TaskController" as CTRL #White
+control "TaskService" as SVC #White
+control "TaskPresenter" as PRES #White
+entity ": fields" as DB_FIELD #White
+entity ": tasks" as DB_TASK #White
+entity ": task_collaborators" as DB_COL #White
+
+USER -> UI : Bấm Add task (My tasks, dự án, nhóm, ngày Calendar)\nhoặc chọn Add task > Milestone (BR02.10)
+activate UI
+UI -->> USER : Mở ô nhập tiêu đề ngay tại nhóm đang đứng
+deactivate UI
+
+USER -> UI : Gõ tiêu đề và nhấn Enter
+activate UI
+UI -> CTRL : POST /tasks (title, project_id, is_milestone,\ndue nếu từ Calendar, field_values của nhóm)
+activate CTRL
+CTRL -> CTRL : Kiểm TaskRequest (tiêu đề bắt buộc <= 255 ký tự)\nvà kiểm quyền ProjectPolicy::edit nếu là việc dự án
+deactivate CTRL
+deactivate UI
+
+group alt Kiểm tra dữ liệu và quyền tạo việc
+    note over of USER: [Tiêu đề rỗng hoặc quá 255 ký tự (BR02.01)]
+    autonumber stop
+    USER -[hidden]-> DB_COL
+    autonumber resume "<b>##."
+    activate CTRL
+    CTRL -->> UI : Trả 422 kèm lỗi tại trường title
+    deactivate CTRL
+    activate UI
+    UI -->> USER : Báo lỗi tại ô nhập, không tạo việc
+    deactivate UI
+else
+    note over of USER: [Chỉ xem, không thuộc dự án hoặc dự án đã lưu trữ]
+    autonumber stop
+    USER -[hidden]-> DB_COL
+    autonumber resume "<b>##."
+    activate CTRL
+    CTRL -->> UI : Trả 403 Forbidden
+    deactivate CTRL
+    activate UI
+    UI -->> USER : Từ chối thao tác thêm việc
+    deactivate UI
+else
+    note over of USER: [Hợp lệ và có đủ quyền]
+    autonumber stop
+    USER -[hidden]-> DB_COL
+    autonumber resume "<b>##."
+    activate CTRL
+    CTRL -> SVC : create(user, data)
+    activate SVC
+    SVC -> SVC : Đặt status = todo (BR02.01), is_milestone;\nviệc cá nhân giao người tạo, việc dự án để chưa giao
+    SVC -> SVC : Xử lý ngày (TaskDates) và kiểm Field access\ncột due/estimate nếu thuộc dự án (BR03.04)
+    SVC -> DB_FIELD : Mở giao dịch DB: lấy section được chọn hoặc\nsection đầu mặc định (BR03.03) và kiểm field_values
+    activate DB_FIELD
+    DB_FIELD -->> SVC : Trả thông tin section và các field hợp lệ
+    deactivate DB_FIELD
+    SVC -> DB_TASK : Tính position / my_position cuối danh sách\nvà lưu bản ghi việc mới
+    activate DB_TASK
+    DB_TASK -->> SVC : Trả bản ghi Task vừa tạo
+    deactivate DB_TASK
+    deactivate SVC
+    deactivate CTRL
+
+    group opt Việc thuộc dự án (BR02.04)
+        autonumber stop
+        USER -[hidden]-> DB_COL
+        autonumber resume "<b>##."
+        activate SVC
+        SVC -> DB_COL : Hook Task::saved gọi CollaboratorService::follow()\ntự thêm người tạo làm collaborator (không ghi nhật ký)
+        activate DB_COL
+        DB_COL -->> SVC : Xác nhận lưu collaborator
+        deactivate DB_COL
+        deactivate SVC
+    end
+
+    activate CTRL
+    CTRL -> PRES : present(task, user)
+    activate PRES
+    PRES -->> CTRL : Trả JSON chi tiết việc mới
+    deactivate PRES
+    CTRL -->> UI : Trả 201 Created kèm dữ liệu việc mới
+    deactivate CTRL
+    activate UI
+    UI -> UI : Cập nhật $store.tasks; nếu là Milestone mở panel\nđể đặt hạn, ngược lại giữ ô nhập để thêm liên tục
+    UI -->> USER : Hiển thị việc / mốc vừa tạo trên giao diện
+    deactivate UI
+    ref over USER, DB_COL : Seq_UC02.03_XemSuaChiTietViec (UC02.03): Sửa hạn, người phụ trách, field, mô tả ở panel
+end
+@enduml

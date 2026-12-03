@@ -1,0 +1,64 @@
+@startuml
+mainframe sd Seq_UC03.05_XuatDanhSachViecRaCSV
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as U #White
+boundary "GUI_ListView &\nDialog_ExportCSV" as UI #White
+control "MyTasksController" as CTRL #White
+control "CsvService" as SVC #White
+entity ": tasks" as DB_T #White
+entity ": projects / fields" as DB_PF #White
+
+U -> UI: Mở Options trên tab List,\nchọn Export CSV
+activate UI
+UI -->> U: Mở hộp Export CSV (Rows: Current view / All,\nColumns: Shown / All, Include subtasks)
+U -> UI: Chọn tùy chọn và bấm Export
+UI -> CTRL: POST /tasks/export\n(project, rows, columns, subtasks, ids, cols, groups)
+activate CTRL
+CTRL -> CTRL: Kiểm tra đăng nhập và\nProjectPolicy::view (nếu xuất dự án)
+deactivate CTRL
+deactivate UI
+
+group alt Kiểm tra quyền và xuất tệp CSV (BR03.05)
+    note over of U: [Không phải thành viên dự án]
+    autonumber stop
+    U -[hidden]-> DB_PF
+    autonumber resume "<b>##."
+    activate CTRL
+    CTRL -->> UI: 403 Forbidden
+    deactivate CTRL
+    activate UI
+    UI -->> U: Thông báo không có quyền xuất dữ liệu
+    deactivate UI
+else
+    note over of U: [Có quyền xem nơi xuất]
+    autonumber stop
+    U -[hidden]-> DB_PF
+    autonumber resume "<b>##."
+    activate CTRL
+    CTRL -> SVC: export(user, project, params)
+    activate SVC
+    SVC -> DB_PF: Lấy thông tin nơi xuất (slug)\nvà danh sách định nghĩa field
+    activate DB_PF
+    DB_PF -->> SVC: Thông tin dự án / My tasks và fields
+    deactivate DB_PF
+    SVC -> DB_T: Truy vấn việc theo quyền và ids\n(bỏ việc ngoài nơi xuất; thêm việc xong chưa nạp;\nthêm việc con ngay dưới cha nếu bật Include subtasks)
+    activate DB_T
+    DB_T -->> SVC: Tập bản ghi việc theo thứ tự đang hiện
+    deactivate DB_T
+    SVC -> SVC: CsvService::csv() dựng nội dung:\nUTF-8 BOM, dấu phẩy, CRLF, bỏ Planned,\nngày YYYY-MM-DDTHH:mm theo múi giờ người dùng,\ngiờ dạng thập phân, nối '; ' cho nhiều giá trị,\nthêm dấu nháy đơn chống CSV injection
+    SVC -->> CTRL: Luồng tệp CSV\n(không có việc vẫn xuất dòng tiêu đề)
+    deactivate SVC
+    CTRL -->> UI: Phản hồi tải tệp\n{slug}-{ngày}.csv (text/csv)
+    deactivate CTRL
+    activate UI
+    UI -->> U: Trình duyệt tải tệp CSV về máy
+    deactivate UI
+end
+
+@enduml

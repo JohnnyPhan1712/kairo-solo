@@ -1,0 +1,37 @@
+@startuml
+left to right direction
+skinparam dpi 150
+skinparam shadowing false
+skinparam backgroundColor #White
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam nodesep 24
+skinparam ranksep 65
+skinparam usecase {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+  ArrowColor #333333
+}
+
+usecase "<b>08. Quản lý cuộc họp (Meeting)</b>" as UC_Main
+usecase "<b>UC08.01</b>\nXem view Meetings" as UC08_01
+usecase "<b>UC08.02</b>\nLấy biên bản từ\nGoogle Meet" as UC08_02
+usecase "<b>UC08.03</b>\nTự ghi âm cuộc họp\n(Record now)" as UC08_03
+usecase "<b>UC08.04</b>\nXem biên bản,\nduyệt việc gợi ý" as UC08_04
+usecase "<b>UC08.05</b>\nGắn meeting vào dự án,\nđưa về cá nhân" as UC08_05
+usecase "<b>UC08.06</b>\nXóa meeting" as UC08_06
+usecase "<b>UC08.07</b>\nLên lịch họp cho dự án\n(Schedule meeting)" as UC08_07
+usecase "<b>UC08.08</b>\nGắn cuộc họp sắp tới\nvào dự án (Add to project)" as UC08_08
+
+UC08_01 .up.> UC_Main : <<extend>>
+UC08_02 .up.> UC_Main : <<extend>>
+
+UC08_03 .up.> UC08_01 : <<extend>>
+UC08_04 .up.> UC08_01 : <<extend>>
+UC08_05 .up.> UC08_01 : <<extend>>
+UC08_06 .up.> UC08_01 : <<extend>>
+UC08_07 .up.> UC08_01 : <<extend>>
+UC08_08 .up.> UC08_01 : <<extend>>
+
+@enduml

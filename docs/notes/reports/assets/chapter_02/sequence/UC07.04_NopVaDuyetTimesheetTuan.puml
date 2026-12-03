@@ -1,0 +1,171 @@
+@startuml
+mainframe sd Seq_UC07.04_NopVaDuyetTimesheetTuan
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người nộp /\nNgười duyệt" as USER #White
+boundary "GUI_Timesheets\n(My timesheet /\nTime review)" as UI #White
+control "TimesheetController" as CTRL #White
+control "TimesheetService" as SVC #White
+control "TimesheetRowService" as RSVC #White
+entity ": timesheet_rows" as DB_ROW #White
+entity ": time_entries" as DB_TE #White
+entity ": timesheet_submissions" as DB_SUB #White
+entity ": inbox_notifications" as DB_INB #White
+
+USER -> UI: Mở trang Timesheets -> My timesheet\n(hoặc tab Timesheets của một dự án)
+activate UI
+UI -> CTRL: GET /timesheets/{week}?project={id}
+activate CTRL
+CTRL -> SVC: week(user, week, project)
+activate SVC
+SVC -> DB_ROW: Đọc dòng đã thêm/bỏ của tuần (và tự thêm\nGeneral work on project + việc đến hạn nếu Prepopulate bật)
+activate DB_ROW
+DB_ROW -->> SVC: Danh sách dòng tuần
+deactivate DB_ROW
+SVC -> DB_TE: Đọc giờ đã ghi trong tuần (Thứ Hai - Chủ nhật)
+activate DB_TE
+DB_TE -->> SVC: Các lần ghi giờ
+deactivate DB_TE
+SVC -> DB_SUB: Đọc trạng thái nộp của tuần
+activate DB_SUB
+DB_SUB -->> SVC: Trạng thái (Not submitted / In review / Approved / Rejected)
+deactivate DB_SUB
+SVC -->> CTRL: Dữ liệu lưới tuần
+deactivate SVC
+CTRL -->> UI: 200 OK (hiển thị lưới việc x ngày, Billable time, Total time)
+deactivate CTRL
+deactivate UI
+
+group opt Chuẩn bị dòng và ghi giờ trong tuần chưa khóa (BR07.05)
+    autonumber stop
+    USER -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    USER -> UI: Chọn + Add project, + Add task, Copy tasks,\nRemove from timesheet hoặc Clear timesheet
+    activate UI
+    UI -> CTRL: POST / DELETE /timesheets/{week}/rows\nhoặc POST /timesheets/{week}/copy|clear
+    activate CTRL
+    CTRL -> RSVC: Cập nhật cấu trúc dòng theo tuần\n(kiểm tuần chưa khóa)
+    activate RSVC
+    RSVC -> DB_ROW: Lưu / xóa dòng timesheet_rows
+    activate DB_ROW
+    DB_ROW -->> RSVC: Đã cập nhật
+    deactivate DB_ROW
+    RSVC -->> CTRL: Danh sách dòng mới
+    deactivate RSVC
+    CTRL -->> UI: 200 OK
+    deactivate CTRL
+    USER -> UI: Bấm ô của việc (hoặc General work on project) để nhập giờ\n(POST /tasks/{task}/time hoặc POST /projects/{project}/time)
+    deactivate UI
+    ref over USER, DB_INB : Seq_UC07.01_GhiGioDaLam (UC07.01): Ghi, sửa, xóa lần ghi giờ (kiểm 24h và khóa tuần)
+end
+
+group alt Nộp tuần (Submit) hoặc Thu hồi nộp (Recall submission)
+    note over of USER: [Nộp tuần hiện tại hoặc tuần cũ (tuần tương lai không có nút Submit)]
+    autonumber stop
+    USER -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    USER -> UI: Bấm Submit, nhập ghi chú nếu cần và xác nhận
+    activate UI
+    UI -> CTRL: POST /timesheets/{week} (note)
+    activate CTRL
+    CTRL -> SVC: submit(user, week, note)
+    activate SVC
+    SVC -> SVC: Dừng và lưu đồng hồ đang chạy chạm tuần đó (BR07.02)
+    SVC -> DB_SUB: Tạo / cập nhật timesheet_submissions\n(status = submitted / In review)
+    activate DB_SUB
+    DB_SUB -->> SVC: Bản ghi đã nộp
+    deactivate DB_SUB
+    SVC -> DB_INB: Gửi thông báo Inbox tới người duyệt\n(timesheet_reviewer_id nếu chỉ định, không thì Chủ dự án)
+    activate DB_INB
+    DB_INB -->> SVC: Đã thông báo
+    deactivate DB_INB
+    SVC -->> CTRL: Trạng thái In review
+    deactivate SVC
+    CTRL -->> UI: 200 OK (khóa ghi/sửa/xóa của người nộp)
+    deactivate CTRL
+    deactivate UI
+else
+    note over of USER: [Thu hồi nộp khi đang In review (Recall submission)]
+    autonumber stop
+    USER -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    USER -> UI: Bấm Recall submission
+    activate UI
+    UI -> CTRL: DELETE /timesheets/{week}
+    activate CTRL
+    CTRL -> SVC: recall(user, week) (từ chối nếu đã Approved)
+    activate SVC
+    SVC -> DB_SUB: Xóa bản ghi timesheet_submissions
+    activate DB_SUB
+    DB_SUB -->> SVC: Đã xóa
+    deactivate DB_SUB
+    SVC -->> CTRL: Trạng thái Not submitted
+    deactivate SVC
+    CTRL -->> UI: 200 OK (mở khóa để sửa lại)
+    deactivate CTRL
+    deactivate UI
+end
+
+group opt Duyệt tuần ở Time review, Xuất CSV và Nhắc nộp hằng tuần (BR07.05)
+    autonumber stop
+    USER -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    USER -> UI: Người duyệt mở tab Time review
+    activate UI
+    UI -> CTRL: GET /timesheets/{week}/review
+    activate CTRL
+    CTRL -> SVC: review(reviewer, week) (không phải người duyệt trả 403)
+    activate SVC
+    SVC -> DB_SUB: Nạp thẻ từng người (che tên việc, mô tả ở dự án\nngười duyệt chỉ định không tham gia)
+    activate DB_SUB
+    DB_SUB -->> SVC: Danh sách thẻ Time review
+    deactivate DB_SUB
+    SVC -->> CTRL: Dữ liệu Time review
+    deactivate SVC
+    CTRL -->> UI: 200 OK (hiện thẻ từng người, lọc Status/People, Sort)
+    deactivate CTRL
+    USER -> UI: Chọn Approve, Reject (kèm lời), Recall approval\nhoặc Submit on behalf
+    UI -> CTRL: POST /timesheets/{week}/review\n(action, user_id, review_note)
+    activate CTRL
+    CTRL -> SVC: decide(reviewer, targetUser, week, action)\n(kiểm tránh xung đột trạng thái vừa đổi)
+    activate SVC
+    SVC -> DB_SUB: Cập nhật status (approved / rejected / submitted)\nvà reviewed_by, reviewed_at, review_note
+    activate DB_SUB
+    DB_SUB -->> SVC: Đã cập nhật
+    deactivate DB_SUB
+    SVC -> DB_INB: Gửi thông báo kết quả vào Inbox người nộp
+    activate DB_INB
+    DB_INB -->> SVC: Đã thông báo
+    deactivate DB_INB
+    SVC -->> CTRL: Trạng thái mới
+    deactivate SVC
+    CTRL -->> UI: 200 OK (cập nhật trạng thái; Approved khóa mọi người)
+    deactivate CTRL
+    USER -> UI: Chọn Export CSV (khoảng ngày tối đa 1 năm)
+    UI -> CTRL: GET /timesheets/export?scope=mine|reviews&from=&to=
+    activate CTRL
+    CTRL -> RSVC: Xuất tệp CSV (cùng luật che dự án đã rời / không tham gia)
+    activate RSVC
+    RSVC -> DB_TE: Đọc giờ trong khoảng chọn
+    activate DB_TE
+    DB_TE -->> RSVC: Dữ liệu giờ
+    deactivate DB_TE
+    RSVC -->> CTRL: Luồng CSV
+    deactivate RSVC
+    CTRL -->> UI: 200 OK (tải tệp CSV)
+    deactivate CTRL
+    deactivate UI
+    SVC -> DB_INB: Nhắc nộp định kỳ (SendNotifications -> TimesheetService::remind\ntheo ngày/giờ nhắc từng người, bỏ qua nếu Pause/Out of office)
+    activate SVC
+    activate DB_INB
+    DB_INB -->> SVC: Đã tạo nhắc nộp Inbox
+    deactivate DB_INB
+    deactivate SVC
+end
+
+@enduml

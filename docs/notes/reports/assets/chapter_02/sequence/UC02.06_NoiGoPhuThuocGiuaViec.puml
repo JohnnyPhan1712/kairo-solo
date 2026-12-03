@@ -1,0 +1,117 @@
+@startuml
+mainframe sd Seq_UC02.06_NoiGoPhuThuocGiuaViec
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Biên tập / Chủ dự án" as USER #White
+boundary "GUI_ViecVaTimeline" as UI #White
+control "TaskDependencyController" as CTRL #White
+control "TaskDependencyService" as SVC #White
+control "TaskPresenter" as PRES #White
+entity ": tasks" as DB_TASK #White
+entity ": task_dependencies" as DB_DEP #White
+entity ": audit_logs" as DB_AUDIT #White
+
+group alt Chọn thao tác phụ thuộc kiểu FS (BR02.11)
+    note over of USER: [Nối phụ thuộc (A Blocked by B)]
+    autonumber stop
+    USER -[hidden]-> DB_AUDIT
+    autonumber resume "<b>##."
+    USER -> UI : Mở Dependencies > Add dependencies trên panel việc A\n(hoặc kéo chấm thanh B thả lên thanh A trên Timeline,\nhoặc chọn nhiều việc > Create dependencies)
+    activate UI
+    UI -> UI : Danh sách chọn gợi ý việc cùng dự án,\nbỏ sẵn A, việc đã nối và việc gây vòng
+    UI -> CTRL : POST /tasks/{task}/dependencies (blocked_by_id)
+    activate CTRL
+    CTRL -> CTRL : Kiểm tra TaskPolicy::update trên việc A
+    CTRL -> DB_TASK : Tìm việc chặn B theo blocked_by_id
+    activate DB_TASK
+    DB_TASK -->> CTRL : Trả thông tin việc chặn B
+    deactivate DB_TASK
+    CTRL -> SVC : add(task, blocker)
+    activate SVC
+    SVC -> SVC : Kiểm cùng dự án (project_id khác null & bằng nhau)\nvà không tự nối (task_id != blocked_by_id)
+    SVC -> DB_DEP : Kiểm trùng/ngược cặp (A, B) và duyệt đồ thị\nwaitsFor(B, A) chống tạo vòng trực tiếp hoặc gián tiếp
+    activate DB_DEP
+    DB_DEP -->> SVC : Trả kết quả kiểm tra ràng buộc
+    deactivate DB_DEP
+    deactivate SVC
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra ràng buộc phụ thuộc (BR02.11)
+        note over of USER: [Vi phạm (khác dự án, tự nối, đã nối hoặc tạo vòng)]
+        autonumber stop
+        USER -[hidden]-> DB_AUDIT
+        autonumber resume "<b>##."
+        activate SVC
+        SVC -->> CTRL : Ném ValidationException kèm lý do cụ thể
+        deactivate SVC
+        activate CTRL
+        CTRL -->> UI : Trả 422 Unprocessable Entity
+        deactivate CTRL
+        activate UI
+        UI -->> USER : Báo lỗi, không lưu liên kết\n(nối nhiều việc trên Timeline thì bỏ qua cặp lỗi và báo lý do)
+        deactivate UI
+    else
+        note over of USER: [Hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_AUDIT
+        autonumber resume "<b>##."
+        activate SVC
+        SVC -> DB_DEP : Chèn bản ghi (task_id, blocked_by_id)
+        activate DB_DEP
+        DB_DEP -->> SVC : Xác nhận lưu liên kết
+        deactivate DB_DEP
+        SVC -> DB_AUDIT : Ghi nhật ký hành động 'dependency_added'
+        activate DB_AUDIT
+        DB_AUDIT -->> SVC : Xác nhận ghi lịch sử
+        deactivate DB_AUDIT
+        SVC -->> CTRL : Hoàn tất nối phụ thuộc
+        deactivate SVC
+        activate CTRL
+        CTRL -> PRES : present(task, user)
+        activate PRES
+        PRES -->> CTRL : Trả JSON chi tiết việc kèm phụ thuộc mới
+        deactivate PRES
+        CTRL -->> UI : Trả 201 Created
+        deactivate CTRL
+        activate UI
+        UI -->> USER : Việc A hiện đồng hồ cát nếu B chưa xong;\ntô đỏ mũi tên và ngày nếu có xung đột hạn
+        deactivate UI
+    end
+else
+    note over of USER: [Gỡ phụ thuộc giữa hai việc]
+    autonumber stop
+    USER -[hidden]-> DB_AUDIT
+    autonumber resume "<b>##."
+    USER -> UI : Bấm nút "x" ở dòng Blocked by / Blocking trong panel\nhoặc bấm vào mũi tên phụ thuộc trên Timeline
+    activate UI
+    UI -> CTRL : DELETE /tasks/{task}/dependencies/{blocker}
+    activate CTRL
+    CTRL -> CTRL : Kiểm tra TaskPolicy::update trên việc A
+    CTRL -> SVC : remove(task, blocker)
+    activate SVC
+    SVC -> DB_DEP : Xóa bản ghi (task_id, blocked_by_id)
+    activate DB_DEP
+    DB_DEP -->> SVC : Xác nhận đã xóa liên kết
+    deactivate DB_DEP
+    SVC -> DB_AUDIT : Ghi nhật ký hành động 'dependency_removed'
+    activate DB_AUDIT
+    DB_AUDIT -->> SVC : Xác nhận ghi lịch sử
+    deactivate DB_AUDIT
+    SVC -->> CTRL : Hoàn tất gỡ phụ thuộc
+    deactivate SVC
+    CTRL -> PRES : present(task, user)
+    activate PRES
+    PRES -->> CTRL : Trả JSON việc sau khi gỡ
+    deactivate PRES
+    CTRL -->> UI : Trả 200 OK
+    deactivate CTRL
+    UI -->> USER : Xóa mũi tên phụ thuộc và cập nhật trạng thái chờ
+    deactivate UI
+end
+@enduml

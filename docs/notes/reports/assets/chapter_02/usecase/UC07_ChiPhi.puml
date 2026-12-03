@@ -1,0 +1,30 @@
+@startuml
+left to right direction
+skinparam dpi 150
+skinparam shadowing false
+skinparam backgroundColor #White
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam nodesep 28
+skinparam ranksep 65
+skinparam usecase {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+  ArrowColor #333333
+}
+
+usecase "<b>07. Quản lý chi phí & Timesheet</b>" as UC_Main
+usecase "<b>UC07.01</b>\nGhi giờ đã làm" as UC07_01
+usecase "<b>UC07.02</b>\nBấm giờ bằng đồng hồ" as UC07_02
+usecase "<b>UC07.03</b>\nĐặt budget, đơn giá\nvà theo dõi chi phí" as UC07_03
+usecase "<b>UC07.04</b>\nNộp và duyệt\ntimesheet tuần" as UC07_04
+
+UC07_01 .up.> UC_Main : <<extend>>
+UC07_03 .up.> UC_Main : <<extend>>
+UC07_04 .up.> UC_Main : <<extend>>
+
+UC07_02 .up.> UC07_01 : <<extend>>
+UC07_04 ..> UC07_01 : <<include>>
+
+@enduml

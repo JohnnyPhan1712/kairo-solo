@@ -1,0 +1,81 @@
+@startuml
+mainframe sd Seq_UC13.02_XemNhatKyThaoTac
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Quản trị viên" as ADM #White
+boundary "GUI_AdminAuditLog" as UI #White
+control "EnsureUserIsAdmin" as MW #White
+control "Admin/AuditLogController" as CTRL #White
+entity ": audit_logs" as DB_LOG #White
+entity ": users" as DB_USER #White
+
+ADM -> UI: Mở Admin console > tab Audit log\n(hoặc nộp form lọc GET: user, action, from, to)
+activate UI
+UI -> MW: GET /admin/audit-logs?user=&action=&from=&to=
+activate MW
+MW -> MW: Kiểm tra người dùng có role = admin
+deactivate MW
+deactivate UI
+
+group alt Kiểm tra quyền quản trị
+    note over of ADM: [Không phải quản trị viên]
+    autonumber stop
+    ADM -[hidden]-> DB_USER
+    autonumber resume "<b>##."
+    activate MW
+    MW -->> UI: Trả HTTP 403 Forbidden
+    deactivate MW
+    activate UI
+    UI -->> ADM: Hiển thị trang lỗi 403
+    deactivate UI
+else
+    note over of ADM: [Là quản trị viên]
+    autonumber stop
+    ADM -[hidden]-> DB_USER
+    autonumber resume "<b>##."
+    activate MW
+    MW -> CTRL: Chuyển yêu cầu tới index(request)
+    deactivate MW
+    activate CTRL
+    CTRL -> CTRL: Validate bộ lọc: user (system hoặc số nguyên),\naction, from / to (YYYY-MM-DD, to >= from)
+    deactivate CTRL
+
+    group alt Kết quả kiểm tra tham số bộ lọc
+        note over of ADM: [Bộ lọc sai định dạng, To trước From hoặc user không hợp lệ]
+        autonumber stop
+        ADM -[hidden]-> DB_USER
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -->> UI: Trả lỗi validation HTTP 422
+        deactivate CTRL
+        activate UI
+        UI -->> ADM: Hiển thị thông báo lỗi bộ lọc
+        deactivate UI
+    else
+        note over of ADM: [Bộ lọc hợp lệ (BR13.04, BR12.01)]
+        autonumber stop
+        ADM -[hidden]-> DB_USER
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -> CTRL: Quy đổi mốc ngày from (đầu ngày) và to (cuối ngày)\ntừ múi giờ của quản trị viên sang UTC
+        CTRL -> DB_LOG: Chỉ SELECT 7 cột siêu dữ liệu:\nid, user_id, action, auditable_type, auditable_id, ip, created_at\n(không đọc old_values, new_values, user_agent, BR13.04);\nxếp mới nhất trước, phân trang 25 dòng (withQueryString)
+        activate DB_LOG
+        DB_LOG -->> CTRL: Trang dòng nhật ký chỉ gồm siêu dữ liệu
+        deactivate DB_LOG
+        CTRL -> DB_USER: Nạp tên người thao tác (user:id,name) và danh sách\nngười lọc bằng WHERE EXISTS trên audit_logs
+        activate DB_USER
+        DB_USER -->> CTRL: Danh sách tên người dùng phục vụ hiển thị và lọc
+        deactivate DB_USER
+        CTRL -->> UI: Trả view chỉ đọc admin/audit\n(kèm AuditLog::ACTIONS, múi giờ, bộ lọc hiện tại)
+        deactivate CTRL
+        activate UI
+        UI -->> ADM: Hiển thị bảng nhật ký (When, User/System,\nAction, Object loại + #mã, IP address) và phân trang 25 dòng
+        deactivate UI
+    end
+end
+@enduml

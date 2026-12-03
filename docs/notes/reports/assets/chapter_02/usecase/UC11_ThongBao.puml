@@ -1,0 +1,26 @@
+@startuml
+left to right direction
+skinparam dpi 150
+skinparam shadowing false
+skinparam backgroundColor #White
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam nodesep 28
+skinparam ranksep 65
+skinparam usecase {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+  ArrowColor #333333
+}
+
+usecase "<b>11. Thông báo & Dashboard</b>" as UC_Main
+usecase "<b>UC11.01</b>\nCài đặt thông báo,\ngửi email thử" as UC11_01
+usecase "<b>UC11.02</b>\nGửi email nhắc theo hạn,\nemail buổi sáng, email gom" as UC11_02
+usecase "<b>UC11.03</b>\nXem Dashboard của\nMy tasks hoặc dự án" as UC11_03
+
+UC11_01 .up.> UC_Main : <<extend>>
+UC11_02 .up.> UC_Main : <<extend>>
+UC11_03 .up.> UC_Main : <<extend>>
+
+@enduml

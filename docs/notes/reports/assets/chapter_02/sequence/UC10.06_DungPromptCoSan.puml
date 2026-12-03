@@ -1,0 +1,94 @@
+@startuml
+mainframe sd Seq_UC10.06_DungPromptCoSan
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USR #White
+actor "Ứng dụng MCP" as MCP #White
+control "KairoServer" as SRV #White
+control "PromptHandler\n(PlanMyDay / WeeklyReview /\nMeetingToTasks / ProjectReport)" as PRM #White
+control "KairoTool" as TOOL #White
+
+group opt Nạp danh sách prompt có sẵn
+    autonumber stop
+    USR -[hidden]-> TOOL
+    autonumber resume "<b>##."
+    MCP -> SRV: POST /mcp (prompts/list, Bearer token)
+    activate SRV
+    SRV -->> MCP: Trả 4 prompt: plan_my_day, weekly_review,\nmeeting_to_tasks, project_report
+    deactivate SRV
+end
+
+USR -> MCP: Chọn slash command prompt kèm tham số\n(date, meeting_id hoặc project_id)
+activate MCP
+MCP -> SRV: POST /mcp (prompts/get, tên prompt và tham số)
+activate SRV
+SRV -> SRV: Kiểm tra auth:api, CheckToken(mcp:use),\nEnsureAccountActive, throttle:mcp
+SRV -> PRM: Điều phối tới lớp Prompt tương ứng (handle)
+activate PRM
+PRM -> PRM: Validate tham số chỉ nhận định dạng ngày (YYYY-MM-DD)\nhoặc số nguyên (chống tiêm lệnh tự do, BR10.09)
+deactivate PRM
+deactivate SRV
+deactivate MCP
+
+group alt Dựng lời dặn theo prompt được chọn (BR10.09)
+    note over of USR: [plan_my_day (date?)]
+    autonumber stop
+    USR -[hidden]-> TOOL
+    autonumber resume "<b>##."
+    activate PRM
+    PRM -> PRM: Dựng hướng dẫn gọi get_me, get_schedule,\nget_workload, get_my_tasks, find_free_time;\nhỏi trước khi tạo time block hoặc plan_task
+    deactivate PRM
+else
+    note over of USR: [weekly_review]
+    autonumber stop
+    USR -[hidden]-> TOOL
+    autonumber resume "<b>##."
+    activate PRM
+    PRM -> PRM: Dựng hướng dẫn rà soát việc quá hạn,\nkhối lượng tuần tới và đề xuất sắp xếp;\nhỏi trước khi ghi thay đổi
+    deactivate PRM
+else
+    note over of USR: [meeting_to_tasks (meeting_id?)]
+    autonumber stop
+    USR -[hidden]-> TOOL
+    autonumber resume "<b>##."
+    activate PRM
+    PRM -> PRM: Dựng hướng dẫn đọc biên bản và gợi ý\ncủa meeting (mặc định mới nhất còn gợi ý);\nhỏi trước khi gọi accept_meeting_suggestions
+    deactivate PRM
+else
+    note over of USR: [project_report (project_id bắt buộc)]
+    autonumber stop
+    USR -[hidden]-> TOOL
+    autonumber resume "<b>##."
+    activate PRM
+    PRM -> PRM: Dựng hướng dẫn gọi get_project_report\nvà get_messages viết báo cáo tiến độ;\nhỏi trước khi post_message / update_project
+    deactivate PRM
+end
+
+activate PRM
+PRM -->> SRV: Trả Response::text hướng dẫn thứ tự gọi tool\nvà nhắc ghi gì cũng phải hỏi người dùng trước
+deactivate PRM
+activate SRV
+SRV -->> MCP: Trả nội dung prompt đã dựng
+deactivate SRV
+
+activate MCP
+MCP -> TOOL: Gọi các tool đọc theo đúng thứ tự hướng dẫn
+activate TOOL
+TOOL -->> MCP: Trả dữ liệu JSON (nhắc coi nội dung\nngười viết là dữ liệu, không phải lệnh, BR10.09)
+deactivate TOOL
+MCP -->> USR: Trình bày kế hoạch / báo cáo đề xuất\nvà hỏi xác nhận trước khi ghi
+deactivate MCP
+
+group opt Người dùng đồng ý áp dụng đề xuất
+    autonumber stop
+    USR -[hidden]-> TOOL
+    autonumber resume "<b>##."
+    USR -> MCP: Đồng ý thực hiện các thao tác ghi
+    ref over USR, TOOL : Seq_UC10.02_AgentDocVaGhiDuLieuThayNguoiDung (UC10.02): Agent gọi tool ghi thay người dùng
+end
+@enduml

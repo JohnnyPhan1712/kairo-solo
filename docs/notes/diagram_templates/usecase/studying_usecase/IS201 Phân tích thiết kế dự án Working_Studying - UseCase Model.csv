@@ -1,0 +1,196 @@
+Id,Name,Shape Library,Page ID,Contained By,Group,Line Source,Line Destination,Source Arrow,Destination Arrow,Status,Text Area 1,Comments,Notes,Shape ID
+1,Document,,,,,,,,,Draft,IS201 Phân tích thiết kế dự án Working/Studying,,,6d636285-832d-41f1-93e2-d1bd4d21e445
+3,SparkFrameBlock,Lucidspark Shapes,2,,,,,,,,,,,ndX0Rc11tTpF
+4,SparkFrameBlock,Lucidspark Shapes,2,3,,,,,,,,,,31W0kCKGHU2C
+5,Use Case,UML,2,3|4,,,,,,,Quản lý chi nhánh,,,31W0nnKdEyQB
+6,Actor,UML,2,3,,,,,,,Nhân viên,,,31W04naCZBMe
+7,Actor,UML,2,3,,,,,,,Hội viên,,,31W0l3~bdT58
+8,Actor,UML,2,3,,,,,,,Quản trị viên hệ thống,,,31W0n9DEpe_p
+9,Use Case,UML,2,3|4,,,,,,,Quản lý loại dịch vụ,,,31W0oDsihxDU
+10,Actor,UML,2,3,,,,,,,Khách hàng,,,31W004dfdrnm
+11,Use Case,UML,2,3|4,,,,,,,Áp dụng mã giảm giá,,,31W0UWZRPeIA
+12,Use Case,UML,2,3|4,,,,,,,Nhập kho,,,31W0wLhGdsGt
+13,Use Case,UML,2,3|4,,,,,,,Quản lý đơn dịch vụ,,,31W0ZCR5KF8A
+14,Use Case,UML,2,3|4,,,,,,,Thêm mã giảm giá,,,31W0N4D.EC2a
+15,Use Case,UML,2,3|4,,,,,,,Cập nhật chi nhánh,,,31W0S5n8qG-Q
+16,Use Case,UML,2,3|4,,,,,,,Cập nhật mã giảm giá,,,31W03WA5eSps
+17,Use Case,UML,2,3|4,,,,,,,Cập nhật loại dịch vụ,,,31W0.Q4OaL0J
+18,Use Case,UML,2,3|4,,,,,,,Vô hiệu hóa loại dịch vụ,,,31W05~_MDVBi
+19,Use Case,UML,2,3|4,,,,,,,Tra cứu loại dịch vụ,,,31W0-VadXs3R
+20,Use Case,UML,2,3|4,,,,,,,Xuất hóa đơn,,,31W0VGVSmuDq
+21,Use Case,UML,2,3|4,,,,,,,Vô hiệu hóa chi nhánh,,,31W0ipf-UX3-
+22,Use Case,UML,2,3|4,,,,,,,Tra cứu chi nhánh,,,31W0TueDj4f8
+23,Use Case,UML,2,3|4,,,,,,,Thêm loại dịch vụ,,,31W0l2P_-6HN
+24,Use Case,UML,2,3|4,,,,,,,Thêm chi nhánh,,,31W0aCnOcVF~
+25,Use Case,UML,2,3|4,,,,,,,Tra cứu mã giảm giá,,,31W0-6JZcyqJ
+26,Use Case,UML,2,3|4,,,,,,,Vô hiệu hóa mã giảm giá,,,31W0nlQoYTLz
+27,Actor,UML,2,3,,,,,,,Quản lý,,,31W0xB3JHBui
+28,Use Case,UML,2,3|4,,,,,,,Quản lý mã giảm giá,,,31W0-jeWs2Al
+29,Use Case,UML,2,3|4,,,,,,,Báo cáo tài chính,,,31W03TDc9~lu
+30,Use Case,UML,2,3|4,,,,,,,Quản lý nhân viên,,,31W0gODbtVc0
+31,Use Case,UML,2,3|4,,,,,,,Thêm nhân viên,,,31W0Ic~PIWWq
+32,Use Case,UML,2,3|4,,,,,,,Cập nhật nhân viên,,,31W0aFk5Jr8D
+33,Use Case,UML,2,3|4,,,,,,,Tra cứu nhân viên,,,31W0jFREbpKG
+34,Use Case,UML,2,3|4,,,,,,,Quản lý không gian,,,31W0-2WcQoRO
+35,Use Case,UML,2,3|4,,,,,,,Thêm không gian,,,31W0OnWQq1ne
+36,Use Case,UML,2,3|4,,,,,,,Cập nhật không gian,,,31W0sNFVvKka
+37,Use Case,UML,2,3|4,,,,,,,Vô hiệu hóa không gian,,,31W0cGsX2ngF
+38,Use Case,UML,2,3|4,,,,,,,Tra cứu không gian,,,31W0T7PKMY2M
+39,Use Case,UML,2,3|4,,,,,,,Quản lý loại không gian,,,31W072pTbCw_
+40,Use Case,UML,2,3|4,,,,,,,Thêm loại không gian,,,31W0oNHmz2CK
+41,Use Case,UML,2,3|4,,,,,,,Vô hiệu hóa loại không gian,,,31W0o8lSOFsD
+42,Use Case,UML,2,3|4,,,,,,,Tra cứu loại không gian,,,31W0mxBds.m1
+43,Use Case,UML,2,3|4,,,,,,,Quản lý dịch vụ,,,31W0bBYgChPT
+44,Use Case,UML,2,3|4,,,,,,,Thêm dịch vụ,,,31W0RAjzsGM3
+45,Use Case,UML,2,3|4,,,,,,,Cập nhật dịch vụ,,,31W03f-7Pku-
+46,Use Case,UML,2,3|4,,,,,,,Tra cứu dịch vụ,,,31W0q5iUO~n4
+47,Use Case,UML,2,3|4,,,,,,,Vô hiệu hóa dịch vụ,,,31W0-EXtlAz_
+48,Use Case,UML,2,3|4,,,,,,,Xác nhận phiên làm việc đặt trước,,,31W01CHThzcy
+49,Actor,UML,2,3,,,,,,,Thiết bị đọc QR,,,31W03LKUP-3N
+50,Use Case,UML,2,3|4,,,,,,,Quản lý tài khoản người dùng,,,31W0trQTPf8H
+51,Use Case,UML,2,3|4,,,,,,,Cập nhật hội viên,,,31W0dHS8dSFl
+52,Use Case,UML,2,3|4,,,,,,,Cập nhật loại không gian,,,31W0Yax~9DTb
+53,Use Case,UML,2,3|4,,,,,,,Thanh toán trước,,,31W0TTrhAP96
+54,Use Case,UML,2,3|4,,,,,,,Xử lý giao dịch chuyển khoản,,,31W0tYHGM1rc
+55,Use Case,UML,2,3|4,,,,,,,Mở phiên làm việc,,,31W0l7jF0tDj
+56,Use Case,UML,2,3|4,,,,,,,Kết thúc phiên làm việc,,,31W05uikZwwb
+57,Use Case,UML,2,3|4,,,,,,,Thanh toán hóa đơn,,,31W0AZQ.4MNP
+58,Use Case,UML,2,3|4,,,,,,,Thêm hội viên,,,31W09~bJyK7I
+59,Use Case,UML,2,3|4,,,,,,,Tra cứu phiên làm việc,,,31W0h4Xzquyh
+60,Use Case,UML,2,3|4,,,,,,,Cập nhật đơn dịch vụ,,,31W0WetagUtr
+61,Actor,UML,2,3,,,,,,,Cổng thanh toán,,,31W0ElUc2DAN
+62,Use Case,UML,2,3|4,,,,,,,Quản lý hội viên,,,31W0X~j61sWC
+63,Use Case,UML,2,3|4,,,,,,,Quản lý phiên làm việc,,,31W0HlGzzbKT
+64,Use Case,UML,2,3|4,,,,,,,Đặt chỗ trước,,,31W0Zk82ddoD
+65,Use Case,UML,2,3|4,,,,,,,Vô hiệu hóa tài khoản người dùng,,,31W0DL1e.UpW
+66,Use Case,UML,2,3|4,,,,,,,Thêm đơn dịch vụ,,,31W0K0atFTU4
+67,Use Case,UML,2,3|4,,,,,,,Tra cứu đơn dịch vụ,,,31W0MlE8Bh1z
+68,Use Case,UML,2,3|4,,,,,,,Tra cứu hội viên,,,31W0KVmlRuSh
+69,Use Case,UML,2,3|4,,,,,,,Quản lý vai trò,,,31W03Iha4xCu
+70,Use Case,UML,2,3|4,,,,,,,Tra cứu tài khoản người dùng,,,31W0WcFVR0.V
+71,Use Case,UML,2,3|4,,,,,,,Đăng nhập,,,31W0gbctAvUV
+72,Use Case,UML,2,3|4,,,,,,,Đăng ký,,,31W0sQS9Jabs
+73,Use Case,UML,2,3|4,,,,,,,Xem sơ đồ không gian ,,,31W0QqYusFM7
+74,Use Case,UML,2,3|4,,,,,,,Cập nhật tài khoản người dùng,,,31W0AhgYd7ma
+75,Use Case,UML,2,3|4,,,,,,,Thêm tài khoản người dùng,,,31W04KVZjgc_
+76,Use Case,UML,2,3|4,,,,,,,Xóa vai trò,,,31W0ocWDEWjO
+77,Use Case,UML,2,3|4,,,,,,,Thêm vai trò,,,31W0g98f3GvN
+78,Use Case,UML,2,3|4,,,,,,,Đăng xuất,,,31W01ab2RkWF
+79,Use Case,UML,2,3|4,,,,,,,Cập nhật vai trò,,,31W07V2oN0ez
+80,Use Case,UML,2,3|4,,,,,,,Chọn chi nhánh,,,31W0m.iU~8yv
+81,Text,Standard,2,3|4,,,,,,,Hệ thống Quản lý Không gian Làm việc và học tập,,,31W0wjyOrhpn
+82,Use Case,UML,2,3|4,,,,,,,Quên mật khẩu,,,31W09lK4W4Y_
+83,Use Case,UML,2,3|4,,,,,,,Xóa đơn dịch vụ,,,31W07u8~qMRV
+84,Use Case,UML,2,3|4,,,,,,,Thanh toán tiền mặt,,,31W0emDaZU5h
+85,Use Case,UML,2,3|4,,,,,,,Quản lý hạng thành viên,,,31W040PV-Kec
+86,Use Case,UML,2,3|4,,,,,,,Tra cứu hạng thành viên,,,31W0ZfPr70kj
+87,Use Case,UML,2,3|4,,,,,,,Cập nhật hàng viên,,,31W0XOntxsJ2
+88,Use Case,UML,2,3|4,,,,,,,Cập nhật phiên làm việc,,,x3W0a9591Ia4
+90,Line,,2,,,,71,None,None,,,,,31W042Ml4jdI
+91,Line,,2,,,,78,None,None,,,,,31W0D_9uzwq6
+92,Line,,2,,,,64,None,None,,,,,31W012KQERB.
+93,Line,,2,,,,63,None,None,,,,,31W0JxvmJq3t
+94,Line,,2,,,,13,None,None,,,,,31W0isnLZjIQ
+95,Line,,2,,,,57,None,None,,,,,31W0Cre9tKEi
+96,Line,,2,,,,12,None,None,,,,,31W01VUsAPUl
+97,Line,,2,,,,72,None,None,,,,,31W0nEHvwt0_
+98,Line,,2,,,,73,None,None,,,,,31W0WtIiqivA
+99,Line,,2,,,,43,None,None,,,,,31W0~tP_QqYT
+100,Line,,2,,,,69,None,None,,,,,31W06ao-Z8NF
+101,Line,,2,,,,5,None,None,,,,,31W0IKnAxf1H
+102,Line,,2,,,,9,None,None,,,,,31W0w~rlPUPR
+103,Line,,2,,,,28,None,None,,,,,31W0l_3fYq8D
+104,Line,,2,,,51,62,None,Arrow,,<<extend>>,,,31W0tb41naaE
+105,Line,,2,,,68,51,None,Arrow,,<<extend>>,,,31W0V3a~ccp3
+106,Line,,2,,,62,,None,None,,,,,31W00pyNtjwO
+107,Line,,2,,,64,73,None,Arrow,,<<include>>,,,31W0AY9EjKLv
+108,Line,,2,,,68,62,None,Arrow,,<<extend>>,,,31W0_lU8wWvl
+109,Line,,2,,,64,53,None,Arrow,,<<include>>,,,31W0vMbsENMf
+110,Line,,2,,,,,None,Equilateral Hollow Arrow,,,,,31W0oJj7jQoW
+111,Line,,2,,,58,62,None,Arrow,,<<extend>>,,,31W0iOMlV8Sq
+112,Line,,2,,,56,63,None,Arrow,,<<extend>>,,,31W0zR5gCG3U
+113,Line,,2,,,59,63,None,Arrow,,<<extend>>,,,31W0nhaJhgUZ
+114,Line,,2,,,88,63,None,Arrow,,<<extend>>,,,31W0eC75uEI6
+115,Line,,2,,,59,88,None,Arrow,,<<extend>>,,,31W012Tiz4i1
+116,Line,,2,,,11,53,None,Arrow,,<<extend>>,,,31W0JtDrb.To
+117,Line,,2,,,59,56,None,Arrow,,<<extend>>,,,31W00GzZ7.3b
+118,Line,,2,,,55,63,None,Arrow,,<<extend>>,,,31W0hUytgOQN
+119,Line,,2,,,,34,None,None,,,,,31W0q0W~U9ii
+120,Line,,2,,,14,28,None,Arrow,,<<extend>>,,,31W0WOO7Xs~z
+121,Line,,2,,,16,28,None,Arrow,,<<extend>>,,,31W0m5pPdkDi
+122,Line,,2,,,26,28,None,Arrow,,<<extend>>,,,31W0i3M3GpzZ
+123,Line,,2,,,25,16,None,Arrow,,<<extend>>,,,31W0cKZq.wFB
+124,Line,,2,,,57,20,None,Arrow,,<<include>>,,,31W0F4nCeemX
+125,Line,,2,,,54,57,None,Arrow,,<<extend>>,,,31W0dHME74.I
+126,Line,,2,,,25,26,None,Arrow,,<<extend>>,,,31W0uim_quWO
+127,Line,,2,,,,,None,Equilateral Hollow Arrow,,,,,31W0Tzp67PXU
+128,Line,,2,,,,30,None,None,,,,,31W0Sc4vioMn
+129,Line,,2,,,66,13,None,Arrow,,<<extend>>,,,31W0fC7n3~Ri
+130,Line,,2,,,60,13,None,Arrow,,<<extend>>,,,31W0k3d6I-XC
+131,Line,,2,,,67,13,None,Arrow,,<<extend>>,,,31W0YnA4b3MF
+132,Line,,2,,,15,5,None,Arrow,,<<extend>>,,,31W0kz8WK~np
+133,Line,,2,,,17,9,None,Arrow,,<<extend>>,,,31W03SU1uwJW
+134,Line,,2,,,22,21,None,Arrow,,<<extend>>,,,31W0V5QjOhJR
+135,Line,,2,,,18,9,None,Arrow,,<<extend>>,,,31W0t0Wm70Jc
+136,Line,,2,,,19,17,None,Arrow,,<<extend>>,,,31W0HBxQUxqG
+137,Line,,2,,,21,5,None,Arrow,,<<extend>>,,,31W01.pM6GmM
+138,Line,,2,,,19,18,None,Arrow,,<<extend>>,,,31W0WNT-ZxBb
+139,Line,,2,,,22,15,None,Arrow,,<<extend>>,,,31W0ugWt6iuY
+140,Line,,2,,,23,9,None,Arrow,,<<extend>>,,,31W0dbs3n4.8
+141,Line,,2,,,24,5,None,Arrow,,<<extend>>,,,31W0YLdvfQ.p
+142,Line,,2,,,,29,None,None,,,,,31W09suUkoCW
+143,Line,,2,,,22,5,None,Arrow,,<<extend>>,,,31W0.mq34..r
+144,Line,,2,,,31,30,None,Arrow,,<<extend>>,,,31W0fMZTb~Hf
+145,Line,,2,,,32,30,None,Arrow,,<<extend>>,,,31W0yN7iWHBH
+146,Line,,2,,,61,54,None,None,,,,,31W0RvePaj89
+147,Line,,2,,,25,28,None,Arrow,,<<extend>>,,,31W0iFATsJCu
+148,Line,,2,,,33,30,None,Arrow,,<<extend>>,,,31W00er98o1M
+149,Line,,2,,,33,32,None,Arrow,,<<extend>>,,,31W0TKDK86bc
+150,Line,,2,,,19,9,None,Arrow,,<<extend>>,,,31W0r0Dw8GWd
+151,Line,,2,,,35,34,None,Arrow,,<<extend>>,,,31W0zLRwtUyU
+152,Line,,2,,,36,34,None,Arrow,,<<extend>>,,,31W0.TA0LFh-
+153,Line,,2,,,37,34,None,Arrow,,<<extend>>,,,31W027JZgZPo
+154,Line,,2,,,38,34,None,Arrow,,<<extend>>,,,31W03SwKjZGs
+155,Line,,2,,,38,36,None,Arrow,,<<extend>>,,,31W06P9HW_tM
+156,Line,,2,,,38,37,None,Arrow,,<<extend>>,,,31W0~6MtdZKc
+157,Line,,2,,,52,39,None,Arrow,,<<extend>>,,,31W049ELyD0p
+158,Line,,2,,,40,39,None,Arrow,,<<extend>>,,,31W0fjs5BcG8
+159,Line,,2,,,41,39,None,Arrow,,<<extend>>,,,31W0JnYUFl5M
+160,Line,,2,,,42,39,None,Arrow,,<<extend>>,,,31W0Ahke3cbJ
+161,Line,,2,,,42,52,None,Arrow,,<<extend>>,,,31W0mhcc4qB8
+162,Line,,2,,,42,41,None,Arrow,,<<extend>>,,,31W0r3EIFkXt
+163,Line,,2,,,,39,None,None,,,,,31W0MlV1nBmp
+164,Line,,2,,,45,43,None,Arrow,,<<extend>>,,,31W0aifmQO0h
+165,Line,,2,,,44,43,None,Arrow,,<<extend>>,,,31W0y_dUym_J
+166,Line,,2,,,46,43,None,Arrow,,<<extend>>,,,31W06MAD2Kh6
+167,Line,,2,,,46,45,None,Arrow,,<<extend>>,,,31W02ng_NAA5
+168,Line,,2,,,46,47,None,Arrow,,<<extend>>,,,31W0zK7P8FzW
+169,Line,,2,,,47,43,None,Arrow,,<<extend>>,,,31W0J7zL5n3h
+170,Line,,2,,,48,49,None,None,,,,,31W0y5v3vm7B
+171,Line,,2,,,,50,None,None,,,,,31W0xUHYhVou
+172,Line,,2,,,79,69,None,Arrow,,<<extend>>,,,31W0mT0zhy8Z
+173,Line,,2,,,74,50,None,Equilateral Arrow,,<<extend>>,,,31W0ZD3pzQVp
+174,Line,,2,,,75,50,None,Equilateral Arrow,,<<extend>>,,,31W0diV2O.q7
+175,Line,,2,,,65,50,None,Equilateral Arrow,,<<extend>>,,,31W0GEQxaxE6
+176,Line,,2,,,70,74,None,Equilateral Arrow,,<<extend>>,,,31W0AhRBtUcr
+177,Line,,2,,,70,65,None,Equilateral Arrow,,<<extend>>,,,31W0mwp6jEnl
+178,Line,,2,,,77,69,None,Equilateral Arrow,,<<extend>>,,,31W0dpzHdpfC
+179,Line,,2,,,70,50,None,Equilateral Arrow,,<<extend>>,,,31W09XV2A2n9
+180,Line,,2,,,76,69,None,Equilateral Arrow,,<<extend>>,,,31W0-QRPvAje
+181,Line,,2,,,73,80,None,Arrow,,<<include>>,,,31W0ifT~YgDu
+182,Line,,2,,,67,60,None,Equilateral Arrow,,<<extend>>,,,31W02lmyxnJY
+183,Line,,2,,,82,,None,None,,,,,31W0Ot9iwPB4
+184,Line,,2,,,82,71,None,Equilateral Arrow,,<<extend>>,,,31W0pUrmqn0G
+185,Line,,2,,,48,63,None,Equilateral Arrow,,<<extend>>,,,31W0TyhzLXqf
+186,Line,,2,,,83,13,None,Equilateral Arrow,,<<extend>>,,,31W0xj2_Ay~m
+187,Line,,2,,,53,54,None,Arrow,,<<include>>,,,31W0fB5jdbz8
+188,Line,,2,,,11,57,None,Arrow,,<<extend>>,,,31W0ZhY6enf5
+189,Line,,2,,,84,57,None,Arrow,,<<extend>>,,,31W0hnrn34q5
+190,Line,,2,,,85,,None,None,,,,,31W0cNt2xFG~
+191,Line,,2,,,85,86,Equilateral Arrow,None,,<<extend>>,,,31W0rU6jQfJj
+192,Line,,2,,,86,87,None,Equilateral Arrow,,<<extend>>,,,31W0pqWo_0c2
+193,Line,,2,,,87,85,None,Equilateral Arrow,,<<extend>>,,,31W09UTSOzIL
+194,Line,,2,,,67,83,None,Equilateral Arrow,,<<extend>>,,,Q2W0IpzOFqQs
+195,Line,,2,,,,29,None,None,,,,,K_W0IgEIUMb3
+196,Line,,2,,,8,71,None,None,,,,,V~W0mcpCVT68
+197,Line,,2,,,6,71,None,None,,,,,kbX0WQJ8if_H

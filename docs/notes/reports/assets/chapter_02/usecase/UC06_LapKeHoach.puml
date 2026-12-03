@@ -1,0 +1,29 @@
+@startuml
+left to right direction
+skinparam dpi 150
+skinparam shadowing false
+skinparam backgroundColor #White
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam nodesep 28
+skinparam ranksep 65
+skinparam usecase {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+  ArrowColor #333333
+}
+
+usecase "<b>06. Lập kế hoạch</b>\n<b>(Planner & Schedule)</b>" as UC_Main
+usecase "<b>UC06.01</b>\nXem Planner và Schedule\n(Day, Week, Month)" as UC06_01
+usecase "<b>UC06.02</b>\nLên kế hoạch cho việc:\nđặt ngày kế hoạch, xếp khung giờ" as UC06_02
+usecase "<b>UC06.03</b>\nSửa, xóa khối giờ,\nxử lý khối lỡ" as UC06_03
+usecase "<b>UC06.04</b>\nRà việc đầu ngày\n(popup Your day)" as UC06_04
+
+UC06_01 .up.> UC_Main : <<extend>>
+UC06_04 .up.> UC_Main : <<extend>>
+
+UC06_02 .up.> UC06_01 : <<extend>>
+UC06_03 .up.> UC06_01 : <<extend>>
+
+@enduml

@@ -1,0 +1,145 @@
+@startuml
+mainframe sd Seq_UC07.02_BamGioBangDongHo
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USER #White
+boundary "GUI_List /\nPanel / Thẻ Dock" as UI #White
+control "TimerController" as CTRL #White
+control "TimerService" as SVC #White
+control "SendNotifications" as CMD #White
+entity ": timers" as DB_TMR #White
+entity ": time_entries" as DB_TE #White
+entity ": inbox_notifications" as DB_INB #White
+
+USER -> UI: Bấm nút Start timer ở ô Actual (List) hoặc panel việc
+activate UI
+UI -> CTRL: POST /tasks/{task}/timer
+activate CTRL
+CTRL -> SVC: start(user, task)
+activate SVC
+SVC -> SVC: Kiểm Task::tracksTimeFor (BR07.01)\nvà tuần hiện tại chưa bị khóa (In review / Approved -> 422)
+SVC -> DB_TMR: Kiểm tra người dùng có đồng hồ đang chạy không
+activate DB_TMR
+DB_TMR -->> SVC: Đồng hồ hiện tại (nếu có)
+deactivate DB_TMR
+deactivate SVC
+deactivate CTRL
+deactivate UI
+
+group opt Đang có đồng hồ chạy trên việc khác (BR07.02)
+    autonumber stop
+    USER -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    activate CTRL
+    activate SVC
+    SVC -> DB_TMR: Xóa bản ghi đồng hồ cũ
+    activate DB_TMR
+    DB_TMR -->> SVC: Đã xóa
+    deactivate DB_TMR
+    SVC -> DB_TE: Tự động dừng, chia theo ngày địa phương\nvà lưu giờ việc cũ (bỏ < 1 phút, cắt phần vượt 24h/ngày)
+    activate DB_TE
+    DB_TE -->> SVC: Đã lưu giờ cũ
+    deactivate DB_TE
+    deactivate SVC
+    deactivate CTRL
+end
+
+activate UI
+activate CTRL
+activate SVC
+SVC -> DB_TMR: Tạo bản ghi mới (user_id, task_id, started_at)
+activate DB_TMR
+DB_TMR -->> SVC: Đồng hồ đang chạy
+deactivate DB_TMR
+SVC -->> CTRL: Thông tin đồng hồ mới (+ kết quả dừng việc cũ nếu có)
+deactivate SVC
+CTRL -->> UI: 200 OK (running timer)
+deactivate CTRL
+UI -> UI: Hiện chấm vuông + số phút ở ô Actual\nvà thẻ đồng hồ góc phải (chạy ngay cả khi đóng trình duyệt)
+deactivate UI
+
+group alt Dừng đồng hồ (thủ công, nộp tuần hoặc tự dừng quá 12 giờ)
+    note over of USER: [Người dùng bấm Stop (hoặc nộp tuần / tắt Time tracking My tasks)]
+    autonumber stop
+    USER -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    USER -> UI: Bấm chấm vuông ở ô Actual hoặc nút Stop ở thẻ góc phải
+    activate UI
+    UI -> CTRL: DELETE /timer
+    activate CTRL
+    CTRL -> SVC: stop(user)
+    activate SVC
+    SVC -> DB_TMR: Đọc và xóa bản ghi đồng hồ của user
+    activate DB_TMR
+    DB_TMR -->> SVC: Bản ghi timer (task_id, started_at)
+    deactivate DB_TMR
+    SVC -> SVC: Tính thời lượng chạy và kiểm lại quyền tracksTimeFor
+    deactivate SVC
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra thời lượng và quyền lúc dừng (BR07.02)
+        note over of USER: [Thời lượng >= 1 phút và còn quyền ghi giờ]
+        autonumber stop
+        USER -[hidden]-> DB_INB
+        autonumber resume "<b>##."
+        activate CTRL
+        activate SVC
+        SVC -> SVC: Chia đoạn theo từng ngày địa phương\n(qua nửa đêm chia hai), kiểm giới hạn 24h/ngày
+        SVC -> DB_TE: Lưu các bản ghi time_entries hợp lệ\n(phần vượt 24h bị bỏ kèm ghi chú)
+        activate DB_TE
+        DB_TE -->> SVC: Đã lưu
+        deactivate DB_TE
+        SVC -->> CTRL: Số phút đã lưu (+ ghi chú nếu cắt 24h)
+        deactivate SVC
+        CTRL -->> UI: 200 OK (cập nhật Actual time, báo đã ghi)
+        deactivate CTRL
+        activate UI
+        UI -> UI: Ẩn thẻ đồng hồ, cập nhật số giờ ở List và panel
+        deactivate UI
+    else
+        note over of USER: [Dưới 1 phút hoặc không còn quyền ghi giờ]
+        autonumber stop
+        USER -[hidden]-> DB_INB
+        autonumber resume "<b>##."
+        activate CTRL
+        activate SVC
+        SVC -->> CTRL: Không lưu time_entries\n(báo dưới 1 phút hoặc "this time was not saved")
+        deactivate SVC
+        CTRL -->> UI: 200 OK (kèm thông báo không lưu)
+        deactivate CTRL
+        activate UI
+        UI -> UI: Ẩn thẻ đồng hồ, hiển thị thông báo
+        deactivate UI
+    end
+else
+    note over of USER: [Đồng hồ chạy quá 12 giờ — tự dừng bởi notifications:send (BR07.02)]
+    autonumber stop
+    USER -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    CMD -> SVC: stopForgotten() (chạy mỗi phút qua notifications:send)
+    activate CMD
+    activate SVC
+    SVC -> DB_TMR: Tìm và xóa các đồng hồ có started_at quá 12 giờ
+    activate DB_TMR
+    DB_TMR -->> SVC: Danh sách đồng hồ quá hạn
+    deactivate DB_TMR
+    SVC -> DB_TE: Lưu đúng 12 giờ (chia theo ngày, giới hạn 24h/ngày)
+    activate DB_TE
+    DB_TE -->> SVC: Đã lưu
+    deactivate DB_TE
+    SVC -> DB_INB: Tạo thông báo Inbox báo đồng hồ đã tự dừng
+    activate DB_INB
+    DB_INB -->> SVC: Đã tạo thông báo
+    deactivate DB_INB
+    SVC -->> CMD: Hoàn tất xử lý đồng hồ quên tắt
+    deactivate SVC
+    deactivate CMD
+end
+
+@enduml

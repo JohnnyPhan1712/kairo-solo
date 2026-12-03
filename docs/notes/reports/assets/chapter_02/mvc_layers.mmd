@@ -1,13 +1,14 @@
 flowchart LR
-    B["Trình duyệt<br/>Blade + Alpine.js"] -->|"HTTP + CSRF"| R["Route<br/>routes/modules/*.php"]
-    R --> MW["Middleware<br/>auth, EnsureAccountActive,<br/>EnsureUserIsAdmin, NoStoreHtml"]
-    MW --> C["Controller<br/>TaskController, TimeBlockController..."]
-    C -->|"validate, FormRequest"| V1["Kiểm tra đầu vào"]
-    C -->|"authorize"| P["Policy<br/>TaskPolicy, ProjectPolicy..."]
-    C --> S["Service<br/>TaskService, PlannerService,<br/>IcsSyncService, AuditService..."]
-    S --> M["Model (Eloquent)<br/>Task, TimeBlock, Project...<br/>trait Auditable"]
-    M --> DB[("MySQL")]
-    C -->|"HTML"| VW["View<br/>Blade, component dùng chung"]
-    C -->|"JSON (kéo thả, tự lưu)"| B
+    B["Trình duyệt<br/>Blade + Alpine.js"] -->|"HTTP + CSRF"| R["Route<br/>routes/modules/*.php (15 file)"]
+    R --> MW["Middleware<br/>auth, EnsureAccountActive,<br/>EnsurePasswordChanged,<br/>EnsureUserIsAdmin, NoStoreHtml"]
+    MW --> C["Controller (46 lớp)<br/>TaskController, TimeBlockController,<br/>MeetingController, TimesheetController..."]
+    C -->|"FormRequest / validate"| V1["Kiểm tra đầu vào"]
+    C -->|"authorize"| P["Policy (13 lớp)<br/>TaskPolicy, ProjectPolicy, PagePolicy..."]
+    C --> S["Service (44 lớp)<br/>TaskService, PlannerService, MeetingService,<br/>TimesheetService, AuditService..."]
+    S --> M["Model (34 Eloquent)<br/>trait Auditable"]
+    M --> DB[("MySQL 8<br/>37 bảng nghiệp vụ")]
+    C -->|"HTML"| VW["View<br/>Blade, shared/*, components/*"]
+    C -->|"JSON"| B
     VW --> B
-    J["Bộ lập lịch, webhook email,<br/>link .ics xuất"] --> S
+    MCP["MCP Server (app/Mcp/)<br/>OAuth2 Passport · 42 Tool · 4 Prompt"] --> S
+    J["Scheduler · Queue Jobs (app/Jobs/)<br/>Mailgun MIME Webhook · Link iCal"] --> S

@@ -1,0 +1,99 @@
+@startuml
+mainframe sd Seq_UC09.07_DangKyLichKeHoachVaoUngDungLich
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as U #White
+actor "Ứng dụng lịch ngoài" as CALAPP #White
+boundary "GUI_SettingsSchedule" as UI #White
+control "PlanFeedController" as CTRL #White
+control "PlanFeedService" as SVC #White
+entity ": users" as DB_USR #White
+entity ": time_blocks" as DB_BLK #White
+entity ": tasks" as DB_TSK #White
+
+group alt Pha 1: Tạo hoặc đặt lại liên kết iCal kế hoạch (BR09.09)
+    note over of U: [Tạo link lần đầu (Create link) hoặc đổi link mới (Reset link + xác nhận)]
+    autonumber stop
+    U -[hidden]-> DB_TSK
+    autonumber resume "<b>##."
+
+    U -> UI: Mở Settings › Schedule, mục Subscribe to your plan,\nbấm Create link (hoặc Reset link rồi xác nhận)
+    activate UI
+    UI -> CTRL: POST /settings/plan-calendar (throttle 10/phút)
+    activate CTRL
+    CTRL -> CTRL: Sinh token ngẫu nhiên 40 ký tự hex\n(User::newToken(), NFR12)
+    CTRL -> DB_USR: Mã hóa và lưu users.calendar_token (NFR05)\n(nếu Reset thì link cũ mất hiệu lực ngay)
+    activate DB_USR
+    DB_USR -->> CTRL: Đã lưu calendar_token
+    deactivate DB_USR
+    CTRL -->> UI: Chuyển hướng về Settings › Schedule\nkèm thông báo "New link ready..."
+    deactivate CTRL
+    UI -->> U: Giữ hộp mở, hiển thị link /ical/{user}/{token}.ics\nvà nút Copy
+    deactivate UI
+    U -> CALAPP: Sao chép và dán link vào ứng dụng lịch\n(Google Calendar, Apple Calendar, Outlook)
+end
+
+group alt Pha 2: Ứng dụng lịch ngoài tải tệp .ics định kỳ (không session/cookie)
+    note over of U: [Vượt giới hạn tần suất (quá 60 lần/phút theo IP)]
+    autonumber stop
+    U -[hidden]-> DB_TSK
+    autonumber resume "<b>##."
+
+    CALAPP -> CTRL: GET /ical/{user}/{token}.ics (ngoài nhóm web)
+    activate CTRL
+    CTRL -->> CALAPP: 429 Too Many Requests
+    deactivate CTRL
+else
+    note over of U: [Trong giới hạn tần suất: xác thực token]
+    autonumber stop
+    U -[hidden]-> DB_TSK
+    autonumber resume "<b>##."
+
+    CALAPP -> CTRL: GET /ical/{user}/{token}.ics (ngoài nhóm web)
+    activate CTRL
+    CTRL -> DB_USR: Tìm người dùng theo id với is_locked = false
+    activate DB_USR
+    DB_USR -->> CTRL: Bản ghi người dùng (hoặc không tìm thấy)
+    deactivate DB_USR
+    CTRL -> CTRL: Giải mã calendar_token (Crypt::decryptString)\nvà so khớp token bằng hash_equals (NFR12)
+    deactivate CTRL
+
+    group alt Kết quả xác thực người dùng và token
+        note over of U: [Sai token, đã reset, chưa tạo link, lỗi giải mã hoặc tài khoản bị khóa]
+        autonumber stop
+        U -[hidden]-> DB_TSK
+        autonumber resume "<b>##."
+
+        activate CTRL
+        CTRL -->> CALAPP: 404 Not Found
+        deactivate CTRL
+    else
+        note over of U: [Token hợp lệ và tài khoản đang hoạt động]
+        autonumber stop
+        U -[hidden]-> DB_TSK
+        autonumber resume "<b>##."
+
+        activate CTRL
+        CTRL -> SVC: build(owner)
+        activate SVC
+        SVC -> DB_BLK: Lấy các khối giờ từ 30 ngày trước đến 90 ngày sau\n(gắn việc còn quyền xem visibleTo, bỏ Trash)
+        activate DB_BLK
+        DB_BLK -->> SVC: Danh sách time_blocks kèm thông tin việc
+        deactivate DB_BLK
+        SVC -> DB_TSK: Lấy việc todo phụ trách có planned_on\ntừ 30 ngày trước đến 90 ngày sau (visibleTo)
+        activate DB_TSK
+        DB_TSK -->> SVC: Danh sách việc có ngày kế hoạch
+        deactivate DB_TSK
+        SVC -> SVC: Tạo VCalendar: khối giờ thành VEVENT có giờ\n(UID block-{id}@host, việc xong thêm "✓ "), planned_on\nthành VEVENT cả ngày (UID planned-{id}@host, không xuất hạn)
+        SVC -->> CTRL: Chuỗi nội dung iCalendar (.ics)
+        deactivate SVC
+        CTRL -->> CALAPP: 200 OK (Content-Type: text/calendar,\nCache-Control: private, max-age=300)
+        deactivate CTRL
+    end
+end
+@enduml

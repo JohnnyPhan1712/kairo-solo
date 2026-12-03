@@ -1,0 +1,113 @@
+@startuml
+mainframe sd Seq_UC06.03_SuaXoaKhoiGioXuLyKhoiLo
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng\n(Chủ khối)" as USER #White
+boundary "GUI_Schedule /\nPlanner" as UI #White
+control "TimeBlockController" as CTRL #White
+control "PlannerService" as SVC #White
+entity ": time_blocks" as DB_BLK #White
+entity ": tasks" as DB_TASK #White
+entity ": audit_logs" as DB_AUD #White
+
+group alt Thao tác sửa, xóa khối giờ hoặc xử lý khối lỡ
+    note over of USER: [Dời giờ hoặc đổi độ dài khối (kéo lưới / kéo cột Planner / sửa thời lượng)]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Kéo thân khối, kéo cạnh dưới (bước 15 phút),\nkéo sang ngày khác hoặc sửa số thời lượng ở Planner
+    activate UI
+    UI -> UI: Kiểm sơ bộ hạn trên trình duyệt (BR06.04)
+    UI -> CTRL: PATCH /time-blocks/{block} (start, end)
+    activate CTRL
+    CTRL -> CTRL: Kiểm TimeBlockPolicy::manage\n(khối của người khác trả 403)
+    CTRL -> SVC: move(block, start, end)
+    activate SVC
+    SVC -> DB_TASK: Đọc hạn due_at và trạng thái việc
+    activate DB_TASK
+    DB_TASK -->> SVC: Thông tin việc
+    deactivate DB_TASK
+    SVC -> SVC: Kiểm BR06.02 (end > start, chưa qua, không chồng\nkhối cùng việc) và checkTimes BR06.04 (không sau hạn trừ quá hạn)
+    deactivate SVC
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra khung giờ mới
+        note over of USER: [Hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        activate CTRL
+        activate SVC
+        SVC -> DB_BLK: Cập nhật start_at, end_at\n(không ghi audit_logs, BR06.02)
+        activate DB_BLK
+        DB_BLK -->> SVC: Khối đã cập nhật
+        deactivate DB_BLK
+        SVC -> SVC: Tính warnings chồng giờ (BR06.03)\nvà trễ hạn (BR06.04)
+        SVC -->> CTRL: Khối mới + warnings
+        deactivate SVC
+        CTRL -->> UI: 200 OK (block, warnings)
+        deactivate CTRL
+        activate UI
+        UI -> UI: Cập nhật khối, hiện toast\n"Moved ... / Changed the length of ..." kèm Undo (giờ cũ)
+        deactivate UI
+    else
+        note over of USER: [Giờ không hợp lệ hoặc kết thúc sau hạn việc chưa quá hạn]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        activate CTRL
+        activate SVC
+        SVC -->> CTRL: Từ chối cập nhật
+        deactivate SVC
+        CTRL -->> UI: 422 Unprocessable Entity
+        deactivate CTRL
+        activate UI
+        UI -> UI: Đưa khối về chỗ cũ, hiện thông báo lỗi
+        deactivate UI
+    end
+else
+    note over of USER: [Xóa khối giờ (nút X trên khối, BR06.02, BR12.07)]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Bấm nút X xóa khối giờ trên lưới
+    activate UI
+    UI -> CTRL: DELETE /time-blocks/{block}
+    activate CTRL
+    CTRL -> CTRL: Kiểm TimeBlockPolicy::manage (sai trả 403)
+    CTRL -> SVC: Xóa khối trong AuditService::batch
+    activate SVC
+    SVC -> DB_BLK: Xóa bản ghi time_blocks (không vào Trash)
+    activate DB_BLK
+    DB_BLK -->> SVC: Đã xóa
+    deactivate DB_BLK
+    SVC -> DB_AUD: Ghi nhật ký xóa theo lô batch_id
+    activate DB_AUD
+    DB_AUD -->> SVC: Đã ghi lô
+    deactivate DB_AUD
+    SVC -->> CTRL: Trả batch_id
+    deactivate SVC
+    CTRL -->> UI: 200 OK (batch_id)
+    deactivate CTRL
+    UI -> UI: Gỡ khối (việc hết khối về khay Unscheduled),\nhiện toast có nút Undo
+    deactivate UI
+    ref over USER, DB_AUD : Seq_UC12.01_HoanTacThaoTacVuaLam (UC12.01): Hoàn tác khôi phục đúng khối giờ theo batch_id
+else
+    note over of USER: [Xử lý khối lỡ (BR06.07 — trạng thái suy ra khi mọi khối đã end_at <= now)]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Thấy khối lỡ ("missed") trên lưới hoặc việc ở cột\nFrom previous days (hệ thống không tự dời / tự xóa)
+    activate UI
+    UI -> UI: Người dùng chọn thao tác sẵn có:\ndời khối (nhánh 1), xóa khối (nhánh 2),\nkéo sang cột ngày (UC06.02) hoặc đánh dấu hoàn thành
+    deactivate UI
+    ref over USER, DB_AUD : Seq_UC06.02_LenKeHoachChoViec (UC06.02): Đặt lại ngày kế hoạch hoặc kéo thêm khối mới
+end
+
+@enduml

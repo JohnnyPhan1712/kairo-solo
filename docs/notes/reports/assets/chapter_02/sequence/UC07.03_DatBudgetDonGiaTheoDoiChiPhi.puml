@@ -1,0 +1,145 @@
+@startuml
+mainframe sd Seq_UC07.03_DatBudgetDonGiaTheoDoiChiPhi
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Chủ dự án" as OWNER #White
+boundary "GUI_ProjectSettings\n/ Dashboard" as UI #White
+control "BudgetController" as CTRL #White
+control "BudgetService" as SVC #White
+control "SendNotifications" as CMD #White
+entity ": project_budgets" as DB_BDG #White
+entity ": project_rates" as DB_RATE #White
+entity ": time_entries /\ntasks" as DB_TE #White
+entity ": inbox_notifications" as DB_INB #White
+
+OWNER -> UI: Mở Project settings -> Time & budget\n(yêu cầu dự án đã bật Time tracking)
+activate UI
+UI -> CTRL: GET /projects/{project}/budget
+activate CTRL
+CTRL -> CTRL: Kiểm quyền Chủ dự án (BR07.03;\nngười khác gọi thẳng trả 403, không lộ tiền)
+CTRL -> SVC: Lấy cấu hình budget và đơn giá
+activate SVC
+SVC -> DB_BDG: Đọc project_budgets
+activate DB_BDG
+DB_BDG -->> SVC: Thông tin budget
+deactivate DB_BDG
+SVC -> DB_RATE: Đọc project_rates (gồm cả người đã rời dự án)
+activate DB_RATE
+DB_RATE -->> SVC: Bảng đơn giá theo người
+deactivate DB_RATE
+SVC -->> CTRL: Cấu hình hiện tại
+deactivate SVC
+CTRL -->> UI: 200 OK (hiển thị tab Time & budget)
+deactivate CTRL
+deactivate UI
+
+OWNER -> UI: Bật Budget, chọn kiểu (Costs / Time), nhập mức budget,\nCurrency, đơn giá, Included time entries và Notify me at
+activate UI
+UI -> CTRL: PUT /projects/{project}/budget\n(mỗi ô tự lưu ngay)
+activate CTRL
+CTRL -> CTRL: Kiểm quyền Chủ dự án và dự án chưa lưu trữ
+CTRL -> SVC: update(project, payload)
+activate SVC
+SVC -> SVC: Kiểm tính hợp lệ của số liệu\n(alert_percent 1-99, số dương)
+deactivate SVC
+deactivate CTRL
+deactivate UI
+
+group alt Kết quả kiểm tra dữ liệu thiết lập Budget (BR07.03, BR07.04)
+    note over of OWNER: [Hợp lệ]
+    autonumber stop
+    OWNER -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    activate CTRL
+    activate SVC
+    SVC -> DB_BDG: Lưu project_budgets (giữ riêng amount/minutes;\nđổi kiểu, mức, entries hoặc ngưỡng thì đặt alerted = 0)
+    activate DB_BDG
+    DB_BDG -->> SVC: Đã lưu budget
+    deactivate DB_BDG
+    SVC -> DB_RATE: Cập nhật project_rates (đổi giá tính lại cả giờ cũ)
+    activate DB_RATE
+    DB_RATE -->> SVC: Đã lưu đơn giá
+    deactivate DB_RATE
+    SVC -->> CTRL: Cấu hình đã lưu
+    deactivate SVC
+    CTRL -->> UI: 200 OK
+    deactivate CTRL
+else
+    note over of OWNER: [Số không hợp lệ hoặc dự án lưu trữ / không phải Chủ dự án]
+    autonumber stop
+    OWNER -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    activate CTRL
+    activate SVC
+    SVC -->> CTRL: Từ chối lưu
+    deactivate SVC
+    CTRL -->> UI: 422 Unprocessable Entity (hoặc 403)
+    deactivate CTRL
+    activate UI
+    UI -> UI: Báo lỗi, trả ô nhập về giá trị đã lưu
+    deactivate UI
+end
+
+group opt Theo dõi chi phí và tiến độ ngân sách trên Dashboard (BR07.03, BR11.03)
+    autonumber stop
+    OWNER -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    OWNER -> UI: Mở tab Dashboard của dự án
+    activate UI
+    UI -> CTRL: GET /projects/{project}/budget?period=all|week|month
+    activate CTRL
+    CTRL -> SVC: summary(project, period)
+    activate SVC
+    SVC -> DB_BDG: Đọc cấu hình budget (kind, entries, currency)
+    activate DB_BDG
+    DB_BDG -->> SVC: Cấu hình budget
+    deactivate DB_BDG
+    SVC -> DB_RATE: Đọc đơn giá từng người (chưa có tính 0)
+    activate DB_RATE
+    DB_RATE -->> SVC: Đơn giá
+    deactivate DB_RATE
+    SVC -> DB_TE: Tổng hợp SQL (phút x đơn giá / 60) theo Included\ntime entries cho Actual, Estimated, Cost over time và số thiếu
+    activate DB_TE
+    DB_TE -->> SVC: Số liệu chi phí / giờ và danh sách thiếu
+    deactivate DB_TE
+    SVC -->> CTRL: Dữ liệu Dashboard Budget
+    deactivate SVC
+    CTRL -->> UI: 200 OK (khối Budget, Remaining, Cost over time,\ncột Cost ở Time by member; nút mở nhanh mục thiếu)
+    deactivate CTRL
+    deactivate UI
+end
+
+group opt Cảnh báo chạm ngưỡng 80% và 100% mỗi phút (BR07.04)
+    autonumber stop
+    OWNER -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    CMD -> SVC: alerts() (chạy mỗi phút qua notifications:send)
+    activate CMD
+    activate SVC
+    SVC -> DB_BDG: Lọc dự án bật Time tracking và Budget,\nđã nhập số, chưa lưu trữ, chưa xóa
+    activate DB_BDG
+    DB_BDG -->> SVC: Danh sách project_budgets
+    deactivate DB_BDG
+    SVC -> DB_TE: Tính Actual theo kiểu đang chọn và Included time entries
+    activate DB_TE
+    DB_TE -->> SVC: Tỉ lệ sử dụng ngân sách
+    deactivate DB_TE
+    SVC -> DB_BDG: Nếu vượt ngưỡng alert_percent hoặc 100% chưa báo\n(nhảy qua cả hai chỉ báo 100%): cập nhật alerted
+    activate DB_BDG
+    DB_BDG -->> SVC: Đã cập nhật mốc đã báo
+    deactivate DB_BDG
+    SVC -> DB_INB: Gửi cảnh báo vào Inbox Chủ dự án\n(không kèm số tiền; bỏ qua nếu tài khoản khóa)
+    activate DB_INB
+    DB_INB -->> SVC: Đã gửi cảnh báo
+    deactivate DB_INB
+    SVC -->> CMD: Hoàn tất lượt kiểm tra cảnh báo
+    deactivate SVC
+    deactivate CMD
+end
+
+@enduml

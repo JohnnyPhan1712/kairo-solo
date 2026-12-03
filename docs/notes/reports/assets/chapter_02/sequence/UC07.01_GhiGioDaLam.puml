@@ -1,0 +1,165 @@
+@startuml
+mainframe sd Seq_UC07.01_GhiGioDaLam
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng\n(Chủ dự án / Editor /\nChủ My tasks)" as USER #White
+boundary "GUI_List /\nPanel việc" as UI #White
+control "TimeEntryController" as CTRL #White
+control "TimeEntryService" as SVC #White
+entity ": tasks /\nprojects" as DB_TP #White
+entity ": time_entries" as DB_TE #White
+entity ": timesheet_submissions" as DB_TS #White
+entity ": audit_logs" as DB_AUD #White
+
+group opt Bật hoặc tắt Time tracking (BR07.01)
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Bật/tắt Time tracking ở Project settings,\nnút + thêm field, tab Timesheets hoặc Delete field\n(hoặc công tắc Options của My tasks)
+    activate UI
+    UI -> CTRL: Cập nhật công tắc Time tracking\n(Project / ViewController / ProfileController::saveDisplay)
+    activate CTRL
+    CTRL -> DB_TP: Lưu projects.time_tracking hoặc users.time_tracking\n(tắt My tasks sẽ dừng đồng hồ trước; giữ nguyên số liệu đã ghi)
+    activate DB_TP
+    DB_TP -->> CTRL: Đã lưu trạng thái
+    deactivate DB_TP
+    CTRL -->> UI: 200 OK (hiện / ẩn cột Actual time và khối Time)
+    deactivate CTRL
+    deactivate UI
+end
+
+USER -> UI: Bấm ô Actual time (List) hoặc dòng Actual (panel việc)
+activate UI
+UI -> CTRL: GET /tasks/{task}/time
+activate CTRL
+CTRL -> SVC: of(task, user)
+activate SVC
+SVC -> DB_TE: Đọc danh sách lần ghi của việc thuộc dự án hiện tại\n(dự án tắt / việc riêng chỉ lấy giờ của chính mình)
+activate DB_TE
+DB_TE -->> SVC: Danh sách time_entries
+deactivate DB_TE
+SVC -->> CTRL: Các lần ghi và tổng giờ so với Estimate
+deactivate SVC
+CTRL -->> UI: 200 OK (mở popup Time entries;\nViewer hoặc dự án lưu trữ chỉ xem)
+deactivate CTRL
+deactivate UI
+
+group alt Thao tác ghi mới, sửa hoặc xóa lần ghi giờ (BR07.01)
+    note over of USER: [Thêm lần ghi giờ mới (Add time)]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Nhập thời lượng (1 phút - 24 giờ), ngày (<= 1 năm tới),\nBilling, Description (<= 500 ký tự), bấm Add time
+    activate UI
+    UI -> CTRL: POST /tasks/{task}/time
+    activate CTRL
+    CTRL -> SVC: log(task, user, payload)
+    activate SVC
+    SVC -> DB_TP: Kiểm Task::tracksTimeFor (dự án bật hoặc\nMy tasks bật + mình phụ trách; chưa Trash / lưu trữ)
+    activate DB_TP
+    DB_TP -->> SVC: Kết quả kiểm tra quyền ghi giờ
+    deactivate DB_TP
+    SVC -> DB_TS: checkUnlocked(user, spent_on)\n(kiểm tuần chưa In review / Approved, BR07.05)
+    activate DB_TS
+    DB_TS -->> SVC: Trạng thái khóa tuần
+    deactivate DB_TS
+    SVC -> DB_TE: Khóa dòng theo user_id, kiểm tổng mọi dự án\ntrong ngày <= 24 giờ (1440 phút)
+    activate DB_TE
+    DB_TE -->> SVC: Tổng phút hiện tại trong ngày
+    deactivate DB_TE
+    deactivate SVC
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra hợp lệ (BR07.01)
+        note over of USER: [Hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        activate CTRL
+        activate SVC
+        SVC -> DB_TE: Lưu time_entries (gắn project_id lúc ghi;\nghi mới không ghi Activity)
+        activate DB_TE
+        DB_TE -->> SVC: Bản ghi giờ mới
+        deactivate DB_TE
+        SVC -->> CTRL: Dữ liệu lần ghi mới
+        deactivate SVC
+        CTRL -->> UI: 201 Created
+        deactivate CTRL
+        activate UI
+        UI -> UI: Đóng popup, cập nhật ô Actual time,\ndòng tổng cuối nhóm và Dashboard
+        deactivate UI
+    else
+        note over of USER: [Thời lượng/ngày sai, tuần đã khóa hoặc vượt 24 giờ/ngày]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        activate CTRL
+        activate SVC
+        SVC -->> CTRL: Lỗi hợp lệ (không lộ giờ ở dự án khác)
+        deactivate SVC
+        CTRL -->> UI: 422 Unprocessable Entity (hoặc 403)
+        deactivate CTRL
+        activate UI
+        UI -> UI: Báo lỗi, giữ popup mở, không lưu
+        deactivate UI
+    end
+else
+    note over of USER: [Sửa lần ghi giờ (chính mình khi còn sửa dự án; Chủ dự án sửa mọi lần ghi)]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Chọn một lần ghi, sửa thông tin và bấm lưu
+    activate UI
+    UI -> CTRL: PATCH /time/{entry}
+    activate CTRL
+    CTRL -> CTRL: Kiểm TimeEntryPolicy
+    CTRL -> SVC: edit(entry, payload) (kiểm tuần chưa khóa và <= 24h/ngày)
+    activate SVC
+    SVC -> DB_TE: Cập nhật time_entries
+    activate DB_TE
+    DB_TE -->> SVC: Đã lưu
+    deactivate DB_TE
+    SVC -> DB_AUD: Ghi nhật ký sửa vào audit_logs
+    activate DB_AUD
+    DB_AUD -->> SVC: Đã ghi
+    deactivate DB_AUD
+    SVC -->> CTRL: Lần ghi đã cập nhật
+    deactivate SVC
+    CTRL -->> UI: 200 OK (cập nhật Actual time)
+    deactivate CTRL
+    deactivate UI
+else
+    note over of USER: [Xóa lần ghi giờ (Delete time, có Undo)]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Chọn Delete time trên một lần ghi
+    activate UI
+    UI -> CTRL: DELETE /time/{entry}
+    activate CTRL
+    CTRL -> CTRL: Kiểm TimeEntryPolicy
+    CTRL -> SVC: delete(entry) (kiểm tuần chưa khóa)
+    activate SVC
+    SVC -> DB_TE: Xóa bản ghi time_entries
+    activate DB_TE
+    DB_TE -->> SVC: Đã xóa
+    deactivate DB_TE
+    SVC -> DB_AUD: Ghi audit_logs (deletedEntry, 1 lô batch_id)
+    activate DB_AUD
+    DB_AUD -->> SVC: Đã ghi lô
+    deactivate DB_AUD
+    SVC -->> CTRL: Trả batch_id
+    deactivate SVC
+    CTRL -->> UI: 200 OK (cập nhật Actual, hiện toast Undo)
+    deactivate CTRL
+    deactivate UI
+    ref over USER, DB_AUD : Seq_UC12.01_HoanTacThaoTacVuaLam (UC12.01): Hoàn tác xóa lần ghi giờ theo batch_id (kiểm lại 24h và khóa tuần)
+end
+
+@enduml

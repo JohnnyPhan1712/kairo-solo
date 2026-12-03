@@ -1,26 +1,27 @@
 flowchart LR
-    subgraph SRC["Nguồn việc"]
-        ICS["Lịch Moodle .ics<br/>(nguồn loại Task)"]
-        EM["Email chuyển tiếp"]
-        AS["Việc được giao<br/>trong dự án"]
-        CSV["File CSV<br/>(Google Sheet phân công)"]
-        ME["Việc tự thêm"]
+    subgraph SRC["Nguồn đầu vào công việc"]
+        ICS["Nguồn lịch .ics<br/>(Moodle, Coursera...)"]
+        GGL_IN["Google Calendar & Meet<br/>(lịch bận, bản chép lời họp)"]
+        EM["Email chuyển tiếp<br/>(xác thực DKIM)"]
+        AS["Việc được giao<br/>trong dự án & Import CSV"]
+        ME["Tự thêm / Trợ lý AI<br/>qua MCP (OAuth 2.0)"]
     end
-    subgraph K["Kairo"]
-        MT["My tasks<br/>(todo)"]
-        IN["Inbox<br/>báo có gì mới"]
+    subgraph K["Hệ thống Kairo"]
+        MT["My tasks & Dự án<br/>(List, Board, Gantt, Calendar,<br/>Workload, Documents, Meetings)"]
+        IN["Inbox<br/>Activity, @Mention, Bookmarks"]
         PL["Planner<br/>kế hoạch theo ngày"]
-        SC["Schedule<br/>khung giờ, tránh giờ bận"]
-        DN["Hoàn thành<br/>Dashboard, Contribution"]
-        BUSY["Lịch cá nhân .ics<br/>(nguồn loại Event: giờ bận)"]
-        MT --> PL --> SC --> DN
+        SC["Schedule (24 giờ)<br/>khối giờ, tránh giờ bận"]
+        TS["Thực hiện & Chi phí<br/>Timer, Time tracking,<br/>Budget, Timesheets"]
+        DN["Hoàn thành<br/>Dashboard, Audit & Contribution"]
+        MT --> PL --> SC --> TS --> DN
         MT -.-> IN
-        BUSY -.-> SC
     end
     ICS --> MT
+    GGL_IN --> MT
+    GGL_IN -. "giờ bận" .-> SC
     EM --> MT
     AS --> MT
-    CSV --> MT
     ME --> MT
     U(["Sinh viên,<br/>nhóm đồ án"]) --- K
-    SC -->|"link .ics xuất một chiều"| G["Google Calendar"]
+    SC -->|"đồng bộ 2 chiều & link iCal"| GGL_OUT["Google Calendar &<br/>Ứng dụng lịch ngoài"]
+    MT -->|"biên bản & gợi ý việc"| GEM["Gemini AI"]

@@ -1,5 +1,5 @@
 // ERD Kairo: các bảng nghiệp vụ, sửa cùng commit với migration. Bảng của framework và gói (sessions, jobs, cache, oauth_* của Passport) không vẽ.
-// Render: python docs/notes/reports/assets/chapter_02/erd_png.py (ra erd.png cạnh script), hoặc dán vào https://dbdiagram.io.
+// Render: python tools/erd/generate_crows_foot.py hoặc generate_chen_compact.py (ra docs/notes/reports/assets/chapter_02/erd/), hoặc dán vào https://dbdiagram.io.
 
 Project kairo {
   database_type: 'MySQL'
@@ -68,6 +68,8 @@ Table away_ranges {
   user_id bigint [not null]
   start_date date [not null]
   end_date date [not null]
+  created_at timestamp
+  updated_at timestamp
   Indexes {
     (user_id, end_date)
   }
@@ -246,6 +248,7 @@ Table inbox_notifications {
   bookmarked_at timestamp
   archived_at timestamp
   created_at timestamp
+  updated_at timestamp
   Indexes {
     (user_id, created_at)
   }
@@ -512,6 +515,9 @@ Table calendar_events {
   categories varchar(255) [note: 'Moodle ghi tên môn']
   organizer varchar(255)
   attendees varchar(1000) [note: 'tên hoặc email, nối bằng dấu phẩy']
+  attendee_emails varchar(2000) [note: 'danh sách email khách mời (2026-11-26)']
+  conference_url varchar(500) [note: 'link Google Meet / họp trực tuyến']
+  is_meeting boolean [not null, default: false, note: 'đánh dấu sự kiện cuộc họp (2026-11-26)']
   task_id bigint [unique, note: 'việc đã chuyển từ sự kiện']
   hidden_at timestamp [note: 'người dùng ẩn khỏi Planner và Schedule; đồng bộ lại vẫn giữ (BR09.04)']
   Indexes {
@@ -544,6 +550,30 @@ Table meetings {
     (user_id, external_id) [unique]
     (project_id, started_at)
   }
+}
+
+Table project_meetings {
+  id bigint [pk, increment]
+  project_id bigint [not null]
+  user_id bigint [note: 'người lên lịch hoặc gắn vào; NULL nếu xóa tài khoản']
+  uid varchar(255) [not null]
+  recurrence_id varchar(32) [not null, default: '']
+  google_event_id varchar(255)
+  title varchar(255) [not null]
+  start_at timestamp [not null]
+  end_at timestamp [not null]
+  conference_url varchar(500)
+  agenda text [note: 'Schedule meeting: mở lại hộp Edit']
+  attendees text
+  attendee_emails text
+  created_at timestamp
+  updated_at timestamp
+  Indexes {
+    (project_id, uid, recurrence_id) [unique]
+    (project_id, end_at)
+    uid
+  }
+  Note: 'Cuộc họp sắp tới gắn vào dự án (BR08.11, 2026-12-02)'
 }
 
 Table google_connections {
@@ -652,6 +682,8 @@ Ref: google_connections.user_id > users.id [delete: cascade]
 Ref: meetings.project_id > projects.id [delete: set null]
 Ref: meetings.page_id > pages.id [delete: set null]
 Ref: meetings.calendar_event_id > calendar_events.id [delete: set null]
+Ref: project_meetings.project_id > projects.id [delete: cascade]
+Ref: project_meetings.user_id > users.id [delete: set null]
 
 Ref: project_members.project_id > projects.id [delete: cascade]
 Ref: project_members.user_id > users.id [delete: cascade]
@@ -683,6 +715,8 @@ Ref: time_blocks.user_id > users.id [delete: cascade]
 Ref: time_entries.task_id > tasks.id [delete: set null]
 Ref: time_entries.project_id > projects.id [delete: cascade]
 Ref: time_entries.user_id > users.id [delete: restrict]
+Ref: timers.user_id - users.id [delete: cascade]
+Ref: timers.task_id > tasks.id [delete: cascade]
 Ref: users.timesheet_reviewer_id > users.id [delete: set null]
 Ref: project_budgets.project_id - projects.id [delete: cascade]
 Ref: project_rates.project_id > projects.id [delete: cascade]
@@ -720,6 +754,7 @@ Ref: field_templates.user_id > users.id [delete: cascade]
 
 TableGroup tai_khoan [color: #6E8BBF] {
   users
+  user_emails
   working_hours
   away_ranges
   reminder_logs
@@ -729,6 +764,8 @@ TableGroup du_an [color: #5FA37A] {
   projects
   project_members
   project_invitations
+  status_updates
+  status_drafts
   messages
   comments
   mention_logs
@@ -738,8 +775,10 @@ TableGroup du_an [color: #5FA37A] {
 TableGroup viec [color: #C9863D] {
   tasks
   task_dependencies
+  task_collaborators
   time_blocks
   time_entries
+  timers
   project_budgets
   project_rates
   timesheet_submissions
@@ -763,6 +802,7 @@ TableGroup lich_va_email [color: #4E9FB0] {
   calendar_events
   inbound_emails
   meetings
+  project_meetings
   google_connections
 }
 

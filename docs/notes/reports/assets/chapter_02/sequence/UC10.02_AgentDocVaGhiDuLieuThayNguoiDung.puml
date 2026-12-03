@@ -1,0 +1,174 @@
+@startuml
+mainframe sd Seq_UC10.02_AgentDocVaGhiDuLieuThayNguoiDung
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Ứng dụng MCP" as MCP #White
+control "KairoServer" as SRV #White
+control "KairoTool" as TOOL #White
+control "McpUploadController" as UPL #White
+control "DomainService\n(Task/Document/Audit)" as SVC #White
+entity "Cache" as CACHE #White
+entity ": tasks / attachments" as DB_DATA #White
+entity ": audit_logs" as DB_LOG #White
+
+group opt Khám phá danh sách tool có sẵn
+    autonumber stop
+    MCP -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    MCP -> SRV: POST /mcp (tools/list, Bearer token)
+    activate SRV
+    SRV -> SRV: Kiểm tra auth:api, CheckToken(mcp:use),\nEnsureAccountActive, throttle:mcp (120/phút)
+    SRV -->> MCP: Trả đủ 42 tool trong 1 trang\n(defaultPaginationLength = 50)
+    deactivate SRV
+end
+
+MCP -> SRV: POST /mcp (tools/call kèm tên tool và tham số)
+activate SRV
+SRV -> SRV: Chạy chuỗi middleware: auth:api,\nCheckToken(mcp:use), EnsureAccountActive,\nthrottle:mcp (120/phút mỗi cặp user-app)
+deactivate SRV
+
+group alt Kết quả kiểm tra middleware (BR10.01 - BR10.03)
+    note over of MCP: [Thiếu chìa, chìa hết hạn hoặc đã thu hồi]
+    autonumber stop
+    MCP -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    activate SRV
+    SRV -->> MCP: Trả HTTP 401 Unauthorized
+    deactivate SRV
+else
+    note over of MCP: [Tài khoản bị khóa (BR10.02, BR13.03)]
+    autonumber stop
+    MCP -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    activate SRV
+    SRV -->> MCP: Trả HTTP 403 Forbidden
+    deactivate SRV
+else
+    note over of MCP: [Vượt 120 lần gọi/phút]
+    autonumber stop
+    MCP -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    activate SRV
+    SRV -->> MCP: Trả HTTP 429 Too Many Requests
+    deactivate SRV
+else
+    note over of MCP: [Qua middleware hợp lệ]
+    autonumber stop
+    MCP -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    activate SRV
+    SRV -> TOOL: Điều phối tới tool tương ứng (handle)
+    deactivate SRV
+    activate TOOL
+    TOOL -> TOOL: Validate dữ liệu và kiểm Policy\n(BR10.02: không đủ quyền báo lỗi\nnhư đối tượng không tồn tại)
+    deactivate TOOL
+
+    group alt Phân loại và thực thi tool
+        note over of MCP: [Dữ liệu sai hoặc không đủ quyền (BR10.02)]
+        autonumber stop
+        MCP -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate TOOL
+        TOOL -->> SRV: Ném lỗi validation (không lộ tồn tại)
+        deactivate TOOL
+        activate SRV
+        SRV -->> MCP: Trả lỗi tool JSON kèm lý do
+        deactivate SRV
+    else
+        note over of MCP: [Tool đọc dữ liệu (IsReadOnly)]
+        autonumber stop
+        MCP -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate TOOL
+        TOOL -> SVC: Truy vấn qua Policy và Service có sẵn\n(tối đa 100 mục kèm cờ truncated, BR10.03)
+        activate SVC
+        SVC -> DB_DATA: Đọc bản ghi theo quyền người dùng
+        activate DB_DATA
+        DB_DATA -->> SVC: Kết quả truy vấn
+        deactivate DB_DATA
+        SVC -->> TOOL: Dữ liệu đã định dạng (BR10.10, BR10.11)
+        deactivate SVC
+        TOOL -->> SRV: Trả JSON có cấu trúc
+        deactivate TOOL
+        activate SRV
+        SRV -->> MCP: Phản hồi JSON kết quả đọc
+        deactivate SRV
+    else
+        note over of MCP: [Tool ghi dữ liệu / theo lô 1-50 (BR10.04)]
+        autonumber stop
+        MCP -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate TOOL
+        TOOL -> SVC: Mở AuditService::batch (chung 1 batch_id)
+        deactivate TOOL
+
+        group loop Với từng mục trong lô (1-50 mục)
+            autonumber stop
+            MCP -[hidden]-> DB_LOG
+            autonumber resume "<b>##."
+            activate SVC
+            SVC -> DB_DATA: Mở savepoint, ghi dữ liệu\n(chuỗi rỗng chuyển thành null)
+            activate DB_DATA
+            DB_DATA -->> SVC: Thành công hoặc lỗi mục\n(rollback savepoint mục lỗi, mục khác vẫn ghi)
+            deactivate DB_DATA
+            deactivate SVC
+        end
+
+        activate SVC
+        SVC -> DB_LOG: Ghi nhật ký thao tác kèm batch_id\n(như người dùng tự làm, không nhãn MCP)
+        activate DB_LOG
+        DB_LOG -->> SVC: Đã ghi nhật ký lô
+        deactivate DB_LOG
+        SVC -->> TOOL: Kết quả từng mục, cảnh báo (nếu có), batch_id
+        deactivate SVC
+        activate TOOL
+        TOOL -->> SRV: Trả JSON kèm batch_id
+        deactivate TOOL
+        activate SRV
+        SRV -->> MCP: Phản hồi JSON kết quả ghi và batch_id
+        deactivate SRV
+    else
+        note over of MCP: [Tải tệp lên qua create_upload_link]
+        autonumber stop
+        MCP -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate TOOL
+        TOOL -> CACHE: Lưu mã dùng 1 lần (mcp-upload:{token}, 10 phút)
+        activate CACHE
+        CACHE -->> TOOL: Đã lưu grant
+        deactivate CACHE
+        TOOL -->> SRV: Trả URL ký tạm thời + lệnh curl mẫu
+        deactivate TOOL
+        activate SRV
+        SRV -->> MCP: Trả {url, expires_at, command}
+        deactivate SRV
+
+        MCP -> UPL: POST /mcp-uploads/{token} (tệp multipart,\nthrottle:mcp-upload 30 lần/phút mỗi IP)
+        activate UPL
+        UPL -> UPL: Kiểm chữ ký URL, tài khoản chưa khóa,\nkiểm lại quyền và định dạng ảnh nếu inline
+        UPL -> CACHE: Khóa và lấy mã dùng 1 lần\n(Cache::lock + pull; hết hạn/đã dùng -> 410)
+        activate CACHE
+        CACHE -->> UPL: Thông tin người dùng và nơi gắn tệp
+        deactivate CACHE
+        UPL -> SVC: AuditService::as + batch -> DocumentService::upload
+        activate SVC
+        SVC -> DB_DATA: Lưu tệp và bản ghi : attachments (BR05.01)
+        activate DB_DATA
+        DB_DATA -->> SVC: Bản ghi attachment mới
+        deactivate DB_DATA
+        SVC -> DB_LOG: Ghi nhật ký tải tệp kèm batch_id
+        activate DB_LOG
+        DB_LOG -->> SVC: Đã ghi nhật ký
+        deactivate DB_LOG
+        SVC -->> UPL: Thông tin tệp và batch_id
+        deactivate SVC
+        UPL -->> MCP: Trả HTTP 201 {attachment_id, name, url, batch_id}
+        deactivate UPL
+    end
+end
+@enduml

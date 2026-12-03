@@ -1,0 +1,155 @@
+@startuml
+mainframe sd Seq_UC03.02_QuanLyTabViewOptionsSaveView
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as U #White
+boundary "GUI_TabBar &\nPanel_Options" as UI #White
+control "ViewController" as CTRL #White
+control "MyTasksService" as SVC #White
+control "Embed\n(App\\Support\\Embed)" as EMB #White
+entity ": views" as DB_V #White
+entity ": pages" as DB_P #White
+
+group alt Thao tác trên thanh tab (BR03.01)
+    note over of U: [Thêm tab view mới từ nút '+']
+    autonumber stop
+    U -[hidden]-> DB_P
+    autonumber resume "<b>##."
+    U -> UI: Bấm '+' và chọn kiểu view\n(List, Board, Calendar, Gantt, Page, Embed...)
+    activate UI
+    UI -> CTRL: POST /views\n(type, project_id nếu ở dự án)
+    activate CTRL
+    CTRL -> CTRL: Kiểm tra quyền (Biên tập+ ở dự án)\nvà luật BR03.01 (tab một-lần, phạm vi)
+    CTRL -> DB_P: Tạo page trống mới\n(nếu kiểu tab là Page)
+    activate DB_P
+    DB_P -->> CTRL: Bản ghi page mới
+    deactivate DB_P
+    CTRL -> DB_V: Khóa dòng chủ và thêm dòng tab mới\n(không kiểm version khi thêm)
+    activate DB_V
+    DB_V -->> CTRL: Tab mới tạo
+    deactivate DB_V
+    CTRL -> SVC: version() tính mã phiên bản mới
+    activate SVC
+    SVC -->> CTRL: version
+    deactivate SVC
+    CTRL -->> UI: Trả tab mới + version (hoặc 422 nếu vi phạm)
+    deactivate CTRL
+    UI -->> U: Tạo tab, mở ô đổi tên\n(hoặc mở panel Embed)
+    deactivate UI
+else
+    note over of U: [Cấu hình đường dẫn cho tab Embed (BR05.06)]
+    autonumber stop
+    U -[hidden]-> DB_P
+    autonumber resume "<b>##."
+    U -> UI: Dán URL (YouTube, Vimeo, Google Docs,\nFigma, Canva, Loom, tldraw) và bấm Save
+    activate UI
+    UI -> CTRL: POST /embeds/check (url)
+    activate CTRL
+    CTRL -> EMB: Kiểm tra nguồn hợp lệ và\nchuyển sang URL nhúng an toàn
+    activate EMB
+    EMB -->> CTRL: URL nhúng (hoặc lỗi nguồn lạ)
+    deactivate EMB
+    CTRL -> DB_V: Lưu thẳng link nhúng vào views.config\n(không cần qua Save view)
+    activate DB_V
+    DB_V -->> CTRL: Xác nhận lưu
+    deactivate DB_V
+    CTRL -->> UI: Trả link nhúng (hoặc 422 báo link lỗi)
+    deactivate CTRL
+    UI -->> U: Hiển thị nội dung trong khung sandbox\n(kèm View source, Delete embed link)
+    deactivate UI
+else
+    note over of U: [Đổi tên, xóa, đặt mặc định hoặc kéo đổi thứ tự tab]
+    autonumber stop
+    U -[hidden]-> DB_P
+    autonumber resume "<b>##."
+    U -> UI: Chọn Rename / Remove / Set as default\nhoặc kéo đổi thứ tự tab
+    activate UI
+    UI -> CTRL: PATCH /views/{key} hoặc DELETE /views/{key}\nhoặc PUT /views/order (kèm version)
+    activate CTRL
+    CTRL -> SVC: Kiểm tra version danh sách tab hiện tại
+    activate SVC
+    SVC -->> CTRL: Kết quả khớp / lệch version
+    deactivate SVC
+    CTRL -> CTRL: Kiểm tra quyền và luật còn ít nhất\n1 tab List (xóa List cuối trả 422)
+    CTRL -> DB_V: Cập nhật / xóa / đổi position\n(nếu khớp version)
+    activate DB_V
+    DB_V -->> CTRL: Xác nhận (hoặc bỏ qua nếu 409)
+    deactivate DB_V
+    CTRL -->> UI: Trả version mới\n(hoặc 409 kèm danh sách tab mới nhất)
+    deactivate CTRL
+    UI -->> U: Cập nhật thanh tab (nếu 409: tải lại\ndanh sách, bỏ bản nháp và hiện toast)
+    deactivate UI
+end
+
+U -> UI: Mở Options chỉnh Filters, Sorts, Groups,\nColumns, độ rộng cột, Subtasks, Layout, Zoom
+activate UI
+UI -> UI: Cập nhật cấu hình trên trình duyệt,\nkẹp độ rộng cột theo BR03.01
+deactivate UI
+
+group alt Lưu cấu hình view (Save view / Revert / Save as a new tab)
+    note over of U: [Ở My tasks: trình duyệt tự động lưu]
+    autonumber stop
+    U -[hidden]-> DB_P
+    autonumber resume "<b>##."
+    UI -> CTRL: Gom 600ms (pushTabs) gửi\nPATCH /views/{key} (config, version)
+    activate CTRL
+    CTRL -> CTRL: Lọc khóa KEYS/NESTED,\nkẹp độ rộng cột (WIDTHS)
+    CTRL -> DB_V: Lưu views.config mới
+    activate DB_V
+    DB_V -->> CTRL: Xác nhận lưu
+    deactivate DB_V
+    CTRL -->> UI: Trả version mới
+    deactivate CTRL
+else
+    note over of U: [Ở dự án: Biên tập trở lên bấm Save view]
+    autonumber stop
+    U -[hidden]-> DB_P
+    autonumber resume "<b>##."
+    U -> UI: Bấm nút Save view\n(hiện khi bản nháp khác bản đã lưu)
+    activate UI
+    UI -> CTRL: PATCH /views/{key} (config, version)
+    activate CTRL
+    CTRL -> SVC: So khớp version danh sách tab
+    activate SVC
+    SVC -->> CTRL: Kết quả kiểm tra version
+    deactivate SVC
+    CTRL -> DB_V: Lưu views.config cho cả dự án\n(nếu khớp version)
+    activate DB_V
+    DB_V -->> CTRL: Xác nhận lưu
+    deactivate DB_V
+    CTRL -->> UI: Trả version mới (hoặc 409 khi lệch)
+    deactivate CTRL
+    UI -->> U: Ẩn cụm Save view;\nmọi thành viên thấy cấu hình mới
+    deactivate UI
+else
+    note over of U: [Ở dự án: Revert to last save hoặc Save as a new tab]
+    autonumber stop
+    U -[hidden]-> DB_P
+    autonumber resume "<b>##."
+    U -> UI: Chọn Revert to last save hoặc\nSave as a new tab trong menu Save view
+    activate UI
+    UI -> CTRL: POST /views (nếu Save as a new tab,\nmang cấu hình bản nháp sang tab mới)
+    activate CTRL
+    CTRL -> DB_V: Tạo tab mới với config bản nháp
+    activate DB_V
+    DB_V -->> CTRL: Tab mới tạo + version
+    deactivate DB_V
+    CTRL -->> UI: Trả tab mới (Revert chỉ xử lý tại UI)
+    deactivate CTRL
+    UI -->> U: Trả tab cũ về bản đã lưu,\nmở ô đổi tên tab mới (nếu tạo mới)
+    deactivate UI
+else
+    note over of U: [Chỉ xem hoặc dự án đã lưu trữ]
+    autonumber stop
+    U -[hidden]-> DB_P
+    autonumber resume "<b>##."
+    UI -> UI: Ẩn cụm Save view; mọi thay đổi\nchỉ áp dụng tạm trên trình duyệt
+    UI -->> U: Giữ cấu hình xem tạm của cá nhân
+end
+
+@enduml

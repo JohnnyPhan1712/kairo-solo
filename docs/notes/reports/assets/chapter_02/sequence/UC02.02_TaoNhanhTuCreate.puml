@@ -1,0 +1,131 @@
+@startuml
+mainframe sd Seq_UC02.02_TaoNhanhTuCreate
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USER #White
+boundary "GUI_ThanhTren" as TOP #White
+boundary "Form_TaoNhanhViec" as FRM #White
+control "TaskController" as CTRL #White
+control "TaskService" as SVC #White
+entity ": tasks" as DB_TASK #White
+entity ": task_collaborators" as DB_COL #White
+entity ": inbox_notifications" as DB_INBOX #White
+
+USER -> TOP : Bấm nút + Create ở thanh trên
+activate TOP
+TOP -> TOP : Hiển thị menu theo quyền đã nạp\ntừ AppShellComposer / ProjectService::createChoices
+TOP -->> USER : Hiện lựa chọn: Task, Project, Page,\nMessage, Calendar link (.ics), Invite
+deactivate TOP
+
+group alt Chọn loại đối tượng cần tạo nhanh
+    note over of USER: [Chọn Task (luồng chính)]
+    autonumber stop
+    USER -[hidden]-> DB_INBOX
+    autonumber resume "<b>##."
+    USER -> TOP : Chọn Task
+    activate TOP
+    TOP -->> FRM : Mở hộp New task (Title, Due, Project,\nAssignee khi chọn dự án, Milestone)
+    deactivate TOP
+    activate FRM
+    FRM -->> USER : Hiển thị biểu mẫu tạo nhanh việc
+    deactivate FRM
+
+    USER -> FRM : Nhập thông tin việc (chọn My tasks hoặc dự án\nchưa lưu trữ mình là Chủ/Biên tập) và bấm Create task
+    activate FRM
+    FRM -> CTRL : Bước 1: POST /tasks\n(title, due, project_id, is_milestone)
+    activate CTRL
+    CTRL -> CTRL : Kiểm TaskRequest và quyền edit dự án (nếu có)
+    CTRL -> SVC : create(user, data)
+    activate SVC
+    SVC -> DB_TASK : Tạo việc trạng thái todo ở section đầu\n(dự án để chưa giao, cá nhân giao chính mình, BR02.01)
+    activate DB_TASK
+    DB_TASK -->> SVC : Trả bản ghi Task vừa tạo
+    deactivate DB_TASK
+    SVC -> DB_COL : Nếu là việc dự án: hook Task::saved\ntự thêm người tạo làm collaborator (BR02.04)
+    activate DB_COL
+    DB_COL -->> SVC : Xác nhận lưu collaborator
+    deactivate DB_COL
+    SVC -->> CTRL : Trả Task vừa tạo
+    deactivate SVC
+    CTRL -->> FRM : Trả 201 Created kèm JSON việc mới
+    deactivate CTRL
+    deactivate FRM
+
+    group opt Có chọn người phụ trách cho việc dự án (BR02.03)
+        autonumber stop
+        USER -[hidden]-> DB_INBOX
+        autonumber resume "<b>##."
+        activate FRM
+        FRM -> CTRL : Bước 2: PATCH /tasks/{task} (assignee_id)
+        activate CTRL
+        CTRL -> SVC : update(task, user, {assignee_id})
+        activate SVC
+        SVC -> SVC : Kiểm vai trò Chủ/Biên tập (requireMember)\nvà kiểm Field access cột Assignee (BR03.04)
+        deactivate SVC
+        deactivate CTRL
+        deactivate FRM
+
+        group alt Kết quả giao người phụ trách
+            note over of USER: [Giao việc thành công]
+            autonumber stop
+            USER -[hidden]-> DB_INBOX
+            autonumber resume "<b>##."
+            activate SVC
+            SVC -> DB_TASK : Gán assignee_id, assigned_by, assigned_at,\nđặt vào section đầu My tasks người nhận (putInMyTasks)
+            activate DB_TASK
+            DB_TASK -->> SVC : Xác nhận cập nhật
+            deactivate DB_TASK
+            SVC -> DB_COL : Hook Task::saved tự thêm người phụ trách\nvào task_collaborators (BR02.04)
+            activate DB_COL
+            DB_COL -->> SVC : Xác nhận lưu
+            deactivate DB_COL
+            SVC -> DB_INBOX : Nếu giao người khác: gửi dòng 'assigned'\nvào Inbox người phụ trách (BR02.03)
+            activate DB_INBOX
+            DB_INBOX -->> SVC : Xác nhận ghi thông báo
+            deactivate DB_INBOX
+            SVC -->> CTRL : Trả kết quả thành công
+            deactivate SVC
+            activate CTRL
+            CTRL -->> FRM : Trả 200 OK kèm JSON việc đã giao
+            deactivate CTRL
+            activate FRM
+            FRM -->> USER : Đóng hộp, báo toast kèm link tới việc mới
+            deactivate FRM
+        else
+            note over of USER: [Giao việc lỗi (422: không đủ quyền cột / vai trò)]
+            autonumber stop
+            USER -[hidden]-> DB_INBOX
+            autonumber resume "<b>##."
+            activate CTRL
+            CTRL -->> FRM : Trả 422 kèm thông báo lỗi giao việc
+            deactivate CTRL
+            activate FRM
+            FRM -->> USER : Giữ việc đã tạo, đóng hộp và báo toast\nkèm link tới việc + "(not assigned: ...)"
+            deactivate FRM
+        end
+    end
+
+    group opt Không chọn Assignee hoặc tạo việc cá nhân
+        autonumber stop
+        USER -[hidden]-> DB_INBOX
+        autonumber resume "<b>##."
+        activate FRM
+        FRM -->> USER : Đóng hộp, hiện toast kèm link mở việc mới
+        deactivate FRM
+    end
+else
+    note over of USER: [Chọn Project / Page / Message / Calendar link / Invite]
+    autonumber stop
+    USER -[hidden]-> DB_INBOX
+    autonumber resume "<b>##."
+    USER -> TOP : Chọn một trong các mục rẽ nhánh (2a–2e)
+    activate TOP
+    TOP -->> USER : Điều hướng hoặc mở khung tương ứng:\nProject (/projects?new=1), Page (chọn nơi tạo),\nMessage (khung soạn nổi), Calendar (/calendar-sources?add=1),\nInvite (/projects/{id}?share=1)
+    deactivate TOP
+end
+@enduml

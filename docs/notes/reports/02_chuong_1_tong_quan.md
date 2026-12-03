@@ -4,23 +4,23 @@ Chương này giới thiệu đề tài, lý do chọn, kết quả khảo sát 
 
 ## 1.1. Giới thiệu đề tài
 
-Đề tài xây dựng một ứng dụng Web **quản lý công việc và lập kế hoạch theo ngày, theo khung giờ (time-blocking)** trên một nền tảng duy nhất. Việc đến từ bên ngoài (sự kiện lịch `.ics`, email chuyển tiếp, việc người khác giao trong dự án) vào thẳng danh sách **My tasks** của người phụ trách, còn hộp **Inbox** báo cho người dùng biết có gì mới; việc tự nghĩ ra thì thêm thẳng vào My tasks hoặc dự án. Sau đó người dùng theo dõi việc theo dự án, lên kế hoạch theo ngày và xếp việc vào đúng khung giờ trong ngày.
+Đề tài xây dựng một ứng dụng Web **quản lý công việc và lập kế hoạch theo ngày, theo khung giờ (time-blocking)** trên một nền tảng duy nhất. Việc đến từ bên ngoài (sự kiện lịch `.ics`, Google Calendar, email chuyển tiếp xác thực DKIM, gợi ý việc từ biên bản cuộc họp AI, việc người khác giao trong dự án, nhập CSV hoặc qua trợ lý AI MCP) vào thẳng danh sách **My tasks** của người phụ trách, còn hộp **Inbox** báo cho người dùng biết có gì mới; việc tự nghĩ ra thì thêm thẳng vào My tasks hoặc dự án. Sau đó người dùng theo dõi việc theo dự án, lên kế hoạch theo ngày, xếp việc vào đúng khung giờ trong lưới 24 giờ và ghi nhận thời gian thực hiện.
 
-Hệ thống kết hợp bốn trụ cột mà các ứng dụng hiện có chỉ đáp ứng từng phần:
+Hệ thống kết hợp bốn trụ cột cốt lõi và mở rộng thành một không gian làm việc hoàn chỉnh:
 
-1. **Quản lý công việc cá nhân và dự án:** phân cấp, trạng thái, hạn chót, trường tùy chỉnh (field), danh sách và bảng theo section với nhiều view lưu được, thành viên và phân quyền.
-2. **Đồng bộ lịch qua link `.ics`:** kiểm soát lịch học, lịch thi, sự kiện từ nguồn ngoài.
-3. **Email-to-Task:** chuyển nhanh email thông báo deadline thành công việc để quản lý trạng thái.
-4. **Lập kế hoạch theo ngày và khung giờ:** kéo việc từ danh sách chờ vào lưới giờ, tránh khung giờ đã bận.
+1. **Quản lý công việc cá nhân và dự án:** phân cấp Project → Section → Task → Subtask, mốc (milestone), phụ thuộc, người theo dõi (Collaborator), trường tùy chỉnh (field), đa góc nhìn (List, Board, Gantt, Calendar, Dashboard, Workload, Overview, Documents, Messages, Meetings, Timesheets, Embed) cùng bốn vai trò phân quyền trong dự án.
+2. **Đồng bộ lịch đa nguồn và hai chiều:** đọc nguồn `.ics` (lịch học, lịch thi Moodle) và kết nối Google Calendar API hai chiều (đọc lịch bận, ghi hạn việc lên Google Calendar, lên lịch họp kèm Google Meet), kèm link iCal chỉ đọc cho lịch kế hoạch.
+3. **Email-to-Task và cuộc họp AI:** chuyển email thông báo deadline thành công việc qua địa chỉ riêng hoặc địa chỉ chung xác thực DKIM; tự ghi âm cuộc họp hoặc lấy bản chép lời Google Meet để Gemini AI tổng hợp biên bản và gợi ý công việc.
+4. **Lập kế hoạch theo ngày, khung giờ và chi phí:** bảng Planner (Planned / Available) và lưới Schedule 24 giờ có giờ nghỉ trưa; theo dõi thời gian (Time tracking, đồng hồ bấm giờ), ngân sách (Budget), đơn giá và quy trình nộp/duyệt Timesheet theo tuần.
 
-Ngoài ra, hệ thống **xuất lịch của người dùng thành một link `.ics`** để Google Calendar (hoặc ứng dụng lịch khác) đăng ký và xem kế hoạch ngay trên điện thoại. Đây là chiều xuất một chiều, bổ sung cho chiều nhập `.ics` ở trụ cột 2.
+Bên cạnh đó, hệ thống cung cấp **máy chủ MCP (OAuth 2.0)** giúp trợ lý AI đọc/ghi dữ liệu Kairo có kiểm soát theo đúng quyền người dùng.
 
 Định vị của sản phẩm gói trong một câu: *giúp sinh viên không sót deadline và giúp nhóm đồ án minh bạch ai làm gì*. Từ đó hệ thống có hai điểm khác biệt:
 
-1. **Lịch Moodle `.ics` và email → My tasks → xếp giờ.** Moodle của trường xuất được lịch thành link `.ics`; sinh viên dán một link là hạn nộp bài cả học kỳ thành việc trong My tasks, chuyển tiếp email là có việc, rồi kéo việc vào ngày và khung giờ trống.
-2. **Nhóm minh bạch nhờ nhật ký thay đổi (audit trail).** Mọi thay đổi quan trọng được ghi lại để hoàn tác ngay khi lỡ tay, xem Lịch sử của từng việc, khôi phục từ Thùng rác và lập báo cáo Đóng góp của từng thành viên làm minh chứng.
+1. **Chuỗi khép kín từ nguồn ngoài → My tasks → kế hoạch ngày → khung giờ → thực hiện.** Sinh viên gắn lịch Moodle/Google Calendar hoặc chuyển tiếp email là có ngay việc trong My tasks, rồi kéo vào Planner và lưới Schedule 24 giờ mà luôn thấy rõ giờ bận.
+2. **Nhóm minh bạch nhờ nhật ký thay đổi (audit trail).** Mọi thay đổi quan trọng được ghi lại để hoàn tác ngay (Undo), xem Lịch sử khôi phục giá trị cũ, khôi phục từ Thùng rác 30 ngày và lập báo cáo Đóng góp của từng thành viên làm minh chứng.
 
-Hệ thống phát triển bằng PHP (Laravel) và MySQL theo mô hình MVC, đúng yêu cầu môn Phát triển ứng dụng Web. Mục tiêu không dừng ở bản demo: hệ thống được triển khai online để sinh viên và nhóm đồ án dùng thật.
+Hệ thống phát triển bằng PHP (Laravel 13) và MySQL 8 theo mô hình MVC kết hợp lớp Service, đúng yêu cầu môn Phát triển ứng dụng Web, và đã được triển khai trực tuyến tại `https://kairo-mail.tech` để sử dụng thực tế.
 
 ![Hình 1.1. Sơ đồ tổng quan hệ thống](assets/chapter_01/overview.png)
 
@@ -98,18 +98,19 @@ Hệ thống phát triển bằng PHP (Laravel) và MySQL theo mô hình MVC, đ
 - Từng tính năng đã có người làm tốt, nhưng **không ứng dụng nào đáp ứng đủ bốn tiêu chí**; chưa có ứng dụng nào nối cả chuỗi từ nguồn ngoài đến khung giờ.
 - Công cụ dự án coi *hạn chót* là thông tin thời gian chủ yếu; công cụ cá nhân coi *khung giờ thực hiện* là trung tâm nhưng bỏ qua dự án. Hai khái niệm này khác nhau (khi nào phải xong / khi nào ngồi làm) và cần tồn tại song song.
 - Các mô hình đáng học: danh sách việc chưa xếp cạnh lưới giờ và trang Planner theo cột ngày (Super Productivity); Inbox gom thông báo, việc được giao vào thẳng My tasks (Asana); nguồn lịch có tên và màu, sự kiện chỉ đọc có nút chuyển thành việc (Super Productivity); cột Kanban và view có bộ lọc riêng (Vikunja); section, trường tùy chỉnh và nhiều view lưu được dùng chung cho My tasks và dự án (Asana); nhận email qua địa chỉ riêng (Asana) hoặc webhook (Kanboard).
-- Nhiều tính năng doanh nghiệp (Portfolio, workload, baseline và đường găng của Gantt...) không cần cho bài toán này; chỉ cần một Timeline gọn để nhóm đồ án thấy ngày làm và việc nào phải chờ việc nào.
+- Trong quá trình hoàn thiện và đối chiếu với quy trình làm việc thực tế kiểu Asana, hệ thống còn mở rộng thêm các công cụ hữu ích cho nhóm đồ án dài ngày: biểu đồ **Gantt** (đường găng, baseline, tự xếp ngày theo phụ thuộc), góc nhìn **Workload** theo ngày, bài cập nhật trạng thái (**Status update**), theo dõi thời gian và **Timesheets**, biên bản cuộc họp **AI Meetings** và kết nối trợ lý AI qua **MCP**.
 - Các công cụ dự án đều ghi lịch sử hoạt động, nhưng dùng để xem lại chứ chưa nhắm tới nhu cầu riêng của nhóm sinh viên: khôi phục nội dung bị xóa nhầm và tổng hợp đóng góp của từng người làm minh chứng khi chấm điểm.
 
 ### 1.3.3. Hướng tiếp cận của đề tài
 
-- **Quản lý dự án và việc (trụ cột 1):** mô hình dữ liệu lấy Vikunja làm mẫu (Project → Task → Subtask, hạn chót tách khỏi khối giờ, view có bộ lọc riêng); cách tổ chức và giao diện lấy Asana làm mẫu (My tasks, section, trường tùy chỉnh, nhiều view dạng tab, Timeline, Dashboard). Cột bảng dự án là section thay vì trạng thái cố định; nhãn chỉ là một field nhiều giá trị, và section cũng là một field do hệ thống tạo sẵn. ClickUp chỉ dùng để so sánh.
-- **Giao diện lập kế hoạch** theo Super Productivity: bố cục chia đôi (danh sách việc chờ | lưới giờ của ngày hoặc tuần), kéo thả và kéo giãn khối giờ; lưới giờ dùng thư viện FullCalendar thay vì tự cài đặt.
-- **Cơ chế lịch ngoài** theo Super Productivity: nhiều nguồn `.ics` chỉ đọc, đặt tên và màu; sự kiện hiện thành khung giờ bận; người dùng chọn loại nguồn: lịch môn học (Task) thì mọi sự kiện mới thành việc trong My tasks, lịch cá nhân (Event) chỉ là giờ bận; sự kiện của nguồn Task còn có nút Convert to task.
-- **Luồng nhận việc từ email** theo Asana và Kanboard ở cách ánh xạ (tiêu đề → tên việc, nội dung → mô tả, tệp đính kèm → tệp của việc), nhưng mỗi người dùng có một địa chỉ nhận riêng mang token bí mật thay vì nhận diện bằng email người gửi; webhook xác thực chữ ký và không tạo trùng; việc mới vào thẳng My tasks (hoặc dự án), Inbox có dòng báo.
-- **Audit trail cho nhóm:** mỗi thay đổi quan trọng ghi một dòng nhật ký có giá trị cũ và mới; từ nhật ký dựng ra thông báo hoàn tác, tab Lịch sử, Hoạt động của dự án, Thùng rác và báo cáo Đóng góp. Messages của dự án giữ mỗi chủ đề một khung riêng, trả lời nằm bên dưới, khắc phục chuyện tin bị trôi trên Zalo.
-- **Dễ chuyển sang:** nhập danh sách việc từ file CSV (xuất từ Google Sheet phân công) có xem trước và hoàn tác cả lô; xuất CSV; người dùng tự lưu một dự án đã dựng (section, field, tab, mốc) thành mẫu để dùng lại.
-- Backend viết bằng PHP theo yêu cầu môn học, nên các thư viện đọc `.ics` phổ biến của Node.js (`node-ical`, `ical.js`) được thay bằng thư viện PHP tương đương (sabre/vobject). Chỉ tham khảo cấu trúc và luồng, không sao chép giao diện hay mã nguồn.
+- **Quản lý dự án và việc (trụ cột 1):** mô hình dữ liệu tham khảo Vikunja (Project → Task → Subtask, hạn chót tách khỏi khối giờ, view có bộ lọc riêng); cách tổ chức và giao diện học theo Asana (My tasks làm màn hình mở đầu, section, 6 kiểu trường tùy chỉnh, nhiều view dạng tab, Gantt, Overview, Workload, Collaborators, Dashboard). Cột bảng dự án là section thay vì trạng thái cố định; section và Story points đều là field hệ thống. ClickUp chỉ dùng để so sánh.
+- **Giao diện lập kế hoạch** theo Super Productivity: tách hai trang Planner (cột ngày với Planned/Available) và Schedule (lưới 24 giờ kèm giờ nghỉ trưa, khay Unscheduled và From previous days), kéo thả khối giờ dùng FullCalendar; bổ sung ngăn Today's schedule mở được từ mọi trang.
+- **Cơ chế lịch ngoài và Google** kết hợp Super Productivity và Google APIs: hỗ trợ cả nguồn `.ics` chỉ đọc (Moodle, Coursera…) và đồng bộ hai chiều với Google Calendar (đọc sự kiện qua Calendar API, ghi hạn việc lên lịch chính, lên lịch họp kèm Google Meet), kèm link iCal chỉ đọc cho lịch kế hoạch và Google Drive Picker đính kèm tệp.
+- **Luồng nhận việc từ email** theo Asana: hỗ trợ cả địa chỉ riêng có token bí mật (cho quy tắc tự chuyển tiếp của Gmail) lẫn địa chỉ chung (`x@`, `x+p{id}@`) nhận diện người gửi qua chữ ký DKIM do Kairo tự kiểm trên thư gốc (RFC 6376) kèm email phụ đã xác minh; webhook chống trùng và đưa việc thẳng vào My tasks hoặc dự án.
+- **Chi phí, cuộc họp AI và MCP:** quản lý thời gian thực tế (Time entries, Timer, Budget, đơn giá, Timesheets theo tuần) học theo Asana; biên bản họp tự động bằng Gemini AI từ bản ghi âm trình duyệt hoặc Google Meet; và máy chủ MCP (OAuth 2.0 qua Laravel Passport) với 42 tool để trợ lý AI hỗ trợ lập kế hoạch và cập nhật việc có kiểm soát.
+- **Audit trail cho nhóm:** mỗi thay đổi quan trọng ghi một dòng nhật ký có giá trị cũ và mới; từ nhật ký dựng ra Hoàn tác (Undo), tab Lịch sử, Hoạt động dự án, Thùng rác 30 ngày và báo cáo Đóng góp. Messages của dự án giữ mỗi chủ đề một khung riêng, khắc phục tin bị trôi trên Zalo.
+- **Dễ chuyển sang:** nhập danh sách việc từ file CSV (xem trước, ghép cột, hoàn tác cả lô); xuất CSV; thư viện mẫu dự án (`/projects/new`) lưu kèm cấu trúc, việc mẫu và cấu hình Time tracking.
+- Backend viết bằng PHP theo yêu cầu môn học, dùng `sabre/vobject` thay cho thư viện `.ics` của Node.js và `zbateson/mail-mime-parser` để bóc tách MIME email gốc. Chỉ tham khảo cấu trúc và luồng, không sao chép mã nguồn.
 
 ## 1.4. Vấn đề tồn tại
 
@@ -128,46 +129,42 @@ Xây dựng ứng dụng Web giúp người dùng gom việc từ nhiều nguồ
 
 ### 1.5.2. Mục tiêu cụ thể
 
-1. Xác thực và phân quyền hai cấp: vai trò hệ thống (Người dùng, Quản trị viên) và vai trò trong dự án (Chủ dự án, Biên tập, Chỉ xem), kiểm tra ở phía máy chủ.
-2. Quản lý việc và dự án:
-    - CRUD, tìm kiếm, lọc, phân trang; trạng thái (todo, done), ngày bắt đầu và hạn chót, việc con (có hạn và người được giao riêng), tệp và link đính kèm; mốc (milestone) và phụ thuộc giữa các việc cùng dự án.
-    - Section; trường tùy chỉnh (field) năm kiểu và mẫu field tự lưu (Saved fields); điểm Story points cho việc dự án.
-    - Xem dạng danh sách, bảng, lịch và Timeline qua nhiều view (tab), mỗi view có bộ lọc, sắp xếp, nhóm và cột riêng; ở dự án, thay đổi chỉ là tạm cho tới khi Save view, bỏ bằng Revert.
-    - Mời thành viên bằng email bất kỳ hoặc link mời; việc được giao vào thẳng My tasks của người nhận, kèm thông báo ở Inbox.
-    - Nhập việc từ file CSV (xem trước, ghép cột, báo dòng lỗi, hoàn tác cả lô); xuất CSV theo bộ lọc đang xem; lưu dự án thành mẫu và tạo dự án từ mẫu tự lưu.
-    - Tab Documents gom tệp, link và trang ghi chú (page) của My tasks hoặc dự án, phân loại bằng Category; page soạn bằng editor và ghim được thành tab; khi có người khác đang sửa thì hiện cảnh báo.
-    - Trao đổi trong nhóm: bình luận ngay trong việc dự án và tab Messages cho chủ đề chung của dự án, có @mention thành viên.
-3. Đồng bộ nhiều nguồn `.ics` (cửa vào chính là lịch Moodle): lưu link an toàn, tải và phân tích ở máy chủ, hiển thị sự kiện thành khung giờ bận, đưa sự kiện thành việc (nguồn loại Task tự tạo việc, hoặc chuyển thủ công) không bị trùng.
-4. Email-to-Task: địa chỉ nhận riêng cho mỗi người dùng, ánh xạ tiêu đề, nội dung, tệp đính kèm sang việc trong My tasks hoặc dự án, không tạo trùng.
-5. Lập kế hoạch theo ngày (Planner: mỗi ngày một cột, Planned / Available) và theo giờ (Schedule: ngày, tuần, tháng), kéo thả để xếp, đổi giờ, đổi độ dài khối giờ; nhận biết khối giờ đã lỡ và xếp lại.
-6. Có **luồng nghiệp vụ chính hoàn chỉnh** nhiều bước: *nguồn ngoài (lịch `.ics`, email, việc được giao, Import CSV) → My tasks (Inbox có dòng báo) → lên kế hoạch theo ngày → xếp khung giờ tránh giờ bận → thực hiện (lỡ thì xếp lại) → hoàn thành*.
-7. Dashboard dựng sẵn cho My tasks và cho từng dự án, tính trực tiếp từ dữ liệu: My tasks cho biết mình đang chậm ở đâu (việc quá hạn, sắp đến hạn trong 7 ngày, khối giờ bị lỡ, việc đã xong trong 7 ngày, việc chưa xong theo dự án và theo section, số việc xong mỗi ngày); dự án cho biết tiến độ chung, công việc và Story points của từng thành viên (ai đang quá tải, việc có được chia đều không), việc hoàn thành theo thời gian và mốc có nguy cơ trễ, kèm bảng Đóng góp (mục tiêu 9). Bấm vào một con số thì xem được danh sách việc đứng sau nó.
-8. Xuất lịch một chiều: mỗi người dùng có một link `.ics` riêng, bí mật, thu hồi được, chứa khối giờ đã xếp và hạn chót của việc để Google Calendar đăng ký.
-9. Audit trail: ghi lại các thay đổi quan trọng kèm giá trị cũ và mới; hoàn tác ngay sau khi xóa; tab Lịch sử của việc và page, khôi phục giá trị cũ; Hoạt động của dự án; Thùng rác giữ 30 ngày; báo cáo Đóng góp của từng thành viên, xuất được làm minh chứng.
-10. Đáp ứng bảo mật Web cơ bản (hash mật khẩu, CSRF, XSS, SQL injection, phân quyền ở server, chống SSRF khi tải link `.ics`), có kiểm thử luồng chính và phân quyền, dùng được trên desktop và mobile, triển khai online.
+1. Xác thực và phân quyền hai cấp: vai trò hệ thống (Người dùng, Quản trị viên) và bốn vai trò trong dự án (Chủ dự án, Biên tập, Bình luận, Chỉ xem), kiểm tra bắt buộc ở phía máy chủ bằng Policy và Middleware.
+2. Quản lý việc, dự án và cộng tác:
+    - CRUD, tìm kiếm toàn văn (`/search/results`), lọc (áp dụng cho cả việc con), sắp xếp, phân nhóm hai tầng; trạng thái (`todo`, `done`), ngày giờ bắt đầu và hạn chót, việc lặp lại, việc con, người theo dõi (Collaborator), tệp/link đính kèm (gồm Google Drive), mốc (milestone) và phụ thuộc giữa các việc.
+    - Section; trường tùy chỉnh (field) sáu kiểu (`single_select`, `multi_select`, `number` có định dạng tiền tệ/phần trăm, `text`, `date`, `people`), quyền sửa cột (Field access) và mẫu field tự lưu; điểm Story points.
+    - Xem và tùy biến đa góc nhìn: List, Board, Gantt (đường găng, baseline, auto-schedule), Calendar, Dashboard, Workload, Overview (Status update toàn trang có nháp, Budget, Milestones), Documents, Messages, Meetings, Timesheets, Embed (nhúng tldraw…) và Page ghim thành tab.
+    - Mời thành viên bằng email hoặc link mời; việc được giao vào thẳng My tasks kèm thông báo ở Inbox; nhập/xuất CSV; thư viện mẫu dự án tự lưu (kèm việc mẫu và cấu hình Time tracking).
+    - Tab Documents gom tệp, link và trang ghi chú (Page) phân loại theo Category; Page soạn bằng Tiptap hỗ trợ Markdown, công thức KaTeX, kéo thả nhóm khối, bình luận theo luồng và chống xung đột lưu bằng mã phiên bản.
+3. Lập kế hoạch theo ngày (Planner: cột From previous days, cột ngày với Planned / Available) và theo giờ (Schedule: lưới 24 giờ Day/Week/Month, giờ nghỉ trưa, ngăn Today's schedule, popup bắt đầu ngày Your day), nhận biết và xử lý khối giờ bị lỡ.
+4. Theo dõi thời gian và chi phí: ghi giờ thủ công và đồng hồ bấm giờ (Timer) trên việc hoặc My tasks; thiết lập ngân sách (theo tiền hoặc giờ), đơn giá từng thành viên, cảnh báo vượt ngưỡng; bảng Timesheets theo tuần hỗ trợ nộp, nộp hộ, duyệt/từ chối và xuất CSV.
+5. Quản lý cuộc họp thông minh (AI Meetings): lấy bản chép lời Google Meet hoặc tự ghi âm trên trình duyệt, dùng Gemini AI sinh biên bản (lưu thành Page) và gợi ý công việc; lên lịch họp cho dự án trực tiếp lên Google Calendar kèm link Meet.
+6. Tích hợp lịch, email và Google: đồng bộ nhiều nguồn `.ics` (Moodle…) và Google Calendar hai chiều (đọc lịch qua API, đẩy hạn việc lên Google Calendar), xuất link iCal chỉ đọc cho lịch kế hoạch; Email-to-Task qua địa chỉ riêng và địa chỉ chung xác thực DKIM (RFC 6376) cùng email phụ; gắn tệp Google Drive qua Picker.
+7. Tích hợp trợ lý AI qua giao thức MCP: máy chủ MCP xác thực OAuth 2.0 (Laravel Passport) cung cấp 42 tool và 4 prompt giúp trợ lý AI đọc/ghi dữ liệu, tải tệp qua link ký tạm thời và hoàn tác an toàn.
+8. Có **luồng nghiệp vụ chính hoàn chỉnh** nhiều bước: *nguồn ngoài (lịch `.ics`/Google, email, việc được giao, Import CSV, gợi ý từ cuộc họp) → My tasks (Inbox có dòng báo) → lên kế hoạch ngày (Planner) → xếp khung giờ tránh giờ bận (Schedule) → thực hiện & ghi giờ → hoàn thành*.
+9. Thông báo và Dashboard: thông báo Inbox, trình duyệt và email (nhắc hạn 4 mốc, email buổi sáng "Your day", email gom @mention/bình luận/collaborator, email quá hạn hằng tuần, nhắc nộp timesheet, Do not disturb, Out of office); Dashboard My tasks và dự án kèm bảng Đóng góp (Contribution) xuất PDF/CSV.
+10. Audit trail và bảo mật Web: ghi nhận mọi thay đổi quan trọng kèm giá trị cũ/mới, Hoàn tác (Undo), Lịch sử khôi phục giá trị, Hoạt động dự án, Thùng rác 30 ngày; đáp ứng bảo mật Web (hash mật khẩu, CSRF, XSS, SQL injection, Policy, chống SSRF, xác thực DKIM, mã hóa token), kiểm thử tự động (PHPUnit, E2E Playwright, axe, Larastan, Pint), giao diện Light/Dark responsive và triển khai trực tuyến.
 
 ## 1.6. Phạm vi hệ thống
 
 ### 1.6.1. Trong phạm vi
 
-- **Chức năng:** các mục tiêu 1 đến 10 ở trên, gồm xuất lịch một chiều ra link `.ics`; thông báo trong Inbox, qua trình duyệt (khi đang mở Kairo) và qua email: nhắc theo hạn chót chia bốn mốc, email buổi sáng "Your day" (lịch và khối giờ hôm nay, việc tới hạn, quá hạn, @mention và trả lời mới), email gom @mention, bình luận, việc được giao tối đa 2 giờ một lần, email quá hạn hằng tuần; tạm dừng thông báo và lịch Do not disturb; trang quản trị người dùng.
-- **Vai trò:** Khách, Người dùng, Quản trị viên; trong dự án: Chủ dự án, Biên tập, Chỉ xem.
-- **Dữ liệu:** việc, phụ thuộc giữa việc, dự án, thành viên, lời mời vào dự án, field và giá trị field, view, khối giờ, nguồn lịch và sự kiện, email nhận, thông báo trong Inbox, tệp và link đính kèm, trang ghi chú (page), bình luận và message của dự án, nhật ký thao tác.
-- **Kỹ thuật:** ứng dụng Web PHP/Laravel + MySQL, Blade và Tailwind CSS; chạy được trên local và triển khai online để có người dùng thật.
+- **Chức năng:** toàn bộ 13 phân hệ nghiệp vụ đáp ứng 10 mục tiêu ở mục 1.5.2 (chi tiết 74 use case và 117 quy tắc nghiệp vụ tại Chương 2 và `docs/nghiep-vu/`).
+- **Vai trò:** Khách, Người dùng, Quản trị viên; trong dự án: Chủ dự án (Owner), Biên tập (Editor), Bình luận (Commenter), Chỉ xem (Viewer).
+- **Dữ liệu:** 37 bảng nghiệp vụ trong MySQL 8 (tài khoản, dự án, thành viên, lời mời, trạng thái dự án, thảo luận, bình luận, việc, phụ thuộc, cộng tác viên, khối giờ, ghi giờ, đồng hồ, ngân sách, đơn giá, timesheet, field, view, mẫu, page, tệp đính kèm, nguồn/sự kiện lịch, cuộc họp, kết nối Google, email đến, nhắc nhở, thông báo Inbox và nhật ký kiểm toán).
+- **Kỹ thuật:** ứng dụng Web PHP 8.4 / Laravel 13 + MySQL 8, Blade + Tailwind CSS 4 + Alpine.js, giao diện Light/Dark hỗ trợ desktop và mobile; triển khai trực tuyến tại `https://kairo-mail.tech` trên Azure VM (Ubuntu 24.04) cùng Mailgun, Google APIs và Gemini AI.
 
 ### 1.6.2. Ngoài phạm vi hiện tại
 
-- Ứng dụng di động bản địa, chạy ngoại tuyến.
-- Đồng bộ hai chiều với lịch ngoài (CalDAV, ghi ngược lên Google Calendar). Hệ thống chỉ **nhập** từ link `.ics` và **xuất** ra link `.ics`; thay đổi bên Google Calendar không quay lại hệ thống.
-- Phần nâng cao của Gantt (baseline, đường găng, các kiểu phụ thuộc ngoài "xong mới bắt đầu"), Portfolio, quản lý workload và các tính năng dành cho doanh nghiệp lớn. Timeline gọn (thanh ngày, phụ thuộc, mốc) nằm trong phạm vi.
-- Tính năng AI, thanh toán, thông báo đẩy khi đã đóng trình duyệt hoặc trên di động (chỉ có Inbox, thông báo trình duyệt khi đang mở Kairo và email).
-- Chat thời gian thực, tin nhắn riêng giữa hai người, reaction, ghim bình luận, trả lời lồng nhiều cấp, status update của dự án: trao đổi chỉ gắn vào một việc hoặc một message của dự án.
-- Field kiểu nâng cao (công thức, người, tham chiếu, rollup, đếm giờ) và field Ưu tiên; hệ thống chỉ có năm kiểu field đơn giản (mục tiêu 2), việc chỉ có làm hoặc xong.
-- Cộng tác viên (người cùng theo dõi) của từng việc: muốn làm cùng người khác thì đưa việc vào dự án.
-- Dashboard tự thêm, bớt widget, chọn khoảng thời gian, báo cáo gộp nhiều dự án: hệ thống chỉ có hai dashboard dựng sẵn (mục tiêu 7).
-- Sửa page đồng thời theo thời gian thực: chỉ cảnh báo khi có người khác đang sửa, khôi phục bản cũ bằng audit trail.
-- Nhân bản view, lưu view thành tab mới, đổi icon tab; tự chọn nhịp gửi email tổng hợp.
-- Nhập từ Trello/Asana (CSV đã đủ).
+- Ứng dụng di động bản địa (iOS/Android) và chế độ chạy ngoại tuyến (offline).
+- Giao thức đồng bộ lịch CalDAV trực tiếp (hệ thống đồng bộ hai chiều với Google Calendar qua REST API và hỗ trợ nhập/xuất `.ics`).
+- Thanh toán trực tuyến, xuất hóa đơn tài chính (phần chi phí dừng ở theo dõi giờ, đơn giá, ngân sách và duyệt Timesheet nội bộ).
+- Thông báo đẩy (Push notification) khi đã đóng trình duyệt hoặc trên di động (chỉ hỗ trợ Inbox, thông báo trình duyệt khi đang mở Kairo và email).
+- Chat thời gian thực, tin nhắn riêng 1–1, reaction, trả lời lồng nhiều cấp (trao đổi gắn theo việc, Page hoặc chủ đề Messages).
+- Sửa nội dung Page đồng thời theo thời gian thực kiểu CRDT/WebSocket (hệ thống cảnh báo người đang mở sửa và chống ghi đè bằng mã phiên bản, kết hợp khôi phục qua History).
+- Quản lý danh mục nhiều dự án (Portfolio), nhãn (Tags) xuyên dự án, trường công thức (Formula/Rollup) và Dashboard tự kéo thả thêm/bớt widget tùy ý.
+- Đăng nhập trực tiếp bằng tài khoản Google (OAuth hiện dùng để kết nối Google Calendar, Meet và Drive cho tài khoản Kairo sẵn có).
+- Nhập trực tiếp qua API từ Trello/Asana/Google Classroom (sử dụng Import CSV và nguồn lịch `.ics`).
 
 ## 1.7. Đối tượng sử dụng
 
@@ -177,10 +174,13 @@ Xây dựng ứng dụng Web giúp người dùng gom việc từ nhiều nguồ
 
 | Vai trò | Mô tả | Quyền chính |
 | --- | --- | --- |
-| Người dùng (cá nhân) | Sinh viên, người đi làm tự quản lý việc | Quản lý việc cá nhân, Inbox, khối giờ, nguồn lịch, địa chỉ nhận email và link xuất lịch của mình |
-| Chủ dự án | Người tạo dự án | Tạo và giao việc, mời (email hoặc link) và phân quyền thành viên, sửa, lưu trữ, xóa dự án, khôi phục mục bị xóa nhầm từ Activity; theo dõi tiến độ và đóng góp qua Dashboard |
-| Thành viên dự án | Vai trò Biên tập hoặc Chỉ xem | Biên tập: tạo, sửa, hoàn thành việc, bình luận, hoàn tác thao tác của mình; Chỉ xem: chỉ đọc, xem Lịch sử và xuất minh chứng đóng góp |
-| Quản trị viên | Người vận hành | Quản lý, khóa tài khoản, xem nhật ký thao tác; không đọc nội dung việc của người khác |
+| Khách | Người chưa đăng nhập | Đăng ký (khi mở), đăng nhập, đặt lại mật khẩu, mở link mời vào dự án (phải đăng nhập/đăng ký để tham gia) |
+| Người dùng (cá nhân) | Sinh viên, người đi làm tự quản lý việc | Toàn quyền với My tasks, Inbox, Planner, Schedule, Timesheet cá nhân, nguồn lịch, kết nối Google, email nhận việc và kết nối MCP của mình |
+| Chủ dự án (Owner) | Người quản trị dự án | Mọi quyền trong dự án: sửa/lưu trữ/xóa dự án, mời và phân quyền thành viên, đặt Field access, quản lý ngân sách/đơn giá, duyệt Timesheet, khôi phục mục người khác xóa từ Activity |
+| Biên tập (Editor) | Thành viên thực hiện việc | Tạo/sửa/hoàn thành/giao/xóa việc, quản lý section, field (theo Field access), view, tài liệu, Page, Messages, Meetings, ghi giờ và hoàn tác thao tác của mình |
+| Bình luận (Commenter) | Thành viên góp ý, theo dõi | Xem dự án, mọi view, History/Activity/Contribution; bình luận trên việc/Page, trả lời Messages và sửa/xóa bình luận của chính mình; không sửa dữ liệu việc |
+| Chỉ xem (Viewer) | Thành viên quan sát, giảng viên | Chỉ đọc dự án, mọi view, bình luận, History/Activity/Contribution, Export CSV và xuất minh chứng đóng góp |
+| Quản trị viên (Admin) | Người vận hành hệ thống | Quản lý/cấp/khóa/mở khóa tài khoản, chỉ định người duyệt timesheet, xem nhật ký thao tác (chỉ siêu dữ liệu, không đọc nội dung việc của người khác) |
 
 ### 1.7.2. Persona
 
@@ -212,13 +212,13 @@ Hai persona dưới đây là giả định, dùng để dẫn dắt thiết k�
 
 | Lớp | Công nghệ |
 | --- | --- |
-| Backend | PHP 8.3+ (phát triển trên 8.4), Laravel 13 (MVC kết hợp lớp Service) |
-| CSDL | MySQL 8.4, Eloquent ORM, migration, seeder |
-| Giao diện | Blade, Tailwind CSS, JavaScript (Alpine.js, FullCalendar cho lưới giờ, Tiptap cho trang ghi chú) |
-| Đọc và xuất `.ics` | Thư viện PHP sabre/vobject |
-| Email đến | Webhook từ dịch vụ email đến |
-| Kiểm thử và định dạng | PHPUnit, Laravel Pint |
-| Quản lý mã nguồn | Git/GitHub |
+| Backend | PHP 8.4, Laravel 13 (MVC kết hợp tầng Service, Policy, Form Request, Queue Job) |
+| CSDL | MySQL 8.0 / 8.4 (37 bảng nghiệp vụ, 75 migration, Eloquent ORM, seeder) |
+| Giao diện | Blade, Tailwind CSS 4 (Vite), Alpine.js, FullCalendar 6.1, Tiptap 3, KaTeX |
+| Lịch & Email | `sabre/vobject` (RFC 5545 `.ics`), `zbateson/mail-mime-parser`, tự kiểm DKIM (RFC 6376), Mailgun (SMTP & Inbound MIME webhook) |
+| Tích hợp ngoài & AI | Google Calendar / Meet / Drive Picker APIs, Gemini AI API, Laravel Passport (OAuth 2.0 cho MCP Server 42 tool) |
+| Kiểm thử & Chất lượng | PHPUnit 12, Playwright E2E, axe (WCAG A/AA), Larastan (mức 5), Laravel Pint, GitHub Actions CI |
+| Triển khai & Quản lý mã | Ubuntu 24.04 (Microsoft Azure VM), Nginx + PHP-FPM, Let's Encrypt HTTPS, systemd queue worker, Git/GitHub |
 
 Chi tiết và lý do lựa chọn ở Chương 3.
 

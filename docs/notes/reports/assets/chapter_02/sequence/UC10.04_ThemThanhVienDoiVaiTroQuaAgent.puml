@@ -1,0 +1,124 @@
+@startuml
+mainframe sd Seq_UC10.04_ThemThanhVienDoiVaiTroQuaAgent
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Chủ dự án" as OWN #White
+actor "Ứng dụng MCP" as MCP #White
+control "UpdateProjectTool" as TOOL #White
+control "MembershipService" as MEM #White
+actor "Mailgun" as MAIL #White
+entity "Cache" as CACHE #White
+entity ": project_members /\nproject_invitations" as DB_MEM #White
+entity ": audit_logs /\ninbox_notifications" as DB_LOG #White
+
+OWN -> MCP: Yêu cầu thêm thành viên hoặc đổi vai trò dự án
+activate MCP
+MCP -> TOOL: Gọi update_project (project_id, add_members\nhoặc member_roles, không kèm confirm_token)
+activate TOOL
+TOOL -> TOOL: Kiểm tra quyền Chủ dự án (manage),\ndự án chưa lưu trữ, không đổi vai trò Chủ dự án\nhay người không phải thành viên
+deactivate TOOL
+deactivate MCP
+
+group alt Kiểm tra điều kiện tiên quyết (BR10.07)
+    note over of OWN: [Không phải Chủ dự án, dự án lưu trữ hoặc sai thành viên]
+    autonumber stop
+    OWN -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    activate TOOL
+    TOOL -->> MCP: Trả lỗi validation (không thay đổi dữ liệu)
+    deactivate TOOL
+    activate MCP
+    MCP -->> OWN: Báo lý do không thể thực hiện
+    deactivate MCP
+else
+    note over of OWN: [Hợp lệ — Bước 1: Tạo bản xem trước và cấp confirm_token]
+    autonumber stop
+    OWN -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    activate TOOL
+    TOOL -> MEM: sort(project, emails) phân loại email mới,\nđã là thành viên/đã mời và email sai
+    activate MEM
+    MEM -> DB_MEM: Tra cứu thành viên và lời mời hiện tại
+    activate DB_MEM
+    DB_MEM -->> MEM: Danh sách hiện có
+    deactivate DB_MEM
+    MEM -->> TOOL: Kết quả phân loại (gộp chung add_or_invite,\nkhông lộ ai đã có tài khoản Kairo)
+    deactivate MEM
+    TOOL -> CACHE: Lưu mcp-confirm:{token} = SHA-256\n(user_id, project_id, tham số) trong 10 phút
+    activate CACHE
+    CACHE -->> TOOL: Đã lưu mã xác nhận
+    deactivate CACHE
+    TOOL -->> MCP: Trả {changed: false, preview, confirm_token}
+    deactivate TOOL
+
+    activate MCP
+    MCP -->> OWN: Hiển thị bản xem trước và hỏi xác nhận
+    OWN -> MCP: Đồng ý thực hiện thay đổi thành viên
+    MCP -> TOOL: Bước 2: Gọi lại update_project với đúng\ntham số ban đầu kèm confirm_token
+    deactivate MCP
+
+    activate TOOL
+    TOOL -> CACHE: Cache::pull("mcp-confirm:{token}")\n(dùng 1 lần) và đối chiếu mã băm tham số
+    activate CACHE
+    CACHE -->> TOOL: Trả mã băm đã lưu (hoặc null)
+    deactivate CACHE
+    TOOL -> TOOL: Kiểm tra khớp mã băm và giới hạn\n30 người được thêm/mời mỗi ngày (BR10.03)
+    deactivate TOOL
+
+    group alt Kiểm tra confirm_token và hạn mức ngày (BR10.07)
+        note over of OWN: [Mã sai, hết hạn, đã dùng hoặc tham số khác bản xem trước]
+        autonumber stop
+        OWN -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate TOOL
+        TOOL -->> MCP: Trả lỗi confirm_token, yêu cầu xem trước lại
+        deactivate TOOL
+        activate MCP
+        MCP -->> OWN: Báo mã xác nhận hết hạn hoặc không khớp
+        deactivate MCP
+    else
+        note over of OWN: [Vượt hạn mức 30 người/ngày (BR10.03)]
+        autonumber stop
+        OWN -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate TOOL
+        TOOL -->> MCP: Trả lỗi vượt quá 30 người/ngày
+        deactivate TOOL
+        activate MCP
+        MCP -->> OWN: Báo cần thêm phần còn lại qua hộp Share trên web
+        deactivate MCP
+    else
+        note over of OWN: [Hợp lệ — Thực thi thêm, mời và đổi vai trò]
+        autonumber stop
+        OWN -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate TOOL
+        TOOL -> MEM: Mở AuditService::batch,\ngọi invite(...) và changeRole(...)
+        activate MEM
+        MEM -> DB_MEM: Thêm thẳng người có tài khoản vào project_members;\ntạo lời mời 7 ngày ở project_invitations cho người chưa có;\ncập nhật vai trò thành viên
+        activate DB_MEM
+        DB_MEM -->> MEM: Kết quả cập nhật thành viên và lời mời
+        deactivate DB_MEM
+        MEM -> DB_LOG: Ghi inbox_notifications (người được thêm)\nvà audit_logs kèm batch_id
+        activate DB_LOG
+        DB_LOG -->> MEM: Đã ghi thông báo và nhật ký
+        deactivate DB_LOG
+        MEM -> MAIL: Gửi email thông báo được thêm hoặc thư mời 7 ngày
+        activate MAIL
+        MAIL -->> MEM: Đã gửi (nếu lỗi liệt kê invitation_email_failed,\nlời mời vẫn được giữ nguyên)
+        deactivate MAIL
+        MEM -->> TOOL: Trả added, invited, invitation_email_failed, batch_id
+        deactivate MEM
+        TOOL -->> MCP: Trả JSON {changed: true, members, batch_id}
+        deactivate TOOL
+        activate MCP
+        MCP -->> OWN: Báo kết quả thêm thành viên / đổi vai trò
+        deactivate MCP
+    end
+end
+@enduml

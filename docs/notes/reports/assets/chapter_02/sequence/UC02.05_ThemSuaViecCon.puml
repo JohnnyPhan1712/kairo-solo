@@ -1,0 +1,206 @@
+@startuml
+mainframe sd Seq_UC02.05_ThemSuaViecCon
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng / Biên tập" as USER #White
+boundary "GUI_CongViec" as UI #White
+control "TaskController" as CTRL #White
+control "TaskService" as SVC #White
+control "TaskPresenter" as PRES #White
+entity ": tasks" as DB_TASK #White
+entity ": fields" as DB_FIELD #White
+entity ": inbox_notifications" as DB_INBOX #White
+
+group alt Chọn thao tác với việc con (BR02.09)
+    note over of USER: [Thêm việc con mới (Add subtask)]
+    autonumber stop
+    USER -[hidden]-> DB_INBOX
+    autonumber resume "<b>##."
+    USER -> UI : Bấm Add subtask trong panel, dòng List/Timeline\nhoặc trên thẻ Board; nhập tên (tùy chọn hạn, người phụ trách)
+    activate UI
+    UI -> CTRL : POST /tasks (parent_id, title, due, assignee_id)
+    activate CTRL
+    CTRL -> DB_TASK : Tìm việc cha và kiểm TaskPolicy::update trên việc cha
+    activate DB_TASK
+    DB_TASK -->> CTRL : Trả thông tin việc cha
+    deactivate DB_TASK
+    CTRL -> SVC : create(user, data)
+    activate SVC
+    SVC -> SVC : Kiểm việc cha là việc cấp trên (1 cấp, BR02.09),\nkiểm assignee_id thuộc Chủ/Biên tập (BR02.03),\nkiểm Field access cột (BR03.04)
+    deactivate SVC
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra tạo việc con
+        note over of USER: [Vi phạm (cha đã là việc con, sai vai trò, không đủ quyền)]
+        autonumber stop
+        USER -[hidden]-> DB_INBOX
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -->> UI : Trả 422 ValidationError hoặc 403 Forbidden
+        deactivate CTRL
+        activate UI
+        UI -->> USER : Báo lỗi, không tạo việc con
+        deactivate UI
+    else
+        note over of USER: [Hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_INBOX
+        autonumber resume "<b>##."
+        activate SVC
+        SVC -> DB_FIELD : Nếu có assignee_id: lấy section đầu My tasks\ncủa người phụ trách (putInMyTasks)
+        activate DB_FIELD
+        DB_FIELD -->> SVC : Trả thông tin section
+        deactivate DB_FIELD
+        SVC -> DB_TASK : Lưu việc con cùng dự án việc cha,\nposition cuối danh sách việc con (status = todo)
+        activate DB_TASK
+        DB_TASK -->> SVC : Trả bản ghi việc con mới
+        deactivate DB_TASK
+        SVC -> DB_INBOX : Nếu giao người khác: hook Task::saved\nghi dòng 'assigned' vào Inbox (BR02.03)
+        activate DB_INBOX
+        DB_INBOX -->> SVC : Xác nhận lưu thông báo
+        deactivate DB_INBOX
+        SVC -->> CTRL : Trả việc con vừa tạo
+        deactivate SVC
+        activate CTRL
+        CTRL -> PRES : present(subtask, user)
+        activate PRES
+        PRES -->> CTRL : Trả JSON việc con
+        deactivate PRES
+        CTRL -->> UI : Trả 201 Created kèm dữ liệu việc con
+        deactivate CTRL
+        activate UI
+        UI -->> USER : Hiển thị việc con và cập nhật bộ đếm\nsố việc con đã xong/tổng trên việc cha
+        deactivate UI
+    end
+else
+    note over of USER: [Sửa việc con / Đổi thứ tự trong việc cha]
+    autonumber stop
+    USER -[hidden]-> DB_INBOX
+    autonumber resume "<b>##."
+    USER -> UI : Sửa tên tại chỗ, mở panel riêng của việc con\nhoặc kéo thả đổi thứ tự (position)
+    activate UI
+    UI -> CTRL : PATCH /tasks/{task} (title, due, assignee_id, position...)
+    activate CTRL
+    CTRL -> SVC : update(task, user, data)
+    activate SVC
+    SVC -> DB_TASK : Cập nhật thông tin hoặc thứ tự việc con
+    activate DB_TASK
+    DB_TASK -->> SVC : Xác nhận cập nhật
+    deactivate DB_TASK
+    SVC -->> CTRL : Hoàn tất
+    deactivate SVC
+    CTRL -> PRES : present(task, user)
+    activate PRES
+    PRES -->> CTRL : Trả JSON việc con đã cập nhật
+    deactivate PRES
+    CTRL -->> UI : Trả 200 OK
+    deactivate CTRL
+    UI -->> USER : Cập nhật giao diện List, Board, Timeline, Panel
+    deactivate UI
+    ref over USER, DB_INBOX : Seq_UC02.03_XemSuaChiTietViec (UC02.03): Sửa chi tiết đầy đủ trong panel việc con
+else
+    note over of USER: [Convert to Subtask / Remove as subtask (BR02.09)]
+    autonumber stop
+    USER -[hidden]-> DB_INBOX
+    autonumber resume "<b>##."
+    USER -> UI : Chọn menu "..." > Convert to > Subtask (tìm việc cha\nqua thanh "Find a task" / kéo vào nửa giữa dòng khác)\nhoặc chọn Remove as subtask (kéo ra ngoài)
+    activate UI
+    UI -> CTRL : PATCH /tasks/{task}/parent (parent_id: id | null)
+    activate CTRL
+    CTRL -> CTRL : Kiểm TaskPolicy::update trên việc đang thao tác
+    CTRL -> SVC : setParent(task, user, parent) [trong giao dịch DB]
+    activate SVC
+    deactivate SVC
+    deactivate CTRL
+    deactivate UI
+
+    group alt Phân nhánh đặt làm việc con hay bỏ làm việc con
+        note over of USER: [Đặt làm việc con (parent_id != null)]
+        autonumber stop
+        USER -[hidden]-> DB_INBOX
+        autonumber resume "<b>##."
+        activate SVC
+        SVC -> DB_TASK : Kiểm không tự làm cha, cha là cấp trên, đủ quyền\nsửa cha và việc này chưa có việc con riêng (BR02.09)
+        activate DB_TASK
+        DB_TASK -->> SVC : Kết quả kiểm tra điều kiện
+        deactivate DB_TASK
+        deactivate SVC
+
+        group alt Kết quả kiểm tra điều kiện đổi việc cha
+            note over of USER: [Vi phạm BR02.09 hoặc BR02.05 (đã có việc con / thiếu quyền)]
+            autonumber stop
+            USER -[hidden]-> DB_INBOX
+            autonumber resume "<b>##."
+            activate SVC
+            SVC -->> CTRL : Rollback, ném lỗi 422
+            deactivate SVC
+            activate CTRL
+            CTRL -->> UI : Trả 422 (vd. "This task has its own subtasks...")
+            deactivate CTRL
+            activate UI
+            UI -->> USER : Báo lỗi, không thay đổi cấu trúc
+            deactivate UI
+        else
+            note over of USER: [Hợp lệ]
+            autonumber stop
+            USER -[hidden]-> DB_INBOX
+            autonumber resume "<b>##."
+            activate SVC
+            SVC -> SVC : Nếu việc cha khác dự án / Only me:\ngọi move() chuyển dự án theo việc cha (BR02.05)
+            SVC -> DB_FIELD : Kiểm quyền sửa Section (BR03.04)\nvà gỡ giá trị Section của việc cấp trên
+            activate DB_FIELD
+            DB_FIELD -->> SVC : Xác nhận hợp lệ
+            deactivate DB_FIELD
+            SVC -> DB_TASK : Đặt parent_id và position cuối việc con\n(giữ nguyên ngày, kế hoạch, khối giờ); ghi History
+            activate DB_TASK
+            DB_TASK -->> SVC : Xác nhận lưu
+            deactivate DB_TASK
+            SVC -->> CTRL : Hoàn tất
+            deactivate SVC
+            activate CTRL
+            CTRL -> PRES : present(task, user)
+            activate PRES
+            PRES -->> CTRL : Trả JSON việc sau khi đổi
+            deactivate PRES
+            CTRL -->> UI : Trả 200 OK
+            deactivate CTRL
+            activate UI
+            UI -->> USER : Cập nhật vị trí việc con và hiện toast Undo
+            deactivate UI
+        end
+    else
+        note over of USER: [Bỏ làm việc con (parent_id == null)]
+        autonumber stop
+        USER -[hidden]-> DB_INBOX
+        autonumber resume "<b>##."
+        activate SVC
+        SVC -> DB_FIELD : Nếu là việc dự án: kiểm quyền sửa Section\nvà lấy section của việc cha cũ
+        activate DB_FIELD
+        DB_FIELD -->> SVC : Trả thông tin section
+        deactivate DB_FIELD
+        SVC -> DB_TASK : Đặt parent_id = null, gán section việc cha cũ,\nđặt position ngay sau việc cha cũ; ghi History
+        activate DB_TASK
+        DB_TASK -->> SVC : Xác nhận lưu
+        deactivate DB_TASK
+        SVC -->> CTRL : Hoàn tất
+        deactivate SVC
+        activate CTRL
+        CTRL -> PRES : present(task, user)
+        activate PRES
+        PRES -->> CTRL : Trả JSON việc cấp trên mới
+        deactivate PRES
+        CTRL -->> UI : Trả 200 OK
+        deactivate CTRL
+        activate UI
+        UI -->> USER : Hiển thị việc ở cấp trên và hiện toast Undo
+        deactivate UI
+    end
+    ref over USER, DB_INBOX : Seq_UC12.01_HoanTacThaoTacVuaLam (UC12.01): Hoàn tác đổi việc cha qua toast Undo
+end
+@enduml

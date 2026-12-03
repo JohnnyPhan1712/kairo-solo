@@ -1,0 +1,138 @@
+@startuml
+mainframe sd Seq_UC08.02_LayBienBanTuGoogleMeet
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Bộ lập lịch\n(Scheduler)" as SCHED #White
+control "ImportMeetTranscripts\n(meet:import)" as CMD #White
+control "MeetImportService" as ISVC #White
+control "ProcessMeeting /\nMeetingAiService" as AISVC #White
+actor "Google Meet API" as GMEET #White
+actor "Gemini API" as GEMINI #White
+entity ": google_connections /\ncalendar_events" as DB_GC #White
+entity ": meetings /\nproject_meetings" as DB_MTG #White
+entity ": pages /\ninbox_notifications" as DB_PI #White
+
+SCHED -> CMD: Kích hoạt lệnh meet:import (mỗi 10 phút)
+activate CMD
+CMD -> ISVC: import()
+activate ISVC
+ISVC -> DB_GC: Lấy danh sách google_connections có quyền\nmeetings.space.readonly và needs_reconnect = false
+activate DB_GC
+DB_GC -->> ISVC: Danh sách kết nối Google hợp lệ
+deactivate DB_GC
+deactivate ISVC
+deactivate CMD
+
+group loop Với từng kết nối Google hợp lệ (lỗi 1 người không chặn người khác)
+    autonumber stop
+    SCHED -[hidden]-> DB_PI
+    autonumber resume "<b>##."
+    activate ISVC
+    ISVC -> GMEET: Lấy danh sách cuộc họp kết thúc trong 48 giờ qua\nvà trạng thái bản chép lời (transcripts)
+    activate GMEET
+    GMEET -->> ISVC: Kết quả danh sách cuộc họp hoặc lỗi token
+    deactivate GMEET
+    deactivate ISVC
+
+    group alt Kết quả truy vấn Google Meet API (BR08.04)
+        note over of SCHED: [Lỗi mất quyền (invalid_grant)]
+        autonumber stop
+        SCHED -[hidden]-> DB_PI
+        autonumber resume "<b>##."
+        activate ISVC
+        ISVC -> DB_GC: Cập nhật google_connections.needs_reconnect = true
+        activate DB_GC
+        DB_GC -->> ISVC: Đã đánh dấu cần kết nối lại
+        deactivate DB_GC
+        ISVC -> DB_PI: Tạo thông báo Inbox một lần "cần kết nối lại"
+        activate DB_PI
+        DB_PI -->> ISVC: Đã thông báo
+        deactivate DB_PI
+        deactivate ISVC
+    else
+        note over of SCHED: [Thành công — duyệt cuộc họp chưa nhập (user_id, external_id)]
+        autonumber stop
+        SCHED -[hidden]-> DB_PI
+        autonumber resume "<b>##."
+        activate ISVC
+        ISVC -> ISVC: Bỏ qua cuộc đã nhập hoặc bản chép lời chưa FILE_GENERATED
+        ISVC -> GMEET: Tải transcripts.entries (người nói, giây, câu)\nngay vì API xóa sau 30 ngày
+        activate GMEET
+        GMEET -->> ISVC: Bản chép lời đầy đủ
+        deactivate GMEET
+        ISVC -> DB_GC: Khớp calendar_events theo mã phòng Meet trong +-2 giờ\n(lấy tên cuộc họp và attendee_emails, BR08.08)
+        activate DB_GC
+        DB_GC -->> ISVC: Sự kiện lịch tương ứng (nếu có)
+        deactivate DB_GC
+        ISVC -> DB_MTG: Kiểm MeetingScheduleService::projectFor theo mã phòng\ntrong +-2 giờ (mỗi external_id chỉ vào dự án 1 lần, BR08.11)
+        activate DB_MTG
+        DB_MTG -->> ISVC: project_id (nếu khớp cuộc họp dự án)
+        deactivate DB_MTG
+        ISVC -> DB_MTG: Tạo bản ghi meetings (source = meet,\nstatus = processing, lưu transcript)
+        activate DB_MTG
+        DB_MTG -->> ISVC: Meeting mới
+        deactivate DB_MTG
+        ISVC -> AISVC: Đẩy job ProcessMeeting (ShouldQueueAfterCommit)
+        deactivate ISVC
+    end
+end
+
+group opt Xử lý nền viết biên bản và việc gợi ý (ProcessMeeting, BR08.06)
+    autonumber stop
+    SCHED -[hidden]-> DB_PI
+    autonumber resume "<b>##."
+    activate AISVC
+    AISVC -> DB_MTG: Đọc meeting (bỏ qua nếu đã bị xóa trong lúc chờ)
+    activate DB_MTG
+    DB_MTG -->> AISVC: Dữ liệu cuộc họp và transcript
+    deactivate DB_MTG
+    AISVC -> AISVC: Dựng prompt (tên họp, ngày giờ, tên Kairo người dự\nkhông gửi email, danh sách người gán được,\ncâu chống prompt injection)
+    AISVC -> GEMINI: Gọi Gemini API theo responseSchema JSON\n(429/5xx tự chuyển sang model dự phòng trong GEMINI_MODEL)
+    activate GEMINI
+    GEMINI -->> AISVC: JSON biên bản + việc gợi ý hoặc lỗi
+    deactivate GEMINI
+    deactivate AISVC
+
+    group alt Kết quả xử lý AI (BR08.02, BR08.03, BR08.06)
+        note over of SCHED: [Thành công]
+        autonumber stop
+        SCHED -[hidden]-> DB_PI
+        autonumber resume "<b>##."
+        activate AISVC
+        AISVC -> DB_PI: Tạo Page ẩn (pages, icon video, Tóm tắt /\nDecisions / Open questions; chữ thuần không chèn HTML)
+        activate DB_PI
+        DB_PI -->> AISVC: page_id mới
+        deactivate DB_PI
+        AISVC -> DB_MTG: Cập nhật meetings (page_id, suggestions <= 30 việc,\nstatus = ready)
+        activate DB_MTG
+        DB_MTG -->> AISVC: Đã lưu
+        deactivate DB_MTG
+        AISVC -> DB_PI: Gửi thông báo biên bản sẵn sàng vào inbox_notifications
+        activate DB_PI
+        DB_PI -->> AISVC: Đã thông báo
+        deactivate DB_PI
+        deactivate AISVC
+    else
+        note over of SCHED: [Lỗi từ Gemini hoặc ngoại lệ hệ thống]
+        autonumber stop
+        SCHED -[hidden]-> DB_PI
+        autonumber resume "<b>##."
+        activate AISVC
+        AISVC -> DB_MTG: Cập nhật meetings (status = failed,\ncâu lỗi an toàn cho người dùng)
+        activate DB_MTG
+        DB_MTG -->> AISVC: Đã đánh dấu lỗi
+        deactivate DB_MTG
+        AISVC -> DB_PI: Gửi thông báo lỗi vào inbox_notifications\n(người dùng có thể bấm Try again)
+        activate DB_PI
+        DB_PI -->> AISVC: Đã thông báo
+        deactivate DB_PI
+        deactivate AISVC
+    end
+end
+
+@enduml

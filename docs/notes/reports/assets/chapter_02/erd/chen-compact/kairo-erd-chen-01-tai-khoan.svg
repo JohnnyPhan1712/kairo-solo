@@ -1,0 +1,396 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="svg-01-tai-khoan" width="1961" height="1360" viewBox="0 0 1961 1360" class="erd-svg">
+<defs><style><![CDATA[
+  .erd-svg { background: #ffffff; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; }
+  .erd-title { font-size: 20px; font-weight: 700; fill: #111111; }
+  .erd-sub { font-size: 13px; fill: #4a5568; }
+  .ent-box { fill: #ffffff; stroke: #000000; stroke-width: 2; }
+  .ent-box-brief { fill: #fafafa; stroke: #333333; stroke-width: 1.8; stroke-dasharray: 6 3; }
+  .ent-label { font-size: 14.5px; font-weight: 700; fill: #000000; text-anchor: middle; dominant-baseline: central; }
+  .ent-sub { font-size: 10px; fill: #555555; text-anchor: middle; dominant-baseline: central; }
+  .rel-shape { fill: #ffffff; stroke: #000000; stroke-width: 2; }
+  .rel-label { font-size: 12.5px; font-weight: 500; fill: #000000; text-anchor: middle; dominant-baseline: central; }
+  .rel-label-assoc { font-size: 12.2px; font-weight: 700; fill: #000000; text-anchor: middle; dominant-baseline: central; }
+  .attr-oval { fill: #ffffff; stroke: #3a414a; stroke-width: 1.15; }
+  .attr-label { font-size: 12.2px; fill: #111111; text-anchor: middle; dominant-baseline: central; }
+  .attr-label-pk { font-size: 12.4px; font-weight: 700; fill: #000000; text-anchor: middle; dominant-baseline: central; }
+  .attr-line { stroke: #3a414a; stroke-width: 1.05; fill: none; }
+  .rel-line { stroke: #3a414a; stroke-width: 1.25; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .card-bg { fill: #ffffff; }
+  .card-txt { font-size: 11.5px; font-weight: 600; fill: #222222; text-anchor: middle; dominant-baseline: central; }
+  .legend-title { font-size: 11.5px; font-weight: 700; fill: #111111; }
+  .legend-txt { font-size: 11px; fill: #334155; }
+  .dimmed { opacity: 0.14 !important; }
+  .highlighted .rel-line { stroke: #0f4c81 !important; stroke-width: 2.4 !important; }
+  .highlighted .ent-box, .highlighted .rel-shape { stroke: #0f4c81 !important; stroke-width: 2.8 !important; }
+  .hide-attrs .attr-layer { display: none; }
+.colored .grp-tai_khoan .node-shape { fill: #F1F5FB; stroke: #4A6FA5; }
+.colored .grp-tai_khoan .attr-shape { fill: #F1F5FB; stroke: #4A6FA5; }
+.colored .grp-tai_khoan .rel-line { stroke: #4A6FA5; }
+.colored .grp-du_an .node-shape { fill: #EFF8F3; stroke: #3D8B68; }
+.colored .grp-du_an .attr-shape { fill: #EFF8F3; stroke: #3D8B68; }
+.colored .grp-du_an .rel-line { stroke: #3D8B68; }
+.colored .grp-viec .node-shape { fill: #FDF5EC; stroke: #C07628; }
+.colored .grp-viec .attr-shape { fill: #FDF5EC; stroke: #C07628; }
+.colored .grp-viec .rel-line { stroke: #C07628; }
+.colored .grp-to_chuc .node-shape { fill: #F6F2FA; stroke: #7D5BA6; }
+.colored .grp-to_chuc .attr-shape { fill: #F6F2FA; stroke: #7D5BA6; }
+.colored .grp-to_chuc .rel-line { stroke: #7D5BA6; }
+.colored .grp-tai_lieu .node-shape { fill: #FBF2F1; stroke: #B3554A; }
+.colored .grp-tai_lieu .attr-shape { fill: #FBF2F1; stroke: #B3554A; }
+.colored .grp-tai_lieu .rel-line { stroke: #B3554A; }
+.colored .grp-tich_hop .node-shape { fill: #EFF7F9; stroke: #2E8699; }
+.colored .grp-tich_hop .attr-shape { fill: #EFF7F9; stroke: #2E8699; }
+.colored .grp-tich_hop .rel-line { stroke: #2E8699; }
+.colored .grp-thong_bao .node-shape { fill: #F4F5F7; stroke: #646E78; }
+.colored .grp-thong_bao .attr-shape { fill: #F4F5F7; stroke: #646E78; }
+.colored .grp-thong_bao .rel-line { stroke: #646E78; }
+]]></style></defs>
+<rect x="0" y="0" width="1961" height="1360" fill="#ffffff"/>
+<text x="40" y="40" class="erd-title">ERD KAIRO — PHÂN HỆ 1: TÀI KHOẢN, LỊCH LÀM VIỆC &amp; MẪU CÁ NHÂN (RÚT GỌN A4)</text>
+<text x="40" y="64" class="erd-sub">Chuẩn Chen / Merise (UIT) — 7 thực thể, 7 mối kết hợp, hiển thị khóa chính và các thuộc tính nghiệp vụ cốt lõi</text>
+<line x1="40" y1="78" x2="1921" y2="78" stroke="#e2e8f0" stroke-width="1.2"/>
+<g class="attr-layer">
+  <line x1="862.8" y1="550.9" x2="805.4" y2="533.6" class="attr-line hoverable" data-owner="USER"/>
+  <line x1="911.8" y1="543.5" x2="785.7" y2="444.7" class="attr-line hoverable" data-owner="USER"/>
+  <line x1="935.9" y1="543.5" x2="879.2" y2="450.1" class="attr-line hoverable" data-owner="USER"/>
+  <line x1="952.7" y1="543.5" x2="928.0" y2="366.6" class="attr-line hoverable" data-owner="USER"/>
+  <line x1="967.2" y1="543.5" x2="995.7" y2="434.3" class="attr-line hoverable" data-owner="USER"/>
+  <line x1="984.8" y1="543.5" x2="1088.6" y2="405.6" class="attr-line hoverable" data-owner="USER"/>
+  <line x1="1020.2" y1="543.5" x2="1093.5" y2="501.3" class="attr-line hoverable" data-owner="USER"/>
+  <line x1="295.3" y1="310.5" x2="243.5" y2="382.1" class="attr-line hoverable" data-owner="USER_EMAIL"/>
+  <line x1="245.8" y1="268.3" x2="196.6" y2="260.6" class="attr-line hoverable" data-owner="USER_EMAIL"/>
+  <line x1="309.4" y1="248.5" x2="284.3" y2="154.9" class="attr-line hoverable" data-owner="USER_EMAIL"/>
+  <line x1="261.8" y1="660.5" x2="216.0" y2="749.7" class="attr-line hoverable" data-owner="WORKING_HOUR"/>
+  <line x1="192.0" y1="655.0" x2="145.2" y2="669.0" class="attr-line hoverable" data-owner="WORKING_HOUR"/>
+  <line x1="196.6" y1="598.5" x2="148.7" y2="580.2" class="attr-line hoverable" data-owner="WORKING_HOUR"/>
+  <line x1="265.3" y1="598.5" x2="227.6" y2="504.2" class="attr-line hoverable" data-owner="WORKING_HOUR"/>
+  <line x1="395.1" y1="1000.5" x2="386.6" y2="1098.8" class="attr-line hoverable" data-owner="AWAY_RANGE"/>
+  <line x1="323.3" y1="980.6" x2="279.1" y2="987.2" class="attr-line hoverable" data-owner="AWAY_RANGE"/>
+  <line x1="382.7" y1="938.5" x2="341.9" y2="854.0" class="attr-line hoverable" data-owner="AWAY_RANGE"/>
+  <line x1="1073.7" y1="1060.0" x2="1128.9" y2="1074.5" class="attr-line hoverable" data-owner="GOOGLE_CONNECTION"/>
+  <line x1="984.2" y1="1060.5" x2="1101.3" y2="1198.0" class="attr-line hoverable" data-owner="GOOGLE_CONNECTION"/>
+  <line x1="957.8" y1="1060.5" x2="957.8" y2="1174.4" class="attr-line hoverable" data-owner="GOOGLE_CONNECTION"/>
+  <line x1="930.8" y1="1060.5" x2="811.9" y2="1197.1" class="attr-line hoverable" data-owner="GOOGLE_CONNECTION"/>
+  <line x1="841.9" y1="1058.3" x2="792.6" y2="1070.6" class="attr-line hoverable" data-owner="GOOGLE_CONNECTION"/>
+  <line x1="1665.0" y1="930.3" x2="1716.2" y2="916.4" class="attr-line hoverable" data-owner="PROJECT_TEMPLATE"/>
+  <line x1="1633.6" y1="990.5" x2="1707.0" y2="1020.5" class="attr-line hoverable" data-owner="PROJECT_TEMPLATE"/>
+  <line x1="1566.7" y1="990.5" x2="1596.8" y2="1095.0" class="attr-line hoverable" data-owner="PROJECT_TEMPLATE"/>
+  <line x1="1530.3" y1="990.5" x2="1459.4" y2="1070.5" class="attr-line hoverable" data-owner="PROJECT_TEMPLATE"/>
+  <line x1="1670.5" y1="593.5" x2="1711.3" y2="494.4" class="attr-line hoverable" data-owner="FIELD_TEMPLATE"/>
+  <line x1="1708.7" y1="593.5" x2="1831.6" y2="518.8" class="attr-line hoverable" data-owner="FIELD_TEMPLATE"/>
+  <line x1="1750.1" y1="624.5" x2="1810.3" y2="624.5" class="attr-line hoverable" data-owner="FIELD_TEMPLATE"/>
+  <line x1="1709.0" y1="655.5" x2="1831.6" y2="729.7" class="attr-line hoverable" data-owner="FIELD_TEMPLATE"/>
+  <line x1="1670.5" y1="655.5" x2="1711.3" y2="754.6" class="attr-line hoverable" data-owner="FIELD_TEMPLATE"/>
+</g>
+<g class="rel-edges">
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_REVIEWER" data-entity="USER">
+    <path d="M 1005.3 543.5 L 1005.3 394.5 Q 1005.3 384.5 1015.3 384.5 L 1190.2 384.5" class="rel-line"/>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_REVIEWER" data-entity="USER">
+    <path d="M 1052.8 568.7 L 1242.8 568.7 Q 1252.8 568.7 1252.8 558.7 L 1252.8 425.5" class="rel-line"/>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_EMAIL" data-entity="USER">
+    <path d="M 957.8 543.5 L 671.6 438.7" class="rel-line"/>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_EMAIL" data-entity="USER_EMAIL">
+    <path d="M 317.8 310.5 L 593.7 410.3" class="rel-line"/>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_WH" data-entity="USER">
+    <path d="M 862.8 579.5 L 681.0 598.0" class="rel-line"/>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_WH" data-entity="WORKING_HOUR">
+    <path d="M 363.5 629.5 L 554.0 610.7" class="rel-line"/>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_AWAY" data-entity="USER">
+    <path d="M 883.7 615.5 L 699.7 775.4" class="rel-line"/>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_AWAY" data-entity="AWAY_RANGE">
+    <path d="M 397.8 938.5 L 647.8 809.9" class="rel-line"/>
+  </g>
+  <g class="hoverable grp-tich_hop" data-rel="R_USER_GOOGLE" data-entity="USER">
+    <path d="M 957.8 615.5 L 957.8 780.5" class="rel-line"/>
+  </g>
+  <g class="hoverable grp-tich_hop" data-rel="R_USER_GOOGLE" data-entity="GOOGLE_CONNECTION">
+    <path d="M 957.8 998.5 L 957.8 838.5" class="rel-line"/>
+  </g>
+  <g class="hoverable grp-to_chuc" data-rel="R_USER_PTPL" data-entity="USER">
+    <path d="M 1031.9 615.5 L 1247.0 770.9" class="rel-line"/>
+  </g>
+  <g class="hoverable grp-to_chuc" data-rel="R_USER_PTPL" data-entity="PROJECT_TEMPLATE">
+    <path d="M 1557.8 928.5 L 1305.3 805.3" class="rel-line"/>
+  </g>
+  <g class="hoverable grp-to_chuc" data-rel="R_USER_FTPL" data-entity="USER">
+    <path d="M 1052.8 579.5 L 1269.6 615.0" class="rel-line"/>
+  </g>
+  <g class="hoverable grp-to_chuc" data-rel="R_USER_FTPL" data-entity="FIELD_TEMPLATE">
+    <path d="M 1565.4 624.5 L 1414.3 624.5" class="rel-line"/>
+  </g>
+</g>
+<g class="attr-layer">
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="USER" data-name="id">
+    <ellipse cx="776.0" cy="524.8" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="776.0" y="524.8" class="attr-label-pk">id</text>
+    <line x1="769.9" y1="532.8" x2="782.1" y2="532.8" stroke="#000" stroke-width="1.4"/>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="USER" data-name="name">
+    <ellipse cx="767.0" cy="430.1" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="767.0" y="430.1" class="attr-label">name</text>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="USER" data-name="email">
+    <ellipse cx="869.1" cy="433.4" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="869.1" y="433.4" class="attr-label">email</text>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="USER" data-name="role">
+    <ellipse cx="925.5" cy="349.2" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="925.5" y="349.2" class="attr-label">role</text>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="USER" data-name="timezone">
+    <ellipse cx="1000.2" cy="416.9" rx="42.4" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1000.2" y="416.9" class="attr-label">timezone</text>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="USER" data-name="is_locked">
+    <ellipse cx="1101.2" cy="388.8" rx="44.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1101.2" y="388.8" class="attr-label">is_locked</text>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="USER" data-name="inbox_token">
+    <ellipse cx="1119.6" cy="486.3" rx="51.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1119.6" y="486.3" class="attr-label">inbox_token</text>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="USER_EMAIL" data-name="id">
+    <ellipse cx="231.6" cy="398.5" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="231.6" y="398.5" class="attr-label-pk">id</text>
+    <line x1="225.5" y1="406.5" x2="237.7" y2="406.5" stroke="#000" stroke-width="1.4"/>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="USER_EMAIL" data-name="email">
+    <ellipse cx="164.1" cy="255.5" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="164.1" y="255.5" class="attr-label">email</text>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="USER_EMAIL" data-name="verified_at">
+    <ellipse cx="279.7" cy="137.5" rx="47.3" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="279.7" y="137.5" class="attr-label">verified_at</text>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="WORKING_HOUR" data-name="id">
+    <ellipse cx="207.3" cy="766.6" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="207.3" y="766.6" class="attr-label-pk">id</text>
+    <line x1="201.2" y1="774.6" x2="213.4" y2="774.6" stroke="#000" stroke-width="1.4"/>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="WORKING_HOUR" data-name="weekday">
+    <ellipse cx="111.4" cy="679.0" rx="41.4" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="111.4" y="679.0" class="attr-label">weekday</text>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="WORKING_HOUR" data-name="start_time">
+    <ellipse cx="116.3" cy="567.9" rx="45.6" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="116.3" y="567.9" class="attr-label">start_time</text>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="WORKING_HOUR" data-name="end_time">
+    <ellipse cx="220.7" cy="486.9" rx="42.4" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="220.7" y="486.9" class="attr-label">end_time</text>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="AWAY_RANGE" data-name="id">
+    <ellipse cx="385.1" cy="1116.3" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="385.1" y="1116.3" class="attr-label-pk">id</text>
+    <line x1="379.0" y1="1124.3" x2="391.2" y2="1124.3" stroke="#000" stroke-width="1.4"/>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="AWAY_RANGE" data-name="start_date">
+    <ellipse cx="237.1" cy="993.4" rx="45.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="237.1" y="993.4" class="attr-label">start_date</text>
+  </g>
+  <g class="hoverable attr-node grp-tai_khoan" data-owner="AWAY_RANGE" data-name="end_date">
+    <ellipse cx="333.6" cy="836.9" rx="41.8" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="333.6" y="836.9" class="attr-label">end_date</text>
+  </g>
+  <g class="hoverable attr-node grp-tich_hop" data-owner="GOOGLE_CONNECTION" data-name="id">
+    <ellipse cx="1159.2" cy="1082.5" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1159.2" y="1082.5" class="attr-label-pk">id</text>
+    <line x1="1153.1" y1="1090.5" x2="1165.3" y2="1090.5" stroke="#000" stroke-width="1.4"/>
+  </g>
+  <g class="hoverable attr-node grp-tich_hop" data-owner="GOOGLE_CONNECTION" data-name="email">
+    <ellipse cx="1115.0" cy="1214.0" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1115.0" y="1214.0" class="attr-label">email</text>
+  </g>
+  <g class="hoverable attr-node grp-tich_hop" data-owner="GOOGLE_CONNECTION" data-name="scopes">
+    <ellipse cx="957.8" cy="1191.9" rx="36.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="957.8" y="1191.9" class="attr-label">scopes</text>
+  </g>
+  <g class="hoverable attr-node grp-tich_hop" data-owner="GOOGLE_CONNECTION" data-name="push_calendar">
+    <ellipse cx="797.2" cy="1214.0" rx="58.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="797.2" y="1214.0" class="attr-label">push_calendar</text>
+  </g>
+  <g class="hoverable attr-node grp-tich_hop" data-owner="GOOGLE_CONNECTION" data-name="needs_reconnect">
+    <ellipse cx="744.9" cy="1082.5" rx="65.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="744.9" y="1082.5" class="attr-label">needs_reconnect</text>
+  </g>
+  <g class="hoverable attr-node grp-to_chuc" data-owner="PROJECT_TEMPLATE" data-name="id">
+    <ellipse cx="1746.3" cy="908.2" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1746.3" y="908.2" class="attr-label-pk">id</text>
+    <line x1="1740.2" y1="916.2" x2="1752.4" y2="916.2" stroke="#000" stroke-width="1.4"/>
+  </g>
+  <g class="hoverable attr-node grp-to_chuc" data-owner="PROJECT_TEMPLATE" data-name="name">
+    <ellipse cx="1733.6" cy="1031.3" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1733.6" y="1031.3" class="attr-label">name</text>
+  </g>
+  <g class="hoverable attr-node grp-to_chuc" data-owner="PROJECT_TEMPLATE" data-name="content">
+    <ellipse cx="1601.8" cy="1112.3" rx="37.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1601.8" y="1112.3" class="attr-label">content</text>
+  </g>
+  <g class="hoverable attr-node grp-to_chuc" data-owner="PROJECT_TEMPLATE" data-name="used_at">
+    <ellipse cx="1445.1" cy="1086.7" rx="38.2" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1445.1" y="1086.7" class="attr-label">used_at</text>
+  </g>
+  <g class="hoverable attr-node grp-to_chuc" data-owner="FIELD_TEMPLATE" data-name="id">
+    <ellipse cx="1718.4" cy="477.2" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1718.4" y="477.2" class="attr-label-pk">id</text>
+    <line x1="1712.3" y1="485.2" x2="1724.5" y2="485.2" stroke="#000" stroke-width="1.4"/>
+  </g>
+  <g class="hoverable attr-node grp-to_chuc" data-owner="FIELD_TEMPLATE" data-name="name">
+    <ellipse cx="1853.5" cy="505.4" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1853.5" y="505.4" class="attr-label">name</text>
+  </g>
+  <g class="hoverable attr-node grp-to_chuc" data-owner="FIELD_TEMPLATE" data-name="type">
+    <ellipse cx="1844.3" cy="624.5" rx="34.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1844.3" y="624.5" class="attr-label">type</text>
+  </g>
+  <g class="hoverable attr-node grp-to_chuc" data-owner="FIELD_TEMPLATE" data-name="options">
+    <ellipse cx="1854.4" cy="743.5" rx="37.0" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1854.4" y="743.5" class="attr-label">options</text>
+  </g>
+  <g class="hoverable attr-node grp-to_chuc" data-owner="FIELD_TEMPLATE" data-name="format">
+    <ellipse cx="1718.4" cy="771.7" rx="34.1" ry="17.5" class="attr-shape attr-oval"/>
+    <text x="1718.4" y="771.7" class="attr-label">format</text>
+  </g>
+</g>
+<g class="rel-nodes">
+  <g class="hoverable rel-node grp-tai_khoan" data-rel="R_USER_REVIEWER" data-a="USER" data-b="USER" data-name="duyệt
+timesheet">
+    <path d="M 1246.9 347.3 Q 1252.8 343.4 1258.6 347.3 L 1309.5 380.6 Q 1315.4 384.5 1309.5 388.3 L 1258.6 421.7 Q 1252.8 425.5 1246.9 421.7 L 1196.0 388.3 Q 1190.2 384.5 1196.0 380.6 Z" class="node-shape rel-shape"/>
+    <text x="1252.8" y="377.0" class="rel-label">Duyệt</text>
+    <text x="1252.8" y="392.0" class="rel-label">timesheet</text>
+  </g>
+  <g class="hoverable rel-node grp-tai_khoan" data-rel="R_USER_EMAIL" data-a="USER" data-b="USER_EMAIL" data-name="có email phụ">
+    <path d="M 626.2 398.0 Q 632.8 395.5 639.3 398.0 L 702.4 422.0 Q 709.0 424.5 702.4 427.0 L 639.3 451.0 Q 632.8 453.5 626.2 451.0 L 563.1 427.0 Q 556.5 424.5 563.1 422.0 Z" class="node-shape rel-shape"/>
+    <text x="632.8" y="424.5" class="rel-label">Có email phụ</text>
+  </g>
+  <g class="hoverable rel-node grp-tai_khoan" data-rel="R_USER_WH" data-a="USER" data-b="WORKING_HOUR" data-name="làm việc theo">
+    <path d="M 611.2 577.8 Q 617.8 575.5 624.4 577.8 L 692.5 602.1 Q 699.1 604.5 692.5 606.8 L 624.4 631.1 Q 617.8 633.5 611.2 631.1 L 543.0 606.8 Q 536.4 604.5 543.0 602.1 Z" class="node-shape rel-shape"/>
+    <text x="617.8" y="604.5" class="rel-label">Làm việc theo</text>
+  </g>
+  <g class="hoverable rel-node grp-tai_khoan" data-rel="R_USER_AWAY" data-a="USER" data-b="AWAY_RANGE" data-name="nghỉ phép">
+    <path d="M 671.4 768.4 Q 677.8 765.5 684.1 768.4 L 735.5 791.6 Q 741.8 794.5 735.5 797.4 L 684.1 820.6 Q 677.8 823.5 671.4 820.6 L 620.1 797.4 Q 613.7 794.5 620.1 791.6 Z" class="node-shape rel-shape"/>
+    <text x="677.8" y="794.5" class="rel-label">Nghỉ phép</text>
+  </g>
+  <g class="hoverable rel-node grp-tich_hop" data-rel="R_USER_GOOGLE" data-a="USER" data-b="GOOGLE_CONNECTION" data-name="kết nối">
+    <path d="M 951.6 783.8 Q 957.8 780.5 963.9 783.8 L 1004.6 806.1 Q 1010.8 809.5 1004.6 812.8 L 963.9 835.1 Q 957.8 838.5 951.6 835.1 L 910.9 812.8 Q 904.8 809.5 910.9 806.1 Z" class="node-shape rel-shape"/>
+    <text x="957.8" y="809.5" class="rel-label">Kết nối</text>
+  </g>
+  <g class="hoverable rel-node grp-to_chuc" data-rel="R_USER_PTPL" data-a="USER" data-b="PROJECT_TEMPLATE" data-name="lưu mẫu da">
+    <path d="M 1266.3 763.1 Q 1272.8 760.5 1279.2 763.1 L 1338.1 786.9 Q 1344.6 789.5 1338.1 792.1 L 1279.2 815.9 Q 1272.8 818.5 1266.3 815.9 L 1207.5 792.1 Q 1201.0 789.5 1207.5 786.9 Z" class="node-shape rel-shape"/>
+    <text x="1272.8" y="789.5" class="rel-label">Lưu mẫu DA</text>
+  </g>
+  <g class="hoverable rel-node grp-to_chuc" data-rel="R_USER_FTPL" data-a="USER" data-b="FIELD_TEMPLATE" data-name="lưu mẫu trường">
+    <path d="M 1321.1 597.7 Q 1327.8 595.5 1334.4 597.7 L 1407.6 622.3 Q 1414.3 624.5 1407.6 626.7 L 1334.4 651.3 Q 1327.8 653.5 1321.1 651.3 L 1247.9 626.7 Q 1241.2 624.5 1247.9 622.3 Z" class="node-shape rel-shape"/>
+    <text x="1327.8" y="624.5" class="rel-label">Lưu mẫu trường</text>
+  </g>
+</g>
+<g class="ent-nodes">
+  <g class="hoverable ent-node grp-tai_khoan" data-entity="USER" data-name="user users">
+    <rect x="862.8" y="543.5" width="190.0" height="72.0" rx="6" ry="6" class="node-shape ent-box"/>
+    <text x="957.8" y="579.5" class="ent-label">USER</text>
+  </g>
+  <g class="hoverable ent-node grp-tai_khoan" data-entity="USER_EMAIL" data-name="user_email user_emails">
+    <rect x="245.8" y="248.5" width="144.0" height="62.0" rx="6" ry="6" class="node-shape ent-box"/>
+    <text x="317.8" y="279.5" class="ent-label">USER_EMAIL</text>
+  </g>
+  <g class="hoverable ent-node grp-tai_khoan" data-entity="WORKING_HOUR" data-name="working_hour working_hours">
+    <rect x="192.0" y="598.5" width="171.5" height="62.0" rx="6" ry="6" class="node-shape ent-box"/>
+    <text x="277.8" y="629.5" class="ent-label">WORKING_HOUR</text>
+  </g>
+  <g class="hoverable ent-node grp-tai_khoan" data-entity="AWAY_RANGE" data-name="away_range away_ranges">
+    <rect x="323.3" y="938.5" width="149.0" height="62.0" rx="6" ry="6" class="node-shape ent-box"/>
+    <text x="397.8" y="969.5" class="ent-label">AWAY_RANGE</text>
+  </g>
+  <g class="hoverable ent-node grp-tich_hop" data-entity="GOOGLE_CONNECTION" data-name="google_connection google_connections">
+    <rect x="841.9" y="998.5" width="231.8" height="62.0" rx="6" ry="6" class="node-shape ent-box"/>
+    <text x="957.8" y="1029.5" class="ent-label">GOOGLE_CONNECTION</text>
+  </g>
+  <g class="hoverable ent-node grp-to_chuc" data-entity="PROJECT_TEMPLATE" data-name="project_template project_templates">
+    <rect x="1450.5" y="928.5" width="214.5" height="62.0" rx="6" ry="6" class="node-shape ent-box"/>
+    <text x="1557.8" y="959.5" class="ent-label">PROJECT_TEMPLATE</text>
+  </g>
+  <g class="hoverable ent-node grp-to_chuc" data-entity="FIELD_TEMPLATE" data-name="field_template field_templates">
+    <rect x="1565.4" y="593.5" width="184.6" height="62.0" rx="6" ry="6" class="node-shape ent-box"/>
+    <text x="1657.8" y="624.5" class="ent-label">FIELD_TEMPLATE</text>
+  </g>
+</g>
+<g class="card-labels">
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_REVIEWER" data-entity="USER">
+    <rect x="958.5" y="502.1" width="93.6" height="18.7" rx="3" class="card-bg"/>
+    <text x="1005.3" y="511.5" class="card-txt">(0,1) được duyệt</text>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_REVIEWER" data-entity="USER">
+    <rect x="1050.8" y="559.3" width="100.0" height="18.7" rx="3" class="card-bg"/>
+    <text x="1100.8" y="568.7" class="card-txt">(0,n) người duyệt</text>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_EMAIL" data-entity="USER">
+    <rect x="881.0" y="512.1" width="33.3" height="18.7" rx="3" class="card-bg"/>
+    <text x="897.7" y="521.5" class="card-txt">(0,n)</text>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_EMAIL" data-entity="USER_EMAIL">
+    <rect x="378.6" y="328.3" width="28.7" height="18.7" rx="3" class="card-bg"/>
+    <text x="393.0" y="337.7" class="card-txt">(1,1)</text>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_WH" data-entity="USER">
+    <rect x="814.3" y="573.4" width="33.3" height="18.7" rx="3" class="card-bg"/>
+    <text x="830.9" y="582.7" class="card-txt">(0,n)</text>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_WH" data-entity="WORKING_HOUR">
+    <rect x="396.9" y="615.4" width="28.7" height="18.7" rx="3" class="card-bg"/>
+    <text x="411.3" y="624.8" class="card-txt">(1,1)</text>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_AWAY" data-entity="USER">
+    <rect x="818.7" y="648.1" width="33.3" height="18.7" rx="3" class="card-bg"/>
+    <text x="835.4" y="657.5" class="card-txt">(0,n)</text>
+  </g>
+  <g class="hoverable grp-tai_khoan" data-rel="R_USER_AWAY" data-entity="AWAY_RANGE">
+    <rect x="454.6" y="892.5" width="28.7" height="18.7" rx="3" class="card-bg"/>
+    <text x="468.9" y="901.9" class="card-txt">(1,1)</text>
+  </g>
+  <g class="hoverable grp-tich_hop" data-rel="R_USER_GOOGLE" data-entity="USER">
+    <rect x="942.3" y="638.1" width="31.0" height="18.7" rx="3" class="card-bg"/>
+    <text x="957.8" y="647.5" class="card-txt">(0,1)</text>
+  </g>
+  <g class="hoverable grp-tich_hop" data-rel="R_USER_GOOGLE" data-entity="GOOGLE_CONNECTION">
+    <rect x="943.4" y="941.1" width="28.7" height="18.7" rx="3" class="card-bg"/>
+    <text x="957.8" y="950.5" class="card-txt">(1,1)</text>
+  </g>
+  <g class="hoverable grp-to_chuc" data-rel="R_USER_PTPL" data-entity="USER">
+    <rect x="1067.1" y="643.6" width="33.3" height="18.7" rx="3" class="card-bg"/>
+    <text x="1083.7" y="653.0" class="card-txt">(0,n)</text>
+  </g>
+  <g class="hoverable grp-to_chuc" data-rel="R_USER_PTPL" data-entity="PROJECT_TEMPLATE">
+    <rect x="1471.5" y="884.1" width="28.7" height="18.7" rx="3" class="card-bg"/>
+    <text x="1485.9" y="893.4" class="card-txt">(1,1)</text>
+  </g>
+  <g class="hoverable grp-to_chuc" data-rel="R_USER_FTPL" data-entity="USER">
+    <rect x="1126.9" y="585.0" width="33.3" height="18.7" rx="3" class="card-bg"/>
+    <text x="1143.5" y="594.3" class="card-txt">(0,n)</text>
+  </g>
+  <g class="hoverable grp-to_chuc" data-rel="R_USER_FTPL" data-entity="FIELD_TEMPLATE">
+    <rect x="1503.1" y="615.1" width="28.7" height="18.7" rx="3" class="card-bg"/>
+    <text x="1517.4" y="624.5" class="card-txt">(1,1)</text>
+  </g>
+</g>
+<g transform="translate(40, 1267.5)">
+  <rect x="0" y="0" width="1460" height="68" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="16" y="21" class="legend-title">CHÚ GIẢI KÝ HIỆU (CHUẨN CHEN / MERISE UIT — BẢN RÚT GỌN BÁO CÁO)</text>
+  <rect x="16" y="33" width="60" height="24" rx="4" fill="#fff" stroke="#000" stroke-width="1.8"/>
+  <text x="46" y="45" font-size="9.5" font-weight="700" text-anchor="middle" dominant-baseline="central">THỰC THỂ</text>
+  <text x="84" y="49" class="legend-txt">Thực thể (viền đôi: yếu 1-1; viền đứt: tham chiếu)</text>
+  <path d="M 380 31 L 408 45 L 380 59 L 352 45 Z" fill="#fff" stroke="#000" stroke-width="1.8"/>
+  <text x="380" y="45" font-size="9" text-anchor="middle" dominant-baseline="central">QH</text>
+  <text x="416" y="49" class="legend-txt">Mối kết hợp (viền đôi: bảng N-N/1-N có thuộc tính)</text>
+  <ellipse cx="720" cy="45" rx="28" ry="12" fill="#fff" stroke="#3a414a" stroke-width="1.1"/>
+  <text x="720" y="45" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="central">id</text>
+  <line x1="714" y1="51" x2="726" y2="51" stroke="#000" stroke-width="1.2"/>
+  <text x="756" y="49" class="legend-txt">Khóa chính · Bản số Merise (min,max) đặt cạnh thực thể tham gia</text>
+</g>
+</svg>

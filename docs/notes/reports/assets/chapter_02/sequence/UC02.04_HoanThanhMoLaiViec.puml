@@ -1,0 +1,143 @@
+@startuml
+mainframe sd Seq_UC02.04_HoanThanhMoLaiViec
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USER #White
+boundary "GUI_CongViec" as UI #White
+control "TaskController" as CTRL #White
+control "TaskService" as SVC #White
+control "TaskCopyService" as COPY_SVC #White
+control "TaskDependencyService" as DEP_SVC #White
+entity ": tasks" as DB_TASK #White
+entity ": time_blocks" as DB_TB #White
+entity ": inbox_notifications" as DB_INBOX #White
+
+USER -> UI : Bấm vòng tròn ở dòng, Mark complete trong panel,\nthanh việc đang làm hoặc menu khối lỡ trên Schedule
+activate UI
+UI -> CTRL : PATCH /tasks/{task}/status (action: complete | reopen)
+activate CTRL
+CTRL -> CTRL : Kiểm tham số action và quyền TaskPolicy::update
+deactivate CTRL
+deactivate UI
+
+group alt Kiểm tra quyền và trạng thái hợp lệ (BR02.02)
+    note over of USER: [Không có quyền sửa việc hoặc dự án đã lưu trữ]
+    autonumber stop
+    USER -[hidden]-> DB_INBOX
+    autonumber resume "<b>##."
+    activate CTRL
+    CTRL -->> UI : Trả 403 Forbidden
+    deactivate CTRL
+    activate UI
+    UI -->> USER : Từ chối thao tác
+    deactivate UI
+else
+    note over of USER: [Trạng thái hiện tại không khớp hành động]
+    autonumber stop
+    USER -[hidden]-> DB_INBOX
+    autonumber resume "<b>##."
+    activate CTRL
+    CTRL -> SVC : setStatus(task, user, action)
+    activate SVC
+    SVC -->> CTRL : Ném lỗi 422 "This task cannot do that now."
+    deactivate SVC
+    CTRL -->> UI : Trả 422 Unprocessable Entity
+    deactivate CTRL
+    activate UI
+    UI -->> USER : Báo lỗi, giữ nguyên trạng thái việc
+    deactivate UI
+else
+    note over of USER: [Đủ quyền và trạng thái hợp lệ]
+    autonumber stop
+    USER -[hidden]-> DB_INBOX
+    autonumber resume "<b>##."
+    activate CTRL
+    CTRL -> SVC : setStatus(task, user, action)\n[mở lô giao dịch Undo: AuditService::batch]
+    activate SVC
+    deactivate SVC
+    deactivate CTRL
+
+    group alt Phân nhánh theo hành động hoàn thành hoặc mở lại
+        note over of USER: [action == 'complete' (Hoàn thành việc: todo -> done)]
+        autonumber stop
+        USER -[hidden]-> DB_INBOX
+        autonumber resume "<b>##."
+
+        group opt Việc có lịch lặp và có hạn (BR02.06)
+            autonumber stop
+            USER -[hidden]-> DB_INBOX
+            autonumber resume "<b>##."
+            activate SVC
+            SVC -> COPY_SVC : repeat(task, user)
+            activate COPY_SVC
+            COPY_SVC -> COPY_SVC : Tính hạn kế tiếp theo repeat ở múi giờ\nngười phụ trách, dời start_date tương ứng
+            COPY_SVC -> DB_TASK : Tạo bản sao lần kế tiếp (status = todo,\ngiữ người phụ trách, field, việc con và collaborator)
+            activate DB_TASK
+            DB_TASK -->> COPY_SVC : Trả việc lần kế tiếp (next)
+            deactivate DB_TASK
+            COPY_SVC -->> SVC : Trả next; tắt repeat = null ở việc vừa xong
+            deactivate COPY_SVC
+            deactivate SVC
+        end
+
+        activate SVC
+        SVC -> DB_TASK : Cập nhật status = done, completed_at = now()\n(hủy các mốc nhắc hạn còn lại theo BR11.01)
+        activate DB_TASK
+        DB_TASK -->> SVC : Xác nhận cập nhật
+        deactivate DB_TASK
+        SVC -> DB_TB : Trả giờ (BR06.05): xóa khối chưa bắt đầu (start_at > now)\nvà cắt khối đang chạy về now() làm tròn lên 15 phút
+        activate DB_TB
+        DB_TB -->> SVC : Xác nhận xóa/cắt khối giờ (ghi audit cùng batch_id)
+        deactivate DB_TB
+        SVC -> DEP_SVC : notifyUnblocked(task, user) (BR02.11)
+        activate DEP_SVC
+        DEP_SVC -> DB_TASK : Tìm các việc todo chờ việc này mà không còn\nviệc chặn mở nào khác (trừ người tự hoàn thành)
+        activate DB_TASK
+        DB_TASK -->> DEP_SVC : Trả danh sách việc hết bị chặn
+        deactivate DB_TASK
+        DEP_SVC -> DB_INBOX : Ghi dòng 'unblocked' kèm batch_id\nvà xếp UnblockedMail vào hàng đợi (hoãn UNDO_SECONDS)
+        activate DB_INBOX
+        DB_INBOX -->> DEP_SVC : Xác nhận ghi thông báo
+        deactivate DB_INBOX
+        DEP_SVC -->> SVC : Hoàn tất thông báo hết bị chặn
+        deactivate DEP_SVC
+        SVC -> DB_INBOX : Lấy CollaboratorService::recipients(task, trừ người thao tác)\nvà ghi dòng 'completed' kèm batch_id (BR02.04)
+        activate DB_INBOX
+        DB_INBOX -->> SVC : Xác nhận ghi thông báo collaborator
+        deactivate DB_INBOX
+        deactivate SVC
+    else
+        note over of USER: [action == 'reopen' (Mở lại việc: done -> todo)]
+        autonumber stop
+        USER -[hidden]-> DB_INBOX
+        autonumber resume "<b>##."
+        activate SVC
+        SVC -> DB_TASK : Cập nhật status = todo, completed_at = null\n(không khôi phục khối giờ đã xóa hoặc đã cắt)
+        activate DB_TASK
+        DB_TASK -->> SVC : Xác nhận mở lại việc
+        deactivate DB_TASK
+        deactivate SVC
+    end
+
+    activate CTRL
+    CTRL -> CTRL : Commit lô giao dịch, dựng JSON qua TaskPresenter\n(kèm batch_id và next nếu là việc lặp)
+    CTRL -->> UI : Trả 200 OK kèm dữ liệu cập nhật
+    deactivate CTRL
+    activate UI
+    UI -> UI : Cập nhật $store.tasks (thêm việc lặp next nếu có)
+    UI -->> USER : Cập nhật trạng thái việc;\nhiện toast "Task completed · Undo" khi hoàn thành
+    deactivate UI
+
+    group opt Người dùng bấm Undo khi toast còn hiện
+        autonumber stop
+        USER -[hidden]-> DB_INBOX
+        autonumber resume "<b>##."
+        ref over USER, DB_INBOX : Seq_UC12.01_HoanTacThaoTacVuaLam (UC12.01): Hoàn tác cả lô (trạng thái, khối giờ, việc lặp, dòng Inbox)
+    end
+end
+@enduml

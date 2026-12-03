@@ -1,0 +1,249 @@
+@startuml
+mainframe sd Seq_UC01.03_CapNhatHoSoVaCaiDatCaNhan
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USER #White
+boundary "GUI_Settings" as UI #White
+control "ProfileController" as PROF_CTRL #White
+control "UserEmailController" as EMAIL_CTRL #White
+actor "Mailgun" as MAIL #White
+entity ": users" as DB_USER #White
+entity ": user_emails" as DB_EMAIL #White
+entity ": working_hours" as DB_WH #White
+entity ": away_ranges" as DB_AWAY #White
+
+USER -> UI : Mở hộp nổi Settings trên trang hiện tại\n(URL cũ /profile, /settings/* chuyển về My tasks?settings=...)
+activate UI
+UI -->> USER : Hiển thị hộp Settings theo từng mục\n(Profile, Account, Display, Schedule, Navigation...)
+deactivate UI
+
+group opt Đồng bộ múi giờ tự động từ trình duyệt (BR01.09)
+    autonumber stop
+    USER -[hidden]-> DB_AWAY
+    autonumber resume "<b>##."
+    activate UI
+    UI -> PROF_CTRL : Tự gửi PATCH /settings/display (timezone)\nkhi múi giờ trình duyệt khác users.timezone
+    activate PROF_CTRL
+    PROF_CTRL -> DB_USER : Cập nhật users.timezone
+    activate DB_USER
+    DB_USER -->> PROF_CTRL : Xác nhận lưu
+    deactivate DB_USER
+    PROF_CTRL -->> UI : Trả JSON {saved: true}
+    deactivate PROF_CTRL
+    deactivate UI
+end
+
+group alt Chọn mục cài đặt cá nhân cần cập nhật
+    note over of USER: [Mục Profile (tự lưu khi rời ô, email chỉ đọc)]
+    autonumber stop
+    USER -[hidden]-> DB_AWAY
+    autonumber resume "<b>##."
+    USER -> UI : Sửa Your full name hoặc About me\n(<= 500 ký tự, email chỉ xem) rồi rời ô
+    activate UI
+    UI -> PROF_CTRL : PATCH /profile (name, about)
+    activate PROF_CTRL
+    PROF_CTRL -> PROF_CTRL : Kiểm tra hợp lệ (ProfileUpdateRequest)
+    PROF_CTRL -> DB_USER : Cập nhật name, about của người dùng
+    activate DB_USER
+    DB_USER -->> PROF_CTRL : Xác nhận cập nhật
+    deactivate DB_USER
+    PROF_CTRL -->> UI : Trả JSON {saved: true}
+    deactivate PROF_CTRL
+    UI -->> USER : Giữ hộp Settings mở, báo toast đã lưu
+    deactivate UI
+else
+    note over of USER: [Mục Account: Đổi mật khẩu (BR01.03)]
+    autonumber stop
+    USER -[hidden]-> DB_AWAY
+    autonumber resume "<b>##."
+    USER -> UI : Mở hộp con Change password,\nnhập mật khẩu hiện tại và mật khẩu mới 2 lần
+    activate UI
+    UI -> PROF_CTRL : PUT /settings/password\n(current_password, password, confirmation)
+    activate PROF_CTRL
+    PROF_CTRL -> DB_USER : Đối chiếu current_password và kiểm độ dài >= 8
+    activate DB_USER
+    DB_USER -->> PROF_CTRL : Kết quả kiểm tra mật khẩu
+    deactivate DB_USER
+    deactivate PROF_CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra mật khẩu hiện tại
+        note over of USER: [Sai mật khẩu hiện tại]
+        autonumber stop
+        USER -[hidden]-> DB_AWAY
+        autonumber resume "<b>##."
+        activate PROF_CTRL
+        PROF_CTRL -->> UI : Trả lỗi "The current password is incorrect."
+        deactivate PROF_CTRL
+        activate UI
+        UI -->> USER : Hiển thị lỗi, không thay đổi mật khẩu
+        deactivate UI
+    else
+        note over of USER: [Hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_AWAY
+        autonumber resume "<b>##."
+        activate PROF_CTRL
+        PROF_CTRL -> DB_USER : Cập nhật password (băm cast hashed)
+        activate DB_USER
+        DB_USER -->> PROF_CTRL : Xác nhận lưu
+        deactivate DB_USER
+        PROF_CTRL -->> UI : Trả thông báo "Password changed"
+        deactivate PROF_CTRL
+        activate UI
+        UI -->> USER : Đóng hộp con, hiển thị toast thành công
+        deactivate UI
+    end
+else
+    note over of USER: [Mục Account: Email phụ (BR09.11) & Log out other sessions]
+    autonumber stop
+    USER -[hidden]-> DB_AWAY
+    autonumber resume "<b>##."
+    USER -> UI : Thêm, gửi lại xác minh hoặc xóa email phụ\nở Manage emails
+    activate UI
+    UI -> EMAIL_CTRL : POST/DELETE /settings/emails\n[UserEmailService, throttle 10 lần/giờ]
+    activate EMAIL_CTRL
+    EMAIL_CTRL -> DB_EMAIL : Thêm dòng mới (verified_at = null)\nhoặc xóa email phụ của người dùng
+    activate DB_EMAIL
+    DB_EMAIL -->> EMAIL_CTRL : Xác nhận thao tác
+    deactivate DB_EMAIL
+    EMAIL_CTRL -> MAIL : Gửi thư chứa link xác minh có chữ ký 24 giờ\n(khi thêm mới hoặc gửi lại)
+    activate MAIL
+    MAIL -->> EMAIL_CTRL : Xác nhận gửi thư
+    deactivate MAIL
+    EMAIL_CTRL -->> UI : Trả trạng thái chờ xác minh / đã xóa
+    deactivate EMAIL_CTRL
+    UI -->> USER : Cập nhật danh sách email phụ\n(bấm link /settings/emails/{id}/verify cập nhật verified_at)
+    deactivate UI
+    ref over USER, DB_AWAY : Seq_UC01.02_DangNhapDangXuatDatLaiMatKhau (UC01.02): Log out other sessions
+else
+    note over of USER: [Mục Display (Theme cục bộ BR01.11 & tùy chọn giao diện)]
+    autonumber stop
+    USER -[hidden]-> DB_AWAY
+    autonumber resume "<b>##."
+    USER -> UI : Đổi Theme (Light/Dark/System) hoặc\nngày đầu tuần, toast (5/10/20s), compact, số dòng
+    activate UI
+    UI -> UI : Nếu đổi Theme: lưu ngay vào\nlocalStorage khóa kairo.theme (BR01.11)
+    UI -> PROF_CTRL : PATCH /settings/display\n(week_start, toast_seconds, compact, row_numbers)
+    activate PROF_CTRL
+    PROF_CTRL -> DB_USER : Cập nhật tùy chọn hiển thị
+    activate DB_USER
+    DB_USER -->> PROF_CTRL : Xác nhận lưu
+    deactivate DB_USER
+    PROF_CTRL -->> UI : Trả JSON {saved: true}
+    deactivate PROF_CTRL
+    UI -->> USER : Áp dụng ngay trên giao diện và báo toast
+    deactivate UI
+else
+    note over of USER: [Mục Schedule: Giờ làm việc, giờ nghỉ trưa (BR01.08) & iCal]
+    autonumber stop
+    USER -[hidden]-> DB_AWAY
+    autonumber resume "<b>##."
+    USER -> UI : Bật/tắt ngày làm (Mon..Sun), chọn Work Day Start/End\nvà bật/tắt Lunch break (danh sách 24h bước 15 phút)
+    activate UI
+    UI -> PROF_CTRL : PATCH /settings/schedule (hours, lunch)
+    activate PROF_CTRL
+    PROF_CTRL -> PROF_CTRL : ScheduleUpdateRequest kiểm kết thúc sau bắt đầu,\nbước 15 phút, nghỉ trưa nằm trong mọi ngày làm
+    deactivate PROF_CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra khung giờ (BR01.08)
+        note over of USER: [Khung giờ không hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_AWAY
+        autonumber resume "<b>##."
+        activate PROF_CTRL
+        PROF_CTRL -->> UI : Trả 422 ("End must be after start" /\n"Use 15-minute steps.")
+        deactivate PROF_CTRL
+        activate UI
+        UI -->> USER : Hiển thị lỗi khung giờ
+        deactivate UI
+    else
+        note over of USER: [Hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_AWAY
+        autonumber resume "<b>##."
+        activate PROF_CTRL
+        PROF_CTRL -> DB_WH : Trong giao dịch DB: xóa bộ cũ và\nlưu mới working_hours các ngày làm
+        activate DB_WH
+        DB_WH -->> PROF_CTRL : Xác nhận lưu working_hours
+        deactivate DB_WH
+        PROF_CTRL -> DB_USER : Cập nhật lunch_from, lunch_to\n(null nếu tắt nghỉ trưa)
+        activate DB_USER
+        DB_USER -->> PROF_CTRL : Xác nhận lưu giờ nghỉ trưa
+        deactivate DB_USER
+        PROF_CTRL -->> UI : Trả JSON {saved: true}
+        deactivate PROF_CTRL
+        activate UI
+        UI -->> USER : Cập nhật số giờ/ngày, tổng giờ/tuần và báo toast
+        deactivate UI
+    end
+    ref over USER, DB_AWAY : Seq_UC09.07_DangKyLichKeHoachVaoUngDungLich (UC09.07): Tạo, làm mới hoặc tắt link iCal lịch kế hoạch
+else
+    note over of USER: [Mục Navigation (ẩn/hiện, sắp xếp mục thanh bên)]
+    autonumber stop
+    USER -[hidden]-> DB_AWAY
+    autonumber resume "<b>##."
+    USER -> UI : Bật/tắt công tắc hoặc kéo đổi thứ tự mục thanh bên\n(Inbox, My tasks, Planner, Schedule, Projects, Timesheets)
+    activate UI
+    UI -> PROF_CTRL : PATCH /settings/navigation (nav)
+    activate PROF_CTRL
+    PROF_CTRL -> DB_USER : Kiểm danh sách khóa hợp lệ và lưu users.nav
+    activate DB_USER
+    DB_USER -->> PROF_CTRL : Xác nhận lưu
+    deactivate DB_USER
+    PROF_CTRL -->> UI : Trả JSON {ok: true}
+    deactivate PROF_CTRL
+    UI -->> USER : Cập nhật thanh bên (tắt Schedule ẩn cả Today's schedule)
+    deactivate UI
+else
+    note over of USER: [Out of office (BR01.10)]
+    autonumber stop
+    USER -[hidden]-> DB_AWAY
+    autonumber resume "<b>##."
+    USER -> UI : Mở Set out of office (Profile hoặc menu avatar),\nthêm/xóa tối đa 20 khoảng ngày, bật/tắt away_pause
+    activate UI
+    UI -> PROF_CTRL : PUT /settings/away (ranges, pause)
+    activate PROF_CTRL
+    PROF_CTRL -> PROF_CTRL : Kiểm tối đa 20 khoảng và ngày cuối >= ngày đầu
+    deactivate PROF_CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra khoảng nghỉ (BR01.10)
+        note over of USER: [Ngày cuối trước ngày đầu hoặc vượt 20 khoảng]
+        autonumber stop
+        USER -[hidden]-> DB_AWAY
+        autonumber resume "<b>##."
+        activate PROF_CTRL
+        PROF_CTRL -->> UI : Trả 422 "The last day can't be before the first day."
+        deactivate PROF_CTRL
+        activate UI
+        UI -->> USER : Hiển thị lỗi ngày nghỉ
+        deactivate UI
+    else
+        note over of USER: [Hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_AWAY
+        autonumber resume "<b>##."
+        activate PROF_CTRL
+        PROF_CTRL -> DB_USER : Trong giao dịch DB: cập nhật away_pause
+        activate DB_USER
+        DB_USER -->> PROF_CTRL : Xác nhận lưu
+        deactivate DB_USER
+        PROF_CTRL -> DB_AWAY : Xóa khoảng cũ và lưu toàn bộ away_ranges mới
+        activate DB_AWAY
+        DB_AWAY -->> PROF_CTRL : Xác nhận lưu danh sách khoảng nghỉ
+        deactivate DB_AWAY
+        PROF_CTRL -->> UI : Trả JSON {ranges, pause, until}
+        deactivate PROF_CTRL
+        activate UI
+        UI -->> USER : Cập nhật trạng thái nghỉ và hiện toast xác nhận
+        deactivate UI
+    end
+end
+@enduml

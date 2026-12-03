@@ -1,0 +1,101 @@
+@startuml
+mainframe sd Seq_UC04.06_ChuyenChuDuAn
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Chủ dự án /\nQuản trị viên" as U #White
+boundary "Dialog_Share /\nGUI_AdminUsers" as UI #White
+control "ProjectMemberController /\nAdmin\\UserController" as CTRL #White
+control "MembershipService" as SVC #White
+entity ": project_members" as DB_M #White
+entity ": users" as DB_U #White
+entity ": inbox_notifications" as DB_IN #White
+entity ": audit_logs" as DB_A #White
+
+group alt Khởi phát yêu cầu chuyển Chủ dự án (BR04.01, BR13.03)
+    note over of U: [Chủ dự án chuyển trực tiếp trong hộp Share]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Mở hộp Share, chọn vai trò của một Biên tập,\nchọn 'Owner' và xác nhận 'Make {tên} the owner?'
+    activate UI
+    UI -> CTRL: PUT /projects/{project}/owner (user_id)\n[ProjectMemberController::transfer]
+    activate CTRL
+    CTRL -> CTRL: Kiểm tra người gửi là Chủ dự án hiện tại\n(không phải trả 403)
+    deactivate CTRL
+    deactivate UI
+else
+    note over of U: [Quản trị viên chuyển khi tài khoản Chủ dự án bị khóa]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Mở Admin console -> Users -> dự án của\ntài khoản bị khóa, chọn Biên tập hoạt động, bấm Make owner
+    activate UI
+    UI -> CTRL: PUT /admin/projects/{project}/owner (user_id)\n[Admin\\UserController::transferProject]
+    activate CTRL
+    CTRL -> CTRL: Kiểm tra quyền Admin và tài khoản\nChủ dự án đang bị khóa (chưa khóa trả 403)
+    deactivate CTRL
+    deactivate UI
+end
+
+activate CTRL
+CTRL -> SVC: transferOwner(project, targetUser, actor)
+activate SVC
+SVC -> DB_M: Mở giao dịch khóa dòng các bản ghi\nproject_members của dự án
+activate DB_M
+DB_M -->> SVC: Vai trò hiện tại của chủ cũ và người nhận
+deactivate DB_M
+SVC -> DB_U: Kiểm tra trạng thái khóa (is_locked)\ncủa tài khoản người nhận
+activate DB_U
+DB_U -->> SVC: Thông tin tài khoản người nhận
+deactivate DB_U
+deactivate SVC
+deactivate CTRL
+
+group alt Kiểm tra điều kiện người nhận (BR04.01)
+    note over of U: [Người nhận không phải Biên tập hoặc tài khoản đang bị khóa]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    activate SVC
+    SVC -->> CTRL: Hủy giao dịch và báo không hợp lệ
+    deactivate SVC
+    activate CTRL
+    CTRL -->> UI: 422 Unprocessable Entity\n('Choose an Editor of this project whose account is active.')
+    deactivate CTRL
+    activate UI
+    UI -->> U: Hiển thị thông báo lỗi
+    deactivate UI
+else
+    note over of U: [Người nhận là Biên tập đang hoạt động]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    activate SVC
+    SVC -> DB_M: Trong cùng giao dịch: hạ chủ cũ thành 'editor'\n(owner_flag = NULL), nâng người nhận thành 'owner'\n(owner_flag = 1, khóa duy nhất bảo đảm 1 chủ)
+    activate DB_M
+    DB_M -->> SVC: Đã chuyển quyền chủ dự án
+    deactivate DB_M
+    SVC -> DB_A: Ghi audit_logs chuyển Chủ dự án\n(không hỗ trợ Undo)
+    activate DB_A
+    DB_A -->> SVC: Xác nhận
+    deactivate DB_A
+    SVC -> DB_IN: Tạo thông báo Inbox cho chủ mới\n('... made you the owner of this project')
+    activate DB_IN
+    DB_IN -->> SVC: Xác nhận
+    deactivate DB_IN
+    SVC -->> CTRL: Hoàn tất chuyển chủ (mọi quyền Owner:\nbudget, đơn giá, timesheet, Field access tự chuyển theo)
+    deactivate SVC
+    activate CTRL
+    CTRL -->> UI: Trả kết quả thành công
+    deactivate CTRL
+    activate UI
+    UI -->> U: Tải lại trang và hiển thị vai trò mới
+    deactivate UI
+end
+
+@enduml

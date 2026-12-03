@@ -1,0 +1,139 @@
+@startuml
+mainframe sd Seq_UC06.01_XemPlannerVaSchedule
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USER #White
+boundary "GUI_Planner /\nSchedule" as UI #White
+control "PlannerController" as CTRL #White
+control "PlannerService" as SVC #White
+control "MyTasksService" as MTSVC #White
+entity ": time_blocks" as DB_BLK #White
+entity ": tasks" as DB_TASK #White
+entity ": calendar_events /\nworking_hours" as DB_CAL #White
+
+group alt Chọn màn hình hoặc ngăn lịch trình
+    note over of USER: [Mở Planner (GET /planner)]
+    autonumber stop
+    USER -[hidden]-> DB_CAL
+    autonumber resume "<b>##."
+    USER -> UI: Bấm mục Planner ở thanh bên
+    activate UI
+    UI -> CTRL: GET /planner
+    activate CTRL
+    CTRL -> SVC: schedule(user)
+    activate SVC
+    SVC -> DB_BLK: Nạp khối giờ của mình\n(30 ngày trước tới 90 ngày sau)
+    activate DB_BLK
+    DB_BLK -->> SVC: Danh sách time_blocks
+    deactivate DB_BLK
+    SVC -> DB_TASK: Nạp store việc (gồm planned_on, estimate_minutes)
+    activate DB_TASK
+    DB_TASK -->> SVC: Danh sách tasks
+    deactivate DB_TASK
+    SVC -> DB_CAL: Nạp sự kiện .ics (kể cả nguồn đang lỗi dùng bản cũ,\nNFR08), giờ làm việc và giờ nghỉ trưa (BR01.08)
+    activate DB_CAL
+    DB_CAL -->> SVC: Sự kiện lịch và khung giờ làm
+    deactivate DB_CAL
+    SVC -->> CTRL: Cấu hình data-planner
+    deactivate SVC
+    CTRL -->> UI: 200 OK (view planner/index)
+    deactivate CTRL
+    UI -> UI: Dựng cột From previous days (BR06.07) và 15 cột ngày\n(3 phần: chưa có giờ, có giờ, hạn; việc xong gạch ngang);\ntính thanh Planned / Available (BR06.06)
+    deactivate UI
+else
+    note over of USER: [Mở Schedule (GET /schedule?view=day|week|month)]
+    autonumber stop
+    USER -[hidden]-> DB_CAL
+    autonumber resume "<b>##."
+    USER -> UI: Bấm mục Schedule hoặc đổi chế độ Day / Week / Month
+    activate UI
+    UI -> CTRL: GET /schedule?view=day|week|month&date=
+    activate CTRL
+    CTRL -> SVC: schedule(user)
+    activate SVC
+    SVC -> DB_BLK: Nạp khối giờ (30 ngày trước tới 90 ngày sau)
+    activate DB_BLK
+    DB_BLK -->> SVC: Danh sách time_blocks
+    deactivate DB_BLK
+    SVC -> DB_TASK: Nạp store việc và khay Unscheduled (BR06.08)
+    activate DB_TASK
+    DB_TASK -->> SVC: Danh sách tasks
+    deactivate DB_TASK
+    SVC -> DB_CAL: Nạp sự kiện .ics, giờ làm việc và giờ nghỉ trưa (BR01.08)
+    activate DB_CAL
+    DB_CAL -->> SVC: Dữ liệu lịch và giờ làm
+    deactivate DB_CAL
+    SVC -->> CTRL: Cấu hình data-planner
+    deactivate SVC
+    CTRL -->> UI: 200 OK (view planner/schedule)
+    deactivate CTRL
+    UI -> UI: Dựng lưới 00:00-24:00 (cuộn nửa giờ trước giờ làm),\ndải nền Lunch (BR01.08), ẩn khối việc xong (BR06.05),\nthẻ planned tự chảy (BR06.09), cờ hạn và huy hiệu\noverlap / after due / missed / Over capacity
+    deactivate UI
+else
+    note over of USER: [Mở ngăn Today's schedule trên bất kỳ trang nào]
+    autonumber stop
+    USER -[hidden]-> DB_CAL
+    autonumber resume "<b>##."
+    USER -> UI: Bấm nút đồng hồ trên thanh trên
+    activate UI
+    UI -> CTRL: GET /schedule?view=day&embed=1
+    activate CTRL
+    CTRL -> SVC: schedule(user)
+    activate SVC
+    SVC -> DB_BLK: Nạp khối giờ, việc và sự kiện trong ngày
+    activate DB_BLK
+    DB_BLK -->> SVC: Dữ liệu ngày
+    deactivate DB_BLK
+    SVC -->> CTRL: Dữ liệu lịch ngày
+    deactivate SVC
+    CTRL -->> UI: 200 OK (view planner/embed không khung app)
+    deactivate CTRL
+    UI -> UI: Hiển thị lưới Day trong iframe rộng 440px\n(nhớ trạng thái mở; mở panel việc ở trang ngoài)
+    deactivate UI
+end
+
+group opt Hiển thị thẻ việc đang làm / Next ở góc phải mọi trang (BR06.11)
+    autonumber stop
+    USER -[hidden]-> DB_CAL
+    autonumber resume "<b>##."
+    UI -> MTSVC: Nạp nowState qua AppShellComposer
+    activate UI
+    activate MTSVC
+    MTSVC -> DB_BLK: Đọc khối giờ đang chạy (start_at <= now < end_at)\nhoặc sắp tới trong 15 phút
+    activate DB_BLK
+    DB_BLK -->> MTSVC: Khối đang chạy / sắp tới
+    deactivate DB_BLK
+    MTSVC -> DB_TASK: Kiểm trạng thái việc chưa done
+    activate DB_TASK
+    DB_TASK -->> MTSVC: Thông tin việc
+    deactivate DB_TASK
+    MTSVC -->> UI: Dữ liệu thẻ việc đang làm / Next
+    deactivate MTSVC
+    UI -> UI: Hiện vòng tiến độ (xanh > 25%, vàng <= 25%),\nthời gian còn lại và nút Mark complete
+    deactivate UI
+end
+
+group opt Tương tác với sự kiện .ics trên Planner hoặc Schedule
+    autonumber stop
+    USER -[hidden]-> DB_CAL
+    autonumber resume "<b>##."
+    USER -> UI: Bấm sự kiện .ics (chọn Hide/Unhide hoặc Convert to task)
+    activate UI
+    UI -> CTRL: Gửi yêu cầu ẩn/hiện sự kiện (CalendarController)\nhoặc chọn Convert to task
+    activate CTRL
+    CTRL -> DB_CAL: Cập nhật calendar_events.hidden_at (BR09.04)
+    activate DB_CAL
+    DB_CAL -->> CTRL: Đã cập nhật
+    deactivate DB_CAL
+    CTRL -->> UI: 200 OK (cập nhật hiển thị sự kiện)
+    deactivate CTRL
+    deactivate UI
+    ref over USER, DB_CAL : Seq_UC09.03_ChuyenSuKienThanhViecAnBoAn (UC09.03): Chuyển sự kiện lịch .ics thành việc
+end
+
+@enduml

@@ -1,0 +1,153 @@
+@startuml
+mainframe sd Seq_UC06.04_RaViecDauNgayPopupYourDay
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USER #White
+boundary "GUI_AppShell /\nPopup YourDay" as UI #White
+control "AppShellComposer" as COMP #White
+control "DayReviewService" as DSVC #White
+control "TaskController /\nProfileController" as CTRL #White
+entity ": users" as DB_USER #White
+entity ": tasks /\ntime_blocks" as DB_TASK #White
+
+USER -> UI: Mở trang có khung app lần đầu trong ngày
+activate UI
+UI -> COMP: Dựng khung ứng dụng (AppShell)
+activate COMP
+COMP -> DSVC: claim(user) (kiểm BR06.10 theo múi giờ Profile)
+activate DSVC
+DSVC -> DB_USER: Kiểm users.day_review = true và cập nhật nguyên tử\nusers.day_review_on = hôm nay (chỉ 1 tab giành được)
+activate DB_USER
+DB_USER -->> DSVC: Kết quả giành lượt hiển thị
+deactivate DB_USER
+deactivate DSVC
+deactivate COMP
+deactivate UI
+
+group alt Kết quả kiểm tra điều kiện hiển thị popup Your day (BR06.10)
+    note over of USER: [Giành được lượt hiển thị lần đầu trong ngày]
+    autonumber stop
+    USER -[hidden]-> DB_TASK
+    autonumber resume "<b>##."
+    activate COMP
+    activate DSVC
+    DSVC -> DB_TASK: groups(user): lấy việc todo mình phụ trách và time_blocks\n-> phân 3 nhóm Today, Missed, Due soon (3 ngày tới)
+    activate DB_TASK
+    DB_TASK -->> DSVC: Dữ liệu 3 nhóm (Due soon lấy 5 dòng + đếm phần dư)
+    deactivate DB_TASK
+    DSVC -->> COMP: Danh sách 3 nhóm
+    deactivate DSVC
+    deactivate COMP
+
+    group alt Kiểm tra có dòng nào để hiển thị
+        note over of USER: [Có ít nhất một việc trong 3 nhóm]
+        autonumber stop
+        USER -[hidden]-> DB_TASK
+        autonumber resume "<b>##."
+        activate COMP
+        COMP -->> UI: Trả dữ liệu popup Your day
+        deactivate COMP
+        activate UI
+        UI -> UI: Mở Popup Your day (ngày hôm nay, nhóm Today /\nMissed / Due soon, link /my-tasks?task=)
+        deactivate UI
+
+        group loop Xử lý các dòng trên Popup Your day
+            autonumber stop
+            USER -[hidden]-> DB_TASK
+            autonumber resume "<b>##."
+            group alt Thao tác của người dùng
+                note over of USER: [Mark as done]
+                autonumber stop
+                USER -[hidden]-> DB_TASK
+                autonumber resume "<b>##."
+                USER -> UI: Bấm Mark as done trên một dòng
+                activate UI
+                UI -> CTRL: PATCH /tasks/{id}/status (TaskController::status)
+                activate CTRL
+                CTRL -> DB_TASK: Đổi status = done, hoàn trả khối giờ (BR06.05)
+                activate DB_TASK
+                DB_TASK -->> CTRL: Đã hoàn thành
+                deactivate DB_TASK
+                CTRL -->> UI: 200 OK (dòng rời popup)
+                deactivate CTRL
+                deactivate UI
+            else
+                note over of USER: [Snooze (Tomorrow / Next week / Pick a date) hoặc Schedule today]
+                autonumber stop
+                USER -[hidden]-> DB_TASK
+                autonumber resume "<b>##."
+                USER -> UI: Chọn Snooze hoặc bấm Schedule today\n(mốc không có nút này)
+                activate UI
+                UI -> CTRL: PATCH /tasks/{id} (planned = ngày chọn)
+                activate CTRL
+                CTRL -> DB_TASK: Kiểm BR06.01 (trước due_at trừ quá hạn)\nvà cập nhật tasks.planned_on
+                activate DB_TASK
+                DB_TASK -->> CTRL: Thành công hoặc lỗi 422
+                deactivate DB_TASK
+                CTRL -->> UI: 200 OK (dòng rời popup) hoặc\n422 (giữ dòng, báo lỗi kèm tên việc)
+                deactivate CTRL
+                deactivate UI
+            else
+                note over of USER: [Move all missed to today]
+                autonumber stop
+                USER -[hidden]-> DB_TASK
+                autonumber resume "<b>##."
+                USER -> UI: Bấm Move all missed to today ở chân popup
+                activate UI
+                UI -> CTRL: PATCH /tasks/{id} (planned = hôm nay)\ncho mọi dòng Missed không phải mốc
+                activate CTRL
+                CTRL -> DB_TASK: Cập nhật tasks.planned_on = hôm nay
+                activate DB_TASK
+                DB_TASK -->> CTRL: Kết quả cập nhật
+                deactivate DB_TASK
+                CTRL -->> UI: 200 OK (báo số việc đã đặt)
+                deactivate CTRL
+                deactivate UI
+            else
+                note over of USER: [Don't show this again]
+                autonumber stop
+                USER -[hidden]-> DB_TASK
+                autonumber resume "<b>##."
+                USER -> UI: Bấm Don't show this again
+                activate UI
+                UI -> CTRL: Lưu cấu hình tắt day_review (ProfileController)
+                activate CTRL
+                CTRL -> DB_USER: Cập nhật users.day_review = false
+                activate DB_USER
+                DB_USER -->> CTRL: Đã tắt
+                deactivate DB_USER
+                CTRL -->> UI: 200 OK (đóng popup, báo cách bật lại)
+                deactivate CTRL
+                deactivate UI
+            end
+        end
+
+        USER -> UI: Bấm Close (hoặc Esc / bấm nền)
+        activate UI
+        UI -> UI: Đóng popup; trang có store việc tự tải lại nếu đã đổi
+        deactivate UI
+    else
+        note over of USER: [Không có dòng nào trong cả 3 nhóm]
+        autonumber stop
+        USER -[hidden]-> DB_TASK
+        autonumber resume "<b>##."
+        activate COMP
+        COMP -->> UI: Không mở popup (vẫn tính đã hiện hôm nay)
+        deactivate COMP
+    end
+else
+    note over of USER: [Hôm nay đã hiện hoặc đã tắt Start-of-day review]
+    autonumber stop
+    USER -[hidden]-> DB_TASK
+    autonumber resume "<b>##."
+    activate COMP
+    COMP -->> UI: Tải trang bình thường không mở popup
+    deactivate COMP
+end
+
+@enduml

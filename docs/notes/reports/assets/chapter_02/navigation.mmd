@@ -1,31 +1,40 @@
 flowchart TD
-    L["Đăng nhập / Đăng ký"] --> H["Schedule (Day | Week | Month), màn hình mở mặc định"]
-    INV["Trang nhận lời mời /invitations/token"] --> L
+    L["Đăng nhập / Đăng ký / Quên mật khẩu"] --> MT["My tasks (màn hình mở mặc định)<br/>List | Board | Calendar | Dashboard | Documents | Meetings | Page ghim | +"]
+    INV["Trang nhận lời mời /invitations/{token}"] --> L
     INV --> P2
-    H --> I["Inbox: Activity | Bookmarks | Archive | @Mentioned"]
-    H --> MT["My tasks: tab List | Board | Calendar | Dashboard | Documents | Page ghim | +, Options"]
-    H --> PL["Planner: cột From previous days và cột ngày, khay Unscheduled"]
-    H --> P["Projects"]
-    H --> TR["Trash: mục mình đã xóa, Restore"]
-    H --> AV["Menu avatar"]
-    I --> TD
+
+    MT --> IN["Inbox: Activity | Bookmarks | Archive | @Mentioned"]
+    MT --> PL["Planner: cột From previous days, cột ngày, khay Unscheduled"]
+    MT --> SC["Schedule (24h): Day | Week | Month, giờ nghỉ trưa, khay Unscheduled"]
+    MT --> TS["Timesheets: My timesheet | Time review | Export CSV"]
+    MT --> P["Projects"]
+    MT --> TR["Trash: mục mình đã xóa, Restore"]
+    MT --> SR["Search (/search/results): Tasks | Messages | Projects | Pages"]
+    MT --> DAY["Ngăn Today's schedule (mọi trang)"]
+    MT --> AV["Menu avatar"]
+
+    IN --> TD
+    SR --> TD
     AV --> OOO["Set out of office"]
     AV --> S["Hộp Settings"]
     AV --> LO["Log out"]
-    AV -. Quản trị viên .-> A["Admin console: Users, Audit log"]
-    P --> P1["Danh sách dự án: tìm, lọc, sắp xếp, gắn sao, hộp New project"]
-    P1 --> P2["Chi tiết dự án: tab List | Board | Timeline | Calendar | Dashboard | Documents | Messages | Embed | Page ghim | +, Options, Save view, nút Share"]
+    AV -. "Quản trị viên" .-> A["Admin console: Users, Audit log"]
+
+    P --> P1["Danh sách dự án & Template gallery (/projects/new)"]
+    P1 --> P2["Chi tiết dự án: Overview | List | Board | Gantt | Calendar | Dashboard | Workload<br/>Documents | Messages | Meetings | Timesheets | Embed | Page ghim | Share"]
     P2 --> ACT["Panel Activity: lọc người, Restore, Undo import"]
-    MT --> OP["Panel Options: Import CSV (dự án), Export CSV (List)"]
-    P2 --> OP
-    MT --> PG["Page: editor, Pin to tab, History"]
+    P2 --> SU["Soạn Status update toàn trang (nháp, nổi bật)"]
+    P2 --> MS["Messages: gửi thảo luận, trả lời, @mention"]
+    P2 --> MTG["Meetings: ghi âm, Google Meet, biên bản AI, lên lịch họp"]
+    MT --> MTG
+    MT --> PG["Page: editor Tiptap + KaTeX, bình luận luồng, History"]
     P2 --> PG
-    S --> S1["Profile, Notifications, Email forwarding, Account"]
-    S --> S2["Display, Schedule (giờ làm việc), Navigation"]
-    S --> S3["Integrations: nguồn lịch .ics, link xuất lịch"]
-    MT --> DB["Dashboard: bấm số, cột, ô Contribution → danh sách việc"]
+    MT --> DB["Dashboard: biểu đồ, bảng Contribution → Xuất minh chứng (in/PDF/CSV)"]
     P2 --> DB
-    DB --> EV["Bản minh chứng đóng góp (in / PDF)"]
-    P2 --> MS["Messages: gửi message, trả lời, @mention"]
-    MT --> TD["Panel chi tiết việc: Comments | History"]
+    MT --> TD["Panel chi tiết việc: Subtasks | Collaborators | Timer & Time tracking | Comments | History"]
     P2 --> TD
+
+    S --> S1["Profile · Account (Manage emails, đổi mật khẩu, đăng xuất phiên khác)"]
+    S --> S2["Notifications · Email forwarding · Display (Light/Dark/System) · Navigation"]
+    S --> S3["Schedule (giờ làm việc, nghỉ trưa, link iCal kế hoạch)"]
+    S --> S4["Integrations: nguồn .ics, Google (Calendar/Meet/Drive), Apps (MCP OAuth)"]

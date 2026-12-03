@@ -1,19 +1,28 @@
 flowchart LR
-    B["Trình duyệt<br/>Blade + Tailwind + Alpine.js<br/>FullCalendar (lưới giờ)"]
-    subgraph SV["Máy chủ ứng dụng"]
-        W["Web server<br/>Nginx/Apache + PHP"] --> L["Ứng dụng Laravel<br/>Route → Controller → Service → Model"]
-        L --> D[("MySQL/MariaDB")]
-        L --> F[["Kho tệp đính kèm<br/>(ổ riêng tư)"]]
-        S["Bộ lập lịch<br/>php artisan schedule:run"] --> L
+    B["Trình duyệt (Desktop / Mobile)<br/>Blade + Tailwind CSS 4 + Alpine.js<br/>FullCalendar · Tiptap · KaTeX"]
+    MCP_C["Ứng dụng MCP<br/>(Claude, trợ lý AI)"]
+
+    subgraph SV["Máy chủ ứng dụng (Ubuntu 24.04 · Azure VM)"]
+        W["Nginx (HTTPS Let's Encrypt)<br/>+ PHP-FPM 8.4"] --> L["Ứng dụng Laravel 13<br/>Route → Middleware → Controller / MCP<br/>→ Policy → Service → Model"]
+        L --> D[("MySQL 8.0<br/>37 bảng nghiệp vụ,<br/>jobs, OAuth Passport")]
+        L --> F[["Kho tệp đính kèm<br/>(ổ local riêng tư)"]]
+        Q["Queue Worker<br/>(kairo-queue.service)"] --> L
+        S["Cron / Scheduler<br/>schedule:run · mysqldump"] --> L
     end
+
     subgraph EX["Hệ thống ngoài"]
-        ICS["Máy chủ nguồn .ics<br/>(trường, Coursera...)"]
-        M["Dịch vụ email đến<br/>(Mailgun/SendGrid)"]
-        G["Google Calendar<br/>(đăng ký link xuất)"]
-        SM["Dịch vụ gửi email SMTP<br/>(Mailgun/Gmail)"]
+        ICS["Máy chủ nguồn .ics<br/>(Moodle, lịch trường...)"]
+        GGL["Google APIs<br/>Calendar 2 chiều · Meet · Drive Picker"]
+        GEM["Gemini AI API<br/>(biên bản họp & gợi ý việc)"]
+        MG["Mailgun<br/>Inbound MIME webhook · SMTP gửi đi"]
+        CAL["Ứng dụng lịch ngoài<br/>(đăng ký link iCal kế hoạch)"]
     end
-    B -->|HTTPS| W
-    L -->|"HTTP GET (đồng bộ .ics)"| ICS
-    M -->|"Webhook POST + chữ ký"| L
-    G -->|"HTTP GET /calendar/token.ics"| L
-    L -->|"SMTP: lời mời, thông báo, đặt lại mật khẩu"| SM
+
+    B -->|"HTTPS"| W
+    MCP_C -->|"OAuth 2.0 + JSON-RPC (42 tools)"| W
+    L -->|"HTTP GET (chống SSRF)"| ICS
+    L <-->|"OAuth 2.0 REST API"| GGL
+    L -->|"HTTPS API"| GEM
+    MG -->|"POST /webhooks/inbound-email/mime<br/>(tự kiểm DKIM RFC 6376)"| W
+    L -->|"SMTP (qua hàng đợi)"| MG
+    CAL -->|"HTTP GET /calendar/{token}.ics"| W

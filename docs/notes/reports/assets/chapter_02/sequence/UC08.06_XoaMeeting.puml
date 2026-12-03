@@ -1,0 +1,91 @@
+@startuml
+mainframe sd Seq_UC08.06_XoaMeeting
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người tạo /\nChủ dự án" as USER #White
+boundary "GUI_Meetings /\nMeetingDetail" as UI #White
+control "MeetingController" as CTRL #White
+control "MeetingService" as SVC #White
+entity ": meetings" as DB_MTG #White
+entity ": pages" as DB_PAGE #White
+entity "Lưu trữ đĩa\n(local)" as DISK #White
+entity ": audit_logs" as DB_AUD #White
+
+USER -> UI: Bấm Delete (menu dòng ở view Meetings\nhoặc nút Delete trên trang chi tiết meeting)
+activate UI
+UI -->> USER: Hộp thoại xác nhận: "Its transcript is deleted for good;\nthe minutes go to Trash. Tasks made from it stay."
+deactivate UI
+
+group alt Phản hồi hộp thoại xác nhận xóa (BR08.10)
+    note over of USER: [Người dùng hủy bỏ]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Bấm Cancel
+    activate UI
+    UI -> UI: Đóng hộp thoại, không thay đổi dữ liệu
+    deactivate UI
+else
+    note over of USER: [Người dùng đồng ý xác nhận xóa]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Bấm xác nhận Delete
+    activate UI
+    UI -> CTRL: DELETE /meetings/{meeting}
+    activate CTRL
+    CTRL -> CTRL: Kiểm MeetingPolicy::delete\n(chỉ người tạo còn xem được hoặc Chủ dự án, BR08.01)
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra quyền xóa
+        note over of USER: [Không đủ quyền xóa]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -->> UI: 403 Forbidden
+        deactivate CTRL
+        activate UI
+        UI -> UI: Hiển thị thông báo không có quyền xóa
+        deactivate UI
+    else
+        note over of USER: [Đủ quyền xóa — thực hiện xóa theo BR08.10]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -> SVC: delete(meeting) (trong AuditService::batch)
+        activate SVC
+        SVC -> DISK: Xóa hẳn tệp âm thanh còn lại\n(MeetingRecordingService::deleteFiles)
+        activate DISK
+        DISK -->> SVC: Đã xóa tệp âm thanh
+        deactivate DISK
+        SVC -> DB_PAGE: Xóa mềm page biên bản (deleted_at -> vào Trash;\nkhôi phục từ Trash sẽ thành page thường, BR12.07)
+        activate DB_PAGE
+        DB_PAGE -->> SVC: Đã xóa mềm biên bản
+        deactivate DB_PAGE
+        SVC -> DB_AUD: Ghi nhật ký xóa biên bản theo lô batch_id
+        activate DB_AUD
+        DB_AUD -->> SVC: Đã ghi nhật ký
+        deactivate DB_AUD
+        SVC -> DB_MTG: Xóa hẳn bản ghi meetings (transcript và suggestions mất hẳn;\ncác việc đã tạo trong tasks giữ nguyên, chỉ mất link về meeting)
+        activate DB_MTG
+        DB_MTG -->> SVC: Đã xóa meeting
+        deactivate DB_MTG
+        SVC -->> CTRL: Hoàn tất xóa
+        deactivate SVC
+        CTRL -->> UI: 200 OK
+        deactivate CTRL
+        activate UI
+        UI -> UI: Hiện toast "Meeting deleted" và quay về view Meetings
+        deactivate UI
+    end
+end
+
+@enduml

@@ -1,0 +1,104 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam dpi 150
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam backgroundColor #White
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam defaultTextAlignment center
+skinparam nodesep 26
+skinparam ranksep 115
+skinparam usecase {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+  ArrowColor #333333
+}
+skinparam actor {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+}
+skinparam rectangle {
+  BackgroundColor #White
+  BorderColor #333333
+  BorderThickness 1.6
+}
+
+' ==========================================
+' TÁC NHÂN NGƯỜI (1 CỘT THẲNG BÊN TRÁI)
+' ==========================================
+actor "Khách" as KH
+actor "Người dùng" as ND
+actor "Quản trị viên" as QTV
+
+KH -[hidden]r- ND
+ND <|-r- QTV
+
+' ==========================================
+' HỆ THỐNG KAIRO — 13 USE CASE TỔNG QUÁT (13 MODULE)
+' ==========================================
+rectangle "Hệ thống Quản lý công việc và lập lịch Kairo" {
+  usecase "Quản lý tài khoản" as M01
+  usecase "Quản lý dự án & cộng tác" as M04
+  usecase "Quản lý cuộc họp (Meeting)" as M08
+  usecase "Tích hợp lịch, email & Drive" as M09
+  usecase "Thông báo & Dashboard" as M11
+  usecase "Quản lý chi phí & Timesheet" as M07
+  usecase "Lịch sử, khôi phục & đóng góp" as M12
+  usecase "Tích hợp trợ lý AI (MCP)" as M10
+  usecase "Quản lý công việc & Inbox" as M02
+  usecase "Tổ chức việc & tìm kiếm" as M03
+  usecase "Quản lý tài liệu & Page" as M05
+  usecase "Lập kế hoạch\n(Planner & Schedule)" as M06
+  usecase "Quản trị hệ thống" as M13
+}
+
+' ==========================================
+' TÁC NHÂN HỆ THỐNG & NGOÀI (1 CỘT THẲNG BÊN PHẢI)
+' ==========================================
+actor "Gemini (AI)" as GEM
+actor "Google\n(Calendar / Meet / Drive)" as GGL
+actor "Máy chủ\nnguồn .ics" as ICS
+actor "Ứng dụng\nlịch ngoài" as CAL
+actor "Mailgun\n(Dịch vụ email)" as MG
+actor "Bộ lập lịch\n(Scheduler)" as SCH
+actor "Ứng dụng MCP\n(Claude…)" as MCP
+
+' Liên kết bên trái (Tác nhân người -- UC tổng quát)
+KH -- M01
+KH -- M04
+
+ND -- M01
+ND -- M04
+ND -- M08
+ND -- M09
+ND -- M11
+ND -- M07
+ND -- M12
+ND -- M10
+ND -- M02
+ND -- M03
+ND -- M05
+ND -- M06
+
+QTV -- M13
+
+' Liên kết bên phải (UC tổng quát -- Tác nhân hệ thống / ngoài)
+M08 -- GEM
+M08 -- GGL
+M09 -- GGL
+M09 -- ICS
+M09 -- CAL
+M09 -- MG
+M11 -- MG
+M08 -- SCH
+M09 -- SCH
+M11 -- SCH
+M07 -- SCH
+M12 -- SCH
+M10 -- MCP
+
+@enduml

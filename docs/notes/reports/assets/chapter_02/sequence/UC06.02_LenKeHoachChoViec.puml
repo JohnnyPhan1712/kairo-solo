@@ -1,0 +1,182 @@
+@startuml
+mainframe sd Seq_UC06.02_LenKeHoachChoViec
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USER #White
+boundary "GUI_Planner /\nSchedule" as UI #White
+control "TimeBlockController" as TBCTRL #White
+control "PlannerService" as PSVC #White
+control "TaskController" as TCTRL #White
+control "TaskService /\nTaskDates" as TSVC #White
+entity ": time_blocks" as DB_BLK #White
+entity ": tasks" as DB_TASK #White
+
+group alt Cách lên kế hoạch cho công việc
+    note over of USER: [Xếp vào khung giờ (kéo từ khay Unscheduled / trang ngoài / kéo thẻ planned)]
+    autonumber stop
+    USER -[hidden]-> DB_TASK
+    autonumber resume "<b>##."
+    USER -> UI: Kéo thả việc vào lưới Day / Week\nhoặc ngăn Today's schedule
+    activate UI
+    UI -> UI: Kiểm sơ bộ hạn trên trình duyệt (BR06.04)
+    UI -> TBCTRL: POST /time-blocks (task_id, start, end)
+    activate TBCTRL
+    TBCTRL -> TBCTRL: Kiểm quyền update trên việc
+    TBCTRL -> PSVC: create(user, task, start, end)
+    activate PSVC
+    PSVC -> DB_TASK: Đọc thông tin việc (status, is_milestone,\nassignee_id, due_at, estimate_minutes)
+    activate DB_TASK
+    DB_TASK -->> PSVC: Bản ghi việc
+    deactivate DB_TASK
+    PSVC -> PSVC: Kiểm BR06.02 (todo, không mốc, mình phụ trách,\nchưa qua giờ, không chồng khối cùng việc)\nvà checkTimes BR06.04 (không kết thúc sau hạn trừ đã quá hạn)
+    deactivate PSVC
+    deactivate TBCTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra khối giờ (BR06.02, BR06.04)
+        note over of USER: [Hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_TASK
+        autonumber resume "<b>##."
+        activate TBCTRL
+        activate PSVC
+        PSVC -> DB_BLK: Thêm bản ghi time_blocks\n(dài bằng estimate_minutes hoặc 60 phút)
+        activate DB_BLK
+        DB_BLK -->> PSVC: Khối giờ mới
+        deactivate DB_BLK
+        PSVC -> DB_TASK: Xóa tasks.planned_on = null (BR06.01)
+        activate DB_TASK
+        DB_TASK -->> PSVC: Đã cập nhật
+        deactivate DB_TASK
+        PSVC -> PSVC: Tính warnings chồng giờ (BR06.03)\nvà trễ hạn (BR06.04 với việc quá hạn)
+        PSVC -->> TBCTRL: Khối giờ mới + warnings
+        deactivate PSVC
+        TBCTRL -->> UI: 201 Created (block, warnings)
+        deactivate TBCTRL
+        activate UI
+        UI -> UI: Vẽ khối (viền đỏ nếu cảnh báo),\nrút việc khỏi khay Unscheduled, cập nhật Planned
+        deactivate UI
+    else
+        note over of USER: [Kết thúc sau hạn, đã qua giờ, trùng khối cùng việc hoặc sai quyền]
+        autonumber stop
+        USER -[hidden]-> DB_TASK
+        autonumber resume "<b>##."
+        activate TBCTRL
+        activate PSVC
+        PSVC -->> TBCTRL: Từ chối kèm thông báo lỗi hạn / giờ
+        deactivate PSVC
+        TBCTRL -->> UI: 422 Unprocessable Entity (hoặc 403)
+        deactivate TBCTRL
+        activate UI
+        UI -> UI: Trả việc về chỗ cũ, báo lỗi, giữ nguyên kế hoạch cũ
+        deactivate UI
+    end
+else
+    note over of USER: [Đặt ngày kế hoạch (kéo cột Planner / Month / Plan for today / Panel)]
+    autonumber stop
+    USER -[hidden]-> DB_TASK
+    autonumber resume "<b>##."
+    USER -> UI: Kéo việc vào cột ngày Planner, ô Month\nhoặc bấm Plan for today
+    activate UI
+    UI -> UI: Kiểm BR06.01 (tô đỏ cột ngày không trước hạn)
+    UI -> TCTRL: PATCH /tasks/{task} (planned = YYYY-MM-DD)
+    activate TCTRL
+    TCTRL -> TSVC: TaskDates::setPlanned(task, user, planned)
+    activate TSVC
+    TSVC -> DB_TASK: Kiểm mình là người phụ trách, việc todo,\nkhông mốc, 00:00 ngày kế hoạch trước due_at (trừ quá hạn)
+    activate DB_TASK
+    DB_TASK -->> TSVC: Kết quả kiểm tra
+    deactivate DB_TASK
+    deactivate TSVC
+    deactivate TCTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra ngày kế hoạch (BR06.01)
+        note over of USER: [Hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_TASK
+        autonumber resume "<b>##."
+        activate TCTRL
+        activate TSVC
+        TSVC -> DB_TASK: Lưu tasks.planned_on (không ghi audit_logs)
+        activate DB_TASK
+        DB_TASK -->> TSVC: Đã lưu
+        deactivate DB_TASK
+        TSVC -->> TCTRL: Task đã cập nhật
+        deactivate TSVC
+        TCTRL -->> UI: 200 OK
+        deactivate TCTRL
+        activate UI
+        UI -> UI: Hiện việc ở cột ngày Planner (giữ nguyên dòng hạn)\nhoặc chảy thẻ planned lên lưới Schedule (BR06.09), toast Undo
+        deactivate UI
+    else
+        note over of USER: [Ngày không trước hạn hoặc sai quyền]
+        autonumber stop
+        USER -[hidden]-> DB_TASK
+        autonumber resume "<b>##."
+        activate TCTRL
+        activate TSVC
+        TSVC -->> TCTRL: Từ chối lưu planned_on
+        deactivate TSVC
+        TCTRL -->> UI: 422 Unprocessable Entity (hoặc 403)
+        deactivate TCTRL
+        activate UI
+        UI -> UI: Hoàn lại trạng thái cũ, báo lỗi kèm hạn
+        deactivate UI
+    end
+else
+    note over of USER: [Tạo nhanh (+ Add ở Planner hoặc "+ click to create task" trên lưới)]
+    autonumber stop
+    USER -[hidden]-> DB_TASK
+    autonumber resume "<b>##."
+    USER -> UI: Nhập tiêu đề ở + Add (Planner) kèm Estimate\nhoặc nhấp ô trống trên lưới Day / Week
+    activate UI
+    UI -> TCTRL: POST /tasks (tạo việc todo;\nviệc dự án gọi thêm tự giao và đặt planned/estimate)
+    activate TCTRL
+    TCTRL -> TSVC: Tạo việc mới (BR02.09, BR06.01)
+    activate TSVC
+    TSVC -> DB_TASK: Lưu tasks (planned_on, estimate_minutes)
+    activate DB_TASK
+    DB_TASK -->> TSVC: Việc mới
+    deactivate DB_TASK
+    TSVC -->> TCTRL: Task mới
+    deactivate TSVC
+    TCTRL -->> UI: 201 Created
+    deactivate TCTRL
+    UI -> TBCTRL: POST /time-blocks (nếu tạo trực tiếp trên lưới Schedule,\nkhối 60 phút tại ô vừa nhấp)
+    activate TBCTRL
+    TBCTRL -> DB_BLK: Lưu khối giờ mới
+    activate DB_BLK
+    DB_BLK -->> TBCTRL: Khối mới
+    deactivate DB_BLK
+    TBCTRL -->> UI: 201 Created
+    deactivate TBCTRL
+    deactivate UI
+else
+    note over of USER: [Đặt / sửa thời lượng ước tính (Estimate, BR06.01)]
+    autonumber stop
+    USER -[hidden]-> DB_TASK
+    autonumber resume "<b>##."
+    USER -> UI: Bấm số thời lượng, chọn hoặc gõ Estimate (5-1440 phút)
+    activate UI
+    UI -> TCTRL: PATCH /tasks/{task} (estimate)
+    activate TCTRL
+    TCTRL -> TSVC: guardColumn (kiểm khóa Estimated time, BR03.04)\nvà kiểm khoảng 5-1440 phút (sai trả 422)
+    activate TSVC
+    TSVC -> DB_TASK: Cập nhật tasks.estimate_minutes (ghi nhật ký)
+    activate DB_TASK
+    DB_TASK -->> TSVC: Đã lưu
+    deactivate DB_TASK
+    TSVC -->> TCTRL: Task đã cập nhật
+    deactivate TSVC
+    TCTRL -->> UI: 200 OK (cập nhật thời lượng và Planned)
+    deactivate TCTRL
+    deactivate UI
+end
+
+@enduml

@@ -1,0 +1,223 @@
+@startuml
+mainframe sd Seq_UC02.03_XemSuaChiTietViec
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USER #White
+boundary "GUI_ChiTietViec" as PANEL #White
+control "TaskController" as CTRL #White
+control "TaskService" as SVC #White
+control "TaskCollaboratorController" as COL_CTRL #White
+control "CollaboratorService" as COL_SVC #White
+entity ": tasks" as DB_TASK #White
+entity ": task_collaborators" as DB_COL #White
+entity ": inbox_notifications" as DB_INBOX #White
+
+USER -> PANEL : Bấm dòng việc (hoặc mở URL ?task={id})
+activate PANEL
+PANEL -> CTRL : GET /tasks/{task}
+activate CTRL
+CTRL -> CTRL : Kiểm quyền TaskPolicy::view (BR02.05)
+CTRL -> DB_TASK : Đọc chi tiết việc, ngày, field, phụ thuộc
+activate DB_TASK
+DB_TASK -->> CTRL : Trả thông tin việc
+deactivate DB_TASK
+CTRL -> DB_COL : Đọc danh sách collaborator của việc
+activate DB_COL
+DB_COL -->> CTRL : Trả danh sách người theo dõi
+deactivate DB_COL
+CTRL -->> PANEL : Trả JSON chi tiết việc (TaskPresenter)
+deactivate CTRL
+PANEL -->> USER : Mở panel bên phải (hoặc full màn hình;\nChỉ xem hiện các ô ở chế độ chỉ đọc)
+deactivate PANEL
+
+group alt Thao tác trên chi tiết việc
+    note over of USER: [Sửa thông tin việc (tự lưu từng thay đổi)]
+    autonumber stop
+    USER -[hidden]-> DB_INBOX
+    autonumber resume "<b>##."
+    USER -> PANEL : Sửa tiêu đề, mô tả, Due/Start/Repeats,\nngười phụ trách, dự án, mốc hoặc giá trị field
+    activate PANEL
+    PANEL -> CTRL : PATCH /tasks/{task} (dữ liệu thay đổi)
+    activate CTRL
+    CTRL -> CTRL : Kiểm TaskRequest và TaskPolicy::update
+    deactivate CTRL
+    deactivate PANEL
+
+    group alt Kiểm tra quyền chỉnh sửa
+        note over of USER: [Chỉ xem hoặc dự án đã lưu trữ]
+        autonumber stop
+        USER -[hidden]-> DB_INBOX
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -->> PANEL : Trả 403 Forbidden
+        deactivate CTRL
+        activate PANEL
+        PANEL -->> USER : Từ chối sửa, giữ nguyên giá trị cũ
+        deactivate PANEL
+    else
+        note over of USER: [Có quyền chỉnh sửa]
+        autonumber stop
+        USER -[hidden]-> DB_INBOX
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -> SVC : update(task, user, data)
+        activate SVC
+        SVC -> SVC : Mở giao dịch DB; nếu sửa field_values\nkhóa dòng (lockForUpdate) tránh ghi đè (BR02.08)
+        deactivate SVC
+        deactivate CTRL
+
+        group opt Sửa mô tả (BR02.07)
+            autonumber stop
+            USER -[hidden]-> DB_INBOX
+            autonumber resume "<b>##."
+            activate SVC
+            SVC -> SVC : Lọc HTML bằng Html::description\nvà trích xuất @mention mới (MentionService)
+            SVC -> DB_INBOX : Gửi thông báo 'mention' cho người mới được nhắc
+            activate DB_INBOX
+            DB_INBOX -->> SVC : Xác nhận lưu thông báo
+            deactivate DB_INBOX
+            SVC -> COL_SVC : follow(task, danh sách được @mention)
+            activate COL_SVC
+            COL_SVC -> DB_COL : Tự thêm thành viên được nhắc làm collaborator
+            activate DB_COL
+            DB_COL -->> COL_SVC : Xác nhận lưu
+            deactivate DB_COL
+            COL_SVC -->> SVC : Hoàn tất
+            deactivate COL_SVC
+            deactivate SVC
+        end
+
+        group opt Chuyển dự án hoặc về Only me (BR02.05)
+            autonumber stop
+            USER -[hidden]-> DB_INBOX
+            autonumber resume "<b>##."
+            activate SVC
+            SVC -> SVC : Kiểm người tạo hoặc Chủ dự án + quyền ở dự án mới;\nmở lô Undo (AuditService::batch), bỏ field dự án cũ,\ngỡ phụ thuộc (BR02.11), cập nhật việc con
+            SVC -> COL_SVC : moved(taskIds, newProjectId)
+            activate COL_SVC
+            COL_SVC -> DB_COL : Bỏ người không thuộc dự án mới\n(về Only me bỏ toàn bộ collaborator, BR02.04)
+            activate DB_COL
+            DB_COL -->> COL_SVC : Xác nhận cập nhật
+            deactivate DB_COL
+            COL_SVC -->> SVC : Hoàn tất
+            deactivate COL_SVC
+            deactivate SVC
+        end
+
+        group opt Giao việc, đổi hạn/lặp, mốc hoặc giá trị field
+            autonumber stop
+            USER -[hidden]-> DB_INBOX
+            autonumber resume "<b>##."
+            activate SVC
+            SVC -> SVC : Kiểm Field access (guardColumn / editableBy, BR03.04),\nkiểm ngày & lặp (BR02.06), xóa khối giờ nếu thành mốc\n(BR02.10) hoặc giao lại (BR02.03)
+            SVC -> DB_TASK : Lưu thay đổi việc (và các việc con nếu đổi dự án)
+            activate DB_TASK
+            DB_TASK -->> SVC : Xác nhận lưu
+            deactivate DB_TASK
+            SVC -> DB_INBOX : Nếu giao cho người khác: gửi dòng 'assigned'\nvà tự thêm vào task_collaborators (BR02.03, BR02.04)
+            activate DB_INBOX
+            DB_INBOX -->> SVC : Xác nhận ghi
+            deactivate DB_INBOX
+            deactivate SVC
+        end
+
+        group opt Đổi hạn và dự án bật dời theo phụ thuộc (BR02.11)
+            autonumber stop
+            USER -[hidden]-> DB_INBOX
+            autonumber resume "<b>##."
+            activate SVC
+            SVC -> DB_TASK : shiftDependents() dời chuỗi việc chờ chưa xong\ntheo dependency_shift & work_days\n(chặn nếu đụng khối giờ, BR06.04)
+            activate DB_TASK
+            DB_TASK -->> SVC : Trả danh sách việc bị dời (shifted)
+            deactivate DB_TASK
+            deactivate SVC
+        end
+
+        group alt Kết quả kiểm tra luật nghiệp vụ
+            note over of USER: [Vi phạm BR02.03–BR02.11, BR03.04 hoặc BR06.04]
+            autonumber stop
+            USER -[hidden]-> DB_INBOX
+            autonumber resume "<b>##."
+            activate SVC
+            SVC -->> CTRL : Rollback giao dịch, ném ValidationException
+            deactivate SVC
+            activate CTRL
+            CTRL -->> PANEL : Trả 422 kèm thông báo lỗi tại trường
+            deactivate CTRL
+            activate PANEL
+            PANEL -->> USER : Báo lỗi tại ô, giữ giá trị cũ
+            deactivate PANEL
+        else
+            note over of USER: [Thành công]
+            autonumber stop
+            USER -[hidden]-> DB_INBOX
+            autonumber resume "<b>##."
+            activate SVC
+            SVC -> SVC : Commit giao dịch, ghi audit_logs\n(gộp sửa liên tiếp trong 5 phút, BR12.01)
+            SVC -->> CTRL : Trả [shifted, batch_id]
+            deactivate SVC
+            activate CTRL
+            CTRL -->> PANEL : Trả 200 OK (TaskPresenter + shifted + batch_id)
+            deactivate CTRL
+            activate PANEL
+            PANEL -->> USER : Cập nhật chung $store.tasks trên mọi view;\nhiện toast Undo nếu đổi dự án hoặc có việc dời theo
+            deactivate PANEL
+        end
+    end
+else
+    note over of USER: [Quản lý Collaborator bằng tay (BR02.04)]
+    autonumber stop
+    USER -[hidden]-> DB_INBOX
+    autonumber resume "<b>##."
+    USER -> PANEL : Mở hộp Members trên thanh đầu panel:\nthêm/bỏ thành viên, hoặc bấm Join task / Leave task
+    activate PANEL
+    PANEL -> COL_CTRL : POST /tasks/{task}/collaborators (user_id)\nhoặc DELETE /tasks/{task}/collaborators/{user}
+    activate COL_CTRL
+    COL_CTRL -> COL_CTRL : Kiểm TaskPolicy::collaborate (Join/Leave cần quyền view;\nthêm/bỏ người khác cần Commenter+; dự án mở)
+    deactivate COL_CTRL
+    deactivate PANEL
+
+    group alt Kiểm tra quyền và thành viên dự án (BR02.04)
+        note over of USER: [Không đủ quyền hoặc người không thuộc dự án]
+        autonumber stop
+        USER -[hidden]-> DB_INBOX
+        autonumber resume "<b>##."
+        activate COL_CTRL
+        COL_CTRL -->> PANEL : Trả 403 Forbidden hoặc 422 ValidationError
+        deactivate COL_CTRL
+        activate PANEL
+        PANEL -->> USER : Hiển thị lỗi, không đổi danh sách theo dõi
+        deactivate PANEL
+    else
+        note over of USER: [Hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_INBOX
+        autonumber resume "<b>##."
+        activate COL_CTRL
+        COL_CTRL -> COL_SVC : Mở lô Undo (AuditService::batch)\ngọi add(task, person) hoặc remove(task, userId)
+        activate COL_SVC
+        COL_SVC -> DB_COL : Chèn hoặc xóa dòng trong task_collaborators\nvà ghi lịch sử vào audit_logs
+        activate DB_COL
+        DB_COL -->> COL_SVC : Xác nhận cập nhật
+        deactivate DB_COL
+        COL_SVC -> DB_INBOX : Nếu thêm người khác: tạo dòng 'collaborator'\n(kèm batch_id cho Undo)
+        activate DB_INBOX
+        DB_INBOX -->> COL_SVC : Xác nhận ghi thông báo
+        deactivate DB_INBOX
+        COL_SVC -->> COL_CTRL : Trả batch_id và danh sách collaborator mới
+        deactivate COL_SVC
+        COL_CTRL -->> PANEL : Trả JSON {batch_id, collaborators}
+        deactivate COL_CTRL
+        activate PANEL
+        PANEL -->> USER : Cập nhật chồng avatar Members và hiện toast Undo
+        deactivate PANEL
+    end
+end
+
+ref over USER, DB_INBOX : Seq_UC12.01_HoanTacThaoTacVuaLam (UC12.01): Hoàn tác theo batch_id khi đổi dự án, dời phụ thuộc hoặc đổi collaborator
+@enduml
