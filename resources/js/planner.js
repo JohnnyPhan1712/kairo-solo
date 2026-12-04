@@ -387,6 +387,17 @@ export default function initPlanner(root, sync = null) {
             body.append(line);
         }
         syncLunch(body);
+        hideCoveredHours(body);
+    }
+
+    // Nhãn Start, End, Lunch đè giờ tròn (vd. Lunch 11:45–12:45 đè "12:00"): ẩn giờ đó, như Google Calendar ẩn giờ sát vạch hiện tại
+    function hideCoveredHours(body) {
+        const tags = [...body.querySelectorAll('.work-boundary-label')].map((t) => t.getBoundingClientRect());
+        gridEl.querySelectorAll('.fc-timegrid-slot-label-cushion').forEach((c) => {
+            c.style.visibility = '';
+            const r = c.getBoundingClientRect();
+            if (tags.some((t) => t.top < r.bottom && r.top < t.bottom && t.left < r.right && r.left < t.right)) c.style.visibility = 'hidden';
+        });
     }
 
     // Giờ nghỉ trưa (BR01.08): dải mờ dưới các khối ở mọi cột ngày (cả ngày nghỉ), chữ Lunch một lần ở cột giờ; kéo thả vào vẫn được
