@@ -237,3 +237,200 @@ test('Page: kéo nhóm có tiêu đề thu gọn', async ({ page }) => {
     await expect.poll(order).toBe('Kế Cuối Đầu Ẩn');
     await expect(editor.getByText(y)).toBeVisible();
 });
+
+// 2026-12-05: sửa lỗi bấm Delete page ở menu 3 chấm bị ẩn hộp xác nhận khi mất hover/focus
+test('Documents: menu 3 chấm Delete page không bị ẩn khi rời chuột, đóng menu tự reset xác nhận', async ({ page }) => {
+    const title = uniq('DelConfirm');
+    await page.goto('/my-tasks?view=documents');
+    const created = page.waitForResponse((r) => r.request().method() === 'POST' && /\/pages$/.test(r.url()));
+    await page.getByRole('button', { name: 'Upload, add a link or a page' }).click();
+    await page.getByRole('button', { name: /^New page/ }).click();
+    expect((await created).ok()).toBeTruthy();
+
+    const saved = page.waitForResponse(savedWith(title));
+    await page.getByRole('textbox', { name: 'Page title' }).fill(title);
+    expect((await saved).ok()).toBeTruthy();
+
+    await page.getByRole('button', { name: 'Back to Documents' }).click();
+    const card = page.locator('li[data-doc-item]').filter({ hasText: title });
+    await expect(card).toBeVisible();
+
+    // Hover vào thẻ, mở menu ⋯, bấm Delete page rồi kéo chuột hẳn ra góc trống
+    await card.hover();
+    await card.getByRole('button', { name: 'More actions for this page' }).click();
+    const menu = card.getByRole('menu', { name: 'Page actions' });
+    await menu.getByRole('menuitem', { name: 'Delete page' }).click();
+    await page.mouse.move(5, 5);
+
+    const confirmText = menu.getByText(/Delete this page\?/);
+    await expect(confirmText).toBeVisible();
+    // Đảm bảo không có lớp cha nào bị opacity-0
+    const opacity = await confirmText.evaluate((el) => {
+        let cur = el;
+        let min = 1;
+        while (cur && cur !== document.body) {
+            min = Math.min(min, parseFloat(getComputedStyle(cur).opacity));
+            cur = cur.parentElement;
+        }
+        return min;
+    });
+    expect(opacity).toBe(1);
+
+    // Bấm ra ngoài đóng menu, mở lại phải về menu thường (không kẹt màn xác nhận)
+    await page.mouse.click(5, 5);
+    await expect(confirmText).toBeHidden();
+    await card.hover();
+    await card.getByRole('button', { name: 'More actions for this page' }).click();
+    await expect(menu.getByRole('menuitem', { name: 'Delete page' })).toBeVisible();
+
+    // Xác nhận xóa rồi Undo
+    const deleted = page.waitForResponse((r) => r.request().method() === 'DELETE' && /\/pages\/\d+$/.test(r.url()));
+    await menu.getByRole('menuitem', { name: 'Delete page' }).click();
+    await menu.getByRole('button', { name: 'Delete', exact: true }).click();
+    expect((await deleted).ok()).toBeTruthy();
+    await expect(card).toHaveCount(0);
+
+    const toast = page.locator('[role=status][aria-live=polite].fixed');
+    const undone = page.waitForResponse((r) => r.request().method() === 'POST' && /\/undo\//.test(r.url()));
+    await toast.getByRole('button', { name: /Undo/ }).click();
+    expect((await undone).ok()).toBeTruthy();
+    await expect(card).toBeVisible();
+});
+
+// 2026-12-05: chọn nhiều tài liệu ở Documents (List & Cards), thanh nổi Move to / Category / Delete (+ xác nhận Page, Tab+Delete) / Copy links, quyền Viewer
+test('Documents: chọn nhiều và thao tác hàng loạt ở List và Cards, Undo, Tab+Delete và quyền Viewer', async ({ page, browser }) => {
+    test.setTimeout(60_000);
+    const toast = () => page.locator('[role=status][aria-live=polite].fixed');
+    const bar = () => page.getByRole('toolbar', { name: 'Selected documents' });
+    const [link1, link2, pgTitle, catName] = [uniq('BulkLinkA'), uniq('BulkLinkB'), uniq('BulkPage'), uniq('BulkCat')];
+
+    await page.goto('/projects/1?view=documents');
+
+    // Tạo 2 link và 1 page trong dự án 1
+    for (const [name, url] of [[link1, 'https://example.com/a'], [link2, 'https://example.com/b']]) {
+        await page.getByRole('button', { name: 'Upload, add a link or a page' }).click();
+        await page.getByRole('textbox', { name: 'Link address' }).fill(url);
+        await page.getByRole('textbox', { name: 'Link title' }).fill(name);
+        const added = page.waitForResponse((r) => r.request().method() === 'POST' && /\/documents$/.test(r.url()));
+        await page.getByRole('button', { name: 'Add link' }).click();
+        expect((await added).ok()).toBeTruthy();
+    }
+    const created = page.waitForResponse((r) => r.request().method() === 'POST' && /\/pages$/.test(r.url()));
+    await page.getByRole('button', { name: 'Upload, add a link or a page' }).click();
+    await page.getByRole('button', { name: /^New page/ }).click();
+    expect((await created).ok()).toBeTruthy();
+    const saved = page.waitForResponse(savedWith(pgTitle));
+    await page.getByRole('textbox', { name: 'Page title' }).fill(pgTitle);
+    expect((await saved).ok()).toBeTruthy();
+    await page.getByRole('button', { name: 'Back to Documents' }).click();
+
+    // Chuyển sang List
+    await page.getByRole('button', { name: 'Show as a list' }).click();
+    const row = (name) => page.locator('[data-doc-item][role=row]').filter({ hasText: name });
+    await expect(row(link1)).toBeVisible();
+    await expect(row(link2)).toBeVisible();
+    await expect(row(pgTitle)).toBeVisible();
+
+    // Bấm vùng trống (cột File type) chọn 1 dòng, sau đó tick checkbox dòng 2
+    await row(link1).getByText('Link', { exact: true }).click();
+    await expect(bar()).toBeVisible();
+    await expect(bar()).toContainText('1 item selected');
+
+    await row(link2).getByRole('checkbox', { name: `Select ${link2}` }).click();
+    await expect(bar()).toContainText('2 items selected');
+
+    // Category hàng loạt + Undo (giữ nguyên vùng chọn sau khi bấm Undo trên toast)
+    await bar().getByRole('button', { name: 'Set category' }).click();
+    const catAdded = page.waitForResponse((r) => r.request().method() === 'POST' && /\/doc-categories$/.test(r.url()));
+    await bar().getByRole('textbox', { name: 'Add an option' }).fill(catName);
+    await bar().getByRole('textbox', { name: 'Add an option' }).press('Enter');
+    expect((await catAdded).ok()).toBeTruthy();
+    await expect(row(link1).getByRole('button', { name: `Category of ${link1}` })).toContainText(catName);
+    await expect(row(link2).getByRole('button', { name: `Category of ${link2}` })).toContainText(catName);
+    await toast().getByRole('button', { name: /Undo/ }).click();
+    await expect(row(link1).getByRole('button', { name: `Category of ${link1}` })).not.toContainText(catName);
+
+    // Tab+Delete với chỉ tệp/link: xóa ngay không hỏi xác nhận, rồi Undo
+    const delA = page.waitForResponse((r) => r.request().method() === 'DELETE' && /\/attachments\/\d+$/.test(r.url()));
+    await page.keyboard.down('Tab');
+    await page.keyboard.press('Delete');
+    await page.keyboard.up('Tab');
+    expect((await delA).ok()).toBeTruthy();
+    await expect(row(link1)).toHaveCount(0);
+    await expect(row(link2)).toHaveCount(0);
+    await expect(bar()).toBeHidden();
+    await expect(toast()).toContainText('2 items deleted');
+    await expect(toast()).not.toContainText('skipped');
+
+    const undoDone = page.waitForResponse((r) => r.request().method() === 'POST' && /\/undo\//.test(r.url()));
+    await toast().getByRole('button', { name: /Undo/ }).click();
+    expect((await undoDone).ok()).toBeTruthy();
+    await expect(row(link1)).toBeVisible();
+    await expect(row(link2)).toBeVisible();
+
+    // Chọn lẫn link + Page -> bấm Delete mở hộp xác nhận gọn -> Delete -> Undo
+    await row(link1).getByRole('checkbox', { name: `Select ${link1}` }).click({ force: true });
+    await row(pgTitle).getByRole('checkbox', { name: `Select ${pgTitle}` }).click();
+    await expect(bar()).toContainText('2 items selected');
+    await bar().getByRole('button', { name: 'Delete' }).click();
+    const confirmDlg = bar().getByRole('dialog', { name: 'Confirm delete' });
+    await expect(confirmDlg).toBeVisible();
+    await expect(confirmDlg).toContainText('1 page');
+    const delPg = page.waitForResponse((r) => r.request().method() === 'DELETE' && /\/pages\/\d+$/.test(r.url()));
+    await confirmDlg.getByRole('button', { name: 'Delete', exact: true }).click();
+    expect((await delPg).ok()).toBeTruthy();
+    await expect(row(link1)).toHaveCount(0);
+    await expect(row(pgTitle)).toHaveCount(0);
+
+    const undoMix = page.waitForResponse((r) => r.request().method() === 'POST' && /\/undo\//.test(r.url()));
+    await toast().getByRole('button', { name: /Undo/ }).click();
+    expect((await undoMix).ok()).toBeTruthy();
+    await expect(row(link1)).toBeVisible();
+    await expect(row(pgTitle)).toBeVisible();
+
+    // Move to hàng loạt sang My files -> Undo
+    await row(link1).getByRole('checkbox', { name: `Select ${link1}` }).click({ force: true });
+    await row(pgTitle).getByRole('checkbox', { name: `Select ${pgTitle}` }).click();
+    await bar().getByRole('button', { name: 'Move to' }).click();
+    const movedPg = page.waitForResponse((r) => r.request().method() === 'POST' && /\/pages\/\d+\/move$/.test(r.url()));
+    await bar().getByRole('menuitem', { name: 'My files' }).click();
+    expect((await movedPg).ok()).toBeTruthy();
+    await expect(row(link1)).toHaveCount(0);
+    await expect(row(pgTitle)).toHaveCount(0);
+
+    const undoMove = page.waitForResponse((r) => r.request().method() === 'POST' && /\/undo\//.test(r.url()));
+    await toast().getByRole('button', { name: /Undo/ }).click();
+    expect((await undoMove).ok()).toBeTruthy();
+    await expect(row(link1)).toBeVisible();
+    await expect(row(pgTitle)).toBeVisible();
+
+    // Chuyển sang Cards: ô tick + Ctrl+Click vùng đáy thẻ + nút ✕
+    await page.getByRole('button', { name: 'Show as cards' }).click();
+    const card = (name) => page.locator('li[data-doc-item]').filter({ hasText: name });
+    await card(link1).hover();
+    await card(link1).getByRole('checkbox', { name: `Select ${link1}` }).click();
+    await expect(bar()).toContainText('1 item selected');
+    await card(pgTitle).locator('p', { hasText: pgTitle }).click({ modifiers: ['Control'] });
+    await expect(bar()).toContainText('2 items selected');
+    await bar().getByRole('button', { name: 'Clear selection' }).click();
+    await expect(bar()).toBeHidden();
+
+    // Viewer: chỉ thấy Copy links và Clear selection, không thấy Move to / Category / Delete
+    const vctx = await browser.newContext({ storageState: authFile('viewer') });
+    try {
+        const vp = await vctx.newPage();
+        await vp.goto('/projects/1?view=documents');
+        const vcard = vp.locator('li[data-doc-item]').first();
+        await expect(vcard).toBeVisible();
+        await vcard.hover();
+        await vcard.getByRole('checkbox').click();
+        const vbar = vp.getByRole('toolbar', { name: 'Selected documents' });
+        await expect(vbar).toBeVisible();
+        await expect(vbar.getByRole('button', { name: 'Copy links' })).toBeVisible();
+        await expect(vbar.getByRole('button', { name: 'Move to' })).toBeHidden();
+        await expect(vbar.getByRole('button', { name: 'Set category' })).toBeHidden();
+        await expect(vbar.getByRole('button', { name: 'Delete' })).toBeHidden();
+    } finally {
+        await vctx.close();
+    }
+});

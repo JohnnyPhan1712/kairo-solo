@@ -74,6 +74,11 @@
                 ['Go to Activity tab', ['A']],
                 ['Go to Archive tab', ['D']],
             ],
+            'Documents' => [
+                ['Multi-select documents', ['Mod', 'Click']],
+                ['Multi-select documents in order', ['Shift', 'Click']],
+                ['Delete selected documents', ['Tab', 'Del']],
+            ],
             'Other' => [
                 ['Jump to Schedule', ['Tab', 'H']],
                 ['Show/hide sidebar', ['Tab', 'O']],
