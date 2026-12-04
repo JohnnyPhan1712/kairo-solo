@@ -24,7 +24,7 @@ Chỉ thêm khi đã chốt, không ghi ý định chưa chắc. Quyết định
 
 | Ngày | Quyết định | Lý do | Đã loại |
 |---|---|---|---|
-| 2026-10-27 | Đề bài ở `docs/project_requrement.md`, ngoài báo cáo | Không phải một phần của Word | Để trong `reports/` |
+| 2026-10-27 | Đề bài ở `docs/project_requirement.md`, ngoài báo cáo | Không phải một phần của Word | Để trong `reports/` |
 | 2026-10-28 | ERD chỉ giữ `erd.dbml` (bỏ Mermaid, `.dbdiagram`, sau đó `erd.puml`) | DBML có kiểu cột, ràng buộc, ghi chú, nhóm bảng: đọc để viết migration chính xác nhất | Giữ Mermaid, PlantUML |
 | 2026-10-29 | Quy tắc dự án chỉ ở `AGENTS.md`; `CLAUDE.md` chỉ chứa `@AGENTS.md` | Claude Code và Antigravity đọc cùng một nguồn, không lệch quy tắc | Giữ quy tắc trong `CLAUDE.md` và chép tay sang file khác |
 | 2026-11-07 | Tài liệu lỗi thời hoặc sai thì **xóa hẳn** (git còn lịch sử); `docs/archived/` chỉ giữ tư liệu còn đúng (khảo sát ứng dụng khác, mẫu sơ đồ). Thay quyết định 2026-10-28 (chuyển vào `archived/` thay vì xóa) | Chỉ giữ tài liệu còn đúng và dùng lại được | Giữ tất cả trong `archived/` |

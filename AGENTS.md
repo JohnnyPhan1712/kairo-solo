@@ -11,7 +11,7 @@
 - Viết bằng tiếng Việt; chỉ dùng tiếng Anh khi cần chú thích trong ngoặc ( ) hoặc khi nội dung bắt buộc viết bằng tiếng Anh.
 - Chỉ làm trong thư mục này. KHÔNG sửa, commit hay push gì ở `D:\Workspace\Projects\task-management-website` (bản của nhóm).
 - Không push lên repo của nhóm (`JohnnyPhan1712/task-management-website`) khi chưa được mình đồng ý rõ ràng.
-- Nghiệp vụ: `docs/nghiep-vu/` được ưu tiên, rồi `docs/decision.md`, `README.md`, `PRODUCT.md`, đề bài `docs/project_requrement.md` khi có mâu thuẫn. Đổi hành vi module nào thì sửa file module đó trong cùng commit; thêm, bỏ, dời BR, UC, module thì chạy `php tools/danh-so.php`, không tự sửa số (cách làm ở README của thư mục).
+- Nghiệp vụ: `docs/nghiep-vu/` được ưu tiên, rồi `docs/decision.md`, `README.md`, `PRODUCT.md`, đề bài `docs/project_requirement.md` khi có mâu thuẫn. Đổi hành vi module nào thì sửa file module đó trong cùng commit; thêm, bỏ, dời BR, UC, module thì chạy `php tools/danh-so.php`, không tự sửa số (cách làm ở README của thư mục).
 - Không đưa `.env` hay khóa bí mật vào commit.
 - Việc đã duyệt kế hoạch: tự kiểm (test, review, trình duyệt) tới khi không còn lỗi rồi tự commit, gộp `main`, push; chỉ dừng hỏi khi cần quyết định nghiệp vụ chưa chốt hoặc khi deploy.
 

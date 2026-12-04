@@ -68,7 +68,7 @@ Project Messages stay: in a Zalo group, a leader's announcement scrolls away und
 
 ## Evidence on Hand
 
-- Design documents: `docs/notes/reports/02_chuong_1_tong_quan.md` to `docs/notes/reports/04_chuong_3_cai_dat.md` (requirements, use cases, ERD, flows, screen list, wireframe); the course brief `docs/project_requrement.md`.
+- Design documents: `docs/notes/reports/02_chuong_1_tong_quan.md` to `docs/notes/reports/04_chuong_3_cai_dat.md` (requirements, use cases, ERD, flows, screen list, wireframe); the course brief `docs/project_requirement.md`.
 - Decisions already made: `docs/decision.md`.
 - Shared Blade views of My tasks and projects under `resources/views/shared/` (the static mockup was removed on 2026-11-17).
 - Not available and not to be invented: real users, testimonials, benchmarks, pricing, logo. All demonstration data is synthetic and must be labelled so.

@@ -319,7 +319,7 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 
 | Tài liệu | Nội dung |
 | --- | --- |
-| [docs/project_requrement.md](docs/project_requrement.md) | Đề bài |
+| [docs/project_requirement.md](docs/project_requirement.md) | Đề bài |
 | [docs/nghiep-vu/](docs/nghiep-vu/README.md) | Đặc tả sống theo module: quy tắc, use case, file code, quyết định; được ưu tiên khi tài liệu mâu thuẫn |
 | [docs/decision.md](docs/decision.md) | Quyết định chung: phạm vi, quy trình, công cụ, triển khai, giao diện chung |
 | [docs/progress.md](docs/progress.md) | Việc đang làm, tồn đọng |
