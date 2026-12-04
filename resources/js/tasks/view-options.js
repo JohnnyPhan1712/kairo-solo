@@ -23,7 +23,8 @@ export default () => ({
             return [
                 opt('kind', 'Attachment type', 'file', Object.entries(KIND_NAMES).map(([id, name]) => ({ id, name })), ['is', 'not']),
                 opt('source', 'Attachment source', 'folder', this.sources, ['is', 'not']),
-                opt('by', 'Attached by', 'user', this.docPeople.map((n) => ({ id: n, name: n })), ['is', 'not']),
+                // getter: docPeople đọc mọi tệp, page; chỉ tính khi menu Filter vẽ lựa chọn, không theo từng phím gõ tiêu đề page
+                Object.defineProperty(opt('by', 'Attached by', 'user', [], ['is', 'not']), 'options', { get: () => this.docPeople.map((n) => ({ id: n, name: n })), enumerable: true }),
                 opt('category', 'Category', 'tag', this.catNames.map(([name, color]) => ({ id: name, name, color }))),
                 ...(this.mode === 'my' ? [projectOpt] : []),
             ];
@@ -48,8 +49,12 @@ export default () => ({
     // The rows in the order they were added (like Asana).
     // shortcut: JS lists integer-like keys (field ids) first, so field rows go on top; keep an order list if that matters.
     get filterRows() {
+        const keys = Object.keys(this.cfg.filters);
+        // Không lọc gì thì khỏi tính filterDefs: ở Documents nó đọc mọi page, mọi tệp, nên mọi view (cả view ẩn) gọi
+        // rowsMatch sẽ vẽ lại theo từng phím gõ tiêu đề page (2026-12-05: ~240 ms mỗi phím)
+        if (!keys.length) return [];
         const defs = this.filterDefs;
-        return Object.keys(this.cfg.filters).map((k) => defs.find((d) => d.key === k)).filter(Boolean);
+        return keys.map((k) => defs.find((d) => d.key === k)).filter(Boolean);
     },
     // One per quick filter and per row that filters something (Asana counts rows, not values)
     get activeFilters() {
