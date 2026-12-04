@@ -61,7 +61,7 @@
 </div>
 
 {{-- 2026-12-05: thanh nổi khi chọn nhiều tài liệu ở Documents (List & Cards), đồng bộ kiểu thanh Selected tasks.
-     Nút: Move to, Category, Delete (có Page thì mở hộp xác nhận gọn ngay trên nút), Copy links, ✕. --}}
+     Thứ tự nút: Move to, Category, Rename (hiện thẳng khi chọn 1 tệp/link), Copy links, ⋯ (chỉ khi chọn 1 Page), Delete ngoài cùng bên phải | ✕. --}}
 <div x-cloak x-show="docSelItems.length && type === 'documents' && !page" role="toolbar" aria-label="Selected documents"
      class="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit items-center gap-0.5 rounded-xl bg-[oklch(0.2_0_0)] py-1.5 pr-1.5 pl-3 text-white ring-1 ring-white/15 shadow-[0_18px_40px_-10px_var(--shade)]">
     <span class="pr-2 text-[13px] font-semibold whitespace-nowrap num" x-text="docSelItems.length + (docSelItems.length === 1 ? ' item' : ' items') + ' selected'"></span>
@@ -108,6 +108,18 @@
             </template>
         </div>
     </x-popover>
+    <button type="button" x-show="docCanRename" class="{{ $b }}" @click="docSingle && startDocRename(docSingle)" aria-label="Rename" title="Rename"><x-icon name="pencil" :size="16" /></button>
+    <button type="button" class="{{ $b }}" @click="bulkDocCopyLinks()" aria-label="Copy links" title="Copy links"><x-icon name="link" :size="16" /></button>
+    <x-popover x-show="docHasMore" panel-class="w-52 p-1 text-fg" align="right">
+        <x-slot:trigger>
+            <button type="button" class="{{ $b }}" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="More actions" title="More actions"><x-icon name="ellipsis" :size="16" /></button>
+        </x-slot:trigger>
+        <div role="menu" aria-label="More actions">
+            <button type="button" role="menuitem" x-show="docSingle && docSingle.page && $store.tasks.canDoc(docSingle.project)" class="{{ $item }}" @click="close(); docSingle?.page && openPageDlg('attach', docSingle.page)"><x-icon name="paperclip" :size="15" class="text-fg-3" />Attach to</button>
+            <button type="button" role="menuitem" x-show="docSingle && docSingle.page && $store.tasks.canDoc(docSingle.project)" class="{{ $item }}" @click="close(); docSingle?.page && openPageDlg('dup', docSingle.page)"><x-icon name="copy-plus" :size="15" class="text-fg-3" />Duplicate page</button>
+            <button type="button" role="menuitem" x-show="docSingle && docSingle.page && ($store.tasks.canDoc(docSingle.project) || pinnedTab(docSingle.page))" class="{{ $item }}" @click="close(); docSingle?.page && pinPage(docSingle.page)"><x-icon name="star" :size="15" class="text-fg-3" /><span x-text="docSingle?.page && pinnedTab(docSingle.page) ? 'Go to tab' : 'Pin to tab'"></span></button>
+        </div>
+    </x-popover>
     <x-popover x-show="docDeletable.length" x-effect="(!docSelItems.length || !docDeletablePages.length) && open && close()" panel-class="w-64 p-2 text-fg" align="right">
         <x-slot:trigger>
             <button type="button" data-sc="delete" class="{{ $b }}" @click="docDeletablePages.length ? (toggle(), open && $nextTick(() => $refs.docDelCancel?.focus())) : bulkDocDelete()" :aria-expanded="docDeletablePages.length ? open : null" :aria-haspopup="docDeletablePages.length ? 'dialog' : null" aria-label="Delete" title="Delete"><x-icon name="trash-2" :size="16" /></button>
@@ -115,18 +127,6 @@
         <div role="dialog" aria-label="Confirm delete" class="flex flex-col gap-2 text-[13px]">
             <p class="text-fg-2" x-text="docDeletePrompt"></p>
             <div class="flex justify-end gap-2"><x-btn size="sm" x-ref="docDelCancel" @click="close()">Cancel</x-btn><x-btn size="sm" variant="danger" @click="close(); bulkDocDelete()">Delete</x-btn></div>
-        </div>
-    </x-popover>
-    <button type="button" class="{{ $b }}" @click="bulkDocCopyLinks()" aria-label="Copy links" title="Copy links"><x-icon name="link" :size="16" /></button>
-    <x-popover x-show="docHasMore" panel-class="w-52 p-1 text-fg" align="right">
-        <x-slot:trigger>
-            <button type="button" class="{{ $b }}" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="More actions" title="More actions"><x-icon name="ellipsis" :size="16" /></button>
-        </x-slot:trigger>
-        <div role="menu" aria-label="More actions">
-            <button type="button" role="menuitem" x-show="docSingle && !docSingle.page && docSingle.src !== 'page' && $store.tasks.canDoc(docSingle.project)" class="{{ $item }}" @click="close(); docSingle && startDocRename(docSingle)"><x-icon name="pencil" :size="15" class="text-fg-3" />Rename</button>
-            <button type="button" role="menuitem" x-show="docSingle && docSingle.page && $store.tasks.canDoc(docSingle.project)" class="{{ $item }}" @click="close(); docSingle?.page && openPageDlg('attach', docSingle.page)"><x-icon name="paperclip" :size="15" class="text-fg-3" />Attach to</button>
-            <button type="button" role="menuitem" x-show="docSingle && docSingle.page && $store.tasks.canDoc(docSingle.project)" class="{{ $item }}" @click="close(); docSingle?.page && openPageDlg('dup', docSingle.page)"><x-icon name="copy-plus" :size="15" class="text-fg-3" />Duplicate page</button>
-            <button type="button" role="menuitem" x-show="docSingle && docSingle.page && ($store.tasks.canDoc(docSingle.project) || pinnedTab(docSingle.page))" class="{{ $item }}" @click="close(); docSingle?.page && pinPage(docSingle.page)"><x-icon name="star" :size="15" class="text-fg-3" /><span x-text="docSingle?.page && pinnedTab(docSingle.page) ? 'Go to tab' : 'Pin to tab'"></span></button>
         </div>
     </x-popover>
     <span class="mx-1 h-5 w-px bg-white/25" aria-hidden="true"></span>

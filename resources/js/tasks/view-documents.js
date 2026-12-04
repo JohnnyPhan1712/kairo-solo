@@ -431,15 +431,17 @@ export default () => ({
         if (e.ctrlKey || e.metaKey) return this.docPickToggle(x);
         this.docPickRange(x);
     },
-    // Nút ⋯ trên thanh nổi khi chọn đúng 1 mục (Rename cho tệp/link; Attach to, Duplicate, Pin/Go to tab cho Page)
+    // Thao tác đơn trên thanh nổi khi chọn đúng 1 mục: tệp/link hiện thẳng nút Rename; Page mở menu ⋯ (Attach to, Duplicate, Pin/Go to tab)
     get docSingle() {
         return this.docSelItems.length === 1 ? this.docSelItems[0] : null;
     },
+    get docCanRename() {
+        const x = this.docSingle;
+        return !!(x && !x.page && x.src !== 'page' && this.st.canDoc(x.project));
+    },
     get docHasMore() {
         const x = this.docSingle;
-        if (!x) return false;
-        const ed = this.st.canDoc(x.project);
-        return x.page ? ed || !!this.pinnedTab(x.page) : ed && x.src !== 'page';
+        return !!(x?.page && (this.st.canDoc(x.project) || this.pinnedTab(x.page)));
     },
     // Kéo thả đổi nhóm Category (khi đang Group hoặc Subgroup theo Category; kéo 1 mục trong nhóm đang chọn thì đi cả nhóm)
     get docCatGrouped() {

@@ -331,20 +331,22 @@ test('Documents: chọn nhiều và thao tác hàng loạt ở List và Cards, k
     await expect(row(link2)).toBeVisible();
     await expect(row(pgTitle)).toBeVisible();
 
-    // Bấm thường vào vùng trống KHÔNG chọn (đồng bộ với Task); Ctrl+Click mới chọn và hiện thanh nổi kèm nút ⋯ 1 mục
+    // Bấm thường vào vùng trống KHÔNG chọn (đồng bộ với Task); Ctrl+Click mới chọn và hiện thanh nổi kèm nút Rename trực tiếp (không bọc ⋯) và Delete nằm cuối cùng trước Clear selection
     await row(link1).getByText('Link', { exact: true }).click();
     await expect(bar()).toBeHidden();
 
     await row(link1).getByText('Link', { exact: true }).click({ modifiers: ['Control'] });
     await expect(bar()).toBeVisible();
     await expect(bar()).toContainText('1 item selected');
-    await bar().getByRole('button', { name: 'More actions' }).click();
-    await expect(bar().getByRole('menuitem', { name: 'Rename' })).toBeVisible();
-    await bar().getByRole('button', { name: 'More actions' }).click();
+    await expect(bar().getByRole('button', { name: 'Rename' })).toBeVisible();
+    await expect(bar().getByRole('button', { name: 'More actions' })).toBeHidden();
+    const visibleLabels = await bar().locator('button:visible').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+    expect(visibleLabels.slice(-2)).toEqual(['Delete', 'Clear selection']);
 
-    // Chọn thêm mục 2 bằng Ctrl+Click: nút ⋯ thao tác đơn tự ẩn
+    // Chọn thêm mục 2 bằng Ctrl+Click: nút Rename tự ẩn
     await row(link2).getByText('Link', { exact: true }).click({ modifiers: ['Control'] });
     await expect(bar()).toContainText('2 items selected');
+    await expect(bar().getByRole('button', { name: 'Rename' })).toBeHidden();
     await expect(bar().getByRole('button', { name: 'More actions' })).toBeHidden();
 
     // Category hàng loạt + Undo (giữ nguyên vùng chọn sau khi bấm Undo trên toast)
