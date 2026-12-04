@@ -30,8 +30,8 @@ class Embed
             $host === 'youtu.be' && preg_match("#^/($id)$#", $path, $m) => 'https://www.youtube.com/embed/'.$m[1],
             $host === 'vimeo.com' && preg_match('#^/(\d+)$#', $path, $m) => 'https://player.vimeo.com/video/'.$m[1],
             $host === 'player.vimeo.com' && preg_match('#^/video/(\d+)$#', $path, $m) => 'https://player.vimeo.com/video/'.$m[1],
-            // Google: tài liệu phải được chia sẻ cho người xem; /preview hiện bản chỉ đọc gọn trong khung
-            $host === 'docs.google.com' && preg_match("#^/(document|spreadsheets|presentation)/d/($id)#", $path, $m) => "https://docs.google.com/$m[1]/d/$m[2]/preview",
+            // Google: /edit để sửa ngay trong khung (2026-12-05); sửa hay chỉ xem do quyền chia sẻ bên Google quyết. Khung không đăng nhập Google được: tệp không chia sẻ theo link thì dùng View source
+            $host === 'docs.google.com' && preg_match("#^/(document|spreadsheets|presentation)/d/($id)#", $path, $m) => "https://docs.google.com/$m[1]/d/$m[2]/edit",
             $host === 'figma.com' && preg_match("#^/(file|design|proto|board)/$id#", $path) => 'https://www.figma.com/embed?embed_host=kairo&url='.rawurlencode($url),
             $host === 'canva.com' && preg_match("#^/design/($id)/($id)#", $path, $m) => "https://www.canva.com/design/$m[1]/$m[2]/view?embed",
             $host === 'loom.com' && preg_match("#^/(?:share|embed)/($id)$#", $path, $m) => 'https://www.loom.com/embed/'.$m[1],
