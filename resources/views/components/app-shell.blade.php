@@ -128,7 +128,7 @@
             <button type="button" x-ref="navBtn" class="btn btn-quiet btn-icon md:hidden" @click="nav = true" :aria-expanded="nav" aria-label="Open menu" title="Menu"><x-icon name="menu" :size="18" /></button>
             @include('create.partials.top-bar')
             {{-- Tìm việc và dự án của mình (GET /search, modules/search.js): gõ là lọc (chip chưa gõ: cả loại đó), ↑ ↓ Enter hoặc chuột, Esc đóng --}}
-            <div class="relative min-w-0 flex-1 md:flex-none md:w-[340px]" x-data="topbarSearch" @click.outside="open = false">
+            <div class="relative min-w-0 flex-1 md:max-w-[640px]" x-data="topbarSearch" @click.outside="open = false">
                 <x-icon name="search" :size="15" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
                 <input type="text" class="input pl-8" placeholder="Search" maxlength="100" autocomplete="off" aria-label="Search tasks and projects"
                        role="combobox" aria-autocomplete="list" aria-controls="topbar-search-list" :aria-expanded="box" :aria-activedescendant="active >= 0 && box ? flat[active]?.dom : null"

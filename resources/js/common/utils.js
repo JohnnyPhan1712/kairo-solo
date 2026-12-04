@@ -13,6 +13,11 @@ export const stamp = (d) => `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes()
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const DAY = 864e5;
+// Gộp object mà không gọi getter: spread {...p} sẽ chép giá trị getter thay vì chính getter.
+export const mix = (o, ...more) => {
+    for (const p of more) Object.defineProperties(o, Object.getOwnPropertyDescriptors(p));
+    return o;
+};
 // 'YYYY-MM-DD' <-> a whole day number (UTC, so the gap between two dates is always a whole number of days).
 export const dayNum = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DAY;
 export const dayIso = (n) => new Date(n * DAY).toISOString().slice(0, 10);

@@ -21,7 +21,7 @@
     <template x-for="v in views" :key="v.id">
         <div class="relative" :draggable="canSave && tabRename !== v.id" @dragstart="tabDrag = v.id" @dragend="tabDrag = null" @dragover.prevent @drop.prevent="dropTab(v.id)"
              @click.outside="tabMenu === v.id && (tabMenu = null)" @keydown.escape.stop="tabMenu = null" :class="tabDrag === v.id && 'opacity-50'">
-            <button type="button" x-show="tabRename !== v.id" @click="tabClick(v, $el)" :aria-current="v.id === activeId ? 'page' : null"
+            <button type="button" x-show="tabRename !== v.id" @click="tabClick(v, $el)" @contextmenu="canSave && ($event.preventDefault(), tabMenuFor(v, $el))" :aria-current="v.id === activeId ? 'page' : null"
                     :aria-haspopup="canSave && v.id === activeId ? 'menu' : null" :aria-expanded="canSave && v.id === activeId ? tabMenu === v.id : null" :title="canSave && v.id === activeId ? 'Tab options' : null"
                     :class="v.id === activeId ? 'border-accent text-fg' : 'border-transparent text-fg-3'"
                     class="group flex h-9 items-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-semibold max-md:-mb-px focus-visible:-outline-offset-2">
@@ -596,7 +596,8 @@
         </div>
     </div>
 
-    <template x-for="g in fileGroups" :key="g.key">
+    {{-- Ẩn (đang mở page, view khác) thì không vẽ: fileGroups tạo object mới theo từng phím gõ page, x-for vẽ lại mọi thẻ (2026-12-05) --}}
+    <template x-for="g in (type === 'documents' && !page ? fileGroups : [])" :key="g.key">
         <section :class="layout === 'grid' && 'pt-5'" :aria-label="g.label || 'Documents'" :style="layout === 'list' ? listMinWidth : {}">
             {{-- Dạng danh sách: tiêu đề nhóm có đường kẻ ngang như List (cao 48px, border-b) --}}
             {{-- 2026-11-19: mũi tên thu gọn nhóm như List của Task (khóa 'd:' để không lẫn với nhóm việc) --}}
@@ -688,9 +689,9 @@
             </template>
         </section>
     </template>
-    <x-empty x-show="!fileItems.length" x-cloak icon="paperclip" title="No documents yet" class="mt-10"
+    <x-empty x-show="type === 'documents' && !page && !fileItems.length" x-cloak icon="paperclip" title="No documents yet" class="mt-10"
              text="Files and links attached to the tasks here, the pages and the files in them show up in this tab. Add one with Add, or drop a file on this page." />
-    <x-empty x-show="fileItems.length && !fileGroups.length" x-cloak icon="filter" title="No documents match these filters" text="Clear the filters to see every document." class="mt-10"><x-btn size="sm" @click="clearFilters()">Clear filters</x-btn></x-empty>
+    <x-empty x-show="type === 'documents' && !page && fileItems.length && !fileGroups.length" x-cloak icon="filter" title="No documents match these filters" text="Clear the filters to see every document." class="mt-10"><x-btn size="sm" @click="clearFilters()">Clear filters</x-btn></x-empty>
 </div>
 
 {{-- A page, full width: in its own Page tab, or opened from Documents (with the way back and Pin to tab). The editor's

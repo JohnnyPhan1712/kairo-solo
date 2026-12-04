@@ -7,13 +7,9 @@ import select from './view-select.js';
 import documents from './view-documents.js';
 import dashboard from './view-dashboard.js';
 import workload from './view-workload.js';
+import { mix } from '../common/utils.js';
 import { iso, dayNum, criticalPath, clone, flip, FIELD_TYPES, NUMBER_FORMATS, fmtNumber, newFormat, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk, recall, keep } from './helpers.js';
 
-// Gộp object mà không gọi getter: spread {...p} sẽ chép giá trị getter thay vì chính getter.
-const mix = (o, ...more) => {
-    for (const p of more) Object.defineProperties(o, Object.getOwnPropertyDescriptors(p));
-    return o;
-};
 
 export default function register(Alpine, cfg) {
     // My tasks and a project share this component: the tabs (views), and for List and Board the sections, filter, sort,
@@ -256,13 +252,16 @@ export default function register(Alpine, cfg) {
                 if (all) this.drafts = {};
                 if (all || !this.views.some((v) => v.id === this.activeId)) this.openView(this.views.some((v) => v.id === this.activeId) ? this.activeId : this.def);
             },
-            // Click a tab to open it; click the open tab for its menu (like Asana).
+            // Click a tab to open it; click the open tab, or right-click any tab, for its menu (like Asana).
             tabClick(v, el) {
                 if (v.id !== this.activeId) return this.openView(v.id);
+                this.tabMenuFor(v, el, this.tabMenu !== v.id);
+            },
+            tabMenuFor(v, el, open = true) {
                 if (!this.canSave) return;
                 const r = el.getBoundingClientRect();
                 this.tabPos = { top: r.bottom + 6 + 'px', left: Math.max(8, Math.min(r.left, innerWidth - 232)) + 'px' }; // 232: w-56 + 8
-                this.tabMenu = this.tabMenu === v.id ? null : v.id;
+                this.tabMenu = open ? v.id : null;
             },
             // The row of tabs when it overflows (like Asana): which ends hide tabs, one page per arrow, the open tab in sight.
             tabEdges() {
