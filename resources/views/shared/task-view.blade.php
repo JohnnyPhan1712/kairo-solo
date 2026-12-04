@@ -589,22 +589,18 @@
     {{-- Rows: the column heads once, then the groups. :style is an object: a string would wipe x-show's display: none --}}
     {{-- -mx-6 px-6: lưới của tiêu đề phải rộng bằng lưới của các dòng, nên độ rộng tối thiểu cộng thêm hai lề (3rem) --}}
     <div x-show="layout === 'list'" class="sticky top-0 z-10 -mx-6 bg-bg px-6" :style="{ minWidth: 'calc(' + listMinWidth.minWidth + ' + 3rem)' }">
-        <div class="group/head grid h-9 items-center border-b border-line text-[12px] text-fg-3" :style="gridStyle" role="row">
-            <div class="flex items-center gap-2 pl-1.5" role="columnheader">
-                <input type="checkbox" x-show="docVisibleOrder.length" data-doc-check class="check shrink-0 cursor-pointer transition-opacity"
-                       :class="docSelItems.length ? 'opacity-100' : 'opacity-0 group-hover/head:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'"
-                       :checked="docAllSelected" x-effect="$el.indeterminate = docSelItems.length > 0 && !docAllSelected"
-                       aria-label="Select all documents" @click.stop="docToggleAll()">
-                <span>File name</span>
-            </div>
+        <div class="grid h-9 items-center border-b border-line text-[12px] text-fg-3" :style="gridStyle" role="row">
+            <div class="pl-1.5" role="columnheader">File name</div>
             <template x-for="c in visibleCols" :key="c.key">@include('shared.col-head', $parts)</template>
-            <div class="h-full border-l border-line" aria-hidden="true"></div>{{-- Documents have no custom fields (Đợt 6), only Category (Đợt 19) --}}
         </div>
     </div>
 
     {{-- Ẩn (đang mở page, view khác) thì không vẽ: fileGroups tạo object mới theo từng phím gõ page, x-for vẽ lại mọi thẻ (2026-12-05) --}}
     <template x-for="g in (type === 'documents' && !page ? fileGroups : [])" :key="g.key">
-        <section :class="layout === 'grid' && 'pt-5'" :aria-label="g.label || 'Documents'" :style="layout === 'list' ? listMinWidth : {}">
+        <section :class="[layout === 'grid' && 'pt-5', docOver === 'g:' + g.key && docDrag !== null && 'bg-accent-soft/30 rounded-lg']" :aria-label="g.label || 'Documents'" :style="layout === 'list' ? listMinWidth : {}"
+                 @dragover.prevent="docDrag !== null && groupKey === 'category' && (docOver = 'g:' + g.key)"
+                 @dragleave.self="docOver === 'g:' + g.key && (docOver = null)"
+                 @drop.prevent="docDrag !== null && groupKey === 'category' && dropDocCat(g.key)">
             {{-- Dạng danh sách: tiêu đề nhóm có đường kẻ ngang như List (cao 48px, border-b) --}}
             {{-- 2026-11-19: mũi tên thu gọn nhóm như List của Task (khóa 'd:' để không lẫn với nhóm việc) --}}
             <div x-show="g.label" class="flex items-center gap-1.5" :class="layout === 'list' ? 'h-12 border-b border-line pt-1' : 'mb-3'">
@@ -617,7 +613,10 @@
 
             {{-- 2026-11-29, Subgroup như List của Task: tiêu đề nhỏ trong nhóm, thu gọn riêng (khóa 'd:<nhóm>/<nhóm con>'); không có nhóm con thì s là chính nhóm --}}
             <template x-for="s in (g.subs || [g])" :key="s.key">
-            <div x-show="!(g.label && collapsed.includes('d:' + g.key))" :class="g.subs && layout === 'grid' && 'mb-4'">
+            <div x-show="!(g.label && collapsed.includes('d:' + g.key))" :class="[g.subs && layout === 'grid' && 'mb-4', docOver === 's:' + g.key + '/' + s.key && docDrag !== null && 'bg-accent-soft/30 rounded-lg']"
+                 @dragover.prevent="docDrag !== null && subKey === 'category' && (docOver = 's:' + g.key + '/' + s.key)"
+                 @dragleave.self="docOver === 's:' + g.key + '/' + s.key && (docOver = null)"
+                 @drop.prevent.stop="docDrag !== null && subKey === 'category' && dropDocCat(s.key)">
             <div x-show="g.subs" class="flex items-center gap-1" :class="layout === 'list' ? 'h-9 border-b border-line pl-5' : 'mb-2 pl-1'">
                 <button type="button" class="grid size-5 place-items-center rounded hover:bg-hover" @click="toggle('collapsed', 'd:' + g.key + '/' + s.key)" :aria-expanded="!collapsed.includes('d:' + g.key + '/' + s.key)" :aria-label="'Toggle ' + s.label">
                     <x-icon name="chevron-down" :size="13" class="text-fg-3 transition-transform" x-bind:class="collapsed.includes('d:' + g.key + '/' + s.key) ? '-rotate-90' : ''" />
@@ -632,18 +631,15 @@
             <ul x-show="layout === 'grid'" class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(14.5rem,1fr))]">
                 <template x-for="x in s.items" :key="x.key">
                     <li data-doc-item class="group relative flex min-w-0 flex-col overflow-hidden rounded-lg border bg-panel transition-colors"
-                        :class="docSel.includes(x.key) ? 'border-accent bg-accent-soft' : 'border-line hover:border-line-strong'"
-                        @mousedown="($event.shiftKey || (($event.ctrlKey || $event.metaKey) && !$event.target.closest('a'))) && !$event.target.closest('input, textarea') && $event.preventDefault()"
-                        @click="docRowClick($event, x)">
-                        <div data-doc-check class="absolute top-2 left-2 z-10 flex rounded-md bg-panel/90 p-1 transition-opacity"
-                             :class="docSel.length ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100'">
-                            <input type="checkbox" class="check cursor-pointer" :checked="docSel.includes(x.key)" :aria-label="'Select ' + x.name" @click.stop="docCheckClick($event, x)">
-                        </div>
-                        <a :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" @click="fileClick($event, x)" class="block h-36 overflow-hidden border-b border-line bg-raised/60">
+                        :class="[docSel.includes(x.key) ? 'border-accent bg-accent-soft' : 'border-line hover:border-line-strong', docDrag === x.key && 'opacity-50', canDragDoc(x) && 'cursor-grab']"
+                        :draggable="canDragDoc(x)" @dragstart="canDragDoc(x) && (docDrag = x.key)" @dragend="docDrag = docOver = null"
+                        @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && !$event.target.closest('input, textarea') && $event.preventDefault()"
+                        @click.capture="docModClick($event, x)">
+                        <a :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" :draggable="!canDragDoc(x)" @click="fileClick($event, x)" class="block h-36 overflow-hidden border-b border-line bg-raised/60">
                             <span class="sr-only" x-text="'Open ' + x.name"></span>
-                            <template x-if="x.kind === 'image'"><img :src="x.url" alt="" class="size-full object-cover" loading="lazy"></template>
+                            <template x-if="x.kind === 'image'"><img :src="x.url" alt="" class="size-full object-cover" loading="lazy" draggable="false"></template>
                             {{-- Xem trước chỉ để nhìn (aria-hidden): tên của liên kết là span sr-only "Open <tên>", không dùng aria-label vì axe đòi tên chứa chữ đang hiện --}}
-                            <template x-if="x.page"><p aria-hidden="true" class="mx-4 mt-9 mb-3 line-clamp-5 text-[12px] leading-relaxed whitespace-pre-line text-fg-2" x-text="x.page.contentText || 'Empty page'"></p></template>
+                            <template x-if="x.page"><p aria-hidden="true" class="m-4 line-clamp-6 text-[12px] leading-relaxed whitespace-pre-line text-fg-2" x-text="x.page.contentText || 'Empty page'"></p></template>
                             <template x-if="!x.page && x.kind !== 'image'">
                                 <span aria-hidden="true" class="flex size-full flex-col items-center justify-center gap-2 text-fg-3">
                                     <x-icon-js expr="$store.tasks.fileIcon(x.a)" :size="34" />
@@ -651,7 +647,7 @@
                                 </span>
                             </template>
                         </a>
-                        <div class="flex min-w-0 cursor-pointer items-start gap-2.5 p-3">
+                        <div class="flex min-w-0 items-start gap-2.5 p-3">
                             <x-icon-js expr="x.page ? x.page.icon : $store.tasks.fileIcon(x.a)" :size="16" class="mt-0.5 text-fg-3" />
                             <div class="min-w-0 flex-1">
                                 <p x-show="renaming !== x.key" class="truncate text-[13px] font-semibold" :class="x.page && !x.page.title && 'text-fg-3'" x-text="x.name" :title="x.name"></p>
@@ -663,7 +659,7 @@
                                 <span x-show="catOf(x)" class="opt mt-1.5 inline-block" :data-route="(catOf(x) || {}).color" x-text="catName(x)"></span>
                             </div>
                         </div>
-                        <div class="absolute top-2 right-2 z-10">@include('shared.doc-actions', ['hover' => 'group-hover:opacity-100'])</div>
+                        <div class="absolute top-2 right-2 z-10">@include('shared.doc-actions', ['hover' => 'group-hover:opacity-100', 'card' => true])</div>
                     </li>
                 </template>
             </ul>
@@ -671,16 +667,16 @@
             {{-- Rows: the view's columns --}}
             <div x-show="layout === 'list'" role="rowgroup" :aria-label="(g.subs ? g.label + ' › ' + s.label : g.label) || 'Documents'" class="text-[13px]">
                 <template x-for="x in s.items" :key="x.key">
-                    <div data-doc-item class="group/row row-hover grid h-9 cursor-pointer items-center border-b border-line" :style="gridStyle" :class="docSel.includes(x.key) && '!bg-accent-soft'" role="row"
-                         @mousedown="($event.shiftKey || (($event.ctrlKey || $event.metaKey) && !$event.target.closest('a'))) && !$event.target.closest('input, textarea') && $event.preventDefault()"
-                         @click="docRowClick($event, x)">
-                        <div role="cell" x-show="renaming !== x.key" class="flex min-w-0 items-center gap-2 pl-1.5 pr-3">
-                            <input type="checkbox" data-doc-check class="check shrink-0 cursor-pointer transition-opacity"
-                                   :class="docSel.length ? 'opacity-100' : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'"
-                                   :checked="docSel.includes(x.key)" :aria-label="'Select ' + x.name" @click.stop="docCheckClick($event, x)">
-                            <a :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" @click="fileClick($event, x)" class="inline-flex min-w-0 max-w-full items-center gap-2">
+                    <div data-doc-item class="group/row row-hover grid h-9 items-center border-b border-line" :style="gridStyle"
+                         :class="[docSel.includes(x.key) && '!bg-accent-soft', docDrag === x.key && 'opacity-50', canDragDoc(x) && 'cursor-grab']" role="row"
+                         :draggable="canDragDoc(x)" @dragstart="canDragDoc(x) && (docDrag = x.key)" @dragend="docDrag = docOver = null"
+                         @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && !$event.target.closest('input, textarea') && $event.preventDefault()"
+                         @click.capture="docModClick($event, x)">
+                        <div role="cell" x-show="renaming !== x.key" class="flex min-w-0 items-center gap-2 pl-1.5 pr-2">
+                            <a :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" :draggable="!canDragDoc(x)" @click="fileClick($event, x)" class="inline-flex min-w-0 max-w-full items-center gap-2">
                                 <x-icon-js expr="x.page ? x.page.icon : $store.tasks.fileIcon(x.a)" :size="16" class="text-fg-3" /><span class="truncate font-medium hover:underline" :class="x.page && !x.page.title && 'text-fg-3'" x-text="x.name"></span>
                             </a>
+                            <div class="ml-auto shrink-0">@include('shared.doc-actions', ['hover' => 'group-hover/row:opacity-100'])</div>
                         </div>
                         {{-- 2026-11-21: Rename (menu ⋯): Enter lưu, Esc hủy, rời ô cũng lưu --}}
                         <template x-if="renaming === x.key">
@@ -700,7 +696,6 @@
                                 <template x-if="c.key === 'project'"><span class="flex min-w-0 items-center gap-2 px-1.5 text-fg-2"><span x-show="x.project" class="dot-route shrink-0" :data-route="$store.tasks.route(x.project)"></span><span class="truncate" x-text="x.project ? $store.tasks.pname(x.project) : 'Only me'"></span></span></template>
                             </div>
                         </template>
-                        <span role="cell" class="flex h-full items-center justify-center border-l border-line"><span class="flex">@include('shared.doc-actions', ['hover' => 'group-hover/row:opacity-100'])</span></span>
                     </div>
                 </template>
             </div>

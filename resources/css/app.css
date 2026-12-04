@@ -473,8 +473,7 @@
         background-color: var(--bg);
         color: var(--accent);
     }
-    input[type='checkbox'].check:checked,
-    input[type='checkbox'].check:indeterminate {
+    input[type='checkbox'].check:checked {
         background-color: var(--accent);
         border-color: var(--accent);
     }

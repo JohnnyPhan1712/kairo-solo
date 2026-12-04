@@ -5,16 +5,17 @@
 @php
     $row = 'flex w-full items-center gap-2.5 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
     $hover ??= '';
+    $card ??= false;
 @endphp
 <template x-if="x.page">
     {{-- Đợt 23: cùng menu với đầu page (như thẻ Knowledge của Asana) --}}
-    <div data-doc-actions>@include('shared.page-menu', ['p' => 'x.page', 'hover' => $hover])</div>
+    <div data-doc-actions>@include('shared.page-menu', ['p' => 'x.page', 'hover' => $hover, 'card' => $card])</div>
 </template>
 <template x-if="!x.page && x.src !== 'page'">
     <div data-doc-actions>
         <x-popover align="right" panel-class="w-52 p-1">
             <x-slot:trigger>
-                <button type="button" class="btn btn-quiet btn-icon btn-sm bg-panel/90 transition-opacity"
+                <button type="button" class="btn btn-quiet btn-icon btn-sm transition-opacity {{ $card ? 'bg-panel/90' : '' }}"
                         :class="open ? 'opacity-100' : 'opacity-0 {{ $hover }} focus-visible:opacity-100 pointer-coarse:opacity-100'"
                         @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'More actions for ' + x.name" title="More actions"><x-icon name="ellipsis" :size="16" /></button>
             </x-slot:trigger>

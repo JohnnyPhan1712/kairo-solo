@@ -166,11 +166,6 @@ export default () => ({
         return x.page ? '?view=documents&page=' + x.page.id : x.url;
     },
     fileClick(e, x) {
-        if (e.shiftKey && this.docSelAt !== null) {
-            e.preventDefault();
-            return this.docPickRange(x);
-        }
-        if (e.ctrlKey || e.metaKey) return; // giữ Ctrl/Cmd+Click mở tab mới của trình duyệt trên thẻ <a>
         this.docSel = [];
         if (!x.page || x.page.scope !== this.scope) return;
         e.preventDefault();
@@ -184,6 +179,7 @@ export default () => ({
     },
     // 2026-11-21, như Notion Import: tệp .md thành page (tiêu đề "# ..." đầu tệp hoặc tên tệp), tệp khác là tệp đính kèm
     async uploadHere(files) {
+        if (this.docDrag !== null || !files.length) return;
         const md = files.filter((f) => /\.(md|markdown)$/i.test(f.name));
         const rest = files.filter((f) => !md.includes(f));
         let last = null;
@@ -398,7 +394,7 @@ export default () => ({
         });
     },
 
-    // ---- 2026-12-05: chọn nhiều tài liệu ở Documents (List & Cards) và thanh nổi thao tác hàng loạt
+    // ---- 2026-12-05: chọn nhiều tài liệu ở Documents (List & Cards) bằng Ctrl/Cmd+Click và Shift+Click (đồng bộ với Task)
     get docVisibleOrder() {
         if (this.type !== 'documents' || this.page) return [];
         const shut = (k) => this.collapsed.includes(k);
@@ -417,15 +413,6 @@ export default () => ({
         const byKey = new Map(this.fileItems.map((x) => [x.key, x]));
         return this.docSel.map((k) => byKey.get(k)).filter(Boolean);
     },
-    get docAllSelected() {
-        const list = this.docVisibleOrder;
-        return list.length > 0 && list.every((x) => this.docSel.includes(x.key));
-    },
-    docToggleAll() {
-        const list = this.docVisibleOrder;
-        this.docSel = this.docAllSelected ? [] : list.map((x) => x.key);
-        this.docSelAt = this.docSel[0] ?? null;
-    },
     docPickToggle(x) {
         this.docSel = this.docSel.includes(x.key) ? this.docSel.filter((k) => k !== x.key) : [...this.docSel, x.key];
         this.docSelAt = x.key;
@@ -436,20 +423,73 @@ export default () => ({
         if (a < 0 || b < 0) return this.docPickToggle(x);
         this.docSel = [...new Set([...this.docSel, ...list.slice(Math.min(a, b), Math.max(a, b) + 1).map((i) => i.key)])];
     },
-    docCheckClick(e, x) {
-        if (e.shiftKey) this.docPickRange(x);
-        else this.docPickToggle(x);
-        e.target.checked = this.docSel.includes(x.key);
-    },
-    // Bấm vùng trống trên hàng List hoặc đáy thẻ Card: Ctrl/Cmd đảo chọn, Shift chọn dải, bấm thường chọn mục đó.
-    // Bấm hoặc Ctrl/Cmd+Click đúng thẻ <a> giữ nguyên mở tệp/Page và mở tab mới của trình duyệt.
-    docRowClick(e, x) {
-        if (e.target.closest('a, input, textarea, select, [contenteditable], [data-doc-check], [data-doc-actions]')) return;
+    // Giống modClick của Task: giữ Ctrl/Cmd hoặc Shift rồi bấm ở bất kỳ đâu trên hàng/thẻ (trừ ô đang gõ) thì chọn
+    docModClick(e, x) {
+        if (!(e.ctrlKey || e.metaKey || e.shiftKey) || e.target.closest('input, textarea, select, [contenteditable]')) return;
+        e.stopPropagation();
+        e.preventDefault();
         if (e.ctrlKey || e.metaKey) return this.docPickToggle(x);
-        if (e.shiftKey) return this.docPickRange(x);
-        if (e.target.closest('button, [data-edit]')) return;
-        this.docSel = [x.key];
-        this.docSelAt = x.key;
+        this.docPickRange(x);
+    },
+    // Nút ⋯ trên thanh nổi khi chọn đúng 1 mục (Rename cho tệp/link; Attach to, Duplicate, Pin/Go to tab cho Page)
+    get docSingle() {
+        return this.docSelItems.length === 1 ? this.docSelItems[0] : null;
+    },
+    get docHasMore() {
+        const x = this.docSingle;
+        if (!x) return false;
+        const ed = this.st.canDoc(x.project);
+        return x.page ? ed || !!this.pinnedTab(x.page) : ed && x.src !== 'page';
+    },
+    // Kéo thả đổi nhóm Category (khi đang Group hoặc Subgroup theo Category; kéo 1 mục trong nhóm đang chọn thì đi cả nhóm)
+    get docCatGrouped() {
+        return this.groupKey === 'category' || this.subKey === 'category';
+    },
+    canDragDoc(x) {
+        return this.docCatGrouped && this.st.canDoc(x.project) && this.renaming !== x.key;
+    },
+    get docDragItems() {
+        if (this.docDrag === null) return [];
+        if (this.docSel.includes(this.docDrag)) return this.docEditable;
+        const hit = this.fileItems.find((x) => x.key === this.docDrag);
+        return hit && this.st.canDoc(hit.project) ? [hit] : [];
+    },
+    async dropDocCat(catKey) {
+        const items = this.docDragItems;
+        this.docDrag = this.docOver = null;
+        if (!items.length) return;
+        const todo = items.filter((x) => this.catName(x) !== catKey);
+        if (!todo.length) return;
+        const prev = todo.map((x) => [x, x.a.category || '']);
+        const idsByScope = new Map();
+        for (const x of todo) {
+            if (!catKey) {
+                this.setCat(x, '');
+                continue;
+            }
+            if (!idsByScope.has(x.project)) {
+                const list = this.st.docCats(x.project);
+                const hit = list.find((o) => o.name.toLowerCase() === catKey.toLowerCase());
+                if (hit) {
+                    idsByScope.set(x.project, hit.id);
+                } else {
+                    const r = await window.taskSync.addDocCategory(x.project || 'my', catKey, autoInk(list.length));
+                    if (!r) continue;
+                    if (x.project) this.st.project(x.project).docCategories = r.options;
+                    else this.st.docCategories = r.options;
+                    idsByScope.set(x.project, r.id);
+                }
+            }
+            const id = idsByScope.get(x.project);
+            if (id) this.setCat(x, id);
+        }
+        const n = todo.length;
+        const label = n === 1 ? '“' + todo[0].name + '”' : `${n} items`;
+        toastOf({
+            text: catKey ? `${label} moved to ${catKey}` : `Category cleared on ${label}`,
+            undo: () => prev.forEach(([x, old]) => this.setCat(x, old)),
+            done: 'Category restored',
+        });
     },
     get docEditable() {
         return this.docSelItems.filter((x) => this.st.canDoc(x.project));

@@ -3,12 +3,13 @@
 @php
     $head ??= false;
     $hover ??= '';
+    $card ??= false;
     $row = 'flex w-full items-center gap-2.5 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
     $sep = '<div class="my-1 border-t border-line" role="separator"></div>';
 @endphp
 <x-popover align="right" panel-class="w-56 p-1">
     <x-slot:trigger>
-        <button type="button" class="btn btn-quiet btn-icon btn-sm {{ !$head ? 'bg-panel/90 transition-opacity' : '' }}"
+        <button type="button" class="btn btn-quiet btn-icon btn-sm {{ !$head ? 'transition-opacity' : '' }} {{ $card ? 'bg-panel/90' : '' }}"
                 @if ($hover) :class="open ? 'opacity-100' : 'opacity-0 {{ $hover }} focus-visible:opacity-100 pointer-coarse:opacity-100'" @endif
                 @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="More actions for this page" title="More actions"><x-icon name="ellipsis" :size="16" /></button>
     </x-slot:trigger>

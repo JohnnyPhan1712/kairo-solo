@@ -118,6 +118,17 @@
         </div>
     </x-popover>
     <button type="button" class="{{ $b }}" @click="bulkDocCopyLinks()" aria-label="Copy links" title="Copy links"><x-icon name="link" :size="16" /></button>
+    <x-popover x-show="docHasMore" panel-class="w-52 p-1 text-fg" align="right">
+        <x-slot:trigger>
+            <button type="button" class="{{ $b }}" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="More actions" title="More actions"><x-icon name="ellipsis" :size="16" /></button>
+        </x-slot:trigger>
+        <div role="menu" aria-label="More actions">
+            <button type="button" role="menuitem" x-show="docSingle && !docSingle.page && docSingle.src !== 'page' && $store.tasks.canDoc(docSingle.project)" class="{{ $item }}" @click="close(); docSingle && startDocRename(docSingle)"><x-icon name="pencil" :size="15" class="text-fg-3" />Rename</button>
+            <button type="button" role="menuitem" x-show="docSingle && docSingle.page && $store.tasks.canDoc(docSingle.project)" class="{{ $item }}" @click="close(); docSingle?.page && openPageDlg('attach', docSingle.page)"><x-icon name="paperclip" :size="15" class="text-fg-3" />Attach to</button>
+            <button type="button" role="menuitem" x-show="docSingle && docSingle.page && $store.tasks.canDoc(docSingle.project)" class="{{ $item }}" @click="close(); docSingle?.page && openPageDlg('dup', docSingle.page)"><x-icon name="copy-plus" :size="15" class="text-fg-3" />Duplicate page</button>
+            <button type="button" role="menuitem" x-show="docSingle && docSingle.page && ($store.tasks.canDoc(docSingle.project) || pinnedTab(docSingle.page))" class="{{ $item }}" @click="close(); docSingle?.page && pinPage(docSingle.page)"><x-icon name="star" :size="15" class="text-fg-3" /><span x-text="docSingle?.page && pinnedTab(docSingle.page) ? 'Go to tab' : 'Pin to tab'"></span></button>
+        </div>
+    </x-popover>
     <span class="mx-1 h-5 w-px bg-white/25" aria-hidden="true"></span>
     <button type="button" class="{{ $b }}" @click="docSel = []" aria-label="Clear selection" title="Clear selection"><x-icon name="x" :size="16" /></button>
 </div>

@@ -108,8 +108,10 @@ export default function register(Alpine, cfg) {
             tlHot: null, // id of the task row under the pointer: the row lights up, its bar shows its handles and dates (Asana's Gantt)
             sel: [], // Đợt 12: id các việc đang chọn (Ctrl/Cmd+click, Shift+click), như Asana; Esc không bỏ chọn, bỏ bằng ✕
             selAt: null, // việc bấm sau cùng: đầu dải của Shift+click
-            docSel: [], // 2026-12-05: key các tài liệu đang chọn ở Documents (ô tick, bấm vùng trống, Ctrl/Shift+click)
+            docSel: [], // 2026-12-05: key các tài liệu đang chọn ở Documents (bấm vùng trống, Ctrl/Cmd+click, Shift+click)
             docSelAt: null, // key tài liệu neo của Shift+click
+            docDrag: null, // 2026-12-05: key tài liệu đang kéo để đổi nhóm Category
+            docOver: null, // khóa nhóm Category đang rê chuột qua khi kéo
             bulkDue: '', // ngày của nút "Set due date" trên thanh chọn nhiều
             dueSkip: false,
             pageId: null, // a page opened from Documents (a Page tab shows its own page instead)
@@ -129,10 +131,8 @@ export default function register(Alpine, cfg) {
                 const unpick = (e) => {
                     if ((!this.sel.length && !this.docSel.length) || e.target.closest?.('[aria-label="Selected tasks"], [aria-label="Selected documents"], [role=menu], [role=dialog], [role=status], [x-ref=pop]')) return;
                     if (e.type === 'mousedown' && (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey)) return;
-                    if (this.sel.length) this.sel = [];
-                    if (this.docSel.length && !(e.type === 'mousedown' && e.target.closest?.('[data-doc-item], [data-doc-check]') && !e.target.closest?.('[data-doc-actions], [data-edit]'))) {
-                        this.docSel = [];
-                    }
+                    this.sel = [];
+                    this.docSel = [];
                 };
                 addEventListener('mousedown', unpick, true);
                 addEventListener('contextmenu', unpick, true);
@@ -244,6 +244,7 @@ export default function register(Alpine, cfg) {
                 this.sel = [];
                 this.docSel = [];
                 this.docSelAt = null;
+                this.docDrag = this.docOver = null;
                 this.pick = null;
                 if (!this.tooled) this.opts = null;
                 if (v.type === 'timeline' || v.type === 'workload') this.$nextTick(() => this.navToday(false));
