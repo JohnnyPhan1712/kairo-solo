@@ -1,5 +1,5 @@
 // 2026-11-26, Meeting (docs/nghiep-vu/08-meeting.md): view Meetings (meetingList) và trang một meeting (meetingPage).
-import { api, keepAlive, iso, pad } from '../common/utils.js';
+import { api, keepAlive, iso, pad, mix } from '../common/utils.js';
 import { savePage, saveOnExit, copyMine, choices } from './page-conflict.js';
 
 const toast = (el, detail) => el.dispatchEvent(new CustomEvent('app-toast', { detail, bubbles: true }));
@@ -13,10 +13,57 @@ const STEP = 15; // phút: ô giờ của Schedule meeting (select 24 giờ, kie
 const TIMES = Array.from({ length: (24 * 60) / STEP }, (_, i) => pad(Math.floor((i * STEP) / 60)) + ':' + pad((i * STEP) % 60));
 const plus = (t, mins) => { const m = Math.min(24 * 60 - STEP, Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) + mins); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
 
+// Hộp Schedule meeting (BR08.11, meetings/partials/schedule-dialog): view Meetings của dự án (meetingList) và Create ở thanh trên
+// (meetingScheduler). Cần pid, form, saving, members; scheduled(upcoming, id) chạy sau khi lưu.
+const scheduleForm = {
+    // Schedule meeting (dự án, BR08.11): mặc định nửa giờ tới, dài 1 giờ, mời mọi thành viên, có link Meet.
+    // e: Edit của người lên lịch (e.form là dữ liệu cũ; đã có link Meet thì giữ, ô Meet khóa)
+    openSchedule(e = null) {
+        const d = new Date(Date.now() + 30 * 60 * 1000);
+        const start = plus(pad(d.getHours()) + ':00', d.getMinutes() < 30 ? 30 : 60);
+        this.form = e ? { ...e.form, guests: [...e.form.guests], id: e.id, hadMeet: e.form.meet, today: iso(new Date()) }
+            : { title: '', today: iso(new Date()), date: iso(d), start, end: plus(start, 60), guests: this.members.map((m) => m.id), meet: true, agenda: '' };
+        this.$nextTick(() => this.$root.querySelector('#mt-sch-title')?.focus());
+    },
+    setStart(v) {
+        const len = Math.max(STEP, this.mins(this.form.end) - this.mins(this.form.start)); // dời giờ bắt đầu thì giữ độ dài
+        this.form.start = v;
+        this.form.end = plus(v, len);
+    },
+    mins: (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)),
+    // ô giờ bước 15 phút, cộng giờ đang có của cuộc họp (sửa ở Google có thể lệch bước, vd 09:47)
+    get times() {
+        return this.form ? [...new Set([...TIMES, this.form.start, this.form.end])].sort() : TIMES;
+    },
+    get formError() {
+        const f = this.form;
+        if (!this.pid) return 'Pick a project';
+        if (!f.title.trim()) return 'Add a title';
+        if (!f.date) return 'Pick a date';
+        if (this.mins(f.end) <= this.mins(f.start)) return 'The meeting must end after it starts';
+        return '';
+    },
+    async schedule() {
+        if (this.formError || this.saving) return;
+        this.saving = true;
+        const { id, today, hadMeet, ...body } = this.form; // eslint-disable-line no-unused-vars
+        try {
+            const { upcoming } = id ? await api('PATCH', `/meetings/upcoming/${id}`, { ...body, title: body.title.trim() })
+                : await api('POST', '/meetings/schedule', { project_id: Number(this.pid), ...body, title: body.title.trim() });
+            this.form = null;
+            this.scheduled(upcoming, id);
+        } catch (e) {
+            toast(this.$root, { kind: 'error', text: e.message });
+        } finally {
+            this.saving = false;
+        }
+    },
+};
+
 export default function register(Alpine) {
     // View Meetings (shared/meetings.blade.php) của My tasks (pid null: khung Upcoming + mọi meeting, lọc dự án) hoặc của dự án pid
     // (thêm Add meeting). Dữ liệu tải khi view mở (GET /meetings?project=); dòng theo MeetingService::presentRow.
-    Alpine.data('meetingList', (pid) => ({
+    Alpine.data('meetingList', (pid) => mix({
         pid,
         loaded: false,
         rows: [],
@@ -127,47 +174,10 @@ export default function register(Alpine) {
                 toast(root, { kind: 'error', text: e.message });
             }
         },
-        // Schedule meeting (dự án, BR08.11): mặc định nửa giờ tới, dài 1 giờ, mời mọi thành viên, có link Meet.
-        // e: Edit của người lên lịch (e.form là dữ liệu cũ; đã có link Meet thì giữ, ô Meet khóa)
-        openSchedule(e = null) {
-            const d = new Date(Date.now() + 30 * 60 * 1000);
-            const start = plus(pad(d.getHours()) + ':00', d.getMinutes() < 30 ? 30 : 60);
-            this.form = e ? { ...e.form, guests: [...e.form.guests], id: e.id, hadMeet: e.form.meet, today: iso(new Date()) }
-                : { title: '', today: iso(new Date()), date: iso(d), start, end: plus(start, 60), guests: this.members.map((m) => m.id), meet: true, agenda: '' };
-            this.$nextTick(() => this.$root.querySelector('#mt-sch-title')?.focus());
-        },
-        setStart(v) {
-            const len = Math.max(STEP, this.mins(this.form.end) - this.mins(this.form.start)); // dời giờ bắt đầu thì giữ độ dài
-            this.form.start = v;
-            this.form.end = plus(v, len);
-        },
-        mins: (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)),
-        // ô giờ bước 15 phút, cộng giờ đang có của cuộc họp (sửa ở Google có thể lệch bước, vd 09:47)
-        get times() {
-            return this.form ? [...new Set([...TIMES, this.form.start, this.form.end])].sort() : TIMES;
-        },
-        get formError() {
-            const f = this.form;
-            if (!f.title.trim()) return 'Add a title';
-            if (!f.date) return 'Pick a date';
-            if (this.mins(f.end) <= this.mins(f.start)) return 'The meeting must end after it starts';
-            return '';
-        },
-        async schedule() {
-            if (this.formError || this.saving) return;
-            this.saving = true;
-            const { id, today, hadMeet, ...body } = this.form; // eslint-disable-line no-unused-vars
-            try {
-                const { upcoming } = id ? await api('PATCH', `/meetings/upcoming/${id}`, { ...body, title: body.title.trim() })
-                    : await api('POST', '/meetings/schedule', { project_id: Number(pid), ...body, title: body.title.trim() });
-                this.upcoming = [...this.upcoming.filter((x) => x.id !== upcoming.id), upcoming].sort((a, b) => a.start.localeCompare(b.start));
-                this.form = null;
-                toast(this.$root, upcoming.title + (id ? ' updated. Guests get the change.' : ' scheduled. Invites are on their way.'));
-            } catch (e) {
-                toast(this.$root, { kind: 'error', text: e.message });
-            } finally {
-                this.saving = false;
-            }
+        // sau Schedule, Edit meeting: cập nhật khung Upcoming
+        scheduled(upcoming, id) {
+            this.upcoming = [...this.upcoming.filter((x) => x.id !== upcoming.id), upcoming].sort((a, b) => a.start.localeCompare(b.start));
+            toast(this.$root, upcoming.title + (id ? ' updated. Guests get the change.' : ' scheduled. Invites are on their way.'));
         },
         // Cancel meeting (người lên lịch): xóa sự kiện Google, Google báo hủy cho khách mời
         async cancelPlanned(e) {
@@ -238,7 +248,43 @@ export default function register(Alpine) {
             }
             await this.load();
         },
-    }));
+    }, scheduleForm));
+
+    // Create › Schedule meeting ở thanh trên (create/partials/top-bar): cùng hộp với view Meetings, thêm ô chọn dự án.
+    // projects = ProjectService::createChoices (dự án mình Biên tập hoặc Chủ). Mở bằng sự kiện schedule-meeting.
+    Alpine.data('meetingScheduler', (projects) => mix({
+        projects,
+        pid: '',
+        form: null,
+        saving: false,
+        loading: false,
+        canSchedule: false,
+        members: [],
+        google: null,
+        async open() {
+            if (this.projects.length === 1) this.pid = String(this.projects[0].id);
+            if (this.pid) await this.pick(this.pid);
+            this.openSchedule();
+            if (!this.pid) this.$nextTick(() => this.$root.querySelector('#mt-sch-project')?.focus());
+        },
+        // shortcut: lấy members, canSchedule từ GET /meetings?project= (kèm cả danh sách meeting), tách endpoint riêng nếu chậm
+        async pick(id) {
+            this.pid = id;
+            this.loading = true;
+            try {
+                const d = await api('GET', '/meetings?project=' + encodeURIComponent(id));
+                Object.assign(this, { canSchedule: d.canSchedule, members: d.members, google: d.google });
+                if (this.form) this.form.guests = d.members.map((m) => m.id); // dự án mới: mời mọi thành viên của nó
+            } catch (e) {
+                toast(this.$root, { kind: 'error', text: e.message });
+            } finally {
+                this.loading = false;
+            }
+        },
+        scheduled(upcoming) {
+            toast(this.$root, { text: upcoming.title + ' scheduled. Invites are on their way.', href: `/projects/${this.pid}?view=meetings` });
+        },
+    }, scheduleForm));
 
     // Trang một meeting: biên bản (Page) lưu khi ngừng gõ, gắn dự án, xóa
     // Trang này không có store "tasks": bỏ updatedAt của page để editor không gọi store.touch
