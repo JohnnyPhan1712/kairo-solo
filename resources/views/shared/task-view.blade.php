@@ -634,7 +634,7 @@
                         :class="[docSel.includes(x.key) ? 'border-accent bg-accent-soft' : 'border-line hover:border-line-strong', docDrag === x.key && 'opacity-50', canDragDoc(x) && 'cursor-grab']"
                         :draggable="canDragDoc(x)" @dragstart="canDragDoc(x) && (docDrag = x.key)" @dragend="docDrag = docOver = null"
                         @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && !$event.target.closest('input, textarea') && $event.preventDefault()"
-                        @click.capture="docModClick($event, x)">
+                        @click.capture="docModClick($event, x)" @contextmenu="docMenuAt($event, x)">
                         <a :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" :draggable="!canDragDoc(x)" @click="fileClick($event, x)" class="block h-36 overflow-hidden border-b border-line bg-raised/60">
                             <span class="sr-only" x-text="'Open ' + x.name"></span>
                             <template x-if="x.kind === 'image'"><img :src="x.url" alt="" class="size-full object-cover" loading="lazy" draggable="false"></template>
@@ -659,7 +659,7 @@
                                 <span x-show="catOf(x)" class="opt mt-1.5 inline-block" :data-route="(catOf(x) || {}).color" x-text="catName(x)"></span>
                             </div>
                         </div>
-                        <div class="absolute top-2 right-2 z-10">@include('shared.doc-actions', ['hover' => 'group-hover:opacity-100', 'card' => true])</div>
+                        <div class="absolute top-2 right-2 z-10 hidden pointer-coarse:block">@include('shared.doc-actions', ['hover' => 'group-hover:opacity-100', 'card' => true])</div>
                     </li>
                 </template>
             </ul>
@@ -671,12 +671,12 @@
                          :class="[docSel.includes(x.key) && '!bg-accent-soft', docDrag === x.key && 'opacity-50', canDragDoc(x) && 'cursor-grab']" role="row"
                          :draggable="canDragDoc(x)" @dragstart="canDragDoc(x) && (docDrag = x.key)" @dragend="docDrag = docOver = null"
                          @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && !$event.target.closest('input, textarea') && $event.preventDefault()"
-                         @click.capture="docModClick($event, x)">
+                         @click.capture="docModClick($event, x)" @contextmenu="docMenuAt($event, x)">
                         <div role="cell" x-show="renaming !== x.key" class="flex min-w-0 items-center gap-2 pl-1.5 pr-2">
                             <a :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" :draggable="!canDragDoc(x)" @click="fileClick($event, x)" class="inline-flex min-w-0 max-w-full items-center gap-2">
                                 <x-icon-js expr="x.page ? x.page.icon : $store.tasks.fileIcon(x.a)" :size="16" class="text-fg-3" /><span class="truncate font-medium hover:underline" :class="x.page && !x.page.title && 'text-fg-3'" x-text="x.name"></span>
                             </a>
-                            <div class="ml-auto shrink-0">@include('shared.doc-actions', ['hover' => 'group-hover/row:opacity-100'])</div>
+                            <div class="ml-auto hidden shrink-0 pointer-coarse:block">@include('shared.doc-actions', ['hover' => 'group-hover/row:opacity-100'])</div>
                         </div>
                         {{-- 2026-11-21: Rename (menu ⋯): Enter lưu, Esc hủy, rời ô cũng lưu --}}
                         <template x-if="renaming === x.key">
@@ -1232,4 +1232,5 @@
 @include('shared.field-access')
 @include('shared.time-remove')
 @include('shared.bulk-bar')
+@include('shared.doc-context-menu')
 @include('shared.page-dialogs')

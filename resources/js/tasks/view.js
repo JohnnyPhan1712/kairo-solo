@@ -108,8 +108,9 @@ export default function register(Alpine, cfg) {
             tlHot: null, // id of the task row under the pointer: the row lights up, its bar shows its handles and dates (Asana's Gantt)
             sel: [], // Đợt 12: id các việc đang chọn (Ctrl/Cmd+click, Shift+click), như Asana; Esc không bỏ chọn, bỏ bằng ✕
             selAt: null, // việc bấm sau cùng: đầu dải của Shift+click
-            docSel: [], // 2026-12-05: key các tài liệu đang chọn ở Documents (bấm vùng trống, Ctrl/Cmd+click, Shift+click)
+            docSel: [], // 2026-12-05: key các tài liệu đang chọn ở Documents (Ctrl/Cmd+click, Shift+click)
             docSelAt: null, // key tài liệu neo của Shift+click
+            docMenu: null, // 2026-12-05: menu chuột phải tài liệu { multi, item, x, y, toLeft, mv, sure }
             docDrag: null, // 2026-12-05: key tài liệu đang kéo để đổi nhóm Category
             docOver: null, // khóa nhóm Category đang rê chuột qua khi kéo
             bulkDue: '', // ngày của nút "Set due date" trên thanh chọn nhiều
@@ -132,7 +133,8 @@ export default function register(Alpine, cfg) {
                     if ((!this.sel.length && !this.docSel.length) || e.target.closest?.('[aria-label="Selected tasks"], [aria-label="Selected documents"], [role=menu], [role=dialog], [role=status], [x-ref=pop]')) return;
                     if (e.type === 'mousedown' && (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey)) return;
                     this.sel = [];
-                    this.docSel = [];
+                    // Chuột phải lên mục Documents: giữ lại docSel để docMenuAt quyết định giữ nhóm hay mở menu 1 mục
+                    if (!(e.type === 'contextmenu' && e.target.closest?.('[data-doc-item]'))) this.docSel = [];
                 };
                 addEventListener('mousedown', unpick, true);
                 addEventListener('contextmenu', unpick, true);
@@ -244,6 +246,7 @@ export default function register(Alpine, cfg) {
                 this.sel = [];
                 this.docSel = [];
                 this.docSelAt = null;
+                this.docMenu = null;
                 this.docDrag = this.docOver = null;
                 this.pick = null;
                 if (!this.tooled) this.opts = null;

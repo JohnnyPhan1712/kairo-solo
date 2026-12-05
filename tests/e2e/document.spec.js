@@ -238,8 +238,8 @@ test('Page: kéo nhóm có tiêu đề thu gọn', async ({ page }) => {
     await expect(editor.getByText(y)).toBeVisible();
 });
 
-// 2026-12-05: sửa lỗi bấm Delete page ở menu 3 chấm bị ẩn hộp xác nhận khi mất hover/focus
-test('Documents: menu 3 chấm Delete page không bị ẩn khi rời chuột, đóng menu tự reset xác nhận', async ({ page }) => {
+// 2026-12-05: chuột phải Documents (ẩn nút ⋯ trên desktop), Delete page không bị ẩn khi rời chuột và tự reset xác nhận khi đóng menu
+test('Documents: chuột phải Delete page không bị ẩn khi rời chuột, ẩn nút ⋯ trên desktop, đóng menu tự reset xác nhận', async ({ page }) => {
     const title = uniq('DelConfirm');
     await page.goto('/my-tasks?view=documents');
     const created = page.waitForResponse((r) => r.request().method() === 'POST' && /\/pages$/.test(r.url()));
@@ -251,20 +251,31 @@ test('Documents: menu 3 chấm Delete page không bị ẩn khi rời chuột, �
     await page.getByRole('textbox', { name: 'Page title' }).fill(title);
     expect((await saved).ok()).toBeTruthy();
 
+    // Kiểm tra nút ⋯ ở đầu trang Page vẫn hiện bình thường và Delete page không ẩn khi rời chuột
+    await page.getByRole('button', { name: 'More actions for this page' }).click();
+    const headMenu = page.getByRole('menu', { name: 'Page actions' });
+    await headMenu.getByRole('menuitem', { name: 'Delete page' }).click();
+    await page.mouse.move(5, 5);
+    await expect(headMenu.getByText(/Delete this page\?/)).toBeVisible();
+    await page.keyboard.press('Escape');
+
     await page.getByRole('button', { name: 'Back to Documents' }).click();
     const card = page.locator('li[data-doc-item]').filter({ hasText: title });
     await expect(card).toBeVisible();
 
-    // Hover vào thẻ, mở menu ⋯, bấm Delete page rồi kéo chuột hẳn ra góc trống
+    // Trên desktop nút ⋯ trên thẻ bị ẩn (chỉ hiện trên cảm ứng pointer-coarse)
     await card.hover();
-    await card.getByRole('button', { name: 'More actions for this page' }).click();
-    const menu = card.getByRole('menu', { name: 'Page actions' });
+    await expect(card.getByRole('button', { name: 'More actions for this page' })).toBeHidden();
+
+    // Chuột phải lên thẻ mở menu ngữ cảnh, bấm Delete page rồi kéo chuột hẳn ra góc trống
+    await card.click({ button: 'right' });
+    const menu = page.getByRole('menu', { name: `Actions for ${title}` });
+    await expect(menu).toBeVisible();
     await menu.getByRole('menuitem', { name: 'Delete page' }).click();
     await page.mouse.move(5, 5);
 
     const confirmText = menu.getByText(/Delete this page\?/);
     await expect(confirmText).toBeVisible();
-    // Đảm bảo không có lớp cha nào bị opacity-0
     const opacity = await confirmText.evaluate((el) => {
         let cur = el;
         let min = 1;
@@ -276,11 +287,10 @@ test('Documents: menu 3 chấm Delete page không bị ẩn khi rời chuột, �
     });
     expect(opacity).toBe(1);
 
-    // Bấm ra ngoài đóng menu, mở lại phải về menu thường (không kẹt màn xác nhận)
+    // Bấm ra ngoài đóng menu, mở lại bằng chuột phải phải về menu thường (không kẹt màn xác nhận)
     await page.mouse.click(5, 5);
-    await expect(confirmText).toBeHidden();
-    await card.hover();
-    await card.getByRole('button', { name: 'More actions for this page' }).click();
+    await expect(menu).toBeHidden();
+    await card.click({ button: 'right' });
     await expect(menu.getByRole('menuitem', { name: 'Delete page' })).toBeVisible();
 
     // Xác nhận xóa rồi Undo
@@ -343,13 +353,33 @@ test('Documents: chọn nhiều và thao tác hàng loạt ở List và Cards, k
     const visibleLabels = await bar().locator('button:visible').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
     expect(visibleLabels.slice(-2)).toEqual(['Delete', 'Clear selection']);
 
-    // Chọn thêm mục 2 bằng Ctrl+Click: nút Rename tự ẩn
+    // Chọn thêm mục 2 bằng Ctrl+Click: nút Rename tự ẩn; chuột phải vào mục đang chọn giữ nguyên nhóm và mở menu nhóm
     await row(link2).getByText('Link', { exact: true }).click({ modifiers: ['Control'] });
     await expect(bar()).toContainText('2 items selected');
     await expect(bar().getByRole('button', { name: 'Rename' })).toBeHidden();
     await expect(bar().getByRole('button', { name: 'More actions' })).toBeHidden();
+    await expect(row(link1).getByRole('button', { name: `More actions for ${link1}` })).toBeHidden();
 
-    // Category hàng loạt + Undo (giữ nguyên vùng chọn sau khi bấm Undo trên toast)
+    await row(link1).getByText('Link', { exact: true }).click({ button: 'right' });
+    const multiCtx = page.getByRole('menu', { name: 'Actions for selected documents' });
+    await expect(multiCtx).toBeVisible();
+    await expect(multiCtx.getByRole('menuitem', { name: 'Delete 2 items' })).toBeVisible();
+    await expect(bar()).toContainText('2 items selected');
+    await page.keyboard.press('Escape');
+    await expect(multiCtx).toBeHidden();
+    await expect(bar()).toContainText('2 items selected');
+
+    // Chuột phải vào mục CHƯA chọn (pgTitle): bỏ nhóm chọn cũ và mở menu 1 mục cho pgTitle
+    await row(pgTitle).getByText('Page', { exact: true }).click({ button: 'right' });
+    const singleCtx = page.getByRole('menu', { name: `Actions for ${pgTitle}` });
+    await expect(singleCtx).toBeVisible();
+    await expect(bar()).toBeHidden();
+    await expect(singleCtx.getByRole('menuitem', { name: 'Duplicate page' })).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // Chọn lại 2 link để thử Category hàng loạt + Undo (giữ nguyên vùng chọn sau khi bấm Undo trên toast)
+    await row(link1).getByText('Link', { exact: true }).click({ modifiers: ['Control'] });
+    await row(link2).getByText('Link', { exact: true }).click({ modifiers: ['Control'] });
     await bar().getByRole('button', { name: 'Set category' }).click();
     const catAdded = page.waitForResponse((r) => r.request().method() === 'POST' && /\/doc-categories$/.test(r.url()));
     await bar().getByRole('textbox', { name: 'Add an option' }).fill(catName);

@@ -167,9 +167,19 @@ export default () => ({
     },
     fileClick(e, x) {
         this.docSel = [];
+        this.docMenu = null;
         if (!x.page || x.page.scope !== this.scope) return;
         e.preventDefault();
         this.openPage(x.page);
+    },
+    openDoc(x) {
+        this.docSel = [];
+        if (x.page) {
+            if (x.page.scope !== this.scope) location.href = this.fileHref(x);
+            else this.openPage(x.page);
+            return;
+        }
+        window.open(this.fileHref(x), '_blank', 'noopener,noreferrer');
     },
     // The task (details) or the page a file belongs to.
     openFrom(x) {
@@ -262,6 +272,7 @@ export default () => ({
     openPage(p) {
         this.docSel = [];
         this.docSelAt = null;
+        this.docMenu = null;
         const pin = this.views.find((v) => v.type === 'page' && v.config.page === p.id);
         if (pin) return this.openView(pin.id);
         let docs = this.type === 'documents' ? this.active : this.views.find((v) => v.type === 'documents');
@@ -430,6 +441,28 @@ export default () => ({
         e.preventDefault();
         if (e.ctrlKey || e.metaKey) return this.docPickToggle(x);
         this.docPickRange(x);
+    },
+    // Chuột phải lên hàng/thẻ Documents: mục thuộc nhóm đang chọn (>= 2) thì giữ nhóm mở menu nhóm; ngược lại mở menu 1 mục
+    docMenuAt(e, x) {
+        if (e.target.closest('input, textarea, [contenteditable]')) return;
+        e.preventDefault();
+        const multi = this.docSel.includes(x.key) && this.docSel.length > 1;
+        if (!this.docSel.includes(x.key)) {
+            this.docSel = [];
+            this.docSelAt = null;
+        }
+        const mx = Math.max(8, Math.min(e.clientX, innerWidth - 232));
+        const my = Math.max(8, Math.min(e.clientY, innerHeight - 330));
+        this.docMenu = { multi, item: x, x: mx, y: my, toLeft: mx > innerWidth - 460, mv: false, sure: false };
+    },
+    fitDocMenu(el) {
+        if (!this.docMenu || !el) return;
+        const r = el.getBoundingClientRect();
+        const nx = Math.max(8, Math.min(this.docMenu.x, innerWidth - r.width - 8));
+        const ny = Math.max(8, Math.min(this.docMenu.y, innerHeight - r.height - 8));
+        if (nx !== this.docMenu.x) this.docMenu.x = nx;
+        if (ny !== this.docMenu.y) this.docMenu.y = ny;
+        this.docMenu.toLeft = nx + r.width + 232 > innerWidth;
     },
     // Thao tác đơn trên thanh nổi khi chọn đúng 1 mục: tệp/link hiện thẳng nút Rename; Page mở menu ⋯ (Attach to, Duplicate, Pin/Go to tab)
     get docSingle() {
