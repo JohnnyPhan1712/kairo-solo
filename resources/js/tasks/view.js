@@ -108,6 +108,11 @@ export default function register(Alpine, cfg) {
             tlHot: null, // id of the task row under the pointer: the row lights up, its bar shows its handles and dates (Asana's Gantt)
             sel: [], // Đợt 12: id các việc đang chọn (Ctrl/Cmd+click, Shift+click), như Asana; Esc không bỏ chọn, bỏ bằng ✕
             selAt: null, // việc bấm sau cùng: đầu dải của Shift+click
+            docSel: [], // 2026-12-05: key các tài liệu đang chọn ở Documents (Ctrl/Cmd+click, Shift+click)
+            docSelAt: null, // key tài liệu neo của Shift+click
+            docMenu: null, // 2026-12-05: menu chuột phải tài liệu { multi, item, x, y, toLeft, mv, sure }
+            docDrag: null, // 2026-12-05: key tài liệu đang kéo để đổi nhóm Category
+            docOver: null, // khóa nhóm Category đang rê chuột qua khi kéo
             bulkDue: '', // ngày của nút "Set due date" trên thanh chọn nhiều
             dueSkip: false,
             pageId: null, // a page opened from Documents (a Page tab shows its own page instead)
@@ -121,13 +126,15 @@ export default function register(Alpine, cfg) {
 
             init() {
                 root = this.$root;
-                // Đợt 26: đang chọn việc thì bấm chỗ khác (không giữ Ctrl/Cmd/Shift: việc khác, nút bất kỳ) hay bấm chuột phải là
-                // bỏ chọn; trừ thanh nổi "Selected tasks" và các menu, hộp nó mở
+                // Đợt 26: đang chọn việc/tài liệu thì bấm chỗ khác (không giữ Ctrl/Cmd/Shift: mục khác, nút bất kỳ) hay bấm chuột phải là
+                // bỏ chọn; trừ thanh nổi ("Selected tasks" / "Selected documents") và các menu, hộp nó mở.
                 // Hàng đang tô (pick) thì giữ như Asana: chỉ đổi khi bấm việc khác hoặc Add task (startAdd), đóng panel vẫn tô
                 const unpick = (e) => {
-                    if (!this.sel.length || e.target.closest?.('[aria-label="Selected tasks"], [role=menu], [role=dialog], [x-ref=pop]')) return;
+                    if ((!this.sel.length && !this.docSel.length) || e.target.closest?.('[aria-label="Selected tasks"], [aria-label="Selected documents"], [role=menu], [role=dialog], [role=status], [x-ref=pop]')) return;
                     if (e.type === 'mousedown' && (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey)) return;
                     this.sel = [];
+                    // Chuột phải lên mục Documents: giữ lại docSel để docMenuAt quyết định giữ nhóm hay mở menu 1 mục
+                    if (!(e.type === 'contextmenu' && e.target.closest?.('[data-doc-item]'))) this.docSel = [];
                 };
                 addEventListener('mousedown', unpick, true);
                 addEventListener('contextmenu', unpick, true);
@@ -237,6 +244,10 @@ export default function register(Alpine, cfg) {
                 const flips = recall(this.flipKey);
                 this.subFlip = Array.isArray(flips) ? flips.filter((k) => ['string', 'number'].includes(typeof k)) : [];
                 this.sel = [];
+                this.docSel = [];
+                this.docSelAt = null;
+                this.docMenu = null;
+                this.docDrag = this.docOver = null;
                 this.pick = null;
                 if (!this.tooled) this.opts = null;
                 if (v.type === 'timeline' || v.type === 'workload') this.$nextTick(() => this.navToday(false));

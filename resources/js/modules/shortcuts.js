@@ -53,8 +53,10 @@ const assignToMe = () => {
         st.toast('Assigned to you');
     }
 };
+const docBar = () => [...document.querySelectorAll('[aria-label="Selected documents"]')].find(shown) || null;
 const deleteTask = () => {
-    if (bar()) return press('delete');
+    const b = bar() || docBar();
+    if (b) return [...b.querySelectorAll('[data-sc="delete"]')].find(visible)?.click();
     const t = openTask();
     if (!t || !window.Alpine.store('tasks').canDoc(t.project)) return;
     // mục Delete task nằm trong menu "…" đang đóng: bấm thẳng (cùng toast Undo như bấm tay)

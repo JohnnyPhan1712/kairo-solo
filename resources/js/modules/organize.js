@@ -678,11 +678,13 @@ export default function register(Alpine) {
         remove(t, back, url = `/tasks/${t.id}`) {
             const done = api('DELETE', url);
             done.catch((e) => { back(); fail(e) });
-            return async () => {
+            const undo = async () => {
                 const { batch_id } = await done;
                 await api('POST', `/undo/${batch_id}`);
                 back();
             };
+            undo.done = done; // để người gọi đồng bộ lại tab sau khi xóa page ghim
+            return undo;
         },
         async duplicate(t) {
             try {
@@ -755,9 +757,9 @@ export default function register(Alpine) {
             }
             const src = st.owner(from);
             const dst = st.owner(to);
-            if (src) src.files = src.files.filter((x) => x !== a);
+            if (src) src.files = src.files.filter((x) => x.id !== a.id);
             a.category = '';
-            if (dst) dst.files.push(a);
+            if (dst && !dst.files.some((x) => x.id === a.id)) dst.files.push(a);
             if (undo) toast({
                 text: `“${a.name}” moved to ${to === 'my' ? 'My files' : st.pname(String(to))}`,
                 undo: async () => {
@@ -770,20 +772,20 @@ export default function register(Alpine) {
         },
         // 2026-11-21, Move to… của page: trả batch_id (Undo theo lô ở máy chủ) hoặc null khi lỗi. Máy chủ đã gỡ tab ghim ở nơi cũ
         // (đổi version danh sách tab) nên lấy lại tab của `scope` thay vì tự xóa ở đây (lệnh xóa sẽ gặp 409)
-        async movePage(p, to, scope) {
+        async movePage(p, to, scope, refresh = true) {
             try {
                 const { page, batch_id } = await api('POST', `/pages/${p.id}/move`, { to: String(to) });
                 Object.assign(p, { scope: page.scope, category: page.category || '' });
-                await this.refreshTabs(scope);
+                if (refresh) await this.refreshTabs(scope);
                 return batch_id;
             } catch (e) {
                 fail(e);
                 return null;
             }
         },
-        async refreshTabs(scope) {
+        async refreshTabs(scope, all = true) {
             const s = await api('GET', location.pathname + location.search).catch(() => null);
-            if (s?.views?.[scope]) adoptTabs(scope, s.views[scope], true);
+            if (s?.views?.[scope]) adoptTabs(scope, s.views[scope], all);
         },
         // Đợt 14: POST cùng đường dẫn với tệp, kèm page_id
         attachPage(owner, a, pageId) {

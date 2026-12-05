@@ -496,11 +496,13 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         return this.cfg.nameW ? `${clampW(this.cfg.nameW, NAME_MIN, NAME_MAX)}px` : `minmax(${NAME_MIN}px, 1fr)`;
     },
     get gridStyle() {
-        return `grid-template-columns: ${this.nameCol} ${this.visibleCols.map((c) => c.w).join(' ')} 2.75rem`;
+        const tail = this.type === 'documents' ? '' : ' 2.75rem';
+        return `grid-template-columns: ${this.nameCol} ${this.visibleCols.map((c) => c.w).join(' ')}${tail}`;
     },
     // An object, not a string: a string :style would wipe x-show's display: none.
     get listMinWidth() {
-        return { minWidth: `calc(3rem + ${this.cfg.nameW ? clampW(this.cfg.nameW, NAME_MIN, NAME_MAX) : NAME_MIN}px + 2.75rem + ${this.visibleCols.map((c) => c.w).join(' + ') || '0rem'})` };
+        const tail = this.type === 'documents' ? '' : ' + 2.75rem';
+        return { minWidth: `calc(3rem + ${this.cfg.nameW ? clampW(this.cfg.nameW, NAME_MIN, NAME_MAX) : NAME_MIN}px${tail} + ${this.visibleCols.map((c) => c.w).join(' + ') || '0rem'})` };
     },
     setCols(list) {
         this.cfg.columns = list.map((c) => ({ key: c.key, show: c.show, ...(c.px ? { w: c.px } : {}) }));

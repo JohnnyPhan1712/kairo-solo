@@ -166,9 +166,20 @@ export default () => ({
         return x.page ? '?view=documents&page=' + x.page.id : x.url;
     },
     fileClick(e, x) {
+        this.docSel = [];
+        this.docMenu = null;
         if (!x.page || x.page.scope !== this.scope) return;
         e.preventDefault();
         this.openPage(x.page);
+    },
+    openDoc(x) {
+        this.docSel = [];
+        if (x.page) {
+            if (x.page.scope !== this.scope) location.href = this.fileHref(x);
+            else this.openPage(x.page);
+            return;
+        }
+        window.open(this.fileHref(x), '_blank', 'noopener,noreferrer');
     },
     // The task (details) or the page a file belongs to.
     openFrom(x) {
@@ -178,6 +189,7 @@ export default () => ({
     },
     // 2026-11-21, như Notion Import: tệp .md thành page (tiêu đề "# ..." đầu tệp hoặc tên tệp), tệp khác là tệp đính kèm
     async uploadHere(files) {
+        if (this.docDrag !== null || !files.length) return;
         const md = files.filter((f) => /\.(md|markdown)$/i.test(f.name));
         const rest = files.filter((f) => !md.includes(f));
         let last = null;
@@ -204,6 +216,7 @@ export default () => ({
         return x.a.kind === 'link' ? '' : /\.[^.\s]{1,10}$/.exec(x.name)?.[0] || '';
     },
     startDocRename(x) {
+        this.docSel = [];
         this.renaming = x.key;
         this.$nextTick(() => {
             const el = [...document.querySelectorAll('[data-rename]')].find((e) => e.offsetParent);
@@ -257,6 +270,9 @@ export default () => ({
     },
     // In its pinned tab when it has one, else in Documents (the open Documents tab, or the first one).
     openPage(p) {
+        this.docSel = [];
+        this.docSelAt = null;
+        this.docMenu = null;
         const pin = this.views.find((v) => v.type === 'page' && v.config.page === p.id);
         if (pin) return this.openView(pin.id);
         let docs = this.type === 'documents' ? this.active : this.views.find((v) => v.type === 'documents');
@@ -363,24 +379,316 @@ export default () => ({
             done: 'Moved back',
         });
     },
-    // Deleting a page also unpins it from the tabs.
+    // Deleting a page also unpins it from the tabs (máy chủ tự xóa tab ghim nên refreshTabs để không bị 409).
     deletePage(p) {
         const n = this.st.pageFiles(p).length;
         const oldViews = [...this.views], oldDef = this.def, oldActive = this.activeId, oldPage = this.pageId;
         const pinned = this.views.filter((v) => v.type === 'page' && v.config.page === p.id).map((v) => v.id);
-        this.views = this.views.filter((v) => !pinned.includes(v.id));
-        if (pinned.includes(this.def)) this.def = this.views.find((v) => v.type === 'list').id;
         if (pinned.includes(this.activeId)) this.openView((this.views.find((v) => v.type === 'documents') || {}).id || this.def);
-        else this.closePage();
-        const undo = this.st.removePage(p, () => {
-            this.views = oldViews;
-            this.def = oldDef;
-            this.openView(oldActive);
-            if (oldPage) this.pageId = oldPage;
-        });
-        this.$dispatch('app-toast', {
+        else if (this.pageId === p.id) this.closePage();
+        const undo = this.st.removePage(p);
+        if (pinned.length) undo.done?.then(() => window.taskSync?.refreshTabs(this.scope, false), () => {});
+        toastOf({
             text: '“' + (p.title || 'Untitled page') + '” deleted' + (n ? ' with its ' + n + (n === 1 ? ' file' : ' files') : ''),
-            undo,
+            undo: async () => {
+                await undo();
+                if (pinned.length) {
+                    await window.taskSync?.refreshTabs(this.scope, false);
+                    this.views = oldViews;
+                    this.def = oldDef;
+                }
+                if (pinned.includes(oldActive) || oldPage === p.id) {
+                    this.openView(oldActive);
+                    if (oldPage) this.pageId = oldPage;
+                }
+            },
         });
+    },
+
+    // ---- 2026-12-05: chọn nhiều tài liệu ở Documents (List & Cards) bằng Ctrl/Cmd+Click và Shift+Click (đồng bộ với Task)
+    get docVisibleOrder() {
+        if (this.type !== 'documents' || this.page) return [];
+        const shut = (k) => this.collapsed.includes(k);
+        const out = [];
+        for (const g of this.fileGroups) {
+            if (g.label && shut('d:' + g.key)) continue;
+            for (const s of g.subs || [g]) {
+                if (g.subs && shut('d:' + g.key + '/' + s.key)) continue;
+                out.push(...s.items);
+            }
+        }
+        return out;
+    },
+    get docSelItems() {
+        if (!this.docSel.length || this.type !== 'documents' || this.page) return [];
+        const byKey = new Map(this.fileItems.map((x) => [x.key, x]));
+        return this.docSel.map((k) => byKey.get(k)).filter(Boolean);
+    },
+    docPickToggle(x) {
+        this.docSel = this.docSel.includes(x.key) ? this.docSel.filter((k) => k !== x.key) : [...this.docSel, x.key];
+        this.docSelAt = x.key;
+    },
+    docPickRange(x) {
+        const list = this.docVisibleOrder;
+        const [a, b] = [list.findIndex((i) => i.key === this.docSelAt), list.findIndex((i) => i.key === x.key)];
+        if (a < 0 || b < 0) return this.docPickToggle(x);
+        this.docSel = [...new Set([...this.docSel, ...list.slice(Math.min(a, b), Math.max(a, b) + 1).map((i) => i.key)])];
+    },
+    // Giống modClick của Task: giữ Ctrl/Cmd hoặc Shift rồi bấm ở bất kỳ đâu trên hàng/thẻ (trừ ô đang gõ) thì chọn
+    docModClick(e, x) {
+        if (!(e.ctrlKey || e.metaKey || e.shiftKey) || e.target.closest('input, textarea, select, [contenteditable]')) return;
+        e.stopPropagation();
+        e.preventDefault();
+        if (e.ctrlKey || e.metaKey) return this.docPickToggle(x);
+        this.docPickRange(x);
+    },
+    // Chuột phải lên hàng/thẻ Documents: mục thuộc nhóm đang chọn (>= 2) thì giữ nhóm mở menu nhóm; ngược lại mở menu 1 mục
+    docMenuAt(e, x) {
+        if (e.target.closest('input, textarea, [contenteditable]')) return;
+        e.preventDefault();
+        const multi = this.docSel.includes(x.key) && this.docSel.length > 1;
+        if (!this.docSel.includes(x.key)) {
+            this.docSel = [];
+            this.docSelAt = null;
+        }
+        const mx = Math.max(8, Math.min(e.clientX, innerWidth - 232));
+        const my = Math.max(8, Math.min(e.clientY, innerHeight - 330));
+        this.docMenu = { multi, item: x, x: mx, y: my, toLeft: mx > innerWidth - 460, mv: false, sure: false };
+    },
+    fitDocMenu(el) {
+        if (!this.docMenu || !el) return;
+        const r = el.getBoundingClientRect();
+        const nx = Math.max(8, Math.min(this.docMenu.x, innerWidth - r.width - 8));
+        const ny = Math.max(8, Math.min(this.docMenu.y, innerHeight - r.height - 8));
+        if (nx !== this.docMenu.x) this.docMenu.x = nx;
+        if (ny !== this.docMenu.y) this.docMenu.y = ny;
+        this.docMenu.toLeft = nx + r.width + 232 > innerWidth;
+    },
+    // Thao tác đơn trên thanh nổi khi chọn đúng 1 mục: tệp/link hiện thẳng nút Rename; Page mở menu ⋯ (Attach to, Duplicate, Pin/Go to tab)
+    get docSingle() {
+        return this.docSelItems.length === 1 ? this.docSelItems[0] : null;
+    },
+    get docCanRename() {
+        const x = this.docSingle;
+        return !!(x && !x.page && x.src !== 'page' && this.st.canDoc(x.project));
+    },
+    get docHasMore() {
+        const x = this.docSingle;
+        return !!(x?.page && (this.st.canDoc(x.project) || this.pinnedTab(x.page)));
+    },
+    // Kéo thả đổi nhóm Category (khi đang Group hoặc Subgroup theo Category; kéo 1 mục trong nhóm đang chọn thì đi cả nhóm)
+    get docCatGrouped() {
+        return this.groupKey === 'category' || this.subKey === 'category';
+    },
+    canDragDoc(x) {
+        return this.docCatGrouped && this.st.canDoc(x.project) && this.renaming !== x.key;
+    },
+    get docDragItems() {
+        if (this.docDrag === null) return [];
+        if (this.docSel.includes(this.docDrag)) return this.docEditable;
+        const hit = this.fileItems.find((x) => x.key === this.docDrag);
+        return hit && this.st.canDoc(hit.project) ? [hit] : [];
+    },
+    async dropDocCat(catKey) {
+        const items = this.docDragItems;
+        this.docDrag = this.docOver = null;
+        if (!items.length) return;
+        const todo = items.filter((x) => this.catName(x) !== catKey);
+        if (!todo.length) return;
+        const prev = todo.map((x) => [x, x.a.category || '']);
+        const idsByScope = new Map();
+        for (const x of todo) {
+            if (!catKey) {
+                this.setCat(x, '');
+                continue;
+            }
+            if (!idsByScope.has(x.project)) {
+                const list = this.st.docCats(x.project);
+                const hit = list.find((o) => o.name.toLowerCase() === catKey.toLowerCase());
+                if (hit) {
+                    idsByScope.set(x.project, hit.id);
+                } else {
+                    const r = await window.taskSync.addDocCategory(x.project || 'my', catKey, autoInk(list.length));
+                    if (!r) continue;
+                    if (x.project) this.st.project(x.project).docCategories = r.options;
+                    else this.st.docCategories = r.options;
+                    idsByScope.set(x.project, r.id);
+                }
+            }
+            const id = idsByScope.get(x.project);
+            if (id) this.setCat(x, id);
+        }
+        const n = todo.length;
+        const label = n === 1 ? '“' + todo[0].name + '”' : `${n} items`;
+        toastOf({
+            text: catKey ? `${label} moved to ${catKey}` : `Category cleared on ${label}`,
+            undo: () => prev.forEach(([x, old]) => this.setCat(x, old)),
+            done: 'Category restored',
+        });
+    },
+    get docEditable() {
+        return this.docSelItems.filter((x) => this.st.canDoc(x.project));
+    },
+    // Category chỉ chọn option khi mọi mục sửa được thuộc cùng một nơi chứa (My files '' hoặc một dự án)
+    get bulkDocCatScope() {
+        const scopes = [...new Set(this.docEditable.map((x) => x.project))];
+        return scopes.length === 1 ? scopes[0] : null;
+    },
+    bulkDocSetCat(id) {
+        const list = this.docEditable;
+        if (!list.length) return;
+        const prev = list.map((x) => [x, x.a.category || '']);
+        list.forEach((x) => this.setCat(x, id));
+        const skipped = this.docSelItems.length - list.length;
+        const opt = id && this.bulkDocCatScope !== null ? this.st.docCats(this.bulkDocCatScope).find((o) => o.id === id) : null;
+        const n = list.length;
+        const label = n === 1 ? '1 item' : `${n} items`;
+        toastOf({
+            text: (opt ? `${label} set to “${opt.name}”` : `Category cleared on ${label}`) + (skipped ? ` (${skipped} read-only skipped)` : ''),
+            undo: () => prev.forEach(([x, old]) => this.setCat(x, old)),
+            done: 'Category restored',
+        });
+    },
+    async bulkDocAddCat(name) {
+        const scope = this.bulkDocCatScope;
+        if (scope === null) return;
+        const list = this.st.docCats(scope);
+        const hit = list.find((o) => o.name.toLowerCase() === name.toLowerCase());
+        if (hit) return this.bulkDocSetCat(hit.id);
+        const r = await window.taskSync.addDocCategory(scope || 'my', name, autoInk(list.length));
+        if (!r) return;
+        if (scope) this.st.project(scope).docCategories = r.options;
+        else this.st.docCategories = r.options;
+        this.bulkDocSetCat(r.id);
+    },
+    docTargetsOf(x) {
+        if (!this.st.canDoc(x.project)) return [];
+        return x.page ? this.pageMoveTargets(x.page) : this.moveTargets(x);
+    },
+    get bulkDocMoveTargets() {
+        const seen = new Map();
+        for (const x of this.docSelItems) {
+            for (const t of this.docTargetsOf(x)) if (!seen.has(t.to)) seen.set(t.to, t);
+        }
+        return [...seen.values()];
+    },
+    async bulkDocMove(to) {
+        const all = this.docSelItems;
+        const toMove = all.filter((x) => this.docTargetsOf(x).some((t) => t.to === to));
+        if (!toMove.length) return;
+        const skipped = all.length - toMove.length;
+        const oldViews = [...this.views], oldDef = this.def;
+        const movedPages = [];
+        const movedFiles = [];
+        for (const x of toMove) {
+            if (x.page) {
+                const p = x.page, from = p.scope, cat = p.category;
+                const pinned = oldViews.some((v) => v.type === 'page' && v.config.page === p.id);
+                const batch = await window.taskSync.movePage(p, to, this.scope, false);
+                if (batch) movedPages.push({ p, from, cat, batch, pinned });
+            } else {
+                const from = this.fileHome(x), cat = x.a.category;
+                if (await window.taskSync.moveFile(x.a, from, to, false)) movedFiles.push({ a: x.a, from, cat });
+            }
+        }
+        if (movedPages.length) await window.taskSync.refreshTabs(this.scope, false);
+        const moved = movedPages.length + movedFiles.length;
+        if (!moved) return;
+        this.docSel = [];
+        this.docSelAt = null;
+        const name = to === 'my' ? 'My files' : this.st.pname(String(to));
+        const hadPinned = movedPages.some((m) => m.pinned);
+        const lead = moved === 1 && !skipped
+            ? '“' + (movedPages[0] ? movedPages[0].p.title || 'Untitled page' : movedFiles[0].a.name) + '”'
+            : `${moved} ${moved === 1 ? 'item' : 'items'}`;
+        toastOf({
+            text: `${lead} moved to ${name}` + (skipped ? ` (${skipped} skipped)` : ''),
+            undo: async () => {
+                // Chuyển tệp về trước khi undoBatch gọi reload() để tránh lệch tham chiếu object
+                for (const m of movedFiles) {
+                    if (await window.taskSync.moveFile(m.a, to, m.from, false) && m.cat) {
+                        m.a.category = m.cat;
+                        await window.taskSync.setDocCategory('attachments', m.a.id, m.cat);
+                    }
+                }
+                if (movedPages.length) {
+                    await window.taskSync.undoBatch(...movedPages.map((m) => m.batch));
+                    movedPages.forEach((m) => Object.assign(m.p, { scope: m.from, category: m.cat }));
+                    if (hadPinned) {
+                        await window.taskSync.refreshTabs(this.scope, false);
+                        this.views = oldViews;
+                        this.def = oldDef;
+                    }
+                }
+            },
+            done: 'Moved back',
+        });
+    },
+    get docDeletable() {
+        return this.docSelItems.filter((x) => this.st.canDoc(x.project) && (x.page || x.src !== 'page'));
+    },
+    get docDeletablePages() {
+        return this.docDeletable.filter((x) => x.page);
+    },
+    get docDeletePrompt() {
+        const items = this.docDeletable;
+        const pages = this.docDeletablePages;
+        const filesInPages = pages.reduce((n, x) => n + this.st.pageFiles(x.page).length, 0);
+        const pinned = pages.filter((x) => this.pinnedTab(x.page)).length;
+        if (items.length === 1 && pages.length === 1) {
+            return 'Delete this page' + ({ 0: '?', 1: ' and the file in it?' }[filesInPages] || ` and the ${filesInPages} files in it?`) + (pinned ? ' Its tab goes too.' : '');
+        }
+        const parts = [pages.length === 1 ? '1 page' : `${pages.length} pages`];
+        if (filesInPages) parts.push(filesInPages === 1 ? '1 file in it' : `${filesInPages} files in them`);
+        const extra = items.length > pages.length ? ` (including ${parts.join(' and ')})` : filesInPages ? ` and ${parts[1]}` : '';
+        const head = items.length === pages.length ? `Delete ${parts[0]}` : `Delete ${items.length} items`;
+        return `${head}${extra}?${pinned ? (pinned === 1 ? ' Its tab goes too.' : ' Their tabs go too.') : ''}`;
+    },
+    bulkDocDelete() {
+        const all = this.docSelItems;
+        const items = all.filter((x) => this.st.canDoc(x.project) && (x.page || x.src !== 'page'));
+        if (!items.length) return;
+        const delKeys = new Set(items.map((x) => x.key));
+        const pageIds = new Set(items.filter((x) => x.page).map((x) => x.page.id));
+        const skipped = all.filter((x) => !delKeys.has(x.key) && !(x.src === 'page' && !x.page && pageIds.has(x.of?.id))).length;
+        const oldViews = [...this.views], oldDef = this.def;
+        const pinnedIds = this.views.filter((v) => v.type === 'page' && pageIds.has(v.config.page)).map((v) => v.id);
+        const filesInPages = items.filter((x) => x.page).reduce((n, x) => n + this.st.pageFiles(x.page).length, 0);
+        const undos = items.map((x) => (x.page ? this.st.removePage(x.page) : this.st.detach(x.of || x.owner || this.st.owner(this.scope), x.a)));
+        this.docSel = [];
+        this.docSelAt = null;
+        if (pinnedIds.length) {
+            Promise.allSettled(undos.map((u) => u.done)).then(() => window.taskSync?.refreshTabs(this.scope, false));
+        }
+        const n = items.length;
+        const text = (n === 1 && !skipped
+            ? (items[0].page
+                ? '“' + (items[0].page.title || 'Untitled page') + '” deleted' + (filesInPages ? ` with its ${filesInPages} ${filesInPages === 1 ? 'file' : 'files'}` : '')
+                : '“' + items[0].name + '” removed')
+            : `${n} ${n === 1 ? 'item' : 'items'} deleted` + (filesInPages ? ` (and ${filesInPages} ${filesInPages === 1 ? 'file' : 'files'} in pages)` : ''))
+            + (skipped ? ` · ${skipped} skipped` : '');
+        toastOf({
+            text,
+            undo: async () => {
+                for (const u of [...undos].reverse()) await u();
+                if (pinnedIds.length) {
+                    await window.taskSync?.refreshTabs(this.scope, false);
+                    this.views = oldViews;
+                    this.def = oldDef;
+                }
+            },
+            done: n === 1 ? 'Restored' : `${n} items restored`,
+        });
+    },
+    async bulkDocCopyLinks() {
+        const items = this.docSelItems;
+        if (!items.length) return;
+        const links = items.map((x) => (x.page ? location.origin + `/pages/${x.page.id}/view` : new URL(x.a.url, location.origin).href)).join('\n');
+        try {
+            await navigator.clipboard.writeText(links);
+            toastOf(items.length === 1 ? 'Link copied' : `${items.length} links copied`);
+        } catch {
+            toastOf({ kind: 'error', text: 'Could not copy to the clipboard' });
+        }
     },
 });
