@@ -1,6 +1,6 @@
 # Triển khai và vận hành bản online
 
-Cập nhật: 2026-11-19 · Trạng thái: **đang chạy tại `https://kairo-mail.tech`** (Azure for Students), Email-to-Task chạy qua Mailgun.
+Cập nhật: 2026-12-05 · Trạng thái: **đang chạy tại `https://kairo-mail.tech`** (Azure for Students, Nhật Bản), Email-to-Task chạy qua Mailgun.
 
 File đi kèm trong `deploy/`: `env.production.example` (mẫu `.env` thật), `deploy.sh` (cập nhật bản online), `nginx-kairo.conf` (cấu hình nginx).
 
@@ -20,11 +20,11 @@ Mật khẩu và khóa bí mật **không ghi ở đây**: chỗ nào cần thì
 
 | Thành phần | Cấu hình |
 |---|---|
-| Máy ảo | Azure for Students (100 USD credit), `Standard_B2als_v2`: 2 vCPU, 4 GB RAM (đủ build Vite), 28 GB SSD; Ubuntu 24.04 LTS; East Asia (Hồng Kông) |
-| Mạng | IP `20.24.213.130`; NSG mở 22 (SSH), 80 (HTTP, cấp chứng chỉ), 443 (HTTPS); UFW mở OpenSSH và Nginx Full |
-| Phần mềm | nginx, PHP 8.4-FPM (PPA `ondrej/php`), Composer 2, MySQL 8.0, Node 22 |
+| Máy ảo | Azure for Students (100 USD credit), VM `kairo-sg` (nhóm `kairo-sg-rg`), 28 GB SSD, Ubuntu 24.04 LTS, Nhật Bản (`Japan East` — chuyển từ Hồng Kông ngày 2026-12-05 để gọi thẳng Gemini API không bị chặn vùng) |
+| Mạng | IP `52.246.177.3`; NSG mở 22 (SSH), 80 (HTTP, cấp chứng chỉ), 443 (HTTPS); UFW mở OpenSSH và Nginx Full |
+| Phần mềm | nginx, PHP 8.4-FPM (PPA `ondrej/php`, có sẵn `sodium`), Composer 2, MySQL 8.0, Node 22 |
 | Thư mục | `/var/www/kairo`, chủ là `www-data:www-data` (`/var/www` là home của `www-data`) |
-| SSH | `ssh azureuser@20.24.213.130` (mật khẩu hoặc khóa: tài khoản Azure của người dùng) |
+| SSH | `ssh -i ~/.ssh/kairo-sg_key.pem azureuser@52.246.177.3` (khóa SSH riêng ở `~/.ssh/kairo-sg_key.pem`) |
 
 Luồng request: trình duyệt → DNS Name.com → NSG Azure → UFW → nginx (HTTPS, tệp tĩnh, chặn `.env`, `.git`) → PHP-FPM qua `/run/php/php8.4-fpm.sock` → Laravel → MySQL.
 
@@ -32,8 +32,8 @@ Luồng request: trình duyệt → DNS Name.com → NSG Azure → UFW → nginx
 
 | Loại | Host | Giá trị | Ưu tiên | Để làm gì |
 |---|---|---|---|---|
-| A | `@` | `20.24.213.130` | | `kairo-mail.tech` về máy chủ |
-| A | `www` | `20.24.213.130` | | `www.kairo-mail.tech` về máy chủ |
+| A | `@` | `52.246.177.3` | | `kairo-mail.tech` về máy chủ |
+| CNAME | `www` | `kairo-mail.tech` | | `www.kairo-mail.tech` về `kairo-mail.tech` |
 | MX | `inbox` | `mxa.mailgun.org` | 10 | Thư gửi tới `@inbox.kairo-mail.tech` vào Mailgun (Email-to-Task) |
 | MX | `inbox` | `mxb.mailgun.org` | 10 | Như trên, máy dự phòng |
 | TXT | `mg` | `v=spf1 include:mailgun.org ~all` | | SPF cho thư gửi đi từ `mg.kairo-mail.tech` |
