@@ -628,6 +628,8 @@ export default function register(Alpine) {
             try {
                 await api('PATCH', `/projects/${p.id}`, { archived: true });
                 this.list = this.list.filter((x) => x.id !== p.id);
+                const sp = Alpine.store('tasks')?.project?.(String(p.id));
+                if (sp) sp.archived = true;
                 emit('project-updated', { id: p.id, archived: true });
                 if (this.active === 'project:' + p.id) return location.reload();
                 emit('app-toast', `${p.name} archived. It is read-only now`);

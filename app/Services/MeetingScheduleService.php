@@ -133,7 +133,10 @@ class MeetingScheduleService
     public function sync(): int
     {
         $changed = 0;
-        $rows = ProjectMeeting::whereNotNull('google_event_id')->where('end_at', '>', now())->with('user')->get()->groupBy('user_id');
+        $rows = ProjectMeeting::whereNotNull('google_event_id')->where('end_at', '>', now())
+            ->whereHas('user', fn ($q) => $q->where('is_locked', false)) // BR13.03: tài khoản bị khóa không gọi Google
+            ->whereHas('project', fn ($q) => $q->whereNull('archived_at'))
+            ->with('user')->get()->groupBy('user_id');
         foreach ($rows as $list) {
             $user = $list->first()->user;
             if (! $user || ! self::canSchedule(GoogleConnection::where('user_id', $user->id)->first())) {

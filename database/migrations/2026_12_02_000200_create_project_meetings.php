@@ -19,8 +19,8 @@ return new class extends Migration
             $table->string('recurrence_id', 32)->default('');
             $table->string('google_event_id')->nullable();
             $table->string('title');
-            $table->timestamp('start_at');
-            $table->timestamp('end_at');
+            $table->dateTime('start_at');
+            $table->dateTime('end_at');
             $table->string('conference_url', 500)->nullable();
             $table->text('agenda')->nullable(); // Schedule meeting: mở lại hộp Edit
             $table->text('attendees')->nullable();

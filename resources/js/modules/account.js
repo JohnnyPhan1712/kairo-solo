@@ -165,6 +165,11 @@ export default function register(Alpine) {
         timer: null,
         over: false,
         init() {
+            const hide = () => {
+                clearTimeout(this.timer);
+                this.p = null;
+                this.over = false;
+            };
             addEventListener('mouseover', (e) => {
                 const el = e.target.closest?.('[data-person]');
                 if (!el) return;
@@ -176,7 +181,10 @@ export default function register(Alpine) {
                 clearTimeout(this.timer);
                 this.timer = setTimeout(() => !this.over && (this.p = null), 200);
             });
-            addEventListener('scroll', () => (this.p = null), true);
+            // Hủy thẻ khi bấm chuột hoặc mở popover để không đè lên nút trong popover (vd. Leave task ở Members)
+            addEventListener('mousedown', (e) => !this.$el.contains(e.target) && hide(), true);
+            addEventListener('popover-open', hide);
+            addEventListener('scroll', hide, true);
         },
         showFor(el) {
             const info = people()[el.dataset.person];

@@ -29,6 +29,7 @@ class MeetingScheduleController extends Controller
     /** Edit (người lên lịch): sửa sự kiện Google, Google báo khách mời. */
     public function update(Request $request, ProjectMeeting $projectMeeting)
     {
+        abort_if($projectMeeting->project === null, 404);
         $this->authorize('view', $projectMeeting->project);
         $user = $request->user();
         $pm = $this->schedule->update($user, $projectMeeting, $this->meeting($this->input($request, false), $user->timezone));
@@ -39,6 +40,7 @@ class MeetingScheduleController extends Controller
     /** Cancel meeting (người lên lịch): xóa sự kiện Google, Google báo hủy cho khách mời. */
     public function cancel(Request $request, ProjectMeeting $projectMeeting)
     {
+        abort_if($projectMeeting->project === null, 404);
         $this->authorize('view', $projectMeeting->project);
         $this->schedule->cancel($request->user(), $projectMeeting);
 
@@ -49,7 +51,7 @@ class MeetingScheduleController extends Controller
     {
         return $request->validate(($withProject ? ['project_id' => ['required', 'integer']] : []) + [
             'title' => ['required', 'string', 'max:255'],
-            'date' => ['required', 'date_format:Y-m-d'],
+            'date' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'],
             'start' => ['required', 'date_format:H:i'],
             'end' => ['required', 'date_format:H:i'],
             'guests' => ['array', 'max:200'],
@@ -90,6 +92,7 @@ class MeetingScheduleController extends Controller
     /** ✕ ở Upcoming của dự án: thôi hiện ở dự án, sự kiện trên Google Calendar giữ nguyên. */
     public function destroy(Request $request, ProjectMeeting $projectMeeting)
     {
+        abort_if($projectMeeting->project === null, 404);
         $this->authorize('view', $projectMeeting->project);
         $this->schedule->detach($request->user(), $projectMeeting);
 
