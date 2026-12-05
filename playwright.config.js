@@ -10,7 +10,8 @@ export default defineConfig({
     retries: 0,
     timeout: 30_000,
     reporter: [['list'], ['html', { open: 'never' }]],
-    use: { baseURL: BASE_URL, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+    // Trùng múi giờ người dùng mẫu (DatabaseSeeder::TZ): máy CI chạy UTC, quanh nửa đêm VN "hôm nay" của hai bên lệch nhau.
+    use: { baseURL: BASE_URL, timezoneId: 'Asia/Ho_Chi_Minh', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
     webServer: {
         command: `php -S 127.0.0.1:${E2E_PORT} -t public tests/e2e/server.php`,
         url: `${BASE_URL}/login`,

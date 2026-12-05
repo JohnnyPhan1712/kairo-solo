@@ -247,10 +247,10 @@ test('Menu chuột phải Task thống nhất 4 view (List, Board, Calendar, Gan
 
     // 5. Calendar: chuột phải việc có hạn & việc trong khay No date (ẩn Add subtask như Asana)
     await viewsNav.getByRole('button', { name: 'Calendar', exact: true }).click();
-    const calItem = visTask('Implement Schedule view');
+    const calItem = visTask('Review report chapter 2'); // hạn hôm nay: luôn nằm trong tuần đang xem, kể cả Chủ nhật
     await expect(calItem).toBeVisible();
     await calItem.click({ button: 'right' });
-    const calMenu = page.getByRole('menu', { name: 'Actions for Implement Schedule view' });
+    const calMenu = page.getByRole('menu', { name: 'Actions for Review report chapter 2' });
     await expect(calMenu).toBeVisible();
     await expect(calMenu.getByRole('menuitem', { name: 'Create follow-up task' })).toBeVisible();
     await expect(calMenu.getByRole('menuitem', { name: 'Add subtask' })).toBeHidden();
