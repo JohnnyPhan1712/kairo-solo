@@ -9,6 +9,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 use Laravel\Mcp\Server\Testing\TestResponse;
 use Tests\TestCase;
@@ -25,6 +26,10 @@ abstract class McpTestCase extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Khóa Passport không vào git: máy mới (clone, CI) tự tạo trước mọi test MCP; máy đã có đủ hai khóa thì giữ nguyên
+        if (! file_exists(storage_path('oauth-private.key')) || ! file_exists(storage_path('oauth-public.key'))) {
+            Artisan::call('passport:keys', ['--force' => true]);
+        }
         [$this->me, $this->other] = User::factory()->count(2)->create()->all();
     }
 
