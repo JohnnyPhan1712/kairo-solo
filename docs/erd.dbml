@@ -560,8 +560,8 @@ Table project_meetings {
   recurrence_id varchar(32) [not null, default: '']
   google_event_id varchar(255)
   title varchar(255) [not null]
-  start_at timestamp [not null]
-  end_at timestamp [not null]
+  start_at datetime [not null]
+  end_at datetime [not null]
   conference_url varchar(500)
   agenda text [note: 'Schedule meeting: mở lại hộp Edit']
   attendees text

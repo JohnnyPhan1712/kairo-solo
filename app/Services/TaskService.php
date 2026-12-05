@@ -237,14 +237,18 @@ class TaskService
     /**
      * 2026-11-19, như Convert to › Subtask và Remove as subtask của Asana (kể cả kéo thả ở List, Timeline).
      * Việc con luôn ở dự án của việc cha (BR02.09): cha ở nơi khác thì chuyển nơi như move() (BR02.05, BR03.04).
-     * Bỏ làm việc con: về cùng section, ngay sau việc cha cũ.
+     * Bỏ làm việc con: về cùng section, ngay sau việc cha cũ. Chạy trong AuditService::batch để Undo khôi phục đủ cả phụ thuộc.
      */
-    public function setParent(Task $task, User $user, ?Task $parent): void
+    public function setParent(Task $task, User $user, ?Task $parent): ?string
     {
         if ($parent?->id === $task->parent_id) {
-            return;
+            return null;
         }
-        DB::transaction(function () use ($task, $user, $parent) {
+
+        return $this->audit->batch(function () use ($task, $user, $parent) {
+            $place = fn (Task $t) => array_intersect_key($t->getAttributes(), array_flip(['position', 'my_position', 'planned_on']));
+            $from = $task->project_id;
+            $oldPlace = $place($task);
             $old = $task->parent_id ? Task::find($task->parent_id) : null;
             if (! $parent) {
                 $task->parent_id = null;
@@ -253,6 +257,9 @@ class TaskService
                     $task->field_values = [$section->id => $old->field_values[$section->id] ?? $section->options[0]['id']] + ($task->field_values ?? []);
                     $next = Task::where('project_id', $task->project_id)->whereNull('parent_id')->where('position', '>', $old->position)->min('position');
                     $task->position = $next === null ? $old->position + 1 : ($old->position + $next) / 2;
+                }
+                if ($place($task) != $oldPlace) {
+                    $this->audit->record($task, 'moved', $oldPlace, $place($task), $from);
                 }
                 $task->save();
 
@@ -274,7 +281,11 @@ class TaskService
             if ($task->project) { // section chỉ của việc cấp trên (BR03.03); ngày, kế hoạch, khối giờ giữ nguyên (việc con như việc, BR02.09)
                 $task->field_values = array_diff_key($task->field_values ?? [], [$this->editableSection($task->project, $user)->id => 0]) ?: null;
             }
-            $task->fill(['parent_id' => $parent->id, 'position' => Task::nextPosition('parent_id', $parent->id, 'position')])->save();
+            $task->fill(['parent_id' => $parent->id, 'position' => Task::nextPosition('parent_id', $parent->id, 'position')]);
+            if ($place($task) != $oldPlace) {
+                $this->audit->record($task, 'moved', $oldPlace, $place($task), $from); // ghi trước save() để dòng updated (parent_id) đứng cuối
+            }
+            $task->save();
         });
     }
 

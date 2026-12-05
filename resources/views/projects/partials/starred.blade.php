@@ -46,11 +46,11 @@
             <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="ctx.sub = false" @click="copyLink(ctx.p)">
                 <x-icon name="link" :size="15" class="text-fg-3" />Copy link
             </button>
-            <div x-show="ctx.p.owner" class="relative" :data-route="ctx.p.route" @mouseenter="ctx.sub = true">
-                <button type="button" role="menuitem" class="{{ $row }}" @click="ctx.sub = !ctx.sub" :aria-expanded="ctx.sub" aria-haspopup="menu">
+            <div x-show="ctx.p.owner" class="relative" :data-route="ctx.p.route" @pointerenter="$event.pointerType === 'mouse' && (ctx.sub = true)">
+                <button type="button" role="menuitem" class="{{ $row }}" @click="ctx.sub = $event.pointerType === 'mouse' ? true : !ctx.sub" :aria-expanded="ctx.sub" aria-haspopup="menu">
                     <span class="dot-route ml-0.5 mr-0.5 size-3.5"></span>Set color<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" />
                 </button>
-                <div x-show="ctx.sub" x-cloak class="absolute left-full top-0 ml-1 rounded-lg border border-line-strong bg-raised p-3 shadow-[0_18px_40px_-10px_var(--shade)]" role="menu" aria-label="Project color">
+                <div x-show="ctx.sub" x-cloak class="absolute md:left-full md:top-0 md:ml-1 max-md:fixed max-md:left-1/2 max-md:-translate-x-1/2 max-md:bottom-6 max-md:top-auto rounded-lg border border-line-strong bg-raised p-3 shadow-[0_18px_40px_-10px_var(--shade)]" role="menu" aria-label="Project color">
                     <p class="mb-2 text-[13px] font-semibold">Color</p>
                     <x-ink-grid value="ctx.p.route" pick="(c) => setColor(ctx.p, c)" />
                 </div>

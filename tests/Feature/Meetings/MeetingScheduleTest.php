@@ -298,4 +298,45 @@ class MeetingScheduleTest extends TestCase
             'title' => 'Sync', 'status' => 'ready']);
         $this->assertNull($s->projectFor($this->editor, null, 'abc-defg-hij', now(), 'conferenceRecords/r1')); // dự án đã có bản này
     }
+
+    public function test_sync_skips_locked_users_and_archived_or_trashed_projects(): void
+    {
+        $this->connect($this->owner);
+        $this->planned(['uid' => 'locked@g', 'google_event_id' => 'ev-lock']);
+        $this->owner->forceFill(['is_locked' => true])->save();
+        Http::fake();
+
+        $this->artisan('meetings:sync-planned')->expectsOutput('Updated 0 planned meeting(s).')->assertSuccessful();
+        Http::assertNothingSent();
+
+        // Mở khóa người dùng nhưng dự án lưu trữ hoặc vào Trash: cũng bỏ qua
+        $this->owner->forceFill(['is_locked' => false])->save();
+        $this->project->forceFill(['archived_at' => now()])->save();
+        $this->artisan('meetings:sync-planned')->expectsOutput('Updated 0 planned meeting(s).')->assertSuccessful();
+        Http::assertNothingSent();
+
+        $this->project->forceFill(['archived_at' => null])->save();
+        app(ProjectService::class)->delete($this->project);
+        $this->artisan('meetings:sync-planned')->expectsOutput('Updated 0 planned meeting(s).')->assertSuccessful();
+        Http::assertNothingSent();
+    }
+
+    public function test_trashed_project_meeting_returns_404_and_date_bounds_prevent_overflow(): void
+    {
+        $this->connect($this->owner);
+        $pm = $this->planned();
+        $body = ['title' => 'Sync', 'date' => '2026-12-04', 'start' => '09:00', 'end' => '10:00', 'guests' => [], 'meet' => true];
+
+        // Ngày vượt cận trên: 422 trước khi gọi Google; năm 2040 (vượt TIMESTAMP 2038) lưu được vì cột là dateTime
+        Http::fake(['www.googleapis.com/calendar/v3/*' => Http::response(['id' => 'ev40', 'iCalUID' => 'ev40@google.com'])]);
+        $this->actingAs($this->owner)->postJson('/meetings/schedule', ['project_id' => $this->project->id, 'date' => '2100-01-01'] + $body)->assertJsonValidationErrors('date');
+        Http::assertNothingSent();
+        $this->actingAs($this->owner)->postJson('/meetings/schedule', ['project_id' => $this->project->id, 'date' => '2040-01-05'] + $body)->assertCreated();
+
+        // Dự án đã vào Trash: update / cancel / destroy trả 404 thay vì 500
+        app(ProjectService::class)->delete($this->project);
+        $this->actingAs($this->owner)->patchJson("/meetings/upcoming/{$pm->id}", $body)->assertNotFound();
+        $this->actingAs($this->owner)->postJson("/meetings/upcoming/{$pm->id}/cancel")->assertNotFound();
+        $this->actingAs($this->owner)->deleteJson("/meetings/upcoming/{$pm->id}")->assertNotFound();
+    }
 }

@@ -52,7 +52,7 @@
                     </template>
                 </ul>
             </x-popover>
-            <x-popover panel-class="w-60 max-h-80 overflow-y-auto p-1 text-fg">
+            <x-popover x-show="bulkCanAssign" panel-class="w-60 max-h-80 overflow-y-auto p-1 text-fg">
                 <x-slot:trigger>
                     <button type="button" data-sc="assign" class="{{ $b }}" @click="bulkPop = null; toggle()" :aria-expanded="open" aria-haspopup="listbox" aria-label="Assign" title="Assign"><x-icon name="user-plus" :size="16" /></button>
                 </x-slot:trigger>
@@ -63,12 +63,12 @@
                     <li><button type="button" role="option" class="{{ $item }} text-fg-3" @click="bulkAssign(''); close()"><x-icon name="user" :size="16" />Unassigned</button></li>
                 </ul>
             </x-popover>
-            <x-date-picker x-model="bulkDue" :time="false" class="inline-block text-fg">
+            <x-date-picker x-show="bulkCanDue" x-model="bulkDue" :time="false" class="inline-block text-fg">
                 <x-slot:trigger>
                     <button type="button" data-sc="due" class="{{ $b }}" @click="bulkPop = null; toggle()" :aria-expanded="open" aria-haspopup="dialog" aria-label="Set due date" title="Set due date"><x-icon name="calendar" :size="16" /></button>
                 </x-slot:trigger>
             </x-date-picker>
-            <button type="button" data-sc="delete" class="{{ $b }}" @click="bulkPop = null; bulkDelete()" aria-label="Delete" title="Delete"><x-icon name="trash-2" :size="16" /></button>
+            <button type="button" x-show="bulkCanDelete" data-sc="delete" class="{{ $b }}" @click="bulkPop = null; bulkDelete()" aria-label="Delete" title="Delete"><x-icon name="trash-2" :size="16" /></button>
         </span>
     </template>
     {{-- Menu `...` chuẩn Asana --}}
@@ -76,7 +76,7 @@
         <x-slot:trigger>
             <button type="button" class="{{ $b }}" @click="bulkPop = null; toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="More actions" title="More actions"><x-icon name="ellipsis" :size="16" /></button>
         </x-slot:trigger>
-        <div role="menu" aria-label="More actions" x-data="{ conv: false }" @mouseleave="conv = false">
+        <div role="menu" aria-label="More actions" x-data="{ conv: false, toLeft: false, openConv(el) { this.toLeft = el.getBoundingClientRect().right + 185 > innerWidth; this.conv = true } }" @mouseleave="conv = false">
             <button type="button" role="menuitem" x-show="canOrder" class="{{ $item }}" @mouseenter="conv = false" @click="close(); bulkToggleDone()">
                 <x-icon name="circle-check" :size="15" class="text-fg-3" /><span x-text="bulkAllDone ? 'Mark incomplete' : 'Mark complete'"></span>
             </button>
@@ -89,12 +89,13 @@
             <button type="button" role="menuitem" class="{{ $item }}" @mouseenter="conv = false" @click="close(); bulkCopyLinks()">
                 <x-icon name="link" :size="15" class="text-fg-3" />Copy task links
             </button>
-            <div x-show="canOrder" class="my-1 border-t border-line" role="separator"></div>
-            <div x-show="canOrder" class="relative" @mouseenter="conv = true">
-                <button type="button" role="menuitem" class="{{ $item }}" @click="conv = !conv" :aria-expanded="conv" aria-haspopup="menu">
+            <div x-show="canOrder && (bulkEditableTasks.length || bulkCanDep)" class="my-1 border-t border-line" role="separator"></div>
+            <div x-show="canOrder && bulkEditableTasks.length" class="relative" @pointerenter="$event.pointerType === 'mouse' && openConv($el)">
+                <button type="button" role="menuitem" class="{{ $item }}" @click="$event.pointerType === 'mouse' ? openConv($el.parentElement) : (conv ? (conv = false) : openConv($el.parentElement))" :aria-expanded="conv" aria-haspopup="menu">
                     <x-icon name="replace" :size="15" class="text-fg-3" />Convert to<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" />
                 </button>
-                <div x-show="conv" x-cloak class="absolute left-full bottom-0 ml-1 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" role="menu" aria-label="Convert to">
+                <div x-show="conv" x-cloak class="absolute bottom-0 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:right-0 max-md:left-auto max-md:bottom-full max-md:mb-1 max-md:ml-0 max-md:mr-0"
+                     :class="toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Convert to">
                     <button type="button" role="menuitem" class="{{ $item }}" @click="close(); bulkConvertTask()"><x-icon name="circle-check" :size="15" class="text-fg-3" />Task</button>
                     <button type="button" role="menuitem" class="{{ $item }}" @click="close(); bulkConvertMilestone()"><x-icon name="diamond" :size="15" class="text-fg-3" />Milestone</button>
                     <div class="my-1 border-t border-line" role="separator"></div>

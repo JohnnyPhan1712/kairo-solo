@@ -270,15 +270,21 @@ export default function register(Alpine) {
         // shortcut: lấy members, canSchedule từ GET /meetings?project= (kèm cả danh sách meeting), tách endpoint riêng nếu chậm
         async pick(id) {
             this.pid = id;
+            if (!id) {
+                Object.assign(this, { loading: false, canSchedule: false, members: [] });
+                if (this.form) this.form.guests = [];
+                return;
+            }
             this.loading = true;
             try {
                 const d = await api('GET', '/meetings?project=' + encodeURIComponent(id));
+                if (this.pid !== id) return; // người dùng đã đổi sang dự án khác trong lúc chờ
                 Object.assign(this, { canSchedule: d.canSchedule, members: d.members, google: d.google });
                 if (this.form) this.form.guests = d.members.map((m) => m.id); // dự án mới: mời mọi thành viên của nó
             } catch (e) {
-                toast(this.$root, { kind: 'error', text: e.message });
+                if (this.pid === id) toast(this.$root, { kind: 'error', text: e.message });
             } finally {
-                this.loading = false;
+                if (this.pid === id) this.loading = false;
             }
         },
         scheduled(upcoming) {

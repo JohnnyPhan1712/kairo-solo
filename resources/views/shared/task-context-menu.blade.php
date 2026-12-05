@@ -21,11 +21,11 @@
                 <button type="button" role="menuitem" x-show="canOrder" class="{{ $row }}" @mouseenter="taskMenu.conv = false" @click="taskMenu = null; bulkToggleDone()">
                     <x-icon name="circle-check" :size="15" class="text-fg-3" /><span x-text="bulkAllDone ? 'Mark incomplete' : 'Mark complete'"></span>
                 </button>
-                <div x-show="canOrder" class="relative" @mouseenter="taskMenu.conv = true">
-                    <button type="button" role="menuitem" class="{{ $row }}" @click="taskMenu.conv = !taskMenu.conv" :aria-expanded="taskMenu.conv" aria-haspopup="menu">
+                <div x-show="canOrder && bulkEditableTasks.length" class="relative" @pointerenter="$event.pointerType === 'mouse' && (taskMenu.conv = true)">
+                    <button type="button" role="menuitem" class="{{ $row }}" @click="taskMenu.conv = $event.pointerType === 'mouse' ? true : !taskMenu.conv" :aria-expanded="taskMenu.conv" aria-haspopup="menu">
                         <x-icon name="replace" :size="15" class="text-fg-3" />Convert to<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" />
                     </button>
-                    <div x-show="taskMenu.conv" x-cloak class="absolute top-0 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" :class="taskMenu.toLeft ? 'right-full mr-1' : 'left-full ml-1'" role="menu" aria-label="Convert to">
+                    <div x-show="taskMenu.conv" x-cloak class="absolute top-0 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:left-0 max-md:right-auto max-md:top-full max-md:mt-1 max-md:ml-0 max-md:mr-0" :class="taskMenu.toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Convert to">
                         <button type="button" role="menuitem" class="{{ $row }}" @click="taskMenu = null; bulkConvertTask()"><x-icon name="circle-check" :size="15" class="text-fg-3" />Task</button>
                         <button type="button" role="menuitem" class="{{ $row }}" @click="taskMenu = null; bulkConvertMilestone()"><x-icon name="diamond" :size="15" class="text-fg-3" />Milestone</button>
                         <div class="my-1 border-t border-line" role="separator"></div>
@@ -35,8 +35,8 @@
                 <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="taskMenu.conv = false" @click="taskMenu = null; bulkCopyLinks()">
                     <x-icon name="link" :size="15" class="text-fg-3" />Copy task links
                 </button>
-                <div x-show="canOrder" class="my-1 border-t border-line" role="separator"></div>
-                <button type="button" role="menuitem" x-show="canOrder" class="{{ $row }} text-danger" @mouseenter="taskMenu.conv = false" @click="taskMenu = null; bulkDelete()">
+                <div x-show="canOrder && bulkCanDelete" class="my-1 border-t border-line" role="separator"></div>
+                <button type="button" role="menuitem" x-show="canOrder && bulkCanDelete" class="{{ $row }} text-danger" @mouseenter="taskMenu.conv = false" @click="taskMenu = null; bulkDelete()">
                     <x-icon name="trash-2" :size="15" />Delete tasks
                 </button>
             </div>
@@ -60,11 +60,11 @@
                 </button>
 
                 <div x-show="$store.tasks.canDoc(taskMenu.t.project)" class="my-1 border-t border-line" role="separator"></div>
-                <div x-show="$store.tasks.canDoc(taskMenu.t.project)" class="relative" @mouseenter="taskMenu.conv = true">
-                    <button type="button" role="menuitem" class="{{ $row }}" @click="taskMenu.conv = !taskMenu.conv" :aria-expanded="taskMenu.conv" aria-haspopup="menu">
+                <div x-show="$store.tasks.canDoc(taskMenu.t.project)" class="relative" @pointerenter="$event.pointerType === 'mouse' && (taskMenu.conv = true)">
+                    <button type="button" role="menuitem" class="{{ $row }}" @click="taskMenu.conv = $event.pointerType === 'mouse' ? true : !taskMenu.conv" :aria-expanded="taskMenu.conv" aria-haspopup="menu">
                         <x-icon name="replace" :size="15" class="text-fg-3" />Convert to<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" />
                     </button>
-                    <div x-show="taskMenu.conv" x-cloak class="absolute top-0 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" :class="taskMenu.toLeft ? 'right-full mr-1' : 'left-full ml-1'" role="menu" aria-label="Convert to">
+                    <div x-show="taskMenu.conv" x-cloak class="absolute top-0 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:left-0 max-md:right-auto max-md:top-full max-md:mt-1 max-md:ml-0 max-md:mr-0" :class="taskMenu.toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Convert to">
                         <button type="button" role="menuitemradio" :aria-checked="!taskMenu.t.milestone && !taskMenu.t.parent" class="{{ $row }}"
                                 @click="const t = taskMenu.t; taskMenu = null; t.parent ? $store.tasks.setParent(t, null) : t.milestone && ($store.tasks.setMilestone(t, false), window.dispatchEvent(new CustomEvent('app-toast', { detail: '“' + t.title + '” is a task again' })))">
                             <span class="w-[15px] text-accent"><x-icon name="check" :size="15" x-show="!taskMenu.t.milestone && !taskMenu.t.parent" /></span><x-icon name="circle-check" :size="15" class="text-fg-3" />Task
@@ -83,7 +83,7 @@
                 <button type="button" role="menuitem" x-show="taskMenu.t.parent && $store.tasks.canDoc(taskMenu.t.project)" class="{{ $row }}" @mouseenter="taskMenu.conv = false" @click="const t = taskMenu.t; taskMenu = null; $store.tasks.setParent(t, null)">
                     <x-icon name="list-x" :size="15" class="text-fg-3" />Remove as subtask
                 </button>
-                <button type="button" role="menuitem" x-show="type === 'timeline' && $store.tasks.canDoc(taskMenu.t.project) && taskMenu.t.due" class="{{ $row }}" @mouseenter="taskMenu.conv = false" @click="const t = taskMenu.t; taskMenu = null; tlClear(t)">
+                <button type="button" role="menuitem" x-show="type === 'timeline' && $store.tasks.canDoc(taskMenu.t.project) && !$store.tasks.colLocked(taskMenu.t.project, 'due') && taskMenu.t.due" class="{{ $row }}" @mouseenter="taskMenu.conv = false" @click="const t = taskMenu.t; taskMenu = null; tlClear(t)">
                     <x-icon name="calendar-x" :size="15" class="text-fg-3" />Clear dates
                 </button>
 

@@ -76,9 +76,9 @@ class TaskController extends Controller
     {
         $data = $request->validate(['parent_id' => ['present', 'nullable', 'integer']]);
         $this->authorize('update', $task);
-        $this->tasks->setParent($task, $request->user(), $data['parent_id'] ? Task::findOrFail($data['parent_id']) : null); // quyền trên việc cha: TaskService
+        $batch = $this->tasks->setParent($task, $request->user(), $data['parent_id'] ? Task::findOrFail($data['parent_id']) : null); // quyền trên việc cha: TaskService
 
-        return response()->json($this->presenter->present($task->fresh(), $request->user()));
+        return response()->json($this->presenter->present($task->fresh(), $request->user()) + ['batch_id' => $batch]);
     }
 
     /** Đợt 12: kéo nhóm việc đã chọn trên Timeline; một việc không hợp lệ thì không việc nào dời (TaskService::moveDates). */

@@ -142,4 +142,22 @@ class SubtaskParentTest extends TestCase
         $this->actingAs($this->editor)->postJson("/audit-logs/$log->id/restore", ['key' => 'parent_id', 'confirm' => true])->assertOk();
         $this->assertNull($task->fresh()->parent_id);
     }
+
+    public function test_undo_cross_project_subtask_restores_project_and_dependencies(): void
+    {
+        $blocker = $this->task(['title' => 'Blocker']);
+        $task = $this->task(['title' => 'Waiting']);
+        $this->actingAs($this->editor)->postJson("/tasks/$task->id/dependencies", ['blocked_by_id' => $blocker->id])->assertCreated();
+
+        $other = $this->courseProject($this->editor, 'Other');
+        $parent = $this->task(['project_id' => $other->id, 'title' => 'New parent']);
+        $batch = $this->setParent($task, $parent)->assertOk()->json('batch_id');
+        $this->assertNotEmpty($batch);
+        $this->assertSame([$other->id, $parent->id, 0], [$task->fresh()->project_id, $task->fresh()->parent_id, $task->blockedBy()->count()]);
+
+        $this->actingAs($this->editor)->postJson("/undo/$batch")->assertOk();
+        $task->refresh();
+        $this->assertSame([$this->project->id, null], [$task->project_id, $task->parent_id]);
+        $this->assertSame([$blocker->id], $task->blockedBy()->pluck('tasks.id')->all());
+    }
 }

@@ -698,7 +698,7 @@ export default function register(Alpine) {
             }
         },
         // 2026-11-19 (Convert to › Subtask, Remove as subtask, kéo thả): đổi việc cha ở máy chủ, lấy lại việc, cha cũ và cha mới.
-        // Undo đặt lại cha cũ; Undo lần làm việc con còn trả nơi, người phụ trách, thứ tự, section (đổi store, effect gửi).
+        // Undo dùng batch_id của máy chủ (khôi phục đủ nơi chứa, field, phụ thuộc, vị trí, kiểm 409). Trả batch_id (hoặc true nếu không đổi).
         async setParent(t, parentId, undo = true) {
             await flush(); // sửa đang chờ của t gửi trước, không thì refresh bỏ qua việc đang chờ
             const old = t.parent?.id ?? null;
@@ -713,12 +713,13 @@ export default function register(Alpine) {
             }
             this.adopt(j);
             for (const id of [old, parentId]) if (id) await refresh(id);
+            const batch = j.batch_id || null;
             if (undo) toast({
                 text: parentId ? `“${j.title}” is now a subtask of “${j.parent.title}”` : `“${j.title}” is no longer a subtask`,
-                undo: async () => (await this.setParent(t, old, false)) && Object.assign(t, snap),
+                undo: batch ? () => this.undoBatch(batch) : async () => (await this.setParent(t, old, false)) && Object.assign(t, snap),
                 done: 'Undone',
             });
-            return true;
+            return batch || true;
         },
         // UC05.01: tải tệp hoặc gắn liên kết vào việc, page, dự án hoặc My files
         // inline (Đợt 23): ảnh chèn vào văn bản, máy chủ lưu nhưng không là tệp đính kèm nên không vào owner.files

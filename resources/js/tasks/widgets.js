@@ -151,15 +151,19 @@ export default function register(Alpine) {
                 const old = item.parent?.id ?? null;
                 if (old === x.id) continue;
                 const snap = old ? {} : { project: item.project, assignee: item.assignee, pos: item.pos, myPos: item.myPos, values: { ...item.values } };
-                if (await st.setParent(item, x.id, false)) done.push({ item, old, snap });
+                const res = await st.setParent(item, x.id, false);
+                if (res) done.push({ item, old, snap, batch: typeof res === 'string' ? res : null });
             }
             if (!done.length) return;
+            const batches = done.map((d) => d.batch).filter(Boolean);
             window.dispatchEvent(new CustomEvent('app-toast', {
                 detail: {
                     text: `${done.length} ${done.length === 1 ? 'task is' : 'tasks are'} now subtasks of “${x.title}”`,
-                    undo: async () => {
-                        for (const d of [...done].reverse()) if (await st.setParent(d.item, d.old, false)) Object.assign(d.item, d.snap);
-                    },
+                    undo: batches.length === done.length && window.taskSync?.undoBatch
+                        ? () => window.taskSync.undoBatch(...batches)
+                        : async () => {
+                            for (const d of [...done].reverse()) if (await st.setParent(d.item, d.old, false)) Object.assign(d.item, d.snap);
+                        },
                     done: 'Undone',
                 },
             }));

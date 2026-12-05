@@ -275,11 +275,14 @@ export default () => ({
         const base = f.options.map((o) => ({ key: o.id, label: o.name, color: f.system ? null : o.color }));
         return f.system ? base : [...base, { key: '_none', label: 'No ' + f.name, color: null }];
     },
+    get bulkEditableTasks() {
+        return this.selTasks.filter((t) => this.st.canDoc(t.project));
+    },
     bulkGroup(key, label) {
         const f = this.bulkGroupField;
         if (!f) return;
         if (f.system === 'section') return this.bulkSection(key, label);
-        const list = this.selTasks.filter((t) => (f.scope === 'my' ? t.assignee === this.st.me : t.project === f.scope));
+        const list = this.selTasks.filter((t) => (f.scope === 'my' ? t.assignee === this.st.me : t.project === f.scope && this.st.canDoc(t.project)));
         if (!list.length) return;
         const val = this.groupValue(f, key);
         const n = list.length;
@@ -287,35 +290,61 @@ export default () => ({
     },
     bulkSection(key, label) {
         // Việc con không có section của dự án (theo việc cha); ở My tasks thì có section riêng của tôi
-        const list = this.selTasks.filter((t) => this.mode === 'my' || !t.parent);
+        const list = this.selTasks.filter((t) => this.mode === 'my' || (!t.parent && this.st.canDoc(t.project)));
         const n = list.length;
         if (n) this.st.undoable(list, ['values'], `${n} ${n === 1 ? 'task' : 'tasks'} moved to ${label}`, () => list.forEach((t) => this.st.setValue(t, this.sectionField, key)));
     },
     get bulkCanProject() {
-        return this.selTasks.some((t) => !t.parent);
+        return this.selTasks.some((t) => !t.parent && this.st.canDoc(t.project));
     },
     get bulkProjectTargets() {
         return this.st.projects.filter((p) => !p.archived && ['owner', 'editor'].includes(p.role) && p.code !== this.code);
     },
     bulkProject(code) {
         // việc con theo dự án của việc cha; một toast Undo cho cả nhóm (kế hoạch Undo bước 6)
-        const moves = this.selTasks.filter((t) => !t.parent).map((t) => this.st.setProject(t, code, true)).filter(Boolean);
+        const moves = this.selTasks.filter((t) => !t.parent && this.st.canDoc(t.project)).map((t) => this.st.setProject(t, code, true)).filter(Boolean);
         const n = moves.length;
         if (n) this.st.moveToast(moves, `${n} task${n === 1 ? '' : 's'} moved to ${code ? this.st.pname(code) : 'Only me'}`);
         if (this.mode === 'project') this.sel = this.sel.filter((id) => this.st.get(id)?.project === this.code);
     },
-    // Người giao được cho mọi việc đang chọn
+    get bulkAssignableTasks() {
+        return this.selTasks.filter((t) => this.st.canDoc(t.project) && !this.st.colLocked(t.project, 'assignee'));
+    },
+    get bulkCanAssign() {
+        return this.bulkAssignableTasks.length > 0;
+    },
+    get bulkDueTasks() {
+        return this.selTasks.filter((t) => this.st.canDoc(t.project) && !this.st.colLocked(t.project, 'due'));
+    },
+    get bulkCanDue() {
+        return this.bulkDueTasks.length > 0;
+    },
+    get bulkCanDelete() {
+        return this.bulkEditableTasks.length > 0;
+    },
+    // Người giao được cho mọi việc có quyền đổi người phụ trách đang chọn
     get bulkPeople() {
-        const lists = this.selTasks.map((t) => this.st.assignable(t.project));
+        const lists = this.bulkAssignableTasks.map((t) => this.st.assignable(t.project));
         return lists.length ? lists[0].filter((n) => lists.every((l) => l.includes(n))) : [];
     },
     bulkAssign(name) {
-        const list = this.selTasks;
-        this.st.undoable(list, ['assignee', 'values', 'myPos', 'planned'], name ? `${list.length} tasks assigned to ${name}` : `${list.length} tasks unassigned`, () => list.forEach((t) => this.st.setAssignee(t, name)));
+        const list = this.bulkAssignableTasks;
+        if (!list.length) return toastOf({ kind: 'error', text: this.selTasks[0] ? this.st.colHint(this.selTasks[0].project, 'assignee') : 'You can’t assign the selected tasks' });
+        const skipped = this.selTasks.length - list.length;
+        const n = list.length;
+        const msg = (name ? `${n} ${n === 1 ? 'task' : 'tasks'} assigned to ${name}` : `${n} ${n === 1 ? 'task' : 'tasks'} unassigned`) + (skipped ? ` (${skipped} locked skipped)` : '');
+        this.st.undoable(list, ['assignee', 'values', 'myPos', 'planned'], msg, () => list.forEach((t) => this.st.setAssignee(t, name)));
     },
     bulkSetDue(v) {
-        const list = this.selTasks;
-        this.st.undoable(list, ['due', 'start', 'repeat'], v ? `${list.length} tasks due ${this.st.fmtDue(v)}` : `${list.length} tasks have no due date now`, () => list.forEach((t) => {
+        const list = this.bulkDueTasks;
+        if (!list.length) {
+            if (v) (this.dueSkip = true), (this.bulkDue = '');
+            return toastOf({ kind: 'error', text: this.selTasks[0] ? this.st.colHint(this.selTasks[0].project, 'due') : 'You can’t change dates on the selected tasks' });
+        }
+        const skipped = this.selTasks.length - list.length;
+        const n = list.length;
+        const msg = (v ? `${n} ${n === 1 ? 'task' : 'tasks'} due ${this.st.fmtDue(v)}` : `${n} ${n === 1 ? 'task' : 'tasks'} have no due date now`) + (skipped ? ` (${skipped} locked skipped)` : '');
+        this.st.undoable(list, ['due', 'start', 'repeat'], msg, () => list.forEach((t) => {
             t.due = v;
             if (!v || (t.start && t.start.slice(0, 10) >= v.slice(0, 10))) t.start = '';
             this.st.touch(t);
@@ -324,10 +353,20 @@ export default () => ({
         if (v) (this.dueSkip = true), (this.bulkDue = '');
     },
     bulkDelete() {
-        const list = this.selTasks;
+        const ok = this.bulkEditableTasks;
+        if (!ok.length) return;
+        // Chọn cùng lúc việc cha và việc con: chỉ xóa việc cha (máy chủ tự xóa kèm việc con, tránh DELETE 404 thừa)
+        const ids = new Set(ok.map((t) => t.id));
+        const list = ok.filter((t) => !t.parent || !ids.has(t.parent.id));
+        const skipped = this.selTasks.length - ok.length;
         const undos = list.map((t) => this.st.remove(t));
         this.sel = [];
-        toastOf({ text: `${list.length} ${list.length === 1 ? 'task' : 'tasks'} deleted`, undo: async () => { for (const u of undos) await u() }, done: `${list.length} ${list.length === 1 ? 'task' : 'tasks'} restored` });
+        const n = list.length;
+        toastOf({
+            text: `${n} ${n === 1 ? 'task' : 'tasks'} deleted` + (skipped ? ` (${skipped} read-only skipped)` : ''),
+            undo: async () => { for (const u of [...undos].reverse()) await u() },
+            done: `${n} ${n === 1 ? 'task' : 'tasks'} restored`,
+        });
     },
     get bulkAllDone() {
         return this.selTasks.length > 0 && this.selTasks.every((t) => t.status === 'done');
@@ -515,17 +554,23 @@ export default () => ({
         const undoneSubs = [];
         for (const t of subs) {
             const old = t.parent?.id ?? null;
-            if (await this.st.setParent(t, null, false)) undoneSubs.push({ t, old });
+            const res = await this.st.setParent(t, null, false);
+            if (res) undoneSubs.push({ t, old, batch: typeof res === 'string' ? res : null });
         }
         const undoneMs = ms.filter((t) => t.milestone);
         undoneMs.forEach((t) => this.st.setMilestone(t, false));
         const count = new Set([...undoneSubs.map((x) => x.t.id), ...undoneMs.map((t) => t.id)]).size;
         if (!count) return;
+        const batches = undoneSubs.map((s) => s.batch).filter(Boolean);
         toastOf({
             text: count === 1 ? 'Converted to task' : `${count} items converted to tasks`,
             undo: async () => {
                 undoneMs.forEach((t) => this.st.setMilestone(t, true));
-                for (const s of [...undoneSubs].reverse()) await this.st.setParent(s.t, s.old, false);
+                if (batches.length === undoneSubs.length && window.taskSync?.undoBatch) {
+                    await window.taskSync.undoBatch(...batches);
+                } else {
+                    for (const s of [...undoneSubs].reverse()) await this.st.setParent(s.t, s.old, false);
+                }
             },
             done: 'Undone',
         });

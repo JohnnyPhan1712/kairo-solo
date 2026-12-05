@@ -146,7 +146,7 @@ test('Selected tasks: thứ tự nút Asana, Move group, Edit fields + SUM + t�
     expect((await parentReq).ok()).toBeTruthy();
     await expect(toast(page)).toContainText(`2 tasks are now subtasks of “${parentTitle}”`);
 
-    const undoSub = sent(page, 'PATCH', /\/tasks\/\d+\/parent$/);
+    const undoSub = sent(page, 'POST', /\/undo\/[^/]+$/);
     await toast(page).getByRole('button', { name: /Undo/ }).click();
     expect((await undoSub).ok()).toBeTruthy();
     await expect(rowOf(page, t1)).toBeVisible();

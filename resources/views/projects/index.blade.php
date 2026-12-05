@@ -62,9 +62,9 @@
             </thead>
             <tbody>
                 <template x-for="r in shown" :key="r.id">
-                    <tr class="group/row" :class="r.archived && 'opacity-70'" :data-route="r.route">
+                    <tr class="group/row" :data-route="r.route">
                         <td>
-                            <a :href="'{{ url('/projects') }}/' + r.id" class="flex items-center gap-2.5 font-semibold text-fg hover:underline underline-offset-2">
+                            <a :href="'{{ url('/projects') }}/' + r.id" class="flex items-center gap-2.5 font-semibold hover:underline underline-offset-2" :class="r.archived ? 'text-fg-2' : 'text-fg'">
                                 <span class="dot-route"></span><span x-text="r.name"></span>
                                 <span x-show="r.archived" class="badge"><x-icon name="lock" :size="11" />Archived</span>
                             </a>
