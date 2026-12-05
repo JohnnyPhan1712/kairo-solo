@@ -10,10 +10,13 @@
     $statuses = ['on_track' => 'On track', 'at_risk' => 'At risk', 'off_track' => 'Off track', 'on_hold' => 'On hold', 'complete' => 'Complete', 'dropped' => 'Dropped'];
 @endphp
 <div :data-route="color" class="shrink-0" x-data="projectHead(@js([
-        'id' => $project->id, 'name' => $project->name, 'color' => $project->route_color,
+        'id' => $project->id, 'name' => $project->name, 'color' => $project->route_color, 'owner' => $owner,
         'starred' => (bool) $project->members()->where('user_id', auth()->id())->value('starred'),
         'due' => $project->due_date?->toDateString(), 'workDays' => $project->work_days, 'timeTracking' => $project->time_tracking, 'archived' => (bool) $project->archived_at,
-    ]))" @time-tracking.window="timeTracking = $event.detail" @if ($owner) @open-project-settings.window="openSettings($event.detail)" @endif>
+    ]))" @time-tracking.window="timeTracking = $event.detail"
+     @star-changed.window="$event.detail.id === id && (starred = !!$event.detail.starred)"
+     @project-updated.window="$event.detail.id === id && ($event.detail.route && (color = $event.detail.route), $event.detail.name && (name = $event.detail.name))"
+     @if ($owner) @open-project-settings.window="openSettings($event.detail)" @endif>
     <div class="flex items-end justify-between gap-4 px-6 pt-3 max-md:flex-wrap max-md:gap-y-2">
         <div class="min-w-0">
             <h1 class="flex min-w-0 items-center gap-1.5 text-xl font-semibold tracking-tight">

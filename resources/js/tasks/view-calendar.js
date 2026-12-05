@@ -1,5 +1,5 @@
 // taskView: tab Calendar (Đợt 20).
-import { iso, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, reduceMotion, mondayOf, CAL_LANES, calFold } from './helpers.js';
+import { iso, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, reduceMotion, mondayOf, CAL_LANES, calFold, toastOf } from './helpers.js';
 
 // C1: Month scrolls on and on like Asana's, drawing CAL_WEEKS weeks from CAL_BEFORE weeks before the one it is drawn around
 const CAL_BEFORE = 6;
@@ -151,16 +151,12 @@ export default () => ({
         const fmt = (d) => this.st.fmtDue(d);
         return { x: this.tlX(from), w: this.tlX(to) - this.tlX(from) + this.dayW, label: from === to ? fmt(to) : fmt(from) + ' – ' + fmt(to) };
     },
-    // Right click on a bar or a task's row: its menu at the pointer (Asana)
-    tlMenuAt(e, t) {
-        this.tlMenu = { t, x: Math.min(e.clientX, innerWidth - 232), y: Math.min(e.clientY, innerHeight - 300) };
-    },
     async tlCopyLink(t) {
         try {
             await navigator.clipboard.writeText(`${location.origin}${location.pathname}?task=${t.id}`);
-            this.$dispatch('app-toast', 'Task link copied');
+            toastOf('Task link copied');
         } catch {
-            this.$dispatch('app-toast', { kind: 'error', text: 'Could not copy to the clipboard' });
+            toastOf({ kind: 'error', text: 'Could not copy to the clipboard' });
         }
     },
     // The < or > button (Asana's Gantt): scroll the bar into the middle, or its start near the left when it is too long

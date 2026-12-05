@@ -463,11 +463,14 @@ test('Documents: chọn nhiều và thao tác hàng loạt ở List và Cards, k
     await toast().getByRole('button', { name: /Undo/ }).click();
     await expect(catSec).not.toContainText(link2);
 
-    // Chuyển sang Cards: Ctrl+Click thẳng vào thẻ (kể cả vùng preview) -> hiện thanh nổi + ⋯ 1 mục cho Page -> nút ✕
+    // Chuyển sang Cards: Ctrl+Click thẳng vào thẻ (kể cả vùng preview) -> hiện thanh nổi (Delete đứng trước ⋯ như Asana) + ⋯ 1 mục cho Page -> nút ✕
     await page.getByRole('button', { name: 'Show as cards' }).click();
     const card = (name) => page.locator('li[data-doc-item]').filter({ hasText: name });
     await card(pgTitle).locator('a').click({ modifiers: ['Control'] });
     await expect(bar()).toContainText('1 item selected');
+    const delBox = await bar().getByRole('button', { name: 'Delete' }).boundingBox();
+    const moreBox = await bar().getByRole('button', { name: 'More actions' }).boundingBox();
+    expect(delBox && moreBox && delBox.x < moreBox.x).toBeTruthy();
     await bar().getByRole('button', { name: 'More actions' }).click();
     await expect(bar().getByRole('menuitem', { name: 'Attach to' })).toBeVisible();
     await expect(bar().getByRole('menuitem', { name: 'Duplicate page' })).toBeVisible();

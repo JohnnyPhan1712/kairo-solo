@@ -1,5 +1,6 @@
-// taskView: chọn nhiều việc, thanh thao tác hàng loạt (Đợt 20), hàng đang chọn bằng bàn phím (phím tắt nhóm 2).
-import { iso, MONTHS, dayNum, dayIso, listOrder } from './helpers.js';
+// taskView: chọn nhiều việc, thanh thao tác hàng loạt (Đợt 20, nâng cấp theo Asana 2026-12-05), hàng đang chọn bằng bàn phím (phím tắt nhóm 2).
+import { fmtMins, parseMins } from '../planner-days.js';
+import { iso, MONTHS, dayNum, dayIso, listOrder, fmtNumber, parseNumber, toastOf, autoInk } from './helpers.js';
 
 export default () => ({
     // ---- chọn nhiều (Đợt 12, như Asana): Ctrl/Cmd+click thêm hoặc bỏ, Shift+click chọn dải (List, Timeline;
@@ -229,11 +230,72 @@ export default () => ({
     get tlSelBand() {
         return this.tlSpanBar(this.selTasks);
     },
-    // Thanh chọn nhiều: chuyển section (của nơi đang xem) hoặc dự án, giao người, đặt hạn, xóa, hoàn thành, sao chép link
+    // ---- Thanh chọn nhiều chuẩn Asana (2026-12-05): tổng cột số (SUM), Move group (⇅), Move project, Assign, Due date,
+    // Delete, `...` (Mark complete/incomplete, Edit fields, Add collaborators, Copy task links, Convert to ›, Create dependency).
+    get bulkTotals() {
+        const list = this.selTasks;
+        if (!list.length) return [];
+        const cols = this.visibleCols.filter((c) => this.totalable(c));
+        // Ưu tiên Estimated time trước, rồi Actual time, rồi các field số đang bật (tối đa 2 mục có tổng khác 0)
+        const order = (c) => (c.key === 'estimate' ? 0 : c.key === 'actual' ? 1 : 2);
+        const cands = [...cols].sort((a, b) => order(a) - order(b));
+        if (this.type !== 'list' && !cands.some((c) => c.key === 'estimate') && list.some((t) => t.estimate > 0)) {
+            cands.unshift({ key: 'estimate', label: 'Estimated time' });
+        }
+        const out = [];
+        for (const c of cands) {
+            if (out.length >= 2) break;
+            if (c.key === 'estimate') {
+                const sum = list.reduce((n, t) => n + (t.estimate || 0), 0);
+                if (sum > 0) out.push(`Estimated time (SUM): ${this.st.fmtMins(sum)}`);
+            } else if (c.key === 'actual') {
+                const sum = list.reduce((n, t) => n + (this.st.timed(t) ? t.actual || 0 : 0), 0);
+                if (sum > 0) out.push(`Actual time (SUM): ${this.st.fmtSpent(sum)}`);
+            } else if (c.field) {
+                const nums = list.map((t) => t.values[c.key]).filter((v) => v !== '' && v != null && !Number.isNaN(+v)).map(Number);
+                const sum = nums.reduce((a, b) => a + b, 0);
+                if (nums.length && sum !== 0) {
+                    const text = c.field.format ? fmtNumber(sum, c.field.format) : (+sum.toFixed(2)).toLocaleString('en-US');
+                    out.push(`${c.label} (SUM): ${text}`);
+                }
+            }
+        }
+        return out;
+    },
+    // Nút 1 (⇅ Move tasks between groups): đổi nhóm đang hiện trên view (Section hoặc field single-select đang Group by)
+    get bulkGroupField() {
+        if (this.groupField && this.groupField.type === 'single_select') {
+            return this.st.fieldLocked(this.groupField) ? null : this.groupField;
+        }
+        return this.sectionField || null;
+    },
+    get bulkGroupOptions() {
+        const f = this.bulkGroupField;
+        if (!f) return [];
+        const base = f.options.map((o) => ({ key: o.id, label: o.name, color: f.system ? null : o.color }));
+        return f.system ? base : [...base, { key: '_none', label: 'No ' + f.name, color: null }];
+    },
+    bulkGroup(key, label) {
+        const f = this.bulkGroupField;
+        if (!f) return;
+        if (f.system === 'section') return this.bulkSection(key, label);
+        const list = this.selTasks.filter((t) => (f.scope === 'my' ? t.assignee === this.st.me : t.project === f.scope));
+        if (!list.length) return;
+        const val = this.groupValue(f, key);
+        const n = list.length;
+        this.st.undoable(list, ['values'], `${n} ${n === 1 ? 'task' : 'tasks'} moved to ${label}`, () => list.forEach((t) => this.st.setValue(t, f, val)));
+    },
     bulkSection(key, label) {
         // Việc con không có section của dự án (theo việc cha); ở My tasks thì có section riêng của tôi
         const list = this.selTasks.filter((t) => this.mode === 'my' || !t.parent);
-        this.st.undoable(list, ['values'], `${list.length} tasks moved to ${label}`, () => list.forEach((t) => this.st.setValue(t, this.sectionField, key)));
+        const n = list.length;
+        if (n) this.st.undoable(list, ['values'], `${n} ${n === 1 ? 'task' : 'tasks'} moved to ${label}`, () => list.forEach((t) => this.st.setValue(t, this.sectionField, key)));
+    },
+    get bulkCanProject() {
+        return this.selTasks.some((t) => !t.parent);
+    },
+    get bulkProjectTargets() {
+        return this.st.projects.filter((p) => !p.archived && ['owner', 'editor'].includes(p.role) && p.code !== this.code);
     },
     bulkProject(code) {
         // việc con theo dự án của việc cha; một toast Undo cho cả nhóm (kế hoạch Undo bước 6)
@@ -265,27 +327,284 @@ export default () => ({
         const list = this.selTasks;
         const undos = list.map((t) => this.st.remove(t));
         this.sel = [];
-        this.$dispatch('app-toast', { text: `${list.length} tasks deleted`, undo: async () => { for (const u of undos) await u() }, done: `${list.length} tasks restored` });
+        toastOf({ text: `${list.length} ${list.length === 1 ? 'task' : 'tasks'} deleted`, undo: async () => { for (const u of undos) await u() }, done: `${list.length} ${list.length === 1 ? 'task' : 'tasks'} restored` });
+    },
+    get bulkAllDone() {
+        return this.selTasks.length > 0 && this.selTasks.every((t) => t.status === 'done');
+    },
+    bulkToggleDone() {
+        if (!this.bulkAllDone) return this.bulkComplete();
+        const list = this.selTasks.filter((t) => t.status === 'done' && this.st.canRestore(t));
+        if (!list.length) return;
+        const n = list.length;
+        this.st.undoable(list, ['status', 'completedAt'], n === 1 ? 'Task marked incomplete' : `${n} tasks marked incomplete`, () => list.forEach((t) => this.st.toggleDone(t, true)));
     },
     bulkComplete() {
-        const list = this.selTasks.filter((t) => t.status !== 'done');
-        if (list.length) this.st.doneToast(list.map((t) => this.st.toggleDone(t, true)), list.length === 1 ? 'Task completed' : `${list.length} tasks completed`);
+        const list = this.selTasks.filter((t) => t.status !== 'done' && this.st.canRestore(t));
+        if (list.length) this.st.doneToast(list.map((t) => this.st.toggleDone(t, true)).filter(Boolean), list.length === 1 ? 'Task completed' : `${list.length} tasks completed`);
     },
     async bulkCopyLinks() {
         const links = this.sel.map((id) => `${location.origin}${location.pathname}?task=${id}`).join('\n');
         try {
             await navigator.clipboard.writeText(links);
-            this.$dispatch('app-toast', `${this.sel.length} task links copied`);
+            toastOf(this.sel.length === 1 ? 'Task link copied' : `${this.sel.length} task links copied`);
         } catch {
-            this.$dispatch('app-toast', { kind: 'error', text: 'Could not copy to the clipboard' });
+            toastOf({ kind: 'error', text: 'Could not copy to the clipboard' });
         }
     },
-    // Timeline: nối các việc đã chọn theo thứ tự hàng, việc dưới chờ việc trên
+    // ---- Edit fields (popover 2 cột neo trên thanh nổi, như Asana): Estimated time + 6 kiểu custom field
+    get bulkShowEstimate() {
+        return this.selTasks.length > 0 && (this.tracking || this.visibleCols.some((c) => c.key === 'estimate') || this.selTasks.some((t) => t.estimate != null));
+    },
+    get bulkEstLocked() {
+        return this.selTasks.every((t) => !this.st.canEstimate(t));
+    },
+    get bulkEstState() {
+        const vals = this.selTasks.map((t) => t.estimate ?? null);
+        const mixed = vals.some((v) => v !== vals[0]);
+        return { mixed, value: mixed ? null : vals[0], label: mixed ? 'Multiple Values' : fmtMins(vals[0]) };
+    },
+    bulkSetEstimate(el) {
+        const m = parseMins(el.value);
+        if (m !== null && !(m >= 5 && m <= 1440)) {
+            const s = this.bulkEstState;
+            el.value = s.mixed ? '' : fmtMins(s.value);
+            return toastOf({ kind: 'error', text: 'Type an estimate between 5m and 24h, for example 45m or 1h 30m' });
+        }
+        const ok = this.selTasks.filter((t) => this.st.canEstimate(t));
+        if (!ok.length) return toastOf({ kind: 'error', text: 'Estimated time is locked for the selected tasks' });
+        const skipped = this.selTasks.length - ok.length;
+        const n = ok.length;
+        const msg = (m === null ? `Estimated time cleared on ${n} ${n === 1 ? 'task' : 'tasks'}` : `Estimated time set to ${fmtMins(m)} on ${n} ${n === 1 ? 'task' : 'tasks'}`) + (skipped ? ` (${skipped} locked skipped)` : '');
+        this.st.undoable(ok, ['estimate'], msg, () => ok.forEach((t) => { t.estimate = m; this.st.touch(t); }));
+        el.value = m === null ? '' : fmtMins(m);
+    },
+    get bulkEditFields() {
+        const list = this.selTasks;
+        if (!list.length) return [];
+        const out = [];
+        const addScope = (scope) => {
+            if (scope !== 'my') {
+                const pts = this.st.pointsField(scope);
+                if (pts && list.some((t) => !t.milestone)) out.push(pts);
+            }
+            for (const f of this.st.scopeFields(scope).filter((x) => !x.system)) out.push(f);
+        };
+        if (this.mode === 'project') {
+            addScope(this.code);
+        } else {
+            addScope('my');
+            const projs = [...new Set(list.map((t) => t.project))];
+            if (projs.length === 1 && projs[0]) addScope(projs[0]);
+        }
+        return out;
+    },
+    get bulkHasEditFields() {
+        return this.bulkShowEstimate || this.bulkEditFields.length > 0;
+    },
+    bulkFieldTasks(f) {
+        return this.selTasks.filter((t) => {
+            if (f.system === 'points' && t.milestone) return false;
+            return f.scope === 'my' ? t.assignee === this.st.me : t.project === f.scope;
+        });
+    },
+    bulkFieldState(f) {
+        const list = this.bulkFieldTasks(f);
+        if (!list.length) return { mixed: false, value: f.type === 'multi_select' || f.type === 'people' ? [] : '' };
+        const norm = (t) => {
+            const v = t.values[f.id];
+            if (f.type === 'multi_select' || f.type === 'people') return JSON.stringify([...[].concat(v || [])].filter(Boolean).sort());
+            return String(v ?? '');
+        };
+        const first = norm(list[0]);
+        const mixed = list.some((t) => norm(t) !== first);
+        if (mixed) return { mixed: true, value: f.type === 'multi_select' || f.type === 'people' ? [] : '' };
+        return { mixed: false, value: list[0].values[f.id] ?? (f.type === 'multi_select' || f.type === 'people' ? [] : '') };
+    },
+    bulkMultiMark(f, id) {
+        const list = this.bulkFieldTasks(f);
+        if (!list.length) return 'none';
+        const hits = list.filter((t) => [].concat(t.values[f.id] || []).includes(id)).length;
+        return hits === list.length ? 'all' : hits > 0 ? 'some' : 'none';
+    },
+    bulkSetField(f, v) {
+        if (this.st.fieldLocked(f)) return toastOf({ kind: 'error', text: this.st.lockHint(f) });
+        const list = this.bulkFieldTasks(f);
+        if (!list.length) return;
+        const n = list.length;
+        this.st.undoable(list, ['values'], `${f.name} updated on ${n} ${n === 1 ? 'task' : 'tasks'}`, () => list.forEach((t) => this.st.setValue(t, f, Array.isArray(v) ? [...v] : v)));
+    },
+    bulkToggleMulti(f, id) {
+        if (this.st.fieldLocked(f)) return toastOf({ kind: 'error', text: this.st.lockHint(f) });
+        const list = this.bulkFieldTasks(f);
+        if (!list.length) return;
+        const remove = this.bulkMultiMark(f, id) === 'all';
+        const n = list.length;
+        this.st.undoable(list, ['values'], `${f.name} updated on ${n} ${n === 1 ? 'task' : 'tasks'}`, () => list.forEach((t) => {
+            const cur = [].concat(t.values[f.id] || []).filter(Boolean);
+            const next = remove ? cur.filter((x) => x !== id) : [...new Set([...cur, id])];
+            this.st.setValue(t, f, next);
+        }));
+    },
+    bulkAddOption(f, name) {
+        name = (name || '').trim();
+        if (!name || !this.st.canAddOption(f)) return;
+        let o = f.options.find((x) => x.name.toLowerCase() === name.toLowerCase());
+        if (!o) {
+            o = { id: 'o' + Math.random().toString(36).slice(2, 7), name, color: autoInk(f.options.length) };
+            window.taskSync.options(f, [...f.options, o]);
+        }
+        if (f.type === 'multi_select') this.bulkToggleMulti(f, o.id);
+        else this.bulkSetField(f, o.id);
+    },
+    bulkSetNumber(f, el) {
+        if (this.st.fieldLocked(f)) return;
+        const v = parseNumber(el.value);
+        if (v === null) {
+            const s = this.bulkFieldState(f);
+            el.value = s.mixed ? '' : this.st.fmtNum(f, s.value);
+            return;
+        }
+        const val = f.system === 'points' && v !== '' ? Math.max(0, v) : v;
+        this.bulkSetField(f, val);
+        el.value = this.st.fmtNum(f, val);
+    },
+    // ---- Add collaborators (popover gọn neo trên thanh nổi, BR02.04: Commenter trở lên)
+    get bulkCollabTasks() {
+        return this.selTasks.filter((t) => t.project && !t.deleted && this.st.canComment(t.project));
+    },
+    get bulkCollabPeople() {
+        const list = this.bulkCollabTasks;
+        if (!list.length) return [];
+        const sets = list.map((t) => this.st.members(t.project));
+        return sets[0].filter((n) => sets.every((s) => s.includes(n)));
+    },
+    get bulkCollabCommon() {
+        const list = this.bulkCollabTasks;
+        if (!list.length) return [];
+        return this.bulkCollabPeople.filter((n) => list.every((t) => t.collaborators.includes(n)));
+    },
+    bulkAddCollab(name) {
+        const todo = this.bulkCollabTasks.filter((t) => !t.collaborators.includes(name));
+        if (!todo.length) return;
+        const n = todo.length;
+        this.st.undoable(todo, ['collaborators'], `${name} added as collaborator on ${n} ${n === 1 ? 'task' : 'tasks'}`, () => todo.forEach((t) => {
+            t.collaborators.push(name);
+            this.st.touch(t);
+        }));
+    },
+    bulkRemoveCollab(name) {
+        const todo = this.bulkCollabTasks.filter((t) => t.collaborators.includes(name));
+        if (!todo.length) return;
+        const n = todo.length;
+        this.st.undoable(todo, ['collaborators'], `${name} removed as collaborator on ${n} ${n === 1 ? 'task' : 'tasks'}`, () => todo.forEach((t) => {
+            t.collaborators = t.collaborators.filter((x) => x !== name);
+            this.st.touch(t);
+        }));
+    },
+    // ---- Convert to › Task / Milestone / Subtask cho cả nhóm việc đang chọn
+    async bulkConvertTask() {
+        const list = this.selTasks.filter((t) => this.st.canDoc(t.project));
+        const subs = list.filter((t) => t.parent);
+        const ms = list.filter((t) => t.milestone);
+        if (!subs.length && !ms.length) return;
+        if (!subs.length) {
+            const n = ms.length;
+            return this.st.undoable(ms, ['milestone'], n === 1 ? `“${ms[0].title}” is a task again` : `${n} milestones converted to tasks`, () => ms.forEach((t) => this.st.setMilestone(t, false)));
+        }
+        const undoneSubs = [];
+        for (const t of subs) {
+            const old = t.parent?.id ?? null;
+            if (await this.st.setParent(t, null, false)) undoneSubs.push({ t, old });
+        }
+        const undoneMs = ms.filter((t) => t.milestone);
+        undoneMs.forEach((t) => this.st.setMilestone(t, false));
+        const count = new Set([...undoneSubs.map((x) => x.t.id), ...undoneMs.map((t) => t.id)]).size;
+        if (!count) return;
+        toastOf({
+            text: count === 1 ? 'Converted to task' : `${count} items converted to tasks`,
+            undo: async () => {
+                undoneMs.forEach((t) => this.st.setMilestone(t, true));
+                for (const s of [...undoneSubs].reverse()) await this.st.setParent(s.t, s.old, false);
+            },
+            done: 'Undone',
+        });
+    },
+    bulkConvertMilestone() {
+        const list = this.selTasks.filter((t) => !t.milestone && this.st.canDoc(t.project));
+        if (!list.length) return;
+        const n = list.length;
+        this.st.undoable(list, ['milestone', 'start'], n === 1 ? `“${list[0].title}” is now a milestone` : `${n} tasks converted to milestones`, () => list.forEach((t) => this.st.setMilestone(t, true)));
+    },
+    bulkConvertSubtask() {
+        const list = this.selTasks.filter((t) => this.st.canDoc(t.project));
+        if (!list.length) return;
+        window.dispatchEvent(new CustomEvent('parent-picker', { detail: list.length === 1 ? list[0] : list }));
+    },
+    // List và Gantt: nối các việc đã chọn theo thứ tự hàng, việc dưới chờ việc trên (cùng dự án, BR02.11)
+    get bulkCanDep() {
+        const list = this.selTasks;
+        if (!this.canOrder || !['list', 'timeline'].includes(this.type) || list.length < 2) return false;
+        const projs = new Set(list.map((t) => t.project));
+        return projs.size === 1 && !!list[0].project;
+    },
     bulkDeps() {
         const list = this.visibleOrder.filter((t) => this.sel.includes(t.id));
         const errs = list.slice(1).map((t, i) => this.st.addDep(t, list[i])).filter(Boolean);
         const made = list.length - 1 - errs.length;
-        this.$dispatch('app-toast', errs.length && !made ? { kind: 'error', text: errs[0] } : `${made} dependencies created${errs.length ? `, ${errs.length} skipped: ${errs[0]}` : ''}`);
+        toastOf(errs.length && !made ? { kind: 'error', text: errs[0] } : `${made} ${made === 1 ? 'dependency' : 'dependencies'} created${errs.length ? `, ${errs.length} skipped: ${errs[0]}` : ''}`);
+    },
+    // ---- Menu chuột phải thống nhất cho Task (2026-12-05, List / Board / Calendar / Gantt, chuẩn Asana)
+    taskMenuAt(e, t) {
+        if (!t || e.target.closest('input, textarea, [contenteditable]')) return;
+        e.preventDefault();
+        this.bulkPop = null;
+        const multi = this.sel.includes(t.id) && this.sel.length > 1;
+        if (!this.sel.includes(t.id)) this.sel = [];
+        const mx = Math.max(8, Math.min(e.clientX, innerWidth - 236));
+        const my = Math.max(8, Math.min(e.clientY, innerHeight - 360));
+        this.taskMenu = { multi, t, x: mx, y: my, toLeft: mx > innerWidth - 450, conv: false };
+    },
+    fitTaskMenu(el) {
+        if (!this.taskMenu || !el) return;
+        const r = el.getBoundingClientRect();
+        const nx = Math.max(8, Math.min(this.taskMenu.x, innerWidth - r.width - 8));
+        const ny = Math.max(8, Math.min(this.taskMenu.y, innerHeight - r.height - 8));
+        if (nx !== this.taskMenu.x) this.taskMenu.x = nx;
+        if (ny !== this.taskMenu.y) this.taskMenu.y = ny;
+        this.taskMenu.toLeft = nx + r.width + 190 > innerWidth;
+    },
+    taskUrl(t) {
+        return `${location.pathname}?task=${t.id}`;
+    },
+    // Add subtask từ menu chuột phải: nếu List/Gantt đang có sẵn danh sách việc con thì mở mũi tên và focus thẳng ô nhập;
+    // chưa có việc con (hoặc Board) thì mở panel và focus #sub-<id> như menu ⋯ panel
+    addSubtaskFromMenu(t) {
+        if (!t || t.parent || !this.st.canDoc(t.project)) return;
+        if (t.subtasks.length && (this.type === 'list' || this.type === 'timeline')) {
+            if (!this.subsOpen(t)) this.toggle('subFlip', t.id);
+            this.$nextTick(() => {
+                const sel = this.type === 'list' ? `[aria-label="Subtasks of ${CSS.escape(t.title)}"] input[name=sub]` : `input[aria-label="Add a subtask to ${CSS.escape(t.title)}"]`;
+                const el = [...document.querySelectorAll(sel)].find((x) => x.offsetParent);
+                if (el) return el.focus();
+                this.panel = t.id;
+                this.$nextTick(() => document.getElementById('sub-' + t.id)?.focus());
+            });
+            return;
+        }
+        this.panel = t.id;
+        this.$nextTick(() => {
+            const i = document.getElementById('sub-' + t.id);
+            i?.scrollIntoView({ block: 'center' });
+            i?.focus();
+        });
+    },
+    // Create follow-up task (như Asana): mở hộp + Create › Task điền sẵn tiêu đề + link tới việc gốc trong mô tả
+    followUpTask(t) {
+        const href = `${location.origin}${location.pathname}?task=${t.id}`;
+        window.dispatchEvent(new CustomEvent('quick-add', {
+            detail: { heading: 'Create follow-up task', title: `Follow up on "${t.title}"`, project: '', description: href },
+        }));
     },
     // The dates of the bar being dragged, else of the selected task (its details open, or the only one picked), like
     // Asana's Gantt: blue badges on the date axis over a grey bracket as wide as the bar, a thin line down to the bar.

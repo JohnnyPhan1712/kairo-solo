@@ -6,7 +6,7 @@
     $box = 'panel-slide mx-auto mt-[10vh] w-[480px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]';
 @endphp
 @if ($choices !== null)
-<div class="shrink-0" x-data="createMenu(@js($choices))" @quick-add.window="openTask()">
+<div class="shrink-0" x-data="createMenu(@js($choices))" @quick-add.window="openTask($event.detail)">
     <x-popover panel-class="w-56 p-1">
         <x-slot:trigger>
             <button type="button" class="btn btn-primary btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Create" title="Create">
@@ -39,7 +39,7 @@
     <div x-cloak x-show="dlg === 'task'" x-transition.opacity.duration.150ms class="{{ $dlg }}" @click.self="close()" @keydown.escape.stop="close()">
         <section role="dialog" aria-modal="true" aria-labelledby="cr-task-title" class="{{ $box }}">
             <header class="flex h-14 items-center gap-2 border-b border-line px-5">
-                <h2 id="cr-task-title" class="text-[15px] font-semibold">New task</h2>
+                <h2 id="cr-task-title" class="text-[15px] font-semibold" x-text="heading"></h2>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="close()" aria-label="Close"><x-icon name="x" :size="16" /></button>
             </header>
             <form class="flex flex-col gap-3.5 px-5 py-4" @submit.prevent="createTask()">
@@ -59,6 +59,8 @@
                         <option value="">Unassigned</option>
                         <template x-for="u in people" :key="u.id"><option :value="u.id" x-text="u.name"></option></template>
                     </select></label>
+                <label class="flex flex-col gap-1.5"><span class="text-[13px] font-semibold text-fg-2">Description</span>
+                    <textarea x-model="task.description" rows="2" class="input h-auto py-2 text-[13px]" placeholder="Add details or a link (optional)"></textarea></label>
                 <label class="flex items-center gap-2.5 text-[13px] text-fg-2"><input type="checkbox" x-model="task.milestone" class="size-4 accent-[var(--accent)]"><x-icon name="diamond" :size="14" class="text-fg-3" />Milestone</label>
                 <p x-show="err && dlg" x-cloak role="alert" class="flex items-center gap-1.5 text-[12px] text-danger"><x-icon name="circle-alert" :size="14" /><span x-text="err"></span></p>
                 <div class="flex items-center justify-end gap-2">

@@ -96,20 +96,39 @@ export default function register(Alpine) {
     const placeOf = (x) => String(x.project ?? '');
     Alpine.data('parentPicker', () => ({
         t: null,
+        items: [],
         q: '',
         found: null,
         ask: null,
         hi: 0,
-        open(t) {
-            if (t.subtasks.length) return this.$dispatch('app-toast', { kind: 'error', text: 'This task has its own subtasks. Move or remove them first.' });
-            Object.assign(this, { t, q: '', found: null, ask: null, hi: 0 });
+        open(arg) {
+            const arr = Array.isArray(arg) ? arg : arg ? [arg] : [];
+            const ok = arr.filter((x) => !x.subtasks?.length);
+            if (!ok.length) {
+                return this.$dispatch('app-toast', {
+                    kind: 'error',
+                    text: arr.length > 1 ? 'Selected tasks have their own subtasks. Move or remove them first.' : 'This task has its own subtasks. Move or remove them first.',
+                });
+            }
+            Object.assign(this, { t: ok[0], items: ok, q: '', found: null, ask: null, hi: 0 });
             this.$nextTick(() => this.$refs.q?.focus());
         },
+        close() {
+            this.t = this.ask = null;
+            this.items = [];
+        },
+        get multi() {
+            return this.items.length > 1;
+        },
         get list() {
-            const st = Alpine.store('tasks'), t = this.t;
-            const ok = (x) => x.id !== t.id && x.id !== t.parent?.id && !x.parent;
+            const st = Alpine.store('tasks'), items = this.items;
+            if (!items.length) return [];
+            const ids = new Set(items.map((x) => x.id));
+            const sharedParent = items.every((x) => x.parent?.id && x.parent.id === items[0].parent?.id) ? items[0].parent.id : null;
+            const ok = (x) => !ids.has(x.id) && x.id !== sharedParent && !x.parent;
+            const sameProj = items.every((x) => x.project === items[0].project) ? items[0].project : null;
             if (this.q.trim().length < 2)
-                return st.items.filter((x) => ok(x) && placeOf(x) === t.project && x.status !== 'done').slice(0, 8)
+                return st.items.filter((x) => ok(x) && (sameProj === null || placeOf(x) === sameProj) && x.status !== 'done').slice(0, 8)
                     .map((x) => ({ id: x.id, title: x.title, project: x.project, milestone: x.milestone, place: st.pname(x.project) }));
             return (this.found || []).filter((x) => ok(x) && !x.archived);
         },
@@ -120,11 +139,30 @@ export default function register(Alpine) {
             const r = await api('GET', '/search?type=tasks&q=' + encodeURIComponent(q)).catch(() => ({ tasks: [] }));
             if (q === this.q.trim()) this.found = r.tasks;
         },
-        pick(x) {
-            if (placeOf(x) !== this.t.project && !this.ask) return (this.ask = x);
-            const t = this.t;
-            this.t = this.ask = null;
-            Alpine.store('tasks').setParent(t, x.id);
+        async pick(x) {
+            const targetPlace = placeOf(x);
+            if (this.items.some((i) => i.project !== targetPlace) && !this.ask) return (this.ask = x);
+            const items = [...this.items];
+            this.close();
+            const st = Alpine.store('tasks');
+            if (items.length === 1) return st.setParent(items[0], x.id);
+            const done = [];
+            for (const item of items) {
+                const old = item.parent?.id ?? null;
+                if (old === x.id) continue;
+                const snap = old ? {} : { project: item.project, assignee: item.assignee, pos: item.pos, myPos: item.myPos, values: { ...item.values } };
+                if (await st.setParent(item, x.id, false)) done.push({ item, old, snap });
+            }
+            if (!done.length) return;
+            window.dispatchEvent(new CustomEvent('app-toast', {
+                detail: {
+                    text: `${done.length} ${done.length === 1 ? 'task is' : 'tasks are'} now subtasks of “${x.title}”`,
+                    undo: async () => {
+                        for (const d of [...done].reverse()) if (await st.setParent(d.item, d.old, false)) Object.assign(d.item, d.snap);
+                    },
+                    done: 'Undone',
+                },
+            }));
         },
     }));
 

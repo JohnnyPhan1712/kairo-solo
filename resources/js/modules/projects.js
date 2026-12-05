@@ -69,7 +69,7 @@ export default function register(Alpine) {
         star(r) {
             this.run(api('PATCH', `/projects/${r.id}/star`), ({ starred }) => {
                 r.starred = starred;
-                this.$dispatch('star-changed', { id: r.id, name: r.name, route: r.route, starred });
+                this.$dispatch('star-changed', { id: r.id, name: r.name, route: r.route, owner: r.role === 'owner', starred });
                 this.$dispatch('app-toast', starred ? `${r.name} is now in your sidebar` : `${r.name} removed from your sidebar`);
             });
         },
@@ -77,7 +77,7 @@ export default function register(Alpine) {
             this.menu = null;
             this.run(api('PATCH', `/projects/${r.id}`, { archived: !r.archived }), ({ archived }) => {
                 r.archived = archived;
-                this.$dispatch('star-changed', { id: r.id, name: r.name, route: r.route, starred: r.starred && !archived });
+                this.$dispatch('star-changed', { id: r.id, name: r.name, route: r.route, owner: r.role === 'owner', starred: r.starred && !archived });
                 this.$dispatch('app-toast', archived ? `${r.name} archived. It is read-only now` : `${r.name} is active again`);
             });
         },
@@ -93,7 +93,7 @@ export default function register(Alpine) {
                     undo: async () => {
                         await api('POST', `/undo/${res.batch_id}`);
                         this.rows.splice(at, 0, r);
-                        if (r.starred) this.$dispatch('star-changed', { id: r.id, name: r.name, route: r.route, starred: true });
+                        if (r.starred) this.$dispatch('star-changed', { id: r.id, name: r.name, route: r.route, owner: r.role === 'owner', starred: true });
                     },
                     done: `${r.name} restored`,
                 });
@@ -443,7 +443,7 @@ export default function register(Alpine) {
             showFlash(this);
         },
         get route() {
-            return { id: this.id, name: this.name, route: this.color };
+            return { id: this.id, name: this.name, route: this.color, owner: !!this.owner };
         },
         async patch(url, data, ok) {
             try {
@@ -545,8 +545,94 @@ export default function register(Alpine) {
             try {
                 this.name = (await api('PATCH', `/projects/${this.id}`, { name: draft })).name;
                 document.title = `${this.name} · Kairo`;
+                if (this.starred) this.$dispatch('star-changed', { ...this.route, starred: true });
             } catch (e) {
                 this.$dispatch('app-toast', { kind: 'error', text: e.message });
+            }
+        },
+    }));
+
+    // 2026-12-05: mục Starred trên thanh bên kèm menu chuột phải 6 mục chuẩn Asana (bỏ Rename & Add to portfolio)
+    const emit = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
+    Alpine.data('starredRail', (initial, active) => ({
+        open: (() => { try { return localStorage.getItem('kairo.starredOpen') !== '0' } catch { return true } })(),
+        list: initial,
+        active,
+        ctx: null, // { p, x, y, sub }
+        init() {
+            this.$watch('open', (v) => { try { localStorage.setItem('kairo.starredOpen', v ? '1' : '0') } catch {} });
+        },
+        syncStar(d) {
+            const prev = this.list.find((x) => x.id === d.id);
+            this.list = this.list.filter((p) => p.id !== d.id);
+            if (d.starred) {
+                this.list.push({ id: d.id, name: d.name, route: d.route, owner: d.owner ?? prev?.owner ?? false });
+                this.list.sort((a, b) => a.name.localeCompare(b.name));
+            }
+        },
+        syncProject(d) {
+            const p = this.list.find((x) => x.id === d.id);
+            if (!p) return;
+            if (d.route) p.route = d.route;
+            if (d.name) { p.name = d.name; this.list.sort((a, b) => a.name.localeCompare(b.name)); }
+            if (d.archived) this.list = this.list.filter((x) => x.id !== d.id);
+        },
+        openMenu(e, p) {
+            e.preventDefault();
+            this.ctx = { p, x: Math.max(8, Math.min(e.clientX, innerWidth - 232)), y: Math.max(8, Math.min(e.clientY, innerHeight - 260)), sub: false };
+        },
+        fitMenu(el) {
+            if (!this.ctx || !el) return;
+            const r = el.getBoundingClientRect();
+            const nx = Math.max(8, Math.min(this.ctx.x, innerWidth - r.width - 8));
+            const ny = Math.max(8, Math.min(this.ctx.y, innerHeight - r.height - 8));
+            if (nx !== this.ctx.x) this.ctx.x = nx;
+            if (ny !== this.ctx.y) this.ctx.y = ny;
+        },
+        share(p) {
+            this.ctx = null;
+            if (this.active === 'project:' + p.id) return emit('open-share');
+            location.href = `/projects/${p.id}?share=1`;
+        },
+        copyLink(p) {
+            this.ctx = null;
+            navigator.clipboard?.writeText(`${location.origin}/projects/${p.id}`).then(
+                () => emit('app-toast', 'Project link copied'),
+                () => emit('app-toast', 'Could not copy the link'),
+            );
+        },
+        async setColor(p, c) {
+            this.ctx = null;
+            try {
+                const r = await api('PATCH', `/projects/${p.id}`, { color: c });
+                p.route = r.color;
+                const sp = Alpine.store('tasks')?.project?.(String(p.id));
+                if (sp) sp.route = r.color;
+                emit('project-updated', { id: p.id, route: r.color });
+            } catch (e) {
+                emit('app-toast', { kind: 'error', text: e.message });
+            }
+        },
+        async unstar(p) {
+            this.ctx = null;
+            try {
+                const { starred } = await api('PATCH', `/projects/${p.id}/star`);
+                emit('star-changed', { id: p.id, name: p.name, route: p.route, owner: p.owner, starred });
+                emit('app-toast', `${p.name} removed from Starred`);
+            } catch (e) {
+                emit('app-toast', { kind: 'error', text: e.message });
+            }
+        },
+        async archive(p) {
+            this.ctx = null;
+            try {
+                await api('PATCH', `/projects/${p.id}`, { archived: true });
+                this.list = this.list.filter((x) => x.id !== p.id);
+                emit('project-updated', { id: p.id, archived: true });
+                if (this.active === 'project:' + p.id) return location.reload();
+                emit('app-toast', `${p.name} archived. It is read-only now`);
+            } catch (e) {
+                emit('app-toast', { kind: 'error', text: e.message });
             }
         },
     }));

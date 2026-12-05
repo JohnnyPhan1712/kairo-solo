@@ -1,8 +1,8 @@
 {{-- Board: one card (`t` in column `g`). $cell: JS for the swimlane cell it is in (`null` without a subgroup); a drop or
      Move up / Move down works inside it and sets both fields. --}}
-<article class="board-card group/card row-hover flex cursor-pointer flex-col rounded-lg border border-line bg-panel" tabindex="0" :draggable="canOrder" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
+<article data-task-item class="board-card group/card row-hover flex cursor-pointer flex-col rounded-lg border border-line bg-panel" tabindex="0" :draggable="canOrder" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
          @dragover.prevent="drag && (over = g.key, rowAt($event, t))" @drop.prevent.stop="dropRow(t, g, {{ $cell }})"
-         :class="[cardClass, drag === t.id && 'opacity-50', sel.includes(t.id) && '!border-accent !bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[0_2px_0_var(--accent)]' : 'shadow-[0_-2px_0_var(--accent)]')]" @click.capture="modClick($event, t, false)" @click="$event.target.closest('button, input, [data-card-edit]') || rowClick($event, t, false)" @keydown.enter="$event.target === $el && (panel = t.id)">
+         :class="[cardClass, drag === t.id && 'opacity-50', sel.includes(t.id) && '!border-accent !bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[0_2px_0_var(--accent)]' : 'shadow-[0_-2px_0_var(--accent)]')]" @click.capture="modClick($event, t, false)" @click="$event.target.closest('button, input, [data-card-edit]') || rowClick($event, t, false)" @contextmenu="taskMenuAt($event, t)" @keydown.enter="$event.target === $el && (panel = t.id)">
     <div class="flex items-start gap-2">
         <x-task-check class="mt-px" />
         <p class="min-w-0 font-medium leading-snug" :class="[t.status === 'done' && 'text-fg-3 line-through', board.wrapTaskName ? '[overflow-wrap:anywhere]' : 'truncate']" x-text="t.title" :title="board.wrapTaskName ? null : t.title"></p>
@@ -78,7 +78,7 @@
     <div x-show="t.subtasks.length && boardSubsOpen(t)" x-cloak class="-mx-1 border-t border-line pt-1" data-card-edit>
         <ul class="flex flex-col" :aria-label="'Subtasks of ' + t.title">
             <template x-for="s in subsShown(t)" :key="s.id">
-                <li class="group/sub flex h-7 min-w-0 items-center gap-1.5 rounded px-1 text-[12px] hover:bg-hover" x-data="{ ed: false }">
+                <li data-task-item class="group/sub flex h-7 min-w-0 items-center gap-1.5 rounded px-1 text-[12px] hover:bg-hover" x-data="{ ed: false }" @contextmenu.stop="const st = $store.tasks.get(s.id); st && taskMenuAt($event, st)">
                     <button type="button" class="shrink-0 hover:text-ok" :class="s.done ? 'text-ok' : 'text-fg-3'" @click="s.done = !s.done" :disabled="!$store.tasks.canRestore(t)" :aria-label="(s.done ? 'Mark as not done: ' : 'Mark complete: ') + s.title">
                         <span x-show="!s.done"><x-icon name="circle" :size="13" /></span><span x-show="s.done" x-cloak><x-icon name="circle-check" :size="13" /></span>
                     </button>

@@ -131,7 +131,7 @@
                                 {{-- Đợt 12: Ctrl/Cmd+click ô tên chọn thêm, Shift+click chọn dải --}}
                                 {{-- A subtask (sub) is indented so its check sits under its parent's name; it reorders among its parent's
                                      subtasks (drag onto one, or Move up / Move down), or drags out of or into a parent --}}
-                                <div class="flex h-full min-w-0 flex-1 items-center gap-2 pr-2" :class="r.sub ? 'pl-[50px]' : 'pl-1.5'" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, r.t)" @click="$event.target.closest('button, input, a') || rowClick($event, r.t)" @contextmenu.prevent="tlMenuAt($event, r.t)">
+                                <div data-task-item class="flex h-full min-w-0 flex-1 items-center gap-2 pr-2" :class="r.sub ? 'pl-[50px]' : 'pl-1.5'" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, r.t)" @click="$event.target.closest('button, input, a') || rowClick($event, r.t)" @contextmenu="taskMenuAt($event, r.t)">
                                     <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder" x-bind:data-open="open ? '' : null">
                                         <x-slot:trigger>
                                             <button type="button" x-bind:data-grip="r.t.id" class="grid h-6 w-4 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/tlrow:opacity-100" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder ' + r.t.title" title="Drag to reorder, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
@@ -260,7 +260,7 @@
                             <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-bar group/bar pointer-events-auto absolute top-1.5 flex h-6 items-center rounded-md"
                                     :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', (sel.includes(r.t.id) || pick === r.t.id || panel === r.t.id) && 'is-selected', tlCrit.ids.includes(r.t.id) && 'is-critical']"
                                     :style="'left:' + tlBar(r.t).x + 'px; width:' + tlBar(r.t).w + 'px'"
-                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" @contextmenu.prevent="tlMenuAt($event, r.t)" @pointerenter="tlBarHot = r.t.id" @pointerleave="tlBarHot === r.t.id && (tlBarHot = null)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + '. Open details'" :title="r.t.title">
+                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" data-task-item @contextmenu="taskMenuAt($event, r.t)" @pointerenter="tlBarHot = r.t.id" @pointerleave="tlBarHot === r.t.id && (tlBarHot = null)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + '. Open details'" :title="r.t.title">
                                 {{-- Hovered (Asana's Gantt): a grip inside each end, a dot on each side; the one before links a task this
                                      one waits for, the one after a task that waits for this one --}}
                                 <span x-show="canOrder" class="tl-edge left-0" @pointerdown.stop="tlDown($event, r.t, 'start')" title="Drag to change the start date"></span>
@@ -286,7 +286,7 @@
                             <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-ms group/bar pointer-events-auto absolute top-[9px] size-[18px]"
                                     :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', (sel.includes(r.t.id) || pick === r.t.id || panel === r.t.id) && 'is-selected', tlCrit.ids.includes(r.t.id) && 'is-critical']"
                                     :style="'left:' + (tlBar(r.t).x - 9) + 'px'"
-                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" @contextmenu.prevent="tlMenuAt($event, r.t)" @pointerenter="tlBarHot = r.t.id" @pointerleave="tlBarHot === r.t.id && (tlBarHot = null)" :aria-label="'Milestone ' + r.t.title + ', ' + $store.tasks.fmtDue(r.t.due) + '. Open details'">
+                                    @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" data-task-item @contextmenu="taskMenuAt($event, r.t)" @pointerenter="tlBarHot = r.t.id" @pointerleave="tlBarHot === r.t.id && (tlBarHot = null)" :aria-label="'Milestone ' + r.t.title + ', ' + $store.tasks.fmtDue(r.t.due) + '. Open details'">
                                 <span class="tl-ms-shape"></span>
                                 <span class="tl-ms-name pointer-events-none absolute top-1/2 left-9 -translate-y-1/2 whitespace-nowrap text-[12px] font-medium" :class="r.t.status === 'done' && 'text-fg-3 line-through'" x-text="r.t.title"></span>
                             </button>
@@ -309,21 +309,7 @@
                 <div class="shrink-0 bg-[repeating-linear-gradient(to_bottom,transparent_0_35px,var(--line)_35px_36px)]" :style="'width:' + tlWidth + 'px'"></div>
             </div>
 
-            {{-- Right-click menu of a bar or a task's row (Asana): at the pointer; Esc, scrolling or a click elsewhere closes it --}}
-            <template x-if="tlMenu">
-                <ul role="menu" :aria-label="'Actions for ' + tlMenu.t.title" class="fixed z-50 w-56 rounded-lg border border-line bg-panel p-1 text-[13px] shadow-lg" :style="'left:' + tlMenu.x + 'px; top:' + tlMenu.y + 'px'"
-                    x-init="$nextTick(() => $el.querySelector('button').focus())" @click.outside="tlMenu = null" @keydown.escape.window="tlMenu = null" @scroll.window.capture="tlMenu = null" @click="$event.target.closest('button') && (tlMenu = null)">
-                    <li><button type="button" role="menuitem" class="tl-menu-item" @click="panel = tlMenu.t.id"><x-icon name="panel-right" :size="15" class="text-fg-3" />Open task details</button></li>
-                    <li x-show="canOrder"><button type="button" role="menuitem" class="tl-menu-item" @click="$store.tasks.toggleDone(tlMenu.t)"><x-icon name="circle-check" :size="15" class="text-fg-3" /><span x-text="tlMenu.t.status === 'done' ? 'Mark incomplete' : 'Mark complete'"></span></button></li>
-                    <li x-show="canOrder && !tlMenu.t.parent"><button type="button" role="menuitem" class="tl-menu-item" @click="(t => Promise.resolve($store.tasks.duplicate(t)).then((c) => c && (panel = c.id)))(tlMenu.t)"><x-icon name="copy" :size="15" class="text-fg-3" />Duplicate task</button></li>
-                    <li x-show="canOrder"><button type="button" role="menuitem" class="tl-menu-item" @click="(t => ($store.tasks.setMilestone(t, !t.milestone), $dispatch('app-toast', t.milestone ? '“' + t.title + '” is now a milestone' : '“' + t.title + '” is a task again')))(tlMenu.t)"><x-icon name="diamond" :size="15" class="text-fg-3" /><span x-text="tlMenu.t.milestone ? 'Convert to task' : 'Convert to milestone'"></span></button></li>
-                    <li x-show="canOrder && tlMenu.t.due"><button type="button" role="menuitem" class="tl-menu-item" @click="tlClear(tlMenu.t)"><x-icon name="calendar-x" :size="15" class="text-fg-3" />Clear dates</button></li>
-                    <li><button type="button" role="menuitem" class="tl-menu-item" @click="tlCopyLink(tlMenu.t)"><x-icon name="link" :size="15" class="text-fg-3" />Copy task link</button></li>
-                    {{-- Goes to Trash with Undo in the toast (UC12.01), like the details panel --}}
-                    <li x-show="canOrder" class="my-1 border-t border-line"></li>
-                    <li x-show="canOrder"><button type="button" role="menuitem" class="tl-menu-item text-danger" @click="(t => ($dispatch('app-toast', { text: '“' + t.title + '” deleted', undo: $store.tasks.remove(t), done: '“' + t.title + '” restored' }), panel === t.id && (panel = null)))(tlMenu.t)"><x-icon name="trash-2" :size="15" />Delete task</button></li>
-                </ul>
-            </template>
+            {{-- Menu chuột phải của thanh và dòng việc nay hợp nhất tại shared/task-context-menu.blade.php (2026-12-05) --}}
 
             {{-- The link being drawn, over the bars --}}
             <svg x-show="tlLink" class="pointer-events-none absolute inset-y-0 z-10 h-full overflow-visible" :style="{ left: tlLeft + 'px', width: tlWidth + 'px' }" aria-hidden="true">
