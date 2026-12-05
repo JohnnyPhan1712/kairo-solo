@@ -147,9 +147,10 @@ class MeetingAiService
             ])->values()->all();
 
         if ($m->page) {
-            $this->docs->updatePage($m->page, $m->user, ['content' => $doc]);
+            // AI viết lại biên bản luôn tách thành phiên bản mới để không ghi đè bản chỉnh tay trước đó
+            app(PageVersionService::class)->forceNew(null, fn () => $this->docs->updatePage($m->page, $m->user, ['content' => $doc]));
         } else {
-            $page = $this->docs->createPage($m->project ?? $m->user, $m->user, ['title' => $m->title, 'icon' => 'video', 'content' => $doc]);
+            $page = app(PageVersionService::class)->forceNew(null, fn () => $this->docs->createPage($m->project ?? $m->user, $m->user, ['title' => $m->title, 'icon' => 'video', 'content' => $doc]));
             $m->page_id = $page->id;
         }
         $m->fill(['status' => 'ready', 'error' => null, 'suggestions' => $suggestions])->save();

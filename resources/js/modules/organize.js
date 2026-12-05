@@ -11,12 +11,6 @@ import { api, iso, keepAlive, stamp } from '../common/utils.js';
 import { pending } from '../tasks/helpers.js';
 
 const local = (when) => (when ? stamp(new Date(when)) : '');
-const docText = (n) => {
-    if (!n) return '';
-    if (typeof n === 'string') return n.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    const walk = (x) => (x.text || '') + (x.content || []).map(walk).join('') + (['paragraph', 'heading', 'blockquote', 'codeBlock', 'tableRow'].includes(x.type) ? '\n' : '');
-    return walk(n).replace(/\n\s*\n+/g, '\n').trim();
-};
 
 export default function register(Alpine) {
     const state = window.taskState;
@@ -500,20 +494,26 @@ export default function register(Alpine) {
     const pqueue = new Set();
     const fqueue = new Set();
     const busy = new Set();
+    const inflight = new Map();
     let timer;
     async function drain(set, send, recover) {
         for (const x of [...set]) {
             if (busy.has(x)) continue; // đang gửi: lần chạy sau lấy tiếp
             set.delete(x);
             busy.add(x);
-            try {
-                await send(x);
-            } catch (e) {
-                if (!e.shown) fail(e);
-                await recover(x, e);
-            } finally {
-                busy.delete(x);
-            }
+            const run = (async () => {
+                try {
+                    await send(x);
+                } catch (e) {
+                    if (!e.shown) fail(e);
+                    await recover(x, e);
+                } finally {
+                    busy.delete(x);
+                    inflight.delete(x);
+                }
+            })();
+            inflight.set(x, run);
+            await run;
         }
     }
     async function flush() {
@@ -855,32 +855,15 @@ export default function register(Alpine) {
                 if (!stop && 'version' in r && r.version !== p.version) return refreshPage(p);
             }).catch(() => {});
         },
-        // Rà soát P6: 20 phiên bản mỗi trang; next là trang kế tiếp (Show older)
-        async pageHistory(p, page = 1) {
-            const res = await api('GET', `/pages/${p.id}/history?page=${page}`);
-            const rows = res.data.map((r) => {
-                const title = 'title' in (r.old || {});
-                const body = 'content' in (r.old || {});
-                const what = r.action === 'created' ? 'Created the page'
-                    : r.action === 'restored' ? 'Restored an earlier version'
-                    : title && body ? 'Edited the title and the text'
-                    : title ? 'Edited the title' : 'Edited the text';
-                return { id: r.id, by: label(r.user) || 'System', at: local(r.at) || r.at, what, text: docText(r.new?.content) };
-            });
-            return { rows, next: res.next_page_url ? page + 1 : null };
+        // 2026-12-05: đẩy ngay thay đổi chưa lưu của page trước khi mở modal Version History
+        async flushPage(p) {
+            if (!p || p.conflict || !psynced.has(p.id)) return;
+            if (inflight.has(p)) await inflight.get(p);
+            if (psynced.get(p.id) !== pshape(p)) pqueue.add(p);
+            clearTimeout(timer);
+            await flush();
         },
-        async restorePage(p, r) {
-            try {
-                await api('POST', `/audit-logs/${r.id}/restore`, { confirm: true });
-                const { page } = await api('GET', `/pages/${p.id}`);
-                adoptPage(p, page);
-                toast('Page restored to the version of ' + r.by);
-                return await this.pageHistory(p);
-            } catch (e) {
-                fail(e);
-                return null;
-            }
-        },
+        adoptPage,
         // UC04.07: chỉ đọc t.id, t.project trước await để x-effect của panel chỉ nạp lại khi đổi việc hoặc đổi dự án
         async comments(t) {
             const id = t.id;

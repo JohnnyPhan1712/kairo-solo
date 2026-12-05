@@ -12,7 +12,6 @@ export default function register(Alpine, cfg) {
         doneNext: cfg.doneNext ?? null, // P1 (2026-11-19): con trỏ trang việc đã xong kế tiếp, null là đã nạp hết
         doneLoading: false,
         blocks: cfg.blocks || [], // time blocks as placed in Schedule: { task, start, end }
-        pageHist: false, // the History drawer of the open page
         tz: cfg.tz || '', // the Profile's time zone (the real app); the date picker's "today" follows it
         people: cfg.people || {}, // id -> nhãn người (trang thật); Field access chọn người theo nhãn, gửi id
         projects: cfg.projects,

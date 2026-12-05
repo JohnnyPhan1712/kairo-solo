@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Jobs\PushGoogleCalendar;
 use App\Models;
 use App\Services\AuditService;
+use App\Services\PageVersionService;
 use App\View\Composers\AppShellComposer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -25,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(AuditService::class); // giữ lô đang mở trong một request
+        $this->app->singleton(PageVersionService::class); // giữ cờ skip/forceNew trong một request
         Passport::$deviceCodeGrantEnabled = false; // MCP chỉ dùng authorization code, không cần đăng nhập bằng mã thiết bị
     }
 

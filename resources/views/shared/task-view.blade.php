@@ -718,7 +718,7 @@
     {{-- 2026-11-24: Full screen phủ cả cửa sổ như panel việc (fixed inset-0); Esc thoát khi không có gì khác bắt Esc
          (menu, ô tìm, Version history tự chặn hoặc đóng trước) --}}
     <div class="relative flex min-h-0 flex-1 flex-col" :class="pageFull && '!fixed inset-0 z-40 bg-bg'" x-data="editor(p, { field: 'content', text: 'contentText', label: 'Page text', pageComments: true, readOnly: !$store.tasks.canDoc(p.scope === 'my' ? '' : p.scope) })"
-         @keydown.escape.window="pageFull && !$event.defaultPrevented && !$store.tasks.pageHist && setFull(false)">
+         @keydown.escape.window="pageFull && !$event.defaultPrevented && !$store.pageHistory.open && setFull(false)">
         <div class="flex h-12 shrink-0 items-center gap-1 border-b border-line px-4">
             {{-- Đợt 23 (như Asana): nút quay lại chỉ có icon; bên phải là ô tìm, History (icon, rê chuột thấy lúc lưu) và "..." --}}
             <template x-if="type === 'documents'">
@@ -734,8 +734,10 @@
                 <button type="button" x-show="p.scope !== 'my'" class="btn btn-quiet btn-sm" :class="cmt.open && 'bg-hover text-fg'" @click="cmt.open = !cmt.open" :aria-expanded="cmt.open" aria-controls="page-comments">
                     <x-icon name="message-square" :size="15" />Comments<span x-show="openCount" class="num text-fg-3" x-text="openCount"></span>
                 </button>
-                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="$store.tasks.pageHist = !$store.tasks.pageHist" :aria-expanded="$store.tasks.pageHist" aria-controls="page-history" aria-label="Version history"
-                        :title="'Saved, edited ' + $store.tasks.fmtWhen(new Date(p.updatedAt)) + '. Version history'"><x-icon name="history" :size="16" /></button>
+                <button type="button" class="btn btn-quiet btn-icon btn-sm"
+                        @click="$store.pageHistory.show(p, { canEdit, flush: async () => { flushDirty(); await window.taskSync?.flushPage(p); }, onRestored: (fresh) => window.taskSync?.adoptPage(p, fresh) })"
+                        :aria-expanded="$store.pageHistory.open && $store.pageHistory.page?.id === p.id" aria-controls="page-history-modal" aria-label="Version history"
+                        :title="(p.unsaved ? 'Unsaved changes · ' : 'Saved · ' + $store.tasks.fmtWhen(new Date(p.updatedAt)) + '. ') + 'Click to open version history.'"><x-icon name="history" :size="16" /></button>
                 <button type="button" x-show="!seek.open" class="btn btn-quiet btn-icon btn-sm" @click="seek.open = true; $nextTick(() => $refs.seekQ.focus())" aria-label="Search this page" title="Search this page"><x-icon name="search" :size="16" /></button>
                 <div x-show="seek.open" x-cloak class="flex h-8 w-72 items-center gap-1 rounded-md border border-accent bg-bg pl-2 pr-1" role="search"
                      @keydown.escape.stop.prevent="seekClose()">
@@ -859,72 +861,9 @@
                 <button type="button" x-show="canComment" class="tb-btn" @click="startComment()" aria-label="Add comment" title="Add comment"><x-icon name="message-square" :size="16" /></button>
             </div></template>
         </div>
-        {{-- Page History (UC12.02): one row per save (saves within 5 minutes count as one), newest first. View shows that
-             version read-only; Restore this version puts it back as a new save, so nothing is lost (BR12.04). --}}
-        <aside id="page-history" x-show="$store.tasks.pageHist" x-cloak x-transition:enter.duration.150ms aria-label="Page history"
-               class="absolute inset-y-0 right-0 z-30 flex w-[380px] max-w-full flex-col border-l border-line-strong bg-panel shadow-[-18px_0_40px_-20px_var(--shade)]"
-               @keydown.escape.window="$store.tasks.pageHist && ($store.tasks.pageHist = false)"
-               x-effect="$store.tasks.pageHist ? (state === 'idle' && load()) : (state = 'idle')"
-               x-data="{ view: null, ask: null, state: 'idle', timer: null,
-                    load() {
-                        this.state = 'loading'; this.view = this.ask = null; clearTimeout(this.timer);
-                        if (window.taskSync) return window.taskSync.pageHistory(p).then((r) => { this.rows = r.rows; this.next = r.next; this.state = 'ready' }, () => this.state = 'error');
-                        this.timer = setTimeout(() => this.state = 'ready', 450);
-                    },
-                    async restore(r) {
-                        if (window.taskSync) {
-                            const res = await window.taskSync.restorePage(p, r);
-                            if (res) { this.rows = res.rows; this.next = res.next; this.ask = null; }
-                            return;
-                        }
-                        this.rows.unshift({ id: 'v' + Date.now(), by: this.$store.tasks.me, at: this.$store.tasks.now.toISOString(), what: 'Restored the version of ' + r.by, text: r.text, fresh: true });
-                        this.ask = null;
-                        this.$dispatch('app-toast', 'Page restored to the version of ' + r.by);
-                    },
-                    async older() {
-                        const res = await window.taskSync.pageHistory(p, this.next).catch(() => null);
-                        if (res) { this.rows.push(...res.rows); this.next = res.next; }
-                    },
-                    get shown() { return this.rows },
-                    rows: [], next: null }">
-            <header class="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
-                <h2 class="text-[14px] font-semibold">History</h2>
-                <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="$store.tasks.pageHist = false" aria-label="Close history"><x-icon name="x" :size="16" /></button>
-            </header>
-            <div x-show="state === 'loading' || state === 'idle'" class="flex flex-col gap-4 p-4" aria-busy="true" aria-label="Loading history">
-                @foreach ([62, 48, 70] as $w)
-                    <div class="flex flex-col gap-2"><div class="skeleton h-3" style="width: {{ $w }}%"></div><div class="skeleton h-3 w-1/3"></div></div>
-                @endforeach
-            </div>
-            <div x-show="state === 'error'" x-cloak role="alert" class="m-3 flex items-start gap-3 rounded-lg border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3.5">
-                <x-icon name="triangle-alert" :size="16" class="mt-0.5 text-warn" />
-                <div class="text-[13px]"><p class="font-semibold">The history could not be loaded</p><p class="mt-0.5 text-fg-2">Check your connection. The page itself is up to date.</p>
-                    <x-btn size="sm" icon="refresh-cw" class="mt-2.5" @click="load()">Try again</x-btn></div>
-            </div>
-            <ol x-show="state === 'ready'" x-cloak class="flex-1 overflow-y-auto p-3">
-                <template x-for="(r, i) in shown" :key="r.id">
-                    <li class="border-b border-line py-3 last:border-b-0" :class="r.fresh && 'hist-new'">
-                        <p class="text-[13px]"><span class="font-semibold" x-text="r.by"></span> <span class="text-fg-2" x-text="r.what.charAt(0).toLowerCase() + r.what.slice(1)"></span></p>
-                        <p class="text-[12px] text-fg-3 num" x-text="$store.tasks.fmtWhen(new Date(r.at)) + (i === 0 ? ' · current version' : '')"></p>
-                        <div x-show="r.text" class="mt-1.5 flex gap-2">
-                            <button type="button" class="btn btn-quiet btn-sm -ml-2" @click="view = view === r.id ? null : r.id" :aria-expanded="view === r.id" x-text="view === r.id ? 'Hide this version' : 'View this version'"></button>
-                            <button type="button" x-show="i > 0 && (p.scope === 'my' || $store.tasks.canEdit(code))" class="btn btn-quiet btn-sm" @click="ask = r.id">Restore this version</button>
-                        </div>
-                        <p x-show="view === r.id" x-transition:enter.duration.150ms class="mt-1.5 rounded-md border border-line bg-bg p-2.5 text-[13px] text-fg-2" x-text="r.text"></p>
-                        <div x-show="ask === r.id" x-cloak class="mt-2 flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3 text-[13px]">
-                            <x-icon name="triangle-alert" :size="15" class="mt-0.5 text-warn" />
-                            <div><p>This replaces the current text with the version from <span x-text="r.by"></span>. The current one stays here in History.</p>
-                                <div class="mt-2 flex gap-2"><button type="button" class="btn btn-primary btn-sm" @click="restore(r)">Restore anyway</button>
-                                    <button type="button" class="btn btn-sm" @click="ask = null">Cancel</button></div></div>
-                        </div>
-                    </li>
-                </template>
-                <li x-show="shown.length < 2" class="pt-3 text-[13px] text-fg-3">No earlier versions yet. Each save adds a row here.</li>
-                <li x-show="next" class="pt-3"><button type="button" class="btn btn-quiet btn-sm -ml-2" @click="older()">Show older</button></li>
-            </ol>
-        </aside>
     </div>
 </template>
+@include('shared.page-version-modal')
 
 @include('shared.dashboard')
 @include('shared.overview')

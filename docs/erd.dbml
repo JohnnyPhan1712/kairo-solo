@@ -458,6 +458,19 @@ Table pages {
   }
 }
 
+Table page_versions {
+  id bigint [pk, increment]
+  page_id bigint [not null]
+  user_id bigint [note: 'NULL = hệ thống / Kairo AI']
+  title varchar(255) [not null, default: '']
+  content json [note: 'ảnh chụp nội dung Tiptap của phiên bản']
+  saved_at timestamp [not null, note: 'lúc lưu cuối cùng trong cửa sổ 30 phút']
+  created_at timestamp [not null, note: 'lúc mở cửa sổ 30 phút của phiên bản']
+  Indexes {
+    (page_id, id)
+  }
+}
+
 Table attachments {
   id bigint [pk, increment]
   attachable_type varchar(20) [not null, note: 'morph: task | page | project | user']
@@ -736,6 +749,8 @@ Ref: views.project_id > projects.id [delete: cascade]
 Ref: pages.user_id > users.id [delete: cascade]
 Ref: pages.project_id > projects.id [delete: cascade]
 Ref: pages.creator_id > users.id [delete: restrict]
+Ref: page_versions.page_id > pages.id [delete: cascade]
+Ref: page_versions.user_id > users.id [delete: set null]
 Ref: attachments.creator_id > users.id [delete: restrict]
 
 Ref: calendar_sources.user_id > users.id [delete: cascade]
@@ -794,6 +809,7 @@ TableGroup to_chuc_viec [color: #9A7BC4] {
 
 TableGroup tai_lieu [color: #B8695E] {
   pages
+  page_versions
   attachments
 }
 

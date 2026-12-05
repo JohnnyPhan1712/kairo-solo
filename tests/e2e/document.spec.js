@@ -499,3 +499,102 @@ test('Documents: chọn nhiều và thao tác hàng loạt ở List và Cards, k
         await vctx.close();
     }
 });
+
+// 2026-12-05: Modal Version History chuẩn Asana (2 cột: Rich Text chỉ đọc bên trái, nhóm ngày + badge Current bên phải, Restore ngay ở đáy)
+test('Page: modal Version History chuẩn Asana xem Rich Text bản cũ, khôi phục ngay và chỉ đọc cho Viewer', async ({ page, browser }) => {
+    const v1Title = uniq('Spec V1');
+    const v1Heading = uniq('Heading V1');
+    const v1Body = uniq('Body V1');
+    const v2Title = uniq('Spec V2');
+    const v2Body = uniq('Body V2');
+
+    // 1. Owner tạo page ở dự án 1 có Heading + đoạn văn
+    await page.goto('/projects/1?view=documents');
+    const created = page.waitForResponse((r) => r.request().method() === 'POST' && /\/pages$/.test(r.url()));
+    await page.getByRole('button', { name: 'Upload, add a link or a page' }).click();
+    await page.getByRole('button', { name: /^New page/ }).click();
+    const { page: createdPage } = await (await created).json();
+
+    await page.getByRole('textbox', { name: 'Page title' }).fill(v1Title);
+    const editor = page.getByRole('textbox', { name: 'Page text' });
+    await editor.click();
+    const saved1 = page.waitForResponse(savedWith(v1Body));
+    await editor.pressSequentially(`# ${v1Heading}`);
+    await editor.press('Enter');
+    await editor.pressSequentially(v1Body);
+    expect((await saved1).ok()).toBeTruthy();
+
+    // 2. Editor sửa cùng page -> tách thành phiên bản thứ 2 (khác tác giả)
+    const ectx = await browser.newContext({ storageState: authFile('editor') });
+    try {
+        const ep = await ectx.newPage();
+        await ep.goto(`/projects/1?view=documents&page=${createdPage.id}`);
+        await expect(ep.getByRole('textbox', { name: 'Page title' })).toHaveValue(v1Title);
+        await ep.getByRole('textbox', { name: 'Page title' }).fill(v2Title);
+        const eEd = ep.getByRole('textbox', { name: 'Page text' });
+        await eEd.click();
+        await ep.keyboard.press('Control+a');
+        const saved2 = ep.waitForResponse(savedWith(v2Body));
+        await eEd.pressSequentially(v2Body);
+        expect((await saved2).ok()).toBeTruthy();
+    } finally {
+        await ectx.close();
+    }
+
+    // 3. Owner tải lại và mở Version History modal
+    await page.goto(`/projects/1?view=documents&page=${createdPage.id}`);
+    await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(v2Title);
+    await page.getByRole('button', { name: 'Version history' }).click();
+
+    const dlg = page.locator('#page-history-modal [role="dialog"]');
+    await expect(dlg).toBeVisible();
+    await expect(dlg.getByText('Saved automatically every 30 minutes.')).toBeVisible();
+    await expect(dlg.locator('#page-vh-title')).toHaveText(v2Title);
+
+    const list = dlg.getByLabel('Version history list').locator('ul button');
+    await expect(list).toHaveCount(2);
+    await expect(list.first()).toContainText('Current');
+    const restoreBtn = dlg.getByRole('button', { name: 'Restore this version' });
+    await expect(restoreBtn).toBeDisabled();
+
+    // Chọn bản cũ (bản của Owner): tải lười Rich Text đầy đủ Heading + tiêu đề cũ, nút Restore bật sáng
+    const loadedOld = page.waitForResponse((r) => r.request().method() === 'GET' && /\/pages\/\d+\/versions\/\d+$/.test(r.url()));
+    await list.nth(1).click();
+    expect((await loadedOld).ok()).toBeTruthy();
+    await expect(dlg.locator('#page-vh-title')).toHaveText(v1Title);
+    await expect(dlg.locator('[data-vh-mount]').getByRole('heading', { level: 1, name: v1Heading })).toBeVisible();
+    await expect(dlg.locator('[data-vh-mount]').getByText(v1Body)).toBeVisible();
+    await expect(restoreBtn).toBeEnabled();
+
+    // Bấm Restore this version -> khôi phục ngay, đóng modal, cập nhật editor + tiêu đề, không mất bản V2
+    const restored = page.waitForResponse((r) => r.request().method() === 'POST' && /\/pages\/\d+\/versions\/\d+\/restore$/.test(r.url()));
+    await restoreBtn.click();
+    expect((await restored).ok()).toBeTruthy();
+    await expect(dlg).toBeHidden();
+    await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(v1Title);
+    await expect(page.getByRole('textbox', { name: 'Page text' }).getByRole('heading', { level: 1, name: v1Heading })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /Page restored to the version from/ })).toBeVisible();
+
+    // Mở lại: giờ có 3 mốc (bản vừa restore + bản V2 của Editor + bản V1 ban đầu)
+    await page.getByRole('button', { name: 'Version history' }).click();
+    await expect(list).toHaveCount(3);
+    await page.keyboard.press('Escape');
+    await expect(dlg).toBeHidden();
+
+    // 4. Viewer mở Version History: xem được Rich Text bản cũ, không có nút Restore
+    const vctx = await browser.newContext({ storageState: authFile('viewer') });
+    try {
+        const vp = await vctx.newPage();
+        await vp.goto(`/projects/1?view=documents&page=${createdPage.id}`);
+        await vp.getByRole('button', { name: 'Version history' }).click();
+        const vdlg = vp.locator('#page-history-modal [role="dialog"]');
+        await expect(vdlg).toBeVisible();
+        await expect(vdlg.getByRole('button', { name: 'Restore this version' })).toBeHidden();
+        await expect(vdlg.getByText(/Read-only/)).toBeVisible();
+        await vdlg.getByLabel('Version history list').locator('ul button').nth(1).click();
+        await expect(vdlg.locator('#page-vh-title')).toHaveText(v2Title);
+        await expect(vdlg.locator('[data-vh-mount]').getByText(v2Body)).toBeVisible();
+    } finally {
+        await vctx.close();
+    }
+});

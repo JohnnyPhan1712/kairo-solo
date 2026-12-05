@@ -78,10 +78,10 @@ class PageConflictTest extends TestCase
 
     public function test_restore_changes_the_version_too(): void
     {
-        $this->actingAs($this->owner)->patchJson("/pages/{$this->page->id}", ['content' => $this->doc('two'), 'version' => $this->version()])->assertOk();
+        $first = $this->page->versions()->orderBy('id')->firstOrFail();
+        $this->actingAs($this->editor)->patchJson("/pages/{$this->page->id}", ['content' => $this->doc('two'), 'version' => $this->version()])->assertOk();
         $v = $this->version();
-        $log = $this->page->auditLogs()->where('action', 'created')->firstOrFail();
-        $this->postJson("/audit-logs/{$log->id}/restore", ['confirm' => true])->assertSuccessful();
+        $this->actingAs($this->owner)->postJson("/pages/{$this->page->id}/versions/{$first->id}/restore")->assertSuccessful();
         $this->assertNotSame($v, $this->version());
         $this->assertSame('one', $this->page->fresh()->content_text);
     }
