@@ -75,7 +75,7 @@ test('Selected tasks: thứ tự nút Asana, Move group, Edit fields + SUM + t�
     await expect(ef).toBeVisible();
 
     const ptsInput = ef.getByRole('textbox', { name: 'Edit Story points' });
-    const patchPts = sent(page, 'PATCH', /\/tasks\/\d+$/);
+    const patchPts = page.waitForResponse((r) => r.request().method() === 'PATCH' && /\/tasks\/\d+$/.test(r.url()) && (r.request().postData() || '').includes(':5'));
     await ptsInput.fill('5');
     await ptsInput.press('Enter');
     expect((await patchPts).ok()).toBeTruthy();

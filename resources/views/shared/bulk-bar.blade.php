@@ -128,8 +128,10 @@
                         <span class="flex h-8 items-center gap-1 px-2 text-fg-3"><span class="truncate" x-text="bulkEstState.label || '—'"></span><x-icon name="lock" :size="12" class="ml-auto shrink-0" /></span>
                     </template>
                     <template x-if="!bulkEstLocked">
-                        <input class="{{ $fldInput }} num" :value="bulkEstState.mixed ? '' : bulkEstState.label" :placeholder="bulkEstState.mixed ? 'Multiple Values' : 'e.g. 1h 30m'" aria-label="Bulk estimated time"
-                               @change="bulkSetEstimate($event.target)" @keydown.enter.prevent="$event.target.blur()">
+                        <input class="{{ $fldInput }} num" x-data="{ on: false }"
+                               x-effect="if (!on) $el.value = bulkEstState.mixed ? '' : bulkEstState.label"
+                               :placeholder="bulkEstState.mixed ? 'Multiple Values' : 'e.g. 1h 30m'" aria-label="Bulk estimated time"
+                               @focus="on = true" @blur="on = false" @change="bulkSetEstimate($event.target)" @keydown.enter.prevent="$event.target.blur()">
                     </template>
                 </div>
             </div>
@@ -213,15 +215,17 @@
                         {{-- Number --}}
                         <template x-if="!$store.tasks.fieldLocked(f) && f.type === 'number'">
                             <input inputmode="decimal" class="{{ $fldInput }} num" x-data="{ on: false }"
-                                   :value="bulkFieldState(f).mixed ? '' : (on ? (bulkFieldState(f).value ?? '') : $store.tasks.fmtNum(f, bulkFieldState(f).value))"
+                                   x-effect="if (!on) $el.value = bulkFieldState(f).mixed ? '' : $store.tasks.fmtNum(f, bulkFieldState(f).value)"
                                    :placeholder="bulkFieldState(f).mixed ? 'Multiple Values' : '—'"
-                                   @focus="on = true" @blur="on = false" @change="bulkSetNumber(f, $event.target)" @keydown.enter.prevent="$event.target.blur()" :aria-label="'Edit ' + f.name">
+                                   @focus="on = true; $el.value = bulkFieldState(f).mixed ? '' : (bulkFieldState(f).value ?? '')"
+                                   @blur="on = false" @change="bulkSetNumber(f, $event.target)" @keydown.enter.prevent="$event.target.blur()" :aria-label="'Edit ' + f.name">
                         </template>
                         {{-- Text --}}
                         <template x-if="!$store.tasks.fieldLocked(f) && f.type === 'text'">
-                            <input class="{{ $fldInput }}" maxlength="1000" :value="bulkFieldState(f).mixed ? '' : (bulkFieldState(f).value ?? '')"
+                            <input class="{{ $fldInput }}" maxlength="1000" x-data="{ on: false }"
+                                   x-effect="if (!on) $el.value = bulkFieldState(f).mixed ? '' : (bulkFieldState(f).value ?? '')"
                                    :placeholder="bulkFieldState(f).mixed ? 'Multiple Values' : '—'"
-                                   @change="bulkSetField(f, $event.target.value.trim())" @keydown.enter.prevent="$event.target.blur()" :aria-label="'Edit ' + f.name">
+                                   @focus="on = true" @blur="on = false" @change="bulkSetField(f, $event.target.value.trim())" @keydown.enter.prevent="$event.target.blur()" :aria-label="'Edit ' + f.name">
                         </template>
                         {{-- Date --}}
                         <template x-if="!$store.tasks.fieldLocked(f) && f.type === 'date'">
