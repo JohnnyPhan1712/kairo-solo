@@ -1,7 +1,7 @@
 {{-- BR10.02: page đã đổi ở nơi khác trong lúc mình sửa (modules/page-conflict.js). Đóng hộp thì chữ vẫn ở editor, chưa lưu; thanh báo ở
      page mở lại hộp. --}}
 <template x-data x-if="$store.pageConflict.p && $store.pageConflict.p.conflict">
-    <div class="fixed inset-0 z-50 grid place-items-start bg-black/55 pt-[12vh]" @click.self="$store.pageConflict.p = null" @keydown.escape.window.prevent="$store.pageConflict.p = null">
+    <div class="fixed inset-0 z-50 grid grid-cols-1 place-items-start bg-black/55 pt-[12vh]" @click.self="$store.pageConflict.p = null" @keydown.escape.window.prevent="$store.pageConflict.p = null">
         <section role="alertdialog" aria-modal="true" aria-labelledby="conflict-title" aria-describedby="conflict-text" class="panel-slide mx-auto w-[560px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]"
                  x-data="{ get c() { return $store.pageConflict.p?.conflict || { page: {} } } }">
             <header class="flex h-14 items-center border-b border-line px-5">

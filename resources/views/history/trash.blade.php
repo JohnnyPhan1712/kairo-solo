@@ -28,7 +28,7 @@
         <p x-show="!shown.length && !q && place === 'all'" class="py-10 text-center text-[13px] text-fg-3">Trash is empty. What you delete in the next 30 days can be restored from here.</p>
         <p x-show="!shown.length && (q || place !== 'all')" x-cloak class="py-10 text-center text-[13px] text-fg-3">Nothing in Trash matches. <button type="button" class="underline underline-offset-2 hover:text-fg-2" @click="q = ''; place = 'all'">Show everything</button></p>
 
-        <table x-show="shown.length" class="tbl">
+        <div class="max-lg:overflow-x-auto"><table x-show="shown.length" class="tbl">
             <thead><tr><th>Name</th><th class="w-52">Where</th><th class="w-32">Deleted</th><th class="w-32">Deleted for good</th><th class="w-24"><span class="sr-only">Actions</span></th></tr></thead>
             <template x-for="i in shown" :key="i.key">
                 <tbody>
@@ -60,7 +60,7 @@
                     </tr>
                 </tbody>
             </template>
-        </table>
+        </table></div>
     </div>
 
     {{-- A task in Trash, read only: the band says who deleted it and when it goes for good; History reads but restores nothing. --}}

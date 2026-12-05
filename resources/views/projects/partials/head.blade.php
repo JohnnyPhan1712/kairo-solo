@@ -163,7 +163,7 @@
 
     {{-- Save as template (2026-11-05), mở từ menu ⌄: lưu cấu trúc dự án thành mẫu của mình, chọn lại ở New project --}}
     <template x-if="tpl !== null">
-        <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="tpl = null" @keydown.escape.window="tpl = null">
+        <div class="fixed inset-0 z-50 grid grid-cols-1 place-items-center bg-black/55 p-4" @click.self="tpl = null" @keydown.escape.window="tpl = null">
             <form role="dialog" aria-modal="true" aria-labelledby="tpl-title" @submit.prevent="saveTemplate()" x-init="$nextTick(() => $refs.tplName.select())"
                   class="panel-slide flex w-[420px] max-w-full flex-col gap-3 rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_var(--shade)]">
                 <h2 id="tpl-title" class="text-[15px] font-semibold">Save as template</h2>

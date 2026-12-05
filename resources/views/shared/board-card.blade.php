@@ -2,7 +2,7 @@
      Move up / Move down works inside it and sets both fields. --}}
 <article data-task-item class="board-card group/card row-hover flex cursor-pointer flex-col rounded-lg border border-line bg-panel" tabindex="0" :draggable="canOrder" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
          @dragover.prevent="drag && (over = g.key, rowAt($event, t))" @drop.prevent.stop="dropRow(t, g, {{ $cell }})"
-         :class="[cardClass, drag === t.id && 'opacity-50', sel.includes(t.id) && '!border-accent !bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[0_2px_0_var(--accent)]' : 'shadow-[0_-2px_0_var(--accent)]')]" @click.capture="modClick($event, t, false)" @click="$event.target.closest('button, input, [data-card-edit]') || rowClick($event, t, false)" @contextmenu="taskMenuAt($event, t)" @keydown.enter="$event.target === $el && (panel = t.id)">
+         :class="[cardClass, drag === t.id && 'opacity-50', sel.includes(t.id) && '!border-accent !bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[0_2px_0_var(--accent)]' : 'shadow-[0_-2px_0_var(--accent)]')]" @click.capture="modClick($event, t, false)" @click="$event.target.closest('button, input, [data-card-edit]') || rowClick($event, t, false)" data-longpress @contextmenu="taskMenuAt($event, t)" @keydown.enter="$event.target === $el && (panel = t.id)">
     <div class="flex items-start gap-2">
         <x-task-check class="mt-px" />
         <p class="min-w-0 font-medium leading-snug" :class="[t.status === 'done' && 'text-fg-3 line-through', board.wrapTaskName ? '[overflow-wrap:anywhere]' : 'truncate']" x-text="t.title" :title="board.wrapTaskName ? null : t.title"></p>

@@ -2,12 +2,12 @@
      (shared/meetings, meetingList) và Create ở thanh trên ($picker: thêm ô chọn dự án, meetingScheduler); logic: scheduleForm ở modules/meetings.js --}}
 @php
     $picker ??= false;
-    $overlay ??= 'fixed inset-0 z-50 grid place-items-start bg-black/55 pt-[14vh]';
+    $overlay ??= 'fixed inset-0 z-50 grid grid-cols-1 place-items-start bg-black/55 pt-[14vh]';
     $dialog ??= 'panel-slide mx-auto w-[480px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_var(--shade)]';
 @endphp
 <template x-if="form">
-    <div class="{{ $overlay }} !pt-[8vh]" @click.self="form = null" @keydown.escape.window="form = null">
-        <section role="dialog" aria-modal="true" aria-labelledby="mt-sch-h" class="{{ $dialog }} !w-[520px]">
+    <div class="sheet-overlay {{ $overlay }} !pt-[8vh] max-md:!pt-0" @click.self="form = null" @keydown.escape.window="form = null">
+        <section role="dialog" aria-modal="true" aria-labelledby="mt-sch-h" class="sheet {{ $dialog }} !w-[520px] max-md:!w-full max-md:!max-w-none">
             <div class="flex items-center"><h2 id="mt-sch-h" class="text-[17px] font-semibold" x-text="form.id ? 'Edit meeting' : 'Schedule meeting'"></h2>
                 <button type="button" class="btn btn-quiet btn-icon btn-sm ml-auto" @click="form = null" aria-label="Close"><x-icon name="x" :size="16" /></button></div>
             @if ($picker)
@@ -50,7 +50,7 @@
                     <p x-show="!members.length" class="mt-1 rounded-md border border-line px-3 py-3 text-center text-fg-3">This project has no other members to invite.</p>
                     <label class="mt-3 flex items-center gap-2" :class="form.hadMeet && 'text-fg-3'"><input type="checkbox" x-model="form.meet" :disabled="form.hadMeet"><span x-text="form.hadMeet ? 'Has a Google Meet link' : 'Add a Google Meet link'"></span></label>
                     <label class="mt-3 flex flex-col gap-1 text-[12px] text-fg-3">Agenda (optional)<textarea class="input min-h-16 py-2 text-[13px] text-fg" x-model="form.agenda" maxlength="5000" placeholder="What to cover"></textarea></label>
-                    <div class="mt-4 flex items-center gap-2">
+                    <div class="sheet-foot mt-4 flex items-center gap-2">
                         <span class="min-w-0 flex-1 truncate text-[12px] text-fg-3" role="status" x-text="formError || 'Invites are sent from ' + google.email"></span>
                         <x-btn size="sm" @click="form = null">Cancel</x-btn>
                         <x-btn type="submit" variant="primary" size="sm" x-bind:disabled="!!formError || saving"><span x-text="saving ? 'Saving…' : form.id ? 'Save' : 'Schedule'"></span></x-btn>

@@ -21,7 +21,7 @@
 </div>
 {{-- Timesheets settings --}}
 <template x-if="settingsOpen">
-    <div class="fixed inset-0 z-[55] grid place-items-center bg-black/60 p-4" @mousedown.self="settingsOpen = false" @keydown.escape.window.stop="settingsOpen = false">
+    <div class="fixed inset-0 z-[55] grid grid-cols-1 place-items-center bg-black/60 p-4" @mousedown.self="settingsOpen = false" @keydown.escape.window.stop="settingsOpen = false">
         <section role="dialog" aria-modal="true" aria-labelledby="ts-settings" class="panel-slide w-[480px] max-w-full rounded-xl border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
             <div class="flex items-center border-b border-line px-6 py-4">
                 <h2 id="ts-settings" class="text-[18px] font-semibold">Timesheets settings</h2>

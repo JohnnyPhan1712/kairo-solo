@@ -22,7 +22,8 @@ export default function register(Alpine) {
                     m = localStorage.getItem('kairo.schedule.view');
                 } catch {}
             }
-            return ['day', 'week', 'month'].includes(m) ? m : 'week';
+            // điện thoại: Week 7 cột ~45px không đọc được, mở Day (vẫn chọn Week được, lựa chọn được nhớ như trên)
+            return ['day', 'week', 'month'].includes(m) ? m : matchMedia('(max-width: 767px)').matches ? 'day' : 'week';
         },
         load(cfg) {
             if (this.loaded) return;

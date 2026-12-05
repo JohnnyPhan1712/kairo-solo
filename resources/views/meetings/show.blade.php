@@ -76,7 +76,7 @@
 
                 {{-- Q15, như Asana: nhắc xin phép mỗi lần ghi --}}
                 <template x-if="ask">
-                    <div class="fixed inset-0 z-50 grid place-items-start bg-black/55 pt-[14vh]" @click.self="ask = false" @keydown.escape.window="ask = false">
+                    <div class="fixed inset-0 z-50 grid grid-cols-1 place-items-start bg-black/55 pt-[14vh]" @click.self="ask = false" @keydown.escape.window="ask = false">
                         <section role="dialog" aria-modal="true" aria-labelledby="rec-consent-title" class="panel-slide mx-auto w-[480px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_var(--shade)]">
                             <h2 id="rec-consent-title" class="text-[15px] font-semibold">Record this meeting</h2>
                             <p class="mt-2 text-[13px] text-fg-2">Kairo records the audio of the meeting tab you pick and your microphone, then writes the minutes. In Chrome, pick the tab of your call and turn on <strong>Also share tab audio</strong>. Keep this Kairo tab open while recording.</p>

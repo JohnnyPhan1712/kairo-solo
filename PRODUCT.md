@@ -4,7 +4,7 @@
 
 ## Platform
 
-web (responsive: desktop and mobile browser)
+web (responsive: desktop first; tablet 768–1023px and phone below 768px are supported, 375×812 is the phone reference)
 
 ## Users
 
@@ -15,11 +15,11 @@ Primary: university students, starting with one university (UIT). Two personas f
 
 Later, secondary: lecturers who need contribution data to grade individuals in a group (read-only).
 
-Roles in the product: project members (owner, editor, viewer) and an administrator who manages accounts and reads the audit log. Planning happens mostly on a laptop in short daily sessions; quick checks happen on a phone.
+Roles in the product: project members (owner, editor, commenter, viewer), task collaborators, and an administrator who manages accounts and reads the audit log. Planning happens mostly on a laptop in short daily sessions; quick checks, completing a task, replying to a comment and reading a meeting summary happen on a phone.
 
 ## Product Purpose
 
-A web app that manages tasks and plans the day by time slot in one place, aimed at real users (students and project groups), not only a course demo. Work arrives from three sources (typed in, calendar events from `.ics` links such as the Moodle calendar export, forwarded emails) straight into **My tasks** (the Inbox is a notification box that reports each arrival). The user plans the day, attaches items to a project, tracks them, and drags them into the right hour of the day. For groups, every important change is recorded so it can be undone, restored, and turned into a contribution report.
+A web app that manages tasks and plans the day by time slot in one place, used by real student groups (deployed at `kairo-mail.tech`), not only a course demo. Work arrives from several sources (typed in, calendar events from `.ics` links such as the Moodle export or from Google Calendar, forwarded emails, CSV import, an AI assistant through MCP) straight into **My tasks**; the Inbox is a notification box that reports each arrival. The user plans the day in Planner, drags work into hours on Schedule, tracks it in projects, logs time, and runs meetings whose AI summaries become tasks. For groups, every important change is recorded so it can be undone, restored, versioned and turned into a contribution report.
 
 Success: the user can answer "what is today, what is due, and when will I do it" in one screen; nothing from the school calendar or email is copied over by hand; a group leader never loses work to a mistake and can show who did what.
 
@@ -27,55 +27,50 @@ Success: the user can answer "what is today, what is due, and when will I do it"
 
 One line: **Kairo helps students never miss a deadline and helps project groups see clearly who did what.**
 
-Two differentiators:
+The working frame is Asana's (layout, sizes, navigation, task panel, views), recoloured as Kairo. Three differentiators on top of it:
 
-1. **Moodle `.ics` / email -> My tasks -> time slot.** Paste one Moodle calendar link and the whole term's deadlines arrive; forward an email and it becomes a task in My tasks, or straight in a project through that project's address; then drag it into an hour. Surveyed products cover parts of the chain (Asana: projects and email-to-task; Super Productivity: time slots and `.ics`; Vikunja: clean project model; ClickUp: everything but heavy). None connects the whole chain. A deadline (when it must be done) is kept separate from time blocks (when I will work on it, possibly several per task), and read-only busy time from external calendars is always visible while planning.
-2. **Transparent groups through the audit trail.** Undo right after a mistake, a History tab per task and page, project Activity, a Trash that keeps items for 30 days, and a Contribution report in the project dashboard that can be exported as evidence.
-
-Project Messages stay: in a Zalo group, a leader's announcement scrolls away under chatter; here each topic is its own thread with replies below, traceable through the audit trail.
+1. **Moodle `.ics` / Google Calendar / email → My tasks → time slot.** Paste one Moodle calendar link and the whole term's deadlines arrive; forward an email and it becomes a task; then plan it into an hour. A deadline (when it must be done) is kept separate from time blocks (when I will work on it, possibly several per task), and read-only busy time from external calendars is always visible while planning. Due dates can be written back to the user's Google Calendar.
+2. **Transparent groups through the audit trail.** Undo right after a mistake, History per task, Version History per page and meeting summary, project Activity, a Trash that keeps items for 30 days, and a Contribution report that can be exported as evidence.
+3. **Meetings and an AI assistant that act on the same data.** Meet transcripts and in-app recordings become summaries with suggested tasks; an MCP server lets Claude and other assistants read and change tasks, pages and schedules with the user's own permissions.
 
 ## Operating Context
 
-- The school's Moodle exports its calendar as an `.ics` subscription link (checked); this is the main entry point. Other calendars (exam schedule, Coursera) arrive the same way. The link itself is a secret.
-- Deadline emails are forwarded to a personal receiving address that belongs to the user; each project the user can edit also has its own address (`token+p<id>`).
-- The user's plan can be exported one-way as a secret `.ics` link that Google Calendar subscribes to (the cheapest way to get reminders on a phone).
-- Weekly rhythm: new work lands in My tasks (the Inbox only notifies), planning the day or week, doing the work, marking done. Project work moves across sections on the board.
-- Built as a university course project (PHP backend required; MVC; server-side permission checks), and deployed online so real groups can use it.
+- The school's Moodle exports its calendar as an `.ics` subscription link (checked); this is the main entry point. Google calendars connect through the Calendar API (read events in, write due dates out). The `.ics` link itself is a secret.
+- Deadline emails are forwarded to a personal receiving address; each project the user can edit also has its own address (`token+p<id>`).
+- Weekly rhythm: new work lands in My tasks (the Inbox only notifies), planning the day or week, doing the work (a timer and the dock show what is under way), marking done, submitting the weekly timesheet. Project work moves across sections on the board.
+- Built as a university course project (PHP backend required; MVC; server-side permission checks), deployed on a VPS for real groups.
 
 ## Capabilities and Constraints
 
-- Statuses are fixed: `todo`, `done`. Project boards are organised by sections (for example To do / In progress / Review / Done), not by extra statuses. No custom statuses.
-- A task assigned to someone goes straight to the top section of their My tasks as `todo`; their Inbox gets an "X assigned you this task" row (none when they assign it to themselves). No Accept or Decline.
-- Project roles: owner, editor, viewer. One owner per project. Invite by any email address or by an invite link; a person without an account joins the project right after signing up. Personal tasks are visible only to their assignee. The administrator never reads other people's task content.
-- Schedule has Day and Week modes only; the month view lives in the Calendar tab.
-- Views: add, remove, rename, reorder; options (filter, sort, group, columns). In a project, view changes are temporary and personal until **Save view**; **Revert** drops them.
-- Import CSV into a project (preview, column mapping, row errors; the whole import is one batch that can be undone). Export CSV of the current filtered list and of the Contribution table (UTF-8 with BOM). No built-in templates: people save a project they have set up as their own template (sections, fields, saved views, milestones) and a field as a saved field, then reuse them.
-- Notifications: four deadline reminders, sent only within working hours; a morning email "Your day"; @mentions and replies batched at most every 2 hours. No pause, no frequency picker.
-- Pages: no real-time co-editing; show "X is editing" and recover older versions through the audit trail.
-- Dependencies: drag to connect on the Timeline; a "Blocked by" field in the task panel is the non-drag alternative.
-- Overlapping a time block with busy time or another block warns but never blocks.
-- External `.ics` events are read-only; an event can be converted into exactly one task. Sync window: 7 days back to 90 days ahead.
-- Every drag-and-drop action needs a form-based alternative.
-- Stack (existing codebase): Laravel 13 on PHP 8.4, Blade, Tailwind CSS 4, Alpine.js, FullCalendar 6.x for the time grid, MySQL 8.
-- Terminology: Inbox, Today, Week, Project, Section, Task, Subtask, Time block, Busy block, Calendar source, Planned / Available hours, History, Activity, Trash, Contribution.
-- Undecided: light theme (not built: `data-theme="dark"` is fixed and no light override exists), final product name (decide before buying a domain).
+- Statuses are fixed: `todo`, `done`. Project boards are organised by sections, not by extra statuses. Done reads green (Asana), primary actions read blue.
+- A task assigned to someone goes straight to the top section of their My tasks; their Inbox gets a row. No Accept or Decline.
+- Project views (tabs): Overview, List, Board, Gantt, Calendar, Dashboard, Documents, Messages, Meetings, Timesheets, Workload, Embed, Page. Add, remove, rename, reorder; view options are personal until **Save view**.
+- Planner (plan the day) and Schedule (time grid, Day / Week / Month, full 00:00–24:00 day with lunch break) are separate pages.
+- Time: estimates, actual time, timer, weekly timesheets with submit and review, hourly rates and project budget (money visible to the owner only).
+- Pages: rich text (Tiptap), no real-time co-editing; Version History groups autosaves per author in 30-minute windows and can restore.
+- Bulk actions on selected tasks and documents (floating bar), right-click menus on tasks, tabs, sidebar projects; every drag action has a form-based alternative.
+- Import CSV (preview, mapping, one undoable batch); Export CSV. Projects can be saved as templates.
+- Notifications: deadline reminders within working hours, a morning "Your day" email, batched mentions; Out of office.
+- Overlapping a time block with busy time or another block warns but never blocks. External events are read-only; an event converts into exactly one task.
+- Stack: Laravel 13 on PHP 8.4, Blade, Tailwind CSS 4, Alpine.js, FullCalendar 6 for the time grid, Tiptap for pages, MySQL 8. MCP server through Laravel Passport OAuth.
+- Terminology: Inbox, My tasks, Planner, Schedule, Project, Section, Task, Subtask, Milestone, Time block, Busy block, Calendar source, Planned / Available hours, Timesheet, Meeting, Page, History, Version History, Activity, Trash, Contribution.
 
 ## Brand Commitments
 
-- Working name: **Kairo**. Proposed by the assistant at the owner's request ("a short name in the style of Notion, Jira, Trello, Linear"); **not confirmed**. Treat as a placeholder that must be easy to change.
-- Binding: **dark theme is the only theme today** (a light theme may come later by overriding the tokens in `resources/css/app.css`); **interface copy is in English**; every screen works on desktop and mobile, with most care on Today, Inbox and task detail.
-- No logo or voice has been chosen: the shell shows the name as plain text, `public/favicon.svg` is the three-bar mark (`public/favicon.ico` is still empty), and `application-logo` is still Laravel's default mark. A working colour system exists as tokens in `resources/css/app.css` (neutral hue 225, blue accent hue 248, Atkinson Hyperlegible Next font) but is not a confirmed brand palette. Reference taken: one product only (Linear, for information density and restraint), without copying it.
+- Name: **Kairo** (in use; domain `kairo-mail.tech`). Mark: three stacked rounded bars (orange, blue, teal) in `public/favicon.svg` and on the sign-in card.
+- Binding: **Light, Dark and System themes**, default System, stored in the browser (`kairo.theme`); Dark is neutral grey like Notion (no blue cast), Light is near-white with a faint cool tint; one blue accent in both. **Interface copy is in English.** Times are 24-hour (18:00) and date inputs use Kairo's own picker (`x-date-field`), never the browser's.
+- Layout and sizes follow Asana (buttons and toolbars 28px with 12px text, list rows 36px, sidebar items 32px, page header 80px); colours, type and tokens are Kairo's (`resources/css/app.css`, documented in `DESIGN.md`). Font: Atkinson Hyperlegible Next. Projects pick one of 16 colours (`--r1..--r16`, Asana's order).
+- Every screen works on desktop and phone; desktop (≥ 1024px) is the reference and must not change when phone or tablet layouts are adjusted.
 
 ## Evidence on Hand
 
-- Design documents: `docs/notes/reports/02_chuong_1_tong_quan.md` to `docs/notes/reports/04_chuong_3_cai_dat.md` (requirements, use cases, ERD, flows, screen list, wireframe); the course brief `docs/project_requirement.md`.
-- Decisions already made: `docs/decision.md`.
-- Shared Blade views of My tasks and projects under `resources/views/shared/` (the static mockup was removed on 2026-11-17).
-- Not available and not to be invented: real users, testimonials, benchmarks, pricing, logo. All demonstration data is synthetic and must be labelled so.
+- Business rules and use cases per module: `docs/nghiep-vu/` (16 modules); shared decisions: `docs/decision.md`; the course brief `docs/project_requirement.md`.
+- Design system: `DESIGN.md` and the tokens in `resources/css/app.css`; shared Blade components in `resources/views/components/` and `resources/views/shared/`.
+- Not available and not to be invented: testimonials, benchmarks, pricing. All demonstration data is synthetic and must be labelled so.
 
 ## Product Principles
 
-1. **Everything enters My tasks, and the Inbox tells you.** New items land in My tasks and the user plans the day; only a timed event from a Task calendar arrives with its own time block. The Inbox (Asana-style notifications) only reports what arrived.
+1. **Everything enters My tasks, and the Inbox tells you.** New items land in My tasks and the user plans the day; only a timed event from a Task calendar arrives with its own time block. The Inbox only reports what arrived.
 2. **A deadline is not a work slot.** Show when something is due and when it will be done as two different things.
 3. **Busy time is fact.** Calendar events from outside are always shown, read-only, where the user plans.
 4. **Warn, do not block.** Overlaps and overload are surfaced clearly; the user stays in control.
@@ -84,4 +79,4 @@ Project Messages stay: in a Zalo group, a leader's announcement scrolls away und
 
 ## Accessibility & Inclusion
 
-Required by the course brief: labelled form fields, sufficient contrast (the dark theme must meet it), keyboard operation for the main flows, status and source never conveyed by colour alone, a non-drag alternative for every drag action, and usable touch targets on mobile.
+Required by the course brief and checked in CI (axe, WCAG 2.1 A/AA, both themes): labelled form fields, sufficient contrast in Light and Dark, keyboard operation for the main flows, status and source never conveyed by colour alone, a non-drag alternative for every drag action, and touch targets of at least 44px on touch screens. Inputs are 16px on phones so iOS does not zoom.

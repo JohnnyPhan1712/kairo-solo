@@ -5,7 +5,12 @@
     const apply = () => {
         let t = null;
         try { t = localStorage.getItem('kairo.theme') } catch {}
-        document.documentElement.dataset.theme = t === 'light' || t === 'dark' ? t : (os.matches ? 'light' : 'dark');
+        const theme = t === 'light' || t === 'dark' ? t : (os.matches ? 'light' : 'dark');
+        document.documentElement.dataset.theme = theme;
+        // thanh địa chỉ, thanh trạng thái trên điện thoại cùng màu nền (--bg của hai theme)
+        let meta = document.querySelector('meta[name=theme-color]');
+        if (!meta) document.head.append(meta = Object.assign(document.createElement('meta'), { name: 'theme-color' }));
+        meta.content = theme === 'light' ? '#fafcfd' : '#191919';
     };
     apply();
     os.addEventListener('change', apply);

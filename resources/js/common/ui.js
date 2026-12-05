@@ -19,8 +19,10 @@ const place = (c, tries = 0) => {
 };
 
 import { avIndex } from './utils.js';
+import { installLongPress } from './long-press.js';
 
 window.avIndex = avIndex; // read by <x-avatar-js>
+installLongPress();
 
 export default function register(Alpine) {
     // 2026-12-06: menu con mở cạnh dòng cha (Move to ›, Convert to ›...) luôn nằm trong cửa sổ: thấp hơn cửa sổ thì cuộn bên trong,

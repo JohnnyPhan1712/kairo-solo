@@ -3,7 +3,7 @@
 @php $address = \App\Services\EmailToTaskService::shared($project); @endphp
 <div x-data="{ mail: false, copied: false, copy(v) { navigator.clipboard.writeText(v).then(() => { this.copied = true; setTimeout(() => this.copied = false, 1600) }, () => {}) } }" @project-email.window="mail = true">
     <template x-if="mail">
-        <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="mail = false" @keydown.escape.window="mail = false" x-init="$nextTick(() => $el.querySelector('button').focus())">
+        <div class="fixed inset-0 z-50 grid grid-cols-1 place-items-center bg-black/55 p-4" @click.self="mail = false" @keydown.escape.window="mail = false" x-init="$nextTick(() => $el.querySelector('button').focus())">
             <section role="dialog" aria-modal="true" aria-labelledby="project-mail-title" class="panel-slide w-[540px] max-w-full rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
                 <div class="flex items-center border-b border-line px-6 py-4">
                     <h2 id="project-mail-title" class="text-[17px] font-semibold">Add tasks via email</h2>

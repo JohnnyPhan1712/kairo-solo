@@ -72,7 +72,7 @@
 
         {{-- Hộp con như Asana; Escape chỉ đóng hộp con (hộp Settings bỏ qua Escape khi có [data-sub-dialog]), đóng thì trả focus về nút mở --}}
         <template x-if="sub">
-            <div data-sub-dialog class="fixed inset-0 z-[55] grid place-items-center bg-black/60 p-4" @mousedown.self="shut()" @keydown.escape.window="shut()"
+            <div data-sub-dialog class="fixed inset-0 z-[55] grid grid-cols-1 place-items-center bg-black/60 p-4" @mousedown.self="shut()" @keydown.escape.window="shut()"
                  x-init="$nextTick(() => $el.querySelector('input:not([type=hidden])')?.focus())">
                 <section role="dialog" aria-modal="true" aria-labelledby="a-sub-title" class="panel-slide flex w-[440px] max-w-full flex-col rounded-xl border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
                     <div class="flex items-center border-b border-line px-6 py-4">

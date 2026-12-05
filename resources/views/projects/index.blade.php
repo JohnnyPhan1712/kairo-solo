@@ -56,7 +56,7 @@
             </div>
         </div>
 
-        <table class="tbl" x-show="shown.length" @if ($projects->isEmpty()) x-cloak @endif>
+        <div class="max-lg:overflow-x-auto"><table class="tbl" x-show="shown.length" @if ($projects->isEmpty()) x-cloak @endif>
             <thead>
                 <tr><th>Project</th><th>Status</th><th>Due date</th><th>Your role</th><th>Members</th><th class="w-24"><span class="sr-only">Actions</span></th></tr>
             </thead>
@@ -100,7 +100,7 @@
                     </tr>
                 </template>
             </tbody>
-        </table>
+        </table></div>
         <x-empty x-show="rows.length && !shown.length" x-cloak icon="filter" title="No projects match" text="Clear the search and filters to see all your projects."><x-btn size="sm" @click="clear()">Clear filters</x-btn></x-empty>
         <x-empty x-show="!rows.length" :x-cloak="$projects->isNotEmpty()" icon="folder-kanban" title="No projects yet" text="Create a project for your group work, or join one from an invite link."><x-btn size="sm" variant="primary" href="{{ route('projects.create') }}">New project</x-btn></x-empty>
     </div>

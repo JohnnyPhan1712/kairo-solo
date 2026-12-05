@@ -1,6 +1,6 @@
 {{-- 2026-12-02, như Asana: Delete field của cột Actual time hỏi lại rồi tắt Time tracking của chỗ này (BR07.01); giờ đã ghi giữ nguyên.
      Sits inside taskView (askTime, removeTime). --}}
-<div x-cloak x-show="askTime" class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @keydown.escape.stop="askTime = false" @mousedown.self="askTime = false">
+<div x-cloak x-show="askTime" class="fixed inset-0 z-50 grid grid-cols-1 place-items-center bg-black/55 p-4" @keydown.escape.stop="askTime = false" @mousedown.self="askTime = false">
     <template x-if="askTime">
         <div class="panel-slide w-full max-w-[28rem] rounded-lg border border-line-strong bg-panel shadow-[0_18px_40px_-10px_var(--shade)]" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="time-remove-title">
             <div class="flex h-12 items-center gap-2 border-b border-line px-5">

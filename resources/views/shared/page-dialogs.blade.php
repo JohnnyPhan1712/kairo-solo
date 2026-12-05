@@ -2,7 +2,7 @@
 {{-- Đợt 23, hộp thoại của menu Page như Asana (pageDlg trong taskView): Attach page (tìm việc để gắn, danh sách việc đã
      gắn có Detach) và Duplicate page (tên, chép nội dung hay không). --}}
 <template x-if="pageDlg">
-    <div class="fixed inset-0 z-50 grid place-items-start bg-black/55 pt-[14vh]" @click.self="pageDlg = null" @keydown.escape.window="pageDlg = null">
+    <div class="fixed inset-0 z-50 grid grid-cols-1 place-items-start bg-black/55 pt-[14vh]" @click.self="pageDlg = null" @keydown.escape.window="pageDlg = null">
         <section role="dialog" aria-modal="true" :aria-label="pageDlg.kind === 'dup' ? 'Duplicate page' : 'Attach page'" class="panel-slide mx-auto w-[520px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
             <header class="flex h-14 items-center border-b border-line px-5">
                 <h2 class="text-[15px] font-semibold" x-text="pageDlg.kind === 'dup' ? 'Duplicate page' : 'Attach page'"></h2>

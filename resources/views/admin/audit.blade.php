@@ -36,7 +36,7 @@
                 <p class="py-12 text-center text-[13px] text-fg-3">Nothing has been logged yet. Changes people make show up here as they happen.</p>
             @endif
         @else
-            <table class="tbl mt-4">
+            <div class="mt-4 max-lg:overflow-x-auto"><table class="tbl">
                 <thead><tr><th class="w-44">When</th><th class="w-48">User</th><th class="w-60">Action</th><th>Object</th><th class="w-36">IP address</th></tr></thead>
                 <tbody>
                     @foreach ($logs as $log)
@@ -56,7 +56,7 @@
                         </tr>
                     @endforeach
                 </tbody>
-            </table>
+            </table></div>
             @include('admin.partials.pager', ['page' => $logs, 'what' => 'entries'])
         @endif
     </div>

@@ -6,7 +6,7 @@
     $mPop = 'panel-slide absolute z-40 right-0 top-full mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_var(--shade)]';
     $mItem = 'flex w-full items-center gap-2 h-8 px-2 rounded-md text-[13px] text-left hover:bg-hover';
     $dialog = 'panel-slide mx-auto w-[480px] max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_var(--shade)]';
-    $overlay = 'fixed inset-0 z-50 grid place-items-start bg-black/55 pt-[14vh]';
+    $overlay = 'fixed inset-0 z-50 grid grid-cols-1 place-items-start bg-black/55 pt-[14vh]';
 @endphp
 <template x-if="type === 'meetings'">
     <div class="min-h-0 flex-1 overflow-auto pb-24" x-data="meetingList(mode === 'my' ? null : code)">

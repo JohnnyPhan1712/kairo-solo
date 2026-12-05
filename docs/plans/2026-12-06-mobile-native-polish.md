@@ -85,31 +85,32 @@ Mặc định không cần hỏi (làm luôn ở Pha 2): sửa M1 (`grid-cols-1`
 
 Nguyên tắc chung: thay đổi bố cục điện thoại nằm sau `max-md:` / `@media (max-width: 767px)` hoặc `pointer-coarse:` / `(pointer: coarse)`; máy tính bảng sau `md:max-lg:` / `@media (768px <= width < 1024px)`; **≥ 1024px giữ nguyên tuyệt đối** (so ảnh 1280×800 trước/sau ở bước 9). Ưu tiên sửa ở chỗ dùng chung (`app.css`, component) thay vì từng trang.
 
-- [ ] 1. Dọn `impeccable` theo Q1
+- [x] 1. Dọn `impeccable` theo Q1
   - File: `.claude/skills/impeccable/` (git rm), `.claude/settings.local.json` (không vào git), `.impeccable/config.json` (thêm `detector.extensions` cho `.blade.php`), `docs/decision.md` (sửa dòng 2026-11-06).
   - Xong khi: `impeccable hooks status` báo `.claude: wired` trỏ bản 4.11; `impeccable doctor --json` không còn finding; sửa thử một file Blade thì hook có phản hồi.
-- [ ] 2. `PRODUCT.md` + `DESIGN.md` theo Q2 (`reference/init.md`, `reference/document.md` bản 4.11)
+- [x] 2. `PRODUCT.md` + `DESIGN.md` theo Q2 (`reference/init.md`, `reference/document.md` bản 4.11)
   - `DESIGN.md` lấy token thật ở `:root` và `[data-theme='light']` của `app.css` (oklch giữ nguyên), kích thước gọn 28/36/32/80px, `x-date-field`, 16 màu `--r1..--r16`, `.btn-done`, khung Asana; thêm mục Layout cho mobile (các quy ước ở bước 3–7).
   - Xong khi: `impeccable context` không còn `WORLD_DISCOVERY_REQUIRED`; `doctor` sạch.
-- [ ] 3. Nền `mobile-native` cho khung vỏ
+- [x] 3. Nền `mobile-native` cho khung vỏ
   - `x-app-shell`, `x-guest`, `planner/embed`, `projects/evidence`: `viewport-fit=cover, interactive-widget=resizes-content`; `<meta name="theme-color">` do `shared/theme` cập nhật theo theme đang dùng (Light/Dark/System).
   - `html`: `-webkit-tap-highlight-color: transparent`, `-webkit-text-size-adjust: 100%`; khung app: `h-full` → `height: 100%; height: 100dvh` (giữ fallback), `overscroll-behavior: none` cho `body` của app-shell (trang khách vẫn cuộn tự nhiên), `overscroll-behavior: contain` cho các vùng cuộn độc lập (thanh bên, panel, popover, modal).
   - `button, a, [role=button]`: `touch-action: manipulation`; nút: `user-select: none`.
   - Đệm `env(safe-area-inset-*)`: thanh bên trượt (trái, dưới), panel việc phủ màn hình (dưới), thanh chọn nhiều, dock, toast (dưới), modal phủ màn hình (dưới), đầu trang khi xoay ngang (trái/phải).
   - Các lớp `…vh` của modal (19 chỗ) → `dvh`.
-- [ ] 4. Ô nhập ≥ 16px dưới 768px trên cảm ứng: `.input`, `textarea`, `select`, vùng soạn Tiptap/ô bình luận, ô tên việc khi sửa tại chỗ; giữ chiều cao hàng 36px (chỉ đổi cỡ chữ, không đổi `height`).
-- [ ] 5. Hover dính: 35 luật `:hover` tự viết trong `app.css` bọc `@media (hover: hover)` (biến thể `hover:` của Tailwind 4 đã tự bọc); nút hiện khi rê (`opacity-0 group-hover:opacity-100`) đã có `pointer-coarse:opacity-100` ở 9 chỗ, rà thêm chỗ thiếu (Inbox, Documents, thẻ Board).
-- [ ] 6. Vùng chạm ≥ 44px trên cảm ứng mà không đổi hình: `pointer-coarse:` mở rộng vùng bấm bằng `::after` âm lề cho `.btn-icon`, `.btn-sm`, `x-task-check`, nút ✕, chevron việc con; mục thanh bên 32 → 44px chỉ trong ngăn kéo điện thoại.
-- [ ] 7. Thích ứng từng màn theo bảng B và Q3–Q7
+- [x] 4. Ô nhập ≥ 16px dưới 768px trên cảm ứng: `.input`, `textarea`, `select`, vùng soạn Tiptap/ô bình luận, ô tên việc khi sửa tại chỗ; giữ chiều cao hàng 36px (chỉ đổi cỡ chữ, không đổi `height`).
+- [x] 5. Hover dính: 35 luật `:hover` tự viết trong `app.css` bọc `@media (hover: hover)` (biến thể `hover:` của Tailwind 4 đã tự bọc); nút hiện khi rê (`opacity-0 group-hover:opacity-100`) đã có `pointer-coarse:opacity-100` ở 9 chỗ, rà thêm chỗ thiếu (Inbox, Documents, thẻ Board).
+- [x] 6. Vùng chạm ≥ 44px trên cảm ứng mà không đổi hình: `pointer-coarse:` mở rộng vùng bấm bằng `::after` âm lề cho `.btn-icon`, `.btn-sm`, `x-task-check`, nút ✕, chevron việc con; mục thanh bên 32 → 44px chỉ trong ngăn kéo điện thoại.
+- [x] 7. Thích ứng từng màn theo bảng B và Q3–Q7
   - M1: lớp phủ 22 hộp thêm `grid-cols-1`; Q3: dưới 768px hộp phủ toàn màn (đầu dính ✕, thân cuộn, chân dính nút chính + safe-area), Settings đổi cột mục thành hàng tab cuộn ngang; Version History giữ xếp chồng.
   - Q4: `shared/task-view` bỏ `max-md:contents`, tab một hàng cuộn ngang (tự cuộn tới tab đang mở, mép mờ), đầu trang dự án gọn; cập nhật quy ước ở `kien-truc-code.md`.
   - Q5: một hàm nhấn giữ dùng chung (`pointerdown` 500ms, hủy khi di chuyển > 8px hoặc cuộn) phát lại đúng handler `contextmenu` hiện có cho hàng List, thẻ Board, hàng Documents, mục thanh bên; chặn menu gọi ra của iOS (`-webkit-touch-callout: none` trên vùng đó).
   - Q6: Schedule mặc định Day dưới 768px (vẫn chọn Week được); Planner dưới 768px một cột, nút chuyển Unscheduled | Today; `.tbl` có bề rộng tối thiểu + cuộn ngang (một luật trong `app.css`, kiểm không đổi hình ở 1280).
   - Q7: 768–1023px thanh bên tự thu dải icon 56px (dùng `[data-mini]` có sẵn), không ghi đè lựa chọn người dùng đã lưu ở ≥ 1024px.
   - M5 thanh công cụ List trượt ngang, M6 dock/thanh chọn nhiều/toast, S2–S11.
-- [ ] 8. E2E `tests/e2e/mobile.spec.js` (375×812, `isMobile`, `hasTouch`, cả hai theme): mỗi trang trong bảng B và mỗi modal chính mở được, `scrollWidth <= clientWidth` cho trang và hộp đang mở, hộp có nút hành động chính trong khung nhìn, ô nhập ≥ 16px, thanh chọn nhiều/dock/toast không chồng nhau.
+  - Đã làm khác kế hoạch (2026-12-06): hộp phủ màn chỉ áp cho 6 hộp lớn (Settings, Project settings, Status, Out of office, Day review, Schedule meeting); hộp nhỏ giữ dạng thẻ vì sau `grid-cols-1` đã vừa 375px. Planner một cột là mỗi cột rộng bằng màn hình, vuốt ngang bắt dính từng cột (không thêm nút chuyển). Đầu trang dự án, thanh công cụ, Timesheets, bộ lọc tìm kiếm không cần sửa thêm: `mobile.spec.js` quét không thấy tràn.
+- [x] 8. E2E `tests/e2e/mobile.spec.js` (375×812, `isMobile`, `hasTouch`, cả hai theme): mỗi trang trong bảng B và mỗi modal chính mở được, `scrollWidth <= clientWidth` cho trang và hộp đang mở, hộp có nút hành động chính trong khung nhìn, ô nhập ≥ 16px, thanh chọn nhiều/dock/toast không chồng nhau.
 - [ ] 9. Hậu kiểm `web-design-guidelines`: focus, cuộn, cắt chữ, tương phản Light/Dark ở 375×812 và 768×1024; so ảnh desktop 1280×800 trước/sau; smoke + axe 38/38; `php artisan test`; `php-reviewer` (không đụng PHP thì bỏ), `/code-review`.
-- [ ] 10. Tài liệu: `docs/decision.md` (dòng Responsive mobile 2026-11-27 cập nhật phạm vi mới, dòng `impeccable`), `docs/kien-truc-code.md` (quy ước `max-md`/`pointer-coarse`/`dvh`/safe-area), `docs/progress.md`; gộp `main`, push (không deploy khi chưa hỏi).
+- [x] 10. Tài liệu: `docs/decision.md` (dòng Responsive mobile 2026-11-27 cập nhật phạm vi mới, dòng `impeccable`), `docs/kien-truc-code.md` (quy ước `max-md`/`pointer-coarse`/`dvh`/safe-area), `docs/progress.md`; gộp `main`, push (không deploy khi chưa hỏi).
 
 ## Rủi ro
 - Giả lập Chromium không tái hiện hover dính, trễ chạm, tai thỏ, bàn phím ảo, phóng to ô nhập của iOS Safari: người dùng cần thử trên điện thoại thật (mở `http://<IP máy>:8001`); báo rõ phần nào chỉ kiểm bằng code.

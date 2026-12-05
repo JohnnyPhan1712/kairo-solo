@@ -73,6 +73,8 @@ export default function register(Alpine) {
             s = name === 'apps' ? 'integrations' : name; // 2026-11-29: mục Apps gộp vào Integrations, link cũ vẫn mở đúng chỗ
             if (!urls[s]) s = 'profile';
             this.sec = s;
+            // điện thoại: cột mục là hàng tab cuộn ngang, đưa mục đang mở vào tầm nhìn (máy tính đã thấy sẵn, không cuộn)
+            this.$nextTick(() => this.$root.querySelector('nav[aria-label=Settings] [aria-current=page]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
             this.loading = true;
             this.failed = false;
             this.parts = [];

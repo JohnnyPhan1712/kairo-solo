@@ -5,6 +5,7 @@ import { BASE_URL, E2E_PORT, processEnv } from './tests/e2e/env.js';
 export default defineConfig({
     testDir: './tests/e2e',
     testMatch: '*.spec.js',
+    testIgnore: '**/.visual/**', // ảnh so desktop cục bộ, chạy riêng bằng config của nó
     globalSetup: './tests/e2e/global-setup.js',
     workers: 1,
     retries: 0,

@@ -227,7 +227,7 @@
 
 {{-- Đợt 25: dán nhiều dòng vào ô Add task (taskView.pasteTasks) --}}
 <template x-if="pasteAsk">
-<div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="pasteCancel()" @keydown.escape.window="pasteCancel()" x-init="$nextTick(() => $el.querySelector('.btn-primary')?.focus())">
+<div class="fixed inset-0 z-50 grid grid-cols-1 place-items-center bg-black/55 p-4" @click.self="pasteCancel()" @keydown.escape.window="pasteCancel()" x-init="$nextTick(() => $el.querySelector('.btn-primary')?.focus())">
     <section role="alertdialog" aria-modal="true" aria-labelledby="paste-title" class="panel-slide w-[420px] max-w-full rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_var(--shade)]">
         <h2 id="paste-title" class="text-[15px] font-semibold" x-text="'Create ' + pasteAsk.lines.length + ' tasks?'"></h2>
         <p class="mt-2 text-[13px] text-fg-2">Each pasted line becomes a task in this group.</p>
@@ -244,7 +244,7 @@
 
 {{-- EXPORT CSV (UC13.11, FR17): a small dialog, like Notion's export, then the file downloads --}}
 <template x-if="exp">
-<div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="exp = null" @keydown.escape.window="exp = null" @keydown.tab="$store.tasks.trapTab($event, $el)"
+<div class="fixed inset-0 z-50 grid grid-cols-1 place-items-center bg-black/55 p-4" @click.self="exp = null" @keydown.escape.window="exp = null" @keydown.tab="$store.tasks.trapTab($event, $el)"
      x-init="$nextTick(() => $el.querySelector('select, input, button')?.focus())" x-transition.opacity.duration.150ms>
     <section role="dialog" aria-modal="true" aria-labelledby="exp-title" class="panel-slide w-[440px] max-w-full rounded-lg border border-line-strong bg-panel p-5 shadow-[0_24px_60px_-12px_var(--shade)]">
         <h2 id="exp-title" class="text-[15px] font-semibold">Export CSV</h2>

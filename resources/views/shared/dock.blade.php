@@ -5,7 +5,7 @@
 @php
     $card = 'pointer-events-auto flex h-12 min-w-0 max-w-[340px] items-center gap-2.5 rounded-t-lg border border-b-0 border-line-strong bg-panel pl-4 pr-2 text-[13px] shadow-[0_-8px_30px_-8px_var(--shade)]';
 @endphp
-<div class="pointer-events-none fixed right-6 bottom-0 z-[45] flex max-w-[calc(100vw-1rem)] items-end justify-end gap-3 max-md:right-2 max-md:flex-wrap">
+<div data-dock class="pointer-events-none fixed right-6 bottom-0 z-[45] flex max-w-[calc(100vw-1rem)] items-end justify-end gap-3 max-md:right-2 max-md:flex-wrap">
     <div id="dock-draft" class="contents"></div>
     <template x-if="$store.tasks">
         <div x-data="nowBar" class="contents">

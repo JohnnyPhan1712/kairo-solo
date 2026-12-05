@@ -31,7 +31,7 @@
             this.undo();
         } }"
      @app-toast.window="show($event.detail)" @keydown.window="key($event)"
-     class="fixed bottom-5 left-1/2 z-[60] w-max max-w-[calc(100vw-2rem)] -translate-x-1/2" role="status" aria-live="polite">
+     data-toast class="fixed bottom-5 left-1/2 z-[60] w-max max-w-[calc(100vw-2rem)] -translate-x-1/2" role="status" aria-live="polite">
     <template x-if="cur">
         <div x-transition:enter="transition duration-150" x-transition:enter-start="opacity-0 translate-y-1"
              @mouseenter="hold()" @mouseleave="go()" @focusin="hold()" @focusout="go()"

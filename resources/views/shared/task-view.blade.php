@@ -13,18 +13,18 @@
 
 {{-- Tabs (plan D12): a click opens a tab, a click on the open tab shows its menu; drag to reorder; + adds a view.
      Too many tabs for the row: it scrolls, with faded ends and ‹ › before + (like Asana, 2026-12-02); a phone wraps them instead. --}}
-<nav class="mt-1 flex shrink-0 items-center gap-1 border-b border-line px-3.5 max-md:flex-wrap" aria-label="Views" @scroll.window.capture="tabMenu = null" @resize.window="tabMenu = null">
-    <div class="relative -mb-px flex min-w-0 max-md:contents">
-    <div x-ref="tabs" class="min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] max-md:contents" @scroll="tabEdges()"
+<nav class="mt-1 flex shrink-0 items-center gap-1 border-b border-line px-3.5" aria-label="Views" @scroll.window.capture="tabMenu = null" @resize.window="tabMenu = null">
+    <div class="relative -mb-px flex min-w-0">
+    <div x-ref="tabs" class="min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none]" @scroll="tabEdges()"
          x-init="new ResizeObserver(() => { tabEdges(); showTab() }).observe($el); new ResizeObserver(() => tabEdges()).observe($el.firstElementChild)" x-effect="showTab(activeId)">
-    <div class="flex w-max items-center gap-1 max-md:contents">
+    <div class="flex w-max items-center gap-1">
     <template x-for="v in views" :key="v.id">
         <div class="relative" :draggable="canSave && tabRename !== v.id" @dragstart="tabDrag = v.id" @dragend="tabDrag = null" @dragover.prevent @drop.prevent="dropTab(v.id)"
              @click.outside="tabMenu === v.id && (tabMenu = null)" @keydown.escape.stop="tabMenu = null" :class="tabDrag === v.id && 'opacity-50'">
-            <button type="button" x-show="tabRename !== v.id" @click="tabClick(v, $el)" @contextmenu="canSave && ($event.preventDefault(), tabMenuFor(v, $el))" :aria-current="v.id === activeId ? 'page' : null"
+            <button type="button" data-longpress x-show="tabRename !== v.id" @click="tabClick(v, $el)" @contextmenu="canSave && ($event.preventDefault(), tabMenuFor(v, $el))" :aria-current="v.id === activeId ? 'page' : null"
                     :aria-haspopup="canSave && v.id === activeId ? 'menu' : null" :aria-expanded="canSave && v.id === activeId ? tabMenu === v.id : null" :title="canSave && v.id === activeId ? 'Tab options' : null"
                     :class="v.id === activeId ? 'border-accent text-fg' : 'border-transparent text-fg-3'"
-                    class="group flex h-9 items-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-semibold max-md:-mb-px focus-visible:-outline-offset-2">
+                    class="group flex h-9 items-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-semibold focus-visible:-outline-offset-2">
                 <span class="flex h-7 items-center gap-1.5 rounded-md px-2 group-hover:bg-hover group-hover:text-fg"><x-icon-js expr="tabIcon(v)" :size="15" /><span class="max-w-48 truncate" x-text="tabName(v)"></span></span>
             </button>
             <input data-tab-input x-show="tabRename === v.id" x-cloak x-model="draft" @keydown.enter.prevent="commitTabRename()" @keydown.escape.stop="tabRename = null; draft = ''" @blur="commitTabRename()"
@@ -44,12 +44,12 @@
     <span x-cloak x-show="tabEdge.left" class="pointer-events-none absolute top-0 bottom-px left-0 w-10 bg-linear-to-r from-bg from-20% to-transparent"></span>
     <span x-cloak x-show="tabEdge.right" class="pointer-events-none absolute top-0 bottom-px right-0 w-10 bg-linear-to-l from-bg from-20% to-transparent"></span>
     </div>
-    <div x-cloak x-show="tabEdge.over" class="flex shrink-0 items-center gap-1">
+    <div x-cloak x-show="tabEdge.over" class="flex shrink-0 items-center gap-1 max-md:hidden">
         <button type="button" class="btn btn-quiet btn-icon btn-sm aria-disabled:border-transparent aria-disabled:bg-transparent aria-disabled:opacity-40" :aria-disabled="!tabEdge.left" @click="scrollTabs(-1)" aria-label="Scroll tabs left"><x-icon name="chevron-left" :size="16" /></button>
         <button type="button" class="btn btn-quiet btn-icon btn-sm aria-disabled:border-transparent aria-disabled:bg-transparent aria-disabled:opacity-40" :aria-disabled="!tabEdge.right" @click="scrollTabs(1)" aria-label="Scroll tabs right"><x-icon name="chevron-right" :size="16" /></button>
     </div>
     {{-- A popover, so the menu stays on screen when the tabs reach the right edge --}}
-    <x-popover panel-class="w-[34rem] p-3" x-show="canSave">
+    <x-popover panel-class="w-[34rem] max-w-[calc(100vw-1rem)] p-3" x-show="canSave">
         <x-slot:trigger>
             <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="Add a view" title="Add a view"><x-icon name="plus" :size="16" /></button>
         </x-slot:trigger>
@@ -117,7 +117,7 @@
         <h2 x-show="type === 'calendar'" class="ml-2 text-[13px] text-fg-2" x-text="calTitle" aria-live="polite"></h2>
     </div>
 
-    <div class="ml-auto flex items-center gap-1">
+    <div class="ml-auto flex items-center gap-1 max-md:min-w-0 max-md:flex-wrap">
         {{-- Files: cards or rows, like Asana --}}
         <div x-show="type === 'documents'" class="mr-1 flex items-center gap-0.5 rounded-md bg-raised p-0.5" role="group" aria-label="Layout">
             <button type="button" class="grid size-7 place-items-center rounded" :class="layout === 'grid' ? 'bg-hover text-fg' : 'text-fg-3 hover:text-fg'" :aria-pressed="layout === 'grid'" @click="cfg.layout = 'grid'" aria-label="Show as cards" title="Cards"><x-icon name="layout-grid" :size="15" /></button>
@@ -271,7 +271,7 @@
                             {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR04.02) --}}
                             <div data-task-item class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[12px]" :style="gridStyle" role="row" :data-row="t.id" :aria-current="(panel ?? pick) === t.id && 'true'" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
                                  @dragover.prevent="drag && rowAt($event, t, true)" @drop.prevent.stop="dropRow(t, g, sg)"
-                                 :class="[drag === t.id && 'opacity-50', (panel ?? pick) === t.id && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)" @contextmenu="taskMenuAt($event, t)">
+                                 :class="[drag === t.id && 'opacity-50', (panel ?? pick) === t.id && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)" data-longpress @contextmenu="taskMenuAt($event, t)">
                                 {{-- Name: the arrow opens the subtasks, the circle completes the task, the text renames it, the icon (or the empty space) opens the details --}}
                                 <div class="-ml-4 flex min-w-0 items-center gap-1.5 pr-2" role="cell">
                                     {{-- Đợt 25, Settings › Display › Show row numbers --}}
@@ -318,7 +318,7 @@
                                                      x-data="{ get t() { return Alpine.store('tasks').get(s.id) }, get cur() { return (panel ?? pick) === s.id && !(mode === 'my' && this.t.assignee === $store.tasks.me) } }" :data-row="t.id" :aria-current="cur && 'true'"
                                                      :draggable="canOrder && editing !== 's' + t.id" @dragstart="drag = t.id; subDrag = true" @dragend="drag = over = rowOver = null; subDrag = false"
                                                      @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropSub(t)"
-                                                     :class="[drag === t.id && 'opacity-50', cur && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)" @contextmenu="taskMenuAt($event, t)">
+                                                     :class="[drag === t.id && 'opacity-50', cur && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)" data-longpress @contextmenu="taskMenuAt($event, t)">
                                                     <div class="flex min-w-0 items-center gap-1.5 pl-[26px] pr-2" role="cell">
                                                         <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
                                                             <x-slot:trigger>
@@ -516,7 +516,7 @@
                     {{-- The tasks, one lane each; where they go on into the week before or after: a point in the week view, cut flat in the month (as Asana) --}}
                     <template x-for="it in w.items" :key="it.t.id">
                         <div data-task-item class="mx-1 my-0.5 flex min-w-0 items-center gap-1.5 rounded-md border bg-panel px-1.5 py-1 text-[12px]" :draggable="canOrder"
-                             @dragstart="drag = it.t.id; grab = dayAt($event)" @dragend="drag = over = grab = null" @contextmenu="taskMenuAt($event, it.t)"
+                             @dragstart="drag = it.t.id; grab = dayAt($event)" @dragend="drag = over = grab = null" data-longpress @contextmenu="taskMenuAt($event, it.t)"
                              :style="'grid-column: ' + (it.col + 1) + ' / span ' + it.span + '; grid-row: ' + (it.lane + 2)"
                              :data-route="calColor(it.t)"
                              :class="[canOrder && 'cursor-grab active:cursor-grabbing', calColor(it.t) && 'cal-filled', $store.tasks.isOverdue(it.t) ? 'border-danger/50' : 'border-line hover:border-line-strong', drag === it.t.id && 'opacity-50', it.cutL && 'ml-0', it.cutR && 'mr-0', zoom === 'week' ? [it.cutL && 'cal-point cal-point-l', it.cutR && 'cal-point cal-point-r'] : [it.cutL && 'rounded-l-none border-l-0', it.cutR && 'rounded-r-none border-r-0']].flat()">
@@ -555,7 +555,7 @@
         <p x-show="canOrder" class="px-4 pt-3 text-[12px] text-fg-3">Drag a task onto a day to give it a due date.</p>
         <ul class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-3">
             <template x-for="t in noDate" :key="t.id">
-                <li data-task-item class="flex items-center gap-2 rounded-md border border-line bg-panel px-2 py-1.5 text-[13px]" :draggable="canOrder" @dragstart="drag = t.id" @dragend="drag = over = grab = null" @contextmenu="taskMenuAt($event, t)" :class="[canOrder && 'cursor-grab active:cursor-grabbing', drag === t.id && 'opacity-50']">
+                <li data-task-item class="flex items-center gap-2 rounded-md border border-line bg-panel px-2 py-1.5 text-[13px]" :draggable="canOrder" @dragstart="drag = t.id" @dragend="drag = over = grab = null" data-longpress @contextmenu="taskMenuAt($event, t)" :class="[canOrder && 'cursor-grab active:cursor-grabbing', drag === t.id && 'opacity-50']">
                     <x-icon name="grip-vertical" :size="14" class="shrink-0 text-fg-3" x-show="canOrder" />
                     <x-task-check :size="14" />
                     <button type="button" class="min-w-0 flex-1 truncate text-left" @click="panel = t.id" x-text="t.title"></button>
@@ -634,7 +634,7 @@
                         :class="[docSel.includes(x.key) ? 'border-accent bg-accent-soft' : 'border-line hover:border-line-strong', docDrag === x.key && 'opacity-50', canDragDoc(x) && 'cursor-grab']"
                         :draggable="canDragDoc(x)" @dragstart="canDragDoc(x) && (docDrag = x.key)" @dragend="docDrag = docOver = null"
                         @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && !$event.target.closest('input, textarea') && $event.preventDefault()"
-                        @click.capture="docModClick($event, x)" @contextmenu="docMenuAt($event, x)">
+                        @click.capture="docModClick($event, x)" data-longpress @contextmenu="docMenuAt($event, x)">
                         <a :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" :draggable="!canDragDoc(x)" @click="fileClick($event, x)" class="block h-36 overflow-hidden border-b border-line bg-raised/60">
                             <span class="sr-only" x-text="'Open ' + x.name"></span>
                             <template x-if="x.kind === 'image'"><img :src="x.url" alt="" class="size-full object-cover" loading="lazy" draggable="false"></template>
@@ -671,7 +671,7 @@
                          :class="[docSel.includes(x.key) && '!bg-accent-soft', docDrag === x.key && 'opacity-50', canDragDoc(x) && 'cursor-grab']" role="row"
                          :draggable="canDragDoc(x)" @dragstart="canDragDoc(x) && (docDrag = x.key)" @dragend="docDrag = docOver = null"
                          @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && !$event.target.closest('input, textarea') && $event.preventDefault()"
-                         @click.capture="docModClick($event, x)" @contextmenu="docMenuAt($event, x)">
+                         @click.capture="docModClick($event, x)" data-longpress @contextmenu="docMenuAt($event, x)">
                         <div role="cell" x-show="renaming !== x.key" class="flex min-w-0 items-center gap-2 pl-1.5 pr-2">
                             <a :href="fileHref(x)" :target="x.page ? null : '_blank'" rel="noopener noreferrer" :draggable="!canDragDoc(x)" @click="fileClick($event, x)" class="inline-flex min-w-0 max-w-full items-center gap-2">
                                 <x-icon-js expr="x.page ? x.page.icon : $store.tasks.fileIcon(x.a)" :size="16" class="text-fg-3" /><span class="truncate font-medium hover:underline" :class="x.page && !x.page.title && 'text-fg-3'" x-text="x.name"></span>
@@ -1069,7 +1069,7 @@
 </aside>
 
 {{-- Add or edit a field (five types; select types have colored options) --}}
-<div x-cloak x-show="fieldForm" class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @keydown.escape.stop="fieldForm = null" @mousedown.self="fieldForm = null">
+<div x-cloak x-show="fieldForm" class="fixed inset-0 z-50 grid grid-cols-1 place-items-center bg-black/55 p-4" @keydown.escape.stop="fieldForm = null" @mousedown.self="fieldForm = null">
     <template x-if="fieldForm">
         <form class="panel-slide w-full max-w-[28rem] rounded-lg border border-line-strong bg-panel shadow-[0_18px_40px_-10px_var(--shade)]" role="dialog" aria-modal="true" aria-labelledby="field-dialog-title" @submit.prevent="saveField()">
             <div class="flex h-12 items-center gap-2 border-b border-line px-5">

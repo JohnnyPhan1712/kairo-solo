@@ -17,7 +17,7 @@
         <ul class="flex flex-col">
             <template x-for="p in list" :key="p.id">
                 <li>
-                    <a class="nav-item" :href="'{{ url('/projects') }}/' + p.id" :aria-current="active === 'project:' + p.id ? 'page' : 'false'" :data-route="p.route" :title="p.name" @contextmenu="openMenu($event, p)">
+                    <a class="nav-item" :href="'{{ url('/projects') }}/' + p.id" :aria-current="active === 'project:' + p.id ? 'page' : 'false'" :data-route="p.route" :title="p.name" data-longpress @contextmenu="openMenu($event, p)">
                         <span class="dot-route"></span><span class="nav-label truncate" x-text="p.name"></span>
                     </a>
                 </li>

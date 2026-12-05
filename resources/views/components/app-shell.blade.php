@@ -17,12 +17,13 @@
 <html lang="en" data-theme="dark" class="h-full" @if ($u?->compact) data-compact @endif @if ($u?->row_numbers) data-rownums @endif>
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title }} · {{ config('app.name', 'Kairo') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-    {{-- Sidebar collapsed to icons (remembered per browser); set before the first paint so it does not jump. --}}
-    <script>try { if (localStorage.getItem('kairo.mini') === '1') document.documentElement.dataset.mini = '' } catch {}</script>
+    {{-- Sidebar collapsed to icons (remembered per browser); set before the first paint so it does not jump.
+         Q7 (2026-12-06): máy tính bảng 768–1023px chưa tự chọn thì thu sẵn thành dải icon. --}}
+    <script>try { const m = localStorage.getItem('kairo.mini'); if (m === '1' || (m === null && innerWidth >= 768 && innerWidth < 1024)) document.documentElement.dataset.mini = '' } catch {}</script>
     @include('shared.theme')
     @vite(['resources/css/app.css', 'resources/js/kairo.js'])
     {{-- Đợt 25: tùy chọn của mình (Display, Notifications, Out of office) và người cùng dự án (hovercard, đang nghỉ) --}}
@@ -30,7 +31,7 @@
         <script>window.kairoPrefs = @js($prefs); window.kairoPeople = @js($people); window.kairoTimer = @js($timer);</script>
     @endif
 </head>
-<body class="h-full overflow-hidden bg-bg text-fg" x-init="$watch('panel', (v) => { if (v) { day = drawer = false; window.taskSync?.need(v) } }); $watch('nav', (v) => v ? $nextTick(() => $refs.rail.querySelector('a')?.focus()) : $refs.rail.contains(document.activeElement) && $refs.navBtn.focus())" x-data="{ panel: null, drawer: false, nav: false, day: @js($nav['schedule']) && (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"
+<body class="app-frame overflow-hidden bg-bg text-fg" x-init="$watch('panel', (v) => { if (v) { day = drawer = false; window.taskSync?.need(v) } }); $watch('nav', (v) => v ? $nextTick(() => $refs.rail.querySelector('a')?.focus()) : $refs.rail.contains(document.activeElement) && $refs.navBtn.focus())" x-data="{ panel: null, drawer: false, nav: false, day: @js($nav['schedule']) && (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"
       @keydown.escape.window="panel = null; drawer = false; nav = false" @open-task.window="panel = $event.detail; drawer = false; $nextTick(() => $dispatch('panel-full'))">
 @if ($nowPanel)<script>window.taskState = @js($nowState);</script>@endif
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">Skip to content</a>

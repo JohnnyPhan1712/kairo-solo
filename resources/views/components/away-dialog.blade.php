@@ -3,8 +3,8 @@
      (menu avatar, Settings › Profile). Dữ liệu: awayDialog trong modules/account.js. --}}
 <div x-data="awayDialog" @open-away.window="show()">
     <template x-if="open">
-        <div class="fixed inset-0 z-[55] grid place-items-center bg-black/60 p-4" @mousedown.self="open = false" @keydown.escape.window.stop="open = false">
-            <section role="dialog" aria-modal="true" aria-labelledby="away-title" class="panel-slide flex w-[560px] max-w-full flex-col rounded-xl border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
+        <div class="sheet-overlay fixed inset-0 z-[55] grid grid-cols-1 place-items-center bg-black/60 p-4" @mousedown.self="open = false" @keydown.escape.window.stop="open = false">
+            <section role="dialog" aria-modal="true" aria-labelledby="away-title" class="sheet panel-slide flex w-[560px] max-w-full flex-col rounded-xl border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
                 <div class="flex items-center border-b border-line px-6 py-4">
                     <h2 id="away-title" class="text-[18px] font-semibold">Set out of office</h2>
                     <button type="button" class="btn btn-quiet btn-icon ml-auto" @click="open = false" aria-label="Close"><x-icon name="x" :size="16" /></button>

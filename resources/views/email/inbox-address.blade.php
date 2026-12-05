@@ -25,7 +25,7 @@
         </section>
 
         <section aria-label="Emails sent from">
-            <table class="tbl">
+            <div class="max-lg:overflow-x-auto"><table class="tbl">
                 <thead><tr><th>Emails sent from</th><th>Create tasks in</th></tr></thead>
                 <tbody>
                     @forelse ($senders as $email)
@@ -34,7 +34,7 @@
                         <tr><td colspan="2" class="text-fg-3">No confirmed email yet</td></tr>
                     @endforelse
                 </tbody>
-            </table>
+            </table></div>
             <p class="mt-2 text-fg-2">Add or remove emails from the <button type="button" class="text-accent-text underline underline-offset-2 hover:no-underline" @click="$dispatch('open-settings', 'account')">Account tab</button>.</p>
         </section>
 

@@ -98,7 +98,7 @@
                     @if ($filtered)<x-btn size="sm" variant="primary" href="{{ route('search.results', $keep + ['type' => $type]) }}">Reset filters</x-btn>@endif
                 </x-empty>
             @else
-                <table class="tbl">
+                <div class="max-lg:overflow-x-auto"><table class="tbl">
                     @if ($type === 'tasks')
                         <thead><tr><th>Task name</th><th class="w-48">Assignee</th><th class="w-32">Due date</th><th class="w-56">Projects</th></tr></thead>
                         <tbody>
@@ -140,7 +140,7 @@
                             @endforeach
                         </tbody>
                     @endif
-                </table>
+                </table></div>
                 @if ($data['counts'][$type] > $data['limit'])
                     <p class="py-3 text-[13px] text-fg-3">Showing the first {{ $data['limit'] }} of {{ $data['counts'][$type] }}. Add a word or a filter to narrow the results.</p>
                 @endif

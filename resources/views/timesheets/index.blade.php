@@ -57,7 +57,7 @@
 
         {{-- Export CSV: khoảng ngày --}}
         <template x-if="exportForm">
-            <div class="fixed inset-0 z-[55] grid place-items-center bg-black/60 p-4" @mousedown.self="exportForm = null" @keydown.escape.window.stop="exportForm = null">
+            <div class="fixed inset-0 z-[55] grid grid-cols-1 place-items-center bg-black/60 p-4" @mousedown.self="exportForm = null" @keydown.escape.window.stop="exportForm = null">
                 <form role="dialog" aria-modal="true" aria-labelledby="ts-export" class="panel-slide w-[440px] max-w-full rounded-xl border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]" @submit.prevent="exportCsv()">
                     <div class="flex items-center border-b border-line px-6 py-4">
                         <h2 id="ts-export" class="text-[18px] font-semibold" x-text="exportForm.scope === 'mine' ? 'Export my time entries' : 'Export submitters\' time entries'"></h2>

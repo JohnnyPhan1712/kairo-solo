@@ -48,7 +48,7 @@
         @if ($users->isEmpty())
             <p class="py-12 text-center text-[13px] text-fg-3">No accounts match these filters.</p>
         @else
-            <table class="tbl">
+            <div class="max-lg:overflow-x-auto"><table class="tbl">
                 <thead><tr><th>User</th><th>Role</th><th>Projects</th><th>Joined</th><th>Timesheet reviewer</th><th>Status</th><th class="w-32"><span class="sr-only">Actions</span></th></tr></thead>
                 <tbody>
                     @foreach ($users as $u)
@@ -101,13 +101,13 @@
                         @endif
                     @endforeach
                 </tbody>
-            </table>
+            </table></div>
             @include('admin.partials.pager', ['page' => $users, 'what' => 'accounts'])
         @endif
         <p class="mt-4 flex items-start gap-2 text-[12px] text-fg-3"><x-icon name="info" :size="14" class="mt-px" />A locked account cannot sign in, and emails sent to its Inbox address are ignored.</p>
     </div>
     <template x-if="pick">
-        <div class="fixed inset-0 z-[55] grid place-items-center bg-black/60 p-4" @mousedown.self="pick = null" @keydown.escape.window.stop="pick = null">
+        <div class="fixed inset-0 z-[55] grid grid-cols-1 place-items-center bg-black/60 p-4" @mousedown.self="pick = null" @keydown.escape.window.stop="pick = null">
             <form method="POST" :action="'/admin/users/' + pick.id + '/reviewer'" role="dialog" aria-modal="true" aria-labelledby="ts-reviewer" class="panel-slide w-[440px] max-w-full rounded-xl border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
                 @csrf
                 @method('PUT')

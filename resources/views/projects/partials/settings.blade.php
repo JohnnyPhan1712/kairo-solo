@@ -6,20 +6,20 @@
     $tabs = ['details' => 'Project details', 'dependencies' => 'Dependencies', 'scheduling' => 'Scheduling', 'time' => 'Time & budget'];
 @endphp
 <template x-if="settings">
-    <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="settings = null" @keydown.escape.window="settings = null">
-        <section role="dialog" aria-modal="true" aria-labelledby="ps-title" class="panel-slide flex h-[min(740px,90vh)] w-[960px] max-w-full flex-col rounded-xl border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
-            <div class="flex items-center border-b border-line px-8 py-5">
+    <div class="sheet-overlay fixed inset-0 z-50 grid grid-cols-1 place-items-center bg-black/55 p-4" @click.self="settings = null" @keydown.escape.window="settings = null">
+        <section role="dialog" aria-modal="true" aria-labelledby="ps-title" class="sheet panel-slide flex h-[min(740px,90vh)] w-[960px] max-w-full flex-col rounded-xl border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
+            <div class="flex items-center border-b border-line px-8 py-5 max-md:px-4 max-md:py-3">
                 <h2 id="ps-title" class="text-[20px] font-semibold">Project settings</h2>
                 <button type="button" class="btn btn-quiet btn-icon ml-auto" @click="settings = null" aria-label="Close"><x-icon name="x" :size="18" /></button>
             </div>
-            <div class="flex min-h-0 flex-1">
-                <nav class="w-60 shrink-0 border-r border-line py-3" aria-label="Project settings">
+            <div class="flex min-h-0 flex-1 max-md:flex-col">
+                <nav class="w-60 shrink-0 border-r border-line py-3 max-md:flex max-md:w-auto max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:py-0" aria-label="Project settings">
                     @foreach ($tabs as $k => $label)
-                        <button type="button" class="relative flex h-9 w-full items-center px-8 text-left text-[14px] hover:text-fg" :class="settings === '{{ $k }}' ? 'font-semibold text-fg before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-fg' : 'text-fg-2'"
+                        <button type="button" class="relative flex h-9 w-full items-center px-8 text-left text-[14px] hover:text-fg max-md:w-auto max-md:shrink-0 max-md:whitespace-nowrap max-md:px-4" :class="settings === '{{ $k }}' ? 'font-semibold text-fg before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-fg' : 'text-fg-2'"
                                 :aria-current="settings === '{{ $k }}' ? 'page' : null" @click="settings = '{{ $k }}'">{{ $label }}</button>
                     @endforeach
                 </nav>
-                <div class="min-w-0 flex-1 overflow-y-auto px-9 py-6 text-[13px]">
+                <div class="min-w-0 flex-1 overflow-y-auto px-9 py-6 text-[13px] max-md:px-4">
                     {{-- Project details --}}
                     <div x-show="settings === 'details'" class="flex max-w-2xl flex-col gap-6">
                         <label class="flex max-w-sm flex-col gap-1.5"><span class="font-semibold text-fg-2">Name</span>

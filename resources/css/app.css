@@ -339,8 +339,10 @@
         cursor: pointer;
         transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .btn:hover {
-        background: var(--hover);
+    @media (hover: hover) {
+        .btn:hover {
+            background: var(--hover);
+        }
     }
     .btn:active {
         background: var(--line);
@@ -364,11 +366,15 @@
         background: color-mix(in oklab, var(--ok) 18%, var(--panel));
         border-color: color-mix(in oklab, var(--ok) 55%, var(--panel));
     }
-    .btn-done:hover {
-        background: color-mix(in oklab, var(--ok) 26%, var(--panel));
+    @media (hover: hover) {
+        .btn-done:hover {
+            background: color-mix(in oklab, var(--ok) 26%, var(--panel));
+        }
     }
-    .btn-primary:hover {
-        background: color-mix(in oklch, var(--accent), white 10%);
+    @media (hover: hover) {
+        .btn-primary:hover {
+            background: color-mix(in oklch, var(--accent), white 10%);
+        }
     }
     .btn-primary:active {
         background: color-mix(in oklch, var(--accent), black 8%);
@@ -378,17 +384,21 @@
         border-color: transparent;
         color: var(--fg-2);
     }
-    .btn-quiet:hover {
-        background: var(--hover);
-        color: var(--fg);
+    @media (hover: hover) {
+        .btn-quiet:hover {
+            background: var(--hover);
+            color: var(--fg);
+        }
     }
     .btn-danger {
         color: var(--danger);
         border-color: color-mix(in oklch, var(--danger) 45%, var(--line));
         background: transparent;
     }
-    .btn-danger:hover {
-        background: color-mix(in oklch, var(--danger) 14%, var(--panel));
+    @media (hover: hover) {
+        .btn-danger:hover {
+            background: color-mix(in oklch, var(--danger) 14%, var(--panel));
+        }
     }
     .btn-sm {
         padding: 0 0.5rem;
@@ -413,10 +423,15 @@
         cursor: pointer;
         transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .qa-btn:hover,
     .qa-btn[aria-expanded='true'] {
         background: var(--hover);
         color: var(--fg);
+    }
+    @media (hover: hover) {
+        .qa-btn:hover {
+            background: var(--hover);
+            color: var(--fg);
+        }
     }
     .qa-btn[data-set] {
         color: var(--fg);
@@ -438,8 +453,10 @@
         box-shadow: none;
         transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .input:hover {
-        border-color: var(--fg-3);
+    @media (hover: hover) {
+        .input:hover {
+            border-color: var(--fg-3);
+        }
     }
     .input:focus {
         border-color: var(--accent);
@@ -517,9 +534,11 @@
         color: var(--fg-2);
         transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .nav-item:hover {
-        background: var(--hover);
-        color: var(--fg);
+    @media (hover: hover) {
+        .nav-item:hover {
+            background: var(--hover);
+            color: var(--fg);
+        }
     }
     .nav-item[aria-current='page'] {
         background: var(--accent-soft);
@@ -587,15 +606,19 @@
         border-bottom: 1px solid var(--line);
         vertical-align: middle;
     }
-    .tbl tbody tr:hover td {
-        background: color-mix(in oklch, var(--hover) 60%, transparent);
+    @media (hover: hover) {
+        .tbl tbody tr:hover td {
+            background: color-mix(in oklch, var(--hover) 60%, transparent);
+        }
     }
 
     .row-hover {
         transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .row-hover:hover {
-        background: color-mix(in oklch, var(--hover) 70%, transparent);
+    @media (hover: hover) {
+        .row-hover:hover {
+            background: color-mix(in oklch, var(--hover) 70%, transparent);
+        }
     }
     /* Phím tắt nhóm 2: hàng đang chọn của List (↑/↓, bấm hàng); --accent đổi theo theme nên rõ ở cả sáng lẫn tối */
     .row-cursor {
@@ -939,9 +962,11 @@
         color: var(--fg-2);
         transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .tb-btn:hover {
-        background: var(--hover);
-        color: var(--fg);
+    @media (hover: hover) {
+        .tb-btn:hover {
+            background: var(--hover);
+            color: var(--fg);
+        }
     }
     .tb-btn[aria-pressed='true'] {
         background: var(--accent-soft);
@@ -1960,8 +1985,10 @@
     cursor: pointer;
     vertical-align: middle;
 }
-.deadline-badge:hover {
-    background: color-mix(in oklch, var(--warn) 28%, var(--panel));
+@media (hover: hover) {
+    .deadline-badge:hover {
+        background: color-mix(in oklch, var(--warn) 28%, var(--panel));
+    }
 }
 .deadline-badge[data-late='true'] {
     border-color: color-mix(in oklch, var(--danger) 65%, transparent);
@@ -2108,8 +2135,10 @@
     height: 1.625rem;
     border-radius: 999px;
 }
-.fc .day-num:hover {
-    background: var(--hover);
+@media (hover: hover) {
+    .fc .day-num:hover {
+        background: var(--hover);
+    }
 }
 /* Today: the number in a blue circle, the cell itself unchanged (SP) */
 .fc .fc-day-today .day-num,
@@ -2131,9 +2160,11 @@
 .fc .fc-day-other .fc-daygrid-day-top {
     opacity: 0.45;
 }
-.fc .fc-daygrid-day:hover {
-    background: var(--hover);
-    cursor: pointer;
+@media (hover: hover) {
+    .fc .fc-daygrid-day:hover {
+        background: var(--hover);
+        cursor: pointer;
+    }
 }
 .fc .fc-ev-compact,
 .fc .fc-dayGridMonth-view .fc-ev-compact {
@@ -2240,3 +2271,124 @@
         transition: transform 0.2s;
     }
 }
+
+/* Mobile native (2026-12-06, docs/plans/2026-12-06-mobile-native-polish.md). Máy tính (≥ 1024px, chuột) không đổi:
+   env(safe-area-inset-*) bằng 0 khi không có tai thỏ, 100dvh bằng 100% trên máy tính, phần còn lại nằm sau
+   max-width / pointer: coarse. */
+html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+/* bỏ trễ chạm đúp phóng to trên nút */
+:where(button, a, summary, label, [role='button'], [role='menuitem'], [role='tab']) {
+    touch-action: manipulation;
+}
+/* khung app khóa cuộn: cao bằng vùng nhìn thấy thật, không bị thanh địa chỉ di động che đáy */
+.app-frame {
+    height: 100%;
+    height: 100dvh;
+}
+/* vùng cuộn riêng không kéo theo trang (và không kích hoạt kéo để tải lại) */
+:where(.rail nav, .panel-slide, [role='dialog'], [role='menu'], [role='listbox']) {
+    overscroll-behavior: contain;
+}
+/* thanh chọn nhiều, toast, dock, hộp phủ màn hình: tránh thanh Home của iPhone */
+[data-floatbar] {
+    bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+[data-toast] {
+    bottom: calc(1.25rem + env(safe-area-inset-bottom));
+}
+[data-dock] {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (pointer: coarse) {
+    :where(button, .btn, .nav-item, [role='button'], [role='menuitem'], [role='tab']) {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+    /* vùng chạm ≥ 44px mà không đổi hình: nút icon 28px, vòng hoàn thành, chevron (lớp .tap) */
+    :is(.btn-icon, .tap):not(.absolute, .fixed, .sticky) {
+        position: relative;
+    }
+    :is(.btn-icon, .tap)::after {
+        content: '';
+        position: absolute;
+        inset: -8px 0; /* chỉ nới dọc: nới ngang thì đè nút kế bên trong hàng gap-1 */
+    }
+    /* nhấn giữ mở menu ngữ cảnh (ui.js longPress): không để iOS hiện menu sao chép/chọn chữ */
+    [data-longpress] {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+}
+
+/* iOS Safari tự phóng to khi chạm ô chữ nhỏ hơn 16px: chỉ đổi cỡ chữ, không đổi chiều cao ô */
+@media (max-width: 767px) and (pointer: coarse) {
+    :is(.input, textarea, select, [contenteditable='true'], .tiptap),
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='hidden']) {
+        font-size: 16px !important;
+    }
+}
+
+/* Máy tính bảng và điện thoại: bảng giữ một dòng, cuộn ngang trong khung bọc max-lg:overflow-x-auto thay vì bẻ chữ */
+@media (max-width: 1023px) {
+    .tbl {
+        min-width: 40rem;
+    }
+    .tbl :is(th, td) {
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 767px) {
+    .rail {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .rail .nav-item {
+        height: 2.75rem;
+    }
+    /* panel việc phủ màn hình: chừa thanh Home dưới ô bình luận */
+    [aria-label='Task details'].fixed {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    /* Q3: hộp thoại lớn (.sheet) phủ toàn màn hình; lớp phủ bỏ lề */
+    .sheet-overlay {
+        padding: 0 !important;
+        place-items: stretch !important;
+    }
+    .sheet {
+        width: 100% !important;
+        max-width: none !important;
+        height: 100dvh !important;
+        max-height: none !important;
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        overflow-y: auto;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    /* hàng nút cuối hộp dính đáy, luôn thấy nút chính */
+    .sheet .sheet-foot {
+        position: sticky;
+        bottom: calc(-1 * env(safe-area-inset-bottom));
+        z-index: 1;
+        margin-inline: -1.25rem;
+        padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--line);
+        background: var(--panel);
+    }
+    /* M6: khi thanh chọn nhiều đang hiện, toast đứng trên nó, dock nhường chỗ */
+    body:has([data-floatbar]:not([x-cloak], [style*='display: none'])) [data-toast] {
+        bottom: calc(5.25rem + env(safe-area-inset-bottom));
+    }
+    body:has([data-floatbar]:not([x-cloak], [style*='display: none'])) [data-dock] {
+        display: none;
+    }
+}
+
+/* Q7: máy tính bảng 768–1023px thu thanh bên thành dải icon (data-mini đặt ở app-shell) dùng lại các luật [data-mini] ở trên */

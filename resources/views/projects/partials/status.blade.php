@@ -2,9 +2,9 @@
      (modules/projects.js). Nằm trong projectHead, trong taskView (st, code). Cần $statuses, $editable từ head. --}}
 @php $chip = 'proj-status inline-flex h-6 shrink-0 items-center gap-1.5 rounded px-1.5 text-[12px] font-semibold'; @endphp
 <template x-if="$store.overview.open && $store.overview.current">
-    <div class="fixed inset-0 z-40 grid place-items-center bg-black/55 p-4" @click.self="$store.overview.close()" @keydown.escape="$store.overview.close()">
+    <div class="sheet-overlay fixed inset-0 z-40 grid grid-cols-1 place-items-center bg-black/55 p-4" @click.self="$store.overview.close()" @keydown.escape="$store.overview.close()">
         <section role="dialog" aria-modal="true" :aria-label="'Status of ' + name" tabindex="-1" x-init="$nextTick(() => $el.focus())" @keydown.tab="st.trapTab($event, $el)" x-data="{ ask: false, get u() { return $store.overview.current || {} } }"
-                 class="panel-slide flex h-[min(720px,calc(100dvh-32px))] w-[960px] max-w-full flex-col overflow-hidden rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)] focus:outline-none">
+                 class="sheet panel-slide flex h-[min(720px,calc(100dvh-32px))] w-[960px] max-w-full flex-col overflow-hidden rounded-lg border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)] focus:outline-none">
             <header class="flex items-center gap-2 border-b border-line px-5 py-3">
                 <h2 class="mr-auto truncate text-[15px] font-semibold" x-text="'Status of ' + name"></h2>
                 @if ($editable)<button type="button" class="btn btn-primary btn-sm" @click="$store.overview.write($store.overview.status)">Update status</button>@endif

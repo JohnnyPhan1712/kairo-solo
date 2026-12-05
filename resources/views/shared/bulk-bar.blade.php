@@ -9,7 +9,7 @@
     $fldInput = 'h-8 w-full min-w-0 rounded-md border-0 bg-transparent px-2 text-[13px] hover:bg-hover focus:bg-bg focus:ring-1 focus:ring-accent placeholder:text-fg-3';
 @endphp
 <div x-cloak x-show="sel.length && ['list', 'board', 'timeline'].includes(type)" role="toolbar" aria-label="Selected tasks"
-     class="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit max-w-[calc(100vw-2rem)] items-center gap-0.5 rounded-xl bg-[oklch(0.2_0_0)] py-1.5 pr-1.5 pl-3 text-white ring-1 ring-white/15 shadow-[0_18px_40px_-10px_var(--shade)]">
+     data-floatbar class="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit max-w-[calc(100vw-2rem)] items-center gap-0.5 rounded-xl bg-[oklch(0.2_0_0)] py-1.5 pr-1.5 pl-3 text-white ring-1 ring-white/15 shadow-[0_18px_40px_-10px_var(--shade)]">
     <span class="pr-2 text-[13px] font-semibold whitespace-nowrap num" x-text="sel.length + (sel.length === 1 ? ' task' : ' tasks') + ' selected'"></span>
     {{-- Tổng cột số (SUM), ưu tiên Estimated time, tối đa 2 mục khác 0 như Asana --}}
     <template x-if="bulkTotals.length">
@@ -277,7 +277,7 @@
 {{-- 2026-12-05: thanh nổi khi chọn nhiều tài liệu ở Documents (List & Cards), đồng bộ thứ tự Asana (Delete đứng trước ⋯ | ✕).
      Thứ tự nút: Move to, Category, Rename (1 tệp/link), Copy links, Delete, ⋯ (chỉ 1 Page) | ✕. --}}
 <div x-cloak x-show="docSelItems.length && type === 'documents' && !page" role="toolbar" aria-label="Selected documents"
-     class="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit items-center gap-0.5 rounded-xl bg-[oklch(0.2_0_0)] py-1.5 pr-1.5 pl-3 text-white ring-1 ring-white/15 shadow-[0_18px_40px_-10px_var(--shade)]">
+     data-floatbar class="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit items-center gap-0.5 rounded-xl bg-[oklch(0.2_0_0)] py-1.5 pr-1.5 pl-3 text-white ring-1 ring-white/15 shadow-[0_18px_40px_-10px_var(--shade)]">
     <span class="pr-2 text-[13px] font-semibold whitespace-nowrap num" x-text="docSelItems.length + (docSelItems.length === 1 ? ' item' : ' items') + ' selected'"></span>
     <x-popover x-show="bulkDocMoveTargets.length" panel-class="w-60 max-h-80 overflow-y-auto p-1 text-fg">
         <x-slot:trigger>

@@ -18,16 +18,18 @@
 <div x-data="settingsDialog(@js(array_map(fn ($s) => $s[1], $sections)))" @open-settings.window="show($event.detail || 'profile')"
      @keydown.escape.window="sec && !$event.defaultPrevented && !document.querySelector('[data-sub-dialog]') && close()">
     <template x-if="sec">
-        <div class="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" @mousedown.self="close()">
-            <section role="dialog" aria-modal="true" aria-labelledby="set-title" class="panel-slide flex h-[min(860px,92vh)] w-[1000px] max-w-full flex-col rounded-xl border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
-                <div class="flex items-center border-b border-line px-8 py-5">
+        {{-- max-lg: hộp 1000px ở khổ 1024 vốn lấn vào lề, giữ nguyên như cũ từ 1024px --}}
+        <div class="sheet-overlay fixed inset-0 z-50 grid max-lg:grid-cols-1 place-items-center bg-black/60 p-4" @mousedown.self="close()">
+            <section role="dialog" aria-modal="true" aria-labelledby="set-title" class="sheet panel-slide flex h-[min(860px,92vh)] w-[1000px] max-w-full flex-col rounded-xl border border-line-strong bg-panel shadow-[0_24px_60px_-12px_var(--shade)]">
+                <div class="flex items-center border-b border-line px-8 py-5 max-md:px-4 max-md:py-3">
                     <h2 id="set-title" class="text-[20px] font-semibold">Settings</h2>
                     <button type="button" class="btn btn-quiet btn-icon ml-auto" @click="close()" aria-label="Close"><x-icon name="x" :size="18" /></button>
                 </div>
-                <div class="flex min-h-0 flex-1">
-                    <nav class="flex w-56 shrink-0 flex-col gap-0.5 border-r border-line px-4 py-3" aria-label="Settings">
+                <div class="flex min-h-0 flex-1 max-md:flex-col">
+                    {{-- điện thoại: cột trái thành hàng tab cuộn ngang (Q3) --}}
+                    <nav class="flex w-56 shrink-0 flex-col gap-0.5 border-r border-line px-4 py-3 max-md:w-auto max-md:flex-row max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:px-3 max-md:py-2" aria-label="Settings">
                         @foreach ($sections as $k => [$label])
-                            <button type="button" class="flex h-8 w-full items-center rounded-md px-3 text-left text-[14px]" :class="sec === '{{ $k }}' ? 'bg-accent-soft font-semibold text-accent-text' : 'text-fg-2 hover:bg-hover hover:text-fg'"
+                            <button type="button" class="flex h-8 w-full items-center rounded-md px-3 text-left text-[14px] max-md:w-auto max-md:shrink-0 max-md:whitespace-nowrap" :class="sec === '{{ $k }}' ? 'bg-accent-soft font-semibold text-accent-text' : 'text-fg-2 hover:bg-hover hover:text-fg'"
                                     :aria-current="sec === '{{ $k }}' ? 'page' : null" @click="show('{{ $k }}')">{{ $label }}</button>
                         @endforeach
                     </nav>
