@@ -10,7 +10,7 @@ const axe = async (page) => {
     expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 };
 
-// BR04.14: Template gallery toàn trang; dự án trống đi qua tên, màu, mời người, chọn tab; dự án từ mẫu.
+// BR03.10: Template gallery toàn trang; dự án trống đi qua tên, màu, mời người, chọn tab; dự án từ mẫu.
 test('tạo dự án trống qua các bước thiết lập, rồi tạo dự án từ mẫu', async ({ page }) => {
     test.setTimeout(90_000);
     const name = uniq('E2E gallery');

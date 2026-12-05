@@ -42,7 +42,7 @@ class TaskPresenter
             ->where(fn ($w) => $w->where('time_entries.user_id', $viewer->id)->orWhereHas('project', fn ($p) => $p->where('time_tracking', true)))], 'minutes');
     }
 
-    /** BR03.04: field cá nhân của người khác không gửi xuống. */
+    /** BR04.04: field cá nhân của người khác không gửi xuống. */
     private function visibleFields(array $ids, User $viewer): array
     {
         return $ids ? Field::whereIn('id', $ids)->where(fn ($q) => $q->whereNotNull('project_id')->orWhere('user_id', $viewer->id))->pluck('id')->all() : [];

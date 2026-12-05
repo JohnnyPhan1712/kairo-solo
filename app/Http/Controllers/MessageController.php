@@ -8,7 +8,7 @@ use App\Services\CommentService;
 use Illuminate\Http\Request;
 
 /**
- * Module Dự án, bình luận, Messages (UC04.01–UC04.03, UC04.07–UC04.08). Phụ trách: Chiến. Tab Messages của dự án (UC04.08, BR04.06); trả lời message
+ * Module Dự án, bình luận, Messages (UC03.01–UC03.03, UC09.01–UC09.02). Phụ trách: Chiến. Tab Messages của dự án (UC09.02, BR09.01); trả lời message
  * đi qua CommentController::reply.
  */
 class MessageController extends Controller
@@ -25,7 +25,7 @@ class MessageController extends Controller
     public function store(Request $request, Project $project)
     {
         $this->authorize('edit', $project);
-        // UC04.08 2a: thiếu Subject hoặc nội dung thì báo tại ô
+        // UC09.02 2a: thiếu Subject hoặc nội dung thì báo tại ô
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'body' => ['required', 'string', 'max:65535'],

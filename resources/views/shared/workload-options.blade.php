@@ -1,4 +1,4 @@
-{{-- Options của Workload (BR04.11): Zoom, Effort, Compare, Cost, Sort, như panel Options của Asana --}}
+{{-- Options của Workload (BR05.02): Zoom, Effort, Compare, Cost, Sort, như panel Options của Asana --}}
 <div class="mt-4 flex flex-col">
     <label class="{{ $optRow }} cursor-pointer"><x-icon name="zoom-in" :size="17" class="text-fg-3" />Zoom
         <select class="input ml-auto h-8 w-36" aria-label="Zoom" @change="wlZoom($event.target.value)"><template x-for="(label, z) in wlZooms" :key="z"><option :value="z" x-text="label" :selected="wlOpts.zoom === z"></option></template></select></label>

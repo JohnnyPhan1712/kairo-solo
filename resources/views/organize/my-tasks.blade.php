@@ -1,4 +1,4 @@
-{{-- UC03.01. Chép từ mockup/my-tasks; dùng view chung shared/task-view và components/detail-panel, dữ liệu thật trong
+{{-- UC04.01. Chép từ mockup/my-tasks; dùng view chung shared/task-view và components/detail-panel, dữ liệu thật trong
      window.taskState (MyTasksService), thay đổi được modules/organize.js đồng bộ về máy chủ. --}}
 <x-app-shell title="My tasks" active="my-tasks">
     <script>window.taskState = @js($state);</script>

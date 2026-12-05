@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * BR03.06, trang kết quả tìm kiếm (2026-11-30, như trang "search results" của Asana): tab Tasks, Messages, Projects, Pages kèm số;
+ * BR04.05, trang kết quả tìm kiếm (2026-11-30, như trang "search results" của Asana): tab Tasks, Messages, Projects, Pages kèm số;
  * việc khớp tiêu đề, mô tả hoặc bình luận; message khớp tiêu đề, nội dung hoặc phản hồi; page khớp tiêu đề, nội dung hoặc bình luận.
  * Quyền như khi mở: việc theo Task::visibleTo, message theo dự án, page theo PagePolicy::view (kể cả chia sẻ bằng link gắn ở
  * việc, dự án mình thấy). Bộ lọc (Located, Assignee, Status, Due date) chỉ áp cho Tasks, như Asana.

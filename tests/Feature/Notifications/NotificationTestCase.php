@@ -16,7 +16,7 @@ use Illuminate\Support\Testing\Fakes\MailFake;
 use Tests\TestCase;
 
 /**
- * Nền chung cho test thông báo (UC11.01, UC11.02). Giờ test cố định: thứ Năm 2026-11-05, múi giờ Asia/Ho_Chi_Minh (UTC+7), giờ
+ * Nền chung cho test thông báo (UC12.01, UC12.02). Giờ test cố định: thứ Năm 2026-11-05, múi giờ Asia/Ho_Chi_Minh (UTC+7), giờ
  * làm mặc định thứ Hai–thứ Sáu 08:00–17:00; Đợt 26: Do not disturb 17:00 → 08:00, nghỉ thứ Bảy, Chủ nhật (gửi đúng như giờ
  * làm cũ). Email buổi sáng và email quá hạn hằng tuần tắt sẵn để các test khác không bị lẫn; test của chúng bật lại.
  */

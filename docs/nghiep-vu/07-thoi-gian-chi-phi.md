@@ -1,5 +1,5 @@
-# Chi phí (ghi giờ, budget, timesheet)
-Cập nhật: 2026-12-02 · Route: `routes/modules/time.php`
+# Thời gian và chi phí
+Cập nhật: 2026-12-05 · Route: `routes/modules/time.php`
 
 Chủ dự án kiểm soát giờ làm của từng người: Estimated để lên kế hoạch, Actual để đối chiếu; timesheet để biết ai đã ghi đủ.
 
@@ -44,7 +44,7 @@ Chủ dự án kiểm soát giờ làm của từng người: Estimated để l�
   - Chủ dự án xem tuần của người ghi giờ được, hoặc đã có giờ, ở dự án mình làm chủ: chỉ thấy giờ ở các dự án đó, kèm trạng thái của tuần; không thấy kế hoạch riêng. Không phải Chủ dự án hay người được chỉ định duyệt: 403.
   - Time by member của Dashboard có cột **Timesheet** (chỉ Chủ dự án): tuần gần nhất đã tới hạn (cố định thứ Sáu 16:00 giờ người xem, không theo giờ nhắc riêng của từng người), bấm mở tuần của người đó.
   - **Nhắc** ở Inbox một lần mỗi tuần, từ ngày, giờ mỗi người chọn (Settings › Notifications › Timesheet reminder: Reminder day, Reminder time; mặc định thứ Sáu 16:00) tới hết Chủ nhật giờ địa phương, cho người chưa nộp mà có việc chưa xong ghi giờ được hoặc có giờ trong tuần; tắt ở cùng chỗ; Pause, Out of office thì bỏ lượt (hết Pause trong khoảng đó thì nhắc).
-- Estimate của việc: BR06.01 (`06-lap-ke-hoach.md`). Dashboard: BR11.03 (`11-thong-bao.md`).
+- Estimate của việc: BR06.01 (`06-lap-ke-hoach.md`). Dashboard: BR08.01 (`08-bao-cao.md`).
 
 ## Use case
 ### UC07.01. Ghi giờ đã làm
@@ -52,7 +52,7 @@ Chủ dự án kiểm soát giờ làm của từng người: Estimated để l�
 - Luồng chính: 1. Bấm ô Actual time ở List hoặc dòng Actual ở panel việc. 2. Hệ thống mở Time entries: các lần ghi của mọi người, tổng trên Estimate. 3. Gõ thời lượng (`1h 30m`, `45m`, `90`), chọn ngày, Billing, Description, bấm Add time. 4. Hệ thống lưu, ô Actual, Dashboard cập nhật.
 - Rẽ nhánh: 2a. Viewer hoặc dự án lưu trữ: chỉ xem. 3a. Sửa hoặc xóa một lần ghi của mình (Chủ dự án: của mọi người); xóa có Undo.
 - Ngoại lệ: 3b. Thời lượng sai, ngày sai, quá 24 giờ một ngày: báo lỗi, không lưu.
-- Liên quan: BR07.01, BR12.01; Màn hình: List, panel việc, popup Time entries.
+- Liên quan: BR07.01, BR15.01; Màn hình: List, panel việc, popup Time entries.
 
 ### UC07.02. Bấm giờ bằng đồng hồ
 - Tác nhân: Chủ dự án, Editor, người bật Time tracking của My tasks · Tiền điều kiện: ghi giờ được ở việc (BR07.01), tuần này chưa nộp.
@@ -66,7 +66,7 @@ Chủ dự án kiểm soát giờ làm của từng người: Estimated để l�
 - Luồng chính: 1. Mở Project settings › Time & budget, bật Budget. 2. Chọn Budget type; nhập Budget amount, Currency, đơn giá từng người (Costs) hoặc Budgeted hours (Time), Included time entries, Notify me at; mỗi ô lưu ngay. 3. Mở Dashboard: khối Budget (Budget, Estimated, Actual, Remaining, thanh, số thiếu), Cost over time, cột Cost ở Time by member. 4. Chi phí chạm mức thì Inbox báo (BR07.04).
 - Rẽ nhánh: 3a. Chưa nhập số: nút Set budget mở lại tab. 3b. Bấm số thiếu: mở danh sách việc hoặc tab đơn giá.
 - Ngoại lệ: 2a. Số không hợp lệ: báo lỗi, ô trở về giá trị đã lưu. 1a. Không phải Chủ dự án: không có tab, khối, cột; gọi thẳng trả 403.
-- Liên quan: BR07.03, BR07.04, BR11.03; Màn hình: Project settings, Dashboard, Inbox.
+- Liên quan: BR07.03, BR07.04, BR08.01; Màn hình: Project settings, Dashboard, Inbox.
 
 ### UC07.04. Nộp và duyệt timesheet tuần
 - Tác nhân: Chủ dự án, Editor, người bật Time tracking của My tasks · Tiền điều kiện: có dự án bật Time tracking, chưa lưu trữ.

@@ -44,7 +44,7 @@ const sync = {
             fail(err);
         });
     },
-    // UC09.03 từ một sự kiện lịch: trả { task, created } (đã có việc thì created false), lỗi thì null
+    // UC13.03 từ một sự kiện lịch: trả { task, created } (đã có việc thì created false), lỗi thì null
     async convert(busy) {
         try {
             const res = await api('POST', `/calendar-events/${busy.eventId}/convert`);

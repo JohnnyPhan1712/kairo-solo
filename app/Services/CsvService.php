@@ -16,12 +16,12 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Import CSV vào dự án và Export CSV của view List (UC03.05, UC04.09; FR17, FR20, BR04.09, BR03.05).
+ * Import CSV vào dự án và Export CSV của view List (UC13.11, UC13.12; FR17, FR20, BR13.14, BR13.13).
  * Đọc tệp bằng fgetcsv có sẵn của PHP; xem trước không ghi gì, nhập là một lô của AuditService (Undo cả lô).
  */
 class CsvService
 {
-    const MAX_BYTES = 1048576; // BR04.09: 1 MB, 500 dòng
+    const MAX_BYTES = 1048576; // BR13.14: 1 MB, 500 dòng
 
     const MAX_ROWS = 500;
 
@@ -29,7 +29,7 @@ class CsvService
 
     const TARGETS = ['title', 'assignee', 'start', 'due', 'section', 'description', 'points', 'estimate', 'parent'];
 
-    // BR04.10: nhãn đích như Asana (Start date, Estimated time, Subtask of); field của dự án thêm theo tên, khóa "f<id>"
+    // BR13.15: nhãn đích như Asana (Start date, Estimated time, Subtask of); field của dự án thêm theo tên, khóa "f<id>"
     const LABELS = ['title' => 'Title', 'assignee' => 'Assignee', 'start' => 'Start date', 'due' => 'Due date', 'section' => 'Section',
         'description' => 'Description', 'points' => 'Story points', 'estimate' => 'Estimated time', 'parent' => 'Subtask of'];
 
@@ -44,7 +44,7 @@ class CsvService
         'due' => '/(due|deadline|hạn)/u', 'section' => '/(section|stage|status|list name|nhóm)/u', 'description' => '/(desc|note|mô tả)/u',
         'points' => '/(point|sp$|điểm)/u', 'estimate' => '/(estimat|ước tính)/u', 'parent' => '/(parent|subtask of|việc cha)/u'];
 
-    // Cột của List theo thứ tự COLUMNS trong resources/js/tasks/helpers.js; không có Planned (BR03.05)
+    // Cột của List theo thứ tự COLUMNS trong resources/js/tasks/helpers.js; không có Planned (BR13.13)
     const COLUMNS = ['assignee' => 'Assignee', 'due' => 'Due date', 'estimate' => 'Estimated time (hours)', 'actual' => 'Actual time (hours)', 'projects' => 'Project', 'visibility' => 'Task visibility', 'createdBy' => 'Created by',
         'created' => 'Created on', 'modified' => 'Last modified on', 'completed' => 'Completed on', 'blockedBy' => 'Blocked by',
         'blocking' => 'Blocking', 'files' => 'Attachments'];
@@ -53,9 +53,9 @@ class CsvService
 
     public function __construct(private TaskService $tasks, private AuditService $audit) {}
 
-    // ---------- Import (UC04.09) ----------
+    // ---------- Import (UC13.12) ----------
 
-    /** UC04.09 2–3, 4a: đọc, ghép cột (không gửi map thì tự đoán), kiểm từng dòng; chưa ghi gì. */
+    /** UC13.12 2–3, 4a: đọc, ghép cột (không gửi map thì tự đoán), kiểm từng dòng; chưa ghi gì. */
     public function preview(Project $project, User $user, string $text, ?array $map, array $defaults = []): array
     {
         $check = $this->check($project, $user, $text, $map, $defaults);
@@ -64,19 +64,19 @@ class CsvService
         return $check;
     }
 
-    /** BR04.10: dự án vừa tạo bằng New project › Import CSV; lần nhập đầu tiên vào nó ghi new_project để Undo import đưa cả dự án vào Trash. */
+    /** BR13.15: dự án vừa tạo bằng New project › Import CSV; lần nhập đầu tiên vào nó ghi new_project để Undo import đưa cả dự án vào Trash. */
     public static function markNewProject(Project $project, User $user): void
     {
         Cache::put("csv-project:$project->id", $user->id, now()->addDay());
     }
 
-    /** UC04.09 5: kiểm lại toàn bộ, rồi tạo việc cho mọi dòng hợp lệ trong một lô kèm dòng "imported" của dự án. */
+    /** UC13.12 5: kiểm lại toàn bộ, rồi tạo việc cho mọi dòng hợp lệ trong một lô kèm dòng "imported" của dự án. */
     public function import(Project $project, User $user, string $text, ?array $map, string $name, array $defaults = []): array
     {
         $check = $this->check($project, $user, $text, $map, $defaults);
         $values = array_filter($check['values']);
         if (! $values) {
-            $this->fail('file', 'There are no rows to import. Fix the rows marked in the preview.'); // UC04.09 4b
+            $this->fail('file', 'There are no rows to import. Fix the rows marked in the preview.'); // UC13.12 4b
         }
         $skipped = count($check['rows']) - count($values);
         $newProject = Cache::get("csv-project:$project->id") === $user->id && ! $project->tasks()->withTrashed()->exists();
@@ -84,7 +84,7 @@ class CsvService
         $batch = $this->audit->batch(function () use ($project, $user, $values, $skipped, $name, $newProject) {
             $this->audit->record($project, 'imported', null, ['count' => count($values), 'skipped' => $skipped, 'file' => $name] + ($newProject ? ['new_project' => true] : []));
 
-            // Section mới (BR04.09): đọc lại trong giao dịch để không tạo trùng với section vừa được thêm
+            // Section mới (BR13.14): đọc lại trong giao dịch để không tạo trùng với section vừa được thêm
             $section = $project->fields()->where('system_key', Field::SECTION)->lockForUpdate()->firstOrFail();
             $options = $section->options;
             $byName = array_combine(array_map(fn ($o) => Str::lower($o['name']), $options), array_column($options, 'id'));
@@ -101,7 +101,7 @@ class CsvService
 
             $made = [];
             foreach ($values as $n => $v) {
-                $parent = $v['parent'] === null ? null : $made[$v['parent']]; // BR04.10: việc cha là một dòng phía trên, đã tạo
+                $parent = $v['parent'] === null ? null : $made[$v['parent']]; // BR13.15: việc cha là một dòng phía trên, đã tạo
                 $place = $parent ? [] : [$section->id => $v['section'] === '' ? $options[0]['id'] : $byName[Str::lower($v['section'])]];
                 $made[$n] = $this->createTask($user, $project, $parent, $v + [
                     'field_values' => $place + $v['fields'] + ($points && $v['points'] !== null ? [$points => $v['points']] : []),
@@ -114,7 +114,7 @@ class CsvService
     }
 
     /**
-     * BR04.09: việc nhập vào todo ngay với người phụ trách trong tệp (người nhập chủ động phân công); dữ liệu đã kiểm ở check(), chạy trong lô Import. Chuyển từ TaskService::import (rà soát H2).
+     * BR13.14: việc nhập vào todo ngay với người phụ trách trong tệp (người nhập chủ động phân công); dữ liệu đã kiểm ở check(), chạy trong lô Import. Chuyển từ TaskService::import (rà soát H2).
      */
     private function createTask(User $user, Project $project, ?Task $parent, array $data): Task
     {
@@ -137,7 +137,7 @@ class CsvService
         $task->estimate_minutes && $this->tasks->guardColumn($project, $user, 'estimate');
         $task->save();
         if ($task->assignee_id) {
-            // Lưu lần hai để section My tasks của người phụ trách (field cá nhân) không vào nhật ký của dự án (BR03.04)
+            // Lưu lần hai để section My tasks của người phụ trách (field cá nhân) không vào nhật ký của dự án (BR04.04)
             $task->putInMyTasks($task->assignee);
             $task->save();
         }
@@ -145,12 +145,12 @@ class CsvService
         return $task;
     }
 
-    /** Bảng xem trước: dòng, ghép cột, lỗi từng dòng (UC04.09 3a), section sẽ tạo, số dòng hợp lệ; values là dòng đã đọc để nhập. */
+    /** Bảng xem trước: dòng, ghép cột, lỗi từng dòng (UC13.12 3a), section sẽ tạo, số dòng hợp lệ; values là dòng đã đọc để nhập. */
     /** $defaults (Đợt 25): ['section' => id lựa chọn Section, 'assignee' => tên thành viên] cho dòng để trống ô đó. */
     private function check(Project $project, User $user, string $text, ?array $map, array $defaults = []): array
     {
         [$head, $rows] = $this->read($text);
-        // BR04.10: field của dự án mà người nhập sửa được là đích "f<id>"; Story points bị khóa thì không có đích đó
+        // BR13.15: field của dự án mà người nhập sửa được là đích "f<id>"; Story points bị khóa thì không có đích đó
         $fields = $project->fields()->whereNull('system_key')->orderBy('position')->get()
             ->each(fn (Field $f) => $f->setRelation('project', $project))->filter(fn (Field $f) => $f->editableBy($user))->keyBy(fn (Field $f) => "f$f->id");
         $targets = self::LABELS + $fields->map(fn (Field $f) => $f->name)->all();
@@ -218,7 +218,7 @@ class CsvService
                 $title === '' => 'Title is empty',
                 mb_strlen($title) > 255 => 'Title is longer than 255 characters',
                 $member === false => "$who is not a member of this project",
-                $member && ! in_array($member->role, ProjectMember::WORKERS) => "$who is a {$member->role} and can’t be given tasks", // BR04.09
+                $member && ! in_array($member->role, ProjectMember::WORKERS) => "$who is a {$member->role} and can’t be given tasks", // BR13.14
                 $date === null => "Due date $due is not a date (use YYYY-MM-DD or DD/MM/YYYY)",
                 $from === null => "Start date $start is not a date (use YYYY-MM-DD or DD/MM/YYYY)",
                 $from !== '' && $date === '' => 'Set a due date before a start date', // BR02.06
@@ -249,7 +249,7 @@ class CsvService
     }
 
     /**
-     * BR04.10: Subtask of là tiêu đề của đúng một dòng phía trên (như Asana: "Values must be names of tasks", chỉ trong tệp), dòng đó
+     * BR13.15: Subtask of là tiêu đề của đúng một dòng phía trên (như Asana: "Values must be names of tasks", chỉ trong tệp), dòng đó
      * nhập được và không phải việc con (BR02.09 một cấp). Đổi tên việc cha trong values thành số thứ tự dòng.
      */
     private function checkParents(array &$values, array &$problems, array $titles): void
@@ -361,7 +361,7 @@ class CsvService
         return $m === 0 ? 0 : ($m >= 5 && $m <= 1440 ? $m : false);
     }
 
-    /** BR04.09: tối đa 1 MB và 500 dòng, UTF-8 (có hoặc không BOM), dấu phẩy hoặc chấm phẩy, dòng đầu là tên cột. */
+    /** BR13.14: tối đa 1 MB và 500 dòng, UTF-8 (có hoặc không BOM), dấu phẩy hoặc chấm phẩy, dòng đầu là tên cột. */
     private function read(string $text): array
     {
         if (strlen($text) > self::MAX_BYTES) {
@@ -401,7 +401,7 @@ class CsvService
         return [$head, array_map(fn ($r) => array_slice(array_pad($r, count($head), ''), 0, count($head)), $all)];
     }
 
-    /** Bỏ khoảng trắng; ô Kairo đã thêm dấu ' khi xuất (chống công thức, BR03.05) thì bỏ dấu đó để nhập lại đúng chữ. */
+    /** Bỏ khoảng trắng; ô Kairo đã thêm dấu ' khi xuất (chống công thức, BR13.13) thì bỏ dấu đó để nhập lại đúng chữ. */
     private function cell(?string $c): string
     {
         $c = trim((string) $c);
@@ -445,10 +445,10 @@ class CsvService
         return "$y-$mo-$day".($time ? "T$time" : '');
     }
 
-    // ---------- Export (UC03.05) ----------
+    // ---------- Export (UC13.11) ----------
 
     /**
-     * BR03.05: $ids là việc theo thứ tự đang hiện (Current view, gồm cả bộ lọc tạm và ô tìm), $cols là khóa cột theo thứ tự.
+     * BR13.13: $ids là việc theo thứ tự đang hiện (Current view, gồm cả bộ lọc tạm và ô tìm), $cols là khóa cột theo thứ tự.
      * All tasks: thêm mọi việc còn lại của nơi đó; việc ngoài nơi đó hoặc người xem không thấy thì bỏ. Trả [tên tệp, nội dung].
      */
     /** $groupHead, $groupOf (Đợt 25): view đang nhóm thì thêm cột nhóm sau Name, nhãn theo id việc (việc con lấy của việc cha). */
@@ -468,7 +468,7 @@ class CsvService
             $list = $list->reject(fn (Task $t) => $t->parent_id && $list->contains('id', $t->parent_id))->values();
         }
 
-        // Cột: có sẵn của nơi đó, Section, Story points, rồi field của nơi đó (field cá nhân của người khác không có, BR03.04)
+        // Cột: có sẵn của nơi đó, Section, Story points, rồi field của nơi đó (field cá nhân của người khác không có, BR04.04)
         $fields = ($project ?? $user)->fields()->orderBy('position')->get();
         $defs = array_filter(self::COLUMNS, fn ($k) => ! isset(self::ONLY[$k]) || self::ONLY[$k] === ($project ? 'project' : 'my'), ARRAY_FILTER_USE_KEY);
         if ($project && ! $project->time_tracking) {
@@ -514,7 +514,7 @@ class CsvService
         foreach ($list as $t) {
             $rows[] = $line($t, $t->parent);
             foreach ($subtasks ? $t->subtasks : [] as $s) {
-                $rows[] = $line($s, $t); // BR03.05: việc con thành dòng riêng kèm Parent task
+                $rows[] = $line($s, $t); // BR13.13: việc con thành dòng riêng kèm Parent task
             }
         }
         $place = $project ? $project->name : 'My tasks';
@@ -523,7 +523,7 @@ class CsvService
     }
 
     /**
-     * Giá trị field ở dạng chữ: tên option, tên người, nhiều giá trị nối bằng "; " (BR03.05).
+     * Giá trị field ở dạng chữ: tên option, tên người, nhiều giá trị nối bằng "; " (BR13.13).
      *
      * @param  array<int|string, string>  $people
      */
@@ -538,7 +538,7 @@ class CsvService
         };
     }
 
-    /** BR03.05: UTF-8 có BOM, dấu phẩy, dòng CRLF; ô bắt đầu bằng = + - @ Tab CR thêm dấu ' (chống CSV injection). */
+    /** BR13.13: UTF-8 có BOM, dấu phẩy, dòng CRLF; ô bắt đầu bằng = + - @ Tab CR thêm dấu ' (chống CSV injection). */
     public function csv(array $rows): string
     {
         return implode('', iterator_to_array($this->lines($rows), false));

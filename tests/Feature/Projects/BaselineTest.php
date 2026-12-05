@@ -48,7 +48,7 @@ class BaselineTest extends TestCase
         $this->travelTo('2030-03-01 18:00:00');
         $this->patchJson("/tasks/$a", ['due' => '2030-03-15', 'start_date' => '2030-03-13'])->assertOk();
         $c = $this->task('C', '2030-03-20');
-        $this->travel(10)->minutes(); // không gộp với lần sửa trước (BR12.01)
+        $this->travel(10)->minutes(); // không gộp với lần sửa trước (BR15.01)
         $this->patchJson("/tasks/$a", ['due' => '2030-03-18', 'start_date' => null])->assertOk();
 
         $this->travelTo('2030-03-03 03:00:00');

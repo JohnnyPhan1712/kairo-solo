@@ -1,4 +1,4 @@
-// 2026-11-26, Meeting (docs/nghiep-vu/08-meeting.md): view Meetings (meetingList) và trang một meeting (meetingPage).
+// 2026-11-26, Meeting (docs/nghiep-vu/11-cuoc-hop.md): view Meetings (meetingList) và trang một meeting (meetingPage).
 import { api, keepAlive, iso, pad, mix } from '../common/utils.js';
 import { savePage, saveOnExit, copyMine, choices } from './page-conflict.js';
 
@@ -13,10 +13,10 @@ const STEP = 15; // phút: ô giờ của Schedule meeting (select 24 giờ, kie
 const TIMES = Array.from({ length: (24 * 60) / STEP }, (_, i) => pad(Math.floor((i * STEP) / 60)) + ':' + pad((i * STEP) % 60));
 const plus = (t, mins) => { const m = Math.min(24 * 60 - STEP, Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) + mins); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
 
-// Hộp Schedule meeting (BR08.11, meetings/partials/schedule-dialog): view Meetings của dự án (meetingList) và Create ở thanh trên
+// Hộp Schedule meeting (BR11.11, meetings/partials/schedule-dialog): view Meetings của dự án (meetingList) và Create ở thanh trên
 // (meetingScheduler). Cần pid, form, saving, members; scheduled(upcoming, id) chạy sau khi lưu.
 const scheduleForm = {
-    // Schedule meeting (dự án, BR08.11): mặc định nửa giờ tới, dài 1 giờ, mời mọi thành viên, có link Meet.
+    // Schedule meeting (dự án, BR11.11): mặc định nửa giờ tới, dài 1 giờ, mời mọi thành viên, có link Meet.
     // e: Edit của người lên lịch (e.form là dữ liệu cũ; đã có link Meet thì giữ, ô Meet khóa)
     openSchedule(e = null) {
         const d = new Date(Date.now() + 30 * 60 * 1000);
@@ -327,7 +327,7 @@ export default function register(Alpine) {
                 const p = this.m.page;
                 if (this.timer || this.again) keepAlive(() => (this.saving ? saveOnExit(p, { content: p.content, content_text: p.contentText }) : this.save()));
             });
-            // BR05.02: mất mạng thì giữ chữ, có mạng gửi lại; xung đột thì hỏi ở hộp thoại
+            // BR10.02: mất mạng thì giữ chữ, có mạng gửi lại; xung đột thì hỏi ở hộp thoại
             addEventListener('online', () => this.unsaved && this.save());
             addEventListener('beforeunload', (e) => (this.m.page.conflict || this.unsaved) && e.preventDefault());
             const fresh = () => {

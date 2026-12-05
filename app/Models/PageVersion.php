@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Phiên bản lưu tự động của Page (gom 30 phút như Asana, BR05.02, UC12.02).
+ * Phiên bản lưu tự động của Page (gom 30 phút như Asana, BR10.02, UC15.02).
  *
  * @property Carbon $saved_at thời điểm lưu cuối cùng trong cửa sổ 30 phút
  * @property Carbon $created_at thời điểm mở cửa sổ 30 phút của phiên bản

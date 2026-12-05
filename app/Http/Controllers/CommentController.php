@@ -12,8 +12,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Module Dự án, bình luận, Messages (UC04.01–UC04.03, UC04.07–UC04.08). Phụ trách: Chiến. Bình luận của việc dự án (UC04.07) và trả lời message
- * (UC04.08), BR04.06.
+ * Module Dự án, bình luận, Messages (UC03.01–UC03.03, UC09.01–UC09.02). Phụ trách: Chiến. Bình luận của việc dự án (UC09.01) và trả lời message
+ * (UC09.02), BR09.01.
  */
 class CommentController extends Controller
 {
@@ -34,7 +34,7 @@ class CommentController extends Controller
         return response()->json($this->comments->present($this->comments->add($task, $request->user(), $data['body'], $data['mentions'] ?? [])), 201);
     }
 
-    /** UC04.08 1a: trả lời message là một bình luận của message (một cấp, BR04.06). */
+    /** UC09.02 1a: trả lời message là một bình luận của message (một cấp, BR09.01). */
     public function reply(Request $request, Message $message)
     {
         $this->authorize('reply', $message);
@@ -97,7 +97,7 @@ class CommentController extends Controller
         return response()->json(['batch_id' => $this->comments->delete($comment)]);
     }
 
-    /** UC04.07 3c: nội dung rỗng (chỉ khoảng trắng cũng là rỗng sau TrimStrings) không gửi. */
+    /** UC09.01 3c: nội dung rỗng (chỉ khoảng trắng cũng là rỗng sau TrimStrings) không gửi. */
     private function validated(Request $request): array
     {
         return $request->validate([

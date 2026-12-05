@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-// BR03.06 (2026-11-30): chữ thuần của mô tả việc, bình luận, message để trang kết quả tìm kiếm khớp nội dung mà không khớp
+// BR04.05 (2026-11-30): chữ thuần của mô tả việc, bình luận, message để trang kết quả tìm kiếm khớp nội dung mà không khớp
 // tên thẻ, thuộc tính HTML (như pages.content_text); model ghi lại ở hook saving, ở đây chạy bù cho dữ liệu cũ.
 return new class extends Migration
 {

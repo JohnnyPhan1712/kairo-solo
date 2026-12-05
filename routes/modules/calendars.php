@@ -1,6 +1,6 @@
 <?php
 
-// Module Nguồn lịch .ics (UC09.01–UC09.03). Phụ trách: Khang.
+// Module Nguồn lịch .ics (UC13.01–UC13.03). Phụ trách: Khang.
 // Đường dẫn của module (bảng 2.16, chương 2):
 //   GET, POST    /calendar-sources
 //   GET          /calendar-sources/google   (lịch Google để chọn, 2026-11-27)

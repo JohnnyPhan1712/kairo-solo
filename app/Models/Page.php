@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 /**
  * Thuộc đúng một trong user (page cá nhân), project (CHECK ở CSDL).
  *
- * @property ?string $version mã phiên bản của title + content (BR05.02), đổi ở mọi lần ghi
+ * @property ?string $version mã phiên bản của title + content (BR10.02), đổi ở mọi lần ghi
  * @property ?string $category cột thêm trong vòng lặp của migration 2026_11_15_000000 nên Larastan không tự đọc được
  */
 #[Fillable(['user_id', 'project_id', 'title', 'icon', 'content', 'content_text', 'position', 'creator_id', 'category', 'wide', 'based_on_id'])]
@@ -26,7 +26,7 @@ class Page extends Model
         Auditable::auditSnapshot as baseAuditSnapshot;
     }
 
-    // Mỗi lần lưu một phiên bản (BR05.02); tệp của page xóa kèm (BR05.01)
+    // Mỗi lần lưu một phiên bản (BR10.02); tệp của page xóa kèm (BR10.01)
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
         'fields' => ['title', 'content'],
@@ -69,7 +69,7 @@ class Page extends Model
         return preg_replace("/\n\s*\n+/", "\n", trim($walk($node)));
     }
 
-    /** Nhật ký chỉ giữ tiêu đề gọn; nội dung từng phiên bản nằm riêng ở bảng page_versions (BR05.02). */
+    /** Nhật ký chỉ giữ tiêu đề gọn; nội dung từng phiên bản nằm riêng ở bảng page_versions (BR10.02). */
     public function auditSnapshot(bool $full): array
     {
         return $full ? $this->baseAuditSnapshot(true) : ['title' => $this->title];

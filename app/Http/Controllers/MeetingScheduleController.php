@@ -9,7 +9,7 @@ use App\Services\MeetingScheduleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
-/** 2026-12-02, lên lịch họp cho dự án (BR08.11): Schedule meeting, Add to project, bỏ khỏi dự án. */
+/** 2026-12-02, lên lịch họp cho dự án (BR11.11): Schedule meeting, Add to project, bỏ khỏi dự án. */
 class MeetingScheduleController extends Controller
 {
     public function __construct(private MeetingScheduleService $schedule) {}

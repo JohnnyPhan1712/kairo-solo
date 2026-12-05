@@ -4,7 +4,7 @@
 - Mục tiêu: địa chỉ dễ gõ tay `x@kairo-mail.tech` (My tasks) và `x+p12@kairo-mail.tech` (dự án), Kairo nhận ra người qua địa chỉ gửi có kiểm chữ ký thư.
 - Không làm: tự chuyển tiếp vào dự án, tên ngắn cho dự án, email thành Message, người theo dõi/CC, trả lời email thành bình luận, đăng nhập hoặc nhận thông báo bằng email phụ, Email Bridge cho người ngoài.
 
-## Đã chốt (chi tiết lý do ở mục Quyết định của `docs/nghiep-vu/09-tich-hop.md`)
+## Đã chốt (chi tiết lý do ở mục Quyết định của `docs/nghiep-vu/13-tich-hop.md`)
 - Q1. Mục đích: địa chỉ dễ gõ tay trên điện thoại.
 - Q2. **Giữ** địa chỉ có mã `{inbox_token}@...` cho My tasks (dùng cho quy tắc tự chuyển tiếp của Gmail, vì thư tự chuyển tiếp mang `From` của người gửi gốc).
 - Q3, Q9. Email phụ: tối đa 5, xác minh bằng link gửi tới chính email đó (hết hạn 24 giờ), duy nhất toàn hệ thống (không trùng `users.email` hay email phụ của người khác); **chỉ** để nhận ra người gửi thư.
@@ -60,9 +60,9 @@
 
 ## Kết quả bước 1–3 (2026-11-28)
 - Đã làm theo các bước, test `OtherEmailsTest`, `SharedAddressTest`, `MailAuthTest`, sửa `InboundEmailTest`, `InboxAddressTest`, `InboxNotificationsTest`; smoke E2E thêm `/profile`, `/settings/inbox-address`. PHPUnit 627 test, Larastan, Pint đạt.
-- Đổi sau rà soát (security-reviewer, php-reviewer): `d=` phải **trùng đúng** tên miền From (bỏ ý nhận tên miền cha), chữ ký phải có `from` trong `h=`, không có `l=`, đúng một dòng `X-Mailgun-Dkim-Check-Result`, đúng một From; link xác minh phải mở khi đăng nhập đúng tài khoản đã thêm; route thêm/gửi lại giới hạn 10 lần mỗi giờ mỗi người; thư báo lỗi thêm trần 200 thư mỗi ngày cho cả hệ thống; đổi email chính chạy trong giao dịch; đăng ký, admin tạo tài khoản cũng chặn email phụ đã xác minh của người khác. Chi tiết ở BR09.10, BR09.11 của `nghiep-vu/09-tich-hop.md`.
+- Đổi sau rà soát (security-reviewer, php-reviewer): `d=` phải **trùng đúng** tên miền From (bỏ ý nhận tên miền cha), chữ ký phải có `from` trong `h=`, không có `l=`, đúng một dòng `X-Mailgun-Dkim-Check-Result`, đúng một From; link xác minh phải mở khi đăng nhập đúng tài khoản đã thêm; route thêm/gửi lại giới hạn 10 lần mỗi giờ mỗi người; thư báo lỗi thêm trần 200 thư mỗi ngày cho cả hệ thống; đổi email chính chạy trong giao dịch; đăng ký, admin tạo tài khoản cũng chặn email phụ đã xác minh của người khác. Chi tiết ở BR13.10, BR13.11 của `nghiep-vu/13-tich-hop.md`.
 - Chưa có: DMARC (chưa biết tên trường của Mailgun). Giới hạn chấp nhận: email chính chưa xác minh, thư có chữ ký bị gửi lại vào `x@` chỉ chặn bằng Message-ID.
-- 2026-11-29 (người dùng chốt): Q12 địa chỉ Kairo phải ở To hoặc Cc đã ký, bỏ Bcc, ký Message-ID, đúng một dòng Message-ID, bỏ tên hiển thị khi đọc To/Cc; Q13 khóa sửa email ở Profile, địa chỉ chung chỉ nhận email chính đã xác nhận (quản trị viên tạo và tài khoản có sẵn coi như đã xác nhận, migration `2026_11_30_000200`). Không làm luồng xác nhận email chính (bản online tắt đăng ký). Giới hạn ở BR09.11.
+- 2026-11-29 (người dùng chốt): Q12 địa chỉ Kairo phải ở To hoặc Cc đã ký, bỏ Bcc, ký Message-ID, đúng một dòng Message-ID, bỏ tên hiển thị khi đọc To/Cc; Q13 khóa sửa email ở Profile, địa chỉ chung chỉ nhận email chính đã xác nhận (quản trị viên tạo và tài khoản có sẵn coi như đã xác nhận, migration `2026_11_30_000200`). Không làm luồng xác nhận email chính (bản online tắt đăng ký). Giới hạn ở BR13.11.
 - **Trước khi gộp `main`:** làm bước 0, rồi sửa `MailAuth` và `MailAuthTest` theo header thật (comment `shortcut:` trong `MailAuth`). Bước 0 kiểm thêm: Gmail và email UIT có ký `to`, `cc`, `message-id` không. Migration mới `2026_11_30_000100_create_user_emails_table`, `2026_11_30_000200_confirm_existing_account_emails`.
 
 ## Rủi ro

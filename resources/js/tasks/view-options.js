@@ -416,7 +416,7 @@ export default () => ({
     get visibleCols() {
         return this.colList.filter((c) => c.show);
     },
-    // Export CSV of the List (UC03.05, FR17): the tasks that match (or all of them), in the order on screen, with the
+    // Export CSV of the List (UC13.11, FR17): the tasks that match (or all of them), in the order on screen, with the
     // columns shown (or all); dates in ISO 8601; subtasks on their own rows after their task when asked for.
     // A cell as text: ISO dates for a CSV, or as the List writes them for Print (human)
     cellText(t, c, human = false) {
@@ -473,7 +473,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         const groupOf = {};
         if (grouped) for (const g of this.groups) for (const x of g.subs || [{ tasks: g.tasks }]) for (const t of x.tasks) groupOf[t.id] = x.label ? g.label + ' › ' + x.label : g.label;
         const groupHead = grouped ? this.groupOptions[this.groupKey] + (this.subKey ? ' › ' + this.subgroupOptions[this.subKey] : '') : '';
-        // The server builds the file from the tasks in this order and these columns (BR03.05)
+        // The server builds the file from the tasks in this order and these columns (BR13.13)
         const names = [...new Set(Object.values(groupOf))];
         window.taskSync.exportCsv({ project: this.mode === 'my' ? '' : this.code, rows: o.rows, columns: o.cols, subtasks: o.subs ? 1 : 0,
             ids: rows.map((t) => t.id).join(','), cols: cols.map((c) => c.key).join(','),

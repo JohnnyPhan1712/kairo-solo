@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** 2026-11-26, Meeting (docs/nghiep-vu/08-meeting.md): danh sách, gắn dự án, xóa, dạng JSON cho giao diện. */
+/** 2026-11-26, Meeting (docs/nghiep-vu/11-cuoc-hop.md): danh sách, gắn dự án, xóa, dạng JSON cho giao diện. */
 class MeetingService
 {
     /** Số sự kiện tối đa ở tab Upcoming. */

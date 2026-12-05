@@ -85,7 +85,7 @@ class AuditAdversarialTest extends TestCase
         $section = $this->project->fields()->where('system_key', Field::SECTION)->sole();
         $batch = $this->audit->batch(function () use ($section) {
             $this->audit->record($this->project, 'imported', null, ['count' => 1]);
-            $section->update(['options' => [...$section->options, Field::option('From CSV')]]); // section mới (BR04.09)
+            $section->update(['options' => [...$section->options, Field::option('From CSV')]]); // section mới (BR13.14)
             $this->project->tasks()->create(['creator_id' => $this->editor->id, 'title' => 'Imported', 'status' => Task::TODO]);
         });
         $this->travel(2)->hours();

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * BR04.07 (2026-11-30): bài cập nhật trạng thái, mô tả dự án, và tab Overview đứng đầu ở dự án đã có tab (nơi chưa có tab nào dùng
+ * BR03.06 (2026-11-30): bài cập nhật trạng thái, mô tả dự án, và tab Overview đứng đầu ở dự án đã có tab (nơi chưa có tab nào dùng
  * bộ tab mặc định của View).
  */
 return new class extends Migration

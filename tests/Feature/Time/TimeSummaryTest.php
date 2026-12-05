@@ -11,7 +11,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Khối Time của Dashboard: UC11.03 (BR11.03, BR07.01). */
+/** Khối Time của Dashboard: UC08.01 (BR08.01, BR07.01). */
 class TimeSummaryTest extends TestCase
 {
     use RefreshDatabase;

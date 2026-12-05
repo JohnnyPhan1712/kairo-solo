@@ -268,7 +268,7 @@
                     <template x-for="t in (sg ? (collapsed.includes(g.key + '/' + sg.key) ? [] : sg.tasks) : g.tasks)" :key="t.id">
                         <div>
                             <template x-if="addAt && addAt.t && addAt.t.id === t.id && addAt.above">@include('shared.add-at-row', ['pad' => 'pl-14'])</template>
-                            {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR03.02) --}}
+                            {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR04.02) --}}
                             <div data-task-item class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[12px]" :style="gridStyle" role="row" :data-row="t.id" :aria-current="(panel ?? pick) === t.id && 'true'" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
                                  @dragover.prevent="drag && rowAt($event, t, true)" @drop.prevent.stop="dropRow(t, g, sg)"
                                  :class="[drag === t.id && 'opacity-50', (panel ?? pick) === t.id && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)" @contextmenu="taskMenuAt($event, t)">
@@ -754,7 +754,7 @@
                 @include('shared.page-menu', ['p' => 'p', 'head' => true])
             </div>
         </div>
-        {{-- BR05.02: no live co-editing. Someone else with the page open in edit mode shows here; you can still edit; saving
+        {{-- BR10.02: no live co-editing. Someone else with the page open in edit mode shows here; you can still edit; saving
              over a newer version asks what to keep (page-conflict). Project pages only (a My tasks page is yours alone). --}}
         <div x-show="p.scope !== 'my' && $store.tasks.editorsOf(p).length" x-cloak x-transition:enter.duration.150ms role="status"
              class="flex shrink-0 items-center gap-2.5 border-b border-line bg-raised px-4 py-2 text-[13px]">

@@ -22,7 +22,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * 2026-12-02, lên lịch họp cho dự án (BR08.11, Asana không có): Schedule meeting ở view Meetings của dự án ghi sự kiện lên lịch chính
+ * 2026-12-02, lên lịch họp cho dự án (BR11.11, Asana không có): Schedule meeting ở view Meetings của dự án ghi sự kiện lên lịch chính
  * Google của người lên lịch (mời thành viên đã chọn, kèm link Meet), Add to project ở Upcoming của My tasks gắn một cuộc họp có sẵn.
  * Cuộc họp của dự án hiện ở Upcoming của dự án cho mọi thành viên; Record và bản chép lời Meet của nó tự gắn dự án.
  */
@@ -134,7 +134,7 @@ class MeetingScheduleService
     {
         $changed = 0;
         $rows = ProjectMeeting::whereNotNull('google_event_id')->where('end_at', '>', now())
-            ->whereHas('user', fn ($q) => $q->where('is_locked', false)) // BR13.03: tài khoản bị khóa không gọi Google
+            ->whereHas('user', fn ($q) => $q->where('is_locked', false)) // BR16.03: tài khoản bị khóa không gọi Google
             ->whereHas('project', fn ($q) => $q->whereNull('archived_at'))
             ->with('user')->get()->groupBy('user_id');
         foreach ($rows as $list) {

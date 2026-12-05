@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// 2026-12-02, lên lịch họp cho dự án (BR08.11): cuộc họp sắp tới thuộc dự án, tạo bằng Schedule meeting (Kairo ghi sự kiện lên
+// 2026-12-02, lên lịch họp cho dự án (BR11.11): cuộc họp sắp tới thuộc dự án, tạo bằng Schedule meeting (Kairo ghi sự kiện lên
 // Google Calendar của người lên lịch) hoặc Add to project ở Upcoming của My tasks. Lưu bản chụp để mọi thành viên thấy ở Upcoming
 // của dự án; uid/recurrence_id khớp calendar_events để lấy giờ mới nhất, Record và bản chép lời Meet tự gắn dự án.
 return new class extends Migration

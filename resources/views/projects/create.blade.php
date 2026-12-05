@@ -1,5 +1,5 @@
-{{-- BR04.14: Template gallery và các bước tạo dự án, toàn màn hình như Asana (màu Kairo): gallery (mẫu của mình, Import, Blank project) ›
-     New project (tên, màu, ngày làm việc, mời người) › Choose views; hoặc xem một mẫu › New project; hoặc Import CSV (BR04.10).
+{{-- BR03.10: Template gallery và các bước tạo dự án, toàn màn hình như Asana (màu Kairo): gallery (mẫu của mình, Import, Blank project) ›
+     New project (tên, màu, ngày làm việc, mời người) › Choose views; hoặc xem một mẫu › New project; hoặc Import CSV (BR13.15).
      Alpine: newProject (modules/projects.js). --}}
 @php
     $label = 'text-[12px] font-semibold text-fg-2';
@@ -170,7 +170,7 @@
             </div>
         </template>
 
-        {{-- Import CSV (BR04.10): tạo dự án rồi mở hộp Import ở dự án đó --}}
+        {{-- Import CSV (BR13.15): tạo dự án rồi mở hộp Import ở dự án đó --}}
         <template x-if="step === 'import'">
             <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
                 <header class="{{ $top }}"><button type="button" class="btn btn-quiet btn-icon mr-auto" @click="go('')" aria-label="Back"><x-icon name="arrow-left" :size="18" /></button>@include('projects.partials.create-close')</header>

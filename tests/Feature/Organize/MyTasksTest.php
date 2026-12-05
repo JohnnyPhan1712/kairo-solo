@@ -11,7 +11,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** My tasks (UC03.01, FR09) và lưu tab (UC03.02, BR03.01). */
+/** My tasks (UC04.01, FR09) và lưu tab (UC04.02, BR04.01). */
 class MyTasksTest extends TestCase
 {
     use RefreshDatabase;
@@ -46,7 +46,7 @@ class MyTasksTest extends TestCase
         $this->assertSame(['list', 'v1ab'], $saved['tabs']->pluck('id')->take(2)->all());
         $this->assertSame('due', $saved['tabs'][0]['config']['sort']);
 
-        $this->deleteJson('/views/list', ['scope' => 'my'])->assertJsonValidationErrors('tabs'); // BR03.01: còn một List
+        $this->deleteJson('/views/list', ['scope' => 'my'])->assertJsonValidationErrors('tabs'); // BR04.01: còn một List
         $this->postJson('/views', ['scope' => 'my', 'tab' => ['id' => 't', 'type' => 'timeline', 'name' => 'T']])->assertJsonValidationErrors('tabs');
 
         $project = app(ProjectService::class)->create(User::factory()->create(), 'Team');
@@ -198,7 +198,7 @@ class MyTasksTest extends TestCase
         $this->assertEquals($before, app(MyTasksService::class)->state($owner, $project)['views'][(string) $project->id]);
     }
 
-    /** Rà soát: thẻ Board có hai `:class` thì trình duyệt bỏ cái sau, mất vạch báo chỗ thả (BR03.02). Mỗi thẻ chỉ một thuộc tính. */
+    /** Rà soát: thẻ Board có hai `:class` thì trình duyệt bỏ cái sau, mất vạch báo chỗ thả (BR04.02). Mỗi thẻ chỉ một thuộc tính. */
     public function test_rendered_views_have_no_duplicate_attributes(): void
     {
         $me = User::factory()->create();

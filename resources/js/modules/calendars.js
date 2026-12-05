@@ -1,4 +1,4 @@
-// Module Nguồn lịch .ics (UC09.01–UC09.03). Phụ trách: Khang.
+// Module Nguồn lịch .ics (UC13.01–UC13.03). Phụ trách: Khang.
 // Chép từ mockup: trang mockup/sources (calendarSources), ngăn Lịch components/calendar-drawer (calendarDrawer), nút đồng
 // bộ trên thanh trên (calendarSyncAll). Một nguồn ở dạng CalendarSourceController::row (không bao giờ có link, NFR05).
 import { api } from '../common/utils.js';
@@ -15,7 +15,7 @@ const ago = (at) => {
     return h < 48 ? h + (h === 1 ? ' hour' : ' hours') + ' ago' : Math.round(h / 24) + ' days ago';
 };
 
-// Đồng bộ lần lượt từng nguồn (UC09.02); trả số nguồn lỗi
+// Đồng bộ lần lượt từng nguồn (UC13.02); trả số nguồn lỗi
 async function syncAll(ids, onRow) {
     let failed = 0;
     for (const id of ids) {
@@ -27,7 +27,7 @@ async function syncAll(ids, onRow) {
 }
 
 export default function register(Alpine) {
-    // Settings → Calendar sources (UC09.01)
+    // Settings → Calendar sources (UC13.01)
     const blank = () => ({ name: '', url: '', google_calendar_id: '', color: 4, kind: 'event', sync_minutes: 30, only_words: '', skip_words: '' }); // rà soát N2: course 5, calendar 30
     Alpine.data('calendarSources', (rows, open = false) => ({
         rows,
@@ -65,7 +65,7 @@ export default function register(Alpine) {
                 this.form = blank();
                 this.showAdd = false;
             } catch (e) {
-                this.errors = e.errors || { url: [e.message] }; // UC09.01 2a: lỗi kèm tên máy chủ
+                this.errors = e.errors || { url: [e.message] }; // UC13.01 2a: lỗi kèm tên máy chủ
             } finally {
                 this.adding = false;
             }
@@ -91,7 +91,7 @@ export default function register(Alpine) {
                 toast(this.$el, { kind: 'error', text: e.message });
             }
         },
-        // UC09.01 1b: xóa ngay kèm Undo
+        // UC13.01 1b: xóa ngay kèm Undo
         async remove(s) {
             try {
                 const { batch_id } = await api('DELETE', `/calendar-sources/${s.id}`);
@@ -118,7 +118,7 @@ export default function register(Alpine) {
         },
     }));
 
-    // Ngăn Lịch (FR33): nạp khi mở; đồng bộ, Convert to task (UC09.03), ẩn sự kiện (2026-11-07).
+    // Ngăn Lịch (FR33): nạp khi mở; đồng bộ, Convert to task (UC13.03), ẩn sự kiện (2026-11-07).
     // Trang Schedule có store planner: cờ ẩn và việc đã convert dùng chung với Planner và lưới. Sự kiện ẩn vẫn ở ngăn này (mờ).
     const planner = () => Alpine.store('planner');
     const mirror = (e, key, v) => planner()?.busy.forEach((b) => b.eventId === e.id && (b[key] = v));
@@ -183,7 +183,7 @@ export default function register(Alpine) {
         },
     }));
 
-    // Nút đồng bộ mọi nguồn ở đầu ngăn Lịch (UC09.02)
+    // Nút đồng bộ mọi nguồn ở đầu ngăn Lịch (UC13.02)
     Alpine.data('calendarSyncAll', (ids) => ({
         syncing: false,
         async run() {

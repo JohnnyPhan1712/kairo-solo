@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { authFile } from './env.js';
 import { uniq } from './helpers.js';
 
-// Messages (UC04.08, BR04.06): thân soạn bằng editor ở tab Messages và ở Draft message của nút Create. Dự án 1 của seeder.
+// Messages (UC09.02, BR09.01): thân soạn bằng editor ở tab Messages và ở Draft message của nút Create. Dự án 1 của seeder.
 test.use({ storageState: authFile('owner') });
 
 const posted = (page) => page.waitForResponse((r) => r.request().method() === 'POST' && /\/projects\/1\/messages$/.test(r.url()));

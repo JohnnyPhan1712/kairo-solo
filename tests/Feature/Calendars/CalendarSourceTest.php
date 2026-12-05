@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-/** Nguồn lịch .ics: UC09.01–UC09.03 (BR09.01, BR09.03, NFR04, NFR05, NFR08). */
+/** Nguồn lịch .ics: UC13.01–UC13.03 (BR13.01, BR13.03, NFR04, NFR05, NFR08). */
 class CalendarSourceTest extends TestCase
 {
     use RefreshDatabase;
@@ -90,7 +90,7 @@ class CalendarSourceTest extends TestCase
         $this->assertSame('Chapter 3', CalendarEvent::where('uid', 'a')->value('description'));
         $this->assertTrue(CalendarEvent::where('uid', 'b')->value('all_day'));
 
-        // BR09.03 (rà soát N1): nguồn calendar chỉ là giờ bận, không tạo việc nào, kể cả sự kiện cả ngày (Assignment due)
+        // BR13.03 (rà soát N1): nguồn calendar chỉ là giờ bận, không tạo việc nào, kể cả sự kiện cả ngày (Assignment due)
         $this->assertSame(0, Task::count());
     }
 

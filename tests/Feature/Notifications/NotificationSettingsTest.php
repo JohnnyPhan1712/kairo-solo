@@ -6,7 +6,7 @@ use App\Services\ReminderService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
 
-/** Settings → Notifications: UC11.01 (BR11.01, BR11.02). Thứ Năm 2026-11-05, giờ làm mặc định thứ Hai–thứ Sáu 08:00–17:00. */
+/** Settings → Notifications: UC12.01 (BR12.01, BR12.02). Thứ Năm 2026-11-05, giờ làm mặc định thứ Hai–thứ Sáu 08:00–17:00. */
 class NotificationSettingsTest extends NotificationTestCase
 {
     public function test_guests_cannot_open_or_change_anything(): void
@@ -16,7 +16,7 @@ class NotificationSettingsTest extends NotificationTestCase
         $this->postJson('/settings/notifications/test')->assertUnauthorized();
     }
 
-    public function test_locked_accounts_are_sent_away(): void // BR13.03
+    public function test_locked_accounts_are_sent_away(): void // BR16.03
     {
         $this->me->forceFill(['is_locked' => true])->save();
         $this->actingAs($this->me)->get('/settings/notifications')->assertRedirect('/login');
@@ -84,7 +84,7 @@ class NotificationSettingsTest extends NotificationTestCase
         Mail::assertSentCount(1);
     }
 
-    public function test_test_email_failure_is_reported(): void // UC11.01 3b
+    public function test_test_email_failure_is_reported(): void // UC12.01 3b
     {
         $this->mailFailsFor($this->me);
 

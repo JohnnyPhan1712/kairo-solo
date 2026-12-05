@@ -1,4 +1,4 @@
-{{-- BR04.08: các mục nổi bật của bài cập nhật trạng thái ($list: biểu thức Alpine, dạng StatusHighlightService::block). $edit: ở trang
+{{-- BR03.07: các mục nổi bật của bài cập nhật trạng thái ($list: biểu thức Alpine, dạng StatusHighlightService::block). $edit: ở trang
      soạn, có tính lại và bỏ mục (statusDraft). $project: biểu thức id dự án để mở việc. --}}
 @php $edit ??= false; @endphp
 <template x-for="b in {{ $list }}" :key="b.key">

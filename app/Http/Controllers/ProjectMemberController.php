@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Module Dự án (UC04.03): hộp Share. Ai trong dự án cũng xem được danh sách thành viên; mời, đổi vai trò, gỡ: Chủ dự án
+ * Module Dự án (UC03.03): hộp Share. Ai trong dự án cũng xem được danh sách thành viên; mời, đổi vai trò, gỡ: Chủ dự án
  * của dự án chưa lưu trữ.
  */
 class ProjectMemberController extends Controller
@@ -91,7 +91,7 @@ class ProjectMemberController extends Controller
         return response()->json(['batch_id' => $this->members->remove($project->members()->where('user_id', $user->id)->firstOrFail())]);
     }
 
-    /** UC04.06: chuyển Chủ dự án (cả dự án đã lưu trữ). */
+    /** UC03.06: chuyển Chủ dự án (cả dự án đã lưu trữ). */
     public function transfer(Request $request, Project $project)
     {
         $this->authorize('manage', $project);
@@ -108,7 +108,7 @@ class ProjectMemberController extends Controller
         return response()->json(['batch_id' => $this->members->leave($project, $request->user())]);
     }
 
-    /** UC04.03 tiền điều kiện: Chủ dự án, dự án chưa lưu trữ. */
+    /** UC03.03 tiền điều kiện: Chủ dự án, dự án chưa lưu trữ. */
     private function manage(Project $project): void
     {
         $this->authorize('manage', $project);

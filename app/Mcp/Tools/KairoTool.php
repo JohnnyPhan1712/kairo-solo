@@ -146,7 +146,7 @@ abstract class KairoTool extends Tool
 
     /**
      * Field của dự án hoặc field cá nhân của chính người dùng (My tasks), để agent đặt field_values. Field cá nhân của người
-     * khác không bao giờ vào đây (BR03.04).
+     * khác không bao giờ vào đây (BR04.04).
      */
     protected function fields(Project|User $owner, User $viewer): array
     {

@@ -4,7 +4,7 @@ import { uniq } from './helpers.js';
 
 test.use({ storageState: authFile('owner') });
 
-// BR04.07: Milestones và Project budget ở tab Overview; Project description sửa ở Project settings hiện ở Overview.
+// BR03.06: Milestones và Project budget ở tab Overview; Project description sửa ở Project settings hiện ở Overview.
 test('thêm milestone, mở Budget và sửa mô tả từ Overview', async ({ page }) => {
     const name = uniq('E2E milestone');
     const text = uniq('E2E about');

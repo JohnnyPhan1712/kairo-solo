@@ -14,7 +14,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 /**
- * Module Dự án (UC04.01, UC04.02, UC04.09). Phụ trách: Chiến.
+ * Module Dự án (UC03.01, UC03.02, UC13.12). Phụ trách: Chiến.
  */
 class ProjectController extends Controller
 {
@@ -25,7 +25,7 @@ class ProjectController extends Controller
         return view('projects.index', ['projects' => $this->projects->listFor($request->user())]);
     }
 
-    /** BR04.14: Template gallery và các bước tạo dự án, toàn màn hình như Asana. */
+    /** BR03.10: Template gallery và các bước tạo dự án, toàn màn hình như Asana. */
     public function create(Request $request)
     {
         $from = url()->previous();
@@ -36,17 +36,17 @@ class ProjectController extends Controller
         ]);
     }
 
-    /** UC04.01: tạo xong thì mở trang dự án. */
+    /** UC03.01: tạo xong thì mở trang dự án. */
     public function store(Request $request)
     {
-        // template: 'blank' hoặc id một mẫu của chính mình (2026-11-05, thay mẫu cố định BR04.12)
+        // template: 'blank' hoặc id một mẫu của chính mình (2026-11-05, thay mẫu cố định BR03.08)
         $mine = $request->user()->projectTemplates();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'template' => ['required', fn ($a, $v, $fail) => in_array($v, ['blank', 'csv'], true) || (is_scalar($v) && ctype_digit((string) $v) && (clone $mine)->whereKey($v)->exists())
                 ?: $fail('Start from Blank or one of your templates.')],
-            'start' => ['nullable', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'], // BR04.13: ngày bắt đầu để tính hạn của việc trong mẫu
-            // BR04.14: bước thiết lập
+            'start' => ['nullable', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'], // BR03.09: ngày bắt đầu để tính hạn của việc trong mẫu
+            // BR03.10: bước thiết lập
             'color' => ['sometimes', 'integer', 'between:1,16'],
             'work_days' => ['sometimes', 'in:all,business'],
             'views' => ['sometimes', 'array', 'max:'.count(View::CHOICES)],
@@ -56,7 +56,7 @@ class ProjectController extends Controller
         $template = in_array($data['template'], ['blank', 'csv'], true) ? null : $mine->find($data['template']);
         $project = $this->projects->create($request->user(), trim($data['name']), $template, $data['start'] ?? null,
             Arr::only($data, ['color', ...$template ? [] : ['work_days', 'views', 'default_view']]));
-        if ($data['template'] === 'csv') { // BR04.10: New project › Import CSV mở hộp Import ngay trên dự án mới
+        if ($data['template'] === 'csv') { // BR13.15: New project › Import CSV mở hộp Import ngay trên dự án mới
             CsvService::markNewProject($project, $request->user());
         }
 
@@ -77,7 +77,7 @@ class ProjectController extends Controller
         ]);
     }
 
-    /** UC04.01 1a, 1b: đổi tên, lưu trữ, bỏ lưu trữ. */
+    /** UC03.01 1a, 1b: đổi tên, lưu trữ, bỏ lưu trữ. */
     public function update(Request $request, Project $project)
     {
         $this->authorize('manage', $project);
@@ -96,7 +96,7 @@ class ProjectController extends Controller
             'due_date' => $project->due_date?->toDateString(), 'work_days' => $project->work_days, 'time_tracking' => $project->time_tracking, 'color' => $project->color]);
     }
 
-    /** UC04.01 1c: trả batch_id cho Undo. */
+    /** UC03.01 1c: trả batch_id cho Undo. */
     public function destroy(Project $project)
     {
         $this->authorize('manage', $project);
@@ -104,7 +104,7 @@ class ProjectController extends Controller
         return response()->json(['message' => "Project '$project->name' deleted", 'batch_id' => $this->projects->delete($project)]);
     }
 
-    /** UC04.02: dấu sao riêng của tôi. */
+    /** UC03.02: dấu sao riêng của tôi. */
     public function star(Request $request, Project $project)
     {
         $this->authorize('star', $project);
@@ -112,7 +112,7 @@ class ProjectController extends Controller
         return response()->json(['starred' => $this->projects->toggleStar($project, $request->user())]);
     }
 
-    /** BR04.11: tab Workload, ai xem được dự án đều xem được (thứ làm việc và tổng giờ một tuần, không lộ lịch riêng); đơn giá chỉ Chủ dự án. */
+    /** BR05.02: tab Workload, ai xem được dự án đều xem được (thứ làm việc và tổng giờ một tuần, không lộ lịch riêng); đơn giá chỉ Chủ dự án. */
     public function workload(Request $request, Project $project, WorkloadService $workload)
     {
         $this->authorize('view', $project);
@@ -133,7 +133,7 @@ class ProjectController extends Controller
         return response()->json(['tasks' => (object) $this->projects->baseline($project, $date, $request->user())]);
     }
 
-    /** UC12.05, BR03.05, BR12.08: xuất minh chứng đóng góp (pdf = trang in được, csv = tải bảng CSV UTF-8 BOM). */
+    /** UC08.02, BR13.13, BR08.02: xuất minh chứng đóng góp (pdf = trang in được, csv = tải bảng CSV UTF-8 BOM). */
     public function exportContribution(Request $request, Project $project, MyTasksService $state)
     {
         $this->authorize('view', $project);
@@ -164,7 +164,7 @@ class ProjectController extends Controller
         ]);
     }
 
-    /** UC04.09 2–3, 4a: đọc tệp hoặc nội dung dán, trả bảng ghép cột, lỗi từng dòng, section sẽ tạo; chưa ghi gì. */
+    /** UC13.12 2–3, 4a: đọc tệp hoặc nội dung dán, trả bảng ghép cột, lỗi từng dòng, section sẽ tạo; chưa ghi gì. */
     public function import(Request $request, Project $project, CsvService $csv)
     {
         $this->authorize('edit', $project);
@@ -173,7 +173,7 @@ class ProjectController extends Controller
         return response()->json($csv->preview($project, $request->user(), $text, $map, $defaults));
     }
 
-    /** UC04.09 5–6: nhập các dòng hợp lệ trong một lô; trả batch_id cho Undo. */
+    /** UC13.12 5–6: nhập các dòng hợp lệ trong một lô; trả batch_id cho Undo. */
     public function confirmImport(Request $request, Project $project, CsvService $csv)
     {
         $this->authorize('edit', $project);
@@ -182,7 +182,7 @@ class ProjectController extends Controller
         return response()->json($csv->import($project, $request->user(), $text, $map, $name, $defaults), 201);
     }
 
-    /** Tệp tải lên (kiểm dung lượng, đuôi) hoặc nội dung dán; map là đích của từng cột (BR04.09). */
+    /** Tệp tải lên (kiểm dung lượng, đuôi) hoặc nội dung dán; map là đích của từng cột (BR13.14). */
     private function csvInput(Request $request): array
     {
         $data = $request->validate([

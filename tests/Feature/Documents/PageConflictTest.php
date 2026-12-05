@@ -10,7 +10,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** BR05.02: lưu page trên bản cũ bị từ chối. */
+/** BR10.02: lưu page trên bản cũ bị từ chối. */
 class PageConflictTest extends TestCase
 {
     use RefreshDatabase;

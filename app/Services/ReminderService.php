@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Module Thông báo (UC11.01, UC11.02). Nhắc theo hạn (BR11.01), chỉ gửi ngoài lịch Do not disturb của người nhận (BR11.02, NFR06; Đợt 26
+ * Module Thông báo (UC12.01, UC12.02). Nhắc theo hạn (BR12.01), chỉ gửi ngoài lịch Do not disturb của người nhận (BR12.02, NFR06; Đợt 26
  * như Asana: trước đây theo giờ làm việc). Mọi phép tính giờ theo múi giờ của người đó, dữ liệu lưu và so sánh với CSDL ở UTC.
  */
 class ReminderService
@@ -57,8 +57,8 @@ class ReminderService
     }
 
     /**
-     * Đưa $at ra khỏi lúc không làm phiền: $earlier thì lùi về cuối khung được gửi gần nhất (mốc trước hạn, BR11.01), không thì
-     * chờ tới đầu khung kế tiếp (BR11.02). Đang được gửi thì giữ nguyên. Null nếu cả tuần đều là ngày nghỉ.
+     * Đưa $at ra khỏi lúc không làm phiền: $earlier thì lùi về cuối khung được gửi gần nhất (mốc trước hạn, BR12.01), không thì
+     * chờ tới đầu khung kế tiếp (BR12.02). Đang được gửi thì giữ nguyên. Null nếu cả tuần đều là ngày nghỉ.
      */
     public function snap(User $user, CarbonInterface $at, bool $earlier): ?CarbonInterface
     {
@@ -85,7 +85,7 @@ class ReminderService
 
     /**
      * Giờ gửi từng mốc của hạn $dueAt: mốc → [giờ gửi, hết hạn gửi sau lúc nào]. Mốc trước hạn không gửi nữa khi đã tới hạn.
-     * Hạn chỉ có ngày (giây 59) coi là đầu ngày làm hôm đó và bỏ mốc 1 giờ trước (BR11.01). Mốc 7 ngày trước chỉ gửi khi còn hơn 6
+     * Hạn chỉ có ngày (giây 59) coi là đầu ngày làm hôm đó và bỏ mốc 1 giờ trước (BR12.01). Mốc 7 ngày trước chỉ gửi khi còn hơn 6
      * ngày: việc tạo lúc hạn đã gần không nhận thư "Due in 7 days" sai.
      */
     public function sendTimes(User $user, CarbonInterface $dueAt): array
@@ -105,7 +105,7 @@ class ReminderService
         return array_filter($times, fn ($t) => $t && $t[0]);
     }
 
-    /** Việc còn mở có hạn của người dùng: todo (BR02.03, BR11.01), dự án chưa lưu trữ hay xóa (đã xóa thì Task đã vào Trash). */
+    /** Việc còn mở có hạn của người dùng: todo (BR02.03, BR12.01), dự án chưa lưu trữ hay xóa (đã xóa thì Task đã vào Trash). */
     public function open(User $user)
     {
         return Task::where('assignee_id', $user->id)->where('status', Task::TODO)->whereNotNull('due_at')
@@ -131,7 +131,7 @@ class ReminderService
         return $items;
     }
 
-    /** Gửi một email gom mọi nhắc đang chờ của $user; trả số nhắc đã gửi (UC11.02 bước 2). */
+    /** Gửi một email gom mọi nhắc đang chờ của $user; trả số nhắc đã gửi (UC12.02 bước 2). */
     public function send(User $user): int
     {
         $now = now()->startOfMinute(); // tính theo phút: chạy trễ vài giây không lỡ mốc cuối khung
@@ -140,7 +140,7 @@ class ReminderService
         }
 
         // Ghi log trước, cùng giao dịch với việc gửi: hai lần chạy chồng nhau không gửi trùng (khóa duy nhất), gửi lỗi thì
-        // log hoàn lại và lần chạy sau thử lại (UC11.02 4a)
+        // log hoàn lại và lần chạy sau thử lại (UC12.02 4a)
         return DB::transaction(function () use ($user, $now) {
             $sent = array_filter($this->pending($user, $now), fn ($i) => ReminderLog::insertOrIgnore([
                 'task_id' => $i['task']->id, 'user_id' => $user->id, 'stage' => $i['stage'],

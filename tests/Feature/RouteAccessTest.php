@@ -14,10 +14,10 @@ class RouteAccessTest extends TestCase
     const PUBLIC = [
         '/',                       // chuyển sang /schedule, khách bị chuyển tiếp sang đăng nhập
         'login', 'login/check', 'register', 'forgot-password', 'reset-password', 'reset-password/{token}', // middleware guest; register, login/check 404 khi tắt đăng ký
-        'invitations/{token}',     // UC04.04: khách xem lời mời rồi đăng nhập hoặc đăng ký
-        'webhooks/inbound-email', 'webhooks/inbound-email/mime', // UC09.08: xác thực chữ ký Mailgun
+        'invitations/{token}',     // UC03.04: khách xem lời mời rồi đăng nhập hoặc đăng ký
+        'webhooks/inbound-email', 'webhooks/inbound-email/mime', // UC13.08: xác thực chữ ký Mailgun
         'POST mcp-uploads/{token}', // MCP create_upload_link: link ký dùng một lần, kiểm quyền trong controller
-        'ical/{user}/{token}.ics', // BR09.09: ứng dụng lịch ngoài, xác thực bằng token trong link
+        'ical/{user}/{token}.ics', // BR13.09: ứng dụng lịch ngoài, xác thực bằng token trong link
         'up', 'storage/{path}',    // của Laravel
         'POST oauth/token',        // MCP (Passport): ứng dụng đổi mã lấy chìa khóa, xác thực bằng mã và client
         'GET|HEAD oauth/authorize', // MCP (Passport): tự chuyển khách sang đăng nhập; POST/DELETE vẫn phải có auth

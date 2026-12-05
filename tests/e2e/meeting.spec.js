@@ -29,7 +29,7 @@ test('Upcoming chỉ hiện cuộc họp, ẩn rồi Undo, Manage calendars mở
     await page.keyboard.press('Control+z'); // toast Undo còn giữ: trả sự kiện về cho các test sau
 });
 
-// BR08.11: Add to project ở Upcoming của My tasks, cuộc họp hiện ở Upcoming của dự án, Biên tập bỏ ra được. Không gọi Google.
+// BR11.11: Add to project ở Upcoming của My tasks, cuộc họp hiện ở Upcoming của dự án, Biên tập bỏ ra được. Không gọi Google.
 test('Add to project đưa cuộc họp vào Upcoming của dự án, bỏ ra thì mất', async ({ page }) => {
     await page.goto('/my-tasks?view=meetings');
     const up = page.getByRole('region', { name: /Upcoming meetings/ });

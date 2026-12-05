@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Module Dự án, bình luận, Messages (UC04.01–UC04.03, UC04.07–UC04.08). Phụ trách: Chiến.
+ * Module Dự án, bình luận, Messages (UC03.01–UC03.03, UC09.01–UC09.02). Phụ trách: Chiến.
  */
 class ProjectService
 {
@@ -38,7 +38,7 @@ class ProjectService
     }
 
     /**
-     * UC04.02: dự án tôi là thành viên, kèm vai trò, sao, chủ, Set status và hạn dự án. Dự án lưu trữ xếp cuối
+     * UC03.02: dự án tôi là thành viên, kèm vai trò, sao, chủ, Set status và hạn dự án. Dự án lưu trữ xếp cuối
      * (giao diện sắp xếp tiếp).
      */
     public function listFor(User $user)
@@ -60,7 +60,7 @@ class ProjectService
         })->sortBy([['archived', 'asc'], ['name', 'asc']])->values();
     }
 
-    /** UC04.01 1a, 1b: đổi tên; lưu trữ là chỉ đọc (BR04.04), bỏ lưu trữ trở lại như cũ (dấu sao giữ nguyên). */
+    /** UC03.01 1a, 1b: đổi tên; lưu trữ là chỉ đọc (BR03.04), bỏ lưu trữ trở lại như cũ (dấu sao giữ nguyên). */
     public function update(Project $project, array $data): void
     {
         if (array_key_exists('name', $data)) {
@@ -80,7 +80,7 @@ class ProjectService
         $project->save();
     }
 
-    /** UC04.01 1c, BR04.05: xóa mềm cùng việc, message trong một lô; trả batch_id cho Undo. */
+    /** UC03.01 1c, BR03.05: xóa mềm cùng việc, message trong một lô; trả batch_id cho Undo. */
     public function delete(Project $project): string
     {
         return $this->audit->batch(fn () => $project->delete());
@@ -95,15 +95,15 @@ class ProjectService
     }
 
     /**
-     * UC04.01: tạo dự án, người tạo là Chủ dự án. Blank: một section, Story points, tab mặc định; từ mẫu của chính người tạo
-     * (2026-11-05, thay BR04.12): section, field, tab, mốc chưa có hạn theo mẫu. Không giữ liên kết với mẫu.
+     * UC03.01: tạo dự án, người tạo là Chủ dự án. Blank: một section, Story points, tab mặc định; từ mẫu của chính người tạo
+     * (2026-11-05, thay BR03.08): section, field, tab, mốc chưa có hạn theo mẫu. Không giữ liên kết với mẫu.
      *
-     * @param  array{color?: int, work_days?: string, views?: list<string>, default_view?: string}  $setup  BR04.14, bước thiết lập; mẫu có work_days, tab riêng
+     * @param  array{color?: int, work_days?: string, views?: list<string>, default_view?: string}  $setup  BR03.10, bước thiết lập; mẫu có work_days, tab riêng
      */
     public function create(User $owner, string $name, ?ProjectTemplate $template = null, ?string $start = null, array $setup = []): Project
     {
         return DB::transaction(function () use ($owner, $name, $template, $start, $setup) {
-            $views = isset($setup['views']) ? array_values(array_intersect(View::CHOICES, [...$setup['views'], 'list'])) : View::PROJECT; // BR03.01: luôn có List
+            $views = isset($setup['views']) ? array_values(array_intersect(View::CHOICES, [...$setup['views'], 'list'])) : View::PROJECT; // BR04.01: luôn có List
             $project = Project::create(['name' => $name, 'time_tracking' => ! $template && in_array('timesheets', $views, true)] + Arr::only($setup, ['color', 'work_days']));
             $project->members()->create(['user_id' => $owner->id, 'role' => ProjectMember::OWNER]);
             if ($template) {
@@ -114,7 +114,7 @@ class ProjectService
                 $project->fields()->create(Field::storyPoints());
                 $milestones = [];
             }
-            // BR03.01: tab của mẫu luôn có List (lấy từ một dự án thật); mẫu không có tab nào thì dùng tab mặc định
+            // BR04.01: tab của mẫu luôn có List (lấy từ một dự án thật); mẫu không có tab nào thì dùng tab mặc định
             if (! $project->views()->exists()) {
                 $project->views()->createMany(View::defaults($views, $setup['default_view'] ?? 'list'));
             }
@@ -138,7 +138,7 @@ class ProjectService
      * G4, Baseline của Gantt (như Asana): ngày bắt đầu và hạn của các việc trong dự án lúc hết ngày $date theo múi giờ
      * người xem, dựng lại từ nhật ký (không có bảng riêng): giá trị hiện tại, trường nào có dòng nhật ký sau mốc thì lấy
      * giá trị cũ của dòng sớm nhất sau mốc. Việc tạo sau mốc không có; việc trong Trash không trả (Gantt không vẽ).
-     * shortcut: dòng gộp 5 phút (BR12.01) bắt đầu trước nửa đêm và nối sau nửa đêm làm mốc đó lệch, chỉ trong 5 phút quanh mốc.
+     * shortcut: dòng gộp 5 phút (BR15.01) bắt đầu trước nửa đêm và nối sau nửa đêm làm mốc đó lệch, chỉ trong 5 phút quanh mốc.
      * shortcut: việc chuyển vào dự án sau mốc vẫn có (với ngày lúc đó), việc chuyển đi thì không; khi cần đúng tuyệt đối thì
      * xét dòng nhật ký đổi project_id. Giờ bắt đầu (start_time) không dựng lại: thanh Gantt chỉ cần ngày.
      *

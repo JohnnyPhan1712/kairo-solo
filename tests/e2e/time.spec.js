@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { authFile } from './env.js';
 import { uniq } from './helpers.js';
 
-// Ghi giờ (UC07.01, BR07.01) và khối Time của Dashboard (UC11.03, BR11.03). Dự án 1 của seeder: owner, editor, viewer.
+// Ghi giờ (UC07.01, BR07.01) và khối Time của Dashboard (UC08.01, BR08.01). Dự án 1 của seeder: owner, editor, viewer.
 test.use({ storageState: authFile('owner') });
 
 const sent = (page, method, path) => page.waitForResponse((r) => r.request().method() === method && path.test(r.url()));

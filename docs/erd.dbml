@@ -23,7 +23,7 @@ Table users {
   remind_week_before boolean [not null, default: true]
   daily_digest boolean [not null, default: true, note: 'email buổi sáng "Your day"']
   daily_digest_sent_on date [note: 'chống gửi hai lần trong ngày']
-  mention_digest boolean [not null, default: true, note: 'email @mention và trả lời (UC11.01)']
+  mention_digest boolean [not null, default: true, note: 'email @mention và trả lời (UC12.01)']
   notify_unblocked boolean [not null, default: true, note: 'email khi việc đang chờ đã xong']
   timesheet_reminder boolean [not null, default: true, note: 'nhắc Inbox nộp timesheet (BR07.05)']
   timesheet_remind_day tinyint [not null, default: 5, note: 'ngày nhắc, ISO 1 thứ Hai … 7 Chủ nhật']
@@ -57,10 +57,10 @@ Table users {
   nav json [note: 'thứ tự và ẩn/hiện mục thanh bên [{key, on}]']
   doc_categories json [note: 'danh mục Documents của My tasks [{id, name, color}]']
   inbox_token varchar(64) [not null, unique, note: 'địa chỉ nhận email']
-  calendar_token text [note: 'link iCal lịch kế hoạch (BR09.09), mã hóa; null = chưa tạo']
+  calendar_token text [note: 'link iCal lịch kế hoạch (BR13.09), mã hóa; null = chưa tạo']
   created_at timestamp
   updated_at timestamp
-  Note: 'Tài khoản không bị xóa, chỉ bị khóa (BR13.03)'
+  Note: 'Tài khoản không bị xóa, chỉ bị khóa (BR16.03)'
 }
 
 Table away_ranges {
@@ -103,9 +103,9 @@ Table reminder_logs {
 
 Table projects {
   id bigint [pk, increment]
-  name varchar(100) [not null, note: 'tối đa 100 ký tự (UC04.01)']
+  name varchar(100) [not null, note: 'tối đa 100 ký tự (UC03.01)']
   color varchar(20)
-  status varchar(16) [note: 'nhãn của bài cập nhật mới nhất (BR04.07)']
+  status varchar(16) [note: 'nhãn của bài cập nhật mới nhất (BR03.06)']
   description mediumtext [note: 'mô tả dự án, HTML đã lọc']
   due_date date [note: 'hạn của cả dự án']
   archived_at timestamp
@@ -117,7 +117,7 @@ Table projects {
   created_at timestamp
   updated_at timestamp
   deleted_at timestamp
-  Note: 'Chủ dự án chỉ lưu ở project_members.role (BR04.01)'
+  Note: 'Chủ dự án chỉ lưu ở project_members.role (BR03.01)'
 }
 
 Table project_members {
@@ -127,7 +127,7 @@ Table project_members {
   role varchar(10) [not null, note: 'owner | editor | commenter | viewer']
   owner_flag tinyint [note: 'cột sinh: 1 khi owner, ngược lại NULL']
   starred boolean [not null, default: false]
-  status_reminder boolean [not null, default: false, note: 'BR04.08: nhắc viết bài thứ Sáu']
+  status_reminder boolean [not null, default: false, note: 'BR03.07: nhắc viết bài thứ Sáu']
   status_reminded_on date
   Indexes {
     (project_id, user_id) [unique]
@@ -146,7 +146,7 @@ Table project_invitations {
   accepted_at timestamp
   created_at timestamp
 
-  Note: 'BR04.02: mỗi email một lời mời đang chờ trong một dự án; mỗi dự án tối đa một invite link đang bật cho mỗi vai trò. Kiểm tra trong MembershipService (MySQL không có chỉ mục duy nhất có điều kiện)'
+  Note: 'BR03.02: mỗi email một lời mời đang chờ trong một dự án; mỗi dự án tối đa một invite link đang bật cho mỗi vai trò. Kiểm tra trong MembershipService (MySQL không có chỉ mục duy nhất có điều kiện)'
 }
 
 Table status_updates {
@@ -156,8 +156,8 @@ Table status_updates {
   status varchar(20) [not null, note: 'on_track | at_risk | off_track | on_hold | complete | dropped']
   title varchar(255) [not null]
   body mediumtext [note: 'HTML đã lọc']
-  highlights json [note: 'BR04.08: mục nổi bật, ảnh chụp số liệu']
-  fields json [note: 'BR04.08: field hiện ở bài: owner, dates']
+  highlights json [note: 'BR03.07: mục nổi bật, ảnh chụp số liệu']
+  fields json [note: 'BR03.07: field hiện ở bài: owner, dates']
   edited_at timestamp
   created_at timestamp
   updated_at timestamp
@@ -189,7 +189,7 @@ Table messages {
   author_id bigint [not null]
   title varchar(255) [not null]
   body text [not null]
-  body_text text [note: 'chữ thuần của body để tìm kiếm (BR03.06), model ghi ở saving']
+  body_text text [note: 'chữ thuần của body để tìm kiếm (BR04.05), model ghi ở saving']
   mentions json [note: 'mảng user_id được nhắc']
   edited_at timestamp
   last_activity_at timestamp [note: 'message hoặc trả lời mới nhất']
@@ -210,7 +210,7 @@ Table comments {
   quote text [note: 'đoạn chữ lúc bình luận (comment của page)']
   author_id bigint [not null]
   body text [not null]
-  body_text text [note: 'chữ thuần của body để tìm kiếm (BR03.06)']
+  body_text text [note: 'chữ thuần của body để tìm kiếm (BR04.05)']
   mentions json
   edited_at timestamp
   resolved_at timestamp [note: 'đã giải quyết; ở bình luận đầu luồng']
@@ -267,7 +267,7 @@ Table tasks {
   assigned_at timestamp [note: 'lúc đặt người phụ trách']
   title varchar(255) [not null]
   description text
-  description_text text [note: 'chữ thuần của description để tìm kiếm (BR03.06)']
+  description_text text [note: 'chữ thuần của description để tìm kiếm (BR04.05)']
   status varchar(10) [not null, note: 'todo | done; CHECK tasks_chk_3']
   start_date date [note: 'không sau ngày của due_at; mốc thì NULL']
   start_time time [note: 'giờ bắt đầu, chỉ có khi có start_date']
@@ -276,8 +276,8 @@ Table tasks {
   estimate_minutes smallint [note: 'thời lượng ước tính, 5–1440 phút (BR06.01)']
   planned_on date [note: 'ngày định làm, chưa có giờ; NULL khi giao lại, bỏ giao, thành mốc, tạo khối giờ (BR06.01)']
   is_milestone boolean [not null, default: false]
-  position double [note: 'thứ tự tự xếp trong dự án (BR03.02); số lẻ khi kéo vào giữa hai việc']
-  my_position double [note: 'thứ tự trong My tasks của người phụ trách (BR03.02)']
+  position double [note: 'thứ tự tự xếp trong dự án (BR04.02); số lẻ khi kéo vào giữa hai việc']
+  my_position double [note: 'thứ tự trong My tasks của người phụ trách (BR04.02)']
   source varchar(10) [not null, default: 'manual', note: 'manual | ics | email']
   source_ref varchar(255)
   field_values json [note: 'khóa là id của field, gồm Section và Story points']
@@ -443,7 +443,7 @@ Table pages {
   icon varchar(32)
   content json [note: 'tài liệu của editor']
   content_text text [note: 'văn bản thuần để tìm']
-  version varchar(12) [note: 'BR05.02: mã phiên bản của title + content, đổi mỗi lần ghi']
+  version varchar(12) [note: 'BR10.02: mã phiên bản của title + content, đổi mỗi lần ghi']
   position int [not null]
   wide boolean [not null, default: false, note: 'độ rộng Wide']
   category varchar(20) [note: 'id option trong doc_categories']
@@ -502,7 +502,7 @@ Table calendar_sources {
   url text [note: 'mã hóa khi lưu; null khi đọc qua Google Calendar API']
   google_calendar_id varchar(255) [note: 'id lịch Google: đọc qua Calendar API thay link (2026-11-27)']
   color varchar(20)
-  kind varchar(10) [not null, default: 'event', note: 'event: chỉ giờ bận, không Convert; task: mọi sự kiện mới thành việc (BR09.03)']
+  kind varchar(10) [not null, default: 'event', note: 'event: chỉ giờ bận, không Convert; task: mọi sự kiện mới thành việc (BR13.03)']
   sync_minutes smallint [not null, default: 15, note: '5, 15, 30, 60; nguồn mới: task 5, event 30']
   skip_words text [note: 'bỏ sự kiện có tiêu đề chứa cụm này, mỗi dòng một cụm']
   only_words text [note: 'chỉ giữ sự kiện chứa cụm này']
@@ -532,7 +532,7 @@ Table calendar_events {
   conference_url varchar(500) [note: 'link Google Meet / họp trực tuyến']
   is_meeting boolean [not null, default: false, note: 'đánh dấu sự kiện cuộc họp (2026-11-26)']
   task_id bigint [unique, note: 'việc đã chuyển từ sự kiện']
-  hidden_at timestamp [note: 'người dùng ẩn khỏi Planner và Schedule; đồng bộ lại vẫn giữ (BR09.04)']
+  hidden_at timestamp [note: 'người dùng ẩn khỏi Planner và Schedule; đồng bộ lại vẫn giữ (BR13.04)']
   Indexes {
     (source_id, uid, recurrence_id) [unique]
     (source_id, start_at)
@@ -586,7 +586,7 @@ Table project_meetings {
     (project_id, end_at)
     uid
   }
-  Note: 'Cuộc họp sắp tới gắn vào dự án (BR08.11, 2026-12-02)'
+  Note: 'Cuộc họp sắp tới gắn vào dự án (BR11.11, 2026-12-02)'
 }
 
 Table google_connections {
@@ -621,20 +621,20 @@ Table inbound_emails {
 Table user_emails {
   id bigint [pk, increment]
   user_id bigint [not null, note: 'xóa theo user']
-  email varchar(255) [not null, unique, note: 'email phụ, chỉ để nhận ra người gửi thư tới địa chỉ chung (BR09.11)']
+  email varchar(255) [not null, unique, note: 'email phụ, chỉ để nhận ra người gửi thư tới địa chỉ chung (BR13.11)']
   verified_at timestamp [note: 'null là chờ xác minh']
   created_at timestamp
   updated_at timestamp
 }
 
-// ---------- Mẫu do người dùng tự lưu (2026-11-05, BR04.12, FR16) ----------
+// ---------- Mẫu do người dùng tự lưu (2026-11-05, BR03.08, FR16) ----------
 
 Table project_templates {
   id bigint [pk, increment]
   user_id bigint [not null, note: 'chỉ người lưu thấy, dùng, xóa']
   name varchar(100) [not null]
-  content json [not null, note: 'section, field dự án, Work days, tên mốc, tab kèm config; tasks: việc chưa xong kèm ngày tương đối (BR04.13)']
-  used_at timestamp [note: 'lần gần nhất tạo dự án từ mẫu (BR04.14)']
+  content json [not null, note: 'section, field dự án, Work days, tên mốc, tab kèm config; tasks: việc chưa xong kèm ngày tương đối (BR03.09)']
+  used_at timestamp [note: 'lần gần nhất tạo dự án từ mẫu (BR03.10)']
   created_at timestamp
   updated_at timestamp
   Indexes {

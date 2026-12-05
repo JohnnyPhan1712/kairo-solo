@@ -7,7 +7,7 @@ use App\Models\ProjectMember;
 use App\Models\User;
 
 /**
- * Module Tổ chức việc (UC03.03, UC03.04; BR03.04). Phụ trách: Chiến.
+ * Module Tổ chức việc (UC04.03, UC04.04; BR04.04). Phụ trách: Chiến.
  */
 class FieldPolicy
 {

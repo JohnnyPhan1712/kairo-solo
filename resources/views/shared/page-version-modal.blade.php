@@ -1,4 +1,4 @@
-{{-- 2026-12-05: Modal Version History chuẩn Asana (UC12.02, BR05.02). Dùng chung cho Page ở Documents/Tab và biên bản họp.
+{{-- 2026-12-05: Modal Version History chuẩn Asana (UC15.02, BR10.02). Dùng chung cho Page ở Documents/Tab và biên bản họp.
      Khung lớn 1200×794: đầu trang icon + tiêu đề của phiên bản đang xem + nút đóng; thân 2 cột (trái: xem trước Rich Text
      chỉ đọc bằng Tiptap; phải 320px: danh sách nhóm theo ngày, Avatar, tên, badge Current, giờ lưu); đáy toàn chiều rộng với
      nút Restore this version (tắt khi đang chọn Current). --}}

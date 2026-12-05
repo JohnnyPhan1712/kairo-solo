@@ -1,4 +1,4 @@
-{{-- Nút riêng của Workload trên thanh công cụ (BR04.11), theo thứ tự của Asana: No date, zoom | Filter (chung) | Sort, Compare, số đo, Cost --}}
+{{-- Nút riêng của Workload trên thanh công cụ (BR05.02), theo thứ tự của Asana: No date, zoom | Filter (chung) | Sort, Compare, số đo, Cost --}}
 @php
     $wlItem = 'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover';
 @endphp

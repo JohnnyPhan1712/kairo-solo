@@ -1,4 +1,4 @@
-// BR05.02 (2026-11-30): page lưu kèm mã phiên bản; lưu trên bản cũ bị máy chủ từ chối (409). p.conflict giữ bản của máy chủ, tự lưu
+// BR10.02 (2026-11-30): page lưu kèm mã phiên bản; lưu trên bản cũ bị máy chủ từ chối (409). p.conflict giữ bản của máy chủ, tự lưu
 // dừng tới khi người sửa chọn ở hộp thoại (shared/page-conflict.blade.php). Documents (organize.js) và biên bản họp dùng chung.
 import { api } from '../common/utils.js';
 

@@ -35,7 +35,7 @@ class MeetingRecordingService
 
     /** Bắt đầu ghi: meeting cá nhân ở trạng thái recording, phần ghi 0. Gắn sự kiện lịch của chính mình thì lấy tên, người dự. */
     /** $project: Record now trong view Meetings của dự án (người gọi đã kiểm quyền sửa), meeting và biên bản thuộc dự án đó. */
-    /** $planned: Record ở Upcoming của dự án (BR08.11): tên, người dự lấy từ cuộc họp đã lên lịch khi không có sự kiện lịch của mình. */
+    /** $planned: Record ở Upcoming của dự án (BR11.11): tên, người dự lấy từ cuộc họp đã lên lịch khi không có sự kiện lịch của mình. */
     public function start(User $user, ?CalendarEvent $event, ?Project $project = null, ?ProjectMeeting $planned = null): Meeting
     {
         if ($project && ! $project->isEditableBy($user)) {

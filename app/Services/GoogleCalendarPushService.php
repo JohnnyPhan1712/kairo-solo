@@ -97,7 +97,7 @@ class GoogleCalendarPushService
             // APP_URL, không url(): request, job, lệnh cho cùng một link (khác thì băm đổi, sửa lại mọi sự kiện)
             'description' => 'Open in Kairo: '.rtrim((string) config('app.url'), '/').($task->project_id ? "/projects/$task->project_id" : '/my-tasks')."?task=$task->id",
             'transparency' => 'transparent', // hạn là mốc, không chiếm giờ: không chặn ai mời họp
-            'reminders' => ['useDefault' => false], // Kairo đã tự nhắc (BR11.01, BR11.02)
+            'reminders' => ['useDefault' => false], // Kairo đã tự nhắc (BR12.01, BR12.02)
         ];
         $body['extendedProperties'] = ['private' => [GoogleCalendarService::MARK => $key, 'kairoApp' => '1', 'h' => md5(json_encode($body))]];
 

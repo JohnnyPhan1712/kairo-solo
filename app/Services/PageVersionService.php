@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Lịch sử phiên bản của Page kiểu Asana (BR05.02, UC12.02): gom tự động theo khung 30 phút cùng tác giả,
+ * Lịch sử phiên bản của Page kiểu Asana (BR10.02, UC15.02): gom tự động theo khung 30 phút cùng tác giả,
  * tách mốc khi đổi người, khi khôi phục hoặc khi AI viết lại biên bản họp; tải lười nội dung từng phiên bản.
  */
 class PageVersionService

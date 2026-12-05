@@ -1,4 +1,4 @@
-{{-- OVERVIEW (BR04.07, 2026-11-30, bố cục như Asana): cột giữa là Project description, Project roles, Project budget (chỉ Chủ dự án, BR07.03),
+{{-- OVERVIEW (BR03.06, 2026-11-30, bố cục như Asana): cột giữa là Project description, Project roles, Project budget (chỉ Chủ dự án, BR07.03),
      Milestones; cột phải Activity (cập nhật trạng thái, thành viên vào, ngày tạo) là dòng thời gian. Chỉ ở dự án. Nằm trong taskView;
      dữ liệu $store.overview (modules/projects.js), $store.tasks. --}}
 @php

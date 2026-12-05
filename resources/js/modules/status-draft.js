@@ -1,4 +1,4 @@
-// BR04.08: trang soạn bài cập nhật trạng thái (projects/status-draft.blade.php) và cách hiện mục nổi bật (partials/status-highlights).
+// BR03.07: trang soạn bài cập nhật trạng thái (projects/status-draft.blade.php) và cách hiện mục nổi bật (partials/status-highlights).
 import { api, keepAlive } from '../common/utils.js';
 
 const SAVE_AFTER = 1000;

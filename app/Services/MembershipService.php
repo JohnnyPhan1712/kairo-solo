@@ -18,19 +18,19 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Thành viên và lời mời (UC04.03, UC04.04; BR04.01, BR04.02). Thu hồi lời mời hay tắt link là xóa dòng (có ghi nhật ký),
+ * Thành viên và lời mời (UC03.03, UC03.04; BR03.01, BR03.02). Thu hồi lời mời hay tắt link là xóa dòng (có ghi nhật ký),
  * nên token không còn thì không phân biệt được "đã thu hồi" với "không có": cùng một thông báo.
  */
 class MembershipService
 {
-    const EMAIL_DAYS = 7; // BR04.02
+    const EMAIL_DAYS = 7; // BR03.02
 
     const MAX_PENDING = 100; // lời mời qua email đang chờ mỗi dự án (rà soát S2)
 
     public function __construct(private AuditService $audit) {}
 
     /**
-     * UC04.03 bước 2: email sai, đã là thành viên hoặc đang có lời mời chờ thì bỏ qua và báo. 2026-11-21 (như Asana): email
+     * UC03.03 bước 2: email sai, đã là thành viên hoặc đang có lời mời chờ thì bỏ qua và báo. 2026-11-21 (như Asana): email
      * đã có tài khoản thì **thêm thẳng** vào dự án, kèm email và dòng "added" ở Inbox; email chưa có tài khoản thì gửi lời
      * mời (link, hạn 7 ngày) như cũ. Tắt đăng ký (dùng nội bộ, S3) thì email chưa có tài khoản bỏ qua, báo nhờ quản trị viên.
      */
@@ -59,7 +59,7 @@ class MembershipService
             try {
                 Mail::to($email)->queue(new ProjectInvitationMail($invitation)); // rà soát P4: worker gửi, lỗi SMTP vào failed_jobs
             } catch (Throwable) {
-                $result['failed'][] = $invitation->id; // UC04.03 2b: không vào được hàng đợi; lời mời vẫn dùng được, gửi link trực tiếp
+                $result['failed'][] = $invitation->id; // UC03.03 2b: không vào được hàng đợi; lời mời vẫn dùng được, gửi link trực tiếp
             }
         }
 
@@ -98,7 +98,7 @@ class MembershipService
             return false;
         }
         InboxNotification::send($user->id, 'added', null, $by->id, ['project_id' => $project->id, 'project' => $project->name, 'role' => $role]);
-        if ($user->is_locked) { // BR13.03: tài khoản bị khóa không nhận email; mở khóa thì đã ở trong dự án
+        if ($user->is_locked) { // BR16.03: tài khoản bị khóa không nhận email; mở khóa thì đã ở trong dự án
             return true;
         }
         try {
@@ -107,7 +107,7 @@ class MembershipService
                 'as' => ProjectMember::as($role), 'url' => route('projects.show', $project),
             ]));
         } catch (Throwable) {
-            // như lời mời (UC04.03 2b): đã vào dự án và có dòng Inbox; thư không vào được hàng đợi thì thôi
+            // như lời mời (UC03.03 2b): đã vào dự án và có dòng Inbox; thư không vào được hàng đợi thì thôi
         }
 
         return true;
@@ -141,7 +141,7 @@ class MembershipService
         });
     }
 
-    /** UC04.03 1b; BR04.01: không hạ vai trò Chủ dự án. Hạ xuống Commenter, Viewer thì việc đang giao về chưa giao như khi gỡ (rà soát L4). */
+    /** UC03.03 1b; BR03.01: không hạ vai trò Chủ dự án. Hạ xuống Commenter, Viewer thì việc đang giao về chưa giao như khi gỡ (rà soát L4). */
     public function changeRole(ProjectMember $member, string $role): void
     {
         $this->audit->batch(function () use ($member, $role) {
@@ -157,7 +157,7 @@ class MembershipService
     }
 
     /**
-     * UC04.03 1c, BR04.01: gỡ thành viên. Việc (kể cả việc con) đang giao cho họ về chưa giao, khối giờ chưa bắt đầu
+     * UC03.03 1c, BR03.01: gỡ thành viên. Việc (kể cả việc con) đang giao cho họ về chưa giao, khối giờ chưa bắt đầu
      * của họ cho các việc đó bị xóa, section/field riêng của họ trên các việc đó bị bỏ; bình luận, message giữ nguyên.
      */
     public function remove(ProjectMember $member): string
@@ -189,7 +189,7 @@ class MembershipService
 
     /**
      * 2026-11-21, như Asana: thành viên tự rời dự án, cùng hệ quả như bị gỡ (việc về chưa giao...); Chủ dự án không rời được.
-     * Không Undo được (đã mất quyền, BR04.04): Chủ dự án thêm lại.
+     * Không Undo được (đã mất quyền, BR03.04): Chủ dự án thêm lại.
      */
     public function leave(Project $project, User $user): string
     {
@@ -202,7 +202,7 @@ class MembershipService
     }
 
     /**
-     * BR04.01, UC04.06: chuyển Chủ dự án cho một Biên tập, chủ cũ thành Biên tập. Người chuyển là Chủ dự án; $byAdmin: quản trị
+     * BR03.01, UC03.06: chuyển Chủ dự án cho một Biên tập, chủ cũ thành Biên tập. Người chuyển là Chủ dự án; $byAdmin: quản trị
      * viên, chỉ khi tài khoản Chủ dự án đang bị khóa. Không Undo (chủ cũ đã hết quyền; AuditService::undo chặn).
      */
     public function transfer(Project $project, int $toId, User $by, bool $byAdmin = false): void
@@ -241,7 +241,7 @@ class MembershipService
     }
 
     /**
-     * UC04.04 bước 2: trạng thái của một link với người đang mở. state: ok | guest | member | missing | expired | used |
+     * UC03.04 bước 2: trạng thái của một link với người đang mở. state: ok | guest | member | missing | expired | used |
      * wrong | archived.
      */
     public function check(string $token, ?User $user): array
@@ -262,12 +262,12 @@ class MembershipService
         return compact('state', 'invitation', 'project');
     }
 
-    /** UC04.04 bước 4: vào dự án với vai trò của lời mời; lời mời theo email chỉ dùng một lần. */
+    /** UC03.04 bước 4: vào dự án với vai trò của lời mời; lời mời theo email chỉ dùng một lần. */
     public function accept(string $token, User $user): Project
     {
         ['state' => $state, 'invitation' => $invitation, 'project' => $project] = $this->check($token, $user);
         if ($state === 'member') {
-            return $project; // UC04.04 2a: vai trò không đổi
+            return $project; // UC03.04 2a: vai trò không đổi
         }
         abort_unless($state === 'ok', 403);
 
@@ -279,7 +279,7 @@ class MembershipService
                 }
             });
         } catch (UniqueConstraintViolationException) {
-            // Rà soát L4: request khác cùng lúc đã cho vào dự án, như UC04.04 2a
+            // Rà soát L4: request khác cùng lúc đã cho vào dự án, như UC03.04 2a
         }
 
         return $project;

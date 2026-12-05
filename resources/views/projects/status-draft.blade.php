@@ -1,4 +1,4 @@
-{{-- BR04.08: trang soạn bài cập nhật trạng thái, toàn màn hình như Asana (màu Kairo). Trái: bài (tiêu đề, Status, Draft collaborators,
+{{-- BR03.07: trang soạn bài cập nhật trạng thái, toàn màn hình như Asana (màu Kairo). Trái: bài (tiêu đề, Status, Draft collaborators,
      Owner, Dates, Summary, Next steps, mục nổi bật); phải: Build your update (Previous update, Highlights, Drafts). Tự lưu.
      Alpine: statusDraft (modules/status-draft.js), $store.overview (modules/projects.js). --}}
 @php

@@ -1,4 +1,4 @@
-{{-- IMPORT CSV (UC04.09, FR20, BR04.09): a dialog opened from Options of a project view (decision 2026-10-28), like Notion's:
+{{-- IMPORT CSV (UC13.12, FR20, BR13.14): a dialog opened from Options of a project view (decision 2026-10-28), like Notion's:
      the steps on the left, the rows on the right. POST /projects/{project}/import returns the preview (nothing written),
      POST .../import/confirm writes the valid rows as one batch. The dialog sends the file or the pasted rows to the server,
      which reads them and checks every row, so the preview shows the server's answer. Sits inside taskView (project). --}}
@@ -12,7 +12,7 @@
         . "Fix navbar on mobile,huy.le@example.edu,31/11/2026,,,2\n"
         . "Code review round 2,lan.pham@example.edu,2026-11-08,Review,,-1\n"
         . "Write the user guide,minh.tran@example.edu,,Docs,Short guide for the TA,3\n";
-    $targets = ['' => "Don't import"] + \App\Services\CsvService::LABELS; // máy chủ gửi thêm field của dự án sau bước đọc (BR04.10)
+    $targets = ['' => "Don't import"] + \App\Services\CsvService::LABELS; // máy chủ gửi thêm field của dự án sau bước đọc (BR13.15)
 @endphp
 <template x-if="imp">
 <div class="fixed inset-0 z-50 bg-black/55" @click.self="imp = false" @keydown.escape.window="imp = false" @keydown.tab="$store.tasks.trapTab($event, $el)"
@@ -58,7 +58,7 @@
             if (this.defAssignee) f.append('default_assignee', this.defAssignee);
             return f;
         },
-        // The app: the server reads the rows and checks each one (UC04.09 2–4a); without a map it guesses the columns
+        // The app: the server reads the rows and checks each one (UC13.12 2–4a); without a map it guesses the columns
         check(map) {
             this.busy = true;
             return window.taskSync.importCsv(this.code, this.form(map)).then((p) => {
@@ -71,7 +71,7 @@
                 return false;
             }).finally(() => (this.busy = false));
         },
-        // Map CSV headers (UC04.09 2, 2a)
+        // Map CSV headers (UC13.12 2, 2a)
         read() {
             this.err = '';
             return this.check(null).then((ok) => ok && ((this.step = 2), (this.failed = false)));
@@ -84,16 +84,16 @@
             if (f.size > 1048576) return (this.err = 'The file is larger than 1 MB. Split it and import the parts one by one.');
             f.text().then((t) => (this.text = t));
         },
-        // UC04.09 3a: what is wrong with a row, or '' when it can be imported
+        // UC13.12 3a: what is wrong with a row, or '' when it can be imported
         problem(r) { return (this.srv && this.srv.problems[this.rows.indexOf(r)]) || '' },
         get good() { return this.srv ? this.rows.filter((r, i) => !this.srv.problems[i]) : [] },
         get bad() { return this.rows.length - this.good.length },
         get newSections() { return this.srv ? this.srv.new_sections : [] },
         setMap(i, v) {
             this.map = this.map.map((m, k) => (k === i ? v : m === v && v ? '' : m));
-            if (this.srv) this.check(this.map); // UC04.09 4a: the server checks the rows again
+            if (this.srv) this.check(this.map); // UC13.12 4a: the server checks the rows again
         },
-        // UC04.09 5, 6: one batch; the toast's Undo takes the whole batch away again
+        // UC13.12 5, 6: one batch; the toast's Undo takes the whole batch away again
         doImport() {
             if (!this.good.length || !this.map.includes('title')) return;
             this.busy = true; this.failed = false;
@@ -242,7 +242,7 @@
 </div>
 </template>
 
-{{-- EXPORT CSV (UC03.05, FR17): a small dialog, like Notion's export, then the file downloads --}}
+{{-- EXPORT CSV (UC13.11, FR17): a small dialog, like Notion's export, then the file downloads --}}
 <template x-if="exp">
 <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" @click.self="exp = null" @keydown.escape.window="exp = null" @keydown.tab="$store.tasks.trapTab($event, $el)"
      x-init="$nextTick(() => $el.querySelector('select, input, button')?.focus())" x-transition.opacity.duration.150ms>

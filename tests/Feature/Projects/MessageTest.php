@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Messages của dự án: UC04.08 (BR04.06, BR12.04, BR12.07). */
+/** Messages của dự án: UC09.02 (BR09.01, BR15.04, BR15.07). */
 class MessageTest extends TestCase
 {
     use RefreshDatabase;
@@ -64,7 +64,7 @@ class MessageTest extends TestCase
         $this->postJson($this->url(), ['title' => 'Plain', 'body' => "line one\nline two"])->assertCreated()->assertJsonPath('body', "line one\nline two");
     }
 
-    /** BR04.06: message mới báo mọi thành viên; trả lời báo người viết, người đã trả lời; người được @ chỉ nhận dòng mention. */
+    /** BR09.01: message mới báo mọi thành viên; trả lời báo người viết, người đã trả lời; người được @ chỉ nhận dòng mention. */
     public function test_messages_and_replies_leave_inbox_rows(): void
     {
         $outsider = User::factory()->create();

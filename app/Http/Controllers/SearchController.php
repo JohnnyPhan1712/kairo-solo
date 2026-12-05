@@ -68,7 +68,7 @@ class SearchController extends Controller
         return response()->json(['tasks' => $tasks, 'projects' => $projects, 'people' => $people]);
     }
 
-    /** BR03.06: trang kết quả (Enter ở ô tìm kiếm, "View all results"), như trang "search results" của Asana. */
+    /** BR04.05: trang kết quả (Enter ở ô tìm kiếm, "View all results"), như trang "search results" của Asana. */
     public function results(Request $request, SearchService $search)
     {
         $day = ['nullable', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'];

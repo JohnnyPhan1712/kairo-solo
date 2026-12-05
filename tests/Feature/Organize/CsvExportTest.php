@@ -14,7 +14,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Export CSV của view List (UC03.05; FR17, BR03.05): trình duyệt gửi id theo thứ tự đang hiện và khóa cột, máy chủ dựng tệp. */
+/** Export CSV của view List (UC13.11; FR17, BR13.13): trình duyệt gửi id theo thứ tự đang hiện và khóa cột, máy chủ dựng tệp. */
 class CsvExportTest extends TestCase
 {
     use RefreshDatabase;
@@ -118,7 +118,7 @@ class CsvExportTest extends TestCase
             ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
         $this->assertMatchesRegularExpression('/attachment; filename="demo-project-\d{4}-\d{2}-\d{2}\.csv"/', $res->headers->get('Content-Disposition'));
 
-        $this->assertSame([['Name', 'Due date']], $this->rows($this->q(['ids' => '', 'cols' => 'due']))); // UC03.05 2a
+        $this->assertSame([['Name', 'Due date']], $this->rows($this->q(['ids' => '', 'cols' => 'due']))); // UC13.11 2a
     }
 
     public function test_all_tasks_adds_what_the_view_hides_and_never_what_the_user_cannot_see(): void

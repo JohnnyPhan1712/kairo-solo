@@ -34,7 +34,7 @@ return new class extends Migration
             $table->foreignId('project_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('role', 10);
-            // BR04.01: CSDL chặn hai chủ trong một dự án
+            // BR03.01: CSDL chặn hai chủ trong một dự án
             $table->tinyInteger('owner_flag')->nullable()->storedAs("IF(role = 'owner', 1, NULL)");
             $table->boolean('starred')->default(false);
             $table->unique(['project_id', 'user_id']);
@@ -81,7 +81,7 @@ return new class extends Migration
             $table->date('start_date')->nullable();
             $table->dateTime('due_at')->nullable();
             $table->boolean('is_milestone')->default(false);
-            $table->double('position')->nullable(); // BR03.02: kéo thả đặt giữa hai việc nên cần số lẻ
+            $table->double('position')->nullable(); // BR04.02: kéo thả đặt giữa hai việc nên cần số lẻ
             $table->double('my_position')->nullable();
             $table->string('source', 10)->default('manual');
             $table->string('source_ref')->nullable();

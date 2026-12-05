@@ -47,7 +47,7 @@ export default function register(Alpine, cfg) {
         members(code) {
             return (this.project(code) || { members: [this.me] }).members;
         },
-        // Commenters and viewers can't be given tasks (decided 2026-10-31, like BR04.09 of Import)
+        // Commenters and viewers can't be given tasks (decided 2026-10-31, like BR13.14 of Import)
         assignable(code) {
             const readers = (this.project(code) || {}).readers || [];
             return this.members(code).filter((n) => !readers.includes(n));
@@ -179,7 +179,7 @@ export default function register(Alpine, cfg) {
             window.taskSync.createField(f);
             return f;
         },
-        // UC03.04 1b: the server clears the field on every task itself, so the tasks send nothing
+        // UC04.04 1b: the server clears the field on every task itself, so the tasks send nothing
         deleteField(f) {
             this.fields = this.fields.filter((x) => x.id !== f.id);
             window.taskSync.deleteField(f, () => this.valued().forEach((t) => delete t.values[f.id]));
@@ -285,9 +285,9 @@ export default function register(Alpine, cfg) {
         },
         canEdit(code) {
             const p = this.project(code);
-            return !!p && ['owner', 'editor'].includes(p.role) && !p.archived; // an archived project is read-only (BR04.04)
+            return !!p && ['owner', 'editor'].includes(p.role) && !p.archived; // an archived project is read-only (BR03.04)
         },
-        // BR04.06: Commenter cũng bình luận, trả lời message (không sửa gì khác)
+        // BR09.01: Commenter cũng bình luận, trả lời message (không sửa gì khác)
         canComment(code) {
             const p = this.project(code);
             return this.canEdit(code) || (p?.role === 'commenter' && !p.archived);
@@ -337,7 +337,7 @@ export default function register(Alpine, cfg) {
             return window.taskSync.remove(c, back, `/comments/${c.id}`);
         },
 
-        // ---- History (UC12.02): a task's audit_logs, newest first: { id, by, at, action, key, old, new }. action is created,
+        // ---- History (UC15.02): a task's audit_logs, newest first: { id, by, at, action, key, old, new }. action is created,
         // updated, completed, reopened or restored; key is title, description, start, due, assignee or a field id.
         history: cfg.history || {},
         histOf(t) {
@@ -365,7 +365,7 @@ export default function register(Alpine, cfg) {
             if (f && (f.type === 'people' || f.options?.length)) return this.options(f, [].concat(v)).map((o) => o.name).join(', ') || 'A deleted option';
             return f?.type === 'number' ? fmtNumber(v, f.format) : String(v);
         },
-        // Export CSV (UC03.05, BR03.05): UTF-8 with a BOM so Excel reads the accents; a cell that starts like a formula gets a
+        // Export CSV (UC13.11, BR13.13): UTF-8 with a BOM so Excel reads the accents; a cell that starts like a formula gets a
         // leading apostrophe. rows: arrays of cells, the first one the column names. Returns the file name.
         csv(place, rows) {
             const esc = (v) => {
@@ -383,12 +383,12 @@ export default function register(Alpine, cfg) {
         histNow(t, key) {
             return key in t ? t[key] : t.values[key];
         },
-        // The newest change of the same field when it came after this row: restoring then overwrites it (UC12.02 3a).
+        // The newest change of the same field when it came after this row: restoring then overwrites it (UC15.02 3a).
         histLater(t, row) {
             const last = this.histOf(t).find((r) => r.key === row.key);
             return last === row ? null : last;
         },
-        // Why the old value can no longer be set (UC12.02 4a), or ''.
+        // Why the old value can no longer be set (UC15.02 4a), or ''.
         histInvalid(t, row) {
             const v = row.old;
             if (row.key === 'assignee' && v && !this.members(t.project).includes(v)) return `${v} is no longer a member of this project.`;
@@ -397,11 +397,11 @@ export default function register(Alpine, cfg) {
             if (f && f.options && f.options.length && [].concat(v).some((id) => id && !this.option(f, id))) return 'That option was deleted from the field.';
             return '';
         },
-        // A task in Trash shows its History but changes nothing until it is restored (UC12.04).
+        // A task in Trash shows its History but changes nothing until it is restored (UC15.04).
         canRestore(t) {
             return !t.deleted && (!t.project || this.canEdit(t.project));
         },
-        // Sets the old value back and logs it as a new row; no row is ever removed (BR12.04).
+        // Sets the old value back and logs it as a new row; no row is ever removed (BR15.04).
         restore(t, row) {
             return window.taskSync.restore(t, row); // POST /audit-logs/{log}/restore (a promise)
         },
@@ -660,7 +660,7 @@ export default function register(Alpine, cfg) {
         setParent(t, parentId, undo = true) {
             return window.taskSync?.setParent(t, parentId, undo);
         },
-        // Its links go with it (task_dependencies cascade). Returns the Undo (UC12.01): the task and its links come back
+        // Its links go with it (task_dependencies cascade). Returns the Undo (UC15.01): the task and its links come back
         // where they were.
         remove(t) {
             const at = this.items.indexOf(t), waiting = this.items.filter((o) => o.blockedBy.includes(t.id));
@@ -831,7 +831,7 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
     const skew = +Alpine.store('tasks').now - Date.now();
     setInterval(() => (Alpine.store('tasks').now = new Date(Date.now() + skew)), 60000);
 
-    // Custom order (BR03.02): pos is the order in the project (shared), myPos the order in the assignee's My tasks (own).
+    // Custom order (BR04.02): pos is the order in the project (shared), myPos the order in the assignee's My tasks (own).
     // The mock starts both from the order of the data.
     Alpine.store('tasks').items.forEach((t, i) => {
         t.pos ??= i;

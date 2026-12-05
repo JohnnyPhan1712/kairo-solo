@@ -31,7 +31,7 @@ class WriteOtherToolsTest extends McpTestCase
         $viewed = $this->project($this->other, 'Viewed', $this->me, ProjectMember::VIEWER);
         $task = $this->task('Read only', ['project_id' => $viewed->id, 'creator_id' => $this->other->id, 'assignee_id' => $this->other->id]);
         $this->mcp('add_comment', ['task_id' => $task->id, 'text' => 'Hi'])->assertHasErrors();
-        $this->mcp('add_comment', ['task_id' => $this->task('Personal')->id, 'text' => 'Hi'])->assertHasErrors(); // BR04.06: việc cá nhân không có bình luận
+        $this->mcp('add_comment', ['task_id' => $this->task('Personal')->id, 'text' => 'Hi'])->assertHasErrors(); // BR09.01: việc cá nhân không có bình luận
         $this->assertSame(0, Comment::count());
     }
 

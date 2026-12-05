@@ -300,7 +300,7 @@ class PlannerService
     public function move(TimeBlock $block, Carbon $start, Carbon $end): TimeBlock
     {
         $this->checkTimes($block->task, $block->user, $start, $end);
-        $block->update(['start_at' => $start, 'end_at' => $end]); // BR12.01: dời, đổi độ dài không ghi nhật ký
+        $block->update(['start_at' => $start, 'end_at' => $end]); // BR15.01: dời, đổi độ dài không ghi nhật ký
 
         return $block;
     }

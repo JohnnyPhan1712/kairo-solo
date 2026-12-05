@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Tổ chức việc (UC03.03, UC03.04). Phụ trách: Chiến. Section là option của field Section nên đi qua update.
+ * Module Tổ chức việc (UC04.03, UC04.04). Phụ trách: Chiến. Section là option của field Section nên đi qua update.
  */
 class FieldController extends Controller
 {

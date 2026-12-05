@@ -16,13 +16,13 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/** BR04.07, BR04.08: bài cập nhật trạng thái, bản nháp của bài và dữ liệu tab Overview của dự án. */
+/** BR03.06, BR03.07: bài cập nhật trạng thái, bản nháp của bài và dữ liệu tab Overview của dự án. */
 class StatusUpdateService
 {
     // shortcut: trang dự án chỉ nạp 100 bài mới nhất kèm nội dung; nhiều hơn thì nạp dần theo trang
     const LIMIT = 100;
 
-    /** BR04.08: nhắc viết bài mỗi thứ Sáu từ giờ này (giờ của người nhận). */
+    /** BR03.07: nhắc viết bài mỗi thứ Sáu từ giờ này (giờ của người nhận). */
     const REMIND_HOUR = 9;
 
     public function __construct(private AuditService $audit, private StatusHighlightService $highlights) {}
@@ -169,7 +169,7 @@ class StatusUpdateService
         ];
     }
 
-    /** BR04.08: thứ Sáu, nhắc người bật Remind me (mỗi dự án) qua Inbox; tuần này dự án đã có bài thì thôi. */
+    /** BR03.07: thứ Sáu, nhắc người bật Remind me (mỗi dự án) qua Inbox; tuần này dự án đã có bài thì thôi. */
     public function remind(User $user): void
     {
         $now = now($user->timezone);

@@ -23,8 +23,8 @@ use Sabre\VObject\Reader;
 use Throwable;
 
 /**
- * Module Nguồn lịch .ics (UC09.01–UC09.03). Phụ trách: Khang. Tải link .ics an toàn (NFR04), phân tích bằng sabre/vobject,
- * đồng bộ sự kiện trong một giao dịch (BR09.01), nguồn course tạo việc cho sự kiện mới (BR09.03), chuyển sự kiện thành việc (UC09.03).
+ * Module Nguồn lịch .ics (UC13.01–UC13.03). Phụ trách: Khang. Tải link .ics an toàn (NFR04), phân tích bằng sabre/vobject,
+ * đồng bộ sự kiện trong một giao dịch (BR13.01), nguồn course tạo việc cho sự kiện mới (BR13.03), chuyển sự kiện thành việc (UC13.03).
  * Lỗi chỉ nêu tên máy chủ, không bao giờ nêu hay ghi log link (NFR05).
  */
 class IcsSyncService
@@ -35,7 +35,7 @@ class IcsSyncService
 
     const MAX_REDIRECTS = 3;
 
-    const DAYS_BACK = 7;             // BR09.01
+    const DAYS_BACK = 7;             // BR13.01
 
     const DAYS_AHEAD = 90;
 
@@ -46,10 +46,10 @@ class IcsSyncService
 
     public function __construct(private TaskService $tasks, private GoogleCalendarService $google) {}
 
-    // ---------- Thêm nguồn, đồng bộ (UC09.01, UC09.02) ----------
+    // ---------- Thêm nguồn, đồng bộ (UC13.01, UC13.02) ----------
 
     /**
-     * UC09.01: tải thử trước; lỗi thì ném RuntimeException (thông báo chỉ có tên máy chủ), không lưu gì. 2026-11-27: nguồn Google
+     * UC13.01: tải thử trước; lỗi thì ném RuntimeException (thông báo chỉ có tên máy chủ), không lưu gì. 2026-11-27: nguồn Google
      * (`google_calendar_id`, chọn từ danh sách lịch) đọc qua Calendar API; một lịch Google chỉ thêm một lần, dù bằng link iCal hay API.
      */
     public function add(User $user, array $data): CalendarSource
@@ -84,7 +84,7 @@ class IcsSyncService
         });
     }
 
-    /** UC09.02: lỗi thì giữ nguyên sự kiện cũ, chỉ ghi last_error (BR09.01, NFR08). */
+    /** UC13.02: lỗi thì giữ nguyên sự kiện cũ, chỉ ghi last_error (BR13.01, NFR08). */
     public function sync(CalendarSource $source): bool
     {
         try {
@@ -94,7 +94,7 @@ class IcsSyncService
 
             return true;
         } catch (RuntimeException $e) {
-            $source->update(['last_error' => $e->getMessage().' Your earlier events are kept.']); // UC09.02 2a–3a
+            $source->update(['last_error' => $e->getMessage().' Your earlier events are kept.']); // UC13.02 2a–3a
         } catch (Throwable) {
             // Không report(): thông báo của thư viện có thể chứa link (NFR05)
             $source->update(['last_error' => 'Syncing '.$this->host($source).' failed. Your earlier events are kept.']);
@@ -218,7 +218,7 @@ class IcsSyncService
     }
 
     /**
-     * BR09.01, NFR06: mở rộng sự kiện lặp trong 7 ngày trước đến 90 ngày sau, bỏ EXDATE, STATUS:CANCELLED; trùng
+     * BR13.01, NFR06: mở rộng sự kiện lặp trong 7 ngày trước đến 90 ngày sau, bỏ EXDATE, STATUS:CANCELLED; trùng
      * (UID, RECURRENCE-ID) thì giữ bản có mô tả. Trả về [khóa => thuộc tính calendar_events].
      *
      * @param  list<string>  $me  email chính mình (owners): sự kiện mình đã từ chối bị bỏ như sự kiện bị hủy
@@ -249,7 +249,7 @@ class IcsSyncService
                 'title' => self::text($ev->SUMMARY, 255),
                 'start_at' => $start->utc(),
                 'end_at' => $end?->utc(),
-                // BR09.03: DTSTART kiểu DATE hoặc dài từ 24 giờ trở lên là sự kiện cả ngày
+                // BR13.03: DTSTART kiểu DATE hoặc dài từ 24 giờ trở lên là sự kiện cả ngày
                 'all_day' => ! $ev->DTSTART->hasTime() || ($end && $start->diffInHours($end) >= 24),
                 'description' => self::text($ev->DESCRIPTION),
             ] + $this->details($ev);
@@ -302,7 +302,7 @@ class IcsSyncService
 
     /**
      * LOCATION, URL (Moodle: link bài nộp), CATEGORIES (Moodle: tên môn), ORGANIZER, ATTENDEE (tên hoặc email; email riêng ở attendee_emails).
-     * URL chỉ giữ http/https và không cắt (link cắt dở là link hỏng). VALARM không lưu: Kairo nhắc theo BR11.01, BR11.02.
+     * URL chỉ giữ http/https và không cắt (link cắt dở là link hỏng). VALARM không lưu: Kairo nhắc theo BR12.01, BR12.02.
      */
     private function details($ev): array
     {
@@ -356,7 +356,7 @@ class IcsSyncService
     }
 
     /**
-     * UC09.02 bước 5–7: cập nhật theo (nguồn, UID, recurrence_id), thêm mới, xóa sự kiện không còn trong file; việc đã tạo vẫn giữ.
+     * UC13.02 bước 5–7: cập nhật theo (nguồn, UID, recurrence_id), thêm mới, xóa sự kiện không còn trong file; việc đã tạo vẫn giữ.
      * 2026-11-19: việc mới của một lần đồng bộ thành một dòng gộp ở Inbox (calendar_batch).
      */
     private function store(CalendarSource $source, array $events): void
@@ -376,7 +376,7 @@ class IcsSyncService
                     continue;
                 }
                 $event = $source->events()->create($row);
-                // BR09.03 (rà soát N1): nguồn Task đưa mọi sự kiện mới từ hôm nay trở đi vào thẳng My tasks, kể cả sự kiện có độ
+                // BR13.03 (rà soát N1): nguồn Task đưa mọi sự kiện mới từ hôm nay trở đi vào thẳng My tasks, kể cả sự kiện có độ
                 // dài; nguồn Event không tự tạo việc. Đợt 26: đã có việc đang mở trùng tên thì gắn vào đó, không tạo thêm
                 if ($source->makesTasks() && $event->start_at->gte($today)) {
                     $task = $this->openTwin($event, $user) ?? ($made[] = $this->makeTask($event, $user));
@@ -387,7 +387,7 @@ class IcsSyncService
                 InboxNotification::send($user->id, 'calendar_batch', null, null, ['source' => $source->name, 'count' => count($made),
                     'titles' => array_map(fn ($t) => $t->title, array_slice($made, 0, self::BATCH_TITLES)), 'url' => '/my-tasks']);
             }
-            // BR08.11: cuộc họp người này gắn vào dự án (Add to project) mà lịch không còn (hủy, từ chối) thì gỡ khỏi dự án
+            // BR11.11: cuộc họp người này gắn vào dự án (Add to project) mà lịch không còn (hủy, từ chối) thì gỡ khỏi dự án
             CalendarEvent::whereKey($old->pluck('id'))->delete();
             // shortcut: sự kiện bị bộ lọc từ của nguồn bỏ qua cũng tính là mất; đủ dùng vì lọc cuộc họp đã gắn dự án là hiếm
             if ($old->isNotEmpty()) {
@@ -400,7 +400,7 @@ class IcsSyncService
         });
     }
 
-    // ---------- Chuyển sự kiện thành việc (UC09.03) ----------
+    // ---------- Chuyển sự kiện thành việc (UC13.03) ----------
 
     /** Trả [việc, có tạo mới không]. Đã có việc: mở việc đó (3a); đã xóa thì tạo mới (3c). */
     public function convert(CalendarEvent $event, User $user): array
@@ -422,7 +422,7 @@ class IcsSyncService
     }
 
     /**
-     * Việc vào thẳng My tasks (todo) từ sự kiện, gắn vào sự kiện. BR09.03: tiêu đề, mô tả; bản sao độc lập.
+     * Việc vào thẳng My tasks (todo) từ sự kiện, gắn vào sự kiện. BR13.03: tiêu đề, mô tả; bản sao độc lập.
      * Sự kiện không độ dài: hạn là lúc đó (cả ngày: cả ngày đó theo múi giờ người dùng).
      * 2026-11-19, sự kiện có độ dài (buổi học) như Convert của SP: ước lượng = độ dài, khối giờ đúng giờ sự kiện (nằm dưới đồng hồ
      * ở Planner, thay khối bận của sự kiện), ngày bắt đầu = lúc bắt đầu (BR02.10 bỏ khi cùng ngày với hạn), hạn = lúc kết thúc để

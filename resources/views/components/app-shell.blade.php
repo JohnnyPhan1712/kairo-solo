@@ -49,7 +49,7 @@
 <div class="flex h-full">
     {{-- Điện thoại (dưới 768px): thanh bên ẩn, nút ☰ ở thanh trên mở nó trượt đè lên nội dung (CSS .rail-open) --}}
     <div x-cloak x-show="nav" class="fixed inset-0 z-40 bg-black/55 md:hidden" @click="nav = false"></div>
-    @unless ($bare){{-- bare: trang toàn màn hình, không thanh bên, thanh trên (BR04.08) --}}
+    @unless ($bare){{-- bare: trang toàn màn hình, không thanh bên, thanh trên (BR03.07) --}}
     <aside x-ref="rail" class="rail shrink-0 bg-rail border-r border-line flex flex-col" :class="nav && 'rail-open'" aria-label="Primary">
         <div class="flex items-center h-12 px-2 border-b border-line">
             <a href="{{ url('/my-tasks') }}" class="mini-hide flex items-center gap-2.5 px-2">
@@ -168,7 +168,7 @@
                         </template>
                     </div>
                     <p role="status" class="px-2.5 py-2 text-[13px] text-fg-3" :class="error && 'text-danger'" x-show="msg" x-text="msg"></p>
-                    {{-- BR03.06 (như Asana): trang kết quả tìm cả mô tả, bình luận, message, page; Enter khi chưa chọn dòng cũng sang đây --}}
+                    {{-- BR04.05 (như Asana): trang kết quả tìm cả mô tả, bình luận, message, page; Enter khi chưa chọn dòng cũng sang đây --}}
                     <a x-show="term && !person" :href="'/search/results?q=' + encodeURIComponent(term)" @click.prevent="viewAll()"
                        class="mt-1 flex items-center gap-2 rounded-md border-t border-line px-2.5 py-2 text-[13px] text-fg-2 hover:bg-hover">
                         <x-icon name="search" :size="15" class="text-fg-3" /><span>View all results</span><kbd class="ml-auto text-[11px] text-fg-3">Enter</kbd>

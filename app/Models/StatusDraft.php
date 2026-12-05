@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * BR04.08: bản nháp của bài cập nhật trạng thái (update_id: đang sửa bài đã đăng). Chỉ người viết và người cùng soạn thấy nên
+ * BR03.07: bản nháp của bài cập nhật trạng thái (update_id: đang sửa bài đã đăng). Chỉ người viết và người cùng soạn thấy nên
  * không vào nhật ký, Trash; xóa là xóa hẳn.
  */
 #[Fillable(['project_id', 'author_id', 'update_id', 'status', 'title', 'body', 'highlights', 'fields', 'collaborators', 'base_at'])]

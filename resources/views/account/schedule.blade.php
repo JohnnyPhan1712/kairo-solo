@@ -100,7 +100,7 @@
         </fieldset>
     </form>
     <div class="flex max-w-[680px] flex-col gap-4 px-6 pb-8">
-        {{-- 2026-11-29, BR09.09: link iCal của lịch kế hoạch (người dùng chuyển từ Integrations sang Schedule) (khối giờ, việc định làm trong ngày); Reset thu hồi link cũ ngay --}}
+        {{-- 2026-11-29, BR13.09: link iCal của lịch kế hoạch (người dùng chuyển từ Integrations sang Schedule) (khối giờ, việc định làm trong ngày); Reset thu hồi link cũ ngay --}}
         @php
             $planToken = auth()->user()->calendar_token;
             $planUrl = $planToken ? route('plan-feed', ['user' => auth()->id(), 'token' => $planToken]) : null;

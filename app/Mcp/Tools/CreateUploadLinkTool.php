@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 /**
- * 2026-12-01 (`nghiep-vu/10-mcp.md`): agent có shell tải tệp trên máy lên mà nội dung không đi qua AI. Trả link ký, sống 10 phút,
+ * 2026-12-01 (`nghiep-vu/14-mcp.md`): agent có shell tải tệp trên máy lên mà nội dung không đi qua AI. Trả link ký, sống 10 phút,
  * nhận đúng một tệp (mã dùng một lần trong Cache); McpUploadController kiểm lại quyền lúc tải lên.
  */
 #[Name('create_upload_link')]

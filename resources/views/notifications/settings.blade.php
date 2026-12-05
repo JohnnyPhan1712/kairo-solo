@@ -1,4 +1,4 @@
-{{-- Settings → Notifications (UC11.01, FR36). Công tắc lưu ngay (UC11.01 bước 3) nên không có nút Save.
+{{-- Settings → Notifications (UC12.01, FR36). Công tắc lưu ngay (UC12.01 bước 3) nên không có nút Save.
      Đợt 26 như Asana: Browser notifications; Email notifications chia nhóm Updates on your work / Communication / Summaries,
      nhãn ngắn không mô tả; 2026-11-29: các thẻ đóng sẵn như Asana; Do not disturb có Pause và lịch riêng (khung giờ + ngày nghỉ). Giờ làm việc nay ở Settings › Schedule. --}}
 @php

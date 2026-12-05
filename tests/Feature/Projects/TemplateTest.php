@@ -13,7 +13,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Mẫu dự án, mẫu thuộc tính do người dùng tự lưu (2026-11-05, thay BR04.12 mẫu cố định và thư viện field cố định của FR16). */
+/** Mẫu dự án, mẫu thuộc tính do người dùng tự lưu (2026-11-05, thay BR03.08 mẫu cố định và thư viện field cố định của FR16). */
 class TemplateTest extends TestCase
 {
     use RefreshDatabase;
@@ -62,7 +62,7 @@ class TemplateTest extends TestCase
 
         $card = TemplateController::presentProject(ProjectTemplate::find($tpl));
         $this->assertSame([null, ['Backlog', 'Doing', 'Done'], ['Proposal', 'Final defense'], ['List', 'Sprint board', 'Timeline']],
-            [$card['used'], array_column($card['preview'], 'name'), array_column($card['preview'][0]['rows'], 'title'), $card['views']]); // BR04.14
+            [$card['used'], array_column($card['preview'], 'name'), array_column($card['preview'][0]['rows'], 'title'), $card['views']]); // BR03.10
         // work_days, views là của mẫu: gửi kèm cũng bỏ qua; màu thì nhận
         $url = $this->postJson('/projects', ['name' => 'IS208', 'template' => (string) $tpl, 'color' => 9, 'work_days' => 'business', 'views' => ['timesheets']])->assertCreated()->json('url');
         $this->assertNotNull(ProjectTemplate::find($tpl)->used_at);
@@ -83,7 +83,7 @@ class TemplateTest extends TestCase
         $this->assertSame(ProjectMember::OWNER, $new->roleOf($this->me));
         // Tab và cấu hình: id field cũ đổi sang id mới, Page ghim của dự án gốc bỏ
         $views = $new->views()->orderBy('position')->get();
-        $this->assertSame(['Overview', 'List', 'Sprint board', 'Timeline'], $views->pluck('name')->all()); // mẫu không có Overview (lưu trước BR04.07) được thêm
+        $this->assertSame(['Overview', 'List', 'Sprint board', 'Timeline'], $views->pluck('name')->all()); // mẫu không có Overview (lưu trước BR03.06) được thêm
         $views = $views->slice(1)->values();
         $this->assertTrue($views[1]->is_default);
         $id = (string) $copy->id;

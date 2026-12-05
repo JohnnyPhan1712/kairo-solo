@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { authFile } from './env.js';
 import { uniq } from './helpers.js';
 
-// BR05.02: hai người cùng sửa một page của dự án 1; người lưu sau chọn giữ gì. Không bản nào mất chữ.
+// BR10.02: hai người cùng sửa một page của dự án 1; người lưu sau chọn giữ gì. Không bản nào mất chữ.
 test.describe.configure({ timeout: 60_000 }); // gõ thật, hai trình duyệt
 
 const isSave = (r) => r.request().method() === 'PATCH' && /\/pages\/\d+$/.test(r.url());

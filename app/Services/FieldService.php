@@ -12,8 +12,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Tổ chức việc (UC03.03, UC03.04; BR03.03, BR03.04). Section là option của field Section.
- * Bỏ option hay xóa field chạy trong một lô (dời hoặc xóa giá trị trên việc) để Undo trả lại nguyên trạng (BR12.04).
+ * Module Tổ chức việc (UC04.03, UC04.04; BR04.03, BR04.04). Section là option của field Section.
+ * Bỏ option hay xóa field chạy trong một lô (dời hoặc xóa giá trị trên việc) để Undo trả lại nguyên trạng (BR15.04).
  */
 class FieldService
 {
@@ -83,7 +83,7 @@ class FieldService
             }
             $changes['options'] = $this->options($data['options']);
             if ($field->system_key === Field::SECTION && ! $changes['options']) {
-                $this->fail('options', 'Keep at least one section.'); // BR03.03
+                $this->fail('options', 'Keep at least one section.'); // BR04.03
             }
             $removed = array_diff(array_column($field->options ?? [], 'id'), array_column($changes['options'], 'id'));
         }
@@ -100,11 +100,11 @@ class FieldService
                 $values = $item->field_values;
                 $v = $values[$field->id];
                 if ($field->system_key === Field::SECTION) {
-                    $values[$field->id] = in_array($v, $removed) ? $first : $v; // BR03.03: về section đầu
+                    $values[$field->id] = in_array($v, $removed) ? $first : $v; // BR04.03: về section đầu
                 } elseif (is_array($v)) {
                     $values[$field->id] = array_values(array_diff($v, $removed));
                 } elseif (in_array($v, $removed)) {
-                    $values[$field->id] = null; // BR03.04: option bị bỏ thì thành trống
+                    $values[$field->id] = null; // BR04.04: option bị bỏ thì thành trống
                 }
                 $item->update(['field_values' => array_filter($values, fn ($x) => $x !== null && $x !== []) ?: null]);
             }
@@ -133,14 +133,14 @@ class FieldService
             fn ($o) => $o['id'] === $id ? array_merge($o, $data) : $o, $this->having($options, $id)));
     }
 
-    /** Bỏ một option (section: việc về section đầu, BR03.03); trả batch_id để Undo. */
+    /** Bỏ một option (section: việc về section đầu, BR04.03); trả batch_id để Undo. */
     public function removeOption(Field $field, string $id, ?string $version): ?string
     {
         return $this->onOptions($field, $version, fn ($options) => array_values(array_filter(
             $this->having($options, $id), fn ($o) => $o['id'] !== $id)));
     }
 
-    /** Khóa dòng field, kiểm version với bản trong CSDL rồi lưu danh sách mới qua update() (giữ BR03.03, BR03.04, Undo). */
+    /** Khóa dòng field, kiểm version với bản trong CSDL rồi lưu danh sách mới qua update() (giữ BR04.03, BR04.04, Undo). */
     private function onOptions(Field $field, ?string $version, callable $edit): ?string
     {
         return DB::transaction(function () use ($field, $version, $edit) {
@@ -159,7 +159,7 @@ class FieldService
     }
 
     /**
-     * UC03.04 1b: xóa field cùng giá trị trên mọi việc. ponytail: giá trị của field cá nhân trên việc dự án
+     * UC04.04 1b: xóa field cùng giá trị trên mọi việc. ponytail: giá trị của field cá nhân trên việc dự án
      * không ghi nhật ký, nên Undo không trả lại chúng; thêm bản lưu riêng nếu cần.
      */
     public function delete(Field $field): string
@@ -176,7 +176,7 @@ class FieldService
         });
     }
 
-    /** Rà soát P6: chỉ quét việc của dự án có field, hoặc việc chủ field phụ trách (field cá nhân chỉ có giá trị ở đó, BR03.04). */
+    /** Rà soát P6: chỉ quét việc của dự án có field, hoặc việc chủ field phụ trách (field cá nhân chỉ có giá trị ở đó, BR04.04). */
     private function itemsWith(Field $field)
     {
         return Task::withTrashed() // Documents không có custom field (Đợt 6)
@@ -184,7 +184,7 @@ class FieldService
             ->whereNotNull("field_values->{$field->id}")->get();
     }
 
-    /** Tên không trùng trong cùng chủ (BR03.04). */
+    /** Tên không trùng trong cùng chủ (BR04.04). */
     private function checkName(Project|User $owner, string $name, ?int $except = null): void
     {
         $taken = $owner->fields()->where('id', '!=', $except)->get()

@@ -13,7 +13,7 @@ use App\Support\TaskDates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** BR04.13: mẫu dự án có việc (như Asana Save as template / Use template), hạn lưu thành số ngày sau ngày bắt đầu dự án. */
+/** BR03.09: mẫu dự án có việc (như Asana Save as template / Use template), hạn lưu thành số ngày sau ngày bắt đầu dự án. */
 class TemplateTasksTest extends TestCase
 {
     use RefreshDatabase;

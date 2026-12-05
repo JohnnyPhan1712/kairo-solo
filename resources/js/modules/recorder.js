@@ -1,4 +1,4 @@
-// 2026-11-26, Meeting bước 7: tự ghi âm trong trình duyệt (docs/nghiep-vu/08-meeting.md, Q12–Q15).
+// 2026-11-26, Meeting bước 7: tự ghi âm trong trình duyệt (docs/nghiep-vu/11-cuoc-hop.md, Q12–Q15).
 // Âm thanh tab họp (getDisplayMedia) + micro trộn bằng AudioContext, MediaRecorder cắt đoạn 30 giây; mỗi đoạn gửi lên máy chủ
 // theo thứ tự (part, seq). Mất mạng thì giữ đoạn trong bộ nhớ và gửi lại; tải lại trang thì "Continue recording" mở phần ghi mới.
 import { api } from '../common/utils.js';
@@ -15,7 +15,7 @@ export const canRecordHere = () => !!(navigator.mediaDevices?.getDisplayMedia &&
 
 /**
  * "Record now" và nút Record ở tab Upcoming: tạo meeting đang ghi rồi mở trang của nó (hộp xin phép tự mở). projectId: Record now ở
- * view Meetings của dự án; plannedId: Record ở Upcoming của dự án (cuộc họp đã lên lịch, BR08.11).
+ * view Meetings của dự án; plannedId: Record ở Upcoming của dự án (cuộc họp đã lên lịch, BR11.11).
  */
 export async function startMeeting(el, eventId = null, projectId = null, plannedId = null) {
     try {

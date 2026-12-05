@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** @property ?string $body_text chữ thuần để tìm kiếm (BR03.06) */
+/** @property ?string $body_text chữ thuần để tìm kiếm (BR04.05) */
 #[Fillable(['project_id', 'author_id', 'title', 'body', 'mentions', 'edited_at', 'last_activity_at'])]
 #[Hidden(['body_text'])]
 class Message extends Model
@@ -26,7 +26,7 @@ class Message extends Model
 
     protected static function booted(): void
     {
-        // BR03.06: chữ thuần để trang kết quả tìm kiếm khớp nội dung
+        // BR04.05: chữ thuần để trang kết quả tìm kiếm khớp nội dung
         static::saving(function (Message $m) {
             if ($m->isDirty('body')) {
                 $m->body_text = Html::searchText($m->body);

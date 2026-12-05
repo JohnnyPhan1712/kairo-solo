@@ -37,7 +37,7 @@ class MeetingController extends Controller
 
         return response()->json([
             'meetings' => $this->meetings->presentRows($this->meetings->visibleTo($user, $project), $user),
-            // BR08.11: dự án có Upcoming riêng (cuộc họp đã lên lịch, gắn vào); My tasks kèm nhãn dự án của từng cuộc họp
+            // BR11.11: dự án có Upcoming riêng (cuộc họp đã lên lịch, gắn vào); My tasks kèm nhãn dự án của từng cuộc họp
             'upcoming' => $project ? $schedule->present($schedule->upcoming($project), $project, $user) : $this->myUpcoming($user, $schedule),
             'canSchedule' => (bool) $project && $canEdit && MeetingScheduleService::canSchedule($google),
             // hộp Schedule meeting: khách mời là thành viên dự án (trừ mình, người tổ chức)

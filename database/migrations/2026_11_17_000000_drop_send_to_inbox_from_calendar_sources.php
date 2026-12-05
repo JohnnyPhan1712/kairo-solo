@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Đợt 26: bỏ tùy chọn "Send new events to my Inbox": sự kiện kiểu hạn luôn vào Inbox (BR09.03)
+// Đợt 26: bỏ tùy chọn "Send new events to my Inbox": sự kiện kiểu hạn luôn vào Inbox (BR13.03)
 return new class extends Migration
 {
     public function up(): void

@@ -324,7 +324,7 @@ export const FIELD_TYPES = {
 // A Page tab is one page pinned to the tab bar (config.page, like an Asana Page tab): adding one makes a new page,
 // removing it only unpins the page. Removing a Documents or the Dashboard tab deletes nothing either.
 export const VIEW_TYPES = {
-    overview: { label: 'Overview', icon: 'info', hint: 'Align your team on project details', project: true }, // BR04.07
+    overview: { label: 'Overview', icon: 'info', hint: 'Align your team on project details', project: true }, // BR03.06
     list: { label: 'List', icon: 'list', hint: 'Organize tasks in a table', many: true },
     board: { label: 'Board', icon: 'columns-3', hint: 'Track work in a Kanban view', many: true },
     timeline: { label: 'Gantt', icon: 'chart-gantt', hint: 'Plan dates and dependencies', project: true, many: true },
@@ -336,7 +336,7 @@ export const VIEW_TYPES = {
     embed: { label: 'Embed', icon: 'globe', hint: 'Add external content to see it here', project: true, many: true },
     meetings: { label: 'Meetings', icon: 'video', hint: 'Minutes and suggested tasks from your meetings' }, // 2026-11-26
     timesheets: { label: 'Timesheets', icon: 'clock', hint: 'Track time spent on tasks in this project', project: true, timed: true }, // 2026-11-30, chỉ dự án bật Time tracking
-    workload: { label: 'Workload', icon: 'gauge', hint: 'See how busy your team is based on tasks and subtasks', project: true }, // BR04.11
+    workload: { label: 'Workload', icon: 'gauge', hint: 'See how busy your team is based on tasks and subtasks', project: true }, // BR05.02
 };
 // Đợt 19: nguồn tab Embed nhúng được (khớp App\Support\Embed): tên, gợi ý, icon
 export const EMBED_SOURCES = [['YouTube', 'Add a video', 'play'], ['Vimeo', 'Add a video', 'play'], ['Google Docs', 'Add a document', 'file-text'], ['Google Sheets', 'Add a spreadsheet', 'sheet'],

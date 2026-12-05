@@ -32,7 +32,7 @@
   - Đã cập nhật đủ 13 phân hệ, loại bỏ các tính năng đã hoàn thành khỏi mục 1.6.2 (Ngoài phạm vi), bổ sung vai trò Bình luận (Commenter) và Khách ở Bảng 1.2, cập nhật bảng công nghệ 1.8 và bảo đảm mục 1.9 chỉ dẫn Chương 1–6.
 
 - [x] 3. Cập nhật `03_chuong_2_yeu_cau_thiet_ke.md` (Chương 2 — Yêu cầu và thiết kế hệ thống)
-  - Đã cập nhật toàn bộ chương theo 13 phân hệ, 9 tác nhân, 4 vai trò dự án, 74 use case (`UC01.01`–`UC13.02`), 12 NFR (`NFR01`–`NFR12`), 117 BR (`BR01.01`–`BR13.04`), 4 sơ đồ ERD Chen phân hệ + 1 sơ đồ Crow's Foot 37 bảng, Bảng 2.11 đủ 37 bảng, 231 route và sơ đồ mới.
+  - Đã cập nhật toàn bộ chương theo 13 phân hệ, 9 tác nhân, 4 vai trò dự án, 74 use case (`UC01.01`–`UC16.02`), 12 NFR (`NFR01`–`NFR12`), 117 BR (`BR01.01`–`BR16.04`), 4 sơ đồ ERD Chen phân hệ + 1 sơ đồ Crow's Foot 37 bảng, Bảng 2.11 đủ 37 bảng, 231 route và sơ đồ mới.
 
 - [x] 4. Cập nhật `04_chuong_3_cai_dat.md` (Chương 3 — Cài đặt và quá trình phát triển)
   - Đã cập nhật Bảng 3.1 (37 bảng / 75 migration, Passport/MCP, Mailgun MIME + tự kiểm DKIM, Queue worker, Google APIs, Gemini, KaTeX, số liệu kiểm thử 857/857 PHPUnit, Pint, Larastan), Bảng 3.2 theo 13 phân hệ + cây thư mục thực tế, mục 3.3 đủ 13 phân hệ, mục 3.4 khớp `request_flow.png` mới (`BR06.01`–`BR06.04`), Bảng 3.3 theo `docs/decision.md`; mục 3.6–3.7 chỉ ghi mốc có thật, để `[Chờ bổ sung]` phần chưa ghi nhận theo thành viên.
@@ -44,7 +44,7 @@
   - Đã điền thông tin kỹ thuật/quy trình có căn cứ thật ở Bảng 5.1 và mục 5.4; giữ `[Chờ bổ sung]` toàn bộ mục thuộc về thành viên/MSSV/sprint/đóng góp/Project Hub.
 
 - [x] 7. Cập nhật `07_chuong_6_ket_qua_ket_luan.md` & `08_tai_lieu_tham_khao.md` + chốt mục Kết quả ở `01_abstract.md`
-  - Đã điền Bảng 6.1, 6.2, 6.3, 6.4, 6.5 (kỹ thuật; để trống phần nhóm), 6.6 (bỏ AI Meetings đã làm xong, sửa dẫn mã quy tắc sang `BR02.05`/`BR03.04`, giữ đúng danh sách Để sau ở `docs/progress.md`).
+  - Đã điền Bảng 6.1, 6.2, 6.3, 6.4, 6.5 (kỹ thuật; để trống phần nhóm), 6.6 (bỏ AI Meetings đã làm xong, sửa dẫn mã quy tắc sang `BR02.05`/`BR04.04`, giữ đúng danh sách Để sau ở `docs/progress.md`).
   - Đã bổ sung 23 tài liệu tham khảo IEEE chính thức và điền mục **Kết quả** ở `01_abstract.md` theo số liệu đo thật.
 
 - [x] 8. Kiểm tra chéo tự động cuối cùng

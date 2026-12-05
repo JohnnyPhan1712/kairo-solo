@@ -23,7 +23,7 @@ class Field extends Model
     // Đợt 20: ai sửa được field dự án (giá trị và định nghĩa)
     const ACCESS = ['all', 'owner', 'selected'];
 
-    // Thêm, đổi tên, xóa section/option là sửa options (BR12.01); xóa hẳn, Undo tạo lại từ old_values (BR12.04)
+    // Thêm, đổi tên, xóa section/option là sửa options (BR15.01); xóa hẳn, Undo tạo lại từ old_values (BR15.04)
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
         'fields' => ['name', 'options', 'format', 'edit_access', 'editor_ids'],
@@ -85,7 +85,7 @@ class Field extends Model
         return $this->belongsTo(Project::class);
     }
 
-    /** Field Section hệ thống; thứ tự option là thứ tự section (BR03.03). */
+    /** Field Section hệ thống; thứ tự option là thứ tự section (BR04.03). */
     /** Section mặc định (2026-11-27, như Asana): My tasks của tài khoản mới, dự án Blank. Việc mới vào section đầu. */
     public const MY_SECTIONS = ['Recently assigned', 'Do today', 'Do next week', 'Do later'];
 
@@ -108,7 +108,7 @@ class Field extends Model
         return $owner->fields()->where('system_key', self::SECTION)->firstOrFail();
     }
 
-    /** Field Story points hệ thống của dự án (BR11.03). */
+    /** Field Story points hệ thống của dự án (BR08.01). */
     public static function storyPoints(): array
     {
         return ['name' => 'Story points', 'type' => 'number', 'system_key' => self::POINTS, 'position' => 1];

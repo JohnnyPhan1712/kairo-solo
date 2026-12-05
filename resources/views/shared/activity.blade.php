@@ -1,9 +1,9 @@
-{{-- ACTIVITY (UC12.03, FR41): a panel on the right opened from the project header (not a tab, decision 2026-10-28): the
+{{-- ACTIVITY (UC15.03, FR41): a panel on the right opened from the project header (not a tab, decision 2026-10-28): the
      project's audit_logs, newest first, grouped by day, as GET /projects/{project}/activity returns them. Only the person
      filter, not saved. A row names what it touched: a live task opens in the details panel, a page in Documents, a message
-     in Messages; one deleted for good keeps the title it had (old_values) but opens nothing (BR12.01). Something in a
-     teammate's Trash: the owner restores it here (BR12.07). An import can be undone by whoever imported it or the owner
-     (BR04.09). Sits inside taskView. --}}
+     in Messages; one deleted for good keeps the title it had (old_values) but opens nothing (BR15.01). Something in a
+     teammate's Trash: the owner restores it here (BR15.07). An import can be undone by whoever imported it or the owner
+     (BR13.14). Sits inside taskView. --}}
 <template x-if="act">
     <aside id="project-activity" aria-label="Project activity" @keydown.escape.window="act = false" x-transition:enter.duration.150ms
            class="panel-slide fixed top-12 right-0 bottom-0 z-30 flex w-[440px] max-w-full min-h-0 flex-col border-l border-line bg-panel shadow-[-18px_0_40px_-20px_var(--shade)]"
@@ -31,7 +31,7 @@
                 const s = this.st, days = Math.round((new Date(s.now.getFullYear(), s.now.getMonth(), s.now.getDate()) - new Date(d + 'T00:00')) / 864e5);
                 return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : new Date(d + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
             },
-            // What the row's name opens, if anything (UC12.03 step 4, 4a, 4c).
+            // What the row's name opens, if anything (UC15.03 step 4, 4a, 4c).
             canOpen(r) {
                 if (r.state || !['task', 'subtask', 'page', 'message', 'status_update'].includes(r.kind)) return false;
                 if (!window.taskSync) return true;
@@ -132,10 +132,10 @@
                                         </template>
                                         <p x-show="r.act === 'updated' && r.key === 'description'" class="mt-1 text-fg-3">The earlier text is in the task's History.</p>
 
-                                        {{-- BR12.07: the owner gets back what a teammate deleted; others see who has it in their Trash --}}
+                                        {{-- BR15.07: the owner gets back what a teammate deleted; others see who has it in their Trash --}}
                                         <x-btn size="sm" icon="rotate-ccw" class="mt-2" x-show="canRestore(r)" @click="restore(r)">Restore</x-btn>
                                         <p x-show="r.state === 'trash' && !canRestore(r)" class="mt-1 text-[12px] text-fg-3" x-text="'In ' + (r.by === st.me ? 'your' : r.by + '’s') + ' Trash. ' + (r.by === st.me ? 'Restore it from Trash in the sidebar.' : 'Ask them or the project owner to restore it.')"></p>
-                                        {{-- BR04.09: undo a whole import --}}
+                                        {{-- BR13.14: undo a whole import --}}
                                         <x-btn size="sm" icon="undo-2" class="mt-2" x-show="canUndo(r) && ask !== r.id" @click="ask = r.id">Undo import</x-btn>
                                         <div x-show="ask === r.id" x-cloak x-transition:enter="transition duration-150" x-transition:enter-start="opacity-0 -translate-y-1" role="group" aria-label="Confirm undoing the import" @keydown.escape.stop="ask = null"
                                              class="mt-2 flex items-start gap-2 rounded-md border border-[color-mix(in_oklch,var(--warn)_40%,var(--line))] bg-[color-mix(in_oklch,var(--warn)_8%,var(--panel))] p-3">

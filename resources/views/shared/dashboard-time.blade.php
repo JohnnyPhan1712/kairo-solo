@@ -1,4 +1,4 @@
-{{-- Dashboard › Time by member và Hours per week (BR11.03, BR07.01): chỉ giờ, mọi thành viên xem; số từ GET /projects/{project}/time
+{{-- Dashboard › Time by member và Hours per week (BR08.01, BR07.01): chỉ giờ, mọi thành viên xem; số từ GET /projects/{project}/time
      (Alpine.data('dashTime'), tasks/view-time.js). Nằm trong shared/dashboard (biến $card, $head, $sub, $th). --}}
 @php $money = ($role ?? '') === 'owner'; @endphp
 <div x-data="dashTime(code, @js($money))">

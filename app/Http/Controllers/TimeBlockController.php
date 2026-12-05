@@ -45,7 +45,7 @@ class TimeBlockController extends Controller
         return response()->json($this->row($this->planner->move($block, Carbon::parse($data['start']), Carbon::parse($data['end']))));
     }
 
-    /** UC06.03 1a, 2b: xóa hẳn (không vào Trash, BR12.07), có ghi nhật ký nên Undo được. */
+    /** UC06.03 1a, 2b: xóa hẳn (không vào Trash, BR15.07), có ghi nhật ký nên Undo được. */
     public function destroy(TimeBlock $block, AuditService $audit)
     {
         $this->authorize('manage', $block);

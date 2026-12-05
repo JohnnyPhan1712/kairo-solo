@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Module Quản trị (UC13.01). Phụ trách: Phát. Danh sách tài khoản, tạo, khóa, mở khóa; quyền do middleware `admin`.
+ * Module Quản trị (UC16.01). Phụ trách: Phát. Danh sách tài khoản, tạo, khóa, mở khóa; quyền do middleware `admin`.
  */
 class UserController extends Controller
 {
@@ -36,7 +36,7 @@ class UserController extends Controller
             ->orderBy('name')->orderBy('id')
             ->paginate(self::PER_PAGE)->withQueryString();
 
-        // UC04.06: tài khoản bị khóa mà còn là Chủ dự án thì quản trị viên chuyển dự án cho một Biên tập (chỉ tên dự án, tên người)
+        // UC03.06: tài khoản bị khóa mà còn là Chủ dự án thì quản trị viên chuyển dự án cho một Biên tập (chỉ tên dự án, tên người)
         $users->getCollection()->where('is_locked', true)->load(['memberships' => fn ($q) => $q->where('role', ProjectMember::OWNER)->whereHas('project')
             ->with(['project:id,name', 'project.members' => fn ($q) => $q->where('role', ProjectMember::EDITOR)->whereRelation('user', 'is_locked', false)->with('user:id,name')])]);
 
@@ -87,7 +87,7 @@ class UserController extends Controller
         return back()->with('status', $id ? User::whereKey($id)->value('name').' now reviews the timesheets of '.$user->name : 'Project owners review the timesheets of '.$user->name);
     }
 
-    /** UC04.06: chỉ khi tài khoản Chủ dự án đang bị khóa. */
+    /** UC03.06: chỉ khi tài khoản Chủ dự án đang bị khóa. */
     public function transferProject(Request $request, Project $project, MembershipService $members)
     {
         $id = $request->validate(['user_id' => ['required', 'integer']])['user_id'];

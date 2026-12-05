@@ -14,7 +14,7 @@ use App\Services\PageVersionService;
 use Illuminate\Http\Request;
 
 /**
- * Lịch sử và khôi phục (UC12.01–UC12.04). JSON cho toast Undo, tab History, Version History của Page, panel Activity, Trash.
+ * Lịch sử và khôi phục (UC15.01–UC15.04). JSON cho toast Undo, tab History, Version History của Page, panel Activity, Trash.
  */
 class AuditController extends Controller
 {
@@ -23,7 +23,7 @@ class AuditController extends Controller
     public function undo(Request $request, string $batch)
     {
         $this->audit->undo($batch, $request->user());
-        // BR04.10: gỡ import của dự án tạo từ CSV đưa dự án vào Trash: trình duyệt về trang Projects
+        // BR13.15: gỡ import của dự án tạo từ CSV đưa dự án vào Trash: trình duyệt về trang Projects
         $import = AuditLog::where(['batch_id' => $batch, 'action' => 'imported'])->first();
         $gone = ($import?->new_values['new_project'] ?? false) && Project::onlyTrashed()->whereKey($import->project_id)->exists();
 
@@ -70,7 +70,7 @@ class AuditController extends Controller
         return response()->json($this->audit->activity($project, $request->user(), $data['user'] ?? null));
     }
 
-    /** UC12.04: trang Trash (lọc, tìm ở trình duyệt); JSON để trang lấy lại sau khi khôi phục. */
+    /** UC15.04: trang Trash (lọc, tìm ở trình duyệt); JSON để trang lấy lại sau khi khôi phục. */
     public function trash(Request $request, MyTasksService $state)
     {
         $data = $request->validate(['place' => ['nullable', 'string', 'max:20']]);

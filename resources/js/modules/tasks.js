@@ -1,4 +1,4 @@
-// Module Việc và Inbox (UC02.01, UC02.03–UC02.06, UC02.08–UC02.09). Phụ trách: Quân.
+// Module Việc và Inbox (UC02.01, UC02.03–UC02.06, UC02.08–UC12.03). Phụ trách: Quân.
 // Chép từ mockup: tasks.js: store "tasks", các đoạn "// ---- tasks", "// ---- inline editors", "// ---- milestones ... dependencies".
 // Mỗi component một Alpine.data(...) đăng ký trong hàm dưới; kairo.js tự gọi hàm này.
 import { api } from '../common/utils.js';

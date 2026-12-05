@@ -61,7 +61,7 @@ export default function register(Alpine) {
                 }
             } } : `“${b.title}” shows again`);
         },
-        // A deadline-like event becomes a task of mine due when the event is (UC09.03); one that already is a task gives it back
+        // A deadline-like event becomes a task of mine due when the event is (UC13.03); one that already is a task gives it back
         async convert(b) {
             const r = window.plannerSync ? await window.plannerSync.convert(b) : { task: Alpine.store('tasks').create({ title: b.title, due: b.due, calendar: b.calendar }), created: true };
             if (!r) return false;

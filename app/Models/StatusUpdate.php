@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** BR04.07: bài cập nhật trạng thái của dự án; nhãn của dự án (projects.status) là của bài mới nhất còn lại. */
+/** BR03.06: bài cập nhật trạng thái của dự án; nhãn của dự án (projects.status) là của bài mới nhất còn lại. */
 #[Fillable(['project_id', 'author_id', 'status', 'title', 'body', 'highlights', 'fields', 'edited_at'])]
 class StatusUpdate extends Model
 {

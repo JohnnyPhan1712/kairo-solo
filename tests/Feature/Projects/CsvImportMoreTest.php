@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
-/** Import CSV mở rộng (BR04.10, 2026-11-30): Start date, Estimated time, Subtask of, field có sẵn, dự án mới từ CSV. */
+/** Import CSV mở rộng (BR13.15, 2026-11-30): Start date, Estimated time, Subtask of, field có sẵn, dự án mới từ CSV. */
 class CsvImportMoreTest extends TestCase
 {
     use RefreshDatabase;

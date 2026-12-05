@@ -58,7 +58,7 @@
         </div>
 
         {{-- Busy event menu at the click, like the Planner board's (2026-11-15); details stay in the block's tooltip.
-             Convert: POST /calendar-events/{event}/convert (one task per event at most, UC09.03). Hide: off Planner and Schedule. --}}
+             Convert: POST /calendar-events/{event}/convert (one task per event at most, UC13.03). Hide: off Planner and Schedule. --}}
         @php($mi = 'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] hover:bg-hover')
         <template x-if="busy">
             <div role="menu" class="panel-slide fixed z-50 w-52 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" :aria-label="busy.title"

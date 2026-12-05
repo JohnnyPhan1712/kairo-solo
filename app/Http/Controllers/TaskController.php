@@ -12,7 +12,7 @@ use App\Services\TaskService;
 use Illuminate\Http\Request;
 
 /**
- * Module Việc và Inbox (UC02.01, UC02.03–UC02.06, UC02.08–UC02.09). Phụ trách: Quân. JSON cho panel việc, dòng List, Inbox.
+ * Module Việc và Inbox (UC02.01, UC02.03–UC02.06, UC02.08–UC12.03). Phụ trách: Quân. JSON cho panel việc, dòng List, Inbox.
  */
 class TaskController extends Controller
 {
@@ -106,7 +106,7 @@ class TaskController extends Controller
         return collect($shifted)->map(fn ($s) => ['task' => $this->presenter->present($s['task']->fresh(), $user), 'before' => $s['before']])->values()->all();
     }
 
-    /** UC02.08: trả batch_id cho thông báo Undo (UC12.01). */
+    /** UC02.08: trả batch_id cho thông báo Undo (UC15.01). */
     public function destroy(Task $task)
     {
         $this->authorize('delete', $task);

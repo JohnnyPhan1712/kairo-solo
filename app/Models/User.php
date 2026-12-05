@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
 
-/** Tài khoản không bị xóa, chỉ bị khóa (BR13.03). role, is_locked, token chỉ gán tường minh. */
+/** Tài khoản không bị xóa, chỉ bị khóa (BR16.03). role, is_locked, token chỉ gán tường minh. */
 #[Fillable([
     'name', 'email', 'password', 'timezone',
     'remind_week_before', 'remind_day_before', 'remind_hour_before', 'remind_at_due', 'daily_digest', 'mention_digest', 'notify_unblocked', 'timesheet_reminder', 'timesheet_reminded_on',
@@ -38,7 +38,7 @@ class User extends Authenticatable implements OAuthenticatable
 
     protected $attributes = ['timezone' => 'Asia/Ho_Chi_Minh'];
 
-    // BR12.01: khóa, mở khóa tài khoản; đổi người duyệt timesheet (BR07.05)
+    // BR15.01: khóa, mở khóa tài khoản; đổi người duyệt timesheet (BR07.05)
     protected array $audit = ['events' => ['updated'], 'fields' => ['is_locked', 'timesheet_reviewer_id']];
 
     /**
@@ -74,7 +74,7 @@ class User extends Authenticatable implements OAuthenticatable
         });
     }
 
-    /** UC01.01, UC13.01: tạo tài khoản; dữ liệu mặc định (User::created) cùng thành hoặc cùng hỏng. Đăng ký và quản trị viên cùng dùng. */
+    /** UC01.01, UC16.01: tạo tài khoản; dữ liệu mặc định (User::created) cùng thành hoặc cùng hỏng. Đăng ký và quản trị viên cùng dùng. */
     public static function open(array $attributes): self
     {
         return DB::transaction(fn () => self::create($attributes));

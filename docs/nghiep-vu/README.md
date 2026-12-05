@@ -45,18 +45,23 @@ Thứ tự dòng là thứ tự module; tên file, cột UC, BR do script ghi.
 | File | Phạm vi | UC | BR |
 |---|---|---|---|
 | [01-tai-khoan.md](01-tai-khoan.md) | Đăng ký, đăng nhập, mật khẩu, hồ sơ, múi giờ, giờ làm việc, Settings, Out of office | UC01.01–UC01.03 | BR01.01–BR01.11 |
-| [02-viec.md](02-viec.md) | Việc, mốc, việc con, phụ thuộc, xóa, giao việc, Inbox, + Create, giờ bắt đầu, lặp lại | UC02.01–UC02.09 | BR02.01–BR02.13 |
-| [03-to-chuc-viec.md](03-to-chuc-viec.md) | My tasks, view và tab, lọc, sắp xếp, nhóm, section, field, Export CSV, tìm kiếm, phím tắt, Timeline | UC03.01–UC03.07 | BR03.01–BR03.07 |
-| [04-du-an.md](04-du-an.md) | Dự án, thành viên, lời mời, bình luận, Messages, Import CSV, mẫu | UC04.01–UC04.10 | BR04.01–BR04.15 |
-| [05-tai-lieu.md](05-tai-lieu.md) | Tệp, link, page | UC05.01–UC05.02 | BR05.01–BR05.06 |
+| [02-viec.md](02-viec.md) | Việc, mốc, việc con, phụ thuộc, xóa, giao việc, collaborator, + Create, giờ bắt đầu, lặp lại | UC02.01–UC02.08 | BR02.01–BR02.12 |
+| [03-du-an.md](03-du-an.md) | Dự án, thành viên, vai trò, lời mời, Overview, cập nhật trạng thái, mẫu dự án, mẫu thuộc tính | UC03.01–UC03.07 | BR03.01–BR03.11 |
+| [04-to-chuc-viec.md](04-to-chuc-viec.md) | My tasks, view và tab (List, Board, Calendar), lọc, sắp xếp, nhóm, section, field, tìm kiếm, phím tắt | UC04.01–UC04.06 | BR04.01–BR04.06 |
+| [05-tien-do.md](05-tien-do.md) | Gantt (critical path, baseline, Auto-schedule), Workload | UC05.01 | BR05.01–BR05.02 |
 | [06-lap-ke-hoach.md](06-lap-ke-hoach.md) | Planner, Schedule, khối giờ, ước tính, ngày kế hoạch | UC06.01–UC06.04 | BR06.01–BR06.11 |
-| [07-chi-phi.md](07-chi-phi.md) | Time tracking: ghi giờ, Actual time; budget, đơn giá, cảnh báo; timesheet | UC07.01–UC07.04 | BR07.01–BR07.05 |
-| [08-meeting.md](08-meeting.md) | Bản chép lời Meet, ghi âm, biên bản và gợi ý việc bằng Gemini | UC08.01–UC08.08 | BR08.01–BR08.11 |
-| [09-tich-hop.md](09-tich-hop.md) | Nguồn `.ics`, Google Calendar hai chiều, sự kiện thành việc, Email-to-Task, Google Classroom qua lịch, gắn tệp Google Drive | UC09.01–UC09.10 | BR09.01–BR09.12 |
-| [10-mcp.md](10-mcp.md) | MCP server cho trợ lý AI: OAuth, tool, giới hạn | UC10.01–UC10.07 | BR10.01–BR10.11 |
-| [11-thong-bao.md](11-thong-bao.md) | Cài đặt thông báo, email nhắc, email buổi sáng, @mention, Dashboard | UC11.01–UC11.03 | BR11.01–BR11.03 |
-| [12-lich-su.md](12-lich-su.md) | Audit trail, Undo, History, Activity, Trash, Contribution | UC12.01–UC12.05 | BR12.01–BR12.08 |
-| [13-quan-tri.md](13-quan-tri.md) | Quản lý, khóa tài khoản, nhật ký thao tác | UC13.01–UC13.02 | BR13.01–BR13.04 |
+| [07-thoi-gian-chi-phi.md](07-thoi-gian-chi-phi.md) | Ghi giờ, timer, Actual time; budget, đơn giá, cảnh báo; timesheet | UC07.01–UC07.04 | BR07.01–BR07.05 |
+| [08-bao-cao.md](08-bao-cao.md) | Dashboard của My tasks và dự án, Story points, bảng Contribution, xuất minh chứng đóng góp | UC08.01–UC08.02 | BR08.01–BR08.02 |
+| [09-trao-doi.md](09-trao-doi.md) | Bình luận việc, Messages của dự án, @mention trong bình luận | UC09.01–UC09.02 | BR09.01 |
+| [10-tai-lieu.md](10-tai-lieu.md) | Tệp, link, page, bình luận gắn chữ ở page, Embed | UC10.01–UC10.02 | BR10.01–BR10.06 |
+| [11-cuoc-hop.md](11-cuoc-hop.md) | Bản chép lời Meet, ghi âm, biên bản và gợi ý việc bằng Gemini, cuộc họp dự án | UC11.01–UC11.08 | BR11.01–BR11.11 |
+| [12-thong-bao.md](12-thong-bao.md) | Inbox, cài đặt thông báo, email nhắc, email buổi sáng, email gom | UC12.01–UC12.03 | BR12.01–BR12.03 |
+| [13-tich-hop.md](13-tich-hop.md) | Nguồn `.ics`, Google Calendar hai chiều, sự kiện thành việc, Email-to-Task, Google Classroom qua lịch, gắn tệp Google Drive, Import và Export CSV | UC13.01–UC13.12 | BR13.01–BR13.15 |
+| [14-mcp.md](14-mcp.md) | MCP server cho trợ lý AI: OAuth, tool, giới hạn | UC14.01–UC14.07 | BR14.01–BR14.11 |
+| [15-lich-su.md](15-lich-su.md) | Audit trail, Undo, History, Activity, Trash | UC15.01–UC15.04 | BR15.01–BR15.07 |
+| [16-quan-tri.md](16-quan-tri.md) | Quản lý, khóa tài khoản, nhật ký thao tác | UC16.01–UC16.02 | BR16.01–BR16.04 |
+
+Nhóm module (dùng khi trình bày): **A. Nền tảng** 01 · **B. Lõi quản lý việc** 02–04 · **C. Kế hoạch và theo dõi** 05–08 · **D. Cộng tác** 09–12 · **E. Mở rộng và vận hành** 13–16.
 
 ## Tác nhân
 
@@ -65,7 +70,7 @@ Thứ tự dòng là thứ tự module; tên file, cột UC, BR do script ghi.
 | Khách | Người | Chưa đăng nhập; đăng ký, đăng nhập, mở link mời vào dự án (phải đăng nhập hoặc đăng ký mới tham gia được) |
 | Người dùng | Người | Đã đăng nhập; toàn quyền với việc cá nhân, cài đặt, nguồn lịch, kết nối Google, địa chỉ email nhận việc của mình; quyền trong từng dự án theo vai trò |
 | Quản trị viên | Người | Người dùng có thêm quyền quản lý tài khoản và xem nhật ký thao tác (chỉ siêu dữ liệu, không nội dung) |
-| Bộ lập lịch (Scheduler, `routes/console.php`) | Hệ thống | Mỗi phút: `notifications:send` (nhắc, email buổi sáng, @mention gom lại, cảnh báo budget, nhắc timesheet). Mỗi 5 phút: `calendars:sync` (nguồn `.ics` tới lượt), `meetings:close-stale`. Mỗi 10 phút: `meet:import`. Mỗi giờ: `calendar:push` (đối soát Google Calendar chiều ra). Mỗi ngày: `trash:purge` (xóa hẳn mục trong Trash quá 30 ngày) |
+| Bộ lập lịch (Scheduler, `routes/console.php`) | Hệ thống | Mỗi phút: `notifications:send` (nhắc, email buổi sáng, @mention gom lại, cảnh báo budget, nhắc timesheet). Mỗi 5 phút: `calendars:sync` (nguồn `.ics` tới lượt), `meetings:close-stale`. Mỗi 10 phút: `meet:import`. Mỗi 15 phút: `meetings:sync-planned` (theo dõi thay đổi ở Google của cuộc họp dự án). Mỗi giờ: `calendar:push` (đối soát Google Calendar chiều ra). Mỗi ngày: `trash:purge` (xóa hẳn mục trong Trash quá 30 ngày) |
 | Máy chủ nguồn `.ics` | Ngoài | Trả tệp lịch qua HTTP(S) khi được đồng bộ |
 | Google (Calendar API, Meet API) | Ngoài | Đọc, ghi lịch Google của người đã kết nối; trả bản chép lời Meet |
 | Mailgun | Ngoài | Gửi email nhận được tới hệ thống qua webhook (Inbound Routes); gửi email đi |
@@ -96,13 +101,13 @@ Chủ dự án, Biên tập, Bình luận (Commenter), Chỉ xem là **vai trò*
 
 - Việc cá nhân (không thuộc dự án) chỉ người phụ trách xem được.
 - Người Bình luận ngoài phần bình luận ở trên giống hệt Chỉ xem: chỗ nào ở các file module ghi Chỉ xem (Viewer) không sửa, không được giao việc, không ghi giờ thì Bình luận cũng vậy. Code lấy người làm được việc bằng `ProjectMember::WORKERS`, không viết "khác Viewer".
-- Người Chỉ xem, Bình luận vẫn lọc, sắp xếp, nhóm trong view của dự án cho riêng mình (thay đổi tạm, BR03.01) nhưng không lưu view.
+- Người Chỉ xem, Bình luận vẫn lọc, sắp xếp, nhóm trong view của dự án cho riêng mình (thay đổi tạm, BR04.01) nhưng không lưu view.
 - Quản trị viên **không** xem nội dung việc của người khác, kể cả trong nhật ký.
 - Mọi kiểm tra quyền ở máy chủ bằng Policy, không dựa vào ẩn hiện nút; mọi thao tác khôi phục cũng ghi nhật ký.
 
 ## Quy tắc chung cho mọi use case
-- Mọi thao tác thay đổi dữ liệu: kiểm quyền bằng Policy (NFR02), kiểm dữ liệu bằng Form Request hoặc `validate()` (NFR03), ghi nhật ký theo BR12.01. Use case không nhắc lại trừ khi có điểm riêng.
-- Lỗi chung: chưa đăng nhập → trang đăng nhập; không đủ quyền → 403; dữ liệu sai → 422 kèm lỗi theo trường; hết hạn CSRF → 419; dự án đã lưu trữ → chỉ đọc (BR04.04); tài khoản bị khóa → đăng xuất (BR13.03).
+- Mọi thao tác thay đổi dữ liệu: kiểm quyền bằng Policy (NFR02), kiểm dữ liệu bằng Form Request hoặc `validate()` (NFR03), ghi nhật ký theo BR15.01. Use case không nhắc lại trừ khi có điểm riêng.
+- Lỗi chung: chưa đăng nhập → trang đăng nhập; không đủ quyền → 403; dữ liệu sai → 422 kèm lỗi theo trường; hết hạn CSRF → 419; dự án đã lưu trữ → chỉ đọc (BR03.04); tài khoản bị khóa → đăng xuất (BR16.03).
 - Số bước của rẽ nhánh, ngoại lệ dẫn về bước của luồng chính ("3a" rẽ ở bước 3). "Hệ thống" gồm cả kiểm tra ở máy chủ.
 
 ## Yêu cầu phi chức năng
@@ -117,7 +122,7 @@ Chủ dự án, Biên tập, Bình luận (Commenter), Chỉ xem là **vai trò*
 | NFR06 | Thời gian | Lưu UTC, hiển thị theo múi giờ người dùng; sự kiện cả ngày và sự kiện lặp xử lý đúng trong khoảng đang xem (mở rộng luật lặp ở máy chủ, bỏ `EXDATE` và `STATUS:CANCELLED`, áp `RECURRENCE-ID`) |
 | NFR07 | Hiệu năng | Danh sách việc nạp một lần, lọc, sắp xếp ở trình duyệt; trang Admin phân trang; lưới giờ chỉ lấy khoảng ngày đang xem; có chỉ mục cho cột lọc thường dùng |
 | NFR08 | Tin cậy | Lỗi tải `.ics` hoặc webhook không làm hỏng dữ liệu cũ (giữ bản sự kiện cũ khi tải lỗi); đồng bộ chạy trong giao dịch; nhận email idempotent |
-| NFR09 | Khả dụng và truy cập | Responsive desktop và mobile (dưới 768px: menu ☰, panel toàn màn hình; Timeline, Planner, Board, Calendar, Admin chỉ cần không vỡ); nhãn form, độ tương phản đủ, thao tác bàn phím cho luồng chính (phím tắt ở `03-to-chuc-viec.md`); xếp việc vào giờ không cần kéo: dòng Planned trong panel chọn ngày và giờ (nút "Put in first free slot" đã gỡ khỏi giao diện ở `2ef489e`, xem `06-lap-ke-hoach.md`) |
+| NFR09 | Khả dụng và truy cập | Responsive desktop và mobile (dưới 768px: menu ☰, panel toàn màn hình; Timeline, Planner, Board, Calendar, Admin chỉ cần không vỡ); nhãn form, độ tương phản đủ, thao tác bàn phím cho luồng chính (phím tắt ở `04-to-chuc-viec.md`); xếp việc vào giờ không cần kéo: dòng Planned trong panel chọn ngày và giờ (nút "Put in first free slot" đã gỡ khỏi giao diện ở `2ef489e`, xem `06-lap-ke-hoach.md`) |
 | NFR10 | Lỗi an toàn | Không hiện stack trace hay câu truy vấn; có trang 403, 404, 419, 500, 503 thân thiện |
 | NFR11 | Bảo trì | Phân lớp Controller → Service → Model; migration, seeder, factory; Pint; test tự động |
-| NFR12 | Bảo mật – link iCal lịch kế hoạch (2026-11-29) | Token 40 ký tự hex ngẫu nhiên, so bằng `hash_equals`; chỉ xuất dữ liệu của chính chủ link; Reset thu hồi link cũ ngay; link chỉ đọc, không mở session, không đặt cookie; giới hạn 60 lần/phút; không ghi token vào log (BR09.09) |
+| NFR12 | Bảo mật – link iCal lịch kế hoạch (2026-11-29) | Token 40 ký tự hex ngẫu nhiên, so bằng `hash_equals`; chỉ xuất dữ liệu của chính chủ link; Reset thu hồi link cũ ngay; link chỉ đọc, không mở session, không đặt cookie; giới hạn 60 lần/phút; không ghi token vào log (BR13.09) |

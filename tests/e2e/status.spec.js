@@ -5,7 +5,7 @@ import { dragHtml5, uniq } from './helpers.js';
 
 test.use({ storageState: authFile('owner') });
 
-// BR04.08: soạn bài ở trang riêng, tự lưu nháp, thêm mục nổi bật, đăng; đăng xong mở hộp đọc bài.
+// BR03.07: soạn bài ở trang riêng, tự lưu nháp, thêm mục nổi bật, đăng; đăng xong mở hộp đọc bài.
 test('soạn bài cập nhật trạng thái ở trang riêng, tự lưu nháp, kéo mục nổi bật, đăng', async ({ page }) => {
     const title = uniq('E2E status');
     await page.goto('/projects/1');

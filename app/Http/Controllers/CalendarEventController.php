@@ -8,7 +8,7 @@ use App\Services\TaskPresenter;
 use Illuminate\Http\Request;
 
 /**
- * Module Nguồn lịch .ics (UC09.03). Phụ trách: Khang. Convert to task từ ngăn Lịch (sau này cả Schedule).
+ * Module Nguồn lịch .ics (UC13.03). Phụ trách: Khang. Convert to task từ ngăn Lịch (sau này cả Schedule).
  */
 class CalendarEventController extends Controller
 {

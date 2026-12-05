@@ -13,7 +13,7 @@ use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** BR04.11: số liệu máy chủ của tab Workload; phần chia giờ theo ngày ở resources/js/tasks/view-workload.check.mjs. */
+/** BR05.02: số liệu máy chủ của tab Workload; phần chia giờ theo ngày ở resources/js/tasks/view-workload.check.mjs. */
 class WorkloadTest extends TestCase
 {
     use RefreshDatabase;

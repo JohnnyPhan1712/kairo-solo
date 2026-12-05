@@ -1,0 +1,35 @@
+# Trao đổi
+Cập nhật: 2026-12-05 · Route: `routes/modules/projects.php` (bình luận, Messages)
+
+## Quy tắc
+- **BR09.01. Bình luận và Messages.** Bình luận chỉ có trên việc dự án (và page dự án, xem `10-tai-lieu.md`); việc cá nhân không có. Chủ dự án, Biên tập viết bình luận, gửi và trả lời message; người Bình luận (Commenter) viết bình luận, trả lời message, không gửi message mới, không đính tệp, ảnh, không Resolve; Chỉ xem chỉ đọc. Bình luận soạn bằng editor (HTML lọc ở máy chủ bằng `Html::safe`, tối đa 65535 ký tự, không rỗng); message có Subject (bắt buộc, ≤255) và nội dung soạn bằng cùng editor, lọc như bình luận (bắt buộc); nội dung chữ thường (message cũ, MCP) giữ nguyên, hiện như chữ thường (tự nhận link http/https). Chỉ một cấp: trả lời của message là bình luận (`comments.message_id`), không trả lời được một bình luận. @mention chỉ giữ thành viên hiện tại của dự án, lưu ở `mentions`. Chỉ người viết sửa (ghi `edited_at`, hiện "(edited)") hoặc xóa mềm bình luận của mình, và chỉ khi còn là Commenter trở lên (Commenter Undo được lần xóa bình luận của mình); message chỉ xóa (người viết, còn là Biên tập trở lên), không sửa; xóa message xóa cả trả lời trong một lô, Undo được. Trả lời cập nhật `messages.last_activity_at`; danh sách message xếp theo hoạt động mới nhất. Báo tin ở Inbox (`inbox_notifications`): dòng `mention` cho người được nhắc (bình luận, trả lời, message, page); bình luận trên việc còn có dòng `comment` cho người phụ trách, người tạo, người đã bình luận trong việc (còn là thành viên, trừ người viết và người đã được nhắc); message mới có dòng `message` cho mọi thành viên, trả lời có dòng `message` cho người viết message và người đã trả lời (trừ người viết và người được nhắc); bấm dòng mở đúng message (`?view=messages&message=`); message trong Trash hoặc dự án đã rời thì dòng ẩn. Email gom (BR12.02) đọc bình luận, message tạo sau lần gửi trước: bình luận báo như Inbox; message mới báo mọi thành viên; trả lời báo người viết message, người đã trả lời, người được nhắc; không báo người viết và người không còn là thành viên. Chuyển việc sang dự án khác thì bình luận đi theo; về "Only me" thì bình luận giữ nhưng ẩn tới khi việc vào lại một dự án; xóa việc thì xóa bình luận.
+
+## Use case
+### UC09.01. Bình luận trong việc
+- Tác nhân: Commenter trở lên (viết; Commenter không có nút ảnh, tệp); Chỉ xem (đọc) · Tiền điều kiện: việc thuộc một dự án
+- Luồng chính: 1. Người dùng mở panel chi tiết, tab Comments, soạn trong editor (thanh định dạng, ảnh, tệp, emoji, @); gõ "@" kèm đầu tên thì chọn thành viên (↑ ↓ Enter Esc). 2. Người dùng bấm gửi hoặc Ctrl+Enter. 3. Hệ thống lọc HTML, giữ người được nhắc là thành viên hiện tại, lưu bình luận, tạo dòng Inbox theo BR09.01. 4. Bình luận hiện cuối danh sách phẳng.
+- Rẽ nhánh: 3a. Sửa bình luận của mình: lưu, ghi `edited_at`, hiện "(edited)"; lưu lại y nguyên (so sau khi lọc HTML) thì không tính là sửa. · 3b. Xóa bình luận của mình: xóa mềm, hiện Undo (BR15.04).
+- Ngoại lệ: 3c. Nội dung rỗng (kể cả đoạn trống "<p></p>" của editor; chỉ có ảnh thì vẫn gửi được): không gửi (422, "Write something first."). · 1a. Người Chỉ xem, dự án đã lưu trữ: không có ô viết; gọi thẳng thì 403. Việc cá nhân: không có bình luận (403).
+- Liên quan: BR09.01, BR12.02, BR15.04, FR23, US18; Màn hình: panel chi tiết việc (Comments)
+
+### UC09.02. Gửi, trả lời, xóa message của dự án
+- Tác nhân: Biên tập trở lên (gửi, xóa); Commenter (chỉ trả lời); Chỉ xem (đọc) · Tiền điều kiện: là thành viên dự án chưa lưu trữ
+- Luồng chính: 1. Người dùng mở tab Messages, bấm "Send message to members". 2. Người dùng nhập Subject và soạn nội dung trong editor như ô trả lời (định dạng, "/" menu, tệp, emoji, @), bấm Send hoặc Ctrl+Enter. 3. Hệ thống lọc HTML, lưu message, đặt `last_activity_at`; message lên đầu; báo theo BR09.01; toast "Message sent to the members of …".
+- Rẽ nhánh: 1a. Trả lời: ô trả lời dưới message (cùng editor bình luận); `last_activity_at` cập nhật nên message lên đầu. · 1d. Từ + Create › Message trên thanh trên: khung Draft message ở góc dưới (chọn dự án ở To, Subject, cùng editor nhưng không đính tệp, thu nhỏ/phóng to); gửi thì toast có link mở tab Messages. · 1b. Người viết xóa message: xác nhận; xóa mềm message kèm trả lời trong một lô, hiện Undo; message vào Trash (BR15.07).
+- Ngoại lệ: 2a. Thiếu Subject hoặc nội dung: "A message needs a subject and some text". · 1c. Người Chỉ xem, dự án lưu trữ: chỉ đọc; gọi thẳng thì 403.
+- Liên quan: BR09.01, BR15.07, FR24, US19; Màn hình: Messages (tab dự án)
+
+## File code
+| Phần | Máy chủ | Giao diện | Test |
+|---|---|---|---|
+| Bình luận, Messages | `CommentService` (`add` cho việc, message, page; `send`; `notify` dòng Inbox; `edit`; `delete`; `messages`), `CommentPolicy`, `MessagePolicy`, `CommentController` (kể cả `reply`, `pageIndex`/`pageStore`/`pageResolve` của page), `MessageController`; `MyTasksService::state` gửi kèm `messages`; `DigestService` (email gom) | `components/comment-thread` (prop `url`, `box` = false thì không vẽ ô viết), `components/comment-box` (danh sách @mention `fixed`, phím ↑ ↓ Enter Esc), `components/comment-item`, tab Comments của `components/detail-panel`, `shared/messages`, Draft message ở `create/partials/top-bar` + `modules/create.js` (editor với `people`), `taskSync.comments/addComment/editComment/addMessage` trong `modules/organize.js` | `Projects/CommentTest`, `Projects/MessageTest`, E2E `message.spec` |
+
+## Quyết định
+| Ngày | Quyết định | Lý do | Đã loại |
+|---|---|---|---|
+| 2026-10-27 | Giữ tab Messages của dự án (người dùng góp ý) | Trên Zalo tin chủ đề bị trôi giữa chat đùa; Messages giữ chủ đề riêng, trả lời bên dưới, truy vết được nhờ audit trail | Bỏ Messages, dùng Zalo + ghim Page |
+| 2026-10-27 | Thêm `messages.last_activity_at` | Trả lời đưa message lên đầu mà không phải tính lại; chi phí thấp | — |
+| 2026-11-16 | Bình luận (cả trả lời Messages) soạn bằng editor đủ như Asana (người dùng chọn, Đợt 24) | Theo khảo sát Asana | Embed link trong editor (để sau) |
+| 2026-11-16 | Bình luận trên page dự án gắn vào đoạn chữ như Asana (luồng, Resolve, ngăn Comments có lọc); bóng chọn chữ có Add comment, Create task, Copy as Markdown | Khảo sát lại Asana: page comment là bình luận gắn chữ; người dùng chọn theo đề xuất | Ô bình luận chung cho page; Work with Dash (AI) |
+| 2026-11-30 | Nội dung message soạn bằng editor như trả lời, ở cả tab Messages (ô gửi tại chỗ) và Draft message của + Create; giữ hai khung soạn như cũ, không làm khung toàn màn hình, cột việc bên phải, gửi message qua email như Asana (người dùng chốt); migration lọc một lần nội dung message cũ và bình luận trước Đợt 24 bằng `Html::safe` | Trả lời đã có editor mà message gốc chỉ là chữ thường; hiện theo `isHtmlBody`, mà dòng cũ lưu nguyên văn chưa lọc nên phải lọc trước khi vào `x-html` | Khung soạn toàn màn hình của Asana; giữ chữ thường |
+| 2026-11-30 | Message mới báo Inbox mọi thành viên; trả lời báo người viết message và người đã trả lời; người được @ chỉ nhận dòng mention | Trước đây không mở email thì không biết có tin; Asana báo mọi người trong dự án | Báo mọi thành viên cho mỗi trả lời |

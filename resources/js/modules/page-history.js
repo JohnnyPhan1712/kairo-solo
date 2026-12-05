@@ -1,4 +1,4 @@
-// 2026-12-05: Modal Version History chuẩn Asana cho Page và biên bản họp (UC12.02, BR05.02).
+// 2026-12-05: Modal Version History chuẩn Asana cho Page và biên bản họp (UC15.02, BR10.02).
 // Dùng chung qua Alpine.store('pageHistory'); tải lười nội dung từng phiên bản và vẽ Rich Text chỉ đọc bằng Tiptap.
 import { api, pad } from '../common/utils.js';
 

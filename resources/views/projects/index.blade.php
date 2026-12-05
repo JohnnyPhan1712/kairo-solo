@@ -88,7 +88,7 @@
                                     :aria-pressed="r.starred" :aria-label="(r.starred ? 'Unstar ' : 'Star ') + r.name" :title="r.starred ? 'Starred: shown in the sidebar' : 'Star to show in the sidebar'"
                                     :class="r.starred ? 'text-warn' : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100'"><x-icon name="star" :size="16" x-bind:class="r.starred && 'fill-current'" /></button>
                             <span x-show="r.archived" class="btn btn-icon btn-sm invisible" aria-hidden="true"></span>
-                            {{-- UC04.01 1b, 1c: chỉ Chủ dự án lưu trữ, xóa --}}
+                            {{-- UC03.01 1b, 1c: chỉ Chủ dự án lưu trữ, xóa --}}
                             <span class="relative inline-block" x-show="r.role === 'owner'" @keydown.escape.stop="menu = null">
                                 <button type="button" class="btn btn-quiet btn-icon btn-sm" aria-label="Project options" aria-haspopup="menu" :aria-expanded="menu === r.id" @click.stop="menu = menu === r.id ? null : r.id"><x-icon name="ellipsis" :size="16" /></button>
                                 <ul x-cloak x-show="menu === r.id" role="menu" class="{{ str_replace('left-0', 'right-0', $pop) }} min-w-44 p-1">

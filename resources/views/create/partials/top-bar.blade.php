@@ -1,5 +1,5 @@
 {{-- Đợt 7: nút + Create bên trái ô tìm kiếm của thanh trên. Logic: modules/create.js (createMenu). Mục không có quyền thì ẩn:
-     Message, Schedule meeting cần dự án mình Biên tập hoặc sở hữu, Invite cần dự án mình sở hữu. Project (Template gallery, BR04.14) và Calendar link (?add=1) chỉ là liên kết. --}}
+     Message, Schedule meeting cần dự án mình Biên tập hoặc sở hữu, Invite cần dự án mình sở hữu. Project (Template gallery, BR03.10) và Calendar link (?add=1) chỉ là liên kết. --}}
 @php
     // $choices nhận từ app-shell (App\View\Composers\AppShellComposer, rà soát H1)
     $dlg = 'fixed inset-0 z-50 bg-black/55';
@@ -28,7 +28,7 @@
         </ul>
     </x-popover>
 
-    {{-- Schedule meeting (BR08.11): hộp của view Meetings, thêm ô chọn dự án; mở tại chỗ, không rời trang --}}
+    {{-- Schedule meeting (BR11.11): hộp của view Meetings, thêm ô chọn dự án; mở tại chỗ, không rời trang --}}
     @if ($choices)
         <div x-data="meetingScheduler(@js(collect($choices)->map(fn ($p) => ['id' => $p['id'], 'name' => $p['name']])->values()))" @schedule-meeting.window="open()">
             @include('meetings.partials.schedule-dialog', ['picker' => true])

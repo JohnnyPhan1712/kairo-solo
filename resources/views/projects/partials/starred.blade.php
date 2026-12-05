@@ -1,4 +1,4 @@
-{{-- Phụ trách: Chiến. Mục Starred trên thanh bên: dự án tôi đã gắn sao, chưa lưu trữ (UC04.02).
+{{-- Phụ trách: Chiến. Mục Starred trên thanh bên: dự án tôi đã gắn sao, chưa lưu trữ (UC03.02).
      Trang gắn hoặc gỡ sao thì $dispatch('star-changed', { id, name, route, owner, starred }).
      2026-12-05: chuột phải dự án mở menu chuẩn Asana (6 mục, bỏ Rename & Add to portfolio). Logic: starredRail trong modules/projects.js. --}}
 @php

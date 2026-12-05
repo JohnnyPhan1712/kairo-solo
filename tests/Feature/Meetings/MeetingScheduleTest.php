@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-/** 2026-12-02, BR08.11: Schedule meeting của dự án, Upcoming của dự án, Add to project, Record và Meet tự gắn dự án. */
+/** 2026-12-02, BR11.11: Schedule meeting của dự án, Upcoming của dự án, Add to project, Record và Meet tự gắn dự án. */
 class MeetingScheduleTest extends TestCase
 {
     use RefreshDatabase;

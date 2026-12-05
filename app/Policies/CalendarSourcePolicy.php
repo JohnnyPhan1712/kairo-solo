@@ -6,7 +6,7 @@ use App\Models\CalendarSource;
 use App\Models\User;
 
 /**
- * Module Nguồn lịch .ics (UC09.01–UC09.03). Phụ trách: Khang. Nguồn lịch và sự kiện của nó chỉ chủ nguồn thấy, sửa.
+ * Module Nguồn lịch .ics (UC13.01–UC13.03). Phụ trách: Khang. Nguồn lịch và sự kiện của nó chỉ chủ nguồn thấy, sửa.
  */
 class CalendarSourcePolicy
 {

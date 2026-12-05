@@ -10,7 +10,7 @@ use App\Services\InboxService;
 use Illuminate\Testing\TestResponse;
 use Tests\Feature\Mcp\McpTestCase;
 
-/** BR04.07 (2026-11-30): bài cập nhật trạng thái, mô tả dự án, dữ liệu Overview. $me là Chủ dự án, $other là thành viên. */
+/** BR03.06 (2026-11-30): bài cập nhật trạng thái, mô tả dự án, dữ liệu Overview. $me là Chủ dự án, $other là thành viên. */
 class StatusUpdateTest extends McpTestCase
 {
     private Project $team;

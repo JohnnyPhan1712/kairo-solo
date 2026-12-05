@@ -1,4 +1,4 @@
-{{-- Settings → Integrations → Calendars (UC09.01, UC09.02). Logic calendarSources ở modules/calendars.js.
+{{-- Settings → Integrations → Calendars (UC13.01, UC13.02). Logic calendarSources ở modules/calendars.js.
      Chỉ hiện tên máy chủ của link, không bao giờ hiện link (NFR05). Đợt 26: danh sách hàng, form thêm/sửa tại chỗ. --}}
 @php
     // Ô chọn màu, dùng cho form thêm (model form) và form sửa (model edit)
@@ -43,7 +43,7 @@
                     </div>
                     <p x-show="s.error" x-cloak class="mt-2 flex items-start gap-2 text-[13px] text-fg-2"><x-icon name="triangle-alert" :size="15" class="mt-0.5 text-warn" /><span x-text="s.error"></span></p>
 
-                    {{-- UC09.01 1a: sửa tại chỗ dưới hàng --}}
+                    {{-- UC13.01 1a: sửa tại chỗ dưới hàng --}}
                     <form x-show="edit?.id === s.id" x-cloak class="mt-3 flex flex-col gap-3 max-w-[520px]" @submit.prevent="save()" @keydown.escape.stop="edit = null">
                         <label class="flex flex-col gap-1.5 text-[13px] font-semibold text-fg-2">Name
                             <input class="input font-normal" :value="edit?.name" @input="edit.name = $event.target.value" required maxlength="255">
@@ -64,7 +64,7 @@
 
         <x-btn size="sm" icon="plus" class="mt-3" x-show="!showAdd" @click="showAdd = true; $nextTick(() => document.getElementById('src-url')?.focus())">Add calendar</x-btn>
 
-        {{-- UC09.01: thêm tại chỗ, không popup --}}
+        {{-- UC13.01: thêm tại chỗ, không popup --}}
         <form x-show="showAdd" x-cloak @submit.prevent="add()" @keydown.escape.stop="showAdd = false" class="mt-3 flex flex-col gap-3 max-w-[520px]" aria-label="Add a calendar">
             {{-- 2026-11-27: lịch Google chọn từ danh sách (đọc qua Calendar API), lịch khác dán link .ics --}}
             <label class="flex flex-col gap-1.5 text-[13px] font-semibold text-fg-2">From

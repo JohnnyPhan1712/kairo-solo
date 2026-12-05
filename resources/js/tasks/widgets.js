@@ -92,7 +92,7 @@ export default function register(Alpine) {
 
     // 2026-11-19, như Convert to › Subtask của Asana: thanh tìm việc cha dưới thanh đầu panel (sự kiện parent-picker, detail là việc).
     // Ô trống: việc cấp trên cùng nơi đang có trong store; gõ từ 2 ký tự: GET /search (mọi việc mình thấy). Cha ở nơi khác
-    // thì hỏi một dòng trước (việc đi theo dự án của cha, mất field và phụ thuộc của nơi cũ, BR02.11, BR03.04).
+    // thì hỏi một dòng trước (việc đi theo dự án của cha, mất field và phụ thuộc của nơi cũ, BR02.11, BR04.04).
     const placeOf = (x) => String(x.project ?? '');
     Alpine.data('parentPicker', () => ({
         t: null,

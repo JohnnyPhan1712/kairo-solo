@@ -14,7 +14,7 @@ use App\Services\StatusUpdateService;
 use Carbon\CarbonImmutable;
 use Tests\Feature\Mcp\McpTestCase;
 
-/** BR04.08: bản nháp, mục nổi bật của bài cập nhật trạng thái, nhắc thứ Sáu. $me là Chủ dự án, $other là thành viên. */
+/** BR03.07: bản nháp, mục nổi bật của bài cập nhật trạng thái, nhắc thứ Sáu. $me là Chủ dự án, $other là thành viên. */
 class StatusDraftTest extends McpTestCase
 {
     private Project $team;

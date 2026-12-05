@@ -19,9 +19,9 @@ class InboxNotification extends Model
      * added (2026-11-21): được thêm vào dự án (task_id rỗng, data: project_id, project, role); role = owner: được chuyển làm Chủ dự án.
      * budget (2026-11-30, BR07.04): chi phí hoặc giờ chạm mức của budget (task_id, actor rỗng; data: project_id, project, kind, percent, url).
      * timesheet (2026-11-30, BR07.05): nhắc nộp timesheet (task_id, actor rỗng; data: title, week, url).
-     * message (2026-11-30, BR04.06): message mới hoặc trả lời (task_id rỗng; data: title, url, message_id, project, reply).
-     * status (2026-11-30, BR04.07): bài cập nhật trạng thái mới (task_id rỗng; data: project_id, project, update_id, title, status, url, excerpt).
-     * status_reminder (2026-11-30, BR04.08): nhắc viết bài cập nhật trạng thái thứ Sáu (data: project_id, project, url).
+     * message (2026-11-30, BR09.01): message mới hoặc trả lời (task_id rỗng; data: title, url, message_id, project, reply).
+     * status (2026-11-30, BR03.06): bài cập nhật trạng thái mới (task_id rỗng; data: project_id, project, update_id, title, status, url, excerpt).
+     * status_reminder (2026-11-30, BR03.07): nhắc viết bài cập nhật trạng thái thứ Sáu (data: project_id, project, url).
      * timer (2026-11-30, BR07.02): đồng hồ chạy 12 giờ tự dừng (data: minutes, note).
      * collaborator, completed, attachment (2026-12-01, như Asana): được thêm làm collaborator; việc mình theo dõi đã xong; có tệp mới
      * (data: name).

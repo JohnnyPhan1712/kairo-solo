@@ -1,5 +1,5 @@
 // Run: node resources/js/tasks/view-workload.check.mjs
-// Workload (BR04.11): chia ước tính theo ngày làm việc, sức chứa từng ngày, cột, làn việc.
+// Workload (BR05.02): chia ước tính theo ngày làm việc, sức chứa từng ngày, cột, làn việc.
 import assert from 'node:assert/strict';
 import { dayNum, dayIso } from '../common/utils.js';
 import { dayCapacity, wlArea, wlCols, wlDays, wlLanes, wlStart } from './view-workload.js';

@@ -1,4 +1,4 @@
-{{-- Settings › Email forwarding (UC09.09, FR34, UC09.08). Gọn như Asana (2026-11-30): địa chỉ chung `x@` nhận ra người qua email gửi
+{{-- Settings › Email forwarding (UC13.09, FR34, UC13.08). Gọn như Asana (2026-11-30): địa chỉ chung `x@` nhận ra người qua email gửi
      (email chính, email phụ đã xác minh ở Account; kiểm chữ ký DKIM) và bảng email gửi. Địa chỉ từng dự án `x+p<id>` ở menu ⌄ của
      dự án (projects/partials/email-dialog); mỗi email thành việc đã có dòng Inbox nên bỏ Recent emails. Địa chỉ có mã bí mật cho
      quy tắc tự chuyển tiếp của Gmail (thư tự chuyển tiếp mang From của người gửi gốc) nằm trong Advanced; tạo lại thì địa chỉ cũ

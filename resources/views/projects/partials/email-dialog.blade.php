@@ -1,4 +1,4 @@
-{{-- Hộp "Add tasks via email" của dự án (2026-11-30, như Customize › Emails của Asana): địa chỉ x+p{id}@ (BR09.10), chỉ Chủ dự án,
+{{-- Hộp "Add tasks via email" của dự án (2026-11-30, như Customize › Emails của Asana): địa chỉ x+p{id}@ (BR13.10), chỉ Chủ dự án,
      Editor, dự án chưa lưu trữ. Mở bằng sự kiện project-email từ menu ⌄ của dự án (head.blade.php). --}}
 @php $address = \App\Services\EmailToTaskService::shared($project); @endphp
 <div x-data="{ mail: false, copied: false, copy(v) { navigator.clipboard.writeText(v).then(() => { this.copied = true; setTimeout(() => this.copied = false, 1600) }, () => {}) } }" @project-email.window="mail = true">

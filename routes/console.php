@@ -11,14 +11,14 @@ use App\Services\MeetingScheduleService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
-// BR12.07: xóa hẳn mục quá 30 ngày trong Trash, mỗi ngày một lần
+// BR15.07: xóa hẳn mục quá 30 ngày trong Trash, mỗi ngày một lần
 Artisan::command('trash:purge', function (AuditService $audit) {
     $this->info('Purged '.$audit->purgeTrash().' items.');
 })->purpose('Permanently delete items in Trash older than 30 days');
 
 Schedule::command('trash:purge')->daily();
 
-// UC09.02: mỗi 5 phút đồng bộ các nguồn còn hoạt động (chủ nguồn không bị khóa) đã tới lượt theo sync_minutes (rà soát N2)
+// UC13.02: mỗi 5 phút đồng bộ các nguồn còn hoạt động (chủ nguồn không bị khóa) đã tới lượt theo sync_minutes (rà soát N2)
 // ponytail: chạy tuần tự trong lệnh, chưa qua hàng đợi; tách thành job khi nhiều người dùng
 Artisan::command('calendars:sync', function (IcsSyncService $ics) {
     $sources = CalendarSource::whereHas('user', fn ($q) => $q->where('is_locked', false))->get()->filter->isDue();
@@ -43,13 +43,13 @@ Artisan::command('calendar:push', function (GoogleCalendarPushService $push) {
 
 Schedule::command('calendar:push')->hourly()->withoutOverlapping();
 
-// UC11.02: kiểm tra mỗi phút; chỉ gửi trong giờ làm việc từng người (BR11.02)
+// UC12.02: kiểm tra mỗi phút; chỉ gửi trong giờ làm việc từng người (BR12.02)
 Schedule::command('notifications:send')->everyMinute()->withoutOverlapping();
 
 // 2026-11-26, Meeting bước 5: bản chép lời Meet mới của người đã kết nối Google thành meeting + biên bản
 Schedule::command('meet:import')->everyTenMinutes()->withoutOverlapping();
 
-// 2026-12-02, BR08.11: cuộc họp Kairo lên lịch theo Google (hủy ở Google thì gỡ khỏi dự án, sửa thì dự án thấy bản mới)
+// 2026-12-02, BR11.11: cuộc họp Kairo lên lịch theo Google (hủy ở Google thì gỡ khỏi dự án, sửa thì dự án thấy bản mới)
 Artisan::command('meetings:sync-planned', function (MeetingScheduleService $schedule) {
     $this->info('Updated '.$schedule->sync().' planned meeting(s).');
 })->purpose('Follow Google Calendar changes to meetings scheduled from Kairo');

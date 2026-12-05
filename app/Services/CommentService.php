@@ -14,8 +14,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Dự án, bình luận, Messages (UC04.01–UC04.03, UC04.07–UC04.08). Phụ trách: Chiến. Bình luận của việc (UC04.07) và trả lời message (UC04.08)
- * cùng một bảng; luật ở BR04.06.
+ * Module Dự án, bình luận, Messages (UC03.01–UC03.03, UC09.01–UC09.02). Phụ trách: Chiến. Bình luận của việc (UC09.01) và trả lời message (UC09.02)
+ * cùng một bảng; luật ở BR09.01.
  */
 class CommentService
 {
@@ -25,7 +25,7 @@ class CommentService
     public static function body(string $body): string
     {
         $body = Html::safe($body);
-        // UC04.07 3c: editor gửi "<p></p>" khi để trống; chỉ có ảnh vẫn là bình luận
+        // UC09.01 3c: editor gửi "<p></p>" khi để trống; chỉ có ảnh vẫn là bình luận
         if (trim(Html::plain($body)) === '' && ! str_contains($body, '<img')) {
             throw ValidationException::withMessages(['body' => 'Write something first.']);
         }
@@ -47,7 +47,7 @@ class CommentService
             'quote' => $on instanceof Page && $quote !== null && ! Comment::where('page_id', $on->id)->where('thread', $thread)->exists() ? mb_substr($quote, 0, 500) : null,
         ]);
         if ($on instanceof Message) {
-            $on->update(['last_activity_at' => now()]); // UC04.08 1a: trả lời đưa message lên đầu
+            $on->update(['last_activity_at' => now()]); // UC09.02 1a: trả lời đưa message lên đầu
         }
         if ($on instanceof Task) {
             app(CollaboratorService::class)->follow($on, [$author->id, ...$comment->mentions ?? []]); // 2026-12-01, như Asana
@@ -57,7 +57,7 @@ class CommentService
         return $comment;
     }
 
-    /** UC04.08: message mới của dự án, báo mọi thành viên (BR04.06). */
+    /** UC09.02: message mới của dự án, báo mọi thành viên (BR09.01). */
     public function send(Project $project, User $author, string $title, string $body, array $mentions): Message
     {
         $message = $project->messages()->create([
@@ -74,7 +74,7 @@ class CommentService
 
     /**
      * 2026-11-19, Inbox: người được nhắc nhận dòng @mention; bình luận trên việc dự án còn báo collaborator của việc
-     * (2026-12-01; trước đó người phụ trách, người tạo, người đã bình luận) (BR04.06, như email gom). Message mới báo mọi thành viên; trả lời ($reply) báo người viết message và
+     * (2026-12-01; trước đó người phụ trách, người tạo, người đã bình luận) (BR09.01, như email gom). Message mới báo mọi thành viên; trả lời ($reply) báo người viết message và
      * người đã trả lời (2026-11-30). Page chỉ báo người được nhắc.
      */
     private function notify(Task|Message|Page $on, User $author, string $body, array $mentions, bool $reply = false): void
@@ -102,7 +102,7 @@ class CommentService
             ->each(fn ($id) => InboxNotification::send($id, 'comment', $task, $author->id, $data));
     }
 
-    /** UC04.08 1b: xóa mềm message kèm trả lời trong một lô (cascade của Message), Undo được (BR12.04, BR12.07). */
+    /** UC09.02 1b: xóa mềm message kèm trả lời trong một lô (cascade của Message), Undo được (BR15.04, BR15.07). */
     public function delete(Comment|Message $item): string
     {
         return $this->audit->batch(fn () => $item->delete());
@@ -131,7 +131,7 @@ class CommentService
         ];
     }
 
-    /** UC04.07 3a: đổi nội dung thì ghi edited_at (Auditable ghi dòng updated cho body). */
+    /** UC09.01 3a: đổi nội dung thì ghi edited_at (Auditable ghi dòng updated cho body). */
     public function edit(Comment $comment, string $body, array $mentions): Comment
     {
         $body = self::body($body); // so bản đã lọc: lưu lại y nguyên thì không gắn "(edited)"
@@ -165,7 +165,7 @@ class CommentService
         Comment::where('page_id', $page->id)->where('thread', $thread)->update(['resolved_at' => $resolved ? now() : null]);
     }
 
-    /** BR04.06: chỉ nhắc thành viên hiện tại của dự án; ai không còn là thành viên thì bỏ. */
+    /** BR09.01: chỉ nhắc thành viên hiện tại của dự án; ai không còn là thành viên thì bỏ. */
     private function members(Task|Message|Project|Page $on, array $ids): ?array
     {
         $project = $on instanceof Project ? $on : $on->project;

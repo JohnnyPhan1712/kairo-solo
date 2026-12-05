@@ -6,7 +6,7 @@ use App\Services\MembershipService;
 use Illuminate\Http\Request;
 
 /**
- * UC04.04: trang nhận lời mời /invitations/{token}. Khách xem được; Join cần đăng nhập (đăng nhập, đăng ký xong quay lại đây).
+ * UC03.04: trang nhận lời mời /invitations/{token}. Khách xem được; Join cần đăng nhập (đăng nhập, đăng ký xong quay lại đây).
  */
 class InvitationController extends Controller
 {
@@ -16,10 +16,10 @@ class InvitationController extends Controller
     {
         $check = $this->members->check($token, $request->user());
         if ($check['state'] === 'member') {
-            return redirect()->route('projects.show', $check['project']); // UC04.04 2a
+            return redirect()->route('projects.show', $check['project']); // UC03.04 2a
         }
         if ($check['state'] === 'guest') {
-            $request->session()->put('url.intended', $request->fullUrl()); // UC04.04 1a: quay lại sau đăng nhập, đăng ký
+            $request->session()->put('url.intended', $request->fullUrl()); // UC03.04 1a: quay lại sau đăng nhập, đăng ký
         }
 
         return view('invitations.show', $check + [

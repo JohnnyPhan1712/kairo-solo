@@ -128,7 +128,7 @@
                             </section>
                         </div>
 
-                        {{-- Contribution (UC12.05, BR12.08): what each member was given and has done, their share, and what the activity
+                        {{-- Contribution (UC08.02, BR08.02): what each member was given and has done, their share, and what the activity
                              log counts for them, over the whole project; no score, no ranking. The bar is as long as the story
                              points they were given (against the most), the filled part what they have done. A name opens their
                              tasks and their Activity. Export evidence is a printable page (PDF); Export CSV the table. --}}

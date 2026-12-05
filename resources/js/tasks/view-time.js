@@ -1,4 +1,4 @@
-// Khối Time của Dashboard (BR11.03, BR07.01): số giờ lấy từ máy chủ theo dự án của lần ghi (gồm việc đã xóa, chuyển đi), không cộng từ store.
+// Khối Time của Dashboard (BR08.01, BR07.01): số giờ lấy từ máy chủ theo dự án của lần ghi (gồm việc đã xóa, chuyển đi), không cộng từ store.
 import { api } from '../common/utils.js';
 import { fmtMins } from '../planner-days.js';
 import { WEEKDAYS, dayIso, dayNum } from './helpers.js';
@@ -114,7 +114,7 @@ export default function register(Alpine) {
         },
     }));
 
-    // Overview › Project budget (BR04.07, chỉ Chủ dự án); trong taskView
+    // Overview › Project budget (BR03.06, chỉ Chủ dự án); trong taskView
     Alpine.data('ovBudget', (code) => ({
         b: null,
         failed: false,

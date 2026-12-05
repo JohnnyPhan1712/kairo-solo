@@ -6,7 +6,7 @@ use App\Models\Task;
 use App\Models\User;
 
 /**
- * Module Việc và Inbox (UC02.01, UC02.03–UC02.06, UC02.08–UC02.09). Phụ trách: Quân. Bảng 2.3, BR02.05, BR04.05, BR04.04.
+ * Module Việc và Inbox (UC02.01, UC02.03–UC02.06, UC02.08–UC12.03). Phụ trách: Quân. Bảng 2.3, BR02.05, BR03.05, BR03.04.
  */
 class TaskPolicy
 {
@@ -38,7 +38,7 @@ class TaskPolicy
 
     /**
      * Chốt 2026-11-24, như mặc định của Asana: ai sửa được việc thì xóa được, kể cả việc người khác tạo. Xóa là xóa mềm:
-     * Undo ngay, Activity ghi lại, Chủ dự án bấm Restore ở Activity trong 30 ngày (BR12.04, BR12.07).
+     * Undo ngay, Activity ghi lại, Chủ dự án bấm Restore ở Activity trong 30 ngày (BR15.04, BR15.07).
      */
     public function delete(User $user, Task $task): bool
     {

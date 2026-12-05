@@ -100,7 +100,7 @@
                         <li x-show="!t.parent && $store.tasks.canDoc(t.project)"><button type="button" role="menuitem" class="{{ $row }}" @click="close(); Promise.resolve($store.tasks.duplicate(t)).then((c) => c && (panel = c.id))">
                             <x-icon name="copy" :size="15" class="text-fg-3" /><span>Duplicate task</span></button></li>
                         <li x-show="$store.tasks.canDoc(t.project)" class="my-1 border-t border-line"></li>
-                        {{-- Goes to Trash; the toast has Undo (UC12.01), so no confirm step. Chủ dự án và Biên tập xóa được (chốt 2026-11-24) --}}
+                        {{-- Goes to Trash; the toast has Undo (UC15.01), so no confirm step. Chủ dự án và Biên tập xóa được (chốt 2026-11-24) --}}
                         <li x-show="$store.tasks.canDoc(t.project)"><button type="button" role="menuitem" data-sc="delete" class="{{ $row }} text-danger" @click="close(); $dispatch('app-toast', { text: '“' + t.title + '” deleted', undo: $store.tasks.remove(t), done: '“' + t.title + '” restored' }); panel = null; full = false">
                             <x-icon name="trash-2" :size="15" />Delete task</button></li>
                     </ul>
@@ -124,7 +124,7 @@
             </div>
             {{-- 2026-11-19, như Asana: Convert to › Subtask mở thanh tìm việc cha ngay dưới thanh đầu (Alpine.data('parentPicker'),
                  tasks/widgets.js). Khác Asana: không liệt kê việc con (một cấp, BR02.09); cha ở dự án khác thì hỏi một dòng trong thanh,
-                 vì việc Kairo chỉ ở một dự án nên chuyển sang dự án của cha là mất phụ thuộc với việc ở dự án cũ (BR02.11, BR03.04) --}}
+                 vì việc Kairo chỉ ở một dự án nên chuyển sang dự án của cha là mất phụ thuộc với việc ở dự án cũ (BR02.11, BR04.04) --}}
             <div x-data="parentPicker" x-on:parent-picker.window="!Array.isArray($event.detail) && panel === $event.detail?.id && open($event.detail)" x-show="t" x-cloak class="relative shrink-0 border-b border-line px-5 pb-3 pt-2" @keydown.escape.stop="close()">
                 <template x-if="t">
                     <div>
@@ -487,7 +487,7 @@
                 </div>
             </div>
 
-                {{-- Comments and History (UC12.02) as two tabs. Comments are for project tasks only, since a personal task has
+                {{-- Comments and History (UC15.02) as two tabs. Comments are for project tasks only, since a personal task has
                      nobody else to talk to: there History is the only tab. --}}
                 <div x-show="!descOnly" class="border-line px-5 pb-6" :class="wide ? 'min-h-0 overflow-y-auto overflow-x-hidden border-l pt-2' : 'border-t'">
                     {{-- Như Asana: Comments / All activity dạng nút, All activity trộn thay đổi với bình luận; Oldest/Newest đảo thứ tự cả hai --}}

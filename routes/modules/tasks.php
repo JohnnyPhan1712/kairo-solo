@@ -1,6 +1,6 @@
 <?php
 
-// Module Việc và Inbox (UC02.01, UC02.03–UC02.06, UC02.08–UC02.09). Phụ trách: Quân.
+// Module Việc và Inbox (UC02.01, UC02.03–UC02.06, UC02.08–UC12.03). Phụ trách: Quân.
 // Đường dẫn của module (bảng 2.16, chương 2):
 //   GET          /inbox
 //   PATCH        /inbox/notifications/{id} (read, bookmarked, archived), POST /inbox/notifications/read|archive

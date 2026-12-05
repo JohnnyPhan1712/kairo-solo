@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** @property ?string $description_text chữ thuần của mô tả để tìm kiếm (BR03.06) */
+/** @property ?string $description_text chữ thuần của mô tả để tìm kiếm (BR04.05) */
 #[Fillable(['project_id', 'parent_id', 'creator_id', 'assignee_id', 'assigned_by', 'assigned_at', 'title', 'description', 'status', 'start_date', 'start_time', 'due_at', 'repeat', 'estimate_minutes', 'planned_on', 'is_milestone', 'position', 'my_position', 'source', 'source_ref', 'field_values', 'completed_at'])]
 #[Hidden(['description_text'])]
 class Task extends Model
@@ -34,12 +34,12 @@ class Task extends Model
 
     protected array $audit = [
         'events' => ['created', 'updated', 'deleted'],
-        // planned_on không ghi (như dời khối giờ, BR12.01)
+        // planned_on không ghi (như dời khối giờ, BR15.01)
         'fields' => ['title', 'description', 'status', 'start_date', 'start_time', 'due_at', 'repeat', 'estimate_minutes', 'assignee_id', 'project_id', 'parent_id', 'is_milestone', 'field_values'],
         'cascade' => ['subtasks', 'comments', 'attachments'],
     ];
 
-    /** BR03.04: ảnh chụp lúc tạo, xóa việc dự án bỏ field cá nhân (chỉ chủ thấy), như dòng sửa ở AuditService::diff. */
+    /** BR04.04: ảnh chụp lúc tạo, xóa việc dự án bỏ field cá nhân (chỉ chủ thấy), như dòng sửa ở AuditService::diff. */
     public function auditSnapshot(bool $full): array
     {
         $values = $this->baseAuditSnapshot($full); // việc luôn xóa mềm nên $full không xảy ra, field_values đã giải mã
@@ -53,7 +53,7 @@ class Task extends Model
 
     protected static function booted(): void
     {
-        // BR12.07: khôi phục về section cũ, section không còn thì về section đầu
+        // BR15.07: khôi phục về section cũ, section không còn thì về section đầu
         static::restoring(function (Task $task) {
             $values = $task->field_values ?? [];
             $sections = Field::whereIn('id', array_keys($values))->where('system_key', Field::SECTION)->get();
@@ -64,7 +64,7 @@ class Task extends Model
             }
             $task->field_values = $values ?: null;
 
-            // BR04.01: người phụ trách đã rời dự án trong lúc việc nằm trong Trash thì về chưa giao
+            // BR03.01: người phụ trách đã rời dự án trong lúc việc nằm trong Trash thì về chưa giao
             // (dự án có thể còn trong Trash: khôi phục dự án thì các việc được khôi phục trước)
             if ($task->project_id && $task->assignee_id
                 && ! Project::withTrashed()->find($task->project_id)->roleOf($task->assignee)) {
@@ -76,7 +76,7 @@ class Task extends Model
         // Rà soát D4: người giao, lúc giao là người làm lần đổi người phụ trách gần nhất (như audit_logs.user_id trước đây)
         static::saving(function (Task $task) {
             if ($task->isDirty('description')) {
-                $task->description_text = Html::searchText($task->getAttributes()['description'] ?? null); // BR03.06: tìm trong mô tả; shortcut: ghi mô tả bằng DB::table, update hàng loạt, saveQuietly thì cột này cũ, khi thêm đường ghi như vậy thì tự gọi Html::searchText
+                $task->description_text = Html::searchText($task->getAttributes()['description'] ?? null); // BR04.05: tìm trong mô tả; shortcut: ghi mô tả bằng DB::table, update hàng loạt, saveQuietly thì cột này cũ, khi thêm đường ghi như vậy thì tự gọi Html::searchText
             }
             if ($task->isDirty('assignee_id')) {
                 $task->assigned_by = $task->assignee_id ? app(AuditService::class)->actorId() : null;
@@ -100,13 +100,13 @@ class Task extends Model
         });
     }
 
-    /** Cuối danh sách: position của dự án hoặc my_position của người phụ trách (BR03.02). */
+    /** Cuối danh sách: position của dự án hoặc my_position của người phụ trách (BR04.02). */
     public static function nextPosition(string $column, int $id, string $order): int
     {
         return (int) self::where($column, $id)->max($order) + 1;
     }
 
-    /** Vào section đầu và cuối thứ tự My tasks của người phụ trách (BR03.03, BR03.02); chưa lưu. */
+    /** Vào section đầu và cuối thứ tự My tasks của người phụ trách (BR04.03, BR04.02); chưa lưu. */
     public function putInMyTasks(User $owner): void
     {
         $section = Field::sectionOf($owner);
@@ -266,7 +266,7 @@ class Task extends Model
     }
 
     /**
-     * Email đã tạo việc này (UC09.08): Inbox hiện người gửi.
+     * Email đã tạo việc này (UC13.08): Inbox hiện người gửi.
      *
      * @return HasOne<InboundEmail, $this>
      */

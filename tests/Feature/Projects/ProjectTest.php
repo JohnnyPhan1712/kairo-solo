@@ -10,7 +10,7 @@ use App\Models\View;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Dự án: UC04.01, UC04.02 (BR04.01, BR04.05, BR04.04). */
+/** Dự án: UC03.01, UC03.02 (BR03.01, BR03.05, BR03.04). */
 class ProjectTest extends TestCase
 {
     use RefreshDatabase;
@@ -37,7 +37,7 @@ class ProjectTest extends TestCase
         $this->get('/projects')->assertOk()->assertSee('Mine')->assertSee('Team');
     }
 
-    /** BR04.14: bước thiết lập của dự án trống. */
+    /** BR03.10: bước thiết lập của dự án trống. */
     public function test_blank_project_takes_the_setup_steps(): void
     {
         $this->actingAs($this->owner)->get('/projects/new')->assertOk()->assertSee('Template gallery');
@@ -89,8 +89,8 @@ class ProjectTest extends TestCase
     {
         $task = $this->project->tasks()->first();
         $this->actingAs($this->owner)->patchJson("/projects/{$this->project->id}", ['archived' => true])->assertJson(['archived' => true]);
-        $this->actingAs($this->editor)->patchJson("/tasks/$task->id", ['title' => 'x'])->assertForbidden(); // BR04.04
-        $this->patchJson("/projects/{$this->project->id}/star")->assertForbidden(); // UC04.02 3b
+        $this->actingAs($this->editor)->patchJson("/tasks/$task->id", ['title' => 'x'])->assertForbidden(); // BR03.04
+        $this->patchJson("/projects/{$this->project->id}/star")->assertForbidden(); // UC03.02 3b
 
         $this->actingAs($this->owner)->patchJson("/projects/{$this->project->id}", ['archived' => false]);
         $this->actingAs($this->editor)->patchJson("/projects/{$this->project->id}/star")->assertJson(['starred' => true]);

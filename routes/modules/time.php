@@ -1,6 +1,6 @@
 <?php
 
-// Ghi giờ và chi phí (docs/nghiep-vu/07-chi-phi.md):
+// Ghi giờ và chi phí (docs/nghiep-vu/07-thoi-gian-chi-phi.md):
 //   GET, POST     /tasks/{task}/time
 //   PATCH, DELETE /time/{entry}
 //   GET           /projects/{project}/time?period=all|week|month, /time/daily (Dashboard); POST /projects/{project}/time: General work on project

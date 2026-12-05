@@ -1,6 +1,6 @@
 <?php
 
-// 2026-11-26, Meeting (docs/nghiep-vu/08-meeting.md):
+// 2026-11-26, Meeting (docs/nghiep-vu/11-cuoc-hop.md):
 //   GET           /meetings             trang Meetings (Upcoming, Past meetings)
 //   POST          /meetings/record      { calendar_event_id? }: bắt đầu tự ghi âm (bước 7)
 //   POST          /meetings/{meeting}/parts    Ghi tiếp (phần ghi mới)
@@ -12,7 +12,7 @@
 //   POST          /meetings/{meeting}/suggestions   { items: [{ id, title, assignee, due }] }: Add / Add all thành việc
 //   DELETE        /meetings/{meeting}/suggestions/{id}   Dismiss
 //   DELETE        /meetings/{meeting}
-//   POST          /meetings/schedule    { project_id, title, date, start, end, guests[], meet, agenda }: lên lịch họp cho dự án (BR08.11)
+//   POST          /meetings/schedule    { project_id, title, date, start, end, guests[], meet, agenda }: lên lịch họp cho dự án (BR11.11)
 //   POST          /meetings/upcoming    { calendar_event_id, project_id }: Add to project (Upcoming của My tasks)
 //   PATCH         /meetings/upcoming/{projectMeeting}   Edit (người lên lịch): như /meetings/schedule, không project_id
 //   POST          /meetings/upcoming/{projectMeeting}/cancel   Cancel meeting (người lên lịch): xóa sự kiện Google

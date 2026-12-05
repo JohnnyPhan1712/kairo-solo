@@ -111,7 +111,7 @@ class EventDetailsTest extends TestCase
         $convert('quiz@moodle')->assertCreated();
         $quiz = Task::where('title', 'Quiz 4 is due')->sole();
         $this->assertStringEndsWith('listPosition=1</p>'.$lines, $quiz->description);
-        // Chuyển lại (UC09.03 3a) không chép hai lần
+        // Chuyển lại (UC13.03 3a) không chép hai lần
         $convert('quiz@moodle')->assertOk();
         $this->assertSame(1, substr_count($quiz->fresh()->description, 'Location:'));
 
@@ -123,7 +123,7 @@ class EventDetailsTest extends TestCase
         $convert('plain')->assertCreated();
         $this->assertNull(Task::where('title', 'Plain')->sole()->description);
 
-        // UC09.03: sự kiện có việc đã xóa thì tạo việc mới, cũng kèm chi tiết
+        // UC13.03: sự kiện có việc đã xóa thì tạo việc mới, cũng kèm chi tiết
         $this->deleteJson("/tasks/$quiz->id")->assertOk();
         $convert('quiz@moodle')->assertCreated();
         $this->assertStringEndsWith($lines, Task::where('title', 'Quiz 4 is due')->sole()->description);

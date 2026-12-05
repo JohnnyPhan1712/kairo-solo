@@ -1,4 +1,4 @@
-{{-- Schedule meeting (BR08.11): sự kiện trên Google Calendar của mình, mời thành viên dự án đã chọn. Dùng ở view Meetings của dự án
+{{-- Schedule meeting (BR11.11): sự kiện trên Google Calendar của mình, mời thành viên dự án đã chọn. Dùng ở view Meetings của dự án
      (shared/meetings, meetingList) và Create ở thanh trên ($picker: thêm ô chọn dự án, meetingScheduler); logic: scheduleForm ở modules/meetings.js --}}
 @php
     $picker ??= false;

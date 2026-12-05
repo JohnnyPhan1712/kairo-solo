@@ -1,7 +1,7 @@
 {{-- Phụ trách: Khang. Ngăn Lịch bên phải, mở bằng nút Lịch (biến drawer của <body>).
      Shell thật (components/app-shell.blade.php) đã @include file này; chỉ sửa ở đây, không sửa shell.
      Mockup: components/calendar-drawer.blade.php. Dữ liệu GET /calendar-sources, nạp mỗi lần mở; logic calendarDrawer
-     ở modules/calendars.js. Sự kiện của nguồn Task có nút + (Convert, UC09.03); nguồn Event chỉ là giờ bận. Nút mắt ẩn/bỏ ẩn
+     ở modules/calendars.js. Sự kiện của nguồn Task có nút + (Convert, UC13.03); nguồn Event chỉ là giờ bận. Nút mắt ẩn/bỏ ẩn
      từng sự kiện khỏi Planner, Schedule qua store planner (sự kiện ẩn vẫn ở danh sách này, mờ đi). --}}
 <aside x-cloak x-show="drawer" x-data="calendarDrawer" x-effect="drawer && load()"
        class="panel-slide fixed top-12 right-0 bottom-0 z-30 w-[440px] max-w-full border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_var(--shade)]" aria-label="Calendars">
@@ -61,7 +61,7 @@
                                         <span class="text-fg-3 shrink-0">–</span>
                                         <span class="font-medium text-fg [overflow-wrap:anywhere]" x-text="e.title"></span>
                                     </div>
-                                    {{-- UC09.03: sự kiện của nguồn Task thành việc được, nguồn Event thì không (2026-11-19); một sự kiện tối đa một việc (BR09.03); đã có việc thì + mở việc đó --}}
+                                    {{-- UC13.03: sự kiện của nguồn Task thành việc được, nguồn Event thì không (2026-11-19); một sự kiện tối đa một việc (BR13.03); đã có việc thì + mở việc đó --}}
                                     <button type="button" x-show="s.kind === 'task' || e.task" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="convert(e)"
                                             :aria-label="(e.task ? 'Open the task made from ' : 'Make a task of ') + e.title" :title="e.task ? 'Already a task: open it' : 'Make it a task in My tasks'">
                                         <x-icon name="plus" :size="15" /></button>

@@ -16,7 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Module việc và Inbox: UC02.01, UC02.03–UC02.06, UC02.08–UC02.09, BR02.01–BR02.03, BR02.05–BR02.06, BR02.09–BR02.11, BR06.05. */
+/** Module việc và Inbox: UC02.01, UC02.03–UC02.06, UC02.08–UC12.03, BR02.01–BR02.03, BR02.05–BR02.06, BR02.09–BR02.11, BR06.05. */
 class TaskTest extends TestCase
 {
     use RefreshDatabase;
@@ -280,7 +280,7 @@ class TaskTest extends TestCase
             ->assertJsonValidationErrors('field_values.'.$this->section($this->editor)->id);
     }
 
-    /** BR03.02: position chung của dự án (Biên tập trở lên), my_position riêng người phụ trách; không ghi nhật ký (BR12.01). */
+    /** BR04.02: position chung của dự án (Biên tập trở lên), my_position riêng người phụ trách; không ghi nhật ký (BR15.01). */
     public function test_custom_order_positions_follow_drag(): void
     {
         $task = $this->projectTask();
@@ -303,7 +303,7 @@ class TaskTest extends TestCase
         $task = $this->projectTask();
         $this->patchJson("/tasks/$task->id/status", ['action' => 'complete'])->assertOk();
         $log = $task->auditLogs()->latest('id')->get()->first(fn ($l) => isset($l->old_values['status']));
-        DB::table('audit_logs')->where('id', $log->id) // như nhật ký trước 2026-11-19 (BR12.01: model không cho sửa)
+        DB::table('audit_logs')->where('id', $log->id) // như nhật ký trước 2026-11-19 (BR15.01: model không cho sửa)
             ->update(['old_values' => json_encode(['status' => 'pending'] + $log->old_values)]);
         $log->refresh();
         $this->postJson("/audit-logs/$log->id/restore", ['key' => 'status', 'confirm' => true])->assertOk();
@@ -345,7 +345,7 @@ class TaskTest extends TestCase
         }
     }
 
-    /** Chốt 2026-10-31: không giao việc cho thành viên Chỉ xem (khớp BR04.09 của Import). */
+    /** Chốt 2026-10-31: không giao việc cho thành viên Chỉ xem (khớp BR13.14 của Import). */
     public function test_viewers_cannot_be_given_tasks_or_subtasks(): void
     {
         $task = $this->projectTask();

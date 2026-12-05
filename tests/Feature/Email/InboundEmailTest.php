@@ -26,7 +26,7 @@ use RuntimeException;
 use Tests\SignedMail;
 use Tests\TestCase;
 
-/** Email thành việc qua webhook Mailgun: UC09.08 (BR09.10, BR13.03, NFR05, NFR08). */
+/** Email thành việc qua webhook Mailgun: UC13.08 (BR13.10, BR16.03, NFR05, NFR08). */
 class InboundEmailTest extends TestCase
 {
     use RefreshDatabase;
@@ -60,7 +60,7 @@ class InboundEmailTest extends TestCase
             'timestamp' => $ts, 'token' => $token,
             'signature' => hash_hmac('sha256', (is_array($ts) ? '' : $ts).(is_array($token) ? '' : $token), self::KEY),
         ];
-        // địa chỉ chung x@ / x+p{id}@: thư gốc có chữ ký DKIM thật của chính mình (BR09.11)
+        // địa chỉ chung x@ / x+p{id}@: thư gốc có chữ ký DKIM thật của chính mình (BR13.11)
         if (is_string($fields['recipient']) && preg_match('/^x[+@]/i', $fields['recipient'])) {
             $fields['body-mime'] ??= SignedMail::raw(['From' => $this->me->email, 'To' => $fields['recipient'], 'Subject' => (string) $fields['subject']]);
         }
@@ -230,7 +230,7 @@ class InboundEmailTest extends TestCase
         $this->assertSame(255, mb_strlen($this->tasksOf($this->me)->sole()->title));
     }
 
-    // ---------- BR09.10 chống trùng ----------
+    // ---------- BR13.10 chống trùng ----------
 
     public function test_same_message_id_twice_makes_one_task(): void
     {
@@ -305,7 +305,7 @@ class InboundEmailTest extends TestCase
         $this->assertSame(1, $this->tasksOf($this->me)->count());
     }
 
-    // ---------- BR13.03 và người nhận ----------
+    // ---------- BR16.03 và người nhận ----------
 
     public function test_locked_account_is_skipped_with_200(): void
     {

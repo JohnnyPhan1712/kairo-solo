@@ -105,7 +105,7 @@ class TimeEntryService
     }
 
     /**
-     * Khối Time của Dashboard dự án (BR11.03), chỉ giờ: theo người (giờ ghi trong kỳ; ước tính của việc chưa xóa, chỉ khi cả dự án), theo
+     * Khối Time của Dashboard dự án (BR08.01), chỉ giờ: theo người (giờ ghi trong kỳ; ước tính của việc chưa xóa, chỉ khi cả dự án), theo
      * tuần, và phần giờ của việc đã xóa hoặc chuyển đi (C5). id null là việc chưa giao.
      *
      * @return array<string, mixed>

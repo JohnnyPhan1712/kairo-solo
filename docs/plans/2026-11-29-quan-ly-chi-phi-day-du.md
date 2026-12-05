@@ -1,6 +1,6 @@
 # Quản lý chi phí theo Asana (bản đầy đủ, gác lại)
 
-- Nhánh: chưa tạo (mỗi giai đoạn một nhánh `feat/<giai-doan>`, một lần gộp `main`) · Bắt đầu grill: 2026-11-29 · Trạng thái: **ý tưởng, gác lại** 2026-11-29 (bản gọn đã làm xong 2026-11-30, `docs/nghiep-vu/07-chi-phi.md`; không xếp vào kế hoạch tới khi người dùng nhắc; Q19, Q23, Q28–Q32 chưa trả lời)
+- Nhánh: chưa tạo (mỗi giai đoạn một nhánh `feat/<giai-doan>`, một lần gộp `main`) · Bắt đầu grill: 2026-11-29 · Trạng thái: **ý tưởng, gác lại** 2026-11-29 (bản gọn đã làm xong 2026-11-30, `docs/nghiep-vu/07-thoi-gian-chi-phi.md`; không xếp vào kế hoạch tới khi người dùng nhắc; Q19, Q23, Q28–Q32 chưa trả lời)
 - Mục tiêu: theo dõi chi phí dự án kiểu Asana: field tiền trên việc cộng tổng, ghi giờ thực tế (Time tracking), sau đó ngân sách dự án Budget vs Actual.
 - Không làm: sổ khoản chi riêng (Asana không có), chi tiêu cá nhân, quy đổi tỷ giá, field Timer cho người dùng tự tạo, format Duration cho Number, nới Estimate quá 24 giờ.
 
@@ -34,7 +34,7 @@
 | Q15 | Timer chạy quá 8 giờ: khi bấm dừng hiện hộp sửa thời lượng trước khi ghi; tự dừng vì chạy việc khác thì ghi luôn, toast có Edit. Một lần ghi tối đa 24 giờ. |
 | Q16 | Chốt hết mọi giai đoạn (kể cả 2C, Workload) trước, rồi agent làm liền một mạch: mỗi giai đoạn một nhánh, test, review, trình duyệt sạch lỗi mới gộp `main`, push; tự chia phiên. Không deploy. |
 | Q22 | Workload (2D) theo Asana: cộng việc của mỗi người ở **mọi dự án mà người xem có quyền xem**, không gộp ẩn danh việc người xem không thấy (hai người xem có thể thấy hai mức tải khác nhau; chấp nhận sót quá tải). Không tính việc cá nhân "Only me" của người khác. |
-| Q13a | Dashboard giữ cố định, không trình tạo chart. 2A: một thẻ tổng mỗi field Currency (tôn trọng Riêng tư). 2B: thẻ Estimated vs Actual kèm % vượt/dư, bảng đóng góp thêm 2 cột giờ theo người. Số tiền, giờ cộng cả việc con (khớp chân cột List); số cũ giữ nguyên (BR11.03). |
+| Q13a | Dashboard giữ cố định, không trình tạo chart. 2A: một thẻ tổng mỗi field Currency (tôn trọng Riêng tư). 2B: thẻ Estimated vs Actual kèm % vượt/dư, bảng đóng góp thêm 2 cột giờ theo người. Số tiền, giờ cộng cả việc con (khớp chân cột List); số cũ giữ nguyên (BR08.01). |
 | Q17 | Ngân sách như Asana: mỗi dự án chọn Time hoặc Cost, ba số Estimate, Actual, Total; mỗi kiểu giữ Total riêng. Total là mốc so sánh, không lưu ước tính ban đầu; không lặp theo tháng. |
 | Q18 | Bỏ billable. |
 | Q20 | Budget Cost: owner chọn tối đa một field Currency cho Other estimated costs và một cho Other actual costs, cùng loại tiền với budget. |
@@ -49,19 +49,19 @@
 - Đang chờ trả lời vòng cuối (2026-11-29): Q19 timesheet, Q23 effort và sức chứa Workload, Q28 quyền Workload, Q29–Q31 đơn giá, Q32 Story points bật theo dự án.
 
 ## Ràng buộc tìm thấy trong code (2026-11-29, dùng khi viết bước chi tiết)
-- Dự án: `taskView.tasks` chỉ có việc cấp trên, việc con nằm riêng trong `st.items` → chân cột phải cộng thêm việc con (Q8); Dashboard (BR11.03) hiện không đếm việc con.
+- Dự án: `taskView.tasks` chỉ có việc cấp trên, việc con nằm riêng trong `st.items` → chân cột phải cộng thêm việc con (Q8); Dashboard (BR08.01) hiện không đếm việc con.
 - Việc đã xong chỉ nạp 50 việc mỗi trang (`doneNext`) → chân cột phải `loadDone(scope, true)` như Dashboard, không thì tổng thiếu.
 - `editableBy` không dùng làm quyền xem: nó sai khi dự án lưu trữ. Cần `Field::visibleTo` riêng; người bị hạ xuống Chỉ xem (`changeRole`) hiện vẫn còn trong `editor_ids`, nên `visibleTo` phải đòi vai trò Biên tập trở lên.
 - Lối lộ field riêng tư dễ sót: câu lỗi 422 in tên field (`TaskService` 156, 503); History và Activity (`AuditService::row`, kể cả ảnh chụp `created`, `deleted` và dòng của chính field); `restoreValue`; `SearchTasksTool::whereField`; `KairoTool::fields`; `MyTasksService::state` (`fields`); `TaskPresenter::visibleFields`; `CsvService::export` (cột); `TemplateService::saveProject` (mọi thành viên, kể cả Chỉ xem, lưu được mẫu).
 - Lưu view: người không thấy field riêng tư bấm Save view sẽ làm mất cột đó trong `views.config` → máy chủ giữ lại cột của field người lưu không thấy.
-- Estimate bị xóa ở `TaskService::assign`, `Task::booted` (restoring), `MembershipService::unassign`; CSV và Print bỏ Estimate (BR03.05). Q9b đổi cả bốn chỗ. Estimate cũ của mọi người sẽ hiện với thành viên dự án.
+- Estimate bị xóa ở `TaskService::assign`, `Task::booted` (restoring), `MembershipService::unassign`; CSV và Print bỏ Estimate (BR13.13). Q9b đổi cả bốn chỗ. Estimate cũ của mọi người sẽ hiện với thành viên dự án.
 - Một timer mỗi người: cột sinh + khóa duy nhất như `project_members.owner_flag`.
 - Mã tiếp theo: BR07.01, UC07.01. Action nhật ký mới phải thêm vào `AuditLog::ACTIONS`; `AuditLog` không sửa được.
 
 ## Các bước (phác thảo, chi tiết khi duyệt)
 - [ ] 2A. Field tiền và tổng
   - Bối cảnh: field Number hiện là số trơn trong `tasks.field_values` (JSON), kiểm `is_numeric` (`TaskService` ~493–517); chưa có tổng chân cột.
-  - File: `FieldService`, `Field` (thêm format, precision, currency), migration `fields`, `shared/list-cells`, `shared/task-view`, `tasks/view-options.js`, view config, CSV, MCP, `nghiep-vu/03-to-chuc-viec.md`.
+  - File: `FieldService`, `Field` (thêm format, precision, currency), migration `fields`, `shared/list-cells`, `shared/task-view`, `tasks/view-options.js`, view config, CSV, MCP, `nghiep-vu/04-to-chuc-viec.md`.
   - Xong khi: tạo field Currency VND hiện "1.500.000 ₫"; chân bảng và cuối nhóm Sum đúng (gồm việc con, mỗi việc một lần); đổi Average/... lưu theo view; test PHPUnit + E2E List.
 - [ ] 2A-2. Field riêng tư
   - Bối cảnh: `edit_access` `all|owner|selected` + `editor_ids` (`Field::editableBy`); chưa có ẩn field dự án.

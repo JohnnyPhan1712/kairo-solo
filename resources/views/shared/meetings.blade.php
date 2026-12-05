@@ -11,7 +11,7 @@
 <template x-if="type === 'meetings'">
     <div class="min-h-0 flex-1 overflow-auto pb-24" x-data="meetingList(mode === 'my' ? null : code)">
         <div class="flex h-12 items-center gap-2 border-b border-line px-6" role="toolbar" aria-label="Meeting tools">
-            {{-- BR08.11: lên lịch họp cho dự án (Asana không có): sự kiện Google Calendar mời thành viên, hiện ở Upcoming của dự án --}}
+            {{-- BR11.11: lên lịch họp cho dự án (Asana không có): sự kiện Google Calendar mời thành viên, hiện ở Upcoming của dự án --}}
             <x-btn x-show="pid && canRecord" x-cloak variant="primary" size="sm" icon="calendar-plus" @click="openSchedule()">Schedule meeting</x-btn>
             {{-- Tự ghi âm (Chrome, Edge trên máy tính); trong dự án thì meeting thuộc dự án đó --}}
             <span x-data="recordButton()" x-show="supported && canRecord" x-cloak>
@@ -99,7 +99,7 @@
             <a href="{{ url('/google/connect') }}" class="btn btn-primary btn-sm" x-text="google ? 'Reconnect' : 'Connect Google Meet'"></a>
         </div>
 
-        {{-- Upcoming của dự án (BR08.11): cuộc họp đã lên lịch hoặc gắn vào dự án, mọi thành viên thấy --}}
+        {{-- Upcoming của dự án (BR11.11): cuộc họp đã lên lịch hoặc gắn vào dự án, mọi thành viên thấy --}}
         <section x-show="loaded && pid" x-cloak aria-labelledby="mt-p-upcoming" class="mx-6 mt-4 rounded-lg border border-line">
             <h2 id="mt-p-upcoming" class="flex h-11 items-center gap-2 border-b border-line px-4 text-[14px] font-semibold">Upcoming meetings<span class="font-normal text-fg-3" x-show="upcoming.length" x-text="upcoming.length"></span></h2>
             <template x-if="pid">
@@ -154,12 +154,12 @@
                         <p class="truncate font-medium" x-text="e.title"></p>
                         <p class="text-[12px] text-fg-3" x-text="e.when"></p>
                     </div>
-                    {{-- BR08.11: cuộc họp thuộc dự án nào (Add to project ở menu ⋯) --}}
+                    {{-- BR11.11: cuộc họp thuộc dự án nào (Add to project ở menu ⋯) --}}
                     <a x-show="e.project" :href="e.project && '/projects/' + e.project.id + '?view=meetings'" class="hidden max-w-48 shrink-0 items-center gap-1.5 rounded-md border border-line px-2 py-0.5 text-[12px] text-fg-2 hover:bg-hover md:inline-flex"><x-icon name="folder-kanban" :size="13" class="shrink-0 text-fg-3" /><span class="truncate" x-text="e.project?.name"></span></a>
                     <a x-show="e.link" :href="e.link" target="_blank" rel="noopener noreferrer" class="btn btn-quiet btn-sm" :aria-label="(e.call ? 'Join ' : 'Open ') + e.title"><x-icon name="external-link" :size="14" /><span x-text="e.call ? 'Join' : 'Open'"></span></a>
                     {{-- như Start của Asana: chỉ từ 5 phút trước giờ họp tới hết giờ --}}
                     <span x-data="recordButton()" x-show="supported && canStart(e)" x-cloak><button type="button" class="btn btn-primary btn-sm" @click="start(e.id)" :aria-label="'Record ' + e.title"><x-icon name="mic" :size="14" />Record</button></span>
-                    {{-- Menu ⋯: Add to project (BR08.11); Hide (bước 16: chức năng ẩn của ngăn Lịch, thôi tính bận ở Planner, có Undo) --}}
+                    {{-- Menu ⋯: Add to project (BR11.11); Hide (bước 16: chức năng ẩn của ngăn Lịch, thôi tính bận ở Planner, có Undo) --}}
                     <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.stop="open = false">
                         <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Actions for ' + e.title"><x-icon name="ellipsis" :size="16" /></button>
                         <ul x-cloak x-show="open" role="menu" :aria-label="e.title" class="{{ $mPop }} min-w-48 p-1">

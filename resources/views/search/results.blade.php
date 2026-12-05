@@ -1,4 +1,4 @@
-{{-- BR03.06 (2026-11-30): trang kết quả tìm kiếm như "search results" của Asana. Dữ liệu SearchService::results; lọc, sắp xếp
+{{-- BR04.05 (2026-11-30): trang kết quả tìm kiếm như "search results" của Asana. Dữ liệu SearchService::results; lọc, sắp xếp
      là form GET nên giữ được link, nút Back. Bộ lọc chỉ áp cho Tasks (như Asana); Title only áp cho mọi tab. --}}
 @php
     $q = trim($in['q'] ?? '');

@@ -12,7 +12,7 @@ use App\Services\TimesheetService;
 use Illuminate\Console\Command;
 
 /**
- * Module Thông báo (UC11.02). Bộ lập lịch chạy mỗi phút (routes/console.php). Tài khoản bị khóa không nhận gì (BR13.03); mỗi
+ * Module Thông báo (UC12.02). Bộ lập lịch chạy mỗi phút (routes/console.php). Tài khoản bị khóa không nhận gì (BR16.03); mỗi
  * email gửi lỗi chỉ ghi lỗi rồi bỏ qua, các email khác vẫn đi và lần chạy sau thử lại.
  */
 class SendNotifications extends Command

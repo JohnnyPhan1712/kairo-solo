@@ -20,18 +20,18 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Module Tài liệu và Page (UC05.01, UC05.02, UC12.02; BR05.01, BR12.07, BR05.02).
+ * Module Tài liệu và Page (UC10.01, UC10.02, UC15.02; BR10.01, BR15.07, BR10.02).
  * Tệp lưu ngoài public/ qua ổ lưu trữ mặc định; xóa mềm giữ tệp 30 ngày trong Trash.
  */
 class DocumentService
 {
-    const MAX_BYTES = 100 * 1024 * 1024; // 100 MB như Asana (UC05.01, BR05.01; Đợt 26 nâng từ 10 MB)
+    const MAX_BYTES = 100 * 1024 * 1024; // 100 MB như Asana (UC10.01, BR10.01; Đợt 26 nâng từ 10 MB)
 
     const BLOCKED_EXT = [
         'php', 'phtml', 'phar', 'exe', 'bat', 'cmd', 'sh', 'com', 'msi', 'vbs', 'js', 'html', 'htm', 'svg',
     ];
 
-    // Kiểu theo nội dung tệp (finfo): đổi đuôi không lách được (BR05.01)
+    // Kiểu theo nội dung tệp (finfo): đổi đuôi không lách được (BR10.01)
     const BLOCKED_MIME = ['image/svg+xml', 'text/html', 'application/xhtml+xml', 'text/javascript', 'application/javascript',
         'text/x-php', 'application/x-php', 'application/x-dosexec', 'application/x-executable', 'text/x-shellscript'];
 
@@ -40,7 +40,7 @@ class DocumentService
 
     public function __construct(private AuditService $audit) {}
 
-    // ---------- Tệp và liên kết (UC05.01) ----------
+    // ---------- Tệp và liên kết (UC10.01) ----------
 
     /** $inline: ảnh chèn vào văn bản (Đợt 23), không hiện ở Attachments, Documents; tệp khác luôn là tệp đính kèm. */
     public function upload(Task|Page|Project|User $owner, User $actor, UploadedFile $file, bool $inline = false): Attachment
@@ -179,7 +179,7 @@ class DocumentService
         return $this->audit->batch(fn () => $attachment->delete());
     }
 
-    // ---------- Page (UC05.02, BR05.02) ----------
+    // ---------- Page (UC10.02, BR10.02) ----------
 
     public function createPage(Project|User $owner, User $actor, array $data = []): Page
     {
@@ -196,7 +196,7 @@ class DocumentService
     }
 
     /**
-     * BR05.02: có `version` (bản mà người sửa đang cầm) thì đổi title, content trên bản cũ bị từ chối (409 kèm bản hiện tại).
+     * BR10.02: có `version` (bản mà người sửa đang cầm) thì đổi title, content trên bản cũ bị từ chối (409 kèm bản hiện tại).
      * `next_version` do trình duyệt đặt cho lần lưu này, nên mất phản hồi thì nó vẫn nhận ra lần lưu của chính mình.
      */
     public function updatePage(Page $page, User $actor, array $data): Page
@@ -216,7 +216,7 @@ class DocumentService
     }
 
     /**
-     * BR04.06, bình luận gắn chữ của Commenter (không có quyền lưu page): tô luồng $thread lên đoạn chữ từ ký tự from tới to,
+     * BR09.01, bình luận gắn chữ của Commenter (không có quyền lưu page): tô luồng $thread lên đoạn chữ từ ký tự from tới to,
      * đếm qua các text node theo thứ tự trong page. Chữ ở đó không còn như người viết thấy thì từ chối (409).
      */
     public function markThread(Page $page, User $actor, string $thread, array $mark): void
@@ -315,7 +315,7 @@ class DocumentService
         return DB::transaction(function () use ($page, $actor, $title, $withContent, $content) {
             $copy = $this->createPage($page->project ?? $page->user, $actor, ['title' => $title, 'icon' => $page->icon]);
             $copy->wide = $page->wide;
-            $content ??= $withContent ? $page->content : null; // BR05.02: bản đang sửa của người bị xung đột thay cho bản đã lưu
+            $content ??= $withContent ? $page->content : null; // BR10.02: bản đang sửa của người bị xung đột thay cho bản đã lưu
             if ($content) {
                 $copy->content = $this->copyInlineImages($page, $copy, $actor, $content);
             }
@@ -454,7 +454,7 @@ class DocumentService
         });
     }
 
-    /** BR05.02: ghi nhận người đang mở sửa page trong Cache (TTL 60 giây), trả tên những thành viên khác đang sửa. */
+    /** BR10.02: ghi nhận người đang mở sửa page trong Cache (TTL 60 giây), trả tên những thành viên khác đang sửa. */
     public function editing(Page $page, User $actor, bool $stop = false): array
     {
         $key = "page.editing.{$page->id}";

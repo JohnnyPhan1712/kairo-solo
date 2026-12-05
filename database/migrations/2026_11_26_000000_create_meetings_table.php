@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-// 2026-11-26, Meeting (docs/nghiep-vu/08-meeting.md): một cuộc họp có bản chép lời, biên bản (một Page) và việc AI gợi ý.
+// 2026-11-26, Meeting (docs/nghiep-vu/11-cuoc-hop.md): một cuộc họp có bản chép lời, biên bản (một Page) và việc AI gợi ý.
 return new class extends Migration
 {
     public function up(): void

@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
- * Module Nguồn lịch .ics (UC09.01, UC09.02). Phụ trách: Khang. Trang Settings → Calendar sources và dữ liệu của ngăn Lịch.
+ * Module Nguồn lịch .ics (UC13.01, UC13.02). Phụ trách: Khang. Trang Settings → Calendar sources và dữ liệu của ngăn Lịch.
  */
 class CalendarSourceController extends Controller
 {
@@ -34,14 +34,14 @@ class CalendarSourceController extends Controller
         try {
             $source = $this->ics->add($request->user(), $data);
         } catch (RuntimeException $e) {
-            // UC09.01 2a: không lưu gì
+            // UC13.01 2a: không lưu gì
             throw ValidationException::withMessages([isset($data['google_calendar_id']) ? 'google_calendar_id' : 'url' => $e->getMessage()]);
         }
 
         return response()->json($this->row($source, $request->user()), 201);
     }
 
-    /** UC09.01 1a: tên, màu, loại, tần suất, bộ lọc (không đổi link: muốn link khác thì thêm nguồn mới). Đổi loại chỉ áp dụng cho sự kiện mới. */
+    /** UC13.01 1a: tên, màu, loại, tần suất, bộ lọc (không đổi link: muốn link khác thì thêm nguồn mới). Đổi loại chỉ áp dụng cho sự kiện mới. */
     public function update(Request $request, CalendarSource $source)
     {
         $this->authorize('manage', $source);
@@ -53,7 +53,7 @@ class CalendarSourceController extends Controller
         return response()->json($this->row($source->fresh(), $request->user()));
     }
 
-    /** UC09.01 1b: xóa mềm vào Trash, Undo được; việc đã tạo từ sự kiện vẫn giữ. */
+    /** UC13.01 1b: xóa mềm vào Trash, Undo được; việc đã tạo từ sự kiện vẫn giữ. */
     public function destroy(CalendarSource $source, AuditService $audit)
     {
         $this->authorize('manage', $source);
@@ -88,7 +88,7 @@ class CalendarSourceController extends Controller
         return response()->json($this->row($source->fresh(), $request->user()));
     }
 
-    /** UC09.02: đồng bộ ngay; lỗi nằm trong error của dòng trả về. */
+    /** UC13.02: đồng bộ ngay; lỗi nằm trong error của dòng trả về. */
     public function sync(Request $request, CalendarSource $source)
     {
         $this->authorize('manage', $source);
@@ -139,7 +139,7 @@ class CalendarSourceController extends Controller
                 'title' => $e->title ?? 'Untitled event',
                 'date' => $e->start_at->copy()->tz($tz)->format('j/n/y'),
                 'time' => $e->all_day ? 'All day' : $e->start_at->copy()->tz($tz)->format('H:i'),
-                'task' => (bool) $e->task, // đã chuyển thành việc (việc trong Trash không tính, BR09.03)
+                'task' => (bool) $e->task, // đã chuyển thành việc (việc trong Trash không tính, BR13.03)
                 'hidden' => (bool) $e->hidden_at,
             ])->all(),
         ];

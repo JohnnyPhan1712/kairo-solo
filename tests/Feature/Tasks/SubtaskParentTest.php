@@ -57,7 +57,7 @@ class SubtaskParentTest extends TestCase
         $task->refresh();
         $this->assertSame($parent->id, $task->parent_id);
         $this->assertEquals(1, $task->position); // cuối danh sách việc con của cha (2026-11-22)
-        $this->assertArrayNotHasKey($this->section($this->project)->id, $task->field_values ?? []); // BR03.03: section chỉ của việc cấp trên
+        $this->assertArrayNotHasKey($this->section($this->project)->id, $task->field_values ?? []); // BR04.03: section chỉ của việc cấp trên
         $this->assertNotNull($task->due_at);
         $this->assertSame($parent->id, $task->auditLogs()->latest('id')->first()->new_values['parent_id']); // History
 

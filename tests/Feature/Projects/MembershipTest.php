@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
-/** Thành viên và lời mời: UC04.03, UC04.04 (BR04.01, BR04.02). */
+/** Thành viên và lời mời: UC03.03, UC03.04 (BR03.01, BR03.02). */
 class MembershipTest extends TestCase
 {
     use RefreshDatabase;
@@ -44,7 +44,7 @@ class MembershipTest extends TestCase
         return "/projects/{$this->project->id}$path";
     }
 
-    /** UC04.06: Chủ dự án chuyển cho Biên tập, thành Biên tập và rời được; hai lần chuyển thì lần sau bị chặn. */
+    /** UC03.06: Chủ dự án chuyển cho Biên tập, thành Biên tập và rời được; hai lần chuyển thì lần sau bị chặn. */
     public function test_owner_hands_the_project_to_an_editor(): void
     {
         $viewer = User::factory()->create();
@@ -262,7 +262,7 @@ class MembershipTest extends TestCase
         $this->assertNull(collect(app(InboxService::class)->feed($lan))->firstWhere('type', 'added'));
     }
 
-    public function test_a_locked_account_is_added_without_an_email(): void // BR13.03
+    public function test_a_locked_account_is_added_without_an_email(): void // BR16.03
     {
         Mail::fake();
         $locked = User::factory()->create(['email' => 'locked@example.edu']);
@@ -287,7 +287,7 @@ class MembershipTest extends TestCase
         $this->assertNull($task->fresh()->assignee_id);
         $this->assertNull(collect(app(InboxService::class)->feed($this->editor))->firstWhere('type', 'added')); // dòng của dự án đã rời ẩn đi
         $this->actingAs($this->editor)->get($this->url())->assertForbidden();
-        $this->postJson("/undo/$batch")->assertForbidden(); // rời rồi thì không tự vào lại được (BR04.04); Chủ dự án thêm lại
+        $this->postJson("/undo/$batch")->assertForbidden(); // rời rồi thì không tự vào lại được (BR03.04); Chủ dự án thêm lại
     }
 
     /** Rà soát L4: hai request chấp nhận cùng lúc: request sau gặp khóa duy nhất, vẫn vào dự án thay vì lỗi 500. */

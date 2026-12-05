@@ -58,7 +58,7 @@ export default () => ({
                     if (this.collapsed.includes(g.key + '/' + sg.key)) continue;
                 }
                 for (const t of sg ? sg.tasks : g.tasks) {
-                    rows.push({ key: t.id, kind: 'task', t, g, sg, y }); // g, sg: the group and subgroup, for reordering (BR03.02)
+                    rows.push({ key: t.id, kind: 'task', t, g, sg, y }); // g, sg: the group and subgroup, for reordering (BR04.02)
                     y += 36;
                     if (!t.subtasks.length || !this.subsOpen(t)) continue;
                     // 2026-11-22 (Asana's Gantt): a subtask is a task row of its own (bar, ends, link dots, arrows, columns),
