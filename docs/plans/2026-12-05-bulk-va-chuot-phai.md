@@ -1,6 +1,6 @@
 # Nâng cấp thanh chọn nhiều việc & menu chuột phải Task / Sidebar theo Asana
 
-- Nhánh: `feat/bulk-va-chuot-phai` (tạo từ `main` sau khi người dùng duyệt kế hoạch) · Lập kế hoạch: 2026-12-05 · Trạng thái: **đang chốt** (đã chốt đủ 7/7 điểm với người dùng, chờ duyệt bắt đầu làm)
+- Nhánh: `feat/bulk-va-chuot-phai` · Lập kế hoạch: 2026-12-05 · Trạng thái: **hoàn tất 4/4 bước** (đã duyệt 2026-12-05)
 - Mục tiêu: hoàn thiện thanh nổi `Selected tasks` chuẩn Asana (SUM cột số, tách 2 nút `Move group` + `Move project`, `Mark complete/incomplete`, `Edit fields`, `Add collaborators`, `Convert to`, `Create dependency` trên List & Gantt), đồng bộ thứ tự nút `Selected documents` theo Asana, và bổ sung menu chuột phải thống nhất cho Task (List, Board, Calendar, Gantt — gồm hành vi đa chọn và `Create follow-up task` tái sử dụng hộp `+ Create › Task`) cùng Dự án ở Sidebar `Starred`. *(Phần Documents — chọn nhiều, chuột phải đơn & nhóm, ẩn nút `⋯` trên desktop — đã hoàn tất ở `feat/documents-bulk-select` và gộp `main`.)*
 - Không làm (người dùng chốt 2026-12-05): `Merge duplicate tasks`, `Add card image` trên Board, `Convert to › Approval`, `Add to portfolio` và `Rename` ở chuột phải Sidebar dự án, chuột phải trên bảng trang `/projects` (Asana không có), khối Custom fields trong `Project settings › Project details`. **Không có migration CSDL (0 migration).**
 
@@ -20,7 +20,7 @@
 
 ## Các bước
 
-- [ ] 1. **Nâng cấp thanh nổi `Selected tasks` chuẩn Asana & đồng bộ `Selected documents`**
+- [x] 1. **Nâng cấp thanh nổi `Selected tasks` chuẩn Asana & đồng bộ `Selected documents`**
   - Bối cảnh: [bulk-bar.blade.php](../../resources/views/shared/bulk-bar.blade.php) và [view-select.js](../../resources/js/tasks/view-select.js) hiện gộp Section + Project vào 1 nút `Move`, `Create dependencies` chỉ bật ở Gantt, và `...` mới có `Mark complete`, `Copy task links`. Backend `PATCH /tasks/{id}` đã hỗ trợ khóa dòng `lockForUpdate()` + trộn JSON `field_values` (`TaskService.php`), `POST /tasks/{id}/collaborators`, `PATCH /tasks/{id}/parent` đều đã có sẵn.
   - Phạm vi:
     - **Tổng cột số (`SUM`) trên thanh nổi:** tính trên `selTasks` cho các cột số đang bật (`totalable(c)` ở `view-options.js`), ưu tiên `Estimated time` trước rồi tới cột số khác đang hiển thị, tối đa **2 mục** khác 0 (vd `Estimated time (SUM): 2h 30m`), dùng `fmtMins` / `fmtNum`.
@@ -39,7 +39,7 @@
   - File: `resources/views/shared/bulk-bar.blade.php`, `resources/js/tasks/view-select.js`, `resources/js/tasks/widgets.js`, `resources/views/components/detail-panel.blade.php`, `docs/nghiep-vu/03-to-chuc-viec.md`, `docs/nghiep-vu/05-tai-lieu.md`, `tests/e2e/document.spec.js`.
   - Xong khi: đủ 6 tính năng mới + tách 2 nút Move chạy mượt trên List / Board / Gantt (My tasks & Project), tôn trọng quyền & Field access, Undo khôi phục đúng, `Selected documents` đồng bộ thứ tự nút, không trùng thuộc tính HTML, 0 lỗi console.
 
-- [ ] 2. **Menu chuột phải thống nhất cho Task (List, Board, Calendar, Gantt) & `Create follow-up task`**
+- [x] 2. **Menu chuột phải thống nhất cho Task (List, Board, Calendar, Gantt) & `Create follow-up task`**
   - Bối cảnh: hiện chỉ có `tlMenu` rời ở [timeline.blade.php](../../resources/views/shared/timeline.blade.php) và [view.js](../../resources/js/tasks/view.js) vẫn xóa `sel` ở mọi sự kiện `contextmenu` pha capture. Hộp `+ Create › Task` ([create/partials/top-bar.blade.php](../../resources/views/create/partials/top-bar.blade.php), [modules/create.js](../../resources/js/modules/create.js)) đã tồn tại toàn cục trên mọi trang.
   - Phạm vi:
     - **Sửa `unpick` ở `view.js`:** chuột phải vào mục `[data-task-item]` đang nằm trong `sel` (`sel.length >= 2`) → **giữ nguyên `sel`** và mở menu chuột phải 4 mục chuẩn Asana (`Mark complete / incomplete`, `Convert to >`, `Copy task links`, `Delete tasks`); chuột phải vào việc chưa chọn → bỏ `sel`, mở menu 1 việc; chuột phải ra vùng trống → bỏ chọn & đóng menu.
@@ -50,7 +50,7 @@
   - File: `resources/views/shared/task-context-menu.blade.php` (mới), `resources/views/shared/task-view.blade.php`, `resources/views/shared/board-card.blade.php`, `resources/views/shared/timeline.blade.php`, `resources/views/create/partials/top-bar.blade.php`, `resources/js/modules/create.js`, `resources/js/tasks/view.js`, `resources/js/tasks/view-select.js`, `resources/js/tasks/view-calendar.js`, `docs/nghiep-vu/02-viec.md`, `docs/nghiep-vu/03-to-chuc-viec.md`.
   - Xong khi: chuột phải hoạt động nhất quán trên cả 4 view (List, Board, Calendar, Gantt), hành vi khi chọn nhiều khớp Asana, `Create follow-up task` mở đúng hộp `New task` điền sẵn và tạo đúng việc kèm link, quyền Viewer/Commenter chỉ hiện nhóm mục xem (`Open`, `Copy link`).
 
-- [ ] 3. **Menu chuột phải Dự án trên Sidebar (`Starred`)**
+- [x] 3. **Menu chuột phải Dự án trên Sidebar (`Starred`)**
   - Bối cảnh: [starred.blade.php](../../resources/views/projects/partials/starred.blade.php) chỉ liệt kê link dự án đã gắn sao; máy chủ đã sẵn đủ `PATCH /projects/{project}` (`color`, `archived`, chỉ Owner qua `ProjectPolicy::manage`), `PATCH /projects/{project}/star`, và query `?share=1` ở [head.blade.php](../../resources/views/projects/partials/head.blade.php). Trang `/projects` không làm chuột phải (đúng theo Asana).
   - Phạm vi:
     - Truyền thêm cờ `'owner' => $p->pivot->role === 'owner'` cho từng dự án ở `starred.blade.php` (và giữ cờ này trong event `star-changed`).
@@ -59,7 +59,7 @@
   - File: `resources/views/projects/partials/starred.blade.php`, `resources/views/projects/partials/head.blade.php`, `resources/js/modules/projects.js`, `docs/nghiep-vu/04-du-an.md`.
   - Xong khi: Chủ dự án dùng đủ 6 mục; Editor/Commenter/Viewer chỉ thấy 4 mục không quản trị (`Share project`, `Open in new tab`, `Copy link`, `Remove from starred`); đổi màu/lưu trữ đồng bộ ngay.
 
-- [ ] 4. **Kiểm thử tự động, rà soát và nghiệm thu giao diện**
+- [x] 4. **Kiểm thử tự động, rà soát và nghiệm thu giao diện**
   - Phạm vi:
     - Viết bộ Playwright E2E `tests/e2e/bulk-context.spec.js` (thanh nổi `Selected tasks` đủ tính năng + Field access lock + Undo, chuột phải Task 4 view + đa chọn + `Create follow-up task`, chuột phải Sidebar dự án theo vai trò) và cập nhật `tests/e2e/document.spec.js` (kiểm thứ tự `Delete` trước `⋯`).
     - Chạy đủ: `npm run build`, `php artisan test`, `vendor/bin/pint --test`, `vendor/bin/phpstan analyse --memory-limit=1G`, Playwright E2E + smoke axe (Light & Dark).

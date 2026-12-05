@@ -658,8 +658,8 @@ export default function register(Alpine, cfg) {
             return window.taskSync.duplicate(t);
         },
         // 2026-11-19: Convert to › Subtask, Remove as subtask, kéo thả vào việc khác (parentId null: thành việc thường)
-        setParent(t, parentId) {
-            return window.taskSync?.setParent(t, parentId);
+        setParent(t, parentId, undo = true) {
+            return window.taskSync?.setParent(t, parentId, undo);
         },
         // Its links go with it (task_dependencies cascade). Returns the Undo (UC12.01): the task and its links come back
         // where they were.

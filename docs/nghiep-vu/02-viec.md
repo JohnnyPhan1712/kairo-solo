@@ -1,5 +1,5 @@
 # Việc
-Cập nhật: 2026-12-01 · Route: `routes/modules/tasks.php` (việc, Inbox); công tắc email ở `routes/modules/notifications.php` (`11-thong-bao.md`)
+Cập nhật: 2026-12-05 · Route: `routes/modules/tasks.php` (việc, Inbox); công tắc email ở `routes/modules/notifications.php` (`11-thong-bao.md`)
 
 ## Quy tắc
 - **BR02.01. Việc mới ở `todo`.** Việc tự thêm nằm đúng nhóm đang thêm (BR03.03). Việc cấp trên ở dự án tạo ra luôn chưa giao ai (giao bằng lần sửa sau, như hộp Task của + Create); ở My tasks là việc cá nhân của người tạo. Việc từ nguồn `.ics` loại Task, email, Import CSV, việc được giao vào section đầu, cuối My tasks người phụ trách (dự án chưa giao thì section đầu của dự án). Tiêu đề bắt buộc, tối đa 255 ký tự.
@@ -26,8 +26,8 @@ Cập nhật: 2026-12-01 · Route: `routes/modules/tasks.php` (việc, Inbox); c
 
 ### UC02.02. Tạo nhanh từ + Create
 - Tác nhân: Người dùng · Tiền điều kiện: đã đăng nhập.
-- Luồng chính: 1. Bấm + Create ở thanh trên. 2. Chọn Task: hộp New task gồm Title, Due, Project (My tasks (Only me) hoặc dự án chưa lưu trữ mình là Chủ, Biên tập), Assignee (khi chọn dự án; chỉ Chủ, Biên tập), Milestone. 3. Create task: hệ thống tạo việc (BR02.01) rồi giao người bằng một `PATCH` sau; toast có link tới việc.
-- Rẽ nhánh: 2a. Project: sang `/projects?new=1`. 2b. Page: chọn My tasks hoặc dự án mình Biên tập trở lên. 2c. Message (khi có dự án mình Biên tập trở lên): khung soạn nổi góc dưới phải. 2d. Calendar link (.ics): `/calendar-sources?add=1`. 2e. Invite (khi có dự án mình là Chủ): chọn dự án, mở hộp Share.
+- Luồng chính: 1. Bấm + Create ở thanh trên. 2. Chọn Task: hộp New task gồm Title, Description (tùy chọn, tự chuyển đường dẫn thành link bấm được qua BR02.07), Due, Project (My tasks (Only me) hoặc dự án chưa lưu trữ mình là Chủ, Biên tập), Assignee (khi chọn dự án; chỉ Chủ, Biên tập), Milestone. 3. Create task: hệ thống tạo việc (BR02.01) rồi giao người bằng một `PATCH` sau; toast có link tới việc.
+- Rẽ nhánh: 2a. Project: sang `/projects?new=1`. 2b. Page: chọn My tasks hoặc dự án mình Biên tập trở lên. 2c. Message (khi có dự án mình Biên tập trở lên): khung soạn nổi góc dưới phải. 2d. Calendar link (.ics): `/calendar-sources?add=1`. 2e. Invite (khi có dự án mình là Chủ): chọn dự án, mở hộp Share. 2f. Create follow-up task (từ menu chuột phải một việc): mở chính hộp Task này với tiêu đề hộp `Create follow-up task`, điền sẵn `Title = Follow up on "<tên việc>"`, `Project = My tasks (Only me)` (đổi sang dự án được), `Description = link tới việc gốc`; tạo xong đồng bộ ngay danh sách việc đang mở nếu khớp nơi chứa.
 - Ngoại lệ: 3a. Tạo được nhưng giao lỗi: toast ghi "(not assigned: …)".
 - Liên quan: BR02.01, BR02.03; FR03. Màn hình: thanh trên.
 
@@ -116,3 +116,4 @@ Cập nhật: 2026-12-01 · Route: `routes/modules/tasks.php` (việc, Inbox); c
 | 2026-11-25 | Không làm nhiều người phụ trách cho một việc (người dùng chốt) | Người dùng quyết định không làm | Việc cha hiện người phụ trách việc con; bảng `task_assignees` |
 | 2026-11-28 | Duplicate không chép ước tính khi bản sao không có người phụ trách (bỏ 2026-11-29: ước tính là của việc, luôn chép, BR02.12) | Ước tính là của người phụ trách (Đợt 17); chép sang bản chưa giao thì không ai thấy, sửa được | |
 | 2026-12-01 | Collaborator như Asana (BR02.04; đổi quyết định 2026-11-10 "không có collaborator"): Inbox + email gom, không My tasks, Google Calendar; chỉ thành viên; tự thêm người tạo, phụ trách, bình luận, @, Cc; báo bình luận, tệp, hoàn thành, được thêm, không báo đổi hạn; Commenter trở lên thêm, bỏ người khác, ai cũng Join/Leave; việc con riêng; History + Undo; bình luận báo collaborator thay danh sách cũ | Người dùng cần nhiều người cùng nắm một việc (vd. báo cáo đồ án ngày nào) mà chỉ một người phụ trách | Nhiều người phụ trách; collaborator vào My tasks; báo đổi hạn; người ngoài dự án; kế thừa từ việc cha |
+| 2026-12-05 | `Create follow-up task` (từ menu chuột phải 1 việc) tái sử dụng hộp `+ Create › Task` (điền sẵn tiêu đề `Follow up on "<tên>"`, Project trống My tasks, Description có link tới việc gốc), 0 migration | Khảo sát Asana: mở đúng hộp tạo việc nhanh kèm link việc gốc trong mô tả; `POST /tasks` đã nhận `description` lọc qua `Html::description` | Hộp thoại riêng; lưu khóa ngoại `follow_up_of` trong CSDL |

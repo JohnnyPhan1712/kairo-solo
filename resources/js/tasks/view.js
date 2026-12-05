@@ -99,7 +99,7 @@ export default function register(Alpine, cfg) {
             tlDates: { first: null, last: null }, // Gantt: the first and last day of the tasks' dates (tlAxis)
             tlCrit: { key: '', ids: [], links: [], end: null }, // G3: the critical path (criticalPath), empty when it is off
             tlBase: {}, // G4: the plan on the baseline day, { id: { start, due } } (taskSync.baseline), {} when there is none
-            tlMenu: null, // { t, x, y }: the right-click menu of a bar or a task's row
+            taskMenu: null, // 2026-12-05: menu chuột phải thống nhất cho Task (List, Board, Calendar, Gantt): { multi, t, x, y, toLeft, conv }
             tlBarHot: null, // id of the bar under the pointer: its dates show on the axis (Asana)
             pick: null, // the task last clicked: stays lit (and its dates on the Timeline axis) after its panel closes, like Asana
             tlLink: null, // { x1, y1, x2, y2 } while a link is drawn from a bar
@@ -114,6 +114,7 @@ export default function register(Alpine, cfg) {
             docDrag: null, // 2026-12-05: key tài liệu đang kéo để đổi nhóm Category
             docOver: null, // khóa nhóm Category đang rê chuột qua khi kéo
             bulkDue: '', // ngày của nút "Set due date" trên thanh chọn nhiều
+            bulkPop: null, // 2026-12-05: popover mở từ menu ... thanh chọn nhiều ('fields' | 'collab')
             dueSkip: false,
             pageId: null, // a page opened from Documents (a Page tab shows its own page instead)
             linkDraft: { url: '', name: '' }, // "Add a link" in Documents
@@ -132,8 +133,8 @@ export default function register(Alpine, cfg) {
                 const unpick = (e) => {
                     if ((!this.sel.length && !this.docSel.length) || e.target.closest?.('[aria-label="Selected tasks"], [aria-label="Selected documents"], [role=menu], [role=dialog], [role=status], [x-ref=pop]')) return;
                     if (e.type === 'mousedown' && (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey)) return;
-                    this.sel = [];
-                    // Chuột phải lên mục Documents: giữ lại docSel để docMenuAt quyết định giữ nhóm hay mở menu 1 mục
+                    // Chuột phải lên mục Task / Documents: giữ lại vùng chọn để taskMenuAt / docMenuAt quyết định giữ nhóm hay mở menu 1 mục
+                    if (!(e.type === 'contextmenu' && e.target.closest?.('[data-task-item]'))) this.sel = [];
                     if (!(e.type === 'contextmenu' && e.target.closest?.('[data-doc-item]'))) this.docSel = [];
                 };
                 addEventListener('mousedown', unpick, true);
@@ -203,6 +204,7 @@ export default function register(Alpine, cfg) {
                 // The task details and the Options panel take the same place on the right.
                 this.$watch('panel', (id) => id !== null && (this.opts = null));
                 this.$watch('bulkDue', (v) => (this.dueSkip ? (this.dueSkip = false) : this.sel.length && this.bulkSetDue(v)));
+                this.$watch('sel', (v) => !v.length && (this.bulkPop = null));
             },
 
             // ---- tabs (D12)
@@ -244,6 +246,8 @@ export default function register(Alpine, cfg) {
                 const flips = recall(this.flipKey);
                 this.subFlip = Array.isArray(flips) ? flips.filter((k) => ['string', 'number'].includes(typeof k)) : [];
                 this.sel = [];
+                this.bulkPop = null;
+                this.taskMenu = null;
                 this.docSel = [];
                 this.docSelAt = null;
                 this.docMenu = null;

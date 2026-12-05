@@ -125,7 +125,7 @@
             {{-- 2026-11-19, như Asana: Convert to › Subtask mở thanh tìm việc cha ngay dưới thanh đầu (Alpine.data('parentPicker'),
                  tasks/widgets.js). Khác Asana: không liệt kê việc con (một cấp, BR02.09); cha ở dự án khác thì hỏi một dòng trong thanh,
                  vì việc Kairo chỉ ở một dự án nên chuyển sang dự án của cha là mất phụ thuộc với việc ở dự án cũ (BR02.11, BR03.04) --}}
-            <div x-data="parentPicker" x-on:parent-picker.window="open($event.detail)" x-show="t" x-cloak class="relative shrink-0 border-b border-line px-5 pb-3 pt-2" @keydown.escape.stop="t = null">
+            <div x-data="parentPicker" x-on:parent-picker.window="!Array.isArray($event.detail) && panel === $event.detail?.id && open($event.detail)" x-show="t" x-cloak class="relative shrink-0 border-b border-line px-5 pb-3 pt-2" @keydown.escape.stop="close()">
                 <template x-if="t">
                     <div>
                         <div class="flex h-7 items-center">

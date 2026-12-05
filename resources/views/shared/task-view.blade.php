@@ -269,9 +269,9 @@
                         <div>
                             <template x-if="addAt && addAt.t && addAt.t.id === t.id && addAt.above">@include('shared.add-at-row', ['pad' => 'pl-14'])</template>
                             {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR03.02) --}}
-                            <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[12px]" :style="gridStyle" role="row" :data-row="t.id" :aria-current="(panel ?? pick) === t.id && 'true'" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
+                            <div data-task-item class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[12px]" :style="gridStyle" role="row" :data-row="t.id" :aria-current="(panel ?? pick) === t.id && 'true'" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
                                  @dragover.prevent="drag && rowAt($event, t, true)" @drop.prevent.stop="dropRow(t, g, sg)"
-                                 :class="[drag === t.id && 'opacity-50', (panel ?? pick) === t.id && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
+                                 :class="[drag === t.id && 'opacity-50', (panel ?? pick) === t.id && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)" @contextmenu="taskMenuAt($event, t)">
                                 {{-- Name: the arrow opens the subtasks, the circle completes the task, the text renames it, the icon (or the empty space) opens the details --}}
                                 <div class="-ml-4 flex min-w-0 items-center gap-1.5 pr-2" role="cell">
                                     {{-- Đợt 25, Settings › Display › Show row numbers --}}
@@ -314,11 +314,11 @@
                                                  on its name. Dropped on another subtask of its parent it moves above or below it (Move up / Move
                                                  down in the grip menu too); onto another task it becomes that task's subtask, or out of any. --}}
                                             <template x-if="Alpine.store('tasks').get(s.id)">
-                                                <div class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[12px]" :style="gridStyle" role="row"
+                                                <div data-task-item class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[12px]" :style="gridStyle" role="row"
                                                      x-data="{ get t() { return Alpine.store('tasks').get(s.id) }, get cur() { return (panel ?? pick) === s.id && !(mode === 'my' && this.t.assignee === $store.tasks.me) } }" :data-row="t.id" :aria-current="cur && 'true'"
                                                      :draggable="canOrder && editing !== 's' + t.id" @dragstart="drag = t.id; subDrag = true" @dragend="drag = over = rowOver = null; subDrag = false"
                                                      @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropSub(t)"
-                                                     :class="[drag === t.id && 'opacity-50', cur && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)">
+                                                     :class="[drag === t.id && 'opacity-50', cur && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)" @contextmenu="taskMenuAt($event, t)">
                                                     <div class="flex min-w-0 items-center gap-1.5 pl-[26px] pr-2" role="cell">
                                                         <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
                                                             <x-slot:trigger>
@@ -515,8 +515,8 @@
                     </template>
                     {{-- The tasks, one lane each; where they go on into the week before or after: a point in the week view, cut flat in the month (as Asana) --}}
                     <template x-for="it in w.items" :key="it.t.id">
-                        <div class="mx-1 my-0.5 flex min-w-0 items-center gap-1.5 rounded-md border bg-panel px-1.5 py-1 text-[12px]" :draggable="canOrder"
-                             @dragstart="drag = it.t.id; grab = dayAt($event)" @dragend="drag = over = grab = null"
+                        <div data-task-item class="mx-1 my-0.5 flex min-w-0 items-center gap-1.5 rounded-md border bg-panel px-1.5 py-1 text-[12px]" :draggable="canOrder"
+                             @dragstart="drag = it.t.id; grab = dayAt($event)" @dragend="drag = over = grab = null" @contextmenu="taskMenuAt($event, it.t)"
                              :style="'grid-column: ' + (it.col + 1) + ' / span ' + it.span + '; grid-row: ' + (it.lane + 2)"
                              :data-route="calColor(it.t)"
                              :class="[canOrder && 'cursor-grab active:cursor-grabbing', calColor(it.t) && 'cal-filled', $store.tasks.isOverdue(it.t) ? 'border-danger/50' : 'border-line hover:border-line-strong', drag === it.t.id && 'opacity-50', it.cutL && 'ml-0', it.cutR && 'mr-0', zoom === 'week' ? [it.cutL && 'cal-point cal-point-l', it.cutR && 'cal-point cal-point-r'] : [it.cutL && 'rounded-l-none border-l-0', it.cutR && 'rounded-r-none border-r-0']].flat()">
@@ -555,7 +555,7 @@
         <p x-show="canOrder" class="px-4 pt-3 text-[12px] text-fg-3">Drag a task onto a day to give it a due date.</p>
         <ul class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-3">
             <template x-for="t in noDate" :key="t.id">
-                <li class="flex items-center gap-2 rounded-md border border-line bg-panel px-2 py-1.5 text-[13px]" :draggable="canOrder" @dragstart="drag = t.id" @dragend="drag = over = grab = null" :class="[canOrder && 'cursor-grab active:cursor-grabbing', drag === t.id && 'opacity-50']">
+                <li data-task-item class="flex items-center gap-2 rounded-md border border-line bg-panel px-2 py-1.5 text-[13px]" :draggable="canOrder" @dragstart="drag = t.id" @dragend="drag = over = grab = null" @contextmenu="taskMenuAt($event, t)" :class="[canOrder && 'cursor-grab active:cursor-grabbing', drag === t.id && 'opacity-50']">
                     <x-icon name="grip-vertical" :size="14" class="shrink-0 text-fg-3" x-show="canOrder" />
                     <x-task-check :size="14" />
                     <button type="button" class="min-w-0 flex-1 truncate text-left" @click="panel = t.id" x-text="t.title"></button>
@@ -1232,5 +1232,7 @@
 @include('shared.field-access')
 @include('shared.time-remove')
 @include('shared.bulk-bar')
+@include('shared.task-context-menu')
+@include('shared.parent-picker-dialog')
 @include('shared.doc-context-menu')
 @include('shared.page-dialogs')

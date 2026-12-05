@@ -2,13 +2,24 @@
 // (dự án chưa lưu trữ tôi là Chủ dự án hoặc Biên tập, kèm `people` giao việc được). Mọi route tạo đã có sẵn.
 import { api } from '../common/utils.js';
 
-const BLANK_TASK = { title: '', due: '', project: '', assignee: '', milestone: false };
+const BLANK_TASK = { title: '', due: '', project: '', assignee: '', milestone: false, description: '' };
+const escHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// Chuyển mô tả chữ thường có link http(s) thành đoạn HTML <p> có thẻ <a> bấm được trong editor việc
+const descHtml = (raw) => {
+    const text = (raw || '').trim();
+    if (!text) return null;
+    return text.split(/\r?\n/).map((line) => {
+        const html = escHtml(line).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}">${u}</a>`);
+        return `<p>${html || '<br>'}</p>`;
+    }).join('');
+};
 
 export default function register(Alpine) {
     Alpine.data('createMenu', (projects) => ({
         projects,
         dlg: null, // 'task' | 'pick' (chọn nơi cho Page, dự án cho Invite)
         kind: '', // 'page' | 'invite' khi dlg = 'pick'
+        heading: 'New task',
         task: { ...BLANK_TASK },
         err: '',
         busy: false,
@@ -22,11 +33,13 @@ export default function register(Alpine) {
         fail(e) { this.err = e.message },
         close() { this.dlg = null; this.err = ''; this.busy = false },
 
-        openTask() {
-            this.task = { ...BLANK_TASK };
+        openTask(over = null) {
+            const p = over && typeof over === 'object' ? over : {};
+            this.heading = p.heading || 'New task';
+            this.task = { ...BLANK_TASK, title: p.title || '', due: p.due || '', project: p.project ?? '', assignee: p.assignee || '', milestone: !!p.milestone, description: p.description || '' };
             this.err = '';
             this.dlg = 'task';
-            this.$nextTick(() => this.$refs.title.focus());
+            this.$nextTick(() => { this.$refs.title.focus(); if (p.title) this.$refs.title.select(); });
         },
         // BR02.09: việc dự án không được giao khi tạo, nên giao bằng một PATCH sau (như modules/planner.js createTask)
         async createTask() {
@@ -34,7 +47,10 @@ export default function register(Alpine) {
             if (!t.title.trim()) return (this.err = 'Give the task a title.');
             this.busy = true;
             try {
-                let j = await api('POST', '/tasks', { title: t.title.trim(), project_id: t.project ? +t.project : null, due: t.due || null, is_milestone: t.milestone });
+                const payload = { title: t.title.trim(), project_id: t.project ? +t.project : null, due: t.due || null, is_milestone: t.milestone };
+                const desc = descHtml(t.description);
+                if (desc) payload.description = desc;
+                let j = await api('POST', '/tasks', payload);
                 const id = j.id;
                 let note = '';
                 if (t.project && t.assignee) {

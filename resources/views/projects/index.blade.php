@@ -16,7 +16,9 @@
             <x-btn variant="primary" icon="plus" href="{{ route('projects.create') }}">New project</x-btn>
         </x-slot:actions>
     </x-page-head>
-    <div class="px-6 pb-8" x-data="projectList(@js($projects))" @click.outside="menu = null" @keydown.escape="menu = null">
+    <div class="px-6 pb-8" x-data="projectList(@js($projects))" @click.outside="menu = null" @keydown.escape="menu = null"
+         @star-changed.window="const r = rows.find((x) => x.id === $event.detail.id); if (r) r.starred = !!$event.detail.starred"
+         @project-updated.window="const r = rows.find((x) => x.id === $event.detail.id); if (r) { if ($event.detail.route) r.route = $event.detail.route; if ($event.detail.archived !== undefined) r.archived = $event.detail.archived; }">
         <div class="flex flex-wrap items-center gap-2 pb-3" role="toolbar" aria-label="Find, filter and sort projects">
             <div class="relative">
                 <x-icon name="search" :size="15" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
