@@ -8,9 +8,11 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->controller(AuditController::class)->group(function () {
     Route::post('/undo/{batch}', 'undo')->whereUuid('batch');
     Route::post('/audit-logs/{log}/restore', 'restore');
-    // Mục trong Trash vẫn xem được History (BR12.07)
+    // Mục trong Trash vẫn xem được History / Version History (BR12.07)
     Route::get('/tasks/{task}/history', 'taskHistory')->withTrashed();
-    Route::get('/pages/{page}/history', 'pageHistory')->withTrashed();
+    Route::get('/pages/{page}/versions', 'pageVersions')->withTrashed();
+    Route::get('/pages/{page}/versions/{version}', 'pageVersion')->withTrashed();
+    Route::post('/pages/{page}/versions/{version}/restore', 'restorePageVersion');
     Route::get('/projects/{project}/activity', 'activity');
     Route::get('/trash', 'trash');
     Route::post('/trash/{type}/{id}/restore', 'restoreFromTrash')->whereNumber('id');

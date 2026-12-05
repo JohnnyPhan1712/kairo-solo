@@ -201,9 +201,13 @@ class AuditService
             }
         }
 
-        // BR05.02: mỗi lần lưu page ghi cả nội dung phiên bản đó để xem lại và khôi phục nguyên bản
-        if ($model instanceof Page && ($old || $new)) {
-            $new = ['title' => $model->title, 'content' => $model->content];
+        // 2026-12-05: phiên bản nội dung page lưu ở bảng page_versions (gom 30 phút); audit_logs không gánh JSON 1 MB
+        // Ngoại lệ: sửa trong lô (như MCP update_page) giữ old.content để Undo đảo ngược được
+        if ($model instanceof Page && array_key_exists('content', $new)) {
+            if (! $this->batch) {
+                $old['content'] = true;
+            }
+            $new['content'] = true;
         }
 
         return [$old, $new];
@@ -466,18 +470,15 @@ class AuditService
         }
     }
 
-    // ---------- Restore this value / version (UC12.02) ----------
+    // ---------- Restore this value (UC12.02; phiên bản Page khôi phục qua PageVersionService) ----------
 
     public function restoreValue(AuditLog $log, ?string $key, User $user, bool $confirmed): void
     {
         $model = $log->auditable; // mục trong Trash: History chỉ xem (BR12.07)
-        abort_unless($model instanceof Task || $model instanceof Page, 404);
+        abort_unless($model instanceof Task, 404);
         abort_unless(in_array($log->action, $this->restorableActions($model)), 404);
 
-        // Page: đặt lại cả bản đã lưu ở dòng đó; việc: đặt lại giá trị cũ của một trường
-        $values = $model instanceof Page
-            ? array_intersect_key($log->new_values ?? [], array_flip(['title', 'content']))
-            : (array_key_exists((string) $key, $log->old_values ?? []) ? [$key => $log->old_values[$key]] : []);
+        $values = array_key_exists((string) $key, $log->old_values ?? []) ? [$key => $log->old_values[$key]] : [];
         abort_if(! $values, 404);
         $this->abortIfBlocked($log, $model, $user);
 
@@ -492,15 +493,13 @@ class AuditService
 
         // Trong lô để không gộp vào dòng cũ: luôn là dòng mới. Việc đi qua TaskService như sửa thường,
         // nên giá trị không còn hợp lệ bị từ chối kèm lý do (422, BR12.04)
-        $this->batch(fn () => $model instanceof Task
-            ? app(TaskService::class)->restoreValue($model, $user, $key, $values[$key])
-            : $this->apply($model, $values));
+        $this->batch(fn () => app(TaskService::class)->restoreValue($model, $user, $key, $values[$key]));
     }
 
-    /** Page: mỗi lần lưu (kể cả bản đầu) là một phiên bản; việc: dòng sửa có giá trị cũ. */
+    /** Dòng sửa của việc có giá trị cũ để khôi phục. */
     private function restorableActions(Model $model): array
     {
-        return $model instanceof Page ? ['created', 'updated'] : ['updated', 'completed', 'reopened'];
+        return $model instanceof Task ? ['updated', 'completed', 'reopened'] : [];
     }
 
     // ---------- Xem (UC12.02, UC12.03) ----------
@@ -595,10 +594,20 @@ class AuditService
         ];
     }
 
-    /** Mô tả lần ghi giờ chỉ xem ở Timesheets và popup Actual time (BR07.01), không qua Activity. */
+    /** Ẩn mô tả lần ghi giờ (BR07.01) và JSON nội dung page khỏi Activity để không kéo hàng chục MB xuống trình duyệt. */
     private function shownValues(AuditLog $l, ?array $values): ?array
     {
-        return $l->auditable_type === 'time_entry' && $values ? array_diff_key($values, ['description' => true]) : $values;
+        if (! $values) {
+            return $values;
+        }
+        if ($l->auditable_type === 'time_entry') {
+            return array_diff_key($values, ['description' => true]);
+        }
+        if ($l->auditable_type === 'page') {
+            return array_diff_key($values, ['content' => true]);
+        }
+
+        return $values;
     }
 
     // ---------- Trash (UC12.04) ----------

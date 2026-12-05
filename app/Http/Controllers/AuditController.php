@@ -4,18 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\Page;
+use App\Models\PageVersion;
 use App\Models\Project;
 use App\Models\Task;
 use App\Services\AuditService;
+use App\Services\DocumentService;
 use App\Services\MyTasksService;
+use App\Services\PageVersionService;
 use Illuminate\Http\Request;
 
 /**
- * Lịch sử và khôi phục (UC12.01–UC12.04). JSON cho toast Undo, tab History, panel Activity, Trash.
+ * Lịch sử và khôi phục (UC12.01–UC12.04). JSON cho toast Undo, tab History, Version History của Page, panel Activity, Trash.
  */
 class AuditController extends Controller
 {
-    public function __construct(private AuditService $audit) {}
+    public function __construct(private AuditService $audit, private PageVersionService $versions) {}
 
     public function undo(Request $request, string $batch)
     {
@@ -40,9 +43,24 @@ class AuditController extends Controller
         return response()->json($this->audit->history($task, $request->user()));
     }
 
-    public function pageHistory(Request $request, Page $page)
+    public function pageVersions(Request $request, Page $page)
     {
-        return response()->json($this->audit->history($page, $request->user(), 20));
+        return response()->json($this->versions->list($page, $request->user()));
+    }
+
+    public function pageVersion(Request $request, Page $page, PageVersion $version)
+    {
+        return response()->json($this->versions->show($page, $version, $request->user()));
+    }
+
+    public function restorePageVersion(Request $request, Page $page, PageVersion $version, DocumentService $docs)
+    {
+        $restored = $this->versions->restore($page, $version, $request->user());
+
+        return response()->json([
+            'message' => 'Restored',
+            'page' => $docs->presentPage($restored, $request->user()),
+        ]);
     }
 
     public function activity(Request $request, Project $project)

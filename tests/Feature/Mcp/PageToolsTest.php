@@ -23,6 +23,12 @@ class PageToolsTest extends McpTestCase
         $this->assertStringContainsString("# Plan\n\n- [ ] ship", $read['markdown']);
         $this->assertStringContainsString('\$5 and \$10', $read['markdown']); // không thành công thức
 
+        $updated = $this->data($this->mcp('update_page', ['page_id' => $page->id, 'append_markdown' => '## Later']));
+        $this->assertSame('heading', last($page->fresh()->content['content'])['type']);
+
+        // Undo lô update_page của MCP vẫn khôi phục nội dung cũ chính xác
+        $this->data($this->mcp('undo', ['batch_id' => $updated['batch_id']]));
+        $this->assertStringNotContainsString('Later', $page->fresh()->content_text);
         $this->data($this->mcp('update_page', ['page_id' => $page->id, 'append_markdown' => '## Later']));
         $this->assertSame('heading', last($page->fresh()->content['content'])['type']);
 

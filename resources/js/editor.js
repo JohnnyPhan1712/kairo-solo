@@ -211,6 +211,9 @@ export default function register(Alpine) {
                 ed.commands.clearContent(true);
                 this.save();
             },
+            flushDirty() {
+                if (dirty) this.save();
+            },
             save() {
                 dirty = false;
                 clearTimeout(saveTimer);

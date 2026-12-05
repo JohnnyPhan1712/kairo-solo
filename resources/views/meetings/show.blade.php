@@ -1,4 +1,4 @@
-{{-- 2026-11-26, một meeting như Asana: tên, giờ, dự án; biên bản AI (Page, sửa được, không có History, Comments); bản chép lời
+{{-- 2026-11-26, một meeting như Asana: tên, giờ, dự án; biên bản AI (Page, sửa được, có Version history); bản chép lời
      chỉ đọc. Bước 14: bố cục như Inbox (thanh đầu, thanh thông tin có đường kẻ, các khối có tiêu đề nhóm, cột giữa 900px).
      Logic ở modules/meetings.js (meetingPage). --}}
 @php($group = 'flex items-center gap-2 border-b border-line pt-6 pb-2 text-[14px] font-medium text-fg-2')
@@ -11,6 +11,7 @@
             </div>
             <div class="flex shrink-0 items-center gap-2">
                 <span class="text-[12px] text-fg-3" x-show="saving" role="status">Saving…</span>
+                <button type="button" x-show="m.page" x-cloak class="btn btn-quiet btn-icon btn-sm" @click="openHistory()" :aria-expanded="$store.pageHistory.open && $store.pageHistory.page?.id === m.page?.id" aria-controls="page-history-modal" aria-label="Version history" title="Version history"><x-icon name="history" :size="16" /></button>
                 <button type="button" x-show="m.canEdit && m.status === 'ready' && m.transcript.length" class="btn btn-sm" @click="regenerate()"><x-icon name="refresh-cw" :size="14" />Regenerate</button>
                 <template x-if="m.canDelete">
                     <button type="button" class="btn btn-quiet btn-sm" @click="remove()"><x-icon name="trash-2" :size="15" />Delete</button>
@@ -106,7 +107,7 @@
             <button type="button" class="btn btn-sm" @click="$store.pageConflict.show(m.page)">Choose what to keep</button>
         </div>
                 @include('shared.page-conflict')
-                <div x-data="editor(m.page, { field: 'content', text: 'contentText', label: 'Meeting minutes', placeholder: '', readOnly: !m.canEdit, files: false, code: null })">
+                <div x-ref="minutesEd" x-data="editor(m.page, { field: 'content', text: 'contentText', label: 'Meeting minutes', placeholder: '', readOnly: !m.canEdit, files: false, code: null })">
                     <div x-show="m.canEdit && focused" x-cloak class="sticky top-0 z-10 mt-2 border-b border-line bg-bg px-1 py-1">@include('shared.editor-bar', ['compact' => true])</div>
                     <div data-editor-mount x-ignore class="rte rte-page mt-2 text-[15px]"></div>
                 </div>
@@ -175,5 +176,6 @@
             <p x-show="!m.transcript.length" class="pt-3 text-[13px] text-fg-3">No transcript yet.</p>
         </section>
         </div></div>
+        @include('shared.page-version-modal')
     </div>
 </x-app-shell>

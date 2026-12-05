@@ -3,13 +3,17 @@
 namespace Tests\Feature;
 
 use App\Models\Attachment;
+use App\Models\AuditLog;
 use App\Models\Page;
+use App\Models\PageVersion;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\DocumentService;
 use App\Services\MyTasksService;
+use App\Services\PageVersionService;
 use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -241,54 +245,141 @@ class DocumentTest extends TestCase
         $this->assertNotSoftDeleted('attachments', ['id' => $imgId]);
     }
 
-    public function test_page_history_merges_within_five_minutes_and_restores_versions(): void
+    public function test_page_versions_merge_thirty_minutes_split_by_author_and_restore(): void
     {
         $this->actingAs($this->editor);
         $pageId = $this->postJson('/pages', ['project_id' => $this->project->id, 'title' => 'Draft'])->assertCreated()->json('page.id');
 
-        // Hai lần tự lưu trong 5 phút của cùng người gộp làm 1 dòng (BR12.01, BR05.02)
+        // Tạo trang rồi gõ tiếp trong 30 phút của cùng tác giả -> gộp thành 1 mốc và cập nhật giờ lưu cuối cùng (BR05.02)
         $v1 = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'First draft']]]]];
         $v2 = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Refined first draft']]]]];
+        $this->travel(5)->minutes();
         $this->patchJson("/pages/$pageId", ['content' => $v1])->assertOk();
+        $this->travel(10)->minutes();
         $this->patchJson("/pages/$pageId", ['content' => $v2])->assertOk();
 
-        // Sau 6 phút sửa tiếp thành phiên bản mới
-        $this->travel(6)->minutes();
-        $v3 = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Second version']]]]];
-        $this->patchJson("/pages/$pageId", ['title' => 'Final', 'content' => $v3])->assertOk();
+        $list = $this->getJson("/pages/$pageId/versions")->assertOk();
+        $this->assertCount(1, $list->json('data'));
+        $this->assertTrue($list->json('data.0.is_current'));
+        $this->assertTrue($list->json('can_restore'));
+        $this->assertArrayNotHasKey('content', $list->json('data.0')); // danh sách tải gọn, không mang JSON content
 
-        $history = $this->getJson("/pages/$pageId/history")->assertOk()->json('data');
-        $this->assertCount(3, $history); // [v3 (updated), v2 (updated), created]
+        // Người khác sửa trong vòng 30 phút -> tách thành phiên bản mới, không đè bản của tác giả trước
+        $this->actingAs($this->owner);
+        $vOwner = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Owner edit']]]]];
+        $this->travel(5)->minutes();
+        $this->patchJson("/pages/$pageId", ['title' => 'Owner title', 'content' => $vOwner])->assertOk();
 
-        // Khôi phục về bản v2: tạo dòng mới, không xóa lịch sử cũ (UC12.02, BR12.04)
-        $this->postJson("/audit-logs/{$history[1]['id']}/restore", ['confirm' => true])->assertOk();
+        // Quá 30 phút kể từ lúc mở phiên bản của owner -> tách thêm phiên bản mới dù cùng tác giả
+        $this->travel(31)->minutes();
+        $vLater = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Later version']]]]];
+        $this->patchJson("/pages/$pageId", ['title' => 'Final', 'content' => $vLater])->assertOk();
+
+        $versions = $this->getJson("/pages/$pageId/versions")->assertOk()->json('data');
+        $this->assertCount(3, $versions); // [Final (owner), Owner title (owner), Draft (editor)]
+        $this->assertTrue($versions[0]['is_current']);
+        $this->assertFalse($versions[1]['is_current']);
+        $this->assertSame($this->editor->id, $versions[2]['user']['id']);
+
+        // Tải lười chi tiết phiên bản cũ
+        $detail = $this->getJson("/pages/$pageId/versions/{$versions[2]['id']}")->assertOk()->json();
+        $this->assertSame('Draft', $detail['title']);
+        $this->assertEquals($v2, $detail['content']);
+
+        // Khôi phục về bản của editor: tạo phiên bản mới trên cùng, bản Final vẫn còn nguyên (UC12.02, BR12.04)
+        $beforeVer = Page::findOrFail($pageId)->version;
+        $restored = $this->actingAs($this->editor)->postJson("/pages/$pageId/versions/{$versions[2]['id']}/restore")->assertOk();
         $page = Page::findOrFail($pageId);
         $this->assertSame('Draft', $page->title);
         $this->assertSame('Refined first draft', $page->content_text);
+        $this->assertNotSame($beforeVer, $page->version);
+        $this->assertSame($page->version, $restored->json('page.version'));
+        $this->assertCount(4, $this->getJson("/pages/$pageId/versions")->assertOk()->json('data'));
 
-        // Khôi phục về bản gốc lúc mới tạo (created)
-        $this->postJson("/audit-logs/{$history[2]['id']}/restore", ['confirm' => true])->assertOk();
-        $this->assertSame('', $page->fresh()->content_text);
+        // Chỉ đổi dấu tô bình luận gắn chữ (comment mark) không tạo phiên bản nhiễu
+        $marked = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Refined first draft', 'marks' => [['type' => 'comment', 'attrs' => ['thread' => 't1']]]]]]]];
+        $this->travel(35)->minutes();
+        $this->patchJson("/pages/$pageId", ['content' => $marked])->assertOk();
+        $this->assertCount(4, $this->getJson("/pages/$pageId/versions")->assertOk()->json('data'));
+
+        // audit_logs không lưu JSON content lúc auto-save thường và Project Activity không trả content của page
+        $pageLog = AuditLog::where(['auditable_type' => 'page', 'auditable_id' => $pageId, 'action' => 'updated'])->whereNull('batch_id')->latest('id')->first();
+        $this->assertNotNull($pageLog);
+        $this->assertTrue($pageLog->new_values['content'] ?? false);
+        $activity = $this->getJson("/projects/{$this->project->id}/activity")->assertOk()->json('data');
+        foreach ($activity as $row) {
+            if ($row['type'] === 'page') {
+                $this->assertArrayNotHasKey('content', $row['old'] ?? []);
+                $this->assertArrayNotHasKey('content', $row['new'] ?? []);
+            }
+        }
     }
 
-    /** Rà soát P6: History của page trả 20 phiên bản mỗi trang, mới nhất trước; trang sau lấy tiếp phần cũ hơn. */
-    public function test_page_history_is_paginated(): void
+    /** Version History trả 30 phiên bản mỗi trang, mới nhất trước; trang sau lấy phần cũ hơn. */
+    public function test_page_versions_are_paginated(): void
     {
         $this->actingAs($this->editor);
         $pageId = $this->postJson('/pages', ['project_id' => $this->project->id, 'title' => 'Draft'])->assertCreated()->json('page.id');
-        foreach (range(1, 24) as $i) {
-            $this->travel(6)->minutes(); // mỗi lần sửa cách 6 phút là một phiên bản riêng
+        foreach (range(1, 34) as $i) {
+            $this->travel(31)->minutes();
             $this->patchJson("/pages/$pageId", ['title' => "V$i"])->assertOk();
         }
 
-        $first = $this->getJson("/pages/$pageId/history")->assertOk();
-        $this->assertCount(20, $first->json('data'));
-        $this->assertSame('V24', $first->json('data.0.new.title'));
+        $first = $this->getJson("/pages/$pageId/versions")->assertOk();
+        $this->assertCount(30, $first->json('data'));
+        $this->assertSame('V34', $first->json('data.0.title'));
+        $this->assertTrue($first->json('data.0.is_current'));
         $this->assertNotNull($first->json('next_page_url'));
 
-        $second = $this->getJson("/pages/$pageId/history?page=2")->assertOk();
-        $this->assertSame(['updated', 'updated', 'updated', 'updated', 'created'], array_column($second->json('data'), 'action'));
+        $second = $this->getJson("/pages/$pageId/versions?page=2")->assertOk();
+        $this->assertCount(5, $second->json('data'));
+        $this->assertSame(['V4', 'V3', 'V2', 'V1', 'Draft'], array_column($second->json('data'), 'title'));
+        $this->assertFalse($second->json('data.0.is_current'));
         $this->assertNull($second->json('next_page_url'));
+    }
+
+    /** Phân quyền, chống IDOR, cách ly page cá nhân được chia sẻ và bản AI viết lại biên bản họp. */
+    public function test_page_version_permissions_idor_and_forced_ai_snapshot(): void
+    {
+        $this->actingAs($this->editor);
+        $pageA = $this->project->pages()->create(['creator_id' => $this->editor->id, 'title' => 'A']);
+        $pageB = $this->project->pages()->create(['creator_id' => $this->editor->id, 'title' => 'B']);
+        $this->travel(31)->minutes();
+        $this->patchJson("/pages/{$pageA->id}", ['title' => 'A2'])->assertOk();
+        $verA = PageVersion::where('page_id', $pageA->id)->orderBy('id')->firstOrFail();
+        $verB = PageVersion::where('page_id', $pageB->id)->firstOrFail();
+
+        // Viewer xem được danh sách & nội dung bản cũ nhưng không khôi phục được
+        $this->actingAs($this->viewer)->getJson("/pages/{$pageA->id}/versions")->assertOk()->assertJsonPath('can_restore', false);
+        $this->actingAs($this->viewer)->getJson("/pages/{$pageA->id}/versions/{$verA->id}")->assertOk()->assertJsonPath('title', 'A');
+        $this->actingAs($this->viewer)->postJson("/pages/{$pageA->id}/versions/{$verA->id}/restore")->assertForbidden();
+
+        // Người ngoài dự án bị chặn 403
+        $this->actingAs($this->outsider)->getJson("/pages/{$pageA->id}/versions")->assertForbidden();
+        $this->actingAs($this->outsider)->getJson("/pages/{$pageA->id}/versions/{$verA->id}")->assertForbidden();
+
+        // Chống IDOR: gọi version của page B qua URL page A phải trả 404
+        $this->actingAs($this->editor)->getJson("/pages/{$pageA->id}/versions/{$verB->id}")->assertNotFound();
+        $this->actingAs($this->editor)->postJson("/pages/{$pageA->id}/versions/{$verB->id}/restore")->assertNotFound();
+
+        // Page cá nhân chia sẻ chỉ đọc qua attachment vào việc dự án: đồng nghiệp xem được page nhưng KHÔNG xem được bản nháp cũ
+        $personal = app(DocumentService::class)->createPage($this->editor, $this->editor, ['title' => 'Private notes']);
+        $task = $this->task();
+        app(DocumentService::class)->attachPage($task, $this->editor, $personal);
+        $this->actingAs($this->owner)->get("/pages/{$personal->id}/view")->assertOk();
+        $this->actingAs($this->owner)->getJson("/pages/{$personal->id}/versions")->assertForbidden();
+
+        // AI viết lại biên bản (forceNew(null)) luôn tách mốc mới dù trong vòng 30 phút
+        $countBefore = PageVersion::where('page_id', $pageA->id)->count();
+        app(PageVersionService::class)->forceNew(null, fn () => $pageA->update(['title' => 'AI summary']));
+        $latest = PageVersion::where('page_id', $pageA->id)->latest('id')->firstOrFail();
+        $this->assertSame($countBefore + 1, PageVersion::where('page_id', $pageA->id)->count());
+        $this->assertNull($latest->user_id);
+
+        // Dự án đã lưu trữ: chỉ xem, chặn khôi phục
+        $this->project->forceFill(['archived_at' => now()])->save();
+        $this->actingAs($this->owner)->getJson("/pages/{$pageA->id}/versions")->assertOk()->assertJsonPath('can_restore', false);
+        $this->actingAs($this->owner)->postJson("/pages/{$pageA->id}/versions/{$verA->id}/restore")->assertForbidden();
     }
 
     public function test_page_editing_presence_returns_other_active_editors(): void

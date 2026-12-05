@@ -232,7 +232,8 @@ class DocumentService
             if (Str::trim($seen) === '' || Str::trim($seen) !== Str::trim($mark['text'])) {
                 abort(409, 'This page was changed meanwhile. Reload it and select the text again.');
             }
-            $this->writePage($page, $actor, ['content' => $content]);
+            // Chỉ tô dấu bình luận, không đổi nội dung chữ: bỏ qua tạo mốc Version History
+            app(PageVersionService::class)->skip(fn () => $this->writePage($page, $actor, ['content' => $content]));
         });
     }
 

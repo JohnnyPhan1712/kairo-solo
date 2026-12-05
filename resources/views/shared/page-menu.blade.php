@@ -44,7 +44,7 @@
                     </div>
                 </div>
                 {!! $sep !!}
-                <button type="button" role="menuitem" class="{{ $row }}" @click="close(); $store.tasks.pageHist = true"><x-icon name="history" :size="15" class="text-fg-3" />Version history</button>
+                <button type="button" role="menuitem" class="{{ $row }}" @click="close(); $store.pageHistory.show({{ $p }}, { canEdit: ed, flush: async () => { typeof flushDirty === 'function' && flushDirty(); await window.taskSync?.flushPage({{ $p }}); }, onRestored: (fresh) => window.taskSync?.adoptPage({{ $p }}, fresh) })"><x-icon name="history" :size="15" class="text-fg-3" />Version history</button>
                 <button type="button" role="menuitem" class="{{ $row }}" @click="close(); exportMarkdown()"><x-icon name="file-down" :size="15" class="text-fg-3" />Export as Markdown</button>
                 <button type="button" role="menuitem" class="{{ $row }}" @click="close(); exportPdf()"><x-icon name="printer" :size="15" class="text-fg-3" />Export as PDF</button>
             @endif

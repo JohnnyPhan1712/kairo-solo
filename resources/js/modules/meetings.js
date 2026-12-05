@@ -304,7 +304,9 @@ export default function register(Alpine) {
         saving: false,
         unsaved: false, // lần lưu cuối bị lỗi
         again: false, // có sửa trong lúc đang lưu
+        inFlight: null,
         timer: null,
+        lastSaved: '',
         showTranscript: false, // bản chép lời thu gọn mặc định (như Show more của Asana)
         // Nút quay lại, sau khi xóa: view Meetings nơi meeting thuộc (giống MeetingService::viewUrl)
         get back() {
@@ -313,11 +315,11 @@ export default function register(Alpine) {
         init() {
             this.poll();
             if (!this.m.page || !this.m.canEdit) return;
-            let last = JSON.stringify(this.m.page.content);
+            this.lastSaved = JSON.stringify(this.m.page.content);
             this.$watch('m.page', () => {
                 const now = JSON.stringify(this.m.page.content);
-                if (now === last) return;
-                last = now;
+                if (now === this.lastSaved) return;
+                this.lastSaved = now;
                 clearTimeout(this.timer);
                 this.timer = setTimeout(() => this.save(), SAVE_DELAY);
             });
@@ -343,24 +345,35 @@ export default function register(Alpine) {
                 },
             });
         },
-        async save() {
+        save() {
             clearTimeout(this.timer);
             this.timer = null;
             const p = this.m.page;
-            if (p.conflict) return;
-            if (this.saving) return void (this.again = true); // các lần lưu đi lần lượt để luôn mang version mới
-            this.saving = true;
-            try {
-                await savePage(p, { content: p.content, content_text: p.contentText });
-                this.unsaved = false;
-            } catch (e) {
-                if (e.shown) return;
-                this.unsaved = true;
-                toast(this.$root, { kind: 'error', text: e.message });
-            } finally {
-                this.saving = false;
-                if (this.again) (this.again = false), this.save();
+            if (p.conflict) return Promise.resolve();
+            if (this.saving) {
+                this.again = true; // các lần lưu đi lần lượt để luôn mang version mới
+                return this.inFlight || Promise.resolve();
             }
+            this.saving = true;
+            const run = (async () => {
+                try {
+                    await savePage(p, { content: p.content, content_text: p.contentText });
+                    this.unsaved = false;
+                } catch (e) {
+                    if (e.shown) return;
+                    this.unsaved = true;
+                    toast(this.$root, { kind: 'error', text: e.message });
+                } finally {
+                    this.saving = false;
+                    this.inFlight = null;
+                }
+                if (this.again) {
+                    this.again = false;
+                    await this.save();
+                }
+            })();
+            this.inFlight = run;
+            return run;
         },
         // Đang chờ AI: hỏi lại mỗi 5 giây, xong (hoặc lỗi) thì tải lại trang để dựng editor với biên bản mới
         poll() {
@@ -374,6 +387,35 @@ export default function register(Alpine) {
                 }
                 this.poll();
             }, POLL_MS);
+        },
+        openHistory() {
+            if (!this.m.page) return;
+            Alpine.store('pageHistory').show(this.m.page, {
+                canEdit: this.m.canEdit,
+                isMinutes: true,
+                flush: async () => {
+                    if (!this.m.canEdit || this.m.page.conflict) return;
+                    if (this.$refs.minutesEd) Alpine.$data(this.$refs.minutesEd)?.flushDirty?.();
+                    if (this.inFlight) await this.inFlight;
+                    const now = JSON.stringify(this.m.page.content);
+                    if (now !== this.lastSaved || this.timer || this.again) {
+                        this.lastSaved = now;
+                        await this.save();
+                    }
+                },
+                onRestored: (fresh) => {
+                    this.lastSaved = JSON.stringify(fresh.content);
+                    Object.assign(this.m.page, {
+                        title: fresh.title,
+                        content: fresh.content,
+                        contentText: fresh.contentText,
+                        version: fresh.version,
+                        conflict: null,
+                        next: null,
+                    });
+                    window.dispatchEvent(new CustomEvent('page-restored', { detail: this.m.page.id }));
+                },
+            });
         },
         async regenerate() {
             if (this.m.page && !confirm('Write the minutes again from the transcript? Your edits stay in the version history of the old text.')) return;

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Services\PageVersionService;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -46,6 +47,9 @@ class Page extends Model
                 $page->content_text = mb_strcut($page->content_text, 0, 65535, 'UTF-8'); // S5: cột TEXT 64 KB; chữ để tìm kiếm, cắt bớt thay vì lỗi 500
             }
         });
+
+        static::created(fn (Page $page) => app(PageVersionService::class)->record($page, true));
+        static::updated(fn (Page $page) => $page->wasChanged(['title', 'content']) && app(PageVersionService::class)->record($page));
     }
 
     /** Văn bản thuần từ JSON của Tiptap (hoặc HTML) để tìm kiếm và xem trước ở thẻ Documents / History. */
@@ -65,10 +69,10 @@ class Page extends Model
         return preg_replace("/\n\s*\n+/", "\n", trim($walk($node)));
     }
 
-    /** BR05.02: mỗi phiên bản lưu đủ title và content (kể cả khi rỗng) để History khôi phục nguyên bản. */
+    /** Nhật ký chỉ giữ tiêu đề gọn; nội dung từng phiên bản nằm riêng ở bảng page_versions (BR05.02). */
     public function auditSnapshot(bool $full): array
     {
-        return $full ? $this->baseAuditSnapshot(true) : ['title' => $this->title, 'content' => $this->content];
+        return $full ? $this->baseAuditSnapshot(true) : ['title' => $this->title];
     }
 
     protected function casts(): array
@@ -104,6 +108,12 @@ class Page extends Model
     public function meeting(): HasOne
     {
         return $this->hasOne(Meeting::class);
+    }
+
+    /** @return HasMany<PageVersion, $this> */
+    public function versions(): HasMany
+    {
+        return $this->hasMany(PageVersion::class);
     }
 
     /** @return MorphMany<Attachment, $this> */
