@@ -25,7 +25,7 @@
                     <button type="button" role="menuitem" class="{{ $row }}" @click="taskMenu.conv = $event.pointerType === 'mouse' ? true : !taskMenu.conv" :aria-expanded="taskMenu.conv" aria-haspopup="menu">
                         <x-icon name="replace" :size="15" class="text-fg-3" />Convert to<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" />
                     </button>
-                    <div x-show="taskMenu.conv" x-cloak class="absolute top-0 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:left-0 max-md:right-auto max-md:top-full max-md:mt-1 max-md:ml-0 max-md:mr-0" :class="taskMenu.toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Convert to">
+                    <div x-show="taskMenu.conv" x-cloak x-fit-sub class="absolute top-0 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:left-0 max-md:right-auto max-md:top-full max-md:mt-1 max-md:ml-0 max-md:mr-0" :class="taskMenu.toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Convert to">
                         <button type="button" role="menuitem" class="{{ $row }}" @click="taskMenu = null; bulkConvertTask()"><x-icon name="circle-check" :size="15" class="text-fg-3" />Task</button>
                         <button type="button" role="menuitem" class="{{ $row }}" @click="taskMenu = null; bulkConvertMilestone()"><x-icon name="diamond" :size="15" class="text-fg-3" />Milestone</button>
                         <div class="my-1 border-t border-line" role="separator"></div>
@@ -64,7 +64,7 @@
                     <button type="button" role="menuitem" class="{{ $row }}" @click="taskMenu.conv = $event.pointerType === 'mouse' ? true : !taskMenu.conv" :aria-expanded="taskMenu.conv" aria-haspopup="menu">
                         <x-icon name="replace" :size="15" class="text-fg-3" />Convert to<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" />
                     </button>
-                    <div x-show="taskMenu.conv" x-cloak class="absolute top-0 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:left-0 max-md:right-auto max-md:top-full max-md:mt-1 max-md:ml-0 max-md:mr-0" :class="taskMenu.toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Convert to">
+                    <div x-show="taskMenu.conv" x-cloak x-fit-sub class="absolute top-0 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:left-0 max-md:right-auto max-md:top-full max-md:mt-1 max-md:ml-0 max-md:mr-0" :class="taskMenu.toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Convert to">
                         <button type="button" role="menuitemradio" :aria-checked="!taskMenu.t.milestone && !taskMenu.t.parent" class="{{ $row }}"
                                 @click="const t = taskMenu.t; taskMenu = null; t.parent ? $store.tasks.setParent(t, null) : t.milestone && ($store.tasks.setMilestone(t, false), window.dispatchEvent(new CustomEvent('app-toast', { detail: '“' + t.title + '” is a task again' })))">
                             <span class="w-[15px] text-accent"><x-icon name="check" :size="15" x-show="!taskMenu.t.milestone && !taskMenu.t.parent" /></span><x-icon name="circle-check" :size="15" class="text-fg-3" />Task

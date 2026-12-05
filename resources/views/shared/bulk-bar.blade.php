@@ -94,7 +94,7 @@
                 <button type="button" role="menuitem" class="{{ $item }}" @click="$event.pointerType === 'mouse' ? openConv($el.parentElement) : (conv ? (conv = false) : openConv($el.parentElement))" :aria-expanded="conv" aria-haspopup="menu">
                     <x-icon name="replace" :size="15" class="text-fg-3" />Convert to<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" />
                 </button>
-                <div x-show="conv" x-cloak class="absolute bottom-0 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:right-0 max-md:left-auto max-md:bottom-full max-md:mb-1 max-md:ml-0 max-md:mr-0"
+                <div x-show="conv" x-cloak x-fit-sub class="absolute bottom-0 w-44 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:right-0 max-md:left-auto max-md:bottom-full max-md:mb-1 max-md:ml-0 max-md:mr-0"
                      :class="toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Convert to">
                     <button type="button" role="menuitem" class="{{ $item }}" @click="close(); bulkConvertTask()"><x-icon name="circle-check" :size="15" class="text-fg-3" />Task</button>
                     <button type="button" role="menuitem" class="{{ $item }}" @click="close(); bulkConvertMilestone()"><x-icon name="diamond" :size="15" class="text-fg-3" />Milestone</button>

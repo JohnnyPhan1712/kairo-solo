@@ -23,7 +23,7 @@
                         <button type="button" role="menuitem" class="{{ $row }}" @click="docMenu.mv = $event.pointerType === 'mouse' ? true : !docMenu.mv" :aria-expanded="docMenu.mv" aria-haspopup="menu">
                             <x-icon name="folder-input" :size="15" class="text-fg-3" />Move to<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" />
                         </button>
-                        <div x-show="docMenu.mv" x-cloak class="absolute top-0 max-h-72 w-56 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:left-0 max-md:right-auto max-md:top-full max-md:mt-1 max-md:ml-0 max-md:mr-0" :class="docMenu.toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Move to">
+                        <div x-show="docMenu.mv" x-cloak x-fit-sub class="absolute top-0 max-h-72 w-56 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:left-0 max-md:right-auto max-md:top-full max-md:mt-1 max-md:ml-0 max-md:mr-0" :class="docMenu.toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Move to">
                             <template x-for="t in bulkDocMoveTargets" :key="t.to">
                                 <button type="button" role="menuitem" class="{{ $row }}" @click="docMenu = null; bulkDocMove(t.to)">
                                     <template x-if="t.route"><span class="dot-route ml-0.5 mr-0.5 shrink-0" :data-route="t.route"></span></template>
@@ -73,7 +73,7 @@
                         <button type="button" role="menuitem" class="{{ $row }}" @click="docMenu.mv = $event.pointerType === 'mouse' ? true : !docMenu.mv" :aria-expanded="docMenu.mv" aria-haspopup="menu">
                             <x-icon name="folder-input" :size="15" class="text-fg-3" />Move to<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" />
                         </button>
-                        <div x-show="docMenu.mv" x-cloak class="absolute top-0 max-h-72 w-56 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:left-0 max-md:right-auto max-md:top-full max-md:mt-1 max-md:ml-0 max-md:mr-0" :class="docMenu.toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Move to">
+                        <div x-show="docMenu.mv" x-cloak x-fit-sub class="absolute top-0 max-h-72 w-56 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:left-0 max-md:right-auto max-md:top-full max-md:mt-1 max-md:ml-0 max-md:mr-0" :class="docMenu.toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Move to">
                             <template x-for="t in pageMoveTargets(docMenu.item.page)" :key="t.to">
                                 <button type="button" role="menuitem" class="{{ $row }}" @click="const p = docMenu.item.page; docMenu = null; movePage(p, t.to)">
                                     <template x-if="t.route"><span class="dot-route ml-0.5 mr-0.5 shrink-0" :data-route="t.route"></span></template>
@@ -117,7 +117,7 @@
                     <button type="button" role="menuitem" class="{{ $row }}" @click="docMenu.mv = $event.pointerType === 'mouse' ? true : !docMenu.mv" :aria-expanded="docMenu.mv" aria-haspopup="menu">
                         <x-icon name="folder-input" :size="15" class="text-fg-3" />Move to<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" />
                     </button>
-                    <div x-show="docMenu.mv" x-cloak class="absolute top-0 max-h-72 w-56 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:left-0 max-md:right-auto max-md:top-full max-md:mt-1 max-md:ml-0 max-md:mr-0" :class="docMenu.toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Move to">
+                    <div x-show="docMenu.mv" x-cloak x-fit-sub class="absolute top-0 max-h-72 w-56 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:left-0 max-md:right-auto max-md:top-full max-md:mt-1 max-md:ml-0 max-md:mr-0" :class="docMenu.toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Move to">
                         <template x-for="t in moveTargets(docMenu.item)" :key="t.to">
                             <button type="button" role="menuitem" class="{{ $row }}" @click="const it = docMenu.item; docMenu = null; moveFile(it, t.to)">
                                 <template x-if="t.route"><span class="dot-route ml-0.5 mr-0.5 shrink-0" :data-route="t.route"></span></template>

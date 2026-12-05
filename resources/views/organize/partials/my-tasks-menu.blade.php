@@ -16,7 +16,7 @@
             <button type="button" role="menuitem" class="{{ $row }}" @click="close(); mail = true">Add tasks via email</button>
             <div class="relative" @mouseenter="sub = true" @mouseleave="sub = false">
                 <button type="button" role="menuitem" class="{{ $row }}" @click="sub = !sub" :aria-expanded="sub" aria-haspopup="menu">Sync/Export<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
-                <div x-show="sub" x-cloak class="absolute left-full top-0 ml-1 w-60 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" role="menu" aria-label="Sync/Export">
+                <div x-show="sub" x-cloak x-fit-sub class="absolute left-full top-0 ml-1 w-60 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" role="menu" aria-label="Sync/Export">
                     <button type="button" role="menuitem" class="{{ $row }}" @click="close(); $dispatch('open-settings', 'integrations')"><x-icon name="calendar" :size="15" class="text-fg-3" />Google Calendar</button>
                     <button type="button" role="menuitem" class="{{ $row }}" @click="close(); exp = { rows: 'all', cols: 'all', subs: false }">CSV</button>
                     <button type="button" role="menuitem" class="{{ $row }}" @click="close(); printView()">Print</button>

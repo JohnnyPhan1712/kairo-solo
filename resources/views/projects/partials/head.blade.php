@@ -43,7 +43,7 @@
                                     <div class="my-1 border-t border-line"></div>
                                     <div class="relative" @mouseenter="sub = 'color'">
                                         <button type="button" role="menuitem" class="{{ $row }}" @click="sub = sub === 'color' ? '' : 'color'" :aria-expanded="sub === 'color'" aria-haspopup="menu"><span class="dot-route ml-0.5 mr-0.5 size-3.5"></span>Set color<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
-                                        <div x-show="sub === 'color'" x-cloak class="{{ $fly }} p-3" role="menu" aria-label="Project color">
+                                        <div x-show="sub === 'color'" x-cloak x-fit-sub class="{{ $fly }} p-3" role="menu" aria-label="Project color">
                                             <p class="mb-2 text-[13px] font-semibold">Color</p>
                                             <x-ink-grid value="color" pick="(c) => { setColor(c); close() }" />
                                         </div>
@@ -56,7 +56,7 @@
                                 @if ($editable)
                                     <div class="relative" @mouseenter="sub = 'import'">
                                         <button type="button" role="menuitem" class="{{ $row }}" @click="sub = sub === 'import' ? '' : 'import'" :aria-expanded="sub === 'import'" aria-haspopup="menu"><x-icon name="file-up" :size="15" class="text-fg-3" />Import<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
-                                        <div x-show="sub === 'import'" x-cloak class="{{ $fly }} w-44" role="menu" aria-label="Import">
+                                        <div x-show="sub === 'import'" x-cloak x-fit-sub class="{{ $fly }} w-44" role="menu" aria-label="Import">
                                             <button type="button" role="menuitem" class="{{ $row }}" @click="close(); imp = true"><x-icon name="table" :size="15" class="text-fg-3" />CSV</button>
                                         </div>
                                     </div>
@@ -64,7 +64,7 @@
                                 @endif
                                 <div class="relative" @mouseenter="sub = 'export'">
                                     <button type="button" role="menuitem" class="{{ $row }}" @click="sub = sub === 'export' ? '' : 'export'" :aria-expanded="sub === 'export'" aria-haspopup="menu"><x-icon name="file-down" :size="15" class="text-fg-3" />Export or sync<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
-                                    <div x-show="sub === 'export'" x-cloak class="{{ $fly }} w-52" role="menu" aria-label="Export or sync">
+                                    <div x-show="sub === 'export'" x-cloak x-fit-sub class="{{ $fly }} w-52" role="menu" aria-label="Export or sync">
                                         <p class="px-2 pb-1 pt-1.5 text-[11px] font-semibold text-fg-3">Export</p>
                                         <button type="button" role="menuitem" class="{{ $row }}" @click="close(); exp = { rows: 'all', cols: 'all', subs: false }"><x-icon name="table" :size="15" class="text-fg-3" />Project tasks CSV</button>
                                         <div class="my-1 border-t border-line"></div>
@@ -139,7 +139,7 @@
                         @endforeach
                         <li class="relative mt-1 border-t border-line pt-1" x-show="$store.overview.drafts.length" x-data="{ sub: false }" @mouseenter="sub = true" @mouseleave="sub = false">
                             <button type="button" role="menuitem" class="{{ $row }}" @click="sub = !sub" :aria-expanded="sub" aria-haspopup="menu">View drafts<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
-                            <ul x-show="sub" x-cloak class="{{ $fly }} max-h-72 w-64 overflow-y-auto" role="menu" aria-label="Drafts">
+                            <ul x-show="sub" x-cloak x-fit-sub class="{{ $fly }} max-h-72 w-64 overflow-y-auto" role="menu" aria-label="Drafts">
                                 <template x-for="d in $store.overview.drafts" :key="d.id">
                                     <li><a role="menuitem" :href="'/status-drafts/' + d.id" class="flex flex-col rounded-md px-2 py-1.5 hover:bg-hover"><span class="truncate font-semibold" x-text="d.title || 'Status update - ' + new Date(d.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })"></span><span class="text-[12px] text-fg-3" x-text="'Created by ' + d.by"></span></a></li>
                                 </template>

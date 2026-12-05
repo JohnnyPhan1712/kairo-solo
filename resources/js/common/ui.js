@@ -23,6 +23,26 @@ import { avIndex } from './utils.js';
 window.avIndex = avIndex; // read by <x-avatar-js>
 
 export default function register(Alpine) {
+    // 2026-12-06: menu con mở cạnh dòng cha (Move to ›, Convert to ›...) luôn nằm trong cửa sổ: thấp hơn cửa sổ thì cuộn bên trong,
+    // tràn mép thì dịch vào. ResizeObserver báo cả lúc x-show vừa hiện menu (cỡ 0 → cỡ thật).
+    Alpine.directive('fit-sub', (el, _, { cleanup }) => {
+        const M = 8;
+        const fit = () => {
+            el.style.translate = '';
+            el.style.maxHeight = '';
+            if (!el.getBoundingClientRect().height) return;
+            if (el.scrollHeight > innerHeight - 2 * M) Object.assign(el.style, { maxHeight: `${innerHeight - 2 * M}px`, overflowY: 'auto' });
+            const r = el.getBoundingClientRect();
+            const shift = (lo, hi, max) => (hi > max - M ? max - M - hi : 0) || (lo < M ? M - lo : 0);
+            const dx = shift(r.left, r.right, innerWidth);
+            const dy = shift(r.top, r.bottom, innerHeight);
+            if (dx || dy) el.style.translate = `${dx}px ${dy}px`;
+        };
+        const ro = new ResizeObserver(fit);
+        ro.observe(el);
+        cleanup(() => ro.disconnect());
+    });
+
     Alpine.data('popover', (opts = {}) => ({
         open: false,
         pos: '',

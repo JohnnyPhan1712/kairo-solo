@@ -22,7 +22,7 @@
             <button type="button" role="menuitem" class="{{ $row }}" @mouseenter="mv = false" @click="close(); copyPageLink({{ $p }})"><x-icon name="link" :size="15" class="text-fg-3" />Copy link</button>
             <div x-show="ed && pageMoveTargets({{ $p }}).length" class="relative" @mouseenter="openMv(true)">
                 <button type="button" role="menuitem" class="{{ $row }}" @click="openMv(!mv)" :aria-expanded="mv" aria-haspopup="menu"><x-icon name="folder-input" :size="15" class="text-fg-3" />Move to<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
-                <div x-show="mv" x-cloak class="absolute top-0 max-h-72 w-56 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" :class="toLeft ? 'right-full mr-1' : 'left-full ml-1'" role="menu" aria-label="Move to">
+                <div x-show="mv" x-cloak x-fit-sub class="absolute top-0 max-h-72 w-56 overflow-y-auto rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)] max-md:left-0 max-md:right-auto max-md:top-full max-md:mt-1 max-md:ml-0 max-md:mr-0" :class="toLeft ? 'md:right-full md:mr-1' : 'md:left-full md:ml-1'" role="menu" aria-label="Move to">
                     <template x-for="t in pageMoveTargets({{ $p }})" :key="t.to">
                         <button type="button" role="menuitem" class="{{ $row }}" @click="close(); movePage({{ $p }}, t.to)">
                             <template x-if="t.route"><span class="dot-route ml-0.5 mr-0.5 shrink-0" :data-route="t.route"></span></template>
@@ -35,7 +35,7 @@
             @if ($head)
                 <div x-show="ed" class="relative" @mouseenter="sub = true; mv = false" @mouseleave="sub = false">
                     <button type="button" role="menuitem" class="{{ $row }}" @click="sub = !sub" :aria-expanded="sub" aria-haspopup="menu"><x-icon name="move-horizontal" :size="15" class="text-fg-3" />Width options<x-icon name="chevron-right" :size="14" class="ml-auto text-fg-3" /></button>
-                    <div x-show="sub" x-cloak class="absolute right-full top-0 mr-1 w-40 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" role="menu" aria-label="Width options">
+                    <div x-show="sub" x-cloak x-fit-sub class="absolute right-full top-0 mr-1 w-40 rounded-lg border border-line-strong bg-raised p-1 shadow-[0_18px_40px_-10px_var(--shade)]" role="menu" aria-label="Width options">
                         @foreach ([false => 'Narrow view', true => 'Wide view'] as $wide => $label)
                             <button type="button" role="menuitemradio" :aria-checked="!!{{ $p }}.wide === {{ $wide ? 'true' : 'false' }}" class="{{ $row }}" @click="{{ $p }}.wide = {{ $wide ? 'true' : 'false' }}; close()">
                                 <x-icon name="check" :size="14" class="text-fg-2" x-bind:class="!!{{ $p }}.wide !== {{ $wide ? 'true' : 'false' }} && 'invisible'" />{{ $label }}
