@@ -7,7 +7,7 @@
     $pop = 'panel-slide absolute top-full right-0 z-40 mt-1.5 rounded-lg border border-line-strong bg-raised shadow-[0_18px_40px_-10px_var(--shade)]';
     $sorts = ['due' => 'Due date', 'alpha' => 'Alphabetical', 'project' => 'Project'];
 @endphp
-<aside x-show="tray" x-cloak class="w-80 shrink-0 border-l border-line flex flex-col min-h-0" aria-label="Unscheduled tasks" id="{{ $id }}"
+<aside x-show="tray" x-cloak class="w-80 shrink-0 border-l border-line flex flex-col min-h-0 max-md:fixed max-md:inset-x-0 max-md:top-12 max-md:bottom-0 max-md:z-30 max-md:w-full max-md:border-l-0 max-md:bg-bg" aria-label="Unscheduled tasks" id="{{ $id }}"
        x-data="{ filter: { projects: [], calendars: [] }, sort: 'due', menu: null,
                  flip(key, v) { const l = this.filter[key]; this.filter[key] = l.includes(v) ? l.filter((x) => x !== v) : [...l, v] },
                  get filters() { return this.filter.projects.length + this.filter.calendars.length },

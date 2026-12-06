@@ -12,10 +12,10 @@
 @endphp
 <template x-if="sheet && sheet.groups.length">
     <div class="overflow-x-auto" tabindex="0" role="region" aria-label="{{ $label }}">
-        {{-- table-fixed: cột tên 32%, các cột ngày, Billable, Total chia đều phần còn lại (tối thiểu 96px); hẹp hơn thì cuộn ngang --}}
+        {{-- table-fixed: cột tên 32% (điện thoại 192px để còn thấy cột ngày), các cột ngày, Billable, Total chia đều phần còn lại (tối thiểu 96px); hẹp hơn thì cuộn ngang --}}
         <table class="w-full table-fixed border-separate border-spacing-0 text-[13px]" :style="{ minWidth: 240 + sheet.days.length * 96 + 208 + 'px' }">
             <colgroup>
-                <col class="w-[32%]">
+                <col class="w-[32%] max-md:w-48">
                 <template x-for="d in sheet.days" :key="d.day"><col></template>
                 <col><col>
             </colgroup>

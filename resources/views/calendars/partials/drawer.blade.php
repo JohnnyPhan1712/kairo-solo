@@ -6,7 +6,7 @@
 <aside x-cloak x-show="drawer" x-data="calendarDrawer" x-effect="drawer && load()"
        class="panel-slide fixed top-12 right-0 bottom-0 z-30 w-[440px] max-w-full border-l border-line bg-panel flex flex-col min-h-0 shadow-[-18px_0_40px_-20px_var(--shade)]" aria-label="Calendars">
     {{-- Đợt 26 như SP: nút › ở mép trái giữa ngăn để thu ngăn lại --}}
-    <button type="button" class="absolute left-0 top-1/2 z-20 grid h-12 w-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-md border border-line-strong bg-raised text-fg-2 hover:text-fg" @click="drawer = false" aria-label="Hide calendars" title="Hide calendars"><x-icon name="chevron-right" :size="14" /></button>
+    <button type="button" class="absolute left-0 top-1/2 z-20 grid max-md:hidden h-12 w-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-md border border-line-strong bg-raised text-fg-2 hover:text-fg" @click="drawer = false" aria-label="Hide calendars" title="Hide calendars"><x-icon name="chevron-right" :size="14" /></button>
     {{-- Đợt 26 như SP: không có hàng tiêu đề; nút + (thêm lịch) nằm cuối hàng tab, mở Settings › Integrations --}}
     <div x-show="sources && !sources.length" class="p-5">
         <x-empty icon="calendar-x" title="No calendars yet" text="Add the .ics link of your timetable, for example the one Moodle gives you, and its events show up here." />

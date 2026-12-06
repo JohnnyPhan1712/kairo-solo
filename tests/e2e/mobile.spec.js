@@ -114,3 +114,21 @@ test('nhấn giữ hàng việc mở menu ngữ cảnh', async ({ page }) => {
     await row.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true, clientX: at.x, clientY: at.y });
     await expect(page.getByRole('menu').filter({ visible: true }).first()).toBeVisible();
 });
+
+// Thanh Unscheduled của Planner phủ cả màn (rộng 320px cạnh lưới thì lưới chỉ còn ~55px); ngăn Lịch, ngăn lịch ngày không có
+// nút › ở mép (đóng bằng nút trên thanh trên)
+test('Unscheduled phủ màn hình, ngăn bên không có nút › ở mép', async ({ page }) => {
+    await page.goto('/planner');
+    await settle(page);
+    await page.getByRole('button', { name: /^Unscheduled/ }).click();
+    const tray = page.getByRole('complementary', { name: 'Unscheduled tasks' });
+    await expect(tray).toBeVisible();
+    const box = await tray.boundingBox();
+    expect([Math.round(box.x), Math.round(box.width)]).toEqual([0, 375]);
+    await page.getByRole('button', { name: 'Calendars', exact: true }).click();
+    await expect(page.getByRole('complementary', { name: 'Calendars' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Hide calendars' })).toBeHidden();
+    await page.getByRole('button', { name: "Today's schedule" }).click();
+    await expect(page.locator('#day-panel')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Hide schedule' })).toBeHidden();
+});
