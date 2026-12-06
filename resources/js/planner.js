@@ -247,6 +247,7 @@ export default function initPlanner(root, sync = null) {
         eventStartEditable: true,
         eventDurationEditable: true,
         eventOverlap: true,
+        slotEventOverlap: false,
         eventInteractive: true,
         droppable: true,
         forceEventDuration: true,
