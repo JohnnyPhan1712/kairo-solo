@@ -1,0 +1,285 @@
+@startuml
+mainframe sd Seq_UC10.01_QuanLyTepVaLink
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng\n(Chủ My tasks /\nBiên tập trở lên)" as USER #White
+boundary "GUI_Documents\n/ Chi tiết việc" as UI #White
+control "DocumentController" as CTRL #White
+control "DocumentService" as SVC #White
+entity ": attachments" as DB_ATT #White
+entity ": pages" as DB_PAGE #White
+entity ": projects /\nusers" as DB_OWNER #White
+entity ": audit_logs" as DB_AUD #White
+
+USER -> UI: Mở tab Documents hoặc mục Attachments\ncủa việc
+activate UI
+UI -> CTRL: GET /documents?project={id}
+activate CTRL
+CTRL -> SVC: Lấy tệp, link, đoạn trích 300 ký tự\ncủa page và danh sách Category
+activate SVC
+SVC -> DB_ATT: Truy vấn tệp, link (inline = false)
+activate DB_ATT
+DB_ATT -->> SVC: Danh sách attachments
+deactivate DB_ATT
+SVC -> DB_PAGE: Truy vấn danh sách page\n(bỏ biên bản meeting, chỉ lấy đoạn trích)
+activate DB_PAGE
+DB_PAGE -->> SVC: Danh sách page
+deactivate DB_PAGE
+SVC -> DB_OWNER: Đọc cột JSON doc_categories
+activate DB_OWNER
+DB_OWNER -->> SVC: Danh sách Category
+deactivate DB_OWNER
+SVC -->> CTRL: Dữ liệu Documents
+deactivate SVC
+CTRL -->> UI: 200 OK (JSON Documents)
+deactivate CTRL
+UI -> UI: Hiển thị dạng List hoặc Card\n(hỗ trợ Filter, Group, Subgroup, Sort)
+deactivate UI
+
+group alt Thêm tài liệu mới (Upload / Markdown / Link / Gắn page)
+    note over of USER: [Tải tệp .md / .markdown lên Documents (BR10.04)]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Chọn hoặc kéo thả tệp .md vào Documents
+    activate UI
+    UI -> UI: Tách Markdown thành nội dung page\n(tiêu đề lấy dòng tiêu đề đầu hoặc tên tệp)
+    deactivate UI
+    ref over USER, DB_AUD : Seq_UC10.02_TaoSoanXoaPageGhimTab (UC10.02): Tạo và mở page mới từ tệp Markdown
+else
+    note over of USER: [Tải tệp đính kèm lên (Upload a file / kéo thả, BR10.01)]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Chọn hoặc thả tệp (Documents / panel việc / page)
+    activate UI
+    UI -> CTRL: POST /documents (hoặc\n/tasks/{task}/attachments)
+    activate CTRL
+    CTRL -> CTRL: Kiểm AttachmentPolicy\n(Chỉ xem ở dự án trả 403)
+    CTRL -> SVC: upload(nơi chứa, tệp tải lên)
+    activate SVC
+    SVC -> SVC: Kiểm tên (không chứa dấu gạch chéo), dung lượng <= 100 MB,\nđuôi tệp và finfo MIME (chặn SVG, HTML, script, thực thi)
+    deactivate SVC
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra tệp tải lên (BR10.01)
+        note over of USER: [Tệp hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        activate CTRL
+        activate SVC
+        SVC -> SVC: Lưu tệp vật lý ngoài thư mục public/
+        SVC -> DB_ATT: Thêm bản ghi attachments (kind = file)
+        activate DB_ATT
+        DB_ATT -->> SVC: Bản ghi mới
+        deactivate DB_ATT
+        SVC -->> CTRL: Dữ liệu tệp đã lưu
+        deactivate SVC
+        CTRL -->> UI: 201 Created (attachment)
+        deactivate CTRL
+        activate UI
+        UI -> UI: Cập nhật danh sách List / Card
+        deactivate UI
+    else
+        note over of USER: [Sai loại, quá 100 MB (hoặc giới hạn PHP) hay finfo chặn]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        activate CTRL
+        activate SVC
+        SVC -->> CTRL: Lỗi hợp lệ (kèm giới hạn thật nếu quá PHP)
+        deactivate SVC
+        CTRL -->> UI: 422 Unprocessable Entity
+        deactivate CTRL
+        activate UI
+        UI -> UI: Báo lỗi, không lưu tệp
+        deactivate UI
+    end
+else
+    note over of USER: [Thêm liên kết (Add a link, BR10.01)]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Chọn Add a link, nhập URL và tên
+    activate UI
+    UI -> CTRL: POST /documents (hoặc /tasks/{task}/attachments)
+    activate CTRL
+    CTRL -> SVC: addLink(nơi chứa, url, tên)
+    activate SVC
+    SVC -> SVC: Kiểm URL chỉ nhận http:// hoặc https://\n(trống tên lấy tên máy chủ; sai trả 422)
+    SVC -> DB_ATT: Thêm bản ghi attachments (kind = link)
+    activate DB_ATT
+    DB_ATT -->> SVC: Bản ghi link mới
+    deactivate DB_ATT
+    SVC -->> CTRL: Dữ liệu liên kết
+    deactivate SVC
+    CTRL -->> UI: 201 Created (link)
+    deactivate CTRL
+    UI -> UI: Hiển thị liên kết mới
+    deactivate UI
+else
+    note over of USER: [Gắn page chia sẻ chỉ đọc (Attach a page / Add page, BR10.01)]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Chọn Attach a page (việc) hoặc\nAdd page (Documents dự án)
+    activate UI
+    UI -> CTRL: POST /tasks/{task}/attachments\nhoặc POST /documents (page_id)
+    activate CTRL
+    CTRL -> DB_PAGE: Kiểm phạm vi page (page dự án cùng dự án;\npage cá nhân chỉ chủ gắn; sai trả 403)
+    activate DB_PAGE
+    DB_PAGE -->> CTRL: Page hợp lệ
+    deactivate DB_PAGE
+    CTRL -> SVC: Tạo liên kết nội bộ /pages/{id}/view
+    activate SVC
+    SVC -> DB_ATT: Thêm bản ghi attachments\n(kind = link, url = /pages/{id}/view)
+    activate DB_ATT
+    DB_ATT -->> SVC: Liên kết chia sẻ chỉ đọc
+    deactivate DB_ATT
+    SVC -->> CTRL: Bản ghi mới
+    deactivate SVC
+    CTRL -->> UI: 201 Created (người xem nơi gắn đọc được page)
+    deactivate CTRL
+    deactivate UI
+end
+
+group opt Xem hoặc tải tệp đính kèm an toàn (BR10.01)
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Bấm xem hoặc tải tệp
+    activate UI
+    UI -> CTRL: GET /attachments/{attachment}
+    activate CTRL
+    CTRL -> DB_ATT: Kiểm quyền xem (AttachmentPolicy)\nvà đọc đường dẫn tệp
+    activate DB_ATT
+    DB_ATT -->> CTRL: Thông tin tệp
+    deactivate DB_ATT
+    CTRL -->> UI: Trả tệp kèm X-Content-Type-Options: nosniff\nvà CSP: sandbox (trừ PDF; chỉ mở thẳng ảnh web và PDF)
+    deactivate CTRL
+    deactivate UI
+end
+
+group opt Quản lý danh mục Category và thao tác dòng (Rename, Move to, Remove)
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    group alt Loại thao tác quản lý
+        note over of USER: [Thêm / sửa Category (POST / PUT /doc-categories, BR10.01)]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        USER -> UI: Thêm option tại ô Category hoặc Edit field
+        activate UI
+        UI -> CTRL: POST /doc-categories hoặc\nPUT /doc-categories
+        activate CTRL
+        CTRL -> SVC: addCategory (khóa dòng chủ, trùng tên dùng cũ)\nhoặc saveCategories (giữ option người khác vừa thêm)
+        activate SVC
+        SVC -> DB_OWNER: Cập nhật cột JSON doc_categories
+        activate DB_OWNER
+        DB_OWNER -->> SVC: Đã lưu
+        deactivate DB_OWNER
+        SVC -> DB_ATT: Đặt về No category nếu xóa option
+        activate DB_ATT
+        DB_ATT -->> SVC: Đã cập nhật
+        deactivate DB_ATT
+        SVC -->> CTRL: Danh sách Category mới
+        deactivate SVC
+        CTRL -->> UI: 200 OK
+        deactivate CTRL
+        deactivate UI
+    else
+        note over of USER: [Đổi tên tệp / link (Rename)]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        USER -> UI: Chọn Rename tại menu dòng, nhập tên mới
+        activate UI
+        UI -> CTRL: PATCH /attachments/{attachment}
+        activate CTRL
+        CTRL -> SVC: updateAttachment\n(tệp giữ đuôi, link đổi tiêu đề)
+        activate SVC
+        SVC -> DB_ATT: Cập nhật name / category
+        activate DB_ATT
+        DB_ATT -->> SVC: Đã lưu
+        deactivate DB_ATT
+        SVC -->> CTRL: Attachment đã cập nhật
+        deactivate SVC
+        CTRL -->> UI: 200 OK
+        deactivate CTRL
+        deactivate UI
+    else
+        note over of USER: [Chuyển nơi chứa (Move to, BR10.01)]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        USER -> UI: Chọn Move to và nơi chứa đích
+        activate UI
+        UI -> CTRL: POST /attachments/{attachment}/move
+        activate CTRL
+        CTRL -> SVC: moveAttachment (kiểm nằm thẳng ở dự án/My files,\nquyền đích hợp lệ; tệp gắn việc/page trả 422)
+        activate SVC
+        SVC -> DB_ATT: Đổi attachable_type/id, xóa category\n(không ghi audit_logs)
+        activate DB_ATT
+        DB_ATT -->> SVC: Đã chuyển
+        deactivate DB_ATT
+        SVC -->> CTRL: Thành công
+        deactivate SVC
+        CTRL -->> UI: 200 OK (toast Undo tại trình duyệt)
+        deactivate CTRL
+        deactivate UI
+    else
+        note over of USER: [Xóa mềm tài liệu (Remove, BR15.07)]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        USER -> UI: Chọn Remove tại menu dòng
+        activate UI
+        UI -> CTRL: DELETE /attachments/{attachment}
+        activate CTRL
+        CTRL -> SVC: deleteAttachment (trong AuditService::batch)
+        activate SVC
+        SVC -> DB_ATT: Đánh dấu xóa mềm (deleted_at)
+        activate DB_ATT
+        DB_ATT -->> SVC: Đã xóa mềm
+        deactivate DB_ATT
+        SVC -> DB_AUD: Ghi nhật ký xóa theo lô batch_id
+        activate DB_AUD
+        DB_AUD -->> SVC: Đã ghi lô
+        deactivate DB_AUD
+        SVC -->> CTRL: Trả batch_id
+        deactivate SVC
+        CTRL -->> UI: 200 OK (batch_id, vào Trash)
+        deactivate CTRL
+        UI -> UI: Gỡ dòng, hiện toast Undo
+        deactivate UI
+        ref over USER, DB_AUD : Seq_UC15.01_HoanTacThaoTacVuaLam (UC15.01): Hoàn tác xóa tài liệu theo batch_id
+    end
+end
+
+group opt Chọn nhiều và thao tác hàng loạt (Ctrl/Cmd+click, Shift+click, BR10.01)
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Chọn nhiều mục, dùng thanh nổi "N item(s) selected"\n(Move to, Category, Rename, Copy links, Delete)\nhoặc menu chuột phải của nhóm
+    activate UI
+    UI -> CTRL: Gọi lần lượt thao tác của từng mục hợp lệ\n(move, đặt Category, DELETE); bỏ qua tệp gắn việc/page\nvà mục không đủ quyền
+    activate CTRL
+    CTRL -> SVC: moveAttachment / movePage / deleteAttachment / deletePage\ntừng mục (Move to đích sai hoặc đã ở đó trả 422)
+    activate SVC
+    SVC -->> CTRL: Kết quả từng mục (batch_id nếu có ghi audit_logs)
+    deactivate SVC
+    CTRL -->> UI: 200 OK (hoặc 422 cho mục không hợp lệ)
+    deactivate CTRL
+    UI -> UI: Bỏ vùng chọn, hiện 1 toast Undo chung\n(có page thì hỏi xác nhận gọn trước khi xóa)
+    deactivate UI
+end
+
+@enduml

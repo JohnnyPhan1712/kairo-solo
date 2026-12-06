@@ -1,0 +1,137 @@
+@startuml
+mainframe sd Seq_UC09.02_GuiTraLoiXoaMessageDuAn
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as U #White
+boundary "GUI_Messages /\nPopup_DraftMessage" as UI #White
+control "MessageController /\nCommentController" as CTRL #White
+control "CommentService &\nHtml::safe" as SVC #White
+entity ": messages" as DB_MSG #White
+entity ": comments" as DB_C #White
+entity ": project_members" as DB_M #White
+entity ": inbox_notifications" as DB_IN #White
+entity ": audit_logs" as DB_A #White
+
+U -> UI: Mở tab Messages của dự án\n(hoặc chọn '+ Create -> Message' trên thanh trên)
+activate UI
+UI -> CTRL: GET /projects/{project}/messages
+activate CTRL
+CTRL -> DB_MSG: Lấy danh sách message xếp theo\nlast_activity_at giảm dần
+activate DB_MSG
+DB_MSG -->> CTRL: Danh sách message và số trả lời
+deactivate DB_MSG
+CTRL -->> UI: Trả danh sách message
+deactivate CTRL
+UI -->> U: Hiển thị tab Messages\n(Chỉ xem / dự án lưu trữ chỉ đọc)
+deactivate UI
+
+group alt Gửi, trả lời và xóa message của dự án (BR09.01)
+    note over of U: [Gửi message mới (Biên tập trở lên, dự án chưa lưu trữ)]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Nhập Subject (≤255) và nội dung editor\n(định dạng, tệp, emoji, @mention), bấm Send / Ctrl+Enter
+    activate UI
+    UI -> CTRL: POST /projects/{project}/messages\n(title, body) [MessageController::store]
+    activate CTRL
+    CTRL -> CTRL: Kiểm tra MessagePolicy (Biên tập+, chưa lưu trữ -> 403)\nvà validate Subject + nội dung (thiếu -> 422)
+    CTRL -> SVC: send(project, author, title, body)
+    activate SVC
+    SVC -> DB_M: Lấy thành viên dự án để lọc @mention hợp lệ
+    activate DB_M
+    DB_M -->> SVC: Danh sách thành viên hiện tại
+    deactivate DB_M
+    SVC -> DB_MSG: Lọc HTML bằng Html::safe, lưu message mới\n(body, body_text, mentions, last_activity_at)
+    activate DB_MSG
+    DB_MSG -->> SVC: Message mới tạo
+    deactivate DB_MSG
+    SVC -> DB_IN: Tạo dòng 'mention' cho người được nhắc và\ndòng 'message' cho mọi thành viên khác
+    activate DB_IN
+    DB_IN -->> SVC: Đã tạo thông báo Inbox
+    deactivate DB_IN
+    SVC -> DB_A: Ghi audit_logs gửi message
+    activate DB_A
+    DB_A -->> SVC: Xác nhận
+    deactivate DB_A
+    SVC -->> CTRL: Message mới tạo
+    deactivate SVC
+    CTRL -->> UI: Trả message mới
+    deactivate CTRL
+    UI -->> U: Đưa message lên đầu danh sách,\nhiện toast 'Message sent to the members of ...'
+    deactivate UI
+else
+    note over of U: [Trả lời message (Commenter trở lên, chỉ một cấp)]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Soạn phản hồi dưới message và gửi
+    activate UI
+    UI -> CTRL: POST /messages/{message}/comments\n(body) [CommentController::reply]
+    activate CTRL
+    CTRL -> SVC: add() kiểm tra quyền Commenter+, lọc Html::safe
+    activate SVC
+    SVC -> DB_M: Lọc @mention thuộc thành viên hiện tại
+    activate DB_M
+    DB_M -->> SVC: Thành viên được nhắc
+    deactivate DB_M
+    SVC -> DB_C: Lưu bình luận gắn comments.message_id
+    activate DB_C
+    DB_C -->> SVC: Bản ghi phản hồi mới
+    deactivate DB_C
+    SVC -> DB_MSG: Cập nhật messages.last_activity_at = hiện tại
+    activate DB_MSG
+    DB_MSG -->> SVC: Xác nhận cập nhật
+    deactivate DB_MSG
+    SVC -> DB_IN: Tạo dòng 'mention' cho người được nhắc và\ndòng 'message' cho tác giả message + người đã trả lời
+    activate DB_IN
+    DB_IN -->> SVC: Đã tạo thông báo Inbox
+    deactivate DB_IN
+    SVC -> DB_A: Ghi audit_logs phản hồi message
+    activate DB_A
+    DB_A -->> SVC: Xác nhận
+    deactivate DB_A
+    SVC -->> CTRL: Phản hồi mới tạo
+    deactivate SVC
+    CTRL -->> UI: Trả phản hồi mới
+    deactivate CTRL
+    UI -->> U: Hiện phản hồi dưới message,\nđưa message lên đầu danh sách
+    deactivate UI
+else
+    note over of U: [Xóa message (chỉ người viết còn quyền Biên tập trở lên)]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Chọn xóa message và xác nhận
+    activate UI
+    UI -> CTRL: DELETE /messages/{message}\n[MessageController::destroy]
+    activate CTRL
+    CTRL -> SVC: delete() trong AuditService::batch\n(kiểm tra đúng tác giả và còn Biên tập+)
+    activate SVC
+    SVC -> DB_MSG: Xóa mềm message (deleted_at)
+    activate DB_MSG
+    DB_MSG -->> SVC: Xác nhận
+    deactivate DB_MSG
+    SVC -> DB_C: Xóa mềm toàn bộ trả lời thuộc message trong cùng lô
+    activate DB_C
+    DB_C -->> SVC: Xác nhận xóa kèm
+    deactivate DB_C
+    SVC -> DB_A: Ghi lô nhật ký xóa message (batch_id)
+    activate DB_A
+    DB_A -->> SVC: batch_id
+    deactivate DB_A
+    SVC -->> CTRL: batch_id
+    deactivate SVC
+    CTRL -->> UI: Trả kết quả + batch_id
+    deactivate CTRL
+    UI -->> U: Ẩn message (vào Trash - BR15.07)\nvà hiện toast Undo
+    deactivate UI
+end
+
+ref over U, DB_A : Seq_UC15.01_HoanTacThaoTacVuaLam (UC15.01): Hoàn tác xóa message (Undo)
+
+@enduml

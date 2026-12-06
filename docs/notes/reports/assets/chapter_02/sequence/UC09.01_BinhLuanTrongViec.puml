@@ -1,0 +1,128 @@
+@startuml
+mainframe sd Seq_UC09.01_BinhLuanTrongViec
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng\n(Commenter+)" as U #White
+boundary "Panel_TaskDetail\n(Tab Comments)" as UI #White
+control "CommentController" as CTRL #White
+control "CommentPolicy /\nCommentService" as SVC #White
+control "Html::safe" as HTML #White
+entity ": comments" as DB_C #White
+entity ": task_collaborators /\nproject_members" as DB_CM #White
+entity ": inbox_notifications" as DB_IN #White
+entity ": audit_logs" as DB_A #White
+
+U -> UI: Mở panel chi tiết việc dự án,\nchọn tab Comments
+activate UI
+UI -> CTRL: GET /tasks/{task}/comments
+activate CTRL
+CTRL -> DB_C: Lấy danh sách bình luận phẳng của việc
+activate DB_C
+DB_C -->> CTRL: Danh sách bình luận (kèm tác giả, edited_at)
+deactivate DB_C
+CTRL -->> UI: Trả JSON bình luận
+deactivate CTRL
+UI -->> U: Hiển thị bình luận\n(Chỉ xem / dự án lưu trữ ẩn ô soạn; việc cá nhân không có)
+deactivate UI
+
+group alt Thao tác bình luận trong việc dự án (BR09.01, BR02.04)
+    note over of U: [Gửi bình luận mới (kèm @mention thành viên dự án)]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Soạn nội dung trong editor (gõ '@' chọn thành viên;\nCommenter không có nút ảnh/tệp), bấm Send / Ctrl+Enter
+    activate UI
+    UI -> CTRL: POST /tasks/{task}/comments (body)
+    activate CTRL
+    CTRL -> SVC: Kiểm tra CommentPolicy (việc dự án chưa lưu trữ,\nvai trò Commenter trở lên; sai trả 403)
+    activate SVC
+    SVC -> HTML: Lọc HTML an toàn (tối đa 65535 ký tự)\nvà trích xuất body_text
+    activate HTML
+    HTML -->> SVC: HTML sạch + chữ thuần (rỗng không ảnh -> 422)
+    deactivate HTML
+    SVC -> DB_CM: Lọc danh sách @mention là thành viên hiện tại\nvà lấy danh sách collaborators của việc
+    activate DB_CM
+    DB_CM -->> SVC: Danh sách mentions và collaborators hợp lệ
+    deactivate DB_CM
+    SVC -> DB_C: Lưu bình luận mới (body, body_text, mentions)
+    activate DB_C
+    DB_C -->> SVC: Bình luận mới tạo
+    deactivate DB_C
+    SVC -> DB_IN: notify(): tạo dòng 'mention' cho người được nhắc;\ndòng 'comment' cho người phụ trách, người tạo,\ncollaborators/người đã bình luận (trừ tác giả & đã nhắc)
+    activate DB_IN
+    DB_IN -->> SVC: Đã tạo thông báo Inbox
+    deactivate DB_IN
+    SVC -> DB_A: Ghi audit_logs tạo bình luận
+    activate DB_A
+    DB_A -->> SVC: Xác nhận
+    deactivate DB_A
+    SVC -->> CTRL: Bình luận mới tạo
+    deactivate SVC
+    CTRL -->> UI: Trả bình luận mới (hoặc 422 'Write something first.')
+    deactivate CTRL
+    UI -->> U: Hiển thị bình luận ở cuối danh sách
+    deactivate UI
+else
+    note over of U: [Sửa bình luận của chính mình]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Chọn Edit, chỉnh nội dung và lưu
+    activate UI
+    UI -> CTRL: PATCH /comments/{comment} (body)
+    activate CTRL
+    CTRL -> SVC: Kiểm tra đúng tác giả và còn quyền Commenter+
+    activate SVC
+    SVC -> HTML: Lọc HTML an toàn và trích body_text
+    activate HTML
+    HTML -->> SVC: Nội dung đã lọc
+    deactivate HTML
+    SVC -> DB_C: Nếu nội dung sau lọc thay đổi:\ncập nhật body, body_text, mentions và đặt edited_at
+    activate DB_C
+    DB_C -->> SVC: Bình luận đã cập nhật
+    deactivate DB_C
+    SVC -> DB_A: Ghi audit_logs sửa bình luận
+    activate DB_A
+    DB_A -->> SVC: Xác nhận
+    deactivate DB_A
+    SVC -->> CTRL: Bình luận đã sửa
+    deactivate SVC
+    CTRL -->> UI: Trả bình luận đã cập nhật
+    deactivate CTRL
+    UI -->> U: Cập nhật nội dung kèm nhãn '(edited)'
+    deactivate UI
+else
+    note over of U: [Xóa mềm bình luận của chính mình]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Chọn Delete bình luận của mình
+    activate UI
+    UI -> CTRL: DELETE /comments/{comment}
+    activate CTRL
+    CTRL -> SVC: delete() trong AuditService::batch\n(kiểm tra đúng tác giả và còn quyền Commenter+)
+    activate SVC
+    SVC -> DB_C: Xóa mềm bình luận (deleted_at)
+    activate DB_C
+    DB_C -->> SVC: Xác nhận xóa mềm
+    deactivate DB_C
+    SVC -> DB_A: Ghi lô nhật ký xóa bình luận (batch_id)
+    activate DB_A
+    DB_A -->> SVC: batch_id
+    deactivate DB_A
+    SVC -->> CTRL: batch_id
+    deactivate SVC
+    CTRL -->> UI: Trả kết quả + batch_id
+    deactivate CTRL
+    UI -->> U: Ẩn bình luận và hiện toast Undo (BR15.04)
+    deactivate UI
+end
+
+ref over U, DB_A : Seq_UC15.01_HoanTacThaoTacVuaLam (UC15.01): Hoàn tác xóa bình luận (Undo)
+
+@enduml

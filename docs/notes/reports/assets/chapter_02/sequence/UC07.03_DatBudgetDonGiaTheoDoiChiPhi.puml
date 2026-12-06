@@ -85,7 +85,7 @@ else
     deactivate UI
 end
 
-group opt Theo dõi chi phí và tiến độ ngân sách trên Dashboard (BR07.03, BR11.03)
+group opt Theo dõi chi phí và tiến độ ngân sách trên Dashboard (BR07.03, BR08.01)
     autonumber stop
     OWNER -[hidden]-> DB_INB
     autonumber resume "<b>##."

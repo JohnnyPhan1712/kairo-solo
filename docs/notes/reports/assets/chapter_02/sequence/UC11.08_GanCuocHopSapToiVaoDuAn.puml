@@ -1,0 +1,75 @@
+@startuml
+mainframe sd Seq_UC11.08_GanCuocHopSapToiVaoDuAn
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USER #White
+boundary "GUI_Upcoming\n(My tasks)" as UI #White
+control "MeetingScheduleController" as CTRL #White
+control "MeetingScheduleService" as SVC #White
+entity ": calendar_events" as DB_CE #White
+entity ": project_members" as DB_PM #White
+entity ": project_meetings" as DB_PMTG #White
+
+USER -> UI: Mở menu dòng của cuộc họp sắp tới (chưa thuộc dự án)\ntại khung Upcoming của My tasks, chọn Add to project
+activate UI
+UI -->> USER: Mở hộp chọn dự án\n(chỉ các dự án chưa lưu trữ mà mình là Biên tập trở lên)
+deactivate UI
+
+USER -> UI: Chọn dự án đích và bấm Add
+activate UI
+UI -> CTRL: POST /meetings/upcoming\n(calendar_event_id, project_id; throttle 60 lần/phút)
+activate CTRL
+CTRL -> SVC: attach(user, calendar_event_id, project_id)
+activate SVC
+SVC -> DB_CE: Kiểm sự kiện thuộc lịch của chính người dùng (sai -> 404)\nvà là cuộc họp sắp tới chưa kết thúc (is_meeting = true)
+activate DB_CE
+DB_CE -->> SVC: Dữ liệu sự kiện lịch
+deactivate DB_CE
+SVC -> DB_PM: Kiểm quyền Biên tập trở lên ở dự án đích chưa lưu trữ
+activate DB_PM
+DB_PM -->> SVC: Kết quả kiểm tra quyền
+deactivate DB_PM
+deactivate SVC
+deactivate CTRL
+deactivate UI
+
+group alt Kết quả kiểm tra sự kiện và quyền dự án (BR11.09, BR11.11)
+    note over of USER: [Hợp lệ]
+    autonumber stop
+    USER -[hidden]-> DB_PMTG
+    autonumber resume "<b>##."
+    activate CTRL
+    activate SVC
+    SVC -> DB_PMTG: Kiểm uid + recurrence_id đã thuộc dự án chưa;\nchưa có thì lưu bản chụp (tên, giờ, link, khách, Organizer);\nđã thuộc dự án thì giữ nguyên không đổi người tổ chức
+    activate DB_PMTG
+    DB_PMTG -->> SVC: Bản ghi project_meetings
+    deactivate DB_PMTG
+    SVC -->> CTRL: Thông tin cuộc họp của dự án
+    deactivate SVC
+    CTRL -->> UI: 200 OK
+    deactivate CTRL
+    activate UI
+    UI -> UI: Gắn nhãn dự án vào dòng Upcoming, toast "Added to [dự án]"\n(thành viên thấy ở Upcoming dự án; Record/Meet tự vào dự án)
+    deactivate UI
+else
+    note over of USER: [Sự kiện không phải của mình (404), hết hạn hoặc không sửa được dự án (422)]
+    autonumber stop
+    USER -[hidden]-> DB_PMTG
+    autonumber resume "<b>##."
+    activate CTRL
+    activate SVC
+    SVC -->> CTRL: Lỗi 404 Not Found hoặc 422 Unprocessable Entity
+    deactivate SVC
+    CTRL -->> UI: Trả mã lỗi (404 / 422)
+    deactivate CTRL
+    activate UI
+    UI -> UI: Hiển thị thông báo lỗi, không thay đổi dữ liệu
+    deactivate UI
+end
+
+@enduml

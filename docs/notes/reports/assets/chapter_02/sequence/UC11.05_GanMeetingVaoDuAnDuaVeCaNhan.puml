@@ -1,0 +1,127 @@
+@startuml
+mainframe sd Seq_UC11.05_GanMeetingVaoDuAnDuaVeCaNhan
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USER #White
+boundary "GUI_Meetings /\nMeetingDetail" as UI #White
+control "MeetingController" as CTRL #White
+control "MeetingService" as SVC #White
+entity ": meetings" as DB_MTG #White
+entity ": pages" as DB_PAGE #White
+entity ": project_members" as DB_PM #White
+
+group alt Chọn hướng chuyển đổi phạm vi của meeting (BR11.01, BR11.02)
+    note over of USER: [Gắn meeting vào dự án (Move to project / Add meeting recap)]
+    autonumber stop
+    USER -[hidden]-> DB_PM
+    autonumber resume "<b>##."
+    USER -> UI: Chọn Move to project (menu dòng / ô chọn trang meeting)\nhoặc bấm Add meeting recap ở dự án và chọn meeting cá nhân
+    activate UI
+    UI -> CTRL: PATCH /meetings/{meeting} (project_id = {project})
+    activate CTRL
+    CTRL -> CTRL: Kiểm MeetingPolicy::update trên meeting hiện tại
+    CTRL -> SVC: setProject(meeting, user, project_id)
+    activate SVC
+    SVC -> DB_PM: Kiểm người dùng có quyền Biên tập trở lên\nở dự án đích chưa lưu trữ
+    activate DB_PM
+    DB_PM -->> SVC: Kết quả kiểm tra vai trò dự án đích
+    deactivate DB_PM
+    deactivate SVC
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra quyền ở dự án đích
+        note over of USER: [Đủ quyền Biên tập trở lên ở dự án chưa lưu trữ]
+        autonumber stop
+        USER -[hidden]-> DB_PM
+        autonumber resume "<b>##."
+        activate CTRL
+        activate SVC
+        SVC -> DB_MTG: Cập nhật meetings.project_id = {project}
+        activate DB_MTG
+        DB_MTG -->> SVC: Đã cập nhật meeting
+        deactivate DB_MTG
+        SVC -> DB_PAGE: Chuyển page biên bản theo meeting\n(project_id = {project}, user_id = null, category = null)
+        activate DB_PAGE
+        DB_PAGE -->> SVC: Đã chuyển biên bản
+        deactivate DB_PAGE
+        SVC -->> CTRL: Meeting đã gắn dự án + danh sách người gán được mới
+        deactivate SVC
+        CTRL -->> UI: 200 OK (thành viên dự án xem được;\ngợi ý gán được cho thành viên dự án)
+        deactivate CTRL
+    else
+        note over of USER: [Không đủ quyền sửa dự án đích hoặc dự án đã lưu trữ]
+        autonumber stop
+        USER -[hidden]-> DB_PM
+        autonumber resume "<b>##."
+        activate CTRL
+        activate SVC
+        SVC -->> CTRL: Từ chối chuyển dự án
+        deactivate SVC
+        CTRL -->> UI: 422 "You can only move a meeting to a project you can edit."
+        deactivate CTRL
+        activate UI
+        UI -> UI: Hiển thị thông báo lỗi, giữ nguyên nơi chứa cũ
+        deactivate UI
+    end
+else
+    note over of USER: [Đưa meeting về cá nhân (Make private)]
+    autonumber stop
+    USER -[hidden]-> DB_PM
+    autonumber resume "<b>##."
+    USER -> UI: Chọn Make private (hoặc chọn Private ở trang meeting)
+    activate UI
+    UI -> CTRL: PATCH /meetings/{meeting} (project_id = null)
+    activate CTRL
+    CTRL -> SVC: setProject(meeting, user, null)
+    activate SVC
+    SVC -> DB_MTG: Kiểm người thao tác là người tạo (meetings.user_id = user)
+    activate DB_MTG
+    DB_MTG -->> SVC: Kết quả kiểm tra người tạo
+    deactivate DB_MTG
+    deactivate SVC
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra quyền đưa về cá nhân (BR11.01)
+        note over of USER: [Đúng là người tạo meeting]
+        autonumber stop
+        USER -[hidden]-> DB_PM
+        autonumber resume "<b>##."
+        activate CTRL
+        activate SVC
+        SVC -> DB_MTG: Cập nhật meetings.project_id = null
+        activate DB_MTG
+        DB_MTG -->> SVC: Đã cập nhật
+        deactivate DB_MTG
+        SVC -> DB_PAGE: Chuyển page biên bản về cá nhân\n(project_id = null, user_id = creator, category = null)
+        activate DB_PAGE
+        DB_PAGE -->> SVC: Đã chuyển về cá nhân
+        deactivate DB_PAGE
+        SVC -->> CTRL: Meeting đã chuyển Private
+        deactivate SVC
+        CTRL -->> UI: 200 OK (chỉ người tạo xem được)
+        deactivate CTRL
+    else
+        note over of USER: [Không phải người tạo meeting]
+        autonumber stop
+        USER -[hidden]-> DB_PM
+        autonumber resume "<b>##."
+        activate CTRL
+        activate SVC
+        SVC -->> CTRL: Từ chối chuyển về cá nhân
+        deactivate SVC
+        CTRL -->> UI: 422 Unprocessable Entity
+        deactivate CTRL
+        activate UI
+        UI -> UI: Báo lỗi, giữ nguyên dự án hiện tại
+        deactivate UI
+    end
+end
+
+@enduml

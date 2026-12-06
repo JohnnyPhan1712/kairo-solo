@@ -100,7 +100,7 @@ else
         deactivate UI
     end
 else
-    note over of USER: [Mục Account: Email phụ (BR09.11) & Log out other sessions]
+    note over of USER: [Mục Account: Email phụ (BR13.11) & Log out other sessions]
     autonumber stop
     USER -[hidden]-> DB_AWAY
     autonumber resume "<b>##."
@@ -183,7 +183,7 @@ else
         UI -->> USER : Cập nhật số giờ/ngày, tổng giờ/tuần và báo toast
         deactivate UI
     end
-    ref over USER, DB_AWAY : Seq_UC09.07_DangKyLichKeHoachVaoUngDungLich (UC09.07): Tạo, làm mới hoặc tắt link iCal lịch kế hoạch
+    ref over USER, DB_AWAY : Seq_UC13.07_DangKyLichKeHoachVaoUngDungLich (UC13.07): Tạo, làm mới hoặc tắt link iCal lịch kế hoạch
 else
     note over of USER: [Mục Navigation (ẩn/hiện, sắp xếp mục thanh bên)]
     autonumber stop

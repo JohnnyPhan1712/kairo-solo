@@ -44,7 +44,7 @@ group alt Thao tác sửa, xóa khối giờ hoặc xử lý khối lỡ
         autonumber resume "<b>##."
         activate CTRL
         activate SVC
-        SVC -> DB_BLK: Cập nhật start_at, end_at\n(không ghi audit_logs, BR06.02)
+        SVC -> DB_BLK: Cập nhật start_at, end_at\n(không ghi audit_logs, BR15.01)
         activate DB_BLK
         DB_BLK -->> SVC: Khối đã cập nhật
         deactivate DB_BLK
@@ -72,7 +72,7 @@ group alt Thao tác sửa, xóa khối giờ hoặc xử lý khối lỡ
         deactivate UI
     end
 else
-    note over of USER: [Xóa khối giờ (nút X trên khối, BR06.02, BR12.07)]
+    note over of USER: [Xóa khối giờ (nút X trên khối, BR06.02, BR15.07)]
     autonumber stop
     USER -[hidden]-> DB_AUD
     autonumber resume "<b>##."
@@ -97,7 +97,7 @@ else
     deactivate CTRL
     UI -> UI: Gỡ khối (việc hết khối về khay Unscheduled),\nhiện toast có nút Undo
     deactivate UI
-    ref over USER, DB_AUD : Seq_UC12.01_HoanTacThaoTacVuaLam (UC12.01): Hoàn tác khôi phục đúng khối giờ theo batch_id
+    ref over USER, DB_AUD : Seq_UC15.01_HoanTacThaoTacVuaLam (UC15.01): Hoàn tác khôi phục đúng khối giờ theo batch_id
 else
     note over of USER: [Xử lý khối lỡ (BR06.07 — trạng thái suy ra khi mọi khối đã end_at <= now)]
     autonumber stop

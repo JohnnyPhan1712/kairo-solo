@@ -1,0 +1,119 @@
+@startuml
+mainframe sd Seq_UC14.03_HoanTacThaoTacCuaAgent
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USR #White
+actor "Ứng dụng MCP" as MCP #White
+control "KairoServer" as SRV #White
+control "UndoTool" as TOOL #White
+control "AuditService" as AUDIT #White
+entity ": audit_logs" as DB_LOG #White
+entity ": tasks / pages" as DB_OBJ #White
+
+USR -> MCP: Yêu cầu hoàn tác thay đổi vừa thực hiện
+activate MCP
+MCP -> SRV: POST /mcp (tools/call: undo, batch_id)
+activate SRV
+SRV -> TOOL: Chuyển yêu cầu tới UndoTool::handle
+activate TOOL
+TOOL -> TOOL: Validate batch_id (định dạng UUID)
+TOOL -> AUDIT: undo(batch_id, user, MCP_UNDO_SECONDS = 600)
+activate AUDIT
+AUDIT -> DB_LOG: Truy vấn tất cả dòng nhật ký của batch_id
+activate DB_LOG
+DB_LOG -->> AUDIT: Danh sách dòng của lô (xếp theo id)
+deactivate DB_LOG
+
+AUDIT -> AUDIT: Kiểm tra quy tắc hoàn tác MCP (BR14.06):\nkhông phải lô Import, không đổi Chủ dự án,\nđúng người tạo trong 10 phút,\nquyền Biên tập ở mọi dự án trong lô
+AUDIT -> DB_LOG: Kiểm tra changedSince(logs)\n(có thay đổi, bình luận hay việc con sau lô\ncủa bất kỳ ai kể cả chính mình)
+activate DB_LOG
+DB_LOG -->> AUDIT: Kết quả kiểm tra xung đột
+deactivate DB_LOG
+deactivate AUDIT
+deactivate TOOL
+deactivate SRV
+deactivate MCP
+
+group alt Kết quả kiểm tra hoàn tác qua MCP (BR14.06)
+    note over of USR: [Lô không tồn tại, của người khác, quá 10 phút\nhoặc mất quyền Biên tập]
+    autonumber stop
+    USR -[hidden]-> DB_OBJ
+    autonumber resume "<b>##."
+    activate AUDIT
+    AUDIT -->> TOOL: Ném HTTP 403 / 404 (thông điệp gộp chung,\nkhông lộ lô của người khác)
+    deactivate AUDIT
+    activate TOOL
+    TOOL -->> SRV: Ném ValidationException
+    deactivate TOOL
+    activate SRV
+    SRV -->> MCP: Trả lỗi tool (chỉ hoàn tác thay đổi\ncủa mình trong 10 phút qua)
+    deactivate SRV
+    activate MCP
+    MCP -->> USR: Báo không thể hoàn tác thao tác này
+    deactivate MCP
+else
+    note over of USR: [Lô là lần Import CSV (BR14.06)]
+    autonumber stop
+    USR -[hidden]-> DB_OBJ
+    autonumber resume "<b>##."
+    activate AUDIT
+    AUDIT -->> TOOL: Ném HTTP 403 ("Imports can only be undone in Kairo.")
+    deactivate AUDIT
+    activate TOOL
+    TOOL -->> SRV: Ném ValidationException
+    deactivate TOOL
+    activate SRV
+    SRV -->> MCP: Trả lỗi tool từ chối gỡ Import qua MCP
+    deactivate SRV
+    activate MCP
+    MCP -->> USR: Báo cần gỡ Import trực tiếp trên web Kairo
+    deactivate MCP
+else
+    note over of USR: [Có thay đổi sau lô của bất kỳ ai]
+    autonumber stop
+    USR -[hidden]-> DB_OBJ
+    autonumber resume "<b>##."
+    activate AUDIT
+    AUDIT -->> TOOL: Ném HTTP 409 ("Something in it was changed after...")
+    deactivate AUDIT
+    activate TOOL
+    TOOL -->> SRV: Ném ValidationException
+    deactivate TOOL
+    activate SRV
+    SRV -->> MCP: Trả lỗi xung đột, gợi ý lấy lại\ntừ History hoặc Trash trên web
+    deactivate SRV
+    activate MCP
+    MCP -->> USR: Thông báo xung đột và gợi ý dùng web Kairo
+    deactivate MCP
+else
+    note over of USR: [Hợp lệ và không có xung đột (BR15.04)]
+    autonumber stop
+    USR -[hidden]-> DB_OBJ
+    autonumber resume "<b>##."
+    activate AUDIT
+    AUDIT -> DB_OBJ: Mở giao dịch batch, đảo ngược từng dòng\n(mới nhất trước: restore xóa mềm, đặt lại giá trị cũ,\nxóa việc mới tạo, gỡ/gắn phụ thuộc, xóa Inbox của lô)
+    activate DB_OBJ
+    DB_OBJ -->> AUDIT: Đã đảo ngược toàn bộ mục trong lô
+    deactivate DB_OBJ
+    AUDIT -> DB_LOG: Ghi dòng nhật ký hoàn tác (restored / cập nhật)
+    activate DB_LOG
+    DB_LOG -->> AUDIT: Đã lưu nhật ký
+    deactivate DB_LOG
+    AUDIT -->> TOOL: Trả mã lô hoàn tác
+    deactivate AUDIT
+    activate TOOL
+    TOOL -->> SRV: Trả JSON {undone: batch_id}
+    deactivate TOOL
+    activate SRV
+    SRV -->> MCP: Phản hồi hoàn tác thành công
+    deactivate SRV
+    activate MCP
+    MCP -->> USR: Xác nhận đã hoàn tác thay đổi
+    deactivate MCP
+end
+@enduml

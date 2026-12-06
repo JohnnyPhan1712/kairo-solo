@@ -60,8 +60,8 @@ else
     CTRL -> SVC : create(user, data)
     activate SVC
     SVC -> SVC : Đặt status = todo (BR02.01), is_milestone;\nviệc cá nhân giao người tạo, việc dự án để chưa giao
-    SVC -> SVC : Xử lý ngày (TaskDates) và kiểm Field access\ncột due/estimate nếu thuộc dự án (BR03.04)
-    SVC -> DB_FIELD : Mở giao dịch DB: lấy section được chọn hoặc\nsection đầu mặc định (BR03.03) và kiểm field_values
+    SVC -> SVC : Xử lý ngày (TaskDates) và kiểm Field access\ncột due/estimate nếu thuộc dự án (BR04.04)
+    SVC -> DB_FIELD : Mở giao dịch DB: lấy section được chọn hoặc\nsection đầu mặc định (BR04.03) và kiểm field_values
     activate DB_FIELD
     DB_FIELD -->> SVC : Trả thông tin section và các field hợp lệ
     deactivate DB_FIELD

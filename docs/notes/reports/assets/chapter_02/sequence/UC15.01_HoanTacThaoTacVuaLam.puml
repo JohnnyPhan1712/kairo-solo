@@ -1,0 +1,148 @@
+@startuml
+mainframe sd Seq_UC15.01_HoanTacThaoTacVuaLam
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USR #White
+boundary "GUI_ToastUndo\n(store.js / organize.js)" as UI #White
+control "AuditController" as CTRL #White
+control "TaskController" as TCTRL #White
+control "AuditService" as AUDIT #White
+entity ": audit_logs" as DB_LOG #White
+entity ": tasks / inbox_notifications" as DB_OBJ #White
+
+activate UI
+UI -->> USR: Sau thao tác (xóa, hoàn thành, chuyển dự án,\nsửa hàng loạt, kéo thả đổi nhóm/ngày, Import),\nhiện toast Undo ở giữa đáy (6 giây, BR15.05, BR15.06)
+deactivate UI
+
+group alt Phản hồi của người dùng với toast Undo
+    note over of USR: [Không bấm Undo / toast tự ẩn hoặc bị toast sau thay]
+    autonumber stop
+    USR -[hidden]-> DB_OBJ
+    autonumber resume "<b>##."
+    activate UI
+    UI -> UI: Tự ẩn sau 6 giây (tạm dừng khi rê chuột/focus)
+    deactivate UI
+    ref over USR, DB_OBJ : Seq_UC15.04_XemTrashKhoiPhucMucDaXoa (UC15.04): Lấy lại mục xóa mềm từ Trash
+else
+    note over of USR: [Bấm nút Undo hoặc nhấn Ctrl+Z ngoài ô nhập liệu]
+    autonumber stop
+    USR -[hidden]-> DB_OBJ
+    autonumber resume "<b>##."
+    USR -> UI: Bấm Undo hoặc nhấn Ctrl+Z
+    activate UI
+    UI -> UI: Chờ request của thao tác gốc hoàn tất (nếu đang gửi)
+    deactivate UI
+
+    group alt Phân loại cơ chế hoàn tác (BR15.05)
+        note over of USR: [Sửa hàng loạt hoặc kéo thả đổi nhóm/ngày (store.undoable)]
+        autonumber stop
+        USR -[hidden]-> DB_OBJ
+        autonumber resume "<b>##."
+        activate UI
+        UI -> TCTRL: Gửi PATCH /tasks/{task} khôi phục giá trị\nđã chụp trước khi sửa/kéo thả
+        activate TCTRL
+        TCTRL -> DB_OBJ: Cập nhật lại giá trị cũ trên : tasks
+        activate DB_OBJ
+        DB_OBJ -->> TCTRL: Đã cập nhật
+        deactivate DB_OBJ
+        TCTRL -->> UI: Trả dữ liệu việc đã khôi phục
+        deactivate TCTRL
+        UI -->> USR: Cập nhật lại giao diện và hiện toast "Undone"
+        deactivate UI
+    else
+        note over of USR: [Xóa, hoàn thành, chuyển dự án, Import (Undo trên máy chủ)]
+        autonumber stop
+        USR -[hidden]-> DB_OBJ
+        autonumber resume "<b>##."
+        activate UI
+        UI -> CTRL: POST /undo/{batch} (nhiều lô gọi ngược thứ tự)
+        activate CTRL
+        CTRL -> AUDIT: undo(batch, user, UNDO_SECONDS = 60)
+        activate AUDIT
+        AUDIT -> DB_LOG: Lấy toàn bộ dòng nhật ký thuộc batch_id
+        activate DB_LOG
+        DB_LOG -->> AUDIT: Danh sách dòng của lô
+        deactivate DB_LOG
+        AUDIT -> AUDIT: Kiểm tra: nếu lô Import thì chạy undoImport;\nngược lại kiểm đúng người tạo trong 60 giây,\nquyền Biên tập (gồm dự án cũ khi chuyển dự án)
+        AUDIT -> DB_LOG: Kiểm tra changedSince(logs, user.id)\n(có người khác sửa, bình luận hay thêm việc con xen giữa)
+        activate DB_LOG
+        DB_LOG -->> AUDIT: Kết quả kiểm tra xung đột
+        deactivate DB_LOG
+        deactivate AUDIT
+        deactivate CTRL
+        deactivate UI
+
+        group alt Kết quả kiểm tra hoàn tác (BR15.04)
+            note over of USR: [Quá 60 giây, không phải lô của mình hoặc mất quyền/lưu trữ]
+            autonumber stop
+            USR -[hidden]-> DB_OBJ
+            autonumber resume "<b>##."
+            activate AUDIT
+            AUDIT -->> CTRL: Ném HTTP 403 kèm lý do
+            deactivate AUDIT
+            activate CTRL
+            CTRL -->> UI: Trả lỗi 403
+            deactivate CTRL
+            activate UI
+            UI -->> USR: Hiện toast báo lý do không thể Undo
+            deactivate UI
+        else
+            note over of USR: [Người khác đã sửa mục trong lô xen giữa]
+            autonumber stop
+            USR -[hidden]-> DB_OBJ
+            autonumber resume "<b>##."
+            activate AUDIT
+            AUDIT -->> CTRL: Ném HTTP 409 ("Someone changed this,\nso it can't be undone.")
+            deactivate AUDIT
+            activate CTRL
+            CTRL -->> UI: Trả lỗi 409
+            deactivate CTRL
+            activate UI
+            UI -->> USR: Hiện toast báo xung đột chỉnh sửa
+            deactivate UI
+        else
+            note over of USR: [Dữ liệu đã đổi gây vi phạm khóa duy nhất]
+            autonumber stop
+            USR -[hidden]-> DB_OBJ
+            autonumber resume "<b>##."
+            activate AUDIT
+            AUDIT -->> CTRL: Ném HTTP 422
+            deactivate AUDIT
+            activate CTRL
+            CTRL -->> UI: Trả lỗi 422
+            deactivate CTRL
+            activate UI
+            UI -->> USR: Hiện toast báo không thể khôi phục do dữ liệu đã đổi
+            deactivate UI
+        else
+            note over of USR: [Hợp lệ — Đảo ngược toàn bộ lô trong một giao dịch]
+            autonumber stop
+            USR -[hidden]-> DB_OBJ
+            autonumber resume "<b>##."
+            activate AUDIT
+            AUDIT -> DB_OBJ: Đảo ngược từng dòng mới nhất trước:\nrestore xóa mềm / tạo lại mục xóa hẳn từ old_values /\nđặt lại trạng thái, repeat, khối giờ, dự án cũ /\nxóa hẳn lần lặp mới còn nguyên / xóa Inbox unblocked
+            activate DB_OBJ
+            DB_OBJ -->> AUDIT: Đã đảo ngược toàn bộ lô
+            deactivate DB_OBJ
+            AUDIT -> DB_LOG: Ghi dòng restored (hoặc import_undone nếu lô Import)
+            activate DB_LOG
+            DB_LOG -->> AUDIT: Đã lưu nhật ký
+            deactivate DB_LOG
+            AUDIT -->> CTRL: Hoàn tất hoàn tác
+            deactivate AUDIT
+            activate CTRL
+            CTRL -->> UI: Trả JSON {message: "Restored", redirect?}
+            deactivate CTRL
+            activate UI
+            UI -> UI: Tải lại danh sách việc về đúng vị trí cũ
+            UI -->> USR: Hiện toast "Restored" / "Undone"
+            deactivate UI
+        end
+    end
+end
+@enduml

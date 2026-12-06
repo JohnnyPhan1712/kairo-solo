@@ -159,7 +159,7 @@ else
     CTRL -->> UI: 200 OK (cập nhật Actual, hiện toast Undo)
     deactivate CTRL
     deactivate UI
-    ref over USER, DB_AUD : Seq_UC12.01_HoanTacThaoTacVuaLam (UC12.01): Hoàn tác xóa lần ghi giờ theo batch_id (kiểm lại 24h và khóa tuần)
+    ref over USER, DB_AUD : Seq_UC15.01_HoanTacThaoTacVuaLam (UC15.01): Hoàn tác xóa lần ghi giờ theo batch_id (kiểm lại 24h và khóa tuần)
 end
 
 @enduml

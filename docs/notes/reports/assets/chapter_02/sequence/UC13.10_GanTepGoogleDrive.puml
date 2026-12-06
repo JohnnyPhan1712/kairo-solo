@@ -1,0 +1,176 @@
+@startuml
+mainframe sd Seq_UC13.10_GanTepGoogleDrive
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as U #White
+boundary "GUI_DinhKem\n(tasks/drive.js)" as UI #White
+control "GoogleController" as GCTRL #White
+control "GoogleService" as GSVC #White
+control "DocumentController" as DCTRL #White
+actor "Google OAuth /\nGoogle Picker" as GEXT #White
+entity ": google_connections" as DB_GC #White
+entity ": attachments" as DB_ATT #White
+
+U -> UI: Bấm Google Drive ở panel việc,\ncột Attachments hoặc menu Add của Documents
+activate UI
+UI -> GCTRL: GET /google/drive-token?return={đường dẫn đang mở}
+activate GCTRL
+GCTRL -> GCTRL: Kiểm tra cấu hình GOOGLE_API_KEY, GOOGLE_APP_ID\nvà kiểm tra đường dẫn return nội bộ (safeReturn)
+deactivate GCTRL
+deactivate UI
+
+group alt Kiểm tra cấu hình máy chủ và quyền Google Drive (BR13.12)
+    note over of U: [Máy chủ chưa cấu hình GOOGLE_API_KEY hoặc GOOGLE_APP_ID]
+    autonumber stop
+    U -[hidden]-> DB_ATT
+    autonumber resume "<b>##."
+
+    activate UI
+    activate GCTRL
+    GCTRL -->> UI: 503 Service Unavailable\n("Google Drive is not set up on this server")
+    deactivate GCTRL
+    UI -->> U: Hiển thị thông báo chưa cấu hình Google Drive
+    deactivate UI
+else
+    note over of U: [Đã cấu hình máy chủ: kiểm tra kết nối và lấy access token]
+    autonumber stop
+    U -[hidden]-> DB_ATT
+    autonumber resume "<b>##."
+
+    activate GCTRL
+    GCTRL -> DB_GC: Tìm kết nối Google của người dùng
+    activate DB_GC
+    DB_GC -->> GCTRL: Bản ghi google_connections (hoặc null)
+    deactivate DB_GC
+    GCTRL -> GCTRL: Kiểm tra tồn tại, needs_reconnect = false\nvà có scope drive.file (GoogleService::DRIVE_SCOPE)
+    deactivate GCTRL
+
+    group alt Kết quả kiểm tra quyền drive.file và lấy access token ngắn hạn
+        note over of U: [Chưa kết nối, chưa cấp quyền drive.file hoặc cần kết nối lại]
+        autonumber stop
+        U -[hidden]-> DB_ATT
+        autonumber resume "<b>##."
+
+        activate UI
+        activate GCTRL
+        GCTRL -->> UI: 409 Conflict {connect: "/google/connect?drive=1&return=..."}
+        deactivate GCTRL
+        UI -->> U: Chuyển hướng xin riêng scope drive.file\n(include_granted_scopes=true), xong quay về đúng trang và việc
+        deactivate UI
+        ref over U, DB_ATT : Seq_UC13.04_KetNoiCapQuyenNgatKetNoiGoogle (UC13.04): Cấp quyền drive.file qua Google OAuth
+    else
+        note over of U: [Có quyền drive.file: lấy hoặc gia hạn access token]
+        autonumber stop
+        U -[hidden]-> DB_ATT
+        autonumber resume "<b>##."
+
+        activate GCTRL
+        GCTRL -> GSVC: accessToken(connection)
+        activate GSVC
+        GSVC -> GEXT: (Nếu sắp hết hạn) POST /token gia hạn bằng refresh_token
+        activate GEXT
+        GEXT -->> GSVC: Access token mới hoặc lỗi (invalid_grant / lỗi tạm)
+        deactivate GEXT
+        deactivate GSVC
+        deactivate GCTRL
+
+        group alt Kết quả lấy access token cho Google Picker
+            note over of U: [Google báo invalid_grant (quyền bị thu hồi)]
+            autonumber stop
+            U -[hidden]-> DB_ATT
+            autonumber resume "<b>##."
+
+            activate UI
+            activate GCTRL
+            activate GSVC
+            GSVC -> DB_GC: Đánh dấu needs_reconnect = true, xóa access_token
+            activate DB_GC
+            DB_GC -->> GSVC: Đã cập nhật
+            deactivate DB_GC
+            GSVC -->> GCTRL: Ném ReconnectNeeded
+            deactivate GSVC
+            GCTRL -->> UI: 409 Conflict {connect: "/google/connect?drive=1&return=..."}
+            deactivate GCTRL
+            UI -->> U: Chuyển hướng kết nối lại quyền Google Drive
+            deactivate UI
+        else
+            note over of U: [Google tạm lỗi kết nối hoặc 5xx]
+            autonumber stop
+            U -[hidden]-> DB_ATT
+            autonumber resume "<b>##."
+
+            activate UI
+            activate GCTRL
+            activate GSVC
+            GSVC -->> GCTRL: Ném RuntimeException
+            deactivate GSVC
+            GCTRL -->> UI: 502 Bad Gateway {message}
+            deactivate GCTRL
+            UI -->> U: Hiển thị thông báo lỗi kết nối Google
+            deactivate UI
+        else
+            note over of U: [Lấy access token thành công]
+            autonumber stop
+            U -[hidden]-> DB_ATT
+            autonumber resume "<b>##."
+
+            activate UI
+            activate GCTRL
+            activate GSVC
+            GSVC -->> GCTRL: Trả về access token còn hạn (không trả refresh token)
+            deactivate GSVC
+            GCTRL -->> UI: 200 OK {token, apiKey, appId}\n(Cache-Control: no-store)
+            deactivate GCTRL
+            UI -> GEXT: Nạp lười thư viện Google Picker (lần đầu)\nvà mở cửa sổ chọn tệp Google Drive
+            activate GEXT
+            U -> GEXT: Chọn một hoặc nhiều tệp (hoặc bấm Cancel)
+            GEXT -->> UI: Trả danh sách tệp {url, name} (hoặc hủy chọn / lỗi nạp)
+            deactivate GEXT
+            deactivate UI
+
+            group alt Hành động của người dùng trên Google Picker
+                note over of U: [Bấm Cancel hoặc không nạp được thư viện Google]
+                autonumber stop
+                U -[hidden]-> DB_ATT
+                autonumber resume "<b>##."
+
+                activate UI
+                UI -->> U: Đóng Picker (nếu lỗi nạp thì báo lỗi,\nvẫn dùng được Add a link)
+                deactivate UI
+            else
+                note over of U: [Chọn tệp và bấm Select]
+                autonumber stop
+                U -[hidden]-> DB_ATT
+                autonumber resume "<b>##."
+
+                group loop Với mỗi tệp được chọn từ Google Picker
+                    autonumber stop
+                    U -[hidden]-> DB_ATT
+                    autonumber resume "<b>##."
+
+                    activate UI
+                    UI -> DCTRL: POST /tasks/{task}/attachments\n(hoặc POST /documents) {url, name}
+                    activate DCTRL
+                    DCTRL -> DCTRL: Kiểm tra quyền sửa việc / dự án\nvà gọi DocumentService::addLink()
+                    DCTRL -> DB_ATT: Lưu bản ghi attachments (kind = link, url, name)\n(chỉ gắn link, không chép tệp, không đổi quyền Drive, BR13.12)
+                    activate DB_ATT
+                    DB_ATT -->> DCTRL: Bản ghi attachment mới
+                    deactivate DB_ATT
+                    DCTRL -->> UI: 201 Created {attachment}
+                    deactivate DCTRL
+                    deactivate UI
+                end
+
+                activate UI
+                UI -->> U: Hiển thị tệp đính kèm với logo Google Drive\nvà thông báo "N files attached" (hoặc tên tệp)
+                deactivate UI
+            end
+        end
+    end
+end
+@enduml

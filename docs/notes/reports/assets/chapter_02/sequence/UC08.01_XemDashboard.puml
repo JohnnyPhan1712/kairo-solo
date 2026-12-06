@@ -1,0 +1,134 @@
+@startuml
+mainframe sd Seq_UC08.01_XemDashboard
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USR #White
+boundary "GUI_Dashboard" as UI #White
+control "MyTasksController" as CTRL #White
+control "MyTasksService" as SVC #White
+control "TimeEntryService /\nBudgetService" as TIME #White
+entity ": tasks / time_blocks" as DB_TASK #White
+entity ": time_entries /\nproject_budgets" as DB_TIME #White
+entity ": audit_logs / comments" as DB_LOG #White
+
+USR -> UI: Mở tab Dashboard của My tasks hoặc dự án\n(mở thẳng /dashboard trên trình duyệt sẽ chuyển sang ?view=dashboard)
+activate UI
+UI -> UI: Tự nạp hết các trang việc đã xong (GET /tasks/done)\nnếu store chưa đủ dữ liệu
+UI -> CTRL: GET /dashboard (hoặc ?project={id}, JSON)
+activate CTRL
+CTRL -> CTRL: Kiểm tra quyền view dự án (nếu có project)
+CTRL -> SVC: dashboard(user, project?)
+deactivate CTRL
+deactivate UI
+
+group alt Phạm vi Dashboard đang xem (BR08.01)
+    note over of USR: [Dashboard My tasks]
+    autonumber stop
+    USR -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    activate SVC
+    SVC -> DB_TASK: Truy vấn việc giao cho mình (gồm việc con, trừ mốc;\nbỏ việc chưa xong ở dự án lưu trữ) kèm time_blocks
+    activate DB_TASK
+    DB_TASK -->> SVC: Danh sách việc và khối giờ
+    deactivate DB_TASK
+    SVC -> SVC: Tính 4 chỉ số kèm danh sách task_id:\nOverdue, Due in 7 days, Missed blocks, Completed in 7 days
+    SVC -->> CTRL: Dữ liệu thẻ Dashboard My tasks
+    deactivate SVC
+    activate CTRL
+    CTRL -->> UI: Trả JSON số liệu thẻ
+    deactivate CTRL
+
+    group opt Có quyền ghi giờ hoặc đã có giờ trong 14 ngày (BR08.01)
+        autonumber stop
+        USR -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate UI
+        UI -> TIME: GET /time/daily (TimeEntryService::daily)
+        activate TIME
+        TIME -> DB_TIME: Tổng hợp giờ đã ghi 14 ngày gần nhất\n(gồm General work) và tổng This week so far
+        activate DB_TIME
+        DB_TIME -->> TIME: Dữ liệu giờ theo ngày
+        deactivate DB_TIME
+        TIME -->> UI: Trả JSON Time logged per day
+        deactivate TIME
+        deactivate UI
+    end
+
+    activate UI
+    UI -> UI: Tính biểu đồ Incomplete tasks by project / by section\nvà Completed per day (14 ngày) từ store
+    UI -->> USR: Hiển thị Dashboard My tasks đầy đủ
+    deactivate UI
+else
+    note over of USR: [Dashboard Dự án (Chỉ xem trở lên)]
+    autonumber stop
+    USR -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    activate SVC
+    SVC -> DB_TASK: Truy vấn việc cấp trên (trừ mốc) của dự án
+    activate DB_TASK
+    DB_TASK -->> SVC: Danh sách việc dự án
+    deactivate DB_TASK
+    SVC -> DB_LOG: Gọi contributionTable(project) tính Contribution\n(kể cả việc con, Story points, Updates, Comments, Former)
+    activate DB_LOG
+    DB_LOG -->> SVC: Bảng Contribution đầy đủ
+    deactivate DB_LOG
+    SVC -->> CTRL: Trả 4 chỉ số (Progress, Incomplete, Overdue, Due in 7 days)\nvà bảng Contribution
+    deactivate SVC
+    activate CTRL
+    CTRL -->> UI: Trả JSON Dashboard dự án
+    deactivate CTRL
+
+    group opt Dự án bật Time tracking (BR07.01)
+        autonumber stop
+        USR -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate UI
+        UI -> TIME: GET /projects/{project}/time (TimeEntryService::summary)
+        activate TIME
+        TIME -> DB_TIME: Tổng hợp Time by member (Actual vs Estimated)\nvà Hours per week (8 tuần gần nhất)
+        activate DB_TIME
+        DB_TIME -->> TIME: Dữ liệu thống kê giờ dự án
+        deactivate DB_TIME
+        TIME -->> UI: Trả JSON số giờ dự án
+        deactivate TIME
+        deactivate UI
+    end
+
+    group opt Chủ dự án và dự án bật Budget (BR07.03)
+        autonumber stop
+        USR -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate UI
+        UI -> TIME: GET /projects/{project}/budget (BudgetService::summary)
+        activate TIME
+        TIME -> DB_TIME: Tính khối Budget, Cost over time và cột Cost theo đơn giá
+        activate DB_TIME
+        DB_TIME -->> TIME: Dữ liệu ngân sách và chi phí
+        deactivate DB_TIME
+        TIME -->> UI: Trả JSON Budget / Cost
+        deactivate TIME
+        deactivate UI
+    end
+
+    activate UI
+    UI -> UI: Dựng Task completion over time (28 ngày),\nUpcoming milestones (At risk / Overdue) và bảng Contribution
+    UI -->> USR: Hiển thị Dashboard dự án đầy đủ
+    deactivate UI
+end
+
+group opt Xem danh sách việc từ một con số, thanh hoặc ô (Drill-down)
+    autonumber stop
+    USR -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    USR -> UI: Bấm vào chỉ số, cột biểu đồ hoặc ô thành viên
+    activate UI
+    UI -> UI: Mở danh sách giữ đúng các việc tại thời điểm bấm\n(việc mở xếp theo hạn trước, việc xong sau; có nút quay lại)
+    UI -->> USR: Hiển thị danh sách việc (bấm việc mở panel chi tiết;\nbấm tên thành viên có thể chuyển sang Activity UC08.02)
+    deactivate UI
+end
+@enduml

@@ -1,0 +1,142 @@
+@startuml
+mainframe sd Seq_UC15.04_XemTrashKhoiPhucMucDaXoa
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USR #White
+actor "Bộ lập lịch\n(Scheduler)" as CRON #White
+boundary "GUI_Trash" as UI #White
+control "AuditController" as CTRL #White
+control "AuditService" as AUDIT #White
+entity ": audit_logs" as DB_LOG #White
+entity ": tasks / pages /\nprojects / comments" as DB_OBJ #White
+entity ": attachments /\nStorage" as DB_FILE #White
+
+group alt Luồng xem, khôi phục Trash và dọn định kỳ 30 ngày (BR15.07)
+    note over of USR: [Người dùng mở Trash và khôi phục mục mình đã xóa]
+    autonumber stop
+    USR -[hidden]-> DB_FILE
+    autonumber resume "<b>##."
+    USR -> UI: Bấm nút Trash bên phải thanh tìm kiếm
+    activate UI
+    UI -> CTRL: GET /trash (trash)
+    activate CTRL
+    CTRL -> AUDIT: trash(user, place?)
+    activate AUDIT
+    AUDIT -> DB_LOG: Tìm các mục thuộc TRASHABLE do người dùng xóa mềm\nchưa quá 30 ngày và nơi chứa không nằm trong Trash
+    activate DB_LOG
+    DB_LOG -->> AUDIT: Danh sách các lô xóa của người dùng
+    deactivate DB_LOG
+    AUDIT -> DB_OBJ: Nạp chi tiết, tính số ngày còn lại và kiểm blockReason\n(nơi chứa trong Trash, dự án lưu trữ, mất quyền Biên tập/Chủ)
+    activate DB_OBJ
+    DB_OBJ -->> AUDIT: Thông tin mục kèm lý do vô hiệu hóa Restore (nếu có)
+    deactivate DB_OBJ
+    AUDIT -->> CTRL: Danh sách mục trong Trash
+    deactivate AUDIT
+    CTRL -->> UI: Trả view history/trash (kèm taskState cho panel chỉ đọc)
+    deactivate CTRL
+    UI -->> USR: Hiển thị danh sách Trash (hỗ trợ tìm theo tên, lọc theo nơi)
+    deactivate UI
+
+    group opt Xem chi tiết việc trong Trash ở chế độ chỉ đọc
+        autonumber stop
+        USR -[hidden]-> DB_FILE
+        autonumber resume "<b>##."
+        USR -> UI: Bấm một việc trong danh sách Trash
+        activate UI
+        UI -->> USR: Mở panel chỉ đọc với dải "Deleted by you · n days left",\nmô tả chữ thuần, việc con, bình luận, History (không Restore value)
+        deactivate UI
+    end
+
+    USR -> UI: Bấm nút Restore ở một mục hợp lệ
+    activate UI
+    UI -> CTRL: POST /trash/{type}/{id}/restore (restoreFromTrash)
+    activate CTRL
+    CTRL -> AUDIT: restoreFromTrash(type, id, user)
+    activate AUDIT
+    AUDIT -> DB_OBJ: Kiểm quyền Biên tập (dự án: Chủ dự án),\nnơi chứa không trong Trash, dự án chưa lưu trữ
+    activate DB_OBJ
+    DB_OBJ -->> AUDIT: Kết quả kiểm tra điều kiện khôi phục
+    deactivate DB_OBJ
+    deactivate AUDIT
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra khôi phục từ Trash (BR15.07)
+        note over of USR: [Nơi chứa trong Trash, dự án lưu trữ hoặc mất quyền]
+        autonumber stop
+        USR -[hidden]-> DB_FILE
+        autonumber resume "<b>##."
+        activate AUDIT
+        AUDIT -->> CTRL: Ném HTTP 403 kèm lý do ("Restore the ... first."; nút Restore\nđã tắt kèm lý do, gọi thẳng mới tới đây)
+        deactivate AUDIT
+        activate CTRL
+        CTRL -->> UI: Trả lỗi 403
+        deactivate CTRL
+        activate UI
+        UI -->> USR: Hiển thị lý do không thể khôi phục
+        deactivate UI
+    else
+        note over of USR: [Dữ liệu đã đổi gây xung đột khóa duy nhất]
+        autonumber stop
+        USR -[hidden]-> DB_FILE
+        autonumber resume "<b>##."
+        activate AUDIT
+        AUDIT -->> CTRL: Ném HTTP 422
+        deactivate AUDIT
+        activate CTRL
+        CTRL -->> UI: Trả lỗi 422
+        deactivate CTRL
+        activate UI
+        UI -->> USR: Thông báo không thể khôi phục do dữ liệu đã đổi
+        deactivate UI
+    else
+        note over of USR: [Hợp lệ — Khôi phục cả lô xóa kèm]
+        autonumber stop
+        USR -[hidden]-> DB_FILE
+        autonumber resume "<b>##."
+        activate AUDIT
+        AUDIT -> DB_OBJ: Khôi phục mục cha và toàn bộ mục xóa kèm cùng lô\n(việc về section cũ hoặc section đầu; nguồn lịch về kèm\nsự kiện cũ; bỏ assignee/planned_on\nnếu người phụ trách đã rời dự án, BR03.01)
+        activate DB_OBJ
+        DB_OBJ -->> AUDIT: Đã khôi phục cả lô
+        deactivate DB_OBJ
+        AUDIT -> DB_LOG: Ghi dòng nhật ký restored
+        activate DB_LOG
+        DB_LOG -->> AUDIT: Đã ghi
+        deactivate DB_LOG
+        AUDIT -->> CTRL: Hoàn tất khôi phục
+        deactivate AUDIT
+        activate CTRL
+        CTRL -->> UI: Trả JSON {message: "Restored"}
+        deactivate CTRL
+        activate UI
+        UI -> CTRL: GET /trash (JSON) tải lại danh sách Trash
+        activate CTRL
+        CTRL -->> UI: Danh sách Trash mới
+        deactivate CTRL
+        UI -->> USR: Cập nhật danh sách và báo đã khôi phục
+        deactivate UI
+    end
+else
+    note over of USR: [Bộ lập lịch chạy lệnh trash:purge mỗi ngày (BR15.07)]
+    autonumber stop
+    USR -[hidden]-> DB_FILE
+    autonumber resume "<b>##."
+    CRON -> AUDIT: Chạy lệnh trash:purge -> purgeTrash()
+    activate AUDIT
+    AUDIT -> DB_FILE: Tìm tệp quá 30 ngày trong Trash, xóa tệp trên đĩa\nvà xóa hẳn bản ghi : attachments trước
+    activate DB_FILE
+    DB_FILE -->> AUDIT: Đã xóa hẳn tệp quá hạn
+    deactivate DB_FILE
+    AUDIT -> DB_OBJ: Xóa hẳn mục quá 30 ngày theo thứ tự:\nbình luận -> message -> page -> việc -> dự án -> nguồn lịch\n(giữ nguyên : audit_logs cho Activity và Contribution)
+    activate DB_OBJ
+    DB_OBJ -->> AUDIT: Tổng số mục đã xóa hẳn
+    deactivate DB_OBJ
+    AUDIT -->> CRON: Xuất báo cáo số mục đã dọn sạch
+    deactivate AUDIT
+end
+@enduml

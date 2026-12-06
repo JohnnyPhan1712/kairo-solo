@@ -9,7 +9,7 @@ skinparam style strictuml
 
 actor "Người dùng" as USER #White
 boundary "GUI_Planner /\nSchedule" as UI #White
-control "PlannerController" as CTRL #White
+control "PlannerController /\nCalendarEventController" as CTRL #White
 control "PlannerService" as SVC #White
 control "MyTasksService" as MTSVC #White
 entity ": time_blocks" as DB_BLK #White
@@ -124,16 +124,16 @@ group opt Tương tác với sự kiện .ics trên Planner hoặc Schedule
     autonumber resume "<b>##."
     USER -> UI: Bấm sự kiện .ics (chọn Hide/Unhide hoặc Convert to task)
     activate UI
-    UI -> CTRL: Gửi yêu cầu ẩn/hiện sự kiện (CalendarController)\nhoặc chọn Convert to task
+    UI -> CTRL: PATCH /calendar-events/{event} (hidden)\nhoặc chọn Convert to task
     activate CTRL
-    CTRL -> DB_CAL: Cập nhật calendar_events.hidden_at (BR09.04)
+    CTRL -> DB_CAL: Cập nhật calendar_events.hidden_at (BR13.04)
     activate DB_CAL
     DB_CAL -->> CTRL: Đã cập nhật
     deactivate DB_CAL
     CTRL -->> UI: 200 OK (cập nhật hiển thị sự kiện)
     deactivate CTRL
     deactivate UI
-    ref over USER, DB_CAL : Seq_UC09.03_ChuyenSuKienThanhViecAnBoAn (UC09.03): Chuyển sự kiện lịch .ics thành việc
+    ref over USER, DB_CAL : Seq_UC13.03_ChuyenSuKienThanhViecAnBoAn (UC13.03): Chuyển sự kiện lịch .ics thành việc
 end
 
 @enduml

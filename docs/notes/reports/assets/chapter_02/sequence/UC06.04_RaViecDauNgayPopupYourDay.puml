@@ -11,7 +11,7 @@ actor "Người dùng" as USER #White
 boundary "GUI_AppShell /\nPopup YourDay" as UI #White
 control "AppShellComposer" as COMP #White
 control "DayReviewService" as DSVC #White
-control "TaskController /\nProfileController" as CTRL #White
+control "TaskController /\nNotificationController" as CTRL #White
 entity ": users" as DB_USER #White
 entity ": tasks /\ntime_blocks" as DB_TASK #White
 
@@ -115,7 +115,7 @@ group alt Kết quả kiểm tra điều kiện hiển thị popup Your day (BR0
                 autonumber resume "<b>##."
                 USER -> UI: Bấm Don't show this again
                 activate UI
-                UI -> CTRL: Lưu cấu hình tắt day_review (ProfileController)
+                UI -> CTRL: PATCH /settings/notifications (day_review = false)
                 activate CTRL
                 CTRL -> DB_USER: Cập nhật users.day_review = false
                 activate DB_USER

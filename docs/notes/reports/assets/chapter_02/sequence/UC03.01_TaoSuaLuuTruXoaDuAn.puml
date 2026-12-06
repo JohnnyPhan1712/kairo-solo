@@ -1,0 +1,216 @@
+@startuml
+mainframe sd Seq_UC03.01_TaoSuaLuuTruXoaDuAn
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as U #White
+boundary "GUI_Projects &\nTemplateGallery" as UI #White
+control "ProjectController /\nTemplateController" as CTRL #White
+control "ProjectService /\nTemplateService" as SVC #White
+control "StatusDraftController /\nStatusUpdateService" as SCTRL #White
+entity ": projects /\nproject_members" as DB_PM #White
+entity ": views / fields /\ntasks" as DB_VFT #White
+entity ": project_templates" as DB_TPL #White
+entity ": status_drafts /\nstatus_updates /\naudit_logs" as DB_SA #White
+
+U -> UI: Bấm New project (GET /projects/new)
+activate UI
+UI -> CTRL: GET /projects/new
+activate CTRL
+CTRL -> DB_TPL: Lấy danh sách mẫu cá nhân (kèm used_at)
+activate DB_TPL
+DB_TPL -->> CTRL: Danh sách Your templates
+deactivate DB_TPL
+CTRL -->> UI: Hiển thị Template gallery (BR03.10)
+deactivate CTRL
+deactivate UI
+
+group alt Tạo dự án mới từ Template gallery (BR03.08–BR03.10)
+    note over of U: [Chọn Blank project (2 bước: thông tin + chọn views + share)]
+    autonumber stop
+    U -[hidden]-> DB_SA
+    autonumber resume "<b>##."
+    U -> UI: Bước 1: nhập tên (≤100), màu, Work days,\nShare (≤50 email + vai trò); Bước 2: chọn views\n(List bắt buộc, Timesheets, Workload...) & tab mặc định
+    activate UI
+    UI -> CTRL: POST /projects (name, template=blank, color,\nwork_days, views, default_view)
+    activate CTRL
+    CTRL -> CTRL: Kiểm tra tên hợp lệ (rỗng / >100 ký tự trả 422)
+    CTRL -> SVC: ProjectService::create() trong một giao dịch
+    activate SVC
+    SVC -> DB_PM: Tạo dự án và gán người tạo là owner
+    activate DB_PM
+    DB_PM -->> SVC: Dự án mới
+    deactivate DB_PM
+    SVC -> DB_VFT: Dựng sections mặc định (To do, Doing, Done),\nStory points và các tab đã chọn
+    activate DB_VFT
+    DB_VFT -->> SVC: Dữ liệu khởi tạo hoàn tất
+    deactivate DB_VFT
+    SVC -> DB_SA: Ghi audit_logs tạo dự án
+    activate DB_SA
+    DB_SA -->> SVC: Xác nhận
+    deactivate DB_SA
+    SVC -->> CTRL: Dự án mới tạo
+    deactivate SVC
+    CTRL -->> UI: Trả dự án mới (sau đó gửi lời mời Share nếu có;\nlỗi mời không hủy dự án, báo trên trang dự án)
+    deactivate CTRL
+    UI -->> U: Mở trang chi tiết dự án mới
+    deactivate UI
+else
+    note over of U: [Chọn Use template từ mẫu cá nhân kèm ngày bắt đầu]
+    autonumber stop
+    U -[hidden]-> DB_SA
+    autonumber resume "<b>##."
+    U -> UI: Chọn mẫu của mình -> xem trước -> Use template,\nnhập tên, màu, ngày bắt đầu dự án (BR03.09)
+    activate UI
+    UI -> CTRL: POST /projects (name, template, start)
+    activate CTRL
+    CTRL -> CTRL: Kiểm tra mẫu thuộc chính người tạo\n(không phải trả 422)
+    CTRL -> SVC: ProjectService::create() -> TemplateService::apply(\nproject, template, owner, start)
+    activate SVC
+    SVC -> DB_PM: Tạo dự án và gán owner trong một giao dịch
+    activate DB_PM
+    DB_PM -->> SVC: Dự án mới
+    deactivate DB_PM
+    SVC -> DB_VFT: Dựng sections, fields (remap id field trong tab),\ntabs, mốc và việc chưa xong dời ngày theo start_date
+    activate DB_VFT
+    DB_VFT -->> SVC: Dữ liệu dựng từ mẫu
+    deactivate DB_VFT
+    SVC -> DB_TPL: Cập nhật used_at của mẫu dự án
+    activate DB_TPL
+    DB_TPL -->> SVC: Xác nhận
+    deactivate DB_TPL
+    SVC -> DB_SA: Ghi audit_logs tạo dự án từ mẫu
+    activate DB_SA
+    DB_SA -->> SVC: Xác nhận
+    deactivate DB_SA
+    SVC -->> CTRL: Dự án mới tạo
+    deactivate SVC
+    CTRL -->> UI: Trả dự án mới (kèm gửi lời mời nếu có)
+    deactivate CTRL
+    UI -->> U: Mở trang chi tiết dự án mới
+    deactivate UI
+end
+
+group alt Sửa cài đặt, lưu trữ hoặc xóa dự án (Chủ dự án)
+    note over of U: [Sửa tên, Project settings (BR03.03) hoặc mô tả Overview]
+    autonumber stop
+    U -[hidden]-> DB_SA
+    autonumber resume "<b>##."
+    U -> UI: Sửa tên, Due date, Work days, Dependency shift,\nmàu hoặc mô tả dự án ở Overview
+    activate UI
+    UI -> CTRL: PATCH /projects/{project} hoặc\nPATCH /projects/{project}/description
+    activate CTRL
+    CTRL -> CTRL: Kiểm tra ProjectPolicy::manage (cài đặt)\nhoặc edit (mô tả) - không đủ quyền trả 403
+    CTRL -> DB_PM: Cập nhật thông tin dự án
+    activate DB_PM
+    DB_PM -->> CTRL: Dự án đã cập nhật
+    deactivate DB_PM
+    CTRL -> DB_SA: Ghi audit_logs cho cài đặt\n(mô tả dự án không ghi History, BR03.06)
+    activate DB_SA
+    DB_SA -->> CTRL: Xác nhận
+    deactivate DB_SA
+    CTRL -->> UI: Trả dự án đã cập nhật
+    deactivate CTRL
+    UI -->> U: Cập nhật giao diện dự án
+    deactivate UI
+else
+    note over of U: [Lưu trữ hoặc bỏ lưu trữ dự án (BR03.04)]
+    autonumber stop
+    U -[hidden]-> DB_SA
+    autonumber resume "<b>##."
+    U -> UI: Chọn Archive / Unarchive (Chủ dự án)
+    activate UI
+    UI -> CTRL: PATCH /projects/{project} (archived)
+    activate CTRL
+    CTRL -> DB_PM: Kiểm tra quyền chủ và cập nhật archived_at
+    activate DB_PM
+    DB_PM -->> CTRL: Xác nhận
+    deactivate DB_PM
+    CTRL -> DB_SA: Ghi audit_logs lưu trữ / bỏ lưu trữ
+    activate DB_SA
+    DB_SA -->> CTRL: Xác nhận
+    deactivate DB_SA
+    CTRL -->> UI: Trả trạng thái lưu trữ mới
+    deactivate CTRL
+    UI -->> U: Chuyển dự án sang chế độ chỉ đọc,\nẩn khỏi Starred (hoặc mở lại như cũ)
+    deactivate UI
+else
+    note over of U: [Xóa mềm dự án cả lô (BR03.05)]
+    autonumber stop
+    U -[hidden]-> DB_SA
+    autonumber resume "<b>##."
+    U -> UI: Chọn Delete project và xác nhận
+    activate UI
+    UI -> CTRL: DELETE /projects/{project}
+    activate CTRL
+    CTRL -> SVC: delete() trong AuditService::batch
+    activate SVC
+    SVC -> DB_PM: Xóa mềm dự án (deleted_at)
+    activate DB_PM
+    DB_PM -->> SVC: Xác nhận
+    deactivate DB_PM
+    SVC -> DB_VFT: Xóa mềm toàn bộ việc, message, page,\ntệp đính kèm trong cùng lô
+    activate DB_VFT
+    DB_VFT -->> SVC: Xác nhận xóa kèm
+    deactivate DB_VFT
+    SVC -> DB_SA: Ghi lô nhật ký xóa (batch_id)
+    activate DB_SA
+    DB_SA -->> SVC: batch_id
+    deactivate DB_SA
+    SVC -->> CTRL: batch_id
+    deactivate SVC
+    CTRL -->> UI: Chuyển về /projects kèm batch_id
+    deactivate CTRL
+    UI -->> U: Mở danh sách Projects kèm toast Undo\n(dự án vào Trash của Chủ dự án)
+    deactivate UI
+end
+
+group opt Lưu hoặc xóa mẫu dự án (Save as template, BR03.08–BR03.09)
+    autonumber stop
+    U -[hidden]-> DB_SA
+    autonumber resume "<b>##."
+    U -> UI: Chọn Save as template (mọi thành viên,\nchọn Include tasks ≤500 việc) hoặc Delete template
+    activate UI
+    UI -> CTRL: POST /projects/{project}/template hoặc\nDELETE /project-templates/{template}
+    activate CTRL
+    CTRL -> SVC: saveProject() kiểm giới hạn 50 mẫu,\nchụp cấu trúc + việc chưa xong theo ngày tương đối
+    activate SVC
+    SVC -> DB_TPL: Upsert mẫu theo (user_id, name)\nhoặc xóa hẳn mẫu khỏi project_templates
+    activate DB_TPL
+    DB_TPL -->> SVC: Xác nhận (hoặc 422 vượt 50 mẫu / >500 việc)
+    deactivate DB_TPL
+    SVC -->> CTRL: Kết quả lưu / xóa mẫu
+    deactivate SVC
+    CTRL -->> UI: Thông báo kết quả
+    deactivate CTRL
+    UI -->> U: Hiển thị toast thành công / lỗi
+    deactivate UI
+end
+
+group opt Cập nhật trạng thái dự án (Set status & Status drafts, BR03.06–BR03.07)
+    autonumber stop
+    U -[hidden]-> DB_SA
+    autonumber resume "<b>##."
+    U -> UI: Chọn trạng thái (Biên tập+) -> tạo nháp,\nsoạn nội dung/highlights (tự lưu sau 1 giây), bấm Post
+    activate UI
+    UI -> SCTRL: POST /projects/{project}/status-drafts,\nPATCH /status-drafts/{draft}, POST .../post (6 lần/phút)
+    activate SCTRL
+    SCTRL -> DB_SA: Lưu status_drafts -> đăng status_updates,\nxóa nháp, ghi audit_logs và báo Inbox mọi thành viên
+    activate DB_SA
+    DB_SA -->> SCTRL: Bài cập nhật trạng thái mới
+    deactivate DB_SA
+    SCTRL -> DB_PM: Cập nhật projects.status theo bài mới nhất
+    activate DB_PM
+    DB_PM -->> SCTRL: Xác nhận
+    deactivate DB_PM
+    SCTRL -->> UI: Trả bài cập nhật trạng thái mới
+    deactivate SCTRL
+    UI -->> U: Hiển thị nhãn trạng thái mới ở đầu trang dự án
+    deactivate UI
+end
+
+@enduml

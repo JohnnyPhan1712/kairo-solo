@@ -44,7 +44,7 @@ else
     activate CTRL
     CTRL -> SVC : delete(task)
     activate SVC
-    SVC -> AUDIT : batch(fn => task->delete())\n[mở lô giao dịch với một batch_id duy nhất, BR12.07]
+    SVC -> AUDIT : batch(fn => task->delete())\n[mở lô giao dịch với một batch_id duy nhất, BR15.07]
     activate AUDIT
     AUDIT -> DB_TASK : Xóa mềm (đặt deleted_at) việc chính\nvà cascade xóa mềm toàn bộ việc con
     activate DB_TASK
@@ -77,14 +77,14 @@ else
         autonumber stop
         USER -[hidden]-> DB_AUDIT
         autonumber resume "<b>##."
-        ref over USER, DB_AUDIT : Seq_UC12.01_HoanTacThaoTacVuaLam (UC12.01): Hoàn tác lô xóa (khôi phục việc, việc con, bình luận, tệp và phụ thuộc)
+        ref over USER, DB_AUDIT : Seq_UC15.01_HoanTacThaoTacVuaLam (UC15.01): Hoàn tác lô xóa (khôi phục việc, việc con, bình luận, tệp và phụ thuộc)
     end
 
     group opt Phát hiện muộn sau khi toast đã ẩn (trong 30 ngày)
         autonumber stop
         USER -[hidden]-> DB_AUDIT
         autonumber resume "<b>##."
-        ref over USER, DB_AUDIT : Seq_UC12.04_XemTrashKhoiPhucMucDaXoa (UC12.04): Khôi phục từ Trash hoặc Chủ dự án Restore ở Activity
+        ref over USER, DB_AUDIT : Seq_UC15.04_XemTrashKhoiPhucMucDaXoa (UC15.04): Khôi phục từ Trash hoặc Chủ dự án Restore ở Activity
     end
 end
 @enduml

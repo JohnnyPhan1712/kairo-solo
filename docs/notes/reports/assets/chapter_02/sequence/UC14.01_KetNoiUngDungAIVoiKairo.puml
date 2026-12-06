@@ -1,0 +1,153 @@
+@startuml
+mainframe sd Seq_UC14.01_KetNoiUngDungAIVoiKairo
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USR #White
+actor "Ứng dụng MCP" as MCP #White
+boundary "GUI_McpAuthorize" as UI #White
+control "OAuthRegisterController" as REG #White
+control "Passport OAuth" as OAUTH #White
+entity ": oauth_clients" as DB_CLIENT #White
+entity ": oauth_auth_codes" as DB_CODE #White
+entity ": oauth_access_tokens" as DB_TOK #White
+
+USR -> MCP: Thêm kết nối Kairo (URL /mcp)
+activate MCP
+MCP -> OAUTH: GET /.well-known/oauth-protected-resource\n(không giới hạn tần suất, BR14.01)
+activate OAUTH
+OAUTH -->> MCP: Trả siêu dữ liệu OAuth\n(địa chỉ register, authorize, token)
+deactivate OAUTH
+
+MCP -> REG: POST /oauth/register\n(tên ứng dụng, redirect_uri)
+activate REG
+REG -> REG: Kiểm tra throttle:mcp-register (10 lần/phút/IP)\nvà domain redirect_uri (config/mcp.php, BR14.01)
+deactivate REG
+deactivate MCP
+
+group alt Kiểm tra đăng ký client động (BR14.01)
+    note over of USR: [Quá 10 lần/phút mỗi IP]
+    autonumber stop
+    USR -[hidden]-> DB_TOK
+    autonumber resume "<b>##."
+    activate REG
+    REG -->> MCP: Trả HTTP 429 Too Many Requests
+    deactivate REG
+    activate MCP
+    MCP -->> USR: Báo vượt giới hạn đăng ký
+    deactivate MCP
+else
+    note over of USR: [redirect_uri ngoài danh sách cho phép]
+    autonumber stop
+    USR -[hidden]-> DB_TOK
+    autonumber resume "<b>##."
+    activate REG
+    REG -->> MCP: Từ chối đăng ký (chỉ cho phép claude.ai,\nclaude.com, localhost, 127.0.0.1)
+    deactivate REG
+    activate MCP
+    MCP -->> USR: Báo lỗi không thể đăng ký ứng dụng
+    deactivate MCP
+else
+    note over of USR: [Hợp lệ]
+    autonumber stop
+    USR -[hidden]-> DB_TOK
+    autonumber resume "<b>##."
+    activate REG
+    REG -> DB_CLIENT: Lưu bản ghi client mới (INSERT)
+    activate DB_CLIENT
+    DB_CLIENT -->> REG: Trả client_id
+    deactivate DB_CLIENT
+    REG -->> MCP: Trả thông tin client đã đăng ký
+    deactivate REG
+
+    activate MCP
+    MCP -> OAUTH: Mở trang cấp quyền /oauth/authorize\n(authorization code, scope mcp:use)
+    deactivate MCP
+
+    group opt Người dùng chưa đăng nhập trên trình duyệt
+        autonumber stop
+        USR -[hidden]-> DB_TOK
+        autonumber resume "<b>##."
+        ref over USR, DB_TOK : Seq_UC01.02_DangNhapDangXuatDatLaiMatKhau (UC01.02): Đăng nhập rồi quay lại trang cấp quyền
+    end
+
+    activate OAUTH
+    OAUTH -> UI: Dựng màn hình mcp/authorize (tên ứng dụng,\nemail, danh sách quyền, nhắc Trash 30 ngày)
+    deactivate OAUTH
+
+    group alt Thông báo theo đích chuyển về (redirect_uri)
+        note over of USR: [Chuyển về claude.ai hoặc claude.com]
+        autonumber stop
+        USR -[hidden]-> DB_TOK
+        autonumber resume "<b>##."
+        activate UI
+        UI -> UI: Hiển thị "After you choose, you go back to ..."
+        deactivate UI
+    else
+        note over of USR: [Chuyển về localhost hoặc 127.0.0.1]
+        autonumber stop
+        USR -[hidden]-> DB_TOK
+        autonumber resume "<b>##."
+        activate UI
+        UI -> UI: Hiển thị cảnh báo ứng dụng chạy trên máy cục bộ\n(tên do ứng dụng tự khai)
+        deactivate UI
+    end
+
+    activate UI
+    UI -->> USR: Hiển thị màn hình Allow / Deny
+    deactivate UI
+
+    group alt Quyết định cấp quyền của người dùng
+        note over of USR: [Người dùng bấm Deny]
+        autonumber stop
+        USR -[hidden]-> DB_TOK
+        autonumber resume "<b>##."
+        USR -> UI: Bấm nút Deny
+        activate UI
+        UI -> OAUTH: Gửi từ chối cấp quyền
+        deactivate UI
+        activate OAUTH
+        OAUTH -->> MCP: Chuyển về redirect_uri kèm lỗi access_denied\n(không cấp mã hay chìa)
+        deactivate OAUTH
+        activate MCP
+        MCP -->> USR: Báo người dùng đã hủy kết nối
+        deactivate MCP
+    else
+        note over of USR: [Người dùng bấm Allow]
+        autonumber stop
+        USR -[hidden]-> DB_TOK
+        autonumber resume "<b>##."
+        USR -> UI: Bấm nút Allow
+        activate UI
+        UI -> OAUTH: Xác nhận cấp quyền (scope mcp:use)
+        deactivate UI
+        activate OAUTH
+        OAUTH -> DB_CODE: Lưu authorization code
+        activate DB_CODE
+        DB_CODE -->> OAUTH: Đã lưu mã cấp quyền
+        deactivate DB_CODE
+        OAUTH -->> MCP: Chuyển về redirect_uri kèm authorization code
+        deactivate OAUTH
+
+        activate MCP
+        MCP -> OAUTH: POST /oauth/token đổi mã lấy bộ chìa
+        activate OAUTH
+        OAUTH -> DB_CODE: Kiểm tra và thu hồi mã đã dùng
+        activate DB_CODE
+        DB_CODE -->> OAUTH: Mã hợp lệ
+        deactivate DB_CODE
+        OAUTH -> DB_TOK: Lưu access token (1 giờ, scope mcp:use)\nvà oauth_refresh_tokens (90 ngày)
+        activate DB_TOK
+        DB_TOK -->> OAUTH: Đã lưu bộ chìa
+        deactivate DB_TOK
+        OAUTH -->> MCP: Trả access_token (1h) và refresh_token (90 ngày)
+        deactivate OAUTH
+        MCP -->> USR: Báo kết nối ứng dụng với Kairo thành công
+        deactivate MCP
+    end
+end
+@enduml

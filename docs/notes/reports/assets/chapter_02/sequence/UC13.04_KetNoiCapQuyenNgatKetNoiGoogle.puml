@@ -1,0 +1,253 @@
+@startuml
+mainframe sd Seq_UC13.04_KetNoiCapQuyenNgatKetNoiGoogle
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as U #White
+boundary "GUI_SettingsIntegrations" as UI #White
+control "GoogleController" as CTRL #White
+control "GoogleService" as GSVC #White
+control "GoogleCalendarPushService" as GPUSH #White
+actor "Google OAuth /\nGoogle Calendar API" as GEXT #White
+entity "Session" as SESS #White
+entity ": google_connections" as DB_GC #White
+
+group alt Thao tác kết nối Google (BR13.05)
+    note over of U: [Kết nối mới, Allow the rest hoặc Reconnect]
+    autonumber stop
+    U -[hidden]-> DB_GC
+    autonumber resume "<b>##."
+
+    U -> UI: Bấm Connect, Allow the rest hoặc Reconnect\nở Settings › Integrations (hoặc Meeting)
+    activate UI
+    UI -> CTRL: GET /google/connect?back={meetings|apps|calendars}
+    activate CTRL
+    CTRL -> CTRL: Kiểm tra back hợp lệ (chống open redirect)\nvà kiểm tra cấu hình GOOGLE_CLIENT_ID / SECRET
+    deactivate CTRL
+    deactivate UI
+
+    group alt Trạng thái cấu hình Google OAuth của máy chủ
+        note over of U: [Chưa cấu hình GOOGLE_CLIENT_ID hoặc GOOGLE_CLIENT_SECRET]
+        autonumber stop
+        U -[hidden]-> DB_GC
+        autonumber resume "<b>##."
+
+        activate UI
+        activate CTRL
+        CTRL -->> UI: Chuyển hướng về trang back kèm thông báo lỗi
+        deactivate CTRL
+        UI -->> U: Thông báo Google sign-in chưa được cấu hình
+        deactivate UI
+    else
+        note over of U: [Đã cấu hình OAuth]
+        autonumber stop
+        U -[hidden]-> DB_GC
+        autonumber resume "<b>##."
+
+        activate UI
+        activate CTRL
+        CTRL -> SESS: Tạo state ngẫu nhiên (40 ký tự),\nlưu google_state và google_back
+        activate SESS
+        SESS -->> CTRL: Đã lưu phiên
+        deactivate SESS
+        CTRL -> GSVC: authUrl(state, SCOPES)\n(offline, include_granted_scopes, prompt=consent)
+        activate GSVC
+        GSVC -->> CTRL: Đường dẫn xác thực Google OAuth
+        deactivate GSVC
+        CTRL -->> UI: 302 Redirect sang màn cho phép Google
+        deactivate CTRL
+        UI -> GEXT: Chuyển hướng trình duyệt tới màn cho phép Google
+        activate GEXT
+        U -> GEXT: Đăng nhập, chọn quyền (hoặc bấm Hủy)
+        GEXT -->> UI: 302 Callback về GET /google/callback?code=&state=
+        deactivate GEXT
+        UI -> CTRL: GET /google/callback?code=&state=
+        activate CTRL
+        CTRL -> SESS: Lấy và xóa google_state, google_back
+        activate SESS
+        SESS -->> CTRL: Trả về state và back đã lưu
+        deactivate SESS
+        CTRL -> CTRL: So sánh state bằng hash_equals\nvà kiểm tra tham số error / code
+        deactivate CTRL
+        deactivate UI
+
+        group alt Kết quả kiểm tra callback từ Google
+            note over of U: [state sai/hết hạn hoặc người dùng bấm Hủy]
+            autonumber stop
+            U -[hidden]-> DB_GC
+            autonumber resume "<b>##."
+
+            activate UI
+            activate CTRL
+            CTRL -->> UI: Chuyển hướng về trang back kèm thông báo\n(hết hạn hoặc chưa kết nối, không lưu gì)
+            deactivate CTRL
+            UI -->> U: Hiển thị thông báo không kết nối được
+            deactivate UI
+        else
+            note over of U: [state khớp và có mã code]
+            autonumber stop
+            U -[hidden]-> DB_GC
+            autonumber resume "<b>##."
+
+            activate UI
+            activate CTRL
+            CTRL -> GSVC: connect(user, code)
+            activate GSVC
+            GSVC -> GEXT: POST /token (đổi authorization_code lấy\naccess_token, refresh_token, id_token, scope)
+            activate GEXT
+            GEXT -->> GSVC: Trả token hoặc lỗi OAuth
+            deactivate GEXT
+            GSVC -> GSVC: Kiểm tra có ít nhất quyền Meet, đọc lịch hoặc Drive\nvà bắt buộc có refresh_token (BR13.05)
+            deactivate GSVC
+            deactivate CTRL
+            deactivate UI
+
+            group alt Kết quả kiểm tra quyền và refresh_token
+                note over of U: [Google từ chối, thiếu quyền tối thiểu hoặc thiếu refresh_token]
+                autonumber stop
+                U -[hidden]-> DB_GC
+                autonumber resume "<b>##."
+
+                activate UI
+                activate CTRL
+                activate GSVC
+                GSVC -->> CTRL: Ném ValidationException (không lưu kết nối)
+                deactivate GSVC
+                CTRL -->> UI: Chuyển hướng về back kèm thông báo lỗi
+                deactivate CTRL
+                UI -->> U: Yêu cầu kết nối lại và giữ chọn quyền cần thiết
+                deactivate UI
+            else
+                note over of U: [Đủ quyền và có refresh_token]
+                autonumber stop
+                U -[hidden]-> DB_GC
+                autonumber resume "<b>##."
+
+                activate GSVC
+                GSVC -> DB_GC: Kiểm tra kết nối Google cũ của người dùng
+                activate DB_GC
+                DB_GC -->> GSVC: Kết nối cũ (nếu có)
+                deactivate DB_GC
+                deactivate GSVC
+
+                group opt Đổi sang tài khoản Google khác với kết nối cũ
+                    autonumber stop
+                    U -[hidden]-> DB_GC
+                    autonumber resume "<b>##."
+
+                    activate GSVC
+                    GSVC -> GPUSH: (Nếu đang bật push_calendar) Dọn sự kiện Kairo\ntrên lịch cũ qua reconcile() (lỗi bỏ qua)
+                    activate GPUSH
+                    GPUSH -> GEXT: Xóa sự kiện có dấu kairoApp=1 trên lịch cũ
+                    activate GEXT
+                    GEXT -->> GPUSH: Kết quả dọn lịch cũ
+                    deactivate GEXT
+                    GPUSH -->> GSVC: Hoàn tất dọn lịch cũ
+                    deactivate GPUSH
+                    GSVC -> GEXT: POST /revoke (thu hồi refresh_token cũ)
+                    activate GEXT
+                    GEXT -->> GSVC: Đã thu hồi token cũ
+                    deactivate GEXT
+                    deactivate GSVC
+                end
+
+                activate UI
+                activate CTRL
+                activate GSVC
+                GSVC -> DB_GC: updateOrCreate kết nối (mã hóa token, lưu scopes,\nneeds_reconnect=false, giữ push_calendar nếu cùng tài khoản)
+                activate DB_GC
+                DB_GC -->> GSVC: Bản ghi GoogleConnection đã lưu
+                deactivate DB_GC
+                GSVC -->> CTRL: Trả về GoogleConnection
+                deactivate GSVC
+                CTRL -->> UI: Chuyển hướng về back kèm "Google connected ({email})."
+                deactivate CTRL
+                UI -->> U: Hiển thị tài khoản đã kết nối và danh sách quyền đã cấp
+                deactivate UI
+            end
+        end
+    end
+else
+    note over of U: [Ngắt kết nối Google (Disconnect)]
+    autonumber stop
+    U -[hidden]-> DB_GC
+    autonumber resume "<b>##."
+
+    U -> UI: Bấm Disconnect ở Settings › Integrations
+    activate UI
+    UI -> CTRL: DELETE /google
+    activate CTRL
+    CTRL -> DB_GC: Tìm kết nối Google của người dùng
+    activate DB_GC
+    DB_GC -->> CTRL: Bản ghi kết nối hiện tại
+    deactivate DB_GC
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kiểm tra trạng thái ghi hạn (push_calendar) trước khi ngắt
+        note over of U: [Đang bật push_calendar nhưng dọn sự kiện Kairo gặp lỗi]
+        autonumber stop
+        U -[hidden]-> DB_GC
+        autonumber resume "<b>##."
+
+        activate UI
+        activate CTRL
+        CTRL -> DB_GC: Tạm tắt push_calendar = false
+        activate DB_GC
+        DB_GC -->> CTRL: Đã cập nhật tạm
+        deactivate DB_GC
+        CTRL -> GPUSH: reconcile(user) để xóa mọi sự kiện Kairo
+        activate GPUSH
+        GPUSH -> GEXT: Xóa sự kiện có dấu kairoApp=1 trên lịch chính
+        activate GEXT
+        GEXT -->> GPUSH: Lỗi mạng / API từ chối
+        deactivate GEXT
+        GPUSH -->> CTRL: Ném RuntimeException
+        deactivate GPUSH
+        CTRL -> DB_GC: Bật lại push_calendar = true (giữ nguyên kết nối)
+        activate DB_GC
+        DB_GC -->> CTRL: Đã khôi phục trạng thái
+        deactivate DB_GC
+        CTRL -->> UI: Chuyển hướng kèm thông báo lỗi dọn lịch
+        deactivate CTRL
+        UI -->> U: Báo chưa ngắt được để người dùng thử dọn lại
+        deactivate UI
+    else
+        note over of U: [Không bật push_calendar hoặc đã dọn sạch sự kiện Kairo]
+        autonumber stop
+        U -[hidden]-> DB_GC
+        autonumber resume "<b>##."
+
+        activate UI
+        activate CTRL
+        CTRL -> GPUSH: (Nếu đang bật) Tắt push_calendar và\nreconcile(user) xóa sự kiện Kairo trên Google Calendar
+        activate GPUSH
+        GPUSH -> GEXT: Xóa các sự kiện có dấu kairoApp=1
+        activate GEXT
+        GEXT -->> GPUSH: Đã xóa sạch sự kiện Kairo
+        deactivate GEXT
+        GPUSH -->> CTRL: Hoàn tất dọn lịch
+        deactivate GPUSH
+        CTRL -> GSVC: disconnect(connection)
+        activate GSVC
+        GSVC -> GEXT: POST /revoke (thu hồi refresh_token tại Google)
+        activate GEXT
+        GEXT -->> GSVC: Hoàn tất (lỗi mạng vẫn tiếp tục xóa ở Kairo)
+        deactivate GEXT
+        GSVC -> DB_GC: Xóa bản ghi google_connections
+        activate DB_GC
+        DB_GC -->> GSVC: Đã xóa kết nối
+        deactivate DB_GC
+        GSVC -->> CTRL: Hoàn tất ngắt kết nối
+        deactivate GSVC
+        CTRL -->> UI: Chuyển hướng kèm "Google disconnected"
+        deactivate CTRL
+        UI -->> U: Cập nhật giao diện về trạng thái chưa kết nối
+        deactivate UI
+    end
+end
+@enduml

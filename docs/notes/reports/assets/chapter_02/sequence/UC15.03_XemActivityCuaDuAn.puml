@@ -1,0 +1,129 @@
+@startuml
+mainframe sd Seq_UC15.03_XemActivityCuaDuAn
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Thành viên /\nChủ dự án" as USR #White
+boundary "GUI_ActivityPanel" as UI #White
+control "AuditController" as CTRL #White
+control "AuditService" as AUDIT #White
+entity ": audit_logs" as DB_LOG #White
+entity ": tasks / fields" as DB_OBJ #White
+entity ": projects" as DB_PRJ #White
+
+USR -> UI: Bấm nút Activity ở đầu trang dự án\n(hoặc bấm "Activity of X" từ Dashboard)
+activate UI
+UI -> CTRL: GET /projects/{project}/activity?user={id?} (activity)
+activate CTRL
+CTRL -> AUDIT: activity(project, user, filterUserId?)
+activate AUDIT
+AUDIT -> DB_PRJ: Kiểm tra người dùng là thành viên dự án (view)
+activate DB_PRJ
+DB_PRJ -->> AUDIT: Trạng thái thành viên và vai trò
+deactivate DB_PRJ
+deactivate AUDIT
+deactivate CTRL
+deactivate UI
+
+group alt Kiểm tra quyền xem Activity dự án (BR15.01)
+    note over of USR: [Không phải thành viên dự án]
+    autonumber stop
+    USR -[hidden]-> DB_PRJ
+    autonumber resume "<b>##."
+    activate AUDIT
+    AUDIT -->> CTRL: Ném HTTP 403 Forbidden
+    deactivate AUDIT
+    activate CTRL
+    CTRL -->> UI: Trả lỗi 403
+    deactivate CTRL
+    activate UI
+    UI -->> USR: Thông báo không có quyền truy cập dự án
+    deactivate UI
+else
+    note over of USR: [Là thành viên dự án]
+    autonumber stop
+    USR -[hidden]-> DB_PRJ
+    autonumber resume "<b>##."
+    activate AUDIT
+    AUDIT -> DB_LOG: Truy vấn dòng nhật ký theo project_id\n(lọc ?user= nếu có, mới nhất trước, 50 dòng/trang)
+    activate DB_LOG
+    DB_LOG -->> AUDIT: Trang dòng nhật ký
+    deactivate DB_LOG
+    AUDIT -> AUDIT: Dựng subject (còn tồn tại / trong Trash /\n"Permanently deleted" từ old_values) và importState
+    AUDIT -->> CTRL: Dữ liệu Activity phân trang 50 dòng
+    deactivate AUDIT
+    activate CTRL
+    CTRL -->> UI: Trả JSON Activity
+    deactivate CTRL
+    activate UI
+    UI -->> USR: Mở panel bên phải, nhóm dòng theo ngày\n(hỗ trợ lọc theo người không lưu và Show older)
+    deactivate UI
+
+    group alt Thao tác trên dòng Activity
+        note over of USR: [Bấm dòng của đối tượng còn tồn tại]
+        autonumber stop
+        USR -[hidden]-> DB_PRJ
+        autonumber resume "<b>##."
+        USR -> UI: Bấm một dòng việc, việc con, bình luận, page hoặc message
+        activate UI
+        UI -->> USR: Mở panel việc (bình luận mở việc chứa nó) / mở page ở Documents /\nmở bài viết ở Messages (mục xóa hẳn không mở được)
+        deactivate UI
+    else
+        note over of USR: [Chủ dự án bấm Restore ở dòng xóa mục đang trong Trash (BR15.07)]
+        autonumber stop
+        USR -[hidden]-> DB_PRJ
+        autonumber resume "<b>##."
+        USR -> UI: Bấm nút Restore trên dòng xóa của thành viên khác
+        activate UI
+        UI -> CTRL: POST /trash/{type}/{id}/restore (restoreFromTrash)
+        activate CTRL
+        CTRL -> AUDIT: restoreFromTrash(type, id, user)
+        activate AUDIT
+        AUDIT -> DB_OBJ: Kiểm quyền Chủ dự án và dự án chưa lưu trữ;\nkhôi phục cả lô xóa kèm
+        activate DB_OBJ
+        DB_OBJ -->> AUDIT: Đã khôi phục mục và các mục xóa kèm
+        deactivate DB_OBJ
+        AUDIT -> DB_LOG: Ghi dòng nhật ký restored
+        activate DB_LOG
+        DB_LOG -->> AUDIT: Đã ghi
+        deactivate DB_LOG
+        AUDIT -->> CTRL: Hoàn tất khôi phục
+        deactivate AUDIT
+        CTRL -->> UI: Trả JSON {message: "Restored"}
+        deactivate CTRL
+        UI -->> USR: Tải lại Activity và báo đã khôi phục
+        deactivate UI
+    else
+        note over of USR: [Người nhập hoặc Chủ dự án bấm Undo import (BR13.14, BR15.04)]
+        autonumber stop
+        USR -[hidden]-> DB_PRJ
+        autonumber resume "<b>##."
+        USR -> UI: Bấm Undo import trên dòng imported
+        activate UI
+        UI -->> USR: Hiện hộp xác nhận nêu rõ số việc đã bị sửa sau khi nhập
+        USR -> UI: Xác nhận gỡ lần nhập CSV
+        UI -> CTRL: POST /undo/{batch} (undo)
+        activate CTRL
+        CTRL -> AUDIT: undo(batch, user) -> undoImport(importLog, logs, user)
+        activate AUDIT
+        AUDIT -> DB_OBJ: Kiểm người nhập/Chủ dự án & quyền Biên tập;\nxóa mềm mọi việc của lô còn ở dự án; gỡ section lô tạo\nnếu không còn việc ngoài lô sử dụng
+        activate DB_OBJ
+        DB_OBJ -->> AUDIT: Đã xóa mềm việc và dọn section
+        deactivate DB_OBJ
+        AUDIT -> DB_LOG: Ghi dòng import_undone (không hoàn tác lại được;\ndự án mới tạo từ CSV còn trống thì đưa dự án vào Trash)
+        activate DB_LOG
+        DB_LOG -->> AUDIT: Đã ghi import_undone
+        deactivate DB_LOG
+        AUDIT -->> CTRL: Hoàn tất gỡ Import
+        deactivate AUDIT
+        CTRL -->> UI: Trả JSON {message: "Restored", redirect?}
+        deactivate CTRL
+        UI -->> USR: Đánh dấu dòng Import đã gỡ (hoặc về /projects)
+        deactivate UI
+    end
+end
+@enduml

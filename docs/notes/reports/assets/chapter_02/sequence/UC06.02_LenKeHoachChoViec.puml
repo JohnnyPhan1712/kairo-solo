@@ -138,7 +138,7 @@ else
     activate UI
     UI -> TCTRL: POST /tasks (tạo việc todo;\nviệc dự án gọi thêm tự giao và đặt planned/estimate)
     activate TCTRL
-    TCTRL -> TSVC: Tạo việc mới (BR02.09, BR06.01)
+    TCTRL -> TSVC: Tạo việc mới (BR06.01; việc dự án chưa giao ai)
     activate TSVC
     TSVC -> DB_TASK: Lưu tasks (planned_on, estimate_minutes)
     activate DB_TASK
@@ -166,7 +166,7 @@ else
     activate UI
     UI -> TCTRL: PATCH /tasks/{task} (estimate)
     activate TCTRL
-    TCTRL -> TSVC: guardColumn (kiểm khóa Estimated time, BR03.04)\nvà kiểm khoảng 5-1440 phút (sai trả 422)
+    TCTRL -> TSVC: guardColumn (kiểm khóa Estimated time, BR04.04)\nvà kiểm khoảng 5-1440 phút (sai trả 422)
     activate TSVC
     TSVC -> DB_TASK: Cập nhật tasks.estimate_minutes (ghi nhật ký)
     activate DB_TASK

@@ -1,0 +1,121 @@
+@startuml
+mainframe sd Seq_UC12.03_XemInbox
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USER #White
+boundary "GUI_Inbox" as UI #White
+control "InboxController" as CTRL #White
+control "InboxService" as SVC #White
+entity ": inbox_notifications" as DB_INBOX #White
+entity ": tasks" as DB_TASK #White
+entity ": project_members" as DB_MEM #White
+
+USER -> UI : Mở trang Inbox (thanh bên không có số đếm, BR12.03)
+activate UI
+UI -> CTRL : GET /inbox
+activate CTRL
+CTRL -> SVC : feed(user)
+activate SVC
+SVC -> DB_INBOX : Lấy tối đa 300 thông báo mới nhất của người dùng\n(gồm cả Archive, FEED_LIMIT = 300)
+activate DB_INBOX
+DB_INBOX -->> SVC : Trả danh sách dòng thông báo
+deactivate DB_INBOX
+SVC -> DB_TASK : Nạp việc liên quan và lọc qua TaskPolicy::view\n(ẩn dòng có việc trong Trash hoặc hết quyền xem)
+activate DB_TASK
+DB_TASK -->> SVC : Trả các việc còn được phép xem
+deactivate DB_TASK
+SVC -> DB_MEM : Kiểm tư cách thành viên hiện tại của người dùng\n(ẩn dòng added/budget/message/status khi đã rời dự án)
+activate DB_MEM
+DB_MEM -->> SVC : Trả danh sách dự án còn tham gia
+deactivate DB_MEM
+SVC -> SVC : Nhóm thời gian Today / Past 7 days / Earlier\ntheo múi giờ Profile; dựng tiêu đề, tóm tắt và link đích
+SVC -->> CTRL : Trả mảng dữ liệu thông báo đã định dạng
+deactivate SVC
+CTRL -->> UI : Render trang Inbox kèm dữ liệu rows
+deactivate CTRL
+UI -->> USER : Hiển thị 4 tab (Activity, Bookmarks, Archive, @Mentioned),\ndòng chưa đọc có chấm và chữ đậm
+deactivate UI
+
+group opt Chuyển tab, lọc, sắp xếp và đổi mật độ trên giao diện
+    autonumber stop
+    USER -[hidden]-> DB_MEM
+    autonumber resume "<b>##."
+    USER -> UI : Chọn tab (?tab=), Filter (Unread, Email, Assigned,\nCalendar, Comments, Mentions, Unblocked, Added, Meetings),\nSort (Newest/Oldest) hoặc Density (Detailed/Compact)
+    activate UI
+    UI -> UI : Lọc và sắp xếp ngay trên dữ liệu đã nạp\n(Detailed hiện tối đa 5 việc của calendar_batch + "and N more")
+    UI -->> USER : Cập nhật danh sách hiển thị (hỗ trợ phím J/K, Enter, E, U)
+    deactivate UI
+end
+
+group alt Thao tác trên thông báo (không đổi trạng thái việc, BR12.03)
+    note over of USER: [Bấm mở một dòng thông báo]
+    autonumber stop
+    USER -[hidden]-> DB_MEM
+    autonumber resume "<b>##."
+    USER -> UI : Bấm chọn một dòng thông báo (hoặc nhấn Enter)
+    activate UI
+    UI -> CTRL : PATCH /inbox/notifications/{notification} (read: true)
+    activate CTRL
+    CTRL -> CTRL : Kiểm quyền sở hữu (user_id == user->id, sai trả 404)
+    CTRL -> SVC : set(notification, {read: true})
+    activate SVC
+    SVC -> DB_INBOX : Cập nhật read_at = now()
+    activate DB_INBOX
+    DB_INBOX -->> SVC : Xác nhận lưu
+    deactivate DB_INBOX
+    SVC -->> CTRL : Hoàn tất
+    deactivate SVC
+    CTRL -->> UI : Trả JSON {saved: true}
+    deactivate CTRL
+    UI -->> USER : Đánh dấu đã đọc và mở trang đích\n(?task= việc/việc cha, dự án với 'added',\nMy tasks với 'calendar_batch')
+    deactivate UI
+else
+    note over of USER: [Đánh dấu đọc/chưa đọc, Bookmark hoặc Archive một dòng]
+    autonumber stop
+    USER -[hidden]-> DB_MEM
+    autonumber resume "<b>##."
+    USER -> UI : Bấm Mark as read/unread, Bookmark,\nArchive hoặc Move to Inbox (phím E / U)
+    activate UI
+    UI -> CTRL : PATCH /inbox/notifications/{notification}\n(read | bookmarked | archived)
+    activate CTRL
+    CTRL -> CTRL : Kiểm quyền sở hữu (user_id == user->id, sai trả 404)
+    CTRL -> SVC : set(notification, data)
+    activate SVC
+    SVC -> DB_INBOX : Cập nhật read_at / bookmarked_at / archived_at\n(archived = true tự đặt luôn read_at theo BR12.03)
+    activate DB_INBOX
+    DB_INBOX -->> SVC : Xác nhận lưu
+    deactivate DB_INBOX
+    SVC -->> CTRL : Hoàn tất
+    deactivate SVC
+    CTRL -->> UI : Trả JSON {saved: true}
+    deactivate CTRL
+    UI -->> USER : Cập nhật trạng thái dòng và chuyển tab tương ứng
+    deactivate UI
+else
+    note over of USER: [Menu "..." của trang: Mark all as read / Archive all]
+    autonumber stop
+    USER -[hidden]-> DB_MEM
+    autonumber resume "<b>##."
+    USER -> UI : Chọn Mark all as read hoặc Archive all
+    activate UI
+    UI -> CTRL : POST /inbox/notifications/{what}\n(what: read | archive)
+    activate CTRL
+    CTRL -> SVC : markAll(user, what)
+    activate SVC
+    SVC -> DB_INBOX : Cập nhật hàng loạt read_at\n(và archived_at nếu archive) cho thông báo của người dùng
+    activate DB_INBOX
+    DB_INBOX -->> SVC : Xác nhận cập nhật hàng loạt
+    deactivate DB_INBOX
+    SVC -->> CTRL : Hoàn tất
+    deactivate SVC
+    CTRL -->> UI : Trả JSON {saved: true}
+    deactivate CTRL
+    UI -->> USER : Cập nhật toàn bộ danh sách thông báo
+    deactivate UI
+end
+@enduml

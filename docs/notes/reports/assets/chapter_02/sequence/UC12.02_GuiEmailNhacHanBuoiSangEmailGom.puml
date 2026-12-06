@@ -1,0 +1,150 @@
+@startuml
+mainframe sd Seq_UC12.02_GuiEmailNhacHanBuoiSangEmailGom
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Bộ lập lịch\n(Scheduler)" as CRON #White
+control "SendNotifications\n(notifications:send)" as CMD #White
+control "ReminderService" as REM #White
+control "DigestService" as DIG #White
+actor "Mailgun" as MAIL #White
+entity ": users" as DB_USER #White
+entity ": tasks / reminder_logs" as DB_REM #White
+entity ": mention_logs / audit_logs /\ninbox_notifications" as DB_SRC #White
+
+CRON -> CMD: Chạy lệnh notifications:send mỗi phút\n(withoutOverlapping, NFR08)
+activate CMD
+CMD -> DB_USER: Truy vấn từng người chưa bị khóa\n(is_locked = false, kèm workingHours, awayRanges)
+activate DB_USER
+DB_USER -->> CMD: Luồng danh sách tài khoản hoạt động (lazyById)
+deactivate DB_USER
+deactivate CMD
+
+group loop Với từng người dùng không bị khóa (BR16.03)
+    autonumber stop
+    CRON -[hidden]-> DB_SRC
+    autonumber resume "<b>##."
+    activate CMD
+    CMD -> CMD: Kiểm tra notificationsPaused()\n(Pause notifications hoặc Out of office có away_pause)
+    deactivate CMD
+
+    group alt Trạng thái tạm dừng nhận email (BR12.02)
+        note over of CRON: [Đang Pause hoặc Out of office có dừng email]
+        autonumber stop
+        CRON -[hidden]-> DB_SRC
+        autonumber resume "<b>##."
+        activate CMD
+        CMD -> CMD: Bỏ qua người dùng này\n(nhắc còn hạn sẽ gửi khi hết Pause)
+        deactivate CMD
+    else
+        note over of CRON: [Đang nhận email — Chạy 4 bước độc lập, mỗi bước bọc try/catch]
+        autonumber stop
+        CRON -[hidden]-> DB_SRC
+        autonumber resume "<b>##."
+
+        group opt Bước 1: Nhắc theo hạn (BR12.01)
+            autonumber stop
+            CRON -[hidden]-> DB_SRC
+            autonumber resume "<b>##."
+            activate CMD
+            CMD -> REM: send(user)
+            activate REM
+            REM -> DB_REM: Kiểm khung Do not disturb; truy vấn việc todo có due_at\ntrong +-16 ngày (bỏ dự án lưu trữ/Trash); tính 4 mốc bật\n(7d, 1d, 1h, When due; lùi sớm hoặc chờ khung kế tiếp)
+            activate DB_REM
+            DB_REM -->> REM: Danh sách mốc đã tới giờ và còn hiệu lực
+            deactivate DB_REM
+            REM -> DB_REM: Mở giao dịch, insertOrIgnore vào reminder_logs\n(khóa duy nhất task_id, user_id, stage, due_at)
+            activate DB_REM
+            DB_REM -->> REM: Các mốc mới chèn (chặn gửi trùng)
+            deactivate DB_REM
+            REM -> MAIL: Gửi 1 email gom mọi mốc chờ (mail/reminders)
+            activate MAIL
+            MAIL -->> REM: Kết quả gửi (nếu lỗi -> rollback giao dịch,\nghi report, lần chạy sau thử lại)
+            deactivate MAIL
+            REM -->> CMD: Kết thúc bước 1
+            deactivate REM
+            deactivate CMD
+        end
+
+        group opt Bước 2: Email buổi sáng Your day (BR12.02)
+            autonumber stop
+            CRON -[hidden]-> DB_SRC
+            autonumber resume "<b>##."
+            activate CMD
+            CMD -> DIG: yourDay(user)
+            activate DIG
+            DIG -> DB_USER: Kiểm khung gửi và đã qua đầu ngày làm;\nmở giao dịch giành quyền: UPDATE users\nSET daily_digest_sent_on = today WHERE chưa gửi hôm nay
+            activate DB_USER
+            DB_USER -->> DIG: Giành quyền thành công (1 dòng ảnh hưởng)
+            deactivate DB_USER
+            DIG -> DB_SRC: Gom Schedule, Due today, Overdue, Mentions,\nAssigned, Completed (đặt inbox_digest_sent_at nếu có)
+            activate DB_SRC
+            DB_SRC -->> DIG: Dữ liệu buổi sáng (trống thì không gửi, xong ngày)
+            deactivate DB_SRC
+            DIG -> MAIL: Gửi email mail/your-day
+            activate MAIL
+            MAIL -->> DIG: Kết quả gửi (nếu lỗi -> rollback giao dịch)
+            deactivate MAIL
+            DIG -->> CMD: Kết thúc bước 2
+            deactivate DIG
+            deactivate CMD
+        end
+
+        group opt Bước 3: Email gom cập nhật 2 giờ (BR12.02, BR02.04)
+            autonumber stop
+            CRON -[hidden]-> DB_SRC
+            autonumber resume "<b>##."
+            activate CMD
+            CMD -> DIG: mentions(user)
+            activate DIG
+            DIG -> DB_SRC: Kiểm đã qua 2 giờ từ inbox_digest_sent_at;\ngom @mention, bình luận/message/tệp/collaborator (BR02.04),\ngiao việc (email_assigned), hoàn thành (email_completed)
+            activate DB_SRC
+            DB_SRC -->> DIG: Dòng cập nhật mới (bỏ mục xóa/Trash/đã rời dự án)
+            deactivate DB_SRC
+            DIG -> DB_USER: Mở giao dịch, giành quyền UPDATE users\nSET inbox_digest_sent_at = now WHERE điều kiện
+            activate DB_USER
+            DB_USER -->> DIG: Giành quyền thành công
+            deactivate DB_USER
+            DIG -> MAIL: Gửi email gom mail/mentions ("n new updates")
+            activate MAIL
+            MAIL -->> DIG: Kết quả gửi (nếu lỗi -> rollback giao dịch)
+            deactivate MAIL
+            DIG -->> CMD: Kết thúc bước 3
+            deactivate DIG
+            deactivate CMD
+        end
+
+        group opt Bước 4: Email quá hạn hằng tuần (BR12.02)
+            autonumber stop
+            CRON -[hidden]-> DB_SRC
+            autonumber resume "<b>##."
+            activate CMD
+            CMD -> DIG: weeklyOverdue(user)
+            activate DIG
+            DIG -> DB_USER: Kiểm đầu tuần (week_start), qua đầu ngày làm;\ngiành quyền UPDATE users SET weekly_overdue_sent_on = week
+            activate DB_USER
+            DB_USER -->> DIG: Giành quyền thành công
+            deactivate DB_USER
+            DIG -> DB_REM: Truy vấn các việc mở đã quá hạn
+            activate DB_REM
+            DB_REM -->> DIG: Danh sách việc quá hạn (trống thì không gửi)
+            deactivate DB_REM
+            DIG -> MAIL: Gửi email mail/weekly
+            activate MAIL
+            MAIL -->> DIG: Kết quả gửi (nếu lỗi -> rollback giao dịch)
+            deactivate MAIL
+            DIG -->> CMD: Kết thúc bước 4
+            deactivate DIG
+            deactivate CMD
+        end
+    end
+end
+
+activate CMD
+CMD -->> CRON: Hoàn tất lượt chạy, xuất tổng số email đã gửi
+deactivate CMD
+@enduml

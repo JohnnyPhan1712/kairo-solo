@@ -29,7 +29,7 @@ group alt Chọn loại đối tượng cần tạo nhanh
     autonumber resume "<b>##."
     USER -> TOP : Chọn Task
     activate TOP
-    TOP -->> FRM : Mở hộp New task (Title, Due, Project,\nAssignee khi chọn dự án, Milestone)
+    TOP -->> FRM : Mở hộp New task (Title, Description, Due,\nProject, Assignee khi chọn dự án, Milestone)
     deactivate TOP
     activate FRM
     FRM -->> USER : Hiển thị biểu mẫu tạo nhanh việc
@@ -37,9 +37,9 @@ group alt Chọn loại đối tượng cần tạo nhanh
 
     USER -> FRM : Nhập thông tin việc (chọn My tasks hoặc dự án\nchưa lưu trữ mình là Chủ/Biên tập) và bấm Create task
     activate FRM
-    FRM -> CTRL : Bước 1: POST /tasks\n(title, due, project_id, is_milestone)
+    FRM -> CTRL : Bước 1: POST /tasks\n(title, description, due, project_id, is_milestone)
     activate CTRL
-    CTRL -> CTRL : Kiểm TaskRequest và quyền edit dự án (nếu có)
+    CTRL -> CTRL : Kiểm TaskRequest, quyền edit dự án (nếu có)\nvà lọc mô tả bằng Html::description (BR02.07)
     CTRL -> SVC : create(user, data)
     activate SVC
     SVC -> DB_TASK : Tạo việc trạng thái todo ở section đầu\n(dự án để chưa giao, cá nhân giao chính mình, BR02.01)
@@ -65,7 +65,7 @@ group alt Chọn loại đối tượng cần tạo nhanh
         activate CTRL
         CTRL -> SVC : update(task, user, {assignee_id})
         activate SVC
-        SVC -> SVC : Kiểm vai trò Chủ/Biên tập (requireMember)\nvà kiểm Field access cột Assignee (BR03.04)
+        SVC -> SVC : Kiểm vai trò Chủ/Biên tập (requireMember)\nvà kiểm Field access cột Assignee (BR04.04)
         deactivate SVC
         deactivate CTRL
         deactivate FRM
@@ -127,5 +127,25 @@ else
     activate TOP
     TOP -->> USER : Điều hướng hoặc mở khung tương ứng:\nProject (/projects?new=1), Page (chọn nơi tạo),\nMessage (khung soạn nổi), Calendar (/calendar-sources?add=1),\nInvite (/projects/{id}?share=1)
     deactivate TOP
+else
+    note over of USER: [Create follow-up task (menu chuột phải một việc)]
+    autonumber stop
+    USER -[hidden]-> DB_INBOX
+    autonumber resume "<b>##."
+    USER -> TOP : Bấm chuột phải một việc, chọn Create follow-up task
+    activate TOP
+    TOP -->> FRM : Mở chính hộp New task với tiêu đề hộp Create follow-up task:\nTitle = Follow up on "<tên việc>", Project = My tasks (Only me),\nDescription = link tới việc gốc
+    deactivate TOP
+    activate FRM
+    FRM -->> USER : Hiển thị biểu mẫu đã điền sẵn\n(đổi Project sang dự án được phép nếu cần)
+    deactivate FRM
+    USER -> FRM : Chỉnh thông tin và bấm Create task
+    activate FRM
+    FRM -> CTRL : POST /tasks (luồng tạo việc như nhánh Task)
+    activate CTRL
+    CTRL -->> FRM : Trả 201 Created kèm JSON việc mới
+    deactivate CTRL
+    FRM -->> USER : Đồng bộ danh sách việc đang mở nếu khớp nơi chứa,\nhiện toast kèm link tới việc
+    deactivate FRM
 end
 @enduml

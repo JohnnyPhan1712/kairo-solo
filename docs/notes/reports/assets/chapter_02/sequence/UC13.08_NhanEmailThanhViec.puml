@@ -1,0 +1,177 @@
+@startuml
+mainframe sd Seq_UC13.08_NhanEmailThanhViec
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Mailgun\n(Inbound Routes)" as MG #White
+control "InboundEmailController" as CTRL #White
+control "EmailToTaskService" as SVC #White
+entity "Cache" as CACHE #White
+entity ": users" as DB_USR #White
+entity ": user_emails" as DB_UE #White
+entity ": inbound_emails" as DB_MAIL #White
+entity ": tasks" as DB_TSK #White
+entity ": attachments" as DB_ATT #White
+entity ": inbox_notifications" as DB_INB #White
+
+MG -> CTRL: POST /webhooks/inbound-email/mime\n(hoặc /webhooks/inbound-email, ngoài nhóm web)
+activate CTRL
+CTRL -> CTRL: authenticate(): kiểm tra khóa ký Mailgun,\ntimestamp lệch ≤ 300s và HMAC-SHA256(timestamp+token)
+CTRL -> CACHE: Cache::add(usedKey(token), 1, 600s)\n(ghi nguyên tử chống phát lại, NFR05)
+activate CACHE
+CACHE -->> CTRL: true (chưa dùng) hoặc false (đã dùng)
+deactivate CACHE
+deactivate CTRL
+
+group alt Kết quả xác thực webhook Mailgun
+    note over of MG: [Chưa đặt khóa ký, sai chữ ký, timestamp quá hạn hoặc token đã dùng]
+    autonumber stop
+    MG -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+
+    activate CTRL
+    CTRL -->> MG: 401 Unauthorized
+    deactivate CTRL
+else
+    note over of MG: [Xác thực webhook hợp lệ]
+    autonumber stop
+    MG -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+
+    activate CTRL
+    CTRL -> CTRL: Làm sạch chuỗi UTF-8 (mb_scrub);\nđọc body-mime (hoặc trường đã tách)
+    CTRL -> CTRL: (Nếu có body-mime) Gọi MailAuth::sender()\nkiểm DKIM rsa-sha256 (DNS ≥ 1024 bit, d= miền From,\nđịa chỉ Kairo trong To/Cc đã ký, bỏ Bcc, BR13.11)
+    CTRL -> SVC: receive(recipient, messageKey, subject,\nsender, body, files, from, to, cc)
+    activate SVC
+    SVC -> SVC: Tách local và +tag từ recipient;\nphân loại địa chỉ chung (x@ / x+p{id}@) hay địa chỉ có mã
+    deactivate SVC
+    deactivate CTRL
+
+    group alt Tra cứu chủ tài khoản theo loại địa chỉ (BR13.10, BR13.11)
+        note over of MG: [Địa chỉ chung x@ hoặc x+p{id}@]
+        autonumber stop
+        MG -[hidden]-> DB_INB
+        autonumber resume "<b>##."
+
+        activate SVC
+        SVC -> DB_USR: (Nếu from đạt DKIM) Tìm tài khoản có email chính\nđã xác nhận (email_verified_at != null, không khóa)
+        activate DB_USR
+        DB_USR -->> SVC: Kết quả tra email chính
+        deactivate DB_USR
+        SVC -> DB_UE: (Nếu chưa thấy) Tìm email phụ đã xác minh\n(verified_at != null) và kiểm tài khoản không khóa
+        activate DB_UE
+        DB_UE -->> SVC: Chủ tài khoản (hoặc null)
+        deactivate DB_UE
+        deactivate SVC
+    else
+        note over of MG: [Địa chỉ có mã {inbox_token}@ (cho quy tắc tự chuyển tiếp Gmail)]
+        autonumber stop
+        MG -[hidden]-> DB_INB
+        autonumber resume "<b>##."
+
+        activate SVC
+        SVC -> DB_USR: (Nếu không kèm +tag) Tìm người dùng theo\ninbox_token và is_locked = false (bỏ qua {token}+p{id}@ cũ)
+        activate DB_USR
+        DB_USR -->> SVC: Chủ tài khoản (hoặc null)
+        deactivate DB_USR
+        deactivate SVC
+    end
+
+    group alt Kết quả xác định người gửi và xử lý tạo việc
+        note over of MG: [Không khớp tài khoản, không đạt DKIM, địa chỉ lạ hoặc tài khoản bị khóa]
+        autonumber stop
+        MG -[hidden]-> DB_INB
+        autonumber resume "<b>##."
+
+        activate CTRL
+        activate SVC
+        SVC -> SVC: (Nếu địa chỉ chung + from đạt DKIM chưa gắn tài khoản)\nGửi thư hướng dẫn thêm email phụ\n(≤ 5/địa chỉ/ngày, ≤ 200/hệ thống/ngày)
+        SVC -->> CTRL: Trả về null (bỏ qua im lặng, không lộ tài khoản, BR16.03)
+        deactivate SVC
+        CTRL -->> MG: 200 OK
+        deactivate CTRL
+    else
+        note over of MG: [Tìm thấy chủ tài khoản hợp lệ]
+        autonumber stop
+        MG -[hidden]-> DB_INB
+        autonumber resume "<b>##."
+
+        activate SVC
+        SVC -> SVC: (Nếu x+p{id}@) Kiểm quyền Chủ dự án/Biên tập, dự án chưa lưu trữ\n(không đủ quyền đặt cờ issue); người đầu ô To có tài khoản là\nChủ dự án/Biên tập thì được giao, Chỉ xem/ngoài dự án thì chưa giao
+        SVC -> DB_MAIL: AuditService::as(user) + DB::transaction:\nghi inbound_emails trước theo khóa duy nhất\n(user_id, message_id)
+        activate DB_MAIL
+        DB_MAIL -->> SVC: Thành công hoặc UniqueConstraintViolationException
+        deactivate DB_MAIL
+        deactivate SVC
+
+        group alt Kết quả chống trùng (NFR08) và lưu việc trong giao dịch
+            note over of MG: [Vướng khóa duy nhất (email trùng hoặc webhook gọi song song)]
+            autonumber stop
+            MG -[hidden]-> DB_INB
+            autonumber resume "<b>##."
+
+            activate CTRL
+            activate SVC
+            SVC -> SVC: Hoàn tác giao dịch, bỏ qua email trùng
+            SVC -->> CTRL: Trả về null
+            deactivate SVC
+            CTRL -->> MG: 200 OK
+            deactivate CTRL
+        else
+            note over of MG: [Email mới: tạo việc, đính kèm tối đa 10 tệp và ghi Inbox]
+            autonumber stop
+            MG -[hidden]-> DB_INB
+            autonumber resume "<b>##."
+
+            activate CTRL
+            activate SVC
+            SVC -> DB_TSK: Tạo việc todo (source=email, bỏ Re:/Fw:/Fwd:, mô tả);\nvào dự án (hoặc My tasks nếu x@ / có mã / cờ issue)
+            activate DB_TSK
+            DB_TSK -->> SVC: Bản ghi việc mới
+            deactivate DB_TSK
+            SVC -> DB_MAIL: Cập nhật inbound_emails.task_id
+            activate DB_MAIL
+            DB_MAIL -->> SVC: Đã liên kết việc
+            deactivate DB_MAIL
+            SVC -> DB_ATT: Lặp tối đa 10 tệp: DocumentService::upload()\n(tệp sai loại, quá lớn, lỗi hoặc vượt 10\nthì bỏ qua và đếm skipped)
+            activate DB_ATT
+            DB_ATT -->> SVC: Đã lưu tệp hợp lệ
+            deactivate DB_ATT
+            SVC -> DB_TSK: (Nếu vào dự án hợp lệ) Thêm thành viên ô Cc\nlàm collaborator qua CollaboratorService::follow\n(tối đa 50, BR02.04)
+            activate DB_TSK
+            DB_TSK -->> SVC: Đã gắn collaborator
+            deactivate DB_TSK
+            SVC -> DB_INB: Ghi 1 dòng Inbox (email_task / email_project / email_issue\nkèm số tệp bị bỏ qua nếu có) và xác nhận (commit) giao dịch
+            activate DB_INB
+            DB_INB -->> SVC: Đã ghi thông báo Inbox
+            deactivate DB_INB
+            SVC -->> CTRL: Trả về đối tượng Task mới
+            deactivate SVC
+            CTRL -> CTRL: Xóa các tệp tạm (finally)
+            CTRL -->> MG: 200 OK
+            deactivate CTRL
+        else
+            note over of MG: [Lỗi hệ thống bất ngờ trong quá trình xử lý]
+            autonumber stop
+            MG -[hidden]-> DB_INB
+            autonumber resume "<b>##."
+
+            activate CTRL
+            activate SVC
+            SVC -->> CTRL: Hoàn tác giao dịch và ném ngoại lệ
+            deactivate SVC
+            CTRL -> CACHE: Cache::forget(usedKey(token))\n(nhả token để Mailgun gửi lại được yêu cầu này)
+            activate CACHE
+            CACHE -->> CTRL: Đã xóa khóa token
+            deactivate CACHE
+            CTRL -> CTRL: Xóa các tệp tạm (finally)
+            CTRL -->> MG: 500 Internal Server Error (Mailgun sẽ thử lại)
+            deactivate CTRL
+        end
+    end
+end
+@enduml

@@ -81,7 +81,7 @@ group alt Chọn thao tác tài khoản
         UI -->> USER : Mở lại bước mật khẩu, báo lỗi chung
         deactivate UI
     else
-        note over of USER: [Đúng mật khẩu nhưng is_locked == true (BR13.03)]
+        note over of USER: [Đúng mật khẩu nhưng is_locked == true (BR16.03)]
         autonumber stop
         USER -[hidden]-> DB_USER
         autonumber resume "<b>##."

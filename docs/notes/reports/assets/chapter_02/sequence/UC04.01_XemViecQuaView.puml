@@ -1,0 +1,125 @@
+@startuml
+mainframe sd Seq_UC04.01_XemViecQuaView
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as U #White
+boundary "GUI_TaskView\n(List/Board/Calendar/Gantt)" as UI #White
+control "MyTasksController /\nProjectController" as CTRL #White
+control "MyTasksService /\nProjectService" as SVC #White
+control "TaskController /\nTaskService" as TCTRL #White
+entity ": tasks" as DB_T #White
+entity ": views / fields" as DB_VF #White
+entity ": audit_logs" as DB_A #White
+
+U -> UI: Mở My tasks hoặc dự án,\nchọn tab view
+activate UI
+UI -> CTRL: GET /my-tasks?view= hoặc\nGET /projects/{project}?view=
+activate CTRL
+CTRL -> CTRL: Kiểm tra đăng nhập và\nProjectPolicy::view (nếu dự án)
+CTRL -> SVC: state() dựng trạng thái trang
+activate SVC
+SVC -> DB_T: Truy vấn mọi việc chưa xong và\ntrang đầu 50 việc xong (DONE_PAGE=50)
+activate DB_T
+DB_T -->> SVC: Danh sách việc kèm việc con,\nphụ thuộc, doneNext
+deactivate DB_T
+SVC -> DB_VF: Truy vấn danh sách tab, field,\nField access và version
+activate DB_VF
+DB_VF -->> SVC: Cấu hình view, field,\nquyền khóa cột
+deactivate DB_VF
+SVC -> SVC: Bỏ cột và bộ lọc trỏ tới\nfield đã xóa (BR04.01)
+SVC -->> CTRL: Dữ liệu window.taskState
+deactivate SVC
+CTRL -->> UI: Trả trang HTML kèm window.taskState
+deactivate CTRL
+UI -> UI: Hiển thị List / Board / Calendar /\nGantt (mở panel nếu có ?task={id})
+deactivate UI
+
+group opt Tải thêm việc đã xong (phân trang 50)
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Bấm "Load more completed tasks"
+    activate UI
+    UI -> TCTRL: GET /tasks/done?project=&before=
+    activate TCTRL
+    TCTRL -> DB_T: Truy vấn 50 việc xong tiếp theo
+    activate DB_T
+    DB_T -->> TCTRL: Danh sách việc xong kế tiếp
+    deactivate DB_T
+    TCTRL -->> UI: Trả JSON việc xong + doneNext
+    deactivate TCTRL
+    UI -> UI: Gộp vào window.taskState\nvà cập nhật giao diện
+    deactivate UI
+end
+
+U -> UI: Tìm theo tên, chọn Quick filters /\nAdd filter, Sort nhiều cấp, Group
+activate UI
+UI -> UI: Lọc, sắp xếp, nhóm trên trình duyệt\n(dự án: lọc cả việc con, gom 'Load more subtasks';\nCalendar Week lật từng tuần, Month cuộn dọc;\nGantt xem ở UC05.01)
+UI -->> U: Hiển thị kết quả (hoặc\n'No tasks match these filters')
+deactivate UI
+
+group alt Kéo thả, dời ngày hoặc thao tác nhiều việc
+    note over of U: [Kéo đổi thứ tự Custom order hoặc đổi nhóm / ngày một việc]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Kéo dòng/thẻ\n(hoặc dùng Move up / Move down)
+    activate UI
+    UI -> TCTRL: PATCH /tasks/{task}\n(position/my_position, field_values, ngày)
+    activate TCTRL
+    TCTRL -> TCTRL: Kiểm tra TaskPolicy và\nField::editableBy (BR04.04)
+    TCTRL -> DB_T: Cập nhật thứ tự / nhóm / ngày
+    activate DB_T
+    DB_T -->> TCTRL: Việc đã cập nhật
+    deactivate DB_T
+    TCTRL -> DB_A: Ghi audit_logs nếu đổi nhóm/ngày\n(đổi thứ tự không ghi, BR04.02)
+    activate DB_A
+    DB_A -->> TCTRL: Xác nhận
+    deactivate DB_A
+    TCTRL -->> UI: Trả việc đã cập nhật
+    deactivate TCTRL
+    UI -->> U: Cập nhật vị trí/nhóm\n(hiện toast Undo nếu đổi nhóm/ngày)
+    deactivate UI
+else
+    note over of U: [Chọn nhiều việc: thanh Selected tasks hoặc menu chuột phải]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Ctrl/Shift+click chọn nhiều việc, dùng thanh\nSelected tasks (Assign, Due date, Move, Mark complete,\nDelete...) hoặc chuột phải vào việc
+    activate UI
+    UI -> TCTRL: Với từng việc đã chọn: PATCH /tasks/{task},\nPATCH /tasks/{task}/status hoặc DELETE /tasks/{task}
+    activate TCTRL
+    TCTRL -> TCTRL: Kiểm tra TaskPolicy và Field::editableBy\ntừng việc (BR04.04)
+    TCTRL -> DB_T: Cập nhật từng việc
+    activate DB_T
+    DB_T -->> TCTRL: Các việc đã cập nhật
+    deactivate DB_T
+    TCTRL -> DB_A: Ghi nhật ký từng việc
+    activate DB_A
+    DB_A -->> TCTRL: batch_id mỗi việc
+    deactivate DB_A
+    TCTRL -->> UI: Trả từng việc đã cập nhật
+    deactivate TCTRL
+    UI -->> U: Cập nhật các hàng và hiện một toast Undo chung
+    deactivate UI
+else
+    note over of U: [Không đủ quyền (Chỉ xem), khóa Field access hoặc sai Sort]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Thử kéo thả đổi thứ tự hoặc nhóm
+    activate UI
+    UI -> UI: Chặn nếu Sort khác Custom order\nhoặc field nhóm bị khóa (máy chủ trả 403)
+    UI -->> U: Hiển thị toast nêu lý do từ chối
+    deactivate UI
+end
+
+ref over U, DB_A : Seq_UC04.02_QuanLyTabViewOptionsSaveView (UC04.02): Quản lý tab view, Options và Save view
+ref over U, DB_A : Seq_UC05.01_XemVaDieuChinhTienDoTrenGantt (UC05.01): Xem và điều chỉnh tiến độ trên Gantt
+
+@enduml

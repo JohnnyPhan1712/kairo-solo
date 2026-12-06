@@ -21,7 +21,7 @@ group alt Chọn thao tác phụ thuộc kiểu FS (BR02.11)
     autonumber stop
     USER -[hidden]-> DB_AUDIT
     autonumber resume "<b>##."
-    USER -> UI : Mở Dependencies > Add dependencies trên panel việc A\n(hoặc kéo chấm thanh B thả lên thanh A trên Timeline,\nhoặc chọn nhiều việc > Create dependencies)
+    USER -> UI : Mở Dependencies > Add dependencies trên panel việc A\n(hoặc chọn Blocking để đảo chiều; kéo chấm thanh B thả lên thanh A trên Timeline,\nhoặc chọn nhiều việc > Create dependencies)
     activate UI
     UI -> UI : Danh sách chọn gợi ý việc cùng dự án,\nbỏ sẵn A, việc đã nối và việc gây vòng
     UI -> CTRL : POST /tasks/{task}/dependencies (blocked_by_id)

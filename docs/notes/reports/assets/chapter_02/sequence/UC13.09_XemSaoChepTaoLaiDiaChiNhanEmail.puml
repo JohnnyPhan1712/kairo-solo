@@ -1,0 +1,84 @@
+@startuml
+mainframe sd Seq_UC13.09_XemSaoChepTaoLaiDiaChiNhanEmail
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as U #White
+boundary "GUI_EmailForwarding /\nGUI_DuAn" as UI #White
+control "InboxAddressController" as CTRL #White
+control "EmailToTaskService" as SVC #White
+entity ": users" as DB_USR #White
+entity ": user_emails" as DB_UE #White
+
+group alt Thao tác xem, sao chép hoặc tạo lại địa chỉ nhận email (BR13.10)
+    note over of U: [Xem và sao chép địa chỉ tại Settings › Email forwarding]
+    autonumber stop
+    U -[hidden]-> DB_UE
+    autonumber resume "<b>##."
+
+    U -> UI: Mở Settings › Email forwarding
+    activate UI
+    UI -> CTRL: GET /settings/inbox-address
+    activate CTRL
+    CTRL -> SVC: shared() lấy địa chỉ chung x@{domain}\nvà address(user) lấy địa chỉ có mã {inbox_token}@{domain}
+    activate SVC
+    SVC -->> CTRL: Địa chỉ chung và địa chỉ có mã
+    deactivate SVC
+    CTRL -> DB_USR: Đọc email chính (kiểm tra email_verified_at) và inbox_token
+    activate DB_USR
+    DB_USR -->> CTRL: Thông tin email chính và token
+    deactivate DB_USR
+    CTRL -> DB_UE: Lấy danh sách email phụ đã xác minh (verified_at != null)
+    activate DB_UE
+    DB_UE -->> CTRL: Danh sách email phụ hợp lệ
+    deactivate DB_UE
+    CTRL -->> UI: Trả trang email/inbox-address kèm dữ liệu
+    deactivate CTRL
+    UI -->> U: Hiển thị địa chỉ chung x@ + Copy, bảng email gửi hợp lệ\n(liên kết Account › Manage emails), mục Advanced\ngập sẵn chứa địa chỉ có mã
+    deactivate UI
+    U -> UI: Bấm nút Copy cạnh địa chỉ cần dùng
+    activate UI
+    UI -> UI: Ghi địa chỉ vào bộ nhớ tạm (clipboard)
+    UI -->> U: Hiển thị nhãn "Copied"
+    deactivate UI
+else
+    note over of U: [Tạo lại địa chỉ có mã trong mục Advanced (Generate a new address)]
+    autonumber stop
+    U -[hidden]-> DB_UE
+    autonumber resume "<b>##."
+
+    U -> UI: Mở mục Advanced, bấm Generate a new address\nvà xác nhận "Yes, generate"
+    activate UI
+    UI -> CTRL: POST /settings/inbox-address
+    activate CTRL
+    CTRL -> CTRL: Sinh inbox_token mới ngẫu nhiên 40 ký tự hex\n(User::newToken(), NFR05)
+    CTRL -> DB_USR: Cập nhật users.inbox_token mới\n(địa chỉ có mã cũ ngừng nhận việc ngay; x@ không đổi)
+    activate DB_USR
+    DB_USR -->> CTRL: Đã lưu inbox_token mới
+    deactivate DB_USR
+    CTRL -->> UI: Chuyển hướng kèm thông báo\n"New address ready. The old one no longer adds tasks."
+    deactivate CTRL
+    UI -->> U: Tự mở mục Advanced và hiển thị địa chỉ có mã mới
+    deactivate UI
+else
+    note over of U: [Xem và sao chép địa chỉ dự án (Add tasks via email)]
+    autonumber stop
+    U -[hidden]-> DB_UE
+    autonumber resume "<b>##."
+
+    U -> UI: (Chủ dự án / Biên tập, dự án chưa lưu trữ)\nMở menu dự án › Add tasks via email
+    activate UI
+    UI -> UI: Hiển thị hộp thoại địa chỉ dự án x+p{id}@{domain}\n(từ EmailToTaskService::shared(project))\nvà hướng dẫn giao việc qua To/Cc
+    UI -->> U: Hiển thị hộp thoại Add tasks via email kèm nút Copy
+    deactivate UI
+    U -> UI: Bấm nút Copy
+    activate UI
+    UI -> UI: Ghi địa chỉ dự án vào bộ nhớ tạm (clipboard)
+    UI -->> U: Hiển thị nhãn "Copied"
+    deactivate UI
+end
+@enduml

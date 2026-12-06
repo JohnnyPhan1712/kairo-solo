@@ -1,0 +1,246 @@
+@startuml
+mainframe sd Seq_UC05.01_XemVaDieuChinhTienDoTrenGantt
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng\n(Chỉ xem+)" as USER #White
+boundary "GUI_Gantt\n(tab dự án)" as UI #White
+control "ProjectController" as PCTRL #White
+control "MyTasksService /\nProjectService /\nWorkloadService" as PSVC #White
+control "TaskController" as TCTRL #White
+control "TaskService" as TSVC #White
+entity ": tasks /\ntask_dependencies" as DB_TASK #White
+entity ": projects /\nviews" as DB_PRJ #White
+entity ": project_members /\nworking_hours /\naway_ranges" as DB_MEM #White
+entity ": time_entries /\nproject_rates" as DB_TE #White
+entity ": audit_logs" as DB_AUD #White
+
+USER -> UI: Mở tab Gantt của dự án
+activate UI
+UI -> PCTRL: GET /projects/{project}?view=gantt
+activate PCTRL
+PCTRL -> PCTRL: Kiểm tra ProjectPolicy::view\n(thành viên dự án, kể cả dự án lưu trữ)
+PCTRL -> PSVC: state(user, project)
+activate PSVC
+PSVC -> DB_TASK: Nạp việc, việc con, phụ thuộc (Blocked by / Blocking),\nstart_date và due_at
+activate DB_TASK
+DB_TASK -->> PSVC: Danh sách việc kèm phụ thuộc
+deactivate DB_TASK
+PSVC -> DB_PRJ: Đọc cài đặt dự án (dependency_shift, work_days)\nvà cấu hình view Gantt (zoom, Options, Group)
+activate DB_PRJ
+DB_PRJ -->> PSVC: Cài đặt dự án và view
+deactivate DB_PRJ
+PSVC -->> PCTRL: Trạng thái trang
+deactivate PSVC
+PCTRL -->> UI: 200 OK (trang dự án)
+deactivate PCTRL
+UI -->> USER: Vẽ bảng trái (Name, Dates, Duration, Blocked by, Blocking)\nvà thanh từ ngày bắt đầu tới hạn gom theo Group (BR05.01);\nmũi tên phụ thuộc đỏ khi xung đột (BR02.11)
+deactivate UI
+
+group alt Thao tác trên Gantt
+    note over of USER: [Đổi zoom, bật Highlight critical path hoặc Auto-schedule tasks (Options › Dependency settings)]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Chọn zoom (Days ... Years) hoặc bật công tắc\nHighlight critical path / Auto-schedule tasks
+    activate UI
+    UI -> UI: Tính lại trục thời gian (giữ ngày ở giữa); critical path:\nviền cam việc và mũi tên nối tới việc kết thúc muộn nhất;\nAuto-schedule: việc mới nhận ngày sau hạn việc cuối nhóm,\ndài 3 ngày (chỉ thứ Hai-thứ Sáu nếu dự án dùng ngày làm việc)
+    UI -->> USER: Vẽ lại Gantt ngay trên trình duyệt (không gọi máy chủ)
+    deactivate UI
+    ref over USER, DB_PRJ : Seq_UC04.02_QuanLyTabViewOptionsSaveView (UC04.02): Chỉ Biên tập+ mới Save view; Chỉ xem chỉ đổi tạm cho riêng mình
+else
+    note over of USER: [Bật Baseline (chọn ngày mốc từ hôm nay trở về trước)]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Bấm nút Baseline, chọn ngày mốc
+    activate UI
+    UI -> PCTRL: GET /projects/{project}/baseline?date=
+    activate PCTRL
+    PCTRL -> PCTRL: Kiểm tra ProjectPolicy::view và validate date\n(Y-m-d, không sau hôm nay; sai trả 422)
+    PCTRL -> PSVC: baseline(project, date, viewer)
+    activate PSVC
+    PSVC -> DB_TASK: Đọc việc tạo tới hết ngày mốc (không gồm việc tạo sau\nhoặc đang trong Trash) kèm start_date, due_at hiện tại
+    activate DB_TASK
+    DB_TASK -->> PSVC: Ngày hiện tại của các việc
+    deactivate DB_TASK
+    PSVC -> DB_AUD: Đọc các dòng đổi start_date / due_at sau ngày mốc\nđể dựng lại ngày lúc hết ngày đó (múi giờ người xem)
+    activate DB_AUD
+    DB_AUD -->> PSVC: Lịch sử đổi ngày
+    deactivate DB_AUD
+    PSVC -->> PCTRL: Kế hoạch tại ngày mốc (id việc -> start, due)
+    deactivate PSVC
+    PCTRL -->> UI: 200 OK (JSON tasks)
+    deactivate PCTRL
+    UI -->> USER: Vẽ thanh xám mỏng dưới thanh thật,\nhình thoi xám cho mốc (Clear / Show baseline)
+    deactivate UI
+else
+    note over of USER: [Kéo thân thanh, kéo hai đầu thanh hoặc bấm lưới hàng chưa có ngày để đặt ngày một việc]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Kéo thanh (dời cả hai ngày), kéo hai đầu (đổi từng ngày)\nhoặc bấm lưới trên hàng chưa có ngày
+    activate UI
+    UI -> TCTRL: PATCH /tasks/{task} (start_date, due)
+    activate TCTRL
+    TCTRL -> TCTRL: Kiểm tra TaskPolicy::update (Biên tập+, dự án chưa lưu trữ)
+    TCTRL -> TSVC: update(task, user, data)
+    activate TSVC
+    TSVC -> TSVC: Kiểm khối giờ sắp tới của việc\nkhông kết thúc sau hạn mới (BR06.04)
+    deactivate TSVC
+    deactivate TCTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra ngày mới (BR06.04, BR02.11)
+        note over of USER: [Hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        activate TCTRL
+        activate TSVC
+        TSVC -> DB_TASK: Lưu tasks.start_date, due_at
+        activate DB_TASK
+        DB_TASK -->> TSVC: Đã lưu
+        deactivate DB_TASK
+        TSVC -> DB_AUD: Ghi nhật ký đổi ngày (nguồn dựng Baseline)
+        activate DB_AUD
+        DB_AUD -->> TSVC: Đã ghi
+        deactivate DB_AUD
+        TSVC -> DB_TASK: Dời việc chờ theo projects.dependency_shift\n(none / maintain / consume, dời theo chuỗi, UC02.06)
+        activate DB_TASK
+        DB_TASK -->> TSVC: Các việc chờ đã dời (kèm ngày cũ cho Undo)
+        deactivate DB_TASK
+        TSVC -->> TCTRL: Việc đã cập nhật + việc chờ bị dời theo
+        deactivate TSVC
+        TCTRL -->> UI: 200 OK
+        deactivate TCTRL
+        activate UI
+        UI -->> USER: Vẽ lại thanh và mũi tên (đỏ nếu việc chờ còn chồng ngày\nviệc chặn), toast có Undo
+        deactivate UI
+    else
+        note over of USER: [Hạn mới sớm hơn khối giờ sắp tới hoặc không đủ quyền]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        activate TCTRL
+        activate TSVC
+        TSVC -->> TCTRL: Từ chối cập nhật
+        deactivate TSVC
+        TCTRL -->> UI: 422 Unprocessable Entity (hoặc 403)
+        deactivate TCTRL
+        activate UI
+        UI -->> USER: Đưa thanh về chỗ cũ, báo lỗi
+        deactivate UI
+    end
+else
+    note over of USER: [Kéo một thanh đang chọn: cả nhóm dời cùng số ngày]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Chọn nhiều việc rồi kéo một thanh
+    activate UI
+    UI -> UI: Kiểm trước: không để phụ thuộc bị ngược\n(khi dự án không dời theo) và khối giờ sắp tới (BR06.04)
+    UI -> TCTRL: PATCH /tasks/dates (danh sách id, start_date, due; shift)
+    activate TCTRL
+    TCTRL -> TCTRL: Kiểm tra TaskPolicy::update cho từng việc
+    TCTRL -> TSVC: moveDates(user, rows, shift) trong một giao dịch
+    activate TSVC
+    TSVC -> TSVC: Kiểm khối giờ sắp tới của từng việc (BR06.04)
+    deactivate TSVC
+    deactivate TCTRL
+    deactivate UI
+
+    group alt Kết quả dời cả nhóm
+        note over of USER: [Mọi việc hợp lệ]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        activate TCTRL
+        activate TSVC
+        TSVC -> DB_TASK: Lưu ngày cả nhóm và dời việc chờ theo cài đặt dự án
+        activate DB_TASK
+        DB_TASK -->> TSVC: Các việc đã dời
+        deactivate DB_TASK
+        TSVC -> DB_AUD: Ghi nhật ký đổi ngày
+        activate DB_AUD
+        DB_AUD -->> TSVC: Đã ghi
+        deactivate DB_AUD
+        TSVC -->> TCTRL: Các việc đã dời + việc chờ bị dời theo
+        deactivate TSVC
+        TCTRL -->> UI: 200 OK
+        deactivate TCTRL
+        activate UI
+        UI -->> USER: Toast "n tasks rescheduled" kèm Undo\n(Undo gọi lại PATCH /tasks/dates với shift = false)
+        deactivate UI
+    else
+        note over of USER: [Phụ thuộc bị ngược, khối giờ sắp tới kết thúc sau hạn mới hoặc máy chủ từ chối một việc]
+        autonumber stop
+        USER -[hidden]-> DB_AUD
+        autonumber resume "<b>##."
+        activate TCTRL
+        activate TSVC
+        TSVC -->> TCTRL: Từ chối, không việc nào được dời
+        deactivate TSVC
+        TCTRL -->> UI: 422 Unprocessable Entity (hoặc 403)
+        deactivate TCTRL
+        activate UI
+        UI -->> USER: Trả cả nhóm về chỗ cũ, báo lỗi "No task was moved"
+        deactivate UI
+    end
+else
+    note over of USER: [Kéo chấm nối hoặc bấm mũi tên để gỡ phụ thuộc]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Kéo chấm nối từ việc này sang việc kia,\nhoặc bấm mũi tên phụ thuộc để gỡ
+    activate UI
+    UI -->> USER: Nối hoặc gỡ phụ thuộc, vẽ lại mũi tên
+    deactivate UI
+    ref over USER, DB_AUD : Seq_UC02.06_NoiGoPhuThuocGiuaViec (UC02.06): Nối, gỡ phụ thuộc giữa các việc
+else
+    note over of USER: [Người Chỉ xem, Bình luận hoặc dự án đã lưu trữ thử kéo thanh]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Thử kéo thanh, nối phụ thuộc hoặc đặt ngày
+    activate UI
+    UI -->> USER: Không cho kéo (chỉ xem, zoom, critical path, Baseline)
+    UI -> TCTRL: PATCH /tasks/{task} hoặc /tasks/dates (gọi thẳng, bỏ qua giao diện)
+    activate TCTRL
+    TCTRL -> TCTRL: TaskPolicy::update không cho phép\n(Chỉ xem, Bình luận, dự án lưu trữ: chỉ đọc, BR03.04)
+    TCTRL -->> UI: 403 Forbidden
+    deactivate TCTRL
+    deactivate UI
+else
+    note over of USER: [Xem tab Workload của dự án (BR05.02)]
+    autonumber stop
+    USER -[hidden]-> DB_AUD
+    autonumber resume "<b>##."
+    USER -> UI: Mở tab Workload (một tab mỗi dự án, ai xem được dự án đều xem)
+    activate UI
+    UI -> PCTRL: GET /projects/{project}/workload?from=&to=
+    activate PCTRL
+    PCTRL -> PCTRL: Kiểm tra ProjectPolicy::view và validate khoảng ngày
+    PCTRL -> PSVC: show(project, viewer, from, to)
+    activate PSVC
+    PSVC -> DB_MEM: Đọc thành viên giao việc được (Owner, Editor), thứ và\ntổng giờ làm một tuần, khoảng Out of office
+    activate DB_MEM
+    DB_MEM -->> PSVC: Sức chứa từng người (không lộ giờ làm từng ngày)
+    deactivate DB_MEM
+    PSVC -> DB_TE: Đọc giờ đã ghi của dự án (khi bật Time tracking);\nđơn giá chỉ cho Chủ dự án khi Budget kiểu tiền
+    activate DB_TE
+    DB_TE -->> PSVC: Actual time và đơn giá
+    deactivate DB_TE
+    PSVC -->> PCTRL: people, actual, currency
+    deactivate PSVC
+    PCTRL -->> UI: 200 OK (JSON)
+    deactivate PCTRL
+    UI -->> USER: Tính tải từng ngày từ việc có trong trang (Estimated time,\nTask count hoặc Actual time), vẽ lưới theo ngày, phần vượt\nsức chứa tô đỏ; chỉ xem, không kéo đổi người hay ngày
+    deactivate UI
+end
+
+@enduml

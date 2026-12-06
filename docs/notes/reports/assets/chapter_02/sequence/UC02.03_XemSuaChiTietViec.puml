@@ -114,7 +114,7 @@ group alt Thao tác trên chi tiết việc
             USER -[hidden]-> DB_INBOX
             autonumber resume "<b>##."
             activate SVC
-            SVC -> SVC : Kiểm Field access (guardColumn / editableBy, BR03.04),\nkiểm ngày & lặp (BR02.06), xóa khối giờ nếu thành mốc\n(BR02.10) hoặc giao lại (BR02.03)
+            SVC -> SVC : Kiểm Field access (guardColumn / editableBy, BR04.04),\nkiểm ngày & lặp (BR02.06), xóa khối giờ nếu thành mốc\n(BR02.10) hoặc giao lại (BR02.03)
             SVC -> DB_TASK : Lưu thay đổi việc (và các việc con nếu đổi dự án)
             activate DB_TASK
             DB_TASK -->> SVC : Xác nhận lưu
@@ -139,7 +139,7 @@ group alt Thao tác trên chi tiết việc
         end
 
         group alt Kết quả kiểm tra luật nghiệp vụ
-            note over of USER: [Vi phạm BR02.03–BR02.11, BR03.04 hoặc BR06.04]
+            note over of USER: [Vi phạm BR02.03, BR02.05–BR02.06, BR02.08–BR02.10, BR04.04 hoặc BR06.04]
             autonumber stop
             USER -[hidden]-> DB_INBOX
             autonumber resume "<b>##."
@@ -158,7 +158,7 @@ group alt Thao tác trên chi tiết việc
             USER -[hidden]-> DB_INBOX
             autonumber resume "<b>##."
             activate SVC
-            SVC -> SVC : Commit giao dịch, ghi audit_logs\n(gộp sửa liên tiếp trong 5 phút, BR12.01)
+            SVC -> SVC : Commit giao dịch, ghi audit_logs\n(gộp sửa liên tiếp trong 5 phút, BR15.01)
             SVC -->> CTRL : Trả [shifted, batch_id]
             deactivate SVC
             activate CTRL
@@ -219,5 +219,5 @@ else
     end
 end
 
-ref over USER, DB_INBOX : Seq_UC12.01_HoanTacThaoTacVuaLam (UC12.01): Hoàn tác theo batch_id khi đổi dự án, dời phụ thuộc hoặc đổi collaborator
+ref over USER, DB_INBOX : Seq_UC15.01_HoanTacThaoTacVuaLam (UC15.01): Hoàn tác theo batch_id khi đổi dự án, dời phụ thuộc hoặc đổi collaborator
 @enduml

@@ -31,7 +31,7 @@ group alt Chọn thao tác với việc con (BR02.09)
     deactivate DB_TASK
     CTRL -> SVC : create(user, data)
     activate SVC
-    SVC -> SVC : Kiểm việc cha là việc cấp trên (1 cấp, BR02.09),\nkiểm assignee_id thuộc Chủ/Biên tập (BR02.03),\nkiểm Field access cột (BR03.04)
+    SVC -> SVC : Kiểm việc cha là việc cấp trên (1 cấp, BR02.09),\nkiểm assignee_id thuộc Chủ/Biên tập (BR02.03),\nkiểm Field access cột (BR04.04)
     deactivate SVC
     deactivate CTRL
     deactivate UI
@@ -109,7 +109,7 @@ else
     autonumber stop
     USER -[hidden]-> DB_INBOX
     autonumber resume "<b>##."
-    USER -> UI : Chọn menu "..." > Convert to > Subtask (tìm việc cha\nqua thanh "Find a task" / kéo vào nửa giữa dòng khác)\nhoặc chọn Remove as subtask (kéo ra ngoài)
+    USER -> UI : Chọn menu "..." > Convert to > Subtask (tìm việc cha\nqua thanh "Find a task" / kéo vào nửa giữa dòng khác)\nhoặc chọn Remove as subtask (kéo ra ngoài);\nviệc cha ở dự án khác: thanh hỏi "It goes to ..." (Back / Move and convert)
     activate UI
     UI -> CTRL : PATCH /tasks/{task}/parent (parent_id: id | null)
     activate CTRL
@@ -153,7 +153,7 @@ else
             autonumber resume "<b>##."
             activate SVC
             SVC -> SVC : Nếu việc cha khác dự án / Only me:\ngọi move() chuyển dự án theo việc cha (BR02.05)
-            SVC -> DB_FIELD : Kiểm quyền sửa Section (BR03.04)\nvà gỡ giá trị Section của việc cấp trên
+            SVC -> DB_FIELD : Kiểm quyền sửa Section (BR04.04)\nvà gỡ giá trị Section của việc cấp trên
             activate DB_FIELD
             DB_FIELD -->> SVC : Xác nhận hợp lệ
             deactivate DB_FIELD
@@ -201,6 +201,6 @@ else
         UI -->> USER : Hiển thị việc ở cấp trên và hiện toast Undo
         deactivate UI
     end
-    ref over USER, DB_INBOX : Seq_UC12.01_HoanTacThaoTacVuaLam (UC12.01): Hoàn tác đổi việc cha qua toast Undo
+    ref over USER, DB_INBOX : Seq_UC15.01_HoanTacThaoTacVuaLam (UC15.01): Hoàn tác đổi việc cha qua toast Undo
 end
 @enduml

@@ -1,0 +1,186 @@
+@startuml
+mainframe sd Seq_UC11.07_LenLichHopChoDuAn
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Biên tập trở lên" as USER #White
+boundary "GUI_Meetings\n/ Form Schedule" as UI #White
+control "MeetingScheduleController" as CTRL #White
+control "MeetingScheduleService" as SVC #White
+actor "Google Calendar API" as GCAL #White
+entity ": google_connections" as DB_GC #White
+entity ": project_members" as DB_PM #White
+entity ": project_meetings" as DB_PMTG #White
+entity ": calendar_events" as DB_CE #White
+
+USER -> UI: Bấm nút Schedule meeting ở view Meetings của dự án\n(hoặc + Create > Schedule meeting trên thanh trên: cùng hộp, thêm ô Project\nchỉ liệt kê dự án mình Biên tập hoặc Chủ)
+activate UI
+UI -> UI: Kiểm trạng thái kết nối Google có quyền ghi lịch\n(chưa kết nối / thiếu quyền -> hiện hộp mời Connect Google)
+UI -->> USER: Mở Form Schedule (Title, Date từ hôm nay, Start-End 24h,\nGuests mặc định thành viên dự án, link Meet, Agenda)
+deactivate UI
+
+USER -> UI: Điền thông tin cuộc họp và bấm Schedule\n(thiếu tên hoặc giờ kết thúc không sau giờ bắt đầu thì nút Schedule mờ kèm lý do)
+activate UI
+UI -> CTRL: POST /meetings/schedule (throttle 20 lần/phút)
+activate CTRL
+CTRL -> CTRL: Kiểm quyền Biên tập dự án chưa lưu trữ\n(người ngoài 403, Viewer 422), giờ hợp lệ chưa qua
+CTRL -> SVC: schedule(user, project, payload)
+activate SVC
+SVC -> DB_PM: Kiểm tất cả guests phải là thành viên dự án\n(sai trả 422 "Guests must be members of this project.")
+activate DB_PM
+DB_PM -->> SVC: Danh sách email thành viên hợp lệ
+deactivate DB_PM
+SVC -> DB_GC: Đọc token Google Calendar của người lên lịch
+activate DB_GC
+DB_GC -->> SVC: Access token hợp lệ
+deactivate DB_GC
+SVC -> GCAL: Tạo sự kiện trên lịch chính Google\n(sendUpdates = all, tùy chọn Meet link, Agenda kèm link dự án,\nextendedProperties.private.kairoProject, BR11.11)
+activate GCAL
+GCAL -->> SVC: Sự kiện Google đã tạo (uid, event_id, link) hoặc lỗi
+deactivate GCAL
+deactivate SVC
+deactivate CTRL
+deactivate UI
+
+group alt Kết quả tạo sự kiện trên Google Calendar (BR11.11)
+    note over of USER: [Google Calendar tạo thành công]
+    autonumber stop
+    USER -[hidden]-> DB_CE
+    autonumber resume "<b>##."
+    activate CTRL
+    activate SVC
+    SVC -> DB_PMTG: Lưu bản chụp cuộc họp vào project_meetings\n(tên, giờ, link họp, khách mời, người lên lịch, uid)
+    activate DB_PMTG
+    DB_PMTG -->> SVC: Bản ghi project_meetings mới
+    deactivate DB_PMTG
+    SVC -->> CTRL: Dữ liệu cuộc họp sắp tới
+    deactivate SVC
+    CTRL -->> UI: 201 Created
+    deactivate CTRL
+    activate UI
+    UI -> UI: Hiện dòng mới ở Upcoming meetings của dự án,\ntoast "scheduled. Invites are on their way."
+    deactivate UI
+else
+    note over of USER: [Google từ chối hoặc lỗi kết nối]
+    autonumber stop
+    USER -[hidden]-> DB_CE
+    autonumber resume "<b>##."
+    activate CTRL
+    activate SVC
+    SVC -->> CTRL: Lỗi từ Google (không lưu project_meetings)
+    deactivate SVC
+    CTRL -->> UI: 422 Unprocessable Entity
+    deactivate CTRL
+    activate UI
+    UI -> UI: Báo lỗi lên lịch thất bại
+    deactivate UI
+end
+
+group opt Sửa, Hủy hoặc Gỡ cuộc họp khỏi dự án (BR11.11)
+    autonumber stop
+    USER -[hidden]-> DB_CE
+    autonumber resume "<b>##."
+    group alt Loại thao tác trên cuộc họp sắp tới của dự án
+        note over of USER: [Edit meeting — chỉ người lên lịch còn quyền Biên tập]
+        autonumber stop
+        USER -[hidden]-> DB_CE
+        autonumber resume "<b>##."
+        USER -> UI: Chọn Edit meeting, sửa thông tin và bấm Save
+        activate UI
+        UI -> CTRL: PATCH /meetings/upcoming/{projectMeeting}
+        activate CTRL
+        CTRL -> SVC: update(user, projectMeeting, payload)\n(không phải người lên lịch trả 422)
+        activate SVC
+        SVC -> GCAL: Cập nhật sự kiện Google (giữ khách ngoài dự án,\ngiữ mô tả nếu Agenda không đổi, giữ link Meet)
+        activate GCAL
+        GCAL -->> SVC: Sự kiện đã cập nhật hoặc 404 đã hủy ở Google
+        deactivate GCAL
+        SVC -> DB_PMTG: Cập nhật project_meetings\n(nếu đã hủy ở Google thì gỡ khỏi dự án và báo lỗi)
+        activate DB_PMTG
+        DB_PMTG -->> SVC: Đã lưu
+        deactivate DB_PMTG
+        SVC -->> CTRL: Kết quả cập nhật
+        deactivate SVC
+        CTRL -->> UI: 200 OK (toast updated) hoặc 422 đã bị hủy ở Google
+        deactivate CTRL
+        deactivate UI
+    else
+        note over of USER: [Cancel meeting — chỉ người lên lịch (xóa sự kiện Google)]
+        autonumber stop
+        USER -[hidden]-> DB_CE
+        autonumber resume "<b>##."
+        USER -> UI: Chọn Cancel meeting và xác nhận hủy trên Google
+        activate UI
+        UI -> CTRL: POST /meetings/upcoming/{projectMeeting}/cancel
+        activate CTRL
+        CTRL -> SVC: cancel(user, projectMeeting)
+        activate SVC
+        SVC -> GCAL: Xóa sự kiện trên Google Calendar\n(Google gửi thông báo hủy cho khách mời)
+        activate GCAL
+        GCAL -->> SVC: Đã xóa
+        deactivate GCAL
+        SVC -> DB_PMTG: Xóa dòng project_meetings
+        activate DB_PMTG
+        DB_PMTG -->> SVC: Đã xóa
+        deactivate DB_PMTG
+        SVC -->> CTRL: Thành công
+        deactivate SVC
+        CTRL -->> UI: 200 OK (toast "Meeting cancelled")
+        deactivate CTRL
+        deactivate UI
+    else
+        note over of USER: [Remove from project — giữ nguyên sự kiện Google]
+        autonumber stop
+        USER -[hidden]-> DB_CE
+        autonumber resume "<b>##."
+        USER -> UI: Chọn Remove from project và xác nhận\n(cuộc họp Kairo lên lịch: chỉ Chủ dự án; gắn vào: Biên tập)
+        activate UI
+        UI -> CTRL: DELETE /meetings/upcoming/{projectMeeting}
+        activate CTRL
+        CTRL -> SVC: detach(user, projectMeeting)
+        activate SVC
+        SVC -> DB_PMTG: Xóa dòng project_meetings (không chạm Google)
+        activate DB_PMTG
+        DB_PMTG -->> SVC: Đã gỡ
+        deactivate DB_PMTG
+        SVC -->> CTRL: Thành công
+        deactivate SVC
+        CTRL -->> UI: 200 OK (gỡ dòng khỏi Upcoming của dự án)
+        deactivate CTRL
+        deactivate UI
+    end
+end
+
+group opt Đồng bộ tự động thay đổi từ Google mỗi 15 phút (meetings:sync-planned, BR11.11)
+    autonumber stop
+    USER -[hidden]-> DB_CE
+    autonumber resume "<b>##."
+    activate SVC
+    SVC -> DB_PMTG: Lệnh meetings:sync-planned gọi sync():\nlấy cuộc họp Kairo lên lịch chưa kết thúc
+    activate DB_PMTG
+    DB_PMTG -->> SVC: Danh sách cuộc họp cần đối soát
+    deactivate DB_PMTG
+    SVC -> DB_GC: Đọc token người lên lịch (mất kết nối Google thì giữ nguyên)
+    activate DB_GC
+    DB_GC -->> SVC: Token hợp lệ
+    deactivate DB_GC
+    SVC -> GCAL: Đọc lại sự kiện Google (kiểm iCalUID và showDeleted khi 404)
+    activate GCAL
+    GCAL -->> SVC: Bản mới nhất hoặc trạng thái đã hủy
+    deactivate GCAL
+    SVC -> DB_PMTG: Cập nhật tên, giờ, link, người dự mới\nhoặc gỡ khỏi dự án nếu đã hủy ở Google
+    activate DB_PMTG
+    DB_PMTG -->> SVC: Đã đồng bộ
+    deactivate DB_PMTG
+    SVC -> DB_CE: Khi hiển thị Upcoming, ưu tiên giờ/link mới từ lịch thành viên
+    activate DB_CE
+    DB_CE -->> SVC: Dữ liệu khớp theo uid + recurrence_id
+    deactivate DB_CE
+    deactivate SVC
+end
+
+@enduml

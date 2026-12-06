@@ -1,0 +1,168 @@
+@startuml
+mainframe sd Seq_UC12.01_CaiDatThongBaoGuiEmailThu
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USR #White
+boundary "GUI_NotificationSettings" as UI #White
+control "NotificationController" as CTRL #White
+control "InboxController" as INBOX #White
+actor "Mailgun" as MAIL #White
+entity ": users" as DB_USER #White
+entity ": inbox_notifications" as DB_INB #White
+
+USR -> UI: Mở Settings > Notifications
+activate UI
+UI -> CTRL: GET /settings/notifications (show)
+activate CTRL
+CTRL -> DB_USER: Đọc 13 công tắc (SWITCHES), browser_notify,\nnotify_paused_until, Do not disturb (quiet_*),\nTimesheet reminder (timesheet_remind_*)
+activate DB_USER
+DB_USER -->> CTRL: Cấu hình thông báo hiện tại
+deactivate DB_USER
+CTRL -->> UI: Trả view notifications/settings
+deactivate CTRL
+UI -->> USR: Hiển thị Browser notifications, Email notifications\n(Updates, Communication, Summaries),\nDo not disturb và Timesheet reminder
+deactivate UI
+
+group alt Thao tác của người dùng (BR12.01, BR12.02, BR07.05)
+    note over of USR: [Bật/tắt công tắc, chỉnh Do not disturb, Pause/Resume hoặc Timesheet reminder]
+    autonumber stop
+    USR -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    USR -> UI: Đổi một ô cài đặt / chọn mốc Pause hoặc bấm Resume
+    activate UI
+    UI -> CTRL: PATCH /settings/notifications (update, gửi khóa vừa đổi)
+    activate CTRL
+    CTRL -> CTRL: Validate chỉ nhận các khóa cho phép\n(SWITCHES, browser_notify, notify_paused_until,\nquiet_*, timesheet_remind_*)
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kết quả lưu cài đặt tức thì
+        note over of USR: [Hợp lệ và lưu thành công]
+        autonumber stop
+        USR -[hidden]-> DB_INB
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -> DB_USER: Cập nhật cột tương ứng trong : users
+        activate DB_USER
+        DB_USER -->> CTRL: Đã lưu
+        deactivate DB_USER
+        CTRL -->> UI: Trả JSON {saved: true}
+        deactivate CTRL
+        activate UI
+        UI -->> USR: Hiển thị toast "Notification settings saved"
+        deactivate UI
+    else
+        note over of USR: [Lỗi dữ liệu hoặc lỗi máy chủ]
+        autonumber stop
+        USR -[hidden]-> DB_INB
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -->> UI: Trả lỗi HTTP 422 / 500
+        deactivate CTRL
+        activate UI
+        UI -> UI: Đảo công tắc về trạng thái trước đó
+        UI -->> USR: Hiển thị toast báo lỗi lưu cài đặt
+        deactivate UI
+    end
+else
+    note over of USR: [Bật Browser notifications (BR12.02)]
+    autonumber stop
+    USR -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    USR -> UI: Bấm nút Allow ở mục Browser notifications
+    activate UI
+    UI -> UI: Gọi Notification API xin quyền trình duyệt\n(nếu trình duyệt chặn thì làm mờ nút kèm hướng dẫn)
+    UI -> CTRL: PATCH /settings/notifications (browser_notify = true)
+    activate CTRL
+    CTRL -> DB_USER: Cập nhật browser_notify = true
+    activate DB_USER
+    DB_USER -->> CTRL: Đã lưu
+    deactivate DB_USER
+    CTRL -->> UI: Trả JSON {saved: true}
+    deactivate CTRL
+    UI -->> USR: Báo đã bật thông báo trình duyệt
+    deactivate UI
+
+    group loop Định kỳ mỗi phút khi đang mở Kairo
+        autonumber stop
+        USR -[hidden]-> DB_INB
+        autonumber resume "<b>##."
+        activate UI
+        UI -> INBOX: GET /inbox/peek
+        activate INBOX
+        INBOX -> DB_INB: Đọc thông báo Inbox mới nhất chưa đọc\n(tôn trọng Pause và Do not disturb)
+        activate DB_INB
+        DB_INB -->> INBOX: Số lượng và dòng Inbox mới (nếu có)
+        deactivate DB_INB
+        INBOX -->> UI: Trả JSON kết quả peek
+        deactivate INBOX
+        UI -->> USR: Hiện thông báo "New in your Inbox: ..."
+        deactivate UI
+    end
+else
+    note over of USR: [Gửi email thử (Send a test email)]
+    autonumber stop
+    USR -[hidden]-> DB_INB
+    autonumber resume "<b>##."
+    USR -> UI: Bấm nút Send a test email
+    activate UI
+    UI -> CTRL: POST /settings/notifications/test (throttle:5,1)
+    deactivate UI
+
+    group alt Kiểm tra giới hạn tần suất và gửi email
+        note over of USR: [Quá 5 lần gửi thử mỗi phút]
+        autonumber stop
+        USR -[hidden]-> DB_INB
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -->> UI: Trả HTTP 429 Too Many Requests
+        deactivate CTRL
+        activate UI
+        UI -->> USR: Báo thao tác quá nhanh
+        deactivate UI
+    else
+        note over of USR: [Trong giới hạn tần suất]
+        autonumber stop
+        USR -[hidden]-> DB_INB
+        autonumber resume "<b>##."
+        activate CTRL
+        CTRL -> MAIL: Gửi NotificationMail('test') tới email người dùng
+        deactivate CTRL
+
+        group alt Kết quả gửi email thử
+            note over of USR: [Gửi thành công]
+            autonumber stop
+            USR -[hidden]-> DB_INB
+            autonumber resume "<b>##."
+            activate MAIL
+            MAIL -->> CTRL: Xác nhận đã gửi email thử
+            deactivate MAIL
+            activate CTRL
+            CTRL -->> UI: Trả JSON {sent: true}
+            deactivate CTRL
+            activate UI
+            UI -->> USR: Hiển thị toast đã gửi email thử
+            deactivate UI
+        else
+            note over of USR: [Dịch vụ gửi mail gặp lỗi]
+            autonumber stop
+            USR -[hidden]-> DB_INB
+            autonumber resume "<b>##."
+            activate MAIL
+            MAIL -->> CTRL: Ném ngoại lệ gửi mail
+            deactivate MAIL
+            activate CTRL
+            CTRL -->> UI: Ghi lỗi, trả 422 "We couldn't send the test email.\nTry again in a minute."
+            deactivate CTRL
+            activate UI
+            UI -->> USR: Hiển thị thông báo lỗi gửi thử
+            deactivate UI
+        end
+    end
+end
+@enduml

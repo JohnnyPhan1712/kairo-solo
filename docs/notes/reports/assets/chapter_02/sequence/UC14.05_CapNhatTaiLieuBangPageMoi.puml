@@ -1,0 +1,166 @@
+@startuml
+mainframe sd Seq_UC14.05_CapNhatTaiLieuBangPageMoi
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USR #White
+actor "Ứng dụng MCP" as MCP #White
+boundary "GUI_Documents" as UI #White
+control "PageTools\n(Get/Create/Update/Delete)" as TOOL #White
+control "DocumentService" as DOC #White
+entity ": pages" as DB_PAGE #White
+entity ": attachments / views" as DB_REF #White
+entity ": audit_logs" as DB_LOG #White
+
+USR -> MCP: Yêu cầu cập nhật nội dung tài liệu (page)
+activate MCP
+MCP -> TOOL: Gọi get_page(page_id)
+activate TOOL
+TOOL -> DB_PAGE: Đọc page và kiểm quyền xem (BR14.02)
+activate DB_PAGE
+DB_PAGE -->> TOOL: Nội dung Tiptap JSON và siêu dữ liệu page
+deactivate DB_PAGE
+TOOL -> TOOL: Chuyển Tiptap JSON sang Markdown GFM\n(PageMarkdown, BR14.08)
+TOOL -->> MCP: Trả Markdown kèm nơi chứa và danh sách tệp
+deactivate TOOL
+deactivate MCP
+
+group alt Cách cập nhật tài liệu (BR14.08)
+    note over of USR: [Rẽ nhánh: Chỉ đổi tên hoặc ghi thêm cuối trang (update_page)]
+    autonumber stop
+    USR -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    activate MCP
+    MCP -> TOOL: Gọi update_page(page_id, title?, append_markdown)
+    deactivate MCP
+    activate TOOL
+    TOOL -> DOC: Kiểm quyền update và editing(page, user)\n(xem có ai đang mở sửa trên web không)
+    activate DOC
+    DOC -->> TOOL: Danh sách người đang mở sửa
+    deactivate DOC
+    deactivate TOOL
+
+    group alt Kiểm tra người đang mở sửa (BR14.08, BR10.02)
+        note over of USR: [Có người đang mở sửa hoặc phiên bản vừa đổi]
+        autonumber stop
+        USR -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate TOOL
+        TOOL -->> MCP: Từ chối ghi thêm kèm tên người đang sửa
+        deactivate TOOL
+        activate MCP
+        MCP -->> USR: Báo có người đang sửa, thử lại sau
+        deactivate MCP
+    else
+        note over of USR: [Không có ai đang sửa]
+        autonumber stop
+        USR -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate TOOL
+        TOOL -> DOC: Nối Markdown (tối đa 60.000 ký tự, page <= 1 MB),\ngọi updatePage trong AuditService::batch
+        activate DOC
+        DOC -> DB_PAGE: Cập nhật content, content_text, đổi pages.version
+        activate DB_PAGE
+        DB_PAGE -->> DOC: Đã lưu page
+        deactivate DB_PAGE
+        DOC -> DB_LOG: Ghi nhật ký phiên bản mới kèm batch_id
+        activate DB_LOG
+        DB_LOG -->> DOC: Đã ghi nhật ký
+        deactivate DB_LOG
+        DOC -->> TOOL: Trả page và batch_id
+        deactivate DOC
+        TOOL -->> MCP: Trả JSON thành công kèm batch_id
+        deactivate TOOL
+        activate MCP
+        MCP -->> USR: Xác nhận đã ghi thêm vào cuối page
+        deactivate MCP
+    end
+else
+    note over of USR: [Luồng chính: Tạo page mới (based_on) -> duyệt -> thay thế (replaced_by)]
+    autonumber stop
+    USR -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    activate MCP
+    MCP -> TOOL: Gọi create_page(based_on = old_id, markdown, title?)
+    deactivate MCP
+    activate TOOL
+    TOOL -> TOOL: Kiểm không phải biên bản họp;\nchuyển Markdown (chỉ giữ ảnh /attachments/{id},\nảnh ngoài thành link, page <= 1 MB, lồng <= 10 cấp)
+    TOOL -> DOC: Mở AuditService::batch, gọi createPage\nvà copyInlineImages từ page cũ
+    activate DOC
+    DOC -> DB_PAGE: Tạo bản mới cùng nơi, category, icon,\nghi based_on_id = old_id,\ntên mặc định "[tên cũ] (updated ngày)"
+    activate DB_PAGE
+    DB_PAGE -->> DOC: Trả new_page_id
+    deactivate DB_PAGE
+    DOC -> DB_LOG: Ghi nhật ký tạo page mới kèm batch_id
+    activate DB_LOG
+    DB_LOG -->> DOC: Đã ghi nhật ký
+    deactivate DB_LOG
+    DOC -->> TOOL: Trả thông tin page mới và batch_id
+    deactivate DOC
+    TOOL -->> MCP: Trả {page, batch_id}
+    deactivate TOOL
+
+    activate MCP
+    MCP -->> USR: Thông báo đã tạo bản mới để duyệt
+    deactivate MCP
+    USR -> UI: Mở và duyệt nội dung bản page mới trên web
+    activate UI
+    UI -->> USR: Hiển thị page mới đạt yêu cầu
+    deactivate UI
+
+    USR -> MCP: Xác nhận xóa bản cũ và thay bằng bản mới
+    activate MCP
+    MCP -> TOOL: Gọi delete_page(page_id = old_id,\nreplaced_by = new_id) [IsDestructive]
+    deactivate MCP
+    activate TOOL
+    TOOL -> DB_PAGE: Kiểm quyền xóa, không phải biên bản họp\nvà kiểm new.based_on_id == old.id cùng nơi chứa
+    activate DB_PAGE
+    DB_PAGE -->> TOOL: Kết quả xác minh based_on_id
+    deactivate DB_PAGE
+    deactivate TOOL
+
+    group alt Kiểm tra điều kiện replaced_by (BR14.08, BR14.05)
+        note over of USR: [replaced_by không phải bản tạo từ based_on page này]
+        autonumber stop
+        USR -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate TOOL
+        TOOL -->> MCP: Trả lỗi validation từ chối xóa thay thế
+        deactivate TOOL
+        activate MCP
+        MCP -->> USR: Báo lỗi replaced_by không hợp lệ
+        deactivate MCP
+    else
+        note over of USR: [Hợp lệ]
+        autonumber stop
+        USR -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        activate TOOL
+        TOOL -> DOC: deletePage(old_page, new_page)\ntrong một AuditService::batch
+        activate DOC
+        DOC -> DB_REF: Chuyển link đính kèm tới page cũ và tab page\nsang new_page_id (link tự đặt giữ nguyên tên)
+        activate DB_REF
+        DB_REF -->> DOC: Đã chuyển link và tab
+        deactivate DB_REF
+        DOC -> DB_PAGE: Xóa mềm page cũ vào Trash 30 ngày (deleted_at)
+        activate DB_PAGE
+        DB_PAGE -->> DOC: Đã đưa bản cũ vào Trash
+        deactivate DB_PAGE
+        DOC -> DB_LOG: Ghi nhật ký cả lô (xóa page + chuyển link)
+        activate DB_LOG
+        DB_LOG -->> DOC: Trả batch_id
+        deactivate DB_LOG
+        DOC -->> TOOL: Trả batch_id
+        deactivate DOC
+        TOOL -->> MCP: Trả {deleted, links_moved_to, batch_id}
+        deactivate TOOL
+        activate MCP
+        MCP -->> USR: Xác nhận bản cũ đã vào Trash và đã chuyển link
+        deactivate MCP
+    end
+end
+@enduml

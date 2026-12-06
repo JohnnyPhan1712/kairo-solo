@@ -58,7 +58,7 @@ else
     activate CTRL
     CTRL -> COPY_SVC : duplicate(user, source)\n[mở giao dịch DB]
     activate COPY_SVC
-    COPY_SVC -> COPY_SVC : Kiểm Field access cột due, estimate, assignee (BR03.04):\ncột bị khóa thì bỏ giá trị trên bản sao, không từ chối;\nngười phụ trách chỉ giữ nếu việc gốc là của chính mình (BR02.12)
+    COPY_SVC -> COPY_SVC : Kiểm Field access cột due, estimate, assignee (BR04.04):\ncột bị khóa thì bỏ giá trị trên bản sao, không từ chối;\nngười phụ trách chỉ giữ nếu việc gốc là của chính mình (BR02.12)
     COPY_SVC -> DB_FIELD : Lấy các field người nhân bản có quyền sửa (editableBy)\nvà section mặc định của dự án / My tasks
     activate DB_FIELD
     DB_FIELD -->> COPY_SVC : Trả danh sách field hợp lệ và section

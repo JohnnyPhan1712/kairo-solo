@@ -1,0 +1,215 @@
+@startuml
+mainframe sd Seq_UC16.01_QuanLyKhoaMoKhoaTaiKhoan
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Quản trị viên" as ADM #White
+boundary "GUI_AdminUsers" as UI #White
+control "Admin/UserController" as CTRL #White
+control "AdminUserService" as SVC #White
+control "MembershipService" as MEM #White
+actor "Mailgun" as MAIL #White
+entity ": users" as DB_USER #White
+entity ": sessions" as DB_SESS #White
+entity ": audit_logs /\nproject_members" as DB_LOG #White
+
+ADM -> UI: Mở menu avatar > Admin console > tab Users\n(kèm bộ lọc GET: q, role, status)
+activate UI
+UI -> CTRL: GET /admin/users (middleware: auth, admin)
+deactivate UI
+
+group alt Kiểm tra quyền quản trị (EnsureUserIsAdmin)
+    note over of ADM: [Không phải tài khoản role = admin]
+    autonumber stop
+    ADM -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    activate CTRL
+    CTRL -->> UI: Trả HTTP 403 Forbidden
+    deactivate CTRL
+    activate UI
+    UI -->> ADM: Hiển thị trang lỗi không có quyền truy cập
+    deactivate UI
+else
+    note over of ADM: [Là quản trị viên]
+    autonumber stop
+    ADM -[hidden]-> DB_LOG
+    autonumber resume "<b>##."
+    activate CTRL
+    CTRL -> DB_USER: Truy vấn tài khoản theo q, role, status,\nđếm số dự án, nạp timesheetReviewer và dự án\ncủa tài khoản khóa; phân trang 25 dòng
+    activate DB_USER
+    DB_USER -->> CTRL: Danh sách tài khoản trang hiện tại
+    deactivate DB_USER
+    CTRL -->> UI: Trả view Blade admin/users (giữ query phân trang)
+    deactivate CTRL
+    activate UI
+    UI -->> ADM: Hiển thị bảng Users và thanh lọc GET
+    deactivate UI
+
+    group alt Thao tác quản trị trên tài khoản
+        note over of ADM: [Tạo tài khoản mới (BR16.01, BR16.02)]
+        autonumber stop
+        ADM -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        ADM -> UI: Bấm Create user, nhập Name và Email, bấm Create account
+        activate UI
+        UI -> CTRL: POST /admin/users (store)
+        activate CTRL
+        CTRL -> DB_USER: Chuẩn hóa email chữ thường, kiểm trùng users và user_emails
+        activate DB_USER
+        DB_USER -->> CTRL: Kết quả kiểm tra trùng email
+        deactivate DB_USER
+        deactivate CTRL
+        deactivate UI
+
+        group alt Kiểm tra email khi tạo tài khoản
+            note over of ADM: [Email đã tồn tại]
+            autonumber stop
+            ADM -[hidden]-> DB_LOG
+            autonumber resume "<b>##."
+            activate CTRL
+            CTRL -->> UI: Trả lỗi 422 ("This email already has an account.")
+            deactivate CTRL
+            activate UI
+            UI -->> ADM: Hiển thị lỗi trùng email trên form
+            deactivate UI
+        else
+            note over of ADM: [Email chưa tồn tại]
+            autonumber stop
+            ADM -[hidden]-> DB_LOG
+            autonumber resume "<b>##."
+            activate CTRL
+            CTRL -> DB_USER: Sinh mật khẩu 12 ký tự chữ+số (Str::password),\ngọi User::open() với must_change_password = true,\nđánh dấu đã xác minh email
+            activate DB_USER
+            DB_USER -->> CTRL: Tài khoản mới đã tạo
+            deactivate DB_USER
+            CTRL -> MAIL: Gửi thẳng Mail::send(NotificationMail('account'))\n(không qua queue để tránh lưu mật khẩu rõ trong jobs)
+            activate MAIL
+            MAIL -->> CTRL: Đã gửi (nếu lỗi mail: tài khoản vẫn tạo,\nbáo dùng "Can't log in?" khi mail chạy lại)
+            deactivate MAIL
+            CTRL -->> UI: Redirect về /admin/users kèm thông báo trạng thái
+            deactivate CTRL
+            activate UI
+            UI -->> ADM: Hiển thị thông báo đã tạo tài khoản\n(lần đăng nhập đầu phải đổi mật khẩu, BR16.02)
+            deactivate UI
+        end
+    else
+        note over of ADM: [Khóa hoặc mở khóa tài khoản (BR16.03)]
+        autonumber stop
+        ADM -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        ADM -> UI: Bấm Lock (xác nhận) hoặc Unlock trên dòng tài khoản
+        activate UI
+        UI -> CTRL: PATCH /admin/users/{user} (update, is_locked)
+        activate CTRL
+        CTRL -> SVC: setLocked(target, actor, is_locked)
+        activate SVC
+        SVC -> DB_USER: Mở giao dịch; nếu khóa: kiểm không tự khóa,\nlockForUpdate các admin hoạt động chống khóa admin cuối
+        activate DB_USER
+        DB_USER -->> SVC: Kết quả kiểm tra an toàn khóa
+        deactivate DB_USER
+        deactivate SVC
+        deactivate CTRL
+        deactivate UI
+
+        group alt Kết quả kiểm tra quy tắc khóa tài khoản (BR16.03)
+            note over of ADM: [Tự khóa mình hoặc khóa quản trị viên cuối cùng]
+            autonumber stop
+            ADM -[hidden]-> DB_LOG
+            autonumber resume "<b>##."
+            activate SVC
+            SVC -->> CTRL: Ném ValidationException từ chối khóa
+            deactivate SVC
+            activate CTRL
+            CTRL -->> UI: Redirect kèm thông báo lỗi
+            deactivate CTRL
+            activate UI
+            UI -->> ADM: Báo không thể tự khóa hoặc khóa admin cuối
+            deactivate UI
+        else
+            note over of ADM: [Hợp lệ]
+            autonumber stop
+            ADM -[hidden]-> DB_LOG
+            autonumber resume "<b>##."
+            activate SVC
+            SVC -> DB_USER: Cập nhật is_locked\n(trạng thái không đổi thì không ghi nhật ký)
+            activate DB_USER
+            DB_USER -->> SVC: Đã cập nhật trạng thái
+            deactivate DB_USER
+            SVC -> DB_LOG: Trait Auditable ghi dòng locked / unlocked
+            activate DB_LOG
+            DB_LOG -->> SVC: Đã ghi nhật ký
+            deactivate DB_LOG
+            deactivate SVC
+
+            group opt Khi thao tác là khóa tài khoản (is_locked = true)
+                autonumber stop
+                ADM -[hidden]-> DB_LOG
+                autonumber resume "<b>##."
+                activate SVC
+                SVC -> DB_SESS: Xóa các phiên đang mở của người bị khóa\n(DELETE FROM sessions WHERE user_id)
+                activate DB_SESS
+                DB_SESS -->> SVC: Đã chấm dứt các phiên đăng nhập của người đó
+                deactivate DB_SESS
+                deactivate SVC
+            end
+
+            activate SVC
+            SVC -->> CTRL: Hoàn tất giao dịch
+            deactivate SVC
+            activate CTRL
+            CTRL -->> UI: Redirect kèm "Locked / Unlocked [tên]"
+            deactivate CTRL
+            activate UI
+            UI -->> ADM: Cập nhật trạng thái tài khoản trên bảng
+            deactivate UI
+        end
+    else
+        note over of ADM: [Chỉ định Timesheet reviewer (BR07.05)]
+        autonumber stop
+        ADM -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        ADM -> UI: Chọn người duyệt timesheet (hoặc Project owners) và bấm Save
+        activate UI
+        UI -> CTRL: PUT /admin/users/{user}/reviewer (reviewer)
+        activate CTRL
+        CTRL -> SVC: setReviewer(target, reviewer_id)
+        activate SVC
+        SVC -> DB_USER: Kiểm reviewer khác chính mình và chưa bị khóa;\ncập nhật timesheet_reviewer_id
+        activate DB_USER
+        DB_USER -->> SVC: Đã lưu
+        deactivate DB_USER
+        SVC -->> CTRL: Hoàn tất
+        deactivate SVC
+        CTRL -->> UI: Redirect kèm thông báo cập nhật người duyệt
+        deactivate CTRL
+        UI -->> ADM: Cập nhật cột Timesheet reviewer
+        deactivate UI
+    else
+        note over of ADM: [Chuyển Chủ dự án của tài khoản bị khóa (UC03.06)]
+        autonumber stop
+        ADM -[hidden]-> DB_LOG
+        autonumber resume "<b>##."
+        ADM -> UI: Chọn Biên tập đang hoạt động dưới dòng tài khoản bị khóa
+        activate UI
+        UI -> CTRL: PUT /admin/projects/{project}/owner (transferProject)
+        activate CTRL
+        CTRL -> MEM: transfer(project, editor_id, admin, byAdmin: true)
+        activate MEM
+        MEM -> DB_LOG: Cập nhật owner trong project_members và ghi nhật ký
+        activate DB_LOG
+        DB_LOG -->> MEM: Đã chuyển quyền Chủ dự án
+        deactivate DB_LOG
+        MEM -->> CTRL: Hoàn tất
+        deactivate MEM
+        CTRL -->> UI: Redirect kèm thông báo chuyển Chủ dự án thành công
+        deactivate CTRL
+        UI -->> ADM: Hiển thị kết quả chuyển Chủ dự án
+        deactivate UI
+        ref over ADM, DB_LOG : Seq_UC03.06_ChuyenChuDuAn (UC03.06): Chi tiết chuyển quyền Chủ dự án
+    end
+end
+@enduml

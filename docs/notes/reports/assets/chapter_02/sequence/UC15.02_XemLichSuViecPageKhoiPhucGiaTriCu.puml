@@ -1,0 +1,231 @@
+@startuml
+mainframe sd Seq_UC15.02_XemLichSuViecPageKhoiPhucGiaTriCu
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as USR #White
+boundary "GUI_HistoryPanel\n(panel việc / modal Version History)" as UI #White
+control "AuditController" as CTRL #White
+control "AuditService" as AUDIT #White
+control "PageVersionService" as PVS #White
+control "TaskService" as SVC #White
+entity ": audit_logs" as DB_LOG #White
+entity ": tasks / comments" as DB_TASK #White
+entity ": pages" as DB_PAGE #White
+entity ": page_versions" as DB_VER #White
+
+USR -> UI: Mở tab All activity trong panel việc\nhoặc bấm nút Version history của page / biên bản họp
+
+group alt Tải lịch sử đối tượng (BR15.01)
+    note over of USR: [Xem lịch sử của việc (kể cả việc đang trong Trash)]
+    autonumber stop
+    USR -[hidden]-> DB_VER
+    autonumber resume "<b>##."
+    activate UI
+    UI -> CTRL: GET /tasks/{task}/history (taskHistory)
+    activate CTRL
+    CTRL -> AUDIT: history(task, user)
+    activate AUDIT
+    AUDIT -> DB_LOG: Lấy dòng nhật ký của việc (bỏ field cá nhân người khác)
+    activate DB_LOG
+    DB_LOG -->> AUDIT: Dòng lịch sử (old_values -> new_values)
+    deactivate DB_LOG
+    AUDIT -->> CTRL: Các dòng lịch sử kèm cờ restorable cho từng dòng
+    deactivate AUDIT
+    CTRL -->> UI: Trả JSON lịch sử việc
+    deactivate CTRL
+    UI -> UI: Việc dự án: trộn bình luận của việc vào theo thời gian
+    deactivate UI
+else
+    note over of USR: [Mở Version history của page hoặc biên bản họp (kể cả trong Trash)]
+    autonumber stop
+    USR -[hidden]-> DB_VER
+    autonumber resume "<b>##."
+    activate UI
+    UI -> CTRL: GET /pages/{page}/versions (pageVersions, 30 mục/trang)
+    activate CTRL
+    CTRL -> PVS: list(page, user)
+    activate PVS
+    PVS -> DB_VER: Lấy siêu dữ liệu phiên bản, mới nhất trước\n(tác giả, giờ lưu; chưa tải nội dung)
+    activate DB_VER
+    DB_VER -->> PVS: Trang phiên bản (bản mới nhất là Current)
+    deactivate DB_VER
+    PVS -->> CTRL: Danh sách phiên bản kèm cờ can_restore
+    deactivate PVS
+    CTRL -->> UI: Trả JSON danh sách phiên bản
+    deactivate CTRL
+    deactivate UI
+end
+
+activate UI
+UI -->> USR: Hiển thị lịch sử (việc: đảo Newest/Oldest, View previous version;\npage: modal 2 cột, cột phải nhóm theo ngày; ẩn nút Restore\nnếu Chỉ xem, dự án lưu trữ hoặc trong Trash)
+deactivate UI
+
+group opt Page: xem nội dung một phiên bản cũ
+    autonumber stop
+    USR -[hidden]-> DB_VER
+    autonumber resume "<b>##."
+    USR -> UI: Bấm chọn một phiên bản trong cột phải
+    activate UI
+    UI -> CTRL: GET /pages/{page}/versions/{version} (pageVersion)
+    activate CTRL
+    CTRL -> PVS: show(page, version, user)
+    activate PVS
+    PVS -> DB_VER: Đọc tiêu đề và nội dung của phiên bản được chọn
+    activate DB_VER
+    DB_VER -->> PVS: Tiêu đề và nội dung Rich Text
+    deactivate DB_VER
+    PVS -->> CTRL: Phiên bản đầy đủ
+    deactivate PVS
+    CTRL -->> UI: Trả JSON phiên bản
+    deactivate CTRL
+    UI -->> USR: Cột trái hiển thị tiêu đề, nội dung chỉ đọc đầy đủ định dạng
+    deactivate UI
+end
+
+group alt Khôi phục giá trị cũ hoặc phiên bản cũ (Biên tập trở lên, BR15.04)
+    note over of USR: [Restore this value của việc]
+    autonumber stop
+    USR -[hidden]-> DB_VER
+    autonumber resume "<b>##."
+    USR -> UI: Bấm Restore this value ở một dòng lịch sử
+    activate UI
+    UI -> CTRL: POST /audit-logs/{log}/restore (key, confirm = false)
+    activate CTRL
+    CTRL -> AUDIT: restoreValue(log, key, user, false)
+    activate AUDIT
+    AUDIT -> DB_LOG: Kiểm quyền Biên tập, nơi chứa không lưu trữ/Trash;\nkiểm xem trường có bị sửa tiếp sau mốc log không
+    activate DB_LOG
+    DB_LOG -->> AUDIT: Kết quả kiểm tra thay đổi sau mốc log
+    deactivate DB_LOG
+    deactivate AUDIT
+    deactivate CTRL
+    deactivate UI
+
+    group opt Trường đã bị sửa tiếp sau mốc này (409 needs_confirmation)
+        autonumber stop
+        USR -[hidden]-> DB_VER
+        autonumber resume "<b>##."
+        activate AUDIT
+        AUDIT -->> CTRL: Trả HTTP 409 {needs_confirmation: true}
+        deactivate AUDIT
+        activate CTRL
+        CTRL -->> UI: Trả phản hồi 409 cần xác nhận
+        deactivate CTRL
+        activate UI
+        UI -->> USR: Hỏi "This was changed again after this point.\nRestore anyway?"
+        USR -> UI: Đồng ý xác nhận khôi phục
+        UI -> CTRL: Gửi lại POST /audit-logs/{log}/restore (key, confirm = true)
+        deactivate UI
+        activate CTRL
+        CTRL -> AUDIT: restoreValue(log, key, user, true)
+        deactivate CTRL
+    end
+
+    group alt Kiểm tra tính hợp lệ của giá trị cũ (BR15.04)
+        note over of USR: [Giá trị cũ không còn hợp lệ (người đã rời, option đã xóa, sai phạm vi)]
+        autonumber stop
+        USR -[hidden]-> DB_VER
+        autonumber resume "<b>##."
+        activate AUDIT
+        AUDIT -->> CTRL: Ném HTTP 422 kèm lý do chi tiết
+        deactivate AUDIT
+        activate CTRL
+        CTRL -->> UI: Trả lỗi 422
+        deactivate CTRL
+        activate UI
+        UI -->> USR: Hiển thị lý do không thể khôi phục
+        deactivate UI
+    else
+        note over of USR: [Hợp lệ — Đặt lại trường trong một lô mới]
+        autonumber stop
+        USR -[hidden]-> DB_VER
+        autonumber resume "<b>##."
+        activate AUDIT
+        AUDIT -> SVC: TaskService::restoreValue(task, key, oldVal)
+        activate SVC
+        SVC -> DB_TASK: Đặt lại giá trị trường trên : tasks (như sửa thường)
+        activate DB_TASK
+        DB_TASK -->> SVC: Đã cập nhật việc
+        deactivate DB_TASK
+        SVC -> DB_LOG: Ghi dòng nhật ký mới (không sửa dòng cũ)
+        activate DB_LOG
+        DB_LOG -->> SVC: Đã ghi nhật ký
+        deactivate DB_LOG
+        SVC -->> AUDIT: Hoàn tất khôi phục trường
+        deactivate SVC
+        AUDIT -->> CTRL: Trả kết quả thành công
+        deactivate AUDIT
+        activate CTRL
+        CTRL -->> UI: Trả JSON {message: "Restored"}
+        deactivate CTRL
+        activate UI
+        UI -->> USR: Cập nhật giá trị đã khôi phục và hiển thị dòng lịch sử mới
+        deactivate UI
+    end
+else
+    note over of USR: [Restore this version của page hoặc biên bản họp]
+    autonumber stop
+    USR -[hidden]-> DB_VER
+    autonumber resume "<b>##."
+    USR -> UI: Bấm Restore this version ở đáy modal\n(tắt khi đang chọn bản Current)
+    activate UI
+    UI -> CTRL: POST /pages/{page}/versions/{version}/restore (restorePageVersion)
+    activate CTRL
+    CTRL -> PVS: restore(page, version, user)
+    activate PVS
+    PVS -> DB_PAGE: Kiểm tra page, dự án không trong Trash, dự án chưa lưu trữ,\ncòn quyền Biên tập (restoreBlockReason); khóa dòng page
+    activate DB_PAGE
+    DB_PAGE -->> PVS: Kết quả kiểm tra điều kiện khôi phục
+    deactivate DB_PAGE
+    deactivate PVS
+    deactivate CTRL
+    deactivate UI
+
+    group alt Kết quả kiểm tra khôi phục phiên bản (BR15.04)
+        note over of USR: [Chỉ xem, dự án lưu trữ, page hoặc dự án trong Trash]
+        autonumber stop
+        USR -[hidden]-> DB_VER
+        autonumber resume "<b>##."
+        activate PVS
+        PVS -->> CTRL: Ném HTTP 403 kèm lý do
+        deactivate PVS
+        activate CTRL
+        CTRL -->> UI: Trả lỗi 403
+        deactivate CTRL
+        activate UI
+        UI -->> USR: Hiện toast báo lý do không thể khôi phục
+        deactivate UI
+    else
+        note over of USR: [Hợp lệ — Lưu thành phiên bản mới]
+        autonumber stop
+        USR -[hidden]-> DB_VER
+        autonumber resume "<b>##."
+        activate PVS
+        PVS -> DB_PAGE: Trong AuditService::batch, đặt lại tiêu đề và nội dung\ntừ phiên bản đã chọn (bản hiện tại còn trong lịch sử)
+        activate DB_PAGE
+        DB_PAGE -->> PVS: Đã lưu page
+        deactivate DB_PAGE
+        PVS -> DB_VER: Ghi phiên bản mới (luôn tạo bản mới, không gộp 30 phút)
+        activate DB_VER
+        DB_VER -->> PVS: Đã ghi phiên bản
+        deactivate DB_VER
+        PVS -> DB_LOG: Ghi dòng nhật ký page kèm batch_id
+        activate DB_LOG
+        DB_LOG -->> PVS: Đã ghi nhật ký
+        deactivate DB_LOG
+        PVS -->> CTRL: Trả page đã khôi phục
+        deactivate PVS
+        activate CTRL
+        CTRL -->> UI: Trả JSON {message: "Restored", page}
+        deactivate CTRL
+        activate UI
+        UI -->> USR: Đóng modal, hiện toast "Page restored to the version from ..."
+        deactivate UI
+    end
+end
+@enduml

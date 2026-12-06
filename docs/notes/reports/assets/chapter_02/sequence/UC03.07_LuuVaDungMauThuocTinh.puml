@@ -1,0 +1,99 @@
+@startuml
+mainframe sd Seq_UC03.07_LuuVaDungMauThuocTinh
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Người dùng" as U #White
+boundary "GUI_ColMenu &\nDialog_AddField" as UI #White
+control "TemplateController /\nFieldController" as CTRL #White
+control "TemplateService" as SVC #White
+entity ": field_templates" as DB_FT #White
+entity ": fields" as DB_F #White
+entity ": audit_logs" as DB_A #White
+
+group alt Lưu thuộc tính thành mẫu cá nhân (Save to my fields, BR03.11)
+    note over of U: [Tên hợp lệ và chưa vượt giới hạn 50 mẫu]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Mở menu '∨' của tiêu đề cột một field,\nchọn 'Save to my fields'
+    activate UI
+    UI -> CTRL: POST /field-templates\n(name, type, options + màu, format)
+    activate CTRL
+    CTRL -> SVC: saveField(user, data)\n(không kiểm quyền sửa trên field gốc)
+    activate SVC
+    SVC -> DB_FT: Kiểm tra số mẫu hiện có (MAX = 50)\nvà upsert theo (user_id, name) không phân biệt hoa thường
+    activate DB_FT
+    DB_FT -->> SVC: Bản ghi mẫu thuộc tính đã lưu / cập nhật
+    deactivate DB_FT
+    SVC -->> CTRL: Mẫu thuộc tính mới
+    deactivate SVC
+    CTRL -->> UI: Trả mẫu thuộc tính đã lưu
+    deactivate CTRL
+    UI -->> U: Cập nhật danh sách Saved fields\nvà hiển thị toast xác nhận
+    deactivate UI
+else
+    note over of U: [Tên là Section / Story points hoặc đã đủ 50 mẫu]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Chọn 'Save to my fields'
+    activate UI
+    UI -> CTRL: POST /field-templates
+    activate CTRL
+    CTRL -> SVC: Kiểm tra tên cấm và giới hạn tối đa 50 mẫu
+    activate SVC
+    SVC -->> CTRL: Từ chối vi phạm ràng buộc BR03.11
+    deactivate SVC
+    CTRL -->> UI: 422 ('Section and Story points are in every project\nalready.' hoặc thông báo vượt quá 50 mẫu)
+    deactivate CTRL
+    UI -->> U: Hiển thị thông báo lỗi (mời xóa bớt mẫu)
+    deactivate UI
+end
+
+group alt Dùng mẫu hoặc xóa mẫu ở tab Saved fields (BR03.11)
+    note over of U: [Tạo field mới từ mẫu trong Saved fields]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Mở hộp Add field -> tab Saved fields\n(tự ẩn mẫu trùng tên với field đã có tại nơi này),\nchọn một mẫu thuộc tính
+    activate UI
+    UI -> CTRL: POST /fields\n(name, type, options, format lấy từ mẫu)
+    activate CTRL
+    CTRL -> CTRL: Kiểm tra FieldPolicy::manage và\ntên không trùng tại My tasks / dự án
+    CTRL -> DB_F: Tạo field độc lập mới trong bảng fields\n(không giữ liên kết với mẫu gốc)
+    activate DB_F
+    DB_F -->> CTRL: Field mới tạo
+    deactivate DB_F
+    CTRL -> DB_A: Ghi audit_logs tạo field từ mẫu
+    activate DB_A
+    DB_A -->> CTRL: Xác nhận
+    deactivate DB_A
+    CTRL -->> UI: Trả dữ liệu field mới
+    deactivate CTRL
+    UI -->> U: Thêm cột mới lên bảng List
+    deactivate UI
+else
+    note over of U: [Xóa hẳn một mẫu thuộc tính (nút '×' ở Saved fields)]
+    autonumber stop
+    U -[hidden]-> DB_A
+    autonumber resume "<b>##."
+    U -> UI: Bấm nút '×' cạnh một mẫu trong Saved fields
+    activate UI
+    UI -> CTRL: DELETE /field-templates/{template}\n[TemplateController::destroyField]
+    activate CTRL
+    CTRL -> DB_FT: Kiểm tra mẫu thuộc người dùng hiện tại\nvà xóa hẳn bản ghi (không Undo, không Trash)
+    activate DB_FT
+    DB_FT -->> CTRL: Xác nhận xóa hẳn
+    deactivate DB_FT
+    CTRL -->> UI: Trả kết quả thành công
+    deactivate CTRL
+    UI -->> U: Gỡ mẫu khỏi Saved fields\n(các field đã tạo trước đó không đổi)
+    deactivate UI
+end
+
+@enduml
