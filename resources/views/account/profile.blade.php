@@ -10,7 +10,10 @@
                       const r = await fetch('{{ route('profile.update') }}', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ name: f.get('name'), about: f.get('about') }) });
                       if (r.status === 422) { const e = (await r.json()).errors || {}; this.err = (e.name || e.about || [''])[0]; return }
                       if (!r.ok) throw new Error();
+                      window.kairoSync?.ackResponse?.(r);
+                      const d = await r.json().catch(() => ({}));
                       this.err = '';
+                      window.dispatchEvent(new CustomEvent('profile-changed', { detail: { name: d.name ?? f.get('name'), about: d.about ?? f.get('about') } }));
                       $dispatch('app-toast', 'Saved');
                   } catch { $dispatch('app-toast', { kind: 'error', text: 'Could not save. Try again.' }) }
               } }" @change="save()">

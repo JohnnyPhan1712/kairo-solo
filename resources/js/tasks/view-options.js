@@ -729,8 +729,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         this.cfg.subtasks = v;
         this.subFlip = [];
     },
-    // 2026-11-30, như Asana: Time tracking của My tasks; tải lại trang để có số giờ, cột, mục Timesheets ở sidebar
-    // col: hiện hoặc ẩn cột Actual time luôn (cột đã lưu; chưa lưu thì mặc định theo công tắc); chờ lưu xong mới tải lại
+    // 2026-11-30, như Asana: Time tracking của My tasks; cập nhật tại chỗ không cần tải lại trang
     async setMyTracking(on, col = false) {
         try {
             await api('PATCH', '/settings/display', { time_tracking: on });
@@ -739,14 +738,17 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
                 await this.$nextTick();
                 await window.taskSync?.flushViews(this.scope);
             }
-            location.reload();
+            window.dispatchEvent(new CustomEvent('prefs-changed', { detail: { time_tracking: on } }));
+            await window.taskSync?.reload().catch(() => {});
+            window.dispatchEvent(new CustomEvent('time-changed'));
         } catch (e) {
             toastOf({ kind: 'error', text: e.message });
         }
     },
     // BR07.01: Time tracking của chỗ này (dự án, hoặc My tasks)
     get tracking() {
-        return !!(this.mode === 'project' ? this.project?.timeTracking : window.kairoPrefs?.timeTracking);
+        const myOn = window.Alpine?.store?.('prefs')?.timeTracking ?? window.kairoPrefs?.timeTracking;
+        return !!(this.mode === 'project' ? this.project?.timeTracking : myOn);
     },
     async trackProject(on = true) {
         try {

@@ -17,7 +17,15 @@ export default function register(Alpine) {
     if (!state?.people) return; // chỉ trang mang dữ liệu việc (My tasks, trang dự án)
 
     const label = (p) => (p ? state.people[p.id] ?? p.name : '');
-    const idOf = Object.fromEntries(Object.entries(state.people).map(([id, name]) => [name, +id]));
+    let idOf = Object.fromEntries(Object.entries(state.people).map(([id, name]) => [name, +id]));
+    const syncPeople = (people, me) => {
+        if (people) {
+            state.people = people;
+            idOf = Object.fromEntries(Object.entries(people).map(([id, name]) => [name, +id]));
+            if (st) st.people = people;
+        }
+        if (me && st) st.me = me;
+    };
     const toFile = (a) => ({
         id: a.id, kind: a.kind, name: a.name, url: a.url, size: a.size || 0,
         by: state.people[a.creator_id] || a.by || '', at: local(a.at) || a.at, category: a.category || '', // Đợt 19
@@ -367,33 +375,147 @@ export default function register(Alpine) {
         const tabs = [...document.querySelectorAll('[x-data]')].map((el) => Alpine.$data(el)).find((d) => d && 'drafts' in d && 'views' in d);
         if (tabs) tabs.views.forEach((v) => swap(v.config)), swap(tabs.drafts);
     };
-    // Sau Undo, Import (hoặc khi máy chủ từ chối): lấy lại field, việc, page và tệp của trang; việc đã lưu mà máy chủ
-    // không còn trả (vào Trash) thì bỏ, việc máy chủ mới tạo thì thêm
-    async function reload() {
-        const s = await api('GET', location.pathname + location.search);
-        st.fields.splice(0, st.fields.length, ...s.fields);
-        const alive = new Set(s.tasks.map((j) => j.id));
-        st.items.splice(0, st.items.length, ...st.items.filter((t) => alive.has(t.id) || extraDone.has(t.id) || !synced.has(t.id)));
-        for (const j of s.tasks) {
+    // Việc đang có con trỏ gõ của người dùng (ô tiêu đề inline hoặc trong panel chi tiết): không ghi đè khi đồng bộ nền
+    const isTaskFocused = (id) => {
+        const ae = document.activeElement;
+        if (!ae || !ae.matches?.('input, textarea, select, [contenteditable="true"], .ProseMirror')) return false;
+        for (const el of document.querySelectorAll('[x-data^="taskView("]')) {
+            try {
+                if (Alpine.$data(el)?.editing === id) return true;
+            } catch {}
+        }
+        try {
+            const shell = Alpine.$data(document.body);
+            if (shell?.panel === id && ae.closest('[role="complementary"], [data-detail-panel], aside')) return true;
+        } catch {}
+        return false;
+    };
+
+    // Hòa nhập state máy chủ vào store hiện tại mà không ghi đè việc/page/mô tả đang chỉnh dở
+    function applyState(s, opts = {}) {
+        if (!s) return;
+        const bg = !!opts.background;
+        syncPeople(s.people, s.me);
+        if (!ops && Array.isArray(s.fields)) st.fields.splice(0, st.fields.length, ...s.fields);
+        const alive = new Set((s.tasks || []).map((j) => j.id));
+        const keepDirty = (t) => queue.has(t) || busy.has(t) || inflight.has(t) || !synced.has(t.id) || (bg && (synced.get(t.id) !== JSON.stringify(shape(t)) || isTaskFocused(t.id)));
+        st.items.splice(0, st.items.length, ...st.items.filter((t) => alive.has(t.id) || extraDone.has(t.id) || keepDirty(t)));
+        for (const j of s.tasks || []) {
             const t = st.get(j.id);
-            if (t) Object.assign(t, toStore(j)), remember(t);
-            else st.items.push({ ...toStore(j), comments: [] }), remember(st.get(j.id));
-        }
-        for (const j of s.pages || []) {
-            const p = st.pages.find((x) => x.id === j.id);
-            if (p) mergePage(p, j);
-        }
-        if (s.myFiles) st.mine.files = s.myFiles.map(toFile);
-        for (const pj of s.projects || []) {
-            const p = st.project(pj.code);
-            if (p) {
-                if (pj.files) p.files = pj.files.map(toFile);
-                p.former = pj.former || [];
-                p.timeTracking = pj.timeTracking;
-                p.counts = pj.counts || {};
+            if (t) {
+                if (bg && keepDirty(t)) continue;
+                Object.assign(t, toStore(j));
+                remember(t);
+            } else {
+                st.items.push({ ...toStore(j), comments: [] });
+                remember(st.get(j.id));
             }
         }
+        if (Array.isArray(s.blocks)) st.blocks = s.blocks;
+        // Pages: cập nhật bản có sẵn (giữ nội dung chưa lưu), thêm page mới tạo, gỡ page đã xóa
+        if (Array.isArray(s.pages)) {
+            const pageIds = new Set(s.pages.map((j) => j.id));
+            st.pages.splice(0, st.pages.length, ...st.pages.filter((p) => pageIds.has(p.id) || p.unsaved || p.conflict || pqueue.has(p) || busy.has(p)));
+            for (const j of s.pages) {
+                const p = st.pages.find((x) => x.id === j.id);
+                if (p) mergePage(p, j);
+                else {
+                    const np = toPage(j);
+                    st.pages.push(np);
+                    rememberPage(np);
+                }
+            }
+        }
+        if (Array.isArray(s.messages)) {
+            const msgIds = new Set(s.messages.map((j) => j.id));
+            const keepPending = (m) => typeof m.id !== 'number';
+            const nextList = [];
+            for (const j of s.messages) {
+                const fresh = toMessage(j);
+                const cur = st.messages.find((x) => x.id === fresh.id);
+                if (cur) {
+                    Object.assign(cur, fresh);
+                    nextList.push(cur);
+                } else {
+                    nextList.push(fresh);
+                }
+            }
+            for (const m of st.messages) if (keepPending(m) && !msgIds.has(m.id)) nextList.unshift(m);
+            st.messages.splice(0, st.messages.length, ...nextList);
+        }
+        if (s.myFiles) st.mine.files = s.myFiles.map(toFile);
+        if (Array.isArray(s.docCategories)) st.docCategories = s.docCategories;
+        // Đồng bộ đầy đủ siêu dữ liệu các dự án (tên, màu, quyền, thành viên, readers, cột khóa, tệp, đóng góp)
+        if (Array.isArray(s.projects)) {
+            const keepCodes = new Set(s.projects.map((pj) => pj.code));
+            st.projects.splice(0, st.projects.length, ...st.projects.filter((p) => keepCodes.has(p.code)));
+            for (const pj of s.projects) {
+                const p = st.project(pj.code);
+                const fresh = { ...pj, files: (pj.files || []).map(toFile) };
+                if (p) {
+                    const renamed = p.name !== fresh.name || p.route !== fresh.route || p.archived !== fresh.archived;
+                    Object.assign(p, fresh);
+                    if (renamed) {
+                        window.dispatchEvent(new CustomEvent('project-updated', { detail: { id: Number(p.code), name: p.name, route: p.route, archived: p.archived } }));
+                    }
+                } else {
+                    st.projects.push(fresh);
+                }
+            }
+        }
+        // Tab Overview của trang dự án: thành viên, cập nhật trạng thái, nháp, mô tả (không đè khi đang gõ mô tả)
+        const ov = Alpine.store('overview');
+        if (ov && s.overview) {
+            const descEl = document.activeElement?.closest?.('[data-editor-mount]');
+            const descDirty = ov.description !== ov.saved || !!descEl;
+            Object.assign(ov, {
+                members: s.overview.members,
+                updates: s.overview.updates,
+                drafts: s.overview.drafts,
+                status: s.overview.status,
+                created: s.overview.created,
+            });
+            if (!descDirty) {
+                ov.description = s.overview.description;
+                ov.saved = s.overview.description;
+            }
+        }
+        // Đồng bộ danh sách tab nếu có thay đổi từ nơi khác (adoptTabs tự bỏ qua nếu tab này đang sửa dở)
+        if (s.views) {
+            for (const [scope, v] of Object.entries(s.views)) adoptTabs(scope, v, false);
+        }
         allFiles().forEach(rememberFile);
+
+        // Nếu đang mở panel chi tiết một việc: nạp lại bình luận & lịch sử (bỏ qua nếu đang sửa bình luận hoặc có bình luận tạm đang gửi)
+        try {
+            const openId = Alpine.$data(document.body)?.panel;
+            const openTask = openId && st.get(openId);
+            if (openTask && openTask.project && synced.has(openTask.id)) {
+                const editingComment = !!document.querySelector('[aria-label="Edit comment"]');
+                const hasTempComment = (openTask.comments || []).some((c) => typeof c.id !== 'number');
+                if (!editingComment && !hasTempComment) window.taskSync.comments(openTask);
+                if (st.history[openTask.id]) window.taskSync.history(openTask);
+            }
+        } catch {}
+
+        if (bg) {
+            window.dispatchEvent(new CustomEvent('kairo-sync-meetings'));
+            window.dispatchEvent(new CustomEvent('kairo-sync-workload'));
+            window.dispatchEvent(new CustomEvent('time-changed'));
+        }
+    }
+
+    // Sau Undo, Import, Share, hoặc đồng bộ nền (background=true): tải state mới rồi hòa nhập an toàn
+    let reloading = null;
+    async function reload(opts = {}) {
+        if (reloading) return reloading;
+        reloading = (async () => {
+            const s = await api('GET', location.pathname + location.search);
+            applyState(s, opts);
+        })().finally(() => {
+            reloading = null;
+        });
+        return reloading;
     }
     const undoToast = (text, batch) => toast({ text, undo: async () => { await api('POST', `/undo/${batch}`); await reload() }, done: 'Restored' });
 
@@ -531,6 +653,7 @@ export default function register(Alpine) {
         });
         await drain(fqueue, pushFile, () => reload().catch(() => {}));
         if (queue.size || pqueue.size || fqueue.size) timer = setTimeout(flush, 300);
+        else window.kairoSync?.flushDeferred?.();
     }
 
     // Bình luận, message đã hiện ngay; máy chủ từ chối thì gỡ đi
@@ -644,6 +767,7 @@ export default function register(Alpine) {
             return res;
         },
         reload,
+        applyState,
         // UC15.01, UC15.03 4b: Undo cả lô (toast của Import, hoặc Undo import ở Activity), rồi lấy lại việc của trang.
         // Nhiều lô (chuyển dự án hàng loạt): gỡ ngược thứ tự, lấy lại một lần
         async undoBatch(...batches) {
@@ -989,6 +1113,16 @@ export default function register(Alpine) {
             remember(st.get(j.id));
             st.get(j.id).files.forEach(rememberFile);
         },
+        adoptMessage(j) {
+            if (!j?.id) return;
+            const m = toMessage(j);
+            const idx = st.messages.findIndex((x) => x.id === m.id);
+            if (idx >= 0) Object.assign(st.messages[idx], m);
+            else st.messages.unshift(m);
+        },
+        isDirty() {
+            return queue.size > 0 || pqueue.size > 0 || fqueue.size > 0 || busy.size > 0 || ops > 0 || st.pages.some((p) => p.unsaved);
+        },
         // UC15.02: History từ audit_logs, mỗi trường một dòng như store "tasks" đọc
         async history(t) {
             const rows = await api('GET', `/tasks/${t.id}/history`);
@@ -1118,5 +1252,16 @@ export default function register(Alpine) {
         st.pages.forEach((p) => watch(p, (p) => psynced.has(p.id) && psynced.get(p.id) !== pshape(p), pqueue));
         allFiles().forEach((a) => watch(a, (a) => asynced.has(a.id) && asynced.get(a.id) !== ashape(a), fqueue));
         for (const [x, e] of watchers) if (!live.has(x)) Alpine.release(e), watchers.delete(x);
+    });
+    // Đăng ký đồng bộ trực tiếp cho My tasks và trang dự án (trang Schedule/Planner tự đồng bộ cùng lưới lịch)
+    document.addEventListener('alpine:initialized', () => {
+        if (location.pathname === '/my-tasks' || /^\/projects\/\d+$/.test(location.pathname)) {
+            window.kairoSync?.subscribe((changed) => {
+                // Chỉ tải lại state việc khi phạm vi việc/dự án/người dùng thay đổi (bỏ qua nếu chỉ inbox đổi)
+                if (changed.some((s) => !s.startsWith('inbox:'))) {
+                    reload({ background: true }).catch(() => {});
+                }
+            });
+        }
     });
 }

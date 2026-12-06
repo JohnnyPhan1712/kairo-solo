@@ -22,7 +22,9 @@ class ProjectController extends Controller
 
     public function index(Request $request)
     {
-        return view('projects.index', ['projects' => $this->projects->listFor($request->user())]);
+        $list = $this->projects->listFor($request->user());
+
+        return $request->wantsJson() ? response()->json(['projects' => $list]) : view('projects.index', ['projects' => $list]);
     }
 
     /** BR03.10: Template gallery và các bước tạo dự án, toàn màn hình như Asana. */

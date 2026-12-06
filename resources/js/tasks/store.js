@@ -141,7 +141,8 @@ export default function register(Alpine, cfg) {
         // BR07.01: việc của dự án bật Time tracking, hoặc việc mình phụ trách khi bật Time tracking của My tasks (như Asana; khớp
         // Task::tracksTimeFor) có Actual time; ghi giờ khi sửa được việc
         timed(t) {
-            return !!(this.project(t.project) || {}).timeTracking || (!!window.kairoPrefs?.timeTracking && t.assignee === this.me);
+            const myOn = Alpine.store('prefs')?.timeTracking ?? window.kairoPrefs?.timeTracking;
+            return !!(this.project(t.project) || {}).timeTracking || (!!myOn && t.assignee === this.me);
         },
         canLog(t) {
             return this.timed(t) && this.canRestore(t);

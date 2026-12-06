@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AttachSyncStamps;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureUserIsAdmin;
@@ -18,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // AuthenticateSession: phiên mang dấu mật khẩu cũ thì bị đăng xuất (Log out other sessions, đổi mật khẩu ở máy khác)
-        $middleware->web(append: [AuthenticateSession::class, EnsureAccountActive::class, EnsurePasswordChanged::class, NoStoreHtml::class]);
+        $middleware->web(append: [AuthenticateSession::class, EnsureAccountActive::class, EnsurePasswordChanged::class, NoStoreHtml::class, AttachSyncStamps::class]);
         $middleware->alias(['admin' => EnsureUserIsAdmin::class, 'settings' => SettingsPage::class]);
         // Nội dung page là JSON của editor: khoảng trắng ở đầu, cuối mỗi đoạn chữ là nội dung thật ("intro " trước chữ đậm)
         // body-mime: thư gốc phải giữ nguyên byte để kiểm chữ ký DKIM (BR13.11)

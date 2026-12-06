@@ -86,8 +86,37 @@ export default function register() {
     const root = document.querySelector('[data-planner]');
     if (!root || !window.taskState) return; // trang không có lưới hoặc không có dữ liệu
     window.plannerSync = sync;
+
+    let syncing = null;
+    const reloadSchedule = () => {
+        if (syncing) return syncing;
+        syncing = api('GET', location.pathname + location.search).then((d) => {
+            if (d?.state) window.taskSync?.applyState?.(d.state, { background: true });
+            const pl = window.Alpine?.store('planner');
+            if (d?.cfg && pl) {
+                if (pl.grid?.syncFromServer) pl.grid.syncFromServer(d.cfg);
+                else pl.applyCfg(d.cfg);
+            }
+        }).catch(() => {}).finally(() => {
+            syncing = null;
+        });
+        return syncing;
+    };
+
+    const ready = new Promise((ok) => document.addEventListener('alpine:initialized', ok));
+    ready.then(() => {
+        window.kairoSync?.subscribe((changed) => {
+            if (changed.some((s) => !s.startsWith('inbox:'))) reloadSchedule();
+        });
+        addEventListener('calendars-changed', () => reloadSchedule());
+        addEventListener('schedule-refresh', () => reloadSchedule());
+        addEventListener('schedule-settings-changed', (e) => {
+            const pl = window.Alpine?.store('planner');
+            if (pl && !pl.grid && e.detail?.hours) pl.hours = e.detail.hours;
+        });
+    });
+
     if (!root.querySelector('[data-grid]')) return;
     // FullCalendar (~280 KB) chỉ tải ở trang có lưới (/schedule)
-    const ready = new Promise((ok) => document.addEventListener('alpine:initialized', ok));
     Promise.all([import('../planner.js'), ready]).then(([m]) => m.default(root, sync));
 }

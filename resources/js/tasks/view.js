@@ -139,6 +139,15 @@ export default function register(Alpine, cfg) {
                 };
                 addEventListener('mousedown', unpick, true);
                 addEventListener('contextmenu', unpick, true);
+                addEventListener('prefs-changed', (e) => {
+                    if ('week_start' in (e.detail || {}) && this.calWin) this.calWin = this.calWinAt(this.calAt);
+                });
+                addEventListener('away-changed', () => {
+                    if (this.type === 'workload' && this.wlRange) this.wlLoad();
+                });
+                addEventListener('kairo-sync-workload', () => {
+                    if (this.type === 'workload' && this.wlRange) this.wlLoad();
+                });
                 // Nhóm đã thu gọn (List, Board, Timeline, Documents) nhớ theo nơi (My tasks, từng dự án) trong trình duyệt này
                 const shutKey = 'kairo.collapsed.' + this.scope;
                 const saved = recall(shutKey);

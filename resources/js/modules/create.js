@@ -30,6 +30,23 @@ export default function register(Alpine) {
         get people() { return this.projects.find((p) => String(p.id) === String(this.task.project))?.people ?? [] },
         get to() { return this.projects.find((p) => String(p.id) === String(this.msg?.to)) },
 
+        init() {
+            addEventListener('project-updated', (e) => {
+                const d = e.detail || {};
+                if (d.archived) return void (this.projects = this.projects.filter((p) => p.id !== d.id));
+                const p = this.projects.find((x) => x.id === d.id);
+                if (!p) return;
+                if (d.name) p.name = d.name;
+                if (d.route) p.route = d.route;
+            });
+            addEventListener('project-members-changed', (e) => {
+                const d = e.detail || {};
+                const p = this.projects.find((x) => x.id === d.id);
+                if (!p || !Array.isArray(d.members)) return;
+                p.people = d.members.filter((m) => ['owner', 'editor'].includes(m.role)).map((m) => ({ id: m.id, name: m.name })).sort((a, b) => a.name.localeCompare(b.name));
+            });
+        },
+
         fail(e) { this.err = e.message },
         close() { this.dlg = null; this.err = ''; this.busy = false },
 
@@ -96,7 +113,8 @@ export default function register(Alpine) {
             const to = this.to;
             try {
                 const mentions = to.people.filter((u) => m.body.includes('@' + u.name)).map((u) => u.id);
-                await api('POST', `/projects/${to.id}/messages`, { title: m.subject.trim(), body: m.body, mentions });
+                const sent = await api('POST', `/projects/${to.id}/messages`, { title: m.subject.trim(), body: m.body, mentions });
+                window.taskSync?.adoptMessage?.(sent); // đang mở tab Messages của dự án đó thì hiện ngay
                 this.msg = null;
                 this.err = '';
                 this.$dispatch('app-toast', { text: `Message sent to ${to.name}`, href: `/projects/${to.id}?view=messages` });

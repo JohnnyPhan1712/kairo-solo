@@ -8,6 +8,7 @@
                  try {
                      const r = await fetch('{{ url('/settings/display') }}', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ [key]: v }) });
                      if (!r.ok) throw new Error();
+                     window.kairoSync?.ackResponse?.(r);
                      window.dispatchEvent(new CustomEvent('prefs-changed', { detail: { [key]: v } }));
                      $dispatch('app-toast', 'Saved');
                  } catch { $dispatch('app-toast', { kind: 'error', text: 'Could not save. Try again.' }) }

@@ -35,7 +35,11 @@
                             const r = await fetch('{{ url('/settings/schedule') }}', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ hours, lunch: this.lunch ? { start: this.lunchFrom, end: this.lunchTo } : null }) });
                             if (r.status === 422) { this.err = Object.values((await r.json()).errors || {})[0]?.[0] || 'Check these hours.'; return }
                             if (!r.ok) throw new Error();
+                            window.kairoSync?.ackResponse?.(r);
+                            const d = await r.json().catch(() => ({}));
                             this.err = '';
+                            window.dispatchEvent(new CustomEvent('schedule-settings-changed', { detail: { hours: d.hours, lunch: d.lunch } }));
+                            window.kairoSync?.notifyWrite('PATCH', '/settings/schedule', { hours: d.hours, lunch: d.lunch });
                             $dispatch('app-toast', 'Saved');
                         } catch { $dispatch('app-toast', { kind: 'error', text: 'Could not save. Try again.' }) }
                     },

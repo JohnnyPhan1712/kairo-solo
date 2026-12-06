@@ -28,6 +28,10 @@ export default function register(Alpine) {
         load(cfg) {
             if (this.loaded) return;
             this.loaded = true;
+            this.applyCfg(cfg);
+        },
+        applyCfg(cfg) {
+            if (!cfg) return;
             this.hours = cfg.hours || {};
             this.busy = (cfg.events || []).filter((e) => e.extendedProps?.kind === 'busy').map((e) => {
                 const p = e.extendedProps;

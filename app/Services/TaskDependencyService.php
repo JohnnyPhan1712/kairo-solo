@@ -33,12 +33,18 @@ class TaskDependencyService
         }
         $task->blockedBy()->attach($blocker->id);
         $this->audit->record($task, 'dependency_added', null, ['blocked_by_id' => $blocker->id]);
+        $sync = app(SyncService::class);
+        $sync->touchTask($task);
+        $sync->touchTask($blocker);
     }
 
     public function remove(Task $task, Task $blocker): void
     {
         if ($task->blockedBy()->detach($blocker->id)) {
             $this->audit->record($task, 'dependency_removed', ['blocked_by_id' => $blocker->id]);
+            $sync = app(SyncService::class);
+            $sync->touchTask($task);
+            $sync->touchTask($blocker);
         }
     }
 

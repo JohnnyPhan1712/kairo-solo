@@ -160,10 +160,21 @@ export default function register(Alpine) {
             this.jump = this.week;
             this.$watch('jump', (day) => this.pick(day));
             this.load();
-            const fresh = () => (this.tab === 'review' ? this.loadReview() : this.load());
+            const fresh = () => {
+                if (this.busy || this.$root?.offsetParent === null) return;
+                this.tab === 'review' ? this.loadReview() : this.load();
+            };
             addEventListener('time-changed', fresh);
+            if (!project) {
+                this._unsub = window.kairoSync?.subscribe((changed) => {
+                    if (changed.some((s) => s.startsWith('timesheets:') || s.startsWith('user:'))) fresh();
+                });
+            }
             this.$store.tasks.splitPanel = true; // như Asana: panel việc nằm cạnh lưới
             this.$watch('panel', (v, was) => was && !v && fresh()); // việc vừa sửa trong panel (tên, hoàn thành)
+        },
+        destroy() {
+            this._unsub?.();
         },
         get own() {
             return this.user === me; // tab dự án không truyền cả hai: luôn là của mình

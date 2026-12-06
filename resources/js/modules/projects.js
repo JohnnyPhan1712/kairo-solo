@@ -4,13 +4,13 @@ import { api, iso, dayNum, dayIso, DAY } from '../common/utils.js';
 import { DEFAULT_TABS, VIEW_TYPES } from '../tasks/helpers.js';
 
 // Toast chờ từ trang trước: vừa xóa, rời dự án (kèm Undo, hiện ở Projects), vừa mời người lúc tạo dự án (hiện ở dự án mới)
-const showFlash = (c) => {
+const showFlash = (c, onUndo) => {
     let f = null;
     try {
         f = JSON.parse(sessionStorage.getItem('kairo.flash'));
         sessionStorage.removeItem('kairo.flash');
     } catch {}
-    if (f) c.$nextTick(() => c.$dispatch('app-toast', f.batch ? { text: f.text, undo: async () => { await api('POST', `/undo/${f.batch}`); location.reload() }, done: f.done } : f.text));
+    if (f) c.$nextTick(() => c.$dispatch('app-toast', f.batch ? { text: f.text, undo: async () => { await api('POST', `/undo/${f.batch}`); onUndo ? await onUndo() : location.reload() }, done: f.done } : f.text));
 };
 const blankForm = () => ({
     name: '',
@@ -36,7 +36,22 @@ export default function register(Alpine) {
         sorts: { name: 'Name', due: 'Due soonest', status: 'Status' },
 
         init() {
-            showFlash(this);
+            showFlash(this, () => this.refresh());
+            this._unsub = window.kairoSync?.subscribe((changed) => {
+                if (changed.some((s) => s.startsWith('user:'))) this.refresh();
+            });
+        },
+        destroy() {
+            this._unsub?.();
+        },
+        async refresh() {
+            try {
+                const d = await api('GET', '/projects');
+                if (Array.isArray(d.projects)) {
+                    this.rows = d.projects;
+                    window.dispatchEvent(new CustomEvent('starred-sync', { detail: d.projects.filter((r) => r.starred && !r.archived).map((r) => ({ id: r.id, name: r.name, route: r.route, owner: r.role === 'owner' })) }));
+                }
+            } catch {}
         },
         activeFilters() { return Object.values(this.sel).reduce((n, a) => n + a.length, 0) + (this.starred ? 1 : 0) },
         toggle(k, v) { this.sel[k] = this.sel[k].includes(v) ? this.sel[k].filter((x) => x !== v) : [...this.sel[k], v] },
@@ -274,12 +289,22 @@ export default function register(Alpine) {
             }
         },
         fail(e) { this.$dispatch('app-toast', { kind: 'error', text: e.message }) },
+        syncPageMembers() {
+            const ov = Alpine.store('overview');
+            if (ov && Number(ov.project) === Number(id)) {
+                const byId = new Map(ov.members.map((x) => [x.id, x]));
+                ov.members = this.members.map((m) => ({ id: m.id, name: m.name, role: m.role, at: byId.get(m.id)?.at || new Date().toISOString() }));
+            }
+            window.dispatchEvent(new CustomEvent('project-members-changed', { detail: { id: Number(id), members: this.members } }));
+            window.taskSync?.reload?.().catch(() => {});
+        },
         async invite() {
             try {
                 const r = await api('POST', this.base + '/invitations', { emails: this.emails, role: this.role });
                 this.pending.unshift(...r.invited.map((p) => ({ ...p, fresh: true })));
                 this.members.push(...(r.added ?? [])); // 2026-11-21: người đã có tài khoản vào thẳng dự án
                 Object.assign(this, { problems: r.invalid, skipped: r.skipped, unknown: r.unknown ?? [], text: r.invalid.join(' ') });
+                if (r.added?.length) this.syncPageMembers();
                 const as = ` as ${this.label(this.role)}`;
                 const said = [
                     r.added?.length && (r.added.length === 1 ? `Added ${r.added[0].name}` : `Added ${r.added.length} people`),
@@ -317,6 +342,7 @@ export default function register(Alpine) {
             m.role = role;
             try {
                 await api('PATCH', `${this.base}/members/${m.id}`, { role });
+                this.syncPageMembers();
                 this.$dispatch('app-toast', `${m.name} is now ${role === 'editor' ? 'an' : 'a'} ${this.label(role)}`);
             } catch (e) {
                 m.role = was;
@@ -338,6 +364,7 @@ export default function register(Alpine) {
                 await api('DELETE', `${this.base}/members/${m.id}`);
                 this.members = this.members.filter((x) => x.id !== m.id);
                 this.ask = null;
+                this.syncPageMembers();
                 this.$dispatch('app-toast', `${m.name} removed from the project. Their tasks are unassigned`);
             } catch (e) {
                 this.fail(e);
@@ -461,6 +488,7 @@ export default function register(Alpine) {
                 const s = this.$store.tasks?.project(String(this.id));
                 if (s) s.route = r.color; // việc, Timeline, Calendar đọc màu của dự án ở đây
                 if (this.starred) this.$dispatch('star-changed', { ...this.route, starred: true });
+                window.dispatchEvent(new CustomEvent('project-updated', { detail: { id: this.id, route: r.color } }));
             });
         },
         star() {
@@ -545,7 +573,10 @@ export default function register(Alpine) {
             try {
                 this.name = (await api('PATCH', `/projects/${this.id}`, { name: draft })).name;
                 document.title = `${this.name} · Kairo`;
+                const s = this.$store.tasks?.project(String(this.id));
+                if (s) s.name = this.name;
                 if (this.starred) this.$dispatch('star-changed', { ...this.route, starred: true });
+                window.dispatchEvent(new CustomEvent('project-updated', { detail: { id: this.id, name: this.name } }));
             } catch (e) {
                 this.$dispatch('app-toast', { kind: 'error', text: e.message });
             }
@@ -561,6 +592,16 @@ export default function register(Alpine) {
         ctx: null, // { p, x, y, sub }
         init() {
             this.$watch('open', (v) => { try { localStorage.setItem('kairo.starredOpen', v ? '1' : '0') } catch {} });
+            addEventListener('starred-refresh', async () => {
+                try {
+                    const d = await api('GET', '/projects');
+                    if (Array.isArray(d.projects)) {
+                        this.list = d.projects.filter((r) => r.starred && !r.archived)
+                            .map((r) => ({ id: r.id, name: r.name, route: r.route, owner: r.role === 'owner' }))
+                            .sort((a, b) => a.name.localeCompare(b.name));
+                    }
+                } catch {}
+            });
         },
         syncStar(d) {
             const prev = this.list.find((x) => x.id === d.id);

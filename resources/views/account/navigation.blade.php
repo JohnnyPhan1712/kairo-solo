@@ -21,7 +21,9 @@
                  try {
                      const r = await fetch('{{ url('/settings/navigation') }}', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ nav }) });
                      if (!r.ok) throw new Error();
+                     window.kairoSync?.ackResponse?.(r);
                      window.dispatchEvent(new CustomEvent('nav-changed', { detail: nav }));
+                     window.kairoSync?.notifyWrite('PATCH', '/settings/navigation', { nav });
                      $dispatch('app-toast', 'Saved');
                  } catch { $dispatch('app-toast', { kind: 'error', text: 'Could not save. Try again.' }) }
              } }">
