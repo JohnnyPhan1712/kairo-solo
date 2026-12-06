@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
- * Module Nguồn lịch .ics (UC13.01, UC13.02). Phụ trách: Khang. Trang Settings → Calendar sources và dữ liệu của ngăn Lịch.
+ * Module Nguồn lịch .ics (UC13.01, UC13.02). Phụ trách: Phát. Trang Settings → Calendar sources và dữ liệu của ngăn Lịch.
  */
 class CalendarSourceController extends Controller
 {

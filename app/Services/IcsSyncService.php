@@ -23,7 +23,7 @@ use Sabre\VObject\Reader;
 use Throwable;
 
 /**
- * Module Nguồn lịch .ics (UC13.01–UC13.03). Phụ trách: Khang. Tải link .ics an toàn (NFR04), phân tích bằng sabre/vobject,
+ * Module Nguồn lịch .ics (UC13.01–UC13.03). Phụ trách: Phát. Tải link .ics an toàn (NFR04), phân tích bằng sabre/vobject,
  * đồng bộ sự kiện trong một giao dịch (BR13.01), nguồn course tạo việc cho sự kiện mới (BR13.03), chuyển sự kiện thành việc (UC13.03).
  * Lỗi chỉ nêu tên máy chủ, không bao giờ nêu hay ghi log link (NFR05).
  */
