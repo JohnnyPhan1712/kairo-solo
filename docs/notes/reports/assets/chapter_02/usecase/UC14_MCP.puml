@@ -1,0 +1,54 @@
+@startuml
+left to right direction
+skinparam dpi 150
+skinparam shadowing false
+skinparam backgroundColor #White
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam defaultTextAlignment center
+skinparam nodesep 22
+skinparam ranksep 70
+skinparam usecase {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+  ArrowColor #333333
+}
+skinparam actor {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+}
+
+actor "Người dùng" as ND
+
+usecase "<b>14. Tích hợp trợ lý AI (MCP)</b>" as UC_Main
+usecase "<b>UC14.01</b>\nKết nối ứng dụng AI\nvới Kairo" as UC14_01
+usecase "<b>UC14.02</b>\nAgent đọc và ghi dữ liệu\nthay người dùng" as UC14_02
+usecase "<b>UC14.03</b>\nHoàn tác thao tác\ncủa agent" as UC14_03
+usecase "<b>UC14.04</b>\nThêm thành viên, đổi vai trò\nqua agent" as UC14_04
+usecase "<b>UC14.05</b>\nCập nhật tài liệu\nbằng page mới" as UC14_05
+usecase "<b>UC14.06</b>\nDùng prompt có sẵn" as UC14_06
+usecase "<b>UC14.07</b>\nNgắt kết nối ứng dụng" as UC14_07
+
+actor "Ứng dụng MCP\n(Claude…)" as MCP
+
+ND -- UC_Main
+
+UC14_01 .up.> UC_Main : <<extend>>
+UC14_02 .up.> UC_Main : <<extend>>
+UC14_03 .up.> UC_Main : <<extend>>
+UC14_04 .up.> UC_Main : <<extend>>
+UC14_05 .up.> UC_Main : <<extend>>
+UC14_06 .up.> UC_Main : <<extend>>
+UC14_07 .up.> UC_Main : <<extend>>
+
+UC14_03 ..> UC14_02 : <<include>>
+UC14_04 ..> UC14_02 : <<include>>
+UC14_05 ..> UC14_02 : <<include>>
+
+UC14_01 -- MCP
+UC14_02 -- MCP
+UC14_06 -- MCP
+
+@enduml

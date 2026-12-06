@@ -1,0 +1,80 @@
+@startuml
+left to right direction
+skinparam dpi 150
+skinparam shadowing false
+skinparam backgroundColor #White
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam defaultTextAlignment center
+skinparam nodesep 20
+skinparam ranksep 75
+skinparam usecase {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+  ArrowColor #333333
+}
+skinparam actor {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+}
+
+actor "Người dùng" as ND
+
+usecase "<b>13. Tích hợp và nhập xuất</b>" as UC_Main
+usecase "<b>UC13.01</b>\nThêm, sửa, xóa\nnguồn lịch" as UC13_01
+usecase "<b>UC13.02</b>\nĐồng bộ nguồn lịch" as UC13_02
+usecase "<b>UC13.03</b>\nChuyển sự kiện thành việc;\nẩn, bỏ ẩn sự kiện" as UC13_03
+usecase "<b>UC13.04</b>\nKết nối, cấp thêm quyền,\nngắt kết nối Google" as UC13_04
+usecase "<b>UC13.05</b>\nChuyển nguồn link iCal Google\nsang Calendar API" as UC13_05
+usecase "<b>UC13.06</b>\nBật, tắt hiện hạn\ntrên Google Calendar" as UC13_06
+usecase "<b>UC13.07</b>\nĐăng ký lịch kế hoạch\nvào ứng dụng lịch" as UC13_07
+usecase "<b>UC13.08</b>\nNhận email thành việc" as UC13_08
+usecase "<b>UC13.09</b>\nXem, sao chép, tạo lại\nđịa chỉ nhận email" as UC13_09
+usecase "<b>UC13.10</b>\nGắn tệp Google Drive" as UC13_10
+usecase "<b>UC13.11</b>\nXuất danh sách\nviệc ra CSV" as UC13_11
+usecase "<b>UC13.12</b>\nNhập việc từ CSV\nvào dự án" as UC13_12
+
+together {
+  actor "Máy chủ\nnguồn .ics" as ICS
+  actor "Bộ lập lịch\n(Scheduler)" as SCH
+  actor "Google\n(Calendar / Meet / Drive)" as GGL
+  actor "Ứng dụng\nlịch ngoài" as CAL
+  actor "Mailgun\n(Dịch vụ email)" as MG
+}
+ICS -[hidden]r- SCH
+SCH -[hidden]r- GGL
+GGL -[hidden]r- CAL
+CAL -[hidden]r- MG
+
+ND -- UC_Main
+
+UC13_01 .up.> UC_Main : <<extend>>
+UC13_02 .up.> UC_Main : <<extend>>
+UC13_03 .up.> UC_Main : <<extend>>
+UC13_04 .up.> UC_Main : <<extend>>
+UC13_05 .up.> UC_Main : <<extend>>
+UC13_06 .up.> UC_Main : <<extend>>
+UC13_07 .up.> UC_Main : <<extend>>
+UC13_08 .up.> UC_Main : <<extend>>
+UC13_09 .up.> UC_Main : <<extend>>
+UC13_10 .up.> UC_Main : <<extend>>
+UC13_11 .up.> UC_Main : <<extend>>
+UC13_12 .up.> UC_Main : <<extend>>
+
+UC13_01 ..> UC13_02 : <<include>>
+UC13_05 ..> UC13_02 : <<include>>
+
+UC13_02 -- ICS
+UC13_02 -- SCH
+UC13_06 -- SCH
+UC13_02 -- GGL
+UC13_04 -- GGL
+UC13_05 -- GGL
+UC13_06 -- GGL
+UC13_10 -- GGL
+UC13_07 -- CAL
+UC13_08 -- MG
+
+@enduml

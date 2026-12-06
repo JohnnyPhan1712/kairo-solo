@@ -8,7 +8,7 @@ skinparam backgroundColor #White
 skinparam defaultFontName "Segoe UI"
 skinparam defaultFontSize 13
 skinparam defaultTextAlignment center
-skinparam nodesep 26
+skinparam nodesep 22
 skinparam ranksep 115
 skinparam usecase {
   BackgroundColor #White
@@ -38,67 +38,73 @@ KH -[hidden]r- ND
 ND <|-r- QTV
 
 ' ==========================================
-' HỆ THỐNG KAIRO — 13 USE CASE TỔNG QUÁT (13 MODULE)
+' HỆ THỐNG KAIRO — 16 USE CASE TỔNG QUÁT (16 MODULE)
 ' ==========================================
 rectangle "Hệ thống Quản lý công việc và lập lịch Kairo" {
-  usecase "Quản lý tài khoản" as M01
-  usecase "Quản lý dự án & cộng tác" as M04
-  usecase "Quản lý cuộc họp (Meeting)" as M08
-  usecase "Tích hợp lịch, email & Drive" as M09
-  usecase "Thông báo & Dashboard" as M11
-  usecase "Quản lý chi phí & Timesheet" as M07
-  usecase "Lịch sử, khôi phục & đóng góp" as M12
-  usecase "Tích hợp trợ lý AI (MCP)" as M10
-  usecase "Quản lý công việc & Inbox" as M02
-  usecase "Tổ chức việc & tìm kiếm" as M03
-  usecase "Quản lý tài liệu & Page" as M05
-  usecase "Lập kế hoạch\n(Planner & Schedule)" as M06
-  usecase "Quản trị hệ thống" as M13
+  usecase "Quản lý tài khoản và cài đặt" as M01
+  usecase "Quản lý dự án" as M03
+  usecase "Quản lý công việc" as M02
+  usecase "View và tổ chức việc" as M04
+  usecase "Tiến độ và nguồn lực" as M05
+  usecase "Lập kế hoạch cá nhân" as M06
+  usecase "Báo cáo và đóng góp" as M08
+  usecase "Trao đổi (Bình luận & Messages)" as M09
+  usecase "Quản lý tài liệu và Page" as M10
+  usecase "Tích hợp trợ lý AI (MCP)" as M14
+  usecase "Quản lý cuộc họp (Meeting)" as M11
+  usecase "Tích hợp và nhập xuất" as M13
+  usecase "Thông báo và Inbox" as M12
+  usecase "Quản lý thời gian và chi phí" as M07
+  usecase "Lịch sử và khôi phục" as M15
+  usecase "Quản trị hệ thống" as M16
 }
 
 ' ==========================================
 ' TÁC NHÂN HỆ THỐNG & NGOÀI (1 CỘT THẲNG BÊN PHẢI)
 ' ==========================================
+actor "Ứng dụng MCP\n(Claude…)" as MCP
 actor "Gemini (AI)" as GEM
 actor "Google\n(Calendar / Meet / Drive)" as GGL
 actor "Máy chủ\nnguồn .ics" as ICS
 actor "Ứng dụng\nlịch ngoài" as CAL
 actor "Mailgun\n(Dịch vụ email)" as MG
 actor "Bộ lập lịch\n(Scheduler)" as SCH
-actor "Ứng dụng MCP\n(Claude…)" as MCP
 
 ' Liên kết bên trái (Tác nhân người -- UC tổng quát)
 KH -- M01
-KH -- M04
+KH -- M03
 
 ND -- M01
-ND -- M04
-ND -- M08
-ND -- M09
-ND -- M11
-ND -- M07
-ND -- M12
-ND -- M10
-ND -- M02
 ND -- M03
+ND -- M02
+ND -- M04
 ND -- M05
 ND -- M06
+ND -- M08
+ND -- M09
+ND -- M10
+ND -- M14
+ND -- M11
+ND -- M13
+ND -- M12
+ND -- M07
+ND -- M15
 
-QTV -- M13
+QTV -- M16
 
 ' Liên kết bên phải (UC tổng quát -- Tác nhân hệ thống / ngoài)
-M08 -- GEM
-M08 -- GGL
-M09 -- GGL
-M09 -- ICS
-M09 -- CAL
-M09 -- MG
-M11 -- MG
-M08 -- SCH
-M09 -- SCH
+M14 -- MCP
+M11 -- GEM
+M11 -- GGL
+M13 -- GGL
+M13 -- ICS
+M13 -- CAL
+M13 -- MG
+M12 -- MG
 M11 -- SCH
-M07 -- SCH
+M13 -- SCH
 M12 -- SCH
-M10 -- MCP
+M07 -- SCH
+M15 -- SCH
 
 @enduml

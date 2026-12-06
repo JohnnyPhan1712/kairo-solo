@@ -1,0 +1,46 @@
+@startuml
+left to right direction
+skinparam dpi 150
+skinparam shadowing false
+skinparam backgroundColor #White
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam defaultTextAlignment center
+skinparam nodesep 24
+skinparam ranksep 70
+skinparam usecase {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+  ArrowColor #333333
+}
+skinparam actor {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+}
+
+actor "Người dùng" as ND
+
+usecase "<b>04. View và tổ chức việc</b>" as UC_Main
+usecase "<b>UC04.01</b>\nXem việc qua view;\ntìm, lọc, sắp xếp, nhóm; kéo thả" as UC04_01
+usecase "<b>UC04.02</b>\nQuản lý tab view,\nOptions, Save view" as UC04_02
+usecase "<b>UC04.03</b>\nThêm, đổi tên,\nxóa section" as UC04_03
+usecase "<b>UC04.04</b>\nThêm, sửa, xóa field;\nField access" as UC04_04
+usecase "<b>UC04.05</b>\nTìm kiếm trên thanh trên" as UC04_05
+usecase "<b>UC04.06</b>\nDùng phím tắt" as UC04_06
+
+ND -- UC_Main
+
+UC04_01 .up.> UC_Main : <<extend>>
+UC04_02 .up.> UC_Main : <<extend>>
+UC04_03 .up.> UC_Main : <<extend>>
+UC04_04 .up.> UC_Main : <<extend>>
+UC04_05 .up.> UC_Main : <<extend>>
+UC04_06 .up.> UC_Main : <<extend>>
+
+UC04_02 ..> UC04_01 : <<include>>
+UC04_03 ..> UC04_01 : <<include>>
+UC04_04 ..> UC04_01 : <<include>>
+
+@enduml
