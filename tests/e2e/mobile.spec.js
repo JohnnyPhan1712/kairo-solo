@@ -132,3 +132,18 @@ test('Unscheduled phủ màn hình, ngăn bên không có nút › ở mép', as
     await expect(page.locator('#day-panel')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Hide schedule' })).toBeHidden();
 });
+
+// Schedule điện thoại: Week là 3 ngày; Month chạm ô ngày mở Day ngày đó; tiêu đề không làm trang cuộn ngang
+test('Schedule: Week 3 ngày, chạm ô Month mở Day', async ({ page }) => {
+    await page.goto('/schedule?view=week');
+    await settle(page);
+    await expect(page.locator('.fc-col-header-cell')).toHaveCount(3);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    await page.goto('/schedule?view=month');
+    await settle(page);
+    const cell = page.locator('.fc-daygrid-day:not(.fc-day-other)').nth(10);
+    const b = await cell.boundingBox();
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height - 8);
+    await expect(page.locator('[data-planner]')).toHaveAttribute('data-mode', 'day');
+    await expect(page.locator('.fc-col-header-cell')).toHaveCount(1);
+});

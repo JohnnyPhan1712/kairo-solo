@@ -2389,6 +2389,58 @@ html {
     body:has([data-floatbar]:not([x-cloak], [style*='display: none'])) [data-dock] {
         display: none;
     }
+    /* Schedule Week (3 ngày) và Day: cờ hạn trong dòng sau thứ ngày, hẹp thì xuống dòng. Trừ ngăn Today's schedule (iframe 440px cũng khớp media này trên desktop) */
+    [data-planner]:not([data-embed]) .fc .fc-col-header-cell-cushion {
+        padding: 0.125rem 0.25rem;
+    }
+    [data-planner]:not([data-embed]) .fc .fc-col-header-cell-cushion > span {
+        flex-wrap: wrap;
+        justify-content: center;
+        row-gap: 2px;
+    }
+    [data-planner]:not([data-embed]) .fc .fc-col-header-cell .dh-due {
+        position: static;
+        transform: none;
+    }
+    /* Schedule Month: mỗi việc, sự kiện là một vạch màu (trễ, bỏ lỡ: đỏ); chạm đâu trong ô cũng mở Day (planner.js dateClick) */
+    .fc .fc-dayGridMonth-view .fc-daygrid-day-events,
+    .fc .fc-dayGridMonth-view .dh-due {
+        pointer-events: none;
+    }
+    .fc .fc-dayGridMonth-view .fc-ev-compact {
+        height: 4px;
+        padding: 0;
+        margin-bottom: 2px;
+        border: 0;
+        border-radius: 2px;
+        background: var(--ink, var(--accent));
+        background-image: none;
+        box-shadow: none;
+    }
+    .fc .fc-dayGridMonth-view .fc-ev-compact > * {
+        display: none;
+    }
+    .fc .fc-dayGridMonth-view :is(.is-missed, .is-late) .fc-ev-compact {
+        background: var(--danger);
+    }
+    .fc .fc-dayGridMonth-view .fc-daygrid-more-link {
+        font-size: 0.625rem;
+        color: var(--fg-3);
+    }
+    /* cờ hạn thu thành chấm cạnh số ngày */
+    .fc .fc-dayGridMonth-view .deadline-badge.is-dot {
+        width: 8px;
+        min-width: 8px;
+        height: 8px;
+        border: 0;
+        background: var(--warn);
+    }
+    .fc .fc-dayGridMonth-view .deadline-badge.is-dot[data-late='true'] {
+        background: var(--danger);
+    }
+    .fc .fc-dayGridMonth-view .deadline-badge.is-dot > * {
+        display: none;
+    }
 }
 
 /* Q7: máy tính bảng 768–1023px thu thanh bên thành dải icon (data-mini đặt ở app-shell) dùng lại các luật [data-mini] ở trên */

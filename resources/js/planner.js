@@ -41,7 +41,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 // The page's modes: the Planner board (2026-11-07) and the grid's Day and Week; no Month (decision 2026-10-27).
 // The mode is on the root (data-mode, set by $store.planner.startMode()), on the URL (?view=) and in localStorage.
 const VIEWS = { day: 'timeGridDay', week: 'timeGridWeek', month: 'dayGridMonth' };
-const NAMES = { timeGridDay: 'day', timeGridWeek: 'week', dayGridMonth: 'month' };
+const NAMES = { timeGridDay: 'day', timeGridWeek: 'week', timeGrid3: 'week', dayGridMonth: 'month' };
 const MODE_KEY = 'kairo.schedule.view';
 
 const ICON_WARN =
@@ -71,6 +71,11 @@ export default function initPlanner(root, sync = null) {
     const cfg = JSON.parse(root.dataset.planner);
     const gridEl = root.querySelector('[data-grid]');
     const embed = 'embed' in root.dataset; // ngăn Schedule ngày (planner/embed)
+    // Điện thoại (2026-12-06): Week là 3 ngày (7 cột ~45px không đọc được; FullCalendar miễn phí không cuộn ngang cột);
+    // Month mỗi việc là một vạch màu, chạm ô ngày mở Day. Ngăn ngày (iframe 440px) không tính là điện thoại.
+    const phoneMq = matchMedia('(max-width: 767px)');
+    const isPhone = () => !embed && phoneMq.matches;
+    const viewFor = (name) => (name === 'week' && isPhone() ? 'timeGrid3' : VIEWS[name]);
     const listEl = root.querySelector('[data-waiting]');
     const tasks = () => window.Alpine.store('tasks');
     const now = () => tasks().now; // ticks every minute (tasks/store.js); refresh() reads it, so its effect re-runs
@@ -211,7 +216,7 @@ export default function initPlanner(root, sync = null) {
 
     const cal = new Calendar(gridEl, {
         plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
-        initialView: VIEWS[root.dataset.mode] || 'timeGridWeek',
+        initialView: viewFor(root.dataset.mode) || 'timeGridWeek',
         initialDate: cfg.date,
         now: () => tasks().now, // the now line follows the store's clock
         nowIndicator: true,
@@ -221,9 +226,12 @@ export default function initPlanner(root, sync = null) {
         views: {
             timeGridDay: { dayHeaders: true, titleFormat: { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' } },
             timeGridWeek: { dayHeaders: true },
-            dayGridMonth: { dayMaxEvents: false, fixedWeekCount: true, dayCellContent: dayCell },
+            timeGrid3: { type: 'timeGrid', duration: { days: 3 }, dayHeaders: true },
+            dayGridMonth: { fixedWeekCount: true, dayCellContent: dayCell },
         },
         allDaySlot: false,
+        dayMaxEvents: isPhone() ? 3 : false, // điện thoại: tối đa 3 vạch, thêm "+n"
+        moreLinkContent: (arg) => `+${arg.num}`,
         firstDay: weekStart(), // Settings › Display
         businessHours: Object.entries(cfg.hours)
             .filter(([, h]) => h)
@@ -267,6 +275,10 @@ export default function initPlanner(root, sync = null) {
         },
         // Click on an empty slot of the time grid: turn the hovered .slot-ghost placeholder in-place into a title input (SP style)
         dateClick: (info) => {
+            if (isPhone() && info.view.type === 'dayGridMonth') {
+                cal.gotoDate(info.date);
+                return switchView('day');
+            }
             if (info.allDay || !info.view.type.startsWith('timeGrid')) return;
             openGhostEdit(info.date, info.jsEvent);
         },
@@ -352,7 +364,9 @@ export default function initPlanner(root, sync = null) {
         },
         datesSet: (info) => {
             const today = info.view.type === 'timeGridDay' && dayKey(info.view.currentStart) === dayKey(tasks().now);
-            root.querySelectorAll('[data-range-title]').forEach((n) => (n.textContent = (today ? 'Today · ' : '') + info.view.title));
+            // điện thoại: "Sun, Dec 6" thay vì "Sunday, December 6, 2026" để tiêu đề và nút Unscheduled vừa màn
+            const title = isPhone() && info.view.type === 'timeGridDay' ? info.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : info.view.title;
+            root.querySelectorAll('[data-range-title]').forEach((n) => (n.textContent = (today ? 'Today · ' : '') + title));
             syncViewButtons();
             syncWorkLines();
             gridEl.querySelectorAll('.fc-timegrid-cols [role=row]').forEach((r) => (r.tabIndex = 0)); // tuần trống vẫn cuộn được bằng phím (khung cuộn nằm trong ô trình bày, không nhận focus được)
@@ -360,6 +374,11 @@ export default function initPlanner(root, sync = null) {
         },
     });
     cal.render();
+    // xoay ngang, kéo cửa sổ qua 768px: đổi Week 7 ngày / 3 ngày, số vạch tối đa của Month
+    phoneMq.addEventListener('change', () => {
+        cal.setOption('dayMaxEvents', isPhone() ? 3 : false);
+        if (viewName() === 'week') switchView('week');
+    });
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => (cal.updateSize(), syncWorkLines())).observe(gridEl);
     gridEl.addEventListener('click', (ev) => {
         const link = ev.target.closest('[data-goto-day]');
@@ -628,7 +647,7 @@ export default function initPlanner(root, sync = null) {
     function switchView(name) {
         root.dataset.mode = name;
         if (VIEWS[name]) {
-            cal.changeView(VIEWS[name]);
+            cal.changeView(viewFor(name));
             cal.updateSize();
         }
         syncViewButtons();

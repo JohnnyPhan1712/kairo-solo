@@ -47,7 +47,8 @@
             <span data-miss-badge hidden class="badge badge-danger"><x-icon name="calendar-x" :size="13" /><span data-miss-badge-text></span></span>
             <span data-over-badge hidden class="badge badge-danger"><x-icon name="circle-alert" :size="13" />Over capacity</span>
 
-            <div class="ml-auto flex items-center gap-2">
+            {{-- điện thoại: hàng riêng, xuống dòng được (tiêu đề + Unscheduled dài hơn 375px làm cả trang cuộn ngang) --}}
+            <div class="ml-auto flex items-center gap-2 max-md:ml-0 max-md:w-full max-md:flex-wrap max-md:gap-y-1">
                 <h2 data-range-title class="text-[17px] font-semibold leading-tight whitespace-nowrap"></h2>
                 <button type="button" class="qa-btn" :data-set="tray ? '' : null" @click="tray = !tray; if (tray) drawer = false" :aria-expanded="tray" aria-controls="sch-tray">
                     <span class="num">Unscheduled (<span x-text="$store.planner.unscheduled().length">0</span>)</span>
