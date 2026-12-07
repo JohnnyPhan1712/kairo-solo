@@ -7,6 +7,7 @@
        x-data="{ src: null, keep(open) {
            try { localStorage.setItem('kairo.day', open ? '1' : '0') } catch {}
            if (open && !this.src) this.src = '{{ url('/schedule?view=day&embed=1') }}';
+           else if (open && this.src) this.$nextTick(() => { try { this.$el.querySelector('iframe')?.contentWindow?.kairoSync?.checkNow?.('focus') } catch {} });
        } }"
        x-effect="keep(day)"
        class="{{ $push ? 'relative shrink-0' : 'fixed top-12 right-0 bottom-0 z-30 shadow-[-18px_0_40px_-20px_var(--shade)]' }} w-[440px] max-md:!fixed max-md:inset-x-0 max-md:top-12 max-md:bottom-0 max-md:z-30 max-md:w-full border-l border-line bg-panel flex flex-col min-h-0">

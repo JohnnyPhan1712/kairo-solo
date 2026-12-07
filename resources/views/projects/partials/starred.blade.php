@@ -9,7 +9,8 @@
 {{-- US17: nhớ thu gập qua localStorage; trình duyệt chặn lưu thì mặc định mở --}}
 <div x-data="starredRail(@js($starredProjects), @js($active ?? ''))"
      @star-changed.window="syncStar($event.detail)"
-     @project-updated.window="syncProject($event.detail)">
+     @project-updated.window="syncProject($event.detail)"
+     @starred-sync.window="list = $event.detail.slice().sort((a, b) => a.name.localeCompare(b.name))">
     <button type="button" class="mini-hide flex w-full items-center gap-1 px-2.5 pb-1.5 text-[12px] text-fg-3 hover:text-fg-2" @click="open = !open" :aria-expanded="open">
         <x-icon name="chevron-down" :size="13" x-bind:class="open ? '' : '-rotate-90'" />Starred
     </button>

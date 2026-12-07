@@ -15,6 +15,7 @@ class People
     public static function prefs(User $u): array
     {
         return [
+            'meId' => $u->id,
             'me' => $u->name,
             'timezone' => $u->timezone, // Đợt 26: trình duyệt khác thì modules/account.js tự cập nhật
             'weekStart' => (int) ($u->week_start ?? 1), // model mới tạo chưa nạp mặc định của DB

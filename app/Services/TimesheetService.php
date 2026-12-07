@@ -424,6 +424,7 @@ class TimesheetService
         if (! (clone $sub)->where('status', Sub::SUBMITTED)->delete() && $sub->where('status', Sub::APPROVED)->exists()) {
             throw ValidationException::withMessages(['week' => 'An approved timesheet cannot be recalled. Its reviewer can recall the approval.']);
         }
+        app(SyncService::class)->touchTimesheetReviewers($user->id);
     }
 
     /**

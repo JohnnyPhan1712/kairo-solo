@@ -22,6 +22,26 @@ export default function register(Alpine) {
             const want = new URLSearchParams(location.search).get('tab');
             if (this.tabs[want]) this.tab = want;
             try { this.density = localStorage.getItem('kairo.inbox.density') === 'compact' ? 'compact' : 'detailed' } catch {}
+            this.syncUnread();
+            this._unsub = window.kairoSync?.subscribe((changed) => {
+                if (changed.some((s) => s.startsWith('inbox:'))) this.refresh();
+            });
+        },
+        destroy() {
+            this._unsub?.();
+        },
+        syncUnread() {
+            const p = Alpine.store('prefs');
+            if (p) p.inboxUnread = this.rows.filter((x) => !x.read && !x.archived).length;
+        },
+        async refresh() {
+            try {
+                const { rows } = await api('GET', '/inbox');
+                if (!Array.isArray(rows)) return;
+                const openMenuId = this.rows.find((r) => r.menu)?.id ?? null;
+                this.rows = rows.map((r) => ({ ...r, menu: r.id === openMenuId }));
+                this.syncUnread();
+            } catch {}
         },
         go(k) {
             this.tab = k;
@@ -92,14 +112,17 @@ export default function register(Alpine) {
         mark(r, change) {
             const before = { read: r.read, bookmarked: r.bookmarked, archived: r.archived };
             Object.assign(r, change, change.archived ? { read: true } : {});
+            this.syncUnread();
             api('PATCH', `/inbox/notifications/${r.id}`, change).catch((e) => {
                 Object.assign(r, before);
+                this.syncUnread();
                 this.$dispatch('app-toast', { kind: 'error', text: e.message });
             });
         },
         markAll(what) {
             this.run(api('POST', `/inbox/notifications/${what}`), () => {
                 this.rows.forEach((r) => (what === 'read' ? (r.read = true) : !r.archived && Object.assign(r, { archived: true, read: true })));
+                this.syncUnread();
                 this.$dispatch('app-toast', what === 'read' ? 'All notifications marked as read' : 'Notifications archived');
             });
         },

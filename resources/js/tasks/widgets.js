@@ -281,7 +281,8 @@ export default function register(Alpine) {
         },
         // 6 weeks, from the first day of the week (Settings › Display); out: a day of the month before or after.
         get grid() {
-            const lead = (new Date(this.year, this.month, 1).getDay() - weekStart() + 7) % 7;
+            const ws = Alpine.store('prefs')?.weekStart ?? weekStart();
+            const lead = (new Date(this.year, this.month, 1).getDay() - ws + 7) % 7;
             return Array.from({ length: 42 }, (_, i) => {
                 const d = new Date(this.year, this.month, i - lead + 1);
                 return { day: d.getDate(), iso: iso(d), out: d.getMonth() !== this.month };

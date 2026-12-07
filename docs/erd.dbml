@@ -822,6 +822,15 @@ TableGroup lich_va_email [color: #4E9FB0] {
   google_connections
 }
 
+// ---------- Đồng bộ giao diện ----------
+
+Table sync_stamps {
+  scope varchar(40) [pk, note: 'phạm vi: user:{id} | project:{id} | inbox:{id} | schedule:{id} | timesheets:{id} | meeting:{id}']
+  version bigint [not null, default: 1, note: 'tăng mỗi khi phạm vi có thay đổi để trình duyệt tự làm mới không cần F5']
+  updated_at timestamp [not null]
+}
+
 TableGroup lich_su [color: #7F7F7F] {
   audit_logs
+  sync_stamps
 }

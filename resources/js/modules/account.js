@@ -12,7 +12,11 @@ const today = () => iso(new Date());
 const rangeOn = (name, day) => (people()[name]?.away || []).find(([s, e]) => s <= day && e >= day);
 
 // Đang nghỉ hôm nay thì trả ngày cuối (cho data-away của avatar và nhãn "(away)")
-window.avAway = (name) => rangeOn(name, today())?.[1] || '';
+window.avAway = (name) => {
+    const prefsStore = window.Alpine?.store?.('prefs');
+    if (name && prefsStore && name === prefsStore.me) return window.Alpine?.store?.('away')?.until || '';
+    return rangeOn(name, today())?.[1] || '';
+};
 // Cảnh báo khi giao việc (Set out of office: "như Asana + cảnh báo"): đang nghỉ, hoặc hạn rơi vào ngày nghỉ
 window.awayNote = (name, due) => {
     if (!name) return '';
@@ -25,18 +29,57 @@ window.awayNote = (name, due) => {
 
 export default function register(Alpine) {
     Alpine.store('away', { ranges: [], pause: true, until: null, ...(prefs().away || {}) });
-    Alpine.store('prefs', { rowNumbers: !!prefs().rowNumbers, compact: !!prefs().compact });
+    Alpine.store('prefs', {
+        meId: prefs().meId ?? null,
+        me: prefs().me || '',
+        weekStart: prefs().weekStart === 0 ? 0 : 1,
+        rowNumbers: !!prefs().rowNumbers,
+        compact: !!prefs().compact,
+        timeTracking: !!prefs().timeTracking,
+        inboxUnread: window.kairoInboxUnread ?? 0,
+    });
 
-    // Display: compact, row numbers áp dụng ngay khi đổi ở Settings
+    // Display: compact, row numbers, week_start, time_tracking áp dụng ngay khi đổi ở Settings
     const apply = () => {
         document.documentElement.toggleAttribute('data-compact', !!prefs().compact);
         document.documentElement.toggleAttribute('data-rownums', !!prefs().rowNumbers);
     };
     const KEYS = { week_start: 'weekStart', toast_seconds: 'toastSeconds', compact: 'compact', row_numbers: 'rowNumbers', time_tracking: 'timeTracking' };
     addEventListener('prefs-changed', (e) => {
-        for (const [k, v] of Object.entries(e.detail)) if (KEYS[k]) window.kairoPrefs = { ...prefs(), [KEYS[k]]: v };
-        Object.assign(Alpine.store('prefs'), { rowNumbers: !!prefs().rowNumbers, compact: !!prefs().compact });
+        const d = e.detail || {};
+        for (const [k, v] of Object.entries(d)) if (KEYS[k]) window.kairoPrefs = { ...prefs(), [KEYS[k]]: v };
+        Object.assign(Alpine.store('prefs'), {
+            weekStart: prefs().weekStart === 0 ? 0 : 1,
+            rowNumbers: !!prefs().rowNumbers,
+            compact: !!prefs().compact,
+            timeTracking: !!prefs().timeTracking,
+        });
         apply();
+        if (!d._remote) window.kairoSync?.notifyWrite('PATCH', '/settings/display', d);
+    });
+
+    // Profile: đổi tên / About me cập nhật ngay thanh bên, hovercard, store việc và tab khác
+    addEventListener('profile-changed', (e) => {
+        const d = e.detail || {};
+        const oldName = Alpine.store('prefs').me;
+        if (d.name) {
+            window.kairoPrefs = { ...prefs(), me: d.name };
+            Alpine.store('prefs').me = d.name;
+        }
+        const map = people();
+        const entry = map[oldName] || map[d.name];
+        if (entry) {
+            if (d.name && d.name !== oldName) {
+                delete map[oldName];
+                map[d.name] = entry;
+            }
+            if ('about' in d) entry.about = d.about ?? '';
+        }
+        if (d.name && d.name !== oldName) {
+            const st = Alpine.store('tasks');
+            if (st) window.taskSync?.reload?.().catch(() => {});
+        }
+        if (!d._remote) window.kairoSync?.notifyWrite('PATCH', '/profile', d);
     });
 
     // Như x-html nhưng khởi tạo phần thân ngoài effect (rà soát N2): x-html gọi initTree trong effect của nó, nên biến mà phần
@@ -148,6 +191,7 @@ export default function register(Alpine) {
                 Object.assign(Alpine.store('away'), res);
                 const mine = people()[this.me];
                 if (mine) mine.away = res.ranges.filter((r) => r.end >= today()).map((r) => [r.start, r.end]);
+                window.dispatchEvent(new CustomEvent('away-changed', { detail: res }));
                 this.open = false;
                 this.$dispatch('app-toast', res.until ? `You are out of office until ${fmtDay(res.until)}` : 'Out of office saved');
             } catch (e) {
@@ -208,6 +252,7 @@ export default function register(Alpine) {
         if (!prefs().browserNotify || prefs().paused || !('Notification' in window) || Notification.permission !== 'granted') return;
         try {
             const r = await api('GET', '/inbox/peek');
+            if (typeof r.count === 'number') Alpine.store('prefs').inboxUnread = r.count;
             if (!r.quiet && last && r.count > last.count && r.last && r.last.id !== last.last?.id) {
                 const n = new Notification('Kairo', { body: `New in your Inbox: ${r.last.title}`, tag: 'kairo-inbox' });
                 n.onclick = () => {

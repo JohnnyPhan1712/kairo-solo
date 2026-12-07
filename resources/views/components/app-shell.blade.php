@@ -28,7 +28,7 @@
     @vite(['resources/css/app.css', 'resources/js/kairo.js'])
     {{-- Đợt 25: tùy chọn của mình (Display, Notifications, Out of office) và người cùng dự án (hovercard, đang nghỉ) --}}
     @if ($u)
-        <script>window.kairoPrefs = @js($prefs); window.kairoPeople = @js($people); window.kairoTimer = @js($timer);</script>
+        <script>window.kairoPrefs = @js($prefs); window.kairoPeople = @js($people); window.kairoTimer = @js($timer); window.kairoInboxUnread = @js($inboxUnread ?? 0); window.kairoSyncStamps = @js($syncStamps ?? null);</script>
     @endif
 </head>
 <body class="app-frame overflow-hidden bg-bg text-fg" x-init="$watch('panel', (v) => { if (v) { day = drawer = false; window.taskSync?.need(v) } }); $watch('nav', (v) => v ? $nextTick(() => $refs.rail.querySelector('a')?.focus()) : $refs.rail.contains(document.activeElement) && $refs.navBtn.focus())" x-data="{ panel: null, drawer: false, nav: false, day: @js($nav['schedule']) && (() => { try { return localStorage.getItem('kairo.day') === '1' } catch { return false } })() }"
@@ -70,7 +70,7 @@
             <ul class="flex flex-col" x-data @nav-changed.window="$event.detail.forEach(({ key, on }) => { const li = $el.querySelector(`[data-nav=${key}]`); li.hidden = !on; $el.append(li) })">
                 @foreach ($nav as $key => $on)
                     @php([$label, $icon, $path] = \App\Models\User::NAV[$key])
-                    <li data-nav="{{ $key }}" @unless ($on) hidden @endunless><a class="nav-item" href="{{ url($path) }}" aria-current="{{ $cur($key) }}" title="{{ $label }}"><x-icon :name="$icon" :size="17" /><span class="nav-label">{{ $label }}</span></a></li>
+                    <li data-nav="{{ $key }}" @unless ($on) hidden @endunless><a class="nav-item" href="{{ url($path) }}" aria-current="{{ $cur($key) }}" title="{{ $label }}"><x-icon :name="$icon" :size="17" /><span class="nav-label">{{ $label }}</span>@if ($key === 'inbox')<span class="inbox-badge num" x-show="($store.prefs?.inboxUnread || 0) > 0" @if (($inboxUnread ?? 0) === 0) x-cloak @endif aria-hidden="true" x-text="($store.prefs?.inboxUnread || 0) > 99 ? '99+' : ($store.prefs?.inboxUnread || '')">{{ ($inboxUnread ?? 0) > 99 ? '99+' : (($inboxUnread ?? 0) ?: '') }}</span><span class="sr-only" x-show="($store.prefs?.inboxUnread || 0) > 0" x-text="' (' + ($store.prefs?.inboxUnread || 0) + ' unread)'"></span>@endif</a></li>
                 @endforeach
             </ul>
 
@@ -83,20 +83,20 @@
         <x-popover class="border-t border-line p-2" panel-class="w-64 p-1">
             <x-slot:trigger>
                 <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-1.5 h-11 text-left hover:bg-hover" :class="'{{ $active }}' === 'settings' && 'bg-hover'"
-                        @click="toggle()" :aria-expanded="open" aria-haspopup="menu" title="{{ $u?->name }}">
+                        @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :title="$store.prefs?.me || @js($u?->name ?? '')">
                     <span class="sr-only">Account menu</span>{{-- tên nút gồm cả tên, email đang hiện (WCAG 2.5.3) --}}
-                    <x-avatar :name="$u?->name ?? ''" :size="28" />
+                    <x-avatar-js expr="$store.prefs?.me || {{ \Illuminate\Support\Js::from($u?->name ?? '') }}" :size="28" />
                     <span class="mini-hide min-w-0 leading-tight">
-                        <span class="block truncate font-semibold text-[13px]">{{ $u?->name }}</span>
+                        <span class="block truncate font-semibold text-[13px]" x-text="$store.prefs?.me || @js($u?->name ?? '')">{{ $u?->name }}</span>
                         <span class="block truncate text-[12px] text-fg-3">{{ $u?->email }}</span>
                     </span>
                     <x-icon name="chevron-down" :size="15" class="mini-hide ml-auto shrink-0 text-fg-3" />
                 </button>
             </x-slot:trigger>
             <div class="flex items-center gap-3 px-2.5 py-3 border-b border-line mb-1">
-                <x-avatar :name="$u?->name ?? ''" :size="40" />
+                <x-avatar-js expr="$store.prefs?.me || {{ \Illuminate\Support\Js::from($u?->name ?? '') }}" :size="40" />
                 <div class="min-w-0 leading-tight">
-                    <p class="truncate font-semibold">{{ $u?->name }}</p>
+                    <p class="truncate font-semibold" x-text="$store.prefs?.me || @js($u?->name ?? '')">{{ $u?->name }}</p>
                     <p class="truncate text-[12px] text-fg-3">{{ $u?->email }}</p>
                 </div>
             </div>

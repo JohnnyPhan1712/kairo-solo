@@ -192,7 +192,7 @@ export default function initPlanner(root, sync = null) {
     }
 
     // All .ics events before Convert sit on the time grid as busy blocks; converted ones leave the grid (and join the ⚑ due badge)
-    const gridEvents = (cfg.events || []).map((e) => {
+    const toGridEvents = (list) => (list || []).map((e) => {
         const p = e.extendedProps || {};
         if (p.kind !== 'busy') return e;
         const point = Boolean(p.point ?? e.allDay);
@@ -209,6 +209,8 @@ export default function initPlanner(root, sync = null) {
             extendedProps: { ...p, point: true, origAllDay: Boolean(e.allDay && !p.at) },
         };
     });
+    const gridEvents = toGridEvents(cfg.events);
+    const toBusinessHours = (hours) => Object.entries(hours || {}).filter(([, h]) => h).map(([d, h]) => ({ daysOfWeek: [+d], startTime: h[0], endTime: h[1] }));
     // Lưới luôn đủ 00:00–24:00 (như SP), mở ra thì cuộn tới gần giờ làm việc (scrollTo)
     const slotMin = (s) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
     const [from, total] = [0, 1440];
@@ -233,9 +235,7 @@ export default function initPlanner(root, sync = null) {
         dayMaxEvents: isPhone() ? 3 : false, // điện thoại: tối đa 3 vạch, thêm "+n"
         moreLinkContent: (arg) => `+${arg.num}`,
         firstDay: weekStart(), // Settings › Display
-        businessHours: Object.entries(cfg.hours)
-            .filter(([, h]) => h)
-            .map(([d, h]) => ({ daysOfWeek: [+d], startTime: h[0], endTime: h[1] })),
+        businessHours: toBusinessHours(cfg.hours),
         scrollTime: scrollTo(cfg),
         slotDuration: '00:15:00',
         snapDuration: '00:15:00',
@@ -903,7 +903,63 @@ export default function initPlanner(root, sync = null) {
             else cal.addEvent({ title: t.title, start, end, extendedProps: { kind: 'block', code: '', route: tasks().route(t.project), taskId: t.id } });
             toast(`Scheduled “${t.title}” ${tasks().fmtWhen(start)}`);
         },
+        // Đồng bộ nền / từ Settings / ngăn Lịch / tab khác: hòa nhập khối giờ, sự kiện bận, giờ làm, giờ nghỉ mà giữ nguyên ngày/view đang xem
+        syncFromServer(nextCfg) {
+            if (!nextCfg) return;
+            cfg.hours = nextCfg.hours || {};
+            cfg.lunch = nextCfg.lunch || null;
+            pl.applyCfg(nextCfg);
+            cal.setOption('businessHours', toBusinessHours(cfg.hours));
+            const incoming = toGridEvents(nextCfg.events);
+            const byId = new Map(incoming.map((e) => [String(e.id), e]));
+            quiet = true;
+            cal.batchRendering(() => {
+                for (const ev of cal.getEvents()) {
+                    const kind = ev.extendedProps.kind;
+                    if (kind === 'planned') continue;
+                    if (!ev.id) continue; // khối vừa thả đang chờ máy chủ cấp id
+                    const fresh = byId.get(String(ev.id));
+                    if (!fresh) {
+                        ev.remove();
+                        continue;
+                    }
+                    if (ev.title !== fresh.title) ev.setProp('title', fresh.title);
+                    if (fresh.display && ev.display !== fresh.display) ev.setProp('display', fresh.display);
+                    if (+ev.start !== +new Date(fresh.start) || (fresh.end && +ev.end !== +new Date(fresh.end))) {
+                        ev.setDates(fresh.start, fresh.end);
+                    }
+                    for (const [k, v] of Object.entries(fresh.extendedProps || {})) {
+                        if (ev.extendedProps[k] !== v) ev.setExtendedProp(k, v);
+                    }
+                    byId.delete(String(ev.id));
+                }
+                for (const fresh of byId.values()) cal.addEvent(fresh);
+            });
+            quiet = false;
+            syncWorkLines();
+            buildDue();
+            refresh();
+        },
+        applyHours(hours, lunch) {
+            if (hours) {
+                cfg.hours = hours;
+                pl.hours = hours;
+                cal.setOption('businessHours', toBusinessHours(hours));
+            }
+            if (lunch !== undefined) cfg.lunch = lunch;
+            syncWorkLines();
+            buildDue();
+            refresh();
+        },
     };
+
+    // Settings › Display › First day of the week và Settings › Schedule áp dụng ngay lên FullCalendar
+    addEventListener('prefs-changed', (e) => {
+        if ('week_start' in (e.detail || {})) cal.setOption('firstDay', weekStart());
+    });
+    addEventListener('schedule-settings-changed', (e) => {
+        pl.grid.applyHours(e.detail?.hours, e.detail?.lunch);
+    });
 
     // Đợt 26: ngăn Schedule ngày không còn nút ☀ (như SP): bấm vào thứ ngày ở đầu lưới để về hôm nay
     gridEl.addEventListener('click', (e) => {

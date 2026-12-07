@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\ScheduleUpdateRequest;
+use App\Services\SyncService;
 use App\Services\TimerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,10 +28,11 @@ class ProfileController extends Controller
 
     public function update(ProfileUpdateRequest $request): RedirectResponse|JsonResponse
     {
-        $request->user()->update($request->validated()); // email không sửa ở đây (Q13)
+        $user = $request->user();
+        $user->update($request->validated()); // email không sửa ở đây (Q13)
 
         // 2026-11-29: hộp Settings lưu khi rời ô như Asana (JSON, không vẽ lại phần thân)
-        return $request->wantsJson() ? response()->json(['saved' => true]) : back()->with('status', 'Profile saved');
+        return $request->wantsJson() ? response()->json(['saved' => true, 'name' => $user->name, 'about' => $user->about]) : back()->with('status', 'Profile saved');
     }
 
     /** Settings › Schedule (Đợt 26): giờ làm việc từng ngày và giờ nghỉ trưa, chỉ phục vụ Schedule/Planner. */
@@ -56,8 +58,20 @@ class ProfileController extends Controller
                 $user->update(['lunch_from' => $data['lunch']['start'] ?? null, 'lunch_to' => $data['lunch']['end'] ?? null]);
             }
         });
+        app(SyncService::class)->touch(["user:$user->id", "schedule:$user->id"]);
 
-        return $request->wantsJson() ? response()->json(['saved' => true]) : back()->with('status', 'Working hours saved');
+        if ($request->wantsJson()) {
+            $fresh = $user->fresh('workingHours');
+            $dayHours = $fresh->dayHours();
+
+            return response()->json([
+                'saved' => true,
+                'hours' => collect(range(0, 6))->mapWithKeys(fn ($d) => [$d => $dayHours[$d] ?? null])->all(),
+                'lunch' => $fresh->lunch_from ? [substr($fresh->lunch_from, 0, 5), substr($fresh->lunch_to, 0, 5)] : null,
+            ]);
+        }
+
+        return back()->with('status', 'Working hours saved');
     }
 
     /** Settings › Account: Manage emails (email phụ, 2026-11-29 dời từ Profile như Asana), đổi mật khẩu, đăng xuất ở nơi khác. */
@@ -143,6 +157,7 @@ class ProfileController extends Controller
             $user->awayRanges()->delete();
             $user->awayRanges()->createMany(array_map(fn ($r) => ['start_date' => $r['start'], 'end_date' => $r['end']], $data['ranges']));
         });
+        app(SyncService::class)->touchUserProjects($user->id);
 
         return response()->json(self::awayOf($user->fresh()));
     }

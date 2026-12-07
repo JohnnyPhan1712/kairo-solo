@@ -10,6 +10,18 @@ export default function register(Alpine) {
         q: '',
         place: 'all',
 
+        init() {
+            this._unsub = window.kairoSync?.subscribe(async (changed) => {
+                if (!changed.some((s) => s.startsWith('user:'))) return;
+                try {
+                    this.items = (await api('GET', '/trash')).map(shape);
+                } catch {}
+            });
+        },
+        destroy() {
+            this._unsub?.();
+        },
+
         get shown() {
             const q = this.q.trim().toLowerCase();
             return this.items.filter((i) => (!q || i.name.toLowerCase().includes(q)) && (this.place === 'all' || i.placeKey === this.place));

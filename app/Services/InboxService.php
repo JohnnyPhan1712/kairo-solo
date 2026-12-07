@@ -8,6 +8,7 @@ use App\Models\ProjectMember;
 use App\Models\StatusUpdate;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /** Inbox kiểu Asana (UC12.03, 2026-11-19): danh sách thông báo; không còn mục chờ xử lý (bỏ Inbox, Pending). */
@@ -132,6 +133,54 @@ class InboxService
     {
         InboxNotification::where('user_id', $user->id)->whereNull($what === 'read' ? 'read_at' : 'archived_at')
             ->update($what === 'read' ? ['read_at' => now()] : ['archived_at' => now(), 'read_at' => now()]);
+        app(SyncService::class)->touch("inbox:$user->id");
+    }
+
+    /**
+     * Truy vấn thông báo chưa đọc, chưa lưu trữ và còn quyền xem (dùng chung cho Inbox badge, /sync/pulse và /inbox/peek).
+     *
+     * @return Builder<InboxNotification>
+     */
+    public function unreadQuery(User $user): Builder
+    {
+        $q = InboxNotification::where('user_id', $user->id)->whereNull('read_at')->whereNull('archived_at')
+            ->where(fn ($q) => $q->whereNull('task_id')->orWhereHas('task'));
+        $check = (clone $q)->whereIn('type', ['budget', 'message', 'mention', 'status'])->get(['id', 'type', 'data']);
+        if ($check->isEmpty()) {
+            return $q;
+        }
+        if ($check->contains('type', 'budget')) {
+            $owned = $user->memberships()->where('role', ProjectMember::OWNER)->whereHas('project')->pluck('project_id');
+            $q->where(fn ($q) => $q->where('type', '!=', 'budget')->orWhereIn('data->project_id', $owned));
+        }
+        $gone = self::hiddenMessages($user, $check->whereIn('type', ['message', 'mention']));
+        $gone && $q->where(fn ($q) => $q->whereNull('data->message_id')->orWhereNotIn('data->message_id', $gone));
+        $old = self::hiddenMessages($user, $check->where('type', 'status'), StatusUpdate::class, 'update_id');
+        $old && $q->where(fn ($q) => $q->where('type', '!=', 'status')->orWhereNotIn('data->update_id', $old));
+
+        return $q;
+    }
+
+    /** Số thông báo chưa đọc hiện trên chấm báo Inbox ở thanh bên. */
+    public function unreadCount(User $user): int
+    {
+        return $this->unreadQuery($user)->count();
+    }
+
+    /** Đợt 25, Browser notifications: số thông báo chưa đọc, thông báo mới nhất và trạng thái im lặng. */
+    public function peek(User $user): array
+    {
+        $q = $this->unreadQuery($user);
+        $last = (clone $q)->with('task:id,title')->latest('id')->first();
+        $quiet = $user->notificationsPaused() || ! app(ReminderService::class)->allowedAt($user, now());
+
+        $title = $last?->task ? $last->task->title : ($last?->data['title'] ?? ($last?->data['project'] ?? ''));
+
+        return [
+            'count' => $q->count(),
+            'last' => $last ? ['id' => $last->id, 'title' => $title] : null,
+            'quiet' => $quiet,
+        ];
     }
 
     /** Timesheet như Asana: người duyệt nhận khi có người nộp; người nộp nhận khi được duyệt, bị từ chối, thu hồi duyệt, nộp hộ. */

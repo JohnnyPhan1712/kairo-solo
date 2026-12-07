@@ -151,7 +151,8 @@ export default function register(Alpine) {
         // Khối hiện khi mình ghi giờ được ở đâu đó, hoặc đã có giờ trong 14 ngày
         get showTime() {
             const st = Alpine.store('tasks');
-            return !!window.kairoPrefs?.timeTracking || st.projects.some((p) => p.timeTracking && st.canEdit(p.code)) || this.days.some((d) => d.minutes);
+            const myOn = Alpine.store('prefs')?.timeTracking ?? window.kairoPrefs?.timeTracking;
+            return !!myOn || st.projects.some((p) => p.timeTracking && st.canEdit(p.code)) || this.days.some((d) => d.minutes);
         },
         get weekTotal() {
             return hours(weekMinutes(this.days));

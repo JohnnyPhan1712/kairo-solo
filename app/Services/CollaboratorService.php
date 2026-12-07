@@ -25,6 +25,7 @@ class CollaboratorService
         if ($this->insert($task, [$person->id])) {
             $this->audit->record($task, 'collaborator_added', null, ['user_id' => $person->id]);
             InboxNotification::send($person->id, 'collaborator', $task, $this->audit->actorId(), ['batch_id' => $this->audit->batchId()]);
+            app(SyncService::class)->touchTask($task);
         }
     }
 
@@ -33,6 +34,7 @@ class CollaboratorService
     {
         if (DB::table('task_collaborators')->where(['task_id' => $task->id, 'user_id' => $userId])->delete()) {
             $this->audit->record($task, 'collaborator_removed', ['user_id' => $userId]);
+            app(SyncService::class)->touchTask($task);
         }
     }
 
@@ -49,7 +51,9 @@ class CollaboratorService
             return;
         }
         // theo project_id (không qua quan hệ đã nạp): việc vừa đổi dự án vẫn lấy đúng dự án mới
-        $this->insert($task, DB::table('project_members')->where('project_id', $task->project_id)->whereIn('user_id', $ids)->pluck('user_id')->all());
+        if ($this->insert($task, DB::table('project_members')->where('project_id', $task->project_id)->whereIn('user_id', $ids)->pluck('user_id')->all())) {
+            app(SyncService::class)->touchTask($task);
+        }
     }
 
     /** Rời dự án: bỏ khỏi mọi việc của dự án đó. */

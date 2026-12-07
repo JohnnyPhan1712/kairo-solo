@@ -71,7 +71,10 @@ export default function register(Alpine) {
         },
         close() {
             this.open = false;
-            if (this.changed && window.taskState) location.reload();
+            if (this.changed) {
+                window.taskSync?.reload?.().catch(() => {});
+                window.dispatchEvent(new CustomEvent('schedule-refresh'));
+            }
         },
     }));
 }

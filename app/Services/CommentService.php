@@ -163,6 +163,7 @@ class CommentService
     public function resolve(Page $page, string $thread, bool $resolved): void
     {
         Comment::where('page_id', $page->id)->where('thread', $thread)->update(['resolved_at' => $resolved ? now() : null]);
+        app(SyncService::class)->touch($page->project_id ? "project:$page->project_id" : ($page->user_id ? "user:$page->user_id" : ''));
     }
 
     /** BR09.01: chỉ nhắc thành viên hiện tại của dự án; ai không còn là thành viên thì bỏ. */

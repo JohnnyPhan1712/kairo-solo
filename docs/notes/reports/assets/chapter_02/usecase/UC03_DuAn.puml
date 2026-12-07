@@ -1,0 +1,50 @@
+@startuml
+left to right direction
+skinparam dpi 150
+skinparam shadowing false
+skinparam backgroundColor #White
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam defaultTextAlignment center
+skinparam nodesep 28
+skinparam ranksep 75
+skinparam usecase {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+  ArrowColor #333333
+}
+skinparam actor {
+  BackgroundColor #White
+  BorderColor #222222
+  BorderThickness 1.3
+}
+
+actor "Khách" as KH
+actor "Người dùng" as ND
+actor "Quản trị viên" as QTV
+KH -[hidden]r- ND
+ND <|-r- QTV
+
+usecase "<b>03. Quản lý dự án</b>" as UC_Main
+usecase "<b>UC03.01</b>\nTạo, sửa, lưu trữ,\nxóa dự án" as UC03_01
+usecase "<b>UC03.02</b>\nTìm, lọc, sắp xếp\ndanh sách dự án; gắn sao" as UC03_02
+usecase "<b>UC03.03</b>\nMời, thu hồi lời mời,\nđổi vai trò, gỡ thành viên" as UC03_03
+usecase "<b>UC03.04</b>\nTham gia dự án\nqua lời mời" as UC03_04
+usecase "<b>UC03.05</b>\nRời dự án" as UC03_05
+usecase "<b>UC03.06</b>\nChuyển Chủ dự án" as UC03_06
+usecase "<b>UC03.07</b>\nLưu và dùng\nmẫu thuộc tính" as UC03_07
+
+KH -- UC_Main
+ND -- UC_Main
+QTV -- UC_Main
+
+UC03_01 .up.> UC_Main : <<extend>>
+UC03_02 .up.> UC_Main : <<extend>>
+UC03_03 .up.> UC_Main : <<extend>>
+UC03_04 .up.> UC_Main : <<extend>>
+UC03_05 .up.> UC_Main : <<extend>>
+UC03_06 .up.> UC_Main : <<extend>>
+UC03_07 .up.> UC_Main : <<extend>>
+
+@enduml

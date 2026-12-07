@@ -13,6 +13,8 @@ export default () => ({
         return this.cfg.zoom || 'week';
     },
     get calDays() {
+        const ws = window.Alpine?.store?.('prefs')?.weekStart; // đăng ký phụ thuộc reactive khi đổi Settings › Display › First day of the week
+        void ws;
         if (this.zoom === 'month') {
             const w = this.calWin || this.calWinAt(this.calAt);
             const today = iso(this.st.now);
@@ -33,7 +35,11 @@ export default () => ({
     },
     // Weekends get narrower columns, like Asana (Options > Layout options can turn it off).
     get calCols() {
-        return this.calOpts.narrowWeekends ? 'grid-template-columns: repeat(5, minmax(8.5rem, 1fr)) repeat(2, minmax(7rem, 0.7fr))' : 'grid-template-columns: repeat(7, minmax(8.5rem, 1fr))';
+        if (!this.calOpts.narrowWeekends) return 'grid-template-columns: repeat(7, minmax(8.5rem, 1fr))';
+        const sunFirst = (window.Alpine?.store?.('prefs')?.weekStart ?? window.kairoPrefs?.weekStart) === 0;
+        return sunFirst
+            ? 'grid-template-columns: minmax(7rem, 0.7fr) repeat(5, minmax(8.5rem, 1fr)) minmax(7rem, 0.7fr)'
+            : 'grid-template-columns: repeat(5, minmax(8.5rem, 1fr)) repeat(2, minmax(7rem, 0.7fr))';
     },
     get calTitle() {
         const days = this.calDays;

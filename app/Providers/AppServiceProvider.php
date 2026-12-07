@@ -6,10 +6,14 @@ use App\Jobs\PushGoogleCalendar;
 use App\Models;
 use App\Services\AuditService;
 use App\Services\PageVersionService;
+use App\Services\SyncService;
 use App\View\Composers\AppShellComposer;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
@@ -27,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(AuditService::class); // giữ lô đang mở trong một request
         $this->app->singleton(PageVersionService::class); // giữ cờ skip/forceNew trong một request
+        $this->app->singleton(SyncService::class); // gom các phạm vi sync_stamps đổi trong request/job
         Passport::$deviceCodeGrantEnabled = false; // MCP chỉ dùng authorization code, không cần đăng nhập bằng mã thiết bị
     }
 
@@ -41,6 +46,12 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(JobProcessing::class, fn () => Models\Project::forgetRoles()); // queue worker sống lâu (P4)
         Models\ProjectMember::saved(fn () => Models\Project::forgetRoles());
         Models\ProjectMember::deleted(fn () => Models\Project::forgetRoles());
+
+        // Đồng bộ giao diện trực tiếp: ghi nhận phạm vi thay đổi từ mọi nguồn (web, MCP, email, cron, queue)
+        SyncService::registerHooks();
+        Event::listen(RequestHandled::class, fn (RequestHandled $e) => ! $e->request->isMethodSafe() && $e->response->getStatusCode() < 500 && app(SyncService::class)->flush());
+        Event::listen(JobProcessed::class, fn () => app(SyncService::class)->flush());
+        Event::listen(CommandFinished::class, fn () => app(SyncService::class)->flush());
 
         // 2026-11-27, Google Calendar chiều ra: Due đổi thì ghi lại lịch chính (job bỏ qua người chưa bật)
         Models\Task::saved(function (Models\Task $t) {

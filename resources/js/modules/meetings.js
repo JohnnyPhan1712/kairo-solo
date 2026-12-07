@@ -97,9 +97,24 @@ export default function register(Alpine) {
         init() {
             this.load();
             this.tick = setInterval(() => (this.now = Date.now()), TICK_MS);
+            this._onScheduled = (e) => {
+                const { pid: target, upcoming } = e.detail || {};
+                if (this.pid && String(this.pid) === String(target) && upcoming) {
+                    this.upcoming = [...this.upcoming.filter((x) => x.id !== upcoming.id), upcoming].sort((a, b) => a.start.localeCompare(b.start));
+                } else if (!this.pid) {
+                    this.load();
+                }
+            };
+            this._onSync = () => {
+                if (this.$root?.offsetParent !== null) this.load();
+            };
+            addEventListener('meeting-scheduled', this._onScheduled);
+            addEventListener('kairo-sync-meetings', this._onSync);
         },
         destroy() {
             clearInterval(this.tick); // rời tab Meetings (x-if gỡ view)
+            removeEventListener('meeting-scheduled', this._onScheduled);
+            removeEventListener('kairo-sync-meetings', this._onSync);
         },
         async load() {
             try {
@@ -261,6 +276,14 @@ export default function register(Alpine) {
         canSchedule: false,
         members: [],
         google: null,
+        init() {
+            addEventListener('project-updated', (e) => {
+                const d = e.detail || {};
+                if (d.archived) return void (this.projects = this.projects.filter((p) => p.id !== d.id));
+                const p = this.projects.find((x) => x.id === d.id);
+                if (p && d.name) p.name = d.name;
+            });
+        },
         async open() {
             if (this.projects.length === 1) this.pid = String(this.projects[0].id);
             if (this.pid) await this.pick(this.pid);
@@ -288,6 +311,7 @@ export default function register(Alpine) {
             }
         },
         scheduled(upcoming) {
+            window.dispatchEvent(new CustomEvent('meeting-scheduled', { detail: { pid: this.pid, upcoming } }));
             toast(this.$root, { text: upcoming.title + ' scheduled. Invites are on their way.', href: `/projects/${this.pid}?view=meetings` });
         },
     }, scheduleForm));
@@ -314,6 +338,10 @@ export default function register(Alpine) {
         },
         init() {
             this.poll();
+            if (this.m.project?.id) window.kairoSync?.addScope('project:' + this.m.project.id);
+            this._unsub = window.kairoSync?.subscribe((changed) => {
+                if (changed.some((s) => s.startsWith('meeting:') || s.startsWith('project:'))) this.refreshMeeting();
+            });
             if (!this.m.page || !this.m.canEdit) return;
             this.lastSaved = JSON.stringify(this.m.page.content);
             this.$watch('m.page', () => {
@@ -374,6 +402,38 @@ export default function register(Alpine) {
             })();
             this.inFlight = run;
             return run;
+        },
+        destroy() {
+            this._unsub?.();
+        },
+        // Đồng bộ nền trang chi tiết meeting: cập nhật trạng thái/dự án/tasks/gợi ý; biên bản chỉ cập nhật khi không gõ dở (BR10.02)
+        async refreshMeeting() {
+            if (this.busy) return;
+            try {
+                const { meeting } = await api('GET', `/meetings/${this.m.id}`);
+                if (!meeting) return;
+                if (this.m.status === 'processing' && meeting.status !== 'processing') return location.reload();
+                Object.assign(this.m, {
+                    title: meeting.title,
+                    status: meeting.status,
+                    error: meeting.error,
+                    project: meeting.project,
+                    canEdit: meeting.canEdit,
+                    canDelete: meeting.canDelete,
+                    people: meeting.people,
+                    tasks: meeting.tasks,
+                });
+                const byId = new Map(this.m.suggestions.map((s) => [s.id, s]));
+                this.m.suggestions = meeting.suggestions.map((s) => byId.get(s.id) || { ...s, assignee: s.assignee ? String(s.assignee) : '', due: s.due || '' });
+                const p = this.m.page;
+                const np = meeting.page;
+                const editorFocused = !!document.activeElement?.closest?.('[data-editor-mount]');
+                if (p && np && np.version !== p.version && !this.saving && !this.timer && !this.again && !p.conflict && !editorFocused) {
+                    this.lastSaved = JSON.stringify(np.content);
+                    Object.assign(p, { title: np.title, content: np.content, contentText: np.contentText, version: np.version });
+                    window.dispatchEvent(new CustomEvent('page-restored', { detail: p.id }));
+                }
+            } catch {}
         },
         // Đang chờ AI: hỏi lại mỗi 5 giây, xong (hoặc lỗi) thì tải lại trang để dựng editor với biên bản mới
         poll() {

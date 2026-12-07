@@ -64,7 +64,7 @@
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="step(1)" aria-label="Next month"><x-icon name="chevron-right" :size="16" /></button>
             </div>
             <div class="mt-2 grid grid-cols-7 text-center text-[12px] font-semibold text-fg-3" aria-hidden="true">
-                <template x-for="(d, i) in (window.kairoPrefs?.weekStart === 0 ? 'SMTWTFS' : 'MTWTFSS').split('')" :key="i"><span x-text="d"></span></template>
+                <template x-for="(d, i) in ((($store.prefs?.weekStart ?? window.kairoPrefs?.weekStart) === 0) ? 'SMTWTFS' : 'MTWTFSS').split('')" :key="i"><span x-text="d"></span></template>
             </div>
             {{-- 6 weeks; days of the months around are faded; the range between start and due is shaded end to end --}}
             <div class="mt-1 grid grid-cols-7">

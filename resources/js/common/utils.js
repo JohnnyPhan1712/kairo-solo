@@ -85,5 +85,9 @@ export async function api(method, url, body) {
     const data = await res.json().catch(() => ({}));
     // errors: lỗi theo từng ô của ValidationException (422), để form hiện lỗi tại ô
     if (!res.ok) throw Object.assign(new Error(data.message || 'Something went wrong. Check your connection and try again.'), { errors: data.errors, status: res.status, data });
+    if (method && method.toUpperCase() !== 'GET') {
+        window.kairoSync?.ackResponse?.(res);
+        window.kairoSync?.notifyWrite(method.toUpperCase(), url, data);
+    }
     return data;
 }

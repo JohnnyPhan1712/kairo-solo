@@ -61,6 +61,7 @@ export default function register(Alpine) {
                 this.google = null;
                 this.mode = 'link';
                 this.rows.sort((a, b) => a.name.localeCompare(b.name));
+                window.dispatchEvent(new CustomEvent('calendars-changed'));
                 toast(this.$el, this.form.name + ' added');
                 this.form = blank();
                 this.showAdd = false;
@@ -75,6 +76,7 @@ export default function register(Alpine) {
             this.busy = [s.id];
             try {
                 this.put(await api('POST', `/calendar-sources/${s.id}/google`));
+                window.dispatchEvent(new CustomEvent('calendars-changed'));
                 toast(this.$el, s.name + ' now syncs through Google');
             } catch (e) {
                 toast(this.$el, { kind: 'error', text: e.errors?.google?.[0] || e.message });
@@ -87,6 +89,7 @@ export default function register(Alpine) {
             try {
                 this.put(await api('PATCH', `/calendar-sources/${id}`, body));
                 this.edit = null;
+                window.dispatchEvent(new CustomEvent('calendars-changed'));
             } catch (e) {
                 toast(this.$el, { kind: 'error', text: e.message });
             }
@@ -96,8 +99,9 @@ export default function register(Alpine) {
             try {
                 const { batch_id } = await api('DELETE', `/calendar-sources/${s.id}`);
                 this.rows = this.rows.filter((r) => r.id !== s.id);
+                window.dispatchEvent(new CustomEvent('calendars-changed'));
                 toast(this.$el, { text: s.name + ' deleted. Tasks made from it stay', done: 'Restored',
-                    undo: async () => { await api('POST', `/undo/${batch_id}`); this.rows = await api('GET', '/calendar-sources') } });
+                    undo: async () => { await api('POST', `/undo/${batch_id}`); this.rows = await api('GET', '/calendar-sources'); window.dispatchEvent(new CustomEvent('calendars-changed')) } });
             } catch (e) {
                 toast(this.$el, { kind: 'error', text: e.message });
             }
@@ -106,6 +110,7 @@ export default function register(Alpine) {
             this.busy = ids;
             try {
                 const failed = await syncAll(ids, (row) => this.put(row));
+                window.dispatchEvent(new CustomEvent('calendars-changed'));
                 toast(this.$el, failed ? { kind: 'error', text: failed + ' calendar' + (failed > 1 ? 's' : '') + ' could not sync. Earlier events are kept' } : 'Synced just now');
             } catch (e) {
                 toast(this.$el, { kind: 'error', text: e.message });
@@ -150,6 +155,7 @@ export default function register(Alpine) {
             try {
                 const row = await api('POST', `/calendar-sources/${s.id}/sync`);
                 Object.assign(s, row);
+                window.dispatchEvent(new CustomEvent('calendars-changed'));
                 toast(this.$el, row.error ? { kind: 'error', text: row.error } : s.name + ' synced just now');
             } catch (e) {
                 toast(this.$el, { kind: 'error', text: e.message });
@@ -191,6 +197,7 @@ export default function register(Alpine) {
             this.syncing = true;
             try {
                 const failed = await syncAll(ids);
+                window.dispatchEvent(new CustomEvent('calendars-changed'));
                 toast(this.$el, failed ? { kind: 'error', text: failed + ' calendar' + (failed > 1 ? 's' : '') + ' could not sync. See the warning on its tab' } : 'Calendars synced just now');
             } catch (e) {
                 toast(this.$el, { kind: 'error', text: e.message });

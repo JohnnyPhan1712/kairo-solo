@@ -11,11 +11,13 @@
 
 use App\Http\Controllers\FieldController;
 use App\Http\Controllers\MyTasksController;
+use App\Http\Controllers\SyncController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\ViewController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
+    Route::get('/sync/pulse', [SyncController::class, 'pulse'])->middleware('throttle:120,1');
     Route::get('/my-tasks', [MyTasksController::class, 'index'])->name('my-tasks');
     Route::post('/views', [ViewController::class, 'store']);
     Route::put('/views/order', [ViewController::class, 'order']);

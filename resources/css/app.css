@@ -547,6 +547,22 @@
     .nav-item[aria-current='page'] svg {
         color: var(--accent-text);
     }
+    .inbox-badge {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.125rem;
+        height: 1.125rem;
+        padding: 0 0.35rem;
+        border-radius: 9999px;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-size: 0.6875rem;
+        font-weight: 700;
+        line-height: 1;
+        flex-shrink: 0;
+    }
 
     .badge {
         display: inline-flex;
@@ -2251,6 +2267,19 @@
         position: relative;
         justify-content: center;
         padding: 0;
+    }
+    [data-mini] .rail nav .inbox-badge {
+        position: absolute;
+        top: 5px;
+        right: 9px;
+        margin-left: 0;
+        min-width: 0;
+        width: 8px;
+        height: 8px;
+        padding: 0;
+        font-size: 0;
+        color: transparent;
+        box-shadow: 0 0 0 2px var(--rail);
     }
 }
 /* Điện thoại: thanh bên nằm ngoài màn hình, nút ☰ (app-shell, biến nav) thêm .rail-open để trượt vào */
