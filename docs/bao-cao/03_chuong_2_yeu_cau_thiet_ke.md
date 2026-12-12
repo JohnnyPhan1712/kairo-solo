@@ -712,7 +712,7 @@ Hệ thống có tổng cộng **231 route** (đo thực tế bằng `php artisa
 
 *Hình 2.6. Sơ đồ điều hướng (sitemap)*
 
-*Nguồn: Nhóm tự vẽ bằng Graphviz dạng cây site map (`tools/so-do/ve_so_do.py`).*
+*Nguồn: Nhóm tự vẽ bằng Python dạng cây site map (`tools/so-do/ve_so_do.py`).*
 
 **Bảng 2.17. Danh sách màn hình chính**
 
