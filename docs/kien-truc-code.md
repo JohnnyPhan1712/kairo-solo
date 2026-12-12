@@ -1,8 +1,8 @@
-# Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
+# Kiến trúc code (đọc trước khi code)
 
-Cập nhật: 2026-11-15 · Commit cuối: xem `git log -1` · Test: `php artisan test` (số test hiện tại xem `docs/tien-trinh.md`; gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node; `DocumentTest` cần extension GD)
+Test: `php artisan test` (số test hiện tại xem `docs/tien-trinh.md`; gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node; `DocumentTest` cần extension GD)
 
-## 1. View chung của trang thật (mockup đã xóa ở Đợt 4 rà soát 2026-11-17)
+## 1. View chung của trang thật 
 
 - Trang thật đặt trong `<x-app-shell>`, nạp `resources/js/kairo.js` (tự nạp mọi file `resources/js/modules/*.js`). Mockup (`/mockup`, `app.js`, `MockData`) đã xóa; partial dùng chung nằm ở `resources/views/shared/`.
 - **My tasks và trang dự án dùng chung một view**: `@include('shared.task-view')` + `<x-detail-panel />`, store `tasks` và component `taskView` trong `resources/js/tasks/` (không chép sang module). `tasks.js` chỉ đăng ký: `store.js` (store `tasks`), `planner-store.js` (store `planner`, `plannerBoard`), `widgets.js` (`nowBar` của thẻ dưới góc `shared/dock`, `popover`, `panelSize`, `datePicker`), `time-entries.js` (bảng Actual time, store `timer` của đồng hồ), `view.js` (lõi `taskView`) ghép các tab `view-options.js`, `view-calendar.js`, `view-timeline.js`, `view-select.js`, `view-documents.js`, `view-dashboard.js` bằng `mix()` (chép descriptor để giữ getter; ở `common/utils.js`, `modules/meetings.js` cũng dùng), `helpers.js` (hằng số, hàm thuần). Đợt 20.
@@ -26,7 +26,7 @@ Cập nhật: 2026-11-15 · Commit cuối: xem `git log -1` · Test: `php artisa
 
 - **CSDL**: `docs/erd.dbml` là bản mô tả đầy đủ các bảng nghiệp vụ (kiểu cột, ràng buộc, ghi chú). Thêm hoặc sửa migration thì sửa `erd.dbml` trong cùng commit; bảng của framework và gói (`sessions`, `jobs`, `cache`, `oauth_*` của Passport) không vẽ.
 
-- **Ponytail** (mức `full`, hook tự bật mỗi phiên, decision 2026-10-29): áp dụng **ngay khi viết code** (chọn cách ngắn nhất, dùng sẵn của Laravel), không phải code xong mới dò rồi cắt. Không được cắt tính năng, BR, kiểm tra quyền, validation hay ràng buộc CSDL đã thiết kế. `/ponytail-review` chỉ là lượt rà soát thêm sau mỗi đợt, không thay thế; đợt lớn chạy thêm `/code-review`.
+- **Ponytail** (mức `full`, bật bằng plugin `ponytail`, decision 2026-10-29): áp dụng **ngay khi viết code** (chọn cách ngắn nhất, dùng sẵn của Laravel), không phải code xong mới dò rồi cắt. Không được cắt tính năng, BR, kiểm tra quyền, validation hay ràng buộc CSDL đã thiết kế. `/ponytail-review` chỉ là lượt rà soát thêm sau mỗi đợt, không thay thế; đợt lớn chạy thêm `/code-review`.
 
 - **Audit trail** (`app/Models/Concerns/Auditable.php`, `app/Services/AuditService.php` singleton): model khai báo `protected array $audit = ['events' => [...], 'fields' => [...], 'cascade' => [...], 'except' => [...]]`. **Mọi lần xóa phải chạy trong `AuditService::batch(fn () => ...)`** (không thì LogicException); `batch()` trả `batch_id` cho nút Undo. Ghi tay: `AuditService::record($model, 'action', $old, $new)`. Lô Import có dòng `imported` của dự án (`CsvService::import`); `AuditService::undo` thấy dòng này thì sang `undoImport` (người nhập hoặc Chủ dự án, không giới hạn 60 giây, ghi `import_undone` kèm `batch_id` của lần nhập).
 - **Undo (kế hoạch Undo 2026-11-28)**: sửa hàng loạt và kéo thả đổi nhóm (section, cột, người phụ trách, dự án) hoặc đổi ngày giờ phải có toast Undo qua `store.undoable(tasks, keys, text, change)` (chụp khóa trước, Undo gửi lại giá trị cũ; đổi thứ tự trong cùng nhóm không toast). `TaskService::setStatus` (hoàn thành) và đổi `project_id` trong `update()` chạy trong `AuditService::batch`, route trả `batch_id`; trình duyệt chờ request rồi `POST /undo/{batch}` (`taskSync.undoDone`, `undoBatch`). `AuditService::undo` trên web gọi `changedSince($logs, $user->id)`: người khác có dòng nhật ký trên mục của lô, bình luận hoặc thêm việc con vào việc của lô sau lô thì 409 "Someone changed this, so it can't be undone." (toast hiện câu này); sửa của chính mình không chặn. MCP (cửa sổ 10 phút) chặn mọi thay đổi của bất kỳ ai.
@@ -43,15 +43,10 @@ Cập nhật: 2026-11-15 · Commit cuối: xem `git log -1` · Test: `php artisa
 - Mô tả của việc (Đợt 14) là HTML của editor Page, lọc ở mutator `Task::description` (gọi `App\Support\Html::description`, phủ mọi đường ghi); chỗ không vẽ HTML dùng `Html::plain`. Chọn nhiều (Đợt 12): `sel`, `rowClick`, `modClick` (bắt `@click.capture` khi có Ctrl/Cmd/Shift), `bulk*`, `tlGroupDown` trong `taskView` (`tasks.js`; kéo nhóm đổi store bằng `taskSync.mirror` rồi lưu một lần qua `taskSync.saveDates` → `PATCH /tasks/dates`), thanh nổi `shared/bulk-bar`.
 - Lỗi nghiệp vụ trả `ValidationException` (422, message tiếng Anh cho giao diện). Comment code tiếng Việt, giao diện tiếng Anh.
 
-## 3. Bản đồ file theo module
+## 3. Kiểm tra
 
-Mỗi module có bảng "File code" trong file của nó ở `docs/nghiep-vu/` (đổi file của module thì sửa bảng đó trong cùng commit).
+Lệnh kiểm theo thứ tự: skill `kiem-kairo` (`.claude/skills/kiem-kairo`); chi tiết từng công cụ ở dưới.
 
-| Phần chung | Máy chủ | Giao diện | Test |
-|---|---|---|---|
-| Dữ liệu | `database/migrations/2026_10_29_000000_create_kairo_tables.php`, `app/Models/*`, seeder | | `DataLayerTest` |
-
-## 4. Kiểm tra
 
 - Test: `php artisan test` (MySQL `kairo_solo_test`, RefreshDatabase). Seed thử trên DB test: `DB_DATABASE=kairo_solo_test php artisan migrate:fresh --seed`.
 - Giao diện: `npm run build`, rồi `preview_start` tên `kairo` (cổng 8001 thường bận vì người dùng chạy server riêng, sẽ tự sang 8003). Đăng nhập `owner@kairo.test` / `password` (4 tài khoản demo, README mục 9).
@@ -68,31 +63,37 @@ Mỗi module có bảng "File code" trong file của nó ở `docs/nghiep-vu/` (
 - axe (a11y) nằm trong `tests/e2e/smoke.spec.js`: mỗi trang chạy axe (WCAG A/AA), chỉ đỏ khi có loại lỗi chưa có trong `tests/e2e/a11y-baseline.json`. Chạy khi sửa giao diện (cùng `npm run e2e`). Sửa xong một loại lỗi cũ thì xóa nó khỏi baseline để chặn tái phát; `A11Y_UPDATE=1 npx playwright test smoke` ghi lại baseline (chỉ khi cố ý chấp nhận lỗi). Baseline đang rỗng (2026-11-26 đã sửa hết). Quy ước: nút, liên kết có chữ hiện ra thì không đặt `aria-label` khác chữ đó (WCAG 2.5.3); cần thêm nghĩa thì dùng `<span class="sr-only">`. Bảng việc List là `role=table` > `rowgroup` (section) > `row` > `cell`: thêm dòng mới (ô nhập, nút) vào bảng thì bọc `role="row"` > `role="cell"` (`class="contents"` giữ bố cục flex).
 - CI: `.github/workflows/ci.yml` chạy khi push `main` và PR: Larastan, PHPUnit + độ phủ (pcov, xem Summary của lần chạy), build, E2E; `composer audit`, `npm audit` chặn, Pint chặn (`vendor/bin/pint --test`; chạy `vendor/bin/pint` trước khi commit, lỗi `line_ending` chỉ có ở file CRLF trên máy, CI không gặp). Kiểm tay trước deploy: `composer audit`, `npm audit`. Agent chạy PHPUnit song song với phiên khác thì dùng DB riêng: `DB_DATABASE=kairo_solo_test_w3 php artisan test` (`w1`, `w2`, `w3` có sẵn; hai tiến trình chung DB làm nhau đỏ hàng loạt).
 
-## 5. Lỗi đã gặp, tránh lặp lại
+## 4. Lỗi đã gặp, tránh lặp lại
+
+### Môi trường và công cụ
 
 - Đo độ phủ trên máy Windows (2026-11-26): tải `php_pcov` khớp `php -i` (NTS, VS17, x64) từ `downloads.php.net/~windows/pecl/releases/pcov/`, nạp tạm bằng `php -d extension=<thư mục>/php_pcov.dll -d pcov.enabled=1 -d pcov.directory=app vendor/bin/phpunit --coverage-text` (không sửa `php.ini`; PHPUnit 12 không đo qua phpdbg). Lần đo 2026-11-26: 97,36% số dòng toàn dự án.
 - Máy ảo cloud (2026-11-03): `apt-get install mariadb-server` rồi `service mariadb start` (khởi động lại worker thì phải start lại), tạo DB `kairo_solo_test` và user `kairo_solo`, `.env` cục bộ `DB_CONNECTION=mysql`. `php artisan test` làm rỗng `kairo_solo_test` (RefreshDatabase): seed lại (`DB_DATABASE=kairo_solo_test php artisan migrate:fresh --seed`) trước mỗi lần thử bằng Playwright. Playwright chạy bằng script Node `require('playwright')` (đăng nhập hai bước: `#l-email`, Continue, `#l-pass`, Log in); `timezoneId` của context để thử múi giờ trình duyệt khác Profile.
-- Blade có hai thuộc tính cùng tên trên một thẻ (hai `:class`) thì trình duyệt bỏ cái sau, không báo lỗi: `MyTasksTest::test_rendered_views_have_no_duplicate_attributes` bắt lỗi này. Hàm thuần của `tasks.js` (`moveKey`, `webUrl`, `fileKind`) kiểm bằng `node resources/js/tasks.check.mjs`.
-- `$request->validate()` có luật cho khóa con (`tabs.*.config.zoom`) thì `validated()` chỉ còn các khóa con có luật: mọi khóa muốn giữ phải có ít nhất `nullable`.
-
-- File route module quên `Route::middleware('auth')` (Tài liệu): khách nhận 500 thay vì 401; `RouteAccessTest` giờ bắt lỗi này. Snapshot `created`/`deleted` lấy cả `field_values`: model có dữ liệu riêng tư phải tự lọc trong `auditSnapshot` (như `Task`, `Page`). `Content-Security-Policy: sandbox` làm Chrome không hiển thị PDF. Cột `position`, `my_position` là số thực: test so bằng `assertEquals`. Máy ảo cloud: cài `mariadb-server` (`service mariadb start`), `composer update "symfony/*" -W` tạm rồi `git checkout composer.lock`, `npm ci && npm run build` (thiếu `public/build/manifest.json` thì 31 test đỏ).
-
-- `@js(...)` trong thuộc tính của component Blade (`<x-btn @click="...@js($x)...">`) không được biên dịch, ra nguyên chữ và làm hỏng Alpine: dùng `{{ \Illuminate\Support\Js::from($x) }}`.
-- Laravel 13 `Model::isSoftDeletable()` là static có sẵn: không tự định nghĩa lại.
+- `composer require` xóa `bootstrap/cache/packages.php`, `services.php`; thư mục có thuộc tính Read-only của Windows thì PHP coi là không ghi được và `php artisan` hỏng hẳn: `attrib -R bootstrap\cache` rồi `php artisan package:discover`.
 - `sed` xóa theo mẫu dễ xóa nhầm dòng khác (đã xóa nhầm `use ...PasswordController`): sửa file PHP bằng Edit.
 - Python với chuỗi chứa `\U` (namespace `App\Users`) lỗi unicode escape: dùng Edit.
 - Heredoc bash rất dài (nhiều file một lệnh) bị lỗi phân tích: ghi từng file bằng Write.
+
+### PHP, Laravel và test
+
+- `$request->validate()` có luật cho khóa con (`tabs.*.config.zoom`) thì `validated()` chỉ còn các khóa con có luật: mọi khóa muốn giữ phải có ít nhất `nullable`.
+- File route module quên `Route::middleware('auth')` (Tài liệu): khách nhận 500 thay vì 401; `RouteAccessTest` giờ bắt lỗi này. Snapshot `created`/`deleted` lấy cả `field_values`: model có dữ liệu riêng tư phải tự lọc trong `auditSnapshot` (như `Task`, `Page`). `Content-Security-Policy: sandbox` làm Chrome không hiển thị PDF. Cột `position`, `my_position` là số thực: test so bằng `assertEquals`. Máy ảo cloud: cài `mariadb-server` (`service mariadb start`), `composer update "symfony/*" -W` tạm rồi `git checkout composer.lock`, `npm ci && npm run build` (thiếu `public/build/manifest.json` thì 31 test đỏ).
+- Laravel 13 `Model::isSoftDeletable()` là static có sẵn: không tự định nghĩa lại.
 - Tạo `User` (kể cả `User::factory()->create()`) ghi nhật ký `created` của field, view mặc định: test đếm hay liệt kê `audit_logs` phải lọc theo `auditable_type` hoặc `DB::table('audit_logs')->delete()` sau khi tạo người dùng (model chặn xóa).
 - `x-btn` render `\nLabel</button>` (có xuống dòng): test tìm nút bằng `preg_match`, không `substr_count('>Label</button>')`. `php artisan tinker` treo trong Bash tool (tương tác), không dùng.
 - Test gộp 5 phút (BR15.01): hai lần sửa cùng trường trong 5 phút thành một dòng; muốn hai dòng thì `travel(6)->minutes()`.
 - `Builder::each()` khi vừa đọc vừa xóa bỏ sót dòng: dùng `->get()->each`.
-- `composer require` xóa `bootstrap/cache/packages.php`, `services.php`; thư mục có thuộc tính Read-only của Windows thì PHP coi là không ghi được và `php artisan` hỏng hẳn: `attrib -R bootstrap\cache` rồi `php artisan package:discover`.
 - Guzzle chỉ nhận một số tùy chọn `curl` (có `CURLOPT_RESOLVE`, không có `CURLOPT_MAXFILESIZE`) và không cho dùng `curl` khi bật `stream`: giới hạn dung lượng bằng tùy chọn `progress` (trả `true` là dừng).
 - Test webhook có tệp: `$this->post()` không nhận tệp, dùng `$this->call('POST', $uri, $fields, [], $files)`. PHPUnit 12 chỉ nhận attribute `#[DataProvider('tên')]` (chú thích `@dataProvider` bị bỏ qua). `route()->gatherMiddleware()` trả tên nhóm (`web`) chứ không phải lớp: kiểm "ngoài nhóm web" bằng `assertSame([], ...)` kèm đối chứng một trang thường. Trường form dạng mảng (`x[]=1`) ép sang chuỗi sinh lỗi "Array to string conversion" thành 500: ở endpoint công khai dùng `is_string($request->input(...))`.
 - `Http::fake` gọi lần hai trong cùng test không thay stub cũ (stub đầu khớp trước): dùng một `Http::sequence()`. Mẫu URL không khớp query string: thêm `*` cuối. Luôn `Http::preventStrayRequests()` để test không gọi mạng thật.
 - Agent phụ chạy test song song phải dùng DB riêng; user `kairo_solo` chỉ có quyền trên `kairo_solo` và `kairo_solo_test` (DB mới phải nhờ root tạo). Hai tiến trình test cùng `kairo_solo_test` làm nhau đỏ hàng loạt `QueryException`. Server thử với DB test: thêm tạm một cấu hình vào `.claude/launch.json` chạy `php -S 127.0.0.1:8005 -t public <router>` với `env.DB_DATABASE=kairo_solo_test`, router là file nhỏ `chdir('<dự án>/public'); return require '<dự án>/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php';` (`artisan serve` không truyền `DB_DATABASE` sang tiến trình con); không commit. `x-text="$refs.x.value"` không tự cập nhật: dùng biến Alpine + `x-model`.
 - Test thông báo: `Carbon::setTestNow(...->utc())` (Carbon giữ múi giờ của mốc, ghi vào CSDL sẽ lệch); `whereBetween`/`where` với Carbon theo múi giờ người dùng phải `->utc()` trước khi làm tham số (cột lưu UTC); `User::factory()->create()` không nạp mặc định của CSDL (cột boolean là null): thêm `->fresh()`; thay `Mail::fake()` bằng bản ném lỗi: lớp con của `MailFake` cần `new MailManager($app)` (`app('mail.manager')` lúc này đã là bản giả); `Mail::sent(Lớp::class, fn)` trả danh sách để `assertSeeInText`; model `Auditable` (nguồn lịch, thành viên...) xóa trong test cũng phải `AuditService::batch`. Chạy `php artisan migrate` (không phải `migrate:fresh`) trên DB dev khi chỉ thêm cột.
 - Test tải tệp CSV: `$this->call('POST', $uri, $params, [], ['file' => UploadedFile::fake()->createWithContent('x.csv', $csv)], ['HTTP_ACCEPT' => 'application/json'])`. So `new_values` JSON bằng `assertEquals` (MySQL sắp lại thứ tự khóa của cột JSON, MariaDB thì không). Header `Name` cũng được tự ghép thành Title. Máy ảo Linux có PHP 8.3 trong khi `composer.lock` khóa Symfony 8 (cần PHP 8.4): chạy test ở máy ảo bằng cách `composer update "symfony/*" -W` tạm rồi trả lại `composer.lock` gốc, không commit lock đó.
+- Test so cột JSON (`views.config`...) dùng `assertEquals`, không `assertSame`: MySQL sắp lại thứ tự khóa khi lưu JSON nên `assertSame` đỏ trên MySQL dù dữ liệu đúng (2026-11-07). Trang lỗi ở `errors/*` dùng `x-error-page` trong `x-guest`, không dùng `x-app-shell` (trang 500 không được cần CSDL, session).
+
+### Blade, Alpine và Playwright
+
+- Blade có hai thuộc tính cùng tên trên một thẻ (hai `:class`) thì trình duyệt bỏ cái sau, không báo lỗi: `MyTasksTest::test_rendered_views_have_no_duplicate_attributes` bắt lỗi này. Hàm thuần của `tasks.js` (`moveKey`, `webUrl`, `fileKind`) kiểm bằng `node resources/js/tasks.check.mjs`.
+- `@js(...)` trong thuộc tính của component Blade (`<x-btn @click="...@js($x)...">`) không được biên dịch, ra nguyên chữ và làm hỏng Alpine: dùng `{{ \Illuminate\Support\Js::from($x) }}`.
 - (2026-11-05) Lệnh `php artisan test | tail && git commit` vẫn commit khi test đỏ (mã thoát là của `tail`): kiểm `grep -c FAILED` trước khi commit. Mảng PHP đổi khóa chuỗi số (`"4"`) thành số nguyên: đổi khóa theo id field phải so `(string) $k` và bỏ qua mảng danh sách (`array_is_list`). Playwright headless mặc định ẩn thanh cuộn: kiểm lỗi thanh cuộn thì `chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })`. `locator.dragTo` không kích hoạt kéo thả HTML5 của trang: tự `dispatchEvent('dragstart'|'dragover'|'drop', { dataTransfer })` với một `DataTransfer` chung.
 - (2026-11-10) Việc mới trên trang dự án phải có `assignee: ''` (BR02.09, `newWhere`): để mặc định là mình thì `fillSections` thêm section của My tasks và `POST /tasks` trả 422. Playwright: chữ nằm trong `span` nên bấm tab bằng `getByRole('button', { name, exact: true })`, không dùng `:text-is`; nút phải cuộn tới thì chờ khoảng 250 ms rồi mới bấm, vì sự kiện `scroll` đến sau sẽ đóng popover (`@scroll.window.capture`); gộp nhiều bước vào `browser_run_code_unsafe` thì nhanh hơn agent bấm từng lượt.
-- Test so cột JSON (`views.config`...) dùng `assertEquals`, không `assertSame`: MySQL sắp lại thứ tự khóa khi lưu JSON nên `assertSame` đỏ trên MySQL dù dữ liệu đúng (2026-11-07). Trang lỗi ở `errors/*` dùng `x-error-page` trong `x-guest`, không dùng `x-app-shell` (trang 500 không được cần CSDL, session).

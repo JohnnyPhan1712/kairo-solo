@@ -25,7 +25,7 @@
 ## Mục lục (chỉ đọc khi cần)
 - Việc đang làm, tồn đọng: `docs/tien-trinh.md`
 - Nghiệp vụ từng module (quy tắc, use case, file code, quyết định; đọc file của module sắp sửa): `docs/nghiep-vu/`, mục lục và quy tắc chung ở `docs/nghiep-vu/README.md`
-- Cách code (đọc trước khi code): `docs/kien-truc-code.md`
+- Cách code, quy ước, lỗi đã gặp (đọc trước khi code): `docs/kien-truc-code.md`
 - Triển khai, vận hành bản online (đọc khi deploy): `docs/trien-khai.md`
 - CSDL (đọc khi đụng bảng, cột): `docs/erd.dbml`
 - Quyết định chung đã chốt (phạm vi, quy trình, công cụ, deploy, giao diện chung): `docs/quyet-dinh.md`
