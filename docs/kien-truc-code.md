@@ -1,6 +1,6 @@
 # Kiến trúc code giai đoạn 4 (đọc trước khi code tiếp)
 
-Cập nhật: 2026-11-15 · Commit cuối: xem `git log -1` · Test: `php artisan test` (số test hiện tại xem `docs/tien-do.md`; gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node; `DocumentTest` cần extension GD)
+Cập nhật: 2026-11-15 · Commit cuối: xem `git log -1` · Test: `php artisan test` (số test hiện tại xem `docs/tien-trinh.md`; gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node; `DocumentTest` cần extension GD)
 
 ## 1. View chung của trang thật (mockup đã xóa ở Đợt 4 rà soát 2026-11-17)
 

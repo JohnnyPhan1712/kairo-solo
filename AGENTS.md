@@ -25,7 +25,7 @@
 - Việc vài lần gọi công cụ thì tự làm. Giao kèm đặc tả đủ rõ (file, cách làm, tiêu chí xong), kiểm lại diff trước khi báo xong. Agent khác không có agent phụ thì tự làm.
 
 ## Mục lục (chỉ đọc khi cần)
-- Việc đang làm, tồn đọng: `docs/tien-do.md`
+- Việc đang làm, tồn đọng: `docs/tien-trinh.md`
 - Nghiệp vụ từng module (quy tắc, use case, file code, quyết định; đọc file của module sắp sửa): `docs/nghiep-vu/`, mục lục và quy tắc chung ở `docs/nghiep-vu/README.md`
 - Cách code (đọc trước khi code): `docs/kien-truc-code.md`
 - Triển khai, vận hành bản online (đọc khi deploy): `docs/trien-khai.md`
@@ -35,11 +35,11 @@
 - `docs/ghi-chu/`: tài liệu người dùng lưu; chỉ đọc khi người dùng nhắc tên hoặc chủ đề (đường dẫn nằm trong file khác không tính là nhắc), chỉ ghi khi được bảo; tài liệu agent cần đọc thường xuyên để ở `docs/`, không để ở đây
 - Báo cáo đồ án (Word, các chương `.md`, tài nguyên ở `tai-nguyen/`): `docs/bao-cao/`, ngừng cập nhật từ 2026-11-25; như mọi thứ trong `docs/ghi-chu/`, chỉ đọc khi được nhắc
 - Rà soát: `/code-review`, `/ponytail-review` (code); skill `impeccable` (giao diện)
-- Lưu trữ: `docs/ghi-chu/archived/` chỉ giữ tư liệu còn đúng (khảo sát, mẫu; không đọc trừ khi cần); tài liệu lỗi thời hoặc sai thì xóa hẳn (git còn lịch sử)
+- Lưu trữ: không có thư mục lưu trữ; tài liệu lỗi thời hoặc sai thì xóa hẳn (git còn lịch sử)
 
 ## Cách vận hành bộ nhớ
-- Đầu phiên: đọc `AGENTS.md`, rồi `docs/tien-do.md`.
-- Cuối phiên (hoặc ngay khi người dùng báo dừng / nghỉ / chốt phiên): tự động cập nhật `docs/tien-do.md` (và file kế hoạch đang làm ở `docs/ke-hoach/`), thêm quyết định mới vào file module ở `docs/nghiep-vu/` hoặc `docs/quyet-dinh.md` (nếu có), cập nhật `docs/kien-truc-code.md` nếu quy ước đổi, rồi xuất tóm tắt bàn giao phiên (đã làm gì, trạng thái test/git, việc tiếp theo kèm model + effort đề xuất) mà không cần nhắc từng bước.
+- Đầu phiên: đọc `AGENTS.md`, rồi `docs/tien-trinh.md`.
+- Cuối phiên (hoặc ngay khi người dùng báo dừng / nghỉ / chốt phiên): tự động cập nhật `docs/tien-trinh.md` (và file kế hoạch đang làm ở `docs/ke-hoach/`), thêm quyết định mới vào file module ở `docs/nghiep-vu/` hoặc `docs/quyet-dinh.md` (nếu có), cập nhật `docs/kien-truc-code.md` nếu quy ước đổi, rồi xuất tóm tắt bàn giao phiên (đã làm gì, trạng thái test/git, việc tiếp theo kèm model + effort đề xuất) mà không cần nhắc từng bước.
 - Lưu vào `docs/ghi-chu/` chỉ khi người dùng bảo: mỗi chủ đề một file, tên file nói rõ chủ đề.
 - Khi mình nhắc lại một điều từ lần thứ 2 trở đi: đề xuất 1 dòng để thêm vào `AGENTS.md`, chỉ thêm khi mình đồng ý.
 - Giữ `AGENTS.md` dưới 50 dòng; nếu dài hơn, đề xuất tách chi tiết sang `docs/`.

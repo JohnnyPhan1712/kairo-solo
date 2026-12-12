@@ -69,7 +69,7 @@ if ($list === []) {
 }
 $alt = implode('|', $slugs);
 $writes = [];
-foreach ([...$list, 'docs/ghi-chu/ma-cu.md'] as $path) {
+foreach ($list as $path) {
     if (! is_file($path) || str_contains($raw = (string) file_get_contents($path), "\0") || ! mb_check_encoding($raw, 'UTF-8')) {
         continue;
     }
@@ -88,8 +88,8 @@ foreach ([...$list, 'docs/ghi-chu/ma-cu.md'] as $path) {
     }, $text);
     $text = preg_replace_callback("/(?<![\w-])(?:\d{2}-)?($alt)\.md\b/", fn ($m) => $names[$m[1]], $text);
     $text = $path === DIR.'/README.md' ? preg_replace_callback('/\{\{module:([a-z0-9-]+)\}\}/', fn ($m) => $cells[$m[1]], $text) : $text;
-    if ($path !== 'docs/ghi-chu/ma-cu.md' && preg_match_all('/\b(?:BR|UC)\d{2,3}\b(?!\.\d{2}\b)/', $text, $m)) {
-        array_push($errors, ...array_map(fn ($c) => "$path: $c là mã kiểu cũ (tra docs/ghi-chu/ma-cu.md)", $m[0]));
+    if (preg_match_all('/\b(?:BR|UC)\d{2,3}\b(?!\.\d{2}\b)/', $text, $m)) {
+        array_push($errors, ...array_map(fn ($c) => "$path: $c là mã kiểu cũ (mã hiện hành có dạng BRmm.nn, UCmm.nn)", $m[0]));
     }
     if ($text !== $raw) {
         $writes[$path] = [$raw, $text];
