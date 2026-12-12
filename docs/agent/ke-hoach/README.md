@@ -1,6 +1,6 @@
 # Kế hoạch việc lớn
 
-Mỗi việc lớn (nhiều module, nhiều phiên) có một file `YYYY-MM-DD-<ten-viec>.md` ở đây. Agent đọc file khi `docs/tien-trinh.md` trỏ tới.
+Mỗi việc lớn (nhiều module, nhiều phiên) có một file `YYYY-MM-DD-<ten-viec>.md` ở đây. Agent đọc file khi `docs/agent/tien-trinh.md` trỏ tới.
 
 File đi qua các trạng thái: **ý tưởng** (ghi lời người dùng + câu hỏi cần chốt) → **đang chốt** (hỏi từng câu bằng hộp chọn, khảo sát) → **đã duyệt** (có các bước, người dùng đồng ý) → **đang làm** → gộp xong thì xóa. Chưa duyệt thì không code.
 
@@ -8,7 +8,7 @@ File đi qua các trạng thái: **ý tưởng** (ghi lời người dùng + câ
 - Người dùng duyệt kế hoạch rồi mới code; code trên nhánh `feat/<ten-viec>`.
 - Xong bước nào đánh dấu `[x]` ngay; cuối phiên cập nhật cả file kế hoạch lẫn dòng trỏ trong `tien-trinh.md`.
 - Quyết định chốt trong lúc làm ghi vào mục Quyết định của file module ở `docs/nghiep-vu/` (quyết định chung vào `docs/quyet-dinh.md`), không ghi ở đây; đổi hành vi thì sửa luôn quy tắc, use case của module.
-- Gộp vào `main` xong: tóm tắt vào `tien-trinh.md`, rồi xóa file kế hoạch (xem lại bằng `git log -- docs/ke-hoach/`).
+- Gộp vào `main` xong: tóm tắt vào `tien-trinh.md`, rồi xóa file kế hoạch (xem lại bằng `git log -- docs/agent/ke-hoach/` (đường dẫn cũ `docs/ke-hoach/` trước 2026-12-13)).
 
 ## Mẫu
 

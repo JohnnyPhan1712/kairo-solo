@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * 18 bảng nghiệp vụ theo docs/erd.dbml (users nằm ở migration mặc định).
+ * 39 bảng nghiệp vụ theo docs/agent/erd.dbml (users nằm ở migration mặc định).
  */
 return new class extends Migration
 {

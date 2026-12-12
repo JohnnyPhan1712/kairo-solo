@@ -70,7 +70,7 @@ Chương này trình bày khung quản lý dự án (Project Charter, tổ chứ
 Quy trình quản lý mã nguồn thực tế áp dụng trong quá trình phát triển Kairo:
 
 - **Chiến lược nhánh:** Nhánh chính `main` luôn ở trạng thái sẵn sàng triển khai; mọi tính năng mới, sửa lỗi hoặc cập nhật tài liệu lớn tách nhánh riêng theo tiền tố `feat/<ten>`, `fix/<ten>`, `docs/<ten>`.
-- **Đồng bộ đặc tả cùng mã nguồn:** Khi thay đổi hành vi phân hệ hoặc lược đồ CSDL, cập nhật tương ứng tệp trong `docs/nghiep-vu/`, `docs/erd.dbml` và chạy `php tools/danh-so.php --check` trong cùng nhánh phát triển.
+- **Đồng bộ đặc tả cùng mã nguồn:** Khi thay đổi hành vi phân hệ hoặc lược đồ CSDL, cập nhật tương ứng tệp trong `docs/nghiep-vu/`, `docs/agent/erd.dbml` và chạy `php tools/danh-so.php --check` trong cùng nhánh phát triển.
 - **Kiểm định trước khi gộp `main`:** Chạy `php vendor/bin/pint --test`, `php vendor/bin/phpstan analyse`, `php artisan test`, kiểm thử trình duyệt (Playwright + axe) và rà soát mã/bảo mật; GitHub Actions CI (`.github/workflows/ci.yml`) tự động kiểm tra lại khi đẩy mã hoặc mở Pull Request.
 - **An toàn kho mã:** Tuyệt đối không đưa `.env`, khóa OAuth Passport (`storage/oauth-*.key`) hay thông tin bí mật vào commit.
 

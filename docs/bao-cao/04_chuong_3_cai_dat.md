@@ -129,7 +129,7 @@ resources/
 
 ### 3.2.3. Cơ sở dữ liệu
 
-- **37 bảng nghiệp vụ qua 75 tệp migration:** Tăng dần theo quy tắc migration cộng thêm (không sửa migration cũ sau khi đã chạy) để nâng cấp an toàn trên môi trường online; chi tiết toàn bộ 37 bảng được trình bày tại Bảng 2.11 và tệp `docs/erd.dbml`.
+- **37 bảng nghiệp vụ qua 75 tệp migration:** Tăng dần theo quy tắc migration cộng thêm (không sửa migration cũ sau khi đã chạy) để nâng cấp an toàn trên môi trường online; chi tiết toàn bộ 37 bảng được trình bày tại Bảng 2.11 và tệp `docs/agent/erd.dbml`.
 - **Toàn vẹn ở mức CSDL:** Cột sinh `project_members.owner_flag` kết hợp unique `(project_id, owner_flag)` bảo vệ duy nhất một Chủ dự án (BR04.01); cột thực `DOUBLE` (`position`, `my_position`) chèn thứ tự Custom order bằng trung bình cộng không cần cập nhật lại bảng (BR03.02); quy ước `due_at` lưu UTC với giây `59` đánh dấu hạn chỉ có ngày (BR02.06); ràng buộc `CHECK` chặn ngày bắt đầu sau hạn hoặc khối giờ âm; khóa duy nhất kép chống trùng cho `calendar_events`, `inbound_emails`, `reminder_logs`, `timesheet_submissions`, `meetings`, `project_meetings`, `status_drafts`.
 - **Seeder phục vụ phát triển & kiểm thử:** Khởi tạo sẵn tài khoản thử nghiệm đủ vai trò (chỉ chạy trong môi trường phát triển cục bộ; bản triển khai online không chạy seeder demo theo `docs/trien-khai.md`).
 
@@ -274,10 +274,10 @@ Quá trình phát triển hệ thống trải qua các mốc thực tế đã đ
 
 | Nhiệm vụ | Công cụ AI | Đầu vào / Ngữ cảnh | Kết quả & Kiểm chứng |
 | --- | --- | --- | --- |
-| Thiết kế CSDL, chuẩn hóa đặc tả 13 phân hệ và đánh số tự động | Claude Code / Antigravity | Yêu cầu đồ án IS207, ghi chú khảo sát 5 sản phẩm, CSDL thực tế `kairo_solo` | Lược đồ `docs/erd.dbml` (37 bảng), 13 tệp `docs/nghiep-vu/` (74 UC, 117 BR), script `tools/danh-so.php` kiểm chứng qua `NghiepVuNumberingTest` |
-| Hiện thực hóa Audit Trail, phân quyền và các phân hệ lõi | Claude Code / Antigravity | Đặc tả sống `docs/nghiep-vu/`, `docs/kien-truc-code.md` | Trait `Auditable`, `AuditService`, 13 Policy, 44 Service; kiểm chứng bằng bộ 113 tệp Feature test và kiểm thử đối nghịch quyền |
+| Thiết kế CSDL, chuẩn hóa đặc tả 13 phân hệ và đánh số tự động | Claude Code / Antigravity | Yêu cầu đồ án IS207, ghi chú khảo sát 5 sản phẩm, CSDL thực tế `kairo_solo` | Lược đồ `docs/agent/erd.dbml` (37 bảng), 13 tệp `docs/nghiep-vu/` (74 UC, 117 BR), script `tools/danh-so.php` kiểm chứng qua `NghiepVuNumberingTest` |
+| Hiện thực hóa Audit Trail, phân quyền và các phân hệ lõi | Claude Code / Antigravity | Đặc tả sống `docs/nghiep-vu/`, `docs/agent/kien-truc-code.md` | Trait `Auditable`, `AuditService`, 13 Policy, 44 Service; kiểm chứng bằng bộ 113 tệp Feature test và kiểm thử đối nghịch quyền |
 | Rà soát bảo mật Email DKIM, SSRF, MCP và chi phí | Claude Code / Antigravity | Tiêu chuẩn RFC 6376 (DKIM), RFC 5545, OWASP, tài liệu Passport/MCP | Xây `App\Support\MailAuth` (43 kịch bản kiểm thử trong `MailAuthTest`), chặn lộ dữ liệu Budget (`BudgetTest`), xác nhận 2 bước MCP (`Mcp/*Test`) |
 | Kiểm thử giao diện, truy cập (a11y) và rà soát đối chiếu Asana | Claude Code / Antigravity + Playwright | Quy tắc kiểm thử trình duyệt và đối chiếu luồng thực tế Asana | Bộ 18 tệp Playwright E2E + kiểm tra tương phản axe WCAG A/AA (`tests/e2e/`), phát hiện và khắc phục lỗi tương phản trên Planner và lỗi thẻ HTML ở Project settings |
-| Sinh sơ đồ kỹ thuật và đồng bộ báo cáo | Antigravity | Lược đồ `docs/erd.dbml`, đặc tả 13 phân hệ, kết quả kiểm thử thật | Sinh bộ sơ đồ ERD (Chen 4 phân hệ + Crow's Foot 37 bảng), sơ đồ kiến trúc/luồng/điều hướng và đối soát chéo báo cáo Markdown |
+| Sinh sơ đồ kỹ thuật và đồng bộ báo cáo | Antigravity | Lược đồ `docs/agent/erd.dbml`, đặc tả 13 phân hệ, kết quả kiểm thử thật | Sinh bộ sơ đồ ERD (Chen 4 phân hệ + Crow's Foot 37 bảng), sơ đồ kiến trúc/luồng/điều hướng và đối soát chéo báo cáo Markdown |
 
 *Nhật ký sử dụng AI chi tiết theo từng thành viên nhóm (nếu yêu cầu nộp kèm): `[Chờ bổ sung]`.*

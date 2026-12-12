@@ -9,7 +9,7 @@ const START_EARLY = 5 * 60 * 1000; // ms: nút Record ở Upcoming hiện từ 5
 const TICK_MS = 30000;
 const UPCOMING_SHOWN = 5; // khung Upcoming hiện vài cuộc họp gần nhất, còn lại sau "Show all"
 const SORTS = { new: 'Newest', old: 'Oldest', title: 'Title (A to Z)' };
-const STEP = 15; // phút: ô giờ của Schedule meeting (select 24 giờ, kien-truc-code.md)
+const STEP = 15; // phút: ô giờ của Schedule meeting (select 24 giờ, docs/agent/kien-truc-code.md)
 const TIMES = Array.from({ length: (24 * 60) / STEP }, (_, i) => pad(Math.floor((i * STEP) / 60)) + ':' + pad((i * STEP) % 60));
 const plus = (t, mins) => { const m = Math.min(24 * 60 - STEP, Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) + mins); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
 

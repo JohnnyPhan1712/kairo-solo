@@ -497,7 +497,7 @@ Thuộc tính mở rộng của việc dùng cơ chế `fields` (6 kiểu, gồm
 
 *Hình 2.2e. Sơ đồ lược đồ vật lý (Crow's Foot, 37 bảng nghiệp vụ)*
 
-*Nguồn: Nhóm tự sinh từ lược đồ thực tế `docs/erd.dbml` bằng bộ công cụ `tools/erd/` (`generate_chen_compact.py` và `generate_crows_foot.py`). Sơ đồ bỏ các cột dấu thời gian tạo/sửa chung và bảng nội bộ của framework/Passport (`migrations`, `sessions`, `cache`, `jobs`, `oauth_*`).*
+*Nguồn: Nhóm tự sinh từ lược đồ thực tế `docs/agent/erd.dbml` bằng bộ công cụ `tools/so-do/erd/` (`generate_chen_compact.py` và `generate_crows_foot.py`). Sơ đồ bỏ các cột dấu thời gian tạo/sửa chung và bảng nội bộ của framework/Passport (`migrations`, `sessions`, `cache`, `jobs`, `oauth_*`).*
 
 ### 2.2.3. Mô tả các bảng dữ liệu
 

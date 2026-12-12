@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// 2026-11-28, Email forwarding kiểu Asana (docs/ke-hoach/2026-11-28-email-forwarding.md): email phụ chỉ để nhận ra người gửi thư
+// 2026-11-28, Email forwarding kiểu Asana (docs/agent/ke-hoach/2026-11-28-email-forwarding.md): email phụ chỉ để nhận ra người gửi thư
 // tới địa chỉ chung; thư đến ghi lại địa chỉ đã gửi tới (Settings › Inbox address, Recent emails).
 return new class extends Migration
 {
