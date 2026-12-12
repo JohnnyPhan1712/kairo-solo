@@ -66,7 +66,7 @@ Hai điểm khác biệt:
 | **Repository** | https://github.com/JohnnyPhan1712/task-management-website |
 | **Project Hub** | _TODO_ |
 | **Backlog / Board** | _TODO_ |
-| **URL triển khai** | _TODO — chưa triển khai, hiện chạy local_ |
+| **URL triển khai** | https://kairo-mail.tech |
 | **Video demo** | _TODO_ |
 | **Báo cáo PDF / Slide** | _TODO_ |
 
