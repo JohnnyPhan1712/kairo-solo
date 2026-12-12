@@ -64,7 +64,7 @@ The working frame is Asana's (layout, sizes, navigation, task panel, views), rec
 
 ## Evidence on Hand
 
-- Business rules and use cases per module: `docs/nghiep-vu/` (16 modules); shared decisions: `docs/quyet-dinh.md`; the course brief `docs/de-bai.md`.
+- Business rules and use cases per module: `docs/agent/nghiep-vu/` (16 modules); shared decisions: `docs/agent/quyet-dinh.md`; the course brief `docs/agent/de-bai.md`.
 - Design system: `DESIGN.md` and the tokens in `resources/css/app.css`; shared Blade components in `resources/views/components/` and `resources/views/shared/`.
 - Not available and not to be invented: testimonials, benchmarks, pricing. All demonstration data is synthetic and must be labelled so.
 

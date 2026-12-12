@@ -5,7 +5,7 @@
 - Không làm: sổ khoản chi riêng (Asana không có), chi tiêu cá nhân, quy đổi tỷ giá, field Timer tự tạo, định dạng Custom label cho Number (đã bỏ 2026-11-30), nới Estimate quá 24 giờ.
 
 ## Đã làm xong (đối chiếu 2026-12-06, đã gộp `main`)
-Chi tiết hành vi và quyết định đã chuyển sang `docs/nghiep-vu/`:
+Chi tiết hành vi và quyết định đã chuyển sang `docs/agent/nghiep-vu/`:
 - [x] **2A (phần lõi) — Field Number định dạng & tổng nhóm:** định dạng Number / Percent / Currency (VND, USD, EUR, 0–6 số lẻ, None) và lọc Number (`04-to-chuc-viec.md`, BR04.04); dòng tổng cuối mỗi nhóm (Sum/Average/Min/Max/Count, có hoặc không tính việc con, lưu theo view — `07-thoi-gian-chi-phi.md`, BR07.01).
 - [x] **2B — Time tracking, đồng hồ & Timesheets:** Estimate thành giá trị chung của việc có Field access (`06-lap-ke-hoach.md`, BR06.01); bật/tắt Time tracking theo dự án và riêng cho My tasks; ghi giờ tay kèm Billing, Description, General work on project; đồng hồ mỗi người 1 cái chạy qua máy chủ (thẻ dưới góc phải, tự dừng quá 12 giờ); Dashboard có Time by member, Hours per week, Time logged per day; trọn bộ Timesheets (My timesheet, Time review, duyệt/từ chối, Admin chỉ định Reviewer, Export CSV, nhắc định kỳ — đã giải quyết Q19; `07-thoi-gian-chi-phi.md`, BR07.01–BR07.02, BR07.05; `08-bao-cao.md`, BR08.01).
 - [x] **2C (phần lõi) — Ngân sách & đơn giá:** Budget kiểu Costs hoặc Time chuyển qua lại giữ số riêng (Q17), Included time entries (All/Billable/Non-billable, thay Q18), đơn giá theo người theo dự án đổi tính lại cả giờ cũ (đã giải quyết Q29–Q31), xem ở Dashboard và Overview (chỉ Chủ dự án), cảnh báo Inbox 80%/100% (`07-thoi-gian-chi-phi.md`, BR07.03–BR07.04).

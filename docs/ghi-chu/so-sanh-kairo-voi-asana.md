@@ -5,8 +5,8 @@ Ngày đối chiếu: **2026-11-30** (bản cập nhật, đọc lại toàn b�
 ## Cách đối chiếu
 
 - **Phía Asana:** chỉ dùng trang Asana đọc trong ngày đối chiếu: bài trợ giúp trên `help.asana.com` (mở bằng trình duyệt để đọc phần thân bài), bảng tính năng ở [trang giá](https://asana.com/pricing) (bản đủ dấu tích: `asana.com/pricing.md`), trang tài liệu lập trình viên và một số trang giới thiệu. Không dùng khảo sát cũ trong repo, không dùng trí nhớ, không đăng nhập vào app Asana. Điều không tìm được nguồn thì đưa xuống mục D.
-- **Phía Kairo:** chỉ dùng đặc tả `docs/nghiep-vu/` bản mới nhất trên nhánh `main` (commit sửa tài liệu gần nhất: `909a8de`, 2026-11-30; bản trước đối chiếu với `fbf6f20`). Mục ghi Kairo chưa có nghĩa là đặc tả ghi rõ không có, hoặc không mô tả tính năng đó.
-- **†**: `docs/nghiep-vu/` ghi đã chủ động bỏ hoặc không làm (toàn bộ hay một phần mục đó).
+- **Phía Kairo:** chỉ dùng đặc tả `docs/agent/nghiep-vu/` bản mới nhất trên nhánh `main` (commit sửa tài liệu gần nhất: `909a8de`, 2026-11-30; bản trước đối chiếu với `fbf6f20`). Mục ghi Kairo chưa có nghĩa là đặc tả ghi rõ không có, hoặc không mô tả tính năng đó.
+- **†**: `docs/agent/nghiep-vu/` ghi đã chủ động bỏ hoặc không làm (toàn bộ hay một phần mục đó).
 - **(để sau)**: người dùng đã chốt để sau, chưa xếp vào kế hoạch.
 - **Gói:** gói thấp nhất của Asana có tính năng. P = Personal (miễn phí), S = Starter, A = Advanced, E = Enterprise, "Add-on" = mua thêm. Dấu "-" là nguồn không nêu gói.
 

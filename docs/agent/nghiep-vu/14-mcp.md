@@ -1,7 +1,7 @@
 # MCP (trợ lý AI)
 Cập nhật: 2026-12-05 · Route: `routes/ai.php` (`/mcp`, OAuth), `routes/modules/account.php` (Settings › Integrations)
 
-MCP server để ứng dụng AI (Claude Code, claude.ai, Claude Desktop, điện thoại) làm thay người dùng những việc đang làm tay trên web. Địa chỉ, cách thêm connector, deploy khóa Passport: `docs/trien-khai.md` mục 13.
+MCP server để ứng dụng AI (Claude Code, claude.ai, Claude Desktop, điện thoại) làm thay người dùng những việc đang làm tay trên web. Địa chỉ, cách thêm connector, deploy khóa Passport: `docs/agent/trien-khai.md` mục 13.
 
 ## Quy tắc
 - **BR14.01. Chỉ OAuth.** Đăng nhập bằng OAuth 2 (Passport, guard `api`, chỉ authorization code; tắt device code). Ứng dụng tự đăng ký (dynamic client registration, `POST /oauth/register` giới hạn 10 lần/phút mỗi IP) và chỉ được chuyển về `https://claude.ai`, `https://claude.com`, `http://localhost`, `http://127.0.0.1` (`config/mcp.php`). Chìa truy cập sống 1 giờ, tự gia hạn bằng refresh token 90 ngày; quá 90 ngày không dùng thì phải Cho phép lại. `/mcp` đòi scope `mcp:use` (`CheckToken`; ứng dụng không xin scope vẫn được cấp mặc định). Không có token cá nhân. `/.well-known/*` không giới hạn.

@@ -4,7 +4,7 @@ Mặc định `/tools/*` bị git bỏ qua (xem `.gitignore`); chỉ những m�
 
 | Công cụ | Làm gì | Chạy |
 |---|---|---|
-| `danh-so.php` | Đánh số BR, UC, module cho `docs/nghiep-vu/` | `php tools/danh-so.php` (thêm `--check` để chỉ kiểm) |
+| `danh-so.php` | Đánh số BR, UC, module cho `docs/agent/nghiep-vu/` | `php tools/danh-so.php` (thêm `--check` để chỉ kiểm) |
 | `so-do/` | Vẽ 5 sơ đồ kiến trúc, điều hướng, trạng thái (C4, site map, UML state machine; đơn sắc trắng đen) bằng Graphviz, ra `.svg` và `.png` | `python tools/so-do/ve_tat_ca.py` (thêm một phần tên để vẽ riêng 1 sơ đồ), hoặc chạy thẳng `tong_quan.py`, `kien_truc.py`, `cac_lop.py`, `dieu_huong.py`, `trang_thai.py`; `chung.py` và `c4.py` là phần dùng chung; cần Graphviz (`winget install Graphviz.Graphviz`); riêng site map tự bố cục bằng Python, ra PNG qua `so-do/render_png.mjs` (cần `npm ci`); thư mục con `so-do/erd/` riêng cho ERD (xem bảng "Sơ đồ báo cáo" bên dưới) |
 
 ## Sơ đồ báo cáo: cách vẽ từng loại

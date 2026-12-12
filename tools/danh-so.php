@@ -1,13 +1,13 @@
 <?php
 
 /*
- * Đánh số lại đặc tả `docs/nghiep-vu/` và sửa mọi chỗ dẫn mã, tên file trong docs, code, test (cách dùng: README ở đó).
+ * Đánh số lại đặc tả `docs/agent/nghiep-vu/` và sửa mọi chỗ dẫn mã, tên file trong docs, code, test (cách dùng: README ở đó).
  * Thứ tự module = thứ tự dòng của bảng "## Module" trong README; thứ tự BR, UC = vị trí trong file module.
  *   php tools/danh-so.php           sửa
  *   php tools/danh-so.php --check   chỉ báo lệch, thoát 1
  */
 
-const DIR = 'docs/nghiep-vu';
+const DIR = 'docs/agent/nghiep-vu';
 
 $check = in_array('--check', $argv, true);
 $root = array_values(array_filter(array_slice($argv, 1), fn ($a) => $a !== '--check'))[0] ?? dirname(__DIR__);

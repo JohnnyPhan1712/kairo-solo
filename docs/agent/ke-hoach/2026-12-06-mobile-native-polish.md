@@ -15,7 +15,7 @@
 | A3 | **Hook không quét Blade**: config thiếu `detector.extensions` cho `.blade.php`, nên trong dự án Laravel này hook chỉ soát `app.css` và `.js`, bỏ qua mọi view. | `reference/hooks.md` bản 4.11 |
 | A4 | `doctor --json` (bản 4.11): 2 mục `mention`. (1) `surface-brief-orphaned`: brief `/mockup/today` (dark-only, "no mobile", "route ink", Kairo là tên tạm) đang được nạp làm **chuẩn duy nhất** cho mọi lần gọi skill dù trang mockup đã xóa 2026-11-17 → **đã xóa** brief và thư mục `.impeccable/surfaces/` (thư mục `.impeccable/` không vào git). (2) `config-build-path-unset`: chỉ hỏi khi có công cụ tạo ảnh; phiên này không có nên bỏ qua. Không có mục `auto`/`route`. | `impeccable doctor --json` |
 | A5 | `context` báo `WORLD_DISCOVERY_REQUIRED` (không có `DESIGN.md`, không nhận ra giao diện Blade là "incumbent") → mọi lần dùng skill cho màn mới sẽ đòi dựng "visual world" từ đầu. `DESIGN.md` sẽ khóa lại. | `impeccable context` |
-| A6 | `PRODUCT.md` lỗi thời: "dark là theme duy nhất / light chưa làm", tham chiếu Linear, Google Calendar một chiều (`.ics` xuất), "Schedule chỉ Day/Week", thiếu Meetings, Timesheets, Budget, Version History, MCP 42 tool, khung Asana, kích thước gọn 28/36px, 16 màu dự án, dock góc phải, việc xong màu xanh lá, Dark xám trung tính kiểu Notion, giờ 24h, `x-date-field`. Mục Accessibility nói "dark theme must meet it". | so với `docs/quyet-dinh.md` mục Giao diện chung |
+| A6 | `PRODUCT.md` lỗi thời: "dark là theme duy nhất / light chưa làm", tham chiếu Linear, Google Calendar một chiều (`.ics` xuất), "Schedule chỉ Day/Week", thiếu Meetings, Timesheets, Budget, Version History, MCP 42 tool, khung Asana, kích thước gọn 28/36px, 16 màu dự án, dock góc phải, việc xong màu xanh lá, Dark xám trung tính kiểu Notion, giờ 24h, `x-date-field`. Mục Accessibility nói "dark theme must meet it". | so với `docs/agent/quyet-dinh.md` mục Giao diện chung |
 
 ### B. Mobile (Playwright Chromium, `isMobile` + `hasTouch`, 375×812 Light/Dark, 768×1024 Dark)
 
@@ -86,7 +86,7 @@ Mặc định không cần hỏi (làm luôn ở Pha 2): sửa M1 (`grid-cols-1`
 Nguyên tắc chung: thay đổi bố cục điện thoại nằm sau `max-md:` / `@media (max-width: 767px)` hoặc `pointer-coarse:` / `(pointer: coarse)`; máy tính bảng sau `md:max-lg:` / `@media (768px <= width < 1024px)`; **≥ 1024px giữ nguyên tuyệt đối** (so ảnh 1280×800 trước/sau ở bước 9). Ưu tiên sửa ở chỗ dùng chung (`app.css`, component) thay vì từng trang.
 
 - [x] 1. Dọn `impeccable` theo Q1
-  - File: `.claude/skills/impeccable/` (git rm), `.claude/settings.local.json` (không vào git), `.impeccable/config.json` (thêm `detector.extensions` cho `.blade.php`), `docs/quyet-dinh.md` (sửa dòng 2026-11-06).
+  - File: `.claude/skills/impeccable/` (git rm), `.claude/settings.local.json` (không vào git), `.impeccable/config.json` (thêm `detector.extensions` cho `.blade.php`), `docs/agent/quyet-dinh.md` (sửa dòng 2026-11-06).
   - Xong khi: `impeccable hooks status` báo `.claude: wired` trỏ bản 4.11; `impeccable doctor --json` không còn finding; sửa thử một file Blade thì hook có phản hồi.
 - [x] 2. `PRODUCT.md` + `DESIGN.md` theo Q2 (`reference/init.md`, `reference/document.md` bản 4.11)
   - `DESIGN.md` lấy token thật ở `:root` và `[data-theme='light']` của `app.css` (oklch giữ nguyên), kích thước gọn 28/36/32/80px, `x-date-field`, 16 màu `--r1..--r16`, `.btn-done`, khung Asana; thêm mục Layout cho mobile (các quy ước ở bước 3–7).
@@ -110,7 +110,7 @@ Nguyên tắc chung: thay đổi bố cục điện thoại nằm sau `max-md:` 
   - Đã làm khác kế hoạch (2026-12-06): hộp phủ màn chỉ áp cho 6 hộp lớn (Settings, Project settings, Status, Out of office, Day review, Schedule meeting); hộp nhỏ giữ dạng thẻ vì sau `grid-cols-1` đã vừa 375px. Planner một cột là mỗi cột rộng bằng màn hình, vuốt ngang bắt dính từng cột (không thêm nút chuyển). Đầu trang dự án, thanh công cụ, Timesheets, bộ lọc tìm kiếm không cần sửa thêm: `mobile.spec.js` quét không thấy tràn.
 - [x] 8. E2E `tests/e2e/mobile.spec.js` (375×812, `isMobile`, `hasTouch`, cả hai theme): mỗi trang trong bảng B và mỗi modal chính mở được, `scrollWidth <= clientWidth` cho trang và hộp đang mở, hộp có nút hành động chính trong khung nhìn, ô nhập ≥ 16px, thanh chọn nhiều/dock/toast không chồng nhau.
 - [ ] 9. Hậu kiểm `web-design-guidelines`: focus, cuộn, cắt chữ, tương phản Light/Dark ở 375×812 và 768×1024; so ảnh desktop 1280×800 trước/sau; smoke + axe 38/38; `php artisan test`; `php-reviewer` (không đụng PHP thì bỏ), `/code-review`.
-- [x] 10. Tài liệu: `docs/quyet-dinh.md` (dòng Responsive mobile 2026-11-27 cập nhật phạm vi mới, dòng `impeccable`), `docs/agent/kien-truc-code.md` (quy ước `max-md`/`pointer-coarse`/`dvh`/safe-area), `docs/agent/tien-trinh.md`; gộp `main`, push (không deploy khi chưa hỏi).
+- [x] 10. Tài liệu: `docs/agent/quyet-dinh.md` (dòng Responsive mobile 2026-11-27 cập nhật phạm vi mới, dòng `impeccable`), `docs/agent/kien-truc-code.md` (quy ước `max-md`/`pointer-coarse`/`dvh`/safe-area), `docs/agent/tien-trinh.md`; gộp `main`, push (không deploy khi chưa hỏi).
 
 ## Rủi ro
 - Giả lập Chromium không tái hiện hover dính, trễ chạm, tai thỏ, bàn phím ảo, phóng to ô nhập của iOS Safari: người dùng cần thử trên điện thoại thật (mở `http://<IP máy>:8001`); báo rõ phần nào chỉ kiểm bằng code.

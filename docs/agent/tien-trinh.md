@@ -1,11 +1,11 @@
 # Tiến độ (Active Thread)
 
-> Cắt gọn 2026-12-13: mỗi mục chỉ còn trạng thái + con trỏ. Chi tiết xem `git log`, `git log -- docs/tien-trinh.md` (bản dài), `docs/nghiep-vu/`, `docs/agent/kien-truc-code.md`, `docs/quyet-dinh.md`.
+> Cắt gọn 2026-12-13: mỗi mục chỉ còn trạng thái + con trỏ. Chi tiết xem `git log`, `git log -- docs/tien-trinh.md` (bản dài; đường dẫn cũ trước 2026-12-13), `docs/agent/nghiep-vu/`, `docs/agent/kien-truc-code.md`, `docs/agent/quyet-dinh.md`.
 
 ## Đang ở đâu
 - **Giai đoạn 6:** dùng thử, cải tiến theo yêu cầu người dùng gửi trong chat. Giai đoạn 1–5 xong. Báo cáo ngừng cập nhật từ 2026-11-25; tính năng mới không đưa vào báo cáo.
 - **Số liệu kiểm mới nhất (2026-12-07, live sync):** PHPUnit đủ bộ đạt (lần đếm cuối 861, 2026-12-06), Larastan 0 lỗi, Playwright E2E 90/90. Cách chạy ở skill `kiem-kairo`; CI chạy PHPUnit, Larastan, Pint, E2E + axe.
-- **Bản online** `https://kairo-mail.tech` (Azure Nhật Bản `52.246.177.3`, Mailgun; `docs/trien-khai.md`). Deploy mới nhất `cfd9735` (2026-12-07). Sao lưu CSDL: `/var/backups/kairo`, cron `mysqldump` 03:30 UTC.
+- **Bản online** `https://kairo-mail.tech` (Azure Nhật Bản `52.246.177.3`, Mailgun; `docs/agent/trien-khai.md`). Deploy mới nhất `cfd9735` (2026-12-07). Sao lưu CSDL: `/var/backups/kairo`, cron `mysqldump` 03:30 UTC.
 - **Mobile native (2026-12-06, đã deploy):** còn thử trên iPhone, Android thật. Kế hoạch `docs/agent/ke-hoach/2026-12-06-mobile-native-polish.md`.
 - **Các nhánh ghi "chưa deploy" 2026-12-02…12-05** (Version History Page, rà soát pre-deploy, bulk/chuột phải, Documents bulk, góp ý 12-05, meeting filter/edit/cancel, schedule meeting, date pickers, lunch break, …): commit nằm trước `cfd9735` nên có lẽ đã lên bản online (chưa xác minh).
 - E2E: test đầu (`auth-task`) đôi khi chạm 30 s khi `php -S` vừa khởi động; chạy lại thì qua. `collaborator` thỉnh thoảng chập chờn.
@@ -18,7 +18,7 @@
 - 2026-12-05 Sửa 12 phát hiện rà soát pre-deploy (`f6d29c5`); bulk bar + chuột phải Task/Sidebar (`fe29c75`); Documents bulk + chuột phải (`c4666ed`); góp ý `yeu-cau-cai-tien.docx` (`feat/gop-y-2026-12-05`).
 - 2026-12-02 Meeting: lọc Participants (`2f81e29`), Edit/Cancel (`8fce65c`), Schedule meeting cho dự án (`feat/schedule-meeting`, bảng `project_meetings`; BR11.11).
 - 2026-12-02 Ô chọn ngày Kairo, giờ nghỉ trưa (cột `users.lunch_*`), lưới 00–24, dashboard My tasks, khay Unscheduled, Time tracking nhanh, tab cuộn ngang, Embed tldraw, sửa link xác nhận email phụ.
-- 2026-12-01 Đánh số `docs/nghiep-vu/` (`php tools/danh-so.php`); MCP `create_upload_link`; Collaborator như Asana; mẫu dự án lưu Time tracking; Dark xám trung tính.
+- 2026-12-01 Đánh số `docs/agent/nghiep-vu/` (`php tools/danh-so.php`); MCP `create_upload_link`; Collaborator như Asana; mẫu dự án lưu Time tracking; Dark xám trung tính.
 - 2026-11-30 Kế hoạch 16 mục so với Asana xong 16/16; quản lý chi phí 3 giai đoạn; Timesheets như Asana; góp ý sau kế hoạch Asana 7/7; Page kéo nhóm khối, hình mờ.
 - 2026-11-29 Email forwarding kiểu Asana (`9d9f891`); Settings theo Asana; Google Drive Picker, iCal lịch kế hoạch, Subgroup Documents.
 - 2026-11-28 Mọi nhánh tính năng cũ gộp `main` (`f5c5bf1`); Gantt và Calendar theo Asana, Gantt polish.

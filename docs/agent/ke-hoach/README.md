@@ -7,7 +7,7 @@ File đi qua các trạng thái: **ý tưởng** (ghi lời người dùng + câ
 - PRD (chỉ khi ý tưởng còn mơ hồ) và kế hoạch (`architect`, `figure-it-out`) đều lưu ở đây, không lưu vào thư mục mặc định của công cụ. PRD đặt tên `...-prd.md`.
 - Người dùng duyệt kế hoạch rồi mới code; code trên nhánh `feat/<ten-viec>`.
 - Xong bước nào đánh dấu `[x]` ngay; cuối phiên cập nhật cả file kế hoạch lẫn dòng trỏ trong `tien-trinh.md`.
-- Quyết định chốt trong lúc làm ghi vào mục Quyết định của file module ở `docs/nghiep-vu/` (quyết định chung vào `docs/quyet-dinh.md`), không ghi ở đây; đổi hành vi thì sửa luôn quy tắc, use case của module.
+- Quyết định chốt trong lúc làm ghi vào mục Quyết định của file module ở `docs/agent/nghiep-vu/` (quyết định chung vào `docs/agent/quyet-dinh.md`), không ghi ở đây; đổi hành vi thì sửa luôn quy tắc, use case của module.
 - Gộp vào `main` xong: tóm tắt vào `tien-trinh.md`, rồi xóa file kế hoạch (xem lại bằng `git log -- docs/agent/ke-hoach/` (đường dẫn cũ `docs/ke-hoach/` trước 2026-12-13)).
 
 ## Mẫu

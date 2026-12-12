@@ -4,7 +4,7 @@ Nguồn đúng nhất về hành vi của sản phẩm: quy tắc (BR), use case
 
 ## Cách dùng
 - Làm module nào đọc file module đó; quy tắc chung (tác nhân, phân quyền, lỗi chung, yêu cầu phi chức năng) ở file này.
-- Đổi hành vi của module thì sửa file module **trong cùng commit** với code (như `docs/agent/erd.dbml`). Quyết định mới của module ghi vào mục "Quyết định" của file đó; quyết định chung (phạm vi, quy trình, công cụ, deploy, giao diện chung) ghi vào `docs/quyet-dinh.md`.
+- Đổi hành vi của module thì sửa file module **trong cùng commit** với code (như `docs/agent/erd.dbml`). Quyết định mới của module ghi vào mục "Quyết định" của file đó; quyết định chung (phạm vi, quy trình, công cụ, deploy, giao diện chung) ghi vào `docs/agent/quyet-dinh.md`.
 - **Mã theo module:** `BRmm.nn`, `UCmm.nn` (mm = số module, trùng số đầu tên file; nn = thứ tự trong file). Mã cũ (trước 2026-12-01) không còn bảng tra; báo cáo, file khác trong `docs/ghi-chu/` và commit cũ vẫn dùng mã cũ.
 - **Không tự sửa số.** Mọi lần thêm, bỏ, dời quy tắc, use case, module thì chạy `php tools/danh-so.php`: script đánh lại mã theo vị trí, đổi tên file, sửa mọi chỗ dẫn trong docs, code, test và cột UC, BR của bảng Module dưới đây. `NghiepVuNumberingTest` đỏ khi lệch số, mã trùng, dẫn mã không có.
   - *Thêm quy tắc, use case:* chèn vào đúng nhóm trong file (không cần ở cuối), đặt mã tạm chưa ai dùng (số module + `.90`, `.91`…), dẫn mã tạm đó ở code, test rồi chạy script.

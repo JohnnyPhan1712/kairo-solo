@@ -1,4 +1,4 @@
-// 2026-11-26, Meeting (docs/nghiep-vu/11-cuoc-hop.md): view Meetings (meetingList) và trang một meeting (meetingPage).
+// 2026-11-26, Meeting (docs/agent/nghiep-vu/11-cuoc-hop.md): view Meetings (meetingList) và trang một meeting (meetingPage).
 import { api, keepAlive, iso, pad, mix } from '../common/utils.js';
 import { savePage, saveOnExit, copyMine, choices } from './page-conflict.js';
 

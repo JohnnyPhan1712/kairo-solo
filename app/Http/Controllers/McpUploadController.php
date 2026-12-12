@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Nhận tệp qua link của tool MCP `create_upload_link` (2026-12-01, `nghiep-vu/14-mcp.md`). Ngoài nhóm web (curl không có phiên,
+ * Nhận tệp qua link của tool MCP `create_upload_link` (2026-12-01, `docs/agent/nghiep-vu/14-mcp.md`). Ngoài nhóm web (curl không có phiên,
  * CSRF): link ký là chìa khóa, nên kiểm chữ ký, hạn, mã chưa dùng, rồi kiểm lại tài khoản và quyền như lúc xin link.
  */
 class McpUploadController extends Controller

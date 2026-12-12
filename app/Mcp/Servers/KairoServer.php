@@ -9,7 +9,7 @@ use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
 
-/** MCP của Kairo (docs/nghiep-vu/14-mcp.md): agent làm thay người dùng, đúng quyền của người đó; xóa chỉ vào Trash (giai đoạn 2a). */
+/** MCP của Kairo (docs/agent/nghiep-vu/14-mcp.md): agent làm thay người dùng, đúng quyền của người đó; xóa chỉ vào Trash (giai đoạn 2a). */
 #[Name('Kairo')]
 #[Version('1.0.0')]
 #[Instructions(<<<'MD'
