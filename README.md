@@ -86,7 +86,7 @@ Hai điểm khác biệt:
 
 | Hạng mục | Trạng thái |
 | --- | --- |
-| Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trong `docs/notes/reports/` (mục 15); báo cáo ngừng cập nhật từ 2026-11-25; đặc tả hiện hành ở `docs/nghiep-vu/` |
+| Tài liệu phân tích – thiết kế (Chương 1–2) | Có, trong `docs/bao-cao/` (mục 15); báo cáo ngừng cập nhật từ 2026-11-25; đặc tả hiện hành ở `docs/nghiep-vu/` |
 | UI mockup (Blade tĩnh, dữ liệu giả lập) | Đã xóa 2026-11-17 khi trang thật thay hết; partial dùng chung ở `resources/views/shared/` |
 | Giai đoạn 4 (code) | Xong và đã rà soát cuối: tài khoản, Inbox, My tasks, dự án (List/Board/Timeline/Calendar), section/field, thành viên + lời mời, bình luận, Messages, Activity, Trash, nguồn lịch `.ics`, Schedule, xuất lịch, Tài liệu/Page, Dashboard + Đóng góp, Quản trị, Email-to-Task, Thông báo, Import/Export CSV + Undo import, mẫu dự án/thuộc tính tự lưu |
 | CSDL | 23 bảng nghiệp vụ theo ERD (gồm `project_templates`, `field_templates`, `mention_logs`, `away_ranges`), khóa ngoại, CHECK, cột sinh `owner_flag`; seeder demo |
@@ -94,7 +94,7 @@ Hai điểm khác biệt:
 | Kiểm thử tự động | 381 test, đạt hết (`DocumentTest` cần extension GD), gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node |
 | Triển khai online | Đã chạy từ 2026-11-09 trên Azure for Students (Ubuntu 24.04, Nginx, PHP 8.4, MySQL, HTTPS Let's Encrypt, cron `schedule:run`); cách làm ở `docs/trien-khai.md` |
 | Trang lỗi riêng 403/404/419/500/503 | Có (`resources/views/errors/`, `components/error-page`, `ErrorPagesTest`) |
-| Còn tồn đọng nhỏ (N+1, múi giờ hiển thị theo Profile…) | Xem `docs/progress.md` |
+| Còn tồn đọng nhỏ (N+1, múi giờ hiển thị theo Profile…) | Xem `docs/tien-do.md` |
 
 ## 5. Yêu cầu môi trường
 
@@ -319,16 +319,16 @@ Test dùng SQLite trong bộ nhớ; cờ `-d` bật `pdo_sqlite` mà không ph�
 
 | Tài liệu | Nội dung |
 | --- | --- |
-| [docs/project_requirement.md](docs/project_requirement.md) | Đề bài |
+| [docs/de-bai.md](docs/de-bai.md) | Đề bài |
 | [docs/nghiep-vu/](docs/nghiep-vu/README.md) | Đặc tả sống theo module: quy tắc, use case, file code, quyết định; được ưu tiên khi tài liệu mâu thuẫn |
-| [docs/decision.md](docs/decision.md) | Quyết định chung: phạm vi, quy trình, công cụ, triển khai, giao diện chung |
-| [docs/progress.md](docs/progress.md) | Việc đang làm, tồn đọng |
+| [docs/quyet-dinh.md](docs/quyet-dinh.md) | Quyết định chung: phạm vi, quy trình, công cụ, triển khai, giao diện chung |
+| [docs/tien-do.md](docs/tien-do.md) | Việc đang làm, tồn đọng |
 | [docs/kien-truc-code.md](docs/kien-truc-code.md) | Quy ước code, cách kiểm tra, lỗi đã gặp |
 | [docs/erd.dbml](docs/erd.dbml) | CSDL |
 | [docs/trien-khai.md](docs/trien-khai.md) | Triển khai, vận hành bản online |
-| [docs/plans/](docs/plans/README.md) | Kế hoạch việc lớn |
-| `docs/notes/` | Tài liệu người dùng lưu; `reports/`: báo cáo đồ án (Word và các chương `.md`), ngừng cập nhật từ 2026-11-25 |
-| `docs/notes/archived/` | Tư liệu khảo sát ứng dụng khác, mẫu sơ đồ |
+| [docs/ke-hoach/](docs/ke-hoach/README.md) | Kế hoạch việc lớn |
+| `docs/ghi-chu/` | Tài liệu người dùng lưu; `reports/`: báo cáo đồ án (Word và các chương `.md`), ngừng cập nhật từ 2026-11-25 |
+| `docs/ghi-chu/archived/` | Tư liệu khảo sát ứng dụng khác, mẫu sơ đồ |
 | [PRODUCT.md](PRODUCT.md) | Định hướng sản phẩm / UI |
 
 ## 16. AI Development Log

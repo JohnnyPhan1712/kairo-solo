@@ -1,5 +1,5 @@
 // ERD Kairo: các bảng nghiệp vụ, sửa cùng commit với migration. Bảng của framework và gói (sessions, jobs, cache, oauth_* của Passport) không vẽ.
-// Render: python tools/erd/generate_crows_foot.py hoặc generate_chen_compact.py (ra docs/notes/reports/assets/chapter_02/erd/), hoặc dán vào https://dbdiagram.io.
+// Render: python tools/erd/generate_crows_foot.py hoặc generate_chen_compact.py (ra docs/bao-cao/tai-nguyen/chuong-2/erd/), hoặc dán vào https://dbdiagram.io.
 
 Project kairo {
   database_type: 'MySQL'

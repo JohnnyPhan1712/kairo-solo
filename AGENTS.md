@@ -11,7 +11,7 @@
 - Viết bằng tiếng Việt; chỉ dùng tiếng Anh khi cần chú thích trong ngoặc ( ) hoặc khi nội dung bắt buộc viết bằng tiếng Anh.
 - Chỉ làm trong thư mục này. KHÔNG sửa, commit hay push gì ở `D:\Workspace\Projects\task-management-website` (bản của nhóm).
 - Không push lên repo của nhóm (`JohnnyPhan1712/task-management-website`) khi chưa được mình đồng ý rõ ràng.
-- Nghiệp vụ: `docs/nghiep-vu/` được ưu tiên, rồi `docs/decision.md`, `README.md`, `PRODUCT.md`, đề bài `docs/project_requirement.md` khi có mâu thuẫn. Đổi hành vi module nào thì sửa file module đó trong cùng commit; thêm, bỏ, dời BR, UC, module thì chạy `php tools/danh-so.php`, không tự sửa số (cách làm ở README của thư mục).
+- Nghiệp vụ: `docs/nghiep-vu/` được ưu tiên, rồi `docs/quyet-dinh.md`, `README.md`, `PRODUCT.md`, đề bài `docs/de-bai.md` khi có mâu thuẫn. Đổi hành vi module nào thì sửa file module đó trong cùng commit; thêm, bỏ, dời BR, UC, module thì chạy `php tools/danh-so.php`, không tự sửa số (cách làm ở README của thư mục).
 - Không đưa `.env` hay khóa bí mật vào commit.
 - Việc đã duyệt kế hoạch: tự kiểm (test, review, trình duyệt) tới khi không còn lỗi rồi tự commit, gộp `main`, push; chỉ dừng hỏi khi cần quyết định nghiệp vụ chưa chốt hoặc khi deploy.
 
@@ -21,26 +21,26 @@
 - `planner`: lập kế hoạch cho tính năng lớn, đụng nhiều module (không sửa code). `e2e-runner`: viết, chạy bộ test E2E cố định cho luồng chính (khác việc phiên chính tự mở trình duyệt kiểm).
 - Sau mỗi lần viết hoặc sửa code: `php-reviewer`; thêm `security-reviewer` khi đụng quyền, đăng nhập, upload, email-to-task, dữ liệu người dùng gửi lên. `silent-failure-hunter` khi rà soát định kỳ.
 - Thay đổi thấy được trên giao diện thì phiên chính tự mở trình duyệt kiểm đạt rồi mới báo người dùng kiểm tra. Xem web dùng Playwright hoặc trình duyệt trong app, không dùng Claude in Chrome.
-- Làm tính năng Asana đã có: mở Asana bằng Playwright dùng thử ngay trước khi code, học theo UX/UI, bố cục, không tự chế (chi tiết: kế hoạch đang làm ở `docs/plans/`).
+- Làm tính năng Asana đã có: mở Asana bằng Playwright dùng thử ngay trước khi code, học theo UX/UI, bố cục, không tự chế (chi tiết: kế hoạch đang làm ở `docs/ke-hoach/`).
 - Việc vài lần gọi công cụ thì tự làm. Giao kèm đặc tả đủ rõ (file, cách làm, tiêu chí xong), kiểm lại diff trước khi báo xong. Agent khác không có agent phụ thì tự làm.
 
 ## Mục lục (chỉ đọc khi cần)
-- Việc đang làm, tồn đọng: `docs/progress.md`
+- Việc đang làm, tồn đọng: `docs/tien-do.md`
 - Nghiệp vụ từng module (quy tắc, use case, file code, quyết định; đọc file của module sắp sửa): `docs/nghiep-vu/`, mục lục và quy tắc chung ở `docs/nghiep-vu/README.md`
 - Cách code (đọc trước khi code): `docs/kien-truc-code.md`
 - Triển khai, vận hành bản online (đọc khi deploy): `docs/trien-khai.md`
 - CSDL (đọc khi đụng bảng, cột): `docs/erd.dbml`
-- Quyết định chung đã chốt (phạm vi, quy trình, công cụ, deploy, giao diện chung): `docs/decision.md`
-- Việc lớn (nhiều module, nhiều phiên): kế hoạch ở `docs/plans/`, cách làm và mẫu ở `docs/plans/README.md`; PRD, `/prp-plan`, `blueprint` cũng lưu ở đó
-- `docs/notes/`: tài liệu người dùng lưu; chỉ đọc khi người dùng nhắc tên hoặc chủ đề (đường dẫn nằm trong file khác không tính là nhắc), chỉ ghi khi được bảo; tài liệu agent cần đọc thường xuyên để ở `docs/`, không để ở đây
-- Báo cáo đồ án (Word, các chương `.md`, assets): `docs/notes/reports/`, ngừng cập nhật từ 2026-11-25; như mọi thứ trong `docs/notes/`, chỉ đọc khi được nhắc
+- Quyết định chung đã chốt (phạm vi, quy trình, công cụ, deploy, giao diện chung): `docs/quyet-dinh.md`
+- Việc lớn (nhiều module, nhiều phiên): kế hoạch ở `docs/ke-hoach/`, cách làm và mẫu ở `docs/ke-hoach/README.md`; PRD, `/prp-plan`, `blueprint` cũng lưu ở đó
+- `docs/ghi-chu/`: tài liệu người dùng lưu; chỉ đọc khi người dùng nhắc tên hoặc chủ đề (đường dẫn nằm trong file khác không tính là nhắc), chỉ ghi khi được bảo; tài liệu agent cần đọc thường xuyên để ở `docs/`, không để ở đây
+- Báo cáo đồ án (Word, các chương `.md`, tài nguyên ở `tai-nguyen/`): `docs/bao-cao/`, ngừng cập nhật từ 2026-11-25; như mọi thứ trong `docs/ghi-chu/`, chỉ đọc khi được nhắc
 - Rà soát: `/code-review`, `/ponytail-review` (code); skill `impeccable` (giao diện)
-- Lưu trữ: `docs/notes/archived/` chỉ giữ tư liệu còn đúng (khảo sát, mẫu; không đọc trừ khi cần); tài liệu lỗi thời hoặc sai thì xóa hẳn (git còn lịch sử)
+- Lưu trữ: `docs/ghi-chu/archived/` chỉ giữ tư liệu còn đúng (khảo sát, mẫu; không đọc trừ khi cần); tài liệu lỗi thời hoặc sai thì xóa hẳn (git còn lịch sử)
 
 ## Cách vận hành bộ nhớ
-- Đầu phiên: đọc `AGENTS.md`, rồi `docs/progress.md`.
-- Cuối phiên (hoặc ngay khi người dùng báo dừng / nghỉ / chốt phiên): tự động cập nhật `docs/progress.md` (và file kế hoạch đang làm ở `docs/plans/`), thêm quyết định mới vào file module ở `docs/nghiep-vu/` hoặc `docs/decision.md` (nếu có), cập nhật `docs/kien-truc-code.md` nếu quy ước đổi, rồi xuất tóm tắt bàn giao phiên (đã làm gì, trạng thái test/git, việc tiếp theo kèm model + effort đề xuất) mà không cần nhắc từng bước.
-- Lưu vào `docs/notes/` chỉ khi người dùng bảo: mỗi chủ đề một file, tên file nói rõ chủ đề.
+- Đầu phiên: đọc `AGENTS.md`, rồi `docs/tien-do.md`.
+- Cuối phiên (hoặc ngay khi người dùng báo dừng / nghỉ / chốt phiên): tự động cập nhật `docs/tien-do.md` (và file kế hoạch đang làm ở `docs/ke-hoach/`), thêm quyết định mới vào file module ở `docs/nghiep-vu/` hoặc `docs/quyet-dinh.md` (nếu có), cập nhật `docs/kien-truc-code.md` nếu quy ước đổi, rồi xuất tóm tắt bàn giao phiên (đã làm gì, trạng thái test/git, việc tiếp theo kèm model + effort đề xuất) mà không cần nhắc từng bước.
+- Lưu vào `docs/ghi-chu/` chỉ khi người dùng bảo: mỗi chủ đề một file, tên file nói rõ chủ đề.
 - Khi mình nhắc lại một điều từ lần thứ 2 trở đi: đề xuất 1 dòng để thêm vào `AGENTS.md`, chỉ thêm khi mình đồng ý.
 - Giữ `AGENTS.md` dưới 50 dòng; nếu dài hơn, đề xuất tách chi tiết sang `docs/`.
 - Không viết quy tắc vào `CLAUDE.md` (chỉ là cầu nối `@AGENTS.md`).

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Email phụ (Email forwarding kiểu Asana, kế hoạch docs/plans/2026-11-28-email-forwarding.md, Q3, Q9): tối đa 5, xác minh bằng
+ * Email phụ (Email forwarding kiểu Asana, kế hoạch docs/ke-hoach/2026-11-28-email-forwarding.md, Q3, Q9): tối đa 5, xác minh bằng
  * link gửi tới chính email đó (24 giờ), duy nhất toàn hệ thống; chỉ để nhận ra người gửi thư tới địa chỉ chung.
  */
 class UserEmailService

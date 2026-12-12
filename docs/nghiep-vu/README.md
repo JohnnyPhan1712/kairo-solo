@@ -1,16 +1,16 @@
 # Nghiệp vụ Kairo (đặc tả sống)
 
-Nguồn đúng nhất về hành vi của sản phẩm: quy tắc (BR), use case (UC), file code và quyết định của từng module. Thay cho bảng quy tắc ở chương 2 báo cáo và `docs/notes/dac-ta-use-case.md` (cả hai đóng băng, chỉ dùng cho báo cáo).
+Nguồn đúng nhất về hành vi của sản phẩm: quy tắc (BR), use case (UC), file code và quyết định của từng module. Thay cho bảng quy tắc ở chương 2 báo cáo và `docs/ghi-chu/dac-ta-use-case.md` (cả hai đóng băng, chỉ dùng cho báo cáo).
 
 ## Cách dùng
 - Làm module nào đọc file module đó; quy tắc chung (tác nhân, phân quyền, lỗi chung, yêu cầu phi chức năng) ở file này.
-- Đổi hành vi của module thì sửa file module **trong cùng commit** với code (như `docs/erd.dbml`). Quyết định mới của module ghi vào mục "Quyết định" của file đó; quyết định chung (phạm vi, quy trình, công cụ, deploy, giao diện chung) ghi vào `docs/decision.md`.
-- **Mã theo module:** `BRmm.nn`, `UCmm.nn` (mm = số module, trùng số đầu tên file; nn = thứ tự trong file). Mã cũ (trước 2026-12-01) tra ở `docs/notes/ma-cu.md`; báo cáo, file khác trong `docs/notes/` và commit cũ vẫn dùng mã cũ.
+- Đổi hành vi của module thì sửa file module **trong cùng commit** với code (như `docs/erd.dbml`). Quyết định mới của module ghi vào mục "Quyết định" của file đó; quyết định chung (phạm vi, quy trình, công cụ, deploy, giao diện chung) ghi vào `docs/quyet-dinh.md`.
+- **Mã theo module:** `BRmm.nn`, `UCmm.nn` (mm = số module, trùng số đầu tên file; nn = thứ tự trong file). Mã cũ (trước 2026-12-01) tra ở `docs/ghi-chu/ma-cu.md`; báo cáo, file khác trong `docs/ghi-chu/` và commit cũ vẫn dùng mã cũ.
 - **Không tự sửa số.** Mọi lần thêm, bỏ, dời quy tắc, use case, module thì chạy `php tools/danh-so.php`: script đánh lại mã theo vị trí, đổi tên file, sửa mọi chỗ dẫn trong docs, code, test và cột UC, BR của bảng Module dưới đây. `NghiepVuNumberingTest` đỏ khi lệch số, mã trùng, dẫn mã không có.
   - *Thêm quy tắc, use case:* chèn vào đúng nhóm trong file (không cần ở cuối), đặt mã tạm chưa ai dùng (số module + `.90`, `.91`…), dẫn mã tạm đó ở code, test rồi chạy script.
   - *Thêm module:* tạo `<ten>.md` (chưa cần số), chèn một dòng ở đúng chỗ trong bảng Module (cột UC, BR để trống), mã trong file dùng số module chưa có (như 90) rồi chạy script.
   - *Dời:* chuyển nguyên khối (cùng file hay sang file khác), hoặc đổi thứ tự dòng của bảng Module, rồi chạy script.
-  - *Bỏ:* xóa khối, sửa các chỗ script báo còn dẫn tới nó (kể cả dòng ở `docs/notes/ma-cu.md`: ghi "bỏ" thay mã mới).
+  - *Bỏ:* xóa khối, sửa các chỗ script báo còn dẫn tới nó (kể cả dòng ở `docs/ghi-chu/ma-cu.md`: ghi "bỏ" thay mã mới).
   - Dải mã viết đủ hai đầu: `BRmm.01–BRmm.04`.
 - Mã FR, US, NFR trong mục "Liên quan" là nhãn của chương 2 báo cáo; NFR xem bảng dưới.
 - Quyết định bị thay thế: sửa thẳng quy tắc, xóa dòng quyết định cũ, dòng mới ghi "thay quyết định ngày X" (git còn bản cũ).
