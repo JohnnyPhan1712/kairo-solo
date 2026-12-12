@@ -31,6 +31,7 @@ Thumbs.db
 !/tools/danh-so.php
 !/tools/README.md
 !/tools/erd/
+!/tools/so-do/
 __pycache__/
 
 # Binary 17 MB của skill impeccable: launcher tự tải lại khi thiếu (rà soát 2026-11-17, X2)
