@@ -38,4 +38,12 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticated();
         $response->assertRedirect(route('my-tasks', absolute: false));
     }
+
+    public function test_registration_saves_the_canonical_name_of_a_legacy_browser_time_zone(): void
+    {
+        $this->post('/register', ['name' => 'Tz User', 'email' => 'tz@example.com', 'password' => 'password', 'timezone' => 'Asia/Calcutta']);
+        $this->assertSame('Asia/Kolkata', User::where('email', 'tz@example.com')->value('timezone'));
+        auth()->logout();
+        $this->post('/register', ['name' => 'Bad', 'email' => 'bad@example.com', 'password' => 'password', 'timezone' => 'Foo/Bar'])->assertSessionHasErrors('timezone');
+    }
 }

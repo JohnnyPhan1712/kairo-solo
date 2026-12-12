@@ -93,6 +93,15 @@ class SettingsDialogTest extends TestCase
         $this->get('/my-tasks')->assertOk()->assertSee('data-compact', false)->assertSee('weekStart\u0022:0', false);
     }
 
+    /** Chrome báo tên cũ Asia/Saigon; PHP trên Linux (thiếu tzdata-legacy) không nhận nên phải chuẩn hóa trước khi kiểm */
+    public function test_browser_legacy_time_zone_is_saved_under_its_canonical_name(): void
+    {
+        $this->patchJson('/settings/display', ['timezone' => 'Asia/Saigon'])->assertOk();
+        $this->assertSame('Asia/Ho_Chi_Minh', $this->me->fresh()->timezone);
+        $this->patchJson('/settings/display', ['timezone' => 'Foo/Bar'])->assertUnprocessable();
+        $this->assertSame('Asia/Ho_Chi_Minh', $this->me->fresh()->timezone);
+    }
+
     public function test_out_of_office_pauses_email_and_shows_to_teammates(): void
     {
         $mate = User::factory()->create(['name' => 'Mate']);

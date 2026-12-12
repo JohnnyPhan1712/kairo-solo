@@ -268,7 +268,8 @@ export default function register(Alpine) {
         // Đợt 26 (như Asana, không có ô Time zone): múi giờ theo trình duyệt, khác thì lặng lẽ cập nhật cho lần tải sau
         try {
             const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-            if (tz && prefs().timezone && tz !== prefs().timezone) api('PATCH', '/settings/display', { timezone: tz }).catch(() => {});
+            const saved = prefs().timezone; // tên chuẩn đã lưu; trình duyệt có thể báo bí danh cũ (Asia/Saigon) của cùng múi giờ
+            if (tz && saved && tz !== saved && new Intl.DateTimeFormat('en', { timeZone: saved }).resolvedOptions().timeZone !== tz) api('PATCH', '/settings/display', { timezone: tz }).catch(() => {});
         } catch {}
         peek();
         setInterval(peek, 60000);
