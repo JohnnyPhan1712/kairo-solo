@@ -4,13 +4,14 @@
 
 ## Đang ở đâu
 - **Giai đoạn 6:** dùng thử, cải tiến theo yêu cầu người dùng gửi trong chat. Giai đoạn 1–5 xong. Báo cáo ngừng cập nhật từ 2026-11-25; tính năng mới không đưa vào báo cáo.
-- **Số liệu kiểm mới nhất (2026-12-07, live sync):** PHPUnit đủ bộ đạt (lần đếm cuối 861, 2026-12-06), Larastan 0 lỗi, Playwright E2E 90/90. Cách chạy ở skill `kiem-kairo`; CI chạy PHPUnit, Larastan, Pint, E2E + axe.
+- **Số liệu kiểm mới nhất (2026-12-13):** CI `47f3938` xanh cả `test` (Pint, Larastan, PHPUnit 872, `composer audit`, `npm audit`) lẫn `e2e` (90 test); lần xanh đầu từ 2026-12-06. Cách chạy ở skill `kiem-kairo` (có mục kiểm CI sau push).
 - **Bản online** `https://kairo-mail.tech` (Azure Nhật Bản `52.246.177.3`, Mailgun; `docs/agent/trien-khai.md`). Deploy mới nhất `cfd9735` (2026-12-07). Sao lưu CSDL: `/var/backups/kairo`, cron `mysqldump` 03:30 UTC.
 - **Mobile native (2026-12-06, đã deploy):** còn thử trên iPhone, Android thật. Kế hoạch `docs/agent/ke-hoach/2026-12-06-mobile-native-polish.md`.
 - **Các nhánh ghi "chưa deploy" 2026-12-02…12-05** (Version History Page, rà soát pre-deploy, bulk/chuột phải, Documents bulk, góp ý 12-05, meeting filter/edit/cancel, schedule meeting, date pickers, lunch break, …): commit nằm trước `cfd9735` nên có lẽ đã lên bản online (chưa xác minh).
 - E2E: test đầu (`auth-task`) đôi khi chạm 30 s khi `php -S` vừa khởi động; chạy lại thì qua. `collaborator` thỉnh thoảng chập chờn.
 
 ### Nhật ký đã gộp `main` (chi tiết ở commit và file module)
+- 2026-12-13 Sửa CI đỏ từ 2026-12-06: chuẩn hóa tên múi giờ cũ `Asia/Saigon` (`app/Support/TimeZones.php`, `a29c61a`; Chrome báo tên cũ, PHP Linux từ chối nên 38 test smoke lỗi 422); cập nhật bản vá composer (`4b0aa37`); nâng giới hạn test ghi giờ lên 180 giây (`47f3938`). Dời nghiệp vụ, triển khai, quyết định, đề bài vào `docs/agent/`.
 - 2026-12-07 Live sync 3 tầng + chấm Inbox (`feat/live-sync`, `cfd9735`, bảng `sync_stamps`; `12-thong-bao.md`).
 - 2026-12-06 Mobile native (`630d524`, `cdb8791`, `ff0e001`); việc trùng giờ chia đều cột (`852a6d0`).
 - 2026-12-05 Đặc tả 13 → 16 module (`quyet-dinh.md` mục Tài liệu; mã cũ tra `docs/ghi-chu/ma-cu.md`).
@@ -45,6 +46,10 @@
 - Chưa kiểm chạy: tìm kiếm mở panel việc cha khi bấm việc con (`to-chuc-viec`); Undo của sửa hàng loạt, kéo thả (`store.undoable`) gửi PATCH thường, không kiểm 409 như `POST /undo/{batch}` (`lich-su`).
 
 ## Tồn đọng còn đúng
+- `document.spec.js:504` (Page Version History) lỗi cục bộ trên Windows (2 lần liên tiếp) nhưng đạt trên CI; chưa rõ nguyên nhân.
+- `bootstrap/cache` từng bị gắn cờ chỉ đọc trên Windows làm `artisan` không chạy; chưa rõ tiến trình đặt cờ (gỡ bằng `attrib -R`).
+- Chưa kiểm Antigravity nạp skill qua junction `.agents/skills` (cách tạo ở `tools/README.md`).
+- Nhánh `main` trên GitHub chưa bật luật chặn force push, chặn xóa (người dùng quyết).
 - Giờ ở trình duyệt theo múi giờ trình duyệt (Profile tự đồng bộ theo trình duyệt nên thường khớp).
 - Nguồn lịch chỉ IPv4 (`gethostbynamel`), đồng bộ tuần tự; sự kiện dời ra ngoài 90 ngày tới bị coi là bị xóa ở nguồn.
 - Trash: mục con có nơi chứa cũng trong Trash bị ẩn tới khi khôi phục nơi chứa.
