@@ -48,3 +48,10 @@ Báo lại: bước nào đã chạy, kết quả thật, bước nào bỏ qua 
 - `migrate:fresh` trên DB dev `kairo_solo` bị chặn với Claude: nhờ người dùng chạy. Chỉ thêm cột thì `php artisan migrate`.
 - Khung trình duyệt bị ẩn thì `requestAnimationFrame` không chạy: Alpine treo bước ẩn của `x-show` (thấy cả khung loading lẫn dữ liệu). Không phải lỗi code; kiểm bằng dữ liệu (`Alpine.$data`) thay vì ảnh chụp.
 - Khung hay không vẽ được (screenshot timeout): điều khiển bằng `javascript_tool`, ví dụ `Alpine.$data(document.querySelector('[x-data^="shareDialog"]'))`, `Alpine.store('tasks')`. Lỗi mạng xem bằng `read_network_requests`.
+
+## Sau khi push `main`
+
+1. Ngay sau khi push, chạy một lần `gh run list --limit 1 --json status,conclusion,headSha,displayTitle` và đối chiếu `headSha` với `git rev-parse HEAD`; không khớp thì lần chạy đó chưa phải của commit vừa đẩy.
+2. Báo trạng thái cho người dùng; chưa xong thì nói "đang chạy", không đặt lịch, không lặp vòng chờ.
+3. Đỏ thì chạy `gh run view <id> --log-failed`, đọc bước đỏ, và nói rõ lỗi do thay đổi vừa đẩy hay có sẵn (so với lần chạy trước trên `main` bằng `gh run list`).
+4. Không báo "push xong" mà chưa nói trạng thái CI.
