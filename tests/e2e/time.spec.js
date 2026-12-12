@@ -26,7 +26,7 @@ async function setTracking(page, on) {
 }
 
 test('nhân viên ghi, sửa, xóa, Undo giờ; sếp thấy ở List và Dashboard; viewer chỉ xem; tắt thì khối biến mất', async ({ page, browser }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(180_000); // chạy cả bộ trên máy chậm (CI) mất gần 90 giây, 90 giây từng làm hết giờ ở bước cuối
     const title = uniq('E2E ghi giờ');
     await page.goto('/projects/1');
     await setTracking(page, true);
