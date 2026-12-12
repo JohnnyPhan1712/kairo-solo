@@ -2,7 +2,7 @@
 """
 Hướng 1: Sơ đồ ERD kiểu bảng Crow's Foot (Chân chim) rút gọn cho báo cáo A4 ngang.
 - Đủ 100% 38 bảng nghiệp vụ thực tế của Kairo (kairo_solo, cập nhật 2026-12-06 gồm page_versions).
-- Chia 7 vùng phân hệ màu pastel rõ ràng theo TableGroup của docs/erd.dbml.
+- Chia 7 vùng phân hệ màu pastel rõ ràng theo TableGroup của docs/agent/erd.dbml.
 - Mỗi bảng hiển thị gọn: PK, tất cả cột FK (đối chiếu 100% quan hệ), 2-4 cột nghiệp vụ chính
   và ghi chú số cột cấu hình/timestamp ẩn bớt để vừa khít 1 trang A4 ngang.
 - Định tuyến đường nối vuông góc bằng A* né hoàn toàn 100% thẻ bảng + chia làn song song +
@@ -10,7 +10,7 @@ Hướng 1: Sơ đồ ERD kiểu bảng Crow's Foot (Chân chim) rút gọn cho 
 - Xuất đồng thời: SVG, .drawio (chỉnh tay kéo thả), và HTML tương tác.
 
 Chạy:
-  python tools/erd/generate_crows_foot.py
+  python tools/so-do/erd/generate_crows_foot.py
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 OUT_DIR = ROOT / "docs" / "bao-cao" / "tai-nguyen" / "chuong-2" / "erd" / "crows-foot"
 
 # ======================================================================================

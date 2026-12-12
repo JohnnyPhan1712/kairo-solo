@@ -14,7 +14,7 @@ Hướng 2: Sơ đồ ERD Chen / Merise (chuẩn mẫu IS201 UIT) RÚT GỌN cho
 - Xuất đồng thời: 5 SVG, 1 .drawio (5 tab), 1 .html tương tác.
 
 Chạy:
-  python tools/erd/generate_chen_compact.py
+  python tools/so-do/erd/generate_chen_compact.py
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from generate import (  # noqa: E402

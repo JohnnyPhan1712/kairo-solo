@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Bộ sơ đồ ERD Kairo chuyên dụng cho Slide thuyết trình 16:9 (1920x1080, xuất PNG 2x = 4K).
-- Đủ 100% 38 bảng nghiệp vụ từ docs/erd.dbml (cập nhật 2026-12-06, gồm page_versions).
+- Đủ 100% 39 bảng nghiệp vụ từ docs/agent/erd.dbml (cập nhật 2026-12-06, gồm page_versions).
 - Kiến trúc 2 tầng để chiếu từ xa vẫn đọc rõ:
     0. kairo-erd-trinh-chieu-00-tong-quan      : Tổng quan 38 bảng / 7 phân hệ (ẩn cột, chỉ dây lõi)
     1. kairo-erd-trinh-chieu-01-du-an-to-chuc  : Tài khoản, Dự án, Thành viên & Tổ chức việc (13 bảng)
@@ -10,7 +10,7 @@ Bộ sơ đồ ERD Kairo chuyên dụng cho Slide thuyết trình 16:9 (1920x108
     4. kairo-erd-trinh-chieu-04-tich-hop-thong-bao: Tích hợp Lịch, Họp AI, Email & Thông báo / Lịch sử (10 + 4 ref)
 
 Chạy:
-  python tools/erd/generate_slide_erd.py
+  python tools/so-do/erd/generate_slide_erd.py
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 OUT_DIR = ROOT / "docs" / "bao-cao" / "tai-nguyen" / "chuong-2" / "erd" / "trinh-chieu-16x9"
 
 SLIDE_W = 1920

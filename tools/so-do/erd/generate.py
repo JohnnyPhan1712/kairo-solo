@@ -7,7 +7,7 @@ Trình sinh sơ đồ ERD Kairo (chuẩn Chen / Merise UIT học theo mẫu IS20
   3. 1 file `.html` tương tác (zoom/pan, hover highlight, tìm kiếm, bật/tắt màu nhóm, xuất SVG/PNG)
 
 Chạy:
-  python tools/erd/generate.py
+  python tools/so-do/erd/generate.py
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from schema import ENTITIES, GROUPS, PAGES, REL_BY_ID, RELATIONSHIPS  # noqa: E402

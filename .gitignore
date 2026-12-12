@@ -30,7 +30,6 @@ Thumbs.db
 /tools/*
 !/tools/danh-so.php
 !/tools/README.md
-!/tools/erd/
 !/tools/so-do/
 __pycache__/
 

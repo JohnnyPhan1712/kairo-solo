@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Nguồn dữ liệu duy nhất (Single Source of Truth) cho sơ đồ ERD Kairo.
-Đối chiếu 100% với CSDL thực tế MySQL `kairo_solo` và `docs/erd.dbml` (cập nhật 2026-12-02,
+Đối chiếu 100% với CSDL thực tế MySQL `kairo_solo` và `docs/agent/erd.dbml` (cập nhật 2026-12-02,
 bao gồm cả bảng `project_meetings`, các cột mới của `calendar_events` và quan hệ `timers`).
 
 Quy ước học theo mẫu IS201 Working/Studying (Chen + bản số Merise UIT):

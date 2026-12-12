@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
-const ROOT = path.resolve(import.meta.dirname, '..', '..');
+const ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const BASE = path.join(ROOT, 'docs', 'bao-cao', 'tai-nguyen', 'chuong-2', 'erd');
 
 const TARGETS = [
