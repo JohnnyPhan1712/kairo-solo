@@ -2,7 +2,7 @@
 
 Test: `php artisan test` (số test hiện tại xem `docs/tien-trinh.md`; gồm `JsChecksTest` chạy các file `*.check.mjs` bằng Node; `DocumentTest` cần extension GD)
 
-## 1. View chung của trang thật 
+## 1. View chung của trang thật
 
 - Trang thật đặt trong `<x-app-shell>`, nạp `resources/js/kairo.js` (tự nạp mọi file `resources/js/modules/*.js`). Mockup (`/mockup`, `app.js`, `MockData`) đã xóa; partial dùng chung nằm ở `resources/views/shared/`.
 - **My tasks và trang dự án dùng chung một view**: `@include('shared.task-view')` + `<x-detail-panel />`, store `tasks` và component `taskView` trong `resources/js/tasks/` (không chép sang module). `tasks.js` chỉ đăng ký: `store.js` (store `tasks`), `planner-store.js` (store `planner`, `plannerBoard`), `widgets.js` (`nowBar` của thẻ dưới góc `shared/dock`, `popover`, `panelSize`, `datePicker`), `time-entries.js` (bảng Actual time, store `timer` của đồng hồ), `view.js` (lõi `taskView`) ghép các tab `view-options.js`, `view-calendar.js`, `view-timeline.js`, `view-select.js`, `view-documents.js`, `view-dashboard.js` bằng `mix()` (chép descriptor để giữ getter; ở `common/utils.js`, `modules/meetings.js` cũng dùng), `helpers.js` (hằng số, hàm thuần). Đợt 20.
