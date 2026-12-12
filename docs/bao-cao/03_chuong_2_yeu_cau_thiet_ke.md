@@ -566,7 +566,7 @@ Thuộc tính mở rộng của việc dùng cơ chế `fields` (6 kiểu, gồm
 
 *Hình 2.3. Sơ đồ kiến trúc tổng thể hệ thống*
 
-*Nguồn: Nhóm tự vẽ bằng Python và Graphviz theo chuẩn C4 mức Container, đơn sắc (`tools/so-do/ve_so_do.py`).*
+*Nguồn: Nhóm tự vẽ bằng Python và Graphviz theo chuẩn C4 mức Container, đơn sắc (`tools/so-do/`).*
 
 - **Ứng dụng web monolith phân tầng (Laravel 13 + MySQL 8.0/8.4):** Trình duyệt tương tác với máy chủ qua Nginx + PHP-FPM; giao diện kết xuất bằng Blade kết hợp Alpine.js, FullCalendar (riêng trang Schedule), Tiptap và KaTeX. Mọi kiểm tra phân quyền, nghiệp vụ, lọc HTML và đồng bộ ngoài đều thực thi ở phía PHP.
 - **Xử lý nền bằng Queue Worker (`kairo-queue.service` qua bảng `jobs`):** Tách các tác vụ gọi dịch vụ ngoài có độ trễ lớn khỏi chu kỳ HTTP: job `ProcessMeeting` (chép lời âm thanh và viết biên bản bằng Gemini, timeout 900 giây), job `PushGoogleCalendar` (đối soát hạn lên Google Calendar sau 30 giây) và email `UnblockedMail` (trễ 60 giây khớp thời hạn Undo).
@@ -583,7 +583,7 @@ Thuộc tính mở rộng của việc dùng cơ chế `fields` (6 kiểu, gồm
 
 *Hình 2.4. Tổ chức Model – View – Controller và các lớp bổ sung*
 
-*Nguồn: Nhóm tự vẽ bằng Python và Graphviz theo chuẩn C4 mức Component, đơn sắc (`tools/so-do/ve_so_do.py`).*
+*Nguồn: Nhóm tự vẽ bằng Python và Graphviz theo chuẩn C4 mức Component, đơn sắc (`tools/so-do/`).*
 
 **Bảng 2.12. Trách nhiệm các thành phần trong kiến trúc**
 
@@ -640,7 +640,7 @@ Luồng nghiệp vụ xương sống của Kairo là **"từ mọi nguồn việ
 
 *Hình 2.5. Sơ đồ trạng thái và mốc kế hoạch của việc*
 
-*Nguồn: Nhóm tự vẽ bằng Graphviz theo chuẩn UML state machine (`tools/so-do/ve_so_do.py`).*
+*Nguồn: Nhóm tự vẽ bằng Graphviz theo chuẩn UML state machine (`tools/so-do/`).*
 
 **Bảng 2.15. Bảng chuyển trạng thái và mốc kế hoạch**
 
@@ -712,7 +712,7 @@ Hệ thống có tổng cộng **231 route** (đo thực tế bằng `php artisa
 
 *Hình 2.6. Sơ đồ điều hướng (sitemap)*
 
-*Nguồn: Nhóm tự vẽ bằng Python dạng cây site map (`tools/so-do/ve_so_do.py`).*
+*Nguồn: Nhóm tự vẽ bằng Python dạng cây site map (`tools/so-do/`).*
 
 **Bảng 2.17. Danh sách màn hình chính**
 
