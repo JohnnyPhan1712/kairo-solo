@@ -40,3 +40,6 @@ __pycache__/
 /test-results/
 /playwright-report/
 /tests/e2e/.auth/
+
+# Junction cho Antigravity (xem tools/README.md)
+/.agents/
