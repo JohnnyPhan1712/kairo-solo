@@ -856,7 +856,7 @@
             <button type="button" class="btn btn-sm" @click="$store.pageConflict.show(p)">Choose what to keep</button>
         </div>
         {{-- data-box-select: giữ chuột ở chỗ trống rồi kéo khung chọn nhiều khối (tiptap.js, BoxSelect) --}}
-        <div class="flex min-h-0 flex-1 overflow-y-auto" data-box-select>
+        <div class="flex min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-pb-40" data-box-select>
             {{-- Outline (Asana's): the page's headings, a click jumps to one. Folds to a button; the browser remembers which. --}}
             <nav class="sticky top-0 shrink-0 self-start pt-8 pl-4 max-md:hidden" :class="outlineOpen ? 'w-60' : 'w-14'" aria-label="Outline">
                 <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggleOutline()" :aria-expanded="outlineOpen" :aria-label="outlineOpen ? 'Hide the outline' : 'Show the outline'" :title="outlineOpen ? 'Hide the outline' : 'Show the outline'">
@@ -872,7 +872,7 @@
                 </div>
             </nav>
             {{-- 2026-11-24: rộng hơn trước (Asana ~1000px), vẫn giữ dòng chữ dễ đọc; Wide vẫn là 1120px --}}
-            <article class="mx-auto min-w-0 flex-1 px-8 pt-10 pb-40 max-md:px-4 max-md:pt-6" :class="p.wide ? 'max-w-[1120px]' : 'max-w-[880px]'">
+            <article class="mx-auto min-w-0 flex-1 self-start px-8 pt-10 pb-[45vh] print:pb-0 max-md:px-4 max-md:pt-6" :class="p.wide ? 'max-w-[1120px]' : 'max-w-[880px]'">
                 <div class="flex items-center gap-2">
                     <x-popover panel-class="w-52 p-2">
                         <x-slot:trigger>

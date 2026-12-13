@@ -835,7 +835,9 @@ const BoxSelect = Extension.create({
                         if (e.clientX >= a.left + area.clientLeft + area.clientWidth || e.clientY >= a.top + area.clientTop + area.clientHeight) return; // thanh cuộn
                         clear(view);
                         e.preventDefault(); // không bôi đen chữ của trình duyệt
-                        drag = { x: e.clientX, y: e.clientY + area.scrollTop, cx: e.clientX, cy: e.clientY, moved: false };
+                        const hr = host.getBoundingClientRect();
+                        const below = e.clientY >= hr.bottom - 4 && e.clientX >= hr.left - 32 && e.clientX <= hr.right + 32;
+                        drag = { x: e.clientX, y: e.clientY + area.scrollTop, cx: e.clientX, cy: e.clientY, moved: false, below };
                         document.addEventListener('mousemove', move);
                         document.addEventListener('mouseup', up);
                     };
@@ -855,10 +857,33 @@ const BoxSelect = Extension.create({
                         host.classList.remove('is-boxing');
                     };
                     const up = () => {
-                        if (drag.moved) pick(); // lần di chuột cuối có thể chưa kịp vẽ (thả ngay)
+                        const wasMove = drag.moved;
+                        const wasBelow = drag.below;
+                        if (wasMove) pick(); // lần di chuột cuối có thể chưa kịp vẽ (thả ngay)
                         stop();
                         drag = null;
-                        if (pickKey.getState(view.state)) view.focus(); // phím Delete, Ctrl+C đi vào editor
+                        if (pickKey.getState(view.state)) {
+                            view.focus(); // phím Delete, Ctrl+C đi vào editor
+                            return;
+                        }
+                        // Click-Below-Content: nhấp đơn vào vùng đệm đáy (Scroll Past End) đặt con trỏ vào dòng cuối
+                        if (!wasMove && wasBelow && editor.isEditable) {
+                            const last = view.state.doc.lastChild;
+                            if (!last || last.type.name !== 'paragraph') {
+                                const endPos = view.state.doc.content.size;
+                                const pType = view.state.schema.nodes.paragraph;
+                                if (pType) {
+                                    const tr = view.state.tr.insert(endPos, pType.create());
+                                    tr.setSelection(TextSelection.create(tr.doc, endPos + 1));
+                                    view.dispatch(tr.scrollIntoView());
+                                    view.focus();
+                                }
+                            } else {
+                                const endPos = Math.max(1, view.state.doc.content.size - 1);
+                                view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(endPos), -1)));
+                                view.focus();
+                            }
+                        }
                     };
                     area.addEventListener('mousedown', down);
                     return {
@@ -1558,6 +1583,7 @@ export function createEditor(o) {
             });
     };
 
+    const isPageCanvas = !!o.element?.closest?.('[data-box-select]');
     const ed = new Editor({
         element: o.element,
         content: o.content,
@@ -1616,6 +1642,7 @@ export function createEditor(o) {
         ],
         editorProps: {
             attributes: { 'aria-label': o.label },
+            ...(isPageCanvas ? { scrollThreshold: { top: 64, bottom: 150, left: 0, right: 0 }, scrollMargin: { top: 64, bottom: 150, left: 0, right: 0 } } : {}),
             transformPastedHTML: katexPaste, // 2026-11-22: công thức đã vẽ (ChatGPT, web) thành nút công thức
             handleKeyDown: (view, e) => {
                 if (!o.submit || e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return false;
