@@ -107,7 +107,7 @@ class PageMarkdown
         return match (true) {
             $node instanceof Paragraph => $this->paragraph($node),
             $node instanceof Heading => [$this->node('heading', ['level' => min($node->getLevel(), 6)], $this->inline($node))],
-            $node instanceof BlockQuote => [$this->node('blockquote', null, $this->blocks($node) ?: [['type' => 'paragraph']])],
+            $node instanceof BlockQuote => [$this->blockquote($node)],
             $node instanceof ListBlock => [$this->list($node)],
             $node instanceof FencedCode, $node instanceof IndentedCode => [$this->node('codeBlock',
                 ['language' => $node instanceof FencedCode ? (($node->getInfoWords()[0] ?? '') ?: null) : null],
@@ -117,6 +117,34 @@ class PageMarkdown
             $node instanceof HtmlBlock => [$this->node('paragraph', null, $this->texts($this->restore(trim($node->getLiteral()))))], // HTML viết thẳng giữ là chữ
             default => $this->blocks($node),
         };
+    }
+
+    /** Trích dẫn thường hoặc GitHub Alert (> [!NOTE|TIP|WARNING|CAUTION]) thành khối Callout. */
+    private function blockquote(BlockQuote $node): array
+    {
+        $children = iterator_to_array($node->children(), false);
+        $first = $children[0] ?? null;
+        if ($first instanceof Paragraph && $first->firstChild() instanceof Text) {
+            $head = $first->firstChild()->getLiteral();
+            if (preg_match('/^\[!(NOTE|TIP|WARNING|CAUTION)\](?:[ \t]*$)/i', trim($head), $m)) {
+                $kind = strtolower($m[1]);
+                $first->firstChild()->detach();
+                if ($first->firstChild() instanceof Newline) {
+                    $first->firstChild()->detach();
+                }
+                $blocks = [];
+                if ($first->hasChildren()) {
+                    array_push($blocks, ...$this->paragraph($first));
+                }
+                foreach (array_slice($children, 1) as $c) {
+                    array_push($blocks, ...$this->block($c));
+                }
+
+                return $this->node('callout', ['kind' => $kind], $blocks ?: [['type' => 'paragraph']]);
+            }
+        }
+
+        return $this->node('blockquote', null, $this->blocks($node) ?: [['type' => 'paragraph']]);
     }
 
     private function paragraph(Paragraph $node): array
@@ -321,6 +349,7 @@ class PageMarkdown
             'paragraph' => self::lineStart(self::inlineMd($content)),
             'heading' => str_repeat('#', (int) ($attrs['level'] ?? 1)).' '.self::inlineMd($content),
             'blockquote' => self::indent(rtrim(self::blocksMd($content)), '> ', '> '),
+            'callout' => self::calloutMd($attrs, $content),
             'bulletList' => self::listMd($content, fn () => '- '),
             'orderedList' => self::listMd($content, fn ($i) => ((int) ($attrs['start'] ?? 1) + $i).'. '),
             'taskList' => self::listMd($content, fn ($i, $item) => '- ['.(($item['attrs']['checked'] ?? false) ? 'x' : ' ').'] '),
@@ -331,6 +360,15 @@ class PageMarkdown
             'table' => self::tableMd($content),
             default => rtrim(self::blocksMd($content)) ?: self::inlineMd($content),
         };
+    }
+
+    private static function calloutMd(array $attrs, array $content): string
+    {
+        $kind = strtolower((string) ($attrs['kind'] ?? 'note'));
+        $tag = '[!'.strtoupper(in_array($kind, ['note', 'tip', 'warning', 'caution'], true) ? $kind : 'note').']';
+        $body = rtrim(self::blocksMd($content));
+
+        return $body === '' ? '> '.$tag : '> '.$tag."\n".self::indent($body, '> ', '> ');
     }
 
     private static function listMd(array $items, callable $bullet): string

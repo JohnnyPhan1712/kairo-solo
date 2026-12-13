@@ -72,6 +72,13 @@ class HtmlToMarkdown
 
             return $tex !== '' ? '$$'.$tex.'$$' : '';
         }
+        if ($tag === 'div' && $el->getAttribute('data-type') === 'callout') {
+            $kind = strtolower($el->getAttribute('data-callout') ?: 'note');
+            $tagLabel = '[!'.strtoupper(in_array($kind, ['note', 'tip', 'warning', 'caution'], true) ? $kind : 'note').']';
+            $body = self::blocks($el);
+
+            return $body === '' ? '> '.$tagLabel : '> '.$tagLabel."\n".self::indent($body, '> ');
+        }
 
         return match ($tag) {
             'h1', 'h2', 'h3', 'h4', 'h5', 'h6' => str_repeat('#', (int) $tag[1]).' '.trim(self::inline($el)),

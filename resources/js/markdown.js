@@ -31,6 +31,11 @@ function block(n, base) {
             return '#'.repeat(n.attrs?.level || 1) + ' ' + inline(kids, base);
         case 'blockquote':
             return blocks(kids, base).split('\n').map((l) => '> ' + l).join('\n');
+        case 'callout': {
+            const k = ['note', 'tip', 'warning', 'caution'].includes(n.attrs?.kind) ? n.attrs.kind : 'note';
+            const body = blocks(kids, base);
+            return `> [!${k.toUpperCase()}]` + (body ? '\n' + body.split('\n').map((l) => (l ? '> ' + l : '>')).join('\n') : '');
+        }
         case 'codeBlock':
             return '```' + (n.attrs?.language || '') + '\n' + kids.map((t) => t.text).join('') + '\n```';
         case 'horizontalRule':

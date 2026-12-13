@@ -1768,6 +1768,78 @@
         margin: 4px 0;
         border-top: 1px solid var(--line);
     }
+    /* Khối Callout 4 kiểu chuẩn GitHub Alert (Note, Tip, Warning, Caution) — tương thích Light/Dark và PDF */
+    .rte [data-type='callout'] {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.7rem;
+        margin: 0.75rem 0;
+        padding: 0.75rem 0.95rem;
+        border-radius: 0.5rem;
+        border: 1px solid color-mix(in oklch, var(--callout-tone, var(--accent)) 28%, var(--line));
+        border-left: 3px solid var(--callout-tone, var(--accent));
+        background: color-mix(in oklch, var(--callout-tone, var(--accent)) 10%, var(--panel));
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+    [data-theme='light'] .rte [data-type='callout'] {
+        background: color-mix(in oklch, var(--callout-tone, var(--accent)) 7%, var(--bg));
+    }
+    .rte [data-type='callout'][data-callout='note'],
+    .rte-callout-opt-ico[data-callout='note'] {
+        --callout-tone: var(--accent);
+        --callout-ico: var(--accent-text);
+    }
+    .rte [data-type='callout'][data-callout='tip'],
+    .rte-callout-opt-ico[data-callout='tip'] {
+        --callout-tone: var(--ok);
+        --callout-ico: var(--ok);
+    }
+    .rte [data-type='callout'][data-callout='warning'],
+    .rte-callout-opt-ico[data-callout='warning'] {
+        --callout-tone: var(--warn);
+        --callout-ico: var(--warn);
+    }
+    .rte [data-type='callout'][data-callout='caution'],
+    .rte-callout-opt-ico[data-callout='caution'] {
+        --callout-tone: var(--danger);
+        --callout-ico: var(--danger);
+    }
+    .rte-callout-icon {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 24px;
+        height: 24px;
+        margin-top: 1px;
+        border-radius: 5px;
+        color: var(--callout-ico, var(--accent-text));
+    }
+    .rte-callout-icon[role='button'] {
+        cursor: pointer;
+    }
+    .rte-callout-icon[role='button']:hover,
+    .rte-callout-icon[role='button']:focus-visible {
+        background: color-mix(in oklch, var(--callout-tone, var(--accent)) 18%, transparent);
+        outline: none;
+    }
+    .rte-callout-body {
+        min-width: 0;
+        flex: 1;
+    }
+    .rte-callout-body > :first-child {
+        margin-top: 0;
+    }
+    .rte-callout-body > :last-child {
+        margin-bottom: 0;
+    }
+    .rte-callout-menu {
+        min-width: 160px;
+    }
+    .rte-callout-opt-ico {
+        display: inline-flex;
+        color: var(--callout-ico, var(--accent-text));
+    }
     /* The hint on an empty line ("Start typing, or type / ..."). */
     .rte .is-empty::before {
         content: attr(data-placeholder);

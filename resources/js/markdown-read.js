@@ -38,6 +38,13 @@ const md = new Marked({
     extensions: MATH,
     renderer: {
         checkbox: () => '',
+        blockquote(token) {
+            const body = this.parser.parse(token.tokens);
+            const m = /^<p>\[!(NOTE|TIP|WARNING|CAUTION)\](?:[ \t]*(?:<br\s*\/?>|\n)|[ \t]*<\/p>\n?)/i.exec(body);
+            if (!m) return `<blockquote>\n${body}</blockquote>\n`;
+            const rest = /<\/p>\n?$/.test(m[0]) ? body.slice(m[0].length) : '<p>' + body.slice(m[0].length);
+            return `<div data-type="callout" data-callout="${m[1].toLowerCase()}">${rest || '<p></p>'}</div>\n`;
+        },
         list(token) {
             if (!token.items.length || !token.items.every((i) => i.task)) return false; // false: marked vẽ như thường
             return '<ul data-type="taskList">' + token.items.map((i) => this.listitem(i)).join('') + '</ul>';

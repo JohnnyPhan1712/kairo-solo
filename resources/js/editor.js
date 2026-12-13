@@ -29,6 +29,7 @@ const BLOCKS = [
     { key: 'table', label: 'Table', icon: 'table', group: 4, run: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) },
     { key: 'divider hr', label: 'Divider', icon: 'separator-horizontal', group: 4, run: (c) => c.setHorizontalRule() },
     { key: 'quote', label: 'Quote', icon: 'text-quote', group: 4, run: (c) => c.toggleBlockquote() },
+    { key: 'callout note tip warning caution alert', label: 'Callout', icon: 'info', group: 4, run: (c) => c.toggleCallout() },
     { key: 'code', label: 'Code block', icon: 'square-code', group: 4, run: (c) => c.toggleCodeBlock() },
     { key: 'equation math latex formula tex', label: 'Equation', icon: 'sigma', group: 4, math: 'blockMath' }, // 2026-11-22
     { key: 'inline equation math latex formula tex', label: 'Inline equation', icon: 'sigma', group: 4, math: 'inlineMath' },
@@ -47,6 +48,7 @@ const TURN = [
     { key: 'orderedList', label: 'Numbered list', icon: 'list-ordered', group: 2, run: (c) => c.clearNodes().toggleOrderedList() },
     { key: 'taskList', label: 'Checklist', icon: 'list-todo', group: 2, run: (c) => c.clearNodes().toggleTaskList() },
     { key: 'blockquote', label: 'Quote', icon: 'text-quote', group: 3, run: (c) => c.clearNodes().toggleBlockquote() },
+    { key: 'callout', label: 'Callout', icon: 'info', group: 3, run: (c) => c.clearNodes().toggleCallout() },
 ];
 
 // Page templates (plan 2.8), offered while a page is empty, like Asana's row of templates.
@@ -395,7 +397,7 @@ export default function register(Alpine) {
                     name === 'paragraph' ? 'p'
                     : name === 'heading' ? 'h' + node.attrs.level
                     : name === 'listItem' || name === 'taskItem' ? $p.parent.type.name
-                    : LIST_NAMES.includes(name) || name === 'blockquote' ? name
+                    : LIST_NAMES.includes(name) || name === 'blockquote' || name === 'callout' ? name
                     : null;
                 const x = r.left - 168 >= 8 ? r.left - 168 : r.right + 8;
                 const up = r.top + 140 >= innerHeight; // gần đáy: lật lên, menu con canh theo đáy (items-end) để menu chính không nhảy

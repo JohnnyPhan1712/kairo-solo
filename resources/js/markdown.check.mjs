@@ -95,4 +95,8 @@ assert.ok(!pasteAsMarkdown(md, '<p>## Plan</p><p>- **a**</p>')); // trang web ch
 assert.ok(!pasteAsMarkdown(md, '<p class=MsoNormal><b>Plan</b></p>')); // Word
 assert.ok(!pasteAsMarkdown(md, '<div data-pm-slice="1 1 []"><h2>Plan</h2></div>')); // chính editor
 assert.ok(!pasteAsMarkdown('Just a sentence.') && !pasteAsMarkdown('giá $5 và $10'));
+// Callout 4 kiểu chuẩn GitHub Alert 2 chiều
+const calloutDoc = { type: 'doc', content: [{ type: 'callout', attrs: { kind: 'warning' }, content: [p(t('Check dates'))] }] };
+assert.equal(toMarkdown(calloutDoc), '> [!WARNING]\n> Check dates\n');
+assert.equal(markdownHtml('> [!TIP]\n> Fast shortcut'), '<div data-type="callout" data-callout="tip"><p>Fast shortcut</p>\n</div>\n');
 console.log('markdown.check.mjs: ok');

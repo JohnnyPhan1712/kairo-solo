@@ -153,4 +153,19 @@ MD;
         $this->assertStringContainsString('| Alpha | https://example.com |', $md);
         $this->assertStringNotContainsString('colwidth', $md);
     }
+
+    public function test_callout_round_trips_github_alerts_and_html_clean(): void
+    {
+        foreach (['note', 'tip', 'warning', 'caution'] as $kind) {
+            $md = '> [!'.strtoupper($kind)."]\n> Important **{$kind}** line\n";
+            $doc = PageMarkdown::fromMarkdown($md);
+            $this->assertSame('callout', $doc['content'][0]['type']);
+            $this->assertSame($kind, $doc['content'][0]['attrs']['kind']);
+            $this->assertSame($md, PageMarkdown::toMarkdown($doc));
+        }
+
+        $clean = Html::clean('<div data-type="callout" data-callout="warning"><p>Watch out</p></div><div data-type="callout" data-callout="hack"><p>Bad</p></div>');
+        $this->assertStringContainsString('data-type="callout" data-callout="warning"', $clean);
+        $this->assertStringNotContainsString('data-callout="hack"', $clean);
+    }
 }

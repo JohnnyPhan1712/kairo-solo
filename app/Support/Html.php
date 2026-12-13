@@ -19,7 +19,7 @@ class Html
         'mark' => [], 'blockquote' => [], 'hr' => [], 'h1' => [], 'h2' => [], 'h3' => [], 'ul' => ['data-type'], 'ol' => ['start'],
         'li' => ['data-type', 'data-checked'], 'a' => ['href'], 'img' => ['src', 'alt', 'width'], 'table' => [], 'thead' => [], 'tbody' => [],
         'tr' => [], 'th' => ['colspan', 'rowspan', 'colwidth'], 'td' => ['colspan', 'rowspan', 'colwidth'], 'label' => [], 'span' => ['data-mention', 'data-type', 'data-latex'],
-        'div' => ['data-type', 'data-latex'], // 2026-11-22: công thức (inline-math, block-math), mã LaTeX trong data-latex
+        'div' => ['data-type', 'data-latex', 'data-callout', 'data-cols'], // công thức (block-math), callout, bố cục cột
         'input' => ['type', 'checked'],
     ];
 
@@ -80,9 +80,11 @@ class Html
                     'width' => (bool) preg_match('/^[1-9]\d{1,3}$/', $v), // Đợt 23: độ rộng ảnh (px) kéo ở editor
                     'colwidth' => (bool) preg_match('/^[1-9]\d{1,3}(?:,[1-9]\d{1,3})*$/', $v), // WS5: độ rộng cột bảng (px) kéo ở editor
                     'data-mention' => ctype_digit($v), // Đợt 24: id người được nhắc
-                    // 2026-11-22: ul/li là checklist; span/div chỉ nhận loại công thức. data-latex là chữ (DOM tự thoát), giới hạn độ dài
-                    'data-type' => in_array($tag, ['ul', 'li'], true) || in_array($v, ['inline-math', 'block-math'], true),
+                    // 2026-11-22: ul/li là checklist; span/div chỉ nhận loại công thức, callout, columns/column
+                    'data-type' => in_array($tag, ['ul', 'li'], true) || ($tag === 'span' && $v === 'inline-math') || ($tag === 'div' && in_array($v, ['block-math', 'callout', 'columns', 'column'], true)),
                     'data-latex' => in_array($n->getAttribute('data-type'), ['inline-math', 'block-math'], true) && mb_strlen($v) <= 2000,
+                    'data-callout' => $tag === 'div' && $n->getAttribute('data-type') === 'callout' && in_array($v, ['note', 'tip', 'warning', 'caution'], true),
+                    'data-cols' => $tag === 'div' && $n->getAttribute('data-type') === 'columns' && in_array($v, ['2', '3'], true),
                     default => true,
                 };
                 if ($ok) {

@@ -1501,11 +1501,193 @@ const TableControls = Extension.create({
     },
 });
 
+// Khối Callout 4 kiểu chuẩn GitHub Alert (Note, Tip, Warning, Caution): dùng SVG inline để giữ icon trên cả bản in PDF
+const CALLOUT_KINDS = [
+    { key: 'note', label: 'Note', svg: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>' },
+    { key: 'tip', label: 'Tip', svg: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>' },
+    { key: 'warning', label: 'Warning', svg: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>' },
+    { key: 'caution', label: 'Caution', svg: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>' },
+];
+const calloutSvg = (kind, size = 18) => {
+    const it = CALLOUT_KINDS.find((k) => k.key === kind) || CALLOUT_KINDS[0];
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${it.svg}</svg>`;
+};
+const validCallout = (v) => (CALLOUT_KINDS.some((k) => k.key === v) ? v : 'note');
+const Callout = Node.create({
+    name: 'callout',
+    group: 'block',
+    content: 'block+',
+    defining: true,
+    addAttributes() {
+        return {
+            kind: {
+                default: 'note',
+                parseHTML: (el) => validCallout((el.getAttribute('data-callout') || 'note').toLowerCase()),
+                renderHTML: (a) => ({ 'data-callout': validCallout(a.kind) }),
+            },
+        };
+    },
+    parseHTML() {
+        return [{ tag: 'div[data-type="callout"]' }];
+    },
+    renderHTML({ node, HTMLAttributes }) {
+        return ['div', mergeAttributes(HTMLAttributes, { 'data-type': 'callout', 'data-callout': validCallout(node.attrs.kind) }), 0];
+    },
+    addCommands() {
+        return {
+            setCallout: (kind = 'note') => ({ commands }) => commands.wrapIn(this.name, { kind: validCallout(kind) }),
+            toggleCallout: (kind = 'note') => ({ commands }) => commands.toggleWrap(this.name, { kind: validCallout(kind) }),
+        };
+    },
+    addInputRules() {
+        return [
+            new InputRule({
+                find: /^>\s*\[!(NOTE|TIP|WARNING|CAUTION)\]\s$/i,
+                handler: ({ state, range, match }) => {
+                    const kind = validCallout(match[1].toLowerCase());
+                    const $from = state.doc.resolve(range.from);
+                    if ($from.parent.type.name !== 'paragraph') return null;
+                    const start = $from.before();
+                    const end = $from.after();
+                    const p = state.schema.nodes.paragraph.create();
+                    const node = this.type.create({ kind }, p);
+                    state.tr.replaceWith(start, end, node).setSelection(TextSelection.create(state.tr.doc, start + 2));
+                },
+            }),
+        ];
+    },
+    addKeyboardShortcuts() {
+        return {
+            Backspace: ({ editor }) => {
+                const { $from, empty } = editor.state.selection;
+                if (!empty || $from.parentOffset !== 0) return false;
+                for (let d = $from.depth; d > 0; d--) {
+                    if ($from.node(d).type.name === 'callout') {
+                        const co = $from.node(d);
+                        if (co.childCount === 1 && !co.textContent.length) return editor.commands.lift('callout');
+                        break;
+                    }
+                }
+                return false;
+            },
+        };
+    },
+    addNodeView() {
+        return ({ node, getPos, editor }) => {
+            const dom = make('div', 'rte-callout');
+            dom.dataset.type = 'callout';
+            const iconEl = make('span', 'rte-callout-icon');
+            iconEl.contentEditable = 'false';
+            const body = make('div', 'rte-callout-body');
+            dom.append(iconEl, body);
+
+            let curNode = node;
+            let menu = null;
+            const close = () => {
+                if (menu) {
+                    menu.remove();
+                    menu = null;
+                }
+                iconEl.removeAttribute('aria-expanded');
+                document.removeEventListener('mousedown', onDocDown, true);
+                document.removeEventListener('keydown', onKey, true);
+                window.removeEventListener('scroll', close, true);
+            };
+            const onDocDown = (e) => {
+                if (menu && !menu.contains(e.target) && !iconEl.contains(e.target)) close();
+            };
+            const onKey = (e) => {
+                if (menu && e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    close();
+                    editor.view.focus();
+                }
+            };
+            const draw = (n) => {
+                curNode = n;
+                const k = validCallout(n.attrs.kind);
+                dom.dataset.callout = k;
+                iconEl.innerHTML = calloutSvg(k, 18);
+                const info = CALLOUT_KINDS.find((x) => x.key === k) || CALLOUT_KINDS[0];
+                if (editor.isEditable) {
+                    iconEl.setAttribute('role', 'button');
+                    iconEl.tabIndex = 0;
+                    iconEl.title = `Callout: ${info.label} (click to change)`;
+                    iconEl.setAttribute('aria-label', `Change callout type (${info.label})`);
+                    iconEl.setAttribute('aria-haspopup', 'menu');
+                }
+            };
+            const openMenu = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!editor.isEditable) return;
+                if (menu) return close();
+                const ul = make('ul', 'rte-tbl-menu rte-callout-menu');
+                ul.setAttribute('role', 'menu');
+                ul.setAttribute('aria-label', 'Callout type');
+                const curKind = validCallout(curNode.attrs.kind);
+                for (const it of CALLOUT_KINDS) {
+                    const li = document.createElement('li');
+                    const b = make('button', 'rte-tbl-menu-item gap-2');
+                    b.type = 'button';
+                    b.setAttribute('role', 'menuitemradio');
+                    b.setAttribute('aria-checked', String(it.key === curKind));
+                    b.innerHTML = `<span class="rte-callout-opt-ico" data-callout="${it.key}">${calloutSvg(it.key, 15)}</span><span>${it.label}</span>` + (it.key === curKind ? `<span class="ml-auto text-fg-3">${icon('check', 13)}</span>` : '');
+                    b.addEventListener('mousedown', (ev) => ev.preventDefault());
+                    b.addEventListener('click', () => {
+                        const pos = typeof getPos === 'function' ? getPos() : null;
+                        close();
+                        if (pos != null) {
+                            const target = editor.state.doc.nodeAt(pos);
+                            if (target?.type.name === 'callout') {
+                                editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, null, { ...target.attrs, kind: it.key }));
+                            }
+                        }
+                        editor.view.focus();
+                    });
+                    li.append(b);
+                    ul.append(li);
+                }
+                document.body.append(ul);
+                const r = iconEl.getBoundingClientRect();
+                const mw = ul.offsetWidth || 168;
+                const mh = ul.offsetHeight || 152;
+                const left = Math.max(8, Math.min(r.left, innerWidth - mw - 8));
+                const top = r.bottom + mh + 12 > innerHeight ? Math.max(8, r.top - mh - 6) : r.bottom + 6;
+                Object.assign(ul.style, { left: left + 'px', top: top + 'px' });
+                menu = ul;
+                iconEl.setAttribute('aria-expanded', 'true');
+                document.addEventListener('mousedown', onDocDown, true);
+                document.addEventListener('keydown', onKey, true);
+                window.addEventListener('scroll', close, true);
+                ul.querySelector('button')?.focus({ preventScroll: true });
+            };
+            if (editor.isEditable) {
+                iconEl.addEventListener('mousedown', (e) => e.preventDefault());
+                iconEl.addEventListener('click', openMenu);
+                iconEl.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && openMenu(e));
+            }
+            draw(node);
+            return {
+                dom,
+                contentDOM: body,
+                update: (next) => {
+                    if (next.type.name !== 'callout') return false;
+                    draw(next);
+                    return true;
+                },
+                destroy: close,
+            };
+        };
+    },
+});
+
 // 2026-11-21: Markdown thành nội dung editor (JSON): marked ra HTML, đọc lại theo đúng các khối editor có. Link javascript: và
 // thẻ lạ (script, onclick...) bị bỏ ở bước này; HTML được đọc trong tài liệu tách rời nên không chạy gì.
 let mdExtensions = null;
 export function markdownDoc(text) {
-    mdExtensions ||= [StarterKit.configure({ link: { defaultProtocol: 'https' } }), Highlight, Image, TaskList, TaskItem.configure({ nested: true }), TableKit.configure({ table: { resizable: true, cellMinWidth: 64 } }), InlineMath, BlockMath];
+    mdExtensions ||= [StarterKit.configure({ link: { defaultProtocol: 'https' } }), Highlight, Image, Callout, TaskList, TaskItem.configure({ nested: true }), TableKit.configure({ table: { resizable: true, cellMinWidth: 64 } }), InlineMath, BlockMath];
     const doc = generateJSON(markdownHtml(text), mdExtensions);
     if (!doc.content?.length) doc.content = [{ type: 'paragraph' }];
     return doc;
@@ -1599,6 +1781,7 @@ export function createEditor(o) {
             Code.configure({ lowlight, defaultLanguage: 'plaintext', enableTabIndentation: true, tabSize: 2, pick: o.codeLang }),
             Highlight,
             Picture,
+            Callout,
             // Ô bình luận như Asana: không có 6 chấm và nút + (o.handle === false); trang chỉ đọc không gắn tay nắm & điều khiển bảng
             ...(o.handle === false || o.editable === false ? [] : [DragHandle.configure({ plus, menu: o.blockMenu }), TableControls]),
             BoxSelect, // Page: kéo khung từ chỗ trống chọn nhiều khối (tự tắt nếu không có data-box-select)
