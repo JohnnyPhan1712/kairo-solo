@@ -68,6 +68,10 @@ class KairoServer extends Server
         Tools\AcceptMeetingSuggestionsTool::class,
         Tools\GetProjectReportTool::class,
         Tools\ReadLinkTool::class,
+        Tools\CreateFieldTool::class,
+        Tools\UpdateFieldTool::class,
+        Tools\CreateViewTool::class,
+        Tools\UpdateViewTool::class,
     ];
 
     // Đợt 3: lời dặn có sẵn (slash command trong Claude)

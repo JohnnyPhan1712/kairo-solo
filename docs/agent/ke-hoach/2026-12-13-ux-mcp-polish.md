@@ -1,6 +1,6 @@
 # UX & MCP Polish (8 Workstreams)
 
-- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 8/9
+- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 9/9
 - Mục tiêu: Hoàn thành trọn vẹn 8 workstream nâng cấp trải nghiệm tổ chức việc, tài khoản, Gantt 2D drag, hiệu năng chuyển tab, Page editor kiểu Notion, hướng dẫn kết nối MCP, tool `read_link` đa phương thức và tool MCP cá nhân hóa field/view dự án.
 - Không làm: Không đụng `D:\Workspace\Projects\task-management-website`, không push lên repo nhóm, không deploy lên server online.
 
@@ -33,7 +33,7 @@
   - Bối cảnh: Tạo `App\Mcp\Tools\ReadLinkTool` nhận URL nội bộ Kairo (task/page), chống SSRF/IDOR tuyệt đối (Policy container + `AttachmentPolicy::view` từng ảnh), đo thực nghiệm GD downsampling (WebP vs JPEG, 1024/1280/1568, q 75–85) trên ảnh chụp Kairo thật, giữ khung chống prompt injection BR14.09.
   - File: `app/Mcp/Tools/ReadLinkTool.php`, `app/Mcp/Servers/KairoServer.php`, `app/Support/*` (nếu tách helper), tests & `14-mcp.md`.
   - Xong khi: Benchmark hoàn tất, chống SSRF/IDOR/GD test xanh.
-- [ ] 8. MCP Project Personalization Tools (Custom Fields & Views)
+- [x] 8. MCP Project Personalization Tools (Custom Fields & Views)
   - Bối cảnh: Đăng ký tool MCP quản lý custom field (6 kiểu, option, format, reorder) và view dự án (tạo, đổi tên, lọc/sort/group/`hideEmpty`/`hiddenGroups`, bật tắt cột) qua `FieldService` và `ViewService`; mở rộng `get_project` trả tóm tắt tab đầy đủ; kiểm `KairoServer::$defaultPaginationLength`.
   - File: `app/Mcp/Tools/*`, `app/Mcp/Tools/GetProjectTool.php`, `app/Mcp/Servers/KairoServer.php`, tests & `14-mcp.md`.
   - Xong khi: PHPUnit MCP tests xanh, pagination bao trọn mọi tool trong 1 trang.
