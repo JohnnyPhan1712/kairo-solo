@@ -79,7 +79,7 @@ class PageMarkdown
         $env = new Environment(['max_nesting_level' => self::MAX_NESTING]);
         $env->addExtension(new CommonMarkCoreExtension);
         $env->addExtension(new GithubFlavoredMarkdownExtension);
-        $blocks = $this->blocks((new MarkdownParser($env))->parse($markdown));
+        $blocks = $this->blocks((new MarkdownParser($env))->parse($markdown), true);
 
         return ['type' => 'doc', 'content' => $blocks ?: [['type' => 'paragraph']]];
     }
@@ -92,10 +92,73 @@ class PageMarkdown
     }
 
     /** Khối con của $parent; ảnh trong đoạn văn tách thành khối riêng (ảnh của editor là khối). */
-    private function blocks(Node $parent): array
+    private function blocks(Node $parent, bool $allowColumns = false): array
     {
+        $nodes = iterator_to_array($parent->children(), false);
         $out = [];
-        foreach ($parent->children() as $node) {
+        $count = count($nodes);
+        for ($i = 0; $i < $count; $i++) {
+            $node = $nodes[$i];
+            if ($allowColumns && $node instanceof HtmlBlock && preg_match('/^<!--\s*columns\s*-->$/', trim($node->getLiteral()))) {
+                $cols = [];
+                $cur = null;
+                $closed = false;
+                for ($j = $i + 1; $j < $count; $j++) {
+                    $sub = $nodes[$j];
+                    if ($sub instanceof HtmlBlock) {
+                        $lit = trim($sub->getLiteral());
+                        if (preg_match('/^<!--\s*\/columns\s*-->$/', $lit)) {
+                            if ($cur !== null) {
+                                $cols[] = $cur;
+                            }
+                            $closed = true;
+                            $i = $j;
+                            break;
+                        }
+                        if (preg_match('/^<!--\s*column\s*-->$/', $lit)) {
+                            if ($cur !== null) {
+                                $cols[] = $cur;
+                            }
+                            $cur = [];
+
+                            continue;
+                        }
+                    }
+                    if ($cur === null) {
+                        $cur = [];
+                    }
+                    foreach ($this->block($sub) as $b) {
+                        if (($b['type'] ?? '') !== 'table' && ($b['type'] ?? '') !== 'columns') {
+                            $cur[] = $b;
+                        }
+                    }
+                }
+                if ($closed && count($cols) >= 2) {
+                    if (count($cols) > 3) {
+                        $rest = array_merge(...array_slice($cols, 2));
+                        $cols = [$cols[0], $cols[1], $rest];
+                    }
+                    $colNodes = array_map(fn ($items) => $this->node('column', null, $items ?: [['type' => 'paragraph']]), $cols);
+                    $out[] = $this->node('columns', ['cols' => count($colNodes)], $colNodes);
+
+                    continue;
+                }
+                if (! $closed) {
+                    // Thiếu thẻ đóng: không làm mất chữ, giữ các khối phẳng
+                    if ($cur !== null) {
+                        $cols[] = $cur;
+                    }
+                    foreach ($cols as $colItems) {
+                        array_push($out, ...$colItems);
+                    }
+                    break;
+                }
+                foreach ($cols as $colItems) {
+                    array_push($out, ...$colItems);
+                }
+
+                continue;
+            }
             array_push($out, ...$this->block($node));
         }
 
@@ -357,6 +420,7 @@ class PageMarkdown
             'heading' => str_repeat('#', (int) ($attrs['level'] ?? 1)).' '.self::inlineMd($content),
             'blockquote' => self::indent(rtrim(self::blocksMd($content)), '> ', '> '),
             'callout' => self::calloutMd($attrs, $content),
+            'columns' => self::columnsMd($content),
             'bulletList' => self::listMd($content, fn () => '- '),
             'orderedList' => self::listMd($content, fn ($i) => ((int) ($attrs['start'] ?? 1) + $i).'. '),
             'taskList' => self::listMd($content, fn ($i, $item) => '- ['.(($item['attrs']['checked'] ?? false) ? 'x' : ' ').'] '),
@@ -376,6 +440,21 @@ class PageMarkdown
         $body = rtrim(self::blocksMd($content));
 
         return $body === '' ? '> '.$tag : '> '.$tag."\n".self::indent($body, '> ', '> ');
+    }
+
+    private static function columnsMd(array $cols): string
+    {
+        $parts = ['<!-- columns -->'];
+        foreach ($cols as $col) {
+            $parts[] = '<!-- column -->';
+            $body = rtrim(self::blocksMd($col['content'] ?? []));
+            if ($body !== '') {
+                $parts[] = $body;
+            }
+        }
+        $parts[] = '<!-- /columns -->';
+
+        return implode("\n\n", $parts);
     }
 
     private static function listMd(array $items, callable $bullet): string

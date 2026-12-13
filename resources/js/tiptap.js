@@ -632,7 +632,7 @@ const DragHandle = Extension.create({
                         // Không có menu (ô mô tả của việc), như Asana: bấm 6 chấm thì chọn cả khối, con trỏ ở lại trong ô
                         const n = view.state.doc.nodeAt(at.pos);
                         const { doc } = view.state;
-                        const sel = n.isAtom || n.type.name === 'table' ? NodeSelection.create(doc, at.pos) // ảnh, công thức, bảng: chọn cả khối
+                        const sel = n.isAtom || n.type.name === 'table' || n.type.name === 'columns' ? NodeSelection.create(doc, at.pos) // ảnh, công thức, bảng, cột: chọn cả khối
                             : TextSelection.between(doc.resolve(at.pos + 1), doc.resolve(at.pos + n.nodeSize - 1));
                         view.dispatch(view.state.tr.setSelection(sel));
                         view.focus();
@@ -1516,11 +1516,15 @@ const TableControls = Extension.create({
                                 ul.append(li);
                                 continue;
                             }
+                            li.setAttribute('role', 'none');
                             if (it.aligns) {
                                 li.className = 'rte-tbl-section';
                                 const lbl = make('div', 'rte-tbl-section-lbl');
                                 lbl.textContent = 'Alignment';
+                                lbl.setAttribute('aria-hidden', 'true');
                                 const bar = make('div', 'rte-tbl-aligns');
+                                bar.setAttribute('role', 'group');
+                                bar.setAttribute('aria-label', 'Alignment');
                                 for (const [k, label, ic] of [['left', 'Align left', 'align-left'], ['center', 'Align center', 'align-center'], ['right', 'Align right', 'align-right']]) {
                                     const b = make('button', 'rte-tbl-align-btn' + (it.active === k ? ' is-active' : ''), icon(ic, 14));
                                     b.type = 'button';
@@ -1543,7 +1547,10 @@ const TableControls = Extension.create({
                                 li.className = 'rte-tbl-section';
                                 const lbl = make('div', 'rte-tbl-section-lbl');
                                 lbl.textContent = it.title;
+                                lbl.setAttribute('aria-hidden', 'true');
                                 const grid = make('div', 'rte-tbl-swatches');
+                                grid.setAttribute('role', 'group');
+                                grid.setAttribute('aria-label', it.title);
                                 const clr = make('button', 'rte-tbl-swatch is-clear' + (!it.active ? ' is-active' : ''), icon('x', 11));
                                 clr.type = 'button';
                                 clr.setAttribute('role', 'menuitem');
@@ -1998,11 +2005,179 @@ const Callout = Node.create({
     },
 });
 
+// Bố cục 2-3 cột song song: chặn cột lồng cột và bảng rộng trong cột ở ngay tầng Schema
+const findAncestor = ($pos, name) => {
+    for (let d = $pos.depth; d > 0; d--) {
+        if ($pos.node(d).type.name === name) return { depth: d, pos: $pos.before(d), node: $pos.node(d) };
+    }
+    return null;
+};
+const Column = Node.create({
+    name: 'column',
+    content: '(paragraph | heading | bulletList | orderedList | taskList | blockquote | callout | codeBlock | image | horizontalRule | blockMath)+',
+    defining: true,
+    isolating: true,
+    parseHTML() {
+        return [{ tag: 'div[data-type="column"]' }];
+    },
+    renderHTML({ HTMLAttributes }) {
+        return ['div', mergeAttributes(HTMLAttributes, { 'data-type': 'column' }), 0];
+    },
+});
+const Columns = Node.create({
+    name: 'columns',
+    group: 'block',
+    content: 'column{2,3}',
+    defining: true,
+    isolating: true,
+    addAttributes() {
+        return {
+            cols: {
+                default: 2,
+                parseHTML: (el) => (Number(el.getAttribute('data-cols')) === 3 ? 3 : 2),
+                renderHTML: (a) => ({ 'data-cols': a.cols === 3 ? 3 : 2 }),
+            },
+        };
+    },
+    parseHTML() {
+        return [{ tag: 'div[data-type="columns"]' }];
+    },
+    renderHTML({ node, HTMLAttributes }) {
+        return ['div', mergeAttributes(HTMLAttributes, { 'data-type': 'columns', 'data-cols': node.childCount === 3 ? 3 : 2 }), 0];
+    },
+    addCommands() {
+        return {
+            insertColumns: (count = 2) => ({ state, tr, dispatch, commands }) => {
+                const n = count === 3 ? 3 : 2;
+                const { $from } = state.selection;
+                // Đang ở trong khối cột: đổi số cột thay vì lồng cột
+                if (findAncestor($from, 'columns')) return commands.setColumnCount(n);
+                const colType = state.schema.nodes.column;
+                const colsType = state.schema.nodes.columns;
+                const pType = state.schema.nodes.paragraph;
+                if (!colType || !colsType || !pType) return false;
+                const firstBlocks = $from.depth === 1 && $from.parent.type.name === 'paragraph' && $from.parent.content.size ? [$from.parent.copy($from.parent.content)] : [pType.create()];
+                const cols = [colType.create(null, firstBlocks)];
+                for (let i = 1; i < n; i++) cols.push(colType.create(null, [pType.create()]));
+                const node = colsType.create({ cols: n }, cols);
+                if (dispatch) {
+                    const start = $from.depth >= 1 ? $from.before(1) : $from.pos;
+                    const end = $from.depth >= 1 ? $from.after(1) : $from.pos;
+                    const replaceBlock = $from.depth === 1 && $from.parent.type.name === 'paragraph';
+                    if (replaceBlock) tr.replaceWith(start, end, node);
+                    else tr.insert(end, node);
+                    const focusPos = (replaceBlock ? start : end) + 3;
+                    tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(focusPos, tr.doc.content.size))));
+                    dispatch(tr.scrollIntoView());
+                }
+                return true;
+            },
+            setColumnCount: (count) => ({ state, tr, dispatch }) => {
+                const n = count === 3 ? 3 : 2;
+                const found = findAncestor(state.selection.$from, 'columns');
+                if (!found) return false;
+                const { pos, node } = found;
+                if (node.childCount === n && node.attrs.cols === n) return true;
+                const colType = state.schema.nodes.column;
+                const pType = state.schema.nodes.paragraph;
+                const kids = [];
+                node.forEach((c) => kids.push(c));
+                if (n === 3 && kids.length === 2) {
+                    kids.push(colType.create(null, [pType.create()]));
+                } else if (n === 2 && kids.length === 3) {
+                    const extra = kids.pop();
+                    // Bảo toàn nội dung cột 3 bằng cách nối vào cuối cột 2 nếu cột 3 có nội dung thật
+                    const hasContent = extra.childCount > 1 || extra.firstChild?.type.name !== 'paragraph' || extra.textContent.trim().length > 0;
+                    if (hasContent) {
+                        const merged = [];
+                        kids[1].forEach((b) => merged.push(b));
+                        extra.forEach((b) => merged.push(b));
+                        kids[1] = colType.create(kids[1].attrs, Fragment.fromArray(merged));
+                    }
+                }
+                if (dispatch) {
+                    const next = node.type.create({ cols: n }, Fragment.fromArray(kids));
+                    tr.replaceWith(pos, pos + node.nodeSize, next);
+                    tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(pos + 3, tr.doc.content.size))));
+                    dispatch(tr.scrollIntoView());
+                }
+                return true;
+            },
+            deleteCurrentColumn: () => ({ state, tr, dispatch }) => {
+                const colFound = findAncestor(state.selection.$from, 'column');
+                const colsFound = findAncestor(state.selection.$from, 'columns');
+                if (!colFound || !colsFound) return false;
+                const idx = state.selection.$from.index(colsFound.depth);
+                const kids = [];
+                colsFound.node.forEach((c, _o, i) => {
+                    if (i !== idx) kids.push(c);
+                });
+                if (dispatch) {
+                    if (kids.length <= 1) {
+                        // Còn 1 cột: tự bung nội dung cột còn lại thành khối cấp ngoài
+                        const blocks = [];
+                        kids[0]?.forEach((b) => blocks.push(b));
+                        const frag = Fragment.fromArray(blocks.length ? blocks : [state.schema.nodes.paragraph.create()]);
+                        tr.replaceWith(colsFound.pos, colsFound.pos + colsFound.node.nodeSize, frag);
+                        tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(colsFound.pos + 1, tr.doc.content.size))));
+                    } else {
+                        const next = colsFound.node.type.create({ cols: kids.length }, Fragment.fromArray(kids));
+                        tr.replaceWith(colsFound.pos, colsFound.pos + colsFound.node.nodeSize, next);
+                        tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(colsFound.pos + 3, tr.doc.content.size))));
+                    }
+                    dispatch(tr.scrollIntoView());
+                }
+                return true;
+            },
+            unwrapColumns: () => ({ state, tr, dispatch }) => {
+                const colsFound = findAncestor(state.selection.$from, 'columns');
+                if (!colsFound) return false;
+                const blocks = [];
+                colsFound.node.forEach((col) => {
+                    const empty = col.childCount === 1 && col.firstChild?.type.name === 'paragraph' && !col.textContent.length;
+                    if (!empty) col.forEach((b) => blocks.push(b));
+                });
+                if (!blocks.length) blocks.push(state.schema.nodes.paragraph.create());
+                if (dispatch) {
+                    tr.replaceWith(colsFound.pos, colsFound.pos + colsFound.node.nodeSize, Fragment.fromArray(blocks));
+                    tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(colsFound.pos + 1, tr.doc.content.size))));
+                    dispatch(tr.scrollIntoView());
+                }
+                return true;
+            },
+            deleteColumns: () => ({ state, tr, dispatch }) => {
+                const colsFound = findAncestor(state.selection.$from, 'columns');
+                if (!colsFound) return false;
+                if (dispatch) {
+                    tr.delete(colsFound.pos, colsFound.pos + colsFound.node.nodeSize);
+                    dispatch(tr.scrollIntoView());
+                }
+                return true;
+            },
+        };
+    },
+    addKeyboardShortcuts() {
+        return {
+            Backspace: ({ editor }) => {
+                const { $from, empty } = editor.state.selection;
+                if (!empty || $from.parentOffset !== 0) return false;
+                const colsFound = findAncestor($from, 'columns');
+                if (!colsFound) return false;
+                // Nếu toàn bộ khối cột đều trống và con trỏ ở đầu cột 1 -> bung về đoạn văn thường
+                if ($from.index(colsFound.depth) === 0 && !colsFound.node.textContent.length) {
+                    return editor.commands.unwrapColumns();
+                }
+                return false;
+            },
+        };
+    },
+});
+
 // 2026-11-21: Markdown thành nội dung editor (JSON): marked ra HTML, đọc lại theo đúng các khối editor có. Link javascript: và
 // thẻ lạ (script, onclick...) bị bỏ ở bước này; HTML được đọc trong tài liệu tách rời nên không chạy gì.
 let mdExtensions = null;
 export function markdownDoc(text) {
-    mdExtensions ||= [StarterKit.configure({ link: { defaultProtocol: 'https' } }), Highlight, Image, Callout, TaskList, TaskItem.configure({ nested: true }), TableKit.configure({ table: { resizable: true, cellMinWidth: 64 }, tableCell: false, tableHeader: false }), CustomTableCell, CustomTableHeader, InlineMath, BlockMath];
+    mdExtensions ||= [StarterKit.configure({ link: { defaultProtocol: 'https' } }), Highlight, Image, Callout, Column, Columns, TaskList, TaskItem.configure({ nested: true }), TableKit.configure({ table: { resizable: true, cellMinWidth: 64 }, tableCell: false, tableHeader: false }), CustomTableCell, CustomTableHeader, InlineMath, BlockMath];
     const doc = generateJSON(markdownHtml(text), mdExtensions);
     if (!doc.content?.length) doc.content = [{ type: 'paragraph' }];
     return doc;
@@ -2097,6 +2272,8 @@ export function createEditor(o) {
             Highlight,
             Picture,
             Callout,
+            Column,
+            Columns,
             // Ô bình luận như Asana: không có 6 chấm và nút + (o.handle === false); trang chỉ đọc không gắn tay nắm & điều khiển bảng
             ...(o.handle === false || o.editable === false ? [] : [DragHandle.configure({ plus, menu: o.blockMenu }), TableControls]),
             BoxSelect, // Page: kéo khung từ chỗ trống chọn nhiều khối (tự tắt nếu không có data-box-select)

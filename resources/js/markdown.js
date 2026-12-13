@@ -36,6 +36,16 @@ function block(n, base) {
             const body = blocks(kids, base);
             return `> [!${k.toUpperCase()}]` + (body ? '\n' + body.split('\n').map((l) => (l ? '> ' + l : '>')).join('\n') : '');
         }
+        case 'columns': {
+            const parts = ['<!-- columns -->'];
+            for (const col of kids) {
+                parts.push('<!-- column -->');
+                const body = blocks(col.content || [], base);
+                if (body) parts.push(body);
+            }
+            parts.push('<!-- /columns -->');
+            return parts.join('\n\n');
+        }
         case 'codeBlock':
             return '```' + (n.attrs?.language || '') + '\n' + kids.map((t) => t.text).join('') + '\n```';
         case 'horizontalRule':

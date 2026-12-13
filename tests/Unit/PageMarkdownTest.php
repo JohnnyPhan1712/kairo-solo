@@ -183,4 +183,19 @@ MD;
         $this->assertStringNotContainsString('justify', $clean);
         $this->assertStringNotContainsString('neon', $clean);
     }
+
+    public function test_columns_round_trip_in_markdown_and_sanitize_in_html(): void
+    {
+        $md = "<!-- columns -->\n\n<!-- column -->\n\nLeft **text**\n\n<!-- column -->\n\nRight *text*\n\n<!-- /columns -->\n";
+        $doc = PageMarkdown::fromMarkdown($md);
+        $this->assertSame('columns', $doc['content'][0]['type']);
+        $this->assertSame(2, $doc['content'][0]['attrs']['cols']);
+        $this->assertCount(2, $doc['content'][0]['content']);
+        $this->assertSame($md, PageMarkdown::toMarkdown($doc));
+
+        $clean = Html::clean('<div data-type="columns" data-cols="3"><div data-type="column"><p>A</p></div></div><div data-type="columns" data-cols="9"><p>X</p></div>');
+        $this->assertStringContainsString('data-type="columns" data-cols="3"', $clean);
+        $this->assertStringContainsString('data-type="column"', $clean);
+        $this->assertStringNotContainsString('data-cols="9"', $clean);
+    }
 }

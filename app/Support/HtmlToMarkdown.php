@@ -79,6 +79,21 @@ class HtmlToMarkdown
 
             return $body === '' ? '> '.$tagLabel : '> '.$tagLabel."\n".self::indent($body, '> ');
         }
+        if ($tag === 'div' && $el->getAttribute('data-type') === 'columns') {
+            $parts = ['<!-- columns -->'];
+            foreach ($el->childNodes as $child) {
+                if ($child instanceof DOMElement && strtolower($child->tagName) === 'div' && $child->getAttribute('data-type') === 'column') {
+                    $parts[] = '<!-- column -->';
+                    $body = self::blocks($child);
+                    if ($body !== '') {
+                        $parts[] = $body;
+                    }
+                }
+            }
+            $parts[] = '<!-- /columns -->';
+
+            return implode("\n\n", $parts);
+        }
 
         return match ($tag) {
             'h1', 'h2', 'h3', 'h4', 'h5', 'h6' => str_repeat('#', (int) $tag[1]).' '.trim(self::inline($el)),

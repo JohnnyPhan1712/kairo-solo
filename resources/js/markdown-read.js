@@ -56,11 +56,18 @@ const md = new Marked({
     },
 });
 // Bỏ dòng trống marked thêm cuối khối code; ảnh đứng riêng một dòng là khối ảnh, không bọc trong đoạn (sinh đoạn trống)
+// Chuyển cặp chú thích <!-- columns --> / <!-- column --> / <!-- /columns --> về khối 2-3 cột cho Tiptap
 export const markdownHtml = (s) =>
     md
         .parse(noBom(s), { async: false })
         .replace(/\n<\/code><\/pre>/g, '</code></pre>')
-        .replace(/<p>(<img[^>]*>)<\/p>/g, '$1');
+        .replace(/<p>(<img[^>]*>)<\/p>/g, '$1')
+        .replace(/<!--\s*columns\s*-->([\s\S]*?)<!--\s*\/columns\s*-->/g, (_m, inner) => {
+            const rawCols = inner.split(/<!--\s*column\s*-->/).map((c) => c.trim()).filter((_, i) => i > 0);
+            if (rawCols.length < 2) return inner;
+            const cols = rawCols.length > 3 ? [rawCols[0], rawCols[1], rawCols.slice(2).join('\n')] : rawCols;
+            return `<div data-type="columns" data-cols="${cols.length}">${cols.map((c) => `<div data-type="column">${c || '<p></p>'}</div>`).join('')}</div>\n`;
+        });
 
 // Chữ dán vào có dáng Markdown? (một dấu * lẻ không tính, dễ nhầm với chữ thường)
 export const looksLikeMarkdown = (s) =>

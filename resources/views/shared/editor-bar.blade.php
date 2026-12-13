@@ -110,17 +110,17 @@
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.toggleHeaderRow()); close()">Toggle header row</button></li>
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.toggleHeaderColumn()); close()">Toggle header column</button></li>
                 <li class="my-1 border-t border-line"></li>
-                <li class="px-2 py-1">
-                    <div class="mb-1 text-[11px] font-semibold text-fg-3">Cell alignment</div>
-                    <div class="flex items-center gap-1">
+                <li role="none" class="px-2 py-1">
+                    <div aria-hidden="true" class="mb-1 text-[11px] font-semibold text-fg-3">Cell alignment</div>
+                    <div role="group" aria-label="Cell alignment" class="flex items-center gap-1">
                         @foreach (['left' => ['Align left', 'align-left'], 'center' => ['Align center', 'align-center'], 'right' => ['Align right', 'align-right']] as $ak => [$al, $ai])
                             <button type="button" role="menuitem" class="grid h-7 flex-1 place-items-center rounded border border-line text-fg-2 hover:bg-hover hover:text-fg" aria-label="{{ $al }}" title="{{ $al }}" @click="run((c) => c.setCellAttribute('align', '{{ $ak }}')); close()"><x-icon :name="$ai" :size="14" /></button>
                         @endforeach
                     </div>
                 </li>
-                <li class="px-2 py-1">
-                    <div class="mb-1 text-[11px] font-semibold text-fg-3">Cell color</div>
-                    <div class="rte-tbl-swatches">
+                <li role="none" class="px-2 py-1">
+                    <div aria-hidden="true" class="mb-1 text-[11px] font-semibold text-fg-3">Cell color</div>
+                    <div role="group" aria-label="Cell color" class="rte-tbl-swatches">
                         <button type="button" role="menuitem" class="rte-tbl-swatch is-clear" aria-label="Default cell background" title="Default" @click="run((c) => c.setCellAttribute('bg', null)); close()"><x-icon name="x" :size="11" /></button>
                         @foreach (['gray' => 'Gray', 'blue' => 'Blue', 'green' => 'Green', 'amber' => 'Amber', 'red' => 'Red', 'purple' => 'Purple', 'pink' => 'Pink', 'teal' => 'Teal'] as $bk => $bl)
                             <button type="button" role="menuitem" class="rte-tbl-swatch" data-bg="{{ $bk }}" aria-label="{{ $bl }} cell background" title="{{ $bl }}" @click="run((c) => c.setCellAttribute('bg', '{{ $bk }}')); close()"></button>
@@ -132,6 +132,23 @@
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.deleteColumn()); close()">Delete column</button></li>
                 <li class="my-1 border-t border-line"></li>
                 <li><button type="button" role="menuitem" class="{{ $item }} text-danger" @click="run((c) => c.deleteTable()); close()"><x-icon name="trash-2" :size="15" />Delete table</button></li>
+            </ul>
+        </x-popover>
+    </template>
+    {{-- Columns tools, while the cursor is inside a 2-3 column layout --}}
+    <template x-if="is('columns')">
+        <x-popover panel-class="w-48 p-1">
+            <x-slot:trigger>
+                <button type="button" class="ml-1 flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-fg-2 hover:bg-hover hover:text-fg" @click="toggle()" :aria-expanded="open" aria-haspopup="menu"><x-icon name="columns-2" :size="15" />Columns<x-icon name="chevron-down" :size="14" class="text-fg-3" /></button>
+            </x-slot:trigger>
+            <ul role="menu" aria-label="Columns">
+                <li><button type="button" role="menuitemradio" :aria-checked="is('columns', { cols: 2 })" class="{{ $item }}" @click="run((c) => c.setColumnCount(2)); close()"><x-icon name="check" :size="14" class="text-fg-2" x-bind:class="!is('columns', { cols: 2 }) && 'invisible'" />2 columns</button></li>
+                <li><button type="button" role="menuitemradio" :aria-checked="is('columns', { cols: 3 })" class="{{ $item }}" @click="run((c) => c.setColumnCount(3)); close()"><x-icon name="check" :size="14" class="text-fg-2" x-bind:class="!is('columns', { cols: 3 }) && 'invisible'" />3 columns</button></li>
+                <li class="my-1 border-t border-line"></li>
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.unwrapColumns()); close()">Unwrap columns</button></li>
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.deleteCurrentColumn()); close()">Delete current column</button></li>
+                <li class="my-1 border-t border-line"></li>
+                <li><button type="button" role="menuitem" class="{{ $item }} text-danger" @click="run((c) => c.deleteColumns()); close()"><x-icon name="trash-2" :size="15" />Delete columns</button></li>
             </ul>
         </x-popover>
     </template>

@@ -111,4 +111,19 @@ const alignedTbl = {
     }],
 };
 assert.equal(toMarkdown(alignedTbl), '| L | C | R |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |\n');
+// Bố cục 2 cột 2 chiều qua HTML comment ẩn
+const colsDoc = {
+    type: 'doc',
+    content: [{
+        type: 'columns',
+        attrs: { cols: 2 },
+        content: [
+            { type: 'column', content: [p(t('Left'))] },
+            { type: 'column', content: [p(t('Right'))] },
+        ],
+    }],
+};
+const colsMd = toMarkdown(colsDoc);
+assert.equal(colsMd, '<!-- columns -->\n\n<!-- column -->\n\nLeft\n\n<!-- column -->\n\nRight\n\n<!-- /columns -->\n');
+assert.match(markdownHtml(colsMd), /<div data-type="columns" data-cols="2"><div data-type="column"><p>Left<\/p><\/div><div data-type="column"><p>Right<\/p><\/div><\/div>/);
 console.log('markdown.check.mjs: ok');

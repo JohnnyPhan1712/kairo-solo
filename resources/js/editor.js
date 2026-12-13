@@ -27,6 +27,8 @@ const BLOCKS = [
     { key: 'mention at person', label: 'Mention', icon: 'at-sign', group: 3, run: (c) => c.insertContent('@') }, // "@" mở danh sách người
     { key: 'emoji', label: 'Emoji', icon: 'smile', group: 3, emoji: true },
     { key: 'table', label: 'Table', icon: 'table', group: 4, run: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) },
+    { key: '2 columns two layout', label: '2 columns', icon: 'columns-2', group: 4, run: (c) => c.insertColumns(2) },
+    { key: '3 columns three layout', label: '3 columns', icon: 'columns-3', group: 4, run: (c) => c.insertColumns(3) },
     { key: 'divider hr', label: 'Divider', icon: 'separator-horizontal', group: 4, run: (c) => c.setHorizontalRule() },
     { key: 'quote', label: 'Quote', icon: 'text-quote', group: 4, run: (c) => c.toggleBlockquote() },
     { key: 'callout note tip warning caution alert', label: 'Callout', icon: 'info', group: 4, run: (c) => c.toggleCallout() },
