@@ -1,6 +1,6 @@
 # UX & MCP Polish (8 Workstreams)
 
-- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 7/9
+- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 8/9
 - Mục tiêu: Hoàn thành trọn vẹn 8 workstream nâng cấp trải nghiệm tổ chức việc, tài khoản, Gantt 2D drag, hiệu năng chuyển tab, Page editor kiểu Notion, hướng dẫn kết nối MCP, tool `read_link` đa phương thức và tool MCP cá nhân hóa field/view dự án.
 - Không làm: Không đụng `D:\Workspace\Projects\task-management-website`, không push lên repo nhóm, không deploy lên server online.
 
@@ -29,7 +29,7 @@
   - Bối cảnh: Luôn hiện thẻ hướng dẫn kết nối nhanh MCP gọn gàng trong `resources/views/account/apps.blade.php` bất kể đã có ứng dụng ủy quyền hay chưa, copy URL `/mcp` 1 chạm + lệnh cấu hình ngắn cho Claude.ai, Claude Code CLI và local MCP client.
   - File: `resources/views/account/apps.blade.php`, `ConnectedAppsTest`, `14-mcp.md`.
   - Xong khi: Hiển thị gọn, sáng/tối & mobile đẹp, test xanh.
-- [ ] 7. MCP `read_link` Tool (Zero-Discovery, Token-Budgeted Multimodal Context)
+- [x] 7. MCP `read_link` Tool (Zero-Discovery, Token-Budgeted Multimodal Context)
   - Bối cảnh: Tạo `App\Mcp\Tools\ReadLinkTool` nhận URL nội bộ Kairo (task/page), chống SSRF/IDOR tuyệt đối (Policy container + `AttachmentPolicy::view` từng ảnh), đo thực nghiệm GD downsampling (WebP vs JPEG, 1024/1280/1568, q 75–85) trên ảnh chụp Kairo thật, giữ khung chống prompt injection BR14.09.
   - File: `app/Mcp/Tools/ReadLinkTool.php`, `app/Mcp/Servers/KairoServer.php`, `app/Support/*` (nếu tách helper), tests & `14-mcp.md`.
   - Xong khi: Benchmark hoàn tất, chống SSRF/IDOR/GD test xanh.

@@ -22,7 +22,7 @@ MD)]
 class KairoServer extends Server
 {
     // mọi tool vừa một trang tools/list (mặc định 15)
-    public int $defaultPaginationLength = 50;
+    public int $defaultPaginationLength = 100;
 
     protected array $tools = [
         Tools\GetMeTool::class,
@@ -67,6 +67,7 @@ class KairoServer extends Server
         Tools\GetMeetingTool::class,
         Tools\AcceptMeetingSuggestionsTool::class,
         Tools\GetProjectReportTool::class,
+        Tools\ReadLinkTool::class,
     ];
 
     // Đợt 3: lời dặn có sẵn (slash command trong Claude)
