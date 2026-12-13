@@ -198,6 +198,42 @@
 }
 
 @layer components {
+    /* Giữ nguyên DOM các tab đã mở nhưng ẩn khỏi bố cục, vẽ lại và a11y để chuyển tab < 50 ms (WS4) */
+    .tab-inactive {
+        content-visibility: hidden !important;
+        contain: strict !important;
+        position: absolute !important;
+        inset: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        z-index: -1 !important;
+    }
+    /* Trì hoãn bố cục/vẽ các hàng & thẻ ngoài khung nhìn; tự gỡ contain khi mở popover/date-picker hoặc đang kéo thanh Gantt */
+    .task-row {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 36px;
+    }
+    .task-row:has(.dp-open, [data-pop-open]) {
+        content-visibility: visible;
+        contain: none;
+    }
+    .board-card {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 96px;
+    }
+    .board-card:has(.dp-open, [data-pop-open]) {
+        content-visibility: visible;
+        contain: none;
+    }
+    [data-tl-row] > [data-tl-left] {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 36px;
+    }
+    [data-tl-row]:has(.dp-open, [data-pop-open], [data-open]) > [data-tl-left] {
+        content-visibility: visible;
+        contain: none;
+    }
+
     /* Route ink: set data-route="1..16" on any element, children read --ink. */
     [data-route='1'], .route-1 { --ink: var(--r1); }
     [data-route='2'], .route-2 { --ink: var(--r2); }

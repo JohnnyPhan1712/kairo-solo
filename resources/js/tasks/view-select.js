@@ -86,7 +86,7 @@ export default () => ({
         this.scrollRow(t);
     },
     scrollRow(t) {
-        this.$nextTick(() => [...document.querySelectorAll(`[data-row="${t.id}"]`)].find((el) => el.offsetParent)?.scrollIntoView({ block: 'nearest' }));
+        this.$nextTick(() => [...document.querySelectorAll(`[data-row="${t.id}"]`)].find((el) => el.offsetParent && !el.closest('[inert]'))?.scrollIntoView({ block: 'nearest' }));
     },
     // Hàng con (dưới việc cha) hay hàng riêng của việc (My tasks có hàng riêng cho việc con của mình)
     nested(t) {
@@ -118,7 +118,7 @@ export default () => ({
     newRow(t, above, sub) {
         this.commitEdit(t);
         if (!sub) return this.startAddAt({ t, above });
-        const subs = [...document.querySelectorAll(`[data-row="${t.id}"]`)].map((el) => el.offsetParent && el.closest('[aria-label^="Subtasks of"]')).find(Boolean);
+        const subs = [...document.querySelectorAll(`[data-row="${t.id}"]`)].map((el) => el.offsetParent && !el.closest('[inert]') && el.closest('[aria-label^="Subtasks of"]')).find(Boolean);
         this.$nextTick(() => subs?.querySelector('input[name=sub]')?.focus());
     },
     startAddAt(a) {
@@ -630,7 +630,7 @@ export default () => ({
             if (!this.subsOpen(t)) this.toggle('subFlip', t.id);
             this.$nextTick(() => {
                 const sel = this.type === 'list' ? `[aria-label="Subtasks of ${CSS.escape(t.title)}"] input[name=sub]` : `input[aria-label="Add a subtask to ${CSS.escape(t.title)}"]`;
-                const el = [...document.querySelectorAll(sel)].find((x) => x.offsetParent);
+                const el = [...document.querySelectorAll(sel)].find((x) => x.offsetParent && !x.closest('[inert]'));
                 if (el) return el.focus();
                 this.panel = t.id;
                 this.$nextTick(() => document.getElementById('sub-' + t.id)?.focus());

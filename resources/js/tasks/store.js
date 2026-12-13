@@ -4,6 +4,17 @@ import { pickDrive } from './drive.js';
 import { pad, iso, stamp, clone, flip, MONTHS, WEEKDAYS, DAY, dayNum, dayIso, webUrl, fileKind, FILE_ICONS, isPageLink, isHtml, fmtSize, planOf, FIELD_TYPES, fmtNumber, parseNumber, toastOf, autoInk, snapshot, changedOf, undoValues } from './helpers.js';
 
 export default function register(Alpine, cfg) {
+    // Chỉ mục O(1) theo id cho st.get(id), tránh quét tuyến tính O(N) toàn bộ reactive items (WS4)
+    let byId = new Map();
+    let byIdLen = -1;
+    let byIdDirty = true;
+    const rebuildById = (items) => {
+        byId = new Map();
+        byIdLen = items.length;
+        byIdDirty = false;
+        for (let i = 0; i < items.length; i++) byId.set(items[i].id, items[i]);
+    };
+
     Alpine.store('tasks', {
         me: cfg.me,
         meId: String(cfg.meId ?? ''),
@@ -25,6 +36,9 @@ export default function register(Alpine, cfg) {
         seq: 5000,
 
         get(id) {
+            if (byIdDirty || byIdLen !== this.items.length) rebuildById(this.items);
+            const hit = byId.get(id);
+            if (hit !== undefined) return hit;
             return this.items.find((t) => t.id === id);
         },
         project(code) {
@@ -842,6 +856,12 @@ ${(t.comments || []).length ? `<h2>Comments</h2>${t.comments.map((c) => `<div cl
     // The rule a CHECK constraint keeps on tasks: a start date needs a due date on or after it, and a milestone has none.
     // Whatever breaks it (a due date moved before the start, cleared, a task made a milestone) drops the start date.
     Alpine.effect(() => {
-        for (const t of Alpine.store('tasks').items) if (t.start && (t.milestone || !t.due || t.start.slice(0, 10) >= t.due.slice(0, 10))) t.start = '';
+        const items = Alpine.store('tasks').items;
+        items.length;
+        byIdDirty = true;
+        for (const t of items) {
+            t.id;
+            if (t.start && (t.milestone || !t.due || t.start.slice(0, 10) >= t.due.slice(0, 10))) t.start = '';
+        }
     });
 }

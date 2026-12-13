@@ -25,11 +25,11 @@ export default () => ({
         return this.tlDays * this.dayW;
     },
     tlX(day) {
-        return (dayNum(day) - this.tlStart) * this.dayW;
+        return (dayNum(day) - this.tabData.tlStart) * this.tabData.tlDayW;
     },
     get tlNowX() {
         const n = this.st.now;
-        return this.tlX(iso(n)) + ((n.getHours() * 60 + n.getMinutes()) / 1440) * this.dayW;
+        return this.tlX(iso(n)) + ((n.getHours() * 60 + n.getMinutes()) / 1440) * this.tabData.tlDayW;
     },
     // The header (tlHeader), made again only when the axis or the zoom changes: several bindings read it on every render
     get tlHead() {
@@ -60,7 +60,7 @@ export default () => ({
                 for (const t of sg ? sg.tasks : g.tasks) {
                     rows.push({ key: t.id, kind: 'task', t, g, sg, y }); // g, sg: the group and subgroup, for reordering (BR04.02)
                     y += 36;
-                    if (!t.subtasks.length || !this.subsOpen(t)) continue;
+                    if (!t.subtasks.length || !this.tlSubsOpen(t)) continue;
                     // 2026-11-22 (Asana's Gantt): a subtask is a task row of its own (bar, ends, link dots, arrows, columns),
                     // indented under its parent; sub: true keeps it out of the section order. One not yet saved (no item
                     // in the store) shows its name only. Then "Add subtask".
@@ -94,9 +94,10 @@ export default () => ({
         const pv = this.tlPreview?.preview?.[t.id];
         const s = this.st.span(pv ? { ...t, start: pv.start, due: pv.due } : t);
         if (!s) return null;
-        if (t.milestone) return { ms: true, x: this.tlX(s.to) + this.dayW / 2 };
+        const dw = this.tabData.tlDayW;
+        if (t.milestone) return { ms: true, x: this.tlX(s.to) + dw / 2 };
         const x = this.tlX(s.from);
-        return { x, w: Math.max(this.tlX(s.to) + this.dayW - x, 6) };
+        return { x, w: Math.max(this.tlX(s.to) + dw - x, 6) };
     },
     tlDragY(t) {
         return this.tlPreview?.ids?.includes(t.id) ? this.tlPreview.dyPx || 0 : 0;
@@ -131,17 +132,18 @@ export default () => ({
     },
     // G4: the task's dates on the baseline day as a thin grey bar (a diamond for a milestone); null when it had none
     tlBaseBar(t) {
-        const b = this.tlOpts.showBaseline !== false && this.tlBase[t.id];
+        const b = this.tabData.tlBaseOn && this.tlBase[t.id];
         const s = b && this.st.span(b);
         if (!s) return null;
+        const dw = this.tabData.tlDayW;
         const x = this.tlX(s.from);
-        const label = 'Baseline (' + this.st.fmtDue(this.tlOpts.baseline) + '): ' + (b.start ? this.st.fmtSpan(b) : this.st.fmtDue(b.due)); // not "Yesterday": a fixed day
-        return t.milestone ? { ms: true, x: this.tlX(s.to) + this.dayW / 2, label } : { x, w: Math.max(this.tlX(s.to) + this.dayW - x, 6), label };
+        const label = 'Baseline (' + this.st.fmtDue(this.tabData.tlBaseline) + '): ' + (b.start ? this.st.fmtSpan(b) : this.st.fmtDue(b.due)); // not "Yesterday": a fixed day
+        return t.milestone ? { ms: true, x: this.tlX(s.to) + dw / 2, label } : { x, w: Math.max(this.tlX(s.to) + dw - x, 6), label };
     },
     // One arrow per link, from the end of the task waited for to the start of the one that waits. With room it turns
     // down right after the first task, otherwise it loops back along the row border. bad: red (conflict).
-    get tlArrows() {
-        const rows = new Map(this.tlRows.filter((r) => r.kind === 'task').map((r) => [r.t.id, r])); // subtasks too
+    tlArrowsOf(list) {
+        const rows = new Map(list.filter((r) => r.kind === 'task').map((r) => [r.t.id, r])); // subtasks too
         const ends = (r) => {
             const b = this.tlBar(r.t);
             const dy = this.tlDragY(r.t);
@@ -167,6 +169,9 @@ export default () => ({
             }
         }
         return out;
+    },
+    get tlArrows() {
+        return this.tlArrowsOf(this.tlRows);
     },
     // Xác định đích thả dọc khi kéo thanh Gantt (tương đương kéo hàng ở bảng trái, giữ bất biến việc cha / việc con).
     tlRowAt(clientY, moving, isSub) {

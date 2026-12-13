@@ -3,6 +3,7 @@
 > Cắt gọn 2026-12-13: mỗi mục chỉ còn trạng thái + con trỏ. Chi tiết xem `git log`, `git log -- docs/tien-trinh.md` (bản dài; đường dẫn cũ trước 2026-12-13), `docs/agent/nghiep-vu/`, `docs/agent/kien-truc-code.md`, `docs/agent/quyet-dinh.md`.
 
 ## Đang ở đâu
+- **Đang dở trên nhánh `feat/ux-mcp-polish` (kế hoạch `docs/agent/ke-hoach/2026-12-13-ux-mcp-polish.md`):** xong và đã commit 4/8 workstream (WS1 `ViewService` + section reorder/hide, WS2 bật lại đăng ký + bỏ admin tạo tài khoản & `must_change_password`, WS3 kéo thả dọc/2D thanh Gantt, WS4 tối ưu chuyển tab warm p50 ~18–26 ms / p95 ~44–60 ms trên 150 việc). Còn WS5 (bảng Notion + rà soát Page editor), WS6 (hướng dẫn kết nối MCP luôn hiện), WS7 (tool MCP `read_link` đa phương thức), WS8 (tool MCP field/view dự án) + kiểm thử toàn diện & gộp `main`.
 - **Giai đoạn 6:** dùng thử, cải tiến theo yêu cầu người dùng gửi trong chat. Giai đoạn 1–5 xong. Báo cáo ngừng cập nhật từ 2026-11-25; tính năng mới không đưa vào báo cáo.
 - **Số liệu kiểm mới nhất (2026-12-13):** CI `47f3938` xanh cả `test` (Pint, Larastan, PHPUnit 872, `composer audit`, `npm audit`) lẫn `e2e` (90 test); lần xanh đầu từ 2026-12-06. Cách chạy ở skill `kiem-kairo` (có mục kiểm CI sau push).
 - **Bản online** `https://kairo-mail.tech` (Azure Nhật Bản `52.246.177.3`, Mailgun; `docs/agent/trien-khai.md`). Deploy mới nhất `cfd9735` (2026-12-07). Sao lưu CSDL: `/var/backups/kairo`, cron `mysqldump` 03:30 UTC.
@@ -35,7 +36,6 @@
 
 ## Để sau (chỉ làm khi người dùng tự báo, không xếp vào kế hoạch)
 - Draft with AI ở trang soạn Status update (2026-11-30).
-- Hiệu năng đổi tab My tasks/Project (đã đo 150–950 ms vì List, Board, Timeline, Calendar luôn trong DOM): chỉ vẽ view đang mở (`x-if`, giữ vị trí cuộn).
 - Embed link trong editor (menu "/"); dự án đã có tab Embed.
 - Đăng nhập Google: người dùng tạo OAuth Client ID (redirect `/auth/google/callback`), agent cài `laravel/socialite`, gắn tài khoản theo email.
 - Schedule tự dàn theo estimate ("Plan my day", "Replan from now"); tra cách Super Productivity làm trước.

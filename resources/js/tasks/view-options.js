@@ -643,7 +643,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         return [{ name: f.type === 'date' ? this.st.fmtDue(v) : f.type === 'number' ? fmtNumber(v, f.format) : String(v), color: 0 }];
     },
     boardSubsOpen(t) {
-        return (this.board.subtasks === 'expanded') !== this.subFlip.includes(t.id);
+        return (this.tabData.boardSubtasks === 'expanded') !== this.subFlip.includes(t.id);
     },
 
     // ---- Timeline options (plan 10): its table's columns, in cfg.timeline
@@ -673,7 +673,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         return [['section', this.sectionField.name], ...this.customFields.filter((f) => f.type === 'single_select').map((f) => [f.id, f.name])];
     },
     calColor(t) {
-        const f = this.calOpts.colorBy && this.fieldOf(this.calOpts.colorBy);
+        const f = this.tabData.calColorField;
         const o = f && f.options.find((x) => x.id === t.values[f.id]);
         return o ? o.color : null;
     },
@@ -696,7 +696,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
     },
     // The color of the task's option in the chosen field; null keeps the project's color
     tlColor(t) {
-        const f = this.tlOpts.colorBy && this.fieldOf(this.tlOpts.colorBy);
+        const f = this.tabData.tlColorField;
         const o = f && f.options.find((x) => x.id === t.values[f.id]);
         return o ? o.color : null;
     },
@@ -724,7 +724,10 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         return this.tasks.some((t) => t.subtasks.length);
     },
     subsOpen(t) {
-        return (this.cfg.subtasks === 'expanded') !== this.subFlip.includes(t.id);
+        return (this.tabData.listSubtasks === 'expanded') !== this.subFlip.includes(t.id);
+    },
+    tlSubsOpen(t) {
+        return (this.tabData.tlSubtasks === 'expanded') !== this.subFlip.includes(t.id);
     },
     // 2026-12-01, như Asana: việc con (List, Board, Gantt) cũng qua bộ lọc; việc con bị ẩn gom thành dòng "Load more subtasks",
     // bấm thì hiện hết. Việc cha không khớp thì cả cây ẩn (đã có: chỉ việc cha khớp mới vẽ). My tasks giữ nguyên.
@@ -737,7 +740,7 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
     },
     // Như Asana: việc cha đang thu gọn hiện tổng phút của nó và mọi việc con (Estimated, Actual); mở ra thì mỗi dòng giờ riêng
     rolled(t, key) {
-        return t.subtasks.length && !this.subsOpen(t) && this.cfg.subTotals !== false ? this.st.sumMins(t, key) : t[key] || 0;
+        return t.subtasks.length && !this.subsOpen(t) && this.tabData.listSubTotals ? this.st.sumMins(t, key) : t[key] || 0;
     },
     // Dòng tổng ở hàng Add task cuối mỗi nhóm (như Asana): Estimated, Actual, field số; mặc định Sum. Lưu theo view: cfg.totals[cột],
     // cfg.subTotals (false = Hide subtask totals: dòng việc cha và tổng chỉ tính giờ của chính việc)
@@ -746,14 +749,14 @@ small{color:#888;font-weight:400}table{border-collapse:collapse;width:100%}th,td
         return c.key === 'estimate' || c.key === 'actual' || c.field?.type === 'number';
     },
     totalKind(c) {
-        return (this.cfg.totals || {})[c.key] || 'sum';
+        return this.tabData.listTotals[c.key] || 'sum';
     },
     setTotal(c, kind) {
         this.cfg.totals = { ...(this.cfg.totals || {}), [c.key]: kind };
     },
     total(g, c) {
         const kind = this.totalKind(c);
-        const subs = this.cfg.subTotals !== false;
+        const subs = this.tabData.listSubTotals;
         const val = (t) => (c.field ? t.values[c.key] : c.key === 'actual' && !this.st.timed(t) ? null : (subs ? this.st.sumMins(t, c.key) : t[c.key]) || null);
         const v = aggregate(g.tasks.map(val), kind);
         if (v === null) return '';

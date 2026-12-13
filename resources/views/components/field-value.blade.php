@@ -43,7 +43,7 @@
             {{-- Enter (or Create) makes the option and picks it; only for who may edit the field --}}
             <div x-data="{ q: '', get text() { return this.q.trim() }, get low() { return this.text.toLowerCase() },
                            add() { if (!this.text) return; $store.tasks.addOptionTo({{ $task }}, {{ $f }}, this.text); this.q = ''; if ({{ $f }}.type === 'single_select') close() } }"
-                 x-effect="open ? $nextTick(() => $refs.add.focus()) : (q = '')">
+                 x-effect="open ? $nextTick(() => $refs.add?.focus()) : (q = '')">
             <input x-ref="add" x-show="$store.tasks.canAddOption({{ $f }})" x-model="q" class="input mb-1 h-8" placeholder="Add an option..." aria-label="Add an option" maxlength="100" autocomplete="off" @keydown.enter.prevent.stop="add()">
             <ul role="listbox" :aria-label="{{ $f }}.name" :aria-multiselectable="{{ $f }}.type === 'multi_select'">
                 {{-- "—" = để trống như Asana (Section thì không được trống) --}}
@@ -82,7 +82,7 @@
                 </button>
             </x-slot:trigger>
             <div x-data="{ q: '', get found() { const on = [].concat({{ $v }} || []); const all = $store.tasks.pickList({{ $f }}); return [...$store.tasks.options({{ $f }}, on).filter((o) => !all.some((x) => x.id === o.id)), ...all].filter((o) => o.name.toLowerCase().includes(this.q.trim().toLowerCase())) } }"
-                 x-effect="open ? $nextTick(() => $refs.find.focus()) : (q = '')">
+                 x-effect="open ? $nextTick(() => $refs.find?.focus()) : (q = '')">
                 <input x-ref="find" x-model="q" class="input mb-1 h-8" placeholder="Name..." aria-label="Find a person" maxlength="100" autocomplete="off" @keydown.enter.prevent.stop="found.length && q.trim() && ($store.tasks.toggleValue({{ $task }}, {{ $f }}, found[0].id), q = '')">
                 <ul role="listbox" :aria-label="{{ $f }}.name" aria-multiselectable="true" class="max-h-64 overflow-auto">
                     <template x-for="o in found" :key="o.id">

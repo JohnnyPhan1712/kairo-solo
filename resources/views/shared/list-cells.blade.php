@@ -1,5 +1,5 @@
 {{-- One cell per visible column of a List row, in the view's order. `t` is the row's task: a task, or a subtask under its parent (2026-11-22). Included by shared/task-view; uses its $cell, $trig and $item. --}}
-<template x-for="c in visibleCols" :key="c.key">
+<template x-for="c in tabData.listCols" :key="c.key">
     <div class="{{ $cell }}" data-edit role="cell">
         <template x-if="c.key === 'assignee'">
             <x-popover class="w-full min-w-0" panel-class="w-60 p-1">

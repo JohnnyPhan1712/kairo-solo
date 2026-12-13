@@ -130,15 +130,17 @@ export default () => ({
         if (this.type === 'workload') return this.wlGo(this.wlToday);
         if (this.type !== 'timeline') return this.zoom === 'month' ? this.calGo(iso(this.st.now)) : (this.calAt = iso(this.st.now));
         const el = this.$refs.tl;
+        if (!el) return;
         el.scrollTo({ left: this.tlNowX - (el.clientWidth - this.tlLeft) / 4, behavior: smooth && !reduceMotion() ? 'smooth' : 'auto' });
         this.tlSeen();
     },
     tlSeen() {
         const el = this.$refs.tl;
         if (!el) return;
-        [this.tlVx, this.tlVw] = [el.scrollLeft, el.clientWidth];
+        if (this.tlVx !== el.scrollLeft) this.tlVx = el.scrollLeft;
+        if (this.tlVw !== el.clientWidth) this.tlVw = el.clientWidth;
         if (this.tlHold) return;
-        this.tlMid = this.tlStart + (el.scrollLeft + (el.clientWidth - this.tlLeft) / 2) / this.dayW;
+        this.tlMid = this.tabData.tlStart + (el.scrollLeft + (el.clientWidth - this.tabData.tlLeft) / 2) / this.tabData.tlDayW;
     },
     // A bar wholly out of view: -1 left of it, 1 right of it, 0 in view (or no bar)
     tlOff(t) {
@@ -146,7 +148,7 @@ export default () => ({
         if (!b || !this.tlVw) return 0;
         // A milestone counts its name after the diamond (about 7px a letter), so the button never covers it
         const [x, w] = b.ms ? [b.x - 9, 36 + t.title.length * 7] : [b.x, b.w];
-        return x + w < this.tlVx ? -1 : x > this.tlVx + this.tlVw - this.tlLeft ? 1 : 0;
+        return x + w < this.tlVx ? -1 : x > this.tlVx + this.tlVw - this.tabData.tlLeft ? 1 : 0;
     },
     // The grey bracket on a group's row (Asana's Gantt): from the first to the last day of its tasks with dates
     tlSpanBar(list) {
@@ -155,7 +157,7 @@ export default () => ({
         const from = spans.map((x) => x.from).sort()[0];
         const to = spans.map((x) => x.to).sort().pop();
         const fmt = (d) => this.st.fmtDue(d);
-        return { x: this.tlX(from), w: this.tlX(to) - this.tlX(from) + this.dayW, label: from === to ? fmt(to) : fmt(from) + ' – ' + fmt(to) };
+        return { x: this.tlX(from), w: this.tlX(to) - this.tlX(from) + this.tabData.tlDayW, label: from === to ? fmt(to) : fmt(from) + ' – ' + fmt(to) };
     },
     async tlCopyLink(t) {
         try {
@@ -208,7 +210,7 @@ export default () => ({
     // then room for "Add task".
     calRows(w) {
         const more = w.more.some(Boolean) ? 'auto ' : '';
-        return `${this.calCols}; grid-template-rows: ${this.zoom === 'month' ? '2.25rem' : '0.375rem'} ${'auto '.repeat(w.lanes)}${more}minmax(2.5rem, 1fr); min-height: ${this.zoom === 'month' ? '13rem' : '20rem'}`; // C2: a month week fits 4 tasks and "N more"
+        return `${this.tabData.calCols}; grid-template-rows: ${this.tabData.calZoom === 'month' ? '2.25rem' : '0.375rem'} ${'auto '.repeat(w.lanes)}${more}minmax(2.5rem, 1fr); min-height: ${this.tabData.calZoom === 'month' ? '13rem' : '20rem'}`; // C2: a month week fits 4 tasks and "N more"
     },
     // "N more" opens the whole week row in place, "Show less" folds it back (Asana's month calendar).
     calToggle(w) {

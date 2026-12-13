@@ -103,6 +103,12 @@ test('Gantt 2D bar drag: kéo ngang không PATCH giữa chừng, kéo dọc đ�
     await page.getByRole('menuitemradio', { name: 'Days' }).click();
     await page.getByRole('button', { name: 'Today', exact: true }).click();
     await expect(barA).toBeVisible();
+    // Chờ cuộn mượt của nút Today và tlRecenter ổn định để thanh nằm gọn trong khung nhìn
+    await expect.poll(async () => {
+        const b = await barA.boundingBox();
+        return !!b && b.x > 300 && b.x + b.width < 1180;
+    }).toBe(true);
+    await page.waitForTimeout(250);
 
     // 1. Kéo ngang thanh A (+80px = +2 ngày), giữ chuột 650ms giữa lúc kéo để chứng minh KHÔNG có PATCH giữa chừng
     let midDragPatches = 0;

@@ -1,6 +1,6 @@
 # UX & MCP Polish (8 Workstreams)
 
-- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 4/9
+- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 5/9
 - Mục tiêu: Hoàn thành trọn vẹn 8 workstream nâng cấp trải nghiệm tổ chức việc, tài khoản, Gantt 2D drag, hiệu năng chuyển tab, Page editor kiểu Notion, hướng dẫn kết nối MCP, tool `read_link` đa phương thức và tool MCP cá nhân hóa field/view dự án.
 - Không làm: Không đụng `D:\Workspace\Projects\task-management-website`, không push lên repo nhóm, không deploy lên server online.
 
@@ -17,7 +17,7 @@
   - Bối cảnh: Kéo thả dọc trực tiếp thanh việc (và mốc hình thoi) trên biểu đồ Gantt để đổi thứ tự (Custom order) và đổi section/nhóm, giữ mượt kéo ngang đổi ngày, resize mép, nối phụ thuộc, 1 toast Undo, không gây bão PATCH giữa lúc kéo.
   - File: `resources/views/shared/timeline.blade.php`, `resources/js/tasks/view-timeline.js`, `resources/js/tasks/view.js`, `resources/css/app.css`, `05-tien-do.md`, E2E test.
   - Xong khi: Kéo dọc + kéo ngang + resize + dependency mượt, E2E xanh.
-- [ ] 4. Tab-Switch Responsiveness Optimization (My tasks & Project)
+- [x] 4. Tab-Switch Responsiveness Optimization (My tasks & Project)
   - Bối cảnh: Viết benchmark Playwright có thể tái lập (100+ việc, việc con, custom field, page), so sánh (a) `x-if` lazy mount + phục hồi scroll vs (b) lazy keep-alive (`visited`) + reactivity-gated getters + `content-visibility: hidden`, chọn phương án đo tốt hơn đạt p95 < 50 ms.
   - File: `resources/views/shared/task-view.blade.php`, `resources/js/tasks/*`, `resources/css/app.css`, benchmark script & E2E assertion.
   - Xong khi: p95 < 50 ms, giữ vị trí cuộn, không hỏng desktop parity/mobile/axe.

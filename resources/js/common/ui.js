@@ -20,6 +20,7 @@ const place = (c, tries = 0) => {
 
 import { avIndex } from './utils.js';
 import { installLongPress } from './long-press.js';
+import { popManager } from './popover-manager.js';
 
 window.avIndex = avIndex; // read by <x-avatar-js>
 installLongPress();
@@ -50,12 +51,27 @@ export default function register(Alpine) {
         pos: '',
         held: false, // x-popover stay: the last press was inside
         right: opts.right === true,
+        stay: opts.stay === true,
+        _pm: null,
+        init() {
+            this._pm = {
+                root: this.$root,
+                stay: this.stay,
+                held: false,
+                pop: () => this.$refs.pop,
+                follow: () => this.follow(),
+                close: () => this.close(),
+            };
+        },
+        destroy() {
+            popManager.close(this._pm);
+        },
         toggle() {
             this.open ? this.close() : this.show();
         },
         show() {
             this.open = true;
-            this.$dispatch('popover-open', this.$root); // Đợt 26: popup khác (popover, date picker) tự đóng
+            if (this._pm) popManager.open(this._pm);
             this.$nextTick(() => place(this));
         },
         follow() {
@@ -63,6 +79,7 @@ export default function register(Alpine) {
         },
         close() {
             this.open = false;
+            popManager.close(this._pm);
         },
     }));
 }

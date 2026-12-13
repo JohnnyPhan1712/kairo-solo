@@ -219,7 +219,7 @@ export default () => ({
         this.docSel = [];
         this.renaming = x.key;
         this.$nextTick(() => {
-            const el = [...document.querySelectorAll('[data-rename]')].find((e) => e.offsetParent);
+            const el = [...document.querySelectorAll('[data-rename]')].find((e) => e.offsetParent && !e.closest('[inert]'));
             if (!el) return;
             el.value = x.name;
             el.focus();
@@ -481,7 +481,7 @@ export default () => ({
         return this.groupKey === 'category' || this.subKey === 'category';
     },
     canDragDoc(x) {
-        return this.docCatGrouped && this.st.canDoc(x.project) && this.renaming !== x.key;
+        return this.tabData.docCatGrouped && this.st.canDoc(x.project) && this.renaming !== x.key;
     },
     get docDragItems() {
         if (this.docDrag === null) return [];
