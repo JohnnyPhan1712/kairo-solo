@@ -77,10 +77,6 @@
             </template>
         </ul>
     </div>
-    <label x-show="['list', 'board', 'timeline'].includes(type) && groupField" class="mt-3 flex cursor-pointer items-center gap-3 border-t border-line pt-3 text-[13px]">
-        <span class="min-w-0 flex-1"><span class="block">Hide empty groups</span><span class="block text-[12px] text-fg-3">Automatically hide sections or groups with no matching tasks.</span></span>
-        <input type="checkbox" role="switch" class="switch" :checked="!!cfg.hideEmpty" @change="cfg.hideEmpty = $event.target.checked">
-    </label>
 @endif
 
 @if ($part === 'sorts')

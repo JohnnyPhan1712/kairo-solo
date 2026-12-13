@@ -189,14 +189,6 @@
             </template>
         </div>
 
-        {{-- Nút bật/tắt nhanh Hide empty groups khi đang lọc hoặc đã bật (dễ ẩn Done khi lọc Incomplete tasks) --}}
-        <button type="button" x-show="['list', 'board', 'timeline'].includes(type) && groupField && (activeFilters || q || cfg.hideEmpty)" x-cloak
-                class="qa-btn" :data-set="cfg.hideEmpty ? '' : null" :aria-pressed="!!cfg.hideEmpty"
-                @click="cfg.hideEmpty = !cfg.hideEmpty"
-                :title="cfg.hideEmpty ? 'Show empty groups' : 'Hide groups with no matching tasks'">
-            <x-icon name="eye-off" :size="15" /><span>Hide empty groups</span>
-        </button>
-
         {{-- Khôi phục các section/nhóm đã ẩn riêng trong view này (views.config.hiddenGroups) --}}
         <div x-show="['list', 'board', 'timeline'].includes(type) && hiddenGroupsList.length" x-cloak class="relative flex items-center" @click.outside="menu === 'hidden' && (menu = null)" @keydown.escape.stop="menu = null">
             <button type="button" class="qa-btn" data-set @click="toggleMenu('hidden')" :aria-expanded="menu === 'hidden'" aria-haspopup="dialog">

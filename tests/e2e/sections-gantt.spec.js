@@ -55,14 +55,19 @@ test('Section reorder (List & Board), Hide in this view + Hidden (N), và Hide e
     await expect(page.getByRole('button', { name: /Hidden \(/ })).toHaveCount(0);
     await expect(boardHeads.filter({ hasText: hiddenLabel.trim() })).toHaveCount(1);
 
-    // 4. Lọc Incomplete tasks -> hiện nút nổi bật `Hide empty groups` ngay trên thanh công cụ
+    // 4. Lọc Incomplete tasks -> thanh công cụ không hiện nút `Hide empty groups` rời; bật công tắc trong Options › Group
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
     await page.getByRole('button', { name: 'Incomplete tasks' }).click();
     await page.keyboard.press('Escape');
-    const hideEmptyBtn = page.getByRole('button', { name: 'Hide empty groups' });
-    await expect(hideEmptyBtn).toBeVisible();
-    await hideEmptyBtn.click();
-    await expect(hideEmptyBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Hide empty groups' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Options', exact: true }).click();
+    const optsPanel = page.getByRole('complementary', { name: 'View options' });
+    await optsPanel.getByRole('button', { name: /^Groups\b/ }).click();
+    const hideEmptySwitch = optsPanel.getByRole('switch', { name: 'Hide empty groups' });
+    await expect(hideEmptySwitch).toBeVisible();
+    await hideEmptySwitch.check();
+    await expect(hideEmptySwitch).toBeChecked();
 });
 
 test('Gantt 2D bar drag: kéo ngang không PATCH giữa chừng, kéo dọc đổi section + thứ tự, và kéo chéo 1 Undo', async ({ page }) => {
