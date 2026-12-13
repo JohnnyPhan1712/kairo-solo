@@ -1,7 +1,7 @@
 // Run: node resources/js/tasks.check.mjs
 // Links are only made from webUrl (plan 2.7, the editor's link button): it must never let a script URL through.
 import assert from 'node:assert/strict';
-import { aggregate, tlAxis, tlHeader, isoWeek, criticalPath, autoDates, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, fmtNumber, isHtml, listOrder, matchDate, matchNumber, matchOptions, matchText, migrateTab, moveKey, parseNumber, ruleActive, webUrl } from './tasks/helpers.js';
+import { aggregate, tlAxis, tlHeader, isoWeek, criticalPath, autoDates, dayNum, foldMatch, snapshot, changedOf, undoValues, pending, calFold, dateBucket, fileKind, filterRule, fmtNumber, isHtml, isTaskOwner, listOrder, matchDate, matchNumber, matchOptions, matchText, migrateTab, moveKey, parseNumber, ruleActive, webUrl } from './tasks/helpers.js';
 
 assert.equal(webUrl('https://laravel.com/docs'), 'https://laravel.com/docs');
 assert.equal(webUrl('tiptap.dev/docs'), 'https://tiptap.dev/docs');
@@ -249,3 +249,10 @@ assert.equal(aggregate([2, 5], 'max'), 5);
 assert.equal(aggregate([2, 5], 'none'), null);
 assert.equal(aggregate([null, ''], 'sum'), null);
 assert.equal(aggregate([1], 'bogus'), null);
+
+// Chủ tệp đính kèm: chỉ việc (Task) là true; Project có status/due, Page và mine phải false
+assert.equal(isTaskOwner({ id: 7, status: 'todo', milestone: false, files: [] }), true);
+assert.equal(isTaskOwner({ code: '1', name: 'P', status: 'on_track', due: '2026-12-20', files: [] }), false);
+assert.equal(isTaskOwner({ id: 3, scope: '1', content: '', files: [] }), false);
+assert.equal(isTaskOwner({ files: [] }), false);
+assert.equal(isTaskOwner(null), false);

@@ -476,3 +476,5 @@ export const pending = () => {
     };
 };
 export const toastOf = (detail) => window.dispatchEvent(new CustomEvent('app-toast', { detail }));
+// Phân biệt chủ tệp đính kèm là Task với Project (cũng có status), Page (có content) hay mine ({ files })
+export const isTaskOwner = (owner) => !!owner && !('code' in owner) && 'milestone' in owner;

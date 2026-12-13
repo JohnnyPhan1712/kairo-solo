@@ -8,7 +8,7 @@ import registerTasks from '../tasks.js';
 import registerEditor from '../editor.js';
 import { savePage, saveOnExit, copyMine, choices } from './page-conflict.js';
 import { api, iso, keepAlive, stamp } from '../common/utils.js';
-import { pending } from '../tasks/helpers.js';
+import { isTaskOwner, pending } from '../tasks/helpers.js';
 
 const local = (when) => (when ? stamp(new Date(when)) : '');
 
@@ -677,7 +677,7 @@ export default function register(Alpine) {
     const post = (list, item, url, body, to) =>
         api('POST', url, body).then((j) => Object.assign(item, to(j)), (e) => (list.splice(list.indexOf(item), 1), fail(e)));
     const ownerUrl = (owner) =>
-        'status' in owner ? `/tasks/${owner.id}/attachments` : 'content' in owner ? `/pages/${owner.id}/attachments` : '/documents';
+        isTaskOwner(owner) ? `/tasks/${owner.id}/attachments` : 'content' in owner ? `/pages/${owner.id}/attachments` : '/documents';
 
     let saveTimer;
     window.taskSync = {
