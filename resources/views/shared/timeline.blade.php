@@ -98,13 +98,23 @@
                     {{-- Custom order (BR04.02): a task's cell on the left drags up or down, like a List row; the chart on the right keeps
                          its own drags (bar, ends, link dot), so the two never meet --}}
                     {{-- has .dp-open: only while the Dates picker is open (focus-within kept the row over the task panel); the picker opened in this cell sits over the sticky header (z-30) and the rows below --}}
-                    <div data-tl-left class="group/tlrow sticky left-0 z-20 flex shrink-0 has-[.dp-open]:z-40 has-[[data-open]]:z-40 items-center border-r border-line text-[13px]" :style="'width:' + tlLeft + 'px'"
-                         :draggable="r.kind === 'task' && canOrder" @dragstart="r.kind === 'task' && (drag = r.t.id, subDrag = !!r.sub)" @dragend="drag = over = rowOver = null; subDrag = false"
-                         @dragover.prevent="r.kind === 'task' && drag && rowAt($event, r.t, !r.sub)" @drop.prevent.stop="r.kind === 'task' ? (r.sub ? dropSub(r.t) : dropRow(r.t, r.g, r.sg)) : r.kind === 'subgroup' && drag && move(r.g.key, r.sg.key)"
-                         :class="[r.kind !== 'add' && 'border-b', r.kind === 'task' && (panel === r.t.id || pick === r.t.id || sel.includes(r.t.id)) ? 'bg-accent-soft' : r.kind === 'task' && tlHot === r.t.id ? 'bg-panel' : 'bg-bg', r.kind === 'task' && drag === r.t.id && 'opacity-50', r.kind === 'task' && rowOver && rowOver.id === r.t.id && drag !== r.t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]">
+                    <div data-tl-left :data-sec-head="r.kind === 'group' ? r.g.key : null" class="group/tlrow sticky left-0 z-20 flex shrink-0 has-[.dp-open]:z-40 has-[[data-open]]:z-40 items-center border-r border-line text-[13px]" :style="'width:' + tlLeft + 'px'"
+                         :draggable="(r.kind === 'task' && canOrder) || (r.kind === 'group' && bySection && canOrder && renaming !== r.g.key)"
+                         @dragstart="r.kind === 'task' ? (drag = r.t.id, subDrag = !!r.sub) : r.kind === 'group' && secDragStart($event, r.g.key)"
+                         @dragend="drag = over = rowOver = secDrag = secOver = null; subDrag = false"
+                         @dragover.prevent="secDrag ? (r.g && secAt($event, r.g.key, 'y')) : (r.kind === 'task' && drag && rowAt($event, r.t, !r.sub))"
+                         @drop.prevent.stop="secDrag ? (r.g && dropSection(r.g.key)) : r.kind === 'task' ? (r.sub ? dropSub(r.t) : dropRow(r.t, r.g, r.sg)) : r.kind === 'subgroup' && drag && move(r.g.key, r.sg.key)"
+                         :class="[r.kind !== 'add' && 'border-b', r.kind === 'task' && (panel === r.t.id || pick === r.t.id || sel.includes(r.t.id)) ? 'bg-accent-soft' : r.kind === 'task' && tlHot === r.t.id ? 'bg-panel' : 'bg-bg', r.kind === 'task' && drag === r.t.id && 'opacity-50', r.kind === 'group' && secDrag === r.g.key && 'opacity-50', r.kind === 'group' && secOver && secOver.id === r.g.key && secDrag !== r.g.key && (secOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]'), r.kind === 'task' && rowOver && rowOver.id === r.t.id && drag !== r.t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]">
                         {{-- Group (a section by default): the arrow folds its tasks away, a section's name renames in place, like the List --}}
                         <template x-if="r.kind === 'group'">
-                            <div class="flex min-w-0 flex-1 items-center gap-1 pl-2 pr-3 pt-1">
+                            <div class="flex min-w-0 flex-1 items-center gap-1 pl-1.5 pr-2 pt-1">
+                                <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="bySection && canOrder" x-bind:data-open="open ? '' : null">
+                                    <x-slot:trigger>
+                                        <button type="button" :data-sec-grip="r.g.key" class="grid h-6 w-4 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/tlrow:opacity-100 pointer-coarse:opacity-100 active:cursor-grabbing" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder section ' + r.g.label" title="Drag to reorder section, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
+                                    </x-slot:trigger>
+                                    <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover disabled:opacity-40" :disabled="!canShiftSection(r.g.key, -1)" @click="shiftSection(r.g.key, -1); close()"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button>
+                                    <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover disabled:opacity-40" :disabled="!canShiftSection(r.g.key, 1)" @click="shiftSection(r.g.key, 1); close()"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button>
+                                </x-popover>
                                 <button type="button" class="grid size-6 shrink-0 place-items-center rounded hover:bg-hover" @click="toggle('collapsed', r.g.key)" :aria-expanded="!collapsed.includes(r.g.key)" :aria-label="'Toggle ' + r.g.label">
                                     <x-icon name="chevron-down" :size="14" class="text-fg-3 transition-transform" x-bind:class="collapsed.includes(r.g.key) && '-rotate-90'" />
                                 </button>
@@ -112,6 +122,32 @@
                                 <span x-show="renaming !== r.g.key" class="truncate rounded px-1 text-[14px] font-semibold" :class="bySection && canOrder && 'cursor-text hover:bg-hover'" x-text="r.g.label" @click="bySection && canOrder ? startRename(sections.find(s => s.id === r.g.key)) : toggle('collapsed', r.g.key)" :title="bySection && canOrder ? 'Click to rename' : null"></span>
                                 <input data-rename-input x-show="renaming === r.g.key" x-cloak x-model="draft" @keydown.enter.prevent="rename()" @keydown.escape.stop="renaming = null; draft = ''" @blur="rename()" class="input h-7 min-w-0 flex-1" aria-label="Section name">
                                 <span class="text-[12px] text-fg-3 num" x-text="r.g.tasks.length"></span>
+                                <div class="ml-auto flex shrink-0 items-center opacity-0 focus-within:opacity-100 group-hover/tlrow:opacity-100 pointer-coarse:opacity-100">
+                                    <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="hideGroup(r.g.key)" :aria-label="'Hide ' + r.g.label + ' in this view'" title="Hide in this view"><x-icon name="eye-off" :size="14" /></button>
+                                    <x-popover panel-class="w-52 p-1" align="right" x-bind:data-open="open ? '' : null">
+                                        <x-slot:trigger>
+                                            <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="More section actions" title="More section actions"><x-icon name="ellipsis" :size="15" /></button>
+                                        </x-slot:trigger>
+                                        <ul role="menu">
+                                            <template x-if="bySection && canOrder">
+                                                <div class="contents">
+                                                    <li><button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="close(); startRename(sections.find(s => s.id === r.g.key))"><x-icon name="pencil" :size="15" class="text-fg-3" />Rename section</button></li>
+                                                    <li><button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="close(); startSection(r.g.key)"><x-icon name="plus" :size="15" class="text-fg-3" />Add section below</button></li>
+                                                    <li><button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover disabled:opacity-40" :disabled="!canShiftSection(r.g.key, -1)" @click="close(); shiftSection(r.g.key, -1)"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button></li>
+                                                    <li><button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover disabled:opacity-40" :disabled="!canShiftSection(r.g.key, 1)" @click="close(); shiftSection(r.g.key, 1)"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button></li>
+                                                    <li class="my-1 border-t border-line"></li>
+                                                </div>
+                                            </template>
+                                            <li><button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="close(); hideGroup(r.g.key)"><x-icon name="eye-off" :size="15" class="text-fg-3" />Hide in this view</button></li>
+                                            <template x-if="bySection && canOrder">
+                                                <div class="contents">
+                                                    <li class="my-1 border-t border-line"></li>
+                                                    <li><button type="button" role="menuitem" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] text-danger hover:bg-hover" @click="close(); removeSection(sections.find(s => s.id === r.g.key))"><x-icon name="trash-2" :size="15" />Delete section</button></li>
+                                                </div>
+                                            </template>
+                                        </ul>
+                                    </x-popover>
+                                </div>
                             </div>
                         </template>
                         {{-- Subgroup (2026-11-05): smaller and indented, its own fold; dropping a task here sets both fields --}}
@@ -294,6 +330,14 @@
                     </div>
                 </div>
             </template>
+
+            {{-- Khi mọi nhóm đều đang ẩn ở view Gantt: hiện nút khôi phục rõ ràng ngay bảng trái --}}
+            <div x-show="groups.length === 0 && hiddenGroupsList.length > 0" x-cloak class="flex h-12">
+                <div data-tl-left class="sticky left-0 z-20 flex shrink-0 items-center gap-2 border-r border-b border-line bg-bg px-3 text-[13px] text-fg-2" :style="'width:' + tlLeft + 'px'">
+                    <x-icon name="eye-off" :size="14" class="text-fg-3" /><span class="truncate">All groups hidden</span>
+                    <button type="button" class="btn btn-sm ml-auto shrink-0" @click="showAllGroups()">Show all</button>
+                </div>
+            </div>
 
             {{-- "Add section" under the last group, like Asana (only when grouped by section); the new one goes last --}}
             <div x-show="bySection && canOrder" class="flex h-12">

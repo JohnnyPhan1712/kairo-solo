@@ -542,17 +542,26 @@ export default function register(Alpine) {
     // lô với lệnh xóa, để Undo trả lại đủ)
     function options(f, next, move = () => {}) {
         const old = new Map(f.options.map((o) => [o.id, o]));
+        const oldIds = [...old.keys()];
         quietly(() => {
             f.options.splice(0, f.options.length, ...next);
             move();
         });
-        for (const id of old.keys()) if (!next.some((o) => o.id === id)) optionOp(f, 'DELETE', `/${id}`, {});
+        for (const id of oldIds) if (!next.some((o) => o.id === id)) optionOp(f, 'DELETE', `/${id}`, {});
+        const expect = oldIds.filter((id) => next.some((o) => o.id === id));
         next.forEach((o, i) => {
             const was = old.get(o.id);
-            if (!was) return optionOp(f, 'POST', '', { id: o.id, name: o.name, color: o.color ?? 3, after: i ? next[i - 1].id : null });
+            if (!was) {
+                const after = i ? next[i - 1].id : null;
+                const at = after === null ? -1 : expect.indexOf(after);
+                expect.splice(at < 0 ? expect.length : at + 1, 0, o.id);
+                return optionOp(f, 'POST', '', { id: o.id, name: o.name, color: o.color ?? 3, after });
+            }
             const patch = { ...(was.name !== o.name ? { name: o.name } : {}), ...((was.color ?? 3) !== (o.color ?? 3) ? { color: o.color } : {}) };
             if (Object.keys(patch).length) optionOp(f, 'PATCH', `/${o.id}`, patch);
         });
+        const ids = next.map((o) => o.id);
+        if (expect.join() !== ids.join()) optionOp(f, 'PUT', '/order', { ids });
     }
 
     // ---- Tab view (UC04.02; rà soát L3, Đợt 18): so danh sách tab của trang với bản đã gửi (tabsSent) rồi gửi từng thay đổi

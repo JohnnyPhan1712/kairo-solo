@@ -181,6 +181,37 @@
             </div>
         </div>
 
+        {{-- Nút bật/tắt nhanh Hide empty groups khi đang lọc hoặc đã bật (dễ ẩn Done khi lọc Incomplete tasks) --}}
+        <button type="button" x-show="['list', 'board', 'timeline'].includes(type) && groupField && (activeFilters || q || cfg.hideEmpty)" x-cloak
+                class="qa-btn" :data-set="cfg.hideEmpty ? '' : null" :aria-pressed="!!cfg.hideEmpty"
+                @click="cfg.hideEmpty = !cfg.hideEmpty"
+                :title="cfg.hideEmpty ? 'Show empty groups' : 'Hide groups with no matching tasks'">
+            <x-icon name="eye-off" :size="15" /><span>Hide empty groups</span>
+        </button>
+
+        {{-- Khôi phục các section/nhóm đã ẩn riêng trong view này (views.config.hiddenGroups) --}}
+        <div x-show="['list', 'board', 'timeline'].includes(type) && hiddenGroupsList.length" x-cloak class="relative flex items-center" @click.outside="menu === 'hidden' && (menu = null)" @keydown.escape.stop="menu = null">
+            <button type="button" class="qa-btn" data-set @click="toggleMenu('hidden')" :aria-expanded="menu === 'hidden'" aria-haspopup="dialog">
+                <x-icon name="eye-off" :size="15" /><span class="num" x-text="'Hidden (' + hiddenGroupsList.length + ')'"></span>
+            </button>
+            <div x-cloak x-show="menu === 'hidden'" role="dialog" aria-label="Hidden groups" class="{{ $pop }} w-64 p-2">
+                <div class="mb-1.5 flex items-center px-1">
+                    <h2 class="text-[13px] font-semibold">Hidden in this view</h2>
+                    <button type="button" class="btn btn-quiet btn-sm ml-auto" @click="showAllGroups()">Show all</button>
+                </div>
+                <ul class="flex max-h-60 flex-col gap-0.5 overflow-y-auto">
+                    <template x-for="hg in hiddenGroupsList" :key="hg.key">
+                        <li class="flex items-center gap-2 rounded-md px-2 py-1 text-[13px] hover:bg-hover">
+                            <span x-show="hg.color && !bySection" class="dot-route shrink-0" :data-route="hg.color"></span>
+                            <span class="min-w-0 flex-1 truncate" x-text="hg.label"></span>
+                            <span class="text-[12px] text-fg-3 num" x-text="hg.tasks.length"></span>
+                            <button type="button" class="btn btn-quiet btn-sm shrink-0" @click="showGroup(hg.key)">Show</button>
+                        </li>
+                    </template>
+                </ul>
+            </div>
+        </div>
+
         @if ($project ?? null)<template x-if="type === 'workload'">@include('shared.workload-tools', ['after' => true])</template>@endif
         {{-- Options: the side panel with icon, name, columns, filters, sorts, groups, subtasks --}}
         <button type="button" class="qa-btn" @click="opts = opts ? null : 'main'; menu = null; panel = null; act = false" :aria-expanded="!!opts" aria-controls="view-options"><x-icon name="settings" :size="15" />Options</button>
@@ -222,10 +253,24 @@
         </template>
 
         <template x-for="g in groups" :key="g.key">
-            <section role="rowgroup" @dragover.prevent="groupField && (over = g.key)" @dragleave.self="over = null" @drop.prevent="move(g.key)" :class="over === g.key && drag ? 'bg-accent-soft/30' : ''" :aria-label="g.label">
-                <div x-show="groupKey !== 'none'" class="group relative flex h-12 items-center border-b border-line pt-1" role="row" @click.outside="menu === 'sec:' + g.key && (menu = null)">
+            <section role="rowgroup"
+                     @dragover.prevent="secDrag ? secAt($event, g.key, 'y') : (groupField && drag && (over = g.key))"
+                     @dragleave.self="over = null; secOver?.id === g.key && (secOver = null)"
+                     @drop.prevent="secDrag ? dropSection(g.key) : (drag && move(g.key))"
+                     :class="[over === g.key && drag && 'bg-accent-soft/30', secDrag === g.key && 'opacity-50', secOver && secOver.id === g.key && secDrag !== g.key && (secOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]"
+                     :aria-label="g.label">
+                <div x-show="groupKey !== 'none'" :data-sec-head="g.key" class="group relative flex h-12 items-center border-b border-line pt-1" role="row"
+                     :draggable="bySection && canOrder && renaming !== g.key"
+                     @dragstart.stop="secDragStart($event, g.key)" @dragend="secDrag = secOver = null"
+                     @click.outside="menu === 'sec:' + g.key && (menu = null)">
                     <div role="cell" class="contents">
-                    <x-icon name="grip-vertical" :size="14" class="absolute -left-5 text-fg-3 opacity-0 group-hover:opacity-100" x-show="bySection && canOrder" />
+                    <x-popover panel-class="w-44 p-1" class="absolute -left-5" x-show="bySection && canOrder">
+                        <x-slot:trigger>
+                            <button type="button" :data-sec-grip="g.key" class="grid h-6 w-4 cursor-grab place-items-center rounded text-fg-3 opacity-0 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 active:cursor-grabbing" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" :aria-label="'Reorder section ' + g.label" title="Drag to reorder section, or click for Move up / Move down"><x-icon name="grip-vertical" :size="14" /></button>
+                        </x-slot:trigger>
+                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover disabled:opacity-40" :disabled="!canShiftSection(g.key, -1)" @click="shiftSection(g.key, -1); close()"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button>
+                        <button type="button" class="flex h-8 w-full items-center gap-2 rounded px-2 text-[13px] hover:bg-hover disabled:opacity-40" :disabled="!canShiftSection(g.key, 1)" @click="shiftSection(g.key, 1); close()"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button>
+                    </x-popover>
                     {{-- The arrow folds the group; a section's name is renamed in place by clicking it, like Asana --}}
                     <button type="button" class="grid size-6 place-items-center rounded hover:bg-hover" @click="toggle('collapsed', g.key)" :aria-expanded="!collapsed.includes(g.key)" :aria-label="'Toggle ' + g.label">
                         <x-icon name="chevron-down" :size="14" class="text-fg-3 transition-transform" x-bind:class="collapsed.includes(g.key) ? '-rotate-90' : ''" />
@@ -235,27 +280,38 @@
                     <h2 x-show="renaming !== g.key" class="ml-1 rounded px-1 text-[16px] font-semibold" :class="bySection && canOrder && 'cursor-text hover:bg-hover'" x-text="g.label" @click="bySection && canOrder ? startRename(sections.find(s => s.id === g.key)) : toggle('collapsed', g.key)" :title="bySection && canOrder ? 'Click to rename' : null"></h2>
                     <input data-rename-input x-show="renaming === g.key" x-cloak x-model="draft" @keydown.enter.prevent="rename()" @keydown.escape.stop="renaming = null; draft = ''" @blur="rename()" class="input ml-2 w-60" aria-label="Section name">
                     <span class="ml-2 text-[12px] text-fg-3 num" x-text="g.tasks.length"></span>
-                    <template x-if="groupField && canOrder">
-                        <div class="ml-1 flex items-center opacity-0 focus-within:opacity-100 group-hover:opacity-100">
-                            <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="startAdd(g.key)" :aria-label="'Add task to ' + g.label" title="Add task"><x-icon name="plus" :size="15" /></button>
-                            <div class="relative" x-show="bySection">
-                                <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggleMenu('sec:' + g.key)" :aria-expanded="menu === 'sec:' + g.key" aria-haspopup="menu" aria-label="More section actions" title="More section actions"><x-icon name="ellipsis" :size="16" /></button>
-                                <ul x-cloak x-show="menu === 'sec:' + g.key" role="menu" class="{{ $popLeft }} min-w-52 p-1">
-                                    <li><button type="button" role="menuitem" class="{{ $item }}" @click="startRename(sections.find(s => s.id === g.key))"><x-icon name="pencil" :size="15" class="text-fg-3" />Rename section</button></li>
-                                    <li><button type="button" role="menuitem" class="{{ $item }}" @click="startSection(g.key)"><x-icon name="plus" :size="15" class="text-fg-3" />Add section below</button></li>
-                                    <li class="my-1 border-t border-line"></li>
-                                    <li><button type="button" role="menuitem" class="{{ $item }} text-danger" @click="removeSection(sections.find(s => s.id === g.key))"><x-icon name="trash-2" :size="15" />Delete section</button></li>
-                                </ul>
-                            </div>
+                    <div class="ml-1 flex items-center opacity-0 focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+                        <button type="button" x-show="groupField && canOrder" class="btn btn-quiet btn-icon btn-sm" @click="startAdd(g.key)" :aria-label="'Add task to ' + g.label" title="Add task"><x-icon name="plus" :size="15" /></button>
+                        <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="hideGroup(g.key)" :aria-label="'Hide ' + g.label + ' in this view'" title="Hide in this view"><x-icon name="eye-off" :size="15" /></button>
+                        <div class="relative">
+                            <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggleMenu('sec:' + g.key)" :aria-expanded="menu === 'sec:' + g.key" aria-haspopup="menu" aria-label="More section actions" title="More section actions"><x-icon name="ellipsis" :size="16" /></button>
+                            <ul x-cloak x-show="menu === 'sec:' + g.key" role="menu" class="{{ $popLeft }} min-w-52 p-1">
+                                <template x-if="bySection && canOrder">
+                                    <div class="contents">
+                                        <li><button type="button" role="menuitem" class="{{ $item }}" @click="startRename(sections.find(s => s.id === g.key))"><x-icon name="pencil" :size="15" class="text-fg-3" />Rename section</button></li>
+                                        <li><button type="button" role="menuitem" class="{{ $item }}" @click="startSection(g.key)"><x-icon name="plus" :size="15" class="text-fg-3" />Add section below</button></li>
+                                        <li><button type="button" role="menuitem" class="{{ $item }} disabled:opacity-40" :disabled="!canShiftSection(g.key, -1)" @click="shiftSection(g.key, -1)"><x-icon name="arrow-up" :size="15" class="text-fg-3" />Move up</button></li>
+                                        <li><button type="button" role="menuitem" class="{{ $item }} disabled:opacity-40" :disabled="!canShiftSection(g.key, 1)" @click="shiftSection(g.key, 1)"><x-icon name="arrow-down" :size="15" class="text-fg-3" />Move down</button></li>
+                                        <li class="my-1 border-t border-line"></li>
+                                    </div>
+                                </template>
+                                <li><button type="button" role="menuitem" class="{{ $item }}" @click="hideGroup(g.key)"><x-icon name="eye-off" :size="15" class="text-fg-3" />Hide in this view</button></li>
+                                <template x-if="bySection && canOrder">
+                                    <div class="contents">
+                                        <li class="my-1 border-t border-line"></li>
+                                        <li><button type="button" role="menuitem" class="{{ $item }} text-danger" @click="removeSection(sections.find(s => s.id === g.key))"><x-icon name="trash-2" :size="15" />Delete section</button></li>
+                                    </div>
+                                </template>
+                            </ul>
                         </div>
-                    </template>
+                    </div>
                     </div>
                 </div>
 
                 <div x-show="!collapsed.includes(g.key) || groupKey === 'none'">
                     {{-- Subgroup (plan 7): a smaller heading inside the group; dropping a task here sets both fields --}}
                     <template x-for="sg in (g.subs || [null])" :key="sg ? sg.key : '_'">
-                    <div @dragover.prevent="sg && subField && (over = g.key)" @drop.prevent.stop="sg ? move(g.key, sg.key) : move(g.key)">
+                    <div @dragover.prevent="secDrag ? secAt($event, g.key, 'y') : (sg && subField && drag && (over = g.key))" @drop.prevent.stop="secDrag ? dropSection(g.key) : (drag && (sg ? move(g.key, sg.key) : move(g.key)))">
                     <div x-show="sg" class="flex h-9 items-center gap-1 border-b border-line pl-5" role="row"><div role="cell" class="contents">
                         <button type="button" class="grid size-5 place-items-center rounded hover:bg-hover" @click="toggle('collapsed', g.key + '/' + (sg && sg.key))" :aria-expanded="!collapsed.includes(g.key + '/' + (sg && sg.key))" :aria-label="'Toggle ' + (sg && sg.label)">
                             <x-icon name="chevron-down" :size="13" class="text-fg-3 transition-transform" x-bind:class="collapsed.includes(g.key + '/' + (sg && sg.key)) ? '-rotate-90' : ''" />
@@ -270,7 +326,7 @@
                             <template x-if="addAt && addAt.t && addAt.t.id === t.id && addAt.above">@include('shared.add-at-row', ['pad' => 'pl-14'])</template>
                             {{-- Drag a row onto another one: above or below it (the accent line), in this or another group (BR04.02) --}}
                             <div data-task-item class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[12px]" :style="gridStyle" role="row" :data-row="t.id" :aria-current="(panel ?? pick) === t.id && 'true'" :draggable="canOrder && editing !== t.id" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
-                                 @dragover.prevent="drag && rowAt($event, t, true)" @drop.prevent.stop="dropRow(t, g, sg)"
+                                 @dragover.prevent="secDrag ? secAt($event, g.key, 'y') : (drag && rowAt($event, t, true))" @drop.prevent.stop="secDrag ? dropSection(g.key) : (drag && dropRow(t, g, sg))"
                                  :class="[drag === t.id && 'opacity-50', (panel ?? pick) === t.id && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.nest ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)" data-longpress @contextmenu="taskMenuAt($event, t)">
                                 {{-- Name: the arrow opens the subtasks, the circle completes the task, the text renames it, the icon (or the empty space) opens the details --}}
                                 <div class="-ml-4 flex min-w-0 items-center gap-1.5 pr-2" role="cell">
@@ -317,7 +373,7 @@
                                                 <div data-task-item class="task-row group/row row-hover grid h-9 cursor-pointer items-center border-b border-line text-[12px]" :style="gridStyle" role="row"
                                                      x-data="{ get t() { return Alpine.store('tasks').get(s.id) }, get cur() { return (panel ?? pick) === s.id && !(mode === 'my' && this.t.assignee === $store.tasks.me) } }" :data-row="t.id" :aria-current="cur && 'true'"
                                                      :draggable="canOrder && editing !== 's' + t.id" @dragstart="drag = t.id; subDrag = true" @dragend="drag = over = rowOver = null; subDrag = false"
-                                                     @dragover.prevent="drag && rowAt($event, t)" @drop.prevent.stop="dropSub(t)"
+                                                     @dragover.prevent="secDrag ? secAt($event, g.key, 'y') : (drag && rowAt($event, t))" @drop.prevent.stop="secDrag ? dropSection(g.key) : (drag && dropSub(t))"
                                                      :class="[drag === t.id && 'opacity-50', cur && 'row-cursor', sel.includes(t.id) && '!bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]')]" @mousedown="($event.shiftKey || $event.ctrlKey || $event.metaKey) && $event.preventDefault()" @click.capture="modClick($event, t)" @click="listClick($event, t)" data-longpress @contextmenu="taskMenuAt($event, t)">
                                                     <div class="flex min-w-0 items-center gap-1.5 pl-[26px] pr-2" role="cell">
                                                         <x-popover panel-class="w-44 p-1" class="w-4 shrink-0" x-show="canOrder">
@@ -408,7 +464,8 @@
         <button type="button" x-show="bySection && canOrder" class="mt-3 flex h-10 items-center gap-2 text-[16px] font-semibold text-fg-3 hover:text-fg-2" @click="startSection(sections[sections.length - 1].id)"><x-icon name="plus" :size="16" />Add section</button>
         {{-- P1 (2026-11-19): việc đã xong nạp theo trang --}}
         <template x-if="moreDone"><button type="button" class="btn btn-sm mt-4" :disabled="st.doneLoading" @click="window.taskSync.loadDone(scope)"><x-icon name="circle-check" :size="15" /><span x-text="st.doneLoading ? 'Loading…' : 'Load more completed tasks'"></span></button></template>
-        <x-empty x-show="total === 0 && (activeFilters || q)" x-cloak icon="filter" title="No tasks match these filters" text="Clear the filters to see all the tasks."><x-btn size="sm" @click="clearFilters()">Clear filters</x-btn></x-empty>
+        <x-empty x-show="groups.length === 0 && hiddenGroupsList.length > 0" x-cloak icon="eye-off" title="All groups are hidden in this view" text="Restore hidden sections or groups to see them again."><x-btn size="sm" @click="showAllGroups()">Show all hidden</x-btn></x-empty>
+        <x-empty x-show="total === 0 && (activeFilters || q) && !(groups.length === 0 && hiddenGroupsList.length > 0)" x-cloak icon="filter" title="No tasks match these filters" text="Clear the filters to see all the tasks."><x-btn size="sm" @click="clearFilters()">Clear filters</x-btn></x-empty>
     </div>
 </div>
 
@@ -416,8 +473,11 @@
 <div x-show="type === 'board'" x-cloak class="min-h-0 flex-1 overflow-auto p-6">
     <div x-show="!boardLanes.length" class="flex h-full min-w-max items-start gap-4">
         <template x-for="g in groups" :key="g.key">
-            <section class="flex max-h-full w-[300px] shrink-0 flex-col rounded-lg" :class="over === g.key && drag ? 'bg-accent-soft/30' : ''"
-                     @dragover.prevent="over = g.key" @dragleave.self="over = null" @drop.prevent="move(g.key)" :aria-label="g.label">
+            <section class="flex max-h-full w-[300px] shrink-0 flex-col rounded-lg"
+                     :class="[over === g.key && drag && 'bg-accent-soft/30', secDrag === g.key && 'opacity-50', secOver && secOver.id === g.key && secDrag !== g.key && (secOver.after ? 'shadow-[inset_-2px_0_0_var(--accent)]' : 'shadow-[inset_2px_0_0_var(--accent)]')]"
+                     @dragover.prevent="secDrag ? secAt($event, g.key, 'x') : (drag && (over = g.key))"
+                     @dragleave.self="over = null; secOver?.id === g.key && (secOver = null)"
+                     @drop.prevent="secDrag ? dropSection(g.key) : (drag && move(g.key))" :aria-label="g.label">
                 @include('shared.board-head')
                 <div class="mt-2 flex min-h-12 flex-col gap-2 overflow-y-auto">
                     <template x-for="t in g.tasks" :key="t.id">
@@ -445,7 +505,11 @@
     <div x-show="boardLanes.length" x-cloak class="min-w-max">
         <div class="sticky -top-6 z-20 -mt-6 flex gap-4 bg-bg pt-6 pb-2">
             <template x-for="g in groups" :key="g.key">
-                <div class="w-[300px] shrink-0">@include('shared.board-head')</div>
+                <div class="w-[300px] shrink-0 rounded-md"
+                     :class="[secDrag === g.key && 'opacity-50', secOver && secOver.id === g.key && secDrag !== g.key && (secOver.after ? 'shadow-[inset_-2px_0_0_var(--accent)]' : 'shadow-[inset_2px_0_0_var(--accent)]')]"
+                     @dragover.prevent="secDrag && secAt($event, g.key, 'x')"
+                     @dragleave.self="secOver?.id === g.key && (secOver = null)"
+                     @drop.prevent="secDrag && dropSection(g.key)">@include('shared.board-head')</div>
             </template>
         </div>
         <template x-for="lane in boardLanes" :key="lane.key">
@@ -477,7 +541,8 @@
         </template>
     </div>
     <template x-if="moreDone"><button type="button" class="btn btn-sm mt-4" :disabled="st.doneLoading" @click="window.taskSync.loadDone(scope)"><x-icon name="circle-check" :size="15" /><span x-text="st.doneLoading ? 'Loading…' : 'Load more completed tasks'"></span></button></template>
-    <x-empty x-show="total === 0 && (activeFilters || q)" x-cloak icon="filter" title="No tasks match these filters" text="Clear the filters to see all the tasks."><x-btn size="sm" @click="clearFilters()">Clear filters</x-btn></x-empty>
+    <x-empty x-show="groups.length === 0 && hiddenGroupsList.length > 0" x-cloak icon="eye-off" title="All groups are hidden in this view" text="Restore hidden sections or groups to see them again."><x-btn size="sm" @click="showAllGroups()">Show all hidden</x-btn></x-empty>
+    <x-empty x-show="total === 0 && (activeFilters || q) && !(groups.length === 0 && hiddenGroupsList.length > 0)" x-cloak icon="filter" title="No tasks match these filters" text="Clear the filters to see all the tasks."><x-btn size="sm" @click="clearFilters()">Clear filters</x-btn></x-empty>
 </div>
 
 {{-- CALENDAR (plan 2.4) with the "No date" tray on the right, and GANTT (type timeline, plan 2.5). --}}

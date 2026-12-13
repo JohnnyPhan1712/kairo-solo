@@ -111,4 +111,51 @@ class SectionOptionTest extends TestCase
         $this->postJson("/undo/$batch")->assertOk();
         $this->assertSame('hi', $task->fresh()->field_values[$id]);
     }
+
+    /** Đổi thứ tự section/option (PUT /fields/{field}/options/order): kiểm version 409, đủ danh sách id, quyền và kiểu field. */
+    public function test_reordering_sections_and_options_enforces_version_and_permissions(): void
+    {
+        $owner = User::factory()->create();
+        $editor = User::factory()->create();
+        $viewer = User::factory()->create();
+        $project = app(ProjectService::class)->create($owner, 'Team');
+        $project->members()->create(['user_id' => $editor->id, 'role' => ProjectMember::EDITOR]);
+        $project->members()->create(['user_id' => $viewer->id, 'role' => ProjectMember::VIEWER]);
+        $section = $project->fields()->where('system_key', Field::SECTION)->sole();
+        $ids = array_column($section->options, 'id');
+        $v0 = $section->version();
+        $reversed = array_reverse($ids);
+
+        // Viewer bị chặn 403
+        $this->actingAs($viewer)->putJson("/fields/$section->id/options/order", ['ids' => $reversed, 'version' => $v0])->assertForbidden();
+
+        // Editor sắp xếp thành công với version đúng, giữ nguyên màu (null không bị đổi)
+        $res = $this->actingAs($editor)->putJson("/fields/$section->id/options/order", ['ids' => $reversed, 'version' => $v0])->assertOk();
+        $fresh = $section->fresh();
+        $this->assertSame($reversed, array_column($fresh->options, 'id'));
+        $this->assertNull($fresh->options[0]['color']);
+        $this->assertSame($fresh->version(), $res->json('field.version'));
+
+        // Version cũ trả 409 và không ghi đè
+        $this->actingAs($owner)->putJson("/fields/$section->id/options/order", ['ids' => $ids, 'version' => $v0])->assertStatus(409);
+        $this->assertSame($reversed, array_column($section->fresh()->options, 'id'));
+
+        // Danh sách thiếu hoặc dư id (kể cả không gửi version) trả 409
+        $this->putJson("/fields/$section->id/options/order", ['ids' => array_slice($ids, 0, 2)])->assertStatus(409);
+        $this->putJson("/fields/$section->id/options/order", ['ids' => [...$ids, 'ghost']])->assertStatus(409);
+
+        // Field không phải select bị từ chối 422
+        $numField = $this->actingAs($owner)->postJson('/fields', ['name' => 'Budget', 'type' => 'number', 'project_id' => $project->id])->assertCreated()->json('id');
+        $this->putJson("/fields/$numField/options/order", ['ids' => ['a']])->assertJsonValidationErrors('options');
+
+        // Custom field bị khóa Field access (chỉ Owner) chặn Editor 403
+        $custom = $this->actingAs($owner)->postJson('/fields', [
+            'name' => 'Priority', 'type' => 'single_select', 'project_id' => $project->id,
+            'options' => [['id' => 'p1', 'name' => 'High'], ['id' => 'p2', 'name' => 'Low']],
+        ])->assertCreated()->json('id');
+        $this->putJson("/fields/$custom/access", ['edit_access' => 'owner'])->assertOk();
+        $this->actingAs($editor)->putJson("/fields/$custom/options/order", ['ids' => ['p2', 'p1']])->assertForbidden();
+        $this->actingAs($owner)->putJson("/fields/$custom/options/order", ['ids' => ['p2', 'p1'], 'version' => Field::find($custom)->version()])->assertOk();
+        $this->assertSame(['p2', 'p1'], array_column(Field::find($custom)->options, 'id'));
+    }
 }

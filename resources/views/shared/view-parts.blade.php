@@ -77,6 +77,10 @@
             </template>
         </ul>
     </div>
+    <label x-show="['list', 'board', 'timeline'].includes(type) && groupField" class="mt-3 flex cursor-pointer items-center gap-3 border-t border-line pt-3 text-[13px]">
+        <span class="min-w-0 flex-1"><span class="block">Hide empty groups</span><span class="block text-[12px] text-fg-3">Automatically hide sections or groups with no matching tasks.</span></span>
+        <input type="checkbox" role="switch" class="switch" :checked="!!cfg.hideEmpty" @change="cfg.hideEmpty = $event.target.checked">
+    </label>
 @endif
 
 @if ($part === 'sorts')
@@ -135,19 +139,23 @@
             <select class="input h-8 w-36 shrink-0" aria-label="{{ $pre ? 'Order of the subgroups' : 'Order of the groups' }}" @change="cfg.{{ $k }}Dir = $event.target.value" x-show="type !== 'documents'">
                 @foreach (['custom' => 'Custom order', 'asc' => 'Ascending', 'desc' => 'Descending'] as $v => $l)<option value="{{ $v }}" :selected="(cfg.{{ $k }}Dir || 'custom') === '{{ $v }}'">{{ $l }}</option>@endforeach
             </select>
-            @php($hide = $pre ? 'subHideEmpty' : 'hideEmpty')
-            <x-popover panel-class="w-48 p-1" align="right" class="shrink-0" x-show="type !== 'documents' && {{ $pre ? 'subField' : 'groupField' }}">
-                <x-slot:trigger>
-                    <button type="button" class="btn btn-quiet btn-icon btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu" aria-label="{{ $pre ? 'Subgroup options' : 'Group options' }}" title="More"><x-icon name="ellipsis" :size="14" /></button>
-                </x-slot:trigger>
-                <div role="menu" aria-label="Empty groups">
-                    <button type="button" role="menuitemradio" :aria-checked="!!cfg.{{ $hide }}" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="cfg.{{ $hide }} = true; close()">Hide empty groups<span class="ml-auto text-accent" x-show="cfg.{{ $hide }}"><x-icon name="check" :size="14" /></span></button>
-                    <button type="button" role="menuitemradio" :aria-checked="!cfg.{{ $hide }}" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-hover" @click="cfg.{{ $hide }} = false; close()">Show empty groups<span class="ml-auto text-accent" x-show="!cfg.{{ $hide }}"><x-icon name="check" :size="14" /></span></button>
-                </div>
-            </x-popover>
             <button type="button" class="btn btn-quiet btn-icon btn-sm shrink-0" @click="clearGroup({{ $pre ? 'true' : 'false' }})" aria-label="{{ $pre ? 'Remove the subgroup' : 'Remove the group' }}" title="Remove"><x-icon name="x" :size="14" /></button>
         </div>
     @endforeach
+    <div x-show="type !== 'documents' && groupKey !== 'none' && (groupField || (subKey && subField) || hiddenGroupsList.length)" class="mt-3 flex flex-col gap-2 border-t border-line pt-3">
+        <label x-show="groupField" class="flex cursor-pointer items-center gap-3 text-[13px]">
+            <span>Hide empty groups</span>
+            <input type="checkbox" role="switch" class="switch ml-auto" :checked="!!cfg.hideEmpty" @change="cfg.hideEmpty = $event.target.checked">
+        </label>
+        <label x-show="subKey && subField" x-cloak class="flex cursor-pointer items-center gap-3 text-[13px]">
+            <span>Hide empty subgroups</span>
+            <input type="checkbox" role="switch" class="switch ml-auto" :checked="!!cfg.subHideEmpty" @change="cfg.subHideEmpty = $event.target.checked">
+        </label>
+        <div x-show="hiddenGroupsList.length" x-cloak class="flex items-center gap-2 text-[13px]">
+            <span class="text-fg-2 num" x-text="hiddenGroupsList.length + (hiddenGroupsList.length === 1 ? ' group hidden in this view' : ' groups hidden in this view')"></span>
+            <button type="button" class="btn btn-quiet btn-sm ml-auto" @click="showAllGroups()">Show all</button>
+        </div>
+    </div>
     <x-popover panel-class="w-52 p-1" class="mt-2 -ml-2 w-fit" x-show="!subKey && subgroupList.length">
         <x-slot:trigger>
             <button type="button" class="btn btn-quiet btn-sm" @click="toggle()" :aria-expanded="open" aria-haspopup="menu"><x-icon name="plus" :size="14" />Add subgroup<x-icon name="chevron-down" :size="14" /></button>

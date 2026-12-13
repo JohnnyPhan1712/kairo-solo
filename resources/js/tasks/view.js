@@ -78,6 +78,8 @@ export default function register(Alpine, cfg) {
             subFlip: [], // tasks whose subtasks show the other way round from the view's setting (P8: kept per tab in this browser)
             drag: null,
             over: null,
+            secDrag: null,
+            secOver: null, // { id, after }: vị trí thả khi kéo đổi thứ tự section (List, Board, Gantt)
             colDrag: null,
             colOver: null, // { key, after }: where a dragged column heading would land
             colSizing: false, // a heading's edge is being dragged
@@ -261,6 +263,7 @@ export default function register(Alpine, cfg) {
                 this.docSelAt = null;
                 this.docMenu = null;
                 this.docDrag = this.docOver = null;
+                this.secDrag = this.secOver = null;
                 this.pick = null;
                 if (!this.tooled) this.opts = null;
                 if (v.type === 'timeline' || v.type === 'workload') this.$nextTick(() => this.navToday(false));
@@ -904,6 +907,71 @@ export default function register(Alpine, cfg) {
                 const moved = this.st.items.filter((t) => t.values[this.skey] === s.id);
                 this.saveOptions(this.sectionField, rest, () => moved.forEach((t) => (t.values[this.skey] = rest[0].id)));
                 this.$dispatch('app-toast', '“' + s.name + '” deleted. Its tasks moved to ' + rest[0].name);
+            },
+            // Đổi thứ tự section (BR04.03): kéo thả trực tiếp trên List, Board, Gantt hoặc nút Move up/down, Move left/right
+            secDragStart(e, id) {
+                if (!this.bySection || !this.canOrder || this.renaming === id) return e.preventDefault();
+                this.secDrag = id;
+                this.secOver = null;
+                this.menu = null;
+                try {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', 'sec:' + id);
+                } catch {}
+            },
+            secAt(e, id, axis = 'y') {
+                if (!this.secDrag || this.secDrag === id) return;
+                const vis = this.groups.map((g) => g.key);
+                const [from, to] = [vis.indexOf(this.secDrag), vis.indexOf(id)];
+                let after = from >= 0 && to >= 0 ? from < to : true;
+                if (e.clientX || e.clientY) {
+                    const r = e.currentTarget.getBoundingClientRect();
+                    if (axis === 'x') after = e.clientX > r.left + r.width / 2;
+                    else after = e.clientY > r.top + Math.min(r.height / 2, 24);
+                }
+                if (this.secOver?.id !== id || this.secOver?.after !== after) this.secOver = { id, after };
+            },
+            dropSection(id) {
+                const from = this.secDrag;
+                const over = this.secOver;
+                this.secDrag = this.secOver = null;
+                if (!from || from === id) return;
+                const vis = this.groups.map((g) => g.key);
+                const [a, b] = [vis.indexOf(from), vis.indexOf(id)];
+                const after = over?.id === id ? over.after : a < b;
+                this.reorderSection(from, id, after);
+            },
+            reorderSection(fromId, toId, after) {
+                if (!this.bySection || !this.canOrder || !fromId || !toId || fromId === toId) return;
+                if ((this.cfg.groupDir || 'custom') !== 'custom') {
+                    return this.$dispatch('app-toast', 'Switch group order to Custom order to reorder sections.');
+                }
+                const list = [...this.sections];
+                const from = list.findIndex((s) => s.id === fromId);
+                if (from < 0 || !list.some((s) => s.id === toId)) return;
+                const [item] = list.splice(from, 1);
+                const to = list.findIndex((s) => s.id === toId);
+                list.splice(to + (after ? 1 : 0), 0, item);
+                if (list.map((s) => s.id).join() === this.sections.map((s) => s.id).join()) return;
+                this.saveOptions(this.sectionField, list);
+            },
+            canShiftSection(id, d) {
+                if (!this.bySection || !this.canOrder) return false;
+                const vis = this.groups.map((g) => g.key);
+                const i = vis.indexOf(id);
+                return i >= 0 && i + d >= 0 && i + d < vis.length;
+            },
+            shiftSection(id, d) {
+                this.menu = null;
+                if (!this.bySection || !this.canOrder) return;
+                if ((this.cfg.groupDir || 'custom') !== 'custom') {
+                    return this.$dispatch('app-toast', 'Switch group order to Custom order to reorder sections.');
+                }
+                const vis = this.groups.map((g) => g.key);
+                const i = vis.indexOf(id);
+                const target = vis[i + d];
+                if (i < 0 || !target) return;
+                this.reorderSection(id, target, d > 0);
             },
         }, options(), calendar(), timeline(), select(), documents(), dashboard(), workload());
     });

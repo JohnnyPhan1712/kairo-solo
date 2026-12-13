@@ -99,4 +99,27 @@ class ViewTabTest extends TestCase
         $this->actingAs($viewer)->patchJson('/views/list', ['scope' => $scope, 'name' => 'X'])->assertForbidden();
         $this->postJson('/views', ['scope' => $scope, 'tab' => ['id' => 'v', 'type' => 'board', 'name' => 'B']])->assertForbidden();
     }
+
+    public function test_hidden_groups_and_hide_empty_persist_in_view_config(): void
+    {
+        [$owner, , $project] = $this->team();
+        $scope = (string) $project->id;
+        $this->actingAs($owner);
+
+        $this->patchJson('/views/list', [
+            'scope' => $scope,
+            'config' => ['group' => 'section', 'hideEmpty' => true, 'hiddenGroups' => ['sec-done', 'sec-archive', 'sec-done']],
+        ])->assertOk();
+
+        $saved = $project->views()->where('type', 'list')->sole()->config;
+        $this->assertTrue($saved['hideEmpty']);
+        $this->assertSame(['sec-done', 'sec-archive'], $saved['hiddenGroups']);
+
+        // Khôi phục toàn bộ nhóm ẩn và giữ tương thích tab cũ không gửi hiddenGroups
+        $this->patchJson('/views/list', [
+            'scope' => $scope,
+            'config' => ['group' => 'section', 'hideEmpty' => false, 'hiddenGroups' => []],
+        ])->assertOk();
+        $this->assertSame([], $project->views()->where('type', 'list')->sole()->config['hiddenGroups']);
+    }
 }

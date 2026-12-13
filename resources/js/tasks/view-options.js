@@ -352,11 +352,47 @@ export default () => ({
     dateBucket(d) {
         return dateBucket(d, this.st.now);
     },
+    // Các nhóm trước khi lọc ẩn tường minh (hiddenGroups) và ẩn nhóm rỗng (hideEmpty)
+    get allBuckets() {
+        const all = this.sorted(this.tasks.filter((t) => this.match(t)));
+        return this.bucketsOf(this.groupKey, all, this.cfg.groupDir);
+    },
+    get hiddenSet() {
+        return Array.isArray(this.cfg.hiddenGroups) ? this.cfg.hiddenGroups.map(String) : [];
+    },
+    get hiddenGroupsList() {
+        if (this.groupKey === 'none' || !this.hiddenSet.length) return [];
+        const set = new Set(this.hiddenSet);
+        return this.allBuckets.filter((g) => set.has(String(g.key)));
+    },
+    hideGroup(key) {
+        this.menu = null;
+        if (this.groupKey === 'none') return;
+        const k = String(key);
+        const cur = this.hiddenSet;
+        if (cur.includes(k)) return;
+        const label = this.allBuckets.find((g) => String(g.key) === k)?.label || 'Group';
+        this.cfg.hiddenGroups = [...cur, k];
+        this.$dispatch('app-toast', { text: '“' + label + '” hidden in this view', undo: () => this.showGroup(k), done: 'Shown again' });
+    },
+    showGroup(key) {
+        const k = String(key);
+        this.cfg.hiddenGroups = this.hiddenSet.filter((x) => x !== k);
+        if (!this.hiddenGroupsList.length && this.menu === 'hidden') this.menu = null;
+    },
+    showAllGroups() {
+        this.cfg.hiddenGroups = [];
+        if (this.menu === 'hidden') this.menu = null;
+    },
     // With a subgroup a group also has `subs`; its tasks are theirs, in that order. Only a field keeps empty groups:
     // the other kinds never have any, and None is always its one group. Hide empty groups: cfg.hideEmpty, cfg.subHideEmpty.
+    // Explicit per-view hidden groups: cfg.hiddenGroups.
     get groups() {
-        const all = this.sorted(this.tasks.filter((t) => this.match(t)));
-        const groups = this.bucketsOf(this.groupKey, all, this.cfg.groupDir).filter((g) => !this.groupField || !this.cfg.hideEmpty || g.tasks.length || this.newSection?.after === g.key); // the row "Add section" types in stays
+        const hidden = new Set(this.hiddenSet);
+        const groups = this.allBuckets.filter((g) => {
+            if (this.groupKey !== 'none' && hidden.has(String(g.key))) return false;
+            return !this.groupField || !this.cfg.hideEmpty || g.tasks.length || this.newSection?.after === g.key; // the row "Add section" types in stays
+        });
         if (!this.subKey) return groups;
         return groups.map((g) => {
             const subs = this.bucketsOf(this.subKey, g.tasks, this.cfg.subgroupDir).filter((x) => !this.subField || !this.cfg.subHideEmpty || x.tasks.length);
