@@ -508,7 +508,15 @@ export default function register(Alpine, cfg) {
                 }
                 const nextUrl = v.id === this.def ? location.pathname : '?view=' + v.id;
                 clearTimeout(urlTimer);
-                urlTimer = setTimeout(() => history.replaceState(null, '', nextUrl), 80);
+                urlTimer = setTimeout(() => {
+                    if (this.pageId !== null) return;
+                    history.replaceState(null, '', nextUrl);
+                }, 80);
+            },
+            setUrl(url) {
+                clearTimeout(urlTimer);
+                urlTimer = null;
+                history.replaceState(null, '', url);
             },
             // The tabs as the server has them (rà soát L3): others' new, removed or renamed tabs; all: after a 409, their
             // configs too (a project's unsaved changes are dropped).

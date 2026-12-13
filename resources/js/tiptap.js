@@ -6,6 +6,7 @@ import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
+import { closeHistory } from '@tiptap/pm/history';
 import { Fragment, Slice } from '@tiptap/pm/model';
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
 import { TableMap } from '@tiptap/pm/tables';
@@ -503,6 +504,8 @@ const DragHandle = Extension.create({
                         const node = view.state.doc.nodeAt(m.pos);
                         const stop = m.group ? m.end : m.pos + node.nodeSize;
                         if (s.pos >= m.pos && s.pos <= stop) return true; // thả lại chỗ cũ
+                        // Đóng nhóm Undo trước khi kéo thả khối để Ctrl+Z chỉ hoàn tác thao tác kéo, không nuốt chữ vừa gõ
+                        view.dispatch(closeHistory(view.state.tr));
                         const tr = m.group ? removeRuns(view.state.tr, m.group) : view.state.tr.deleteRange(m.pos, stop);
                         const to = tr.mapping.map(s.pos);
                         if (m.group) {

@@ -1,7 +1,9 @@
 // E2E WS4: đo tốc độ chuyển tab ấm (< 50 ms p95 trên dự án thực tế), giữ vị trí cuộn mỗi tab,
 // khởi tạo đúng Gantt/Calendar, đồng bộ dữ liệu trực tiếp giữa các tab keep-alive và popManager.
 import { test, expect } from '@playwright/test';
-import { login } from './helpers.js';
+import { authFile } from './env.js';
+
+test.use({ storageState: authFile('owner') });
 
 const pct = (arr, p) => {
     const s = [...arr].sort((a, b) => a - b);
@@ -11,18 +13,12 @@ const pct = (arr, p) => {
 
 test('WS4: chuyển tab ấm nhanh, giữ vị trí cuộn, đồng bộ dữ liệu và khởi tạo Gantt/Calendar', async ({ page }) => {
     test.setTimeout(90000);
-    await login(page, 'owner@kairo.test', 'password');
-
-    // Dùng dự án sẵn có và nạp thêm việc mẫu (nếu cần) tới >= 30 việc để test cuộn và benchmark ổn định
-    const link = page.locator('aside a[href*="/projects/"]').first();
-    await expect(link).toBeVisible();
-    await link.click();
-    await page.waitForURL(/\/projects\/\d+/);
+    await page.goto('/projects/1');
     await page.waitForSelector('section[role=rowgroup]');
 
     const tabBtn = (name) => page.getByRole('button', { name, exact: true }).first();
 
-    // 1. Tạo thêm 25 việc qua API nội bộ để danh sách đủ cao kiểm tra giữ scrollTop
+    // 1. Tạo thêm việc mẫu (nếu cần) tới >= 30 việc để test cuộn và benchmark ổn định
     await page.evaluate(async () => {
         const st = window.Alpine.store('tasks');
         const p = st.projects[0];
@@ -39,7 +35,7 @@ test('WS4: chuyển tab ấm nhanh, giữ vị trí cuộn, đồng bộ dữ li
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
                 body: JSON.stringify({
                     title: `Tab perf task ${i + 1}`,
-                    project_id: p.id,
+                    project_id: +p.code,
                     due: '2026-12-20',
                     field_values: secField && secId ? { [secField.id]: secId } : {},
                 }),
@@ -77,24 +73,26 @@ test('WS4: chuyển tab ấm nhanh, giữ vị trí cuộn, đồng bộ dữ li
     await tabBtn('Calendar').click();
     await expect(page.locator('[x-ref="cal"] [data-week]').first()).toBeVisible();
 
-    // 4. Đo tốc độ chuyển tab ấm (2 vòng = 12 lượt chuyển) — kỳ vọng p95 < 100 ms (mục tiêu thực tế ~20–45 ms)
+    // 4. Đo tốc độ chuyển tab ấm (2 vòng = 12 lượt chuyển trong 1 evaluate gọn tránh overhead trace snapshot)
     await tabBtn('List').click();
     await page.waitForTimeout(80);
-    const warm = [];
-    for (let round = 0; round < 2; round++) {
-        for (const name of TABS) {
-            const ms = await page.evaluate((tabName) => {
-                const btn = [...document.querySelectorAll('[x-ref="tabs"] div.relative > button:not([role])')].find((b) => b.textContent.trim() === tabName);
-                return new Promise((resolve) => {
+    const warm = await page.evaluate(async (tabs) => {
+        const out = [];
+        const pick = (name) => [...document.querySelectorAll('[x-ref="tabs"] div.relative > button:not([role])')].find((b) => b.textContent.trim() === name);
+        for (let round = 0; round < 2; round++) {
+            for (const name of tabs) {
+                const btn = pick(name);
+                const ms = await new Promise((resolve) => {
                     const t0 = performance.now();
                     btn.click();
                     requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now() - t0)));
                 });
-            }, name);
-            warm.push(ms);
-            await page.waitForTimeout(60);
+                out.push(ms);
+                await new Promise((r) => setTimeout(r, 25));
+            }
         }
-    }
+        return out;
+    }, TABS);
     const p50 = pct(warm, 50);
     const p95 = pct(warm, 95);
     expect(p50, `Warm tab switch p50=${p50}ms, p95=${p95}ms`).toBeLessThan(80);
@@ -111,6 +109,10 @@ test('WS4: chuyển tab ấm nhanh, giữ vị trí cuộn, đồng bộ dữ li
     await expect(checkBtn).not.toHaveAttribute('aria-label', beforeLabel);
 
     await tabBtn('List').click();
+    await page.evaluate(() => {
+        const el = document.querySelector('[x-ref="listScroll"]');
+        if (el) el.scrollTop = 0;
+    });
     const listRow = page.locator('[x-ref="listScroll"] .task-row').filter({ hasText: cardTitle }).first();
     await expect(listRow).toBeVisible();
     const listCheck = listRow.locator('button[aria-label*="complete"], button[aria-label*="not done"]').first();

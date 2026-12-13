@@ -103,10 +103,12 @@ test('Gantt 2D bar drag: kéo ngang không PATCH giữa chừng, kéo dọc đ�
     await page.getByRole('menuitemradio', { name: 'Days' }).click();
     await page.getByRole('button', { name: 'Today', exact: true }).click();
     await expect(barA).toBeVisible();
-    // Chờ cuộn mượt của nút Today và tlRecenter ổn định để thanh nằm gọn trong khung nhìn
+    await barA.scrollIntoViewIfNeeded();
+    // Chờ cuộn mượt của nút Today và tlRecenter ổn định để thanh nằm gọn trong khung nhìn theo cả X lẫn Y
     await expect.poll(async () => {
+        await barA.scrollIntoViewIfNeeded().catch(() => {});
         const b = await barA.boundingBox();
-        return !!b && b.x > 300 && b.x + b.width < 1180;
+        return !!b && b.x > 300 && b.x + b.width < 1180 && b.y > 120 && b.y < 720;
     }).toBe(true);
     await page.waitForTimeout(250);
 
@@ -143,6 +145,7 @@ test('Gantt 2D bar drag: kéo ngang không PATCH giữa chừng, kéo dọc đ�
     const orderBefore = await rowOrderSec0();
     expect(orderBefore.indexOf(created.tA.id)).toBeLessThan(orderBefore.indexOf(created.tB.id));
 
+    await barB.scrollIntoViewIfNeeded();
     const boxA2 = await barA.boundingBox();
     const boxB0 = await barB.boundingBox();
     expect(boxA2 && boxB0).toBeTruthy();
@@ -160,6 +163,8 @@ test('Gantt 2D bar drag: kéo ngang không PATCH giữa chừng, kéo dọc đ�
 
     // 3. Kéo dọc thanh B xuống header của section thứ 2 (đổi section trực tiếp từ thanh Gantt) + 1 toast Undo
     const sec1Row = page.locator(`[data-tl-row="g${created.sec1}"]`);
+    await sec1Row.scrollIntoViewIfNeeded();
+    await barB.scrollIntoViewIfNeeded();
     const boxB = await barB.boundingBox();
     const boxSec1 = await sec1Row.boundingBox();
     expect(boxB && boxSec1).toBeTruthy();

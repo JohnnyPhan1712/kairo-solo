@@ -24,7 +24,9 @@ const install = () => {
     });
     window.addEventListener('scroll', (e) => {
         if (!opened.size) return;
+        const now = performance.now();
         for (const item of [...opened]) {
+            if (item.opening || now - (item.openedAt || 0) < 150) continue;
             if (item.pop?.()?.contains(e.target)) continue;
             item.stay ? item.follow?.() : item.close();
         }
@@ -57,6 +59,7 @@ export const popManager = {
             }
         }
         entry.opening = true;
+        entry.openedAt = performance.now();
         opened.add(entry);
         queueMicrotask(() => { entry.opening = false; });
         window.dispatchEvent(new CustomEvent('popover-open', { detail: entry.root }));
