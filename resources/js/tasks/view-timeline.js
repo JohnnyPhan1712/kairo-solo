@@ -89,12 +89,17 @@ export default () => ({
         return list.flatMap((t) => [t, ...t.subtasks.map((s) => this.st.get(s.id)).filter(Boolean)]);
     },
     // A bar from the first to the last day, or the centre of a milestone's diamond (ms); null without a due date.
+    // Khi đang kéo thanh (tlPreview): dùng ngày xem trước để không sửa store giữa chừng (tránh bão PATCH).
     tlBar(t) {
-        const s = this.st.span(t);
+        const pv = this.tlPreview?.preview?.[t.id];
+        const s = this.st.span(pv ? { ...t, start: pv.start, due: pv.due } : t);
         if (!s) return null;
         if (t.milestone) return { ms: true, x: this.tlX(s.to) + this.dayW / 2 };
         const x = this.tlX(s.from);
         return { x, w: Math.max(this.tlX(s.to) + this.dayW - x, 6) };
+    },
+    tlDragY(t) {
+        return this.tlPreview?.ids?.includes(t.id) ? this.tlPreview.dyPx || 0 : 0;
     },
     get tlToday() {
         return iso(this.st.now);
@@ -139,7 +144,8 @@ export default () => ({
         const rows = new Map(this.tlRows.filter((r) => r.kind === 'task').map((r) => [r.t.id, r])); // subtasks too
         const ends = (r) => {
             const b = this.tlBar(r.t);
-            return b && (b.ms ? { out: b.x + 9, in: b.x - 9, y: r.y + 18 } : { out: b.x + b.w, in: b.x, y: r.y + 18 });
+            const dy = this.tlDragY(r.t);
+            return b && (b.ms ? { out: b.x + 9, in: b.x - 9, y: r.y + 18 + dy } : { out: b.x + b.w, in: b.x, y: r.y + 18 + dy });
         };
         const out = [];
         for (const r of rows.values()) {
@@ -162,51 +168,280 @@ export default () => ({
         }
         return out;
     },
-    // Drag a bar to move it, its ends to change the start or the due date (a milestone only moves). Dates follow the
-    // pointer in whole days and never cross; a due time stays.
+    // Xác định đích thả dọc khi kéo thanh Gantt (tương đương kéo hàng ở bảng trái, giữ bất biến việc cha / việc con).
+    tlRowAt(clientY, moving, isSub) {
+        const body = this.$refs.tlBody;
+        if (!body) return null;
+        const relY = clientY - body.getBoundingClientRect().top;
+        const rows = this.tlRows;
+        if (!rows.length) return null;
+        let r = rows.find((x) => {
+            const h = x.kind === 'group' ? 40 : 36;
+            return relY >= x.y && relY < x.y + h;
+        });
+        if (!r) {
+            if (relY < 0) r = rows[0];
+            else r = rows[rows.length - 1];
+        }
+        if (!r) return null;
+        const h = r.kind === 'group' ? 40 : 36;
+        const frac = (relY - r.y) / h;
+
+        if (isSub) {
+            const t = moving[0];
+            if (!t?.parent || r.kind !== 'task' || !r.sub || !r.t.parent) return null;
+            if (r.t.id === t.id || r.t.parent.id === t.id) return null;
+            return { kind: 'sub', target: r.t, after: frac > 0.5, rowKey: r.key, groupKey: r.g.key, g: r.g, sg: r.sg };
+        }
+
+        const ids = new Set(moving.map((x) => x.id));
+        if (r.kind === 'task' && !r.sub) {
+            if (ids.has(r.t.id)) return null;
+            return { kind: 'row', target: r.t, g: r.g, sg: r.sg, after: frac > 0.5, rowKey: r.key, groupKey: r.g.key };
+        }
+        if (r.kind === 'task' && r.sub) {
+            const parent = r.t.parent && this.st.get(r.t.parent.id);
+            if (!parent || ids.has(parent.id)) return null;
+            return { kind: 'row', target: parent, g: r.g, sg: r.sg, after: true, rowKey: r.key, groupKey: r.g.key };
+        }
+        if (r.kind === 'group') {
+            if (!this.groupField) return null;
+            return { kind: 'group', g: r.g, sg: null, rowKey: r.key, groupKey: r.g.key };
+        }
+        if (r.kind === 'subgroup') {
+            if (!this.groupField && !this.subField) return null;
+            return { kind: 'group', g: r.g, sg: r.sg, rowKey: r.key, groupKey: r.g.key };
+        }
+        if (r.kind === 'add') {
+            const nonMoving = r.g.tasks.filter((x) => !ids.has(x.id));
+            if (nonMoving.length) {
+                return { kind: 'group-end', target: nonMoving[nonMoving.length - 1], g: r.g, sg: null, after: true, rowKey: r.key, groupKey: r.g.key };
+            }
+            return this.groupField ? { kind: 'group', g: r.g, sg: null, rowKey: r.key, groupKey: r.g.key } : null;
+        }
+        return null;
+    },
+    // Kiểm tra quyền đổi nhóm/thứ tự trước khi áp thả dọc trên Gantt; trả { ok, regroup, reorder, lockedMsg }
+    tlCheckVertical(drop, moving) {
+        if (!drop || !moving.length) return { ok: false };
+        if (drop.kind === 'sub') return { ok: true, regroup: false, reorder: true };
+        const regroup = moving.some((t) => (this.groupField && !drop.g.tasks.some((x) => x.id === t.id)) || (drop.sg && this.subField && !drop.sg.tasks.some((x) => x.id === t.id)));
+        const locked = [this.groupField, drop.sg && this.subField].find((f) => f && f.locked);
+        if (locked && regroup) return { ok: false, lockedMsg: this.st.lockHint(locked) };
+        const reorder = this.sortKey === 'custom';
+        return { ok: true, regroup, reorder };
+    },
+    // Áp thay đổi nhóm/thứ tự từ đích thả dọc (chạy trong undoable hoặc trực tiếp khi chỉ đổi thứ tự trong nhóm).
+    tlApplyVertical(drop, moving) {
+        if (!drop || !moving.length) return false;
+        const k = this.mode === 'my' ? 'myPos' : 'pos';
+        if (drop.kind === 'sub') {
+            const t = moving[0];
+            if (!t || t.id === drop.target.id || !drop.target.parent || t.id === drop.target.parent.id) return false;
+            if (t.parent?.id !== drop.target.parent.id) {
+                this.st.setParent(t, drop.target.parent.id);
+                return 'reparent';
+            }
+            const rest = this.siblings(t).filter((x) => x.id !== t.id);
+            this.placeSub(t, rest, rest.findIndex((x) => x.id === drop.target.id) + (drop.after ? 1 : 0));
+            return true;
+        }
+        if (drop.kind === 'row' || drop.kind === 'group-end') {
+            this.placeRows(drop.target, drop.g, drop.sg, moving, drop.after, k);
+            return true;
+        }
+        if (drop.kind === 'group') {
+            moving.forEach((t) => {
+                if (this.groupField && !drop.g.tasks.some((x) => x.id === t.id)) this.st.setValue(t, this.groupField, this.groupValue(this.groupField, drop.g.key));
+                if (drop.sg && this.subField && !drop.sg.tasks.some((x) => x.id === t.id)) this.st.setValue(t, this.subField, this.groupValue(this.subField, drop.sg.key));
+            });
+            if (this.sortKey === 'custom') {
+                const list = (drop.sg || drop.g).tasks.filter((x) => !moving.includes(x));
+                const first = list[0];
+                const top = first ? first[k] - moving.length - 1 : 0;
+                moving.forEach((t, j) => (t[k] = top + j + 1));
+            }
+            return true;
+        }
+        return false;
+    },
+    // Drag a bar to move it in 2D (dates horizontally + row/section vertically), or drag its ends to resize dates.
+    // Sử dụng tlPreview (không sửa store giữa lúc kéo) để không phát PATCH giữa chừng; có setPointerCapture & pointercancel.
     tlDown(e, t, edge) {
         if (!this.canOrder || e.button !== 0 || e.ctrlKey || e.metaKey) return; // Ctrl/Cmd+click chọn thanh (tlOpen)
         if (edge === 'move' && this.sel.length > 1 && this.sel.includes(t.id)) return this.tlGroupDown(e, t);
         e.preventDefault();
         const s = this.st.span(t);
-        const [from0, to0, time, x0] = [dayNum(s.from), dayNum(s.to), t.due.slice(10), e.clientX];
+        if (!s) return;
+        const el = e.currentTarget;
+        const pointerId = e.pointerId;
+        const [from0, to0, time, x0, y0] = [dayNum(s.from), dayNum(s.to), t.due.slice(10), e.clientX, e.clientY];
+        const scroll0 = this.$refs.tl?.scrollTop || 0;
         const start0 = { start: t.start, due: t.due };
+        const dueLocked = this.st.colLocked(t.project, 'due');
+        const canVertical = edge === 'move';
+        const isSub = !!t.parent;
+        let captured = false;
+        let moved = false;
         let n = 0;
-        const move = (ev) => {
-            const k = Math.round((ev.clientX - x0) / this.dayW);
-            if (k === n) return;
-            n = k;
-            const from = edge === 'end' ? from0 : edge === 'start' ? Math.min(from0 + n, to0) : from0 + n;
-            const to = edge === 'start' ? to0 : edge === 'end' ? Math.max(to0 + n, from0) : to0 + n;
-            t.start = from < to ? dayIso(from) : '';
-            t.due = dayIso(to) + time;
+        let drop = null;
+        let scrollRaf = 0;
+        let lastY = y0;
+
+        const computeDates = (k) => {
+            if (!k) return start0;
+            const from = edge === 'end' ? from0 : edge === 'start' ? Math.min(from0 + k, to0) : from0 + k;
+            const to = edge === 'start' ? to0 : edge === 'end' ? Math.max(to0 + k, from0) : to0 + k;
+            return { start: from < to ? dayIso(from) : '', due: dayIso(to) + time };
         };
-        const up = () => {
+
+        const autoScroll = () => {
+            scrollRaf = 0;
+            if (!this.tlDrag || !canVertical) return;
+            const box = this.$refs.tl;
+            if (!box) return;
+            const r = box.getBoundingClientRect();
+            const pad = 32;
+            let step = 0;
+            if (lastY < r.top + 52 + pad) step = -8;
+            else if (lastY > r.bottom - pad) step = 8;
+            if (step) {
+                box.scrollTop += step;
+                drop = this.tlRowAt(lastY, [t], isSub);
+                this.tlDrop = drop;
+                if (this.tlPreview) this.tlPreview = { ...this.tlPreview, dyPx: lastY - y0 + (box.scrollTop - scroll0) };
+                scrollRaf = requestAnimationFrame(autoScroll);
+            }
+        };
+
+        const move = (ev) => {
+            const dx = ev.clientX - x0;
+            const dy = ev.clientY - y0 + ((this.$refs.tl?.scrollTop || 0) - scroll0);
+            lastY = ev.clientY;
+            if (!moved && Math.hypot(dx, dy) < 4) return;
+            if (!moved) {
+                moved = true;
+                this.tlDrag = t.id;
+                if (!captured) {
+                    captured = true;
+                    try { el?.setPointerCapture?.(pointerId); } catch {}
+                }
+            }
+            const verticalActive = canVertical && Math.abs(dy) >= 18;
+            drop = verticalActive ? this.tlRowAt(ev.clientY, [t], isSub) : null;
+            this.tlDrop = drop;
+
+            // Khi đang kéo dọc sang hàng khác, giữ nhẹ ngưỡng ngang nhỏ để tránh lệch 1 ngày ngoài ý muốn ở zoom nhỏ
+            const allowX = !dueLocked && (!verticalActive || Math.abs(dx) >= Math.max(this.dayW * 0.5, 14));
+            n = allowX ? Math.round(dx / this.dayW) : 0;
+            const pv = computeDates(n);
+            this.tlPreview = {
+                ids: [t.id],
+                dxDays: n,
+                dyPx: verticalActive ? dy : 0,
+                preview: { [t.id]: pv },
+            };
+            if (verticalActive && !scrollRaf) scrollRaf = requestAnimationFrame(autoScroll);
+        };
+
+        const cleanup = () => {
+            if (scrollRaf) cancelAnimationFrame(scrollRaf);
             removeEventListener('pointermove', move);
             removeEventListener('pointerup', up);
+            removeEventListener('pointercancel', cancel);
+            removeEventListener('keydown', onKey);
+            if (captured) {
+                try { el?.releasePointerCapture?.(pointerId); } catch {}
+            }
             this.tlDrag = null;
-            if (!n) return;
+            this.tlPreview = null;
+            this.tlDrop = null;
+        };
+
+        const cancel = () => {
+            cleanup();
+        };
+        const onKey = (ev) => ev.key === 'Escape' && cancel();
+
+        const up = () => {
+            const didMove = moved;
+            const dxDays = n;
+            const finalDrop = drop;
+            cleanup();
+            if (!didMove) return;
             this.tlSkip = true;
             setTimeout(() => (this.tlSkip = false));
-            // Kéo xong mới chụp: trả về ngày lúc nhấn rồi đặt lại ngày mới trong undoable (Undo về đúng chỗ cũ)
-            const to = { start: t.start, due: t.due };
-            Object.assign(t, start0);
-            this.st.undoable([t], ['start', 'due'], () => '“' + t.title + '”: ' + this.st.fmtSpan(t), () => (Object.assign(t, to), this.st.touch(t)));
+
+            if (dueLocked && !finalDrop && Math.abs(dxDays) === 0) {
+                // người dùng kéo ngang khi cột ngày bị khóa
+                return this.$dispatch('app-toast', this.st.colHint(t.project, 'due'));
+            }
+
+            const dateChanged = dxDays !== 0 && !dueLocked;
+            const nextDates = dateChanged ? computeDates(dxDays) : null;
+            const vCheck = this.tlCheckVertical(finalDrop, [t]);
+            if (vCheck.lockedMsg) {
+                this.$dispatch('app-toast', vCheck.lockedMsg);
+                if (!dateChanged) return;
+            }
+            const verticalValid = !!vCheck.ok;
+
+            // Kéo dọc trong cùng nhóm khi Sort không phải Custom order và không đổi ngày
+            if (verticalValid && !vCheck.regroup && !vCheck.reorder && !dateChanged) {
+                return this.orderHint();
+            }
+
+            if (verticalValid && finalDrop.kind === 'sub' && t.parent?.id !== finalDrop.target.parent.id) {
+                // Đổi việc cha đi qua setParent (có batch Undo riêng); nếu đổi cả ngày thì áp ngày trước
+                if (dateChanged) {
+                    Object.assign(t, nextDates);
+                    this.st.touch(t);
+                }
+                this.tlApplyVertical(finalDrop, [t]);
+                return;
+            }
+
+            const k = this.mode === 'my' ? 'myPos' : 'pos';
+            const needsUndo = dateChanged || (verticalValid && vCheck.regroup);
+            const run = () => {
+                if (dateChanged) {
+                    Object.assign(t, nextDates);
+                    this.st.touch(t);
+                }
+                if (verticalValid) this.tlApplyVertical(finalDrop, [t]);
+            };
+
+            if (!needsUndo) {
+                if (verticalValid && vCheck.reorder) run();
+                return;
+            }
+
+            const keys = [...(dateChanged ? ['start', 'due'] : []), ...(verticalValid ? ['values', k] : [])];
+            const label = () => {
+                if (dateChanged && verticalValid && vCheck.regroup) {
+                    return `${this.movedText([t], finalDrop.g, finalDrop.sg)} · ${this.st.fmtSpan(t)}`;
+                }
+                if (verticalValid && vCheck.regroup) return this.movedText([t], finalDrop.g, finalDrop.sg);
+                return '“' + t.title + '”: ' + this.st.fmtSpan(t);
+            };
+            this.st.undoable([t], keys, label, run);
         };
-        this.tlDrag = t.id;
+
         addEventListener('pointermove', move);
         addEventListener('pointerup', up);
+        addEventListener('pointercancel', cancel);
+        addEventListener('keydown', onKey);
     },
     tlOpen(e, t) {
         if (!this.tlSkip) this.rowClick(e, t, false);
     },
-    // Đợt 12: kéo một thanh đang chọn thì cả nhóm dời cùng số ngày. Thả xong mới kiểm: phụ thuộc mới bị ngược
-    // (việc bắt đầu trước khi việc nó chờ tới hạn) hoặc hạn mới sớm hơn khối giờ sắp tới (BR06.04) thì cả nhóm về chỗ cũ.
+    // Đợt 12 + 2026-12-13: kéo một thanh đang chọn thì cả nhóm dời cùng số ngày (preview trước, không sửa store giữa chừng)
+    // và hỗ trợ kéo dọc chuyển nhóm / đổi thứ tự hàng cho các việc cấp một trong nhóm chọn, gom 1 toast Undo duy nhất.
     tlGroupDown(e, t) {
         e.preventDefault();
         const list = this.selTasks.filter((x) => x.due);
+        const verticalMoving = this.visibleOrder.filter((x) => this.sel.includes(x.id) && !x.parent);
         const orig = list.map((x) => ({ x, start: x.start, due: x.due }));
-        // Đổi store bằng mirror (không sinh PATCH lẻ từng việc), lưu cả nhóm một lần bằng saveDates
         const sync = window.taskSync;
         const set = (x, start, due) => (sync.mirror(x, 'start', start), sync.mirror(x, 'due', due));
         const put = (k) =>
@@ -215,6 +450,15 @@ export default () => ({
                 if (k) this.st.shiftDates(c, k);
                 set(o.x, c.start, c.due);
             });
+        const previewFor = (k) => {
+            const out = {};
+            orig.forEach((o) => {
+                const c = { start: o.start, due: o.due };
+                if (k) this.st.shiftDates(c, k);
+                out[o.x.id] = c;
+            });
+            return out;
+        };
         let moved = []; // Đợt 16: việc chờ ngoài nhóm bị dời theo
         const save = async (k) => {
             put(k);
@@ -224,35 +468,111 @@ export default () => ({
             return false;
         };
         const before = this.depClashes(list);
-        const x0 = e.clientX;
+        const el = e.currentTarget;
+        const pointerId = e.pointerId;
+        const [x0, y0] = [e.clientX, e.clientY];
+        const scroll0 = this.$refs.tl?.scrollTop || 0;
+        const dueLocked = list.some((x) => this.st.colLocked(x.project, 'due'));
+        let captured = false;
+        let didDrag = false;
         let n = 0;
+        let drop = null;
+
         const move = (ev) => {
-            const k = Math.round((ev.clientX - x0) / this.dayW);
-            if (k !== n) put((n = k));
+            const dx = ev.clientX - x0;
+            const dy = ev.clientY - y0 + ((this.$refs.tl?.scrollTop || 0) - scroll0);
+            if (!didDrag && Math.hypot(dx, dy) < 4) return;
+            if (!didDrag) {
+                didDrag = true;
+                this.tlDrag = t.id;
+                if (!captured) {
+                    captured = true;
+                    try { el?.setPointerCapture?.(pointerId); } catch {}
+                }
+            }
+            const verticalActive = verticalMoving.length > 0 && Math.abs(dy) >= 18;
+            drop = verticalActive ? this.tlRowAt(ev.clientY, verticalMoving, false) : null;
+            this.tlDrop = drop;
+            const allowX = !dueLocked && (!verticalActive || Math.abs(dx) >= Math.max(this.dayW * 0.5, 14));
+            n = allowX ? Math.round(dx / this.dayW) : 0;
+            this.tlPreview = {
+                ids: list.map((x) => x.id),
+                dxDays: n,
+                dyPx: verticalActive ? dy : 0,
+                preview: previewFor(n),
+            };
         };
-        const up = () => {
+
+        const cleanup = () => {
             removeEventListener('pointermove', move);
             removeEventListener('pointerup', up);
+            removeEventListener('pointercancel', cancel);
+            removeEventListener('keydown', onKey);
+            if (captured) {
+                try { el?.releasePointerCapture?.(pointerId); } catch {}
+            }
             this.tlDrag = null;
-            if (!n) return;
+            this.tlPreview = null;
+            this.tlDrop = null;
+        };
+        const cancel = () => cleanup();
+        const onKey = (ev) => ev.key === 'Escape' && cancel();
+
+        const up = () => {
+            const wasDrag = didDrag;
+            const dxDays = n;
+            const finalDrop = drop;
+            cleanup();
+            if (!wasDrag) return;
             this.tlSkip = true;
             setTimeout(() => (this.tlSkip = false));
+
+            const vCheck = this.tlCheckVertical(finalDrop, verticalMoving);
+            if (vCheck.lockedMsg) this.$dispatch('app-toast', vCheck.lockedMsg);
+            const verticalValid = !!vCheck.ok && (vCheck.regroup || vCheck.reorder);
+
+            if (!dxDays) {
+                if (!vCheck.ok) return;
+                if (!vCheck.regroup && !vCheck.reorder) return this.orderHint();
+                const k = this.mode === 'my' ? 'myPos' : 'pos';
+                if (!vCheck.regroup) return this.tlApplyVertical(finalDrop, verticalMoving);
+                this.st.undoable(verticalMoving, ['values', k], () => this.movedText(verticalMoving, finalDrop.g, finalDrop.sg), () => this.tlApplyVertical(finalDrop, verticalMoving));
+                return;
+            }
+
+            // Kiểm tra xung đột ngày trước khi gửi PATCH /tasks/dates
+            put(dxDays);
             const why = this.groupProblem(list, before);
             if (why) {
                 put(0);
                 return this.$dispatch('app-toast', { kind: 'error', text: why + ' No task was moved.' });
             }
-            save(n).then((ok) => ok && this.$dispatch('app-toast', {
-                text: `${list.length} tasks rescheduled` + (moved.length ? `, ${moved.length} waiting ${moved.length === 1 ? 'task' : 'tasks'} moved with them` : ''),
-                undo: async () => {
-                    if (!(await save(0))) throw new Error('Could not move the tasks back');
-                },
-                done: 'Dates restored',
-            }));
+            const k = this.mode === 'my' ? 'myPos' : 'pos';
+            const vSnap = verticalValid ? verticalMoving.map((x) => ({ x, values: JSON.parse(JSON.stringify(x.values)), pos: x[k] })) : [];
+            save(dxDays).then((ok) => {
+                if (!ok) return;
+                if (verticalValid) this.tlApplyVertical(finalDrop, verticalMoving);
+                const dateMsg = `${list.length} tasks rescheduled` + (moved.length ? `, ${moved.length} waiting ${moved.length === 1 ? 'task' : 'tasks'} moved with them` : '');
+                const text = verticalValid && vCheck.regroup ? `${this.movedText(verticalMoving, finalDrop.g, finalDrop.sg)} · ${dateMsg}` : dateMsg;
+                this.$dispatch('app-toast', {
+                    text,
+                    undo: async () => {
+                        if (!(await save(0))) throw new Error('Could not move the tasks back');
+                        vSnap.forEach(({ x, values, pos }) => {
+                            x.values = values;
+                            x[k] = pos;
+                            this.st.touch(x);
+                        });
+                    },
+                    done: 'Undone',
+                });
+            });
         };
-        this.tlDrag = t.id;
+
         addEventListener('pointermove', move);
         addEventListener('pointerup', up);
+        addEventListener('pointercancel', cancel);
+        addEventListener('keydown', onKey);
     },
     // Cặp "a chờ b" đang ngược ngày (khóa 'a-b'), giữa các việc trong list và việc chúng chờ hoặc chờ chúng
     depClashes(list) {

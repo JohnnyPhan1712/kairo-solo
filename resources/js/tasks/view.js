@@ -94,6 +94,8 @@ export default function register(Alpine, cfg) {
             rowOver: null, // { id, after, nest }: the row or card a dragged task would be dropped above or below (BR04.02), or into (nest)
             subDrag: false, // 2026-11-19: kéo một hàng việc con dưới việc cha (List, Timeline): thả ra là bỏ làm việc con
             tlDrag: null, // id of the task whose bar is being dragged
+            tlPreview: null, // xem trước khi kéo thanh Gantt (tránh gửi PATCH giữa lúc kéo)
+            tlDrop: null, // { kind, rowKey, groupKey, after, target, g, sg }: đích thả dọc trên Gantt
             tlVx: 0, // Timeline: scrollLeft and clientWidth of the scroll box (bars out of view get a < or > button)
             tlVw: 0,
             tlMid: null, // Gantt: the day (a day number, with a fraction) in the middle of the chart, kept across zooms (G1)
@@ -264,6 +266,7 @@ export default function register(Alpine, cfg) {
                 this.docMenu = null;
                 this.docDrag = this.docOver = null;
                 this.secDrag = this.secOver = null;
+                this.tlDrag = this.tlPreview = this.tlDrop = null;
                 this.pick = null;
                 if (!this.tooled) this.opts = null;
                 if (v.type === 'timeline' || v.type === 'workload') this.$nextTick(() => this.navToday(false));

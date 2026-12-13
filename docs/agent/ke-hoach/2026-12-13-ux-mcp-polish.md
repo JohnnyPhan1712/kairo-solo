@@ -1,6 +1,6 @@
 # UX & MCP Polish (8 Workstreams)
 
-- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 3/9
+- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 4/9
 - Mục tiêu: Hoàn thành trọn vẹn 8 workstream nâng cấp trải nghiệm tổ chức việc, tài khoản, Gantt 2D drag, hiệu năng chuyển tab, Page editor kiểu Notion, hướng dẫn kết nối MCP, tool `read_link` đa phương thức và tool MCP cá nhân hóa field/view dự án.
 - Không làm: Không đụng `D:\Workspace\Projects\task-management-website`, không push lên repo nhóm, không deploy lên server online.
 
@@ -13,7 +13,7 @@
   - Bối cảnh: Đổi mặc định `config('app.registration')` thành `true`, bỏ `POST /admin/users` + UI "Create user", gỡ sạch luồng `must_change_password` / `/first-password`, thêm migration drop cột và cập nhật `erd.dbml`.
   - File: `config/app.php`, `.env.example`, `deploy/env.production.example`, `app/Http/Controllers/Admin/UserController.php`, `resources/views/admin/users.blade.php`, xóa `FirstPasswordController`, `EnsurePasswordChanged`, `auth/first-password.blade.php`, `mail/account.blade.php` (nếu không còn dùng), `bootstrap/app.php`, `routes/auth.php`, `routes/modules/admin.php`, migration, `docs/agent/erd.dbml`, tests & `01-tai-khoan.md`, `16-quan-tri.md`.
   - Xong khi: `ErdSyncTest`, `RouteAccessTest`, `Auth/*`, `Admin/*` xanh.
-- [ ] 3. Gantt Vertical Bar Drag-and-Drop (2D Bar Interaction)
+- [x] 3. Gantt Vertical Bar Drag-and-Drop (2D Bar Interaction)
   - Bối cảnh: Kéo thả dọc trực tiếp thanh việc (và mốc hình thoi) trên biểu đồ Gantt để đổi thứ tự (Custom order) và đổi section/nhóm, giữ mượt kéo ngang đổi ngày, resize mép, nối phụ thuộc, 1 toast Undo, không gây bão PATCH giữa lúc kéo.
   - File: `resources/views/shared/timeline.blade.php`, `resources/js/tasks/view-timeline.js`, `resources/js/tasks/view.js`, `resources/css/app.css`, `05-tien-do.md`, E2E test.
   - Xong khi: Kéo dọc + kéo ngang + resize + dependency mượt, E2E xanh.

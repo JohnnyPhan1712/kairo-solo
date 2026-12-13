@@ -659,7 +659,8 @@ export default () => ({
         const t = this.st.get(this.tlDrag || this.tlBarHot || this.panel || this.pick || (this.sel.length === 1 && this.sel[0]));
         const b = t && this.tlBar(t);
         if (!b || (!this.tlDrag && this.tlOff(t))) return null;
-        const s = this.st.span(t);
+        const pv = this.tlPreview?.preview?.[t.id];
+        const s = this.st.span(pv ? { ...t, start: pv.start, due: pv.due } : t);
         const today = iso(this.st.now);
         const day = (d) => (d === today ? 'Today' : +d.slice(8, 10) + ' ' + MONTHS[+d.slice(5, 7) - 1].slice(0, 3));
         const [x, w] = b.ms ? [b.x - 9, 18] : [b.x, b.w];
@@ -679,10 +680,14 @@ export default () => ({
         const [x1, y1] = at(e);
         this.tlLink = { x1, y1, x2: x1, y2: y1 };
         const move = (ev) => ([this.tlLink.x2, this.tlLink.y2] = at(ev));
-        const up = (ev) => {
+        const cancel = () => {
             removeEventListener('pointermove', move);
             removeEventListener('pointerup', up);
+            removeEventListener('pointercancel', cancel);
             this.tlLink = null;
+        };
+        const up = (ev) => {
+            cancel();
             const hit = document.elementsFromPoint(ev.clientX, ev.clientY).find((x) => x.dataset && x.dataset.bar);
             const other = hit && this.st.get(+hit.dataset.bar);
             if (!other || other === t) return;
@@ -691,6 +696,7 @@ export default () => ({
         };
         addEventListener('pointermove', move);
         addEventListener('pointerup', up);
+        addEventListener('pointercancel', cancel);
     },
     // A task with no date (like Asana's Gantt, Đợt 3): an outlined bar with a + follows the pointer along its row, about
     // 36px wide (one day zoomed in, a week zoomed out); a click gives the task those days as start and due date

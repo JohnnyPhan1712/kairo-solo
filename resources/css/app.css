@@ -748,6 +748,8 @@
         cursor: grabbing;
         outline: 2px solid var(--accent);
         outline-offset: 1px;
+        box-shadow: 0 6px 18px -4px var(--shade);
+        opacity: 0.92;
     }
     /* The ends of a bar change one date; the dot after it starts a link. */
     /* The dates of the hovered or picked bar on the axis (Asana's Gantt): a blue band over the weeks row */
@@ -771,7 +773,7 @@
         position: absolute;
         top: 0;
         bottom: 0;
-        width: 7px;
+        width: min(7px, 24%);
         cursor: ew-resize;
     }
     .tl-dot {

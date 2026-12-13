@@ -93,7 +93,7 @@
             </div>
 
             <template x-for="r in tlRows" :key="r.key">
-                <div class="flex" :class="r.kind === 'group' ? 'h-10' : 'h-9'" @pointerenter="r.kind === 'task' && (tlHot = r.t.id)" @pointerleave="r.kind === 'task' && tlHot === r.t.id && (tlHot = null)">
+                <div class="flex" :data-tl-row="r.key" :class="[r.kind === 'group' ? 'h-10' : 'h-9', tlDrop && tlDrop.rowKey === r.key && (tlDrop.kind === 'group' ? 'bg-accent-soft/40 shadow-[inset_0_-2px_0_var(--accent)]' : tlDrop.kind === 'group-end' ? 'shadow-[inset_0_2px_0_var(--accent)]' : tlDrop.after ? 'shadow-[inset_0_-2px_0_var(--accent)]' : 'shadow-[inset_0_2px_0_var(--accent)]'), tlDrop && r.kind === 'group' && tlDrop.groupKey === r.g.key && tlDrop.kind !== 'group' && 'bg-accent-soft/25']" @pointerenter="r.kind === 'task' && (tlHot = r.t.id)" @pointerleave="r.kind === 'task' && tlHot === r.t.id && (tlHot = null)">
                     {{-- The open task's row is lit across the table and the chart (plan 5) --}}
                     {{-- Custom order (BR04.02): a task's cell on the left drags up or down, like a List row; the chart on the right keeps
                          its own drags (bar, ends, link dot), so the two never meet --}}
@@ -294,13 +294,13 @@
                              Its color: Options > Layout options > Color tasks by (the option's color), else the project's --}}
                         <template x-if="r.kind === 'task' && !r.t.milestone && tlBar(r.t)">
                             <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-bar group/bar pointer-events-auto absolute top-1.5 flex h-6 items-center rounded-md"
-                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', (sel.includes(r.t.id) || pick === r.t.id || panel === r.t.id) && 'is-selected', tlCrit.ids.includes(r.t.id) && 'is-critical']"
-                                    :style="'left:' + tlBar(r.t).x + 'px; width:' + tlBar(r.t).w + 'px'"
+                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlPreview?.ids?.includes(r.t.id) && 'is-dragging z-30', canOrder && tlHot === r.t.id && 'is-hot', (sel.includes(r.t.id) || pick === r.t.id || panel === r.t.id) && 'is-selected', tlCrit.ids.includes(r.t.id) && 'is-critical']"
+                                    :style="'left:' + tlBar(r.t).x + 'px; width:' + tlBar(r.t).w + 'px' + (tlDragY(r.t) ? '; transform: translateY(' + tlDragY(r.t) + 'px)' : '')"
                                     @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" data-task-item @contextmenu="taskMenuAt($event, r.t)" @pointerenter="tlBarHot = r.t.id" @pointerleave="tlBarHot === r.t.id && (tlBarHot = null)" :aria-label="r.t.title + ', ' + $store.tasks.fmtSpan(r.t) + '. Open details'" :title="r.t.title">
                                 {{-- Hovered (Asana's Gantt): a grip inside each end, a dot on each side; the one before links a task this
-                                     one waits for, the one after a task that waits for this one --}}
-                                <span x-show="canOrder" class="tl-edge left-0" @pointerdown.stop="tlDown($event, r.t, 'start')" title="Drag to change the start date"></span>
-                                <span x-show="canOrder" class="tl-edge right-0" @pointerdown.stop="tlDown($event, r.t, 'end')" title="Drag to change the due date"></span>
+                                     one waits for, the one after a task that waits for this one. Ẩn mép co giãn ở thanh hẹp (< 20px) để không che mất vùng kéo thân thanh. --}}
+                                <span x-show="canOrder && tlBar(r.t)?.w >= 20" class="tl-edge left-0" @pointerdown.stop="tlDown($event, r.t, 'start')" title="Drag to change the start date"></span>
+                                <span x-show="canOrder && tlBar(r.t)?.w >= 20" class="tl-edge right-0" @pointerdown.stop="tlDown($event, r.t, 'end')" title="Drag to change the due date"></span>
                                 <span x-show="canOrder" class="tl-dot is-before -left-4" @pointerdown.stop="tlLinkDown($event, r.t, true)" title="Drag onto a task this one waits for"></span>
                                 <span x-show="canOrder" class="tl-dot is-after -right-4" @pointerdown.stop="tlLinkDown($event, r.t)" title="Drag onto a task that waits for this one"></span>
                             </button>
@@ -317,11 +317,11 @@
                                 <span x-show="tlOff(r.t) < 0"><x-icon name="chevron-left" :size="14" /></span><span x-show="tlOff(r.t) > 0"><x-icon name="chevron-right" :size="14" /></span>
                             </button>
                         </template>
-                        {{-- A milestone: a diamond on its due day; it only moves (no dots, no grips: drag the whole diamond) --}}
+                        {{-- A milestone: a diamond on its due day; it only moves (no dots, no grips: drag the whole diamond in 2D) --}}
                         <template x-if="r.kind === 'task' && r.t.milestone && tlBar(r.t)">
                             <button type="button" :data-bar="r.t.id" :data-route="tlColor(r.t)" class="tl-ms group/bar pointer-events-auto absolute top-[9px] size-[18px]"
-                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlDrag === r.t.id && 'is-dragging', canOrder && tlHot === r.t.id && 'is-hot', (sel.includes(r.t.id) || pick === r.t.id || panel === r.t.id) && 'is-selected', tlCrit.ids.includes(r.t.id) && 'is-critical']"
-                                    :style="'left:' + (tlBar(r.t).x - 9) + 'px'"
+                                    :class="[r.t.status === 'done' && 'is-done', $store.tasks.isOverdue(r.t) && 'is-overdue', tlPreview?.ids?.includes(r.t.id) && 'is-dragging z-30', canOrder && tlHot === r.t.id && 'is-hot', (sel.includes(r.t.id) || pick === r.t.id || panel === r.t.id) && 'is-selected', tlCrit.ids.includes(r.t.id) && 'is-critical']"
+                                    :style="'left:' + (tlBar(r.t).x - 9) + 'px' + (tlDragY(r.t) ? '; transform: translateY(' + tlDragY(r.t) + 'px)' : '')"
                                     @pointerdown="tlDown($event, r.t, 'move')" @click="tlOpen($event, r.t)" data-task-item @contextmenu="taskMenuAt($event, r.t)" @pointerenter="tlBarHot = r.t.id" @pointerleave="tlBarHot === r.t.id && (tlBarHot = null)" :aria-label="'Milestone ' + r.t.title + ', ' + $store.tasks.fmtDue(r.t.due) + '. Open details'">
                                 <span class="tl-ms-shape"></span>
                                 <span class="tl-ms-name pointer-events-none absolute top-1/2 left-9 -translate-y-1/2 whitespace-nowrap text-[12px] font-medium" :class="r.t.status === 'done' && 'text-fg-3 line-through'" x-text="r.t.title"></span>
