@@ -74,3 +74,26 @@ test('chuyển việc sang dự án khác ở ô Project rồi Undo: tải lại
     await page.reload();
     await expect(cell()).toHaveAccessibleName('Projects');
 });
+
+test('đóng toast Undo bằng nút Dismiss rồi bấm Ctrl+Z vẫn hoàn tác được trong 60 giây', async ({ page }) => {
+    const title = uniq('E2E undo dismissed');
+    await addProjectTask(page, title);
+
+    const status = sent(page, 'PATCH', /\/tasks\/\d+\/status$/);
+    await page.getByRole('button', { name: 'Mark complete: ' + title }).click();
+    expect((await status).ok()).toBeTruthy();
+    await expect(toast(page)).toContainText('Task completed');
+
+    // Bấm nút × Dismiss để ẩn toast ngay
+    await toast(page).getByRole('button', { name: 'Dismiss' }).click();
+    await expect(toast(page).getByRole('button', { name: /Undo/ })).toHaveCount(0);
+
+    // Nhấn Ctrl+Z dù toast đã ẩn -> vẫn gọi POST /undo và khôi phục việc
+    const undone = sent(page, 'POST', /\/undo\/[\w-]+$/);
+    await page.keyboard.press('Control+z');
+    expect((await undone).ok()).toBeTruthy();
+    await expect(toast(page)).toContainText('Undone');
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Mark complete: ' + title })).toBeVisible();
+});
