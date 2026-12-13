@@ -1470,6 +1470,7 @@ const TableControls = Extension.create({
                     };
 
                     let menuRaf = 0;
+                    let menuOpenedAt = 0;
                     const openMenu = (kind, anchor) => {
                         if (!cur) return;
                         if (menuEl && menuKind === kind) return closeMenu();
@@ -1605,6 +1606,7 @@ const TableControls = Extension.create({
                         Object.assign(ul.style, { left: left + 'px', top: top + 'px' });
                         menuEl = ul;
                         menuKind = kind;
+                        menuOpenedAt = Date.now();
                         (kind === 'row' ? rowGrip : colGrip).setAttribute('aria-expanded', 'true');
                         ul.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
                     };
@@ -1771,7 +1773,7 @@ const TableControls = Extension.create({
                         }
                     };
                     const onScroll = () => {
-                        if (menuEl) closeMenu();
+                        if (menuEl && Date.now() - menuOpenedAt > 150) closeMenu();
                         if (cur) layout();
                     };
 
@@ -1905,6 +1907,10 @@ const Callout = Node.create({
 
             let curNode = node;
             let menu = null;
+            let openedAt = 0;
+            const onScroll = () => {
+                if (menu && Date.now() - openedAt > 150) close();
+            };
             const close = () => {
                 if (menu) {
                     menu.remove();
@@ -1913,7 +1919,7 @@ const Callout = Node.create({
                 iconEl.removeAttribute('aria-expanded');
                 document.removeEventListener('mousedown', onDocDown, true);
                 document.removeEventListener('keydown', onKey, true);
-                window.removeEventListener('scroll', close, true);
+                window.removeEventListener('scroll', onScroll, true);
             };
             const onDocDown = (e) => {
                 if (menu && !menu.contains(e.target) && !iconEl.contains(e.target)) close();
@@ -1979,10 +1985,11 @@ const Callout = Node.create({
                 const top = r.bottom + mh + 12 > innerHeight ? Math.max(8, r.top - mh - 6) : r.bottom + 6;
                 Object.assign(ul.style, { left: left + 'px', top: top + 'px' });
                 menu = ul;
+                openedAt = Date.now();
                 iconEl.setAttribute('aria-expanded', 'true');
                 document.addEventListener('mousedown', onDocDown, true);
                 document.addEventListener('keydown', onKey, true);
-                window.addEventListener('scroll', close, true);
+                window.addEventListener('scroll', onScroll, true);
                 ul.querySelector('button')?.focus({ preventScroll: true });
             };
             if (editor.isEditable) {
@@ -1994,6 +2001,8 @@ const Callout = Node.create({
             return {
                 dom,
                 contentDOM: body,
+                stopEvent: (e) => iconEl.contains(e.target),
+                ignoreMutation: (m) => iconEl.contains(m.target) || m.target === dom,
                 update: (next) => {
                     if (next.type.name !== 'callout') return false;
                     draw(next);

@@ -187,13 +187,15 @@ class PageMarkdown
     {
         $children = iterator_to_array($node->children(), false);
         $first = $children[0] ?? null;
-        if ($first instanceof Paragraph && $first->firstChild() instanceof Text) {
-            $head = $first->firstChild()->getLiteral();
+        $lead = $first instanceof Paragraph ? $first->firstChild() : null;
+        if ($first instanceof Paragraph && $lead instanceof Text) {
+            $head = $lead->getLiteral();
             if (preg_match('/^\[!(NOTE|TIP|WARNING|CAUTION)\](?:[ \t]*$)/i', trim($head), $m)) {
                 $kind = strtolower($m[1]);
-                $first->firstChild()->detach();
-                if ($first->firstChild() instanceof Newline) {
-                    $first->firstChild()->detach();
+                $next = $lead->next();
+                $lead->detach();
+                if ($next instanceof Newline) {
+                    $next->detach();
                 }
                 $blocks = [];
                 if ($first->hasChildren()) {

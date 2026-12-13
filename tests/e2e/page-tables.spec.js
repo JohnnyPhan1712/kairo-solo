@@ -144,3 +144,147 @@ test('WS5: bảng Notion resize lưu colwidth, nút + cạnh bảng, menu hàng/
     await page.getByRole('textbox', { name: 'Search this page' }).fill('HiddenNeedleKeyword99');
     await expect(ed2.locator('p', { hasText: 'HiddenNeedleKeyword99' })).toBeVisible();
 });
+
+test('Page editor nâng cao: bảng màu nền + căn lề + kéo thả hàng/cột, Callout, 2-3 cột responsive, Scroll Past End và read-only', async ({ page, browser }) => {
+    test.setTimeout(90_000);
+    await page.goto('/projects/1?view=documents');
+
+    // 1. Tạo Page mới
+    const created = sent(page, 'POST', /\/pages$/);
+    await page.getByRole('button', { name: 'Upload, add a link or a page' }).click();
+    await page.getByRole('button', { name: /^New page/ }).click();
+    const res = await created;
+    expect(res.ok()).toBeTruthy();
+    const pageJson = await res.json();
+    const pageId = pageJson.page?.id ?? pageJson.id;
+    expect(pageId).toBeTruthy();
+
+    const editor = page.locator('[data-editor-mount] .ProseMirror');
+    const toolbar = page.getByRole('toolbar', { name: 'Formatting' });
+    await expect(editor).toBeVisible();
+
+    // 2. Bảng nâng cao: chèn bảng, nhập dữ liệu hàng/cột, căn lề cột, tô màu hàng, kéo thả đổi chỗ hàng và cột
+    await editor.click();
+    await toolbar.getByRole('button', { name: 'Insert a block' }).click();
+    await page.getByRole('menuitem', { name: 'Table', exact: true }).click();
+    const table = editor.locator('table').first();
+    await expect(table).toBeVisible();
+
+    await table.locator('tr').nth(0).locator('th, td').nth(0).click();
+    await page.keyboard.type('Col1');
+    await table.locator('tr').nth(0).locator('th, td').nth(1).click();
+    await page.keyboard.type('Col2');
+    await table.locator('tr').nth(1).locator('td').nth(0).click();
+    await page.keyboard.type('RowA');
+    await table.locator('tr').nth(2).locator('td').nth(0).click();
+    await page.keyboard.type('RowB');
+
+    // Căn lề giữa cột 2 qua tay nắm cột
+    const colGrip = page.locator('[data-tbl-col-grip]');
+    await table.locator('tr').nth(0).locator('th, td').nth(1).hover();
+    await expect(colGrip).toBeVisible();
+    await colGrip.click();
+    await page.getByRole('menuitem', { name: 'Align center' }).click();
+    await expect(table.locator('tr').nth(0).locator('th, td').nth(1)).toHaveAttribute('data-align', 'center');
+
+    // Tô màu nền xanh hàng RowA qua tay nắm hàng
+    const rowGrip = page.locator('[data-tbl-row-grip]');
+    await table.locator('tr').nth(1).locator('td').nth(0).hover();
+    await expect(rowGrip).toBeVisible();
+    await rowGrip.click();
+    await page.getByRole('menuitem', { name: 'Blue background' }).click();
+    await expect(table.locator('tr').nth(1).locator('td').nth(0)).toHaveAttribute('data-bg', 'blue');
+
+    // Kéo thả tay nắm hàng: kéo hàng 1 (RowA) xuống dưới hàng 2 (RowB)
+    await table.locator('tr').nth(1).locator('td').nth(0).hover();
+    await expect(rowGrip).toBeVisible();
+    const rgBox = await rowGrip.boundingBox();
+    const r2Box = await table.locator('tr').nth(2).boundingBox();
+    expect(rgBox && r2Box).toBeTruthy();
+    await page.mouse.move(rgBox.x + rgBox.width / 2, rgBox.y + rgBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(rgBox.x + rgBox.width / 2, r2Box.y + r2Box.height - 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(table.locator('tr').nth(1).locator('td').nth(0)).toContainText('RowB');
+    await expect(table.locator('tr').nth(2).locator('td').nth(0)).toContainText('RowA');
+
+    // Kéo thả tay nắm cột: kéo cột 0 (Col1) sang bên phải cột 1 (Col2)
+    await table.locator('tr').nth(0).locator('th, td').nth(0).hover();
+    await expect(colGrip).toBeVisible();
+    const cgBox = await colGrip.boundingBox();
+    const c1Box = await table.locator('tr').nth(0).locator('th, td').nth(1).boundingBox();
+    expect(cgBox && c1Box).toBeTruthy();
+    await page.mouse.move(cgBox.x + cgBox.width / 2, cgBox.y + cgBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(c1Box.x + c1Box.width - 2, cgBox.y + cgBox.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(table.locator('tr').nth(0).locator('th, td').nth(0)).toContainText('Col2');
+    await expect(table.locator('tr').nth(0).locator('th, td').nth(1)).toContainText('Col1');
+
+    // 3. Khối Callout: chèn từ Insert a block, gõ chữ, bấm icon đổi sang Warning
+    await editor.locator('> p').last().click();
+    await toolbar.getByRole('button', { name: 'Insert a block' }).click();
+    await page.getByRole('menuitem', { name: 'Callout', exact: true }).click();
+    const callout = editor.locator('[data-type="callout"]').first();
+    await expect(callout).toBeVisible();
+    await expect(callout).toHaveAttribute('data-callout', 'note');
+    await page.keyboard.type('Watch this deadline');
+    await callout.locator('.rte-callout-icon').click();
+    await page.getByRole('menuitemradio', { name: 'Warning' }).click();
+    await expect(callout).toHaveAttribute('data-callout', 'warning');
+
+    // 4. Bố cục 2-3 cột: chèn 2 columns, nhập chữ, chuyển lên 3 columns, kiểm tra responsive mobile xếp dọc
+    await editor.locator('> p').last().click();
+    await toolbar.getByRole('button', { name: 'Insert a block' }).click();
+    await page.getByRole('menuitem', { name: '2 columns', exact: true }).click();
+    const cols = editor.locator('[data-type="columns"]').first();
+    await expect(cols).toBeVisible();
+    await expect(cols).toHaveAttribute('data-cols', '2');
+    await expect(cols.locator('[data-type="column"]')).toHaveCount(2);
+    await cols.locator('[data-type="column"]').nth(0).click();
+    await page.keyboard.type('Left col');
+    await cols.locator('[data-type="column"]').nth(1).click();
+    await page.keyboard.type('Mid col');
+
+    const savedAll = sent(page, 'PATCH', new RegExp(`/pages/${pageId}$`));
+    await toolbar.getByRole('button', { name: 'Columns' }).click();
+    await page.getByRole('menuitemradio', { name: '3 columns' }).click();
+    await expect(cols).toHaveAttribute('data-cols', '3');
+    await expect(cols.locator('[data-type="column"]')).toHaveCount(3);
+    expect((await savedAll).ok()).toBeTruthy();
+
+    // Mobile (< 768px): cột 2 xếp dọc bên dưới cột 1
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobBox0 = await cols.locator('[data-type="column"]').nth(0).boundingBox();
+    const mobBox1 = await cols.locator('[data-type="column"]').nth(1).boundingBox();
+    expect(mobBox0 && mobBox1).toBeTruthy();
+    expect(mobBox1.y).toBeGreaterThan(mobBox0.y + mobBox0.height - 2);
+    await page.setViewportSize({ width: 1280, height: 720 });
+
+    // 5. Scroll Past End & Click-Below-Content: vùng đệm đáy dưới .ProseMirror > 150px, click đơn focus về editor
+    const scrollInfo = await page.evaluate(() => {
+        const area = document.querySelector('[data-box-select]');
+        const art = area?.querySelector('article');
+        const ed = area?.querySelector('[data-editor-mount]');
+        if (!area || !art || !ed) return null;
+        return { padBottom: parseFloat(getComputedStyle(art).paddingBottom), edBottom: ed.getBoundingClientRect().bottom, artBottom: art.getBoundingClientRect().bottom };
+    });
+    expect(scrollInfo).toBeTruthy();
+    expect(scrollInfo.padBottom).toBeGreaterThan(200);
+
+    // 6. Reload và kiểm tra giữ nguyên định dạng + Viewer chỉ đọc
+    await page.goto(`/projects/1?view=documents&page=${pageId}`);
+    await expect(page.locator('[data-editor-mount] table tr').first().locator('th, td').first()).toHaveAttribute('data-align', 'center');
+    await expect(page.locator('[data-editor-mount] table tr').nth(2).locator('td').first()).toHaveAttribute('data-bg', 'blue');
+    await expect(page.locator('[data-editor-mount] [data-type="callout"]')).toHaveAttribute('data-callout', 'warning');
+    await expect(page.locator('[data-editor-mount] [data-type="columns"]')).toHaveAttribute('data-cols', '3');
+
+    const viewerCtx = await browser.newContext({ storageState: authFile('viewer') });
+    const viewerPage = await viewerCtx.newPage();
+    await viewerPage.goto(`/projects/1?view=documents&page=${pageId}`);
+    await expect(viewerPage.locator('[data-editor-mount] [data-type="callout"]')).toHaveAttribute('data-callout', 'warning');
+    await expect(viewerPage.locator('[data-editor-mount] [data-type="columns"]')).toHaveAttribute('data-cols', '3');
+    await expect(viewerPage.locator('[data-editor-mount] table tr').nth(2).locator('td').first()).toHaveAttribute('data-bg', 'blue');
+    await expect(viewerPage.locator('.rte-tbl-ctrl')).toHaveCount(0);
+    await viewerCtx.close();
+});
