@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// BR01.08: giờ nghỉ trưa, chung cho mọi ngày làm; null là tắt
+// BR01.07: giờ nghỉ trưa, chung cho mọi ngày làm; null là tắt
 return new class extends Migration
 {
     public function up(): void

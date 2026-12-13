@@ -1,7 +1,7 @@
 {{-- Settings › Account (hộp Settings, Đợt 25), 2026-11-29 như Asana: Manage emails (email đăng nhập + email phụ, dời từ Profile; email phụ
      chỉ để nhận ra người gửi thư tới địa chỉ chung, xác minh bằng link 24 giờ), Password và Security là dòng "… ›" mở hộp con.
      Form trong hộp con vẫn gửi qua hộp Settings (vẽ lại phần thân); có lỗi thì hộp con mở lại kèm lỗi.
-     Không có xóa tài khoản (BR16.03: chỉ bị khóa), không có workspace, 2FA. --}}
+     Không có xóa tài khoản (BR16.01: chỉ bị khóa), không có workspace, 2FA. --}}
 @php
     $row = 'flex items-start gap-4 border-b border-line py-5';
     $link = 'flex shrink-0 items-center gap-1 text-[13px] text-fg-2 hover:text-fg';

@@ -72,7 +72,7 @@ class PhaseThreeToolsTest extends McpTestCase
         $day = $this->data($this->mcp('get_workload', ['from' => '2026-12-07', 'to' => '2026-12-07']), 'days')[0];
         $this->assertSame([180, 30, 30, 120, 120, false], [$day['working_minutes'], $day['meeting_minutes'], $day['time_block_minutes'],
             $day['planned_unscheduled_minutes'], $day['free_minutes'], $day['overloaded']]);
-        $this->me->update(['lunch_from' => '10:30', 'lunch_to' => '11:15']); // BR01.08: nghỉ trưa trùng 15 phút của khối giờ
+        $this->me->update(['lunch_from' => '10:30', 'lunch_to' => '11:15']); // BR01.07: nghỉ trưa trùng 15 phút của khối giờ
         $free = $this->data($this->mcp('find_free_time', ['from' => '2026-12-07', 'to' => '2026-12-07', 'min_minutes' => 30]));
         $this->assertSame([['09:00', 30], ['10:00', 30], ['11:30', 30]], array_map(fn ($s) => [substr($s['start'], -5), $s['minutes']], $free['slots']));
         $day = $this->data($this->mcp('get_workload', ['from' => '2026-12-07', 'to' => '2026-12-07']), 'days')[0];

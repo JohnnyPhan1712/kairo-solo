@@ -3,20 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Mail\NotificationMail;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\User;
 use App\Services\AdminUserService;
 use App\Services\MembershipService;
-use App\Services\UserEmailService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
-use Throwable;
 
 /**
- * Module Quản trị (UC16.01). Phụ trách: Phát. Danh sách tài khoản, tạo, khóa, mở khóa; quyền do middleware `admin`.
+ * Module Quản trị (UC16.01). Phụ trách: Phát. Danh sách tài khoản, khóa, mở khóa, người duyệt timesheet, chuyển chủ dự án; quyền do middleware `admin`.
  */
 class UserController extends Controller
 {
@@ -41,33 +36,6 @@ class UserController extends Controller
             ->with(['project:id,name', 'project.members' => fn ($q) => $q->where('role', ProjectMember::EDITOR)->whereRelation('user', 'is_locked', false)->with('user:id,name')])]);
 
         return view('admin.users', ['users' => $users, 'filters' => $f, 'reviewers' => User::where('is_locked', false)->orderBy('name')->get(['id', 'name', 'email'])]);
-    }
-
-    /**
-     * Rà soát S3, Đợt 7: dùng nội bộ, quản trị viên cấp tài khoản. 2026-11-21: chỉ nhập tên + email; hệ thống sinh mật khẩu,
-     * luôn gửi email (email đăng nhập, mật khẩu, link đăng nhập); lần đăng nhập đầu phải đặt mật khẩu mới (EnsurePasswordChanged).
-     */
-    public function store(Request $request)
-    {
-        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class,
-                fn ($attr, $value, $fail) => UserEmailService::takenBySomeoneElse((string) $value) && $fail('The email has already been taken.')],
-        ], ['email.unique' => 'This email already has an account.']);
-        $password = Str::password(12, symbols: false); // không ký tự đặc biệt: dễ gõ lại từ email
-        $user = User::open($data + ['password' => $password, 'must_change_password' => true]);
-        $user->markEmailAsVerified(); // Q13: quản trị viên cấp tài khoản cho đúng email, mật khẩu gửi vào chính email đó
-        try {
-            // send, không queue: mật khẩu không nằm dạng chữ rõ trong bảng jobs/failed_jobs, và lỗi gửi thật báo được cho quản trị viên
-            Mail::to($user->email)->send(new NotificationMail('account', 'Your Kairo account is ready', [
-                'name' => $user->name, 'email' => $user->email, 'password' => $password, 'url' => route('login'),
-            ]));
-        } catch (Throwable) {
-            return back()->with('status', 'Created an account for '.$user->email.', but the email could not be sent. Once mail works, they can use “Can\'t log in?” on the sign-in page to set a password.');
-        }
-
-        return back()->with('status', 'Created an account for '.$user->email.' and emailed the login details');
     }
 
     public function update(Request $request, User $user, AdminUserService $accounts)

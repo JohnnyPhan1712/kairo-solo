@@ -15,7 +15,6 @@ Table users {
   email_verified_at timestamp [note: 'cột mặc định của Laravel']
   password varchar(255) [not null]
   remember_token varchar(100) [note: 'ghi nhớ đăng nhập (Laravel)']
-  must_change_password boolean [not null, default: false, note: 'tài khoản do quản trị cấp: bắt đặt mật khẩu ở lần đăng nhập đầu (EnsurePasswordChanged)']
   role varchar(10) [not null, default: 'user', note: 'user | admin']
   is_locked boolean [not null, default: false]
   timezone varchar(64) [not null]
@@ -49,7 +48,7 @@ Table users {
   away_pause boolean [not null, default: true, note: 'dừng email khi đang nghỉ (Out of office)']
   day_review boolean [not null, default: true, note: 'popup bắt đầu ngày (Start-of-day review)']
   day_review_on date [note: 'ngày popup bắt đầu ngày đã hiện']
-  lunch_from time [note: 'giờ nghỉ trưa, null là tắt (BR01.08)']
+  lunch_from time [note: 'giờ nghỉ trưa, null là tắt (BR01.07)']
   lunch_to time
   about text [note: 'Profile › About me']
   week_start tinyint [not null, default: 1, note: 'ngày đầu tuần: 1 thứ Hai, 0 Chủ nhật']
@@ -62,7 +61,7 @@ Table users {
   calendar_token text [note: 'link iCal lịch kế hoạch (BR13.09), mã hóa; null = chưa tạo']
   created_at timestamp
   updated_at timestamp
-  Note: 'Tài khoản không bị xóa, chỉ bị khóa (BR16.03)'
+  Note: 'Tài khoản không bị xóa, chỉ bị khóa (BR16.01)'
 }
 
 Table away_ranges {

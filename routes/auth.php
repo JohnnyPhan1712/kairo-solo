@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
-use App\Http\Controllers\Auth\FirstPasswordController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -40,8 +39,4 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
-
-    // 2026-11-21: tài khoản do quản trị viên cấp đặt mật khẩu riêng ở lần đăng nhập đầu (EnsurePasswordChanged)
-    Route::get('first-password', [FirstPasswordController::class, 'create'])->name('password.first');
-    Route::post('first-password', [FirstPasswordController::class, 'store'])->name('password.first.store');
 });

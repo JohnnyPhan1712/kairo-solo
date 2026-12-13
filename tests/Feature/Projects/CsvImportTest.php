@@ -147,7 +147,7 @@ class CsvImportTest extends TestCase
     public function test_confirm_imports_valid_rows_as_one_batch_without_inbox_or_email(): void
     {
         Mail::fake();
-        $this->editor->update(['is_locked' => true]); // BR16.03 chặn đăng nhập, email; vẫn là thành viên nhận việc
+        $this->editor->update(['is_locked' => true]); // BR16.01 chặn đăng nhập, email; vẫn là thành viên nhận việc
         $this->actingAs($this->owner);
 
         $res = $this->send($this->sample(), ['name' => 'sprint.csv'], 'import/confirm')->assertCreated()->json();

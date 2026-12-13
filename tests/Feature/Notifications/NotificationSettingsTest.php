@@ -16,7 +16,7 @@ class NotificationSettingsTest extends NotificationTestCase
         $this->postJson('/settings/notifications/test')->assertUnauthorized();
     }
 
-    public function test_locked_accounts_are_sent_away(): void // BR16.03
+    public function test_locked_accounts_are_sent_away(): void // BR16.01
     {
         $this->me->forceFill(['is_locked' => true])->save();
         $this->actingAs($this->me)->get('/settings/notifications')->assertRedirect('/login');

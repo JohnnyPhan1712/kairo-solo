@@ -44,7 +44,7 @@ Thứ tự dòng là thứ tự module; tên file, cột UC, BR do script ghi.
 
 | File | Phạm vi | UC | BR |
 |---|---|---|---|
-| [01-tai-khoan.md](01-tai-khoan.md) | Đăng ký, đăng nhập, mật khẩu, hồ sơ, múi giờ, giờ làm việc, Settings, Out of office | UC01.01–UC01.03 | BR01.01–BR01.11 |
+| [01-tai-khoan.md](01-tai-khoan.md) | Đăng ký, đăng nhập, mật khẩu, hồ sơ, múi giờ, giờ làm việc, Settings, Out of office | UC01.01–UC01.03 | BR01.01–BR01.10 |
 | [02-viec.md](02-viec.md) | Việc, mốc, việc con, phụ thuộc, xóa, giao việc, collaborator, + Create, giờ bắt đầu, lặp lại | UC02.01–UC02.08 | BR02.01–BR02.12 |
 | [03-du-an.md](03-du-an.md) | Dự án, thành viên, vai trò, lời mời, Overview, cập nhật trạng thái, mẫu dự án, mẫu thuộc tính | UC03.01–UC03.07 | BR03.01–BR03.11 |
 | [04-to-chuc-viec.md](04-to-chuc-viec.md) | My tasks, view và tab (List, Board, Calendar), lọc, sắp xếp, nhóm, section, field, tìm kiếm, phím tắt | UC04.01–UC04.06 | BR04.01–BR04.06 |
@@ -59,7 +59,7 @@ Thứ tự dòng là thứ tự module; tên file, cột UC, BR do script ghi.
 | [13-tich-hop.md](13-tich-hop.md) | Nguồn `.ics`, Google Calendar hai chiều, sự kiện thành việc, Email-to-Task, Google Classroom qua lịch, gắn tệp Google Drive, Import và Export CSV | UC13.01–UC13.12 | BR13.01–BR13.15 |
 | [14-mcp.md](14-mcp.md) | MCP server cho trợ lý AI: OAuth, tool, giới hạn | UC14.01–UC14.07 | BR14.01–BR14.11 |
 | [15-lich-su.md](15-lich-su.md) | Audit trail, Undo, History, Activity, Trash | UC15.01–UC15.04 | BR15.01–BR15.07 |
-| [16-quan-tri.md](16-quan-tri.md) | Quản lý, khóa tài khoản, nhật ký thao tác | UC16.01–UC16.02 | BR16.01–BR16.04 |
+| [16-quan-tri.md](16-quan-tri.md) | Quản lý, khóa tài khoản, nhật ký thao tác | UC16.01–UC16.02 | BR16.01–BR16.02 |
 
 Nhóm module (dùng khi trình bày): **A. Nền tảng** 01 · **B. Lõi quản lý việc** 02–04 · **C. Kế hoạch và theo dõi** 05–08 · **D. Cộng tác** 09–12 · **E. Mở rộng và vận hành** 13–16.
 
@@ -107,7 +107,7 @@ Chủ dự án, Biên tập, Bình luận (Commenter), Chỉ xem là **vai trò*
 
 ## Quy tắc chung cho mọi use case
 - Mọi thao tác thay đổi dữ liệu: kiểm quyền bằng Policy (NFR02), kiểm dữ liệu bằng Form Request hoặc `validate()` (NFR03), ghi nhật ký theo BR15.01. Use case không nhắc lại trừ khi có điểm riêng.
-- Lỗi chung: chưa đăng nhập → trang đăng nhập; không đủ quyền → 403; dữ liệu sai → 422 kèm lỗi theo trường; hết hạn CSRF → 419; dự án đã lưu trữ → chỉ đọc (BR03.04); tài khoản bị khóa → đăng xuất (BR16.03).
+- Lỗi chung: chưa đăng nhập → trang đăng nhập; không đủ quyền → 403; dữ liệu sai → 422 kèm lỗi theo trường; hết hạn CSRF → 419; dự án đã lưu trữ → chỉ đọc (BR03.04); tài khoản bị khóa → đăng xuất (BR16.01).
 - Số bước của rẽ nhánh, ngoại lệ dẫn về bước của luồng chính ("3a" rẽ ở bước 3). "Hệ thống" gồm cả kiểm tra ở máy chủ.
 
 ## Yêu cầu phi chức năng

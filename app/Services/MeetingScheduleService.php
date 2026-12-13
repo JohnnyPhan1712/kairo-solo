@@ -134,7 +134,7 @@ class MeetingScheduleService
     {
         $changed = 0;
         $rows = ProjectMeeting::whereNotNull('google_event_id')->where('end_at', '>', now())
-            ->whereHas('user', fn ($q) => $q->where('is_locked', false)) // BR16.03: tài khoản bị khóa không gọi Google
+            ->whereHas('user', fn ($q) => $q->where('is_locked', false)) // BR16.01: tài khoản bị khóa không gọi Google
             ->whereHas('project', fn ($q) => $q->whereNull('archived_at'))
             ->with('user')->get()->groupBy('user_id');
         foreach ($rows as $list) {

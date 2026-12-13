@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
-/** Quản trị: danh sách, khóa, mở khóa tài khoản. UC16.01 (BR16.03, BR15.01). */
+/** Quản trị: danh sách, khóa, mở khóa tài khoản. UC16.01 (BR16.01, BR15.01). */
 class AdminUsersTest extends TestCase
 {
     use RefreshDatabase;
@@ -198,5 +198,7 @@ class AdminUsersTest extends TestCase
         $this->assertSame(1, preg_match_all('#>\s*Lock</button>#', $html));
         $this->assertSame(1, preg_match_all('#>\s*Unlock</button>#', $html));
         $this->assertSame(2, substr_count($html, 'name="is_locked"')); // không có nút ở dòng của chính mình
+        $this->assertStringNotContainsString('Create user', $html);
+        $this->actingAs($this->admin)->post('/admin/users', ['name' => 'No', 'email' => 'no@example.org'])->assertMethodNotAllowed();
     }
 }

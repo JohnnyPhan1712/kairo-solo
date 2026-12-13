@@ -1,6 +1,6 @@
 # UX & MCP Polish (8 Workstreams)
 
-- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 2/9
+- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 3/9
 - Mục tiêu: Hoàn thành trọn vẹn 8 workstream nâng cấp trải nghiệm tổ chức việc, tài khoản, Gantt 2D drag, hiệu năng chuyển tab, Page editor kiểu Notion, hướng dẫn kết nối MCP, tool `read_link` đa phương thức và tool MCP cá nhân hóa field/view dự án.
 - Không làm: Không đụng `D:\Workspace\Projects\task-management-website`, không push lên repo nhóm, không deploy lên server online.
 
@@ -9,7 +9,7 @@
   - Bối cảnh: Tách `ViewService` khỏi `ViewController`, thêm `PUT /fields/{field}/options/order` kiểm `Field::version()` (409), kéo thả section thật ở List/Board/Gantt + fallback menu, thêm `views.config.hiddenGroups` và hiện nổi `Hide empty groups`.
   - File: `app/Services/ViewService.php`, `app/Http/Controllers/ViewController.php`, `app/Http/Controllers/FieldController.php`, `app/Services/FieldService.php`, `routes/modules/organize.php`, `resources/js/modules/organize.js`, `resources/js/tasks/*`, `resources/views/shared/*`, tests & `04-to-chuc-viec.md`.
   - Xong khi: PHPUnit (`ViewTabTest`, `ViewConfigRulesTest`, `SectionOptionTest`, `FieldTest`), Larastan, Pint, E2E section reorder/hide xanh.
-- [ ] 2. Self-Serve Registration Flip & Clean Removal of Admin Account Provisioning
+- [x] 2. Self-Serve Registration Flip & Clean Removal of Admin Account Provisioning
   - Bối cảnh: Đổi mặc định `config('app.registration')` thành `true`, bỏ `POST /admin/users` + UI "Create user", gỡ sạch luồng `must_change_password` / `/first-password`, thêm migration drop cột và cập nhật `erd.dbml`.
   - File: `config/app.php`, `.env.example`, `deploy/env.production.example`, `app/Http/Controllers/Admin/UserController.php`, `resources/views/admin/users.blade.php`, xóa `FirstPasswordController`, `EnsurePasswordChanged`, `auth/first-password.blade.php`, `mail/account.blade.php` (nếu không còn dùng), `bootstrap/app.php`, `routes/auth.php`, `routes/modules/admin.php`, migration, `docs/agent/erd.dbml`, tests & `01-tai-khoan.md`, `16-quan-tri.md`.
   - Xong khi: `ErdSyncTest`, `RouteAccessTest`, `Auth/*`, `Admin/*` xanh.

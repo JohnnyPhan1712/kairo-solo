@@ -52,7 +52,7 @@ class LoginRequest extends FormRequest
 
         RateLimiter::clear($this->throttleKey());
 
-        // BR16.03: tài khoản bị khóa thì từ chối (báo rõ, vì mật khẩu đã đúng)
+        // BR16.01: tài khoản bị khóa thì từ chối (báo rõ, vì mật khẩu đã đúng)
         if (Auth::user()->is_locked) {
             Auth::guard('web')->logout();
 

@@ -420,7 +420,7 @@ export default function initPlanner(root, sync = null) {
         });
     }
 
-    // Giờ nghỉ trưa (BR01.08): dải mờ dưới các khối ở mọi cột ngày (cả ngày nghỉ), chữ Lunch một lần ở cột giờ; kéo thả vào vẫn được
+    // Giờ nghỉ trưa (BR01.07): dải mờ dưới các khối ở mọi cột ngày (cả ngày nghỉ), chữ Lunch một lần ở cột giờ; kéo thả vào vẫn được
     function syncLunch(body) {
         gridEl.querySelectorAll('.lunch-band, .lunch-label').forEach((n) => n.remove());
         const at = (mins) => `${((mins - from) / total) * 100}%`;

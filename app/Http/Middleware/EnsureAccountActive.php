@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-/** BR16.03: tài khoản vừa bị khóa thì các session đang mở bị chấm dứt ở request kế tiếp. */
+/** BR16.01: tài khoản vừa bị khóa thì các session đang mở bị chấm dứt ở request kế tiếp. */
 class EnsureAccountActive
 {
     public function handle(Request $request, Closure $next)

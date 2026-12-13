@@ -1950,7 +1950,7 @@
     line-height: 16px;
     letter-spacing: 0.02em;
 }
-/* Lunch break (BR01.08): a quiet band under the blocks, one label on the time axis */
+/* Lunch break (BR01.07): a quiet band under the blocks, one label on the time axis */
 .lunch-band {
     position: absolute;
     left: 0;

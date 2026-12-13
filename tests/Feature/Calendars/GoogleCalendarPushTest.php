@@ -106,7 +106,7 @@ class GoogleCalendarPushTest extends TestCase
         $this->assertSame($want["due:$t->id"]['start'], $this->sent('PUT')[0]['start']);
     }
 
-    public function test_locked_accounts_are_not_written_to_google(): void // BR16.03
+    public function test_locked_accounts_are_not_written_to_google(): void // BR16.01
     {
         Queue::fake();
         $this->task(['due_at' => now()->addDay()]);

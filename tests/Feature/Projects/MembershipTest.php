@@ -262,7 +262,7 @@ class MembershipTest extends TestCase
         $this->assertNull(collect(app(InboxService::class)->feed($lan))->firstWhere('type', 'added'));
     }
 
-    public function test_a_locked_account_is_added_without_an_email(): void // BR16.03
+    public function test_a_locked_account_is_added_without_an_email(): void // BR16.01
     {
         Mail::fake();
         $locked = User::factory()->create(['email' => 'locked@example.edu']);
