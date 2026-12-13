@@ -33,7 +33,7 @@
 - Việc lớn (nhiều module, nhiều phiên): kế hoạch ở `docs/agent/ke-hoach/`, cách làm và mẫu ở `docs/agent/ke-hoach/README.md`; PRD và kế hoạch của `architect`, `figure-it-out` cũng lưu ở đó
 - `docs/ghi-chu/`: tài liệu người dùng lưu; chỉ đọc khi người dùng nhắc tên hoặc chủ đề (đường dẫn nằm trong file khác không tính là nhắc), chỉ ghi khi được bảo; tài liệu agent cần đọc thường xuyên để ở `docs/`, không để ở đây
 - Báo cáo đồ án (Word, các chương `.md`, tài nguyên ở `tai-nguyen/`): `docs/bao-cao/`, ngừng cập nhật từ 2026-11-25; khi viết Word từ các chương `.md` thì bỏ mọi đường dẫn nội bộ (`docs/...`, `tools/...`) và cập nhật số liệu theo `docs/agent/nghiep-vu/` vì `.md` đã cũ; như mọi thứ trong `docs/ghi-chu/`, chỉ đọc khi được nhắc
-- Rà soát: `/code-review`, `/ponytail-review` (code); skill `impeccable` (giao diện)
+- Rà soát: `/code-review` (code); skill `impeccable` (giao diện)
 - Lưu trữ: không có thư mục lưu trữ; tài liệu lỗi thời hoặc sai thì xóa hẳn (git còn lịch sử)
 
 ## Cách vận hành bộ nhớ
