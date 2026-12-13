@@ -1,6 +1,6 @@
 # UX & MCP Polish (8 Workstreams)
 
-- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 6/9
+- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 7/9
 - Mục tiêu: Hoàn thành trọn vẹn 8 workstream nâng cấp trải nghiệm tổ chức việc, tài khoản, Gantt 2D drag, hiệu năng chuyển tab, Page editor kiểu Notion, hướng dẫn kết nối MCP, tool `read_link` đa phương thức và tool MCP cá nhân hóa field/view dự án.
 - Không làm: Không đụng `D:\Workspace\Projects\task-management-website`, không push lên repo nhóm, không deploy lên server online.
 
@@ -25,7 +25,7 @@
   - Bối cảnh: Bật resize cột bảng trong `tiptap.js`, `.tableWrapper` cuộn ngang, padding rộng, wrap URL/email đẹp, thêm nút `+` theo cạnh thêm hàng/cột và menu ngữ cảnh hàng/cột; rà soát và sửa lỗi logic/UX thực tế trên Page editor, ghi nhận đề xuất tính năng Notion mới cho báo cáo cuối.
   - File: `resources/js/tiptap.js`, `resources/js/editor.js`, `resources/css/app.css`, `resources/views/shared/*`, `resources/views/documents/page.blade.php`, `app/Support/PageMarkdown.php`, `10-tai-lieu.md`, tests & E2E.
   - Xong khi: colwidth bền vững qua reload/read-only/PDF/Markdown, nút inline `+`/menu hoạt động, E2E & PHPUnit xanh.
-- [ ] 6. Compact Always-Visible MCP Quick-Connect Guide (`Settings › Integrations`)
+- [x] 6. Compact Always-Visible MCP Quick-Connect Guide (`Settings › Integrations`)
   - Bối cảnh: Luôn hiện thẻ hướng dẫn kết nối nhanh MCP gọn gàng trong `resources/views/account/apps.blade.php` bất kể đã có ứng dụng ủy quyền hay chưa, copy URL `/mcp` 1 chạm + lệnh cấu hình ngắn cho Claude.ai, Claude Code CLI và local MCP client.
   - File: `resources/views/account/apps.blade.php`, `ConnectedAppsTest`, `14-mcp.md`.
   - Xong khi: Hiển thị gọn, sáng/tối & mobile đẹp, test xanh.

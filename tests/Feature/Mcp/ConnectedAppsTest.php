@@ -31,7 +31,13 @@ class ConnectedAppsTest extends McpTestCase
         $this->token($this->other, $theirs);
 
         $this->actingAs($this->me)->get('/settings/apps?partial=1')->assertOk()
-            ->assertSee('Claude Code')->assertDontSee('Gone app')->assertDontSee('Their app')->assertSee('Disconnect');
+            ->assertSee('Claude Code')->assertDontSee('Gone app')->assertDontSee('Their app')->assertSee('Disconnect')
+            // Thẻ hướng dẫn kết nối nhanh MCP luôn hiện kể cả khi đã có ứng dụng ủy quyền
+            ->assertSee('Connect an AI assistant (MCP)')
+            ->assertSee(url('/mcp'))
+            ->assertSee('claude mcp add --transport http kairo '.url('/mcp'))
+            ->assertSee('Claude.ai')
+            ->assertSee('mcp-remote');
         // Mở thẳng link: về My tasks kèm hộp Settings ở mục Apps
         $this->actingAs($this->me)->get('/settings/apps')->assertRedirect('/my-tasks?settings=integrations');
     }
@@ -60,7 +66,11 @@ class ConnectedAppsTest extends McpTestCase
         $this->assertTrue($token->fresh()->revoked);
         $this->assertSame(0, DB::table('oauth_auth_codes')->where('revoked', false)->count()); // mã chưa đổi cũng mất hiệu lực
         $this->assertSame(0, DB::table('oauth_refresh_tokens')->where('access_token_id', $token->id)->where('revoked', false)->count());
-        $this->actingAs($this->me)->get('/settings/apps?partial=1')->assertSee('No apps connected');
+        $this->actingAs($this->me)->get('/settings/apps?partial=1')
+            ->assertSee('No apps connected')
+            ->assertSee('Connect an AI assistant (MCP)')
+            ->assertSee(url('/mcp'))
+            ->assertSee('claude mcp add --transport http kairo '.url('/mcp'));
     }
 
     public function test_cannot_disconnect_someone_elses_app(): void
