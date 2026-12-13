@@ -18,7 +18,7 @@ class Html
         'p' => [], 'br' => [], 'strong' => [], 'b' => [], 'em' => [], 'i' => [], 's' => [], 'u' => [], 'code' => [], 'pre' => [],
         'mark' => [], 'blockquote' => [], 'hr' => [], 'h1' => [], 'h2' => [], 'h3' => [], 'ul' => ['data-type'], 'ol' => ['start'],
         'li' => ['data-type', 'data-checked'], 'a' => ['href'], 'img' => ['src', 'alt', 'width'], 'table' => [], 'thead' => [], 'tbody' => [],
-        'tr' => [], 'th' => ['colspan', 'rowspan', 'colwidth'], 'td' => ['colspan', 'rowspan', 'colwidth'], 'label' => [], 'span' => ['data-mention', 'data-type', 'data-latex'],
+        'tr' => [], 'th' => ['colspan', 'rowspan', 'colwidth', 'data-align', 'data-bg'], 'td' => ['colspan', 'rowspan', 'colwidth', 'data-align', 'data-bg'], 'label' => [], 'span' => ['data-mention', 'data-type', 'data-latex'],
         'div' => ['data-type', 'data-latex', 'data-callout', 'data-cols'], // công thức (block-math), callout, bố cục cột
         'input' => ['type', 'checked'],
     ];
@@ -79,6 +79,8 @@ class Html
                     'type' => $v === 'checkbox',
                     'width' => (bool) preg_match('/^[1-9]\d{1,3}$/', $v), // Đợt 23: độ rộng ảnh (px) kéo ở editor
                     'colwidth' => (bool) preg_match('/^[1-9]\d{1,3}(?:,[1-9]\d{1,3})*$/', $v), // WS5: độ rộng cột bảng (px) kéo ở editor
+                    'data-align' => in_array($v, ['left', 'center', 'right'], true),
+                    'data-bg' => in_array($v, ['gray', 'blue', 'green', 'amber', 'red', 'purple', 'pink', 'teal'], true),
                     'data-mention' => ctype_digit($v), // Đợt 24: id người được nhắc
                     // 2026-11-22: ul/li là checklist; span/div chỉ nhận loại công thức, callout, columns/column
                     'data-type' => in_array($tag, ['ul', 'li'], true) || ($tag === 'span' && $v === 'inline-math') || ($tag === 'div' && in_array($v, ['block-math', 'callout', 'columns', 'column'], true)),

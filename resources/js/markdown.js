@@ -56,7 +56,11 @@ function block(n, base) {
         case 'table': {
             const rows = kids.map((r) => '| ' + (r.content || []).map((c) => blocks(c.content, base, ' ').replace(/\|/g, '\\|')).join(' | ') + ' |');
             const cols = (kids[0]?.content || []).length;
-            return [rows[0], '|' + ' --- |'.repeat(cols), ...rows.slice(1)].join('\n');
+            const seps = Array.from({ length: cols }, (_, i) => {
+                const a = kids.map((r) => r.content?.[i]?.attrs?.align).find((v) => ['left', 'center', 'right'].includes(v));
+                return a === 'left' ? ':---' : a === 'center' ? ':---:' : a === 'right' ? '---:' : '---';
+            });
+            return [rows[0], '| ' + seps.join(' | ') + ' |', ...rows.slice(1)].join('\n');
         }
         default:
             return blocks(kids, base);

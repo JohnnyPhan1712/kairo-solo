@@ -168,4 +168,19 @@ MD;
         $this->assertStringContainsString('data-type="callout" data-callout="warning"', $clean);
         $this->assertStringNotContainsString('data-callout="hack"', $clean);
     }
+
+    public function test_table_alignment_and_cell_bg_round_trip_and_sanitize(): void
+    {
+        $md = "| Left | Center | Right |\n| :--- | :---: | ---: |\n| A | B | C |\n";
+        $doc = PageMarkdown::fromMarkdown($md);
+        $head = $doc['content'][0]['content'][0]['content'];
+        $this->assertSame(['left', 'center', 'right'], array_map(fn ($c) => $c['attrs']['align'] ?? null, $head));
+        $this->assertSame($md, PageMarkdown::toMarkdown($doc));
+
+        $clean = Html::clean('<table><tbody><tr><th data-align="center" data-bg="blue">H</th><td data-align="justify" data-bg="neon">B</td></tr></tbody></table>');
+        $this->assertStringContainsString('data-align="center"', $clean);
+        $this->assertStringContainsString('data-bg="blue"', $clean);
+        $this->assertStringNotContainsString('justify', $clean);
+        $this->assertStringNotContainsString('neon', $clean);
+    }
 }

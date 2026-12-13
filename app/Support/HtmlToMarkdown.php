@@ -151,14 +151,21 @@ class HtmlToMarkdown
     private static function tableBlock(DOMElement $table): string
     {
         $rows = [];
+        $aligns = [];
         foreach ($table->getElementsByTagName('tr') as $tr) {
             $cells = [];
+            $col = 0;
             foreach ($tr->childNodes as $cell) {
                 if (! $cell instanceof DOMElement || ! in_array(strtolower($cell->tagName), ['th', 'td'], true)) {
                     continue;
                 }
+                $a = $cell->getAttribute('data-align');
+                if (! isset($aligns[$col]) && in_array($a, ['left', 'center', 'right'], true)) {
+                    $aligns[$col] = $a;
+                }
                 $txt = preg_replace('/\s*\n\s*/', ' ', trim(self::blocks($cell) ?: self::inline($cell))) ?? '';
                 $cells[] = str_replace('|', '\|', $txt);
+                $col++;
             }
             if ($cells) {
                 $rows[] = $cells;
@@ -168,10 +175,19 @@ class HtmlToMarkdown
             return '';
         }
         $width = max(array_map('count', $rows));
+        $seps = [];
+        for ($i = 0; $i < $width; $i++) {
+            $seps[] = match ($aligns[$i] ?? null) {
+                'left' => ':---',
+                'center' => ':---:',
+                'right' => '---:',
+                default => '---',
+            };
+        }
         $fmt = fn (array $r) => '| '.implode(' | ', array_pad($r, $width, '')).' |';
         $head = array_shift($rows);
 
-        return implode("\n", [$fmt($head), '|'.str_repeat(' --- |', $width), ...array_map($fmt, $rows)]);
+        return implode("\n", [$fmt($head), '| '.implode(' | ', $seps).' |', ...array_map($fmt, $rows)]);
     }
 
     private static function inline(DOMNode $parent): string

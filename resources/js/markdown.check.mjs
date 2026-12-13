@@ -99,4 +99,16 @@ assert.ok(!pasteAsMarkdown('Just a sentence.') && !pasteAsMarkdown('giá $5 và 
 const calloutDoc = { type: 'doc', content: [{ type: 'callout', attrs: { kind: 'warning' }, content: [p(t('Check dates'))] }] };
 assert.equal(toMarkdown(calloutDoc), '> [!WARNING]\n> Check dates\n');
 assert.equal(markdownHtml('> [!TIP]\n> Fast shortcut'), '<div data-type="callout" data-callout="tip"><p>Fast shortcut</p>\n</div>\n');
+// Căn lề GFM trên bảng
+const alignedTbl = {
+    type: 'doc',
+    content: [{
+        type: 'table',
+        content: [
+            { type: 'tableRow', content: [{ type: 'tableHeader', attrs: { align: 'left' }, content: [p(t('L'))] }, { type: 'tableHeader', attrs: { align: 'center' }, content: [p(t('C'))] }, { type: 'tableHeader', attrs: { align: 'right' }, content: [p(t('R'))] }] },
+            { type: 'tableRow', content: [{ type: 'tableCell', content: [p(t('1'))] }, { type: 'tableCell', content: [p(t('2'))] }, { type: 'tableCell', content: [p(t('3'))] }] },
+        ],
+    }],
+};
+assert.equal(toMarkdown(alignedTbl), '| L | C | R |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |\n');
 console.log('markdown.check.mjs: ok');

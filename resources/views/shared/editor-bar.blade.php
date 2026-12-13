@@ -110,6 +110,24 @@
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.toggleHeaderRow()); close()">Toggle header row</button></li>
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.toggleHeaderColumn()); close()">Toggle header column</button></li>
                 <li class="my-1 border-t border-line"></li>
+                <li class="px-2 py-1">
+                    <div class="mb-1 text-[11px] font-semibold text-fg-3">Cell alignment</div>
+                    <div class="flex items-center gap-1">
+                        @foreach (['left' => ['Align left', 'align-left'], 'center' => ['Align center', 'align-center'], 'right' => ['Align right', 'align-right']] as $ak => [$al, $ai])
+                            <button type="button" role="menuitem" class="grid h-7 flex-1 place-items-center rounded border border-line text-fg-2 hover:bg-hover hover:text-fg" aria-label="{{ $al }}" title="{{ $al }}" @click="run((c) => c.setCellAttribute('align', '{{ $ak }}')); close()"><x-icon :name="$ai" :size="14" /></button>
+                        @endforeach
+                    </div>
+                </li>
+                <li class="px-2 py-1">
+                    <div class="mb-1 text-[11px] font-semibold text-fg-3">Cell color</div>
+                    <div class="rte-tbl-swatches">
+                        <button type="button" role="menuitem" class="rte-tbl-swatch is-clear" aria-label="Default cell background" title="Default" @click="run((c) => c.setCellAttribute('bg', null)); close()"><x-icon name="x" :size="11" /></button>
+                        @foreach (['gray' => 'Gray', 'blue' => 'Blue', 'green' => 'Green', 'amber' => 'Amber', 'red' => 'Red', 'purple' => 'Purple', 'pink' => 'Pink', 'teal' => 'Teal'] as $bk => $bl)
+                            <button type="button" role="menuitem" class="rte-tbl-swatch" data-bg="{{ $bk }}" aria-label="{{ $bl }} cell background" title="{{ $bl }}" @click="run((c) => c.setCellAttribute('bg', '{{ $bk }}')); close()"></button>
+                        @endforeach
+                    </div>
+                </li>
+                <li class="my-1 border-t border-line"></li>
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.deleteRow()); close()">Delete row</button></li>
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.deleteColumn()); close()">Delete column</button></li>
                 <li class="my-1 border-t border-line"></li>

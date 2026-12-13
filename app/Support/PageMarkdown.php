@@ -199,9 +199,16 @@ class PageMarkdown
         $rows = [];
         foreach ($node->children() as $section) {
             foreach ($section->children() as $row) {
-                $rows[] = $this->node('tableRow', null, array_map(fn (Node $cell) => $this->node(
-                    $cell instanceof TableCell && $cell->getType() === TableCell::TYPE_HEADER ? 'tableHeader' : 'tableCell', null,
-                    [$this->node('paragraph', null, $this->inline($cell))]), iterator_to_array($row->children(), false)));
+                $rows[] = $this->node('tableRow', null, array_map(function (Node $cell) {
+                    $align = $cell instanceof TableCell ? $cell->getAlign() : null;
+                    $attrs = in_array($align, ['left', 'center', 'right'], true) ? ['align' => $align] : null;
+
+                    return $this->node(
+                        $cell instanceof TableCell && $cell->getType() === TableCell::TYPE_HEADER ? 'tableHeader' : 'tableCell',
+                        $attrs,
+                        [$this->node('paragraph', null, $this->inline($cell))]
+                    );
+                }, iterator_to_array($row->children(), false)));
             }
         }
 
@@ -388,10 +395,27 @@ class PageMarkdown
         $cells = array_map(fn ($row) => array_map(fn ($c) => str_replace(["\\\n", "\n", '|'], [' ', ' ', '\|'], trim( // GFM: | trong ô (cả trong code) phải thoát
             self::blocksMd($c['content'] ?? [], ' '))), $row['content'] ?? []), $rows);
         $width = max(array_map('count', $cells) ?: [1]);
+        $seps = [];
+        for ($i = 0; $i < $width; $i++) {
+            $align = null;
+            foreach ($rows as $r) {
+                $a = $r['content'][$i]['attrs']['align'] ?? null;
+                if (in_array($a, ['left', 'center', 'right'], true)) {
+                    $align = $a;
+                    break;
+                }
+            }
+            $seps[] = match ($align) {
+                'left' => ':---',
+                'center' => ':---:',
+                'right' => '---:',
+                default => '---',
+            };
+        }
         $line = fn ($row) => '| '.implode(' | ', array_pad($row, $width, '')).' |';
         $head = array_shift($cells) ?? [];
 
-        return implode("\n", [$line($head), '|'.str_repeat(' --- |', $width), ...array_map($line, $cells)]);
+        return implode("\n", [$line($head), '| '.implode(' | ', $seps).' |', ...array_map($line, $cells)]);
     }
 
     /** Mở, đóng mark theo chồng (như prosemirror-markdown) để mark lồng nhau không vỡ. */

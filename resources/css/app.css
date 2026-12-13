@@ -1661,6 +1661,109 @@
         font-weight: 600;
         text-align: left;
     }
+    .rte :is(th, td)[data-align='left'] {
+        text-align: left;
+    }
+    .rte :is(th, td)[data-align='center'] {
+        text-align: center;
+    }
+    .rte :is(th, td)[data-align='right'] {
+        text-align: right;
+    }
+    /* 8 màu nền semantic cho ô/hàng bảng: tự thích ứng Dark & Light và giữ màu khi in PDF */
+    .rte :is(th, td)[data-bg],
+    .rte-tbl-swatch[data-bg] {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+    .rte :is(th, td)[data-bg='gray'], .rte-tbl-swatch[data-bg='gray'] { background: oklch(0.32 0.005 250); }
+    .rte :is(th, td)[data-bg='blue'], .rte-tbl-swatch[data-bg='blue'] { background: oklch(0.31 0.06 248); }
+    .rte :is(th, td)[data-bg='green'], .rte-tbl-swatch[data-bg='green'] { background: oklch(0.31 0.06 150); }
+    .rte :is(th, td)[data-bg='amber'], .rte-tbl-swatch[data-bg='amber'] { background: oklch(0.34 0.065 78); }
+    .rte :is(th, td)[data-bg='red'], .rte-tbl-swatch[data-bg='red'] { background: oklch(0.32 0.075 24); }
+    .rte :is(th, td)[data-bg='purple'], .rte-tbl-swatch[data-bg='purple'] { background: oklch(0.32 0.065 298); }
+    .rte :is(th, td)[data-bg='pink'], .rte-tbl-swatch[data-bg='pink'] { background: oklch(0.32 0.07 345); }
+    .rte :is(th, td)[data-bg='teal'], .rte-tbl-swatch[data-bg='teal'] { background: oklch(0.31 0.055 190); }
+    [data-theme='light'] .rte :is(th, td)[data-bg='gray'], [data-theme='light'] .rte-tbl-swatch[data-bg='gray'] { background: oklch(0.935 0.005 240); }
+    [data-theme='light'] .rte :is(th, td)[data-bg='blue'], [data-theme='light'] .rte-tbl-swatch[data-bg='blue'] { background: oklch(0.93 0.045 248); }
+    [data-theme='light'] .rte :is(th, td)[data-bg='green'], [data-theme='light'] .rte-tbl-swatch[data-bg='green'] { background: oklch(0.935 0.045 150); }
+    [data-theme='light'] .rte :is(th, td)[data-bg='amber'], [data-theme='light'] .rte-tbl-swatch[data-bg='amber'] { background: oklch(0.945 0.06 82); }
+    [data-theme='light'] .rte :is(th, td)[data-bg='red'], [data-theme='light'] .rte-tbl-swatch[data-bg='red'] { background: oklch(0.935 0.048 24); }
+    [data-theme='light'] .rte :is(th, td)[data-bg='purple'], [data-theme='light'] .rte-tbl-swatch[data-bg='purple'] { background: oklch(0.935 0.045 298); }
+    [data-theme='light'] .rte :is(th, td)[data-bg='pink'], [data-theme='light'] .rte-tbl-swatch[data-bg='pink'] { background: oklch(0.935 0.048 345); }
+    [data-theme='light'] .rte :is(th, td)[data-bg='teal'], [data-theme='light'] .rte-tbl-swatch[data-bg='teal'] { background: oklch(0.935 0.04 190); }
+    .rte-tbl-row-grip,
+    .rte-tbl-col-grip {
+        cursor: grab;
+    }
+    .rte.is-tbl-dragging,
+    .rte.is-tbl-dragging * {
+        cursor: grabbing !important;
+        user-select: none;
+    }
+    .rte-tbl-drop {
+        position: absolute;
+        z-index: 25;
+        border-radius: 1px;
+        background: var(--accent);
+        pointer-events: none;
+    }
+    .rte-tbl-drop[hidden] {
+        display: none;
+    }
+    .rte-tbl-section {
+        padding: 4px 8px 6px;
+    }
+    .rte-tbl-section-lbl {
+        margin-bottom: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--fg-3);
+    }
+    .rte-tbl-aligns {
+        display: flex;
+        gap: 4px;
+    }
+    .rte-tbl-align-btn {
+        display: grid;
+        flex: 1;
+        height: 26px;
+        place-items: center;
+        border-radius: 5px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--fg-2);
+        cursor: pointer;
+    }
+    .rte-tbl-align-btn:hover,
+    .rte-tbl-align-btn.is-active {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--accent-text);
+    }
+    .rte-tbl-swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+    .rte-tbl-swatch {
+        display: grid;
+        width: 18px;
+        height: 18px;
+        place-items: center;
+        border-radius: 9999px;
+        border: 1px solid var(--line-strong);
+        color: var(--fg-3);
+        cursor: pointer;
+    }
+    .rte-tbl-swatch.is-clear {
+        background: var(--bg);
+    }
+    .rte-tbl-swatch:hover,
+    .rte-tbl-swatch.is-active {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+    }
     .rte .selectedCell::after {
         content: '';
         position: absolute;
