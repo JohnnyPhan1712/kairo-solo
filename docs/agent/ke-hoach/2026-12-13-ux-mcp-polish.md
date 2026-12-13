@@ -1,6 +1,6 @@
 # UX & MCP Polish (8 Workstreams)
 
-- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 5/9
+- Nhánh: `feat/ux-mcp-polish` · Bắt đầu: 2026-12-13 · Trạng thái: đang làm bước 6/9
 - Mục tiêu: Hoàn thành trọn vẹn 8 workstream nâng cấp trải nghiệm tổ chức việc, tài khoản, Gantt 2D drag, hiệu năng chuyển tab, Page editor kiểu Notion, hướng dẫn kết nối MCP, tool `read_link` đa phương thức và tool MCP cá nhân hóa field/view dự án.
 - Không làm: Không đụng `D:\Workspace\Projects\task-management-website`, không push lên repo nhóm, không deploy lên server online.
 
@@ -21,7 +21,7 @@
   - Bối cảnh: Viết benchmark Playwright có thể tái lập (100+ việc, việc con, custom field, page), so sánh (a) `x-if` lazy mount + phục hồi scroll vs (b) lazy keep-alive (`visited`) + reactivity-gated getters + `content-visibility: hidden`, chọn phương án đo tốt hơn đạt p95 < 50 ms.
   - File: `resources/views/shared/task-view.blade.php`, `resources/js/tasks/*`, `resources/css/app.css`, benchmark script & E2E assertion.
   - Xong khi: p95 < 50 ms, giữ vị trí cuộn, không hỏng desktop parity/mobile/axe.
-- [ ] 5. Notion-Style Page Editor Tables & Editor UX/Logic Audit
+- [x] 5. Notion-Style Page Editor Tables & Editor UX/Logic Audit
   - Bối cảnh: Bật resize cột bảng trong `tiptap.js`, `.tableWrapper` cuộn ngang, padding rộng, wrap URL/email đẹp, thêm nút `+` theo cạnh thêm hàng/cột và menu ngữ cảnh hàng/cột; rà soát và sửa lỗi logic/UX thực tế trên Page editor, ghi nhận đề xuất tính năng Notion mới cho báo cáo cuối.
   - File: `resources/js/tiptap.js`, `resources/js/editor.js`, `resources/css/app.css`, `resources/views/shared/*`, `resources/views/documents/page.blade.php`, `app/Support/PageMarkdown.php`, `10-tai-lieu.md`, tests & E2E.
   - Xong khi: colwidth bền vững qua reload/read-only/PDF/Markdown, nút inline `+`/menu hoạt động, E2E & PHPUnit xanh.
